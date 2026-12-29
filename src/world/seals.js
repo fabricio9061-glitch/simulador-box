@@ -8,7 +8,7 @@
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=628';
+import { PD, YEAR } from '../core/calendar.js?v=629';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';

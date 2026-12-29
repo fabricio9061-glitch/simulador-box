@@ -9,17 +9,19 @@ import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
-import { isElf } from '../../data/races.js?v=628';
+import { isElf } from '../../data/races.js?v=629';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { boaBough, strong } from '../../world/boughs.js';
 import { plantSpot, plantTree } from '../../world/trees.js';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=629';
+import { loreScores } from './lore-jobs.js?v=629';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=628';
-import { storeOf } from '../../world/alien-folk.js?v=628';
-import { deed, DRINK, eldest, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, KNOTS, knot, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=628';
+import { SAME } from './alien-jobs.js?v=629';
+import { storeOf } from '../../world/alien-folk.js?v=629';
+import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=629';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -52,10 +54,11 @@ export function elfScores(ctx, e, S) {
   const g = gladeOf(w, v); if (g != null && can('MoonDance') && hour >= 19 && hour < 22 && n.hunger > 0.15 && n.energy > 0.12) S.MoonDance = 0.9;
   if (can('OwnTree') && hour > 6 && hour < 19) S.OwnTree = job === 'OwnTree' ? 0.55 : b.myTree == null ? (seedIn(store) ? 0.5 : 0) : tick - (b.treeAt ?? -1e9) > TPD * 0.7 ? 0.3 + m.social * 0.05 + (w.get(e, 'Mood')?.stress ?? 0) * 0.3 : 0;
   if (kid) return;
+  loreScores(ctx, e, S);
   const herbs = herbsOf(w, v), H = v.hurt;
   if (job === 'HealBeast') S.HealBeast = 0.95;
   else if (H != null && herbs != null && w.has(H, 'Health') && H !== e && can('HealBeast') && (w.get(herbs, 'Structure').n ?? 0) >= 1 && !hungry && hp.hp > hp.max * 0.6 && !doing(w, 'HealBeast', e, H) && (!WILD.has(w.get(H, 'Species').id) || m.bold > 0.45)) S.HealBeast = 0.62 + hurtOf(w, H) * 0.35;
-  const site = sproutOf(w, v); if (site != null && can('GuideBranch') && (job === 'GuideBranch' || (wantsHands(w.get(site, 'Structure')) && doing(w, 'GuideBranch', e) < 2))) S.GuideBranch = hungry ? 0.3 : 0.78;
+  const site = sproutOf(w, v); if (site != null && can('GuideBranch') && (job === 'GuideBranch' || (wantsHands(w.get(site, 'Structure')) && doing(w, 'GuideBranch', e) < 2))) S.GuideBranch = hungry ? 0.3 : 0.78 + (v.aim ? heart(w, v, e) : 0);
   if (can('Nurture') && (job === 'Nurture' || thirsty(w, v).some(s => doing(w, 'Nurture', e, s) < 2))) S.Nurture = hungry ? 0.3 : 0.66;
   if (can('Resprout') && hour > 6 && hour < 19 && (job === 'Resprout' || (v.sprouting?.length && doing(w, 'Resprout', e) < Math.ceil(people / 3)))) S.Resprout = hungry ? 0.1 : 0.4;
 }
@@ -77,16 +80,16 @@ export const ELF_JOBS = {
     label: 'Yendo a guiar las ramas',
     start(ctx, e, job) {
       const { w, village: v } = ctx; job.on = sproutOf(w, v); job.t = 0; if (job.on == null) { job.ok = false; return; }
-      job.phase = w.get(job.on, 'Structure').seed ? 'tie' : 'seed'; job.ok = to(ctx, e, job.phase === 'seed' ? mother(ctx) : job.on); if (job.phase === 'seed') job.label = 'Yendo a elegir una semilla'; if (!job.ok) rest(ctx, e, 'GuideBranch', 300);
+      job.phase = growAt(w.get(job.on, 'Structure')).seed ? 'tie' : 'seed'; job.ok = to(ctx, e, job.phase === 'seed' ? mother(ctx) : job.on); if (job.phase === 'seed') job.label = 'Yendo a elegir una semilla'; if (!job.ok) rest(ctx, e, 'GuideBranch', 300);
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 3000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
-      const st = w.get(job.on, 'Structure'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (!wantsHands(st)) return 'DONE';
+      const st = growAt(w.get(job.on, 'Structure')), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'); if (!st || !wantsHands(w.get(job.on, 'Structure'))) return 'DONE';
       if (job.phase === 'seed') { if (!by(ctx, e, mother(ctx))) return 'FAIL'; const s = storeOf(w, v), k = seedIn(s); if (!k || !take(s, k, 1)) { rest(ctx, e, 'GuideBranch', 400); return 'FAIL'; } job.seed = k; job.phase = 'plant'; job.label = 'Llevando una semilla'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x);
-      if (job.phase === 'plant') { job.act = 'pat'; job.label = { home: 'Plantando una casa', herbs: 'Plantando el huerto de hierbas', glade: 'Plantando el claro de la danza' }[st.of]; job.left ??= 90; if (job.left % 30 === 0) burst(q.x, q.y + 0.2, 'soil', rng); if (--job.left > 0) return 'RUNNING'; st.seed = job.seed; job.seed = null; if (!st.by.includes(e)) st.by.push(e); st.wet = 0.02; return 'DONE'; }
-      job.act = 'twine'; job.label = { home: 'Guiando las ramas de la casa', herbs: 'Acomodando las hierbas del huerto', glade: 'Guiando las raíces del claro' }[st.of]; job.left ??= Math.round(150 * pace(w, e, 'build')); if (job.left % 40 === 0) burst(q.x + rng() - 0.5, q.y - 0.4, 'leaf', rng); if (--job.left > 0) return 'RUNNING';
-      job.left = null; practice(ctx, e, 'build', 0.03); if (knot(w, grid, v, job.on, e, tick)) feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE';
+      if (job.phase === 'plant') { job.act = 'pat'; job.label = { home: 'Plantando una casa', herbs: 'Plantando el huerto de hierbas', glade: 'Plantando el claro de la danza', spring: 'Plantando el manantial', grove1: 'Plantando el árbol grande', sacred: 'Plantando el bosque' }[st.of] ?? 'Plantando una casa'; job.left ??= 90; if (job.left % 30 === 0) burst(q.x, q.y + 0.2, 'soil', rng); if (--job.left > 0) return 'RUNNING'; st.seed = job.seed; job.seed = null; if (!st.by.includes(e)) st.by.push(e); st.wet = 0.02; return 'DONE'; }
+      job.act = 'twine'; job.label = { home: 'Guiando las ramas de la casa', herbs: 'Acomodando las hierbas del huerto', glade: 'Guiando las raíces del claro', spring: 'Tendiendo la red del rocío', grove1: 'Guiando la escalera del árbol', grove2: 'Cruzando las raíces del puente', grove3: 'Guiando la savia que alumbra' }[st.of] ?? 'Guiando las ramas de la casa'; job.left ??= Math.round(150 * pace(w, e, 'build')); if (job.left % 40 === 0) burst(q.x + rng() - 0.5, q.y - 0.4, 'leaf', rng); if (--job.left > 0) return 'RUNNING';
+      job.left = null; practice(ctx, e, 'build', 0.03); tryLore(ctx, e, 'GuideBranch'); if (knot(w, grid, v, job.on, e, tick)) feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.seed) { const s = storeOf(ctx.w, ctx.village); if (s) put(s, job.seed, 1); job.seed = null; } },
   },
@@ -96,15 +99,16 @@ export const ELF_JOBS = {
     label: 'Yendo a buscar agua para lo que crece',
     start(ctx, e, job) {
       const { w, grid, village: v } = ctx; job.on = thirsty(w, v).find(s => doing(w, 'Nurture', e, s) < 2); job.t = 0; job.ok = false; if (job.on == null) return;
+      const s = springOf(w, v); job.t = 0; if (s != null && w.get(s, 'Structure').n >= 1) { job.lot = DRINK; job.phase = 'fetch'; job.spring = s; job.label = 'Yendo al manantial'; job.ok = to(ctx, e, s); if (job.ok) return; job.spring = null; }
       const p = w.get(e, 'Position'), q = nearestWater(grid, Math.floor(p.x), Math.floor(p.y), 60); job.lot = DRINK; job.phase = 'fetch';
       job.ok = q != null && gap({ x: q[0], y: q[1] }, w.get(job.on, 'Position')) < 28 && goTo(ctx, e, q[0], q[1], { maxNodes: 9000 });
       if (!job.ok) { job.lot = DRINK / 2; job.dew = true; job.label = 'Yendo a juntar el rocío del árbol madre'; job.ok = to(ctx, e, mother(ctx)); } if (!job.ok) rest(ctx, e, 'Nurture', 300);
     },
     step(ctx, e, job) {
       const { w, rng } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || ++job.t > 4000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING'; const st = w.get(job.on, 'Structure'), q = w.get(job.on, 'Position'), p = w.get(e, 'Position');
-      if (job.phase === 'fetch') { job.act = 'pat'; job.label = job.dew ? 'Juntando el rocío del árbol madre' : 'Juntando agua en una hoja'; job.left ??= 50; if (--job.left > 0) return 'RUNNING'; job.left = null; job.act = null; job.orb = true; job.phase = 'pour'; job.label = 'Llevando agua en una hoja'; return to(ctx, e, job.on, 9000) ? 'RUNNING' : 'FAIL'; }
+      if (job.phase === 'fetch') { job.act = 'pat'; job.label = job.dew ? 'Juntando el rocío del árbol madre' : 'Juntando agua en una hoja'; job.left ??= 50; if (--job.left > 0) return 'RUNNING'; if (job.spring != null) { const s = w.has(job.spring, 'Structure') ? w.get(job.spring, 'Structure') : null; if (!(s?.n >= 1)) return 'FAIL'; s.n--; } job.left = null; job.act = null; job.orb = true; job.phase = 'pour'; job.label = 'Llevando agua en una hoja'; return to(ctx, e, job.on, 9000) ? 'RUNNING' : 'FAIL'; }
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x); job.orb = false; job.act = 'pat'; job.label = st.kind === 'herbs' ? 'Regando el huerto' : 'Regando lo que crece'; job.left ??= 45; if (--job.left > 0) return 'RUNNING';
-      st.wet = Math.min(SOAK, (st.wet ?? 0) + job.lot); burst(q.x, q.y + 0.2, 'splash', rng); practice(ctx, e, 'farm', 0.01); return 'DONE';
+      const U = growAt(st) ?? st; U.wet = Math.min(SOAK, (U.wet ?? 0) + job.lot); tryLore(ctx, e, 'Nurture'); burst(q.x, q.y + 0.2, 'splash', rng); practice(ctx, e, 'farm', 0.01); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; job.orb = false; },
   },
@@ -116,14 +120,14 @@ export const ELF_JOBS = {
     step(ctx, e, job) {
       const { w, tick, rng, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Health') || w.has(job.on, 'Carcass') || ++job.t > 3500) return 'FAIL';
       const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), B = w.get(job.on, 'Brain'), d = gap(p, q);
-      if (job.phase === 'cut') { if (!arrived(ctx, e)) return 'RUNNING'; if (!w.has(job.herbs, 'Structure') || !by(ctx, e, job.herbs)) return 'FAIL'; const H = w.get(job.herbs, 'Structure'); job.act = 'pat'; job.label = 'Cortando una hierba'; job.left ??= 40; if (--job.left > 0) return 'RUNNING'; if (!(H.n >= 1)) return 'FAIL'; H.n--; job.herb = true; job.left = null; job.act = null; job.phase = 'go'; job.label = 'Va a curar a alguien'; job.ok = to(ctx, e, job.on, 9000); return job.ok ? 'RUNNING' : 'FAIL'; }
+      if (job.phase === 'cut') { if (!arrived(ctx, e)) return 'RUNNING'; if (!w.has(job.herbs, 'Structure') || !by(ctx, e, job.herbs)) return 'FAIL'; const H = w.get(job.herbs, 'Structure'); job.act = 'pat'; job.label = 'Cortando una hierba'; job.left ??= 40; if (--job.left > 0) return 'RUNNING'; job.cost = townKnows(v, 'balm') ? 0.5 : 1; if (!(H.n >= job.cost)) return 'FAIL'; H.n -= job.cost; job.herb = true; job.left = null; job.act = null; job.phase = 'go'; job.label = 'Va a curar a alguien'; job.ok = to(ctx, e, job.on, 9000); return job.ok ? 'RUNNING' : 'FAIL'; }
       if (B.inDen || B.job?.type === 'Hunt') return 'FAIL';
       if (d > 1.7) { job.act = null; job.phase = 'go'; if (arrived(ctx, e) || tick % 40 === 0) { if (!to(ctx, e, job.on, 9000)) return 'FAIL'; } return 'RUNNING'; }
       w.get(e, 'Mover').path.length = 0; if (!w.has(job.on, 'Person') || !B.asleep) { w.get(job.on, 'Mover').path.length = 0; B.nextThink = Math.max(B.nextThink ?? 0, tick + 6); }   // le habla bajito, y el animal se deja
       job.phase = 'heal'; facing(p, q.x); job.act = 'pat'; job.label = 'Curando a alguien con hierbas'; job.left ??= 120; if (job.left % 40 === 0) burst(q.x, q.y - 0.4, 'heal', rng); if (--job.left > 0) return 'RUNNING';
-      job.herb = false; healed(w, v, e, job.on, tick); v.hurt = null; practice(ctx, e, 'gather', 0.02); if (!w.has(job.on, 'Person')) floatText(q.x, q.y - 1, '♥', '#ff9ab0'); return 'DONE';
+      job.herb = false; healed(w, v, e, job.on, tick); v.hurt = null; tryLore(ctx, e, 'HealBeast'); practice(ctx, e, 'gather', 0.02); if (!w.has(job.on, 'Person')) floatText(q.x, q.y - 1, '♥', '#ff9ab0'); return 'DONE';
     },
-    end(ctx, e, job) { job.act = null; if (job.herb && job.herbs != null && ctx.w.has(job.herbs, 'Structure')) { ctx.w.get(job.herbs, 'Structure').n++; job.herb = false; } },
+    end(ctx, e, job) { job.act = null; if (job.herb && job.herbs != null && ctx.w.has(job.herbs, 'Structure')) { ctx.w.get(job.herbs, 'Structure').n += job.cost ?? 1; job.herb = false; } },
   },
 
   Resprout: {
@@ -135,7 +139,7 @@ export const ELF_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng, village: v } = ctx; if (!job.ok || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING'; const i = job.tile, q = mid(grid, i), p = w.get(e, 'Position');
       if (grid.tree[i] || !(grid.treeCutUntil[i] > tick) || grid.blocked[i] || gap(p, q) > 2.4) return 'FAIL'; facing(p, q.x); job.act = 'pat'; job.label = 'Haciendo brotar un tocón'; job.left ??= 140; if (job.left % 35 === 0) burst(q.x, q.y + 0.2, 'soil', rng); if (--job.left > 0) return 'RUNNING';
-      resprout(grid, i, tick); v.sprouting = (v.sprouting ?? []).filter(j => j !== i); v.sprouted = (v.sprouted ?? 0) + 1; burst(q.x, q.y, 'leaf', rng); feel(w, e, 'alegria', 'la raíz seguía viva', tick, 300);
+      resprout(grid, i, tick); tryLore(ctx, e, 'Resprout'); v.sprouting = (v.sprouting ?? []).filter(j => j !== i); v.sprouted = (v.sprouted ?? 0) + 1; burst(q.x, q.y, 'leaf', rng); feel(w, e, 'alegria', 'la raíz seguía viva', tick, 300);
       if (v.sprouted === 1 || v.sprouted % 10 === 0) { deed(v, tick, 'stump', nameOf(w, e)); (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: v.sprouted === 1 ? `${nameOf(w, e)} hizo brotar un tocón` : `Ya hicieron brotar ${v.sprouted} tocones` }); } return 'DONE';
     },
     end(ctx, e, job) { job.act = null; },
@@ -160,7 +164,7 @@ export const ELF_JOBS = {
         plantTree(grid, i, tick, rng); b.myTree = i; b.treeDay = Math.floor(tick / TPD) + 1; b.treeAt = tick; b.lostTree = undefined; job.seed = null; feel(w, e, 'alegria', 'plantó su árbol', tick, TPD / 6); v.planted = (v.planted ?? 0) + 1; deed(v, tick, 'tree', nameOf(w, e)); if (v.planted === 1) (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${nameOf(w, e)} plantó su árbol: ese es suyo para toda la vida` }); return 'DONE';
       }
       if (b.myTree == null || !treeLives(grid, b.myTree, tick)) return 'FAIL'; job.act = 'repose'; job.label = 'Sentado al lado de su árbol'; job.sit = true; n.fun = Math.min(1, (n.fun ?? 1) + 0.0015); n.energy = Math.min(1, n.energy + 0.0002); const M = w.get(e, 'Mood'); if (M?.stress > 0) M.stress = Math.max(0, M.stress - 0.0012);
-      job.left ??= 260; if (--job.left > 0) return 'RUNNING'; b.treeAt = tick; feel(w, e, 'alegria', 'estuvo un rato con su árbol', tick, 200); return 'DONE';
+      job.left ??= 260; if (--job.left > 0) return 'RUNNING'; b.treeAt = tick; tryLore(ctx, e, 'OwnTree'); feel(w, e, 'alegria', 'estuvo un rato con su árbol', tick, 200); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; job.sit = false; if (job.seed) { const s = storeOf(ctx.w, ctx.village); if (s) put(s, job.seed, 1); job.seed = null; } },
   },
@@ -193,12 +197,12 @@ export const ELF_JOBS = {
       if (v.feastDay === Math.floor(tick / TPD) && job.ate !== v.feastDay && n.hunger < 0.95) { const s = storeOf(w, v), k = FARE.find(f => GOOD_FOODS[f] && countOf(s, f) > 2) ?? (countOf(s, 'berries') > 4 ? 'berries' : null); job.ate = v.feastDay; if (k && take(s, k, 1)) { n.hunger = Math.min(1, n.hunger + (GOOD_FOODS[k] ?? 0.12)); job.chew = 50; } }
       if (job.chew > 0) { job.chew--; job.act = null; job.label = 'Comiendo con los suyos en el claro'; facing(p, q.x); return 'RUNNING'; }
       const free = G.lead == null || w.get(G.lead, 'Brain')?.job?.type !== 'MoonDance' || tick > (G.until ?? 0);
-      if (free && !kid && tick - (w.get(e, 'Brain').sungAt ?? -1e9) > 600 && (e === eldest(w, v) || tick > (G.until ?? 0) + 60)) { G.lead = e; G.until = tick + 420; G.song = songOf(w, v, e, rng); w.get(e, 'Brain').sungAt = tick; const d = Math.floor(tick / TPD); if (v.sungDay !== d) { v.sungDay = d; (v.log ??= []).push({ day: d + 1, text: `De noche, en el claro, ${nameOf(w, e)} cantó ${G.song}` }); } }
+      if (free && !kid && tick - (w.get(e, 'Brain').sungAt ?? -1e9) > 600 && (e === headOf(w, v) || tick > (G.until ?? 0) + 60)) { G.lead = e; G.until = tick + 420; const k = w.get(e, 'Brain').taught !== Math.floor(tick / TPD) ? lessonAll(w, v, e, [...w.query('Person', 'Brain')].filter(o => o !== e && w.get(o, 'Brain').job?.type === 'MoonDance'), tick) : null; if (k) w.get(e, 'Brain').taught = Math.floor(tick / TPD); G.song = k ? `cómo se hace ${loreOf(v)[k].name}` : songOf(w, v, e, rng); tryLore(ctx, e, 'MoonDance'); w.get(e, 'Brain').sungAt = tick; const d = Math.floor(tick / TPD); if (v.sungDay !== d) { v.sungDay = d; (v.log ??= []).push({ day: d + 1, text: `De noche, en el claro, ${nameOf(w, e)} cantó ${G.song}` }); } }
       job.lead = G.lead === e && tick <= G.until;
       if (job.lead) { const dx = q.x + 0.75 - p.x, dy = q.y + 0.35 - p.y, d = Math.hypot(dx, dy); if (d > 0.08) { p.x += dx / d * 0.035; p.y += dy / d * 0.035; job.act = null; return 'RUNNING'; } p.dir = 'down'; job.act = 'flute'; job.label = `Tocando y cantando ${G.song}`; if (tick % 60 === 0) floatText(p.x, p.y - 1.3, '♪', '#d8f0c0'); return 'RUNNING'; }
       const [x, y] = spin(q, job.seat, tick), dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), k = Math.min(d, 0.05); if (d > 0.01) { const nx = p.x + dx / d * k, ny = p.y + dy / d * k; if (grid.terrainPassable(Math.floor(nx), Math.floor(ny))) { p.x = nx; p.y = ny; } }
       const vx = -(p.y - q.y), side = Math.abs(p.y - q.y) > 0.35; p.dir = side ? 'side' : p.x > q.x ? 'down' : 'up'; if (side) p.face = vx >= 0 ? 1 : -1; job.pz = Math.abs(Math.sin((tick + job.seat * 7) * 0.16)) * 0.13; job.act = null; job.label = G.lead != null && tick <= G.until ? `Bailando mientras ${nameOf(w, G.lead)} canta` : 'Bailando en el claro';
-      if (tick % 300 === e % 300) for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === 'MoonDance') { bond(w, e, o, 0.03); break; } return 'RUNNING';
+      if (tick % 300 === e % 300) tryLore(ctx, e, 'MoonDance'); if (tick % 300 === e % 300) for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === 'MoonDance') { bond(w, e, o, 0.03); break; } return 'RUNNING';
     },
     end(ctx, e, job) { job.act = null; job.lead = false; job.pz = 0; if (job.on != null && ctx.w.has(job.on, 'Structure')) { const G = ctx.w.get(job.on, 'Structure'); if (G.lead === e) G.lead = null; } },
   },

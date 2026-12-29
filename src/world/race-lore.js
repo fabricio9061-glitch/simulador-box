@@ -23,6 +23,14 @@ export const LORE = {
     vault: { name: 'la gran bóveda', by: ['Mason', 'Delve'], need: ['arch', 'channel'], ease: 0.7, does: 'pueden abrir un salón enorme bajo la tierra', tip: 'Un arco que gira sobre sí mismo aguanta una montaña.' },
     runes: { name: 'las runas que alumbran', by: ['Smith', 'Carve', 'Mason'], need: ['bellows', 'vault'], ease: 1.3, does: 'la ciudad de abajo tiene su propia luz', tip: 'Oro molido adentro del tallado: de noche no se apaga.' },
   },
+  elf: {
+    graft: { name: 'el injerto', by: ['GuideBranch', 'OwnTree', 'Nurture'], need: [], ease: 14, does: 'las casas crecen un piso más y pueden vivir arriba de un árbol', tip: 'Dos ramas que se rozan mucho terminan siendo una sola.' },
+    fog: { name: 'la red del rocío', by: ['Nurture'], need: [], ease: 12, does: 'juntan el agua del aire en un manantial propio', tip: 'La telaraña amanece llena de agua, y nadie la cargó.' },
+    balm: { name: 'el bálsamo de resina', by: ['HealBeast', 'Resprout', 'OwnTree'], need: [], ease: 16, does: 'curan más con la mitad de las hierbas', tip: 'El árbol se tapa solo las heridas. ¿Y si me presta un poco?' },
+    bridge: { name: 'el puente vivo', by: ['GuideBranch', 'Nurture', 'OwnTree'], need: ['graft'], ease: 13, does: 'unen un árbol con otro por arriba', tip: 'Si la raíz cruza hasta el otro lado, yo también.' },
+    roots: { name: 'la voz de las raíces', by: ['Resprout', 'OwnTree', 'Nurture'], need: ['fog'], ease: 11, does: 'los árboles vecinos alimentan a los tocones, y algunos brotan solos', tip: 'Abajo están todos de la mano. Por eso el tocón no se muere.' },
+    glow: { name: 'la savia que alumbra', by: ['MoonDance', 'Nurture'], need: ['bridge', 'roots'], ease: 15, does: 'el bosque puede tener su propia luz', tip: 'Los hongos del claro brillan. ¿Y si se lo cuento al árbol?' },
+  },
 };
 // Las etapas salen de lo que hay en pie (S: lo que junta cada raza en su sistema), nunca de un contador.
 export const STAGES = {
@@ -33,10 +41,19 @@ export const STAGES = {
     { name: 'Ciudad bajo la tierra', ok: S => S.deep >= 3, next: 'descubrir las runas que alumbran', said: 'ya es una ciudad bajo la tierra' },
     { name: 'La ciudad que alumbra', ok: S => S.deep >= 4, said: 'prendió sus runas: es una ciudad que alumbra desde abajo' },
   ],
+  elf: [
+    { name: 'Recién llegados', ok: () => true, next: 'plantar una casa, el huerto de hierbas y el claro de la danza' },
+    { name: 'Arboleda', ok: S => S.homes > 0 && S.herbs && S.glade, next: 'descubrir el injerto, y hacer crecer un árbol para vivir arriba', said: 'ya es una arboleda' },
+    { name: 'Casas en la copa', ok: S => S.grove >= 1, next: 'tener su manantial y unir los árboles con puentes vivos', said: 'empezó a vivir en la copa de los árboles' },
+    { name: 'Bosque unido', ok: S => S.grove >= 2 && S.spring, next: 'descubrir la savia que alumbra', said: 'unió sus árboles: se camina de uno a otro sin bajar' },
+    { name: 'Bosque sagrado', ok: S => S.grove >= 3 && S.spring, said: 'ya es un bosque sagrado, y de noche alumbra' },
+  ],
 };
 export const LEAD = {
   dwarf: { title: ['Gran maestro', 'Gran maestra'], how: 'Lo eligen de noche, alrededor de la fragua: cada uno sigue a quien mejor trabaja y más sabe', hours: [19, 22],
     first: n => `${n} fue quien los trajo hasta acá: por ahora los guía`, pick: (n, k, m) => `Alrededor de la fragua eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
+  elf: { title: ['Guardián del bosque', 'Guardiana del bosque'], how: 'Lo eligen de noche, en el claro de la danza: cada uno sigue a quien más curó, mejor cuida y más sabe', hours: [19, 22],
+    first: n => `${n} trajo la primera semilla: por ahora los guía`, pick: (n, k, m) => `En el claro eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
 };
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };
 const grown = (w, e) => lifeStage(w, e) !== 'young';

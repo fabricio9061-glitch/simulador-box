@@ -17,7 +17,7 @@ await pag.evaluate(([raza, n]) => {
   const S = __sb, m = S.map, W = m.w ?? m.W, H = m.h ?? m.H, w = new Proxy({}, { get: (_, k) => (typeof S.world[k] === 'function' ? S.world[k].bind(S.world) : S.world[k]) }); S.clock.speed = 0; let at = null, bd = 1e9;
   for (let y = 5; y < H - 5; y++) for (let x = 5; x < W - 5; x++) { const d = Math.hypot(x - W / 2, y - H / 2); if (m.bio[y * W + x] === 5 && d < bd) { bd = d; at = [x, y]; } }
   for (let i = 0; i < n; i++) S.summon(at[0] + i % 3, at[1] + (i / 3 | 0), raza);
-  const PLENTY = { dwarf: { stone: 60, wood: 40, iron: 12, coal: 12, gold: 6, shroom: 30 }, elf: { berry: 40, nut: 30, fruit: 20 }, orc: { meat: 60, hide: 30, wood: 40, bone: 20 }, alien: { food: 40 } }[raza];
+  const PLENTY = { dwarf: { stone: 60, wood: 40, iron: 12, coal: 12, gold: 6, shroom: 30 }, elf: { berries: 40, walnut: 30, apple: 20 }, orc: { meat: 60, hide: 30, wood: 40, bone: 20 }, alien: { food: 40 } }[raza];
   window.A = { w,
     town: () => (S.village.race ? S.village : Object.values(S.village).filter(Array.isArray).flat().find(v => v?.race)),
     folk: () => [...w.query('Person', 'Health')].filter(e => w.get(e, 'Person').race === raza && !w.has(e, 'Carcass')),
@@ -28,11 +28,12 @@ await pag.evaluate(([raza, n]) => {
   };
 }, [raza, cuantos]);
 const foto = async (n, x, y, z = 5) => { await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(1200); await pag.screenshot({ path: path.join(salida, `${n}.png`), timeout: 120000 }); };
-const estado = () => pag.evaluate(() => A.state()), centro = () => pag.evaluate(() => { const v = A.town(), D = [...A.w.query('Structure', 'Position')].find(e => A.w.get(e, 'Structure').deep); const p = D != null ? A.w.get(D, 'Position') : null; return p ? [p.x, p.y] : v.center; });
+const estado = () => pag.evaluate(() => A.state()), centro = () => pag.evaluate(() => { const v = A.town(), D = [...A.w.query('Structure', 'Position')].find(e => A.w.get(e, 'Structure').deep || A.w.get(e, 'Structure').grove); const p = D != null ? A.w.get(D, 'Position') : null; return p ? [p.x, p.y] : v.center; });
 await pag.evaluate(() => A.run(300));
 await pag.evaluate(async ([r, todos]) => { const { LORE } = await import('/src/world/race-lore.js'); const L = LORE; for (const e of A.folk().slice(0, todos ? 99 : 1)) A.w.get(e, 'Brain').lore = Object.fromEntries(Object.keys(L[r]).map(k => [k, { at: 0, own: 1 }])); for (const k of Object.keys(L[r])) (A.town().lore ??= {})[k] = { n: 1, by: 'Prueba', day: 1 }; }, [raza, !!process.env.TODOS]);
 const acabar = async raza => {
-  const v = A.town(), g = __sb.grid, t = __sb.clock.tick, who = A.folk()[0]; if (raza !== 'dwarf') return;
+  const v = A.town(), g = __sb.grid, t = __sb.clock.tick, who = A.folk()[0]; if (raza === 'elf') { const E = await import('/src/world/elf-folk.js'); for (let i = 0; i < 12; i++) { const at = E.sproutOf(A.w, v), U = at != null && E.growAt(A.w.get(at, 'Structure')); if (!U) return; U.seed ??= 'walnut'; U.g = 1; if (E.knot(A.w, g, v, at, who, t)) return; } return; }
+  if (raza !== 'dwarf') return;
   const D = await import('/src/world/dwarf-folk.js'), at = D.workOf(A.w, v); if (at == null) return; const st = A.w.get(at, 'Structure'), U = D.jobAt(st); for (let i = 0; i < 40; i++) { U.have = D.COST[U.of] ?? 99; if (D.layStone(A.w, g, v, at, who, t)) break; }
 };
 let antes = -1;
