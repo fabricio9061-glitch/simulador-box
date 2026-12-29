@@ -6,13 +6,13 @@
 //   verdad (el Inventory del puesto): si falta comida, se guarda y no se atiende.
 // · El comerciante va al puesto en vez de ir al almacén (ai/jobs/trade-jobs.js), y apoya lo suyo en el mostrador. Si no hay nadie, sale alguien, como
 //   siempre. Lo que acordaron y no está a mano, el que atiende va a buscarlo al almacén y vuelve (Haggle).
-import { hourOf, HOUR } from '../core/calendar.js?v=608';
+import { hourOf, HOUR } from '../core/calendar.js?v=609';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { bundle, count, pack } from './market.js';
-import { LOAD, storeOf, viewOf } from './trade.js?v=608';
+import { LOAD, storeOf, viewOf } from './trade.js?v=609';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 
@@ -20,7 +20,7 @@ const OPEN = 8, CLOSE = 18, STEP_IN = 14, BEHIND = 0.11;                   // BE
 const at = (w, e) => w.get(e, 'Position'), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), tile = p => [Math.floor(p.x), Math.floor(p.y)];
 
 export const stallOf = (w, v) => (v?.stall != null && w.get(v.stall, 'Structure')?.kind === 'market' ? v.stall : null);
-export const wantsMarket = v => !v.ice && v.huts.length >= 3 && (v.deals?.length ?? 0) + (v.visits ?? 0) >= 2;
+export const wantsMarket = v => !v.ice && !v.race && v.huts.length >= 3 && (v.deals?.length ?? 0) + (v.visits ?? 0) >= 2;
 export const onCounter = (w, t) => (t != null ? w.get(t, 'Inventory')?.items ?? {} : {});
 // Todo lo del pueblo que se puede cambiar: lo del almacén y lo que está sobre el mostrador.
 export function stockOf(w, v) {

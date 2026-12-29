@@ -60,6 +60,7 @@ export const TOOLS = [
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
   { id: 'human', label: 'Aldeano',  color: '#c0504d', cat: 'life', role: 'tame', spawn: 'human' },
+  { id: 'alien', label: 'Alien', color: '#8fcf9c', cat: 'life', role: 'tame', spawn: 'human', race: 'alien' },
   { id: 'cow',   label: 'Vaca',     color: '#f4f1ea', cat: 'life', role: 'tame', spawn: 'cow' },
   { id: 'sheep',  label: 'Oveja',   color: '#eeeae0', cat: 'life', role: 'tame', spawn: 'sheep' },
   { id: 'goat',  label: 'Cabra',    color: '#e8e2d6', cat: 'life', role: 'tame', spawn: 'goat' },
@@ -177,12 +178,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=608';
-import { iconURL } from './icons.js?v=608';
-import { townIcon } from './icons-town.js?v=608';
-import { landIcon } from './icons-land.js?v=608';
-import { iconHD } from './icons-hd.js?v=608';
-import { lifeIcon } from './icons-life.js?v=608';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=609';
+import { iconURL } from './icons.js?v=609';
+import { townIcon } from './icons-town.js?v=609';
+import { landIcon } from './icons-land.js?v=609';
+import { iconHD } from './icons-hd.js?v=609';
+import { lifeIcon } from './icons-life.js?v=609';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);

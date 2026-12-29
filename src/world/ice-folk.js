@@ -18,14 +18,14 @@ import { isleAt, isleTile } from './ice-isle.js';
 import { canHut, rehome } from './housing.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=608';
+import { umiakSystem } from './umiak.js?v=609';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
 export const SEAL_KEEP = 6;                                              // con menos focas grandes que estas nadie caza: hay que dejar que críen
 
 // ¿Es un pueblo de la isla de hielo? (Si el hielo donde estaba se hundió, deja de serlo.)
-export const iceTown = (grid, v) => !!v?.center && isleAt(grid, v.center[0], v.center[1]);
+export const iceTown = (grid, v) => !!v?.center && !v.race && isleAt(grid, v.center[0], v.center[1]);
 export const knows = (w, e, k) => !!w.get(e, 'Brain')?.ice?.[k];
 const teach = (w, e, k) => { (w.get(e, 'Brain').ice ??= {})[k] = 1; };
 const say = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); };

@@ -14,7 +14,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=608';
+import { PD, YEAR } from '../core/calendar.js?v=609';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
@@ -28,6 +28,8 @@ import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
 import { parSnap } from './pond-life.js';
 import { critSoul } from './soul.js';
 import { frenzyStep } from './frenzy.js';
+import { heedStep } from './heed-small.js?v=609';
+import { arrivedAt } from './whisper.js?v=609';
 import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
 const DAY = TICKS_PER_DAY;
@@ -514,7 +516,7 @@ export function seaTick(grid, rng, list, tick, env) {
     }
   }
   krillTick(grid, rng, krill, tick, env);
-  for (const c of whales) if (!c.gone && !bornStep(c, tick)) { if (c.mad && grid._w && frenzyStep(grid._w, grid, rng, c, tick)) continue; laborStep(grid, rng, c, tick, env); whaleStep(grid, rng, c, tick, env); }
+  for (const c of whales) if (!c.gone && !bornStep(c, tick)) { if (c.mad && grid._w && frenzyStep(grid._w, grid, rng, c, tick)) continue; if (c.whisp && grid._w && heedStep(grid, rng, c, tick, (o, t) => arrivedAt(grid._w, { c: o }, t, true))) { c.air = Math.min(1, (c.air ?? 1) + 0.004); continue; } laborStep(grid, rng, c, tick, env); whaleStep(grid, rng, c, tick, env); }
 }
 // Nace con la cola para adelante, bajo el agua, y con el aire justo: enseguida sube a respirar por primera vez, con la madre al lado.
 onBirth('whale', (grid, rng, f, tick) => {

@@ -3,8 +3,8 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { hourOf } from '../core/calendar.js?v=608';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=608';
+import { hourOf } from '../core/calendar.js?v=609';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=609';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,11 +18,11 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=608';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=608';
+import { temperOf, seatLeader } from './society.js?v=609';
+import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=609';
 import { relation } from './diplomacy.js';
-import { urgeOf } from './whisper.js?v=608';
-import { SOME } from './claims.js?v=608';
+import { urgeOf } from './whisper.js?v=609';
+import { SOME } from './claims.js?v=609';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -165,7 +165,7 @@ export function banish(w, grid, root, v, e, rng, tick, fled) {
   for (const a of [...group]) for (const c of childrenOf(w, a)) { const mom = w.get(c, 'Family')?.mother; if (!group.includes(c) && lives(w, c, v) && !grown(w, c) && (group.includes(mom) || mom == null || !w.has(mom, 'Health'))) group.push(c); }
   if (w.has(e, 'Soldier')) w.remove(e, 'Soldier');
   const why = fled ? 'se escapó para salvarse' : w.get(e, 'Sex')?.sex === 'F' ? 'la echaron' : 'lo echaron', p = w.get(e, 'Position');
-  const host = allVillages(root).filter(t => t !== v && t.center && t.leader != null && (t.relations?.[v.id ?? 0]?.state ?? 'neutral') !== 'ally').map(t => [t, Math.hypot(t.center[0] - p.x, t.center[1] - p.y)]).filter(q => q[1] < 70).sort((a, b) => a[1] - b[1])[0]?.[0];
+  const host = allVillages(root).filter(t => t !== v && t.center && t.leader != null && !t.race && (t.relations?.[v.id ?? 0]?.state ?? 'neutral') !== 'ally').map(t => [t, Math.hypot(t.center[0] - p.x, t.center[1] - p.y)]).filter(q => q[1] < 70).sort((a, b) => a[1] - b[1])[0]?.[0];
   const names = list(group.filter(o => grown(w, o)).map(o => nameOf(w, o)));
   const leave = () => { for (const o of group) { const b = w.get(o, 'Brain'); b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why }; b.nextThink = tick; } };
   if (host && (allVillages(root).length >= MAX_TOWNS || w.get(host.leader, 'Person')?.temper !== 'tirano')) { for (const o of group) moveTo(w, host, o); leave(); tell(root, [v, host], tick, `${factionOf(host).name} recibió a ${names}, de ${factionOf(v).name}`); return true; }

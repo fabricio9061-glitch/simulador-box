@@ -1,6 +1,7 @@
 import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
+import { RACES, raceName } from '../data/races.js?v=609';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
@@ -9,10 +10,11 @@ export const NAMES = {
 };
 export const GRIEF_DAYS = 3;
 
-export function giveName(w, e, rng) {
+export function giveName(w, e, rng, race = null, tone = null) {
   const list = NAMES[w.get(e, 'Sex').sex];
   const r = rng(), used = new Set();
   for (const o of w.query('Person')) used.add(w.get(o, 'Person').name);      // en la isla no hay dos con el mismo nombre
+  if (race) { w.add(e, 'Person', { name: raceName(race, rng, used), temper: r < 0.7 ? 'justo' : 'generoso', race, tone: tone ?? Math.floor(rng() * RACES[race].skins.length) }); return; }
   const free = list.filter(n => !used.has(n));
   let name = free.length ? free[Math.floor(rng() * free.length)] : null;
   for (let k = 2; !name; k++) { const n = `${list[Math.floor(rng() * list.length)]} ${['II', 'III', 'IV', 'V', 'VI'][k - 2] ?? k}`; if (!used.has(n)) name = n; }   // si se agotan, «Dante II»

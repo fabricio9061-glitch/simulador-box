@@ -9,15 +9,15 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { mindOf, remember, tickNow } from '../ai/mind.js';
-import { voyage, canSwim } from './voyage.js?v=608';
-import { canGo, rests } from './heed-small.js?v=608';
+import { voyage, canSwim } from './voyage.js?v=609';
+import { boundTo, canGo, rests } from './heed-small.js?v=609';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=608';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=609';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
@@ -124,7 +124,7 @@ function heeds(ctx, o, v) {
   }
   if (v.k === 'go') {
     s += 0.14 + (m.active - 0.5) * 0.25 + (m.curious - 0.5) * 0.25;
-    if (n.energy < 0.25) less(0.4, `está muy ${ga('cansado', 'cansada')} para caminar tanto`);
+    if (n.energy < 0.25) less(0.4, `está muy ${ga('cansado', 'cansada')} para ir tan lejos`);
     if (person && clock?.isNight) less(0.15, 'es de noche');
     if (!(v.x >= 0) || !grid.inside(v.x, v.y)) never('no entiende adónde');
     const mem = (b.mem?.danger ?? []).some(d => Math.hypot(d.x - v.x, d.y - v.y) < 6); if (mem) less(0.3 + (m.nervous - m.bold) * 0.3, 'recuerda que ese lugar es peligroso');
@@ -289,7 +289,7 @@ export function heeding(ctx, e) {
 export function arrivedAt(w, o, tick, ok) {
   const v = holder(w, o).whisp; if (!v || v.done) return;
   if (v.k === 'danger') finish(w, o, v, tick, ok ? 'se alejó y se siente a salvo' : 'no encontró cómo alejarse', ok ? 0.04 : 0);
-  else finish(w, o, v, tick, !ok ? 'no encontró cómo llegar' : !v.short ? 'fue, miró alrededor y no le pasó nada malo' : canSwim(o.e != null ? w.get(o.e, 'Species').id : o.c.k) ? 'llegó hasta lo más cerca que se puede' : 'llegó hasta la orilla: no sabe nadar', ok ? 0.08 : -0.05);
+  else finish(w, o, v, tick, !ok ? 'no encontró cómo llegar' : !v.short ? 'fue, miró alrededor y no le pasó nada malo' : boundTo(o.c) !== 'camina' && canSwim(o.e != null ? w.get(o.e, 'Species').id : o.c.k) ? 'llegó hasta lo más cerca que se puede' : 'llegó hasta la orilla: no sabe nadar', ok ? 0.08 : -0.05);
 }
 // Con quién le dijeron que se arregle (world/together.js).
 export const peaceWith = b => (b?.whisp?.k === 'peace' && b.whisp.yes && !b.whisp.done && !b.whisp.asked ? b.whisp.to : null);

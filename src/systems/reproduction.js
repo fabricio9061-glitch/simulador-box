@@ -6,13 +6,15 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=608';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=609';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=608';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=609';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
+import { isAlien } from '../data/races.js?v=609';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=609';
 import { laborTick, birthOf } from '../world/birth.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
@@ -31,6 +33,7 @@ export function canBreed(w, e, tick) {
   if (underVixen(w, e) || crowded(w, e, tick)) return false;           // la zorra que vive en la zona de otra más vieja no cría
   if (w.get(e, 'Species').id === 'meerkat' && w.get(e, 'Sex')?.sex === 'F' && !leads(w, e)) return false;   // en el grupo cría una sola: la que manda
   if (SPECIES[w.get(e, 'Species').id].eggs && !w.has(e, 'Livestock') && broody(w, e)) return false;   // la gallina que empolla o cuida pollitos chicos no vuelve a poner
+  if (isAlien(w, e) && freeCradle(w, null, w.get(e, 'Home')?.village) == null) return false;   // sin una cuna libre, no
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
@@ -138,6 +141,7 @@ export function rest(w, e, tick, days) {
 }
 
 export function conceive(w, mom, dad, tick) {
+  if (isAlien(w, mom)) { cradleConceive(w, mom, dad, tick); return; }       // sus crías crecen en una cuna, a la vista
   const sp = SPECIES[w.get(mom, 'Species').id];
   // La osa: la cría tarda en empezar a crecer y nace en el último cuarto del año, en la osera.
   const due = sp.winterBirth ? yearOf(tick) * YEAR + (3 * PHASE_DAYS + sp.winterBirth * PHASE_DAYS / 6 + (mom % 5) * PHASE_DAYS / 30) * TICKS_PER_DAY : tick + sp.gestationDays * TICKS_PER_DAY;
