@@ -10,10 +10,10 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=635';
+import { SNAKES } from '../data/snake-kinds.js?v=636';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=635';
+import { PD, YEAR } from '../core/calendar.js?v=636';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -25,7 +25,8 @@ import { fed } from './vitals.js';
 import { bringStep, toNest } from './bite.js';
 import { broodStep } from './brood.js';
 import { hasNestlings } from './critter-life.js';
-import { trunkAt, bushNear, browseTree, EAT_TREE } from './monkeys.js';
+import { bushNear, browseTree, EAT_TREE } from './monkeys.js';
+import { holeOf, holeHidden } from './trunk-hole.js';
 import { die, scared, mindOfC, fleeScale } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -49,22 +50,36 @@ const canPerch = (grid, i) => !!grid.tree[i] && !grid.fire?.[i] && i >= grid.w *
 export const newJungleBird = (k, sex, x, y, rng, extra = {}) => being({ k, x, y, z: 0, s: 'perch', t: 20 + Math.floor(rng() * 80), face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, home: -1, ...extra });
 
 // ---- el hueco del tronco ----
-const HOLE_TOP = { ceiba: 0.98 };
-export const holeOf = (grid, i) => { const [x, y] = trunkAt(grid, i); return [x, y + 0.02, HOLE_TOP[kindAt(grid, i)] ?? 0.62]; };
-// Cuántos árboles de adelante le tapan el tronco con la copa.
-export const covered = (grid, i) => { let n = 0; for (const dy of [1, 2]) for (const dx of [-1, 0, 1]) if (grid.inside(i % grid.w + dx, ((i / grid.w) | 0) + dy) && grid.tree[i + dy * grid.w + dx]) n += dx ? 0.5 : 1; return n; };
-function holeTree(grid, rng, x, y, r) {                                  // un árbol grande, sin otro nido: mejor una ceiba
-  const taken = new Set((grid.critters ?? []).filter(c => !c.gone && c.home >= 0 && c.home != null).map(c => c.home));
-  let best = -1, bs = -1e9;
-  for (let k = 0; k < 240; k++) {
-    if (k === 160 && (best < 0 || covered(grid, best) >= 1)) r *= 2;                   // todos los de cerca tienen otra copa adelante: mira más lejos
-    const tx = Math.floor(x + (rng() - 0.5) * 2 * r), ty = Math.floor(y + (rng() - 0.5) * 2 * r), i = ty * grid.w + tx;
-    if (!grid.inside(tx, ty) || !canPerch(grid, i) || NO_HOLE.has(kindAt(grid, i)) || taken.has(i)) continue;
-    const hid = covered(grid, i), s = (kindAt(grid, i) === 'ceiba' ? 2 : 0) - hid * 2 - (hid >= 1 ? 6 : 0) +   // con otro árbol adelante no se vería el hueco
+const THIN = new Set(['birch', 'pine', 'orange', 'olive', 'cherry', 'apple']);   // tronco flaco: entra, pero prefiere uno grueso
+// Cuál es el hueco y quién lo tapa: trunk-hole.js.
+export { holeOf, holeHidden };
+// Un árbol grande con el tronco a la vista y sin otro nido: mejor una ceiba. Si cerca todos tienen otra copa adelante, mira cada vez más lejos.
+function holeTree(grid, rng, x, y, r) {
+  const taken = new Set((grid.critters ?? []).filter(c => !c.gone && c.home >= 0 && c.home != null).map(c => c.home)), x0 = Math.floor(x), y0 = Math.floor(y);
+  let best = -1, bs = -1e9, clear = false;
+  for (let R = Math.ceil(r), was = -1; R < r * 6 && !clear; was = R, R = Math.ceil(R * 1.6)) for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    const tx = x0 + dx, ty = y0 + dy, i = ty * grid.w + tx;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) <= was || !grid.inside(tx, ty) || !canPerch(grid, i) || NO_HOLE.has(kindAt(grid, i)) || taken.has(i)) continue;
+    const hid = holeHidden(grid, i), s = (kindAt(grid, i) === 'ceiba' ? 2 : 0) - (THIN.has(kindAt(grid, i)) ? 2.5 : 0) - (hid ? 8 + hid * 2 : 0) +
       (grid.map.bio[i] === B.jungle ? 1 : 0) - 6 * dislike(grid, 'parrot', x, y, tx, ty) - (rateAt(grid, 'parrot', tx, ty) === 'bad' ? 50 : 0) - Math.hypot(tx - x, ty - y) / r + rng() * 0.3;
+    if (s > -20 && !hid) clear = true;
     if (s > bs) { bs = s; best = i; }
   }
   return bs < -20 ? -1 : best;                                           // en la nieve no anida (habitat.js)
+}
+// Al abrir una partida: la pareja que tenía otra copa encima del hueco pasa a un tronco a la vista, con sus huevos y sus pichones.
+export function clearHoles(grid, rng) {
+  let n = 0;
+  for (const f of grid.critters ?? []) {
+    if (!isJungleBird(f) || f.gone || f.young || !(f.home >= 0) || !grid.tree[f.home] || !holeHidden(grid, f.home)) continue;
+    const old = f.home, h = holeTree(grid, rng, old % grid.w, (old / grid.w) | 0, 9); if (h < 0 || holeHidden(grid, h)) continue;
+    const [x, y, z] = holeOf(grid, h); n++;
+    for (const c of grid.critters) if (isJungleBird(c) && !c.gone && c.home === old) {
+      c.home = h; if (c.eggs) c.eggs.home = h;
+      if (c.sit || (c.young && c.nest)) { c.x = x; c.y = y; c.z = z; }
+    }
+  }
+  return n;
 }
 // ---- ramas ----
 // Un lugar libre en el árbol i: dos pájaros no se paran uno encima del otro. null si está lleno.
@@ -233,8 +248,8 @@ function moveAway(grid, rng, o, tick, dt) {
     const a = k < 1 ? o.mv.a : rng() * 6.283, r = 24 + rng() * 26, x = far && k < 2 ? far.x : o.x + Math.cos(a) * r, y = far && k < 2 ? far.y : o.y + Math.sin(a) * r;
     if (x < 2 || y < 2 || x > grid.w - 3 || y > grid.h - 3) continue;
     const t = treeNear(grid, rng, x, y, 6); if (t < 0 || rateAt(grid, o.k, t % grid.w, (t / grid.w) | 0, o.likes) === 'bad' || !flyTo(grid, o, t)) continue;
-    o.mv.a = Math.round(Math.atan2(((t / grid.w) | 0) - o.y, t % grid.w - o.x) * 100) / 100; o.home = t; o.likes = grid.map.bio[t];
-    if (o.mate && !o.mate.gone && !o.mate.young) { o.mate.home = t; o.mate.mv = { ...o.mv, with: 1 }; o.mate.lean = 0; o.mate.likes = o.likes; }
+    o.mv.a = Math.round(Math.atan2(((t / grid.w) | 0) - o.y, t % grid.w - o.x) * 100) / 100; const den = holeTree(grid, rng, t % grid.w, (t / grid.w) | 0, 7), home = den >= 0 ? den : t; o.home = home; o.likes = grid.map.bio[t];
+    if (o.mate && !o.mate.gone && !o.mate.young) { o.mate.home = home; o.mate.mv = { ...o.mv, with: 1 }; o.mate.lean = 0; o.mate.likes = o.likes; }
     tallyMove(grid, o.k + 'SeMuda'); return true;
   }
   o.mv = null; return false;
@@ -341,8 +356,8 @@ export function jungleBirdDay(grid, rng, list, tick, env, cs) {
       if (f) { a.mate = f; f.mate = a; if (f.home < 0) f.home = a.home; a.home = f.home; }
     }
     for (const f of grown) if (f.sex === 'F' && f.mate && (f.home < 0 || !grid.tree[f.home])) { f.home = f.mate.home = holeTree(grid, rng, f.x, f.y, 9); }
-    for (const f of grown) if (f.sex === 'F' && f.mate && f.home >= 0 && !f.eggs && covered(grid, f.home) >= 1 && !all.some(c => c.nest && c.home === f.home)) {   // creció un árbol justo adelante de su hueco: buscan otro que esté despejado
-      const h = holeTree(grid, rng, f.x, f.y, 9); if (h >= 0 && covered(grid, h) < 1) f.home = f.mate.home = h;
+    for (const f of grown) if (f.sex === 'F' && f.mate && f.home >= 0 && !f.eggs && holeHidden(grid, f.home) && !all.some(c => c.nest && c.home === f.home)) {   // algo les tapó el hueco: buscan otro que esté a la vista
+      const h = holeTree(grid, rng, f.x, f.y, 9); if (h >= 0 && !holeHidden(grid, h)) f.home = f.mate.home = h;
     }
     if (env.phase === 0 && env.sd >= PD[1] && env.sd <= PD[3]) for (const f of grown) {
       if (f.sex !== 'F' || !f.mate || f.eggs || f.bredYear === env.year || f.home < 0 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 1.5) continue;

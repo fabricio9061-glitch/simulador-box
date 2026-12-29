@@ -5,16 +5,16 @@
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=635';
-import { owns, COVER } from './pointed.js?v=635';
+import { TILE } from './terrain-render.js?v=636';
+import { owns, COVER } from './pointed.js?v=636';
 import { hash } from '../core/rng.js';
 import { branchy } from '../world/boughs.js';
 import { perchAt } from '../world/chameleons.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=635';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=635';
-import { nestsNow, drawNest, nestKey, KIND } from './bird-nests.js?v=635';
-import * as CRITTERS from './critters.js?v=635';
+import { hueShade } from './pixel-light.js?v=636';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=636';
+import { nestsNow, drawNest, nestKey, KIND, HOLE } from './bird-nests.js?v=636';
+import * as CRITTERS from './critters.js?v=636';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -140,7 +140,14 @@ export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
   };
   const join = it => { let g = groups.get(it); if (!g) { groups.set(it, g = { host: it, x: it.x, y: it.y + 0.0005, nests: [], who: [], limbs: [] }); list.push(g); } return g; };
   for (const n of nestsNow(grid, CRITTERS.nestMid)) {
-    const [kind, X, Y] = n; if (!seen(X, Y) || !(KIND[kind] || kind === 'swallow') || kind === 'vulture' || (kind === 'swallow' && !n[5])) continue;
+    const [kind, X, Y] = n;
+    if (HOLE.has(kind)) {                                                  // el hueco va pegado a su tronco: lo que pasa por adelante lo tapa, como a su árbol
+      const it = own(n[6]); if (!it || !seen(X, Y)) continue;
+      const who = (grid.critters ?? []).filter(c => c.k === kind && !c.gone && c.home === n[6] && (c.nest || c.sit) && Math.hypot(c.x - X, c.y - c.z - Y) < 0.5);
+      list.push({ host: it, hole: n, who, x: it.x, y: it.y + 0.0008 }); CRITTERS.hosted.add(nestKey(n)); for (const c of who) CRITTERS.hosted.add(c);
+      continue;
+    }
+    if (!seen(X, Y) || !(KIND[kind] || kind === 'swallow') || kind === 'vulture' || (kind === 'swallow' && !n[5])) continue;
     const hw = (KIND[kind]?.rx ?? 10.4) / 32, key = nestKey(n); let it = F.nests.get(key);
     if (it === undefined) F.nests.set(key, it = hostOf([-0.8, -0.4, 0, 0.4, 0.8].flatMap(a => [[a * hw, -0.06], [a * hw, 0.12]]), X, Y) ?? trees.get(n[6]) ?? null); if (!it) continue;   // sin hojas atrás (un pino flaco): con el suyo
    
@@ -174,6 +181,11 @@ export function drawGuests(ctx, grid, cam, vw, vh, g, timeMs, put, lean) {
   if (g.over) {                                                            // las hojas por delante de la boa: le tapan un poco los costados, no el ovillo
     const [a, b] = spot(it, ...g.over.boa).map(v => Math.round(v - 1)), [hw, up, down] = BODY.boa;
     owns(COVER); leaves(memo(img, `s${a},${b}`, () => leavesOver(img, [], [[a, b + (down - up) / 2, hw - 0.5, (up + down) / 2]], [[a - hw, b, 2.8], [a + hw + 0.5, b - 1, 2.6], [a + 1, b + 2, 2], [a - 3, b - up - 0.5, 1.8]], bare))); owns(null); return;
+  }
+  if (g.hole) {
+    const c0 = moved(spot(it, g.hole[1], g.hole[2])[1]); drawNest(ctx, c0, vw, vh, g.hole, false);
+    for (const c of g.who) CRITTERS.drawCritters(ctx, grid, c0, vw, vh, timeMs, 0, 'air', null, c);
+    drawNest(ctx, c0, vw, vh, g.hole, true); return;
   }
   const limb = (k, a, b, al) => {
     const X = Math.round(a), Y = Q(b) - (k === 'jaguar' ? 2 : 0), [W, ext, drop] = LIMB[k]; if (!(al > 0) || Math.abs(X - pixelsOf(img).w / 2) > pixelsOf(img).w * 0.44) return;

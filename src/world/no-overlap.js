@@ -12,6 +12,7 @@ import { flowerClash, isTall, spaceFlowers } from './flower-room.js';
 import { canFlower } from './insects.js';
 import { antSpotNear } from './spacing.js';
 import { ORE } from './ores.js';
+import { holeHidden } from './trunk-hole.js';
 import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
 // ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
@@ -155,6 +156,7 @@ export function overlaps(grid, w) {
   for (let i = 0; i < grid.tree.length; i++) for (const [name, is] of [['árbol', (grid.tree[i] || grid.treeCutUntil[i]) && treeOnDen(grid, i)], ['mata', grid.bush[i] && bushOnDen(grid, i)], ['piedra', grid.ore?.[i] && oreOnDen(grid, i)]]) if (is) add(`${name} y casa cavada`, i);
   const rills = inRills(grid); for (const i of grid.oreList ?? []) if (grid.ore[i] && rills.has(i)) add('piedra en la crecida', i);
   for (const [name, l] of [['hormiguero', grid.anthills], ['madriguera', grid.burrows]]) for (const a of l ?? []) { const i = Math.floor(a.y) * grid.w + Math.floor(a.x), o = over.get(i); if (o && !a.dead && !a.gone) add(`${name} y ${o.me}`, i); }
+  for (const i of new Set((grid.critters ?? []).filter(c => (c.k === 'parrot' || c.k === 'toucan') && !c.gone && c.home >= 0 && grid.tree[c.home]).map(c => c.home))) if (holeHidden(grid, i)) add('copa y hueco', i);
   for (const c of grid.critters ?? []) { const q = nestOf(c); if (q && nestCovered(grid, q.x, q.y)) add('nido y edificio', Math.floor(q.y) * grid.w + Math.floor(q.x)); }
   return out;
 }
