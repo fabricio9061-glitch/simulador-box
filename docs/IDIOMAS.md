@@ -1,5 +1,7 @@
 # Idiomas
 
+**Desde el 29 dic 2026 los textos nuevos no se traducen hasta que el dueño avise: van solo en español.**
+
 El código y las partidas guardadas están en español. La traducción se hace recién al mostrar.
 
 - `src/core/lang.js`: el motor. Un `MutationObserver` traduce cada texto de la página (y `title`, `aria-label`, `placeholder`, `alt`). Lo que se escribe con `fillText` en el canvas tiene que pasar por `tr()`. En español no corre nada.
