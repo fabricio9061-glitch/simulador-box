@@ -104,7 +104,8 @@ export const headline = (root, title, text) => { root.headline = { title, text }
 export function envoySystem(w, grid, root, rng, tick) {
   if (!root) return; const towns = allVillages(root); if (!towns.some(v => v.race)) return;
   if (tick % 50 === 0) for (const v of towns) {                            // avisos viejos: el que salió murió o se fue a vivir a otro lado
-    const E = v.envoy; if (!E || (w.has(E.who, 'Health') && !w.has(E.who, 'Carcass') && w.get(E.who, 'Brain')?.envoy)) continue;
+    const E = v.envoy, T = E && w.get(E.who, 'Brain')?.envoy; if (T?.phase === 'load' && T.what !== 'truce' && relation(v, E.to).state === 'war') { w.get(E.who, 'Brain').envoy = null; v.envoy = null; continue; }   // empezó una guerra antes de que saliera
+    if (!E || (w.has(E.who, 'Health') && !w.has(E.who, 'Carcass') && w.get(E.who, 'Brain')?.envoy)) continue;
     if (!w.has(E.who, 'Health') || w.has(E.who, 'Carcass')) { const u = towns.find(t => id(t) === E.to); if (u) log(v, tick, `Quien había ido a ${name(u)} a ${ERRANDS[E.what].what} no volvió`); } v.envoy = null;
   }
   const t0 = tick % TPD - DAWN, t = t0 >= NOON ? t0 - NOON : t0, v = t >= 0 && t % 20 === 0 ? towns[t / 20] : null; if (v && council(w, grid, root, v, tick, rng)) tieRealms(root);

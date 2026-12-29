@@ -78,6 +78,7 @@ export const ENVOY_JOBS = {
         let left = 5; for (const k of KEEPS) { const q = left > 0 ? take(st, k, left) : 0; if (q) { T.food[k] = q; left -= q; } }
         T.left = tick; log(v, tick, `${nameOf(w, e)} salió para ${factionOf(u).name} a ${ERRANDS[T.what].what}${count(T.gift) ? `: lleva ${bundle(T.gift)}` : ''}`); return this.next(ctx, e, job, 'go');
       }
+      if ((T.phase === 'go' || T.phase === 'talk') && T.what !== 'truce' && u && atWarWith(root, v, u)) { log(v, tick, `${nameOf(w, e)} pegó la vuelta: empezó la guerra con ${factionOf(u).name}`); return this.next(ctx, e, job, 'back'); }
       if (T.phase === 'go') {
         if (u && tick - T.left > 2.5 * TPD) { log(v, tick, `${nameOf(w, e)} pegó la vuelta sin llegar a ${factionOf(u).name}: el viaje se hizo muy largo`); return this.next(ctx, e, job, 'back'); }
         if (!arrived(ctx, e)) return 'RUNNING'; if (!u) return this.next(ctx, e, job, 'back');

@@ -45,10 +45,11 @@ export function warScores(ctx, e, S, raw) {
   let M = b.march;
   if (!M && !b.trade && !b.envoy) {
     if (v.band && !v.band.left && goes(w, v, e, tick)) M = b.march = { from: id(v), to: v.band.to, what: 'raid', phase: 'arm', at: tick, food: {} };
-    else { const t = helps(ctx, e); if (t) { M = b.march = { from: id(v), to: id(t), what: 'help', phase: 'arm', at: tick, food: {} }; warLog(v, tick, `${nameOf(w, e)} vio el humo de ${factionOf(t).name} y salió a ayudar`); } }
+    else { const t = helps(ctx, e); if (t) { M = b.march = { from: id(v), to: id(t), what: 'help', phase: !w.has(e, 'Soldier') && !hasSpear(w, e) && v.race !== 'elf' && v.race !== 'alien' && Math.hypot(w.get(v.storage, 'Position').x - w.get(e, 'Position').x, w.get(v.storage, 'Position').y - w.get(e, 'Position').y) < 8 ? 'arm' : 'go', at: tick, food: {} }; warLog(v, tick, `${nameOf(w, e)} vio el humo de ${factionOf(t).name} y salió a ayudar`); } }
   }
   if (!M || (cur !== 'March' && tick < (b.cooldown?.March ?? 0))) return;
   const back = M.phase === 'back', near = M.phase === 'arm' || M.phase === 'muster';
+  if (near && S.Repel > 0) return;                                         // todavía está en casa y los atacan: primero eso
   for (const k in S) if (!ROAD.has(k) || k === 'Envoy' || k === 'Caravan' || k === 'Lookout' || k === 'Wander' || (!back && k === 'WarmUp')) S[k] = 0;
   if (!back && h.hp > h.max * 0.4) S.Flee = S.Hide = S.TakeCover = S.Defend = 0;   // ya decidió ir: el miedo lo tuvo antes
   S.March = near ? 1.5 : back ? 1.35 : 1.9;
