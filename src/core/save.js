@@ -30,7 +30,8 @@ function unpackArray({ $t, b64 }) {
 const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft', 'quarry', 'lava', 'lavaHeat', 'basalt', 'ash', 'fertile', 'quench', 'flower', 'nectar', 'burnt', 'snag', 'fruit', 'fallen', 'herb', 'crop', 'maker', 'planOwner'];
 const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'apeNests', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'craters', 'cracks', 'clayPits', 'rills', 'stubs', 'torn', 'deserted', 'lastTown', 'lore', 'ghosts', 'looseTermites', 'webs', 'looseSwarms', 'plague', 'zombies', 'byHand', 'naveLog', 'bridges'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
-const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false }),
+// En el aire, solo sigue colgado el que lleva el dragón (world/dragon.js); los demás, al abrir, ya están en el suelo.
+const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' ? { aloft: { ...m.aloft } } : null) }),
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
