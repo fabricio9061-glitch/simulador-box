@@ -13,8 +13,8 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
-import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=730';
-import { forceOf } from '../world/mettle.js?v=730';
+import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=734';
+import { forceOf } from '../world/mettle.js?v=734';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';

@@ -17,7 +17,7 @@ import { aName } from '../ai/mind.js';
 import { critterVital, hasBody, senescence } from '../ai/vitality.js';
 import { die, hasMind } from './critter-mind.js';
 import { at, GO, hidden, isBug, keyOf } from './frenzy.js';
-import { mutate } from './mutagen.js?v=730';
+import { mutate } from './mutagen.js?v=734';
 import { nameOf } from './family.js';
 import { luckOf, noCure } from './luck.js';
 import { wetAt } from './anywhere.js';
@@ -79,7 +79,7 @@ export function strengthOf(w, x) {
   v += size; if (size >= 0.45) parts.push([1, 'es de cuerpo grande']); else if (size <= 0.3) parts.push([0, 'es de cuerpo chico']);
   v += add(own, 'nació fuerte', 'nació débil') + add(young ? -0.2 : 0, '', 'todavía es una cría') + add(-0.25 * old, '', 'los años');
   v += add((fed - 0.55) * 0.3, 'viene comiendo bien', 'tiene hambre') + add(-0.3 * Math.max(0, 0.85 - hp), '', 'ya venía lastimado');
-  v += add(person && b.tox?.cared ? 0.25 : 0, 'lo atendió un sanador', '') + add(0.2 * noCure(isE(x) ? luckOf(w, x) : x.luck ?? 0), '', 'está maldito');   // la bendición no cura enfermedades
+  v += add(person && b.tox?.cared ? 0.25 : 0, w.get(x, 'Person')?.race === 'neander' ? 'lo cuidaron los suyos' : 'lo atendió un sanador', '') + add(0.2 * noCure(isE(x) ? luckOf(w, x) : x.luck ?? 0), '', 'está maldito');   // la bendición no cura enfermedades
   return { v, parts };
 }
 export const lethalNow = (w, x) => lethal(strengthOf(w, x).v);
@@ -164,7 +164,7 @@ export const stained = (w, o) => !!holder(w, xOf(o))?.stain;
 
 // ---- para la ficha ----
 export function toxRows(w, x, tick, fem) {
-  const b = holder(w, x), T = b?.tox, g = s => (fem ? s.replace('lastimado', 'lastimada').replace('lo atendió', 'la atendió').replace('maldito', 'maldita') : s); if (!T) return null;
+  const b = holder(w, x), T = b?.tox, g = s => (fem ? s.replace('lastimado', 'lastimada').replace('lo atendió', 'la atendió').replace('lo cuidaron', 'la cuidaron').replace('maldito', 'maldita') : s); if (!T) return null;
   const S = strengthOf(w, x), odds = lethal(S.v), rows = [];
   const [sum, now] = T.won === 1 ? ['Se está recuperando', 'pasó lo peor: el veneno le está saliendo del cuerpo'] : T.won === 0 ? ['Se está muriendo', 'su cuerpo no pudo con el veneno: solo lo salva el Antídoto']
     : fitting(b, tick) ? ['Se retuerce', 'le dio un ataque: cae, se retuerce y patalea'] : ['Débil', 'quedó sin fuerzas, y cada tanto le vuelve otro ataque'];

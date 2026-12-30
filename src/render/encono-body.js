@@ -2,11 +2,11 @@
 // peludo arriba de los hombros, el cuello que no se ve, y unos cuernos de hueso que le nacen pegados en la frente y se abren. Los colmillos de abajo, que en los orcos asoman, le
 // llegan a los ojos. Lo que queda del orco: el verde del cuero, la pintura de guerra, el taparrabo de cuero con sus trofeos y el rodete. Del Mutágeno: los bultos rosados y las
 // chorreaduras de la sien, como las del elefante en celo. Cuando se enfurece (B.glow, de 0 a 3) el cuero se le pone rojo y las venas se le encienden. Medidas en puntos; un orco mide 23.
-import { R, px } from './rig-kit.js?v=730';
-import { flesh, limb, voval } from './flesh.js?v=730';
-import { mix, shade, rot } from './body.js?v=730';
-import { hurt } from './hurt-now.js?v=730';
-import { folkPoses, lerp } from './folk-acts.js?v=730';
+import { R, px } from './rig-kit.js?v=734';
+import { flesh, limb, voval } from './flesh.js?v=734';
+import { mix, shade, rot } from './body.js?v=734';
+import { hurt } from './hurt-now.js?v=734';
+import { folkPoses, lerp } from './folk-acts.js?v=734';
 
 const HIDE = { n: 0.25, e: 0.35, s: 3 }, SHAG = { n: 0.6, e: 2.2, s: 1.7 }, LEATHER = { n: 0.3, e: 1, s: 2 };
 

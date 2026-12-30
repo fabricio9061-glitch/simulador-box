@@ -7,17 +7,17 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=730';
+import { isNeander } from '../../data/races.js?v=734';
 import { feel } from '../../world/feelings.js';
 import { gameAround, hasSpear, leftOn } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=730';
-import { loreScores } from './lore-jobs.js?v=730';
-import { storeOf } from '../../world/alien-folk.js?v=730';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=730';
-import { COST, foodOf, hearthOf, lacks, neanderTown, needy, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=730';
+import { SAME } from './alien-jobs.js?v=734';
+import { loreScores } from './lore-jobs.js?v=734';
+import { storeOf } from '../../world/alien-folk.js?v=734';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=734';
+import { COST, foodOf, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=734';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -49,7 +49,7 @@ export function neanderScores(ctx, e, S) {
   }
   if (kid) return;
   const sick = !hungry && safe && can('NeaCare') ? needy(w, v, e, tick) : null;
-  if (job === 'NeaCare') S.NeaCare = 0.8; else if (sick != null && !doing(w, 'NeaCare', e, v)) S.NeaCare = 0.42 + m.social * 0.4;   // el más compañero va antes
+  if (job === 'NeaCare') S.NeaCare = 0.8; else if (sick != null && doing(w, 'NeaCare', e, v) < carers(w, v)) S.NeaCare = 0.42 + m.social * 0.4;   // el más compañero va antes
   const site = workOf(w, v), W = site != null ? w.get(site, 'Structure') : null, inv = w.get(e, 'Inventory'), has = W && lacks(W).some(([k]) => countOf(inv, k) > 0);
   if (has && can('BuildShelter')) S.Haul = 0;
   if (W && can('BuildShelter') && (has || waiting(W) > 0 || job === 'BuildShelter' || lacks(W).some(([k]) => countOf(store, k) > 0) && doing(w, 'BuildShelter', e, v) < 2)) S.BuildShelter = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.75 : 0.5;
@@ -166,7 +166,8 @@ export const NEANDER_JOBS = {
       m.path.length = 0; facing(p, q.x); const N = w.get(o, 'Needs'), H = w.get(o, 'Health'), k = EATS.find(k => countOf(inv, k)); job.left ??= 130; job.act = 'pat'; job.label = H.hp < H.max * 0.7 ? `Atendiendo la herida de ${nameOf(w, o)}` : `Cuidando a ${nameOf(w, o)}`;
       if (k && N.hunger < 0.8 && job.left % 45 === 0) { take(inv, k, 1); N.hunger = Math.min(1, N.hunger + 0.3); job.label = `Le da de comer a ${nameOf(w, o)}`; }
       if (H.hp > 0 && H.hp < H.max) H.hp = Math.min(H.max, H.hp + H.max * 0.0012); if (--job.left > 0) return 'RUNNING';
-      const b = w.get(e, 'Brain'); b.cared = (b.cared ?? 0) + 1; w.get(o, 'Brain').tendedAt = tick; bond(w, o, e, 0.12); bond(w, e, o, 0.05); feel(w, o, 'alegria', `${nameOf(w, e)} se quedó a cuidarlo`, tick, 300); const E = (ctx.grid.eth ??= {}); E.neanderCuida = (E.neanderCuida ?? 0) + 1; return 'DONE';
+      const b = w.get(e, 'Brain'); b.cared = (b.cared ?? 0) + 1; w.get(o, 'Brain').tendedAt = tick; const s = w.get(o, 'Sick'); if (s && s.kind !== 'zombie') s.treatedUntil = Math.max(s.treatedUntil ?? 0, tick + TPD * 0.8);   // le bajan la fiebre, le dan agua y lo abrigan: cuenta como que lo atendieron
+      bond(w, o, e, 0.12); bond(w, e, o, 0.05); feel(w, o, 'alegria', `${nameOf(w, e)} se quedó a cuidarlo`, tick, 300); const E = (ctx.grid.eth ??= {}); E.neanderCuida = (E.neanderCuida ?? 0) + 1; return 'DONE';
     },
     end(ctx, e, job) { job.act = null; },
   },
