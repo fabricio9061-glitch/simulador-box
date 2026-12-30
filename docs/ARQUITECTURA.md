@@ -483,7 +483,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Quien marcha no sale de enviado ni a comerciar** (`volunteer`): con `Brain.march` y `Brain.envoy` a la vez, al subir al bote de guerra el recado lo tomaba como suyo y el juego se cortaba.
 - **Dónde queda cada bote:** `berthsTaken` (`umiak.js`) junta los lugares de la orilla con dueño: donde hay un bote y también adonde va a llegar o a volver uno que está en el mar. Todo el que elija una orilla pregunta con `berthFree`. Mirar solo dónde están ahora los botes dejaba al del enviado armado en el lugar de uno de guerra que todavía navegaba. En el agua se esquivan con `dodge` (`fishing.js`).
 - **Trampa:** «ya se vuelve» son tres pasos: preguntalo con `homing(M)` (`invaders.js`), no con `phase === 'back'`. Y al que está a bordo no se le borra la marcha: `Brain.canoe` sin `march` lo deja trabado en el mar.
-- **Quien juega** (`godWar` y `godPeace`): los botones de la ficha de los reinos y del Resumen (`data-dip="war:contra:de"`). `r.sent` hace que también marchen los que nunca atacan (elfos y aliens), y `village.callNow` que no esperen a mañana.
+- **Quien juega** (`godWar` y `godPeace`): los botones de la ficha de los reinos (`data-dip="war:contra:de"`). `r.sent` hace que también marchen los que nunca atacan (elfos y aliens), y `village.callNow` que no esperen a mañana.
 - **Prueba por mar:** `node herramientas/razas-mar.mjs raza1 raza2 CARPETA` (con `PAZ=1` firma la paz en pleno cruce).
 - **Prueba:** `node herramientas/razas-guerra.mjs nace|guerra|paz raza1 raza2 [raza3 aliada de la 2, o no] CARPETA`.
 
@@ -723,6 +723,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `pickWay` elige el gesto según el cuerpo y el otro; `pickFolk`, entre piña, empujón y agarre.
 - Una postura propia (`fight-acts.js`, `lion-acts.js`, `gorilla-acts.js`) gana siempre: lo general entra cuando no hay ninguna.
 - `fitBlow` lleva un golpe propio a la altura del otro; si ya le pegaba, no cambia nada. El alto del otro sale de `tallOf` (`render/other.js`), que lo mide en el cuerpo (`heightOf` en `beasts.js`) o en `TALL` para las criaturas: una criatura nueva va ahí.
+- **Recibir un golpe (v688):** `world/felt.js` anota quién recibió, de quién, desde dónde y cuándo (`felt`; no se guarda en la partida). Lo llaman `ai/struck.js`, `world/melee.js` y `world/arena.js`: **una forma nueva de pegar tiene que llamarlo**. `hurtOn` (`render/other.js`) saca la fuerza del tamaño de los dos, y `takeBlow` + `joltPose` (animales), `folkHurt` (gente), `hurtAct` (los que nadan) o `smallHurt` (los que se dibujan enteros) lo vuelven postura, siempre sumada a la que haya.
+- Para verlos en una partida de verdad: `node herramientas/golpes.mjs semilla días carpeta` (con `HIELO=1`, también gente en el hielo). Deja correr la isla, acerca la cámara a cada golpe, tirón de carne, soga de foca o coletazo, y guarda la secuencia.
 - `critterGesture` es lo mismo para las criaturas con patas y cuello (`LIMBED` en `critters.js`: jaguar, oso polar, cocodrilo, oso hormiguero). `RIG.foe` y `RIG.blow` les dicen dónde está el otro y en qué momento del golpe van.
 - Lo que cambia cómo pega un cuerpo: `head.tube` (sin dientes, pega con las uñas), `hoof` (pezuñas, no agarra) y la boca más larga que la pata (`jaws`, sale sola).
 - Trampa: en una prueba, el número del animal tiene que ser un número. Con un texto, `s.q` da NaN y la trompa del elefante no se dibuja.
@@ -986,7 +988,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
-6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`; un insecto, a `BUGS` de `render/bug-portraits.js`), grupo en `render/chart.js`, ficha.
+6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`; un insecto, a `BUGS` de `render/bug-portraits.js`), grupo en `data/species-groups.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
 
 ### El cerdolí y las cruzas (v338)

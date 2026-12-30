@@ -2,8 +2,8 @@
 // Rojo: los cazadores · verde: los que comen plantas (y los bichos) · azul: la gente · violeta: carroña ·
 // ámbar: marcas de territorio · amarillo: nidos con huevos y hormigueros · gris: humo.
 // Se pinta sobre un lienzo chico (2 píxeles por casilla) que se rehace 4 veces por segundo y se estira suave sobre el mapa.
-import { tr } from '../core/lang.js?v=689';
-import { TILE } from './terrain-render.js?v=689';
+import { tr } from '../core/lang.js?v=690';
+import { TILE } from './terrain-render.js?v=690';
 import { FOODWEB } from '../data/foodweb.js';
 import { eachScent, windText, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
 
@@ -61,7 +61,7 @@ export function drawScentLayer(ctx, cam, w, h, tick, wd, nowMs) {
   ctx.drawImage(cv, cam.x, cam.y, w * TILE * cam.z, h * TILE * cam.z);
   ctx.restore();
 }
-// El viento, arriba a la derecha (debajo del contador): una flecha hacia donde sopla y en palabras de dónde viene.
+// El viento, arriba a la derecha (debajo de la tuerca): una flecha hacia donde sopla y en palabras de dónde viene.
 // right, y: el borde derecho y de arriba del cartel.
 export function drawWindBadge(ctx, wd, right, y) {
   const text = tr(windText(wd)), fs = 12;

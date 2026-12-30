@@ -14,7 +14,7 @@
 // cazan con la nariz lo encuentran solo de más cerca. Cualquiera puede robarlo: el dueño, si está cerca, lo defiende
 // (ai/spoils.js).
 import { TICKS_PER_DAY } from '../core/time.js';
-import { cada } from '../data/snake-kinds.js?v=689';
+import { cada } from '../data/snake-kinds.js?v=690';
 import { KG, NEED } from './diet.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';

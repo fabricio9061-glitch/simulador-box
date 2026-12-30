@@ -9045,7 +9045,7 @@ export default {
   'Haciendo un anzuelo de hueso con un hilo de cuero': 'Fazendo um anzol de osso com um fio de couro',
   'Ahuecando una piedra para hacer una lámpara de grasa': 'Escavando uma pedra para fazer uma lamparina de gordura',
   'Ahuecando un hueso grande para hacer una lámpara de grasa': 'Escavando um osso grande para fazer uma lamparina de gordura',
-  'Cámara, seguir, resumen, olores, carteles, nombres, shaders e interfaz mínima': 'Câmera, seguir, resumo, cheiros, letreiros, nomes, shaders e interface mínima',
+  'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima': 'Câmera, seguir, histórico, cheiros, letreiros, nomes, shaders e interface mínima',
   'Seguir de cerca': 'Seguir de perto',
   'Siguiendo': 'Seguindo',
   'Seguirlo con la cámara (G)': 'Seguir com a câmera (G)',
