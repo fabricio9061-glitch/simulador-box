@@ -309,7 +309,7 @@ export function humanRig(key, o) {
   if (ride) { s.v = s.step = 0; if (sat) o = { ...o, act: null, gesture: null, sneak: false, crawl: null }; }   // a bordo lo lleva el bote: no da pasos (rowing.js)
   s.pick = o.pick; s.fps = o.fps ?? 30;
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F' || o.look?.race === 'alien', o.look?.race), long = o.sex === 'F' && st.hair !== 'bun', ouch = o.hurt && !o.lie && !o.crawl && !sat ? folkHurt(folkBody(B), o.hurt, o.hurt.own, s.v > 0.12) : null, side = !!ride || o.dir === 'side' || !!o.act || !!o.zombie || !!o.gesture || !!ouch && s.v <= 0.12; if (o.gesture && !o.zombie) o = { ...o, act: null, lookAt: null, sneak: false }; if (o.zombie) o = { ...o, act: null, lookAt: null, sneak: false, ate: o.zombie.ate };
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
   if (o.crawl && side) {                                              // cuerpo a tierra: se arrastra sobre los codos hacia la foca (ai/jobs/ice-jobs.js)
     const f = Math.floor(stepOn(s, 9, 1.4) * 4) % 4, up = o.crawl === 'peek' ? 0 : 1, bl = blinkOf(s, o.t, 2.5, 6);
     return bake(s, ['crawl', f, up, bl ? 1 : 0, o.spear ? 1 : 0, who].join('|'), 48, 32, () => { origin(8, 0); proneView(P, B, st, o, f, up, bl); });
@@ -344,7 +344,7 @@ export function humanRig(key, o) {
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}) {
-  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? ''].join('|');
+  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? ''].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
@@ -570,6 +570,7 @@ function sideView(P, B, st, o, q) {
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, true);
   if (zp) { armTo(P, B, shX, shY + 1, shX + zp.far[0], shY + zp.far[1], -1); if (!zp.living) claws(P, o, shX + zp.far[0], shY + zp.far[1], zp.claw, 1); }
   else if (sat) { if (sat.how === 'sit') armTo(P, B, shX, shY + 1, shX + (sat.rod ? 5 : 3), shY + (sat.rod ? 5 : 6), -1); else { q.s.grip = { ...gripAt(sat, shX, shY), skin: [P.skin[3], P.skin[4]], pick: o.pick }; armTo(P, B, shX, shY + 1, ...q.s.grip.top, -1); } }
+  else if (o.tied) armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1);
   else if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
   if (zp?.seat) { legs[0] = [hipX + 4 * zp.seat, B.ank]; legs[1] = [hipX + 6 * zp.seat, B.ank]; }   // lo sentaron de un golpe, o cayó de manos
   if (zp?.kick) legs[1] = [hipX + 0.5 + zp.kick[0], hipY + zp.kick[1]];     // la patada
@@ -591,6 +592,7 @@ function sideView(P, B, st, o, q) {
   if (o.load === 'game') game(shX - 5, shY - 2, o);
   if (zp) { foreground(() => armTo(P, B, shX, shY + 1, shX + zp.near[0], shY + zp.near[1])); if (!zp.living) claws(P, o, shX + zp.near[0], shY + zp.near[1], zp.claw, 0); }
   else if (sat) { if (sat.how === 'sit') armTo(P, B, shX, shY + 1, shX + (sat.rod ? 6 : 4), shY + (sat.rod ? 4 : 6)); else armTo(P, B, shX, shY + 1, ...q.s.grip.low); }
+  else if (o.tied) { armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm); R(shX + 1, shY + B.arm - 2, 3, 2, ROPE[1]); R(shX + 1, shY + B.arm - 2, 3, 1, ROPE[0]); }   // las manos atadas adelante (world/captive.js)
   else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
@@ -950,6 +952,7 @@ const HELD = heldBody({ pal, styleOf, face, taper, hand, armTo });              
 const ARMS = raceArms({ ramp, armTo, hand, shaft, swingAt });               // las armas propias de cada raza (race-arms.js)
 
 // ---- de frente o de espaldas ----
+const ROPE = ['#d9bd84', '#a07f4a'];
 function frontView(P, B, st, o, back, q) {
   const { ph, moving, run } = q, F = o.sex === 'F', S = P.shirt, kid = B.kid;
   const sw = moving ? Math.sin(ph * 2 * PI) : 0, bob = moving && Math.abs(sw) < 0.4 ? -1 : 0;
@@ -984,6 +987,7 @@ function frontView(P, B, st, o, back, q) {
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
+    if (o.tied) { R(x, top + 1, aw, sl + 1, S[3]); R(x, top + 1, aw, 1, S[4]); if (!back) for (let k = 0; k <= 3; k++) R(Math.round(x + (cx - 1 + i - x) * k / 3), top + 1 + sl + Math.round((waist - 2 - top - sl) * k / 3), aw, 2, P.skin[i ? 2 : 3]); continue; }
     if (kick) {                                                            // la manga para arriba y la mano abierta, una más alta que la otra
       const X = x + (i ? 1 : -1), Y = y + 1 - (((kick + i) & 1) ? 1 : 0);
       R(x, y, aw, 2, S[3]); R(X, Y - sl, aw, sl + 1, S[3]); R(X, Y - sl, 1, sl, S[4]); R(X + (i ? 1 : -1), Y - aH, aw, aH - sl, P.skin[3]); R(X + (i ? 1 : -1), Y - aH, aw, 1, P.skin[4]);
@@ -992,6 +996,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
   }
+  if (o.tied && !back) { R(cx - 2, waist - 1, 4, 2, P.skin[3]); R(cx - 2, waist - 2, 4, 2, ROPE[1]); R(cx - 2, waist - 2, 4, 1, ROPE[0]); }
   if (carry && o.hold) HELD.front(o.hold, P, B, cx, top, false);
   else if (carry) { o.load === 'dead' ? fallen(cx - (o.shroud?.[1] ? 8 : 13), top + 5, o.shroud?.[1] ? 16 : 26, o.shroud) : o.load === 'slab' ? slab(cx, top + 5) : o.load === 'melt' ? molten(cx, top + 3) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
   if (st.orc && !kid) { fur(cx - tw / 2 - 2, top - 1, tw + 4, st.id); if (!back && !F) { R(cx - 1, top + 2, 1, 1, '#efe6cc'); R(cx + 1, top + 2, 1, 1, '#efe6cc'); } }

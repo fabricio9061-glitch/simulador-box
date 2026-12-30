@@ -1472,6 +1472,7 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (heat && heatTagOf(heat)) out.push(tag(...heatTagOf(heat), cardIcon('warm')));
   if (salt > 0.35) out.push(tag('Con sal en el pelo', 'blue', cardIcon('water')));
   if (venom > 0.5) out.push(tag(ga('Envenenado', 'Envenenada'), 'red', cardIcon('blood')));
+  if (soul?.captive) out.push(tag(ga('Prisionero', 'Prisionera'), 'red', stateURL('miedo')));
   if (soul?.down || soul?.borne?.how === 'lay' || soul?.mend) out.push(tag(ga('Malherido', 'Malherida'), 'red', stateURL('herido')));
   if (get('Bruise')) out.push(tag(`${ga('Golpeado', 'Golpeada')}: tiene moretones`, 'red', stateURL('herido')));
   if (rad) out.push(tag('Secuela de la radiación', '', stateURL('radiacion')));
