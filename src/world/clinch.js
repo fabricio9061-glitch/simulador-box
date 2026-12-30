@@ -5,23 +5,29 @@
 // suya bien puesta hace que el otro lo suelte. El que sujeta y el sujetado se ven en render/gestures.js (folkGesture: clinch y caught), beasts.js y primate.js.
 // Dura unos segundos y no se guarda con la partida.
 import { mindOf } from '../ai/mind.js';
+import { mindOfC } from './critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { armKind } from './melee.js?v=700';
+import { armKind } from './melee.js?v=701';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
 export const HANDS = new Set(['human', 'gorilla', 'coloso', 'lobizon', 'engendro', 'bigfoot', 'monkey']);
 export const EAGER = { k: 1 };                                               // para las pruebas: con más, se agarran más seguido
-export const COUNT = { sujeta: 0, zafa: 0, suelta: 0 };                   // para las pruebas
-const BY = new Map(), OF = new Map(), LAST = 42, MOST = 130, REST = 90;   // BY: por el que sujeta; OF: por el sujetado · LAST: cuánto lo tiene sin volver a pegarle · MOST: como mucho · REST: cuánto espera para agarrar de nuevo
+export const COUNT = { sujeta: 0, zafa: 0, suelta: 0, afloja: 0 };                   // para las pruebas
+const BY = new Map(), OF = new Map(), LAST = 42, MOST = 260, REST = 90;   // BY: por el que sujeta; OF: por el sujetado · LAST: cuánto lo tiene sin volver a pegarle · MOST: como mucho, por más ganas que tenga (se le cansa la mano) · REST: cuánto espera para agarrar de nuevo
 const TIRED = new Map();
 const crit = (w, k) => w.get(k, 'Critter') ?? null, at = (w, k) => crit(w, k) ?? w.get(k, 'Position'), idOf = (w, k) => crit(w, k)?.k ?? w.get(k, 'Species')?.id;
 const alive = (w, k) => { const c = crit(w, k); return c ? !c.gone && !c.away : w.has(k, 'Health') && w.has(k, 'Position') && !w.has(k, 'Carcass') && w.get(k, 'Health').hp > 0; };
 const young = (w, k) => { const c = crit(w, k); return c ? !!c.young : lifeStage(w, k) === 'young'; };
-const soul = (w, k) => (crit(w, k) ? { bold: 0.5, nervous: 0.5 } : mindOf(w, k));
+const soul = (w, k) => (crit(w, k) ? mindOfC(crit(w, k)) : mindOf(w, k));
+// Lo que siente ahora contra ese: la bronca, el miedo y lo lastimado que está (0 a 1).
+function feels(w, k, foe) {
+  const c = crit(w, k), b = c ?? w.get(k, 'Brain'), I = b?.ire?.foe === foe ? b.ire : null, H = c ? null : w.get(k, 'Health'), one = v => Math.max(0, Math.min(1, v || 0));
+  return { ...soul(w, k), anger: one(I ? I.v : b?.brawl?.who === foe ? 0.65 : w.get(k, 'Mood')?.stress), fear: one(I?.fear), hurt: one(1 - (c ? c.vh ?? 1 : H.hp / H.max)) };
+}
 // Cuánta fuerza hace: lo que le queda de vida y su coraje.
 const might = (w, k) => { const c = crit(w, k), H = c ? null : w.get(k, 'Health'); return (c ? 25 * (c.vh ?? 1) : H.hp) * (0.7 + soul(w, k).bold * 0.6); };
 const share = (w, a, b) => { const x = might(w, a), y = might(w, b); return x / Math.max(0.01, x + y); };
@@ -44,11 +50,14 @@ function tries(w, tick, rng, by, x) {
   if (OF.has(by) || OF.has(x) || BY.has(x) || tick < (TIRED.get(by) ?? 0) || !freeHand(w, by)) return;
   const c = crit(w, x), a = crit(w, by), p = at(w, by), q = at(w, x), size = halfX(w, c ?? x) / Math.max(0.05, halfX(w, a ?? by)); if (size < 0.4 || size > 1.6 || (c?.z ?? 0) > 0.4 || w.get(x, 'Mover')?.aloft) return;
   if (Math.abs(p.y - q.y) > 0.5 || Math.abs(p.x - q.x) < 0.15) return;     // de costado: a uno que está justo atrás o adelante no lo agarra
-  const M = soul(w, by), want = 0.12 + (M.bold - 0.45) * 0.7 + (share(w, by, x) - 0.5) * 0.7; if (rng() > want * EAGER.k) return;
+  const M = feels(w, by, x), want = 0.12 + (M.bold - 0.45) * 0.7 + (share(w, by, x) - 0.5) * 0.7 + (M.anger - 0.3) * 0.3 - M.fear * 0.25 - M.hurt * 0.2; if (rng() > want * EAGER.k) return;
   const room = (halfX(w, a ?? by) + halfX(w, c ?? x)) * 0.85 + 0.12;       // ni encimados ni más lejos de lo que da el brazo
-  const N = { by, who: x, px: p.x, qx: q.x, at: tick, hit: tick, room, reach: Math.max(room + 0.1, Math.min(Math.abs(p.x - q.x) + 0.05, room + 0.45)) }; BY.set(by, N); OF.set(x, N); COUNT.sujeta++;
+  const N = { by, who: x, px: p.x, qx: q.x, at: tick, hit: tick, room, reach: Math.max(room + 0.1, Math.min(Math.abs(p.x - q.x) + 0.05, room + 0.45)) }; N.back = answers(w, N); BY.set(by, N); OF.set(x, N); COUNT.sujeta++;
   if (w.has(by, 'Person') && rng() < 0.4) floatText(p.x, p.y - 1.2, '¡Vení acá!');
 }
+// Cada tanto los dos lo vuelven a pensar. El sujetado: ¿le contesta a las piñas o trata de zafar? El que sujeta: ¿lo sigue teniendo? El asustado o el lastimado lo suelta; al que tiene bronca le cuesta.
+function answers(w, G) { const M = feels(w, G.who, G.by); return M.bold + M.anger * 0.35 - M.nervous * 0.3 - M.fear * 0.4 - M.hurt * 0.4 > 0.38; }
+function tiresOf(w, G) { const M = feels(w, G.by, G.who); return 0.05 + (M.nervous - M.bold) * 0.25 + M.hurt * 0.25 + M.fear * 0.25 - M.anger * 0.12; }
 export function clinchTick(w, grid, rng, tick) {
   for (const f of news()) if (f.by != null && f.k !== f.by && tick - f.at < 3 && alive(w, f.by) && alive(w, f.k)) tries(w, tick, rng, f.by, f.k);
   if (TIRED.size > 400) TIRED.clear();
@@ -58,7 +67,9 @@ export function clinchTick(w, grid, rng, tick) {
     G.px = p.x; G.qx = q.x; G.now = tick;
     if (d > G.reach + 1 || b?.inside || w.get(G.who, 'Mover')?.aloft) { drop(G, tick); continue; }
     if ((tick - G.at) % 8 === 7) {                                         // forcejea: el fuerte zafa por fuerza y el asustado porque no para de tironear
-      if (rng() < (0.08 + 0.4 * share(w, G.who, G.by)) * (0.8 + soul(w, G.who).nervous * 0.4)) { drop(G, tick, 'zafa'); if (w.has(G.who, 'Person') && rng() < 0.6) floatText(q.x, q.y - 1.2, '¡Soltame!'); if (b) b.reel = tick; continue; }
+      if (rng() < (0.08 + 0.4 * share(w, G.who, G.by)) * (0.8 + soul(w, G.who).nervous * 0.4) * (G.back ? 0.5 : 1.25)) { drop(G, tick, 'zafa'); if (w.has(G.who, 'Person') && rng() < 0.6) floatText(q.x, q.y - 1.2, '¡Soltame!'); if (b) b.reel = tick; continue; }
+      if (rng() < tiresOf(w, G)) { drop(G, tick, 'afloja'); continue; }
+      G.back = answers(w, G);
     }
     if (d > G.reach && d > 0) {                                            // la mano no lo deja irse
       const k = G.reach / d, nx = p.x + dx * k, ny = p.y + dy * k, X = Math.floor(nx), Y = Math.floor(ny);
