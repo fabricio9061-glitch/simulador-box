@@ -452,6 +452,14 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
 - `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
 
+### Lo de las razas quemado, roto y arreglado (`world/race-remains.js`, `render/race-ruins.js`, v735)
+
+- La ruina de una construcción de raza es `kind: 'ruin'`, `was: 'race'` y `look`: lo justo para volver a dibujarla rota (`lookOf`). No lleva `folk` ni `alien`, así nada la toma por una en uso. **Trampa:** un dato nuevo del que dependa el dibujo de una construcción va también en `KEYS`, o la ruina sale con otra forma.
+- `raceBurns` dice qué arde (orcos, elfos y neandertales; la ciudad que camina y el bosque sagrado, no) y `raceStore`, dónde guardan: ahí se quema la mitad de lo guardado y el centro queda en pie. En el tornado, `FRAIL` (`world/tornado.js`): la piedra y las grandes aguantan.
+- El dibujo sale del módulo de cada raza. `keeper` (`render/build-kit.js`) es el guardado de dibujos de todos: con `skin.raw` devuelve los puntos sin pintar, para romperlos (`raceShape`), y con `skin.on` los pasa por el tizne (`raceSoot`). Una raza nueva usa `keeper` y suma su línea en `home` (`race-ruins.js`).
+- Lo tiznado lo arregla la tarea `Mend`: primero lo suyo y después lo que tiene más cerca; las ganas (`mendWish`) salen de cuánto se quemó y de lo hacendoso que es. Los orcos y neandertales gastan cuero; los elfos lo hacen rebrotar con las manos. Los restos no se arreglan: el pueblo levanta otra.
+- Se prueba con `node herramientas/razas-destruir.mjs RAZA carpeta` (`PARTE=tizne|fuego|bomba|vacio|tornado`) y, jugando, con `FUEGO=1 LLENO=1 node herramientas/razas-tratos.mjs 2026 2 orc,elf,dwarf,alien 12`.
+
 ### Torre, defensa, taller, mercado y puente de cada raza (`data/race-town.js`, `world/race-town.js`, `ai/jobs/town-jobs.js`, `render/race-town.js`, v641)
 
 - El `kind` terminado es `lookout`, `guard`, `shop` o `market` en las cuatro razas; `isCivic(st)` dice si es una de estas, también a medio hacer, y `raceOf(st)` de quién. Nombres, costos, saber que piden y textos: solo en la tabla.

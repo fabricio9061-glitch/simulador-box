@@ -1,11 +1,11 @@
 // Lo que hacen crecer los elfos (world/elf-folk.js): el árbol madre, la casa viva, el huerto de hierbas y el claro de la danza.
 // A 32 puntos por casilla. Nada está cortado ni clavado: son troncos trenzados, raíces a la vista y hojas. Lo que crece se ve crecer: un brote, después las varas sueltas,
 // y al final la copa cerrada. La luz cálida sale de flores y de las ventanas, no de lámparas.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=735';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=735';
 import { HERBS, SPRING, knotsOf } from '../world/elf-folk.js?v=735';
 
 const PI = Math.PI, W = 176, H = 176, CX = 87, CY = 136; export const PALE = dye('#b9a184'), DEEP = dye('#4a7a4c'), FRESH = dye('#7fb35a'), PETAL = dye('#f2e2a8'), PINK = dye('#e6a2c0'), CAP = dye('#d8a47c'), WHITE = dye('#efe8d8'), GLOW = M.glass;
-const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 120) cache.clear(); cache.set(k, c = mk()); } return c; };
+const keep = keeper(120);
 // Una vara viva: se afina hacia la punta, con la luz a la izquierda y vetas a lo largo.
 export function limb(A, pts, w0, w1, r = PALE) {
   let len = 0; const seg = pts.slice(1).map((p, i) => { const d = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); len += d; return d; }); let s = 0;
