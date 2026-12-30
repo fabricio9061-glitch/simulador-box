@@ -2,7 +2,7 @@
 // 16x16 puntos, y en el mapa van a un punto por píxel. Luz arriba a la izquierda, cada material con su escala de seis tonos, y el borde
 // es el color que toca, oscurecido (nunca negro): se pone solo.
 // Uno nuevo: en ART, una función que dice para el punto (x, y) qué escala y qué tono lleva (o nada).
-import { hueShadeHex } from './pixel-light.js?v=741';
+import { hueShadeHex } from './pixel-light.js?v=743';
 
 const N = 16, hx = s => s.split(' ').map(c => '#' + c), { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const RED = hx('6a1e2c 98283a c83c3a e65a44 f68c62 ffc79c'), GOLD = hx('7a4a24 b0742a d8982e f0bc42 fad968 fff2b0'), PAPER = hx('77809a a3aec4 cdd6e0 e8ecec f8faf4 ffffff');
