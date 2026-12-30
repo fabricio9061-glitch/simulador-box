@@ -12,15 +12,15 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=669';
+import { capitalOf, sameRealm } from './realm.js?v=670';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { boatOf, seaworthy, riderOf } from './umiak.js?v=669';
-import { canBuild, tendBoats } from './envoy-boat.js?v=669';
-import { stallOf, stockOf } from './stall.js?v=669';
-import { starting } from './race-start.js?v=669';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=670';
+import { canBuild, tendBoats } from './envoy-boat.js?v=670';
+import { stallOf, stockOf } from './stall.js?v=670';
+import { starting } from './race-start.js?v=670';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -41,9 +41,9 @@ export const partners = r => (r?.trades ?? 0) >= PARTNERS;
 
 // ---- el camino ----
 // El bote de cuero se sube a la playa: que entre entero, sin quedar encima de un árbol, una mata o una casa.
-const roomy = (grid, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.tree[i] || grid.blocked[i] || grid.berries?.[i] > 0) return false; } return true; };
+export const roomy = (grid, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.tree[i] || grid.blocked[i] || grid.berries?.[i] > 0) return false; } return true; };
 // Una orilla donde arrimar cerca del pueblo: tierra firme con mar abierto al lado, desde donde se llegue caminando al almacén.
-function shores(w, grid, u, kind) {
+export function shores(w, grid, u, kind) {
   const water = BOATS[kind].water, sea = seaMask(grid), W = grid.w, [cx, cy] = u.center, to = tileOf(w, u.storage), L = [], deep = kind === 'umiak' ? 1 : 2;
   for (let y = Math.max(2, cy - 45); y <= Math.min(grid.h - 3, cy + 45); y++) for (let x = Math.max(2, cx - 45); x <= Math.min(W - 3, cx + 45); x++) {
     if (!grid.passable(x, y) || grid.blocked[y * W + x]) continue;
@@ -54,11 +54,11 @@ function shores(w, grid, u, kind) {
   }
   return L.sort((a, b) => a[0] - b[0]);
 }
-function landing(w, grid, u, kind, from) {
-  const to = tileOf(w, u.storage), tried = [];
+export function landing(w, grid, u, kind, from) {
+  const to = tileOf(w, u.storage), tried = [], full = kind === 'umiak' ? berthsTaken(w) : [];
   if (u.port != null && w.has(u.port, 'Structure')) { const [x, y] = tileOf(w, u.port), at = berthAt(grid, x, y, kind), way = at && seaRoute(grid, from, at, kind); if (way) return { land: [x, y], water: at, len: way.length, pier: true }; }
   for (const [, x, y, a, b] of shores(w, grid, u, kind)) {
-    if (tried.length >= 4) break; if (tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 7)) continue;
+    if (tried.length >= 4) break; if (!berthFree(full, x, y) || tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 7)) continue;
     tried.push([x, y]);
     if (!findPath(grid, x, y, to[0], to[1], { adjacent: true, maxNodes: 8000 })) continue;
     const way = seaRoute(grid, from, [a, b], kind); if (way) return { land: [x, y], water: [a, b], len: way.length };
@@ -67,8 +67,8 @@ function landing(w, grid, u, kind, from) {
 }
 // Dónde armaría v un bote para ir a u: una orilla suya con lugar, lejos de lo construido, desde donde se llegue por agua. Si ya hay uno empezado, ahí.
 function mooring(w, grid, v, u) {
-  const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'), to = tileOf(w, v.storage), tried = [], built = [...w.query('Structure', 'Position')].map(e => w.get(e, 'Position'));
-  const L = bt ? [[0, ...bt.land, ...bt.home]] : shores(w, grid, v, 'umiak').filter(([, x, y]) => roomy(grid, x, y) && !grid.built[y * grid.w + x] && !grid.farm?.[y * grid.w + x] && !built.some(p => Math.abs(p.x - x - 0.5) < 4 && Math.abs(p.y - y - 0.5) < 3.5));
+  const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'), to = tileOf(w, v.storage), tried = [], full = berthsTaken(w, b), built = [...w.query('Structure', 'Position')].map(e => w.get(e, 'Position'));
+  const L = bt ? [[0, ...bt.land, ...bt.home]] : shores(w, grid, v, 'umiak').filter(([, x, y]) => roomy(grid, x, y) && !grid.built[y * grid.w + x] && !grid.farm?.[y * grid.w + x] && berthFree(full, x, y) && !built.some(p => Math.abs(p.x - x - 0.5) < 4 && Math.abs(p.y - y - 0.5) < 3.5));
   for (const [, x, y, a, c] of L) {
     if (tried.length >= 3) break; if (tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 9)) continue; tried.push([x, y]);
     if (!findPath(grid, x, y, to[0], to[1], { adjacent: true, maxNodes: 8000 })) continue;
@@ -107,6 +107,7 @@ const SEAFAR = 260;
 export function passage(w, v, W, far) {
   if (!W) return null; if (W.land != null && W.land <= far) return { len: W.land, sea: null };
   if (W.sea && W.sea.len <= SEAFAR && (cargoOf(w, v) != null || skiffOf(w, v) != null)) { const ship = idleShip(w, v); return ship != null ? { len: W.sea.len, sea: { ship, ...W.sea } } : null; }
+  if (W.canoe && !w.has(boatOf(w, v) ?? -1, 'Boat') && !berthFree(berthsTaken(w), ...W.canoe.build.land)) { W.at = -1e9; return null; }   // ese lugar de la orilla se ocupó: que busque otro
   return W.canoe && W.canoe.len <= SEAFAR && canBuild(w, v) ? { len: W.canoe.len, sea: { ship: null, ...W.canoe } } : null;
 }
 
@@ -122,7 +123,7 @@ export function volunteer(w, v, people, sea, rng, tick) {
   let who = null, bw = 0.5;
   for (const e of people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
+    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.march || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
       || n.energy < 0.4 || n.hunger < 0.3 || (n.warm ?? 1) < 0.35 || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7 || (v.trek?.members ?? []).includes(e) || (sea && v.ice && !b.ice?.bote)) continue;   // nadie sale de viaje cansado, herido ni de duelo
     const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
     if (s > bw) { bw = s; who = e; }

@@ -1,7 +1,7 @@
 // Lo que levanta la gente en la isla de hielo (world/ice-folk.js): el iglú bloque por bloque, el depósito de nieve y los troncos que trae el mar.
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
-import { Art, M, framed, nz } from './build-kit.js?v=669';
+import { Art, M, framed, nz } from './build-kit.js?v=670';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda
@@ -143,7 +143,7 @@ function skinOf(hull, x, d) {
 }
 // El remo y quien lo lleva están en rowing.js: se pintan después, por delante del costado.
 export const umiakRock = (bt, timeMs) => (bt.ashore ? 0 : Math.sin(timeMs / 460 + (bt.village ?? 0)) * 0.9);   // en puntos del dibujo
-export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
+export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false, color = '#d23a4a') {
   const S = t / 32, built = bt.built ?? 0, ashore = bt.ashore, rock = umiakRock(bt, timeMs) * S;
   const c = umiakArt(built, ashore ? 'land' : side ? 'side' : 'sea', bt.hull), f = sel && !side ? framed(c, true) : framed(c), o = 1;
   if (!side) {
@@ -154,7 +154,16 @@ export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y + rock)); if (face < 0) ctx.scale(-1, 1);
   if (bt.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.17 * bt.sway);     // lo chocó un tiburón (world/shark-boat.js)
   ctx.drawImage(f, (-BM - o) * S, (-20 - o) * S, f.width * S, f.height * S);
+  if (bt.war && built >= 7) { const c = shieldArt(color, bt.hull); for (const X of [-24, -6, 12]) ctx.drawImage(c, (X - 1) * S, (Math.round(lip(X + 6 + BM)) - 19) * S, 13 * S, 13 * S); }   // los escudos, en la borda
   if (!ashore && !side) { ctx.fillStyle = 'rgba(230,242,252,0.75)'; const p = Math.floor(timeMs / 300) % 4; for (let k = -24 + p; k < 24; k += 4) ctx.fillRect(k * S, (WL - 20) * S, 2 * S, S); }
   ctx.restore();
+}
+// Un escudo redondo del color del pueblo. El de los elfos lleva una hoja; el de los aliens, un brillo.
+const shields = new Map(), tint = (h, k) => `rgb(${[1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * k)))).join(',')})`;
+function shieldArt(color, hull) {
+  const key = color + hull; if (shields.has(key)) return shields.get(key); const c = document.createElement('canvas'); c.width = c.height = 13; const g = c.getContext('2d'), P = (x, y, q) => { g.fillStyle = q; g.fillRect(x, y, 1, 1); };
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 13; x++) { const d = Math.hypot(x - 6, y - 6); if (d > 6.3) continue; P(x, y, d > 5.3 ? '#2a1a14' : d > 4.2 ? (x + y < 11 ? '#c9b48a' : '#8a7350') : d < 1.5 ? (x + y < 12 ? '#e9eef2' : '#8d98a5') : tint(color, x + y < 9 ? 1.25 : x + y > 15 ? 0.7 : 1)); }
+  if (hull === 'leaf') for (const [x, y] of [[6, 3], [6, 9], [5, 4], [7, 4], [5, 8], [7, 8]]) P(x, y, '#d9f0a0'); else if (hull === 'glass') for (const [x, y] of [[4, 3], [3, 4], [4, 4], [5, 3]]) P(x, y, '#e6fbff'); else for (const k of [3, 4, 8, 9]) { P(6, k, '#f2e2b0'); P(k, 6, '#f2e2b0'); }
+  shields.set(key, c); return c;
 }
 export const umiakPic = (built, hull) => umiakArt(built, 'land', hull);

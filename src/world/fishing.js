@@ -206,6 +206,15 @@ function seat(w, boat, p) {
     q.x = x; q.y = y; q.face = p.face;
   });
 }
+// Dos botes que se cruzan se abren un poco, cada uno para su lado, y después retoman el rumbo. (Los de cuero de la isla de hielo salen de a uno.)
+function dodge(w, grid, b, boat, p, dx, dy, d, v) {
+  if (!grid) return false; let near = null, nd = 9;
+  for (const o of w.query('Boat', 'Position')) { if (o === b || w.get(o, 'Boat').ashore) continue; const q = w.get(o, 'Position'), X = Math.abs(q.x - p.x), Y = Math.abs(q.y - p.y); if (X < 3.6 && Y < 3 && X + Y < nd) { nd = X + Y; near = [o, q]; } }
+  if (!near) return false; const [o, q] = near, wide = Math.abs(dx) >= Math.abs(dy), gapY = Math.abs(q.y - p.y), gapX = Math.abs(q.x - p.x); if (wide ? gapY >= 0.95 : gapX >= 2.2) return false;
+  const s = wide ? Math.sign(p.y - q.y) || (b < o ? 1 : -1) : Math.sign(p.x - q.x) || (b < o ? 1 : -1), wet = (x, y) => [-1, 0, 1].every(k => isWater(grid, Math.floor(x + k), Math.floor(y), BOATS[boat.kind].water));
+  const nx = p.x + (wide ? dx / d * v * 0.7 : s * 0.045), ny = p.y + (wide ? s * 0.045 : dy / d * v * 0.7); if (!wet(nx, ny)) return false;
+  p.x = nx; p.y = ny; while (boat.path.length > 1 && Math.hypot(boat.path[0][0] + 0.5 - p.x, boat.path[0][1] + 0.5 - p.y) < 1.3) boat.path.shift(); return true;
+}
 // Mueve los barcos por su ruta (y a su tripulante con ellos).
 export function boatSystem(w, grid) {
   for (const b of w.query('Boat', 'Position')) {
@@ -220,8 +229,9 @@ export function boatSystem(w, grid) {
       }
     }
     if (!boat.path.length) { boat.moving = !!boat.trip?.pulled; seat(w, boat, p); continue; }
-    const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed;
+    const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed * (boat.war ? 1 + 0.35 * ((boat.rowers ?? 1) - 1) : 1);   // con tres remando va más rápido
     if (dx) p.face = Math.sign(dx);
+    if (boat.hull && dodge(w, grid, b, boat, p, dx, dy, d, v)) { boat.moving = true; seat(w, boat, p); if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; } continue; }
     if (d <= v) { p.x = tx; p.y = ty; boat.path.shift(); } else { p.x += dx / d * v; p.y += dy / d * v; }
     boat.moving = true; seat(w, boat, p);
     if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; }

@@ -1,9 +1,9 @@
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=669';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=669';
-import { mixed, regard } from './peoples.js?v=669';
+import { temperOf } from './society.js?v=670';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=670';
+import { mixed, regard } from './peoples.js?v=670';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -121,25 +121,17 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && w.get(e, 'Health').hp >= w.get(e, 'Health').max * 0.5) soldiers++;   // a los heridos no los manda
     if (soldiers < 2) continue;
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
-    if (!tv) continue;
+    if (!tv || (mixed(v, tv) && v.ways?.[target]?.land === null)) continue;   // si hay mar de por medio van en botes (race-war.js)
     v.raid = { target, until: tick + TICKS_PER_DAY };
     log(v, tick, `${v.leader != null && w.has(v.leader, 'Leader') ? { king: ['El rey', 'La reina'], gov: ['El gobernador', 'La gobernadora'], leader: ['El líder', 'La líder'] }[w.get(v.leader, 'Leader').rank ?? 'leader'][w.get(v.leader, 'Sex')?.sex === 'F' ? 1 : 0] : 'El pueblo'} mandó a ${soldiers} soldados a atacar ${factionOf(tv).name}`);
   }
 }
 
-// Ordenes del jugador desde el Resumen.
+// El regalo que manda quien juega desde el Resumen. Declarar la guerra y hacer la paz: godWar y godPeace, en race-war.js.
 export function playerOrder(root, otherId, order, tick) {
   const b = allVillages(root).find(v => (v.id ?? 0) === otherId);
   if (!b || b === root) return null;
   const r = relation(root, otherId);
-  const done = text => { tieRealms(root); return text; };
-  if (order === 'war') { setState(root, root, b, 'war', tick); r.opinion = relation(b, root.id ?? 0).opinion = Math.min(r.opinion, -0.6); return done(`Declaraste la guerra a ${factionOf(b).name}`); }
-  if (order === 'peace') {
-    if (r.state !== 'war') return null;
-    if (r.opinion < -0.45) return `${factionOf(b).name} rechazó la paz: todavía está muy enojado`;
-    r.opinion = relation(b, root.id ?? 0).opinion = Math.max(r.opinion, -0.1);
-    setState(root, root, b, 'neutral', tick); r.peaceAt = relation(b, root.id ?? 0).peaceAt = tick; return done(`Firmaste la paz con ${factionOf(b).name}`);
-  }
   if (order === 'gift') {                                         // regalo: 10 de comida del almacén mejora la relación
     r.opinion = relation(b, root.id ?? 0).opinion = Math.min(1, r.opinion + 0.2);
     return `Enviaste un regalo a ${factionOf(b).name}`;
