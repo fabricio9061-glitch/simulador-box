@@ -14,7 +14,7 @@
 // Se guarda en una lista de números, para que viaje sola con la partida: Toll (los grandes y la gente) o c.toll (las criaturas).
 //   [corazón, pulmones, panza, riñones (gastado, de 0 a 1), y los días ganados o perdidos por: enfermedad, heridas, hambre, sed, nervios, cansancio, órganos, buena vida]
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR_DAYS } from '../core/calendar.js?v=754';
+import { YEAR_DAYS } from '../core/calendar.js?v=755';
 import { hash } from '../core/rng.js';
 import { SPECIES } from '../data/species.js';
 import { LIFE } from './critter-mind.js';
@@ -29,7 +29,7 @@ export const LARVA = new Set(['caterpillar', 'maggot', 'wriggler', 'nymph', 'iso
 const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'butterfly', 'hopper', 'cricket', 'beetle', 'spider', 'dragonfly', 'torito', 'worm']);
 // Los insectos con fecha: el promedio de lo que sale de sus nacimientos (insects.js, flies.js, beetles.js...). La libélula y el torito, ya de adultos.
 const BUG_DAYS = { hopper: 17, cricket: 17, butterfly: 4, beetle: 32, fly: 6, mosquito: 6, dragonfly: 9.5, torito: 6, worm: 12, spider: 23 };
-const NO_ORGANS = new Set(['krill', 'coral', 'clam', 'urchin', 'ring', 'fish', 'stranded']);
+const NO_ORGANS = new Set(['krill', 'coral', 'clam', 'urchin', 'ring', 'fish', 'stranded']);   // tampoco duermen: no les cuenta el sueño
 const GILLS = new Set(['pfish', 'shark', 'octopus', 'axolotl', 'crab', 'kraken']);
 const HEARTY = new Set(['human', 'gorilla', 'monkey', 'bigfoot', 'coloso', 'engendro']), KIDNEY = new Set(['cat', 'lion', 'jaguar', 'polar']);
 const LUNGS = new Set(['chicken', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'parrot', 'toucan', 'penguin']);
@@ -62,7 +62,7 @@ function live(w, e, a, h) {
   const c = w.get(e, 'Critter'), b = c ?? w.get(e, 'Brain'), k = c ? c.k : w.get(e, 'Species')?.id;
   if (!k || !(a.max > 0) || !(h.hp > 0) || b?.mad?.z || LARVA.has(k)) return;   // al zombie no le corre la edad
   const n = w.get(e, 'Needs'), v = w.get(e, 'Vital'), s = w.get(e, 'Sick'), ill = v?.ill ?? s, sev = ill ? ill.sev ?? ill.severity ?? 0 : 0;
-  const food = n?.hunger ?? 1, water = n?.thirst ?? 1, nrg = Math.min(n?.energy ?? 1, n?.sleep ?? 1), nerves = v?.chronic ?? w.get(e, 'Mood')?.stress ?? 0;
+  const food = n?.hunger ?? 1, water = n?.thirst ?? 1, nrg = Math.min(n?.energy ?? 1, NO_ORGANS.has(k) ? 1 : n?.sleep ?? 1), nerves = v?.chronic ?? w.get(e, 'Mood')?.stress ?? 0;
   const hurt = Math.max(v?.injury?.sev ?? 0, clamp(1 - 2 * h.hp / h.max, 0, 1));
   const hunger = clamp(1 - food / 0.25, 0, 1), thirst = clamp(1 - water / 0.2, 0, 1), scared = clamp((nerves - 0.4) / 0.6, 0, 1), worn = clamp(1 - nrg / 0.12, 0, 1);
   const T = (c ? c.toll : w.get(e, 'Toll')) ?? new Array(SIZE).fill(0), mean = meanDays(k, c) ?? a.max / DAY;
