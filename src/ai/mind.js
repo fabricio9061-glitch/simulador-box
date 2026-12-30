@@ -11,7 +11,7 @@
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=694';
+import { SNAKES } from '../data/snake-kinds.js?v=695';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -57,7 +57,7 @@ export function traitWords(mind, female, max = 3) {
 
 // Qué tan atento vive cada especie (la gallina, el conejo y el ciervo levantan la cabeza mucho más que la vaca o el oso);
 // el carácter lo mueve para un lado o para el otro.
-const VIGIL = { lobizon: 0.8, aracne: 0.6, sobek: 0.3, atomo: 0.3, bigfoot: 0.7, coloso: 0.2, lion: 0.25, gorilla: 0.4, dog: 0.5, cat: 0.6, meerkat: 0.95, otter: 0.7, aardvark: 0.6, ratel: 0.2, cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, viper: 0.2, cobra: 0.5, boa: 0.2, deer: 0.9, moose: 0.5, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, elephant: 0.3, bear: 0.2 };
+const VIGIL = { engendro: 0.3, lobizon: 0.8, aracne: 0.6, sobek: 0.3, atomo: 0.3, bigfoot: 0.7, coloso: 0.2, lion: 0.25, gorilla: 0.4, dog: 0.5, cat: 0.6, meerkat: 0.95, otter: 0.7, aardvark: 0.6, ratel: 0.2, cow: 0.25, sheep: 0.5, chicken: 0.8, wolf: 0.4, fox: 0.7, rabbit: 1, mouse: 1, snake: 0.3, viper: 0.2, cobra: 0.5, boa: 0.2, deer: 0.9, moose: 0.5, goat: 0.6, boar: 0.5, pig: 0.3, cerdoli: 0.4, elephant: 0.3, bear: 0.2 };
 export const vigilance = (w, e) => clamp((VIGIL[w.get(e, 'Species').id] ?? 0.5) + (mindOf(w, e).nervous - 0.5) * 0.6 + stressOf(w, e) * 0.45, 0, 1);   // con los nervios de punta, levanta más la cabeza (y come menos)
 
 // ---- sentidos ----
@@ -136,7 +136,7 @@ export function charging(w, o, e) {
 
 // ---- alarmas ----
 const CALL = {
-  bigfoot: ['¡GRUAAA!', 12], gorilla: ['¡Uogh!', 14], coloso: ['¡GRUOOOGH!', 22], atomo: ['¡SKRAAARK!', 22], sobek: ['¡GRRROOOM!', 22], lobizon: ['¡GRRRAAU!', 20], aracne: ['¡KRRRSSS!', 18],
+  bigfoot: ['¡GRUAAA!', 12], gorilla: ['¡Uogh!', 14], coloso: ['¡GRUOOOGH!', 22], atomo: ['¡SKRAAARK!', 22], sobek: ['¡GRRROOOM!', 22], engendro: ['¡GRAAAH!', 20], lobizon: ['¡GRRRAAU!', 20], aracne: ['¡KRRRSSS!', 18],
   chicken: ['¡Coo-co-co-có!', 9], deer: ['¡Fff!', 9], moose: ['¡Bruuf!', 10], goat: ['¡Beee!', 8], sheep: ['¡Beee!', 7], cow: ['¡Muuu!', 8], elephant: ['¡Pruuuh!', 16],
   rabbit: ['¡Pum, pum!', 4.5], boar: ['¡Grrr-oinc!', 7], pig: ['¡Oinc, oinc!', 6], cerdoli: ['¡Grrr-oinc!', 7], mouse: ['¡Iii!', 3],                // el conejo golpea el suelo con las patas
 };

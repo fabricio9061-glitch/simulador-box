@@ -2,7 +2,7 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { RACES, raceName } from '../data/races.js?v=694';
+import { RACES, raceName } from '../data/races.js?v=695';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
@@ -21,7 +21,7 @@ export function giveName(w, e, rng, race = null, tone = null) {
   for (let k = 2; !name; k++) { const n = `${list[Math.floor(rng() * list.length)]} ${['II', 'III', 'IV', 'V', 'VI'][k - 2] ?? k}`; if (!used.has(n)) name = n; }   // si se agotan, «Dante II»
   w.add(e, 'Person', { name, temper: r < 0.5 ? 'justo' : r < 0.8 ? 'generoso' : 'tirano' });
 }
-export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? w.get(e, 'Brain')?.mad?.was?.who?.name ?? w.get(e, 'Carcass')?.who?.name ?? '?';
+export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? w.get(e, 'Brain')?.mad?.was?.who?.name ?? w.get(e, 'Brain')?.mutant?.who?.name ?? w.get(e, 'Carcass')?.who?.name ?? '?';
 const alive = (w, e) => e != null && w.has(e, 'Health');
 
 // Parientes cercanos: no forman pareja entre sí.

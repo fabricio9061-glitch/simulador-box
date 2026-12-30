@@ -7,14 +7,15 @@
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
-import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=694';
-import { revert, morphTick } from './mutagen.js?v=694';
-import { change as krakenChange } from './kraken.js?v=694';
-import { change as batChange } from './camazotz.js?v=694';
-import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=694';
-import { sicken, plagued } from './plague.js?v=694';
-import { deadAt, revive } from './revive.js?v=694';
-import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=694';
+import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=695';
+import { revert, morphTick } from './mutagen.js?v=695';
+import { comeBack } from './person-mutant.js?v=695';
+import { change as krakenChange } from './kraken.js?v=695';
+import { change as batChange } from './camazotz.js?v=695';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=695';
+import { sicken, plagued } from './plague.js?v=695';
+import { deadAt, revive } from './revive.js?v=695';
+import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=695';
 
 export const ZOMBIES = 6;                                                  // su lugar en BANDS (arena.js)
 export const ORDERS = { go: 'Andá a un lugar', hit: 'Atacá a ese', brave: '¡Con todo, sin miedo!', hold: 'Quedate donde estás', run: 'Escapate', free: 'Hacé lo que quieras' };
@@ -23,7 +24,7 @@ export const orderText = f => f.order ? { say: ORDERS[f.order.k], text: `Te hizo
 
 const holder = (w, f) => (f.c ? f.c : w.get(f.e, 'Brain')), target = f => (f.c ? (f.bug ? { b: f.c } : { c: f.c }) : { e: f.e }), keyFor = f => f.c ?? f.e;
 export const zedOf = (w, f) => !!holder(w, f)?.mad?.z;
-const clear = f => { f.foe = f.spot = f.after = f.order = null; f.shot = false; f.land = -1; f.flee = f.hide = false; f.ride = f.grip = f.song = f.ray = f.breath = null; f.slam = 0; f.think = 0; };
+const clear = f => { f.foe = f.spot = f.after = f.order = null; f.shot = false; f.land = -1; f.flee = f.hide = false; f.ride = f.grip = f.song = f.ray = f.breath = f.lob = null; f.slam = 0; f.think = 0; };
 const work = (w, f) => { if (!f.c) w.get(f.e, 'Brain').job = { type: 'Arena' }; };
 
 // ---- zombie ----
@@ -76,7 +77,7 @@ function changing(ctx, f) {
   if (!b?.morph) { f.morph = false; work(w, f); T.fit(w, grid, f); return false; }
   if (b.job?.type !== 'Morph') { b.job = { type: 'Morph', t: 0 }; w.get(f.e, 'Mover').path = []; }
   COLOSO_JOBS.Morph.step(ctx, f.e, b.job); f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick;
-  const r = morphTick(w, f.e, tick, rng); if (!r) return true;
+  const was = b.mutant, r = morphTick(w, f.e, tick, rng); if (!r) return true; if (r.back && was?.human) comeBack(w, grid, null, f.e, was);
   f.morph = false;
   if (r.crit) { if (r.crit.k === 'spider') (grid.bugs ??= []).push(r.crit); else grid.critters.push(r.crit); f.c = r.crit; f.pt = null; f.kind = f.unit = r.crit.k; } else { f.kind = f.unit = w.get(f.e, 'Species').id; const p = T.at(w, f); if (r.grown) { thud(grid, p.x, p.y, 3); burst(p.x, p.y, 'dust', rng); } }
   work(w, f); T.fit(w, grid, f); f.next = tick + 10; return true;

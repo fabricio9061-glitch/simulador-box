@@ -1,18 +1,18 @@
 // El retrato de lo que crece o asoma del suelo, para su ficha: el mismo dibujo del mapa, encuadrado como los demás íconos.
-import { foliage, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, half, VARIANTS } from '../render/plants.js?v=694';
-import { herbPic, lyingArt } from '../render/herbs.js?v=694';
-import { flowerPic } from '../render/flowers.js?v=694';
-import { drawCave } from '../render/caves.js?v=694';
-import { drawMark } from '../render/landmarks.js?v=694';
-import { TILE } from '../render/terrain-render.js?v=694';
+import { foliage, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, half, VARIANTS } from '../render/plants.js?v=695';
+import { herbPic, lyingArt } from '../render/herbs.js?v=695';
+import { flowerPic } from '../render/flowers.js?v=695';
+import { drawCave } from '../render/caves.js?v=695';
+import { drawMark } from '../render/landmarks.js?v=695';
+import { TILE } from '../render/terrain-render.js?v=695';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { tornState } from '../world/torn.js';
-import { burntStage, stumpLook } from '../world/cactus-fire.js?v=694';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=695';
 import { fruitLevel } from '../world/harvest.js';
 import { lookOf, frostTile, coldAt } from '../world/frost.js';
 import { hash } from '../core/rng.js';
-import { fitIcon } from './icons-hd.js?v=694';
+import { fitIcon } from './icons-hd.js?v=695';
 
 const urls = new WeakMap();                                             // cada dibujo ya se guarda donde se pinta: alcanza con recordar su dirección
 const url = (c, big) => { if (!c) return null; if (!urls.has(c)) urls.set(c, fitIcon(Math.max(c.width, c.height) > 40 ? half(c) : c, big)); return urls.get(c); };

@@ -10,26 +10,26 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=694';
+import { topple } from './bombs.js?v=695';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
 import { glideTo } from './steer.js';
-import { krakenIce } from './ice-meet.js?v=694';
+import { krakenIce } from './ice-meet.js?v=695';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=694';
+import { foeHitting } from '../ai/struck.js?v=695';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=694';
+import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=695';
 import { mindOfC } from './critter-mind.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=694';
-import { GROW, SHRINK } from './mutagen.js?v=694';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=695';
+import { GROW, SHRINK } from './mutagen.js?v=695';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
@@ -102,7 +102,7 @@ function drop(c, tick, no = 0) {                                           // te
 // Lo ven salir: la gente grita y corre, los animales de la orilla se van y los del agua escapan.
 function dread(w, grid, c, tick, r) {
   for (const e of w.query('Species', 'Position', 'Brain', 'Health')) {
-    const p = w.get(e, 'Position'); if (gap(p, c) > r || w.has(e, 'Carcass') || !outside(w, e) || ['coloso', 'atomo', 'sobek', 'aracne', 'lobizon'].includes(w.get(e, 'Species').id)) continue; const b = w.get(e, 'Brain');
+    const p = w.get(e, 'Position'); if (gap(p, c) > r || w.has(e, 'Carcass') || !outside(w, e) || ['coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro'].includes(w.get(e, 'Species').id)) continue; const b = w.get(e, 'Brain');
     remember(b, 'danger', c.x, c.y, tick, 0.6, 'kraken'); b.asleep = false;
     if (w.has(e, 'Person')) { if (b.canoe == null && !b.job?.aboard && !w.has(e, 'Soldier') && !w.has(e, 'Bow') && b.job?.type !== 'Stand') spook(w, grid, e, c, tick, false); }
     else if (!w.get(e, 'Livestock')?.penned) { b.retreat = { x: c.x, y: c.y, until: tick + 100 }; b.nextThink = tick; }
