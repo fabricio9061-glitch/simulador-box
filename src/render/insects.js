@@ -1,19 +1,19 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { zombieLook } from '../world/mad.js';
-import { marked } from './marks.js?v=666';
-import { biteOfC, smallBite } from './zombie-acts.js?v=666';
-import { drawBugBirth } from './tiny-art.js?v=666';
+import { marked } from './marks.js?v=667';
+import { biteOfC, smallBite } from './zombie-acts.js?v=667';
+import { drawBugBirth } from './tiny-art.js?v=667';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=666';
-import { TILE } from './terrain-render.js?v=666';
+import { owns } from './pointed.js?v=667';
+import { TILE } from './terrain-render.js?v=667';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=666';
-import { withWeb, spiderBody } from './spiders.js?v=666';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=667';
+import { withWeb, spiderBody } from './spiders.js?v=667';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';

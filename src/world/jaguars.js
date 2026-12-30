@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
@@ -19,7 +20,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=666';
+import { PD, YEAR } from '../core/calendar.js?v=667';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -41,7 +42,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { rivalOf, bond } from '../ai/relations.js';
 import { FEET } from './solid.js';
-import { startDuel, duelStep } from './jaguar-duel.js?v=666';
+import { startDuel, duelStep } from './jaguar-duel.js?v=667';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
@@ -383,7 +384,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
         const h = w.get(p.e, 'Health'), arm = armedOf(w, p.e), soldier = arm >= 1, asleep = w.get(p.e, 'Brain')?.asleep;
         const odds = ODDS.person * (asleep ? 1.5 : 1) / (1 + arm * 2) * (guarded(w, p.e) ? 0.3 : 1);   // armado, casi no tiene chance
         if (rng() < odds) {
-          h.hp -= h.max * (asleep ? 0.9 : 0.6); h.cause = 'jaguar'; burst(o.x, o.y, 'dust');
+          h.hp -= h.max * (asleep ? 0.9 : 0.6); h.cause = 'jaguar'; burst(o.x, o.y, 'dust'); if (h.hp > 0) hooks.struck?.(w, tick, p.e, o, 0.6);
           if (h.hp <= 0) {
             o.meal = p.e; o.s = 'eat'; o.t = 450; o.z = 0; fed(o, mealFrac('jaguar', 'human')); o.ate = 'person'; learnHunt(o, 'person', true); ate(o, 'human', true, 1);
             (grid.jagKills ??= {}).person = (grid.jagKills.person ?? 0) + 1;
