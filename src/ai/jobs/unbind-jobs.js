@@ -22,6 +22,7 @@ import { tileOf } from '../senses.js';
 import { thanks } from './carry-jobs.js?v=734';
 import { goTo } from './ethology-jobs.js';
 
+const PITY = 1200;                                        // en cuántos pasos le termina de pesar (un tercio de día)
 const EYES = 13, KIN = 22, NEAR = 1.25, HELPERS = 3;                      // desde dónde lo nota cualquiera, y desde dónde su familia; a cuánto trabaja; cuántos entran alrededor
 export const BEASTS = new Set(['boar', 'gorilla']);            // los animales a los que se vio hacer algo así
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -48,9 +49,10 @@ function love(w, e, o) {
 // La que lo tiene, si está viva, y a cuánto del pegado.
 const holderNear = (w, o) => { const by = silkOn(w, o)?.by; return by != null && w.has(by, 'Health') && !w.has(by, 'Carcass') && SPECIES[w.get(by, 'Species')?.id]?.mutant && w.has(by, 'Position') ? gap(w, o, by) : 99; };
 // Cuánto se anima. Más de 0.5: va.
-export function nerve(w, e, o) {
+// Con el correr del rato, verlo ahí le va pesando: el compañero se decide antes y el arisco casi nunca. Con ella rondando, ese peso no alcanza.
+export function nerve(w, e, o, tick = 0) {
   const c = love(w, e, o); if (c <= 0) return 0; const m = mindOf(w, e), h = w.get(e, 'Health'), g = holderNear(w, o), fear = g > 14 ? 0.1 : g > 7 ? 0.3 : 0.75;
-  return 0.2 + 0.7 * c + 0.35 * m.social + 0.5 * m.bold - fear * (1.3 - m.bold) - (1 - h.hp / h.max) * 0.5 - gap(w, e, o) * 0.012 + Math.min(0.1, armedOf(w, e) * 0.1);
+  return 0.2 + 0.7 * c + 0.35 * m.social + 0.5 * m.bold - fear * (1.3 - m.bold) - (1 - h.hp / h.max) * 0.5 - gap(w, e, o) * 0.012 + Math.min(0.1, armedOf(w, e) * 0.1) + (g > 7 ? Math.min(1, Math.max(0, tick - (silkOn(w, o)?.at ?? tick)) / PITY) * (0.05 + 0.35 * m.social) : 0);
 }
 const going = (w, o, not) => { let n = 0; for (const h of w.get(o, 'Brain').loosers ?? []) if (h !== not && w.has(h, 'Brain') && w.get(h, 'Brain').job?.type === 'Unbind' && w.get(h, 'Brain').job.who === o) n++; return n; };
 export function unbindScores(ctx, e, S) {
@@ -60,7 +62,7 @@ export function unbindScores(ctx, e, S) {
   let best = null, top = 0.5; const cur = b.job?.type === 'Unbind' ? b.job.who : null;
   for (const o of L) {
     if (o === e || !silkOn(w, o)) continue; const d = gap(w, e, o); if (d > KIN) continue; const c = love(w, e, o); if (c <= 0 || d > (c > 0.6 ? KIN : EYES) || going(w, o, e) >= (c > 0.6 ? HELPERS : 2)) continue;
-    const v = nerve(w, e, o) + (o === cur ? 0.15 : 0); if (v > top) { top = v; best = o; }
+    const v = nerve(w, e, o, tick) + (o === cur ? 0.15 : 0); if (v > top) { top = v; best = o; }
   }
   if (best != null) { b.frees = best; S.Unbind = 3.4 + 0.3 * Math.min(1, top - 0.5); }
 }
@@ -80,7 +82,7 @@ export const UNBIND_JOBS = {
       const S = silkOn(w, o); if (!S) return job.work > 0 && !w.has(o, 'Carcass') && w.get(o, 'Health').hp > 0 ? done(ctx, e, job) : 'DONE';   // ya se soltó, o ya es tarde
       const p = at(w, e), q = at(w, o), man = w.has(e, 'Person'), arm = armedOf(w, e), big = Math.max(0, ((w.get(e, 'Health').max ?? 100) - 150) / 300), reach = NEAR + Math.min(1, big);
       if (job.phase === 'go') {
-        const d = gap(w, e, o); m.run = d > 3.5; if (m.sneak !== undefined || d < 4) m.sneak = man && d < 3.5;
+        const d = gap(w, e, o); m.run = d > (S.q != null && !S.root ? 3.5 : 1.8); if (m.sneak !== undefined || d < 4) m.sneak = man && d < 3.5 && S.q != null && !S.root;   // solo pisa despacio donde hay hilos en el suelo; a las raíces o a la seda tirada llega corriendo
         if (d < 3.4 && !S.root && !job.step) {                             // entra pisando entre los hilos: el apurado y el nervioso a veces pisan mal
           job.step = true; const M = mindOf(w, e); b.silkOff = tick + 900; if (rng() < 0.05 + 0.14 * M.nervous - 0.05 * Math.min(1, arm)) { b.silkOff = 0; if (stick(w, grid, e, (grid.snares ?? []).find(s => s.id === S.q) ?? null, S.by, tick, 60)) { tally(grid, 'sePegaElQueAyuda'); return 'FAIL'; } b.silkOff = tick + 900; }
         }

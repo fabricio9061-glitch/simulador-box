@@ -797,7 +797,8 @@ export function beastBody(e, o) {
   if (hurt) { s.hurtU = t + 0.5; if (hurt.r > 0.4) s.tallU = Math.max(s.tallU ?? 0, t + 0.8); }
   const gored = zed && fed(o.brain.mad), chunk = gored && zu != null ? Math.ceil(bitePhase(zu).chunk * 2) : 0;   // la sangre en el hocico y lo que arrancó
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
-  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange + (Bd.tilt ? 't' : '') + (Bd.bris ? 'b' : '') + (Bd.glow ? 'l' + Bd.glow : '') + (Bd.held ? `h${Bd.held.rock ? 'r' : Bd.held.fish ? 'f' : ''}${Bd.held.stick != null ? Math.round(Bd.held.stick * 8) : ''}` : '') + (gored ? `g${chunk}` : '') + (L?.turn ? 'v' : '');
+  const puff = sp === 'chicken' && !zed ? Math.max(0, Math.ceil(clamp((-(o.brain?.cal ?? 0) - 0.1) / 0.45, 0, 1) * 3 - 0.2)) : 0;   // la gallina con frío se esponja, como las otras aves (avian.js)
+  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange + (Bd.tilt ? 't' : '') + (Bd.bris ? 'b' : '') + (Bd.glow ? 'l' + Bd.glow : '') + (Bd.held ? `h${Bd.held.rock ? 'r' : Bd.held.fish ? 'f' : ''}${Bd.held.stick != null ? Math.round(Bd.held.stick * 8) : ''}` : '') + (gored ? `g${chunk}` : '') + (L?.turn ? 'v' : '') + (puff ? 'p' + puff : '');
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;
   if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
     s.colOf = look2;
@@ -811,7 +812,7 @@ export function beastBody(e, o) {
   const Pc = s.Pc;
   const over = D0.over || D0.under || mange ? { under: () => D0.under?.(Bd, Pc), over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
   hugs(hurt?.down || L?.turn ? null : embraced(L, act, o.foe), teeth(Bd, Pc, L));
-  const img = bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } if (L?.turn) mirror(); }, Pc.col.rim);
+  const img = bake(s, key, W, H, () => { paintBody(Bd, puff ? { ...Pc, r: Pc.r.map(v => v + puff * 0.4 * k), neckR: Pc.neckR + puff * 0.35 * k } : Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } if (L?.turn) mirror(); }, Pc.col.rim);
   hangs(img, Bd, Pc, L, W / 2, H); hurting(null); return posed(s, img);
 }
 // La sarna: se le cae el pelo a manchas (la piel gris rosada, con costras), primero en el lomo y la cola, después en todo
