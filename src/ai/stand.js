@@ -14,13 +14,13 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=693';
+import { blowNow, engage, jolt } from '../world/melee.js?v=694';
 import { hurtF, BODY } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
-import { staying } from '../world/safe-place.js?v=693';
+import { staying } from '../world/safe-place.js?v=694';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -118,7 +118,7 @@ export function hit(w, grid, rng, tick, e, X, job) {
   driftE(w, e, 'bold', 0.02, `${dead ? 'venció' : 'corrió'} a ${aName(id)}`, tick);
 }
 // A cuál de los que atacan se le puede tirar con el arco: a cualquiera que esté en la tierra (ai/jobs/bow-jobs.js).
-export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof byKey(w, a.x) === 'number' || w.get(a.x, 'Critter')?.k === 'dragon').map(a => a.x);   // (y al dragón, mientras tenga a su presa cerca del suelo)
+export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof byKey(w, a.x) === 'number' || ['dragon', 'camazotz'].includes(w.get(a.x, 'Critter')?.k)).map(a => a.x);   // (y al dragón, mientras tenga a su presa cerca del suelo)
 export function arrowed(w, grid, rng, e, x, dmg, tick) {
   const c = w.get(x, 'Critter'); if (c) return !hurtF(w, c, dmg, 'cazado') && handled(w, grid, rng, c, e, dmg / (BODY[c.k] ?? 10), tick);
   return handled(w, grid, rng, x, e, dmg / w.get(x, 'Health').max, tick);

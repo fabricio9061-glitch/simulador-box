@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=693';
-import { NATURE } from '../data/nature-kinds.js?v=693';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=693';
+import { RACES } from '../data/races.js?v=694';
+import { NATURE } from '../data/nature-kinds.js?v=694';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=694';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -192,12 +192,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=693';
-import { iconURL } from './icons.js?v=693';
-import { townIcon } from './icons-town.js?v=693';
-import { landIcon } from './icons-land.js?v=693';
-import { iconHD } from './icons-hd.js?v=693';
-import { lifeIcon } from './icons-life.js?v=693';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=694';
+import { iconURL } from './icons.js?v=694';
+import { townIcon } from './icons-town.js?v=694';
+import { landIcon } from './icons-land.js?v=694';
+import { iconHD } from './icons-hd.js?v=694';
+import { lifeIcon } from './icons-life.js?v=694';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -217,7 +217,7 @@ const TIPS = {
   curse: 'Marcás a uno y todo le sale mal: se enferma, se cura lento y los golpes le duelen más. Los demás se dan cuenta y lo evitan. Con Bendición se le saca',
   whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Siempre te hace caso, cada uno a su manera',
   zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. El Antídoto lo cura',
-  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila o a una lagartija y se convierte en un gigante; el de la lagartija echa un aliento atómico. También mutan el pulpo, el cocodrilo, la araña y el lobo. Les cambia también la cabeza: atacan a todos, hasta a su familia, y destruyen lo que se cruzan. Después buscan un lugar para ellos solos. A los que no pueden mutar los enferma: se retuercen y quedan débiles unos días. Los fuertes se salvan, con una marca para siempre; los débiles pueden morir. El Antídoto lo arregla todo',
+  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila o a una lagartija y se convierte en un gigante; el de la lagartija echa un aliento atómico. También mutan el pulpo, el cocodrilo, la araña, el lobo y el murciélago. Les cambia también la cabeza: atacan a todos, hasta a su familia, y destruyen lo que se cruzan. Después buscan un lugar para ellos solos. A los que no pueden mutar los enferma: se retuercen y quedan débiles unos días. Los fuertes se salvan, con una marca para siempre; los débiles pueden morir. El Antídoto lo arregla todo',
   antidote: 'Tocá a un mutante y se achica hasta volver a ser lo que era. Tocá a uno enfermo por el Mutágeno y se cura en el momento. Tocá a un infectado o a un zombie y se cura: vuelve a ser quien era, con sus recuerdos, y queda inmune',
   immune: 'Tocá a uno y el virus zombie no le hace nada: ni se contagia ni se convierte. Igual lo pueden morder, lastimar y matar. Tocalo de nuevo para sacársela',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',

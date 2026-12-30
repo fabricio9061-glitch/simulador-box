@@ -5,14 +5,14 @@
 // quedó mejor. Lo que tarda en verse (que tome agua, que quede preñada, que una familia lo adopte) queda en una lista corta de esperas, que se
 // mira cada tanto y se vence; la que puede llevar días se guarda con la partida. Acá solo se mira el mundo: nada cambia.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { did, has, most } from '../core/achievements.js?v=693';
+import { did, has, most } from '../core/achievements.js?v=694';
 import { CAUSE, eats } from '../data/foodweb.js';
-import { isSnake } from '../data/snake-kinds.js?v=693';
+import { isSnake } from '../data/snake-kinds.js?v=694';
 import { lifeStage } from '../entities/spawn.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { drinkableNear, lakeAt } from './lakes.js';
-import { stallOf } from './stall.js?v=693';
+import { stallOf } from './stall.js?v=694';
 import { freezing } from './cold-blood.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
@@ -20,7 +20,7 @@ import { isleAt } from './ice-isle.js';
 import { ownerAt, allVillages } from './kingdoms.js';
 
 const FIERCE = new Set(['lion', 'bear', 'caiman', 'shark', 'orca']);      // los cinco que hay que animarse a agarrar
-const PROWL = new Set([...FIERCE, 'dragon', 'wolf', 'jaguar', 'polar']);            // los que asustan a un pueblo
+const PROWL = new Set([...FIERCE, 'camazotz', 'dragon', 'wolf', 'jaguar', 'polar']);            // los que asustan a un pueblo
 const MEMORY = TICKS_PER_DAY;                                             // cuánto se acuerda de lo que le pasaba a alguien que se sigue moviendo con la mano
 
 let waits = [], before = new Map(), lifts = new Map(), gusts = new WeakSet(), chart = null, made = null;

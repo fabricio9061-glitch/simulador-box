@@ -2,35 +2,35 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=693';
-import { MEAT, RAW } from './zombie-hurt.js?v=693';
-import { birthPose } from './birth-art.js?v=693';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=694';
+import { MEAT, RAW } from './zombie-hurt.js?v=694';
+import { birthPose } from './birth-art.js?v=694';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=693';
-import { isSnake } from '../data/snake-kinds.js?v=693';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=693';
-import { motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=693';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=693';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=693';
-import { holdPose, posed } from './pose.js?v=693';
-import { babyScaled, chickPal } from './young.js?v=693';
-import { activity } from './rig.js?v=693';
-import { snakeCanvas } from './snake-body.js?v=693';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=694';
+import { isSnake } from '../data/snake-kinds.js?v=694';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=694';
+import { motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=694';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=694';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=694';
+import { holdPose, posed } from './pose.js?v=694';
+import { babyScaled, chickPal } from './young.js?v=694';
+import { activity } from './rig.js?v=694';
+import { snakeCanvas } from './snake-body.js?v=694';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=693';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=693';
-import { colosoDef } from './coloso-body.js?v=693';
-import { lobizonDef } from './lobizon-body.js?v=693';
-import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=693';
-import { aracneDef } from './aracne-body.js?v=693';
-import { aracneMotion, ARACNE_MODE, ARACNE_RISES } from './aracne-acts.js?v=693';
-import { sobekDef } from './sobek-body.js?v=693';
-import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=693';
-import { atomoDef } from './atomo-body.js?v=693';
-import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=693';
-import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=693';
-import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=693';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=693';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=694';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=694';
+import { colosoDef } from './coloso-body.js?v=694';
+import { lobizonDef } from './lobizon-body.js?v=694';
+import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=694';
+import { aracneDef } from './aracne-body.js?v=694';
+import { aracneMotion, ARACNE_MODE, ARACNE_RISES } from './aracne-acts.js?v=694';
+import { sobekDef } from './sobek-body.js?v=694';
+import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=694';
+import { atomoDef } from './atomo-body.js?v=694';
+import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=694';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=694';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=694';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=694';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),

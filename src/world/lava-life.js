@@ -15,14 +15,14 @@ import { cliffPerch } from './vultures.js';
 
 const WATER_OK = new Set(['kraken', 'duck', 'frog', 'caiman', 'turtle', 'heron', 'crab', 'seaotter', 'octopus']);
 const SWIMMERS = new Set(['pfish', 'tadpole', 'fish', 'shark', 'ring', 'stranded', 'krill', 'whale', 'orca', 'urchin', 'clam', 'coral']);   // no caminan: fuera del agua solo coletean
-const BIRDS = new Set(['dragon', 'parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
-const SPD = { polar: 0.1, seal: 0.025, seaotter: 0.035, kraken: 0.03, octopus: 0.012, urchin: 0.005, clam: 0.003, penguin: 0.03, duck: 0.08, heron: 0.08, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.09, toucan: 0.08, anteater: 0.07, frog: 0.08, scorpion: 0.05, chameleon: 0.03, lizard: 0.07, hedgehog: 0.06, mole: 0.05, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06 };
+const BIRDS = new Set(['camazotz', 'dragon', 'parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
+const SPD = { camazotz: 0.08, polar: 0.1, seal: 0.025, seaotter: 0.035, kraken: 0.03, octopus: 0.012, urchin: 0.005, clam: 0.003, penguin: 0.03, duck: 0.08, heron: 0.08, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.09, toucan: 0.08, anteater: 0.07, frog: 0.08, scorpion: 0.05, chameleon: 0.03, lizard: 0.07, hedgehog: 0.06, mole: 0.05, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06 };
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const HOT = 0.02, REACH = 260;
 
 const at = (grid, x, y) => (grid.inside(Math.floor(x), Math.floor(y)) ? Math.floor(y) * grid.w + Math.floor(x) : -1);
 const inWater = (grid, i) => ((grid.lakeId?.[i] ?? -1) >= 0 ? !!grid.lakeWet?.[i] : grid.map.bio[i] < FIRST_LAND);
-const flying = c => c.k === 'bat' || (c.k === 'duck' && c.s === 'fly') || (c.k === 'heron' && c.s === 'fly') || ((c.z ?? 0) > 1.2 && BIRDS.has(c.k) && !/tree|perch|roost|nest|brood|sleep/.test(c.s ?? ''));
+const flying = c => c.k === 'bat' || c.k === 'camazotz' || (c.k === 'duck' && c.s === 'fly') || (c.k === 'heron' && c.s === 'fly') || ((c.z ?? 0) > 1.2 && BIRDS.has(c.k) && !/tree|perch|roost|nest|brood|sleep/.test(c.s ?? ''));
 const chick = c => c.young && (c.nest != null && c.nest !== false || c.inNest) && BIRDS.has(c.k);   // todavía no vuela
 const erupting = grid => !!grid.volcanoes?.some(v => v.state === 'erupting');
 // Distancia de (x, y) a la lava más cercana (hasta r).

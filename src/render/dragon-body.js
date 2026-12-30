@@ -1,10 +1,10 @@
 // El cuerpo del dragón: cuatro patas, cuello en S, cuernos, cola larga con púa y dos alas de piel sobre dedos de hueso, como las del murciélago.
 // Echado y dormido, caminando, comiendo, rugiendo, volando (vacío o con una presa en las garras) y en picada: todo sale de los mismos huesos.
 // Mide unos 7 metros de la nariz a la punta de la cola: el cuerpo como el de un elefante. La llama no está acá: drawFlame, en dragon-fire.js.
-import { bake, R, line, blink, clamp, now, stepOn, foot, TAU } from './rig-kit.js?v=693';
-import { flesh, limb, voval } from './flesh.js?v=693';
-import { mix, shade } from './body.js?v=693';
-import { bitePhase, fed } from './zombie-acts.js?v=693';
+import { bake, R, line, blink, clamp, now, stepOn, foot, TAU } from './rig-kit.js?v=694';
+import { flesh, limb, voval } from './flesh.js?v=694';
+import { mix, shade } from './body.js?v=694';
+import { bitePhase, fed } from './zombie-acts.js?v=694';
 
 const W = 150, H = 150, GROUND = 138;
 // Cada uno nace de un color: [escamas, lomo, panza, piel del ala, hueso, cuerno]
@@ -24,7 +24,7 @@ const curve = (P, n, r0, r1) => {                                          // un
   return out;
 };
 // La piel entre dos dedos: tirante contra el de adelante (clara) y floja atrás, con el borde comido para adentro.
-function web(O, A, B, col, sag) {
+export function web(O, A, B, col, sag) {
   const cx = (A[0] + B[0]) / 2 + (O[0] - (A[0] + B[0]) / 2) * sag, cy = (A[1] + B[1]) / 2 + (O[1] - (A[1] + B[1]) / 2) * sag, edge = [];
   for (let i = 0; i <= 10; i++) { const t = i / 10, u = 1 - t; edge.push([u * u * A[0] + 2 * u * t * cx + t * t * B[0], u * u * A[1] + 2 * u * t * cy + t * t * B[1]]); }
   const x0 = Math.floor(Math.min(O[0], ...edge.map(p => p[0]))), x1 = Math.ceil(Math.max(O[0], ...edge.map(p => p[0]))), y0 = Math.floor(Math.min(O[1], ...edge.map(p => p[1]))), y1 = Math.ceil(Math.max(O[1], ...edge.map(p => p[1])));

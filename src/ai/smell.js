@@ -11,7 +11,7 @@
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=693';
+import { cada } from '../data/snake-kinds.js?v=694';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
@@ -27,7 +27,7 @@ import { lyingLow } from './ethology.js';
 import { samePride } from './pride.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
-export const NOSE = { dragon: 9,
+export const NOSE = { camazotz: 14, dragon: 9,
   dog: 14, cat: 8, meerkat: 8, ratel: 13, otter: 11, aardvark: 15, bear: 14, wolf: 13, lion: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, moose: 13, gorilla: 6, sobek: 13, lobizon: 16, aracne: 3, atomo: 9, coloso: 14, bigfoot: 13, goat: 7, snake: 6, ...cada(6), rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
   parrot: 1, toucan: 1.2, sloth: 3, seal: 7, seaotter: 4, kraken: 0.2, octopus: 0.6, urchin: 0.3, coral: 0.3, clam: 0.3, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, chameleon: 0.6, lizard: 0.4, hedgehog: 2.5, mole: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
 };
@@ -36,14 +36,14 @@ const WORDS = [[16, 'huele muchísimo'], [10, 'huele muy bien'], [6, 'huele bien
 export const noseWord = r => (WORDS.find(([v]) => r >= v) ?? [0, 'no huele'])[1];
 
 // Qué tan fuerte es su olor (los grandes huelen más fuerte).
-const CRIT_S = { dragon: 1.6, polar: 1, seal: 0.5, seaotter: 0.35, kraken: 0.1, octopus: 0.1, urchin: 0.05, coral: 0.02, clam: 0.05, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, scorpion: 0.15, chameleon: 0.15, lizard: 0.1, hedgehog: 0.3, mole: 0.35, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
+const CRIT_S = { camazotz: 1, dragon: 1.6, polar: 1, seal: 0.5, seaotter: 0.35, kraken: 0.1, octopus: 0.1, urchin: 0.05, coral: 0.02, clam: 0.05, penguin: 0.3, parrot: 0.4, toucan: 0.4, sloth: 0.35, scorpion: 0.15, chameleon: 0.15, lizard: 0.1, hedgehog: 0.3, mole: 0.35, crab: 0.35, frog: 0.35, duck: 0.45, monkey: 0.6, jaguar: 0.85, anteater: 0.7, turtle: 0.5, tortoise: 0.3, caiman: 0.8, owl: 0.45, eagle: 0.5, vulture: 0.5,
   heron: 0.45, swallow: 0.25, bat: 0.3, pfish: 0.3, tadpole: 0.12, shark: 0.6, orca: 0.8, stranded: 0.5, whale: 0.9, krill: 0.04 };
 const BUG_S = { ant: 0.22, termite: 0.18, bee: 0.12, butterfly: 0.1, fly: 0.1, hopper: 0.12, cricket: 0.12, caterpillar: 0.12, maggot: 0.05, beetle: 0.08, spider: 0.08, dragonfly: 0.08, nymph: 0.05, isoca: 0.06, worm: 0.06, torito: 0.1 };
 // Los que marcan su territorio (orina, raspones en los árboles): olor fuerte que dura días.
 const MARKERS = new Set(['dragon', 'lion', 'ratel', 'polar', 'wolf', 'fox', 'bear', 'jaguar', 'boar', 'cerdoli']);
 // Las aves y los murciélagos en el aire no dejan rastro en el suelo.
 const GROUNDED = new Set(['walk', 'eat', 'sit', 'idle', 'nest', 'wade', 'dabble', 'swim', 'forage', 'rest', 'sleep', 'brood', 'pick', 'float', 'go', 'graze', 'crawl', 'dig', 'hole', 'bask', 'stalk', 'play', 'climb', 'under', 'beached']);
-const FLYERS = new Set(['dragon', 'parrot', 'toucan', 'owl', 'eagle', 'vulture', 'swallow', 'bat', 'heron', 'duck']);
+const FLYERS = new Set(['camazotz', 'dragon', 'parrot', 'toucan', 'owl', 'eagle', 'vulture', 'swallow', 'bat', 'heron', 'duck']);
 
 // La especie de una criatura para la cadena alimentaria (un pez del lago es "carpa" o "trucha").
 export const foodKind = c => c.k === 'pfish' ? FISH_ID[c.sp] ?? 'carpa' : c.k === 'stranded' ? (c.src?.k === 'shark' ? 'shark' : 'sardina') : c.k;

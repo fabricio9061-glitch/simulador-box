@@ -24,24 +24,24 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=693';
+import { RAD_PAINTED } from './terrain.js?v=694';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=693';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=694';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=693';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=694';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=693';
+import { FLAME, flaming } from './dragon.js?v=694';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { KIN, kinOf, shape } from './arena-kin.js?v=693';
-import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=693';
-import { mutate, MUTATIONS } from './mutagen.js?v=693';
-import { RACES } from '../data/races.js?v=693';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=693';
+import { KIN, kinOf, shape } from './arena-kin.js?v=694';
+import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=694';
+import { mutate, MUTATIONS } from './mutagen.js?v=694';
+import { RACES } from '../data/races.js?v=694';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=694';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -75,22 +75,22 @@ export const PEOPLE = [
   { id: 'alienray', label: 'Alien con rayo', many: 'aliens con rayo', race: 'alien' },
 ];
 // Los que mutaron con el Mutágeno (world/mutagen.js), ya crecidos.
-export const MUTANTS = ['coloso', 'atomo', 'kraken', 'sobek', 'aracne', 'lobizon'];
+export const MUTANTS = ['coloso', 'atomo', 'kraken', 'sobek', 'aracne', 'lobizon', 'camazotz'];
 // arm: cómo se cuenta el golpe · act: el gesto · every: cada cuánto pega · wide: a cuántos alcanza · smash: el escudo casi no lo frena · bolt, load: la ballesta pega más fuerte que el arco, pero tarda en cargarse (un arquero tira de 6 a 12 flechas por minuto; un ballestero, 2 o 3)
 const ARMS = { club: { arm: 'club', act: 'club', every: 25 }, spear: { arm: 'thrust', act: 'thrust', every: 19 }, maul: { arm: 'chop', act: 'maul', every: 24, smash: true }, crossbow: { arm: 'fists', bolt: 1.9, load: 34 }, blades: { arm: 'chop', act: 'blades', every: 11 }, glaive: { arm: 'sweep', act: 'glaive', every: 21, wide: 3 } };
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 const NOT_HERE = new Set(['human', 'alien', 'dwarf', 'orc', 'elf']);                                       // la gente va aparte (PEOPLE)
 export const canFight = t => t.cat === 'life' && !NOT_HERE.has(t.id) && (t.spawn ? !!SPECIES[t.spawn] : !!(KIN[t.bug] || DEFENSE[t.bug] && BODY[t.bug]));
 // Lo que corre cada criatura chica en una pelea, en casillas por tick (una persona: 0,09). Las demás especies lo traen en SPECIES.
-const RUN = { dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, lizard: 0.07, tortoise: 0.008 };
+const RUN = { camazotz: 0.11, dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, lizard: 0.07, tortoise: 0.008 };
 // La mitad del largo del cuerpo (bodies-apart.js tiene los de los grandes).
-const LONG = { dragon: 1.3, polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, lizard: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
+const LONG = { camazotz: 0.7, dragon: 1.3, polar: 0.46, seal: 0.36, penguin: 0.14, sloth: 0.2, jaguar: 0.42, anteater: 0.4, caiman: 0.55, monkey: 0.15, scorpion: 0.09, chameleon: 0.1, lizard: 0.1, hedgehog: 0.13, crab: 0.12, tortoise: 0.22 };
 const ARM = { fists: 0.5, chop: 0.42, club: 0.5, thrust: 0.68, sweep: 0.76 };                      // lo mismo que en melee.js
 const FIST = 6;                                                            // una piña, en vida (una persona tiene 100)
 const HANDS = 90;                                                          // a uno con más vida que esto, la mano limpia le hace cada vez menos
 // Las ganas de correr al que huye, de 0 a 1. El que caza no puede ver correr a alguien sin salir atrás; el gorila sigue al que escapa y lo muerde de atrás, en
 // la pierna o donde lo agarra (berggorilla.org); el elefante, el toro y el jabalí cargan un trecho; los demás se conforman con que se vaya. La gente, según el arma.
-const URGE = { lobizon: 0.95, aracne: 0.9, sobek: 0.85, kraken: 0.9, bigfoot: 0.4, coloso: 0.8, atomo: 0.9, gorilla: 0.72, lion: 0.72, wolf: 0.8, dog: 0.7, bear: 0.66, polar: 0.72, jaguar: 0.68, caiman: 0.3, ratel: 0.7, elephant: 0.62, boar: 0.6, cerdoli: 0.5, cow: 0.42, moose: 0.45, human: 0.6, shark: 0.62, orca: 0.75, whale: 0.05, eagle: 0.5, seal: 0.2, goat: 0.25, sheep: 0.15, deer: 0.12, rabbit: 0, mouse: 0, chicken: 0.15 };
+const URGE = { camazotz: 0.92, lobizon: 0.95, aracne: 0.9, sobek: 0.85, kraken: 0.9, bigfoot: 0.4, coloso: 0.8, atomo: 0.9, gorilla: 0.72, lion: 0.72, wolf: 0.8, dog: 0.7, bear: 0.66, polar: 0.72, jaguar: 0.68, caiman: 0.3, ratel: 0.7, elephant: 0.62, boar: 0.6, cerdoli: 0.5, cow: 0.42, moose: 0.45, human: 0.6, shark: 0.62, orca: 0.75, whale: 0.05, eagle: 0.5, seal: 0.2, goat: 0.25, sheep: 0.15, deer: 0.12, rabbit: 0, mouse: 0, chicken: 0.15 };
 // Lo que lo cansa cada paso de carrera: el lobo, el perro y la gente aguantan mucho; los pesados y los que cazan de un pique, poco.
 const PUFF = { lobizon: 0.0006, aracne: 0.0007, sobek: 0.0007, bigfoot: 0.0013, coloso: 0.0006, atomo: 0.0006, wolf: 0.0006, dog: 0.0007, human: 0.0011, lion: 0.0026, jaguar: 0.0026, gorilla: 0.0016, bear: 0.0014, polar: 0.0016, elephant: 0.0016, caiman: 0.004 };
 const AWAY = 8;                                                             // a esta distancia, en casillas, el que huye se siente a salvo y para a descansar

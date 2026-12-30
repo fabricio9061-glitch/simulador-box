@@ -295,6 +295,10 @@ V.octopus = {   // no tiene voz: se oyen el chorro de agua, un burbujeo y las ve
   call: (I, r) => series(3 + Math.floor(r() * 3), () => r.in(0.05, 0.16), () => [tone({ dur: 0.05, f0: [[0, r.in(260, 420)], [0.05, r.in(620, 900)]], amp: env(0.05, 0.004, 0.03), harm: [1, 0.2] }, r)]),
   alarm: (I, r) => hiss({ dur: 0.45, amp: spread(0.45, [0, 1, 0.5, 0.2, 0]), bands: [[520, 1.2, 1], [1300, 1.4, 0.6]] }, r),
 };
+V.camazotz = {                                                              // un chillido que baja en picada, con chasquidos de eco; enojado, encima, un gruñido hondo
+  call: (I, r) => series(5 + Math.floor(r() * 4), () => r.in(0.05, 0.11), () => [squeal(I, r, r.in(2300, 3000), 0.045)]), alarm: (I, r) => mix([[0, squeal(I, r, 1900, 0.4)], [0.05, growl(I, r, 90, 0.5, 0.6, { roar: 0.4, open: 0.4 }), 0.5]]),
+  crow: (I, r) => mix([[0, squeal(I, r, 1500, 1.1)], [0.06, squeal(I, r, 2250, 0.8), 0.6], [0, growl(I, r, 62, 1.5, 0.7, { roar: 0.8, open: 0.5 }), 0.8]]),
+};
 V.kraken = {                                                                // debajo del agua, un rumor con burbujas gordas; al salir, un bramido ahogado
   call: (I, r) => mix([[0, bubbles(r, 7, 130)], [0.1, growl(I, r, 30, 1.6, 0.5), 0.5]]), alarm: (I, r) => mix([[0, growl(I, r, 58, 0.9, 0.7, { roar: 0.5, open: 0.3 })], [0.15, bubbles(r, 6, 220), 0.7]]),
   crow: (I, r) => mix([[0, growl(I, r, 38, 2.6, 0.7, { roar: 0.9, open: 0.6 })], [0, hiss({ dur: 2.4, amp: spread(2.4, [0, 1, 0.6, 0.4, 0]), bands: [[420, 0.7, 1], [1500, 0.9, 0.5]], brown: 0.5 }, r), 0.6], [1.1, bubbles(r, 12, 160), 0.6]]),

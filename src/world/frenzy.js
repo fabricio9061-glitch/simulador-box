@@ -11,7 +11,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=693';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=694';
 import { standsUp, strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
@@ -28,7 +28,7 @@ export const GO = {
   seaotter: { wet: ['swim', 0.05] }, kraken: { wet: ['swim', 0.045] }, octopus: { wet: ['go', 0.032] }, pfish: { wet: ['swim', 0.045] }, tadpole: { wet: ['swim', 0.012] }, shark: { wet: ['swim', 0.06] }, whale: { wet: ['swim', 0.035] }, orca: { wet: ['swim', 0.07] },
   anteater: { dry: ['walk', 0.035] }, crab: { dry: ['walk', 0.045] }, scorpion: { dry: ['walk', 0.045] }, tortoise: { dry: ['walk', 0.014] }, hedgehog: { dry: ['walk', 0.036] }, chameleon: { dry: ['walk', 0.018] }, lizard: { dry: ['walk', 0.05] }, sloth: { dry: ['lost', 0.008] },
   monkey: { dry: ['walk', 0.055] }, jaguar: { dry: ['walk', 0.09] }, mole: { dry: ['walk', 0.03] },
-  owl: { air: ['fly', 0.13] }, eagle: { air: ['climb', 0.14] }, vulture: { air: ['climb', 0.11] }, heron: { air: ['fly', 0.09] }, parrot: { air: ['fly', 0.11] }, toucan: { air: ['fly', 0.08] }, swallow: { air: ['fly', 0.15] }, bat: { air: ['out', 0.14] },
+  owl: { air: ['fly', 0.13] }, eagle: { air: ['climb', 0.14] }, vulture: { air: ['climb', 0.11] }, heron: { air: ['fly', 0.09] }, parrot: { air: ['fly', 0.11] }, toucan: { air: ['fly', 0.08] }, swallow: { air: ['fly', 0.15] }, bat: { air: ['out', 0.14] }, camazotz: { air: ['soar', 0.11] },
   krill: { wet: ['swim', 0.012] }, bee: { air: ['back', 0.13] }, butterfly: { air: ['fly', 0.07] }, fly: { air: ['buzz', 0.12] }, dragonfly: { air: ['fly', 0.13] },
   hopper: { dry: ['hop', 0.07], hop: 0.3 }, cricket: { dry: ['hop', 0.06], hop: 0.2 }, ant: { dry: ['walk', 0.036] }, termite: { dry: ['go', 0.024] }, caterpillar: { dry: ['crawl', 0.007] }, beetle: { dry: ['walk', 0.026] }, spider: { dry: ['walk', 0.036] }, torito: { dry: ['walk', 0.03] }, nymph: { wet: ['creep', 0.02] },
 };

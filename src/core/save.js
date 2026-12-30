@@ -5,8 +5,8 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=693';
-import { changeYear } from './year-change.js?v=693';
+import { YEAR_DAYS } from './calendar.js?v=694';
+import { changeYear } from './year-change.js?v=694';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -32,7 +32,7 @@ const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'b
 const GRID_LISTS = ['bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'apeNests', 'bigSteps', 'bigVisit', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'craters', 'cracks', 'clayPits', 'rills', 'stubs', 'torn', 'deserted', 'lastTown', 'lore', 'ghosts', 'looseTermites', 'webs', 'looseSwarms', 'plague', 'zombies', 'tox', 'byHand', 'naveLog', 'wrecks', 'bridges', 'snares', 'wrapped'];
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 // En el aire, solo sigue colgado el que lleva el dragón (world/dragon.js); los demás, al abrir, ya están en el suelo.
-const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' ? { aloft: { ...m.aloft } } : null) }),
+const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' || m.aloft?.by === 'camazotz' ? { aloft: { ...m.aloft } } : null) }),
   Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
