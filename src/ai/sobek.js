@@ -8,19 +8,19 @@
 // · Brama con el cuerpo medio hundido, y el agua le salta alrededor.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=672';
-import { isCold, sunUp } from '../world/cold-blood.js?v=672';
+import { morphTick } from '../world/mutagen.js?v=673';
+import { isCold, sunUp } from '../world/cold-blood.js?v=673';
 import { backToLake } from '../world/caimans.js';
 import { hooks } from '../world/mad.js';
-import { rise } from '../world/powers.js?v=672';
+import { rise } from '../world/powers.js?v=673';
 import { die } from '../world/critter-mind.js';
-import { hourOf } from '../core/calendar.js?v=672';
+import { hourOf } from '../core/calendar.js?v=673';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, flatten } from './coloso.js?v=672';
-import { foeHitting } from './struck.js?v=672';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC } from './mutant-mind.js?v=672';
-import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=672';
+import { thud, scare, flatten } from './coloso.js?v=673';
+import { foeHitting } from './struck.js?v=673';
+import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC } from './mutant-mind.js?v=673';
+import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=673';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 

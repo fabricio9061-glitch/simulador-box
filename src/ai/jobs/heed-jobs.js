@@ -4,9 +4,9 @@ import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { burst } from '../../core/fx.js';
-import { wetAt } from '../../world/otter-swim.js?v=672';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from '../../world/voyage.js?v=672';
-import { arrivedAt } from '../../world/whisper.js?v=672';
+import { wetAt } from '../../world/otter-swim.js?v=673';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from '../../world/voyage.js?v=673';
+import { arrivedAt } from '../../world/whisper.js?v=673';
 
 const LOOK = 90, TRIES = 12;                                              // cuánto se queda mirando el lugar, y cuántas veces seguidas busca otro camino sin avanzar
 const voice = (ctx, e) => ctx.w.get(e, 'Brain').whisp;
