@@ -15,15 +15,15 @@ import { nameOf } from './family.js';
 import { skill, practice } from './skills.js';
 import { allVillages } from './kingdoms.js';
 import { armedOf } from './armed.js';
-import { aim, arrowDamage, bowOdds, bowReady, shotLands, RANGE } from './bow.js?v=687';
-import { raceArmOf, volley } from './race-strike.js?v=687';
+import { aim, arrowDamage, bowOdds, bowReady, shotLands, RANGE } from './bow.js?v=689';
+import { raceArmOf, volley } from './race-strike.js?v=689';
 import { hooks } from './mad.js';
 import { seaTouch } from './sea-giant.js';
-import { aboard, krakens } from './kraken.js?v=687';
-import { breakOff } from './whaling.js?v=687';
+import { aboard, krakens } from './kraken.js?v=689';
+import { breakOff } from './whaling.js?v=689';
 
 export const BIG = new Set(['cargo', 'whaler']);
-const SEEN = 40, CALM = 90, LANDS = 6, HARPOON = 5.4, NEAR = 1.42;         // cuánto tarda en olvidarse de que lo vio y de que lo atacó; en qué tick llega el lanzazo; hasta dónde vuela el arpón; qué tan pegado tiene que estar para llegarle desde la borda
+const SEEN = 40, CALM = 90, LANDS = 6, HARPOON = 5.4, NEAR = 1.36;         // cuánto tarda en olvidarse de que lo vio y de que lo atacó; en qué tick llega el lanzazo; hasta dónde vuela el arpón; qué tan pegado tiene que estar para llegarle desde la borda
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), isE = x => typeof x === 'number';
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const foeOf = (w, k) => (k == null ? null : w.get(k, 'Critter') ?? (w.has(k, 'Position') && w.has(k, 'Health') && !w.has(k, 'Carcass') ? k : null));
