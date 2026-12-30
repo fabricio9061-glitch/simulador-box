@@ -1,11 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v696. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v697. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
 - **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v671**), cocodrilo (**hecho, v673**), araña del tamaño de una vaca con telas (**hecho, v685**), lobo más grande en dos patas (**hecho, v686**), murciélago enorme (**hecho, v694**), persona gigante y deforme (**hecho, v695**). **Están los seis.** Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
 
+- **Los mutantes hacen todos los gestos (v697), publicado; lo que no se probó:** un celular de verdad; y Camazotz recibiendo un golpe parado en el suelo (se lo vio en el aire). Se miraron en láminas contra una persona, una vaca y un elefante, y peleando en el simulador: Coloso contra Atomosaurio, Engendro contra Aracne, Lobizón contra 6 personas y Sobek contra 2 elefantes.
 - **Un mutante para cada raza (30 dic; el dueño dijo «Sí» a la lista).** De a uno, una versión por cada uno, y con todos los gestos generales adaptados a su cuerpo (30 dic: «necesito que sean completas con gestos incluidos también para los mutantes»): enano (una mole de piedra que cava y sale de abajo de la tierra), orco (una bestia enorme que se enfurece más cuanto más la lastiman), elfo (mitad árbol, atrapa con raíces) y alien (una masa blanda que levanta cosas con la mente). También mutan los chicos de cada raza. Mientras no tengan el suyo, se enferman.
 - **Las crías que mutan (v696), publicado; lo que no se probó:** un celular de verdad, y verlas crecer hasta el final (el Coloso chico tarda más de 30 días; se midió uno por especie).
 - **El Engendro (v695), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; más de 2 días seguidos con uno suelto (se midió en 5 y 11); dos en la misma isla; y uno que muta siendo rey o en plena guerra. En las peleas les gana a 20 personas casi sin un rasguño: si parece mucho, bajar el daño de la piedra (`EngThrow`, en `src/ai/engendro.js`) o su vida (`src/data/engendro.js`).

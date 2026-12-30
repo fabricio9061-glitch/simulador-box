@@ -3,24 +3,27 @@
 // · A flor de agua asoma el busto, de frente: la cabeza y la bolsa llenas de verrugas, el ceño, los ojos de pupila acostada y, cuando brama, el pico. Sube y baja de a poco.
 // · Los brazos que trabajan (los que abrazan un barco, traen a alguien, pegan o revolean una piedra) van encima de todo, porque salen del agua y pasan por arriba.
 // Los puntos miden lo mismo que en los demás: es grande porque tiene más, no porque estén estirados. Mientras crece, se arma de nuevo en cada tamaño (stature).
-import { stature } from '../world/mutagen.js?v=696';
+import { feltOf } from '../world/felt.js';
+import { stature } from '../world/mutagen.js?v=697';
 import { seaAt } from '../world/cold-shore.js';
-import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=696';
-import { tones } from './pixel-light.js?v=696';
-import { putRig, sear } from './critter-rig.js?v=696';
-import { glide, wet } from './from-above.js?v=696';
-import { tuft } from './flesh.js?v=696';
-import { markOf } from './marks.js?v=696';
+import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=697';
+import { tones } from './pixel-light.js?v=697';
+import { putRig, sear } from './critter-rig.js?v=697';
+import { glide, wet } from './from-above.js?v=697';
+import { tuft } from './flesh.js?v=697';
+import { markOf } from './marks.js?v=697';
 import { illLook } from '../world/mad.js';
-import { TILE } from './terrain-render.js?v=696';
-import { owns } from './pointed.js?v=696';
+import { TILE } from './terrain-render.js?v=697';
+import { owns } from './pointed.js?v=697';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 10) * 10, 0, 250).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#a0584a'), fury: rgb('#8a2f34'), lurk: rgb('#6f5a58'), hurt: rgb('#c2a094'), roar: rgb('#a83a3c') };
 const PALE = '#e8c2b0', D = 212, BW = 214, BH = 172, A0 = 330;
 const lerp = (a, b, k) => a + (b - a) * k, ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, turn = d => d - Math.round(d / TAU) * TAU;
 const level = lit => (lit > 0.95 ? 5 : lit > 0.58 ? 4 : lit > 0 ? 3 : lit > -0.48 ? 2 : lit > -0.85 ? 1 : 0);
-const mood = c => (c.dead ? 'hurt' : c.s === 'roar' || c.s === 'slam' ? 'roar' : c.vh < 0.28 ? 'hurt' : c.s === 'lurk' ? 'lurk' : c.kr?.act || c.s === 'morph' ? 'fury' : 'calm');
+// Le acaban de pegar (world/felt.js): empalidece de golpe, como los pulpos de verdad, junta los brazos, hunde un poco la bolsa y abre el pico.
+let NOW = 0; const blowOn = c => { const f = c.dead ? null : feltOf(c, NOW); return f && f.u < 9 ? (f.u < 1.5 ? (f.u + 0.5) / 2 : f.u < 4 ? 1 : 1 - (f.u - 4) / 5) : 0; };
+const mood = c => (c.dead || blowOn(c) > 0.35 ? 'hurt' : c.s === 'roar' || c.s === 'slam' ? 'roar' : c.vh < 0.28 ? 'hurt' : c.s === 'lurk' ? 'lurk' : c.kr?.act || c.s === 'morph' ? 'fury' : 'calm');
 function skin(c, s) { const to = SKIN[mood(c)], k = s.skin ? 1 - Math.exp(-(s.dt || 0.016) * 2.5) : 1; s.skin = (s.skin ?? to).map((v, i) => lerp(v, to[i], k)); return hex(s.skin); }
 
 // Un brazo: una fila de puntos con su grueso, redondo (la luz viene de arriba) y con las ventosas del lado de adentro. pts: [x, y]; w0 y w1: el grueso en la base y en la punta.
@@ -43,7 +46,7 @@ const FAN = [0.3, 0.92, 1.6, 2.35];
 function low(c, s, z, t, o, K, col) {
   const under = !!o.wet, dead = !!c.dead, risen = !!o.bust, dp = Math.round((o.dp ?? 0.5) * 8) / 8, fast = !dead && s.v > 0.35 && !risen, spread = risen || c.s === 'lurk' || dead;
   const to = c.hx == null ? Math.PI / 2 : Math.atan2(c.hy ?? 0, c.hx) + (fast ? Math.PI : 0); s.oa = s.oa == null ? to : s.oa + turn(to - s.oa) * (1 - Math.exp(-(s.dt || 0.016) * 2.4));
-  const H = fast ? [70, 0.2, 0.05, 0.16] : c.s === 'lurk' ? [58, 1, 1.5, 0.12] : risen ? [68, 1.08, 0.5, 0.3] : dead ? [60, 1, 0.7, 0] : [62, 0.85, 0.5, 0.35]; s.oh = s.oh ? s.oh.map((v, i) => lerp(v, H[i], 1 - Math.exp(-(s.dt || 0.016) * 3))) : [...H];
+  const H = fast ? [70, 0.2, 0.05, 0.16] : c.s === 'lurk' ? [58, 1, 1.5, 0.12] : risen ? [68, 1.08, 0.5, 0.3] : dead ? [60, 1, 0.7, 0] : [62, 0.85, 0.5, 0.35], pain = blowOn(c); if (pain) { H[0] *= 1 - 0.3 * pain; H[1] *= 1 - 0.4 * pain; H[2] += 0.9 * pain; } s.oh = s.oh ? s.oh.map((v, i) => lerp(v, H[i], 1 - Math.exp(-(s.dt || 0.016) * (pain ? 14 : 3)))) : [...H];
   s.of = (s.of ?? s.q * 9) + (dead ? 0 : (s.dt || 0) * (fast ? 2.4 : c.s === 'lurk' ? 0.45 : 1.1));
   const a = Math.round(s.oa * 12) / 12, f = Math.round(s.of * 6) / 6, [L, wide, curl, wave] = s.oh, busy = o.busy ?? 0;
   z.soft = under ? 'deep' : undefined;
@@ -81,7 +84,7 @@ function limb(i, K, f, hang, swing) {
 
 // ---- el busto ----
 function bust(c, s, z, t, o, K, col) {
-  const up = Math.round((o.up ?? 1) * 24) / 24, roar = c.s === 'roar' || c.s === 'morph' || c.hitAt != null && (o.tick ?? 0) - c.hitAt < 9 && c.s !== 'wrap', dry = !o.wet, calm = !!o.calm, busy = o.busy ?? 0, hang = !!o.hang, limbs = dry && !calm, low = limbs ? 74 : 0, swing = hang ? Math.round((o.swing ?? 0) * 6) / 6 : 0;
+  const pain = blowOn(c), up = Math.round(((o.up ?? 1) - 0.14 * pain) * 24) / 24, roar = pain > 0.2 || c.s === 'roar' || c.s === 'morph' || c.hitAt != null && (o.tick ?? 0) - c.hitAt < 9 && c.s !== 'wrap', dry = !o.wet, calm = !!o.calm, busy = o.busy ?? 0, hang = !!o.hang, limbs = dry && !calm, low = limbs ? 74 : 0, swing = hang ? Math.round((o.swing ?? 0) * 6) / 6 : 0;
   s.gape = lerp(s.gape ?? 0, roar ? 1 : c.s === 'feed' ? 0.5 + 0.5 * Math.sin(t * 9) : 0.12, 1 - Math.exp(-(s.dt || 0.016) * 7)); const g = Math.round(s.gape * 6) / 6;
   const br = Math.round(Math.sin(t * 1.5 + s.q * 6) * 3) / 3, sway = Math.round(Math.sin(t * 0.9 + s.q * 9) * 5) / 5, f = Math.round((t * (c.s === 'roar' ? 2.6 : 1.3) + s.q * 9) * 6) / 6, bl = Math.floor(t * 8 + s.q * 40) % 37 === 0, high = s.high = lerp(s.high ?? 0, c.s === 'roar' ? 1 : c.s === 'morph' ? 0.6 : 0.35, 1 - Math.exp(-(s.dt || 0.016) * 4)), hi = Math.round(high * 14) / 14;
   z.soft = undefined;
@@ -125,7 +128,7 @@ export function krakenBody(c, s, t, o) {
 }
 
 // ---- en el mar ----
-function rigOf(c, timeMs, RIG, o) { const s = motion(c, c.rx ?? c.x, c.ry ?? c.y, 0, timeMs / 1000); s.fps = RIG.fps; s.pick = RIG.pick === c; s.zoom = 1; return krakenBody(c, s, timeMs / 1000, o); }   // (dos partes por cuadro: no pasa por los turnos de pose.js)
+function rigOf(c, timeMs, RIG, o) { NOW = o?.tick ?? RIG.tick ?? 0; const s = motion(c, c.rx ?? c.x, c.ry ?? c.y, 0, timeMs / 1000); s.fps = RIG.fps; s.pick = RIG.pick === c; s.zoom = 1; return krakenBody(c, s, timeMs / 1000, o); }   // (dos partes por cuadro: no pasa por los turnos de pose.js)
 export const riseOf = c => ease((0.46 - (c.dp ?? 0.5)) / 0.34);
 const wetHere = (grid, c) => seaAt(grid, c.x, c.y);
 const busyArms = c => { const A = c.kr?.act; return A?.hold == null ? 0 : A.k === 'wrap' ? 4 : A.k === 'slam' ? 2 : A.k === 'throw' ? 1 : A.k === 'grab' || A.k === 'feed' ? 2 : 0; };
