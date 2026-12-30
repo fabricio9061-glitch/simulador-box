@@ -7,6 +7,7 @@
 import { forceOf } from '../world/mettle.js?v=713';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
+import { hourOf } from '../core/calendar.js?v=713';
 import { FARM } from '../world/farm.js';
 import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
@@ -15,7 +16,8 @@ import { provoke } from './temper.js';
 import { BODY } from './fight.js?v=713';
 import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=713';
 import { tileOf } from './senses.js';
-import { aName } from './mind.js';
+import { aName, mindOf } from './mind.js';
+import { crave, giveUp, raids, NEVER, URGE, EVERY } from './mutant-itch.js?v=713';
 import { foeHitting } from './struck.js?v=713';
 import { hooks } from '../world/mad.js';
 import { growUp, size, vigor } from '../world/mutant-kid.js?v=713';
@@ -27,7 +29,13 @@ const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cu
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
 const keyOf = x => (x == null || typeof x === 'number' ? x : x.e);
 export const enraged = (M, tick) => tick < (M.wild ?? 0);
-export function goWild(M, tick) { M.wild = tick + WILD; M.lair = null; M.town = null; M.raidAt = tick + 1.4 * TPD; }
+export function goWild(M, tick) { M.wild = tick + WILD; M.lair = null; M.town = null; M.itch = 0; M.raidAt = NEVER; M.why = null; }   // recién descargado: las ganas de volver a salir le nacen después (mutant-itch.js)
+export const nightAt = tick => { const h = hourOf(tick); return h < 6 || h >= 20; };
+// Cada tick, para los que eran animales (los que eran gente lo hacen en folk-kit.js). hour: si es la hora en que él anda.
+export function stirBeast(w, grid, e, M, tick, hour) {
+  if (tick % EVERY !== e % EVERY) return; const n = w.get(e, 'Needs'), p = at(w, e), [x, y] = M.lair ?? [p.x, p.y];
+  crave(M, mindOf(w, e), tick, { calm: !enraged(M, tick) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3, hour, why: URGE[kindOf(w, e)]?.({ w, grid, tick, M, x, y, food: n.hunger }) });
+}
 export const inLair = (w, e, M, more = 0) => !!M.lair && Math.hypot(at(w, e).x - M.lair[0], at(w, e).y - M.lair[1]) < LAIR * 0.5 + more;
 
 // ---- a quién ataca ----
@@ -95,14 +103,14 @@ export function mutantScores(ctx, e, o) {
   if (job === 'Savage') o.Savage = 7;
   else if (tick >= (M.nextAt ?? 0) || wild) { const q = quarry(ctx, e, M); if (q != null) { M.foe = q; o.Savage = 7; } else if (tick < (M.nextAt ?? 0)) M.nextAt = tick; }
   // Las casas: furioso, las que vea; si no, las que tenga al lado, las del pueblo que lo lastimó o, cada tanto, sale a buscar un pueblo.
-  const far = M.town != null && (M.rage ?? 0) > 0.34 ? 60 : wild ? 30 : tick >= (M.raidAt ?? 1e12) && !clock.isNight ? 60 : PASS;
+  const far = M.town != null && (M.rage ?? 0) > 0.34 ? 60 : wild ? 30 : raids(M, tick) && !clock.isNight ? 60 : PASS;
   const wreck = KIND[id].wreck;
   if (job === wreck && b.job.sky !== true) o[wreck] = 9; else if (tick >= (M.wreckAt ?? 0) && (!clock.isNight || wild || far === PASS)) {
     const s = prey(ctx, e, M, far);
-    if (s) { M.house = s.e; const d = Math.hypot(s.ax - at(w, e).x, s.ay - at(w, e).y), q = o.Savage && M.foe != null && at(w, M.foe) ? dist(at(w, M.foe), at(w, e)) : 1e9; o[wreck] = d + 2 < q || M.turn && d < 16 ? 7.5 : 6; } else { M.house = null; M.wreckAt = tick + 80; if (far === 60 && M.raidAt <= tick) M.raidAt = tick + TPD; }
+    if (s) { M.house = s.e; const d = Math.hypot(s.ax - at(w, e).x, s.ay - at(w, e).y), q = o.Savage && M.foe != null && at(w, M.foe) ? dist(at(w, M.foe), at(w, e)) : 1e9; o[wreck] = d + 2 < q || M.turn && d < 16 ? 7.5 : 6; } else { M.house = null; M.wreckAt = tick + 80; if (far === 60 && raids(M, tick)) giveUp(M); }
   }
   if (o.Savage || o[wreck] > 1 || clock.isNight && !wild) return;
-  if (wild) { if (tick > M.wild - WILD * 0.6) M.wild = 0; else o.Wander = Math.max(o.Wander ?? 0, 0.6); return; }   // no queda nadie cerca: se le pasa
+  if (wild) { if (tick > M.wild - WILD * 0.6) { M.wild = 0; if (raids(M, tick)) giveUp(M); } else o.Wander = Math.max(o.Wander ?? 0, 0.6); return; }   // no queda nadie cerca: se le pasa
   if (!M.lair || !inLair(w, e, M, 4)) { if (tick >= (M.lairAt ?? 0)) o.MutantGo = n.hunger < 0.35 || (n.thirst ?? 1) < 0.35 ? 0.55 : 0.95; return; }
   o.MutantRest = job === 'MutantRest' ? 0.5 : 0.42;
 }

@@ -15,7 +15,7 @@ import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { scare } from './coloso.js?v=713';
 import { foeHitting } from './struck.js?v=713';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=713';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=713';
 import { afloat, inWater } from './mutant-swim.js?v=713';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
@@ -171,7 +171,7 @@ export function lobizonSystem(w, grid, tick, rng) {
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = 'first'; goWild(M, tick); } M.hp = H.hp; continue; }
     if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 3); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && (b.asleep || b.job?.type === 'MutantRest') && guardLair(w, grid, e, M, tick)) { b.asleep = false; b.nextThink = tick; }   // duerme con una oreja parada
+    stirBeast(w, grid, e, M, tick, nightAt(tick)); trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && (b.asleep || b.job?.type === 'MutantRest') && guardLair(w, grid, e, M, tick)) { b.asleep = false; b.nextThink = tick; }   // duerme con una oreja parada
   }
   return null;
 }

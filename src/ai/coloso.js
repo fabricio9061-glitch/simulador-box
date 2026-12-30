@@ -24,8 +24,9 @@ import { spook } from './temper.js';
 import { afloat } from './mutant-swim.js?v=713';
 import { foeHitting } from './struck.js?v=713';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=713';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=713';
 import { KIND } from './mutant-kinds.js?v=713';
+import { spend } from './mutant-itch.js?v=713';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -173,7 +174,7 @@ export const COLOSO_JOBS = {
       const inside = [...w.query('Person', 'Brain', 'Health')].filter(o => { const b = w.get(o, 'Brain'); return b.inside && (s.st.owners?.includes(o) || b.job?.tav === s.e); });
       topple(w, grid, s, { wreck: false }, false, R, id === 'coloso' ? 'beast' : id);
       for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.35); H.cause = K.cause; b.asleep = false; b.nextThink = tick; }
-      M.rage = Math.max(0, (M.rage ?? 0) - 0.06); count(grid, 'colosoRompeCasa'); return 'DONE';
+      M.rage = Math.max(0, (M.rage ?? 0) - 0.06); spend(M); count(grid, 'colosoRompeCasa'); return 'DONE';
     },
     end(ctx, e, job) { const M = memo(ctx.w, e); ctx.w.get(e, 'Mover').run = false; M.wreckAt = ctx.tick + (!job.ok ? 200 : enraged(M, ctx.tick) || M.town != null ? 14 : 160); M.house = null; M.turn = false; if (!job.ok) M.rage = (M.rage ?? 0) * 0.7; if ((M.rage ?? 0) <= FURY && job.hits && M.town != null) { M.roar = true; M.town = null; } },   // se descargó: un rugido y se va
   },
@@ -206,7 +207,7 @@ export function colosoSystem(w, grid, tick, rng, root) {
       if (M.rage > FURY && M.town != null && b.job?.type !== 'Rampage') b.nextThink = tick;
     }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'Rampage'; b.nextThink = tick; }
+    stirBeast(w, grid, e, M, tick, !nightAt(tick)); trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'Rampage'; b.nextThink = tick; }
   }
   const R = grid.colosoNews; if (R) {
     grid.colosoNews = null; for (const n of R.news) { if (typeof n === 'string') say(n); else { const v = allVillages(root).find(q => (q.id ?? 0) === n[0]); say(`${KIND[n[1] ?? 'coloso'].news} las casas de ${v ? factionOf(v).name : 'un pueblo'}`); } }

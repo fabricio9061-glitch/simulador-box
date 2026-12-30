@@ -27,6 +27,7 @@ import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
 import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=713';
 import { mindOfC } from './critter-mind.js';
+import { crave, raids, spend, giveUp, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=713';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
 import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=713';
@@ -35,6 +36,7 @@ import { GROW, SHRINK } from './mutagen.js?v=713';
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
 const GO = 0.034, RUSH = 0.066, WIND = 14, BEAT = 26, FLIGHT = 24;         // cómo nada; el envión del brazo y cada cuánto pega; lo que tarda la piedra en caer
+const DEED = 0.5;                                                         // cuánto lo descarga hundir un barco o romper una casa
 const HOLD = { raft: 46, umiak: 46, boat: 66, cargo: 120, whaler: 120 };   // lo que tarda en hundir cada barco
 const FOOD = { seal: 0.35, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
 const KEEP = new Set(['storage', 'camp', 'plaza', 'ruin', 'bridge', 'stash']);
@@ -76,7 +78,7 @@ const outside = (w, e) => { const b = w.get(e, 'Brain'); return !!b && !b.inside
 const small = c => (BODY[c.k] ?? 0) * (c.sz ?? 1) < 4;
 const fairC = c => c.k !== 'kraken' && !c.gone && !c.away && !c.aloft && c.mi && (c.z ?? 0) < 0.6 && !c.deep && !c.under && (!small(c) || c.k === 'octopus' && c.s !== 'den' && c.s !== 'brood');
 function choose(w, grid, c, tick) {
-  const M = c.kr, wild = enragedK(c, tick), raid = tick >= (M.raidAt ?? 1e12), hungry = (c.vf ?? 1) < 0.6, L = M.lair, L0 = L && Math.hypot(c.x - L[0], c.y - L[1]) < LAIR * 1.5;
+  const M = c.kr, wild = enragedK(c, tick), raid = raids(M, tick), hungry = (c.vf ?? 1) < 0.6, L = M.lair, L0 = L && Math.hypot(c.x - L[0], c.y - L[1]) < LAIR * 1.5;
   const far = wild ? 26 : raid ? 70 : L0 ? 14 : 8, list = [], by = foeHitting(w, c, tick), mine = by == null ? null : by.e ?? by, skip = k => k !== mine && (M.skip?.[k] ?? 0) > tick;   // by: el que le está pegando va primero, aunque vaya arriba de un barco
   for (const b of w.query('Boat', 'Position')) { const bt = w.get(b, 'Boat'), p = w.get(b, 'Position'), d = gap(p, c); if (bt.sink || skip(b) || d > far || !seaAt(grid, p.x, p.y)) continue; list.push([d * 0.7 - (bt.out != null || aboard(w, b).length ? 4 : 0) - (mine != null && aboard(w, b).includes(mine) ? 20 : 0), 'wrap', b, p, bt.ashore]); }
   const on = sails(w), near = wild ? 20 : L0 ? 12 : raid ? 12 : 6;
@@ -144,7 +146,7 @@ const DO = {
     if (u < need) return;
     if (!bt.sink) { const on = aboard(w, A.id); for (const e of on) overside(w, grid, rng, e, p, tick); bt.sink = 0.01; bt.crew = null; bt.hands = null; floatText(p.x, p.y - 1.5, '¡Se hunde!', '#cfe8ff'); splash(p.x, p.y, rng, 6); count(grid, 'krakenBarco'); A.on = on.length; }
     bt.sink = Math.min(1, bt.sink + 1 / 45); if (bt.sink < 1) return;
-    w.destroy(A.id); whirl(grid, p.x, p.y, tick); tell(C, A.on ? `El Kraken hundió un barco con ${A.on === 1 ? 'una persona' : `${A.on} personas`} a bordo` : 'El Kraken hundió un barco'); drop(c, tick);
+    w.destroy(A.id); spend(c.kr, DEED); whirl(grid, p.x, p.y, tick); tell(C, A.on ? `El Kraken hundió un barco con ${A.on === 1 ? 'una persona' : `${A.on} personas`} a bordo` : 'El Kraken hundió un barco'); drop(c, tick);
   },
   // A uno: lo envuelve con un brazo, lo arrastra hasta el agua y lo aprieta. A los muy pesados no los mueve, pero les pega igual.
   grab(C, A) {
@@ -210,7 +212,7 @@ function bash({ w, grid, rng, c, tick }, x, y, k) {
 function fell({ w, grid, rng, tick }, s) {
   const R = grid.colosoNews ??= { news: [], destroyed: false }, inside = [...w.query('Person', 'Brain', 'Health')].filter(o => { const b = w.get(o, 'Brain'); return b.inside && (s.st.owners?.includes(o) || b.job?.tav === s.e); });
   topple(w, grid, s, { wreck: false }, false, R, 'kraken'); for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.3); H.cause = 'kraken'; b.asleep = false; b.nextThink = tick; }
-  if (tick > (grid._krSaid ?? -1e9) + TPD * 0.3 || tick < grid._krSaid) { grid._krSaid = tick; R.news.push(s.st.kind === 'dock' ? 'El Kraken rompió un muelle' : 'El Kraken rompe las casas de la costa'); } count(grid, 'krakenCasa');
+  if (tick > (grid._krSaid ?? -1e9) + TPD * 0.3 || tick < grid._krSaid) { grid._krSaid = tick; R.news.push(s.st.kind === 'dock' ? 'El Kraken rompió un muelle' : 'El Kraken rompe las casas de la costa'); } spend(krakens(grid)[0]?.kr ?? {}, DEED); count(grid, 'krakenCasa');
 }
 // Las piedras que van por el aire. Al caer rompen lo que haya.
 function rocks(w, grid, rng, tick) {
@@ -267,9 +269,9 @@ export function krakenStep(w, grid, rng, c, tick, env) {
   if (c.vh < 0.28 && tick > (M.inkAt ?? -1e9) + TPD) { M.inkAt = tick; M.hide = tick + TPD * 0.5; M.wild = 0; M.act = null; for (let k = 0; k < 6; k++) (grid.inks ??= []).push({ x: c.x + (rng() - 0.5) * 3, y: c.y + (rng() - 0.5) * 2.4, at: tick, sz: 2.2, q: rng() }); floatText(c.x, c.y - 1, '¡Tinta!', '#cfc4e8'); count(grid, 'krakenTinta'); }
   if (tick < (M.hide ?? 0)) { c.vh = Math.min(1, c.vh + 0.00008); return calm(C); }
   if ((tick + c.e) % 40 === 0 && c.dp < 0.45) dread(w, grid, c, tick, 7);
-  M.raidAt ??= tick + 1.3 * TPD;
-  if (!M.act && tick >= (M.next ?? 0)) { M.next = tick + (enragedK(c, tick) ? 10 : 30); M.act = choose(w, grid, c, tick); if (M.act) M.busyAt = tick; else if (tick >= M.raidAt && !enragedK(c, tick)) M.raidAt = tick + TPD * (0.8 + rng() * 0.8); }
-  if (M.act) { if (M.act.hold != null) M.busyAt = tick; DO[M.act.k]?.(C, M.act); if (tick >= M.raidAt && !M.act && !enragedK(c, tick) && c.hitAt > M.raidAt) M.raidAt = tick + TPD * (0.8 + rng() * 0.8); return; }
+  if ((tick + c.e) % EVERY === 0) { const [x, y] = M.lair ?? [c.x, c.y], food = c.vf ?? 1; crave(M, mindOfC(c), tick, { calm: !enragedK(c, tick) && food > 0.3, why: URGE.kraken({ w, grid, tick, M, x, y, food }) }); }
+  if (!M.act && tick >= (M.next ?? 0)) { M.next = tick + (enragedK(c, tick) ? 10 : 30); M.act = choose(w, grid, c, tick); if (M.act) M.busyAt = tick; else if (raids(M, tick) && !enragedK(c, tick)) giveUp(M); }
+  if (M.act) { if (M.act.hold != null) M.busyAt = tick; DO[M.act.k]?.(C, M.act); return; }
   calm(C);
 }
 export function krakenTick(w, grid, rng, tick) {                            // lo que sigue solo: las piedras en el aire y los remolinos
@@ -282,7 +284,7 @@ export function change({ grid, rng, c, tick, w }) {
   if (t % 7 === 0) burst(c.x + (rng() - 0.5) * 2, c.y + (rng() - 0.5) * 1.4, m.dir > 0 ? 'mutagen' : 'antidote');
   if (m.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(c.x, c.y - 0.8 - t / 60, t < 50 ? '¡Blup!' : t < 90 ? '¡Bluoorg!' : '¡BLUUUOOORG!', '#f0b0dc'); splash(c.x, c.y, rng, 3); thud(grid, c.x, c.y, t / 60); }
   if (t < (m.dir > 0 ? GROW : SHRINK)) return; M.morph = null;
-  if (m.dir > 0) { M.wild = tick + WILD; M.busyAt = tick; M.roar = tick + 62; M.raidAt = tick + 1.6 * TPD; M.hp = c.vh; return; }
+  if (m.dir > 0) { M.wild = tick + WILD; M.busyAt = tick; M.roar = tick + 62; M.itch = 0; M.raidAt = NEVER; M.hp = c.vh; return; }
   const o = M.was ?? {}; c.k = 'octopus'; newKind(); c.sz = o.sz ?? 1; if (o.young && isKid(M, tick)) c.young = true; else if (o.young) c.sz = 1; if (o.agemax) { c.age = Math.max(o.age ?? 0, Math.round(c.age / c.agemax * o.agemax)); c.agemax = o.agemax; }
   c.kr = undefined; c.slim = undefined; c.s = seaAt(grid, c.x, c.y) ? 'still' : 'land'; c.t = 60; c.dp = undefined; c.den = null; c.wayTo = null; c.way = null; c.vh = Math.max(0.3, c.vh); c.ink = 0; floatText(c.x, c.y - 0.5, 'Blup...');
 }
@@ -304,5 +306,5 @@ export function krakenThought(c, tick) {
 }
 export function krakenInfo(grid, c) {
   const tick = grid.tickNow ?? 0, M = c.kr ?? {};
-  return `<strong>Kraken</strong>${krakenDoing(c, tick)} · Era ${c.sex === 'F' ? 'una pulpa' : 'un pulpo'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no se esconde de nadie: hunde barcos, agarra a los que andan por la orilla y les tira piedras a las casas de la costa.'}${M.lair && !M.morph ? ' Eligió un pedazo de mar para él solo.' : ''}${kidText(M)}`;
+  return `<strong>Kraken</strong>${krakenDoing(c, tick)} · Era ${c.sex === 'F' ? 'una pulpa' : 'un pulpo'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no se esconde de nadie: hunde barcos, agarra a los que andan por la orilla y les tira piedras a las casas de la costa.'}${M.lair && !M.morph ? ' Eligió un pedazo de mar para él solo.' : ''}${kidText(M)}${M.morph ? '' : itchText(M, tick)}`;
 }

@@ -89,7 +89,7 @@ export function morphTick(w, e, tick, rng) {
   if (M.dir > 0) return { grown: true };
   if (b.mutant.soul) return { back: true, crit: shrinkCrit(w, e, b, tick) };
   const S = w.get(e, 'Species'), H = w.get(e, 'Health'), frac = H.hp / H.max, X = b.eth ?? {}; S.id = b.mutant.from; H.max = b.mutant.max; H.hp = H.max * Math.max(0.3, frac); seen(w, e, H.hp); b.mutant = null; b.ire = null;
-  for (const q of ['rage', 'town', 'hp', 'goal', 'wild', 'lair', 'raidAt', 'foe', 'house', 'skip', 'roar']) delete X[q];
+  for (const q of ['rage', 'town', 'hp', 'goal', 'wild', 'lair', 'raidAt', 'itch', 'why', 'foe', 'house', 'skip', 'roar']) delete X[q];
   wake(w, e, b, tick); floatText(p.x, p.y - 1.2, 'Mmmh...'); return { back: true };
 }
 

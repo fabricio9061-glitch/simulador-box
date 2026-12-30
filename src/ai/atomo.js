@@ -18,8 +18,9 @@ import { goTo, walking } from './meerkats.js';
 import { thud, scare, prey } from './coloso.js?v=713';
 import { foeHitting } from './struck.js?v=713';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=713';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=713';
 import { afloat, inWater } from './mutant-swim.js?v=713';
+import { spend } from './mutant-itch.js?v=713';
 import { tileOf } from './senses.js';
 import { hourOf } from '../core/calendar.js?v=713';
 
@@ -87,7 +88,7 @@ function melt(ctx, e, M, s) {                                             // la 
   topple(w, grid, S, { wreck: false }, false, R, 'atom');
   for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.25 + rng() * 0.4); H.cause = 'atomosaurio'; b.asleep = false; b.nextThink = tick; }
   if (!(tick < (M.toldAt ?? 0))) { R.news.push([S.st.village ?? 0, 'atomo']); M.toldAt = tick + TPD; }
-  M.rage = Math.max(0, (M.rage ?? 0) - 0.14); count(grid, 'atomoDerrite');
+  M.rage = Math.max(0, (M.rage ?? 0) - 0.14); spend(M); count(grid, 'atomoDerrite');
 }
 
 export const ATOMO_JOBS = {
@@ -184,7 +185,7 @@ export function atomoSystem(w, grid, tick, rng) {
     if (tick % 10 === e % 10 && sunUp(hourOf(tick), grid.weather === 'rain')) M.charge = Math.min(1, (M.charge ?? 0) + 0.002);   // con sol junta aunque ande
     else if (tick % 10 === e % 10) M.charge = Math.min(1, (M.charge ?? 0) + 0.0008);
     if (tick % 10 === e % 10 && radAt(grid, p.x, p.y) > 0.05) M.charge = Math.min(1, (M.charge ?? 0) + 0.012);   // la tierra radiactiva también lo carga
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'AtomBlast'; b.nextThink = tick; }
+    stirBeast(w, grid, e, M, tick, !nightAt(tick)); trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'AtomBlast'; b.nextThink = tick; }
   }
   return out;
 }

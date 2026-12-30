@@ -13,9 +13,11 @@ import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
 import { foeHitting } from './struck.js?v=713';
-import { trample, guardLair, goWild } from './mutant-mind.js?v=713';
+import { trample, guardLair, goWild, nightAt } from './mutant-mind.js?v=713';
 import { afloat } from './mutant-swim.js?v=713';
 import { aName, mindOf } from './mind.js';
+import { crave, EVERY } from './mutant-itch.js?v=713';
+import { KIND } from './mutant-kinds.js?v=713';
 
 export const FOLK = {};
 export const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
@@ -68,13 +70,11 @@ export const wasText = b => { const W = b.mutant?.who; return W ? `Era ${W.name}
 
 // Las ganas que le nacen a él, no a una hora fija (dueño, 30 dic: «todo sale de la mente, nada debe ser obligado»). Se miran cada 20 ticks; van de 0 a 1,2 y al llegar a 1 le ganan.
 // · miss: lo que extraña el lugar donde vivía. Crece más en el sociable y en el que dejó a alguien que quería; al furioso y al hambriento no le da por ahí.
-// · itch: las ganas de salir a romper un pueblo. Crece más en el valiente, en el inquieto y en el que se acuerda de que lo lastimaron; se le gastan rompiendo.
-const EVERY = 20, NEVER = 1e12;
+// · itch: las ganas de salir a romper un pueblo, como las de todos los mutantes (mutant-itch.js).
 function stir(w, e, b, M, tick) {
-  const m = mindOf(w, e), n = w.get(e, 'Needs'), k = EVERY / TPD, calm = !(tick < (M.wild ?? 0)) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3; M.miss ??= 0.5; M.itch ??= 0;
+  const m = mindOf(w, e), n = w.get(e, 'Needs'), k = EVERY / TPD, calm = !(tick < (M.wild ?? 0)) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3; M.miss ??= 0.5;
   const loved = Object.values(b.mutant?.who?.ties ?? {}).filter(t => t[1] > 0.1).length; if (calm && b.mutant?.home) M.miss = Math.min(1.2, M.miss + k * (0.25 + 0.8 * m.social) * (1 + 0.2 * Math.min(4, loved)));
-  if (M.raidAt <= tick) { M.itch -= k * 4; if (M.itch <= 0) { M.itch = 0; M.raidAt = NEVER; } }
-  else if (calm) { M.itch = Math.min(1.2, M.itch + k * (0.2 + 0.5 * m.bold + 0.4 * m.active + 0.8 * (M.rage ?? 0))); M.raidAt = M.itch >= 1 ? tick : NEVER; }
+  crave(M, m, tick, { k, calm, hour: nightAt(tick) === !!KIND[kindOf(w, e)].owl });
 }
 
 // Cada tick (main.js). Devuelve los que volvieron a ser quienes eran: [{ e, name, what }].

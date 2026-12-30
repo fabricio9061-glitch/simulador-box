@@ -17,7 +17,7 @@ import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { scare } from './coloso.js?v=713';
 import { foeHitting } from './struck.js?v=713';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=713';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=713';
 import { afloat, inWater } from './mutant-swim.js?v=713';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
@@ -215,7 +215,7 @@ export function aracneSystem(w, grid, tick, rng) {
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = 'first'; goWild(M, tick); } if (r?.crit) { letAllGo(w, grid, e); (grid.bugs ??= []).push(r.crit); adopt(w, r.crit, grid.bugs, tick); (out ??= { back: [] }).back.push([e, r.crit]); continue; } M.hp = H.hp; continue; }
     if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 3); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    trample(w, grid, e, tick, rng); const j = b.job?.type; if (tick % 20 === e % 20 && j === 'AracneWait' && guardLair(w, grid, e, M, tick) && rng() < 0.3) { M.roar = true; b.nextThink = tick; }
+    stirBeast(w, grid, e, M, tick, !nightAt(tick)); trample(w, grid, e, tick, rng); const j = b.job?.type; if (tick % 20 === e % 20 && j === 'AracneWait' && guardLair(w, grid, e, M, tick) && rng() < 0.3) { M.roar = true; b.nextThink = tick; }
     if (tick % 15 === e % 15 && (j === 'AracneWait' || j === 'AracneWeave' || j === 'AracneFeed') && ringing({ w, grid, tick }, e, M) != null) b.nextThink = tick;   // tembló un hilo
   }
   if (tick % 50 === 0 && grid.wrapped?.length) for (const o of w.query('Brain')) { const S = w.get(o, 'Brain').silk; if (S?.by != null && !(w.has(S.by, 'Health') && !w.has(S.by, 'Carcass'))) letAllGo(w, grid, S.by); }   // se murió: la seda se afloja
