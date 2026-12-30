@@ -1,6 +1,7 @@
 // Prueba una guerra entre razas: node herramientas/razas-guerra.mjs nace|guerra|paz raza1 raza2 [raza3 aliada de la 2, o no] [carpeta] [semilla]
 // Mundo sin animales, para que tarde un par de minutos. Se arma solo la situación; declararla, juntarse, marchar, defenderse, ayudar y pedir la paz sale de cada uno.
 // ARMADOS=1 empieza con cuatro guerreros por pueblo, dos con cada arma de su raza (data/race-arms.js), y saca una captura de cada arma peleando.
+// SINFOTOS=1 no saca capturas ni dibuja, y TOPE=60 corta a los 60 segundos: para medir (cuántos presos, muertos, quién ganó).
 // PASOS=300 para seguirla más tiempo (cada paso son 25 ticks; el día tiene 3600).
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv, que = A[2] ?? 'nace', ra = A[3] ?? 'orc', rb = A[4] ?? 'dwarf', rc = A[5] ?? 'no', salida = A[6] ?? '/tmp/guerra', semilla = A[7] ?? '2026';
@@ -25,7 +26,7 @@ const lugar = await p.evaluate(([ra, rb, rc]) => {
     envoy: () => A.towns().flatMap(v => { const E = v.envoy, T = E && w.get(E.who, 'Brain')?.envoy; if (!T) return []; const q = w.get(E.who, 'Position'); return [{ e: E.who, what: T.what, phase: T.phase, yes: T.yes, x: q.x, y: q.y, talk: w.get(E.who, 'Brain').job?.talk ?? null, label: w.get(E.who, 'Brain').label, from: A.n(v) }]; }) };
   return best;
 }, [ra, rb, rc]);
-const foto = async (n, x, y, z = 6) => { await p.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await p.waitForTimeout(700); await p.screenshot({ path: path.join(salida, n + '.png') }); };
+const foto = async (n, x, y, z = 6) => { if (process.env.SINFOTOS) return; await p.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await p.waitForTimeout(700); await p.screenshot({ path: path.join(salida, n + '.png') }); };
 for (let i = 0; i < 80; i++) { await p.evaluate(() => A.run(50)); if (await p.evaluate(() => A.towns().every(v => { const k = A.w.get(v.storage, 'Structure').kind; return k !== 'stash' || !(v.race || k === 'stash') || (v.race && !A.w.get(v.storage, 'Structure').rise && A.w.get(v.storage, 'Structure').name !== 'Lugar de reunión'); }))) break; }
 console.log('pueblos:', await p.evaluate(() => A.towns().map(v => `${A.n(v)} (${v.race ?? 'gente'}) ${A.w.get(v.storage, 'Structure').name}`).join(' · ')), await p.evaluate(() => `día ${__sb.clock.day} ${__sb.clock.hour.toFixed(1)}`));
 // La situación. nace: se conocen, uno sacó cosas en la tierra del otro y se llevan mal; si hay guerra, la decide quien guía. guerra: ya empezó. paz: llevan tres días y ya se cobraron.
@@ -39,8 +40,11 @@ await p.evaluate(([que, rc, armados]) => {
   A.war = () => { const w = A.w, L = [...w.query('Person', 'Brain', 'Position', 'Home')].filter(e => w.get(e, 'Brain').march || w.get(e, 'Brain').envoy || ['Repel', 'Flash', 'Defend', 'Raid', 'Succor', 'Hide'].includes(w.get(e, 'Brain').job?.type));
     return L.map(e => { const b = w.get(e, 'Brain'), q = w.get(e, 'Position'), h = w.get(e, 'Health'); return { v: A.n(A.towns().find(v => id(v) === (w.get(e, 'Home').village ?? 0))), j: b.job?.type, what: b.march?.what ?? b.envoy?.what, ph: b.march?.phase ?? b.envoy?.phase, act: b.job?.act ?? null, arma: w.get(e, 'Soldier')?.weapon ?? null, lucha: b.job?.fought || b.job?.type === 'Defend', dazed: !!b.march?.dazed, hp: Math.round(h.hp / h.max * 100), y: q.y, x: q.x, label: b.label }; }); };
 }, [que, rc, !!process.env.ARMADOS]);
+if (process.env.SINFOTOS) await p.evaluate(() => { window.requestAnimationFrame = () => 0; });   // sin fotos no hace falta dibujar: rinde el doble
+const fin = Date.now() + (process.env.TOPE ?? 1e6) * 1000;
+p.on('console', m => process.env.VERLOG && new RegExp(process.env.VERLOG).test(m.text()) && console.log(m.text()));
 const pasos = +(process.env.PASOS ?? 180), visto = new Set(), fotos = {}; let ultima = '';
-for (let i = 0; i < pasos; i++) {
+for (let i = 0; i < pasos && Date.now() < fin; i++) {
   await p.evaluate(() => A.run(25)); const L = await p.evaluate(() => A.war()), hora = await p.evaluate(() => `${__sb.clock.day}d ${__sb.clock.hour.toFixed(1)}h`);
   const S = {}; for (const q of L) { const k = `${q.v} ${q.what ? `${q.what}/${q.ph}` : q.j}${q.act === 'fight' ? ' PELEA' : ''}${q.dazed ? ' encandilado' : ''}`; S[k] = (S[k] ?? 0) + 1; } const linea = Object.entries(S).map(([k, n]) => `${n} ${k}`).join(' · ');
   if (linea !== ultima && linea) { console.log(`  ${hora} ${linea} | salud ${L.map(q => q.hp).join(',')}`); ultima = linea; }
@@ -49,6 +53,7 @@ for (let i = 0; i < pasos; i++) {
 }
 console.log(await p.evaluate(() => A.towns().map(v => `${A.n(v)}: ${JSON.stringify(v.relations)} banda ${JSON.stringify(v.band ?? null)}\n   ` + (v.log ?? []).slice(-14).map(l => l.text).join('\n   ')).join('\n')));
 p.on('console', m => /ANTES/.test(m.text()) && console.log(m.text()));
+console.log('presos:', await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(__sb.grid.eth ?? {}).filter(([k]) => /preso|suelta|vencido|poste|rescatan|zafa/i.test(k))))));
 const igual = await p.evaluate(() => { const q = () => JSON.stringify([A.towns().map(v => [v.relations, v.band ?? null]), A.war().filter(x => x.what).map(x => [x.v, x.what, x.ph])]), x = q(); __sb.load(__sb.snapshot()); const y = q(); if (x !== y) console.log("ANTES", x, "DESPUES", y); A.run(100); return x === y; }); if (!igual) malo.push('guardar y abrir cambió la guerra');
 console.log('gente:', await p.evaluate(() => { const w = A.w, L = [...w.query('Person', 'Home')]; return A.towns().map(v => { const M = L.filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0)); return `${A.n(v)} ${M.filter(e => !w.has(e, 'Carcass')).length} vivos, ${M.filter(e => w.has(e, 'Carcass')).length} muertos`; }).join(' · ') + ' · causas ' + JSON.stringify(__sb.stats?.deathsOf?.human ?? __sb.stats?.deaths ?? {}); }));
 console.log('visto:', [...visto].join(', '));
