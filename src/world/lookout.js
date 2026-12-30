@@ -6,16 +6,16 @@
 // Desde arriba ve el doble que el que está en el suelo, y de noche o con lluvia, menos. No por ver un animal pega el grito: el que anda lejos en lo
 // suyo solo se vigila. Avisa si entra en su tierra, o si está cerca de alguno de los suyos que está afuera (cry). El que oye decide: el chico corre a
 // casa, el nervioso se encierra, el guardia sale, y todos recuerdan por dónde anda. Está arriba de verdad: una fiera no lo alcanza.
-import { HOUR } from '../core/calendar.js?v=752';
+import { HOUR } from '../core/calendar.js?v=753';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf, aName, remember } from '../ai/mind.js';
 import { idOf, aliveX, keyOf } from '../ai/temper.js';
-import { inTown, warWith } from './invaders.js?v=752';
-import { markSpotted, nightWatch, offHours } from './watch.js?v=752';
-import { homeUnsafe } from './shelter.js?v=752';
+import { inTown, warWith } from './invaders.js?v=753';
+import { markSpotted, nightWatch, offHours } from './watch.js?v=753';
+import { homeUnsafe } from './shelter.js?v=753';
 import { nameOf } from './family.js';
 
 export const SEES = 24, HEARD = 34;                    // hasta dónde ve de día, y hasta dónde se lo oye
@@ -78,6 +78,11 @@ function cry(ctx, e, job, X, folk) {
   if (tick - (v.towerLog ?? -1e9) > TICKS_PER_DAY / 3) { log(v, tick, `${nameOf(w, e)} avisó desde la torre: se acerca ${who}`); v.towerLog = tick; }
 }
 
+// El que está arriba, o en la escalera. Si algo le importa más, no aparece abajo de golpe: baja (y apurado, si es a pelear, a apagar o a ayudar).
+const HURRIED = new Set(['Defend', 'Repel', 'Stand', 'FleeFire', 'Extinguish', 'Rescue', 'Heed']);
+export const aloft = job => job?.type === 'Lookout' && job.k > 0;
+export function comeDown(job, why) { if (HURRIED.has(why)) job.fast = true; if (!job.down) { job.down = true; job.label = 'Bajando de la torre de vigía'; } }
+
 export const LOOKOUT_JOBS = {
   Lookout: {
     label: 'Yendo a la torre de vigía',
@@ -97,7 +102,7 @@ export const LOOKOUT_JOBS = {
         b.inside = true; job.label = 'Subiendo a la torre de vigía'; return 'RUNNING';
       }
       m.path.length = 0;
-      if (job.down) { job.act = null; job.k = Math.max(0, job.k - 1); job.up = job.k / CLIMB; if (job.k > 0) return 'RUNNING'; return 'DONE'; }
+      if (job.down) { job.act = null; job.k = Math.max(0, job.k - (job.fast ? 2 : 1)); job.up = job.k / CLIMB; if (job.k > 0) return 'RUNNING'; return 'DONE'; }
       if (job.k < CLIMB) { job.k++; job.up = job.k / CLIMB; p.dir = 'up'; return 'RUNNING'; }
       if (--job.left <= 0 || n.hunger < 0.3 || (n.thirst ?? 1) < 0.3 || n.energy < 0.15 || (n.warm ?? 1) < 0.25 || grid.storm) { job.down = true; p.dir = 'up'; job.label = 'Bajando de la torre de vigía'; return 'RUNNING'; }
       if (tick >= (job.look ?? 0) && !(job.cry > tick)) { job.look = tick + 24 + Math.floor(ctx.rng() * 30); if (!job.eye) { const k = Math.floor(ctx.rng() * 4); p.dir = k < 2 ? 'side' : k === 2 ? 'down' : 'up'; p.face = k ? 1 : -1; } }   // mira para un lado y para el otro
