@@ -7,20 +7,20 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=669';
-import { topple } from '../world/bombs.js?v=669';
-import { morphTick } from '../world/mutagen.js?v=669';
+import { irradiate, radAt } from '../world/radiation.js?v=670';
+import { topple } from '../world/bombs.js?v=670';
+import { morphTick } from '../world/mutagen.js?v=670';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=669';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=670';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=669';
-import { foeHitting } from './struck.js?v=669';
+import { thud, scare, prey } from './coloso.js?v=670';
+import { foeHitting } from './struck.js?v=670';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=669';
-import { afloat, inWater } from './mutant-swim.js?v=669';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=670';
+import { afloat, inWater } from './mutant-swim.js?v=670';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=669';
+import { hourOf } from '../core/calendar.js?v=670';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
