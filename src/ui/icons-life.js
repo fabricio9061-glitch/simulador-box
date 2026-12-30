@@ -1,10 +1,10 @@
 // Íconos 32x24 de las especies que no tienen el arte grande de hd-animals.js (mono, cocodrilo, aves, bichos...),
 // dibujados con el mismo estilo que la vaca, el zorro o el ciervo: de costado mirando a la derecha, colores planos con una
 // sombra (las patas de atrás más oscuras), sin contorno, ojo de 2x2 con brillo y apoyados abajo (fila 22-23).
-import { fitIcon } from './icons-hd.js?v=681';
-import { landIcon } from './icons-land.js?v=681';
-import { NATURE_ART } from './icons-nature.js?v=681';
-import { portrait } from '../render/portrait.js?v=681';
+import { fitIcon } from './icons-hd.js?v=682';
+import { landIcon } from './icons-land.js?v=682';
+import { NATURE_ART } from './icons-nature.js?v=682';
+import { portrait } from '../render/portrait.js?v=682';
 
 const K = '#1c1612', WHITE = '#f4f1ea';
 const eye = (R, x, y) => { R(x, y, 2, 2, K); R(x, y, 1, 1, '#ffffff'); };
@@ -224,10 +224,11 @@ const front = (c, part) => {
   o.getContext('2d').drawImage(c, c.width - w, 0, w, c.height, 0, 0, w, c.height); return o;
 };
 // Ícono listo para el menú (misma escala y encuadre que los demás).
-export function lifeIcon(id) {
+export function lifeIcon(id, ill = null) {                                 // ill: lo que se le nota en el cuerpo a ese animal (illOf, render/portrait.js)
   if (NATURE_ART[id]) return landIcon(id);                                // hormiguero, termitero, panal y flores: un terrón de isla, como los de Terreno
-  if (!cache.has(id)) { let c = portrait(id) ?? lifeCanvas(id); if (c && FRONT[id]) c = front(c, FRONT[id]);   // si se la puede retratar, su cuerpo del mapa
-    cache.set(id, c ? fitIcon(c, 20, k => portrait(id, k)) : null); }
-  return cache.get(id);
+  const key = id + (ill?.key ?? ''); if (ill && cache.size > 600) cache.clear();
+  if (!cache.has(key)) { let c = portrait(id, 1, ill) ?? lifeCanvas(id); if (c && FRONT[id]) c = front(c, FRONT[id]);   // si se la puede retratar, su cuerpo del mapa
+    cache.set(key, c ? fitIcon(c, 20, k => portrait(id, k, ill)) : null); }
+  return cache.get(key);
 }
 export const LIFE_ICONS = Object.keys(ART);

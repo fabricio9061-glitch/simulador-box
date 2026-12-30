@@ -7,10 +7,11 @@
 //   que se pisa siempre está conectado y nadie queda encerrado. El que cae ahí (lo soltaron) baja como puede.
 // · edge: hacia cuáles de las 8 vecinas se puede ir (en el orden de DIRS de ai/pathfinding.js). spot: el lugar libre de la casilla.
 // Todo va en coordenadas de los pies. Los que trepan (la cabra) cruzan los paredones, más despacio.
+import { SPECIES } from '../data/species.js';
 import { MinHeap } from '../core/heap.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
-import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=681';
+import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=682';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CLIMBERS = new Set(['goat']);
@@ -18,13 +19,13 @@ const DETOUR = 34, SMALL = 5;                             // el rodeo más largo
 export const RAMP_R = 4.2;                                 // medio ancho de una cuesta, en puntos
 
 // Quién está buscando camino ahora: si trepa y cuánto le pesa una cuesta (el cansado, el viejo y el rengo prefieren rodear).
-export const who = { climb: false, steep: 1, heavy: false };                 // heavy: no pisa un puente de tablas (el elefante de verdad prueba el piso con la pata y no sube a lo que cede)
+export const who = { climb: false, steep: 1, heavy: false, crush: false };                 // heavy: no pisa un puente de tablas (el elefante de verdad prueba el piso con la pata y no sube a lo que cede)
 export function asWalker(w, e) {
-  who.climb = CLIMBERS.has(w.get(e, 'Species')?.id); who.heavy = w.get(e, 'Species')?.id === 'elephant';
+  who.climb = CLIMBERS.has(w.get(e, 'Species')?.id); who.heavy = w.get(e, 'Species')?.id === 'elephant'; who.crush = !!SPECIES[w.get(e, 'Species')?.id]?.mutant;   // el mutante no rodea un hormiguero ni una madriguera: los pisa (trampled.js)
   const n = w.get(e, 'Needs'), v = w.get(e, 'Vital');
   who.steep = who.climb ? 0.2 : 1 + (1 - (n?.energy ?? 1)) * 2 + (v?.injury?.sev ?? 0) * 3;
 }
-export function asAnyone() { who.climb = who.heavy = false; who.steep = 1; }
+export function asAnyone() { who.climb = who.heavy = who.crush = false; who.steep = 1; }
 
 let A = null;                                             // los escalones por punto, guardados entre una pincelada y otra
 function levels(map, sea) {
