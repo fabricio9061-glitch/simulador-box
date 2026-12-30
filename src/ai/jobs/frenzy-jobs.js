@@ -2,11 +2,11 @@
 import { findPath } from '../pathfinding.js';
 import { aName, mindOf } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
-import { fighter, pickMove, spareFor } from '../fight-moves.js?v=667';
+import { fighter, pickMove, spareFor } from '../fight-moves.js?v=668';
 import { handled } from '../temper.js';
 import { BODY, hurtF } from '../fight.js';
-import { engage, blowNow, jolt } from '../../world/melee.js?v=667';
-import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=667';
+import { engage, blowNow, jolt } from '../../world/melee.js?v=668';
+import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=668';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { lifeStage } from '../../entities/spawn.js';
