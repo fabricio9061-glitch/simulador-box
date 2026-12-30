@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=737';
-import { cardIcon } from './icons-card.js?v=737';
-import { points } from './card-bits.js?v=737';
-import { showScene } from './card-scene.js?v=737';
+import { iconURL } from './icons.js?v=738';
+import { cardIcon } from './icons-card.js?v=738';
+import { points } from './card-bits.js?v=738';
+import { showScene } from './card-scene.js?v=738';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
