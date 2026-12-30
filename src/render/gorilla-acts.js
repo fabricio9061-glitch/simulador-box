@@ -85,6 +85,7 @@ export function gorillaAct(j, moving, silver, brain = null) {
     case 'ApeAnts': return moving && !j.near ? null : j.sat ? 'munch' : 'dig';
     case 'ApeRest': return moving ? null : j.lie ? 'lie' : 'gsit';
     case 'ApeGroom': return moving ? null : j.sat ? 'groom' : 'idle';
+    case 'Unbind': return moving ? null : j.near ? 'weave' : 'idle';       // le saca los hilos con las manos (ai/jobs/unbind-jobs.js)
     case 'ApeNest': return moving ? null : j.sat ? 'weave' : 'idle';
     case 'ChestBeat': return j.up ? 'beat' : j.t >= 84 ? 'strut' : 'hoot';
     case 'ApeCalm': return moving ? null : j.show ? 'hoot' : 'strut';

@@ -5,11 +5,11 @@
 //   querer que lo toque alguien a quien no soporta. Lo alza, camina despacio hasta su casa, entra y lo deja en la cama. Sin casa: la de sanación, o al lado del fuego.
 // · Borne: el que va en brazos. HurtBed: en la cama, hasta reponerse.
 // Con un peligro encima, el que lo lleva elige: apurar el paso con el otro a cuestas, o soltarlo.
-import { saved } from '../../world/renown.js?v=728';
+import { saved } from '../../world/renown.js?v=729';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=728';
+import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=729';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { roofOver } from '../../world/indoors.js';
@@ -17,10 +17,10 @@ import { bond, opinion } from '../../world/social.js';
 import { beside, headHome, homeOf } from '../bedtime.js';
 import { careFor, humOf } from '../human-mind.js';
 import { mindOf } from '../mind.js';
-import { foeHitting } from '../struck.js?v=728';
+import { foeHitting } from '../struck.js?v=729';
 import { tileOf } from '../senses.js';
 import { goTo } from './ethology-jobs.js';
-import { saving } from './save-kid-jobs.js?v=728';
+import { saving } from './save-kid-jobs.js?v=729';
 
 const WAIT = 520, HEAR = 13, SEEK = 28, KNEEL = 26, SLOW = 0.62;          // cuánto espera echado; desde dónde lo oye uno cualquiera y desde dónde lo busca quien lo quiere; lo que tarda en alzarlo; lo que pesa
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -34,7 +34,7 @@ export function upTo(ctx, e, who) {
   const path = [[tx, ty]]; path.spot = [x, y]; m.path = path; m.run = false; return true;
 }
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
-const DANGER = ['Flee', 'FleeFire', 'Retreat', 'Hide', 'TakeCover', 'Stand', 'Defend', 'Repel', 'Succor', 'Evacuate', 'TreeHide', 'Flash', 'Rescue', 'Extinguish', 'Brawl'];
+const DANGER = ['Flee', 'FleeFire', 'Retreat', 'Hide', 'TakeCover', 'Stand', 'Defend', 'Repel', 'Succor', 'Evacuate', 'TreeHide', 'Flash', 'Rescue', 'Unbind', 'Extinguish', 'Brawl'];
 const scared = o => DANGER.some(k => o[k] > 0);
 const needy = (w, e, k = 0.25) => { const n = w.get(e, 'Needs'); return n.hunger < k || (n.thirst ?? 1) < k; };
 const away = b => b.march || b.trade || b.envoy || b.canoe != null || b.over != null || b.job?.aboard;
