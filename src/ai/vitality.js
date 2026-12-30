@@ -37,7 +37,7 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
-import { toxThought } from '../world/mutagen-sick.js?v=711';
+import { toxThought } from '../world/mutagen-sick.js?v=712';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -85,7 +85,7 @@ export const ILLS = {
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar', 'seal'); ILLS.sarna.sev.jaguar = 0.8; ILLS.sarna.sev.seal = 0.7;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
-const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'zombie', 'mutágeno', 'radiación', 'explosión']);
+const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'calor', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'zombie', 'mutágeno', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
 // La parte lastimada, en palabras: la pata (los de cuatro patas), el ala (las aves y los murciélagos) o una aleta.
 const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquierda'}` : j.limb === 'aleta' ? 'una aleta' : `la pata ${LEGS[j.leg]}`;
@@ -200,7 +200,7 @@ function bodyStep(w, e, v, s, tick) {
   if (s.hunger < 0.25) push(0.35, 'pasa hambre');
   if (s.thirst < 0.2) push(0.35, 'pasa sed');
   if (s.alone) push(0.3, 'está solo, lejos de los suyos');
-  if (s.cold) push(0.25, 'pasa frío');
+  if (s.cold || s.cal < -0.3) push(0.25, 'pasa frío'); else if (s.cal > 0.35) push(0.25, 'pasa calor');
   if (v.ill) push(0.3 * v.ill.sev, 'está enfermo');
   if (v.injury) push(0.25 * v.injury.sev, s.limb === 'ala' ? 'le duele el ala' : s.limb === 'aleta' ? 'le duele la aleta' : 'le duele la pata');
   const target = Math.min(1, (top + Math.max(0, extra - 0.06)) * (0.7 + 0.6 * s.nervous));
@@ -324,7 +324,7 @@ function critterBodies(w, grid, tick, weatherBad, chilly) {
       fleeing: fright ? (c.scareK === 'hit' ? 'lo atacaron' : 'se asustó') : false,
       alert: false, aware: c.want === 'Hide', alarm: false,
       hunger: c.vf ?? 1, thirst: c.vw ?? 1, cond: c.vf ?? 1, alone: false, together: false,
-      cold: weatherBad && chilly(c) && WARM.has(c.k) && !c.inNest && c.s !== 'hib' && c.s !== 'in',
+      cal: c.cal ?? 0, cold: weatherBad && chilly(c) && WARM.has(c.k) && !c.inNest && c.s !== 'hib' && c.s !== 'in',
       nervous: m?.nervous ?? 0.5, resting: dozing(c) || c.want === 'Rest' || c.want === 'Sleep',
       limb: WINGS.has(c.k) ? 'ala' : FINS.has(c.k) ? 'aleta' : 'pata',
       sick: { ...sick, helada: chilly(c) ? 1 : 0, botulismo: lowLake ? sick.botulismo * 2 : sick.botulismo },

@@ -8,9 +8,9 @@
 // · El agua guarda el calor de noche: el cocodrilo la usa para no enfriarse (en la helada de Florida de 2010 se salvaron los que volvieron al agua).
 // · A la tortuga marina el agua helada la deja dura: no puede nadar y flota a la deriva. Si llega a agua templada, se recupera (NOAA).
 // Fuera de la nieve y del mar helado nadie baja de 0,2: una noche común los deja lentos, pero no mata. Debajo de NUMB se están helando (chill).
-import { hourOf } from '../core/calendar.js?v=711';
+import { hourOf } from '../core/calendar.js?v=712';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=711';
+import { isSnake } from '../data/snake-kinds.js?v=712';
 import { B } from './biomes.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
@@ -90,6 +90,6 @@ export function coldBloodSystem(w, grid, tick) {
 // ---- en palabras ----
 export const heatWord = (v, ga) => v < NUMB ? ga('Helado', 'Helada') : v < COLD ? 'Con frío' : v < 0.75 ? ga('Tibio', 'Tibia') : 'Bien caliente';
 export const HEAT_MEANS = 'el calor de su cuerpo. Es de sangre fría: se lo da el sol y se le va de noche, con lluvia o en la nieve. Con frío anda lento y caza menos; si se hiela, se muere.';
-export const heatTile = (o, ga) => ['warm', 'Calor', warmOf(o), isCold(o) ? '#7ab0ff' : '#f2a65a', v => heatWord(v, ga)];
+export const heatTile = (o, ga) => ['warm', 'Calor', warmOf(o), isCold(o) ? '#7ab0ff' : '#f2a65a', v => heatWord(v, ga), `${Math.round(4 + 36 * warmOf(o))}°`];   // en grados, como los demás
 export const heatTag = o => freezing(o) ? 'Se está helando: puede morir' : isCold(o) ? 'Con frío: anda lento' : '';
 export const heatSay = o => freezing(o) ? 'No siento el cuerpo. Tengo que salir de este frío o no la cuento.' : 'Con este frío no me responde el cuerpo. Necesito sol.';
