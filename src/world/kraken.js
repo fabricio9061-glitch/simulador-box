@@ -10,26 +10,26 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=695';
+import { topple } from './bombs.js?v=696';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
 import { glideTo } from './steer.js';
-import { krakenIce } from './ice-meet.js?v=695';
+import { krakenIce } from './ice-meet.js?v=696';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=695';
+import { foeHitting } from '../ai/struck.js?v=696';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=695';
+import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=696';
 import { mindOfC } from './critter-mind.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=695';
-import { GROW, SHRINK } from './mutagen.js?v=695';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=696';
+import { GROW, SHRINK } from './mutagen.js?v=696';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia

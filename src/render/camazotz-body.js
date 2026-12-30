@@ -1,12 +1,12 @@
 // Camazotz (world/camazotz.js): el murciélago que mutó, siempre de frente. De los de verdad: las orejas enormes, la hoja de la nariz, el collar de pelo, los dedos larguísimos que
 // sostienen la piel del ala y el pulgar con uña, con el que camina en el suelo apoyado en las muñecas (como el vampiro). Todo sale de los mismos huesos:
 // · volando, en picada o con alguien en las patas · colgado cabeza abajo, envuelto en las alas · en el suelo, agazapado · chillando con las alas abiertas · muerto.
-import { bake, R, line, blink, clamp, stepOn, TAU } from './rig-kit.js?v=695';
-import { flesh, limb, voval } from './flesh.js?v=695';
-import { mix, shade } from './body.js?v=695';
-import { web } from './dragon-body.js?v=695';
-import { stature } from '../world/mutagen.js?v=695';
-import { bitePhase, fed } from './zombie-acts.js?v=695';
+import { bake, R, line, blink, clamp, stepOn, TAU } from './rig-kit.js?v=696';
+import { flesh, limb, voval } from './flesh.js?v=696';
+import { mix, shade } from './body.js?v=696';
+import { web } from './dragon-body.js?v=696';
+import { stature } from '../world/mutagen.js?v=696';
+import { bitePhase, fed } from './zombie-acts.js?v=696';
 
 const W = 200, H = 156, X = 100, G = 146;
 const HUES = [['#6b4a3e', '#4b3233', '#a87a5c', '#5a2f3c'], ['#5d4c4a', '#3f3338', '#9a857a', '#4e3044'], ['#7a4a34', '#553026', '#c0895a', '#672f36']];
@@ -100,18 +100,19 @@ function hang(c, s, t, C, k, tint, br, tick) {
 function stand(c, s, t, C, k, tint, br, since, zed, zp) {
   const act = c.s, dir = c.face < 0 ? -1 : 1, going = act === 'crawl' && s.v > 0.08 || zed && s.v > 0.1; if (going) stepOn(s, 26, 3);
   const ph = going ? Math.round((s.ph % 1) * 12) / 12 : 0, roar = act === 'roar' ? 1 : 0, writhe = act === 'morph' ? Math.round(Math.sin(t * 9) * 3) / 3 : 0, drink = act === 'drink' ? Math.round((0.5 + 0.5 * Math.sin(t * 6)) * 3) / 3 : -1, hit = act === 'claw' || act === 'down' ? since : 99, left = Math.round(clamp(hit < 8 ? 1 - hit / 8 : 0, 0, 1) * 4) / 4, wind = act === 'claw' && hit >= 8 ? Math.round(soft((hit - 8) / 8) * 3) / 3 : 0, shut = !zed && !roar && blink(s, t), flick = Math.round(Math.sin(t * 7) * 2) / 2 * roar;
-  const img = bake(s, ['g', tint, zed, k, dir, act, ph, writhe, drink, left, wind, shut, br, flick, zp ? Math.round(zp.on * 4) : ''].join(), W, H, () => {
+  const ow = s.flinch && s.flinch.u < 7 && !roar && !writhe && drink < 0 ? Math.round((s.flinch.u < 3 ? 1 : 1 - (s.flinch.u - 3) / 4) * 3) / 3 : 0;   // le pegaron: se cubre la cara con el ala, echa las orejas atrás y muestra los colmillos
+  const img = bake(s, ['g', ow, tint, zed, k, dir, act, ph, writhe, drink, left, wind, shut, br, flick, zp ? Math.round(zp.on * 4) : ''].join(), W, H, () => {
     const low = act === 'crawl' ? 1 : drink >= 0 ? 1.25 : 0, cy = G - (roar ? 46 : 40 - low * 7) * k + Math.abs(Math.sin(ph * TAU)) * 1.2 * k, bow = zp ? zp.on * 14 - zp.back * 6 : drink >= 0 ? 14 + drink * 2 : low * 4 + left * 8;
     for (const sd of [-1, 1]) foot(X + sd * 7 * k, cy + 18 * k, X + sd * 11 * k, G - 4 * k, k, C, 0, 1);
     for (const sd of [-1, 1]) {
       const S = [X + sd * 12 * k, cy - 7 * k], st = going ? Math.sin((ph + (sd > 0 ? 0.5 : 0)) * TAU) : 0, up = Math.max(0, st), swing = sd === dir ? 1 : 0;
       if (roar) { const f = flick * 2, L = [X + sd * 30 * k, cy - 16 * k], K = [X + sd * 50 * k, cy - (38 + f) * k]; wing(S, L, K, [[K[0] + sd * 26 * k, K[1] - 24 * k], [K[0] + sd * 40 * k, K[1] + (2 + f) * k], [K[0] + sd * 28 * k, K[1] + (32 + f) * k], [K[0] - sd * 2 * k, K[1] + 46 * k]], [X + sd * 8 * k, cy + 22 * k], C, k, false); continue; }
       if (writhe !== 0 || act === 'morph') { const K = [X + sd * (15 + writhe * 3) * k, cy - (24 - writhe * sd * 3) * k], L = [X + sd * 27 * k, cy + writhe * 3 * k]; wing(S, L, K, [[K[0] + sd * 13 * k, K[1] - 7 * k], [K[0] + sd * 25 * k, K[1] + 10 * k], [K[0] + sd * 27 * k, K[1] + 26 * k], [K[0] + sd * 17 * k, K[1] + 42 * k]], [X + sd * 8 * k, cy + 20 * k], C, k, false); continue; }
-      const strike = swing * (left || wind), L = [X + sd * (27 + low * 3) * k, cy - (2 + 6 * low - st * 2) * k - strike * 8 * k], K = strike ? [X + sd * (left ? lerp(26, 40, left) : 40) * k, cy + (left ? lerp(-6, 22, left) : -34 * wind) * k] : [X + sd * (25 + low * 6 + st * 4) * k, G - (3 + up * 5) * k];
+      const strike = swing * (left || wind || ow), L = [X + sd * (27 + low * 3) * k, cy - (2 + 6 * low - st * 2) * k - strike * 8 * k], K = strike ? [X + sd * (left ? lerp(26, 40, left) : wind ? 40 : 24) * k, cy + (left ? lerp(-6, 22, left) : -34 * (wind || ow * 0.55)) * k] : [X + sd * (25 + low * 6 + st * 4) * k, G - (3 + up * 5) * k];
       const F = [[K[0] + sd * 13 * k, K[1] - 32 * k], [K[0] + sd * 17 * k, K[1] - 27 * k], [K[0] + sd * 18 * k, K[1] - 20 * k], [K[0] + sd * 14 * k, K[1] - 12 * k]]; wing(S, L, K, F, [X + sd * 9 * k, cy + 18 * k], C, k, false);   // los dedos plegados apuntan para atrás y arriba
     }
     torso(X, cy, k, C, br); const hx = X + (writhe * 4 + (zp ? zp.shake * 4 : 0)) * k;
-    head(hx, cy - (17 - bow) * k, k, C, { open: roar || (act === 'morph' ? 0.6 + 0.3 * writhe : zp ? zp.jaw : zed ? 0.4 : left ? 0.8 : drink >= 0 ? 0.25 : 0), shut: shut || act === 'morph' && writhe > 0, tip: writhe * 0.2, ears: act === 'crawl' ? 0.35 : left || writhe ? 0.8 : 0, bite: drink >= 0 || zed && fed(c.mad) ? 1 : 0 });
+    head(hx, cy - (17 - bow) * k, k, C, { open: roar || ow || (act === 'morph' ? 0.6 + 0.3 * writhe : zp ? zp.jaw : zed ? 0.4 : left ? 0.8 : drink >= 0 ? 0.25 : 0), shut: shut || act === 'morph' && writhe > 0, tip: writhe * 0.2, ears: ow ? 1 : act === 'crawl' ? 0.35 : left || writhe ? 0.8 : 0, bite: drink >= 0 || zed && fed(c.mad) ? 1 : 0 });
   });
   return { img, ax: X, ay: G };
 }

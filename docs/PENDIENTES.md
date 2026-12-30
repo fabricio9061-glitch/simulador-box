@@ -1,11 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v695. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v696. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
 - **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v671**), cocodrilo (**hecho, v673**), araña del tamaño de una vaca con telas (**hecho, v685**), lobo más grande en dos patas (**hecho, v686**), murciélago enorme (**hecho, v694**), persona gigante y deforme (**hecho, v695**). **Están los seis.** Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
 
+- **Los mutantes hacen todos los gestos (v696), publicado; lo que no se probó:** un celular de verdad; y Camazotz recibiendo un golpe parado en el suelo (se lo vio en el aire). Se miraron en láminas contra una persona, una vaca y un elefante, y peleando en el simulador: Coloso contra Atomosaurio, Engendro contra Aracne, Lobizón contra 6 personas y Sobek contra 2 elefantes.
 - **El Engendro (v695), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; más de 2 días seguidos con uno suelto (se midió en 5 y 11); dos en la misma isla; y uno que muta siendo rey o en plena guerra. En las peleas les gana a 20 personas casi sin un rasguño: si parece mucho, bajar el daño de la piedra (`EngThrow`, en `src/ai/engendro.js`) o su vida (`src/data/engendro.js`).
 - **Camazotz (v694), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; más de 2 días seguidos con uno suelto (se midió en 5 y 11); y dos en la misma isla. No ataca a los que van en bote ni a los que nadan. El primer día, furioso, caza también de día. En las peleas, 15 lanceros casi lo empatan y a un Lobizón le gana. Los números están arriba de todo en `src/world/camazotz.js`.
 - **El Lobizón (v686), publicado; lo que no se probó:** un celular de verdad; de oído, su voz y su aullido; más de 2 días seguidos con uno suelto (se midió en 5 y 11); y dos Lobizones en la misma isla. El primer día, furioso, caza también de día y recién al siguiente agarra su ritmo de noche. Su cuerpo muerto queda echado de panza, como el de los otros animales. Los números: `KIND` en `src/ai/mutant-kinds.js` y arriba de todo en `src/ai/lobizon.js`.

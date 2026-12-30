@@ -11,19 +11,19 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=695';
+import { topple } from './bombs.js?v=696';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=695';
+import { foeHitting } from '../ai/struck.js?v=696';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud } from '../ai/coloso.js?v=695';
-import { seize, unhand, massOf } from './powers.js?v=695';
-import { GROW, SHRINK } from './mutagen.js?v=695';
+import { thud } from '../ai/coloso.js?v=696';
+import { seize, unhand, massOf } from './powers.js?v=696';
+import { GROW, SHRINK } from './mutagen.js?v=696';
 
 const HIGH = 2.6, CRUISE = 0.078, DIVE = 0.17, LOADED = 0.055, CRAWL = 0.026;   // a qué altura anda y a qué velocidad
 const LAIR = 8, WILD = 0.7 * TPD, BEAT = 24, WIND = 16, BIG = 1.45;        // lo que mide su lugar; lo que dura la furia; cada cuánto pega; desde qué peso ya no lo levanta

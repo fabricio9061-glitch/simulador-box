@@ -7,7 +7,7 @@
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=695';
+import { morphTick } from '../world/mutagen.js?v=696';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { cutTree } from '../world/trees.js';
@@ -16,11 +16,11 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=695';
-import { foeHitting } from './struck.js?v=695';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=695';
-import { afloat, inWater } from './mutant-swim.js?v=695';
-import { comeBack, townSees } from '../world/person-mutant.js?v=695';
+import { scare, thud } from './coloso.js?v=696';
+import { foeHitting } from './struck.js?v=696';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=696';
+import { afloat, inWater } from './mutant-swim.js?v=696';
+import { comeBack, townSees } from '../world/person-mutant.js?v=696';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 

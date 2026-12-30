@@ -9,9 +9,10 @@
 // Un animal nuevo con su cuerpo en beasts.js, o una raza nueva con sus medidas en BUILDS, ya los sabe hacer. Los que tienen golpes propios
 // (león, gorila, los de fight-acts.js) siguen con los suyos y usan estos para lo que no tienen.
 // El reloj, en ticks: negativo toma envión, 0 llega, después lo sostiene y vuelve. Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
+import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=696';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const PRE = 9;
-export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6 };                       // cuánto dura después de llegar
+export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6, tail: 6 };                       // cuánto dura después de llegar
 export const WAYS = ['bite', 'shove', 'grab', 'kick'];
 const hash = n => (Math.imul(Math.floor(n) ^ 0x5bd1, 2654435761) >>> 0) / 4294967296;
 
@@ -27,11 +28,13 @@ export function anatomyOf(P) {
   const rises = front === 'hand' && P.shX - P.hipX < P.shH * 2.6 && arm > P.r[3] * 0.9;   // el muy largo y petiso no se para en dos patas: se estira
   const H = P.legs.filter(L => !L.front), hind = H.length ? Math.max(...H.map(L => L.a + L.b + L.c)) : 0, hops = front === 'hand' && hind > arm * 1.25;   // hops: las de atrás mucho más largas que las manos (el conejo)
   SEEN.set(P, A = { hind, hops, k, tip, front, arm, rises, jaws, tube, hands: F.length, trunk: !!P.head?.trunk, nx: P.shX + P.neck[0], ny: P.neck[1], shH: P.shH, headR: P.headR, girth: P.r[3], long: P.shX - P.hipX, tall: P.shH - P.neck[1] + P.headR, top: rises ? P.shH + P.legs[0].a * 2 + arm * 0.5 : P.shH * 1.15 - P.neck[1] });
+  A.many = P.legs.length > 4; A.upright = isUpright(P, A); A.lash = hasLash(P); A.ape = !A.upright && rises && arm > hind * 1.25 && !tube && P.legs.some(L => L.fist);   // (tall-gestures.js)
   return A;
 }
 // ---- elegir ---- foe: { d, half, tall, kin } en puntos del dibujo. n: distinto en cada golpe. hunt: es para comérselo.
 export function pickWay(A, foe, n, hunt) {
   const r = hash(n), size = (foe?.tall ?? A.tall) / A.tall;               // cuánto más alto o más bajo que él es el otro
+  const own = pickTall(A, size, r); if (own) return own;
   if (A.jaws) return r < 0.6 ? 'bite' : 'grab';
   if (A.tube) return r < 0.6 ? 'grab' : 'shove';                          // no tienen con qué morder: se paran, abrazan y clavan las uñas
   if (hunt) return size < 1.1 && r < 0.6 ? 'grab' : 'bite';               // a la presa la sujeta; a la más grande, le tira tarascones
@@ -51,18 +54,19 @@ export function strikeClock(brain, T, end = 9) {
   return f?.role === 'def' && T >= f.at && T - f.at < 6 ? T - f.at : null;  // se dio vuelta y le pegó al que lo atacaba (ai/fight.js)
 }
 
+const unitOf = (P, A) => P.shH / 11 * (A.upright ? 0.6 : 1);                     // el que anda parado tiene los hombros altos sin ser por eso tan grande
 // ---- los animales ----
 // → lo que cambia de su postura, como fightMotion: { pose, reach, gape, flat, strike, tilt, trunk, ear }. held: cuánto lo sostiene; pull: cuánto tironea.
 export function beastGesture(way, P, u, foe, t, opts = {}) {
-  const A = anatomyOf(P), K = P.shH / 11, end = opts.end ?? SPAN[way], held = opts.held ?? end * 0.6;   // K: su tamaño contra el de un lobo
+  const A = anatomyOf(P), K = unitOf(P, A), end = opts.end ?? SPAN[way], held = opts.held ?? end * 0.6;   // K: su tamaño contra el de un lobo
   const tall = Math.max(1, foe?.tall ?? A.tall), half = foe?.half ?? 8 * K, d = foe?.d ?? A.nx + A.tip + half, edge = Math.max(d * 0.4, d - half);   // edge: dónde empieza el cuerpo del otro
   const size = tall / A.tall, wind = u < -2.5 ? ease((u + PRE) / 4) : 0, go = u < -2.5 ? 0 : u < 0 ? ease((u + 2.5) / 2.5) : u < held ? 1 : 1 - ease((u - held) / Math.max(1, end - held));
   const on = u >= 0 && u < held, shake = on ? Math.sin(u * 2.4) : 0, face = A.trunk ? { trunk: 'curl', ear: 1 } : null, ground = -(P.headR + 0.8);
   // Cuánto se agacha o se levanta de adelante para quedar a la altura del otro: contra uno alto, el que tiene manos se para; contra uno bajo, dobla las manos.
   const front = y => { const want = -y + A.ny * 0.6, f = want / A.shH; return A.front === 'pillar' ? clamp(f, 0.93, 1.05) : clamp(f, 0.66, A.rises ? 1.75 : 1.14); };   // la pata de columna casi no se dobla
   // La boca hasta (X, y): primero estira el cuello y lo que falta lo pone el cuerpo, nunca más de lo que da su largo.
-  const mouth = (X, y, f, r, snout, tip = A.tip) => {
-    const nk = 2.6 * K + P.neckR, need = X - Math.cos(snout) * tip - A.nx, hx = clamp(need, 0.5 * K, nk), dx = clamp(need - hx, -A.long * 0.3, A.long * 0.6), hy = clamp(y - Math.sin(snout) * tip - (-A.shH * f + A.ny), -nk * 1.4, A.front === 'pillar' ? nk * 0.55 : A.shH * f);
+  const long = A.upright ? A.shH * 0.7 : A.long, mouth = (X, y, f, r, snout, tip = A.tip) => {
+    const nk = 2.6 * K + P.neckR, need = X - Math.cos(snout) * tip - A.nx, hx = clamp(need, 0.5 * K, nk), dx = clamp(need - hx, -long * 0.3, long * 0.6), hy = clamp(y - Math.sin(snout) * tip - (-A.shH * f + A.ny), -nk * 1.4, A.front === 'pillar' ? nk * 0.55 : A.shH * f);
     const up = Math.max(0, f - 1.05);                                    // parado, el pecho queda sobre las patas de atrás
     return { f: mix(1, f, r), dx: [dx * 0.6 * r + up * 2 * K, dx * r - up * 4 * K], fx: up ? [up * 5 * K, 0] : [dx * 0.3 * r, 0], head: [mix(2 * K, hx, r), mix(-1.5 * K, hy, r)], snout: snout * r, fast: true };
   };
@@ -70,9 +74,10 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
   // Las manos sobre el cuerpo del otro: una más arriba y otra más abajo, las dos hasta donde le dan los brazos.
   const palms = (x, y0, y1, r) => B => { const S = B.spine[3], put = (X, Y, a) => { let vx = X - S[0], vy = Y - S[1]; const l = Math.hypot(vx, vy) || 1, m = Math.min(1, A.arm * 0.95 / l); vx *= m; vy *= m; return [S[0] + mix(A.arm * 0.35, vx, r), Math.min(-0.8, S[1] + mix(A.arm * 0.3, vy, r)), a]; }; return P.legs.map((L, i) => (!L.front ? null : L.near ? put(x, y1, 0.35) : put(x + 1.4 * K, y0, 0.1))); };
   const near = P.legs.findIndex(L => L.front && L.near), hand = A.front === 'hand' && near >= 0;
-  const L = { flat: true, ...face };
+  const L = { flat: true, sized: true, ...face };
+  const own = tallGesture(way, { A, P, K, u, go, wind, on, edge, half, tall, size, L }); if (own) return own;
 
-  if (way === 'kick') return A.jaws ? beastGesture('bite', P, u, foe, t, opts) : kickOf(A, P, K, u, go, wind, edge, half, tall, L);
+  if (way === 'kick') return A.jaws ? beastGesture(A.lash ? 'tail' : 'bite', P, u, foe, t, opts) : kickOf(A, P, K, u, go, wind, edge, half, tall, L);
   if (A.tube && hand && way !== 'bite') {                                                   // parado, apoyado en la cola, lo abraza y le baja las uñas, una mano y después la otra; la cabeza para atrás, lejos de los dientes del otro
     const f = clamp(1.1 + size * 0.75, 1.2, 1.95), up = (f - 1) / 0.95, y = clamp(-tall * 0.8, -A.top, ground), rake = on && way === 'grab', a = rake ? Math.max(0, Math.sin(u * 1.4)) : 0, b = rake ? Math.max(0, -Math.sin(u * 1.4)) : 0, X = edge - A.arm * 0.6, sh = clamp(X - P.shX, -A.long * 0.7, A.long * 0.5), hip = clamp(X - A.long * (1 - 0.65 * up) - P.hipX, 0, A.long * 0.7), low = tall * 0.45;
     return { ...L, gape: 0, strike: near, pose: { h: 0.98, f: mix(1, f, go), dx: [hip * go, sh * go], fx: [hip * 1.25 * go, 0], head: [2.2 * K, -1.8 * K * go], snout: mix(0.4, 0.1, go), fast: true }, reach: go > 0.2 ? B => [null, null, palms(edge + 2.5 * K, y + a * low, y, go)(B)[2], palms(edge + 2 * K, y, y + b * low, go)(B)[3]] : null };
@@ -187,10 +192,10 @@ const curve = (u, end) => (u < 1.6 ? ease((u + 0.6) / 2.2) : u < end * 0.35 ? 1 
 // own: en qué momento de su propio golpe está (null: en ninguno) · going: va caminando. → null si no hay nada que mostrar
 export function takeBlow(P, hit, own = null, going = false) {
   if (!hit || hit.u < 0 || hit.u >= hurtOver || !(hit.k > 0.1)) return null;
-  const A = anatomyOf(P), K = P.shH / 11, post = A.front === 'pillar', busy = own != null && own > -3 && own < 3, k = clamp(hit.k - (post ? 0.12 : 0), 0.1, 1), f = hit.front;
+  const A = anatomyOf(P), K = unitOf(P, A), post = A.front === 'pillar', busy = own != null && own > -3 && own < 3, k = clamp(hit.k - (post ? 0.12 : 0), 0.1, 1), f = hit.front;
   const down = hit.k >= 0.9 && !post && !busy && !going && A.hands > 0, end = down ? hurtOver : 6 + 5 * k, r = curve(hit.u, end) * (busy ? 0.3 : 1) * (0.35 + 0.9 * k); if (r < 0.03) return null;
   const low = hit.high ?? 0, wob = Math.sin(hit.u * 2.2) * Math.max(0, 1 - hit.u / 7) * 0.5, give = post ? 0.45 : 1;   // low: el que viene de arriba lo aplasta; el que viene de abajo, le levanta el pecho
-  const o = { r, down: down && hit.u > 0.8 && hit.u < 8.5, gape: 0.35 + 0.6 * k, shut: hit.u < 3 && !busy, flat: true, trunk: post && !busy ? 'curl' : null };
+  const o = { r, tall: A.upright ? P.shH : 0, down: down && hit.u > 0.8 && hit.u < 8.5, gape: 0.35 + 0.6 * k, shut: hit.u < 3 && !busy, flat: true, trunk: post && !busy ? 'curl' : null };
   if (f > 0) Object.assign(o, { h: -0.17 * give, f: (0.1 - 0.2 * low) * give, dx: [-1.6 * K * give, -3 * K * give], fx: going ? [0, 0] : [-0.8 * K, 0.6 * K], head: [(-2.6 + wob) * K, (-2.2 + 3.4 * low + wob) * K], snout: -0.5 + 0.8 * low, sag: 0 });
   else Object.assign(o, { h: -0.24 * give, f: 0.05 * give, dx: [2.6 * K * give, 1.4 * K * give], fx: going ? [0, 0] : [1.4 * K, 0.6 * K], head: [(-1.4 + wob) * K, (-3 + wob) * K], snout: -0.45, sag: -1.1 * K * give });
   return o;
@@ -198,6 +203,7 @@ export function takeBlow(P, hit, own = null, going = false) {
 // Le suma el golpe recibido a la postura. base: la común de lo que está haciendo · over: lo que le cambiaba su gesto (o nada).
 export function joltPose(base, over, H) {
   if (!H) return over; const p = { head: [2, 0], snout: 0, ...base, ...over }, r = H.r, add = (a, b) => [(a?.[0] ?? 0) + b[0] * r, (a?.[1] ?? 0) + b[1] * r], lies = p.legs === 'fold' || p.legs === 'tuck' || p.legs === 'paddle';
+  if (H.down && !lies && H.tall) return { ...over, h: 0.5, f: 0.5, legs: 'rear', hand: [H.tall * 0.1, H.tall * 0.44], fx: [H.tall * 0.06, 0], dx: [-H.tall * 0.1, H.tall * 0.12], head: [p.head[0], Math.max(0, p.head[1])], snout: 0.5, sag: 0, ground: false, fast: true };   // el que anda parado cae de rodillas, con las manos en el suelo
   if (H.down && !lies) return { ...over, h: 0.44, f: 0.42, legs: 'fold', dx: add(null, H.dx), head: [p.head[0], 1.5], snout: 0.5, sag: 0, ground: false, fast: true };   // cayó: la panza en el suelo y la cabeza gacha
   return { ...over, h: Math.max(lies ? 0 : 0.5, p.h + (lies ? 0 : H.h * r)), f: Math.max(lies ? 0 : 0.5, p.f + (lies ? 0 : H.f * r)), dx: add(p.dx, H.dx), fx: add(p.fx, H.fx), head: add(p.head, H.head), snout: (p.snout ?? 0) + H.snout * r, sag: (p.sag ?? 0) + H.sag * r, ground: false, fast: true };
 }
@@ -218,6 +224,7 @@ export function smallHurt(hit, S, way = null) {
   if (!hit || hit.u >= 8 || !(hit.k > 0.1)) return null; const r = curve(hit.u, 8) * (0.4 + 0.8 * clamp(hit.k, 0, 1)), up = Math.sin(Math.min(1, hit.u / 4) * Math.PI) * r;
   if (way === 'hang') return { dx: 0, dy: 0, tilt: 0.34 * hit.front * Math.sin(hit.u * 1.1) * (1 - hit.u / 8) * (0.5 + hit.k) };
   if (way === 'air') return { dx: -3 * hit.front * r * S, dy: 3 * r * S, tilt: -0.3 * hit.front * r };
+  if (way === 'flush' && hit.k > 0.6) return { dx: -4 * hit.front * r * S, dy: -13 * Math.sin(Math.min(1, hit.u / 8) * Math.PI) * S, tilt: -0.3 * Math.sin(Math.min(1, hit.u / 8) * Math.PI) };   // la garza: levanta vuelo un momento y vuelve a posarse
   return { dx: -2.6 * hit.front * r * S, dy: (way === 'hop' && hit.k > 0.4 ? -4 : -0.8) * up * S, tilt: -0.24 * hit.front * r };
 }
 
