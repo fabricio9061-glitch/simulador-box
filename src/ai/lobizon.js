@@ -182,7 +182,7 @@ export function lobizonThought(w, e) {
   if (j === 'LoboHunt') return b.job.phase === 'leap' ? '¡Al cuello!' : b.job.phase === 'hit' ? 'Que no se levante.' : b.job.creep ? 'Despacio. Todavía no me olió.' : 'El miedo tiene olor. Lo sigo.';
   if (j === 'LoboFeed') return 'Mío. Todo mío. El que se acerque es el postre.';
   if (j === 'LoboBack') return 'No hay apuro. La sangre trabaja por mí.'; if (j === 'LoboHowl') return 'Que me oigan. Que nadie duerma.'; if (j === 'LoboMark') return 'Hasta acá es mío. Que lo huelan.';
-  if (j === 'Rampage') return 'Adentro huele a gente. La madera no me para.'; if (j === 'MutantGo') return 'Sale el sol. Necesito sombra y nadie cerca.'; if (b.asleep) return null;
+  if (j === 'Rampage') return 'Adentro huele a gente. La madera no me para.'; if (j === 'MutantSeek') return 'El viento trae humo. Donde hay humo hay gente.'; if (j === 'MutantGo') return 'Sale el sol. Necesito sombra y nadie cerca.'; if (b.asleep) return null;
   return 'Antes éramos muchos. Ahora alcanza conmigo.';
 }
 export function lobizonText(w, e) {

@@ -227,7 +227,7 @@ export function aracneThought(w, e) {
   if (b.morph) return b.morph.dir > 0 ? 'La tela se rompe. Peso. ¡Peso mucho!' : 'Las patas se me acortan. Otra vez cabe todo en una hoja...';
   if (j === 'AracneHunt') return { wrap: 'Vuelta y vuelta. Quietito.', spit: 'Un hilo te alcanza antes que yo.', lunge: 'Un pinchazo, nada más.' }[b.job.phase] ?? (b.job.felt ? 'Algo tironea allá. Es grande.' : 'No corras: te cansás para nada.');
   if (j === 'AracneBack') return 'Ese no entra en ninguna tela. Me voy.'; if (j === 'AracneFeed') return 'Primero se ablanda. Después se toma.'; if (j === 'AracneWeave') return b.job.old ? 'La seda vieja no se tira: se come.' : 'Un hilo acá, otro en aquel árbol.';
-  if (j === 'AracneWait') return 'Ocho patas, ocho hilos. Que alguien pise.'; if (j === 'AracneThreat') return '¡Un paso más y te envuelvo!'; if (j === 'Rampage') return 'Qué nidos raros hacen. Se rompen fácil.';
+  if (j === 'AracneWait') return 'Ocho patas, ocho hilos. Que alguien pise.'; if (j === 'AracneThreat') return '¡Un paso más y te envuelvo!'; if (j === 'MutantSeek') return 'Si no vienen a la tela, voy yo.'; if (j === 'Rampage') return 'Qué nidos raros hacen. Se rompen fácil.';
   return 'Antes comía moscas.';
 }
 export function aracneText(w, e, grid) {

@@ -177,6 +177,7 @@ export function enconoThought(w, e) {
     case 'EncRing': return j.wait || j.act ? (j.k > CHEST * 0.6 ? 'Nadie entra. ¡Cobardes!' : 'Acá se peleaba de frente. ¿Quién entra?') : 'Por acá estaba el círculo.';
     case 'Savage': return F > 0.7 ? '¡Más! ¡Pegame más!' : w.has(j.foe, 'Person') ? 'Chiquito. Me miró mal.' : 'Eso también me mira.';
     case 'Rampage': return 'Abajo. Todo abajo.';
+    case 'MutantSeek': return 'Quiero algo que se rompa.';
     case 'MutantGo': return 'Lejos. Donde nadie me mire.';
   }
   if (b.asleep) return null; return F > 0.5 ? 'Me arde todo. Alguien la va a pagar.' : n ? `${n}. Así me gritaban en el círculo.` : 'Todavía oigo el tambor.';

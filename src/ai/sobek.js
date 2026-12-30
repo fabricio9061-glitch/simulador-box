@@ -103,7 +103,7 @@ export function sobekScores(ctx, e, o) {
   if (job === 'SobekHunt') { o.SobekHunt = 9.5; return; }
   if (o.Savage) { o.SobekHunt = o.Savage; o.Savage = 0; }
   if (o.SobekHunt || o.Rampage > 1) return;
-  for (const k of ['MutantGo', 'MutantRest', 'Hunt', 'Scavenge', 'Drink', 'Larder']) o[k] = 0;   // come y toma en el agua
+  for (const k of ['MutantGo', 'MutantSeek', 'MutantRest', 'Hunt', 'Scavenge', 'Drink', 'Larder']) o[k] = 0;   // come y toma en el agua
   if (job === 'SobekSun' || wantsSun(ctx, b, M)) { o.SobekSun = 3; return; }
   if (!enraged(M, tick)) { if (tick >= (M.homeAt ?? 0)) o.SobekHome = 3.5; else o.MutantRest = 0.9; }
 }

@@ -235,6 +235,7 @@ export function socavonThought(w, e) {
     case 'SocSleep': return b.asleep ? null : 'La luz pincha. Para abajo.';
     case 'SocSong': return j.act === 'knock' ? j.k > SONG * 0.6 ? 'Nadie contesta. ¡Nadie!' : 'Tum, tum, tum. Alguien tiene que contestar.' : 'Por acá se bajaba a la mina.';
     case 'Savage': return w.has(j.foe, 'Person') ? 'Blando. Se mueve. Aplastarlo.' : 'Pisa mi techo.';
+    case 'MutantSeek': return 'Un golpeteo lejos. Voy a hacerlo callar.';
     case 'MutantGo': return 'Un lugar sin pasos. Uno solo.';
   }
   if (b.asleep) return null; return n ? `${n}... Así le decían a alguien en la mina.` : 'Abajo se oía martillar.';

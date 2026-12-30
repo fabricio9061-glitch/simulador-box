@@ -74,7 +74,7 @@ export const wasText = b => { const W = b.mutant?.who; return W ? `Era ${W.name}
 function stir(w, e, b, M, tick) {
   const m = mindOf(w, e), n = w.get(e, 'Needs'), k = EVERY / TPD, calm = !(tick < (M.wild ?? 0)) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3; M.miss ??= 0.5;
   const loved = Object.values(b.mutant?.who?.ties ?? {}).filter(t => t[1] > 0.1).length; if (calm && b.mutant?.home) M.miss = Math.min(1.2, M.miss + k * (0.25 + 0.8 * m.social) * (1 + 0.2 * Math.min(4, loved)));
-  crave(M, m, tick, { k, calm, hour: nightAt(tick) === !!KIND[kindOf(w, e)].owl });
+  crave(M, m, tick, { k, calm, sees: M.house != null, hour: nightAt(tick) === !!KIND[kindOf(w, e)].owl });
 }
 
 // Cada tick (main.js). Devuelve los que volvieron a ser quienes eran: [{ e, name, what }].

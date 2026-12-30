@@ -197,6 +197,7 @@ export function atomoThought(w, e) {
   if (j === 'MutantSwim') return b.job.phase === 'go' ? 'Huele a sal. Quiero agua honda.' : b.job.hot ? 'Los huelo desde acá. Ya llego.' : 'El agua me lleva. La cola sola sabe.';
   if (j === 'Savage') return b.job.near ? 'Carne.' : 'Corre. Mejor.';
   if (j === 'Hunt') return 'Tengo hambre. Cualquiera me sirve.';
+  if (j === 'MutantSeek') return 'Estoy lleno de fuego. Busco dónde largarlo.';
   if (j === 'MutantGo') return 'Muchas patas alrededor. Quiero piedra caliente y nadie cerca.';
   if (j === 'MutantRest') return 'Quieto. Si algo se mueve, lo quemo.';
   if (j === 'AtomSun') return 'Más sol. Más fuego adentro.';

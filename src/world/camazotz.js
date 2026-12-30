@@ -23,7 +23,7 @@ import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
 import { thud } from '../ai/coloso.js?v=717';
-import { crave, raids, spend, giveUp, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=717';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=717';
 import { seize, unhand, massOf } from './powers.js?v=717';
 import { GROW, SHRINK } from './mutagen.js?v=717';
 
@@ -61,7 +61,7 @@ const fairE = (w, e) => { const m = w.get(e, 'Mover'), b = w.get(e, 'Brain'), id
 export const tooHeavy = (w, x) => (isE(x) ? !!SPECIES[w.get(x, 'Species').id]?.mutant || massOf(w, { e: x }) > BIG : !!x.kr || massOf(w, { c: x }) > 0.7);
 function choose(w, grid, c, tick, night) {
   const M = c.kr, wild = enragedC(c, tick), raid = night && raids(M, tick), hungry = (c.vf ?? 1) < 0.72, L = M.lair, home = L && Math.hypot(c.x - L[0], c.y - L[1]) < LAIR;
-  const by = foeHitting(w, c, tick), mine = by == null ? null : by.e ?? by, skip = k => k !== mine && (M.skip?.[k] ?? 0) > tick, far = wild ? 24 : !night ? (home ? 4.5 : 3) : hungry ? 40 : raid ? 14 : home ? LAIR : 5, list = [];
+  const by = foeHitting(w, c, tick), mine = by == null ? null : by.e ?? by, skip = k => k !== mine && (M.skip?.[k] ?? 0) > tick, far = wild ? 24 : !night ? (home ? 4.5 : 3) : hungry ? 40 : raid ? 5 : home ? LAIR : 5, list = [];
   for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > (e === mine ? 40 : far) || skip(e) || !fairE(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0) - (w.get(e, 'Brain').asleep && !wild ? 4 : 0) + (tooHeavy(w, e) && !wild ? 9 : 0) - (e === mine ? 60 : 0), e]); }
   for (const o of grid.critters) { if (Math.abs(o.x - c.x) > 40 || Math.abs(o.y - c.y) > 40 || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > (o.e === mine ? 40 : Math.min(far, 18))) continue; list.push([d + 2 - (o.e === mine ? 60 : 0), o.e]); }
   let best = null, bs = 1e9; for (const [v, k] of list) if (v < bs) { bs = v; best = k; }
@@ -213,7 +213,11 @@ function goHang(C) {
 }
 // Sin nada que atacar: de noche ronda su zona; de día, y cuando le basta, cuelga.
 function calm(C) {
-  const { grid, rng, c, tick, env } = C, M = c.kr, wild = enragedC(c, tick); if (wild && tick - (M.busyAt ?? tick) > 500) M.wild = 0;
+  const { w, grid, rng, c, tick, env } = C, M = c.kr, wild = enragedC(c, tick); if (wild && tick - (M.busyAt ?? tick) > 500) M.wild = 0;
+  if (!wild && env.night && raids(M, tick) && (c.ve ?? 1) > 0.15 && !(tick < (M.hide ?? 0))) {   // le ganaron las ganas y no oye ninguna casa: recorre la isla, para el lado del humo si lo hay
+    if (!M.seek || cruise(grid, c, M.seek[0], M.seek[1], tick) || --M.seek[2] < 0) { const q = seekSpot(w, grid, c, rng, (x, y) => land(grid, x, y)); M.seek = q && [...q, 900]; }
+    if (M.seek) return;
+  } else M.seek = null;
   if (!wild && (!env.night || (c.vf ?? 1) > 0.93 || (c.ve ?? 1) < 0.15)) { goHang(C); return; }
   if (M.roam && !cruise(grid, c, M.roam[0], M.roam[1], tick) && --M.roam[2] > 0) return;
   const L = M.lair, hungry = (c.vf ?? 1) < 0.72, o = wild || hungry || !L ? [c.x, c.y] : L, a = rng() * 6.283, r = 6 + rng() * (wild ? 12 : hungry ? 22 : 9); M.roam = [clamp(o[0] + Math.cos(a) * r, 3, grid.w - 3), clamp(o[1] + Math.sin(a) * r, 3, grid.h - 3), 500];
@@ -229,13 +233,13 @@ export function camazotzStep(w, grid, rng, c, tick, env) {
   if (c.vh < 0.28 && tick > (M.fledAt ?? -1e9) + TPD) { M.fledAt = tick; M.hide = tick + TPD * 0.5; M.wild = 0; drop(w, grid, c, tick); screech(w, grid, c, tick, '¡Skriii...!'); count(grid, 'camazotzHuye'); }
   if (tick < (M.hide ?? 0)) { c.vh = Math.min(1, c.vh + 0.00009); goHang(C); return; }
   if (c.vh < 1 && hangsC(c)) c.vh = Math.min(1, c.vh + 0.00003);
-  if ((tick + c.e) % EVERY === 0) { const [x, y] = M.lair ?? [c.x, c.y], food = c.vf ?? 1; crave(M, mindOfC(c), tick, { calm: !enragedC(c, tick) && food > 0.3, hour: env.night, why: URGE.camazotz({ w, grid, tick, M, x, y, food }) }); }
+  if ((tick + c.e) % EVERY === 0) { const [x, y] = M.lair ?? [c.x, c.y], food = c.vf ?? 1; crave(M, mindOfC(c), tick, { calm: !enragedC(c, tick) && food > 0.3, hour: env.night, sees: M.act != null, why: URGE.camazotz({ w, grid, tick, M, x, y, food }) }); }
   if (hangsC(c) && !env.night && !enragedC(c, tick)) {                      // de día duerme; si alguien se arrima, abre los ojos y lo mira. Si no se va, le cae encima
     if ((tick + c.e) % 15) return; if (!treeOk(grid, M.lair)) { c.s = 'rise'; return; } let near = null; for (const e of w.query('Species', 'Position', 'Brain')) if (gap(w.get(e, 'Position'), c) < 3.4 && fairE(w, e)) { near = e; break; }
     if (near == null) { M.irk = 0; return; } M.stir = tick + 60; if (++M.irk < 5) return; M.irk = 0; M.act = null; M.next = tick; screech(w, grid, c, tick);
   }
   if ((tick + c.e) % 40 === 0 && c.z < 3 && !hangsC(c) && c.s !== 'crawl' && M.act?.k !== 'creep') dread(w, grid, c, tick, 5);
-  if (!M.act && tick >= (M.next ?? 0)) { M.next = tick + (enragedC(c, tick) ? 10 : 35); M.act = choose(w, grid, c, tick, env.night); if (M.act) { M.busyAt = tick; if (enragedC(c, tick) && tick - (M.cryAt ?? -1e9) > 350) screech(w, grid, c, tick); } else if (env.night && raids(M, tick)) giveUp(M); }
+  if (!M.act && tick >= (M.next ?? 0)) { M.next = tick + (enragedC(c, tick) ? 10 : 35); M.act = choose(w, grid, c, tick, env.night); if (M.act) { M.busyAt = tick; if (enragedC(c, tick) && tick - (M.cryAt ?? -1e9) > 350) screech(w, grid, c, tick); } }
   if (M.act) { M.busyAt = tick; DO[M.act.k]?.(C, M.act); return; }
   calm(C);
 }
@@ -257,14 +261,14 @@ export function camazotzDoing(c, tick) {
   const M = c.kr ?? {}, A = M.act; if (M.morph) return M.morph.dir > 0 ? 'se retuerce: el cuerpo le crece' : 'se encoge: está volviendo a ser un murciélago';
   if (tick < (M.hide ?? 0)) return hangsC(c) ? 'muy lastimado: cuelga envuelto en las alas hasta curarse' : 'muy lastimado: se vuelve a su árbol'; if (c.s === 'roar') return '¡chilla con las alas abiertas!';
   if (A) { if (A.ph === 'haul') return `¡se lleva a ${HELD[A.k]} por el aire!`; if (A.ph === 'drain') return A.soft ? 'tomándole la sangre a uno que duerme' : '¡tomándole la sangre al que cazó!'; return { seize: '¡va a agarrar a uno!', creep: 'acercándose sin ruido a uno que duerme', cling: A.hold != null ? '¡prendido del lomo de uno enorme!' : '¡va contra uno enorme!', snatch: '¡persiguiendo a uno!', feed: 'comiendo lo que mató', house: A.hold != null ? '¡rompiendo una casa con las garras!' : 'volando hacia una casa' }[A.k]; }
-  if (c.s === 'hang') return tick < (M.stir ?? 0) ? 'colgado de su árbol, con los ojos abiertos: oyó a alguien' : 'colgado de su árbol, envuelto en las alas'; if (c.s === 'sit') return 'en su lugar, envuelto en las alas';
+  if (M.seek) return 'inquieto: vuela buscando casas'; if (c.s === 'hang') return tick < (M.stir ?? 0) ? 'colgado de su árbol, con los ojos abiertos: oyó a alguien' : 'colgado de su árbol, envuelto en las alas'; if (c.s === 'sit') return 'en su lugar, envuelto en las alas';
   return tick < (M.wild ?? 0) ? 'furioso: busca a quién atacar' : (c.vf ?? 1) < 0.72 ? 'volando bajo, buscando a quién cazar' : 'rondando su zona';
 }
 export function camazotzThought(c, tick) {
   const M = c.kr ?? {}, A = M.act; if (M.morph) return M.morph.dir > 0 ? 'Las alas me tiran. No entro en la cueva. ¿Qué me pasa?' : 'Los oigo. Están en la cueva. Son los míos.';
   if (tick < (M.hide ?? 0)) return 'Me duele el ala. A lo oscuro.'; if (A?.ph === 'haul') return 'Pesa poco. Nadie me sigue.'; if (A?.ph === 'drain') return A.soft ? 'Despacio. Que no se despierte.' : 'Tibio. Más.';
   if (A) return { seize: 'Oigo cómo le late. Ya lo tengo.', creep: 'Duerme. Sin ruido.', cling: 'Grande. Tiene mucha sangre.', snatch: 'Aletea. Lo escucho.', feed: 'Con mosquitos ya no me alcanza.', house: 'Hay corazones ahí adentro.' }[A.k];
-  if (hangsC(c)) return tick < (M.stir ?? 0) ? 'Pasos. Que se vayan, o bajo.' : 'Mucha luz. Todavía no.'; return tick < (M.wild ?? 0) ? '¡Que nadie se quede quieto!' : (c.vf ?? 1) < 0.72 ? 'Grito, y el eco me dice dónde están.' : 'La noche es mía.';
+  if (hangsC(c)) return tick < (M.stir ?? 0) ? 'Pasos. Que se vayan, o bajo.' : 'Mucha luz. Todavía no.'; if (M.seek) return 'Huele a humo. Debajo del humo hay corazones.'; return tick < (M.wild ?? 0) ? '¡Que nadie se quede quieto!' : (c.vf ?? 1) < 0.72 ? 'Grito, y el eco me dice dónde están.' : 'La noche es mía.';
 }
 export function camazotzInfo(grid, c) {
   const tick = grid.tickNow ?? 0, M = c.kr ?? {}, f = c.sex === 'F';

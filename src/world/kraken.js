@@ -27,7 +27,7 @@ import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
 import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=717';
 import { mindOfC } from './critter-mind.js';
-import { crave, raids, spend, giveUp, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=717';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=717';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
 import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=717';
@@ -79,11 +79,11 @@ const small = c => (BODY[c.k] ?? 0) * (c.sz ?? 1) < 4;
 const fairC = c => c.k !== 'kraken' && !c.gone && !c.away && !c.aloft && c.mi && (c.z ?? 0) < 0.6 && !c.deep && !c.under && (!small(c) || c.k === 'octopus' && c.s !== 'den' && c.s !== 'brood');
 function choose(w, grid, c, tick) {
   const M = c.kr, wild = enragedK(c, tick), raid = raids(M, tick), hungry = (c.vf ?? 1) < 0.6, L = M.lair, L0 = L && Math.hypot(c.x - L[0], c.y - L[1]) < LAIR * 1.5;
-  const far = wild ? 26 : raid ? 70 : L0 ? 14 : 8, list = [], by = foeHitting(w, c, tick), mine = by == null ? null : by.e ?? by, skip = k => k !== mine && (M.skip?.[k] ?? 0) > tick;   // by: el que le está pegando va primero, aunque vaya arriba de un barco
+  const far = wild ? 26 : raid ? 160 : L0 ? 14 : 8, list = [], by = foeHitting(w, c, tick), mine = by == null ? null : by.e ?? by, skip = k => k !== mine && (M.skip?.[k] ?? 0) > tick;   // by: el que le está pegando va primero, aunque vaya arriba de un barco
   for (const b of w.query('Boat', 'Position')) { const bt = w.get(b, 'Boat'), p = w.get(b, 'Position'), d = gap(p, c); if (bt.sink || skip(b) || d > far || !seaAt(grid, p.x, p.y)) continue; list.push([d * 0.7 - (bt.out != null || aboard(w, b).length ? 4 : 0) - (mine != null && aboard(w, b).includes(mine) ? 20 : 0), 'wrap', b, p, bt.ashore]); }
   const on = sails(w), near = wild ? 20 : L0 ? 12 : raid ? 12 : 6;
   for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > near || skip(e) || on.has(e) || w.has(e, 'Carcass') || !outside(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0) - (e === mine ? 20 : 0), 'grab', e, p]); }
-  const hunt = hungry ? 45 : near;
+  const hunt = hungry ? 45 : raid && !wild ? 4 : near;   // el que va a romper un pueblo no se entretiene con cada foca
   for (const o of grid.critters) { if (Math.abs(o.x - c.x) > hunt || Math.abs(o.y - c.y) > hunt || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > hunt || d > near && !FOOD[o.k]) continue; list.push([d + (small(o) ? 3 : 0) - (hungry && FOOD[o.k] ? 4 : 0) - (o.e === mine ? 20 : 0), 'grab', o.e, o]); }
   if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); const p = { x: s.ax + 0.5, y: s.ay }, d = gap(p, c); if (d > far || skip(s.e) || s.st.hall || s.st.totem || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule || s.st.hearth) continue; list.push([d + 2, 'house', s.e, p]); } }
   list.sort((a, b) => a[0] - b[0]);
@@ -179,7 +179,7 @@ const DO = {
   // Una casa o un muelle a los que les llega: los rompe a brazazos.
   slam(C, A) {
     const { w, grid, rng, c, tick } = C, s = houseOf(w, grid, A.id); if (!s) return drop(c, tick);
-    if (A.hold == null) { c.s = 'swim'; dive(c, 0.4); if (++A.t > 1500) return drop(c, tick, 1200); if (swim(grid, c, A.to[0], A.to[1], GO * 1.4, tick)) { A.hold = tick; A.next = tick + WIND + 8; A.hits = 0; } return; }
+    if (A.hold == null) { c.s = 'swim'; dive(c, 0.4); if (++A.t > 6000) return drop(c, tick, 1200); if (swim(grid, c, A.to[0], A.to[1], GO * (raids(c.kr, tick) ? 1.8 : 1.4), tick)) { A.hold = tick; A.next = tick + WIND + 8; A.hits = 0; } return; }
     c.s = 'slam'; dive(c, 0.05, 0.08); aimAt(c, A); if (tick < A.next) return;
     c.hitAt = tick; A.next = tick + BEAT; A.hits++; bash(C, A.x, A.y, 0.24); if (A.hits >= (s.stone ? 4 : 2)) { fell(C, s); drop(c, tick); }
   },
@@ -187,7 +187,7 @@ const DO = {
   throw(C, A) {
     const { w, grid, rng, c, tick } = C, s = houseOf(w, grid, A.id), who = s ? null : byKey(w, A.id); if (!s && (!alive(w, who) || isE(who) && !outside(w, who))) return drop(c, tick);
     if (who != null) { const p = placeOf(w, who); A.x = p.x; A.y = p.y; if (gap(p, c) > HURL + 1.5 && A.hold != null) return drop(c, tick, 300); }
-    if (A.hold == null) { c.s = 'swim'; dive(c, 0.4); if (++A.t > 1500) return drop(c, tick, 1200); if (swim(grid, c, A.to[0], A.to[1], GO * 1.4, tick)) { A.hold = tick; A.next = tick + 30; A.hits = 0; } return; }
+    if (A.hold == null) { c.s = 'swim'; dive(c, 0.4); if (++A.t > (s ? 6000 : 1500)) return drop(c, tick, 1200); if (swim(grid, c, A.to[0], A.to[1], GO * (raids(c.kr, tick) ? 1.8 : 1.4), tick)) { A.hold = tick; A.next = tick + 30; A.hits = 0; } return; }
     c.s = 'throw'; dive(c, 0.05, 0.08); aimAt(c, A); if (tick < A.next) return;
     c.hitAt = tick; A.next = tick + 48; A.hits++; const e = s ? 0.35 : 0.8; (grid.hurls ??= []).push({ x0: c.x + (A.x > c.x ? 0.8 : -0.8), y0: c.y - 1.8, x: A.x + (rng() - 0.5) * e, y: A.y + (rng() - 0.5) * e, at: tick, dur: FLIGHT, id: s ? s.e : null, q: rng() }); count(grid, 'krakenPiedra');
     if (A.hits >= (s ? s.stone ? 5 : 3 : 2)) drop(c, tick, 260);
@@ -239,6 +239,10 @@ function pickLair(w, grid, rng, c) {
 }
 function calm(C) {
   const { w, grid, rng, c, tick } = C, M = c.kr;
+  if (raids(M, tick) && !(tick < (M.wild ?? 0)) && !(tick < (M.hide ?? 0))) {   // le ganaron las ganas y no ve nada: recorre el mar, para el lado del humo si lo hay
+    if (!M.seek || swim(grid, c, M.seek[0], M.seek[1], GO, tick) || --M.seek[2] < 0) { const q = seekSpot(w, grid, c, rng, (x, y) => deepAt(grid, x, y)); M.seek = q && [...q, 1600]; }
+    if (M.seek) { c.s = 'swim'; dive(c, 0.6); return; }
+  } else M.seek = null;
   if (tick < (M.wild ?? 0)) { if (tick - (M.busyAt ?? tick) > 500) M.wild = 0; dive(c, 0.3); c.s = 'swim'; if (!M.roam || swim(grid, c, M.roam[0], M.roam[1], GO, tick) || --M.roam[2] < 0) { const a = rng() * 6.283, r = 6 + rng() * 10, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r; M.roam = deepAt(grid, x, y) ? [x, y, 400] : null; } return; }
   if (!M.lair || !deepAt(grid, M.lair[0], M.lair[1])) { M.lair = pickLair(w, grid, rng, c); if (M.lair) count(grid, 'krakenLugar'); else { c.s = 'lurk'; dive(c, 1); return; } }
   if (Math.hypot(M.lair[0] - c.x, M.lair[1] - c.y) > 0.6) { if (c.s === 'lurk') whirl(grid, c.x, c.y, tick); c.s = 'swim'; dive(c, 0.75); swim(grid, c, M.lair[0], M.lair[1], GO, tick); return; }
@@ -269,8 +273,8 @@ export function krakenStep(w, grid, rng, c, tick, env) {
   if (c.vh < 0.28 && tick > (M.inkAt ?? -1e9) + TPD) { M.inkAt = tick; M.hide = tick + TPD * 0.5; M.wild = 0; M.act = null; for (let k = 0; k < 6; k++) (grid.inks ??= []).push({ x: c.x + (rng() - 0.5) * 3, y: c.y + (rng() - 0.5) * 2.4, at: tick, sz: 2.2, q: rng() }); floatText(c.x, c.y - 1, '¡Tinta!', '#cfc4e8'); count(grid, 'krakenTinta'); }
   if (tick < (M.hide ?? 0)) { c.vh = Math.min(1, c.vh + 0.00008); return calm(C); }
   if ((tick + c.e) % 40 === 0 && c.dp < 0.45) dread(w, grid, c, tick, 7);
-  if ((tick + c.e) % EVERY === 0) { const [x, y] = M.lair ?? [c.x, c.y], food = c.vf ?? 1; crave(M, mindOfC(c), tick, { calm: !enragedK(c, tick) && food > 0.3, why: URGE.kraken({ w, grid, tick, M, x, y, food }) }); }
-  if (!M.act && tick >= (M.next ?? 0)) { M.next = tick + (enragedK(c, tick) ? 10 : 30); M.act = choose(w, grid, c, tick); if (M.act) M.busyAt = tick; else if (raids(M, tick) && !enragedK(c, tick)) giveUp(M); }
+  if ((tick + c.e) % EVERY === 0) { const [x, y] = M.lair ?? [c.x, c.y], food = c.vf ?? 1; crave(M, mindOfC(c), tick, { calm: !enragedK(c, tick) && food > 0.3, sees: M.act != null, why: URGE.kraken({ w, grid, tick, M, x, y, food }) }); }
+  if (!M.act && tick >= (M.next ?? 0)) { M.next = tick + (enragedK(c, tick) ? 10 : 30); M.act = choose(w, grid, c, tick); if (M.act) M.busyAt = tick; }
   if (M.act) { if (M.act.hold != null) M.busyAt = tick; DO[M.act.k]?.(C, M.act); return; }
   calm(C);
 }
@@ -295,13 +299,13 @@ export function krakenDoing(c, tick) {
   const M = c.kr ?? {}, A = M.act; if (M.morph) return M.morph.dir > 0 ? 'se retuerce: el cuerpo le crece' : 'se encoge: está volviendo a ser un pulpo';
   if (tick < (M.hide ?? 0) && c.s !== 'haul') return 'muy lastimado: largó tinta y se fue al fondo a curarse';
   if (A && A.hold == null) return A.k === 'wrap' ? '¡va por debajo del agua hacia un barco!' : A.k === 'grab' ? '¡persiguiendo a uno!' : 'yendo hacia la costa a romper todo'; if (A?.k === 'feed') return 'comiéndose lo que agarró';
-  return DOING[c.s] ?? (tick < (M.wild ?? 0) ? 'furioso: busca a quién atacar' : M.lair ? 'nadando hacia su lugar, lejos de todos' : 'nadando por el fondo');
+  if (M.seek) return 'inquieto: recorre el mar buscando algo que romper'; return DOING[c.s] ?? (tick < (M.wild ?? 0) ? 'furioso: busca a quién atacar' : M.lair ? 'nadando hacia su lugar, lejos de todos' : 'nadando por el fondo');
 }
 export function krakenThought(c, tick) {
   const M = c.kr ?? {}, A = M.act; if (M.morph) return M.morph.dir > 0 ? 'Me duelen los ocho brazos. ¿Qué me está pasando?' : 'El mar me queda grande otra vez...';
   if (c.s === 'haul') return 'Agua. ¿Dónde está el agua?'; if (tick < (M.hide ?? 0)) return 'Al fondo. Donde nadie me vea.';
   if (A?.k === 'wrap') return A.hold != null ? 'Cruje. Un poco más.' : 'Algo flota ahí arriba.'; if (A?.k === 'grab') return A.hold != null ? 'De acá no se escapa.' : 'Se mueve. Es mío.'; if (A?.k === 'feed') return 'Con un cangrejo ya no me alcanza.';
-  if (A?.k === 'slam' || A?.k === 'throw') return 'Eso no estaba en mi costa. Abajo.'; if (c.s === 'lurk') return 'Silencio. Este mar es mío.';
+  if (A?.k === 'slam' || A?.k === 'throw') return 'Eso no estaba en mi costa. Abajo.'; if (c.s === 'lurk') return 'Silencio. Este mar es mío.'; if (M.seek) return 'Los brazos me piden algo que cruja.';
   return tick < (M.wild ?? 0) ? '¡Todos afuera de mi mar!' : 'Demasiado ruido. Más hondo.';
 }
 export function krakenInfo(grid, c) {

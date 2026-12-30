@@ -143,6 +143,7 @@ export function engendroThought(w, e) {
     case 'EngHome': return j.act === 'gaze' ? j.gaze > 55 ? 'No me acuerdo. ¡No me acuerdo!' : 'Esta puerta. Yo pasaba por esta puerta.' : 'Los pies van solos. Hay una casa.';
     case 'Savage': return w.has(j.foe, 'Person') ? j.t % 160 < 80 ? 'Grita algo. ¿Me llama a mí?' : 'Que se calle. Que se calle.' : 'Se mueve. Que no se mueva más.';
     case 'Rampage': return 'Casa. ¡Odio la casa!';
+    case 'MutantSeek': return 'Casa. ¿Dónde hay una casa?';
     case 'MutantGo': return 'Lejos de los ojos. Todos me miran.';
   }
   if (b.asleep) return null; return n ? `${n}... ¿Qué era ${n}?` : 'Antes había voces. Ahora hay ruido.';

@@ -11,13 +11,13 @@ import { hourOf } from '../core/calendar.js?v=717';
 import { FARM } from '../world/farm.js';
 import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
-import { goTo } from './meerkats.js';
+import { goTo, walking } from './meerkats.js';
 import { provoke } from './temper.js';
 import { BODY } from './fight.js?v=717';
 import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=717';
 import { tileOf } from './senses.js';
 import { aName, mindOf } from './mind.js';
-import { crave, giveUp, raids, NEVER, URGE, EVERY } from './mutant-itch.js?v=717';
+import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=717';
 import { foeHitting } from './struck.js?v=717';
 import { hooks } from '../world/mad.js';
 import { growUp, size, vigor } from '../world/mutant-kid.js?v=717';
@@ -34,7 +34,7 @@ export const nightAt = tick => { const h = hourOf(tick); return h < 6 || h >= 20
 // Cada tick, para los que eran animales (los que eran gente lo hacen en folk-kit.js). hour: si es la hora en que él anda.
 export function stirBeast(w, grid, e, M, tick, hour) {
   if (tick % EVERY !== e % EVERY) return; const n = w.get(e, 'Needs'), p = at(w, e), [x, y] = M.lair ?? [p.x, p.y];
-  crave(M, mindOf(w, e), tick, { calm: !enraged(M, tick) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3, hour, why: URGE[kindOf(w, e)]?.({ w, grid, tick, M, x, y, food: n.hunger }) });
+  crave(M, mindOf(w, e), tick, { calm: !enraged(M, tick) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3, hour, sees: M.house != null, why: URGE[kindOf(w, e)]?.({ w, grid, tick, M, x, y, food: n.hunger }) });
 }
 export const inLair = (w, e, M, more = 0) => !!M.lair && Math.hypot(at(w, e).x - M.lair[0], at(w, e).y - M.lair[1]) < LAIR * 0.5 + more;
 
@@ -107,10 +107,11 @@ export function mutantScores(ctx, e, o) {
   const wreck = KIND[id].wreck;
   if (job === wreck && b.job.sky !== true) o[wreck] = 9; else if (tick >= (M.wreckAt ?? 0) && (!clock.isNight || wild || far === PASS)) {
     const s = prey(ctx, e, M, far);
-    if (s) { M.house = s.e; const d = Math.hypot(s.ax - at(w, e).x, s.ay - at(w, e).y), q = o.Savage && M.foe != null && at(w, M.foe) ? dist(at(w, M.foe), at(w, e)) : 1e9; o[wreck] = d + 2 < q || M.turn && d < 16 ? 7.5 : 6; } else { M.house = null; M.wreckAt = tick + 80; if (far === 60 && raids(M, tick)) giveUp(M); }
+    if (s) { M.house = s.e; const d = Math.hypot(s.ax - at(w, e).x, s.ay - at(w, e).y), q = o.Savage && M.foe != null && at(w, M.foe) ? dist(at(w, M.foe), at(w, e)) : 1e9; o[wreck] = d + 2 < q || M.turn && d < 16 ? 7.5 : 6; } else { M.house = null; M.wreckAt = tick + 80; }
   }
   if (o.Savage || o[wreck] > 1 || clock.isNight && !wild) return;
   if (wild) { if (tick > M.wild - WILD * 0.6) { M.wild = 0; if (raids(M, tick)) giveUp(M); } else o.Wander = Math.max(o.Wander ?? 0, 0.6); return; }   // no queda nadie cerca: se le pasa
+  if (raids(M, tick) && by == null) { o.MutantSeek = n.hunger < 0.35 || (n.thirst ?? 1) < 0.35 ? 0.6 : 3.4; if (job === 'Sleep' || b.asleep) b.asleep = false; return; }   // le ganaron las ganas y no ve ninguna casa: sale a buscar
   if (!M.lair || !inLair(w, e, M, 4)) { if (tick >= (M.lairAt ?? 0)) o.MutantGo = n.hunger < 0.35 || (n.thirst ?? 1) < 0.35 ? 0.55 : 0.95; return; }
   o.MutantRest = job === 'MutantRest' ? 0.5 : 0.42;
 }
@@ -149,6 +150,20 @@ export const MUTANT_JOBS = {
     start(ctx, e, job) { const M = memoOf(ctx.w.get(e, 'Brain')); job.t = 0; job.ok = M.lair ? goTo(ctx, e, Math.floor(M.lair[0]), Math.floor(M.lair[1]), { maxNodes: 9000 }) : false; if (!job.ok) { M.lair = pickLair(ctx, e); job.ok = !!M.lair; if (job.ok) count(ctx.grid, 'mutanteLugar'); } },
     step(ctx, e, job) { const { w } = ctx, M = memoOf(w.get(e, 'Brain')); if (!job.ok || !M.lair || ++job.t > 2600) return 'FAIL'; job.label = 'Busca un lugar tranquilo, lejos de todos'; if (inLair(w, e, M)) return 'DONE'; return w.get(e, 'Mover').path.length ? 'RUNNING' : 'FAIL'; },
     end(ctx, e, job) { const M = memoOf(ctx.w.get(e, 'Brain')); if (!job.ok || job.t > 2600) { M.lair = null; M.lairAt = ctx.tick + 400; } },
+  },
+  // Con ganas de romper y sin nada a la vista: camina por la isla, para el lado del humo si lo ve. Se le pasa andando (mutant-itch.js) o cuando da con un pueblo.
+  MutantSeek: {
+    label: 'Sale a buscar algo que romper',
+    start(ctx, e, job) {
+      const { w, grid, rng } = ctx, p = at(w, e), M = memoOf(w.get(e, 'Brain')); job.t = 0; job.ok = false;
+      for (let k = 0; k < 3 && !job.ok; k++) { const q = seekSpot(w, grid, p, rng, (x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && grid.passable(X, Y, false) && !grid.lakeWet?.[Y * grid.w + X]; }); job.ok = !!q && goTo(ctx, e, Math.floor(q[0]), Math.floor(q[1]), { maxNodes: 9000 }); }
+      if (job.ok) count(grid, 'mutanteBusca'); else giveUp(M);             // está encerrado: se queda con las ganas
+    },
+    step(ctx, e, job) {
+      const { w, tick } = ctx, M = memoOf(w.get(e, 'Brain')); if (!job.ok || ++job.t > 2600) return 'FAIL'; if (!raids(M, tick)) return 'DONE';
+      if (job.t % 40 === 0 && prey(ctx, e, M, 60)) { M.wreckAt = tick; return 'DONE'; }
+      return walking(ctx, e) ? 'RUNNING' : 'DONE';
+    },
   },
   MutantRest: {
     label: 'Descansa en su lugar',

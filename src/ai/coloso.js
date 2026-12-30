@@ -224,6 +224,7 @@ export function colosoThought(w, e) {
   const j = b.job?.type;
   if (j === 'Savage') return b.job.near ? 'Aplastar.' : '¡Que no se escape!';
   if (j === 'Rampage') return M.town != null && M.rage > FURY ? 'Me lastimaron. No les va a quedar ni una casa.' : 'Esto me estorba. Abajo.';
+  if (j === 'MutantSeek') return 'Las manos me piden romper. ¿Dónde están esas casas?';
   if (j === 'MutantGo') return 'Demasiado ruido. Quiero un lugar donde no haya nadie.';
   if (j === 'MutantRest') return 'Silencio. Acá no entra nadie.';
   if (j === 'GiantFeed') return 'Con un árbol no me alcanza.';
