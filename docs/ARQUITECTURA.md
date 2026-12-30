@@ -705,6 +705,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Nadie se entera solo.** `farewellSystem` (cada 10 ticks) mira quién ve un cuerpo (`brain.saw`), quién se lo cuenta a quién y, al día, quién se da cuenta de que no volvió. El duelo (`Grief`) empieza recién ahí (`learn`).
 - `feelAt` decide qué siente cada uno; `willOf` y `buryScore`, quién se ocupa; `riteOf`, si entierra o quema.
 - El entierro vive en `Carcass.fare` (se guarda): `phase` va de `go` a `wrap`, `carry`, `dig`, `call` y `bye`. Si el que se ocupa lo deja, otro sigue desde ahí. Envuelto, la carne pasa a `fare.meat` y el cuerpo queda en 0,01: así ningún carnívoro lo busca. Si lo abandonan, vuelve.
+- **Llevar a otro en brazos** (v698). El estado está en `world/carry.js`: `Brain.down` (echado, pide ayuda), `Brain.borne` (`{ by, how }`, va en brazos) y `Brain.mend` (en cama). El que lleva tiene `job.arms` y `job.who`; `bearerOf` y `heldBy` comprueban las dos puntas, así que si uno deja la tarea el otro queda libre solo. Lo que no se elige (`carryState`) corre al principio de `think()`; la decisión de ayudar (`carryScores`), antes de `struckScores`. Nada de esto se guarda a medias: `restBrain` lo borra. `Mover.haul` es cuánto frena la carga. `node herramientas/cargar.mjs dias` mide 2 días y medio y avisa si alguno queda trabado.
 - Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
 - El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
 
