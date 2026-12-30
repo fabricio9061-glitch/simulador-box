@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v707. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v708. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -12,6 +12,7 @@
   - **Cómo seguir:** el código está en `src/world/renown.js` y las notas en `docs/ARQUITECTURA.md` de la rama. Se prueba con `node herramientas/titulos.mjs dragon|oso|rey|fama raza1 raza2 carpeta`, de a una. README, REGLAS, ARQUITECTURA y PENDIENTES ya están escritos en la rama, y ahí dice que es la v707 y que está publicada: corregí el número y sacá esta nota.
 - **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v671**), cocodrilo (**hecho, v673**), araña del tamaño de una vaca con telas (**hecho, v685**), lobo más grande en dos patas (**hecho, v686**), murciélago enorme (**hecho, v694**), persona gigante y deforme (**hecho, v695**). **Están los seis.** Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
 
+- **Los golpes para adelante (v708), lo que no se probó:** un celular de verdad, y la pelea de mil contra uno (se probó con doce).
 - **Levantado en la boca (v704), lo que no se probó:** un celular de verdad. Patos, monos y otros chicos colgados: corre sin errores, pero no se vio claro en las filmaciones. El cocodrilo común usa el gesto en tierra, pero no se filmó con una presa. Al soltar a uno que no agarró Sobek, el cuerpo vuelve a donde estaba parado.
 - **El agarrado en el medio (v703), lo que no se probó:** un celular de verdad. Cuando se abrazan los dos a la vez (dos gorilas), el brazo de atrás del segundo todavía va por delante del primero.
 - **Agarrar con una mano y pegar con la otra (v698), publicado; lo que no se probó:** un celular de verdad. El que lleva un arma de una mano (cuchillo, espada) todavía no sujeta con la otra: solo a manos limpias. El Coloso, tan grande, solo sujeta a los de su tamaño (Atomosaurio, Sobek, elefante); a los chicos los agarra como antes.

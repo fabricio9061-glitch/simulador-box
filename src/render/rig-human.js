@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=707';
-import { hueShadeHex } from './pixel-light.js?v=707';
-import { half } from './plants.js?v=707';
-import { R, line, hugs, foreground, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=707';
+import { limb as taper } from './flesh.js?v=708';
+import { hueShadeHex } from './pixel-light.js?v=708';
+import { half } from './plants.js?v=708';
+import { R, line, hugs, foreground, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=708';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=707';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=707';
-import { rideKey, stroke, gripAt } from './rowing.js?v=707';
-import { raceArms } from './race-arms.js?v=707';
-import { heldBody } from './in-arms.js?v=707';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=708';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=708';
+import { rideKey, stroke, gripAt } from './rowing.js?v=708';
+import { raceArms } from './race-arms.js?v=708';
+import { heldBody } from './in-arms.js?v=708';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -921,7 +921,8 @@ function fists(P, B, shX, shY, act, work) {
   const u = act !== 'punch' ? 0 : work < 0.3 ? -(work / 0.3) * 3 : work < 0.45 ? -3 + (work - 0.3) / 0.15 * 7 : work < 0.6 ? 4 : 4 * (1 - (work - 0.6) / 0.4), up = u > 0 ? -u * 0.3 : 0;
   const by = act === 'guard' ? Math.round(Math.sin(work * 2 * PI) * 0.7) : 0;
   armTo(P, B, shX, shY + 1, shX + 4, shY - 1 - by, -1);
-  armTo(P, B, shX, shY + 1, shX + 4.5 + u, shY + 1 + up + by); hand(P, shX + 5 + u, shY + 1 + up + by);
+  const x = Math.min(4.5 + u, B.arm * 1.2);                                 // hasta donde le da el brazo: el de un chico o un enano es más corto
+  armTo(P, B, shX, shY + 1, shX + x, shY + 1 + up + by); hand(P, shX + x + 0.5, shY + 1 + up + by);
 }
 // Habla para que lo escuchen: una mano abierta que sube y baja acompañando lo que dice; de a ratos, las dos.
 function speaking(P, B, shX, shY, work) {

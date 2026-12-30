@@ -9,20 +9,20 @@
 // · Cada herida se le cierra con piedra: las armas le hacen cada vez menos, y él queda cada vez más lento (eth.crust). Durmiendo se le afloja.
 // · Come piedra y metal. El sol le molesta: de día duerme enterrado y de noche sale.
 // · Le queda el canto de la mina: cuando extraña mucho (eth.miss) vuelve de noche a donde vivía y golpea el suelo con el ritmo de antes. Nadie le contesta.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=707';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=708';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { rise } from '../world/powers.js?v=707';
+import { rise } from '../world/powers.js?v=708';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=707';
+import { topple } from '../world/bombs.js?v=708';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, prey, flatten } from './coloso.js?v=707';
-import { foeHitting } from './struck.js?v=707';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=707';
-import { inWater } from './mutant-swim.js?v=707';
-import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=707';
+import { scare, thud, prey, flatten } from './coloso.js?v=708';
+import { foeHitting } from './struck.js?v=708';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=708';
+import { inWater } from './mutant-swim.js?v=708';
+import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=708';
 
 export const isSocavon = (w, e) => w.get(e, 'Species')?.id === 'socavon';
 const DOWN = 16, UP = 12, UNDER = 0.105, FAR = 20, SLAM = 3.1, KNOCK = [0, 14, 28, 35, 42], BEAT = 62, SONG = BEAT * 5;   // cuánto tarda en meterse y en salir; qué tan rápido va por abajo; hasta dónde va a buscar; cuánto agarra el temblor; el ritmo de la mina
