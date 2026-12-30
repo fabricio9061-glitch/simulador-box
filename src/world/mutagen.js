@@ -8,7 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { COATS, traitsOf } from '../data/atomo.js?v=663';
+import { COATS, traitsOf } from '../data/atomo.js?v=664';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
@@ -69,6 +69,7 @@ export function morphTick(w, e, tick, rng) {
   if (t % 7 === 0) burst(p.x + (rng() - 0.5) * k * 0.45, p.y + 0.2 - rng() * k * 0.4, M.dir > 0 ? 'mutagen' : 'antidote');
   if (t < (M.dir > 0 ? GROW : SHRINK)) return null;
   b.morph = null; b.nextThink = tick;
+  { const m = w.get(e, 'Mover'); if (M.dir < 0 && m?.stroke) { m.stroke = false; if (m.swim) m.swim = 2; } }   // volvió a ser el de antes en el agua: nada a la orilla como cualquiera (flood.js)
   if (M.dir > 0) return { grown: true };
   if (b.mutant.soul) return { back: true, crit: shrinkCrit(w, e, b, tick) };
   const S = w.get(e, 'Species'), H = w.get(e, 'Health'), frac = H.hp / H.max, X = b.eth ?? {}; S.id = b.mutant.from; H.max = b.mutant.max; H.hp = H.max * Math.max(0.3, frac); seen(w, e, H.hp); b.mutant = null; b.ire = null;

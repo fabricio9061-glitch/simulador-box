@@ -8,18 +8,19 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=663';
-import { stub } from '../world/ruins.js?v=663';
+import { topple } from '../world/bombs.js?v=664';
+import { stub } from '../world/ruins.js?v=664';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=663';
+import { morphTick } from '../world/mutagen.js?v=664';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=663';
+import { afloat } from './mutant-swim.js?v=664';
+import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=664';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -72,7 +73,7 @@ export function colosoScores(ctx, e, o) {
   if (n.hunger > 0.25) o.Graze = 0;                                        // con pasto no se llena
   if (clock.isNight && n.hunger > 0.12) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.energy > 0.3 && !b.asleep) o.Sleep = 0;   // la lluvia no le hace nada, y duerme de noche
   if (fire) return;
-  mutantScores(ctx, e, o); if (o.Savage || o.Rampage) return;
+  mutantScores(ctx, e, o); if (o.Savage || o.Rampage || o.MutantSwim > 1) return;
   if (n.hunger < (job === 'GiantFeed' ? 0.96 : 0.72) && (job === 'GiantFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'GiantFeed' || bough(ctx, e) >= 0) o.GiantFeed = (1 - n.hunger) ** 2 * 1.8 + 0.45; else M.feedAt = tick + 120; }
   if (b.asleep || clock.isNight || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2) return;
   if (job === 'GiantRoar' || tick >= (M.beatAt ??= tick + Math.round(0.4 * TPD))) o.GiantRoar = job === 'GiantRoar' ? 2 : 0.55;
@@ -191,6 +192,7 @@ export function scare(w, grid, e, tick, r, kind = 'coloso') {
 export function colosoSystem(w, grid, tick, rng, root) {
   let out = null; const say = t => (out ??= { news: [], destroyed: false }).news.push(t);
   for (const e of giants(w)) {
+    afloat(w, grid, e, tick);
     const b = w.get(e, 'Brain'), M = memoOf(b), H = w.get(e, 'Health'), p = at(w, e);
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = true; goWild(M, tick); } M.hp = H.hp; continue; }
     // Lo lastimaron: junta furia, y se acuerda de dónde es el que fue.
@@ -212,6 +214,7 @@ export function colosoSystem(w, grid, tick, rng, root) {
 
 export function colosoThought(w, e) {
   if (!isColoso(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b);
+  if (b.job?.type === 'MutantSwim') return b.job.phase === 'go' ? 'Del otro lado del agua hay tierra. Quiero ver.' : b.job.hot ? 'El agua no me para. Nada me para.' : 'El agua me aguanta. Allá no hay nadie.';
   if (b.morph) return b.morph.dir > 0 ? 'Me duele todo. ¿Qué me está pasando?' : 'El cuerpo me está soltando...';
   const j = b.job?.type;
   if (j === 'Savage') return b.job.near ? 'Aplastar.' : '¡Que no se escape!';
