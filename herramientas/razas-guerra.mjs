@@ -1,5 +1,6 @@
 // Prueba una guerra entre razas: node herramientas/razas-guerra.mjs nace|guerra|paz raza1 raza2 [raza3 aliada de la 2, o no] [carpeta] [semilla]
 // Mundo sin animales, para que tarde un par de minutos. Se arma solo la situación; declararla, juntarse, marchar, defenderse, ayudar y pedir la paz sale de cada uno.
+// ARMADOS=1 empieza con cuatro guerreros por pueblo, dos con cada arma de su raza (data/race-arms.js), y saca una captura de cada arma peleando.
 // PASOS=300 para seguirla más tiempo (cada paso son 25 ticks; el día tiene 3600).
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv, que = A[2] ?? 'nace', ra = A[3] ?? 'orc', rb = A[4] ?? 'dwarf', rc = A[5] ?? 'no', salida = A[6] ?? '/tmp/guerra', semilla = A[7] ?? '2026';
@@ -28,21 +29,23 @@ const foto = async (n, x, y, z = 6) => { await p.evaluate(([x, y, z]) => { const
 for (let i = 0; i < 80; i++) { await p.evaluate(() => A.run(50)); if (await p.evaluate(() => A.towns().every(v => { const k = A.w.get(v.storage, 'Structure').kind; return k !== 'stash' || !(v.race || k === 'stash') || (v.race && !A.w.get(v.storage, 'Structure').rise && A.w.get(v.storage, 'Structure').name !== 'Lugar de reunión'); }))) break; }
 console.log('pueblos:', await p.evaluate(() => A.towns().map(v => `${A.n(v)} (${v.race ?? 'gente'}) ${A.w.get(v.storage, 'Structure').name}`).join(' · ')), await p.evaluate(() => `día ${__sb.clock.day} ${__sb.clock.hour.toFixed(1)}`));
 // La situación. nace: se conocen, uno sacó cosas en la tierra del otro y se llevan mal; si hay guerra, la decide quien guía. guerra: ya empezó. paz: llevan tres días y ya se cobraron.
-await p.evaluate(([que, rc]) => {
-  const C = __sb.clock, h = C.tick % 3600; const H = que === 'paz' ? 1330 : 1490; C.tick += (h < H ? H : 3600 + H) - h; const [a, b, c] = A.towns(), id = v => v.id ?? 0, t = C.tick;
+await p.evaluate(([que, rc, armados]) => {
+  const S = __sb, C = __sb.clock, h = C.tick % 3600; const H = que === 'paz' ? 1330 : 1490; C.tick += (h < H ? H : 3600 + H) - h; const [a, b, c] = A.towns(), id = v => v.id ?? 0, t = C.tick;
   const set = (v, u, o) => Object.assign((v.relations ??= {})[id(u)] ??= { opinion: 0, state: 'neutral', since: 0 }, o);
   set(a, b, { opinion: -0.7, met: t - 7200, taken: { iron: 6, wood: 6 }, ...(que === 'guerra' && { state: 'war', since: t, began: 8 }) }); set(b, a, { opinion: -0.7, met: t - 7200, ...(que === 'guerra' && { state: 'war', since: t, began: 8 }) });
   if (c) { set(b, c, { opinion: 0.8, met: t - 7200, state: 'ally', since: t }); set(c, b, { opinion: 0.8, met: t - 7200, state: 'ally', since: t }); set(c, a, { opinion: 0, met: t }); set(a, c, { opinion: 0, met: t }); }
+  if (armados) { const R = { orc: ['garrote', 'lanzaorca'], dwarf: ['martillo', 'ballesta'], elf: ['hojas', 'guja'], alien: ['rayo', 'rayo'], human: ['espada', 'lanza'] }; for (const v of A.towns()) [...A.w.query('Person', 'Health', 'Home')].filter(e => (A.w.get(e, 'Home').village ?? 0) === id(v)).slice(0, 4).forEach((e, i) => { const k = R[v.race ?? 'human'][i % 2]; S.world.add(e, 'Soldier', { xp: 40, weapon: k, kills: 0, since: t, ...(k === 'ballesta' && { bolts: 12 }) }); }); }
   if (que === 'paz') { set(a, b, { state: 'war', since: t - 3 * 3600, sated: t - 3000, began: 8, taken: {} }); set(b, a, { state: 'war', since: t - 3 * 3600, began: 8 }); }
   A.war = () => { const w = A.w, L = [...w.query('Person', 'Brain', 'Position', 'Home')].filter(e => w.get(e, 'Brain').march || w.get(e, 'Brain').envoy || ['Repel', 'Flash', 'Defend', 'Raid', 'Succor', 'Hide'].includes(w.get(e, 'Brain').job?.type));
-    return L.map(e => { const b = w.get(e, 'Brain'), q = w.get(e, 'Position'), h = w.get(e, 'Health'); return { v: A.n(A.towns().find(v => id(v) === (w.get(e, 'Home').village ?? 0))), j: b.job?.type, what: b.march?.what ?? b.envoy?.what, ph: b.march?.phase ?? b.envoy?.phase, act: b.job?.act ?? null, dazed: !!b.march?.dazed, hp: Math.round(h.hp / h.max * 100), y: q.y, x: q.x, label: b.label }; }); };
-}, [que, rc]);
+    return L.map(e => { const b = w.get(e, 'Brain'), q = w.get(e, 'Position'), h = w.get(e, 'Health'); return { v: A.n(A.towns().find(v => id(v) === (w.get(e, 'Home').village ?? 0))), j: b.job?.type, what: b.march?.what ?? b.envoy?.what, ph: b.march?.phase ?? b.envoy?.phase, act: b.job?.act ?? null, arma: w.get(e, 'Soldier')?.weapon ?? null, lucha: b.job?.fought || b.job?.type === 'Defend', dazed: !!b.march?.dazed, hp: Math.round(h.hp / h.max * 100), y: q.y, x: q.x, label: b.label }; }); };
+}, [que, rc, !!process.env.ARMADOS]);
 const pasos = +(process.env.PASOS ?? 180), visto = new Set(), fotos = {}; let ultima = '';
 for (let i = 0; i < pasos; i++) {
   await p.evaluate(() => A.run(25)); const L = await p.evaluate(() => A.war()), hora = await p.evaluate(() => `${__sb.clock.day}d ${__sb.clock.hour.toFixed(1)}h`);
   const S = {}; for (const q of L) { const k = `${q.v} ${q.what ? `${q.what}/${q.ph}` : q.j}${q.act === 'fight' ? ' PELEA' : ''}${q.dazed ? ' encandilado' : ''}`; S[k] = (S[k] ?? 0) + 1; } const linea = Object.entries(S).map(([k, n]) => `${n} ${k}`).join(' · ');
   if (linea !== ultima && linea) { console.log(`  ${hora} ${linea} | salud ${L.map(q => q.hp).join(',')}`); ultima = linea; }
   for (const [k, z, f] of [['paz', 7, q => q.what === 'truce' && q.ph === 'talk'], ['junta', 6, q => q.ph === 'muster' && q.act], ['marcha', 5, q => q.ph === 'go' && q.what === 'raid' && !q.act], ['pelea', 7, q => q.act === 'fight'], ['destello', 7, q => q.j === 'Flash' || q.dazed], ['defiende', 7, q => q.j === 'Repel' && q.act], ['saqueo', 7, q => q.ph === 'loot' && q.act], ['ayuda', 6, q => q.what === 'help' && q.act === 'fight'], ['vuelve', 6, q => q.ph === 'back']]) { const q = L.find(f); if (q && (fotos[k] ??= 0) < 2) { await foto(`${k}${++fotos[k]}`, q.x, q.y, z); visto.add(k); } }
+  if (process.env.ARMADOS) for (const q of L) if (q.arma && q.lucha && q.act) { const k = `arma-${q.arma}-${q.act}`; if ((fotos[k] ??= 0) < 3) { await foto(`${k}${++fotos[k]}`, q.x, q.y, 10); visto.add(k); } }
 }
 console.log(await p.evaluate(() => A.towns().map(v => `${A.n(v)}: ${JSON.stringify(v.relations)} banda ${JSON.stringify(v.band ?? null)}\n   ` + (v.log ?? []).slice(-14).map(l => l.text).join('\n   ')).join('\n')));
 p.on('console', m => /ANTES/.test(m.text()) && console.log(m.text()));

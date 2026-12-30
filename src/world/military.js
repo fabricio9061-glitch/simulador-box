@@ -4,16 +4,18 @@ import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=667';
-import { spotted } from './watch.js?v=667';
+import { invaders, inTown } from './invaders.js?v=669';
+import { spotted } from './watch.js?v=669';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
+import { RACE_ARMS } from '../data/race-arms.js?v=669';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
 export const WEAPONS = {
   lanza: { name: 'lanza', attack: 8, cost: { wood: 2 } },
   espada: { name: 'espada', attack: 14, cost: { iron: 2, wood: 1 }, xp: 40 },
+  ...RACE_ARMS,                                                            // las de los guerreros de cada raza (race-army.js)
 };
 export const RANKS = [[0, 'Recluta'], [30, 'Soldado'], [80, 'Veterano']];
 export const rankOf = s => RANKS.filter(([x]) => s.xp >= x).pop()[1];
@@ -44,6 +46,7 @@ export function hostilesNear(w, village, tick = 0, grid = null) {
   for (const e of w.query('Species', 'Health', 'Position')) {
     const b = w.get(e, 'Brain');
     if (!(HOSTILE.includes(w.get(e, 'Species').id) || b?.eth?.rage > 0.3 || b?.mad?.z) || b?.asleep || (b?.retreat && tick < b.retreat.until)) continue;   // el que ya se va no hace falta correrlo
+    if (village.race === 'elf' && !(b?.eth?.rage > 0.3 || b?.mad?.z) && b?.job?.type !== 'Hunt') continue;   // los elfos conviven con las fieras: solo salen contra la que está atacando
     const p = w.get(e, 'Position');
     if (Math.hypot(p.x - cx, p.y - cy) < GUARD_RADIUS || (spotted(village, e, tick) && inTown(grid, village, p, 4))) list.push(e);   // o el que vio un guardia en la frontera y no se quiso ir (watch.js)
   }

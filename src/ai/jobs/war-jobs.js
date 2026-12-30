@@ -12,21 +12,22 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { ate } from '../../world/stress.js';
 import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
-import { armedOf } from '../../world/armed.js';
+import { armedOf, lancer } from '../../world/armed.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=667';
-import { giveUp, yielded } from '../../world/military.js';
-import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=667';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=669';
+import { attackOf, defenseOf, giveUp, yielded } from '../../world/military.js';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=669';
+import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=669';
 import { guardHit } from '../../world/shield.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
 import { bundle, count, FOOD, refuses } from '../../world/market.js';
 import { relation } from '../../world/diplomacy.js';
-import { storeOf, viewOf } from '../../world/trade.js?v=667';
-import { canFlash } from '../../world/alien-folk.js?v=667';
-import { settle } from '../../world/umiak.js?v=667';
-import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=667';
-import { HANDS, takeSeats } from '../../world/war-fleet.js?v=667';
-import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=667';
+import { storeOf, viewOf } from '../../world/trade.js?v=669';
+import { canFlash } from '../../world/alien-folk.js?v=669';
+import { settle } from '../../world/umiak.js?v=669';
+import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=669';
+import { HANDS, takeSeats } from '../../world/war-fleet.js?v=669';
+import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=669';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v?.id ?? 0, room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
@@ -39,7 +40,7 @@ const WAIT = 420;                                                          // ha
 // Desde ai/utility.js, después de los puntajes de cada raza. raw: lo que sentía antes de que su raza ordenara las ganas.
 export function warScores(ctx, e, S, raw) {
   const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), h = w.get(e, 'Health'), cur = b.job?.type; if (!v) return;
-  if (v.race) {                                                            // atacan el pueblo: cada raza se defiende a su manera
+  if (v.race && !(S.Defend > 0)) {                                         // (los guerreros salen con Defend: army-jobs.js) atacan el pueblo: cada raza se defiende a su manera
     if (v.race === 'alien') {
       const x = !b.asleep && !b.inside ? invaderNear(ctx, e, 5) : null;
       if (x != null && canFlash(b, tick)) S.Flash = 3.4; else if (raw.Repel > 0 && mindOf(w, e).bold > 0.62) S.Repel = raw.Repel; else if (x != null && h.hp > 0) S.Hide = Math.max(S.Hide ?? 0, 1.8);
@@ -48,11 +49,11 @@ export function warScores(ctx, e, S, raw) {
   let M = b.march;
   if (!M && !b.trade && !b.envoy) {
     if (v.band && !v.band.left && goes(w, v, e, tick)) M = b.march = { from: id(v), to: v.band.to, what: 'raid', phase: 'arm', at: tick, food: {} };
-    else { const t = helps(ctx, e); if (t) { M = b.march = { from: id(v), to: id(t), what: 'help', phase: !w.has(e, 'Soldier') && !hasSpear(w, e) && v.race !== 'elf' && v.race !== 'alien' && Math.hypot(w.get(v.storage, 'Position').x - w.get(e, 'Position').x, w.get(v.storage, 'Position').y - w.get(e, 'Position').y) < 8 ? 'arm' : 'go', at: tick, food: {} }; warLog(v, tick, `${nameOf(w, e)} vio el humo de ${factionOf(t).name} y salió a ayudar`); } }
+    else { const t = helps(ctx, e); if (t) { M = b.march = { from: id(v), to: id(t), what: 'help', phase: !w.get(e, 'Soldier')?.weapon && !lancer(w, e) && !hasSpear(w, e) && v.race !== 'elf' && v.race !== 'alien' && Math.hypot(w.get(v.storage, 'Position').x - w.get(e, 'Position').x, w.get(v.storage, 'Position').y - w.get(e, 'Position').y) < 8 ? 'arm' : 'go', at: tick, food: {} }; warLog(v, tick, `${nameOf(w, e)} vio el humo de ${factionOf(t).name} y salió a ayudar`); } }
   }
   if (!M || (cur !== 'March' && tick < (b.cooldown?.March ?? 0))) return;
   const back = homing(M), near = ['arm', 'build', 'muster'].includes(M.phase);
-  if (near && S.Repel > 0) return;                                         // todavía está en casa y los atacan: primero eso
+  if (near && (S.Repel > 0 || S.Defend > 0)) return;                                         // todavía está en casa y los atacan: primero eso
   for (const k in S) if (!ROAD.has(k) || k === 'Envoy' || k === 'Caravan' || k === 'Lookout' || k === 'Wander' || (!back && k === 'WarmUp')) S[k] = 0;
   if (!back && h.hp > h.max * 0.4) S.Flee = S.Hide = S.TakeCover = S.Defend = 0;   // ya decidió ir: el miedo lo tuvo antes
   S.March = near ? 1.5 : back ? (M.over ? 1.6 : 1.35) : 1.9;
@@ -62,9 +63,13 @@ const foeable = (w, o, tick) => { const b = w.get(o, 'Brain'), h = w.get(o, 'Hea
 // A quién enfrenta: si vino a atacar, a los que se le plantan; si vino a ayudar, a los atacantes.
 function foeNear(ctx, e, M, u) {
   const { w, grid, tick } = ctx, p = w.get(e, 'Position'), me = w.get(e, 'Home')?.village ?? 0; let best = null, bd = M.what === 'help' ? 14 : 6;
-  const L = M.what === 'help' ? invaders(w, grid, u, tick) : [...w.query('Person', 'Health', 'Home')].filter(o => { const hb = w.get(o, 'Brain'), t = w.get(o, 'Home').village ?? 0; return t !== me && ((t === id(u) && (FIGHTING.has(hb?.job?.type) || w.has(o, 'Soldier'))) || (hb?.march?.what === 'help' && hb.march.to === id(u)) || (hb?.job?.type === 'Succor' && hb.job.town === id(u))); });
+  const L = foesBy(ctx, e, M, u);
   for (const o of L) { if (!foeable(w, o, tick) || (M.skip?.o === o && tick < M.skip.until)) continue; const d = gap(p, w.get(o, 'Position')) - (o === M.foe ? 1 : 0); if (d < bd) { bd = d; best = o; } }
   return best;
+}
+function foesBy(ctx, e, M, u) {
+  const { w, grid, tick } = ctx, me = w.get(e, 'Home')?.village ?? 0;
+  return M.what === 'help' ? invaders(w, grid, u, tick) : [...w.query('Person', 'Health', 'Home')].filter(o => { const hb = w.get(o, 'Brain'), t = w.get(o, 'Home').village ?? 0; return t !== me && ((t === id(u) && (FIGHTING.has(hb?.job?.type) || w.has(o, 'Soldier'))) || (hb?.march?.what === 'help' && hb.march.to === id(u)) || (hb?.job?.type === 'Succor' && hb.job.town === id(u))); });
 }
 // Un lugar alrededor del centro donde se junta cada uno, sin pararse encima de otro.
 function musterSpot(ctx, e, v) {
@@ -108,7 +113,7 @@ export const WAR_JOBS = {
       if (M.phase === 'arm') {
         if (!arrived(ctx, e)) return 'RUNNING'; const st = storeOf(w, v), inv = w.get(e, 'Inventory');
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));
-        if (!w.has(e, 'Soldier') && !hasSpear(w, e) && take(st, 'spear', 1)) w.add(e, 'Spear', { uses: SPEAR_USES, stone: countOf(st, 'stone') > 0 });
+        if (!w.get(e, 'Soldier')?.weapon && !lancer(w, e) && !hasSpear(w, e) && take(st, 'spear', 1)) w.add(e, 'Spear', { uses: SPEAR_USES, stone: countOf(st, 'stone') > 0 });
         for (const k of KEEPS) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); }
         let left = 3; for (const k of KEEPS) { const q = left > 0 ? take(st, k, left) : 0; if (q) { M.food[k] = q; left -= q; } }
         const B = v.band?.sea; if (B && M.what === 'raid') {               // las tablas, entre todos
@@ -137,10 +142,11 @@ export const WAR_JOBS = {
       }
       if (tick % 4 === 0 || M.foe == null || !w.has(M.foe, 'Health')) { const x = foeNear(ctx, e, M, u); if (x !== M.foe) { M.foe = x; job.lands = 0; job.chase = 0; } }
       if (M.foe != null) {
-        const x = M.foe; job.label = `Peleando contra ${nameOf(w, x)}`; job.fought = true; const near = engage(ctx, e, x, job, { maxNodes: 900 }); job.act = near === 'there' ? 'fight' : null;
+        const x = M.foe; job.label = `Peleando contra ${nameOf(w, x)}`; job.fought = true; const shot = volley(ctx, e, x, job), arm = raceArmOf(w, e); if (shot === 0) { job.chase = 0; return 'RUNNING'; }
+        const near = shot ? 'there' : engage(ctx, e, x, job, { maxNodes: 900 }); if (!shot) job.act = near === 'there' ? 'fight' : null;
         if (near === 'there') job.chase = 0; else if (near === 'no' || ++job.chase > 160) { M.skip = { o: x, until: tick + 150 }; M.foe = null; return 'RUNNING'; }
-        if (blowNow(ctx, e, job, near === 'there', 18 + Math.floor(rng() * 8)) !== 'hit') return 'RUNNING';
-        const f = w.get(x, 'Health'), q = w.get(x, 'Position'); let dmg = (5 + 7 * Math.min(1.6, armedOf(w, e))) * (0.7 + 0.6 * rng()); if (w.has(x, 'Soldier')) dmg = guardHit(w, x, p, dmg, tick, rng);
+        if (!shot && blowNow(ctx, e, job, near === 'there', (arm?.every ?? 18) + Math.floor(rng() * 8)) !== 'hit') return 'RUNNING';
+        const f = w.get(x, 'Health'), q = w.get(x, 'Position'); let dmg = (arm ? attackOf(w.get(e, 'Soldier')) * (shot || 1) * 0.8 : 5 + 7 * Math.min(1.6, armedOf(w, e))) * (0.7 + 0.6 * rng()); sweep(ctx, e, x, foesBy(ctx, e, M, u), dmg); if (w.has(x, 'Soldier')) dmg = smashed(w, e, dmg, guardHit(w, x, p, dmg, tick, rng)) * (1 - defenseOf(w.get(x, 'Soldier')) * 0.6);
         f.hp -= dmg; f.cause = 'guerra'; struckBy(w, e, x, tick); burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Zas!', '#ffb070'); jolt(ctx, x, e);
         if (M.what === 'help') stoodBy(w, root, v, u, e, tick); if (f.hp > 0) giveUp(w, x, e, tick); return 'RUNNING';
       }

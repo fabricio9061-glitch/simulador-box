@@ -11,11 +11,11 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=667';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=667';
+import { BODY } from './fight.js?v=669';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=669';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=667';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=669';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const KIND = { coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90 }, atomo: { cause: 'atomosaurio', reach: [2, 4], tall: 1.2, wind: 10, rest: 24, hit: 110 } };   // reach: a qué distancia de costado le pega
