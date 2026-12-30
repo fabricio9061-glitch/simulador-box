@@ -15,7 +15,7 @@ import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
 import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=755';
 import { SWING, blow, swing } from '../../world/brawl.js?v=755';
-import { hasSpear, gameAround, leftOn } from '../../world/hunting.js';
+import { hasSpear, gameAround, leftOn, quarryOf } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
@@ -76,6 +76,7 @@ export function orcScores(ctx, e, S) {
   // cazar: con lanza, de día, hasta la mitad del campamento a la vez. Lo que se puede cazar sin terminar con la especie lo dice hunting.js.
   const armed = hasSpear(w, e) || countOf(store, 'spear') > 0;
   if (job === 'HuntGame') S.HuntGame = 0.66;
+  else if (can('HuntGame') && hour > 6 && hour < 18 && armed && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.4 && quarryOf(w, e, tick) != null) S.HuntGame = 0.76;   // la que se le escapó: vuelve por ella
   else if (can('HuntGame') && hour > 6 && hour < 17 && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.3 && doing(w, 'HuntGame', e) < Math.max(1, Math.ceil(people / 2))) {
     const G = (v.sight ??= {}), k = armed ? 'a' : 'n'; if (tick - (G['t' + k] ?? -1e9) > 200) { G['t' + k] = tick; G[k] = gameAround(w, tick, v.center, armed) || !!v.kills?.some(x => leftOn(w, x)); }
     if (G[k]) S.HuntGame = food < people ? 0.75 : food < people * 3 || parts || countOf(store, 'hide') < COST.tent.hide ? 0.55 : food < people * 8 ? 0.3 : 0.08;
