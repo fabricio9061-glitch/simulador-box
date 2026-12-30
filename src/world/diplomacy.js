@@ -115,6 +115,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
   // En guerra, una vez por día el líder manda a sus soldados a saquear al enemigo.
   if (tick % TICKS_PER_DAY) return;
   for (const v of all) {
+    if (v.race) continue;                                                  // las razas no mandan soldados así: juntan a los que quieren ir (race-war.js)
     const foes = enemiesOf(v);
     if (!foes.length || (v.raid && v.raid.until > tick)) continue;
     let soldiers = 0;
