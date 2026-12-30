@@ -23,10 +23,10 @@ import { bad, luckOf, times } from './luck.js';
 const STEP = 20, DT = STEP / TPD, HUSH = 0.12, FOREVER = 9999 * TPD;       // HUSH: desde cuándo contagia, en días. Antes de que se le note
 const NEAR = 1.7, CATCH = 0.02, FLEAS = 0.35;                              // hasta dónde salta, cuánto por paso, y cuánto menos entre especies distintas
 // Mamíferos de tierra: comparten las pulgas.
-const FURRY = new Set(['human', 'lion', 'cow', 'wolf', 'sheep', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'mouse', 'dog', 'cat', 'jaguar', 'monkey', 'gorilla', 'coloso', 'anteater', 'hedgehog', 'mole', 'polar', 'sloth']);
+const FURRY = new Set(['human', 'lion', 'cow', 'wolf', 'sheep', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'mouse', 'dog', 'cat', 'jaguar', 'monkey', 'gorilla', 'coloso', 'bigfoot', 'anteater', 'hedgehog', 'mole', 'polar', 'sloth']);
 // Qué tan fácil la agarra (1: como la gente) y con qué chance se salva un adulto sano.
-const EASY = { coloso: 0.2, mouse: 1.3, rabbit: 1.2, meerkat: 1.2, cat: 1.3, lion: 1, jaguar: 1, monkey: 1, gorilla: 1, human: 1, dog: 0.4, wolf: 0.5, fox: 0.6, bear: 0.4, polar: 0.4, ratel: 0.6 };
-const SAVES = { coloso: 0.95, mouse: 0.4, rabbit: 0.4, meerkat: 0.4, cat: 0.4, lion: 0.5, jaguar: 0.5, monkey: 0.45, gorilla: 0.5, human: 0.5, dog: 0.9, wolf: 0.8, fox: 0.7, bear: 0.85, polar: 0.85 };
+const EASY = { bigfoot: 0.4, coloso: 0.2, mouse: 1.3, rabbit: 1.2, meerkat: 1.2, cat: 1.3, lion: 1, jaguar: 1, monkey: 1, gorilla: 1, human: 1, dog: 0.4, wolf: 0.5, fox: 0.6, bear: 0.4, polar: 0.4, ratel: 0.6 };
+const SAVES = { bigfoot: 0.8, coloso: 0.95, mouse: 0.4, rabbit: 0.4, meerkat: 0.4, cat: 0.4, lion: 0.5, jaguar: 0.5, monkey: 0.45, gorilla: 0.5, human: 0.5, dog: 0.9, wolf: 0.8, fox: 0.7, bear: 0.85, polar: 0.85 };
 const easy = id => EASY[id] ?? (FURRY.has(id) ? 0.4 : 1), saves = id => SAVES[id] ?? 0.7;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

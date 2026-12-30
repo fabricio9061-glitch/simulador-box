@@ -15,7 +15,7 @@ import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
 import { lionAct } from './lion-acts.js?v=652';
 import { gorillaAct } from './gorilla-acts.js?v=652';
-import { bigfootAct } from './bigfoot-body.js?v=652';
+import { bigfootAct } from './bigfoot-acts.js?v=652';
 import { FIGHTS, fightAct } from './fight-acts.js?v=652';
 
 const TAU = Math.PI * 2;

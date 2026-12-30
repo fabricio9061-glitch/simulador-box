@@ -78,6 +78,8 @@ import { alienScores } from './jobs/alien-jobs.js?v=652';
 import { startScores } from './jobs/start-jobs.js?v=652';
 import { orcScores } from './jobs/orc-jobs.js?v=652';
 import { colosoScores } from './coloso.js?v=652';
+import { bigfootScores } from './bigfoot.js?v=652';
+import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=652';
 import { elfScores } from './jobs/elf-jobs.js?v=652';
 import { townScores } from './jobs/town-jobs.js?v=652';
 import { dwarfScores } from './jobs/dwarf-jobs.js?v=652';
@@ -184,6 +186,7 @@ function options(ctx, e) {
     luckScores(ctx, e, o);                                         // sigue al que le va bien o se aparta del que trae mala suerte (world/bless.js)
     waveScores(ctx, e, o);                                         // el mar se retiró: baja a mirar (world/wave-mind.js)
     shipScores(ctx, e, o);                                         // la nave nodriza: el curioso mira, el que volvió no entiende nada (world/mothership-mind.js)
+    bigfootPeopleScores(ctx, e, o);                                // vio a Pie Grande, o sus huellas (world/bigfoot-sight.js)
     risenScores(ctx, e, o);                                        // ve a uno que había muerto (world/risen.js)
     o.ShunSick = shunScore(ctx, e, o);                              // ve a alguien con peste y no se anima a estar cerca (world/plague.js)
     if (ctx.village?.evac && !(ctx.village.evac.safe && cutOff(w, e, ctx.village.evac))) evacuating(ctx, e, o, n);                // volcán: todos al refugio
@@ -258,6 +261,7 @@ function options(ctx, e) {
   }
   sickScores(ctx, e, o);                                          // con la peste: lo que deja de hacer cada uno (world/sick-ways.js)
   if (w.get(e, 'Species').id === 'coloso') colosoScores(ctx, e, o);       // el gorila que mutó (ai/coloso.js)
+  if (w.get(e, 'Species').id === 'bigfoot') bigfootScores(ctx, e, o);     // Pie Grande (ai/bigfoot.js)
   return o;
 }
 

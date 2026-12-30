@@ -20,7 +20,8 @@ import { SPECIES } from '../data/species.js';
 import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=652';
 import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=652';
 import { colosoDef } from './coloso-body.js?v=652';
-import { bigfootDef, bigfootMotion, bigfootOver, BIGFOOT_MODE } from './bigfoot-body.js?v=652';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=652';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=652';
 import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=652';
 
 const CREAM = '#f1ead8';

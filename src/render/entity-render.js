@@ -965,6 +965,7 @@ function workAct(w, e, job) {
   if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
   if (job.type === 'March' && job.act !== 'fight') return job.act ?? null;
   if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'March' || job.type === 'GrudgeHunt' || job.type === 'TrophyHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
+  if (job.type === 'TrackBigfoot') return job.act ?? null;                // se agacha a mirar una huella (ai/jobs/bigfoot-jobs.js)
   if (job.type === 'MeetRisen' || job.type === 'GazeRisen') return job.act ?? null;   // con el que volvió de la muerte (world/risen.js)
   if (job.type === 'Arena') return job.act ?? null;                       // el simulador de peleas (world/arena.js)
   if (job.type === 'Breakdown' || job.type === 'Frenzy') return job.lands ? 'guard' : null;

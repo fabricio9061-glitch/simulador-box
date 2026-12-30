@@ -26,7 +26,7 @@ const LIVES = {
   moose: ['frost', ''], deer: ['forest cherry meadow', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
   fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills', 'mountain cherry meadow'],
   otter: ['meadow forest cherry jungle', 'savanna hills'], aardvark: ['savanna', 'desert meadow hills'], meerkat: ['savanna desert', 'meadow hills'], ratel: ['savanna desert', 'meadow hills forest cherry jungle'],
-  coloso: ['jungle', 'forest cherry meadow'], gorilla: ['jungle', 'forest cherry'], lion: ['savanna', 'meadow desert hills'], elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
+  bigfoot: ['forest', 'cherry frost hills jungle meadow mountain'], coloso: ['jungle', 'forest cherry meadow'], gorilla: ['jungle', 'forest cherry'], lion: ['savanna', 'meadow desert hills'], elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
   snake: ['meadow forest cherry', 'hills jungle'], viper: ['desert', 'savanna'], cobra: ['savanna', 'meadow hills desert'], boa: ['jungle', 'forest cherry'],
   // criaturas chicas
   frog: ['forest meadow jungle', 'savanna cherry hills'], caiman: ['jungle savanna', 'meadow forest cherry hills'], heron: ['meadow savanna forest jungle', 'cherry hills'],

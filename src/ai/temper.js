@@ -56,14 +56,15 @@ export const TEMPER = {
   boar: { care: 0.95, irrit: 0.7, duel: true }, cerdoli: { care: 0.9, irrit: 0.45, duel: true }, pig: { care: 0.8, irrit: 0.2, duel: true },
   bear: { care: 1, irrit: 0.35, bluff: 0.3 }, lion: { care: 0.95, dad: 0.5, irrit: 0.2, bluff: 0.2 }, cow: { care: 0.8, irrit: 0.12 }, wolf: { care: 0.7, dad: 0.6, irrit: 0.1 }, fox: { care: 0.55, dad: 0.4, irrit: 0.05 },
   coloso: { care: 1, dad: 1, irrit: 0.04, bluff: 0.6 },                    // tan grande que casi nada le molesta; si lo lastiman es otra cosa (ai/coloso.js)
+  bigfoot: { care: 1, irrit: 0.22, bluff: 0.75 },                       // amaga, y casi nunca toca: prefiere irse (ai/bigfoot.js)
   gorilla: { care: 1, dad: 1, irrit: 0.16, bluff: 0.5 },                 // amaga y frena a un metro: casi nunca toca a nadie
   elephant: { care: 1, irrit: 0.18, bluff: 0.35 }, deer: { care: 0.45, irrit: 0.04 }, moose: { care: 1.15, irrit: 0.3, bluff: 0.25 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
   jaguar: { care: 1, irrit: 0.2 }, polar: { care: 1, irrit: 0.1 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
 // Lo que pesa cada uno en una pelea (la misma vara que ai/spoils.js).
-const HEFT = { coloso: 700, dragon: 420, lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
-const VOICE = { coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh! ¡Uogh!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
+const HEFT = { bigfoot: 130, coloso: 700, dragon: 420, lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
+const VOICE = { bigfoot: '¡GRUAAA!', coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh! ¡Uogh!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
   polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
 const SWINE = { pig: 0, cerdoli: 0.5, boar: 1 };
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
@@ -392,7 +393,7 @@ export function soloWish(w, e) {
     const t = V.w === w ? V.at : 0, want = w.get(e, 'Brain').mem?.smell?.some(q => q.s === 'mate' && t - q.at < 0.6 * TICKS_PER_DAY) ? 0.6 : 0;
     return clamp(0.62 + (0.5 - mindOf(w, e).social) * 0.8 - want, 0, 1);
   }
-  if (id === 'ratel' || id === 'aardvark' || id === 'moose') return lifeStage(w, e) === 'young' ? 0 : 0.8;   // el tejón de la miel, el cerdo hormiguero y el alce andan solos
+  if (id === 'ratel' || id === 'aardvark' || id === 'moose' || id === 'bigfoot') return lifeStage(w, e) === 'young' ? 0 : 0.8;   // el tejón de la miel, el cerdo hormiguero, el alce y Pie Grande andan solos
   if (!(id in SWINE) || w.get(e, 'Sex')?.sex !== 'M' || w.has(e, 'Livestock') || lifeStage(w, e) === 'young') return 0;
   const blood = wildBlood(w, e), a = w.get(e, 'Age'), old = clamp(a.ticks / ((SPECIES[id].adultDays ?? 16) * TICKS_PER_DAY) - 1, 0, 1), tick = V.w === w ? V.at : 0;
   const b = w.get(e, 'Brain'), want = b.mem?.smell?.some(q => q.s === 'mate' && tick - q.at < 0.4 * TICKS_PER_DAY) ? 0.5 : 0;
