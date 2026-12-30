@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=703';
-import * as KIT from './rig-kit.js?v=703';
-import * as BODY from './body.js?v=703';
-import * as BEASTS from './beasts.js?v=703';
-import * as BIG from './bodies.js?v=703';
-import * as PRI from './primate.js?v=703';
+import { isSnake } from '../data/snake-kinds.js?v=704';
+import * as KIT from './rig-kit.js?v=704';
+import * as BODY from './body.js?v=704';
+import * as BEASTS from './beasts.js?v=704';
+import * as BIG from './bodies.js?v=704';
+import * as PRI from './primate.js?v=704';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=703';
-import * as AVI from './avian.js?v=703';
-import * as SHORE from './shore-bodies.js?v=703';
-import { critterRig } from './critter-rig.js?v=703';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=703';
-import { snakeDead } from './snake-body.js?v=703';
-import { flesh, limb, voval, tuft } from './flesh.js?v=703';
+import { paintFish } from './fish.js?v=704';
+import * as AVI from './avian.js?v=704';
+import * as SHORE from './shore-bodies.js?v=704';
+import { critterRig } from './critter-rig.js?v=704';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=704';
+import { snakeDead } from './snake-body.js?v=704';
+import { flesh, limb, voval, tuft } from './flesh.js?v=704';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -334,7 +334,7 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
   const up = wet ? Math.sin(timeMs / 900 + o.seed * 9) * 0.6 * S : 0, cut = wet ? 2 : 0;
   const hidden = (car.hid ?? 0) > 0.6 && car.how === 'buried';
   if (wet) { ctx.fillStyle = 'rgba(210,232,240,0.35)'; pxOval(ctx, x, y - S, f.w * 0.62 * S, 2.4 * S, S, false); }
-  else if (!hidden) {
+  else if (!hidden && !o.hung) {
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(ctx, x + S, y - 0.4 * S, f.w * 0.52 * S, 2 * S, S);
     if (bloody(car) && !(car.hid > 0.3) && o.species !== 'human') { ctx.fillStyle = 'rgba(112,28,24,0.5)'; pxOval(ctx, x + face * f.w * 0.16 * S, y - 0.2 * S, f.w * 0.26 * S, 1.6 * S, S); }
   }

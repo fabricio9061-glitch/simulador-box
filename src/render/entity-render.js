@@ -1,119 +1,119 @@
-import { RACE_ARMS } from '../data/race-arms.js?v=703';
+import { RACE_ARMS } from '../data/race-arms.js?v=704';
 import { lancer } from '../world/armed.js';
-import { applyWrithe, fitOf, paintedH, writheAt } from './writhe.js?v=703';
-import { stature } from '../world/mutagen.js?v=703';
+import { applyWrithe, fitOf, paintedH, writheAt } from './writhe.js?v=704';
+import { stature } from '../world/mutagen.js?v=704';
 import { woundOf } from '../world/bite-wound.js';
-import { crossing } from '../ai/doorway.js?v=703';
-import { drawDoor } from './doorways.js?v=703';
-import { RECIPES } from '../world/workshops.js?v=703';
+import { crossing } from '../ai/doorway.js?v=704';
+import { drawDoor } from './doorways.js?v=704';
+import { RECIPES } from '../world/workshops.js?v=704';
 import { toxLook, zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
 import { mindOf } from '../ai/mind.js';
-import { gripBy, gripOn } from '../world/clinch.js?v=703';
-import { behind, flush, overlay, start } from './embrace.js?v=703';
-import { pickFolk } from './gestures.js?v=703';
-import { biteOf, fed } from './zombie-acts.js?v=703';
+import { gripBy, gripOn } from '../world/clinch.js?v=704';
+import { behind, flush, hanging, overlay, start } from './embrace.js?v=704';
+import { pickFolk } from './gestures.js?v=704';
+import { biteOf, fed } from './zombie-acts.js?v=704';
 import { PIP } from '../world/hatching.js';
-import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=703';
-import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=703';
-import { hourOf } from '../core/calendar.js?v=703';
+import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=704';
+import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=704';
+import { hourOf } from '../core/calendar.js?v=704';
 import { SHIELD } from '../world/shield.js';
 import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
-import { drawAlien } from './alien-camp.js?v=703';
-import { drawPack, drawRise } from './race-start.js?v=703';
-import { drawOrc } from './orc-camp.js?v=703';
-import { DESK, FLOOR, RAIL, STAND, drawTownArt } from './race-town.js?v=703';
-import { isCivic } from '../data/race-town.js?v=703';
-import { drawElf } from './elf-grove.js?v=703';
-import { drawDwarf } from './dwarf-camp.js?v=703';
-import { drawIgloo, drawCache, drawTow, drawUmiak, umiakRock } from './ice-camp.js?v=703';
-import { rideOf, drawOar, holdOar, againOar } from './rowing.js?v=703';
-import { iceSeen } from './ice-isle.js?v=703';
-import { markOf, marked } from './marks.js?v=703';
+import { drawAlien } from './alien-camp.js?v=704';
+import { drawPack, drawRise } from './race-start.js?v=704';
+import { drawOrc } from './orc-camp.js?v=704';
+import { DESK, FLOOR, RAIL, STAND, drawTownArt } from './race-town.js?v=704';
+import { isCivic } from '../data/race-town.js?v=704';
+import { drawElf } from './elf-grove.js?v=704';
+import { drawDwarf } from './dwarf-camp.js?v=704';
+import { drawIgloo, drawCache, drawTow, drawUmiak, umiakRock } from './ice-camp.js?v=704';
+import { rideOf, drawOar, holdOar, againOar } from './rowing.js?v=704';
+import { iceSeen } from './ice-isle.js?v=704';
+import { markOf, marked } from './marks.js?v=704';
 import { wetAt as inWater } from '../world/anywhere.js';
-import { SWING } from '../world/brawl.js?v=703';
-import { STRIKE } from '../world/melee.js?v=703';
+import { SWING } from '../world/brawl.js?v=704';
+import { STRIKE } from '../world/melee.js?v=704';
 import { vnoise, bayer } from './noise.js';
 import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
-import { drawCave } from './caves.js?v=703';
-import { drawMine } from './mine.js?v=703';
-import { drawOtter, otterCatch } from './otter-art.js?v=703';
-import { drawBearDen } from './bear-den.js?v=703';
+import { drawCave } from './caves.js?v=704';
+import { drawMine } from './mine.js?v=704';
+import { drawOtter, otterCatch } from './otter-art.js?v=704';
+import { drawBearDen } from './bear-den.js?v=704';
 import { fruitLevel } from '../world/harvest.js';
-import { settings } from '../core/settings.js?v=703';
-import { drawBorders } from './borders.js?v=703';
-import { drawBridges } from './bridge.js?v=703';
-import { drawWallPiece, GROUND } from './walls.js?v=703';
-import { drawFields, cropItems, drawCrop } from './farms.js?v=703';
+import { settings } from '../core/settings.js?v=704';
+import { drawBorders } from './borders.js?v=704';
+import { drawBridges } from './bridge.js?v=704';
+import { drawWallPiece, GROUND } from './walls.js?v=704';
+import { drawFields, cropItems, drawCrop } from './farms.js?v=704';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { drawHoneyDrip } from './insects.js?v=703';
-import { TILE } from './terrain-render.js?v=703';
-import { drawSnares, drawSilkShots, drawCocoon, drawStrands } from './snares.js?v=703';
+import { drawHoneyDrip } from './insects.js?v=704';
+import { TILE } from './terrain-render.js?v=704';
+import { drawSnares, drawSilkShots, drawCocoon, drawStrands } from './snares.js?v=704';
 import { KINDS, bigKind } from '../world/build.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=703';
+import { isSnake } from '../data/snake-kinds.js?v=704';
 import { lifeStage } from '../entities/spawn.js';
-import { tallOf, hurtOn } from './other.js?v=703';
+import { tallOf, hurtOn } from './other.js?v=704';
 import { kidSize } from '../data/kid-size.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
-import { animalRig, walkPhase, rigSweep } from './rig.js?v=703';
-import { beastBody, beastFrame, bodyState as beastState, hasBody, hipOf, swimCut } from './beasts.js?v=703';
-import { dart, ease, fadeRows, lift, ripples, strikeWash, wadeRows } from './wade.js?v=703';
-import { snakeShadow } from './snake-body.js?v=703';
+import { animalRig, walkPhase, rigSweep } from './rig.js?v=704';
+import { beastBody, beastFrame, bodyState as beastState, hasBody, hipOf, swimCut } from './beasts.js?v=704';
+import { dart, ease, fadeRows, lift, ripples, strikeWash, wadeRows } from './wade.js?v=704';
+import { snakeShadow } from './snake-body.js?v=704';
 import { bodyState } from '../ai/vitality.js';
-import { drawAtomic } from './atomic-breath.js?v=703';
+import { drawAtomic } from './atomic-breath.js?v=704';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=703';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=704';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=703';
-import { dressed } from './realm-cloth.js?v=703';
-import { bearerOf, heldBy, heldLook } from '../world/carry.js?v=703';
-import { drawFlag } from './flags.js?v=703';
-import { drawWreck } from './mothership.js?v=703';
+import { humanRig, humanFar } from './rig-human.js?v=704';
+import { dressed } from './realm-cloth.js?v=704';
+import { bearerOf, heldBy, heldLook } from '../world/carry.js?v=704';
+import { drawFlag } from './flags.js?v=704';
+import { drawWreck } from './mothership.js?v=704';
 import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
-import { framed } from './build-kit.js?v=703';
-import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY, LOOKOUT_AT, STALL_AT } from './houses.js?v=703';
+import { framed } from './build-kit.js?v=704';
+import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY, LOOKOUT_AT, STALL_AT } from './houses.js?v=704';
 import { heads } from '../world/farewell.js';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=703';
+import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=704';
 
-import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=703';
-import { pierFrame, boatArt, campFrame, cartFrame, wareFrame, stallWares, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=703';
-import { potsFrame } from './pots.js?v=703';
+import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=704';
+import { pierFrame, boatArt, campFrame, cartFrame, wareFrame, stallWares, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=704';
+import { potsFrame } from './pots.js?v=704';
 import { houseLook } from '../world/pottery.js';
-import { ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=703';
-import { stubLeft } from '../world/ruins.js?v=703';
+import { ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=704';
+import { stubLeft } from '../world/ruins.js?v=704';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { cartSide, fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
-import { blazes, climb, spent } from '../world/burn-up.js?v=703';
+import { blazes, climb, spent } from '../world/burn-up.js?v=704';
 import { hash } from '../core/rng.js';
-import { drawDead, deadFrame, heapFrame, bloody } from './dead.js?v=703';
-import { tallItems, drawTall } from './flowers.js?v=703';
+import { drawDead, deadFrame, heapFrame, bloody } from './dead.js?v=704';
+import { tallItems, drawTall } from './flowers.js?v=704';
 import { termiteItems, drawTermite } from './termites.js';
-import { webItems, drawWeb } from './spiders.js?v=703';
+import { webItems, drawWeb } from './spiders.js?v=704';
 import { tornState } from '../world/torn.js';
-import { burntStage, stumpLook } from '../world/cactus-fire.js?v=703';
-import { cactusItems, drawCactus } from './herbs.js?v=703';
-import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=703';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=703';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=704';
+import { cactusItems, drawCactus } from './herbs.js?v=704';
+import { oreItems, drawOres, oreHides, oreTouches, underOre } from './ores.js?v=704';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=704';
 import { searNow } from '../world/sear.js';
-import { markItems, drawMark } from './landmarks.js?v=703';
+import { markItems, drawMark } from './landmarks.js?v=704';
 import { lookOf, coldAt } from '../world/frost.js';
 import { scrapsNow, scrapCar } from '../world/remains.js';
 import { roofOver, mineOver, indoors } from '../world/indoors.js';
-import * as CRITTERS from './critters.js?v=703';
-import { owns, COVER } from './pointed.js?v=703';
-import { hungOn, stageOf } from '../world/drying.js?v=703';
-import { RACK_AT, pieceFrame } from './rack.js?v=703';
-import { boothed, keeperIn, onCounter } from '../world/stall.js?v=703';
-import { lookoutAt } from '../world/lookout.js?v=703';
-import { hasTorch, drawTorch, towerLit } from './torch.js?v=703';
+import * as CRITTERS from './critters.js?v=704';
+import { owns, COVER } from './pointed.js?v=704';
+import { hungOn, stageOf } from '../world/drying.js?v=704';
+import { RACK_AT, pieceFrame } from './rack.js?v=704';
+import { boothed, keeperIn, onCounter } from '../world/stall.js?v=704';
+import { lookoutAt } from '../world/lookout.js?v=704';
+import { hasTorch, drawTorch, towerLit } from './torch.js?v=704';
 import { drawBanner } from './banner.js';
-import { treeGuests, drawGuests } from './in-trees.js?v=703';
+import { treeGuests, drawGuests } from './in-trees.js?v=704';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
 
 const INK = 'rgba(11,17,34,0.8)', PICK = '#f2c94c';
@@ -324,7 +324,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const who = behindOre(e); e.fa = fadeTo(`o${e.ore}`, who ? 0.5 : 1, timeMs);
     if (e.fa < 1 && who !== 'flat') underOre(ctx, cam, e.ore, coldAt(grid, e.ore % grid.w, e.ore / grid.w), Math.min(1, (1 - e.fa) * 2));
   }
-  const cssW = vw, cssH = vh, moving = list.length; let drawn = null; start();
+  const cssW = vw, cssH = vh, moving = list.length; let drawn = null; start(ctx);
   for (let a = 0, b = 0; a < moving || b < fixed.length;) {                    // las dos listas ya están ordenadas: se van tomando de una o de la otra
     if (((a + b) & 3) === 0) yield;
     const e = b >= fixed.length || (a < moving && row.get(list[a]) <= fixed[b].y) ? list[a++] : fixed[b++];
@@ -442,7 +442,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     if (indoors(w, grid, e) || (w.get(e, 'Brain')?.job?.booth != null && boothed(w, e))) continue;                                       // adentro de un edificio o de la mina: no se lo ve, tampoco si está elegido
     const species = w.get(e, 'Species').id, sex = w.get(e, 'Sex')?.sex ?? 'F';
-    const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), mover = w.get(e, 'Mover');
+    const g = w.get(e, 'Genes'), carcass = w.get(e, 'Carcass'), brain = w.get(e, 'Brain'), hung = cam.z < HD_Z || carcass?.wrap || carcass?.hid ? null : hanging(e, performance.now()), mover = hung && !carcass ? { ...w.get(e, 'Mover'), path: [], aloft: UP } : w.get(e, 'Mover');   // hung: otro lo tiene en la boca o en el puño (embrace.js)
     const kid = carcass?.small, young = kid > 0 || (w.has(e, 'Age') && lifeStage(w, e) === 'young');   // (small: el cuerpo de una cría, del tamaño que tenía)
     const hd = (species === 'human' || hasAnimalHD(species)) && cam.z >= HD_Z;   // de cerca: aldeano 32x32, animales 32x24
     // Un píxel del sprite mide siempre lo mismo: medio píxel del arte de los edificios (así un aldeano tiene el alto de una puerta
@@ -450,7 +450,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const shrink = (!young ? 1 : kid ?? kidSize(species, w.get(e, 'Age').ticks)) * (SPECIES[species].scale ?? 1) * (sex === 'F' && !young ? SPECIES[species].fem ?? 1 : 1) * stature(brain, grid?.tickNow ?? 0), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : brain?.held != null ? 0.2 * TILE * cam.z : 0;   // un cachorro cuelga de la boca de la madre (world/fox-move.js); a otros lo levantaron (world/powers.js): su sombra queda en el suelo
-    const ride = species === 'human' && !carcass && !air ? rideOf(w, e, brain, timeMs) : null, up = riding.get(e), cx = cam.x + (p.x + (ride?.dx ?? 0) / 32 * (p.face ?? 1)) * TILE * cam.z + (up?.it.lean?.(up.row()) ?? 0), floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z; let by = floor - high, grip = null;
+    if (hung) p.x += ((hung.x - cam.x) / (TILE * cam.z) - p.x) * hung.k;
+    const ride = species === 'human' && !carcass && !air ? rideOf(w, e, brain, timeMs) : null, up = riding.get(e), cx = cam.x + (p.x + (ride?.dx ?? 0) / 32 * (p.face ?? 1)) * TILE * cam.z + (up?.it.lean?.(up.row()) ?? 0), floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z; let by = floor - high, grip = null; const mid = !hung ? 0 : carcass ? 4 * scale : tallOf(w, e, halfX(w, e) * 32) * scale / 2, slack = !hung ? 0 : hung.a * hung.k * (hung.face === ((w.get(e, 'Position').face ?? 1) < 0 ? -1 : 1) ? 1 : -1) - (carcass && hung.a > 1 ? 2.4 * hung.k * (hung.face === ((w.get(e, 'Position').face ?? 1) < 0 ? -1 : 1) ? 1 : -1) : 0); if (hung) by += (hung.y + (carcass ? 2 : hung.dy) * scale + mid - by) * hung.k;   // colgado del medio del cuerpo
     if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + (SPECIES[species].mutant ? 420 : 160)) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
     const bo = born.get(e);
     if (bo?.arms) {
@@ -473,7 +474,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     if (carcass && species !== 'human') {                                     // muerto: su cuerpo tirado, entero o comido, tapado si lo taparon (dead.js)
       const face0 = w.get(e, 'Position').face ?? 1;
-      drawDead(ctx, { species, sex, young, shrink, color: MOLTS.has(species) ? coatColor(w, e, g?.color) : brain?.eth?.silver === false ? `${g?.color}~b` : g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval);
+      if (hung) { ctx.save(); ctx.translate(cx, by - mid); ctx.rotate(slack * face0); ctx.translate(-cx, mid - by); }
+      drawDead(ctx, { hung: !!hung, species, sex, young, shrink, color: MOLTS.has(species) ? coatColor(w, e, g?.color) : brain?.eth?.silver === false ? `${g?.color}~b` : g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval); if (hung) ctx.restore();
       continue;
     }
     const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = species === 'human' ? dressed(w, e, g ?? { color: '#999999' }, grid) : MOLTS.has(species) && g ? { ...g, color: coatColor(w, e, g.color) } : g && brain?.eth?.silver === false ? { ...g, color: `${g.color}~b` } : g ?? { color: '#999999' };
@@ -575,7 +577,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (p.face < 0) ctx.scale(-1, 1);
     if (blow != null) ctx.translate(Math.round(dart(blow) * (species === 'human' ? 4 : 2.5 * shrink)) * scale, 0);   // se le tira encima
     if (bo?.tip) { ctx.translate(0, ih * 0.7); ctx.rotate(bo.tip); ctx.translate(0, -ih * 0.7); }   // la de la elefanta sale de punta para abajo
-    if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
+    if (hung) { ctx.translate(0, ih - mid); ctx.rotate(slack); ctx.translate(0, mid - ih); }
+    else if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
     if (brain?.job?.roll != null && !carcass) { const c = Math.cos((brain.job.roll + alpha) * 0.42), m = hipOf(species, shrink) * (hd ? 1 : 0.5) * scale; ctx.translate(0, ih - m); ctx.scale(1, Math.sign(c || 1) * Math.max(0.35, Math.abs(c))); ctx.translate(0, m - ih); }   // el giro de la muerte: da vueltas sobre sí mismo
     if (fit && !sunk) { const W = writheAt(fit, timeMs / 1000, (e * 0.6180339) % 1), flat = !fitH; if (flat) { W.sy = 1; W.rot *= 0.5; W.dy *= 0.7; } ctx.translate(0, ih); applyWrithe(ctx, W, flat ? (species === 'human' ? 8 * scale : 0) : fitH * sc, scale); ctx.translate(0, -ih); }
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : p.seen ?? 1;   // enterrado no se ve; en el agua, apenas
@@ -919,6 +922,7 @@ function blowTime(brain, species, T) {
   return best;
 }
 // El otro, para el que le pega o lo agarra (gestures.js): a cuántos puntos del dibujo está, su medio largo, su alto y si es de los suyos. id: el número de cualquiera, grande, chico o persona.
+const UP = { z: 0, lz: 0, by: 'boca', ang: 0 };
 function otherOf(w, o, e, x, f = 1) {
   if (o != null && typeof o === 'object') o = o.e; if (o == null || typeof o !== 'number') return null;
   const c = w.get(o, 'Critter'), q = c ?? w.get(o, 'Position'); if (!q || (!c && !w.has(o, 'Species'))) return null; const half = halfX(w, c ?? o) * 32;
