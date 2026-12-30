@@ -12,6 +12,7 @@ import { SPECIES } from '../data/species.js';
 import { hooks, madOf, calmOf } from '../world/mad.js';
 import { at, aliveX, byKey, keyOf, idOf, youngX, provoke, standsUp, stirred, letGo, canTurn, raging, TEMPER } from './temper.js';
 import { runAway } from './witness.js';
+import { felt } from '../world/felt.js';
 
 const HOLD = 150, FAR = 13, GRUDGE = 600, HUNT = 30;                      // cuánto le dura y hasta qué distancia; en los mutantes, bastante más
 const isE = x => typeof x === 'number', holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -32,6 +33,7 @@ export function facing(w, x, foe) {
 hooks.struck = struck;
 export function struck(w, tick, x, by, frac = 0.1) {
   if (x == null || by == null || x === by || !aliveX(w, x) || !aliveX(w, by)) return;
+  felt(x, by, at(w, by), tick);
   const H = holder(w, x), k = keyOf(by), big = mutant(w, x), person = isE(x) && w.has(x, 'Person'); if (!H || madOf(H, tick) || person && isE(by) && w.has(by, 'Person')) return;
   const old = foeHitting(w, x, tick);                                     // si le pegan varios, no se marea: sigue con el que tiene encima
   if (old != null && keyOf(old) !== k && tick - H.foeHit.at < (big ? 120 : 40) && gap(at(w, old), at(w, x)) < (big ? 8 : 2.5)) return;
