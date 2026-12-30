@@ -31,7 +31,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
 export function lifeStage(w, e) {
   const a = w.get(e, 'Age'), sp = SPECIES[w.get(e, 'Species').id];
   if (!a) return w.get(e, 'Carcass')?.small ? 'young' : 'adult';
-  if (a.ticks < sp.adultDays * TICKS_PER_DAY) return 'young';
+  if (a.ticks < sp.adultDays * TICKS_PER_DAY && !sp.mutant) return 'young';   // (la cría que mutó: world/mutant-kid.js)
   return a.ticks > a.max * 0.8 ? 'old' : 'adult';
 }
 

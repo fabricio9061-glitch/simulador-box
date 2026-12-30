@@ -6,18 +6,19 @@
 // · No se lo come en el momento: lo deja guardado, y vuelve cuando tiene hambre. No mastica: le mete el jugo que deshace la carne y se lo toma. Con eso toma agua también.
 // · La tela gastada se la come y teje otra en el mismo lugar.
 // · Acorralada o al ver que entran en su lugar, se para en las patas de atrás, levanta las cuatro de adelante y muestra los colmillos.
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=697';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=696';
-import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=696';
+import { morphTick } from '../world/mutagen.js?v=697';
+import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=697';
 import { hooks } from '../world/mad.js';
 import { die, adopt } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=696';
-import { foeHitting } from './struck.js?v=696';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=696';
-import { afloat, inWater } from './mutant-swim.js?v=696';
+import { scare } from './coloso.js?v=697';
+import { foeHitting } from './struck.js?v=697';
+import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=697';
+import { afloat, inWater } from './mutant-swim.js?v=697';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -78,7 +79,7 @@ const work = (grid, e) => { const L = snaresOf(grid, e); return L.length < WEBS 
 
 // ---- los golpes ----
 function hurt(ctx, e, o, v, frac) {
-  const { w, tick } = ctx, c = w.get(o, 'Critter');
+  const { w, tick } = ctx, c = w.get(o, 'Critter'); v *= vigor(w.get(e, 'Brain'), tick);
   if (c) { if (!c._H) return false; c._H.hp -= v; if (c._H.hp <= 0) { die(c, 'aracne'); return true; } hooks.struck?.(w, tick, c, e, frac); return false; }
   const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= v; H.cause = 'aracne'; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, frac); return H.hp <= 0;
 }
@@ -122,7 +123,7 @@ export const ARACNE_JOBS = {
         if (tick < (job.at ?? 0)) return 'RUNNING'; job.phase = 'lunge'; job.busy = true; job.next = tick + 8; return 'RUNNING';
       }
       if (d < 3 && !(S?.wrap >= 1)) {                                        // ya está al lado: se le acomoda de frente, a su misma altura
-        m.path = []; job.way = 0; const s = p.x > q.x ? 1 : -1, u = q.x + s * 1.3 - p.x, v = q.y - p.y, l = Math.hypot(u, v) || 1, k = Math.min(0.09, l), free = (a, b) => grid.passable(Math.floor(a), Math.floor(b), false);
+        m.path = []; job.way = 0; const s = p.x > q.x ? 1 : -1, u = q.x + s * 1.3 * size(w, e, tick) - p.x, v = q.y - p.y, l = Math.hypot(u, v) || 1, k = Math.min(0.09, l), free = (a, b) => grid.passable(Math.floor(a), Math.floor(b), false);
         const X = p.x + u / l * k, Y = p.y + v / l * k; look(); if (free(X, Y)) { p.x = X; p.y = Y; } else if (free(p.x, Y)) p.y = Y; else if (free(X, p.y)) p.x = X; job.stuck = (job.stuck ?? 0) + 1; return 'RUNNING';
       }
       if (d > 3.2) job.stuck = 0;
@@ -231,5 +232,5 @@ export function aracneThought(w, e) {
 }
 export function aracneText(w, e, grid) {
   if (!isAracne(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b), n = grid ? snaresOf(grid, e).filter(q => q.built >= 1).length : 0;
-  return `Era una araña de jardín: ${b.morph ? 'está cambiando por el Mutágeno.' : `el Mutágeno le cambió el cuerpo y la cabeza. Teje entre los árboles y siente al que queda pegado.${n ? ` Tiene ${n} ${n === 1 ? 'tela' : 'telas'}.` : ''}`}${(M.rage ?? 0) > 0.34 ? ' Está enfurecida.' : ''}`;
+  return `Era una araña de jardín: ${b.morph ? 'está cambiando por el Mutágeno.' : `el Mutágeno le cambió el cuerpo y la cabeza. Teje entre los árboles y siente al que queda pegado.${n ? ` Tiene ${n} ${n === 1 ? 'tela' : 'telas'}.` : ''}`}${kidText(b)}${(M.rage ?? 0) > 0.34 ? ' Está enfurecida.' : ''}`;
 }

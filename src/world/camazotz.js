@@ -7,23 +7,24 @@
 // Cómo piensa: sale furioso (kr.wild) y va contra lo que tenga más cerca, de día o de noche. Cuando se le pasa elige un árbol lejos de todos (kr.lair) y de día cuelga ahí, envuelto en las
 // alas; al que se arrima lo echa. De noche sale. Al que duerme se le acerca caminando; al que puede levantar se lo lleva por el aire a su árbol; al muy pesado se le prende del lomo. La
 // sangre lo cura. De vez en cuando rompe una casa para sacar a los de adentro. Muy lastimado, se va a colgar hasta curarse. Todo lo suyo está en c.kr y se guarda con la partida.
+import { isKid, kidText, vigor } from './mutant-kid.js?v=697';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=696';
+import { topple } from './bombs.js?v=697';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=696';
+import { foeHitting } from '../ai/struck.js?v=697';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud } from '../ai/coloso.js?v=696';
-import { seize, unhand, massOf } from './powers.js?v=696';
-import { GROW, SHRINK } from './mutagen.js?v=696';
+import { thud } from '../ai/coloso.js?v=697';
+import { seize, unhand, massOf } from './powers.js?v=697';
+import { GROW, SHRINK } from './mutagen.js?v=697';
 
 const HIGH = 2.6, CRUISE = 0.078, DIVE = 0.17, LOADED = 0.055, CRAWL = 0.026;   // a qué altura anda y a qué velocidad
 const LAIR = 8, WILD = 0.7 * TPD, BEAT = 24, WIND = 16, BIG = 1.45;        // lo que mide su lugar; lo que dura la furia; cada cuánto pega; desde qué peso ya no lo levanta
@@ -94,6 +95,7 @@ function screech(w, grid, c, tick, text = '¡SKRIIIII!') {
 
 // ---- pegar ----
 function hit(w, c, x, v, tick) {
+  v *= vigor(c.kr, tick);
   const dead = hurtF(w, x, v, 'camazotz'); if (dead) return true;
   if (isE(x)) { const b = w.get(x, 'Brain'); b.asleep = false; b.reel = tick; provoke(w, x, c, 0.6, tick, 'dolor'); } else attacked(x, c.x, c.y, tick, 'camazotz');
   hooks.struck?.(w, tick, x, c, 0.3); return false;
@@ -244,7 +246,7 @@ export function change({ grid, rng, c, tick, w }) {
   if (m.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(c.x, c.y - 0.8 - t / 60, t < 50 ? '¡Tsii!' : t < 90 ? '¡Skriii!' : '¡SKRIIIII!', '#f0b0dc'); thud(grid, c.x, c.y, t / 80); }
   if (t < (m.dir > 0 ? GROW : SHRINK)) return; M.morph = null;
   if (m.dir > 0) { M.wild = tick + WILD; M.busyAt = tick; M.roar = tick + 62; M.raidAt = tick + 1.6 * TPD; M.hp = c.vh; return; }
-  const o = M.was ?? {}; c.k = 'bat'; newKind(); c.sz = o.sz ?? 1; if (o.agemax) { c.age = Math.max(o.age ?? 0, Math.round(c.age / c.agemax * o.agemax)); c.agemax = o.agemax; }
+  const o = M.was ?? {}; c.k = 'bat'; newKind(); c.sz = o.sz ?? 1; if (o.young && isKid(M, tick)) c.young = true; else if (o.young) c.sz = 1; if (o.agemax) { c.age = Math.max(o.age ?? 0, Math.round(c.age / c.agemax * o.agemax)); c.agemax = o.agemax; }
   c.kr = undefined; c.s = 'home'; c.t = 0; c.z = 0.6; c.zt = 1.5; c.vx = c.vy = 0; c.vh = Math.max(0.3, c.vh); floatText(c.x, c.y - 0.5, 'Tsii...');   // vuelve a su cueva, con los suyos
 }
 
@@ -265,5 +267,5 @@ export function camazotzThought(c, tick) {
 }
 export function camazotzInfo(grid, c) {
   const tick = grid.tickNow ?? 0, M = c.kr ?? {}, f = c.sex === 'F';
-  return `<strong>Camazotz</strong>${camazotzDoing(c, tick)} · Era ${f ? 'una murciélago' : 'un murciélago'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. De día cuelga de un árbol lejos de todos y de noche sale: oye a cualquiera a oscuras, se lo lleva por el aire y le toma la sangre, que además lo cura.'}${M.lair && !M.morph ? ' Eligió su árbol y no deja que nadie se arrime.' : ''}`;
+  return `<strong>Camazotz</strong>${camazotzDoing(c, tick)} · Era ${f ? 'una murciélago' : 'un murciélago'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. De día cuelga de un árbol lejos de todos y de noche sale: oye a cualquiera a oscuras, se lo lleva por el aire y le toma la sangre, que además lo cura.'}${M.lair && !M.morph ? ' Eligió su árbol y no deja que nadie se arrime.' : ''}${kidText(M)}`;
 }

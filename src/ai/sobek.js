@@ -6,21 +6,22 @@
 // · En tierra corre poco y a los tirones, pero sale de noche a buscar presas y casas. Al que tiene atrás o a los costados lo barre de un coletazo, y lo manda por el aire.
 // · Es de sangre fría (world/cold-blood.js): a la mañana sale a la orilla y se queda al sol con la boca abierta.
 // · Brama con el cuerpo medio hundido, y el agua le salta alrededor.
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=697';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=696';
-import { isCold, sunUp } from '../world/cold-blood.js?v=696';
+import { morphTick } from '../world/mutagen.js?v=697';
+import { isCold, sunUp } from '../world/cold-blood.js?v=697';
 import { backToLake } from '../world/caimans.js';
 import { hooks } from '../world/mad.js';
-import { rise } from '../world/powers.js?v=696';
+import { rise } from '../world/powers.js?v=697';
 import { die } from '../world/critter-mind.js';
-import { hourOf } from '../core/calendar.js?v=696';
+import { hourOf } from '../core/calendar.js?v=697';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, flatten } from './coloso.js?v=696';
-import { foeHitting } from './struck.js?v=696';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC } from './mutant-mind.js?v=696';
-import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=696';
+import { thud, scare, flatten } from './coloso.js?v=697';
+import { foeHitting } from './struck.js?v=697';
+import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC } from './mutant-mind.js?v=697';
+import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=697';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -123,7 +124,7 @@ function near(ctx, e, r, keen) {
 
 // ---- los golpes ----
 function hurt(ctx, e, o, v, frac = 0.3) {
-  const { w, tick } = ctx, c = w.get(o, 'Critter');
+  const { w, tick } = ctx, c = w.get(o, 'Critter'); v *= vigor(w.get(e, 'Brain'), tick);
   if (c) { if (!c._H) return false; c._H.hp -= v; if (c._H.hp <= 0) { die(c, 'sobek'); return true; } hooks.struck?.(w, tick, c, e, frac); return false; }
   const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= v; H.cause = 'sobek'; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, frac); return H.hp <= 0;
 }
@@ -143,7 +144,7 @@ function sweep(ctx, e) {
 }
 const behind = (w, e) => { const p = at(w, e), f = -(p.face ?? 1); let n = 0; for (const o of w.query('Position', 'Health', 'Brain', 'Species')) { if (!fair(w, e, o)) continue; const q = at(w, o), dx = (q.x - p.x) * f; if (dx > -0.8 && dx < TAIL && Math.abs(q.y - p.y) < 1.8) n += w.has(o, 'Person') ? 1 : 1.5; } return n; };
 const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o)));
-const mouthAt = p => ({ x: p.x + (p.face ?? 1) * MOUTH, y: p.y + 0.1 });
+const mouthAt = (p, z = 1) => ({ x: p.x + (p.face ?? 1) * MOUTH * z, y: p.y + 0.1 });
 
 export const SOBEK_JOBS = {
   // Acecha, salta, agarra, gira y se lo lleva al agua. En tierra es lo mismo, corriendo.
@@ -162,9 +163,9 @@ export const SOBEK_JOBS = {
       const q = at(w, job.foe); if (!q || !fair(w, e, job.foe)) return 'DONE';
       const dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y), d = dist(p, q);
       if (job.phase === 'snap') {                                          // ya se tiró: cierra la boca aunque el otro corra
-        job.act = 'snap'; const v = 0.15 / (d || 1), reach = dx <= REACH[1] && dy <= TALL; if (!reach || dx > REACH[1] - 0.6) crawl(grid, p, p.x + (q.x - p.x) * v, p.y + (q.y - p.y) * v, 0.15);
+        job.act = 'snap'; const v = 0.15 / (d || 1), Z = size(w, e, tick), far = REACH[1] * Z, reach = dx <= far && dy <= TALL; if (!reach || dx > far - 0.6 * Z) crawl(grid, p, p.x + (q.x - p.x) * v, p.y + (q.y - p.y) * v, 0.15);
         if (tick < job.next) return 'RUNNING'; job.hitAt = tick; m.path = []; thud(grid, q.x, q.y, 1.8); burst(q.x, q.y, 'dust', rng); if (wet) splash(p.x + p.face * 2, p.y, rng, 5);
-        if (Math.abs(q.x - p.x) > REACH[1] + 0.5 || Math.abs(q.y - p.y) > TALL + 0.5) { job.phase = 'go'; job.act = null; job.busy = false; job.miss = (job.miss ?? 0) + 1; job.at2 = tick + 12; if (job.miss > 3) { (M.skip ??= {})[job.foe] = tick + 500; return 'DONE'; } return 'RUNNING'; }   // se le escapó: no corre mucho más
+        if (Math.abs(q.x - p.x) > far + 0.5 || Math.abs(q.y - p.y) > TALL + 0.5) { job.phase = 'go'; job.act = null; job.busy = false; job.miss = (job.miss ?? 0) + 1; job.at2 = tick + 12; if (job.miss > 3) { (M.skip ??= {})[job.foe] = tick + 500; return 'DONE'; } return 'RUNNING'; }   // se le escapó: no corre mucho más
         job.hits++; const lone = light(w, job.foe), dead = hurt(ctx, e, job.foe, lone ? 40 : HIT + bodyMax(w, job.foe) * 0.05); count(grid, 'sobekMuerde');
         if (dead && w.get(job.foe, 'Critter')) { n.hunger = Math.min(1, n.hunger + 0.08); return 'DONE'; }
         if (lone || job.hits % 3 === 0) { job.phase = 'roll'; job.r0 = tick; job.held = lone; job.busy = true; job.act = 'roll'; count(grid, 'sobekGiro'); floatText(p.x, p.y - 2.6, '¡GRRROOOM!', '#d8f0a0'); }
@@ -173,10 +174,10 @@ export const SOBEK_JOBS = {
       }
       // va hacia el otro
       job.act = null; const hidden = wet && job.from && !job.seen; job.label = hidden ? `Se arrima por abajo del agua a ${nameOf(w, job.foe)}` : hitter === job.foe ? `Se defiende de ${nameOf(w, job.foe)}` : `Ataca a ${nameOf(w, job.foe)}`; job.near = d < 4;
-      if (tick >= (job.tailAt ?? 0) && tick % 6 === 0 && behind(w, e) >= (dx < REACH[0] + 0.4 ? 1 : 2)) { job.phase = 'tail'; job.busy = true; job.next = tick + 10; m.path = []; return 'RUNNING'; }
+      if (tick >= (job.tailAt ?? 0) && tick % 6 === 0 && behind(w, e) >= (dx < REACH[0] * size(w, e, tick) + 0.4 ? 1 : 2)) { job.phase = 'tail'; job.busy = true; job.next = tick + 10; m.path = []; return 'RUNNING'; }
       if (tick < (job.at2 ?? 0)) { if (dx > 0.2) p.face = q.x > p.x ? 1 : -1; return 'RUNNING'; }
-      const qWet = wetTile(grid, q.x, q.y), leap = wet && !qWet && d < LEAP + 1.5 && dy < 3.4 || d < REACH[1] + 0.4 && dy < TALL + 0.5;
-      if (dx < REACH[0] && d < 3) { if (dx > 0.1) p.face = q.x > p.x ? 1 : -1; if (!crawl(grid, p, p.x - p.face, p.y, 0.05)) { job.phase = 'tail'; job.busy = true; job.next = tick + 8; } p.face = q.x > p.x ? 1 : -1; return 'RUNNING'; }   // con el hocico tan largo, se echa para atrás
+      const qWet = wetTile(grid, q.x, q.y), leap = wet && !qWet && d < LEAP + 1.5 && dy < 3.4 || d < REACH[1] * size(w, e, tick) + 0.4 && dy < TALL + 0.5;
+      if (dx < REACH[0] * size(w, e, tick) && d < 3) { if (dx > 0.1) p.face = q.x > p.x ? 1 : -1; if (!crawl(grid, p, p.x - p.face, p.y, 0.05)) { job.phase = 'tail'; job.busy = true; job.next = tick + 8; } p.face = q.x > p.x ? 1 : -1; return 'RUNNING'; }   // con el hocico tan largo, se echa para atrás
       if (leap) { job.phase = 'snap'; job.busy = true; job.next = tick + (d > REACH[1] ? 11 : 8); p.face = q.x > p.x ? 1 : -1; m.path = []; m.run = false; dive(M, 0, 1); if (wet) { splash(p.x, p.y, rng, 7); if (hidden) { scare(w, grid, e, tick, 9, 'sobek'); count(grid, 'sobekSalta'); } } job.seen = true; return 'RUNNING'; }
       if (job.t > (hitter === job.foe ? 520 : wet ? 420 : 200)) { (M.skip ??= {})[job.foe] = tick + 600; return 'DONE'; }
       if (wet) {
@@ -191,7 +192,7 @@ export const SOBEK_JOBS = {
     roll(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, p = at(w, e), n = w.get(e, 'Needs'), M = memo(w, e), u = tick - job.r0, o = job.foe, wet = inWater(w, grid, e), q = at(w, o); w.get(e, 'Mover').path = []; job.act = 'roll'; job.roll = u; job.label = 'Gira con la presa en la boca';
       const gone = !q || w.has(o, 'Critter') && w.get(o, 'Critter').gone || !w.has(o, 'Critter') && !w.has(o, 'Health') && !w.has(o, 'Carcass');
-      if (!gone && job.held) { const g = mouthAt(p); q.x = g.x; q.y = g.y + 0.05; const m = w.get(o, 'Mover'), b = w.get(o, 'Brain'); if (m) { m.path.length = 0; m.run = false; } if (b) { b.job = null; b.nextThink = tick + 3; b.label = '¡Lo agarró Sobek!'; b.reel = tick; } }
+      if (!gone && job.held) { const g = mouthAt(p, size(w, e, tick)); q.x = g.x; q.y = g.y + 0.05; const m = w.get(o, 'Mover'), b = w.get(o, 'Brain'); if (m) { m.path.length = 0; m.run = false; } if (b) { b.job = null; b.nextThink = tick + 3; b.label = '¡Lo agarró Sobek!'; b.reel = tick; } }
       if (u % 6 === 0) { if (wet) splash(p.x + p.face * 1.5, p.y, rng, 3); else { burst(p.x + (rng() - 0.5) * 4, p.y + 0.2, 'dust', rng); flatten(grid, p.x, p.y + 0.3, 1.5, tick, rng, 0.5); } thud(grid, p.x, p.y, 1); }
       if (!gone && u % 11 === 10 && !w.has(o, 'Carcass')) hurt(ctx, e, o, job.held ? 26 + bodyMax(w, o) * 0.2 : 60, 0.4);
       if (u < ROLL && !gone) return 'RUNNING';
@@ -202,7 +203,7 @@ export const SOBEK_JOBS = {
     // Lo arrastra al agua y se lo come ahí, tironeando.
     feed(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, p = at(w, e), car = w.get(job.body, 'Carcass'), q = w.get(job.body, 'Position'), n = w.get(e, 'Needs'), wet = inWater(w, grid, e), M = memo(w, e); if (!car || !q || car.meat <= 0.5 || n.hunger >= 0.99 || job.t > 900) return 'DONE';
-      const g = mouthAt(p), k = Math.hypot(g.x - q.x, g.y - q.y); if (k > 6) return 'DONE'; if (k > 0.1) { q.x += (g.x - q.x) * 0.3; q.y += (g.y - q.y) * 0.3; }
+      const g = mouthAt(p, size(w, e, tick)), k = Math.hypot(g.x - q.x, g.y - q.y); if (k > 6) return 'DONE'; if (k > 0.1) { q.x += (g.x - q.x) * 0.3; q.y += (g.y - q.y) * 0.3; }
       if (!wet && job.t < 500) { job.haul ??= bank(grid, p, p) ?? 0; if (job.haul && dist(job.haul, p) < 14 && crawl(grid, p, job.haul.x, job.haul.y, 0.045)) { p.face = job.haul.x > p.x ? -1 : 1; job.act = 'haul'; job.label = 'Arrastra a su presa al agua'; if (tick % 9 === 0) burst(q.x, q.y + 0.2, 'dust', rng); return 'RUNNING'; } }   // para atrás, sin soltarla
       job.act = 'tear'; dive(M, 0.15); job.label = 'Se come lo que agarró'; if (tick % 14 === 0) { const c = Math.min(car.meat, 7); car.meat -= c; n.hunger = Math.min(1, n.hunger + c / 130); if (wet) splash(g.x, g.y, rng, 1); }
       return 'RUNNING';
@@ -291,5 +292,5 @@ export function sobekThought(w, e) {
 }
 export function sobekText(w, e) {
   if (!isSobek(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b);
-  return `Era un cocodrilo: ${b.morph ? 'está cambiando por el Mutágeno.' : `el Mutágeno le cambió el cuerpo y la cabeza. Acecha hundido, con juncos en el lomo, y de noche sale a tierra.${M.lair ? ' Ya eligió su laguna.' : ''}`}${(M.rage ?? 0) > 0.34 ? ' Está furioso.' : ''}`;
+  return `Era un cocodrilo: ${b.morph ? 'está cambiando por el Mutágeno.' : `el Mutágeno le cambió el cuerpo y la cabeza. Acecha hundido, con juncos en el lomo, y de noche sale a tierra.${M.lair ? ' Ya eligió su laguna.' : ''}`}${kidText(b)}${(M.rage ?? 0) > 0.34 ? ' Está furioso.' : ''}`;
 }
