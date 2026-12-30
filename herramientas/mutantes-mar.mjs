@@ -1,9 +1,9 @@
 // Un mutante que nada se cruza con otros (src/world/sea-giant.js): node herramientas/mutantes-mar.mjs [semilla] [carpeta]
-// PARTE=shark|orca|whale|seal|kraken|bote (de cuero)|boat|raft|cargo (de madera; una sola, para correrlas a la vez) y QUIEN=atomo|coloso. Mira que no se encimen, que el mutante ataque, que el otro se vaya o le conteste y,
+// PARTE=shark|orca|whale|seal|kraken|bote (de cuero)|boat|raft|cargo (de madera; una sola, para correrlas a la vez) y QUIEN=atomo|coloso|sobek|lobizon|aracne. Mira que no se encimen, que el mutante ataque, que el otro se vaya o le conteste y,
 // PARTE=carga o ballenero: el barco grande con su gente, que se defiende (world/ship-defense.js); VALOR=0..1 les fija el valor y ARMA=bow|spear les da un arma.
 // con el bote, que el que rema vuelva a casa o caiga al agua y se vuelva a subir.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 11), salida = process.argv[3] ?? '/tmp/mutantes-mar', PARTE = process.env.PARTE ?? 'shark', QUIEN = process.env.QUIEN ?? 'atomo'; const { chromium } = createRequire(import.meta.url)('playwright');
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 11), salida = process.argv[3] ?? '/tmp/mutantes-mar', PARTE = process.env.PARTE ?? 'shark', QUIEN = process.env.QUIEN ?? 'atomo'; const { mutante } = await import('./suelta-mutante.mjs'); const { chromium } = createRequire(import.meta.url)('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
 await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { recursive: true });
@@ -13,7 +13,7 @@ await pag.addInitScript(([seed]) => { localStorage.setItem('simuladorbox.shaders
 await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 60000 });
 const ver = (bien, que, dato = '') => { console.log(bien ? 'bien ' : 'MAL  ', que, dato); if (!bien) malo.push(que); };
 const foto = async (n, z = 5) => { await pag.evaluate(z => { const p = W.get(X, 'Position'), s = document.querySelector('.stage'), c = __sb.cam; document.querySelector('#toast').hidden = true; c.z = z; c.x = s.clientWidth / 2 - p.x * 6 * z; c.y = s.clientHeight / 2 - (p.y - 1) * 6 * z; }, z); await pag.waitForTimeout(350); await pag.screenshot({ path: `${salida}/${QUIEN}-${PARTE}-${n}.png` }); };
-const GRANDE = ['carga', 'ballenero'].includes(PARTE); const r = await pag.evaluate(async ([parte, quien, valor, arma]) => {
+await pag.evaluate(`window.MUTANTE = ${mutante}`); const GRANDE = ['carga', 'ballenero'].includes(PARTE); const r = await pag.evaluate(async ([parte, quien, valor, arma]) => {
   const S = __sb, g = S.grid, w = g.w; S.clock.speed = 0; window.W = S.world; S.simulate(60);
   const d = new Int16Array(w * g.h).fill(-1), L = []; for (let i = 0; i < d.length; i++) if (!g.lakeWet[i]) { d[i] = 0; L.push(i); } for (const i of L) for (const j of [i - 1, i + 1, i - w, i + w]) if (j >= 0 && j < d.length && d[j] < 0) { d[j] = d[i] + 1; L.push(j); }
   let at = null, bd = -1; for (let i = 0; i < d.length; i++) { const x = i % w, y = i / w | 0; if (x > 18 && y > 14 && x < w - 18 && y < g.h - 14 && g.lakes[g.lakeId[i]]?.sea && d[i] > bd) { bd = d[i]; at = [x + 0.5, y + 0.5]; } }
@@ -48,7 +48,7 @@ const GRANDE = ['carga', 'ballenero'].includes(PARTE); const r = await pag.evalu
   if (quien === 'kraken' && grande) {                                       // el pulpo gigante contra un barco con gente: no va por seaHunt
     const o = g.critters.find(c => c.k === 'octopus' && !c.gone && !c.young); o.x = at[0]; o.y = at[1]; S.mutate(o); for (let i = 0; i < 230; i++) { S.simulate(1); o.x = at[0]; o.y = at[1]; } o.vh = 1; window.X = o.e; barco(); window.kr = o; return 'kraken';
   }
-  if (quien === 'atomo') { const c = g.critters.find(c => c.k === 'lizard' && !c.gone && !c.young && c.preg == null && c.mi && !c.zv); window.X = c.e; S.mutate(c); } else { const e = [...W.query('Species', 'Health', 'Age')].find(e => W.get(e, 'Species').id === 'gorilla' && W.get(e, 'Age').ticks > 45 * 3600 && !W.has(e, 'Pregnancy') && !W.has(e, 'Carcass')); window.X = e; S.mutate(e); }
+  { const q = await MUTANTE(quien); if (q !== 'ok') return q; }
   window.keep = parte === 'bote' ? () => { } : null; for (let i = 0; i < 175; i++) { S.simulate(1); if (parte === 'bote') { const n = W.get(O.e, 'Needs'); n.hunger = n.energy = 0.9; } }
   const M = W.get(X, 'Brain').eth; M.roar = false; M.sky = false; M.beatAt = 1e12;
   if (parte === 'bote') { const p = W.get(O.boat, 'Position'), bt = W.get(O.boat, 'Boat'); if (bt.ashore || W.get(O.e, 'Brain').canoe !== O.boat) return 'el bote ya volvió'; let best = null, q = 1e9; for (let i = 0; i < d.length; i++) { const X = i % w + 0.5, Y = (i / w | 0) + 0.5, l = Math.hypot(X - p.x, Y - p.y); if (d[i] > 1 && Math.abs(l - 6) < q) { q = Math.abs(l - 6); best = [X, Y]; } } at = best; }

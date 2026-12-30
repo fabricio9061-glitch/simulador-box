@@ -9,7 +9,7 @@ import { burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=692';
+import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=693';
 
 const MAX_BITS = 90;
 // La isla de hielo (ice-isle.js) también se rompe: donde pega se abre un boquete de mar, con el borde quebrado, y el hielo que estaba ahí sale
@@ -72,6 +72,13 @@ function split(grid, b, rng, tick, x, y, n, keep) {
       if (fits(grid, c, X, Y)) { cs.bergs.push(c); break; }
     }
   }
+}
+// Un golpe de cuerpo en un solo pedazo (un mutante, ice-meet.js), no una onda: lo raja, y al rajado lo parte. k: la fuerza contra lo grande que es. Devuelve si se partió.
+export function strikeIce(grid, rng, tick, b, k, x, y) {
+  const cs = grid.critterState, R = radius(b), c = b.crk ?? 0; b.rock = 1;
+  for (let j = 0; j < 2 + R; j++) burst(b.x + (x - b.x) * 0.4 + (rng() - 0.5) * R, b.y + (y - b.y) * 0.3 + (rng() - 0.5) * R * 0.6, 'ice');
+  if (k + c * 0.12 < 0.34) { b.crk = Math.min(3, c + 1); b.m = Math.max(0.05, b.m * (1 - k * 0.3)); return false; }
+  cs.bergs = bergsOf(grid).filter(o => o !== b); split(grid, b, rng, tick, x, y, k > 0.6 ? 3 : 2, 0.7); shed(grid, rng, tick, b.x, b.y, R * 1.2, Math.round(R * R) + 1, x, y); openWater(cs, b.x, b.y, R, tick); return true;
 }
 // Una explosión en (x, y). Devuelve cuántos rompió.
 export function blastIce(grid, rng, tick, x, y, S) {
