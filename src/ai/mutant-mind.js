@@ -83,7 +83,7 @@ export function mutantScores(ctx, e, o) {
   // Las casas: furioso, las que vea; si no, las que tenga al lado, las del pueblo que lo lastimó o, cada tanto, sale a buscar un pueblo.
   const far = M.town != null && (M.rage ?? 0) > 0.34 ? 60 : wild ? 30 : tick >= (M.raidAt ?? 1e12) && !clock.isNight ? 60 : PASS;
   const wreck = id === 'atomo' ? 'AtomBlast' : 'Rampage';
-  if (job === wreck && b.job.sky !== true) o[wreck] = b.job.hits || id === 'coloso' && b.job.close || id === 'atomo' && b.job.phase !== 'go' ? 9 : 6.5; else if (tick >= (M.wreckAt ?? 0) && (!clock.isNight || wild || far === PASS)) {
+  if (job === wreck && b.job.sky !== true) o[wreck] = 9; else if (tick >= (M.wreckAt ?? 0) && (!clock.isNight || wild || far === PASS)) {
     const s = prey(ctx, e, M, far);
     if (s) { M.house = s.e; const d = Math.hypot(s.ax - at(w, e).x, s.ay - at(w, e).y), q = o.Savage && M.foe != null && at(w, M.foe) ? dist(at(w, M.foe), at(w, e)) : 1e9; o[wreck] = d + 2 < q || M.turn && d < 16 ? 7.5 : 6; } else { M.house = null; M.wreckAt = tick + 80; if (far === 60 && M.raidAt <= tick) M.raidAt = tick + TPD; }
   }
