@@ -4,7 +4,7 @@
 // - Plaza: empedrado redondo con el fogón en el medio y bancos de troncos. Al atardecer lo prenden con leña del almacén
 //   y la gente se junta a charlar, contar historias, cantar y bailar; en la tierra nevada es donde se calientan. La lluvia lo apaga.
 // - Taberna: de noche se juntan a tomar hidromiel (de la miel) y cerveza (del trigo), con música. Adentro hace calor.
-import { hourOf } from '../core/calendar.js?v=655';
+import { hourOf } from '../core/calendar.js?v=656';
 import { BUILD, bigKind } from './build.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
@@ -12,6 +12,7 @@ import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { canHut, spacious, hutSite } from './housing.js';
 import { canSettle } from './ground.js';
+import { plannedBox, roomToBuild } from './build-room.js?v=656';
 import { shunned } from './shunned.js';
 import { coldFor } from './frost.js';
 import { keepColony, releaseKept, flowersAround, plantFlowers } from './insects.js';
@@ -92,7 +93,7 @@ function plazaFits(grid, x, y, structs) {
     const i = ty * grid.w + tx;
     if (grid.blocked[i] || grid.built[i] || grid.plan[i] || grid.farm[i] !== FARM.NONE || (grid.pen?.[i] ?? -1) >= 0) ok = false;   // árboles y arbustos: se despejan antes de empedrar
   });
-  if (!ok) return false;
+  if (!ok || !roomToBuild(grid, x, y, plannedBox(BUILD.PLAZA))) return false;
   for (const [sx, sy, kind] of structs) {                             // el dibujo de una casa sube unas 3 casillas sobre su pie
     const dx = Math.abs(sx - x), dy = y - sy;
     if (kind === 2 ? dx < 6 && dy > -8 && dy < 5 : kind === 1 ? dx < 5 && dy > -6 && dy < 4 : dx < 3 && dy > -4 && dy < 3) return false;

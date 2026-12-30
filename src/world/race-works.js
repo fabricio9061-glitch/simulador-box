@@ -1,18 +1,18 @@
 // Las construcciones de las razas puestas por quien juega (Construir). En Modo Dios aparecen terminadas; en los demás modos quedan pedidas y las
 // levanta su gente, con sus manos y sus materiales, como las que deciden ellos.
 // Terminar una obra lo hace siempre la función de su raza (layStone, tiePart, knot, meltPart): acá solo se le deja puesta la última parte.
-import { RACE_WORKS } from '../data/race-works.js?v=655';
+import { RACE_WORKS } from '../data/race-works.js?v=656';
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { canHut } from './housing.js';
-import { clearRuinAt } from './ruins.js?v=655';
+import { clearRuinAt } from './ruins.js?v=656';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { crowdedBox, stepAside, strip } from './raise-works.js?v=655';
-import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=655';
-import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=655';
-import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=655';
-import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=655';
+import { stepAside, strip } from './raise-works.js?v=656';
+import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=656';
+import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=656';
+import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=656';
+import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=656';
 
 // at: dónde guarda el pueblo la obra en curso; open: la obra en curso; site: cómo empieza una; last: la deja a un paso de terminar; part: ese paso;
 // ready: si ya tienen con qué empezarla (si no, primero siguen con lo suyo).
@@ -25,7 +25,7 @@ const FOLK = {
 const siteStruct = (work, v) => ({ ...FOLK[work.race].site(work.of), by: [], owners: [], beds: 0, village: v?.id ?? 0 });
 
 // ¿Entra en esa casilla? Cuenta el dibujo entero, como con las de la gente.
-export const raceFits = (w, grid, work, x, y) => canHut(grid, x, y) && !crowdedBox(w, grid, x, y, drawnBox(siteStruct(work)));
+export const raceFits = (w, grid, work, x, y) => canHut(grid, x, y, drawnBox(siteStruct(work)));
 // De las que cada pueblo usa una sola, ¿ya la tiene, la está levantando o se la pidieron?
 export function hasOne(w, v, work) {
   if (!work.one) return false; if (v.asks?.some(a => a.of === work.of)) return true;

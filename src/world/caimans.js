@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -26,10 +27,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=655';
+import { PD, YEAR } from '../core/calendar.js?v=656';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=655';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=656';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -95,7 +96,7 @@ function waterSpot(grid, L, x, y, r, rng) {
 function bankSpot(grid, L, x, y, rng) {
   for (let k = 0; k < 40; k++) {
     const tx = x + (rng() - 0.5) * 12, ty = y + (rng() - 0.5) * 12;
-    if (!landAt(grid, tx, ty) || grid.tree[tileOf(grid, tx, ty)]) continue;
+    if (!landAt(grid, tx, ty) || grid.tree[tileOf(grid, tx, ty)] || nestCovered(grid, Math.floor(tx) + 0.5, Math.floor(ty) + 0.55)) continue;   // ni debajo de una casa: ahí toma sol y ahí hace el nido
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (wetIn(grid, L, tx + dx, ty + dy)) return { x: Math.floor(tx) + 0.5, y: Math.floor(ty) + 0.55, wx: Math.floor(tx + dx) + 0.5, wy: Math.floor(ty + dy) + 0.5 };
   }
   return null;

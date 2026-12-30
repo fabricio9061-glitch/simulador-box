@@ -8,6 +8,7 @@ import { waterIn, CASTLE, HOUSE } from './dry-land.js';
 import { planWalls } from './town.js';
 import { hutSite } from './housing.js';
 import { onCastle } from './townplan.js';
+import { drawings } from './drawn-room.js';
 
 const SHAPE = { well: [0, 0, -1, 0], plaza: [-2, 2, -2, 2] }, ART = [-1, 1, -2, 0];                // lo que se mira si pisa roca
 const WALLS = new Set([BUILD.WALL, BUILD.PALISADE]);
@@ -60,6 +61,11 @@ export function clearDens(w, grid, villages) {
   for (const v of villages) if (v.center && !v.race) for (const e of [...w.query('Structure', 'Position')]) {   // antes de la v346, una casa podía quedar encimada con el castillo
     const st = w.get(e, 'Structure'), q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
     if (e !== v.storage && MOVABLE.has(st.kind) && (st.village ?? 0) === (v.id ?? 0) && onCastle(x - v.center[0], y - v.center[1]) && moveHome(grid, w, v, e, x, y)) n++;
+  }
+  // Hasta la v655 una casa podía quedar encimada con otra construcción (build-room.js): se muda, una de cada par.
+  const D = drawings(grid, w).filter(d => d.st.kind !== 'ruin' && !d.fire), meet = (a, b) => a.x + a.box[0] <= b.x + b.box[1] && b.x + b.box[0] <= a.x + a.box[1] && a.y + a.box[2] <= b.y + b.box[3] && b.y + b.box[2] <= a.y + a.box[3], went = new Set();
+  for (const a of D) if (MOVABLE.has(a.st.kind) && !a.st.folk && !a.st.alien && !a.st.igloo && D.some(b => b !== a && !went.has(b) && meet(a, b))) {
+    const v = villages.find(q => (q.id ?? 0) === (a.st.village ?? 0)); if (v && !v.race && !v.ice && moveHome(grid, w, v, a.e, a.x, a.y)) { went.add(a); n++; }
   }
   const off = i => { demolish(grid, i % W, (i / W) | 0); n++; };
   for (const i of [...grid.farmList]) if (onCave(grid, i % W, (i / W) | 0, 1) || onRock(grid, i % W, (i / W) | 0)) off(i);

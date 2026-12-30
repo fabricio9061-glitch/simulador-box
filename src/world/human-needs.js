@@ -5,6 +5,9 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
+import { drawnBox } from './drawn-room.js';
+import { roomToBuild } from './build-room.js?v=656';
+const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
@@ -113,7 +116,7 @@ export function wellSystem(w, grid, villages, tick) {
       if ((grid.burrows ?? []).some(b => Math.abs(b.x - x) < 2 && Math.abs(b.y - y) < 2)) by += 12;   // ni encima de una madriguera
       const score = d + by + (dy > 0 ? 0 : 3);                               // mejor delante (al sur) del almacén, en la plaza
       if (d < 3.5 || score >= best) continue;
-      if ((grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[1] - y) < 3) || !canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || oreUnder(grid, x, y) || !clearOf(grid, big, x, y)) continue;
+      if ((grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < 3 && Math.abs(q[1] - y) < 3) || !canPile(grid, x, y) || grid.tree?.[y * grid.w + x] || !openAround(grid, x, y) || rockIn(grid, x, y, [-1, 1, -2, 0]) || oreUnder(grid, x, y) || !clearOf(grid, big, x, y) || !roomToBuild(grid, x, y, WELL_ART)) continue;
       at = [x, y]; best = score;
     }
     if (!at) continue;

@@ -16,9 +16,10 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { isleAt, isleTile } from './ice-isle.js';
 import { canHut, rehome } from './housing.js';
+import { drawnBox } from './drawn-room.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=655';
+import { umiakSystem } from './umiak.js?v=656';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -70,6 +71,7 @@ function ideas(w, grid, v, rng, tick, people) {
 
 // ---- los iglús ----
 // Dónde: cerca de lo guardado, lejos del agua y con aire alrededor.
+const IGLOO = drawnBox({ kind: 'igloo' });
 function iglooSite(w, grid, v) {
   const [cx, cy] = v.center; let best = null, bs = Infinity;
   const nests = grid.critterState?.penguinNests ?? [], near = (list, x, y, r) => list.some(o => Math.hypot(o.x - x, o.y - y) < r), S = [];
@@ -77,7 +79,7 @@ function iglooSite(w, grid, v) {
   for (let y = cy - 14; y <= cy + 14; y++) for (let x = cx - 14; x <= cx + 14; x++) {
     let ok = true;
     for (let dy = -3; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) if (!grid.inside(x + dx, y + dy) || !isleTile(grid.map, (y + dy) * grid.w + x + dx) || !grid.passable(x + dx, y + dy)) ok = false;
-    if (!ok || !canHut(grid, x, y) || near(nests, x, y, 3) || S.some(([a, b, tiny]) => Math.abs(a - x) < (tiny ? 3 : 5) && Math.abs(b - y) < (tiny ? 3 : 4))) continue;
+    if (!ok || !canHut(grid, x, y, IGLOO) || near(nests, x, y, 3) || S.some(([a, b, tiny]) => Math.abs(a - x) < (tiny ? 3 : 5) && Math.abs(b - y) < (tiny ? 3 : 4))) continue;
     const s = Math.hypot(x - cx, (y - cy) * 1.2) + ((x * 7 + y * 13) % 5) * 0.4; if (s < bs) { bs = s; best = [x, y]; }
   }
   return best;
