@@ -5,6 +5,7 @@ import { tell, whoWas } from './farewell.js';
 import { kinBack } from './revive.js';
 import { forgetLoss } from './zombie.js';
 import { SPECIES } from '../data/species.js';
+import { RACES } from '../data/races.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family']);
@@ -19,7 +20,7 @@ export function leaveTown(w, e, tick) {
   for (const c in has) w.remove(e, c); w.remove(e, 'Vital');
   Object.assign(b, restBrain(b), { perched: null, buried: null, whisp: null });
   const was = { human: true, who, has, color: g.color, home: q ? [q.x, q.y, hut] : home ? [w.get(e, 'Position').x, w.get(e, 'Position').y, null] : null };
-  g.color = g.skin ?? SPECIES.human.skin[0]; return was;
+  g.color = RACES[who.race]?.skins[who.tone ?? 0] ?? g.skin ?? SPECIES.human.skin[0]; return was;
 }
 export function comeBack(w, grid, root, e, was) {
   const b = w.get(e, 'Brain'), g = w.get(e, 'Genes'), n = w.get(e, 'Needs'); g.color = was.color; w.remove(e, 'Vital');

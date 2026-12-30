@@ -11,16 +11,16 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=696';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=696';
+import { BODY } from './fight.js?v=697';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=697';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=696';
+import { foeHitting } from './struck.js?v=697';
 import { hooks } from '../world/mad.js';
-import { growUp, size, vigor } from '../world/mutant-kid.js?v=696';
-import { KIND } from './mutant-kinds.js?v=696';
+import { growUp, size, vigor } from '../world/mutant-kid.js?v=697';
+import { KIND } from './mutant-kinds.js?v=697';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=696';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=697';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -36,10 +36,11 @@ function fair(w, e, o) {
   const b = w.get(o, 'Brain'); return !!b && w.has(o, 'Health') && !w.has(o, 'Carcass') && !(b.silk?.wrap >= 1) && !b.inside && !b.inDen && !b.burrow && !b.inBoat && b.canoe == null && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mover')?.swim;
 }
 export function quarry(ctx, e, M) {
-  const { w, grid, tick } = ctx, p = at(w, e), wild = enraged(M, tick), L = M.lair, blind = KIND[kindOf(w, e)]?.front; let best = null, bd = 1e9;
+  const { w, grid, tick } = ctx, p = at(w, e), wild = enraged(M, tick), L = M.lair, blind = KIND[kindOf(w, e)]?.front, quake = KIND[kindOf(w, e)]?.quake; let best = null, bd = 1e9;
   const see = (o, q, big, person) => {
     const d = dist(p, q), home = L && Math.hypot(q.x - L[0], q.y - L[1]) < LAIR; if (d > (wild ? SIGHT : home ? 24 : PASS) || M.skip?.[o] > tick || blind && d > 2.4 && (q.x - p.x) * (p.face ?? 1) < -0.6) return;
     if (grid.lakeWet?.[Math.floor(q.y) * grid.w + Math.floor(q.x)]) return;
+    if (quake && d > 3.5 && w.has(o, 'Mover') && !w.get(o, 'Mover').path.length) return;   // casi no ve: siente los pasos, y ése está quieto
     const v = d - (person ? 4 : 0) - (big ? 1 : 0) + (KIND[kindOf(w, o)] ? 8 : 0); if (v < bd) { bd = v; best = o; }
   };
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) if (fair(w, e, o)) see(o, at(w, o), true, w.has(o, 'Person'));
