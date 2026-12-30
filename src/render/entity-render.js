@@ -269,7 +269,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (spread) for (const e of list) {
     if (typeof e === 'object' || !w.has(e, 'Species') || w.has(e, 'Structure')) continue;
     const b = w.get(e, 'Brain'); if (b?.inDen || (b?.inside && indoors(w, grid, e)) || (b?.job?.booth != null && boothed(w, e))) continue;
-    if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || gripBy(e) || gripOn(e) || b?.job?.near || b?.job?.seat || b?.job?.type === 'Contest' || (b?.nb?.egg && !b.nb.up)) continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
+    if (w.get(e, 'Mover')?.path.length || w.has(e, 'Carcass') || gripBy(e) || gripOn(e) || b?.job?.squeeze || b?.hold?.grip != null || b?.job?.near || b?.job?.seat || b?.job?.type === 'Contest' || (b?.nb?.egg && !b.nb.up)) continue;   // (el que come se queda pegado a su comida, y el cuerpo, donde cayó)
     still.push(e);
   }
   const bodyW = e => halfLong(w, e) * 2;

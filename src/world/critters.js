@@ -106,7 +106,7 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { awayStep } from './sea-giant.js';
+import { awayStep, seaBig, seaScare } from './sea-giant.js';
 import { heedDoing, heedStep } from './heed-small.js?v=752';
 import { arrivedAt } from './whisper.js?v=752';
 import { tempted, sharkBoat, boatText } from './shark-boat.js?v=752';
@@ -1908,6 +1908,7 @@ function hearAlarms(grid, rng, list, tick) {
 // Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
 function escaped(grid, rng, c, from, tick, fright = 0.6) {
   if (madOf(c, tick)) return;                                          // fuera de sí no le teme a nada
+  if (seaBig(c.k)) { if (from.k) seaScare(grid._w, grid, rng, c, from, tick); else scared(c, from.x, from.y, tick, null, fright); return; }   // la ballena, la orca y el tiburón (sea-giant.js)
   if (from.k && fright >= 0.5) attacked(c, from.x, from.y, tick, from.k); else scared(c, from.x, from.y, tick, from.k ?? null, fright);   // si fue un ataque de verdad, aprende
   if (runner(c) && from.k && fright >= 0.5) { if (c.k === 'polar') polarScare(grid, rng, c, from, tick); bolt(c, from, tick); }
   else if (c.k === 'duck') { if (!c.young && c.s !== 'under') flee(grid, rng, c, from, tick); }   // el patito se queda pegado a la madre; el zambullido sigue abajo

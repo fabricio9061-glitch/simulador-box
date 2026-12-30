@@ -178,7 +178,7 @@ export function fightBack(w, rng, tick, att, vic, o = {}) {
   }
   const own = rng() < Math.min(0.95, Math.max(0.03, will)); if (!own && cock == null) return null;
   let dmg = !own ? 0 : (male && D.male ? D.male : D.hit) * sizeF(w, vic) * (young ? 0.3 : 1) * (mom ? 1.3 : 1) * (0.6 + 0.8 * rng());
-  if (own) dmg += keen(rng, skillOf(w, vic) * (young ? 0.4 : 1), lifeF(w, vic)[1], lifeF(w, att)[1], 1, spurOf(w, vic));   // el espolonazo que da justo
+  if (own && o.pinned) dmg *= 0.5; else if (own) dmg += keen(rng, skillOf(w, vic) * (young ? 0.4 : 1), lifeF(w, vic)[1], lifeF(w, att)[1], 1, spurOf(w, vic));   // el espolonazo que da justo
   let allies = 0, champ = vic;
   if (own && D.ally && !young) for (const q of kinNear(w, vic, 4)) {           // los suyos se meten
     if (allies >= 4) break;

@@ -13,6 +13,9 @@ import { hooks, madOf, calmOf } from '../world/mad.js';
 import { at, aliveX, byKey, keyOf, idOf, youngX, provoke, standsUp, stirred, letGo, canTurn, raging, strike, TEMPER } from './temper.js';
 import { runAway } from './witness.js';
 import { felt } from '../world/felt.js';
+import { remember } from './mind.js';
+import { learnFear } from './learning.js';
+import { floatText } from '../core/fx.js';
 
 const HOLD = 150, FAR = 13, GRUDGE = 600, HUNT = 30;                      // cuánto le dura y hasta qué distancia; en los mutantes, bastante más
 const isE = x => typeof x === 'number', holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -50,6 +53,15 @@ export function struck(w, tick, x, by, frac = 0.1) {
     }
   }
   runAway(w, x, by, tick); if (isE(x)) (H.cooldown ??= {}).Hunt = Math.max(H.cooldown.Hunt ?? 0, tick + 300);
+}
+
+// Un mordisco suelto de alguien demasiado chico para pelearle (una piraña: world/piranhas.js): grita, se acuerda del lugar y sale del agua por otro lado, más rápido.
+export function nipped(w, x, by, tick, kind) {
+  const H = holder(w, x), q = at(w, by); if (!H || !aliveX(w, x) || mutant(w, x)) return; felt(x, by, q, tick);
+  if (foeHitting(w, x, tick) == null && keyOf(by) != null) H.foeHit = { k: keyOf(by), at: tick };
+  if (!isE(x)) return;                                                    // las criaturas chicas ya se asustan solas (attacked, en world/critter-mind.js)
+  H.asleep = H.resting = false; H.nextThink = tick; remember(H, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, kind); learnFear(H, kind, 0.3, tick);
+  const p = at(w, x); if (tick >= (H.ouch ?? 0)) { H.ouch = tick + 60; floatText(p.x, p.y - 1, '¡Ay!', '#ffd0a0'); }
 }
 
 // ---- en el agua ---- (los que nadan hasta la orilla: world/flood.js; el que estaba pescando o cruzando larga eso y también sale así)

@@ -7,6 +7,7 @@ import { fed } from './vitals.js';
 import { attacked, die } from './critter-mind.js';
 import { steer } from './steer.js';
 import { burst } from '../core/fx.js';
+import { nipped } from '../ai/struck.js?v=752';
 
 export const PIRANHA = 5;
 const CATFISH = 11;                                                       // el bagre también limpia lo muerto (lo demás de él, en fish-ways.js)
@@ -61,6 +62,7 @@ export function piranhaStep(grid, rng, c, tick, L) {
   return false;
 }
 function bite(w, c, v, tick) {
+  nipped(w, v.e ?? v.c, c, tick, 'piranha');                              // no se queda ahí: sale del agua (ai/struck.js)
   burst(v.x, v.y, 'splash'); fed(c, 0.12); c.ate = 'mordisco';
   if (v.c) { if (v.c._H) { v.c.vh = Math.max(0, (v.c.vh ?? 1) - 0.05); v.c.hitBy = 'pirañas'; } attacked(v.c, c.x, c.y, tick, 'piranha'); return; }
   const h = w.get(v.e, 'Health'); if (!h) return;

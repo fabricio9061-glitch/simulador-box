@@ -160,7 +160,7 @@ const OWN = {
   Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
   Wash: () => 'wash',
   Binky: (sp, j) => j.pz > 0.05 ? 'leap' : 'idle',
-  Hold: (sp, j, mv, b) => mv ? null : b.hold?.roar ? 'crow' : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
+  Hold: (sp, j, mv, b) => mv ? null : b.hold?.grip ? 'snarl' : b.hold?.roar ? 'crow' : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
 };
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).

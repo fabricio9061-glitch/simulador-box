@@ -191,7 +191,7 @@ function upkeep(w, root, tick, grid) {
     const c = v.caravan; if (!c) continue;
     const T = w.has(c.trader, 'Person') && w.has(c.trader, 'Health') && !w.has(c.trader, 'Carcass') ? w.get(c.trader, 'Brain')?.trade : null;
     if (T) continue;
-    if (!w.has(c.trader, 'Health') || w.has(c.trader, 'Carcass')) {
+    if (!w.has(c.trader, 'Person') || w.has(c.trader, 'Carcass')) {
       const u = allVillages(root).find(t => id(t) === c.to); (v.lostWay ??= {})[c.to] = tick;
       if (u && c.left) log(v, tick, `El que había ido a comerciar a ${factionOf(u).name} no volvió`);
     }

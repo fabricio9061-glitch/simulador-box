@@ -20,7 +20,9 @@ import { layEgg, rest } from '../systems/reproduction.js';
 import { burrowById, hideable, residents } from '../world/warren.js';
 import { shelterAt } from '../world/animal-life.js';
 import { threatNear, tileOf } from './senses.js';
-import { mindOf, dangerAt, remember } from './mind.js';
+import { mindOf, dangerAt, raiseAlarm, remember } from './mind.js';
+import { fightBack } from './fight.js';
+import { hooks } from '../world/mad.js';
 import { memoOf, count } from './ethology.js';
 import { die, mindOfC } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
@@ -318,18 +320,31 @@ export const SNAKE_JOBS = {
   },
 };
 
-// La boa ya agarró a la presa: se enrosca y aprieta (lo llama Hunt, en jobs/animal-jobs.js). La presa grande se le puede zafar.
+// La boa ya agarró a la presa: se enrosca y aprieta (lo llama Hunt, en jobs/animal-jobs.js).
+// La presa no se queda quieta: patalea, muerde y grita, cada vez con menos fuerza, y los suyos que la ven pueden venir a sacársela de encima. Pasa de verdad: los monos
+// capuchinos le sacaron una cría a una boa a mordiscos y tirones, en 18 segundos (Jack et al., Scientific Reports, 2020). Si a la boa le duele mucho, larga.
 export function squeeze(ctx, e, job) {
-  const { w, tick, rng } = ctx, t = job.held, h = w.get(t, 'Health'), p = w.get(e, 'Position');
+  const { w, tick, rng, grid } = ctx, t = job.held, h = w.get(t, 'Health'), p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   if (!h || h.hp <= 0 || w.has(t, 'Carcass')) { job.held = null; job.squeeze = false; return 'RUNNING'; }
   const q = w.get(t, 'Position'), tb = w.get(t, 'Brain'), m = w.get(t, 'Mover');
+  const loose = quit => {
+    job.held = null; job.squeeze = false;
+    if (tb) { tb.hold = null; tb.nextThink = tick; tb.retreat = { x: p.x, y: p.y, until: tick + 150 }; remember(tb, 'danger', p.x, p.y, tick, 1, 'boa'); }
+    if (quit) { b.retreat = { x: q.x, y: q.y, until: tick + 240 }; (b.cooldown ??= {}).Hunt = tick + 500; } count(grid, quit ? 'laBoaLarga' : 'seZafaDeLaBoa'); return 'FAIL';
+  };
   if (dist(p, q) > 1.6) { job.held = null; job.squeeze = false; return 'FAIL'; }
-  job.squeeze = true; job.label = 'Se enrosca en la presa y aprieta';
-  m.path.length = 0; m.run = false; if (tb) { tb.asleep = false; tb.hold = { until: tick + 6, label: 'La boa la tiene agarrada', score: 9 }; tb.nextThink = tick; }
+  job.squeeze = true; job.label = 'Se enrosca en la presa y aprieta'; const left = h.hp / h.max;
+  m.path.length = 0; m.run = false;
+  if (tb) { tb.asleep = false; tb.hold = { until: tick + 6, label: left > 0.6 ? 'La agarró una boa: patalea y muerde' : left > 0.25 ? 'La boa la aprieta: casi no puede respirar' : 'Ya no le quedan fuerzas', score: 9, grip: left > 0.25, face: e }; if (tb.job?.type !== 'Hold') tb.nextThink = tick; else tb.job.foe = e; }
   p.x += (q.x - p.x) * 0.3; p.y += (q.y + 0.04 - p.y) * 0.3;
-  h.hp -= h.max * 0.012; h.cause = 'boa';
-  if (tick % 10 === 0 && rng() < 0.004 * h.max * (h.hp / h.max)) { job.held = null; job.squeeze = false; if (tb) { tb.hold = null; tb.retreat = { x: p.x, y: p.y, until: tick + 150 }; remember(tb, 'danger', p.x, p.y, tick, 1, 'boa'); } count(ctx.grid, 'seZafaDeLaBoa'); return 'FAIL'; }
-  if (h.hp <= 0) count(ctx.grid, 'boaAprieta');
+  h.hp -= h.max * 0.012; h.cause = 'boa'; job.grip = (job.grip ?? 0) + 1;
+  if (h.hp <= 0) { count(grid, 'boaAprieta'); return 'RUNNING'; }
+  if (job.grip % 14 === 7 && left > 0.25 && rng() < 0.35 + left * 0.6) {   // un tirón: se retuerce y le pega con lo que tiene
+    const r = fightBack(w, rng, tick, e, t, { cornered: true, pinned: true }); count(grid, r ? 'leDaALaBoa' : 'forcejeaConLaBoa'); burst(q.x, q.y, 'dust'); if (tb) { raiseAlarm(ctx, t, p.x, p.y, 'boa'); }
+    if (r?.dead) return 'DONE'; if (r?.quit) return loose(true);
+  }
+  if (job.grip % 20 === 10) hooks.saw?.(w, grid, tick, e, t, false);       // los suyos que lo ven (ai/witness.js)
+  if (tick % 10 === 0 && rng() < 0.004 * h.max * left) return loose();     // la grande se le puede zafar
   return 'RUNNING';
 }
 

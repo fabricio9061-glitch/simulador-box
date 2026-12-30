@@ -7,7 +7,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
-import { provoke } from '../ai/temper.js';
+import { provoke, strike } from '../ai/temper.js';
 import { aName } from '../ai/mind.js';
 import { mindOfC, attacked, attend } from './critter-mind.js';
 import { logTo } from './steer.js';
@@ -69,10 +69,28 @@ function spooked(grid, c, p, id, tick, hit = false) {
     if (c.k !== 'turtle' || !c.young) { c.aw = { x: p.x, y: p.y, until: tick + (c.k === 'shark' ? 420 : 240) }; c.prey = null; c._fish = null; c.bt = null; if (['hunt', 'boat', 'feed', 'wash', 'spy', 'grab'].includes(c.s)) { c.s = 'swim'; c.t = 0; } attacked(c, p.x, p.y, tick, id); count(grid, `huyeEnElMar:${c.k}`); }
   } else if (tick - (c.awAt ?? -1e9) > 160) { c.awAt = tick; hooks.flee?.(c, { x: p.x, y: p.y, k: id, big: true }, tick); }
 }
+// A un gigante del mar le pegó otro animal, o ve a uno fuera de sí (los mutantes que nadan tienen lo suyo: seaMeet). Cómo son de verdad:
+// · La ballena franca es de las que pelean, no de las que corren: contesta con la cola, y si es la cría la que está en peligro se pone en el medio (Ford y Reeves, 2008; Pitman y otros, 2016).
+// · La orca valiente devuelve el mordisco (las marcas de dientes que llevan casi todas se las hacen entre ellas); la que tiene cría, la miedosa y la herida se van.
+// · El tiburón se va lejos.
+export const seaBig = k => k === 'whale' || k === 'orca' || k === 'shark';
+export function seaScare(w, grid, rng, c, from, tick) {
+  const x = w && c.foeHit ? foeHitting(w, c, tick) : null, q = x == null ? null : typeof x === 'number' ? w.get(x, 'Position') : x;
+  if (c.s === 'beached' || (c.z ?? 0) > 0.1) return;
+  if (x != null) for (const o of [c, c.young && c.mom && !c.mom.gone ? c.mom : null]) {   // ella, o su madre si está al lado
+    if (!o || o.young || o.mad || o.s === 'beached' || o.k === 'shark' || tick < (o.awAt ?? -1e9) + 45 || (o.vh ?? 1) < 0.4 || gap(o, q) > 4.2 * (o.sz ?? 1)) continue;
+    const m = mindOfC(o), kid = o !== c, own = kid || (grid.critters ?? []).some(k => k.mom === o && k.young && !k.gone); if (o.k === 'orca' ? !kid && (own || m.bold <= 0.45) : !kid && rng() > 0.45 + 0.5 * m.bold) continue;
+    o.awAt = tick; o.aw = null; o.face = q.x > o.x ? 1 : -1; if (o.k === 'whale') { o.s = 'slap'; o.t = 60; }
+    strike(w, grid, rng, tick, o, x, { why: 'dolor', v: 1, dmg: (o.k === 'whale' ? 40 : 28) * (0.6 + 0.7 * rng()) * (o.sz ?? 1), foe: x.e ?? x });
+    floatText(o.x, o.y - 0.8, o.k === 'whale' ? '¡Coletazo!' : '¡Ñac!', '#cfe8ff'); count(grid, `${kid ? 'madreDefiendeEnElMar' : 'contestaEnElMar'}:${o.k}`); if (o === c) return;
+  }
+  spooked(grid, c, from, from.k ?? null, tick, x != null && c.k !== 'orca');
+}
 // Un paso del que se escapa. Devuelve false cuando ya se le pasó.
 export function awayStep(grid, c, tick) {
   const W = c.aw; if (!W) return false; if (!(tick < W.until) || !seaWetAt(grid, c.x, c.y) || c.s === 'beached' || c.z > 0.1) { c.aw = null; return false; }
   const wet = (x, y) => seaWetAt(grid, x, y);
+  if (c.s === 'slap' && c.t > 0) return false;                            // primero termina el coletazo
   if (W.tx == null || tick >= W.next || Math.hypot(W.tx - c.x, W.ty - c.y) < 0.8) {
     W.next = tick + 45; let best = null, bs = -1e9;
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a); let r = 0; while (r < 6 && wet(c.x + dx * (r + 1), c.y + dy * (r + 1))) r++; if (!r) continue; const x = c.x + dx * r, y = c.y + dy * r, s = Math.hypot(x - W.x, y - W.y) + r * 0.5 + (dx * (c.hx ?? 1) + dy * (c.hy ?? 0)) * 1.2; if (s > bs) { bs = s; best = [x, y]; } }
