@@ -13,7 +13,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyStage } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=739';
+import { YEAR } from '../core/calendar.js?v=740';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
