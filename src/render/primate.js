@@ -9,11 +9,11 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { gripBy, gripOn } from '../world/clinch.js?v=701';
-import { eyeInk } from './hurt-now.js?v=701';
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=701';
-import { bake, now, blink, frac } from './rig-kit.js?v=701';
-import { lookOf } from './bodies.js?v=701';
+import { gripBy, gripOn } from '../world/clinch.js?v=702';
+import { eyeInk } from './hurt-now.js?v=702';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=702';
+import { hugs, bake, now, blink, frac } from './rig-kit.js?v=702';
+import { lookOf } from './bodies.js?v=702';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
@@ -111,6 +111,7 @@ export function monkeyBody(c, s, t) {
   const W = 36, H = 40, ox = 18, oy = 28;
   const fruit = s.fruit && reach ? reach[3] : null;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (c.crack != null ? 'n' : '') + (fruit ? 'f' + s.fruit + Math.round(fruit[0]) + ',' + Math.round(fruit[1]) : '');
+  hugs(G1?.who);
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => {
     if (c.crack != null) { const S = B.legs[3], N = B.legs[2]; R(Math.round(N.fx), Math.round(N.fy) - 1, 2, 2, '#a86a34'); R(Math.round(S.fx) - 1, Math.round(S.fy) - 2, 3, 2, '#9aa0a8'); px(Math.round(S.fx), Math.round(S.fy) - 3, '#c4c9d0'); }   // la piedra y el fruto
     if (fruit) { const L = B.legs[3], x = Math.round(L.fx), y = Math.round(L.fy - 2); held(s.fruit, x, y); }   // la fruta en la mano

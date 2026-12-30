@@ -11,12 +11,12 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { joltPose, takeBlow } from './gestures.js?v=701';
-import { hurt, badLeg } from './hurt-now.js?v=701';
-import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=701';
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=701';
-import { hueShadeHex } from './pixel-light.js?v=701';
-import { flesh, limb, voval } from './flesh.js?v=701';
+import { joltPose, takeBlow } from './gestures.js?v=702';
+import { hurt, badLeg } from './hurt-now.js?v=702';
+import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=702';
+import { R, px, line, oval, origin, clamp, frac, PI, foreground } from './rig-kit.js?v=702';
+import { hueShadeHex } from './pixel-light.js?v=702';
+import { flesh, limb, voval } from './flesh.js?v=702';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -251,7 +251,7 @@ function legPaint(B, P, L, J, near, bare = false) {
 // El cuerpo entero. ox, oy: dónde cae el punto de apoyo en el lienzo. head(B, P, x, y, a): dibuja la cabeza.
 export function paintBody(B, P, ox, oy, extra) {
   origin(ox, oy);
-  const near = [], far = [], zed = hurt();
+  const near = [], far = [], zed = hurt(), fore = (i, bare) => { const go = () => legPaint(B, P, B.legs[i], P.legs[i], true, bare); if (P.legs[i].front) foreground(go); else go(); };   // la mano de este lado y la cabeza pasan por delante del que tiene agarrado (embrace.js)
   B.legs.forEach((L, i) => (P.legs[i].near ? near : far).push(i));
   for (const i of far) legPaint(B, P, B.legs[i], P.legs[i], false);
   // la cola
@@ -265,14 +265,14 @@ export function paintBody(B, P, ox, oy, extra) {
   flesh([[B.spine[3][0] - 1, B.spine[3][1], P.r[3] * 0.85], [B.nb[0], B.nb[1], P.neckR], [H[0], H[1], P.neckR * 0.9]], P.neckCol ? { ...P.col, ...P.neckCol, ...(P.neckCol.hackle && P.sex === 'M' ? { base: P.col.hackleC ?? P.col.base } : null) } : P.col, { fur: P.fur, u: 31 });
   const arms = P.giant ? near.filter(i => P.legs[i].front && i !== B.strike) : null;   // el brazo de un gigante sale por encima de la melena (coloso-body.js)
   if (zed) flank(B, P, S);
-  for (const i of near) if (i !== B.strike && !arms?.includes(i)) legPaint(B, P, B.legs[i], P.legs[i], true, zed?.bone && i === badLeg(P));
+  for (const i of near) if (i !== B.strike && !arms?.includes(i)) fore(i, zed?.bone && i === badLeg(P));
   if (front) tail(B, P);                                                  // durmiendo: la cola enroscada por delante
   extra?.over?.();
-  if (arms) for (const i of arms) legPaint(B, P, B.legs[i], P.legs[i], true);
+  if (arms) for (const i of arms) fore(i);
   if (zed) wounds(B, P);
-  P.head(B, P, H[0], H[1], B.ha);
+  foreground(() => P.head(B, P, H[0], H[1], B.ha));
   if (zed) face(B, P, H[0], H[1], B.ha);
-  if (B.strike != null) legPaint(B, P, B.legs[B.strike], P.legs[B.strike], true);   // la mano que pega va por delante de la cara
+  if (B.strike != null) fore(B.strike);   // la mano que pega va por delante de la cara
   origin(0, 0);
 }
 

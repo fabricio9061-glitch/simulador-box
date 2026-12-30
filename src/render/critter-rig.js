@@ -8,42 +8,43 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
-import { flinch, JOINTED } from './flinch.js?v=701';
-import { jolt } from './body.js?v=701';
-import { applyWrithe, paintedH } from './writhe.js?v=701';
-import { wetCoat } from './birth-art.js?v=701';
-import { motion, recall } from './rig-kit.js?v=701';
-import { holdPose, posed } from './pose.js?v=701';
-import { charred } from './burning.js?v=701';
-import { marked } from './marks.js?v=701';
-import { hurting, hurtOf } from './hurt-now.js?v=701';
-import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=701';
-import { monkeyBody } from './primate.js?v=701';
-import { monkeyBaby } from './monkey-baby.js?v=701';
-import { anteaterBaby } from './anteater-baby.js?v=701';
-import { nestling } from './young.js?v=701';
-import { anteaterDraw } from './rig-beasts.js?v=701';
-import { frogBody, crabBody } from './shore-bodies.js?v=701';
-import { scorpionBody } from './scorpion-body.js?v=701';
-import { chameleonBody } from './chameleon-body.js?v=701';
-import { lizardBody } from './lizard-body.js?v=701';
-import { hedgehogBody } from './hedgehog-body.js?v=701';
-import { moleBody } from './mole-body.js?v=701';
-import { turtleBody } from './sea-turtle.js?v=701';
-import { tortoiseBody } from './tortoise-body.js?v=701';
-import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=701';
-import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=701';
-import { heronDraw } from './rig-heron.js?v=701';
-import { parrotBody, toucanBody } from './jungle-birds-body.js?v=701';
-import { slothBody } from './sloth-body.js?v=701';
-import { coralBody } from './coral-body.js?v=701';
-import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=701';
-import { octopusBody } from './octopus-body.js?v=701';
-import { camazotzBody } from './camazotz-body.js?v=701';
-import { krakenBody } from './kraken-body.js?v=701';
-import { dragonBody } from './dragon-body.js?v=701';
-import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=701';
-import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=701';
+import { flinch, JOINTED } from './flinch.js?v=702';
+import { overlay } from './embrace.js?v=702';
+import { jolt } from './body.js?v=702';
+import { applyWrithe, paintedH } from './writhe.js?v=702';
+import { wetCoat } from './birth-art.js?v=702';
+import { motion, recall } from './rig-kit.js?v=702';
+import { holdPose, posed } from './pose.js?v=702';
+import { charred } from './burning.js?v=702';
+import { marked } from './marks.js?v=702';
+import { hurting, hurtOf } from './hurt-now.js?v=702';
+import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=702';
+import { monkeyBody } from './primate.js?v=702';
+import { monkeyBaby } from './monkey-baby.js?v=702';
+import { anteaterBaby } from './anteater-baby.js?v=702';
+import { nestling } from './young.js?v=702';
+import { anteaterDraw } from './rig-beasts.js?v=702';
+import { frogBody, crabBody } from './shore-bodies.js?v=702';
+import { scorpionBody } from './scorpion-body.js?v=702';
+import { chameleonBody } from './chameleon-body.js?v=702';
+import { lizardBody } from './lizard-body.js?v=702';
+import { hedgehogBody } from './hedgehog-body.js?v=702';
+import { moleBody } from './mole-body.js?v=702';
+import { turtleBody } from './sea-turtle.js?v=702';
+import { tortoiseBody } from './tortoise-body.js?v=702';
+import { fishDraw, sharkDraw, orcaDraw, chickDraw, babyDraw } from './rig-water.js?v=702';
+import { jaguarBody, caimanBody, anteaterBody } from './bodies.js?v=702';
+import { heronDraw } from './rig-heron.js?v=702';
+import { parrotBody, toucanBody } from './jungle-birds-body.js?v=702';
+import { slothBody } from './sloth-body.js?v=702';
+import { coralBody } from './coral-body.js?v=702';
+import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=702';
+import { octopusBody } from './octopus-body.js?v=702';
+import { camazotzBody } from './camazotz-body.js?v=702';
+import { krakenBody } from './kraken-body.js?v=702';
+import { dragonBody } from './dragon-body.js?v=702';
+import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=702';
+import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=702';
 
 const DRAW = { camazotz: camazotzBody, dragon: dragonBody, octopus: octopusBody, kraken: krakenBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, chameleon: chameleonBody, lizard: lizardBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -103,7 +104,7 @@ export function putSunk(ctx, r, x, y, S, face, cut) {
 // sear.sink: cuántos píxeles de pantalla está hundido (wade.js): de la superficie para abajo se lo ve apagado.
 // sear.fit: el ataque del Mutágeno (writhe.js): { W, h }, se da vuelta sobre el lomo y patalea.
 // sear.sick: con la peste (0 a 1): baja la cabeza (droop) y tiembla (shake), critters.js.
-export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0, fit: null };
+export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0, fit: null, e: null };   // e: el número del que se está dibujando
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
   if (sear.sink && !cut) { cut = r.img.height - r.ay - 1 + Math.round(sear.sink / S * (r.k ?? 1)); if (cut > 0) { tilt = 0; putSunk(ctx, r, x, y, S, face, cut); } else cut = 0; }
   S /= r.k ?? 1; if (sear.shake) x += sear.shake * S; if (sear.droop && !cut) tilt += sear.droop;
@@ -114,10 +115,11 @@ export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); applyWrithe(ctx, sear.fit, paintedH(sear.who, r.img, r.ay + 1) * S, S * (r.k ?? 1));
     ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh); ctx.restore(); return;
   }
-  if (face >= 0 && !tilt) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }
+  const who = sear.e, F = cut || who == null ? null : r.img.front;                      // tiene a uno abrazado: el brazo de este lado va después del otro (embrace.js)
+  if (face >= 0 && !tilt) { const a = [Math.round(x - (r.ax + 1) * S), top, dw, dh]; ctx.drawImage(img, 0, 0, w, h, ...a); if (F) overlay(ctx, who, img, F, a, performance.now()); return; }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y));
   if (face < 0) ctx.scale(-1, 1);
   if (tilt) ctx.rotate(tilt);
-  ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh);
+  const a = [Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh]; ctx.drawImage(img, 0, 0, w, h, ...a); if (F) overlay(ctx, who, img, F, a, performance.now());
   ctx.restore();
 }
