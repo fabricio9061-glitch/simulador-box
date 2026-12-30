@@ -1,16 +1,16 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { birdWeather } from './avian.js?v=749';
-import { newBody, stepBody, paintBody, bodyKey, mix as blend } from './body.js?v=749';
-import { babyScaled } from './young.js?v=749';
-import { deadDef } from './beasts.js?v=749';
-import { lookOf } from './bodies.js?v=749';
+import { birdWeather } from './avian.js?v=750';
+import { newBody, stepBody, paintBody, bodyKey, mix as blend } from './body.js?v=750';
+import { babyScaled } from './young.js?v=750';
+import { deadDef } from './beasts.js?v=750';
+import { lookOf } from './bodies.js?v=750';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=749';
-import { foePoints, nowTick } from './jaguar-acts.js?v=749';
-import { flesh, limb, voval } from './flesh.js?v=749';
-import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=749';
-import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=749';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=750';
+import { foePoints, nowTick } from './jaguar-acts.js?v=750';
+import { flesh, limb, voval } from './flesh.js?v=750';
+import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=750';
+import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=750';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
