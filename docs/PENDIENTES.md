@@ -43,7 +43,7 @@
 
 - **El Atomosaurio en dos patas y los mutantes que nadan (v666 y v667), publicado; lo que no se probó:** un celular de verdad. Medido 3 días en las islas 11 y 2026: cada uno se metió solo al mar una vez. Cada cuánto (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
 
-- **Al que atacan se defiende o escapa (v668; de noche y en el agua, v689), publicado; lo que no se probó:** un celular de verdad; la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes, `AGUA=1` en el mar, `NOCHE=1` de noche).
+- **Al que atacan se defiende o escapa (v668; de noche y en el agua, v690), publicado; lo que no se probó:** un celular de verdad; la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes, `AGUA=1` en el mar, `NOCHE=1` de noche).
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila), el Atomosaurio (lagartija), el Kraken (pulpo), Sobek (cocodrilo), Aracne (araña) y el Lobizón (lobo) están hechos, los seis agresivos.
   1. **Los otros cuatro** ya están aprobados: van arriba, en «Los seis mutantes nuevos».
