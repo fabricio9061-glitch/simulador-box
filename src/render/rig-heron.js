@@ -5,10 +5,7 @@
 import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=733';
 import { flesh, voval, limb } from './flesh.js?v=733';
 import { wingFold, wingOpen } from './feathers.js?v=733';
-<<<<<<< HEAD
 import { birdWeather } from './avian.js?v=733';
-=======
->>>>>>> origin/main
 
 const GL = '#b9c1cb', W = '#f2f1ea', K = '#2a2c36', Y = '#e8b640', YD = '#b9862a', L = '#8a7a58', LD = '#5e5444';
 const BODY = { base: '#a3adb9', back: '#8b96a4', belly: '#dfe2e4', bellyAt: 0.45 }, NECK = { base: W, back: '#d9dad6', belly: '#ffffff', backAt: -0.55 };
