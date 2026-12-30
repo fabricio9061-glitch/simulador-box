@@ -21,6 +21,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
+import { axolotlThought } from '../world/axolotls.js?v=709';
 import { octopusThought } from '../world/octopus.js?v=709';
 import { camazotzThought } from '../world/camazotz.js?v=709';
 import { krakenThought } from '../world/kraken.js?v=709';
@@ -308,6 +309,7 @@ export function wildThought(c, tick) {
       if (c.s === 'hunt') return c.prey?.c?.k === 'pfish' ? 'Un coletazo, y a comer los que queden mareados.' : 'No la dejen llegar al hielo.';
       return c.young && c.mom ? 'Voy pegada a mamá.' : '';
     case 'seaotter': return seaOtterThought(c, tick);
+    case 'axolotl': return axolotlThought(c, tick);
     case 'octopus': return octopusThought(c, tick);
     case 'camazotz': return camazotzThought(c, tick);
     case 'kraken': return krakenThought(c, tick);

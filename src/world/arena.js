@@ -508,7 +508,7 @@ function run(ctx, f, p) {
 function pose(ctx, f, job, close) {
   const { tick } = ctx; if (f.how === 'stuck') { f.c.s = f.c.k === 'pfish' ? 'flop' : 'beached'; return; } if (free(f)) return;
   { const K = f.c && kinOf(f); if (K?.s) { const hit = Math.abs(tick - (f.c.hitAt ?? -99)) < 5; f.c.s = K.s[close || hit ? 1 : 0]; f.c.spo = !K.bug && (close || hit) ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.ox = 0; return; } }
-  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : f.c.k === 'octopus' || f.c.k === 'seaotter' ? 'land' : 'walk'; f.c.ox = 0; return; }   // el envión lo pone el dibujo (render/gestures.js)
+  if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : f.c.k === 'octopus' || f.c.k === 'axolotl' || f.c.k === 'seaotter' ? 'land' : 'walk'; f.c.ox = 0; return; }   // el envión lo pone el dibujo (render/gestures.js)
   if (f.shot) return;
   if (f.zed) { job.act = null; return; }
   job.act = !close || !f.arm ? null : f.arm === 'fists' ? 'guard' : f.X ? f.X.act : f.arm === 'thrust' ? 'thrust' : FOLK[f.unit]?.axe ? 'chop' : 'slash';

@@ -16,6 +16,7 @@ const WAY = {
   scorpion: c => (c.s === 'under' ? null : { s: 'rear' }),
   crab: () => ({ s: 'chase' }),
   penguin: (c, h, tick) => ({ squawk: tick + 9, slide: 0, ...(c.s === 'sleep' || c.s === 'feed' ? { s: 'walk' } : null) }),
+  axolotl: c => (c.s === 'flee' ? null : { s: 'swim' }),                    // da un coletazo
   octopus: (c, h) => (c.s === 'leap' || c.s === 'flee' ? null : { s: h.u < 4 ? 'still' : 'leap' }),   // junta los brazos de golpe y después los abre
   duck: c => (c.flock || c.s === 'fly' || c.s === 'under' ? null : { spo: c.spo ?? { st: 'hurt' }, ...(c.s === 'sleep' || c.s === 'rest' || c.s === 'dabble' ? { s: 'walk' } : null) }),
   heron: (c, h) => (h.k > 0.6 && c.s !== 'roost' ? { s: 'fly' } : null),

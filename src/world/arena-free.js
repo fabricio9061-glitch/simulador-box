@@ -16,17 +16,17 @@ import { KIN, kinOf } from './arena-kin.js?v=709';
 const SWIM = {
   shark: { a: 0.7, run: 0.105, turn: 0.13, every: 28 }, orca: { a: 1.05, run: 0.115, turn: 0.11, every: 36 }, whale: { a: 2.1, run: 0.05, turn: 0.03, every: 45 },
   seal: { a: 0.36, run: 0.1, turn: 0.22, every: 22 }, penguin: { a: 0.16, run: 0.11, turn: 0.28, every: 18 }, caiman: { a: 0.62, run: 0.075, turn: 0.13, every: 30 },
-  seaotter: { a: 0.24, run: 0.07, turn: 0.25, every: 20 }, octopus: { a: 0.18, run: 0.06, turn: 0.3, every: 24 },
+  seaotter: { a: 0.24, run: 0.07, turn: 0.25, every: 20 }, axolotl: { a: 0.12, run: 0.04, turn: 0.25, every: 24 }, octopus: { a: 0.18, run: 0.06, turn: 0.3, every: 24 },
 };
 // high: a qué altura da vueltas · pace: lo que cansa cada bajada
 const FLY = {
   eagle: { a: 0.2, run: 0.15, turn: 0.17, every: 40, high: 2, puff: 0.05 }, owl: { a: 0.17, run: 0.12, turn: 0.2, every: 38, high: 1.6, puff: 0.05 }, vulture: { a: 0.22, run: 0.11, turn: 0.14, every: 48, high: 2, puff: 0.06 },
   heron: { a: 0.2, run: 0.09, turn: 0.15, every: 42, high: 1.4, puff: 0.08 }, parrot: { a: 0.13, run: 0.12, turn: 0.24, every: 34, high: 1.5, puff: 0.06 }, toucan: { a: 0.12, run: 0.1, turn: 0.22, every: 36, high: 1.4, puff: 0.07 },
 };
-const ASHORE = { shark: 0.004, orca: 0.004, whale: 0.002, octopus: 0.012, seaotter: 0.035 };   // lo que se mueven en tierra
+const ASHORE = { shark: 0.004, orca: 0.004, whale: 0.002, axolotl: 0.006, octopus: 0.012, seaotter: 0.035 };   // lo que se mueven en tierra
 const STUCK = new Set(['shark', 'orca', 'whale']), CLINGS = new Set(['eagle', 'owl', 'caiman', 'octopus']);
 export const SEAGOING = new Set(['shark', 'orca', 'whale', 'octopus', 'seaotter', ...Object.keys(KIN).filter(k => KIN[k].sea)]);              // los que solo valen algo en el agua (para la pantalla de armar la pelea)
-const GASP = { shark: 2400, octopus: 2600, orca: 4500, whale: 4500 };       // los pasos que aguantan fuera del agua
+const GASP = { shark: 2400, axolotl: 2600, octopus: 2600, orca: 4500, whale: 4500 };       // los pasos que aguantan fuera del agua
 export const LOW = 0.75;                                                    // hasta esta altura lo alcanza uno parado en el suelo
 const MUTANTS = new Set(['sobek', 'atomo', 'coloso', 'aracne', 'lobizon', 'engendro', 'socavon']);                               // en el agua pegan igual que en tierra (ai/mutant-swim.js)
 const EDGE = 5, FEET = 0.35, PI = Math.PI;
