@@ -10,7 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
-import { KIN, kinOf } from './arena-kin.js?v=662';
+import { KIN, kinOf } from './arena-kin.js?v=663';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {

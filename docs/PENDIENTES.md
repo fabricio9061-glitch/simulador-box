@@ -4,7 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
-- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) **Falta:** guerreros de cada raza con sus armas y los mutantes en la lista ("Faltan otras razas con armas características y faltan mutantes"). (3) **Falta:** que la Divinidad entera ande en la pelea ("Deberia poder usar la divinidad en el simulador de batallas"): hoy Susurro, Revivir, Peste, Zombie, Inmunidad, Mutágeno y Nave nodriza dicen que ahí no se puede.
+- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 

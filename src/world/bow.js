@@ -8,7 +8,7 @@
 // · Net { uses }: en la orilla saca el doble de peces que la caña.
 import { countOf, take } from '../entities/inventory.js';
 import { floatText, burst } from '../core/fx.js';
-import { tally } from './brawl.js?v=662';
+import { tally } from './brawl.js?v=663';
 
 export const KNIFE_USES = 25, BOW_USES = 45, NET_USES = 14, ROD_USES = 20, QUIVER = 8, RANGE = 6.2;
 export const bowReady = (w, e) => { const b = w.get(e, 'Bow'); return !!b && b.uses > 0 && b.arrows > 0; };
@@ -107,7 +107,7 @@ export function shotLands(ctx, e, job, tx, ty) {
     let x = tx, y = ty - 0.25;
     if (!S.hit) { const d = Math.hypot(tx - p.x, ty - p.y) || 1, over = 0.7 + rng() * 1.1, side = (rng() - 0.5) * 1.2; x = tx + (tx - p.x) / d * over - (ty - p.y) / d * side; y = ty + (ty - p.y) / d * over + (tx - p.x) / d * side; }
     const x0 = p.x + p.face * 0.35, y0 = p.y - 0.45, T = Math.max(2, Math.round(Math.hypot(x - x0, y - y0) / SPEED));
-    (grid.arrows ??= []).push({ x0, y0, x1: x, y1: y, at: tick, T, miss: !S.hit, until: tick + T + (S.hit ? 0 : STUCK) }); if (grid.arrows.length > 60) grid.arrows.shift();
+    (grid.arrows ??= []).push({ x0, y0, x1: x, y1: y, at: tick, T, miss: !S.hit, until: tick + T + (S.hit ? 0 : STUCK) }); if (grid.arrows.length > (grid.arena ? 400 : 60)) grid.arrows.shift();
     S.land = tick + T; floatText(p.x, p.y - 1, '¡Fsss!');
     if (b.uses <= 0) w.remove(e, 'Bow');                                  // se cortó la cuerda o se partió la madera
   }

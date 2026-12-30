@@ -1,5 +1,5 @@
 // Dar una mano en una obra, ir a una reunión y hacer las paces. Cuándo le nace a cada uno: world/together.js.
-import { peaceWith } from '../../world/whisper.js?v=662';
+import { peaceWith } from '../../world/whisper.js?v=663';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -7,8 +7,8 @@ import { floatText, burst } from '../../core/fx.js';
 import { put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { practice } from '../../world/skills.js';
-import { foodOn, gap, humOf, tally } from '../../world/brawl.js?v=662';
-import { siteOf, lendTo, gaveHand, sorryFor, forgives, reconcile } from '../../world/together.js?v=662';
+import { foodOn, gap, humOf, tally } from '../../world/brawl.js?v=663';
+import { siteOf, lendTo, gaveHand, sorryFor, forgives, reconcile } from '../../world/together.js?v=663';
 
 const TPD = TICKS_PER_DAY;
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;
