@@ -218,6 +218,21 @@ function weave(ctx, f, foes, p, T) {
   if (!best) return false; f.silk = { t: best, at: tick }; f.spot = null; f.tired = Math.min(1, f.tired + 0.02); return true;
 }
 
+// El Lobizón: al que está a unos pasos le salta encima y lo voltea; de los que tenga alrededor cae sobre el que esté más metido entre los suyos.
+const JUMP = { near: 1.9, far: 5.4, n: 9, every: 46 };
+function pounce(ctx, f, foes, p, T) {
+  const { w, tick, rng, A } = ctx, job = w.get(f.e, 'Brain').job, J = f.jump; if (A.sea) return false;
+  if (J) {
+    const u = (tick - J.at) / JUMP.n; f.wx = f.wy = 0; job.act = 'leap'; if (u < 1) { f.kx = J.vx; f.ky = J.vy; job.pz = Math.sin(u * Math.PI) * 0.85; return true; }
+    f.jump = null; job.pz = 0; job.act = null; f.kx = f.ky = 0; job.hitAt = tick; f.next = tick + 8; f.jumpAt = tick + JUMP.every + Math.floor(rng() * 24); burst(p.x, p.y + 0.2, 'dust', rng);
+    for (const o of ctx.crowd.within(p, 1.5, f.side)) { const q = T.at(w, o); if (o.dead || (o.c?.z ?? 0) > 1 || T.gap(p, q) - o.a > 0.95) continue; T.strike(ctx, f, o, f.hit * (o === J.t ? 1 : 0.4) * T.hide(f, o), 0.25); if (!o.dead && o.max < 420) o.stun = Math.max(o.stun, tick + (o === J.t ? 22 : 10)); }
+    return true;
+  }
+  if (tick < (f.jumpAt ??= tick + 6) || f.land >= 0 || f.tired > 0.92 || f.stun > tick) return false;
+  let best = null, bs = 0; for (const o of ctx.crowd.within(p, JUMP.far, f.side)) { if (o.dead || (o.c?.z ?? 0) > 0.8) continue; const q = T.at(w, o), d = T.gap(p, q); if (d < JUMP.near) continue; let v = 2 - d * 0.1; for (const z of ctx.crowd.within(q, 1.1, f.side)) if (!z.dead) v++; if (v > bs) { bs = v; best = o; } }
+  if (!best) return false; const q = T.at(w, best), d = T.gap(p, q), k = Math.max(0, d - 0.7) / d / JUMP.n; f.jump = { t: best, at: tick, vx: (q.x - p.x) * k, vy: (q.y - p.y) * k }; p.face = q.x > p.x ? 1 : -1; f.spot = null; f.tired = Math.min(1, f.tired + 0.02); return true;
+}
+
 const worn = k => (ctx, f, by, dmg) => dmg * k;                             // lo que frena la ropa de pelea de cada uno: los nuestros llevan casco y escudo
 const thick = (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.42);       // el cuero de un mutante
 const shell = k => (ctx, f, by, dmg, far) => { f.shut = ctx.tick + 14; return far || by.max > f.max * 5 ? dmg * Math.min(1, k * 1.8) : dmg * k; };   // a uno enorme el caparazón lo frena menos
@@ -232,7 +247,7 @@ export const KIN = {
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
   sobek: { hit: 135, guard: thick, every: 32, act: lash, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead && !f.grip && ctx.tick >= (f.gripAt ?? 0) && roll(ctx, t.max < 420 ? 0.6 : 0.3)) f.grip = { t, at: ctx.tick }; } },
-  aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
+  lobizon: { hit: 85, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 15, act: pounce, steady: 0.12, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 1.15; } }, aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
   // ---- criaturas ----

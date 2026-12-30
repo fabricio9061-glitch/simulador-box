@@ -81,6 +81,7 @@ import { struckScores } from './struck.js?v=687';
 import { colosoScores } from './coloso.js?v=687';
 import { atomoScores } from './atomo.js?v=687';
 import { sobekScores } from './sobek.js?v=687';
+import { lobizonScores } from './lobizon.js?v=687';
 import { aracneScores } from './aracne.js?v=687';
 import { bigfootScores } from './bigfoot.js?v=687';
 import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=687';
@@ -266,6 +267,7 @@ function options(ctx, e) {
   }
   sickScores(ctx, e, o);                                          // con la peste: lo que deja de hacer cada uno (world/sick-ways.js)
   if (w.get(e, 'Species').id === 'coloso') colosoScores(ctx, e, o);       // el gorila que mutó (ai/coloso.js)
+  if (w.get(e, 'Species').id === 'lobizon') lobizonScores(ctx, e, o);       // el lobo que mutó (ai/lobizon.js)
   if (w.get(e, 'Species').id === 'aracne') aracneScores(ctx, e, o);       // la araña que mutó (ai/aracne.js)
   if (w.get(e, 'Species').id === 'sobek') sobekScores(ctx, e, o);         // el cocodrilo que mutó (ai/sobek.js)
   if (w.get(e, 'Species').id === 'atomo') atomoScores(ctx, e, o);         // la lagartija que mutó (ai/atomo.js)
