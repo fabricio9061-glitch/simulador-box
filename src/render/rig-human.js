@@ -921,7 +921,8 @@ function fists(P, B, shX, shY, act, work) {
   const u = act !== 'punch' ? 0 : work < 0.3 ? -(work / 0.3) * 3 : work < 0.45 ? -3 + (work - 0.3) / 0.15 * 7 : work < 0.6 ? 4 : 4 * (1 - (work - 0.6) / 0.4), up = u > 0 ? -u * 0.3 : 0;
   const by = act === 'guard' ? Math.round(Math.sin(work * 2 * PI) * 0.7) : 0;
   armTo(P, B, shX, shY + 1, shX + 4, shY - 1 - by, -1);
-  armTo(P, B, shX, shY + 1, shX + 4.5 + u, shY + 1 + up + by); hand(P, shX + 5 + u, shY + 1 + up + by);
+  const x = Math.min(4.5 + u, B.arm * 1.2);                                 // hasta donde le da el brazo: el de un chico o un enano es más corto
+  armTo(P, B, shX, shY + 1, shX + x, shY + 1 + up + by); hand(P, shX + x + 0.5, shY + 1 + up + by);
 }
 // Habla para que lo escuchen: una mano abierta que sube y baja acompañando lo que dice; de a ratos, las dos.
 function speaking(P, B, shX, shY, work) {
