@@ -4,6 +4,7 @@
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { WEAPONS } from './military.js';
+import { raceArm } from './race-army.js?v=672';
 
 export const SHIELD = { cost: { wood: 2, hide: 1 }, lasts: 130 };          // lasts: cuánto daño para antes de partirse
 const THROUGH = 0.15;                                                      // lo que igual le llega al brazo
@@ -11,7 +12,7 @@ export const blockOdds = s => Math.min(0.75, 0.4 + s.xp / 350);
 
 // Le tiran un golpe o una flecha a t desde donde está `from`. Devuelve cuánto daño le llega de verdad.
 export function guardHit(w, t, from, dmg, tick, rng = Math.random) {
-  const g = typeof t === 'number' && !w.has(t, 'Soldier') ? w.get(t, 'Brain')?.gear : null; if (g?.k === 'escudo' && dmg > 0) return hideShield(w, t, from, dmg, tick, rng, g);
+  const g = typeof t === 'number' && !(w.get(t, 'Soldier')?.shield > 0) ? w.get(t, 'Brain')?.gear : null; if (g?.k === 'escudo' && dmg > 0) return hideShield(w, t, from, dmg, tick, rng, g);
   const s = typeof t === 'number' && w.get(t, 'Soldier'), b = s && w.get(t, 'Brain');
   if (!(s?.shield > 0) || !(dmg > 0) || !b || b.asleep || b.inside || b.job?.type === 'Flee') return dmg;
   const p = w.get(t, 'Position'), dx = from.x - p.x;
@@ -30,6 +31,7 @@ function hideShield(w, t, from, dmg, tick, rng, g) {
 
 // Lo próximo que le falta a un soldado y que hoy se puede hacer con lo del almacén: { what, cost, at } o null.
 export function nextArm(w, e, village) {
+  if (village?.race) return raceArm(w, e, village);
   const s = w.get(e, 'Soldier'), st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null; if (!s || !store) return null;
   const up = b => b != null && w.has(b, 'Structure'), can = cost => Object.entries(cost).every(([k, n]) => countOf(store, k) >= n);
   if (!s.weapon) return up(village?.barracks) && can(WEAPONS.lanza.cost) ? { what: 'lanza', cost: WEAPONS.lanza.cost, at: village.barracks } : null;
