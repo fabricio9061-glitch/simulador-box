@@ -2,13 +2,13 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { tr } from '../core/lang.js?v=747';
-import { TILE } from './terrain-render.js?v=747';
-import { cada } from '../data/snake-kinds.js?v=747';
+import { tr } from '../core/lang.js?v=748';
+import { TILE } from './terrain-render.js?v=748';
+import { cada } from '../data/snake-kinds.js?v=748';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=747';
+import { mindIcon } from './mind-icons.js?v=748';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
@@ -158,12 +158,12 @@ export function drawMindPins(ctx, cam, done = true) {
 const nameOf = k => SPECIES[k]?.name.toLowerCase() ?? OTHER[k] ?? (k === 'human' ? 'aldeano' : k);
 const who = k => (k ? `: ${nameOf(k)}` : '');
 
-// Cartelitos de madera (v744), chicos: el marco de tabla de los menús en 1 px, adentro oscuro, el dibujo a un punto por píxel y el texto.
+// Cartelitos (v744), chicos: la línea dorada de los menús en 1 px, adentro oscuro, el dibujo a un punto por píxel y el texto.
 // Una puntita baja hasta el lugar, donde queda un punto de luz del color del recuerdo. Los de «hasta acá» van sin puntita.
 const ICON = 16, HIGH = 22;
 // El material sale de los mismos colores que toda la pantalla (:root de index.html): si cambia allá, cambia acá.
 let LOOK = null;
-const look = () => LOOK ??= (c => ({ dark: c('--w1'), edge: c('--w5'), inside: c('--glass'), ink: c('--ink') }))(k => getComputedStyle(document.documentElement).getPropertyValue(k).trim());
+const look = () => LOOK ??= (c => ({ dark: c('--well'), edge: c('--gold'), inside: c('--glass'), ink: c('--ink') }))(k => getComputedStyle(document.documentElement).getPropertyValue(k).trim());
 function drawPins(ctx, pins, px) {
   ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.imageSmoothingEnabled = false;
