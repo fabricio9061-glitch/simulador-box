@@ -1,3 +1,5 @@
+import { holdPose, posed } from './pose.js?v=712';
+import { recall } from './rig-kit.js?v=712';
 import { RACE_ARMS } from '../data/race-arms.js?v=712';
 import { lancer } from '../world/armed.js';
 import { applyWrithe, fitOf, paintedH, writheAt } from './writhe.js?v=712';
@@ -69,7 +71,7 @@ import { drawAtomic } from './atomic-breath.js?v=712';
 import { panting, shivering } from '../ai/herd.js';
 import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=712';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { humanRig, humanFar } from './rig-human.js?v=712';
+import { CROWDED, humanCrowd, humanFar, humanRig, startCrowd } from './rig-human.js?v=712';
 import { dressed } from './realm-cloth.js?v=712';
 import { drawFlag } from './flags.js?v=712';
 import { drawWreck } from './mothership.js?v=712';
@@ -207,7 +209,7 @@ const FINE = { mouse: 2 };
 // entityParts es lo mismo en pedazos: cada yield es un lugar donde el dibujo puede seguir en el cuadro que viene (relay.js).
 export function drawEntities(...a) { for (const it = entityParts(...a); !it.next().done;); }
 export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = false; poseFps = cam.z >= 5 ? 24 : 15;
   rigSweep(timeMs);
   const pit = mineOver(w, grid, selected); if (pit) picked = { k: 'mina', o: pit };   // el elegido está adentro: se marca la mina o el edificio, y a él no se lo dibuja
   selected = roofOver(w, selected) ?? selected;
@@ -306,6 +308,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   for (const e of w.query('Brain')) { const S = w.get(e, 'Brain').silk; if (S && !(S.wrap >= 1) && !(S.until < grid.tickNow) && drawPos.has(e)) { const q = posOf(e); list.push({ silk: S, of: e, x: q.x, y: Math.max(front.get(e) ?? 0, q.y + FOOT) + 0.002, at: q }); } }   // la seda pegada, encima de cada uno
   for (const c of grid?.critters ?? []) if (c.silk && !c.gone && near) list.push({ silk: c.silk, of: c, x: c.x, y: c.y + 0.02, at: c });
   const yOf = e => (typeof e === 'object' ? e.y : born.has(e) ? yOf(born.get(e).mom) + (born.get(e).arms ? 0.001 : -0.001) : riding.has(e) ? riding.get(e).y : Math.max(front.get(e) ?? 0, posOf(e).y + (w.has(e, 'Species') ? w.get(e, 'Mover')?.aloft ? 3 : FOOT : 0)));   // en el aire: delante de todo lo que tiene al lado
+  const crowded = !near && drawPos.size > CROWDED; if (crowded) startCrowd();
   let decks = !!grid?.bridges?.length;                                         // los puentes: después del que nada por abajo y antes que todo lo demás
   const under = e => { if (typeof e === 'object' || !w.get(e, 'Mover')?.swim || w.get(e, 'Mover').aloft) return false; const q = w.get(e, 'Position'); return grid.built[Math.floor(q.y) * grid.w + Math.floor(q.x)] === 18; };
   const row = new Map(); for (const e of list) row.set(e, decks && under(e) ? -1 : yOf(e));
@@ -531,7 +534,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (species === 'human') {                                     // de lejos: el mismo aldeano, a la mitad
       const sat = ride && ride.how !== 'stand' ? { ride: { ...ride, u: Math.round((ride.u ?? 0) * 12) / 12 } } : null;   // sentado en un bote
-      img = humanFar(look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), pick: e === selected, ...wear, ...sat, ...(ride ? { dir: 'side', pose: 'stand' } : null) }); grip = img.grip;
+      const some = crowded && !sat && !ride && e !== selected && !wear.load && !wear.hold && !wear.bag && !wear.tied && !wear.crown && !wear.shroud;   // de a miles, los que no llevan nada raro comparten dibujos
+      img = some ? humanCrowd(p0, look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), ...wear }) : humanFar(look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), pick: e === selected, ...wear, ...sat, ...(ride ? { dir: 'side', pose: 'stand' } : null) }); grip = img.grip;
       dw = 16 * scale; dh = 13 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else {
       const img0 = hd ? animalFrame(species, sex, look, pose, blink, young) : spriteFrame(species, sex, look, pose, blink);
@@ -945,6 +949,7 @@ function undeadOf(w, brain, x, T, going) {
   const M = brain.mad, F = preyOf(w, brain, x);
   return { u: biteOf(brain, T, going), foe: M.foe != null && (F?.d ?? 99) < 80, gap: F ? F.d - F.half : 12, tall: F?.tall ?? 21, low: F ? Math.max(0, Math.min(1, 1 - F.tall / 18)) : 0, ate: fed(M), rise: (T - M.rise) / 14 };
 }
+let poseFps = 24;                                                           // cuántas posturas por segundo, según lo cerca que se mire (como los animales)
 function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear, ride = null) {
   const next = mover?.path[0];
   if (next) {
@@ -990,8 +995,12 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { hurt: hurt && { ...hurt, own: sw != null && tk - sw < SWING ? tk - sw - SWING / 2 : tk - (brain?.strike ?? -99) < STRIKE ? tk - brain.strike - STRIKE * 0.62 : null }, ride, x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', gesture: mover?.aloft ? null : hold, held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  // A quién le toca postura nueva lo reparte pose.js, igual que con los animales. El que pega, sujeta o recibe un golpe no espera: cada momento del gesto (who) la pide ya.
+  const was = recall(p), who = `${picked}|${p.dir}|${doing}|${workAt == null ? '' : Math.floor(workAt * 8)}|${hold ? hold.way + Math.floor(hold.u) : ''}|${hurt ? Math.floor(tk) : ''}|${!!mover?.aloft}|${!!ride}`;
+  if (was && holdPose(was, timeMs / 1000, poseFps, who)) return was.held;
+  const img = humanRig(p, { hurt: hurt && { ...hurt, own: sw != null && tk - sw < SWING ? tk - sw - SWING / 2 : tk - (brain?.strike ?? -99) < STRIKE ? tk - brain.strike - STRIKE * 0.62 : null }, ride, x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', gesture: mover?.aloft ? null : hold, held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, zombie: brain?.mad?.z ? undeadOf(w, brain, rx, tk, !!next) : null, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
+  return posed(recall(p), img);
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
 // Lo que tiene en la mano de verdad: sin hacha ni pico golpea con una piedra, y al arar se ve su azada.

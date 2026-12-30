@@ -200,7 +200,7 @@ export const recall = c => ST.get(c);
 export function motion(c, x, y, z, t) {
   let s = ST.get(c);
   if (!s) ST.set(c, s = { x, y, z, t, v: 0, vx: 0, vz: 0, ax: 0, dist: 0, step: 0, dt: 0, q: Math.random(), ph: Math.random(), wing: Math.random(), tt: 0, tw: 0, tl: [0, 0, 0, 0, 0, 0], key: '', out: null });
-  const dt = clamp(t - s.t, 0, 0.1);
+  const dt = clamp(t - s.t, 0, 0.1), real = Math.max(dt, t - s.t);         // real: el que esperó su turno (pose.js) caminó todo ese rato, no una décima
   let dx = x - s.x, dy = y - s.y, dz = z - s.z;
   if (dx * dx + dy * dy + dz * dz > 9) dx = dy = dz = 0;                 // apareció en otro lado: no cuenta como movimiento
   s.x = x; s.y = y; s.z = z; s.t = t; s.dt = dt;
@@ -208,7 +208,7 @@ export function motion(c, x, y, z, t) {
   s.step = d * 32;                                                       // lo que avanzó en este cuadro, en píxeles del dibujo
   if (dt > 0) {
     const k = Math.min(1, dt * 10), vx = s.vx;
-    s.v += (d / dt - s.v) * k; s.vx += (dx / dt - s.vx) * k; s.vz += (dz / dt - s.vz) * k;
+    s.v += (d / real - s.v) * k; s.vx += (dx / real - s.vx) * k; s.vz += (dz / real - s.vz) * k;
     s.ax = (s.vx - vx) / dt;
   }
   s.dist += d;

@@ -336,6 +336,7 @@ export function humanRig(key, o) {
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, rideKey(sat), who, gear].join('|') + k2;
   const big = !!zp || !!o.hold || !!o.spear || !!o.arms || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   const [ox, oy] = o.act === 'pole' ? [8, 40] : big || HARVEST.has(o.act) ? [8, 8] : [0, 0];       // la vara llega hasta la copa de una palmera
+  if (o.dry) return null;                                                // solo toma impulso: el cuadro que se guarda viene después (humanFrame)
   hugs(side && G && zp && !fl ? G.of : null);                             // lo tiene agarrado: queda entre los dos brazos (embrace.js)
   const out = bake(s, k, 32 + ox * 2, 32 + oy, () => (ox && origin(ox, oy), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2, zp, fl, sat, s })
     : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, held, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
@@ -343,17 +344,36 @@ export function humanRig(key, o) {
 }
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
-export function humanFrame(look, sex, o = {}) {
+export function humanFrame(look, sex, o = {}, keep = true) {
   const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? ''].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
   const step = o.pose === 'stepA' ? 1 : o.pose === 'stepB' ? 2 : 0, me = {}, lie = o.pose === 'lie' ? 'sleep' : o.pose === 'dead' ? 'dead' : null, n = step ? (step === 1 ? 16 : 22) : 24;
-  for (let i = 0; i <= n; i++) { c = humanRig(me, { look, sex, seed: 0.37, dir: 'down', tense: 0, ...o, x: step ? i * 0.05 : 0, y: 0, t: i / 30, lie, fps: 1000 }); if (lie) break; }
-  STILLS.set(key, c);
+  for (let i = 0; i <= n; i++) { c = humanRig(me, { look, sex, seed: 0.37, dir: 'down', tense: 0, ...o, x: step ? i * 0.05 : 0, y: 0, t: i / 30, lie, fps: 1000, dry: i < n && !lie }); if (lie) break; }
+  if (keep) STILLS.set(key, c);
   return c;
 }
 export const humanFar = (look, sex, o) => { const c = humanFrame(look, sex, o), h = half(c); h.grip = c.grip; return h; };
+// De lejos y de a miles (una pelea de 10.000): cada uno mide unos pocos puntos y no hay lugar ni tiempo para un dibujo propio de cada uno. Se comparten
+// entre los que se ven casi iguales: mismo pelo, piel y sexo, la ropa redondeada a un tono vecino y uno de ocho peinados. Son unos mil por postura.
+// Los que faltan se pintan de a poco (room, en ms por dibujo); hasta entonces se muestra uno parecido.
+const CROWD = new Map(), LAST = new WeakMap(); let room = 0, spare = null;
+export const CROWDED = 600;                                                // desde cuántas personas a la vista
+export const startCrowd = () => { room = 20; };
+const near16 = hex => (hex?.length === 7 ? '#' + [1, 3, 5].map(i => Math.min(248, (parseInt(hex.slice(i, i + 2), 16) & 0xf0) + 8).toString(16).padStart(2, '0')).join('') : hex);
+export function humanCrowd(who, look, sex, o) {                            // who: un objeto propio de esa persona, para acordarse de lo suyo
+  let m = LAST.get(who); if (!m) LAST.set(who, m = { color: null, near: '', q: Math.floor((o.seed ?? 0.37) * 8) / 8 + 0.03, now: null });
+  if (m.color !== look.color) { m.color = look.color; m.near = near16(look.color); }
+  const key = `${m.near}|${look.hair}|${look.skin}|${sex}|${m.q}|${o.dir}|${o.pose}|${o.young ? 1 : 0}${o.old ? 1 : 0}${o.helm ? 1 : 0}${o.sword ? 1 : 0}${o.lance ? 1 : 0}${o.bow ? 1 : 0}|${+(o.shield ?? 0)}|${o.arms ?? ''}|${look.race ?? ''}|${look.lamp ?? ''}|${look.z ? 1 : 0}`;
+  let c = CROWD.get(key);
+  if (!c) {
+    if (room <= 0 && (m.now ?? spare)) return m.now ?? spare;
+    const t = performance.now(); if (CROWD.size > 7000) { let k = 3500; for (const old of CROWD.keys()) { CROWD.delete(old); if (!--k) break; } }
+    CROWD.set(key, c = half(humanFrame({ ...look, color: m.near }, sex, { ...o, seed: m.q }, false))); room -= performance.now() - t;
+  }
+  return m.now = spare = c;
+}
 
 // ---- el cuerpo físico (de costado) ----
 // Como los animales (body.js): cada pie queda clavado en el suelo donde pisó mientras el cuerpo avanza, y cuando quedó

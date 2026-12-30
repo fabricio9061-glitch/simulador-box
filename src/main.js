@@ -324,7 +324,7 @@ import { noOverlap, overlaps } from './world/no-overlap.js';
 import { clearHoles } from './world/jungle-birds.js';
 import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=712';
-import { BANDS as SIDES, KIT, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=712';
+import { BANDS as SIDES, KIT, startArena, arenaParts, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=712';
 import * as arenaGod from './world/arena-god.js?v=712';
 import { buildArenaHud, fighterCard, unitName } from './ui/arena-hud.js?v=712';
 import { drawSides, drawNames, namesNow } from './render/arena.js?v=712';
@@ -936,8 +936,8 @@ function* arenaStep(tick) {
   const spill = poursTick(world, grid, rng, tick, params.sea); quakeTick(world, grid, rng, tick); waveStep(tick); volcanoSystem(grid, rng, tick, world);
   if (spill?.land || blast?.land) terrainDirty = true;
   fightGrid(grid); vegetationSystem(grid, tick);
-  yield LAST;
-  arenaSystem(world, grid, rng, tick); clinchTick(world, grid, rng, tick); arrowSystem(world, grid, tick);
+  yield* arenaParts(world, grid, rng, tick);                             // el LAST lo da adentro
+  clinchTick(world, grid, rng, tick); arrowSystem(world, grid, tick);
   overboard(world, grid, tick); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick); if (grid.nave) { shipTick(world, grid, rng, tick); rotWrecks(grid, tick); }
   airTick(world, grid, rng, tick, held?.up ? held.o : null);
   { const n = balanceTick(world, grid); if (n) toast(`La balanza se llevó a la mitad: ${takenText(n)}`, 3500); }
