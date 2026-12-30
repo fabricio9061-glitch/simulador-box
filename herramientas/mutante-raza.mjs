@@ -33,6 +33,8 @@ const quieto = () => ev(() => { const b = W.get(X, 'Brain'), M = b.eth; M.wild =
 if (parte('pueblo')) {
   await ev(() => { const M = W.get(X, 'Brain').eth; M.wild = __sb.clock.tick + 6000; }); const a = await ev(() => gente()), vio = {};
   for (let k = 0; k < 330; k++) { await sim(6); const s = await st(); if (process.env.VER && k % 8 === 0) console.log(k, JSON.stringify(s)); if (s === 'murió') break; const q = s.job && `${s.job}${s.act ? '-' + s.act : ''}${s.bajo ? '-abajo' : ''}`; if (q && (vio[q] ?? 0) < 2) { vio[q] = (vio[q] ?? 0) + 1; await foto(`3-${q}-${vio[q]}`, 6.6); } }
+  // que lo hieran en el pueblo depende de quién se anime: si nadie lo tocó, se lo lastima acá tres veces
+  if (QUIEN === 'encono') for (let k = 0; k < 3 && !(await ev(() => eth())).includes('enconoCrece'); k++) { await ev(() => { const h = W.get(X, 'Health'); h.hp -= h.max * 0.13; h.cause = 'lanza'; }); await sim(10); }
   const b = await ev(() => [gente(), eth()]); console.log(a, b, vio, JSON.stringify(await st())); for (const [k, t] of Object.entries(FILA.pueblo)) ver(b[1].includes(k), t);
 }
 if (parte('casa')) {
