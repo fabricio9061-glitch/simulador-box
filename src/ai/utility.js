@@ -1,3 +1,4 @@
+import { BED, FRESH, SPENT, sleeps } from './sleep.js';
 import { cheerScores } from '../world/renown.js?v=751';
 import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
@@ -146,7 +147,7 @@ function evacuating(ctx, e, o, n) {
   if (hungry && carried > 0) o.EatStored = 2.6;                    // come lo que lleva (antes que quedarse mirando)
   else if (hungry) { o.Forage = forage != null && w.get(e, 'Inventory') ? 1.2 : 0; o.HuntGame = lifeStage(w, e) !== 'young' ? 1.15 : 0; }   // sin provisiones: a buscar bayas o cazar cerca del refugio
   o.Evacuate = hungry && !carried ? 1 : safe ? 1.1 : 2.4;
-  if (safe && n.energy < (w.get(e, 'Brain').asleep ? 0.5 : 0.1)) { o.Evacuate = 0; o.Rest = Math.max(1, rest ?? 0); }
+  if (safe && n.sleep < (w.get(e, 'Brain').asleep ? 0.5 : 0.1)) { o.Evacuate = 0; o.Rest = Math.max(1, rest ?? 0); }
 }
 
 function options(ctx, e) {
@@ -155,7 +156,7 @@ function options(ctx, e) {
   const restTime = sp.diet === 'village' ? offHours(w, e, clock) : sp.nocturnal ? !clock.isNight : clock.isNight;
   if (sp.diet === 'village') {
     if (w.get(e, 'Mood')?.break && fleeFire(ctx, e, 'adult', w.get(e, 'Health'))) return { FleeFire: 10, Breakdown: 0.5 };   // ni en crisis se queda sentado entre las llamas
-    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { ...(famished(ctx, e, n) ? foodHunt(villagerOptions(ctx, e, sp, n, restTime), n) : { EatStored: 1 }), Breakdown: 0.5 } : (n.thirst ?? 1) < 0.1 ? { DrinkWater: 1, Breakdown: 0.5 } : n.energy < 0.12 || (w.get(e, 'Brain').job?.type === 'Rest' && w.get(e, 'Brain').asleep && sleepy(n, restTime)) ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
+    if (w.get(e, 'Mood')?.break) return n.hunger < 0.12 ? { ...(famished(ctx, e, n) ? foodHunt(villagerOptions(ctx, e, sp, n, restTime), n) : { EatStored: 1 }), Breakdown: 0.5 } : (n.thirst ?? 1) < 0.1 ? { DrinkWater: 1, Breakdown: 0.5 } : n.sleep < 0.12 || (w.get(e, 'Brain').job?.type === 'Rest' && w.get(e, 'Brain').asleep && sleepy(n, restTime)) ? { Rest: 1, Breakdown: 0.5 } : { Breakdown: 10 };   // ni en crisis se deja morir de cansancio   // en crisis no hace caso a nada
     const o = common(ctx, e, sp); Object.assign(o, villagerOptions(ctx, e, sp, n, restTime));
     const urgent = famished(ctx, e, n) ? foodHunt(o, n) : null;
     const sol = w.get(e, 'Soldier');
@@ -217,17 +218,19 @@ function options(ctx, e) {
   const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
   const kill = KEEP[w.get(e, 'Species').id] && !milk ? nearKill(w, e, ctx.tick) : null;   // se acuerda de su presa (ai/larder.js)
   const foodVisible = sp.diet === 'grass' || (sp.diet === 'dig' && !milk) || sp.diet !== 'dig' && (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
-  const napAt = (sp.napAt ?? 0.3) + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
+  const napAt = (sp.napAt ?? 0.3) - 0.05 + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
   // Se anota todo en la misma lista que devuelve common: copiarla entera a una nueva, cada vez que alguien piensa, era de lo más caro de pensar.
   const o = common(ctx, e, sp), own = animalLife(ctx, e, sp, n, restTime, milk);
   for (const k in own) o[k] = own[k];
   // empieza a comer con hambre; una vez comiendo, sigue hasta llenarse
   o[eatJob] = !foodVisible ? 0 : n.hunger < (eating ? 0.97 : sp.diet !== 'meat' ? 0.85 : kill ? 0.8 : 0.6) ? need(n.hunger) * 1.6 + 0.2 + (kill ? 0.2 : 0) : 0;   // (su presa guardada: vuelve a comer antes de que le apriete el hambre)
-  // Energía dinámica: duermen cuando se cansan, a cualquier hora. Siesta en grupo si un vecino de la manada ya duerme.
-  // Rendido (energía casi 0): se desploma a dormir aunque lo persigan.
-  o.Sleep = n.energy < 0.04 ? 3 : n.energy < 0.1 ? 1.7 : n.energy < napAt ? 1 + (napAt - n.energy)
-      : w.get(e, 'Brain').job?.type === 'Sleep' ? (n.energy < (goingHome(w.get(e, 'Brain')) ? 0.6 : 0.98) ? 0.9 : 0)   // el que está volviendo a su bioma duerme lo justo y sigue
-      : sp.herd && n.energy < 0.6 && herdAsleep(w, e) ? 0.8 : 0;
+  // El sueño (ai/sleep.js) no es el cansancio: se duerme a su hora si juntó sueño, y a deshora solo si no aguanta más. Siesta en grupo si un
+  // vecino de la manada ya duerme. Muerto de sueño, se desploma aunque lo persigan. El cansado se echa despierto (Loaf, en animalLife).
+  const lying = w.get(e, 'Brain').job?.type === 'Sleep';
+  o.Sleep = n.sleep < 0.04 ? 3 : n.sleep < 0.1 ? 1.7 : n.sleep < napAt ? 1 + (napAt - n.sleep)
+      : lying ? ((goingHome(w.get(e, 'Brain')) ? n.sleep < 0.6 : sleeps(true, n.sleep, restTime)) ? 0.9 : 0)   // el que está volviendo a su bioma duerme lo justo y sigue
+      : restTime && n.sleep < BED ? 0.55 + (1 - n.sleep) * 0.7       // es su hora y ya juntó sueño
+      : sp.herd && n.sleep < 0.6 && herdAsleep(w, e) ? 0.8 : 0;
   // Huele una presa (o carroña) que no ve: sigue el rastro con la nariz al suelo (ai/smell.js)
   o.Track = sp.diet !== 'meat' || milk || foodVisible || !scentTrail(w.get(e, 'Brain'), ctx.tick) ? 0
       : n.hunger < (w.get(e, 'Brain').job?.type === 'Track' ? 0.85 : 0.6) ? need(n.hunger) * 1.55 + 0.22 : 0;   // rastrea cuando el hambre ya aprieta
@@ -240,7 +243,7 @@ function options(ctx, e) {
   o.Drink = !sp.thirstDays || w.get(e, 'Livestock')?.penned ? 0 : drinkScore(ctx, e, w.get(e, 'Needs').thirst ?? 1);
   // El que cayó rendido junta fuerza antes de levantarse. Si no, el hambre o la sed lo paraban al minuto, volvía a caer a los pocos pasos y se
   // moría yendo y viniendo sin llegar a comer ni a tomar. Si lo corren, se levanta igual.
-  if (n.energy < 0.35 && w.get(e, 'Brain').job?.type === 'Sleep' && !(o.Flee > 0)) o.Sleep = Math.max(o.Sleep, 2.3);
+  if (n.sleep < 0.35 && w.get(e, 'Brain').job?.type === 'Sleep' && !(o.Flee > 0)) o.Sleep = Math.max(o.Sleep, 2.3);
   fareScores(ctx, e, o, milk, kill);                                     // bichos, hormigas, pasto y pescado: lo chico que come entre presa y presa (ai/small-fare.js)
   o.DigNest = milk ? 0 : digNestScore(ctx, e);                     // olió un nido de tortuga enterrado (ai/jobs/dig-nest.js)
   if (contesting(e) && !madOf(w.get(e, 'Brain'), ctx.tick) && !calmOf(w.get(e, 'Brain'), ctx.tick)) { o.Contest = 8; for (const k in o) if (k !== 'Contest' && k !== 'FleeFire') o[k] = 0; return o; }   // frente a otro por la comida (ai/spoils.js)
@@ -271,7 +274,7 @@ function options(ctx, e) {
   risenScores(ctx, e, o);                                         // uno de los suyos que había muerto (world/risen.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
-    if (o.Brood > 0) o.Sleep = n.energy < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
+    if (o.Brood > 0) o.Sleep = n.sleep < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
     else if (ctx.clock.isNight && n.hunger > 0.1 && (n.thirst ?? 1) > 0.1) {   // la gallina no ve en la oscuridad: de noche no sale a picotear,
       o.Graze = 0; o.Drink = 0; o.EatBerries = 0;                                  // se sube a su rama a dormir
       o.Sleep = Math.max(o.Sleep, 1.05);
@@ -436,8 +439,11 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   }
   // Tranquilo y comido: se echa un rato (los rumiantes, a rumiar). El perezoso, más seguido.
   const calm = !b.aware && !alarmFresh(b, tick) && !milk;
-  o.Loaf = calm && tick >= (b.loafAt ?? 0) && n.hunger > 0.72 && (n.thirst ?? 1) > 0.55 && n.energy < 0.93 && n.energy > (sp.napAt ?? 0.3) + 0.05
-    ? 0.1 + 0.2 * (1 - mind.active) + (RUMINANT.has(w.get(e, 'Species').id) && n.hunger > 0.85 ? 0.08 : 0) : 0;
+  o.Loaf = calm && tick >= (b.loafAt ?? 0) && n.hunger > 0.72 && (n.thirst ?? 1) > 0.55
+    ? (restTime ? 0.25 : 0.1) + 0.2 * (1 - mind.active) + (RUMINANT.has(w.get(e, 'Species').id) && n.hunger > 0.85 ? 0.08 : 0) : 0;
+  // Cansado: se echa despierto hasta reponerse, y recién ahí se levanta (antes juntaba un poco, caminaba dos pasos y volvía a caer).
+  const worn = job === 'Loaf' && b.job.worn;
+  if (!b.aware && !alarmFresh(b, tick) && (n.energy < SPENT || worn && n.energy < FRESH)) o.Loaf = Math.max(o.Loaf, n.energy < (worn ? 0.35 : 0.06) ? 2 : 1.05);
   // Curiosidad: se acerca a mirar a otro bicho (que no sea ni su cazador ni su presa).
   o.Investigate = !calm || ls?.penned ? 0 : job === 'Investigate' ? 0.3 : curioScore(ctx, e, sp, n, mind);
   if (broodHas) { o.Regroup = 0; o.Investigate = 0; o.Loaf = 0; }    // la clueca se aparta de la bandada y no se distrae: vive para sus huevos
@@ -577,7 +583,7 @@ const FOOD_HUNT = ['Forage', 'PickFruit', 'Farm', 'FishShore', 'HuntGame'];
 function foodHunt(o, n) {
   const u = {}; for (const k of FOOD_HUNT) if (o[k] >= 1) u[k] = o[k];
   if (o.DrinkWater > 0) u.DrinkWater = o.DrinkWater;
-  if (n.energy < 0.12) u.Rest = o.Rest;
+  if (n.sleep < 0.12) u.Rest = o.Rest; if (n.energy < 0.05 || o.Breather >= 1.6) u.Breather = o.Breather;
   return u;
 }
 
@@ -655,8 +661,9 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
     Haul: carriedAll >= (inv?.cap ?? 8) ? (lowStock && countOf(inv, 'wheat') >= 8 ? 0.8 : 0.6) : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame', 'Flense', 'WhaleHunt', 'UnloadShip', 'Dry', 'Driftwood', 'Iglu', 'SkinBoat', 'SealHunt', 'TendLamp'].includes(job) && !busy ? 0.25 : 0,
     HuntGame: huntScore(ctx, e, { adult, busy, job, stored, carried, hunger: n.hunger, lowStock, people, store, room }),   // cazar: más cuanto menos comida hay (world/hunting.js)
-    Rest: n.hunger < 0.15 && (carried > 0 || stored > 0) && w.get(e, 'Brain').job?.type === 'EatStored' ? 0.9 : famished(ctx, e, n) && n.energy < 0.35 && (FOOD_HUNT.includes(job) || job === 'Rest') ? (job !== 'Rest' ? (n.energy < 0.03 ? 2.5 : 0.5) : 2)   // salió a buscar comida: sigue hasta no dar más; si cae rendido, junta fuerzas de verdad (despertarse a cada rato lo dejaba dando dos pasos y volviendo a caer)
-      : n.energy < 0.05 ? 2.5 : n.energy < 0.12 ? 1.6 : restTime ? 0.45 + need(n.energy) * 0.5 : need(n.energy) ** 1.5,   // el que va a comer porque se muere de hambre llega: antes el sueño lo hacía volver a la cama a mitad de camino, una y otra vez
+    Rest: n.hunger < 0.15 && (carried > 0 || stored > 0) && w.get(e, 'Brain').job?.type === 'EatStored' ? 0.9 : famished(ctx, e, n) && n.sleep < 0.35 && (FOOD_HUNT.includes(job) || job === 'Rest') ? (job !== 'Rest' ? (n.sleep < 0.03 ? 2.5 : 0.5) : 2)   // salió a buscar comida: sigue hasta no dar más; si cae rendido, junta fuerzas de verdad (despertarse a cada rato lo dejaba dando dos pasos y volviendo a caer)
+      : n.sleep < 0.05 ? 2.5 : n.sleep < 0.12 ? 1.6 : restTime ? (job === 'Rest' || n.sleep < BED ? 0.45 + need(n.sleep) * 0.5 : 0) : need(n.sleep) ** 1.5,   // el que va a comer porque se muere de hambre llega: antes el sueño lo hacía volver a la cama a mitad de camino, una y otra vez
+    Breather: n.energy < SPENT || job === 'Breather' && n.energy < 0.7 ? (n.energy < (job === 'Breather' ? 0.3 : 0.06) ? 1.6 : 0.85) : 0,   // cansado, no con sueño: se sienta un rato
     ...humanNeeds(ctx, e, n, job, adult),
   };
 }

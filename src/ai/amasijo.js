@@ -7,6 +7,7 @@
 // · Lo que piensa mueve las cosas (eth.focus, de 0 a 1: cuánta fuerza le queda en la mente). Levanta gente, animales, piedras y árboles y los tira; desarma las casas tabla por tabla
 //   sin tocarlas. Cada cosa le cuesta, y si le pegan fuerte se distrae y se le cae todo.
 // · Le quedan las estrellas: cuando extraña mucho vuelve a la antena, hace girar piedras como su cielo y llama. Nadie contesta.
+import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=751';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js?v=751';
@@ -54,7 +55,7 @@ export function amasijoScores(ctx, e, o) {
   const away = !wild && !wet && by == null && (M.rage ?? 0) < 0.34 && !(tick < (M.lairAt ?? 0)) && (!M.lair || !inLair(w, e, M, 4)) && !(M.raidAt <= tick && !clock.isNight) && n.hunger > 0.3 && dry > 0.2;
   if (away && job !== 'Savage' && job !== 'AmaWreck') { M.nextAt = Math.max(M.nextAt ?? 0, tick + 30); M.wreckAt = Math.max(M.wreckAt ?? 0, tick + 30); }
   mutantScores(ctx, e, o); if (o.MutantSwim > 1 || wet) return;
-  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.3 && dry > 0.25 && n.energy > 0.12 && (job === 'AmaStars' || (clock.hour > 18 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.starsAt ?? 0));
+  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.3 && dry > 0.25 && n.sleep > 0.12 && (job === 'AmaStars' || (clock.hour > 18 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.starsAt ?? 0));
   if (longs && by == null && o.Savage && job !== 'Savage' && !(M.foe != null && at(w, M.foe) && dist(at(w, e), at(w, M.foe)) < 3)) o.Savage = 0;
   const p = at(w, e), go = job === 'Savage' ? b.job.foe : M.foe, q = o.Savage && go != null && near(w, go) ? at(w, go) : null, d = q ? dist(p, q) : 0;
   // Al que está lejos no lo corre: lo agarra con la mente. Al que tiene pegado le pega con el cuerpo, salvo que sean varios y le quede fuerza para sacárselos.
@@ -65,9 +66,9 @@ export function amasijoScores(ctx, e, o) {
   if (!longs && n.hunger < (job === 'AmaFeed' ? 0.97 : wild ? 0.4 : 0.8) && (!o.Savage || n.hunger < 0.3 && by == null) && (job === 'AmaFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'AmaFeed' || meatNear(ctx, e)) { o.AmaFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.AmaWreck > 1 || wild) return;
   if (longs) { o.AmaFeed = o.Sleep = 0; o.AmaStars = 3.2; return; }
-  if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
-  if (!b.asleep && n.hunger < 0.62 && n.energy > 0.15 && dry > 0.3 && (!sun || n.hunger < 0.3) && (job === 'AmaCreep' || tick >= (M.creepAt ?? 0))) { M.nextAt = Math.min(M.nextAt ?? 0, tick); o.MutantRest = 0; o.AmaCreep = 2.2; return; }
-  if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.8 ? 1.4 : 0);
+  if (away && !b.asleep && n.sleep > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
+  if (!b.asleep && n.hunger < 0.62 && n.sleep > 0.15 && dry > 0.3 && (!sun || n.hunger < 0.3) && (job === 'AmaCreep' || tick >= (M.creepAt ?? 0))) { M.nextAt = Math.min(M.nextAt ?? 0, tick); o.MutantRest = 0; o.AmaCreep = 2.2; return; }
+  if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, dozes(b, n) ? 1.4 : 0);
 }
 // Le da el sol de lleno: de día, sin lluvia y sin un árbol al lado.
 function sunny({ w, grid, tick }, e) {

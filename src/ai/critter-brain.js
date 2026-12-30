@@ -5,6 +5,7 @@
 // la mayor. Cada especie dice qué puede hacer y cómo lo hace con su cuerpo (nadar, picotear, volar); la decisión es una sola.
 // Así dos patos con la misma hambre no hacen lo mismo: el curioso sale a explorar, el sociable se queda con los demás,
 // el nervioso se esconde donde una vez lo asustaron.
+import { bedC } from './sleep.js';
 import { applyWhims, dangerAt, bestMemory } from './mind.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { hesitate, sniff } from './body.js';
@@ -31,14 +32,14 @@ const INERTIA = { Hunt: 0.35, Hide: 0.4, Brood: 0.6, Sleep: 0.4, Rest: 0.2, Eat:
 //   o.food: hay comida a mano (0..1). o.prey: hay presa a la vista (0..1). o.fear: algo que da miedo a la vista (0..1).
 //   o.night: es su hora de dormir. o.alone: cuán lejos está de los suyos (0..1). o.extra: puntajes propios de la especie.
 export function decide(c, tick, rng, o) {
-  const m = mindOfC(c), hunger = c.vf ?? 1, energy = c.ve ?? 1, thirst = c.vw ?? 1;
+  const m = mindOfC(c), hunger = c.vf ?? 1, energy = c.ve ?? 1, thirst = c.vw ?? 1, drowsy = bedC(c, !!o.night);
   const fearHere = c.mem ? Math.min(1.5, dangerAt(c, c.x, c.y, tick)) : 0;   // acá la asustaron: se siente inseguro
   const fear = Math.max(o.fear ?? 0, fearHere * 0.4, smellFear(c, tick) * 0.8) * (1 - 0.8 * dareOfC(c));   // muerta de hambre o de sed se arriesga (ai/dare.js)   // (o huele a su cazador: ai/smell.js)
   const S = {
     Eat: hunger < 0.97 ? need(hunger) * 1.6 + 0.1 + (o.food ?? 0) * 0.25 : 0,
     Drink: thirst < 0.6 ? need(thirst) * 1.8 + 0.2 : 0,
-    Rest: energy < 0.08 ? 2 : need(energy) * 0.9 + (o.night ? 0.3 : 0) + (1 - m.active) * 0.08,
-    Sleep: o.night ? 0.55 + need(energy) * 0.8 - m.nervous * 0.12 : 0,
+    Rest: energy < 0.08 ? 2 : need(energy) * 0.9 + (o.night && drowsy ? 0.3 : 0) + (1 - m.active) * 0.08,
+    Sleep: drowsy ? 0.55 + need(c.vs ?? 1) * 0.8 - m.nervous * 0.12 + ((c.vs ?? 1) < 0.08 ? 1 : 0) : 0,   // con sueño y a su hora; a deshora, si no aguanta más (ai/sleep.js)
     Hide: fear > 0 ? fear * (0.5 + m.nervous * 0.9 - m.bold * 0.4) : 0,
     Explore: 0.1 + m.curious * 0.22 + m.active * 0.12 - fearHere * 0.1,
     Social: (o.alone ?? 0) * (0.15 + m.social * 0.5),

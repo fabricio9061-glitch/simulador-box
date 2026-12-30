@@ -98,8 +98,8 @@ export function emotionOf(w, e, tick) {
 // Al nervioso le cuesta más: mira siempre lo que falta.
 function calm(add, n, m, well, stress = 0) {
   if (!n) return;
-  const food = n.hunger ?? 1, water = n.thirst ?? 1, rest = n.energy ?? 1, low = Math.min(food, water, rest);
-  if (low < 0.25) add('tristeza', 0.3 + (0.25 - low) * 1.2, low === food ? 'pasa hambre' : low === water ? 'tiene mucha sed' : 'no da más del cansancio');
+  const food = n.hunger ?? 1, water = n.thirst ?? 1, rest = Math.min(n.energy ?? 1, n.sleep ?? 1), low = Math.min(food, water, rest);
+  if (low < 0.25) add('tristeza', 0.3 + (0.25 - low) * 1.2, low === food ? 'pasa hambre' : low === water ? 'tiene mucha sed' : (n.sleep ?? 1) < (n.energy ?? 1) ? 'se muere de sueño' : 'no da más del cansancio');
   else if (low > 0.5 && stress < 0.3) add('alegria', (food + water + rest) / 3 * 0.42 + (well ? 0.1 : 0) - m.nervous * 0.22 - stress * 0.3, well ? 'comió bien y está con los suyos' : food > 0.75 ? 'tiene la panza llena' : 'no le falta nada');
 }
 const top = L => L.sort((a, b) => b.s - a.s)[0] ?? null;

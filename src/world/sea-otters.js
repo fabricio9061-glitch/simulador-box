@@ -14,6 +14,7 @@
 // · Una sola cría por vez. Va sobre la panza de la madre; cuando ella bucea la deja flotando envuelta en algas. Si hay peligro la agarra y se
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
+import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -164,7 +165,7 @@ export function seaOtterStep(w, grid, rng, o, tick, env) {
   }
   coast(o, (x, y) => seaAt(grid, x, y));                                   // float, sleep, groom
   if (o.due && tick >= o.due && !o.young) { o.due = null; labor(o, tick); return; }
-  if (o.s === 'sleep' && env.night && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
+  if (o.s === 'sleep' && bedC(o, env.night) && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
   if (--o.t <= 0) think(w, grid, rng, o, tick, env);
 }
 const stillThere = (grid, c) => !!c && !c.gone && !c.aloft && (c.k === 'crab' ? crabIn(grid, c) : seaAt(grid, c.x, c.y));

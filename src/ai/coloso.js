@@ -4,6 +4,7 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
+import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=751';
 import { forceOf } from '../world/mettle.js?v=751';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -77,7 +78,7 @@ export function colosoScores(ctx, e, o) {
   if (b.morph) { for (const k in o) o[k] = 0; o.Morph = 50; return; }
   if (M.roar && !fire) { for (const k in o) o[k] = 0; o.GiantRoar = 40; return; }
   if (n.hunger > 0.25) o.Graze = 0;                                        // con pasto no se llena
-  if (clock.isNight && n.hunger > 0.12) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.energy > 0.3 && !b.asleep) o.Sleep = 0;   // la lluvia no le hace nada, y duerme de noche
+  if (clock.isNight && n.hunger > 0.12 && dozes(b, n)) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.sleep > 0.3 && !b.asleep) o.Sleep = 0;   // la lluvia no le hace nada, y duerme de noche
   if (fire) return;
   mutantScores(ctx, e, o); if (o.Savage || o.Rampage || o.MutantSwim > 1) return;
   if (n.hunger < (job === 'GiantFeed' ? 0.96 : 0.72) && (job === 'GiantFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'GiantFeed' || bough(ctx, e) >= 0) o.GiantFeed = (1 - n.hunger) ** 2 * 1.8 + 0.45; else M.feedAt = tick + 120; }

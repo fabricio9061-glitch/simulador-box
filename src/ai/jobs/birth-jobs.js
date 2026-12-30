@@ -191,7 +191,7 @@ export const BIRTH_JOBS = {
       const hut = roofOver(w, m); b.inside = !!w.get(m, 'Brain').inside; job.hut = hut;
       for (const k of ['hunger', 'thirst']) if (job[k] || (n[k] ?? 1) < 0.5) { job[k] = n[k] < 0.95; if (mn[k] > 0.08) { n[k] = Math.min(1, n[k] + 0.012); mn[k] -= 0.0025; } }
       n.energy = Math.min(1, n.energy + 0.002); for (const k of ['clean', 'fun', 'warm', 'social']) if (n[k] != null) n[k] = Math.min(1, Math.max(n[k], 0.6));
-      job.eats = !!(job.hunger || job.thirst); job.label = job.eats ? 'Mamando en brazos de su madre' : n.energy < 0.7 || ctx.clock?.isNight ? 'Durmiendo en brazos de su madre' : 'En brazos de su madre, mirando todo';
+      job.eats = !!(job.hunger || job.thirst); job.label = job.eats ? 'Mamando en brazos de su madre' : n.sleep < 0.7 ? 'Durmiendo en brazos de su madre' : 'En brazos de su madre, mirando todo';
       return 'RUNNING';
     },
     end(ctx, e) { ctx.w.get(e, 'Brain').inside = false; },

@@ -5,6 +5,7 @@
 // · Los costados casi no los ve: al que tiene atrás no lo nota hasta que le pega (front, en mutant-kinds.js).
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
+import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=751';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -51,8 +52,8 @@ export function engendroScores(ctx, e, o) {
   if (n.hunger < (job === 'EngFeed' ? 0.97 : wild ? 0.4 : 0.85) && (!o.Savage || n.hunger < 0.35 && by == null) && (job === 'EngFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EngFeed' || meatNear(ctx, e, true)) { o.EngFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.Rampage > 1 || wild) return;
   const H = b.mutant?.home; if (job === 'EngHome' || H && !b.asleep && clock.hour > 17.5 && !away && (M.miss ?? 0) >= 1 && tick >= (M.homeAt ?? 0) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) { o.EngHome = 2.4; return; }
-  if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
-  if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.95 ? 1.4 : 0);
+  if (away && !b.asleep && n.sleep > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
+  if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, dozes(b, n) ? 1.4 : 0);
 }
 // Un árbol que pueda arrancar y usar de garrote.
 const stick = ({ grid, w }, e, r) => { const [x, y] = tileOf(at(w, e)); return treeBy(grid, x, y, r, i => i !== memo(w, e).noTree && canPush(grid, i)); };

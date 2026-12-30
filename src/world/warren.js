@@ -13,6 +13,7 @@
 //   se mete por el túnel. El jabalí y el cerdo suelto huelen la despensa bajo tierra: hozan hasta abrirla y se la comen. El agua inunda la madriguera; el fuego quema el pasto guardado cerca de la boca.
 // · Lo que cada uno aprende: si pasó hambre con la despensa vacía, desde ahí guarda más; las crías
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
+import { dozes } from '../ai/sleep.js';
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
 import { isSnake } from '../data/snake-kinds.js?v=751';
@@ -319,7 +320,7 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
     if (own && hideable(own) && n.hunger > 0.5 && (n.thirst ?? 1) > 0.4) {
       const m = mindOf(w, e), wet = grid.weather === 'rain';
       const sky = skyFear(b, own.x, own.y, tick, !!ctx.clock?.isNight), full = n.hunger > 0.7;
-      const day = !restTime ? 0 : sp.nocturnal ? 0.62 + 0.2 * f : n.energy < 0.95 ? 0.32 + 0.2 * f : 0;   // el ratón de campo es de noche: de día se queda en el nido aunque no tenga sueño (si tiene hambre, come de su despensa)
+      const day = !restTime ? 0 : sp.nocturnal ? 0.62 + 0.2 * f : dozes(b, n) ? 0.32 + 0.2 * f : 0;   // el ratón de campo es de noche: de día se queda en el nido aunque no tenga sueño (si tiene hambre, come de su despensa)
       const fear = sky > 0.25 && full ? Math.min(0.55, 0.15 + 0.3 * m.nervous + 0.25 * Math.min(1, sky)) : 0;
       const felt = b.cal ?? 0, clime = Math.abs(felt) > 0.15 ? 0.32 + 0.6 * Math.abs(felt) : 0;   // abajo no hace ni frío ni calor
       const why = wet ? 0.28 : fright ? 0.2 + 0.4 * m.nervous : 0;
@@ -657,7 +658,7 @@ export const WARREN_JOBS = {
       }
       return tick < job.until ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = b.resting = false; },
   },
 
   // La madre entra a amamantar a las crías que dejó en el nido (los conejos, una o dos veces por día).
@@ -698,15 +699,15 @@ export const WARREN_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!own || !near(ctx, e, own)) return 'FAIL';
-      b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = n.energy < 0.9;
-      job.label = { lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca', calor: 'Está abajo, al fresco, hasta que afloje el calor', frío: 'Está abajo, abrigado del frío' }[job.why];
+      b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = dozes(b, n); b.resting = !b.asleep;
+      job.label = { lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca', calor: 'Está abajo, al fresco, hasta que afloje el calor', frío: 'Está abajo, abrigado del frío' }[job.why]; if (job.why === 'día' && !b.asleep) job.label = 'Sin sueño, espera en el nido a que oscurezca';
       // El que no guarda comida y duerme de noche no gana nada con asomarse a oscuras: aguanta echado hasta que aclara, por más hambre que tenga. Las
       // suricatas flacas entraban y salían toda la noche sin dormir, y de día se caían de sueño en vez de buscar comida.
       const wait = !KIND[w.get(e, 'Species').id]?.cap && !SPECIES[w.get(e, 'Species').id].nocturnal && (ctx.clock.hour < 5 || ctx.clock.hour >= 20.5);
       if (wait ? tick > job.until : n.hunger < (KIND[w.get(e, 'Species').id]?.cap ? 0.45 : 0.15) || (n.thirst ?? 1) < 0.35 || tick > job.until) return 'DONE';
       return 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = false; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = false; b.burrow = null; b.asleep = b.resting = false; },
   },
 
   // La cría en el nido: quieta, abrigada; la madre viene a darle de mamar. Los ratoncitos más grandes ya comen semillas.
@@ -717,7 +718,7 @@ export const WARREN_JOBS = {
       const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), own = burrowById(grid, job.id), n = w.get(e, 'Needs');
       if (!own || !b.kit) return 'DONE';
       const p = w.get(e, 'Position'); p.x = own.x + 0.5; p.y = own.y + 0.5; w.get(e, 'Mover').path.length = 0;
-      b.inDen = true; b.burrow = own.id; b.asleep = n.energy < 0.95 || tick % 600 < 400;
+      b.inDen = true; b.burrow = own.id; b.asleep = dozes(b, n, 0.85); b.resting = !b.asleep;
       const age = w.get(e, 'Age')?.ticks ?? 0, K = KIND[own.sp];
       if (n.hunger < 0.5 && age > K.kitDays * TPD * 0.6 && tick % 20 === 0) {   // ya mordisquea lo de la despensa
         const k = EAT_ORDER.find(k => (own.larder[k] ?? 0) >= 1);

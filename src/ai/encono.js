@@ -8,6 +8,7 @@
 // · Al que tiene pegado lo levanta de una mano y se lo tira a los otros.
 // · Herido, y sin nadie a la vista, da la vuelta y espera agachado entre los árboles al que lo persiga.
 // · Come lo que mata. Le queda el círculo de los duelos: cuando extraña mucho vuelve, se golpea el pecho y espera a que alguien entre.
+import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=751';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -38,7 +39,7 @@ export function enconoScores(ctx, e, o) {
   if (away && job !== 'Savage' && job !== 'Rampage') { M.nextAt = Math.max(M.nextAt ?? 0, tick + 30); M.wreckAt = Math.max(M.wreckAt ?? 0, tick + 30); }
   mutantScores(ctx, e, o); if (o.MutantSwim > 1 || wet) return;
   // Cuando extraña de verdad, al atardecer o de noche, va: no lo frenan ni el sueño, ni un poco de hambre, ni un bicho que pasa lejos.
-  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.energy > 0.12 && (job === 'EncRing' || (clock.hour > 16.5 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.ringAt ?? 0));
+  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.sleep > 0.12 && (job === 'EncRing' || (clock.hour > 16.5 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.ringAt ?? 0));
   if (longs && by == null && o.Savage && job !== 'Savage' && !(M.foe != null && at(w, M.foe) && (w.has(M.foe, 'Person') || dist(at(w, e), at(w, M.foe)) < 2.5))) o.Savage = 0;
   const p = at(w, e), Z = size(w, e, tick), go = job === 'Savage' ? b.job.foe : M.foe, q = o.Savage && go != null && near(w, go) ? at(w, go) : null, d = q ? dist(p, q) : 0;
   // A uno liviano que tiene pegado, si hay otros cerca, le dan ganas de usarlo de piedra. Más ganas cuanto más furioso.
@@ -49,8 +50,8 @@ export function enconoScores(ctx, e, o) {
   if (!longs && n.hunger < (job === 'EncFeed' ? 0.97 : wild ? 0.4 : 0.8) && (!o.Savage || n.hunger < 0.3 && by == null) && (job === 'EncFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EncFeed' || meatNear(ctx, e)) { o.EncFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.Rampage > 1 || wild) return;
   if (longs) { o.EncFeed = o.Sleep = 0; o.EncRing = 3.2; return; }
-  if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
-  if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.95 ? 1.4 : 0);
+  if (away && !b.asleep && n.sleep > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
+  if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, dozes(b, n) ? 1.4 : 0);
 }
 // Entre los árboles, al costado de donde lo lastimaron.
 function hideout(ctx, e, M) {
