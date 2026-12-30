@@ -5,10 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { writheStep } from './mutagen-sick.js?v=670';
+import { writheStep } from './mutagen-sick.js?v=671';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=670';
+import { hourOf } from '../core/calendar.js?v=671';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -28,8 +28,8 @@ import { lineDry } from './ground-path.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=670';
-import { arrivedAt } from './whisper.js?v=670';
+import { heedDoing, heedStep } from './heed-small.js?v=671';
+import { arrivedAt } from './whisper.js?v=671';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -40,7 +40,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=670';
+import { hushBugs } from './lifeless.js?v=671';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
