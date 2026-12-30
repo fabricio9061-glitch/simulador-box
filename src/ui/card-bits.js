@@ -63,14 +63,14 @@ export function planSteps(text) {
 }
 
 // ---- comida y cosas guardadas ----
-const FOOD = { pasto: 'grass', sol: 'flower', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone' };
-const SHORT = { sol: 'Luz del sol', frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', huevas: 'Huevos de peces', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', carroña: 'Carroña' };
+const FOOD = { pasto: 'grass', sol: 'flower', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone', bosta: 'leaf' };
+const SHORT = { sol: 'Luz del sol', frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', huevas: 'Huevos de peces', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', carroña: 'Carroña', bosta: 'Bosta' };
 const THINGS = { berries: ['berry'], bread: ['bread'], wheat: ['wheat'], meat: ['meat'], fish: ['fish'], dmeat: ['meat', '#8c4a36'], dfish: ['fish', '#c88a48'], milk: ['milk'], egg: ['egg'], honey: ['honey'], fat: ['sack', '#e8d8a0'], mead: ['milk', '#e8a83a'], beer: ['milk', '#d8b04a'], oil: ['milk', '#d8c23c'],
   wood: ['log'], stone: ['rock'], iron: ['rock', '#c08a6a'], coal: ['rock', '#4c4c5a'], gold: ['rock', '#f0c040'], obsidian: ['rock', '#6a4c9a'], clay: ['rock', '#8a5a40'], rawpot: ['pot', '#8a6048'], pot: ['pot', '#b86848'], rawbrick: ['brick', '#8a6048'], brick: ['brick', '#a85440'], hide: ['sack'], bones: ['bone'], feather: ['tuft', '#a8c8dc'], wool: ['tuft'], cotton: ['tuft'], seeds: ['seed'], sunseed: ['seed'],
   axe: ['axe'], pick: ['pick'], saxe: ['axe'], spick: ['pick'], ihoe: ['axe'], hoe: ['axe'], bhoe: ['axe'], whoe: ['axe'], spear: ['sword'], rod: ['log'], coat: ['sack', '#a8604a'], lamp: ['fire'], basket: ['sack', '#c08a4a'], chamomile: ['flower'], mint: ['leaf'], aloe: ['leaf'], walnut: ['seed'], coconut: ['fruit', '#b98a5a'], baobab: ['fruit', '#a89a5c'] };
 export const thingIcon = k => cardIcon(...(THINGS[k] ?? (GOODS[k] ? ['fruit', GOODS[k].color] : ['sack'])));
 // El dibujo de lo que come: la planta, o el retrato del animal (pics: los de los animales grandes, que arma main.js).
-const PIC = { pfish: 'fish', 'piraña': 'piranha', tadpole: 'frog' };
+const PIC = { pfish: 'fish', 'piraña': 'piranha' };
 export const foodIcon = (k, pics = {}) => (FOOD[k] ? cardIcon(FOOD[k]) : THINGS[k] ? thingIcon(k) : null) ?? pics[k] ?? lifeIcon(PIC[k] ?? k) ?? iconHD(PIC[k] ?? k) ?? (GOODS[k] ? thingIcon(k) : cardIcon('meat'));
 // (de un coral, la sardina se lleva los huevos que flotan; no lo muerde)
 export const foodName = (k, eater) => k === 'mole' ? 'Topo' : k === 'coral' && eater === 'sardina' ? 'Huevos de coral' : ONLY_YOUNG[eater]?.[k] ? preyLabel(eater, k) : SHORT[k] ?? cap((FOODWEB[k]?.name ?? PRODUCERS[k] ?? GOODS[k]?.name ?? k).toLowerCase());

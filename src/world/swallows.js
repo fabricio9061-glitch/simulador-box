@@ -6,7 +6,7 @@
 // les llevan bichos; a los dos días ya vuelan. (En partidas viejas pueden quedar algunas de viaje: vuelven las que aguantaron el
 // viaje (más los pichones de ese año): no aparecen de la nada.
 import { onesOf } from './kinds.js';
-import { being } from './being.js';
+import { being, gnat } from './being.js';
 import { hatch } from './hatching.js';
 import { PD, YEAR } from '../core/calendar.js?v=751';
 import { mapArea } from './area.js';
@@ -195,7 +195,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
   if (phase === 1 && sd <= PD[2] && hour >= 10) for (let j = 0; j < nests.length; j++) {
     const n = nests[j];
     if (n.gone || n.bredYear === env.year) continue;
-    if (room === Infinity) room = Math.max(6, (grid.bugs ?? []).reduce((s, b) => s + (!b.gone && (b.k === 'fly' || b.k === 'butterfly')), 0) / 4) - birds.length - nests.reduce((s, q) => s + (q.gone ? 0 : q.eggs ?? 0), 0);
+    if (room === Infinity) room = Math.max(6, (grid.bugs ?? []).reduce((s, b) => s + (!b.gone && (gnat(b) || b.k === 'butterfly')), 0) / 4) - birds.length - nests.reduce((s, q) => s + (q.gone ? 0 : q.eggs ?? 0), 0);
     if (room < 1) break;
     const pa = birds.filter(b => b.nest === j && !b.young && b.s !== 'leave');
     if (!pa.some(b => b.sex === 'M') || !pa.some(b => b.sex === 'F')) continue;
@@ -213,7 +213,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
 
 // Lo que se puede arrancar al pasar cuando llueve: moscas y mariposas posadas en las hojas o el pasto, y las que cayeron al agua. A las
 // moscas que quedaron casi solas (lone, flies.js) no las encuentra: si no, se acabarían.
-const hiding = b => (b.k === 'fly' && !b.lone && (b.s === 'rest' || b.s === 'float' || b.s === 'buzz')) || (b.k === 'butterfly');
+const hiding = b => (gnat(b) && !b.lone && (b.s === 'rest' || b.s === 'float' || b.s === 'buzz')) || (b.k === 'butterfly');
 
 export function swallowStep(grid, rng, o, env, cs) {
   const n = nestOf(grid, o);
@@ -257,13 +257,13 @@ export function swallowStep(grid, rng, o, env, cs) {
     const want = decide(o, env.tick, rng, { can: ['Hunt', 'Explore'], prey: 1, huntBelow: 0.95, extra: chick ? { Hunt: 1.3 } : {} });   // lleno y sin pichones: vuela por gusto
     let bd = want === 'Hunt' ? 6 : 0;
     for (const b of grid.bugs ?? []) {
-      if (b.gone || b.net != null || !(env.wet && hiding(b)) && !(b.k === 'butterfly' || (b.k === 'spider' && b.s === 'drift') || (b.k === 'fly' && b.s !== 'rest') || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'dragonfly' && b.s === 'fly' && rng() < 0.15) || (b.k === 'hopper' && b.s === 'hop') || (b.k === 'termite' && b.s === 'wing'))) continue;   // también abejas en vuelo
+      if (b.gone || b.net != null || !(env.wet && hiding(b)) && !(b.k === 'butterfly' || (b.k === 'spider' && b.s === 'drift') || (gnat(b) && b.s !== 'rest') || (b.k === 'bee' && b.s !== 'sit') || (b.k === 'dragonfly' && b.s === 'fly' && rng() < 0.15) || (b.k === 'hopper' && b.s === 'hop') || (b.k === 'termite' && b.s === 'wing'))) continue;   // también abejas en vuelo
       const d = Math.hypot(b.x - o.x, b.y - o.y);
       if (d < bd && rng() < 0.6) { bd = d; o.prey = b; }
     }
     if (!o.prey && want === 'Hunt' && (o.vf ?? 1) < 0.65) {             // acá no hay: se va a cazar sobre el agua o el ganado, donde zumban las moscas
       let fd = 35, fx = null, fy = null;
-      for (const b of grid.bugs ?? []) if (!b.gone && b.net == null && (env.wet ? hiding(b) : b.k === 'fly' && b.s !== 'rest' && !b.lone)) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
+      for (const b of grid.bugs ?? []) if (!b.gone && b.net == null && (env.wet ? hiding(b) : gnat(b) && b.s !== 'rest' && !b.lone)) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < fd) { fd = d; fx = b.x; fy = b.y; } }
       if (fx != null) { o.tx = fx; o.ty = fy; o.tz = 0.8; o.t = 60; }
     }
   }

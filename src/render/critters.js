@@ -41,17 +41,16 @@ import { fishFrame } from './fish.js?v=751';
 import { drawLeap, drawFlop } from './fish-leap.js?v=751';
 import { flooded } from './nests.js?v=751';
 import { drawFishNests, fishMarks } from './fish-nests.js?v=751';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=751';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, tadAbove, glide, unglide, worldTime } from './from-above.js?v=751';
 import { TALL, tallOf, hurtOn } from './other.js?v=751';
 import { JOINTED, ROOTED, inside } from './flinch.js?v=751';
 import { PRE, smallHurt } from './gestures.js?v=751';
-import { pestOf } from './blight.js?v=751';
-import { swimChain, paintSwimmer } from './swimmers.js?v=751';
 import { owns } from './pointed.js?v=751';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
+import { LEAP, FISH_SP } from '../world/pond-life.js';
+import { tadG } from '../world/tadpoles.js';
 import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=751';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
@@ -953,13 +952,14 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     const f = (out ? c.face ?? c.hx ?? 1 : c.hx ?? c.face ?? 1) >= 0 ? 1 : -1, picked = PICKED === c;
     const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? x0 + dx * P : x0 - (dx + w) * P, y0 + dy * P, w * P, P); };
     if (c.em && !c.aloft) { const st = tinyStage(c, tick); if (st) { drawFry(ctx, c, st, x0, y0, P, timeMs); continue; } }   // naciendo (tiny-art.js)
-    if (c.k === 'tadpole') {
-      const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
-      if (picked) { px(-4, -1, 7, PICK); px(-4, 0, 7, PICK); px(-4, 1, 7, PICK); px(-3, 2, 5, PICK); }
-      const tail = legs ? 3 : 4, pts = swimChain(c, c.rx, c.ry - (c.aloft ? c.z ?? 0 : 0), tail + 1, P / t * 1.2, dt, c.s === 'flee', f);   // la colita sigue el camino de la cabeza, ondulando
-      const pest = pestOf(illLook(c, c.vt?.ill)); paintSwimmer(ctx, pts, [2, 1, 1, 1, 1].slice(0, tail + 1), cam, t, P, c.tox || c.stain ? '#5a2c48' : pest > 0.6 ? '#8b8a78' : pest ? '#5c5b4b' : '#2a2a1e', null, 0);
-      px(1, 0, 1, pest ? '#8a4f9c' : '#5a5a3e');
-      if (legs) { px(-1, 2, 1, '#3a3a26'); px(1, 2, 1, '#3a3a26'); }
+    if (c.k === 'tadpole') {                                             // una etapa, un cuerpo (tadAbove, from-above.js)
+      const h0 = Math.min(1, (grid.lakeRank?.[Math.floor(c.ry) * grid.w + Math.floor(c.rx)] ?? 2) / 3), hd = HONDO.get(c), v = c.aloft ? -1.4 : c.s === 'gulp' ? -0.6 : h0, hondo = hd ? hd.v + (v - hd.v) * Math.min(1, Math.max(0, timeMs - hd.at) / 500) : v; HONDO.set(c, { v: hondo, at: timeMs });   // más hondo, más tapado por el agua; al subir a tomar aire, se aclara
+      const p = P / 2, y = y1 - (c.aloft ? (c.z ?? 0) * t : 0), r = tadAbove(c, c.rx, c.ry, timeMs, { g: tadG(c), U: t / p, fast: c.s === 'flee' || c.s === 'nab', still: c.s === 'stalk', night: pace.dark > 0.45, pick: picked, tint: Math.round((0.26 + 0.14 * hondo) * 25) / 25, fps: RIG.fps }), w = r.img.width * p;
+      const up = c.s === 'gulp' ? Math.round(Math.sin(Math.min(1, (20 - c.t) / 14) * Math.PI) * 2) * p : 0;   // sube a tomar aire
+      ctx.globalAlpha = picked ? 1 : 0.9 - 0.1 * Math.max(-1, hondo);
+      ctx.drawImage(r.img, Math.round(x1 - r.ax * p), Math.round(y - r.ay * p) - up, w, w);
+      ctx.globalAlpha = 1;
+      if (up) { const [hx, hy] = r.head, X = Math.round(x1 + hx * p), Y = Math.round(y + hy * p) - up; ctx.fillStyle = 'rgba(236,250,255,0.85)'; ctx.fillRect(X - p, Y - p, 2 * p, p); ctx.fillRect(X - 2 * p, Y, p, p); ctx.fillRect(X + p, Y, p, p); }   // la burbuja, o la arruguita del agua
       continue;
     }
     const sp = c.sp ?? 0, L = grid.lakes?.[c.L], i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), rank = grid.lakeRank?.[i] ?? 2;

@@ -13,7 +13,8 @@ import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=751';
+import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, wrigglerPupaFrame, deepFrame, mosquitoFrame, mosquitoRaftFrame, dungFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=751';
+import { depthAt } from './water.js?v=751';
 import { withWeb, spiderBody } from './spiders.js?v=751';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
@@ -44,11 +45,20 @@ export function drawHivesFar(ctx, grid, cam) {
 const lastMs = { ground: 0, air: 0 };
 const onMeat = b => b.k === 'maggot' && !b.wet && b.s === 'crawl' && b.home?.t === 'carcass';   // encima del cuerpo: va después de dibujarlo
 const beetleOn = (b, grid) => b.k === 'beetle' && b.z <= 0.08 && (b.s === 'hunt' || b.s === 'eat' || b.s === 'walk' || b.s === 'rest' || b.s === 'play') && (grid.beetleNose?.list ?? []).some(p => Math.abs(p.x - b.x) < 0.9 && Math.abs(p.y - b.y) < 0.6);   // el escarabajo que camina por el cadáver
-const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.k === 'isoca' || b.k === 'worm' || (b.k === 'torito' && b.s !== 'fly') || b.s === 'float' || b.k === 'nymph' || (b.k === 'dragonfly' && (b.s === 'sit' || b.s === 'rest' || b.s === 'dry')) || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
+const onGround = (b, grid) => (b.k === 'beetle' && (b.z ?? 0) <= 0.08 && !beetleOn(b, grid)) || b.k === 'isoca' || b.k === 'worm' || b.k === 'wriggler' || (b.k === 'torito' && b.s !== 'fly') || b.s === 'float' || b.k === 'nymph' || (b.k === 'dragonfly' && (b.s === 'sit' || b.s === 'rest' || b.s === 'dry')) || (b.k === 'spider' && (b.z ?? 0) < 0.1) || ((b.k === 'maggot' && !onMeat(b)) || (b.k === 'ant' || b.k === 'termite') && b.s !== 'wing') || b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || (b.k === 'butterfly' && b.s === 'sit' && !isTall(grid.flower?.[b.f]));   // la posada en un girasol va encima: el girasol se dibuja con los árboles
 // Orugas: de qué colores según la mariposa que van a ser (monarca, blanca de la col, azul, ...).
 const LARVA = [['#f2e8c8', '#1a1a1a', '#f2c230'], ['#8cc850', '#5a9a30', '#f2e070'], ['#7ab0a0', '#4a7a6a', '#e8f2ff'], ['#c8a060', '#8a6a3a', '#f2e8c8']];
 // pick: el insecto elegido por el jugador, que se dibuja con un borde amarillo alrededor (como todas las criaturas).
 const PICK = '#f2c94c', AROUND = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+// Las que viven en el agua, pegadas a la orilla: la casilla es de agua, pero el barro dibujado entra un poco. Se las corre de a poco hasta que entran enteras.
+const inward = new WeakMap(), ROOM = 0.24;
+function offBank(b, k) {
+  let q = inward.get(b); if (!q) inward.set(b, q = [0, 0, false]);
+  const d = depthAt(b.rx, b.ry); let x = 0, y = 0;
+  if (d < ROOM) { let best = d; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 4, r = i < 8 ? 0.3 : 0.6, m = depthAt(b.rx + Math.cos(a) * r, b.ry + Math.sin(a) * r); if (m > best + 0.03 && best < ROOM) { best = m; x = Math.cos(a) * r; y = Math.sin(a) * r; } } }
+  if (!q[2]) { q[0] = x; q[1] = y; q[2] = true; } else { q[0] += (x - q[0]) * k; q[1] += (y - q[1]) * k; }
+  return q;
+}
 const frac = v => v - Math.floor(v), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // Lo que el cuerpo necesita saber de cómo se movió de verdad: lo que caminó (las patas pisan según eso), cómo sube o baja
 // (para inclinar el cuerpo en el salto) y si las patas están estiradas (en el aire) o recogidas (con un resorte al caer).
@@ -77,7 +87,7 @@ function moldy(col, k) {                                                  // el 
 }
 export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pick = null) {
   const bugs = grid.bugs;
-  if ((!bugs?.length && !grid.drift?.length) || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
+  if ((!bugs?.length && !grid.drift?.length && !grid.bugLife?.dung?.length) || cam.z < HD_Z * 0.8) { lastMs[layer] = timeMs; return; }
   const dt = Math.min(200, timeMs - lastMs[layer]); lastMs[layer] = timeMs;
   const k = 1 - Math.exp(-dt / 70), t = TILE * cam.z, S = t / 32, u = Math.max(1, Math.round(S));   // el mismo tamaño de píxel que los demás animales
   let zx = 0, zy = 0, za = 0;                                              // el zombie que muerde: cuánto se tira encima y se inclina (zombie-acts.js)
@@ -94,6 +104,9 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     ctx.drawImage(img, Math.round(-(img0.width / 2 + m) * s), Math.round(-(img0.height + m) * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
     ctx.restore();
   };
+  if (layer === 'ground') for (const d of grid.bugLife?.dung ?? []) {      // la bosta: fresca es oscura y brilla; se aclara, se achica y se deshace (rot.js)
+    const x = cam.x + d.x * t, y = cam.y + d.y * t; if (x > -30 && x < vw + 30 && y > -30 && y < vh + 30) show(dungFrame(d.big < 0.5 ? 0 : 1, d.m / d.big > 0.66 ? 0 : d.m / d.big > 0.3 ? 1 : 2), x, y + 3 * S, d.id % 2 ? 1 : -1, S * (d.big < 0.5 ? 0.8 : 0.65 + 0.25 * d.big));
+  }
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }
     if (b.wrap || (withWeb(b) && cam.z >= HD_Z)) continue;                 // la araña en su tela y lo que ya envolvió: con la tela (spiders.js)
@@ -116,11 +129,12 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     one(b);
   }
   owns(null); rot = 0; tox = fit = null;
-  for (const e of grid.bugLife?.flyEggs ?? []) {                          // los huevos: en la carne o pegados en la orilla
-    if (e.done || (e.home.t === 'shore') !== (layer === 'ground')) continue;
+  for (const e of grid.bugLife?.flyEggs ?? []) {                          // los huevos: encima de la carne, o en la bosta y la fruta del suelo
+    if (e.done || (e.home.t !== 'carcass') !== (layer === 'ground')) continue;
     const x = cam.x + e.x * t, y = cam.y + e.y * t; if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
-    show(flyEggFrame(e.home.t === 'shore'), x, y, 1, S * 0.6);
+    show(flyEggFrame(), x, y, 1, S * 0.6);
   }
+  if (layer === 'ground') for (const e of grid.bugLife?.mosqEggs ?? []) { const x = cam.x + e.x * t, y = cam.y + e.y * t; if (x > -20 && x < vw + 20 && y > -20 && y < vh + 20) show(mosquitoRaftFrame(), x, y + Math.round(Math.sin(timeMs / 900 + e.x)) * 0.5 * S, 1, S * 0.6); }   // la balsita de huevos de mosquito
   if (layer === 'ground') {                                               // de las libélulas: los huevos en el agua y la piel vacía prendida a su tallo
     for (const e of grid.bugLife?.dfEggs ?? []) { const x = cam.x + e.x * t, y = cam.y + e.y * t; if (x > -20 && x < vw + 20 && y > -20 && y < vh + 20) for (let q = 0; q < 2 + e.n; q++) R(x + (q - e.n / 2) * 1.3 * S, y - (q % 2) * S, S, S, q % 2 ? '#e6ddb0' : '#c8bc84'); }
     for (const q of grid.bugLife?.skins ?? []) {
@@ -157,17 +171,31 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.k === 'torito') return [sunkFrame('tor' + b.sex + st, toritoFrame(b.sex, st), 1, d), 0.8];
     if (b.k === 'ant') return [wetAntFrame(st, d), b.role === 'queen' ? 0.62 : 0.45];
     if (b.k === 'termite') return [wetTermiteFrame(b.role === 'soldier', b.role === 'alate' || !b.a), 0.5];
+    if (b.k === 'mosquito') return [mosquitoFrame(st, false), 0.6];
     if (b.k === 'caterpillar') return [wetCaterpillarFrame(LARVA[(b.c ?? 0) % LARVA.length], st), 0.75];
     return [wetFlyFrame(st, d), 0.8];
   }
-  // larva de mosca: en la carne se arrastra a los empujones; en el agua cuelga de la superficie y nada a los latigazos
+  // larva de mosca: se arrastra a los empujones; la que cayó al agua flota retorciéndose
   function grub(b, x, y) {
-    const g = b.g ?? 0, T = timeMs / 1000 + (b.ph ?? 0) * 3, a = ctx.globalAlpha;
-    if (!b.wet) { if (b.s === 'pupa') show(grubPupaFrame(false), x, y, b.face, S * 0.75); else show(grubFrame(Math.floor(T * 2.5) % 2, g > 0.45 ? 1 : 0), x, y - b.rz * t, b.face, S * (0.5 + 0.22 * g)); return; }
-    if (!over) ctx.globalAlpha = a * 0.85;                                // se ve a través del agua
-    if (b.s === 'pupa') show(grubPupaFrame(true), x, y + Math.round(Math.sin(T)) * 0.5 * S, b.face, S * 0.7);
-    else { const fast = b.s === 'dive' ? 14 : b.s === 'swim' ? 7 : 0; show(wrigglerFrame(fast ? [0, 1, 2, 1][Math.floor(T * fast) % 4] : Math.sin(T * 0.9) > 0.8 ? 0 : 1), x, y + 2 * S, b.face, S * (0.5 + 0.35 * g)); }
-    ctx.globalAlpha = a;
+    const g = b.g ?? 0, T = timeMs / 1000 + (b.ph ?? 0) * 3;
+    if (b.s === 'pupa') show(grubPupaFrame(), x, y, b.face, S * 0.75); else show(grubFrame(Math.floor(T * (b.wet ? 6 : 2.5)) % 2, g > 0.45 ? 1 : 0), x, y - b.rz * t, b.face, S * (0.5 + 0.22 * g));
+  }
+  // bajo el agua: el cuerpo teñido y transparente (deepFrame) y unas rayitas de agua que le pasan por arriba, como al ajolote
+  function hid(img, deep) { return over ? img : deepFrame(img, deep); }
+  function wetHere(b) { return !!grid.lakeWet?.[Math.floor(b.y) * grid.w + Math.floor(b.x)] || depthAt(b.rx, b.ry) > 0.1; }
+  function ripple(b, x, y, w) {
+    if (over) return; const P = Math.max(1, Math.round(S * 0.8));
+    for (let i = 0; i < 2; i++) { const v = frac(timeMs / 4600 + i / 2 + (b.ph ?? 0)), l = Math.round(Math.sin(v * Math.PI) * w / P); if (l < 1) continue; ctx.fillStyle = 'rgba(160,212,228,0.34)'; ctx.fillRect(Math.round(x + (v - 0.5) * w - l * P / 2), Math.round(y - (i ? 2.2 : 4.6) * S), l * P, P); }
+  }
+  // larva de mosquito: cuelga de la superficie por la cola y nada a los latigazos. La pupa, una coma con dos trompetitas; asustada, baja a los tumbos.
+  // Solo la punta por donde respira toca la superficie: ahí se arruga el agua
+  function wriggler(b, x, y) {
+    const wet = wetHere(b); if (wet) { const q = offBank(b, k * 0.4); x += q[0] * t; y += q[1] * t; }
+    const g = b.g ?? 0, T = timeMs / 1000 + (b.ph ?? 0) * 3, pupa = b.s === 'pupa', down = pupa ? b.t > 0 : b.s === 'dive', s = S * (pupa ? 0.62 : 0.36 + 0.28 * g), f = b.face ?? 1;
+    const w = down ? 14 : b.s === 'swim' ? 7 : 0, fr = w ? [0, 1, 2, 1][Math.floor(T * w) % 4] : Math.sin(T * 0.9) > 0.85 ? 0 : 1, img = pupa ? wrigglerPupaFrame() : wrigglerFrame(fr), Y = pupa ? y + Math.round(Math.sin(T)) * 0.5 * S : y + 3 * S;
+    show(wet ? hid(img, down ? 1 : b.s === 'swim' ? 0.5 : 0) : img, x, Y, f, s, pupa && down ? Math.sin(T * 12) * 0.7 : 0);
+    if (wet) ripple(b, x, Y, 5 * s);
+    if (wet && !over && !w && !down) { const P = Math.max(1, Math.round(s)), tx = Math.round(x + (pupa ? -1 : [-1, -3, 2][fr]) * s * f), ty = Math.round(Y - img.height * s), o = 1 + Math.round(1 + Math.sin(T * 1.6)); ctx.fillStyle = 'rgba(206,236,244,0.55)'; ctx.fillRect(tx - (o + 1) * P, ty, o * P, P); ctx.fillRect(tx + P, ty, o * P, P); }
   }
   // escarabajo en el suelo: las patas van según lo que caminó; enterrado, solo la tierra removida
   function beetle(b, x, y) {
@@ -185,12 +213,11 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   }
   // cría de libélula: bajo el agua, o prendida al tallo de donde va a salir
   function nymph(b, x, y) {
-    const s = S * (0.4 + 0.35 * (b.g ?? 0)) * (b.sz ?? 1), a = ctx.globalAlpha;
-    if (b.wet && !over) ctx.globalAlpha = a * 0.8;
+    const s = S * (0.4 + 0.35 * (b.g ?? 0)) * (b.sz ?? 1), wet = b.rz < 0.02 && b.s !== 'climb' && b.s !== 'split' && b.s !== 'dry' && wetHere(b); if (wet) { const q = offBank(b, k * 0.4); x += q[0] * t; y += q[1] * t; }
     const go = b.s === 'creep' || b.s === 'climb' || b.s === 'dry';
     if (b.s === 'split' || (b.s === 'climb' && b.rz > 0.02)) show(nymphFrame(0), x + S, y - (b.rz - 0.02) * t, 1, s, -Math.PI / 2 * 0.9);
-    else show(nymphFrame(b.s === 'strike' ? 2 : go ? Math.floor(frac((b._d ?? 0) / 0.12) * 2) : 0), x, y + S, b.face ?? 1, s);
-    ctx.globalAlpha = a;
+    else show((wet ? i => hid(i, 1) : i => i)(nymphFrame(b.s === 'strike' ? 2 : go ? Math.floor(frac((b._d ?? 0) / 0.12) * 2) : 0)), x, y + S, b.face ?? 1, s);
+    if (wet) ripple(b, x, y + S, 9 * s);
   }
   // el montoncito de tierra con su agujero, que delata a la que vive abajo; y la isoca o el bicho torito cuando están afuera
   function hill(x, y, s) {
@@ -245,6 +272,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (sx < -20 || sx > vw + 20 || gy < -40 || gy > vh + 40) return;
     if (b.s === 'float' && b.k !== 'spider') return wet(b, sx, gy);
     if (b.k === 'maggot') return grub(b, sx, gy);
+    if (b.k === 'wriggler') return wriggler(b, sx, gy);
     if (b.k === 'isoca' || b.k === 'torito') return digger(b, sx, gy);
     if (b.k === 'worm') return worm(b, sx, gy);
     if (b.k === 'beetle' && b.rz <= 0.08) return beetle(b, sx, gy);
@@ -274,6 +302,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       show(queenFrame(flap), x, y + S, b.dir < 0 ? -1 : 1);
     } else if (b.k === 'beetle') {                                        // en vuelo: los élitros abiertos y las alas de abajo zumbando
       show(beetleFlyFrame(flap), x, y + S, b.face ?? 1, S * 0.75);
+    } else if (b.k === 'mosquito') {                                      // finito, de patas largas; la que picó lleva la panza roja
+      const full = b.blood != null && b.goal === 'digest'; show(mosquitoFrame(flying ? flap : 2, full), x, y + (flying ? 2 * S : S * 0.5), b.x < (b._ox ?? b.x) - 1e-3 ? (b._bf = -1) : b.x > (b._ox ?? b.x) + 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * 0.62); b._ox = b.x;
     } else if (b.k === 'fly') {
       show(flyFrame(flying ? 1 : 0, flap), x, y + (flying ? S : 0), b.x < (b._ox ?? b.x) - 1e-3 ? (b._bf = -1) : b.x > (b._ox ?? b.x) + 1e-3 ? (b._bf = 1) : b._bf ?? 1, S * 0.8); b._ox = b.x;
     } else if (b.k === 'dragonfly') {                                     // vuela derecha y se queda suspendida: las alas van tan rápido que se ven dos posiciones

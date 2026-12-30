@@ -8,6 +8,7 @@
 // saltean ai.js, movement.js, flood.js, anywhere.js, bodies-apart.js, critters.js, whales.js e insects.js. Al tocar el suelo
 // sigue su vida desde ahí, sea donde sea: del agua sale nadando, de la lava corriendo, los peces coletean.
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
+import { gnat } from './being.js';
 import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
 import { cada } from '../data/snake-kinds.js?v=751';
@@ -218,12 +219,13 @@ function touchDown(w, grid, o, rng, tick) {
   settle(grid, p, i, wet, tick);
   if (p.k === 'tortoise' && hit > SAFE && !wet && rng() < 0.5) { p.s = 'flip'; p.t = 0; p.tip = 0; p.flipAt = tick; const E = (grid.eth ??= {}); E.tortugaPatasArriba = (E.tortugaPatasArriba ?? 0) + 1; E.tortugaVuela = (E.tortugaVuela ?? 0) + 1; }   // revoleada por un tornado o una explosión: la mitad de las veces cae sobre el lomo
 }
-const BUGS = new Set(['butterfly', 'fly', 'bee', 'ant', 'termite', 'spider', 'torito', 'nymph', 'dragonfly', 'beetle', 'caterpillar', 'hopper', 'cricket']);
+const BUGS = new Set(['butterfly', 'fly', 'mosquito', 'wriggler', 'bee', 'ant', 'termite', 'spider', 'torito', 'nymph', 'dragonfly', 'beetle', 'caterpillar', 'hopper', 'cricket']);
 hooks.landed = (grid, c, tick) => { if (BUGS.has(c.k)) bugDown(c); else { const i = tileAt(grid, c.x, c.y); settle(grid, c, i, wetAt(grid, i), tick); } };   // el que terminó un viaje (heed-small.js) retoma su vida igual que el que suelta la mano
 function bugDown(b) {
   b.z = 0;
   if (b.k === 'butterfly') { b.s = 'fly'; b.f = -1; b.alt = 0.6; b.tx = b.x + 1; b.ty = b.y; b.z = 0.15; }
-  else if (b.k === 'fly') { b.s = 'buzz'; b.t = 0; b.perch = null; b.z = 0.2; }
+  else if (b.k === 'wriggler') { b.wet = null; b.home = null; }          // si cae en el agua, sigue desde ahí
+  else if (gnat(b)) { b.s = 'buzz'; b.t = 0; b.perch = null; b.z = 0.2; }
   else if (b.k === 'bee') { b.s = 'back'; b.z = 0.15; }
   else if (b.k === 'termite') { b.s = b.a ? 'lost' : 'court'; b.path = []; b.carry = null; b.pellet = false; b.t = 0; }   // si es de una colonia vuelve por el olor (termites.js)
   else if (b.k === 'ant') { b.s = 'lost'; b.sc = null; b.carry = false; }  // vuelve caminando a su hormiguero (insects.js)
@@ -233,7 +235,7 @@ function bugDown(b) {
   else if (b.k === 'torito') { b.s = 'still'; b.t = 40; b.to = b.foe = null; b.load = false; }
   else if (b.k === 'nymph') { if (b.s === 'split') return; b.wet = null; b.prey = null; }
   else if (b.k === 'dragonfly') { b.z = 0.3; b.vx = b.vy = 0; b.t = 0; b.to = b.prey = b.foe = b.perch = null; if (b.s !== 'dry') b.s = 'fly'; }   // si era un macho, vuelve a su orilla
-  else if (b.k === 'maggot') { if (b.s === 'pupa') return; b.wet = null; b.home = null; }   // cae en el agua o en tierra, y sigue desde ahí (maggots.js)
+  else if (b.k === 'maggot') { if (b.s === 'pupa') return; b.wet = false; b.home = null; }   // cae en el agua o en tierra, y sigue desde ahí (maggots.js)
   else if (b.k === 'beetle') { if (b.s === 'pupa') return; b.s = 'rest'; b.goal = b.prey = null; b.tx = b.ty = undefined; b.t = 20; b.out = 1; }   // se queda un momento quieto y sigue con lo suyo (beetles.js)
   else { b.s = b.k === 'caterpillar' ? 'crawl' : 'sit'; b.p = 0; b.t = 20; b.out = 1; }
 }

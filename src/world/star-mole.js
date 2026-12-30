@@ -37,8 +37,8 @@ import { startFew } from './start-count.js';
 const DAY = TICKS_PER_DAY;
 const GO = { tunnel: 0.022, dash: 0.05, walk: 0.02, swim: 0.032 };
 const CARRY = 3 * DAY, NURSE = 2.2 * DAY, HILLS = 7, HILL_LIFE = 3 * DAY;   // la preñez, cuánto tarda en irse la cría, cuántos montoncitos tiene cada uno y cuánto duran
-const BITE = { maggot: 0.12, cricket: 0.22, beetle: 0.25, spider: 0.15, caterpillar: 0.2, ant: 0.04, termite: 0.06, nymph: 0.22 };
-const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', pfish: 'un pececito', tadpole: 'un renacuajo' };
+const BITE = { wriggler: 0.12, maggot: 0.12, cricket: 0.22, beetle: 0.25, spider: 0.15, caterpillar: 0.2, ant: 0.04, termite: 0.06, nymph: 0.22 };
+const NAME = { worm: 'una lombriz', isoca: 'una isoca', torito: 'un bicho torito', maggot: 'una larva', wriggler: 'una larva de mosquito', cricket: 'un grillo', beetle: 'un escarabajo', spider: 'una araña', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', nymph: 'una cría de libélula', pfish: 'un pececito', tadpole: 'un renacuajo' };
 
 export const newMole = (sex, x, y, rng, extra = {}) => (being({ k: 'mole', x, y, z: 0, s: 'under', deep: true, t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, hills: [], tx: x, ty: y, ...extra }));
 const r1 = v => Math.round(v * 10) / 10;
@@ -118,7 +118,7 @@ function feel(grid, o, tick) {
   let best = iso && straight(grid, o.x, o.y, iso.x, iso.y) ? iso : null, bd = best ? Math.hypot(iso.x - o.x, iso.y - o.y) : r;
   for (const b of grid.bugs ?? []) {
     if (!BITE[b.k] || b.gone || b.k === 'nymph' || (b.z ?? 0) > 0.1 || b.net != null || b.s === 'wing' || b.s === 'fly') continue;
-    const near = b.k === 'maggot' ? r : 1.3, dx = b.x - o.x, dy = b.y - o.y; if (Math.abs(dx) > near || Math.abs(dy) > near) continue;
+    const near = b.k === 'maggot' || b.k === 'wriggler' ? r : 1.3, dx = b.x - o.x, dy = b.y - o.y; if (Math.abs(dx) > near || Math.abs(dy) > near) continue;
     const d = Math.hypot(dx, dy); if (d < near && d < bd - 0.3 && straight(grid, o.x, o.y, b.x, b.y)) { bd = d; best = b; }
   }
   return best;
@@ -126,7 +126,7 @@ function feel(grid, o, tick) {
 function seize(grid, rng, o, b, tick) {
   const iso = b.k === 'isoca' || b.k === 'torito', v = iso ? isocaMeal(b).v * 1.4 : b.k === 'worm' ? wormMeal(b) * 1.2 : b.k === 'tadpole' ? 0.2 : BITE[b.k];
   o.prey = null; o.quarry = 0;
-  if (!iso && b.k !== 'maggot' && b.k !== 'worm' && rng() > 0.7) { rest(o, 20); return; }     // se le escapó
+  if (!iso && b.k !== 'maggot' && b.k !== 'wriggler' && b.k !== 'worm' && rng() > 0.7) { rest(o, 20); return; }     // se le escapó
   die(b, 'topo'); o.meal = v; o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, b.k === 'isoca' ? 'topoIsoca' : b.k === 'worm' ? 'topoLombriz' : 'topoCaza');
   if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.5);
   o.t = 12 + Math.round(v * 60);                                          // es de los que más rápido comen

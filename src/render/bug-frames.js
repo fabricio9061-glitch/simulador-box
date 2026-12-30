@@ -42,14 +42,40 @@ export function sunkFrame(key, img, cut, over) {
   KEPT.set(id, c); return c;
 }
 
+// el que está del todo bajo el agua: el mismo dibujo teñido del color del agua, sin contrastes y transparente. deep: 0, cerca de la superficie; 1, en el fondo
+const SEA = [38, 104, 138], HID = [new WeakMap(), new WeakMap(), new WeakMap()];
+export function deepFrame(img, deep) {
+  const q = Math.max(0, Math.min(2, Math.round(deep * 2))); let c = HID[q].get(img); if (c) return c;
+  c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, k = 0.5 + 0.1 * q, al = 0.68 - 0.09 * q;
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { for (let j = 0; j < 3; j++) p[i + j] += (SEA[j] - p[i + j]) * k; p[i + 3] *= al; }
+  x.putImageData(d, 0, 0); HID[q].set(img, c); return c;
+}
 // larva de mosca en la carne: blanca, gordita, sin patas; la onda le corre por el lomo. big: ya casi crecida
 const GRUB = { a: '#fbf4dc', b: '#ecdfb4', c: '#cdb884', d: '#a08a5a', h: '#6a4a30' };
 export const grubFrame = (w, big) => rows('grub' + w + big, big ? [['..aa....', 'aabbaab.', 'bcbbcbbh', '.ccdccd.'], ['....aa..', '.abaabb.', 'bbcbbcbh', '.cdccdc.']][w] : [['.aa..', 'bbbbh', '.cc..'], ['..aa.', 'bbbbh', '..cc.']][w], GRUB);
-// la que vive en el agua: cuelga cabeza abajo de la superficie y se dobla para un lado y para el otro
-const WRIG = { h: '#54492c', a: '#8d8152', b: '#6f6540', t: '#c9c08c' };
-export const wrigglerFrame = w => rows('wrig' + w, [['.t..', '..a.', '..b.', '.a..', 'bab.', '.hh.', '.hh.'], ['.t..', '.a..', '.b..', '.a..', 'bab.', '.hh.', '.hh.'], ['.t..', 'a...', 'b...', '.a..', 'bab.', '.hh.', '.hh.']][w], WRIG);
-// pupa: en tierra, un barrilito marrón con anillos; en el agua, una coma gorda
-export const grubPupaFrame = wet => rows('grubpupa' + (wet ? 1 : 0), wet ? ['t.t..', '.hhh.', 'hbbhh', 'hbh.a', '.h.ab', '...b.'] : ['.oppo.', 'oqpqpo', 'rprprr', '.rrrr.'], { ...WRIG, o: '#a8642e', p: '#c8843e', q: '#e2a860', r: '#7a4420' });
+// larva de mosquito: la cabeza redonda con sus cepillos abajo, el pecho ancho, la panza finita en anillos y, arriba, el tubito por donde respira. w: hacia dónde se dobla
+const WRIG = { h: '#3e2f1e', H: '#6a5234', e: '#17110b', T: '#8a7348', p: '#a89262', a: '#b3a272', b: '#7f6d44', s: '#5a4a2c', t: '#d8cc9c', w: '#cbbd8c' };
+export const wrigglerFrame = w => rows('wrig' + w, [
+  ['...t.....', '..ts.....', '..a......', '.ba......', '..ba.....', '..aab.w..', '.wpTTpw..', '..THHHe..', '...hHh...', '..w.w....'],
+  ['.t.......', '.ts......', '..a......', '..ba.....', '...ab....', '..wbaa.w.', '...pTTpw.', '..wTHHHe.', '....hHh..', '...w.w...'],
+  ['......t..', '.....st..', '......a..', '.....ab..', '....ab...', '..wbaa.w.', '...pTTpw.', '..wTHHHe.', '....hHh..', '...w.w...']][w], WRIG);
+// su pupa: una coma gorda con dos trompetitas para respirar y el ojo ya marcado
+export const wrigglerPupaFrame = () => rows('wrigpupa', ['.t..t....', '.sTTs....', 'TpHHHT...', 'THeHHHT..', 'THHHHhTa.', '.ThhhT.ab', '..TTT..ba', '....w.ab.', '....wbb..'], WRIG);
+// la balsita de huevos, que flota
+export const mosquitoRaftFrame = () => rows('mosqraft', ['.dadad.', 'dadadad', '.bdbdb.'], { a: '#6a5a40', b: '#2c2418', d: '#453826' });
+// mosquito: jorobado, con la trompa larga, las patas finitas rayadas y la panza en anillos (roja si acaba de picar). st 0 y 1: volando; 2: posado, con las patas de atrás levantadas
+const MOSQ = { T: '#6e5a44', D: '#4a3a2c', H: '#54422f', e: '#1c2a22', a: '#b9a888', b: '#5c4a38', l: '#4e4034', L: '#cfc0a0', p: '#33281e', w: WING, v: WING2 };
+export const mosquitoFrame = (st, full) => rows('mosq' + st + (full ? 1 : 0), [
+  ['....vw......', '.....vww....', '......wwTT..', '...babDTTH..', '.baba.lDlep.', 'ba...l.l.lp.', '....l..L..Lp', '...L...l..l.', '..l.........'],
+  ['............', '............', '.vvwwwwwTT..', '...babDTTH..', '.baba.lDlep.', 'ba...l.l.lp.', '....l..L..Lp', '...L...l..l.', '..l.........'],
+  ['lL.........', '..l.....T..', '...lvwwTTT.', '.vwwwwDDTHe', 'babababl.lp', '.....l..l.p', '....L...L.p', '....l...l..']][st], full ? { ...MOSQ, a: '#d8564a', b: '#8e2620' } : MOSQ);
+// bosta: big 1, la torta de una vaca, con sus pliegues; 0, las bolitas de una oveja o un ciervo. dry: cuánto se secó (0 a 2)
+const DUNG = [{ a: '#7a5c34', b: '#5a4024', c: '#3e2b18', h: '#a5854e' }, { a: '#8c7148', b: '#6e5432', c: '#4e3a22', h: '#a68c5c' }, { a: '#a08a62', b: '#86704a', c: '#6a5636', h: '#b29c72' }];
+export const dungFrame = (big, dry) => rows('dung' + big + dry, big ? [['....ahh.....', '..aabbaah...', '.abhhaabbaa.', 'abaabbbaabbc', 'cbbbccbbbbcc', '.cccccccccc.'], ['............', '...aahha....', '.aabbaabaa..', 'abaabbbaabbc', 'cbbbccbbbbcc', '.cccccccccc.'], ['............', '............', '...aa..ha...', '.aab.aabba..', 'cbb.ccbb.bc.', '..c...cc..c.']][dry]
+  : [['..ha....', '.abbha..', 'habcabha', 'bcc.bcbc'], ['..ha....', '.abb.a..', 'habcabha', 'bcc.bcbc'], ['........', '..a.....', 'ha.b.aa.', 'bc...bc.']][dry], DUNG[dry]);
+// pupa de mosca: un barrilito marrón con anillos
+export const grubPupaFrame = () => rows('grubpupa', ['.oppo.', 'oqpqpo', 'rprprr', '.rrrr.'], { o: '#a8642e', p: '#c8843e', q: '#e2a860', r: '#7a4420' });
 // libélula de costado, con las cuatro alas abiertas (dos para arriba y dos para abajo). up 1: alas altas; 0: a media altura; 2: posada, alas tendidas
 const DRAGON = { M: { a: '#2f7fb4', b: '#5fc0e4', c: '#1f4f78', T: '#5a9a4a', t: '#3c7034' }, F: { a: '#a8803a', b: '#d8b060', c: '#6a4a24', T: '#7a9a48', t: '#566e32' }, new: { a: '#d8ccA8', b: '#efe6cc', c: '#a89a78', T: '#d0d0a8', t: '#a8a880' } };
 export const dragonFrame = (who, up) => rows('dragon' + who + up, [
@@ -67,7 +93,7 @@ export const toritoFrame = (sex, st) => rows('torito' + sex + st, (sex === 'M'
   ? [['...........k.', '........k..kk', '..abbb.ka..k.', '.abcbbakaa.k.', 'kaabbakkaaak.', '.kkkkkkkkkk..', '.f..f..f.....'], ['...........k.', '........k..kk', '..abbb.ka..k.', '.abcbbakaa.k.', 'kaabbakkaaak.', '.kkkkkkkkkk..', '..f..f..f....']]
   : [['...........', '..abbb.aa..', '.abcbbakba.', 'kaabbakkaak', '.kkkkkkkkk.', '.f..f..f...'], ['...........', '..abbb.aa..', '.abcbbakba.', 'kaabbakkaak', '.kkkkkkkkk.', '..f..f..f..'], ['..vww......', '.vwwwb.aa..', '..babbakba.', '.fbabbkkaak', '...ffkkkkk.', '...........']])[st], TORO);
 // huevos de mosca: granitos de arroz amontonados
-export const flyEggFrame = wet => rows('flyegg' + (wet ? 1 : 0), wet ? ['..dada.', 'dadadad', '.adada.'] : ['.ab.ba.', 'abaabab', '.babba.'], { a: '#fffbea', b: '#e2d6b0', d: '#5c5236' });
+export const flyEggFrame = () => rows('flyegg', ['.ab.ba.', 'abaabab', '.babba.'], { a: '#fffbea', b: '#e2d6b0' });
 
 // escarabajo: una gota negra y brillante, con las patas de adelante dentadas. fly: levanta los élitros y saca las alas; play: patas y cabeza escondidas
 const BEE2 = { K: '#1c1a26', D: '#2c2a3a', M: '#454258', H: '#8c8aae', W: '#d6d8ec', r: '#6a4430', o: '#4a3026', w: WING, v: WING2 };

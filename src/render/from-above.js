@@ -205,6 +205,32 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
   });
   return posed(ST.get(c), { img: ailing(c, s, P, u => H * (u < 0.5 ? 0.9 : 0.55), mid, img), ax: mid, ay: mid, s });
 }
+// El renacuajo (world/tadpoles.js). g: cuánto creció, de 0 a 1. Recién salido lleva las branquias afuera; después es un cabezón con la cola larga y
+// transparente en los bordes; le salen las patas de atrás, después las de adelante, y al final la cola se le va achicando. De negro pasa a pardo con pintas doradas
+// y, ya casi rana, a verde. still: planea con la cola quieta. Devuelve además dónde queda la boca (head).
+const TAD_C = [['#2c2620', '#4c4236'], ['#3b3022', '#665238'], ['#5e4b2a', '#8e7440'], ['#5f7434', '#97a452']], TAD_N = TAD_C.map(q => q.map(h => vivid(h)));
+export function tadAbove(c, x, y, ms, { g = 0.3, U, fast, still, night, pick, tint = 0.3, fps = 30 }) {
+  const S = g < 0.12 ? 0 : g < 0.55 ? 1 : g < 0.82 ? 2 : 3, was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}|${S}|${night}|${tint}`)) return was.held;
+  const m = Math.min(1, g / 0.75), shrink = S === 3 ? 1 - (g - 0.82) / 0.18 : 1;   // shrink: lo que le queda de cola
+  const B = Math.round((3.6 + 5.6 * m) * 2) / 2, H = 1.2 + 2 * m - (S === 3 ? 0.4 : 0), T = Math.round((S === 3 ? 2 + 7 * shrink : 4.4 + 6.4 * m) * 2) / 2, L = B + T, b = B / L, D = Math.ceil(L * 2 + 10) | 1, mid = D / 2;
+  const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 5, wave: still ? 0.12 : 1, amp: 1, trail: 2.2, base: 0.34, env: u => (u < b * 0.8 ? 0.03 : 0.25 + 0.75 * (u - b * 0.8) / (1 - b * 0.8)) }), P = s.P;
+  s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = 'deep';
+  const kick = S < 2 ? 0 : fast ? Math.round(Math.sin(ms / 70) * 2) / 2 : Math.round(Math.sin(ms / 900 + (c.ph ?? 0) * 7)) * 0.3, W = u => (u < b ? H * Math.max(0.35, Math.sin(Math.PI * Math.min(1, 0.16 + (u / b) * 0.76)) ** 0.7) : Math.max(0.5, (0.5 + H * 0.42) * Math.sin(Math.PI * Math.min(0.97, 0.3 + 0.68 * (u - b) / (1 - b)))));
+  const bad = c.tox || c.stain, img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `|${B}|${T}|${S}|${kick}|${night ? 1 : 0}${bad ? 'x' : ''}|${tint}`, D, D, () => {
+    origin(mid, mid);
+    const C = bad ? ['#5a2c48', '#84466a'] : (night ? TAD_N : TAD_C)[S], back = wet(C[0], tint, 0.92), side = wet(C[1], tint + 0.06, 0.74), web = wet(C[1], tint + 0.14, 0.4), dot = wet(S === 3 ? '#c4c46a' : '#c89c4c', tint + 0.04, 0.84), ink = wet('#120e0c', tint * 0.6)[2];   // el agua lo tapa como a los peces
+    // una pata: del costado sale hacia afuera (a), dobla la rodilla y termina en el pie
+    const leg = (u, sd, a, l1, l2, foot) => { let [X, Y, ax, ay] = at(P, u); const w = W(u) * 0.75; X -= ay * sd * w; Y += ax * sd * w; const go = (an, l) => { const dx = ax * Math.cos(an) - ay * sd * Math.sin(an), dy = ay * Math.cos(an) + ax * sd * Math.sin(an); for (let d = 0; d < l; d += 0.5) { X += dx * 0.5; Y += dy * 0.5; put(X, Y, side[3]); } }; go(a, l1); go(a + (a > 1.6 ? 1.1 : -0.7), l2); if (foot) { put(X - ay * sd, Y + ax * sd, side[4]); put(X + ax * 0.9, Y + ay * 0.9, side[4]); } };
+    if (S >= 2) for (const sd of [-1, 1]) leg(b * 0.88, sd, 1.75 + kick * 0.5, S === 3 ? 3 : 1 + 2 * (g - 0.55) / 0.27, S === 3 ? 3 : 1.6, S === 3 || g > 0.68);
+    if (S === 3) for (const sd of [-1, 1]) leg(b * 0.36, sd, 1.2 - kick * 0.3, 1.8, 1.2, true);
+    if (S === 0) for (const sd of [-1, 1]) { const q = at(P, b * 0.72), k = Math.sin(ms / 300 + sd) * 0.3; for (const [d, o] of [[0, 1.6], [-0.9, 2.2], [0.5, 2.5]]) put(q[0] + q[2] * (d + k) - q[3] * sd * (H * 0.7 + o - 0.8), q[1] + q[3] * (d + k) + q[2] * sd * (H * 0.7 + o - 0.8), wet('#b06a52', tint + 0.04, 0.7)[3]); }   // las branquias
+    hull(P, L, W, (u, v) => { const V = Math.abs(v); if (u > b) return V > (S === 3 ? 0.6 : 0.42) ? web : side; if (S === 3 && V > 0.42 && V < 0.68) return dot; if (S === 2 && V < 0.85 && tuft(u * L * 0.9 + 3, v * H + 5) > 0.36) return dot; return V > 0.62 ? side : back; });
+    const e = at(P, b * (S === 3 ? 0.2 : 0.26)), w = H * (S === 3 ? 0.8 : S ? 0.6 : 0.55);
+    for (const sd of [-1, 1]) { const X = e[0] - e[3] * sd * w, Y = e[1] + e[2] * sd * w; if (S) put(X - e[3] * sd * 0.8, Y + e[2] * sd * 0.8, dot[4]); put(X, Y, ink); }
+    origin(0, 0);
+  });
+  return posed(ST.get(c), { img: ailing(c, s, P, W, mid, img), ax: mid, ay: mid, s, head: at(P, 0) });
+}
 const mixHex = (a, b, k) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16), f = q => Math.round(((A >> q) & 255) * (1 - k) + ((B >> q) & 255) * k); return '#' + ((1 << 24) | (f(16) << 16) | (f(8) << 8) | f(0)).toString(16).slice(1); };
 
 const SHARK = { back: '#56728a', side: '#86a2b4', fin: '#4e6980', dark: '#2c3e50' }, SHARK_UP = { back: '#e4ebee', side: '#9fb6c4', fin: '#c3d0d8', dark: '#6d8191' }, SL = 45, SD = 67;

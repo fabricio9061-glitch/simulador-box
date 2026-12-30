@@ -8,7 +8,7 @@ import { yearOf } from '../core/calendar.js?v=751';
 const SEEDED = ['init', 'pondInit', 'seaInit', 'shoreInit', 'jaguarInit', 'caimanInit', 'heronInit', 'tortoiseInit', 'jungleInit', 'coldInit', 'marinaInit', 'octoInit', 'coralInit', 'scorpionInit', 'chamInit', 'lizInit', 'hedgeInit', 'moleInit', 'piranhaInit', 'whaleInit', 'swInit'];
 const CAME = ['chamIn', 'lizIn', 'marinaIn', 'moleIn', 'hedgeIn', 'heronIn', 'slothIn', 'polarIn', 'tortIn', 'sharkIn', 'penguinIn', 'octoIn', 'parrotIn', 'toucanIn', 'scorpionIn', 'sealIn', 'orcaIn', 'whaleIn'];
 const FLOWN = ['owl', 'eagle', 'anteater', 'swallow', 'bat', 'frog'];
-const BUGS_SEEDED = ['init', 'flyInit', 'torInit', 'torFew', 'wormInit', 'dfInit', 'beetleInit', 'spiderInit'], BUGS_CAME = ['flyCame', 'torCame', 'wormCame', 'dfCame', 'beetleCame', 'spiderCame'];
+const BUGS_SEEDED = ['init', 'flyInit', 'mosqInit', 'dungInit', 'torInit', 'torFew', 'wormInit', 'dfInit', 'beetleInit', 'spiderInit'], BUGS_CAME = ['flyCame', 'mosqCame', 'torCame', 'wormCame', 'dfCame', 'beetleCame', 'spiderCame'];
 const mark = (o, keys, v) => { for (const k of keys) o[k] = v; };
 
 // Antes de cada paso de las criaturas: todo figura como ya sembrado, y como si el último de cada especie acabara de llegar.
