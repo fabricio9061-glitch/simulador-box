@@ -5,19 +5,19 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
-import { genesMettle, gritOf, ofMi } from './mettle.js?v=718';
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=719';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=718';
+import { traitsOf } from '../data/atomo.js?v=719';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=718';
-import { afloatNow, leaveTown } from './person-mutant.js?v=718';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=719';
+import { afloatNow, leaveTown } from './person-mutant.js?v=719';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
