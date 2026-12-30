@@ -4,16 +4,16 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
-import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=669';
+import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=670';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 import { hostilesNear } from './military.js';
 import { enemiesOf } from './diplomacy.js';
-import { adultsOf, rulerOf } from './peoples.js?v=669';
+import { adultsOf, rulerOf } from './peoples.js?v=670';
 import { opinion } from './social.js';
-import { forgeOf } from './dwarf-folk.js?v=669';
-import { shopOf } from './race-town.js?v=669';
-import { settled, storeOf } from './trade.js?v=669';
+import { forgeOf } from './dwarf-folk.js?v=670';
+import { shopOf } from './race-town.js?v=670';
+import { settled, storeOf } from './trade.js?v=670';
 
 const SHARE = { orc: 3, dwarf: 4, elf: 5, alien: 6 }, LOVE = { orc: 0.12, dwarf: 0.05, elf: 0, alien: 0 };   // uno de cada cuántos adultos, en paz
 const WORD = { orc: ['guerrero', 'guerrera'], dwarf: ['guerrero', 'guerrera'], elf: ['centinela', 'centinela'], alien: ['centinela', 'centinela'] };
@@ -38,7 +38,7 @@ export function armySystem(w, grid, v, tick) {
   if (S.length < want && tick >= (v.nextWarrior ?? 0)) {
     let who = null, best = war ? 0.36 : 0.44; for (const e of L) { if (w.has(e, 'Soldier') || !fit(w, e)) continue; const k = will(w, v, e, alert); if (k > best) { best = k; who = e; } }
     if (who == null) return;
-    const why = war ? 'están en guerra y quiere cuidar a los suyos' : alert ? 'vio fieras cerca de los suyos' : mindOf(w, who).bold > 0.6 ? 'no le tiene miedo a nada' : 'alguien tiene que cuidar a los demás';
+    const M = mindOf(w, who), why = war ? 'están en guerra y quiere cuidar a los suyos' : alert ? 'vio fieras cerca de los suyos' : M.social > 0.6 ? 'quiere cuidar a los suyos' : M.bold > 0.7 ? 'no le tiene miedo a nada' : M.curious > 0.6 ? 'quiere saber de qué es capaz' : 'alguien tiene que cuidar a los demás';
     w.add(who, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick }); v.nextWarrior = tick + (war ? 300 : TPD / 2);
     log(v, tick, `${nameOf(w, who)} se hizo ${warriorWord(w, who, v)}: ${why}`); feel(w, who, 'orgullo', `decidió ser ${warriorWord(w, who, v)}`, tick, 400); w.get(who, 'Brain').nextThink = tick;
   } else if (S.length > want + (alert ? 1 : 0) && !alert) {              // hay de más: el que menos ganas tiene vuelve a lo suyo

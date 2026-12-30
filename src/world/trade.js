@@ -12,15 +12,15 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=669';
+import { capitalOf, sameRealm } from './realm.js?v=670';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=669';
-import { canBuild, tendBoats } from './envoy-boat.js?v=669';
-import { stallOf, stockOf } from './stall.js?v=669';
-import { starting } from './race-start.js?v=669';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=670';
+import { canBuild, tendBoats } from './envoy-boat.js?v=670';
+import { stallOf, stockOf } from './stall.js?v=670';
+import { starting } from './race-start.js?v=670';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -123,7 +123,7 @@ export function volunteer(w, v, people, sea, rng, tick) {
   let who = null, bw = 0.5;
   for (const e of people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
+    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.march || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
       || n.energy < 0.4 || n.hunger < 0.3 || (n.warm ?? 1) < 0.35 || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7 || (v.trek?.members ?? []).includes(e) || (sea && v.ice && !b.ice?.bote)) continue;   // nadie sale de viaje cansado, herido ni de duelo
     const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
     if (s > bw) { bw = s; who = e; }

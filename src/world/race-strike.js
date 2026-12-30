@@ -1,11 +1,12 @@
 // Cómo pelean los guerreros de las razas en el mundo con sus armas (data/race-arms.js). Lo de cerca es de todos (melee.js); acá está lo que tienen de propio: la ballesta y el
 // rayo pegan de lejos, el martillo pasa a través del escudo y la guja alcanza a los que están al lado.
 import { burst, floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=669';
+import { RACE_ARMS } from '../data/race-arms.js?v=670';
 import { mindOf } from '../ai/mind.js';
-import { aim, bowOdds, shotLands } from './bow.js?v=669';
+import { aim, bowOdds, shotLands } from './bow.js?v=670';
 import { guardHit } from './shield.js';
-import { jolt } from './melee.js?v=669';
+import { hooks } from './mad.js';
+import { jolt } from './melee.js?v=670';
 
 export const raceArmOf = (w, e) => RACE_ARMS[w.get(e, 'Soldier')?.weapon] ?? null;
 // ¿Hay algo en el medio (un tronco, una casa, una muralla)? Las casillas de los dos no cuentan.
@@ -40,7 +41,7 @@ export const smashed = (w, e, dmg, got) => (raceArmOf(w, e)?.smash ? Math.max(go
 export function sweep(ctx, e, x, L, dmg) {
   const { w, tick, rng } = ctx, A = raceArmOf(w, e); if (!A?.wide) return; const q = w.get(x, 'Position'), p = w.get(e, 'Position'); let n = A.wide;
   for (const o of L) { if (o === x || n <= 0 || !w.has(o, 'Health') || !w.has(o, 'Position')) continue; const z = w.get(o, 'Position'), h = w.get(o, 'Health'), ob = w.get(o, 'Brain'); if (gap(z, q) > 1 || gap(z, p) > 1.5 || ob?.asleep || ob?.inside || h.hp < h.max * 0.3) continue;
-    n--; h.hp -= Math.min(guardHit(w, o, p, dmg * 0.5, tick, rng), Math.max(0, h.hp - 1)); h.cause = w.has(o, 'Person') ? 'guerra' : 'soldados'; jolt(ctx, o, e); burst(z.x, z.y - 0.3, 'dust', rng); floatText(z.x, z.y - 0.9, '¡Zas!', '#ffb070'); }
+    n--; h.hp -= Math.min(guardHit(w, o, p, dmg * 0.5, tick, rng), Math.max(0, h.hp - 1)); h.cause = w.has(o, 'Person') ? 'guerra' : 'soldados'; jolt(ctx, o, e); hooks.struck?.(w, tick, o, e, dmg * 0.5 / h.max); burst(z.x, z.y - 0.3, 'dust', rng); floatText(z.x, z.y - 0.9, '¡Zas!', '#ffb070'); }
 }
 // Los rayos duran un solo tic: se dibujan (render/arrows.js) y se borran.
 export const raySystem = (grid, tick) => { if (grid.rays?.length) grid.rays = grid.rays.filter(r => r.at >= tick); };

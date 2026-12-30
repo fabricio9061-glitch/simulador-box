@@ -7,18 +7,20 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=669';
-import { topple } from '../world/bombs.js?v=669';
-import { morphTick } from '../world/mutagen.js?v=669';
+import { irradiate, radAt } from '../world/radiation.js?v=670';
+import { topple } from '../world/bombs.js?v=670';
+import { morphTick } from '../world/mutagen.js?v=670';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=669';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=670';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=669';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=669';
-import { afloat, inWater } from './mutant-swim.js?v=669';
+import { thud, scare, prey } from './coloso.js?v=670';
+import { foeHitting } from './struck.js?v=670';
+import { hooks } from '../world/mad.js';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=670';
+import { afloat, inWater } from './mutant-swim.js?v=670';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=669';
+import { hourOf } from '../core/calendar.js?v=670';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
@@ -38,7 +40,8 @@ const inShot = (p, s) => { const dx = Math.abs(s.ax + 0.5 - p.x), dy = Math.abs(
 export function atomoScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type; o.FleeFire = 0;   // el fuego y la radiación no le hacen nada
   if (b.morph) { for (const k in o) o[k] = 0; o.Morph = 50; return; }
-  if (job === 'AtomBlast' && b.job.phase !== 'go') { for (const k in o) o[k] = 0; o.AtomBlast = 40; return; }   // el que ya está juntando aliento no se distrae
+  const by = foeHitting(w, e, tick), other = by != null && b.job?.phase === 'charge' && b.job.foe !== (by.e ?? by);   // todavía estaba juntando el aliento para una casa, para otro o para el cielo, y le pegan: larga eso y se da vuelta
+  if (job === 'AtomBlast' && b.job.phase !== 'go' && !other) { for (const k in o) o[k] = 0; o.AtomBlast = 40; return; }   // el que ya está juntando aliento no se distrae
   if (M.roar) { for (const k in o) o[k] = 0; o.AtomRoar = 40; return; }
   if (clock.isNight && n.hunger > 0.12) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.energy > 0.3 && !b.asleep) o.Sleep = 0;
   mutantScores(ctx, e, o);
@@ -46,7 +49,10 @@ export function atomoScores(ctx, e, o) {
     if ((M.charge ?? 0) > 0.35 && tick >= (M.blastAt ?? 0) && inWater(w, grid, e)) { M.foe = quarry(ctx, e, M); if (foeOf(ctx, e, M) != null) { M.house = null; o.AtomBlast = 40; } }
     return;
   }
-  if (o.Savage && job !== 'Savage' && !(M.house != null && o.AtomBlast > 7) && (M.charge ?? 0) > 0.35 && tick >= (M.blastAt ?? 0) && foeOf(ctx, e, M) != null) { o.AtomBlast = 8; M.house = null; }
+  if (o.Savage && job !== 'Savage' && !(M.house != null && o.AtomBlast > 7) && (M.charge ?? 0) > 0.35 && tick >= (M.blastAt ?? 0) && foeOf(ctx, e, M) != null) {
+    o.AtomBlast = 8; M.house = null;
+    if (by != null && job === 'AtomBlast' && b.job.foe !== M.foe) Object.assign(b.job, { foe: M.foe, house: null, sky: false, phase: 'charge', t: 0, ok: true });   // el mismo aliento, pero para el que le pega
+  }
   else if (M.sky && !b.asleep && !o.AtomBlast) o.AtomBlast = 0.9;
   if (o.AtomBlast > 1 || o.Savage || b.asleep || clock.isNight || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2) return;
   if (grid.weather !== 'rain' && (job === 'AtomSun' || tick >= (M.sunAt ?? 0)) && (isCold(b) || clock.hour >= 6.8 && clock.hour < ((M.charge ?? 0) < 0.5 ? 16 : 11)) && ((M.charge ?? 0) < 0.97 || isCold(b))) o.AtomSun = isCold(b) ? 1.2 : M.lair && !inLair(w, e, M, 4) ? 0.6 : 0.96;
@@ -60,9 +66,9 @@ function burnLine(ctx, e, a, b) {
   const { w, grid, tick } = ctx;
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) {
     const q = at(w, o), B = w.get(o, 'Brain'); if (o === e || B.inside || B.inDen || w.has(o, 'Carcass') || w.get(o, 'Mover')?.aloft || away(q, a, b) > 0.6) continue;
-    const H = w.get(o, 'Health'); H.hp -= Math.max(H.max * 0.05, 35); H.cause = 'atomosaurio'; B.asleep = false; B.nextThink = tick; B.reel = tick; burst(q.x, q.y - 0.3, 'atom');
+    const H = w.get(o, 'Health'); H.hp -= Math.max(H.max * 0.05, 35); H.cause = 'atomosaurio'; if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.15); B.asleep = false; B.nextThink = tick; B.reel = tick; burst(q.x, q.y - 0.3, 'atom');
   }
-  for (const c of grid.critters ?? []) if (!c.gone && c.mi && (c.z ?? 0) < 1.5 && c._H && away(c, a, b) < 0.45) { c._H.hp -= Math.min(c._H.max * 0.4, 60); if (c._H.hp <= 0) die(c, 'atomosaurio'); }
+  for (const c of grid.critters ?? []) if (!c.gone && c.mi && (c.z ?? 0) < 1.5 && c._H && away(c, a, b) < 0.45) { c._H.hp -= Math.min(c._H.max * 0.4, 60); if (c._H.hp <= 0) die(c, 'atomosaurio'); else hooks.struck?.(w, tick, c, e, 0.4); }
 }
 // Donde pega: prende lo que se quema, y el suelo queda con algo de radiación, que se va en pocos días (la bomba deja mucha más).
 const FAINT = 7;
@@ -169,7 +175,7 @@ export function atomoSystem(w, grid, tick, rng) {
       M.hp = H.hp; continue;
     }
     if (M.hp != null && H.hp < M.hp - 0.5) {         // lo lastimaron: junta furia, y se acuerda de dónde es el que fue
-      const f = b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 4); M.hurtAt = tick;
+      const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 4); M.hurtAt = tick;
       const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v;
       if (M.rage > FURY && M.town != null && b.job?.type !== 'AtomBlast') b.nextThink = tick;
     }

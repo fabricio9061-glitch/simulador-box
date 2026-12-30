@@ -18,12 +18,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, storeOf } from '../../world/trade.js?v=669';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=669';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=669';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=669';
-import { seaworthy, settle } from '../../world/umiak.js?v=669';
-import { riding, fallIn } from '../../world/shark-boat.js?v=669';
+import { atWarWith, storeOf } from '../../world/trade.js?v=670';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=670';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=670';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=670';
+import { seaworthy, settle } from '../../world/umiak.js?v=670';
+import { riding, fallIn } from '../../world/shark-boat.js?v=670';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -56,7 +56,7 @@ export const ENVOY_JOBS = {
       const { w } = ctx, T = w.get(e, 'Brain').envoy; if (!T) return false;
       const v = townOf(ctx, T.from), u = townOf(ctx, T.to), home = doorOf(w, v), to = doorOf(w, u), U = u ? factionOf(u).name : 'el otro pueblo';
       if (!home) { this.drop(ctx, e); return false; }
-      const swim = aboard(w, e), bt = T.sea?.ship != null && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null; if (T.sea && T.sea.ship != null && !bt) this.wreck(ctx, e, v);
+      const bt = T.sea?.ship != null && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null; if (T.sea && T.sea.ship != null && !bt) this.wreck(ctx, e, v); const swim = aboard(w, e);   // después de saber si el barco sigue: si se hundió, ya no va a bordo
       if (!to && !['load', 'back', 'return', 'sailback'].includes(T.phase)) T.phase = swim ? 'sailback' : homeward(T);
       if (T.phase === 'sail' && !swim) T.phase = 'dock'; if (T.phase === 'sailback' && !swim) T.phase = 'return'; if (swim && !ON_SEA.has(T.phase)) T.phase = 'sailback';
       if (bt) { bt.crew = e; bt.out = e; job.boat = T.sea.ship; } job.phase = T.phase; job.host = null; job.talk = null;
