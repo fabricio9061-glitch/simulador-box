@@ -783,6 +783,7 @@ function* parts(system, ...a) { return system.parts ? yield* system.parts(...a) 
 function* worldStep() {
   const tick = clock.tick;
   if (grid.arena) { yield* arenaStep(tick); return; }
+  if (grid.astray) resettle();
   if (tick % 100 === 0) countFolk();
   for (const d of ruinSystem(world, grid, village, rng, tick)) emptied(d, tick);   // pueblos que quedaron sin nadie, y las ruinas que se van deshaciendo
   const towns = allVillages(village), byId = [];
@@ -2501,7 +2502,7 @@ function reviveAt(sx, sy, touch) {
     toast(`${touchedName(f.c ? { c: f.c } : { e: f.e })} volvió de la muerte, y sigue peleando por el bando ${SIDES[f.side].name.toLowerCase()}`, 4000); pickFighter(f); return;
   }
   const last = d.soul.e != null && lastOfLine(stats, d.soul.e);            // no quedaba nadie vivo de su familia
-  const o = revive(world, grid, village, d, clock.tick), person = o.e != null && world.has(o.e, 'Person'), name = touchedName(o);
+  const o = revive(world, grid, village, d, clock.tick); resettle(); const person = o.e != null && world.has(o.e, 'Person'), name = touchedName(o);
   feats.did('revive'); if (person && last) feats.did('ultimorama'); if (person && titlesOf(world, o.e).length) feats.did('leyenda'); lookFeats();
   if (person) note1(`${name} volvió de la muerte`);
   toast(person ? `${name} volvió de la muerte. Se acuerda de todo` : `${name}: respira otra vez. Se acuerda de todo`, 4000);
@@ -2549,7 +2550,7 @@ function mutateAt(sx, sy, touch) {
 function rewindAt(sx, sy, touch) {
   if (grid.arena) { toast('En el simulador de peleas el Reloj no anda'); return; }
   const o = touched(sx, sy, touch); if (!o) { toast('Tocá a una persona o a un mono. Los dos terminan siendo neandertales', 3500); return; }
-  slices.finish(); const name = touchedName(o), r = rewind(world, grid, o, clock.tick), p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; if (/^(atras|adelante|vuelve)$/.test(r)) burst(p.x, p.y - 0.3 - (p.z ?? 0), 'divine');
+  slices.finish(); const name = touchedName(o), r = rewind(world, grid, o, clock.tick), p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; resettle(); if (/^(atras|adelante|vuelve)$/.test(r)) burst(p.x, p.y - 0.3 - (p.z ?? 0), 'divine');
   toast({ atras: `${name}: el Reloj lo lleva para atrás. Se está haciendo neandertal`, adelante: `${name}: el Reloj lo lleva para adelante. Se está haciendo neandertal`, vuelve: `${name}: el Reloj le devuelve lo que era`, ya: `${name}: todavía está cambiando`, nacido: `${name}: nació neandertal. El Reloj no tiene a dónde llevarlo`,
     raza: `${name}: a las otras razas el Reloj no les hace nada`, mutante: `${name}: a los mutantes el Reloj no les hace nada`, zombie: `${name}: con el virus zombie adentro, el Reloj no le hace nada`, espera: `${name}: está esperando una cría. Hay que esperar a que nazca`, agua: `${name}: todavía no se puede. Primero tiene que pisar tierra`,
     chico: `${name}: es muy chico para vivir solo. Primero tiene que haber un neandertal grande que lo cuide`, upa: `${name}: va agarrado de su mamá. Cuando ande solo, sí`, nada: `${name}: el Reloj solo cambia a las personas y a los monos` }[r], 3500); showPanel();
@@ -2575,7 +2576,7 @@ function antidoteAt(sx, sy, touch) {
     zm: `${name}: se le fue el virus zombie, y también está dejando de ser un mutante`, ya: `${name}: ya está volviendo a ser como antes`, t: `${name}: el Antídoto le sacó el veneno del Mutágeno`, marca: `${name}: ya se curó. La marca del Mutágeno le queda para siempre`, nada: `${name}: no es un mutante ni un zombie, ni tiene la enfermedad del Mutágeno. El Antídoto no le hace nada` }[r], 3500); showPanel();
 }
 function antidote(o) {
-  const t = cureTox(world, grid, o), z = cureZ(world, grid, village, o, clock.tick), m = revert(world, grid, o, clock.tick), did = t || z || m === 'vuelve', p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
+  const t = cureTox(world, grid, o), z = cureZ(world, grid, village, o, clock.tick), m = revert(world, grid, o, clock.tick), did = t || z || m === 'vuelve', p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; resettle();
   if (did) for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y - (p.z ?? 0) - 0.1 - n * 0.1, 'antidote');
   return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : t ? 't' : m === 'nada' && stained(world, o) ? 'marca' : m;
 }
@@ -2889,6 +2890,18 @@ function firstTown(tx, ty, race) {
   village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
   territorySystem(grid, village, clock.tick, true);
   return village;
+}
+// Volvió a ser quien era (Antídoto, Revivir, Reloj) y su pueblo ya no existe: se suma al que tenga cerca o empieza uno nuevo donde está. Sin esto iba a comer a un almacén que ya no está, y se trababa el juego.
+function resettle() {
+  const L = grid.astray; grid.astray = null; if (!L || grid.arena) return;
+  for (const e of L) {
+    const h = world.has(e, 'Person') && world.get(e, 'Home'), own = h && allVillages(village).find(v => (v.id ?? 0) === (h.village ?? 0) && v.storage != null && world.has(v.storage, 'Structure')); if (!h) continue;
+    if (own) { h.storage = own.storage; continue; }
+    const p = world.get(e, 'Position'), race = world.get(e, 'Person').race ?? null, px = Math.floor(p.x), py = Math.floor(p.y), land = grid.passable(px, py) ? [px, py] : nearestLand(grid, px, py, (x, y) => grid.passable(x, y), Math.max(grid.w, grid.h)); if (!land) continue;
+    const near = village ? townFor(...land, race) : null, town = near ?? (village ? newTown(...land, race) : firstTown(...land, race)); if (!town) continue;
+    moveTo(world, town, e); world.get(e, 'Brain').nextThink = 0; paintFactions(world, village); countFolk();
+    (town.log ??= []).push({ day: clock.day, text: near ? `${nameOf(world, e)} volvió y ya no queda nada de su pueblo: se queda a vivir acá` : `${nameOf(world, e)} volvió y ya no queda nada de su pueblo: empieza de nuevo` });
+  }
 }
 const aloud = (...a) => toast(...a);
 function summonVillager(px, py, race = null, fell = false) {              // fell: salta de una nave que se cae (world/ship-crew.js): sin carteles
@@ -3713,6 +3726,7 @@ function loadGame(data, quiet = false) {
     layCoal(grid);                                                            // vetas de carbón, en las partidas de antes de la v334
     spaceFlowers(grid, canFlower); sowSunflowers(grid);                                               // y flores encimadas con troncos, matas o entre sí, de antes de la v320
     for (const e of [...world.query('Carcass')]) if (world.get(e, 'Carcass').cause === 'pescado') world.destroy(e);   // peces ya guardados en el almacén que seguían flotando, de antes de la v357
+    grid.astray = [...world.query('Person', 'Home', 'Position')].filter(e => { const t = world.get(e, 'Home').storage; return t != null && !world.has(t, 'Structure'); }); if (!grid.astray.length) grid.astray = null; else resettle();   // partidas de antes de la v729 con alguien curado que quedó sin pueblo
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
     settleOld(world);                                                         // de antes de que cada uno tuviera su fuerza y su aguante
     rng = makeRng(params.seed * 7919 + clock.tick);
