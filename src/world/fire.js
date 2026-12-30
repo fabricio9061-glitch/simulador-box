@@ -176,12 +176,17 @@ export function fireSystem(grid, rng, tick, w = null) {
   if (tick % STEP) return out;
   const wet = grid.weather === 'rain' || grid.weather === 'snow', list = grid.fireList, next = [], news = [];
   const dry = grid.hot ? 1.5 : 1;
-  const sAt = list.length ? structures(w, grid) : null;
+  const sAt = list.length ? structures(w, grid) : null, sooty = new Set();
   for (const i of list) {
     if (!grid.fire[i]) continue;
     grid.fire[i] = Math.max(0, grid.fire[i] - STEP * (wet ? 4 : 1));
-    { const s = sAt?.get(i); if (s && !s.fireproof && (CHARS.has(s.st.kind) || isRace(s.st)) && grid.fireMax?.[i] >= FUEL.stone) { if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0; const full = FUEL[s.stone ? 'stone' : 'house']; s.st.char = Math.min(1, wet ? (s.st.char ?? 0) + STEP / full : Math.max(s.st.char ?? 0, 1 - grid.fire[i] / full)); if (wet && !grid.fire[i] && s.st.char < 0.95) { grid.burnt[i] = 25; continue; } } }   // se va tiznando; si lo apagan, o lo apaga la lluvia, queda chamuscada
-    if (!grid.fire[i]) { consume(w, grid, i, tick, sAt?.get(i), news); continue; }
+    const s = sAt?.get(i);
+    if (s && !s.fireproof && (CHARS.has(s.st.kind) || isRace(s.st)) && grid.fireMax?.[i] >= FUEL.stone) {   // se va tiznando según cuánto lleva ardiendo; si lo apagan, a baldazos o la lluvia, queda chamuscada y en pie
+      if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0;
+      if (!sooty.has(s.e)) { sooty.add(s.e); s.st.char = Math.min(1, (s.st.char ?? 0) + STEP / FUEL[s.stone ? 'stone' : 'house']); }
+      if (!grid.fire[i] && s.st.char < 0.95) { grid.burnt[i] = 25; continue; }
+    }
+    if (!grid.fire[i]) { consume(w, grid, i, tick, s, news); continue; }
     next.push(i);
     if (wet) continue;
     for (const [dx, dy] of NEAR) {                                   // salta a lo que arde al lado (y a veces a dos casillas)
