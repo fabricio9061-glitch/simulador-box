@@ -11,6 +11,7 @@
 //
 // Escaparse no termina la pelea: nadie sale de la isla y no gana nadie mientras quede vivo alguien de otro bando. El que huye corre hasta que lo pierden de
 // vista, se queda quieto a recuperar el aliento y, según su coraje, vuelve (rally). Cada rival decide si lo corre o si sale a buscarlo (wants).
+import { felt } from './felt.js';
 import { being } from './being.js';
 import { luckOf, times } from './luck.js';
 import { SPECIES } from '../data/species.js';
@@ -23,24 +24,24 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=685';
+import { RAD_PAINTED } from './terrain.js?v=687';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=685';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=687';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=685';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=687';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=685';
+import { FLAME, flaming } from './dragon.js?v=687';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { KIN, kinOf, shape } from './arena-kin.js?v=685';
-import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=685';
-import { mutate, MUTATIONS } from './mutagen.js?v=685';
-import { RACES } from '../data/races.js?v=685';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=685';
+import { KIN, kinOf, shape } from './arena-kin.js?v=687';
+import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=687';
+import { mutate, MUTATIONS } from './mutagen.js?v=687';
+import { RACES } from '../data/races.js?v=687';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=687';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -438,7 +439,7 @@ function strike(ctx, f, o, dmg, push, far = false) {
   if (f.zed && !far) bitten(ctx, f, o);
   if (!far && !f.zed) kinOf(f)?.on?.(ctx, f, o, dmg, KIT); if (o.dead) return;
   if (f.venom && !o.dead) { o.dose = Math.min(60, o.dose + f.venom); o.poisoner = f; }
-  if (!o.c) { const b = w.get(o.e, 'Brain'); if (b) b.reel = tick; }
+  if (!o.c) { const b = w.get(o.e, 'Brain'); if (b) b.reel = tick; } if (!far) felt(o.c ?? o.e, f.c ?? f.e, p, tick);
   const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
   if (push > 0.03) { o.kx += (q.x - p.x) / d * push * 0.42; o.ky += (q.y - p.y) / d * push * 0.3; if (push > 0.3) { o.land = -1; o.next = Math.max(o.next, tick + 12); burst(q.x, q.y + 0.2, A.sea ? 'splash' : 'dust', rng); } }
   if (o.flee) {                                                            // lo agarraron de atrás: renguea, y si no puede escapar capaz que se da vuelta y pelea

@@ -10,8 +10,9 @@ import { SPECIES } from '../data/species.js';
 import { muzzleOf } from '../ai/reach.js';
 import { halfLong } from './bodies-apart.js';
 import { FEET } from './solid.js';
+import { felt } from './felt.js';
 import { openWay } from './height.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=685';
+import { RACE_ARMS } from '../data/race-arms.js?v=687';
 
 // El gesto con un arma (render/entity-render.js lo lee en brain.strike): cuánto dura, en ticks, y en qué tick llega. Con el puño, brain.swing (world/brawl.js).
 export const STRIKE = 10;
@@ -116,7 +117,7 @@ export function blowNow(ctx, e, job, near, every, arm = armKind(ctx.w, e)) {
 // El que lo recibe se sacude y da un paso atrás.
 export function jolt(ctx, x, from, k = 0.1) {
   const { w, tick } = ctx; if (!isE(x) || !w.has(x, 'Position')) return;
-  const p = w.get(x, 'Position'), q = at(w, from), b = w.get(x, 'Brain'), s = p.x < q.x ? -1 : 1; if (b) b.reel = tick;
+  const p = w.get(x, 'Position'), q = at(w, from), b = w.get(x, 'Brain'), s = p.x < q.x ? -1 : 1; if (b) b.reel = tick; felt(x, from, q, tick);
   if (!b?.asleep && !b?.inside && !b?.inDen) nudge(ctx, x, p.x + s * k, p.y, k);
 }
 

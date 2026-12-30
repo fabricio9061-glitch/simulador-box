@@ -1,15 +1,15 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=685';
-import { babyScaled } from './young.js?v=685';
-import { deadDef } from './beasts.js?v=685';
-import { lookOf } from './bodies.js?v=685';
+import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=687';
+import { babyScaled } from './young.js?v=687';
+import { deadDef } from './beasts.js?v=687';
+import { lookOf } from './bodies.js?v=687';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=685';
-import { fitBlow, clamp, mix, ease, PRE } from './gestures.js?v=685';
-import { foePoints, nowTick } from './jaguar-acts.js?v=685';
-import { flesh, limb, voval } from './flesh.js?v=685';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=685';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=687';
+import { fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=687';
+import { foePoints, nowTick } from './jaguar-acts.js?v=687';
+import { flesh, limb, voval } from './flesh.js?v=687';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=687';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
@@ -38,13 +38,12 @@ export function polarBody(c, s, t, o) {
   if (L) { mode = act; if (o?.wet && L.pose) L.pose = { ...L.pose, h: Math.min(L.pose.h ?? 1, 1) * 0.66 }; }   // nadando también pega: saca el pecho del agua
   if (mode === 'stand' && (s.att || s.mood === 'freeze' || s.mood === 'air')) mode = 'alert';
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
-  const tear = mode === 'eat' ? Math.max(0, Math.sin(t * 4 + s.q * 5)) : 0, gape = L ? L.gape : tear > 0.5 ? 0.5 : c.s === 'pounce' ? 0.6 : mode === 'lie' && now(s, 'yawn', t, 16, 36, 1.4) >= 0 ? 1 : 0;
+  const tear = mode === 'eat' ? Math.max(0, Math.sin(t * 4 + s.q * 5)) : 0, hurt = mode === 'sleep' ? null : takeBlow(P, o?.hurt, o?.blow, moving), gape = hurt ? Math.max(L?.gape ?? 0, hurt.gape) : L ? L.gape : tear > 0.5 ? 0.5 : c.s === 'pounce' ? 0.6 : mode === 'lie' && now(s, 'yawn', t, 16, 36, 1.4) >= 0 ? 1 : 0;
   const look = L ? [0, 0, 0] : s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode);
-  if (spo?.reel != null && T >= spo.reel && T - spo.reel < 4) { look[0] -= 2.4 * k; look[1] -= 1.2 * k; look[2] -= 0.35; }   // le dieron vuelta la cara
-  B.flat = !!L?.flat; B.strike = L?.strike ?? null;
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run' || mode === 'lunge' || mode === 'drive' && s.v > 1.6, slope: o?.wet ? 0 : o?.slope ?? 0, look, gape, tear, reach: L?.reach, pose: L?.pose, wet: !!o?.wet }, s.dt);
-  B.shut = mode === 'sleep' || blink(s, t, 2, 6);
-  if (STANDS_UP.has(mode)) s.tallU = t + 0.8;
+  B.flat = !!L?.flat || !!hurt; B.strike = L?.strike ?? null;
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32 / k, run: mode === 'run' || mode === 'lunge' || mode === 'drive' && s.v > 1.6, slope: o?.wet ? 0 : o?.slope ?? 0, look, gape, tear, reach: hurt?.down ? null : L?.reach, pose: hurt ? joltPose(P.pose[mode] ?? P.pose.stand, L?.pose, hurt) : L?.pose, wet: !!o?.wet }, s.dt);
+  B.shut = !!hurt?.shut || mode === 'sleep' || blink(s, t, 2, 6);
+  if (hurt?.r > 0.4 || STANDS_UP.has(mode)) s.tallU = t + 0.8;
   const W = L ? 76 : 58, H = mode === 'rear' || (s.tallU ?? 0) > t ? 48 : 34, ox = L ? 34 : 27, oy = H - 2;
   const img = bake(s, bodyKey(B) + (B.shut ? 1 : 0) + mode, W, H, () => paintBody(B, P, ox, oy, {}), P.col.rim);
   return { img, ax: ox, ay: oy };
@@ -68,6 +67,11 @@ function sealBlow(s, o, G) {
   const hx = way === 'shove' ? 32 + chest * 0.9 - 2 * wind : mix(31 - 1.5 * wind, clamp(edge - 1, 33, 45), go) - tug * 2.5, hy = way === 'shove' ? G - 12 - up * 0.9 - 1.5 * wind : mix(G - 11 - 3.5 * wind, y, go) + sh * 1.3;
   return { hx, hy, chest: chest - tug * 1.5 - wind * 1.5, up, g: way === 'shove' ? (go > 0.3 ? 0.5 : 0) : u < 0 ? Math.max(wind * 0.7, go) : on ? 0.35 : 0.6 };
 }
+// Le pegaron: de adelante, encoge el cuello y levanta el pecho; de atrás, estira la cabeza para arriba.
+function sealHurt(h, G) {
+  if (!h || !(h.k > 0.1) || h.u >= 9) return null; const r = (h.u < 1.6 ? ease((h.u + 0.6) / 2.2) : h.u < 3.5 ? 1 : 1 - ease((h.u - 3.5) / 5.5)) * clamp(0.4 + 0.8 * h.k, 0, 1.2);
+  return { hx: 33.4 - (h.front > 0 ? 5 : -1.5) * r, hy: G - 11 - (h.front > 0 ? 3 : 4.5) * r, chest: -1.8 * h.front * r, up: 2.6 * r, g: 0.8 * r };
+}
 export function sealBody(c, s, t, o) {
   const pup = isPup(c, o?.tick ?? 0), col = pup ? S_PUP : c.young ? S_KID : S_COL, F = c.sex === 'F', moving = s.v > 0.02;
   const up = moving || s.att || s.mood === 'freeze' || c.s === 'flee' || (pup ? now(s, 'call', t, 4, 10, 2.4) >= 0 : now(s, 'up', t, 7, 18, 4) >= 0), sleep = !up && (c.nap > 0 || c.s === 'rest' || c.s === 'pup' || c.s === 'nurse') && !(now(s, 'awake', t, 9, 20, 5) >= 0);
@@ -75,7 +79,7 @@ export function sealBody(c, s, t, o) {
   const banana = !moving && !pup && now(s, 'ban', t, 14, 34, 5) >= 0; s.bn = (s.bn ?? 0) + ((banana ? 1 : 0) - (s.bn ?? 0)) * Math.min(1, s.dt * 3);   // cabeza y cola arriba, como una banana
   const p = s.dist * 32 / 7, w = moving ? Math.sin(p * Math.PI * 2) : 0, br = Math.round(Math.sin(t * 1.5 + s.q * 6)) * 0.3, shut = sleep || blink(s, t, 2, 6), call = pup && up && Math.sin(t * 5) > 0.2;
   const scratch = !moving && !sleep && now(s, 'scr', t, 8, 20, 1.6) >= 0 ? Math.round(Math.sin(t * 14)) : 0;
-  const Z = pup ? null : sealBlow(s, o, 35); if (Z) s.bigU = t + 0.6; const big = (s.bigU ?? 0) > t;
+  const Z = pup ? null : sealBlow(s, o, 35) ?? sealHurt(o?.hurt, 35); if (Z) s.bigU = t + 0.6; const big = (s.bigU ?? 0) > t;
   const n = Math.round(Math.max(s.nk, s.bn * 0.8, Z ? 1 : 0) * 6) / 6, b = Math.round(s.bn * 5) / 5, h = Math.round(w * 3) / 3, W = big ? 58 : 46, H = big ? 38 : 26, G = H - 3;
   const img = bake(s, [n, b, h, br, shut ? 1 : 0, call ? 1 : 0, scratch, pup ? 1 : 0, c.young ? 1 : 0, big ? 1 : 0, ...(Z ? [Z.hx, Z.hy, Z.chest, Z.up, Z.g].map(v => Math.round(v * 2)) : [])].join(), W, H, () => {
     const fur = pup ? { n: 0.3, e: 0.7, s: 1.6 } : { n: 0.16, e: 0.1, s: 2.4 }, tl = b * 4, hu = Math.max(0, h) * 2;
