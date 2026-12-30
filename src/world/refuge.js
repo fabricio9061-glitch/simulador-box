@@ -7,8 +7,8 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { childrenOf, nameOf } from './family.js';
-import { moveTo } from './realm.js?v=710';
-import { harbor, idleShip, log, waysTo } from './trade.js?v=710';
+import { moveTo } from './realm.js?v=711';
+import { harbor, idleShip, log, waysTo } from './trade.js?v=711';
 
 const id = v => v.id ?? 0, NEAR = 70, OVERSEAS = 110, GIVE_UP = 8 * TPD;
 const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.has(e, 'Home') && (w.get(e, 'Home').village ?? 0) === id(v);
