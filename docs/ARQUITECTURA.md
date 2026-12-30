@@ -857,9 +857,9 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los mutantes no crían (`systems/reproduction.js`). Al cambiarle la vida a alguien hay que ajustar `Vital.hpSeen`, si no cree que lo hirieron y queda rengo.
 - El lienzo de `render/rig-kit.js` crece solo para los gigantes, y el de `render/dead.js` según `shrink`.
 - **Trampa:** `render/rig.js` no puede importar un cuerpo que use `body.js`: se arma una vuelta de importaciones y el juego no abre. Por eso los gestos van aparte (`atomo-acts.js`, `gorilla-acts.js`).
-- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
+- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|muerto|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
 
-### Pie Grande (v658)
+### Pie Grande (v660)
 
 - `ai/bigfoot.js`: su mente. `lairFor` elige el escondite (monte cerrado y lejos de las casas) y `M.bad` guarda los que ya no sirven porque lo vieron ahí de día. `bigfootSystem` cuenta quién lo ve y deja las huellas en `grid.bigSteps` (se guardan). `ai/cover.js` busca el árbol que lo tapa.
 - `world/bigfoot-sight.js`: lo que le pasa a la gente, en `brain.bigfoot`: `run`, `hide`, `spy`, `bear`, `heard`, `prints`, `told`, `mistook`. Sus tareas están en `ai/jobs/bigfoot-jobs.js`.
