@@ -1,15 +1,16 @@
 // Lo que comparten los mutantes que antes eran gente, de cualquier raza (world/person-mutant.js): el Engendro, el Socavón y los que sigan. Cada uno se anota en FOLK con lo suyo:
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { morphTick } from '../world/mutagen.js?v=702';
+import { morphTick } from '../world/mutagen.js?v=703';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
-import { vigor } from '../world/mutant-kid.js?v=702';
-import { comeBack, townSees } from '../world/person-mutant.js?v=702';
+import { forceOf } from '../world/mettle.js?v=703';
+import { vigor } from '../world/mutant-kid.js?v=703';
+import { comeBack, townSees } from '../world/person-mutant.js?v=703';
 import { memoOf } from './ethology.js';
-import { foeHitting } from './struck.js?v=702';
-import { trample, guardLair, goWild } from './mutant-mind.js?v=702';
-import { afloat } from './mutant-swim.js?v=702';
+import { foeHitting } from './struck.js?v=703';
+import { trample, guardLair, goWild } from './mutant-mind.js?v=703';
+import { afloat } from './mutant-swim.js?v=703';
 import { aName, mindOf } from './mind.js';
 
 export const FOLK = {};
@@ -21,7 +22,7 @@ export const near = (w, o) => { const b = w.get(o, 'Brain'), m = w.get(o, 'Mover
 export const lifeOf = (w, o) => w.get(o, 'Health') ?? w.get(o, 'Critter')?._H ?? { hp: 0, max: 1 };
 // Un golpe suyo: v, lo que saca; frac, qué tan fuerte lo siente el otro. Devuelve si lo mató.
 export function harm(ctx, e, o, v, frac) {
-  const { w, tick } = ctx, c = w.get(o, 'Critter'), id = kindOf(w, e); v *= vigor(w.get(e, 'Brain'), tick);
+  const { w, tick } = ctx, c = w.get(o, 'Critter'), id = kindOf(w, e); v *= vigor(w.get(e, 'Brain'), tick) * forceOf(w, e);
   if (c) { if (!c._H) return false; c._H.hp -= v; if (c._H.hp <= 0) { die(c, id); return true; } hooks.struck?.(w, tick, c, e, frac); return false; }
   const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); if (!H || !b) return false; H.hp -= v; H.cause = id; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, frac); return H.hp <= 0;
 }
