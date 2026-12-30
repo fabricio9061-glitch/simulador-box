@@ -1,16 +1,16 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=708';
-import { LANGS, langNow } from '../core/lang.js?v=708';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=708';
-import { ON_BIG } from './annals.js?v=708';
-import { dayText } from '../core/calendar.js?v=708';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=708';
-import { medal } from './medals.js?v=708';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=708';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=708';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=708';
-import { arenaScreen } from './arena-menu.js?v=708';
+import { iconURL } from './icons.js?v=709';
+import { LANGS, langNow } from '../core/lang.js?v=709';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=709';
+import { ON_BIG } from './annals.js?v=709';
+import { dayText } from '../core/calendar.js?v=709';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=709';
+import { medal } from './medals.js?v=709';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=709';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=709';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=709';
+import { arenaScreen } from './arena-menu.js?v=709';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -221,7 +221,7 @@ export function buildMenu(el, ui) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
-    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.names input')?.focus(); } }
+    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.callnames input')?.focus(); } }
     else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
     else if (b.dataset.sw) {
       const k = b.dataset.sw;
@@ -250,6 +250,7 @@ export function buildMenu(el, ui) {
     else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
     else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text(`[data-val-of="${t.dataset.opt}"]`, t.value + '%'); ui.onVolume(); }
   });
+  el.addEventListener('scroll', e => { if (e.target.dataset?.list) arena.more(e.target); }, { capture: true, passive: true });
   el.addEventListener('change', e => { if (e.target.dataset.n) { if (arena.settle()) show('arena', false); return; } el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
   document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
   // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.
