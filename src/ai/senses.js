@@ -1,5 +1,5 @@
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=697';
+import { SNAKES } from '../data/snake-kinds.js?v=699';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
