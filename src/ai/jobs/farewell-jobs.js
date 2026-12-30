@@ -78,7 +78,7 @@ export const FAREWELL_JOBS = {
       const mind = f.kind ? null : riteOf(ctx, e, c); if (mind) { f.kind = mind.kind; f.why = mind.why; }
       if (f.phase !== 'go' && f.phase !== 'wrap') f.phase = f.dug >= 1 ? 'call' : 'carry';
       job.label = `Va a buscar el cuerpo de ${c.who.name}`;
-      const st = v?.storage, inv = st != null ? w.get(st, 'Inventory') : null;
+      const st = v?.storage != null && w.has(v.storage, 'Position') ? v.storage : null, inv = st != null ? w.get(st, 'Inventory') : null;   // el almacén pudo romperse recién
       const p = w.get(dead, 'Position'), afar = st != null && Math.hypot(p.x - w.get(st, 'Position').x, p.y - w.get(st, 'Position').y) > 15 && far(w, e, p.x, p.y) < far(w, e, w.get(st, 'Position').x, w.get(st, 'Position').y) + 15;
       job.fetch = !inv || (afar && f.kind === 'bury') ? null : f.kind === 'burn' && !f.wood ? 'wood' : f.kind === 'bury' && !(f.dug > 0.5) && wantsHoe(w, e, inv) ? 'hoe' : null;
       if (job.fetch && goTo(ctx, e, ...tileOf(w.get(st, 'Position')), { adjacent: true })) job.label = job.fetch === 'wood' ? 'Busca leña para la pira' : 'Busca una azada para cavar'; else job.fetch = null;
