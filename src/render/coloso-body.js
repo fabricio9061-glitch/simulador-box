@@ -2,9 +2,10 @@
 // mientras crece se lo ve pasar por todos los tamaños del medio. Lo propio, dibujado a su escala: la melena rojiza de los hombros y de los antebrazos,
 // las placas de hueso que le salieron en el lomo, la cresta de hueso de la frente, los dos colmillos de abajo, los puños y las manchas violetas del químico.
 // Los píxeles miden lo mismo que en todos los demás: un gigante tiene más, no más grandes.
-import { R, px } from './rig-kit.js?v=657';
-import { flesh, limb, voval } from './flesh.js?v=657';
-import { mix, shade, rot } from './body.js?v=657';
+import { R, px } from './rig-kit.js?v=658';
+import { flesh, limb, voval } from './flesh.js?v=658';
+import { mix, shade, rot } from './body.js?v=658';
+import { hurt } from './hurt-now.js?v=658';
 
 const FUR = { n: 0.34, e: 1.5, s: 5 }, TAIL = { rest: [2.4, 2.4] };
 const K = P => (P.k ?? 1) ** 2;                                           // cuántas veces más grande que el gorila (bodies.js guarda la raíz)
@@ -24,6 +25,7 @@ function over(B, P) {
   const k = K(P), c = P.col;
   for (const [i, t, v, s] of LUMPS) {
     const a = B.spine[i], b = B.spine[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1, r = P.r[i], x = a[0] + dx * t - dy / n * v * r, y = a[1] + dy * t + dx / n * v * r;
+    const H = hurt()?.hole; if (H && Math.hypot((x - H[0]) / (H[2] + s * k), (y - H[1]) / (H[3] + s * k)) < 1.1) continue;   // zombie: donde tiene el costado abierto ya no hay bultos
     voval(x, y, s * 1.35 * k, s * 1.1 * k, { base: c.spot }); voval(x + 0.1 * k, y - 0.12 * k, s * 0.72 * k, s * 0.55 * k, { base: c.glow });
   }
   mane(B, P);

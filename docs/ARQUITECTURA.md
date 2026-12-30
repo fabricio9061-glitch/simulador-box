@@ -719,6 +719,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 ### El simulador de peleas (`world/arena.js`, v526)
 
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).
+- **Sin tope** (v658): `fieldFor` agranda `FIELD` según lo que ocupan los bandos, así que nadie supone que el campo mide 96 × 72. Para mirar rivales se usa `ctx.crowd` (`within`, `best`), que los tiene repartidos por pedazos de campo: recorrer `foes` entero en cada paso, con miles, traba el juego.
 - **Una especie nueva aparece sola** si tiene su herramienta en Vida y está en `SPECIES`, o en `DEFENSE` y `BODY` (`ai/fight.js`) si es criatura chica. A una criatura chica ponele además lo que corre (`RUN`) y su medio largo (`LONG`) en `arena.js`. Si nada o vuela, va en `SWIM` o `FLY` de `arena-free.js`.
 - **Las que pelean a su manera** (`world/arena-kin.js`, v651): una ficha por especie o raza en `KIN` con su vida, golpe, medidas, cómo se la ve y, si hace algo propio, `act` (en vez de lo de todos), `on` (cuando pega) y `guard` (cuando le pegan). **Es el lugar para sumar una nueva** (otra raza, un mutante, un bicho): con la ficha y su herramienta en Vida ya sale en la lista. Una raza va además en `PEOPLE` (`arena.js`) y en `FOLK_LOOK` (`main.js`). `PEACEFUL` son las que quedan afuera, y por qué.
 - Los insectos (`f.bug`) viven en `grid.bugs`, no en `grid.critters`: los saca `arenaSystem` cuando mueren. `f.ride`: la hormiga subida a otro (no pasa por `settle`); `f.under`: el topo bajo tierra, no se lo puede elegir ni golpear; `f.stun`: tirado o patas para arriba. `toss` levanta de verdad al otro, con el mismo vuelo de `powers.js`.
@@ -847,14 +848,17 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `src/world/ship-crew.js`: los aliens que saltan. `bail` elige dónde baja cada uno, lejos de los choques; `crewDown` (main.js) los crea con `summonVillager(x, y, 'alien', true)` y `jump` los pone en el aire. El primero lleva el carácter del piloto, y en la próxima visita ese piloto es otro.
 - La tarea del aldeano que le tira es `ShootShip` (`fightScore` decide quién se anima).
 
-### El Mutágeno (`world/mutagen.js`, v652)
+### El Mutágeno (`world/mutagen.js`, v652 y v657)
 
-- `mutate()` cambia `Species.id` del mismo ser: conserva memoria, familia y miedos. `brain.mutant` guarda qué era y `brain.morph` el cambio en curso; `stature()` dice de qué tamaño se lo ve.
-- **Otra mutación:** su especie en `src/data` (con `mutant: 'la de antes'`, como `coloso.js`), una línea en `MUTATIONS`, su cuerpo en `render` y su mente en `ai`. Las tablas por especie se encuentran buscando `coloso` en `src`.
-- La mente (`ai/coloso.js`): furia que sube si lo hieren a él o a los suyos, `Rampage` contra el pueblo culpable, `GiantFeed` arranca árboles de verdad. `grid.thuds` son sus pisadas (`render/blasts.js` hace temblar la vista) y `grid.colosoNews` sus avisos.
+- `mutate()` cambia `Species.id` del mismo ser. `brain.mutant` guarda qué era y `brain.morph` el cambio en curso; `stature()` dice de qué tamaño se lo ve.
+- **La lagartija es una criatura chica** (`Critter`) y su gigante, un animal grande: `growCrit` la pasa de un lado al otro con el mismo número y la guarda entera en `brain.mutant.soul` (`critSoul`); `shrinkCrit` la devuelve. Se marca `gone` sin contarla como muerta. main.js pasa la ficha y la cámara de una a la otra.
+- **Otra mutación:** su especie en `src/data` (con `mutant: 'la de antes'`), una línea en `MUTATIONS`, su cuerpo en `render` y su mente en `ai`, con pensamientos propios. Las tablas por especie se encuentran buscando `atomo` en `src`.
+- **La mente de todos los mutantes** es `ai/mutant-mind.js`: la furia del principio (`eth.wild`), a quién atacan (`quarry`, tarea `Savage`), su lugar (`eth.lair`, `MutantGo` y `MutantRest`) y lo que aplastan (`trample`). Lo propio: `ai/coloso.js` (`Rampage`, `GiantFeed`) y `ai/atomo.js` (`AtomBlast`, `AtomSun`; `eth.charge` es el aliento guardado). `grid.thuds` son las pisadas (`render/blasts.js` hace temblar la vista) y `grid.colosoNews` los avisos de los dos.
+- El aliento se dibuja en `render/atomic-breath.js`, al final de `entity-render.js`, desde la boca del cuerpo dibujado hasta `job.beam`.
 - Los mutantes no crían (`systems/reproduction.js`). Al cambiarle la vida a alguien hay que ajustar `Vital.hpSeen`, si no cree que lo hirieron y queda rengo.
-- El lienzo de `render/rig-kit.js` crece solo para los gigantes; con el tamaño fijo se repetía el dibujo.
-- Probar: `PARTE=mutar|vida|furia|guardar|vuelve node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
+- El lienzo de `render/rig-kit.js` crece solo para los gigantes, y el de `render/dead.js` según `shrink`.
+- **Trampa:** `render/rig.js` no puede importar un cuerpo que use `body.js`: se arma una vuelta de importaciones y el juego no abre. Por eso los gestos van aparte (`atomo-acts.js`, `gorilla-acts.js`).
+- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
 
 ### La enfermedad zombie (v589)
 - `src/world/zombie.js`: la infección, la conversión, la mordida, la cura, la ficha y lo que piensa la gente. El infectado lleva `zv` y el inmune `zimm` (en el `Brain` o en la criatura). El zombie es el mismo ser, con `mad.z`: va por el camino de los que están fuera de sí (`mad.js`, `frenzy.js`), así que todo lo que ya sabía no tratar con un loco sirve también para un zombie. `madOf` da los dos: el que solo valga para uno mira `mad.z`.

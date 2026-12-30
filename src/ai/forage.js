@@ -93,7 +93,7 @@ export function biteFruit(grid, id, i) {
   return F.give;
 }
 // Para la ficha del árbol: quiénes comen su fruta.
-const MANY = { coloso: 'los colosos', gorilla: 'los gorilas', elephant: 'los elefantes', moose: 'los alces', cow: 'las vacas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', boar: 'los jabalíes', pig: 'los cerdos', rabbit: 'los conejos', mouse: 'los ratones', chicken: 'las gallinas', bear: 'los osos', fox: 'los zorros' };
+const MANY = { atomo: 'los atomosaurios', coloso: 'los colosos', gorilla: 'los gorilas', elephant: 'los elefantes', moose: 'los alces', cow: 'las vacas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', boar: 'los jabalíes', pig: 'los cerdos', rabbit: 'los conejos', mouse: 'los ratones', chicken: 'las gallinas', bear: 'los osos', fox: 'los zorros' };
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} y ${a.at(-1)}`;
 export function eatersText(p) {
   const who = k => Object.keys(MANY).filter(id => PLANT_FOOD[id][k]?.has(p.item)).map(id => MANY[id]), high = who('high'), low = who('fall');
