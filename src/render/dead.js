@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=660';
-import * as KIT from './rig-kit.js?v=660';
-import * as BODY from './body.js?v=660';
-import * as BEASTS from './beasts.js?v=660';
-import * as BIG from './bodies.js?v=660';
-import * as PRI from './primate.js?v=660';
+import { isSnake } from '../data/snake-kinds.js?v=661';
+import * as KIT from './rig-kit.js?v=661';
+import * as BODY from './body.js?v=661';
+import * as BEASTS from './beasts.js?v=661';
+import * as BIG from './bodies.js?v=661';
+import * as PRI from './primate.js?v=661';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=660';
-import * as AVI from './avian.js?v=660';
-import * as SHORE from './shore-bodies.js?v=660';
-import { critterRig } from './critter-rig.js?v=660';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=660';
-import { snakeDead } from './snake-body.js?v=660';
-import { flesh, limb, voval, tuft } from './flesh.js?v=660';
+import { paintFish } from './fish.js?v=661';
+import * as AVI from './avian.js?v=661';
+import * as SHORE from './shore-bodies.js?v=661';
+import { critterRig } from './critter-rig.js?v=661';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=661';
+import { snakeDead } from './snake-body.js?v=661';
+import { flesh, limb, voval, tuft } from './flesh.js?v=661';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -75,6 +75,7 @@ function bodyFor(o, st, rot, blood) {
   if (id === 'pfish') return fish(o, st, rot);
   const D = BEASTS.deadDef?.(id, o) ?? critDef(id, o);
   if (D && giant(o)) return fallen(D, o, st, rot, blood);
+  if (id === 'bigfoot' && D) return slumped(D, o, st, rot, blood);
   return D ? lying(D, o, st, rot, blood) : flipped(id, o, st, rot, blood);
 }
 function critDef(id, o) {
@@ -167,6 +168,14 @@ function gash(B, P, st, blood, k, rnd) {
     flesh([[x - l * k * 0.2, y - l * k * 0.3, 0.2 * k], [x + l * k * 0.15, y + l * k * 0.3, 0.42 * k]], { base: '#c03c32' }, { plain: true });
     limb(x + 0.2 * k, y + l * k * 0.6, x + 0.3 * k, y + (1.6 + rnd() * 1.6) * k, 0.5 * k, 0.3 * k, MEATD);
   }
+}
+// El que anda en dos patas (Pie Grande): caído de costado, con un brazo adelante y las piernas flojas, como cuando duerme pero más chato.
+function slumped(P0, o, st, rot, blood) {
+  const P = { ...P0, col: fade(P0.col, rot), over: null }, B = BODY.newBody(P), rm = Math.max(...P.r);
+  for (let i = 0; i < 60; i++) BODY.stepBody(B, P, { mode: 'sleep', step: 0, v: 0, look: [0, 0.6, 0.1], pose: { h: 0.27, f: 0.19, hand: [8.4, 4], fx: [-3.4, 0] } }, 1 / 30);
+  B.shut = true; B.breathe = 0; B.gape = st >= 3 ? 0.3 : 0;
+  const [hx] = B.spine[0], [sx, sy] = B.spine[3];
+  return { w: sx - hx + rm * 2, h: rm * 2, paint: () => { BODY.paintBody(B, P, GX, GY, { over: () => wounds(B, P, st, blood, sy, rm, hx, sx) }); origin(0, 0); } };
 }
 // Lo que le comieron: la mordida en el cuello, la panza abierta, las costillas a la vista.
 function wounds(B, P, st, blood, y0, rm, hx, sx) {

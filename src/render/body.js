@@ -11,11 +11,11 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { hurt, badLeg } from './hurt-now.js?v=660';
-import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=660';
-import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=660';
-import { hueShadeHex } from './pixel-light.js?v=660';
-import { flesh, limb, voval } from './flesh.js?v=660';
+import { hurt, badLeg } from './hurt-now.js?v=661';
+import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=661';
+import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=661';
+import { hueShadeHex } from './pixel-light.js?v=661';
+import { flesh, limb, voval } from './flesh.js?v=661';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -225,6 +225,7 @@ function legPaint(B, P, L, J, near, bare = false) {
   else { const k = sw ? 0.9 : 0.4; wx = fx - c * 0.45 * (0.6 + k * 0.5); wy = fy - c * 0.9; }
   const [kx, ky, ex, ey] = ik(hx, hy, wx, wy, J.a, J.b, J.front ? -1 : 1);
   const dfx = ex - wx, dfy = ey - wy;                                     // si no llegaba, la pata queda estirada
+  if (J.draw && !bare) { J.draw(P, L, J, near, hx, hy, kx, ky, ex, ey, fx + dfx, fy + dfy); return; }   // el que pinta sus propios brazos y piernas (bigfoot-body.js)
   if (J.fist && !bare) { bulk(P, L, J, near, hx, hy, kx, ky, ex, ey, fx + dfx, fy + dfy); return; }
   const w = J.w ?? 2, w2 = J.w2 ?? 1, m = J.m ?? (J.front ? w * 1.35 : w * 1.75), sock = near ? C.sock ?? C.near ?? C.base : C.farSock ?? C.sock ?? C.far, dim = near ? 0 : -1;
   if (L.hand != null && near && C.rim && w > 2) { const a = Math.cos(L.hand) * c, b = Math.sin(L.hand) * c; limb(kx, ky, ex, ey, w + 2, w2 + 2, C.rim, 0, false); limb(ex, ey, ex + a, ey + b, w2 + 2, w2 + 2, C.rim, 0, false); R(Math.round(ex + a - 2), Math.round(ey + b - 2), 5, 5, C.rim); }   // el brazo pasa por delante de la melena: su borde lo despega

@@ -861,6 +861,14 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Trampa:** `render/rig.js` no puede importar un cuerpo que use `body.js`: se arma una vuelta de importaciones y el juego no abre. Por eso los gestos van aparte (`atomo-acts.js`, `gorilla-acts.js`).
 - Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|muerto|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
 
+### Pie Grande (v661)
+
+- `ai/bigfoot.js`: su mente. `lairFor` elige el escondite (monte cerrado y lejos de las casas) y `M.bad` guarda los que ya no sirven porque lo vieron ahí de día. `bigfootSystem` cuenta quién lo ve y deja las huellas en `grid.bigSteps` (se guardan). `ai/cover.js` busca el árbol que lo tapa.
+- `world/bigfoot-sight.js`: lo que le pasa a la gente, en `brain.bigfoot`: `run`, `hide`, `spy`, `bear`, `heard`, `prints`, `told`, `mistook`. Sus tareas están en `ai/jobs/bigfoot-jobs.js`.
+- `legend: true` en su especie: no cría.
+- **Trampa:** `render/rig.js` no puede importar un módulo que dibuje (que importe `rig-kit.js`): se hace un círculo y el juego no abre (`Cannot access 'HURTS' before initialization`). Por eso las poses están en `bigfoot-acts.js`, aparte del cuerpo.
+- Probar: `PARTE=vida|cerca|huellas|gestos|guardar node herramientas/pie-grande.mjs [semilla] [días] [carpeta]`; con `MUNDO=archivo` guarda el pueblo y no lo arma cada vez.
+
 ### La enfermedad zombie (v589)
 - `src/world/zombie.js`: la infección, la conversión, la mordida, la cura, la ficha y lo que piensa la gente. El infectado lleva `zv` y el inmune `zimm` (en el `Brain` o en la criatura). El zombie es el mismo ser, con `mad.z`: va por el camino de los que están fuera de sí (`mad.js`, `frenzy.js`), así que todo lo que ya sabía no tratar con un loco sirve también para un zombie. `madOf` da los dos: el que solo valga para uno mira `mad.z`.
 - La persona que se convierte pierde `Person`, `Home`, `Mood` y los demás componentes de gente, que quedan en `mad.was.has`. `cureZ` se los devuelve, y `soul.js` y `death.js` guardan a la persona de antes, así `revive` la trae sana. **Trampa:** una entidad con especie `human` puede no tener `Person`: quien cuente o liste gente tiene que pedir `Person`, no mirar la especie.

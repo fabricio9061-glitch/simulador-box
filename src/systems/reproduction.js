@@ -6,15 +6,15 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=660';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=661';
 import { teachYoung } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=660';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=661';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { isAlien } from '../data/races.js?v=660';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=660';
+import { isAlien } from '../data/races.js?v=661';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=661';
 import { laborTick, birthOf } from '../world/birth.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
@@ -23,7 +23,7 @@ import { laborTick, birthOf } from '../world/birth.js';
 
 // ¿Puede este animal aparearse ahora? Adulto, sano, comido, sin embarazo ni descanso, y con lugar para criar.
 export function canBreed(w, e, tick) {
-  if (!w.has(e, 'Health') || w.has(e, 'Pregnancy') || SPECIES[w.get(e, 'Species').id].mutant || lifeStage(w, e) !== 'adult') return false;
+  if (!w.has(e, 'Health') || w.has(e, 'Pregnancy') || SPECIES[w.get(e, 'Species').id].mutant || SPECIES[w.get(e, 'Species').id].legend || lifeStage(w, e) !== 'adult') return false;
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (SPECIES[w.get(e, 'Species').id].breedFed ?? 0.6) || n.energy < 0.3) return false;   // ratones y conejos crían sin estar llenos
   if ((w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
@@ -70,7 +70,7 @@ export function inHeat(w, e, tick) {
 }
 // En celo (el macho): adulto, sano, comido y descansado, en su época. Lo siente su cuerpo: sale a buscar hembra.
 export function rutting(w, e, tick) {
-  if (SPECIES[w.get(e, 'Species').id].mutant) return false;
+  if (SPECIES[w.get(e, 'Species').id].mutant || SPECIES[w.get(e, 'Species').id].legend) return false;
   if (w.get(e, 'Sex')?.sex !== 'M' || !w.has(e, 'Health') || lifeStage(w, e) !== 'adult') return false;
   const sp = SPECIES[w.get(e, 'Species').id], h = w.get(e, 'Health'), n = w.get(e, 'Needs');
   if (h.hp < h.max * 0.7 || n.hunger < (sp.breedFed ?? 0.6) || n.energy < 0.3 || (w.get(e, 'Breeding')?.restUntil ?? 0) > tick) return false;
