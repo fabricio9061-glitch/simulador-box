@@ -15,7 +15,7 @@ import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
 
-export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne' };
+export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon' };
 const SEA = new Set(['octopus']);                                          // los que mutan sin dejar de ser del mar (swell)
 export const mutantNames = () => Object.keys(MUTATIONS).map(id => (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()).join(', ');
 export const GROW = 170, SHRINK = 110;                                    // cuánto tarda, en ticks (10 por segundo)
@@ -51,6 +51,7 @@ export function mutate(w, grid, o, tick) {
 // Lo que medía antes de mutar, contra lo que mide mutado.
 function small(w, e, b) {
   if (b.mutant.soul) return SEEDS[w.get(e, 'Species').id];
+  if (SPECIES[w.get(e, 'Species').id].seed) return SPECIES[w.get(e, 'Species').id].seed;
   const A = SPECIES[b.mutant.from], Z = SPECIES[w.get(e, 'Species').id], fem = w.get(e, 'Sex')?.sex === 'F';
   return A.scale * (fem ? A.fem ?? 1 : 1) / (Z.scale * (fem ? Z.fem ?? 1 : 1));
 }

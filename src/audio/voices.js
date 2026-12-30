@@ -161,6 +161,11 @@ const V = {
     call: (I, r) => growl(I, r, 32, 1.4, 0.7), happy: (I, r) => growl(I, r, 30, 1.6, 0.6), alarm: (I, r) => growl(I, r, 48, 1.2, 0.9, { roar: 0.6, open: 0.35 }), angry: (I, r) => growl(I, r, 44, 1.6, 0.92, { roar: 0.8, open: 0.45 }), hurt: (I, r) => growl(I, r, 62, 0.8, 0.9, { roar: 0.6, open: 0.3 }), sleep: (I, r) => breathOf(I, r, 2, 220),
     crow: (I, r) => mix([[0, growl(I, r, 40, 2.4, 0.95, { roar: 0.95, open: 0.5 })], [0.25, growl(I, r, 58, 1.8, 0.8, { roar: 0.7, open: 0.4 }), 0.5]]),
   },
+  lobizon: {                                                              // el aullido del lobo, pero de un pecho mucho más grande, y con un gruñido debajo
+    call: (I, r) => growl(I, r, 44, 1.2, 0.9), happy: (I, r) => growl(I, r, 40, 1, 0.8), alarm: (I, r) => growl(I, r, 62, 0.9, 0.95, { roar: 0.6, open: 0.3 }), hurt: (I, r) => growl(I, r, 96, 0.7, 0.9, { roar: 0.6, open: 0.4 }), sleep: (I, r) => breathOf(I, r, 2.6, 330),
+    howl: (I, r) => { const f = 128 * who(I, 0.06).p; return mix([[0, voice({ dur: 5, f0: spread(5, [f * 0.7, f * 1.5, f * 2.05, f * 2.1, f * 2, f * 1.1]), amp: env(5, 0.5, 1.3), formants: F([[430, 120, 1], [820, 180, 0.5], [2300, 260, 0.1]], 0.8), tilt: 900, breath: 0.12 }, r)], [0, growl(I, r, 42, 1.4, 0.7, { roar: 0.6, open: 0.3 }), 0.5]]); },
+    crow: (I, r) => mix([[0, growl(I, r, 50, 1.7, 0.98, { roar: 0.85, open: 0.5 })], [0.05, growl(I, r, 88, 1.1, 0.8, { roar: 0.9, open: 0.5 }), 0.5]]), angry: (I, r) => growl(I, r, 54, 1.4, 0.95, { roar: 0.8, open: 0.4 }),
+  },
   aracne: {                                                               // frota las patas contra la panza, como las arañas grandes de verdad: un chirrido seco, y el chistido
     call: (I, r) => series(4 + Math.floor(r() * 3), 0.07, i => [hiss({ dur: 0.05, amp: env(0.05, 0.004, 0.04), bands: [[2100, 2, 1], [4300, 1.6, 0.5]] }, r), 0.5 + (i % 2) * 0.2]), happy: (I, r) => series(6, 0.05, () => [hiss({ dur: 0.04, amp: env(0.04, 0.004, 0.03), bands: [[1700, 2, 1]] }, r), 0.4]),
     alarm: (I, r) => hiss({ dur: 0.9, amp: spread(0.9, [0, 1, 0.7, 0.2, 0]), bands: [[1700, 1, 1], [4600, 1, 0.6]] }, r), hurt: (I, r) => mix([[0, hiss({ dur: 0.5, amp: env(0.5, 0.01, 0.4), bands: [[2600, 1.4, 1]] }, r)], [0, squeal(I, r, 980, 0.35), 0.35]]), sleep: (I, r) => breathOf(I, r, 2, 520),
