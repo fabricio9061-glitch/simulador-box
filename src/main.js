@@ -3760,7 +3760,7 @@ function applySetting(k) {
   if (k === 'onBig') annals.option();
   if (k === 'showFps') meter.show(settings.showFps);
   if (k === 'quality' || k === 'fps') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60 } : null; resize(); }
-  else if (k === 'ui') document.documentElement.style.setProperty('--ui', settings.ui / 100);
+  else if (k === 'ui') { document.documentElement.style.setProperty('--ui', settings.ui / 100); document.documentElement.dataset.ui = settings.ui; }   // data-ui: para las reglas que dependen de si entra (index.html)
   else if (k === 'mute' || k.startsWith('vol')) { sound.volumes(); if (k !== 'mute') sound.sample(k); }   // y suena algo, para escuchar cómo quedó
 }
 // El contador de FPS y la medición (ui/meter.js). begin() deja todo quieto para medir y devuelve cómo volver a lo de antes.

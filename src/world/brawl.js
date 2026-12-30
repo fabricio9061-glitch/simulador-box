@@ -137,6 +137,7 @@ export function blow(w, e, o, tick, k, floor = 0.3) {
   const h = w.get(o, 'Health'), was = h.hp;
   h.hp = Math.min(h.hp, Math.max(h.max * floor, h.hp - h.max * k * forceOf(w, e))); h.cause = 'pelea';
   w.add(o, 'Bruise', { until: tick + BRUISE, by: e, at: tick }); struckBy(w, e, o, tick);
+  const b = w.get(o, 'Brain'); if (b?.asleep && !b.inside) { b.asleep = false; b.nextThink = tick; }   // nadie sigue durmiendo mientras le pegan; no se vuelve a acostar enseguida (ai/bedtime.js)
   return (was - h.hp) / h.max;
 }
 // Alguien fuera de sí le pega a otro (Breakdown): queda anotado para que lo vayan a agarrar.

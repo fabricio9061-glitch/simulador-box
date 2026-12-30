@@ -145,6 +145,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .ncell:hover{background:var(--soft2)}.ncell.warn{background:rgba(242,201,76,.12);border-color:rgba(242,201,76,.55)}.ncell.on{box-shadow:0 0 0 2px var(--acc)}
 .ncell .nv{display:flex;align-items:center;gap:5px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 .ncell .nw{font-size:10.5px;letter-spacing:-.01em;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ncell .meter{height:4px}
+.nrow:has(>:nth-child(4)){grid-auto-columns:auto}.nrow:has(>:nth-child(4)) .ncell{padding:6px 5px}   /* de a cuatro, cada cuadro según su palabra: que «Acompañado» entre entero */
 .panel .nexp{font-size:12px;line-height:1.4;color:var(--mute);background:rgba(0,0,0,.22);border-radius:0;padding:6px 9px;margin:6px 0 4px}.nexp b{color:var(--ink);font-weight:600}
 .nsec{border-top:1px solid var(--line)}
 .nsec>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 0;cursor:pointer;touch-action:manipulation}
@@ -698,6 +699,7 @@ button.sbox{cursor:pointer}button.sbox:hover{border-color:var(--acc)}button.sbox
   body:has(#panel:not([hidden])) .side{left:346px}                    /* al lado de la ficha */
 }
 @media (min-width:701px) and (min-height:521px) and (max-width:1240px){.tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 12px)}}   /* ventana angosta: el cartel, arriba de las pestañas */
+@media (min-width:701px) and (min-height:521px) and (max-width:1430px){[data-ui='115'] .tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 12px)}}@media (min-width:701px) and (min-height:521px) and (max-width:1620px){[data-ui='130'] .tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 12px)}}   /* con el menú más grande las pestañas llegan antes al cartel */
 @media (max-width:700px),(max-height:520px){
   :root{--th:46px}
   .toolbar{left:0;width:100%;transform:none}

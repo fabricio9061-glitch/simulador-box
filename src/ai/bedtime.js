@@ -31,6 +31,7 @@ export const sleepy = (n, night) => n.energy < (night ? FULL : NAP);
 // Desde think(), con todas las ganas ya puestas: si le toca dormir, lo que puede esperar queda por debajo de Rest.
 export function bedtime(ctx, e, S) {
   if (!(S.Rest > 0)) return;
+  { const b = ctx.w.get(e, 'Brain'), s = b.struck; if (s && !b.inside && ctx.tick >= s.at && ctx.tick - s.at < 150) { S.Rest = 0; return; } }   // recién le pegaron: primero se defiende o se va
   const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && b.asleep, thirst = n.thirst ?? 1;
   if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {

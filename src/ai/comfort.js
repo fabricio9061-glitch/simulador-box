@@ -23,6 +23,7 @@ import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { FIRST_LAND } from '../world/biomes.js';
+import { goingHome } from '../world/habitat.js';
 import { social } from '../world/animal-life.js';
 
 const WADES = new Set(['cow', 'deer', 'moose', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
@@ -42,6 +43,7 @@ export function comfortScores(ctx, e, o) {
   const type = hot ? 'CoolOff' : 'GetWarm', on = job === type;
   if (hot && ((o.Wallow ?? 0) > 0.3 || (o.TrunkBath ?? 0) > 0.3 || (o.Shade ?? 0) > 0.3)) return;   // ya tiene su manera
   if (w.get(e, 'Livestock')?.led || b.aware || n.hunger < 0.22 || (n.thirst ?? 1) < 0.25 || (!on && tick < (b.comfyAt ?? 0))) return;
+  if (!hot && goingHome(b)) return;                                        // ya se decidió a irse del frío: lo que lo salva es seguir caminando, no echarse ahí
   if (a > (on ? 0.05 : bears(m))) o[type] = (on ? 0.42 : 0.26) + 0.75 * a;
 }
 
