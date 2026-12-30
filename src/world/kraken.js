@@ -15,6 +15,7 @@ import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
 import { glideTo } from './steer.js';
+import { krakenIce } from './ice-meet.js?v=693';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
@@ -259,6 +260,7 @@ export function krakenStep(w, grid, rng, c, tick, env) {
   if (M.morph) return change(C);
   if (M.hp != null && c.vh < M.hp - 0.003) { M.hurtAt = tick; if (c.vh > 0.3) M.wild = Math.max(M.wild ?? 0, tick + 500); M.busyAt = tick; const F = foeHitting(w, c, tick), k = F?.e ?? F; if (k != null && M.by !== k && M.act?.hold == null) { M.by = k; M.act = null; M.next = tick; } } M.hp = c.vh;   // iba a otra cosa y le pegan: se da vuelta
   if (!sea) return haul(C); if (c.dry) { c.dry = 0; splash(c.x, c.y, rng, 6); M.sea = null; }
+  krakenIce(grid, c, rng, tick, enragedK(c, tick));
   if (M.roar > tick) { c.s = 'roar'; dive(c, 0, 0.1); c.sv = 0; if (M.roar - tick === 40) { floatText(c.x, c.y - 3.4, '¡BLUUUOOORG!', '#ffb0a0'); thud(grid, c.x, c.y, 2.4); dread(w, grid, c, tick, 22); splash(c.x, c.y, rng, 8); } return; }
   if (c.vh < 0.28 && tick > (M.inkAt ?? -1e9) + TPD) { M.inkAt = tick; M.hide = tick + TPD * 0.5; M.wild = 0; M.act = null; for (let k = 0; k < 6; k++) (grid.inks ??= []).push({ x: c.x + (rng() - 0.5) * 3, y: c.y + (rng() - 0.5) * 2.4, at: tick, sz: 2.2, q: rng() }); floatText(c.x, c.y - 1, '¡Tinta!', '#cfc4e8'); count(grid, 'krakenTinta'); }
   if (tick < (M.hide ?? 0)) { c.vh = Math.min(1, c.vh + 0.00008); return calm(C); }
