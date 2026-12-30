@@ -9,7 +9,7 @@ import { burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { wetAt } from '../world/anywhere.js';
 import { seaMeet, seaHunt } from '../world/sea-giant.js';
-import { foeHitting } from './struck.js?v=688';
+import { foeHitting } from './struck.js?v=689';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 

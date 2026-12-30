@@ -2,12 +2,12 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { eyeInk } from './hurt-now.js?v=688';
-import { critterGesture, fitBlow } from './gestures.js?v=688';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=688';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=688';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=688';
-import { babyScaled } from './young.js?v=688';
+import { eyeInk } from './hurt-now.js?v=689';
+import { critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=689';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=689';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=689';
+import { motion, bake, now, blink, clamp } from './rig-kit.js?v=689';
+import { babyScaled } from './young.js?v=689';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -186,10 +186,10 @@ export function jaguarBody(c, s, t, o) {
   if ((mode === 'stand' || mode === 'walk' || mode === 'branch') && t >= (s.swishAt ?? 0)) { B.swish = (Math.random() - 0.5) * 1.4; s.swishAt = t + 1.5 + Math.random() * 4; }
   if (mode === 'stalk' && Math.sin(t * 9 + s.q * 5) > 0.5) B.swish = 0.5;   // la punta de la cola tiembla
   const look = L ? [0, 0, 0] : s.att?.behind ? [-1, -1, -0.3] : lookOf(s, t, mode === 'branch' && st !== 'eat' ? 'lie' : mode);
-  if (spo?.reel != null && T >= spo.reel && T - spo.reel < 4) { look[0] -= 2.2; look[1] -= 1.1; look[2] -= 0.35; }   // le dieron vuelta la cara
-  B.flat = !!L?.flat; B.strike = L?.strike ?? null;
-  stepBody(B, P, { mode, step, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up, z: L?.z ?? 0, reach: L?.reach, pose: L?.pose }, s.dt);
-  B.shut = mode === 'sleep' || mode === 'nap' || blink(s, t, 2, 6);
+  const hurt = up || cp ? null : takeBlow(P, o?.hurt, o?.blow, moving); if (hurt) gape = Math.max(gape, hurt.gape);   // le acaban de pegar (gestures.js)
+  B.flat = !!L?.flat || !!hurt; B.strike = L?.strike ?? null;
+  stepBody(B, P, { mode, step, v: v / k, back: cp === 'back' || cp === 'off', run: mode === 'run', slope: up || (cp && cp !== 'go') ? 0 : o?.slope ?? 0, look: look.map(v => v * k), gape, tear, tilt, perch: up, z: L?.z ?? 0, reach: hurt?.down ? null : L?.reach, pose: hurt ? joltPose(P.pose[mode] ?? P.pose.stand, L?.pose, hurt) : L?.pose }, s.dt);
+  B.shut = !!hurt?.shut || mode === 'sleep' || mode === 'nap' || blink(s, t, 2, 6);
   if (L?.tall) s.tallU = t + 0.8;
   const high = mode === 'rear' || (s.tallU ?? 0) > t && !up && !cp, W = L ? 66 : 50, H = high ? 42 : 34, ox = L ? 30 : 25, oy = high ? 40 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
@@ -278,8 +278,9 @@ export function caimanBody(c, s, t, o) {
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
   const L = wet || c.young ? null : critterGesture(s, P, o, t); if (L) { mode = moving ? mode : 'stand'; gape = L.gape; }   // en tierra tira el tarascón o se prende y tironea
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet, reach: L?.reach, pose: L?.pose }, s.dt);
-  B.shut = blink(s, t, 3, 10); B.wet = wet; if (L) s.bigU = t + 0.6;
+  const hurt = wet ? null : takeBlow(P, o?.hurt, o?.blow, moving); if (hurt) { gape = Math.max(gape, hurt.gape); s.bigU = t + 0.6; }
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet, reach: hurt?.down ? null : L?.reach, pose: hurt ? joltPose(P.pose[mode] ?? P.pose.stand, L?.pose, hurt) : L?.pose }, s.dt);
+  B.shut = !!hurt?.shut || blink(s, t, 3, 10); B.wet = wet; if (L) s.bigU = t + 0.6;
   const big = (s.bigU ?? 0) > t, W = big ? 84 : 64, H = big ? 30 : 17, ox = 34, oy = H - 2;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (wet ? 'w' : '');
   const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => scutes(B, P) }), C_COL.rim);
@@ -336,10 +337,11 @@ export function anteaterBody(c, s, t, o) {
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   B.tongue = mode === 'dig' && Math.sin(t * 14 + s.q * 5) > 0;
   const tear = mode === 'dig' ? Math.max(0, Math.sin(t * 5 + s.q * 3)) * 0.6 : 0;
-  stepBody(B, s.P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: o?.slope ?? 0, look: [0, 0, 0], tear, reach: L?.reach, pose: L?.pose }, s.dt);
+  const hurt = mode === 'sleep' ? null : takeBlow(s.P, o?.hurt, o?.blow, moving); if (hurt) s.bigU = t + 0.6;
+  stepBody(B, s.P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: o?.slope ?? 0, look: [0, 0, 0], tear, reach: hurt?.down ? null : L?.reach, pose: hurt ? joltPose(P.pose[mode] ?? P.pose.stand, L?.pose, hurt) : L?.pose }, s.dt);
   B.strike = L?.strike ?? null; if (L) { mode = 'stand'; s.bigU = t + 0.6; }
   if (mode === 'dig') { const L = B.legs[3], u = (t * 3 + s.q) % 1; L.fx += 1 + (u < 0.5 ? u * 4 : (1 - u) * 4); L.fy -= u < 0.5 ? 2 * u * 2 : 2 * (1 - u) * 2; }   // rasca con la mano
-  B.shut = mode === 'sleep' || blink(s, t, 2, 7);
+  B.shut = !!hurt?.shut || mode === 'sleep' || blink(s, t, 2, 7);
   if (!c.young) {                                                         // dónde va la cría: sobre el lomo, más cerca del anca, para que se vea la cruz de ella
     const [a0, a1] = [B.spine[1], B.spine[2]], dx = a1[0] - a0[0], dy = a1[1] - a0[1], L = Math.hypot(dx, dy) || 1, r = P.r[1] - 0.6;
     c.carry = { x: a0[0] + dy / L * r, y: a0[1] - dx / L * r, a: Math.atan2(dy, dx), sleep: mode === 'sleep', walk: mode === 'walk' || mode === 'run', ph: B.ph };
