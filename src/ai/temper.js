@@ -20,11 +20,11 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=731';
+import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=733';
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=731';
-import { phaseOf, YEAR } from '../core/calendar.js?v=731';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=733';
+import { phaseOf, YEAR } from '../core/calendar.js?v=733';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -44,9 +44,9 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=731';
+import { engage, jolt } from '../world/melee.js?v=733';
 import { count } from './ethology.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=731';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=733';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
