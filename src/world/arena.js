@@ -23,25 +23,29 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=665';
+import { RAD_PAINTED } from './terrain.js?v=666';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=665';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=666';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=665';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=666';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=665';
+import { FLAME, flaming } from './dragon.js?v=666';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { KIN, kinOf, shape } from './arena-kin.js?v=665';
-import { RACES } from '../data/races.js?v=665';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=665';
+import { KIN, kinOf, shape } from './arena-kin.js?v=666';
+import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=666';
+import { mutate, MUTATIONS } from './mutagen.js?v=666';
+import { RACES } from '../data/races.js?v=666';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=666';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
+// Los de siempre y uno más, que no se elige: el que se hace zombie deja su bando (arena-god.js: ZOMBIES).
+export const BANDS = [...SIDES, { name: 'Zombies', color: '#7fa64a', ink: '#141d10' }];
 // No hay un máximo de peleadores (lo pidió el dueño): el campo crece con el ejército (fieldFor). LOTS: desde cuántos entre todos se avisa que puede ir lento.
 export const LOTS = 2000;
 // Dónde pelean: [id, nombre, color de la muestra].
@@ -143,7 +147,7 @@ export function startArena(w, grid, rng, setup, tick) {
   for (let i = A.list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [A.list[i], A.list[j]] = [A.list[j], A.list[i]]; }   // en cada paso va uno de cada bando, mezclados: si no, el primero pegaba siempre antes
   A.home = homes(teams, rng); lineUp(w, teams, A.home);
   if (!A.sea) makeRoom(w, grid, A.list);
-  A.tally = SIDES.map((_, s) => { const n = A.list.filter(f => f.side === s).length; return { all: n, up: n, fled: 0, live: n, hp: 1 }; });
+  A.home[BANDS.length - 1] = [0, 0]; A.tally = BANDS.map((_, s) => { const n = A.list.filter(f => f.side === s).length; return { all: n, up: n, fled: 0, live: n, hp: 1 }; });
   return A;
 }
 // Un ejército grande no entra en el claro: donde arranca cada uno no puede haber un tronco.
@@ -155,7 +159,6 @@ function baptize(w, f, name) { f.name = name; const p = f.c ? null : w.get(f.e, 
 function enlist(w, grid, rng, unit, side, k, tick) {
   const F = FOLK[unit], K = KIN[unit], x = FIELD.x, y = FIELD.y, sex = F?.sex ?? (k % 2 ? 'F' : 'M');
   let e, c = null, kind = 'human';
-  const X = F && ARMS[F.arms];
   if (F) {
     e = spawnAnimal(w, rng, 'human', x, y, { ageFrac: 0.18 + rng() * 0.12, sex, race: F.race ?? null });
     w.get(e, 'Genes').color = shade(SIDES[side].color, rng);
@@ -165,23 +168,34 @@ function enlist(w, grid, rng, unit, side, k, tick) {
     if (F.axe) w.add(e, 'Tool', { kind: 'axe', uses: 1e6 });
     if (K) { const h = w.get(e, 'Health'); h.hp = h.max = K.life; }
     if (F.arrows && !grid.arena.sea) w.add(e, 'Bow', { uses: 1e6, arrows: F.arrows });
+  } else if (MUTANTS.includes(unit)) {                                      // nace como lo que era antes y muta en el acto: así el Antídoto lo puede devolver
+    const from = Object.keys(MUTATIONS).find(q => MUTATIONS[q] === unit), o = SPECIES[from] ? { e: spawnAnimal(w, rng, from, x, y, { ageFrac: 0.4 + rng() * 0.1, sex }) } : { c: being({ k: from, x, y, z: 0, s: 'walk', t: 0, sex, face: 1, ph: rng() * 6, tx: x, ty: y, sz: 1, born: tick - 1e5, first: 1, vh: 1, vf: 0.8, ve: 1, vw: 1 }) };
+    if (o.c) { grid.critters.push(o.c); adopt(w, o.c, grid.critters, tick); } mutate(w, grid, o, tick); e = o.e ?? o.c.e; kind = unit; w.get(e, 'Brain').morph = null; const h = w.get(e, 'Health'); h.hp = h.max;
   } else if (SPECIES[unit]) { kind = unit; e = spawnAnimal(w, rng, unit, x, y, { ageFrac: 0.35 + rng() * 0.15, sex }); }
   else if (K || BODY[unit]) {
     kind = unit; c = being({ k: K?.k ?? unit, x, y, z: 0, s: 'walk', t: 0, sex, face: 1, ph: rng() * 6, tx: x, ty: y, sz: 1, born: tick - 1e5, first: 1, vh: 1, vf: 0.8, ve: 1, vw: 1, ...K?.make?.(k), ...(grid.arena.sea ? K?.wet : null) });
     if (c.k === 'pfish') c.L = grid.lakes?.findIndex(L => L.sea) ?? -1;
     if (K?.bug) { (grid.bugs ??= []).push(c); adopt(w, c, grid.bugs, tick); } else { grid.critters.push(c); adopt(w, c, grid.critters, tick); } e = c.e;
   } else return null;
-  const D = DEFENSE[kind], S = F?.soldier, a = c ? longOf(kind, grid.arena.sea) ?? K?.a ?? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = X ? X.arm : F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : F.axe ? 'chop' : 'fists') : null;
-  const f = { e, c, side, unit, kind, luck: Math.floor(rng() * 1e6), a: F ? 0.2 : a * size, b: F ? 0.18 : K?.bug ? 0.03 : 0.07 + a * size * 0.22, bug: !!K?.bug, arm, bow: !!F?.arrows, reach: F ? ARM[arm] : (c ? a : muzzleOf(w, e)) * 0.9 * size * (K?.arm ?? 1),
-    X, hit: F ? (S ? attackOf(w.get(e, 'Soldier')) : K?.hit ?? FIST) : K ? K.hit * size : (sex === 'M' && D?.male ? D.male : D?.hit ?? 2) * size, venom: D?.venom ?? 0, max: c ? K?.life ?? BODY[kind] : w.get(e, 'Health').max,
-    run: c ? K?.run ?? RUN[kind] ?? 0.09 : SPECIES[kind].run * (F ? K?.run ?? 1 : 1) * (w.get(e, 'Genes')?.speed ?? 1), bold: (c ? mindOfC(c) : mindOf(w, e))?.bold ?? 0.5, stun: 0,
+  const f = { e, c, side, unit, kind, luck: Math.floor(rng() * 1e6), stun: 0,
     // luck: su número de la suerte. Reparte turnos y lugares; con el de la entidad, cada bando llevaba siempre los mismos y uno ganaba más
     foe: null, spot: null, next: 0, land: -1, tired: 0, kx: 0, ky: 0, vx: 0, vy: 0, think: 0, downs: 0, dose: 0, by: null, flee: false, dead: false, after: null, tire: 0, limp: 0, stand: 0, ran: 0, backs: 0, heart: 0, hide: false, seek: false };
+  if (!c) w.get(e, 'Brain').job = { type: 'Arena' };
+  return fit(w, grid, f);
+}
+// Las medidas y la fuerza con que pelea, según lo que es ahora. Se vuelve a llamar cuando algo lo cambia: mutó, es zombie, revivió (arena-god.js).
+function fit(w, grid, f) {
+  const { e, c, unit, kind } = f, sea = grid.arena.sea, F = FOLK[unit], K = KIN[unit], X = F && ARMS[F.arms], sex = c ? c.sex : w.get(e, 'Sex')?.sex;
+  const D = DEFENSE[kind], S = F && w.get(e, 'Soldier'), a = c ? longOf(kind, sea) ?? K?.a ?? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = X ? X.arm : F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : F.axe ? 'chop' : 'fists') : null;
+  Object.assign(f, { a: F ? 0.2 : a * size, b: F ? 0.18 : K?.bug ? 0.03 : 0.07 + a * size * 0.22, bug: !!K?.bug, arm, bow: !!F?.arrows, reach: F ? ARM[arm] : (c ? a : muzzleOf(w, e)) * 0.9 * size * (K?.arm ?? 1),
+    X, hit: F ? (S ? attackOf(S) : K?.hit ?? FIST) : K ? K.hit * size : (sex === 'M' && D?.male ? D.male : D?.hit ?? 2) * size, venom: D?.venom ?? 0, max: c ? K?.life ?? BODY[kind] : w.get(e, 'Health').max,
+    run: c ? K?.run ?? RUN[kind] ?? 0.09 : SPECIES[kind].run * (F ? K?.run ?? 1 : 1) * (w.get(e, 'Genes')?.speed ?? 1), bold: (c ? mindOfC(c) : mindOf(w, e))?.bold ?? 0.5, how: null });
   f.wide = X?.wide ?? (a >= 1.5 ? 8 : a >= 0.7 ? 4 : a >= 0.4 && f.hit >= 20 ? 2 : 1);                  // a cuántos alcanza de un golpe
   f.pace = Math.round(X?.every ?? (F ? (S || F.axe ? 19 : 15) : K?.every ?? 11 + a * 17));                    // cada cuánto pega, descansado
   f.bold = Math.min(1, f.bold + (RACES[F?.race]?.bold ?? 0)); K?.tune?.(f);
-  setWay(f, grid.arena.sea);
-  if (!c) { w.get(e, 'Brain').job = { type: 'Arena' }; if (f.how === 'float') { const m = w.get(e, 'Mover'); m.swim = 2; m.stroke = true; } } else if (f.how === 'float') c.swim = 1;   // stroke: nada por su cuenta, flood.js no lo lleva a la orilla
+  if (f.zed) { f.X = null; f.bow = false; f.venom = 0; f.wide = 1; f.bold = 9; f.run *= 0.62; f.pace = Math.max(26, Math.round(f.pace * 1.2)); if (F) { f.arm = 'fists'; f.reach = 0.42; f.hit = 12; } else f.hit *= 0.8; }   // sin armas, lento y sin miedo: muerde
+  setWay(f, sea);
+  if (!c) { const m = w.get(e, 'Mover'); if (f.how === 'float') { m.swim = 2; m.stroke = true; } } else if (f.how === 'float') c.swim = 1;   // stroke: nada por su cuenta, flood.js no lo lleva a la orilla
   return f;
 }
 const shade = (hex, rng) => { const k = 0.86 + rng() * 0.26; return '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join(''); };
@@ -223,7 +237,7 @@ class Crowd {
   constructor(w, live, sides) {
     this.w = w; this.sides = Array.from({ length: sides }, () => new Map()); this.x0 = this.y0 = Infinity; this.x1 = this.y1 = -Infinity;
     for (const f of live) {
-      if (f.flee) continue; const p = at(w, f), x = Math.floor(p.x / PATCH), y = Math.floor(p.y / PATCH), m = this.sides[f.side], k = y * 4096 + x, c = m.get(k); if (c) c.push(f); else m.set(k, [f]);
+      if (f.flee || inShip(w, f)) continue; const p = at(w, f), x = Math.floor(p.x / PATCH), y = Math.floor(p.y / PATCH), m = this.sides[f.side], k = y * 4096 + x, c = m.get(k); if (c) c.push(f); else m.set(k, [f]);
       if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y;
     }
   }
@@ -248,8 +262,8 @@ class Crowd {
 // ---- un paso de la pelea ----
 export function arenaSystem(w, grid, rng, tick) {
   grid._w = w;                                                            // en la pelea no corre el paso de las criaturas, que es el que lo anota: sin esto el dibujo no sabe a quién le pegan
-  const A = grid.arena, ctx = { w, grid, rng, tick, A }; grid.rays = []; w.arenaNow = tick; setNow(tick, false);
-  const live = [];
+  const A = grid.arena, ctx = { w, grid, rng, tick, A, T: KIT }; grid.rays = []; w.arenaNow = tick; setNow(tick, false);
+  let live = [];
   for (const f of A.list) {
     if (f.dead) continue;
     const hp = hpOf(w, f); if (hp <= 0) { fall(ctx, f); continue; }
@@ -257,6 +271,7 @@ export function arenaSystem(w, grid, rng, tick) {
     if (!A.over && gasps(ctx, f, KIT)) continue;
     live.push(f);
   }
+  live = fate(ctx, live);                                                 // lo que les hizo quien juega (arena-god.js)
   const claims = new Map();                                                // a quién rodean, y en qué lugares
   for (const f of live) if (f.foe && !f.foe.dead && f.spot) (claims.get(f.foe) ?? claims.set(f.foe, []).get(f.foe)).push(f);
   const foes = A.tally.map(() => []); for (const f of live) if (!f.flee) for (let s = 0; s < foes.length; s++) if (s !== f.side) foes[s].push(f);   // para cada bando, todos los demás
@@ -268,7 +283,7 @@ export function arenaSystem(w, grid, rng, tick) {
   for (const f of live) if (!f.dead) shape(ctx, f);
   for (const f of A.list) if (!f.dead && hpOf(w, f) <= 0) fall(ctx, f);
   if (grid.bugs?.some(b => b.gone)) { for (const b of grid.bugs) if (b.gone) release(w, b); grid.bugs = grid.bugs.filter(b => !b.gone); }
-  sweepCritters(c => { if (c._H && c._H.hp <= 0) leaveRemains(w, grid, c, tick); release(w, c); });
+  sweepCritters(c => { if (c._H && c._H.hp <= 0) { const e = leaveRemains(w, grid, c, tick), f = e != null && A.list.find(f => f.c === c); if (f) f.body = e; } release(w, c); });
   score(ctx);
 }
 const hpOf = (w, f) => f.c ? (f.c.gone ? 0 : (f.c.vh ?? 1) * f.max) : w.get(f.e, 'Health')?.hp ?? 0;
@@ -279,17 +294,18 @@ const gap = (p, q) => Math.hypot(p.x - q.x, (p.y - q.y) * 1.15);
 
 function act(ctx, f, foes, claims) {
   const { w, tick, rng, A } = ctx, p = at(w, f), job = f.c ? null : w.get(f.e, 'Brain')?.job;
-  f.wx = f.wy = 0; if (airborne(w, f)) return;
+  f.wx = f.wy = 0; if (airborne(w, f) || f.busyMorph) return; if (f.foe && inShip(w, f.foe)) f.foe = f.spot = null;
   if (f.how === 'float' && !f.c) { const m = w.get(f.e, 'Mover'); if (m.swim !== 2) { m.swim = 2; m.stroke = true; } } else if (f.how === 'float') f.c.swim = 1;
-  if (A.own && tick % 15 === f.luck % 15 && !f.flee && tick >= f.stand && scared(ctx, f, foes)) { f.flee = true; f.ran = tick; f.heart = 0; f.way = null; }
-  if (f.flee && tick % 15 === f.luck % 15 && rally(ctx, f, p, foes)) {
+  if (!f.zed && !(tick < f.stun) && obey(ctx, f, p, job)) return;
+  if (A.own && !f.order && !f.zed && tick % 15 === f.luck % 15 && !f.flee && tick >= f.stand && scared(ctx, f, foes)) { f.flee = true; f.ran = tick; f.heart = 0; f.way = null; }
+  if (f.flee && f.order?.k !== 'run' && tick % 15 === f.luck % 15 && rally(ctx, f, p, foes)) {
     face(f, tick, 150); for (const m of A.list) if (m.side === f.side && m.hide && !m.dead && gap(p, at(w, m)) < 8) m.heart += 0.2;   // al verlo volver, los de al lado se animan
   }
   if (f.flee) { f.ride = null; if (f.c) { f.c.deep = undefined; if (f.how !== 'fly') f.c.z = 0; } f.under = false; return run(ctx, f, p); }
   if (tick < f.stun && !free(f)) { f.spot = null; f.land = -1; if (job) job.beam = null; pose(ctx, f, job, false); return; }   // lo dieron vuelta o lo tiraron: tarda en levantarse
-  if (kinOf(f)?.act?.(ctx, f, foes, p, KIT)) return;
+  if (!f.zed && kinOf(f)?.act?.(ctx, f, foes, p, KIT)) return;
   if (free(f)) return freeAct(ctx, f, foes, claims, p, KIT);
-  if (f.kind === 'dragon' && !ctx.A.sea && f.land < 0 && blaze(ctx, f, p, foes)) return;
+  if (f.kind === 'dragon' && !f.zed && !ctx.A.sea && f.land < 0 && blaze(ctx, f, p, foes)) return;
   if (f.after && (f.foe !== f.after || f.after.dead || !f.after.flee)) f.after = null;
   if (f.land >= 0) { pose(ctx, f, job, true); if (f.after && !f.after.dead) { const q = at(w, f.after); if (Math.abs(q.x - p.x) > f.after.a * 0.85 + f.reach * 0.6) { f.wx = q.x - p.x; f.wy = q.y - p.y; } } if (tick >= f.land) { f.land = -1; lands(ctx, f, p, foes); } return; }   // el golpe ya salió
   if (f.shot) { const q = (f.foe && at(w, f.foe)) ?? p, r = shotLands(ctx, f.e, job, q.x, q.y); if (r == null) return; f.shot = false; f.next = tick + (f.X?.load ?? 12) + Math.round(f.tired * 10); if (r && f.foe && !f.foe.dead) strike(ctx, f, f.foe, arrowDamage(rng) * (f.X?.bolt ?? 1) * hide(f, f.foe), 0.05, true); return; }
@@ -392,7 +408,7 @@ function swing(ctx, f, job) {
   f.land = tick + after; f.next = tick + Math.round(f.pace * (0.85 + rng() * 0.3) * (1 + f.tired * 0.8)); f.tired = Math.min(1, f.tired + 0.014);
   if (f.c) { f.c.hitAt = f.land; if (fighter(w, f.c)) { f.didC = f.mvC ?? pickMove(ctx, f.c, f.foe?.c ?? f.foe?.e); f.mvC = pickMove(ctx, f.c, f.foe?.c ?? f.foe?.e); } return; }
   const b = w.get(f.e, 'Brain');
-  if (f.arm === 'fists') b.swing = tick; else if (f.arm) b.strike = tick;
+  if (f.zed) { /* la mordida la dibuja zombie-acts.js con hitAt y next */ } else if (f.arm === 'fists') b.swing = tick; else if (f.arm) b.strike = tick;
   job.foe = f.foe?.e ?? f.foe?.c?.e; job.move = 'swat'; job.hitAt = f.land; job.next = f.next;
 }
 // Llega: si en el medio el otro se corrió, pega en el aire.
@@ -402,7 +418,7 @@ function lands(ctx, f, p, foes) {
   if (most > 1 && !f.bug) for (const o of [...ctx.crowd.within(p, f.a + f.reach + 3, f.side), ...ctx.loose[f.side]]) { if (out.length >= most) break; if (o === t || o.dead || (most > f.wide && !o.bug)) continue; const q = at(w, o); if ((q.x - p.x) * (p.face ?? 1) > -0.1 && near(f, p, o, q, o.a * 0.85 + f.reach + 0.2)) out.push(o); }
   for (const o of out) {
     const nimble = kinOf(o)?.nimble ?? (o.a < f.a * 0.5 ? 0.12 : 0); if (rng() > (f.arm ? 0.84 : 0.88) - nimble - f.tired * 0.15) continue;
-    let dmg = f.hit * (0.65 + 0.7 * rng()) * (1 - f.tired * 0.3); dmg *= hide(f, o);
+    let dmg = f.hit * (0.65 + 0.7 * rng()) * (1 - f.tired * 0.3) * weak(f); dmg *= hide(f, o);
     strike(ctx, f, o, dmg, Math.min(0.75, Math.max(0, (f.a - o.a * 0.6) * 1.1) * Math.min(1, dmg / 20)));
   }
 }
@@ -418,7 +434,8 @@ function strike(ctx, f, o, dmg, push, far = false) {
   if (s || (!o.c && w.get(o.e, 'Brain')?.gear?.k === 'escudo')) { const got = guardHit(w, o.e, p, dmg, tick, rng); dmg = (f.X?.smash ? Math.max(got, dmg * 0.6) : got) * (1 - (s ? defenseOf(s) : 0)); }   // el martillazo pasa a través del escudo
   if (dmg > o.max * 0.003 || !(free(f) || free(o) || f.bug)) A.hitAt = tick;         // un águila picoteando a un tiburón no define nada: si no pasa otra cosa, es empate
   if (hurt(ctx, o, dmg, f)) return;
-  if (!far) kinOf(f)?.on?.(ctx, f, o, dmg, KIT); if (o.dead) return;
+  if (f.zed && !far) bitten(ctx, f, o);
+  if (!far && !f.zed) kinOf(f)?.on?.(ctx, f, o, dmg, KIT); if (o.dead) return;
   if (f.venom && !o.dead) { o.dose = Math.min(60, o.dose + f.venom); o.poisoner = f; }
   if (!o.c) { const b = w.get(o.e, 'Brain'); if (b) b.reel = tick; }
   const d = Math.hypot(q.x - p.x, q.y - p.y) || 1;
@@ -431,16 +448,18 @@ function strike(ctx, f, o, dmg, push, far = false) {
   if (!far && rng() < 0.12) floatText(q.x, q.y - 0.9, '¡Zas!');
   if (!o.foe || (o.spot == null && rng() < 0.5)) { o.foe = f; o.spot = null; o.think = tick + 20; }   // se da vuelta contra el que le pegó
 }
-function hurt(ctx, o, dmg, by) {
+function hurt(ctx, o, dmg, by, why = null) {
   const { w } = ctx; dmg *= times(luckOf(w, o.c ?? o.e), 0.55, 1.4);          // bendecido o maldito por quien juega
-  const cause = !by ? 'pelea' : by.kind === 'human' ? 'pelea' : FOODWEB[by.kind]?.name?.toLowerCase() ?? 'pelea'; o.by = by ?? o.by;
-  if (o.c) { o.c.vh = Math.max(0, o.c.vh - dmg / o.max); if (o.c.vh <= 0.001) { o.c.vh = 0; fall(ctx, o, cause); return true; } return false; }
-  const h = w.get(o.e, 'Health'); if (!h) return true; h.hp -= dmg; h.cause = cause; if (h.hp <= 0) { fall(ctx, o); return true; } return false;
+  if (o.zed && by) dmg *= 0.6;                                             // no siente dolor: hay que pegarle más
+  if (by?.zed && (o.hp = hpOf(w, o)) <= dmg && falls(ctx, o)) return false;   // no lo mata: se levanta zombie
+  const cause = why ? why : !by ? 'pelea' : by.kind === 'human' ? 'pelea' : FOODWEB[by.kind]?.name?.toLowerCase() ?? 'pelea'; o.by = by ?? o.by;
+  if (o.c) { o.c.vh = Math.max(0, o.c.vh - dmg / o.max); if (o.c.vh <= 0.001) { o.c.vh = 0; fall(ctx, o, cause); return o.dead; } return false; }
+  const h = w.get(o.e, 'Health'); if (!h) return true; h.hp -= dmg; h.cause = cause; if (h.hp <= 0) { fall(ctx, o); return o.dead; } return false;
 }
 function fall(ctx, f, cause) {
-  if (f.dead) return; f.dead = true; f.ride = null; if (f.c) f.c.deep = undefined; f.spot = f.foe = null;
+  if (f.dead) return; if (f.c && !f.c.gone) { die(f.c, cause ?? 'pelea'); if (!f.c.gone) return; }   // bendecido: capaz que se salva de milagro
+  f.dead = true; f.ride = null; if (f.c) f.c.deep = undefined; f.spot = f.foe = null;
   if (f.by && f.by.side !== f.side) f.by.downs++;
-  if (f.c && !f.c.gone) die(f.c, cause ?? 'pelea');
 }
 // ---- cada uno con su coraje ---- Aguanta según su carácter, lo herido y cansado que está, y cómo les va a los suyos. El que tiene al lado a uno mucho más grande, más miedo.
 function scared(ctx, f, foes) {
@@ -488,6 +507,7 @@ function pose(ctx, f, job, close) {
   { const K = f.c && kinOf(f); if (K?.s) { const hit = Math.abs(tick - (f.c.hitAt ?? -99)) < 5; f.c.s = K.s[close || hit ? 1 : 0]; f.c.spo = !K.bug && (close || hit) ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.ox = 0; return; } }
   if (f.c) { const u = tick - (f.c.hitAt ?? -99), hit = u >= -4 && u < 5; f.c.spo = close || hit ? bout(ctx.w, f.c, f.foe && !f.foe.dead ? f.foe.c ?? f.foe.e : null, 'me', { hit, move: f.mvC, did: f.didC, next: f.next + 3, hitAt: f.c.hitAt }) : null; f.c.s = f.c.k === 'caiman' ? 'trek' : f.c.k === 'octopus' || f.c.k === 'seaotter' ? 'land' : 'walk'; f.c.ox = 0; return; }   // el envión lo pone el dibujo (render/gestures.js)
   if (f.shot) return;
+  if (f.zed) { job.act = null; return; }
   job.act = !close || !f.arm ? null : f.arm === 'fists' ? 'guard' : f.X ? f.X.act : f.arm === 'thrust' ? 'thrust' : FOLK[f.unit]?.axe ? 'chop' : 'slash';
 }
 function rest(ctx, f) {                                                     // terminó: los que ganaron festejan
@@ -505,6 +525,7 @@ function settle(ctx, live) {
     const p = at(w, f), m = f.c ? null : w.get(f.e, 'Mover');
     if (m) { m.lx = p.x; m.ly = p.y; }
     if (airborne(w, f)) { f.vx = f.vy = f.kx = f.ky = 0; continue; }
+    if (f.order?.k === 'hold' && !f.flee) { f.wx = f.wy = 0; f.dash = false; }
     const loose = free(f), wl = Math.hypot(f.wx, f.wy), go = wl > 0.04; let sx = 0, sy = 0; const planted = tick - (f.busy ?? -9) < 3 && !go;
     const r = Math.ceil(f.a + 0.85), cx = Math.floor(f.px), cy = Math.floor(f.py);
     for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) for (const o of cells.get(y * grid.w + x) ?? []) {
@@ -515,7 +536,7 @@ function settle(ctx, live) {
     }
     if (loose) { freeMove(ctx, f, p, sx, sy); continue; }
     const dash = f.dash; f.dash = false; if (dash) f.tired = Math.min(1, f.tired + (PUFF[f.kind] ?? 0.0012));
-    const slow = (1 - f.tired * 0.35) * (tick < f.limp ? 0.6 : 1), hurry = f.walk || (A.over && !f.flee) ? 0.45 : wl < 0.5 && !f.flee ? 0.6 : 1, v = f.run * slow * hurry; f.walk = false;
+    const slow = (1 - f.tired * 0.35) * (tick < f.limp ? 0.6 : 1), hurry = f.walk || (A.over && !f.flee) ? 0.45 : wl < 0.5 && !f.flee ? 0.6 : 1, v = f.run * slow * hurry * weak(f) * (f.zed ? 0.5 + 0.6 * Math.abs(Math.sin(tick * 0.12 + f.luck)) : 1); f.walk = false;
     const tx = go ? f.wx / wl * Math.min(v, wl) : 0, ty = go ? f.wy / wl * Math.min(v, wl) : 0;
     f.vx += (tx - f.vx) * 0.45; f.vy += (ty - f.vy) * 0.45;
     let nx = f.vx + f.kx + sx * 0.12, ny = f.vy + f.ky + sy * 0.12; f.kx *= 0.62; f.ky *= 0.62;
@@ -527,16 +548,19 @@ function settle(ctx, live) {
     if (!go && f.tired > 0) f.tired = Math.max(0, f.tired - (planted ? 0.0004 : f.hide ? 0.002 : 0.0012)); else if (f.seek && f.tired > 0) f.tired = Math.max(0, f.tired - 0.0006);
   }
 }
-const KIT = { at, gap, can, look, pose, choose, strike, hide, hurt };                            // lo que usa arena-free.js
+export const KIT = { fit, at, gap, can, look, pose, choose, strike, hide, hurt };                            // lo que usa arena-free.js
 // ---- el tanteador ----
 function score(ctx) {
-  const { A, tick } = ctx; if (A.over && tick - A.over.at > 200) return;
+  const { A, tick } = ctx;
   for (const T of A.tally) T.up = T.fled = T.live = T.hp = 0;
   for (const f of A.list) if (!f.dead) { const T = A.tally[f.side]; T.live++; T.hp += Math.max(0, f.hp ?? f.max) / f.max; if (f.flee) T.fled++; else T.up++; }
   for (const T of A.tally) T.hp /= T.all || 1;
-  if (A.over) return;
+  if (A.over) {                                                            // un poder volvió a dejar rivales en pie: la pelea sigue
+    const now = A.tally.filter(T => T.live).length; if (now <= A.over.sides) return;
+    A.over = null; A.stop = false; A.hitAt = tick; for (const f of A.list) if (!f.dead) { f.think = 0; f.next = Math.max(f.next, tick + 5); }
+  }
   const left = A.tally.flatMap((T, s) => T.live ? [s] : []); if (left.length > 1 && !A.stop && tick - A.hitAt < REST * (A.own ? 3 : 1)) return;   // A.stop: la cortó quien juega
   const best = A.list.reduce((m, f) => (f.downs > (m?.downs ?? 0) ? f : m), null);
-  A.over = { at: tick, won: left.length === 1 ? left[0] : -1, cut: left.length > 1 && !!A.stop, took: tick - A.from, best };
+  A.over = { at: tick, sides: left.length, won: left.length === 1 ? left[0] : -1, cut: left.length > 1 && !!A.stop, took: tick - A.from, best };
 }
-export const fighterOf = (grid, e, c) => grid.arena?.list.find(f => (c ? f.c === c : f.e === e && !f.c)) ?? null;
+export const fighterOf = (grid, e, c) => grid.arena?.list.find(f => (c ? f.c === c : (f.e === e || f.dead && f.body === e) && !(f.c && !f.dead))) ?? null;

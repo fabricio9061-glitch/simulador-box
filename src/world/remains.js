@@ -20,18 +20,18 @@ const SCRAP = 320;
 
 export function leaveRemains(w, grid, c, tick) {
   const meat = MEAT[c.k], cause = c._H?.cause ?? 'otra';
-  if (cause === 'balanza' || cause === 'orca') return;                                       // se hizo luz (balance.js)
+  if (cause === 'balanza' || cause === 'nave nodriza' || cause === 'orca') return;                                       // se hizo luz (balance.js)
   if (!meat || !grid || c.bodied || c.x == null || c.s === 'away' || c.away || c.s === 'egg') return;
   const size = (c.sz ?? 1) * (c.young ? 0.45 : 1), look = { k: c.k, sex: c.sex, young: !!c.young, sz: c.sz ?? 1, sp: c.sp ?? 0, seed: ((c.ph ?? 0.5) * 7.13) % 1 };
   const face = (c.face ?? 1) < 0 ? -1 : 1, x = c.x, y = c.y;
-  if (!BIG.has(c.k) && WHOLE.has(cause)) return;
-  if (!BIG.has(c.k) && HERE.has(cause)) {
+  if (!grid.arena && !BIG.has(c.k) && WHOLE.has(cause)) return;            // en el simulador de peleas nadie se come a nadie: queda el cuerpo
+  if (!grid.arena && !BIG.has(c.k) && HERE.has(cause)) {
     if (meat >= 3) (grid.scraps ??= []).push({ ...look, x, y, face, at: tick, until: tick + SCRAP, cause });
     return;
   }
   const e = w.create();
   w.add(e, 'Position', { x, y, face });
-  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k), crit: look, soul: critSoul(c, tick) });
+  w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k), crit: look, soul: critSoul(c, tick) }); return e;
 }
 // Los restos de lo que se están comiendo: cuánto queda ahora (para dibujarlos), y se borran al terminar.
 export function scrapsNow(grid, tick) {

@@ -1,10 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v660. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v666. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
+- **La Divinidad en las peleas (v665), publicada; lo que no se probó:** un celular de verdad (sí con pantalla de celular), un ejército de miles con la peste o los zombies, y los poderes en los campos que no son la pradera. Se repite con `node herramientas/pelea-divina.mjs [carpeta] [poder,poder] [antes|durante|despues]`; las tres fases andan a la vez en tres procesos.
+
+- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) Los poderes de Divinidad: hechos en la v665.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
@@ -23,6 +25,8 @@
 - **Pie Grande (v661), publicado; lo que falta mirar.** Un celular de verdad; dos Pie Grande contestándose los golpes; que saque pescado del secadero (`BfNet`) y que pesque (`BfFish`: se lo vio ir, no sacar uno), que no salieron en 3 días; cómo reaccionan elfos, enanos, orcos y aliens; y su zombie en una partida larga, de día (el dibujo se miró en una lámina aparte). El dueño todavía no dijo si le gusta el carácter, que es propuesta nuestra (docs/REGLAS.md).
 
 - **Antídoto (v659), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
+
+- **El Atomosaurio en dos patas y los mutantes que nadan (v666), publicado; lo que no se probó:** un celular de verdad; que se crucen con botes, tiburones u orcas (no los atacan ni los esquivan); y más de 2 días seguidos con uno suelto. Cada cuánto se meten solos al mar (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila) y el Atomosaurio (lagartija) están hechos, los dos agresivos (v657).
   1. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
@@ -47,6 +51,8 @@
 *Con lo averiguado en su rama:*
 
 - **Nave nodriza (v598) y dragón (v597, v599), publicados; lo que falta probar:** (1) un celular de verdad; (2) los sonidos de la nave (`hum` y `beam`) de oído; (3) los círculos en el pasto y las medallas de cerca; (4) el dragón en el simulador de peleas. El dragón no tiene cría: se dejó así porque en las leyendas vive solo; lo decidimos nosotros y el dueño puede cambiarlo.
+- **La nave no devuelve a los que se lleva (v664), lo que no se probó:** un celular de verdad, que se lleve a un rey, y una partida larga llamándola muchas veces. En cada visita sin defensa se llevó de 5 a 16. Preguntarle al dueño si le parecen muchos o pocos. `node herramientas/nave-lleva.mjs [semilla] [carpeta] [partes]`.
+- **Guion para arreglar:** `nave-cae.mjs`, parte `rayo`, dice que los rayos no voltean la nave grande (también con la v663). En el juego sí la voltean (se ve en `nave-lleva.mjs`, parte `rayo`): fallan los toques del guion.
 - **La nave nodriza se rompe y se cae (v619), publicada; lo que no se probó:** un celular de verdad; de oído, el silbido al caer; que un pueblo grande, con guardias, la voltee solo a flechazos (con 9 personas llegaron a sacarle más de la mitad del casco a un platillo); en una de seis pruebas con flechas murió un aldeano y no se supo de qué (hay leones cerca; no se repitió); que caiga en medio de un pueblo grande, con casas; que caiga en el mar, lejos de la costa. Cuánto aguanta cada una (`HULL`), cuántos aliens saltan (3 de la nave, 1 de cada platillo) y que se queden a vivir lo decidimos nosotros. `node herramientas/nave-cae.mjs [semilla] [carpeta] [partes]`.
   - *Se probó en la v599:* `herramientas/dragon-y-nave.mjs` (guardar con la presa, la mano con el ratón, el rencor, los dos a la vez, el que se acerca al dragón dormido y dos dragones juntos), una partida de la v596 (`partidas-viejas.mjs`), `revisar.mjs` y 3 días en la isla 11, con y sin ellos (`herramientas/medir-dragon.mjs 11 3 ambos|nada`): sin errores y con cantidades parecidas de animales.
 - **Susurros que se obedecen (v600), lo que no se probó:** un celular de verdad y una partida larga con muchos susurros. «Fundá otro pueblo» le da todas las ganas de irse, pero sigue necesitando que otros lo quieran acompañar, porque ellos deciden por su cuenta. Desde la v607 lo tienen también las aves, los animales del agua y los insectos (probado en 2026, 11 y 777 con uno de casi cada especie, y guardando y abriendo en pleno viaje); y desde la v618 el dragón; falta el krill, que se mueve en cardumen. Los zombies no oyen, a propósito. El que llega a la isla de hielo puede morirse de frío (le pasó a una culebra) o volverse nadando.
