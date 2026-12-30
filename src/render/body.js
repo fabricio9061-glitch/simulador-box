@@ -253,6 +253,7 @@ export function paintBody(B, P, ox, oy, extra) {
   origin(ox, oy);
   const near = [], far = [], zed = hurt(), fore = (i, bare) => { const go = () => legPaint(B, P, B.legs[i], P.legs[i], true, bare); if (P.legs[i].front) foreground(go); else go(); };   // la mano de este lado y la cabeza pasan por delante del que tiene agarrado (embrace.js)
   B.legs.forEach((L, i) => (P.legs[i].near ? near : far).push(i));
+  if (B.tuck != null) far.splice(far.indexOf(B.tuck), far.includes(B.tuck) ? 1 : 0);   // la pata que el ave esconde entre las plumas (avian.js)
   for (const i of far) { const go = () => legPaint(B, P, B.legs[i], P.legs[i], false); if (P.legs[i].front) background(go); else go(); }
   // la cola
   const front = (P.pose[B.mode] ?? P.pose.stand).tailFront;
