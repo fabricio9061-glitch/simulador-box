@@ -9,21 +9,21 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=716';
-import { lobizonAct } from './lobizon-acts.js?v=716';
-import { socavonAct } from './socavon-acts.js?v=716';
-import { enconoAct } from './encono-acts.js?v=716';
-import { engendroAct } from './engendro-acts.js?v=716';
-import { aracneAct } from './aracne-acts.js?v=716';
-import { atomoAct } from './atomo-acts.js?v=716';
+import { sobekAct } from './sobek-acts.js?v=717';
+import { lobizonAct } from './lobizon-acts.js?v=717';
+import { socavonAct } from './socavon-acts.js?v=717';
+import { enconoAct } from './encono-acts.js?v=717';
+import { engendroAct } from './engendro-acts.js?v=717';
+import { aracneAct } from './aracne-acts.js?v=717';
+import { atomoAct } from './atomo-acts.js?v=717';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=716';
+import { isSnake } from '../data/snake-kinds.js?v=717';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=716';
-import { gorillaAct } from './gorilla-acts.js?v=716';
-import { bigfootAct } from './bigfoot-acts.js?v=716';
-import { FIGHTS, fightAct } from './fight-acts.js?v=716';
+import { lionAct } from './lion-acts.js?v=717';
+import { gorillaAct } from './gorilla-acts.js?v=717';
+import { bigfootAct } from './bigfoot-acts.js?v=717';
+import { FIGHTS, fightAct } from './fight-acts.js?v=717';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -109,6 +109,8 @@ const OWN = {
   WaterPlants: (sp, j) => j.up ? 'idle' : 'drink',
   EatSnow: () => 'graze',
   Shade: (sp, j, mv) => mv ? null : 'lie',
+  CoolOff: (sp, j, mv) => mv ? null : j.how === 'water' ? (sp === 'bear' || sp === 'wolf' ? 'lie' : 'drink') : 'lie',   // (ai/comfort.js)
+  GetWarm: (sp, j, mv) => mv ? null : 'lie',
   StandGround: (sp, j) => j.kick > 14 ? 'butt' : 'snarl',
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)

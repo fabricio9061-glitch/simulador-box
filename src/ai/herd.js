@@ -13,7 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
-import { forceOf } from '../world/mettle.js?v=716';
+import { forceOf } from '../world/mettle.js?v=717';
 import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
@@ -27,17 +27,17 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=716';
-import { gorillaText } from './gorillas.js?v=716';
-import { colosoText } from './coloso.js?v=716';
-import { atomoText } from './atomo.js?v=716';
-import { sobekText } from './sobek.js?v=716';
-import { lobizonText } from './lobizon.js?v=716';
-import { socavonText } from './socavon.js?v=716';
-import { enconoText } from './encono.js?v=716';
-import { engendroText } from './engendro.js?v=716';
-import { aracneText } from './aracne.js?v=716';
-import { bigfootText } from './bigfoot.js?v=716';
+import { lionText } from './lions.js?v=717';
+import { gorillaText } from './gorillas.js?v=717';
+import { colosoText } from './coloso.js?v=717';
+import { atomoText } from './atomo.js?v=717';
+import { sobekText } from './sobek.js?v=717';
+import { lobizonText } from './lobizon.js?v=717';
+import { socavonText } from './socavon.js?v=717';
+import { enconoText } from './encono.js?v=717';
+import { engendroText } from './engendro.js?v=717';
+import { aracneText } from './aracne.js?v=717';
+import { bigfootText } from './bigfoot.js?v=717';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -282,9 +282,12 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
+const PANTS = new Set(['cow', 'sheep', 'goat', 'deer', 'moose', 'ratel', 'lobizon']);   // estos, solo cuando la pasan mal de verdad
 const PANT = new Set(['lion', 'dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
+  const id = w.get(e, 'Species').id, c = w.get(e, 'Brain')?.cal ?? 0;
+  if (c > 0.22 && (PANT.has(id) || PANTS.has(id)) && !w.get(e, 'Brain').mad?.z) return true;
   const at = w.get(e, 'Position');
   if (!(hotNow(grid, hour) || blazing(grid, at.x, at.y, hour)) || !PANT.has(w.get(e, 'Species').id)) return false;
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
@@ -295,7 +298,7 @@ export function panting(w, e, grid, hour) {
 // Dónde dormir apiñado: al lado de uno de los suyos que ya duerme (o va a dormir), en la tierra nevada.
 export function huddleSpot(w, e, grid) {
   const sp = SPECIES[w.get(e, 'Species').id];
-  if (!groupy(sp) || !coldFor(w, grid, e)) return null;
+  if (!groupy(sp) || !(coldFor(w, grid, e) || w.get(e, 'Brain').cal < -0.12)) return null;
   const p = w.get(e, 'Position');
   let best = null, bd = 7;
   for (const o of groupOf(w, e, 7)) {
@@ -316,6 +319,7 @@ export function huddled(w, e) {
 }
 // ¿Tiembla de frío? Despierto, quieto, con nieve, y sin los suyos cerca.
 export function shivering(w, e, grid) {
+  const B = w.get(e, 'Brain'); if (B?.cal < -0.3 && !B.asleep && !B.mad?.z && !(B.job?.type === 'GetWarm' && B.job.on && B.job.how === 'huddle')) return true;
   if (grid.weather !== 'rain' || !coldFor(w, grid, e) || w.get(e, 'Brain')?.asleep) return false;
   const sp = SPECIES[w.get(e, 'Species').id];
   return !HARDY.has(w.get(e, 'Species').id) && (!groupy(sp) || (w.get(e, 'Needs')?.social ?? 1) < 0.4) && (w.get(e, 'Needs')?.fat ?? 0) < 0.4;

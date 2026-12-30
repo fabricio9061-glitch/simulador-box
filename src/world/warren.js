@@ -15,7 +15,7 @@
 //   salen con la costumbre de la madre. Si se la asaltaron, puede mudarse a otra parte.
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
-import { isSnake } from '../data/snake-kinds.js?v=716';
+import { isSnake } from '../data/snake-kinds.js?v=717';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -32,7 +32,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=716';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=717';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -321,9 +321,10 @@ export function warrenOptions(ctx, e, sp, n, restTime, milk, o) {
       const sky = skyFear(b, own.x, own.y, tick, !!ctx.clock?.isNight), full = n.hunger > 0.7;
       const day = !restTime ? 0 : sp.nocturnal ? 0.62 + 0.2 * f : n.energy < 0.95 ? 0.32 + 0.2 * f : 0;   // el ratón de campo es de noche: de día se queda en el nido aunque no tenga sueño (si tiene hambre, come de su despensa)
       const fear = sky > 0.25 && full ? Math.min(0.55, 0.15 + 0.3 * m.nervous + 0.25 * Math.min(1, sky)) : 0;
+      const felt = b.cal ?? 0, clime = Math.abs(felt) > 0.15 ? 0.32 + 0.6 * Math.abs(felt) : 0;   // abajo no hace ni frío ni calor
       const why = wet ? 0.28 : fright ? 0.2 + 0.4 * m.nervous : 0;
-      const best = Math.max(why, day, fear);
-      b.holeWhy = best <= 0 ? null : best === why ? null : best === day ? 'día' : 'ave';
+      const best = Math.max(why, day, fear, clime);
+      b.holeWhy = best <= 0 ? null : best === clime ? felt > 0 ? 'calor' : 'frío' : best === why ? null : best === day ? 'día' : 'ave';
       o.HoleUp = job === 'HoleUp' ? Math.max(best, 0.3) : best;
     } else o.HoleUp = 0;
     // Parir adentro: la hembra preñada a punto se mete y arma el nido (con el túnel ya hondo le alcanza). Con hambre come hasta último momento: si no,
@@ -412,7 +413,7 @@ export function warrenThought(w, e, tick) {
     case 'Nest': return 'Ya nacen: armo el nido con pasto bien adentro.';
     case 'VisitKits': return 'Voy a amamantar a mis crías a la madriguera.';
     case 'StayIn': return 'Espero a mamá en el nido.';
-    case 'HoleUp': { const y = b.job?.why; return y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : y === 'día' ? 'Es de día: duermo en el nido y salgo cuando oscurezca.' : y === 'ave' ? `Estos días anda ${kindName(b.job?.k ?? 'owl')} cazando por acá. Ya comí: me quedo adentro.` : 'Que pare de caer agua: acá abajo estoy seco.'; }
+    case 'HoleUp': { const y = b.job?.why; return y === 'calor' ? 'Afuera no se aguanta el calor. Acá abajo está fresco.' : y === 'frío' ? 'Afuera hiela: me quedo abajo, calentito.' : y === 'susto' ? 'Todavía tengo el susto: mejor me quedo adentro un rato.' : y === 'día' ? 'Es de día: duermo en el nido y salgo cuando oscurezca.' : y === 'ave' ? `Estos días anda ${kindName(b.job?.k ?? 'owl')} cazando por acá. Ya comí: me quedo adentro.` : 'Que pare de caer agua: acá abajo estoy seco.'; }
     case 'RaidBurrow': { const me = w.get(e, 'Species').id; return isSnake(me) ? 'Huelo ratones en ese agujero: me meto por el túnel.' : me === 'boar' || me === 'pig' || me === 'cerdoli' ? 'Huelo comida guardada ahí abajo: hozo hasta encontrarla.' : 'Ahí abajo hay conejos: escarbo la entrada.'; }
   }
   if (cur === 'Sleep' && b.inDen) return `Zzz... ${fem ? 'segura' : 'seguro'} en mi madriguera.`;
@@ -698,7 +699,7 @@ export const WARREN_JOBS = {
       const { w, grid, tick } = ctx, own = burrowById(grid, job.id), b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!own || !near(ctx, e, own)) return 'FAIL';
       b.inDen = true; b.burrow = own.id; own.used = tick; b.asleep = n.energy < 0.9;
-      job.label = { lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca' }[job.why];
+      job.label = { lluvia: 'Espera que pare la lluvia adentro', nieve: 'Espera que pare la nieve adentro', susto: 'Se quedó adentro después del susto', día: 'Duerme en el nido hasta que oscurezca', ave: 'Se queda adentro: anda un ave cazando cerca', calor: 'Está abajo, al fresco, hasta que afloje el calor', frío: 'Está abajo, abrigado del frío' }[job.why];
       // El que no guarda comida y duerme de noche no gana nada con asomarse a oscuras: aguanta echado hasta que aclara, por más hambre que tenga. Las
       // suricatas flacas entraban y salían toda la noche sin dormir, y de día se caían de sueño en vez de buscar comida.
       const wait = !KIND[w.get(e, 'Species').id]?.cap && !SPECIES[w.get(e, 'Species').id].nocturnal && (ctx.clock.hour < 5 || ctx.clock.hour >= 20.5);

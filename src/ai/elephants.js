@@ -89,7 +89,7 @@ export function elephantScores(ctx, e, o) {
   }
   // Ducha o baño de tierra: con calor, o al lado del agua cuando terminó de tomar.
   const hour = clock.hour, wet = !!drinkableNear(grid, Math.floor(p.x), Math.floor(p.y));
-  if (fine && !b.aware && hour > 8 && hour < 19 && grid.weather !== 'rain' && (job === 'TrunkBath' || tick >= (M.bath ?? 0)) && (wet || hotNow(grid, hour) || job === 'TrunkBath')) o.TrunkBath = job === 'TrunkBath' ? 0.8 : wet ? 0.55 : 0.4;
+  if (fine && !b.aware && hour > 8 && hour < 19 && grid.weather !== 'rain' && (job === 'TrunkBath' || tick >= (M.bath ?? 0)) && (wet || hotNow(grid, hour) || b.cal > 0.15 || job === 'TrunkBath')) o.TrunkBath = job === 'TrunkBath' ? 0.8 : wet ? 0.55 : 0.4;
   if (fine && !b.aware && (job === 'Greet' || tick >= (M.greet ?? 0))) o.Greet = job === 'Greet' ? 0.6 : 0.2 + 0.2 * m.social + (adult && fem(w, e) ? 0.08 : 0);
 }
 
