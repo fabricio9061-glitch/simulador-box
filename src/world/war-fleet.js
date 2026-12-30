@@ -5,9 +5,9 @@
 import { findPath } from '../ai/pathfinding.js';
 import { countOf } from '../entities/inventory.js';
 import { seaRoute } from './fishing.js';
-import { hullFor } from './envoy-boat.js?v=752';
-import { berthFree, berthsTaken, PARTS, seaworthy } from './umiak.js?v=752';
-import { landing, roomy, shores } from './trade.js?v=752';
+import { hullFor } from './envoy-boat.js?v=753';
+import { berthFree, berthsTaken, PARTS, seaworthy } from './umiak.js?v=753';
+import { landing, roomy, shores } from './trade.js?v=753';
 
 export const HANDS = 3, FLEET = 3;                                          // cuántos entran en un bote, y cuántos botes arma un pueblo como mucho
 const id = v => v.id ?? 0, tileOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; };
