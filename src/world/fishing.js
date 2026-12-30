@@ -122,7 +122,11 @@ export function berthAt(grid, x, y, kind = 'boat', taken = []) {
   const cand = [[tip[0] + sx, tip[1] + sy], [tip[0] + dx, tip[1] + dy], [first[0] + sx, first[1] + sy], [tip[0] - sx, tip[1] - sy], [first[0] - sx, first[1] - sy],
     ...[2, 3].flatMap(k => [[tip[0] + sx * k, tip[1] + sy * k], [tip[0] - sx * k, tip[1] - sy * k], [tip[0] + dx * k, tip[1] + dy * k]])];   // con varios barcos, un poco más allá
   const free = cand.filter(([a, b]) => isWater(grid, a, b, water) && !taken.some(t => t[0] === a && t[1] === b));
-  return free.find(([a, b]) => taken.every(t => Math.abs(t[1] - b) >= 1 || Math.abs(t[0] - a) >= 2.2)) ?? free[0] ?? cand.find(([a, b]) => isWater(grid, a, b, water)) ?? null;
+  const apart = ([a, b]) => taken.every(t => Math.abs(t[1] - b) >= 1 || Math.abs(t[0] - a) >= 2.6), good = free.find(apart); if (good) return good;
+  const deck = Array.from({ length: pr.len }, (_, k) => [x + dx * (k + 1), y + dy * (k + 1)]), ring = [];   // muelle lleno: el agua más cercana donde entre
+  for (let b = y - 6; b <= y + 6; b++) for (let a = x - 6; a <= x + 6; a++) if (grid.inside(a, b) && isWater(grid, a, b, water) && bigWater(grid, a, b) && !deck.some(q => q[0] === a && q[1] === b) && apart([a, b])) ring.push([a, b, Math.hypot(a - tip[0], b - tip[1])]);
+  if (ring.length) { const [a, b] = ring.sort((p, q) => p[2] - q[2])[0]; return [a, b]; }
+  return free[0] ?? cand.find(([a, b]) => isWater(grid, a, b, water)) ?? null;
 }
 const berthOf = (w, grid, dock, kind, self) => {
   const q = w.get(dock, 'Position');
