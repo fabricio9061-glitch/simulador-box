@@ -25,7 +25,7 @@ const TPD = TICKS_PER_DAY;
 export const GO = {
   duck: { wet: ['swim', 0.045], dry: ['go', 0.04] }, frog: { wet: ['sit', 0.04], dry: ['hop', 0.05], hop: 0.35 }, turtle: { wet: ['swim', 0.02], dry: ['crawl', 0.007] },
   seal: { wet: ['swim', 0.065], dry: ['crawl', 0.03] }, penguin: { wet: ['swim', 0.06], dry: ['walk', 0.035] }, caiman: { wet: ['float', 0.035], dry: ['trek', 0.045] }, polar: { wet: ['walk', 0.035], dry: ['walk', 0.075] },
-  seaotter: { wet: ['swim', 0.05] }, octopus: { wet: ['go', 0.032] }, pfish: { wet: ['swim', 0.045] }, tadpole: { wet: ['swim', 0.012] }, shark: { wet: ['swim', 0.06] }, whale: { wet: ['swim', 0.035] }, orca: { wet: ['swim', 0.07] },
+  seaotter: { wet: ['swim', 0.05] }, kraken: { wet: ['swim', 0.045] }, octopus: { wet: ['go', 0.032] }, pfish: { wet: ['swim', 0.045] }, tadpole: { wet: ['swim', 0.012] }, shark: { wet: ['swim', 0.06] }, whale: { wet: ['swim', 0.035] }, orca: { wet: ['swim', 0.07] },
   anteater: { dry: ['walk', 0.035] }, crab: { dry: ['walk', 0.045] }, scorpion: { dry: ['walk', 0.045] }, tortoise: { dry: ['walk', 0.014] }, hedgehog: { dry: ['walk', 0.036] }, chameleon: { dry: ['walk', 0.018] }, lizard: { dry: ['walk', 0.05] }, sloth: { dry: ['lost', 0.008] },
   monkey: { dry: ['walk', 0.055] }, jaguar: { dry: ['walk', 0.09] }, mole: { dry: ['walk', 0.03] },
   owl: { air: ['fly', 0.13] }, eagle: { air: ['climb', 0.14] }, vulture: { air: ['climb', 0.11] }, heron: { air: ['fly', 0.09] }, parrot: { air: ['fly', 0.11] }, toucan: { air: ['fly', 0.08] }, swallow: { air: ['fly', 0.15] }, bat: { air: ['out', 0.14] },
@@ -36,8 +36,8 @@ export const GO = {
 const STING = { bee: 1.2, spider: 0.9, ant: 0.3, torito: 0.3, beetle: 0.25, dragonfly: 0.2, nymph: 0.2 };
 const GRIT = { torito: 5, spider: 5, dragonfly: 4, beetle: 4, nymph: 3.5, bee: 3, ant: 3, termite: 2, hopper: 1.5, cricket: 1.5, fly: 1, caterpillar: 0.7, butterfly: 0.6, maggot: 0.4, worm: 0.5, isoca: 0.7 };
 const NAMES = { bee: 'abeja', spider: 'araña', ant: 'hormiga', torito: 'torito', beetle: 'escarabajo', dragonfly: 'libélula', nymph: 'libélula', termite: 'termita', hopper: 'saltamontes', cricket: 'grillo', fly: 'mosca', caterpillar: 'oruga', butterfly: 'mariposa' };
-const REACH = { whale: 1.6, orca: 1.1, shark: 0.6 };                     // la mitad del cuerpo de los que no están en bodies-apart.js
-const DEEP = new Set(['pfish', 'shark', 'whale', 'orca', 'octopus', 'tadpole', 'urchin', 'clam', 'nymph']);   // andan bajo el agua: desde afuera no se los alcanza
+const REACH = { kraken: 1.7, whale: 1.6, orca: 1.1, shark: 0.6 };                     // la mitad del cuerpo de los que no están en bodies-apart.js
+const DEEP = new Set(['kraken', 'pfish', 'shark', 'whale', 'orca', 'octopus', 'tadpole', 'urchin', 'clam', 'nymph']);   // andan bajo el agua: desde afuera no se los alcanza
 const SKIP = new Set(['krill', 'coral', 'ring', 'fish', 'stranded']);
 const TUCKED = new Set(['hole', 'hib', 'under', 'den', 'pup', 'belly', 'ride', 'in', 'pupa', 'egg', 'deep', 'split', 'dry', 'climb', 'drift', 'beached', 'wing']);   // metido en su agujero, encima de la madre o a medio salir del capullo
 const STILL = new Set(['rest', 'sit', 'perch', 'idle', 'stand', 'bask', 'nest', 'roost', 'sleep', 'hang', 'still', 'float', 'lie']);

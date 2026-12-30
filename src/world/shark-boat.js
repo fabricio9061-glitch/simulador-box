@@ -86,6 +86,10 @@ const SCARED = 'Hay un tiburón: rema a casa lo más rápido que puede';
 export function riding(ctx, e, job, bt, q) {
   const { w, tick, village: v } = ctx, S = bt.shark, H = bt.hit, p = w.get(e, 'Position');
   if (bt.sway > 0) bt.sway = Math.max(0, bt.sway - 1 / 70);
+  if (bt.kraken && tick - bt.kraken < 240) {                              // vio salir al Kraken (world/kraken.js): deja lo que hacía y rema a su muelle
+    if (!job.vsKraken) { job.vsKraken = true; floatText(q.x, q.y - 1.3, '¡A la orilla!', '#ffb0a0'); feel(w, e, 'miedo', 'salió del mar un monstruo con ocho brazos', tick, 700); } return 'home';
+  }
+  if (job.vsKraken) job.vsKraken = null;
   if (!S && !H) return null;
   let out = null;
   if (S && tick - S.at > 60) bt.shark = null;

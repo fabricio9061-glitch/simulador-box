@@ -4,6 +4,16 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas»), a medias en la rama `claude/project-thread-inugk2` (sale de la v664, sin número nuevo ni publicar).** Uno por versión, en este orden: pulpo, cocodrilo, araña, lobo, murciélago, persona. Todos atacan a cualquiera, también a los suyos. Lo ofrecido: cocodrilo, monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande y en dos patas; murciélago enorme; persona gigante y deforme. **Solo se empezó el pulpo.**
+  - **Pulpo, el Kraken: escrito.** Sigue siendo una criatura chica (Critter, `c.k = 'kraken'`) y todo lo suyo va en `c.kr`. Mente en `src/world/kraken.js`, cuerpo en `src/render/kraken-body.js` (hundido desde arriba, busto de frente al salir, y los brazos que trabajan encima de todo), datos en `src/data/kraken.js`, mutar y volver en `swell` y `ebb` de `src/world/mutagen.js`. Se prueba con `node herramientas/kraken.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
+  - **Visto andar (semilla 11):** muta y crece, brama, hunde un bote y un ballenero vacíos, y puesto en tierra vuelve solo al mar.
+  - **Falla:** `PARTE=guardar`: después de guardar y abrir, la prueba no encuentra al Kraken por su número. No se sabe si es la prueba o el guardado: hay que resolverlo antes de publicar.
+  - **Falla la prueba, no se sabe del juego:** `BARCO=umiak` se corta en `bearBy` (`ice-boat-jobs.js`) porque el viaje armado a mano no tiene todos sus datos. En los otros botes la gente puesta a mano se bajó antes, así que **todavía no se vio caer a nadie al agua**.
+  - **Sin mirar:** los brazos del abrazo, retocados para que no tapen la cara ni el bote; la fila `octopus` de cada tabla ya tiene al lado la de `kraken`.
+  - **Sin probar:** `costa` (agarrar gente, romper casas y muelles, tirar piedras), `vida` (2 o 3 días, su lugar, el hambre), `vuelve`, `zombie`, `muerto`, partidas viejas, `revisar.mjs`.
+  - **Falta hacer:** el simulador de peleas (`arena*.js`), la voz (`src/audio`), el retrato y el ícono, que el tiburón le huya, importar `src/data/kraken.js` (hoy no lo carga nadie: sin eso los animales no le temen y la causa de muerte no tiene nombre), y el registro (README, ARTE, ARQUITECTURA, REGLAS).
+  - Los otros cinco: nada hecho. Buscar antes en la web cómo es cada animal.
+
 - **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
