@@ -166,6 +166,11 @@ const V = {
     hurt: (I, r) => mix([[0, growl(I, r, 58, 0.9, 0.9, { roar: 0.9, open: 0.5 })], [0.05, voice({ dur: 0.9, f0: spread(0.9, [92, 118, 70]), amp: env(0.9, 0.06, 0.5), formants: F([[520, 140, 1], [900, 180, 0.6]], 0.7), tilt: 1100, rough: 0.9, breath: 0.3 }, r), 0.5]]),
     crow: (I, r) => mix([[0, growl(I, r, 32, 2.6, 1, { roar: 1, open: 0.4 })], [0.15, growl(I, r, 44, 2, 0.9, { roar: 0.9, open: 0.6 }), 0.7]]), angry: (I, r) => growl(I, r, 42, 1.4, 0.9, { roar: 0.9, open: 0.5 }),
   },
+  encono: {                                                               // un toro que brama, con una voz de persona atrás
+    call: (I, r) => growl(I, r, 54, 1, 0.7), happy: (I, r) => growl(I, r, 48, 1.2, 0.6), alarm: (I, r) => growl(I, r, 66, 1, 0.9, { roar: 0.7, open: 0.4 }), sleep: (I, r) => breathOf(I, r, 2.8, 210),
+    hurt: (I, r) => mix([[0, growl(I, r, 74, 0.8, 0.9, { roar: 1, open: 0.6 })], [0.04, voice({ dur: 0.8, f0: spread(0.8, [104, 140, 84]), amp: env(0.8, 0.04, 0.45), formants: F([[560, 150, 1], [980, 190, 0.6]], 0.75), tilt: 1300, rough: 0.9, breath: 0.25 }, r), 0.5]]),
+    crow: (I, r) => mix([[0, growl(I, r, 46, 2.2, 1, { roar: 1, open: 0.7 })], [0.1, growl(I, r, 92, 1.7, 0.8, { roar: 0.8, open: 0.9 }), 0.6]]), angry: (I, r) => growl(I, r, 58, 1.2, 0.9, { roar: 1, open: 0.6 }),
+  },
   engendro: {                                                             // una voz de persona, pero ronca y demasiado grave: con la garganta tan gruesa ya no puede hablar
     call: (I, r) => voice({ dur: 1.1, f0: spread(1.1, [62, 74, 58]), amp: env(1.1, 0.15, 0.5), formants: F([[340, 110, 1], [760, 160, 0.6], [2100, 260, 0.12]], 0.72), tilt: 900, rough: 0.5, breath: 0.25 }, r), happy: (I, r) => growl(I, r, 50, 0.9, 0.8), alarm: (I, r) => growl(I, r, 70, 1, 0.8, { roar: 0.6, open: 0.4 }),
     hurt: (I, r) => voice({ dur: 1.3, f0: spread(1.3, [96, 132, 104, 72]), amp: env(1.3, 0.08, 0.6), formants: F([[620, 150, 1], [1050, 180, 0.7], [2400, 300, 0.2]], 0.72), tilt: 1600, rough: 0.75, breath: 0.3 }, r), sleep: (I, r) => breathOf(I, r, 2.6, 240),

@@ -5,6 +5,7 @@ import http from 'node:http'; import path from 'node:path'; import { readFile, m
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 11), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/mutante-raza', D = 3600, QUIEN = process.env.QUIEN ?? 'socavon';
 const FILA = {
   socavon: { raza: 'dwarf', pueblo: { socavonCava: 'cava y sale de abajo', socavonAcierta: 'manda por el aire al que sale a buscar', socavonTiembla: 'golpea el suelo', RompeCasa: 'hunde casas' }, casa: 'SocSong', acto: 'knock', suena: 'canta con los puños' },
+  encono: { raza: 'orc', pueblo: { enconoEmbiste: 'embiste', enconoCornea: 'le acierta con los cuernos', enconoTira: 'agarra a uno y lo tira', enconoCrece: 'se enfurece con cada herida', RompeCasa: 'rompe toldos' }, casa: 'EncRing', acto: 'chest', suena: 'se golpea el pecho en el círculo' },
 }[QUIEN];
 const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
