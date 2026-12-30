@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v656. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v658. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -19,6 +19,8 @@
      - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
 
 - **Pie Grande (Bigfoot), sin empezar** (29 dic: "Agrega a bigfoot para pendientes pero que no aparezca solo en el menu"). Lo entendimos así: nunca aparece por su cuenta en la isla; solo se pone desde el menú Vida, como el dragón y la nave nodriza. Dibujo propio, y su mente y su zombie como los demás (docs/REGLAS.md).
+
+- **Antídoto (v658), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila) y el Atomosaurio (lagartija) están hechos, los dos agresivos (v657).
   1. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
