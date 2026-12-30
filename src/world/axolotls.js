@@ -13,7 +13,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyStage } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=717';
+import { YEAR } from '../core/calendar.js?v=722';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
@@ -26,8 +26,11 @@ import { parSnap, wetIn, spot, swimTo, coastOn, FISH_SP } from './pond-life.js';
 import { goTo } from './cold-shore.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { lilyPads } from './lilies.js';
+import { dryAir, blazing } from './desert.js';
 
-const DAY = TICKS_PER_DAY, GROWN = 0.5 * YEAR, HATCH = 1.5 * DAY, REGROW = 1.5 * DAY;
+const DAY = TICKS_PER_DAY, GROWN = 0.5 * YEAR, REGROW = 1.5 * DAY;
+export const HATCH = 0.5 * DAY;                                           // de verdad son dos o tres semanas; un año del juego dura ocho días
+const PARCH = 600, DEAD = 1000;                                           // fuera del agua: desde cuándo le hace daño (unas cuatro horas del juego) y cuándo se seca del todo
 const WALK = 0.0065, CREEP = 0.004, SWIM = 0.02, DART = 0.065, CRAWL = 0.005;
 export const GULP = 80, DANCE = 420;                                      // lo que tarda en subir a tragar aire y bajar, y lo que dura la danza
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
@@ -57,8 +60,8 @@ export function axoSlips(grid, c, from, tick, rng) {
   if (c.limb || (c.sz ?? 1) < 0.4 || rng() > 0.35) return false;
   c.limb = [Math.floor(rng() * 6), tick]; c.vh = Math.max(0.3, (c.vh ?? 1) - 0.3); count(grid, 'ajolotePierde'); axolotlScare(grid, rng, c, from, tick); return true;
 }
-// ¿Lo puede ver un cazador? Duro entre las plantas, no.
-export const axoHidden = c => !!c.cam || c.s === 'land' || !!c.em;
+// ¿Lo puede ver un cazador? Duro entre las plantas, no; pero el recién nacido todavía no sabe esconderse, y casi todos se pierden ahí.
+export const axoHidden = c => (!!c.cam && (c.sz ?? 1) > 0.4) || c.s === 'land' || !!c.em;
 
 // ---- los huevos: { x, y, L, at, n, par, tones } en critterState.axoEggs. Y el conito del macho: axoCones, { x, y, L, at } ----
 export const eggsOf = grid => grid.critterState?.axoEggs ?? [];
@@ -94,7 +97,9 @@ function findPrey(grid, o, P, r, tick) {
   for (const b of P.grubs ?? []) if (sz > 0.4 || b.k === 'maggot' || (b.g ?? 0) < 0.4) look(b, b.k, b.k === 'nymph' ? 1 : 0.8, b.s === 'hang' || b.s === 'lurk' ? r * 0.6 : r);
   if (sz > 0.4) for (const t of P.tad) look(t, 'tadpole', 1.1);
   for (const f of P.fish) if (long(f) < 0.5 * sz) look(f, (f.sz ?? 1) < 0.5 ? 'alevines' : idOf(f), 0.9);
-  if ((o.vf ?? 1) < 0.35 || (o.young && (o.vf ?? 1) < 0.6)) for (const c of mates(grid, o)) if ((c.sz ?? 1) < sz * 0.5 && !c.cam) look(c, 'axolotl', 0.6, 1.2);
+  // Entre ellos: el grande con hambre se traga a los recién nacidos, y las crías amontonadas se muerden entre hermanas. Por eso de cada puesta llegan pocas.
+  const vf = o.vf ?? 1, L = grid.lakes?.[o.L], tight = L ? Math.min(1, Math.max(0, crowdOf(grid, L, mates(grid, o)) - 0.6)) : 0;   // amontonados se muerden con menos hambre
+  if (vf < (o.young ? 0.85 : 0.75) + 0.18 * tight) for (const c of mates(grid, o)) if ((c.sz ?? 1) < sz * 0.5 ? !c.cam || c.sz < 0.4 : o.young && sz < 0.7 && c.young && (c.sz ?? 1) <= sz * 1.15) look(c, 'axolotl', 0.6 + 0.6 * tight, c.cam ? 0.6 : 1.2);
   return best;
 }
 
@@ -105,13 +110,15 @@ function leafSpot(grid, L, rng, o, r = 4) {                               // el 
   let best = null, bd = 1e9; for (let k = 0; k < 12; k++) { const p = spot(grid, L, rng, o.x, o.y, r, true); if (p && leafy(grid, p[0], p[1])) { const d = Math.hypot(p[0] - o.x, p[1] - o.y) + ([[0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]].every(([x, y]) => wetIn(grid, L, p[0] + x, p[1] + y)) ? 0 : 3); if (d < bd) { bd = d; best = p; } } } return best;
 }
 const wetN = (grid, L) => { const T = grid.tickNow ?? 0; if (L._axoT == null || T - L._axoT > 600 || T < L._axoT) { Object.defineProperty(L, '_axoT', { value: T, writable: true, configurable: true, enumerable: false }); let n = 0; for (const i of L.tiles) if (grid.lakeWet[i]) n++; Object.defineProperty(L, '_axoN', { value: n, writable: true, configurable: true, enumerable: false }); } return L._axoN; };
-export const axoRoom = (grid, L) => Math.max(2, Math.min(12, Math.round(wetN(grid, L) / 12)));   // con cuántos grandes siente que el lago ya está lleno: no junta ganas de tener cría
+export const axoRoom = (grid, L) => Math.max(wetN(grid, L) < 6 ? 3 : 4, Math.min(12, Math.round(wetN(grid, L) / 9)));   // con cuántos grandes siente que el lago ya está lleno: no junta ganas de tener cría
+// Qué tan lleno siente el lago, contándose: los grandes pesan uno y las crías, un tercio, porque también son bocas.
+const crowdOf = (grid, L, others) => others.reduce((n, c) => n + (c.young ? 0.35 : 1), 1) / axoRoom(grid, L);
 const ready = (c, tick) => !c.young && !c.due && tick > (c.wooed ?? 0) && (c.vf ?? 0) > 0.45 && (c.vh ?? 1) > 0.6 && !breedBlockC(c) && !['flee', 'land', 'ford', 'lay', 'dance'].includes(c.s);
 function think(grid, rng, o, L, P, tick, env) {
-  const night = dark(env), vf = o.vf ?? 1, m = mindOfC(o), all = mates(grid, o), big = all.filter(c => !c.young).length + 1;
+  const night = dark(env), vf = o.vf ?? 1, m = mindOfC(o), all = mates(grid, o);
   if (o.due && tick >= o.due) { const p = leafSpot(grid, L, rng, o, 5) ?? spot(grid, L, rng, o.x, o.y, 2, true); if (go(o, p, 'lay')) return; }
   if (leaves(grid, rng, o, tick, L, P)) { o.cam = false; return; }        // se abrió un paso con la crecida (fish-cross.js)
-  let mate = null; const crowd = big / axoRoom(grid, L);
+  let mate = null; const crowd = crowdOf(grid, L, all);
   if (o.sex === 'M' && crowd < 1 && ready(o, tick)) for (const f of all) if (f.sex === 'F' && ready(f, tick) && gap(f, o) < 9 && (!mate || gap(f, o) < gap(mate, o))) mate = f;
   const food = vf < 0.92 ? findPrey(grid, o, P, 2.6, tick) : null, alone = all.some(c => gap(c, o) < 0.7 && !c.young);
   const want = decide(o, tick, rng, { can: ['Hunt', 'Eat', 'Rest', 'Explore', ...(night ? [] : ['Sleep']), ...(mate ? ['Court'] : [])], night: !night, prey: food ? 1 - Math.min(1, gap(food, o) / 4) : 0, huntBelow: 0.92,
@@ -135,8 +142,9 @@ export function axolotlStep(w, grid, rng, o, tick, env) {
   const L = grid.lakes?.[o.L];
   if (o.s === 'ford' && L) { fordStep(grid, o, tick, L, swimTo, (l, x, y) => wetIn(grid, l, x, y)); if (o.s === 'swim') { o.then = null; o.t = 0; if (o.crossAt === tick) count(grid, 'ajoloteCruza'); } return; }
   const here = freshAt(grid, o.x, o.y);
-  if (!here) { ashore(grid, o, tick, env); return; }
-  if (o.L !== here.id || o.s === 'land' || o.s === 'flop') { o.L = here.id; if (o.s === 'land' || o.s === 'flop') burst(o.x, o.y, 'splash'); o.dry = 0; o.way = null; rest(o, 40); }
+  if (!here) { ashore(grid, rng, o, tick, env); return; }
+  if (o.L !== here.id || o.s === 'land' || o.s === 'flop') { o.L = here.id; if (o.s === 'land' || o.s === 'flop') burst(o.x, o.y, 'splash'); o.way = null; rest(o, 40); }
+  if (o.dry > 0) o.dry = Math.max(0, o.dry - 4);                            // otra vez en el agua: la piel se le va mojando
   const P = env.pond?.get(here.id), T = tick + (o.e ?? 0);
   if (T % 4 === 0) room(grid, o, here, tick);
   if (o.em) { if (tinyStep(o, tick, !!P?.hunted?.get(o))) return; rest(o, 60, true); }
@@ -164,6 +172,7 @@ export function axolotlStep(w, grid, rng, o, tick, env) {
   }
   if (o.s !== 'rest') { rest(o, 30); return; }
   coastOn(grid, here, o);
+  if (T % 40 === 0 && (o.vf ?? 1) < 0.75 && !(o.menace > tick)) { const e = roeBeside(grid, o, 0.45); if (e && rng() < 0.4) { e.n--; fed(o, 0.08 / Math.max(0.35, o.sz ?? 1)); o.s = 'eat'; o.t = 30; o.meal = 'huevas'; o.cam = false; count(grid, 'ajoloteComeHuevo'); return; } }   // un huevo pegado al lado también es comida, sea de quien sea
   if (o.cam && T % 40 === 0 && (o.vf ?? 1) < 0.8 && !(o.menace > tick)) { const c = findPrey(grid, o, P, 0.8, tick); if (c) { o.s = 'stalk'; o.prey = c; o.t = 200; o.cam = false; return; } }   // le pasó por delante
   if (--o.t <= 0) think(grid, rng, o, here, P, tick, env);
 }
@@ -175,7 +184,7 @@ function stalk(grid, rng, o, L, tick, v) {
   const id = c.k === 'pfish' && (c.sz ?? 1) < 0.5 ? 'alevines' : idOf(c); o.prey = null; o.hx = (c.x - o.x) / (d || 1); o.hy = (c.y - o.y) / (d || 1);
   if (rng() < Math.max(0.35, Math.min(0.85, huntSkill(o, id, 0.6)))) {
     const mf = Math.min(1, MEAL(c) / Math.max(0.35, o.sz ?? 1));
-    if (c.k === 'axolotl' && (c.sz ?? 1) >= 0.3 && !c.limb && rng() < 0.6) { c.limb = [Math.floor(rng() * 6), tick]; c.vh = Math.max(0.2, (c.vh ?? 1) - 0.2); count(grid, 'ajoloteMordisco'); axolotlScare(grid, rng, c, o, tick); fed(o, 0.06); o.s = 'eat'; o.t = 30; o.meal = id; return; }   // entre ellos se mordisquean las patas
+    if (c.k === 'axolotl' && ((c.sz ?? 1) >= 0.3 || (o.sz ?? 1) < 0.6) && !c.limb && rng() < 0.6) { c.limb = [Math.floor(rng() * 6), tick]; c.vh = Math.max(0.2, (c.vh ?? 1) - 0.2); count(grid, 'ajoloteMordisco'); axolotlScare(grid, rng, c, o, tick); fed(o, 0.06); o.s = 'eat'; o.t = 30; o.meal = id; return; }   // entre ellos se mordisquean las patas
     die(c, 'ajolote'); fed(o, mf); ate(o, id, true, mf); learnHunt(o, id, true); o.fedAt = tick; o.fx = o.x; o.fy = o.y; o.meal = id; o.s = 'eat'; o.t = 45; count(grid, c.k === 'axolotl' ? 'ajoloteCanibal' : 'ajoloteCaza'); return;
   }
   learnHunt(o, id, false); ate(o, id, false); shun(o, c, tick, 200); if (c.k === 'pfish' || c.k === 'tadpole') { const a = Math.atan2(c.y - o.y, c.x - o.x); c.s = 'flee'; c.prey = null; c.t = 40; c.tx = c.x + Math.cos(a) * 1.5; c.ty = c.y + Math.sin(a) * 1.5; attacked(c, o.x, o.y, tick, 'axolotl'); }
@@ -196,18 +205,20 @@ function dance(grid, rng, o, L, tick, v) {
   else if (o.t <= 0) { o.wooed = tick + 1.2 * DAY; rest(o, 90); return; }
   const u = 1 - o.t / DANCE; let tx, ty;
   if (u < 0.7) { const a = u * 22 + (o.sex === 'F' ? Math.PI : 0) + (o.cx * 3) % 6, r = 0.3; tx = o.cx + Math.cos(a) * r; ty = o.cy + Math.sin(a) * r * 0.9; }   // en ronda, cada uno con el hocico en la cola del otro
-  else if (o.sex === 'M') { if (!o.got) { o.got = 1; (grid.critterState.axoCones ??= []).push({ x: o.x, y: o.y, L: o.L, at: tick }); o.tx = o.x + (o.hx ?? 1) * 0.6; o.ty = o.y + (o.hy ?? 0) * 0.6; } tx = o.tx; ty = o.ty; }   // deja el conito y sigue un poco, moviendo la cola
+  else if (o.sex === 'M') {   // deja un conito, avanza un poco moviendo la cola, deja otro, y ella lo sigue (de verdad deja de 5 a 25)
+    const k = Math.floor((u - 0.7) / 0.05); if (k < 5 && (o.got ?? 0) <= k) { o.got = k + 1; (grid.critterState.axoCones ??= []).push({ x: o.x, y: o.y, L: o.L, at: tick }); let h = Math.atan2(o.hy ?? 0, o.hx ?? 1) + (rng() - 0.5) * 0.8; for (let n = 0; n < 8 && !wetIn(grid, L, o.x + Math.cos(h) * 0.35, o.y + Math.sin(h) * 0.35); n++) h += 0.8; o.tx = o.x + Math.cos(h) * 0.35; o.ty = o.y + Math.sin(h) * 0.35; } tx = o.tx; ty = o.ty; }
   else { const c = conesOf(grid).filter(z => z.L === o.L && tick - z.at < DANCE).sort((a, b) => gap(a, o) - gap(b, o))[0]; tx = c?.x ?? q.x; ty = c?.y ?? q.y; }
   if (o.sex === 'M' && u < 0.7) o.got = undefined;
   if (Math.hypot(tx - o.x, ty - o.y) > 0.04) swimTo(grid, L, o, tx, ty, WALK * 1.6 * Math.max(0.8, v), true); else coastOn(grid, L, o);
 }
 function taken(grid, rng, f, m, cone, tick) {                             // levanta el conito: va a tener huevos
-  cone.at = -1e9; f.due = tick + (0.3 + rng() * 0.3) * DAY; f.sireSnap = JSON.stringify(parSnap(m) ?? null); f.fruit = m.tone; f.wooed = tick + 4 * DAY; bond(f, m, tick); count(grid, 'ajolotePareja'); rest(f, 90);
+  const cs = grid.critterState; cs.axoCones = cs.axoCones.filter(z => z !== cone); f.due = tick + (0.3 + rng() * 0.3) * DAY; f.sireSnap = JSON.stringify(parSnap(m) ?? null); f.fruit = m.tone; f.wooed = tick + (0.8 + rng() * 0.4) * YEAR; bond(f, m, tick); count(grid, 'ajolotePareja'); rest(f, 90);
 }
 function lay(grid, rng, o, L, tick) {
   if (--o.t > 0) { coastOn(grid, L, o); return; }
   const cs = grid.critterState; let e = o.eggs != null ? (cs.axoEggs ?? []).find(q => q.id === o.eggs) : null;
-  if (!e) { const mom = parSnap(o), dad = o.sireSnap ? JSON.parse(o.sireSnap) : null; e = { id: cs.axoEggId = (cs.axoEggId ?? 0) + 1, x: o.x + (o.hx ?? 1) * 0.12, y: o.y + (o.hy ?? 0) * 0.12, L: L.id, at: tick, n: 0, par: mom ? [mom, dad ?? mom] : null, tones: [o.tone ?? 'ww', o.fruit ?? o.tone ?? 'ww'] }; if (!wetIn(grid, L, e.x, e.y)) { e.x = o.x; e.y = o.y; } (cs.axoEggs ??= []).push(e); o.eggs = e.id; o.clutch = 9 + Math.floor(rng() * 6); }
+  if (!e) { const mom = parSnap(o), dad = o.sireSnap ? JSON.parse(o.sireSnap) : null; e = { id: cs.axoEggId = (cs.axoEggId ?? 0) + 1, x: o.x + (o.hx ?? 1) * 0.12, y: o.y + (o.hy ?? 0) * 0.12, L: L.id, at: tick, n: 0, par: mom ? [mom, dad ?? mom] : null, tones: [o.tone ?? 'ww', o.fruit ?? o.tone ?? 'ww'] }; if (!wetIn(grid, L, e.x, e.y)) { e.x = o.x; e.y = o.y; } (cs.axoEggs ??= []).push(e); o.eggs = e.id; // Cuántos junta su cuerpo: menos si viene flaca o si el lago ya está lleno.
+    o.clutch = Math.max(3, Math.round((4 + rng() * 3) * (0.6 + 0.4 * (o.vf ?? 1)) * (1.15 - 0.5 * Math.min(1, crowdOf(grid, L, mates(grid, o)))))); }
   e.n++; o.clutch--; o.t = 28; o.vf = Math.max(0.1, (o.vf ?? 1) - 0.008);   // de a uno
   if (o.clutch > 0) return;
   o.due = undefined; o.sireSnap = o.fruit = undefined; o.eggs = undefined; o.clutch = undefined; count(grid, 'ajolotePone'); cs.axoNews = 'Una ajolote pegó sus huevos, de a uno, en las plantas de la orilla'; rest(o, 120, true);
@@ -247,18 +258,30 @@ export function axolotlScare(grid, rng, o, from, tick) {
 }
 
 // En tierra, o en el mar: se arrastra hasta el agua dulce más cercana. Con la piel seca no aguanta mucho, y la sal le quema.
-function ashore(grid, o, tick, env) {
-  if (o.s !== 'land') { o.s = 'land'; o.t = 0; o.prey = o.with = o.then = null; o.way = null; o.cam = false; o.z = 0; o.dry = 0; o.em = null; }
+const SMELLS = 14;                                                       // desde cuántas casillas huele el agua
+export const parched = c => Math.max(0, Math.min(1, ((c.dry ?? 0) - PARCH) / (DEAD - PARCH)));   // 0: aguanta bien · 1: se secó del todo
+export const dryness = c => Math.max(0, Math.min(1, (c.dry ?? 0) / DEAD));
+const muddy = (grid, x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = tileOf(grid, x + dx, y + dy); if (i >= 0 && grid.lakeWet?.[i] && !grid.lakes[grid.lakeId[i]]?.sea) return true; } return false; };
+function ashore(grid, rng, o, tick, env) {
+  if (o.s !== 'land') { o.s = 'land'; o.t = 0; o.prey = o.with = o.then = null; o.way = null; o.cam = false; o.z = 0; o.dry ??= 0; o.em = null; }
   const salt = !!grid.lakeWet?.[tileOf(grid, o.x, o.y)], rain = grid.weather === 'rain';
-  o.dry = Math.max(0, (o.dry ?? 0) + (salt ? 1.5 : rain ? -1 : 1));
-  if (o.dry > 1500 && tick % 20 === 0) { o.vh = Math.max(0, (o.vh ?? 1) - 0.014); if (o.vh <= 0) { die(o, salt ? 'agua salada' : 'fuera del agua'); return; } }
+  // Con la piel mojada (lluvia, o el barro de la orilla) aguanta más, pero las branquias no le sirven en el aire: tampoco vive afuera. El sol del desierto lo seca en un rato.
+  const damp = rain ? 0.35 : muddy(grid, o.x, o.y) ? 0.45 : 1;
+  o.dry = (o.dry ?? 0) + (salt ? 1.5 : damp * dryAir(grid, o.x, o.y, dark(env)) * (blazing(grid, o.x, o.y, env.hour) ? 1.6 : 1));
+  const q = parched(o); o.vw = Math.max(0.05, 1 - o.dry / DEAD); if (q > 0) o.vh = Math.min(o.vh ?? 1, 1 - q);
+  if (q >= 1) { count(grid, 'ajoloteSeco'); die(o, salt ? 'agua salada' : 'fuera del agua'); return; }
   if (--o.t <= 0) {
-    o.t = 400; let bd = 1e9; o.goal = null;
+    o.t = 400; let bd = SMELLS; o.goal = null;
     for (const L of grid.lakes ?? []) { if (L.sea || L.level <= 0.5) continue; for (const i of L.tiles) if (grid.lakeWet[i]) { const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - o.x, y - o.y); if (d < bd) { bd = d; o.goal = 1; o.tx = x; o.ty = y; } } }
   }
-  if (!o.goal) return;
-  const d = Math.hypot(o.tx - o.x, o.ty - o.y), v = CRAWL * pace(o, tick);
-  if (d < 1.5) { o.hx = (o.tx - o.x) / (d || 1); o.hy = (o.ty - o.y) / (d || 1); o.face = o.hx >= 0 ? 1 : -1; o.x += o.hx * v; o.y += o.hy * v; return; }
+  if (!o.goal) {                                                          // no huele agua cerca: prueba para un lado, y después para otro
+    const a = rng() * 6.283; for (let k = 0; k < 8; k++) { const x = o.x + Math.cos(a + k * 0.8) * 3, y = o.y + Math.sin(a + k * 0.8) * 3; if (grid.inside(Math.floor(x), Math.floor(y))) { o.goal = 2; o.tx = x; o.ty = y; break; } }
+    if (!o.goal) return;
+  }
+  if (o.halt > 0) { o.halt--; return; } if (rng() < 0.004 + 0.012 * o.dry / DEAD) { o.halt = 20 + Math.floor(rng() * 50); return; }   // se cansa: se arrastra, para, sigue. Cuanto más seco, más para
+  const d = Math.hypot(o.tx - o.x, o.ty - o.y), v = CRAWL * pace(o, tick) * (1 - 0.4 * parched(o));
+  if (o.goal === 2 && d < 0.4) { o.t = 0; return; }
+  if (d < 1.5 && o.goal === 1) { o.hx = (o.tx - o.x) / (d || 1); o.hy = (o.ty - o.y) / (d || 1); o.face = o.hx >= 0 ? 1 : -1; o.x += o.hx * v; o.y += o.hy * v; return; }
   if (goTo(grid, o, o.tx, o.ty, v, SWIM) === 'lost') o.t = 120;
 }
 
@@ -273,22 +296,22 @@ export function releaseAxolotl(grid, x, y, rng, tick) {
   const tone = MIX[(near.length + Math.floor(rng() * 2)) % MIX.length], o = newAxolotl(L, sex, x + 0.3 + rng() * 0.4, y + 0.3 + rng() * 0.4, rng, { tone, vf: 0.7, t: 40, born: tick - Math.floor((0.7 + rng() * 1.5) * YEAR), out: 1 });
   if (!L) { o.s = 'land'; o.t = 0; } grid.critters.push(o); count(grid, 'ajoloteSuelto');
   if (L) return `Un ajolote ${COAT[coatOf(o)]}: de día se esconde entre las plantas del fondo y de noche sale a cazar larvas y renacuajos`;
-  return !grid.lakes?.some(q => !q.sea && q.level > 0.5) ? 'Los ajolotes viven en lagos de agua dulce, y en este mapa no hay ninguno' : grid.lakeWet?.[tileOf(grid, x + 0.5, y + 0.5)] ? 'Un ajolote en el mar: la sal le hace mal y busca agua dulce' : 'Un ajolote fuera del agua: se arrastra hasta el lago más cercano';
+  return !grid.lakes?.some(q => !q.sea && q.level > 0.5) ? 'Los ajolotes viven en lagos de agua dulce, y en este mapa no hay ninguno' : grid.lakeWet?.[tileOf(grid, x + 0.5, y + 0.5)] ? 'Un ajolote en el mar: la sal le hace mal y busca agua dulce' : 'Un ajolote fuera del agua: se le va secando la piel. Si no encuentra un lago a tiempo, se muere';
 }
 
 // ---- la ficha ----
-const THING = { maggot: 'una larva', nymph: 'una cría de libélula', tadpole: 'un renacuajo', alevines: 'un alevín', axolotl: 'otro ajolote' };
+const THING = { maggot: 'una larva', nymph: 'una cría de libélula', tadpole: 'un renacuajo', alevines: 'un alevín', axolotl: 'otro ajolote', huevas: 'un huevo de ajolote' };
 export function axolotlDoing(grid, c, tick = 0) {
   if (c.s === 'ford') return fordText(grid, c);
   if (c.s === 'rest') return c.menace > tick ? 'duro entre las plantas: sintió a un cazador' : c.cam ? (c.want === 'Sleep' ? 'durmiendo en el fondo, entre las plantas' : 'quieto en el fondo, entre las plantas') : 'quieto en el fondo';
   if (c.s === 'stalk') return `arrimándose despacio a ${THING[c.prey?.k] ?? 'un pez chico'}`;
   if (c.s === 'eat') return `tragándose ${THING[c.meal] ?? 'un pez chico'} de un solo sorbo`;
   if (c.s === 'walk' || c.s === 'swim') return c.then === 'lay' ? 'buscando una planta para sus huevos' : c.then === 'hide' ? 'yendo a esconderse entre las plantas' : c.s === 'swim' ? 'nadando con todo el cuerpo' : 'caminando por el fondo';
-  return { gulp: 'subiendo a tragar un poco de aire', court: 'siguiendo a una hembra', dance: 'bailando en ronda con su pareja', lay: 'pegando sus huevos en una planta, de a uno', flee: '¡escapando a coletazos!', land: grid.lakeWet?.[tileOf(grid, c.x, c.y)] ? 'en agua salada, que le hace mal: busca agua dulce' : 'fuera del agua, arrastrándose hacia el lago' }[c.s] ?? 'en el fondo del lago';
+  return { gulp: 'subiendo a tragar un poco de aire', court: 'siguiendo a una hembra', dance: 'bailando en ronda con su pareja', lay: 'pegando sus huevos en una planta, de a uno', flee: '¡escapando a coletazos!', land: grid.lakeWet?.[tileOf(grid, c.x, c.y)] ? 'en agua salada, que le hace mal: busca agua dulce' : c.halt > 0 ? 'fuera del agua, juntando fuerzas' : c.goal === 2 ? 'fuera del agua, y no huele ningún lago cerca' : 'fuera del agua, arrastrándose hacia el lago' }[c.s] ?? 'en el fondo del lago';
 }
 export function axolotlThought(c, tick) {
   if (tinyStage(c, tick)) return null;
-  if (c.s === 'land') return (c.dry ?? 0) > 900 ? 'Se me seca la piel. ¿Dónde está el agua?' : 'Esto no es agua. Tiene que estar cerca.';
+  if (c.s === 'land') return parched(c) > 0.4 ? 'No puedo más… agua…' : dryness(c) > 0.35 ? 'Se me seca la piel. ¿Dónde está el agua?' : 'Esto no es agua. Tiene que estar cerca.';
   if (c.s === 'flee') return '¡A las plantas!';
   if (c.menace > tick) return 'Si no me muevo, no estoy.';
   if (c.s === 'gulp') return 'Un sorbito de aire y vuelvo abajo.';
@@ -300,5 +323,5 @@ export function axolotlThought(c, tick) {
 }
 export function axolotlInfo(grid, c) {
   const tick = grid.tickNow ?? 0, g = regrown(c, tick);
-  return `<strong>${c.young ? 'Ajolotito' : 'Ajolote'}</strong>${axolotlDoing(grid, c, tick)} · Es ${COAT[coatOf(c)]}. ${c.limb && g < 1 ? `Perdió ${PART[c.limb[0]]} y le está volviendo a crecer: va por el ${Math.round(g * 100)} %. ` : ''}${c.due ? 'Va a poner huevos. ' : ''}Vive solo en el fondo del lago y se mueve más de noche. Se arrima despacio a larvas, renacuajos y peces chicos, abre la boca de golpe y los chupa. Cada tanto sube a tragar aire. Si pierde una pata, le crece otra. Lo cazan la garza, el cocodrilo y la nutria${cameText(grid, c)}`;
+  return `<strong>${c.young ? 'Ajolotito' : 'Ajolote'}</strong>${axolotlDoing(grid, c, tick)} · Es ${COAT[coatOf(c)]}. ${c.limb && g < 1 ? `Perdió ${PART[c.limb[0]]} y le está volviendo a crecer: va por el ${Math.round(g * 100)} %. ` : ''}${c.s === 'land' ? `Se le está secando la piel: va por el ${Math.round(dryness(c) * 100)} %, y si se le seca del todo se muere. Con lluvia o en el barro aguanta más. ` : ''}${c.due ? 'Va a poner huevos. ' : ''}Vive solo en el fondo del lago y se mueve más de noche. Se arrima despacio a larvas, renacuajos y peces chicos, abre la boca de golpe y los chupa. Cada tanto sube a tragar aire. Si pierde una pata, le crece otra. Lo cazan la garza, el cocodrilo y la nutria${cameText(grid, c)}`;
 }

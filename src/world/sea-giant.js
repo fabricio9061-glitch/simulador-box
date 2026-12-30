@@ -15,12 +15,12 @@ import { seaWetAt } from './sea.js';
 import { wetAt } from './anywhere.js';
 import { hooks } from './mad.js';
 import { SPECIES } from '../data/species.js';
-import { foeHitting } from '../ai/struck.js?v=717';
+import { foeHitting } from '../ai/struck.js?v=722';
 import { mindOf } from '../ai/mind.js';
-import { BIG, hadEnough, rammed } from './ship-defense.js?v=717';
+import { BIG, hadEnough, rammed } from './ship-defense.js?v=722';
 
 const HALF = { kraken: [1.5, 1.1], shark: [1.1, 0.5], orca: [1.7, 0.75], whale: [3.2, 1.3], polar: [0.8, 0.45], seal: [0.7, 0.35], turtle: [0.6, 0.45], caiman: [0.9, 0.4], seaotter: [0.4, 0.3], penguin: [0.25, 0.25], raft: [0.8, 0.6], umiak: [1, 0.55], boat: [1.1, 0.6], cargo: [2, 1.5], whaler: [2.5, 1.6] };   // medio largo y medio ancho, en casillas (los barcos grandes, más altos: el casco sube, y el que nada más abajo lo tapaba)
-const SELF = { atomo: [2.3, 0.9], coloso: [1.9, 0.9], sobek: [1.8, 0.7], socavon: [0.95, 0.65], encono: [0.95, 0.65], engendro: [0.95, 0.65], lobizon: [0.7, 0.5], aracne: [0.95, 0.6] }, HIT = { socavon: 75, encono: 75, engendro: 70, lobizon: 50, aracne: 45, coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
+const SELF = { atomo: [2.3, 0.9], coloso: [1.9, 0.9], sobek: [1.8, 0.7], socavon: [0.95, 0.65], encono: [0.95, 0.65], raigon: [0.95, 0.65], engendro: [0.95, 0.65], lobizon: [0.7, 0.5], aracne: [0.95, 0.6] }, HIT = { socavon: 75, encono: 75, raigon: 75, engendro: 70, lobizon: 50, aracne: 45, coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
 const FLEE = { shark: 0.085, orca: 0.082, whale: 0.05, turtle: 0.035 }, HEAVY = 25, ENOUGH = 450, TURNS = new Set(['polar', 'caiman', 'kraken']);   // los que no tenían cómo escaparse de alguien en el agua; desde qué peso le interesa uno; cuánto persigue en un mismo cruce; los que se dan vuelta como en tierra (ai/struck.js). A la orca y la ballena las lleva este archivo: bites y awayStep
 const kindOf = (w, e) => w.get(e, 'Species')?.id, count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inSea = c => !c.gone && !c.away && !c.aloft && (c.z ?? 0) < 0.3 && (c.dp ?? 0) < 0.55 && !c.deep;

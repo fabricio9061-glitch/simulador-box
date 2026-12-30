@@ -6,12 +6,12 @@
 import { burst, floatText } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
-import { bergsOf, bergById, radius, firm, fits } from './icebergs.js?v=717';
-import { strikeIce } from './ice-break.js?v=717';
+import { bergsOf, bergById, radius, firm, fits } from './icebergs.js?v=722';
+import { strikeIce } from './ice-break.js?v=722';
 import { seaWetAt } from './sea.js';
 
 // a: medio largo · up: cuánto sube el cuerpo desde el agua (de este lado del hielo lo taparía) · hit: fuerza contra el hielo (la escala de iceForce: una dinamita, cerca de 2).
-const BODY = { atomo: { a: 2.3, up: 1.3, hit: 0.62 }, coloso: { a: 1.9, up: 1.9, hit: 0.6 }, sobek: { a: 2.05, up: 0.8, hit: 0.5 }, socavon: { a: 0.95, up: 1.1, hit: 0.38 }, encono: { a: 0.95, up: 1.1, hit: 0.38 }, engendro: { a: 0.9, up: 1.2, hit: 0.35 }, lobizon: { a: 0.8, up: 0.8, hit: 0.22 }, aracne: { a: 1, up: 0.8, hit: 0.18 }, kraken: { a: 1.9, up: 1.2, hit: 0.6 } }, OTHER = { a: 1.7, up: 1.2, hit: 0.45 };
+const BODY = { atomo: { a: 2.3, up: 1.3, hit: 0.62 }, coloso: { a: 1.9, up: 1.9, hit: 0.6 }, sobek: { a: 2.05, up: 0.8, hit: 0.5 }, socavon: { a: 0.95, up: 1.1, hit: 0.38 }, encono: { a: 0.95, up: 1.1, hit: 0.38 }, raigon: { a: 0.95, up: 1.1, hit: 0.38 }, engendro: { a: 0.9, up: 1.2, hit: 0.35 }, lobizon: { a: 0.8, up: 0.8, hit: 0.22 }, aracne: { a: 1, up: 0.8, hit: 0.18 }, kraken: { a: 1.9, up: 1.2, hit: 0.6 } }, OTHER = { a: 1.7, up: 1.2, hit: 0.45 };
 const SOFT = 0.34, CRACK = 0.12, TRY = 0.08, SEE = 7, REST = 26;           // desde cuánto se parte y cuánto ayuda cada rajadura (como strikeIce); menos de TRY, ni lo intenta; a cuántas casillas lo mira; cada cuánto pega
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 export const bodyOf = (w, e) => BODY[w.get(e, 'Species')?.id] ?? OTHER;

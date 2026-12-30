@@ -5,17 +5,17 @@
 // · La parte que perdió se ve cortada, y le crece de a poco, más pálida hasta que termina.
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { drawFry } from './tiny-art.js?v=717';
+import { drawFry } from './tiny-art.js?v=722';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=717';
-import { tones } from './pixel-light.js?v=717';
-import { critterRig, putRig, sear } from './critter-rig.js?v=717';
-import { glide, wet } from './from-above.js?v=717';
-import { markOf } from './marks.js?v=717';
-import { biteOfC, smallBite } from './zombie-acts.js?v=717';
-import { axoUnder, coatOf, regrown, eggsOf, conesOf, axoEggAt, axoEggAge, GULP } from '../world/axolotls.js?v=717';
-import { TILE } from './terrain-render.js?v=717';
-import { owns } from './pointed.js?v=717';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=722';
+import { tones } from './pixel-light.js?v=722';
+import { critterRig, putRig, sear } from './critter-rig.js?v=722';
+import { glide, wet } from './from-above.js?v=722';
+import { markOf } from './marks.js?v=722';
+import { biteOfC, smallBite } from './zombie-acts.js?v=722';
+import { axoUnder, dryness, coatOf, regrown, eggsOf, conesOf, axoEggAt, axoEggAge, GULP } from '../world/axolotls.js?v=722';
+import { TILE } from './terrain-render.js?v=722';
+import { owns } from './pointed.js?v=722';
 
 const SKIN = { w: '#6a6444', b: '#3e3a46', d: '#e6b752', r: '#f4c8c6' }, SPOT = { w: '#39351f', b: '#2a2732', d: '#f6d98a', r: '#fbe0dc' }, GILL = { w: '#a8525a', b: '#6a4258', d: '#ee7a62', r: '#e4506c' }, NEW = '#f2d6cc';
 const D = 57, turn = d => d - Math.round(d / TAU) * TAU, lerp = (a, b, k) => a + (b - a) * k;
@@ -23,17 +23,18 @@ const lift = (c, al = 0) => (c.s === 'gulp' ? Math.sin(clamp((GULP - c.t + al) /
 // Cómo lleva el cuerpo: [cuánto ondula, ondas por segundo, patas pegadas al cuerpo (0 a 1)]
 const HOLD = { rest: [0.5, 0, 0], walk: [1.3, 0.6, 0], swim: [3, 2.2, 1], dash: [3.8, 4.2, 1], up: [1.8, 1.3, 0.6], limp: [0.4, 0, 0.2] };
 const holdOf = c => (c.dead ? 'limp' : c.s === 'flee' ? 'dash' : c.s === 'swim' || c.s === 'ford' ? 'swim' : c.s === 'gulp' ? 'up' : ['walk', 'stalk', 'court', 'dance', 'land'].includes(c.s) ? 'walk' : 'rest');
+const mix = (h, g, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(h.slice(i, i + 2), 16), parseInt(g.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
 const HIP = [[5.5, 1], [5.5, -1], [-5.5, 1], [-5.5, -1]];                 // las patas, en el orden de c.limb: adelante y atrás, de cada lado
 export function axolotlBody(c, s, t, o) {
-  const how = holdOf(c), H = HOLD[how], under = !!o?.wet, e = 1 - Math.exp(-(s.dt || 0.016) * 6), to = c.hx == null ? Math.PI / 2 : Math.atan2(c.hy ?? 0, c.hx), coat = coatOf(c), up = lift(c);
+  const how = holdOf(c), H = HOLD[how], under = !!o?.wet, e = 1 - Math.exp(-(s.dt || 0.016) * 6), to = c.hx == null ? Math.PI / 2 : Math.atan2(c.hy ?? 0, c.hx), coat = coatOf(c), up = lift(c), sun = under ? 0 : Math.round(dryness(c) * 5) / 5, hondo = o?.deep ?? 0;
   s.xa = s.xa == null ? to : s.xa + turn(to - s.xa) * e; s.xh = s.xh ? s.xh.map((v, i) => lerp(v, H[i], e)) : [...H];
   s.xf = (s.xf ?? s.q * 9) + (s.dt || 0) * s.xh[1] * TAU; s.xg = (s.xg ?? 0) + s.step * 0.5;
   const a = Math.round(s.xa * 8) / 8, f = Math.round(s.xf * 3) / 3, g = Math.round(s.xg * 3) / 3, [amp, , tuck] = s.xh, fan = c.dead ? 0 : Math.sin(t * 0.9 + s.q * 7) > 0.72 ? Math.round(Math.sin(t * 16)) : 0, gape = c.s === 'eat' && c.t > 34 ? 1 : 0;
   const lost = c.limb?.[0] ?? -1, part = lost < 0 ? 1 : Math.round(regrown(c, o?.tick ?? c.limb[1]) * 8) / 8; s.soft = under ? 'deep' : undefined;
-  const key = [coat, a, f, g, Math.round(amp * 4), Math.round(tuck * 4), fan, gape, lost, part, under, c.cam, Math.round(up * 4)].join();
+  const key = [coat, a, f, g, Math.round(amp * 4), Math.round(tuck * 4), fan, gape, lost, part, under, c.cam, Math.round(up * 4), sun, hondo].join();
   const img = bake(s, key, D, D, () => {
     origin(D / 2, D / 2);
-    const k = (c.cam ? 0.34 : 0.2) * (1 - up * 0.8), al = c.cam ? 0.86 : 0.96, of = h => (under ? wet(h, k, al) : tones(h)), T = of(SKIN[coat]), G = of(GILL[coat]), N = of(NEW), S = of(SPOT[coat])[3], ca = Math.cos(a), sa = Math.sin(a);
+    const k = ((c.cam ? 0.44 : 0.35) + 0.08 * hondo) * (1 - up * 0.6), al = lerp(c.cam ? 0.64 : 0.74, 0.94, up), of = h => (under ? wet(h, k, al) : tones(sun ? mix(h, '#8f8272', sun * 0.6) : h)), T = of(SKIN[coat]), G = of(GILL[coat]), N = of(NEW), S = of(SPOT[coat])[3], ca = Math.cos(a), sa = Math.sin(a);
     const bend = x => (x > 9 ? 0 : amp * Math.min(1, (9 - x) / 20) * Math.sin(f + x * 0.24)), P = (x, y, v) => { const Y = y + bend(x); put(x * ca - Y * sa, x * sa + Y * ca, v); };
     const shade = (x, y, r) => { const v = (x * sa + y * ca) / r; return v < -0.4 ? 4 : v > 0.55 ? 2 : 3; };
     HIP.forEach(([hx, sd], i) => {                                        // las patas: cortitas, con deditos
@@ -70,8 +71,8 @@ function drawEggs(ctx, e, at, P, tick, picked) {
   if (picked) { const [x, y] = at(e.x, e.y); ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; ctx.beginPath(); ctx.ellipse(x, y, 10 * P, 7 * P, 0, 0, TAU); ctx.stroke(); }
   for (let k = 0; k < e.n; k++) {                                         // uno por cada huevo que hay
     const [x, y] = at(...axoEggAt(e, k)), jig = age > 0.7 && Math.sin(tick / 9 + k * 2) > 0.8 ? P : 0;
-    dot(x - 2 * P, y - P, 4, 2, 'rgba(226,240,226,0.5)'); dot(x - P, y - 2 * P, 2, 4, 'rgba(226,240,226,0.5)'); dot(x - P, y - 2 * P, 1, 1, 'rgba(255,255,255,0.9)');
-    dot(x - P + jig, y - (age > 0.5 ? 1 : 0) * P, age > 0.35 ? 2 : 1, age > 0.7 ? 2 : 1, age > 0.7 ? '#4a4030' : '#2c2620');
+    dot(x - 2 * P, y - P, 4, 2, 'rgba(150,196,208,0.42)'); dot(x - P, y - 2 * P, 2, 4, 'rgba(150,196,208,0.42)'); dot(x - P, y - 2 * P, 1, 1, 'rgba(206,230,236,0.7)');
+    dot(x - P + jig, y - (age > 0.5 ? 1 : 0) * P, age > 0.35 ? 2 : 1, age > 0.7 ? 2 : 1, age > 0.7 ? '#38484c' : '#22343c');
   }
 }
 export function drawAxolotls(ctx, grid, cam, vw, vh, picked, eggPick, timeMs, RIG, body) {
@@ -80,7 +81,7 @@ export function drawAxolotls(ctx, grid, cam, vw, vh, picked, eggPick, timeMs, RI
   owns(null);
   if (t >= 20) {
     for (const e of eggsOf(grid)) { const [x, y] = at(e.x, e.y); if (seen(x, y)) drawEggs(ctx, e, at, P, tick, e === eggPick); }
-    for (const q of conesOf(grid)) { const [x, y] = at(q.x, q.y); if (!seen(x, y) || q.at < 0) continue; for (const [dx, dy, w, h, col] of [[-2, 1, 4, 1, 'rgba(206,222,220,0.75)'], [-1, 0, 2, 1, 'rgba(222,234,230,0.85)'], [-1, -1, 2, 1, '#f6f8f2'], [0, -2, 1, 1, '#ffffff']]) { ctx.fillStyle = col; ctx.fillRect(x + dx * P, y + dy * P, w * P, h * P); } }
+    for (const q of conesOf(grid)) { const [x, y] = at(q.x, q.y); if (!seen(x, y) || q.at < 0) continue; for (const [dx, dy, w, h, col] of [[-2, 1, 4, 1, 'rgba(120,164,182,0.7)'], [-1, 0, 2, 1, 'rgba(146,184,196,0.75)'], [-1, -1, 2, 1, 'rgba(176,206,212,0.8)'], [0, -2, 1, 1, 'rgba(204,226,230,0.85)']]) { ctx.fillStyle = col; ctx.fillRect(x + dx * P, y + dy * P, w * P, h * P); } }
   }
   for (const c of grid.critters ?? []) {
     if (c.k !== 'axolotl' || c.gone || !axoUnder(grid, c)) continue;
@@ -89,9 +90,10 @@ export function drawAxolotls(ctx, grid, cam, vw, vh, picked, eggPick, timeMs, RI
     owns('critter', c); const s2 = body * sizeOf(c), em = c.em && tinyStage(c, grid.tickNow ?? 0);
     if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; ctx.beginPath(); ctx.ellipse(x, y, 17 * s2, 11 * s2, 0, 0, TAU); ctx.stroke(); }
     if (em && em[0] !== 'rest') { drawFry(ctx, c, em, x, y, P, timeMs); ctx.globalAlpha = 1; continue; }
-    sear.mark = c.vt?.ill || c.tox || c.stain || c.zv || c.mad?.z || c.zbit ? markOf('axolotl', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; RIG.wet = true;
+    sear.mark = c.vt?.ill || c.tox || c.stain || c.zv || c.mad?.z || c.zbit ? markOf('axolotl', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; RIG.wet = true; RIG.deep = grid.lakeRank?.[Math.floor(c.y) * grid.w + Math.floor(c.x)] >= 2 ? 1 : 0;
     const zu = c.mad?.z ? biteOfC(c, tick) : null, zb = zu != null ? smallBite('axolotl', zu) : null, up = lift(c, grid.tickAlpha ?? 0), s3 = s2 * (1 + 0.12 * up);
-    if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s3, 1); if (zb) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
+    if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s3, 1); if (zb) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; RIG.deep = 0; ctx.globalAlpha = 1;
+    if (up < 0.5) for (let i = 0; i < 3; i++) { const u = (timeMs / 5200 + i / 3 + (c.ph ?? 0)) % 1, w = Math.round(Math.sin(u * Math.PI) * 9 * s2 / P); if (w < 2) continue; ctx.fillStyle = 'rgba(150,204,224,0.2)'; ctx.fillRect(Math.round(x + (((i * 7.3) % 11) - 5 + u * 5) * s2 - w * P / 2), Math.round(y + (i - 1) * 6 * s2), w * P, P); }   // el agua que le pasa por arriba
     if (up > 0.9) for (let i = 0; i < 3; i++) { const u = (timeMs / 700 + i / 3) % 1; ctx.fillStyle = `rgba(236,248,255,${(0.8 * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + ((c.hx ?? 1) * 13 + Math.sin(i * 3) * 4) * s2), Math.round(y + ((c.hy ?? 0) * 13 - u * 8) * s2), 2 * P, 2 * P); }   // las burbujas
   }
   owns(null);

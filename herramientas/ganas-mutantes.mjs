@@ -1,5 +1,5 @@
 // Cuándo le nacen a cada mutante las ganas de salir a romper un pueblo (src/ai/mutant-itch.js): node herramientas/ganas-mutantes.mjs quien [semilla] [días] [carpeta]
-// quien: coloso, atomo, sobek, aracne, lobizon, kraken, camazotz, encono, engendro o socavon. Arma un pueblo, muta a uno cerca, anota cada salida, su motivo y lo que rompió, y al final guarda y abre la partida.
+// quien: coloso, atomo, sobek, aracne, lobizon, kraken, camazotz, encono, engendro, socavon o raigon. Arma un pueblo, muta a uno cerca, anota cada salida, su motivo y lo que rompió, y al final guarda y abre la partida.
 // La primera vez guarda la isla con el pueblo hecho en la carpeta (pueblo-SEMILLA.json) y después la abre de ahí. Mientras corre no dibuja: así va mucho más rápido.
 // CARACTER=audaz o tranquilo: le pone ese carácter, para comparar.
 // YA=1: empieza sin furia y con las ganas ya juntas, para ver una salida sin esperar. VER=1: anota cada paso.
