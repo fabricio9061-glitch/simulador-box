@@ -9,23 +9,23 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=728';
-import { lobizonAct } from './lobizon-acts.js?v=728';
-import { socavonAct } from './socavon-acts.js?v=728';
-import { enconoAct } from './encono-acts.js?v=728';
-import { raigonAct } from './raigon-acts.js?v=728';
-import { amasijoAct } from './amasijo-acts.js?v=728';
-import { engendroAct } from './engendro-acts.js?v=728';
-import { aracneAct } from './aracne-acts.js?v=728';
-import { atomoAct } from './atomo-acts.js?v=728';
+import { sobekAct } from './sobek-acts.js?v=729';
+import { lobizonAct } from './lobizon-acts.js?v=729';
+import { socavonAct } from './socavon-acts.js?v=729';
+import { enconoAct } from './encono-acts.js?v=729';
+import { raigonAct } from './raigon-acts.js?v=729';
+import { amasijoAct } from './amasijo-acts.js?v=729';
+import { engendroAct } from './engendro-acts.js?v=729';
+import { aracneAct } from './aracne-acts.js?v=729';
+import { atomoAct } from './atomo-acts.js?v=729';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=728';
+import { isSnake } from '../data/snake-kinds.js?v=729';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=728';
-import { gorillaAct } from './gorilla-acts.js?v=728';
-import { bigfootAct } from './bigfoot-acts.js?v=728';
-import { FIGHTS, fightAct } from './fight-acts.js?v=728';
+import { lionAct } from './lion-acts.js?v=729';
+import { gorillaAct } from './gorilla-acts.js?v=729';
+import { bigfootAct } from './bigfoot-acts.js?v=729';
+import { FIGHTS, fightAct } from './fight-acts.js?v=729';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -91,6 +91,7 @@ const OWN = {
   Zombie: (sp, j, mv) => mv || j.foe == null ? null : blowPose(sp, j),   // world/zombie.js
   Arena: (sp, j, mv) => mv ? null : blowPose(sp, j),                     // el simulador de peleas (world/arena.js)
   Protect: (sp, j, mv) => mv ? null : blowPose(sp, j),
+  Unbind: (sp, j, mv) => mv || !j.near ? null : 'tear',                     // tironea de la telaraña o de la raíz (ai/jobs/unbind-jobs.js)
   Scraps: (sp, j, mv) => mv ? (j.close ? 'stalk' : null) : j.lie ? 'lie' : 'alert',   // espera las sobras a unos pasos, sin sacarle los ojos de encima
   BearBed: (sp, j, mv) => mv ? null : j.phase === 'rake' ? 'dig' : null,
   DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',
