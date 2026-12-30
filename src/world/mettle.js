@@ -11,7 +11,7 @@
 // Dónde vive: en los genes de los grandes (Genes.force, grit, skill), y en los lugares 5, 6 y 7 del carácter de las chicas (c.mi), que ya se hereda y se guarda.
 // Al que viene de una partida vieja le sale de su número, siempre lo mismo. Suelto y sin nada pesado importado, para que lo use cualquiera.
 import { hash } from '../core/rng.js';
-import { RACES } from '../data/races.js?v=711';
+import { RACES } from '../data/races.js?v=713';
 
 export const PARTS = ['force', 'grit', 'skill'];
 const SD = [0.16, 0.13, 0.2], LO = 0.55, HI = 1.7, RARE = 1 / 60, GIFT = [0.3, 0.2, 0.45], FROM = 0.52;

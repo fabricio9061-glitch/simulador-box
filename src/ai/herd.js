@@ -13,7 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
-import { forceOf } from '../world/mettle.js?v=711';
+import { forceOf } from '../world/mettle.js?v=713';
 import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
@@ -27,16 +27,16 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=711';
-import { gorillaText } from './gorillas.js?v=711';
-import { colosoText } from './coloso.js?v=711';
-import { atomoText } from './atomo.js?v=711';
-import { sobekText } from './sobek.js?v=711';
-import { lobizonText } from './lobizon.js?v=711';
-import { socavonText } from './socavon.js?v=711';
-import { engendroText } from './engendro.js?v=711';
-import { aracneText } from './aracne.js?v=711';
-import { bigfootText } from './bigfoot.js?v=711';
+import { lionText } from './lions.js?v=713';
+import { gorillaText } from './gorillas.js?v=713';
+import { colosoText } from './coloso.js?v=713';
+import { atomoText } from './atomo.js?v=713';
+import { sobekText } from './sobek.js?v=713';
+import { lobizonText } from './lobizon.js?v=713';
+import { socavonText } from './socavon.js?v=713';
+import { engendroText } from './engendro.js?v=713';
+import { aracneText } from './aracne.js?v=713';
+import { bigfootText } from './bigfoot.js?v=713';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
