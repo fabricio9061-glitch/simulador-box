@@ -9,10 +9,11 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { eyeInk } from './hurt-now.js?v=697';
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=697';
-import { bake, now, blink, frac } from './rig-kit.js?v=697';
-import { lookOf } from './bodies.js?v=697';
+import { gripBy, gripOn } from '../world/clinch.js?v=698';
+import { eyeInk } from './hurt-now.js?v=698';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=698';
+import { bake, now, blink, frac } from './rig-kit.js?v=698';
+import { lookOf } from './bodies.js?v=698';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
@@ -88,6 +89,11 @@ export function monkeyBody(c, s, t) {
     } else if (!s.att && now(s, 'scr', t, 7, 16, 1.3) >= 0) reach = { 3: [hx - 0.5, hy - 2.5 + (Math.sin(t * 22) > 0 ? 1 : 0)] };   // se rasca la cabeza
     else if (!s.att && now(s, 'groom', t, 9, 20, 2.5) >= 0) { reach = { 3: [hx + 0.5, hy + 5 + Math.sin(t * 9)] }; }   // se espulga la panza
     else if (s.att?.behind || now(s, 'back', t, 3, 9, 1.4) >= 0) mode = 'back';
+  }
+  const G1 = ground && c.s !== 'sleep' && !c.climb ? gripBy(c.e) : null, G2 = !G1 && ground && !moving && !c.climb ? gripOn(c.e) : null;
+  if (G1 || G2) {                                                          // parado en dos patas: una mano lo sujeta y la otra le pega; sujetado, le agarra la mano al otro y tira para atrás (world/clinch.js)
+    const G = G1 ?? G2, far = Math.min(13, Math.abs(G.qx - G.px) * 32 / 0.75 * 0.62), u = G.now - (c.hitAt ?? -99), hit = u >= -1 && u < 3, arm = u < -1 && u > -6, tug = Math.sin(t * 6); mode = 'sit'; gape = 0.7;
+    reach = G1 ? { 2: [far + tug * 0.4, -8], 3: hit ? [far + 1, -11] : arm ? [1, -11] : [4, -7] } : { 2: [far * 0.7, -8], 3: hit ? [far, -10] : [far * 0.6, -6 - tug] };
   }
   if (!(c.s === 'eat' || c.s === 'forage')) s.fruit = false;
   const face = c.face ?? 1;
