@@ -10,16 +10,16 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=697';
-import { limb as taper } from './flesh.js?v=697';
-import { hueShadeHex } from './pixel-light.js?v=697';
-import { half } from './plants.js?v=697';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=698';
+import { limb as taper } from './flesh.js?v=698';
+import { hueShadeHex } from './pixel-light.js?v=698';
+import { half } from './plants.js?v=698';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=697';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=697';
-import { rideKey, stroke, gripAt } from './rowing.js?v=697';
-import { raceArms } from './race-arms.js?v=697';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=698';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=698';
+import { rideKey, stroke, gripAt } from './rowing.js?v=698';
+import { raceArms } from './race-arms.js?v=698';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -330,7 +330,7 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall) : ouch && !o.act && !o.load && !o.spear && !o.arms && !o.shield ? ouch : null, fl = ouch && zp !== ouch ? ouch : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round), zp.seat ?? 0].join() : fl ? 'f' + [fl.step, fl.lean, fl.crouch, fl.hx, fl.hy].join() : '';
+  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall, G) : ouch && !o.act && !o.load && !o.spear && !o.arms && !o.shield ? ouch : null, fl = ouch && zp !== ouch ? ouch : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round), zp.seat ?? 0].join() : fl ? 'f' + [fl.step, fl.lean, fl.crouch, fl.hx, fl.hy].join() : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), zkey,
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, rideKey(sat), who, gear].join('|') + k2;
   const big = !!zp || !!o.spear || !!o.arms || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
@@ -380,6 +380,7 @@ function physics(s, B, o, q) {
         const land = s.trk + (1 - k) * (1 - duty) * cyc + stride / 2;
         F.x = F.from + (land - F.from) * smooth(k) - s.trk; if (hop > 0.02) F.x = clamp(F.x, -far, far); F.lift = Math.sin(PI * k) * lift;
       } else { if (F.air) { F.air = false; F.plant = hop > 0.02 ? s.trk + stride * (0.5 - Math.min(1, u / duty)) : F.x + s.trk; } F.x = F.plant - s.trk; F.lift = 0; }
+      if (Math.abs(F.x) > far * 1.25) { F.x = clamp(F.x, -far * 1.25, far * 1.25); if (!F.air) F.plant = F.x + s.trk; }   // lo empujaron de golpe: la pierna no se estira más de lo que da, el pie se arrastra
     });
   } else {                                                                 // quieto: los pies que quedaron mal se acomodan, de a uno
     const rest = q.act ? [-2, 2] : [-1, 1];
@@ -388,9 +389,9 @@ function physics(s, B, o, q) {
       if (F.air && !F.timed) { F.timed = true; F.from = F.x + s.trk; F.t = 0; }
       if (F.air) {
         F.t += dt / 0.16; const k = Math.min(1, F.t);
-        F.x = F.from + (s.trk + rest[i] - F.from) * smooth(k) - s.trk; F.lift = Math.sin(PI * k) * 1.2;
+        F.x = clamp(F.from + (s.trk + rest[i] - F.from) * smooth(k) - s.trk, -B.leg, B.leg); F.lift = Math.sin(PI * k) * 1.2;
         if (k >= 1) { F.air = false; F.timed = false; F.plant = F.x + s.trk; F.lift = 0; }
-      } else { F.x = F.plant - s.trk; if (Math.abs(F.x - rest[i]) > 1.4 && !busy) { F.air = true; F.timed = true; F.from = F.plant; F.t = 0; busy = true; } }
+      } else { F.x = clamp(F.plant - s.trk, -B.leg, B.leg); F.plant = F.x + s.trk; if (Math.abs(F.x - rest[i]) > 1.4 && !busy) { F.air = true; F.timed = true; F.from = F.plant; F.t = 0; busy = true; } }
     });
   }
   // el cuerpo sube en el medio del paso (cuando un pie va por el aire) y baja al apoyar

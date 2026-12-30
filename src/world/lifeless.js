@@ -3,7 +3,7 @@
 // grid.lifeless lo pone main.js al crear o abrir el mundo (viaja en params). Si agregás una especie: la marca de que ya se sembró va en SEEDED
 // (o BUGS_SEEDED) y la de cuándo llegó la última de afuera, en CAME (o BUGS_CAME). Lo que llega sin una marca así pregunta grid.lifeless en su
 // archivo. herramientas/revisar.mjs crea un mundo así, deja pasar los días y avisa si aparece alguien.
-import { yearOf } from '../core/calendar.js?v=697';
+import { yearOf } from '../core/calendar.js?v=698';
 
 const SEEDED = ['init', 'pondInit', 'seaInit', 'shoreInit', 'jaguarInit', 'caimanInit', 'heronInit', 'tortoiseInit', 'jungleInit', 'coldInit', 'marinaInit', 'octoInit', 'coralInit', 'scorpionInit', 'chamInit', 'lizInit', 'hedgeInit', 'moleInit', 'piranhaInit', 'whaleInit', 'swInit'];
 const CAME = ['chamIn', 'lizIn', 'marinaIn', 'moleIn', 'hedgeIn', 'heronIn', 'slothIn', 'polarIn', 'tortIn', 'sharkIn', 'penguinIn', 'octoIn', 'parrotIn', 'toucanIn', 'scorpionIn', 'sealIn', 'orcaIn', 'whaleIn'];
