@@ -177,6 +177,7 @@ export function nearestHome(grid, id, x, y) {
 // Las ganas de volver (astray, de 0 a 1), que junta él: lo que extraña, el calor o el frío que siente su cuerpo, si ya comió, y su carácter
 // (longing, en body-heat.js). o: donde se guarda (Brain o la criatura). Devuelve true cuando decide irse.
 export function outOfPlace(o, r, bio, dt, m, food, id = o.k) {
+  if (o.mutant && o.eth?.lair) { o.astray = undefined; return false; }     // el que mutó ya eligió dónde vivir (ai/mutant-mind.js)
   if (r === 'home' || r === 'ok') { if (o.astray) o.astray = Math.max(0, o.astray - dt / 600) || undefined; return false; }
   const north = o.likes === B.frost;                                     // salió de la nieve a comer o corriendo: vuelve en unas horas
   const more = r === 'bad' ? dt / (220 * (0.7 + 0.6 * (m?.curious ?? 0.5))) : dt / TICKS_PER_DAY * longing(o, m, food) * (north || bio === B.desert ? 2 : 1);

@@ -50,7 +50,7 @@ export function engendroScores(ctx, e, o) {
   if (job === 'EngClub') { o.EngClub = 9.2; return; }
   if (n.hunger < (job === 'EngFeed' ? 0.97 : wild ? 0.4 : 0.85) && (!o.Savage || n.hunger < 0.35 && by == null) && (job === 'EngFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EngFeed' || food(ctx, e)) { o.EngFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.Rampage > 1 || wild) return;
-  const H = b.mutant?.home; if (job === 'EngHome' || H && !b.asleep && clock.hour > 17.5 && !away && tick >= (M.homeAt ?? 0) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) { o.EngHome = 2.4; return; }
+  const H = b.mutant?.home; if (job === 'EngHome' || H && !b.asleep && clock.hour > 17.5 && !away && (M.miss ?? 0) >= 1 && tick >= (M.homeAt ?? 0) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) { o.EngHome = 2.4; return; }
   if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
   if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.95 ? 1.4 : 0);
 }
@@ -143,7 +143,7 @@ export const ENGENDRO_JOBS = {
       if (job.gaze === 20) { floatText(p.x, p.y - 4, '¿Mmmh?', '#f0c8b0'); count(grid, 'engendroCasa'); }
       return job.gaze < GAZE ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); M.homeAt = tick + Math.round((job.gaze >= GAZE ? 1.6 + rng() : 0.4) * TPD); if (job.gaze >= GAZE) { M.roar = true; if (job.hut != null && w.has(job.hut, 'Structure')) { M.house = job.hut; M.wild = Math.max(M.wild ?? 0, tick + 500); } } },
+    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); if (job.gaze >= GAZE) M.miss = 0; else M.homeAt = tick + Math.round(0.3 * TPD); if (job.gaze >= GAZE) { M.roar = true; if (job.hut != null && w.has(job.hut, 'Structure')) { M.house = job.hut; M.wild = Math.max(M.wild ?? 0, tick + 500); } } },
   },
 };
 

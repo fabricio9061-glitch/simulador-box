@@ -8,7 +8,7 @@
 // · Rodeado, golpea el suelo con los dos puños, y el temblor voltea a los que tiene cerca.
 // · Cada herida se le cierra con piedra: las armas le hacen cada vez menos, y él queda cada vez más lento (eth.crust). Durmiendo se le afloja.
 // · Come piedra y metal. El sol le molesta: de día duerme enterrado y de noche sale.
-// · Le queda el canto de la mina: de noche vuelve a donde vivía y golpea el suelo con el ritmo de antes. Nadie le contesta.
+// · Le queda el canto de la mina: cuando extraña mucho (eth.miss) vuelve de noche a donde vivía y golpea el suelo con el ritmo de antes. Nadie le contesta.
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=697';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -57,7 +57,7 @@ export function socavonScores(ctx, e, o) {
   if (away && !b.asleep && n.energy > 0.12 && (day || !M.lair)) { o.Sleep = 0; o.MutantGo = 3; return; }
   if (day || n.energy < 0.12) { o.Sleep = 0; o.SocSleep = 3; return; }
   o.Sleep = 0; b.asleep = false;
-  if (b.mutant?.home && (job === 'SocSong' || tick >= (M.songAt ??= tick + Math.round(ctx.rng() * 0.2 * TPD)) && n.hunger > 0.2)) { o.SocSong = 2.6; return; }
+  if (b.mutant?.home && (job === 'SocSong' || (M.miss ?? 0) >= 1 && tick >= (M.songAt ?? 0) && n.hunger > 0.2)) { o.SocSong = 2.6; return; }
 }
 // La veta más cercana, o nada: siempre puede arrancar la piedra de abajo.
 function vein(ctx, e) { const { w, grid } = ctx, p = at(w, e), M = memo(w, e), W = grid.w; let best = -1, bd = 20; for (const i of grid.oreList ?? []) { if (!grid.ore[i] || M.noVein === i) continue; const d = Math.hypot(i % W + 0.5 - p.x, Math.floor(i / W) + 0.5 - p.y); if (d < bd) { bd = d; best = i; } } return best; }
@@ -203,7 +203,8 @@ export const SOCAVON_JOBS = {
       if (KNOCK.includes(u)) { thud(grid, p.x, p.y, 0.9); burst(p.x + (p.face ?? 1), p.y + 0.2, 'dust', rng); if (u === 0) floatText(p.x, p.y - 3.6, 'Tum... tum...', '#d8c8b0'); } if (job.k === 2) count(grid, 'socavonCanta');
       return job.k < SONG ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); M.songAt = tick + Math.round((job.k >= SONG ? 1.4 + rng() : 0.4) * TPD); if (job.k >= SONG) { M.roar = true; M.wild = Math.max(M.wild ?? 0, tick + 450); M.wreckAt = 0; } },
+    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); if (job.k >= SONG) M.miss = 0; else M.songAt = tick + Math.round((0.1 + rng() * 0.2) * TPD);   // si no pudo llegar, prueba más tarde
+      if (job.k >= SONG) { M.roar = true; M.wild = Math.max(M.wild ?? 0, tick + 450); M.wreckAt = 0; } },
   },
 };
 

@@ -9,15 +9,16 @@ function made(key, w, h, f) { let c = DONE.get(key); if (!c) { c = document.crea
 const oval = (x, cx, cy, rx, ry, c, r, rough = 0) => { x.fillStyle = c; for (let j = Math.floor(-ry); j <= ry; j++) { const w = rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2)) + (r() - 0.5) * rough; if (w > 0) x.fillRect(Math.round(cx - w), Math.round(cy + j), Math.round(w * 2), 1); } };
 const clods = (x, r, n, f) => { for (let i = 0; i < n; i++) { const [u, v] = f(i), s = r() < 0.2 ? STONE : SOIL.slice(1), z = r() < 0.4 ? 3 : 2; x.fillStyle = SOIL[0]; x.fillRect(Math.round(u), Math.round(v) + 1, z, z - 1); x.fillStyle = s[Math.floor(r() * s.length)]; x.fillRect(Math.round(u), Math.round(v), z, z - 1); } };
 const ART = {
-  row: s => made('r' + s, 26, 14, x => { const r = rnd(s + 1); oval(x, 13, 8, 10, 4, SOIL[0], r, 3); oval(x, 13, 6.6, 9, 3, SOIL[1], r, 3); oval(x, 12, 5.6, 6, 1.8, SOIL[2], r, 3); clods(x, r, 9, () => [2 + r() * 20, 2 + r() * 8]); }),
+  bed: s => made('b' + s, 28, 24, x => { const r = rnd(s + 1); oval(x, 14, 13, 11, 8.5, SOIL[0], r, 3); }),                              // la sombra de cada pedazo va antes que toda la tierra: así el surco queda entero y no en escalones
+  row: s => made('r' + s, 28, 24, x => { const r = rnd(s + 1); oval(x, 14, 11.6, 9.4, 7, SOIL[1], r, 4); oval(x, 13, 10, 6, 4.4, SOIL[2], r, 4); clods(x, r, 10, () => [3 + r() * 20, 3 + r() * 16]); }),
   hole: s => made('h' + s, 60, 32, x => { const r = rnd(s + 5); oval(x, 30, 17, 25, 11, SOIL[1], r, 4); oval(x, 30, 16, 22, 9, SOIL[2], r, 4); oval(x, 30, 17, 16, 6.4, SOIL[0], r, 2); oval(x, 30, 18, 13, 4.6, '#2a1c14', r, 2); clods(x, r, 34, i => { const a = i / 34 * 6.283, q = 0.82 + r() * 0.34; return [29 + Math.cos(a) * 24 * q, 15 + Math.sin(a) * 11 * q]; }); }),
   crack: s => made('c' + s, 120, 70, x => { const r = rnd(s + 9); for (let i = 0; i < 9; i++) { let a = i / 9 * 6.283 + r() * 0.4, u = 60, v = 35; const n = 9 + Math.floor(r() * 6); for (let k = 0; k < n; k++) { const z = k < 4 ? 2 : 1; for (let q = 0; q < 4; q++) { u += Math.cos(a); v += Math.sin(a) * 0.6; x.fillStyle = '#2e2018'; x.fillRect(Math.round(u), Math.round(v), z + 1, z); x.fillStyle = '#8a6a48'; x.fillRect(Math.round(u), Math.round(v) + z, z, 1); } a += (r() - 0.5) * 1.1; } } }),
 };
 const SPAN = { row: 0.75, hole: 1.1, crack: 3.1 };                          // con qué radio se hizo cada dibujo
 export function drawFurrows(ctx, grid, cam, vw, vh) {
   const L = grid.furrows; if (!L?.length) return; const now = grid.tickNow ?? 0, t = TILE * cam.z, u = t / 16 * BODY; if (L.some(f => now - f.at > LAST[f.k ?? 'row'] || f.at > now)) { grid.furrows = L.filter(f => now - f.at <= LAST[f.k ?? 'row'] && f.at <= now); }
-  for (const f of grid.furrows) {
-    const x = cam.x + f.x * t, y = cam.y + (f.y + 0.3) * t, k = f.k ?? 'row', img = ART[k](f.s % 6), s = u * (k === 'row' ? f.r / 0.5 : f.r / SPAN[k]), w = img.width * s, h = img.height * s; if (x < -w || y < -h || x > vw + w || y > vh + h) continue;
+  for (const bed of [true, false]) for (const f of grid.furrows) {
+    if (bed && f.k) continue; const x = cam.x + f.x * t, y = cam.y + (f.y + 0.3) * t, k = f.k ?? 'row', img = ART[bed ? 'bed' : k](f.s % 6), s = u * (k === 'row' ? f.r / 0.5 : f.r / SPAN[k]), w = img.width * s, h = img.height * s; if (x < -w || y < -h || x > vw + w || y > vh + h) continue;
     ctx.globalAlpha = Math.min(1, (LAST[k] - (now - f.at)) / (LAST[k] * 0.35)); ctx.drawImage(img, Math.round(x - w / 2), Math.round(y - h / 2), Math.round(w), Math.round(h));
   }
   ctx.globalAlpha = 1;

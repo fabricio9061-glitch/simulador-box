@@ -10,7 +10,7 @@ import { memoOf } from './ethology.js';
 import { foeHitting } from './struck.js?v=697';
 import { trample, guardLair, goWild } from './mutant-mind.js?v=697';
 import { afloat } from './mutant-swim.js?v=697';
-import { aName } from './mind.js';
+import { aName, mindOf } from './mind.js';
 
 export const FOLK = {};
 export const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
@@ -37,6 +37,17 @@ const KIN = { dwarf: ['un enano', 'una enana', 'una cría de enano'], orc: ['un 
 export const kinWord = W => (W?.race && KIN[W.race] ? KIN[W.race][W.young ? 2 : W.fem ? 1 : 0] : W?.young ? W.fem ? 'una nena' : 'un nene' : W?.fem ? 'una mujer' : 'un hombre');
 export const wasText = b => { const W = b.mutant?.who; return W ? `Era ${W.name}, ${kinWord(W)} del pueblo` : 'Era una persona'; };
 
+// Las ganas que le nacen a él, no a una hora fija (dueño, 30 dic: «todo sale de la mente, nada debe ser obligado»). Se miran cada 20 ticks; van de 0 a 1,2 y al llegar a 1 le ganan.
+// · miss: lo que extraña el lugar donde vivía. Crece más en el sociable y en el que dejó a alguien que quería; al furioso y al hambriento no le da por ahí.
+// · itch: las ganas de salir a romper un pueblo. Crece más en el valiente, en el inquieto y en el que se acuerda de que lo lastimaron; se le gastan rompiendo.
+const EVERY = 20, NEVER = 1e12;
+function stir(w, e, b, M, tick) {
+  const m = mindOf(w, e), n = w.get(e, 'Needs'), k = EVERY / TPD, calm = !(tick < (M.wild ?? 0)) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.3; M.miss ??= 0.5; M.itch ??= 0;
+  const loved = Object.values(b.mutant?.who?.ties ?? {}).filter(t => t[1] > 0.1).length; if (calm && b.mutant?.home) M.miss = Math.min(1.2, M.miss + k * (0.25 + 0.8 * m.social) * (1 + 0.2 * Math.min(4, loved)));
+  if (M.raidAt <= tick) { M.itch -= k * 4; if (M.itch <= 0) { M.itch = 0; M.raidAt = NEVER; } }
+  else if (calm) { M.itch = Math.min(1.2, M.itch + k * (0.2 + 0.5 * m.bold + 0.4 * m.active + 0.8 * (M.rage ?? 0))); M.raidAt = M.itch >= 1 ? tick : NEVER; }
+}
+
 // Cada tick (main.js). Devuelve los que volvieron a ser quienes eran: [{ e, name, what }].
 export function folkSystem(w, grid, tick, rng, root) {
   let out = null; const ctx = { w, grid, tick, rng };
@@ -45,7 +56,7 @@ export function folkSystem(w, grid, tick, rng, root) {
     afloat(w, grid, e, tick); if (tick % 20 === e % 20 && !b.inDen) townSees(w, e, tick);
     if (b.morph) {
       const was = b.mutant, r = morphTick(w, e, tick, rng); if (r?.grown) { K.first(M, b); goWild(M, tick); }
-      if (r?.back) { K.back?.(w, e, M); for (const k of K.forget) delete M[k]; (out ??= []).push({ e, name: comeBack(w, grid, root, e, was), what: was.who.race ? kinWord(was.who) : 'una persona' }); }
+      if (r?.back) { K.back?.(w, e, M); for (const k of [...K.forget, 'miss', 'itch']) delete M[k]; (out ??= []).push({ e, name: comeBack(w, grid, root, e, was), what: was.who.race ? kinWord(was.who) : 'una persona' }); }
       M.hp = H.hp; continue;
     }
     if (M.hp != null && H.hp < M.hp - 0.5) {
@@ -53,7 +64,7 @@ export function folkSystem(w, grid, tick, rng, root) {
       const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; K.hurt?.(ctx, e, M, M.hp - H.hp);
     }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    K.step?.(ctx, e, M, b); if (b.inDen) continue;
+    if (tick % EVERY === e % EVERY) stir(w, e, b, M, tick); K.step?.(ctx, e, M, b); if (b.inDen) continue;
     trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && b.job?.type === 'MutantRest' && guardLair(w, grid, e, M, tick)) b.nextThink = tick;
   }
   return out;
