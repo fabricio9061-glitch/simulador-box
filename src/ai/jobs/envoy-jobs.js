@@ -56,7 +56,7 @@ export const ENVOY_JOBS = {
       const { w } = ctx, T = w.get(e, 'Brain').envoy; if (!T) return false;
       const v = townOf(ctx, T.from), u = townOf(ctx, T.to), home = doorOf(w, v), to = doorOf(w, u), U = u ? factionOf(u).name : 'el otro pueblo';
       if (!home) { this.drop(ctx, e); return false; }
-      const swim = aboard(w, e), bt = T.sea?.ship != null && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null; if (T.sea && T.sea.ship != null && !bt) this.wreck(ctx, e, v);
+      const bt = T.sea?.ship != null && w.has(T.sea.ship, 'Boat') ? w.get(T.sea.ship, 'Boat') : null; if (T.sea && T.sea.ship != null && !bt) this.wreck(ctx, e, v); const swim = aboard(w, e);   // después de saber si el barco sigue: si se hundió, ya no va a bordo
       if (!to && !['load', 'back', 'return', 'sailback'].includes(T.phase)) T.phase = swim ? 'sailback' : homeward(T);
       if (T.phase === 'sail' && !swim) T.phase = 'dock'; if (T.phase === 'sailback' && !swim) T.phase = 'return'; if (swim && !ON_SEA.has(T.phase)) T.phase = 'sailback';
       if (bt) { bt.crew = e; bt.out = e; job.boat = T.sea.ship; } job.phase = T.phase; job.host = null; job.talk = null;

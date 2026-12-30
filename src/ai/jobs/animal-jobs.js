@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
 import { isSnake } from '../../data/snake-kinds.js?v=669';
@@ -745,7 +746,7 @@ export const JOBS = {
           h.hp -= guardHit(w, t, p, sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t)), ctx.tick, ctx.rng);   // dormida, la presa es más vulnerable; armada, se cubre
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
           if (w.has(t, 'Person')) {
-            attacked(w, ctx.grid, e);
+            attacked(w, ctx.grid, e); if (h.hp > 0) hooks.struck?.(w, ctx.tick, t, e, 0.15);
             if (ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
             const a = armedOf(w, t), me = w.get(e, 'Health');                // la persona se defiende: armada, casi siempre gana
             if (!w.get(t, 'Brain')?.asleep && me) {
@@ -1151,7 +1152,7 @@ export const JOBS = {
       if (near !== 'there' || tick < job.next) return 'RUNNING';
       job.next = tick + 12; job.hitAt = tick; job.did = job.move; if (fighter(w, e)) job.move = pickMove(ctx, e, f);
       const sp = SPECIES[w.get(e, 'Species').id], h = w.get(f, 'Health');
-      h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`; burst(q.x, q.y - 0.3, 'dust'); jolt(ctx, f, e);
+      h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`; burst(q.x, q.y - 0.3, 'dust'); jolt(ctx, f, e); if (h.hp > 0) hooks.struck?.(w, tick, f, e, sp.guards * w.get(e, 'Genes').size / h.max);
       if (rng() < 0.4 && h.hp > 0) {                                     // lo espanta
         const fb = w.get(f, 'Brain'), mid = w.get(e, 'Species').id;
         fb.retreat = { x: p.x, y: p.y, until: tick + 200 }; (fb.cooldown ??= {}).Hunt = tick + 600;
@@ -1426,6 +1427,7 @@ function bitten(ctx, t, hunterE, at) {
   if (!tb) return;
   remember(tb, 'danger', at.x, at.y, tick, 1.5, kind);
   raiseAlarm(ctx, t, at.x, at.y, kind);
+  if (w.get(t, 'Health').hp > 0) hooks.struck?.(w, tick, t, hunterE, 0.15);   // se da vuelta o escapa, pero no sigue comiendo (ai/struck.js)
   if (w.get(t, 'Health').hp > 0) { if (tick >= (tb.survAt ?? 0)) { tb.survAt = tick + 200; survivedE(w, t, tick); learnFear(tb, kind, 0.3, tick); } return; }   // salió vivo: más desconfiado (y le toma miedo)
   const id = w.get(t, 'Species').id;
   for (const o of w.query('Brain', 'Position', 'Species')) {

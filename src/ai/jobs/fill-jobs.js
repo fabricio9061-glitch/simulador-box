@@ -3,6 +3,7 @@
 // golpea el suelo para que salgan los de adentro, saca a las crías y las deja entre las matas, y recién con la cueva vacía la
 // tapa con tierra. Nadie queda enterrado. El que tiene hambre puede quedarse con un conejo de los que escapan.
 // Con un zorro o un oso van armados o en grupo, y pueden salir lastimados: la madre defiende a sus crías.
+import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -259,7 +260,7 @@ function fight(ctx, e, job, P, o) {
   job.foe = x; const near = engage(ctx, e, x, job, { maxNodes: 600 }); job.act = near === 'there' ? { fists: 'guard' }[armKind(w, e)] ?? armKind(w, e) : null; job.tile = -1;
   if (blowNow(ctx, e, job, near === 'there', spear ? 40 : 28) !== 'hit') return true;
   if (rng() < 0.35 + 0.35 * skill(w, e, 'hunt')) {
-    h.hp -= spearDamage(spear, w.get(e, 'Spear')?.stone) * (0.7 + rng() * 0.5); h.cause = 'cazado'; burst(q.x, q.y, 'dust'); jolt(ctx, x, e);
+    h.hp -= spearDamage(spear, w.get(e, 'Spear')?.stone) * (0.7 + rng() * 0.5); h.cause = 'cazado'; if (h.hp > 0) hooks.struck?.(w, tick, x, e, 0.15); burst(q.x, q.y, 'dust'); jolt(ctx, x, e);
     const s = w.get(e, 'Spear'); if (s && --s.uses <= 0) w.remove(e, 'Spear');
     if (h.hp < h.max * 0.55) { w.get(x, 'Brain').protect = null; runOff(w, x, me, tick); }   // herido, se va
   }

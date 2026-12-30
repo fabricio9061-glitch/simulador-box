@@ -10,16 +10,18 @@ import { FARM } from '../world/farm.js';
 import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
-import { provoke } from './temper.js';
 import { BODY } from './fight.js?v=669';
 import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=669';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
+import { foeHitting } from './struck.js?v=669';
+import { hooks } from '../world/mad.js';
 import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=669';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const KIND = { coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90 }, atomo: { cause: 'atomosaurio', reach: [2, 4], tall: 1.2, wind: 10, rest: 24, hit: 110 } };   // reach: a qué distancia de costado le pega
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
+const keyOf = x => (x == null || typeof x === 'number' ? x : x.e);
 export const enraged = (M, tick) => tick < (M.wild ?? 0);
 export function goWild(M, tick) { M.wild = tick + WILD; M.lair = null; M.town = null; M.raidAt = tick + 1.4 * TPD; }
 export const inLair = (w, e, M, more = 0) => !!M.lair && Math.hypot(at(w, e).x - M.lair[0], at(w, e).y - M.lair[1]) < LAIR * 0.5 + more;
@@ -45,8 +47,8 @@ export function quarry(ctx, e, M) {
 function strike(ctx, e, foe, x, y, K) {
   const { w, grid, tick, rng } = ctx;
   const hurt = (o, k) => {
-    const c = w.get(o, 'Critter'); if (c) { if (c._H) { c._H.hp -= K.hit * k; if (c._H.hp <= 0) die(c, K.cause); } return; }
-    const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= (K.hit + H.max * 0.2) * k * (0.8 + rng() * 0.4); H.cause = K.cause; b.asleep = false; b.nextThink = tick; b.reel = tick; provoke(w, o, e, 0.7 * k, tick, 'dolor');
+    const c = w.get(o, 'Critter'); if (c) { if (c._H) { c._H.hp -= K.hit * k; if (c._H.hp <= 0) die(c, K.cause); else hooks.struck?.(w, tick, c, e, 0.4 * k); } return; }
+    const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= (K.hit + H.max * (KIND[kindOf(w, o)] ? 0.06 : 0.2)) * k * (0.8 + rng() * 0.4); H.cause = K.cause; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.3 * k);   // (entre gigantes aguantan más golpes)
   };
   if (foe != null && fair(w, e, foe)) hurt(foe, 1);
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) if (o !== foe && fair(w, e, o) && Math.hypot(at(w, o).x - x, at(w, o).y - y) < 1.1) hurt(o, 0.5);
@@ -79,6 +81,8 @@ export function mutantScores(ctx, e, o) {
   b.heat = null; b.retreat = null; b.protect = null; if (o.Alert > 0.4) o.Alert = 0.4;
   if (wild && n.energy > 0.1) { o.Sleep = 0; b.asleep = false; }
   if (swimScores(ctx, e, o)) return;                                       // en el agua (mutant-swim.js)
+  const by = foeHitting(w, e, tick);                                       // le están pegando: se da vuelta contra ese antes que nada (ai/struck.js)
+  if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[id === 'atomo' ? 'AtomBlast' : 'Rampage'] = 0; o.Savage = 7.8; return; }
   const need = n.hunger < 0.15 || (n.thirst ?? 1) < 0.15; if (need && !wild || b.asleep && !wild) return;
   if (job === 'Savage') o.Savage = 7;
   else if (tick >= (M.nextAt ?? 0) || wild) { const q = quarry(ctx, e, M); if (q != null) { M.foe = q; o.Savage = 7; } else if (tick < (M.nextAt ?? 0)) M.nextAt = tick; }
@@ -103,13 +107,15 @@ export const MUTANT_JOBS = {
     start(ctx, e, job) { const { w, tick } = ctx, M = memoOf(w.get(e, 'Brain')); job.foe = M.foe != null && fair(w, e, M.foe) ? M.foe : quarry(ctx, e, M); job.t = 0; job.ok = job.foe != null; job.at = tick; job.hits = 0; },
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, K = KIND[kindOf(w, e)], M = memoOf(w.get(e, 'Brain')), m = w.get(e, 'Mover'), p = at(w, e); if (!job.ok) return 'FAIL';
+      const hitter = keyOf(foeHitting(w, e, tick)), back = hitter != null && !(M.skip?.[hitter] > tick) && fair(w, e, hitter);
+      if (back && hitter !== job.foe) { M.foe = job.foe = hitter; job.t = job.hits = 0; job.next = null; job.at = tick; m.path = []; }   // deja al que corría y se da vuelta
       const q = at(w, job.foe); if (!q || (!fair(w, e, job.foe) && !(job.next != null && tick - (job.hitAt ?? -99) < 8))) return job.hitAt && tick - job.hitAt < 10 ? 'RUNNING' : 'DONE';
       const dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y), close = dx <= K.reach[1] && dy <= K.tall; job.near = close; job.t++;
-      job.label = `${close ? K === KIND.atomo ? 'Le tira tarascones a' : 'Le pega a' : 'Ataca a'} ${nameOf(w, job.foe)}`;
+      job.label = `${back ? 'Se defiende de' : close ? K === KIND.atomo ? 'Le tira tarascones a' : 'Le pega a' : 'Ataca a'} ${nameOf(w, job.foe)}`;
       const lunge = job.next != null && tick <= job.next && dx <= K.reach[1] + 1.5 && dy <= K.tall + 0.9;   // ya largó el golpe: se le tira encima aunque el otro corra
       if (lunge && !close) { const v = 0.12 / Math.hypot(dx, dy || 0.01), X = p.x + (q.x - p.x) * v, Y = p.y + (q.y - p.y) * v; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
       if (!close && !lunge) {
-        if (job.t > (job.hits ? 260 : 170)) { (M.skip ??= {})[job.foe] = tick + 600; return 'DONE'; }
+        if (job.t > (back ? 500 : job.hits ? 260 : 170)) { (M.skip ??= {})[job.foe] = tick + 600; return 'DONE'; }
         job.next = null; if (tick >= job.at || !m.path.length) { job.at = tick + 14; const [x, y] = tileOf(q); if (!goTo(ctx, e, x, y, { adjacent: true, maxNodes: 1600 })) { (M.skip ??= {})[job.foe] = tick + 400; return 'FAIL'; } }
         m.run = true; return 'RUNNING';
       }
