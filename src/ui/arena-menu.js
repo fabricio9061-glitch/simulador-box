@@ -1,12 +1,12 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=669';
-import { KIN } from '../world/arena-kin.js?v=669';
-import { SEAGOING } from '../world/arena-free.js?v=669';
-import { RACES } from '../data/races.js?v=669';
-import { TOOLS, ROLES } from './tools.js?v=669';
-import { unitName, ownName } from './arena-hud.js?v=669';
-import { PEN } from './card.js?v=669';
-import { NAME, tidyName } from '../world/own-name.js?v=669';
+import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=671';
+import { KIN } from '../world/arena-kin.js?v=671';
+import { SEAGOING } from '../world/arena-free.js?v=671';
+import { RACES } from '../data/races.js?v=671';
+import { TOOLS, ROLES } from './tools.js?v=671';
+import { unitName, ownName } from './arena-hud.js?v=671';
+import { PEN } from './card.js?v=671';
+import { NAME, tidyName } from '../world/own-name.js?v=671';
 
 const DIGITS = 99999;                                                      // lo que entra en el casillero; tope no hay
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...MUTANTS, ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);

@@ -16,7 +16,7 @@ import { hooks } from './mad.js';
 
 const HALF = { shark: [1.1, 0.5], orca: [1.7, 0.75], whale: [3.2, 1.3], polar: [0.8, 0.45], seal: [0.7, 0.35], turtle: [0.6, 0.45], caiman: [0.9, 0.4], seaotter: [0.4, 0.3], penguin: [0.25, 0.25], raft: [0.8, 0.6], umiak: [1, 0.55], boat: [1.1, 0.6], cargo: [1.9, 0.8], whaler: [1.9, 0.8] };   // medio largo y medio ancho, en casillas
 const SELF = { atomo: [2.3, 0.9], coloso: [1.6, 0.9] }, HIT = { coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
-const FLEE = { shark: 0.085, orca: 0.082, whale: 0.05, turtle: 0.035 }, HEAVY = 25;   // los que no tenían cómo escaparse de alguien en el agua; desde qué peso le interesa uno
+const FLEE = { shark: 0.085, orca: 0.082, whale: 0.05, turtle: 0.035 }, HEAVY = 25, ENOUGH = 450, TURNS = new Set(['polar', 'caiman']);   // los que no tenían cómo escaparse de alguien en el agua; desde qué peso le interesa uno; cuánto persigue en un mismo cruce; los que se dan vuelta como en tierra (ai/struck.js). A la orca y la ballena las lleva este archivo: bites y awayStep
 const kindOf = (w, e) => w.get(e, 'Species')?.id, count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inSea = c => !c.gone && !c.away && !c.aloft && (c.z ?? 0) < 0.3 && (c.dp ?? 0) < 0.55 && !c.deep;
 const mine = (w, e) => SELF[kindOf(w, e)] ?? [1.7, 0.9];
@@ -81,7 +81,9 @@ const quit = (job, M, tick, no) => { if (job.sea) (M.skip ??= {})[job.sea.id] = 
 // Qué hace ahora. null: sigue su viaje · 'hold': está pegando · { x, y }: para dónde nada.
 export function seaHunt(ctx, e, job, M, hot, clear) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), id = kindOf(w, e);
-  if (!job.sea) { if (tick < (job.seek ?? 0)) return null; job.seek = tick + 12; const c = choose(ctx, e, M, hot); if (!c) return null; job.sea = { k: c.k, id: c.id, t: 0, n: 0 }; }
+  if (job.sea) job.hunted = (job.hunted ?? 0) + 1;
+  if (!job.sea) { if (tick < (job.seek ?? 0) || job.hunted > ENOUGH) return null;   // ya se sacó las ganas: ahora sí, a la costa
+    job.seek = tick + 12; const c = choose(ctx, e, M, hot); if (!c) return null; job.sea = { k: c.k, id: c.id, t: 0, n: 0 }; }
   const S = job.sea, boat = S.k === 'boat', c = boat ? null : w.get(S.id, 'Critter'), bt = boat ? w.get(S.id, 'Boat') : null, q = boat ? w.get(S.id, 'Position') : c;
   if (boat ? !bt || !q || bt.ashore : !c || !inSea(c)) return quit(job, M, tick, 300);
   if (!seaWetAt(grid, q.x, q.y) || ++S.t > (S.n ? 420 : 260)) return quit(job, M, tick, 900);
@@ -93,7 +95,7 @@ export function seaHunt(ctx, e, job, M, hot, clear) {
   job.hitAt = tick; job.next = tick + 26; S.n++; S.t = 0; for (let k = 0; k < 3; k++) burst(q.x + (rng() - 0.5) * 1.4, q.y + (rng() - 0.5) * 0.6, 'splash', rng);
   if (boat) { ram(ctx, e, S, bt, q, id); if (S.n >= 3 || bt.kind === 'umiak' && S.n >= 2) quit(job, M, tick, 0.4 * TPD); return 'hold'; }
   count(grid, 'mutanteMar'); if (hurtF(w, c, HIT[id] ?? 90, CAUSE[id] ?? id)) { quit(job, M, tick, 0); return 'hold'; }
-  attacked(c, p.x, p.y, tick, id); spooked(grid, c, p, id, tick, true); bites(ctx, e, c, p);
+  attacked(c, p.x, p.y, tick, id); if (TURNS.has(c.k)) hooks.struck?.(w, tick, c, e, 0.4); spooked(grid, c, p, id, tick, true); bites(ctx, e, c, p);
   const H = w.get(e, 'Health'); if (S.n >= 6 || c.k === 'orca' && H && H.hp < H.max * 0.45) quit(job, M, tick, 900);   // muy lastimado, no sigue buscando a toda la familia
   return 'hold';
 }

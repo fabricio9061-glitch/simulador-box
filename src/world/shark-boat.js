@@ -87,7 +87,7 @@ export function riding(ctx, e, job, bt, q) {
   const { w, tick, village: v } = ctx, S = bt.shark, H = bt.hit, p = w.get(e, 'Position');
   if (bt.sway > 0) bt.sway = Math.max(0, bt.sway - 1 / 70);
   if (bt.beast && tick - bt.beast.at < 90) {                              // un mutante nada cerca (world/sea-giant.js): no hay remo que alcance, vuelve a casa
-    if (!job.vsBeast && !H) { job.vsBeast = true; feel(w, e, 'miedo', `${aName(bt.beast.id)} nadaba cerca del bote`, tick, 600); floatText(q.x, q.y - 1.3, '¡Un monstruo! ¡A casa!', '#ffb0a0'); return 'home'; }
+    if (!job.vsBeast && !H) { job.vsBeast = true; job.label = 'Rema a casa: hay un monstruo cerca'; feel(w, e, 'miedo', `${aName(bt.beast.id)} nadaba cerca del bote`, tick, 600); floatText(q.x, q.y - 1.3, '¡Un monstruo! ¡A casa!', '#ffb0a0'); return 'home'; }
   } else if (bt.beast) { bt.beast = null; job.vsBeast = null; }
   if (!S && !H) return null;
   let out = null; const who = H?.by ? aName(H.by) : 'un tiburón', Who = who[0].toUpperCase() + who.slice(1);
