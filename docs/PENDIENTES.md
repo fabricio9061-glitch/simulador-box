@@ -4,6 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Frío y calor para todos los animales, terminado y sin publicar** (30 dic, rama `claude/frio-y-calor-de-todos`, PR 773). Probado 2 días en una isla. **Falta:** unirlo con main, ponerle el siguiente número libre, comprobar que arranque y publicarlo; después, sacar esta línea. Sin probar en un celular de verdad.
 - **Ajolotes: que se sequen fuera del agua, que se vean hundidos y que críen (30 dic), escrito y sin publicar.** Rama `claude/ajolotes-secos`, hecha sobre la v712 y sin número nuevo. El dueño: "puse uno en el desierto y sigue con vida caminando por el mundo tambien revisa como se reproducen" y "no pareciera que el ajolote este bajo el agua".
   - **Hecho y visto andar:** fuera del agua se seca y se muere (en una prueba con lluvia, a las 19 horas del juego; con sol debería ser bastante menos), y si llega al lago se recupera. Se ve hundido, igual que sus huevos, y en tierra la piel se le agrisa. Una pareja en un lago chico ya cría (antes nunca). En 6 días y medio en las islas 2026 y 5 hubo danza, huevos, crías y crías que llegaron a grandes, sin errores.
   - **Falta decidir:** siguen siendo muchos. De 26 soltados se llegó a 68 grandes y 116 crías (isla 2026), y de 14 a 48 y 62 (isla 5), ya con las crías mordiéndose entre ellas. Mirá `axoRoom`, la cantidad de huevos (`o.clutch`) y `findPrey` en `src/world/axolotls.js`.
