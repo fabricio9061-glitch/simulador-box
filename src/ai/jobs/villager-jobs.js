@@ -1,4 +1,9 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
+import { feel } from '../../world/feelings.js';
+import { RACE_ARMS } from '../../data/race-arms.js?v=672';
+import { armoryOf } from '../../world/race-army.js?v=672';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=672';
+import { lancer } from '../../world/armed.js';
 import { goFront, startVisit } from '../doorway.js?v=672';
 import { trophy } from '../../world/orc-folk.js?v=672';
 import { townKnows, tryLore } from '../../world/race-lore.js?v=672';
@@ -465,11 +470,11 @@ export const VILLAGER_JOBS = {
         job.label = `Yendo a buscar el resto de ${THE(w, left)}`;
         return;
       }
-      const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || canShoot(w, e, store) || w.has(e, 'Soldier');
+      const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || canShoot(w, e, store) || lancer(w, e);
       job.prey = pickPrey(w, tick, from, center, armed, reserved(grid), 42, bar && at);
       if (job.prey == null) { job.ok = false; if (bar?.kept >= 0) coveted(ctx, 'game', bar.kept); return; }   // hay, pero anda en tierra de otro reino y no se anima
       reserved(grid).add(job.prey);
-      job.phase = !hasSpear(w, e) && !w.has(e, 'Soldier') && countOf(store, 'spear') > 0 || wantsGear(w, e, store) ? 'arm' : 'track';
+      job.phase = !hasSpear(w, e) && !lancer(w, e) && countOf(store, 'spear') > 0 || wantsGear(w, e, store) ? 'arm' : 'track';
       if (job.phase === 'arm') job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 });
     },
     step(ctx, e, job) {
@@ -486,7 +491,7 @@ export const VILLAGER_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         const st = w.get(e, 'Home')?.storage, inv = st != null ? w.get(st, 'Inventory') : null;
         gearUp(w, e, inv);
-        if (inv && !hasSpear(w, e) && !w.has(e, 'Soldier') && take(inv, 'spear', 1)) { const tied = ctx.village?.race === 'orc' && townKnows(ctx.village, 'point'); w.add(e, 'Spear', { uses: SPEAR_USES * (tied ? 2 : 1), stone: tied || countOf(inv, 'stone') > 0 }); }
+        if (inv && !hasSpear(w, e) && !lancer(w, e) && take(inv, 'spear', 1)) { const tied = ctx.village?.race === 'orc' && townKnows(ctx.village, 'point'); w.add(e, 'Spear', { uses: SPEAR_USES * (tied ? 2 : 1), stone: tied || countOf(inv, 'stone') > 0 }); }
         job.phase = 'track'; job.repathAt = 0;
         return 'RUNNING';
       }
@@ -496,7 +501,7 @@ export const VILLAGER_JOBS = {
           return 'FAIL';
         }
         const [px, py] = posF(w, P), [ex, ey] = posF(w, e), d = Math.hypot(px - ex, py - ey);
-        const spear = hasSpear(w, e) || w.has(e, 'Soldier'), reach = spear && armKind(w, e) === 'thrust' ? THROW.spear : THROW.hands;
+        const spear = hasSpear(w, e) || lancer(w, e), reach = spear && armKind(w, e) === 'thrust' ? THROW.spear : THROW.hands;
         const pb = w.get(P, 'Brain'), fleeing = pb?.job?.type === 'Flee' || pb?.aware?.e === e;
         if (job.phase !== 'chase' && fleeing && d < 10) { job.phase = 'chase'; job.chaseT = 0; }
         if (job.phase === 'track' && d <= 9) job.phase = 'stalk';
@@ -537,7 +542,7 @@ export const VILLAGER_JOBS = {
           job.tile = Math.floor(py) * grid.w + Math.floor(px);
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
           if (arrow ?? (stab === 'hit' && rng() < good(luckOf(w, e), hitChance(w, P, d, sk, spear, fleeing)))) {
-            const h = w.get(P, 'Health'), dmg = (arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || w.has(e, 'Soldier'))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
+            const h = w.get(P, 'Health'), dmg = (arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || lancer(w, e))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
             h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');
             if (h.hp <= 0) {
@@ -1581,12 +1586,13 @@ export const VILLAGER_JOBS = {
       if (person && (giveUp(w, e, t, tick) || me.hp < me.max * 0.25)) { job.label = 'Herido, se retira de la pelea'; return 'DONE'; }   // contra gente no pelea hasta morir
       job.label = person ? `Peleando contra ${nameOf(w, t)}, ${war ? 'del reino enemigo' : 'que vino a pegarle a su gente'}` : `Peleando contra ${one}`;
       // Cuerpo a cuerpo (world/melee.js): se le arrima, tira el golpe y recién cuando le llega lo lastima. El otro contesta por su cuenta.
-      const near = engage(ctx, e, t, job, { maxNodes: person ? 8000 : 2000 }); if (near === 'no') return 'FAIL';   // el que estaba lejos (o marchando a la guerra) vuelve
-      job.act = near === 'there';
-      if (blowNow(ctx, e, job, near === 'there', 15) !== 'hit') return 'RUNNING';
+      const shot = volley(ctx, e, t, job), arm = raceArmOf(w, e); if (shot === 0) return 'RUNNING';   // la ballesta y el rayo, de lejos (world/race-strike.js)
+      const near = shot ? 'there' : engage(ctx, e, t, job, { maxNodes: person ? 8000 : 2000 }); if (near === 'no') return 'FAIL';   // el que estaba lejos (o marchando a la guerra) vuelve
+      if (!shot) job.act = near === 'there';
+      if (!shot && blowNow(ctx, e, job, near === 'there', arm?.every ?? 15) !== 'hit') return 'RUNNING';
       const h = w.get(t, 'Health'), civil = person && (!war || !w.has(t, 'Soldier'));
-      const dmg = civil ? Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.3)) : attackOf(s) * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
-      h.hp -= person ? guardHit(w, t, w.get(e, 'Position'), dmg, tick, ctx.rng) : dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
+      const force = attackOf(s) * (shot || 1), dmg = civil ? Math.min(force, Math.max(0, h.hp - h.max * 0.3)) : force * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
+      h.hp -= person ? smashed(w, e, dmg, guardHit(w, t, w.get(e, 'Position'), dmg, tick, ctx.rng)) : dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; sweep(ctx, e, t, hostilesNear(w, ctx.village, tick, ctx.grid), dmg); burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
       if (person && !war && sendOff(ctx, e, t)) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (h.hp <= 0) { s.kills++; s.xp += 10; return 'DONE'; }
@@ -1625,7 +1631,7 @@ export const VILLAGER_JOBS = {
   Train: {
     label: 'Entrenando en el cuartel',
     start(ctx, e, job) {
-      const b = ctx.village?.barracks;
+      const own = ctx.village?.race, b = own ? armoryOf(ctx.w, ctx.village) : ctx.village?.barracks; job.on = b; if (own) job.label = 'Entrenando con su arma';   // las razas, al lado de su taller
       job.ok = b != null && ctx.w.has(b, 'Structure') && goFront(ctx, e, b);
       job.left = 300;
     },
@@ -1633,9 +1639,10 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const p = ctx.w.get(e, 'Position'), arm = ctx.w.get(e, 'Soldier')?.weapon; p.dir = 'side'; if (job.left % 90 === 0) p.face = -p.face;   // golpes de práctica: tres con cada lado y un respiro en guardia
-      job.act = job.left % 45 < 12 ? 'guard' : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'punch';
+      const R = RACE_ARMS[arm]; if (R) { job.act = job.left % 60 < 16 ? null : arm === 'ballesta' ? 'crank' : R.act; if (R.beam && job.act && job.left % 12 === 0) burst(p.x + p.face * 0.9, p.y - 0.2, 'spark', ctx.rng); }
+      else job.act = job.left % 45 < 12 ? 'guard' : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'punch';
+      const s = ctx.w.get(e, 'Soldier'); if (s && job.left % 38 === 0) s.xp += 1;   // aprende de a poco: lo que practicó le queda aunque lo interrumpan
       if (--job.left > 0) return 'RUNNING';
-      const s = ctx.w.get(e, 'Soldier'); if (s) s.xp += 8;
       (ctx.w.get(e, 'Brain').cooldown ??= {}).Train = ctx.tick + 600;
       return 'DONE';
     },
@@ -1648,18 +1655,22 @@ export const VILLAGER_JOBS = {
       const { w } = ctx, arm = nextArm(w, e, ctx.village);                  // la lanza, el escudo o la espada (world/shield.js)
       job.ok = !!arm; if (!arm) return;
       const store = w.get(w.get(e, 'Home').storage, 'Inventory'); job.weapon = arm.what;
-      for (const [k, n] of Object.entries(arm.cost)) take(store, k, n);     // lo toma del almacén
+      job.arm = arm; if (arm.leaf) ctx.w.get(arm.at, 'Structure').n -= arm.leaf; for (const [k, n] of Object.entries(arm.cost)) take(store, k, n);     // lo toma del almacén
       job.on = arm.at; job.ok = goFront(ctx, e, arm.at);
-      job.left = 150; job.label = arm.what === 'escudo' ? 'Haciendo un escudo de madera y cuero' : `Haciendo una ${arm.what}`;
+      job.left = 150; job.label = arm.label ? arm.label : arm.what === 'escudo' ? 'Haciendo un escudo de madera y cuero' : `Haciendo una ${arm.what}`;
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       if (ctx.w.has(job.on, 'Position')) { const p = ctx.w.get(e, 'Position'); p.dir = 'side'; p.face = Math.sign(ctx.w.get(job.on, 'Position').x - p.x) || p.face; }
-      job.act = job.weapon === 'lanza' ? 'knife' : 'hammer'; if (job.weapon === 'espada' && job.left % 30 === 0) burst(...posF(ctx.w, e), 'spark', ctx.rng);
+      job.act = job.arm?.make ?? (job.weapon === 'lanza' ? 'knife' : 'hammer'); if ((job.weapon === 'espada' || job.arm?.spark) && job.left % 30 === 0) burst(...posF(ctx.w, e), 'spark', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
-      const s = ctx.w.get(e, 'Soldier'); if (s) { if (job.weapon === 'escudo') s.shield = SHIELD.lasts; else s.weapon = job.weapon; }
+      const s = ctx.w.get(e, 'Soldier'); if (s) { if (job.weapon === 'escudo') s.shield = SHIELD.lasts; else { if (RACE_ARMS[job.weapon]?.bolts) s.bolts = RACE_ARMS[job.weapon].bolts; if (RACE_ARMS[job.weapon] && !s.weapon) feel(ctx.w, e, 'orgullo', `se hizo su propia arma: ${RACE_ARMS[job.weapon].name}`, ctx.tick, 400); s.weapon = job.weapon; } job.arm = null; }
       return 'DONE';
+    },
+    end(ctx, e, job) {                                              // si lo interrumpen, devuelve lo que tomó
+      const A = job.arm, st = ctx.w.get(ctx.w.get(e, 'Home')?.storage, 'Inventory'); job.arm = null; if (!A || !st) return; for (const [k, n] of Object.entries(A.cost)) put(st, k, n);
+      if (A.leaf && ctx.w.has(A.at, 'Structure')) ctx.w.get(A.at, 'Structure').n += A.leaf;
     },
   },
 

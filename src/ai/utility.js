@@ -89,6 +89,7 @@ import { dwarfScores } from './jobs/dwarf-jobs.js?v=672';
 import { iceScores } from './jobs/ice-jobs.js?v=672';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
 import { envoyScores } from './jobs/envoy-jobs.js';
+import { armyScores } from './jobs/army-jobs.js?v=672';
 import { warScores } from './jobs/war-jobs.js';
 import { sparingScores } from '../world/envoy.js?v=672';
 import { dryScore } from '../world/drying.js?v=672';
@@ -725,8 +726,8 @@ export function think(ctx, e) {
     applyWhims(scores, e, ctx.tick, ctx.rng);
     if (brain.mem && (ctx.tick + e) % 5 === 0) tidyMemory(brain, ctx.tick);
   }
-  const rawRepel = scores.Repel ?? 0;
-  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
+  const rawRepel = scores.Repel ?? 0, rawArmy = { Defend: scores.Defend ?? 0, Watch: scores.Watch ?? 0, Patrol: scores.Patrol ?? 0 };
+  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); armyScores(ctx, e, scores, rawArmy); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { sparingScores(ctx, scores); tradeScores(ctx, e, scores); envoyScores(ctx, e, scores); warScores(ctx, e, scores, { Repel: rawRepel }); }   // el que salió a comerciar o a llevar un recado, y el que lo atiende (ai/jobs/trade-jobs.js y envoy-jobs.js)
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)

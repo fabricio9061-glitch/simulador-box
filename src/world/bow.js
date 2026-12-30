@@ -98,8 +98,8 @@ export function aim(ctx, e, job, x, y, hit) {
   job.act = 'bow'; job.aimAt = tick; job.shot = { at: tick + DRAW, hit, x, y, tile: Math.floor(y) * grid.w + Math.floor(x) }; job.tile = job.shot.tile;
 }
 // Un paso del tiro: null mientras vuela; al llegar, true si le dio y false si no. tx, ty: dónde está el blanco ahora.
-export function shotLands(ctx, e, job, tx, ty) {
-  const { w, grid, tick, rng } = ctx, S = job.shot, b = w.get(e, 'Bow'), p = w.get(e, 'Position');
+export function shotLands(ctx, e, job, tx, ty, bolts = null) {   // bolts: los virotes del ballestero (race-strike.js), que no lleva arco
+  const { w, grid, tick, rng } = ctx, S = job.shot, b = bolts ?? w.get(e, 'Bow'), p = w.get(e, 'Position');
   if (tick < S.at) { S.x = tx; S.y = ty; p.face = tx > p.x ? 1 : -1; return null; }
   if (!S.land) {
     if (!b || b.arrows <= 0) { job.shot = null; job.act = null; return false; }
@@ -109,7 +109,7 @@ export function shotLands(ctx, e, job, tx, ty) {
     const x0 = p.x + p.face * 0.35, y0 = p.y - 0.45, T = Math.max(2, Math.round(Math.hypot(x - x0, y - y0) / SPEED));
     (grid.arrows ??= []).push({ x0, y0, x1: x, y1: y, at: tick, T, miss: !S.hit, until: tick + T + (S.hit ? 0 : STUCK) }); if (grid.arrows.length > (grid.arena ? 400 : 60)) grid.arrows.shift();
     S.land = tick + T; floatText(p.x, p.y - 1, '¡Fsss!');
-    if (b.uses <= 0) w.remove(e, 'Bow');                                  // se cortó la cuerda o se partió la madera
+    if (b.uses <= 0 && !bolts) w.remove(e, 'Bow');                                  // se cortó la cuerda o se partió la madera
   }
   if (tick < S.land) return null;
   job.shot = null; job.act = null; if (S.hit) { burst(tx, ty - 0.2, 'dust', rng); job.stuckIn = (job.stuckIn ?? 0) + 1; }

@@ -11,11 +11,12 @@ import { muzzleOf } from '../ai/reach.js';
 import { halfLong } from './bodies-apart.js';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
+import { RACE_ARMS } from '../data/race-arms.js?v=672';
 
 // El gesto con un arma (render/entity-render.js lo lee en brain.strike): cuánto dura, en ticks, y en qué tick llega. Con el puño, brain.swing (world/brawl.js).
 export const STRIKE = 10;
-const LANDS = { thrust: 6, chop: 7, fists: 4 };
-const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68 };                     // hasta dónde llega desde el medio del cuerpo, en casillas (medido en los dibujos)
+const LANDS = { thrust: 6, chop: 7, fists: 4, club: 7, sweep: 7 };
+const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68, club: 0.52, sweep: 0.7 };                     // hasta dónde llega desde el medio del cuerpo, en casillas (medido en los dibujos)
 const SMALL = { dragon: 0.8, polar: 0.46, seal: 0.36, seaotter: 0.3, jaguar: 0.42, anteater: 0.4, caiman: 0.55, sloth: 0.2, turtle: 0.28 };
 const ROWS = [0, 0.48, -0.48];
 const isE = x => typeof x === 'number';
@@ -26,6 +27,7 @@ const half = (w, x) => isE(x) ? halfLong(w, x) : (SMALL[x.k] ?? 0.18) * (x.young
 // Con qué pega una persona: 'thrust' (lanza), 'chop' (espada, hacha o pico) o 'fists'.
 export function armKind(w, e) {
   const s = w.get(e, 'Soldier');
+  if (RACE_ARMS[s?.weapon]) return RACE_ARMS[s.weapon].arm;
   if (s?.weapon) return s.weapon === 'lanza' ? 'thrust' : 'chop';
   return (w.get(e, 'Spear')?.uses ?? 0) > 0 ? 'thrust' : w.get(e, 'Tool') || (w.get(e, 'Knife')?.uses ?? 0) > 0 ? 'chop' : 'fists';
 }
