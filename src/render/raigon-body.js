@@ -16,7 +16,7 @@ const tuftOf = (C, x, y, r, k, far) => { flesh([[x - r * 0.5 * k, y + 0.4 * k, r
 
 // ---- los brazos y las piernas ----
 function fingers(P, x, y, a, near, spread) {                                  // cinco raíces largas, cada una con su vuelta
-  const C = P.col, k = P.k ?? 1, c = near ? C.bark : C.farBark, h = near ? C.barkHi : C.farBark, b = near ? 0 : -0.5;
+  const C = P.col, k = P.k ?? 1, c = near ? C.bark : C.farBark, h = near ? C.barkHi : C.farBark, b = 0;                    // en limb, solo enteros: con medio tono no encuentra el color
   for (const [o, l, q] of [[-0.62, 10, 1], [-0.3, 13.4, -1], [0.02, 14.6, 1], [0.34, 12, -1], [0.8, 8, 1]]) { const f = a + o * spread, mx = x + Math.cos(f) * l * 0.5 * k, my = y + Math.sin(f) * l * 0.5 * k, g = f + q * 0.34; limb(x, y, mx, my, 2.9 * k, 2.1 * k, o < 0.1 ? h : c, b); limb(mx, my, mx + Math.cos(g) * l * 0.5 * k, my + Math.sin(g) * l * 0.5 * k, 2 * k, 0.8 * k, c, b); }
   voval(x, y, 3.6 * k, 3.3 * k, wood(C, near), { seam: near });
 }
@@ -32,13 +32,13 @@ function barkArm(P, L, J, near, hx, hy, kx, ky, ex, ey, fx, fy) {
 const leafAt = (C, x, y, a, k, hi) => { limb(x, y, x + Math.cos(a) * 2.6 * k, y + Math.sin(a) * 2.6 * k, 2.4 * k, 1.8 * k, hi ? C.leafHi : C.leaf, 0); limb(x + Math.cos(a) * 2.6 * k, y + Math.sin(a) * 2.6 * k, x + Math.cos(a) * 4.8 * k, y + Math.sin(a) * 4.8 * k, 1.6 * k, 0.8 * k, C.leafHi, 0); };
 // El otro brazo todavía es de elfo hasta la muñeca, flaco y largo; la mano ya no.
 function elfArm(P, L, J, near, hx, hy, kx, ky, ex, ey, fx, fy) {
-  const C = P.col, k = P.k ?? 1, a = L.hand ?? Math.atan2(fy - ey, fx - ex), c = { base: C.farSkin }; fingers(P, ex + Math.cos(a) * 2 * k, ey + Math.sin(a) * 2 * k, a, false, L.open || L.hand != null ? 1 : 0.62);
-  flesh([[hx, hy, 5 * k], [lerp(hx, kx, 0.5), lerp(hy, ky, 0.5), 3.9 * k], [kx, ky, 3.2 * k]], c, { bias: -0.4, fur: SKIN }); flesh([[kx, ky, 3.2 * k], [lerp(kx, ex, 0.4), lerp(ky, ey, 0.4), 3.5 * k], [ex, ey, 2.8 * k]], c, { bias: -0.4, fur: SKIN });
+  const C = P.col, k = P.k ?? 1, a = L.hand ?? Math.atan2(fy - ey, fx - ex), c = { base: C.farSkin, belly: C.skinLow }; fingers(P, ex + Math.cos(a) * 2 * k, ey + Math.sin(a) * 2 * k, a, false, L.open || L.hand != null ? 1 : 0.62);
+  flesh([[hx, hy, 5 * k], [lerp(hx, kx, 0.5), lerp(hy, ky, 0.5), 3.9 * k], [kx, ky, 3.2 * k]], c, { bias: -0.1, fur: SKIN }); flesh([[kx, ky, 3.2 * k], [lerp(kx, ex, 0.4), lerp(ky, ey, 0.4), 3.5 * k], [ex, ey, 2.8 * k]], c, { bias: -0.1, fur: SKIN });
   flesh([[lerp(kx, ex, 0.6), lerp(ky, ey, 0.6), 3.5 * k], [ex, ey, 3.3 * k]], wood(C, false), { bias: -0.4, fur: BARK }); limb(lerp(hx, kx, 0.35), lerp(hy, ky, 0.35), lerp(kx, ex, 0.5), lerp(ky, ey, 0.5), 1.4 * k, 0.8 * k, C.farBark, 0);
 }
 function leg(P, L, J, near, hx, hy, kx, ky, ex, ey, fx, fy) {
   const C = P.col, k = P.k ?? 1, b = near ? 0 : -0.5, W = wood(C, near), up = Math.min(1, (L.lift ?? 0) / 3), Y = fy - 1 * k, c = near ? C.bark : C.farBark;
-  for (const [d, l, q] of [[-1, 9, 0.2], [-0.55, 6, 0.9], [1, 11, 0.1], [0.62, 7.4, 0.9]]) { const X = fx + d * 3 * k, E = fx + d * l * k, dy = up * 2.6 * k; limb(X, Y - 3 * k, (X + E) / 2, Y - (1.6 - q) * k + dy * 0.4, 3.4 * k, 2.4 * k, c, b); limb((X + E) / 2, Y - (1.6 - q) * k + dy * 0.4, E, Y + (q + 0.3) * k + dy, 2.2 * k, 0.9 * k, c, b); }   // el pie: raíces abiertas, que cuelgan cuando lo levanta
+  for (const [d, l, q] of [[-1, 9, 0.2], [-0.55, 6, 0.9], [1, 11, 0.1], [0.62, 7.4, 0.9]]) { const X = fx + d * 3 * k, E = fx + d * l * k, dy = up * 2.6 * k; limb(X, Y - 3 * k, (X + E) / 2, Y - (1.6 - q) * k + dy * 0.4, 3.4 * k, 2.4 * k, c, 0); limb((X + E) / 2, Y - (1.6 - q) * k + dy * 0.4, E, Y + (q + 0.3) * k + dy, 2.2 * k, 0.9 * k, c, 0); }   // el pie: raíces abiertas, que cuelgan cuando lo levanta
   flesh([[hx, hy, 6 * k], [lerp(hx, kx, 0.5), lerp(hy, ky, 0.5), 5 * k], [kx, ky, 4.2 * k]], W, { bias: b, fur: BARK, u: 9, seam: near });
   flesh([[kx, ky, 4.2 * k], [lerp(kx, ex, 0.5), lerp(ky, ey, 0.5), 4 * k], [fx, fy - 4 * k, 4.6 * k], [fx, fy - 2.4 * k, 5 * k]], W, { bias: b, fur: BARK, u: 20, seam: near });
   if (near) { cracks(C, hx, hy, kx, ky, 5 * k, k, 3, 3); cracks(C, kx, ky, fx, fy - 2 * k, 4 * k, k, 3, 4); flesh([[fx - 2.6 * k, fy - 4.6 * k, 1.8 * k], [fx + 0.6 * k, fy - 5.4 * k, 1.5 * k]], { base: C.moss, back: C.mossHi }, { fur: MOSS }); }
@@ -95,6 +95,6 @@ export const raigonDef = ({ legs, pal }) => ({
   tail: { root: [-2, 0], n: 1, len: 0.4, w: [1, 1], rest: [2.2, 2.2], k: 12, grav: 10, col: (i, n, c) => c.back },
   pose: POSE, head, under: crown, over, neckCol: { bellyAt: 0.8 },
   pal: skin => { const s = mix(skin, '#a8b478', 0.24), b = mix('#6f5038', skin, 0.08); return pal(b, { back: shade(b, 1.18), belly: shade(b, 0.82), bellyAt: 0.5, limb: b, limb2: b, far: shade(b, 0.62), paw: b, farPaw: shade(b, 0.6),
-    skin: s, skinHi: mix(s, '#fff0d0', 0.25), skinLow: shade(s, 0.76), farSkin: shade(s, 0.7), bark: b, barkHi: shade(b, 1.28), barkLow: shade(b, 0.72), farBark: shade(b, 0.62), crack: '#2e2018', moss: '#6d8a3a', mossHi: '#94ae50', leaf: '#4a8240', leafHi: '#7fb04a', leafLow: '#2f6038', leafDeep: '#234a30',
+    skin: s, skinHi: mix(s, '#fff0d0', 0.25), skinLow: shade(s, 0.76), farSkin: shade(s, 0.86), bark: b, barkHi: shade(b, 1.28), barkLow: shade(b, 0.72), farBark: shade(b, 0.74), crack: '#2e2018', moss: '#6d8a3a', mossHi: '#94ae50', leaf: '#4a8240', leafHi: '#7fb04a', leafLow: '#2f6038', leafDeep: '#234a30',
     rag: '#5f7a34', ragHi: '#86963e', ragLow: '#4a5c2c', vine: '#3f6632', shelf: '#c08a4c', shelfHi: '#ecd2a0', sap: '#f08ad0', sapHot: '#ffc0ea', sapLow: '#a84a88', thorn: '#e0d4a4', iris: '#b6f05a', rim: shade(b, 0.28) }); },
 });

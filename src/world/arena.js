@@ -280,6 +280,7 @@ export function* arenaParts(w, grid, rng, tick) {
   for (const f of A.list) {
     if (f.dead) continue;
     const hp = hpOf(w, f); if (hp <= 0) { fall(ctx, f); continue; }
+    { const h = f.c ?? w.get(f.e, 'Brain'); if (h?.silk?.until <= tick) h.silk = undefined; }   // la tela de Aracne o las raíces del Raigón se sueltan solas, aunque el que las puso ya esté muerto
     f.hp = hp; if (f.dose > 0 && !A.over) { const v = Math.min(f.dose, 0.05); f.dose -= v; if (hurt(ctx, f, v, f.poisoner)) continue; }
     if (!A.over && gasps(ctx, f, KIT)) continue;
     live.push(f);
