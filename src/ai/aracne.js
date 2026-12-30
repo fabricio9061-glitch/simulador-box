@@ -8,16 +8,16 @@
 // · Acorralada o al ver que entran en su lugar, se para en las patas de atrás, levanta las cuatro de adelante y muestra los colmillos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=686';
-import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=686';
+import { morphTick } from '../world/mutagen.js?v=687';
+import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=687';
 import { hooks } from '../world/mad.js';
 import { die, adopt } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=686';
-import { foeHitting } from './struck.js?v=686';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=686';
-import { afloat, inWater } from './mutant-swim.js?v=686';
+import { scare } from './coloso.js?v=687';
+import { foeHitting } from './struck.js?v=687';
+import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=687';
+import { afloat, inWater } from './mutant-swim.js?v=687';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
