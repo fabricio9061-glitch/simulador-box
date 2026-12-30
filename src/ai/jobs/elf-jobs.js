@@ -9,20 +9,20 @@ import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
-import { isElf } from '../../data/races.js?v=672';
+import { isElf } from '../../data/races.js?v=673';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { boaBough, strong } from '../../world/boughs.js';
 import { plantSpot, plantTree } from '../../world/trees.js';
-import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=672';
-import { TOWN_LABEL, TOWN_PLANT } from '../../data/race-town.js?v=672';
-import { loreScores } from './lore-jobs.js?v=672';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=673';
+import { TOWN_LABEL, TOWN_PLANT } from '../../data/race-town.js?v=673';
+import { loreScores } from './lore-jobs.js?v=673';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=672';
-import { storeOf } from '../../world/alien-folk.js?v=672';
-import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=672';
+import { SAME } from './alien-jobs.js?v=673';
+import { storeOf } from '../../world/alien-folk.js?v=673';
+import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=673';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -35,7 +35,7 @@ const by = (ctx, e, o, r = 2.8) => gap(ctx.w.get(e, 'Position'), ctx.w.get(o, 'P
 const mother = ctx => ctx.village.storage;
 const thirsty = (w, v) => mineOf(w, v).filter(s => wantsWater(w.get(s, 'Structure')));
 const mid = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.5 });
-const WILD = new Set(['atomo', 'coloso', 'bigfoot', 'wolf', 'bear', 'lion', 'boar', 'gorilla', 'elephant', 'ratel']);
+const WILD = new Set(['sobek', 'atomo', 'coloso', 'bigfoot', 'wolf', 'bear', 'lion', 'boar', 'gorilla', 'elephant', 'ratel']);
 
 const STILL = new Set([...SAME, 'PlantOrchard', 'Honey']);
 export function elfScores(ctx, e, S) {

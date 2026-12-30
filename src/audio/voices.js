@@ -161,6 +161,10 @@ const V = {
     call: (I, r) => growl(I, r, 32, 1.4, 0.7), happy: (I, r) => growl(I, r, 30, 1.6, 0.6), alarm: (I, r) => growl(I, r, 48, 1.2, 0.9, { roar: 0.6, open: 0.35 }), angry: (I, r) => growl(I, r, 44, 1.6, 0.92, { roar: 0.8, open: 0.45 }), hurt: (I, r) => growl(I, r, 62, 0.8, 0.9, { roar: 0.6, open: 0.3 }), sleep: (I, r) => breathOf(I, r, 2, 220),
     crow: (I, r) => mix([[0, growl(I, r, 40, 2.4, 0.95, { roar: 0.95, open: 0.5 })], [0.25, growl(I, r, 58, 1.8, 0.8, { roar: 0.7, open: 0.4 }), 0.5]]),
   },
+  sobek: {                                                                // el bramido del cocodrilo: tan grave que hace saltar el agua, con el borboteo adentro
+    call: (I, r) => growl(I, r, 26, 1.8, 0.8), happy: (I, r) => growl(I, r, 24, 1.6, 0.6), alarm: (I, r) => hiss({ dur: 1.2, amp: spread(1.2, [0, 1, 0.8, 0.3, 0]), bands: [[430, 0.8, 1], [1500, 0.9, 0.5]], brown: 0.4 }, r), hurt: (I, r) => growl(I, r, 58, 0.8, 0.9, { roar: 0.6, open: 0.3 }), sleep: (I, r) => breathOf(I, r, 2.4, 200),
+    crow: (I, r) => mix([[0, growl(I, r, 30, 2.8, 0.98, { roar: 0.7, open: 0.3 })], [0.1, growl(I, r, 44, 2.2, 0.8, { roar: 0.9, open: 0.4 }), 0.5]]), angry: (I, r) => mix([[0, growl(I, r, 38, 1.6, 0.95, { roar: 0.8, open: 0.4 })], [0, hiss({ dur: 1, amp: env(1, 0.05, 0.7), bands: [[700, 0.9, 1]] }, r), 0.4]]),
+  },
   atomo: {                                                                // un chistido de reptil adentro de un rugido; el aliento, un soplete agudo
     call: (I, r) => hiss({ dur: 1.1, amp: spread(1.1, [0, 0.7, 1, 0.4, 0]), bands: [[520, 0.7, 1], [1900, 0.9, 0.4]], brown: 0.4 }, r), alarm: (I, r) => growl(I, r, 66, 1, 0.9, { roar: 0.7, open: 0.4 }), hurt: (I, r) => growl(I, r, 84, 0.8, 0.9, { roar: 0.6, open: 0.3 }), sleep: (I, r) => breathOf(I, r, 2.1, 260),
     crow: (I, r) => mix([[0, growl(I, r, 52, 2.2, 0.95, { roar: 0.95, open: 0.6 })], [0.05, hiss({ dur: 2, amp: spread(2, [0, 1, 0.8, 0.5, 0]), bands: [[1300, 1.2, 1], [2900, 1, 0.5]] }, r), 0.55]]),
