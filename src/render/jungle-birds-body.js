@@ -4,9 +4,9 @@
 // · Tucán: negro, garganta blanca, ojo con aro celeste y el pico enorme naranja con la punta negra. Tira la fruta para arriba y
 //   la ataja con la cabeza echada atrás.
 // · En el hueco del árbol (la hembra que empolla, los pichones) se ve solo la cabeza asomada: el tronco tapa el resto.
-import { leg2, birdHead, foldWing, perched, turning, FLY, flyBody } from './avian.js?v=732';
-import { snout, shade, voval } from './body.js?v=732';
-import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=732';
+import { leg2, birdHead, foldWing, perched, turning, FLY, flyBody } from './avian.js?v=733';
+import { snout, shade, voval } from './body.js?v=733';
+import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=733';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const PERCH = {
@@ -35,13 +35,15 @@ const TOUCAN_P = {
     extra: (B, P, x, y, a) => bill(x, y, a, B) }),
   over: (B, P) => { const [x, y] = B.spine[3]; voval((B.nb?.[0] ?? x) + 0.7, (B.nb?.[1] ?? y) + 1.2, 1.9, 2.2, { base: '#f4ecd8', belly: '#f0c878' }); foldWing(B, P); },
 };
+// Con calor se le pone más rojo: le manda sangre para enfriarse, como un radiador (Tattersall y otros, Science 2009); con frío lo guarda en el lomo.
 // El pico del tucán: alto en la base, curvo, liviano, con el filo de luz arriba y la mancha negra en la punta.
 function bill(x, y, a, B) {
   const c = Math.cos(a), s = Math.sin(a), f = c < 0 ? -1 : 1, at = (u, v) => [Math.round(x + c * (2.1 + u) - s * v * f), Math.round(y + 0.3 + s * (2.1 + u) + c * v * f)];
   for (let u = 0; u <= 7.4; u += 0.5) {
     const h = 1.7 * (1 - (u / 8.6) ** 2), drop = u > 4 ? (u - 4) ** 2 * 0.09 : 0;
-    for (let v = -h; v <= h; v += 0.5) { const [X, Y] = at(u, v + drop); px(X, Y, u < 0.6 ? '#201a1c' : u > 5.6 ? '#241c20' : v < -h * 0.45 ? '#ffc04a' : v > h * 0.45 ? '#d85a1c' : '#f58a24'); }
+    for (let v = -h; v <= h; v += 0.5) { const [X, Y] = at(u, v + drop); px(X, Y, u < 0.6 ? '#201a1c' : u > 5.6 ? '#241c20' : v < -h * 0.45 ? (B.warm ? '#ffa03c' : '#ffc04a') : v > h * 0.45 ? '#d85a1c' : B.warm > 1 ? '#f0641c' : '#f58a24'); }
   }
+  if (B.gape > 0.2) for (let u = 1; u <= 5; u++) { const [X, Y] = at(u, 1.7 + (B.gape > 0.6 ? 0.8 : 0)); px(X, Y, u < 4 ? '#7a2420' : '#d85a1c'); }   // jadeando: el pico entreabierto
   const [ex, ey] = [Math.round(x + 0.4 * f), Math.round(y - 0.5)];
   px(ex - 1, ey, '#5ab4e8'); px(ex + 1, ey, '#5ab4e8'); px(ex, ey - 1, '#5ab4e8'); px(ex, ey + 1, '#3a86c4'); px(ex, ey, B.shut ? '#5ab4e8' : '#141018');
 }

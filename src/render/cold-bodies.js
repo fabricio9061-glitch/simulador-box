@@ -1,15 +1,16 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=732';
-import { babyScaled } from './young.js?v=732';
-import { deadDef } from './beasts.js?v=732';
-import { lookOf } from './bodies.js?v=732';
+import { birdWeather } from './avian.js?v=733';
+import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=733';
+import { babyScaled } from './young.js?v=733';
+import { deadDef } from './beasts.js?v=733';
+import { lookOf } from './bodies.js?v=733';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=732';
-import { foePoints, nowTick } from './jaguar-acts.js?v=732';
-import { flesh, limb, voval } from './flesh.js?v=732';
-import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=732';
-import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=732';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=733';
+import { foePoints, nowTick } from './jaguar-acts.js?v=733';
+import { flesh, limb, voval } from './flesh.js?v=733';
+import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=733';
+import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=733';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
@@ -114,7 +115,9 @@ export function penguinBody(c, s, t, o) {
   const flap = cry || c.s === 'flee' ? Math.round(Math.sin(t * 9) * 2) : !moving && now(s, 'fl', t, 12, 30, 1) >= 0 ? Math.round(Math.sin(t * 20) * 2) : 0, br = Math.round(Math.sin(t * 1.8 + s.q * 6)) * 0.3;
   s.bw = (s.bw ?? 0) + ((bow ? 1 : 0) - (s.bw ?? 0)) * Math.min(1, s.dt * 6); const b = Math.round(s.bw * 5) / 5, nod = b > 0.6 ? Math.round(Math.sin(t * 5)) : 0;
   const st = Math.round(w * 2), turn = s.att?.behind ? -1 : preen ? -0.6 : 0;
-  const key = [slide ? 1 : 0, sit ? 1 : 0, chick ? 1 : 0, sleep ? 1 : 0, cry ? 1 : 0, beg ? 1 : 0, shut ? 1 : 0, preen ? 1 : 0, flap, br, b, nod, st, turn, c.stone ? 1 : 0].join();
+  // con calor separa las aletas y se le ponen rosadas por la sangre, y jadea (penguinworld.com, «Thermoregulation»); con frío las pega y hunde la cabeza
+  const air = birdWeather(c, s, t), calm = !moving && !cry && !bow && !sleep && !preen, out = calm || moving ? air.hot : 0, gasp = calm && air.pant > 0.6 ? 2 : calm && air.pant ? 1 : 0, sunk = calm && !s.att ? Math.min(2, air.puff) : 0, fat = air.puff * 0.25;
+  const key = [out, gasp, sunk, fat, slide ? 1 : 0, sit ? 1 : 0, chick ? 1 : 0, sleep ? 1 : 0, cry ? 1 : 0, beg ? 1 : 0, shut ? 1 : 0, preen ? 1 : 0, flap, br, b, nod, st, turn, c.stone ? 1 : 0].join();
   const W = 34, H = 32, G = 29, cx = 15, K = P_COL;
   const img = bake(s, key, W, H, () => {
     if (slide) {                                                          // de panza por la nieve, empujando con las patas y las aletas
@@ -125,30 +128,30 @@ export function penguinBody(c, s, t, o) {
     if (chick) {
       const d = sit ? 1 : 0;
       if (!sit) { R(cx - 3 + (st > 0 ? 1 : 0), G - 1, 3, 1, '#6a6460'); R(cx + 1 - (st > 0 ? 1 : 0), G - 1, 3, 1, '#7c7670'); }
-      flesh([[cx, G - 5 + d, 4.6], [cx + 0.3, G - 10 + d - br, 4]], { base: DOWN.base, back: DOWN.back, belly: DOWN.belly }, { fur: { n: 0.4, e: 0.8, s: 1.5 } });
+      flesh([[cx, G - 5 + d, 4.6 + fat], [cx + 0.3, G - 10 + d - br, 4 + fat]], { base: DOWN.base, back: DOWN.back, belly: DOWN.belly }, { fur: { n: 0.4, e: 0.8, s: 1.5 } });
       voval(cx + 1.8, G - 7 + d, 2.4, 3.6, DOWN.belly);
-      limb(cx - 1, G - 11 + d, cx - 3 - flap * 0.6 + (beg ? -1.5 : 0), G - 6 + d - Math.abs(flap) - (beg ? 2 : 0), 3, 2, DOWN.back);
-      const hx = cx + (sleep ? 1.6 : 0.8), hy = G - 15.5 + d + (sleep ? 1.6 : 0), up = beg || cry; voval(hx, hy, 3.2, 2.9, { base: DOWN.head, back: '#4c545e' }, { seam: true }); voval(hx + 1, hy + 0.6, 1.7, 1.6, DOWN.face);
+      limb(cx - 1, G - 11 + d, cx - 3 - flap * 0.6 + (beg ? -1.5 : 0) - out, G - 6 + d - Math.abs(flap) - (beg ? 2 : 0), 3, 2, DOWN.back);
+      const hx = cx + (sleep ? 1.6 : 0.8), hy = G - 15.5 + d + (sleep ? 1.6 : sunk * 0.7), up = beg || cry; voval(hx, hy, 3.2, 2.9, { base: DOWN.head, back: '#4c545e' }, { seam: true }); voval(hx + 1, hy + 0.6, 1.7, 1.6, DOWN.face);
       const X = Math.round(hx), Y = Math.round(hy); if (shut) R(X, Y, 2, 1, '#3a4048'); else px(X + 1, Y - (up ? 1 : 0), '#101318');
       if (up) line(X + 2, Y - 2, X + 4, Y - 5, DOWN.beak, 1); else line(X + 3, Y + 1, X + 5, Y + 1, DOWN.beak, 1); return;
     }
     const low = sit ? 4 : 0, lean = b * 3.4, f0 = st > 0 ? 1 : 0, f1 = st < 0 ? 1 : 0;
     if (!sit) { R(cx - 3 + f0, G - 1 - f0, 4, 1, K.footD); R(cx + f1, G - 1 - f1, 4, 1, K.foot); R(cx + 1, G - 2 - f1, 2, 1, K.foot); }
     line(cx - 4, G - 3 + (sit ? 1 : 0), cx - 6, G - 1, K.black, 2);       // la cola, como de escoba
-    const S = [[cx - 0.4, G - 5.6 + (sit ? 1.4 : 0), sit ? 5.2 : 4.3], [cx + lean * 0.35, G - 11 + low * 0.7 - br, 4.5], [cx + 0.6 + lean * 0.8, G - 16 + low + b, 3.1]];
+    const S = [[cx - 0.4, G - 5.6 + (sit ? 1.4 : 0), (sit ? 5.2 : 4.3) + fat], [cx + lean * 0.35, G - 11 + low * 0.7 - br, 4.5 + fat], [cx + 0.6 + lean * 0.8, G - 16 + low + b, 3.1]];
     flesh(S, { base: K.black, back: K.back }, { fur: { n: 0.12, e: 0, s: 2 } });
     flesh([[cx + 1.9, G - 5 + (sit ? 1.2 : 0), sit ? 3.2 : 2.8], [cx + 2.2 + lean * 0.35, G - 10.5 + low * 0.7 - br, 2.9], [cx + 2 + lean * 0.8, G - 14.6 + low + b, 1.7]], { base: K.white, back: K.white, belly: K.shade });   // la pechera
-    const sy = G - 14.6 + low + b, sx = cx - 0.8 + lean * 0.6; limb(sx, sy, sx - 1.8 - Math.abs(flap) * 1.4 - (cry ? 1.6 : 0), sy + 7.6 - Math.abs(flap) * 1.4 - (cry ? 1.6 : 0) - (sit ? 1.6 : 0), 3, 2, K.back);   // la aleta
-    const hx = cx + 1 + lean * 1.7 + (sleep ? 1 : 0) + turn, hy = G - 20.4 + low + b * 4.6 + nod + (sleep ? 2 : 0) + (preen ? 2.4 : 0);
-    headOf(hx, hy, turn < -0.5 ? -1 : 1, shut, cry ? 1 : bow || preen || sleep ? -b * 0.9 - (preen || sleep ? 0.7 : 0) : 0, K);
+    const sy = G - 14.6 + low + b, sx = cx - 0.8 + lean * 0.6; { const fx = sx - 1.8 - Math.abs(flap) * 1.4 - (cry ? 1.6 : 0) - out * 1.4 + sunk * 0.5, fy = sy + 7.6 - Math.abs(flap) * 1.4 - (cry ? 1.6 : 0) - (sit ? 1.6 : 0) - out * 0.7; limb(sx, sy, fx, fy, 3, 2, K.back); if (out > 1) line(sx - 1, sy + 3, fx + 0.6, fy - 0.6, '#b8787c', 1); }   // la aleta
+    const hx = cx + 1 + lean * 1.7 + (sleep ? 1 : 0) + turn, hy = G - 20.4 + low + b * 4.6 + nod + (sleep ? 2 : 0) + (preen ? 2.4 : 0) + sunk * 0.8;
+    headOf(hx, hy, turn < -0.5 ? -1 : 1, shut || sunk > 1 && Math.sin(t * 0.7 + s.q * 6) > 0, cry ? 1 : bow || preen || sleep ? -b * 0.9 - (preen || sleep ? 0.7 : 0) : 0, K, gasp);
     if (c.stone) { const X = Math.round(hx + 6), Y = Math.round(hy + 1); R(X, Y, 2, 2, '#8d8f94'); px(X, Y, '#c2c4c8'); }
   }, chick ? DOWN.rim : K.rim);
   return { img, ax: cx, ay: G, tilt: slide || sit ? 0 : Math.round(w * 9) / 90 };                                       // el bamboleo al caminar
 }
 // up: 1 el pico al cielo, -1 para abajo.
-function headOf(x, y, dir, shut, up, K) {
+function headOf(x, y, dir, shut, up, K, gasp = 0) {
   const X = Math.round(x), Y = Math.round(y), a = up > 0 ? -1.15 : -up * 0.9, bx = x + dir * 2.4 * Math.cos(a), by = y + 0.6 + 2.2 * Math.sin(a);
-  limb(bx, by, bx + dir * 3.4 * Math.cos(a), by + 3.4 * Math.sin(a), 2, 1, K.beak);
+  limb(bx, by, bx + dir * 3.4 * Math.cos(a), by + 3.4 * Math.sin(a), 2, 1, K.beak); if (gasp) { px(Math.round(bx + dir), Math.round(by + 1), '#8a3a3a'); line(bx, by + 1 + gasp * 0.5, bx + dir * 2.4, by + 1.2 + gasp, '#c4601c', 1); }
   voval(x, y, 3.1, 2.8, { base: K.black, back: K.back }, { seam: true });
   px(X + dir, Y - 2, K.white); px(X, Y - 2, K.white); px(X - dir, Y - 2, K.white); px(X + dir, Y - 1, K.white);        // la vincha blanca, de ojo a ojo
   if (shut) R(X + (dir > 0 ? 0 : -1), Y, 2, 1, '#5a6470'); else px(X + dir, Y, '#0a0c10');

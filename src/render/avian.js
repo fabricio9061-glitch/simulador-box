@@ -6,11 +6,11 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { eyeInk } from './hurt-now.js?v=732';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=732';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=732';
-import { flesh } from './flesh.js?v=732';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=732';
+import { eyeInk } from './hurt-now.js?v=733';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=733';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=733';
+import { flesh } from './flesh.js?v=733';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=733';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 export const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -30,10 +30,22 @@ export function birdHead(o) {
     o.extra?.(B, P, x, y, a);
   };
 }
+// ---- el frío y el calor en el cuerpo ---- (lo que siente, c.cal, lo lleva world/body-heat.js) Con frío se esponjan (el aire entre las plumas abriga), esconden una pata
+// entre las plumas y meten el pico en el lomo; con calor aprietan las plumas, despegan y dejan caer las alas, y abren el pico con la garganta temblando
+// (Stanford Birds, «Temperature Regulation and Behavior»). Va de a poco. Devuelve { puff, hot } de 0 a 3 y pant, lo abierto del pico en este momento.
+const CALM = { puff: 0, hot: 0, pant: 0 };
+export function birdWeather(c, s, t) {
+  const v = c.dead || c.mad?.z || c.tox ? 0 : c.cal ?? 0, k = Math.min(1, s.dt * 0.8), to = (v, a) => clamp((v - a) / 0.45, 0, 1); if (!v && !s.wp && !s.wh) return CALM;
+  s.wp = (s.wp ?? to(-v, 0.1)) + (to(-v, 0.1) - (s.wp ?? 0)) * k; s.wh = (s.wh ?? to(v, 0.12)) + (to(v, 0.12) - (s.wh ?? 0)) * k; if (s.wp < 0.01) s.wp = 0; if (s.wh < 0.01) s.wh = 0;
+  const puff = Math.ceil(s.wp * 3 - 0.2), hot = Math.ceil(s.wh * 3 - 0.2);
+  return { puff, hot, pant: hot ? 0.35 + hot * 0.1 + (Math.sin(t * 15 + s.q * 6) > 0 ? 0.25 : 0) : 0 };
+}
+// El mismo cuerpo, más gordo de plumas: los radios crecen y las patas quedan medio tapadas.
+const fatOf = (P, s, n) => { if (!n) return P; const m = (s.fat ??= []), f = P.r[2] * 0.09 * n; if (m[n]?.of !== P) m[n] = { of: P, P: { ...P, r: P.r.map(v => v + f), neckR: P.neckR + f * 0.8 } }; return m[n].P; };
 export function foldWing(B, P) {                                                // el ala plegada sobre el flanco, las puntas pasando la cola
   const [x0, y0] = B.spine[3], [x1, y1] = B.spine[0], r = P.r[2], f = B.fluff ?? 0, C = P.col;
   const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, o = P.wingOver ?? 2;
-  wingFold(x0 + ux * (P.wingIn ?? 0.6), y0 + uy * (P.wingIn ?? 0.6) - r * (P.wingUp ?? 0.18), x1 + ux * o, y1 + uy * o + (P.wingTip ?? 0), r * 0.78 + f, { cov: C.cov ?? C.wing, wing: C.wing, tip: C.wingTip ?? shade(C.wing, 0.7), spec: C.spec });
+  wingFold(x0 + ux * (P.wingIn ?? 0.6), y0 + uy * (P.wingIn ?? 0.6) - r * (P.wingUp ?? 0.18), x1 + ux * o - (B.droop ?? 0) * 0.5, y1 + uy * o + (P.wingTip ?? 0) + (B.droop ?? 0), r * 0.78 + f, { cov: C.cov ?? C.wing, wing: C.wing, tip: C.wingTip ?? shade(C.wing, 0.7), spec: C.spec });
 }
 // ala de costado en vuelo (el pato): sube y baja desde el hombro, la mano atrasada
 function sideWing(B, P, far) {
@@ -63,6 +75,7 @@ const DUCK = {
     back: { h: 0.62, f: 0.68, legs: 'paddle', head: [-0.5, -2.2], snout: 3.0 },   // mira para atrás
     preen: { h: 0.62, f: 0.68, legs: 'paddle', head: [-1.5, 0], snout: 2.4 },     // se acicala el lomo
     sleep: { h: 0.62, f: 0.64, legs: 'paddle', head: [-2.5, 0.3], snout: 2.8 },   // el pico escondido en el lomo
+    cold: { h: 0.85, f: 0.95, head: [-2.5, 0.3], snout: 2.8 },                      // parado en una pata, con el pico en el lomo
     sleepL: { h: 0.45, f: 0.48, legs: 'fold', head: [-2.5, 0.3], snout: 2.8 },
     brood: { h: 0.45, f: 0.5, legs: 'fold', head: [1.5, -2], snout: 0.1 },
     hurt: { h: 0.62, f: 0.55, head: [2, -2.4], snout: 0.1, tail: [-3.0, 3.1] },
@@ -113,6 +126,9 @@ export function duckBody(c, s, t, o) {
     mode = 'swim';
     if (!moving && !s.att) { if (now(s, 'preen', t, 6, 16, 2.4) >= 0) mode = 'preen'; else if (now(s, 'back', t, 3, 9, 1.3) >= 0) mode = 'back'; }
   }
+  const air = flying ? CALM : birdWeather(c, s, t), still = mode === 'swim' && !moving || mode === 'stand' || mode === 'back';
+  if (air.puff > 1 && still && !s.att) mode = c.land ? 'cold' : now(s, 'peek', t, 3, 9, 1.4) >= 0 ? 'swim' : 'sleep';   // helado: el pico en el lomo
+  const one = c.land && air.puff > 0 && (mode === 'cold' || mode === 'stand' || mode === 'back') && !moving;
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   if (flying) { s.fl = (s.fl ?? 0) + s.dt * 3.4; B.wing = Math.sin(s.fl * PI * 2); B.wingH = (B.wingH ?? 0) + ((-1.9 + (B.wing + 1) / 2 * 3.1) - (B.wingH ?? 0)) * Math.min(1, s.dt * 14); }
@@ -126,11 +142,11 @@ export function duckBody(c, s, t, o) {
   if (mode === 'preen') look = [0, Math.sin(t * 11) > 0 ? 0.6 : 0, 0];
   if (mode === 'swim' && now(s, 'wag', t, 5, 14, 0.35) >= 0) B.swish = Math.sin(t * 40) > 0 ? 0.5 : -0.5;
   const wet = !c.land && !flying;
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: c.land ? o?.slope ?? 0 : 0, look, gape: 0, tear: 0, wet: wet && mode !== 'dabble' }, s.dt);
-  B.shut = mode === 'sleep' || mode === 'sleepL' || blink(s, t, 2, 7);
+  stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: c.land ? o?.slope ?? 0 : 0, look, gape: mode === 'dabble' || mode === 'peck' ? 0 : air.pant, tear: 0, wet: wet && mode !== 'dabble' }, s.dt);
+  B.tuck = one ? 0 : null; B.droop = air.hot * 0.5; B.shut = (mode === 'sleep' || mode === 'sleepL') && !(air.puff > 1 && !['sleep', 'rest'].includes(c.s) && frac(t * 0.13 + s.q) < 0.5) || blink(s, t, 2, 7);
   const W = young ? 18 : 30, H = young ? 14 : 24, ox = W / 2, oy = young ? 12 : 20;
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (flying || B.hurt ? Math.round(B.wing * 4) + ',' + Math.round(B.wingH * 4) : '');
-  const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => P.over?.(B, P), under: () => P.under?.(B, P) }), P.col.rim);
+  const PF = fatOf(P, s, air.puff), key = bodyKey(B) + (B.shut ? 1 : 0) + mode + (one ? 'u' : '') + air.puff + ',' + air.hot + (flying || B.hurt ? Math.round(B.wing * 4) + ',' + Math.round(B.wingH * 4) : '');
+  const img = bake(s, key, W, H, () => paintBody(B, PF, ox, oy, { over: () => P.over?.(B, PF), under: () => P.under?.(B, PF) }), P.col.rim);
   if (flying) return { img, ax: ox, ay: oy };
   if (c.land) return { img, ax: ox, ay: oy };
   return { img, ax: ox, ay: oy - Math.round(young ? 1.5 : 2.5), water: true };   // en el agua: la línea del agua por la panza
@@ -178,11 +194,14 @@ export function perched(c, s, t, o, P0, COL, mode, extra) {
   if (!s.P) s.P = { ...P0, col: COL };
   const P = s.P, B = s.body, face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
-  stepBody(B, P, { mode, step: s.step, v: s.v * 32, slope: 0, look: extra?.look ?? [0, 0, 0], tear: extra?.tear ?? 0, gape: 0, perch: (extra?.low ?? 2) > 2 }, s.dt);
-  B.shut = blink(s, t, 2, 6); B.rouse = !!extra?.rouse;
+  const air = birdWeather(c, s, t), idle = !['eat', 'feed', 'toss', 'peck', 'walk', 'preen', 'sleep'].includes(mode) && s.v < 0.03, tuckUp = idle && air.puff > 0 && !s.att;
+  let pose; if (tuckUp) { const S0 = P.pose.stand, hide = air.puff > 1 && now(s, 'peek', t, 3, 9, 1.6) < 0; mode = hide ? 'cold' : mode; pose = hide ? P.pose.sleep ?? { ...S0, h: 0.9, f: S0.f * 0.95, head: [-1.4, 0.4], snout: 2.7 } : { ...S0, h: 1 - air.puff * 0.04, head: [S0.head[0] * 0.7, S0.head[1] + air.puff * 0.55] }; }   // la cabeza hundida entre las plumas; con mucho frío, el pico en el lomo
+  stepBody(B, P, { mode, pose, step: s.step, v: s.v * 32, slope: 0, look: tuckUp ? [0, 0, 0] : extra?.look ?? [0, 0, 0], tear: extra?.tear ?? 0, gape: idle ? air.pant : 0, perch: (extra?.low ?? 2) > 2 }, s.dt);
+  B.tuck = tuckUp ? 0 : null; B.droop = idle ? air.hot * 0.6 : 0; B.warm = air.hot; const PF = fatOf(P, s, air.puff);
+  B.shut = mode === 'cold' && frac(t * 0.11 + s.q) < 0.6 || blink(s, t, 2, 6); B.rouse = !!extra?.rouse;
   const W = extra?.W ?? 30, H = extra?.H ?? 26, ox = W / 2, oy = H - (extra?.low ?? 2);                 // low: lo que cuelga por debajo de las patas (la cola larga)
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.rouse ? 1 : 0) + mode + (extra?.key ?? '');
-  const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => { if (mode === 'eat') carrion(B, ox, oy); P.over?.(B, P); extra?.over?.(B, P); } }), COL.rim);
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.rouse ? 1 : 0) + mode + (tuckUp ? 'u' : '') + air.puff + ',' + air.hot + (extra?.key ?? '');
+  const img = bake(s, key, W, H, () => paintBody(B, PF, ox, oy, { over: () => { if (mode === 'eat') carrion(B, ox, oy); P.over?.(B, PF); extra?.over?.(B, P); } }), COL.rim);
   return { img, ax: ox, ay: oy };
 }
 function carrion(B, ox, oy) { const x = B.head[0] + 1; voval(x, -1.4, 3.6, 1.6, { base: '#7a5434', back: '#8e6844', belly: '#c8a988' }); R(Math.round(x - 1), -2, 3, 1, '#a83c30'); px(Math.round(x), -2, '#d8705c'); }   // la presa o la carroña, en el suelo
@@ -301,15 +320,15 @@ export function owlPerch(c, s, t, o) {
   const bob = night && !eat && !sleep && now(s, 'bob', t, 4, 10, 0.9) >= 0 ? Math.sin(t * 16) * 1.4 : 0;   // cabecea de costado
   const lean = !eat && !sleep && now(s, 'lean', t, 5, 14, 1.5) >= 0 ? (s.q < 0.5 ? 1 : -1) : 0;          // ladea la cabeza, curiosa
   const tear = eat ? Math.max(0, Math.sin(t * 6 + s.q * 4)) : 0;
-  const fluff = sleep ? 1 : now(s, 'fluff', t, 12, 26, 0.8) >= 0 ? 1 : 0;
+  const air = birdWeather(c, s, t), pant = !sleep && !eat || air.hot > 1 ? air.pant : 0, fluff = Math.max(air.puff * 0.55, (sleep && !air.hot) || now(s, 'fluff', t, 12, 26, 0.8) >= 0 ? 1 : 0) - air.hot * 0.12;
   const hx = spring(s, 'hx', turn + bob + lean * 0.6, 420, 20, dt);       // rápido, con un poquito de rebote
-  const hy = spring(s, 'hy', (eat ? 5 - tear * 2.5 : sleep ? 1.2 : 0) + Math.abs(bob) * 0.3, 260, 18, dt);
+  const hy = spring(s, 'hy', (eat ? 5 - tear * 2.5 : (sleep ? 1.2 : 0) + air.puff * 0.5) + Math.abs(bob) * 0.3, 260, 18, dt);
   const fl = spring(s, 'fl', fluff, 60, 9, dt);
   const breathe = Math.sin(t * (sleep ? 1.3 : 2.4) + s.q * 6) * 0.3;
   const slow = !eat && now(s, 'slow', t, 3, 8, 0.45) >= 0;
   const shut = sleep || (slow && frac(t * 2.2) < 0.5) || blink(s, t, 2.5, 7);
   const back = Math.abs(hx) > 3;                                          // giró tanto que se le ve la nuca
-  const key = [Math.round(hx * 2), Math.round(hy * 2), Math.round(fl * 3), Math.round(breathe * 4), shut ? 1 : 0, lean, eat ? Math.round(tear * 2) : 9].join(',');
+  const key = [Math.round(hx * 2), Math.round(hy * 2), Math.round(fl * 3), Math.round(breathe * 4), shut ? 1 : 0, lean, eat ? Math.round(tear * 2) : 9, air.puff, air.hot, pant > 0.6 ? 2 : pant ? 1 : 0].join(',');
   const W = 26, H = 24, cx = 12, gy = 18;
   const img = bake(s, key, W, H, () => {
     const by = gy - 5 + (eat ? 1 : 0), rx = 3.8 + fl * 0.9 + breathe * 0.3, ry = 4.6 + fl * 0.5 + breathe * 0.3;
@@ -318,12 +337,12 @@ export function owlPerch(c, s, t, o) {
     flesh([[cx, by - 0.6, rx - 1.5], [cx, by + 1.6, rx - 1.7]], { base: OWL.belly }, { fur: { n: 0.35, e: 0.5, s: 1.5 }, bias: 0.25 });   // el pecho claro, de plumón
     for (const [dx, dy] of [[-1, -1], [1, 0], [-2, 1], [0, 2], [2, 2], [-1, 3]]) { px(cx + dx, Math.round(by + dy), OWL.bellyD); if (dy < 2) px(cx + dx, Math.round(by + dy + 1), '#c9a673'); }   // las pintas alargadas
     for (const sd of [-1, 1]) {                                           // las alas plegadas a los costados (se abren un poco al esponjarse), con barras
-      const X = cx + sd * (rx - 0.9 + fl * 0.4);
-      voval(X, by + 0.4, 1.6, ry - 0.4, { base: OWL.back, back: OWL.body, belly: OWL.dark, bellyAt: 0.55 });
+      const X = cx + sd * (rx - 0.9 + fl * 0.4 + air.hot * 0.35);            // con calor las despega y las deja caer
+      voval(X, by + 0.4 + air.hot * 0.3, 1.6, ry - 0.4, { base: OWL.back, back: OWL.body, belly: OWL.dark, bellyAt: 0.55 });
       for (const q of [-1, 1.4]) px(Math.round(X - 0.5 + sd * 0.4), Math.round(by + q), '#c39a66');
     }
     if (eat) { voval(cx, gy - 0.4, 3.4, 1.5, { base: '#8c8478', belly: '#c8c2b4' }); px(cx + 3, gy - 1, '#6a5a50'); line(cx - 3, gy, cx - 5, gy, '#a08a80'); }   // la presa entre las garras
-    for (const fx of [cx - 2, cx + 1]) { R(fx, gy, 2, 1, OWL.foot); px(fx - 1, gy, '#b87a22'); }   // las garras agarradas
+    for (const fx of air.puff && !eat ? [cx + 1] : [cx - 2, cx + 1]) { R(fx, gy, 2, 1, OWL.foot); px(fx - 1, gy, '#b87a22'); }   // las garras agarradas
     const X = cx + hx, Y = by - ry - 1.6 + hy;                            // la cabeza
     voval(X, Y, 3.9 + fl * 0.3, 3.2, { base: OWL.body, back: OWL.back, backAt: -0.5 }, { seam: true });
     if (back) { for (const [dx, dy] of [[-2, -1], [1, 0], [-1, 1], [0, -2]]) px(Math.round(X + dx), Math.round(Y + dy), OWL.dark); return; }
@@ -338,7 +357,7 @@ export function owlPerch(c, s, t, o) {
       px(sd < 0 ? ex - 1 : ex + 2, ey - 1, OWL.dark); px(ex + (sd < 0 ? 0 : 1), ey - 1, OWL.back);   // las cejas, en V
     }
     px(mx, ey + 1, OWL.back);
-    px(mx, ey + 2, OWL.beak); if (eat && tear > 0.5) px(mx, ey + 3, '#8a2a2a');
+    px(mx, ey + 2, OWL.beak); if (pant) { px(mx, ey + 3, '#a8484a'); if (pant > 0.6) px(mx, ey + 4, OWL.beak); } if (eat && tear > 0.5) px(mx, ey + 3, '#8a2a2a');
   }, OWL.rim);
   const ex = cx + hx, ey = gy - 5 - 4.6 - 1.6 + hy - 0.3;
   return { img, ax: cx, ay: gy, eyes: !shut && !back ? [[Math.round(ex - 2), Math.round(ey)], [Math.round(ex + 2), Math.round(ey)]] : null };

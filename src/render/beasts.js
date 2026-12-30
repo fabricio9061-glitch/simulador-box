@@ -2,46 +2,46 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=732';
-import { MEAT, RAW } from './zombie-hurt.js?v=732';
-import { birthPose } from './birth-art.js?v=732';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=733';
+import { MEAT, RAW } from './zombie-hurt.js?v=733';
+import { birthPose } from './birth-art.js?v=733';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=732';
-import { isSnake } from '../data/snake-kinds.js?v=732';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=732';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=732';
-import { gripBy, gripOn } from '../world/clinch.js?v=732';
-import { holdPose, posed } from './pose.js?v=732';
-import { babyScaled, chickPal } from './young.js?v=732';
-import { activity } from './rig.js?v=732';
-import { snakeCanvas } from './snake-body.js?v=732';
-import { hugs, motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=732';
-import { embraced, hangs, teeth, fitsMouth, inJaws, anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=732';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=733';
+import { isSnake } from '../data/snake-kinds.js?v=733';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=733';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=733';
+import { gripBy, gripOn } from '../world/clinch.js?v=733';
+import { holdPose, posed } from './pose.js?v=733';
+import { babyScaled, chickPal } from './young.js?v=733';
+import { activity } from './rig.js?v=733';
+import { snakeCanvas } from './snake-body.js?v=733';
+import { hugs, motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=733';
+import { embraced, hangs, teeth, fitsMouth, inJaws, anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=733';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=732';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=732';
-import { colosoDef } from './coloso-body.js?v=732';
-import { lobizonDef } from './lobizon-body.js?v=732';
-import { socavonDef } from './socavon-body.js?v=732';
-import { socavonMotion, SOCAVON_MODE, SOCAVON_RISES } from './socavon-acts.js?v=732';
-import { enconoDef } from './encono-body.js?v=732';
-import { enconoMotion, ENCONO_MODE, ENCONO_RISES } from './encono-acts.js?v=732';
-import { raigonDef } from './raigon-body.js?v=732';
-import { raigonMotion, RAIGON_MODE, RAIGON_RISES } from './raigon-acts.js?v=732';
-import { amasijoMotion, AMASIJO_MODE, AMASIJO_RISES } from './amasijo-acts.js?v=732';
-import { amasijoDef } from './amasijo-body.js?v=732';
-import { engendroDef } from './engendro-body.js?v=732';
-import { engendroMotion, ENGENDRO_MODE, ENGENDRO_RISES } from './engendro-acts.js?v=732';
-import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=732';
-import { aracneDef } from './aracne-body.js?v=732';
-import { aracneMotion, ARACNE_MODE, ARACNE_RISES } from './aracne-acts.js?v=732';
-import { sobekDef } from './sobek-body.js?v=732';
-import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=732';
-import { atomoDef } from './atomo-body.js?v=732';
-import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=732';
-import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=732';
-import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=732';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=732';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=733';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=733';
+import { colosoDef } from './coloso-body.js?v=733';
+import { lobizonDef } from './lobizon-body.js?v=733';
+import { socavonDef } from './socavon-body.js?v=733';
+import { socavonMotion, SOCAVON_MODE, SOCAVON_RISES } from './socavon-acts.js?v=733';
+import { enconoDef } from './encono-body.js?v=733';
+import { enconoMotion, ENCONO_MODE, ENCONO_RISES } from './encono-acts.js?v=733';
+import { raigonDef } from './raigon-body.js?v=733';
+import { raigonMotion, RAIGON_MODE, RAIGON_RISES } from './raigon-acts.js?v=733';
+import { amasijoMotion, AMASIJO_MODE, AMASIJO_RISES } from './amasijo-acts.js?v=733';
+import { amasijoDef } from './amasijo-body.js?v=733';
+import { engendroDef } from './engendro-body.js?v=733';
+import { engendroMotion, ENGENDRO_MODE, ENGENDRO_RISES } from './engendro-acts.js?v=733';
+import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=733';
+import { aracneDef } from './aracne-body.js?v=733';
+import { aracneMotion, ARACNE_MODE, ARACNE_RISES } from './aracne-acts.js?v=733';
+import { sobekDef } from './sobek-body.js?v=733';
+import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=733';
+import { atomoDef } from './atomo-body.js?v=733';
+import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=733';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=733';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=733';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=733';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -797,7 +797,8 @@ export function beastBody(e, o) {
   if (hurt) { s.hurtU = t + 0.5; if (hurt.r > 0.4) s.tallU = Math.max(s.tallU ?? 0, t + 0.8); }
   const gored = zed && fed(o.brain.mad), chunk = gored && zu != null ? Math.ceil(bitePhase(zu).chunk * 2) : 0;   // la sangre en el hocico y lo que arrancó
   const mange = ill?.k === 'sarna' ? Math.round(sick * 6) : 0, grey = Math.round((V?.old ?? 0) * 4), dull = Math.round(sick * 3), mud = V?.mud ? 1 : 0;
-  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange + (Bd.tilt ? 't' : '') + (Bd.bris ? 'b' : '') + (Bd.glow ? 'l' + Bd.glow : '') + (Bd.held ? `h${Bd.held.rock ? 'r' : Bd.held.fish ? 'f' : ''}${Bd.held.stick != null ? Math.round(Bd.held.stick * 8) : ''}` : '') + (gored ? `g${chunk}` : '') + (L?.turn ? 'v' : '');
+  const puff = sp === 'chicken' && !zed ? Math.max(0, Math.ceil(clamp((-(o.brain?.cal ?? 0) - 0.1) / 0.45, 0, 1) * 3 - 0.2)) : 0;   // la gallina con frío se esponja, como las otras aves (avian.js)
+  const key = bodyKey(Bd) + (Bd.tk ? Bd.tk.map(v => Math.round(v * (P.k ** 2) / 2)) + '|' : '') + (Bd.shut ? 1 : 0) + (Bd.earF ? 1 : 0) + (o.color ?? '') + (o.sex ?? '') + (Bd.food ?? '') + (Bd.collar ?? '') + mange + (Bd.tilt ? 't' : '') + (Bd.bris ? 'b' : '') + (Bd.glow ? 'l' + Bd.glow : '') + (Bd.held ? `h${Bd.held.rock ? 'r' : Bd.held.fish ? 'f' : ''}${Bd.held.stick != null ? Math.round(Bd.held.stick * 8) : ''}` : '') + (gored ? `g${chunk}` : '') + (L?.turn ? 'v' : '') + (puff ? 'p' + puff : '');
   const look2 = `${o.color}|${grey}|${dull}|${mud}`;
   if (!s.Pc || s.Pc.src !== P || s.colOf !== look2 || s.Pc.sex !== o.sex) {
     s.colOf = look2;
@@ -811,7 +812,7 @@ export function beastBody(e, o) {
   const Pc = s.Pc;
   const over = D0.over || D0.under || mange ? { under: () => D0.under?.(Bd, Pc), over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
   hugs(hurt?.down || L?.turn ? null : embraced(L, act, o.foe), teeth(Bd, Pc, L));
-  const img = bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } if (L?.turn) mirror(); }, Pc.col.rim);
+  const img = bake(s, key, W, H, () => { paintBody(Bd, puff ? { ...Pc, r: Pc.r.map(v => v + puff * 0.4 * k), neckR: Pc.neckR + puff * 0.35 * k } : Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } if (L?.turn) mirror(); }, Pc.col.rim);
   hangs(img, Bd, Pc, L, W / 2, H); hurting(null); return posed(s, img);
 }
 // La sarna: se le cae el pelo a manchas (la piel gris rosada, con costras), primero en el lomo y la cola, después en todo
