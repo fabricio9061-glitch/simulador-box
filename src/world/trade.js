@@ -12,15 +12,15 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=741';
+import { capitalOf, sameRealm } from './realm.js?v=742';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=741';
-import { canBuild, tendBoats } from './envoy-boat.js?v=741';
-import { stallOf, stockOf } from './stall.js?v=741';
-import { starting } from './race-start.js?v=741';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=742';
+import { canBuild, tendBoats } from './envoy-boat.js?v=742';
+import { stallOf, stockOf } from './stall.js?v=742';
+import { starting } from './race-start.js?v=742';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -54,16 +54,24 @@ export function shores(w, grid, u, kind) {
   }
   return L.sort((a, b) => a[0] - b[0]);
 }
-export function landing(w, grid, u, kind, from) {
-  const to = tileOf(w, u.storage), tried = [], full = kind === 'umiak' ? berthsTaken(w) : [];
-  if (u.port != null && w.has(u.port, 'Structure')) { const [x, y] = tileOf(w, u.port), at = berthAt(grid, x, y, kind), way = at && seaRoute(grid, from, at, kind); if (way) return { land: [x, y], water: at, len: way.length, pier: true }; }
+// not: el barco que pregunta. Donde ya hay otro amarrado, descargando o subido a la playa no se arrima nadie.
+const still = (w, not) => [...w.query('Boat', 'Position')].filter(b => b !== not && !w.get(b, 'Boat').path.length).map(b => w.get(b, 'Position'));
+const clearOf = (L, [x, y]) => !L.some(q => Math.abs(q.x - x - 0.5) < 3.4 && Math.abs(q.y - y - 0.5) < 2);
+export function landing(w, grid, u, kind, from, not = null) {
+  const to = tileOf(w, u.storage), tried = [], full = berthsTaken(w, not), busy = still(w, not);
+  if (u.port != null && w.has(u.port, 'Structure')) { const [x, y] = tileOf(w, u.port), at = berthAt(grid, x, y, kind), way = at && (not == null || clearOf(busy, at)) && seaRoute(grid, from, at, kind); if (way) return { land: [x, y], water: at, len: way.length, pier: true }; }
   for (const [, x, y, a, b] of shores(w, grid, u, kind)) {
-    if (tried.length >= 4) break; if (!berthFree(full, x, y) || tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 7)) continue;
+    if (tried.length >= 4) break; if (!berthFree(full, x, y) || !clearOf(busy, [a, b]) || tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 7)) continue;
     tried.push([x, y]);
     if (!findPath(grid, x, y, to[0], to[1], { adjacent: true, maxNodes: 8000 })) continue;
     const way = seaRoute(grid, from, [a, b], kind); if (way) return { land: [x, y], water: [a, b], len: way.length };
   }
   return null;
+}
+// Ya cerca de la costa: si en el lugar adonde iba hay otro (salió hace días, cuando estaba libre), busca otro donde arrimar. S: T.sea. true: cambió.
+export function reberth(w, grid, u, S, tick) {
+  const bt = w.get(S.ship, 'Boat'), p = w.get(S.ship, 'Position'); if (!u || tick % 20 || !bt.path.length || bt.path.length > 14 || (S.moved ?? 0) > 3 || (clearOf(still(w, S.ship), S.water) && (S.pier || berthFree(berthsTaken(w, S.ship), ...S.land)))) return false;
+  S.moved = (S.moved ?? 0) + 1; const L = landing(w, grid, u, bt.kind, [Math.floor(p.x), Math.floor(p.y)], S.ship); if (!L) return false; S.land = L.land; S.water = L.water; S.pier = L.pier; return true;
 }
 // Dónde armaría v un bote para ir a u: una orilla suya con lugar, lejos de lo construido, desde donde se llegue por agua. Si ya hay uno empezado, ahí.
 function mooring(w, grid, v, u) {

@@ -8,5 +8,5 @@
   const { v } = made, boat = F.makeBoat(w, g, v.port, 'cargo'), give = (t, o) => { const I = w.get(t.storage, 'Inventory').items; for (const k in o) I[k] = (I[k] ?? 0) + o[k]; };
   give(v, { iron: 14, spear: 6, coat: 9, wheat: 60 }); for (const u of all) if (u !== v) give(u, { wood: 60, honey: 14, stone: 50, wool: 14, wheat: 60 });
   while (S.clock.tick % 3600 < 880 || S.clock.tick % 3600 > 900) S.simulate(1);
-  return { day: S.clock.tick / 3600, port: v.id ?? 0, at: made.at, boat, home: w.get(boat, 'Boat').home, towns: all.map(t => [t.id ?? 0, t.center, w.get(t.storage, 'Structure').kind]) };
+  return { day: S.clock.tick / 3600, port: v.id ?? 0, at: made.at, boat, home: w.get(boat, 'Boat').home, towns: all.map(t => [t.id ?? 0, t.center, w.get(t.storage, 'Structure')?.kind]) };
 })()

@@ -18,12 +18,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, storeOf } from '../../world/trade.js?v=741';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=741';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=741';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=741';
-import { seaworthy, settle } from '../../world/umiak.js?v=741';
-import { riding, fallIn } from '../../world/shark-boat.js?v=741';
+import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=742';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=742';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=742';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=742';
+import { seaworthy, settle } from '../../world/umiak.js?v=742';
+import { riding, fallIn } from '../../world/shark-boat.js?v=742';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -164,6 +164,7 @@ export const ENVOY_JOBS = {
         if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { log(v, tick, `${nameOf(w, e)} pegó la vuelta en el mar por ${job.vsBeast ? 'un monstruo' : 'un tiburón'}, sin llegar a ${u ? factionOf(u).name : 'la otra costa'}`); const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
       }
       if (!rows && bt.def?.back && T.phase === 'sail') { const W = job.ward, r = this.next(ctx, e, job, 'sailback'); log(v, tick, `${nameOf(w, e)} pegó la vuelta en el mar por un monstruo, sin llegar a ${u ? factionOf(u).name : 'la otra costa'}`); if (W) W.label = job.label; return r; }   // (world/ship-defense.js)
+      if (T.phase === 'sail' && reberth(w, grid, u, T.sea, tick)) sail(ctx, T, T.sea.water);
       if (bt.path.length) return 'RUNNING';
       const back = T.phase === 'sailback', land = back ? (rows ? bt.land : footOf(w, bt)) : T.sea.land;
       const off = () => {

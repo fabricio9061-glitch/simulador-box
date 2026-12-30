@@ -3,8 +3,8 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
-import { award, hates, spooked } from '../../world/renown.js?v=741';
-import { forceOf } from '../../world/mettle.js?v=741';
+import { award, hates, spooked } from '../../world/renown.js?v=742';
+import { forceOf } from '../../world/mettle.js?v=742';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -16,20 +16,20 @@ import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
 import { armedOf, lancer } from '../../world/armed.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=741';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=742';
 import { attackOf, defenseOf, giveUp, yielded } from '../../world/military.js';
-import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=741';
-import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=741';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=742';
+import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=742';
 import { guardHit } from '../../world/shield.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
 import { bundle, count, FOOD, refuses } from '../../world/market.js';
 import { relation } from '../../world/diplomacy.js';
-import { storeOf, viewOf } from '../../world/trade.js?v=741';
-import { canFlash } from '../../world/alien-folk.js?v=741';
-import { settle } from '../../world/umiak.js?v=741';
-import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=741';
-import { HANDS, takeSeats } from '../../world/war-fleet.js?v=741';
-import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=741';
+import { storeOf, viewOf } from '../../world/trade.js?v=742';
+import { canFlash } from '../../world/alien-folk.js?v=742';
+import { settle } from '../../world/umiak.js?v=742';
+import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=742';
+import { HANDS, takeSeats } from '../../world/war-fleet.js?v=742';
+import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=742';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v?.id ?? 0, room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
@@ -177,7 +177,7 @@ export const WAR_JOBS = {
 export function marchThought(w, e) {
   const b = w.get(e, 'Brain'), M = b.march, bold = mindOf(w, e).bold; if (!M) return 'Ya está. A casa.'; if (M.dazed) return '¡Mis ojos! ¡No veo nada!';
   if (M.foe != null) return bold > 0.6 ? '¡Vengan de a uno!' : '¡Que no me agarre, que no me agarre!';
-  if (M.phase === 'build') return bold > 0.6 ? 'Con esto llegamos hasta su puerta.' : 'Que no entre agua, que no entre agua.'; if (M.phase === 'dock' || M.phase === 'sail') return bold > 0.6 ? '¡Remen, que ya se ve la costa!' : 'Si nos damos vuelta acá, no llega nadie.'; if (M.phase === 'return') return '¡Al bote! No me quiero quedar acá.';
+  if (M.phase === 'build') return bold > 0.6 ? 'Con esto llegamos hasta su puerta.' : 'Que no entre agua, que no entre agua.'; if (M.phase === 'dock' || M.phase === 'sail') return bold > 0.6 ? '¡Remen, que ya se ve la costa!' : 'Si nos damos vuelta acá, no llega nadie.'; if (M.phase === 'salvage') return bold > 0.6 ? 'Nos rompieron el bote. Hacemos otro y listo.' : 'Sin bote, tan lejos de casa… Hay que armar uno, y rápido.'; if (M.phase === 'return') return '¡Al bote! No me quiero quedar acá.';
   if (homing(M)) return yielded(w, e, b.nextThink ?? 0) ? 'Me duele todo. Quiero llegar a casa.' : M.what === 'help' ? 'Ya están a salvo. Me vuelvo.' : count(M.got ?? {}) ? 'Nos lo cobramos.' : 'No salió como pensaba.';
   if (M.what === 'help') return '¡Son amigos! No los voy a dejar solos.';
   return M.phase === 'muster' ? (bold > 0.6 ? '¿Qué esperamos? ¡Salgamos ya!' : 'Ojalá volvamos todos.') : M.phase === 'loot' ? 'Agarro lo que pueda y me voy.' : bold > 0.6 ? 'Van a ver con quién se metieron.' : 'No me quiero separar de los demás.';
