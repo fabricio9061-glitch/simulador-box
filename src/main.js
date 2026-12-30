@@ -126,7 +126,7 @@ import { bodyHeatSystem, heatTagOf, warmBlooded, degreesAt } from './world/body-
 import { CORAL_MEANS, coralSelf, coralTiles } from './world/corals.js?v=663';
 import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=663';
 import { foodIn } from './ai/jobs/villager-jobs.js';
-import { lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
+import { initLakes, lakeSystem, lakeAt, lakeState, fishCap, wateredLand } from './world/lakes.js';
 import { tasksSystem, taskName } from './world/tasks.js';
 import { planPens } from './world/ranch.js?v=663';
 import { roundPens } from './world/pen-shape.js';
@@ -301,8 +301,9 @@ import { noOverlap, overlaps } from './world/no-overlap.js';
 import { clearHoles } from './world/jungle-birds.js';
 import { sowSunflowers } from './world/sunflowers.js';
 import { deathSystem } from './systems/death.js?v=663';
-import { SIDES, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=663';
-import { buildArenaHud, fighterCard } from './ui/arena-hud.js?v=663';
+import { BANDS as SIDES, KIT, startArena, arenaSystem, arenaTerrain, clearField, fighterOf } from './world/arena.js?v=663';
+import * as arenaGod from './world/arena-god.js?v=663';
+import { buildArenaHud, fighterCard, unitName } from './ui/arena-hud.js?v=663';
 import { drawSides, drawNames, namesNow } from './render/arena.js?v=663';
 import { TILE } from './render/terrain-render.js?v=663';
 import { farTrees, farTodo, bushSum } from './render/plants-far.js?v=663';
@@ -980,7 +981,8 @@ function* arenaStep(tick) {
   fightGrid(grid); vegetationSystem(grid, tick);
   yield LAST;
   arenaSystem(world, grid, rng, tick); arrowSystem(world, grid, tick);
-  overboard(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick); airTick(world, grid, rng, tick, held?.up ? held.o : null);
+  overboard(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick); if (grid.nave) { shipTick(world, grid, rng, tick); rotWrecks(grid, tick); }
+  airTick(world, grid, rng, tick, held?.up ? held.o : null);
   { const n = balanceTick(world, grid); if (n) toast(`La balanza se llevó a la mitad: ${takenText(n)}`, 3500); }
   deathSystem(world, tick, stats);
 }
@@ -1434,7 +1436,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
   drawTornadoes(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha);
   drawShips(ctx, grid, cam, TILE, vw, vh, now, clock.tick, clock.alpha, thing?.k === 'nave' ? thing.o : null);
   if (grid.flashes?.length) drawFlashes(ctx, grid, cam, TILE, clock.tick);
-  if (!grid.arena) drawVoices(ctx, vw, vh, now);
+  if (grid.arena) drawOrders(ctx, vw, vh, now); else drawVoices(ctx, vw, vh, now);
   drawFalling(ctx, grid, cam, TILE, vw, vh, now, clock.now); drawBlasts(ctx, grid, cam, TILE, vw, vh, now); drawPours(ctx, grid, cam, TILE, vw, vh, clock.now);
   drawBeams(ctx, cam, now, vh);
   if (settings.clouds) drawClouds(ctx, cam, now, map.W * TILE, map.H * TILE, map.seed ?? 0, vw, vh);
@@ -2047,6 +2049,34 @@ let calling = null;                                                    // a qui�
 const told = new Set();                                                // a los que se les habló hace poco, para dibujar la luz
 const chosenOne = () => (selected != null ? { e: selected } : thing?.k === 'critter' ? { c: thing.o } : thing?.k === 'bug' ? { c: thing.o, bug: true } : null);
 const whoIs = o => (o.e != null ? displayName(world, o.e) : cap(critName(o.c)));
+// En el simulador de peleas el Susurro es una orden para uno (world/arena-god.js): order: { f, k } falta tocar dónde o a quién.
+let order = null;
+const fighterAt = o => (o ? fighterOf(grid, o.e, o.c ?? o.b) : null);
+const chosenFighter = () => { const o = grid?.arena && chosenOne(); return o ? fighterAt(o) : null; };
+function command(f, k, at = null) {
+  slices.finish(); order = null;
+  if (arenaGod.tell(world, f, k, at, clock.tick) && !clock.speed) toast('Te escuchó: lo hace cuando saques la pausa');
+  showPanel();
+}
+function commandAt(sx, sy, touch) {
+  if (order && (order.f.dead || order.f.zed)) order = null;
+  if (order?.k === 'go') { const [x, y] = worldAt(sx, sy), [tx, ty] = tileAt(sx, sy); if (grid.inside(tx, ty)) command(order.f, 'go', { x, y }); return; }
+  const f = fighterAt(touched(sx, sy, touch));
+  if (order?.k === 'hit') { if (!f || f.dead) { toast('Tocá al rival que querés que ataque'); return; } if (f.side === order.f.side) { toast('Ese es de su propio bando: tocá a un rival'); return; } command(order.f, 'hit', { t: f }); return; }
+  if (!f) { toast('Tocá a uno de los que pelean para darle una orden'); return; }
+  pickFighter(f);
+}
+function pickFighter(f) { selected = f.c ? null : f.e; thing = f.c ? { k: f.bug ? 'bug' : 'critter', o: f.c } : null; showPanel(); chosen(); }
+function drawOrders(ctx, vw, vh, now) {
+  if (tool.god !== 'whisper') order = null;
+  const L = [], spots = [];
+  for (const f of grid.arena.list) {
+    const O = f.order; if (!O || O.done || f.dead) continue;
+    const p = KIT.at(world, f); if (clock.tick - O.at < 90) L.push({ x: p.x, y: p.y, h: Math.max(0.4, f.b * 3) + (f.c?.z ?? 0) });
+    if (O.k === 'go') spots.push({ x: O.x, y: O.y }); else if (O.k === 'hit') { const q = KIT.at(world, O.t); spots.push({ x: q.x, y: q.y }); }
+  }
+  if (L.length || spots.length) drawWhispers(ctx, cam, TILE, vw, vh, now, L, spots);
+}
 function sayTo(o, k, at = null) {
   if (!whisper(world, grid, village, o, k, clock.tick, at)) return;
   told.add(o); calling = null;
@@ -2058,7 +2088,7 @@ function answered({ o, yes, why, cured }) {
   toast(!yes ? `${whoIs(o)} no puede: ${why}` : why ? `${whoIs(o)} te hizo caso, aunque ${why}` : `${whoIs(o)} te hizo caso`, 3500);
 }
 function whisperAt(sx, sy, touch) {
-  if (grid.arena) { toast('En plena pelea nadie escucha voces'); return; }
+  if (grid.arena) { commandAt(sx, sy, touch); return; }
   if (calling && canHear(world, calling)) {
     const [tx, ty] = tileAt(sx, sy); if (!grid.inside(tx, ty)) return;
     sayTo(calling, 'go', [tx, ty]); return;
@@ -2070,7 +2100,7 @@ function whisperAt(sx, sy, touch) {
 // Lo que va debajo del nombre: qué le dijiste y qué contestó y, con el Susurro en la mano, las ideas para elegir.
 function voiceTop(o) {
   if (!o || !canHear(world, o)) return '';
-  const S = voiceStatus(world, o), hand = tool.god === 'whisper' && !grid.arena, wait = calling && (calling.e ?? calling.c) === (o.e ?? o.c);
+  const S = voiceStatus(world, o), hand = tool.god === 'whisper', wait = calling && (calling.e ?? calling.c) === (o.e ?? o.c);
   const said = S ? `<p class="voice ${S.tone}"><b>«${S.say}»</b> <span>${S.text}</span></p>` : '';
   if (!hand) return said;
   if (wait) return `${said}<p class="voice think"><span>Tocá en el mapa el lugar adonde querés que vaya</span></p><div class="ideas"><button data-whisper="no">Mejor otra cosa</button></div>`;
@@ -2117,7 +2147,7 @@ function showPanel() {
   setChase(who == null ? null : who === chase.who);
   if (grid.arena) {
     const f = fighterOf(grid, selected, selected == null && (thing?.k === 'critter' || thing?.k === 'bug') ? thing.o : null);
-    if (f) { setPanel(el, fighterCard(world, f, unitImg(f.unit, f.side))); return; }
+    if (f) { setPanel(el, fighterCard(world, f, unitImg(f.unit, f.side), tool.god === 'whisper' ? (order?.f === f ? order.k : 'ask') : null)); return; }
     selected = null; thing = null; el.hidden = true; el._html = null; return;
   }
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
@@ -2459,8 +2489,7 @@ function useGod(sx, sy, touch) {
   if (!grid.inside(tx, ty)) return;
   if (POUR_TOOLS.has(tool.god) || tool.god === 'quake') { feats.did('echa_' + tool.god); lookFeats(); }
   if (tool.god === 'ship') {
-    if (grid.arena) { toast('En una pelea la nave nodriza no baja: probala en tu mundo'); return; }
-    slices.finish(); const r = callShip(grid, wx, wy, clock.tick, rng); if (r === 'come') { feats.did('nave'); lookFeats(); }
+    slices.finish(); const r = callShip(grid, wx, wy, clock.tick, rng); if (r === 'come' && !grid.arena) { feats.did('nave'); lookFeats(); }
     toast(!clock.speed ? 'Sacá la pausa para que la nave nodriza se mueva' : { come: 'Baja una nave nodriza: viene a mirar, y a llevarse a alguien por un rato', called: 'La nave nodriza va para ahí', going: 'La nave nodriza se está yendo: esperá un momento' }[r], 3500); return;
   }
   const over = tool.god === 'bolt' || BOMB_TOOLS.has(tool.god) ? shipAt(grid, wx, wy) : null, hit = tool.god === 'bolt' ? over : null;
@@ -2480,8 +2509,9 @@ function useGod(sx, sy, touch) {
   else if (POUR_TOOLS.has(tool.god)) pour(grid, tool.god, wx, wy, clock.tick, rng);
   else if (tool.god === 'quake') startQuake(world, grid, wx, wy, clock.tick, rng);
   else if (tool.god === 'wave') {
-    slices.finish(); const V = startWave(grid, wx, wy, clock.tick, rng);
-    if (!V || V === 'ya') { toast(V ? 'El mar todavía no se calmó: esperá a que pase esta ola' : 'La gran ola sale del mar: tocá cerca de una costa', 3500); return; }
+    slices.finish(); if (grid.arena && !grid.lakes) initLakes(grid);      // en una pelea no hace falta saber qué es mar hasta ahora
+    const V = startWave(grid, wx, wy, clock.tick, rng);
+    if (!V || V === 'ya') { toast(V ? 'El mar todavía no se calmó: esperá a que pase esta ola' : grid.arena ? 'La gran ola rompe contra una costa, y acá es todo mar abierto' : 'La gran ola sale del mar: tocá cerca de una costa', 3500); return; }
     feats.did('ola'); lookFeats(); if (!clock.speed) toast('Sacá la pausa para ver venir la gran ola', 3500); else toast('El mar se está retirando…', 3500);
   }
   else if (tool.god === 'volcano') {
@@ -2508,11 +2538,14 @@ function markAt(sx, sy, touch, v) {
 }
 // Revivir: hay que tocar un cuerpo o una tumba (world/revive.js).
 function reviveAt(sx, sy, touch) {
-  if (grid.arena) { toast('En una pelea no se puede revivir a nadie'); return; }
   const t = beingAt(sx, sy, touch, t => !!deadAt(world, t)), d = deadAt(world, t);
   if (!d) { const o = touched(sx, sy, touch); toast(o ? `${touchedName(o)}: no hace falta, todavía vive` : 'Tocá un cuerpo o una tumba para traer de vuelta al que murió', 3500); return; }
   if (!d.soul) { toast(d.tomb ? 'Esa tumba es de hace mucho: ya no queda nada de quién era' : 'Ya no queda nada de quién era', 3500); return; }
   slices.finish();
+  if (grid.arena) {
+    const f = arenaGod.back(world, grid, grid.arena, d, clock.tick, KIT); if (!f) { toast('Ese no era de la pelea: no se puede traer de vuelta'); return; }
+    toast(`${touchedName(f.c ? { c: f.c } : { e: f.e })} volvió de la muerte, y sigue peleando por el bando ${SIDES[f.side].name.toLowerCase()}`, 4000); pickFighter(f); return;
+  }
   const last = d.soul.e != null && lastOfLine(stats, d.soul.e);            // no quedaba nadie vivo de su familia
   const o = revive(world, grid, village, d, clock.tick), person = o.e != null && world.has(o.e, 'Person'), name = touchedName(o);
   feats.did('revive'); if (person && last) feats.did('ultimorama'); lookFeats();
@@ -2535,16 +2568,14 @@ const touchedName = o => (o.e != null ? displayName(world, o.e) : cap(SPECIES_NA
 function zombieAt(sx, sy, touch) {
   const o = touched(sx, sy, touch);
   if (!o) { toast('Tocá a una persona, un animal o un insecto para infectarlo'); return; }
-  if (grid.arena) { toast('En una pelea la enfermedad zombie no llega a hacer nada'); return; }
-  slices.finish(); const name = touchedName(o);
+  slices.finish(); const name = touchedName(o), f = grid.arena && fighterAt(o);
   toast({ ok: `${name}: tiene la infección zombie. En un rato se va a convertir`, ya: `${name}: ya tiene la infección zombie`, zombie: `${name}: ya es un zombie`, inmune: `${name}: es inmune al virus zombie: no se contagia`,
-    chico: 'A los chicos de la gente la enfermedad zombie no los toca', nada: 'A ese no le hace nada' }[zombify(world, grid, o, clock.tick)], 3500);
+    chico: 'A los chicos de la gente la enfermedad zombie no los toca', nada: 'A ese no le hace nada' }[f ? arenaGod.giveZ(world, grid, f, clock.tick) : zombify(world, grid, o, clock.tick)], 3500);
 }
 // Inmunidad: el virus zombie no le hace nada, pero las mordidas lo lastiman igual (world/zombie.js).
 function immuneAt(sx, sy, touch) {
   const o = touched(sx, sy, touch);
   if (!o) { toast('Tocá a una persona, un animal o un insecto para hacerlo inmune al virus zombie'); return; }
-  if (grid.arena) { toast('En una pelea no hay virus zombie: la inmunidad no hace falta'); return; }
   slices.finish(); const name = touchedName(o), r = immunize(world, grid, o, clock.tick), p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
   if (r === 'ok' || r === 'curado') burst(p.x, p.y - 0.3 - (p.z ?? 0), 'divine');
   toast({ ok: `${name}: es inmune al virus zombie. Igual lo pueden lastimar`, curado: `${name}: se le fue la infección y ahora es inmune al virus zombie`, libre: `${name}: ya no es inmune al virus zombie`,
@@ -2554,8 +2585,7 @@ function immuneAt(sx, sy, touch) {
 function mutateAt(sx, sy, touch) {
   const o = touched(sx, sy, touch), who = mutantNames();
   if (!o) { toast(`Tocá a una criatura para que mute. Por ahora le hace efecto a: ${who}`); return; }
-  if (grid.arena) { toast('En una pelea el Mutágeno no se puede usar'); return; }
-  slices.finish(); const name = touchedName(o), r = mutate(world, grid, o, clock.tick);
+  const f = grid.arena && fighterAt(o); slices.finish(); const name = touchedName(o), r = f ? arenaGod.morph(world, grid, f, clock.tick) : mutate(world, grid, o, clock.tick);
   if (r === 'ok' && o.c) { if (thing?.o === o.c) { thing = null; selected = o.c.e; } if (chase.who === o.c) chase.who = o.c.e; }   // la lagartija ya es de los animales grandes
   toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, mutante: `${name}: ya mutó. Con el Antídoto vuelve a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: es muy chico para mutar. Hay que esperar a que crezca`,
     espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, nada: `${name}: el Mutágeno no le hace nada. Por ahora le hace efecto a: ${who}` }[r], 3500); showPanel();
@@ -2564,8 +2594,7 @@ function mutateAt(sx, sy, touch) {
 function antidoteAt(sx, sy, touch) {
   const o = touched(sx, sy, touch);
   if (!o) { toast('Tocá a un mutante, a un infectado o a un zombie para curarlo', 3500); return; }
-  if (grid.arena) { toast('En una pelea el Antídoto no se puede usar'); return; }
-  slices.finish(); const name = touchedName(o), b = o.e != null ? world.get(o.e, 'Brain') : o.c ?? o.b, sick = !!b?.zv, r = antidote(o);
+  slices.finish(); const name = touchedName(o), b = o.e != null ? world.get(o.e, 'Brain') : o.c ?? o.b, sick = !!b?.zv && !b?.mad?.z, f = grid.arena && fighterAt(o), r = f ? arenaGod.antidote(world, grid, f, clock.tick, grid.arena, KIT) : antidote(o);
   toast({ z: sick ? `${name}: se le fue la infección zombie, y queda inmune` : `${name}: ya no es un zombie. Se acuerda de todo, y queda inmune`, m: `${name}: el Antídoto le está sacando la mutación`,
     zm: `${name}: se le fue el virus zombie, y también está dejando de ser un mutante`, ya: `${name}: ya está volviendo a ser como antes`, nada: `${name}: no es un mutante ni un zombie. El Antídoto no le hace nada` }[r], 3500); showPanel();
 }
@@ -2578,9 +2607,8 @@ function antidote(o) {
 function infectAt(sx, sy, touch) {
   const o = touched(sx, sy, touch);
   if (!o) { toast('Tocá a una persona o a un animal para enfermarlo'); return; }
-  if (grid.arena) { toast('En una pelea la peste no llega a hacer nada'); return; }
-  const name = touchedName(o);
-  toast({ ok: `${name}: tiene la peste, y se la va a pasar a los que tenga cerca`, ya: `${name}: ya tiene la peste`, inmune: `${name}: ya se salvó de la peste y no se la agarra más`, nada: 'A los insectos y a los corales la peste no les hace nada' }[sicken(world, grid, o, clock.tick)], 3500);
+  slices.finish(); const name = touchedName(o), f = grid.arena && fighterAt(o);
+  toast({ ok: `${name}: tiene la peste, y se la va a pasar a los que tenga cerca`, ya: `${name}: ya tiene la peste`, inmune: `${name}: ya se salvó de la peste y no se la agarra más`, nada: 'A los insectos y a los corales la peste no les hace nada' }[f ? arenaGod.giveIll(world, grid, f, clock.tick) : sicken(world, grid, o, clock.tick)], 3500);
 }
 stage.addEventListener('pointermove', e => {
   if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
@@ -2621,7 +2649,7 @@ function showInfo(sx, sy, touch = false) {
     const ck = caveAt(grid, tx, ty), bats = ck < 0 ? 0 : caveBats(grid, ck), od = bearDenAt(grid, tx + 0.5, ty + 0.35, 0.9);
     const cave = (ck < 0 ? '' : ` · <b>${grid.caves[ck].name}</b> (${[caveBears(world, grid, ck, clock.tick).act.toLowerCase(), bats ? `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}` : ''].filter(Boolean).join(' · ') || 'vacía'})`) + (od ? ` · <b>Osera ${od.name}</b> (${bearDenAct(world, grid, od).toLowerCase()})` : '');
     const hv = hiveAt(grid, tx, ty), ah = anthillAt(grid, tx, ty), bees = (hv ? ` · ${hiveText(hv)}` : '') + (ah ? ` · ${isTermite(grid, ah) ? `torre de tierra donde viven ${Math.round(ah.ants)} termitas` : anthillText(ah)}` : '') + flowerText(grid, i) + (grid.herb?.[i] ? ` · ${plantOf(grid, i)?.name.toLowerCase() ?? ''}` : '');
-    const t = dragging && moved > 12 ? null : pickAt(sx, sy, touch), bug = t?.k === 'critter' ? critterInfo(grid, t.o) : t?.k === 'bug' ? bugInfo(grid, t.o) : null;     // la criatura que se ve ahí
+    const t = dragging && moved > 12 ? null : pickAt(sx, sy, touch), fighter = grid.arena && t?.o && fighterOf(grid, null, t.o), bug = fighter ? `<strong>${unitName(fighter.unit)}</strong>${fighter.side === arenaGod.ZOMBIES ? 'Es un zombie' : `Pelea por el bando ${SIDES[fighter.side].name.toLowerCase()}`}` : t?.k === 'critter' ? critterInfo(grid, t.o) : t?.k === 'bug' ? bugInfo(grid, t.o) : null;     // la criatura que se ve ahí
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
@@ -3481,7 +3509,7 @@ $('panel').addEventListener('pointerdown', ev => {                 // elegir a u
   if (ev.target.closest('[data-chase]')) { if (chase.who === mover()) unfollow(); else follow(); return; }
   const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
   if (idea) {
-    const o = chosenOne(); if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
+    const o = chosenOne(), f = chosenFighter(); if (f) { if (idea === 'no') order = null; else if (idea === 'go' || idea === 'hit') order = { f, k: idea }; else { command(f, idea); return; } } else if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
     showPanel(); return;
   }
   if (cardTap(ev.target)) { showPanel(); return; }
@@ -3647,6 +3675,7 @@ let simming = false;                                                   // un avi
 function toast(text, ms = 2200) {
   if (simming && menu.isOpen) return;
   const t = $('toast'); t.textContent = text; t.hidden = false;
+  t.style.top = document.body.classList.contains('duel') && !$('duel').hidden ? `${Math.round($('duel').getBoundingClientRect().bottom + 10)}px` : '';   // en una pelea, debajo de los bandos: con cuatro o más ocupan dos filas
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 // ---- logros ----

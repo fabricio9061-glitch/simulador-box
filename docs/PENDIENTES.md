@@ -4,6 +4,8 @@
 
 ## Pedidos del dueño sin hacer
 
+- **A medias: la Divinidad en el simulador de peleas** (29 dic), en la rama `claude/project-thread-v2nj4j`, sin publicar y sin número de versión. Hecho y probado con toques en la computadora: los 28 poderes, antes, durante y después de la pelea (`src/world/arena-god.js`; la gran ola llega hasta el campo). La peste contagia rápido a propósito: el dueño dijo «está bien que contagie rápido, es una peste». Falta: README, REGLAS y ARQUITECTURA, pasar todo al número siguiente, una última pasada de `revisar.mjs`, publicar y mostrarle capturas al dueño (también las de la v663). Sin probar: un celular de verdad.
+
 - **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.

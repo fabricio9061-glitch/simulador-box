@@ -5,7 +5,7 @@ import { bodyNow } from './entity-render.js?v=663';
 import { owns } from './pointed.js?v=663';
 import { indoors } from '../world/indoors.js';
 import { lifeStage } from '../entities/spawn.js';
-import { SIDES } from '../world/arena.js?v=663';
+import { BANDS as SIDES } from '../world/arena.js?v=663';
 
 const FEET = 0.35;                                                         // los grandes se dibujan con los pies un poco más abajo que su punto
 export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {

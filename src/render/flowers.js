@@ -72,7 +72,7 @@ const artOf = (grid, i, k, stage, fr) => { const tx = i % grid.w, ty = (i / grid
   const v = Math.floor(hash(tx, ty, seed + 831) * 9), b = rimOf(flowerTile(k, stage, v, 1)), dx0 = Math.round((hash(tx, ty, seed + 832) - 0.5) * (isTall(k) ? 2 : 8)), dy0 = Math.round((hash(tx, ty, seed + 833) - 0.5) * 6);
   const [dx, dy] = isTall(k) ? [dx0, dy0] : nudge(grid, i, dx0, dy0, { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: flowerTile(k, stage, v, fr), dx, dy: dy - UP }; };   // corridas de a poco, que no se note la cuadrícula
-const hidden = (grid, i) => dugAt(i) || frostTile(grid, i) || onCliff(grid.map, i);
+const hidden = (grid, i) => (grid.lava?.[i] ?? 0) > 0.02 || grid.basalt?.[i] > 0 || dugAt(i) || frostTile(grid, i) || onCliff(grid.map, i);
 // Qué parte del mapa ocupa el dibujo de la flor, en casillas (para tocarla). null: ahora no se ve.
 export function flowerSeen(grid, i) {
   const k = grid.flower?.[i]; if (!k || hidden(grid, i)) return null;

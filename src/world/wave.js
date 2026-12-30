@@ -10,7 +10,7 @@
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 
-export const REACH = 13, HALF = 17, OUT = 6, SEA = 18;                    // hasta dónde entra, media costa que toma, cuánto se retira y desde dónde se la ve venir (casillas)
+export const REACH = 13, COAST = 17, OUT = 6, SEA = 18;                    // hasta dónde entra, media costa que toma, cuánto se retira y desde dónde se la ve venir (casillas)
 // El nivel del mar, momento por momento (ticks): en el medio va parejo al entrar y suave al volver.
 const KEYS = [[0, 0], [80, -OUT], [185, -OUT], [255, 8], [280, 7.6], [375, -4], [405, -4], [492, REACH], [522, REACH - 0.4], [640, -2], [662, -2], [700, 5], [718, 4.8], [790, 0]];
 export const LONG = 790, FRONT = 185;                                     // cuánto dura, y cuándo llega la primera
@@ -42,11 +42,13 @@ export function coastNear(grid, x, y, r = 24) {
 }
 const openSea = (grid, x, y) => { let n = 0; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (grid.inside(x + a, y + b) && isSea(grid, (y + b) * grid.w + x + a)) n++; return n >= 8; };   // (una entradita de dos casillas no es mar para una ola)
 
+// En el simulador de peleas el campo queda lejos de la orilla: ahí la ola sale de la costa más cercana y entra hasta donde se tocó (far: cuántas veces más lejos).
 export function startWave(grid, x, y, tick, rng = Math.random) {
   if (grid.wave) return 'ya';
-  const at = coastNear(grid, x, y); if (!at) return null;
+  const at = coastNear(grid, x, y, grid.arena ? Math.max(grid.w, grid.h) : 24); if (!at) return null;
+  const far = grid.arena ? Math.max(1, Math.min(3.2, (Math.hypot(at[0] - x, at[1] - y) + 5) / (REACH - 3))) : 1, HALF = COAST * Math.min(2, far);
   for (const L of [grid.critters, grid.bugs]) for (const o of L ?? []) o.washed = 0;   // el que se guardó flotando en otra ola
-  const [cx, cy] = at, W = grid.w, H = grid.h, pad = HALF + SEA, x0 = Math.max(0, cx - pad), y0 = Math.max(0, cy - pad), x1 = Math.min(W - 1, cx + pad), y1 = Math.min(H - 1, cy + pad), w = x1 - x0 + 1, h = y1 - y0 + 1;
+  const [cx, cy] = at, W = grid.w, H = grid.h, pad = Math.ceil(HALF + SEA), x0 = Math.max(0, cx - pad), y0 = Math.max(0, cy - pad), x1 = Math.min(W - 1, cx + pad), y1 = Math.min(H - 1, cy + pad), w = x1 - x0 + 1, h = y1 - y0 + 1;
   const f = new Float32Array(w * h).fill(NaN), tap = new Float32Array(w * h), seed = Math.floor(rng() * 9999), el = grid.map.elev, land = [], bed = [];
   const at0 = k => (y0 + ((k / w) | 0)) * W + x0 + k % w, spread = (X, Y) => { const d = Math.hypot(X - cx, Y - cy) / HALF; return d >= 1 ? 0 : Math.cos(d * Math.PI / 2) ** 0.55 * (0.9 + 0.1 * Math.sin(X * 0.9 + seed) * Math.cos(Y * 0.8 + seed)); };
   const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [-1, 1, 1.414], [1, -1, 1.414], [-1, -1, 1.414]];
@@ -59,7 +61,7 @@ export function startWave(grid, x, y, tick, rng = Math.random) {
     }
     while (q.size) {
       const k = q.pop(); if (done[k]) continue; done[k] = 1;
-      const c = cost[k], i = at0(k); f[k] = dry ? c : -c; tap[k] = from[k]; (dry ? land : c < OUT + 1 ? bed : []).push(i);
+      const c = cost[k], i = at0(k); f[k] = dry ? c / far : -c; tap[k] = from[k]; (dry ? land : c < OUT + 1 ? bed : []).push(i);
       if (c > most) continue;
       for (const [a, b, d] of N8) {
         const kx = k % w + a, ky = ((k / w) | 0) + b; if (kx < 0 || ky < 0 || kx >= w || ky >= h) continue;
@@ -70,7 +72,7 @@ export function startWave(grid, x, y, tick, rng = Math.random) {
       }
     }
   };
-  run(true, REACH + 3); run(false, SEA);
+  run(true, (REACH + 3) * far); run(false, SEA);
   if (!land.length || !bed.length) return null;
   grid.surge = new Uint8Array(W * H);
   return grid.wave = { x: cx + 0.5, y: cy + 0.5, born: tick, until: tick + LONG, seed, x0, y0, w, h, f, tap, land, bed, know: new Map(), hit: new Map(), took: new Set(), res: { plants: 0, trees: 0, people: 0, animals: 0, bugs: 0, fell: 0, homeless: 0, fish: 0 } };
