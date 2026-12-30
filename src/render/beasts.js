@@ -2,29 +2,29 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=672';
-import { MEAT, RAW } from './zombie-hurt.js?v=672';
-import { birthPose } from './birth-art.js?v=672';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=673';
+import { MEAT, RAW } from './zombie-hurt.js?v=673';
+import { birthPose } from './birth-art.js?v=673';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=672';
-import { isSnake } from '../data/snake-kinds.js?v=672';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=672';
-import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=672';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=672';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=672';
-import { holdPose, posed } from './pose.js?v=672';
-import { babyScaled, chickPal } from './young.js?v=672';
-import { activity } from './rig.js?v=672';
-import { snakeCanvas } from './snake-body.js?v=672';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=673';
+import { isSnake } from '../data/snake-kinds.js?v=673';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=673';
+import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=673';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=673';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=673';
+import { holdPose, posed } from './pose.js?v=673';
+import { babyScaled, chickPal } from './young.js?v=673';
+import { activity } from './rig.js?v=673';
+import { snakeCanvas } from './snake-body.js?v=673';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=672';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=672';
-import { colosoDef } from './coloso-body.js?v=672';
-import { atomoDef } from './atomo-body.js?v=672';
-import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=672';
-import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=672';
-import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=672';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=672';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=673';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=673';
+import { colosoDef } from './coloso-body.js?v=673';
+import { atomoDef } from './atomo-body.js?v=673';
+import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=673';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=673';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=673';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=673';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
