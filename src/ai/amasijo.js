@@ -7,23 +7,24 @@
 // · Lo que piensa mueve las cosas (eth.focus, de 0 a 1: cuánta fuerza le queda en la mente). Levanta gente, animales, piedras y árboles y los tira; desarma las casas tabla por tabla
 //   sin tocarlas. Cada cosa le cuesta, y si le pegan fuerte se distrae y se le cae todo.
 // · Le quedan las estrellas: cuando extraña mucho vuelve a la antena, hace girar piedras como su cielo y llama. Nadie contesta.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=717';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=721';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { hourOf } from '../core/calendar.js?v=721';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=717';
+import { rise } from '../world/powers.js?v=721';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=717';
+import { topple } from '../world/bombs.js?v=721';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=717';
+import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=721';
 import { canPush } from './elephants.js';
-import { foeHitting } from './struck.js?v=717';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=717';
+import { foeHitting } from './struck.js?v=721';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=721';
 import { mindOf } from './mind.js';
 import { tileOf } from './senses.js';
-import { inWater } from './mutant-swim.js?v=717';
-import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=717';
+import { inWater } from './mutant-swim.js?v=721';
+import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=721';
 
 export const isAmasijo = (w, e) => w.get(e, 'Species')?.id === 'amasijo';
 const REACH = [2.3, 9], RAISE = 16, HOLD = 34, GRAV = 0.032, HIGH = 2.1, TEAR = 60, FROM = 5.4, STARS = 260;   // de cuánto a cuánto levanta; cuánto tarda en subirlo y cuándo lo suelta; a qué altura; cuánto tarda en desarmar una casa y desde dónde; cuánto mira las estrellas
@@ -68,8 +69,8 @@ export function amasijoScores(ctx, e, o) {
   if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.8 ? 1.4 : 0);
 }
 // Le da el sol de lleno: de día, sin lluvia y sin un árbol al lado.
-function sunny({ w, grid, clock, tick }, e) {
-  const h = clock ? clock.hour : tick % TPD / TPD * 24; if (h < 7 || h > 18.5 || grid.weather === 'rain') return false;
+function sunny({ w, grid, tick }, e) {
+  const h = hourOf(tick); if (h < 7 || h > 18.5 || grid.weather === 'rain') return false;
   const [x, y] = tileOf(at(w, e)); for (let b = -1; b <= 2; b++) for (let a = -1; a <= 1; a++) if (grid.inside(x + a, y + b) && grid.tree[(y + b) * grid.w + x + a]) return false; return true;
 }
 const slimeAt = (M, x, y) => { let v = 0; for (const s of M.slime ?? []) { const d = Math.hypot(s[0] - x, s[1] - y); if (d < 5) v += 5 - d; } return v; };
@@ -77,7 +78,7 @@ const slimeAt = (M, x, y) => { let v = 0; for (const s of M.slime ?? []) { const
 const trunk = ({ grid, w }, e, r) => { const [x, y] = tileOf(at(w, e)); return treeBy(grid, x, y, r, i => canPush(grid, i)); };
 // Con qué lo ataca: si puede con él, casi siempre lo levanta a él. El curioso, más. Al muy pesado, o cuando la mente no le da, le tira cosas.
 function choose(ctx, e, M, foe) {
-  const { w, rng } = ctx, m = mindOf(w, e), F = focusOf(M), can = foe != null && liftable(w, foe) && F > price(w, foe) + 0.06 && dist(at(w, e), at(w, foe)) < 7; return can && rng() < 0.45 + 0.3 * m.curious + 0.25 * m.bold ? 'take' : 'throw';
+  const { w, rng } = ctx, m = mindOf(w, e), F = focusOf(M), can = foe != null && liftable(w, foe) && F > price(w, foe) + 0.06 && dist(at(w, e), at(w, foe)) < 7; return can && rng() < 0.3 + 0.3 * m.curious + 0.25 * m.bold ? 'take' : 'throw';
 }
 
 // A los que tiene arriba los tira contra otro, si hay; si no, contra el suelo.
@@ -114,7 +115,7 @@ export const AMASIJO_JOBS = {
       if (job.how === 'take') {
         const take = o => { const q = at(w, o); F -= price(w, o); rise(w, grid, { e: o }, { by: 'puño', until: tick + 2 }); job.held.push({ e: o, x: q.x, y: q.y }); };
         take(job.foe); const q = at(w, job.foe), more = []; around(ctx, e, q.x, q.y, 2, (o, d) => { if (o !== job.foe && liftable(w, o)) more.push([d, o]); }); more.sort((a, b) => a[0] - b[0]); for (const [, o] of more.slice(0, 2)) if (F > price(w, o) + 0.25) take(o);
-        job.label = job.held.length > 1 ? `Levanta a ${job.held.length} con la mente` : `Levanta a ${job.name} sin tocarlo`; count(grid, 'amasijoLevanta');
+        job.label = job.held.length > 1 ? `Levanta a ${job.held.length} con la mente` : `Levanta a ${job.name} con la mente`; count(grid, 'amasijoLevanta');
       } else {
         const i = F > 0.4 ? trunk(ctx, e, 5) : -1, W = grid.w; job.things = [];
         if (i >= 0) { F -= COST.tree; job.things.push({ k: 'tree', i, x: i % W + 0.5, y: Math.floor(i / W) + 0.5 }); }
@@ -200,7 +201,7 @@ export const AMASIJO_JOBS = {
     start(ctx, e, job) { job.t = 0; ctx.w.get(e, 'Mover').path = []; job.act = 'curl'; count(ctx.grid, 'amasijoCostra'); },
     step(ctx, e, job) {
       const { w, tick } = ctx, n = w.get(e, 'Needs'), M = memo(w, e); job.t++; M.crust = tick + 3; job.label = job.t < 30 ? 'Se seca: se hace una bola' : 'Con una costra dura, espera la noche o la lluvia'; if (foeHitting(w, e, tick) != null && job.t > 60) { M.wild = Math.max(M.wild ?? 0, tick + 250); return 'DONE'; }
-      return (n.thirst ?? 1) > 0.34 ? 'DONE' : 'RUNNING';
+      return (n.thirst ?? 1) > (sunny(ctx, e) ? 0.34 : 0.14) ? 'DONE' : 'RUNNING';
     },
   },
   // La antena, o donde vivía. Hace girar piedras como las estrellas de su cielo y llama.
@@ -230,7 +231,7 @@ FOLK.amasijo = {
     M.cut = (M.cut ?? 0) + v; if (M.cut > H.max * 0.07 && (M.bits ??= []).length < BITS && !w.has(e, 'OnFire')) { const a = rng() * 6.283; M.bits.push({ x: p.x + Math.cos(a) * 1.2, y: p.y + Math.sin(a) * 0.8, hp: M.cut * 0.7, at: tick, s: Math.floor(rng() * 6) }); M.cut = 0; floatText(p.x, p.y - 2, '¡Blup!', '#a8f0e8'); count(grid, 'amasijoPedazo'); }
   },
   step(ctx, e, M, b) {
-    const { w, grid, tick, rng } = ctx, p = at(w, e), H = w.get(e, 'Health'), n = w.get(e, 'Needs'), g = w.get(e, 'Genes'), calm = b.resting || b.asleep; if (b.job?.type !== 'AmaLift' && b.job?.type !== 'AmaWreck') M.focus = Math.min(1, focusOf(M) + (calm ? 1 / 500 : 1 / 850));
+    const { w, grid, tick, rng } = ctx, p = at(w, e), H = w.get(e, 'Health'), n = w.get(e, 'Needs'), g = w.get(e, 'Genes'), calm = b.resting || b.asleep; if (b.job?.type !== 'AmaLift' && b.job?.type !== 'AmaWreck') M.focus = Math.min(1, focusOf(M) + (calm ? 1 / 400 : 1 / 650));
     // los pedazos: esperan un momento y se arrastran hasta él
     if (M.bits?.length) M.bits = M.bits.filter((q, k) => {
       const d = dist(q, p), X = Math.floor(q.x), Y = Math.floor(q.y), i = Y * grid.w + X; if (grid.fire?.[i] > 0 || grid.lava?.[i] > 0.02 || q.hp <= 1) { burst(q.x, q.y, 'steam', rng); count(grid, 'amasijoPierdePedazo'); return false; }

@@ -1,4 +1,4 @@
-// Prueba a las crías que mutan (world/mutant-kid.js): node herramientas/crias-mutantes.mjs [semilla] [días de cada una] [carpeta de las capturas]. Q=human,gorilla,wolf,lizard,caiman,octopus,spider,bat hace solo esas.
+// Prueba a las crías que mutan (world/mutant-kid.js): node herramientas/crias-mutantes.mjs [semilla] [días de cada una] [carpeta de las capturas]. Q=human,gorilla,wolf,lizard,caiman,octopus,spider,bat hace solo esas; también Q=alien,orc,dwarf.
 import { fileURLToPath } from 'node:url';
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), seed = +(process.argv[2] ?? 11), dias = +(process.argv[3] ?? 1), out = process.argv[4] ?? '/tmp/crias';
@@ -20,9 +20,9 @@ async function prueba({ pag, sim, foto, ver, ev }) {
   await sim(60); const quienes = (process.env.Q ?? 'human,gorilla,wolf,lizard,caiman,octopus,spider,bat').split(',');
   for (const from of quienes) {
     const r = await ev(async from => {
-      const g = S.grid, big = ['human', 'gorilla', 'wolf'].includes(from), t = S.clock.tick; let o; window.C = null;
-      if (from === 'human') { for (let i = 0; i < 6; i++) S.summon(60 + i, 60); S.simulate(5); }
-      if (big) { o = [...W.query('Species', 'Age', 'Brain')].find(e => W.get(e, 'Species').id === from && !W.has(e, 'Carcass') && !W.has(e, 'Pregnancy') && !W.get(e, 'Person')?.race && !W.get(e, 'Brain').mutant); if (o == null) return 'no hay'; W.get(o, 'Age').ticks = 4 * 3600; S.simulate(30); }
+      const g = S.grid, raza = ['alien', 'orc', 'dwarf', 'elf'].includes(from) ? from : null, big = !!raza || ['human', 'gorilla', 'wolf'].includes(from), t = S.clock.tick; let o; window.C = null;
+      if (from === 'human' || raza) { for (let i = 0; i < 6; i++) S.summon(60 + i, 60, raza ?? undefined); S.simulate(5); }
+      if (big) { o = [...W.query('Species', 'Age', 'Brain')].find(e => W.get(e, 'Species').id === (raza ? 'human' : from) && !W.has(e, 'Carcass') && !W.has(e, 'Pregnancy') && (W.get(e, 'Person')?.race ?? null) === raza && !W.get(e, 'Brain').mutant); if (o == null) return 'no hay'; W.get(o, 'Age').ticks = 4 * 3600; S.simulate(30); }
       else {
         if (from === 'spider') { const A = await import('/src/world/spiders.js?v=' + (document.querySelector('script[src*="main.js"]').src.match(/v=(\d+)/)[1])); let at; for (let y = 30; y < g.h && !at; y++) for (let x = 30; x < g.w - 30; x++) if (g.passable(x, y, false)) { at = [x + .5, y + .5]; break; } const b = A.makeSpider(g, at[0], at[1], t, Math.random, { g: 0.2, sex: 'F', young: true, vf: .8 }); g.bugs.push(b); S.simulate(3); o = b; }
         else { for (let i = 0; i < 200 && !g.critters.some(c => c.k === from && !c.gone); i++) S.simulate(50); o = g.critters.find(c => c.k === from && !c.gone && c.mi); if (!o) return 'no hay'; o.young = true; o.sz = 0.4; o.born = S.clock.tick - 1200; o.preg = o.due = o.nest = undefined; }

@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { forceOf } from './mettle.js?v=717';
+import { forceOf } from './mettle.js?v=721';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 

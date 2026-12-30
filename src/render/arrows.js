@@ -1,6 +1,6 @@
 // Las flechas (world/bow.js): volando, con su curva, y las que erraron, clavadas en el suelo. Se pintan píxel por píxel, a la misma medida que la gente.
-import { TILE } from './terrain-render.js?v=717';
-import { drawFloats, drawTree } from './floats.js?v=717';
+import { TILE } from './terrain-render.js?v=721';
+import { drawFloats, drawTree } from './floats.js?v=721';
 
 const WOOD = '#c79a5e', DARK = '#6b4522', TIP = '#c9ced8', FEATHER = '#f4f1ea';
 // Una línea de píxeles de arte desde la punta hacia atrás. n: largo; buried: cuántos quedan bajo tierra.
@@ -41,7 +41,7 @@ function boulder(ctx, x, y, S, turn, flying) {
   if (!flying) { ctx.fillStyle = 'rgba(30,24,20,0.28)'; ctx.fillRect((X - 6) * S, (Y + 4) * S, 13 * S, 2 * S); }
   for (let v = -r; v <= r; v++) for (let u = -r - 1; u <= r + 1; u++) {
     const d = (u / (r + 0.9)) ** 2 + (v / (r + 0.2)) ** 2 + ((u * 3 + v * 5 + s) % 4 === 0 ? 0.12 : 0); if (d > 1) continue;
-    const l = -u * 0.5 - v; ctx.fillStyle = d > 0.78 && l < 1 ? '#4f4d52' : l > 3.6 ? '#b8b4ae' : l > 0.6 ? '#9a9691' : l > -2.6 ? '#7c7a78' : '#5f5d60'; ctx.fillRect((X + u) * S, (Y + v) * S, S, S);
+    const l = -u * 0.5 - v; ctx.fillStyle = d > 0.78 && l < 1 ? '#4f4d52' : l > 3.6 ? '#b8b4ae' : l > 0.6 ? '#9a9691' : l > -2.6 ? '#7c7a78' : '#5f5d60'; const px = Math.round((X + u) * S), py = Math.round((Y + v) * S); ctx.fillRect(px, py, Math.round((X + u + 1) * S) - px, Math.round((Y + v + 1) * S) - py);
   }
 }
 export function drawArrows(ctx, grid, cam, vw, vh, now, flying) {

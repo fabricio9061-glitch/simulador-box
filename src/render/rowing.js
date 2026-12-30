@@ -4,8 +4,8 @@
 // · rest: sentado, con el remo cruzado; · sit: sentado sin remo (pesca, o va a vela); · jab: a golpes de remo contra un tiburón;
 // · stand: parado en la cubierta, o de pie en el bote con lo que esté haciendo (el arpón, la lanza).
 // El remo sale de las manos del cuerpo pintado (canvas.grip): así nunca se mueve por su cuenta. Un bote nuevo a remo: sumalo acá.
-import { R, line, bake } from './rig-kit.js?v=717';
-import { half } from './plants.js?v=717';
+import { R, line, bake } from './rig-kit.js?v=721';
+import { half } from './plants.js?v=721';
 
 // Medidas en puntos del dibujo de la persona (32 por casilla, los pies en 29): seat, a qué altura va la cadera; water, dónde está el agua; dx, cuánto más atrás del medio se sienta.
 const SEATS = { umiak: { seat: 25, water: 34, dx: 0 }, skiff: { seat: 28, water: 37, dx: 0 }, boat: { seat: 25, water: 35, dx: -12 }, raft: { seat: 26, water: 35, dx: -16 } };

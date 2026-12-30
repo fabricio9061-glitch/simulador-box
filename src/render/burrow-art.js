@@ -1,6 +1,6 @@
 // Lo que deja en el suelo el que viaja por abajo de la tierra (ai/socavon.js): el surco de tierra levantada que va quedando, el pozo por donde entró o salió, las grietas del golpe y el montículo
 // que avanza arriba suyo. grid.furrows: [{ x, y, r, at, k, s }] (k: 'hole', 'crack' o nada). Se borra solo; no se guarda con la partida.
-import { TILE } from './terrain-render.js?v=717';
+import { TILE } from './terrain-render.js?v=721';
 import { BODY } from './hd.js';
 
 const LAST = { slime: 1600, hole: 1400, crack: 500, row: 800 }, SOIL = ['#4a3222', '#6a4a30', '#8a6440', '#a88058'], STONE = ['#6e6c72', '#9a989c'], DONE = new Map();
