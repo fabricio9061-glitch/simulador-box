@@ -2,7 +2,7 @@
 // palos, cueros y hueso los orcos, árboles vivos los elfos, tierra derretida y vidrio los aliens. Todo sale del suelo: nada flota.
 // Medidas que comparten las cuatro, porque ahí se para alguien de verdad (entity-render.js, drawTown): en la torre, el piso está a FLOOR del pie y la baranda llega
 // hasta RAIL; en el mercado, el borde de atrás del mostrador está a DESK. De ahí para arriba se ve al que está atrás.
-import { Art, M, ashlar, dye, framed, nz, rubble } from './build-kit.js?v=728';
+import { Art, M, ashlar, dye, framed, nz, rubble, keeper } from './build-kit.js?v=728';
 import { BONE, HIDE, PALE, RED, pole, skull } from './orc-horde.js?v=728';
 import { PALE as BARK, clump, curve, lamp, limb, root, tuft } from './elf-grove.js?v=728';
 import { CAP, EARTH, GLOW, HULL, SE, SHELL, bubble, shell } from './alien-shell.js?v=728';
@@ -11,7 +11,7 @@ import { LOADS, TOWN_COST, civicOf, raceOf } from '../data/race-town.js?v=728';
 const PI = Math.PI, W = 128, H = 172, CX = 63, CY = 140, ROCK = M.stone, FRESH = dye('#7fb35a'), DEEP = dye('#4a7a4c'), PINK = dye('#e6a2c0'), GLASS = dye('#4fa8b4'), RUNE = dye('#e8a24a');
 export const FLOOR = 62, RAIL = 75, DESK = 13, STAND = 7;
 const block = ashlar(6, 9, 31), wall = (a, x, y, u, v, k, r) => rubble(a, x, y, u, v, k, r, 11);
-const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 200) cache.clear(); cache.set(k, c = mk()); } return c; };
+const keep = keeper(200);
 const boulder = (A, cx, cy, r, s = 0) => { for (let y = -r; y <= r; y++) for (let x = -r - 1; x <= r + 1; x++) { const e = Math.hypot(x / (r + 1), y / r) + (nz(x >> 1, y >> 1, s) - 0.5) * 0.16; if (e < 1) A.put(cx + x, cy + y, ROCK, 3.3 - (x + y * 1.5) / r * 0.85 + (nz(x >> 1, y >> 1, s + 3) - 0.5) * 0.7); } };
 const plank = (A, x, y, w, h = 3, r = M.wood) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) A.put(x + i, y + j, r, (j === 0 ? 4.6 : j === h - 1 ? 1.6 : 3) + (nz((x + i) >> 3, y + j, 4) - 0.5) * 0.7); };
 const rungs = (A, x, top, bot, r, t, w = 12, step = 5) => { for (let y = bot; y > top; y -= step) { A.box(x - (w >> 1), y, w, 2, r, t); A.box(x - (w >> 1), y + 2, w, 1, r, t - 2.4); } };

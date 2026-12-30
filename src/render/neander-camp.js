@@ -1,10 +1,10 @@
 // Lo que arman los neandertales (world/neander-folk.js): el hogar, con sus piedras en ronda, la leña y lo que guardan al lado, y el refugio de ramas y cueros, sujeto con piedras y
 // huesos. A 32 puntos por casilla, con los mismos materiales que lo demás (build-kit.js). A medio hacer se ven primero las ramas y después los cueros.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=728';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=728';
 import { costOf } from '../world/neander-folk.js?v=728';
 
 const PI = Math.PI, W = 120, H = 96, CX = 59, CY = 66, HIDE = dye('#8a6242'), DARK = dye('#5f4634'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0'), RAW = dye('#b04a40'), DONE = dye('#8a4e2e');
-const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 80) cache.clear(); cache.set(k, c = mk()); } return c; };
+const keep = keeper(80);
 const rock = (A, x, y, w = 7, h = 5) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (((i - (w - 1) / 2) / (w / 2 + 0.1)) ** 2 + ((j - (h - 1) / 2) / (h / 2 + 0.2)) ** 2 <= 1.05) A.put(x + i, y + j, M.stone, 4.4 - j * 0.55 - i * 0.16); };
 const chop = (A, x, y, m) => { A.box(x, y, 6, 4, m, 3); A.box(x + 1, y - 1, 4, 1, m, 4.4); A.box(x, y + 3, 6, 1, m, 1.6); A.box(x + 6, y + 1, 3, 1, BONE, 4.4); };
 

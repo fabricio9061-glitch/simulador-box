@@ -31,7 +31,7 @@ const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person'
 
 // Lo que siguen haciendo igual que cualquiera. Todo lo demás (talar, cazar, domar, pelear, comerciar) no es de ellos.
 export const SAME = new Set(['EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'SickBed',
-  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'FollowLuck', 'Heed', 'Carried']);
+  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'Mend', 'FollowLuck', 'Heed', 'Carried']);
 export function alienScores(ctx, e, S) {
   const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;
   if (!isAlien(w, e)) {                                                    // los enanos también: es la primera vez que ven a uno

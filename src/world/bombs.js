@@ -13,6 +13,7 @@ import { mineFall } from './mine-fall.js';
 import { blastIce, breakIsle } from './ice-break.js?v=728';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
+import { isRace } from './race-remains.js';
 import { leaveRuin, stub } from './ruins.js?v=728';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -225,7 +226,7 @@ export function topple(w, grid, s, S, big, res, how = 'blast') {
   for (let k = 0; k < 4; k++) { burst(ax + Math.random(), ay - k * 0.5, 'wood'); burst(ax + Math.random(), ay - k * 0.4, 'dust'); }
   leaveRuin(w, grid, s.e, how, grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   res.homes = (res.homes ?? 0) + (st.kind === 'hut' ? 1 : 0); res.fell = (res.fell ?? 0) + 1; res.roofless = (res.roofless ?? 0) + who;
-  if (!big && !S.wreck && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
+  if (!big && !S.wreck && !isRace(st) && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
 }
 function iron(grid, i) {
   if (!grid.ore || grid.ore[i] || grid.blocked[i] || onCave(grid, i % grid.w, (i / grid.w) | 0)) return;

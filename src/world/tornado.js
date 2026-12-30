@@ -4,6 +4,7 @@
 // y voltea lo que es de madera; la piedra aguanta. La aldea vuelve a trazar lo que perdió.
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
+import { anOf, isRace } from './race-remains.js';
 import { RUBBLE, leaveRuin, stub } from './ruins.js?v=728';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
@@ -86,6 +87,7 @@ function topple(w, grid, s, res) {
   const i = s.ay * grid.w + s.ax, owner = Math.max(0, grid.terr?.[i] ?? 0);
   leaveRuin(w, grid, s.e, 'wind', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   if (kind === 'ruin') return;
+  if (isRace(s.st)) { res.news.push(`El tornado volteó ${anOf(s.st)}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`); return; }
   placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);
   res.news.push(`El tornado volteó ${NAME[kind]}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
 }

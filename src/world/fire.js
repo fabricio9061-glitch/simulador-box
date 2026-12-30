@@ -9,6 +9,7 @@ import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
 import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=728';
+import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
 import { RUBBLE, leaveRuin, stub } from './ruins.js?v=728';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
@@ -44,9 +45,9 @@ export function structures(w, grid) {
   if (!w) return m;
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
-    const fireproof = FIREPROOF.has(st.kind) || st.alien || st.folk || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || FIREPROOF.has(st.was) || st.was === 'hall')), stone = STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
-    const s = { e, st, fireproof, stone, store: STORE.has(st.kind), ax, ay };
-    const r = SMALL.has(st.kind) ? 0 : 1;
+    const fireproof = isRace(st) ? !raceBurns(st) || (st.kind === 'hut' && !!(st.horde > 1 || st.grove > 1)) : FIREPROOF.has(st.kind) || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || (st.look && !raceBurns(st.look)) || FIREPROOF.has(st.was) || st.was === 'hall')), stone = st.folk === 'dwarf' || st.look?.folk === 'dwarf' || STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
+    const s = { e, st, fireproof, stone, store: STORE.has(st.kind) || raceStore(st), ax, ay };
+    const r = SMALL.has(st.kind) && !isRace(st) ? 0 : 1;
     for (let dy = -2 * r; dy <= 0; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(ax + dx, ay + dy)) { const j = (ay + dy) * grid.w + ax + dx; if (!m.has(j) || (!dx && !dy)) m.set(j, s); }
   }
   return m;
@@ -96,7 +97,7 @@ function lightning(grid, rng, tick) {
 // Chispa del fogón: los días de calor, a veces se prende una casa de madera (más fácil cuantas más casas haya).
 function hearth(w, grid, rng, tick) {
   if (!w || tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.75) || !grid.hot || grid.weather !== 'clear') return null;
-  const huts = [...structures(w, grid)].filter(([, s]) => s.st.kind === 'hut' && !s.fireproof);
+  const huts = [...structures(w, grid)].filter(([, s]) => s.st.kind === 'hut' && !s.fireproof && !isRace(s.st));
   const many = {}; for (const [, s] of huts) many[s.st.village ?? 0] = (many[s.st.village ?? 0] ?? 0) + 1;
   const packed = huts.filter(([, s]) => many[s.st.village ?? 0] >= 6);            // en un pueblo recién armado cada uno cuida su fuego: antes una chispa al tercer día se llevaba todas las casas
   if (!packed.length || rng() > 0.025 * Math.min(6, packed.length / 2)) return null;
@@ -125,15 +126,15 @@ function consume(w, grid, i, tick, s, news) {
       s.st.scorched = tick;
       const inv = w.get(s.e, 'Inventory');
       for (const k of ['wood', 'wheat', 'berries', 'seeds', 'bread', 'hide', 'wool', 'meat', ...Object.keys(GOOD_NAMES)]) { const n = inv?.items?.[k] ?? 0; if (n >= 2) inv.items[k] -= Math.ceil(n * 0.5); }
-      news.push(`El fuego alcanzó ${s.st.kind === 'camp' ? 'el campamento' : 'el almacén'} y quemó la mitad de lo guardado`);
+      news.push(`El fuego alcanzó ${raceStore(s.st) ? 'lo que tenían guardado' : s.st.kind === 'camp' ? 'el campamento' : 'el almacén'} y quemó la mitad de lo guardado`);
       return;
     }
     const kind = s.st.kind, who = s.st.owners?.length;
     for (const o of s.st.owners ?? []) if (w.get(o, 'Brain')?.inside) w.get(o, 'Brain').inside = false;   // los de adentro salen corriendo
     if (kind === 'tavern') for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.inTavern && b.job?.tav === s.e) { b.inside = false; b.inTavern = false; } }
     leaveRuin(w, grid, s.e, 'fire', tick); w.destroy(s.e); grid.blocked[s.ay * grid.w + s.ax] = 0; grid.buildVersion++; news.destroyed = true;
-    news.push(`El fuego destruyó ${ART[kind] ?? (kind === 'smithy' ? 'la herrería' : kind === 'ruin' ? 'lo que quedaba de un edificio abandonado' : 'un edificio')}${who ? ` (${who === 1 ? 'su familia quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
-    const again = kind === 'hut' ? BUILD.HUT : REBUILD[kind] ?? (kind === 'smithy' ? BUILD.SMITHY : null);
+    news.push(`El fuego destruyó ${isRace(s.st) || s.st.look ? anOf(s.st) : ART[kind] ?? (kind === 'smithy' ? 'la herrería' : kind === 'ruin' ? 'lo que quedaba de un edificio abandonado' : 'un edificio')}${who ? ` (${who === 1 ? 'su familia quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
+    const again = isRace(s.st) ? null : kind === 'hut' ? BUILD.HUT : REBUILD[kind] ?? (kind === 'smithy' ? BUILD.SMITHY : null);
     if (again != null && kind !== 'ruin') placePlan(grid, s.ax, s.ay, again, s.st.village ?? owner);   // la aldea la vuelve a levantar
     return;
   }
@@ -179,7 +180,7 @@ export function fireSystem(grid, rng, tick, w = null) {
   for (const i of list) {
     if (!grid.fire[i]) continue;
     grid.fire[i] = Math.max(0, grid.fire[i] - STEP * (wet ? 4 : 1));
-    { const s = sAt?.get(i); if (s && !s.fireproof && CHARS.has(s.st.kind) && grid.fireMax?.[i] >= FUEL.stone) { if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0; s.st.char = Math.max(s.st.char ?? 0, 1 - grid.fire[i] / FUEL[s.stone ? 'stone' : 'house']); } }   // se va tiznando; si lo apagan, queda chamuscada
+    { const s = sAt?.get(i); if (s && !s.fireproof && (CHARS.has(s.st.kind) || isRace(s.st)) && grid.fireMax?.[i] >= FUEL.stone) { if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0; s.st.char = Math.max(s.st.char ?? 0, 1 - grid.fire[i] / FUEL[s.stone ? 'stone' : 'house']); } }   // se va tiznando; si lo apagan, queda chamuscada
     if (!grid.fire[i]) { consume(w, grid, i, tick, sAt?.get(i), news); continue; }
     next.push(i);
     if (wet) continue;

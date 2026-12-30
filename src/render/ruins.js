@@ -9,18 +9,20 @@ import { campArt, plazaFrame, wellArt } from './yard.js?v=728';
 import { vnoise } from './noise.js';
 import { houseLook } from '../world/pottery.js';
 import { climb } from '../world/burn-up.js?v=728';
+import { lookOf } from '../world/race-remains.js';
 import { readPixels } from './read-pixels.js';
+import { flatLook, raceShape } from './race-ruins.js?v=728';
 
 const RUBBLE = 0.72, STONY = new Set([M.stone, M.brick, M.sand, M.cobble]), SOFT = new Set([M.straw, M.cloth, M.leaf, M.glass, M.fire]);
 const SIZE = { hall: [96, 96, 88], camp: [64, 48, 42], well: [20, 26, 24] };
 const whole = st => (st.was === 'hut' ? houseArt(houseLook(st)) : st.was === 'hall' ? hallArt(st.color ?? undefined) : st.was === 'camp' ? campArt(0, false) : st.was === 'well' ? wellArt() : buildingArt(st.was, st.color ?? undefined));
 
 // Lo de abajo de todo en cada columna (dónde pisa) y dónde empieza la pared, sin contar el techo.
-function shape(a) {
+function shape(a, lift = 0.14) {
   const bot = [], top = [];
   for (let x = 0; x < a.w; x++) { bot[x] = -1; top[x] = a.h; for (let y = a.h - 1; y >= 0; y--) { const i = y * a.w + x; if (!a.r[i]) continue; if (bot[x] < 0) bot[x] = y; if (!a.top[i]) top[x] = y; } }
   const solid = bot.filter(b => b >= 0), floor = Math.max(...solid);
-  for (let x = 0; x < a.w; x++) if (bot[x] >= 0 && bot[x] < floor - a.h * 0.14) bot[x] = -1;                 // un alero o un cartel: no toca el piso
+  for (let x = 0; x < a.w; x++) if (bot[x] >= 0 && bot[x] < floor - a.h * lift) bot[x] = -1;                 // un alero o un cartel: no toca el piso
   return { bot, top, floor };
 }
 function soot(a, k, seed) {                                               // tizne: de arriba hacia abajo, en manchas
@@ -88,8 +90,19 @@ function rubbleOf(src, S, left, seed, burnt) {
   if (burnt) for (let k = 0; k < 3; k++) { const x = Math.round(x0 + (x1 - x0) * (0.14 + 0.33 * k)), h = Math.round((5 + nz(k, seed, 16) * 9) * q * left); a.box(x, base - 2 - h, 2, h, M.coal, 2.2); a.put(x, base - 2 - h, M.coal, 4); }   // postes quemados que siguen parados
   return a;
 }
-function piece(st, snow) {
-  const seed = st.seed ?? 1, burnt = st.how === 'fire', w = st.wear, a = whole(st), S = shape(a), camp = st.was === 'camp';
+// Lo que está al ras del suelo o cavado (el círculo de los orcos, el claro de los elfos, el patio de los enanos): se lo comen la tierra y el musgo.
+function sunk(a, w, seed, burnt) {
+  dull(a, seed); if (burnt) soot(a, 0.8, seed);
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+    const i = y * a.w + x; if (!a.r[i]) continue; const n = vnoise(x / 8, y / 6, seed) * 0.75 + vnoise(x / 3, y / 3, seed + 6) * 0.25;
+    if (w > RUBBLE && vnoise(x / 6, y / 5, seed + 11) < (w - RUBBLE) * 3) a.r[i] = null;
+    else if (n < 0.24 + w * 0.6) { const old = nz(x >> 1, y >> 1, seed) < 0.3 + w * 0.3; a.r[i] = burnt ? M.coal : old ? M.moss : M.soil; a.t[i] = 1.8 + n * 1.6 + (nz(x, y, seed) < 0.12 ? 0.9 : 0); }
+  }
+  return a;
+}
+function piece(st, snow, src = null) {
+  const seed = st.seed ?? 1, burnt = st.how === 'fire', w = st.wear, a = src ?? whole(st), S = shape(a, src ? 0.3 : 0.14), camp = st.was === 'camp';
+  if (src && flatLook(st.look)) return sunk(a, w, seed, burnt).done(snow, seed);
   if (!burnt && st.how === 'old' && w < 0.5) { dull(a, seed); holes(a, w < 0.12 ? 0.2 : w < 0.25 ? 0.3 : w < 0.38 ? 0.42 : 0.54, seed, false); if (camp && w > 0.25) for (let i = 0; i < a.r.length; i++) if (a.r[i] === M.cloth && vnoise(i % a.w / 4, (i / a.w | 0) / 4, seed) < 0.42) { a.r[i] = M.dark; a.t[i] = 1; } weeds(a, S, Math.round((8 + w * 40) * a.w / 64), seed); return a.done(snow, seed); }
   const fallen = st.how === 'old' ? RUBBLE : burnt ? 0.66 : 0;
   if (w < fallen) { if (burnt) soot(a, 0.95, seed); else dull(a, seed); unroof(a, S, seed, burnt ? 0.85 : 1.05 - (w - 0.5) * 1.6, burnt); settle(a); weeds(a, S, burnt ? 0 : Math.round(24 * a.w / 64), seed, 4); return a.done(snow, seed); }
@@ -97,8 +110,16 @@ function piece(st, snow) {
   weeds(b, S, Math.round((1 - left) * 26 * a.w / 64), seed, 3);
   return b.done(snow, seed);
 }
+// Los restos de lo que hizo otra raza: el mismo destrozo sobre su propio dibujo. px: puntos por casilla (el doble que lo de la gente); ax, foot: dónde pisa.
+const looks = new Map(), lookKey = L => Object.entries(L).map(([k, v]) => `${k}${v}`).join();
+function raceRuin(st, snow) {
+  const q = Math.max(Math.floor(st.wear * 16) / 16 + 0.001, st.wear >= RUBBLE ? RUBBLE : 0), seed = (st.seed ?? 1) % 5 + 1, id = lookKey(st.look);
+  let g = looks.get(id); if (!g) { const { a, ax, ay, dy } = raceShape(st.look); looks.set(id, g = { w: a.w, h: a.h, ax, foot: ay, dy }); }
+  return { c: made(`RAZA|${id}|${st.how}|${q}|${seed}|${snow}`, () => piece({ ...st, wear: q, seed }, snow, raceShape(st.look).a)), ...g, px: 32, shade: !flatLook(st.look) };
+}
 // { c, w, h, foot, shade }: el dibujo, su medida y la fila del pie. De a poco: cambia unas 16 veces en toda su vida.
 export function ruinFrame(st, snow = 0) {
+  if (st.look) return raceRuin(st, snow);
   const [w, h, foot] = SIZE[st.was] ?? [64, 64, 61], q = Math.floor(st.wear * 16) / 16 + 0.001;
   const s = { ...st, wear: Math.max(q, st.wear >= RUBBLE ? RUBBLE : 0) };
   return { c: made(`RUIN|${st.was}|${houseLook(st)}|${st.was === 'hall' || st.was === 'barracks' ? st.color : ''}|${st.how}|${s.wear}|${(st.seed ?? 1) % 5}|${snow}`, () => piece({ ...s, seed: (st.seed ?? 1) % 5 + 1 }, snow)), w, h, foot, shade: st.was !== 'well' && st.was !== 'camp' };
@@ -109,31 +130,41 @@ export function ruinFrame(st, snow = 0) {
 const lit = st => ({ ...st, was: st.was ?? st.kind });
 export const reach = (F, x, w) => F * 1.3 - 0.15 + (vnoise(x / (w / 7), 3, 57) - 0.5) * 0.3;
 const extent = a => { let y0 = a.h, y1 = 0; for (let i = 0; i < a.r.length; i++) if (a.r[i]) { const y = (i / a.w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [y0, y1]; };
+// Tizna los puntos de a: q, hasta dónde subió (0 a 1); late, cuánto lleva arriba; live, si todavía arde; top, si empezó por el techo.
+function blacken(a, q, late, live, top, camp = false) {
+  const [y0, y1] = extent(a);
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
+    const i = y * a.w + x, r = a.r[i]; if (!r || (camp && r === M.fire)) continue;
+    const u = (y1 - y) / (y1 - y0), d = reach(q, x, a.w) - (top ? 1 - u : u) + (nz(x >> 1, y >> 1, 58) - 0.5) * 0.05;   // cuánto hace que pasó por acá
+    if (d < -0.07) continue;
+    const stony = STONY.has(r), open = r === M.glass || r === M.dark;
+    if (d < 0) { a.t[i] -= stony ? 0.6 : 1.2; continue; }                // lo que tiene justo encima se tuesta antes de prender
+    if (open) { if (live) { a.r[i] = M.fire; a.t[i] = 2 + nz(x, y, 59) * 2.4; } else { a.r[i] = M.dark; a.t[i] = 0.6; } continue; }   // por la ventana se ve el fuego de adentro
+    if (stony) { a.t[i] -= 1.2; if (vnoise(x / 6, y / 7, 60) > 0.58) { a.r[i] = M.coal; a.t[i] += 1.2; } continue; }   // la piedra no arde: se tizna
+    if (a.top[i] && d > 0.16 && vnoise(x / 5.5, y / 4, 61) < Math.min(0.5, (d - 0.16) * 0.55 + late * 0.05)) {   // el techo se agujerea y asoman las varas
+      const beam = (x + (y >> 1)) % 7 < 1.5; a.r[i] = beam ? M.coal : live ? M.fire : M.dark; a.t[i] = beam ? 2.4 : live ? 0.4 + nz(x, y, 62) * 1.4 : 0.5; continue;
+    }
+    if (live && (d < 0.045 ? nz(x, y, 63) < 0.6 : nz(x, y, 64) < 0.03)) { a.r[i] = M.fire; a.t[i] = 1.6 + nz(x, y, 65) * 2.4; continue; }
+    const brown = d < 0.12 || vnoise(x / 7, y / 6, 66) > 0.66; a.r[i] = brown ? M.tar : M.coal; a.t[i] = a.t[i] * (brown ? 0.65 : 0.9) + (nz(x, y, 67) < 0.05 ? 1 : 0);
+  }
+  return a;
+}
+// Lo mismo para lo que hizo otra raza: se deja puesto en skin.on mientras se la dibuja (entity-render.js), y su propio módulo pinta todo lo demás.
+export function raceSoot(st, live) {
+  const q = Math.max(1, Math.round(climb(st.char) * 16)), late = Math.round(Math.max(0, st.char - 0.6) * 10);
+  return { key: `CHAR|${q}|${late}|${live ? 1 : 0}|${st.fromTop ? 1 : 0}`, soot: a => blacken(a, q / 16, late, live, st.fromTop).done(0) };
+}
 export function sootedFrame(st, char, live, color, snow = 0, f = 0) {
   const s = lit(st), q = Math.max(1, Math.round(climb(char) * 16)), late = Math.round(Math.max(0, char - 0.6) * 10), camp = s.was === 'camp';
   return made(`CHAR|${s.was}|${houseLook(s)}|${color ?? ''}|${q}|${late}|${live ? 1 : 0}|${st.fromTop ? 1 : 0}|${snow}|${camp ? f : 0}`, () => {
-    const a = camp ? campArt(f) : whole({ ...s, color }), [y0, y1] = extent(a);
-    for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
-      const i = y * a.w + x, r = a.r[i]; if (!r || (camp && r === M.fire)) continue;
-      const u = (y1 - y) / (y1 - y0), d = reach(q / 16, x, a.w) - (st.fromTop ? 1 - u : u) + (nz(x >> 1, y >> 1, 58) - 0.5) * 0.05;   // cuánto hace que pasó por acá
-      if (d < -0.07) continue;
-      const stony = STONY.has(r), open = r === M.glass || r === M.dark;
-      if (d < 0) { a.t[i] -= stony ? 0.6 : 1.2; continue; }                // lo que tiene justo encima se tuesta antes de prender
-      if (open) { if (live) { a.r[i] = M.fire; a.t[i] = 2 + nz(x, y, 59) * 2.4; } else { a.r[i] = M.dark; a.t[i] = 0.6; } continue; }   // por la ventana se ve el fuego de adentro
-      if (stony) { a.t[i] -= 1.2; if (vnoise(x / 6, y / 7, 60) > 0.58) { a.r[i] = M.coal; a.t[i] += 1.2; } continue; }   // la piedra no arde: se tizna
-      if (a.top[i] && d > 0.16 && vnoise(x / 5.5, y / 4, 61) < Math.min(0.5, (d - 0.16) * 0.55 + late * 0.05)) {   // el techo se agujerea y asoman las varas
-        const beam = (x + (y >> 1)) % 7 < 1.5; a.r[i] = beam ? M.coal : live ? M.fire : M.dark; a.t[i] = beam ? 2.4 : live ? 0.4 + nz(x, y, 62) * 1.4 : 0.5; continue;
-      }
-      if (live && (d < 0.045 ? nz(x, y, 63) < 0.6 : nz(x, y, 64) < 0.03)) { a.r[i] = M.fire; a.t[i] = 1.6 + nz(x, y, 65) * 2.4; continue; }
-      const brown = d < 0.12 || vnoise(x / 7, y / 6, 66) > 0.66; a.r[i] = brown ? M.tar : M.coal; a.t[i] = a.t[i] * (brown ? 0.65 : 0.9) + (nz(x, y, 67) < 0.05 ? 1 : 0);
-    }
-    return a.done(snow, 4);
+    return blacken(camp ? campArt(f) : whole({ ...s, color }), q / 16, late, live, st.fromTop, camp).done(snow, 4);
   });
 }
 // La silueta de un edificio, para saber de dónde salen las llamas: por columna, dónde empieza (top) y dónde pisa (bot); `burns` dice si ahí hay algo que arda.
 const faces = new WeakMap(), keptFace = new Map();
 export function faceOf(st) {
-  if (st.kind === 'ruin') { const r = ruinFrame(st); let o = faces.get(r.c); if (!o) { const d = readPixels(r.c.getContext('2d')).data; faces.set(r.c, o = outlineOf(r.w, r.h, r.foot, i => d[i * 4 + 3] > 200, () => true)); } return o; }
+  if (st.kind === 'ruin') { const r = ruinFrame(st); let o = faces.get(r.c); if (!o) { const d = readPixels(r.c.getContext('2d')).data; faces.set(r.c, o = { ...outlineOf(r.w, r.h, r.foot, i => d[i * 4 + 3] > 200, () => true), ...(r.px && { ax: r.ax, dy: r.dy, px: r.px }) }); } return o; }
+  if (st.folk || st.alien) { const L = lookOf(st), key = `RAZA|${lookKey(L)}`; let o = keptFace.get(key); if (!o) { const { a, ax, ay, dy } = raceShape(L); keptFace.set(key, o = { ...outlineOf(a.w, a.h, ay, i => !!a.r[i], i => !STONY.has(a.r[i])), ax, dy, px: 32 }); } return o; }
   const s = lit(st), key = `${s.was}|${houseLook(s)}`; let o = keptFace.get(key);
   if (!o) { const a = whole(s); keptFace.set(key, o = outlineOf(a.w, a.h, s.was === 'camp' ? 45 : 61, i => !!a.r[i], i => !STONY.has(a.r[i]))); }
   return o;

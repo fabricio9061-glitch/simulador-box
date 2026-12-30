@@ -180,7 +180,7 @@ function treeFlames(ctx, grid, cam, t, i, x, y, now, k) {
 const places = new Map();
 function placesOf(b, o) {
   const key = `${b.e}|${o.x0}|${o.x1}|${o.y0}|${o.y1}`; let q = places.get(key); if (q) return q;
-  const span = o.x1 - o.x0, tall = o.y1 - o.y0, cols = Math.max(3, Math.round(span / 7)), rows = Math.max(3, Math.round(tall / 7)); q = [];
+  const u = 7 * (o.px ?? 16) / 16, span = o.x1 - o.x0, tall = o.y1 - o.y0, cols = Math.max(3, Math.round(span / u)), rows = Math.max(3, Math.round(tall / u)); q = [];
   for (let j = 0; j < rows; j++) for (let c = 0; c < cols; c++) {
     const n = j * cols + c, x = Math.max(o.x0, Math.min(o.x1, Math.round(o.x0 + span * (c + 0.5 + (hash(b.e, n, 48) - 0.5) * 1.3) / cols))); if (o.top[x] < 0) continue;
     const y = Math.round(o.y1 - tall * (j ? (j + (hash(b.e, n, 47) - 0.5) * 1.5) / rows : 0)); if (y < o.top[x] - 3) continue;
@@ -196,12 +196,12 @@ function nearBurn(o, x, y) {                                               // lo
   return null;
 }
 function houseFlames(ctx, cam, t, b, pos, now, k) {
-  const S = t / 16, o = faceOf(b.st), cx = cam.x + pos.x * t, by = cam.y + (pos.y + 0.9) * t, down = !!b.st.fromTop, tall = o.y1 - o.y0, fade = b.fallen ? k : Math.min(1, k + 0.2);
+  const o = faceOf(b.st), px = o.px ?? 16, S = t / px, F = t / 16, dy = o.dy ?? 0.9, cx = cam.x + pos.x * t, by = cam.y + (pos.y + dy) * t, down = !!b.st.fromTop, tall = o.y1 - o.y0, fade = b.fallen ? k : Math.min(1, k + 0.2);
   for (const [x, y, n, s] of placesOf(b, o)) {
     const v = (o.y1 - y) / tall, h = Math.max(0, Math.min(1, (down ? 1 - v : v) + (vnoise(x / 6, 1, b.e) - 0.5) * 0.16)), a = b.fallen ? 0.8 : alight(b.p, h);
-    if (a) lick(ctx, now, b.e, n, cx + (x + 0.5 - o.w / 2) * S, by + (y + 1 - o.foot) * S, S, 0.46 * s * a * fade);
+    if (a) lick(ctx, now, b.e, n, cx + (x + 0.5 - (o.ax ?? o.w / 2)) * S, by + (y + 1 - o.foot) * S, F, 0.46 * s * a * fade);
   }
-  return (o.foot - o.y1 + tall * (down || b.fallen ? 1 : climb(b.p))) / 16 - 0.9;
+  return (o.foot - o.y1 + tall * (down || b.fallen ? 1 : climb(b.p))) / px - dy;
 }
 let lastPuff = 0;
 export function drawFires(ctx, grid, cam, tilePx, vw, vh, now, dark = 0, world = null) {

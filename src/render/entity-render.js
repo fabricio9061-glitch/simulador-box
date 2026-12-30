@@ -80,7 +80,8 @@ import { pxOval, HD_Z, BODY, BODY_FAR } from './hd.js';
 import { drawGrip, drawRootGround } from './roots.js?v=728';
 import { drawFurrows, drawMound } from './burrow-art.js?v=728';
 import { bearerOf, heldBy, heldLook } from '../world/carry.js?v=728';
-import { framed } from './build-kit.js?v=728';
+import { framed, skin } from './build-kit.js?v=728';
+import { layFlat } from '../world/race-remains.js';
 import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY, LOOKOUT_AT, STALL_AT } from './houses.js?v=728';
 import { heads } from '../world/farewell.js';
 import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=728';
@@ -89,7 +90,7 @@ import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=728';
 import { pierFrame, boatArt, campFrame, cartFrame, wareFrame, stallWares, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=728';
 import { potsFrame } from './pots.js?v=728';
 import { houseLook } from '../world/pottery.js';
-import { ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=728';
+import { raceSoot, ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=728';
 import { stubLeft } from '../world/ruins.js?v=728';
 import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
@@ -220,7 +221,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   if (grid?.farmList) drawFields(ctx, grid, cam, vw, vh, cam.z >= HD_Z, timeMs);
   for (const e of w.query('Position', 'Structure')) if (w.get(e, 'Structure').kind === 'plaza') { owns('e', e, true); drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh); }   // plazas: empedrado al ras del suelo
   for (const e of w.query('Position', 'Structure')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.folk === 'orc' && !st.loose && (st.kind === 'ring' || st.of === 'ring')) { owns('e', e, true); drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, null, e === selected, timeMs, null, p); } else if (st.folk === 'elf' && (st.kind === 'glade' || st.of === 'glade')) { owns('e', e, true); drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, null, e === selected, timeMs); } }   // el círculo de los orcos: adentro se pelea
-  for (const e of w.query('Position', 'Structure')) { const st = w.get(e, 'Structure'); owns('e', e, true); if (st.kind === 'ruin' && st.was === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh, ruinPlaza(st.wear)); else if (st.kind === 'ruin' && st.was === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh, st); }
+  for (const e of w.query('Position', 'Structure')) { const st = w.get(e, 'Structure'); owns('e', e, true); if (st.look && layFlat(st.look)) raceRemains(ctx, cam, w.get(e, 'Position'), st, e === selected); else if (st.kind === 'ruin' && st.was === 'plaza') drawPlaza(ctx, cam, w.get(e, 'Position'), e === selected, vw, vh, ruinPlaza(st.wear)); else if (st.kind === 'ruin' && st.was === 'dock') drawPier(ctx, cam, grid, w.get(e, 'Position'), e === selected, vw, vh, st); }
   owns(null);
   if (grid?.stubs?.length) drawStubs(ctx, cam, grid, vw, vh);
   if (grid?.built) drawBuilds(ctx, grid, cam, vw, vh);
@@ -351,17 +352,20 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const p = posOf(e), st = w.get(e, 'Structure'), boat = w.get(e, 'Boat'); snowy = st && grid && coldAt(grid, p.x, p.y) ? 1 : 0;
     if (boat?.kind === 'umiak') { const t = TILE * cam.z; drawUmiak(ctx, cam.x + p.x * t, cam.y + p.y * t, t, boat, p.face ?? 1, timeMs, e === selected, false, grid?.terrColors?.[boat.village ?? 0]); continue; }
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); if (boat.trip && grid) drawRope(ctx, grid, cam, p, boat, e); if (boat.trip?.fire > (grid?.tickNow ?? 0) - 60) drawHeat(ctx, cam.x + (p.x - 0.55 * p.face) * TILE * cam.z, cam.y + (p.y - 1.1) * TILE * cam.z, TILE * cam.z / 16, timeMs); continue; }
-    if ((st?.folk || st?.alien) && !st.loose && isCivic(st)) { drawTown(ctx, w, e, st, grid, cam, p, timeMs, selected); continue; }
-    if (st?.folk === 'neander') { drawNeander(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
-    if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); continue; }
-    if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
-    if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); drawDoor(ctx, w, e, grid, cam); continue; }
-    if (st?.alien) { drawAlien(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0); continue; }
+    skin.on = (st?.folk || st?.alien) && st.char > 0.03 && !st.loose ? raceSoot(st, ablaze(w, grid, st)) : null;   // chamuscada (ruins.js)
+    if ((st?.folk || st?.alien) && !st.loose && isCivic(st)) { drawTown(ctx, w, e, st, grid, cam, p, timeMs, selected); skin.on = null; continue; }
+    if (st?.folk === 'neander') { drawNeander(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); skin.on = null; continue; }
+    if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); skin.on = null; continue; }
+    if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); skin.on = null; continue; }
+    if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); drawDoor(ctx, w, e, grid, cam); skin.on = null; continue; }
+    if (st?.alien) { drawAlien(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0); skin.on = null; continue; }
+    skin.on = null;
     if (st?.igloo || st?.kind === 'igloo') { drawIgloo(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, e === selected); continue; }
     if (st?.kind === 'stash' && iceSeen(grid.map, Math.floor(p.x), Math.floor(p.y))) { drawCache(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, w.get(e, 'Inventory'), e === selected); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st?.kind === 'ruin') {                                                // abandonado, quemado o destruido (ruins.js)
       if (st.was === 'dock') continue;                                        // al ras del agua: ya se dibujó
+      if (st.look) { if (!layFlat(st.look)) raceRemains(ctx, cam, p, st, e === selected); continue; }
       const S = TILE * cam.z / 16, r = ruinFrame(st, snowy), foot = st.was === 'hall' ? 1.2 : st.was === 'well' ? 0.5 : 0.9, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + foot) * TILE * cam.z;
       if (r.shade && st.wear < 0.7) { const q = r.w / 64; ctx.fillStyle = `rgba(0,0,0,${st.how === 'old' ? 0.2 : 0.12})`; ctx.beginPath(); ctx.moveTo(cx - 26 * S * q, by - 4 * S); ctx.lineTo(cx + 28 * S * q, by - 4 * S); ctx.lineTo(cx + 34 * S * q, by + 3 * S); ctx.lineTo(cx - 20 * S * q, by + 3 * S); ctx.fill(); }
       ctx.drawImage(build(r.c, cam.z, e === selected), cx - (r.w / 2 + 1) * S, by - (r.foot + 1) * S, (r.w + 2) * S, (r.h + 2) * S);
@@ -1080,6 +1084,12 @@ function drawPile(ctx, cam, p, inv, picked) {
   ctx.drawImage(build(art, cam.z, false), x, y, 22 * S, 22 * S);
 }
 // Muelle: la pasarela entra al agua hacia donde está el mar (o el lago), con sus pilotes y su sombra.
+// Lo que quedó de una construcción de otra raza (ruins.js): a su propia escala, 32 puntos por casilla.
+function raceRemains(ctx, cam, p, st, picked) {
+  const T = TILE * cam.z, r = ruinFrame(st), S = T / r.px, f = framed(r.c, picked), x = cam.x + p.x * T, y = cam.y + (p.y + r.dy) * T;
+  if (r.shade && st.wear < 0.7) { ctx.fillStyle = `rgba(40,46,92,${st.how === 'old' ? 0.22 : 0.14})`; ctx.beginPath(); ctx.ellipse(x + 6 * S, y + 9 * S, r.w * 0.44 * S, r.w * 0.13 * S, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.drawImage(f, x - (r.ax + 1) * S, y - (r.foot + 1) * S, f.width * S, f.height * S);
+}
 function drawPier(ctx, cam, grid, p, picked, vw, vh, ruin = null) {
   const x = Math.floor(p.x), y = Math.floor(p.y), pr = grid && pierOf(grid, x, y);
   const whole = pierFrame(pr?.dir ?? 'S', pr?.len ?? 1), art = ruin ? ruinPier(whole, `${pr?.dir ?? 'S'}|${pr?.len ?? 1}`, ruin) : whole, S = TILE * cam.z / 16;
