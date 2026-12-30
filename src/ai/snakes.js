@@ -7,13 +7,14 @@
 //   abre el capuchón y sopla para que el otro se vaya. De noche se mete en una madriguera vacía.
 // · Boa (selva): pasa el día enroscada en una rama y de noche espera quieta, ahí o al pie. No pica: agarra, se enrosca y aprieta. Después
 //   tarda días en digerir. Es la única que pare las crías vivas; las otras ponen huevos escondidos en un lugar tibio y se van.
+import { dozes } from './sleep.js';
 import { onesOf } from '../world/kinds.js';
 import { openSpot } from '../world/open-spot.js';
 import { boaBough, strong } from '../world/boughs.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=753';
+import { isSnake } from '../data/snake-kinds.js?v=754';
 import { B } from '../world/biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { layEgg, rest } from '../systems/reproduction.js';
@@ -25,7 +26,7 @@ import { memoOf, count } from './ethology.js';
 import { die, mindOfC } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
 import { catchLizard } from '../world/lizards.js';
-import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=753';
+import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=754';
 
 const kindOf = (w, e) => w.get(e, 'Species')?.id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -207,10 +208,10 @@ export const SNAKE_JOBS = {
       if (walking(ctx, e)) return 'RUNNING';
       if (!b.inDen && residents(w, h.id, tick).inside.some(o => o !== e)) return 'FAIL';   // llegó otro antes
       if (!b.inDen) count(grid, 'cobraDuermeEnCueva');
-      b.inDen = true; b.burrow = h.id; b.asleep = n.energy < 0.99; job.label = 'Duerme en una madriguera vacía';
-      return ctx.clock.isNight || n.energy < 0.6 ? 'RUNNING' : 'DONE';
+      b.inDen = true; b.burrow = h.id; b.asleep = dozes(b, n); b.resting = !b.asleep; job.label = b.asleep ? 'Duerme en una madriguera vacía' : 'Quieta en una madriguera vacía';
+      return ctx.clock.isNight || n.sleep < 0.6 ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = b.asleep = false; b.burrow = null; memoOf(b).holeAt = ctx.tick + 500; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.inDen = b.asleep = b.resting = false; b.burrow = null; memoOf(b).holeAt = ctx.tick + 500; },
   },
   // ---- la boa ----
   Perch: {

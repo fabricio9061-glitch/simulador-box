@@ -9,21 +9,22 @@
 // · Cada herida se le cierra con piedra: las armas le hacen cada vez menos, y él queda cada vez más lento (eth.crust). Durmiendo se le afloja.
 // · Come piedra y metal. El sol le molesta: de día duerme enterrado y de noche sale.
 // · Le queda el canto de la mina: cuando extraña mucho (eth.miss) vuelve de noche a donde vivía y golpea el suelo con el ritmo de antes. Nadie le contesta.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=753';
+import { dozes } from './sleep.js';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=754';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { rise } from '../world/powers.js?v=753';
+import { rise } from '../world/powers.js?v=754';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=753';
+import { topple } from '../world/bombs.js?v=754';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, prey, flatten } from './coloso.js?v=753';
-import { foeHitting } from './struck.js?v=753';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=753';
-import { spend } from './mutant-itch.js?v=753';
-import { inWater } from './mutant-swim.js?v=753';
-import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=753';
+import { scare, thud, prey, flatten } from './coloso.js?v=754';
+import { foeHitting } from './struck.js?v=754';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=754';
+import { spend } from './mutant-itch.js?v=754';
+import { inWater } from './mutant-swim.js?v=754';
+import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=754';
 
 export const isSocavon = (w, e) => w.get(e, 'Species')?.id === 'socavon';
 const DOWN = 16, UP = 12, UNDER = 0.105, FAR = 20, SLAM = 3.1, KNOCK = [0, 14, 28, 35, 42], BEAT = 62, SONG = BEAT * 5;   // cuánto tarda en meterse y en salir; qué tan rápido va por abajo; hasta dónde va a buscar; cuánto agarra el temblor; el ritmo de la mina
@@ -55,8 +56,8 @@ export function socavonScores(ctx, e, o) {
   if (!calm) return; o.MutantRest = 0;
   if ((n.thirst ?? 1) < 0.2) return;
   if (away && M.lair && tick >= (M.digAt ?? 0) && Math.hypot(M.lair[0] - p.x, M.lair[1] - p.y) > 7 && job !== 'SocDig') { M.aim = null; M.to = M.lair; o.MutantGo = 0; o.SocDig = 3; return; }
-  if (away && !b.asleep && n.energy > 0.12 && (day || !M.lair)) { o.Sleep = 0; o.MutantGo = 3; return; }
-  if (day || n.energy < 0.12) { o.Sleep = 0; o.SocSleep = 3; return; }
+  if (away && !b.asleep && n.sleep > 0.12 && (day || !M.lair)) { o.Sleep = 0; o.MutantGo = 3; return; }
+  if (day || n.sleep < 0.12) { o.Sleep = 0; o.SocSleep = 3; return; }
   o.Sleep = 0; b.asleep = false;
   if (b.mutant?.home && (job === 'SocSong' || (M.miss ?? 0) >= 1 && tick >= (M.songAt ?? 0) && n.hunger > 0.2)) { o.SocSong = 2.6; return; }
 }
@@ -186,10 +187,10 @@ export const SOCAVON_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memo(w, e); job.busy = job.phase !== 'go';
       if (job.phase !== 'go') { const r = tunnel(ctx, e, job); return r === 'out' ? 'DONE' : 'RUNNING'; }
-      job.t++; b.inDen = b.asleep = true; job.label = 'Duerme enterrado, lejos del sol'; n.energy = Math.min(1, n.energy + 0.0009); if (M.crust) M.crust = Math.max(0, M.crust - 0.00012);
+      job.t++; b.inDen = true; b.asleep = dozes(b, n); b.resting = !b.asleep; job.label = b.asleep ? 'Duerme enterrado, lejos del sol' : 'Espera enterrado a que se vaya el sol'; if (M.crust) M.crust = Math.max(0, M.crust - 0.00012);
       let who = false; if (tick % 20 === e % 20 && M.lair && inLair(w, e, M, 4) && tick >= (M.wokeAt ?? 0)) around(ctx, e, at(w, e).x, at(w, e).y, 5, o => { if (!who && steps(w, o)) { who = true; M.foe = o; } });
       if (who) { M.wokeAt = tick + 700; M.nextAt = tick; count(grid, 'socavonDespierta'); }
-      if (who || !clock.isNight && clock.hour < 6 || clock.isNight && n.energy > 0.7 || n.hunger < 0.12 || (n.thirst ?? 1) < 0.15) { b.asleep = false; emerge(ctx, e, job); job.label = who ? 'Sintió pasos arriba: sale' : 'Sale de la tierra'; job.busy = true; }
+      if (who || !clock.isNight && clock.hour < 6 || clock.isNight && n.sleep > 0.7 || n.hunger < 0.12 || (n.thirst ?? 1) < 0.15) { b.asleep = b.resting = false; emerge(ctx, e, job); job.label = who ? 'Sintió pasos arriba: sale' : 'Sale de la tierra'; job.busy = true; }
       return 'RUNNING';
     },
     end: endDig,

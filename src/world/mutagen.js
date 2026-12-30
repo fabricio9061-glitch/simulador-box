@@ -5,21 +5,21 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
-import { genesMettle, gritOf, ofMi } from './mettle.js?v=753';
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=754';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=753';
+import { traitsOf } from '../data/atomo.js?v=754';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
 import { adopt, hasMind } from './critter-mind.js';
 import { bindCritters } from './critter-view.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=753';
-import { afloatNow, leaveTown } from './person-mutant.js?v=753';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=754';
+import { afloatNow, leaveTown } from './person-mutant.js?v=754';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
@@ -119,7 +119,7 @@ function growCrit(w, grid, c, tick) {
   const add = (k, v) => w.add(e, k, v);
   add('Position', { x: c.x, y: c.y, face: c.face === -1 ? -1 : 1 }); add('Species', { id }); add('Sex', { sex: c.sex ?? 'M' }); add('Age', { ticks: Math.round(old * max), max });
   add('Genes', { speed: 1, stamina: 1, size: 1, fertility: 0.5, color: Z.colors[coatOf(c)], mind: traitsOf(c.mi), ...genesMettle(ofMi(c)) });
-  add('Health', { hp: life * hurt, max: life }); add('Needs', { hunger: Math.max(0.55, c.vf ?? 1), energy: Math.max(0.5, c.ve ?? 1), thirst: Math.max(0.6, c.vw ?? 1) });
+  add('Health', { hp: life * hurt, max: life }); add('Needs', { hunger: Math.max(0.55, c.vf ?? 1), energy: Math.max(0.5, c.ve ?? 1), sleep: c.vs ?? 1, thirst: Math.max(0.6, c.vw ?? 1) });
   add('Mover', newMover({ path: [], run: false }));
   add('Brain', newBrain({ job: null, nextThink: tick, asleep: false, label: 'Pensando', home: [Math.floor(c.x), Math.floor(c.y)], mem: copy(c.mem), learn: copy(c.learn), warm: c.warm, luck: c.luck, zimm: c.zimm, reborn: copy(c.reborn),
     mutant: { from: c.k, at: tick, soul, ...(kid && { kid: { ...kid, full, k0: 0.6 } }) }, morph: { at: tick, dir: 1, k0: SEEDS[id] * (kid ? 0.6 : 1) } }));
@@ -130,7 +130,7 @@ function growCrit(w, grid, c, tick) {
 // De vuelta: la misma lagartija, con lo que se acuerda de cuando fue gigante. Entra sola en grid.critters (la pone quien llama, que tiene la grilla).
 function shrinkCrit(w, e, b, tick) {
   const s = b.mutant.soul, p = w.get(e, 'Position'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'), A = w.get(e, 'Age'), C = JSON.parse(JSON.stringify(s.c));
-  const c = being({ ...C, e, x: p.x, y: p.y, z: 0, s: 'still', t: 30, face: p.face ?? 1, home: undefined, preg: undefined, vh: Math.max(0.3, H.hp / H.max), vf: Math.max(0.3, n.hunger), ve: n.energy, vw: n.thirst ?? 1, warm: b.warm ?? C.warm, zimm: b.zimm ?? C.zimm,
+  const c = being({ ...C, e, x: p.x, y: p.y, z: 0, s: 'still', t: 30, face: p.face ?? 1, home: undefined, preg: undefined, vh: Math.max(0.3, H.hp / H.max), vf: Math.max(0.3, n.hunger), ve: n.energy, vs: n.sleep, vw: n.thirst ?? 1, warm: b.warm ?? C.warm, zimm: b.zimm ?? C.zimm,
     age: C.agemax ? Math.max(C.age ?? 0, Math.round(A.ticks / A.max * C.agemax)) : C.age, mem: b.mem ? JSON.parse(JSON.stringify(b.mem)) : C.mem, learn: b.learn ? JSON.parse(JSON.stringify(b.learn)) : C.learn });
   for (const [k, q] of Object.entries(s.refs ?? {})) { const o = w.get(q, 'Critter'); if (o && !o.gone && (k !== 'mate' || !o.mate || o.mate.e === e)) { c[k] = o; if (k === 'mate') o.mate = c; } }
   for (const [, m] of w.stores) if (m.has(e)) m.delete(e);

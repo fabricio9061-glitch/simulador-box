@@ -6,12 +6,13 @@
 // · El gato duerme más de la mitad del día, caza ratones por su cuenta y al perro que no conoce le bufa.
 // · Si una familia lo adoptó (componente Pet) vuelve a dormir a su casa: adentro si lo dejan entrar, o en la puerta.
 // La gente decide por su lado: ai/jobs/pet-jobs.js.
+import { BED, NAP, RESTED } from './sleep.js';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { isPet } from '../data/pets.js?v=753';
+import { isPet } from '../data/pets.js?v=754';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, remember } from './mind.js';
@@ -153,9 +154,9 @@ export function petScores(ctx, e, o) {
   // Dormir en casa.
   const hut = homeHut(w, e);
   if (hut == null) return;
-  const gap = dist(p, at(w, hut)), late = clock.isNight, rain = shelterReason(grid, hour, p), sleepNow = dog ? late && n.energy < 0.92 || n.energy < 0.3 : n.energy < 0.5 || (late ? hour < 4 && hour > 0 : hour >= 11 && hour < 17) && n.energy < 0.85;
+  const gap = dist(p, at(w, hut)), late = clock.isNight, rain = shelterReason(grid, hour, p), sleepNow = dog ? late && n.sleep < BED || n.sleep < NAP : n.sleep < 0.4 || (late ? hour < 4 && hour > 0 : hour >= 11 && hour < 17) && n.sleep < BED;
   if (n.hunger < 0.12 || th < 0.12) { if (asleep) o.PetBed = 0; return; }
-  if (job === 'PetBed') o.PetBed = !b.asleep ? 1.15 : n.energy < 0.97 || (dog && late) || (rain && rain !== 'calor') ? 1.15 : 0;
+  if (job === 'PetBed') o.PetBed = !b.asleep ? 1.15 : n.sleep < RESTED || (rain && rain !== 'calor') ? 1.15 : 0;
   else if (gap < 45 && tick >= (P.bedAt ?? 0) && (sleepNow || (rain && n.hunger > 0.4 && th > 0.4))) o.PetBed = Math.max(sleepNow ? 0.7 : 0.45, o.Sleep > 0 && o.Sleep < 2.5 ? o.Sleep + 0.05 : 0);
   if (o.PetBed > 0) { if (o.Sleep < 2.5) o.Sleep = 0; o.Shelter = 0; }
 }

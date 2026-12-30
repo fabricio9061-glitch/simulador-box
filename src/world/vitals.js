@@ -1,12 +1,14 @@
+import { BED, RESTED, sleepStep } from '../ai/sleep.js';
 import { toxHeal } from './mad.js';
 import { woundOf } from './bite-wound.js';
-import { hourOf } from '../core/calendar.js?v=753';
+import { hourOf } from '../core/calendar.js?v=754';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { inBed } from './critter-mind.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
 import { illHeal } from './sick-ways.js';
 import { changing } from './tadpoles.js';
-import { thrift } from './cold-blood.js?v=753';
+import { thrift } from './cold-blood.js?v=754';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
@@ -113,6 +115,9 @@ function step(o, tick, grid) {
   const [eat, rest0] = mode(o, grid), rest = rest0 || !!o.tired, burn = (BURN[o.k] ?? 0.005) * (SLOW[o.k]?.(o) ?? 1) * hungerMulC(o);
   o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
+  const bed = inBed(o), v = o.vs ?? 1;                                   // el sueño: solo vuelve durmiendo (ai/sleep.js)
+  if (bed) o.wk = o.wk ? !(v < BED) : v >= RESTED || o.wk == null && v >= BED; else if (o.wk != null) o.wk = undefined;
+  o.vs = sleepStep(v, o.k, bed ? !o.wk : bed == null && rest0, !!o.young, STEP);
   thirst(o, tick, grid, eat);
   const dry = (o.vw ?? 1) < 0.03;
   o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : woundOf(o, tick) || !toxHeal(o) ? 0 : 0.004 * illHeal(o.vt))));
@@ -151,7 +156,7 @@ export const fed = (o, n = 0.25) => { o.vf = Math.min(1, (o.vf ?? 0.6) + n); };
 export function vitalsOf(o, tick) {
   if (!MODES[o.k]) return null;
   if (o.vf == null) step(o, tick);                                      // recién salida: arranca con lo suyo
-  const out = [['Salud', o.vh, '#e05d5d'], ['Hambre', o.vf, '#f2c94c'], ['Energía', o.ve, '#5db3e0'], ['Sed', o.vw ?? 1, '#4aa0e0']];
+  const out = [['Salud', o.vh, '#e05d5d'], ['Hambre', o.vf, '#f2c94c'], ['Energía', o.ve, '#5db3e0'], ['Sueño', o.vs ?? 1, '#8f8ae0'], ['Sed', o.vw ?? 1, '#4aa0e0']];
   if (o.dies) out.push(['Vida', Math.max(0, Math.min(1, (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)))), '#8fd45f']);
   return out;
 }

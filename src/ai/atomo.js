@@ -4,25 +4,26 @@
 // · Come poco seguido y mucho, como el dragón de Komodo: caza a los animales grandes con la boca, y una comida le alcanza para días.
 // · El aliento atómico no es fuego común: un rayo fino y derecho que derrite lo que toca y deja el suelo apenas radiactivo. Antes de largarlo se le encienden las
 //   esquirlas, de la cola a la nuca. Lo usa contra el que está lejos y contra las casas. De vez en cuando lo larga para arriba.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=753';
+import { dozes } from './sleep.js';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=754';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=753';
-import { topple } from '../world/bombs.js?v=753';
-import { morphTick } from '../world/mutagen.js?v=753';
+import { irradiate, radAt } from '../world/radiation.js?v=754';
+import { topple } from '../world/bombs.js?v=754';
+import { morphTick } from '../world/mutagen.js?v=754';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=753';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=754';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=753';
-import { foeHitting } from './struck.js?v=753';
+import { thud, scare, prey } from './coloso.js?v=754';
+import { foeHitting } from './struck.js?v=754';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=753';
-import { afloat, inWater } from './mutant-swim.js?v=753';
-import { spend } from './mutant-itch.js?v=753';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=754';
+import { afloat, inWater } from './mutant-swim.js?v=754';
+import { spend } from './mutant-itch.js?v=754';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=753';
+import { hourOf } from '../core/calendar.js?v=754';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
@@ -45,7 +46,7 @@ export function atomoScores(ctx, e, o) {
   const by = foeHitting(w, e, tick), other = by != null && b.job?.phase === 'charge' && b.job.foe !== (by.e ?? by);   // todavía estaba juntando el aliento para una casa, para otro o para el cielo, y le pegan: larga eso y se da vuelta
   if (job === 'AtomBlast' && b.job.phase !== 'go' && !other) { for (const k in o) o[k] = 0; o.AtomBlast = 40; return; }   // el que ya está juntando aliento no se distrae
   if (M.roar) { for (const k in o) o[k] = 0; o.AtomRoar = 40; return; }
-  if (clock.isNight && n.hunger > 0.12) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.energy > 0.3 && !b.asleep) o.Sleep = 0;
+  if (clock.isNight && n.hunger > 0.12 && dozes(b, n)) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.sleep > 0.3 && !b.asleep) o.Sleep = 0;
   mutantScores(ctx, e, o);
   if (o.MutantSwim > 1) {                                                  // en el agua también tira: se endereza, con el agua a la cintura, y larga el aliento contra el que tenga a tiro en la costa
     if ((M.charge ?? 0) > 0.35 && tick >= (M.blastAt ?? 0) && inWater(w, grid, e)) { M.foe = quarry(ctx, e, M); if (foeOf(ctx, e, M) != null) { M.house = null; o.AtomBlast = 40; } }

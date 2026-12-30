@@ -4,11 +4,12 @@
 // · Bajan del árbol más o menos una vez por semana, a hacer caca al pie del tronco. En el suelo apenas se arrastran: es cuando
 //   más los cazan el jaguar y los demás.
 // · Nadan bien, mejor de lo que caminan. Andan solos. La hembra tiene una cría, que viaja abrazada a su panza casi un año.
+import { sleeps } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=753';
+import { PD, YEAR } from '../core/calendar.js?v=754';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -58,7 +59,7 @@ export function slothStep(w, grid, rng, o, tick, env) {
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; o.s = 'hang'; o.tree = m.tree; }
     else { o.face = m.face; o.x = m.x; o.y = m.y + 0.01; o.z = m.z; o.s = m.s === 'sleep' ? 'sleep' : 'ride'; fed(o, 0.001); return; }
   }
-  if (o.z < 0.05 && ((o.s === 'move' && (o.ve ?? 1) < 0.15) || (o.s === 'sleep' && --o.t > 0 && (o.ve ?? 1) < 0.6))) {   // no da más: se duerme ahí mismo, en el suelo, y después sigue
+  if (o.z < 0.05 && ((o.s === 'move' && (o.vs ?? 1) < 0.08) || (o.s === 'sleep' && --o.t > 0 && (o.vs ?? 1) < 0.6))) {   // no da más: se duerme ahí mismo, en el suelo, y después sigue
     if (o.s === 'move') { o.s = 'sleep'; o.t = 1500; o.via = null; o.goal = null; o.tree = -1; }
     return;
   }
@@ -107,7 +108,7 @@ export function slothStep(w, grid, rng, o, tick, env) {
     if (at) { o.via = [[x, y + 0.04, o.z], [x, y + 0.04, 0]]; o.tx = x + at[0]; o.ty = y + at[1]; o.tz = 0; o.s = 'down'; o.goal = null; return; }
   }
   const bare = tick < (o.bare ?? 0), move = bare || (away && (o.ve ?? 1) > 0.3) || (o.vf ?? 1) < 0.35;
-  const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom'], food: bare ? 0 : EAT_TREE, extra: { Sleep: 0.42 + (1 - (o.ve ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0), ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) } : {}) } });
+  const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom'], food: bare ? 0 : EAT_TREE, extra: { Sleep: sleeps(o.s === 'sleep', o.vs ?? 1, true) ? 0.42 + (1 - (o.vs ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0) : 0, ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) } : {}) } });
   if (want === 'Eat') { o.s = 'eat'; o.t = 200 + Math.floor(rng() * 300); return; }
   if (want === 'Sleep') { o.s = 'sleep'; o.t = 500 + Math.floor(rng() * 700); return; }
   if (want === 'Explore') for (const r of away ? [6] : [5]) if (goTo(grid, o, nextTree(grid, rng, o, r, tick))) return;

@@ -10,6 +10,7 @@
 //   osera duerme al pie de un árbol. (En la isla no hay invierno, y donde no falta comida los osos de verdad no hibernan.)
 // · La que nadie usa se va hundiendo con la lluvia hasta que no queda nada. Una vez por año algunos arreglan la suya, otros se
 //   quedan con una abandonada y otros cavan una nueva.
+import { dozes } from '../ai/sleep.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -20,7 +21,7 @@ import { tileOf } from '../ai/senses.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { marksNear } from '../ai/territory.js';
 import { count } from '../ai/ethology.js';
-import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=753';
+import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=754';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
@@ -291,11 +292,11 @@ export const BEAR_JOBS = {
       if (!job.ok) return 'FAIL';
       if (walking(ctx, e)) return 'RUNNING';
       if (!enterBearDen(ctx, e, job.id)) return 'FAIL';
-      const b = ctx.w.get(e, 'Brain'); b.asleep = ctx.w.get(e, 'Needs').energy < 0.95;
+      const b = ctx.w.get(e, 'Brain'); b.asleep = dozes(b, ctx.w.get(e, 'Needs')); b.resting = !b.asleep;
       job.label = 'En la osera, dándoles calor y leche a sus oseznos';
       return 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; leave(b); },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = b.resting = false; leave(b); },
   },
   // El osezno que todavía no salió nunca: duerme contra la panza de la madre y mama. La leche sale de la grasa de ella.
   BearCub: {

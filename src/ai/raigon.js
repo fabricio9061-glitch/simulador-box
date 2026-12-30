@@ -9,22 +9,23 @@
 // · Las casas las levanta desde abajo con las raíces, sin arrimarse.
 // · Le tiene miedo al fuego: la madera arde. No persigue a nadie adentro de las llamas, y si se prende se tapa con tierra.
 // · Le queda el árbol que plantó y el claro de la danza: cuando extraña mucho vuelve, se hamaca como si hubiera música y deja plantado un árbol.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=753';
+import { dozes } from './sleep.js';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=754';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=753';
-import { spend } from './mutant-itch.js?v=753';
+import { topple } from '../world/bombs.js?v=754';
+import { spend } from './mutant-itch.js?v=754';
 import { plantable, plantTree } from '../world/trees.js';
-import { freeAll, freeRoot, knotSpot, plantKnot, rooted, sendRoot, SPEED } from '../world/roots.js?v=753';
-import { tooBig } from '../world/snares.js?v=753';
+import { freeAll, freeRoot, knotSpot, plantKnot, rooted, sendRoot, SPEED } from '../world/roots.js?v=754';
+import { tooBig } from '../world/snares.js?v=754';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, prey } from './coloso.js?v=753';
-import { foeHitting } from './struck.js?v=753';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=753';
-import { inWater } from './mutant-swim.js?v=753';
-import { FOLK, around, at, dist, face, harm, keyOf, lifeOf, memo, nameOf, near, wasText } from './folk-kit.js?v=753';
+import { scare, thud, prey } from './coloso.js?v=754';
+import { foeHitting } from './struck.js?v=754';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=754';
+import { inWater } from './mutant-swim.js?v=754';
+import { FOLK, around, at, dist, face, harm, keyOf, lifeOf, memo, nameOf, near, wasText } from './folk-kit.js?v=754';
 
 export const isRaigon = (w, e) => w.get(e, 'Species')?.id === 'raigon';
 const PLANT = 12, REACH = [2.3, 9], PULL = 0.075, NEAR = 1.75, KNOTS = 7, SWAY = 190, AXE = 22;   // cuánto tarda en hundir las manos; de cuánto a cuánto le llegan las raíces; qué tan rápido arrastra; a cuánto abraza; cuántos nudos deja; cuánto se hamaca; de cuán lejos siente un hacha
@@ -48,7 +49,7 @@ export function raigonScores(ctx, e, o) {
   const away = !wild && !wet && by == null && (M.rage ?? 0) < 0.34 && !(tick < (M.lairAt ?? 0)) && (!M.lair || !inLair(w, e, M, 4)) && !(M.raidAt <= tick && day) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.2;
   if (away && job !== 'Savage' && job !== 'RaiUproot') { M.nextAt = Math.max(M.nextAt ?? 0, tick + 30); M.wreckAt = Math.max(M.wreckAt ?? 0, tick + 30); }
   mutantScores(ctx, e, o); o.Scavenge = 0; if (o.MutantSwim > 1 || wet) return;
-  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.25 && (n.thirst ?? 1) > 0.25 && n.energy > 0.12 && (job === 'RaiGrove' || (clock.hour > 16.5 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.groveAt ?? 0));
+  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.25 && (n.thirst ?? 1) > 0.25 && n.sleep > 0.12 && (job === 'RaiGrove' || (clock.hour > 16.5 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.groveAt ?? 0));
   if (longs && by == null && o.Savage && job !== 'Savage' && !(M.foe != null && at(w, M.foe) && (w.has(M.foe, 'Person') || dist(p, at(w, M.foe)) < 2.5))) o.Savage = 0;
   const go = job === 'Savage' ? b.job.foe : M.foe, q = o.Savage && go != null && near(w, go) ? at(w, go) : null, d = q ? dist(p, q) : 0;
   if (q && d > 2 && fireAt(grid, q.x, q.y)) { (M.skip ??= {})[go] = tick + 200; o.Savage = 0; M.nextAt = tick + 20; count(grid, 'raigonFuego'); return; }   // al fuego no se arrima
@@ -65,9 +66,9 @@ export function raigonScores(ctx, e, o) {
   if (day && by == null && (n.hunger < (job === 'RaiSun' ? 0.97 : 0.55) || !away && !wild && (hurt || n.hunger < 0.9) || job === 'RaiSun' && n.hunger < 0.97) && tick >= (M.sunAt ?? 0)) { o.Sleep = 0; o.RaiSun = n.hunger < 0.4 ? 7.6 : 2.7; if (wild) o.Wander = 0; if (n.hunger < 0.4) return; }
   if (wild) return;
   if (longs) { o.Sleep = o.RaiSun = 0; o.RaiGrove = 3.2; return; }
-  if (away && !b.asleep && n.energy > 0.12) { o.Sleep = o.RaiSun = 0; o.MutantGo = 3; return; }
+  if (away && !b.asleep && n.sleep > 0.12) { o.Sleep = o.RaiSun = 0; o.MutantGo = 3; return; }
   if (!b.asleep && M.lair && inLair(w, e, M, 4) && tick >= (M.knotAt ?? 0) && (grid.rootKnots ?? []).filter(k => k.own === e).length < KNOTS) o.RaiKnot = 2.9;
-  if (!day) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.97 ? 1.6 : 0);
+  if (!day) o.Sleep = Math.max(o.Sleep ?? 0, dozes(b, n) ? 1.6 : 0);
 }
 
 export const RAIGON_JOBS = {

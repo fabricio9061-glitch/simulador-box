@@ -4,26 +4,26 @@
 //   y al que entra lo echan o lo matan.
 // · Al andar rompen lo que se cruzan: árboles, cultivos, murallas y casas, y pisan a los más chicos. De vez en cuando salen a destruir.
 // Cada uno a su manera: el coloso a los golpes, el atomosaurio con la boca de cerca y con el aliento de lejos.
-import { forceOf } from '../world/mettle.js?v=753';
+import { forceOf } from '../world/mettle.js?v=754';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
-import { hourOf } from '../core/calendar.js?v=753';
+import { hourOf } from '../core/calendar.js?v=754';
 import { FARM } from '../world/farm.js';
 import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=753';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=753';
+import { BODY } from './fight.js?v=754';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=754';
 import { tileOf } from './senses.js';
 import { aName, mindOf } from './mind.js';
-import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=753';
-import { foeHitting } from './struck.js?v=753';
+import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=754';
+import { foeHitting } from './struck.js?v=754';
 import { hooks } from '../world/mad.js';
-import { growUp, size, vigor } from '../world/mutant-kid.js?v=753';
-import { KIND } from './mutant-kinds.js?v=753';
+import { growUp, size, vigor } from '../world/mutant-kid.js?v=754';
+import { KIND } from './mutant-kinds.js?v=754';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=753';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=754';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -94,7 +94,7 @@ export function mutantScores(ctx, e, o) {
   const { w, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, wild = enraged(M, tick), id = kindOf(w, e);
   for (const k of ['Social', 'Play', 'Follow', 'Protect', 'Groom', 'Mate', 'Flee', 'Retreat', 'Shelter', 'Wander']) if (o[k]) o[k] = k === 'Wander' ? o[k] * 0.3 : 0;
   b.heat = null; b.retreat = null; b.protect = null; if (o.Alert > 0.4) o.Alert = 0.4;
-  if (wild && n.energy > 0.1) { o.Sleep = 0; b.asleep = false; }
+  if (wild && n.sleep > 0.1) { o.Sleep = 0; b.asleep = false; }
   if (swimScores(ctx, e, o)) return;                                       // en el agua (mutant-swim.js)
   const by = foeHitting(w, e, tick);                                       // le están pegando: se da vuelta contra ese antes que nada (ai/struck.js)
   if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[KIND[id].wreck] = 0; o.Savage = 7.8; return; }

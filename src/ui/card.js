@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=753';
-import { cardIcon } from './icons-card.js?v=753';
-import { points } from './card-bits.js?v=753';
-import { showScene } from './card-scene.js?v=753';
+import { iconURL } from './icons.js?v=754';
+import { cardIcon } from './icons-card.js?v=754';
+import { points } from './card-bits.js?v=754';
+import { showScene } from './card-scene.js?v=754';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -30,6 +30,8 @@ const SHAPE = {
   hp: '<path d="M12 20s-7-4.4-9-8.6A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 4.4C19 15.6 12 20 12 20z"/>',
   food: '<path d="M7 3v7a2 2 0 0 0 4 0V3M9 12v9M16 3c-2 2.5-2 6.5 0 8v10"/>',
   nrg: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  sleep: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500zM15 4h5l-5 5h5"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2"/>',
   water: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
   pals: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 20c0-3 2-5 5-5s5 2 5 5m-2 0c0-3 2-5 5-5s5 2 5 5"/>',
   fat: '<ellipse cx="12" cy="13" rx="8" ry="7"/><path d="M9 11h.01M15 11h.01"/>',

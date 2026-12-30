@@ -5,17 +5,18 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
-import { forceOf } from './mettle.js?v=753';
+import { bedC } from '../ai/sleep.js';
+import { forceOf } from './mettle.js?v=754';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=753';
+import { SNAKES } from '../data/snake-kinds.js?v=754';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=753';
+import { PD, YEAR } from '../core/calendar.js?v=754';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -363,7 +364,7 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     else if (o.stuck) reroute(grid, rng, o);
     return;
   }
-  if (env.night) {                                                       // a dormir todos juntos
+  if (env.night && o.s === 'bed' || (env.night || T.sleep >= 0) && bedC(o, env.night)) {                 // a dormir todos juntos (el que no tiene sueño sigue despierto)
     if (T.sleep == null || T.sleep < 0) return;
     const bed = bedOf(grid, T, o);
     if (o.s === 'walk') { if (trek(grid, o, 0.04)) o.s = 'tree'; else if (o.stuck) reroute(grid, rng, o); return; }   // de viaje: llega y después sube a dormir con la tropa

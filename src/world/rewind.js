@@ -4,19 +4,19 @@
 // · Mientras cambia no hace nada (Brain.turn, tarea ClockTurn): se marea, y el cuerpo le va y viene entre los dos (render/realm-cloth.js). El mono espera quieto (c.rw).
 // · A las otras razas, a los mutantes, a los zombies y al que nació neandertal no les hace nada.
 import { SPECIES } from '../data/species.js';
-import { RACES } from '../data/races.js?v=753';
-import { traitsOf } from '../data/atomo.js?v=753';
+import { RACES } from '../data/races.js?v=754';
+import { traitsOf } from '../data/atomo.js?v=754';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { lifeStage, spawnAnimal } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { being } from './being.js';
 import { critSoul } from './soul.js';
-import { lifeFor } from './mettle.js?v=753';
+import { lifeFor } from './mettle.js?v=754';
 import { feel } from './feelings.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
-import { afloatNow, leaveTown } from './person-mutant.js?v=753';
+import { afloatNow, leaveTown } from './person-mutant.js?v=754';
 import { kinBack } from './revive.js';
 
 export const TURN = 90, APE = 50;                                         // cuánto tarda, en ticks (10 por segundo)
@@ -87,13 +87,13 @@ function rise(w, grid, c, tick, rng) {                                    // de 
   let x = Math.floor(c.x), y = Math.floor(c.y); if (!grid.passable(x, y)) [x, y] = grid.nearbyTile(rng, x, y, 2) ?? [x, y];
   const t = spawnAnimal(w, rng, 'human', x, y, { ageFrac: c.young ? adult * 0.35 : Math.max(adult * 1.1, old), sex: c.sex ?? 'M', race: 'neander' });
   c.gone = true; for (const [, m] of w.stores) if (m.has(e)) m.delete(e); for (const [k, m] of [...w.stores]) if (m.has(t)) { w.add(e, k, m.get(t)); m.delete(t); } w.destroy(t);
-  const b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'); w.get(e, 'Genes').mind = traitsOf(c.mi); H.hp = H.max * hurt; n.hunger = Math.max(0.5, c.vf ?? 1); n.energy = Math.max(0.5, c.ve ?? 1); n.thirst = Math.max(0.5, c.vw ?? 1);
+  const b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'); w.get(e, 'Genes').mind = traitsOf(c.mi); H.hp = H.max * hurt; n.hunger = Math.max(0.5, c.vf ?? 1); n.energy = Math.max(0.5, c.ve ?? 1); n.sleep = c.vs ?? 1; n.thirst = Math.max(0.5, c.vw ?? 1);
   Object.assign(b, { mem: copy(c.mem) ?? b.mem, learn: copy(c.learn) ?? b.learn, luck: c.luck, zimm: c.zimm, nextThink: tick, was: { from: 'monkey', at: tick, soul, age: w.get(e, 'Age').ticks } }); rethink(w, e, b.was); return e;
 }
 function shrink(w, grid, e, b) {                                          // y de vuelta, con lo que vivió
   const s = b.was.soul, p = w.get(e, 'Position'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'), h = w.get(e, 'Home'), f = w.get(e, 'Family'), C = copy(s.c), g = f?.partner != null ? w.get(f.partner, 'Family') : null; if (g?.partner === e) g.partner = null;
   const st = h?.hut != null ? w.get(h.hut, 'Structure') : null; if (st?.owners) st.owners = st.owners.filter(o => o !== e);
-  const c = being({ ...C, e, x: p.x, y: p.y, z: 0, s: 'still', t: 30, face: p.face ?? 1, rw: undefined, preg: undefined, vh: Math.max(0.3, H.hp / H.max), vf: Math.max(0.3, n.hunger), ve: n.energy, vw: n.thirst ?? 1, luck: b.luck, zimm: b.zimm ?? C.zimm, age: Math.min((C.agemax ?? 1e9) * 0.95, (C.age ?? 0) + Math.max(0, w.get(e, 'Age').ticks - b.was.age)), mem: copy(b.mem) ?? C.mem, learn: copy(b.learn) ?? C.learn });
+  const c = being({ ...C, e, x: p.x, y: p.y, z: 0, s: 'still', t: 30, face: p.face ?? 1, rw: undefined, preg: undefined, vh: Math.max(0.3, H.hp / H.max), vf: Math.max(0.3, n.hunger), ve: n.energy, vs: n.sleep, vw: n.thirst ?? 1, luck: b.luck, zimm: b.zimm ?? C.zimm, age: Math.min((C.agemax ?? 1e9) * 0.95, (C.age ?? 0) + Math.max(0, w.get(e, 'Age').ticks - b.was.age)), mem: copy(b.mem) ?? C.mem, learn: copy(b.learn) ?? C.learn });
   for (const [k, q] of Object.entries(s.refs ?? {})) { const o = w.get(q, 'Critter'); if (o && !o.gone && (k !== 'mate' || !o.mate || o.mate.e === e)) { c[k] = o; if (k === 'mate') o.mate = c; } }
   for (const [, m] of w.stores) if (m.has(e)) m.delete(e); return c;
 }

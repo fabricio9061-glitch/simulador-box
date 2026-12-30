@@ -6,24 +6,25 @@
 // · Grita de noche. Si hay otro en la isla, le contesta.
 // · Deja huellas enormes en la tierra (grid.bigSteps): la lluvia las borra, y con los días se pierden.
 // Qué hace la gente: world/bigfoot-sight.js. Lo que él sabe está en Brain.eth: lair (su lugar), seen (quién lo mira), bother (cuánto lo están siguiendo).
+import { dozes } from './sleep.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { onesOf } from '../world/kinds.js';
 import { die } from '../world/critter-mind.js';
 import { allVillages } from '../world/kingdoms.js';
-import { rackOf, hungOn } from '../world/drying.js?v=753';
-import { sights, heardIt } from '../world/bigfoot-sight.js?v=753';
+import { rackOf, hungOn } from '../world/drying.js?v=754';
+import { sights, heardIt } from '../world/bigfoot-sight.js?v=754';
 import { onRock } from '../world/ground.js';
 import { isleTile } from '../world/ice-isle.js';
-import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=753';
+import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=754';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { mealFrac, ate } from './diet.js';
 import { closeIn, treeFood, bushFood, FEET } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { fishingSpot, catchable } from './small-fare.js';
 import { alertAnimals, dangerAt, mindOf, remember, tickNow } from './mind.js';
-import { coverFrom } from './cover.js?v=753';
+import { coverFrom } from './cover.js?v=754';
 import { tileOf } from './senses.js';
 
 export const isBigfoot = (w, e) => w.get(e, 'Species')?.id === 'bigfoot';
@@ -55,7 +56,7 @@ export function bigfootScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'), M = memoOf(b), job = b.job?.type, p = at(w, e), dark = night(clock) || !!M.visit && grid.weather === 'rain', m = mindOf(w, e), due = k => tick >= (M[k] ?? 0), V = M.visit;
   o.Mate = 0; b.heat = null; o.Regroup = 0; o.Loaf = 0; o.Shelter = 0;                    // no anda en manada ni tiene cría, y la lluvia no le hace nada
   if (n.hunger > 0.12) o.Graze = 0;                                        // el pasto, solo si no hay nada más
-  if (o.FleeFire > 0 || b.asleep && n.energy < 0.1) return;
+  if (o.FleeFire > 0 || b.asleep && n.sleep < 0.1) return;
   const hurt = H.hp < H.max * 0.45; if (hurt) { o.Charge = 0; o.Threaten = 0; }   // lastimado no se queda a pelear
   if (o.Charge > 0 || o.Protect > 0 || o.Threaten > 0.8) return;
   // Lo están mirando: al monte. Cada vez que lo siguen se harta un poco más, y entonces avisa.
@@ -74,11 +75,11 @@ export function bigfootScores(ctx, e, o) {
   if (!dark) {                                                             // de día: su lugar, a dormir y a estar sentado
     const l = lair(ctx, e, M), home = l && Math.hypot(l[0] + 0.5 - p.x, l[1] + 0.5 - p.y) < 1.6;
     for (const k of ['Investigate', 'Wander', 'EatBerries']) if (o[k] > 0 && n.hunger > 0.3) o[k] *= 0.2;
-    if (l && !home) o.BfRest = 0.95; else if (n.energy < (b.asleep ? 0.97 : 0.8)) o.Sleep = Math.max(o.Sleep ?? 0, 1.1); else o.BfRest = 0.5;
+    if (l && !home) o.BfRest = 0.95; else if (dozes(b, n)) o.Sleep = Math.max(o.Sleep ?? 0, 1.1); else o.BfRest = 0.5;
     if (n.hunger < (job === 'BfForage' ? 0.55 : 0.3) && due('leafAt')) o.BfForage = 1.15;
     return;
   }
-  if (n.energy > 0.22 && !b.asleep) o.Sleep = 0; else if (b.asleep && n.energy > 0.55) o.Sleep = 0.1;
+  if (n.sleep > 0.22 && !b.asleep) o.Sleep = 0; else if (b.asleep && n.sleep > 0.55) o.Sleep = 0.1;
   const fed = n.hunger, v = need(fed);
   if (fed < (job === 'BfForage' ? 0.93 : 0.8) && (job === 'BfForage' || due('leafAt') && leafy(ctx, e) >= 0)) o.BfForage = v * 1.5 + 0.34;
   if (o.EatBerries > 0) o.EatBerries += 0.12;

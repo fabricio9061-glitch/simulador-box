@@ -12,21 +12,21 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=753';
+import { temperOf } from '../../world/society.js?v=754';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=753';
-import { mendLater } from '../../world/envoy-boat.js?v=753';
-import { riding, fallIn } from '../../world/shark-boat.js?v=753';
+import { settle } from '../../world/umiak.js?v=754';
+import { mendLater } from '../../world/envoy-boat.js?v=754';
+import { riding, fallIn } from '../../world/shark-boat.js?v=754';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=753';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=753';
-import { arrive } from '../../world/refuge.js?v=753';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=754';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=754';
+import { arrive } from '../../world/refuge.js?v=754';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -49,7 +49,7 @@ export function tradeScores(ctx, e, S) {
   const eats = Object.values(T.food).some(k => k > 0);
   for (const k in S) if (!ROAD.has(k) && !(HUNGRY.has(k) && !eats && !overseas)) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
   if (S.SickBed > S.Caravan && !T.sea && (T.phase === 'visit' || T.phase === 'deal')) T.phase = 'back';   // se enfermó: a casa, y otra vez será
-  if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.energy > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
+  if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.sleep > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
 }
 const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
 

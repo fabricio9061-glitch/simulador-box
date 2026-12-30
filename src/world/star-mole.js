@@ -9,12 +9,13 @@
 //   buscar su propio lugar, y ahí, caminando por arriba, es cuando más las cazan búhos, zorros y gatos.
 // Decisiones del juego: un mes son dos días. La que viene mal comida no entra en celo, y la que comió justo tiene menos crías: así no nacen
 // más topos que los que la tierra puede llenar.
+import { sleeps } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=753';
+import { YEAR, phaseOf } from '../core/calendar.js?v=754';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { groundVia } from './ground-path.js';
@@ -292,7 +293,7 @@ function think(w, grid, rng, o, tick, env) {
   const kids = o.kids ? (grid.critters ?? []).filter(c => c.mom === o && !c.gone) : [], crying = kids.length ? 1 - Math.min(...kids.map(k => k.vf ?? 1)) : 0;
   const wet = tick > (o.poolAt ?? 0);
   const want = decide(o, tick, rng, { can: ['Rest', 'Hunt', 'Explore', ...(wet ? ['Swim'] : []), ...(bride ? ['Court'] : []), ...(kids.length ? ['Nurse'] : [])], prey: 0.6, huntBelow: 0.95,
-    extra: { Rest: 0.12 + (1 - (o.ve ?? 1)) * 0.8 + (o.preg != null ? 0.12 : 0), ...(wet ? { Swim: 0.2 + hungry * 1.1 + (o.dry1 ? 0.25 : 0) } : {}), ...(bride ? { Court: 0.7 } : {}), ...(kids.length ? { Nurse: 0.1 + crying * 1.6 } : {}) } });
+    extra: { Rest: 0.12 + (1 - (o.ve ?? 1)) * 0.8 + (sleeps(o.s === 'nest' && !o.wk, o.vs ?? 1, true) ? 0.3 + (1 - (o.vs ?? 1)) * 0.6 : 0) + (o.preg != null ? 0.12 : 0), ...(wet ? { Swim: 0.2 + hungry * 1.1 + (o.dry1 ? 0.25 : 0) } : {}), ...(bride ? { Court: 0.7 } : {}), ...(kids.length ? { Nurse: 0.1 + crying * 1.6 } : {}) } });
   if (want === 'Rest' || want === 'Nurse') { if (o.s === 'nest') { o.t = 120 + Math.floor(rng() * 160); return; } if (!goNest(grid, o)) { o.home = null; rest(o, 30); } return; }
   if (want === 'Court') { if (goTo(grid, o, bride.x, bride.y, 'mate', GO.tunnel * 1.5)) { o.bride = bride; return; } o.no = bride.e; }
   if (want === 'Swim') {
