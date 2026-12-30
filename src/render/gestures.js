@@ -9,7 +9,7 @@
 // Un animal nuevo con su cuerpo en beasts.js, o una raza nueva con sus medidas en BUILDS, ya los sabe hacer. Los que tienen golpes propios
 // (león, gorila, los de fight-acts.js) siguen con los suyos y usan estos para lo que no tienen.
 // El reloj, en ticks: negativo toma envión, 0 llega, después lo sostiene y vuelve. Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
-import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=708';
+import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=709';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const PRE = 9;
 export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6, tail: 6, clinch: 5 };                       // cuánto dura después de llegar
@@ -265,7 +265,14 @@ export function handsAt(H, tall, part) {
   const want = H.sh - tall * part, y = clamp(want, -H.arm * 0.95, H.arm * 0.6), left = want - y;
   return { y, crouch: clamp(left, 0, H.leg * 0.9), lift: clamp(-left, 0, 1.5) };
 }
+// Al lado de uno enorme (el Coloso, un elefante) está parado debajo de su cuerpo: gap da negativo, y sin tope las manos se iban para atrás y el brazo se estiraba hasta cinco veces (v708).
+// Lo tiene encima: las manos van siempre adelante y nunca más lejos de lo que da el brazo (STRETCH). Lo que no da se le saca a la altura, no al largo: si no, contra uno alto el golpe quedaba pegado a la cara.
+const STRETCH = 1.15;
+const within = (h, A) => { const m = A * STRETCH, x = clamp(h[0], -m, m), up = Math.sqrt(m * m - x * x); return [x, 1 + clamp(h[1] - 1, -up, up)]; };   // el hombro está en (0, 1)
 export function folkGesture(way, H, u, pre, end, gap, tall, opts = null) {
+  const o = folkMove(way, H, u, pre, end, Math.max(gap, H.arm * (tall > 28 ? 0.95 : 0.7)), tall, opts); o.far = within(o.far, H.arm); o.near = within(o.near, H.arm); return o;
+}
+function folkMove(way, H, u, pre, end, gap, tall, opts) {
   const rest = { step: 0, lean: 0, crouch: 0, lift: 0, hx: 0, hy: 0, jaw: 0, claw: 0, chunk: 0, glow: 0, living: true };
   if (way === 'haul') { const p = Math.sin(u * 0.45); return { ...rest, lean: 3, crouch: 1, hx: 1, hy: Math.round(0.5 + p * 0.5), far: [H.arm * 0.35, 2.2], near: [H.arm * 0.6, 3.6 + p * 0.5] }; }   // echado adelante, con la soga agarrada contra el pecho
   if (way === 'tug') { const p = Math.sin(u * 0.4), a = H.arm; return { ...rest, step: p > 0 ? -1 : 0, lean: -3, crouch: 1, hx: Math.round(-0.5 - p * 0.5), far: [mix(a * 0.4, a, 0.5 + p / 2), 2.4], near: [mix(a * 0.4, a, 0.5 - p / 2), 3] }; }   // echado atrás: una mano trae la soga y la otra va a buscar más
