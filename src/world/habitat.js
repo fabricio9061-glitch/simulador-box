@@ -13,8 +13,8 @@ import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=709';
-import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=709';
+import { hourOf } from '../core/calendar.js?v=710';
+import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=710';
 
 const W = names => names.split(' ').map(n => B[n]);
 // [los suyos, del que más le gusta al que menos] · [donde también vive bien]
@@ -29,7 +29,7 @@ const LIVES = {
   socavon: ['hills', 'forest savanna meadow cherry jungle snow'], engendro: ['forest', 'jungle cherry meadow hills savanna snow'], lobizon: ['forest', 'jungle cherry meadow hills snow'], aracne: ['forest', 'jungle cherry meadow savanna'], sobek: ['jungle meadow', 'savanna forest cherry beach desert hills'], atomo: ['savanna meadow hills', 'forest cherry beach jungle desert'], bigfoot: ['forest', 'cherry frost hills jungle meadow mountain'], coloso: ['jungle', 'forest cherry meadow'], gorilla: ['jungle', 'forest cherry'], lion: ['savanna', 'meadow desert hills'], elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
   snake: ['meadow forest cherry', 'hills jungle'], viper: ['desert', 'savanna'], cobra: ['savanna', 'meadow hills desert'], boa: ['jungle', 'forest cherry'],
   // criaturas chicas
-  frog: ['forest meadow jungle', 'savanna cherry hills'], caiman: ['jungle savanna', 'meadow forest cherry hills'], heron: ['meadow savanna forest jungle', 'cherry hills'],
+  frog: ['forest meadow jungle', 'savanna cherry hills'], axolotl: ['forest meadow jungle', 'savanna cherry hills mountain'], caiman: ['jungle savanna', 'meadow forest cherry hills'], heron: ['meadow savanna forest jungle', 'cherry hills'],
   scorpion: ['desert', 'savanna'], chameleon: ['jungle savanna meadow', 'forest cherry hills'], lizard: ['hills savanna meadow desert', 'forest cherry beach mountain jungle'], hedgehog: ['savanna', 'meadow desert hills'], mole: ['meadow forest cherry', 'jungle hills savanna frost'],   // el topo de verdad vive hasta en Canadá: en invierno cava bajo la nieve
   spider: ['forest cherry meadow', 'jungle hills savanna'],
   tortoise: ['savanna meadow', 'forest cherry hills jungle desert'], anteater: ['savanna meadow', 'forest cherry hills jungle'],

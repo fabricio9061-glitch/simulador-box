@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=709';
-import { NATURE } from '../data/nature-kinds.js?v=709';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=709';
+import { RACES } from '../data/races.js?v=710';
+import { NATURE } from '../data/nature-kinds.js?v=710';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=710';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -115,6 +115,7 @@ export const TOOLS = [
   { id: 'turtle', label: 'Tortuga marina', color: '#3a8048', cat: 'life', role: 'cold', bug: 'turtle' },
   { id: 'caiman', label: 'Cocodrilo', color: '#5a6a2a', cat: 'life', role: 'cold', bug: 'caiman' },
   { id: 'frog', label: 'Ranas', color: '#5a9e3c', cat: 'life', role: 'cold', bug: 'frog' },
+  { id: 'axolotl', label: 'Ajolotes', color: '#f0a8b4', cat: 'life', role: 'cold', bug: 'axolotl' },
   { id: 'fish', label: 'Peces', color: '#7c8f86', cat: 'life', role: 'water', bug: 'fish' },
   { id: 'piranha', label: 'Pirañas', color: '#c8503a', cat: 'life', role: 'water', bug: 'piranha' },
   { id: 'shark', label: 'Tiburón', color: '#5f636b', cat: 'life', role: 'water', bug: 'shark' },
@@ -192,12 +193,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=709';
-import { iconURL } from './icons.js?v=709';
-import { townIcon } from './icons-town.js?v=709';
-import { landIcon } from './icons-land.js?v=709';
-import { iconHD } from './icons-hd.js?v=709';
-import { lifeIcon } from './icons-life.js?v=709';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=710';
+import { iconURL } from './icons.js?v=710';
+import { townIcon } from './icons-town.js?v=710';
+import { landIcon } from './icons-land.js?v=710';
+import { iconHD } from './icons-hd.js?v=710';
+import { lifeIcon } from './icons-life.js?v=710';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -303,6 +304,7 @@ const TIPS = {
   mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen lombrices, isocas y otras larvas. También nadan',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',
   caiman: 'Cocodrilo: vive en los lagos grandes, flota quieto con los ojos afuera, caza patos, ranas, peces y a los que bajan a tomar agua, y sale a la orilla a tomar sol',
+  axolotl: 'Ajolotes: viven en el fondo de los lagos y solo llegan si los ponés vos. De día se esconden entre las plantas y de noche cazan larvas y renacuajos de un sorbo. Si pierden una pata, les vuelve a crecer',
   octopus: 'Pulpo: vive solo en el fondo de la costa, en la cueva que cava y tapa con piedras. Sale de noche a cazar cangrejos y almejas, se pone del color del fondo y, si lo atacan, larga tinta',
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',

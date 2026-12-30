@@ -11,9 +11,9 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
-import { silkCrit } from './snares.js?v=709';
-import { writheStep } from './mutagen-sick.js?v=709';
-import { edge, forceOf } from './mettle.js?v=709';
+import { silkCrit } from './snares.js?v=710';
+import { writheStep } from './mutagen-sick.js?v=710';
+import { edge, forceOf } from './mettle.js?v=710';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -21,9 +21,9 @@ import { being } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { shipRun } from './mothership-mind.js?v=709';
-import { strandedWhaleText } from './whaling.js?v=709';
-import { isSnake } from '../data/snake-kinds.js?v=709';
+import { shipRun } from './mothership-mind.js?v=710';
+import { strandedWhaleText } from './whaling.js?v=710';
+import { isSnake } from '../data/snake-kinds.js?v=710';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
@@ -32,7 +32,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=709';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=710';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -45,7 +45,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=709';
+import { hushCritters } from './lifeless.js?v=710';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
@@ -60,16 +60,17 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { camazotzStep, camazotzInfo } from './camazotz.js?v=709';
-import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=709';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=709';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=709';
+import { camazotzStep, camazotzInfo } from './camazotz.js?v=710';
+import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=710';
+import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=710';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=710';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=710';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=709';
-import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=709';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=710';
+import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=710';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -82,7 +83,7 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=709';
+import { bugMenu } from '../data/bug-menu.js?v=710';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
@@ -103,10 +104,10 @@ import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
 import { awayStep } from './sea-giant.js';
-import { heedDoing, heedStep } from './heed-small.js?v=709';
-import { arrivedAt } from './whisper.js?v=709';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=709';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=709';
+import { heedDoing, heedStep } from './heed-small.js?v=710';
+import { arrivedAt } from './whisper.js?v=710';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=710';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=710';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -368,6 +369,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     else if (c.k === 'seaotter') seaOtterStep(w, grid, rng, c, tick, env);
     else if (c.k === 'camazotz') camazotzStep(w, grid, rng, c, tick, env);
     else if (c.k === 'kraken') krakenStep(w, grid, rng, c, tick, env);
+    else if (c.k === 'axolotl') axolotlStep(w, grid, rng, c, tick, env);
     else if (c.k === 'octopus') octopusStep(w, grid, rng, c, tick, env);
     else if (isShell(c)) shellStep(w, grid, rng, c, tick, env);
     else if (c.k === 'seal') sealStep(w, grid, rng, c, tick, env);
@@ -410,6 +412,8 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % 20 === 0) news = penguinNestTick(grid, rng, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1068) { const a = sealDay(grid, rng, list, tick, env, cs), b = penguinDay(grid, rng, list, tick, env, cs), p = polarDay(grid, rng, list, tick, env, cs); news = a ?? b ?? p ?? news; }   // crías, nidos y los que llegan a la costa nevada
   if (tick % TICKS_PER_DAY === 1071) { shellDay(grid, rng, list, tick, cs); news = seaOtterDay(grid, rng, list, tick, cs) ?? news; }
+  if (tick % 20 === 0) axoEggsTick(grid, rng, list, tick);
+  if (tick % TICKS_PER_DAY === 1077) news = axolotlDay(grid, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1074) news = octopusDay(grid, rng, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1073) news = coralDay(grid, rng, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1072) { const a = orcaDay(grid, rng, list, tick, env, cs), b = bergDay(grid, rng, tick, cs); news = a ?? b ?? news; }
@@ -1900,6 +1904,7 @@ function escaped(grid, rng, c, from, tick, fright = 0.6) {
   else if (c.k === 'tortoise') intoShell(c, from.x, from.y, from.k ?? null, tick, fright);
   else if (isJungleBird(c)) birdScare(grid, rng, c, from);
   else if (c.k === 'seaotter') seaOtterScare(grid, rng, c, from, tick);
+  else if (c.k === 'axolotl') axolotlScare(grid, rng, c, from, tick);
   else if (c.k === 'octopus') octopusScare(grid, rng, c, from, tick);
   else if (isCoral(c)) coralScare(c, from, tick);
   else if (isShell(c)) shellScare(c, from, tick);
@@ -2029,6 +2034,7 @@ function infoText(grid, best) {
   if (best.k === 'seaotter') return seaOtterInfo(grid, best);
   if (best.k === 'camazotz') return camazotzInfo(grid, best);
   if (best.k === 'kraken') return krakenInfo(grid, best);
+  if (best.k === 'axolotl') return axolotlInfo(grid, best);
   if (best.k === 'octopus') return octopusInfo(grid, best);
   if (isCoral(best)) return coralInfo(grid, best);
   if (isShell(best)) return shellInfo(grid, best);
@@ -2057,7 +2063,7 @@ function infoText(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; if (!c) return 0; if (!grid.critterState?.batInit?.[k]) return batsOf(c, k); let n = 0; for (const b of onesOf(grid, 'bat')) if (b.k === 'bat' && !b.gone && b.cave === k) n++; return n; };   // los que viven ahí, uno por uno
 export function critterCounts(grid) {
-  const c = { dragon: 0, duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, chameleon: 0, lizard: 0, hedgehog: 0, mole: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, seaotter: 0, octopus: 0, kraken: 0, camazotz: 0, urchin: 0, clam: 0, coral: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
+  const c = { dragon: 0, duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, chameleon: 0, lizard: 0, hedgehog: 0, mole: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, seaotter: 0, octopus: 0, axolotl: 0, kraken: 0, camazotz: 0, urchin: 0, clam: 0, coral: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
@@ -2218,6 +2224,7 @@ export function nearestLand(grid, x, y, ok = (tx, ty) => grid.terrainPassable(tx
 export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   const list = grid.critters ??= [];
   if (kind === 'parrot' || kind === 'toucan') return releaseJungleBird(grid, kind, x, y, rng, grid.tickNow ?? 0);
+  if (kind === 'axolotl') return releaseAxolotl(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'octopus') return releaseOctopus(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'seaotter') return releaseSeaOtter(grid, x, y, rng, grid.tickNow ?? 0);
   if (kind === 'coral') return releaseCoral(grid, x, y, rng, grid.tickNow ?? 0);

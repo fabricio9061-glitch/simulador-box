@@ -11,18 +11,18 @@ import { burst } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=709';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=710';
 import { relation, setState } from './diplomacy.js';
-import { invaders } from './invaders.js?v=709';
+import { invaders } from './invaders.js?v=710';
 import { yielded } from './military.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { fireOf } from './human-needs.js';
-import { temperOf } from './society.js?v=709';
+import { temperOf } from './society.js?v=710';
 import { foodOf } from './market.js';
-import { folk, settled, viewOf, waysTo } from './trade.js?v=709';
-import { HANDS, muster } from './war-fleet.js?v=709';
-import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=709';
+import { folk, settled, viewOf, waysTo } from './trade.js?v=710';
+import { HANDS, muster } from './war-fleet.js?v=710';
+import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=710';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MORNING = TPD * 0.42, FAR = 150, SEEN = 95;                          // a qué hora lo piensa (poco después de las 10); hasta cuántas casillas marchan; desde dónde se ve el humo

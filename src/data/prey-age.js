@@ -18,7 +18,7 @@ export const ONLY_YOUNG = {
   bagre: { carpa: 'chica', pezsol: 'chica' }, mero: { caballa: 'chica', lisa: 'chica', pezloro: 'chica', lenguado: 'chica' },
   trucha: { trucha: 'chica', duck: 'cría' },
 };
-const KID = { meerkat: 'Suricatita', rabbit: 'Conejito', elephant: 'Elefantito', penguin: 'Pichón de pingüino', seal: 'Cría de foca', seaotter: 'Cría de nutria marina', octopus: 'Pulpito', heron: 'Pichón de garza', parrot: 'Pichón de loro', chicken: 'Pollito', duck: 'Patito', turtle: 'Tortuguita marina', tortoise: 'Tortuguita de tierra', caiman: 'Cocodrilito', whale: 'Ballenita' };
+const KID = { meerkat: 'Suricatita', rabbit: 'Conejito', elephant: 'Elefantito', penguin: 'Pichón de pingüino', seal: 'Cría de foca', seaotter: 'Cría de nutria marina', axolotl: 'Ajolotito', octopus: 'Pulpito', heron: 'Pichón de garza', parrot: 'Pichón de loro', chicken: 'Pollito', duck: 'Patito', turtle: 'Tortuguita marina', tortoise: 'Tortuguita de tierra', caiman: 'Cocodrilito', whale: 'Ballenita' };
 // Cómo se llama lo que come esa especie, con la edad si es solo de chico.
 export const preyLabel = (hunter, prey) => {
   const how = ONLY_YOUNG[hunter]?.[prey], name = FOODWEB[prey]?.name;
