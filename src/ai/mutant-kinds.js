@@ -5,11 +5,13 @@
 // light: no pesa como un gigante, y no voltea árboles ni hace temblar el suelo al andar.
 // foot: medio largo y medio ancho de lo que apoya: ahí abajo no queda ni un hormiguero ni una madriguera (world/trampled.js); si falta, 1,3 por 0,9.
 // near: true si le gusta tener árboles cerca de su lugar.
-import { snareSpot } from '../world/snares.js?v=687';
+import { snareSpot } from '../world/snares.js?v=688';
 export const KIND = {
   coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90, does: 'Le pega a', wreck: 'Rampage', news: 'Un coloso furioso rompe', cries: ['¡Uogh!', '¡GRUOOOGH!', '¡GRUOOOGH!'], near: true,
     act: (t, dir) => (dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot') },
   atomo: { cause: 'atomosaurio', reach: [2, 4], tall: 1.2, wind: 10, rest: 24, hit: 110, does: 'Le tira tarascones a', wreck: 'AtomBlast', news: 'Un atomosaurio furioso derrite', cries: ['¡Tssk!', '¡Skraa!', '¡SKRAAARK!'], act: reptile },
+  lobizon: { cause: 'lobizon', reach: [0.35, 1.5], tall: 0.95, foot: [0.8, 0.5], wind: 7, rest: 18, hit: 70, does: 'Destroza a', wreck: 'Rampage', near: true, light: true, news: 'El lobizón, enfurecido, rompe', cries: ['¡Auu!', '¡Grrrauu!', '¡GRRRAAAAU!'],
+    act: (t, dir) => (dir > 0 && t > 146 ? 'guard' : 'writhe') },
   aracne: { cause: 'aracne', reach: [0.5, 1.9], tall: 1.05, foot: [1.2, 0.7], wind: 8, rest: 22, hit: 60, does: 'Muerde a', wreck: 'Rampage', near: true, light: true, site: (grid, x, y, rng) => !!snareSpot(grid, x + 0.5, y + 0.5, 7, rng), news: 'Aracne, enfurecida, rompe', cries: ['¡Tsk!', '¡Kssss!', '¡KRRRSSSSS!'],
     act: (t, dir) => (dir > 0 && (t % 43 > 30 || t > 146) ? 'threat' : 'writhe') },
   sobek: { cause: 'sobek', reach: [1.2, 3.6], tall: 1.25, foot: [1.9, 0.9], wind: 10, rest: 26, hit: 120, does: 'Muerde a', wreck: 'Rampage', back: true, news: 'Sobek, furioso, rompe a coletazos', cries: ['¡Jssss!', '¡Grrrom!', '¡GRRROOOOOM!'], act: reptile },

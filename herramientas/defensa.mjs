@@ -22,10 +22,11 @@ await pag.evaluate(async ([AGUA, NOCHE]) => {
   const vivo = x => isE(x) ? w.has(x, 'Health') && !w.has(x, 'Carcass') && w.get(x, 'Health').hp > 0 : !x.gone, hp = x => isE(x) ? w.get(x, 'Health').hp / w.get(x, 'Health').max : x.vh ?? 1;
   const clear = () => { for (const e of [...w.query('Species', 'Position')]) if (Math.hypot(P(e).x - bx, P(e).y - by) < 26) w.destroy(e); for (const c of g.critters) if (Math.hypot(c.x - bx, c.y - by) < 26) c.gone = true; S.simulate(1); };
   const make = (k, x, y, need = {}) => {
-    let o; if (k === 'atomo' || k === 'coloso') {
-      if (k === 'coloso') { o = sp.spawnAnimal(w, rng, 'gorilla', x, y, { ageFrac: 0.4, sex: 'M' }); S.mutate(o); }
+    let o; if (k === 'atomo' || k === 'coloso' || k === 'lobizon') {
+      if (k === 'lobizon') { o = sp.spawnAnimal(w, rng, 'wolf', x, y, { ageFrac: 0.4, sex: 'M' }); S.mutate(o); }
+      else if (k === 'coloso') { o = sp.spawnAnimal(w, rng, 'gorilla', x, y, { ageFrac: 0.4, sex: 'M' }); S.mutate(o); }
       else { const old = new Set(g.critters); cr.releaseHunter(g, 'lizard', x, y, rng, w); const c = [...g.critters].find(q => !old.has(q) && q.k === 'lizard'); if (!c) return null; S.simulate(3); c.young = false; c.preg = null; o = c.e; const r = S.mutate(c); if (r !== 'ok') return null; }
-      if (o == null) return null; S.simulate(175); B(o).eth.roar = false; Object.assign(P(o), { x: x + 0.5, y: y + 0.5 });
+      if (o == null) return null; S.simulate(175); if (!vivo(o)) return null; B(o).eth.roar = false; Object.assign(P(o), { x: x + 0.5, y: y + 0.5 });
     } else if (SPECIES[k]) o = sp.spawnAnimal(w, rng, k, x, y, { ageFrac: 0.45, sex: 'M' });
     else { const old = new Set(g.critters); cr.releaseHunter(g, k, x, y, rng, w); o = [...g.critters].find(q => !old.has(q) && q.k === k); for (const c of g.critters) if (!old.has(c) && c !== o) c.gone = true; if (!o) return null; o.vf = o.vw = o.ve = 0.9; }
     if (AGUA) { P(o).x = x + 0.5; P(o).y = y + 0.5; if (isE(o) && !w.get(o, 'Mover').swim) w.get(o, 'Mover').swim = 1; }
@@ -43,7 +44,7 @@ await pag.evaluate(async ([AGUA, NOCHE]) => {
       T.strike(w, g, rng, S.clock.tick, y, x, { v: 1, fear: 0, why: 'lugar' });
       for (let t = 0; t < 60 && vivo(x) && vivo(y); t++) {
         S.simulate(1); if (isE(y)) B(y).nextThink = S.clock.tick + 400; const j = isE(x) && w.get(x, 'Mover').swim && !B(x).job ? 'nada' : job(x); seen[j] = (seen[j] ?? 0) + 1; const jb = isE(x) ? B(x).job : null, d = Math.hypot(P(x).x - P(y).x, P(x).y - P(y).y);
-        if (['Charge', 'Savage', 'AtomBlast', 'StandGround', 'Protect', 'Mob', 'Threaten', 'Contest', 'Stand', 'Defend', 'PetHiss', 'PetScrap', 'FaceOff'].includes(j) && (jb?.foe == null || jb.foe === key) || /wrath:(charge|face)/.test(j) || jb?.type === 'Hunt' && jb.target === key || jb?.type === 'MutantSwim' && jb.sea?.id === key || JSON.stringify(Object.keys(g.eth ?? {}).filter(k => /^contestaNadando|^mutanteAgua/.test(k)).map(k => g.eth[k])) !== eth0) { ans = 'pelea'; break; }
+        if (['Charge', 'Savage', 'AtomBlast', 'StandGround', 'Protect', 'Mob', 'Threaten', 'Contest', 'Stand', 'Defend', 'PetHiss', 'PetScrap', 'FaceOff', 'LoboHunt', 'SobekHunt', 'AraHunt'].includes(j) && (jb?.foe == null || jb.foe === key) || /wrath:(charge|face)/.test(j) || jb?.type === 'Hunt' && jb.target === key || jb?.type === 'MutantSwim' && jb.sea?.id === key || JSON.stringify(Object.keys(g.eth ?? {}).filter(k => /^contestaNadando|^mutanteAgua/.test(k)).map(k => g.eth[k])) !== eth0) { ans = 'pelea'; break; }
         if (['Flee', 'Retreat', 'LeadAway', 'Hide', 'PlayDead', 'DiveAway'].includes(j) || j === 'panic' || x.aw || ['shell', 'curl', 'flee', 'still', 'rear', 'home'].includes(j)) ans = 'se va'; else if (!ans && d > d0 + (AGUA ? 1.2 : 2.5)) ans = 'se va';
       }
       return `${ans ?? (vivo(x) ? 'SIGUE' : 'murió')} [${before} → ${Object.keys(seen).join(',')}]`;

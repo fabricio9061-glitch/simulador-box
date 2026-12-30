@@ -26,13 +26,14 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=687';
-import { gorillaText } from './gorillas.js?v=687';
-import { colosoText } from './coloso.js?v=687';
-import { atomoText } from './atomo.js?v=687';
-import { sobekText } from './sobek.js?v=687';
-import { aracneText } from './aracne.js?v=687';
-import { bigfootText } from './bigfoot.js?v=687';
+import { lionText } from './lions.js?v=688';
+import { gorillaText } from './gorillas.js?v=688';
+import { colosoText } from './coloso.js?v=688';
+import { atomoText } from './atomo.js?v=688';
+import { sobekText } from './sobek.js?v=688';
+import { lobizonText } from './lobizon.js?v=688';
+import { aracneText } from './aracne.js?v=688';
+import { bigfootText } from './bigfoot.js?v=688';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -152,7 +153,7 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);
