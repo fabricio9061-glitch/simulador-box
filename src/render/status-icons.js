@@ -4,9 +4,11 @@
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
-import { hueShadeHex } from './pixel-light.js?v=669';
+import { hueShadeHex } from './pixel-light.js?v=670';
 
 const PAL = {
+  // el Mutágeno
+  1: '#7c2a68', 2: '#c04a9a', 3: '#e878bc', 4: '#fbd0e8',
   // nube: gris, azul y roja, de la sombra a la luz
   a: '#6f7c9c', b: '#96a4c0', c: '#bfcadd', d: '#e6ecf4',
   e: '#3f5688', f: '#5874a8', g: '#7f9bca', h: '#b0c6e4',
@@ -47,6 +49,10 @@ const ART = {
     ['..ttuuut..', '.tuuuuuut.', 'tuuuuuuuts', 'tuKKuKKuts', 'tuKIuIKuts', '.tuuKuuts.', '..tuuuts..', '..uKuKus..', '..tststs..']],
   zombie: [620, ['..HHHHH..', '.HIIIIIH.', 'HIJIIIIIG', 'HIKKIKKIG', 'HIKvIvKIG', 'HIIIIIIHG', '.HuKuKuG.', '.GIIPPHG.', '..GGPGG..'],
     ['..HHHHH..', '.HIIIIIH.', 'HIJIIIIIG', 'HIKKIKKIG', 'HIvKIKvIG', 'HIIIIIIHG', '.HKKKKKG.', '.GuIPuHG.', '..GGPGG..']],
+  // Enfermo por el Mutágeno (world/mutagen-sick.js): una gota rosada que burbujea. mancha: la marca que le quedó.
+  mutageno: [420, ['....2.....', '...222....', '...232....', '..22322...', '..23432...', '.2234332..', '.2344332..', '.2K43K21..', '.2333321..', '..22211...'],
+    ['....2.....', '...222....', '...232....', '..22432...', '..23332...', '.2333432..', '.2334432..', '.2K33K21..', '.2343321..', '..22211...']],
+  mancha: [900, ['..22......', '.2332..2..', '.23332.32.', '..2332....', '......22..', '.2...2332.', '232..2332.', '.22...22..']],
   radiacion: [520, ['.....CCC.....', '...CCCCBBB...', '..CDCCBBBDB..', '.CDDDBBBDDDB.', '.DDDDBBBDDDD.', 'CDDDDBDBDDDDA', 'CDDDDDDDDDDDA', 'CBBBBBDBBAAAA', '.BBBBDDDAAAA.', '.BBBBDDDAAAA.', '..BBDDDDDAA..', '...BDDDDDA...', '.....AAA.....'],
     ['.....www.....', '...wwwwCCC...', '..wDwwCCCDC..', '.wDDDCCCDDDC.', '.DDDDCCCDDDD.', 'wDDDDCDCDDDDB', 'wDDDDDDDDDDDB', 'wCCCCCDCCBBBB', '.CCCCDDDBBBB.', '.CCCCDDDBBBB.', '..CCDDDDDBB..', '...CDDDDDB...', '.....BBB.....']],
   tratado: [600, ['...uuuu...', '.uuuJJutt.', '.uuuJIttt.', 'uuuuJItttt', 'uJJJIIIHHt', 'uIIIIHHGGs', 'uuttIHttts', '.uttHGtts.', '.tttHGtss.', '...ssss...']],

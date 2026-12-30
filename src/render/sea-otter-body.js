@@ -2,19 +2,20 @@
 // La nutria se ve casi siempre de costado y panza arriba, con la línea del agua a media altura: arriba quedan la cabeza clara, las manos
 // cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Cuando viaja, panza abajo, y cuando bucea se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
-import { drawSettler } from './tiny-art.js?v=669';
+import { illLook } from '../world/mad.js';
+import { drawSettler } from './tiny-art.js?v=670';
 import { tinyStage } from '../world/tiny-birth.js';
-import { flesh, limb, voval } from './flesh.js?v=669';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=669';
-import { critterRig, putRig, putSunk } from './critter-rig.js?v=669';
-import { otterAbove, wet } from './from-above.js?v=669';
-import { drawOtter } from './otter-art.js?v=669';
-import { pestOf } from './blight.js?v=669';
+import { flesh, limb, voval } from './flesh.js?v=670';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=670';
+import { critterRig, putRig, putSunk } from './critter-rig.js?v=670';
+import { otterAbove, wet } from './from-above.js?v=670';
+import { drawOtter } from './otter-art.js?v=670';
+import { pestOf } from './blight.js?v=670';
 import { seaAt } from '../world/cold-shore.js';
 import { usesStone, prone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
-import { TILE } from './terrain-render.js?v=669';
-import { owns } from './pointed.js?v=669';
+import { TILE } from './terrain-render.js?v=670';
+import { owns } from './pointed.js?v=670';
 
 const OLD = { base: '#5b4030', back: '#6e5040', belly: '#4a3326', head: '#d9c4a0', headT: '#c3aa84', muz: '#efe2c8', paw: '#483226', foot: '#33241c', nose: '#1b1412', rim: '#241812' };
 const KID = { base: '#b8935f', back: '#d0ad78', belly: '#96754a', head: '#dfc799', headT: '#cbb07c', muz: '#f3e6c9', paw: '#7d5f3d', foot: '#6a5036', nose: '#1b1412', rim: '#4d3a25' };
@@ -147,7 +148,7 @@ export function drawShells(ctx, grid, cam, vw, vh, picked, timeMs) {
     ctx.globalAlpha = 1; const em = c.em && tinyStage(c, grid.tickNow ?? 0); if (em && drawSettler(ctx, c, em, x, y, P, timeMs)) continue;   // baja al fondo (tiny-art.js)
     if (c.k === 'urchin') {
       if (far) { dot(-1, -1, 2, 2, '#5f3782'); continue; }
-      const sway = Math.sin(timeMs / 600 + (c.ph ?? 0) * 5) * 0.08, len = (hide ? 5.6 : 4.9) * z, pest = pestOf(c.vt?.ill), bald = Math.floor((c.ph ?? 0) * 12);
+      const sway = Math.sin(timeMs / 600 + (c.ph ?? 0) * 5) * 0.08, len = (hide ? 5.6 : 4.9) * z, pest = pestOf(illLook(c, c.vt?.ill)), bald = Math.floor((c.ph ?? 0) * 12);
       for (let i = 0; i < 12; i++) { if (pest && ((i + bald) % 12 < 5 * pest || (pest > 0.6 && i % 4 === 0))) continue;   // enfermo se le caen las púas, de a parches, como a los de verdad
         const a = i / 12 * 6.283 + sway * (i % 2 ? 1 : -1); for (let d = 2; d <= len; d++) dot(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.9), 1, 1, d > len - 1.2 ? '#b98ae0' : '#7d4ba6', 0.85); }
       const b = Math.max(1, Math.round(2.4 * z)); dot(-b, -b + 1, 2 * b + 1, 2 * b - 1, '#4c2a6b', 0.95); dot(-b + 1, -b, 2 * b - 1, 2 * b + 1, '#4c2a6b', 0.95); dot(-1, -b + 1, 2, 1, '#7d4ba6', 0.95);

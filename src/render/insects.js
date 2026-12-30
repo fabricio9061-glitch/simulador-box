@@ -1,19 +1,20 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
-import { zombieLook } from '../world/mad.js';
-import { marked } from './marks.js?v=669';
-import { biteOfC, smallBite } from './zombie-acts.js?v=669';
-import { drawBugBirth } from './tiny-art.js?v=669';
+import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=670';
+import { toxLook, zombieLook } from '../world/mad.js';
+import { marked, markOf } from './marks.js?v=670';
+import { biteOfC, smallBite } from './zombie-acts.js?v=670';
+import { drawBugBirth } from './tiny-art.js?v=670';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=669';
-import { TILE } from './terrain-render.js?v=669';
+import { owns } from './pointed.js?v=670';
+import { TILE } from './terrain-render.js?v=670';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=669';
-import { withWeb, spiderBody } from './spiders.js?v=669';
+import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=670';
+import { withWeb, spiderBody } from './spiders.js?v=670';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -82,13 +83,14 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   let zx = 0, zy = 0, za = 0;                                              // el zombie que muerde: cuánto se tira encima y se inclina (zombie-acts.js)
   const jab = b => { const v = grid.arena && b.hitAt != null ? (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0) - b.hitAt : 99; if (v > -3 && v < 4) zx = Math.cos(v / 4 * Math.PI / 2) * 3 * S * (b.face ?? 1); };   // peleando (world/arena.js): el envión
   const lunge = b => { const u = b.mad?.z ? biteOfC(b, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, z = u != null ? smallBite(b.k, u, 0.7) : null; zx = z ? z.dx * S * (b.face ?? (b.dir < 0 ? -1 : 1)) : 0; zy = z ? z.dy * S : 0; za = z ? z.tilt : 0; };
+  let tox = null, fit = null;                                             // enfermo por el Mutágeno, o con su marca; fit: le dio un ataque y patalea panza arriba (writhe.js)
   let rot = 0, rotWho = null;                                            // el que está infectado o es zombie (world/zombie.js)
   let over = null, ox = 0, oy = 0;                                       // over: todo de un color (el borde amarillo), corrido ox, oy
-  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? (rot ? moldy(col, rot) : col); ctx.fillRect(Math.round(a + ox + zx), Math.round(b + oy + zy), Math.ceil(w), Math.ceil(h)); };
+  const R = (a, b, w, h, col) => { ctx.fillStyle = over ?? (rot ? moldy(col, rot) : tox ? blush(col, tox.tox) : col); ctx.fillRect(Math.round(a + ox + zx), Math.round(b + oy + zy), Math.ceil(w), Math.ceil(h)); };
   // un insecto en su lienzo (bug-frames.js): apoyado en (x, y), dado vuelta si mira a la izquierda, inclinado al saltar; elegido, con el borde amarillo
   const show = (img0, x, y, f = 1, s = S, a = 0) => {
-    const img = over ? outlined(img0, PICK) : rot ? marked(img0, { rot }, rotWho, 0.3) : img0, m = over ? 1 : 0;
-    ctx.save(); ctx.translate(Math.round(x + zx), Math.round(y + zy)); if (f < 0) ctx.scale(-1, 1); if (a || za) ctx.rotate(a + za);
+    const img = over ? outlined(img0, PICK) : rot ? marked(img0, { rot }, rotWho, 0.3) : tox ? marked(img0, tox, rotWho, 0.3) : img0, m = over ? 1 : 0;
+    ctx.save(); ctx.translate(Math.round(x + zx), Math.round(y + zy)); if (f < 0) ctx.scale(-1, 1); if (a || za) ctx.rotate(a + za); if (fit) applyWrithe(ctx, fit, img0.height * 0.8 * s, s);
     ctx.drawImage(img, Math.round(-(img0.width / 2 + m) * s), Math.round(-(img0.height + m) * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
     ctx.restore();
   };
@@ -102,7 +104,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
       if (b.rx == null || Math.abs(b.rx - b.x) > 3 || Math.abs(b.ry - b.y) > 3) { b.rx = b.x; b.ry = b.y; b.rz = b.z; }
       else { b.rx += (b.x - b.rx) * k; b.ry += (b.y - b.ry) * k; b.rz += (b.z - b.rz) * k; }
     }
-    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b; lunge(b); jab(b);
+    gait(b, dt); owns('bug', b); rot = b.zv || b.mad?.z ? zombieLook(b).sev : 0; rotWho = b; tox = !rot && (b.tox || b.stain) ? markOf(b.k, null, 0, toxLook(b)) : null; lunge(b); jab(b);
+    { const k = b.tox ? fitOf(b, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null; fit = k == null ? null : writheAt(k, timeMs / 1000, b.ph ?? 0); if (fit) zx += fit.dx * S * 0.6; }
     if (b.k === 'spider') { strand(b); continue; }
     if (b === pick) {                                                     // elegido: primero la silueta en amarillo, corrida un píxel a cada lado
       over = PICK;
@@ -112,7 +115,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     }
     one(b);
   }
-  owns(null); rot = 0;
+  owns(null); rot = 0; tox = fit = null;
   for (const e of grid.bugLife?.flyEggs ?? []) {                          // los huevos: en la carne o pegados en la orilla
     if (e.done || (e.home.t === 'shore') !== (layer === 'ground')) continue;
     const x = cam.x + e.x * t, y = cam.y + e.y * t; if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;

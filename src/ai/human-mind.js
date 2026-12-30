@@ -8,13 +8,14 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
+import { toxThought } from '../world/mutagen-sick.js?v=670';
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
-import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=669';
-import { passDoubt } from '../world/whisper.js?v=669';
-import { HOUR } from '../core/calendar.js?v=669';
+import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=670';
+import { passDoubt } from '../world/whisper.js?v=670';
+import { HOUR } from '../core/calendar.js?v=670';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=669';
+import { biterName } from '../data/snake-kinds.js?v=670';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
@@ -25,32 +26,32 @@ import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=669';
-import { expelScore } from '../world/claims.js?v=669';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=669';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=669';
-import { mendWish, toMend } from '../world/ruins.js?v=669';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=669';
-import { pleaText, pleaThought } from '../world/plea.js?v=669';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=669';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=669';
+import { basketThought } from '../world/basket.js?v=670';
+import { expelScore } from '../world/claims.js?v=670';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=670';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=670';
+import { mendWish, toMend } from '../world/ruins.js?v=670';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=670';
+import { pleaText, pleaThought } from '../world/plea.js?v=670';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=670';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=670';
 import { settleScore } from './jobs/settle-jobs.js';
-import { botherThought } from '../world/in-the-way.js?v=669';
+import { botherThought } from '../world/in-the-way.js?v=670';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=669';
-import { placeThought } from '../world/safe-place.js?v=669';
+import { quitThought } from '../world/give-up.js?v=670';
+import { placeThought } from '../world/safe-place.js?v=670';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=669';
-import { alienThought } from '../world/alien-folk.js?v=669';
-import { orcThought } from '../world/orc-folk.js?v=669';
-import { elfThought } from '../world/elf-folk.js?v=669';
-import { townThought } from './jobs/town-jobs.js?v=669';
-import { dwarfThought } from '../world/dwarf-folk.js?v=669';
-import { iceThought } from '../world/ice-folk.js?v=669';
-import { whaleThought } from './jobs/whale-jobs.js?v=669';
-import { petPersonThought } from './jobs/pet-jobs.js?v=669';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=669';
+import { toolThought } from './jobs/tool-trip.js?v=670';
+import { alienThought } from '../world/alien-folk.js?v=670';
+import { orcThought } from '../world/orc-folk.js?v=670';
+import { elfThought } from '../world/elf-folk.js?v=670';
+import { townThought } from './jobs/town-jobs.js?v=670';
+import { dwarfThought } from '../world/dwarf-folk.js?v=670';
+import { iceThought } from '../world/ice-folk.js?v=670';
+import { whaleThought } from './jobs/whale-jobs.js?v=670';
+import { petPersonThought } from './jobs/pet-jobs.js?v=670';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=670';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -215,6 +216,7 @@ export function humanThought(w, e, tick, fem) {
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
   const zt = zombieThought(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
+  const tx = toxThought(b, tick, true); if (tx) return tx;
   const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pet = petPersonThought(w, e, tick); if (pet) return pet;

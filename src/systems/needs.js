@@ -1,9 +1,10 @@
+import { toxHeal } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
-import { thrift } from '../world/cold-blood.js?v=669';
+import { thrift } from '../world/cold-blood.js?v=670';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
 export function needsSystem(w, rainNow = false, grid = null, night = false) {
@@ -38,6 +39,6 @@ export function needsSystem(w, rainNow = false, grid = null, night = false) {
     if (n.thirst === 0) { hp.hp -= hp.max / (1.5 * TICKS_PER_DAY); hp.cause = 'sed'; }
     else if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
     else if (n.energy === 0 && w.has(e, 'Person')) { hp.hp -= hp.max / (3 * TICKS_PER_DAY); hp.cause = 'agotamiento'; }   // los animales rendidos se desploman a dormir, no mueren
-    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp > 0 && hp.hp < hp.max && !(hp.venom > 0) && !woundOf(brain, grid?.tickNow ?? 0)) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1) * (vit ? healMul(w, e) : 1));  // se cura comido
+    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp > 0 && hp.hp < hp.max && !(hp.venom > 0) && toxHeal(brain) && !woundOf(brain, grid?.tickNow ?? 0)) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1) * (vit ? healMul(w, e) : 1));  // se cura comido
   }
 }

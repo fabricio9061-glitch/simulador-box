@@ -12,6 +12,7 @@ import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
 import { temperFelt } from '../ai/temper.js';
 import { calmOf, madOf } from './mad.js';
+import { toxFelt } from './mutagen-sick.js?v=670';
 
 const EVERY = 10, FIRST = 90;
 // Cómo se dice en la ficha: [él, ella, color de la etiqueta].
@@ -43,6 +44,7 @@ export function emotionOf(w, e, tick) {
   if (b.asleep) return null;
   const add = (k, s, why) => { if (s > 0.2) out.push({ k, s, why }); };
   if (b.mad?.z) return null;                                              // un zombie no siente nada
+  if (b.tox) { const f = toxFelt(b, tick); return { k: f[0], s: 2, why: f[1] }; }   // envenenado por el Mutágeno
   if (madOf(b, tick)) return { k: 'enojo', s: 2, why: 'está fuera de sí' };   // lo que le dijo una voz (world/whisper.js)
   if (calmOf(b, tick)) add('alegria', 0.7, 'está en paz con todos');
   if (b.mad?.over != null && tick - b.mad.over < TPD / 4) add('tristeza', 0.65, person && b.mad.n ? 'le pesa lo que hizo' : 'no entiende qué le pasó');
@@ -135,6 +137,7 @@ const day = c => { const f = c.vf ?? 1, t = c.vw ?? 1, r = c.ve ?? 1, low = Math
 export function critterFelt(c, fem, tick) {
   const say = (k, why) => ({ word: FEELS[k][fem ? 1 : 0], why, color: FEELS[k][2], k });
   if (c.mad?.z) return null;
+  if (c.tox) return say(...toxFelt(c, tick));
   if (madOf(c, tick)) return say('enojo', 'está fuera de sí');
   if (c.s === 'sleep' || c.s === 'hib' || c.k === 'coral') return null;
   if (c.mad?.zed) return say('alegria', 'volvió a ser quien era');

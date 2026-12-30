@@ -5,20 +5,20 @@
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { sinking } from './tiny-art.js?v=669';
+import { sinking } from './tiny-art.js?v=670';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=669';
-import { tones } from './pixel-light.js?v=669';
-import { critterRig, putRig, sear } from './critter-rig.js?v=669';
-import { glide, wet } from './from-above.js?v=669';
-import { markOf } from './marks.js?v=669';
-import { biteOfC, smallBite } from './zombie-acts.js?v=669';
-import { pestOf } from './blight.js?v=669';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=670';
+import { tones } from './pixel-light.js?v=670';
+import { critterRig, putRig, sear } from './critter-rig.js?v=670';
+import { glide, wet } from './from-above.js?v=670';
+import { markOf } from './marks.js?v=670';
+import { biteOfC, smallBite } from './zombie-acts.js?v=670';
+import { pestOf } from './blight.js?v=670';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
-import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=669';
-import { TILE } from './terrain-render.js?v=669';
-import { owns } from './pointed.js?v=669';
+import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=670';
+import { TILE } from './terrain-render.js?v=670';
+import { owns } from './pointed.js?v=670';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 12) * 12, 0, 255).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#b4694c'), dark: rgb('#8c3230'), pale: rgb('#e4d2c4'), sand: rgb('#c0aa80'), weed: rgb('#66733f'), rock: rgb('#8e8a76'), tired: rgb('#b9a296') };
@@ -115,7 +115,7 @@ function drawPeek(ctx, c, x, y, P, s, t, floor) {
   const dot = brush(ctx, x, y, P), k = sizeOf(c), nap = asleep(c), breath = Math.sin(t * 1.6 + (c.ph ?? 0) * 6) > 0 ? 1 : 0, col = skin(c, s, t, floor), T = tones(col), css = v => `#${[v & 255, v >> 8 & 255, v >> 16 & 255].map(n => n.toString(16).padStart(2, '0')).join('')}`, hi = css(T[4]), lo = css(T[2]);
   const R = Math.max(2, Math.round(4.6 * k)), h = nap ? 0 : -1;
   disc(dot, 0, h, R, Math.max(2, 3.2 * k) + breath * 0.4, lo); disc(dot, 0, h - 1, R - 1, Math.max(1, 2.2 * k), col); dot(-1, h - 2, 2, 1, hi);
-  if (pestOf(c.vt?.ill)) { dot(-R + 2, h, 2, 1, '#8a4f9c'); dot(1, h - 1, 2, 2, '#8a4f9c'); }   // las manchas de la peste
+  if (c.tox || c.stain) { dot(-R + 2, h, 2, 1, '#e87ac0'); dot(1, h - 1, 2, 2, '#d8589c'); } else if (pestOf(c.vt?.ill)) { dot(-R + 2, h, 2, 1, '#8a4f9c'); dot(1, h - 1, 2, 2, '#8a4f9c'); }   // las manchas de la peste
   for (const sd of [-1, 1]) {
     const X = sd * (R - 1) - (sd > 0 ? 1 : 0); dot(X, h - 2, 2, 2, nap ? lo : '#e8c76a'); if (!nap) dot(X, h - 1, 2, 1, '#15110f');
     const w = Math.round(Math.sin(t * 0.9 + sd * 1.7 + (c.ph ?? 0) * 5) * 1.4), n = Math.round(4 * k); for (let i = 0; i <= n; i++) dot(sd * (R + 1 + i) + (sd < 0 ? -1 : 0), 2 + Math.round(i * i * 0.12 * (c.s === 'brood' ? -3 : 1)) + (i === n ? w : 0), 2, i > n - 2 ? 1 : 2, i % 2 ? col : hi);
@@ -136,7 +136,7 @@ export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, R
     const em = c.em && tinyStage(c, grid.tickNow ?? 0); const [ex, ey] = em ? sinking(ctx, c, em, P, timeMs) : [0, 0];   // chiquito y casi transparente, baja al fondo (tiny-art.js)
     if (inDen(c) && !far) { let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec; drawPeek(ctx, c, x, y, P, s, sec, floor); continue; }
     if (inDen(c)) continue;
-    const s2 = body * sizeOf(c); sear.mark = c.vt?.ill || c.zv || c.mad?.z || c.zbit ? markOf('octopus', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
+    const s2 = body * sizeOf(c); sear.mark = c.vt?.ill || c.tox || c.stain || c.zv || c.mad?.z || c.zbit ? markOf('octopus', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
     const zu = c.mad?.z ? biteOfC(c, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, zb = zu != null ? smallBite('octopus', zu) : null;   // el zombie se le echa encima (zombie-acts.js)
     if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + ey + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s2, 1); if (zb) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
     if ((c.s === 'dig' || c.s === 'pull' || c.s === 'poke') && !far) for (let i = 0; i < 6; i++) { const u = (sec * 0.9 + i / 6) % 1, a = i * 1.05 + 0.4; ctx.fillStyle = `rgba(206,186,140,${((c.s === 'poke' ? 0.3 : 0.6) * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.cos(a) * (4 + u * 9) * P), Math.round(y + Math.sin(a) * (3 + u * 6) * P), 2 * P, P); }   // la arena que levanta

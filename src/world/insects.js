@@ -5,9 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
+import { writheStep } from './mutagen-sick.js?v=670';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=669';
+import { hourOf } from '../core/calendar.js?v=670';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -27,8 +28,8 @@ import { lineDry } from './ground-path.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=669';
-import { arrivedAt } from './whisper.js?v=669';
+import { heedDoing, heedStep } from './heed-small.js?v=670';
+import { arrivedAt } from './whisper.js?v=670';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -39,7 +40,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=669';
+import { hushBugs } from './lifeless.js?v=670';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -559,6 +560,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (b.em && tinyStep(b, tick)) continue;                            // naciendo (tiny-birth.js)
     if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
+    if (b.tox && writheStep(b, tick)) continue;                         // enfermo por el Mutágeno: panza arriba, pataleando (mutagen-sick.js)
     if (b.mad && frenzyStep(w, grid, rng, b, tick)) continue;           // fuera de sí: se le tira a todo (frenzy.js)
     if (b.whisp && !inWater(b) && b.drying == null && !b.out && !isNumb(b) && heedStep(grid, rng, b, tick, (o, t) => arrivedAt(w, { c: o }, t, true))) continue;   // va adonde le dijo una voz (heed-small.js)
     if (inWater(b)) { floatStep(grid, b, tick, rng); continue; }        // en el agua, con las alas pegadas o a las patadas (fly-water.js)

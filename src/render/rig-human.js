@@ -10,16 +10,16 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=669';
-import { limb as taper } from './flesh.js?v=669';
-import { hueShadeHex } from './pixel-light.js?v=669';
-import { half } from './plants.js?v=669';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=670';
+import { limb as taper } from './flesh.js?v=670';
+import { hueShadeHex } from './pixel-light.js?v=670';
+import { half } from './plants.js?v=670';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=669';
-import { folkBody, folkGesture } from './gestures.js?v=669';
-import { rideKey, stroke, gripAt } from './rowing.js?v=669';
-import { raceArms } from './race-arms.js?v=669';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=670';
+import { folkBody, folkGesture } from './gestures.js?v=670';
+import { rideKey, stroke, gripAt } from './rowing.js?v=670';
+import { raceArms } from './race-arms.js?v=670';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -314,6 +314,7 @@ export function humanRig(key, o) {
     return bake(s, ['crawl', f, up, bl ? 1 : 0, o.spear ? 1 : 0, who].join('|'), 48, 32, () => { origin(8, 0); proneView(P, B, st, o, f, up, bl); });
   }
   if (o.lie) {                                                        // acostado: dormido (respira) o muerto (quieto, pálido)
+    if (o.lie === 'writhe') { const f = Math.floor((o.t + (o.seed ?? 0) * 5) * 7) % 6; return bake(s, ['writhe', f, who].join('|'), 32, 32, () => writheView(P, B, st, o, f)); }   // le dio un ataque (writhe.js)
     const dead = o.lie === 'dead', breathe = dead ? 0 : Math.sin((o.t + (o.seed ?? 0) * 7) * 1.1) > 0.3 ? 1 : 0;
     return bake(s, ['lie', dead ? 1 : 0, breathe, who].join('|'), 32, 32, () => lieView(P, B, st, o, breathe));
   }
@@ -493,6 +494,25 @@ function lieView(P, B, st, o, breathe) {
   // el brazo sobre la panza
   taper(t0 + 1.5, top + 2.5, t0 + 4, G - 2, 2, 2, P.shirtC, -1); taper(t0 + 4, G - 2.5, t0 + tl - 1, top + 2, 2, 2, P.skinC); hand(P, t0 + tl, top + 2);
   if (st.long) { R(t0 - 1, top + 1, 5, 3, H[3]); R(t0 - 1, top + 1, 5, 1, H[5]); R(t0 + 4, top + 2, 2, 1, H[2]); }   // la barba, sobre el pecho
+}
+
+// Enfermo por el Mutágeno: en el suelo, de costado. Se encoge con las manos en la panza y se estira arqueado, pateando. f: 0 a 5.
+function writheView(P, B, st, o, f) {
+  const G = 30, F = o.sex === 'F', kid = B.kid, HW = kid ? 8 : 9, c = [1, 0.7, 0.2, 0, 0.35, 0.8][f], x0 = (kid ? 6 : 3) + Math.round(c * 2), H = P.hair, S = P.shirt, up = f === 3 || f === 4 ? 1 : 0;   // c: qué tan encogido
+  if (F && st.hair !== 'bun') { R(x0 - 2, G - 2, 6, 2, H[2]); R(x0 - 1 - up, G - 4, 3, 3, H[1]); R(x0 - 2, G - 2, 3, 1, H[3]); }
+  const t0 = x0 + HW - 1, tl = (kid ? 6 : 8) - Math.round(c), th = kid ? 5 : 6, top = G - th - (f % 2), l0 = t0 + tl, ll = kid ? 6 : B.leg < 4 ? 6 : 9;
+  // las piernas: la rodilla sube al pecho y se estira de una patada, cada una por su lado
+  for (const far of [1, 0]) {
+    const k = far ? [0.8, 1, 0.5, 0.1, 0, 0.5][f] : c, kx = l0 + ll * (0.55 - 0.35 * k), ky = G - 2.5 - 6 * k - far, ax = l0 + ll * (1 - 0.55 * k), ay = G - 2 - (far ? 3 : 0) - (k < 0.15 ? 3 : 0);
+    taper(l0 - 1, G - 3 - far, kx, ky, 3, 3, P.pants, far ? -1 : 0); taper(kx, ky, ax, ay, 3, 2, P.pants, far ? -1 : 0); R(Math.round(ax), Math.round(ay) - 2, 3, 4, P.boot[far ? 2 : 3]); if (!far) R(Math.round(ax) + 2, Math.round(ay) - 2, 1, 2, P.boot[4]);
+  }
+  for (let i = 0; i < tl; i++) { const y0 = top + (i === 0 ? 1 : 0) - (c < 0.3 && i > 2 && i < tl - 2 ? 1 : 0); for (let y = y0; y < G; y++) R(t0 + i, y, 1, 1, S[y === y0 ? 4 : y >= G - 1 ? 1 : y >= G - 2 ? 2 : 3]); }   // estirado, el lomo se le arquea
+  R(t0 + tl - 1, G - 5, 1, 5, P.belt[3]);
+  face(P, st, o, 'side', x0, G - 1 - up, { turn: true, bl: f % 3 !== 1 });
+  // un brazo apretado a la panza y el otro que manotea
+  const hx = t0 + tl - 1, hy = G - 4; taper(t0 + 1.5, top + 2, t0 + 3, G - 2.5, 2, 2, P.shirtC); taper(t0 + 3, G - 2.5, hx, hy, 2, 2, P.skinC); hand(P, hx, hy);
+  const a = [[5, -1], [4, -3], [2, -5], [-1, -6], [1, -5], [4, -2]][f]; taper(t0 + 2, top + 1, t0 + 2 + a[0] * 0.5, top + a[1] * 0.6, 2, 2, P.shirtC); taper(t0 + 2 + a[0] * 0.5, top + a[1] * 0.6, t0 + 2 + a[0], top + a[1], 2, 1, P.skinC); hand(P, t0 + 2 + a[0], top + a[1]);
+  if (st.long) { R(t0 - 1, top + 2, 4, 3, H[3]); R(t0 - 1, top + 2, 4, 1, H[5]); }
 }
 
 // Boca abajo, mirando a la derecha: la panza en el hielo, los codos adelante y la cabeza asomada. f: el paso (0 a 3); up: cabeza arriba o pegada al suelo.
