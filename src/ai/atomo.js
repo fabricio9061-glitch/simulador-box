@@ -7,20 +7,21 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=665';
-import { topple } from '../world/bombs.js?v=665';
-import { morphTick } from '../world/mutagen.js?v=665';
+import { irradiate, radAt } from '../world/radiation.js?v=666';
+import { topple } from '../world/bombs.js?v=666';
+import { morphTick } from '../world/mutagen.js?v=666';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=665';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=666';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=665';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=665';
+import { thud, scare, prey } from './coloso.js?v=666';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=666';
+import { afloat, inWater } from './mutant-swim.js?v=666';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=665';
+import { hourOf } from '../core/calendar.js?v=666';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
-const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 3.4, HIGH = 1.5, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
+const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
 const BLOW = 30;                                                          // cuánto dura el rayo, en ticks
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
 const atomos = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isAtomo(w, e) && !w.has(e, 'Carcass'));
@@ -41,6 +42,10 @@ export function atomoScores(ctx, e, o) {
   if (M.roar) { for (const k in o) o[k] = 0; o.AtomRoar = 40; return; }
   if (clock.isNight && n.hunger > 0.12) o.Sleep = Math.max(o.Sleep ?? 0, 1.15); else if (n.energy > 0.3 && !b.asleep) o.Sleep = 0;
   mutantScores(ctx, e, o);
+  if (o.MutantSwim > 1) {                                                  // en el agua también tira: se endereza, con el agua a la cintura, y larga el aliento contra el que tenga a tiro en la costa
+    if ((M.charge ?? 0) > 0.35 && tick >= (M.blastAt ?? 0) && inWater(w, grid, e)) { M.foe = quarry(ctx, e, M); if (foeOf(ctx, e, M) != null) { M.house = null; o.AtomBlast = 40; } }
+    return;
+  }
   if (o.Savage && job !== 'Savage' && !(M.house != null && o.AtomBlast > 7) && (M.charge ?? 0) > 0.35 && tick >= (M.blastAt ?? 0) && foeOf(ctx, e, M) != null) { o.AtomBlast = 8; M.house = null; }
   else if (M.sky && !b.asleep && !o.AtomBlast) o.AtomBlast = 0.9;
   if (o.AtomBlast > 1 || o.Savage || b.asleep || clock.isNight || n.hunger < 0.2 || (n.thirst ?? 1) < 0.2) return;
@@ -97,7 +102,7 @@ export const ATOMO_JOBS = {
     start(ctx, e, job) { job.t = 0; job.first = !!memo(ctx.w, e).roar; ctx.w.get(e, 'Mover').path = []; job.act = 'roar'; },
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, p = at(w, e); job.t++;
-      if (job.t === 8) { job.label = job.first ? 'Se mira las patas y ruge' : 'Ruge: lo oye toda la isla'; floatText(p.x, p.y - 3.4, '¡SKRAAARK!', '#e8b0f0'); thud(grid, p.x, p.y, 2); scare(w, grid, e, tick, ROAR, 'atomo'); count(grid, 'atomoRuge'); }
+      if (job.t === 8) { job.label = job.first ? 'Se mira las patas y ruge' : 'Ruge: lo oye toda la isla'; floatText(p.x, p.y - 4.6, '¡SKRAAARK!', '#e8b0f0'); thud(grid, p.x, p.y, 2); scare(w, grid, e, tick, ROAR, 'atomo'); count(grid, 'atomoRuge'); }
       return job.t < 64 ? 'RUNNING' : 'DONE';
     },
     end(ctx, e, job) { const M = memo(ctx.w, e); M.roar = false; M.beatAt = ctx.tick + Math.round((0.5 + ctx.rng() * 0.6) * TPD); if (job.first || (M.charge ?? 0) > 0.9 && ctx.rng() < 0.6) M.sky = true; },
@@ -133,7 +138,7 @@ export const ATOMO_JOBS = {
         const f = p.face ?? 1, mouth = { x: p.x + f * MOUTH, y: p.y }; job.act = job.sky ? 'sky' : 'blow'; job.label = job.sky ? 'Larga el aliento para arriba: se ve de toda la isla' : 'Larga su aliento atómico';
         const to = job.sky ? { x: p.x + f * 10, y: p.y - 12 } : { x: job.x + Math.sin(job.t * 0.35) * 0.25, y: job.y };
         job.beam = { ...to, t: job.t, n: BLOW }; job.pitch = job.sky ? null : Math.max(-0.5, Math.min(0.85, Math.atan2(to.y - 0.5 - (p.y - HIGH), Math.max(0.6, Math.abs(to.x - p.x) - MOUTH))));
-        if (job.t === 1) { floatText(p.x + f * 3, p.y - 3, '¡FSSHHHRAAA!', '#ffb0ec'); thud(grid, p.x, p.y, 2.4); scare(w, grid, e, tick, 14, 'atomo'); count(grid, 'atomoAliento'); }
+        if (job.t === 1) { floatText(p.x + f * 3, p.y - 4.4, '¡FSSHHHRAAA!', '#ffb0ec'); thud(grid, p.x, p.y, 2.4); scare(w, grid, e, tick, 14, 'atomo'); count(grid, 'atomoAliento'); }
         if (!job.sky && job.t > 5) {
           if (job.t % 5 === 0) burnLine(ctx, e, mouth, to);
           if (job.t % 3 === 0) { burst(to.x + (rng() - 0.5) * 0.8, to.y - rng() * 0.8, 'atom', rng); burst(to.x, to.y, 'smoke', rng); }
@@ -156,6 +161,7 @@ export const ATOMO_JOBS = {
 export function atomoSystem(w, grid, tick, rng) {
   let out = null;
   for (const e of atomos(w)) {
+    afloat(w, grid, e, tick);
     const b = w.get(e, 'Brain'), M = memoOf(b), H = w.get(e, 'Health'), p = at(w, e);
     if (b.morph) {
       const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = true; M.charge = 0.8; goWild(M, tick); }
@@ -180,6 +186,7 @@ export function atomoThought(w, e) {
   if (!isAtomo(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b), j = b.job?.type;
   if (b.morph) return b.morph.dir > 0 ? '¿Por qué se achica todo?' : 'Todo vuelve a ser enorme...';
   if (j === 'AtomBlast') return b.job.sky ? 'Algo me quema adentro. Tiene que salir.' : 'Me arde la garganta. Que se cuiden.';
+  if (j === 'MutantSwim') return b.job.phase === 'go' ? 'Huele a sal. Quiero agua honda.' : b.job.hot ? 'Los huelo desde acá. Ya llego.' : 'El agua me lleva. La cola sola sabe.';
   if (j === 'Savage') return b.job.near ? 'Carne.' : 'Corre. Mejor.';
   if (j === 'Hunt') return 'Tengo hambre. Cualquiera me sirve.';
   if (j === 'MutantGo') return 'Muchas patas alrededor. Quiero piedra caliente y nadie cerca.';

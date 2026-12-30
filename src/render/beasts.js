@@ -2,29 +2,29 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=665';
-import { MEAT, RAW } from './zombie-hurt.js?v=665';
-import { birthPose } from './birth-art.js?v=665';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=666';
+import { MEAT, RAW } from './zombie-hurt.js?v=666';
+import { birthPose } from './birth-art.js?v=666';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=665';
-import { isSnake } from '../data/snake-kinds.js?v=665';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=665';
-import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=665';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=665';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=665';
-import { holdPose, posed } from './pose.js?v=665';
-import { babyScaled, chickPal } from './young.js?v=665';
-import { activity } from './rig.js?v=665';
-import { snakeCanvas } from './snake-body.js?v=665';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=666';
+import { isSnake } from '../data/snake-kinds.js?v=666';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=666';
+import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=666';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=666';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=666';
+import { holdPose, posed } from './pose.js?v=666';
+import { babyScaled, chickPal } from './young.js?v=666';
+import { activity } from './rig.js?v=666';
+import { snakeCanvas } from './snake-body.js?v=666';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=665';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=665';
-import { colosoDef } from './coloso-body.js?v=665';
-import { atomoDef } from './atomo-body.js?v=665';
-import { atomoMotion, ATOMO_MODE } from './atomo-acts.js?v=665';
-import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=665';
-import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=665';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=665';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=666';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=666';
+import { colosoDef } from './coloso-body.js?v=666';
+import { atomoDef } from './atomo-body.js?v=666';
+import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=666';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=666';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=666';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=666';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -668,7 +668,8 @@ export function beastBody(e, o) {
   let mode = MODE[act] ?? 'stand';
   if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'lion' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && sp !== 'gorilla' && sp !== 'coloso' && sp !== 'atomo' && sp !== 'bigfoot' && mode === 'eat') mode = 'browse';
   const hits = !!o.wet && WET_HIT(act);                                  // nadando también pega: saca el pecho del agua y se le tira encima; el anca queda abajo (wade.js: lift)
-  if (o.wet && act !== 'drink' && !hits) mode = 'swim';
+  const rises = !!o.wet && sp === 'atomo' && ATOMO_RISES.has(act);         // el atomosaurio se endereza en el agua para rugir y largar el aliento
+  if (o.wet && act !== 'drink' && !hits && !rises) mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
   if (sp === 'elephant') { if (act === 'strain') mode = 'stand'; if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada
@@ -739,7 +740,7 @@ export function beastBody(e, o) {
   if (mode === 'sink') gape = Math.sin(t * 4 + s.q * 6) > -0.4 ? 0.8 : 0.2;   // muge
   const paws = mode === 'wash' && Bd.head ? P.legs.map((J, i) => (J.front ? [Bd.head[0] + (1.6 + Math.sin(t * 13) * 0.9) * k, Bd.head[1] + (0.6 + (i % 2 ? 0.5 : 0) + Math.cos(t * 13) * 1.5) * k] : null)) : null;   // las manos por la cara
   hurting(o.brain?.mad?.z ? hurtOf(s.q, sp) : null);                      // sus daños de zombie (zombie-hurt.js)
-  stepBody(Bd, P, { mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' || hits,
+  stepBody(Bd, P, { mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' || hits || rises,
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: paws ?? L?.reach, pose: BP?.pose ?? L?.pose ?? wetPose, z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
     const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (L?.trunk ? 14 : mode === 'run' || act === 'snarl' ? 9 : 4.5));
@@ -824,7 +825,7 @@ export function beastFrame(sp, o = {}) {
   try { if (isSnake(sp)) {
     c = snakeBody({}, { species: sp, color: o.color, shrink: k, x: 0, y: 0, t: 0, pick: o.pick, act: pose === 'lie' ? 'sleep' : pose === 'pose' ? 'pose' : 'stand' });
   } else {
-    const D = deadDef(sp, { color: o.color, sex: o.sex, young: o.young, shrink: k, seed: q }), D0 = B[sp], P = { ...D, src: D }, Bd = newBody(P), step = pose === 'stepA' ? 0.1 : pose === 'stepB' ? 0.6 : 0, mode = pose === 'lie' ? 'lie' : step ? 'walk' : 'stand';
+    const D = deadDef(sp, { color: o.color, sex: o.sex, young: o.young, shrink: k, seed: q }), D0 = B[sp], P = { ...D, src: D }, Bd = newBody(P), step = pose === 'stepA' ? 0.1 : pose === 'stepB' ? 0.6 : 0, mode = pose === 'lie' || pose === 'swim' ? pose : step ? 'walk' : 'stand';
     Bd.ph = Bd.br = 0;
     for (let i = 0; i < 90; i++) { stepBody(Bd, P, { mode, step: step ? 0.4 : 0, v: step ? 12 : 0, look: [0, 0, 0] }, 1 / 30); if (step && i > 30 && Math.abs(((Bd.ph - step) % 1 + 1) % 1) < 0.08) break; }
     const W = Math.ceil(D0.W * Math.max(k, 0.5) / 2) * 2, H = Math.ceil(D0.H * Math.max(k, 0.5));

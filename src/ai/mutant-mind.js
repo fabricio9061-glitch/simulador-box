@@ -11,10 +11,11 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=665';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=665';
+import { BODY } from './fight.js?v=666';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=666';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=666';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const KIND = { coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90 }, atomo: { cause: 'atomosaurio', reach: [2, 4], tall: 1.2, wind: 10, rest: 24, hit: 110 } };   // reach: a qué distancia de costado le pega
@@ -77,6 +78,7 @@ export function mutantScores(ctx, e, o) {
   for (const k of ['Social', 'Play', 'Follow', 'Protect', 'Groom', 'Mate', 'Flee', 'Retreat', 'Shelter', 'Wander']) if (o[k]) o[k] = k === 'Wander' ? o[k] * 0.3 : 0;
   b.heat = null; b.retreat = null; b.protect = null; if (o.Alert > 0.4) o.Alert = 0.4;
   if (wild && n.energy > 0.1) { o.Sleep = 0; b.asleep = false; }
+  if (swimScores(ctx, e, o)) return;                                       // en el agua (mutant-swim.js)
   const need = n.hunger < 0.15 || (n.thirst ?? 1) < 0.15; if (need && !wild || b.asleep && !wild) return;
   if (job === 'Savage') o.Savage = 7;
   else if (tick >= (M.nextAt ?? 0) || wild) { const q = quarry(ctx, e, M); if (q != null) { M.foe = q; o.Savage = 7; } else if (tick < (M.nextAt ?? 0)) M.nextAt = tick; }
@@ -94,6 +96,7 @@ export function mutantScores(ctx, e, o) {
 }
 
 export const MUTANT_JOBS = {
+  ...SWIM_JOBS,
   // Va contra uno: lo corre, lo alcanza y le pega.
   Savage: {
     label: '¡Ataca!',

@@ -10,7 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
-import { KIN, kinOf } from './arena-kin.js?v=665';
+import { KIN, kinOf } from './arena-kin.js?v=666';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -28,6 +28,7 @@ const STUCK = new Set(['shark', 'orca', 'whale']), CLINGS = new Set(['eagle', 'o
 export const SEAGOING = new Set(['shark', 'orca', 'whale', 'octopus', 'seaotter', ...Object.keys(KIN).filter(k => KIN[k].sea)]);              // los que solo valen algo en el agua (para la pantalla de armar la pelea)
 const GASP = { shark: 2400, octopus: 2600, orca: 4500, whale: 4500 };       // los pasos que aguantan fuera del agua
 export const LOW = 0.75;                                                    // hasta esta altura lo alcanza uno parado en el suelo
+const MUTANTS = new Set(['atomo', 'coloso']);                               // en el agua pegan igual que en tierra (ai/mutant-swim.js)
 const EDGE = 5, FEET = 0.35, PI = Math.PI;
 
 const swimOf = k => SWIM[k] ?? KIN[k]?.swim, flyOf = k => FLY[k] ?? KIN[k]?.fly, stuck = k => STUCK.has(k) || !!KIN[k]?.dry, clings = f => CLINGS.has(f.kind) || !!kinOf(f)?.clings;
@@ -37,7 +38,7 @@ export function setWay(f, sea) {
   const S = swimOf(f.kind), F = flyOf(f.kind);
   if (F || (sea && S)) {
     f.how = F ? 'fly' : 'swim'; f.K = F ?? S; f.run = f.K.run; f.pace = f.K.every; f.mode = 'in'; f.turn = f.luck % 2 ? 1 : -1; f.stun = 0; f.b = f.a * 0.62;
-  } else if (sea) { f.how = 'float'; f.run = Math.max(0.012, f.run * (f.kind === 'otter' ? 1 : f.kind === 'polar' ? 0.55 : 0.36)); if (f.kind !== 'otter' && f.kind !== 'crab') f.hit *= f.arm === 'thrust' ? 0.7 : 0.5; f.bow = false; }
+  } else if (sea) { f.how = 'float'; f.run = Math.max(0.012, f.run * (f.kind === 'otter' ? 1 : f.kind === 'polar' ? 0.55 : MUTANTS.has(f.kind) ? 0.7 : 0.36)); if (f.kind !== 'otter' && f.kind !== 'crab' && !MUTANTS.has(f.kind)) f.hit *= f.arm === 'thrust' ? 0.7 : 0.5; f.bow = false; }
   else if (ASHORE[f.kind] || stuck(f.kind)) { f.how = stuck(f.kind) ? 'stuck' : null; f.run = ASHORE[f.kind] ?? 0.004; if (f.how) { f.hit *= 0.15; f.pace *= 2; } }
   else f.hit *= kinOf(f)?.ashore ?? 1;
   f.wide = f.how === 'swim' ? 1 : f.wide;

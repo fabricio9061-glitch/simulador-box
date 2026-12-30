@@ -15,10 +15,10 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=665';
-import { RANGE } from './bow.js?v=665';
-import { thud } from '../ai/coloso.js?v=665';
-import { scorch } from '../ai/atomo.js?v=665';
+import { rise } from './powers.js?v=666';
+import { RANGE } from './bow.js?v=666';
+import { thud } from '../ai/coloso.js?v=666';
+import { scorch } from '../ai/atomo.js?v=666';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -133,7 +133,7 @@ function pound(ctx, f, foes, p, T) {
   f.slam = tick + 11; f.spot = null; job.smash = true; job.next = f.slam - 3; job.hitAt = f.slam; return true;
 }
 // El atomosaurio: junta el aliento en las esquirlas y barre una línea. Quema a todo el que esté en el camino, también a los suyos: por eso busca por dónde pasan menos.
-const ATOM = { near: 4.2, far: 12, charge: 32, blow: 30, out: 12, rest: 150, mouth: 3.4, high: 1.5 };
+const ATOM = { near: 4.2, far: 12, charge: 32, blow: 30, out: 12, rest: 150, mouth: 2.3, high: 3.1 };
 const offLine = (q, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q.x - a.x - dx * u, q.y - a.y - dy * u); };
 function breath(ctx, f, foes, p, T) {
   const { w, grid, tick, rng, A } = ctx, job = w.get(f.e, 'Brain').job, Q = f.breath;

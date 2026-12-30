@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=665';
-import * as KIT from './rig-kit.js?v=665';
-import * as BODY from './body.js?v=665';
-import * as BEASTS from './beasts.js?v=665';
-import * as BIG from './bodies.js?v=665';
-import * as PRI from './primate.js?v=665';
+import { isSnake } from '../data/snake-kinds.js?v=666';
+import * as KIT from './rig-kit.js?v=666';
+import * as BODY from './body.js?v=666';
+import * as BEASTS from './beasts.js?v=666';
+import * as BIG from './bodies.js?v=666';
+import * as PRI from './primate.js?v=666';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=665';
-import * as AVI from './avian.js?v=665';
-import * as SHORE from './shore-bodies.js?v=665';
-import { critterRig } from './critter-rig.js?v=665';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=665';
-import { snakeDead } from './snake-body.js?v=665';
-import { flesh, limb, voval, tuft } from './flesh.js?v=665';
+import { paintFish } from './fish.js?v=666';
+import * as AVI from './avian.js?v=666';
+import * as SHORE from './shore-bodies.js?v=666';
+import { critterRig } from './critter-rig.js?v=666';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=666';
+import { snakeDead } from './snake-body.js?v=666';
+import { flesh, limb, voval, tuft } from './flesh.js?v=666';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -130,7 +130,7 @@ function lying(P0, o, st, rot, blood) {
 // Conserva lo que lo distingue (las placas, las esquirlas, la melena). Quemado se pinta con su propio negro, para que no quede hecho una mancha.
 const COAL = { base: '#2b2125', bone: '#6d6058', hold: new Set(['shard', 'shardHi', 'shardTip', 'bone', 'boneLow', 'horn', 'tooth']) };
 function fallen(P0, o, st, rot, blood) {
-  const burnt = burntOf(o.car), rnd = lcg(o.seed + 5), col = fade(P0.col, rot), k = (P0.k ?? 1) ** 2, r = P0.r.map(v => v * 0.92), rm = Math.max(...r), hx = P0.hipX, sx = P0.shX;
+  const burnt = burntOf(o.car), rnd = lcg(o.seed + 5), col = fade(P0.col, rot), k = (P0.k ?? 1) ** 2, r = P0.r.map(v => v * 0.92), rm = Math.max(...r), [hx, sx] = P0.fallX ? P0.fallX.map(v => v * k) : [P0.hipX, P0.shX];   // fallX: el que vive parado (atomo-body.js) cae estirado
   if (burnt) for (const [n, c] of Object.entries(col)) if (typeof c === 'string' && c[0] === '#') col[n] = COAL.hold.has(n) ? mix(c, COAL.bone, 0.62) : mix(c, COAL.base, 0.76);
   const P = { ...P0, col, r, bk: [0, 0, 0, 0], legs: [], spots: burnt ? null : P0.spots, pose: { ...P0.pose, flee: { h: 1, f: 1, head: [0, 0] } } };
   const B = { mode: 'flee', breathe: 0, gape: 0.42, shut: true, flap: 0, glow: 0, legs: [], ph: 0, ha: 0.1 }, at = u => hx + (sx - hx) * u;
