@@ -21,6 +21,8 @@ import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=697';
 import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=697';
 import { colosoDef } from './coloso-body.js?v=697';
 import { lobizonDef } from './lobizon-body.js?v=697';
+import { socavonDef } from './socavon-body.js?v=697';
+import { socavonMotion, SOCAVON_MODE, SOCAVON_RISES } from './socavon-acts.js?v=697';
 import { engendroDef } from './engendro-body.js?v=697';
 import { engendroMotion, ENGENDRO_MODE, ENGENDRO_RISES } from './engendro-acts.js?v=697';
 import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=697';
@@ -421,6 +423,7 @@ B.gorilla = { W: 54, H: 40, hipX: -5.8, shX: 5.4, hipH: 8.2, shH: 12, r: [4.9, 5
   pal: (c, spot) => pal(c, { back: shade(c, 0.9), belly: shade(c, 0.86), bellyAt: 0.6, near: mix(c, '#ffffff', 0.04), limb: c, limb2: shade(c, 0.94), far: shade(c, 0.66), sock: shade(c, 0.88), farSock: shade(c, 0.6), paw: '#2a2526', farPaw: '#211d1e', muzzle: '#6b5d59', brow: '#2b2526', cheek: c, crown: mix(c, '#74462e', 0.26), ear: '#5a4d49', inEar: '#3a3130', earFar: '#3a3130', lid: '#4a3f3c', spot, rim: '#1b181b', jaw: '#554845' }) };
 
 B.coloso = colosoDef({ legs, pal, poses, WALK, GALLOP, gorillaPoses });     // el gorila que mutó (coloso-body.js)
+B.socavon = socavonDef({ legs, pal });                                       // el enano que mutó (socavon-body.js)
 B.engendro = engendroDef({ legs, pal });                                     // la persona que mutó (engendro-body.js)
 B.lobizon = lobizonDef({ legs, pal });                                       // el lobo que mutó (lobizon-body.js)
 B.aracne = aracneDef({ pal, poses });                                       // la araña que mutó (aracne-body.js)
@@ -639,6 +642,13 @@ function general(s, act, P, o, going, t) {
   if (!s.way || (u < 0 && s.wayU >= 0)) s.way = pickWay(anatomyOf(P), o.foe, tickNow() + s.q * 997, o.brain.job?.type === 'Hunt');
   if (act === 'kick') s.way = 'kick'; s.wayU = u; if (FORCED) s.way = FORCED; return beastGesture(s.way, P, u, o.foe, t);
 }
+// Los mutantes tienen sus golpes, y además los de todos: en cada pelea va mezclando. El que lleva un garrote pega con el garrote.
+const MELEE = { atomo: new Set(['snap']), sobek: new Set(['snap']), aracne: new Set(['lunge']), lobizon: new Set(['claw', 'maul']), engendro: new Set(['smash', 'sweep']), socavon: new Set(['smash', 'sweep']), coloso: new Set(['swing', 'slam', 'clinch']) };
+function mixed(s, sp, P, o, t, own) {
+  const u = o.foe ? strikeClock(o.brain, tickNow() + (o.alpha ?? 0)) : null; if (u == null) { s.mway = null; return own; }
+  if (!s.mway || (u < 0 && s.mwayU >= 0)) { const n = tickNow() + s.q * 997, r = Math.abs(Math.sin(n * 12.9898)) * 43758.5453 % 1; s.mway = r < 0.36 || o.brain.eth?.club > 0 ? 'own' : pickWay(anatomyOf(P), o.foe, n, /Hunt$/.test(o.brain.job?.type)); }
+  s.mwayU = u; return s.mway === 'own' ? own : { ...beastGesture(s.mway, P, u, o.foe, t), glow: own.glow ?? 0 };
+}
 // Para las pruebas (herramientas/gestos.mjs): los cuerpos, cómo se arma una cabeza, qué gesto hacer y cómo quedó uno.
 let FORCED = null; export const forceWay = w => { FORCED = w; }, BEASTS = B, makeHead = head, bodyState = e => { const s = recall(HOLD.get(e)); return { ...s.body, P: s.Pc }; };
 for (const id of ['sheep', 'deer', 'boar']) B[id].hoof = true;              // de pezuña: no agarran con las manos (gestures.js); los demás lo dicen con su color
@@ -677,10 +687,10 @@ export function beastBody(e, o) {
   const Bd = s.body, act0 = o.fit ? 'idle' : activity(sp, o.brain, o.mover, o.sex), going = !o.fit && o.mover?.path.length > 0;
   // El zombie: camina, se queda parado o muerde (zombie-acts.js). No amenaza ni pelea como los de su especie.
   const zed = !!o.brain?.mad?.z && act0 !== 'sleep' && act0 !== 'held', zu = zed ? biteOf(o.brain, tickNow() + (o.alpha ?? 0), going) : null, act = !zed ? act0 : o.wet && zu > -3 && zu < 8 ? 'bite' : going ? 'walk' : 'idle';
-  let mode = (sp === 'sobek' ? SOBEK_MODE[act] : sp === 'aracne' ? ARACNE_MODE[act] : sp === 'engendro' ? ENGENDRO_MODE[act] : sp === 'lobizon' ? LOBIZON_MODE[act] : null) ?? MODE[act] ?? 'stand';
-  if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'lion' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && sp !== 'gorilla' && sp !== 'coloso' && sp !== 'atomo' && sp !== 'sobek' && sp !== 'aracne' && sp !== 'lobizon' && sp !== 'engendro' && sp !== 'bigfoot' && mode === 'eat') mode = 'browse';
+  let mode = (sp === 'sobek' ? SOBEK_MODE[act] : sp === 'aracne' ? ARACNE_MODE[act] : sp === 'socavon' ? SOCAVON_MODE[act] : sp === 'engendro' ? ENGENDRO_MODE[act] : sp === 'lobizon' ? LOBIZON_MODE[act] : null) ?? MODE[act] ?? 'stand';
+  if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'lion' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && sp !== 'gorilla' && sp !== 'coloso' && sp !== 'atomo' && sp !== 'sobek' && sp !== 'aracne' && sp !== 'lobizon' && sp !== 'engendro' && sp !== 'socavon' && sp !== 'bigfoot' && mode === 'eat') mode = 'browse';
   const hits = !!o.wet && WET_HIT(act);                                  // nadando también pega: saca el pecho del agua y se le tira encima; el anca queda abajo (wade.js: lift)
-  const rises = !!o.wet && (sp === 'atomo' && ATOMO_RISES.has(act) || sp === 'sobek' && SOBEK_RISES.has(act) || sp === 'aracne' && ARACNE_RISES.has(act) || sp === 'engendro' && ENGENDRO_RISES.has(act) || sp === 'lobizon' && LOBIZON_RISES.has(act));         // el atomosaurio se endereza en el agua para rugir y largar el aliento
+  const rises = !!o.wet && (sp === 'atomo' && ATOMO_RISES.has(act) || sp === 'sobek' && SOBEK_RISES.has(act) || sp === 'aracne' && ARACNE_RISES.has(act) || sp === 'socavon' && SOCAVON_RISES.has(act) || sp === 'engendro' && ENGENDRO_RISES.has(act) || sp === 'lobizon' && LOBIZON_RISES.has(act));         // el atomosaurio se endereza en el agua para rugir y largar el aliento
   if (o.wet && act !== 'drink' && !hits && !rises) mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
@@ -735,14 +745,15 @@ export function beastBody(e, o) {
   const shiver = Math.max(ill && (ill.k === 'fiebre' || ill.k === 'infeccion') && sick > 0.35 ? sick : (ill?.k === 'peste' || ill?.k === 'mutageno') && sick > 0.2 && Math.sin(t * 0.9 + s.q * 6) > -0.4 ? 0.5 + sick * 0.5 : 0, V?.cold ? 0.6 : 0);
   const roll = act === 'dust' || (o.brain?.job?.type === 'Wallow' && !o.mover?.path.length);
   let wetPose = null;
-  let L0 = (FORCED || o.fit ? null : zed ? (zu != null && !o.wet ? beastBite(zu, P, o.prey, t) : null) : sp === 'lion' && mode !== 'swim' ? lionMotion(act, o.brain?.job, k, o.foe, t, o.alpha) : (sp === 'gorilla' || sp === 'coloso') && mode !== 'swim' ? gorillaMotion(act, o.brain?.job, k, t, s.q, o.foe, o.brain, o.alpha) : sp === 'bigfoot' && mode !== 'swim' && mode !== 'sleep' ? bigfootMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.foe, o.alpha) : sp === 'engendro' && mode !== 'swim' && mode !== 'sleep' ? engendroMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.alpha, o.brain, o.foe) : sp === 'lobizon' && mode !== 'swim' && mode !== 'sleep' ? lobizonMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.alpha) : sp === 'aracne' && mode !== 'swim' ? aracneMotion(act, o.brain?.job, k, t, s.q) : sp === 'sobek' && mode !== 'swim' ? sobekMotion(act, o.brain?.job, k, t, s.q) : sp === 'atomo' && mode !== 'swim' ? atomoMotion(act, o.brain?.job, k, t, s.q, o.brain?.eth?.charge) : FIGHTS.has(sp) && mode !== 'swim' ? fightMotion(act, sp, o.brain?.job, P, k, o.foe, t, o.alpha, o.brain, o.sex, s.q) : null) ?? (zed || o.wet ? null : general(s, act, P, o, going, t));   // sus golpes y cómo agarra (lion-acts.js); el que no los tiene, los gestos de todos (gestures.js)
+  let L0 = (FORCED || o.fit ? null : zed ? (zu != null && !o.wet ? beastBite(zu, P, o.prey, t) : null) : sp === 'lion' && mode !== 'swim' ? lionMotion(act, o.brain?.job, k, o.foe, t, o.alpha) : (sp === 'gorilla' || sp === 'coloso') && mode !== 'swim' ? gorillaMotion(act, o.brain?.job, k, t, s.q, o.foe, o.brain, o.alpha) : sp === 'bigfoot' && mode !== 'swim' && mode !== 'sleep' ? bigfootMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.foe, o.alpha) : sp === 'socavon' && mode !== 'swim' && mode !== 'sleep' ? socavonMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.alpha, o.brain, o.foe) : sp === 'engendro' && mode !== 'swim' && mode !== 'sleep' ? engendroMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.alpha, o.brain, o.foe) : sp === 'lobizon' && mode !== 'swim' && mode !== 'sleep' ? lobizonMotion(act, o.brain?.job, k, t, s.q, going, !!o.run || mode === 'run' || mode === 'flee', o.alpha) : sp === 'aracne' && mode !== 'swim' ? aracneMotion(act, o.brain?.job, k, t, s.q) : sp === 'sobek' && mode !== 'swim' ? sobekMotion(act, o.brain?.job, k, t, s.q) : sp === 'atomo' && mode !== 'swim' ? atomoMotion(act, o.brain?.job, k, t, s.q, o.brain?.eth?.charge) : FIGHTS.has(sp) && mode !== 'swim' ? fightMotion(act, sp, o.brain?.job, P, k, o.foe, t, o.alpha, o.brain, o.sex, s.q) : null) ?? (zed || o.wet ? null : general(s, act, P, o, going, t));   // sus golpes y cómo agarra (lion-acts.js); el que no los tiene, los gestos de todos (gestures.js)
+  if (L0 && !zed && !FORCED && MELEE[sp]?.has(act) && !going && !o.wet) L0 = mixed(s, sp, P, o, t, L0);
   if (L0?.rest) { const G = zed || o.wet ? null : general(s, act, P, o, going, t); L0 = G ? { ...G, glow: L0.glow } : L0; }   // no es un golpe: puede hacer además uno de los de todos
-  let L = L0?.rest ? { glow: L0.glow } : L0; if (L0 && !zed && !FORCED && !s.way && !hits) { const now = tickNow() + (o.alpha ?? 0), u = strikeClock(o.brain, now); L = fitBlow(L0, act, P, u, o.foe, P.pose[mode], u == null ? 0 : Math.round(now - u), t); }   // contra uno más bajo o más alto, el golpe va a donde está
+  let L = L0?.rest ? { glow: L0.glow } : L0; if (L0 && !L0.sized && !zed && !FORCED && !s.way && !hits) { const now = tickNow() + (o.alpha ?? 0), u = strikeClock(o.brain, now); L = fitBlow(L0, act, P, u, o.foe, P.pose[mode], u == null ? 0 : Math.round(now - u), t); }   // contra uno más bajo o más alto, el golpe va a donde está
   if (!L && mode === 'eat' && act === 'tear' && !going && !o.fit && !zed && !o.wet) { L = beastPull(P, P.pose.eat, t, s.q); if (L) gape = 0.15; }   // le arranca la carne a tirones
   if (hits) { const Q = L?.pose; if (Q) L.pose = { ...Q, h: Math.min(Q.h ?? 1, 1) * 0.66 }; else if (mode === 'bite' || mode === 'butt') wetPose = { h: 0.62, f: 1.04, dx: [0, 2 * k], head: [6 * k, (mode === 'butt' ? 0.5 : -1.5) * k] }; gape = Math.max(gape, mode === 'bite' ? 1 : 0); }
   else if (o.wet && act === 'snarl') { gape = Math.sin(t * 7 + s.q * 5) > -0.3 ? 0.7 : 0.35; }
   else if (o.wet && MENACES.has(act)) gape = Math.sin(t * 6 + s.q * 6) > -0.2 ? 0.6 : 0.2;   // entre golpe y golpe nada con los dientes a la vista
-  if (D0.giant && L?.pose?.dx) L = { ...L, pose: { ...L.pose, dx: L.pose.dx.map(v => v * k) } };
+  if (D0.giant && L?.pose?.dx && !L.sized) L = { ...L, pose: { ...L.pose, dx: L.pose.dx.map(v => v * k) } };
   Bd.leaf = !!L?.hold; Bd.held = (sp === 'bigfoot' || sp === 'engendro') && L && (L.hold || L.rock || L.fish || L.stick != null) ? L : null; Bd.glow = L?.glow ?? 0;                           // glow: las esquirlas encendidas del atomosaurio
   if (L && !L0?.rest) { gape = Math.max(L.gape ?? 0, gape === 1 ? 1 : 0); if (L.lash) Bd.swish = L.lash; }
   const hurt = o.hurt && !o.fit && act !== 'reel' && act !== 'held' && mode !== 'sleep' ? takeBlow(P, o.hurt, strikeClock(o.brain, tickNow() + (o.alpha ?? 0)), going) : null;   // le acaban de pegar: el cuerpo lo acusa (gestures.js)

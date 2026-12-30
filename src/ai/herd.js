@@ -32,6 +32,7 @@ import { colosoText } from './coloso.js?v=697';
 import { atomoText } from './atomo.js?v=697';
 import { sobekText } from './sobek.js?v=697';
 import { lobizonText } from './lobizon.js?v=697';
+import { socavonText } from './socavon.js?v=697';
 import { engendroText } from './engendro.js?v=697';
 import { aracneText } from './aracne.js?v=697';
 import { bigfootText } from './bigfoot.js?v=697';
@@ -154,7 +155,7 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), socavonText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);

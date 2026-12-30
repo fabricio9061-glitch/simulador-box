@@ -1,10 +1,10 @@
-// Los gestos del Socavón, sin el dibujo (socavon-body.js). Los de pegar, empujar, agarrar, patear, morder y tirar salen de folk-acts.js con estas medidas; acá está lo que solo hace él: cavar,
+// Los gestos del Socavón, sin el dibujo (socavon-body.js). Los que comparte con los demás salen de folk-acts.js con estas medidas; acá está lo que solo hace él: cavar,
 // salir de la tierra, golpear el suelo con los dos puños y el canto de la mina.
 import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=697';
 import { tickNow } from '../ai/mind.js';
 
 export const SOCAVON_MODE = { ...FOLK_MODE, pound: 'smash', dig: 'stoop', rise: 'roar', knock: 'stoop' }, SOCAVON_RISES = FOLK_RISES;
-export const SOCAVON_S = { arm: 25, up: 15, hip: 15.5, two: true, hang: [[11, 21], [2.6, 22]], swing: 3.6, lean: 1, trot: 1, ways: { smash: 3, shove: 2, grab: 1.6, sweep: 1.4, kick: 1.4, bite: 0.7 } };
+export const SOCAVON_S = { arm: 25, up: 15, two: true, hang: [[11, 21], [2.6, 22]], swing: 3.6, lean: 1, trot: 1 };
 export const socavonAct = (j, moving) => folkAct(j, moving, (q, go) => {
   switch (q?.type) {
     case 'SocRoar': case 'SocSlam': case 'SocDig': case 'SocSink': case 'SocSleep': return q.act ?? (go ? null : 'idle');
