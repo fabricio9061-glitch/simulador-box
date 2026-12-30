@@ -30,7 +30,7 @@ export const SPECIES = {
   },
   chicken: {
     name: 'Gallina', names: { M: 'Gallo', F: 'Gallina', youngM: 'Pollito', youngF: 'Pollita' }, diet: 'grass', walk: 0.03, run: 0.08, scale: 0.5,
-    thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
+    thirstDays: 2, hungerDays: 2, energyDays: 0.35, napAt: 0.3, alert: 0.5, shelter: 'bush', herd: true, roosts: true, maxHp: 12, maleHp: 1.4, maxAgeDays: 60, adultDays: 8, tameable: true, product: 'egg', eggs: true,
     nocturnal: false, sight: 6, meat: 4, fears: ['snake'],   // a la víbora la cuida (por los pollitos y los huevos)
     trail: 30,         // el gallo canta y las gallinas lo oyen de lejos: así se encuentran las que quedaron solas
     berries: true,     // como la gallina silvestre de verdad: semillas, bichos y los frutos que caen de las matas

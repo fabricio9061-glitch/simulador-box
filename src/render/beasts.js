@@ -2,38 +2,38 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=701';
-import { MEAT, RAW } from './zombie-hurt.js?v=701';
-import { birthPose } from './birth-art.js?v=701';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=704';
+import { MEAT, RAW } from './zombie-hurt.js?v=704';
+import { birthPose } from './birth-art.js?v=704';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=701';
-import { isSnake } from '../data/snake-kinds.js?v=701';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=701';
-import { motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=701';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=701';
-import { gripBy, gripOn } from '../world/clinch.js?v=701';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=701';
-import { holdPose, posed } from './pose.js?v=701';
-import { babyScaled, chickPal } from './young.js?v=701';
-import { activity } from './rig.js?v=701';
-import { snakeCanvas } from './snake-body.js?v=701';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=704';
+import { isSnake } from '../data/snake-kinds.js?v=704';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=704';
+import { hugs, motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=704';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=704';
+import { gripBy, gripOn } from '../world/clinch.js?v=704';
+import { embraced, anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=704';
+import { holdPose, posed } from './pose.js?v=704';
+import { babyScaled, chickPal } from './young.js?v=704';
+import { activity } from './rig.js?v=704';
+import { snakeCanvas } from './snake-body.js?v=704';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=701';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=701';
-import { colosoDef } from './coloso-body.js?v=701';
-import { lobizonDef } from './lobizon-body.js?v=701';
-import { engendroDef } from './engendro-body.js?v=701';
-import { engendroMotion, ENGENDRO_MODE, ENGENDRO_RISES } from './engendro-acts.js?v=701';
-import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=701';
-import { aracneDef } from './aracne-body.js?v=701';
-import { aracneMotion, ARACNE_MODE, ARACNE_RISES } from './aracne-acts.js?v=701';
-import { sobekDef } from './sobek-body.js?v=701';
-import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=701';
-import { atomoDef } from './atomo-body.js?v=701';
-import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=701';
-import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=701';
-import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=701';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=701';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=704';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=704';
+import { colosoDef } from './coloso-body.js?v=704';
+import { lobizonDef } from './lobizon-body.js?v=704';
+import { engendroDef } from './engendro-body.js?v=704';
+import { engendroMotion, ENGENDRO_MODE, ENGENDRO_RISES } from './engendro-acts.js?v=704';
+import { lobizonMotion, LOBIZON_MODE, LOBIZON_RISES } from './lobizon-acts.js?v=704';
+import { aracneDef } from './aracne-body.js?v=704';
+import { aracneMotion, ARACNE_MODE, ARACNE_RISES } from './aracne-acts.js?v=704';
+import { sobekDef } from './sobek-body.js?v=704';
+import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=704';
+import { atomoDef } from './atomo-body.js?v=704';
+import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=704';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=704';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=704';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=704';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -795,6 +795,7 @@ export function beastBody(e, o) {
   }
   const Pc = s.Pc;
   const over = D0.over || D0.under || mange ? { under: () => D0.under?.(Bd, Pc), over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
+  hugs(hurt?.down || L?.turn ? null : embraced(L, act, o.foe));
   const img = bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } if (L?.turn) mirror(); }, Pc.col.rim);
   hurting(null); return posed(s, img);
 }

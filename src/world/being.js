@@ -42,14 +42,14 @@ const RARE = (
   'shifts shut shy side since sing sipped sire sireMi sireSnap sit skip slack slim slow smellFear snap snfAt sniff drying soak sparAt spin spots spout spun srch ' +
   'st stingT stung suitAt suitors sun swim swimSaid t2 tag toBear toKill toMeal toPad toSong toWave toWet told tone tone0 toneAt tool top tree trek ' +
   'trick trickAt tries tripAt tripTo trips trk troop under until up2 upAt used usedAt usedU ut ux uy visits voice vx vy wantAt wantDp wary was waveAt ' +
-  'con moms easyK easyU dirx dirz hold grudge flameAt flameNext flops roarAt aim mark irked pain goal ' +
+  'feat con moms easyK easyU dirx dirz hold grudge flameAt flameNext flops roarAt aim mark irked pain goal ' +
   'shoreAt viaAt viaX viaY waves way wed wetAt wins with won wooAt wooed wpAt wpT wpx wpy wrap x0 y0 zig z').trim().split(' ');
 for (const f of RARE) Object.defineProperty(Being.prototype, f, { get() { return this._x?.[f]; }, set(v) { if (this._x) this._x[f] = v; else if (v !== undefined) this._x = { [f]: v }; }, configurable: true });
 Object.defineProperty(Being.prototype, 'gen', { get() { return this.fam?.[2]; }, set() {}, configurable: true });   // la generación sale de su familia (critter-mind.js)
 
 // La mente (Brain) y el andar (Mover) de los animales grandes y la gente.
 class Brain {
-  job; nextThink; asleep; label; why; emo; ti; mem; smelt; planAt; plan; inDen; den; burrow; inside; taste; curio; resting; hold; aware; alarm; call;
+  feat; job; nextThink; asleep; label; why; emo; ti; mem; smelt; planAt; plan; inDen; den; burrow; inside; taste; curio; resting; hold; aware; alarm; call;
   rutFoe; retreat; hibernating; litter; inTavern; protect; ire; stand; duel; playWith; chatWith; lodge; brawl; swing; air; home; eth; fed; lean; iced;
   cal; hab; hes; hesAt; cooldown; whiff; fledAt; curioAt; planDone; drift; water; loafAt; callAt; alarmAt; heat; warren; dom; unheard; scent; known;
   seenBy; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;

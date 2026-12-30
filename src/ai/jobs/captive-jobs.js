@@ -8,20 +8,21 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { floatText } from '../../core/fx.js';
 import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { heldBy, lift, putDown, strong } from '../../world/carry.js?v=701';
-import { adultsAt, captives, note, release, tally, townId, verdict, wantsHim } from '../../world/captive.js?v=701';
+import { heldBy, lift, putDown, strong } from '../../world/carry.js?v=704';
+import { adultsAt, captives, note, release, tally, townId, verdict, wantsHim } from '../../world/captive.js?v=704';
+import { forceOf } from '../../world/mettle.js?v=704';
 import { yielded } from '../../world/military.js';
 import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
-import { warWith } from '../../world/invaders.js?v=701';
+import { warWith } from '../../world/invaders.js?v=704';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { moveTo } from '../../world/realm.js';
 import { opinion, bond } from '../../world/social.js';
-import { VALUE } from '../human-mind.js?v=701';
+import { VALUE } from '../human-mind.js?v=704';
 import { mindOf } from '../mind.js';
 import { tileOf } from '../senses.js';
-import { foeHitting } from '../struck.js?v=701';
-import { upTo } from './carry-jobs.js?v=701';
+import { foeHitting } from '../struck.js?v=704';
+import { upTo } from './carry-jobs.js?v=704';
 import { atWater, atWell, goToWater, waterSource } from './human-jobs.js';
 import { goTo } from './ethology-jobs.js';
 
@@ -87,8 +88,8 @@ function saviour(w, e, C, tick) {
 function stake(ctx, T) {
   const { w, grid, tick } = ctx, c = T.barracks != null && w.has(T.barracks, 'Position') ? T.barracks : T.storage; if (c == null || !w.has(c, 'Position')) return null;
   const [cx, cy] = tileOf(at(w, c)), used = captives(w, tick, T.id ?? 0).map(x => w.get(x, 'Brain').captive.spot).filter(Boolean), ok = (x, y) => grid.inside(x, y) && grid.passable(x, y) && !grid.tree?.[y * grid.w + x] && !grid.farm?.[y * grid.w + x] && !grid.plan?.[y * grid.w + x] && !grid.built?.[y * grid.w + x];
-  const roofs = [...w.query('Structure', 'Position')].map(h => at(w, h)), hid = (x, y) => roofs.some(q => Math.abs(q.x - x - 0.5) < 3.2 && q.y - y > -1.5 && q.y - y < 5);   // atrás de una casa no se lo ve
-  for (const r of [3, 4, 5, 6, 7, 8, 9, 10]) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r); if (ok(x, y) && !hid(x, y) && ok(x, y - 1) && ok(x + 1, y) && ok(x - 1, y) && !used.some(q => Math.hypot(q[0] - x, q[1] - y) < 2)) return [x, y]; }
+  const roofs = [...w.query('Structure', 'Position')].map(h => at(w, h)), hid = (x, y) => roofs.some(q => Math.abs(q.x - x - 0.5) < 3.9 && q.y - y > -1.5 && q.y - y < 7) || [1, 2, 3, 4].some(j => [-1, 0, 1].some(i => grid.inside(x + i, y + j) && grid.tree?.[(y + j) * grid.w + x + i]));   // atrás de una casa o de un árbol no se lo ve
+  for (const last of [false, true]) for (const r of [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) for (let k = 0; k < 16; k++) { const a = Math.PI / 2 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r); if (ok(x, y) && (last || !hid(x, y)) && ok(x, y - 1) && ok(x, y + 1) && ok(x + 1, y) && ok(x - 1, y) && !used.some(q => Math.hypot(q[0] - x, q[1] - y) < 2)) return [x, y]; }
   return null;
 }
 
@@ -103,7 +104,7 @@ export const CAPTIVE_JOBS = {
         if (X.inside || X.captive || mx.aloft || mx.swim || job.t > 500) return 'FAIL';
         m.run = true; if (gap(w, e, x) > 0.85) { if (gap(w, e, x) < 1.7) { upTo(ctx, e, x); m.run = true; } else if ((!m.path.length || job.t % 12 === 0) && !goTo(ctx, e, ...tileOf(q), { adjacent: true, maxNodes: 4000 })) return 'FAIL'; return 'RUNNING'; }
         halt(w, e);
-        if (mindOf(w, x).bold > 0.68 && hx.hp > hx.max * 0.32 && !(mindOf(w, e).bold > mindOf(w, x).bold + 0.1)) {   // todavía tiene con qué: de un tirón se va
+        if (mindOf(w, x).bold > 0.68 && hx.hp > hx.max * 0.32 && !((mindOf(w, e).bold + 0.1) * forceOf(w, e) > (mindOf(w, x).bold + 0.2) * forceOf(w, x))) {   // todavía tiene con qué: de un tirón se va
           X.untied = e; X.nextThink = tick; tally(grid, 'seZafa'); feel(w, x, 'orgullo', `se le zafó a ${first(w, e)}`, tick, 300); feel(w, e, 'enojo', `${first(w, x)} se le zafó`, tick, 300); return 'FAIL';
         }
         X.captive = { town: townId(w, e), home: townId(w, x), by: e, at: tick, war: warWith(v, townId(w, x)), phase: 'led', spot: null, saw: 0, go: null }; X.march = null; X.walk = undefined; X.nextThink = tick; halt(w, x); job.phase = 'tie'; job.left = TIE;
@@ -155,7 +156,9 @@ export const CAPTIVE_JOBS = {
       }
       const [sx, sy] = C.spot, p = at(w, e), off = Math.hypot(p.x - sx - 0.5, p.y - sy - 0.5);
       if (off > 12) { release(w, e, tick, false); return 'DONE'; }
-      if (off > 0.55) { if (!m.path.length && !goTo(ctx, e, sx, sy, { maxNodes: 2000 })) { C.spot = tileOf(p); } return 'RUNNING'; } halt(w, e); p.dir = 'down';
+      if (off > 0.75) { if (!m.path.length && !goTo(ctx, e, sx, sy, { maxNodes: 2000 })) { C.spot = tileOf(p); } job.set = 0; return 'RUNNING'; }
+      if ((job.set ?? 0) < 60) { job.set = (job.set ?? 0) + 1; const path = [[sx, sy]]; path.spot = [sx + 0.3, sy + 0.7]; if (Math.hypot(p.x - sx - 0.3, p.y - sy - 0.7) > 0.12) { m.path = path; return 'RUNNING'; } job.set = 60; }   // delante del poste y a un costado, para que se vean los dos
+      halt(w, e); p.dir = 'down';
       if (tick % 60 === e % 60 && !C.go) { const V = verdict(w, T, e, tick); if (V === 'solos') { release(w, e, tick, false); return 'DONE'; } if (V) { C.go = V; tally(grid, V === 'paz' ? 'presoPaz' : 'presoPerdon'); } }
       // De noche mira si alguien lo vigila. Sacarse la soga lleva un buen rato, y con un guardia despierto cerca no se anima.
       const bold = mindOf(w, e).bold, watched = () => adultsAt(w, C.town).some(g => { const B = w.get(g, 'Brain'); return !B.asleep && !B.inside && gap(w, e, g) < (w.has(g, 'Soldier') ? 7 : 5); });
