@@ -70,7 +70,7 @@ const THINGS = { berries: ['berry'], bread: ['bread'], wheat: ['wheat'], meat: [
   axe: ['axe'], pick: ['pick'], saxe: ['axe'], spick: ['pick'], ihoe: ['axe'], hoe: ['axe'], bhoe: ['axe'], whoe: ['axe'], spear: ['sword'], rod: ['log'], coat: ['sack', '#a8604a'], lamp: ['fire'], basket: ['sack', '#c08a4a'], chamomile: ['flower'], mint: ['leaf'], aloe: ['leaf'], walnut: ['seed'], coconut: ['fruit', '#b98a5a'], baobab: ['fruit', '#a89a5c'] };
 export const thingIcon = k => cardIcon(...(THINGS[k] ?? (GOODS[k] ? ['fruit', GOODS[k].color] : ['sack'])));
 // El dibujo de lo que come: la planta, o el retrato del animal (pics: los de los animales grandes, que arma main.js).
-const PIC = { pfish: 'fish', 'piraña': 'piranha', tadpole: 'frog' };
+const PIC = { pfish: 'fish', 'piraña': 'piranha' };
 export const foodIcon = (k, pics = {}) => (FOOD[k] ? cardIcon(FOOD[k]) : THINGS[k] ? thingIcon(k) : null) ?? pics[k] ?? lifeIcon(PIC[k] ?? k) ?? iconHD(PIC[k] ?? k) ?? (GOODS[k] ? thingIcon(k) : cardIcon('meat'));
 // (de un coral, la sardina se lleva los huevos que flotan; no lo muerde)
 export const foodName = (k, eater) => k === 'mole' ? 'Topo' : k === 'coral' && eater === 'sardina' ? 'Huevos de coral' : ONLY_YOUNG[eater]?.[k] ? preyLabel(eater, k) : SHORT[k] ?? cap((FOODWEB[k]?.name ?? PRODUCERS[k] ?? GOODS[k]?.name ?? k).toLowerCase());

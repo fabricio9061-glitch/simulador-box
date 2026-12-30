@@ -18,6 +18,7 @@ import { toritoThought } from '../world/toritos.js';
 import { wormThought } from '../world/worms.js';
 import { maggotThought } from '../world/maggots.js';
 import { mosquitoThought } from '../world/mosquitoes.js';
+import { tadThought } from '../world/tadpoles.js';
 import { beetleThought } from '../world/beetles.js';
 import { spiderThought } from '../world/spiders.js';
 import { SOAKS } from '../world/fly-water.js';
@@ -676,6 +677,7 @@ export function thoughtC(c, tick, top) {
   const cold = (c.cold || c.cross) && coldBugThought(c); if (cold) return cold;
   if (c.k === 'maggot') return maggotThought(c);
   if (c.net == null && (c.k === 'mosquito' || c.k === 'wriggler')) { const t = mosquitoThought(c, tick); if (t) return t; }
+  if (c.k === 'tadpole') { const t = tadThought(c); if (t) return t; }
   if (c.k === 'beetle') return beetleThought(c);
   if (c.k === 'spider') return spiderThought(c, tick);
   if (c.net != null) return c.wrap ? 'No me puedo mover: me envolvió en seda.' : '¡Estoy pegado! Pataleo, pero no me suelto.';
