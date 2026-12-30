@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=680';
+import { topple } from './bombs.js?v=681';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
@@ -19,13 +19,14 @@ import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=680';
+import { foeHitting } from '../ai/struck.js?v=681';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
+import { crushHomes } from './trampled.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=680';
-import { GROW, SHRINK } from './mutagen.js?v=680';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=681';
+import { GROW, SHRINK } from './mutagen.js?v=681';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
@@ -242,6 +243,7 @@ function haul(C) {
   if (!M.sea || tick % 200 === 0 || !seaAt(grid, M.sea[0], M.sea[1])) { let bd = 1e9; M.sea = null; for (const i of seaOf(grid)?.L.tiles ?? []) { const x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5, d = Math.hypot(x - c.x, y - c.y); if (d < bd) { bd = d; M.sea = [x, y]; } } }
   if (c.dry > TPD * 0.6 && tick % 20 === 0 && grid.weather !== 'rain') { c.vh = Math.max(0, c.vh - 0.006); if (c.vh <= 0) return die(c, 'fuera del agua'); }
   if (!M.sea) return; const dx = M.sea[0] - c.x, dy = M.sea[1] - c.y, d = Math.hypot(dx, dy) || 1, pull = 0.5 + 0.5 * Math.sin(tick * 0.16); c.x += dx / d * 0.03 * pull; c.y += dy / d * 0.03 * pull; c.hx = dx / d; c.hy = dy / d; c.face = dx > 0 ? 1 : -1;
+  if (tick % 13 === 0) crushHomes(w, grid, c, c.x, c.y, 2, 1.5, 'kraken', 'kraken', tick, rng);
   if (tick % 39 !== 0) return; thud(grid, c.x, c.y, 1.2); burst(c.x, c.y, 'dust', rng); flatten(grid, c.x, c.y, 2.2, tick, rng, 0.9); dread(w, grid, c, tick, 12);
   for (let y = Math.floor(c.y - 2); y <= c.y + 2; y++) for (let x = Math.floor(c.x - 2); x <= c.x + 2; x++) if (grid.inside(x, y) && WALLS.has(grid.built[y * grid.w + x])) breakWall(grid, y * grid.w + x, tick);
   for (const s of structures(w, grid).values()) if (Math.hypot(s.ax + 0.5 - c.x, s.ay - c.y) < 2.2 && !KEEP.has(s.st.kind) && !s.st.hall) { bash(C, s.ax + 0.5, s.ay, 0.25); fell(C, s); break; }

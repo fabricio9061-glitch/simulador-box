@@ -43,7 +43,7 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
   stamp[s] = gen; g[s] = 0; came[s] = -1;
   open.push(s, h(fx, fy));
   let seen = 0;
-  const steep = grid.height, hot = heatMap(grid), solid = solidCost(grid), goal = grid.inside?.(tx, ty) ? idx(tx, ty) : -1;   // piedras, árboles, casas...: se rodean (world/solid.js)
+  const steep = grid.height, hot = heatMap(grid), solid = solidCost(grid, who.crush), goal = grid.inside?.(tx, ty) ? idx(tx, ty) : -1;   // piedras, árboles, casas...: se rodean (world/solid.js)
   const cliff = grid.inside ? grid.height?.cliff : null, near = steep?.near;
   const ask = n => {
     if (asked[n] === gen) return price[n];
