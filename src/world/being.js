@@ -21,13 +21,13 @@ class Being {
   v; hz; dur; nib; rel; up; next; strayAt; hesAt; on; airAt; then; land; first; vb; foe; wx; wy; kid; set; ws; wsAt; dom; hitAt; bredYear; hop; nada;
   _foot; site; stone; spawned; sown; fish; z0; _now; tight; sx; sy; survAt; broods; go; scent; bx; layAt; foeAt; wt; sid; fr; warm; safe; dive; brood;
   bz; by0; out1; tired; cold; nid; slide; squawk; goal; coc; trip; calm; hv; extra; froze; wayTo; nabAt; shore; web; hatch; ufo; nap; cam; cross;
-  _blink; net; zv; zimm; zbit;
+  _blink; net; zv; zimm; zbit; tox; stain;
   toJSON() { let p = copies?.get(this); if (!p) { p = plain(this); copies?.set(this, p); } return p; }   // si queda adentro de algo que se guarda
   constructor() { for (const f of HIDDEN) Object.defineProperty(this, f, { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
 const HIDDEN = ['_H', '_x', 'vt', 'roePar', '_par'];                      // los que no salen al recorrerla (tampoco se guardan solos)
 const RARE = (
-  'what dead fresh afloat meat cause bid soul t0 ce flood dmg seal ruin tr rise nests bent beat slip slips shun _wade roeIn roeAt cond zt adopted alone wings wing loomed bed scares ' +
+  'kr what dead fresh afloat meat cause bid soul t0 ce flood dmg seal ruin tr rise nests bent beat slip slips shun _wade roeIn roeAt cond zt adopted alone wings wing loomed bed scares ' +
   '_fish _kid _kidAt _pup _pupAt _ridge _sp _stiff _sunk a againAt air alt askT astray ateN away1 back bare bareAt baskDay beatAt beaten big bitAt ' +
   'blocked boatNo boo bq bred bride bs bt bug bury bush buzz by called calmAt calved cant carc cave cf charm chase chose clawAt claws climbSide close ' +
   'clutch cn combed cool court courtAt courts crack creep crossAt cryAt ct cue cw cx cy cz dad danced dawdle day decoyAt decoys den di dig dir dispA ' +
@@ -60,7 +60,7 @@ class Brain {
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri; ufo;
-  zv; zimm; zbit; sawZ;
+  zv; zimm; zbit; sawZ; tox; stain;
   expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused; notes; star; sawStar; sawRaces; works; owed; lastSong; sungAt;
 }
 class Mover {
@@ -110,7 +110,7 @@ const own = (c, o) => {
     || c.brood === o || c.bz === o || c.by0 === o || c.out1 === o || c.tired === o || c.cold === o || c.nid === o || c.slide === o || c.squawk === o
     || c.goal === o || c.coc === o || c.trip === o || c.calm === o || c.hv === o || c.extra === o || c.froze === o || c.wayTo === o || c.nabAt === o
     || c.shore === o || c.web === o || c.hatch === o || c.ufo === o || c.nap === o || c.cam === o || c.cross === o || c._blink === o || c.net === o
-    || c.zv === o || c.zimm === o || c.zbit === o;
+    || c.zv === o || c.zimm === o || c.zbit === o || c.tox === o || c.stain === o;
 };
 export function refersTo(c, o) {
   if (own(c, o)) return true;

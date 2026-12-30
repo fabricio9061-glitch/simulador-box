@@ -7,7 +7,10 @@ export const calmOf = (b, tick) => (b?.ease && tick < b.ease.until ? b.ease : nu
 export const hooks = { flee: null, saw: null, bolt: null, struck: null, undead: null, landed: null };                        // cómo se escapa cada criatura chica (lo pone critters.js) y cómo anda la que es zombie (zombie.js); struck: a quién le acaban de pegar, y quién (ai/struck.js); landed: retoma su vida en un lugar nuevo (powers.js)
 // Cuánto se le nota la infección zombie (world/zombie.js), para dibujarlo: { k: 'zombie', sev: 0 a 1 } o null. ill: su otra enfermedad, si no tiene ésta.
 export const zombieLook = b => (b?.mad?.z ? { k: 'zombie', sev: 1 } : b?.zv ? { k: 'zombie', sev: 0.55 * b.zv.sev } : null);
-export const illLook = (b, ill) => (b?.mad?.z || b?.zv ? zombieLook(b) : ill);
+export const illLook = (b, ill) => (b?.mad?.z || b?.zv ? zombieLook(b) : toxLook(b, ill));
+// Lo mismo con el Mutágeno en los que no pueden mutar (world/mutagen-sick.js): las manchas rosadas mientras está enfermo y, al que se salvó, la marca para siempre.
+export const toxLook = (b, ill = null) => (ill?.k === 'peste' ? ill : b?.tox ? { k: 'mutageno', sev: Math.max(0.35, b.tox.sev), fit: b.tox.fit } : b?.stain ? { k: 'mutageno', sev: 0.3, old: 1 } : ill);
+export const toxHeal = b => (b?.tox && b.tox.won !== 1 ? 0 : 1);           // con el veneno adentro no se cura nada
 export const FED = 0.35;                                                  // con menos comida que esto en la panza, el que está en paz igual sale a cazar
 // ¿Hay alguno fuera de sí en este momento? Si no, nadie gasta tiempo en buscarlo.
 let seen = -1e9;

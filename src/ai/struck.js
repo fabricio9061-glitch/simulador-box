@@ -15,7 +15,7 @@ import { runAway } from './witness.js';
 
 const HOLD = 150, FAR = 13, GRUDGE = 600, HUNT = 30;                      // cuánto le dura y hasta qué distancia; en los mutantes, bastante más
 const isE = x => typeof x === 'number', holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const mutant = (w, x) => isE(x) && !!SPECIES[idOf(w, x)]?.mutant;
+const mutant = (w, x) => (isE(x) ? !!SPECIES[idOf(w, x)]?.mutant : !!x.kr);   // el Kraken es una criatura del mar: world/kraken.js
 
 export function foeHitting(w, x, tick) {
   const S = holder(w, x)?.foeHit; if (!S) return null;

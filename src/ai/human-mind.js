@@ -8,6 +8,7 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
+import { toxThought } from '../world/mutagen-sick.js?v=671';
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
 import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=671';
@@ -215,6 +216,7 @@ export function humanThought(w, e, tick, fem) {
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
   const zt = zombieThought(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
+  const tx = toxThought(b, tick, true); if (tx) return tx;
   const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pet = petPersonThought(w, e, tick); if (pet) return pet;

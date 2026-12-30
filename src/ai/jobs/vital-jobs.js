@@ -56,7 +56,7 @@ export const VITAL_JOBS = {
       const { w } = ctx, v = vitalOf(w, e), b = w.get(e, 'Brain'), fem = w.get(e, 'Sex')?.sex === 'F';
       const ill = (v?.ill?.sev ?? 0) > 0.25;
       job.why = ill ? 'ill' : (v?.injury?.sev ?? 0) > 0.25 ? 'leg' : 'old';
-      const P = ill && v.ill.k === 'peste' ? restPlace(w, e, w.get(e, 'Species').id) : null, s = spot(ctx, e, ill, P); job.way = P?.way;
+      const P = ill && (v.ill.k === 'peste' || v.ill.k === 'mutageno') ? restPlace(w, e, w.get(e, 'Species').id) : null, s = spot(ctx, e, ill, P); job.way = P?.way;
       job.ok = !!s && goTo(ctx, e, s[0], s[1], { maxNodes: 600 });
       job.t = 0; job.lying = false;
       job.label = job.why === 'ill' ? GOING[job.way] ?? 'Se aparta de los suyos, enfermo' : job.why === 'leg' ? 'Renqueando, busca dónde echarse' : `${fem ? 'Vieja' : 'Viejo'} y cansado: busca dónde echarse`;
@@ -79,7 +79,7 @@ export const VITAL_JOBS = {
         : job.why === 'leg' ? 'Echado, descansando la pata' : 'Echado, recuperando el aliento';
       return 'RUNNING';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.resting = false; b.convAt = ctx.tick + (vitalOf(ctx.w, e)?.ill?.k === 'peste' ? 60 : 300) + Math.floor(ctx.rng() * 400); },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.resting = false; b.convAt = ctx.tick + (['peste', 'mutageno'].includes(vitalOf(ctx.w, e)?.ill?.k) ? 60 : 300) + Math.floor(ctx.rng() * 400); },
   },
 
   // Revolcarse en el barro (jabalí, chancho): no transpiran, así que con calor van a la orilla y se embarran enteros. El

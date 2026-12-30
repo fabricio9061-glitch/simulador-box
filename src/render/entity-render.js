@@ -1,9 +1,10 @@
+import { applyWrithe, fitOf, paintedH, writheAt } from './writhe.js?v=671';
 import { stature } from '../world/mutagen.js?v=671';
 import { woundOf } from '../world/bite-wound.js';
 import { crossing } from '../ai/doorway.js?v=671';
 import { drawDoor } from './doorways.js?v=671';
 import { RECIPES } from '../world/workshops.js?v=671';
-import { zombieLook } from '../world/mad.js';
+import { toxLook, zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
 import { pickFolk } from './gestures.js?v=671';
 import { biteOf, fed } from './zombie-acts.js?v=671';
@@ -462,8 +463,9 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = species === 'human' ? dressed(w, e, g ?? { color: '#999999' }, grid) : MOLTS.has(species) && g ? { ...g, color: coatColor(w, e, g.color) } : g && brain?.eth?.silver === false ? { ...g, color: `${g.color}~b` } : g ?? { color: '#999999' };
     const rigged = hd && species !== 'human' && !carcass;                    // de cerca, los animales vivos tienen cuerpo procedural (rig.js)
+    const fit = carcass || !brain?.tox || air ? null : fitOf(brain, (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0));   // enfermo por el Mutágeno: le dio un ataque y se retuerce (writhe.js)
     let pose = 'stand', blink = false, bob = 0, frame = 0;
-    if (carcass) pose = 'dead';
+    if (carcass) pose = 'dead'; else if (fit) pose = 'lie';
     else if (brain?.asleep || brain?.job?.type === 'Loaf' || brain?.job?.type === 'Convalesce' || (brain?.resting && !rigged && !mover?.path.length) || (brain?.job?.type === 'Brood' && !mover?.path.length)) pose = 'lie';
     else if (mover?.path.length && !rigged) {
       const f = Math.floor(walkPhase(e, rx, ry, timeMs, shrink, species === 'human' ? 16 : 12) * 4) % 4;   // ciclo: A, quieto, B, quieto (según lo que avanzó: los pies no resbalan)
@@ -487,7 +489,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
     const wear = species === 'human' ? outfit(w, e, brain, grid) : null;           // lo que lleva puesto o cargado: casco, corona, fardo, pasto, la caza
     if (hd && species === 'human' && (pose === 'lie' || pose === 'dead')) {   // aldeano acostado (dormido o muerto): el mismo cuerpo nuevo, acostado
-      img = humanRig(p0, { x: rx, y: ry, t: timeMs / 1000, look, sex, young, old: lifeStage(w, e) === 'old', lie: pose === 'dead' ? 'dead' : 'sleep', pick: e === selected, seed: (e * 0.6180339) % 1, fps: 30 });
+      img = humanRig(p0, { x: rx, y: ry, t: timeMs / 1000, look, sex, young, old: lifeStage(w, e) === 'old', lie: pose === 'dead' ? 'dead' : fit ? 'writhe' : 'sleep', pick: e === selected, seed: (e * 0.6180339) % 1, fps: 30 });
       dw = 32 * scale; dh = 16 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (hd && species === 'human' && !carcass) {                   // aldeano de cerca: cuerpo procedural (rig-human.js)
       img = villagerRig(w, e, p0, rx, ry, look, sex, young, mover, brain, timeMs, grid, e === selected, wear, ride); grip = img.grip;
@@ -495,7 +497,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     } else if (rigged) {
       const fine = FINE[species] ?? 1;                                      // el ratón, tan chico, se pinta con el punto más fino: con el de todos era un manchón
       img = hasBody(species)                                               // cuerpo físico (body.js, beasts.js): pies que pisan, cola con inercia
-        ? beastBody(e, { species, color: look.color, sex, young, shrink: shrink * fine, x: rx * fine, y: ry * fine, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: foeOf(e, brain?.job, rx, fine), prey: brain?.mad?.z ? preyOf(w, brain, rx) : null })
+        ? beastBody(e, { fit, species, color: look.color, sex, young, shrink: shrink * fine, x: rx * fine, y: ry * fine, run: !!mover?.run, wet: swims, brain, mover, mind: g?.mind, t: timeMs, pick: e === selected, face: p0.face ?? 1, vital: weather(w, e, grid, brain), fps: cam.z >= 5 ? 24 : 15, alpha, foe: foeOf(e, brain?.job, rx, fine), prey: brain?.mad?.z ? preyOf(w, brain, rx) : null })
         : animalRig(e, { species, sex, look, young, shrink, x: rx, y: ry, run: !!mover?.run, brain, mover, mind: g?.mind, t: timeMs, ink: e === selected ? PICK : INK });
       dw = Math.round(ANIMAL_W * shrink) * scale; dh = Math.round(ANIMAL_H * shrink) * scale;
       if (fine > 1) sc = scale / fine; else if (img.k) { sc = scale / img.k; drop = img.drop; if (!brain?.buried && !(brain?.perched != null)) shade = snakeShadow(img); }
@@ -536,12 +538,14 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (kinds.length) ctx.drawImage(build(wareFrame(kinds.slice(0, 3), grid?.terrColors?.[home?.village ?? 0] ?? '#a8463c'), cam.z), Math.round(cx - 20 * S), Math.round(by + S), 40 * S, 18 * S);
     }
     const lying = pose === 'lie' || pose === 'dead', fw = species === 'human' ? (lying ? 22 : 11) * (young ? 0.7 : 1) : dw / scale * 0.72, fh = species === 'human' ? (lying ? 8 : 21) * (young ? 0.7 : 1) : dh / scale * 0.62;
+    const fitH = fit && species !== 'human' && !isSnake(species) ? paintedH(brain, img, img.height - drop - 1) : 0;
     const bit = carcass || !brain?.zbit || brain.mad?.z ? 0 : woundOf(brain, nowT);   // la mordida abierta de un zombie (world/bite-wound.js)
     if (bit) img = marked(img, { bit }, brain, (e * 0.6180339) % 1);
     const rot = carcass ? null : zombieLook(brain);                          // infectado o zombie (world/zombie.js)
     if (rot && !look.z) { const mk = markOf(species, g?.mut, H?.scar, rot); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
-    else if (!carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
-    if (!rot && !carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || w.get(e, 'Vital')?.ill?.k === 'peste')) { const mk = markOf(species, g?.mut, H?.scar, w.get(e, 'Vital')?.ill); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
+    const tox = rot || carcass || species === 'human' ? null : toxLook(brain, w.get(e, 'Vital')?.ill);   // las manchas del Mutágeno (en la gente: el color de la piel y el pelo, en dressed)
+    if (!rot && !carcass && species === 'human' && w.get(e, 'Sick')?.kind === 'peste') { const mk = markOf(species, null, 0, { k: 'peste', sev: w.get(e, 'Sick').severity }); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }
+    if (!rot && !carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || tox?.k === 'peste' || tox?.k === 'mutageno')) { const mk = markOf(species, g?.mut, H?.scar, tox); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
     if (damp > 0) img = wetCoat(img, damp);
     if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
     if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
@@ -555,6 +559,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (blow != null) ctx.translate(Math.round(dart(blow) * (species === 'human' ? 4 : 2.5 * shrink)) * scale, 0);   // se le tira encima
     if (bo?.tip) { ctx.translate(0, ih * 0.7); ctx.rotate(bo.tip); ctx.translate(0, -ih * 0.7); }   // la de la elefanta sale de punta para abajo
     if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
+    if (fit && !sunk) { const W = writheAt(fit, timeMs / 1000, (e * 0.6180339) % 1), flat = !fitH; if (flat) { W.sy = 1; W.rot *= 0.5; W.dy *= 0.7; } ctx.translate(0, ih); applyWrithe(ctx, W, flat ? (species === 'human' ? 8 * scale : 0) : fitH * sc, scale); ctx.translate(0, -ih); }
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : p.seen ?? 1;   // enterrado no se ve; en el agua, apenas
     if (sunk) {                                                             // hasta la superficie se lo ve entero; de ahí para abajo, apagado
       const row = Math.max(1, img.height - drop - Math.max(1, Math.round(sunk * (hd ? 1 : 0.5) * scale / sc)) - 1);
@@ -1045,7 +1050,8 @@ function drawBoat(ctx, cam, p, boat, timeMs, picked, color, hull = false) {
     }
     ctx.globalAlpha = 1;
   }
-  ctx.save(); ctx.translate(Math.round(cx), Math.round(wy + rock));
+  ctx.save(); if (boat.sink) { ctx.beginPath(); ctx.rect(cx - len * S, wy - 80 * S, len * 2 * S, 81 * S); ctx.clip(); }   // el Kraken lo está hundiendo (world/kraken.js): baja y se tuerce, y el agua lo tapa
+  ctx.translate(Math.round(cx), Math.round(wy + rock + (boat.sink ?? 0) * 34 * S)); if (boat.sink) ctx.rotate(boat.sink * 0.5);
   if (p.face < 0) ctx.scale(-1, 1);
   if (boat.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.13 * boat.sway);       // lo chocó un tiburón (world/shark-boat.js)
   if (hull) {                                                                    // solo el costado, por delante de los que van a bordo

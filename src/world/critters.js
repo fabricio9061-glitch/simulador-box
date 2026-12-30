@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { writheStep } from './mutagen-sick.js?v=671';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -57,6 +58,7 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
+import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=671';
 import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=671';
 import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=671';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
@@ -312,6 +314,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (!(++turn & some)) yield;
     if (c.gone || c.away || c.k === 'krill' || c.k === 'whale' || c.k === 'orca') continue;   // (los que migraron están lejos, en el sur; los del mar abierto: seaTick)
     if (c.aloft) continue;                                              // en la mano del jugador, en un tornado o en la nave (powers.js)
+    if (c.k === 'kraken' && !c.mad && !c.whisp) { krakenStep(w, grid, rng, c, tick, env); continue; }   // no huye de nada: ni del fuego ni de la ola
     if (c.mad?.z && isCoral(c) && frenzyStep(w, grid, rng, c, tick)) continue;
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
     if (iceExitStep(grid, rng, c, tick)) continue;                      // se va nadando de la isla de hielo (ice-exit.js)
@@ -322,6 +325,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
     if ((grid.nave || c.ufo) && !c.mad && shipRun(grid, c, tick)) continue;   // se asustó de la nave nodriza, o recién la devolvieron (mothership-mind.js)
+    if (c.tox && writheStep(c, tick)) continue;                         // enfermo por el Mutágeno: le dio un ataque y se retuerce (mutagen-sick.js)
     if (c.mad && frenzyStep(w, grid, rng, c, tick)) continue;            // fuera de sí: se le tira a todo (frenzy.js)
     if (c.whisp && heedStep(grid, rng, c, tick, (o, t) => arrivedAt(w, { c: o }, t, true))) continue;   // va adonde le dijo una voz (heed-small.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
@@ -357,6 +361,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     else if (c.k === 'turtle') turtleStep(w, grid, rng, c, tick, env);
     else if (isJungleBird(c)) jungleBirdStep(w, grid, rng, c, tick, env);
     else if (c.k === 'seaotter') seaOtterStep(w, grid, rng, c, tick, env);
+    else if (c.k === 'kraken') krakenStep(w, grid, rng, c, tick, env);
     else if (c.k === 'octopus') octopusStep(w, grid, rng, c, tick, env);
     else if (isShell(c)) shellStep(w, grid, rng, c, tick, env);
     else if (c.k === 'seal') sealStep(w, grid, rng, c, tick, env);
@@ -373,6 +378,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   for (let k = 0; k < from.length; k += 3) critterSolid(grid, w, from[k], from[k + 1], from[k + 2], tick);   // rodea árboles, piedras y casas (solid.js)
   smallApart(grid, list);                                              // y entre ellas, los peces también (bodies-apart.js)
   yield;
+  krakenTick(w, grid, rng, tick); news = env._kr ?? news; env._kr = null;
   orcaTick(w, grid, rng, list, tick, env);
   seaTick(grid, rng, list, tick, env); news = env._news ?? news;        // plancton, krill y ballenas (whales.js)
   yield;
@@ -2015,6 +2021,7 @@ function infoText(grid, best) {
   if (best.k === 'crab' || best.k === 'turtle') return shoreInfo(grid, best);
   if (isJungleBird(best)) return jungleBirdInfo(grid, best);
   if (best.k === 'seaotter') return seaOtterInfo(grid, best);
+  if (best.k === 'kraken') return krakenInfo(grid, best);
   if (best.k === 'octopus') return octopusInfo(grid, best);
   if (isCoral(best)) return coralInfo(grid, best);
   if (isShell(best)) return shellInfo(grid, best);
@@ -2043,7 +2050,7 @@ function infoText(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; if (!c) return 0; if (!grid.critterState?.batInit?.[k]) return batsOf(c, k); let n = 0; for (const b of onesOf(grid, 'bat')) if (b.k === 'bat' && !b.gone && b.cave === k) n++; return n; };   // los que viven ahí, uno por uno
 export function critterCounts(grid) {
-  const c = { dragon: 0, duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, chameleon: 0, lizard: 0, hedgehog: 0, mole: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, seaotter: 0, octopus: 0, urchin: 0, clam: 0, coral: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
+  const c = { dragon: 0, duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, chameleon: 0, lizard: 0, hedgehog: 0, mole: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, seaotter: 0, octopus: 0, kraken: 0, urchin: 0, clam: 0, coral: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;

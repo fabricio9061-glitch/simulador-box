@@ -30,14 +30,14 @@ export function restPlace(w, e, id) {
 }
 
 // Enfermo se cura más despacio; con la peste no se cura nada hasta que el cuerpo le gana (systems/needs.js y world/vitals.js).
-export const illHeal = v => !v?.ill ? 1 : v.ill.k === 'peste' && v.ill.won !== 1 ? 0 : 0.3;
-const pest = v => v?.ill?.k === 'peste' ? v.ill : null;
+export const illHeal = v => !v?.ill ? 1 : v.ill.k === 'mutageno' ? (v.ill.won === 1 ? 1 : 0) : v.ill.k === 'peste' && v.ill.won !== 1 ? 0 : 0.3;
+const pest = v => v?.ill?.k === 'peste' ? v.ill : null, bad = v => v?.ill?.k === 'mutageno' ? v.ill : pest(v);   // bad: también el Mutágeno, que lo deja igual de tirado (mutagen-sick.js)
 // Las ganas que se apagan. El valiente disimula más tiempo; el que se está curando las recupera de a poco.
 const LIVELY = ['Play', 'Crow', 'DustBath', 'Tidbit', 'Hoard', 'Lick', 'Loaf', 'Binky', 'Groom', 'ApeGroom', 'HeadRub', 'Rub', 'TailPlay', 'WaterPlay', 'Roar', 'Patrol', 'ChestBeat', 'Contest', 'Rut', 'RutPit', 'Spraint',
   'Court', 'Greet', 'SwimLesson', 'PetGreet', 'PetBark', 'TrunkBath', 'Wallow', 'Mob', 'Sentinel', 'Hold', 'ApeRoam', 'LionRoam', 'DenRoam', 'BearDig', 'DigNest', 'Investigate', 'Mate', 'FollowLuck'];
 const FEED = ['Browse', 'Stems', 'Twigs', 'EatBranch', 'Grub', 'Fish', 'FrogHunt', 'OpenMound', 'ApeAnts', 'RaidBurrow'];
 export function sickScores(ctx, e, o) {
-  const s = pest(ctx.w.get(e, 'Vital')); if (!s) return;
+  const s = bad(ctx.w.get(e, 'Vital')); if (!s) return;
   const m = mindOf(ctx.w, e), k = Math.max(0, Math.min(1, (s.sev - 0.12 - (m?.bold ?? 0.5) * 0.15) / 0.2));
   for (const j of LIVELY) if (o[j] > 0) o[j] *= 1 - k;
   for (const j of FEED) if (o[j] > 0) o[j] *= 1 - 0.55 * s.sev;
@@ -48,7 +48,7 @@ export function sickScores(ctx, e, o) {
 }
 // Lo mismo para las criaturas chicas (ai/vitality.js vitalScoresC): S, sus ganas.
 export function sickScoresC(c, S) {
-  const s = pest(c.vt); if (!s || s.sev <= 0.12 + mindOfC(c).bold * 0.15) return;   // el valiente disimula más tiempo
+  const s = bad(c.vt); if (!s || s.sev <= 0.12 + mindOfC(c).bold * 0.15) return;   // el valiente disimula más tiempo
   const way = wayOf(c.k), ill = Math.min(1, s.sev);
   for (const j of ['Groom', 'Steal', 'Spar', 'Weave', 'Den', 'Clean', 'Guard']) if (S[j]) S[j] *= 1 - ill;
   if (S.Rest != null) S.Rest += 0.45 * ill;

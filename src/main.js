@@ -10,6 +10,7 @@ import './data/lion.js?v=671';
 import './data/gorilla.js?v=671';
 import './data/coloso.js?v=671';
 import './data/atomo.js?v=671';
+import './data/kraken.js?v=671';
 import './data/bigfoot.js?v=671';
 import { PET_NAMES } from './data/pets.js?v=671';
 import { petSystem, petText } from './ai/pets.js?v=671';
@@ -137,7 +138,8 @@ import { colosoSystem } from './ai/coloso.js?v=671';
 import { atomoSystem } from './ai/atomo.js?v=671';
 import { bigfootSystem } from './ai/bigfoot.js?v=671';
 import { bigfootMindThought } from './world/bigfoot-sight.js?v=671';
-import { mutate, revert, mutantNames } from './world/mutagen.js?v=671';
+import { revert, mutantNames } from './world/mutagen.js?v=671';
+import { cureTox, mutagen, stained, toxRows, toxSystem } from './world/mutagen-sick.js?v=671';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
 import { statesOf, stateURL } from './render/status-icons.js?v=671';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
@@ -283,7 +285,7 @@ import { drawShips, shipLights, shipPic, wreckPic } from './render/mothership.js
 import { drawWave } from './render/wave.js';
 import { startQuake, quakeTick, strength } from './world/quake.js?v=671';
 import { canHear, ideasFor, voiceStatus, voiceText, voiceThought, whisper, whisperSystem } from './world/whisper.js?v=671';
-import { calmOf, madOf, zombieLook } from './world/mad.js';
+import { calmOf, illLook, madOf } from './world/mad.js';
 import { drawWhispers } from './render/whisper.js?v=671';
 import { plagueSystem, sicken, pestProof } from './world/plague.js';
 import { woundOf } from './world/bite-wound.js';
@@ -915,6 +917,7 @@ function* worldStep() {
   vitalitySystem(sim);                                           // estrés, heridas, enfermedades y vejez de los animales (ai/vitality.js)
   yield;
   for (const n of zombieSystem(world, grid, tick)?.news ?? []) note(n);   // la enfermedad zombie, lo mismo (world/zombie.js)
+  for (const n of toxSystem(world, grid, tick)?.news ?? []) note(n);      // los que enfermó el Mutágeno (world/mutagen-sick.js)
   for (const n of plagueSystem(world, grid, tick)?.news ?? []) note(n);   // la peste que manda quien juega (world/plague.js)
   { const rn = rankSystem(world, tick, floatText); if (rn) note(rn); }   // se cruzan los de un grupo: ceden o se miden (ai/rank.js)
   { const mn = movingSystem(world, grid, rng, tick); if (mn) note(mn); }   // los que se mudan porque donde viven no hay comida o agua (ai/moving.js)
@@ -1592,8 +1595,10 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (soul?.zv) out.push(tag(`${ga('Infectado', 'Infectada')}: ${Math.round(soul.zv.sev * 100)}%`, 'red', stateURL('zombie')));
   else if (soul?.zimm && !soul.mad?.z) out.push(tag('Inmune a la infección zombie', 'green', stateURL('tratado')));
   if (!soul?.mad?.z && woundOf(soul, tick)) out.push(tag('Mordida abierta', 'red', stateURL('zombie')));
-  if (sick && sick.kind !== 'zombie') out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
-  if (v?.ill) out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)} ${Math.round(v.ill.sev * 100)}%`, 'red', stateURL(v.ill.k)));
+  if (soul?.tox) out.push(tag(`${ga('Enfermo', 'Enferma')} por el Mutágeno: ${Math.round(soul.tox.sev * 100)}%`, 'red', stateURL('mutageno')));
+  if (soul?.stain) out.push(tag('Marca del Mutágeno', '', stateURL('mancha')));
+  if (sick && sick.kind !== 'zombie' && sick.kind !== 'mutageno') out.push(tag(`${ga('Enfermo', 'Enferma')}: ${sickLabel(sick)}${sick.treatedUntil > tick ? ' · tratado' : ''}`, 'red', stateURL(statesOf(sick, null, tick)[0])));
+  if (v?.ill && v.ill.k !== 'mutageno') out.push(tag(`${ga('Enfermo', 'Enferma')}: ${illName(v.ill)} ${Math.round(v.ill.sev * 100)}%`, 'red', stateURL(v.ill.k)));
   if (e != null && luckOf(world, e)) out.push(luckOf(world, e) > 0 ? tag(ga('Bendecido', 'Bendecida'), 'gold', stateURL('suerte')) : tag(ga('Maldito', 'Maldita'), 'red', stateURL('malasuerte')));
   if (e != null && backOf(world, world.get(e, 'Critter') ?? e)) out.push(tag('Volvió de la muerte', 'gold', stateURL('volvio')));
   if (e != null && pestProof(world, e, tick)) out.push(tag('Inmune a la peste', 'green', stateURL('tratado')));
@@ -1620,7 +1625,7 @@ function moodSec(e, female, extra = '', felt = null) {
   const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
   const vt = e != null ? vitalText(world, e, clock.tick) : '';
   const sum = `${felt ? `${felt.word}: ${felt.why}` : calmWord(stv, ga)}${why && !felt ? ` · ${why}` : ''}${vit?.injury ? ` · ${ga('lastimado', 'lastimada')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
-  const html = `${feltRow(felt)}${vit ? `${nerves(stv, ga)}${why ? row('tense', why, 'Ahora:') : ''}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill && vit.ill.k !== 'peste' ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}` : ''}
+  const html = `${feltRow(felt)}${vit ? `${nerves(stv, ga)}${why ? row('tense', why, 'Ahora:') : ''}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill && vit.ill.k !== 'peste' && vit.ill.k !== 'mutageno' ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}` : ''}
       ${vt ? rows(vit?.injury ? cardIcon('blood') : 'info', vt) : ''}${extra}${vit ? nervesWhy(ga) : vt || extra ? '' : row('calm', 'Sin heridas ni enfermedades')}`;
   return ['animo', 'Cómo se siente', sum, html, felt ? stateURL(felt.k) : stv >= 0.5 ? 'tense' : 'calm'];
 }
@@ -1632,6 +1637,10 @@ function luckSec(x) {
 // La peste: cómo va, qué le hace y cómo la pasa su especie (world/sick-ways.js).
 function plagueSec(e, fem) {
   const L = e != null ? plagueRows(world, e, clock.tick, fem) : null; return L ? sec('peste', 'Su enfermedad', L.sum, stat('Peste', vitalOf(world, e).ill.sev, '#c05050') + L.rows.map(([ic, t, lab]) => row(ic, t, lab)).join(''), stateURL('peste')) : null;
+}
+// El Mutágeno en el que no puede mutar: cómo va, qué chances tiene y por qué (world/mutagen-sick.js).
+function toxSec(x, fem) {
+  const L = toxRows(world, x, clock.tick, fem); return L ? sec('mutageno', 'Enfermo por el Mutágeno'.replace(/o /, fem ? 'a ' : 'o '), L.sum, stat('Veneno', L.bar, '#c04a9a') + L.rows.map(([ic, t, lab]) => row(ic, t, lab)).join(''), stateURL('mutageno')) : null;
 }
 // La infección zombie, o el que ya se convirtió (world/zombie.js).
 function zombieSec(x, fem) {
@@ -1647,7 +1656,7 @@ const nervesWhy = ga => `<div class="updown">${row('up', 'sustos, hambre, sed, d
 // Retrato chico de un animal (su propio arte, recortado), por especie, sexo y color.
 const animalPics = new Map();
 function animalPic(e) {
-  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g0 = world.get(e, 'Genes') ?? {}, g = MOLTS.has(id) ? { ...g0, color: coatColor(world, e, g0.color) } : g0, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1, mark = markOf(id, g.mut, world.get(e, 'Health')?.scar, zombieLook(world.get(e, 'Brain'))), key = `${mark ? `${mark.m}${mark.tuft}${mark.rot}${e}` : ''}${id}|${sex}|${g.color}|${young}|${Math.floor(q * 64)}`;
+  const id = world.get(e, 'Species').id, sex = world.get(e, 'Sex')?.sex ?? 'F', g0 = world.get(e, 'Genes') ?? {}, g = MOLTS.has(id) ? { ...g0, color: coatColor(world, e, g0.color) } : g0, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1, mark = markOf(id, g.mut, world.get(e, 'Health')?.scar, illLook(world.get(e, 'Brain'))), key = `${mark ? `${mark.m}${mark.tuft}${mark.rot}${mark.tox}${e}` : ''}${id}|${sex}|${g.color}|${young}|${Math.floor(q * 64)}`;
   if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' }, young, q, mark)); } catch { animalPics.set(key, icons[id] ?? null); } }
   return animalPics.get(key);
 }
@@ -2268,7 +2277,7 @@ function showPanel() {
   const cue = brain.hes && !brain.hes.cower && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
-    zombieSec(e, female), plagueSec(e, female), moodSec(e, female, rows('info', lifeText(world, e, clock.tick)), felt),
+    zombieSec(e, female), toxSec(e, female), plagueSec(e, female), moodSec(e, female, rows('info', lifeText(world, e, clock.tick)), felt),
     thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick), more: voiceRows({ e }) }),
     backSec(e, female), luckSec(e), radSec(g.mut, h.scar, female),
     social2 || warren ? sec('grupo', 'Su grupo', (social2 || warren).split(/[:.]/)[0], `${rows('pals', social2)}${rows('home', warren)}`) : null,
@@ -2585,24 +2594,25 @@ function immuneAt(sx, sy, touch) {
 // El Mutágeno: a algunas criaturas les cambia el cuerpo (world/mutagen.js).
 function mutateAt(sx, sy, touch) {
   const o = touched(sx, sy, touch), who = mutantNames();
-  if (!o) { toast(`Tocá a una criatura para que mute. Por ahora le hace efecto a: ${who}`); return; }
-  const f = grid.arena && fighterAt(o); slices.finish(); const name = touchedName(o), r = f ? arenaGod.morph(world, grid, f, clock.tick) : mutate(world, grid, o, clock.tick);
-  if (r === 'ok' && o.c) { if (thing?.o === o.c) { thing = null; selected = o.c.e; } if (chase.who === o.c) chase.who = o.c.e; }   // la lagartija ya es de los animales grandes
+  if (!o) { toast(`Tocá a una criatura. Mutan: ${who}. A los demás los enferma`); return; }
+  const f = grid.arena && fighterAt(o); slices.finish(); const name = touchedName(o), r = f ? arenaGod.morph(world, grid, f, clock.tick) : mutagen(world, grid, o, clock.tick);
+  if (r === 'ok' && o.c && !o.c.kr) { if (thing?.o === o.c) { thing = null; selected = o.c.e; } if (chase.who === o.c) chase.who = o.c.e; }   // la lagartija ya es de los animales grandes
   toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, mutante: `${name}: ya mutó. Con el Antídoto vuelve a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: es muy chico para mutar. Hay que esperar a que crezca`,
-    espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, nada: `${name}: el Mutágeno no le hace nada. Por ahora le hace efecto a: ${who}` }[r], 3500); showPanel();
+    espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, enferma: `${name}: su cuerpo no puede mutar: el Mutágeno le dio una enfermedad. La cura es el Antídoto`, enfermo: `${name}: ya tiene la enfermedad del Mutágeno. La cura es el Antídoto`,
+    chico: 'A los chicos de la gente el Mutágeno no los toca', nada: `${name}: el Mutágeno no le hace nada` }[r], 3500); showPanel();
 }
 // El Antídoto: cura la infección zombie, al zombie y al mutante. Si es las dos cosas, un solo toque alcanza.
 function antidoteAt(sx, sy, touch) {
   const o = touched(sx, sy, touch);
-  if (!o) { toast('Tocá a un mutante, a un infectado o a un zombie para curarlo', 3500); return; }
+  if (!o) { toast('Tocá a un mutante, a un infectado, a un zombie o a uno enfermo por el Mutágeno para curarlo', 3500); return; }
   slices.finish(); const name = touchedName(o), b = o.e != null ? world.get(o.e, 'Brain') : o.c ?? o.b, sick = !!b?.zv && !b?.mad?.z, f = grid.arena && fighterAt(o), r = f ? arenaGod.antidote(world, grid, f, clock.tick, grid.arena, KIT) : antidote(o);
   toast({ z: sick ? `${name}: se le fue la infección zombie, y queda inmune` : `${name}: ya no es un zombie. Se acuerda de todo, y queda inmune`, m: `${name}: el Antídoto le está sacando la mutación`,
-    zm: `${name}: se le fue el virus zombie, y también está dejando de ser un mutante`, ya: `${name}: ya está volviendo a ser como antes`, nada: `${name}: no es un mutante ni un zombie. El Antídoto no le hace nada` }[r], 3500); showPanel();
+    zm: `${name}: se le fue el virus zombie, y también está dejando de ser un mutante`, ya: `${name}: ya está volviendo a ser como antes`, t: `${name}: el Antídoto le sacó el veneno del Mutágeno`, marca: `${name}: ya se curó. La marca del Mutágeno le queda para siempre`, nada: `${name}: no es un mutante ni un zombie, ni tiene la enfermedad del Mutágeno. El Antídoto no le hace nada` }[r], 3500); showPanel();
 }
 function antidote(o) {
-  const z = cureZ(world, grid, village, o, clock.tick), m = revert(world, grid, o, clock.tick), did = z || m === 'vuelve', p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
+  const t = cureTox(world, grid, o), z = cureZ(world, grid, village, o, clock.tick), m = revert(world, grid, o, clock.tick), did = t || z || m === 'vuelve', p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
   if (did) for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y - (p.z ?? 0) - 0.1 - n * 0.1, 'antidote');
-  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : m;
+  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : t ? 't' : m === 'nada' && stained(world, o) ? 'marca' : m;
 }
 // La peste: hay que tocar a alguien. De ahí en más se contagia sola.
 function infectAt(sx, sy, touch) {
@@ -3374,7 +3384,7 @@ function thingCard(t) {
     const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     c.secs = [
-      zombieSec(o, fem), hasBody(o) ? plagueSec(o.e, fem) : null, hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,
+      zombieSec(o, fem), toxSec(o, fem), hasBody(o) ? plagueSec(o.e, fem) : null, hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,
       thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick), more: voiceRows({ c: o }) }),
       backSec(o, fem), luckSec(o), radSec(o.mut, o.scar, fem),
       rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
@@ -4055,7 +4065,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutate(world, grid, typeof e === 'object' ? { c: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { c: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

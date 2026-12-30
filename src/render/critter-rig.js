@@ -8,6 +8,7 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
+import { applyWrithe, paintedH } from './writhe.js?v=671';
 import { wetCoat } from './birth-art.js?v=671';
 import { motion, recall } from './rig-kit.js?v=671';
 import { holdPose, posed } from './pose.js?v=671';
@@ -36,11 +37,12 @@ import { slothBody } from './sloth-body.js?v=671';
 import { coralBody } from './coral-body.js?v=671';
 import { seaOtterBody, urchinBody, clamBody } from './sea-otter-body.js?v=671';
 import { octopusBody } from './octopus-body.js?v=671';
+import { krakenBody } from './kraken-body.js?v=671';
 import { dragonBody } from './dragon-body.js?v=671';
 import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=671';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=671';
 
-const DRAW = { dragon: dragonBody, octopus: octopusBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
+const DRAW = { dragon: dragonBody, octopus: octopusBody, kraken: krakenBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, chameleon: chameleonBody, lizard: lizardBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
 // Cuánto más chica se dibuja la cría que el adulto, cuando camina sola.
 export const KID = { anteater: 0.7, monkey: 0.75, caiman: 0.42, turtle: 0.45, crab: 0.6 };
@@ -56,7 +58,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   if (was && holdPose(was, t, fps, `${o?.pick === c}|${o?.zoom ?? 1}`)) return was.held;
   const s = motion(c, x, y, z, t);
   if (o?.size && PACED.has(c.k)) s.step /= o.size * (c.young ? KID[c.k] ?? 1 : 1);   // un animal dibujado más chico da más pasos para el mismo camino: si no, los pies patinan
-  s.sick = c.vt?.ill?.k === 'peste' && c.vt.ill.sev > 0.2 ? c.vt.ill.sev : 0;
+  s.sick = (c.vt?.ill?.k === 'peste' || c.vt?.ill?.k === 'mutageno') && c.vt.ill.sev > 0.2 ? c.vt.ill.sev : 0;
   s.fps = o?.fps ?? 30; s.pick = o?.pick === c; s.zoom = o?.zoom ?? 1;
   // en qué está su atención (lo que vio u oyó, critter-mind.js): adelante o atrás, según hacia dónde mira el dibujo
   const L = c.look, tick = o?.tick;
@@ -93,14 +95,19 @@ export function putSunk(ctx, r, x, y, S, face, cut) {
 // sear.mark: las secuelas de la radiación que se le ven (marks.js); sear.who: de quién son.
 // sear.wet: recién nacido, con el pelo mojado (birth-art.js).
 // sear.sink: cuántos píxeles de pantalla está hundido (wade.js): de la superficie para abajo se lo ve apagado.
+// sear.fit: el ataque del Mutágeno (writhe.js): { W, h }, se da vuelta sobre el lomo y patalea.
 // sear.sick: con la peste (0 a 1): baja la cabeza (droop) y tiembla (shake), critters.js.
-export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0 };
+export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0, fit: null };
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
   if (sear.sink && !cut) { cut = r.img.height - r.ay - 1 + Math.round(sear.sink / S * (r.k ?? 1)); if (cut > 0) { tilt = 0; putSunk(ctx, r, x, y, S, face, cut); } else cut = 0; }
   S /= r.k ?? 1; if (sear.shake) x += sear.shake * S; if (sear.droop && !cut) tilt += sear.droop;
   const own = sear.mark ? marked(r.img, sear.mark, sear.who, sear.who.ph ?? 0) : r.img, img = sear.k > 0 ? charred(own, sear.k, sear.seed) : sear.wet > 0 ? wetCoat(own, sear.wet) : own, w = img.width, h = img.height - cut;
   if (h <= 0) return;
   const top = Math.round(y - (r.ay + 1) * S), dw = Math.ceil(w * S), dh = Math.ceil(h * S);
+  if (sear.fit && !cut) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); applyWrithe(ctx, sear.fit, paintedH(sear.who, r.img, r.ay + 1) * S, S * (r.k ?? 1));
+    ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh); ctx.restore(); return;
+  }
   if (face >= 0 && !tilt) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y));
   if (face < 0) ctx.scale(-1, 1);

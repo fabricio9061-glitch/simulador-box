@@ -525,6 +525,7 @@ export function packCritters(grid) {
     if (c.k === 'sloth' && c.via?.length) { o.goal = null; if (c.s === 'down' || c.z < 0.3) { o.s = 'lost'; o.t = 0; o.z = 0; o.climb = false; } else { o.s = 'hang'; o.t = 0; } }
     if (c.k === 'parrot' || c.k === 'toucan') { if (o.s === 'raid' || o.s === 'bug' || o.s === 'bush' || o.next === 'raid' || o.next === 'bug') { o.s = 'fly'; o.next = null; delete o.on; } }   // iba a un nido o a un bicho: lo vuelve a pensar
     if (c.mv) o.mv = JSON.parse(JSON.stringify(c.mv));                    // se estaba mudando (ai/moving.js)
+    if (c.kr) o.kr = JSON.parse(JSON.stringify(c.kr));                    // el Kraken: qué era, cómo está cambiando y qué estaba haciendo (kraken.js)
     if (c.calm) o.calm = { ...c.calm };                                  // qué vecinos no le hacen nada (harmless.js)
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
     if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));

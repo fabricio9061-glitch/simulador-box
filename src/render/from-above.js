@@ -2,6 +2,7 @@
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
 import { illLook } from '../world/mad.js';
+import { tickNow } from '../ai/mind.js';
 import { holdPose, posed } from './pose.js?v=671';
 import { put, bake, origin, clamp } from './rig-kit.js?v=671';
 import { tones } from './pixel-light.js?v=671';
@@ -44,7 +45,7 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
   let s = ST.get(c);
   if (!s) ST.set(c, s = { ms, x, y, a: Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1), w: 0, k: 0, v: 0, vx: 0, vy: 0, f: Math.random() * 6, e: 0.2 });
   else if (ms - s.ms > 400) { s.a = Math.atan2(c.hy ?? 0, c.hx ?? c.face ?? 1); s.w = s.k = 0; s.Q = null; s.x = x; s.y = y; }   // recién vuelve al agua (o a la pantalla): no arranca con el rumbo de antes
-  const dt = clamp((ms - s.ms) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y, weak = 1 - 0.5 * pestOf(illLook(c, c.vt?.ill));   // weak: con la peste colea flojo
+  const dt = clamp((ms - s.ms) / 1000, 0, 0.1), dx = x - s.x, dy = y - s.y, weak = 1 - 0.5 * weakBy(c);   // weak: con la peste colea flojo
   const td = Math.max(dt, clamp((world - (s.wt ?? world)) / 10, 0, 0.6)); s.wt = world;   // lo que pasó en el mundo: a x10 dobla y avanza diez veces más rápido, y el cuerpo tiene que seguirlo
   s.ms = ms; s.x = x; s.y = y;   // (s.t es de bake, en segundos)
   if (dt > 0) {
@@ -83,8 +84,10 @@ function follow(s, x, y, n, seg, ahead, bend) {
   }
   return T;
 }
+const weakBy = c => { const l = illLook(c, c.vt?.ill); return l?.old ? 0 : pestOf(l); };   // la marca que quedó no debilita
+const fitNow = c => !!c.tox && tickNow() < c.tox.fit;                       // le dio un ataque (writhe.js): se da vuelta y se sacude
 // Con la peste: el mismo cuadro, pálido y con las manchas en su lugar del cuerpo (blight.js). W(u): el medio ancho; ill: su enfermedad.
-export const ailing = (c, s, P, W, mid, img, ill = c.vt?.ill) => { ill = illLook(c, ill); const k = pestOf(ill); return k ? blight(s, k, c.ph ?? 0.37, mid, (u, v) => { const [x, y, ax, ay] = at(P, u), w = W(u) * v; return [x - ay * w, y + ax * w]; }, W(0.36), ill.k === 'zombie') : img; };
+export const ailing = (c, s, P, W, mid, img, ill = c.vt?.ill) => { ill = illLook(c, ill); const k = pestOf(ill); return k ? blight(s, k, c.ph ?? 0.37, mid, (u, v) => { const [x, y, ax, ay] = at(P, u), w = W(u) * v; return [x - ay * w, y + ax * w]; }, W(0.36), ill.k, ill.old ? 0 : 1) : img; };
 // Un punto del cuerpo: u de 0 (hocico) a 1 (nacimiento de la cola), con su dirección.
 export function at(P, u) {
   const n = P.length - 1, k = Math.min(n - 1, Math.max(0, Math.floor(u * n))), f = u * n - k, a = P[k], b = P[k + 1];
@@ -164,7 +167,7 @@ export function fishAbove(c, x, y, ms, { sp = 0, L, U, fast, pick, night, tint =
   const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}|${L}|${night}|${kid}`)) return was.held;
   const s = spine(c, x, y, ms, U, L, 9, fast, { turn: fast ? 9 : 4.5, amp: 0.8, trail: 1.9, base: 0.3 }), F = (night ? NIGHT : TOPS)[sp] ?? TOPS[0], P = s.P, H0 = Math.max(1.3, L * F.w) * (kid ? 0.8 : 1), H = H0 + ball * L * 0.24, D = Math.ceil(L * 1.9 + 8 + ball * 6) | 1, mid = D / 2;
   s.pick = pick; s.t = ms / 1000; s.fps = fps; s.soft = 'deep';
-  const list = pestOf(illLook(c, c.vt?.ill)) > 0.6 && !kid && !F.flat ? Math.round(Math.sin(ms / 1300 + (c.ph ?? 0) * 9) * 2) * 0.22 : 0;   // grave, no se puede tener derecho: se ladea y se le ve el costado
+  const list = fitNow(c) && !kid ? Math.round(Math.sin(ms / 130 + (c.ph ?? 0) * 9) * 3) * 0.3 : weakBy(c) > 0.6 && !kid && !F.flat ? Math.round(Math.sin(ms / 1300 + (c.ph ?? 0) * 9) * 2) * 0.22 : 0;   // grave, no se puede tener derecho: se ladea y se le ve el costado
   const flap = Math.sin(ms / 300 + (c.ph ?? 0) * 9) * (1 - s.e), fold = fast ? 1 : Math.round(s.e * 3) / 3, key = P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + `${Math.round(flap * 2)}|${fold}|${Math.round(s.flick * 6)}|${L}|${night ? 1 : 0}|${tint}|${sp}${kid ? 'k' : ''}${ball},${bury},${list}`;
   const img = bake(s, key, D, D, () => {
     origin(mid, mid);
