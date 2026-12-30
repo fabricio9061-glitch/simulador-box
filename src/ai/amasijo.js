@@ -7,25 +7,25 @@
 // · Lo que piensa mueve las cosas (eth.focus, de 0 a 1: cuánta fuerza le queda en la mente). Levanta gente, animales, piedras y árboles y los tira; desarma las casas tabla por tabla
 //   sin tocarlas. Cada cosa le cuesta, y si le pegan fuerte se distrae y se le cae todo.
 // · Le quedan las estrellas: cuando extraña mucho vuelve a la antena, hace girar piedras como su cielo y llama. Nadie contesta.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=725';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=726';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=725';
+import { hourOf } from '../core/calendar.js?v=726';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=725';
+import { rise } from '../world/powers.js?v=726';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=725';
+import { topple } from '../world/bombs.js?v=726';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=725';
+import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=726';
 import { canPush } from './elephants.js';
-import { foeHitting } from './struck.js?v=725';
-import { spend } from './mutant-itch.js?v=725';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=725';
+import { foeHitting } from './struck.js?v=726';
+import { spend } from './mutant-itch.js?v=726';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=726';
 import { mindOf } from './mind.js';
 import { tileOf } from './senses.js';
-import { inWater } from './mutant-swim.js?v=725';
-import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=725';
+import { inWater } from './mutant-swim.js?v=726';
+import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=726';
 
 export const isAmasijo = (w, e) => w.get(e, 'Species')?.id === 'amasijo';
 const REACH = [2.3, 9], RAISE = 16, HOLD = 34, GRAV = 0.032, HIGH = 2.1, TEAR = 60, FROM = 5.4, STARS = 260;   // de cuánto a cuánto levanta; cuánto tarda en subirlo y cuándo lo suelta; a qué altura; cuánto tarda en desarmar una casa y desde dónde; cuánto mira las estrellas
@@ -261,6 +261,7 @@ export function amasijoThought(w, e) {
     case 'AmaStars': return j.act ? j.k > STARS * 0.6 ? 'Llamo y no contesta nadie. ¡NADIE!' : 'Así giraban. Esta era la mía.' : 'Había un palo que hablaba con el cielo.';
     case 'Savage': return w.has(j.foe, 'Person') ? 'Piensa tan fuerte. Que se calle.' : 'Hace ruido adentro. Afuera con él.';
     case 'MutantGo': return 'Lejos, donde no haya pensamientos ajenos.';
+    case 'MutantSeek': return 'Un murmullo de muchas cabezas. ¿De dónde viene?';
   }
   if (b.asleep) return null; if ((w.get(e, 'Needs').thirst ?? 1) < 0.3) return 'Me estoy secando. Agua. Sombra.'; if (b.eth?.bits?.length) return 'Me falta un pedazo. Ya viene.'; return n ? `${n}. Alguien pensaba ese nombre.` : 'Antes éramos muchos en la misma cabeza.';
 }

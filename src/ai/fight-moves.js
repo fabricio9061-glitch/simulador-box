@@ -4,7 +4,7 @@
 // Fuentes: lobos, en.wikipedia.org/wiki/Wolf_communication · osos, livescience.com (duelo de dos machos en Katmai) · elefantes, elephantvoices.org (dueling, tusking) ·
 // carneros y chivos, sheep101.info/sheepandgoats.html · alces, nps.gov (aps-v5-i1-c7) · ciervas que boxean, Scientific American · cerdos, msdvetmanual.com ·
 // jaguar, ielc.libguides.com/sdzg/factsheets/jaguar (mata de un mordisco en el cráneo o de un manotazo) · oso polar, polarbearsinternational.org (la cabeza gacha y las orejas para atrás; parados, a los empujones).
-import { forceOf } from '../world/mettle.js?v=725';
+import { forceOf } from '../world/mettle.js?v=726';
 import { SPECIES } from '../data/species.js';
 import { openWay } from '../world/height.js';
 import { halfLong, halfOf } from '../world/bodies-apart.js';
