@@ -18,18 +18,22 @@ if (!ESC) {
   for (let h = 0; h < dias * 12; h++) { const r = await pag.evaluate(() => { const R = {}; for (let i = 0; i < 150; i++) { __sb.simulate(2); mirar(R); } return R; }); for (const k in r) R[k] = (R[k] ?? 0) + r[k]; }
   console.log('al final', await n(), '\n', R, await pag.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(__sb.grid.eth ?? {}).filter(([k]) => /^ave/.test(k))))));
 }
-if (ESC) {   // CASO=chico (un pez, lo saca), grande (una foca en lo hondo: no la toca), orilla (la foca en el agua baja), espera (un buitre que esperaba parado en el agua), turno (tres buitres y un pez), aguila (pesca en lo hondo)
+if (ESC) {   // CASO=chico (un pez, lo saca), grande (una foca en lo hondo: no la toca), orilla (la foca en el agua baja), espera (un buitre que esperaba parado en el agua), turno (tres buitres y un pez), aguila (pesca en lo hondo), buho (de noche, una rana en un nenúfar)
   const CASO = process.env.CASO ?? 'chico';
   console.log(CASO, await pag.evaluate(CASO => {
     const g = __sb.grid, w = __sb.world, tick = __sb.clock.tick; let at = null, bd = 1e9;
-    __sb.simulate(Math.max(0, (11 * 150 - tick % 3600 + 3600) % 3600));
+    __sb.simulate(Math.max(0, ((CASO === 'buho' ? 22.5 : 11) * 150 - tick % 3600 + 3600) % 3600));
     for (const L of g.lakes) if (!L.sea) for (const i of L.tiles) { const x = i % g.w + 0.5, y = Math.floor(i / g.w) + 0.5; let r = 0; while (r < 6 && [0, 1, 2, 3, 4, 5, 6, 7].every(a => agua(g, x + Math.cos(a * 0.785) * r, y + Math.sin(a * 0.785) * r))) r += 0.5; if (r >= 2.5 && Math.abs(r - 3) < bd) { bd = Math.abs(r - 3); at = [x, y]; } }
     if (!at) return 'sin lago hondo';
     if (CASO === 'orilla' || CASO === 'espera') { at = null; for (const L of g.lakes) if (!L.sea && !at) for (const i of L.tiles) { const x = i % g.w + 0.5, y = Math.floor(i / g.w) + 0.5; if (agua(g, x, y) && !hondo(g, x, y) && agua(g, x + 2, y) && agua(g, x + 3, y) && !agua(g, x - 1, y)) { at = [x, y]; break; } } }
     for (const c of g.critters) if (c.k === 'caiman' || (c.k === 'pfish' && c.sp === 2)) c.gone = true;
-    let V = g.critters.filter(c => c.k === (CASO === 'aguila' ? 'eagle' : 'vulture') && !c.gone && !c.young); if (CASO !== 'turno') V = V.slice(0, 1);
+    let V = g.critters.filter(c => c.k === (CASO === 'aguila' ? 'eagle' : CASO === 'buho' ? 'owl' : 'vulture') && !c.gone && !c.young); if (CASO !== 'turno') V = V.slice(0, 1);
     window.AT = at; window.VS = V; g.weather = 'clear'; V.forEach((o, k) => { o.x = o.cx = at[0] + 3 + k; o.y = o.cy = at[1] - 2 - k; o.z = 3; o.vf = 0.3; o.vw = 1; o.eggs = null; o.sit = undefined; o.s = 'soar'; o.t = 1; o.a = 0; o.carc = null; });
-    if (CASO !== 'aguila') { const e = window.CE = w.create(); w.add(e, 'Position', { x: at[0], y: at[1], face: 1 }); const big = CASO === 'grande' || CASO === 'orilla' || CASO === 'espera', meat = big ? 60 : 2, k = big ? 'seal' : 'pfish'; if (CASO === 'espera') for (const o of V) { o.s = 'wait'; o.carc = e; o.side = 1; o.x = at[0] + 2.5; o.y = at[1]; o.z = 0; o.ph = 0.01; } w.add(e, 'Carcass', { meat, m0: meat, id: big ? 'seal' : 'carpa', kid: 987654, rotAt: tick + 99999, cause: 'viejo', human: false, crit: { k, sp: 0, sz: 1, sex: 'M', seed: 0.4 } }); }
+    if (CASO === 'buho') {                                                   // la rana quieta sobre su hoja: el búho baja hasta que una vez la agarra
+      const F = g.critters.filter(c => c.k === 'frog' && !c.gone && !c.young); if (!F.length) return 'sin ranas'; const o = V[0]; let n = 0, f = F[0]; o.x = at[0] + 4; o.y = at[1] - 3; o.z = 2; o.vf = 0.2;
+      const pone = () => { f = F[n++ % F.length]; o.s = 'swoop'; o.prey = f; o.preyE = null; o.tx = at[0]; o.ty = at[1]; }, sim = __sb.simulate; pone();   // si falla, la próxima vez baja por otra (la que ya se asustó no se queda quieta)
+      __sb.simulate = k => { if (!F.some(c => c.gone)) { if (o.s !== 'swoop') { o.z = 1; pone(); } f.x = at[0]; f.y = at[1]; f.s = 'sit'; f.t = 99; f.pad ??= 0; } sim(k); };
+    } else if (CASO !== 'aguila') { const e = window.CE = w.create(); w.add(e, 'Position', { x: at[0], y: at[1], face: 1 }); const big = CASO === 'grande' || CASO === 'orilla' || CASO === 'espera', meat = big ? 60 : 2, k = big ? 'seal' : 'pfish'; if (CASO === 'espera') for (const o of V) { o.s = 'wait'; o.carc = e; o.side = 1; o.x = at[0] + 2.5; o.y = at[1]; o.z = 0; o.ph = 0.01; } w.add(e, 'Carcass', { meat, m0: meat, id: big ? 'seal' : 'carpa', kid: 987654, rotAt: tick + 99999, cause: 'viejo', human: false, crit: { k, sp: 0, sz: 1, sex: 'M', seed: 0.4 } }); }
     else for (const o of V) { o.s = 'eat'; o.x = at[0]; o.y = at[1]; o.z = 0.1; o.ate = 'fish'; o.t = 90; o.meal = null; }
     __sb.cam.z = 9; return JSON.stringify({ at, n: V.length });
   }, CASO));
