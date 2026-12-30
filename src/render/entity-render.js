@@ -28,6 +28,7 @@ import { isCivic } from '../data/race-town.js?v=707';
 import { drawElf } from './elf-grove.js?v=707';
 import { drawDwarf } from './dwarf-camp.js?v=707';
 import { drawIgloo, drawCache, drawTow, drawUmiak, umiakRock } from './ice-camp.js?v=707';
+import { drawBonds } from './bonds.js?v=707';
 import { rideOf, drawOar, holdOar, againOar } from './rowing.js?v=707';
 import { iceSeen } from './ice-isle.js?v=707';
 import { markOf, marked } from './marks.js?v=707';
@@ -571,6 +572,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (damp > 0) img = wetCoat(img, damp);
     if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
     if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
+    if (brain?.captive && !carcass) drawBonds(ctx, w, cam, p, brain.captive, cx, by, scale);
     if (species === 'human' && brain?.job?.type === 'SealHunt' && (brain.job.phase === 'drag' || brain.job.reel) && w.has(brain.job.body, 'Position')) { const q = w.get(brain.job.body, 'Position'); drawTow(ctx, cx, by - 0.42 * TILE * cam.z, cam.x + q.x * TILE * cam.z, cam.y + q.y * TILE * cam.z, scale); }   // la soga con que arrastra la foca
     const nb = brain?.nb, eg = nb?.egg && nowF < nb.at + nb.out ? Math.max(0, (nowF - nb.at) / nb.out) : null, eS = TILE * cam.z / 16 * BODY;   // saliendo del huevo
     ctx.save();
@@ -838,6 +840,7 @@ function outfit(w, e, brain, grid) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, who = job?.arms ? heldBy(w, e) : null, hold = who != null ? heldLook(w, who, dressed(w, who, w.get(who, 'Genes') ?? { color: '#999999' }, grid), (who * 0.6180339) % 1) : null, load = hold ? 'person' : lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : (job?.type === 'Caravan' && job.phase !== 'load' && !job.spread) || (job?.type === 'Envoy' && brain.envoy && Object.keys(brain.envoy.gift).length) ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
   const RA = RACE_ARMS[sol?.weapon], away = brain?.asleep || brain?.inside || job?.type === 'HuntGame' || job?.type === 'Sleep' || job?.type === 'Rest';   // el arma de su raza: la deja para dormir, y caza con lanza
+  if (brain?.captive) return { arms: null, hold: null, bag: null, helm: false, crown: 0, sword: false, lance: false, shield: 0, load: null, bones: false, feather: false, shroud: null, tied: !brain.asleep };   // preso: sin armas y con las manos atadas
   return { arms: w.get(e, 'Arms')?.kind ?? (away ? null : RA?.kind ?? null), hold, bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol && !w.get(e, 'Person')?.race, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : brain?.head ? 2 : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza' && !RA, lance: sol?.weapon === 'lanza' || (sol?.weapon === 'lanzaorca' && !away), shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.

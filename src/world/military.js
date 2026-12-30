@@ -27,7 +27,8 @@ export const GUARD_RADIUS = 14;
 // Rendirse. Contra gente casi nadie pelea hasta morir: el soldado malherido baja las armas, cada uno a su altura (el valiente aguanta
 // más y alguno muy valiente no se rinde nunca), y el otro lo deja irse, salvo que sea duro y sin compasión. Queda en brain.yielded
 // y dura hasta que se cura o pasan dos días: mientras tanto nadie lo toma por enemigo y él no vuelve a la guerra.
-export const yielded = (w, e, tick) => { const y = w.get(e, 'Brain')?.yielded; if (!y) return false; const h = w.get(e, 'Health'); return tick - y.at < 2 * TICKS_PER_DAY && h.hp < h.max * 0.8; };
+export const yielded = (w, e, tick) => { const B = w.get(e, 'Brain'), y = B?.yielded; if (B?.captive || B?.freed > tick) return true; if (!y) return false;   // (preso, o recién soltado: world/captive.js)
+  const h = w.get(e, 'Health'); return tick - y.at < 2 * TICKS_PER_DAY && h.hp < h.max * 0.8; };
 const ruthless = (w, e) => { const m = mindOf(w, e); return m.social < 0.3 && m.bold > 0.6; };
 export function giveUp(w, e, foe, tick) {
   const h = w.get(e, 'Health'), b = w.get(e, 'Brain'), bold = mindOf(w, e).bold;

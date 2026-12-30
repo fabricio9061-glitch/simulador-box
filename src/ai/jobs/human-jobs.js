@@ -27,27 +27,27 @@ const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const dist = (p, x, y) => Math.hypot(p.x - x - 0.5, p.y - y - 0.5);
 
 // Agua para tomar o lavarse: el pozo de la aldea o la orilla de un lago (la que quede más cerca). { kind, at } o null.
-function waterSource(ctx, e, lakeFirst = false) {
+export function waterSource(ctx, e, lakeFirst = false) {
   const { w } = ctx, p = w.get(e, 'Position'), well = wellOf(w, ctx.village), lake = waterFor(ctx, e);
   const wp = well != null ? tileOf(w.get(well, 'Position')) : null;
   const dW = wp ? dist(p, ...wp) : Infinity, dL = lake ? dist(p, ...lake) : Infinity;
   if (lake && (dL + 4 < dW || (lakeFirst && dL < 12))) return { kind: 'lake', at: lake };
   return wp ? { kind: 'well', at: wp, e: well } : lake ? { kind: 'lake', at: lake } : null;
 }
-function goToWater(ctx, e, job, src) {
+export function goToWater(ctx, e, job, src) {
   job.src = src;
   if (!src) return false;
   return src.kind === 'well' ? goFront(ctx, e, src.e) : goTo(ctx, e, src.at[0], src.at[1], { maxNodes: 6000 });
 }
 // En el pozo se ve lo que hace: primero sube el balde tirando de la soga, después toma o se lava. En el lago junta el agua con las manos.
-function atWell(ctx, e, job, act) {
+export function atWell(ctx, e, job, act) {
   const p = ctx.w.get(e, 'Position'), well = job.src.kind === 'well'; job.up = (job.up ?? 0) + 1; p.dir = 'side';
   if (well) p.face = Math.sign(job.src.at[0] + 0.5 - p.x) || p.face;
   else { const [x, y] = tileOf(p), wet = [1, -1, 2, -2].find(d => ctx.grid.inside(x + d, y) && !ctx.grid.passable(x + d, y)); if (wet) p.face = Math.sign(wet); }
   job.act = well && job.up < 14 ? 'draw' : !well && act === 'wash' ? null : act;
 }
 // Llegó al agua: el lago de esa orilla (si sigue habiendo agua), o el pozo.
-function atWater(ctx, e, job) {
+export function atWater(ctx, e, job) {
   if (job.src.kind === 'well') return 'el pozo';
   const [x, y] = tileOf(ctx.w.get(e, 'Position')), L = drinkableNear(ctx.grid, x, y);
   if (!L) ctx.w.get(e, 'Brain').water = null;

@@ -125,7 +125,7 @@ export function guardScore(ctx, e, beasts) {
   }
   alarm(ctx, e, L);
   if (yielded(w, e, tick)) {
-    if (h.hp < h.max * 0.5 || tick - b.yielded.at < 4 * HOUR) return 0;  // todavía no se repuso
+    if (h.hp < h.max * 0.5 || !b.yielded || tick - b.yielded.at < 4 * HOUR) return 0;  // todavía no se repuso
     b.yielded = null; tally(grid, 'vuelveADefender');
   }
   return (w.get(e, 'Sick')?.severity ?? 0) > 0.6 ? 0 : 2.1;
