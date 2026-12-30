@@ -3,17 +3,17 @@
 // · A flor de agua asoma el busto, de frente: la cabeza y la bolsa llenas de verrugas, el ceño, los ojos de pupila acostada y, cuando brama, el pico. Sube y baja de a poco.
 // · Los brazos que trabajan (los que abrazan un barco, traen a alguien, pegan o revolean una piedra) van encima de todo, porque salen del agua y pasan por arriba.
 // Los puntos miden lo mismo que en los demás: es grande porque tiene más, no porque estén estirados. Mientras crece, se arma de nuevo en cada tamaño (stature).
-import { stature } from '../world/mutagen.js?v=679';
+import { stature } from '../world/mutagen.js?v=680';
 import { seaAt } from '../world/cold-shore.js';
-import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=679';
-import { tones } from './pixel-light.js?v=679';
-import { putRig, sear } from './critter-rig.js?v=679';
-import { glide, wet } from './from-above.js?v=679';
-import { tuft } from './flesh.js?v=679';
-import { markOf } from './marks.js?v=679';
+import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=680';
+import { tones } from './pixel-light.js?v=680';
+import { putRig, sear } from './critter-rig.js?v=680';
+import { glide, wet } from './from-above.js?v=680';
+import { tuft } from './flesh.js?v=680';
+import { markOf } from './marks.js?v=680';
 import { illLook } from '../world/mad.js';
-import { TILE } from './terrain-render.js?v=679';
-import { owns } from './pointed.js?v=679';
+import { TILE } from './terrain-render.js?v=680';
+import { owns } from './pointed.js?v=680';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 10) * 10, 0, 250).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#a0584a'), fury: rgb('#8a2f34'), lurk: rgb('#6f5a58'), hurt: rgb('#c2a094'), roar: rgb('#a83a3c') };
