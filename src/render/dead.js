@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=708';
-import * as KIT from './rig-kit.js?v=708';
-import * as BODY from './body.js?v=708';
-import * as BEASTS from './beasts.js?v=708';
-import * as BIG from './bodies.js?v=708';
-import * as PRI from './primate.js?v=708';
+import { isSnake } from '../data/snake-kinds.js?v=709';
+import * as KIT from './rig-kit.js?v=709';
+import * as BODY from './body.js?v=709';
+import * as BEASTS from './beasts.js?v=709';
+import * as BIG from './bodies.js?v=709';
+import * as PRI from './primate.js?v=709';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=708';
-import * as AVI from './avian.js?v=708';
-import * as SHORE from './shore-bodies.js?v=708';
-import { critterRig } from './critter-rig.js?v=708';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=708';
-import { snakeDead } from './snake-body.js?v=708';
-import { flesh, limb, voval, tuft } from './flesh.js?v=708';
+import { paintFish } from './fish.js?v=709';
+import * as AVI from './avian.js?v=709';
+import * as SHORE from './shore-bodies.js?v=709';
+import { critterRig } from './critter-rig.js?v=709';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=709';
+import { snakeDead } from './snake-body.js?v=709';
+import { flesh, limb, voval, tuft } from './flesh.js?v=709';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -246,7 +246,7 @@ function fish(o, st, rot) {
 // ('back': la especie ya sabe dibujarse patas para arriba, como las tortugas.)
 // Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
 // o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
-const POSE = { camazotz: ['back', 'dead', 0], dragon: ['lay', 'sleep', 0], kraken: ['flat', 'dead', 0], octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], lizard: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+const POSE = { camazotz: ['back', 'dead', 0], dragon: ['lay', 'sleep', 0], kraken: ['flat', 'dead', 0], axolotl: ['flat', 'dead', 0], octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], lizard: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
 function flipped(id, o, st, rot, blood) {
   const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
   const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, dead: true, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };
@@ -352,7 +352,7 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
 }
 // Cuánto mide el cuerpo de una criatura chica respecto del de un grande: lo mismo que medía viva (critters.js). Los que ya tienen
 // su cuerpo de cría dibujado aparte (jaguar, pato) van en 1; el osito polar se achica con sus proporciones (shrink).
-const BY_SZ = { octopus: [0.36, 0.64], chameleon: [0.4, 0.6], lizard: [0.4, 0.6], hedgehog: [0.42, 0.58], mole: [0.5, 0.5], tortoise: [0.4, 0.6], scorpion: [0.5, 0.5], orca: [0, 1] };
+const BY_SZ = { axolotl: [0.16, 0.84], octopus: [0.36, 0.64], chameleon: [0.4, 0.6], lizard: [0.4, 0.6], hedgehog: [0.42, 0.58], mole: [0.5, 0.5], tortoise: [0.4, 0.6], scorpion: [0.5, 0.5], orca: [0, 1] };
 const YOUNG = { crab: 0.6, heron: 0.75, anteater: 0.7, monkey: 0.75, caiman: 0.42, turtle: 0.45, shark: 0.5, sloth: 0.55, bat: 0.6, owl: 0.65, eagle: 0.65, vulture: 0.65, parrot: 0.65, toucan: 0.65, swallow: 0.7, penguin: 0.75 };
 deadFrame.size = o => { const z = o.sz ?? 1, q = BY_SZ[o.k]; return q ? q[0] + q[1] * z : !o.young ? 1 : o.k === 'seal' || o.k === 'seaotter' ? Math.min(1, Math.max(0.6, z)) : YOUNG[o.k] ?? 1; };
 deadFrame.shrink = o => (o.k === 'polar' && o.young ? Math.round(Math.min(0.85, Math.max(0.35, o.sz ?? 0.5)) * 20) / 20 : undefined);

@@ -1,16 +1,16 @@
 // El retrato de las criaturas chicas para el menú, la ficha y los contadores: es su mismo cuerpo del mapa, quieto.
 // Así un ícono nunca queda distinto del animal que se ve en la isla. (Los animales grandes: beastFrame de beasts.js.)
-import { critterRig } from './critter-rig.js?v=708';
-import { drawWhale } from './whale.js?v=708';
-import { half } from './plants.js?v=708';
-import { BUGS, bugPortrait } from './bug-portraits.js?v=708';
-import { marked, markOf } from './marks.js?v=708';
+import { critterRig } from './critter-rig.js?v=709';
+import { drawWhale } from './whale.js?v=709';
+import { half } from './plants.js?v=709';
+import { BUGS, bugPortrait } from './bug-portraits.js?v=709';
+import { marked, markOf } from './marks.js?v=709';
 import { illLook } from '../world/mad.js';
 import { FISH_ID } from '../data/foodweb.js';
 
 // cómo posa cada una (los datos que su dibujo lee de la criatura)
 const POSE = {
-  octopus: { s: 'go' }, camazotz: { s: 'land' }, kraken: { s: 'swim', dp: 0 }, seaotter: { s: 'float' }, urchin: { s: 'graze' }, clam: { s: 'feed' }, coral: { s: 'feed', f: 0, alg: 1, tint: 0, sz: 1 },
+  axolotl: { s: 'walk', tone: 'rr', hx: 0.77, hy: 0.64 }, octopus: { s: 'go' }, camazotz: { s: 'land' }, kraken: { s: 'swim', dp: 0 }, seaotter: { s: 'float' }, urchin: { s: 'graze' }, clam: { s: 'feed' }, coral: { s: 'feed', f: 0, alg: 1, tint: 0, sz: 1 },
   ...Object.fromEntries([0, 1, 2, 3].flatMap(f => [0, 1, 2].map(tint => [`coral${f}${tint}`, { k: 'coral', s: 'sun', f, tint, alg: 1, sz: 1 }]))),   // en la ficha, cada coral con su forma y su color
   seal: { s: 'rest' }, penguin: { s: 'stand' }, polar: { s: 'idle' },
   dragon: { s: 'lie' }, jaguar: { s: 'idle' }, anteater: { s: 'idle' }, monkey: { s: 'idle' }, caiman: { s: 'idle' }, tortoise: { s: 'idle' },

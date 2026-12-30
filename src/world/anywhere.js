@@ -9,7 +9,7 @@ import { burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
 
 const HOT = 0.02, N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-const SPD = { camazotz: 0.08, polar: 0.1, seal: 0.02, seaotter: 0.03, kraken: 0.03, octopus: 0.01, urchin: 0.005, clam: 0.003, penguin: 0.03, jaguar: 0.12, monkey: 0.1, sloth: 0.03, anteater: 0.06, frog: 0.07, scorpion: 0.04, chameleon: 0.03, lizard: 0.06, hedgehog: 0.05, mole: 0.04, crab: 0.05, turtle: 0.02, tortoise: 0.02, caiman: 0.05 };
+const SPD = { camazotz: 0.08, polar: 0.1, seal: 0.02, seaotter: 0.03, kraken: 0.03, axolotl: 0.006, octopus: 0.01, urchin: 0.005, clam: 0.003, penguin: 0.03, jaguar: 0.12, monkey: 0.1, sloth: 0.03, anteater: 0.06, frog: 0.07, scorpion: 0.04, chameleon: 0.03, lizard: 0.06, hedgehog: 0.05, mole: 0.04, crab: 0.05, turtle: 0.02, tortoise: 0.02, caiman: 0.05 };
 const ROAMS = new Set(['polar', 'jaguar', 'tortoise', 'anteater']);
 export const tileAt = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 export const wetAt = (grid, i) => i >= 0 && ((grid.lakeId?.[i] ?? -1) >= 0 ? !!grid.lakeWet?.[i] : grid.map.bio[i] < FIRST_LAND);
@@ -74,7 +74,7 @@ export function critterOut(grid, c, tick) {
   if (!c.out) return false;
   const i = tileAt(grid, c.x, c.y), hot = lavaOn(grid, i), wet = wetAt(grid, i);
   if (i < 0 || !SPD[c.k]) { clear(c); return false; }
-  const sea = c.k === 'frog' && wet && !!grid.lakes?.[grid.lakeId?.[i]]?.sea;   // la rana no vive en agua salada: nada a tierra
+  const sea = (c.k === 'frog' || c.k === 'axolotl') && wet && !!grid.lakes?.[grid.lakeId?.[i]]?.sea;   // la rana no vive en agua salada: nada a tierra
   if (!hot && !sea && (wet || grid.passable(i % grid.w, (i / grid.w) | 0, false))) {
     clear(c); c.lavaRun = 0;
     if (ROAMS.has(c.k)) { c.tx = c.x; c.ty = c.y; if (c.k !== 'anteater') { c.hx = c.x; c.hy = c.y; } }   // desde acá empieza su vida: su territorio es este

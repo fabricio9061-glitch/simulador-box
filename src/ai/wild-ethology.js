@@ -13,22 +13,23 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { forceOf } from '../world/mettle.js?v=708';
+import { forceOf } from '../world/mettle.js?v=709';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=708';
-import { YEAR } from '../core/calendar.js?v=708';
+import { coralThought } from '../world/corals.js?v=709';
+import { YEAR } from '../core/calendar.js?v=709';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { octopusThought } from '../world/octopus.js?v=708';
-import { camazotzThought } from '../world/camazotz.js?v=708';
-import { krakenThought } from '../world/kraken.js?v=708';
+import { axolotlThought } from '../world/axolotls.js?v=709';
+import { octopusThought } from '../world/octopus.js?v=709';
+import { camazotzThought } from '../world/camazotz.js?v=709';
+import { krakenThought } from '../world/kraken.js?v=709';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=708';
+import { freezing } from '../world/cold-blood.js?v=709';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -308,6 +309,7 @@ export function wildThought(c, tick) {
       if (c.s === 'hunt') return c.prey?.c?.k === 'pfish' ? 'Un coletazo, y a comer los que queden mareados.' : 'No la dejen llegar al hielo.';
       return c.young && c.mom ? 'Voy pegada a mamá.' : '';
     case 'seaotter': return seaOtterThought(c, tick);
+    case 'axolotl': return axolotlThought(c, tick);
     case 'octopus': return octopusThought(c, tick);
     case 'camazotz': return camazotzThought(c, tick);
     case 'kraken': return krakenThought(c, tick);

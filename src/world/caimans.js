@@ -6,7 +6,8 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
-import { edge } from './mettle.js?v=708';
+import { axoHidden } from './axolotls.js?v=709';
+import { edge } from './mettle.js?v=709';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -28,10 +29,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=708';
+import { PD, YEAR } from '../core/calendar.js?v=709';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=708';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=709';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -46,8 +47,8 @@ import { claim, myKill, biteC, fillOf, cover, killText } from '../ai/larder.js';
 
 const DAY = TICKS_PER_DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
-const ODDS = { human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, elephant: 0.08, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
-export const CAIMAN_ATE = { human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', elephant: 'una cría de elefante', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
+const ODDS = { axolotl: 0.35, human: 0.4, caiman: 0.3, duck: 0.35, frog: 0.45, pfish: 0.25, monkey: 0.3, parrot: 0.25, toucan: 0.25, sloth: 0.5, anteater: 0.25, rabbit: 0.4, mouse: 0.5, deer: 0.3, elephant: 0.08, pig: 0.35, cerdoli: 0.28, boar: 0.2, sheep: 0.35, goat: 0.3, fox: 0.3, chicken: 0.45 };
+export const CAIMAN_ATE = { axolotl: 'un ajolote', human: 'a una persona', caiman: 'un cocodrilito ajeno', duck: 'un pato', frog: 'una rana', pfish: 'un pez', monkey: 'un mono', parrot: 'un loro', toucan: 'un tucán', sloth: 'un perezoso', anteater: 'un oso hormiguero', rabbit: 'un conejo', mouse: 'un ratón', deer: 'un ciervo', elephant: 'una cría de elefante', pig: 'un cerdo', cerdoli: 'un cerdolí', boar: 'un jabalí', sheep: 'una oveja', goat: 'una cabra', fox: 'un zorro', chicken: 'una gallina', carrion: 'carroña' };
 
 const tileOf = (grid, x, y) => { const tx = Math.floor(x), ty = Math.floor(y); return grid.inside(tx, ty) ? ty * grid.w + tx : -1; };
 const wetIn = (grid, L, x, y) => { const i = tileOf(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === L.id; };
@@ -115,6 +116,7 @@ function findPrey(w, grid, o, L, env, tick) {
     let id = null;
     if (c.k === 'duck' && !c.flock && (c.z ?? 0) < 0.3 && c.L === L.id && !c.land) id = 'duck';
     else if (c.k === 'frog' && c.s === 'sit' && c.L === L.id) id = 'frog';
+    else if (c.k === 'axolotl' && c.L === L.id && !axoHidden(c) && (c.sz ?? 1) > 0.5) id = 'axolotl';
     else if (c.k === 'pfish' && c.L === L.id && (c.sz ?? 1) >= 0.6 && !c.hide && (c.sp !== 5 || (o.vf ?? 1) < 0.35)) id = 'pfish';   // con las pirañas, apretadas y a los mordiscos, solo se mete con mucha hambre
     else if (c.k === 'sloth' && c.swim > 1) id = 'sloth';                // cruzando a nado
     else if ((c.k === 'monkey' || c.k === 'anteater' || c.k === 'parrot' || c.k === 'toucan') && c.dk?.ph === 'sip' && !c.mom) id = c.k;   // tomando agua en la orilla
@@ -153,7 +155,7 @@ function findPrey(w, grid, o, L, env, tick) {
   return best;
 }
 const preyPos = (w, p) => p.c ? [p.c.x, p.c.y] : (() => { const q = w?.get(p.e, 'Position'); return q ? [q.x, q.y] : null; })();
-const preyGone = (w, p) => p.c ? p.c.gone || (p.id === 'duck' && (p.c.flock || (p.c.z ?? 0) > 0.3)) || (p.id === 'frog' && p.c.s !== 'sit' && p.c.s !== 'hop') : !w?.has(p.e, 'Health') || w.has(p.e, 'Carcass');
+const preyGone = (w, p) => p.c ? p.c.gone || (p.id === 'duck' && (p.c.flock || (p.c.z ?? 0) > 0.3)) || (p.id === 'frog' && p.c.s !== 'sit' && p.c.s !== 'hop') || (p.id === 'axolotl' && axoHidden(p.c)) : !w?.has(p.e, 'Health') || w.has(p.e, 'Carcass');
 
 // El que se le escapó se acuerda: ese lugar de la orilla es peligroso (no vuelve a tomar agua ahí por un tiempo).
 function warnVictim(w, p, x, y, tick, scare) {
@@ -264,7 +266,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         burst(o.x, o.y, 'splash'); return;
       }
       burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true);
-      swimBlow(o, p.c ?? p.e, { x: pos[0], y: pos[1] }, tick, p.id === 'frog' || p.id === 'pfish' || p.id === 'duck' ? 'bite' : 'grab');   // lo chico se lo traga; a lo grande lo prende y gira
+      swimBlow(o, p.c ?? p.e, { x: pos[0], y: pos[1] }, tick, p.id === 'frog' || p.id === 'axolotl' || p.id === 'pfish' || p.id === 'duck' ? 'bite' : 'grab');   // lo chico se lo traga; a lo grande lo prende y gira
       o.prey = null;
       if (p.c && defend(p.c, o, tick, rng)) {                          // la madre sale a defenderla: se le tira encima
         const m = p.c.mom; burst(m.x, m.y, 'splash'); learnHunt(o, p.id, false);
@@ -281,7 +283,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
         const tid = p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, mf = mealFrac('caiman', tid, p.c?.sz ?? 1);   // un pato no lo llena como un ciervo
         ate(o, tid, true, mf);
-        if (p.c) { die(p.c, 'cocodrilo'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'pfish' ? 60 : 300; }
+        if (p.c) { die(p.c, 'cocodrilo'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'axolotl' || p.id === 'pfish' ? 60 : 300; }
         else {
           const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'cocodrilo'; o.meal = p.e; o.s = 'eat'; o.t = 900;   // lo tiene en las fauces: lo lleva al agua y lo va comiendo de a poco (ai/larder.js)
         }

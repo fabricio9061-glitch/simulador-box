@@ -9,6 +9,7 @@
 // · Pez sol: el macho limpia un hoyito en el agua baja, la hembra pone ahí y él cuida los huevos y a los alevines a los empujones.
 // · Bagre: de noche anda y de día descansa. Busca con los bigotes lo que quedó en el fondo, también animales muertos. El macho
 //   cuida la bola amarilla de huevos.
+import { roeBeside } from './axolotls.js?v=709';
 import { spot, seaDist, wetIn, swimTo, coastOn, layAt, FISH_SP } from './pond-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -55,6 +56,7 @@ export function preyOk(c, o) {
 export function eatRoe(grid, rng, c, tick, L, P) {
   if ((c.vf ?? 1) > 0.85 || (c.sz ?? 1) < 0.5 || !eats(FISH_ID[c.sp ?? 0], 'huevas')) return false;
   const r = grid.critterState.roe?.[L.id]?.find(q => q.n > 0 && Math.hypot(q.x - c.x, q.y - c.y) < 1.3);
+  if (!r) { const e = roeBeside(grid, c, 1.3); if (e && rng() < 0.3) { e.n--; fed(c, 0.07); c.s = 'eat'; c.t = 25; c.ate = 'huevas'; c.fx = e.x; c.fy = e.y; c.fAt = tick; (grid.eth ??= {}).pezHuevoAjolote = (grid.eth.pezHuevoAjolote ?? 0) + 1; return true; } }   // los del ajolote, pegados en las plantas
   if (!r || rng() > 0.3 || P?.fish.some(o => (o.gd ?? 0) > tick && o !== c && Math.hypot(o.x - r.x, o.y - r.y) < 1.2)) return false;
   r.n--; fed(c, 0.07); c.s = 'eat'; c.t = 25; c.ate = 'huevas'; c.fx = r.x; c.fy = r.y; c.fAt = tick;
   return true;
