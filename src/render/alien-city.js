@@ -1,8 +1,8 @@
 // La torre de los aliens (world/alien-folk.js), toda apoyada en la tierra: abajo una casa redonda con la puerta al ras del suelo, y de su techo sube la aguja con la luz.
 // Después suma dos jardines, a los costados, y al final es una ciudad: dos casas de vidrio atrás y el cielo de su mundo dibujado en el piso con luces.
 // A 32 puntos por casilla. Lo que ocupa cada parte está en world/solid.js (alienFeet): si se mueve algo acá, va también allá.
-import { Art, M, dye, nz } from './build-kit.js?v=690';
-import { bubble, CE, EARTH, GLOW, PI, SE, SHELL, shell } from './alien-shell.js?v=690';
+import { Art, M, dye, nz } from './build-kit.js?v=691';
+import { bubble, CE, EARTH, GLOW, PI, SE, SHELL, shell } from './alien-shell.js?v=691';
 
 export const SX = 131, SY = 192;                                           // el pie, dentro del dibujo
 const SW = 264, SH = 236, SOIL = dye('#7a5c4a'), R = 38, Q = 0.95;

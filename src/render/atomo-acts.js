@@ -5,7 +5,7 @@ export const ATOMO_MODE = { snap: 'bite', sun: 'sun', charge: 'charge', blow: 'b
 // Qué se lo ve haciendo (rig.js), y cuánto se le encienden las esquirlas en cada momento (beasts.js).
 export function atomoAct(j, moving) {
   switch (j?.type) {
-    case 'MutantSwim': { const T = tickNow(); return j.sea && (j.next != null && j.next - T < 9 || T - (j.hitAt ?? -99) < 9) ? 'snap' : undefined; }   // en el agua, contra otro (world/sea-giant.js)
+    case 'MutantSwim': { const T = tickNow(); return (j.sea || j.ice || T - (j.hitAt ?? -99) < 9) && (j.next != null && j.next - T < 9 || T - (j.hitAt ?? -99) < 9) ? 'snap' : undefined; }   // en el agua, contra otro (world/sea-giant.js)
     case 'Morph': case 'AtomRoar': case 'AtomBlast': return j.act ?? (moving ? null : 'idle');
     case 'Arena': { if (j.act) return j.act; if (moving) return null; const u = tickNow() - (j.hitAt ?? -99); return u > -7 && u < 9 ? 'snap' : u < 60 ? 'roar' : null; }   // el simulador de peleas (world/arena-kin.js)
     case 'AtomSun': case 'MutantRest': return moving ? null : 'sun';
