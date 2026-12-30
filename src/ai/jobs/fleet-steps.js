@@ -11,6 +11,9 @@ import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { HULLS, hullFor } from '../../world/envoy-boat.js?v=728';
 import { seaworthy, settle } from '../../world/umiak.js?v=728';
+import { fallIn } from '../../world/shark-boat.js?v=728';
+import { seaAt } from '../../world/cold-shore.js';
+import { aName } from '../mind.js';
 import { aboardOf, crewOf, HANDS, layWarKeel, SEATS, spotDone, warBoats } from '../../world/war-fleet.js?v=728';
 import { marchers, warLog } from '../../world/race-war.js?v=728';
 import { sail } from './trade-jobs.js';
@@ -85,8 +88,16 @@ export function fleetStep(ctx, e, job, M, v, u, J) {
   // ---- en el mar: el primero lleva el rumbo y los demás reman con él ----
   const mates = aboardOf(w, ship), n = w.get(e, 'Needs'); m.path.length = 0; m.vx = m.vy = 0; seat(w, e, ship, q, mates); if (n.warm != null) n.warm = Math.min(1, n.warm + 0.0006);
   M.turn = mates.length > 1 && (Math.floor(tick / 300) + mates.indexOf(e)) % mates.length === 0; if (n.energy < 0.7) n.energy += 0.0008;   // se turnan para descansar: es un viaje largo
+  // Un mutante (world/sea-giant.js) les pegó: si se dio vuelta, caen todos, nadan hasta el bote y se vuelven a subir. Cómo pelean desde la borda, en world/ship-defense.js.
+  const H = bt.hit; if (H && !H.seen && tick - H.at < 80 && H.how === 'over') {
+    H.seen = true; bt.hit = null; warLog(v, tick, `${aName(H.by).replace(/^./, c => c.toUpperCase())} dio vuelta el bote de guerra de ${nameOf(w, mates[0])} en el mar`, true);
+    for (const o of mates) { fallIn({ ...ctx, village: v }, o, ship, seaAt); if (o !== e) w.get(o, 'Brain').job = null; } bt.crew = null; bt.leg = null; return 'DONE';
+  }
+  if (crewOf(w, ship).some(o => w.get(o, 'Brain').over?.boat === ship)) { bt.path = []; bt.moving = false; if (!job.ward) job.label = 'Esperando que se suban los que cayeron al agua'; job.waits = true; return 'RUNNING'; }
+  if (job.waits) { job.waits = false; if (!job.ward) job.label = M.phase === 'sail' ? `Remando con los suyos hacia ${u ? factionOf(u).name : 'la otra costa'}` : 'Remando de vuelta a casa'; }
   if (mates[0] !== e) { if (bt.crew !== mates[0]) bt.crew = null; const ph = w.get(mates[0], 'Brain').march.phase; if (ph !== M.phase) { M.phase = ph; job.ok = J.go(ctx, e, job); } return 'RUNNING'; }
-  const back = M.phase === 'sailback', to = back ? bt.home : bt.far.water, there = Math.abs(q.x - to[0] - 0.5) < 0.1 && Math.abs(q.y - to[1] - 0.5) < 0.1; bt.crew = bt.out = e; bt.rowers = mates.length;
+  const back = M.phase === 'sailback', to = back ? bt.home : bt.far.water, there = Math.abs(q.x - to[0] - 0.5) < 0.1 && Math.abs(q.y - to[1] - 0.5) < 0.1; bt.crew = bt.out = e; bt.rowers = Math.max(1, mates.filter(o => !w.get(o, 'Brain').job?.ward).length);   // el que pelea o se agarra no rema
+  if (bt.def?.back && M.phase === 'sail') { const W = job.ward, r = J.to(ctx, e, job, 'back'); if (W) W.label = job.label; warLog(v, tick, `${nameOf(w, e)} y los suyos pegaron la vuelta: los atacó un monstruo en el mar`, true); return r; }
   if (bt.leg !== M.phase) { bt.leg = M.phase; bt.path = []; }
   if (!there) { if (!bt.path.length && !sail(ctx, { sea: { ship } }, to)) { M.lost = (M.lost ?? 0) + 1; if (M.lost > 3 && !back) return J.to(ctx, e, job, 'back'); if (M.lost > 9) bt.path = [to]; } return 'RUNNING'; }
   const land = back ? bt.land : bt.far.land; job.label = 'Subiendo el bote a la orilla';

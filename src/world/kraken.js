@@ -25,7 +25,7 @@ import { foeHitting } from '../ai/struck.js?v=728';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=728';
+import { manned, hadEnough } from './ship-defense.js?v=728';
 import { mindOfC } from './critter-mind.js';
 import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=728';
 import { remember } from '../ai/mind.js';
@@ -141,8 +141,8 @@ const DO = {
     }
     c.s = 'wrap'; dive(c, 0.08, 0.08); const u = tick - A.hold, need = HOLD[bt.kind] ?? 80; bt.path = []; bt.moving = false; bt.sway = 1; p.x = A.px; p.y = A.py;
     if (u % 13 === 0) { splash(p.x, p.y + 0.3, rng, 2); burst(p.x + (rng() - 0.5), p.y - 0.4, 'wood', rng); thud(grid, p.x, p.y, 0.9); }
-    if (!bt.sink && SHIPS.has(bt.kind) && hadEnough(w, A.id, c, mindOfC(c).bold, enragedK(c, tick), 1.6)) { bt.def.gone = true; bt.def.at = tick - 60; bt.kraken = null; count(grid, 'krakenSueltaBarco'); floatText(p.x, p.y - 1.8, '¡Lo soltó!', '#cfe8ff'); tell(C, 'La tripulación de un barco le hizo soltar el casco al Kraken'); return drop(c, tick, TPD * 0.6); }   // le dolió lo que le hicieron desde la cubierta (ship-defense.js)
-    if (u % 24 === 12 && !SHIPS.has(bt.kind)) for (const e of aboard(w, A.id)) fights(w, c, e, rng);
+    if (!bt.sink && manned(bt) && hadEnough(w, A.id, c, mindOfC(c).bold, enragedK(c, tick), 1.6)) { bt.def.gone = true; bt.def.at = tick - 60; bt.kraken = null; count(grid, 'krakenSueltaBarco'); floatText(p.x, p.y - 1.8, '¡Lo soltó!', '#cfe8ff'); tell(C, 'La tripulación de un barco le hizo soltar el casco al Kraken'); return drop(c, tick, TPD * 0.6); }   // le dolió lo que le hicieron desde la cubierta (ship-defense.js)
+    if (u % 24 === 12 && !manned(bt)) for (const e of aboard(w, A.id)) fights(w, c, e, rng);
     if (u < need) return;
     if (!bt.sink) { const on = aboard(w, A.id); for (const e of on) overside(w, grid, rng, e, p, tick); bt.sink = 0.01; bt.crew = null; bt.hands = null; floatText(p.x, p.y - 1.5, '¡Se hunde!', '#cfe8ff'); splash(p.x, p.y, rng, 6); count(grid, 'krakenBarco'); A.on = on.length; }
     bt.sink = Math.min(1, bt.sink + 1 / 45); if (bt.sink < 1) return;

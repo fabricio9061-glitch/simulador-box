@@ -23,6 +23,7 @@ import { aboard, krakens } from './kraken.js?v=728';
 import { breakOff } from './whaling.js?v=728';
 
 export const BIG = new Set(['cargo', 'whaler']);
+export const manned = bt => !!bt && (BIG.has(bt.kind) || !!bt.war);          // los que se defienden: los grandes y el bote de guerra, que lleva tres armados
 const SEEN = 40, CALM = 90, LANDS = 6, HARPOON = 5.4, NEAR = 1.36;         // cuánto tarda en olvidarse de que lo vio y de que lo atacó; en qué tick llega el lanzazo; hasta dónde vuela el arpón; qué tan pegado tiene que estar para llegarle desde la borda
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), isE = x => typeof x === 'number';
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -48,7 +49,8 @@ function resolve(w, e, bt, k, D) {
   return v > 0.5 ? 'fight' : 'hide';
 }
 const SAY = { harpoon: 'Le tira arpones', bow: 'Le dispara desde el barco', far: 'Le dispara desde el barco', lance: 'Se defiende con la lanza desde la borda', hook: 'Lo aparta con el bichero', ready: 'Lo espera desde la borda' };
-const tools = (w, e, bt, k) => (bt.kind === 'whaler' && k === 0 ? 'harpoon' : raceArmOf(w, e)?.far ? 'far' : bowReady(w, e) ? 'bow' : bt.kind === 'whaler' || armedOf(w, e) >= 1 ? 'lance' : 'hook');
+const farReady = (w, e) => { const A = raceArmOf(w, e); return !!A?.far && (!!A.beam || (w.get(e, 'Soldier').bolts ?? 0) > 0); };   // sin virotes, la ballesta no sirve
+const tools = (w, e, bt, k) => (bt.kind === 'whaler' && k === 0 ? 'harpoon' : farReady(w, e) ? 'far' : bowReady(w, e) ? 'bow' : bt.kind === 'whaler' || armedOf(w, e) >= 1 ? 'lance' : 'hook');
 
 // Le llegó un golpe al mutante.
 function wound(C, D, e, x, v, how) {
@@ -60,7 +62,7 @@ function wound(C, D, e, x, v, how) {
 // Un paso del que pelea.
 function fightOn(C, D, e, k, x, near) {
   const { w, grid, rng, tick, bt } = C, B = w.get(e, 'Brain'), job = B.job, W = job.ward, p = w.get(e, 'Position'), q = placeOf(w, x), d = gap(p, q), T = W.tool = W.shot || W.hurl || W.hit != null ? W.tool : tools(w, e, bt, k);
-  p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; job.act = 'guard'; job.label = SAY[T];
+  p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; job.act = 'guard'; job.label = W.said = T === 'lance' && raceArmOf(w, e) && !raceArmOf(w, e).far ? `Se defiende con su ${raceArmOf(w, e).name} desde la borda` : SAY[T];
   if (T === 'far' && isE(x)) { const got = volley({ ...C, clock: null }, e, x, W); job.act = W.act ?? 'guard'; job.aimAt = W.aimAt; if (got > 0) wound(C, D, e, x, 20 * got, 'dispara'); if (got != null) return; }
   if (T === 'bow') {
     const c = { w, grid, rng, tick };
@@ -78,17 +80,17 @@ function fightOn(C, D, e, k, x, near) {
     return;
   }
   // Desde la borda, cuando lo tiene pegado al barco.
-  if (!near && W.hit == null) { job.label = SAY.ready; return; }
-  job.act = 'thrust'; if (W.hit != null) { if (tick < W.hit) return; W.hit = null; if (near && rng() < 0.62 + skill(w, e, 'hunt') * 0.25) wound(C, D, e, x, (T === 'lance' ? 20 + armedOf(w, e) * 8 : 9) * (0.8 + rng() * 0.4), T === 'lance' ? 'lanza' : 'bichero'); return; }
+  if (!near && W.hit == null) { job.label = W.said = SAY.ready; return; }
+  const arm = T === 'lance' ? raceArmOf(w, e) : null; job.act = arm && !arm.far ? arm.act : 'thrust'; if (W.hit != null) { if (tick < W.hit) return; W.hit = null; if (near && rng() < 0.62 + skill(w, e, 'hunt') * 0.25) wound(C, D, e, x, (T === 'lance' ? 20 + armedOf(w, e) * 8 : 9) * (0.8 + rng() * 0.4), T === 'lance' ? 'lanza' : 'bichero'); return; }
   if (near && tick >= (W.cd ?? 0)) { B.strike = tick; W.hit = tick + LANDS; W.cd = tick + 26 + Math.floor(rng() * 12); }
 }
-const relax = (w, e) => { const j = w.get(e, 'Brain')?.job, W = j?.ward; if (!W) return; if (W.label && (Object.values(SAY).includes(j.label) || j.label === HIDES)) j.label = W.label; j.act = null; j.ward = null; };
+const relax = (w, e) => { const j = w.get(e, 'Brain')?.job, W = j?.ward; if (!W) return; if (W.label && j.label === W.said) j.label = W.label; j.act = null; j.ward = null; };
 const HIDES = 'Se agarra fuerte: un monstruo ataca el barco';
 
 // Cada paso, después de mover los barcos.
 export function shipDefense(w, grid, root, rng, tick) {
   for (const b of w.query('Boat', 'Position')) {
-    const bt = w.get(b, 'Boat'); if (!BIG.has(bt.kind) || bt.sink) continue;
+    const bt = w.get(b, 'Boat'); if (!manned(bt) || bt.sink || bt.ashore) continue;
     if (bt.sway > 0) bt.sway = Math.max(0, bt.sway - 1 / 70);
     const near = bt.beast && tick - bt.beast.at < SEEN && tick >= bt.beast.at ? bt.beast.e : null, K = bt.kraken && tick - bt.kraken < 260 ? krakens(grid).find(c => c.kr?.act?.k === 'wrap' && c.kr.act.id === b && c.kr.act.hold != null) : null;
     if (near == null && !K && !bt.def) { if (bt.beast && tick - bt.beast.at > SEEN) bt.beast = null; continue; }
@@ -104,16 +106,17 @@ export function shipDefense(w, grid, root, rng, tick) {
       for (const e of on) { const W = w.get(e, 'Brain').job?.ward; if (W && D.ram) { if (W.how === 'fight') feel(w, e, 'orgullo', `defendió el barco de ${name}`, tick, 900); else w.get(e, 'Brain').sailFear = tick; } relax(w, e); }
       bt.def = null; bt.beast = null; if (bt.kind === 'whaler' && bt.trip && D.ram && ((bt.hull ?? 1) < 0.5 || D.scared)) breakOff(w, grid, b, `los atacó ${name}`); continue;
     }
-    if (!D.told) { D.told = true; floatText(p.x, p.y - 2.4, '¡Un monstruo! ¡A defender el barco!', '#ffd890'); count(grid, 'tripulacionAlerta'); tell(`${cap(name)} atacó el ${bt.kind === 'whaler' ? 'barco ballenero' : 'barco de carga'} de ${first}`, true); }
+    if (!D.told) { D.told = true; floatText(p.x, p.y - 2.4, '¡Un monstruo! ¡A defender el barco!', '#ffd890'); count(grid, 'tripulacionAlerta'); tell(`${cap(name)} atacó el ${bt.war ? 'bote de guerra' : bt.kind === 'whaler' ? 'barco ballenero' : 'barco de carga'} de ${first}`, true); }
     const touch = K ? true : seaTouch(w, D.e, b) < NEAR; let brave = 0;
     on.forEach(e => {
       const job = w.get(e, 'Brain').job; if (!job || job.row) return; const k = Math.max(0, bt.hands?.indexOf(e) ?? 0), W = job.ward ??= { label: job.label, rams: 0 };
       if (!W.how || (D.rams ?? 0) > W.rams) { W.rams = D.rams ?? 0; W.how = resolve(w, e, bt, k, D); if (!W.felt) { W.felt = true; feel(w, e, 'miedo', `${name} ataca su barco`, tick, 500); const M = w.get(e, 'Mood'); if (M) M.stress = Math.min(0.95, M.stress + 0.12); count(grid, W.how === 'fight' ? 'tripulantePelea' : 'tripulanteSeCubre'); } }   // cada golpe, lo piensa de nuevo
       if (W.how === 'fight') { brave++; if (!D.dead) fightOn(C, D, e, k, x, touch); return; }
-      const P = w.get(e, 'Position'); P.dir = 'side'; if (Math.abs(q.x - P.x) > 0.1) P.face = q.x > P.x ? -1 : 1; job.act = 'cover'; job.label = HIDES;
+      const P = w.get(e, 'Position'); P.dir = 'side'; if (Math.abs(q.x - P.x) > 0.1) P.face = q.x > P.x ? -1 : 1; job.act = 'cover'; job.label = W.said = HIDES;
     });
     D.scared = brave * 2 < on.length; D.hold = bt.kind === 'whaler' && !!bt.trip && bt.trip.ph !== 'home' && !D.scared && (bt.hull ?? 1) >= 0.5;   // hold: el ballenero se queda a pelear (whaling.js)
     if (bt.kind === 'whaler' && bt.trip) { if (D.hold) { bt.path = []; if (Math.abs(q.x - p.x) > 0.6) p.face = q.x > p.x ? 1 : -1; if (!D.cut) { D.cut = true; breakOff(w, grid, b, null); } } else if (bt.trip.ph !== 'home') breakOff(w, grid, b, `los atacó ${name}`); }
+    if (bt.war && !D.back && D.scared && bt.leg === 'sail') D.back = true;   // el de guerra pega la vuelta si a la mayoría le ganó el miedo (fleet-steps.js)
     if (bt.kind === 'cargo' && !D.back && D.ram && (D.scared || (bt.path?.length ?? 0) > Math.hypot(p.x - bt.home?.[0], p.y - bt.home?.[1]))) D.back = true;   // back: el que lleva el timón pega la vuelta (trade-jobs.js y envoy-jobs.js)
   }
   if (grid.spears?.length && tick % 50 === 0) grid.spears = grid.spears.filter(s => tick < s.until);

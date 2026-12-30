@@ -17,7 +17,7 @@ import { hooks } from './mad.js';
 import { SPECIES } from '../data/species.js';
 import { foeHitting } from '../ai/struck.js?v=728';
 import { mindOf } from '../ai/mind.js';
-import { BIG, hadEnough, rammed } from './ship-defense.js?v=728';
+import { BIG, hadEnough, manned, rammed } from './ship-defense.js?v=728';
 
 const HALF = { kraken: [1.5, 1.1], shark: [1.1, 0.5], orca: [1.7, 0.75], whale: [3.2, 1.3], polar: [0.8, 0.45], seal: [0.7, 0.35], turtle: [0.6, 0.45], caiman: [0.9, 0.4], seaotter: [0.4, 0.3], penguin: [0.25, 0.25], raft: [0.8, 0.6], umiak: [1, 0.55], boat: [1.1, 0.6], cargo: [2, 1.5], whaler: [2.5, 1.6] };   // medio largo y medio ancho, en casillas (los barcos grandes, más altos: el casco sube, y el que nada más abajo lo tapaba)
 const SELF = { atomo: [2.3, 0.9], coloso: [1.9, 0.9], sobek: [1.8, 0.7], socavon: [0.95, 0.65], encono: [0.95, 0.65], raigon: [0.95, 0.65], amasijo: [0.95, 0.65], engendro: [0.95, 0.65], lobizon: [0.7, 0.5], aracne: [0.95, 0.6] }, HIT = { socavon: 75, encono: 75, raigon: 75, amasijo: 75, engendro: 70, lobizon: 50, aracne: 45, coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
@@ -103,14 +103,14 @@ export function seaHunt(ctx, e, job, M, hot, clear) {
   const S = job.sea, boat = S.k === 'boat', big = S.k === 'giant', c = boat || big ? null : w.get(S.id, 'Critter'), bt = boat ? w.get(S.id, 'Boat') : null, q = boat || big ? w.get(S.id, 'Position') : c;
   if (big ? !q || !w.has(S.id, 'Health') || w.has(S.id, 'Carcass') : boat ? !bt || !q || bt.ashore : !c || !inSea(c)) return quit(job, M, tick, 300);
   if (!(big ? wet : seaWetAt)(grid, q.x, q.y) || ++S.t > (S.n ? 420 : 260)) return quit(job, M, tick, 900);
-  if (boat && BIG.has(bt.kind) && hadEnough(w, S.id, e, mindOf(w, e).bold, hot)) { bt.def.gone = true; bt.def.at = Math.min(bt.def.at, tick - 60); count(grid, 'mutanteSueltaBarco'); job.hunted = ENOUGH + 1; floatText(p.x, p.y - 2.2, '¡Lo suelta!', '#cfe8ff'); return quit(job, M, tick, 0.8 * TPD); }   // le dolió: no vale la pena
+  if (boat && manned(bt) && hadEnough(w, S.id, e, mindOf(w, e).bold, hot)) { bt.def.gone = true; bt.def.at = Math.min(bt.def.at, tick - 60); count(grid, 'mutanteSueltaBarco'); job.hunted = ENOUGH + 1; floatText(p.x, p.y - 2.2, '¡Lo suelta!', '#cfe8ff'); return quit(job, M, tick, 0.8 * TPD); }   // le dolió: no vale la pena
   const kind = big ? kindOf(w, S.id) : boat ? bt.kind : c.k, u = touch(p, q, mine(w, e), big ? SELF[kind] ?? [0.7, 0.45] : sized(kind, c?.sz ?? 1), c?.hx ?? 1), hitting = job.next != null && u < 1.75;
   job.label = S.id === bk ? `Se defiende de ${w.has(S.id, 'Person') ? 'una persona' : aName(kind)}` : boat ? BIG.has(kind) ? 'Va contra un barco' : 'Va contra un bote' : `Ataca a ${aName(kind)}`;
   if (u > 1.3 && !hitting) { job.next = null; if (tick % 10 === 0 && !clear(grid, p, q)) return quit(job, M, tick, 300); return { x: q.x, y: q.y }; }
   if (Math.abs(q.x - p.x) > 0.15) p.face = q.x > p.x ? 1 : -1;
   job.next ??= tick + 10; if (tick < job.next) return 'hold';
   job.hitAt = tick; job.next = tick + 26; S.n++; S.t = 0; for (let k = 0; k < 3; k++) burst(q.x + (rng() - 0.5) * 1.4, q.y + (rng() - 0.5) * 0.6, 'splash', rng);
-  if (boat) { ram(ctx, e, S, bt, q, id); if (S.n >= 3 || bt.kind === 'umiak' && S.n >= 2) quit(job, M, tick, 0.4 * TPD); return 'hold'; }
+  if (boat) { ram(ctx, e, S, bt, q, id); if (S.n >= 3 || bt.kind === 'umiak' && !bt.war && S.n >= 2) quit(job, M, tick, 0.4 * TPD); return 'hold'; }
   if (big) { slam(ctx, e, S.id, id); if (S.n >= (S.id === bk ? 14 : 8)) quit(job, M, tick, 900); return 'hold'; }
   count(grid, 'mutanteMar'); if (hurtF(w, c, HIT[id] ?? 90, CAUSE[id] ?? id)) { quit(job, M, tick, 0); return 'hold'; }
   attacked(c, p.x, p.y, tick, id); if (TURNS.has(c.k)) hooks.struck?.(w, tick, c, e, 0.4); spooked(grid, c, p, id, tick, true); bites(ctx, e, c, p);
@@ -129,9 +129,9 @@ function slam(ctx, e, o, id) {
   H.hp -= ((HIT[id] ?? 90) + H.max * (SPECIES[kindOf(w, o)]?.mutant ? 0.06 : 0.2)) * (0.8 + rng() * 0.4); H.cause = CAUSE[id] ?? id; if (b) { b.asleep = false; b.nextThink = tick; b.reel = tick; } if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.3);
 }
 function ram(ctx, e, S, bt, q, id) {
-  const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), over = bt.kind === 'umiak' && bt.crew != null && (S.n >= 2 || rng() < 0.35);
+  const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), over = bt.kind === 'umiak' && bt.crew != null && (bt.war ? S.n >= 3 || rng() < 0.2 : S.n >= 2 || rng() < 0.35);
   if (bt.crew != null && bt.kind !== 'cargo' && bt.kind !== 'whaler') { bt.hit = { at: tick, how: over ? 'over' : 'bump', from: [p.x, p.y], by: id }; bt.shark = null; if (over) S.n = 9; }
-  if (BIG.has(bt.kind)) rammed(w, grid, S.id, e, tick, rng, CAUSE[id] ?? id);
+  if (manned(bt)) rammed(w, grid, S.id, e, tick, rng, CAUSE[id] ?? id);
   for (let k = 0; k < 2; k++) burst(q.x + (rng() - 0.5), q.y - 0.3, 'wood', rng); floatText(q.x, q.y - 1.2, over ? '¡Le dio vuelta el bote!' : '¡CRAC!', '#ffb0a0'); count(grid, over ? 'mutanteVuelcaBote' : 'mutanteBote');
   const x = q.x + Math.sign(q.x - p.x || 1) * 0.35, y = q.y + (q.y - p.y) * 0.1; if (seaWetAt(grid, x, y)) { q.x = x; q.y = y; }   // lo corre del golpe
 }
