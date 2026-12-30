@@ -56,7 +56,9 @@ export function struckBy(w, by, to, tick) {
 }
 
 export const homing = M => !!M && /^(back|return|sailback)$/.test(M.phase);     // ya se vuelve
-const armedForWar = (w, e, b) => w.has(e, 'Soldier') || b?.march?.what === 'raid' || ['Raid', 'Brawl', 'Frenzy'].includes(b?.job?.type);
+const ATTACKS = new Set(['Raid', 'Brawl', 'Frenzy', 'Defend', 'Succor', 'Capture', 'WalkFree']);
+// Entre razas viven pegados. El guerrero que recorre su propia frontera, junta palos o planta su árbol no vino a atacar a nadie; el preso que se escapa, sí cuenta.
+const armedForWar = (w, e, b) => (b?.march?.what === 'raid' && !['arm', 'build', 'muster'].includes(b.march.phase)) || ATTACKS.has(b?.job?.type);
 export function invaders(w0, grid, village, tick) {
   if (!village?.center) return [];
   const w = w0.real ?? w0, c = village._invaders;
@@ -71,7 +73,7 @@ export function invaders(w0, grid, village, tick) {
     }
     if (!warWith(village, vid) || yielded(w, e, tick)) continue;
     const h = w.get(e, 'Health'), b = w.get(e, 'Brain');
-    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy || homing(b?.march)) continue;   // un civil malherido ya no es amenaza
+    if ((!w.has(e, 'Soldier') && h.hp < h.max * 0.35) || b?.job?.type === 'Caravan' || b?.envoy || b?.captive || b?.asleep || homing(b?.march)) continue;   // un civil malherido ya no es amenaza, ni el que está atado o durmiendo
     if ((village.race || w.get(e, 'Person').race) && !armedForWar(w, e, b)) continue;   // entre razas, el que anda juntando bayas cerca de la frontera no vino a atacar a nadie
     if (inTown(grid, village, at(w, e), spotted(village, e, tick) ? 6 : 0)) add(e);   // al que ya vio venir el guardia de la frontera (watch.js) no hace falta esperarlo
   }
@@ -153,6 +155,7 @@ export function repelScore(ctx, e, o) {
   const folk = [...w.query('Person', 'Health', 'Position', 'Brain')].filter(q => townOf(w, q) === (village.id ?? 0)), brave = heart(w, e, folk.filter(o => !w.get(o, 'Brain').asleep && far(at(w, o), p) < 9));
   for (const x of L) {
     const q = at(w, x), d = far(p, q); if (d > (x === now ? 16 : 11) || tick < (b.unreach?.x === x ? b.unreach.until : 0)) continue;
+    if (w.get(x, 'Brain').job?.type === 'WalkFree' && w.get(e, 'Brain').struck?.by !== x) continue;   // un preso que se escapa va para su casa, no ataca: de eso se ocupan los guardias
     let hurt = null, love = 0.45 + 0.2 * m.social;                        // si no lastimó a nadie: es su pueblo igual
     for (const v of folk) { const s = w.get(v, 'Brain').struck; if (s?.by === x && tick - s.at < FRESH) { const c = care(w, e, v); if (c > love) { love = c; hurt = v; } } }
     let ours = might(w, e), theirs = 0;
@@ -160,8 +163,10 @@ export function repelScore(ctx, e, o) {
       const vb = w.get(v, 'Brain'), k = ['Defend', 'Repel'].includes(vb.job?.type) && far(at(w, v), q) < 9 ? 0.8 : !vb.asleep && !vb.inside && lifeStage(w, v) !== 'young' && far(at(w, v), p) < 7 ? 0.35 : 0;
       if (k) ours += might(w, v) * k;
     }
+    let near = 0; for (const y of L) if (far(at(w, y), q) < 5) near++;
+    const on = folk.filter(v => v !== e && w.get(v, 'Brain').job?.foe === x && ['Defend', 'Repel'].includes(w.get(v, 'Brain').job.type)).length, spare = Math.max(0, on - 2 - near);   // ya son varios contra ese: siente que no hace falta
     for (const y of L) if (far(at(w, y), q) < 5) theirs += might(w, y) * (1 + 0.6 * dread(w, e, y));
-    const want = love * (0.6 + 0.9 * m.bold) - 0.6 * Math.min(2.2, theirs / ours) + (x === now ? 0.2 : 0) + 0.2 * brave - (hates(w, e, x) ? -0.25 : 0) - d * 0.01;
+    const want = love * (0.6 + 0.9 * m.bold) - 0.6 * Math.min(2.2, theirs / ours) + (x === now ? 0.2 : 0) - (hurt == null ? 0.15 : 0.05) * spare + 0.2 * brave - (hates(w, e, x) ? -0.25 : 0) - d * 0.01;
     if (want > best) { best = want; foe = x; who = hurt; }
   }
   if (best < 0.25) return 0;
