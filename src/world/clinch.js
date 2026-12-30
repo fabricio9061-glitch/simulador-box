@@ -10,8 +10,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { armKind } from './melee.js?v=712';
-import { forceOf } from './mettle.js?v=712';
+import { armKind } from './melee.js?v=713';
+import { forceOf } from './mettle.js?v=713';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
