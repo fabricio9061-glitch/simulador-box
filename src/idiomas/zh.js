@@ -9045,7 +9045,7 @@ export default {
   'Haciendo un anzuelo de hueso con un hilo de cuero': '正用骨头做鱼钩，配皮线',
   'Ahuecando una piedra para hacer una lámpara de grasa': '正在凿石头做脂肪灯',
   'Ahuecando un hueso grande para hacer una lámpara de grasa': '正在挖大骨头做脂肪灯',
-  'Cámara, seguir, resumen, olores, carteles, nombres, shaders e interfaz mínima': '镜头、跟随、概览、气味、标记、名字、光影和极简界面',
+  'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima': '镜头、跟随、历史、气味、标记、名字、光影和极简界面',
   'Seguir de cerca': '跟随',
   'Siguiendo': '跟随中',
   'Seguirlo con la cámara (G)': '用镜头跟随（G）',

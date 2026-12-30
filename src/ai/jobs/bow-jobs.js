@@ -14,9 +14,9 @@ import { guardHit } from '../../world/shield.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf, aName } from '../mind.js';
 import { shootable, arrowed } from '../stand.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=686';
-import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=686';
-import { humOf, tally } from '../../world/brawl.js?v=686';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=688';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=688';
+import { humOf, tally } from '../../world/brawl.js?v=688';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);

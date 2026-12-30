@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v686. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v687. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -357,7 +357,6 @@ Todo se probó en la nube, sin placa de video, con pantallas simuladas. Nada de 
 - La guardia de noche y la frontera (v437): si le gusta cómo se ve y si ahora entran menos animales. Probado en 2026, 11 y 777: tres días seguidos con dos pueblos de 14 (de noche hay un guerrero despierto entre el 83 % y el 100 % del tiempo; antes, entre el 19 % y el 20 %), lobos y osos puestos a propósito en la frontera (casi todos se van sin pelear) y un ataque enemigo de noche. Falta: pueblos con muchos guerreros y muralla, un año entero (que dormir de día no los atrase con la comida) y un celular de verdad. Un guerrero enfermo no hace guardia: si es el único, esa noche no cuida nadie.
 - Los guardias contra gente de otra aldea (v411): si ahora le parece que defienden bien. Probado en 2026, 11 y 777 con ataques armados a propósito: guerra con y sin guardias, guardias engripados o cansados, visita en paz y uno que viene a pegar sin guerra. Si los atacantes son más, todavía pueden ganar y saquear. Falta: una guerra que empiece sola en una partida larga, aldeas grandes con muralla y un celular de verdad.
 - Los guardias de un pueblo hermano (v451): si le gusta que se avisen con humo. Probado en 2026, 11 y 777 con la guerra armada a propósito y los pueblos a unas 50 casillas. Falta: verlo en una guerra que empiece sola, con más de dos pueblos hermanos, y con uno en otra isla (hoy solo van a pie; si no hay camino, se quedan).
-- El dibujo de los huevos de pez en el Resumen (v406): si le gusta. Se miró en PC y en celular simulado; los dibujos de todas las demás tarjetas de fauna están.
 - La nieve completa al abrir (v400): si ya no la ve aparecer de a pedazos, sobre todo en el celular. Probado en 2026, 11 y 777: el primer cuadro ya la tiene entera, y tarda de 0,1 a 0,3 segundos en la nube.
 - La ficha de los reinos (v378): si se entiende y si le falta algo. Se probó con cuatro reinos, 3 días en las semillas 2026, 11 y 777, en PC y en celular simulado, y guardando y abriendo la partida. La guerra, la alianza, el permiso y el encargo se armaron a mano; las caravanas salieron solas. Sin ver: una rebelión en la ficha, muchos reinos juntos (más de cuatro) y un celular de verdad.
 - Los corrales (v382): si le gusta la forma y hasta dónde se corre la zona (si el corral queda lejos, la zona se estira como un brazo hasta él). Probado en las semillas 2026, 11 y 777, con corrales nuevos, uno hecho por los aldeanos solos y partidas de antes, de 2 a 3 días. Falta: un pueblo con muralla alrededor de un corral nuevo, dos reinos que se disputen el lugar de uno, un año entero y un celular de verdad.
