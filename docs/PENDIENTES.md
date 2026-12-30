@@ -1,18 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v666. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v667. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas»), a medias en la rama `claude/project-thread-inugk2` (sale de la v664, sin número nuevo ni publicar).** Uno por versión, en este orden: pulpo, cocodrilo, araña, lobo, murciélago, persona. Todos atacan a cualquiera, también a los suyos. Lo ofrecido: cocodrilo, monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande y en dos patas; murciélago enorme; persona gigante y deforme. **Solo se empezó el pulpo.**
-  - **Pulpo, el Kraken: escrito.** Sigue siendo una criatura chica (Critter, `c.k = 'kraken'`) y todo lo suyo va en `c.kr`. Mente en `src/world/kraken.js`, cuerpo en `src/render/kraken-body.js` (hundido desde arriba, busto de frente al salir, y los brazos que trabajan encima de todo), datos en `src/data/kraken.js`, mutar y volver en `swell` y `ebb` de `src/world/mutagen.js`. Se prueba con `node herramientas/kraken.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
-  - **Visto andar (semilla 11):** muta y crece, brama, hunde un bote y un ballenero vacíos, y puesto en tierra vuelve solo al mar.
-  - **Falla:** `PARTE=guardar`: después de guardar y abrir, la prueba no encuentra al Kraken por su número. No se sabe si es la prueba o el guardado: hay que resolverlo antes de publicar.
-  - **Falla la prueba, no se sabe del juego:** `BARCO=umiak` se corta en `bearBy` (`ice-boat-jobs.js`) porque el viaje armado a mano no tiene todos sus datos. En los otros botes la gente puesta a mano se bajó antes, así que **todavía no se vio caer a nadie al agua**.
-  - **Sin mirar:** los brazos del abrazo, retocados para que no tapen la cara ni el bote; la fila `octopus` de cada tabla ya tiene al lado la de `kraken`.
-  - **Sin probar:** `costa` (agarrar gente, romper casas y muelles, tirar piedras), `vida` (2 o 3 días, su lugar, el hambre), `vuelve`, `zombie`, `muerto`, partidas viejas, `revisar.mjs`.
-  - **Falta hacer:** el simulador de peleas (`arena*.js`), la voz (`src/audio`), el retrato y el ícono, que el tiburón le huya, importar `src/data/kraken.js` (hoy no lo carga nadie: sin eso los animales no le temen y la causa de muerte no tiene nombre), y el registro (README, ARTE, ARQUITECTURA, REGLAS).
-  - Los otros cinco: nada hecho. Buscar antes en la web cómo es cada animal.
+- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v667**), cocodrilo, araña del tamaño de una vaca con telas, lobo más grande en dos patas, murciélago enorme, persona gigante y deforme. Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
+
+- **El Kraken (v667), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; una casa de la costa que se caiga entera por sus piedras (se vio que las golpea); un barco de carga con comercio de verdad que se cruce con él (los cuatro barcos se hundieron en escenas armadas a mano); y más de 2 días seguidos con uno suelto. Los números (`ARM`, `HURL`, `WILD` en `src/world/kraken.js`) son nuestros. Se repite con `node herramientas/kraken.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
 
 - **La Divinidad en las peleas (v665), publicada; lo que no se probó:** un celular de verdad (sí con pantalla de celular), un ejército de miles con la peste o los zombies, y los poderes en los campos que no son la pradera. Se repite con `node herramientas/pelea-divina.mjs [carpeta] [poder,poder] [antes|durante|despues]`; las tres fases andan a la vez en tres procesos.
 
@@ -38,8 +32,8 @@
 
 - **El Atomosaurio en dos patas y los mutantes que nadan (v666), publicado; lo que no se probó:** un celular de verdad; que se crucen con botes, tiburones u orcas (no los atacan ni los esquivan); y más de 2 días seguidos con uno suelto. Cada cuánto se meten solos al mar (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
 
-- **Mutágeno: lo que sigue.** El Coloso (gorila) y el Atomosaurio (lagartija) están hechos, los dos agresivos (v657).
-  1. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
+- **Mutágeno: lo que sigue.** El Coloso (gorila), el Atomosaurio (lagartija) y el Kraken (pulpo) están hechos, los tres agresivos.
+  1. **Los otros cinco** ya están aprobados: van arriba, en «Los seis mutantes nuevos». A los que no pueden mutar, el Mutágeno los tiene que enfermar (pedido del 30 dic, otro hilo).
   2. **Lo que no se probó:** un celular de verdad; de oído, los rugidos y el aliento; más de 2 días seguidos con uno suelto. Los números (cuánto les dura la furia, cuánto pegan, cada cuánto salen a destruir: `WILD`, `KIND` y `raidAt` en `src/ai/mutant-mind.js`) son nuestros: que el dueño diga si destruyen de más o de menos. Dos mutantes que se cruzan también se pelean, y uno puede matar al otro.
 
 - **Pedidos a los pueblos (v603), publicado; lo que falta mirar.** Un celular de verdad, y que el dueño diga si los pesos (`weigh`) y lo que cuenta como cumplir (`KEPT`) le parecen bien. La siembra y la piedra se midieron en un pueblo tranquilo y con casas (isla 11, sin leones, lobos ni osos, `medir-pedidos.mjs preparar 11 3 10 base.json tranquilo`): a cada pedido dijeron que sí 4 de 9; cumplieron 3 con la siembra y los 4 con la piedra (14 piedras en medio día; sin pedir, ninguna). Lo de antes era por los leones. Con todo el campo ya sembrado, pedir que siembren casi no cambia nada.
