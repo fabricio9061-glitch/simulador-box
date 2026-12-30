@@ -4,7 +4,7 @@
 import { pix } from './card-bits.js?v=743';
 import { tr } from '../core/lang.js?v=743';
 
-const GAP = 4, SIDE = 34, FONT = '500 12.5px Inter,sans-serif', TITLE = '600 11.5px Inter,sans-serif';   // SIDE: bordes, dibujo y su espacio (index.html, .crow)
+const GAP = 4, SIDE = 32, FONT = '500 12.5px Inter,sans-serif', TITLE = '600 11.5px Inter,sans-serif';   // SIDE: bordes, dibujo y su espacio (index.html, .crow)
 let pen = null; const seen = new Map();
 function wide(text, font) {
   const k = font + text; if (seen.has(k)) return seen.get(k);

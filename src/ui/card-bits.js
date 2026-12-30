@@ -9,7 +9,7 @@ import { GOODS } from '../data/harvest.js';
 
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
-// Un dibujo de 18 puntos: el nombre de uno de ui/icons-card.js o la dirección de una imagen.
+// Un dibujo de 16 puntos: el nombre de uno de ui/icons-card.js o la dirección de una imagen.
 export const pix = (n, tint) => { const u = n?.startsWith?.('data:') ? n : cardIcon(n, tint); return u ? `<img class="pix" src="${u}" alt="">` : ''; };
 
 // Un título chico adentro de una sección.

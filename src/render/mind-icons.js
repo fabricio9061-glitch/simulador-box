@@ -1,20 +1,9 @@
 // Los dibujos de los carteles del animal elegido (render/mind-overlay.js): lo que recuerda, lo que lo asusta, lo que ve, oye y huele.
-// 16x16 puntos, y en el mapa van a un punto por píxel. Luz arriba a la izquierda, cada material con su escala de seis tonos, y el borde
-// es el color que toca, oscurecido (nunca negro): se pone solo.
+// 16x16 puntos, y en el mapa van a un punto por píxel. Los colores y las formas que se repiten: icon-kit.js.
 // Uno nuevo: en ART, una función que dice para el punto (x, y) qué escala y qué tono lleva (o nada).
-import { hueShadeHex } from './pixel-light.js?v=743';
+import { RED, GOLD, PAPER, BONE, MEAT, LEAF, WOOD, WATER, HONEY, PINK, BERRY, SKIN, NOSE, SMELL, SOUND, BUG, IRON, STRAW, ell, seg, bakeIcon } from './icon-kit.js?v=743';
 
-const N = 16, hx = s => s.split(' ').map(c => '#' + c), { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
-const RED = hx('6a1e2c 98283a c83c3a e65a44 f68c62 ffc79c'), GOLD = hx('7a4a24 b0742a d8982e f0bc42 fad968 fff2b0'), PAPER = hx('77809a a3aec4 cdd6e0 e8ecec f8faf4 ffffff');
-const BONE = hx('8a7458 b89e78 dcc8a0 efe2c2 faf3de ffffff'), MEAT = hx('5e2020 8a2f28 b44a34 d26a46 e8925e f8c08c'), LEAF = hx('1f5236 34743a 4f963f 74b84a a0d666 d6f2a0');
-const WOOD = hx('45291f 684030 8c5c3c b08050 cea46c e8ca96'), WATER = hx('1c4a80 2868ac 3c8cd0 62b2ea 9ad8f8 e4f8ff'), HONEY = hx('8a4414 b8641a de8a22 f4ae38 ffd062 fff0b0');
-const PINK = hx('7e2c56 ae4674 d8688e f090aa fcbcc8 ffe6e6'), BERRY = hx('4a1440 761c50 a62a5c cc406e ea6c8c ffb4c0'), SKIN = hx('7a3c34 a85a46 cc8260 e6a67e f6c8a0 ffe6c8'), NOSE = hx('17121c 2a222e 42363e 62525a 9a8a92 e4dce4');
-const SMELL = hx('4e3a82 6e56a8 9478cc b89ce8 d6c0fa f2e8ff'), SOUND = hx('2c5a86 4482b4 68aad8 94ccee c4e6fa f0faff'), BUG = hx('3a2418 5e3a1e 885a26 b48034 d8a84c f4d68a');
-
-const IRON = hx('2e3a50 56657e 8898ac b4c2d0 dce6ec ffffff'), STRAW = hx('6e4a34 987048 c49a66 e2c08a f2dcae fff4d4');
-
-const ell = (x, y, cx, cy, rx, ry = rx) => { const u = (x - cx) / rx, v = (y - cy) / ry, d = hypot(u, v); return d < 1 ? 3 - u * 1.2 - v * 1.5 - (d > 0.8 ? 0.3 : 0) : null; };
-const seg = (x, y, a, b, c, d) => { const L = (c - a) ** 2 + (d - b) ** 2, t = min(1, max(0, ((x - a) * (c - a) + (y - b) * (d - b)) / L)); return [hypot(x - a - t * (c - a), y - b - t * (d - b)), t, ((x - a) * (d - b) - (y - b) * (c - a)) / sqrt(L)]; };
+const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 // Una gota: la miel y el agua.
 const drop = (x, y, pal) => { const u = x - 8, w = y < 9.6 ? max(0, (y - 1) / 8.6) ** 1.2 * 4.9 : sqrt(max(0, 24 - (y - 9.6) ** 2)); if (y < 1 || abs(u) > w || w < 0.5) return null;
   if (hypot((u + 2) * 1.2, (y - 9.4) * 0.62) < 1.1) return [pal, 5]; return [pal, 3 - u * 0.32 - (y - 9) * 0.16 - (u > w - 1.2 ? 0.7 : 0)]; };
@@ -109,14 +98,10 @@ const ART = {
 
 const canvases = new Map();
 export function mindIcon(name) {
-  if (canvases.has(name)) return canvases.get(name);
-  const c = document.createElement('canvas'), g = c.getContext('2d'), at = ART[name] ?? ART.danger, px = []; c.width = c.height = N;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const r = at(i + 0.5, j + 0.5); px.push(r ? r[0][min(5, max(0, Math.round(r[1])))] : null); }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const near = (a, b) => (a >= 0 && b >= 0 && a < N && b < N ? px[b * N + a] : null), own = px[j * N + i], by = own ?? near(i, j + 1) ?? near(i + 1, j) ?? near(i - 1, j) ?? near(i, j - 1);
-    if (by) { g.fillStyle = own ?? hueShadeHex(by, 0.4); g.fillRect(i, j, 1, 1); }
-  }
-  canvases.set(name, c);
-  return c;
+  if (!canvases.has(name)) canvases.set(name, bakeIcon(ART[name] ?? ART.danger));
+  return canvases.get(name);
 }
+// El mismo dibujo con su color cambiado (carne ahumada, pescado seco, una fruta cualquiera).
+const DYE = { fruit: RED, meat: MEAT, fish: WATER };
+export const tintedIcon = (name, to) => bakeIcon(ART[name], DYE[name], to);
 export const MIND_ICONS = Object.keys(ART);
