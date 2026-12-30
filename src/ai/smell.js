@@ -11,7 +11,7 @@
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=704';
+import { cada } from '../data/snake-kinds.js?v=705';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
@@ -28,7 +28,7 @@ import { samePride } from './pride.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
 export const NOSE = { camazotz: 14, dragon: 9,
-  dog: 14, cat: 8, meerkat: 8, ratel: 13, otter: 11, aardvark: 15, bear: 14, wolf: 13, lion: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, moose: 13, gorilla: 6, sobek: 13, engendro: 4, lobizon: 16, aracne: 3, atomo: 9, coloso: 14, bigfoot: 13, goat: 7, snake: 6, ...cada(6), rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
+  dog: 14, cat: 8, meerkat: 8, ratel: 13, otter: 11, aardvark: 15, bear: 14, wolf: 13, lion: 13, boar: 11, fox: 11, pig: 9, cerdoli: 10, deer: 9, moose: 13, gorilla: 6, sobek: 13, socavon: 5, engendro: 4, lobizon: 16, aracne: 3, atomo: 9, coloso: 14, bigfoot: 13, goat: 7, snake: 6, ...cada(6), rabbit: 6, mouse: 6, cow: 6, elephant: 18, sheep: 6, chicken: 1.5, human: 2.5,
   parrot: 1, toucan: 1.2, sloth: 3, seal: 7, seaotter: 4, kraken: 0.2, octopus: 0.6, urchin: 0.3, coral: 0.3, clam: 0.3, penguin: 6, polar: 9, anteater: 10, jaguar: 8, caiman: 6, monkey: 3, scorpion: 1, chameleon: 0.6, lizard: 0.4, hedgehog: 2.5, mole: 1, crab: 3, turtle: 2.5, tortoise: 4, bat: 2, duck: 1.5, frog: 1.2, heron: 1.2, owl: 1, eagle: 1, swallow: 1, vulture: 18, whale: 0.1, orca: 0.1,
 };
 const ONLY = { vulture: [CARRION, SMOKE] };                              // el buitre: la carroña (y el humo)

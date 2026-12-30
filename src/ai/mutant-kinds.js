@@ -5,8 +5,9 @@
 // light: no pesa como un gigante, y no voltea árboles ni hace temblar el suelo al andar.
 // foot: medio largo y medio ancho de lo que apoya: ahí abajo no queda ni un hormiguero ni una madriguera (world/trampled.js); si falta, 1,3 por 0,9.
 // front: true si a los costados y atrás no ve: al que tiene ahí no lo nota hasta que le pega.
+// quake: true si casi no ve y siente los pasos: al que está quieto, lejos, no lo nota.
 // near: true si le gusta tener árboles cerca de su lugar.
-import { snareSpot } from '../world/snares.js?v=704';
+import { snareSpot } from '../world/snares.js?v=705';
 export const KIND = {
   coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90, does: 'Le pega a', wreck: 'Rampage', news: 'Un coloso furioso rompe', cries: ['¡Uogh!', '¡GRUOOOGH!', '¡GRUOOOGH!'], near: true,
     act: (t, dir) => (dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot') },
@@ -14,6 +15,8 @@ export const KIND = {
   lobizon: { cause: 'lobizon', reach: [0.35, 1.5], tall: 0.95, foot: [0.8, 0.5], wind: 7, rest: 18, hit: 70, does: 'Destroza a', wreck: 'Rampage', near: true, light: true, news: 'El lobizón, enfurecido, rompe', cries: ['¡Auu!', '¡Grrrauu!', '¡GRRRAAAAU!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'guard' : 'writhe') },
   engendro: { cause: 'engendro', reach: [0.7, 2.3], tall: 1.1, foot: [1, 0.6], wind: 11, rest: 24, hit: 85, does: 'Aplasta a', wreck: 'Rampage', near: true, light: true, front: true, news: 'Un engendro furioso rompe', cries: ['¡Aaah!', '¡Graaah!', '¡GRAAAOOOH!'],
+    act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
+  socavon: { cause: 'socavón', reach: [0.75, 2.2], tall: 1.1, foot: [1.2, 0.7], wind: 12, rest: 27, hit: 90, does: 'Aplasta a', wreck: 'SocSink', near: true, quake: true, news: 'Un socavón hunde', cries: ['¡Aaay!', '¡Crrrk!', '¡BRRRRUUUM!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
   aracne: { cause: 'aracne', reach: [0.5, 1.9], tall: 1.05, foot: [1.2, 0.7], wind: 8, rest: 22, hit: 60, does: 'Muerde a', wreck: 'Rampage', near: true, light: true, site: (grid, x, y, rng) => !!snareSpot(grid, x + 0.5, y + 0.5, 7, rng), news: 'Aracne, enfurecida, rompe', cries: ['¡Tsk!', '¡Kssss!', '¡KRRRSSSSS!'],
     act: (t, dir) => (dir > 0 && (t % 43 > 30 || t > 146) ? 'threat' : 'writhe') },

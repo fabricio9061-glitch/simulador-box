@@ -10,7 +10,7 @@
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=704';
+import { cada } from '../data/snake-kinds.js?v=705';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -24,7 +24,7 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=704';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=705';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
@@ -91,7 +91,7 @@ export function lift(w, grid, o) {
   yelp(w, o, p);
 }
 // Lo que dice al sentirse en el aire (se oye, no se escribe).
-const CRY = { camazotz: '¡SKRIII!', engendro: '¡GRAAAH!', lobizon: '¡GRRRAAU!', aracne: '¡KRRRSSS!', sobek: '¡GRRROOOM!', atomo: '¡SKRAAARK!', bigfoot: '¡GRUAAA!', coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh!', dog: '¡Guau!', cat: '¡Miau!', meerkat: '¡Uac, uac!', ratel: '¡Jrrrrak!', otter: '¡Fiii!', aardvark: '¡Mmmrrr!', cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', moose: '¡Bruuf!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', ...cada('¡Sss!'), snake: '¡Sss!', human: '¡Ay!',
+const CRY = { camazotz: '¡SKRIII!', socavon: '¡BRRRUM!', engendro: '¡GRAAAH!', lobizon: '¡GRRRAAU!', aracne: '¡KRRRSSS!', sobek: '¡GRRROOOM!', atomo: '¡SKRAAARK!', bigfoot: '¡GRUAAA!', coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh!', dog: '¡Guau!', cat: '¡Miau!', meerkat: '¡Uac, uac!', ratel: '¡Jrrrrak!', otter: '¡Fiii!', aardvark: '¡Mmmrrr!', cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', moose: '¡Bruuf!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', ...cada('¡Sss!'), snake: '¡Sss!', human: '¡Ay!',
   seaotter: '¡Uiii!', seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', scorpion: '¡Tsss!', chameleon: '¡Jjjj!', lizard: '¡Tss!', hedgehog: '¡Fff!', mole: '¡Iic!', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!', orca: '¡Iiii!' };
 export function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
 

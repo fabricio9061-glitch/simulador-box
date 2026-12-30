@@ -11,15 +11,15 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=704';
-import { vigor } from '../world/mutant-kid.js?v=704';
+import { vigor } from '../world/mutant-kid.js?v=705';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=705';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=704';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=705';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
@@ -27,7 +27,7 @@ import { kindred } from '../data/cerdoli.js';
 // Cómo se defiende cada uno: daño por golpe (en vida: un lobo tiene 80), qué le hace al que lo ataca (did) y cuánto lo
 // ayudan los suyos (ally: la chance de que cada uno de los que están cerca se meta). male: el macho pega más fuerte. spur: el macho da justo más seguido (world/mettle.js).
 export const DEFENSE = {
-  engendro: { hit: 95, did: 'me levantó ese puño enorme y me aplastó' }, lobizon: { hit: 70, did: 'me saltó encima y me abrió a zarpazos' }, aracne: { hit: 60, did: 'me clavó esos colmillos y me quiso envolver' }, sobek: { hit: 130, did: 'me agarró con esa boca y me hizo girar' }, atomo: { hit: 130, did: 'me agarró con esa bocaza' }, bigfoot: { hit: 40, did: 'me tiró de un manotazo' },
+  socavon: { hit: 95, did: 'salió de abajo de la tierra y me tiró por el aire' }, engendro: { hit: 95, did: 'me levantó ese puño enorme y me aplastó' }, lobizon: { hit: 70, did: 'me saltó encima y me abrió a zarpazos' }, aracne: { hit: 60, did: 'me clavó esos colmillos y me quiso envolver' }, sobek: { hit: 130, did: 'me agarró con esa boca y me hizo girar' }, atomo: { hit: 130, did: 'me agarró con esa bocaza' }, bigfoot: { hit: 40, did: 'me tiró de un manotazo' },
   coloso: { hit: 120, did: 'me revoleó de un manotazo' },
   gorilla: { hit: 18, did: 'me tiró un manotazo y me mordió', ally: 0.5, allyDid: 'se me vino encima toda la familia', male: 36, maleDid: 'me levantó por el aire y me mordió' },
   lion: { hit: 26, did: 'me dio un zarpazo', ally: 0.6 },
@@ -234,7 +234,7 @@ export function learnedThreat(w, e, o, tick) {
 }
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
-const HUGE = new Set(['sobek', 'aracne', 'lobizon', 'engendro', 'atomo', 'coloso', 'bigfoot', 'elephant', 'gorilla', 'cow', 'moose', 'bear', 'lion']);
+const HUGE = new Set(['sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'atomo', 'coloso', 'bigfoot', 'elephant', 'gorilla', 'cow', 'moose', 'bear', 'lion']);
 // Al chico que le pasa al lado y no la molesta casi nunca lo muerde: el veneno le cuesta días juntarlo y lo guarda para cazar o para el que la puede
 // aplastar. La víbora cornuda se refriega las escamas, que suenan como una sierra, y el otro se aparta. A la suricata que la rodea sí le tira.
 const SLIGHT = new Set(['chicken', 'rabbit', 'mouse', 'meerkat']);

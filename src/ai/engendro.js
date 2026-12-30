@@ -5,10 +5,9 @@
 // · Los costados casi no los ve: al que tiene atrás no lo nota hasta que le pega (front, en mutant-kinds.js).
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=704';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=705';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=704';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { cutTree } from '../world/trees.js';
@@ -17,18 +16,17 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=704';
-import { foeHitting } from './struck.js?v=704';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=704';
-import { afloat, inWater } from './mutant-swim.js?v=704';
-import { comeBack, townSees } from '../world/person-mutant.js?v=704';
+import { scare, thud } from './coloso.js?v=705';
+import { foeHitting } from './struck.js?v=705';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=705';
+import { inWater } from './mutant-swim.js?v=705';
+import { FOLK, wasText } from './folk-kit.js?v=705';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
 export const isEngendro = (w, e) => w.get(e, 'Species')?.id === 'engendro';
 const LOB = [3.4, 10], HEAR = 22, CLUB = 9, GAZE = 90, ACHE = 70;          // de cuánto a cuánto tira piedras; a cuánto se lo oye; cuántos golpes aguanta el árbol; cuánto mira la casa; cuánto le dura el dolor
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const all = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isEngendro(w, e) && !w.has(e, 'Carcass'));
 const keyOf = x => (x == null || typeof x === 'number' ? x : x.e), kindOf = (w, x) => w.get(x, 'Species')?.id ?? w.get(x, 'Critter')?.k;
 const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o)));
 const face = (w, e, x) => { const p = at(w, e); if (Math.abs(x - p.x) > 0.1) p.face = x > p.x ? 1 : -1; };
@@ -52,7 +50,7 @@ export function engendroScores(ctx, e, o) {
   if (job === 'EngClub') { o.EngClub = 9.2; return; }
   if (n.hunger < (job === 'EngFeed' ? 0.97 : wild ? 0.4 : 0.85) && (!o.Savage || n.hunger < 0.35 && by == null) && (job === 'EngFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EngFeed' || food(ctx, e)) { o.EngFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.Rampage > 1 || wild) return;
-  const H = b.mutant?.home; if (job === 'EngHome' || H && !b.asleep && clock.hour > 17.5 && !away && tick >= (M.homeAt ?? 0) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) { o.EngHome = 2.4; return; }
+  const H = b.mutant?.home; if (job === 'EngHome' || H && !b.asleep && clock.hour > 17.5 && !away && (M.miss ?? 0) >= 1 && tick >= (M.homeAt ?? 0) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) { o.EngHome = 2.4; return; }
   if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
   if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.95 ? 1.4 : 0);
 }
@@ -145,24 +143,14 @@ export const ENGENDRO_JOBS = {
       if (job.gaze === 20) { floatText(p.x, p.y - 4, '¿Mmmh?', '#f0c8b0'); count(grid, 'engendroCasa'); }
       return job.gaze < GAZE ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); M.homeAt = tick + Math.round((job.gaze >= GAZE ? 1.6 + rng() : 0.4) * TPD); if (job.gaze >= GAZE) { M.roar = true; if (job.hut != null && w.has(job.hut, 'Structure')) { M.house = job.hut; M.wild = Math.max(M.wild ?? 0, tick + 500); } } },
+    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); if (job.gaze >= GAZE) M.miss = 0; else M.homeAt = tick + Math.round(0.3 * TPD); if (job.gaze >= GAZE) { M.roar = true; if (job.hut != null && w.has(job.hut, 'Structure')) { M.house = job.hut; M.wild = Math.max(M.wild ?? 0, tick + 500); } } },
   },
 };
 
-// Cada tick (main.js). Devuelve los que volvieron a ser quienes eran: [{ e, name }].
-export function engendroSystem(w, grid, tick, rng, root) {
-  let out = null;
-  for (const e of all(w)) {
-    afloat(w, grid, e, tick); const b = w.get(e, 'Brain'), M = memoOf(b), H = w.get(e, 'Health');
-    if (tick % 20 === e % 20) townSees(w, e, tick);
-    if (b.morph) { const was = b.mutant, r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = 'first'; goWild(M, tick); } if (r?.back) { for (const k of ['club', 'acheAt', 'lobAt', 'homeAt', 'feedAt', 'clubAt', 'tree', 'aim']) delete M[k]; (out ??= []).push({ e, name: comeBack(w, grid, root, e, was) }); } M.hp = H.hp; continue; }
-    if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 3); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
-    M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    if (M.club > 0 && b.job?.hitAt === tick && --M.club <= 0) { const p = at(w, e); burst(p.x + (p.face ?? 1) * 2, p.y - 0.6, 'wood', rng); floatText(p.x + (p.face ?? 1) * 2, p.y - 1.6, '¡Crac!', '#f0d8a0'); M.clubAt = tick + 200; }   // de tanto pegar, se le partió
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && b.job?.type === 'MutantRest' && guardLair(w, grid, e, M, tick)) b.nextThink = tick;
-  }
-  return out;
-}
+FOLK.engendro = {
+  first: M => { M.roar = 'first'; }, forget: ['club', 'acheAt', 'lobAt', 'homeAt', 'feedAt', 'clubAt', 'tree', 'aim'],
+  step({ w, tick, rng }, e, M, b) { if (M.club > 0 && b.job?.hitAt === tick && --M.club <= 0) { const p = at(w, e); burst(p.x + (p.face ?? 1) * 2, p.y - 0.6, 'wood', rng); floatText(p.x + (p.face ?? 1) * 2, p.y - 1.6, '¡Crac!', '#f0d8a0'); M.clubAt = tick + 200; } },   // de tanto pegar, se le partió
+};
 
 export function engendroThought(w, e) {
   if (!isEngendro(w, e)) return null; const b = w.get(e, 'Brain'), j = b.job, n = b.mutant?.who?.name?.split(' ')[0] ?? '';
@@ -181,6 +169,6 @@ export function engendroThought(w, e) {
   if (b.asleep) return null; return n ? `${n}... ¿Qué era ${n}?` : 'Antes había voces. Ahora hay ruido.';
 }
 export function engendroText(w, e) {
-  if (!isEngendro(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b), W = b.mutant?.who;
-  return `Era ${W ? `${W.name}, ${W.young ? W.fem ? 'una nena' : 'un nene' : W.fem ? 'una mujer' : 'un hombre'} del pueblo` : 'una persona'}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le deformó el cuerpo y no reconoce a nadie, ni a los suyos. A veces vuelve a la casa donde vivía, y no sabe por qué.'}${M.club > 0 ? ' Lleva un árbol de garrote.' : ''}${kidText(b)}${(M.rage ?? 0) > 0.34 ? ' Está enfurecido.' : ''}`;
+  if (!isEngendro(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b);
+  return `${wasText(b)}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le deformó el cuerpo y no reconoce a nadie, ni a los suyos. A veces vuelve a la casa donde vivía, y no sabe por qué.'}${M.club > 0 ? ' Lleva un árbol de garrote.' : ''}${kidText(b)}${(M.rage ?? 0) > 0.34 ? ' Está enfurecido.' : ''}`;
 }

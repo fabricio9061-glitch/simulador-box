@@ -15,11 +15,11 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { RACES } from '../data/races.js?v=704';
-import { rise } from './powers.js?v=704';
-import { RANGE } from './bow.js?v=704';
-import { thud } from '../ai/coloso.js?v=704';
-import { scorch } from '../ai/atomo.js?v=704';
+import { rise } from './powers.js?v=705';
+import { RANGE } from './bow.js?v=705';
+import { thud } from '../ai/coloso.js?v=705';
+import { scorch } from '../ai/atomo.js?v=705';
+import { RACES } from '../data/races.js?v=705';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -220,6 +220,28 @@ function weave(ctx, f, foes, p, T) {
 }
 
 // El Lobizón: al que está a unos pasos le salta encima y lo voltea; de los que tenga alrededor cae sobre el que esté más metido entre los suyos.
+// El Socavón: se mete en la tierra, va por abajo adonde hay más juntos y sale de golpe: vuelan. Abajo no se le puede pegar. Con varios encima, golpea el suelo.
+const DIG = { near: 2.4, far: 13, every: 80, slam: 2.7 };
+function delve(ctx, f, foes, p, T) {
+  const { w, tick, rng, grid } = ctx, b = w.get(f.e, 'Brain'), job = b.job, D = f.dig, S = f.slam;
+  const out = (r, v, up) => { for (const o of ctx.crowd.within(p, r + 1, f.side)) { const q = T.at(w, o), d = T.gap(p, q); if (o.dead || d - o.a * 0.7 > r || (o.c?.z ?? 0) > 0.8) continue; T.strike(ctx, f, o, v * T.hide(f, o), 0.4); if (!o.dead && o.max < 420) toss(ctx, f, o, up, 0.07, T); } };
+  if (D) {
+    f.wx = f.wy = 0; const u = tick - D.at; if (u < 16) { job.act = 'dig'; job.sink = Math.max(0, (u - 5) / 11); if (u % 3 === 0) burst(p.x + rng() - 0.5, p.y + 0.2, 'soil', rng); return true; }
+    if (!D.up) {
+      b.inDen = true; f.under = true; job.phase = 'go'; job.sink = 1; if (!D.t.dead) { const q = T.at(w, D.t); D.x = q.x; D.y = q.y; } const dx = D.x - p.x, dy = D.y - p.y, d = Math.hypot(dx, dy), v = 0.12; if (u % 4 === 0) (grid.furrows ??= []).push({ x: p.x, y: p.y, r: 0.5, at: tick, s: (p.x * 73 | 0) & 63 });
+      if (d > v && u < 180) { p.x += dx / d * v; p.y += dy / d * v; return true; }
+      D.up = tick; b.inDen = false; f.under = false; job.phase = null; job.act = 'rise'; job.hitAt = tick; thud(grid, p.x, p.y, 3); (grid.furrows ??= []).push({ x: p.x, y: p.y, r: 1.1, at: tick, k: 'hole', s: tick & 63 }); for (let k = 0; k < 6; k++) burst(p.x + (rng() - 0.5) * 1.8, p.y, 'soil', rng); out(1.5, f.hit * 1.1, 0.26);
+    }
+    job.sink = Math.max(0, 1 - (tick - D.up) / 7); if (tick - D.up < 12) return true; f.dig = null; job.act = null; job.sink = 0; f.next = tick + 8; f.digAt = tick + DIG.every + Math.floor(rng() * 50); return true;
+  }
+  if (S) { f.wx = f.wy = 0; job.act = 'pound'; job.next = S + 13; if (tick === S + 13) { job.hitAt = tick; thud(grid, p.x, p.y, 4); (grid.furrows ??= []).push({ x: p.x, y: p.y, r: DIG.slam, at: tick, k: 'crack', s: tick & 63 }); out(DIG.slam, f.hit * 0.4, 0.13); } if (tick < S + 25) return true; f.slam = null; job.act = null; job.next = null; f.next = tick + 8; f.slamAt = tick + 95 + Math.floor(rng() * 50); return true; }
+  if (f.land >= 0 || f.stun > tick) return false;
+  if (tick >= (f.slamAt ??= tick + 30) && ctx.crowd.within(p, DIG.slam, f.side).filter(o => !o.dead && T.gap(p, T.at(w, o)) < DIG.slam).length > 2) { f.slam = tick; f.spot = null; return true; }
+  if (tick < (f.digAt ??= tick + 10) || ctx.A?.sea) return false;
+  let best = null, bs = 0; for (const o of ctx.crowd.within(p, DIG.far, f.side)) { if (o.dead || (o.c?.z ?? 0) > 0.8) continue; const q = T.at(w, o), d = T.gap(p, q); if (d < DIG.near) continue; let v = 2 - d * 0.05; for (const z of ctx.crowd.within(q, 1.2, f.side)) if (!z.dead) v++; if (v > bs) { bs = v; best = o; } }
+  if (!best) return false; const q = T.at(w, best); f.dig = { t: best, at: tick, x: q.x, y: q.y }; p.face = q.x > p.x ? 1 : -1; f.spot = null; f.tired = Math.min(1, f.tired + 0.02); return true;
+}
+
 // El Engendro: levanta una piedra enorme y la tira adonde hay más juntos. A los que tiene encima les pega.
 const LOB = { near: 3, far: 11, lift: 34, every: 90 };
 function lob(ctx, f, foes, p, T) {
@@ -265,6 +287,7 @@ export const KIN = {
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
   sobek: { hit: 135, guard: thick, every: 32, act: lash, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead && !f.grip && ctx.tick >= (f.gripAt ?? 0) && roll(ctx, t.max < 420 ? 0.6 : 0.3)) f.grip = { t, at: ctx.tick }; } },
+  socavon: { hit: 100, guard: (ctx, f, by, dmg) => (f.under ? 0 : by.max > 600 ? dmg : dmg * 0.42), every: 27, act: delve, steady: 0.06, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.3)) toss(ctx, f, t, 0.2, 0.12, T); } },
   engendro: { hit: 105, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 26, act: lob, steady: 0.08, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.9; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.4)) toss(ctx, f, t, 0.22, 0.14, T); } }, lobizon: { hit: 85, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 15, act: pounce, steady: 0.12, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 1.15; } }, aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
