@@ -54,7 +54,7 @@ function bigBack(w, grid, root, s, p, back, tick) {
   H.hp = H.max * VIGOR; w.add(e, 'Health', H);
   if (back.cause === 'fuego' || back.cause === 'lava' || back.cause === 'rayo') { singe(H, tick, 0.5, 0); }   // le quedan las quemaduras
   for (const k in n) if (typeof n[k] === 'number' && n[k] < 0.5) n[k] = 0.5;
-  if (n.energy < 0.75) n.energy = 0.75;                                   // recién despierto: no se vuelve a acostar enseguida
+  if (n.energy < 0.75) n.energy = 0.75; if (n.sleep < 0.75) n.sleep = 0.75;                                   // recién despierto: no se vuelve a acostar enseguida
   if (a && AGED.has(back.cause)) a.max = Math.max(a.max, Math.round(a.ticks / MORE));   // le queda un rato más de vida
   if (V) { V.injury = null; V.hpSeen = H.hp; if (V.ill) { (V.imm ??= {})[V.ill.k] = tick + 30 * TPD; V.ill = null; } }
   if (w.has(e, 'Sick') || back.cause === 'peste') { w.remove(e, 'Sick'); w.add(e, 'Immune', { until: 0, ...w.get(e, 'Immune'), ...(back.cause === 'peste' ? { peste: tick + 400 * TPD } : { until: tick + 8 * TPD }) }); }

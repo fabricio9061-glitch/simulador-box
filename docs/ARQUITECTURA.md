@@ -112,6 +112,15 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Quiénes viven en un nido, panal, madriguera o cueva | `world/dwellers.js` (v457): solo cuenta, y devuelve lo mismo para todos. La sección la arma `livesSec`, en `main.js`. Un refugio nuevo se suma ahí. Los nidos de aves y pingüinos se tocan y se marcan en `render/nest-pick.js`. |
 | Aldeanos | `ai/human-mind.js`, `ai/bedtime.js` (el sueño: `bedtime` corre al final de `think` y pone por debajo de `Rest` lo que puede esperar; una tarea nueva que no pueda esperar va en su lista `URGENT`), `ai/jobs/villager-jobs.js`, `world/tasks.js`, `world/together.js` (lo que hacen entre todos) |
 
+### Energía, sueño y aliento (`ai/sleep.js`, v754)
+
+- Tres cuentas de 0 a 1 en `Needs`: `energy` (cansancio del cuerpo), `sleep` (1 es despejado) y `wind` (aliento; `puff` es que se quedó sin él y trota). En las criaturas chicas, `ve` y `vs`; no tienen aliento. Las mueve `systems/needs.js` y, en las chicas, `world/vitals.js`.
+- **Para decidir si alguien duerme se mira `sleep`, nunca `energy`.** `dozes(b, n)` sirve para una tarea que lo tiene quieto en su lugar; `sleeps` y `bedC`, para lo demás. El cansado despierto lleva `Brain.resting` (`Loaf` en animales, `Breather` en la gente).
+- Trampa: `resting` dibuja a la gente acostada, salvo que la tarea tenga `job.sit` (`render/entity-render.js`).
+- `c.wk` es una criatura chica en su lugar de dormir, pero despierta: `dozing` ya lo tiene en cuenta.
+- El cansancio de la presa perseguida es este mismo aliento (antes era aparte, `world/spent.js`).
+- La partida vieja no trae `sleep`: `dueSleep` le pone el que le toca a esa hora.
+
 ### Dónde está cada parte del dibujo
 
 | Tema | Archivo |
@@ -1169,6 +1178,6 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 - **Partidas viejas:** tienen que seguir abriendo. Si cambia un nombre o un dato guardado, convertilo al cargar (`core/save.js`).
 
 - **Idiomas** (`src/core/lang.js`, `src/idiomas/`): todo se escribe en español y se traduce al mostrarlo. Lo que se dibuja con `fillText` pasa por `tr()`. Trampas: importar `lang.js` siempre con el mismo `?v=N`, y no volver a armar los moldes con expresiones regulares (varios huecos seguidos congelaban el juego). Detalle en [IDIOMAS.md](IDIOMAS.md).
-- **Los recados y `restBrain`** (v754). **Trampa:** con `restBrain` (`world/soul.js`) también se guarda la partida (`core/save.js`), así que lo que se borre ahí se pierde al guardar. Lo que se olvida al mutar, hacerse zombie o morir (guerra, recado, comercio) va en `NO_ERRANDS`, y un recado nuevo que viva en `Brain` se agrega ahí.
-- **La boa y su presa** (v754): `Brain.hold.grip` marca a la presa agarrada (true mientras le quedan fuerzas) y `job.squeeze` a la boa; con cualquiera de los dos, el dibujo no los corre de costado (`spreadOut`, en `entity-render.js`). `wound` (`render/snake-body.js`) arma las vueltas según el tamaño de la presa, y la mitad de adelante va con `foreground`, como los abrazos.
-- **A un gigante del mar le pegan** (v754): `seaScare` (`world/sea-giant.js`) es el susto de ballenas, orcas y tiburones (lo llama `escaped`, en `critters.js`); ahí cada uno decide si contesta o se va.
+- **Los recados y `restBrain`** (v755). **Trampa:** con `restBrain` (`world/soul.js`) también se guarda la partida (`core/save.js`), así que lo que se borre ahí se pierde al guardar. Lo que se olvida al mutar, hacerse zombie o morir (guerra, recado, comercio) va en `NO_ERRANDS`, y un recado nuevo que viva en `Brain` se agrega ahí.
+- **La boa y su presa** (v755): `Brain.hold.grip` marca a la presa agarrada (true mientras le quedan fuerzas) y `job.squeeze` a la boa; con cualquiera de los dos, el dibujo no los corre de costado (`spreadOut`, en `entity-render.js`). `wound` (`render/snake-body.js`) arma las vueltas según el tamaño de la presa, y la mitad de adelante va con `foreground`, como los abrazos.
+- **A un gigante del mar le pegan** (v755): `seaScare` (`world/sea-giant.js`) es el susto de ballenas, orcas y tiburones (lo llama `escaped`, en `critters.js`); ahí cada uno decide si contesta o se va.

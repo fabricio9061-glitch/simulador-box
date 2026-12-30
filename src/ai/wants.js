@@ -3,6 +3,7 @@
 // criaturas que deciden con ai/critter-brain.js, de c.why. Las que todavía siguen su rutina por estados (los bichos, la
 // garza, el tiburón...) muestran lo que les pide el cuerpo y el carácter en este momento: hambre, sed, cansancio, sueño,
 // miedo por lo que recuerdan, ganas de explorar o de estar con los suyos.
+import { bedC } from './sleep.js';
 import { dareOfC } from './dare.js';
 import { JOBS } from '../systems/ai.js';                           // todas las tareas que hay, con su nombre
 import { WANTS } from './critter-brain.js';
@@ -29,7 +30,7 @@ export function feelings(c, tick, night) {
     [S.hunter ? 'Hunt' : 'Eat']: hunger < 0.97 ? need(hunger) * 1.6 + 0.1 : 0,
     Drink: !AQUA.has(c.k) && thirst < 0.6 ? need(thirst) * 1.8 + 0.2 : 0,
     Rest: need(energy) * 0.9 + (1 - m.active) * 0.08,
-    Sleep: sleepy ? 0.55 + need(energy) * 0.8 - m.nervous * 0.12 : 0,
+    Sleep: bedC(c, sleepy) ? 0.55 + need(c.vs ?? 1) * 0.8 - m.nervous * 0.12 : 0,
     Hide: fear > 0.2 ? fear * (1 - 0.8 * dareOfC(c)) * (0.5 + m.nervous * 0.9 - m.bold * 0.4) : 0,
     Explore: 0.1 + m.curious * 0.22 + m.active * 0.12,
     Social: SOCIAL.has(c.k) ? 0.1 + m.social * 0.4 : 0,

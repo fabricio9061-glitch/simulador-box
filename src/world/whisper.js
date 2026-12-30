@@ -130,7 +130,7 @@ function heeds(ctx, o, v) {
     const mem = (b.mem?.danger ?? []).some(d => Math.hypot(d.x - v.x, d.y - v.y) < 6); if (mem) less(0.3 + (m.nervous - m.bold) * 0.3, 'recuerda que ese lugar es peligroso');
     less(Math.hypot(at(w, o.e ?? o.c).x - v.x, at(w, o.e ?? o.c).y - v.y) / 500, 'le queda lejos');
   } else if (v.k === 'danger') s += 0.2 + (m.nervous - 0.5) * 0.5 - (m.bold - 0.5) * 0.4, less((m.bold - 0.62) * 0.3, 'es valiente y no ve ningún peligro');
-  else if (v.k === 'rest') { if (n.energy > 0.9) hard(`no está ${ga('cansado', 'cansada')}`); else if (n.hunger < 0.15) hard('tiene hambre'); else s += (1 - n.energy) * 0.7 - (m.active - 0.5) * 0.4, less((m.active - 0.6) * 0.3, 'no le gusta quedarse sin hacer nada'); }
+  else if (v.k === 'rest') { if (Math.min(n.energy, n.sleep ?? 1) > 0.9) hard(`no está ${ga('cansado', 'cansada')}`); else if (n.hunger < 0.15) hard('tiene hambre'); else s += (1 - Math.min(n.energy, n.sleep ?? 1)) * 0.7 - (m.active - 0.5) * 0.4, less((m.active - 0.6) * 0.3, 'no le gusta quedarse sin hacer nada'); }
   else if (v.k === 'brave') s += 0.12 + (m.bold - 0.5) * 0.4, less((m.nervous - 0.5) * 0.5, 'le da miedo');
   else if (v.k === 'careful') s += 0.12 + (m.nervous - 0.5) * 0.4, less((m.bold - 0.5) * 0.4, 'cree que se las arregla bien');
   else if (v.k === 'doubt') {
@@ -228,7 +228,7 @@ function follow(ctx, o, v) {
   }
   if (hp < v.hp - 0.15 && !['go', 'danger', 'rest', 'help'].includes(v.k)) { finish(w, o, v, tick, `salió ${F ? 'lastimada' : 'lastimado'} y ya no confía tanto en la voz`, -0.2); return; }
   if (v.k === 'rest') {
-    const energy = o.e != null ? w.get(o.e, 'Needs').energy : o.c.ve ?? 1, down = o.e != null ? b.asleep : b.want === 'Rest' || b.want === 'Sleep';
+    const energy = o.e != null ? w.get(o.e, 'Needs').sleep : o.c.ve ?? 1, down = o.e != null ? b.asleep : b.want === 'Rest' || b.want === 'Sleep';
     if (down) v.slept = (v.slept ?? 0) + 5;
     if (energy > 0.95 && v.slept >= 150 || v.slept > 500) finish(w, o, v, tick, 'descansó y se siente mejor', 0.08);
     else if (tick >= v.until) finish(w, o, v, tick, v.slept ? 'descansó un rato' : 'quiso descansar y no pudo');

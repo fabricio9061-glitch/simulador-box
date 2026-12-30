@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { bedC } from '../ai/sleep.js';
 import { silkCrit } from './snares.js?v=754';
 import { rootCrit } from './roots.js?v=754';
 import { writheStep } from './mutagen-sick.js?v=754';
@@ -526,7 +527,7 @@ function duckStep(grid, rng, d, tick, env) {
       if (move(d, d.tx, d.ty, d.v)) { d.s = d.then; d.trek = undefined; d.t = d.then === 'forage' ? d.forage ?? 200 : 30 + Math.floor(rng() * 40); }
       return;
     case 'rest': case 'sleep':
-      if (env.night) { if (d.s === 'sleep' && rng() < 0.01) { d.x += (rng() - 0.5) * 0.05; d.y += (rng() - 0.5) * 0.03; } return; }
+      if (bedC(d, env.night)) { if (d.s === 'sleep' && rng() < 0.01) { d.x += (rng() - 0.5) * 0.05; d.y += (rng() - 0.5) * 0.03; } return; }
       if (d.s === 'rest' && !here) {                                  // amaneció: de la orilla al agua
         const p = backToWater(grid, L, d.x, d.y);
         if (p) { d.s = 'go'; d.tx = p[0]; d.ty = p[1]; d.v = 0.015; d.then = 'idle'; } else d.s = 'idle';
@@ -844,7 +845,7 @@ function orphan(grid, d, env) {
     d.s = 'swim'; return;
   }
   const hungry = (d.vf ?? 1) < 0.7;
-  if (env?.night && !hungry) { d.s = 'sleep'; return; }
+  if (!hungry && bedC(d, !!env?.night)) { d.s = 'sleep'; return; }
   d.s = hungry ? 'dabble' : 'swim';
   if (hungry && tick % 20 === (d.e ?? 0) % 20 && lakeBite(grid, d, 0.015)) fed(d, 0.02);
 }
@@ -2145,8 +2146,8 @@ function anteaterStep(grid, rng, o, tick, env) {
     return null;
   }
   const night = env.night;
-  if (o.s === 'sleep') { if (!night && --o.t <= 0 && (o.ve ?? 1) > 0.7) { o.s = 'walk'; o.t = 0; } return null; }   // duerme hasta descansar (el oso hormiguero duerme muchas horas)
-  if ((night || (o.ve ?? 1) < 0.12) && o.s !== 'dig') {
+  if (o.s === 'sleep') { if (!bedC(o, night)) { o.s = 'walk'; o.t = 0; } return null; }   // duerme hasta que se le pasa el sueño (el oso hormiguero duerme muchas horas)
+  if (bedC(o, night) && o.s !== 'dig') {
     if (o.bed === undefined && !dryBody(grid, o.x, o.y, 0.4)) o.bed = dryNear(grid, o.x, o.y, 0.45, (x, y) => grid.terrainPassable(x, y), 6, 0);   // en la orilla no se acuesta: camina hasta lo seco
     if (o.bed && !move(o, o.bed[0] + 0.5, o.bed[1] + 0.5, 0.012)) { o.s = 'walk'; return null; }
     o.bed = undefined; o.s = 'sleep'; o.t = 60; return null;

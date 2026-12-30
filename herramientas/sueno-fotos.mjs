@@ -1,0 +1,18 @@
+// Fotos del cansado y del que tiene sueño: node herramientas/sueno-fotos.mjs carpeta [semilla]. Deja a cada uno sin energía, sin sueño dormido o sin aliento, y saca el cuerpo y la ficha.
+import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module';
+const [dir = '/tmp/sueno', semilla = '2026'] = process.argv.slice(2), { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
+const srv = http.createServer(async (q, r) => { try { const f = path.join('.', decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(await readFile(f)); } catch { r.writeHead(404).end(); } });
+await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(dir, { recursive: true });
+const nav = await chromium.launch(), p = await nav.newPage({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2, locale: 'es-UY' }); let mal = 0; p.on('pageerror', e => { mal++; console.log('ERROR', e.stack); });
+await p.addInitScript(seed => { localStorage.setItem('simuladorbox.panelOpen', '1'); window.claude = { hot: { data: { seed } } }; }, +semilla);
+await p.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 90000 });
+await p.evaluate(() => { const S = __sb, g = S.grid; S.clock.speed = 0; let best = 0; for (let y = 20; y < g.h - 20; y++) for (let x = 20; x < g.w - 20; x++) { if (![4, 5].includes(S.map.bio[y * g.w + x]) || !g.passable(x, y)) continue; let n = 0; for (let b = -3; b <= 6; b++) for (let a = -5; a <= 5; a++) { const i = (y + b) * g.w + x + a; if (g.passable(x + a, y + b) && !g.tree[i]) n++; } if (n > best) { best = n; window.C = [x, y]; } } });
+for (const [n, id, set] of [['aldeano-cansado', 'human', { energy: 0.03, sleep: 0.95 }], ['aldeano-con-sueno', 'human', { energy: 0.9, sleep: 0.03 }], ['vaca-cansada', 'cow', { energy: 0.03, sleep: 0.95 }], ['leon-cansado', 'lion', { energy: 0.03, sleep: 0.95 }], ['lobo-con-sueno', 'wolf', { energy: 0.9, sleep: 0.05 }], ['ciervo-sin-aliento', 'deer', { wind: 0.03, puff: true }], ['gorila-cansado', 'gorilla', { energy: 0.03, sleep: 0.95 }]].filter(([n]) => !process.env.SOLO || n.includes(process.env.SOLO))) {
+  const r = await p.evaluate(async ([id, set]) => {
+    const S = __sb, w = S.world, { spawnAnimal } = await import('/src/entities/spawn.js'), { makeRng } = await import('/src/core/rng.js'); if (window.last != null && w.has(last, 'Position')) w.destroy(last);
+    const e = window.last = id === 'human' ? S.summon(...C) : spawnAnimal(w, makeRng(5), id, ...C, { ageFrac: 0.4 }), N = w.get(e, 'Needs'); Object.assign(N, { hunger: 0.95, thirst: 0.95 }, set);
+    S.simulate(id === 'deer' ? 20 : 120); if (id === 'human' && set.energy < 0.1) for (let i = 0; i < 40 && w.get(e, 'Brain').job?.type !== 'Breather'; i++) { S.simulate(30); N.energy = Math.min(N.energy, 0.04); } const q = w.get(e, 'Position'), c = S.cam, s = document.querySelector('.stage'), b = w.get(e, 'Brain'); c.z = 10; c.x = s.clientWidth * 0.62 - q.x * 6 * c.z; c.y = s.clientHeight * 0.55 - q.y * 6 * c.z; S.select(e); return [b.label, 'dormido: ' + !!b.asleep, 'echado: ' + !!b.resting, N.energy.toFixed(2), N.sleep.toFixed(2), (N.wind ?? 1).toFixed(2), S.clock.hour.toFixed(1)].join(' · ');
+  }, [id, set]);
+  await p.waitForTimeout(900); console.log(n, r); await p.screenshot({ path: path.join(dir, n + '.png') });
+}
+await nav.close(); srv.close(); process.exit(mal ? 1 : 0);

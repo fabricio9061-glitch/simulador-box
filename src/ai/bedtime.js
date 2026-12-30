@@ -1,7 +1,8 @@
 // El sueño de los aldeanos: cuándo dejan todo para irse a dormir, cuánto duermen y dónde.
-// · El cansado deja las tareas que pueden esperar y sale para su casa con fuerzas para llegar (cuenta lo que le falta de camino).
+// · El cansado deja las tareas que pueden esperar y sale para su casa con tiempo para llegar (cuenta lo que le falta de camino).
 // · El que se durmió no se levanta por cualquier cosa: duerme hasta reponerse. Lo despiertan el fuego, un ataque, el hambre o la sed de verdad.
 // · Con casa, se duerme en casa: al que lo venció el sueño en el camino se echa, junta fuerzas y termina de llegar.
+import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
@@ -9,9 +10,8 @@ import { underAttack } from '../world/invaders.js?v=754';
 import { onRoad } from '../world/on-road.js';
 import { bedHour, offHours } from '../world/watch.js?v=754';
 
-const DRAIN = 0.0045;                                                    // energía que gasta caminar una casilla
+const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
-const NAP = 0.65, FULL = 0.95;                                           // de día duerme hasta acá; de noche, hasta acá
 // Lo que no espera a que duerma.
 const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Unbind', 'CarryHome', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead', 'MeetRisen', 'Dazed', 'ShipDazed', 'SeekKin']);
 const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
@@ -26,7 +26,7 @@ const onTrek = (ctx, e) => (!!ctx.village?.trek?.go && ctx.village.trek.members.
 const freezing = (ctx, e) => coldFor(ctx.w, ctx.grid, e);                // en la tierra nevada, dormir afuera mata: llega a casa aunque sea arrastrándose
 
 // ¿Todavía le falta dormir? (el que está dormido)
-export const sleepy = (n, night) => n.energy < (night ? FULL : NAP);
+export const sleepy = (n, night) => (n.sleep ?? 1) < (night ? RESTED : UP);
 
 // Desde think(), con todas las ganas ya puestas: si le toca dormir, lo que puede esperar queda por debajo de Rest.
 export function bedtime(ctx, e, S) {
@@ -36,13 +36,13 @@ export function bedtime(ctx, e, S) {
   if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {
     const hut = homeOf(w, e), h = hut != null && onRoad(w, e) && gapTo(w, e, hut) > 15 ? null : hut, late = bedHour(w, e, clock);                 // el que vela de noche duerme de mañana (world/watch.js)
-    if (n.energy >= (late ? 0.75 : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
+    if (n.sleep >= (late ? BED : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
   }
   const hungry = n.hunger < (asleep ? 0.12 : 0.3), dry = thirst < (asleep ? 0.12 : 0.3), cold = !b.inside && (n.warm ?? 1) < 0.15;
-  const spent = n.energy < (underAttack(ctx) ? 0.08 : asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros. Con el enemigo adentro del pueblo se levanta igual, salvo que no dé más
+  const spent = n.sleep < (underAttack(ctx) ? 0.08 : asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros. Con el enemigo adentro del pueblo se levanta igual, salvo que no dé más
   for (const k of Object.keys(S)) {
     if ((URGENT.has(k) && !(k === 'Defend' && spent)) || S[k] < S.Rest || (AWAY.has(k) && k === job)) continue;
-    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || (k === 'Mate' && !asleep && n.energy > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.energy > 0.12) || (k === 'TreatPatient' && !asleep && n.energy > 0.12)) continue;
+    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || (k === 'Mate' && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
     S[k] = S.Rest - 0.01;
   }
 }
@@ -56,7 +56,7 @@ export function headHome(ctx, e, spare = 0.12) {
   const [x, y] = tileOf(w.get(e, 'Position')), [hx, hy] = tileOf(w.get(h, 'Position'));
   const path = findPath(ctx.grid, x, y, hx, hy, { adjacent: true, maxNodes: 20000 });
   if (!path && !atHome(w, e)) { b.noRouteHomeUntil = tick + 400; return false; }   // no repetir la búsqueda enseguida
-  if (path && !freezing(ctx, e) && path.length * DRAIN > w.get(e, 'Needs').energy + spare) return false;   // está demasiado lejos: primero duerme acá
+  if (path && !freezing(ctx, e) && path.length * DRAIN > w.get(e, 'Needs').sleep + spare) return false;   // está demasiado lejos: primero duerme acá
   m.path = path ?? [];
   return true;
 }
@@ -67,7 +67,7 @@ export function walkHome(ctx, e, job) {
     if (atHome(w, e)) return 'in';
     return (job.tries = (job.tries ?? 0) + 1) <= 3 && headHome(ctx, e) ? 'go' : 'drop';   // algo le cortó el paso: busca otro camino
   }
-  if (w.get(e, 'Needs').energy <= 0.01 && m.path.length > 30 && !freezing(ctx, e)) { m.path = []; return 'drop'; }
+  if (w.get(e, 'Needs').sleep <= 0.01 && m.path.length > 30 && !freezing(ctx, e)) { m.path = []; return 'drop'; }
   const s = job.seen;
   if (!s || Math.hypot(p.x - s[0], p.y - s[1]) > 0.6) job.seen = [p.x, p.y, tick];
   else if (tick - s[2] > 150) { m.path = []; job.seen = null; return atHome(w, e) ? 'in' : 'go'; }   // hace rato que no avanza

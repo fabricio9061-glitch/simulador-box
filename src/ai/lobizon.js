@@ -4,6 +4,7 @@
 // · Caza solo. Sigue el rastro con la nariz desde lejos, se acerca agachado y recién al final se larga a correr, en cuatro patas. Le salta encima y lo voltea.
 // · Al que se le planta y es más grande no le pelea a muerte: lo lastima, se aparta, lo deja desangrarse y vuelve cuando está flojo.
 // · Marca su territorio: clava las garras en los troncos y orina al pie. El que pasa por ahí sabe de quién es.
+import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=754';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -55,11 +56,11 @@ export function lobizonScores(ctx, e, o) {
   o.MutantRest = 0; if (o.LoboHunt || o.Rampage > 1 || o.MutantSwim > 1 || wild) return;
   if (day) {
     if (b.asleep) return;
-    if (away && n.energy < 0.3) { o.Sleep = 3; return; }                    // no llegó: se echa donde está
+    if (away && n.sleep < 0.3) { o.Sleep = 3; return; }                    // no llegó: se echa donde está
     if (away) { if (n.hunger > 0.15 && (n.thirst ?? 1) > 0.15 && tick >= (M.lairAt ?? 0)) o.MutantGo = 3; return; }
-    if (n.hunger > 0.15 && (n.thirst ?? 1) > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.97 ? 3 : 0); if (!(o.Sleep > 1)) o.MutantRest = 1; return;
+    if (n.hunger > 0.15 && (n.thirst ?? 1) > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, dozes(b, n) ? 3 : 0); if (!(o.Sleep > 1)) o.MutantRest = 1; return;
   }
-  if (n.energy > 0.12) { o.Sleep = 0; b.asleep = false; }
+  if (n.sleep > 0.12) { o.Sleep = 0; b.asleep = false; }
   if (n.hunger < 0.6 && !(o.Scavenge > 0.5 || job === 'Scavenge') && tick >= (M.prowlAt ?? 0)) { const q = quarry(ctx, e, { ...M, wild: tick + 1 }); if (q != null && !(huge(w, q) && lifeOf(w, q).hp > lifeOf(w, q).max * 0.6)) { M.foe = q; o.LoboHunt = 5; return; } M.prowlAt = tick + 60; }
   if (job === 'LoboHowl' || tick >= (M.howlAt ?? 0)) { o.LoboHowl = 2.6; return; }
   if (M.lair) { o.MutantGo = 0; if ((n.thirst ?? 1) > 0.3) o.LoboMark = job === 'LoboMark' ? 1.1 : 0.9; }

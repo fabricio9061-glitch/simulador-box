@@ -40,7 +40,7 @@ import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { fruitName } from './forage.js';
 import { eats, FOODWEB } from '../data/foodweb.js';
-import { FULL, LOW, hungerSay, thirstSay, tiredSay } from './need-words.js';
+import { FULL, LOW, hungerSay, thirstSay, tiredSay, sleepySay } from './need-words.js';
 import { warrenPlan, warrenThought, warrenMapLine, STEP_WORDS, burrowOf } from '../world/warren.js';
 import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
@@ -456,7 +456,7 @@ export function thoughtE(w, e, tick) {
   if (wt) return wt;
   if (b.asleep && cur === 'Brood') return 'Zzz... duermo encima de mis huevos, para que no se enfríen.';
   if (b.asleep && cur === 'Sleep' && SPECIES[w.get(e, 'Species').id]?.roosts && !w.has(e, 'Livestock')) return `Zzz... duermo ${g(fem, 'subido', 'subida')} a una rama: de noche no veo nada, y acá arriba no me alcanzan.`;
-  if (b.asleep) return n.energy < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
+  if (b.asleep) return n.sleep < 0.3 ? `Zzz... estoy ${g(fem, 'rendido', 'rendida')}.` : 'Zzz... (con una oreja atenta).';
   const st = spoilsThought(e);                                  // frente a otro por la comida, o esperando las sobras (ai/spoils.js)
   if (st) return st;
   const tt = temperThought(w, e, tick);                          // enojado con alguien que se arrimó (ai/temper.js)
@@ -537,7 +537,7 @@ export function thoughtE(w, e, tick) {
       }
       return n.hunger < LOW ? 'Tengo mucha hambre: acecho a mi presa.' : 'Vi una presa: la acecho despacio.';
     }
-    case 'Sleep': return `${tiredSay(n.energy ?? 1, fem, SPECIES[w.get(e, 'Species').id]?.napAt) ?? 'Ya es hora'}: me echo a dormir.`;
+    case 'Sleep': return `${sleepySay(n.sleep ?? 1, fem)}: me echo a dormir.`;
     case 'Regroup': return b.call && tick < b.call.until ? (b.call.why === 'comida' ? 'El gallo llama: encontró comida. ¡Voy!' : b.call.why === 'susto' ? 'Los míos me llaman después del susto: voy con ellos.' : 'Oigo a los míos llamar: voy con ellos.') : `Me quedé ${g(fem, 'solo', 'sola')}: busco a mi manada.`;
     case 'GoHome': return 'Se está haciendo tarde: vuelvo a mi querencia.';
     case 'Shelter': { const l = b.job?.label ?? ''; return l.includes('nieve') ? 'Nieva: me resguardo.' : l.includes('lluvia') ? 'Llueve: me refugio.' : l.includes('calor') ? 'Hace calor: me quedo a la sombra.' : 'Busco reparo.'; }
@@ -546,7 +546,7 @@ export function thoughtE(w, e, tick) {
     case 'Mate': return b.job?.trail ? 'Me llega el olor de una hembra en celo: lo sigo.' : b.job?.cross ? 'No es de los míos, pero me gusta: me le acerco.' : 'Busco pareja.';
     case 'Rut': return '¡Este es mi lugar! Que venga el que se anime.';
     case 'Alert': return 'Algo me llamó la atención: miro bien antes de seguir.';
-    case 'Loaf': case 'Rest': return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
+    case 'Loaf': if (b.job?.worn) return `Estoy ${g(fem, 'cansado', 'cansada')}, pero sin sueño: me echo hasta reponerme.`; case 'Rest': return fightThought(b, tick, fem, 0, true) ?? breedThought(w, e, tick, fem) ?? 'Estoy bien: descanso un rato.';
     case 'Brood': { const a = b.aware && tick < b.aware.until + 200 && w.has(b.aware.e, 'Species') ? w.get(b.aware.e, 'Species').id : null;
       return b.clutch ? 'Tengo los huevos listos: busco el rincón más tapado, debajo de una mata, para hacer el nido.'
       : b.job?.label?.startsWith('Vuelve') ? 'Ya comí algo: vuelvo corriendo al nido antes de que se me enfríen los huevos.'
@@ -601,7 +601,8 @@ export function thoughtP(w, e, tick) {
   switch (cur) {
     case 'DrinkWater': return `${thirstSay(n.thirst ?? 1)}: voy a buscar agua.`;
     case 'EatStored': return `${hungerSay(n.hunger ?? 1)}: voy a comer algo de lo que guardamos.`;
-    case 'Rest': return n.energy < 0.3 ? `Estoy ${g(fem, 'agotado', 'agotada')}: me voy a dormir.` : 'Ya es hora: me voy a dormir a casa.';
+    case 'Rest': return `${sleepySay(n.sleep ?? 1, fem)}: me voy a dormir.`;
+    case 'Breather': return `Estoy ${g(fem, 'cansado', 'cansada')}, pero no tengo sueño: me siento un rato y sigo.`;
     case 'Hide': return '¡Peligro! Corro a casa.';
     case 'Leisure': return 'Ya trabajé bastante: un rato con los demás.';
     case 'WarmUp': return 'Tengo frío: me acerco al fuego.';
