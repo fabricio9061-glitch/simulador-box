@@ -213,15 +213,31 @@ function seat(w, boat, p) {
 }
 // Dos botes que se cruzan se abren, cada uno hacia su derecha como mandan las reglas del mar, y después retoman el rumbo. El que ya lo pasó sigue de largo; el que no tiene
 // lugar para abrirse espera a que pase el otro, y de dos que se estorban maniobra uno solo. (Antes los dos se corrían para el mismo lado y podían quedar un día entero empujándose.)
+// Junto a un muelle no alcanza con abrirse: si lo que estorba está amarrado, busca por dónde rodearlo y después retoma la ruta que traía (all: cuenta también a los que andan, si el cruce no se destraba).
+// Si el lugar al que va lo tiene otro que está saliendo, se aparta unas casillas para dejarlo salir y vuelve.
+const AFLOAT = [B.shallow, B.ocean, B.deep];
+function around(w, grid, b, boat, p, all) {
+  const P = boat.path, X = Math.floor(p.x), Y = Math.floor(p.y), them = [], go = []; if (!P.length) return false;
+  for (const o of w.query('Boat', 'Position')) { const O = w.get(o, 'Boat'), q = w.get(o, 'Position'); if (o === b || O.ashore || (!all && O.path.length) || Math.abs(q.x - p.x) > 9 || Math.abs(q.y - p.y) > 9) continue; them.push([q.x, q.y]); for (const [x, y] of O.path.slice(0, 8)) go.push([x + 0.5, y + 0.5]); }
+  const hits = (L, x, y) => L.some(q => Math.abs(q[0] - x - 0.5) < 2.6 && Math.abs(q[1] - y - 0.5) < 0.95), taken = (x, y) => hits(them, x, y); if (!P.slice(0, 8).some(q => taken(...q))) return false;
+  const route = (x, y) => { for (const kinds of [BOATS[boat.kind].water, AFLOAT]) { const nav = waterNav(grid, kinds), way = findPath({ ...nav, cost: (a, c) => (taken(a, c) ? Infinity : nav.cost(a, c)) }, X, Y, x, y, { maxNodes: 600 }); if (way?.length) return way.map(q => [q[0], q[1]]); } return null; };   // una balsa puede pisar un momento agua más honda
+  let n = Math.min(P.length, 12) - 1; while (n >= 0 && taken(...P[n])) n--;
+  if (n >= 0 && n === Math.min(P.length, 12) - 1) { while (n > 0 && !taken(...P[n - 1])) n--; const way = route(...P[n]); if (way) { P.splice(0, n + 1, ...way); return true; } return false; }
+  if (!all) return false; const L = [];
+  for (let y = Y - 5; y <= Y + 5; y++) for (let x = X - 5; x <= X + 5; x++) if (grid.inside(x, y) && isWater(grid, x, y, AFLOAT) && !taken(x, y) && !hits(go, x, y)) L.push([x, y, Math.hypot(x - X, y - Y)]);
+  for (const [x, y] of L.sort((q, r) => q[2] - r[2]).slice(0, 6)) { const way = route(x, y); if (way) { P.unshift(...way, ...way.slice(0, -1).reverse(), [X, Y]); return true; } }
+  return false;
+}
 const GIVE = 130;                                                         // cuánto maniobra por un mismo cruce; después se queda quieto otro tanto, para que el otro se aleje, y al final sigue derecho
 function dodge(w, grid, b, boat, p, dx, dy, d, v) {
-  if (!grid || !d) return false; const near = []; let wait = false;
-  for (const o of w.query('Boat', 'Position')) { if (o === b || w.get(o, 'Boat').ashore) continue; const q = w.get(o, 'Position'); if (Math.abs(q.x - p.x) < 3.6 && Math.abs(q.y - p.y) < 3) { near.push(q); if (o < b && w.get(o, 'Boat').path.length) wait = true; } }
+  if (!grid || !d) return false; const near = [], run = new Set(); let wait = false;
+  for (const o of w.query('Boat', 'Position')) { if (o === b || w.get(o, 'Boat').ashore) continue; const q = w.get(o, 'Position'); if (Math.abs(q.x - p.x) < 3.6 && Math.abs(q.y - p.y) < 3) { near.push(q); if (w.get(o, 'Boat').path.length) { run.add(q); if (o < b) wait = true; } } }
   if (!near.length) { boat.dodged = 0; boat.side = null; return false; } if (boat.dodged > GIVE * 2) return false;
   const room = (x, y) => Math.min(...near.map(q => Math.max(Math.abs(q.x - x) / 2.2, Math.abs(q.y - y) / 0.95))), now = room(p.x, p.y), ok = (x, y) => { const r = room(x, y); return r >= 1 || r > now + 1e-6; };   // 1: pasan sin tocarse
-  const go = Math.min(v, d); if (!boat.side && ok(p.x + dx / d * go, p.y + dy / d * go)) return false; boat.dodged = (boat.dodged ?? 0) + 1;
-  if ((wait || boat.dodged > GIVE) && now >= 0.75) return true;                                    // uno solo maniobra y el otro lo deja pasar
-  const P = boat.path, [gx, gy] = P[Math.min(5, P.length - 1)], hx = gx + 0.5 - p.x, hy = gy + 0.5 - p.y, h = Math.hypot(hx, hy) || 1, a0 = Math.atan2(hy, hx), wet = (x, y) => [-1, 0, 1].every(k => isWater(grid, Math.floor(x + k), Math.floor(y), BOATS[boat.kind].water));
+  const loose = (x, y) => near.every(q => Math.abs(q.x - x) >= 2.2 || Math.abs(q.y - y) >= (run.has(q) ? 0.95 : 0.68)), go = Math.min(v, d); if (!boat.side && (ok(p.x + dx / d * go, p.y + dy / d * go) || loose(p.x + dx / d * go, p.y + dy / d * go))) return false; boat.dodged = (boat.dodged ?? 0) + 1;
+  if (boat.dodged % 40 === 1 && (around(w, grid, b, boat, p, false) || (boat.dodged > (wait ? GIVE : 1) && around(w, grid, b, boat, p, true)))) { boat.side = null; return true; }
+  if ((wait || (run.size && boat.dodged > GIVE)) && now >= 0.75) return true;                                    // uno solo maniobra y el otro lo deja pasar
+  const P = boat.path, [gx, gy] = P[Math.min(5, P.length - 1)], hx = gx + 0.5 - p.x, hy = gy + 0.5 - p.y, h = Math.hypot(hx, hy) || 1, a0 = Math.atan2(hy, hx), wet = (x, y) => [-1, 0, 1].every(k => isWater(grid, Math.floor(x + k), Math.floor(y), AFLOAT));
   boat.side ??= near.reduce((n, q) => n + Math.sign(hx * (q.y - p.y) - hy * (q.x - p.x)), 0) > 0 ? -1 : 1;   // si lo tiene a la derecha, se abre a la izquierda; si no, a la derecha (y es negativa para arriba)
   for (const side of [boat.side, -boat.side]) for (let k = 0; k < 9; k++) {   // lo más derecho que pueda, bordeando siempre por el mismo lado
     const a = a0 + side * k * 0.26, x = p.x + Math.cos(a) * go, y = p.y + Math.sin(a) * go; if (!ok(x, y) || !wet(x, y)) continue;
@@ -243,7 +259,7 @@ export function boatSystem(w, grid) {
         if (idle) { p.x = h[0] + 0.5; p.y = h[1] + 0.5; }
       }
     }
-    if (!boat.path.length) { boat.moving = !!boat.trip?.pulled; seat(w, boat, p); continue; }
+    if (!boat.path.length) { if (boat.dodged) { boat.dodged = 0; boat.side = null; } boat.moving = !!boat.trip?.pulled; seat(w, boat, p); continue; }
     const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed * (boat.war ? 1 + 0.35 * ((boat.rowers ?? 1) - 1) : 1);   // con tres remando va más rápido
     if (dx) p.face = Math.sign(dx);
     const open = boat.kind !== 'whaler';                                     // el ballenero no maniobra: los demás se corren
