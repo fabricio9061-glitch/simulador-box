@@ -1,9 +1,9 @@
 // Lo que las fichas cuentan de cómo crece una raza (world/race-lore.js): quién la guía, en qué etapa está y qué saberes tiene.
 // Vale para las cuatro. kin(e): el botón con la cara y el nombre, que lo sabe armar main.js; order: qué mandó hacer quien guía, en una frase.
-import { sec } from './card.js?v=664';
-import { cap, head, row } from './card-bits.js?v=664';
+import { sec } from './card.js?v=666';
+import { cap, head, row } from './card-bits.js?v=666';
 import { nameOf } from '../world/family.js';
-import { headOf, headTitle, keptIn, LEAD, loreOf, STAGES, stageOf } from '../world/race-lore.js?v=664';
+import { headOf, headTitle, keptIn, LEAD, loreOf, STAGES, stageOf } from '../world/race-lore.js?v=666';
 
 const pct = x => `${Math.min(99, Math.round(x * 100))}%`;
 export function headSec(w, v, people, kin, order = '') {
