@@ -28,7 +28,7 @@ import { coldAt } from '../world/frost.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
-import { bad, luckOf, times } from '../world/luck.js';
+import { bad, luckOf, noCure, times } from '../world/luck.js';
 import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -219,7 +219,7 @@ function bodyStep(w, e, v, s, tick) {
     const d = ILLS[v.ill.k];
     const cond = clamp((s.cond - 0.25) / 0.6, 0, 1) * (1 - 0.6 * v.chronic) * (1 - 0.4 * senescence(w, e));   // bien comido y tranquilo se defiende mejor
     const k = d.sev?.[s.id] ?? 1;
-    v.ill.sev += (d.grow * k * times(luck, 0.6, 1.4) - d.heal * cond * (s.resting ? 1.3 : 1)) * DT;
+    v.ill.sev += (d.grow * k * times(noCure(luck), 0.6, 1.4) - d.heal * cond * (s.resting ? 1.3 : 1)) * DT;
     if (v.ill.sev <= 0) { v.imm[v.ill.k] = tick + d.imm * TICKS_PER_DAY; v.ill = null; }
     else {
       v.ill.sev = Math.round(Math.min(1, v.ill.sev) * 1000) / 1000;

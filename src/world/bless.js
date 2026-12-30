@@ -1,5 +1,6 @@
 // La bendición y la maldición (pestaña Divinidad): quien juega marca a uno, y le cambia la suerte y la salud hasta que lo marque al revés.
-// Qué le pasa al marcado: se enferma menos (o más), se cura antes, los golpes lo agarran bien o mal parado, acierta y pesca más, y envejece mejor.
+// Qué le pasa al marcado: se enferma menos (o más), los golpes lo agarran bien o mal parado, acierta y pesca más, y envejece mejor.
+// La bendición no cura ninguna enfermedad (30 dic): sus heridas cierran antes, pero el que ya está enfermo sigue igual que cualquiera.
 // Eso se decide en cada lugar con world/luck.js; acá va lo que vale para todos: el daño que recibe (luckSystem) y salvarse de milagro.
 // Nadie sabe que hay una marca. Los demás se dan cuenta solos, mirando: cada vez que lo tienen a la vista suman lo que ven (omen), y mucho de golpe si
 // lo ven salvarse de algo o pasarla mal. Cuando ya no les parece casualidad, cada uno decide según su carácter y lo que lo quiere:
@@ -16,11 +17,11 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, perceives, bestMemory } from '../ai/mind.js';
 import { mindOfC, notices, attend, hasMind, dozing } from './critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
-import { kin } from './brawl.js?v=658';
+import { kin } from './brawl.js?v=659';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
-import { hourOf } from '../core/calendar.js?v=658';
-import { luckOf, luckTime, escapes } from './luck.js';
+import { hourOf } from '../core/calendar.js?v=659';
+import { luckOf, luckTime, escapes, ILL } from './luck.js';
 import { arrivals } from './carried.js';
 
 const LOOK = 20, SEE = 7, SEE_C = 4.5, SURE = 0.5, LAST = 3 * TPD;          // cada cuánto se miran, hasta dónde, desde cuándo están seguros y cuánto les dura sin verlo
@@ -79,7 +80,7 @@ function body(w, o, tick, out) {
   if (o.c?.luckSaves && o.c.luckSaves > (o.c.luckSeen ?? 0)) { o.c.luckSeen = o.c.luckSaves; out.saved++; }
   const h = holder(w, o), H = o.e != null ? w.get(o.e, 'Health') : null, top = H?.max ?? 1, cause = H?.cause ?? o.c?._H?.cause ?? o.c?.hitBy ?? null;
   let hp = hpOf(w, o); const lost = (h.luckHp ?? hp) - hp;
-  if (lost > 1e-6 && cause !== 'vejez' && cause !== 'balanza') {
+  if (lost > 1e-6 && cause !== 'vejez' && cause !== 'balanza' && !(h.luck > 0 && ILL.has(cause))) {
     hp += h.luck > 0 ? lost * SOFT : -lost * HARD;
     if (lost > top * 0.08 && h.luck < 0) h.luckShow = tick;                 // un golpe fuerte: los demás lo ven
   }
@@ -210,7 +211,7 @@ function around(w, key, tick) {
 // Para la ficha: [[dibujo, texto, etiqueta]].
 export function luckRows(w, grid, x, tick) {
   const h = typeof x === 'number' ? w.get(x, 'Brain') : x, key = typeof x === 'number' ? x : x.e; if (!h?.luck) return [];
-  const days = Math.floor((tick - (h.luckAt ?? tick)) / TPD), rows = [[h.luck > 0 ? 'star' : 'tense', h.luck > 0 ? 'se enferma poco, se cura rápido y casi todo le sale bien' : 'se enferma más, se cura lento y casi nada le sale bien', h.luck > 0 ? 'Con la bendición:' : 'Con la maldición:']];
+  const days = Math.floor((tick - (h.luckAt ?? tick)) / TPD), rows = [[h.luck > 0 ? 'star' : 'tense', h.luck > 0 ? 'se enferma poco, sus heridas cierran rápido y casi todo le sale bien. No le cura ninguna enfermedad' : 'se enferma más, se cura lento y casi nada le sale bien', h.luck > 0 ? 'Con la bendición:' : 'Con la maldición:']];
   rows.push(['info', days < 1 ? 'desde hoy' : days === 1 ? 'desde hace 1 día' : `desde hace ${days} días`, 'La lleva:']);
   if (h.luckSaves) rows.push(['heart', h.luckSaves === 1 ? '1 vez' : `${h.luckSaves} veces`, 'Se salvó de milagro:']);
   if (typeof x !== 'number') {

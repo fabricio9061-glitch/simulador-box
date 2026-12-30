@@ -5,8 +5,8 @@
 //   1. Infectado (zv): sigue siendo él y todavía se puede salvar. Alguno le gana solo, y a la gente la ayuda mucho un sanador.
 //   2. Se desploma y se levanta zombie (mad.z): es el mismo cuerpo, sin miedo, sin hambre ni sueño. Camina lento hacia el que tenga más cerca y lo muerde.
 //      Al que deja sin fuerzas no lo mata: se levanta zombie. Después de contagiar a uno se queda un rato quieto.
-//   3. No se pudre: anda hasta que lo matan, lo queman o lo cura la Bendición. Un brote puede terminar con toda la isla, y está bien (29 dic: «esa es la gracia»).
-// La persona que se convierte deja de ser del pueblo: su nombre, su casa y sus cosas quedan guardados en mad.was, y vuelven si la curan (la Bendición) o
+//   3. No se pudre: anda hasta que lo matan, lo queman o lo cura el Antídoto. Un brote puede terminar con toda la isla, y está bien (29 dic: «esa es la gracia»).
+// La persona que se convierte deja de ser del pueblo: su nombre, su casa y sus cosas quedan guardados en mad.was, y vuelven si la curan (el Antídoto) o
 // la reviven después de muerta. El que se salva queda inmune (zimm).
 // zv y mad viven en el Brain de los grandes y en la misma criatura si es chica. grid.zombies lleva la cuenta del brote y se guarda.
 // La tarea de los grandes está en ai/jobs/zombie-jobs.js; los chicos e insectos se mueven acá (undeadStep, desde frenzyStep).
@@ -22,13 +22,13 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=658';
+import { dragonYield } from './dragon.js?v=659';
 import { restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
 import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
-import { luckOf } from './luck.js';
+import { luckOf, noCure } from './luck.js';
 import { wound } from './bite-wound.js';
 
 // Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
@@ -103,7 +103,7 @@ export function immunize(w, grid, o, tick) {
   b.zimm = 1; return had ? 'curado' : 'ok';
 }
 
-// ---- curar ---- (la Bendición; también la usa quien lo revive)
+// ---- curar ---- (el Antídoto; también la usa quien lo revive)
 export function cureZ(w, grid, root, o, tick) {
   const x = o?.e ?? o?.c ?? o?.b, b = x != null && holder(w, x), M = zombieOf(b); if (!b || !(M || b.zv)) return false;
   const Z = books(grid, tick); Z.cured++; b.zimm = 1;
@@ -243,7 +243,7 @@ function course(w, grid, x, b, tick) {
   V.sev = Math.min(1, V.from + (1 - V.from) * (tick - V.at) / Math.max(1, V.end - V.at)); if (mine) S.severity = Math.min(1, V.sev);
   if (tick < V.end) return false;
   // al que lo infectó quien juega (from 0.3) no se le pasa solo: únicamente si alguien lo cuida
-  if (V.won == null) V.won = !V.fell && (V.cared || V.from < 0.2) && hash(keyOf(x), V.at, 934) < clamp(0.15 + (V.cared ? 0.55 : 0) + 0.3 * (isE(x) ? luckOf(w, x) : x.luck ?? 0), 0, 0.95) ? 1 : 0;
+  if (V.won == null) V.won = !V.fell && (V.cared || V.from < 0.2) && hash(keyOf(x), V.at, 934) < clamp(0.15 + (V.cared ? 0.55 : 0) + 0.3 * noCure(isE(x) ? luckOf(w, x) : x.luck ?? 0), 0, 0.95) ? 1 : 0;
   if (V.won) { b.zv = undefined; b.zimm = 1; if (mine) w.remove(x, 'Sick'); grid.zombies.cured++; return false; }
   return turn(w, grid, x, tick);                                            // (si está en un bote o en el aire, espera)
 }
@@ -262,12 +262,12 @@ function undead(w, x, b, M, tick) {
 export const wasName = b => b?.mad?.z ? b.mad.was?.has?.Person?.name ?? null : null;
 export function zombieRows(w, x, tick, fem) {
   const b = holder(w, x), M = zombieOf(b), V = b?.zv, ga = (m, f) => (fem ? f : m); if (!M && !V) return null;
-  if (V) return { sum: 'Se puede convertir en zombie', bar: ['Infección', V.sev], rows: [['danger', V.cared ? 'lo está tratando un sanador: tiene más chances de salvarse' : isP(w, x) ? 'si un sanador lo trata a tiempo, puede salvarse' : 'pocos se salvan solos', 'Ahora:'], ['star', 'la cura al instante', 'La Bendición:']] };
+  if (V) return { sum: 'Se puede convertir en zombie', bar: ['Infección', V.sev], rows: [['danger', V.cared ? 'lo está tratando un sanador: tiene más chances de salvarse' : isP(w, x) ? 'si un sanador lo trata a tiempo, puede salvarse' : 'pocos se salvan solos', 'Ahora:'], ['star', 'lo cura al instante', 'El Antídoto:']] };
   return { sum: tick < M.rise ? 'Se está por levantar' : M.n ? `Contagió a ${M.n}` : 'Todavía no contagió a nadie', rows: [
     ['blood', M.n ? `ya contagió a ${M.n}` : 'todavía no contagió a nadie', 'Mordidas:'],
     ['info', 'no se pudre: anda hasta que alguien lo frena', 'Su cuerpo:'],
     ['calm', 'no tiene miedo, hambre ni sueño. No reconoce a los suyos', 'Su mente:'],
-    ['star', M.was?.human ? 'lo vuelve a ser quien era, con sus recuerdos' : ga('lo vuelve a la normalidad', 'la vuelve a la normalidad'), 'La Bendición:'],
+    ['star', M.was?.human ? 'lo vuelve a ser quien era, con sus recuerdos' : ga('lo vuelve a la normalidad', 'la vuelve a la normalidad'), 'El Antídoto:'],
   ].filter(Boolean) };
 }
 // Lo que piensa la gente (human-mind.js).
