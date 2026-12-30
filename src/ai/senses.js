@@ -1,4 +1,5 @@
 import { SPECIES } from '../data/species.js';
+import { KIND } from './mutant-kinds.js?v=707';
 import { SNAKES } from '../data/snake-kinds.js?v=707';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
@@ -98,6 +99,7 @@ const BUSY = new Set(['Drink', 'Loaf', 'EatBerries', 'RaidHive', 'Root', 'NabBug
 export function intentOf(w, e, o, how = 1) {
   if (how === 2) return 'oído';
   const ob = w.get(o, 'Brain'), j = ob?.job, m = w.get(o, 'Mover');
+  if (SPECIES[w.get(o, 'Species').id].mutant && !ob?.resting && (j?.foe != null || j?.type === KIND[w.get(o, 'Species').id]?.wreck)) return j.foe === e ? 'carga' : 'acecha';   // un mutante que ataca o rompe asusta aunque esté parado o mire a otro (v708: juntaban fruta con uno al lado)
   if (m?.path?.length && Math.abs(m.vx ?? 0) + Math.abs(m.vy ?? 0) > 0.002) {
     const p = w.get(e, 'Position'), q = w.get(o, 'Position'), dx = p.x - q.x, dy = p.y - q.y;
     const cos = (m.vx * dx + m.vy * dy) / ((Math.hypot(dx, dy) || 1) * Math.hypot(m.vx, m.vy));

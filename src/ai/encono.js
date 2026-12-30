@@ -37,15 +37,18 @@ export function enconoScores(ctx, e, o) {
   const away = !wild && !wet && by == null && F < 0.5 && !(tick < (M.lairAt ?? 0)) && (!M.lair || !inLair(w, e, M, 4)) && !(M.raidAt <= tick && !clock.isNight) && n.hunger > 0.3 && (n.thirst ?? 1) > 0.2;
   if (away && job !== 'Savage' && job !== 'Rampage') { M.nextAt = Math.max(M.nextAt ?? 0, tick + 30); M.wreckAt = Math.max(M.wreckAt ?? 0, tick + 30); }
   mutantScores(ctx, e, o); if (o.MutantSwim > 1 || wet) return;
+  // Cuando extraña de verdad, al atardecer o de noche, va: no lo frenan ni el sueño, ni un poco de hambre, ni un bicho que pasa lejos.
+  const longs = b.mutant?.home && !b.asleep && !wild && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.energy > 0.12 && (job === 'EncRing' || (clock.hour > 16.5 || clock.hour < 4) && (M.miss ?? 0) >= 1 && tick >= (M.ringAt ?? 0));
+  if (longs && by == null && o.Savage && job !== 'Savage' && !(M.foe != null && at(w, M.foe) && (w.has(M.foe, 'Person') || dist(at(w, e), at(w, M.foe)) < 2.5))) o.Savage = 0;
   const p = at(w, e), Z = size(w, e, tick), go = job === 'Savage' ? b.job.foe : M.foe, q = o.Savage && go != null && near(w, go) ? at(w, go) : null, d = q ? dist(p, q) : 0;
   // A uno liviano que tiene pegado, si hay otros cerca, le dan ganas de usarlo de piedra. Más ganas cuanto más furioso.
   if (q && d < 2.2 * Z && light(w, go) && tick >= (M.tossAt ?? 0) && 0.3 + F * 0.5 + m.bold * 0.3 > 0.62) { M.aim = go; o.EncToss = 8.7; return; }
   if (q && d > RUSH[0] && d < RUSH[1] && tick >= (M.rushAt ?? 0) && Math.abs(q.y - p.y) < d * 0.9) { M.aim = go; o.EncCharge = 8.6; return; }
   // Herido y sin nadie enfrente: da la vuelta y espera. El muy valiente no se esconde: sale a buscarlo.
   if (!o.Savage && by == null && (job === 'EncLurk' || F > 0.3 && H.hp < H.max * 0.8 && tick - (M.hurtAt ?? -1e9) < 900 && tick >= (M.lurkAt ?? 0) && m.bold < 0.92)) { o[wild ? 'Wander' : 'MutantGo'] = 0; o.Rampage = 0; o.EncLurk = 6.4; return; }
-  if (n.hunger < (job === 'EncFeed' ? 0.97 : wild ? 0.4 : 0.8) && (!o.Savage || n.hunger < 0.3 && by == null) && (job === 'EncFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EncFeed' || meatNear(ctx, e)) { o.EncFeed = 7.9; return; } M.feedAt = tick + 60; }
+  if (!longs && n.hunger < (job === 'EncFeed' ? 0.97 : wild ? 0.4 : 0.8) && (!o.Savage || n.hunger < 0.3 && by == null) && (job === 'EncFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EncFeed' || meatNear(ctx, e)) { o.EncFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.Rampage > 1 || wild) return;
-  if (job === 'EncRing' || b.mutant?.home && !b.asleep && clock.hour > 16.5 && !away && (M.miss ?? 0) >= 1 && tick >= (M.ringAt ?? 0) && n.hunger > 0.2) { o.EncRing = 2.4; return; }
+  if (longs) { o.EncFeed = o.Sleep = 0; o.EncRing = 3.2; return; }
   if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
   if (clock.isNight && n.hunger > 0.15) o.Sleep = Math.max(o.Sleep ?? 0, n.energy < 0.95 ? 1.4 : 0);
 }
@@ -106,10 +109,10 @@ export const ENCONO_JOBS = {
       const { w, grid, tick, rng } = ctx, p = at(w, e); if (!job.ok) return 'FAIL'; const t = ++job.t, A = w.get(job.foe, 'Mover')?.aloft, q = at(w, job.foe), f = p.face ?? 1, F = furyOf(memo(w, e)), Z = size(w, e, tick);
       if (t <= HOLD) {
         if (!A || A.by !== 'puño' || !q) return 'DONE'; const u = Math.min(1, t / 8); A.until = tick + 2; job.act = t > 6 ? 'hoist' : 'seize'; job.label = `Levanta a ${job.name} de una mano`;
-        q.x = job.from[0] + (p.x + f * 0.5 * Z - job.from[0]) * u; q.y = job.from[1] + (p.y + 0.02 - job.from[1]) * u; A.z = 2.5 * Z * u; q.face = -f;
+        q.x = job.from[0] + (p.x + f * 0.42 * Z - job.from[0]) * u; q.y = job.from[1] + (p.y + 0.02 - job.from[1]) * u; A.z = 1.35 * Z * u; q.face = -f;
         if (t === HOLD) {
           let to = null, bd = 9; around(ctx, e, p.x, p.y, 9, (o, d) => { if (o !== job.foe && d > 2 && d < bd) { bd = d; to = o; } });                         // a quién se lo tira: el más cerca que no esté pegado
-          const z = to != null ? at(w, to) : { x: p.x + f * 5, y: p.y + (rng() - 0.5) * 2 }, T = Math.max(12, Math.min(22, Math.hypot(z.x - q.x, z.y - q.y) * 3)); A.by = null; A.vx = (z.x - q.x) / T; A.vy = (z.y - q.y) / T; A.vz = GRAV * T / 2 - A.z / T; job.to = to; job.act = 'pitch'; job.at = tick; face(w, e, z.x); job.label = to != null ? `Se lo tira a ${nameOf(w, to)}` : `Tira a ${job.name} por el aire`; count(grid, 'enconoTira');
+          const z = to != null ? at(w, to) : { x: p.x + f * 5, y: p.y + (rng() - 0.5) * 2 }, T = Math.max(12, Math.min(22, Math.hypot(z.x - q.x, z.y - q.y) * 3)); A.by = null; A.vx = (z.x - q.x) / T; A.vy = (z.y - q.y) / T; A.vz = GRAV * T / 2 - A.z / T; job.to = to; job.act = 'pitch'; job.at = tick; face(w, e, z.x); q.x = p.x + (p.face ?? 1) * 0.42 * Z; job.label = to != null ? `Se lo tira a ${nameOf(w, to)}` : `Tira a ${job.name} por el aire`; count(grid, 'enconoTira');
         }
         return 'RUNNING';
       }
@@ -140,24 +143,24 @@ export const ENCONO_JOBS = {
       job.x = x; job.y = y; job.ok = Math.hypot(p.x - x, p.y - y) < 3 || goTo(ctx, e, Math.floor(x), Math.floor(y + (job.ring ? 0 : 1)), { adjacent: true, maxNodes: 9000 });
     },
     step(ctx, e, job) {
-      const { w, grid } = ctx, p = at(w, e); if (!job.ok || ++job.t > 2600) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING'; if (Math.hypot(p.x - job.x, p.y - job.y) > 6) return 'FAIL';
+      const { w, grid } = ctx, p = at(w, e); if (!job.ok || ++job.t > 2600) { job.lost = true; return 'FAIL'; } if (walking(ctx, e)) return 'RUNNING'; if (Math.hypot(p.x - job.x, p.y - job.y) > 6) { job.lost = true; return 'FAIL'; }
       const u = job.k++ % 50; job.act = u < 26 ? 'chest' : 'glare'; job.label = u < 26 ? (job.ring ? 'Se golpea el pecho en el círculo de los duelos' : 'Se golpea el pecho donde vivía') : 'Espera que alguien entre a pelear'; if (u < 26 && u % 6 === 0) thud(grid, p.x, p.y, 0.6); if (job.k === 2) { count(grid, 'enconoCirculo'); floatText(p.x, p.y - 4, '¡Uh! ¡Uh! ¡Uh!', '#e8d0a0'); }
       return job.k < CHEST ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); if (job.k >= CHEST) { M.miss = 0; M.roar = true; M.fury = Math.min(1, furyOf(M) + 0.35); M.wild = Math.max(M.wild ?? 0, tick + 450); M.wreckAt = 0; } else M.ringAt = tick + Math.round((0.1 + rng() * 0.2) * TPD); },   // nadie entró, y eso le da más bronca
+    end(ctx, e, job) { const { w, tick, rng } = ctx, M = memo(w, e); if (job.k >= CHEST) { M.miss = 0; M.roar = true; M.fury = Math.min(1, furyOf(M) + 0.35); M.wild = Math.max(M.wild ?? 0, tick + 450); M.wreckAt = 0; } else M.ringAt = tick + (job.lost ? Math.round((0.1 + rng() * 0.2) * TPD) : 20); },   // nadie entró, y eso le da más bronca
   },
 };
 
 FOLK.encono = {
   first: M => { M.roar = 'first'; M.fury = 0.25; }, forget: ['fury', 'rushAt', 'tossAt', 'lurkAt', 'ringAt', 'feedAt', 'noMeat', 'aim', 'hurtAt', 'hurtBy', 'pace'],
   hurt(ctx, e, M, v) {                                                     // cada herida lo enfurece más
-    const { w, tick } = ctx, H = w.get(e, 'Health'), p = at(w, e), was = Math.floor(furyOf(M) * 3), m = mindOf(w, e); M.fury = Math.min(1, furyOf(M) + v / H.max * (1.6 + m.bold + 0.6 * m.nervous)); M.hurtAt = tick;
+    const { w, tick } = ctx, H = w.get(e, 'Health'), p = at(w, e), was = Math.floor(furyOf(M) * 3), m = mindOf(w, e); M.fury = Math.min(1, furyOf(M) + (tick - (M.hurtAt ?? -99) > 6 ? 0.07 : 0) + v / H.max * (1.6 + m.bold + 0.6 * m.nervous)); M.hurtAt = tick;
     const f = foeHitting(w, e, tick), k = f == null || typeof f === 'number' ? f : f.e; if (k != null && at(w, k)) M.hurtBy = [at(w, k).x, at(w, k).y];
     if (Math.floor(M.fury * 3) > was) { floatText(p.x, p.y - 4, ['', '¡Grrr!', '¡GRRRAH!', '¡MUUAAARGH!'][Math.floor(M.fury * 3)], '#ff7a5a'); scare(w, ctx.grid, e, tick, 9, 'encono'); count(ctx.grid, 'enconoCrece'); }
   },
   step(ctx, e, M) {
     const { w, tick, rng } = ctx, g = w.get(e, 'Genes'), H = w.get(e, 'Health'), F = furyOf(M); M.pace ??= g.speed ?? 1; g.speed = M.pace * (1 + 0.45 * F);
-    M.fury = Math.max((1 - H.hp / H.max) * 0.5, F - 1 / (0.7 * TPD)); if (F > 0.66 && tick % 9 === e % 9 && !w.get(e, 'Brain').asleep) { const p = at(w, e); burst(p.x + (p.face ?? 1) * 0.6, p.y - 2.2 * size(w, e, tick), 'dust', rng); }   // resopla
+    M.fury = Math.max((1 - H.hp / H.max) * 0.5, F - 1 / (1.1 * TPD)); if (F > 0.66 && tick % 9 === e % 9 && !w.get(e, 'Brain').asleep) { const p = at(w, e); burst(p.x + (p.face ?? 1) * 0.6, p.y - 2.2 * size(w, e, tick), 'dust', rng); }   // resopla
   },
   back(w, e, M) { if (M.pace) w.get(e, 'Genes').speed = M.pace; },
 };
