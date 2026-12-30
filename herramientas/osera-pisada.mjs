@@ -1,6 +1,7 @@
 // Un mutante pisa una osera que cavó de verdad un oso (src/world/trampled.js): node herramientas/osera-pisada.mjs [semilla] [carpeta]
 // CASO=dormido|cavando|cria|vacia · QUIEN=coloso|atomo|encono|… · DIAS=1: cuánto se lo sigue después, para ver si se hace otra. La isla con la osera terminada por su dueño se guarda en la carpeta (osera-SEMILLA.json) la primera vez: tarda unos minutos.
 // ENCIMA=1: aparece ya casi sobre la osera, y el de adentro no alcanza a salir · CALMO=1: sin la furia del principio · VER=1: los primeros pasos, uno por uno.
+// Las fotos esperan 3 segundos a propósito: el suelo se repinta de a pedazos, y antes se ve la osera que ya no está.
 // Para buscar una semilla donde un oso cave y no elija una cueva: la 2026 tiene una a los 2,6 días.
 import http from 'node:http'; import path from 'node:path'; import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url'; import { mutante } from './suelta-mutante.mjs';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), salida = process.argv[3] ?? '/tmp/osera', caso = process.env.CASO ?? 'dormido', QUIEN = process.env.QUIEN ?? 'coloso', DIAS = +(process.env.DIAS ?? 0.5);
@@ -16,7 +17,7 @@ await ev(() => { window.S = __sb; S.clock.speed = 0; dibuja(false); window.hecha
 const ISLA = `${salida}/osera-${semilla}.json`, hecha = await readFile(ISLA, 'utf8').catch(() => null);
 if (hecha) await ev(s => { S.load(JSON.parse(s)); S.simulate(5); }, hecha);
 else { let ok = false; for (let k = 0; k < 40 && !ok; k++) ok = await ev(() => { S.simulate(300); return !!hechas().length; }); if (!ok) { console.log('acá ningún oso cavó la suya'); await nav.close(); process.exit(1); } await writeFile(ISLA, await ev(() => JSON.stringify(S.snapshot()))); }
-const foto = async n => { await ev(() => { dibuja(true); const s = document.querySelector('.stage'), c = S.cam; document.querySelector('#toast').hidden = true; c.z = 7; c.x = s.clientWidth / 2 - (O.x + 0.5) * 42; c.y = s.clientHeight / 2 - (O.y + 0.5) * 42; }); await pag.waitForTimeout(500); await pag.screenshot({ path: `${salida}/${QUIEN}-${caso}${process.env.ENCIMA ? '-encima' : ''}-${n}.png` }); await ev(() => dibuja(false)); };
+const foto = async n => { await ev(() => { dibuja(true); const s = document.querySelector('.stage'), c = S.cam; document.querySelector('#toast').hidden = true; c.z = 7; c.x = s.clientWidth / 2 - (O.x + 0.5) * 42; c.y = s.clientHeight / 2 - (O.y + 0.5) * 42; }); await pag.waitForTimeout(3000); await pag.screenshot({ path: `${salida}/${QUIEN}-${caso}${process.env.ENCIMA ? '-encima' : ''}-${n}.png` }); await ev(() => dibuja(false)); };
 ver(await ev(mutante, QUIEN) === 'ok', `${QUIEN} muta`);
 const a = await ev(([caso]) => {
   window.O = hechas()[0]; if (!O) return 'no quedó osera'; window.D = O.owner; const b = W.get(D, 'Brain'), n = W.get(D, 'Needs'), p = W.get(D, 'Position'), px = W.get(X, 'Position'), M = W.get(X, 'Brain').eth;
