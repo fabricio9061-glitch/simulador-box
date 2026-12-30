@@ -12,9 +12,9 @@ const r=await pag.evaluate(async dias=>{
  const S=__sb,w=S.world;S.clock.speed=0;window.requestAnimationFrame=()=>0;
  const {spawnAnimal}=await import(new URL('src/entities/spawn.js',location.href).href);const {dozing}=await import(new URL('src/world/critter-mind.js',location.href).href);
  const A={},was=new Map();const N=dias*3600/20;
- const put=(id,e,sl,x)=>{const a=A[id]??={n:0,sl:0,naps:0,en:0,sue:0,rest:0,puff:0,night:0,nsl:0};a.n++;if(sl){a.sl++;if(!was.get(e))a.naps++}was.set(e,sl);if(S.clock.isNight){a.night++;if(sl)a.nsl++}a.en+=x[0];a.sue+=x[1];if(x[2])a.rest++;if(x[3])a.puff++};
+ const put=(id,e,sl,x)=>{const a=A[id]??={n:0,sl:0,naps:0,en:0,sue:0,rest:0,puff:0,night:0,nsl:0};a.n++;if(sl){a.sl++;if(!was.get(e))a.naps++}was.set(e,sl);if(S.clock.isNight){a.night++;if(sl)a.nsl++}a.en+=x[0];a.sue+=x[1];a.zz=(a.zz??0)+(x[1]>=0&&x[1]<.08);if(x[2])a.rest++;if(x[3])a.puff++};
  for(let i=0;i<N;i++){S.simulate(20);for(const e of w.query('Species','Health','Needs','Brain')){const n=w.get(e,'Needs'),b=w.get(e,'Brain');put(w.get(e,'Species').id,e,b.asleep,[n.energy,n.sleep??-1,b.resting,n.puff])}
   for(const c of S.grid.critters)if(!c.gone)put('c:'+c.k,c.e,dozing(c),[c.ve??1,c.vs??-1,0,0])}
- const out={};for(const k in A){const a=A[k],d=a.n/180;out[k]=[+(a.sl/a.n*24).toFixed(1)+'h',+(a.naps/d).toFixed(1)+' veces/dia','noche '+Math.round(a.nsl/a.night*100)+'%','E '+(a.en/a.n).toFixed(2),'S '+(a.sue/a.n).toFixed(2),'echado '+Math.round(a.rest/a.n*100)+'%','sinaliento '+(a.puff/a.n*100).toFixed(1)+'%'].join(' ')}
+ const out={};for(const k in A){const a=A[k],d=a.n/180;out[k]=[+(a.sl/a.n*24).toFixed(1)+'h',+(a.naps/d).toFixed(1)+' veces/dia','noche '+Math.round(a.nsl/a.night*100)+'%','E '+(a.en/a.n).toFixed(2),'S '+(a.sue/a.n).toFixed(2),'echado '+Math.round(a.rest/a.n*100)+'%','sinaliento '+(a.puff/a.n*100).toFixed(1)+'%','muerto de sueño '+Math.round(a.zz/a.n*100)+'%'].join(' ')}
  return{out,L:[]}},+dias);
 for(const k in r.out)console.log(k.padEnd(14),r.out[k]);console.log(r.L.join('\n'));console.log('ERR',errs.length,errs.slice(0,4));await nav.close();s.close();

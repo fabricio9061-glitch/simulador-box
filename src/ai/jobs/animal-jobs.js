@@ -1,15 +1,15 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=752';
+import { feat, forceOf } from '../../world/mettle.js?v=753';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=752';
+import { isSnake } from '../../data/snake-kinds.js?v=753';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=752';
+import { unwelcome, notToSleep } from '../lodgers.js?v=753';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,16 +21,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=752';
-import { apeBed } from '../gorillas.js?v=752';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=752';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=752';
+import { squeeze } from '../snakes.js?v=753';
+import { apeBed } from '../gorillas.js?v=753';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=753';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=753';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=752';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=753';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -67,7 +67,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=752';
+import { engage, jolt } from '../../world/melee.js?v=753';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -269,7 +269,7 @@ export const JOBS = {
       if (perch && !sleeps(brain.asleep, n.sleep, true)) {
         brain.asleep = false; brain.resting = true; w.get(e, 'Mover').path.length = 0; job.label = job.nest ? 'En su nido, sin sueño: espera que aclare' : 'En su rama, sin sueño: espera que aclare'; return 'RUNNING';
       }
-      if (!brain.asleep) { w.get(e, 'Mover').path.length = 0; brain.asleep = true; brain.resting = false; job.label = job.nest ? 'Duerme en su nido de hojas' : job.byKill ? 'Duerme al lado de su presa' : job.huddle ? 'Duerme apiñado con los suyos, por el frío' : sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
+      if (!brain.asleep) { w.get(e, 'Mover').path.length = 0; brain.asleep = true; brain.resting = false; job.label = job.nest ? 'Duerme en su nido de hojas' : job.byKill ? 'Duerme al lado de su presa' : job.huddle ? 'Duerme apiñado con los suyos, por el frío' : sp.deep && n.hunger > 0.75 ? 'Durmiendo profundo (bien comido)' : (sp.nocturnal ? !ctx.clock?.isNight : ctx.clock?.isNight) ? 'Durmiendo' : 'Durmiendo una siesta'; enterDen(ctx, e, job); enterBurrow(ctx, e, job); }
       if (job.wakeAt != null) return ctx.tick >= job.wakeAt ? 'DONE' : 'RUNNING';
       const under = safeInside(ctx.grid, brain, ctx.tick);                // bajo tierra no le llegan los ruidos de afuera
       if (!under && threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
@@ -1225,7 +1225,7 @@ export const JOBS = {
       const { w, tick, rng } = ctx, id = w.get(e, 'Species').id;
       w.get(e, 'Mover').path.length = 0;
       job.until = tick + 200 + Math.floor(rng() * 300); job.worn = w.get(e, 'Needs').energy < SPENT;
-      job.label = job.worn ? 'Echado, recuperando fuerzas' : RUMINANT.has(id) ? 'Rumiando' : isSnake(id) ? (ctx.clock?.isNight ? 'Enroscada, quieta' : 'Enroscada al sol') : 'Descansando';
+      job.label = job.worn ? `${w.get(e, 'Sex')?.sex === 'F' ? 'Echada' : 'Echado'}, recuperando fuerzas` : RUMINANT.has(id) ? 'Rumiando' : isSnake(id) ? (ctx.clock?.isNight ? 'Enroscada, quieta' : 'Enroscada al sol') : 'Descansando';
       w.get(e, 'Brain').resting = true;
     },
     step(ctx, e, job) { return (job.worn ? ctx.w.get(e, 'Needs').energy >= FRESH : ctx.tick >= job.until) ? 'DONE' : 'RUNNING'; },

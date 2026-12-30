@@ -18,7 +18,7 @@ import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=752';
+import { YEAR } from '../core/calendar.js?v=753';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -40,6 +40,7 @@ import { startFew } from './start-count.js';
 const DAY = TICKS_PER_DAY;
 const PREGNANT = YEAR / 3, CLING = YEAR / 6, WEAN = 0.46 * YEAR, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
 const WALK = 0.009, CRUISE = 0.021, HASTE = 0.034, DIVE = 0.042, FLEE = 0.058;
+const bedTime = env => env.night || env.hour > 10 && env.hour < 15;       // las de verdad duermen de noche y además al mediodía
 const UP = new Set(['float', 'sleep', 'groom', 'crack', 'swim']);         // panza arriba, con lugar para la cría
 const FAR = 3;                                                            // a partir de acá se da vuelta y nada panza abajo
 export const prone = o => !!o.prone && (o.s === 'swim' || o.s === 'steal' || o.s === 'court');     // panza abajo
@@ -92,9 +93,9 @@ function think(w, grid, rng, o, tick, env) {
     if (d < 14 && ready(grid, f, tick) && (f.vf ?? 0) > 0.4 && (!bride || d < gap(bride, o))) bride = f;
     if (d < 5 && f.s === 'crack' && f.meal) rich = f;
   }
-  const can = ['Eat', 'Rest', 'Groom', 'Explore', 'Social', ...(env.night ? ['Sleep'] : []), ...(bride ? ['Court'] : []), ...(rich ? ['Steal'] : [])];
+  const nap = bedTime(env), can = ['Eat', 'Rest', 'Groom', 'Explore', 'Social', ...(bedC(o, nap) ? ['Sleep'] : []), ...(bride ? ['Court'] : []), ...(rich ? ['Steal'] : [])];
   const want = decide(o, tick, rng, {
-    can, night: env.night, food: food ? 1 : 0, alone: Math.min(1, near / 12), scale: { Explore: 0.8 },
+    can, night: nap, food: food ? 1 : 0, alone: Math.min(1, near / 12), scale: { Explore: 0.8 },
     extra: { ...(bride && tick > (o.wooed ?? 0) ? { Court: 0.5 + mindOfC(o).social * 0.3 } : {}), ...(rich ? { Steal: (1 - (o.vf ?? 1)) * (0.4 + mindOfC(o).bold * 0.7) } : {}) },
     add: { Eat: dusk && (o.vf ?? 1) < 0.85 ? 0.15 : 0, Groom: Math.min(0.5, (tick - (o.combed ?? 0)) / DAY * 1.2), Social: hungry ? -0.6 : 0 },
   });
@@ -165,7 +166,7 @@ export function seaOtterStep(w, grid, rng, o, tick, env) {
   }
   coast(o, (x, y) => seaAt(grid, x, y));                                   // float, sleep, groom
   if (o.due && tick >= o.due && !o.young) { o.due = null; labor(o, tick); return; }
-  if (o.s === 'sleep' && bedC(o, env.night) && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
+  if (o.s === 'sleep' && bedC(o, bedTime(env)) && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
   if (--o.t <= 0) think(w, grid, rng, o, tick, env);
 }
 const stillThere = (grid, c) => !!c && !c.gone && !c.aloft && (c.k === 'crab' ? crabIn(grid, c) : seaAt(grid, c.x, c.y));

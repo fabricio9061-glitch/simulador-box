@@ -2,16 +2,18 @@ import { toxHeal } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { hotNow } from '../world/climate.js';
 import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
-import { hourOf } from '../core/calendar.js?v=752';
+import { hourOf } from '../core/calendar.js?v=753';
 import { lifeStage } from '../entities/spawn.js';
 import { dueSleep, sleepStep, windStep } from '../ai/sleep.js';
-import { thrift } from '../world/cold-blood.js?v=752';
+import { thrift } from '../world/cold-blood.js?v=753';
 
 // El hambre, la sed, el cansancio, el sueño y el aliento. Qué es cada uno: ai/sleep.js. Vacíos, el hambre, la sed y (en la gente) el sueño dañan la salud.
 const PATIENT = new Set(['aracne', 'sobek']);                          // no se echan a dormir: descansan la cabeza mientras esperan quietos
 export function needsSystem(w, rainNow = false, grid = null, night = false) {
+  const hot = !!grid && hotNow(grid, hourOf(grid.tickNow ?? 0));
   for (const e of w.query('Needs', 'Species')) {
     const n = w.get(e, 'Needs'), sp = SPECIES[w.get(e, 'Species').id];
     const g = w.get(e, 'Genes'), brain = w.get(e, 'Brain'), running = w.get(e, 'Mover')?.run && w.get(e, 'Mover').path.length > 0;
@@ -20,7 +22,7 @@ export function needsSystem(w, rainNow = false, grid = null, night = false) {
     const id = w.get(e, 'Species').id, young = lifeStage(w, e) === 'young', moving = w.get(e, 'Mover')?.path.length > 0, folk = w.has(e, 'Person');
     if (n.sleep == null) n.sleep = dueSleep(hourOf(grid?.tickNow ?? 0), night !== !!sp.nocturnal);
     n.sleep = sleepStep(n.sleep, id, brain.asleep || (brain.resting && PATIENT.has(id)), young);
-    windStep(n, id, running, brain.asleep || brain.resting || !moving, g.stamina);
+    windStep(n, id, running, brain.asleep || brain.resting || !moving, g.stamina, hot);
     const save = brain?.asleep && brain.job?.huddle ? 0.85 : 1;       // apiñados en el frío: se dan calor y gastan menos
     if (brain.asleep) {
       n.hunger -= hungerRate * 0.5 * save;

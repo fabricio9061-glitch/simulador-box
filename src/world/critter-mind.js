@@ -16,17 +16,17 @@
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
 import { hooks } from './mad.js';
-import { bornWith, brave, ofMi } from './mettle.js?v=752';
+import { bornWith, brave, ofMi } from './mettle.js?v=753';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=752';
+import { YEAR } from '../core/calendar.js?v=753';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=752';
+import { radBorn } from './mutants.js?v=753';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -60,7 +60,7 @@ const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
 export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && !(c.k === 'stranded' && c.dead);   // el que saltó es un pez de verdad (src); el varado vivo también piensa
 // Durmiendo (o escondido): solo oye, y de cerca.
-const SLEEP = { camazotz: ['hang', 'sit'], dragon: ['sleep'], kraken: ['lurk'], octopus: ['den'], seaotter: ['sleep'], penguin: ['sleep'], parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], beetle: ['under', 'pupa'], duck: ['sleep', 'rest'], owl: ['roost'], scorpion: ['hole', 'ride', 'under'], chameleon: ['sleep'], lizard: ['den'], hedgehog: ['den', 'pup'], mole: ['nest', 'pup'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'], orca: ['rest'] };
+const SLEEP = { camazotz: ['hang', 'sit'], dragon: ['sleep'], kraken: ['lurk'], octopus: ['den'], anteater: ['sleep'], seaotter: ['sleep'], penguin: ['sleep'], parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], beetle: ['under', 'pupa'], duck: ['sleep', 'rest'], owl: ['roost'], scorpion: ['hole', 'ride', 'under'], chameleon: ['sleep'], lizard: ['den'], hedgehog: ['den', 'pup'], mole: ['nest', 'pup'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'], orca: ['rest'] };
 // wk: está en su lugar de dormir, pero despejado (ai/sleep.js). La que se esconde de noche en su rama no siempre duerme.
 export const dozing = c => !c.wk && (SLEEP[c.k]?.includes(c.s) ?? false);
 // Las que duermen de a ratos, o con medio cerebro mientras nadan o vuelan: les cuenta estar quietas o andar tranquilas (vitals.js, MODES). null: eso mismo.
