@@ -58,7 +58,7 @@ export const ringOf = (w, v) => oneOf(w, v, 'ring');
 export const smokerOf = (w, v) => oneOf(w, v, 'smoker');
 export const hordeOf = (w, v) => mineOf(w, v).find(e => w.get(e, 'Structure').horde) ?? null;
 export const workOf = (w, v) => (v?.workAt != null && w.has(v.workAt, 'Structure') && jobAt(w.get(v.workAt, 'Structure')) ? v.workAt : null);
-export const chiefOf = (w, v) => (v?.chief != null && w.has(v.chief, 'Health') && !w.has(v.chief, 'Carcass') && (w.get(v.chief, 'Home')?.village ?? 0) === (v.id ?? 0) ? v.chief : null);
+export const chiefOf = (w, v) => (v?.chief != null && w.has(v.chief, 'Person') && w.has(v.chief, 'Health') && !w.has(v.chief, 'Carcass') && (w.get(v.chief, 'Home')?.village ?? 0) === (v.id ?? 0) ? v.chief : null);
 export const foodOf = s => countOf(s, 'meat') + countOf(s, 'dmeat');
 
 // ---- lo que arman ----

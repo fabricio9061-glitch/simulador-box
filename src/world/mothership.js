@@ -210,7 +210,7 @@ function carryOff(w, grid, list) {
   for (const o of list) {
     if (!alive(w, o)) continue;
     n[o.e != null && w.has(o.e, 'Person') ? 'people' : 'beasts']++;
-    if (o.e != null) { const H = w.get(o.e, 'Health'); H.hp = 0; H.cause = GONE; } else { if (o.c._H) { o.c._H.hp = 0; o.c._H.cause = GONE; } o.c.gone = true; }
+    if (o.e != null) { if (w.has(o.e, 'Leader')) L.chief = o.e; const H = w.get(o.e, 'Health'); H.hp = 0; H.cause = GONE; } else { if (o.c._H) { o.c._H.hp = 0; o.c._H.cause = GONE; } o.c.gone = true; }
   }
   L.people += n.people; L.beasts += n.beasts; L.aboard = null; return n;
 }

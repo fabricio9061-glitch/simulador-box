@@ -112,7 +112,7 @@ const grown = (w, e) => lifeStage(w, e) !== 'young';
 export const loreOf = v => LORE[v?.race] ?? {};
 export const knows = (w, e, k) => !!w.get(e, 'Brain')?.lore?.[k];
 export const townKnows = (v, k) => (v?.lore?.[k]?.n ?? 0) > 0;             // alguien vivo lo sabe hoy
-export const headOf = (w, v) => (v?.head != null && w.has(v.head, 'Health') && !w.has(v.head, 'Carcass') && (w.get(v.head, 'Home')?.village ?? 0) === (v.id ?? 0) ? v.head : null);
+export const headOf = (w, v) => (v?.head != null && w.has(v.head, 'Person') && w.has(v.head, 'Health') && !w.has(v.head, 'Carcass') && (w.get(v.head, 'Home')?.village ?? 0) === (v.id ?? 0) ? v.head : null);
 export const headTitle = (w, v, e) => LEAD[v.race]?.title[w.get(e, 'Sex')?.sex === 'F' ? 1 : 0] ?? '';
 
 // ---- descubrir y aprender ----

@@ -75,8 +75,8 @@ export function revert(w, grid, o, tick) {
   return 'vuelve';
 }
 const seen = (w, e, hp) => { const v = w.get(e, 'Vital'); if (v) v.hpSeen = hp; };                                                         // que al cambiar la vida que tiene no crea que lo lastimaron (ai/vitality.js)
-function wake(w, e, b, tick) {                                            // suelta lo que hacía
-  const m = w.get(e, 'Mover'); b.job = null; b.asleep = b.resting = false; b.ire = null; b.retreat = null; b.nextThink = tick; if (m) { m.path.length = 0; m.run = m.sneak = false; }
+function wake(w, e, b, tick) {                                            // suelta lo que hacía, y lo que pensaba hacer
+  const m = w.get(e, 'Mover'); b.job = null; b.plan = b.planDone = null; b.asleep = b.resting = false; b.ire = null; b.retreat = null; b.nextThink = tick; if (m) { m.path.length = 0; m.run = m.sneak = false; }
 }
 // Cada tick, para los que están cambiando: el vapor, y el final. Devuelve { news }.
 export function morphTick(w, e, tick, rng) {
