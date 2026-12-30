@@ -52,7 +52,7 @@ export function neanderScores(ctx, e, S) {
   if (job === 'NeaCare') S.NeaCare = 0.8; else if (sick != null && !doing(w, 'NeaCare', e, v)) S.NeaCare = 0.42 + m.social * 0.4;   // el más compañero va antes
   const site = workOf(w, v), W = site != null ? w.get(site, 'Structure') : null, inv = w.get(e, 'Inventory'), has = W && lacks(W).some(([k]) => countOf(inv, k) > 0);
   if (has && can('BuildShelter')) S.Haul = 0;
-  if (W && can('BuildShelter') && (has || waiting(W) > 0 || job === 'BuildShelter' || lacks(W).some(([k]) => countOf(store, k) > 0))) S.BuildShelter = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.75 : 0.5;
+  if (W && can('BuildShelter') && (has || waiting(W) > 0 || job === 'BuildShelter' || lacks(W).some(([k]) => countOf(store, k) > 0) && doing(w, 'BuildShelter', e, v) < 2)) S.BuildShelter = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.75 : 0.5;
   loreScores(ctx, e, S);
   const short = W ? Math.max(0, COST[W.of].wood - (W.got?.wood ?? 0)) : 0, noHide = countOf(store, 'hide') < COST.shelter.hide;
   // cazar: uno se decide, y a los que lo ven salir les dan ganas de ir (de cerca y entre varios es como se animan a lo grande)
@@ -81,14 +81,15 @@ export const NEANDER_JOBS = {
       const { w, grid, tick, rng, village: v } = ctx; if (!job.ok || w.get(job.on, 'Structure')?.kind !== 'work' || ++job.t > 3000) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
       const st = w.get(job.on, 'Structure'), inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position');
       if (job.phase === 'fetch') {
-        if (!by(ctx, e, hearth(ctx))) return 'FAIL'; const s = storeOf(w, v); let got = 0; for (const [k, n] of lacks(st)) { const a = take(s, k, Math.min(room(inv), n - (st.got[k] ?? 0))); if (a) { put(inv, k, a); got += a; } } if (!got) return 'FAIL';
+        if (!by(ctx, e, hearth(ctx))) return 'FAIL'; const s = storeOf(w, v), L = lacks(st); let got = 0; for (const k of ['wood', 'hide']) if (!L.some(l => l[0] === k)) put(s, k, take(inv, k, countOf(inv, k)));   // lo que ya no hace falta en la obra lo deja
+        if (!room(inv)) { rest(ctx, e, 'BuildShelter', 400); return 'FAIL'; } for (const [k, n] of L) { const a = take(s, k, Math.min(room(inv), n - (st.got[k] ?? 0))); if (a) { put(inv, k, a); got += a; } } if (!got) return 'FAIL';
         job.phase = 'tie'; job.label = 'Llevando ramas y cueros'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL';
       }
       if (gap(p, q) > 3) return 'FAIL'; facing(p, q.x);
       for (const [k, n] of lacks(st)) { const a = take(inv, k, Math.min(countOf(inv, k), n - (st.got[k] ?? 0))); if (a) st.got[k] = (st.got[k] ?? 0) + a; }
       if (waiting(st) <= 0) return 'DONE'; job.act = 'pat'; job.label = 'Armando un refugio de ramas y cueros';
-      job.left ??= Math.round(90 * pace(w, e, 'build')); if (job.left % 28 === 0) burst(q.x + (rng() - 0.5), q.y + 0.3, 'dust', rng); if (--job.left > 0) return 'RUNNING';
-      job.left = null; practice(ctx, e, 'build', 0.02); if (tiePart(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; } return 'RUNNING';
+      st.left ??= Math.round(90 * pace(w, e, 'build')); if (st.left % 28 === 0) burst(q.x + (rng() - 0.5), q.y + 0.3, 'dust', rng); if (--st.left > 0) return 'RUNNING';
+      st.left = undefined; practice(ctx, e, 'build', 0.02); if (tiePart(w, grid, v, job.on, e, tick)) { feel(w, e, 'orgullo', 'terminó algo con sus manos', tick, 300); return 'DONE'; } return 'RUNNING';
     },
     end(ctx, e, job) { job.act = null; },
   },

@@ -5,7 +5,15 @@ let N = [];                                                               // los
 export function news() { const L = N; N = []; return L; }
 const F = new Map(), key = x => (typeof x === 'number' ? x : x?.e);
 // x: el que lo recibió · by: el que pegó (los dos: su número o la criatura) · q: dónde estaba el que pegó
+// Quién le pegó en los últimos minutos, del más reciente al más viejo: [{ by, at }] (por número). Lo usa renown.js para saber quién lo venció y si fue solo.
+const H = new Map();
+export const hitters = (x, tick, span) => [...(H.get(key(x)) ?? [])].map(([by, at]) => ({ by, at })).filter(h => tick >= h.at && tick - h.at < span).sort((a, b) => b.at - a.at);
+function mark(k, by, tick) {
+  if (k == null || by == null) return; let L = H.get(k); if (!L) { if (H.size > 200) for (const [n, m] of H) if (![...m.values()].some(t => tick >= t && tick - t < 1500)) H.delete(n); H.set(k, L = new Map()); }
+  L.set(by, tick);
+}
 export function felt(x, by, q, tick) {
+  mark(key(x), key(by), tick);
   const k = key(x), old = F.get(k); if (k == null || !q) return; if (N.length < 200) N.push({ k, by: key(by), at: tick });
   if (old && tick >= old.at && tick - old.at < 4) return;                 // le pegan entre varios: termina de acusar uno y después el otro
   if (F.size > 300) for (const [n, v] of F) if (!(tick >= v.at && tick - v.at < HURT)) F.delete(n);

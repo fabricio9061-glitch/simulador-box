@@ -221,7 +221,7 @@ export function buildMenu(el, ui) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
-    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.names input')?.focus(); } }
+    else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.callnames input')?.focus(); } }
     else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
     else if (b.dataset.sw) {
       const k = b.dataset.sw;
@@ -250,6 +250,7 @@ export function buildMenu(el, ui) {
     else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
     else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text(`[data-val-of="${t.dataset.opt}"]`, t.value + '%'); ui.onVolume(); }
   });
+  el.addEventListener('scroll', e => { if (e.target.dataset?.list) arena.more(e.target); }, { capture: true, passive: true });
   el.addEventListener('change', e => { if (e.target.dataset.n) { if (arena.settle()) show('arena', false); return; } el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
   document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
   // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.

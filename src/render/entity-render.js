@@ -935,7 +935,7 @@ const UP = { z: 0, lz: 0, by: 'boca', ang: 0 };
 function otherOf(w, o, e, x, f = 1) {
   if (o != null && typeof o === 'object') o = o.e; if (o == null || typeof o !== 'number') return null;
   const c = w.get(o, 'Critter'), q = c ?? w.get(o, 'Position'); if (!q || (!c && !w.has(o, 'Species'))) return null; const half = halfX(w, c ?? o) * 32;
-  return { d: Math.abs(q.x - x) * 32 * f, id: o, half: half * f, tall: tallOf(w, o, half) * f, kin: !c && w.get(o, 'Species').id === w.get(e, 'Species')?.id };
+  return { d: Math.abs(q.x - x) * 32 * f, side: Math.abs(q.x - x) > 0.05 ? Math.sign(q.x - x) : 0, id: o, half: half * f, tall: tallOf(w, o, half) * f, kin: !c && w.get(o, 'Species').id === w.get(e, 'Species')?.id };
 }
 // A quién muerde el zombie (o a quién acaba de morder): a cuántos puntos del dibujo está, su medio largo y su alto.
 function preyOf(w, brain, x) {
@@ -958,7 +958,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   let hold = null, doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING;
-    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall, mindOf(w, e)) : null; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall, half: F.half, of: way === 'grab' ? F.id : null }; }   // tiró una piña (world/brawl.js)
+    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall, mindOf(w, e)) : null; if (F?.side && !next) p.face = F.side; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall, half: F.half, of: way === 'grab' ? F.id : null }; }   // tiró una piña (world/brawl.js)
   else if (doing && ARMED(doing) && (FIGHTS.has(job?.type) || job?.ward)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootShip' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
