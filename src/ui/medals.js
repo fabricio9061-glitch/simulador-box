@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=707';
-import { humanFrame } from '../render/rig-human.js?v=707';
-import { portrait } from '../render/portrait.js?v=707';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=707';
-import { boatArt } from '../render/yard.js?v=707';
+import { beastFrame } from '../render/beasts.js?v=711';
+import { humanFrame } from '../render/rig-human.js?v=711';
+import { portrait } from '../render/portrait.js?v=711';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=711';
+import { boatArt } from '../render/yard.js?v=711';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=707';
+import { potsFrame } from '../render/pots.js?v=711';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=707';
-import { iconCanvas } from './icons.js?v=707';
-import { tombFrame } from '../render/tombs.js?v=707';
-import { mineCanvas } from '../render/mine.js?v=707';
-import { ruinFrame } from '../render/ruins.js?v=707';
-import { lifeCanvas } from './icons-life.js?v=707';
-import { landCanvas } from './icons-land.js?v=707';
-import { townCanvas } from './icons-town.js?v=707';
+import { shipPic, wreckPic } from '../render/mothership.js?v=711';
+import { iconCanvas } from './icons.js?v=711';
+import { tombFrame } from '../render/tombs.js?v=711';
+import { mineCanvas } from '../render/mine.js?v=711';
+import { ruinFrame } from '../render/ruins.js?v=711';
+import { lifeCanvas } from './icons-life.js?v=711';
+import { landCanvas } from './icons-land.js?v=711';
+import { townCanvas } from './icons-town.js?v=711';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -54,6 +54,7 @@ const ART = {
   cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
   anio: () => [[half(treeFrame('oak', 'green0', 1)), 24, 39]], cinco: () => [[half(treeFrame('oak', 'orange', 0)), 15, 36], [half(treeFrame('oak', 'green0', 2)), 33, 36], [half(treeFrame('pine', 'pine', 0)), 24, 41]],
   todas: () => [[portrait('owl'), 13, 31], [portrait('duck'), 35, 33, 1], [beast('fox'), 22, 41]],
+  reloj: () => [[humanFrame({ color: '#a37c54', hair: '#6e3a20', skin: '#e0ac86', race: 'neander' }, 'M', { seed: 0.05 }), 24, 40]],
   orc: () => [[humanFrame({ color: '#8a4636', hair: '#2e2620', skin: '#8a9a5e', race: 'orc' }, 'M', { seed: 0.05 }), 24, 40]],
   elf: () => [[humanFrame({ color: '#5f8a4a', hair: '#e2c878', skin: '#f0d3b8', race: 'elf' }, 'F', { seed: 0.05 }), 24, 40]],
   dwarf: () => [[humanFrame({ color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }, 'M', { seed: 0.05 }), 24, 40]],

@@ -39,6 +39,11 @@ export const LORE = {
     roots: { name: 'la voz de las raíces', by: ['Resprout', 'OwnTree', 'Nurture'], need: ['fog'], ease: 11, does: 'los árboles vecinos alimentan a los tocones, y algunos brotan solos', tip: 'Abajo están todos de la mano. Por eso el tocón no se muere.' },
     glow: { name: 'la savia que alumbra', by: ['MoonDance', 'Nurture'], need: ['bridge', 'roots'], ease: 15, does: 'el bosque puede tener su propia luz', tip: 'Los hongos del claro brillan. ¿Y si se lo cuento al árbol?' },
   },
+  // La brea de abedul la hacían de verdad hace unos 200.000 años, calentando la corteza, y con ella pegaban la punta de piedra al palo (pmc.ncbi.nlm.nih.gov/articles/PMC5579016).
+  neander: {
+    pitch: { name: 'la brea de corteza', by: ['Knap', 'HearthCook'], need: [], ease: 12, does: 'pegan la punta de piedra al palo, y las lanzas duran el doble', tip: 'De la corteza caliente sale algo negro que no suelta los dedos.' },
+    ember: { name: 'la carne entre brasas', by: ['HearthCook', 'FireNight'], need: [], ease: 12, does: 'la carne asada alimenta más', tip: 'Tapada con brasas queda más blanda. Hasta el viejo la puede masticar.' },
+  },
   // Lo de los aliens sale de cosas que pasan de verdad: el rayo que cae en la arena la derrite y deja vidrio (las fulguritas, en.wikipedia.org/wiki/Fulgurite), y el sonido
   // levanta gotas y pedacitos en el aire (en.wikipedia.org/wiki/Acoustic_levitation). Que levante una torre, y lo demás, lo pensamos nosotros.
   alien: {
@@ -73,6 +78,11 @@ export const STAGES = {
     { name: 'Bosque unido', ok: S => S.grove >= 2 && S.spring, next: 'descubrir la savia que alumbra', said: 'unió sus árboles: se camina de uno a otro sin bajar' },
     { name: 'Bosque sagrado', ok: S => S.grove >= 3 && S.spring, said: 'ya es un bosque sagrado, y de noche alumbra' },
   ],
+  neander: [
+    { name: 'Recién llegados', ok: () => true, next: 'armar un refugio de ramas y cueros' },
+    { name: 'Grupo del fuego', ok: S => S.homes > 0, next: 'tener dos refugios y descubrir la brea de corteza', said: 'ya tiene techo y fuego: es un grupo' },
+    { name: 'Familia grande', ok: S => S.homes > 1 && S.pitch, said: 'ya es una familia grande, con buenas lanzas' },   // vivían en grupos chicos: no llegan a ciudad
+  ],
   alien: [
     { name: 'Recién llegados', ok: () => true, next: 'levantar una vaina, una cúpula de hongos y la antena' },
     { name: 'Colonia', ok: S => S.homes > 0 && S.domes > 0 && S.antenna, next: 'descubrir la tierra hecha vidrio y el zumbido que levanta, y alzar una torre', said: 'ya es una colonia' },
@@ -89,6 +99,8 @@ export const LEAD = {
     first: n => `${n} trajo la primera semilla: por ahora los guía`, pick: (n, k, m) => `En el claro eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
   alien: { title: ['Primera luz', 'Primera luz'], how: 'Lo eligen de noche, alrededor de la antena: cada uno sigue a quien más contó, más levantó, mejor cuidó a las crías y más sabe', hours: [19, 22],
     first: n => `${n} prendió la primera luz en este mundo: por ahora los guía`, pick: (n, k, m) => `Alrededor de la antena eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
+  neander: { title: ['El que va adelante', 'La que va adelante'], how: 'De noche, alrededor del fuego, cada uno sigue a quien más cuidó, más caza trajo y más sabe', hours: [19, 22],
+    first: n => `${n} prendió el primer fuego: por ahora va adelante`, pick: (n, k, m) => `Alrededor del fuego eligieron a ${n} para que vaya adelante: lo siguen ${k} de ${m}` },
 };
 // Dónde queda un saber para que no se pierda, en las razas que lo guardan.
 const CUT = { is: 'tallado', go: 'leerlo', going: 'Yendo a leer lo que dejaron tallado', doing: 'Leyendo en la piedra', think: 'Quien talló esto ya no está, y todavía me enseña.' };

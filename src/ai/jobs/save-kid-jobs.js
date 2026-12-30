@@ -5,20 +5,20 @@
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { floatText } from '../../core/fx.js';
-import { heldBy, lift, putDown } from '../../world/carry.js?v=707';
+import { heldBy, lift, putDown } from '../../world/carry.js?v=711';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { fireNear } from '../../world/fire.js';
-import { hostilesNear } from '../../world/military.js?v=707';
+import { hostilesNear } from '../../world/military.js?v=711';
 import { opinion } from '../../world/social.js';
 import { lavaNear } from '../../world/volcano.js';
-import { inPath, waveWay } from '../../world/wave-mind.js?v=707';
+import { inPath, waveWay } from '../../world/wave-mind.js?v=711';
 import { beside, homeOf } from '../bedtime.js';
-import { careFor } from '../human-mind.js?v=707';
+import { careFor } from '../human-mind.js?v=711';
 import { mindOf } from '../mind.js';
 import { escapePath, findPath } from '../pathfinding.js';
 import { threatNear, tileOf } from '../senses.js';
-import { thanks, upTo } from './carry-jobs.js?v=707';
+import { thanks, upTo } from './carry-jobs.js?v=711';
 import { goTo } from './ethology-jobs.js';
 
 const EYES = 11, KIN = 20, GRAB = 7, LOAD = 0.88;                          // desde dónde lo nota cualquiera y desde dónde su familia; lo que tarda en alzarlo; lo que pesa un chico

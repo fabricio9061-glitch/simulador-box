@@ -7,24 +7,24 @@
 // Cómo piensa: sale furioso (kr.wild) y va contra lo que tenga más cerca, de día o de noche. Cuando se le pasa elige un árbol lejos de todos (kr.lair) y de día cuelga ahí, envuelto en las
 // alas; al que se arrima lo echa. De noche sale. Al que duerme se le acerca caminando; al que puede levantar se lo lleva por el aire a su árbol; al muy pesado se le prende del lomo. La
 // sangre lo cura. De vez en cuando rompe una casa para sacar a los de adentro. Muy lastimado, se va a colgar hasta curarse. Todo lo suyo está en c.kr y se guarda con la partida.
-import { isKid, kidText, vigor } from './mutant-kid.js?v=707';
+import { isKid, kidText, vigor } from './mutant-kid.js?v=711';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=707';
+import { topple } from './bombs.js?v=711';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=707';
+import { foeHitting } from '../ai/struck.js?v=711';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud } from '../ai/coloso.js?v=707';
-import { seize, unhand, massOf } from './powers.js?v=707';
-import { GROW, SHRINK } from './mutagen.js?v=707';
+import { thud } from '../ai/coloso.js?v=711';
+import { seize, unhand, massOf } from './powers.js?v=711';
+import { GROW, SHRINK } from './mutagen.js?v=711';
 
 const HIGH = 2.6, CRUISE = 0.078, DIVE = 0.17, LOADED = 0.055, CRAWL = 0.026;   // a qué altura anda y a qué velocidad
 const LAIR = 8, WILD = 0.7 * TPD, BEAT = 24, WIND = 16, BIG = 1.45;        // lo que mide su lugar; lo que dura la furia; cada cuánto pega; desde qué peso ya no lo levanta
@@ -64,7 +64,7 @@ function choose(w, grid, c, tick, night) {
   for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > (e === mine ? 40 : far) || skip(e) || !fairE(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0) - (w.get(e, 'Brain').asleep && !wild ? 4 : 0) + (tooHeavy(w, e) && !wild ? 9 : 0) - (e === mine ? 60 : 0), e]); }
   for (const o of grid.critters) { if (Math.abs(o.x - c.x) > 40 || Math.abs(o.y - c.y) > 40 || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > (o.e === mine ? 40 : Math.min(far, 18))) continue; list.push([d + 2 - (o.e === mine ? 60 : 0), o.e]); }
   let best = null, bs = 1e9; for (const [v, k] of list) if (v < bs) { bs = v; best = k; }
-  if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); if (skip(s.e) || s.st.hall || s.st.totem || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule) continue; const d = Math.hypot(s.ax + 0.5 - c.x, s.ay - c.y) + (wild ? (M.n % 3 === 2 ? -25 : 3) : -6); if (d > (raid ? 70 : far - (wild ? 25 * (M.n % 3 === 2) : 0)) || d >= bs) continue; bs = d; best = s; } }
+  if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); if (skip(s.e) || s.st.hall || s.st.totem || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule || s.st.hearth) continue; const d = Math.hypot(s.ax + 0.5 - c.x, s.ay - c.y) + (wild ? (M.n % 3 === 2 ? -25 : 3) : -6); if (d > (raid ? 70 : far - (wild ? 25 * (M.n % 3 === 2) : 0)) || d >= bs) continue; bs = d; best = s; } }
   if (best == null) return null; M.n = (M.n ?? 0) + 1; if (typeof best === 'object') return { k: 'house', id: best.e, x: best.ax + 0.5, y: best.ay, t: 0 };
   const x = byKey(w, best), p = placeOf(w, x); if (!alive(w, x)) return null; const base = { id: best, x: p.x, y: p.y, t: 0 };
   if (tooHeavy(w, x)) return { ...base, k: 'cling' };

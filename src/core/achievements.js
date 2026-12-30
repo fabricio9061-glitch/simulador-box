@@ -46,6 +46,7 @@ export const LIST = [
   { id: 'elementos', group: 'power', tier: 2, name: 'Los elementos', text: 'Usá fuego, lava, agua y terremoto', goal: 4, test: f => ['fire', 'lava', 'water', 'quake'].filter(k => f.did['echa_' + k] > 0).length },
   { id: 'ola', group: 'power', tier: 1, name: 'El mar enojado', text: 'Mandá una gran ola', test: f => f.did.ola > 0 },
   { id: 'avisaola', group: 'power', tier: 3, name: 'El que ya la vivió', text: 'Que alguien que sobrevivió a una gran ola avise a tiempo a los demás en la siguiente', test: f => f.did.avisaola > 0 },
+  { id: 'reloj', group: 'power', tier: 1, name: 'Para atrás y para adelante', text: 'Usá el Reloj y que alguien termine siendo neandertal', test: f => f.did.reloj > 0 },
   { id: 'balanza', group: 'power', tier: 2, name: 'La mitad', text: 'Usá la balanza', test: f => f.did.balanza > 0 },
   { id: 'choque', group: 'power', tier: 1, name: 'Chau, lava', text: 'Echá agua sobre la lava hasta templarla', test: f => f.did.choque > 0 },
   { id: 'nave', group: 'power', tier: 1, name: 'No estamos solos', text: 'Llamá a la nave nodriza', test: f => f.did.nave > 0 },

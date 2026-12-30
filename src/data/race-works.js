@@ -14,6 +14,7 @@ export const RACE_WORKS = [
   { id: 'dwarfGuard', race: 'dwarf', of: 'guard', label: 'Trampa de rocas', color: '#8f949c', tip: 'Defensa de los enanos: si se arrima una fiera, le sueltan las rocas y sale corriendo. Después hay que volver a cargarla' },
   { id: 'dwarfMarket', race: 'dwarf', of: 'market', one: true, label: 'Mostrador de piedra', color: '#c4b080', tip: 'Mercado de los enanos: uno trae lo que sobra y lo ofrece, y los demás pasan a llevarse algo' },
   { id: 'dwarfBridge', race: 'dwarf', of: 'bridge', label: 'Puente de arco', color: '#9aa0aa', tip: 'Puente de piedra de los enanos: tocá el agua entre dos orillas' },
+  { id: 'neaShelter', race: 'neander', of: 'shelter', label: 'Refugio de cueros', color: '#8a6242', tip: 'Refugio de los neandertales: 4 camas. Ramas y cueros, sujetos con piedras y huesos' },
   { id: 'orcTent', race: 'orc', of: 'tent', label: 'Toldo de cueros', color: '#a8764a', tip: 'Toldo de los orcos: 3 camas. Se desarma y se va con ellos cuando se mudan' },
   { id: 'orcPit', race: 'orc', of: 'pit', one: true, label: 'Asador', color: '#d8743a', tip: 'Asador de los orcos: asan lo que cazan, y de noche tocan el tambor y cuentan sus cazas' },
   { id: 'orcRing', race: 'orc', of: 'ring', one: true, label: 'Círculo de lucha', color: '#c9a06a', tip: 'Círculo de los orcos: pelean a mano limpia para decidir quién manda. Nadie muere ahí' },

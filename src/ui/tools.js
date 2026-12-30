@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=707';
-import { NATURE } from '../data/nature-kinds.js?v=707';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=707';
+import { RACES } from '../data/races.js?v=711';
+import { NATURE } from '../data/nature-kinds.js?v=711';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=711';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -37,6 +37,7 @@ export const TOOLS = [
   { id: 'zombie', label: 'Zombie', color: '#6f9a4a', cat: 'god', god: 'zombie' },
   { id: 'mutagen', label: 'Mutágeno', color: '#c04a9a', cat: 'god', god: 'mutagen' },
   { id: 'antidote', label: 'Antídoto', color: '#48b8cc', cat: 'god', god: 'antidote' },
+  { id: 'rewind', label: 'Reloj', color: '#c79a4a', cat: 'god', god: 'rewind' },
   { id: 'immune', label: 'Inmunidad', color: '#5fb8a8', cat: 'god', god: 'immune' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -179,7 +180,7 @@ const PACKS = {
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -192,12 +193,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=707';
-import { iconURL } from './icons.js?v=707';
-import { townIcon } from './icons-town.js?v=707';
-import { landIcon } from './icons-land.js?v=707';
-import { iconHD } from './icons-hd.js?v=707';
-import { lifeIcon } from './icons-life.js?v=707';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=711';
+import { iconURL } from './icons.js?v=711';
+import { townIcon } from './icons-town.js?v=711';
+import { landIcon } from './icons-land.js?v=711';
+import { iconHD } from './icons-hd.js?v=711';
+import { lifeIcon } from './icons-life.js?v=711';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -219,6 +220,7 @@ const TIPS = {
   zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. El Antídoto lo cura',
   mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila o a una lagartija y se convierte en un gigante; el de la lagartija echa un aliento atómico. También mutan el pulpo, el cocodrilo, la araña, el lobo y el murciélago. Les cambia también la cabeza: atacan a todos, hasta a su familia, y destruyen lo que se cruzan. Después buscan un lugar para ellos solos. A los que no pueden mutar los enferma: se retuercen y quedan débiles unos días. Los fuertes se salvan, con una marca para siempre; los débiles pueden morir. El Antídoto lo arregla todo',
   antidote: 'Tocá a un mutante y se achica hasta volver a ser lo que era. Tocá a uno enfermo por el Mutágeno y se cura en el momento. Tocá a un infectado o a un zombie y se cura: vuelve a ser quien era, con sus recuerdos, y queda inmune',
+  rewind: 'Mueve el tiempo de uno solo. Tocá a una persona y va para atrás; tocá a un mono y va para adelante: los dos terminan siendo neandertales, con otro cuerpo y otra cabeza. Viven en grupo alrededor de un fuego. Tocalo de nuevo y vuelve a ser quien era',
   immune: 'Tocá a uno y el virus zombie no le hace nada: ni se contagia ni se convierte. Igual lo pueden morder, lastimar y matar. Tocalo de nuevo para sacársela',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
@@ -330,7 +332,7 @@ for (const n of NATURE) TIPS[n.id] = n.tip;
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
