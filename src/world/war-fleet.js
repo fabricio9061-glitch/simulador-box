@@ -5,9 +5,9 @@
 import { findPath } from '../ai/pathfinding.js';
 import { countOf } from '../entities/inventory.js';
 import { seaRoute } from './fishing.js';
-import { hullFor } from './envoy-boat.js?v=666';
-import { PARTS, seaworthy } from './umiak.js?v=666';
-import { landing, roomy, shores } from './trade.js?v=666';
+import { hullFor } from './envoy-boat.js?v=667';
+import { berthFree, berthsTaken, PARTS, seaworthy } from './umiak.js?v=667';
+import { landing, roomy, shores } from './trade.js?v=667';
 
 export const HANDS = 3, FLEET = 3;                                          // cuántos entran en un bote, y cuántos botes arma un pueblo como mucho
 const id = v => v.id ?? 0, tileOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; };
@@ -17,9 +17,9 @@ export const warBoats = (w, v) => [...w.query('Boat')].filter(b => { const t = w
 // Por dónde irían n botes de v a u: de cada uno, su lugar en la orilla (land, y el agua de al lado: home) y dónde baja del otro lado (far). null si no hay cómo.
 export function fleetWay(w, grid, v, u, n, max = 260) {
   if (v.ice || v.storage == null || u.storage == null) return null;
-  const store = tileOf(w, v.storage), things = [...w.query('Structure', 'Position')].map(e => tileOf(w, e)), mine = warBoats(w, v).filter(b => w.get(b, 'Boat').ashore && !w.get(b, 'Boat').at), moored = [...w.query('Boat')].filter(b => !mine.includes(b)).map(b => tileOf(w, b));
+  const store = tileOf(w, v.storage), things = [...w.query('Structure', 'Position')].map(e => tileOf(w, e)), mine = warBoats(w, v).filter(b => w.get(b, 'Boat').ashore && !w.get(b, 'Boat').at), moored = berthsTaken(w);
   const free = shores(w, grid, v, 'umiak').filter(([, x, y]) => roomy(grid, x, y) && !grid.built[y * grid.w + x] && !grid.farm?.[y * grid.w + x] && things.every(q => apart(q, [x, y])) && moored.every(q => apart(q, [x, y]))).map(([, x, y, a, b]) => ({ land: [x, y], home: [a, b] }));
-  const L = [...mine.map(b => ({ land: w.get(b, 'Boat').land, home: w.get(b, 'Boat').home, ship: b })), ...free], port = { ...u, port: null }, tried = [], clear = (x, y) => things.every(q => Math.abs(q[0] - x) >= 5 || Math.abs(q[1] - y) >= 4);   // ni atrás de una casa
+  const L = [...mine.map(b => ({ land: w.get(b, 'Boat').land, home: w.get(b, 'Boat').home, ship: b })), ...free], port = { ...u, port: null }, tried = [], clear = (x, y) => berthFree(moored, x, y) && things.every(q => Math.abs(q[0] - x) >= 5 || Math.abs(q[1] - y) >= 4);   // ni atrás de una casa
   const beach = shores(w, grid, port, 'umiak').filter(([, x, y]) => roomy(grid, x, y) && clear(x, y)); let base = null;
   for (const s of L) {
     if (tried.length >= 4) break; if (!s.ship && tried.some(t => Math.hypot(t[0] - s.land[0], t[1] - s.land[1]) < 9)) continue; tried.push(s.land);

@@ -229,7 +229,7 @@ export function boatSystem(w, grid) {
       }
     }
     if (!boat.path.length) { boat.moving = !!boat.trip?.pulled; seat(w, boat, p); continue; }
-    const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed;
+    const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed * (boat.war ? 1 + 0.35 * ((boat.rowers ?? 1) - 1) : 1);   // con tres remando va más rápido
     if (dx) p.face = Math.sign(dx);
     if (boat.hull && dodge(w, grid, b, boat, p, dx, dy, d, v)) { boat.moving = true; seat(w, boat, p); if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; } continue; }
     if (d <= v) { p.x = tx; p.y = ty; boat.path.shift(); } else { p.x += dx / d * v; p.y += dy / d * v; }

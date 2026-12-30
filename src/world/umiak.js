@@ -16,6 +16,13 @@ export const FRAME = 4, SKINS = 3, PARTS = FRAME + SKINS;                // piez
 const SIDES = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 const vidOf = v => v.id ?? 0;
 export const boatOf = (w, v) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.kind === 'umiak' && !bt.war && (bt.village ?? 0) === vidOf(v)) return b; } return null; };
+// Los lugares de la orilla que ya tienen dueño: donde hay un bote, adonde va a volver uno que está en el mar y adonde va a llegar. Así ninguno queda encima de otro.
+export function berthsTaken(w, not = null) {
+  const L = []; for (const b of w.query('Boat', 'Position')) { if (b === not) continue; const t = w.get(b, 'Boat'), p = w.get(b, 'Position'); if (t.ashore) L.push([Math.floor(p.x), Math.floor(p.y)]); if (t.land) L.push(t.land); if (t.at) L.push(t.at); if (t.war && t.far && riderOf(w, b) != null) L.push(t.far.land); }
+  for (const e of w.query('Person', 'Brain')) { const b = w.get(e, 'Brain'), s = b.envoy?.sea ?? b.trade?.sea; if (!s || (not != null && s.ship === not)) continue; if (s.land && !s.pier) L.push(s.land); if (s.build && s.ship == null) L.push(s.build.land); }
+  return L;
+}
+export const berthFree = (L, x, y) => !L.some(q => Math.abs(q[0] - x) < 5 && Math.abs(q[1] - y) < 3);
 export const seaworthy = bt => (bt.built ?? 0) >= PARTS;
 export const riderOf = (w, b) => { for (const e of w.query('Person', 'Brain')) if (w.get(e, 'Brain').canoe === b || w.get(e, 'Brain').trip?.boat === b || w.get(e, 'Brain').trade?.sea?.ship === b || w.get(e, 'Brain').envoy?.sea?.ship === b || w.get(e, 'Brain').march?.ship === b) return e; return null; };
 

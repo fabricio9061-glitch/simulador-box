@@ -9,10 +9,10 @@ import { countOf, put } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
-import { HULLS, hullFor } from '../../world/envoy-boat.js?v=666';
-import { seaworthy, settle } from '../../world/umiak.js?v=666';
-import { aboardOf, crewOf, HANDS, layWarKeel, SEATS, spotDone, warBoats } from '../../world/war-fleet.js?v=666';
-import { marchers, warLog } from '../../world/race-war.js?v=666';
+import { HULLS, hullFor } from '../../world/envoy-boat.js?v=667';
+import { seaworthy, settle } from '../../world/umiak.js?v=667';
+import { aboardOf, crewOf, HANDS, layWarKeel, SEATS, spotDone, warBoats } from '../../world/war-fleet.js?v=667';
+import { marchers, warLog } from '../../world/race-war.js?v=667';
 import { sail } from './trade-jobs.js';
 
 const PART = 80, SEA = new Set(['build', 'dock', 'sail', 'return', 'sailback']), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -86,7 +86,7 @@ export function fleetStep(ctx, e, job, M, v, u, J) {
   const mates = aboardOf(w, ship), n = w.get(e, 'Needs'); m.path.length = 0; m.vx = m.vy = 0; seat(w, e, ship, q, mates); if (n.warm != null) n.warm = Math.min(1, n.warm + 0.0006);
   M.turn = mates.length > 1 && (Math.floor(tick / 300) + mates.indexOf(e)) % mates.length === 0; if (n.energy < 0.7) n.energy += 0.0008;   // se turnan para descansar: es un viaje largo
   if (mates[0] !== e) { if (bt.crew !== mates[0]) bt.crew = null; const ph = w.get(mates[0], 'Brain').march.phase; if (ph !== M.phase) { M.phase = ph; job.ok = J.go(ctx, e, job); } return 'RUNNING'; }
-  const back = M.phase === 'sailback', to = back ? bt.home : bt.far.water, there = Math.abs(q.x - to[0] - 0.5) < 0.1 && Math.abs(q.y - to[1] - 0.5) < 0.1; bt.crew = bt.out = e;
+  const back = M.phase === 'sailback', to = back ? bt.home : bt.far.water, there = Math.abs(q.x - to[0] - 0.5) < 0.1 && Math.abs(q.y - to[1] - 0.5) < 0.1; bt.crew = bt.out = e; bt.rowers = mates.length;
   if (bt.leg !== M.phase) { bt.leg = M.phase; bt.path = []; }
   if (!there) { if (!bt.path.length && !sail(ctx, { sea: { ship } }, to)) { M.lost = (M.lost ?? 0) + 1; if (M.lost > 3 && !back) return J.to(ctx, e, job, 'back'); if (M.lost > 9) bt.path = [to]; } return 'RUNNING'; }
   const land = back ? bt.land : bt.far.land; job.label = 'Subiendo el bote a la orilla';
