@@ -255,7 +255,7 @@ const TIPS = {
   cobra: 'Cobra: vive en la sabana. Caza ratones y otras serpientes. Si alguien se le arrima, se para y abre el capuchón: es venenosa',
   boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   gorilla: 'Gorilas: viven en familia en la selva, con un macho de lomo plateado que los guía. Comen hojas y tallos, y cada noche se arman un nido nuevo. Para avisar, el macho se golpea el pecho',
-  bigfoot: 'Pie Grande: no vive solo en ningún lado, se suelta desde acá. Es tímido: de día se esconde en el monte y sale de noche. Golpea los troncos, tira piedras y deja huellas enormes. No todos los que lo ven reaccionan igual',
+  bigfoot: 'Pie Grande: el que soltás desde acá se queda en la isla. Dicen que a veces anda otro, de paso, por lo más cerrado del bosque. Es tímido: de día se esconde en el monte y sale de noche. Golpea los troncos, tira piedras y deja huellas enormes. No todos los que lo ven reaccionan igual',
   lion: 'Leones: viven en manada en la sabana. Duermen casi todo el día a la sombra, cazan juntos cuando baja el sol y rugen para que se sepa dónde viven',
   moose: 'Alces: viven en la tierra nevada, cada uno por su lado. Comen ramitas y corteza; frente a los lobos muchas veces se plantan y patean',
   deer: 'Ciervos: andan en manada por el bosque, comen pasto, hojas, bayas y fruta, y huyen rápido; los cazan lobos, osos y aldeanos', goat: 'Cabras: trepan colinas y montañas y les gustan más las hojas que el pasto; se doman y dan leche',

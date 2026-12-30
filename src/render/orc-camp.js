@@ -2,6 +2,7 @@
 // A 32 puntos por casilla, con los materiales de las casas de la gente (build-kit.js). Nada tiene cimientos: son varas, cueros cosidos, hueso y soga. A medio
 // hacer se ven primero las varas y después los cueros; mudándose, todo va doblado sobre dos varas que se arrastran.
 import { Art, M, dye, framed, nz } from './build-kit.js?v=684';
+import { drawTow } from './ice-camp.js?v=684';
 import { costOf } from '../world/orc-folk.js?v=684';
 import { BONE, GX, GY, HIDE, LX, LY, PALE, RED, hordeArt, hordeLoad, pole, skull, smokerArt, wheel } from './orc-horde.js?v=684';
 
@@ -107,7 +108,8 @@ export function drawOrc(ctx, x, y, t, st, inv, sel, timeMs, hand, p) {
   const S = t / 32, k = kindOf(st), y0 = y + 0.35 * t;
   if (st.loose) {                                                          // mira hacia el que lo arrastra
     const big = k === 'horde' && st.horde > 1, f = framed(big ? keep('L' + st.horde, () => hordeLoad(st.horde)) : keep('l' + k + (st.cart ? 'c' : ''), () => loadArt(k, st.cart)), sel), left = hand ? hand.x < p.x : false; ctx.save(); ctx.translate(x, y0); if (left) ctx.scale(-1, 1); ctx.fillStyle = 'rgba(40,46,92,0.22)'; ctx.beginPath(); ctx.ellipse((big ? -30 : -6) * S, (big ? 6 : 1) * S, (big ? 50 : 26) * S, 7 * S, 0, 0, PI * 2); ctx.fill();
-    ctx.drawImage(f, -(big ? LX + 1 : 36) * S, -(big ? LY + 1 : 36) * S, f.width * S, f.height * S); ctx.restore(); return;
+    ctx.drawImage(f, -(big ? LX + 1 : 36) * S, -(big ? LY + 1 : 36) * S, f.width * S, f.height * S); ctx.restore();
+    if (hand) drawTow(ctx, x + (hand.x - p.x) * t, y + (hand.y - p.y) * t - 0.36 * t, x + (left ? -1 : 1) * (big ? 30 : 31) * S, y0 - (big ? 25 : 20) * S, S); return;   // la soga: del hombro del que tira a la punta de las varas
   }
   const f = framed(orcArt(st, inv), sel), big = k === 'horde', r = big && (st.horde > 1 || st.of === 'horde') ? (st.horde > 2 ? 112 : 84) : WIDE[k], ax = big ? GX : CX, ay = big ? GY : CY;
   if (r) { ctx.fillStyle = 'rgba(40,46,92,0.24)'; ctx.beginPath(); ctx.ellipse(x + (big ? 4 : 8) * S, y0 + (big ? 11 : 9) * S, r * 1.05 * S, r * (big ? 0.13 : 0.36) * S, 0, 0, PI * 2); ctx.fill(); }

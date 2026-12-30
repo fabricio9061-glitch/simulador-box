@@ -2,7 +2,8 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from './species.js';
 import { FOODWEB, CAUSE } from './foodweb.js';
 
-// Pie Grande. Sale únicamente del menú Vida: ninguna isla lo trae (pedido del dueño, 29 dic) y no tiene crías, así nunca aparece uno que nadie puso.
+// Pie Grande. Ninguna isla empieza con uno y no tiene crías. Se lo pone desde el menú Vida, y además hay uno que aparece solo cada tanto y se va (pedido
+// del dueño, 30 dic: world/bigfoot-visit.js).
 // Lo que se cuenta de él (dos metros y medio a tres, en dos patas, peludo, sin cuello, los brazos largos, el olor, anda de noche, golpea los troncos y tira
 // piedras, deja huellas enormes y se va cuando lo miran) es lo que se ve acá. Cómo vive está en ai/bigfoot.js; qué hace la gente que lo ve, en
 // world/bigfoot-sight.js; el cuerpo, en render/bigfoot-body.js.

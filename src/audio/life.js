@@ -98,6 +98,7 @@ export function createSound(tilePx) {
   function events() {
     const list = heard.splice(0); if (S.quiet) return;
     for (const v of list.slice(-30)) {
+      if (/^¡Uoooo/.test(v.text ?? '')) { const n = nearest(['bigfoot'], v.x, v.y); if (n) speak(n.id, 'howl', n.who, v.x, v.y, { loud: Math.max(LOUD.howl, Math.hypot(v.x - V.x, v.y - V.y, V.h) * 0.3) }); continue; }   // el grito de Pie Grande llega, apagado, a toda la isla
       if (Math.abs(v.x - V.x) > V.hw * 1.3 + 20 || Math.abs(v.y - V.y) > V.hh * 1.3 + 20) continue;
       if (v.text == null) { const b = BURST[v.kind]; if (b?.[0]) foley(b[0], v.x, v.y, b[1], { wait: v.kind === 'soil' ? 0.45 : 0.18 }); continue; }
       if (/^\+\d+ (madera|tronco)/.test(v.text)) { foley('treefall', v.x, v.y, 14, { wait: 0.5 }); continue; }

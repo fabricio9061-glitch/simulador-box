@@ -32,7 +32,7 @@ export function castawayDay(w, grid, rng, tick) {
   const C = (cs.castaways ??= {}), now = {};
   for (const e of w.query('Species', 'Sex', 'Health', 'Position')) {
     if (w.has(e, 'Livestock') || w.has(e, 'Carcass')) continue;
-    const id = w.get(e, 'Species').id; if (HOUSE.has(id) || !SPECIES[id]) continue;
+    const id = w.get(e, 'Species').id; if (HOUSE.has(id) || !SPECIES[id] || SPECIES[id].legend || SPECIES[id].mutant) continue;   // Pie Grande y los mutantes no crían: no les falta pareja
     const s = w.get(e, 'Sex').sex; (now[id] ??= {})[s] = e; ((now[id].all ??= { M: [], F: [] })[s]).push(e);
   }
   // Hay macho y hembra, pero son todos hermanos, o padres e hijos: entre ellos no crían, así que falta uno de otra sangre.
@@ -40,6 +40,7 @@ export function castawayDay(w, grid, rng, tick) {
   for (const id in now) if (now[id].M != null && now[id].F != null) C[id] = 0;   // hay de los dos: 0. Si no, desde cuándo falta
   let news = null;
   for (const id in C) {
+    if (SPECIES[id]?.legend || SPECIES[id]?.mutant) { delete C[id]; continue; }
     const n = now[id] ?? {}; if (n.M != null && n.F != null) continue;
     if (!C[id]) { C[id] = tick; continue; }
     if (tick - C[id] < WAIT || news) continue;

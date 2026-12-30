@@ -1,4 +1,6 @@
-// Gestos generales (v635): morder, empujar y agarrar. Se escriben una sola vez y cada cuerpo los hace a su manera.
+// Gestos generales (v635): morder, empujar, agarrar, patear y tirar de algo.
+// Patear: el de pezuñas y el que salta con las patas de atrás se dan vuelta y tiran la coz; el ave salta y pega con las dos patas; el de columnas
+// adelanta la mano; la persona, de frente. Tirar: con la boca, clavando las manos y yéndose para atrás; con las manos, de una soga. Se escriben una sola vez y cada cuerpo los hace a su manera.
 // Nadie le dice a cada especie cómo se hace: sale de sus medidas (dónde le termina la boca, si tiene manos, pezuñas, trompa o alas, cuánto
 // estira el brazo, qué tan alto es) y del otro (a qué distancia está, qué tan alto y qué tan largo es, si es de los suyos).
 //   · anatomyOf(P)      lee el cuerpo de un animal (beasts.js) · folkBody(B) lee el de una persona de cualquier raza (rig-human.js, build)
@@ -9,8 +11,8 @@
 // El reloj, en ticks: negativo toma envión, 0 llega, después lo sostiene y vuelve. Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const PRE = 9;
-export const SPAN = { bite: 6, shove: 7, grab: 9 };                       // cuánto dura después de llegar
-export const WAYS = ['bite', 'shove', 'grab'];
+export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6 };                       // cuánto dura después de llegar
+export const WAYS = ['bite', 'shove', 'grab', 'kick'];
 const hash = n => (Math.imul(Math.floor(n) ^ 0x5bd1, 2654435761) >>> 0) / 4294967296;
 
 // ---- leer un cuerpo ----
@@ -23,7 +25,8 @@ export function anatomyOf(P) {
   const hoof = !!P.hoof || !!P.pal?.('#8a7a6a', '#4a3a2a')?.hoof, tip = sn ? sn[0] + sn[2] * (P.baby ? 0.68 : 1) : P.headR * 1.6; let front = !F.length ? 'none' : F[0].pillar ? 'pillar' : hoof ? 'hoof' : 'hand';
   const tube = !!P.head?.tube, jaws = !tube && F.length > 0 && tip > P.shH / k; if (jaws) front = 'none';   // jaws: la boca es más larga que la pata (cocodrilo): las manos no llegan a nada, pega con las fauces · tube: hocico de tubo, sin dientes (los que comen hormigas): pega con las uñas
   const rises = front === 'hand' && P.shX - P.hipX < P.shH * 2.6 && arm > P.r[3] * 0.9;   // el muy largo y petiso no se para en dos patas: se estira
-  SEEN.set(P, A = { k, tip, front, arm, rises, jaws, tube, hands: F.length, trunk: !!P.head?.trunk, nx: P.shX + P.neck[0], ny: P.neck[1], shH: P.shH, headR: P.headR, girth: P.r[3], long: P.shX - P.hipX, tall: P.shH - P.neck[1] + P.headR, top: rises ? P.shH + P.legs[0].a * 2 + arm * 0.5 : P.shH * 1.15 - P.neck[1] });
+  const H = P.legs.filter(L => !L.front), hind = H.length ? Math.max(...H.map(L => L.a + L.b + L.c)) : 0, hops = front === 'hand' && hind > arm * 1.25;   // hops: las de atrás mucho más largas que las manos (el conejo)
+  SEEN.set(P, A = { hind, hops, k, tip, front, arm, rises, jaws, tube, hands: F.length, trunk: !!P.head?.trunk, nx: P.shX + P.neck[0], ny: P.neck[1], shH: P.shH, headR: P.headR, girth: P.r[3], long: P.shX - P.hipX, tall: P.shH - P.neck[1] + P.headR, top: rises ? P.shH + P.legs[0].a * 2 + arm * 0.5 : P.shH * 1.15 - P.neck[1] });
   return A;
 }
 // ---- elegir ---- foe: { d, half, tall, kin } en puntos del dibujo. n: distinto en cada golpe. hunt: es para comérselo.
@@ -32,7 +35,9 @@ export function pickWay(A, foe, n, hunt) {
   if (A.jaws) return r < 0.6 ? 'bite' : 'grab';
   if (A.tube) return r < 0.6 ? 'grab' : 'shove';                          // no tienen con qué morder: se paran, abrazan y clavan las uñas
   if (hunt) return size < 1.1 && r < 0.6 ? 'grab' : 'bite';               // a la presa la sujeta; a la más grande, le tira tarascones
-  if (A.front === 'hoof' || A.front === 'pillar') return r < 0.7 ? 'shove' : 'bite';
+  if (A.front === 'hoof' || A.front === 'pillar') return r < 0.5 ? 'shove' : r < 0.65 ? 'bite' : size < 2 ? 'kick' : 'shove';   // la vaca, el burro y el elefante también patean
+  if (A.hops && r > 0.62) return 'kick';                                  // el conejo patea con las de atrás
+  if (!A.hands && r > 0.6 && size < 2.5) return 'kick';                   // las aves saltan y pegan con las patas y los espolones
   if (foe?.kin) return r < 0.45 ? 'shove' : r < 0.7 ? 'grab' : 'bite';    // con los suyos, más forcejeo que dientes
   if (A.front === 'none') return r < 0.75 ? 'bite' : 'shove';
   return size > 1.7 ? (r < 0.8 ? 'bite' : 'grab') : r < 0.55 ? 'bite' : r < 0.78 ? 'grab' : 'shove';
@@ -67,6 +72,7 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
   const near = P.legs.findIndex(L => L.front && L.near), hand = A.front === 'hand' && near >= 0;
   const L = { flat: true, ...face };
 
+  if (way === 'kick') return A.jaws ? beastGesture('bite', P, u, foe, t, opts) : kickOf(A, P, K, u, go, wind, edge, half, tall, L);
   if (A.tube && hand && way !== 'bite') {                                                   // parado, apoyado en la cola, lo abraza y le baja las uñas, una mano y después la otra; la cabeza para atrás, lejos de los dientes del otro
     const f = clamp(1.1 + size * 0.75, 1.2, 1.95), up = (f - 1) / 0.95, y = clamp(-tall * 0.8, -A.top, ground), rake = on && way === 'grab', a = rake ? Math.max(0, Math.sin(u * 1.4)) : 0, b = rake ? Math.max(0, -Math.sin(u * 1.4)) : 0, X = edge - A.arm * 0.6, sh = clamp(X - P.shX, -A.long * 0.7, A.long * 0.5), hip = clamp(X - A.long * (1 - 0.65 * up) - P.hipX, 0, A.long * 0.7), low = tall * 0.45;
     return { ...L, gape: 0, strike: near, pose: { h: 0.98, f: mix(1, f, go), dx: [hip * go, sh * go], fx: [hip * 1.25 * go, 0], head: [2.2 * K, -1.8 * K * go], snout: mix(0.4, 0.1, go), fast: true }, reach: go > 0.2 ? B => [null, null, palms(edge + 2.5 * K, y + a * low, y, go)(B)[2], palms(edge + 2 * K, y, y + b * low, go)(B)[3]] : null };
@@ -111,6 +117,31 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
   return { ...L, gape: u < 0 ? 1 : 0.2, pose: p };
 }
 
+// La patada. edge, half, tall: dónde empieza el otro, su medio largo y su alto.
+function kickOf(A, P, K, u, go, wind, edge, half, tall, L) {
+  const far = (B, i, x, y, r) => { const [sx, sy] = B.legs[i].top ?? [P.hipX, -P.hipH], J = P.legs[i], len = (J.a + J.b + J.c) * 0.98; let vx = x - sx, vy = y - sy; const l = Math.hypot(vx, vy) || 1, m = Math.min(1, len / l); return [mix(J.x, sx + vx * m, r), mix(-0.8, sy + vy * m, r), Math.atan2(vy, vx)]; };
+  if (A.front === 'pillar') {                                               // la columna: levanta una mano y la planta contra el otro
+    const n = P.legs.findIndex(J => J.front && J.near), up = u < -2.5 ? wind : 1 - go; const y = -clamp(tall * 0.45, 2, A.shH * 0.5), near = clamp(edge - P.legs[n].x - A.shH * 0.34, 1.5 * K, 5 * K);
+    return { ...L, trunk: 'up', gape: 0.3, pose: { f: 1.03, dx: [mix(-1.2 * K * up, near * 0.6, go), mix(-1.2 * K * up, near, go)], head: [2 * K, -1 * K], snout: 0.1, fast: true }, reach: B => P.legs.map((J, i) => (i !== n || (wind < 0.3 && !go) ? null : [J.x + mix(-1.5 * K, clamp(edge + K - J.x, 0, near + A.shH * 0.45), go), mix(-A.shH * 0.28, y, go)])) };
+  }
+  if (!A.hands) {                                                          // el ave: se agacha, salta y pega con las dos patas adelante
+    if (u < -2.5) return { ...L, gape: 0.6, pose: { h: 1 - 0.3 * wind, f: 1 - 0.2 * wind, dx: [-1.5 * K * wind, -1 * K * wind], head: [2 * K, -2 * K], snout: 0, fast: true } };
+    const y = -clamp(tall * 0.5, 1.5, P.hipH * 1.5), dx = clamp(edge - P.hipX - A.hind * 0.7, -2 * K, A.long + 4 * K);
+    return { ...L, gape: 0.8, pose: { h: mix(1, 1.75, go), f: mix(1, 2.1, go), dx: [dx * go, dx * 0.55 * go], head: [1.4 * K, -2.6 * K], snout: -0.1, fast: true }, reach: go > 0.15 ? B => P.legs.map((J, i) => far(B, i, edge + 1.5 * K, y - (J.near ? 0 : 1.6 * K), go)) : null };
+  }
+  // La coz: se da vuelta (turn: el dibujo va espejado, así que adelante es para atrás), carga el peso en las manos, levanta el anca y estira las dos patas.
+  const turn = u > -6.5 && u < 5, coil = u < -2.5;
+  const y = -clamp(tall * 0.55, 2, P.hipH * 1.05), dx = clamp(-edge - P.hipX + A.hind * 0.72, -5 * K, 4 * K), lift = clamp(-y / P.hipH, 0.5, 1) * 0.3;
+  return { ...L, turn, gape: 0.2, pose: { h: coil ? 1 - 0.16 * wind : mix(1, 1 + lift, go), f: 1 - (coil ? 0 : 0.14 * go), dx: [coil ? 1.4 * K * wind : dx * go, coil ? 0.6 * K * wind : dx * 0.6 * go], fx: [0, coil ? 0 : dx * 0.5 * go], head: [2.6 * K, (coil ? -0.5 : 1.6) * K], snout: 0.35, fast: true }, reach: !coil && go > 0.12 ? B => P.legs.map((J, i) => (J.front ? null : far(B, i, -edge - 1.5 * K, y + (J.near ? 0 : 1.4 * K), go))) : null };
+}
+// Tirar de la presa con la boca: de a ratos clava las manos adelante, baja el anca y se va para atrás a tirones. base: su postura de comer. null: ahora no, o no es de los que tiran.
+export function beastPull(P, base, t, q) {
+  const A = anatomyOf(P); if (!A.hands || A.tube || A.jaws || A.front !== 'hand' || !base) return null;
+  const c = (t * 0.32 + q * 5) % 1, k = c < 0.45 ? Math.sin(c / 0.45 * Math.PI) ** 0.7 : 0; if (k < 0.08) return null;
+  const K = P.shH / 11, e = k * (0.72 + 0.28 * Math.sin(t * 11)), dx = base.dx ?? [0, 0], fx = base.fx ?? [0, 0];
+  return { gape: 0.15, pose: { ...base, h: (base.h ?? 1) - 0.2 * e, f: (base.f ?? 1) + 0.03 * k, dx: [dx[0] - 3 * K * e, dx[1] - 2.2 * K * e], fx: [fx[0] - 1.6 * K * k, fx[1] + 1.4 * K * k], head: [base.head[0] + 1.6 * K * k, base.head[1]], snout: (base.snout ?? 0) - 0.45 * k, fast: true } };
+}
+
 // Para las criaturas de cuerpo entero (bodies.js): elige el gesto al tomar envión y lo termina. s: su movimiento · o: { blow: en qué momento va, foe, tick }. null: no está pegando.
 export function critterGesture(s, P, o, t) {
   const u = o?.blow; if (u == null) { s.way = null; return null; }
@@ -148,14 +179,21 @@ export function fitBlow(L, act, P, u, foe, base, n = 0, t = 0) {
 // ---- las personas ---- body: build() de su raza. gap: a cuántos puntos empieza el otro; tall: su alto.
 // → { step, lean, crouch, lift, hx, hy, jaw, far, near, claw, chunk, glow }: las manos, desde el hombro.
 export const folkBody = B => ({ arm: B.arm, sh: B.ank - B.sh, leg: B.leg, head: B.head });
-export const PEOPLE = ['shove', 'grab'];
+export const PEOPLE = ['shove', 'grab', 'kick'], PULLS = ['haul', 'tug'];   // haul: camina tirando de una soga que le pasa por el hombro · tug: de frente, trae la soga mano sobre mano
 // A qué altura le quedan las manos (y): si el otro es más bajo de lo que da el brazo, el resto lo pone doblando las rodillas; si es más alto, en puntas de pie.
 export function handsAt(H, tall, part) {
   const want = H.sh - tall * part, y = clamp(want, -H.arm * 0.95, H.arm * 0.6), left = want - y;
   return { y, crouch: clamp(left, 0, H.leg * 0.9), lift: clamp(-left, 0, 1.5) };
 }
 export function folkGesture(way, H, u, pre, end, gap, tall) {
+  const rest = { step: 0, lean: 0, crouch: 0, lift: 0, hx: 0, hy: 0, jaw: 0, claw: 0, chunk: 0, glow: 0, living: true };
+  if (way === 'haul') { const p = Math.sin(u * 0.45); return { ...rest, lean: 3, crouch: 1, hx: 1, hy: Math.round(0.5 + p * 0.5), far: [H.arm * 0.35, 2.2], near: [H.arm * 0.6, 3.6 + p * 0.5] }; }   // echado adelante, con la soga agarrada contra el pecho
+  if (way === 'tug') { const p = Math.sin(u * 0.4), a = H.arm; return { ...rest, step: p > 0 ? -1 : 0, lean: -3, crouch: 1, hx: Math.round(-0.5 - p * 0.5), far: [mix(a * 0.4, a, 0.5 + p / 2), 2.4], near: [mix(a * 0.4, a, 0.5 - p / 2), 3] }; }   // echado atrás: una mano trae la soga y la otra va a buscar más
   const A = H.arm, wind = u < -1.5 ? ease((u + pre) / Math.max(0.5, pre - 1.5)) : 0, go = u < -1.5 ? 0 : u < 0 ? ease((u + 1.5) / 1.5) : u < end * 0.5 ? 1 : 1 - ease((u - end * 0.5) / (end * 0.5));
+  if (way === 'kick') {                                                     // levanta la rodilla, se tira apenas para atrás y estira la pierna: al bajito, a ras del suelo
+    const y = H.leg - clamp(tall * 0.5, 1.5, H.leg * 1.05), len = H.leg * 1.15, x = Math.sqrt(Math.max(1, len * len - y * y)), step = clamp(gap - x - 1.5, 0, H.leg * 0.9), r = u < -1.5 ? 0 : go;
+    return { ...rest, step: Math.round(step * go), lean: Math.round(1 * wind - 2 * go), far: [mix(-1, -A * 0.55, Math.max(wind, go)), A * 0.55], near: [mix(1, A * 0.6, Math.max(wind, go)), A * 0.35], kick: wind + go > 0.15 ? [mix(-2.5 * wind, x, r), mix(H.leg * (1 - 0.35 * wind), y, r)] : null };
+  }
   const at = handsAt(H, tall, way === 'grab' ? 0.8 : 0.66), far = Math.min(A * 1.2, gap + 1), step = clamp(gap - A * 1.05, 0, H.leg * 0.8), shake = way === 'grab' && u > 0 ? Math.sin(u * 3) * go : 0;
   const o = { step: Math.round(step * go + (way === 'shove' ? go : 0)), lean: Math.round(-1.4 * wind + (way === 'shove' ? 2.4 : 1.4) * go), crouch: Math.round(at.crouch * Math.max(go, wind * 0.6) + (way === 'shove' ? wind : 0)), lift: 0, hx: Math.round(shake * 1.2), hy: 0, jaw: 0, claw: 0, chunk: 0, glow: 0, living: true };
   const pull = way === 'grab' && u > 0 ? Math.max(0, shake) * 1.6 : 0, reach = r => [mix(A * 0.45, far, r) - pull, mix(2, at.y, r)], [x, y] = reach(go);
@@ -163,7 +201,7 @@ export function folkGesture(way, H, u, pre, end, gap, tall) {
   return o;
 }
 // Con qué golpe va una persona a manos limpias: la piña de siempre, el empujón o agarrarlo.
-export const pickFolk = n => { const r = hash(n); return r < 0.5 ? 'punch' : r < 0.78 ? 'shove' : 'grab'; };
+export const pickFolk = (n, tall = 21) => { const r = hash(n); return tall < 12 ? (r < 0.6 ? 'kick' : r < 0.8 ? 'punch' : 'grab') : r < 0.42 ? 'punch' : r < 0.62 ? 'shove' : r < 0.82 ? 'grab' : 'kick'; };   // al que le llega a la rodilla, sobre todo a patadas
 
 // ---- los chicos ---- El dibujo entero se corre y se inclina: hasta donde empieza el otro, y según qué tan alto esté.
 // gap: a cuántos puntos de su dibujo tiene al otro; drop: cuánto más abajo (+) o más arriba (-) está, en los mismos puntos.

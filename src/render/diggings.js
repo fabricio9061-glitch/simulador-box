@@ -315,7 +315,7 @@ export function gather(grid, tick) {
     add('den' + o.id, `${st}${fresh}${bed}${fq}`, den, p, [19, 19, 14, 8]);
   }
   for (const f of grid.filled ?? []) {                                // una boca que taparon: tierra apisonada, y el pasto que la va cubriendo
-    const age = Math.floor((tick - f.at) / TICKS_PER_DAY * 2), k = { mouse: 0.7, fox: 1.4, bear: 1.9 }[f.k] ?? 1, left = 1 - age / 11;
+    const age = Math.floor((tick - f.at) / TICKS_PER_DAY * 2), k = { mouse: 0.7, fox: 1.4, aardvark: 1.4, termite: 1.4, bear: 1.9 }[f.k] ?? 1, left = 1 - age / 11;
     if (left <= 0) continue;
     const sd = seed(f.x, f.y);
     add(`fil${f.x},${f.y}`, age, den, { cx: f.x * G + 4, foot: f.y * G + 6, sd, side: sd % 2 ? 1 : -1, rx: 4.3 * k * (0.75 + 0.25 * left), ry: 2.9 * k * (0.45 + 0.55 * left), hw: 1, hh: 0, fx: 3.6 * k * left, fy: 0.9 * k * left, turf: 0.3 + age * 0.06 }, [10 * k + 3, 10 * k + 3, 5 * k + 2, 4 * k + 2]);

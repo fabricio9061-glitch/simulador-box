@@ -63,6 +63,7 @@ import { icyTile } from './world/ice-sea.js';
 import { isleTile } from './world/ice-isle.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=684';
 import { lifeIcon } from './ui/icons-life.js?v=684';
+import { illOf } from './render/portrait.js?v=684';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem, goalText } from './world/goals.js';
@@ -142,6 +143,7 @@ import { sobekSystem } from './ai/sobek.js?v=684';
 import { aracneSystem } from './ai/aracne.js?v=684';
 import { silkText } from './world/snares.js?v=684';
 import { bigfootSystem } from './ai/bigfoot.js?v=684';
+import { metBigfoot, visitOf, visitSystem } from './world/bigfoot-visit.js?v=684';
 import { bigfootMindThought } from './world/bigfoot-sight.js?v=684';
 import { revert, mutantNames } from './world/mutagen.js?v=684';
 import { cureTox, mutagen, stained, toxRows, toxSystem } from './world/mutagen-sick.js?v=684';
@@ -871,6 +873,7 @@ function* worldStep() {
   for (const n of giant?.news ?? []) note(n);
   for (const [e, c] of [...atomoSystem(world, grid, tick, rng)?.back ?? [], ...sobekSystem(world, grid, tick, rng)?.back ?? [], ...aracneSystem(world, grid, tick, rng)?.back ?? []]) { if (selected === e) { selected = null; thing = { k: c.k === 'spider' ? 'bug' : 'critter', o: c }; } if (chase.who === e) chase.who = c; }   // volvió a ser una criatura chica: la ficha sigue con ella
   for (const n of bigfootSystem(world, grid, tick, clock.isNight, grid.weather === 'rain')?.news ?? []) note(n);   // Pie Grande (ai/bigfoot.js)
+  visitSystem(world, grid, tick, rng, { hour: clock.hour, rain: grid.weather === 'rain' }, LOOKS);   // y el que aparece solo (world/bigfoot-visit.js)
   if (blast?.land || rad?.land || volc?.land || giant?.land) terrainDirty = true;
   if (fire?.destroyed || volc?.destroyed || gust?.destroyed || blast?.destroyed || spill?.destroyed || shake?.destroyed || surf?.destroyed || giant?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
     v.huts = v.huts.filter(h => world.has(h, 'Structure'));
@@ -998,11 +1001,15 @@ function* arenaStep(tick) {
   deathSystem(world, tick, stats);
 }
 const takenText = n => [[n.people, 'persona', 'personas'], [n.animals, 'animal', 'animales'], [n.bugs, 'insecto', 'insectos']].filter(q => q[0]).map(([k, one, many]) => `${k} ${k === 1 ? one : many}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
+// Lo que quien juega tiene a la vista, para el Pie Grande que aparece y se va solo. De muy lejos, con la isla entera en pantalla, a alguien metido entre los
+// árboles no se lo distingue: ahí cuenta como visto solo el que ya encontró (any).
+const onScreen = (x, y) => { const k = cam.z * TILE, sx = x * k + cam.x, sy = y * k + cam.y, m = k * 2.5; return playing && sx > -m && sy > -m && sx < viewW + m && sy < viewH + m; };
+const LOOKS = { any: onScreen, sees: (x, y) => cam.z * TILE >= 9 && onScreen(x, y), on: e => selected === e || chase.who === e };
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
 const ANIMALS = ['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'bigfoot', 'cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
-  for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
+  for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n && !(id === 'bigfoot' && visitOf(world, e))) n[id]++; }   // al que anda de paso no se lo cuenta: hay que encontrarlo
   const k = critterCounts(grid), b = bugCounts(grid), fts = (grid.lakes ?? []).map(L => fishTally(grid, L)), ft = fts[(grid.lakes ?? []).findIndex(L => L.sea)] ?? { big: 0, kid: 0 };
   const tot = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
@@ -3003,11 +3010,13 @@ function beingAt(sx, sy, touch, ok) {
   return see.exact && see.exact !== COVER && ok(see.exact) ? see.exact : see.near(slack(touch).r, ok);
 }
 const entityAt = (sx, sy, touch) => { const t = pickAt(sx, sy, touch); return t?.e != null && !t.k ? t.e : null; };
+// Tocó en el mapa al Pie Grande que anda suelto: es un logro. El que se pone desde el menú no cuenta.
+function met(e) { if (metBigfoot(world, e)) { feats.did('piegrande'); lookFeats(); } }
 function selectAt(sx, sy, touch) {
   let t = pickAt(sx, sy, touch);
   if (t && (t.k ? t.o != null && t.k === thing?.k && t.o === thing.o : t.e != null && t.e === selected)) t = nestUnder(...worldAt(sx, sy)) ?? t;   // tocar de nuevo al que está echado encima de su nido muestra el nido
   const whole = t?.e != null && !t.k;          // (los huevos de un nido también tienen e, pero son una cosa)
-  selected = whole ? t.e : null; thing = whole ? null : t; showPanel(); chosen();
+  selected = whole ? t.e : null; thing = whole ? null : t; if (whole) met(t.e); showPanel(); chosen();
 }
 // Los huevos de las criaturas, donde están: el nido del pato o de la hembra de cocodrilo (con su madre), la nidada de la tortuga
 // enterrada en la playa, la puesta de las ranas y los huevos de los peces en el agua.
@@ -3351,7 +3360,7 @@ const critterPic = k => { const id = { pfish: 'fish', tadpole: 'frog' }[k] ?? k;
 // Lo que le dejó la radiación (world/mutants.js): una sección más de la ficha.
 const radSec = (mut, scar, fem) => { const t = radText(mut, scar, fem); return t ? sec('rad', 'Radiación', split(t)[0], rows(stateURL('radiacion'), t), stateURL('radiacion')) : null; };
 function thingCard(t) {
-  const pic = k => lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
+  const pic = (k, ill = null) => lifeIcon(k, ill) ?? iconHD(k) ?? iconURL(k) ?? null;
   const card = (html, img) => {
     if (!html) return null;
     const m = /^<strong>(.*?)<\/strong>(.*)$/s.exec(html) ?? [null, '', html], parts = m[2].split(' · ').filter(Boolean);
@@ -3413,7 +3422,7 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
-    const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k);
+    const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k, o.k === 'stranded' ? null : illOf(o));
     const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'octopus' ? 'pulpito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
     if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
@@ -3642,7 +3651,7 @@ const tools = buildPanel($('toolbar'), {
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon) ?? landIcon(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
-const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; showPanel(); chosen(); } });
+const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; met(e); showPanel(); chosen(); } });
 const annals = buildAnnals({                                    // el Historial y el resumen al salir de la velocidad rápida (ui/annals.js)
   annals: () => annalsOf(stats), tick: () => clock.tick, sample: () => popSample(clock.tick), species: SPECIES_NAMES.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && k !== 'krill' && k !== 'swallow' && !SMALL.has(k)), animals: animalsIn, icon: faunaIcon,
   speed: () => clock.speed, setSpeed: s => tools.setSpeed(s), go: lookAt, onOption: v => { setSetting('onBig', v); applySetting('onBig'); },

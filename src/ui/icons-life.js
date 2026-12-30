@@ -224,10 +224,11 @@ const front = (c, part) => {
   o.getContext('2d').drawImage(c, c.width - w, 0, w, c.height, 0, 0, w, c.height); return o;
 };
 // Ícono listo para el menú (misma escala y encuadre que los demás).
-export function lifeIcon(id) {
+export function lifeIcon(id, ill = null) {                                 // ill: lo que se le nota en el cuerpo a ese animal (illOf, render/portrait.js)
   if (NATURE_ART[id]) return landIcon(id);                                // hormiguero, termitero, panal y flores: un terrón de isla, como los de Terreno
-  if (!cache.has(id)) { let c = portrait(id) ?? lifeCanvas(id); if (c && FRONT[id]) c = front(c, FRONT[id]);   // si se la puede retratar, su cuerpo del mapa
-    cache.set(id, c ? fitIcon(c, 20, k => portrait(id, k)) : null); }
-  return cache.get(id);
+  const key = id + (ill?.key ?? ''); if (ill && cache.size > 600) cache.clear();
+  if (!cache.has(key)) { let c = portrait(id, 1, ill) ?? lifeCanvas(id); if (c && FRONT[id]) c = front(c, FRONT[id]);   // si se la puede retratar, su cuerpo del mapa
+    cache.set(key, c ? fitIcon(c, 20, k => portrait(id, k, ill)) : null); }
+  return cache.get(key);
 }
 export const LIFE_ICONS = Object.keys(ART);

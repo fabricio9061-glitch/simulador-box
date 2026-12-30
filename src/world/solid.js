@@ -57,16 +57,18 @@ function tileShape(grid, x, y) {
 }
 
 // Lo que ocupa varias casillas o no está en la grilla: construcciones, cuevas, oseras y hormigueros. Se rearma si algo cambió.
+const SOIL = new Set(['den', 'mound', 'anthill', 'nest']);                 // lo que un mutante pisa y rompe, sin rodearlo (world/trampled.js)
+export const crushes = (s, crush) => !!crush && SOIL.has(s.k);
 function bigShapes(grid, w) {
   const now = grid.tickNow ?? 0, n = (grid.buildVersion ?? 0) * 4096 + (grid.anthills?.length ?? 0) * 64 + (grid.swallowNests?.length ?? 0) * 16 + (grid.caves?.length ?? 0) + (grid.bearDens?.length ?? 0) * 7 + (grid.coalMines?.length ?? 0) * 1e6 + (grid.burrows?.length ?? 0) * 1e8 + (grid.wrecks?.length ?? 0) * 1e10, C = grid._solid;
   if (C && C.w === w && C.n === n && now >= C.at && now - C.at < 40) return C;
-  const at = new Map(), cost = new Map();
+  const at = new Map(), cost = new Map(), hard = new Map();
   const add = (s, free = null) => {
     for (let ty = Math.floor(s.y0 ?? s.y - s.ry) - 1; ty <= Math.floor(s.y1 ?? s.y + s.ry) + 1; ty++) for (let tx = Math.floor(s.x0 ?? s.x - s.rx) - 1; tx <= Math.floor(s.x1 ?? s.x + s.rx) + 1; tx++) {
       const i = ty * grid.w + tx; let l = at.get(i); if (!l) at.set(i, l = []); l.push(s);
       // para el camino: la casilla cuesta si quien pasa por su centro pisa la huella
       const px = tx + 0.5, py = ty + 0.5 + FEET, thin = s.k === 'cart' || s.k === 'pots' ? 0.3 : 0, hit = s.box ? px > s.x0 - thin / 2 && px < s.x1 + thin / 2 && py > s.y0 - thin && py < s.y1 + thin : ((px - s.x) / (s.rx + 0.15)) ** 2 + ((py - s.y) / (s.ry + 0.1)) ** 2 < 1;
-      if (hit && !(free && tx === free[0] && ty === free[1])) cost.set(i, Math.max(cost.get(i) ?? 0, s.soft ? 1.5 : s.box ? 14 : 4));
+      if (hit && !(free && tx === free[0] && ty === free[1])) { const v = s.soft ? 1.5 : s.box ? 14 : 4; cost.set(i, Math.max(cost.get(i) ?? 0, v)); if (!SOIL.has(s.k)) hard.set(i, Math.max(hard.get(i) ?? 0, v)); }
     }
   };
   if (w) for (const e of w.query('Structure', 'Position')) {
@@ -105,14 +107,14 @@ function bigShapes(grid, w) {
   for (const c of onesOf(grid, 'duck')) if (!c.gone && c.k === 'duck' && c.eggs > 0 && c.nx != null) add({ ...ell('nest', c.nx, c.ny, 0.22, 0.1), soft: ['duck'] });
   for (const n of grid.swallowNests ?? []) if (n.on === 'rock' && !n.gone) add(ell('crag', n.x, n.y - 0.12, 0.55, 0.22));
   for (const a of grid.anthills ?? []) if (!a.dead) add(isTermite(grid, a) ? ell('anthill', a.x + 0.5, a.y + 0.7, 0.42, 0.2) : ell('anthill', a.x + 0.56, a.y + 0.72, 0.3, 0.15));
-  Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost }, writable: true, configurable: true, enumerable: false });
+  Object.defineProperty(grid, '_solid', { value: { w, n, at: now, map: at, cost, hard }, writable: true, configurable: true, enumerable: false });
   return grid._solid;
 }
 
 // Cuánto más cuesta pasar por una casilla ocupada. Una función por búsqueda (así no se rearma nada en el medio).
-export function solidCost(grid) {
+export function solidCost(grid, crush = false) {
   if (!grid.tree || !grid.bush || !grid.inside) return null;             // (los barcos usan otra grilla)
-  const big = bigShapes(grid, grid._cw).cost;
+  const S = bigShapes(grid, grid._cw), big = crush ? S.hard : S.cost;
   return i => (big.get(i) ?? 0) + (grid.ore?.[i] ? 4 : grid.tree[i] || grid.bush[i] || CACTUS.has(grid.herb?.[i]) || (grid.snag?.[i] && fallenAt(grid, i)) ? 1.2 : 0);
 }
 
@@ -243,7 +245,7 @@ export function critterSolid(grid, w, c, x0, y0, tick) {
   if (step > 0.6) return;                                                 // lo soltaron en otro lado, o voló
   const v = c.via?.[0], gx = v ? v[0] : c.tx, gy = v ? v[1] : c.ty;
   // el que trepa llega al tronco; la tortuga duerme debajo de la mata
-  const skip = s => nestOk(s, c.k, step < 1e-4, gx, gy) || (s.k === 'tree' && CLIMBS.has(c.k) && gx != null && Math.hypot(gx - s.x, gy - s.y) < 0.35) || (s.k === 'bush' && (c.k === 'tortoise' || c.k === 'frog'))
+  const skip = s => crushes(s, c.k === 'kraken') || nestOk(s, c.k, step < 1e-4, gx, gy) || (s.k === 'tree' && CLIMBS.has(c.k) && gx != null && Math.hypot(gx - s.x, gy - s.y) < 0.35) || (s.k === 'bush' && (c.k === 'tortoise' || c.k === 'frog'))
     || (step < 1e-4 && (s.box || s.k === 'tree') && CLIMBS.has(c.k));
   const q = slide(grid, w, c, x0, y0, c.x, c.y, R[c.k] * (c.young ? 0.6 : 1), tick, skip, 90);
   if (!q.hit) return;

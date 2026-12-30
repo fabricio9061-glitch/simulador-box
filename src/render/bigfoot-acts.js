@@ -16,6 +16,7 @@ export function bigfootAct(j, moving, brain) {
   if (!moving && brain?.fight?.role === 'def' && T >= brain.fight.at && T - brain.fight.at < 6) return 'bsmash';
   switch (j?.type) {
     case 'BfHide': return moving ? (j.creep ? 'bcreep' : null) : j.low ? 'bhide' : 'bpeek';
+    case 'BfLeave': return moving ? null : 'bhide';
     case 'BfWatch': return moving ? 'bcreep' : 'bpeek';
     case 'BfKnock': return moving ? null : 'bknock';
     case 'BfThrow': return moving ? null : j.stoop ? 'bsquat' : 'bthrow';

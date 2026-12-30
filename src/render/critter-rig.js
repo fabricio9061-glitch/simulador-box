@@ -69,7 +69,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   if (!c.mad?.z) return posed(s, f(c, s, t, o));
   // zombie (zombie-acts.js): mientras muerde, el cuerpo hace su propio gesto de pegar o de comer
   const T = (tick ?? 0) + (o?.alpha ?? 0), zu = biteOfC(c, T), own = ownBite(c, zu), was0 = c.s, spo = c.spo, cat = (c.k === 'jaguar' || c.k === 'polar') && !c.young;
-  hurting(hurtOf(c.ph ?? s.q, c.k));                                       // sus daños (zombie-hurt.js)
+  hurting(hurtOf(c.hq ?? c.ph ?? s.q, c.k));                                     // sus daños (zombie-hurt.js)
   if (own) c.s = own; if (cat) c.spo = bigCat(c, T, o?.preyOf?.(c)); s.zu = zu;
   try { return posed(s, f(c, s, t, o)); } finally { c.s = was0; c.spo = spo; hurting(null); }
 }

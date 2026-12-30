@@ -18,6 +18,7 @@ import { aName } from './mind.js';
 import { foeHitting } from './struck.js?v=684';
 import { hooks } from '../world/mad.js';
 import { KIND } from './mutant-kinds.js?v=684';
+import { crushHomes } from '../world/trampled.js';
 import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=684';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
@@ -147,7 +148,8 @@ const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o
 
 // Cada paso, para el que no está mutando: lo que aplasta al andar.
 export function trample(w, grid, e, tick, rng) {
-  const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
+  const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.swim && !m.aloft && tick % 5 === e % 5) crushHomes(w, grid, e, p.x, p.y + 0.1, ...K.foot ?? [1.3, 0.9], K.cause, kindOf(w, e), tick, rng);   // los nidos y las madrigueras (world/trampled.js)
+  if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
   burst(p.x, p.y + 0.3, 'dust', rng); if (!K.light) thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (!K.light && flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
   const R = K.light ? 0.9 : 1.8; for (let y = Math.floor(p.y - R * 0.89); y <= p.y + R * 0.89; y++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) {
     if (!grid.inside(x, y)) continue; const i = y * grid.w + x;

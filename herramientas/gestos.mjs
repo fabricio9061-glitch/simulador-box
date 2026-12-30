@@ -1,5 +1,5 @@
 // Los gestos generales (render/gestures.js): node herramientas/gestos.mjs [carpeta]
-// Una lámina por gesto (morder, empujar, agarrar): cada fila es un cuerpo contra otro, y cada columna un momento del golpe.
+// Una lámina por gesto (morder, empujar, agarrar, patear): cada fila es un cuerpo contra otro, y cada columna un momento del golpe.
 // Al final, un animal y una raza INVENTADOS acá mismo, sin escribirles ningún gesto: si un cuerpo nuevo no sabe morder, empujar o agarrar, se ve acá.
 // Avisa si alguno no llega a tocar al otro, si se estira de más o si algún número sale roto. QUE=fox,cat: solo esos.
 import http from 'node:http'; import path from 'node:path'; import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -32,7 +32,7 @@ const r = await pag.evaluate(async que => {
       UM.forEach((u, i) => {
         M.forceWay(way); const id = 1000 + G.WAYS.indexOf(way) * 1000 + row * 10 + i, br = { job: { type: 'Arena', hitAt: mind.tickNow() - u, next: 1e9 }, eth: {} }; let img; for (let f = 0; f < 40; f++) img = M.beastBody(id, { species: a, color: col[a], sex: 'F', shrink: ka, x: 0, y: 0, run: false, brain: br, mover: { path: [] }, t: 1000 + f * 45, face: 1, fps: 60, foe, alpha: 0 });
         const st = M.bodyState(id), ox = i * 120 + 42, oy = row * 62 + 56, q = still(b, kb); x.save(); x.translate(Math.round(ox + d), oy); x.scale(-1, 1); x.drawImage(q, -Math.round(q.width / 2), -q.height + 1); x.restore(); x.drawImage(img, ox - Math.round(img.width / 2), oy - img.height + 1);
-        if (u === 0) { const An = G.anatomyOf(st.P), hx = st.head[0] + Math.cos(st.ha) * An.tip, hands = st.legs.filter((L, n) => st.P.legs[n].front && L.hand != null).map(L => L.fx), tip = Math.max(hx, st.head[0] + An.headR, ...hands), chest = st.spine[3][0] + An.girth, gap = d - half - Math.max(tip, chest), neck = Math.hypot(st.head[0] - st.nb[0], st.head[1] - st.nb[1]); out.push([way, a, b, +gap.toFixed(1), +neck.toFixed(1), +(An.nx).toFixed(1)]); if (![gap, neck].every(Number.isFinite)) out.push(['ROTO', way, a, b]); }
+        if (u === 0) { const An = G.anatomyOf(st.P), hx = st.head[0] + Math.cos(st.ha) * An.tip, hands = st.legs.filter((L, n) => st.P.legs[n].front && L.hand != null).map(L => L.fx), kicks = way === 'kick' && !An.jaws, feet = kicks ? st.legs.map((L, n) => (An.front === 'pillar' || !An.hands ? L.fx : st.P.legs[n].front ? -99 : -L.fx) + 1) : [], tip = kicks ? Math.max(...feet) : Math.max(hx, st.head[0] + An.headR, ...hands), chest = kicks ? -99 : st.spine[3][0] + An.girth, gap = d - half - Math.max(tip, chest), neck = Math.hypot(st.head[0] - st.nb[0], st.head[1] - st.nb[1]); out.push([way, a, b, +gap.toFixed(1), +neck.toFixed(1), +(An.nx).toFixed(1)]); if (![gap, neck].every(Number.isFinite)) out.push(['ROTO', way, a, b]); }
       });
     });
     hojas[way] = c.toDataURL();
