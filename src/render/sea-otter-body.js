@@ -3,19 +3,19 @@
 // cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Cuando viaja, panza abajo, y cuando bucea se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
 import { illLook } from '../world/mad.js';
-import { drawSettler } from './tiny-art.js?v=690';
+import { drawSettler } from './tiny-art.js?v=691';
 import { tinyStage } from '../world/tiny-birth.js';
-import { flesh, limb, voval } from './flesh.js?v=690';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=690';
-import { critterRig, putRig, putSunk } from './critter-rig.js?v=690';
-import { otterAbove, wet } from './from-above.js?v=690';
-import { drawOtter } from './otter-art.js?v=690';
-import { pestOf } from './blight.js?v=690';
+import { flesh, limb, voval } from './flesh.js?v=691';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=691';
+import { critterRig, putRig, putSunk } from './critter-rig.js?v=691';
+import { otterAbove, wet } from './from-above.js?v=691';
+import { drawOtter } from './otter-art.js?v=691';
+import { pestOf } from './blight.js?v=691';
 import { seaAt } from '../world/cold-shore.js';
 import { usesStone, prone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
-import { TILE } from './terrain-render.js?v=690';
-import { owns } from './pointed.js?v=690';
+import { TILE } from './terrain-render.js?v=691';
+import { owns } from './pointed.js?v=691';
 
 const OLD = { base: '#5b4030', back: '#6e5040', belly: '#4a3326', head: '#d9c4a0', headT: '#c3aa84', muz: '#efe2c8', paw: '#483226', foot: '#33241c', nose: '#1b1412', rim: '#241812' };
 const KID = { base: '#b8935f', back: '#d0ad78', belly: '#96754a', head: '#dfc799', headT: '#cbb07c', muz: '#f3e6c9', paw: '#7d5f3d', foot: '#6a5036', nose: '#1b1412', rim: '#4d3a25' };
@@ -58,8 +58,8 @@ export function seaOtterBody(c, s, t, o) {
   if (c.s === 'land' && !o?.wet) return walking(c, s, t);
   const kid = !!c.young && (c.sz ?? 1) < 0.62, K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD, moving = s.v > 0.03, sleep = c.s === 'sleep' || (kid && (c.s === 'wait' ? now(s, 'nap', t, 6, 14, 8) >= 0 : c.s === 'belly' && !(now(s, 'awake', t, 7, 16, 5) >= 0)));
   const cry = kid && c.s === 'wait' && !sleep && Math.sin(t * 5 + s.q) > 0.1, shut = sleep || blink(s, t, 2, 6), br = Math.round(Math.sin(t * 1.4 + s.q * 6)) * 0.35;
-  const crack = c.s === 'crack' && c.meal, stone = crack && usesStone(c), hit = crack && !c.open ? Math.max(0, Math.sin(t * (stone ? 11 : 6))) : 0, chew = crack && c.open ? (Math.sin(t * 8) > 0 ? 1 : 0) : cry ? 1 : 0;
-  const rub = c.s === 'groom' ? Math.round(Math.sin(t * 9) * 2) : 0, side = c.s === 'groom' && Math.sin(t * 0.9 + s.q * 6) > 0, kick = moving ? Math.round(Math.sin(s.dist * 32 / 6 * Math.PI) * 2) : Math.sin(t * 0.7 + s.q * 9) > 0.7 ? 1 : 0;
+  const crack = c.s === 'crack' && c.meal, stone = crack && usesStone(c), hit = crack && !c.open ? Math.max(0, Math.sin(t * (stone ? 11 : 6))) : 0, chew = s.flinch ? 1 : crack && c.open ? (Math.sin(t * 8) > 0 ? 1 : 0) : cry ? 1 : 0;
+  const rub = c.s === 'groom' ? Math.round(Math.sin(t * 9) * 2) : 0, side = c.s === 'groom' && Math.sin(t * 0.9 + s.q * 6) > 0, kick = s.flinch ? (Math.sin(t * 26) > 0 ? 3 : -3) : moving ? Math.round(Math.sin(s.dist * 32 / 6 * Math.PI) * 2) : Math.sin(t * 0.7 + s.q * 9) > 0.7 ? 1 : 0;
   const toes = !moving && now(s, 'toes', t, 9, 22, 2.5) >= 0 ? Math.round(Math.sin(t * 6)) : 0, u = Math.round(hit * 3), left = crack ? c.left ?? 1 : 0, weeds = c.s === 'sleep' || c.s === 'wait' ? 1 : 0, W = 50, H = 28, y = W0;
   const img = bake(s, [K === KID, br, shut, u, chew, rub, side, kick, toes, weeds, crack ? c.meal : '', !!c.open, stone ? c.stone : 0, !!c.nose, c.meal === 'crab' || c.meal === 'lenguado' ? left : 0].join(), W, H, () => {
     const fur = K === KID ? { n: 0.4, e: 0.8, s: 1.5 } : { n: 0.22, e: 0.3, s: 1.9 };

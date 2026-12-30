@@ -3,9 +3,9 @@
 // · la estrella son once dedos rosados de cada lado del hocico, vistos de costado: cada uno tiembla por su cuenta y todos se abren al tantear;
 // · asomado se lo ve de la panza para arriba, con las manos en el borde; comiendo, se lleva la isoca a la nariz;
 // · bajo tierra no se lo dibuja: se ve el lomo de tierra que levanta al cavar (tunnelled) y los montoncitos que va dejando (drawHills).
-import { voval } from './flesh.js?v=690';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=690';
-import { TILE } from './terrain-render.js?v=690';
+import { voval } from './flesh.js?v=691';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=691';
+import { TILE } from './terrain-render.js?v=691';
 import { hash } from '../core/rng.js';
 import { moleHills } from '../world/star-mole.js';
 
@@ -28,7 +28,7 @@ function paw(x, y, up, near) {                                            // una
 export function moleBody(c, s, t, o) {
   const W = 62, H = 40, ox = 30, oy = 34, up = c.s === 'up' || c.s === 'eat' || c.s === 'dig', swim = !!c.stroke, C = c.young ? KID : FUR, feel = up || c.s === 'walk' || swim ? 1 : 0;
   const ph = stepOn(s, swim ? 9 : 8), row = swim ? t * 2.2 + s.q : ph, beat = Math.floor(t * 12), r1 = v => Math.round(v * 2) / 2;
-  const look = r1(Math.sin(t * 1.1 + s.q * 7) * 2.2), bob = r1(up ? Math.sin(t * 2.3 + s.ph) * 0.8 : swim ? 0 : Math.abs(Math.sin(row * 6.283)) * 0.6), wag = r1(Math.sin(t * (swim ? 9 : 2) + s.q * 5) * (swim ? 3 : 1));
+  const look = r1(Math.sin(t * 1.1 + s.q * 7) * 2.2), bob = r1(up && s.flinch ? -7 * Math.max(0, 1 - s.flinch.u / 8) : up ? Math.sin(t * 2.3 + s.ph) * 0.8 : swim ? 0 : Math.abs(Math.sin(row * 6.283)) * 0.6), wag = r1(Math.sin(t * (swim ? 9 : 2) + s.q * 5) * (swim ? 3 : 1));
   const left = up && c.s === 'eat' ? clamp((c.t ?? 0) / 45, 0.2, 1) : 0, key = [C === KID ? 1 : 0, c.s === 'eat' ? 2 : up ? 1 : 0, swim ? 1 : 0, beat % 97, look, bob, wag, Math.round(frac(row) * 8), r1(left * 4), c.ate].join('|');
   const img = bake(s, key, W, H, () => {
     if (up) {                                                             // asomado por el montoncito
