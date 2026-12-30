@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=720';
-import { NATURE } from '../data/nature-kinds.js?v=720';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=720';
+import { RACES } from '../data/races.js?v=721';
+import { NATURE } from '../data/nature-kinds.js?v=721';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=721';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -96,13 +96,13 @@ export const TOOLS = [
   { id: 'aardvark', label: 'Cerdo hormiguero', color: '#b39a84', cat: 'life', role: 'wild', spawn: 'aardvark' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
   { id: 'gorilla', label: 'Gorila', color: '#4a4446', cat: 'life', role: 'wild', spawn: 'gorilla' },
-  { id: 'bigfoot', label: 'Pie Grande', color: '#6e4a34', cat: 'life', role: 'wild', spawn: 'bigfoot' },
+  { id: 'bigfoot', label: 'Pie Grande', color: '#6e4a34', cat: 'life', role: 'myth', spawn: 'bigfoot' },
   { id: 'elephant', label: 'Elefante', color: '#8b8683', cat: 'life', role: 'wild', spawn: 'elephant' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
   { id: 'lion', label: 'León', color: '#cfa05c', cat: 'life', role: 'hunt', spawn: 'lion' },
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', role: 'hunt', spawn: 'fox' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
-  { id: 'dragon', label: 'Dragón', color: '#a63a2e', cat: 'life', role: 'hunt', bug: 'dragon' },
+  { id: 'dragon', label: 'Dragón', color: '#a63a2e', cat: 'life', role: 'myth', bug: 'dragon' },
   { id: 'polar', label: 'Oso polar', color: '#f0ead8', cat: 'life', role: 'hunt', bug: 'polar' },
   { id: 'jaguar', label: 'Jaguar', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'ratel', label: 'Tejón de la miel', color: '#cfc8ba', cat: 'life', role: 'hunt', spawn: 'ratel' },
@@ -169,6 +169,7 @@ export const ROLES = [
   { id: 'tame', label: 'Gente y ganado' },
   { id: 'wild', label: 'Salvajes' },
   { id: 'hunt', label: 'Cazadores' },
+  { id: 'myth', label: 'Mitología' },                           // los de leyenda, juntos (pedido del dueño, 30 dic)
   { id: 'cold', label: 'Reptiles y ranas' },
   { id: 'water', label: 'Agua' },
   { id: 'birds', label: 'Aves' },
@@ -194,13 +195,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=720';
-import { iconURL } from './icons.js?v=720';
-import { townIcon } from './icons-town.js?v=720';
-import { landIcon } from './icons-land.js?v=720';
-import { iconHD } from './icons-hd.js?v=720';
-import { lifeIcon } from './icons-life.js?v=720';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=720';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=721';
+import { iconURL } from './icons.js?v=721';
+import { townIcon } from './icons-town.js?v=721';
+import { landIcon } from './icons-land.js?v=721';
+import { iconHD } from './icons-hd.js?v=721';
+import { lifeIcon } from './icons-life.js?v=721';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=721';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
