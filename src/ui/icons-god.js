@@ -230,6 +230,17 @@ export const GOD_ART = {
     for (const [x, y, r] of [[17, 27, 1.7], [23.4, 25, 2.1], [20.6, 30, 1.3]]) p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r; return u * u + v * v < 1 ? [CHEM, 4.4 - u - v] : null; });
     for (const [x, y] of [[13, 19], [13, 20], [14, 18], [12, 21]]) p.dot(x, y, GLASS, 4);
   },
+  rewind(p, { clod }) {                                                   // un reloj de bolsillo de bronce, con la aguja que va para atrás
+    const RIM = hx('5e3a1e 8e5a28 c08a3e e4b85e f8e0a0 fff6d8'), DIAL = hx('b8a684 d8c8a2 efe4c4 fbf5e2 ffffff'), INK = hx('2c2430 443a46 5e5260'), BACK = hx('7a2c22 b0442e d86a42 f2a072');
+    clod(p, undefined, { cy: 34, ry: 4.2, deep: 3 });
+    p.each((X, Y) => { const d = Math.hypot((X + 0.5 - 20) / 3.6, (Y + 0.5 - 4.6) / 3.2); return d < 1 && d > 0.5 ? [RIM, 3 - (X - 20) * 0.35 - (Y - 5) * 0.3] : null; });
+    p.each((X, Y) => (X >= 18 && X < 22 && Y >= 7 && Y < 10 ? [RIM, X < 20 ? 4 : 2] : null));
+    p.each((X, Y) => { const u = (X + 0.5 - 20) / 12, v = (Y + 0.5 - 21) / 12, d = Math.hypot(u, v); return d > 1 ? null : d > 0.78 ? [RIM, 2.8 - u * 1.6 - v * 1.5] : [DIAL, 2.8 - u * 0.8 - v * 0.8 - (d > 0.7 ? 0.9 : 0)]; });
+    for (let k = 0; k < 12; k++) p.dot(Math.floor(20 + Math.cos(k * Math.PI / 6) * 7.6), Math.floor(21 + Math.sin(k * Math.PI / 6) * 7.6), INK, k % 3 ? 2 : 0);
+    for (let k = 0; k < 6; k++) { p.dot(19, 20 - k, INK, 0); if (k < 5) p.dot(19 - k, 21 - (k >> 1), INK, 1); } p.dot(20, 21, RIM, 1); p.dot(19, 21, RIM, 2);
+    p.each((X, Y) => { const x = X + 0.5 - 20, y = Y + 0.5 - 21, d = Math.hypot(x, y), a = Math.atan2(y, x); return d > 4 && d < 6 && a > -1.1 && a < 2.4 ? [BACK, 2.4 - x * 0.12 - y * 0.12] : null; });   // la flecha que vuelve
+    for (const [x, y, k] of [[22, 13, 2], [21, 14, 3], [22, 14, 2], [20, 15, 3], [21, 15, 2], [22, 15, 2], [21, 16, 2], [22, 16, 1], [22, 17, 1]]) p.dot(x, y, BACK, k);
+  },
   antidote(p, { clod }) {                                                 // un frasco en punta con el remedio celeste, tapado con corcho y con una cruz blanca
     const GLASS = hx('4a5a74 7f98ac b4cdd6 e2f2f2 ffffff'), CURE = hx('174a62 22748c 38a2b8 6accd2 aeeee4 e8fff8'), CORK = hx('6a4430 9a6a44 c4935e e2bc86'), CROSS = hx('b4cdd6 e2f2f2 ffffff ffffff');
     clod(p, undefined, { cy: 34, ry: 4.2, deep: 3 });

@@ -3,7 +3,7 @@
 // (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
 import { fireSpot } from './camp-fire.js';
 import { penYard } from './pen-yard.js';
-import { civicOf, isCivic } from '../data/race-town.js?v=715';
+import { civicOf, isCivic } from '../data/race-town.js?v=716';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
@@ -11,8 +11,9 @@ const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TIN
 const DWARF = { home: [-2, 1, -2, 0], forge: [-1, 1, -2, 0], cellar: [-2, 1, -1, 1], stele: [0, 0, -1, 0], gate: [-2, 1, -1, 1], deep1: [-4, 4, -4, 1], bighome: [-2, 1, -2, 0], bigforge: [-1, 1, -2, 0], city: [-4, 4, -4, 1] };   // lo ancho lleva una casilla libre alrededor: una roca o una mata miden más que su casilla y se le metían en el borde
 const ELF = { home: [-1, 1, -2, 0], herbs: [-1, 1, -1, 0], glade: [-2, 2, -1, 1], heart: [-2, 2, -3, 0], spring: [-1, 1, -1, 0], bighome: [-1, 1, -2, 0], grove1: [-4, 4, -4, 1], sacred: [-4, 4, -4, 1] };
 const ORC = { tent: [-1, 1, -2, 0], pit: [-1, 1, -1, 0], ring: [-2, 2, -1, 1], totem: [-1, 1, -2, 0], bigtent: [-1, 1, -2, 0], smoker: [-1, 1, -1, 0], horde1: [-4, 4, -4, 1], horde: [-4, 4, -4, 1] };
+const NEANDER = { shelter: [-1, 1, -2, 0], hearth: [-1, 1, -1, 0] };
 const TOWN = { lookout: [-1, 1, -3, 0], guard: [-1, 1, -1, 0], shop: [-1, 1, -2, 0], market: [-1, 1, -2, 0] };   // lo que toda raza hace a su manera (world/race-town.js)
-export const drawnBox = st => (st.folk || st.alien) && isCivic(st) ? TOWN[civicOf(st)] : st.folk === 'elf' ? ELF[st.grove ? 'grove1' : st.kind === 'work' ? st.of : st.heart ? 'heart' : st.kind === 'hut' ? 'home' : st.kind] : st.folk === 'orc' ? ORC[st.horde ? 'horde' : st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind === 'hut' ? 'tent' : st.kind] : st.folk === 'dwarf' ? DWARF[st.deep ? 'deep1' : st.kind === 'work' ? st.of : st.gate ? 'gate' : st.kind === 'hut' ? 'home' : st.kind] : st.spire || st.of === 'spire1' || st.of === 'skycity' ? [-4, 4, -5, 1] : st.kind === 'melt' ? drawnBox({ kind: st.of, igloo: st.of === 'pod' || st.of === 'bigpod' }) : st.pod ? BOX.igloo : st.capsule ? BOX.capsule : st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : st.igloo ? BOX.igloo : BOX[st.kind] ?? HOUSE;
+export const drawnBox = st => (st.folk || st.alien) && isCivic(st) ? TOWN[civicOf(st)] : st.folk === 'neander' ? NEANDER[st.hearth ? 'hearth' : 'shelter'] : st.folk === 'elf' ? ELF[st.grove ? 'grove1' : st.kind === 'work' ? st.of : st.heart ? 'heart' : st.kind === 'hut' ? 'home' : st.kind] : st.folk === 'orc' ? ORC[st.horde ? 'horde' : st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind === 'hut' ? 'tent' : st.kind] : st.folk === 'dwarf' ? DWARF[st.deep ? 'deep1' : st.kind === 'work' ? st.of : st.gate ? 'gate' : st.kind === 'hut' ? 'home' : st.kind] : st.spire || st.of === 'spire1' || st.of === 'skycity' ? [-4, 4, -5, 1] : st.kind === 'melt' ? drawnBox({ kind: st.of, igloo: st.of === 'pod' || st.of === 'bigpod' }) : st.pod ? BOX.igloo : st.capsule ? BOX.capsule : st.kind === 'ruin' ? drawnBox({ kind: st.was, hall: st.was === 'hall' }) : st.hall ? [-3, 3, -4, 1] : st.kind === 'memorial' && st.rank && st.rank !== 'gov' ? TOMB : st.igloo ? BOX.igloo : BOX[st.kind] ?? HOUSE;
 
 // ¿Puede asomar un árbol por detrás, en la fila de más atrás? Detrás de un techo alto, sí; detrás de un patio cavado en la tierra, no: no tapa nada.
 export const treeBehind = d => !d.fire && d.box[3] - d.box[2] > 3 && !(d.st.deep || d.st.of === 'deep1' || d.st.of === 'city' || d.st.horde || d.st.of === 'horde1' || d.st.of === 'horde');
@@ -33,7 +34,7 @@ export const eachTile = (grid, d, f) => { for (let y = d.y + d.box[2]; y <= d.y 
 export const inFront = d => ({ ...d, box: [d.box[0], d.box[1], d.box[3] + 1, d.box[3] + 2] });
 export function refreshCovered(grid, list) {
   const set = new Set(), front = new Set();
-  for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash' || d.st.capsule || d.st.gate || d.st.totem || d.st.heart) eachTile(grid, inFront(d), i => front.add(i)); }
+  for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash' || d.st.capsule || d.st.gate || d.st.totem || d.st.heart || d.st.hearth) eachTile(grid, inFront(d), i => front.add(i)); }
   grid.roofs = list.filter(d => !d.fire && !(d.st.hall && d.st.kind === 'camp')).map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]);   // para la fogata del castillo (camp-fire.js)
   grid.drawnOver = set; grid.drawnFront = front;
 }

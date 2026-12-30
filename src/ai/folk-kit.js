@@ -1,20 +1,20 @@
 // Lo que comparten los mutantes que antes eran gente, de cualquier raza (world/person-mutant.js): el Engendro, el Socavón y los que sigan. Cada uno se anota en FOLK con lo suyo:
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { morphTick } from '../world/mutagen.js?v=715';
+import { morphTick } from '../world/mutagen.js?v=716';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
-import { forceOf } from '../world/mettle.js?v=715';
-import { size, vigor } from '../world/mutant-kid.js?v=715';
-import { comeBack, townSees } from '../world/person-mutant.js?v=715';
+import { forceOf } from '../world/mettle.js?v=716';
+import { size, vigor } from '../world/mutant-kid.js?v=716';
+import { comeBack, townSees } from '../world/person-mutant.js?v=716';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
-import { foeHitting } from './struck.js?v=715';
-import { trample, guardLair, goWild } from './mutant-mind.js?v=715';
-import { afloat } from './mutant-swim.js?v=715';
+import { foeHitting } from './struck.js?v=716';
+import { trample, guardLair, goWild } from './mutant-mind.js?v=716';
+import { afloat } from './mutant-swim.js?v=716';
 import { aName, mindOf } from './mind.js';
 
 export const FOLK = {};
@@ -62,7 +62,7 @@ export const feeding = K => ({
   });
 
 // Qué era, dicho en una ficha.
-const KIN = { dwarf: ['un enano', 'una enana', 'una cría de enano'], orc: ['un orco', 'una orca', 'una cría de orco'], elf: ['un elfo', 'una elfa', 'una cría de elfo'], alien: ['un alien', 'una alien', 'una cría de alien'] };
+const KIN = { neander: ['un neandertal', 'una neandertal', 'una cría de neandertal'], dwarf: ['un enano', 'una enana', 'una cría de enano'], orc: ['un orco', 'una orca', 'una cría de orco'], elf: ['un elfo', 'una elfa', 'una cría de elfo'], alien: ['un alien', 'una alien', 'una cría de alien'] };
 export const kinWord = W => (W?.race && KIN[W.race] ? KIN[W.race][W.young ? 2 : W.fem ? 1 : 0] : W?.young ? W.fem ? 'una nena' : 'un nene' : W?.fem ? 'una mujer' : 'un hombre');
 export const wasText = b => { const W = b.mutant?.who; return W ? `Era ${W.name}, ${kinWord(W)} del pueblo` : 'Era una persona'; };
 
