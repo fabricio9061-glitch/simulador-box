@@ -11,13 +11,14 @@ import { onesOf } from '../world/kinds.js';
 import { inEgg } from '../world/hatching.js';
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=674';
-import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=674';
+import { SNAKES } from '../data/snake-kinds.js?v=675';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=675';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { fed } from '../world/vitals.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { swarmThought } from '../world/swarms.js';
+import { dryLine, stepDry } from '../world/dry-steps.js';
 import { wildThought, wildText } from './wild-ethology.js';
 
 const TPD = TICKS_PER_DAY;
@@ -45,7 +46,7 @@ export function dance(grid, rng, b, tick) {
 export function scoutStep(grid, rng, b, a, home, tick, find, better) {
   const S = b.sc;
   if (S.back) {                                                         // encontró algo: vuelve derecho, dejando olor en el suelo
-    if (walkTo(b, home[0], home[1], 0.03)) {
+    if (stepDry(grid, b, home[0], home[1], 0.03, tick)) {
       if (better(S.found, a.target)) { a.target = { ...S.found, by: 'scout' }; a.trail = 0.15; a.retarget = tick + 3000; tally(grid, 'rastroHormiga'); }
       b.sc = null; b.p = 0; b.dir = 1; b.carry = false; a.scoutAt = tick;
     }
@@ -57,7 +58,7 @@ export function scoutStep(grid, rng, b, a, home, tick, find, better) {
     if (--S.legs <= 0) { S.back = true; S.found = null; return; }
     S.h = (S.h ?? rng() * 6.283) + (rng() - 0.5) * 1.8;                  // sigue más o menos para el mismo lado
     let tx = b.x + Math.cos(S.h) * 0.9, ty = b.y + Math.sin(S.h) * 0.9;
-    if (Math.hypot(tx - home[0], ty - home[1]) > 10 || !grid.terrainPassable(Math.floor(tx), Math.floor(ty))) { S.h += Math.PI * 0.7; tx = b.x + Math.cos(S.h) * 0.6; ty = b.y + Math.sin(S.h) * 0.6; if (!grid.terrainPassable(Math.floor(tx), Math.floor(ty))) { tx = b.x; ty = b.y; } }
+    if (Math.hypot(tx - home[0], ty - home[1]) > 10 || !grid.terrainPassable(Math.floor(tx), Math.floor(ty)) || !dryLine(grid, b.x, b.y, tx, ty)) { S.h += Math.PI * 0.7; tx = b.x + Math.cos(S.h) * 0.6; ty = b.y + Math.sin(S.h) * 0.6; if (!grid.terrainPassable(Math.floor(tx), Math.floor(ty)) || !dryLine(grid, b.x, b.y, tx, ty)) { tx = b.x; ty = b.y; } }
     S.tx = tx; S.ty = ty;
   }
 }
@@ -266,6 +267,8 @@ export function critterEthThought(c, tick) {
     if (c.s === 'in' && tick - (c.danced ?? -1e9) < 80) return 'Bailo para mostrarles a las otras dónde están las flores que encontré.';
     if (tick - (c.told ?? -1e9) < 400 && (c.s === 'go' || c.s === 'in')) return 'Seguí el baile de una compañera: ya sé para qué lado volar.';
   }
+  if (c.k === 'ant' && c.s !== 'float' && c.shoreAt != null) return mindOfC(c).nervous > 0.5 ? 'Agua por todos lados. Me quedo en la orilla hasta que baje.' : 'El agua me cortó el camino a casa. Espero un poco más y, si no baja, me meto.';
+  if (c.k === 'ant' && c.s === 'lost' && c.drying == null) return 'Se borró el olor de la hilera: vuelvo sola al hormiguero.';
   if (c.k === 'ant' && c.sc) return c.sc.back ? (c.sc.found ? '¡Encontré comida! Vuelvo dejando rastro para que me sigan.' : 'No encontré nada: vuelvo al nido.') : 'Ando explorando sola, a ver si encuentro algo de comer.';
   return '';
 }

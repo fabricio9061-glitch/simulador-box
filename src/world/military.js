@@ -4,11 +4,11 @@ import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=674';
-import { spotted } from './watch.js?v=674';
+import { invaders, inTown } from './invaders.js?v=675';
+import { spotted } from './watch.js?v=675';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=674';
+import { RACE_ARMS } from '../data/race-arms.js?v=675';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.

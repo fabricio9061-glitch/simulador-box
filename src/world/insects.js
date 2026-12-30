@@ -5,10 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { writheStep } from './mutagen-sick.js?v=674';
+import { writheStep } from './mutagen-sick.js?v=675';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=674';
+import { hourOf } from '../core/calendar.js?v=675';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -25,11 +25,12 @@ import { dance, scoutStep } from '../ai/critter-ethology.js';
 import { bindColony, transfer, leave, enter, disband } from './colony-members.js';
 import { tallyMove } from '../ai/moving.js';
 import { lineDry } from './ground-path.js';
+import { along, stepDry, trailOf, waterAt } from './dry-steps.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=674';
-import { arrivedAt } from './whisper.js?v=674';
+import { heedDoing, heedStep } from './heed-small.js?v=675';
+import { arrivedAt } from './whisper.js?v=675';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -40,7 +41,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=674';
+import { hushBugs } from './lifeless.js?v=675';
 import { flyStep, flyLife } from './flies.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -841,15 +842,15 @@ export function bugInfo(grid, best) {
   const go = heedDoing(best); if (go) return bugInfo(grid, { ...best, whisp: null }).replace(/(<\/strong>)[^·]*/, `$1${go} `);
   const em = best.em && tinyText(best, grid.tickNow ?? 0); if (em) return bugInfo(grid, { ...best, em: null }).replace(/(<\/strong>)[^·]*/, `$1${em} `);
   if (best.net != null && best.k !== 'spider') return bugInfo(grid, { ...best, net: null }).replace(/<\/strong>.*?( · |; |$)/, `</strong>${best.wrap ? 'envuelto en seda por una araña' : '¡pegado en una tela de araña! Patalea para soltarse'}$1`);
-  if (best.k !== 'fly' && (inWater(best) || best.drying != null)) return bugInfo(grid, { ...best, s: best.k === 'bee' ? 'back' : best.k === 'caterpillar' ? 'crawl' : best.k === 'torito' ? 'still' : best.k === 'beetle' ? 'rest' : 'sit', drying: null }).replace(/<\/strong>.*?( · |;|$)/,
-    `</strong>${best.drying != null ? (FLAPS.has(best.k) ? 'salió del agua: se está secando las alas' : 'salió del agua: se está secando') : FLAPS.has(best.k) ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : '¡cayó al agua! Patalea para llegar a la orilla'}$1`);
+  if (best.k !== 'fly' && (inWater(best) || best.drying != null)) return bugInfo(grid, { ...best, s: best.k === 'bee' ? 'back' : best.k === 'caterpillar' ? 'crawl' : best.k === 'torito' ? 'still' : best.k === 'beetle' ? 'rest' : best.k === 'ant' || best.k === 'termite' ? 'lost' : 'sit', drying: null }).replace(/<\/strong>.*?( · |;|$)/,
+    `</strong>${best.drying != null ? (FLAPS.has(best.k) ? 'salió del agua: se está secando las alas' : 'salió del agua: se está secando') : FLAPS.has(best.k) ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.k === 'termite' ? 'quedó en el agua: flota quieta, sin respirar, hasta que baje' : best.k === 'ant' ? '¡cayó al agua! Rema con las patas para llegar a la orilla' : '¡cayó al agua! Patalea para llegar a la orilla'}$1`);
   if (best.k === 'termite') return termiteInfo(grid, best);
   if (best.k === 'spider') return spiderInfo(grid, best);
   if (best.sw) return swarmInfo(best);
   if (best.k === 'bee') return `<strong>Abeja obrera</strong>${DOING.bee[best.s] ?? ''} · Vive en ${the(best.hv.name)}: junta néctar de las flores para hacer miel; si molestan el panal, pica`;
   if (best.k === 'butterfly') return `<strong>${BUTTERFLIES[best.c].name}</strong>${butterflyDoing(grid, best)} · Toma néctar y de paso poliniza las flores. Vive pocos días; posada, la cazan las ranas, los patos, las gallinas y las golondrinas`;
   if (best.k === 'ant') return best.s === 'wing' ? `<strong>Reina alada</strong>Vuelo nupcial: sale del ${best.a.name} a fundar un hormiguero nuevo`
-    : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.grub ? 'cazó una larva de mosca y la lleva al nido' : best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : best.sc.grub ? 'sintió una larva de mosca: va a buscarla' : 'explorando sola, buscando comida') : best.carry ? `llevando ${best.grub ? FOOD_OF.grub : FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
+    : `<strong>Hormiga obrera</strong>Del ${best.a.name} · ${best.s !== 'float' && best.shoreAt != null ? 'en la orilla: el agua le cortó el camino' : best.s === 'lost' ? 'volviendo sola al hormiguero' : best.s === 'swarm' ? '¡defendiendo el hormiguero!' : best.sc ? (best.sc.back ? (best.grub ? 'cazó una larva de mosca y la lleva al nido' : best.sc.found ? 'encontró comida: vuelve dejando rastro' : 'vuelve al nido sin nada') : best.sc.grub ? 'sintió una larva de mosca: va a buscarla' : 'explorando sola, buscando comida') : best.carry ? `llevando ${best.grub ? FOOD_OF.grub : FOOD_OF[best.a.target?.kind] ?? 'comida'} al hormiguero` : best.a.target ? `yendo a buscar ${FOOD_OF[best.a.target.kind]}` : 'explorando'}`;
   if (best.k === 'fly') return `<strong>Mosca</strong>${best.s !== 'float' && coldBug(best) ? coldBug(best) : best.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : best.dryAt > (grid.tickNow ?? 0) ? 'salió del agua: se está secando las alas' : best.s === 'rest' ? (grid.weather === 'rain' ? 'escondida de la lluvia' : 'posada, quieta') : best.perch ? 'volando a esconderse' : best.home?.t === 'carcass' ? 'sobre un cadáver: come la carne y pone ahí sus huevos' : best.home?.t === 'herd' ? 'alrededor del ganado: le chupa el sudor y la sangre' : best.home?.t === 'shore' ? (best.why && Math.hypot(best.home.x - best.x, best.home.y - best.y) > 3 ? `volando a otra laguna a poner sus huevos: ${best.why === 'full' ? 'el agua de donde estaba ya tiene demasiadas larvas' : 'en el agua de donde estaba no quedan algas para las larvas'}` : best.sex === 'F' && best.sp ? 'en la nubecita de la orilla: ya se apareó y pone sus huevos en el agua, donde las larvas comen algas' : 'en la nubecita de la orilla: sus larvas crecen en el agua comiendo algas') : 'buscando dónde comer'} · Vive pocos días. La cazan las ranas, las golondrinas y los murciélagos; si cae al agua, se la comen los peces`;
   if (best.k === 'worm') return wormText(best);
   if (best.k === 'isoca' || best.k === 'torito') return toritoText(grid, best, grid.tickNow ?? 0);
@@ -998,13 +999,15 @@ function antStep(w, grid, rng, b, tick) {
     fly(b, b.tx ?? mx, b.ty ?? my, 0, 0.04);
     return;
   }
-  if (b.s === 'lost') { if (fly(b, mx, my, 0, 0.03)) { b.s = 'walk'; b.p = 0; } return; }   // la dejaron lejos: vuelve derecho a su hormiguero
+  if (b.s === 'lost') { b.z = 0; if (stepDry(grid, b, mx, my, 0.03, tick)) { b.s = 'walk'; b.p = 0; b.dir = -1; } return; }   // la dejaron lejos, o la hilera pasa por otro lado: vuelve sola a su hormiguero
   if (b.sc && antHunt(grid, b, a, mx, my, tick)) return;
   if (b.sc) { scoutStep(grid, rng, b, a, [mx, my], tick, (x, y) => foodAt(w, grid, x, y), (f, t) => f && (!t || t.kind === 'seeds' || RICH[f.kind] > RICH[t.kind] || (a.trail ?? 0) < 0.1)); return; }
-  const t = a.target;
-  if (!t) { b.dir = -1; b.p = Math.max(0, b.p - 0.05); }
+  const t = a.target, way = trailOf(grid, a, mx, my, tick);
+  if (b.p > 0 && b.way != null && b.way !== (way?.v ?? -1) && Math.hypot(b.x - mx, b.y - my) > 0.3) { b.s = 'lost'; b.way = undefined; b.via = null; return; }   // ya no hay hilera, o va por otro lado
+  b.way = way?.v ?? -1;
+  if (!way) { b.dir = -1; b.p = Math.max(0, b.p - 0.05); }
   else {
-    const dist = Math.max(1, Math.hypot(t.x - mx, t.y - my));
+    const dist = Math.max(1, way.L);
     b.p += b.dir * 0.018 / dist;
     if (b.p >= 1) {                                                      // llegó a la comida: carga un pedacito
       b.p = 1; b.dir = -1; b.carry = true; b.grub = false;
@@ -1012,19 +1015,19 @@ function antStep(w, grid, rng, b, tick) {
       else if (t.kind === 'grub') { if (t.b.gone || t.b.wet || t.b.aloft) b.carry = false; else { die(t.b, 'hormiga'); b.grub = true; } }
       else if (t.kind === 'berries') grid.berries[t.i] = Math.max(0, grid.berries[t.i] - 0.015);
       else if (t.kind === 'nectar') grid.nectar[t.i] = Math.max(0, grid.nectar[t.i] - 1);
-    } else if (b.p <= 0) {                                               // de vuelta en el nido
+    } else if (b.p <= 0 && b.dir < 0) {                                  // de vuelta en el nido
       b.p = 0; b.dir = 1;
       if (b.carry) { a.food = Math.min(30, a.food + (b.grub ? 0.05 : t.kind === 'seeds' ? 0.004 : 0.012)); b.carry = b.grub = false; a.trail = Math.min(1, (a.trail ?? 0) + 0.035); }   // la que vuelve cargada refuerza el rastro
     }
   }
-  const tx = t ? t.x : mx, ty = t ? t.y : my, dx = tx - mx, dy = ty - my, d = Math.hypot(dx, dy) || 1;
-  const wave = Math.sin(b.p * d * 2.2 + a.x * 1.3) * 0.16 + b.off + b.dir * 0.04;   // la hilera serpentea y las que vuelven van al costado
-  b.x = mx + dx * b.p - dy / d * wave; b.y = my + dy * b.p + dx / d * wave; b.z = 0;
+  if (!way) { b.x = mx; b.y = my; b.z = 0; return; }
+  const s = Math.max(0, b.p) * way.L, [x, y, ux, uy] = along(way, s), wave = Math.sin(s * 2.2 + a.x * 1.3) * 0.16 + b.off + b.dir * 0.04, wet = waterAt(grid, x - uy * wave, y + ux * wave) && !waterAt(grid, x, y);   // la hilera serpentea y las que vuelven van al costado
+  b.x = wet ? x : x - uy * wave; b.y = wet ? y : y + ux * wave; b.z = 0;  // (pegada a la orilla, va derechita para no pisar el agua)
 }
 // Cada pocas horas: a dónde van las filas y cuántas hormigas andan afuera (de noche o con lluvia, ninguna).
 function keepAnts(w, grid, rng, bugs, tick, active) {
   const by = new Map();
-  for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone) { const l = by.get(b.a) ?? []; l.push(b); by.set(b.a, l); }
+  for (const b of bugs) if (b.k === 'ant' && (b.s === 'walk' || b.s === 'lost') && !b.gone) { const l = by.get(b.a) ?? []; l.push(b); by.set(b.a, l); }
   for (const a of grid.anthills) {
     if (a.dead) { disband(grid, a, a.flooded ? 'inundación' : 'sin hormiguero'); continue; }
     a.sp ??= isTermite(grid, a) ? 'termite' : 'ant';                     // partidas de antes: según dónde está
@@ -1032,17 +1035,17 @@ function keepAnts(w, grid, rng, bugs, tick, active) {
     bindAnthill(grid, a); crown(a);
     const l = by.get(a) ?? [];
     if (!active) { a.target = null; continue; }                          // se meten (las que están afuera vuelven solas)
-    if (!targetAlive(w, grid, a.target) || tick >= a.retarget) { a.target = antTarget(w, grid, rng, a); a.trail = 0; a.retarget = tick + 600 + Math.floor(rng() * 600); }
+    if (!targetAlive(w, grid, a.target) || tick >= a.retarget || !trailOf(grid, a, ...mound(a), tick)) { a.target = antTarget(w, grid, rng, a); a.trail = 0; a.retarget = tick + 600 + Math.floor(rng() * 600); if (!trailOf(grid, a, ...mound(a), tick)) a.target = null; }   // con agua en el medio y sin vuelta, otro lado
     if (!a.target) { a.retarget = tick; continue; }                      // no hay nada para traer cerca: prueban en un rato
     a.trail = Math.max(0, (a.trail ?? 0) - 0.02);                        // el rastro se evapora si nadie lo refuerza
     const full = Math.max(4, Math.min(18, Math.round(a.ants / 2))), want = Math.max(Math.min(6, full), Math.round(full * (a.target.kind === 'seeds' ? 0.6 : 0.45 + 0.55 * a.trail)));   // con mucho rastro salen muchas más
     let sc = l.filter(b => b.sc).length;
-    for (const b of l) if (sc < Math.min(3, 1 + (a.ants / 15 | 0)) && !b.sc && b.p <= 0.05 && !b.carry) { b.sc = { legs: 14 + Math.floor(rng() * 14) }; b.x = a.x + 0.5; b.y = a.y + 0.6; sc++; }   // un par salen a explorar
-    for (let k = l.length; k < want; k++) if (!leave(a, bugs, () => ({ s: 'walk', p: rng(), dir: rng() < 0.5 ? 1 : -1, off: (rng() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }))) break;
-    for (let k = want; k < l.length; k++) enter(a, l[k]);
+    for (const b of l) if (sc < Math.min(3, 1 + (a.ants / 15 | 0)) && !b.sc && b.s === 'walk' && b.p <= 0.05 && !b.carry) { b.sc = { legs: 14 + Math.floor(rng() * 14) }; b.x = a.x + 0.5; b.y = a.y + 0.6; sc++; }   // un par salen a explorar
+    for (let k = l.length; k < Math.min(want, l.length + 3); k++) if (!leave(a, bugs, () => ({ s: 'walk', p: -0.05 * (k - l.length), dir: 1, off: (rng() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }))) break;   // salen por la boca, de a pocas
+    for (let k = want; k < l.length; k++) if (l[k].s === 'walk' && !l[k].sc && Math.hypot(l[k].x - a.x - 0.5, l[k].y - a.y - 0.55) < 0.6) enter(a, l[k]);   // sobran: entran las que ya están en la puerta
     if (a.alarm > tick && !bugs.some(b => b.a === a && b.s === 'swarm')) for (let k = 0; k < 10; k++) { const [mx, my] = mound(a); if (!leave(a, bugs, () => ({ s: 'swarm', x: mx, y: my, z: 0, t: 0 }))) break; }   // salen a defender las de adentro
   }
-  for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && (b.p <= 0 || b.sc)) enter(b.a, b);   // las que llegaron al nido entran
+  for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && (b.sc ? Math.hypot(b.x - b.a.x - 0.5, b.y - b.a.y - 0.55) < 0.6 : b.p <= 0)) enter(b.a, b); else if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && b.sc && !b.sc.back) { b.sc.back = true; b.sc.found = null; }   // las que llegaron al nido entran
 }
 // Se comieron hormigas de este hormiguero (gallinas, el oso hormiguero): si no queda ninguna, el hormiguero se muere.
 export function antEaten(a, n, cause = 'oso hormiguero') {

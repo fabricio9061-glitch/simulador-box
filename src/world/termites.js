@@ -10,7 +10,7 @@
 //   juntos cavan un termitero nuevo. Casi todas mueren en el intento: se las come medio mundo.
 // Nadie les dice qué hacer: cada una pesa sola lo que falta en la casa, el sol, su cansancio, su carácter y el miedo (urges), y lo deja en b.why.
 import { being, plain } from './being.js';
-import { hourOf } from '../core/calendar.js?v=674';
+import { hourOf } from '../core/calendar.js?v=675';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
@@ -18,6 +18,7 @@ import { adopt, die, mindOfC, scared, notices } from './critter-mind.js';
 import { packCarried } from './carried.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 import { lineDry } from './ground-path.js';
+import { edgeAhead, waitsAtEdge, wayRound } from './dry-steps.js';
 import { antSpot, clearing } from './spacing.js';
 import { coldTile } from './bug-cold.js';
 import { isTermite, TERMITE_GAP } from './savanna.js';
@@ -284,6 +285,10 @@ export function termiteStep(w, grid, rng, b, tick) {
   }
   const a = b.a;
   if (a.dead) { die(b, 'sin termitero'); return; }
+  { const p = b.path?.[0]; if (p && b.z <= 0.03 && p[2] <= 0.03 && edgeAhead(grid, b, p[0], p[1])) {   // agua en el camino: la rodea, o espera en la orilla a que baje
+    if (tick >= (b.viaAt ?? 0)) { b.viaAt = tick + 40; const way = wayRound(grid, b.x, b.y, p[0], p[1]); if (way?.length) b.path.unshift(...way.map(q => [q[0], q[1], 0])); else if (!way && b.s !== 'back') { goHome(b, 'water'); return; } }
+    if (edgeAhead(grid, b, b.path[0][0], b.path[0][1]) && waitsAtEdge(b, tick)) return;
+  } }
   if (b.s === 'lost' || b.s === 'sit' || b.s === 'in') { b.z = 0; goHome(b); }   // la dejaron lejos: vuelve por el olor
   if (b.s !== 'back' && b.s !== 'swarm' && (wetNow(grid) || (b.ve ?? 1) < 0.22 || (b.vf ?? 1) < 0.15)) goHome(b, wetNow(grid) ? 'rain' : 'tired');
   switch (b.s) {
@@ -354,7 +359,7 @@ export function termiteInfo(grid, b) {
   const a = b.a, tick = grid.tickNow ?? 0;
   const doing = !a ? b.s === 'wing' ? 'volando: busca un lugar donde bajar y encontrar pareja' : b.mate ? b.digging ? 'cavando su termitero, los dos juntos' : fem(b) ? 'buscando dónde cavar, con su compañero atrás' : 'pegado atrás de su compañera' : fem(b) ? 'se le cayeron las alas: llama a un macho con su olor' : 'se le cayeron las alas: busca a una hembra por el olor'
     : b.s === 'go' ? 'yendo a cortar pasto seco' : b.s === 'cut' ? 'cortando una brizna' : b.s === 'mud' ? 'amasando una bolita de barro con saliva' : b.s === 'climb' ? a.side ? 'cerrando el boquete de la torre' : 'poniendo barro en la torre'
-      : b.s === 'guard' ? 'cuidando las bocas de la torre' : b.s === 'swarm' ? '¡defendiendo el termitero!' : b.carry === 'grass' ? 'llevando una brizna al termitero' : b.hurry === 'rain' ? 'volviendo: llueve' : b.hurry === 'fear' ? '¡corriendo a esconderse!' : 'volviendo adentro';
+      : b.s === 'guard' ? 'cuidando las bocas de la torre' : b.s === 'swarm' ? '¡defendiendo el termitero!' : b.carry === 'grass' ? 'llevando una brizna al termitero' : b.hurry === 'rain' ? 'volviendo: llueve' : b.hurry === 'water' ? 'volviendo: hay agua en el camino' : b.hurry === 'fear' ? '¡corriendo a esconderse!' : 'volviendo adentro';
   const did = [b.trips ? `Trajo pasto ${b.trips === 1 ? 'una vez' : `${b.trips} veces`}` : '', b.mud ? `Puso ${b.mud} ${b.mud === 1 ? 'bolita' : 'bolitas'} de barro` : ''].filter(Boolean).join('. ');
   const what = !a ? 'Las que nacen con alas salen después de la lluvia, al anochecer. Si encuentra pareja y no se la comen antes, van a ser la reina y el rey de un termitero nuevo'
     : b.role === 'soldier' ? 'Tiene la cabeza grande y mandíbulas para pelear. Con esas mandíbulas no puede comer sola: las obreras le dan en la boca'
