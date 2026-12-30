@@ -1,7 +1,7 @@
 // Lo que levanta la gente en la isla de hielo (world/ice-folk.js): el iglú bloque por bloque, el depósito de nieve y los troncos que trae el mar.
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
-import { Art, M, framed, nz } from './build-kit.js?v=662';
+import { Art, M, framed, nz } from './build-kit.js?v=663';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda
@@ -114,9 +114,10 @@ export function drawTow(ctx, x0, y0, x1, y1, S) {
 // Palos atados y cueros de foca cosidos: el cuero es fino y claro, y al trasluz se ven las costillas. built: piezas puestas (4 del armazón y 3 cueros).
 const BW = 72, BH = 36, BM = 35, WL = 28, boats = new Map();
 const lip = x => 19 - 7 * Math.abs((x - BM) / 32) ** 2.6, foot = x => 32 - 13 * Math.max(0, (Math.abs(x - BM) / 32 - 0.55) / 0.45) ** 1.7, deep = x => 6 * Math.sqrt(Math.max(0, 1 - ((x - BM) / 32) ** 2));
-function umiakArt(built, part) {                                           // part: entero, en el agua o solo el costado de adelante
-  const key = built + part; if (boats.has(key)) return boats.get(key);
-  const A = new Art(BW, BH), W = M.log, K = M.sand, ribs = built >= 4 ? 1 : built === 3 ? 2 : 0, skins = Math.max(0, built - 4);
+const HULL = { wood: [M.wood, M.beam], leaf: [M.leaf, M.bark], glass: [M.glass, M.rope] };              // casco y armazón de los que se arman los enviados (world/envoy-boat.js)
+function umiakArt(built, part, hull) {                                           // part: entero, en el agua o solo el costado de adelante
+  const key = built + part + (hull ?? ''); if (boats.has(key)) return boats.get(key);
+  const A = new Art(BW, BH), [K, W] = HULL[hull] ?? [M.sand, M.log], ribs = built >= 4 ? 1 : built === 3 ? 2 : 0, skins = Math.max(0, built - 4);
   for (let x = BM - 32; x <= BM + 32; x++) {
     const g = Math.round(lip(x)), f = Math.round(foot(x)), b = Math.round(lip(x) - deep(x)), sk = x < BM - 11 ? 1 : x < BM + 11 ? 2 : 3, on = skins >= sk, rib = ribs && (x - 3) % (6 * ribs) < 2;
     if (part !== 'side') {
@@ -124,21 +125,27 @@ function umiakArt(built, part) {                                           // pa
       else if (rib) for (let y = b; y < g; y++) A.put(x, y, W, 1.8);
       if (built >= 2) { A.put(x, b, W, 4); A.put(x, b + 1, W, 2.2); }
     }
-    if (on) for (let y = g; y <= f; y++) { const v = (y - g) / Math.max(1, f - g); A.put(x, y, K, 4.5 - v * 1.9 - (rib ? 0.85 : 0) + (nz(x >> 2, y >> 1, 11) - 0.5) * 0.5 - (x > BM + 22 ? 0.5 : 0)); }
+    if (on) for (let y = g; y <= f; y++) { const v = (y - g) / Math.max(1, f - g); A.put(x, y, K, 4.5 - v * 1.9 - (rib ? 0.85 : 0) + (nz(x >> 2, y >> 1, 11) - 0.5) * 0.5 - (x > BM + 22 ? 0.5 : 0) + (hull ? skinOf(hull, x, y - g) : 0)); }
     else if (rib) for (let y = g; y <= f; y++) A.put(x, y, W, 3.4 - (y - g) * 0.08);
-    if (on && (x === BM - 11 || x === BM + 11)) for (let y = g + 1; y < f; y++) A.put(x, y, y % 2 ? M.dark : K, y % 2 ? 2.6 : 2.6);     // la costura
+    if (on && !hull && (x === BM - 11 || x === BM + 11)) for (let y = g + 1; y < f; y++) A.put(x, y, y % 2 ? M.dark : K, y % 2 ? 2.6 : 2.6);     // la costura
     A.put(x, f, W, on ? 2 : 3); if (!on) A.put(x, f - 1, W, 4.2);                                                                       // la quilla
-    if (built >= 2) { A.put(x, g, W, 4.8); A.put(x, g + 1, W, 3); if (on && x % 4 === 0) A.put(x, g + 2, M.rope, 2); }
+    if (built >= 2) { A.put(x, g, W, 4.8); A.put(x, g + 1, W, 3); if (on && !hull && x % 4 === 0) A.put(x, g + 2, M.rope, 2); }
   }
   if (built >= 4 && part !== 'side') for (const x of [BM - 15, BM + 13]) { const b = Math.round(lip(x) - deep(x)) + 1, g = Math.round(lip(x)); for (let y = b; y < g; y++) { A.box(x, y, 4, 1, W, 3.8); } }  // los bancos
   if (part !== 'land') for (let y = WL; y < BH; y++) for (let x = 0; x < BW; x++) A.cut(x, y);
   const c = A.done(0); boats.set(key, c); return c;
 }
+// Cada casco se ve distinto: las juntas de las tablas y sus clavos, las hojas trenzadas o el brillo de la arena derretida.
+function skinOf(hull, x, d) {
+  if (hull === 'wood') return d > 1 && d % 4 === 0 ? -1.5 : d % 4 === 2 && x % 11 === 4 ? -1.8 : d % 4 === 1 ? 0.35 : 0;
+  if (hull === 'leaf') return ((x + d * 2) % 7 < 2 ? 0.9 : 0) - ((x - d * 2 + 90) % 7 < 2 ? 0.9 : 0);
+  return d === 3 || (d === 4 && x % 9 < 5) ? 1.6 : 0;
+}
 // El remo y quien lo lleva están en rowing.js: se pintan después, por delante del costado.
 export const umiakRock = (bt, timeMs) => (bt.ashore ? 0 : Math.sin(timeMs / 460 + (bt.village ?? 0)) * 0.9);   // en puntos del dibujo
 export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
   const S = t / 32, built = bt.built ?? 0, ashore = bt.ashore, rock = umiakRock(bt, timeMs) * S;
-  const c = umiakArt(built, ashore ? 'land' : side ? 'side' : 'sea'), f = sel && !side ? framed(c, true) : framed(c), o = 1;
+  const c = umiakArt(built, ashore ? 'land' : side ? 'side' : 'sea', bt.hull), f = sel && !side ? framed(c, true) : framed(c), o = 1;
   if (!side) {
     ctx.fillStyle = ashore ? 'rgba(58,82,130,0.26)' : 'rgba(10,28,46,0.3)'; ctx.beginPath(); ctx.ellipse(x + (ashore ? 4 : 0) * S, y + (ashore ? 11 : 9) * S, (ashore ? 31 : 27) * S, (ashore ? 6 : 4) * S, 0, 0, PI * 2); ctx.fill();
     if (bt.moving) { ctx.fillStyle = '#eef6ff'; const b = -(face || 1); for (let k = 0; k < 5; k++) { const d = 26 + k * 5 + (timeMs / 90) % 5, s = 2 + k * 1.6; ctx.globalAlpha = 0.7 - k * 0.13; ctx.fillRect(x + b * d * S, y + (6 - s) * S, 3 * S, S); ctx.fillRect(x + b * d * S, y + (6 + s) * S, 3 * S, S); } ctx.globalAlpha = 1; }
@@ -150,4 +157,4 @@ export function drawUmiak(ctx, x, y, t, bt, face, timeMs, sel, side = false) {
   if (!ashore && !side) { ctx.fillStyle = 'rgba(230,242,252,0.75)'; const p = Math.floor(timeMs / 300) % 4; for (let k = -24 + p; k < 24; k += 4) ctx.fillRect(k * S, (WL - 20) * S, 2 * S, S); }
   ctx.restore();
 }
-export const umiakPic = built => umiakArt(built, 'land');
+export const umiakPic = (built, hull) => umiakArt(built, 'land', hull);

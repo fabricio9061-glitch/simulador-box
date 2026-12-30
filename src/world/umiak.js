@@ -17,7 +17,7 @@ const SIDES = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 const vidOf = v => v.id ?? 0;
 export const boatOf = (w, v) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.kind === 'umiak' && (bt.village ?? 0) === vidOf(v)) return b; } return null; };
 export const seaworthy = bt => (bt.built ?? 0) >= PARTS;
-export const riderOf = (w, b) => { for (const e of w.query('Person', 'Brain')) if (w.get(e, 'Brain').canoe === b || w.get(e, 'Brain').trip?.boat === b || w.get(e, 'Brain').trade?.sea?.ship === b) return e; return null; };
+export const riderOf = (w, b) => { for (const e of w.query('Person', 'Brain')) if (w.get(e, 'Brain').canoe === b || w.get(e, 'Brain').trip?.boat === b || w.get(e, 'Brain').trade?.sea?.ship === b || w.get(e, 'Brain').envoy?.sea?.ship === b) return e; return null; };
 
 // Un lugar del borde del hielo con agua abierta al lado, cerca de lo guardado, donde el bote entra entero.
 function berth(w, grid, v) {
