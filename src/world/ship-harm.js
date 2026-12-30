@@ -11,6 +11,7 @@ import { burst } from '../core/fx.js';
 import { back as cameBack } from './mothership-mind.js?v=663';
 import { bail, waft } from './ship-crew.js?v=663';
 import { letDown, go } from './mothership.js?v=663';
+import { alive, holder } from './powers.js?v=663';
 
 export const HULL = { madre: 100, plato: 26 }, WRECK_DAYS = { madre: 14, plato: 7 };
 const BLOW = { dynamite: 16, shard: 17, bomb: 34, meteor: 42, nuke: 400 }, REACH = { dynamite: 2.4, shard: 2.6, bomb: 4.6, meteor: 4.8, nuke: 17 };
@@ -38,7 +39,13 @@ export function harm(w, grid, C, dmg, tick, by = null) {
   return false;
 }
 // Suelta al que tiene, y ese se acuerda. true si tenía a alguien.
-export function free(w, grid, C, tick) { const o = C.who; if (!letDown(w, C)) return false; cameBack(w, grid, o, false, tick, true); return true; }
+// La madre suelta también a los que ya tenía en la bodega.
+export function free(w, grid, C, tick) {
+  let n = 0; const N = grid.nave;
+  if (C.kind === 'madre' && N) for (const q of N.aboard.splice(0)) { q.z = C.z; if (free(w, grid, q, tick)) n++; }
+  const o = C.who; if (letDown(w, C)) { cameBack(w, grid, o, false, tick, true); n++; }
+  return n;
+}
 
 // ---- lo que explota ----
 // Antes de que las bombas lleguen al suelo: si cruzan el casco, o si se las tiraron encima (f.on), explotan ahí arriba.
@@ -85,7 +92,7 @@ function aim(w, grid, C, rng) {
 }
 function fall(w, grid, C, tick, by) {
   const N = grid.nave, big = C.kind === 'madre', rng = Math.random, falls = [], held = []; C.m.hp = 0;
-  const drop = c => { const o = c.who; if (free(w, grid, c, tick)) held.push(o); };
+  const drop = c => { const l = [...(c.kind === 'madre' ? N.aboard : []), c].map(q => q.who).filter(Boolean); if (free(w, grid, c, tick)) held.push(...l.filter(o => alive(w, o) && holder(w, o).aloft)); };
   drop(C);
   const start = (c, late) => { const [x, y] = aim(w, grid, c, rng), T = c.kind === 'madre' ? 60 : 28; go(c, 'fall', -late); c.vz = 0; c.vx = (x - c.x) / T; c.vy = (y - c.y) / T; c.spin = (c.vx < 0 ? -1 : 1) * (0.7 + rng() * 0.6); c.beam = 0; c.m.hp = 0; falls.push({ C: c, x, y, late }); };
   start(C, 0);
