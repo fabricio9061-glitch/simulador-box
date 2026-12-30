@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { bugToPeck, antEaten } from '../world/insects.js';
 import { isTermite } from '../world/savanna.js';
 import { frostTile } from '../world/frost.js';
-import { shores, wetAt } from '../world/otter-swim.js?v=661';
+import { shores, wetAt } from '../world/otter-swim.js?v=662';
 import { pounceOn } from '../world/bite.js';
 import { catchLizard } from '../world/lizards.js';
 import { die } from '../world/critter-mind.js';
@@ -54,9 +54,9 @@ const hillNear = (grid, p, M, tick) => {
 };
 // ---- los peces que un oso puede sacar: grandes y en lo bajito ----
 const CATCH = new Set(['trucha', 'carpa', 'bagre']);
-const catchable = (grid, c) => c.k === 'pfish' && !c.gone && !c.hide && (c.sz ?? 1) >= 0.45 && CATCH.has(FISH_ID[c.sp ?? 0]) && !grid.lakes?.[c.L]?.sea && grid.lakeRank[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 2;
+export const catchable = (grid, c) => c.k === 'pfish' && !c.gone && !c.hide && (c.sz ?? 1) >= 0.45 && CATCH.has(FISH_ID[c.sp ?? 0]) && !grid.lakes?.[c.L]?.sea && grid.lakeRank[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 2;
 // La orilla con más peces a mano.
-function fishingSpot(ctx, e, M) {
+export function fishingSpot(ctx, e, M) {
   const { w, grid, tick } = ctx, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), fish = onesOf(grid, 'pfish').filter(c => c.k === 'pfish' && Math.abs(c.x - p.x) < 24 && Math.abs(c.y - p.y) < 24 && catchable(grid, c));
   if (!fish.length) return null;
   let best = null, bs = 0;

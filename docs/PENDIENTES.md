@@ -4,7 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
-- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v661. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
+- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v662. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
@@ -20,7 +20,7 @@
      - **De la v650 (guerras), lo que no se probó o falta:** un celular de verdad; una guerra con pueblos de más de 10; marchas por mar; que quien juega le declare la guerra a una raza desde Civilizaciones. Los números de cuándo se enoja cada uno (`anger`, `WAR`) y cuándo se cansa (`weary`) son nuestros: que el dueño diga si hay demasiadas o pocas guerras. Tampoco se vio una guerra que nazca sola en una partida sin preparar: en dos islas, 3 días cada una, las razas recién se estaban conociendo.
      - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
 
-- **Pie Grande (Bigfoot), sin empezar** (29 dic: "Agrega a bigfoot para pendientes pero que no aparezca solo en el menu"). Lo entendimos así: nunca aparece por su cuenta en la isla; solo se pone desde el menú Vida, como el dragón y la nave nodriza. Dibujo propio, y su mente y su zombie como los demás (docs/REGLAS.md).
+- **Pie Grande (v661), publicado; lo que falta mirar.** Un celular de verdad; dos Pie Grande contestándose los golpes; que saque pescado del secadero (`BfNet`) y que pesque (`BfFish`: se lo vio ir, no sacar uno), que no salieron en 3 días; cómo reaccionan elfos, enanos, orcos y aliens; y su zombie en una partida larga, de día (el dibujo se miró en una lámina aparte). El dueño todavía no dijo si le gusta el carácter, que es propuesta nuestra (docs/REGLAS.md).
 
 - **Antídoto (v659), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
 
