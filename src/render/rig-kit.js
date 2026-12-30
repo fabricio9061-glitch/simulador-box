@@ -3,9 +3,9 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=681';
-import { hurt } from './hurt-now.js?v=681';
-import { lightAndOutline } from './pixel-light.js?v=681';
+import { rgba } from './rig.js?v=682';
+import { hurt } from './hurt-now.js?v=682';
+import { lightAndOutline } from './pixel-light.js?v=682';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -162,6 +162,8 @@ export function bake(s, key, w, h, paint, rim = null) {
   s.out.raw = Zm && HURTS.isRaw ? rawOf(s, ow, oh, pix, w, h) : null;
   return s.out;
 }
+// Da vuelta lo que ya se pintó, de izquierda a derecha: el que se pone de espaldas para tirar una coz (gestures.js).
+export function mirror() { for (let r = 0; r < FH; r++) buf.subarray(r * BW, r * BW + FW).reverse(); }
 // Lo que pone zombie-hurt.js al cargar (así este archivo no depende de él): blob, los daños de los que no son de body.js; isRaw, si un punto es hueso o carne.
 export const HURTS = { blob: null, isRaw: null };
 const EYES = new Set(['#141018', '#0f1116', '#15110f', '#1d1712', '#141216', '#120d0c'].map(rgba));
