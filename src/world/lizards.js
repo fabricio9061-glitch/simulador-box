@@ -36,6 +36,7 @@ import { dangerAt, remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 import { startFew } from './start-count.js';
+import { afloatNow } from './flood.js';
 
 const DAY = TICKS_PER_DAY;
 const STEP = 0.03, DART = 0.085, FLEE = 0.12, SCALE = 0.022, CARRY = 1.2 * DAY, HATCH = 0.2 * YEAR, GROW = 0.375 * YEAR, REGROW = 4.5 * DAY, SNAP = 0.17;   // SNAP: a qué distancia llega la boca
@@ -47,6 +48,7 @@ export const newLizard = (sex, x, y, rng, extra = {}) => (being({ k: 'lizard', x
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const others = (grid, o) => onesOf(grid, 'lizard').filter(c => c !== o && c.k === 'lizard' && !c.gone);
 const sunny = env => env.hour >= 6.8 && env.hour < 18.3;
+const CLOSE = 0.75;                                                        // a cuánto se miden o se cortejan, sin encimarse
 const free = (grid, x, y) => grid.passable(Math.floor(x), Math.floor(y), false);
 export const inCrack = c => c.s === 'den';
 const HOT = 0.72;                                                        // ya entró en calor y sale a cazar
@@ -190,7 +192,9 @@ export function lizardStep(w, grid, rng, o, tick, env) {
       if (o.z > 0.03) { o.s = 'down'; o.next = day && !env.wet ? null : 'den'; return; } halt(o, 10); return;
     }
     case 'eat': if (--o.t > 0) return; fed(o, o.meal ?? 0); o.meal = null; halt(o, 15 + Math.floor(rng() * 30)); return;
-    case 'duel': case 'court': { const f = o.with; if (!f || f.gone || f.with !== o || f.s !== o.s) { o.with = null; halt(o, 30); return; } o.face = f.x >= o.x ? 1 : -1; if (--o.t <= 0) finish(grid, rng, o, env, tick); return; }
+    case 'duel': case 'court': { const f = o.with; if (!f || f.gone || f.with !== o || f.s !== o.s) { o.with = null; halt(o, 30); return; } o.face = f.x >= o.x ? 1 : -1;
+      if ((o.s === 'duel' || o.sex === 'M') && tick % 20 < 13 && (Math.abs(f.x - o.x) > CLOSE || Math.abs(f.y - o.y) > 0.12)) step(grid, o, f.x - o.face * CLOSE * 0.96, o.s === 'duel' ? (o.y + f.y) / 2 : f.y, STEP * 0.7);   // se le va arrimando de a tramos, hasta quedar cabeza con cabeza
+      if (--o.t <= 0) finish(grid, rng, o, env, tick); return; }
     case 'dig': if (o.t % 25 === 0) burst(o.x, o.y, 'soil', rng); if (--o.t > 0) return; lay(grid, rng, o, tick); halt(o, 20); return;
     case 'nest': if (creviceKind(grid, o.site ?? 0) === 'soil' && o.t % 25 === 0) burst(o.x, o.y, 'soil', rng); if (--o.t > 0) return; if (o.site != null && roomy(grid, o.site)) { o.home = o.site; o.x = creviceAt(grid, o.home)[0]; o.y = creviceAt(grid, o.home)[1]; } o.site = null; if (o.home != null) { o.s = 'den'; o.t = 60; } else halt(o, 30); return;
     case 'chase': {
@@ -337,9 +341,10 @@ export function lizardDoing(o) {
 }
 const tailText = o => ((o.tail ?? 1) < 0.08 ? ' · Perdió la cola: la soltó para escaparse' : o.tail < 1 ? ` · La cola le está volviendo a crecer (${Math.round(o.tail * 100)}%)` : o.cut ? ' · Su cola es nueva, más corta y más gris: la primera la soltó para escaparse' : '');
 export function lizardInfo(grid, o) {
-  return `<strong>${o.young ? 'Lagartija joven' : 'Lagartija'}</strong>${(o.swim ? 'nadando hacia la orilla' : lizardDoing(o)).replace(/^¡?./, m => m.toUpperCase())} · ${o.home != null ? `Vive en ${WHERE[creviceKind(grid, o.home)]}` : 'Todavía no tiene grieta'}${o.preg != null ? ' · Lleva huevos' : ''}${tailText(o)} · Vive sola. A la mañana toma sol y después caza bichos. Si la agarran, puede soltar la cola y escaparse${o.chill ? ' · Se está helando: si no sale de la nieve, se muere' : warmOf(o) < COLD ? ' · Está fría: hasta calentarse al sol anda lenta' : ''}${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
+  return `<strong>${o.young ? 'Lagartija joven' : 'Lagartija'}</strong>${(o.swim ? (afloatNow(o) ? 'flotando en el agua: descansa un rato y sigue' : 'nadando hacia la orilla') : lizardDoing(o)).replace(/^¡?./, m => m.toUpperCase())} · ${o.home != null ? `Vive en ${WHERE[creviceKind(grid, o.home)]}` : 'Todavía no tiene grieta'}${o.preg != null ? ' · Lleva huevos' : ''}${tailText(o)} · Vive sola. A la mañana toma sol y después caza bichos. Si la agarran, puede soltar la cola y escaparse${o.chill ? ' · Se está helando: si no sale de la nieve, se muere' : warmOf(o) < COLD ? ' · Está fría: hasta calentarse al sol anda lenta' : ''}${o.caught ? ` · Atrapó ${o.caught} ${o.caught === 1 ? 'presa' : 'presas'}` : ''}`;
 }
 export function lizardThought(o) {
+  if (o.swim) return afloatNow(o) ? 'Peso poquito: si me estiro, floto. Descanso y sigo.' : 'Muevo la cola y avanzo. Tiene que haber una orilla.';
   const now = o.cutAt != null && o.s === 'walk' && o.v === FLEE;
   if (now && (o.tail ?? 1) < 0.02) return '¡Que se quede con la cola! Yo me voy.';
   if (o.s === 'walk' && o.v === FLEE) return '¡A la grieta, a la grieta!';
