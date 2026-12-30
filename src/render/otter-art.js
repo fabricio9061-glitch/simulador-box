@@ -1,7 +1,7 @@
 // La nutria en el agua (desde arriba, from-above.js) con lo que se ve alrededor: el hilo de burbujas cuando bucea, la estela en V cuando asoma.
 // Y el pescado que se come sentada en la orilla.
-import { otterAbove, TOPS } from './from-above.js?v=745';
-import { fishFrame } from './fish.js?v=745';
+import { otterAbove, TOPS } from './from-above.js?v=746';
+import { fishFrame } from './fish.js?v=746';
 
 export function drawOtter(ctx, b, o) {
   const s = b.sw, j = b.job, { x, y, p, ms } = o, q = Math.max(1, Math.ceil(p)), meal = j?.meal, fish = meal && meal.sp >= 0 ? TOPS[meal.sp] ?? TOPS[0] : null;
@@ -19,7 +19,7 @@ export function drawOtter(ctx, b, o) {
 // En la orilla: el pescado en la boca mientras sube, y en el suelo, cada vez más corto, mientras lo come.
 export function otterCatch(ctx, b, cx, by, face, dw, scale) {
   const j = b?.job, m = j?.type === 'Fish' || j?.type === 'PawFish' ? j.meal : null; if (!m || m.sp < 0 || b.sw) return;
-  const eat = j.phase === 'bank' || j.phase === 'eat', left = eat ? 1 - 0.75 * Math.min(1, j.type === 'PawFish' ? j.t / 70 : (j.ate ?? 0) / (60 + m.L * 70)) : 1, L = Math.max(4, Math.round(Math.min(17, 7 + m.L * 7) * left)), img = fishFrame(m.sp, L, Math.min(3, 1.5 + m.L), { dead: true });
+  const eat = j.phase === 'bank' || j.phase === 'eat', left = eat ? 1 - 0.75 * Math.min(1, j.type === 'PawFish' ? j.t / 70 : 1 - (m.left ?? 1)) : 1, L = Math.max(4, Math.round(Math.min(17, 7 + m.L * 7) * left)), img = fishFrame(m.sp, L, Math.min(3, 1.5 + m.L), { dead: true });
   const w = img.width * scale, h = img.height * scale, x = cx + face * dw * (eat ? 0.34 : 0.4), y = by - (eat ? 1 : 6) * scale - h * 0.5;
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
 }
