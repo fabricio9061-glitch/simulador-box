@@ -12,7 +12,7 @@
 import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=699';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const PRE = 9;
-export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6, tail: 6 };                       // cuánto dura después de llegar
+export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6, tail: 6, clinch: 5 };                       // cuánto dura después de llegar
 export const WAYS = ['bite', 'shove', 'grab', 'kick'];
 const hash = n => (Math.imul(Math.floor(n) ^ 0x5bd1, 2654435761) >>> 0) / 4294967296;
 
@@ -75,7 +75,7 @@ export function beastGesture(way, P, u, foe, t, opts = {}) {
   const palms = (x, y0, y1, r) => B => { const S = B.spine[3], put = (X, Y, a) => { let vx = X - S[0], vy = Y - S[1]; const l = Math.hypot(vx, vy) || 1, m = Math.min(1, A.arm * 0.95 / l); vx *= m; vy *= m; return [S[0] + mix(A.arm * 0.35, vx, r), Math.min(-0.8, S[1] + mix(A.arm * 0.3, vy, r)), a]; }; return P.legs.map((L, i) => (!L.front ? null : L.near ? put(x, y1, 0.35) : put(x + 1.4 * K, y0, 0.1))); };
   const near = P.legs.findIndex(L => L.front && L.near), hand = A.front === 'hand' && near >= 0;
   const L = { flat: true, sized: true, ...face };
-  const own = tallGesture(way, { A, P, K, u, go, wind, on, edge, half, tall, size, L }); if (own) return own;
+  const own = tallGesture(way, { A, P, K, u, go, wind, on, edge, half, tall, size, L, t, n: opts.n }); if (own) return own;
 
   if (way === 'kick') return A.jaws ? beastGesture(A.lash ? 'tail' : 'bite', P, u, foe, t, opts) : kickOf(A, P, K, u, go, wind, edge, half, tall, L);
   if (A.tube && hand && way !== 'bite') {                                                   // parado, apoyado en la cola, lo abraza y le baja las uñas, una mano y después la otra; la cabeza para atrás, lejos de los dientes del otro
@@ -237,11 +237,20 @@ export function handsAt(H, tall, part) {
   const want = H.sh - tall * part, y = clamp(want, -H.arm * 0.95, H.arm * 0.6), left = want - y;
   return { y, crouch: clamp(left, 0, H.leg * 0.9), lift: clamp(-left, 0, 1.5) };
 }
-export function folkGesture(way, H, u, pre, end, gap, tall) {
+export function folkGesture(way, H, u, pre, end, gap, tall, opts = null) {
   const rest = { step: 0, lean: 0, crouch: 0, lift: 0, hx: 0, hy: 0, jaw: 0, claw: 0, chunk: 0, glow: 0, living: true };
   if (way === 'haul') { const p = Math.sin(u * 0.45); return { ...rest, lean: 3, crouch: 1, hx: 1, hy: Math.round(0.5 + p * 0.5), far: [H.arm * 0.35, 2.2], near: [H.arm * 0.6, 3.6 + p * 0.5] }; }   // echado adelante, con la soga agarrada contra el pecho
   if (way === 'tug') { const p = Math.sin(u * 0.4), a = H.arm; return { ...rest, step: p > 0 ? -1 : 0, lean: -3, crouch: 1, hx: Math.round(-0.5 - p * 0.5), far: [mix(a * 0.4, a, 0.5 + p / 2), 2.4], near: [mix(a * 0.4, a, 0.5 - p / 2), 3] }; }   // echado atrás: una mano trae la soga y la otra va a buscar más
   const A = H.arm, wind = u < -1.5 ? ease((u + pre) / Math.max(0.5, pre - 1.5)) : 0, go = u < -1.5 ? 0 : u < 0 ? ease((u + 1.5) / 1.5) : u < end * 0.5 ? 1 : 1 - ease((u - end * 0.5) / (end * 0.5));
+  if (way === 'clinch') {                                                   // una mano lo tiene de la ropa; la otra se arma atrás y pega, una vez a la cara y otra a la panza
+    const at = handsAt(H, tall, 0.7), step = clamp(gap - A * 0.95, 0, H.leg * 0.8), hit = handsAt(H, tall, hash(Math.round(opts?.n ?? 0)) < 0.6 ? 0.86 : 0.5), s = Math.sin((opts?.t ?? 0) * 0.55) * 0.6, far = [Math.min(A * 1.2, gap - step + 3) - Math.max(0, s), at.y + s * 0.5], cock = [mix(-A * 0.15, -A * 0.6, wind), mix(0.5, -0.8, wind)];
+    return { ...rest, step: Math.round(step + go), lean: Math.round(0.6 - 1.4 * wind + 2 * go), crouch: Math.round(at.crouch), hx: Math.round(go - wind * 0.6), far, near: [mix(cock[0], Math.min(A * 1.2, gap - step + 1), go), mix(cock[1], hit.y, go)] };
+  }
+  if (way === 'caught') {                                                   // sujetado: tira para atrás con las piernas y le agarra la muñeca al otro; con la otra mano empuja o le pega. De espaldas: la ropa lo frena y él tira para adelante
+    const s = Math.sin((opts?.t ?? 0) * 0.55), tug = Math.max(0, s), f = opts?.front ?? 1, hit = handsAt(H, tall, 0.8);
+    if (f < 0) return { ...rest, step: Math.round(1 + tug), lean: Math.round(1 + tug * 1.6), crouch: 1, hx: 1, far: [A * 0.85, -1 + s], near: [A * 0.6, 1 - s] };
+    return { ...rest, step: Math.round(-1 - tug * 1.4), lean: Math.round(1 - tug * 2 + go * 1.4), crouch: Math.round(1 + tug), hx: Math.round(-1 - tug + go), far: [Math.min(A * 0.9, gap * 0.5 + 1), -0.6], near: go > 0.05 || wind > 0.05 ? [mix(-A * 0.3 * wind, Math.min(A * 1.15, gap + 2), go), mix(0.5, hit.y, go)] : [Math.min(A * 0.8, gap * 0.45), 1.4 - s * 0.6] };
+  }
   if (way === 'kick') {                                                     // levanta la rodilla, se tira apenas para atrás y estira la pierna: al bajito, a ras del suelo
     const y = H.leg - clamp(tall * 0.5, 1.5, H.leg * 1.05), len = H.leg * 1.15, x = Math.sqrt(Math.max(1, len * len - y * y)), step = clamp(gap - x - 1.5, 0, H.leg * 0.9), r = u < -1.5 ? 0 : go;
     return { ...rest, step: Math.round(step * go), lean: Math.round(1 * wind - 2 * go), far: [mix(-1, -A * 0.55, Math.max(wind, go)), A * 0.55], near: [mix(1, A * 0.6, Math.max(wind, go)), A * 0.35], kick: wind + go > 0.15 ? [mix(-2.5 * wind, x, r), mix(H.leg * (1 - 0.35 * wind), y, r)] : null };

@@ -17,6 +17,7 @@ export function pickTall(A, size, r) {
 }
 // S: { A, P, K, u, go, wind, on, edge, half, tall, size, L }. null: lo hace como los demás.
 export function tallGesture(way, S) {
+  if (way === 'clinch') return clinchOf(S);
   if (way === 'tail') return tailOf(S);
   if (S.A.many) return manyOf(way, S);
   if (way === 'kick' && (S.A.upright || S.A.ape)) return stomp(S);
@@ -42,6 +43,13 @@ function shoveOf(S) {
   const k = u < -2.5 ? 0 : go, dx = mix(-P.shH * 0.07 * wind, lean, k);
   return { ...L, gape: 0.45, strike: n, pose: { h: mix(0.96, 0.92, k), f: mix(1 - 0.05 * wind, f, k), dx: [dx * 0.45, dx], fx: [dx * 0.4, 0], head: [A.headR * 0.8, -A.headR * mix(0.5, 0.2, k)], snout: mix(0, (1 - f) * 0.9, k), fast: true },
     reach: B => P.legs.map((J, i) => { if (!J.front) return null; const s = B.spine[3], len = (J.a + J.b + J.c) * 0.96, near = J.near ? 1 : 0; return to(s, mix(s[0] + A.girth * 0.9, edge + K * 0.6, k), mix(s[1] + A.girth * (0.3 + near * 0.35), y * (near ? 0.8 : 1.04), k), len); }) };
+}
+// Una mano lo tiene (la de atrás, apenas por debajo del cuello) y la otra pega: se arma al costado y sale a la cara o a las costillas. El que anda en cuatro patas se para para poder usarlas.
+function clinchOf({ A, P, K, u, go, wind, edge, tall, size, L, t = 0, n = 0 }) {
+  const up4 = !A.upright, f = up4 ? clamp(0.95 + size * 0.5, 1.15, 1.65) : clamp(0.7 + size * 0.36, 0.74, 1), up = up4 ? Math.max(0, f - 1.05) : 0, tug = Math.sin(t * 7) * 0.5 * K, near = P.legs.findIndex(J => J.front && J.near);
+  const lean = clamp(edge - P.shX - A.arm * 0.7, -(up4 ? A.long * 0.5 : K), up4 ? A.long * 0.6 : P.shH * 0.5) + (go * 1.4 - wind) * K, face = -clamp(tall * (n % 3 === 1 ? 0.55 : 0.88), 1.5, P.shH * f * 1.5);
+  return { ...L, gape: 0.5 + 0.3 * go, strike: near, pose: { h: 0.96, f, legs: up4 ? 'rear' : undefined, dx: [up * 2 * K + lean * 0.45, lean], fx: [up * 5 * K + (up4 ? 0 : lean * 0.4), 0], head: [(up4 ? 1.6 : 0) * K + (up4 ? 0 : A.headR * 0.8), up4 ? -1.8 * K : -A.headR * 0.4], snout: up4 ? 0.05 : (1 - f) * 0.9, fast: true },
+    reach: B => P.legs.map(J => { if (!J.front) return null; const s = B.spine[3], len = (J.a + J.b + J.c) * 0.97; if (!J.near) return to(s, edge + 1.4 * K - tug, -clamp(tall * 0.72, 1.5, P.shH * f * 1.35), len); const c = [s[0] - A.arm * (0.1 + 0.35 * wind), s[1] + A.arm * (0.35 - 0.3 * wind)]; return to(s, mix(c[0], edge + 1.2 * K, go), mix(c[1], face, go), len); }) };
 }
 // El de brazos cortitos (el Atomosaurio) no llega con las manos: baja la cabeza y empuja con la frente y el cuello, haciendo fuerza con las piernas.
 function ramOf({ A, P, K, u, go, wind, on, edge, tall, L }) {

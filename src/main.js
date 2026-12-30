@@ -1,4 +1,5 @@
 import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } from './core/calendar.js?v=699';
+import { COUNT as clinched, clinchTick, gripBy, gripOn } from './world/clinch.js?v=699';
 import { isKid } from './world/mutant-kid.js?v=699';
 import { livesYears } from './core/year-change.js?v=699';
 import { bloodText } from './data/cerdoli.js';                      // primero: suma el cerdolí a las tablas que leen los demás
@@ -874,7 +875,7 @@ function* worldStep() {
   yield;
   yield* parts(aiSystem, sim);
   yield LAST;
-  movementSystem(world, grid, tick); keepApart(world, grid, tick); overboard(world, grid, tick); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick);
+  movementSystem(world, grid, tick); keepApart(world, grid, tick); clinchTick(world, grid, rng, tick); overboard(world, grid, tick); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick);
   if (grid.naveLog?.aboard) shipGone(world, grid);
   if (grid.nave) { const n = shipTick(world, grid, rng, tick); for (const t of n?.news ?? []) note(t); for (const d of n?.downs ?? []) { feats.did(d.kind === 'madre' ? 'navecae' : 'platocae'); if (d.by != null) feats.did('naveflecha'); lookFeats(); } if (n?.crew) crewDown(n.crew, tick, n.more); }   // la nave nodriza (world/mothership.js)
   rotWrecks(grid, tick);
@@ -918,7 +919,7 @@ function* arenaStep(tick) {
   if (spill?.land || blast?.land) terrainDirty = true;
   fightGrid(grid); vegetationSystem(grid, tick);
   yield LAST;
-  arenaSystem(world, grid, rng, tick); arrowSystem(world, grid, tick);
+  arenaSystem(world, grid, rng, tick); clinchTick(world, grid, rng, tick); arrowSystem(world, grid, tick);
   overboard(world, grid, tick); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick); if (grid.nave) { shipTick(world, grid, rng, tick); rotWrecks(grid, tick); }
   airTick(world, grid, rng, tick, held?.up ? held.o : null);
   { const n = balanceTick(world, grid); if (n) toast(`La balanza se llevó a la mitad: ${takenText(n)}`, 3500); }
@@ -1454,6 +1455,7 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (heat && heatTagOf(heat)) out.push(tag(...heatTagOf(heat), cardIcon('warm')));
   if (salt > 0.35) out.push(tag('Con sal en el pelo', 'blue', cardIcon('water')));
   if (venom > 0.5) out.push(tag(ga('Envenenado', 'Envenenada'), 'red', cardIcon('blood')));
+  if (soul?.down || soul?.borne?.how === 'lay' || soul?.mend) out.push(tag(ga('Malherido', 'Malherida'), 'red', stateURL('herido')));
   if (get('Bruise')) out.push(tag(`${ga('Golpeado', 'Golpeada')}: tiene moretones`, 'red', stateURL('herido')));
   if (rad) out.push(tag('Secuela de la radiación', '', stateURL('radiacion')));
   if (mood?.break) out.push(tag(`Crisis: ${BREAKS[mood.break.kind].name}`, 'red', stateURL(statesOf(null, mood, tick)[0])));

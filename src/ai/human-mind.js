@@ -35,6 +35,7 @@ import { mendWish, toMend } from '../world/ruins.js?v=699';
 import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=699';
 import { pleaText, pleaThought } from '../world/plea.js?v=699';
 import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=699';
+import { carryThought } from './jobs/carry-jobs.js?v=699';
 import { bowScores, bowThought } from './jobs/bow-jobs.js?v=699';
 import { settleScore } from './jobs/settle-jobs.js';
 import { botherThought } from '../world/in-the-way.js?v=699';
@@ -133,7 +134,7 @@ export function parentAtWork(w, c) {
   return best;
 }
 // Cuánto le importa el otro: la familia, los amigos y el que alguna vez lo ayudó.
-function careFor(w, e, o) {
+export function careFor(w, e, o) {
   const f = w.get(e, 'Family'), g = w.get(o, 'Family');
   const family = f?.partner === o || g?.mother === e || f?.mother === o || (f?.mother != null && f.mother === g?.mother);
   return (family ? 0.7 : 0) + opinion(w, e, o) + (humOf(w.get(e, 'Brain')).thanks?.[o] ? 0.3 : 0);
@@ -145,7 +146,7 @@ export function whoNeedsFood(ctx, e) {
   let best = null, bs = 0.35;
   for (const o of w.query('Person', 'Health', 'Needs')) {
     if (o === e || !same(w, e, o)) continue;
-    const n = w.get(o, 'Needs'), sick = w.has(o, 'Sick') && w.get(o, 'Brain').job?.type === 'SickBed', down = w.get(o, 'Mood')?.break?.kind === 'apatia';
+    const n = w.get(o, 'Needs'), sick = w.has(o, 'Sick') && w.get(o, 'Brain').job?.type === 'SickBed' || w.get(o, 'Brain').job?.type === 'HurtBed', down = w.get(o, 'Mood')?.break?.kind === 'apatia';
     if (!((sick || down) && n.hunger < 0.55) && !(n.hunger < 0.15)) continue;
     if (sick && plagued(w, o) && dread(w, e, o, ctx.tick) > SHY) continue;                                // tiene la peste y no se anima a entrar
     const ob = w.get(o, 'Brain');
@@ -217,6 +218,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
+  const ct = carryThought(w, e); if (ct) return ct;                        // en brazos, o con otro en brazos
   const zt = zombieThought(w, e, tick) || sawMutant(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
   const tx = toxThought(b, tick, true); if (tx) return tx;
   const pl = plagueThought(w, e, tick); if (pl) return pl;
