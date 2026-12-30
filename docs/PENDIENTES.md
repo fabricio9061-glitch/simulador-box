@@ -12,7 +12,7 @@ Rama `claude/project-thread-y2kqgo`, hecha sobre la v663 y todavía sin número 
 - **Probado:** `node herramientas/rechazo.mjs` (tarda unos 6 minutos), 3 días en una isla con 30 criaturas de casi todas las especies: todas se enferman, unas se salvan con marca y otras mueren, el Antídoto cura en el medio y saca la marca, se guarda y se carga, y el gorila sigue mutando.
 - **Falta en el dibujo** (`node herramientas/rechazo-lamina.mjs` lo muestra en fila): muy enfermos quedan demasiado rosados y se pierde el color de la especie (bajar los tonos de `k.red` en `src/render/marks.js`); los ojos que brillan casi no se notan; los bultos del elefante son demasiados; a la gente con abrigo le salen sobre la ropa. No se miró de cerca a los que nadan, a los insectos ni el resplandor de noche.
 - **Falta probar:** `revisar.mjs`, `partidas-viejas.mjs`, el tiempo por paso, y a la gente en un lugar templado: en la prueba cayeron en la nieve y la que se salvó siguió perdiendo vida, sin saber si fue por el frío y el hambre o por esto.
-- **Falta para publicar:** unir con `main`, número nuevo, línea en `README.md`, y las reglas en `docs/REGLAS.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`.
+- **Falta para publicar:** unir con `main` (ya va por la v665, donde la Divinidad anda en las peleas: revisar `src/world/arena-god.js` y que `mutateAt` y `antidote` de `src/main.js` conserven las dos cosas), número nuevo, línea en `README.md`, y las reglas en `docs/REGLAS.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`.
 
 ## Pedidos del dueño sin hacer
 
