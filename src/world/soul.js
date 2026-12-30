@@ -3,7 +3,7 @@
 // el poder de revivir (world/revive.js) trae de vuelta al mismo, no a uno parecido.
 // Es un módulo suelto y todo lo que guarda es texto y números, así que se guarda con la partida.
 import { filled, plain as whole } from './being.js';
-export const LOSES = ['Health', 'Needs', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', 'Person', 'Soldier', 'Mood'];
+export const LOSES = ['Health', 'Needs', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', 'Person', 'Soldier', 'Mood', 'Toll'];
 // Lo que la mente tenía entre manos: no sirve al abrir una partida (core/save.js) ni al volver de la muerte. Los recuerdos quedan.
 export const restBrain = b => ({ ...filled(b), job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, resting: false, borne: null, down: undefined, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, lodge: null, brawl: null, swing: null });
 

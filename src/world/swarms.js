@@ -185,7 +185,7 @@ function orphan(grid, rng, b, tick) {
 export const swarmFed = (b, tick) => { b.full = tick - b.sw.born < (b.k === 'bee' ? HONEY_DAYS : 5) * DAY; };
 
 // ---- guardar ----
-const KEEP = ['e', 'k', 'role', 'sex', 'core', 'born', 'agemax', 'age', 'mi', 'vf', 'vh', 've', 'vw', 'fam', 'x', 'y', 'z', 'tries', 'fav'];
+const KEEP = ['e', 'k', 'role', 'sex', 'core', 'born', 'agemax', 'age', 'mi', 'vf', 'vh', 've', 'vw', 'fam', 'x', 'y', 'z', 'tries', 'fav', 'toll'];
 export const packSwarms = grid => (grid.looseSwarms ?? []).concat((grid.bugs ?? []).filter(b => b.sw && !b.gone).map(b => { const o = { sw: { ...b.sw } }; for (const q of KEEP) if (b[q] != null) o[q] = b[q]; if (b.mem) o.mem = JSON.parse(JSON.stringify(b.mem)); return packCarried(b, o); }));
 export function unpackSwarms(grid) {
   if (!grid.looseSwarms) return;

@@ -21,7 +21,7 @@ import { kin } from './brawl.js?v=752';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
 import { hourOf } from '../core/calendar.js?v=752';
-import { luckOf, luckTime, escapes, ILL } from './luck.js';
+import { luckOf, luckTime, escapes, ILL, SPENT } from './luck.js';
 import { arrivals } from './carried.js';
 
 const LOOK = 20, SEE = 7, SEE_C = 4.5, SURE = 0.5, LAST = 3 * TPD;          // cada cuánto se miran, hasta dónde, desde cuándo están seguros y cuánto les dura sin verlo
@@ -80,7 +80,7 @@ function body(w, o, tick, out) {
   if (o.c?.luckSaves && o.c.luckSaves > (o.c.luckSeen ?? 0)) { o.c.luckSeen = o.c.luckSaves; out.saved++; }
   const h = holder(w, o), H = o.e != null ? w.get(o.e, 'Health') : null, top = H?.max ?? 1, cause = H?.cause ?? o.c?._H?.cause ?? o.c?.hitBy ?? null;
   let hp = hpOf(w, o); const lost = (h.luckHp ?? hp) - hp;
-  if (lost > 1e-6 && cause !== 'vejez' && cause !== 'balanza' && cause !== 'nave nodriza' && !(h.luck > 0 && ILL.has(cause))) {
+  if (lost > 1e-6 && !SPENT.has(cause) && cause !== 'balanza' && cause !== 'nave nodriza' && !(h.luck > 0 && ILL.has(cause))) {
     hp += h.luck > 0 ? lost * SOFT : -lost * HARD;
     if (lost > top * 0.08 && h.luck < 0) h.luckShow = tick;                 // un golpe fuerte: los demás lo ven
   }

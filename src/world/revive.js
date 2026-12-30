@@ -12,10 +12,12 @@ import { fling } from './powers.js';
 import { villageById } from './kingdoms.js';
 import { singe } from './sear.js';
 import { rose } from './risen.js';
+import { SPENT } from './luck.js';
+import { mendOrgans } from './lifespan.js?v=752';
 
 // Quién lo mató, para tenerle miedo a esa especie.
 const KILLER = { camazotz: 'camazotz', socavón: 'socavon', encono: 'encono', raigón: 'raigon', amasijo: 'amasijo', engendro: 'engendro', dragón: 'dragon', lobo: 'wolf', oso: 'bear', zorro: 'fox', jaguar: 'jaguar', cocodrilo: 'caiman', león: 'lion', 'oso polar': 'polar', tiburón: 'shark', orca: 'orca', serpiente: 'snake', cobra: 'cobra', boa: 'boa', jabalí: 'boar', alce: 'moose', elefante: 'elephant', gorila: 'gorilla', coloso: 'coloso', atomosaurio: 'atomo', sobek: 'sobek', aracne: 'aracne', lobizon: 'lobizon', 'pie grande': 'bigfoot', escorpión: 'scorpion', águila: 'eagle', búho: 'owl' };
-const AGED = new Set(['vejez', 'edad']);
+const AGED = SPENT;
 const VIGOR = 0.38, MORE = 0.76;                                           // con cuánta salud vuelve, y (al que murió de viejo) en qué parte de su vida queda
 
 // Qué se tocó: { e } (cuerpo o tumba) o { c } (ballena muerta). null: ahí no hay ningún muerto. sinAlma: quedó de una partida vieja.
@@ -55,6 +57,7 @@ function bigBack(w, grid, root, s, p, back, tick) {
   if (back.cause === 'fuego' || back.cause === 'lava' || back.cause === 'rayo') { singe(H, tick, 0.5, 0); }   // le quedan las quemaduras
   for (const k in n) if (typeof n[k] === 'number' && n[k] < 0.5) n[k] = 0.5;
   if (n.energy < 0.75) n.energy = 0.75;                                   // recién despierto: no se vuelve a acostar enseguida
+  if (AGED.has(back.cause)) mendOrgans(w.get(e, 'Toll'));
   if (a && AGED.has(back.cause)) a.max = Math.max(a.max, Math.round(a.ticks / MORE));   // le queda un rato más de vida
   if (V) { V.injury = null; V.hpSeen = H.hp; if (V.ill) { (V.imm ??= {})[V.ill.k] = tick + 30 * TPD; V.ill = null; } }
   if (w.has(e, 'Sick') || back.cause === 'peste') { w.remove(e, 'Sick'); w.add(e, 'Immune', { until: 0, ...w.get(e, 'Immune'), ...(back.cause === 'peste' ? { peste: tick + 400 * TPD } : { until: tick + 8 * TPD }) }); }
@@ -94,6 +97,7 @@ function critBack(w, grid, d, s, p, back, tick) {
     c[k] = o; if (k === 'mate' || k === 'bride') o[k] = c;
   }
   for (const k of ['vf', 've', 'vw']) c[k] = Math.max(0.5, c[k] ?? 0.5);
+  if (AGED.has(back.cause)) mendOrgans(c.toll);
   if (AGED.has(back.cause)) c.agemax = Math.max(c.agemax ?? 0, Math.round((c.age ?? 0) / MORE));
   if (c.vt) { c.vt.injury = null; c.vt.hpSeen = VIGOR; if (c.vt.ill) { (c.vt.imm ??= {})[c.vt.ill.k] = tick + 30 * TPD; c.vt.ill = null; } if (back.cause === 'peste') (c.vt.imm ??= {}).peste = tick + 400 * TPD; }
   c.luckHp = undefined; c.t = 20;
