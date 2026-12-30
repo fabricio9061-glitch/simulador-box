@@ -18,10 +18,10 @@
 - **Construcciones que no se vieron en uso (v648):** el iglú, el granero, el almacén rojo y el colmenar. Las tres primeras tienen su puerta en `doorOf` (`src/ai/doorway.js`); en el colmenar el gesto está programado. Falta verlo en el juego y mirar la captura.
 
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
-  1. **Comercio, alianzas y guerras entre razas: hecho** (v646 y v650). Queda esto:
-     - **De la v646, lo que no se probó o falta:** un celular de verdad; que una alianza se dé sola (en tres islas, 3 días cada una, hubo una pedida y rechazada porque no se conocían lo suficiente; las alianzas firmadas se vieron con `razas-recados.mjs`, que prepara la situación); y que los enviados vayan en barco: por ahora solo van por tierra.
-     - **De la v650 (guerras), lo que no se probó o falta:** un celular de verdad; una guerra con pueblos de más de 10; marchas por mar; que quien juega le declare la guerra a una raza desde Civilizaciones. Los números de cuándo se enoja cada uno (`anger`, `WAR`) y cuándo se cansa (`weary`) son nuestros: que el dueño diga si hay demasiadas o pocas guerras. Tampoco se vio una guerra que nazca sola en una partida sin preparar: en dos islas, 3 días cada una, las razas recién se estaban conociendo.
-     - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
+  1. **Comercio, alianzas y guerras entre razas: hecho** (v646, v650 y v656). Queda esto:
+     - **Sin probar:** un celular de verdad; una guerra con pueblos de más de 10; un tiburón contra el bote de un enviado (usa lo mismo que el de cuero, no se lo vio); un enviado que sale de un puerto en barco de carga.
+     - **Falta:** marchas de guerra por mar (los enviados y el comercio ya cruzan); que quien juega le declare la guerra a una raza desde Civilizaciones.
+     - **Alianzas y guerras solas, medido (v656):** seis partidas de 3 días en 2026, 11 y 777, con pueblos de 6 que ya se conocían (`LLENO=1 CONOCIDOS=1 node herramientas/razas-tratos.mjs`): tres alianzas firmadas y dos guerras, y en dos partidas ninguna de las dos. Los números (`TRUST`, `anger`, `WAR`, `weary`) no se tocaron. Las opiniones y los robos viejos del arranque los pone la herramienta; lo demás salió solo. Que el dueño diga si hay pocas o muchas.
 
 - **Pie Grande (Bigfoot), sin empezar** (29 dic: "Agrega a bigfoot para pendientes pero que no aparezca solo en el menu"). Lo entendimos así: nunca aparece por su cuenta en la isla; solo se pone desde el menú Vida, como el dragón y la nave nodriza. Dibujo propio, y su mente y su zombie como los demás (docs/REGLAS.md).
 

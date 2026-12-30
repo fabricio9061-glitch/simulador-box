@@ -39,7 +39,7 @@ export function council(w, grid, root, v, tick, rng) {
   for (const u of capitalsOf(root)) {
     if (u === v || !mixed(v, u) || !settled(w, u)) continue;
     const G = regard(w, grid, v, u, tick), r = relation(v, id(u)); v.views[id(u)] = +G.k.toFixed(2); if (r.state === 'war' && weary(w, v, u, tick) < 0.5) continue;
-    const W = waysTo(w, grid, v, u, tick, budget); X = passage(w, v, W, FAR); if (!X) continue;
+    const W = waysTo(w, grid, v, u, tick, budget), X = passage(w, v, W, FAR); if (!X) continue;
     const op = r.opinion, near = -X.len / FAR * 0.25 - (X.sea ? 0.05 : 0), add = (what, s) => { if (tick >= (r.askAt?.[what] ?? 0)) L.push({ u, what, X, s: s + near + rng() * 0.12, G }); };
     if (r.state === 'war') { add('truce', 0.6 + weary(w, v, u, tick) * 0.4); continue; }
     if (!r.met) { add('greet', 0.55 + 0.3 * m.curious + 0.2 * m.social + G.k * 0.5); continue; }

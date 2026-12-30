@@ -61,7 +61,7 @@ export const ENVOY_JOBS = {
       if (T.phase === 'sail' && !swim) T.phase = 'dock'; if (T.phase === 'sailback' && !swim) T.phase = 'return'; if (swim && !ON_SEA.has(T.phase)) T.phase = 'sailback';
       if (bt) { bt.crew = e; bt.out = e; job.boat = T.sea.ship; } job.phase = T.phase; job.host = null; job.talk = null;
       if (T.phase === 'load') { job.label = `Buscando un regalo para llevar a ${U}`; return goTo(ctx, e, home); }
-      if (T.phase === 'build') { job.label = woodFor(w, v) ? 'Llevando tablas a la orilla para armar un bote' : 'Yendo a la orilla a hacer un bote'; job.left = PART; return goTo(ctx, e, T.sea.build.land); }
+      if (T.phase === 'build') { job.label = woodFor(w, v) ? 'Llevando tablas a la orilla para armar un bote' : 'Yendo a la orilla a hacer un bote'; job.left = PART; const [x, y] = T.sea.build.land; return (ctx.grid.passable(x, y + 1) && goTo(ctx, e, [x, y + 1], { adjacent: false })) || goTo(ctx, e, [x, y]); }   // trabaja parado adelante, sin taparse con el casco
       if (T.phase === 'dock') { job.label = `Yendo al barco para cruzar a ${U}`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : footOf(w, bt), { adjacent: bt.kind === 'umiak' }); }
       if (T.phase === 'sail') { job.label = `${bt.kind === 'umiak' ? 'Remando' : 'Navegando'} hacia ${U}`; return sail(ctx, T, T.sea.water); }
       if (T.phase === 'return') { job.label = `Volviendo al barco para salir de ${U}`; return goTo(ctx, e, T.sea.land); }
@@ -118,7 +118,7 @@ export const ENVOY_JOBS = {
           if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierten en ${factionOf(u).name}` : `Esperando que lo reciban en ${factionOf(u).name}`; if (T.wait > 3200) { log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name}: nadie lo pudo recibir`); return this.next(ctx, e, job, homeward(T)); } return 'RUNNING'; }
           job.host = h; w.get(h, 'Brain').guest = { e, until: tick + 1200 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
         }
-        const q = w.get(h, 'Position'), who = h === rulerOf(w, u) ? rulerText(w, u, h) : nameOf(w, h); if (gap(p, q) > 2.4) { job.label = `Esperando a ${who}`; job.act = null; return 'RUNNING'; }
+        const q = w.get(h, 'Position'), who = h === rulerOf(w, u) ? rulerText(w, u, h) : nameOf(w, h); if (gap(p, q) > 2.4) { job.label = `Esperando a ${who}`.replace(' a el ', ' al '); job.act = null; return 'RUNNING'; }
         p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.talk ??= TALK; job.label = `Hablando con ${who}`;
         if (job.talk === TALK) floatText(p.x, p.y - 1, ERRANDS[T.what].ask, '#ffe9a8', 'people');
         job.act = job.talk > TALK * 0.45 ? (job.talk % 60 < 26 ? 'shake' : null) : job.talk > TALK * 0.25 && count(T.gift) ? 'pat' : null;   // le habla con las manos y después le da el regalo
