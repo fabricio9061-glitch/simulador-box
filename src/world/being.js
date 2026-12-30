@@ -60,7 +60,7 @@ class Brain {
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   reborn; washed; whims; peri; ufo;
-  zv; zimm; zbit; sawZ; tox; stain;
+  zv; zimm; zbit; sawZ; sawM; tox; stain;
   expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused; notes; star; sawStar; sawRaces; works; owed; lastSong; sungAt;
 }
 class Mover {

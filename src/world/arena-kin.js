@@ -15,10 +15,10 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=694';
-import { RANGE } from './bow.js?v=694';
-import { thud } from '../ai/coloso.js?v=694';
-import { scorch } from '../ai/atomo.js?v=694';
+import { rise } from './powers.js?v=695';
+import { RANGE } from './bow.js?v=695';
+import { thud } from '../ai/coloso.js?v=695';
+import { scorch } from '../ai/atomo.js?v=695';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -219,6 +219,23 @@ function weave(ctx, f, foes, p, T) {
 }
 
 // El Lobizón: al que está a unos pasos le salta encima y lo voltea; de los que tenga alrededor cae sobre el que esté más metido entre los suyos.
+// El Engendro: levanta una piedra enorme y la tira adonde hay más juntos. A los que tiene encima les pega.
+const LOB = { near: 3, far: 11, lift: 34, every: 90 };
+function lob(ctx, f, foes, p, T) {
+  const { w, tick, rng, grid } = ctx, job = w.get(f.e, 'Brain').job, L = f.lob;
+  if (L) {
+    f.wx = f.wy = 0; job.t = tick - L.at; job.act = tick < L.at + 16 ? 'stoop' : tick < L.go + 12 ? 'hurl' : null; job.letGo = L.go;
+    if (tick < L.go - 4 && !L.t.dead) { const q = T.at(w, L.t); L.x = q.x; L.y = q.y; p.face = q.x > p.x ? 1 : -1; }
+    if (tick === L.go) { L.x += (rng() - 0.5) * 0.9; L.y += (rng() - 0.5) * 0.7; L.T = Math.max(8, Math.round(Math.hypot(L.x - p.x, L.y - p.y) * 1.8)); (grid.tossed ??= []).push({ x0: p.x + p.face * 1.6, y0: p.y - 3.4, x1: L.x, y1: L.y, at: tick, T: L.T, big: true }); if (grid.tossed.length > 20) grid.tossed.shift(); }
+    if (tick < L.go + (L.T ?? 0)) return true;
+    thud(grid, L.x, L.y, 2.4); burst(L.x, L.y, 'dust', rng); burst(L.x, L.y, 'soil', rng);
+    for (const o of ctx.crowd.within(L, 2.4, f.side)) { const d = T.gap(L, T.at(w, o)) - o.a * 0.8; if (o.dead || d > 1.2 || (o.c?.z ?? 0) > 1) continue; T.strike(ctx, f, o, f.hit * (d < 0.5 ? 0.8 : 0.45) * T.hide(f, o), 0.4); if (!o.dead && o.max < 400) toss(ctx, f, o, 0.2, 0.12, T); }
+    f.lob = null; job.act = null; job.letGo = null; f.next = tick + 10; f.lobAt = tick + LOB.every + Math.floor(rng() * 50); return true;
+  }
+  if (tick < (f.lobAt ??= tick + 20) || f.land >= 0 || f.stun > tick) return false;
+  let best = null, bs = 0; for (const o of ctx.crowd.within(p, LOB.far, f.side)) { if (o.dead || (o.c?.z ?? 0) > 0.8) continue; const q = T.at(w, o), d = T.gap(p, q); if (d < 1.8) return false; if (d < LOB.near) continue; let v = 2 - d * 0.05; for (const z of ctx.crowd.within(q, 1.2, f.side)) if (!z.dead) v++; if (v > bs) { bs = v; best = o; } }
+  if (!best) return false; const q = T.at(w, best); f.lob = { t: best, at: tick, go: tick + LOB.lift, x: q.x, y: q.y }; f.spot = null; return true;
+}
 const JUMP = { near: 1.9, far: 5.4, n: 9, every: 46 };
 function pounce(ctx, f, foes, p, T) {
   const { w, tick, rng, A } = ctx, job = w.get(f.e, 'Brain').job, J = f.jump; if (A.sea) return false;
@@ -247,7 +264,7 @@ export const KIN = {
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
   sobek: { hit: 135, guard: thick, every: 32, act: lash, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead && !f.grip && ctx.tick >= (f.gripAt ?? 0) && roll(ctx, t.max < 420 ? 0.6 : 0.3)) f.grip = { t, at: ctx.tick }; } },
-  lobizon: { hit: 85, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 15, act: pounce, steady: 0.12, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 1.15; } }, aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
+  engendro: { hit: 105, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 26, act: lob, steady: 0.08, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.9; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.4)) toss(ctx, f, t, 0.22, 0.14, T); } }, lobizon: { hit: 85, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 15, act: pounce, steady: 0.12, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 1.15; } }, aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
   camazotz: { hit: 72, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), nimble: 0.12, steady: 0.15, s: ['land', 'dive', 'rise', 'soar'], tune(f) { f.bold = 1.8; if (f.c?.kr) f.c.kr.act = null; }, on(ctx, f, t, dmg, T) { f.c.vh = Math.min(1, f.c.vh + dmg / f.max * 0.25); if (!t.dead && t.max < 420) toss(ctx, f, t, 0.24, 0.2, T); }, fly: { a: 0.75, run: 0.13, turn: 0.2, every: 20, high: 1.9, puff: 0.012 } },   // la sangre lo cura

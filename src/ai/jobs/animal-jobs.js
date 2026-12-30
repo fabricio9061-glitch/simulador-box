@@ -3,11 +3,11 @@
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=694';
+import { isSnake } from '../../data/snake-kinds.js?v=695';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=694';
+import { unwelcome, notToSleep } from '../lodgers.js?v=695';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -19,16 +19,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=694';
-import { apeBed } from '../gorillas.js?v=694';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=694';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=694';
+import { squeeze } from '../snakes.js?v=695';
+import { apeBed } from '../gorillas.js?v=695';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=695';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=695';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=694';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=695';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -65,7 +65,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=694';
+import { engage, jolt } from '../../world/melee.js?v=695';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -137,7 +137,7 @@ function spotted(ctx, e, t, job) {
   return true;
 }
 // El llamado de contacto del que se quedó solo (para que le contesten los suyos).
-const CONTACT_CALL = { lobizon: 'Grrrm...', aracne: 'Tk, tk...', sobek: 'Grrrom...', atomo: 'Jssss...', bigfoot: 'Mmmh...', coloso: 'Mmmmh...', gorilla: 'Mmmh...', chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', elephant: 'Rrrmm...', deer: 'Iii...', pig: 'Oinc...', cerdoli: 'Oinc...', boar: 'Oinc...' };
+const CONTACT_CALL = { engendro: 'Mmmgh...', lobizon: 'Grrrm...', aracne: 'Tk, tk...', sobek: 'Grrrom...', atomo: 'Jssss...', bigfoot: 'Mmmh...', coloso: 'Mmmmh...', gorilla: 'Mmmh...', chicken: 'Coc, coc... ¿coc?', sheep: 'Beee...', goat: 'Meee...', cow: 'Muuu...', elephant: 'Rrrmm...', deer: 'Iii...', pig: 'Oinc...', cerdoli: 'Oinc...', boar: 'Oinc...' };
 // Lo que le ve hacer al cazador que vigila (ai/senses.js: intentOf), para el cartel.
 const INTENT_LABEL = { viene: 'que viene para acá ', carga: 'que viene corriendo ', acecha: 'al acecho ', pasa: 'que pasa ', ocupado: 'que no caza ', come: 'que come ', quieto: 'que mira ' };
 const goTo = (ctx, e, tx, ty, opts) => {

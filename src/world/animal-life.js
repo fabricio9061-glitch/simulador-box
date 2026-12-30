@@ -8,7 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { HARDY, coldAt } from './frost.js';
-import { feltOf } from './body-heat.js?v=694';
+import { feltOf } from './body-heat.js?v=695';
 import { NORTHERN } from './habitat.js';
 import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
@@ -122,7 +122,7 @@ export function herdCenter(w, e, r) {
 // El grupo de su especie más cercano que llega a oír: el que se quedó solo llama (cacarea, bala, muge) y va hacia los que
 // le contestan. Más lejos que eso no sabe dónde andan (el lobo, con el aullido, se oye de lejos). Entre los que oye, el que
 // tiene más compañeros alrededor, pesando la distancia.
-export const CONTACT = { lobizon: 50, aracne: 60, sobek: 70, atomo: 60, bigfoot: 80, coloso: 70, lion: 60, gorilla: 40, meerkat: 20, elephant: 70, wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, cerdoli: 16, boar: 16, chicken: 16 };
+export const CONTACT = { engendro: 70, lobizon: 50, aracne: 60, sobek: 70, atomo: 60, bigfoot: 80, coloso: 70, lion: 60, gorilla: 40, meerkat: 20, elephant: 70, wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, cerdoli: 16, boar: 16, chicken: 16 };
 export function nearestGroup(w, e) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [], R = CONTACT[id] ?? 18;
   for (const o of w.query('Species', 'Position', 'Health')) {

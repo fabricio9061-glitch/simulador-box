@@ -9,15 +9,16 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { traitsOf } from '../data/atomo.js?v=694';
+import { traitsOf } from '../data/atomo.js?v=695';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
+import { afloatNow, leaveTown } from './person-mutant.js?v=695';
 
-export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz' };
+export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 const SAME = new Set(['octopus', 'bat']);                                  // los que mutan sin dejar de ser una criatura chica (swell): el del mar y el que vuela
-export const mutantNames = () => Object.keys(MUTATIONS).map(id => (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()).join(', ');
+export const mutantNames = () => Object.keys(MUTATIONS).map(id => id === 'human' ? 'persona' : (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()).join(', ');
 export const GROW = 170, SHRINK = 110;                                    // cuánto tarda, en ticks (10 por segundo)
 const eased = u => { const n = 4, s = Math.min(n - 1, Math.floor(u * n)), f = u * n - s; return (s + Math.min(1, Math.max(0, f * 1.7 - 0.35)) ** 1.5) / n; };   // crece a tirones, con cada espasmo
 // Cuánto mide ahora respecto de lo que va a medir. En escalones, porque cada tamaño es un cuerpo que se arma y se guarda.
@@ -37,12 +38,14 @@ export function mutate(w, grid, o, tick) {
   const e = o?.e; if (e == null || !w.has(e, 'Species') || w.has(e, 'Carcass')) return 'nada';
   const S = w.get(e, 'Species'), b = w.get(e, 'Brain'), to = MUTATIONS[S.id]; if (!b || !to && !b.mutant) return 'nada';
   if (b.mad?.z || b.zv) return 'zombie';
+  if (w.get(e, 'Person')?.race) return 'nada';                             // los elfos, los enanos, los orcos y los aliens no mutan: se enferman (mutagen-sick.js)
   if (b.morph) return 'ya';
   if (b.mutant) return 'mutante';
-  if (lifeStage(w, e) === 'young') return 'cria';
+  if (lifeStage(w, e) === 'young') return S.id === 'human' ? 'chico' : 'cria';
   if (w.has(e, 'Pregnancy')) return 'espera';
+  if (S.id === 'human' && afloatNow(w, e)) return 'agua';
   const p = w.get(e, 'Position'), H = w.get(e, 'Health'), was = S.id, A = SPECIES[was], Z = SPECIES[to], fem = w.get(e, 'Sex')?.sex === 'F', k = Z.maxHp / A.maxHp * (fem ? (Z.femHp ?? 1) / (A.femHp ?? 1) : 1);
-  b.mutant = { from: was, at: tick, max: H.max }; H.max *= k; H.hp = Math.max(H.hp * k, H.max * 0.6); seen(w, e, H.hp);
+  b.mutant = { ...(was === 'human' && leaveTown(w, e, tick)), from: was, at: tick, max: H.max }; H.max *= k; H.hp = Math.max(H.hp * k, H.max * 0.6); seen(w, e, H.hp);
   S.id = to; b.morph = { at: tick, dir: 1, k0: small(w, e, b) };
   wake(w, e, b, tick);
   for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.35, p.y - 0.2 - n * 0.12, 'mutagen');
