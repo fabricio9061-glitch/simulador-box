@@ -45,5 +45,7 @@ if (PARTES.includes('rayo')) {
   const a = await llena(3); await pag.evaluate(() => __sb.simulate(1)); await elige('bolt'); const p = await pag.evaluate(() => { const c = madre(); return [c.x, c.y - c.z]; }), q = await mirar(...p, 4); await pag.mouse.click(...q); await pag.waitForTimeout(200); await pag.screenshot({ path: path.join(salida, 'rayo.png') });
   const b = await pag.evaluate(() => { __sb.simulate(100); const w = __sb.world; return { quedan: quedan(), vivos: P.filter(o => o.e != null ? w.get(o.e, 'Health')?.hp > 0 && !w.get(o.e, 'Mover').aloft && !w.get(o.e, 'Brain').inDen : !o.c.gone && !o.c.away && !o.c.aloft).length, bodega: N()?.aboard.length }; });
   ver(a.n >= 3 && b.vivos === a.n && !b.bodega, 'un rayo a la nave grande los salva a todos', { a, b });
+  const L = []; for (let k = 0; k < 9; k++) { const p = await pag.evaluate(() => { const c = madre(); return c && c.s !== 'fall' ? [c.x, c.y - c.z, c.m.hp, c.s] : null; }); if (!p) break; L.push(Math.round(p[2]) + p[3]); const q = await mirar(p[0], p[1], 4); await pag.mouse.click(...q); await pag.waitForTimeout(150); }
+  ver(L.length < 9, 'y con unos cuantos rayos más, se cae', L.join(' '));
 }
 await nav.close(); srv.close(); if (malo.length) { console.error(`\n${malo.length} fallas:\n` + [...new Set(malo)].slice(0, 12).join('\n')); process.exit(1); } console.log('\nSin errores.');
