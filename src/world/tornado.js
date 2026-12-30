@@ -4,7 +4,8 @@
 // y voltea lo que es de madera; la piedra aguanta. La aldea vuelve a trazar lo que perdió.
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=734';
+import { anOf, isRace } from './race-remains.js';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=735';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
@@ -17,7 +18,7 @@ const PULL = 3.4;                                                         // cu�
 export const CORE = 1.15;                                               // hasta dónde levanta (casillas)
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // Qué tan fácil cae cada edificio en cada sacudida. Lo que no está acá aguanta: piedra, castillo, depósito, pozo y muelle.
-const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09 };
+const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09, guard: 0.07, shop: 0.05, pit: 0.07, smoker: 0.09, herbs: 0.05, spring: 0.04, dome: 0.05, scope: 0.04 };   // de guard en adelante, lo de otras razas
 const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET };
 
@@ -74,7 +75,7 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     const s = sAt.get(i);
     if (!s || shaken.has(s.e) || !w.has(s.e, 'Structure')) continue;
     shaken.add(s.e);
-    if (s.st.hall || s.stone || !(rng() < (s.st.kind === 'ruin' ? (s.st.wear < RUBBLE ? 0.09 : 0) : FRAIL[s.st.kind] ?? 0))) { if (rng() < 0.3) burst(x + 0.5, y, 'wood'); continue; }
+    if (s.st.hall || (s.st.horde ?? s.st.grove ?? s.st.spire) > 1 || s.stone || !(rng() < (s.st.kind === 'ruin' ? (s.st.wear < RUBBLE ? 0.09 : 0) : FRAIL[s.st.kind] ?? 0))) { if (rng() < 0.3) burst(x + 0.5, y, 'wood'); continue; }
     topple(w, grid, s, res);
   }
 }
@@ -86,6 +87,7 @@ function topple(w, grid, s, res) {
   const i = s.ay * grid.w + s.ax, owner = Math.max(0, grid.terr?.[i] ?? 0);
   leaveRuin(w, grid, s.e, 'wind', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   if (kind === 'ruin') return;
+  if (isRace(s.st)) { res.news.push(`El tornado volteó ${anOf(s.st)}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`); return; }
   placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);
   res.news.push(`El tornado volteó ${NAME[kind]}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
 }

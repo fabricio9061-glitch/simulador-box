@@ -1,15 +1,15 @@
 // Lo que levantan los aliens (world/alien-folk.js): la vaina donde duermen, la cúpula de hongos de luz, la antena, la cuna y la cápsula en que llegaron.
 // A 32 puntos por casilla. Los cuerpos redondos se calculan como el iglú (ice-camp.js): cada punto sabe dónde cae sobre un elipsoide de verdad mirado desde
 // arriba y adelante, así que a medio hacer se ve el borde al rojo de luz y la pared de adentro. Son de tierra derretida: arriba lisas, abajo se pegan al suelo.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=734';
-import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=734';
-import { BEDS, ROOMS, spireArt, SX, SY } from './alien-city.js?v=734';
-import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=734';
+import { Art, M, dye, framed, nz, keeper, skin } from './build-kit.js?v=735';
+import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=735';
+import { BEDS, ROOMS, spireArt, SX, SY } from './alien-city.js?v=735';
+import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=735';
 
 // La tierra que quedó levantada alrededor, derretida y vuelta a endurecer: por ahí sale del suelo.
 function skirt(A, cx, cy, R) { for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, r = R * (1.02 + nz(k, 3) * 0.1), x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * SE); if (Math.sin(a) > -0.2) A.box(x - 2, y - 1, 4, 2 + (nz(k, 5) > 0.6 ? 1 : 0), EARTH, 3 - Math.cos(a) * 0.9 + (nz(k, 9) - 0.5)); } }
 
-const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 160) cache.clear(); cache.set(k, c = mk()); } return c; };
+const keep = keeper(160);
 const W = 100, H = 96, CX = 49, CY = 66;
 
 function podArt(done, big = 0) {                                           // big: cuánto crecieron las burbujas de vidrio de los costados
@@ -45,7 +45,8 @@ function domeArt(plants, wet, done) {
     const h = hits((x + 0.5 - CX) / R, (CY - y - 0.5) / R, q)?.[0]; if (!h || h[2] < 0) continue; const z = h[2] / q, lon = Math.atan2(h[0], -h[1]), rib = Math.abs(((lon / (PI / 4) + 0.5) % 1 + 1) % 1 - 0.5) * Math.sqrt(Math.max(0, 1 - z * z)), d = lit(h, q);
     if (rib < 0.035 || z > 0.95 || z < 0.05) A.put(x, y, SHELL, 2.2 + d * 2.6); else pts.push([x, y, d]);
   }
-  const c = c0(), g = c.getContext('2d');
+  const c = c0(); if (skin.raw) return c;                                 // rota (race-ruins.js): quedan las costillas y las setas, sin la piel
+  const g = c.getContext('2d');
   for (const [x, y, d] of pts) { g.fillStyle = d > 0.93 ? 'rgba(236,255,250,0.62)' : d > 0.6 ? 'rgba(170,240,226,0.2)' : 'rgba(80,170,176,0.26)'; g.fillRect(x, y, 1, 1); }
   return c;
 }

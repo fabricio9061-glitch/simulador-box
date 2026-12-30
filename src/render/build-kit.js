@@ -4,7 +4,7 @@
 // (tejas, tablas, piedras de distinto tamaño) y el detalle se marca donde hace falta, no en toda la pared como una grilla.
 import { readPixels } from './read-pixels.js';
 import { vnoise } from './noise.js';
-import { hueShade, tones } from './pixel-light.js?v=734';
+import { hueShade, tones } from './pixel-light.js?v=735';
 import { outlined } from './sprites.js';
 
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
@@ -27,6 +27,11 @@ export const M = {
   fire: P('7a2030 b83232 e05a34 f2923c fac85c fff0b0'), bark: P('33242c 50352f 745038 987048 bc9462 d4b080'),
   wet: P('261f2c 33282e 443530 54443a 66543f 7a664c'),
 };
+// Las construcciones de las razas se dibujan cada una en su módulo y guardan lo pintado (keeper). raw: que devuelvan los puntos con su material, sin pintar.
+// on: { key, soot }, mientras se dibuja una chamuscada: el mismo dibujo pasa antes por soot (ruins.js).
+export const skin = { raw: false, on: null };
+export const bare = make => { const was = skin.raw; skin.raw = true; try { return make(); } finally { skin.raw = was; } };
+export const keeper = most => { const cache = new Map(); return (k, mk) => { if (skin.raw) return mk(); const S = skin.on, key = S ? `${k}|${S.key}` : k; let c = cache.get(key); if (!c) { if (cache.size > most) cache.clear(); cache.set(key, c = S ? S.soot(bare(mk)) : mk()); } return c; }; };
 export const dye = tones;                                                    // tela o pintura del color de la aldea
 
 export class Art {
@@ -51,6 +56,7 @@ export class Art {
   }
   // Nieve (0 a 1): se junta en los techos y en lo de arriba de cada cosa, más tupida cerca de la cumbrera.
   done(snow = 0, seed = 1) {
+    if (skin.raw) return this;                                             // lo pidieron sin pintar, para romperlo o tiznarlo (ruins.js)
     const { w, h } = this, c = document.createElement('canvas'); c.width = w; c.height = h;
     const x = c.getContext('2d'), img = x.createImageData(w, h), px = new Uint32Array(img.data.buffer);
     for (let i = 0; i < w * h; i++) {

@@ -1,11 +1,11 @@
 // Lo que levantan los enanos (world/dwarf-folk.js): la boca del túnel, la casa de piedra, el sótano de setas, la fragua y la piedra de los agravios.
 // A 32 puntos por casilla, con los mismos materiales que las casas de la gente (build-kit.js). Todo es bajo, ancho y pesado: muros gordos de piedra,
 // losas en el techo, dinteles enteros. A medio hacer se ven las hileras puestas hasta ahí y las piedras que esperan en el suelo.
-import { Art, M, dye, framed, nz, rubble, ashlar, shakes } from './build-kit.js?v=734';
-import { COST, ripeCaps } from '../world/dwarf-folk.js?v=734';
+import { Art, M, dye, framed, nz, rubble, ashlar, shakes, keeper } from './build-kit.js?v=735';
+import { COST, ripeCaps } from '../world/dwarf-folk.js?v=735';
 
 const PI = Math.PI, W = 112, H = 96, CX = 55, CY = 66, ROCK = M.stone, SLAB = M.slate, WATER = dye('#4f9fd0'), RUNE = dye('#e8a24a'), CAP = dye('#c98a54'), STEM = dye('#ecdcc0'), GRASS = M.moss;
-const cache = new Map(), keep = (k, mk) => { let c = cache.get(k); if (!c) { if (cache.size > 160) cache.clear(); cache.set(k, c = mk()); } return c; };
+const keep = keeper(160);
 const block = ashlar(6, 9, 31), wall = (a, x, y, u, v, k, r) => rubble(a, x, y, u, v, k, r, 11), slabs = shakes(6, 11, 41);
 // Signos tallados: palitos y diagonales, nunca letras de verdad.
 const SIGNS = [[[0, 0, 0, 6], [0, 1, 2, 3]], [[0, 0, 0, 6], [2, 0, 2, 6], [0, 2, 2, 4]], [[1, 0, 1, 6], [0, 1, 2, 3]], [[0, 0, 2, 3], [2, 3, 0, 6]], [[0, 0, 0, 6], [0, 0, 2, 2], [0, 3, 2, 5]], [[1, 0, 1, 6], [1, 0, 0, 2], [1, 0, 2, 2]]];

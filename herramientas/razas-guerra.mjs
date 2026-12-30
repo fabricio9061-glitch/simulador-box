@@ -2,6 +2,7 @@
 // Mundo sin animales, para que tarde un par de minutos. Se arma solo la situación; declararla, juntarse, marchar, defenderse, ayudar y pedir la paz sale de cada uno.
 // ARMADOS=1 empieza con cuatro guerreros por pueblo, dos con cada arma de su raza (data/race-arms.js), y saca una captura de cada arma peleando.
 // SINFOTOS=1 no saca capturas ni dibuja, y TOPE=60 corta a los 60 segundos: para medir (cuántos presos, muertos, quién ganó).
+// CUANTOS=14 personas por pueblo, en vez de 8.
 // PASOS=300 para seguirla más tiempo (cada paso son 25 ticks; el día tiene 3600).
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv, que = A[2] ?? 'nace', ra = A[3] ?? 'orc', rb = A[4] ?? 'dwarf', rc = A[5] ?? 'no', salida = A[6] ?? '/tmp/guerra', semilla = A[7] ?? '2026';
@@ -13,19 +14,19 @@ const nav = await chromium.launch(), p = await nav.newPage({ viewport: { width: 
 p.on('pageerror', e => malo.push(e.stack ?? String(e))); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && malo.push(m.text()));
 await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.click('[data-go=new]', { timeout: 60000 }); await p.fill('#mseed', semilla); await p.click('[data-val=empty]'); await p.click('[data-go=create]');
 await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 60000 });
-const lugar = await p.evaluate(([ra, rb, rc]) => {
+const lugar = await p.evaluate(([ra, rb, rc, cuantos]) => {
   const S = __sb, g = S.grid, m = S.map, W = g.w, H = g.h; S.clock.speed = 0; let best = null, bs = -1;
   const lib = (x, y) => { let n = 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (g.inside(x + a, y + b) && g.passable(x + a, y + b) && [2, 3, 4].includes(m.bio[(y + b) * W + x + a]) && !g.tree[(y + b) * W + x + a]) n++; return n; };
   for (let y = 12; y < H - 12; y += 3) for (let x = 12; x < W - 40; x += 3) { const n = Math.min(lib(x, y), lib(x + 24, y)); if (n > bs) { bs = n; best = [x, y]; } }
   const [x, y] = best, w = new Proxy({}, { get: (_, k) => (typeof S.world[k] === 'function' ? S.world[k].bind(S.world) : S.world[k]) });
   const lug = [[ra, x, y], [rb, x + 24, y]]; if (rc !== 'no') { let b2 = null, b2s = -1; for (let q = 12; q < H - 12; q += 3) for (let u = 12; u < W - 12; u += 3) { const d1 = Math.hypot(u - x, q - y), d = Math.hypot(u - x - 24, q - y); if (d < 22 || d > 45 || d1 < 26) continue; const n = lib(u, q) - d * 0.5; if (n > b2s) { b2s = n; b2 = [u, q]; } } lug.push([rc, ...b2]); }
-  lug.forEach(([r, X, Y]) => { for (let i = 0; i < 8; i++) S.summon(X + i % 3, Y + (i / 3 | 0), r === 'persona' ? null : r); });
+  lug.forEach(([r, X, Y]) => { for (let i = 0; i < cuantos; i++) S.summon(X + i % 3, Y + (i / 3 | 0), r === 'persona' ? null : r); });
   const PLENTY = { human: { bread: 60, wood: 50, iron: 20, hide: 20 }, dwarf: { stone: 60, wood: 30, iron: 30, coal: 25, gold: 14, shroom: 60 }, elf: { walnut: 60, apple: 30, chamomile: 20, mint: 20 }, orc: { dmeat: 80, hide: 40, wood: 40, bones: 30, spear: 9 }, alien: { glow: 80 } };
   window.A = { w, poor: null, towns: () => [S.village, ...(S.village.rivals ?? [])], n: v => v.faction?.name ?? 'Valdoro', hungry: () => { for (const e of w.query('Person', 'Needs')) { const n = w.get(e, 'Needs'); n.hunger = Math.max(n.hunger, 0.7); if (n.thirst != null) n.thirst = Math.max(n.thirst, 0.7); } },
     run(k) { for (let i = 0; i < k; i += 50) { A.hungry(); for (const v of A.towns()) { const I = w.get(v.storage, 'Inventory'); if (I && v !== A.poor) for (const [k, q] of Object.entries(PLENTY[v.race ?? 'human'])) I.items[k] = Math.max(I.items[k] ?? 0, q); } S.simulate(50); } },
     envoy: () => A.towns().flatMap(v => { const E = v.envoy, T = E && w.get(E.who, 'Brain')?.envoy; if (!T) return []; const q = w.get(E.who, 'Position'); return [{ e: E.who, what: T.what, phase: T.phase, yes: T.yes, x: q.x, y: q.y, talk: w.get(E.who, 'Brain').job?.talk ?? null, label: w.get(E.who, 'Brain').label, from: A.n(v) }]; }) };
   return best;
-}, [ra, rb, rc]);
+}, [ra, rb, rc, +(process.env.CUANTOS ?? 8)]);
 const foto = async (n, x, y, z = 6) => { if (process.env.SINFOTOS) return; await p.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await p.waitForTimeout(700); await p.screenshot({ path: path.join(salida, n + '.png') }); };
 for (let i = 0; i < 80; i++) { await p.evaluate(() => A.run(50)); if (await p.evaluate(() => A.towns().every(v => { const k = A.w.get(v.storage, 'Structure').kind; return k !== 'stash' || !(v.race || k === 'stash') || (v.race && !A.w.get(v.storage, 'Structure').rise && A.w.get(v.storage, 'Structure').name !== 'Lugar de reunión'); }))) break; }
 console.log('pueblos:', await p.evaluate(() => A.towns().map(v => `${A.n(v)} (${v.race ?? 'gente'}) ${A.w.get(v.storage, 'Structure').name}`).join(' · ')), await p.evaluate(() => `día ${__sb.clock.day} ${__sb.clock.hour.toFixed(1)}`));
