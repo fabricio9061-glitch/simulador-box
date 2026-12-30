@@ -2,11 +2,11 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { eyeInk } from './hurt-now.js?v=666';
-import { spineBare } from './zombie-hurt.js?v=666';
-import { px, put, peek, bake, clamp } from './rig-kit.js?v=666';
-import { mix, shade } from './body.js?v=666';
-import { tones, dimOf } from './pixel-light.js?v=666';
+import { eyeInk } from './hurt-now.js?v=667';
+import { spineBare } from './zombie-hurt.js?v=667';
+import { px, put, peek, bake, clamp } from './rig-kit.js?v=667';
+import { mix, shade } from './body.js?v=667';
+import { tones, dimOf } from './pixel-light.js?v=667';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -195,7 +195,7 @@ function size(S, sp, r) { S.hw = r * HEAD[sp].w; S.hl = S.hw * HEAD[sp].long; }
 // s: lo que recuerda (de motion, en rig-kit); act: qué hace (activity, en rig.js). Devuelve el lienzo. Con .k (puntos finos por píxel) y .drop (cuántos puntos sobresale por debajo de los pies).
 export function snakeCanvas(s, act, o) {
   const t = o.t / 1000, sp = o.species, F = FORM[sp], k = (o.shrink ?? 1) / (SPECIES[sp].scale ?? 1), len = Math.min(132, F.len * k), r = F.r * Math.pow(k, 0.7), face = o.face ?? 1;
-  const asleep = act === 'sleep' || act === 'lie', coil = act === 'coil', squeeze = act === 'squeeze', horned = sp === 'viper', nest = horned && (act === 'wriggle' || act === 'buried'), rasp = horned && (act === 'snarl' || act === 'hes' || act === 'bite'), rolled = asleep || coil || squeeze || nest || rasp || act === 'pose', hoodUp = F === FORM.cobra && (act === 'hood' || act === 'pose'), belly = act === 'belly', climb = act === 'climb';
+  const asleep = act === 'sleep' || act === 'lie', coil = act === 'coil', squeeze = act === 'squeeze', horned = sp === 'viper', nest = horned && (act === 'wriggle' || act === 'buried'), rasp = horned && (act === 'snarl' || act === 'hes' || act === 'bite'), rolled = asleep || coil || squeeze || nest || rasp || act === 'pose', hoodUp = F === FORM.cobra && (act === 'hood' || act === 'pose'), belly = act === 'belly' || act === 'writhe', climb = act === 'climb';
   const c = o.color ?? SPECIES[sp].colors[0], P = palette(sp, c), hl = Math.min(0.2, r * 3.4 / len), seg = len / (N - 1);
   // cuánto levanta el cuello, el mordisco y la lengua
   const want = hoodUp ? 2 : act === 'pose' ? 1 : act === 'stalk' || act === 'bite' || act === 'snarl' || act === 'alert' || act === 'stare' || act === 'hes' || act === 'air' ? 1 : 0, ease = s.fresh === false ? Math.min(1, s.dt * 6) : 1;
@@ -218,7 +218,7 @@ export function snakeCanvas(s, act, o) {
   if (mv > 1) { s.way.unshift([hx, hy]); s.arc += mv; let l = 0, i = 1; while (i < s.way.length && l < len * 1.5) { l += Math.hypot(s.way[i][0] - s.way[i - 1][0], s.way[i][1] - s.way[i - 1][1]); i++; } s.way.length = i; }
   const rest = go < 0.02; s.still = (s.still ?? 0) + ((rest ? 1 : 0) - (s.still ?? 0)) * Math.min(1, s.dt * 1.5);
 
-  const pts = [], side = sp === 'viper' && !rolled && !belly, ang = s.dir, ca = Math.cos(ang), sa = Math.sin(ang), up = s.rs, wig = act === 'wriggle' ? t * 9 : 0;
+  const pts = [], side = sp === 'viper' && !rolled && !belly, ang = s.dir, ca = Math.cos(ang), sa = Math.sin(ang), up = s.rs, wig = act === 'wriggle' ? t * 9 : act === 'writhe' ? t * 13 : 0;
   if (rolled && horned && !squeeze && !coil) {                            // la víbora, enroscada chata: vueltas parejas, pegadas una a la otra, y la cabeza apoyada encima mirando para afuera
     const p = r * 1.8, in2 = p * p * 0.1, R2 = in2 + len * p / 3.1416, breath = asleep || nest ? Math.sin(t * 1.1) * 0.15 : 0, end = Math.sqrt(R2) * 6.283 / p, R1 = Math.sqrt(R2);
     for (let i = 0; i < N; i++) {
@@ -246,7 +246,7 @@ export function snakeCanvas(s, act, o) {
       while (j < W.length - 2 && acc + Math.hypot(W[j + 1][0] - W[j][0], W[j + 1][1] - W[j][1]) < d) { acc += Math.hypot(W[j + 1][0] - W[j][0], W[j + 1][1] - W[j][1]); j++; }
       const A = W[j], B = W[j + 1] ?? A, l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, q = (d - acc) / l, tx = (A[0] - B[0]) / l, ty = (A[1] - B[1]) / l, f = i / (N - 1);
       let x = A[0] + (B[0] - A[0]) * q - X, y = A[1] + (B[1] - A[1]) * q - Y, z = 0;
-      const hold = Math.min(1, f / 0.14), amp = F.amp * Math.pow(k, 0.9) * hold * (0.75 + 0.35 * Math.min(1, f * 2)) * (1 - Math.max(0, f - 0.8) * 1.5) * sway * (belly ? 1.6 : 1);
+      const hold = Math.min(1, f / 0.14), amp = F.amp * Math.pow(k, 0.9) * hold * (0.75 + 0.35 * Math.min(1, f * 2)) * (1 - Math.max(0, f - 0.8) * 1.5) * sway * (belly ? 1.6 : 1) * (act === 'writhe' ? 1.7 + 0.5 * Math.sin(t * 5) : 1);
       if (side) {                                                         // de costado: el cuerpo cruzado respecto de para donde va, y los lazos que no pisan van por el aire
         const m = 0.85, dd = lead * 0.9 - d, cx = ca * m + sa * 0.62, cy = sa * m - ca * 0.62, w = wave(d); x = cx * dd - cy * w * amp; y = cy * dd * 0.85 + cx * w * amp;
         z = Math.max(0, Math.sin((s.arc - d) / F.wave * 6.283 + 0.8)) * 3 * (1 - s.still);

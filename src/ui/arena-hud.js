@@ -1,10 +1,10 @@
 // Lo que se ve durante una pelea (world/arena.js): el tanteador de arriba, el resultado al terminar y la ficha del que se toca.
-import { BANDS as SIDES, PEOPLE } from '../world/arena.js?v=666';
+import { BANDS as SIDES, PEOPLE } from '../world/arena.js?v=667';
 import { aName } from '../ai/mind.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { shieldLeft } from '../world/shield.js';
-import { ORDERS, orderText, ZOMBIES } from '../world/arena-god.js?v=666';
-import { res } from './card.js?v=666';
+import { ORDERS, orderText, ZOMBIES } from '../world/arena-god.js?v=667';
+import { res } from './card.js?v=667';
 
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
 export const unitName = (id, label) => FOLK[id]?.label ?? FOODWEB[id]?.name ?? label ?? id;
@@ -48,9 +48,9 @@ export function fighterCard(w, f, img, voice = null) {
     : `${said}<p class="voice think"><span>${voice === 'go' ? 'Tocá en el mapa el lugar adonde querés que vaya' : 'Tocá al rival que querés que ataque'}</span></p><div class="ideas"><button data-whisper="no">Mejor otra cosa</button></div>`;
   const S = SIDES[f.side], name = f.name ?? w.get(f.e, 'Person')?.name, hp = Math.max(0, f.dead ? 0 : f.c ? f.c.vh ?? 1 : (w.get(f.e, 'Health')?.hp ?? 0) / f.max), sol = f.c ? null : w.get(f.e, 'Soldier'), bow = f.c ? null : w.get(f.e, 'Bow');
   const foe = f.foe && (f.foe.name ? asOwn(f.foe.name) : w.get(f.foe.e, 'Person')?.name ?? aName(f.foe.kind)), busy = f.foe && !f.dead;
-  const ill = [f.ill ? 'Con la peste' : null, !f.zed && (f.c ? f.c : w.get(f.e, 'Brain'))?.zv ? 'Infectado' : null, f.morph ? 'Está mutando' : null].filter(Boolean).map(t => `<span class="tag">${t}</span>`);
+  const ill = [f.ill ? 'Con la peste' : null, f.tox ? 'Enfermo por el Mutágeno' : null, !f.zed && (f.c ? f.c : w.get(f.e, 'Brain'))?.zv ? 'Infectado' : null, f.morph ? 'Está mutando' : null].filter(Boolean).map(t => `<span class="tag">${t}</span>`);
   return { img, top, title: name ? ownName(name) : unitName(f.unit), sub: name ? unitName(f.unit) : '', tags: [`<span class="tag" style="background:${S.color};color:${S.ink}">${f.side === ZOMBIES ? 'Zombie' : `Bando ${S.name.toLowerCase()}`}</span>`, ...ill],
-    act: f.dead ? 'Cayó en la pelea' : f.stun > (w.arenaNow ?? 0) && f.how !== 'swim' && f.unit !== 'tortoise' ? 'Lo tiraron al suelo y se está levantando' : f.under ? 'Va por abajo de la tierra: ahí nadie le pega' : f.ride && f.foe ? `Se le subió a ${foe} y lo muerde` : f.stun > (w.arenaNow ?? 0) ? 'Quedó panza arriba y no se puede mover' : f.how === 'stuck' ? 'Varado: fuera del agua casi no se mueve' : f.mode === 'perch' && f.how === 'fly' && !f.flee ? 'Se posó a recuperar el aire' : f.hide ? 'Se escapó y está recuperando el aliento' : f.flee ? 'No aguantó más: se está escapando' : busy && f.seek ? `Buscando a ${foe}` : busy && f.after ? `Corriendo a ${foe}, que se escapa` : busy ? f.spot || f.bow || f.how === 'swim' || f.how === 'fly' ? `Peleando con ${foe}` : `Esperando un hueco para atacar a ${foe}` : 'Sin rivales a la vista',
+    act: f.dead ? 'Cayó en la pelea' : f.tox && f.stun > (w.arenaNow ?? 0) ? 'Se retuerce por el Mutágeno' : f.stun > (w.arenaNow ?? 0) && f.how !== 'swim' && f.unit !== 'tortoise' ? 'Lo tiraron al suelo y se está levantando' : f.under ? 'Va por abajo de la tierra: ahí nadie le pega' : f.ride && f.foe ? `Se le subió a ${foe} y lo muerde` : f.stun > (w.arenaNow ?? 0) ? 'Quedó panza arriba y no se puede mover' : f.how === 'stuck' ? 'Varado: fuera del agua casi no se mueve' : f.mode === 'perch' && f.how === 'fly' && !f.flee ? 'Se posó a recuperar el aire' : f.hide ? 'Se escapó y está recuperando el aliento' : f.flee ? 'No aguantó más: se está escapando' : busy && f.seek ? `Buscando a ${foe}` : busy && f.after ? `Corriendo a ${foe}, que se escapa` : busy ? f.spot || f.bow || f.how === 'swim' || f.how === 'fly' ? `Peleando con ${foe}` : `Esperando un hueco para atacar a ${foe}` : 'Sin rivales a la vista',
     tiles: [res('hp', 'Salud', hp, hp > 0.5 ? '#8fd45f' : hp > 0.25 ? '#f2c94c' : '#e05d5d', null, 'lo que le queda de vida.', 'Salud', hp < 0.45), res('nrg', 'Aliento', 1 - f.tired, '#f2c94c', null, 'cada golpe cansa. Sin aliento pega más despacio y más flojo, y corre menos.', 'Aliento', f.tired > 0.6),
       res('sword', 'Derribó', null, '#f2a65a', f.downs, 'a cuántos rivales tiró.'), sol?.shield != null ? res('shield', 'Escudo', sol.shield / 130, '#9fd7ff', shieldLeft(sol), 'lo que aguanta el escudo antes de partirse.') : null, bow ? res('dig', 'Flechas', null, '#d9c08a', bow.arrows, 'las que le quedan. Sin flechas pelea a las piñas.') : null] };
 }
