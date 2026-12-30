@@ -19,7 +19,8 @@ const BIG = new Set(['camazotz', 'kraken', 'dragon', 'orca', 'seal', 'polar', 'j
 const SCRAP = 320;
 // Los que se comen lo chico ahí mismo y ya se llenaron con eso (hasta cuánta carne): si además quedara el cuerpo, el mismo bicho alimentaría dos
 // veces. A lo más grande que eso lo mataron para defenderse: ese cuerpo sí queda.
-const GULP = { nutria: 2.5, suricata: 2, tejón: 2, boa: 4.2, 'víbora cornuda': 2, cobra: 2, culebra: 2 };
+const GULP = { nutria: 2.5, suricata: 2, tejón: 2, boa: 4.2, 'víbora cornuda': 2, cobra: 2, culebra: 2,
+  topo: 1, 'cría de libélula': 1, cangrejo: 1, ajolote: 2.5, 'pie grande': 4.5, gato: 1.2, perro: 1.2, león: 1.2 };
 
 export function leaveRemains(w, grid, c, tick) {
   const meat = MEAT[c.k], cause = c._H?.cause ?? 'otra';
