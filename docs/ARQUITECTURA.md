@@ -470,6 +470,10 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Ayuda:** `village.smoke` se prende si hay atacantes y un aliado; `helps` es lo que piensa cada vecino del aliado. Pelear al lado de otro deja `foughtAt` en los dos (lo valora `regard`).
 - **Defensa:** las tablas de cada raza ponen en cero lo que no es suyo, así que `Repel` se devuelve después, en `warScores`. Si agregás un trabajo que una raza tiene que poder hacer en la guerra, va ahí.
 - **Quién es atacante:** entre razas, solo quien va armado para eso (`armedForWar`, en `invaders.js`). Con la regla de la gente, al que juntaba bayas cerca de la frontera lo corrían entre todos.
+- **Por mar** (`world/war-fleet.js`, `ai/jobs/fleet-steps.js`): si `waysTo` dice que a pie no se llega, `village.band.sea` guarda los lugares de los botes (`spots`: orilla propia, orilla de enfrente y el bote) y la pila de tablas. Pasos nuevos de `Brain.march`: `build`, `dock`, `sail`, `return`, `sailback`; `M.k` es qué bote ayuda a armar, `M.ship` en cuál va y `M.over` que está del otro lado. El bote es el del enviado con **`bt.war`**, y `boatOf` no lo cuenta. Va hasta con tres (`SEATS`); el primero de `aboardOf` lleva el rumbo, y si falta sigue el que viene. Los soldados de la gente también marchan así contra una raza.
+- **Trampa:** «ya se vuelve» son tres pasos: preguntalo con `homing(M)` (`invaders.js`), no con `phase === 'back'`. Y al que está a bordo no se le borra la marcha: `Brain.canoe` sin `march` lo deja trabado en el mar.
+- **Quien juega** (`godWar` y `godPeace`): los botones de la ficha de los reinos y del Resumen (`data-dip="war:contra:de"`). `r.sent` hace que también marchen los que nunca atacan (elfos y aliens), y `village.callNow` que no esperen a mañana.
+- **Prueba por mar:** `node herramientas/razas-mar.mjs raza1 raza2 CARPETA` (con `PAZ=1` firma la paz en pleno cruce).
 - **Prueba:** `node herramientas/razas-guerra.mjs nace|guerra|paz raza1 raza2 [raza3 aliada de la 2, o no] CARPETA`.
 
 ### Los enanos (`world/dwarf-folk.js`, `ai/jobs/dwarf-jobs.js`, `render/dwarf-camp.js`, v617)

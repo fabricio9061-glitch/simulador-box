@@ -22,18 +22,18 @@ export function realmCard(d, { img, ruler, need }) {
       res('calm', 'Aliados', null, '#8fd45f', ally.length, ally.length ? `${short(ally)}. Entre aliados se dejan sacar cosas en la tierra del otro.` : 'todavía no tiene. Dos reinos se alían cuando se llevan muy bien.'),
       res('fire', 'Guerras', null, '#ff8a80', war.length, war.length ? `pelea con ${short(war)}.` : 'no pelea con nadie.', 'Guerras', war.length > 0)],
     secs: [
-      ...others.map(o => sec(`reino${o.id}`, `${o.name} <span class="rel ${o.state}">${STATE[o.state]}</span>`, [o.mood, o.state === 'war' ? o.cause : '', o.deals.length ? `${o.deals.length} ${o.deals.length === 1 ? 'trato' : 'tratos'}` : ''].filter(Boolean).join(' · '), tieHtml(o), flag(o.color))),
+      ...others.map(o => sec(`reino${o.id}`, `${o.name} <span class="rel ${o.state}">${STATE[o.state]}</span>`, [o.mood, o.state === 'war' ? o.cause : '', o.deals.length ? `${o.deals.length} ${o.deals.length === 1 ? 'trato' : 'tratos'}` : ''].filter(Boolean).join(' · '), tieHtml(o, rid), flag(o.color))),
       need ? sec('falta', 'Qué le falta', need, row('chest', need), 'chest') : null,
       sec('pueblos', d.towns.length === 1 ? 'Su pueblo' : 'Sus pueblos', list(d.towns.map(t => factionOf(t.v).name)), chips(d.towns.map(t => ['home', factionOf(t.v).name, `${t.n} hab. · ${t.houses} ${t.houses === 1 ? 'casa' : 'casas'}`, t.v === me && d.towns.length > 1])) + `<div>${d.towns.map(t => go(t.v.id ?? 0, `Ir a ${factionOf(t.v).name}`)).join('')}</div>`, 'home'),
     ],
     body: others.length ? null : '<p>Para que haya con quién aliarse o pelearse hace falta otro reino. Poné aldeanos lejos de este pueblo y van a fundar el suyo.</p>',
   };
 }
-function tieHtml(o) {
+function tieHtml(o, me) {
   const w = (o.opinion + 1) / 2, color = w >= 0.56 ? '#8fd45f' : w >= 0.44 ? '#f2c94c' : '#ff6b6b';
   return (o.since ? row(o.state === 'war' ? 'sword' : 'pals', o.since, o.state === 'war' ? 'En guerra' : 'Aliados') : '') + (o.met ? pole('Enemigos', 'Amigos', w, color) : '')
     + head('Tratos') + (o.deals.length ? rows(o.deals) : row('scroll', o.state === 'war' ? 'Ninguno: en guerra no comercian' : 'Ninguno por ahora'))
     + head('Por qué se llevan así') + (o.why.length ? rows(o.why) : row('think', 'Todavía no pasó nada importante entre ellos'))
     + (o.past.length ? head('Lo que ya pasó') + rows(o.past) : '')
-    + `<div><button class="dip" data-realm="${o.id}">Ver cómo le va a ${factionOf(o.c).name}</button>${go(o.id, 'Ir en el mapa')}</div>`;
+    + `<div><button class="dip${o.state === 'war' ? '' : ' war'}" data-dip="${o.state === 'war' ? 'peace' : 'war'}:${o.id}:${me}" title="${o.state === 'war' ? 'Los manda a hacer las paces' : `Empieza una guerra entre los dos`}">${o.state === 'war' ? 'Pedirles que hagan la paz' : `Declararle la guerra a ${factionOf(o.c).name}`}</button><button class="dip" data-realm="${o.id}">Ver cómo le va a ${factionOf(o.c).name}</button>${go(o.id, 'Ir en el mapa')}</div>`;
 }

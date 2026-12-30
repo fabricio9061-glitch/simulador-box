@@ -21,6 +21,7 @@ import { fireOf } from './human-needs.js';
 import { temperOf } from './society.js?v=666';
 import { foodOf } from './market.js';
 import { folk, settled, viewOf, waysTo } from './trade.js?v=666';
+import { HANDS, muster } from './war-fleet.js?v=666';
 import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=666';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -37,7 +38,7 @@ export const fit = (w, e, tick, k = 0.7) => { const h = w.get(e, 'Health'), n = 
 // Cuánto se cansó v de pelear contra u (arriba de 0.5, quien guía quiere la paz).
 export function weary(w, v, u, tick) {
   const r = relation(v, id(u)), R = rulerOf(w, v), m = R != null ? mindOf(w, R) : { bold: 0.5, social: 0.5 }, L = adultsOf(w, v), hurt = L.filter(e => { const h = w.get(e, 'Health'); return h.hp < h.max * 0.6 || yielded(w, e, tick); }).length / Math.max(1, L.length);
-  return (tick - r.since) / TPD * 0.12 + hurt * 0.7 + Math.max(0, 1 - L.length / Math.max(1, r.began ?? L.length)) * 0.9 + (r.sated ? 0.4 : 0) + (attacks(v) ? 0 : 0.3) + (m.social - 0.5) * 0.4 - (m.bold - 0.5) * 0.4;
+  return (tick - r.since) / TPD * 0.12 + hurt * 0.7 + Math.max(0, 1 - L.length / Math.max(1, r.began ?? L.length)) * 0.9 + (r.sated ? 0.4 : 0) + (attacks(v) ? 0 : r.sent ? 0.1 : 0.3) + (m.social - 0.5) * 0.4 - (m.bold - 0.5) * 0.4;
 }
 // Las ganas de empezarla, y por qué. null: ni lo piensa.
 function anger(w, grid, v, u, tick, foodPer) {
@@ -58,31 +59,39 @@ export function declare(w, root, v, u, tick, why) {
 }
 export function makePeace(w, root, v, u, tick) {
   setState(root, v, u, 'neutral', tick);
-  for (const [a, b] of [[v, u], [u, v]]) { const r = relation(a, id(b)); r.peaceAt = tick; r.opinion = Math.max(r.opinion, -0.15); r.sated = null; r.taken = {}; if (a.band?.to === id(b)) a.band = null; }
+  for (const [a, b] of [[v, u], [u, v]]) { const r = relation(a, id(b)); r.peaceAt = tick; r.opinion = Math.max(r.opinion, -0.15); r.sated = null; r.god = r.sent = null; r.taken = {}; if (a.band?.to === id(b)) a.band = null; }
 }
+
+// ¿Hay cómo ir a pelear allá? A pie, o por mar si no hay otra.
+const OVER = 260, reach = W => !!W && (W.land != null ? W.land <= FAR : ((W.sea ?? W.canoe)?.len ?? 1e9) <= OVER);
 
 // Lo que piensa quien guía, una vez por día.
 function warCouncil(w, grid, root, v, tick, rng) {
   const R = rulerOf(w, v); if (R == null || !isCapital(v) || !v.center) return;
   const L = adultsOf(w, v), able = L.filter(e => fit(w, e, tick)), foes = capitalsOf(root).filter(u => u !== v && relation(v, id(u)).state === 'war');
   for (const u of foes) if (mixed(v, u) && !adultsOf(w, u).length) makePeace(w, root, v, u, tick);
-  if (!attacks(v)) return;
+  if (!attacks(v) && !foes.some(u => relation(v, id(u)).sent)) return;       // los elfos y los aliens, solo si se la declaró quien juega
   if (!foes.length) {
     if (L.length < 5 || !settled(w, v)) return; const S = viewOf(w, v), per = foodOf(S) / Math.max(1, S.p); let best = null;
     for (const u of capitalsOf(root)) {
       if (u === v || !mixed(v, u) || !u.center) continue; const r = relation(v, id(u));
       if (r.state !== 'neutral' || !r.met || tick - r.met < TPD || tick - (r.peaceAt ?? -1e9) < 6 * TPD || adultsOf(w, u).length < 4) continue;   // con cuatro gatos locos enfrente no hay guerra que valga
-      const W = waysTo(w, grid, v, u, tick, { n: 1 }); if (!W || W.land == null || W.land > FAR) continue;
+      const W = waysTo(w, grid, v, u, tick, { n: 1 }); if (!reach(W)) continue;
       const A = anger(w, grid, v, u, tick, per); r.fury = +A.s.toFixed(2); if (A.s + rng() * 0.08 > WAR && (!best || A.s > best.s)) best = { u, ...A };
     }
     if (best) { declare(w, root, v, best.u, tick, best.why); tieRealms(root); } return;
   }
-  if (!v.race || v.band || able.length < 3) return;                        // a la gente la llevan sus soldados (military.js)
+  const force = v.race ? able : able.filter(e => w.has(e, 'Soldier')); if (v.band || force.length < (v.race && !foes.some(u => relation(v, id(u)).sent) ? 3 : 2)) return;   // de la gente van los soldados: a pie los lleva military.js, y por mar, esta misma marcha
   for (const u of foes) {
-    const r = relation(v, id(u)); if (!mixed(v, u) || !u.center || tick < (r.marchAt ?? 0) || weary(w, v, u, tick) > 0.5) continue;
+    const r = relation(v, id(u)); if (!mixed(v, u) || !u.center || (!attacks(v) && !r.sent) || tick < (r.marchAt ?? 0) || weary(w, v, u, tick) > 0.5) continue;
     if (Math.hypot(u.center[0] - v.center[0], u.center[1] - v.center[1]) > FAR) continue;
-    v.band = { to: id(u), at: tick, until: tick + TPD * 1.2, by: R }; r.marchAt = tick + TPD * 1.5; for (const e of L) w.get(e, 'Brain').nextThink = Math.min(w.get(e, 'Brain').nextThink ?? tick, tick + 10);
-    log(v, tick, `${cap(rulerText(w, v, R))} llamó a los suyos: van a marchar contra ${name(u)}`, true); return;
+    const W = waysTo(w, grid, v, u, tick, { n: 1 }); let sea = null; if (!v.race && (!W || W.land != null)) continue;
+    if (W && W.land == null) {                                             // hay mar de por medio
+      sea = muster(w, grid, v, u, v.race ? Math.min(able.length, Math.ceil(L.length * 0.66)) : force.length);
+      if (sea == null || sea === 'wood') { if (sea && tick >= (r.woodAt ?? 0)) { r.woodAt = tick + 2 * TPD; log(v, tick, `Quieren cruzar el mar para pelear contra ${name(u)}, pero no les alcanza la madera para un bote`); } continue; } v.raid = null;
+    }
+    v.band = { to: id(u), at: tick, until: tick + TPD * (sea ? 2.5 : 1.2), by: v.race || force.includes(R) ? R : force[0], ...(sea && { sea }) }; r.marchAt = tick + TPD * (sea ? 2.5 : 1.5); for (const e of L) w.get(e, 'Brain').nextThink = Math.min(w.get(e, 'Brain').nextThink ?? tick, tick + 10);
+    log(v, tick, `${cap(rulerText(w, v, R))} llamó a los suyos: ${sea ? 'van a cruzar el mar para pelear' : 'van a marchar'} contra ${name(u)}`, true); return;
   }
 }
 
@@ -90,14 +99,15 @@ export const marchers = (w, v) => [...w.query('Person', 'Brain', 'Health', 'Home
 // ¿Va este? Lo piensa una vez por marcha. Quien la llamó va siempre que pueda, y en casa queda al menos un tercio.
 export function goes(w, v, e, tick) {
   const B = v.band, b = w.get(e, 'Brain'); if (!B || B.left || b.asleep) return false; if (b.called?.at === B.at) return b.called.go && fit(w, e, tick);
+  if (!v.race && !w.has(e, 'Soldier')) return false;
   const m = mindOf(w, e), L = adultsOf(w, v), n = marchers(w, v).length, chief = B.by === e, love = B.by != null && !chief ? opinion(w, e, B.by) : 0.4;
-  const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03, go = fit(w, e, tick) && (chief || (want > 0.42 && n < Math.ceil(L.length * 0.66)));
+  const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03, go = fit(w, e, tick) && (chief || !v.race || want > 0.42) && (chief || n < (B.sea ? B.sea.spots.length * HANDS - (b.march || B.by == null || w.get(B.by, 'Brain')?.march ? 0 : 1) : 99)) && (chief || !v.race || n < Math.ceil(L.length * 0.66));
   b.called = { at: B.at, go }; return go;
 }
 // ¿Va a ayudar a un pueblo aliado que hace señas? Lo piensa una vez por ataque.
 export function helps(ctx, e) {
   const { w, grid, tick, village: me, byId } = ctx, b = w.get(e, 'Brain'); if (!byId || !me || b.asleep || b.march) return null;
-  let t = null, far = SEEN; const p = at(w, e); for (const v of byId) if (v && v !== me && v.smoke > tick && v.center && mixed(v, me) && me.relations?.[id(v)]?.state === 'ally') { const d = Math.hypot(v.center[0] - p.x, v.center[1] - p.y); if (d < far) { far = d; t = v; } }
+  let t = null, far = SEEN; const p = at(w, e); for (const v of byId) if (v && v !== me && v.smoke > tick && v.center && mixed(v, me) && me.relations?.[id(v)]?.state === 'ally' && me.ways?.[id(v)]?.land !== null) { const d = Math.hypot(v.center[0] - p.x, v.center[1] - p.y); if (d < far) { far = d; t = v; } }
   if (!t) return null; if (b.plight?.town === id(t) && tick < b.plight.until) return b.plight.go ? t : null;
   const m = mindOf(w, e), out = marchers(w, me).length, all = adultsOf(w, me).length, r = me.relations[id(t)], back = r.foughtAt != null || r.aidAt != null;
   const go = fit(w, e, tick) && !invaders(w, grid, me, tick).length && out < Math.ceil(all * 0.5) && 0.25 + 0.5 * m.bold + 0.25 * m.social + (back ? 0.2 : 0) + (me.race === 'orc' ? 0.1 : 0) - far / SEEN * 0.35 > 0.45;
@@ -107,13 +117,14 @@ export function helps(ctx, e) {
 // Cada paso (desde main.js): el consejo, el humo de los atacados y las marchas que ya terminaron.
 export function raceWarSystem(w, grid, root, rng, tick) {
   if (!root) return; const towns = allVillages(root); if (!towns.some(v => v.race)) return;
+  const h = tick % TPD / TPD; if (tick % 20 === 0 && h > 0.27 && h < 0.7) { const q = towns.find(v => v.callNow); if (q) { q.callNow = null; warCouncil(w, grid, root, q, tick, rng); } }   // quien juega acaba de declararla: no esperan a mañana
   const t = tick % TPD - MORNING, v = t >= 0 && t % 20 === 0 ? towns[t / 20] : null; if (v) warCouncil(w, grid, root, v, tick, rng);
   if (tick % 10) return;
   for (const v of towns) {
     if (v.band) {
       const L = marchers(w, v), foe = towns.find(u => id(u) === v.band.to);
-      if (!foe || relation(v, v.band.to).state !== 'war' || tick > v.band.until || (v.band.left && !L.length)) v.band = null;
-      else if (!v.band.left && tick - v.band.at > 700 && L.length < 2) { log(v, tick, `Casi nadie quiso marchar contra ${name(foe)}: quedó en nada`); v.band = null; for (const e of L) w.get(e, 'Brain').march = null; }
+      if (!foe || relation(v, v.band.to).state !== 'war' || (tick > v.band.until && !(v.band.left && L.length)) || (v.band.left && !L.length)) v.band = null;
+      else if (!v.band.left && tick - v.band.at > 700 && L.length < 2 && !L.some(e => w.get(e, 'Brain').canoe != null)) { log(v, tick, `Casi nadie quiso marchar contra ${name(foe)}: quedó en nada`); v.band = null; for (const e of L) w.get(e, 'Brain').march = null; }
     }
     if (!v.center || !Object.entries(v.relations ?? {}).some(([k, r]) => r.state === 'ally' && towns.some(u => id(u) === +k && mixed(u, v)))) continue;
     if (tick - (v.raidedAt ?? -1e9) < 600 && invaders(w, grid, v, tick).length) {
@@ -121,6 +132,22 @@ export function raceWarSystem(w, grid, root, rng, tick) {
     }
     if (v.race && v.smoke > tick) { const [x, y] = fireOf(w, v) ?? v.center; for (let k = 0; k < 2; k++) burst(x, y - 0.4 - k, 'bigsmoke'); }
   }
+}
+// Quien juega se la declara a cualquiera en nombre de cualquiera (Civilizaciones). La guerra empieza seguro; ir a pelear lo sigue pensando cada uno.
+export function godWar(w, grid, root, v, u, tick) {
+  if (!v || !u || v === u || relation(v, id(u)).state === 'war') return null; const V = name(v), U = name(u);
+  for (const [a, b] of [[v, u], [u, v]]) { const r = relation(a, id(b)); r.met ??= tick; r.god = true; r.peaceAt = null; }
+  if (!mixed(v, u)) { for (const [a, b] of [[v, u], [u, v]]) relation(a, id(b)).opinion = Math.min(relation(a, id(b)).opinion, -0.6); setState(root, v, u, 'war', tick); tieRealms(root); return `${V} le declaró la guerra a ${U}`; }
+  declare(w, root, v, u, tick, 'sintieron que un dios los mandaba a pelear'); tieRealms(root); relation(v, id(u)).sent = v.callNow = true;
+  const W = waysTo(w, grid, v, u, tick, { n: 1 }), able = adultsOf(w, v).filter(e => fit(w, e, tick) && (v.race || w.has(e, 'Soldier'))).length;
+  return `${V} le declaró la guerra a ${U}. ${able < 2 ? 'Todavía no tienen quién vaya a pelear' : !W ? 'Se están juntando' : W.land != null ? 'Van a ir caminando' : W.sea || W.canoe ? 'Hay mar en el medio: van a cruzar en botes' : 'Por ahora no tienen cómo llegar'}.`;
+}
+// Y también los manda a hacer las paces. Si fue quien juega el que la empezó, paran; si la empezaron ellos, cada uno de los que guían lo piensa.
+export function godPeace(w, root, v, u, tick) {
+  const r = v && u && relation(v, id(u)); if (r?.state !== 'war') return null; const V = name(v), U = name(u);
+  if (!r.god) for (const [a, b] of [[v, u], [u, v]]) if (mixed(v, u) ? weary(w, a, b, tick) < 0.3 : relation(a, id(b)).opinion < -0.45) return `${name(a)} no quiere la paz todavía: ${mixed(v, u) ? 'no se cansaron de pelear' : 'siguen muy enojados'}`;
+  if (mixed(v, u)) makePeace(w, root, v, u, tick); else { setState(root, v, u, 'neutral', tick); for (const [a, b] of [[v, u], [u, v]]) { const q = relation(a, id(b)); q.peaceAt = tick; q.god = null; q.opinion = Math.max(q.opinion, -0.1); } }
+  tieRealms(root); return `${V} y ${U} firmaron la paz`;
 }
 // Llegó a pelear al lado de otro pueblo: no se olvida.
 export function stoodBy(w, root, v, u, e, tick) {
