@@ -6,7 +6,7 @@
 import { findPath } from '../pathfinding.js';
 import { mindOf } from '../mind.js';
 import { tileOf } from '../senses.js';
-import { hasTool, takeTool, toolsIn } from '../../world/workshops.js?v=737';
+import { hasTool, takeTool, toolsIn } from '../../world/workshops.js?v=738';
 
 const FAR = 45;                                                       // casillas de más que camina por una herramienta: le sirve para muchos golpes
 const NAME = { axe: 'un hacha', pick: 'un pico' };
