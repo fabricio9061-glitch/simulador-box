@@ -9,7 +9,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { drinkableNear } from './lakes.js';
 import { LEVELS } from './housing.js';
-import { SPOIL } from './workshops.js?v=704';
+import { SPOIL } from './workshops.js?v=707';
 
 export const POT_HOLDS = 15, PIT_LOADS = 4, PIT_CLAY = 3;                  // PIT_CLAY: barro por palada grande; PIT_LOADS: cuántas da un lugar antes de descansar
 const DRY = 0.7 * TPD, REACH = 26, CRACK = 0.12, BREAK = 0.02;             // CRACK: se raja al cocerse; BREAK: se rompe por día de uso
@@ -89,7 +89,7 @@ export function breakPots(store, rng = Math.random) { const n = countOf(store, '
 // ---- las ganas de ir a buscar barro (desde ai/utility.js) ----
 export function clayScore(ctx, e, { job, store, inv, lowStock }) {
   const c = ctx.village?.clay; if (job === 'DigClay') return ctx.w.get(e, 'Brain').job.phase === 'dig' ? 0.6 : 0.48;   // ya llegó: termina de cavar
-  if (!ctx.village.rooted || !c?.want || !c.near?.length || lowStock || countOf(store, 'clay') + countOf(inv, 'clay') >= c.want) return 0;
+  if (!ctx.village?.rooted || !c?.want || !c.near?.length || lowStock || countOf(store, 'clay') + countOf(inv, 'clay') >= c.want) return 0;
   for (const o of ctx.w.query('Person', 'Brain')) if (o !== e && ctx.w.get(o, 'Brain').job?.type === 'DigClay' && (ctx.w.get(o, 'Home')?.village ?? 0) === (ctx.village.id ?? 0)) return 0;   // va uno solo por vez
   return 0.32 + Math.min(0.2, (ctx.tick - (c.since ?? ctx.tick)) / TPD * 0.15);                                                                           // como ir a buscar lo que falta
 }

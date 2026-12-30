@@ -14,7 +14,7 @@ import { singe } from './sear.js';
 import { rose } from './risen.js';
 
 // Quién lo mató, para tenerle miedo a esa especie.
-const KILLER = { camazotz: 'camazotz', engendro: 'engendro', dragón: 'dragon', lobo: 'wolf', oso: 'bear', zorro: 'fox', jaguar: 'jaguar', cocodrilo: 'caiman', león: 'lion', 'oso polar': 'polar', tiburón: 'shark', orca: 'orca', serpiente: 'snake', cobra: 'cobra', boa: 'boa', jabalí: 'boar', alce: 'moose', elefante: 'elephant', gorila: 'gorilla', coloso: 'coloso', atomosaurio: 'atomo', sobek: 'sobek', aracne: 'aracne', lobizon: 'lobizon', 'pie grande': 'bigfoot', escorpión: 'scorpion', águila: 'eagle', búho: 'owl' };
+const KILLER = { camazotz: 'camazotz', socavón: 'socavon', engendro: 'engendro', dragón: 'dragon', lobo: 'wolf', oso: 'bear', zorro: 'fox', jaguar: 'jaguar', cocodrilo: 'caiman', león: 'lion', 'oso polar': 'polar', tiburón: 'shark', orca: 'orca', serpiente: 'snake', cobra: 'cobra', boa: 'boa', jabalí: 'boar', alce: 'moose', elefante: 'elephant', gorila: 'gorilla', coloso: 'coloso', atomosaurio: 'atomo', sobek: 'sobek', aracne: 'aracne', lobizon: 'lobizon', 'pie grande': 'bigfoot', escorpión: 'scorpion', águila: 'eagle', búho: 'owl' };
 const AGED = new Set(['vejez', 'edad']);
 const VIGOR = 0.38, MORE = 0.76;                                           // con cuánta salud vuelve, y (al que murió de viejo) en qué parte de su vida queda
 

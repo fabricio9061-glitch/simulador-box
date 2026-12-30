@@ -1,11 +1,11 @@
 // El color de cada bando, en el suelo a los pies de los que pelean (world/arena.js). Va antes que los seres, así nadie queda tapado.
-import { TILE } from './terrain-render.js?v=704';
+import { TILE } from './terrain-render.js?v=707';
 import { HD_Z, pxOval } from './hd.js';
-import { bodyNow } from './entity-render.js?v=704';
-import { owns } from './pointed.js?v=704';
+import { bodyNow } from './entity-render.js?v=707';
+import { owns } from './pointed.js?v=707';
 import { indoors } from '../world/indoors.js';
 import { lifeStage } from '../entities/spawn.js';
-import { BANDS as SIDES } from '../world/arena.js?v=704';
+import { BANDS as SIDES } from '../world/arena.js?v=707';
 
 const FEET = 0.35;                                                         // los grandes se dibujan con los pies un poco más abajo que su punto
 export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {
@@ -25,7 +25,7 @@ export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {
 }
 
 // El nombre que le puso quien juega, arriba de la cabeza, con el color de su bando o de su reino. HEAD: a cuántas casillas de su punto le llega la cabeza.
-const HEAD = { camazotz: 2.6, engendro: 1.75, lobizon: 1.15, aracne: 1.55, sobek: 1.7, kraken: 3, bigfoot: 1.05, coloso: 3.4, atomo: 3, orcspear: 0.95, elfglaive: 0.95, spear: 0.85, sword: 0.78, elephant: 1.1, moose: 0.8, whale: 0.9, orca: 0.7, shark: 0.45, eagle: 0.45, vulture: 0.45, heron: 0.55, owl: 0.4, parrot: 0.4, polar: 0.75, bear: 0.62, gorilla: 0.62, penguin: 0.55, jaguar: 0.55, deer: 0.52, lion: 0.48, monkey: 0.45, caiman: 0.4, seal: 0.4, anteater: 0.48, sloth: 0.41, cow: 0.36, cobra: 0.3, boar: 0.28, wolf: 0.28, crab: 0.24, chameleon: 0.24, lizard: 0.12, hedgehog: 0.24, scorpion: 0.24 };
+const HEAD = { camazotz: 2.6, socavon: 1.55, engendro: 1.75, lobizon: 1.15, aracne: 1.55, sobek: 1.7, kraken: 3, bigfoot: 1.05, coloso: 3.4, atomo: 3, orcspear: 0.95, elfglaive: 0.95, spear: 0.85, sword: 0.78, elephant: 1.1, moose: 0.8, whale: 0.9, orca: 0.7, shark: 0.45, eagle: 0.45, vulture: 0.45, heron: 0.55, owl: 0.4, parrot: 0.4, polar: 0.75, bear: 0.62, gorilla: 0.62, penguin: 0.55, jaguar: 0.55, deer: 0.52, lion: 0.48, monkey: 0.45, caiman: 0.4, seal: 0.4, anteater: 0.48, sloth: 0.41, cow: 0.36, cobra: 0.3, boar: 0.28, wolf: 0.28, crab: 0.24, chameleon: 0.24, lizard: 0.12, hedgehog: 0.24, scorpion: 0.24 };
 const FONT = '600 12px Inter, system-ui, sans-serif', HIGH = 18, wide = new Map();
 const SPOTS = [[0, 0], [-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [0, 2]];     // si se pisa con otro, prueba un poco al costado y después más arriba
 // Los que se ven en la pantalla con nombre puesto: en una pelea, los que pelean; en el mundo, la gente a la que quien juega le cambió el nombre.

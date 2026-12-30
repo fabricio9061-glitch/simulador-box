@@ -9,10 +9,10 @@ import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
-import { headOf, headTitle } from './race-lore.js?v=704';
-import { rankLabel } from './realm.js?v=704';
-import { temperOf } from './society.js?v=704';
-import { stumpsNear } from './elf-folk.js?v=704';
+import { headOf, headTitle } from './race-lore.js?v=707';
+import { rankLabel } from './realm.js?v=707';
+import { temperOf } from './society.js?v=707';
+import { stumpsNear } from './elf-folk.js?v=707';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const mixed = (a, b) => !!(a?.race || b?.race);                     // entre pueblos de la gente siguen las reglas de siempre (diplomacy.js)

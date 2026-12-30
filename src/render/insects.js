@@ -1,20 +1,20 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
-import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=704';
+import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=707';
 import { toxLook, zombieLook } from '../world/mad.js';
-import { marked, markOf } from './marks.js?v=704';
-import { biteOfC, smallBite } from './zombie-acts.js?v=704';
-import { drawBugBirth } from './tiny-art.js?v=704';
+import { marked, markOf } from './marks.js?v=707';
+import { biteOfC, smallBite } from './zombie-acts.js?v=707';
+import { drawBugBirth } from './tiny-art.js?v=707';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=704';
-import { TILE } from './terrain-render.js?v=704';
+import { owns } from './pointed.js?v=707';
+import { TILE } from './terrain-render.js?v=707';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=704';
-import { withWeb, spiderBody } from './spiders.js?v=704';
+import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=707';
+import { withWeb, spiderBody } from './spiders.js?v=707';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
