@@ -18,12 +18,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, storeOf } from '../../world/trade.js?v=738';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=738';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=738';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=738';
-import { seaworthy, settle } from '../../world/umiak.js?v=738';
-import { riding, fallIn } from '../../world/shark-boat.js?v=738';
+import { atWarWith, storeOf } from '../../world/trade.js?v=739';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=739';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=739';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=739';
+import { seaworthy, settle } from '../../world/umiak.js?v=739';
+import { riding, fallIn } from '../../world/shark-boat.js?v=739';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -33,7 +33,7 @@ const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ??
 const doorOf = (w, v) => (v?.storage != null && w.has(v.storage, 'Position') ? tileOf(w.get(v.storage, 'Position')) : null);
 const homeward = T => (T.sea && T.over ? 'return' : 'back'), ON_SEA = new Set(['sail', 'return', 'sailback']);   // hacia dónde pega la vuelta
 const NEAR = 5.2, TALK = 220, PART = 80, FOOD_ROAD = new Set(['Forage', 'PickFruit']);
-const WARY = new Set(['Flee', 'FleeFire', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Rescue', 'Evacuate', 'SickBed', 'Breakdown', 'Labor', 'AfterBirth']);
+const WARY = new Set(['Flee', 'FleeFire', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Rescue', 'Evacuate', 'SickBed', 'Breakdown', 'Labor', 'AfterBirth', 'Captive', 'WalkFree', 'Capture']);
 const guestGood = (ctx, G) => { const T = ctx.w.has(G.e, 'Health') && !ctx.w.has(G.e, 'Carcass') ? ctx.w.get(G.e, 'Brain')?.envoy : null; return !!T && T.phase === 'talk' && ctx.tick < G.until; };
 
 export function envoyScores(ctx, e, S) {

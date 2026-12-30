@@ -10,14 +10,14 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=738';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=739';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=738';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=738';
-import { makePeace, weary } from './race-war.js?v=738';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=739';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=739';
+import { makePeace, weary } from './race-war.js?v=739';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
@@ -50,7 +50,7 @@ export function council(w, grid, root, v, tick, rng) {
     if (r.state === 'neutral' && op < -0.12 && op > -0.6 && G.k > -0.45) add('mend', 0.4 + 0.5 * m.social - 0.3 * m.bold + Math.max(0, G.k) * 0.5);
   }
   const best = L.sort((a, b) => b.s - a.s)[0]; if (!best || best.s < 0.5) return null;
-  const { u, what, X } = best, h = w.get(R, 'Health'), n = w.get(R, 'Needs'), self = v.race === 'orc' && what === 'ally' && h.hp > h.max * 0.7 && n.hunger > 0.3 && n.energy > 0.4 && !w.has(R, 'Pregnancy') && !w.has(R, 'Sick') && !w.get(R, 'Brain').trade && !w.get(R, 'Brain').march;   // a los orcos se les habla de jefe a jefe
+  const { u, what, X } = best, h = w.get(R, 'Health'), n = w.get(R, 'Needs'), self = v.race === 'orc' && what === 'ally' && h.hp > h.max * 0.7 && n.hunger > 0.3 && n.energy > 0.4 && !w.has(R, 'Pregnancy') && !w.has(R, 'Sick') && !w.get(R, 'Brain').trade && !w.get(R, 'Brain').march && !w.get(R, 'Brain').captive && !w.get(R, 'Brain').walk;   // a los orcos se les habla de jefe a jefe
   const e = self ? R : volunteer(w, v, people, !!X.sea, rng, tick); if (e == null) return null;
   Object.assign(w.get(e, 'Brain'), { plan: null, envoy: { from: id(v), to: id(u), what, phase: 'load', gift: {}, food: {}, at: tick, sea: X.sea } }); if (X.sea?.ship != null) w.get(X.sea.ship, 'Boat').out = e;
   v.envoy = { who: e, to: id(u), what, at: tick }; relation(v, id(u)).askAt = { ...relation(v, id(u)).askAt, [what]: tick + (what === 'greet' ? 1 : 2.5) * TPD };
@@ -107,7 +107,7 @@ export function freeShip(w, T, e) { const s = T?.sea?.ship, bt = s != null && w.
 export function envoySystem(w, grid, root, rng, tick) {
   if (!root) return; const towns = allVillages(root); if (!towns.some(v => v.race)) return;
   if (tick % 50 === 0) for (const v of towns) {                            // avisos viejos: el que salió murió o se fue a vivir a otro lado
-    const E = v.envoy, T = E && w.get(E.who, 'Brain')?.envoy; if (T?.phase === 'load' && T.what !== 'truce' && relation(v, E.to).state === 'war') { freeShip(w, T, E.who); w.get(E.who, 'Brain').envoy = null; v.envoy = null; continue; }   // empezó una guerra antes de que saliera
+    const E = v.envoy, T = E && w.get(E.who, 'Brain')?.envoy; if (T?.phase === 'load' && (w.get(E.who, 'Brain').captive || (T.what !== 'truce' && relation(v, E.to).state === 'war'))) { freeShip(w, T, E.who); w.get(E.who, 'Brain').envoy = null; v.envoy = null; continue; }   // empezó una guerra antes de que saliera, o lo tomaron prisionero
     if (!E || (w.has(E.who, 'Health') && !w.has(E.who, 'Carcass') && w.get(E.who, 'Brain')?.envoy)) continue;
     if (!w.has(E.who, 'Health') || w.has(E.who, 'Carcass')) { const u = towns.find(t => id(t) === E.to); if (u) log(v, tick, `Quien había ido a ${name(u)} a ${ERRANDS[E.what].what} no volvió`); } v.envoy = null;
   }

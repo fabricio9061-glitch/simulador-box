@@ -1,9 +1,9 @@
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=738';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=738';
-import { mixed, regard } from './peoples.js?v=738';
+import { temperOf } from './society.js?v=739';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=739';
+import { mixed, regard } from './peoples.js?v=739';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -115,6 +115,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
   // En guerra, una vez por día el líder manda a sus soldados a saquear al enemigo.
   if (tick % TICKS_PER_DAY) return;
   for (const v of all) {
+    if (v.race) continue;                                                  // las razas no mandan soldados así: juntan a los que quieren ir (race-war.js)
     const foes = enemiesOf(v);
     if (!foes.length || (v.raid && v.raid.until > tick)) continue;
     let soldiers = 0;
