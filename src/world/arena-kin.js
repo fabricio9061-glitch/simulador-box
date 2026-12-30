@@ -397,7 +397,7 @@ Object.assign(KIN, {
 });
 function hold(ctx, f, t) { if (t.bug || t.max < 3) { later(t, ctx.tick + 4); t.limp = ctx.tick + 12; } }   // la agarran de una pata: casi no se puede mover
 // Quiénes quedan afuera, y por qué: no tienen con qué pegar o no se mueven del lugar.
-export const PEACEFUL = new Set(['coral', 'clam', 'urchin', 'krill', 'worm', 'maggot', 'butterfly', 'fly']);
+export const PEACEFUL = new Set(['coral', 'clam', 'urchin', 'krill', 'worm', 'maggot', 'wriggler', 'butterfly', 'fly', 'mosquito']);
 export const kinOf = f => KIN[f.unit] ?? null;
 export const tiny = f => !!f.bug;
 // Los de a saltos, el que tiene el caparazón cerrado o está patas para arriba: lo que se ve, después de moverse.

@@ -1,6 +1,7 @@
 import { being } from './being.js';
 import { releaseFlies } from './flies.js';
 import { releaseDragonflies } from './dragonflies.js';
+import { releaseMosquitoes } from './mosquitoes.js';
 import { releaseMaggots } from './maggots.js';
 import { releaseBeetles } from './beetles.js';
 import { releaseSpiders } from './spiders.js';
@@ -21,7 +22,7 @@ export function releaseBats(grid, x, y, rng = Math.random) {
   const c = caves[k];
   for (let i = 0; i < 4; i++) grid.critters.push(being({ k: 'bat', sex: i % 2 ? 'M' : 'F', cave: k, x: x + 0.5 + (rng() - 0.5) * 1.5, y: y + 0.5 + (rng() - 0.5) * 1.5, z: 0.8, zt: 1.5, s: 'home', t: 0, vx: 0, vy: 0, cx: c.x + 0.5, cy: c.y + 0.5, face: 1, ph: rng() * 6 }));
   c.bats = caveBats(grid, k);
-  return `Cuatro murciélagos vuelan a la ${c.name ?? 'cueva'}: de día duermen colgados y al anochecer salen a cazar moscas, mariposas, grillos y saltamontes`;
+  return `Cuatro murciélagos vuelan a la ${c.name ?? 'cueva'}: de día duermen colgados y al anochecer salen a cazar mosquitos, moscas, mariposas, grillos y saltamontes`;
 }
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 // Grillos y orugas sueltos (4), o un enjambre de moscas que se suma a la cuenta de la isla.
@@ -31,6 +32,7 @@ export function releaseSmall(grid, kind, x, y, tick, rng = Math.random) {
   if (kind === 'dragonfly' || kind === 'nymph') return releaseDragonflies(grid, kind, x, y, tick, rng);
   if (kind === 'worm') return releaseWorms(grid, x, y, tick, rng);
   if (kind === 'isoca' || kind === 'torito') return releaseToritos(grid, kind, x, y, tick, rng);
+  if (kind === 'mosquito' || kind === 'wriggler') return releaseMosquitoes(grid, kind, x, y, tick, rng);
   if (kind === 'maggot') return releaseMaggots(grid, x, y, tick, rng);
   if (kind === 'beetle') return releaseBeetles(grid, x, y, tick, rng);
   const bugs = grid.bugs ??= [];

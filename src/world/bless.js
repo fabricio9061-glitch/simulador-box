@@ -131,7 +131,7 @@ function seen(w, grid, o, tick, out) {
     if (O.st === 'avoid') remember(c, 'danger', c0.x, c0.y, tick, 0.3); else if (food) remember(c, 'food', food.x, food.y, tick, 0.45);
   }
 }
-const BUGLIST = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
+const BUGLIST = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'wriggler', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 function beastFeels(m, v, seed) {
   const j = (hash(seed, 7, 921) - 0.5) * 0.3;
   if (v > 0) return m.social * 0.6 + m.curious * 0.4 + j > 0.42 ? 'follow' : 'glad';

@@ -60,6 +60,7 @@ export function drawBugBirth(ctx, b, [s, u], x, y, S, ms, over, body, husk) {
     const v = Math.min(1, u * 2.5); cut(-9, -12, 18, 13, v < 1 ? Math.sin(ms / 80) * 0.4 : 0, 0); return;
   }
   // Las que rompen un huevito: el cuerpo se va asomando del lado de la cabeza.
+  if (b.k === 'mosquito') { cut(-10, -12, 20, 14, 0, 0); return; }        // de pie sobre su piel vacía
   const E = b.k === 'fly' ? ['#9a6238', '#5c3a20'] : b.k === 'caterpillar' ? ['#f2ecc8', '#c8bc84'] : b.k === 'nymph' ? ['#e6ddb0', '#a89c68'] : ['#fbf6e6', '#cfc4a4'], jig = s === 'in' && Math.sin(ms / 400 + (b.ph ?? 0)) > 0.2 ? Math.sin(ms / 60) * 0.4 : 0, back = -f * 4;
   if (s !== 'in') { const v = s === 'out' ? u : 1, w = 3 + 13 * v, tug = s === 'out' ? Math.max(0, Math.sin(ms / 130)) * 0.8 * f : 0; cut(f > 0 ? -5 : 5 - w, -10, w, 12, -f * (1 - v) * 4 + tug, 0); }
   const left = s === 'rest' ? b.k === 'caterpillar' ? 1 - u : Math.max(0, 1 - u * 1.4) : 1; if (left <= 0) return;   // la oruga se la come; las otras quedan ahí y se deshacen

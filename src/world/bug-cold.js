@@ -4,12 +4,13 @@
 // · Las moscas no crían en la carne helada: los huevos no llegan a nada. A los demás insectos les pasa lo mismo.
 // · Las abejas no salen con frío. Se apretujan alrededor de la reina, tiemblan para darse calor y viven de la miel guardada.
 // Nada les prohíbe la nieve: el que siente frío busca el borde y se vuelve. El que no llega, se entumece y se cae.
+import { gnat } from './being.js';
 import { coldAt } from './frost.js';
 import { remember } from '../ai/mind.js';
 import { die } from './critter-mind.js';
 
 const NUMBS = 380, DEAD = 1500, WARMS = 260;                              // ticks de frío hasta entumecerse, hasta morir, y cuánto tarda en sacárselo de encima
-const DOWN = { fly: 'rest', spider: 'rest', dragonfly: 'rest', caterpillar: 'crawl', beetle: 'rest' }, FLIES = { fly: 0.06, dragonfly: 0.1, butterfly: 0.04, beetle: 0.05 };
+const DOWN = { mosquito: 'rest', fly: 'rest', spider: 'rest', dragonfly: 'rest', caterpillar: 'crawl', beetle: 'rest' }, FLIES = { mosquito: 0.045, fly: 0.06, dragonfly: 0.1, butterfly: 0.04, beetle: 0.05 };
 export const COLD_TICK = 1 / DEAD;                                         // lo que sube b.cold por tick, quieto en la nieve
 export const NUMB = NUMBS / DEAD;                                         // b.cold va de 0 a 1: desde acá no se puede mover
 export const isNumb = b => (b.cold ?? 0) >= NUMB;
@@ -51,12 +52,12 @@ export function bugChill(grid, b, tick) {
   if (!v || b.cold < 0.01) return false;
   if (b.warm === undefined || b.warm === null || (tick + Math.floor((b.ph ?? 0) * 100)) % 90 === 0) {   // siente el frío y se vuelve para donde no hay nieve
     if (!b.warm) remember(b, 'danger', b.x, b.y, tick, 0.6, 'frío');
-    b.warm = warmNear(grid, b, 5) ?? false; b.f = -1; if (b.k === 'fly') b.home = b.perch = null;
+    b.warm = warmNear(grid, b, 5) ?? false; b.f = -1; if (gnat(b)) b.home = b.perch = null;
   }
   if (!b.warm) { b.hd = (b.hd ?? (b.ph ?? 0)) + Math.sin(tick * 0.03 + (b.ph ?? 0)) * 0.05; }   // nieve por todos lados: da vueltas sin saber para dónde ir
   const to = b.warm || [b.x + Math.cos(b.hd) * 2, b.y + Math.sin(b.hd) * 2];
   const dx = to[0] - b.x, dy = to[1] - b.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d, v * (1 - 0.75 * b.cold / NUMB));   // cada vez más lenta
-  b.x += dx / d * k; b.y += dy / d * k; b.s = b.k === 'fly' ? 'buzz' : 'fly';
+  b.x += dx / d * k; b.y += dy / d * k; b.s = gnat(b) ? 'buzz' : 'fly';
   const z = 0.15 + 0.5 * (1 - b.cold / NUMB); b.z += Math.max(-0.03, Math.min(0.03, z - b.z));
   if (b.k === 'beetle') { b.tx = to[0]; b.ty = to[1]; b.goal = 'flee'; }
   if (b.k === 'butterfly') { b.tx = to[0]; b.ty = to[1]; b.alt ??= 0.6; b.ph = (b.ph ?? 0) + 0.3; }

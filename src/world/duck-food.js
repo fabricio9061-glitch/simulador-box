@@ -4,6 +4,7 @@
 // · Irse: lo decide por lo que le pasó a él. Mete la cabeza varias veces y no saca nada: se acuerda de que esa agua está pelada
 //   y, con hambre, vuela a otra laguna o a la costa del mar. Los de verdad viajan poco si hay agua cerca y lejos si no hay, y
 //   vuelven casi siempre a los lugares que ya conocen (doi 10.1186/s40462-016-0092-7).
+import { gnat } from './being.js';
 import { inWater, SOAKS } from './fly-water.js';
 import { die } from './critter-mind.js';
 import { fed } from './vitals.js';
@@ -22,7 +23,7 @@ const SEES = 30;                                                         // desd
 export function flyInReach(grid, d, r) {
   let best = null, bd = r;
   for (const b of grid.bugs ?? []) {
-    if ((b.k !== 'fly' && !inWater(b)) || b.gone || (b.z ?? 0) > LOW) continue;
+    if ((!gnat(b) && !inWater(b)) || b.gone || (b.z ?? 0) > LOW) continue;
     const q = Math.hypot(b.x - d.x, b.y - d.y); if (q < bd) { bd = q; best = b; }
   }
   return best;
@@ -45,7 +46,7 @@ export function snapFlies(grid, rng, d, tick, water, clear) {
   if (eating) return false;
   const r = (d.vf ?? 1) < 0.5 ? 6 : 3.5; let bd = r;
   for (const b of grid.bugs ?? []) {
-    if ((b.k !== 'fly' && !inWater(b)) || b.gone || (b.z ?? 0) > LOW) continue;
+    if ((!gnat(b) && !inWater(b)) || b.gone || (b.z ?? 0) > LOW) continue;
     const q = Math.hypot(b.x - d.x, b.y - d.y); if (q >= bd) continue;
     const k = Math.max(0, 1 - REACH * 0.7 / q), x = d.x + (b.x - d.x) * k, y = d.y + (b.y - d.y) * k;   // se arrima hasta tenerla a tiro, sin salir del agua
     if (!water(grid, x, y) || !clear(grid, d.x, d.y, x, y)) continue;
