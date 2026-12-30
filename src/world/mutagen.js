@@ -10,13 +10,13 @@ import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=699';
+import { traitsOf } from '../data/atomo.js?v=700';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=699';
-import { afloatNow, leaveTown } from './person-mutant.js?v=699';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=700';
+import { afloatNow, leaveTown } from './person-mutant.js?v=700';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
