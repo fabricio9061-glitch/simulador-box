@@ -4,8 +4,8 @@
 //   garganta anaranjadas y unas pintas azules al borde de la panza;
 // · al sol se aplasta contra la piedra; en un duelo se para alta, infla la garganta y hace flexiones; en la grieta asoma solo la cabeza;
 // · la cola que soltó (drawTails) queda en el suelo dando coletazos, y la que vuelve a crecer es más gris, más corta y lisa.
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=730';
-import { TILE } from './terrain-render.js?v=730';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=731';
+import { TILE } from './terrain-render.js?v=731';
 import { hash } from '../core/rng.js';
 import { cracksOf } from '../world/lizards.js';
 
@@ -20,7 +20,7 @@ const TAIL = 25;
 
 export function lizardBody(c, s, t, o) {
   const W = 58, H = 27, ox = 35, oy = 20, S = c.dead ? 'still' : c.s, K = COATS[coatOf(c)], male = c.sex === 'M' && !c.young, kid = (c.sz ?? 1) < 0.6, r1 = v => Math.round(v * 2) / 2;
-  const scale = S === 'up' || S === 'down', still = !c.dead && c._stiff, go = scale || (S === 'walk' && !still) || S === 'chase', fast = S === 'chase' || (S === 'walk' && c.v > 0.1), moving = go && (scale || s.v > 0.02), row = stepOn(s, fast ? 15 : 11, 7);
+  const scale = S === 'up' || S === 'down', still = !c.dead && c._stiff, go = scale || (S === 'walk' && !still) || S === 'chase' || S === 'duel' || S === 'court', fast = S === 'chase' || (S === 'walk' && c.v > 0.1), moving = go && (scale || s.v > 0.02), row = stepOn(s, fast ? 15 : 11, 7);
   if (scale) s.ph += s.dt * 3;
   const show = S === 'duel' ? 1 : S === 'court' && c.sex === 'M' ? 0.6 : 0, flat = S === 'bask' ? 1 : 0, pump = S === 'duel' ? r1((Math.sin(t * 7 + s.q * 6) + 1) * 1.1) : 0, nod = S === 'court' && c.sex === 'M' ? r1(Math.sin(t * 9) * 1.4) : 0;
   const alert = still || S === 'still' && Math.sin(t * 0.7 + s.q * 9) > 0.2 ? 1 : 0, breath = r1(Math.sin(t * 2.2 + s.ph) * 0.4), beat = S === 'eat' ? Math.floor(t * 9) % 4 : 0, dig = S === 'dig' || S === 'nest' ? Math.floor(t * 8) % 4 : 0, den = S === 'den';

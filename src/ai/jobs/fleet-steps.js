@@ -9,10 +9,10 @@ import { countOf, put } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { nameOf } from '../../world/family.js';
 import { factionOf } from '../../world/kingdoms.js';
-import { HULLS, hullFor } from '../../world/envoy-boat.js?v=730';
-import { seaworthy, settle } from '../../world/umiak.js?v=730';
-import { aboardOf, crewOf, HANDS, layWarKeel, SEATS, spotDone, warBoats } from '../../world/war-fleet.js?v=730';
-import { marchers, warLog } from '../../world/race-war.js?v=730';
+import { HULLS, hullFor } from '../../world/envoy-boat.js?v=731';
+import { seaworthy, settle } from '../../world/umiak.js?v=731';
+import { aboardOf, crewOf, HANDS, layWarKeel, SEATS, spotDone, warBoats } from '../../world/war-fleet.js?v=731';
+import { marchers, warLog } from '../../world/race-war.js?v=731';
 import { sail } from './trade-jobs.js';
 
 const PART = 80, SEA = new Set(['build', 'dock', 'sail', 'return', 'sailback']), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
