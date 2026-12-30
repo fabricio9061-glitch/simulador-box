@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { goTo, seaAt } from './cold-shore.js';
 import { lineDry } from './ground-path.js';
-import { bergAt } from './icebergs.js?v=722';
+import { bergAt } from './icebergs.js?v=724';
 import { fed } from './vitals.js';
 
 // Dónde paren y cómo cuidan a las recién nacidas la osa polar y la jaguar.
@@ -10,7 +10,7 @@ import { fed } from './vitals.js';
 // · Antes nacían donde estuviera la madre en ese momento (la osa, a veces nadando) y la seguían desde el primer paso.
 // · En la isla de hielo nadie hace guaridas (regla del dueño): la osa se echa sobre la nieve, sin cueva.
 // o.toBear: el día en que le toca (pasos); o.lair: el lugar que eligió; o.litter: cuándo nacieron. En la cría, lair: dónde la dejó su madre.
-const STAY = { polar: 1.2, jaguar: 1.3 }, HUNGRY = { polar: 0.3, jaguar: 0.5 }, LABOR = 420, GIVE_UP = 2;   // en días; con qué hambre se va a buscar comida; pasos del parto
+const STAY = { polar: 1.2, jaguar: 1.3 }, HUNGRY = { polar: 0.3, jaguar: 0.5 }, LABOR = 420, GIVE_UP = 2, THIRSTY = 0.3;   // en días; con qué hambre se va a buscar comida; pasos del parto
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const expect = (o, tick) => { o.toBear = tick; o.lair = o.labor = null; };
 export const tiny = (o, tick) => !!o.lair && !!o.young && tick - (o.born ?? 0) < STAY[o.k] * TICKS_PER_DAY;
@@ -34,7 +34,7 @@ const walkTo = (grid, o, [x, y], v, swim) => goTo(grid, o, x, y, v, swim);
 // La madre, cuando no está cazando ni comiendo. bear(): nacen. Devuelve true si se ocupó de esto.
 export function mothering(grid, rng, o, tick, v, swim, bear) {
   if (o.toBear != null) {
-    if ((o.vf ?? 1) < 0.25 && o.labor == null) return false;               // primero come
+    if (((o.vf ?? 1) < 0.25 || (o.vw ?? 1) < THIRSTY || o.dk) && o.labor == null) return false;   // primero come y toma agua
     if (tick - o.toBear > GIVE_UP * TICKS_PER_DAY) { o.toBear = o.lair = o.labor = null; return false; }   // no encontró dónde
     if (!o.lair) { if (tick % 20) return false; o.lair = look(grid, rng, o); if (!o.lair) return false; }
     if (gap(o, { x: o.lair[0], y: o.lair[1] }) > 0.3) {
@@ -49,7 +49,7 @@ export function mothering(grid, rng, o, tick, v, swim, bear) {
   }
   if (o.litter == null) return false;
   if (tick - o.litter >= STAY[o.k] * TICKS_PER_DAY || (tick % 60 === 0 && !o.lab && !grid.critters.some(c => c.mom === o && !c.gone))) { o.litter = o.lair = null; o.out = false; return false; }
-  o.out = (o.vf ?? 1) < (o.out ? 0.8 : HUNGRY[o.k]);                      // con hambre sale, y vuelve cuando comió
+  o.out = (o.vf ?? 1) < (o.out ? 0.8 : HUNGRY[o.k]) || (o.vw ?? 1) < (o.out ? 0.8 : THIRSTY);   // con hambre o con sed sale, y vuelve cuando comió y tomó (sin agua tampoco hay leche)
   if (o.out || !o.lair) return false;
   if (gap(o, { x: o.lair[0], y: o.lair[1] }) > 0.3) { o.s = 'walk'; if (walkTo(grid, o, o.lair, v * 1.3, swim) === 'lost') o.t = 0; return true; }
   o.s = 'rest'; o.t = 60; return true;
@@ -65,4 +65,4 @@ export function pupStep(grid, o, m, tick) {
 // El lugar de cada una, contra la panza de la madre.
 export const cradle = (o, k) => ({ x: o.x + (k ? 0.42 : -0.38), y: o.y + 0.2, lair: [...(o.lair ?? [o.x, o.y])] });
 export const nurseryText = (c, tick) => (c.toBear != null ? (c.labor != null ? 'echada: está por parir' : c.lair ? 'buscando un lugar tranquilo para parir' : null)
-  : c.litter != null ? (c.out ? 'salió a cazar: sus recién nacidos la esperan escondidos' : c.s === 'rest' ? 'echada con sus recién nacidos: no los deja solos' : 'volviendo con sus recién nacidos') : tiny(c, tick) ? 'recién nacido: todavía no camina, duerme y mama' : null);
+  : c.litter != null ? (c.out ? c.dk ? 'salió a tomar agua: sus recién nacidos la esperan escondidos' : 'salió a cazar: sus recién nacidos la esperan escondidos' : c.s === 'rest' ? 'echada con sus recién nacidos: no los deja solos' : 'volviendo con sus recién nacidos') : tiny(c, tick) ? 'recién nacido: todavía no camina, duerme y mama' : null);

@@ -1,6 +1,6 @@
 // Los gestos del Encono, sin el dibujo (encono-body.js). Los que comparte con los demás salen de folk-acts.js con estas medidas; acá está lo que solo hace él: escarbar y embestir,
 // levantar a uno de una mano y tirarlo, esperar agachado y golpearse el pecho.
-import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=722';
+import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=724';
 import { tickNow } from '../ai/mind.js';
 
 export const ENCONO_MODE = { ...FOLK_MODE, paw: 'paw', charge: 'charge', daze: 'ache', seize: 'smash', hoist: 'roar', pitch: 'smash', lurk: 'lurk', chest: 'alert', glare: 'guard' }, ENCONO_RISES = FOLK_RISES;
