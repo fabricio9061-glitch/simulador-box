@@ -15,8 +15,10 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=660';
-import { RANGE } from './bow.js?v=660';
+import { rise } from './powers.js?v=661';
+import { RANGE } from './bow.js?v=661';
+import { thud } from '../ai/coloso.js?v=661';
+import { scorch } from '../ai/atomo.js?v=661';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -100,6 +102,67 @@ function hum(ctx, f, foes, p, T) {
   f.song = { t, at: tick + 12 }; f.spot = null; f.land = -1; f.humAt = tick + HUM.rest + Math.floor(rng() * 30); f.tired = Math.min(1, f.tired + 0.05); return true;
 }
 
+// ---- el alien del rayo ---- La misma luz con que dan forma y cosechan (render/rig-human.js: beamOut), pero junta y derecha. Quema de a poco mientras lo sigue; después descansa.
+const RAY = { far: 5.4, long: 22, rest: 34 };
+function ray(ctx, f, foes, p, T) {
+  const { w, grid, tick, rng } = ctx, job = w.get(f.e, 'Brain').job, Y = f.ray;
+  if (Y) {
+    const t = Y.t, q = !t.dead && !t.under && T.at(w, t);
+    if (!q || tick > Y.at + RAY.long || T.gap(p, q) > RAY.far + 1) { f.ray = null; job.act = null; f.rayAt = tick + RAY.rest + Math.floor(rng() * 12); return false; }
+    T.look(f, p, q); p.dir = 'side'; job.act = 'beam'; f.wx = f.wy = 0; const up = (t.c?.z ?? 0) + Math.min(1.2, t.b * 1.4);
+    if (tick > Y.at + 3) { grid.rays.push({ x0: p.x + p.face * 0.42, y0: p.y - 0.18, x1: q.x + Math.sin(tick * 0.7) * 0.06, y1: q.y - up + 0.12, color: w.get(f.e, 'Genes')?.lamp ?? '#7ff0e0' }); if ((tick - Y.at) % 4 === 0) { burst(q.x, q.y - up + 0.1, 'spark', rng); T.strike(ctx, f, t, 11 * (0.8 + 0.4 * rng()) * Math.max(0.35, T.hide(f, t)), 0, true); } }
+    return true;
+  }
+  if (tick < (f.rayAt ??= tick + f.luck % 16) || f.tired > 0.9) return false;
+  const [t, d] = nearest(ctx, f, p, RAY.far); if (!t || d > RAY.far) return false;
+  f.ray = { t, at: tick }; f.spot = null; f.land = -1; f.tired = Math.min(1, f.tired + 0.035); return true;
+}
+// ---- los mutantes ---- El coloso junta los dos puños y golpea el piso: a los de alrededor los levanta por el aire.
+const SLAM = { r: 3, every: 95 };
+function pound(ctx, f, foes, p, T) {
+  const { w, tick, rng, grid } = ctx, job = w.get(f.e, 'Brain').job;
+  if (f.slam) {
+    f.wx = f.wy = 0; job.act = null; if (tick < f.slam) return true;
+    const x = p.x + p.face * 1.2; thud(grid, x, p.y, 3.2); floatText(p.x, p.y - 3, '¡BUM!', '#ffd98a'); for (let k = 0; k < 5; k++) burst(x - 1.4 + rng() * 2.8, p.y - 0.3 + rng() * 0.9, 'dust', rng);
+    for (const o of ctx.crowd.within({ x, y: p.y }, SLAM.r + 2, f.side)) { const q = T.at(w, o), d = T.gap({ x, y: p.y }, q) - o.a * 0.8; if (o.dead || d > SLAM.r || (o.c?.z ?? 0) > 1) continue; T.strike(ctx, f, o, f.hit * 0.45 * (1 - d / SLAM.r * 0.6) * T.hide(f, o), 0.4); if (!o.dead && o.max < 400) toss(ctx, f, o, 0.16 + 0.16 * (1 - d / SLAM.r), 0.09, T); }
+    f.slam = 0; job.smash = false; job.next = 1e12; f.next = tick + 14; f.slamAt = tick + SLAM.every + Math.floor(rng() * 40); return true;
+  }
+  if (tick < (f.slamAt ??= tick + 30) || f.land >= 0) return false;
+  let n = 0; for (const o of ctx.crowd.within(p, SLAM.r + 1, f.side)) if (!o.dead && T.gap(p, T.at(w, o)) - o.a < SLAM.r) n += o.max > 300 ? 3 : 1;
+  if (n < 3) return false;
+  f.slam = tick + 11; f.spot = null; job.smash = true; job.next = f.slam - 3; job.hitAt = f.slam; return true;
+}
+// El atomosaurio: junta el aliento en las esquirlas y barre una línea. Quema a todo el que esté en el camino, también a los suyos: por eso busca por dónde pasan menos.
+const ATOM = { near: 4.2, far: 12, charge: 32, blow: 30, out: 12, rest: 150, mouth: 3.4, high: 1.5 };
+const offLine = (q, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, u = Math.max(0, Math.min(1, ((q.x - a.x) * dx + (q.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q.x - a.x - dx * u, q.y - a.y - dy * u); };
+function breath(ctx, f, foes, p, T) {
+  const { w, grid, tick, rng, A } = ctx, job = w.get(f.e, 'Brain').job, Q = f.breath;
+  if (Q) {
+    f.wx = f.wy = 0; const u = tick - Q.at; p.face = Q.x > p.x ? 1 : -1; job.glow = Math.min(1, u / ATOM.charge);
+    if (u < ATOM.charge) { if (Q.t && !Q.t.dead) { const q = T.at(w, Q.t); if ((q.x - p.x) * p.face > ATOM.near - 0.6) { Q.x = q.x; Q.y = q.y; } } job.act = 'charge'; job.beam = null; return true; }
+    const v = u - ATOM.charge;
+    if (v < ATOM.blow) {
+      const mouth = { x: p.x + p.face * ATOM.mouth, y: p.y }, to = { x: Q.x + p.face * 0.6, y: Q.y - 0.1 + Math.sin(v / ATOM.blow * Math.PI * 2) * 0.9 };   // barre de arriba para abajo
+      job.act = 'blow'; job.beam = { ...to, t: v, n: ATOM.blow }; job.pitch = Math.max(-0.5, Math.min(0.85, Math.atan2(to.y - 0.5 - (p.y - ATOM.high), Math.max(0.6, Math.abs(to.x - p.x) - ATOM.mouth))));
+      if (v === 0) { floatText(p.x + p.face * 3, p.y - 3, '¡FSSHHHRAAA!', '#ffb0ec'); thud(grid, p.x, p.y, 2.4); }
+      if (v > 4 && v % 5 === 0) for (const o of A.list) { if (o === f || o.dead || o.under || (o.c?.z ?? 0) > 1.4 || offLine(T.at(w, o), mouth, to) > 0.55 + o.b) continue; const q = T.at(w, o); burst(q.x, q.y - 0.2, 'atom', rng); if (T.hurt(ctx, o, Math.max(o.max * 0.05, 30), f)) continue; if (!o.c) w.get(o.e, 'Brain').reel = tick; o.land = -1; }
+      if (v > 4 && v % 3 === 0) { burst(to.x + (rng() - 0.5) * 0.8, to.y - rng() * 0.8, 'atom', rng); burst(to.x, to.y, 'smoke', rng); }
+      if (v === 12 && !A.sea) scorch(ctx, to.x, to.y, 1.1); if (v === 20) thud(grid, to.x, to.y, 3); A.hitAt = tick; return true;
+    }
+    job.beam = null; job.act = 'charge'; job.glow = Math.max(0, 1 - (v - ATOM.blow) / ATOM.out); if (v < ATOM.blow + ATOM.out) return true;
+    job.act = null; job.glow = 0; f.breath = null; f.breathAt = tick + ATOM.rest + Math.floor(rng() * 60); return false;
+  }
+  if (tick < (f.breathAt ??= tick + 20) || f.land >= 0 || tick % 5) return false;
+  let best = null, bs = 0; const all = ctx.crowd.within(p, ATOM.far, f.side).filter(o => !o.dead && !o.bug), step = Math.max(1, Math.floor(all.length / 14));
+  for (let i = 0; i < all.length; i += step) {                              // a cuál conviene apuntarle: el que tenga más rivales en la línea
+    const o = all[i], q = T.at(w, o), dx = Math.abs(q.x - p.x); if (dx < ATOM.near || dx > ATOM.far || Math.abs(q.y - p.y) > dx * 0.75) continue;
+    const m = { x: p.x + Math.sign(q.x - p.x) * ATOM.mouth, y: p.y }; let s = 0; for (const z of all) if (offLine(T.at(w, z), m, q) < 0.8) s += z.max > 300 ? 4 : 1; for (const z of A.list) if (z.side === f.side && z !== f && !z.dead && offLine(T.at(w, z), m, q) < 0.8) s -= 2; if (s > bs) { bs = s; best = o; }
+  }
+  if (!best) return false; const q = T.at(w, best); f.breath = { t: best, x: q.x, y: q.y, at: tick }; f.spot = null; return true;
+}
+
+const worn = k => (ctx, f, by, dmg) => dmg * k;                             // lo que frena la ropa de pelea de cada uno: los nuestros llevan casco y escudo
+const thick = (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.42);       // el cuero de un mutante
 const shell = k => (ctx, f, by, dmg, far) => { f.shut = ctx.tick + 14; return far || by.max > f.max * 5 ? dmg * Math.min(1, k * 1.8) : dmg * k; };   // a uno enorme el caparazón lo frena menos
 const INSECT = { bug: 1, many: 1 };
 export const KIN = {
@@ -108,6 +171,10 @@ export const KIN = {
   orc: { life: 135, hit: 13, run: 0.95, bold: 0.28, on(ctx, f, t, dmg, T) { if (t.max < 260 && t.a < 0.62 && roll(ctx, 0.3) && toss(ctx, f, t, 0.2, 0.1, T)) { T.strike(ctx, f, t, 5, 0); if (roll(ctx, 0.3)) floatText(T.at(ctx.w, f).x, T.at(ctx.w, f).y - 1, '¡Grraaa!'); } } },   // como en su círculo de lucha: lo agarra y lo tira
   elf: { life: 85, hit: 6, aim: 0.95, run: 1.22, act: kite, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg) },   // esquiva
   dwarf: { life: 115, hit: 21, run: 0.8, bold: 0.2, steady: 0.3, guard: (ctx, f, by, dmg) => dmg * 0.7 },   // bajo y macizo: no se lo voltea fácil
+  // Sus guerreros se suman abajo (ARMED), con lo de su raza y el arma encima.
+  // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
+  coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
+  atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   // ---- criaturas ----
   mole: { life: 1.6, hit: 0.9, a: 0.13, run: 0.05, every: 9, act: burrow, s: ['walk', 'up'], nimble: 0.1 },   // muerde rapidísimo: come en un cuarto de segundo
   frog: { life: 1.5, hit: 0.4, a: 0.1, run: 0.06, every: 22, act: tongue, hop: [9, 0.22], s: ['walk', 'walk'], nimble: 0.2, swim: { a: 0.12, run: 0.06, turn: 0.3, every: 22 } },
@@ -140,6 +207,17 @@ export const KIN = {
   spider: { ...INSECT, life: 0.5, hit: 0.12, a: 0.07, run: 0.05, every: 30, nimble: 0.2, make: k => ({ g: 1, web: null, young: false, c: k % 4, sz: 1 }), s: ['walk', 'walk'],
     on(ctx, f, t, dmg, T) { if (t.max < 3) { t.dose = Math.min(4, t.dose + 0.4); t.poisoner = f; later(t, ctx.tick + 24); t.limp = ctx.tick + 80; } else t.dose = Math.min(60, t.dose + 0.02); } },   // el veneno afloja al insecto; a una persona casi no le hace nada
 };
+// Los guerreros de cada raza. El garrote voltea; el martillo pasa a través del escudo y deja aturdido; la guja alcanza a varios de una barrida (render/race-arms.js).
+const daze = (ctx, t, p, n) => { if (!t.dead && t.max < 260 && roll(ctx, p)) { t.stun = Math.max(t.stun, ctx.tick + n); t.land = -1; t.limp = ctx.tick + n * 2; later(t, ctx.tick + n); burst(t.c?.x ?? ctx.w.get(t.e, 'Position').x, (t.c?.y ?? ctx.w.get(t.e, 'Position').y) - 0.6, 'spark', ctx.rng); } };
+Object.assign(KIN, {
+  orcclub: { ...KIN.orc, hit: 28, guard: worn(0.68), on(ctx, f, t, dmg, T) { if (t.max < 260 && t.a < 0.62 && roll(ctx, 0.3)) toss(ctx, f, t, 0.18, 0.13, T); else daze(ctx, t, 0.25, 12); } },
+  orcspear: { ...KIN.orc, hit: 24, on: null, guard: worn(0.85) },
+  dwarfhammer: { ...KIN.dwarf, hit: 27, guard: worn(0.58), on(ctx, f, t) { daze(ctx, t, 0.4, 14); } },
+  dwarfcross: { ...KIN.dwarf, hit: 9, aim: 0.95 },
+  elfblades: { ...KIN.elf, hit: 18, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.18 : 0.45) ? 0 : dmg * 0.78) },   // con una hoja tapa mientras pega con la otra
+  elfglaive: { ...KIN.elf, hit: 21, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg * 0.85) },
+  alienray: { life: 80, hit: 4, guard: worn(0.75), act: ray },
+});
 function hold(ctx, f, t) { if (t.bug || t.max < 3) { later(t, ctx.tick + 4); t.limp = ctx.tick + 12; } }   // la agarran de una pata: casi no se puede mover
 // Quiénes quedan afuera, y por qué: no tienen con qué pegar o no se mueven del lugar.
 export const PEACEFUL = new Set(['coral', 'clam', 'urchin', 'krill', 'worm', 'maggot', 'butterfly', 'fly']);

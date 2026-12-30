@@ -7,17 +7,17 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=660';
-import { topple } from '../world/bombs.js?v=660';
-import { morphTick } from '../world/mutagen.js?v=660';
+import { irradiate, radAt } from '../world/radiation.js?v=661';
+import { topple } from '../world/bombs.js?v=661';
+import { morphTick } from '../world/mutagen.js?v=661';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=660';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=661';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=660';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=660';
+import { thud, scare, prey } from './coloso.js?v=661';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=661';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=660';
+import { hourOf } from '../core/calendar.js?v=661';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 3.4, HIGH = 1.5, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
@@ -61,7 +61,7 @@ function burnLine(ctx, e, a, b) {
 }
 // Donde pega: prende lo que se quema, y el suelo queda con algo de radiación, que se va en pocos días (la bomba deja mucha más).
 const FAINT = 7;
-function scorch(ctx, x, y, r) {
+export function scorch(ctx, x, y, r) {
   const { w, grid, tick, rng } = ctx, S = structures(w, grid), R = r * 1.5, X0 = Math.max(0, Math.floor(x - R)), X1 = Math.min(grid.w - 1, Math.floor(x + R)), Y0 = Math.max(0, Math.floor(y - R)), Y1 = Math.min(grid.h - 1, Math.floor(y + R)), was = [];
   for (let ty = Y0; ty <= Y1; ty++) for (let tx = X0; tx <= X1; tx++) was.push(grid.map.rad?.[ty * grid.w + tx] ?? 0);
   for (let ty = Y0; ty <= Y1; ty++) for (let tx = X0; tx <= X1; tx++) { const i = ty * grid.w + tx, d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y); if (d > r) continue; const k = fuelAt(grid, i, tick, S); if (k && k !== 'stone' && k !== 'house' && rng() < 0.6) ignite(grid, i, tick, k); }

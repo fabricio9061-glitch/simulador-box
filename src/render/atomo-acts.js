@@ -6,6 +6,7 @@ export const ATOMO_MODE = { snap: 'bite', sun: 'sun', charge: 'charge', blow: 'b
 export function atomoAct(j, moving) {
   switch (j?.type) {
     case 'Morph': case 'AtomRoar': case 'AtomBlast': return j.act ?? (moving ? null : 'idle');
+    case 'Arena': { if (j.act) return j.act; if (moving) return null; const u = tickNow() - (j.hitAt ?? -99); return u > -7 && u < 9 ? 'snap' : u < 60 ? 'roar' : null; }   // el simulador de peleas (world/arena-kin.js)
     case 'AtomSun': case 'MutantRest': return moving ? null : 'sun';
     case 'Savage': { const T = tickNow(); return moving && !j.near ? null : j.next != null && j.next - T < 9 || T - (j.hitAt ?? -99) < 9 ? 'snap' : 'roar'; }
   }
