@@ -893,7 +893,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 - `ai/bigfoot.js`: su mente. `lairFor` elige el escondite (monte cerrado y lejos de las casas) y `M.bad` guarda los que ya no sirven porque lo vieron ahí de día. `bigfootSystem` cuenta quién lo ve y deja las huellas en `grid.bigSteps` (se guardan). `ai/cover.js` busca el árbol que lo tapa.
 - `world/bigfoot-sight.js`: lo que le pasa a la gente, en `brain.bigfoot`: `run`, `hide`, `spy`, `bear`, `heard`, `prints`, `told`, `mistook`. Sus tareas están en `ai/jobs/bigfoot-jobs.js`.
-- `legend: true` en su especie: no cría.
+- `world/bigfoot-visit.js`: el que aparece solo. `grid.bigVisit` dice cuándo le toca, quién es el que está y, mientras no está, lo guarda entero (`was`) con su mismo número, así vuelve él con sus recuerdos. En su mente, `eth.visit`. Lo que quien juega tiene a la vista llega de `LOOKS` (`main.js`); con la isla entera en pantalla (menos de 9 píxeles por casilla) cuenta como visto solo si ya lo encontró. `popSample` no lo cuenta, para no delatarlo. El logro sale de `met`, que solo se llama al tocarlo en el mapa.
+- `legend: true` en su especie: no cría, y `castaways.js` no le trae pareja nadando (lo mismo los mutantes).
 - **Trampa:** `render/rig.js` no puede importar un módulo que dibuje (que importe `rig-kit.js`): se hace un círculo y el juego no abre (`Cannot access 'HURTS' before initialization`). Por eso las poses están en `bigfoot-acts.js`, aparte del cuerpo.
 - Probar: `PARTE=vida|cerca|huellas|gestos|guardar node herramientas/pie-grande.mjs [semilla] [días] [carpeta]`; con `MUNDO=archivo` guarda el pueblo y no lo arma cada vez.
 

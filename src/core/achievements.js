@@ -89,6 +89,7 @@ export const LIST = [
   { id: 'majestad', group: 'secret', tier: 2, name: 'Su majestad vuela', text: 'Levantaste por el aire a quien lleva la corona', test: f => f.did.rey > 0 },
   { id: 'elefhielo', group: 'secret', tier: 1, name: 'Patas en el hielo', text: 'Dejaste un elefante en la isla de hielo', test: f => f.did.elefhielo > 0 },
   { id: 'cocopueblo', group: 'secret', tier: 1, name: 'Visita sorpresa', text: 'Soltaste un cocodrilo en el medio de un pueblo', test: f => f.did.cocopueblo > 0 },
+  { id: 'piegrande', group: 'secret', tier: 3, name: 'Yo lo vi', text: 'Encontraste y tocaste al Pie Grande que anda suelto por los bosques', test: f => f.did.piegrande > 0 },
   { id: 'otravez', group: 'secret', tier: 1, name: '¿Otra vez vos?', text: 'Levantaste cinco veces al mismo', test: f => f.did.mismo >= 5 },
   { id: 'tortugavuela', group: 'secret', tier: 1, name: 'Tortuga sin escalas', text: 'Un tornado o una explosión tuya hizo volar a una tortuga, que cayó patas arriba', test: f => f.eth.tortugaVuela > 0 },
 ];
