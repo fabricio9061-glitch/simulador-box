@@ -5,7 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=745';
+import { civicOf, isCivic } from '../data/race-town.js?v=746';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -16,7 +16,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=745';
+import { burntStage } from './cactus-fire.js?v=746';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -36,7 +36,7 @@ const tilled = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >=
 export const scarecrowAt = (grid, x, y) => hash(x, y, 71) < 0.05 && tilled(grid, x - 1, y) && tilled(grid, x + 1, y) && tilled(grid, x, y - 1) && tilled(grid, x, y + 1);
 // El ancho de las vasijas y los ladrillos guardados al pie del campamento o del almacén, en casillas (igual que render/pots.js).
 const potsWide = I => { const n = I?.pot ?? 0, r = I?.rawpot ?? 0, b = I?.brick ?? 0; return n + r + b ? Math.min(26, (b ? 10 : 0) + Math.min(4, n) * 6.5 + Math.min(3, r) * 6) / 16 : 0; };
-function tileShape(grid, x, y) {
+export function tileShape(grid, x, y) {
   if (!grid.inside(x, y)) return null;
   const i = y * grid.w + x;
   if (grid.tree[i]) return treeEll(x, y);

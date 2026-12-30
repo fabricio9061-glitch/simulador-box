@@ -6,6 +6,7 @@
 import { nearestWater, drinkableNear, drink, lakeAt } from './lakes.js';
 import { groundVia } from './ground-path.js';
 import { bestMemory, dangerAt } from '../ai/mind.js';
+import { cruise } from './bite.js';
 import { dareFor } from '../ai/dare.js';
 import { mindOfC } from './critter-mind.js';
 
@@ -117,7 +118,7 @@ export function drinkStep(grid, rng, o, tick, env) {
       const dd = Math.hypot(d.x - o.x, d.y - o.y) || 1, nx = o.x + (d.x - o.x) / dd * 0.5, ny = o.y + (d.y - o.y) / dd * 0.5;
       if (dd > 1.3 && !grid.terrainPassable(Math.floor(nx), Math.floor(ny))) { o.dkNo = tick + 600; end(o); return true; }
     }
-    if (move3(o, d.x, d.y, T.fly ? z : 0, T.v) || d.t > 3000) {
+    if ((T.fly && !T.skim ? cruise(o, d.x, d.y, z, T.v, move3) : move3(o, d.x, d.y, T.fly ? z : 0, T.v)) || d.t > 3000) {
       if (d.t > 3000) { o.dkNo = tick + 600; end(o); return true; }
       d.ph = 'sip'; d.t = 0; o.s = T.sip;
       o.face = d.wx + 0.5 >= o.x ? 1 : -1;
@@ -137,7 +138,7 @@ export function drinkStep(grid, rng, o, tick, env) {
     return true;
   }
   if (d.ph === 'back') {                                                 // vuelve a la rama, al nido o al cielo de donde vino
-    if (move3(o, d.sx, d.sy, d.sz, T.v) || d.t > 6000) end(o, true);
+    if ((T.skim ? move3(o, d.sx, d.sy, d.sz, T.v) : cruise(o, d.sx, d.sy, d.sz, T.v, move3)) || d.t > 6000) end(o, true);
     return true;
   }
   end(o); return true;

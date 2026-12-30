@@ -49,10 +49,17 @@ export function toNest(grid, o, then) {                                  // ¿ti
   o.s = 'bring'; o.then = then; o.t = 0;
   return true;
 }
+// Un viaje largo se hace por lo alto: antes iban en línea recta de un punto bajo a otro, rozando el suelo y el agua como si caminaran por arriba.
+export function cruise(o, tx, ty, tz, v, fly3) {
+  const d = Math.hypot(tx - o.x, ty - o.y); if (d < 3) return fly3(o, tx, ty, tz, v);
+  const high = Math.max(tz, Math.min(2.6, 0.6 + d * 0.35)), k = Math.min(1, 1.2 / d);
+  fly3(o, o.x + (tx - o.x) * k, o.y + (ty - o.y) * k, (o.z ?? 0) < high - 0.2 ? (o.z ?? 0) + 0.7 : Math.max(high, (o.z ?? 0) - 0.3), v);
+  return false;
+}
 export function bringStep(grid, o, at, fly3, feed, v, all = false) {     // devuelve true mientras va volando
   if (o.s !== 'bring') return false;
   const kids = nestlings(grid, o);
-  if (kids.length && !fly3(o, at[0] - 0.22, at[1] + 0.02, at[2], v)) return true;
+  if (kids.length && !cruise(o, at[0] - 0.22, at[1] + 0.02, at[2], v, fly3)) return true;
   o.face = 1;
   if (all) for (const c of kids) feed(c, o.kidMeal);
   else if (kids.length) feed(kids.reduce((a, c) => ((c.vf ?? 1) < (a.vf ?? 1) ? c : a)), o.kidMeal);

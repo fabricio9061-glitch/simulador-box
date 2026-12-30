@@ -10,7 +10,7 @@
 //   águila se tira en picada con las alas cerradas; posados miran alrededor, se esponjan y desgarran la presa;
 // · la golondrina bate rapidísimo y planea de a ratos; el murciélago aletea a los tumbos.
 import { DUCK2, female2, OWL2, EAGLE2, SWALLOW2, VULTURE2, BAT2, DUCKLING2 } from './critter-art.js';
-import { C, PI, clamp, frac, q, R, px, line, chain, stamp, warp, tilt, tri, bake, now, blink, foot, stepOn, flap } from './rig-kit.js?v=745';
+import { C, PI, clamp, frac, q, R, px, line, chain, stamp, warp, tilt, tri, bake, now, blink, foot, stepOn, flap } from './rig-kit.js?v=746';
 
 const sgn = v => (v > 0 ? 1 : v < 0 ? -1 : 0);
 // El rumbo de vuelo cambia: cuánto gira (para ladearse), suavizado.
@@ -133,7 +133,7 @@ export function raptorDraw(c, s, t) {
   const vul = c.k === 'vulture', perched = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
   if (!perched) {
     const turn = turning(s), bank = clamp(Math.round(turn * 1.2), -2, 2);
-    const climbing = c.s === 'climb' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
+    const climbing = c.s === 'climb' || c.s === 'grab' || c.s === 'haul' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
     const dive = !vul && c.s === 'dive';
     let lift;
     if (dive) lift = 6;                                                  // en picada: las alas cerradas para arriba

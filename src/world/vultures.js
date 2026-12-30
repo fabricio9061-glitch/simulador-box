@@ -3,7 +3,7 @@
 // ni se llenan de moscas. Si otro más fuerte está comiendo, esperan a un costado (ai/spoils.js). Al atardecer vuelven al
 // risco. Crían un solo pichón por año y pueden pasar varios días sin comer, pero sin cadáveres se mueren de hambre.
 import { onesOf } from './kinds.js';
-import { mouthTo, meatAt, toNest, bringStep } from './bite.js';
+import { mouthTo, meatAt, toNest, bringStep, cruise } from './bite.js';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { clamp, fly3 } from './critters.js';
@@ -13,6 +13,7 @@ import { decide } from '../ai/critter-brain.js';
 import { seenFromSky } from '../ai/larder.js';
 import { crowdedBy } from '../ai/spoils.js';
 import { newHomeFlight } from '../ai/moving.js';
+import { canReach, carried, deepAt, dryBy, grabStart, haulStep, toFetch, wetAt } from './bird-haul.js';
 
 // Un risco para anidar: montaña (o colinas, si no hay), sin árboles ni lava ni casas cerca.
 export function cliffHome(grid, rng, near = null) {
@@ -67,6 +68,9 @@ export function vultureStep(grid, rng, o, tick, env) {
   if (broodStep(o, cliffPerch(grid, o.home), cliffPerch(grid, o.home, true), fly3, 'nest')) { o.sun = false; return; }   // echada sobre los huevos
   if (bringStep(grid, o, cliffPerch(grid, o.home), fly3, fed, 0.12, true)) return;   // con el buche lleno, al nido
   if (tick % 100 === 23 && !o.young && !o.eggs && !hasNestlings(grid, o)) newHomeFlight(grid, rng, o, tick, (x, y) => cliffHome(grid, rng, [x, y]), 45, 'buitreSeMuda');   // muchos días sin carroña: a otro risco (ai/moving.js)
+  const got = haulStep(grid, w, o, tick, fly3, 0.1);                     // sacando del agua lo que encontró (bird-haul.js)
+  if (got === 'run') return;
+  if (got) o.s = got === 'there' ? 'eat' : 'climb';
   const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
   o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
   if (o.s === 'nest') {
@@ -76,12 +80,19 @@ export function vultureStep(grid, rng, o, tick, env) {
   }
   if (!day && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); o.carc = null; }
   switch (o.s) {
-    case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.09)) { o.s = 'nest'; o.face = o.sex === 'F' ? -1 : 1; } return;
+    case 'home': if (cruise(o, o.tx, o.ty, o.tz, 0.09, fly3)) { o.s = 'nest'; o.face = o.sex === 'F' ? -1 : 1; } return;
     case 'climb': if (fly3(o, o.x, o.y, 4.6, 0.05)) { o.s = 'soar'; o.cx = o.x; o.cy = o.y; o.t = 100; } return;
     case 'down': {
       const c = carcassOf(w, o.carc);
       if (!c) { o.s = 'climb'; o.carc = null; return; }
       const f = meatAt(w, o.carc);
+      if (carried(grid, c.car)) { fly3(o, f.x + o.side * 1.5, f.y, 2, 0.1); return; }   // otro lo va llevando a la orilla: lo sigue desde arriba
+      if (!canReach(grid, w, 'vulture', o.carc)) { o.s = 'climb'; o.carc = null; return; }
+      if (wetAt(grid, f.x, f.y)) {                                       // está en el agua: no se posa ahí
+        if (crowdedBy(w, o, o.carc)) { o.s = 'wait'; return; }
+        if (toFetch(grid, w, 'vulture', o.carc)) { grabStart(o, o.carc); return; }
+        if (deepAt(grid, f.x + o.side * 0.9, f.y)) o.side = -o.side;     // lo grande, en el agua baja: del lado de la orilla
+      }
       if (fly3(o, f.x + o.side * 0.9, f.y + 0.05, 0, 0.1)) { o.s = 'eat'; o.face = c.x >= o.x ? 1 : -1; }
       return;
     }
@@ -89,10 +100,20 @@ export function vultureStep(grid, rng, o, tick, env) {
       const c = carcassOf(w, o.carc);
       if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
       const f = meatAt(w, o.carc);
-      if (o.s === 'eat' && !mouthTo(o, f, 0.03)) return;                  // se acerca a los saltitos hasta tener la carne en el pico
+      if (carried(grid, c.car)) { o.s = 'down'; return; }
+      if (o.s === 'eat' && wetAt(grid, f.x, f.y)) {
+        if (toFetch(grid, w, 'vulture', o.carc)) { grabStart(o, o.carc); return; }
+        if (!canReach(grid, w, 'vulture', o.carc)) { o.carc = null; o.s = 'climb'; return; }
+      }
+      if (o.s === 'eat' && !mouthTo(o, f, 0.03, (x, y) => !deepAt(grid, x, y))) return;                  // se acerca a los saltitos hasta tener la carne en el pico
       if (o.s === 'wait') {                                               // cada uno en su lugar de la ronda, a los saltitos
-        const far = Math.hypot(o.x - c.x, o.y - c.y), u = o.ph % 1;
-        if (o.hop || far < 2 || far > 3.6) { o.hop = !fly3(o, c.x + (o.side || 1) * (2.3 + u * 0.8), c.y + 0.35 + (o.ph * 7 % 1 - 0.5) * 2, 0, 0.05); return; }
+        const far = Math.hypot(o.x - c.x, o.y - c.y), u = o.ph % 1, wx = c.x + (o.side || 1) * (2.3 + u * 0.8), wy = c.y + 0.35 + (o.ph * 7 % 1 - 0.5) * 2;
+        if (o.shore || wetAt(grid, o.x, o.y) || wetAt(grid, wx, wy)) {   // su lugar cae en el agua: espera parado en la orilla
+          if (o.shore?.e !== o.carc || Math.hypot(o.shore.cx - c.x, o.shore.cy - c.y) > 1.5) { const at = dryBy(grid, c.x, c.y, 9, 0.2 + u); o.shore = at ? { e: o.carc, at, cx: c.x, cy: c.y } : null; }
+          if (!o.shore) { o.carc = null; o.s = 'climb'; return; }
+          const [sx, sy] = o.shore.at, d = Math.hypot(sx - o.x, sy - o.y);
+          if (d > 0.05) { fly3(o, sx, sy, d > 0.6 ? 0.6 : 0, d > 0.6 ? 0.08 : 0.05); return; }
+        } else if (o.hop || far < 2 || far > 3.6) { o.hop = !fly3(o, c.x + (o.side || 1) * (2.3 + u * 0.8), c.y + 0.35 + (o.ph * 7 % 1 - 0.5) * 2, 0, 0.05); return; }
         o.face = c.x >= o.x ? 1 : -1;
       }
       if (tick % 20) return;
@@ -100,7 +121,7 @@ export function vultureStep(grid, rng, o, tick, env) {
         if (o.s === 'eat') { o.s = 'wait'; o.side = o.x < c.x ? -1 : 1; }
         return;
       }
-      if (o.s === 'wait') { o.s = 'eat'; return; }
+      if (o.s === 'wait') { o.shore = null; o.s = wetAt(grid, f.x, f.y) || Math.hypot(f.x - o.x, f.y - o.y) > 4 ? 'down' : 'eat'; return; }
       c.car.meat = Math.max(0, c.car.meat - 0.25); fed(o, 0.07); if (hasNestlings(grid, o)) o.kidMeal = Math.min(0.8, (o.kidMeal ?? 0) + 0.05);
       if ((o.vf ?? 0) >= 0.97) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; }
       return;
@@ -132,18 +153,18 @@ function findCarcass(w, grid, o) {
   let best = null, bs = Infinity;                                      // desde tan alto ven muy lejos
   for (const e of w.query('Carcass', 'Position')) {
     const meat = w.get(e, 'Carcass').meat;
-    if (meat < 1.5 || !seenFromSky(w.get(e, 'Carcass'))) continue;   // tapada con tierra o ramas: desde arriba no la ven (ai/larder.js)
+    if (meat < 1.5 || !seenFromSky(w.get(e, 'Carcass')) || !canReach(grid, w, 'vulture', e)) continue;   // tapada con tierra o ramas: desde arriba no la ven (ai/larder.js)
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - o.x, p.y - o.y), big = Math.sqrt(Math.min(meat, 400) / 8);   // un animal grande (una ballena) se ve y se huele de mucho más lejos
     if (d > 90 * Math.max(1, big * 0.35)) continue;
     const s = d / Math.max(1, big);                                    // y vale el viaje: va al grande aunque haya uno chico más cerca
     if (s < bs) { bs = s; best = e; }
   }
   if (best != null) return best;
-  for (const v of onesOf(grid, 'vulture')) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
+  for (const v of onesOf(grid, 'vulture')) if (v.k === 'vulture' && v !== o && (v.s === 'eat' || v.s === 'down' || v.s === 'wait' || v.s === 'haul') && v.carc != null && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.carc;
   for (const v of onesOf(grid, 'eagle')) if (v.k === 'eagle' && !v.gone && v.s === 'eat' && v.meal != null && (w.get(v.meal, 'Carcass')?.meat ?? 0) > 1.5 && Math.hypot(v.x - o.x, v.y - o.y) < 70) return v.meal;   // también miran a las águilas: donde una bajó a comer, hay carne
   return null;
 }
 export const VULTURE_DOING = {
   nest: 'posado en su risco', soar: 'planeando muy alto en círculos, buscando cadáveres', climb: 'subiendo en círculos', home: 'volviendo al risco',
-  down: '¡bajando a un cadáver!', eat: 'comiendo carroña', wait: 'esperando a un costado que el más fuerte termine de comer',
+  down: '¡bajando a un cadáver!', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando en el pico, hasta la orilla, lo que sacó del agua', eat: 'comiendo carroña', wait: 'esperando a un costado que el más fuerte termine de comer',
 };
