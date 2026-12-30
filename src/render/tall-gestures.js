@@ -1,14 +1,14 @@
 // Los gestos generales (gestures.js) en los cuerpos que no son de cuatro patas: el que anda parado (el Atomosaurio, el Lobizón, el Engendro, Pie Grande), el que se para para
 // pegar (el Coloso), el que tiene una cola con la que se puede pegar (Sobek, el Atomosaurio) y el de muchas patas (Aracne). Como allá, nadie le dice a cada especie cómo se hace:
 // sale de sus medidas (anatomyOf: upright, ape, lash, many), así que un mutante nuevo con su cuerpo en beasts.js ya los sabe hacer.
-import { clamp, ease, mix } from './gestures.js?v=699';
+import { clamp, ease, mix } from './gestures.js?v=700';
 
 export const isUpright = (P, A) => A.front === 'hand' && P.legs.length === 4 && P.shX - P.hipX < P.shH * 0.32;
 export const hasLash = P => (P.tail?.n ?? 0) >= 8 && P.tail.w[0] >= P.r[0] * 1.4;
 // Qué hace cada uno. size: el otro contra él. null: que elija como los demás.
 export function pickTall(A, size, r) {
   if (A.many) return r < 0.3 ? 'bite' : r < 0.55 ? 'grab' : r < 0.78 ? 'kick' : 'shove';
-  if (A.jaws) return !A.lash ? null : r < 0.42 ? 'bite' : r < 0.68 ? 'grab' : r < 0.88 ? 'tail' : 'shove';
+  if (A.jaws) return !A.lash ? null : r < 0.4 ? 'bite' : r < 0.85 ? 'grab' : 'shove';   // el de hocico largo y cuatro patas agarra con la boca: no tiene manos
   if (A.ape) return size < 0.4 ? (r < 0.35 ? 'kick' : r < 0.7 ? 'grab' : 'bite') : null;
   if (!A.upright) return null;
   if (A.lash && r > 0.8) return 'tail';
@@ -19,7 +19,9 @@ export function pickTall(A, size, r) {
 export function tallGesture(way, S) {
   if (way === 'clinch') return clinchOf(S);
   if (way === 'tail') return tailOf(S);
+  if (way === 'grab' && (S.A.upright || S.A.ape) && S.A.arm > S.P.shH * 0.45) return grabOf(S);
   if (S.A.many) return manyOf(way, S);
+  if ((way === 'grab' || way === 'shove') && S.A.upright && S.A.arm <= S.P.shH * 0.45 && S.tall > S.P.shH * 0.35) return stubOf(way, S);
   if (way === 'kick' && (S.A.upright || S.A.ape)) return stomp(S);
   if (way === 'shove' && S.A.upright) return shoveOf(S);
   if (way === 'shove' && S.A.jaws) return snoutOf(S);
@@ -32,9 +34,9 @@ const to = (at, x, y, len) => { let vx = x - at[0], vy = y - at[1]; const l = Ma
 function stomp({ A, P, K, u, go, wind, edge, half, tall, L }) {
   const n = P.legs.findIndex(J => !J.front && J.near), low = tall < A.hind * 0.85, ape = A.ape, back = ape ? 0 : -P.shH * 0.09, y = low ? -Math.max(0.6, tall * 0.35 * (1 - go)) : -clamp(tall * 0.5, 2, P.hipH * 0.95);
   const need = clamp((low ? edge + half * 0.7 : edge) - P.legs[n].x - A.hind * (low ? 0.35 : 0.8), -K, P.shH * 0.7), up = u < -2.5 ? wind : 1 - go, dx = need * (u < -2.5 ? wind * 0.4 : Math.max(0.4, go) * (u > 0 ? go : 1));
-  const arms = J => (ape ? [P.shX + A.arm * 0.5, -P.shH * 1.15] : null);
+  const near = !ape && tall > P.shH * 0.4 && A.arm > P.shH * 0.45, arms = (J, B) => { if (ape) return [P.shX + A.arm * 0.5, -P.shH * 1.15]; if (!near) return null; const s = B.spine[3]; return to(s, edge + half * (J.near ? 0.5 : 0.9), -clamp(tall * (J.near ? 0.62 : 0.85), 2, P.shH), (J.a + J.b + J.c) * 0.97); };   // al que tiene cerca lo agarra con las manos mientras le pega con el pie; si no, las lleva adelante para no caerse
   return { ...L, gape: 0.5, strike: null, pose: { h: ape ? 1.1 : 1 + 0.02 * go, f: ape ? 1.5 : 0.98, legs: 'rear', hand: ape ? [A.arm * 0.4, A.arm * 0.3] : [A.arm * 0.45, A.arm * 0.35], dx: [dx, dx + (ape ? -P.shX * 0.9 : back)], fx: [dx * 0.8, 0], head: [A.headR * 0.55, -A.headR * 0.55], snout: 0.3, fast: true },
-    reach: B => { const top = B.legs[n].top ?? [P.hipX, -P.hipH], lift = [top[0] + A.hind * 0.42, top[1] + A.hind * 0.42], end = low ? [edge + half * 0.7, y] : [edge + 1.2 * K, y]; const f = u < -2.5 ? to(top, mix(P.legs[n].x, lift[0], wind), mix(-0.6, lift[1], wind), A.hind * 0.98) : u < 0 || go > 0.05 ? to(top, mix(u < 0 ? lift[0] : P.legs[n].x, end[0], go), mix(u < 0 ? lift[1] : -0.6, end[1], go), A.hind * 0.98) : null; if (f && low) f[2] = 0; return P.legs.map((J, i) => (i === n && f && up + go > 0.1 ? f : J.front ? arms(J) : null)); } };
+    reach: B => { const top = B.legs[n].top ?? [P.hipX, -P.hipH], lift = [top[0] + A.hind * 0.42, top[1] + A.hind * 0.42], end = low ? [edge + half * 0.7, y] : [edge + 1.2 * K, y]; const f = u < -2.5 ? to(top, mix(P.legs[n].x, lift[0], wind), mix(-0.6, lift[1], wind), A.hind * 0.98) : u < 0 || go > 0.05 ? to(top, mix(u < 0 ? lift[0] : P.legs[n].x, end[0], go), mix(u < 0 ? lift[1] : -0.6, end[1], go), A.hind * 0.98) : null; if (f && low) f[2] = 0; return P.legs.map((J, i) => (i === n && f && up + go > 0.1 ? f : J.front ? arms(J, B) : null)); } };
 }
 // El empujón del que anda parado: junta las manos al pecho y las estira, con todo el cuerpo atrás. Contra uno bajo dobla la cintura; no se pone en puntas de pie.
 function shoveOf(S) {
@@ -50,6 +52,20 @@ function clinchOf({ A, P, K, u, go, wind, edge, tall, size, L, t = 0, n = 0 }) {
   const lean = clamp(edge - P.shX - A.arm * 0.7, -(up4 ? A.long * 0.5 : K), up4 ? A.long * 0.6 : P.shH * 0.5) + (go * 1.4 - wind) * K, face = -clamp(tall * (n % 3 === 1 ? 0.55 : 0.88), 1.5, P.shH * f * 1.5);
   return { ...L, gape: 0.5 + 0.3 * go, strike: near, pose: { h: 0.96, f, legs: up4 ? 'rear' : undefined, dx: [up * 2 * K + lean * 0.45, lean], fx: [up * 5 * K + (up4 ? 0 : lean * 0.4), 0], head: [(up4 ? 1.6 : 0) * K + (up4 ? 0 : A.headR * 0.8), up4 ? -1.8 * K : -A.headR * 0.4], snout: up4 ? 0.05 : (1 - f) * 0.9, fast: true },
     reach: B => P.legs.map(J => { if (!J.front) return null; const s = B.spine[3], len = (J.a + J.b + J.c) * 0.97; if (!J.near) return to(s, edge + 1.4 * K - tug, -clamp(tall * 0.72, 1.5, P.shH * f * 1.35), len); const c = [s[0] - A.arm * (0.1 + 0.35 * wind), s[1] + A.arm * (0.35 - 0.3 * wind)]; return to(s, mix(c[0], edge + 1.2 * K, go), mix(c[1], face, go), len); }) };
+}
+// Agarra con las dos manos, a la vista: una lo toma de este lado y la otra lo rodea por atrás; lo aprieta y lo sacude. La cabeza queda arriba, lejos del otro. Al bajito se agacha a buscarlo.
+function grabOf({ A, P, K, u, go, wind, on, edge, half, tall, size, L }) {
+  const up4 = !A.upright, f = up4 ? clamp(0.95 + size * 0.5, 1.1, 1.65) : clamp(0.66 + size * 0.4, 0.7, 1), up = up4 ? Math.max(0, f - 1.05) : 0, tug = on ? Math.sin(u * 1.5) * K : 0, k = u < -2.5 ? 0 : go, wide = Math.min(half * 1.1, A.arm * 0.55);
+  const lean = clamp(edge + wide * 0.5 - P.shX - A.arm * 0.72, -K, up4 ? A.long * 0.6 : P.shH * 0.5), dx = mix(-P.shH * 0.06 * wind, lean - Math.max(0, tug) * 1.2, k);
+  return { ...L, gape: 0.35 + 0.25 * k, strike: P.legs.findIndex(J => J.front && J.near), pose: { h: mix(1, 0.94, k), f: mix(1, f, u < -2.5 ? wind * 0.4 : Math.max(0.4, k)), legs: up4 ? 'rear' : undefined, dx: [up * 2 * K + dx * 0.45, dx], fx: [up * 5 * K + (up4 ? 0 : dx * 0.4), 0], head: [(up4 ? 1.2 : 0) * K + A.headR * 0.4, up4 ? -2.2 * K : -A.headR * 0.75], snout: up4 ? 0.1 : (1 - f) * 0.8, fast: true },
+    reach: B => P.legs.map(J => { if (!J.front) return null; const s = B.spine[3], len = (J.a + J.b + J.c) * 0.97, open = [s[0] + A.arm * (J.near ? 0.55 : 0.7), s[1] - A.arm * (J.near ? 0.05 : 0.35)], hold = J.near ? [edge + wide * 0.7 - tug, -clamp(tall * 0.45, 1.5, P.shH * f)] : [edge + wide * 1.5 - tug, -clamp(tall * 0.8, 1.5, P.shH * f * 1.25)]; return to(s, mix(open[0], hold[0], k), mix(open[1], hold[1], k), len); }) };
+}
+// El de brazos cortos (el Atomosaurio) contra uno que le llega al pecho: se agacha hasta que las manos lo alcanzan, con la cabeza levantada para que se vean. Agarrando lo aprieta y tironea; empujando estira los brazos y hace fuerza con las piernas.
+function stubOf(way, { A, P, K, u, go, wind, on, edge, tall, L }) {
+  const grab = way === 'grab', k = u < -2.5 ? 0 : go, y = -clamp(tall * 0.72, 2, P.shH), f = clamp((-y + A.arm * 0.35) / P.shH, 0.42, 1), pull = on ? Math.sin(u * (grab ? 1.5 : 1.1)) * K : 0;
+  const lean = clamp(edge - P.shX - A.arm * (grab ? 0.45 : 0.7) + (grab ? -Math.max(0, pull) : pull * 0.6), -K, P.shH * 0.85), dx = mix(-P.shH * 0.08 * wind, lean, k);
+  return { ...L, gape: grab ? 0.5 : 0.25, strike: P.legs.findIndex(J => J.front && J.near), pose: { h: mix(1, 0.86, k), f: mix(1 + 0.03 * wind, f, k), dx: [dx * 0.55, dx], fx: [dx * 0.5, 0], head: [mix(2 * K, 2.2 * K, k), mix(-2 * K, -P.neckR - 3.4 * K, k)], snout: mix(0, 0.18, k), hand: [A.arm * 0.5, A.arm * 0.4], fast: true },
+    reach: B => (k < 0.1 ? null : P.legs.map(J => { if (!J.front) return null; const s = B.spine[3], len = (J.a + J.b + J.c) * 0.99; return to(s, mix(s[0] + A.arm * 0.5, edge + (grab ? (J.near ? 2.5 : 4) : 1) * K, k), mix(s[1] + A.arm * 0.4, y * (J.near ? 0.8 : 1.12), k), len); })) };
 }
 // El de brazos cortitos (el Atomosaurio) no llega con las manos: baja la cabeza y empuja con la frente y el cuello, haciendo fuerza con las piernas.
 function ramOf({ A, P, K, u, go, wind, on, edge, tall, L }) {

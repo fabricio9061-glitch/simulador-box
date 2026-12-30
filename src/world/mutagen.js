@@ -9,13 +9,13 @@ import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { traitsOf } from '../data/atomo.js?v=699';
+import { traitsOf } from '../data/atomo.js?v=700';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=699';
-import { afloatNow, leaveTown } from './person-mutant.js?v=699';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=700';
+import { afloatNow, leaveTown } from './person-mutant.js?v=700';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 const SAME = new Set(['octopus', 'bat']);                                  // los que mutan sin dejar de ser una criatura chica (swell): el del mar y el que vuela
