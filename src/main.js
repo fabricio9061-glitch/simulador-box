@@ -275,7 +275,7 @@ import { drawSun } from './render/sun.js?v=664';
 import { startWave } from './world/wave.js';
 import { waveTick } from './world/wave-hits.js';
 import { waveMinds, waveThought } from './world/wave-mind.js';
-import { callShip, shipAt, shipHit, shipInfo, shipTick } from './world/mothership.js?v=664';
+import { callShip, shipAt, shipGone, shipHit, shipInfo, shipTick } from './world/mothership.js?v=664';
 import { jump } from './world/ship-crew.js?v=664';
 import { WRECK_DAYS, rot as rotWrecks, wreckAge, wreckAt } from './world/ship-harm.js?v=664';
 import { shipThought } from './world/mothership-mind.js?v=664';
@@ -937,6 +937,7 @@ function* worldStep() {
   yield* parts(aiSystem, sim);
   yield LAST;
   movementSystem(world, grid, tick); keepApart(world, grid, tick); overboard(world, grid, tick); ecsSwim(world, grid, tick); ecsOut(world, grid, tick);
+  if (grid.naveLog?.aboard) shipGone(world, grid);
   if (grid.nave) { const n = shipTick(world, grid, rng, tick); for (const t of n?.news ?? []) note(t); for (const d of n?.downs ?? []) { feats.did(d.kind === 'madre' ? 'navecae' : 'platocae'); if (d.by != null) feats.did('naveflecha'); lookFeats(); } if (n?.crew) crewDown(n.crew, tick, n.more); }   // la nave nodriza (world/mothership.js)
   rotWrecks(grid, tick);
   airTick(world, grid, rng, tick, held?.up ? held.o : null);     // los que están en el aire: en la mano, en un tornado, en la luz de la nave o cayendo
@@ -3480,9 +3481,9 @@ function thingCard(t) {
       tiles: [res('hp', 'Casco', I.hp, I.hp > 0.6 ? '#8fd45f' : I.hp > 0.3 ? '#f2c94c' : '#e8785a', null, 'cuánto aguanta todavía. Si llega a cero, se cae.'), res('pals', 'Adentro', null, '#8fd0ee', I.aboard.length, 'a cuántos tiene en este momento.'), res('watch', 'Conoce', null, '#f2c94c', names.reduce((n, q) => n + q[1], 0), 'a cuántos estudió desde que viene a este mundo.')],
       secs: [sec('piensa', 'Qué piensa', `«${I.say}»`, `<p class="say">«${I.say}»</p>`),
         sec('adentro', 'A quién tiene', I.aboard.length ? I.aboard.map(who).join(', ') : 'A nadie por ahora', I.aboard.map(q => row('self', who(q))).join('') || row('info', 'A nadie por ahora')),
-        sec('caracter', I.big ? 'Cómo es quien la maneja' : 'Cómo es su piloto', m.careful < 0.4 ? 'Se distrae: a veces los deja en otro lado' : 'Los devuelve donde estaban', pole('Miedoso', 'Valiente', m.bold, '#e8a45a') + pole('Apurado', 'Curioso', m.curious, '#8fd45f') + pole('Distraído', 'Cuidadoso', m.careful, '#7ac0d0')),
+        sec('caracter', I.big ? 'Cómo es quien la maneja' : 'Cómo es su piloto', m.careful < 0.4 ? 'No le importa que lo vean' : 'Prefiere que no haya testigos', pole('Miedoso', 'Valiente', m.bold, '#e8a45a') + pole('Apurado', 'Curioso', m.curious, '#8fd45f') + pole('Distraído', 'Cuidadoso', m.careful, '#7ac0d0')),
         sec('historia', 'Historia', L.visits === 1 ? 'Es la primera vez que viene' : `Vino ${L.visits} veces`, names.length ? names.slice(0, 8).map(([k, n]) => row('scroll', `${cap(SPECIES_NAMES.find(q => q[0] === k)?.[1] ?? 'animal')}: ${n}`)).join('') : row('scroll', 'Todavía no estudió a nadie'))],
-      body: '<p>Baja solo cuando la llamás. Busca a los que andan solos, los sube por la luz, los estudia un rato y los devuelve.</p><p>Son los mismos cuatro pilotos, y se acuerdan de lo que ya vieron. Los rayos, las bombas, los meteoritos y las flechas de la gente le rompen el casco: suelta a los que tiene, y si se rompe del todo, se cae. Los aliens que iban adentro saltan antes del choque y se quedan a vivir en la isla.</p>' };
+      body: '<p>Baja solo cuando la llamás. Busca a los que andan solos, los sube por la luz, los estudia un rato y se los queda. Cuando se va, no vuelven más.</p><p>Son los mismos cuatro pilotos, y se acuerdan de lo que ya vieron. Los rayos, las bombas, los meteoritos y las flechas de la gente le rompen el casco. Si le pega fuerte un rayo o una bomba, suelta a los que tiene, y si se rompe del todo, se cae. Los aliens que iban adentro saltan antes del choque y se quedan a vivir en la isla.</p>' };
   }
   if (t.k === 'volcano') {
     const st = { dormant: 'Dormido', rumbling: 'Retumba: se viene una erupción', erupting: '¡En erupción!' }[o.state] ?? '';

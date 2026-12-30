@@ -206,7 +206,7 @@ const TIPS = {
   move: 'Mover la cámara y elegir aldeanos, animales o edificios', raise: 'Levanta el terreno: del agua a la playa y de la llanura a la colina',
   lower: 'Hunde el terreno para hacer lagos y mar', wet: 'Más humedad: crecen pasto y bosque', dry: 'Seca el suelo: el bosque pasa a pradera y a sabana',
   hand: 'Agarrá a cualquier criatura, llevala por el aire y soltala donde quieras', bolt: 'Cae un rayo donde toques: quema, prende fuego y espanta a todos los de alrededor',
-  ship: 'Baja una nave con tres platillos. Se lleva por la luz a personas y animales, los estudia un rato y los devuelve. Tocá otro lugar para que vaya. Con rayos y bombas se cae',
+  ship: 'Baja una nave con tres platillos. Se lleva por la luz a personas y animales, y no los devuelve más. Tocá otro lugar para que vaya. Con rayos y bombas suelta a los que tiene, y se cae',
   tornado: 'Un tornado que deambula: levanta criaturas por el aire, arranca árboles y voltea lo que es de madera', rain: 'Hace llover en todo el mundo (en la tierra nevada, nevar). Usala de nuevo para despejar',
   sun: 'Lo contrario de la lluvia: despeja y trae un día de sol fuerte en todo el mundo. Bajan las lagunas, el pasto crece menos y el fuego corre más. Usalo de nuevo para que afloje',
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
