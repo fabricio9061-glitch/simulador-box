@@ -1,5 +1,6 @@
 // Prueba cómo se tratan las razas: node herramientas/razas-tratos.mjs [semilla] [días] [razas, separadas por coma] [cuántos de cada una] [carpeta de las capturas]
 // Pone un pueblo de cada raza (persona, orc, dwarf, elf, alien) alrededor del centro de una sola isla, deja pasar los días y cuenta enviados, tratos, alianzas y guerras.
+// Con CONOCIDOS=1 arrancan como pueblos que ya se conocen: dos o tres tratos hechos, y a cada par le tocó llevarse mejor o peor (opinión de -0,35 a 0,55, según la semilla).
 // Con LLENO=1 a todos les sobra lo suyo desde el primer día: así se ve en dos o tres días lo que de otra forma tarda. Al final guarda y abre, y compara.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv, semilla = +(A[2] ?? 2026), dias = +(A[3] ?? 3), razas = (A[4] ?? 'persona,orc,dwarf,elf').split(','), cuantos = +(A[5] ?? 6), salida = A[6] ?? '/tmp/tratos', lleno = !!process.env.LLENO;
@@ -29,6 +30,10 @@ const puestos = await pag.evaluate(([razas, n, lleno]) => {
     state: () => A.towns().map(v => `${A.n(v)} (${v.race ?? 'gente'}) ${A.folk(v).length} hab.: ` + A.towns().filter(u => u !== v).map(u => { const r = v.relations?.[u.id ?? 0]; return `${A.n(u)} ${r ? `${r.state}${r.met ? '' : ' (sin conocerse)'} ${r.opinion.toFixed(2)} trueques ${r.trades ?? 0}` : '-'}`; }).join(' · ')) };
   return at;
 }, [razas, cuantos, lleno]);
+if (process.env.CONOCIDOS) { console.log('se conocen:', await pag.evaluate(async seed => {
+  for (let i = 0; i < 40 && A.towns().length < 2; i++) A.run(50); let h = seed; const r = () => ((h = (h * 48271) % 2147483647) / 2147483647), L = A.towns(), t = __sb.clock.tick, out = []; for (let i = 0; i < 9; i++) r();
+  L.forEach((a, i) => L.slice(i + 1).forEach(b => { const op = +(-0.35 + 0.9 * r()).toFixed(2), n = 1 + Math.floor(r() * 3); for (const [v, u] of [[a, b], [b, a]]) (v.relations ??= {})[u.id ?? 0] = { opinion: op, state: 'neutral', since: t, met: t - 3 * 3600, trades: op < 0 ? 0 : n, ...(op < -0.1 && { taken: { wood: 2 + n } }) }; out.push(`${A.n(a)}-${A.n(b)} ${op}`); })); return out.join(' · ');
+}, semilla)); }
 console.log('dónde:', JSON.stringify(puestos));
 const foto = async (n, x, y, z = 5) => { await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(900); await pag.screenshot({ path: path.join(salida, n + '.png') }); };
 const vio = {}; const leidos = new Set();
@@ -36,8 +41,9 @@ for (let k = 0; k < dias * 72; k++) {
   await pag.evaluate(() => A.run(50));
   for (const E of await pag.evaluate(() => A.envoys())) { const q = E.phase === 'talk' && E.talk != null ? 'habla' : E.phase === 'go' ? 'va' : null; if (q && (vio[q + E.what] = (vio[q + E.what] ?? 0) + 1) === 1) await foto(`${q}-${E.what}`, E.x, E.y, 6); }
   if (k % (process.env.DETALLE ? 9 : 36) === 0) console.log(`--- día ${await pag.evaluate(() => `${__sb.clock.day} ${__sb.clock.hour.toFixed(1)}`)}\n` + (await pag.evaluate(() => A.state())).join('\n') + (process.env.DETALLE ? '\n  ' + (await pag.evaluate(() => A.towns().map(v => `${A.n(v)} guía ${v.head ?? v.leader ?? '-'} ${JSON.stringify(v.views ?? {})} ` + A.envoys().filter(E => (A.w.get(E.e, 'Home').village ?? 0) === (v.id ?? 0)).map(E => `${E.what}/${E.phase} ${E.x | 0},${E.y | 0} «${E.label}»`).join(' ')))).join('\n  ') : ''));
-  for (const l of await pag.evaluate(() => A.towns().flatMap(v => (v.log ?? []).map(l => `${l.day}: ${l.text}`)))) if (!leidos.has(l)) { leidos.add(l); if (/alia|enviad|conoc|comerci|cambió|salió para|guerra|paz|promet|talando|hambre|recado|mala gana|disculpa|volvió|dejó|murió|humo|atac|rindi/.test(l)) console.log('   ', l); }
+  for (const l of await pag.evaluate(() => A.towns().flatMap(v => (v.log ?? []).map(l => `${l.day}: ${l.text}`)))) if (!leidos.has(l)) { leidos.add(l); if (/alia|guerra|marcha|enviad|conoc|comerci|cambió|salió para|guerra|paz|promet|talando|hambre|recado|mala gana|disculpa|volvió|dejó|murió|humo|atac|rindi/.test(l)) console.log('   ', l); }
 }
+console.log('ganas de guerra (declara arriba de 0,62) y cómo se ven:', await pag.evaluate(() => A.towns().map(v => `${A.n(v)} ` + A.towns().filter(u => u !== v).map(u => { const r = v.relations?.[u.id ?? 0] ?? {}; return `${A.n(u)} ${r.state} op ${r.opinion?.toFixed(2)} furia ${r.fury ?? '-'} ve ${v.views?.[u.id ?? 0] ?? '-'} pidió ${r.lastAsk ?? '-'}`; }).join(' · ')).join('\n')));
 const c = puestos[0]; await foto('final', c[0], c[1], 2);
 await pag.evaluate(() => document.querySelector('[data-realm]')?.click()); for (const r of (await pag.evaluate(() => A.towns().map(v => v.id ?? 0)))) { await pag.evaluate(r => { const b = document.createElement('button'); b.dataset.realm = r; document.querySelector('#panel, .panel, main, body').append(b); b.click(); b.remove(); }, r); await pag.waitForTimeout(250); await pag.evaluate(() => document.querySelectorAll('[data-sec]').forEach(b => b.getAttribute('aria-expanded') === 'false' && b.click())); await pag.waitForTimeout(250); await pag.screenshot({ path: path.join(salida, `reino-${r}.png`) }); }
 const g = await pag.evaluate(() => { const q = () => JSON.stringify([A.state(), A.envoys().map(E => [E.e, E.what, E.phase])]), x = q(); __sb.load(__sb.snapshot()); const y = q(); if (x !== y) console.log(x, y); A.run(300); return x === y; }); ver(g, 'guardar y abrir conserva tratos y enviados');

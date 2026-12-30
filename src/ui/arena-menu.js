@@ -1,11 +1,11 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, LOTS, canFight } from '../world/arena.js?v=661';
-import { KIN } from '../world/arena-kin.js?v=661';
-import { SEAGOING } from '../world/arena-free.js?v=661';
-import { TOOLS, ROLES } from './tools.js?v=661';
-import { unitName, ownName } from './arena-hud.js?v=661';
-import { PEN } from './card.js?v=661';
-import { NAME, tidyName } from '../world/own-name.js?v=661';
+import { SIDES, PLACES, PEOPLE, LOTS, canFight } from '../world/arena.js?v=662';
+import { KIN } from '../world/arena-kin.js?v=662';
+import { SEAGOING } from '../world/arena-free.js?v=662';
+import { TOOLS, ROLES } from './tools.js?v=662';
+import { unitName, ownName } from './arena-hud.js?v=662';
+import { PEN } from './card.js?v=662';
+import { NAME, tidyName } from '../world/own-name.js?v=662';
 
 const DIGITS = 99999;                                                      // lo que entra en el casillero; tope no hay
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);

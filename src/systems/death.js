@@ -2,7 +2,7 @@ import { noteEcsDeath } from '../ai/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { whoWas } from '../world/farewell.js';
-import { lineageDeath } from '../world/lineage.js?v=661';
+import { lineageDeath } from '../world/lineage.js?v=662';
 import { soulOf, LOSES } from '../world/soul.js';
 import { burntBody } from '../world/sear.js';
 import { lifeStage } from '../entities/spawn.js';

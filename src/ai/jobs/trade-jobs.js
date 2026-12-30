@@ -12,27 +12,28 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=661';
+import { temperOf } from '../../world/society.js?v=662';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=661';
-import { riding, fallIn } from '../../world/shark-boat.js?v=661';
+import { settle } from '../../world/umiak.js?v=662';
+import { mendLater } from '../../world/envoy-boat.js?v=662';
+import { riding, fallIn } from '../../world/shark-boat.js?v=662';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=661';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=661';
-import { arrive } from '../../world/refuge.js?v=661';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=662';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=662';
+import { arrive } from '../../world/refuge.js?v=662';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 const goTo = (ctx, e, [tx, ty], opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 20000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ?? null;
-export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade; return !!T?.sea && w.get(e, 'Brain').canoe === T.sea.ship; };
+export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade ?? w.get(e, 'Brain')?.envoy; return !!T?.sea && w.get(e, 'Brain').canoe === T.sea.ship; };
 
 // ---- las ganas ----
 // Lo que puede sacarlo del viaje: lo que le pasa al cuerpo, un peligro o alguien que está en apuros ahí mismo. Y si se quedó sin comida, buscarla por el camino.
@@ -70,9 +71,9 @@ function findHost(ctx, e, u, skip = {}) {
 // Quién regatea mejor: el que ya sabe, el que manda con mano dura; el generoso afloja.
 const pull = (w, e) => skill(w, e, 'trade') * 0.2 + ({ tirano: 0.08, generoso: -0.08 }[temperOf(w, e)] ?? 0);
 
-const sail = (ctx, T, to) => { const { w, grid } = ctx, bt = w.get(T.sea.ship, 'Boat'), q = w.get(T.sea.ship, 'Position'), at = [Math.floor(q.x), Math.floor(q.y)]; bt.path = at[0] === to[0] && at[1] === to[1] ? [] : seaRoute(grid, at, to, bt.kind) ?? []; return bt.path.length > 0 || (at[0] === to[0] && at[1] === to[1]); };
+export const sail = (ctx, T, to) => { const { w, grid } = ctx, bt = w.get(T.sea.ship, 'Boat'), q = w.get(T.sea.ship, 'Position'), at = [Math.floor(q.x), Math.floor(q.y)]; bt.path = at[0] === to[0] && at[1] === to[1] ? [] : seaRoute(grid, at, to, bt.kind) ?? []; return bt.path.length > 0 || (at[0] === to[0] && at[1] === to[1]); };
 
-const footOf = (w, bt) => (w.has(bt.dock, 'Position') ? tileOf(w.get(bt.dock, 'Position')) : bt.home);   // el muelle; si se lo llevó algo, el lugar donde amarraba
+export const footOf = (w, bt) => (w.has(bt.dock, 'Position') ? tileOf(w.get(bt.dock, 'Position')) : bt.home);   // el muelle; si se lo llevó algo, el lugar donde amarraba
 
 export const TRADE_JOBS = {
   Caravan: {
@@ -207,7 +208,7 @@ export const TRADE_JOBS = {
         if (bt.path.length) return 'RUNNING';
         const back = T.phase === 'sailback', land = back ? (skin ? bt.land : footOf(w, bt)) : T.sea.land;
         const off = () => {
-          br.canoe = null; if (skin) { settle(w, T.sea.ship, land); bt.at = back ? null : land; bt.atSea = back ? null : T.sea.water; if (back) bt.out = null; }
+          br.canoe = null; if (skin) { settle(w, T.sea.ship, land); bt.at = back ? null : land; bt.atSea = back ? null : T.sea.water; if (back) { bt.out = null; mendLater(bt); } }
           else if (back) { bt.out = null; q.x = bt.home[0] + 0.5; q.y = bt.home[1] + 0.5; }
           const s = step1(grid, land, back ? bt.home : T.sea.water); p.x = s[0] + 0.5; p.y = s[1] + 0.5; burst(p.x, p.y, 'splash', rng); if (!grid.passable(...s)) m.swim = 1;
           for (const o of T.move ? crewWith(w, e) : []) { const O = w.get(o, 'Brain'), z = w.get(o, 'Position'); if (O.canoe !== T.sea.ship) continue; O.canoe = null; O.trade.lead = undefined; O.trade.sea = null; O.trade.left = tick; O.trade.phase = back ? 'back' : 'visit'; O.job = null; O.nextThink = tick; z.x = p.x; z.y = p.y; if (m.swim) w.get(o, 'Mover').swim = 1; }   // bajan todos
@@ -320,4 +321,4 @@ export const TRADE_JOBS = {
 // Los que se mudan en el barco que lleva e.
 const crewWith = (w, e) => [...w.query('Person', 'Brain', 'Health')].filter(o => w.get(o, 'Brain').trade?.lead === e && !w.has(o, 'Carcass')).sort((a, b) => a - b);
 // El primer lugar firme al bajar del barco.
-function step1(grid, [x, y], [wx, wy]) { const dx = Math.sign(x - wx), dy = Math.sign(y - wy); for (const [a, b] of [[0, 0], [dx, dy], [dy, dx], [-dy, -dx]]) if (grid.passable(x + a, y + b)) return [x + a, y + b]; return [x, y]; }
+export function step1(grid, [x, y], [wx, wy]) { const dx = Math.sign(x - wx), dy = Math.sign(y - wy); for (const [a, b] of [[0, 0], [dx, dy], [dy, dx], [-dy, -dx]]) if (grid.passable(x + a, y + b)) return [x + a, y + b]; return [x, y]; }
