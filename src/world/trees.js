@@ -99,6 +99,7 @@ export function cutTree(grid, i, tick, days = REGROW_DAYS) {
 // Cada medio día: los árboles talados vuelven a crecer si la casilla sigue libre.
 export function treeSystem(grid, tick) {
   if (tick % HALF_DAY) return;
+  reseed(grid, tick);
   for (let i = 0; i < grid.tree.length; i++) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
@@ -109,6 +110,30 @@ export function treeSystem(grid, tick) {
     grid.treeCutUntil[i] = 0; if (grid.snag) grid.snag[i] = 0;
     if (treeAt(grid, i) && !onShore(grid, i)) { grid.tree[i] = 1; grid.treeVersion++; }
   }
+}
+
+// ---- Lo que se llevó la crecida ---- (brook.js) grid.swept: [casilla, qué árbol había (0: el silvestre), desde cuándo está en seco].
+// El agua deja barro pelado y húmedo, que es donde mejor germinan los árboles de la orilla (USGS, «managed flood to restore riparian forests»): si hay un
+// árbol en pie cerca que tire semillas, brota uno del mismo tipo; si no hay ninguno, depende de las que haya traído el agua, y tarda mucho más.
+// Donde el agua pasa seguido, cada crecida se lleva el brote y vuelve a empezar: queda más despejado, como un cauce de verdad.
+const MUD = 1.5 * TICKS_PER_DAY, SEEDS = 7;
+export function sweep(grid, i, tick) {
+  const S = grid.swept ??= [], q = S.find(o => o[0] === i); if (q) { q[2] = tick; return; }
+  S.push([i, grid.planted[i] ?? 0, tick]);
+}
+const seedling = (grid, i) => { const W = grid.w, x = i % W, y = (i / W) | 0; return plantable(grid, x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.built?.[i] && !grid.farm?.[i] && !grid.plan?.[i] && !grid.road?.[i] && !grid.blocked?.[i] && !grid.ore?.[i] && !grid.herb?.[i] && !grid.herb?.[i - W] && !(grid.pen?.[i] >= 0) && !hidesHome(grid, i); };
+function reseed(grid, tick) {
+  const S = grid.swept; if (!S?.length) return; const W = grid.w;
+  grid.swept = S.filter(o => {
+    const [i, kind, dry] = o; if (grid.brook?.[i]) { o[2] = tick; return true; }
+    if (grid.tree[i] || grid.treeCutUntil[i] || grid.built?.[i] || grid.road?.[i]) return false;   // ya hay otra cosa: no espera más
+    if (tick - dry < MUD) return true;
+    let near = 0; const x = i % W, y = (i / W) | 0; for (let b = -SEEDS; b <= SEEDS && !near; b++) for (let a = -SEEDS; a <= SEEDS; a++) if (grid.inside(x + a, y + b) && grid.tree[i + a + b * W]) { near = 1; break; }
+    if (hash(i, Math.floor(tick / HALF_DAY), 947) > (near ? 0.25 : 0.03) || !seedling(grid, i)) return true;
+    grid.planted[i] = kind; grid.cleared[i] = 0; if (!treeAt(grid, i)) { grid.cleared[i] = 1; grid.planted[i] = 0; return false; }
+    if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
+    grid.treeCutUntil[i] = tick + SAPLING_TICKS; grid.treeVersion++; (grid.eth ??= {}).brotaTrasCrecida = (grid.eth.brotaTrasCrecida ?? 0) + 1; return false;
+  });
 }
 
 // ---- Tocones en el pueblo y árboles nuevos afuera ----
