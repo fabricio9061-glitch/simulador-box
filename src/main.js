@@ -74,6 +74,7 @@ import { illOf } from './render/portrait.js?v=703';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem } from './world/goals.js';
+import { heardRows, renownCard, renownSystem, titleName, titlesOf, TITLES } from './world/renown.js?v=703';
 import { socialSystem, bondsText } from './world/social.js';
 import { teachSystem, skillsText } from './world/skills.js';
 import { hearthSystem } from './world/hearth.js';
@@ -730,6 +731,15 @@ const kidsText = n => n ? `${n} ${n === 1 ? 'cría' : 'crías'}` : 'Sin crías';
 // Cómo es: cada rasgo entre sus dos puntas, y lo que le cambió la vida.
 const CHARACTER = [['bold', 'Miedoso', 'Miedosa', 'Valiente', 'Valiente', '#e8a45a'], ['curious', 'Hogareño', 'Hogareña', 'Curioso', 'Curiosa', '#8fd45f'], ['nervous', 'Tranquilo', 'Tranquila', 'Nervioso', 'Nerviosa', '#c08ae0'], ['social', 'Solitario', 'Solitaria', 'Sociable', 'Sociable', '#7ac0d0'], ['active', 'Perezoso', 'Perezosa', 'Inquieto', 'Inquieta', '#f2c94c']];
 // Qué tan fuerte salió, contra lo normal de los suyos (world/mettle.js), y a quién venció.
+// Los títulos que se ganó, cómo lo tomaron los demás y de quién oyó hablar (world/renown.js).
+function fameSec(e, ga) {
+  const C = renownCard(world, e), H = heardRows(world, e); if (!C && !H.length) return null;
+  const lo = ga('lo', 'la'), T = C?.titles ?? [], n = (q, one, many) => q === 1 ? one : `${q} ${many}`;
+  const how = !C || !T.length ? '' : head('Cómo lo tomaron los demás') + (!C.know ? row('pals', 'Todavía no se enteró nadie: se cuenta de boca en boca') : `${C.by.admira ? row('heart', n(C.by.admira, `Una persona ${lo} admira`, `personas ${lo} admiran`)) : ''}${C.by.envidia ? row('tense', n(C.by.envidia, 'Una persona le tiene envidia', 'personas le tienen envidia')) : ''}${C.by.odio ? row('skull', n(C.by.odio, `Una persona no ${lo} perdona`, `personas no ${lo} perdonan`)) : ''}${C.by.nada ? row('pals', n(C.by.nada, 'Una persona sabe quién es, y le da igual', 'personas saben quién es, y les da igual')) : ''}${C.fear ? row('shield', n(C.fear, 'Un enemigo ya oyó de lo que hizo', 'enemigos ya oyeron de lo que hizo')) : ''}`);
+  const count = C ? `${C.win > 1 ? row('sword', `${C.win} seguidas`, 'Peleas ganadas:') : ''}${C.saves ? row('heart', `${C.saves}`, 'Personas que salvó:') : ''}` : '', icon = { admira: 'heart', envidia: 'tense', odio: 'skull', nada: 'pals' };
+  return sec('fama', T.length ? 'Su fama' : C ? 'Lo que va ganando' : 'De quién oyó hablar', T.length ? few(T.map(t => t.name)) : C ? (C.win > 1 ? `${C.win} peleas ganadas seguidas` : `Salvó a ${C.saves === 1 ? 'una persona' : `${C.saves} personas`}`) : H.at(-1)[1].replace(/ \(.*/, ''),
+    T.map(t => row(t.icon, `${cap(t.did)}, el día ${t.day}${t.n > 1 ? ` (ya lo hizo ${t.n} veces)` : ''}`, `${t.name}:`)).join('') + how + count + (H.length ? (C ? head('De quién oyó hablar') : '') + H.map(([m, who, t]) => row(icon[m], who, t)).join('') : ''), T.length ? TITLES[T[0].k].icon : 'star');
+}
 function mettleSec(x, fem) {
   const m = mettleOf(world, x), H = typeof x === 'number' ? world.get(x, 'Brain') : x, won = Object.entries(H?.feat ?? {}).map(([k, n]) => `${aName(k)}${n > 1 ? ` (${n} veces)` : ''}`);
   return sec('fuerza', 'Qué tan fuerte es', mettleText(m, fem), `${gene('Fuerza', m[0])}${gene('Aguante', m[1])}${gene('Maña', m[2])}<p class="note">La raya del medio es lo normal en los suyos. La maña es saber dónde pegar: así, a veces, el más chico le gana al más grande.</p>${won.length ? head('Venció a uno más grande') + won.map(t => row('sword', cap(t))).join('') : ''}`, isStar(m) ? 'star' : 'sword');
@@ -867,6 +877,7 @@ function* worldStep() {
   yield;
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   yield;
+  if (!grid.arena) { const f = renownSystem(world, grid, village, rng, tick); if (f) { feats.did(f); lookFeats(); } }   // los títulos y la fama (world/renown.js)
   feelingsSystem(world, tick);                                  // lo que siente cada uno (world/feelings.js)
   yield;
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor
@@ -1533,6 +1544,7 @@ function personPanel(el, e) {
   const clan = R ? villageById(village, world.get(e, 'Home')?.village ?? 0) : null;
   const tags = [clan && headOf(world, clan) === e && tag(headTitle(world, clan, e), 'gold', 'star'), world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'), sol && watchName(world, e) && tag(watchName(world, e)),
     world.has(e, 'Pregnancy') && tag('Embarazada', 'pink'), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
+    ...titlesOf(world, e).slice(0, 2).map(k => tag(titleName(world, e, k), 'gold', cardIcon(TITLES[k].icon))),
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
@@ -1563,7 +1575,7 @@ function personPanel(el, e) {
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
-      mettleSec(e, !male),
+      fameSec(e, ga), mettleSec(e, !male),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
@@ -1807,7 +1819,7 @@ function bodyCard(e, c) {
   const W = c.who, f = c.fare, by = f?.by != null && world.has(f.by, 'Person') ? nameOf(world, f.by) : null, own = Object.entries(W.ties).filter(([o, [rel]]) => rel !== 'rival' && world.has(+o, 'Person'));
   const know = own.filter(([o]) => !world.get(+o, 'Brain')?.loss?.some(L => L.e === e)).length;
   const lo = W.fem ? 'la' : 'lo', doing = by ? { go: `${by} va a buscar el cuerpo`, wrap: `${by} ${lo} está envolviendo`, carry: `${by} ${lo} lleva a ${f.kind === 'burn' ? 'la pira' : 'enterrar'}`, dig: `${by} ${f.kind === 'burn' ? 'arma la pira' : 'cava la tumba'}`, call: `${by} espera a los que vienen a despedir${lo}`, bye: `${cap(lo)} están despidiendo` }[f.phase] : c.wrap ? 'Quedó a mitad de camino' : 'Nadie se ocupó todavía';
-  return { ...deadCard(c, W.name, portraitOf(e)), title: W.name, sub: `${W.rank === 'king' ? (W.fem ? 'Era la reina' : 'Era el rey') : W.rank === 'gov' ? 'Gobernaba el pueblo' : W.rank ? 'Mandaba en el pueblo' : 'Vivía en el pueblo'} · ${howText(c.cause, W.fem)}`, face: true, act: doing,
+  return { ...deadCard(c, W.name, portraitOf(e)), title: W.name, sub: `${W.rank === 'king' ? (W.fem ? 'Era la reina' : 'Era el rey') : W.rank === 'gov' ? 'Gobernaba el pueblo' : W.rank ? 'Mandaba en el pueblo' : 'Vivía en el pueblo'}${W.fame ? `, ${W.fame}` : ''} · ${howText(c.cause, W.fem)}`, face: true, act: doing,
     body: null, tiles: c.wrap ? null : deadCard(c, W.name, null).tiles, secs: [
       sec('ocupa', 'Quién se ocupa', by ? `${by} y ${f.kind === 'burn' ? 'una pira' : 'una tumba'}` : c.wrap ? 'Está envuelto' : 'Nadie todavía',
         `${row('self', doing)}${f?.why && by ? row('think', f.why.replace(/^./, k => k.toUpperCase()), `${by} eligió ${f.kind === 'burn' ? `quemar${lo}.` : `enterrar${lo}.`}`) : ''}${c.wrap ? row('home', 'Envuelto y cuidado, ningún animal lo toca') : row('meat', 'Si nadie se ocupa, lo encuentran los animales')}`, 'self'),
@@ -2414,7 +2426,7 @@ function reviveAt(sx, sy, touch) {
   }
   const last = d.soul.e != null && lastOfLine(stats, d.soul.e);            // no quedaba nadie vivo de su familia
   const o = revive(world, grid, village, d, clock.tick), person = o.e != null && world.has(o.e, 'Person'), name = touchedName(o);
-  feats.did('revive'); if (person && last) feats.did('ultimorama'); lookFeats();
+  feats.did('revive'); if (person && last) feats.did('ultimorama'); if (person && titlesOf(world, o.e).length) feats.did('leyenda'); lookFeats();
   if (person) note1(`${name} volvió de la muerte`);
   toast(person ? `${name} volvió de la muerte. Se acuerda de todo` : `${name}: respira otra vez. Se acuerda de todo`, 4000);
   selected = o.e ?? null; thing = o.c ? { k: 'critter', o: o.c } : null; showPanel(); chosen();

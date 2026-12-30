@@ -5,6 +5,7 @@
 //   querer que lo toque alguien a quien no soporta. Lo alza, camina despacio hasta su casa, entra y lo deja en la cama. Sin casa: la de sanación, o al lado del fuego.
 // · Borne: el que va en brazos. HurtBed: en la cama, hasta reponerse.
 // Con un peligro encima, el que lo lleva elige: apurar el paso con el otro a cuestas, o soltarlo.
+import { saved } from '../../world/renown.js?v=703';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { lifeStage } from '../../entities/spawn.js';
@@ -147,7 +148,7 @@ export const CARRY_JOBS = {
       }
       job.label = `Acuesta a ${nameOf(w, who)}`; if (--job.left > 0) return 'RUNNING';
       const bed = isBed(w, job.to, who); O.down = undefined; O.downNext = tick + 0.3 * TPD; O.mend = { hut: bed ? job.to : null, at: tick }; job.done = true;
-      thanks(ctx, who, e, `llevó en brazos a ${first(w, who)}`); feel(w, who, 'alegria', `${first(w, e)} no l${fem(w, who) ? 'a' : 'o'} dejó tirad${fem(w, who) ? 'a' : 'o'}`, tick, 500);
+      saved(w, e); thanks(ctx, who, e, `llevó en brazos a ${first(w, who)}`); feel(w, who, 'alegria', `${first(w, e)} no l${fem(w, who) ? 'a' : 'o'} dejó tirad${fem(w, who) ? 'a' : 'o'}`, tick, 500);
       const v = ctx.village; if (v) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${nameOf(w, e)} llevó en brazos a ${nameOf(w, who)}, que estaba malherid${fem(w, who) ? 'a' : 'o'}` }); if (v.log.length > 30) v.log.shift(); }
       tally(grid, 'dejaEnCama'); O.nextThink = tick; if (bed) { O.borne = null; O.inside = true; } else putDown(w, grid, e, tick);
       return 'DONE';

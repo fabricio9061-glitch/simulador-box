@@ -7,6 +7,7 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
+import { heart } from '../world/renown.js?v=703';
 import { feat, forceOf } from '../world/mettle.js?v=703';
 import { lifeStage } from '../entities/spawn.js';
 import { armedOf } from '../world/armed.js';
@@ -60,14 +61,14 @@ export function standScore(ctx, e, o) {
   const b = w.get(e, 'Brain'), guard = w.has(e, 'Soldier'), hp = w.get(e, 'Health');
   if (b.asleep && !guard || b.inside && !guard || lifeStage(w, e) === 'young' || o.FleeFire > 0 || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || hp.hp < hp.max * 0.35) return 0;
   const p = spot(w, e), m = mindOf(w, e), now = b.job?.type === 'Stand', bare = armedOf(w, e) <= 0, c = village?.center, firm = staying(village, tick) ? FIRM * (0.4 + m.bold) : 0;   // decidieron quedarse y defenderse (world/safe-place.js)
-  const near = pals(w, e, p), alone = !near.some(o => far(p, spot(w, o)) < 5);   // «nos quedamos y nos defendemos» vale entre varios: uno solo no se planta por eso
+  const near = pals(w, e, p), alone = !near.some(o => far(p, spot(w, o)) < 5), brave = 0.25 * heart(w, e, near.filter(o => far(p, spot(w, o)) < 9));   // «nos quedamos y nos defendemos» vale entre varios: uno solo no se planta por eso
   let best = 0, pick = null;
   for (const { x, v } of foes) {
     const X = byKey(w, x); if (!aliveX(w, X) || (b.unreach?.x === x && tick < b.unreach.until)) continue;
     const q = at(w, X), d = far(p, q), mine = now && b.job.foe === x;
     if (guard && c ? d > POST || (Math.hypot(q.x - c[0], q.y - c[1]) > POST && d > HELP) : d > HELP) continue;   // el guardia acude desde la otra punta del pueblo
     if (v !== e && !mine && !guard && far(p, q) > 5 && !(typeof X === 'number' && perceives(w, e, X, d, q)) && tick >= (b.alertUntil ?? 0)) continue;   // ni lo vio ni oyó el grito
-    const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard && v !== e ? DUTY : 0) + (alone ? 0 : firm) - 1.1 * fearFor(w, e, X, tick, 0) - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) - d * 0.01;
+    const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard && v !== e ? DUTY : 0) + (alone ? 0 : firm) + brave - 1.1 * fearFor(w, e, X, tick, 0) - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) - d * 0.01;
     if (want > best) { best = want; pick = { foe: x, who: v }; }
   }
   if (best < 0.5) return 0;

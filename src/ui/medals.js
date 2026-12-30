@@ -125,6 +125,7 @@ const ART = {
   platocae: () => [[wreckPic({ k: 'plato', n: 1, sd: 0 }), 24, 38]], naveflecha: () => [[ufo(), 24, 16], [who(OCHRE), 15, 42], [who(GREEN, 'F'), 33, 42]], navecae: () => [[half(wreckPic({ k: 'madre', n: 0, sd: 0 })), 24, 38]],
   mercadomano: () => [[townCanvas('market'), 24, 40], [hand(), 34, 22]],
   ola: () => [[half(landCanvas('wave')), 24, 30]], avisaola: () => [[who(BLUE), 15, 41], [half(landCanvas('wave')), 31, 34]],
+  elegido: () => [[portrait('dragon'), 32, 30, 0, 1], [who(BLUE), 14, 43], [iconCanvas('star'), 14, 13]], leyenda: () => [[tombFrame({ rite: 'bury', seed: 2 }), 33, 42], [who(OCHRE), 16, 42], [iconCanvas('crown'), 16, 15]],
   revive: () => [[tombFrame({ rite: 'bury', seed: 1 }), 24, 42], [iconCanvas('star'), 24, 20]], ultimorama: () => [[half(treeFrame('oak', 'green0', 1)), 24, 33], [who(OCHRE, 'F'), 24, 43], [iconCanvas('star'), 24, 13]], reencuentro: () => [[who(BLUE), 17, 41], [who(OCHRE, 'F'), 31, 41], [iconCanvas('heart'), 24, 17]],
   milagro: () => [[bolt(), 12, 27], [who(OCHRE, 'F'), 24, 38], [iconCanvas('star'), 36, 14]], seguidores: () => [[iconCanvas('star'), 24, 13], [who(RED), 9, 41], [who(BLUE), 39, 41], [who(OCHRE, 'F'), 24, 42]],
   envos: () => [[beast('bear'), 23, 41], [iconCanvas('heart'), 24, 15]],

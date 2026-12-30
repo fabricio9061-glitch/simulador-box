@@ -1,3 +1,4 @@
+import { cheerScores } from '../world/renown.js?v=703';
 import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
 import { carryState, carryScores } from './jobs/carry-jobs.js?v=703';
@@ -727,6 +728,7 @@ export function think(ctx, e) {
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break && !ctx.village?.evac) carryScores(ctx, e, scores);   // hay un herido tirado: ¿va a ayudarlo?
   if (ctx.w.has(e, 'Person')) saveScores(ctx, e, scores);          // hay un chico en peligro: ¿se anima a ir?
+  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) cheerScores(ctx, e, scores);   // festejar una hazaña (world/renown.js)
   struckScores(ctx, e, scores);                                   // le están pegando: primero eso (ai/struck.js)
   const current = brain.job?.type;
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;

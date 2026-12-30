@@ -28,6 +28,8 @@ const ICONS = {
   axe: ['...ii....', '..iiIn...', '.iiIInn..', '.iIIJ.n..', '..IJ.nn..', '....mn...', '...mn....', '..mn.....', '.mN......'],
   pick: ['..iiiiI..', '.iIIIIIJ.', 'iI..mn.IJ', 'I...mn..J', '....mn...', '....mn...', '....mn...', '....mN...', '....mN...'],
   scroll: ['.wwwwwss.', 'wwwwwwssS', '.wkkkksS.', '.wwwwss..', '.wkkkss..', '.wwwwss..', '.wkkkss..', 'wwwwsssS.', '.SSSSSS..'],
+  skull: ['.........', '..wwwss..', '.wwwwwss.', '.wkkwkkS.', '.wkkwkkS.', '.swwkwsS.', '..wwwsS..', '..wSwSS..', '.........'],
+  drake: ['i.....i..', '.iI..iI..', '..eeeE...', '.heeeEE..', '.eykeyEE.', 'heeeeeEEF', 'eFeFeEEEF', '.w.w.EEF.', '....EEF..'],   // cabeza de dragón
   crown: ['....y....', 'y...y...o', 'y..yyo..o', 'yy.yyo.oo', 'yyyyyoooo', 'yyeyyaooO', 'yyyyooooO', 'OOOOOOOOO', '.........'],
   info: ['..aaabb..', '.aawwbbb.', 'aaawwbbbB', 'aabbbbbbB', 'abwwwbbbB', 'abbwwbbBB', 'bbbwwbbBB', '.bwwwwBB.', '..BBBBB..'],
   plan: ['.m.......', '.mee.....', '.meeeE...', '.meeeEEE.', '.meeEEE..', '.meEE....', '.m.......', '.N.......', '.N.......'],

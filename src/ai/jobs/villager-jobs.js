@@ -1,3 +1,4 @@
+import { award } from '../../world/renown.js?v=703';
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
 import { forceOf } from '../../world/mettle.js?v=703';
 import { feel } from '../../world/feelings.js';
@@ -1839,6 +1840,7 @@ export const VILLAGER_JOBS = {
       if (job.phase === 'go') {
         mover.run = true;
         if (!arrived(ctx, e)) return 'RUNNING';
+        if (!village.raid.breach) { village.raid.breach = true; award(w, e, 'wall', { of: factionOf(job.tv).name }); }   // el primero en entrar (world/renown.js)
         const inv = w.get(e, 'Inventory'), st = w.get(job.tv.storage, 'Inventory');      // saqueo
         let got = 0;
         const cause = village.relations?.[enemy]?.cause;

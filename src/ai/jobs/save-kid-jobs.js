@@ -2,6 +2,7 @@
 // Un chico está en peligro si tiene cerca una fiera, un enemigo, el fuego, la lava o la gran ola. El grande que lo ve o lo oye gritar decide: pesa cuánto lo quiere
 // (un hijo, casi todo), su coraje, lo compañero que es y lo lejos que está, contra el miedo que le da ese peligro. Corre, lo alza y se lo lleva a upa: adentro de su casa
 // si llega antes que el peligro, y si no, lejos. El chico grita y patalea si se lo quiere llevar alguien a quien le tiene miedo.
+import { saved } from '../../world/renown.js?v=703';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { floatText } from '../../core/fx.js';
@@ -133,7 +134,7 @@ export const SAVE_KID_JOBS = {
   },
 };
 function done(ctx, e, job) {
-  const { w, tick, grid, village: v } = ctx, c = job.who, fem = w.get(c, 'Sex')?.sex === 'F'; job.done = true; tally(grid, 'salvaChico');
+  const { w, tick, grid, village: v } = ctx, c = job.who, fem = w.get(c, 'Sex')?.sex === 'F'; job.done = true; tally(grid, 'salvaChico'); saved(w, e);
   thanks(ctx, c, e, `sacó a ${first(w, c)} de un peligro`); feel(w, c, 'alegria', `${first(w, e)} l${fem ? 'a' : 'o'} salvó`, tick, 500);
   const what = { fiera: 'de una fiera', enemigo: 'de un enemigo', fuego: 'del fuego', lava: 'de la lava', ola: 'de la gran ola' }[job.D?.k] ?? 'de un peligro', mom = w.get(c, 'Family')?.mother;
   if (mom != null && mom !== e && w.has(mom, 'Brain')) thanks(ctx, mom, e, `salvó a ${first(w, c)}`);            // la madre tampoco se olvida

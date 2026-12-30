@@ -18,7 +18,7 @@ const SMALL_MAX = 1500;                                                   // los
 // Lo que cambia la historia del mundo. Lo demás queda como suceso chico.
 const BIG = [
   ['reinos', /un reino aparte|un pueblo nuevo del|Lejos de acá nace otro reino|La vida humana llegó|^¡Rebelión!|le declaró la guerra|fue a la guerra|están en guerra|firmaron la paz|firmaron una alianza|rompieron su alianza|se rindió: vuelve|perdió la guerra|^Revuelta: |se coronó|^Ya no queda nadie en|la capital del reino pasa|^Declaraste la guerra|^Firmaste la paz/],
-  ['gente', /^Brote de gripe|^La peste|^La enfermedad zombie|zombies? se|se convirtió en zombie$|volvió de la muerte$/],
+  ['gente', /^Hazaña: |^Brote de gripe|^La peste|^La enfermedad zombie|zombies? se|se convirtió en zombie$|volvió de la muerte$/],
   ['mundo', /^¡Erupción|prendió fuego|^El fuego destruyó|^La lava sepultó|^El tornado volteó|^El terremoto pasó|^La gran ola|quedó radiactiva|^Un meteorito|^La lluvia de meteoritos|^El meteorito|^La balanza/],
 ];
 // Lo de todos los días de un pueblo: metas, charlas y órdenes que todavía no son un hecho. No entra en la historia.
@@ -97,8 +97,8 @@ function watchPeople(A, w, tick, kin) {
   for (const e of gone) {
     const c = w.get(e, 'Carcass'), W = c?.who; A.died++;
     if (!W) continue;                                                     // se hizo luz con la balanza, que ya da su propia noticia
-    const how = (DIED[c.cause] ?? howText(c.cause, W.fem)).replace('viejo', W.fem ? 'vieja' : 'viejo'), name = `${titleOf(W)}${W.name}`;
-    add(A, { t: tick, k: 'gente', text: how === 'murió' ? `Murió ${name}` : `Murió ${name}: ${how}`, ...(heads(W) || (!now.size && e === gone.at(-1)) ? { big: 1 } : {}), ...at(e), ic: 'life' });
+    const how = (DIED[c.cause] ?? howText(c.cause, W.fem)).replace('viejo', W.fem ? 'vieja' : 'viejo'), name = `${titleOf(W)}${W.name}${W.fame ? `, ${W.fame}` : ''}`;
+    add(A, { t: tick, k: 'gente', text: how === 'murió' ? `Murió ${name}` : `Murió ${name}: ${how}`, ...(heads(W) || W.fame || (!now.size && e === gone.at(-1)) ? { big: 1 } : {}), ...at(e), ic: 'life' });
   }
   people.set(w, now);
   const top = CROWDS.filter(n => now.size >= n).at(-1) ?? 0;
