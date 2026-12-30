@@ -29,6 +29,7 @@ function drawTossed(ctx, grid, cam, vw, vh, now, flying) {
     if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
     if (a.tree) { drawTree(ctx, x, flying ? y : y + 2 * S, S, flying ? now * 0.35 : 1.45, !flying); continue; }
     if (a.big) { boulder(ctx, x, y, S, flying ? now : a.x1 * 7, flying); continue; }
+    if (a.small) { const X = Math.round(x / S) * S, Y = Math.round(y / S) * S; ctx.fillStyle = '#5f5d60'; ctx.fillRect(X - S, Y - S, 2 * S, 2 * S); ctx.fillStyle = '#b8b4ae'; ctx.fillRect(X - S, Y - S, S, S); continue; }   // la de un cazador: entra en la mano
     const X = Math.round(x / S) * S, Y = Math.round(y / S) * S, k = Math.floor(now / 2) % 2 && flying ? 1 : 0;
     if (!flying) { ctx.fillStyle = 'rgba(30,24,20,0.28)'; ctx.fillRect(X - 2 * S, Y + S, 5 * S, S); }
     ctx.fillStyle = '#5f5d60'; ctx.fillRect(X - (2 - k) * S, Y - S, 4 * S, (3 - k) * S); ctx.fillRect(X - S, Y - 2 * S, 2 * S, 4 * S);

@@ -8,7 +8,7 @@ import { floatText as fxText, burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
-import { hasSpear, SPEAR_USES, THROW } from '../../world/hunting.js';
+import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
 import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=752';
 import { toss, tossLands, pickUp } from '../../world/spear.js?v=752';
 import { nameOf } from '../../world/family.js';
@@ -21,7 +21,7 @@ import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, seal
 
 import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=752';
 
-const REACH = THROW.spear + 1.6;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
+const REACH = 4.2;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;

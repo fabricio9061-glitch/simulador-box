@@ -39,7 +39,7 @@ import { dropScrap } from '../pets.js?v=752';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
-import { leftOn, pickPrey, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
+import { leftOn, pickPrey, quarryOf, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
 import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -72,7 +72,9 @@ import { goForTool, toolStep } from './tool-trip.js?v=752';
 import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=752';
 import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
 import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
-import { pickUp, toss, tossLands } from '../../world/spear.js?v=752';
+import { hotNow } from '../../world/climate.js';
+import { spentOf } from '../../world/spent.js?v=752';
+import { pickUp, toss, tossLands, pelt } from '../../world/spear.js?v=752';
 import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=752';
 import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=752';
 import { offHours } from '../../world/watch.js?v=752';
@@ -474,7 +476,9 @@ export const VILLAGER_JOBS = {
         return;
       }
       const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || canShoot(w, e, store) || lancer(w, e);
-      job.prey = pickPrey(w, tick, from, center, armed, reserved(grid), 42, bar && at);
+      const again = quarryOf(w, e, tick), own = again != null && !reserved(grid).has(again) && (!bar || at(...posF(w, again)) < Infinity) && (armed || SMALL_GAME.has(w.get(again, 'Species').id));
+      if (again != null && !own) w.get(e, 'Brain').quarry = null;
+      job.prey = own ? again : pickPrey(w, tick, from, center, armed, reserved(grid), 42, bar && at);
       if (job.prey == null) { job.ok = false; if (bar?.kept >= 0) coveted(ctx, 'game', bar.kept); return; }   // hay, pero anda en tierra de otro reino y no se anima
       reserved(grid).add(job.prey);
       job.phase = !hasSpear(w, e) && !lancer(w, e) && countOf(store, 'spear') > 0 || wantsGear(w, e, store) ? 'arm' : 'track';
@@ -482,7 +486,7 @@ export const VILLAGER_JOBS = {
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, m = w.get(e, 'Mover');
-      if (!job.ok || ++job.t > 2600) return 'FAIL';
+      if (!job.ok || ++job.t > 3400) return 'FAIL';
       const P = job.prey;
       if (job.abroad?.held > tick) { m.path.length = 0; return 'RUNNING'; }   // le están reclamando (ai/jobs/claim-jobs.js)
       if (job.phase !== 'arm' && job.phase !== 'home' && P != null && w.has(P, 'Position')) {
@@ -508,33 +512,41 @@ export const VILLAGER_JOBS = {
         const pb = w.get(P, 'Brain'), fleeing = pb?.job?.type === 'Flee' || pb?.aware?.e === e;
         if (job.phase !== 'chase' && fleeing && d < 10) { job.phase = 'chase'; job.chaseT = 0; }
         if (job.phase === 'track' && d <= 9) job.phase = 'stalk';
-        if (job.phase === 'chase' && (++job.chaseT > 260 || d > 15)) {   // se le escapó
+        if (job.phase === 'chase') {
+          job.chaseT++; const mine = w.get(e, 'Brain'); mine.quarry = { e: P, at: mine.quarry?.e === P ? mine.quarry.at : tick };
+          const m2 = w.get(P, 'Mover'); if (pb && m2?.run && d < 20) { const k = spentOf(pb, tick); pb.spent = { k: Math.min(1, k + (hotNow(grid, ctx.clock?.hour ?? 12) ? 0.005 : 0.0032)), at: tick }; }   // correr en tandas la agota (systems/movement.js); al que la sigue al trote, no
+        }
+        // La que huye no se le escapa: la sigue, y si la pierde de vista va por el rastro hasta alcanzarla. La larga solo si se fue lejísimos o si ya se le va el día en eso
+        if (job.phase === 'chase' && job.chaseT > 2000) {
           practice(ctx, e, 'hunt', 0.012);
-          floatText(ex, ey - 1, 'Se escapó', '#e8d9b0');
+          w.get(e, 'Brain').quarry = null; floatText(ex, ey - 1, 'Le perdió el rastro', '#e8d9b0');
           return 'FAIL';
         }
         if (d > 48) return 'FAIL';
         const name = KILL_NAME(w, P);
         m.run = job.phase === 'chase'; m.sneak = job.phase === 'stalk';
-        job.label = job.phase === 'track' ? `Buscando ${aName(w, P)} para cazar` : job.phase === 'stalk' ? `Acechando ${aName(w, P)}` : `Persiguiendo ${THE(w, P)}`;
+        job.label = job.phase === 'track' ? `Buscando ${aName(w, P)} para cazar` : job.phase === 'stalk' ? `Acechando ${aName(w, P)}` : d > 11 ? `Siguiendo el rastro de ${THE(w, P)}` : `Persiguiendo ${THE(w, P)}`;
         job.label += abroadText(ctx, job);
         let arrow = null;                                             // la flecha que tiró: true si le dio, false si no
         if (job.shot) { arrow = shotLands(ctx, e, job, px, py); if (arrow == null) return 'RUNNING'; job.cd = tick + 16; }
-        else if (job.toss) { arrow = tossLands(ctx, e, job, P); if (arrow == null) return 'RUNNING'; job.cd = tick + 6; job.lanced = true; }   // la lanza, por el aire (world/spear.js)
+        else if (job.toss) { const rock = job.toss.stone; arrow = tossLands(ctx, e, job, P); if (arrow == null) return 'RUNNING'; job.cd = tick + (rock ? 10 : 6); job.rock = rock; job.lanced = !rock; }   // la lanza, por el aire (world/spear.js)
         else if (job.lance) {                                         // y ahora hay que ir a buscarla
           const L = job.lance; if (Math.hypot(L.x - ex, L.y - ey) < 0.8 || tick >= (job.lanceAt ??= tick + 90)) { pickUp(grid, e, job); job.lanceAt = null; job.repathAt = 0; }
           else { job.label = `Va a levantar la lanza`; m.run = true; if (tick >= (job.repathAt ?? 0)) { goTo(ctx, e, Math.floor(L.x), Math.floor(L.y), { adjacent: !grid.passable(Math.floor(L.x), Math.floor(L.y)), maxNodes: 600 }); job.repathAt = tick + 12; } return 'RUNNING'; }
         }
         job.act = null;
-        const thrown = !!job.lanced && arrow != null; job.lanced = false;
+        const thrown = !!job.lanced && arrow != null, rock = !!job.rock && arrow != null; job.lanced = job.rock = false;
         if (arrow == null && !spear && !bowReady(w, e) && !SMALL_GAME.has(w.get(P, 'Species').id)) return 'FAIL';   // se quedó sin flechas: a un animal grande no se le anima con las manos
         const bow = arrow == null && bowReady(w, e) && d > (spear ? THROW.spear : 1);   // con arco, desde lejos; ya encima, la lanza
         if (bow && d <= RANGE && tick >= (job.cd ?? 0)) { aim(ctx, e, job, px, py, rng() < bowOdds(good(luckOf(w, e), hitChance(w, P, 2, skill(w, e, 'hunt'), true, fleeing)), d)); return 'RUNNING'; }
         const arm = spear ? armKind(w, e) : 'fists', touch = armReach(w, e, P, arm) + 0.4;
-        if (arrow == null && d > touch && reach > THROW.hands && d <= reach && tick >= (job.cd ?? 0)) { toss(ctx, e, job, P, rng() < good(luckOf(w, e), hitChance(w, P, d, skill(w, e, 'hunt'), spear, fleeing))); return 'RUNNING'; }
+        const tiny = SMALL_GAME.has(w.get(P, 'Species').id);
+        if (arrow == null && tiny && !job.lands && d > touch && d <= THROW.stone && tick >= (job.cd ?? 0)) { pelt(ctx, e, job, P, rng() < good(luckOf(w, e), hitChance(w, P, d, skill(w, e, 'hunt'), true, fleeing))); return 'RUNNING'; }   // al chico, de una pedrada
+        if (arrow == null && !tiny && d > touch && reach > THROW.hands && d <= reach && tick >= (job.cd ?? 0)) { toss(ctx, e, job, P, rng() < good(luckOf(w, e), hitChance(w, P, d, skill(w, e, 'hunt'), spear, fleeing))); return 'RUNNING'; }
         let stab = null;                                              // de cerca: se le tira encima y se la clava (o lo agarra con las manos)
         if (arrow == null && (job.lands || d <= Math.max(touch, THROW.hands) && tick >= (job.cd ?? 0))) {
-          const near = engage(ctx, e, P, job, { arm, maxNodes: 300 }); if (near === 'no' && !job.lands) return 'FAIL';
+          let near = engage(ctx, e, P, job, { arm, maxNodes: 300 }); if (near === 'no' && !job.lands) return 'FAIL';
+          const hm = w.get(P, 'Mover'); if (near === 'going' && d <= touch && Math.hypot(hm?.vx ?? 0, hm?.vy ?? 0) > 0.03) near = 'there';   // la que escapa no deja que se le ponga al costado: si ya la alcanza con el brazo, le tira corriendo
           stab = blowNow(ctx, e, job, near === 'there', 0, arm); job.act = near === 'there' && arm !== 'fists' ? 'thrust' : null;
           if (!stab) return 'RUNNING';
           job.cd = tick + (spear ? 38 : 20); jolt(ctx, P, e, 0.06);
@@ -545,7 +557,7 @@ export const VILLAGER_JOBS = {
           job.tile = Math.floor(py) * grid.w + Math.floor(px);
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
           if (arrow ?? (stab === 'hit' && rng() < good(luckOf(w, e), hitChance(w, P, d, sk, spear, fleeing)))) {
-            const h = w.get(P, 'Health'), dmg = (arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || lancer(w, e))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
+            const h = w.get(P, 'Health'), dmg = (rock ? spearDamage(false) : arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || lancer(w, e))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
             h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');
             if (h.hp <= 0) {
@@ -566,8 +578,10 @@ export const VILLAGER_JOBS = {
         }
         // acercarse: a la carrera si escapa; despacio y agachado si todavía no se dio cuenta
         if (tick >= (job.repathAt ?? 0)) {
-          job.ok = goTo(ctx, e, Math.floor(px), Math.floor(py), { adjacent: true, maxNodes: 3000 });
-          job.repathAt = tick + (job.phase === 'chase' ? 10 : 20);
+          // corriendo y ya cerca le corta el paso: va a donde va a estar. Yendo al lado de donde estaba quedaba siempre dos pasos atrás, y a una gallina no la agarraba nunca
+          const pm = w.get(P, 'Mover'), k = Math.min(14, d * 5), nx = Math.floor(px + (pm?.vx ?? 0) * k), ny = Math.floor(py + (pm?.vy ?? 0) * k), cut = job.phase === 'chase' && d < 5 && grid.passable(nx, ny);
+          job.ok = cut && goTo(ctx, e, nx, ny, { maxNodes: 400 }) || goTo(ctx, e, Math.floor(px), Math.floor(py), { adjacent: true, maxNodes: 3000 });
+          job.repathAt = tick + (cut ? 5 : job.phase === 'chase' ? 10 : 20);
           if (!job.ok) return 'FAIL';
         }
         return 'RUNNING';

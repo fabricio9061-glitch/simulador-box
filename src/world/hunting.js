@@ -16,7 +16,7 @@ export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan 
 // Qué tan fácil es darle (acercarse y acertar): el conejo es chico y rápido; la vaca, grande y lenta.
 const HIT = { rabbit: 0.32, chicken: 0.5, deer: 0.42, moose: 0.5, boar: 0.45, goat: 0.45, sheep: 0.6, pig: 0.6, cerdoli: 0.5, cow: 0.55 };
 export const SPEAR_USES = 18;
-export const THROW = { spear: 2.6, hands: 1.4 };                   // alcance: la lanza se arroja; con las manos, encima
+export const THROW = { spear: 4, stone: 3.6, hands: 1.4 };         // alcance: la lanza se arroja; al bicho chico, una piedra; con las manos, encima
 export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c, 'Genes')?.size ?? 1) / 3));   // carne útil que se lleva (en raciones)
 export const hasSpear = (w, e) => (w.get(e, 'Spear')?.uses ?? 0) > 0;
 export const huntingNow = (w, o) => w.has(o, 'Person') && w.get(o, 'Brain')?.job?.type === 'HuntGame' && w.get(o, 'Brain').job.phase !== 'home';
@@ -98,6 +98,13 @@ export function huntersOut(w, vid) {
 }
 export const meatIn = inv => countOf(inv, 'meat');
 
+// La presa que venía persiguiendo (Brain.quarry): si tuvo que dejarla por un susto, por sed o porque se hizo de noche, después retoma el rastro.
+export function quarryOf(w, e, tick) {
+  const q = w.get(e, 'Brain')?.quarry; if (!q) return null;
+  const c = w.has(q.e, 'Position') && w.has(q.e, 'Species') && !w.has(q.e, 'Livestock') && (w.get(q.e, 'Health')?.hp ?? 0) > 0, p = c && w.get(q.e, 'Position'), m = w.get(e, 'Position');
+  if (!c || tick - q.at > TICKS_PER_DAY || Math.hypot(p.x - m.x, p.y - m.y) > 60) { w.get(e, 'Brain').quarry = null; return null; }
+  return q.e;
+}
 // Ganas de salir a cazar (IA del aldeano): pesa más cuanto menos comida hay; con hambruna, mucho. De día, sin
 // mandar a más de uno cada cinco aldeanos (salvo hambruna), y solo si hay presas que se puedan cazar sin dañar a la especie.
 export function huntScore(ctx, e, o) {
@@ -105,6 +112,7 @@ export function huntScore(ctx, e, o) {
   if (!o.adult || o.busy) return 0;
   if (o.job !== 'HuntGame' && (v?.barren?.game ?? 0) > tick) return 0;   // recién vieron que la caza que queda es de otro reino
   if (o.job === 'HuntGame') return 0.62;                            // no larga una cacería a medias
+  const Q = quarryOf(w, e, tick); if (Q != null && (clock?.hour ?? 12) >= 6 && (clock?.hour ?? 12) <= 18 && o.room >= 4) return 0.6;   // la presa que tuvo que dejar a medias: vuelve por ella
   const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
   const hour = clock?.hour ?? 12;
   if (!famine && (hour < 6 || hour > 17 || o.room < 4)) return 0;  // de día, y con lugar para traer la carne

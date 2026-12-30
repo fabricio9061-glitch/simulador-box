@@ -1,4 +1,4 @@
-// Mira en uso lo que casi nunca se ve: node herramientas/usos.mjs iglu|granero|almacen|colmenar [semilla] [carpeta]
+// Mira en uso lo que casi nunca se ve: node herramientas/usos.mjs iglu|granero|almacen|colmenar|torre [semilla] [carpeta]
 // Arma el pueblo con esa construcción, deja pasar hasta un día y saca una captura de cada uso (entrar, salir, sacar miel). Termina apenas los vio todos. MAL si falta alguno o si alguien entra lejos de la puerta.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), que = process.argv[2] ?? 'granero', semilla = +(process.argv[3] ?? 2026), salida = process.argv[4] ?? '/tmp/usos', T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -22,8 +22,14 @@ const falta = await pag.evaluate(async que => {
     for (let k = 0; k < 3; k++) { let q = null, b = 1e9; for (let y = v.center[1] - 12; y < v.center[1] + 12; y++) for (let x = v.center[0] - 12; x < v.center[0] + 12; x++) { const d = Math.hypot(x - v.center[0], y - v.center[1]); if (d > 4 && d < b && isla.isleAt(g, x, y) && H.canHut(g, x, y)) { b = d; q = [x, y]; } } if (!q) continue;
       const e = w.create(); w.add(e, 'Position', { x: q[0] + 0.5, y: q[1] + 0.5, face: 1 }); w.add(e, 'Structure', { kind: 'igloo', name: 'Iglú a medio hacer', blocks: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 }); g.blocked[q[1] * W + q[0]] = 1; g.buildVersion++; I.iglooDone(w, g, v, e, S.clock.tick, [folk()[0]]); obra.push(e); }
   } else if (que === 'almacen') { store.kind = 'storage'; store.name = 'Almacén'; delete store.hall; obra = [v.storage]; }
+  else if (que === 'torre') {
+    const B = await de('world/build.js'), R = await de('world/raise-works.js'), Sp = await import('/src/entities/spawn.js'), { makeRng } = await import('/src/core/rng.js'), rng = makeRng(5), [cx, cy] = v.center; let q = null, b = 1e9;
+    const libre = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) if (!g.passable(x + i, y + j) || g.built[(y + j) * W + x + i]) return false; return true; };
+    for (let y = cy - 14; y < cy + 14; y++) for (let x = cx - 14; x < cx + 14; x++) { const d = Math.hypot(x - cx, y - cy); if (d > 5 && d < b && libre(x, y)) { b = d; q = [x, y]; } }
+    B.placePlan(g, q[0], q[1], 17, v.id ?? 0); R.buildNow(w, g, v, q[1] * W + q[0], S.clock.tick); obra = [v.lookout]; window.fiera = () => { const p = w.get(v.lookout, 'Position'); for (let r = 9; r > 4; r--) for (let a = 0; a < 6.3; a += 0.4) { const x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r); if (g.passable(x, y)) { Sp.spawnAnimal(w, rng, 'lion', x, y, { ageFrac: 0.4 }); return; } } };
+  }
   else { const B = await de('world/build.js'), HO = await de('world/housing.js'), R = await de('world/raise-works.js'), C = await de('world/commons.js'), s = que === 'granero' ? HO.hutSite(g, v, 'granary') : C.apiarySite(g, v.center); B.placePlan(g, s[0], s[1], que === 'granero' ? 12 : 13, v.id ?? 0); R.buildNow(w, g, v, s[1] * W + s[0], S.clock.tick); obra = [v.granary ?? v.apiary]; }
-  window.U = { visto: {}, lejos: 0, falta: que === 'colmenar' ? ['smoke', 'reach'] : ['in', 'out'], run(max) {
+  window.U = { visto: {}, lejos: 0, falta: que === 'torre' ? ['sube', 'mira', 'avisa', 'baja'] : que === 'colmenar' ? ['smoke', 'reach'] : ['in', 'out'], run(max) {
     for (let t = 0; t < max; t++) {
       if (t % 50 === 0) { const I = w.get(v.storage, 'Inventory'); for (const k of ['berries', 'meat', 'fish', 'wood', 'blubber']) I.items[k] = Math.max(I.items[k] ?? 0, 30); for (const h of g.hives ?? []) if (h.kept) { h.honey = Math.max(h.honey, 8); } for (const e of folk()) { const n = w.get(e, 'Needs'); if (n && n.thirst < 0.4) n.thirst = 0.9; } }
       if (que === 'colmenar' && t % 60 === 0 && S.clock.hour > 9 && S.clock.hour < 17 && !folk().some(e => w.get(e, 'Brain').job?.type === 'Honey')) {   // la miel les tira poco: se le pide a uno
@@ -33,7 +39,8 @@ const falta = await pag.evaluate(async que => {
       for (const e of folk()) { const b = w.get(e, 'Brain'), s = b.sill, p = w.get(e, 'Position'), j = b.job; let k = null;
         if (s?.h != null && obra.includes(s.h) && s.in !== 2) { const u = S.clock.tick - s.at; if (u === 6) k = s.in ? 'in' : 'out'; if (u === 1 && s.in) { const [x, y] = D.doorTile(w, s.h); if (Math.hypot(p.x - x - 0.5, p.y - y - 0.5) > 1.3) U.lejos++; } }
         if (que === 'colmenar' && j?.type === 'Honey' && j.hv?.kept && (j.t === 25 || j.t === 65)) k = j.act;
-        if (k && !U.visto[k]) { U.visto[k] = 1; return { k, x: p.x, y: p.y, h: +S.clock.hour.toFixed(1), que: b.label, tipo: j?.type, nom: w.get(s?.h ?? obra[0], 'Structure')?.name }; } }
+        if (que === 'torre' && j?.type === 'Lookout' && b.inside) { k = j.down ? 'baja' : j.up < 1 ? 'sube' : j.cry > S.clock.tick ? 'avisa' : 'mira'; if (k === 'mira' && !U.visto.mira) fiera(); }
+        if (k && !U.visto[k]) { U.visto[k] = 1; return { k, x: p.x, y: p.y, h: +S.clock.hour.toFixed(1), que: b.label, tipo: j?.type, left: j?.left, n: JSON.stringify(w.get(e, 'Needs')), e, nom: w.get(s?.h ?? obra[0], 'Structure')?.name }; } }
     } return null; } };
   return { gente: folk().length, obra: obra.map(e => w.get(e, 'Structure').kind + ' ' + w.get(e, 'Structure').name), ice: v.ice };
 }, que); console.log(JSON.stringify(falta));
