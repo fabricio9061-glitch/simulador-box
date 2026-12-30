@@ -4,8 +4,8 @@
 // se lo corre hasta el borde dibujado, y cada cambio es un salto de un lugar al otro.
 import { burst } from '../core/fx.js';
 import { isleTile } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=659';
-import { iceSeen } from './ice-isle.js?v=659';
+import { onIce } from '../world/icebergs.js?v=660';
+import { iceSeen } from './ice-isle.js?v=660';
 
 export const HOPS = { penguin: [7, 0.5], seal: [7, 0.2], polar: [8, 0.28] };   // cuántos ticks dura y qué tan alto es
 const SWIM = new Set(['swim', 'chase', 'hunt']), REACH = 1.3, STEP = 0.125, DIRS = [];

@@ -1,4 +1,4 @@
-// El Mutágeno (pestaña Divinidad): un químico que hace mutar a algunas criaturas. Un toque la muta y otro la devuelve a como era.
+// El Mutágeno (pestaña Divinidad): un químico que hace mutar a algunas criaturas. Solo muta: a como era la devuelve el Antídoto (revert).
 // · Al mutar cambian el cuerpo y la mente: otra especie (Species.id), otra fuerza, otros pensamientos y otra manera de vivir (ai/mutant-mind.js). Los recuerdos y la
 //   familia de antes quedan guardados, y vuelven cuando vuelve a ser el que era. En Brain.mutant queda qué era antes.
 // · Nadie cambia de golpe: en Brain.morph está cuándo empezó y para qué lado va, y stature() dice de qué tamaño se lo ve en cada momento.
@@ -8,7 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { COATS, traitsOf } from '../data/atomo.js?v=659';
+import { COATS, traitsOf } from '../data/atomo.js?v=660';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
@@ -25,25 +25,38 @@ export function stature(b, tick) {
 }
 export const mutantOf = b => b?.mutant?.from ?? null;
 
-// Lo que pasa al tocar a uno. 'ok', 'vuelve', 'ya' (está cambiando), 'cria', 'espera' (está preñada), 'zombie' o 'nada'.
+// Lo que pasa al tocar a uno. 'ok', 'mutante' (ya mutó), 'ya' (está cambiando), 'cria', 'espera' (está preñada), 'zombie' o 'nada'.
 export function mutate(w, grid, o, tick) {
   if (o?.c && MUTATIONS[o.c.k]) return growCrit(w, grid, o.c, tick);
   const e = o?.e; if (e == null || !w.has(e, 'Species') || w.has(e, 'Carcass')) return 'nada';
   const S = w.get(e, 'Species'), b = w.get(e, 'Brain'), to = MUTATIONS[S.id]; if (!b || !to && !b.mutant) return 'nada';
   if (b.mad?.z || b.zv) return 'zombie';
   if (b.morph) return 'ya';
-  const p = w.get(e, 'Position');
-  if (!b.mutant) {
-    if (lifeStage(w, e) === 'young') return 'cria';
-    if (w.has(e, 'Pregnancy')) return 'espera';
-    const H = w.get(e, 'Health'), was = S.id, A = SPECIES[was], Z = SPECIES[to], fem = w.get(e, 'Sex')?.sex === 'F', k = Z.maxHp / A.maxHp * (fem ? (Z.femHp ?? 1) / (A.femHp ?? 1) : 1);
-    b.mutant = { from: was, at: tick, max: H.max }; H.max *= k; H.hp = Math.max(H.hp * k, H.max * 0.6); seen(w, e, H.hp);
-    S.id = to; b.morph = { at: tick, dir: 1, k0: A.scale * (fem ? A.fem ?? 1 : 1) / (Z.scale * (fem ? Z.fem ?? 1 : 1)) };
-  } else if (b.mutant.soul) b.morph = { at: tick, dir: -1, k0: TINY };
-  else { const A = SPECIES[b.mutant.from], Z = SPECIES[S.id], fem = w.get(e, 'Sex')?.sex === 'F'; b.morph = { at: tick, dir: -1, k0: A.scale * (fem ? A.fem ?? 1 : 1) / (Z.scale * (fem ? Z.fem ?? 1 : 1)) }; }
+  if (b.mutant) return 'mutante';
+  if (lifeStage(w, e) === 'young') return 'cria';
+  if (w.has(e, 'Pregnancy')) return 'espera';
+  const p = w.get(e, 'Position'), H = w.get(e, 'Health'), was = S.id, A = SPECIES[was], Z = SPECIES[to], fem = w.get(e, 'Sex')?.sex === 'F', k = Z.maxHp / A.maxHp * (fem ? (Z.femHp ?? 1) / (A.femHp ?? 1) : 1);
+  b.mutant = { from: was, at: tick, max: H.max }; H.max *= k; H.hp = Math.max(H.hp * k, H.max * 0.6); seen(w, e, H.hp);
+  S.id = to; b.morph = { at: tick, dir: 1, k0: small(w, e, b) };
   wake(w, e, b, tick);
   for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.35, p.y - 0.2 - n * 0.12, 'mutagen');
-  return b.morph.dir > 0 ? 'ok' : 'vuelve';
+  return 'ok';
+}
+// Lo que medía antes de mutar, contra lo que mide mutado.
+function small(w, e, b) {
+  if (b.mutant.soul) return TINY;
+  const A = SPECIES[b.mutant.from], Z = SPECIES[w.get(e, 'Species').id], fem = w.get(e, 'Sex')?.sex === 'F';
+  return A.scale * (fem ? A.fem ?? 1 : 1) / (Z.scale * (fem ? Z.fem ?? 1 : 1));
+}
+// El Antídoto: el mutante vuelve a ser lo que era. Al que todavía está creciendo lo agarra del tamaño que tenga y de ahí se achica.
+// 'vuelve', 'ya' (ya está volviendo) o 'nada' (no es un mutante).
+export function revert(w, grid, o, tick) {
+  const e = o?.e, b = e != null && w.has(e, 'Species') && !w.has(e, 'Carcass') ? w.get(e, 'Brain') : null; if (!b?.mutant) return 'nada';
+  if (b.morph?.dir < 0) return 'ya';
+  const now = stature(b, tick), M = b.morph = { at: tick, dir: -1, k0: small(w, e, b) };
+  while (M.at > tick - SHRINK && stature(b, tick) > now) M.at--;
+  wake(w, e, b, tick);
+  return 'vuelve';
 }
 const seen = (w, e, hp) => { const v = w.get(e, 'Vital'); if (v) v.hpSeen = hp; };                                                         // que al cambiar la vida que tiene no crea que lo lastimaron (ai/vitality.js)
 function wake(w, e, b, tick) {                                            // suelta lo que hacía
@@ -53,7 +66,7 @@ function wake(w, e, b, tick) {                                            // sue
 export function morphTick(w, e, tick, rng) {
   const b = w.get(e, 'Brain'), M = b.morph; if (!M) return null;
   const p = w.get(e, 'Position'), t = tick - M.at, k = stature(b, tick) * (SPECIES[w.get(e, 'Species').id].scale ?? 1);
-  if (t % 7 === 0) burst(p.x + (rng() - 0.5) * k * 0.45, p.y + 0.2 - rng() * k * 0.4, 'mutagen');
+  if (t % 7 === 0) burst(p.x + (rng() - 0.5) * k * 0.45, p.y + 0.2 - rng() * k * 0.4, M.dir > 0 ? 'mutagen' : 'antidote');
   if (t < (M.dir > 0 ? GROW : SHRINK)) return null;
   b.morph = null; b.nextThink = tick;
   if (M.dir > 0) return { grown: true };

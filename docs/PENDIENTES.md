@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v659. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v660. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v659; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) **Falta:** guerreros de cada raza con sus armas y los mutantes en la lista ("Faltan otras razas con armas características y faltan mutantes"). (3) **Falta:** que la Divinidad entera ande en la pelea ("Deberia poder usar la divinidad en el simulador de batallas"): hoy Susurro, Revivir, Peste, Zombie, Inmunidad, Mutágeno y Nave nodriza dicen que ahí no se puede.
+- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) **Falta:** guerreros de cada raza con sus armas y los mutantes en la lista ("Faltan otras razas con armas características y faltan mutantes"). (3) **Falta:** que la Divinidad entera ande en la pelea ("Deberia poder usar la divinidad en el simulador de batallas"): hoy Susurro, Revivir, Peste, Zombie, Inmunidad, Mutágeno y Nave nodriza dicen que ahí no se puede.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
@@ -21,6 +21,8 @@
      - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
 
 - **Pie Grande (Bigfoot), sin empezar** (29 dic: "Agrega a bigfoot para pendientes pero que no aparezca solo en el menu"). Lo entendimos así: nunca aparece por su cuenta en la isla; solo se pone desde el menú Vida, como el dragón y la nave nodriza. Dibujo propio, y su mente y su zombie como los demás (docs/REGLAS.md).
+
+- **Antídoto (v659), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila) y el Atomosaurio (lagartija) están hechos, los dos agresivos (v657).
   1. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
