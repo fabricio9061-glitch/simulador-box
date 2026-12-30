@@ -8,7 +8,7 @@
 // · Cuidan que no se acaben: cuentan las que vieron estos días. No tocan crías, madres con cría ni preñadas, y tienen que quedar dos parejas.
 // Lo que hace la ballena está en whales.js; los gestos de la gente, en ai/jobs/whale-jobs.js.
 import { onesOf } from './kinds.js';
-import { hourOf } from '../core/calendar.js?v=691';
+import { hourOf } from '../core/calendar.js?v=692';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { countOf, put } from '../entities/inventory.js';
@@ -21,7 +21,7 @@ import { openSpot, seaWetAt } from './sea.js';
 import { shipScare } from './whales.js';
 import { die } from './critter-mind.js';
 import { skill } from './skills.js';
-import { respect } from './claims.js?v=691';
+import { respect } from './claims.js?v=692';
 
 const BLUB = 45, BONES = 10, FRESH = 3 * TPD;                             // grasa y huesos de una ballena adulta; hasta cuándo sirve la carne para la gente
 const SEEN = 12 * TPD, EYES = 16, LOOKOUT = 21;                          // cuánto se acuerdan de una ballena; desde dónde la ven en tierra y desde el palo del barco
@@ -172,6 +172,14 @@ function nextSpot(grid, v, T, rng, p, tick) {                              // ad
 const goHome = (grid, bt, p, why) => { bt.trip.ph = 'home'; bt.trip.why ??= why; bt.trip.pulled = false; bt.trip.act = 0; bt.path = []; };
 const free = (grid, T) => { const o = whaleBy(grid, T.tgt); if (o) { o.line = null; o.shipFear = grid.tickNow ?? 0; if (o.s === 'hooked') { o.s = 'flee'; o.t = 0; } } T.pulled = false; };
 
+// Los atacan (ship-defense.js): cortan la soga y sueltan lo que llevaban al costado. why: además, se vuelven; null: se quedan a pelear.
+export function breakOff(w, grid, ship, why) {
+  const bt = w.get(ship, 'Boat'), T = bt.trip; if (!T || T.ph === 'home') return;
+  if (T.ph === 'flense') { const o = grid.critters.find(q => isWhaleBody(q) && q.of === T.of); if (o) o.tow = null; if (held(bt) > 0) T.got = true; }
+  if (T.ph === 'tow' || T.ph === 'chase') free(grid, T);
+  if (why || T.ph === 'flense') goHome(grid, bt, w.get(ship, 'Position'), why ?? 'tuvieron que soltar la ballena'); else { T.ph = 'sail'; T.tgt = null; }
+}
+
 function voyage(w, grid, v, ship, bt, rng, tick) {
   const T = bt.trip, p = w.get(ship, 'Position'), harp = bt.hands[0], bow = [p.x + 1.8 * (p.face ?? 1), p.y];
   if (T.act && tick > T.act) T.act = 0;
@@ -271,7 +279,7 @@ export function whalingSystem(w, grid, root, rng, tick) {
     if (bt.trip) {
       if (!bt.hands?.length) { free(grid, bt.trip); dock(w, grid, v, s, bt, tick); continue; }
       out.push({ id: s, x: p.x, y: p.y });
-      voyage(w, grid, v, s, bt, rng, tick);
+      if (!bt.def?.hold) voyage(w, grid, v, s, bt, rng, tick);             // peleando contra un mutante, no van a ningún lado (ship-defense.js)
     } else if (call) {
       const n = bt.hands?.length ?? 0;
       if (n >= CREW_MAX || (tick > call.until && n >= CREW_MIN)) {

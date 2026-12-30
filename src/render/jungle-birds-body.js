@@ -4,9 +4,9 @@
 // · Tucán: negro, garganta blanca, ojo con aro celeste y el pico enorme naranja con la punta negra. Tira la fruta para arriba y
 //   la ataja con la cabeza echada atrás.
 // · En el hueco del árbol (la hembra que empolla, los pichones) se ve solo la cabeza asomada: el tronco tapa el resto.
-import { leg2, birdHead, foldWing, perched, turning, FLY, flyBody } from './avian.js?v=691';
-import { snout, shade, voval } from './body.js?v=691';
-import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=691';
+import { leg2, birdHead, foldWing, perched, turning, FLY, flyBody } from './avian.js?v=692';
+import { snout, shade, voval } from './body.js?v=692';
+import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=692';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const PERCH = {
@@ -101,7 +101,7 @@ function sitting(c, s, t, P0, COL, low) {
 }
 const body = (sp, P0, COL, low, hz) => (c, s, t) => {
   if (c.s === 'nest' || c.sit) return peek(c, s, t);
-  if (s.z > 0.12 && (c.s === 'fly' || c.s === 'flee' || c.s === 'home' || c.s === 'bring')) {
+  if ((s.z > 0.12 || s.flinch) && (c.s === 'fly' || c.s === 'flee' || c.s === 'home' || c.s === 'bring')) {
     const glide = sp === 'toucan' && c.s !== 'flee' && now(s, 'glide', t, 0.7, 1.4, 0.6) >= 0;   // el tucán aletea un rato y planea; el loro no para
     return flyBody(c, s, t, sp, { hz: glide ? 0 : hz, amp: 0.85, turn: turning(s), glide: 0.4 });
   }

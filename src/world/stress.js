@@ -5,7 +5,7 @@ import { friendsOf, foesOf } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { coldFor } from './frost.js';
 import { lifeStage } from '../entities/spawn.js';
-import { temperOf } from './society.js?v=691';
+import { temperOf } from './society.js?v=692';
 import { nameOf } from './family.js';
 
 // Estrés: sube si comen siempre lo mismo, duermen en el suelo, pasan hambre, están enfermos o de duelo;
