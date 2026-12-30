@@ -71,7 +71,7 @@ export function flyStep(w, grid, rng, b, tick, env) {
   if (b.dryAt > tick) { b.s = 'rest'; b.z = 0.02; return; }               // salió del agua: se seca y se limpia las alas antes de volar
   const awake = !(env.wet && takesCover(b, tick)) && env.hour >= 6 && env.hour < 20.5;
   if (!awake && b.s === 'rest' && b.perch) { settle(grid, b, tick, rng, null, move); return; }
-  if ((tick + Math.floor(b.ph * 100)) % 30 === 0 || b._at === undefined) { let p = homePos(w, grid, b.home); if (!p) { b.home = findHome(w, grid, b, rng); p = homePos(w, grid, b.home); } b._at = p; }   // se fija cada tanto: su comida se termina, y el ganado camina
+  if ((tick + Math.floor(b.ph * 100)) % 30 === 0 || b._at === undefined || (b._at && !b.home)) { let p = homePos(w, grid, b.home); if (!p) { b.home = findHome(w, grid, b, rng); p = homePos(w, grid, b.home); } b._at = p; }   // se fija cada tanto: su comida se termina, y el ganado camina. Si el frío o un susto la sacó de su lugar (bug-cold.js, bug-exit.js), busca otro enseguida
   const pos = b._at;
   if (!awake) {                                                          // posada quieta (de noche o con lluvia)
     settle(grid, b, tick, rng, overWater(grid, b) ? null : pos, move);   // si la agarra sobre el agua, al reparo más cercano; si no, cerca de su lugar (fly-water.js)

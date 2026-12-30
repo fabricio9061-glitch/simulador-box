@@ -1,9 +1,10 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=749';
-import { bake, line, px, put } from './rig-kit.js?v=749';
-import { tones } from './pixel-light.js?v=749';
+import { voval, flesh, limb } from './flesh.js?v=750';
+import { bake, line, px, put } from './rig-kit.js?v=750';
+import { tones } from './pixel-light.js?v=750';
+import { TADS } from './tadpole-art.js';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
@@ -269,5 +270,5 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, wrigglerPupa, maggot, maggotPupa, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, wrigglerPupa, maggot, maggotPupa, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider, ...TADS };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);
