@@ -9,11 +9,11 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { gripBy, gripOn } from '../world/clinch.js?v=712';
-import { eyeInk } from './hurt-now.js?v=712';
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=712';
-import { lookOf } from './bodies.js?v=712';
-import { hugs, bake, now, blink, frac } from './rig-kit.js?v=712';
+import { gripBy, gripOn } from '../world/clinch.js?v=713';
+import { eyeInk } from './hurt-now.js?v=713';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=713';
+import { lookOf } from './bodies.js?v=713';
+import { hugs, bake, now, blink, frac } from './rig-kit.js?v=713';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',

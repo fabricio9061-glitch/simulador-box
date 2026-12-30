@@ -69,7 +69,8 @@ void main(){
 }`;
 
 const SOLID = 0, ATLAS = 1, OWN = 2, ROUND = 3, LINE = 4, EDGE = 8, ADD = 16, OVAL = 32, TILED = 64, SOFT = 128;
-const N = 20, CAP = 8192, SIDE = 2048, LAYERS = 2, ROWS = 256, IDLE = 600;   // IDLE: cuadros sin usar hasta soltar una textura
+const N = 20, CAP = 8192, TOP = 65536, SIDE = 2048, LAYERS = 2, ROWS = 256, IDLE = 600;   // IDLE: cuadros sin usar hasta soltar una textura
+// CAP: con cuántas piezas arranca cada lista; si no alcanza se agranda sola hasta TOP. Pasado eso se pinta por partes y no hay relevos (spilled).
 
 // ---- saber qué lienzo cambió ----
 // drawImage y compañía le suman uno a la cuenta del lienzo que pintan; los píxeles de putImageData se guardan para copiarlos
@@ -146,7 +147,7 @@ export class GpuPainter {
   view = { x: 0, y: 0, k: 1 };                                           // dónde cae en la pantalla el dibujo del mundo que se está mostrando, en píxeles del aparato (la pone main.js con look)
   #dpr = 1; #W = 0; #H = 0;                                                        // la pantalla
   spilled = false; ready = false;                                       // spilled: el que se arma no entró en una lista y ya se pintó una parte; ready: hay uno entero para volver a mostrar
-  #gen = 0; #shelves = []; #tops = []; #texs = new Set(); #frame = 0; #target = null; #flip = 1; #fb = null; #tex = null; #texSize = '';
+  #turn = 0; #gen = 0; #shelves = []; #tops = []; #texs = new Set(); #frame = 0; #target = null; #flip = 1; #fb = null; #tex = null; #texSize = '';
   #s = { ...DEFAULT }; #stack = []; #path = []; #straight = true; #forms = []; #formAdd = false; #pads = new Map(); #texts = new Map(); #pen;
 
   constructor(gl) {
@@ -247,7 +248,8 @@ export class GpuPainter {
     const l = this.#shown, v = this.view, still = v.k === 1, px = (v.x + l.X) / dpr, py = (v.y + l.Y) / dpr;   // px, py: cuánto corrió la cámara desde ese dibujo
     if (still) { v.x = Math.round(v.x); v.y = Math.round(v.y); }
     const step = (d, p, off) => (!d ? 0 : still ? Math.trunc(d * tile + p) * dpr - off : d * tile * dpr);   // el que se mueve con la cámara (lo está siguiendo) queda quieto en la pantalla
-    if (this.ready && this.where) for (const m of l.marks) {               // cada uno, hasta donde está ahora. Se corta para abajo: así nunca retrocede cuando llega el dibujo nuevo, que redondea
+    const turns = l.marks.length > 6000 ? 3 : 1;                         // con miles a la vista (y por eso muy chicos) se corre a un tercio en cada cuadro: en ese rato no andan ni un punto
+    if (this.ready && this.where) for (let j = this.#turn++ % turns; j < l.marks.length; j += turns) { const m = l.marks[j];             // cada uno, hasta donde está ahora. Se corta para abajo: así nunca retrocede cuando llega el dibujo nuevo, que redondea
       const at = this.where(m.kind, m.o); if (!at) continue;
       const dx = step(at[0] - m.x, px, v.x + l.X), dy = step(at[1] - m.y, py, v.y + l.Y);
       if ((dx === m.dx && dy === m.dy) || Math.abs(dx) + Math.abs(dy) > 6 * tile * dpr) continue;   // (apareció en otro lado: lo muestra el dibujo que viene)
@@ -279,7 +281,7 @@ export class GpuPainter {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.#atlas);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
     gl.bindVertexArray(this.#vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.#buf);
-    gl.bufferData(gl.ARRAY_BUFFER, CAP * N * 4, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * N);
+    gl.bufferData(gl.ARRAY_BUFFER, data.length * 4, gl.DYNAMIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data, 0, n * N);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     segs.forEach((g, k) => {
       const to = segs[k + 1]?.from ?? n;
@@ -294,7 +296,7 @@ export class GpuPainter {
   }
   // Un rectángulo más: esquina (x, y) y sus dos lados, en píxeles del aparato.
   #push(ax, ay, bx, by, x, y, mode, layer, u, v, w, h, r, g, b, a, own = null) {
-    if (this.#n === CAP) this.#flush();
+    if (this.#n * N === this.#data.length) { if (this.#n < TOP) { const more = new Float32Array(this.#data.length * 2); more.set(this.#data); this.#data = this.#cur.data = more; } else this.#flush(); }
     const clip = this.#s.clip;
     if (!this.#segs.length || (own && own !== this.#own) || clip !== this.#segClip) {
       this.#own = own ?? this.#own; this.#segClip = clip; this.#segs.push({ from: this.#n, own: this.#own, clip });
@@ -406,7 +408,7 @@ export class GpuPainter {
     } else {
       const g = style.g, st = style.stops.slice(0, 6);
       if (!st.length) return;
-      if (this.#rows === ROWS || this.#n === CAP) this.#flush();
+      if (this.#rows === ROWS || this.#n === TOP) this.#flush();
       const row = this.#rows++, P = this.#rampPx;
       for (let k = 0; k < 6; k++) { const [at, c] = st[Math.min(k, st.length - 1)], o = (row * 12 + k * 2) * 4; P.set(c, o); P[o + 4] = at; }
       if (style.round) this.#push(ax, ay, bx, by, X, Y, ROUND | mode, row, (x - g[0]) / g[5], (y - g[1]) / g[5], w / g[5], h / g[5], al, al, al, al);
