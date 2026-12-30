@@ -8,16 +8,16 @@
 // · Acorralada o al ver que entran en su lugar, se para en las patas de atrás, levanta las cuatro de adelante y muestra los colmillos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=679';
-import { newSnare, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=679';
+import { morphTick } from '../world/mutagen.js?v=684';
+import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=684';
 import { hooks } from '../world/mad.js';
 import { die, adopt } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=679';
-import { foeHitting } from './struck.js?v=679';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=679';
-import { afloat, inWater } from './mutant-swim.js?v=679';
+import { scare } from './coloso.js?v=684';
+import { foeHitting } from './struck.js?v=684';
+import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=684';
+import { afloat, inWater } from './mutant-swim.js?v=684';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -56,18 +56,23 @@ export function aracneScores(ctx, e, o) {
   if (M.roar) return only('AracneThreat', 40);
   const wild = enraged(M, tick), by = foeHitting(w, e, tick); if (job === 'AracneHunt' && b.job.busy) return only('AracneHunt', 46);
   if (!inWater(w, grid, e)) {
+    const H = w.get(e, 'Health'); if (by != null && H.hp < H.max * 0.45 && tooBig(w, keyOf(by)) && !(M.skip?.[keyOf(by)] > tick)) { (M.skip ??= {})[keyOf(by)] = tick + 700; M.foe = null; M.off = [keyOf(by), tick + 160]; count(grid, 'aracneAfloja'); }   // con uno enorme y ya lastimada, afloja y se va
+    if (M.off && tick < M.off[1] && at(w, M.off[0])) return only('AracneBack', 45);
     if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); b.asleep = b.resting = false; return only('AracneHunt', 44); }
     if (job !== 'AracneHunt') { const q = ringing(ctx, e, M); if (q != null) { M.foe = q; M.felt = tick; b.asleep = b.resting = false; return only('AracneHunt', 30); } }
   }
   mutantScores(ctx, e, o); o.Sleep = 0; b.asleep = false;                  // no duerme echada: espera, quieta, y junta fuerzas ahí
+  if (o.Savage && by == null && tooBig(w, M.foe) && !(M.lair && at(w, M.foe) && Math.hypot(at(w, M.foe).x - M.lair[0], at(w, M.foe).y - M.lair[1]) < 9)) { (M.skip ??= {})[M.foe] = tick + 400; o.Savage = 0; M.foe = null; }   // al que no puede envolver no lo busca, salvo que se le meta en su lugar
+  const calm = !wild && M.lair && (job === 'AracneWeave' || inLair(w, e, M, 6));
+  if (o.Savage && calm && job !== 'AracneHunt' && by == null) { const q = at(w, M.foe); if (!q || dist(q, at(w, e)) > (job === 'AracneWeave' ? 2.6 : 6.5)) { o.Savage = 0; M.foe = null; } }   // en su lugar no sale a correr al que pasa lejos: para eso teje
   if (o.Savage) { o.AracneHunt = o.Savage; o.Savage = 0; }
   if (job === 'AracneHunt') o.AracneHunt = 9.5;
   for (const k of ['MutantRest', 'Hunt', 'Scavenge', 'Larder', 'Graze']) o[k] = 0;
   if (o.AracneHunt || o.Rampage > 1 || o.MutantSwim > 1) return;
-  if (job === 'AracneFeed' && b.job.body != null || n.hunger < 0.72 && tick >= (M.feedAt ?? 0) && larder(ctx, e) != null) { o.AracneFeed = 5; return; }
+  if (job === 'AracneFeed' && b.job.body != null || n.hunger < (job === 'AracneWeave' ? 0.4 : 0.72) && tick >= (M.feedAt ?? 0) && larder(ctx, e) != null) { o.AracneFeed = 5; return; }
   if (n.hunger < (clock.isNight ? 0.5 : 0.25) && tick >= (M.prowlAt ?? 0)) { const q = quarry(ctx, e, { ...M, wild: tick + 1 }); if (q != null) { M.foe = q; o.AracneHunt = 5; return; } M.prowlAt = tick + 90; }   // con hambre y las telas vacías sale a buscar
-  if (wild || !M.lair || !inLair(w, e, M, 6)) return;
-  if (job === 'AracneWeave' || n.energy > 0.15 && tick >= (M.weaveAt ?? 0) && work(grid, e)) o.AracneWeave = 3.2; else o.AracneWait = 2.4;
+  if (wild || !M.lair || job !== 'AracneWeave' && !inLair(w, e, M, 6)) return;   // la tela puede quedar a unos pasos de su lugar
+  if (job === 'AracneWeave' || n.energy > 0.3 && tick >= (M.weaveAt ?? 0) && work(grid, e)) o.AracneWeave = 3.2; else o.AracneWait = 2.4;
 }
 const work = (grid, e) => { const L = snaresOf(grid, e); return L.length < WEBS || L.some(q => q.tear > 0.55 || q.built < 1); };
 
@@ -101,7 +106,7 @@ export const ARACNE_JOBS = {
       if (job.phase === 'lunge') {                                         // ya se tiró
         job.act = 'lunge'; const v = Math.min(0.17, d - REACH[0]); if (v > 0 && tick <= job.next && dx > REACH[0] + 0.3) { const X = p.x + (q.x - p.x) * v / d, Y = p.y + (q.y - p.y) * v / d; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
         if (tick < job.next) return 'RUNNING'; if (tick === job.next) {
-          job.hitAt = tick; look(); if (dx > REACH[1] + 0.35 || dy > TALL + 0.35) { job.miss = (job.miss ?? 0) + 1; }
+          job.hitAt = tick; look(); if ((dx > REACH[1] + 0.35 || dy > TALL + 0.35) && !(job.stuck > 24 && d < 2.8)) { job.miss = (job.miss ?? 0) + 1; }
           else {
             job.hits++; count(grid, 'aracneMuerde'); burst(q.x, q.y, 'dust', rng); const max = maxOf(w, job.foe), dead = hurt(ctx, e, job.foe, big ? 46 + max * 0.035 : Math.min(38, 12 + max * 0.12), 0.35); if (dead) return 'DONE';
             const c = w.get(job.foe, 'Critter'); if (!big && !S) stick(w, grid, c ?? job.foe, null, e, tick, 80); else if (S) S.str = Math.max(S.str, 80);   // el veneno lo afloja, y ya tiene un hilo encima
@@ -111,16 +116,31 @@ export const ARACNE_JOBS = {
         if (!big && silk(w, job.foe) && !w.has(job.foe, 'Critter') && w.get(job.foe, 'Health').hp < maxOf(w, job.foe) * 0.72) { job.phase = 'wrap'; job.busy = true; } return 'RUNNING';
       }
       job.act = null; job.near = d < 3.4; job.label = back && hitter === job.foe ? `Se defiende de ${nameOf(w, job.foe)}` : job.felt ? '¡Tembló un hilo! Corre a ver quién cayó' : `Ataca a ${nameOf(w, job.foe)}`;
-      if (dx <= REACH[1] && dy <= TALL) {
+      if (job.t > (back ? 520 : job.felt ? 700 : 240) || (job.stuck ?? 0) > 90 && !job.hits || (job.miss ?? 0) > 4) { (M.skip ??= {})[job.foe] = tick + 600; return 'DONE'; }
+      const tight = job.stuck > 24 && d < 2.5; if (dx <= REACH[1] && dy <= TALL || tight) {
         m.path = []; m.run = false; look(); if (dx < REACH[0]) { const X = p.x - p.face * 0.07; if (grid.passable(Math.floor(X), Math.floor(p.y), false)) p.x = X; }
         if (tick < (job.at ?? 0)) return 'RUNNING'; job.phase = 'lunge'; job.busy = true; job.next = tick + 8; return 'RUNNING';
       }
-      if (job.t > (back ? 520 : job.felt ? 700 : 240) || (job.miss ?? 0) > 4) { (M.skip ??= {})[job.foe] = tick + 600; return 'DONE'; }
+      if (d < 3 && !(S?.wrap >= 1)) {                                        // ya está al lado: se le acomoda de frente, a su misma altura
+        m.path = []; job.way = 0; const s = p.x > q.x ? 1 : -1, u = q.x + s * 1.3 - p.x, v = q.y - p.y, l = Math.hypot(u, v) || 1, k = Math.min(0.09, l), free = (a, b) => grid.passable(Math.floor(a), Math.floor(b), false);
+        const X = p.x + u / l * k, Y = p.y + v / l * k; look(); if (free(X, Y)) { p.x = X; p.y = Y; } else if (free(p.x, Y)) p.y = Y; else if (free(X, p.y)) p.x = X; job.stuck = (job.stuck ?? 0) + 1; return 'RUNNING';
+      }
+      if (d > 3.2) job.stuck = 0;
       if (!S && !big && d > 2.4 && d < FAR && tick >= (M.spitAt ?? 0)) { job.phase = 'spit'; job.busy = true; job.next = tick + 7; return 'RUNNING'; }
       if (tick >= (job.way ?? 0) || !m.path.length) { job.way = tick + 14; const [x, y] = tileOf(q); if (!goTo(ctx, e, x, y, { adjacent: true, maxNodes: job.felt ? 5000 : 1600 })) { (M.skip ??= {})[job.foe] = tick + 400; return 'FAIL'; } }
       m.run = true; return 'RUNNING';
     },
     end(ctx, e, job) { const { w, tick } = ctx, M = memo(w, e); w.get(e, 'Mover').run = false; M.foe = null; M.turn = true; M.nextAt = tick + (enraged(M, tick) ? 4 : inLair(w, e, M, 6) ? 40 : 260); if (M.skip) for (const k in M.skip) if (M.skip[k] < tick) delete M.skip[k]; },
+  },
+  // Se aleja del que no puede: de los enormes, cuando ya la lastimaron.
+  AracneBack: {
+    label: 'Se aleja: con ese no puede',
+    start(ctx, e, job) {
+      const { w, grid } = ctx, M = memo(w, e), p = at(w, e), q = M.off && at(w, M.off[0]); job.ok = false; if (!q) return; const a = Math.atan2(p.y - q.y, p.x - q.x);
+      for (const [r, da] of [[12, 0], [12, 0.6], [12, -0.6], [8, 1.1], [8, -1.1], [6, 0]]) { const x = Math.floor(p.x + Math.cos(a + da) * r), y = Math.floor(p.y + Math.sin(a + da) * r); if (grid.inside(x, y) && grid.passable(x, y, false) && goTo(ctx, e, x, y, { maxNodes: 2500 })) { job.ok = true; break; } }
+    },
+    step(ctx, e, job) { if (!job.ok) return 'FAIL'; ctx.w.get(e, 'Mover').run = true; return walking(ctx, e) ? 'RUNNING' : 'DONE'; },
+    end(ctx, e, job) { ctx.w.get(e, 'Mover').run = false; const M = memo(ctx.w, e); if (!job.ok) M.off = null; },
   },
   // Come lo que tiene guardado.
   AracneFeed: {
@@ -143,20 +163,22 @@ export const ARACNE_JOBS = {
     label: 'Va a tejer una tela',
     start(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, M = memo(w, e), L = snaresOf(grid, e), old = L.find(q => q.built < 1) ?? L.find(q => q.tear > 0.55); job.t = 0; job.ok = false; if (!M.lair) return;
-      if (old) { job.web = old.id; job.x = old.x; job.y = old.y; } else { const s = snareSpot(grid, M.lair[0], M.lair[1], L.length ? 11 : 5, rng) ?? snareSpot(grid, M.lair[0], M.lair[1], 16, rng); if (!s) { M.weaveAt = tick + 900; return; } [job.x, job.y] = s; }
+      if (old) { job.web = old.id; job.x = old.x; job.y = old.y; } else { const [X, Y] = M.lair, go = z => { if (!z) return false; [job.x, job.y] = z; const d = dist(at(w, e), job); return d < 2 || goTo(ctx, e, Math.floor(z[0]), Math.floor(z[1]), { maxNodes: 6000 }) && w.get(e, 'Mover').path.length < d * 2 + 6; };   // ni la que queda del otro lado de una barranca
+        for (const [R, size] of [[L.length ? 11 : 5, RADIUS], [10, RADIUS], [16, RADIUS], [6, SMALL], [14, SMALL], [14, SMALL]]) if (go(snareSpot(grid, X, Y, R, rng, size))) { job.r = size; job.ok = true; return; }   // entre muchos árboles, una más chica
+        if (!L.length && (M.noWeb = (M.noWeb ?? 0) + 1) > 2) { M.noWeb = 0; M.lair = null; } return; }
       job.ok = goTo(ctx, e, Math.floor(job.x), Math.floor(job.y), { maxNodes: 6000 }) || dist(at(w, e), job) < 2;
     },
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, n = w.get(e, 'Needs'), p = at(w, e); if (!job.ok) return 'FAIL'; if (++job.t > 1600) return 'FAIL';
       if (!job.on) { if (dist(p, job) > 1.2) return walking(ctx, e) ? 'RUNNING' : 'FAIL'; job.on = true; }
-      let q = (grid.snares ?? []).find(o => o.id === job.web && !o.gone); if (!q) { if (job.web != null) return 'FAIL'; q = newSnare(grid, job.x, job.y, e, tick); job.web = q.id; }
+      let q = (grid.snares ?? []).find(o => o.id === job.web && !o.gone); if (!q) { if (job.web != null) return 'FAIL'; q = newSnare(grid, job.x, job.y, e, tick, 0, job.r); job.web = q.id; }
       if (q.tear > 0.55 || job.old) { job.old = true; job.act = 'feed'; job.label = 'Se come la tela gastada: la seda vieja sirve para hacer la nueva'; q.built = Math.max(0, q.built - 1 / 60); if (q.built > 0) return 'RUNNING'; q.tear = 0; job.old = false; n.hunger = Math.min(1, n.hunger + 0.01); }
       w.get(e, 'Mover').path = []; q.built = Math.min(1, q.built + 1 / WEAVE); job.act = 'spin'; job.label = q.built < 0.35 ? 'Tiende los hilos de una tela, de árbol en árbol' : 'Teje la espiral pegajosa';
       const u = q.built, a = u < 0.35 ? Math.floor(u / 0.04) * 2.4 : u * 32, r = u < 0.35 ? q.r * 0.75 * Math.abs(Math.sin(u / 0.04 * Math.PI)) : q.r * (0.85 - 0.75 * (u - 0.35) / 0.65), X = q.x + Math.cos(a) * r, Y = q.y + Math.sin(a) * r * 0.8, dx = X - p.x, dy = Y - p.y, d = Math.hypot(dx, dy), v = Math.min(d, 0.05);
       if (d > 0.02 && grid.passable(Math.floor(p.x + dx / d * v), Math.floor(p.y + dy / d * v), false)) { p.x += dx / d * v; p.y += dy / d * v; if (Math.abs(dx) > 0.25) p.face = dx > 0 ? 1 : -1; }
       if (tick % 10 === 0) n.energy = Math.max(0, n.energy - 0.0006); if (q.built < 1) return 'RUNNING'; q.tear = 0; q.at = tick; count(grid, 'aracneTela'); return 'DONE';
     },
-    end(ctx, e, job) { memo(ctx.w, e).weaveAt = ctx.tick + (job.ok ? 60 : 500); },
+    end(ctx, e, job) { memo(ctx.w, e).weaveAt = ctx.tick + (!job.ok ? 500 : job.t > 1500 ? 300 : 60); },
   },
   // Quieta en el medio de una de sus telas, con las patas en los hilos.
   AracneWait: {
@@ -192,7 +214,7 @@ export function aracneSystem(w, grid, tick, rng) {
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = 'first'; goWild(M, tick); } if (r?.crit) { letAllGo(w, grid, e); (grid.bugs ??= []).push(r.crit); adopt(w, r.crit, grid.bugs, tick); (out ??= { back: [] }).back.push([e, r.crit]); continue; } M.hp = H.hp; continue; }
     if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 3); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    trample(w, grid, e, tick, rng); const j = b.job?.type; if (tick % 20 === e % 20 && (j === 'AracneWait' || j === 'AracneWeave') && guardLair(w, grid, e, M, tick) && rng() < 0.3) { M.roar = true; b.nextThink = tick; }
+    trample(w, grid, e, tick, rng); const j = b.job?.type; if (tick % 20 === e % 20 && j === 'AracneWait' && guardLair(w, grid, e, M, tick) && rng() < 0.3) { M.roar = true; b.nextThink = tick; }
     if (tick % 15 === e % 15 && (j === 'AracneWait' || j === 'AracneWeave' || j === 'AracneFeed') && ringing({ w, grid, tick }, e, M) != null) b.nextThink = tick;   // tembló un hilo
   }
   if (tick % 50 === 0 && grid.wrapped?.length) for (const o of w.query('Brain')) { const S = w.get(o, 'Brain').silk; if (S?.by != null && !(w.has(S.by, 'Health') && !w.has(S.by, 'Carcass'))) letAllGo(w, grid, S.by); }   // se murió: la seda se afloja
@@ -203,7 +225,7 @@ export function aracneThought(w, e) {
   if (!isAracne(w, e)) return null; const b = w.get(e, 'Brain'), j = b.job?.type;
   if (b.morph) return b.morph.dir > 0 ? 'La tela se rompe. Peso. ¡Peso mucho!' : 'Las patas se me acortan. Otra vez cabe todo en una hoja...';
   if (j === 'AracneHunt') return { wrap: 'Vuelta y vuelta. Quietito.', spit: 'Un hilo te alcanza antes que yo.', lunge: 'Un pinchazo, nada más.' }[b.job.phase] ?? (b.job.felt ? 'Algo tironea allá. Es grande.' : 'No corras: te cansás para nada.');
-  if (j === 'AracneFeed') return 'Primero se ablanda. Después se toma.'; if (j === 'AracneWeave') return b.job.old ? 'La seda vieja no se tira: se come.' : 'Un hilo acá, otro en aquel árbol.';
+  if (j === 'AracneBack') return 'Ese no entra en ninguna tela. Me voy.'; if (j === 'AracneFeed') return 'Primero se ablanda. Después se toma.'; if (j === 'AracneWeave') return b.job.old ? 'La seda vieja no se tira: se come.' : 'Un hilo acá, otro en aquel árbol.';
   if (j === 'AracneWait') return 'Ocho patas, ocho hilos. Que alguien pise.'; if (j === 'AracneThreat') return '¡Un paso más y te envuelvo!'; if (j === 'Rampage') return 'Qué nidos raros hacen. Se rompen fácil.';
   return 'Antes comía moscas.';
 }

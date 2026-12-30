@@ -25,11 +25,13 @@ export const tooBig = (w, x) => (isE(x) ? !!SPECIES[w.get(x, 'Species')?.id]?.mu
 
 // ---- dónde tejer ---- Un claro con árboles alrededor de donde agarrarse. Nunca sobre algo sembrado, construido o plantado, ni encima de otra.
 const soft = (grid, x, y) => { if (!grid.inside(x, y)) return false; const i = y * grid.w + x; return grid.passable(x, y, false) && !grid.tree[i] && !(grid.treeCutUntil?.[i] > 0) && !grid.bush[i] && !grid.farm?.[i] && !grid.built?.[i] && !grid.plan?.[i] && !grid.road?.[i] && !grid.blocked?.[i] && !grid.ore?.[i] && !grid.herb?.[i] && !grid.fire?.[i] && !wetAt(grid, i); };
-const fits = (grid, x, y) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.hypot(a, b) <= RADIUS + 0.35 && !soft(grid, x + a, y + b)) return false; return true; };
-export function snareSpot(grid, x0, y0, R, rng, from = 0) {
+const fits = (grid, x, y, r) => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.hypot(a, b) <= r + 0.35 && !soft(grid, x + a, y + b)) return false; return true; };
+export const SMALL = 1.2;                                                 // la que teje cuando no hay lugar para una entera
+export function snareSpot(grid, x0, y0, R, rng, size = RADIUS) {
+  const from = 0;
   let best = null, bv = -1e9;
-  for (let k = 0; k < 130; k++) {
-    const a = rng() * 6.283, r = from + rng() * (R - from), x = Math.floor(x0 + Math.cos(a) * r), y = Math.floor(y0 + Math.sin(a) * r); if (!fits(grid, x, y)) continue;
+  for (let k = 0; k < 400; k++) {
+    const a = rng() * 6.283, r = from + rng() * (R - from), x = Math.floor(x0 + Math.cos(a) * r), y = Math.floor(y0 + Math.sin(a) * r); if (!fits(grid, x, y, size)) continue;
     if ((grid.snares ?? []).some(q => !q.gone && Math.hypot(q.x - x - 0.5, q.y - y - 0.5) < APART)) continue;
     let trees = 0; for (let b = -4; b <= 4; b++) for (let c = -4; c <= 4; c++) if (grid.inside(x + c, y + b) && grid.tree[(y + b) * grid.w + x + c]) trees++;
     const wear = grid.wear?.[y * grid.w + x] ?? 0, v = Math.min(5, trees) - r * 0.12 + Math.min(3, wear * 0.02) + rng(); if (v > bv) { bv = v; best = [x + 0.5, y + 0.5]; }   // y mejor si por ahí pasa gente
@@ -37,7 +39,7 @@ export function snareSpot(grid, x0, y0, R, rng, from = 0) {
   return best;
 }
 // Las amarras: a cada lado, el tronco que tenga más a mano; si no hay, una estaca de seda en el suelo.
-function tiesOf(grid, x, y, id) {
+function tiesOf(grid, x, y, id, RADIUS) {
   const T = [];
   for (let k = 0; k < 9; k++) {
     const a = (k + (hash(k, id, 5) - 0.5) * 0.5) / 9 * Math.PI * 2; let best = null, bd = 1e9;
@@ -49,8 +51,8 @@ function tiesOf(grid, x, y, id) {
   }
   return T;
 }
-export function newSnare(grid, x, y, own, tick, built = 0) {
-  const L = grid.snares ??= [], id = 1 + Math.max(0, ...L.map(q => q.id)), q = { id, x, y, r: RADIUS, own, built, tear: 0, at: tick, got: 0, ties: tiesOf(grid, x, y, id) }; L.push(q); return q;
+export function newSnare(grid, x, y, own, tick, built = 0, r = RADIUS) {
+  const L = grid.snares ??= [], id = 1 + Math.max(0, ...L.map(q => q.id)), q = { id, x, y, r, own, built, tear: 0, at: tick, got: 0, ties: tiesOf(grid, x, y, id, r) }; L.push(q); return q;
 }
 export const snaresOf = (grid, e) => (grid.snares ?? []).filter(q => !q.gone && q.own === e);
 export const snareAt = (grid, x, y, more = 0) => (grid.snares ?? []).find(q => !q.gone && Math.hypot(q.x - x, (q.y - y) * 1.25) < q.r + more) ?? null;

@@ -2,9 +2,9 @@
 // de a cuatro, cruzadas, como en las arañas. Las rodillas pasan por arriba del cuerpo, que va colgado entre ellas. Lo que le hizo el Mutágeno: los colmillos le crecieron más que
 // la cabeza, la cruz blanca del lomo se le quebró en astillas, le salieron espinas en la panza, y arriba lleva pegados los bultos de seda de lo último que cazó, con algún hueso
 // que asoma. Dibujo propio.
-import { R, px, tri } from './rig-kit.js?v=679';
-import { flesh, limb, voval } from './flesh.js?v=679';
-import { mix, shade, rot } from './body.js?v=679';
+import { R, px, tri } from './rig-kit.js?v=684';
+import { flesh, limb, voval } from './flesh.js?v=684';
+import { mix, shade, rot } from './body.js?v=684';
 
 const K = P => (P.k ?? 1) ** 2;
 const TAIL = { rest: [3.42, 3.5], run: [3.3, 3.36], up: [3.62, 3.7], lie: [3.3, 3.34], spin: [3.2, 2.86], low: [3.3, 3.3] };
@@ -64,9 +64,11 @@ function shank(P, J, near, x0, y0, x1, y1) {
 const leg = (P, L, J, near, hx, hy, kx, ky, ex, ey, fx, fy) => shank(P, J, near, hx, hy, L.fx, L.fy - (near ? 0.3 : 2.6) * K(P));   // el pie va donde pisó, sin pasar por el tobillo de los demás animales
 // Muerta: a una araña se le doblan las patas para adentro, porque las estira con la presión de la sangre.
 function fallen(B, P, near) {
-  const k = K(P), n = near ? 0 : 1;
-  for (const [sx, s] of [[P.hipX, -1], [P.hipX + 1.6 * k, -1], [P.shX - 1.2 * k, 1], [P.shX + 0.6 * k, 1]].map((v, i) => [v[0] + n * 0.8 * k, i < 2 ? -1 : 1])) {
-    const o = sx - (P.hipX + P.shX) / 2, x0 = sx, y0 = -3.4 * k - n * 1.4 * k; shank(P, { long: 13 }, near, x0, y0, x0 + o * 1.2 + s * 1.4 * k, -0.5 * k - n * 1.6 * k);
+  const k = K(P), c = P.col, C = near ? c.leg : c.legFar, D = near ? c.tip : c.tipFar, b = near ? c.ring : c.ringFar, mid = (P.hipX + P.shX) / 2, y0 = near ? -5.4 * k : -6.6 * k;
+  for (const [u, up, out] of near ? [[-1.7, 6.5, 8.5], [-0.7, 11, 4.4], [0.7, 11.4, 3.4], [1.7, 7.4, 8]] : [[-1.1, 11.5, 7.4], [0, 14, 0.6], [1.2, 12, 6.6]]) {
+    const s = u < 0 ? -1 : 1, x0 = mid + u * 2.1 * k, kx = x0 + s * out * k, ky = y0 - up * k * 0.72, x1 = mid + u * 0.9 * k - s * 0.6 * k, y1 = ky + (near ? 2.6 : 1.4) * k, mx = (kx + x1) / 2, my = Math.min(ky, y1) - 1.1 * k;   // sube, y la punta se cierra para el medio
+    flesh([[x0, y0, 0.9 * k], [(x0 + kx) / 2, (y0 + ky) / 2, 0.85 * k], [kx, ky, 0.6 * k]], { base: C, back: near ? c.legHi : C, belly: shade(C, 0.84) }, { seam: near }); limb(x0 + (kx - x0) * 0.6, y0 + (ky - y0) * 0.6, x0 + (kx - x0) * 0.76, y0 + (ky - y0) * 0.76, 1.45 * k, 1.35 * k, b, 0);
+    limb(kx, ky, mx, my, 1 * k, 0.8 * k, C, 0); limb(mx, my, x1, y1, 0.75 * k, 0.45 * k, D, 0);
   }
 }
 

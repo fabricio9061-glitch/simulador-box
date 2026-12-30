@@ -11,14 +11,14 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=679';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=679';
+import { BODY } from './fight.js?v=684';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=684';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=679';
+import { foeHitting } from './struck.js?v=684';
 import { hooks } from '../world/mad.js';
-import { KIND } from './mutant-kinds.js?v=679';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=679';
+import { KIND } from './mutant-kinds.js?v=684';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=684';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -31,7 +31,7 @@ export const inLair = (w, e, M, more = 0) => !!M.lair && Math.hypot(at(w, e).x -
 export const bigC = c => !c.gone && c.mi && (c.z ?? 0) < 0.6 && (BODY[c.k] ?? 0) >= 4 && !c.under && !c.deep && !c.away && !c.aloft && !c.swim && c.s !== 'under';
 function fair(w, e, o) {
   if (o === e) return false; const c = w.get(o, 'Critter'); if (c) return bigC(c);
-  const b = w.get(o, 'Brain'); return !!b && w.has(o, 'Health') && !w.has(o, 'Carcass') && !b.inside && !b.inDen && !b.burrow && !b.inBoat && b.canoe == null && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mover')?.swim;
+  const b = w.get(o, 'Brain'); return !!b && w.has(o, 'Health') && !w.has(o, 'Carcass') && !(b.silk?.wrap >= 1) && !b.inside && !b.inDen && !b.burrow && !b.inBoat && b.canoe == null && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mover')?.swim;
 }
 export function quarry(ctx, e, M) {
   const { w, grid, tick } = ctx, p = at(w, e), wild = enraged(M, tick), L = M.lair; let best = null, bd = 1e9;
@@ -68,6 +68,7 @@ function pickLair(ctx, e) {
     const a = rng() * Math.PI * 2, r = 10 + rng() * 50, x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (!grid.inside(x, y) || x < 6 || y < 6 || x > grid.w - 7 || y > grid.h - 7 || !grid.passable(x, y, false) || grid.lakeWet?.[y * grid.w + x]) continue;
     let v = r * 0.06, wet = 0, trees = 0; for (const q of who) if (Math.hypot(q.x - x, q.y - y) < LAIR) v += 1; for (const q of H) { const d = Math.hypot(q.x - x, q.y - y); if (d < 22) v += (22 - d) * 0.2; }
     for (let b = -6; b <= 6; b += 3) for (let c = -6; c <= 6; c += 3) { const i = (y + b) * grid.w + x + c; if (grid.lakeWet?.[i] || !grid.inside(x + c, y + b)) wet++; else if (grid.tree[i]) trees++; }
+    if (KIND[id].site && !KIND[id].site(grid, x, y, rng)) v += 8;          // la que teje necesita un claro
     L.push([v + wet * 0.8 + (KIND[id].near ? -Math.min(6, trees) * 0.5 : trees * 0.4), x, y]);
   }
   L.sort((a, b) => a[0] - b[0]);

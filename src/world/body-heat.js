@@ -10,7 +10,7 @@
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
 import { B, FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=679';
+import { hourOf } from '../core/calendar.js?v=684';
 
 // ---- el lugar ----
 // [grados de todo el día, cuánto sube a la tarde y baja a la madrugada]. El desierto, sin nubes ni plantas, es el que más cambia.
