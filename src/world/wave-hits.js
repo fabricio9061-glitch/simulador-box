@@ -8,12 +8,12 @@ import { BUILD, placePlan } from './build.js';
 import { cutTree, isCactus } from './trees.js';
 import { tear, treeFalls } from './torn.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=698';
-import { topple } from './bombs.js?v=698';
+import { stub } from './ruins.js?v=699';
+import { topple } from './bombs.js?v=699';
 import { drownAnthills } from './flood.js';
 import { die, scared } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { HOUR } from '../core/calendar.js?v=698';
+import { HOUR } from '../core/calendar.js?v=699';
 import { remember } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
@@ -108,7 +108,7 @@ function carry(w, grid, rng, V, tick) {
   const push = pushAt(V, tick), t = tick - V.born, inBox = p => p.x > V.x0 && p.y > V.y0 && p.x < V.x0 + V.w && p.y < V.y0 + V.h, W = grid.w;
   for (const e of w.query('Mover', 'Position', 'Species')) {
     const p = w.get(e, 'Position'), M = w.get(e, 'Mover'); if (M.aloft || (!M.washed && !inBox(p))) continue;
-    const b = w.get(e, 'Brain'); if (b?.inside || b?.inDen || b?.job?.type === 'InArms') continue;   // al bebé en brazos lo lleva quien lo tiene
+    const b = w.get(e, 'Brain'); if (b?.inside || b?.inDen || b?.job?.type === 'InArms' || b?.job?.type === 'Borne') continue;   // al bebé en brazos lo lleva quien lo tiene
     const f = shoreOf(V, p.x, p.y), d = depthOf(V, p.x, p.y, tick), mass = (SPECIES[w.get(e, 'Species').id].scale ?? 1) * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.6 : 1);
     if (!M.washed) {
       if (Math.abs(push) < 0.012 || f < -OUT - 3 || d < 0.35 + mass * 0.15 || (f < 0 && (sailor(b) || (!M.swim && t < FRONT)))) continue;
