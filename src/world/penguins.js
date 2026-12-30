@@ -131,6 +131,7 @@ function brood(grid, rng, o, N, tick, env) {
   const kids = N ? kidsOf(grid, N) : [], small = kids.some(c => tick - (c.born ?? 0) < GUARD);
   if (!N || (!(N.eggs > 0) && !small)) { o.s = 'stand'; o.t = 20; return; }
   N.cool = 0; o.t++;
+  const pal = o.mate; if (pal && !pal.gone && pal.s === 'sit' && pal.nid === o.nid && gap(pal, N) < 0.3 && (gap(o, N) > gap(pal, N) || gap(o, N) === gap(pal, N) && o.sex === 'M')) { walk(o, N.x + (o.sex === 'F' ? -0.45 : 0.45), N.y + 0.05, 'home'); return; }   // la pareja ya está echada: se le para al lado y espera su turno
   const off = gap(o, N); if (off > 0) { const k = Math.min(1, WALK / off); o.x += (N.x - o.x) * k; o.y += (N.y - o.y) * k; }   // se acomoda encima de a poco
   if (o.t % 240 === 0 && rng() < 0.5) o.face = -(o.face ?? 1);           // se acomoda y da vuelta los huevos
   if (o.t % 60 !== 0) return;

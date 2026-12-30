@@ -96,7 +96,7 @@ function section(s) {
   return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${secIcon(s)}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
 }
 
-// ---- la escena (v736) ----
+// ---- la escena (v738) ----
 // Dónde está y qué es lo elegido: { who, look, float }. Al cambiar de quién es la ficha, vuelve a la portada.
 let stage = null, tab = '';
 export function setStage(s) { if (s?.who !== stage?.who) { tip = null; tab = ''; } stage = s; }
