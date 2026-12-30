@@ -10,7 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
-import { KIN, kinOf } from './arena-kin.js?v=659';
+import { KIN, kinOf } from './arena-kin.js?v=660';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -101,7 +101,7 @@ function swimStep(ctx, f, t, p, q, foes, T) {
 // El coletazo: les da a varios de los que tiene cerca y los deja mareados. La ballena, al que tiene justo adelante, lo aparta con la cabeza (render/swim-gestures.js).
 function tail(ctx, f, p, foes, T, reach, most) {
   const { w, tick, rng } = ctx; let n = 0, hot = null; if (f.kind !== 'whale' || !f.foe || facing(f, p, T.at(w, f.foe)) < 0.32) f.slap = tick + 14; f.next = rest(ctx, f); f.mode = 'off'; f.tired = Math.min(1, f.tired + 0.02);
-  for (const o of foes) {
+  for (const o of ctx.crowd.within(p, reach + 2, f.side)) {
     if (n >= most) break; if (o.dead || highUp(o)) continue;
     const q = T.at(w, o); if (flat(p, q) > reach + o.a * 0.6) continue; n++; if (!hot || o === f.foe) swimBlow(f.c, (hot = o).c ?? o.e, q, tick, f.kind === 'whale' ? null : 'tail');
     burst(q.x, q.y + FEET, 'splash', rng); if (rng() > 0.78) continue;
@@ -125,7 +125,7 @@ function flyStep(ctx, f, t, p, q0, foes, T) {
   const { w, tick, rng } = ctx, c = f.c, d = flat(p, q), K = f.K, tz = t.how === 'fly' ? t.c.z : big ? (f.luck % 53) / 53 * Math.min(0.6, t.arm ? 0.6 : t.a) : 0; f.up = K.high;
   if (f.grip) { f.up = Math.max(0.3, tz); clinging(ctx, f, t, p, q, touch(f, t) + 0.1, T); return; }
   if (f.mode === 'perch') {                                                 // sin aire: posado, lejos si puede
-    let near = Infinity; for (const o of foes) if (!o.dead && !highUp(o)) near = Math.min(near, flat(p, T.at(w, o)));
+    let near = Infinity; for (const o of ctx.crowd.within(p, 5, f.side)) if (!o.dead && !highUp(o)) near = Math.min(near, flat(p, T.at(w, o)));
     if (f.tired < 0.25 || (near < 1.7 && f.tired < 0.97)) { f.mode = 'off'; f.next = tick + 12; }
     else if (near < 4 && c.z > 0.05) { f.up = 0.9; go(f, p.x - q.x, p.y - q.y, false); return; }
     else { f.up = 0; f.wx = f.wy = 0; return; }
