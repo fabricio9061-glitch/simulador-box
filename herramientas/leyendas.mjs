@@ -1,6 +1,6 @@
 // Repasa lo que faltaba probar del dragón, Pie Grande, la nave nodriza, el Antídoto y el Mutágeno: node herramientas/leyendas.mjs parte [semilla] [carpeta de las capturas]
 // Cada parte es un proceso aparte (se pueden correr varias a la vez):
-// peleas (el dragón en el simulador, contra varios) · poderes (la Divinidad sobre un dragón que pelea) · dragonz (dragón zombie en el mundo y curado con el botón) · epidemia (muchos zombies curados de a uno)
+// sinpueblo (volver cuando el pueblo ya no existe; QUE=antidoto|mutante|revivir|reloj, con -vecinos si hay otro pueblo, o partida) · peleas (el dragón en el simulador, contra varios) · poderes (la Divinidad sobre un dragón que pelea) · dragonz (dragón zombie en el mundo y curado con el botón) · epidemia (muchos zombies curados de a uno)
 // dos (dos Pie Grande se contestan) · pesca · secadero · razas (cómo lo toma cada raza) · muere (el que está de paso se muere y después llega otro) · pgzombie (un día entero de Pie Grande zombie)
 // visitas (la nave, diez veces) · mar y pueblo (dónde se cae la nave) · guardias (un pueblo grande la voltea a flechazos) · enfermos (un pueblo entero de neandertales, los únicos de la gente que no mutan, con el Mutágeno y sus sanadores) · campos (los poderes en los otros campos) · miles (peste y zombies en un ejército enorme)
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -22,7 +22,7 @@ await en(async () => {
   window.claro = (r = 5, lejos = null, gana = null) => { const g = S.grid; let b = null, bs = -1e9; for (let y = r + 4; y < g.h - r - 4; y += 2) for (let x = r + 4; x < g.w - r - 4; x += 2) { if (lejos && Math.hypot(x - lejos[0], y - lejos[1]) < 24) continue; let n = 0; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) { const i = (y + v) * g.w + x + u; if (g.passable(x + u, y + v, false) && !g.tree[i] && !g.built[i] && [4, 5, 6].includes(S.map.bio[i])) n++; } n += gana ? gana(x, y) : 0; if (n > bs) { bs = n; b = [x, y]; } } return b; };
   window.pueblo = (n, [x, y], race) => { const a = new Set(W.query('Person')); for (let i = 0; i < n; i++) S.summon(x - 3 + i % 5 * 1.4 | 0, y - 2 + (i / 5 | 0), race); return [...W.query('Person')].filter(e => !a.has(e)); };
   window.animal = (id, x, y, o = {}) => SP.spawnAnimal(S.world, rng, id, x, y, { ageFrac: 0.35, ...o });
-  window.vivo = e => !!W.get(e, 'Health') && !W.has(e, 'Carcass');
+  window.S0 = e => e != null && __sb.world.has(e, 'Structure'); window.vivo = e => !!W.get(e, 'Health') && !W.has(e, 'Carcass');
 });
 const mirar = async (x, y, z = 5) => { await en(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(350); };
 const foto = async (n, x, y, z) => { if (x != null) await mirar(x, y, z); await pag.screenshot({ path: `${salida}/${n}.png` }); };
@@ -35,6 +35,23 @@ const pelea = async (sides, place = 'meadow', mode = 'end') => { await en(s => {
 const marca = () => en(() => ({ vivos: AR.tally.map(t => t.live).join('/'), fin: AR.over && (AR.over.won ?? 'empate'), t: __sb.clock.tick - AR.from }));
 
 const PARTES = {
+  async sinpueblo() {                                                       // el pueblo se deshizo y después alguien vuelve: con el Antídoto (zombie y mutante), con Revivir, con el Reloj y al abrir una partida que ya venía rota
+    const caso = async (que, solo) => {
+      const r = await en(async ([que, solo]) => {
+        const S = __sb; for (const e of [...W.query('Person')]) S.world.destroy(e); S.simulate(400); hora(9); const p = claro(6), P = pueblo(4, p); S.simulate(200); const [a, ...otros] = P, n = W.get(a, 'Person').name, viejo = W.get(a, 'Home').storage, Z = await mod('world/zombie.js');
+        if (que === 'antidoto') { Z.zombify(S.world, S.grid, { e: a }, S.clock.tick); W.get(a, 'Brain').zv.end = S.clock.tick + 3; S.simulate(60); } if (que === 'mutante') { S.mutate(a); S.simulate(200); } if (que === 'reloj') { S.rewind(a); S.simulate(140); }
+        if (que === 'revivir') { const H = W.get(a, 'Health'); H.hp = 0; H.cause = 'lobo'; S.simulate(10); }
+        for (const e of otros) if (W.has(e, 'Species')) S.world.destroy(e); let vecino = null; for (let k = 0; k < 40 && S.world.has(viejo, 'Structure'); k++) S.simulate(50); const seFue = !S.world.has(viejo, 'Structure');
+        if (!solo) { const q = claro(5, p); vecino = pueblo(3, q); S.simulate(20); }
+        const cuerpo = W.has(a, 'Carcass'); if (que === 'antidoto' || que === 'mutante') S.antidote({ e: a }); if (que === 'reloj') S.rewind(a); if (que === 'revivir') S.revive({ e: a }); 
+        S.simulate(400); const N = W.get(a, 'Needs'); if (N) N.hunger = 0.2; let comio = false; for (let k = 0; k < 90; k++) { S.simulate(20); if (W.get(a, 'Needs')?.hunger > 0.35) comio = true; }
+        const h = W.get(a, 'Home'), b = W.get(a, 'Brain'); return { que, solo, seFue, cuerpo, vive: vivo(a), nombre: W.get(a, 'Person')?.name === n, raza: W.get(a, 'Person')?.race ?? null, z: !!b?.mad?.z, m: !!b?.mutant, almacen: h && S.world.has(h.storage, 'Structure'), otro: h?.storage !== viejo, conVecinos: vecino ? W.get(vecino[0], 'Home')?.storage === h?.storage : null, comio, hace: b?.label, causa: W.get(a, 'Carcass')?.cause };
+      }, [que, solo]).catch(e => ({ que, solo, error: String(e).slice(0, 600) }));
+      ver(r.vive && r.nombre && !r.raza && !r.z && !r.m && r.almacen, `${que}, ${solo ? 'sin nadie más en la isla' : 'con otro pueblo'}`, r);
+    };
+    const [Q, solo] = (process.env.QUE ?? 'partida').split('-'); if (Q !== 'partida') { await caso(Q, solo !== 'vecinos'); if (process.env.DIAS) { for (let k = 0; k < +process.env.DIAS * 12; k++) await sim(300); const d = await en(() => { const g = [...W.query('Person')].filter(vivo), p = g.length ? W.get(g[0], 'Position') : null; return { p: p && [p.x, p.y], gente: g.map(e => [W.get(e, 'Person').name, W.get(e, 'Brain').label, W.get(e, 'Needs').hunger.toFixed(2), S0(W.get(e, 'Home')?.storage)]), muertes: __sb.stats.causes?.human, obras: [...W.query('Structure')].map(e => W.get(e, 'Structure').kind) }; }); if (d.p) await foto(`sinpueblo-${process.env.QUE}`, ...d.p, 4); ver(d.gente.every(q => q[3]), `${process.env.DIAS} días después`, d); } return; }   // un caso por isla: los zombies de uno contagian a los del otro
+    const v = await en(() => { const S = __sb; pueblo(4, claro(6)); S.simulate(200); const a = [...W.query('Person', 'Home')].find(vivo), h = W.get(a, 'Home'); h.storage = 987654; h.village = 77; h.hut = null; const t = S.snapshot(); S.load(t); const h2 = S.world.get(a, 'Home'), ok = S.world.has(h2.storage, 'Structure'); S.simulate(1500); return { ok, vive: S.world.has(a, 'Brain') && !S.world.has(a, 'Carcass'), hace: S.world.get(a, 'Brain')?.label }; }).catch(e => ({ error: String(e).slice(0, 600) })); ver(v.ok && v.vive, 'una partida que ya venía sin almacén', v);
+  },
   async peleas() {
     const V = { espadas: [['sword', 12]], arqueros: [['bow', 12]], lanzas: [['spear', 12]], dragon: [['dragon', 1]], coloso: [['coloso', 1]], elefante: [['elephant', 2]], leones: [['lion', 6]], lobos: [['wolf', 10]], aguila: [['eagle', 6]], enanos: [['dwarfhammer', 10]] };
     for (const [n, rival] of Object.entries(V)) for (const mode of n === 'espadas' ? ['end', 'own'] : ['end']) {
