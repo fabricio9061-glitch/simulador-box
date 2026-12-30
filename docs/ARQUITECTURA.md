@@ -1100,6 +1100,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Al abrir una partida, las criaturas chicas todavía no están en el mundo** (v727). `grid.critters` ya las muestra, pero recién entran como entidad (`w.get(c.e, 'Critter')`) en el primer paso de juego, y si se abre en pausa eso puede tardar. Un poder de la Divinidad que dependa de eso tiene que atarlas antes: `ready` en `src/world/mutagen.js`.
 - **No apagar la placa de video por una medida entre cuadros distintos** (v495). El mundo cambia entre una medición y la otra y a veces parecía que el lienzo 2D iba mejor: el juego quedaba sin la placa, a la mitad de velocidad. `softwareGl()` compara el mismo momento dibujado de las dos maneras, y solo la suelta si la placa es de mentira.
 - **Una criatura «en modo tabla» es lenta en todos lados** (v499). V8 pasa un objeto a tabla si se le ponen `get`/`set` propios distintos en cada uno, si se redefine o borra (`delete`) un campo que no es el último, o si se le agregan muchos con `c[nombre] = ...` u `Object.assign`. Para vaciar un campo de una criatura, `= undefined`. Se mide abriendo Chromium con `--js-flags=--allow-natives-syntax` y `%HasFastProperties(c)`.
 - **«Tantas posturas por segundo» se muerde la cola:** si el cuadro sale lento, en el siguiente le tocan a más animales y sale más lento. El límite va por tiempo de cada cuadro, no por cantidad.
