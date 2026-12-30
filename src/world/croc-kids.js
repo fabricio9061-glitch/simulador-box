@@ -11,7 +11,7 @@ import { mouthTo, meatAt } from './bite.js';
 import { fed } from './vitals.js';
 import { dryBody } from './waterline.js';
 import { FIRST_LAND } from './biomes.js';
-import { YEAR } from '../core/calendar.js?v=673';
+import { YEAR } from '../core/calendar.js?v=674';
 
 const CHILD = YEAR * 0.75;                     // a esta edad deja a la madre (caimans.js)
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

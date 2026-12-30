@@ -16,7 +16,7 @@
 // · Cuando muere queda el esqueleto de piedra, que se cubre de algas y el mar gasta. Ahí puede pegarse una cría.
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=673';
+import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=674';
 import { hash } from '../core/rng.js';
 import { hotNow } from './climate.js';
 import { fed } from './vitals.js';

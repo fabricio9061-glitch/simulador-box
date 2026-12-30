@@ -1,7 +1,7 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=673';
+import { TILE } from './terrain-render.js?v=674';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { holeOf } from '../world/trunk-hole.js';
