@@ -4,14 +4,14 @@
 // decenas de miles de veces por paso, y leer un lugar de una fila cuesta bastante menos que buscar en un Map.
 const { get: mapGet, has: mapHas, set: mapSet, delete: mapDelete, clear: mapClear } = Map.prototype;
 export class Store extends Map {
-  row = new Array(1024);
+  row = new Array(1024); hollow = false;                                  // hollow: alguna vez se guardó un undefined, y ahí la fila sola no alcanza para saber si está
   constructor(rows) { super(); if (rows) for (const [id, v] of rows) this.set(id, v); }
   get(id) { return typeof id === 'number' ? this.row[id] : mapGet.call(this, id); }
-  has(id) { return typeof id === 'number' ? this.row[id] !== undefined || mapHas.call(this, id) : mapHas.call(this, id); }
+  has(id) { return typeof id === 'number' ? this.row[id] !== undefined || (this.hollow && mapHas.call(this, id)) : mapHas.call(this, id); }
   set(id, v) {
     if (typeof id === 'number') {
       if (id >= this.row.length) { const old = this.row, row = this.row = new Array(id * 2); for (let i = 0; i < old.length; i++) if (old[i] !== undefined) row[i] = old[i]; }
-      this.row[id] = v;
+      this.row[id] = v; if (v === undefined) this.hollow = true;
     }
     return mapSet.call(this, id, v);
   }
