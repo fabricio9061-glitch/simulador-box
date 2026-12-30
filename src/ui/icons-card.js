@@ -61,11 +61,12 @@ export function cardIcon(name, tint = '') {
   const key = name + tint;
   if (urls.has(key)) return urls.get(key);
   let url = null;
-  if (ICONS[name]) {
+  if (!tint && MIND_ICONS.includes(name)) url = mindIcon(name).toDataURL();
+  else if (ICONS[name]) {
     const c = document.createElement('canvas'), x = c.getContext('2d'), pal = tint ? { ...PAL, ...dyes(tint) } : PAL; c.width = c.height = 9;
     ICONS[name].forEach((r, j) => { for (let i = 0; i < 9; i++) if (r[i] && r[i] !== '.') { x.fillStyle = pal[r[i]]; x.fillRect(i, j, 1, 1); } });
     url = c.toDataURL();
-  } else if (MIND_ICONS.includes(name)) url = mindIcon(name).toDataURL();
+  }
   urls.set(key, url);
   return url;
 }
