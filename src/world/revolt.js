@@ -30,7 +30,7 @@ const toKing = (w, e) => `A ${theKing(w, e)}`.replace(/^A el /, 'Al ');
 const ruler = (w, root, v) => { const k = kingOf(w, capitalOf(root, v)); return k != null && w.get(k, 'Sex')?.sex === 'F' ? 'la reina' : 'el rey'; };
 const upper = s => s[0].toUpperCase() + s.slice(1);
 
-// Hacia dónde va la lealtad, con sus motivos (de más a menos peso) para la ficha y el Resumen.
+// Hacia dónde va la lealtad, con sus motivos (de más a menos peso) para la ficha.
 export function loyaltyGoal(w, root, v, tick) {
   const cap = capitalOf(root, v), king = kingOf(w, cap), why = [], add = (n, text) => { if (Math.abs(n) >= 0.03) why.push([n, text]); return n; };
   let t = 0.72;

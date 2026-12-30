@@ -30,7 +30,7 @@ export function drawHeatLayer(ctx, cam, grid, hour, nowMs) {
   ctx.drawImage(cv, cam.x, cam.y, W * TILE * cam.z, H * TILE * cam.z);
   ctx.restore();
 }
-// La regla de colores, arriba a la derecha (debajo del contador). here: los grados donde está el puntero, o null.
+// La regla de colores, arriba a la derecha (debajo de la tuerca). here: los grados donde está el puntero, o null.
 export function drawHeatBadge(ctx, here, right, y) {
   const a = degText(COLD), b = degText(HOT), bar = 76, hh = 26;
   ctx.save(); ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';

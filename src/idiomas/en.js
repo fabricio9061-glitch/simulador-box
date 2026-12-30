@@ -9045,7 +9045,7 @@ export default {
   'Haciendo un anzuelo de hueso con un hilo de cuero': 'Making a bone hook with a hide line',
   'Ahuecando una piedra para hacer una lámpara de grasa': 'Hollowing a stone to make a blubber lamp',
   'Ahuecando un hueso grande para hacer una lámpara de grasa': 'Hollowing a big bone to make a blubber lamp',
-  'Cámara, seguir, resumen, olores, carteles, nombres, shaders e interfaz mínima': 'Camera, follow, summary, smells, signs, names, shaders and minimal interface',
+  'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima': 'Camera, follow, history, smells, signs, names, shaders and minimal interface',
   'Seguir de cerca': 'Follow',
   'Siguiendo': 'Following',
   'Seguirlo con la cámara (G)': 'Follow it with the camera (G)',
