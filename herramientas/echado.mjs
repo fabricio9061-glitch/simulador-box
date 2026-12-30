@@ -1,5 +1,6 @@
 // Al que echan de un pueblo de la isla de hielo: ¿cambia de pueblo sin moverse? ¿Se va en el bote de cuero y recién ahí es del otro?
 //   node herramientas/echado.mjs [semilla] [con|sin|armar] [días] [carpeta] [solo|grupo] [guardar]
+//   muere en lugar de guardar: en mitad del mar se muere el que rema (con grupo: ¿qué hacen los demás que iban a bordo?)
 // con: ya tienen el bote. sin: ni bote ni con qué. armar: hay madera y cueros, y alguien sabe hacerlo. guardar: guarda y abre en mitad del mar.
 import http from 'node:http'; import path from 'node:path'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const [semilla = '2026', caso = 'con', dias = '2', carpeta = '/tmp/echado', quienes = 'solo', guardar] = process.argv.slice(2), RAIZ = process.cwd();
@@ -33,7 +34,8 @@ console.log('echan a', JSON.stringify(await pag.evaluate(async ([caso, quienes])
 let last = '', mar = false; const foto = async n => { await pag.evaluate(() => { __dibujar(true); const p = __sb.world.get(__e, 'Position'), s = document.querySelector('.stage'), c = __sb.cam; c.z = 6; c.x = s.clientWidth / 2 - p.x * 6 * c.z; c.y = s.clientHeight / 2 - p.y * 6 * c.z; }); await pag.waitForTimeout(1200); await pag.screenshot({ path: `${carpeta}/${n}.png` }); await pag.evaluate(() => __dibujar(false)); };
 for (let i = 0; i < +dias * 72; i++) {
   const s = await pag.evaluate(() => { __sb.simulate(50); return `${(__sb.clock.tick / 3600).toFixed(2)} ${__line()}`; }), k = s.replace(/^\S+ /, '').replace(/\d+,\d+/g, ''); if (k !== last) console.log(s); last = k;
-  if (/bote/.test(s.split('·')[0]) && s.includes('en el bote') && !mar) { mar = true; await pag.evaluate(() => __sb.simulate(150)); await foto('en-el-mar'); if (guardar) { await pag.evaluate(() => __sb.load(__sb.snapshot())); console.log('-- guardada y abierta'); } }
+  if (/bote/.test(s.split('·')[0]) && s.includes('en el bote') && !mar) { mar = true; await pag.evaluate(() => __sb.simulate(150)); await foto('en-el-mar'); if (guardar === 'muere') console.log('-- se muere el que rema', JSON.stringify(await pag.evaluate(() => { const w = __sb.world, b = w.get(__e, 'Brain').canoe, B = w.get(b, 'Boat'), a = [...w.query('Person', 'Brain')].filter(e => w.get(e, 'Brain').canoe === b), h = w.get(B.crew ?? __e, 'Health'), q = w.get(b, 'Position'); h.hp = 0; h.cause = 'frío'; return { muere: B.crew ?? __e, abordo: a, bote: [q.x, q.y, B.kind] }; })));
+    else if (guardar) { await pag.evaluate(() => __sb.load(__sb.snapshot())); console.log('-- guardada y abierta'); } }
 }
 await foto('final'); console.log((await pag.evaluate(() => __towns().flatMap(v => (v.log ?? []).slice(-14).map(n => `[${v.id ?? 0}] ${n.day} ${n.text}`)))).join('\n'));
 await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);

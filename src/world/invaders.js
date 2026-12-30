@@ -55,7 +55,7 @@ export function struckBy(w, by, to, tick) {
   b.struck = { by, at: tick };
 }
 
-export const homing = M => !!M && /^(back|return|sailback)$/.test(M.phase);     // ya se vuelve
+export const homing = M => !!M && /^(back|return|sailback|salvage)$/.test(M.phase);     // ya se vuelve
 const armedForWar = (w, e, b) => w.has(e, 'Soldier') || b?.march?.what === 'raid' || ['Raid', 'Brawl', 'Frenzy'].includes(b?.job?.type);
 export function invaders(w0, grid, village, tick) {
   if (!village?.center) return [];
