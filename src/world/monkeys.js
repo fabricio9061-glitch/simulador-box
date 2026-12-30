@@ -5,16 +5,17 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
 // los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
+import { forceOf } from './mettle.js?v=703';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=702';
+import { SNAKES } from '../data/snake-kinds.js?v=703';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=702';
+import { PD, YEAR } from '../core/calendar.js?v=703';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -246,7 +247,7 @@ export function troopsTick(grid, rng, tick, env) {
 const uidOf = o => o.uid ??= 1 + Math.floor(Math.random() * 2 ** 30);
 const adultM = c => !c.young && !c.gone;
 // Fuerza para medirse: el macho adulto es más grande (como el carayá negro), la salud, la vejez y las heridas.
-const rhpM = c => (c.sex === 'M' ? 1.35 : 1) * (0.6 + 0.4 * (c.vh ?? 1)) * (1 - 0.5 * clamp(((c.age ?? 0) / (c.agemax || 1) - 0.78) / 0.3, 0, 1)) * (1 - 0.45 * (c.vt?.injury?.sev ?? 0)) * Math.min(1, 0.4 + (c.age ?? 0) / (c.agemax || 1) * 3);
+const rhpM = c => forceOf(null, c) * (c.sex === 'M' ? 1.35 : 1) * (0.6 + 0.4 * (c.vh ?? 1)) * (1 - 0.5 * clamp(((c.age ?? 0) / (c.agemax || 1) - 0.78) / 0.3, 0, 1)) * (1 - 0.45 * (c.vt?.injury?.sev ?? 0)) * Math.min(1, 0.4 + (c.age ?? 0) / (c.agemax || 1) * 3);
 // A quién sigue cada uno: al que le gana (lo recuerda) o al más grande de edad, que conoce los árboles de la zona.
 function trustM(c, o, tick) { const v = view(c.dom, o.uid, tick); return (v < -0.1 ? -v : 0) + ((o.age ?? 0) / (o.agemax || 1) > (c.age ?? 0) / (c.agemax || 1) ? ((o.age ?? 0) / (o.agemax || 1)) * 0.8 : 0); }
 export function followOf(c, troop, tick) {

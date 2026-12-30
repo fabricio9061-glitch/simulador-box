@@ -4,17 +4,17 @@
 // · Los brazos que trabajan (los que abrazan un barco, traen a alguien, pegan o revolean una piedra) van encima de todo, porque salen del agua y pasan por arriba.
 // Los puntos miden lo mismo que en los demás: es grande porque tiene más, no porque estén estirados. Mientras crece, se arma de nuevo en cada tamaño (stature).
 import { feltOf } from '../world/felt.js';
-import { stature } from '../world/mutagen.js?v=702';
+import { stature } from '../world/mutagen.js?v=703';
 import { seaAt } from '../world/cold-shore.js';
-import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=702';
-import { tones } from './pixel-light.js?v=702';
-import { putRig, sear } from './critter-rig.js?v=702';
-import { glide, wet } from './from-above.js?v=702';
-import { tuft } from './flesh.js?v=702';
-import { markOf } from './marks.js?v=702';
+import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=703';
+import { tones } from './pixel-light.js?v=703';
+import { putRig, sear } from './critter-rig.js?v=703';
+import { glide, wet } from './from-above.js?v=703';
+import { tuft } from './flesh.js?v=703';
+import { markOf } from './marks.js?v=703';
 import { illLook } from '../world/mad.js';
-import { TILE } from './terrain-render.js?v=702';
-import { owns } from './pointed.js?v=702';
+import { TILE } from './terrain-render.js?v=703';
+import { owns } from './pointed.js?v=703';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 10) * 10, 0, 250).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#a0584a'), fury: rgb('#8a2f34'), lurk: rgb('#6f5a58'), hurt: rgb('#c2a094'), roar: rgb('#a83a3c') };

@@ -13,14 +13,15 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
-import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=702';
+import { forceOf } from '../world/mettle.js?v=703';
+import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=703';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, aName } from './mind.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { learnFear, fearOf } from './learning.js';
-import { DEFENSE, BODY, hurtF } from './fight.js';
+import { DEFENSE, bodyOf, hurtF } from './fight.js';
 import { KEEP, claim, forgetKill } from './larder.js';
 import { bodyFood, FEET } from './reach.js';
 import { kin } from './herd.js';
@@ -68,7 +69,7 @@ function parents(w, a, b) {
   for (const o of w.query('Family')) { const f = w.get(o, 'Family'); if ((f.mother === a && f.father === b) || (f.mother === b && f.father === a)) return true; }
   return false;
 }
-const might = (w, x) => (HEFT[idOf(w, x)] ?? 5) * (isE(x) ? w.get(x, 'Genes')?.size ?? 1 : x.sz ?? 1) * (0.35 + 0.65 * healthOf(w, x)) * (youngOf(w, x) ? 0.35 : 1);
+const might = (w, x) => (HEFT[idOf(w, x)] ?? 5) * (isE(x) ? w.get(x, 'Genes')?.size ?? 1 : x.sz ?? 1) * forceOf(w, x) * (0.35 + 0.65 * healthOf(w, x)) * (youngOf(w, x) ? 0.35 : 1);
 // La fuerza de él y de los suyos que están en la mesa.
 function side(w, x, list) {
   let s = might(w, x);
@@ -218,7 +219,7 @@ function feudStep(w, grid, rng, tick, F) {
   if (tick < F.next) return;
   F.next = tick + 20 + Math.floor(rng() * 16);
   const hitsA = rng() < sh / (sa + sh), vic = hitsA ? A : H, att = hitsA ? H : A, D = DEFENSE[idOf(w, att)], q = posOf(w, vic);
-  const max = isE(vic) ? w.get(vic, 'Health').max : BODY[vic.k] ?? 10, size = isE(att) ? w.get(att, 'Genes')?.size ?? 1 : att.sz ?? 1;
+  const max = isE(vic) ? w.get(vic, 'Health').max : bodyOf(vic), size = (isE(att) ? w.get(att, 'Genes')?.size ?? 1 : att.sz ?? 1) * forceOf(w, att);
   const dmg = Math.min(max * 0.2, (D?.hit ?? 3) * size * (0.5 + 0.7 * rng()));   // tarascones y zarpazos para echarlo, no para matarlo
   F.did = F.mv; F.mv = pickBoth({ w, rng }, A, H); if (isE(vic)) w.get(vic, 'Brain').reel = tick;
   F.blows++; F.hitAt = tick; F.hit = hitsA ? 'a' : 'h'; if (hitsA) F.hurtA += dmg / max; else F.hurtH += dmg / max;

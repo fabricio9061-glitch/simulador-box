@@ -4,12 +4,13 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
+import { edge } from './mettle.js?v=703';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { PD, YEAR } from '../core/calendar.js?v=702';
+import { PD, YEAR } from '../core/calendar.js?v=703';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -135,7 +136,7 @@ function hunting(w, grid, rng, o, tick, env) {
   if (gap(c, o) > 0.45) return;
   o.prey = null;
   const fb = p.kind === 'seal' ? fightBack(w, rng, tick, o, c, { surprise: true }) : null; if (o.gone) return;
-  if (!fb?.quit && rng() < ODDS[p.kind] * (0.6 + huntSkill(o, p.kind, 0.5) * 0.8)) {
+  if (!fb?.quit && rng() < edge(w, o, c) * ODDS[p.kind] * (0.6 + huntSkill(o, p.kind, 0.5) * 0.8)) {
     const id = c.k, mf = mealFrac('polar', id, c.sz ?? 1);
     if (seaAt(grid, c.x, c.y)) { burst(c.x, c.y, 'splash'); if (!seaAt(grid, o.x, o.y)) { c.x = o.x + 0.3 * (o.face ?? 1); c.y = o.y; } }   // la saca del agua de un tirón
     die(c, 'oso polar'); burst(o.x, o.y, 'dust'); ate(o, id, true, mf); learnHunt(o, p.kind, true); (grid.polarKills ??= {})[p.kind] = (grid.polarKills[p.kind] ?? 0) + 1;

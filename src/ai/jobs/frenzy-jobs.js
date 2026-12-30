@@ -1,12 +1,13 @@
 // Fuera de sí (world/frenzy.js), los grandes y la gente: elige a uno, se le tira encima, le pega unas veces, lo deja y va por otro.
+import { forceOf } from '../../world/mettle.js?v=703';
 import { findPath } from '../pathfinding.js';
 import { aName, mindOf } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
-import { fighter, pickMove, spareFor } from '../fight-moves.js?v=702';
+import { fighter, pickMove, spareFor } from '../fight-moves.js?v=703';
 import { handled } from '../temper.js';
-import { BODY, hurtF } from '../fight.js';
-import { engage, blowNow, jolt } from '../../world/melee.js?v=702';
-import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=702';
+import { bodyOf, hurtF } from '../fight.js';
+import { engage, blowNow, jolt } from '../../world/melee.js?v=703';
+import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=703';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { lifeStage } from '../../entities/spawn.js';
@@ -33,7 +34,7 @@ function hitNeighbor(ctx, e, V, M) {
 }
 // A un animal, con lo que lleve en la mano: le duele y decide si devuelve el golpe o se va.
 function hitBeast(ctx, e, F, M) {
-  const { w, grid, tick, rng } = ctx, q = at(w, F), max = typeof F === 'number' ? w.get(F, 'Health').max : BODY[F.k] ?? 10, dmg = (rageArm(w, e) ? 11 : 4.5) * (0.7 + 0.6 * rng());
+  const { w, grid, tick, rng } = ctx, q = at(w, F), max = typeof F === 'number' ? w.get(F, 'Health').max : bodyOf(F), dmg = (rageArm(w, e) ? 11 : 4.5) * forceOf(w, e) * (0.7 + 0.6 * rng());
   burst(q.x, q.y - 0.3, 'dust', rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, F, e);
   const dead = hurtF(w, F, max < 15 ? Math.min(dmg, max * 0.4) : dmg, 'los aldeanos'); hooks.saw?.(w, grid, tick, e, F, dead); if (!dead) handled(w, grid, rng, F, e, dmg / max, tick);
   M.hits++; if (M.hits === 1) M.n++; if (dead || M.hits >= M.most) leaveFoe(M, tick);

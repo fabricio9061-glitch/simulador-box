@@ -10,7 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
-import { KIN, kinOf } from './arena-kin.js?v=702';
+import { KIN, kinOf } from './arena-kin.js?v=703';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -118,7 +118,7 @@ function clinging(ctx, f, t, p, q, R, T) {
     if (off < 0) { f.kx += dx * Math.max(-0.05, off * 0.25); f.ky += dy * Math.max(-0.05, off * 0.25); }
   } else go(f, q.x - p.x, q.y - p.y, true);
   f.held = true; if (f.kind === 'caiman' && (G.until - tick) % 13 === 0) swimBlow(f.c, t.c ?? t.e, q, tick, 'grab');   // prendido, vuelve a girar
-  if ((tick - G.until) % 6 === 0) { T.strike(ctx, f, t, force(ctx, f, t, T) * 0.4, 0.02); if (!t.dead && t.max < f.max * 1.3) t.next = Math.max(t.next, tick + 5); }   // al chico, apretado, casi no lo deja pegar
+  if ((tick - G.until) % 6 === 0) { T.meet(ctx, t, f); if (f.dead) return; T.strike(ctx, f, t, force(ctx, f, t, T) * 0.4, 0.02); if (!t.dead && t.max < f.max * 1.3) t.next = Math.max(t.next, tick + 5); }   // al chico, apretado, casi no lo deja pegar
 }
 
 function flyStep(ctx, f, t, p, q0, foes, T) {
@@ -139,6 +139,7 @@ function flyStep(ctx, f, t, p, q0, foes, T) {
   if (d > (big ? f.a + 0.14 : touch(f, t) + 0.05)) { if (d < 0.8 && facing(f, p, q) < 0) { f.mode = 'off'; f.next = tick + 14; } return; }
   if (Math.abs(c.z - tz) > 0.55) { if (facing(f, p, q) < 0.2) { f.mode = 'off'; f.next = tick + 14; } return; }
   f.tired = Math.min(1, f.tired + K.puff); f.next = rest(ctx, f); f.mode = 'off'; f.bit = tick;
+  T.meet(ctx, t, f); if (f.dead) return;                                    // el que tiene espolones lo recibe con las patas para arriba
   if (rng() > 0.86 - (kinOf(t)?.nimble ?? 0) * (kinOf(f)?.nimble ? 0.4 : 1) - f.tired * 0.15) return;
   const stoop = c.z >= tz - 0.1 ? 1.7 : 1;                                  // con el envión de la caída
   if (clings(f) && t.max < f.max * 5 && rng() < 0.6) f.grip = { until: tick + 14 + Math.floor(rng() * 24) };

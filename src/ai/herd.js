@@ -13,6 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { forceOf } from '../world/mettle.js?v=703';
 import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
@@ -26,15 +27,15 @@ import { mindOf, strength } from './mind.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=702';
-import { gorillaText } from './gorillas.js?v=702';
-import { colosoText } from './coloso.js?v=702';
-import { atomoText } from './atomo.js?v=702';
-import { sobekText } from './sobek.js?v=702';
-import { lobizonText } from './lobizon.js?v=702';
-import { engendroText } from './engendro.js?v=702';
-import { aracneText } from './aracne.js?v=702';
-import { bigfootText } from './bigfoot.js?v=702';
+import { lionText } from './lions.js?v=703';
+import { gorillaText } from './gorillas.js?v=703';
+import { colosoText } from './coloso.js?v=703';
+import { atomoText } from './atomo.js?v=703';
+import { sobekText } from './sobek.js?v=703';
+import { lobizonText } from './lobizon.js?v=703';
+import { engendroText } from './engendro.js?v=703';
+import { aracneText } from './aracne.js?v=703';
+import { bigfootText } from './bigfoot.js?v=703';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -51,7 +52,7 @@ export function rankOf(w, e) {
   if (!w.has(e, 'Age') || lifeStage(w, e) === 'young') return 0;
   const id = w.get(e, 'Species').id, g = w.get(e, 'Genes'), h = w.get(e, 'Health'), a = w.get(e, 'Age'), v = vitalOf(w, e);
   const male = w.get(e, 'Sex')?.sex === 'M', sen = senescence(w, e);
-  let r = (g?.size ?? 1) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
+  let r = (g?.size ?? 1) * forceOf(w, e) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
   if (male && (id === 'deer' || id === 'moose' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;
@@ -222,7 +223,7 @@ export function kin(w, a, b) {
 // Lo que la hembra ve en un macho: tamaño, salud, que no esté enfermo ni rengo ni gastado, y si ganó peleas de celo.
 export function quality(w, m, tick) {
   const g = w.get(m, 'Genes'), h = w.get(m, 'Health'), v = vitalOf(w, m), b = w.get(m, 'Brain');
-  return (g?.size ?? 1) * (0.5 + 0.5 * h.hp / h.max) * (1 - 0.6 * (v?.ill?.sev ?? 0)) * (1 - 0.5 * (v?.injury?.sev ?? 0)) * (1 - 0.4 * senescence(w, m))
+  return (g?.size ?? 1) * (0.5 + 0.5 * forceOf(w, m)) * (0.5 + 0.5 * h.hp / h.max) * (1 - 0.6 * (v?.ill?.sev ?? 0)) * (1 - 0.5 * (v?.injury?.sev ?? 0)) * (1 - 0.4 * senescence(w, m))
     * times(luckOf(w, m), 1.2, 0.8) * (b?.rutWonAt != null && tick - b.rutWonAt < 3 * TICKS_PER_DAY ? 1.3 : 1);
 }
 // ¿Lo acepta ella? Devuelve null si sí, o el porqué si no.

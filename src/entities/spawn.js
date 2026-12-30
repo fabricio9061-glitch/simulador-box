@@ -1,3 +1,4 @@
+import { lifeFor } from '../world/mettle.js?v=703';
 import { newBrain, newMover } from '../world/being.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -17,7 +18,7 @@ export function spawnAnimal(w, rng, speciesId, x, y, { ageFrac = 0.3, genes = nu
     max: Math.floor(sp.maxAgeDays * TICKS_PER_DAY * (1 + rng.gauss() * 0.1) * (genes?.frail ?? 1)),   // frail: secuela de la radiación (world/mutants.js)
   });
   w.add(e, 'Genes', genes ?? randomGenes(sp, rng));
-  const life = Math.round(sp.maxHp * (sp.femHp && w.get(e, 'Sex').sex === 'F' ? sp.femHp : 1));   // la hembra del gorila pesa la mitad que él
+  const life = lifeFor(sp.maxHp * (sp.femHp && w.get(e, 'Sex').sex === 'F' ? sp.femHp : sp.maleHp && w.get(e, 'Sex').sex === 'M' ? sp.maleHp : 1), w.get(e, 'Genes'), speciesId === 'human' ? race ?? w.get(mother, 'Person')?.race : null);   // la hembra del gorila pesa la mitad que él, y el gallo bastante más que la gallina
   w.add(e, 'Health', { hp: life, max: life });
   w.add(e, 'Needs', mother ? { hunger: 1, energy: 1, thirst: 1 } : { hunger: 0.6 + rng() * 0.4, energy: 0.35 + rng() * 0.65, thirst: 0.6 + rng() * 0.4 });
   w.add(e, 'Mover', newMover({ path: [], run: false }));

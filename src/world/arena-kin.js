@@ -15,10 +15,11 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=702';
-import { RANGE } from './bow.js?v=702';
-import { thud } from '../ai/coloso.js?v=702';
-import { scorch } from '../ai/atomo.js?v=702';
+import { RACES } from '../data/races.js?v=703';
+import { rise } from './powers.js?v=703';
+import { RANGE } from './bow.js?v=703';
+import { thud } from '../ai/coloso.js?v=703';
+import { scorch } from '../ai/atomo.js?v=703';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -256,10 +257,10 @@ const shell = k => (ctx, f, by, dmg, far) => { f.shut = ctx.tick + 14; return fa
 const INSECT = { bug: 1, many: 1 };
 export const KIN = {
   // ---- las otras razas ---- (la vida, sobre 100 de una persona)
-  alien: { life: 80, hit: 4, act: hum },
-  orc: { life: 135, hit: 13, run: 0.95, bold: 0.28, on(ctx, f, t, dmg, T) { if (t.max < 260 && t.a < 0.62 && roll(ctx, 0.3) && toss(ctx, f, t, 0.2, 0.1, T)) { T.strike(ctx, f, t, 5, 0); if (roll(ctx, 0.3)) floatText(T.at(ctx.w, f).x, T.at(ctx.w, f).y - 1, '¡Grraaa!'); } } },   // como en su círculo de lucha: lo agarra y lo tira
-  elf: { life: 85, hit: 6, aim: 0.95, run: 1.22, act: kite, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg) },   // esquiva
-  dwarf: { life: 115, hit: 21, run: 0.8, bold: 0.2, steady: 0.3, guard: (ctx, f, by, dmg) => dmg * 0.7 },   // bajo y macizo: no se lo voltea fácil
+  alien: { life: RACES.alien.life, hit: 4, act: hum },
+  orc: { life: RACES.orc.life, hit: 13, run: 0.95, bold: 0.28, on(ctx, f, t, dmg, T) { if (t.max < 260 && t.a < 0.62 && roll(ctx, 0.3) && toss(ctx, f, t, 0.2, 0.1, T)) { T.strike(ctx, f, t, 5, 0); if (roll(ctx, 0.3)) floatText(T.at(ctx.w, f).x, T.at(ctx.w, f).y - 1, '¡Grraaa!'); } } },   // como en su círculo de lucha: lo agarra y lo tira
+  elf: { life: RACES.elf.life, hit: 6, aim: 0.95, run: 1.22, act: kite, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg) },   // esquiva
+  dwarf: { life: RACES.dwarf.life, hit: 21, run: 0.8, bold: 0.2, steady: 0.3, guard: (ctx, f, by, dmg) => dmg * 0.7 },   // bajo y macizo: no se lo voltea fácil
   // Sus guerreros se suman abajo (ARMED), con lo de su raza y el arma encima.
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
@@ -309,7 +310,7 @@ Object.assign(KIN, {
   dwarfcross: { ...KIN.dwarf, hit: 9, aim: 0.95 },
   elfblades: { ...KIN.elf, hit: 18, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.18 : 0.45) ? 0 : dmg * 0.78) },   // con una hoja tapa mientras pega con la otra
   elfglaive: { ...KIN.elf, hit: 21, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg * 0.85) },
-  alienray: { life: 80, hit: 4, guard: worn(0.75), act: ray },
+  alienray: { life: RACES.alien.life, hit: 4, guard: worn(0.75), act: ray },
 });
 function hold(ctx, f, t) { if (t.bug || t.max < 3) { later(t, ctx.tick + 4); t.limp = ctx.tick + 12; } }   // la agarran de una pata: casi no se puede mover
 // Quiénes quedan afuera, y por qué: no tienen con qué pegar o no se mueven del lugar.
