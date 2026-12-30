@@ -1,7 +1,7 @@
 // Los cuadritos de Vida en el menú de abajo: cada criatura sobre el paisaje donde vive, con borde oscuro y apoyada en el suelo (o al medio, si vuela o nada).
 // Es solo para el menú: en el mapa y en la ficha se ve como siempre. Todo a un punto por píxel, igual que los demás dibujos.
 // Una criatura nueva va en PLACE; si no está, sale en el bosque.
-import { readPixels } from '../render/read-pixels.js?v=728';
+import { readPixels } from '../render/read-pixels.js?v=729';
 const S = 42;
 const PLACE = {
   farm: 'human dwarf cow sheep goat pig chicken dog cat', wood: 'elf orc rabbit mouse deer boar cerdoli hedgehog mole bear wolf fox ratel bigfoot owl snake',
