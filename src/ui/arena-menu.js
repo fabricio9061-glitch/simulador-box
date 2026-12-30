@@ -1,13 +1,14 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=710';
-import { KIN } from '../world/arena-kin.js?v=710';
-import { SEAGOING } from '../world/arena-free.js?v=710';
-import { RACES } from '../data/races.js?v=710';
-import { TOOLS, ROLES } from './tools.js?v=710';
-import { unitName, ownName } from './arena-hud.js?v=710';
-import { PEN } from './card.js?v=710';
-import { NAME, tidyName } from '../world/own-name.js?v=710';
+import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=711';
+import { KIN } from '../world/arena-kin.js?v=711';
+import { SEAGOING } from '../world/arena-free.js?v=711';
+import { RACES } from '../data/races.js?v=711';
+import { TOOLS, ROLES } from './tools.js?v=711';
+import { unitName, ownName } from './arena-hud.js?v=711';
+import { PEN } from './card.js?v=711';
+import { NAME, tidyName } from '../world/own-name.js?v=711';
 
+const BATCH = 200;                                                         // casillas de nombre que se dibujan por vez: con miles, el resto aparece al ir bajando
 const DIGITS = 99999;                                                      // lo que entra en el casillero; tope no hay
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...MUTANTS, ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);
 const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]], [['gorilla', 1]]] : ['100 hombres contra un oso', [['man', 100]], [['bear', 1]]];
@@ -37,7 +38,8 @@ export function arenaScreen(ui, bits) {
     const l = (own ?? []).slice(0, n).filter(Boolean); if (!l.length) return `<b>${unitName(id)}</b>`;
     return n === 1 ? `<b>${ownName(l[0])}</b><small>${unitName(id)}</small>` : `<b>${unitName(id)}</b><small data-nolang>${l.join(', ')}</small>`;
   };
-  const names = (s, [id, n, own], i) => `<li class="names" role="group" aria-label="Nombres">${Array.from({ length: n }, (_, k) => `<input data-nm="${s}:${i}:${k}" maxlength="${NAME}" value="${own?.[k] ?? ''}" placeholder="${n === 1 ? 'Nombre' : `${unitName(id)} ${k + 1}`}" aria-label="${n === 1 ? 'Nombre' : `${unitName(id)} ${k + 1}`}" autocomplete="off" spellcheck="false" enterkeyhint="${k < n - 1 ? 'next' : 'done'}">`).join('')}</li>`;
+  const boxes = (s, [id, n, own], i, from) => Array.from({ length: Math.max(0, Math.min(BATCH, n - from)) }, (_, j) => { const k = from + j, what = n === 1 ? 'Nombre' : `${unitName(id)} ${k + 1}`; return `<input data-nm="${s}:${i}:${k}" maxlength="${NAME}" value="${own?.[k] ?? ''}" placeholder="${what}" aria-label="${what}" autocomplete="off" spellcheck="false" enterkeyhint="${k < n - 1 ? 'next' : 'done'}">`; }).join('');
+  const names = (s, u, i) => `<li class="callnames" data-list="${s}:${i}" role="group" aria-label="Nombres">${boxes(s, u, i, 0)}</li>`;
   const row = (s, u, i, [id, n] = u, open = naming === `${s}:${i}`) => `<li><img src="${ui.img(id, s)}" alt=""><button class="nm" data-ar="names" data-s="${s}" data-i="${i}" aria-expanded="${open}" title="Ponerle nombre"><span data-lb="${s}:${i}">${label(u)}</span>${PEN}</button><span class="step"><button data-ar="less" data-s="${s}" data-i="${i}" aria-label="Menos">−</button><input inputmode="numeric" maxlength="5" class="${n > 999 ? 'long' : ''}" value="${n}" data-n="${s}:${i}" aria-label="Cuántos"><button data-ar="more" data-s="${s}" data-i="${i}" aria-label="Más">+</button></span><button class="mx" data-ar="drop" data-s="${s}" data-i="${i}" aria-label="Sacar" title="Sacar">×</button></li>${open ? names(s, u, i) : ''}`;
   const on = () => S.sides.flatMap((L, s) => L ? [s] : []), all = () => S.sides.reduce((n, L) => n + total(L ?? []), 0);
   const sum = s => total(S.sides[s]) === 1 ? '1 en total' : `${total(S.sides[s])} en total`;
@@ -76,11 +78,13 @@ export function arenaScreen(ui, bits) {
     },
     set(k, v) { S[k] = v; keep(S); },
     // Escribiendo un número: no se redibuja, para no perder el cursor.
-    typed(t, el) { const [s, i] = t.dataset.n.split(':').map(Number), n = Math.min(DIGITS, parseInt(t.value, 10) || 0), note = el.querySelector('[data-lots]'); S.sides[s][i][1] = n; t.classList.toggle('long', n > 999); note.hidden = all() <= LOTS; note.textContent = lots(); if (n && String(n) !== t.value) t.value = n; el.querySelector(`[data-sum="${s}"]`).textContent = sum(s); el.querySelector('[data-go=fight]').disabled = !ready(); keep(S); },
+    typed(t, el) { const [s, i] = t.dataset.n.split(':').map(Number), n = Math.min(DIGITS, parseInt(t.value, 10) || 0), note = el.querySelector('[data-lots]'); S.sides[s][i][1] = n; t.classList.toggle('long', n > 999); note.hidden = all() <= LOTS; note.textContent = lots(); if (n && String(n) !== t.value) t.value = n; el.querySelector(`[data-sum="${s}"]`).textContent = sum(s); el.querySelector('[data-go=fight]').disabled = !ready(); const list = el.querySelector(`[data-list="${s}:${i}"]`); if (list) { list.innerHTML = boxes(s, S.sides[s][i], i, 0); list.scrollTop = 0; } el.querySelector(`[data-lb="${s}:${i}"]`).innerHTML = label(S.sides[s][i]); keep(S); },
     // Devuelve si se fue algún renglón. Solo entonces se redibuja: si no, al escribir un número y tocar «¡A pelear!» el botón cambiaba en el medio y el toque se perdía.
     settle() { const had = S.sides.flat().length; S.sides = tidy(S.sides); const gone = S.sides.flat().length !== had; if (gone) naming = null; keep(S); return gone; },
     // Escribiendo un nombre: tampoco se redibuja, solo cambia lo que dice el renglón.
     named(t, el) { const [s, i, k] = t.dataset.nm.split(':').map(Number), u = S.sides[s]?.[i]; if (!u) return; const l = Array.from(u[2] ?? []); l[k] = tidyName(t.value); u[2] = tidyNames(l); if (!u[2].length) u.length = 2; el.querySelector(`[data-lb="${s}:${i}"]`).innerHTML = label(u); keep(S); },
+    // Bajando por la lista de nombres: agrega las casillas que siguen.
+    more(list) { const [s, i] = list.dataset.list.split(':').map(Number), u = S.sides[s]?.[i]; if (u && list.childElementCount < u[1] && list.scrollTop + list.clientHeight > list.scrollHeight - 600) list.insertAdjacentHTML('beforeend', boxes(s, u, i, list.childElementCount)); },
     get ok() { return ready(); },
   };
 }
