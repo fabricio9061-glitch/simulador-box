@@ -5,14 +5,14 @@
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // Si no hay adónde ir, o si salieron y no pudieron llegar, cambian de idea: se quedan y se defienden unos a otros (v.stay; lo pesa standScore, en ai/stand.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=652';
+import { hourOf } from '../core/calendar.js?v=656';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=652';
-import { settleAt } from './radiation.js?v=652';
+import { chooseSite } from './settlers.js?v=656';
+import { settleAt } from './radiation.js?v=656';
 import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
@@ -20,7 +20,7 @@ import { lavaNear } from './volcano.js';
 const TPD = TICKS_PER_DAY, LOOK = 20, SEE = 14, REACH = 22, FADE = 1.5 * TPD, KEEP = 14;
 // Cuánto asusta cada cosa cerca de casa, y cómo se la nombra: [cuánto, uno, varios].
 const DREAD = { dragon: [0.5, 'un dragón', 'dragones'],
-  wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], gorilla: [0.1, 'un gorila', 'gorilas'], coloso: [0.6, 'un coloso', 'colosos'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
+  wolf: [0.38, 'un lobo', 'lobos'], lion: [0.5, 'un león', 'leones'], gorilla: [0.1, 'un gorila', 'gorilas'], coloso: [0.6, 'un coloso', 'colosos'], atomo: [0.8, 'un atomosaurio', 'atomosaurios'], bear: [0.45, 'un oso', 'osos'], polar: [0.45, 'un oso polar', 'osos polares'], jaguar: [0.45, 'un jaguar', 'jaguares'], caiman: [0.35, 'un cocodrilo', 'cocodrilos'], boar: [0.12, 'un jabalí', 'jabalíes'],
   den: [0.35, 'una osera', 'oseras'], volcano: [1.2, 'un volcán', 'volcanes'], lava: [1.2, 'lava', 'lava'], hurt: [0.45, 'un ataque', 'ataques'],
 };
 const FIXED = new Set(['den', 'volcano', 'lava']);                       // no caminan: no se le olvidan tan rápido

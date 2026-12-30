@@ -11,7 +11,7 @@ import { MinHeap } from '../core/heap.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { isleTile } from './ice-isle.js';
-import { bergAt } from './icebergs.js?v=652';
+import { bergAt } from './icebergs.js?v=656';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
 import { goTo, walking } from '../ai/meerkats.js';
@@ -19,7 +19,7 @@ import { lifeStage } from '../entities/spawn.js';
 
 // Casillas por paso: cuánto nada cada especie. El que no está, V.
 export const V = 0.032, SWIM = {
-  moose: 0.05, deer: 0.045, bear: 0.045, wolf: 0.042, dog: 0.04, boar: 0.042, pig: 0.038, cerdoli: 0.04, elephant: 0.036, lion: 0.036, gorilla: 0.016, coloso: 0.04, cow: 0.036, fox: 0.035, goat: 0.03, sheep: 0.027, cat: 0.028,
+  moose: 0.05, deer: 0.045, bear: 0.045, wolf: 0.042, dog: 0.04, boar: 0.042, pig: 0.038, cerdoli: 0.04, elephant: 0.036, lion: 0.036, gorilla: 0.016, atomo: 0.04, coloso: 0.04, cow: 0.036, fox: 0.035, goat: 0.03, sheep: 0.027, cat: 0.028,
   rabbit: 0.028, mouse: 0.02, chicken: 0.018, meerkat: 0.022, ratel: 0.034, aardvark: 0.034, snake: 0.036, viper: 0.024, cobra: 0.032, boa: 0.036,
   jaguar: 0.045, anteater: 0.036, monkey: 0.028, sloth: 0.024, mole: 0.03, hedgehog: 0.02, tortoise: 0.018, chameleon: 0.018, lizard: 0.03, scorpion: 0.016, crab: 0.022,
 };

@@ -18,7 +18,7 @@ import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
 import { onCave, buildingTiles } from '../world/ground.js';
 import { onNest } from '../world/on-den.js';
-import { engage, jolt, facing } from '../world/melee.js?v=652';
+import { engage, jolt, facing } from '../world/melee.js?v=656';
 import { tileOf } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
@@ -42,8 +42,7 @@ const mates = (w, e, r = 1e9) => { const p = at(w, e), out = []; for (const o of
 const nearestOf = (w, e, list) => { const p = at(w, e); let best = null, bd = 1e9; for (const o of list) { const d = dist(at(w, o), p); if (d < bd) { bd = d; best = o; } } return best; };
 const away = (w, e, tick) => tick < (w.get(e, 'Brain').retreat?.until ?? 0);
 // El que manda: el macho más grande de edad de la familia.
-export function bossOf(w, id) { let best = null; for (const o of apes(w)) if (prideOf(w, o) === id && male(w, o) && grown(w, o) && (best == null || days(w, o) > days(w, best))) best = o; return hugeBoss(w, id) ?? best; }
-const hugeBoss = (w, id) => { for (const o of w.query('Species', 'Health', 'Brain')) if (w.get(o, 'Species').id === 'coloso' && !w.has(o, 'Carcass') && male(w, o) && prideOf(w, o) === id) return o; return null; };   // el suyo, que mutó (ai/coloso.js): los demás lo siguen igual
+export function bossOf(w, id) { let best = null; for (const o of apes(w)) if (prideOf(w, o) === id && male(w, o) && grown(w, o) && (best == null || days(w, o) > days(w, best))) best = o; return best; }
 const females = (w, id) => [...apes(w)].filter(o => prideOf(w, o) === id && !male(w, o) && grown(w, o));
 const might = (w, e) => rankOf(w, e) * (silver(w, e) ? 1.25 : 1) * (0.7 + 0.6 * mindOf(w, e).bold);
 const upFor = (w, o) => { const b = w.get(o, 'Brain'); return !b.asleep && !b.job?.near; };
