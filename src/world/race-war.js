@@ -46,7 +46,7 @@ function anger(w, grid, v, u, tick, foodPer) {
   const r = relation(v, id(u)), G = regard(w, grid, v, u, tick), R = rulerOf(w, v), m = mindOf(w, R), q = mightOf(w, u) / Math.max(1, mightOf(w, v)), n = taken(r), U = name(u);
   let s = -r.opinion * 0.5 - G.k * 0.6 + (m.bold - 0.5) * 0.6 - (m.social - 0.5) * 0.4, why = `ya no se soportan con ${U}`;
   if (n >= 2) { s += Math.min(0.3, n * 0.03); why = `no perdonan que gente de ${U} saque cosas en su tierra`; }
-  const K = slainBy(r, tick); if (K > 0) { s += 0.35 * K; why = `no perdonan que les mataran a ${r.slain.of}`; }
+  const K = slainBy(r, tick); if (K > 0) { s += 0.35 * K; why = `no perdonan que les mataran ${/^el /.test(r.slain.of) ? `al ${r.slain.of.slice(3)}` : `a ${r.slain.of}`}`; }
   if (v.race === 'orc' && q < 0.75) { s += 0.12; if (foodPer < 1.5) { s += 0.25; why = `pasan hambre, y a los de ${U} los ven débiles`; } }
   if (!v.race && temperOf(w, R) === 'tirano') s += 0.15;
   s -= Math.max(0, q - 0.9) * 0.7;                                         // contra uno más fuerte lo piensa dos veces

@@ -104,17 +104,18 @@ export function learn(w, o, x, k, from = null) {
   if (F.m !== 'odio' && !(F.m === 'admira' && mood === 'nada')) F.m = mood;
   tally(`fama:${mood}`);
   if (mood === 'odio') {
-    bond(w, o, x, -0.7, false); feel(w, o, 'enojo', `${nameOf(w, x)} mató a ${T.of}`, t, 900);
+    bond(w, o, x, -0.7, false); feel(w, o, 'enojo', `${nameOf(w, x)} mató ${to(T.of)}`, t, 900);
     const mine = villageOf(townOf(w, o)), his = villageOf(townOf(w, x)), cap = mine && capitalOf(G.root, mine), r = cap && his && realmId(his) !== realmId(mine) ? relation(cap, realmId(his)) : null;
-    if (r && r.slain?.by !== nameOf(w, x)) { r.slain = { of: T.of, by: nameOf(w, x), at: t }; r.opinion = Math.max(-1, r.opinion - 0.4); log(cap, `En ${factionOf(mine).name} ya saben quién mató a ${T.of}: fue ${withTitle(w, x, 'king')}`); }
+    if (r && r.slain?.by !== nameOf(w, x)) { r.slain = { of: T.of, by: nameOf(w, x), at: t }; r.opinion = Math.max(-1, r.opinion - 0.4); log(cap, `En ${factionOf(mine).name} ya saben quién mató ${to(T.of)}: fue ${withTitle(w, x, 'king')}`); }
   } else if (mood === 'admira') { bond(w, o, x, 0.12 + 0.3 * TITLES[k].w * (0.5 + mindOf(w, o).social), false); F.cheer = t + Math.round(TPD * 0.6); feel(w, o, 'alegria', `${first(w, x)} es ${called(w, x, k)}`, t, 300); }
   else if (mood === 'envidia') { bond(w, o, x, -0.12, false); F.itch = t + 200 + Math.round(600 * (1 - mindOf(w, o).bold)); }
   return true;
 }
 
 // ---- ganarlo ----
+const to = of => `a ${of}`.replace(/^a el /, 'al ');               // «al rey», «al Coloso»
 const DEED = {
-  dragon: () => 'mató al dragón', king: T => `mató a ${T.of}`, giant: T => `venció a ${T.of}`, unbeaten: () => `ganó ${WINS} peleas seguidas`, saver: () => `ya salvó a ${SAVES} personas`,
+  dragon: () => 'mató al dragón', king: T => `mató ${to(T.of)}`, giant: T => `venció ${to(T.of)}`, unbeaten: () => `ganó ${WINS} peleas seguidas`, saver: () => `ya salvó a ${SAVES} personas`,
   wall: T => `entró antes que nadie en ${T.of}`, lion: () => 'mató a un león sin ayuda de nadie', bear: () => 'mató a un oso sin ayuda de nadie',
 };
 // at: quién lo hizo; T: { of: a quién o adónde, realm }; helpers: los que también le pegaron.
@@ -202,7 +203,7 @@ function atWar(w, a, b) { const p = villageOf(townOf(w, a)), q = villageOf(townO
 
 // ---- ir a festejarlo ---- (tarea Cheer; el festejado hace la misma, con lead)
 const calmHour = h => h >= 6.5 && h < 23;
-const free = b => b && !b.asleep && !b.inside && !b.march && !b.trade && !b.envoy && b.canoe == null && !b.borne;
+const free = b => b && !b.captive && !b.asleep && !b.inside && !b.march && !b.trade && !b.envoy && b.canoe == null && !b.borne;
 // Desde ai/utility.js, al final. Solo si no hay nada más urgente.
 export function cheerScores(ctx, e, S) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), j = b.job, n = w.get(e, 'Needs'); if (!free(b) || w.has(e, 'Grief')) return;
