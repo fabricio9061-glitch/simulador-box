@@ -3,10 +3,10 @@
 // · hurting(z) avisa a quién se está dibujando (critter-rig.js y beasts.js lo ponen antes del cuerpo y lo sacan después); hurt() lo leen los que pintan.
 // · Una especie nueva hecha con body.js ya los tiene. La que se pinta de otra manera los recibe sobre su silueta (blobHurt), desde bake().
 // · El hueso y la carne van sin el tinte verde: bake() los guarda aparte (out.raw) y marks.js los vuelve a poner encima.
-import { R, line, peek, HURTS } from './rig-kit.js?v=740';
-import { voval } from './flesh.js?v=740';
-import { tones } from './pixel-light.js?v=740';
-import { hurt } from './hurt-now.js?v=740';
+import { R, line, peek, HURTS } from './rig-kit.js?v=741';
+import { voval } from './flesh.js?v=741';
+import { tones } from './pixel-light.js?v=741';
+import { hurt } from './hurt-now.js?v=741';
 
 export const BONE = '#eadfc2', OLD = '#b3a47e', MEAT = '#8e2a2c', DEEP = '#4a161b', RAW = '#b5474a';
 const inks = [BONE, OLD, MEAT, DEEP, RAW, '#f6f4ea'], known = new Set();
