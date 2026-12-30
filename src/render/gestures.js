@@ -59,8 +59,30 @@ const unitOf = (P, A) => P.shH / 11 * (A.upright ? 0.6 : 1);                    
 // ---- los animales ----
 // → lo que cambia de su postura, como fightMotion: { pose, reach, gape, flat, strike, tilt, trunk, ear }. held: cuánto lo sostiene; pull: cuánto tironea.
 export function beastGesture(way, P, u, foe, t, opts) {
-  const L = gestureOf(way, P, u, foe, t, opts); if (L?.reach && (way === 'grab' || way === 'clinch')) L.wrap = true; return L;   // wrap: el otro queda entre los dos brazos (embrace.js)
+  const L = gestureOf(way, P, u, foe, t, opts); if (L?.reach && (way === 'grab' || way === 'clinch')) L.wrap = true; if (L && foe && (way === 'grab' || way === 'bite')) hoist(L, way, P, u, foe, t); return L;   // wrap: el otro queda entre los dos brazos (embrace.js)
 }
+// Al que es chico al lado suyo no lo deja parado: lo levanta. Con las fauces, cruzado entre los dientes, y lo sacude; el que tiene manos grandes, apretado en el puño (el dueño, 30 dic: «hay que hacer una animación
+// para cuando los agarre con la boca, porque quedan parados detrás de su sprite»). Después lo baja y lo suelta. L.hoist: { k: cuánto lo tiene ya (0 a 1), by: 'mouth' o el número de la mano, a: cómo cuelga }.
+// Con la boca, el que no es puro hocico solo levanta al que agarra (no al que muerde al pasar). Contra uno grande, nada: tironea, como siempre.
+function hoist(L, way, P, u, foe, t) {
+  const A = anatomyOf(P), K = unitOf(P, A), tall = Math.max(1, foe.tall), half = foe.half ?? 4, size = tall / A.tall, fist = way === 'grab' && !!L.wrap && !A.jaws && size < 0.4 && A.arm > P.shH * 0.45 && (A.ape || A.upright), n = P.legs.findIndex(J => J.front && J.near);
+  if (A.trunk || A.tube || A.many || (way === 'bite' && !A.jaws && !A.lash) || !fist && !fitsMouth(P, foe)) return;
+  const end = SPAN[way], held = end * 0.72; if (u < 0 || u >= end) return; const rise = held * 0.35, up = u < rise ? ease(u / rise) : u < held ? 1 : 1 - ease((u - held) / (end - held)), k = u < 1 ? ease(u) : u < held ? 1 : up, p = L.pose, m = (a, b) => mix(a ?? b, b, up), sway = Math.sin(t * 9);
+  if (fist) { const R = L.reach, x = P.shX + A.arm * 0.72, y = -P.shH * (A.ape ? 0.98 : 0.92); L.reach = B => R(B).map((v, i) => (i === n && v ? [mix(v[0], x + sway * 0.4 * K, up), mix(v[1], y, up), v[2] * (1 - up)] : v)); L.hoist = { k, by: n, a: 0.1 + sway * 0.1, dy: -(P.legs[n].fist ? P.legs[n].w2 * P.legs[n].fist * 0.7 : 0) - tall * 0.25 }; return; }
+  const long = A.jaws, nk = 2.6 * K + P.neckR, C = long ? { h: 1.04, f: 1.16, dx: [(p.dx?.[0] ?? 0) * 0.4, (p.dx?.[1] ?? 0) * 0.4], head: [nk, -nk * 0.9], snout: -0.3 } : { h: 1, f: A.upright ? 0.9 : 1.06, dx: [0, 0], head: [nk * 0.95, -nk * (A.upright ? 0.35 : 0.8)], snout: -0.05 };
+  L.pose = { ...p, h: m(p.h ?? 1, C.h), f: m(p.f ?? 1, C.f), dx: [m(p.dx?.[0], C.dx[0]), m(p.dx?.[1], C.dx[1])], fx: [m(p.fx?.[0] ?? 0, 0), m(p.fx?.[1] ?? 0, 0)], head: [m(p.head[0], C.head[0]), m(p.head[1], C.head[1])], snout: m(p.snout ?? 0, C.snout + sway * 0.13), fast: true };
+  L.gape = mix(L.gape, 0.32, up); L.reach = null; L.strike = null; inJaws(L, foe, k, sway);   // al que anda parado lo tiene de las piernas: cuelga cabeza abajo; al de cuatro patas, del lomo
+}
+export const fitsMouth = (P, foe) => { const A = anatomyOf(P), tall = foe.tall, half = foe.half ?? 4; return A.jaws ? half < A.tip * 1.25 && tall < P.shH * 3 : tall < A.tall * 0.5 && half < A.tip * 1.8; };
+// Lo tiene entre los dientes. Lo usan también los que lo llevan un rato así (Sobek cuando gira, arrastra o come). Devuelve L.
+export function inJaws(L, foe, k, sway) { const tall = foe.tall, stands = tall > (foe.half ?? 4) * 2.6; L.wrap = true; L.hoist = { k, by: 'mouth', a: stands ? 2.55 + sway * 0.35 : 0.15 + sway * 0.25, dy: tall * (stands ? 0.3 : 0.24) }; return L; }
+// Dónde lo tiene, en puntos de su dibujo desde los pies: [x, y, cuánto, ángulo, cuánto más abajo le queda el medio del cuerpo]. Se anota en el cuadro (img.front) y embrace.js cuelga al otro de ahí.
+export function hangs(img, B, P, L, ox, oy) {                                // ox, oy: dónde caen sus pies en el cuadro
+  if (!img.front) return; img.front.foot = [ox + 1, oy + 1]; const H = L?.hoist; if (!H) { img.front.hang = null; return; }
+  const J = H.by === 'mouth' ? null : B.legs[H.by], [x, y] = J ? [J.fx, J.fy] : teeth(B, P, L); img.front.hang = [x, y, H.k, H.a, H.dy];
+}
+// La línea de los dientes: por dónde pasa y con qué ángulo. null: no lo tiene en la boca.
+export function teeth(B, P, L) { if (L?.hoist?.by !== 'mouth') return null; const A = anatomyOf(P), d = A.tip * (A.jaws ? 1.02 : 0.9), n = P.headR * 0.3; return [B.head[0] + Math.cos(B.ha) * d - Math.sin(B.ha) * n, B.head[1] + Math.sin(B.ha) * d + Math.cos(B.ha) * n, B.ha]; }
 const WRAPS = new Set(['clinch', 'wrestle', 'cling', 'choke', 'throat', 'maul']);   // los golpes propios de cada especie en que también lo abraza
 export const embraced = (L, act, foe) => (L && foe?.id != null && (L.wrap || L.reach && !L.sized && WRAPS.has(act)) ? foe.id : null);
 function gestureOf(way, P, u, foe, t, opts = {}) {

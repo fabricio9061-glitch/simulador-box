@@ -6,8 +6,8 @@ import { eyeInk } from './hurt-now.js?v=704';
 import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=704';
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=704';
 import { babyScaled } from './young.js?v=704';
-import { embraced, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=704';
 import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=704';
+import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=704';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -284,7 +284,8 @@ export function caimanBody(c, s, t, o) {
   B.shut = !!hurt?.shut || blink(s, t, 3, 10); B.wet = wet; if (L) s.bigU = t + 0.6;
   const big = (s.bigU ?? 0) > t, W = big ? 84 : 64, H = big ? 30 : 17, ox = 34, oy = H - 2;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (wet ? 'w' : '');
-  const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => scutes(B, P) }), C_COL.rim);
+  hugs(hurt?.down || !L ? null : embraced(L, null, o?.foe), teeth(B, P, L));
+  const img = bake(s, key, W, H, () => paintBody(B, P, ox, oy, { over: () => scutes(B, P) }), C_COL.rim); hangs(img, B, P, L, ox, oy);
   const tip = B.head[0] + Math.cos(B.ha) * 8;
   // en el agua: la línea del agua pasa a la altura del lomo (afuera quedan los ojos, la nariz y los escudos)
   return wet ? { img, ax: ox, ay: oy - 4, water: true, nose: ox + Math.round(tip) } : { img, ax: ox, ay: oy };

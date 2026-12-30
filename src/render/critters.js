@@ -32,6 +32,7 @@ import { drawFlame } from './dragon-fire.js?v=704';
 import { stature } from '../world/mutagen.js?v=704';
 import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=704';
 import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=704';
+import { hanging } from './embrace.js?v=704';
 import { searNow } from '../world/sear.js';
 import { arriving, dampC, pushing } from '../world/critter-birth.js';
 import { wetCoat } from './birth-art.js?v=704';
@@ -411,6 +412,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     if (zb) { x += Math.round(zb.dx * S) * (c.face ?? 1); y += Math.round(zb.dy * S); if (zb.tilt && !c.swim) sear.droop = zb.tilt; }
     if (c.tox && (swims || ROUND.has(c.k)) && fitOf(c, now) != null) { x += Math.sin(timeMs / 37 + c.ph * 9) * 2 * S; y += Math.sin(timeMs / 61 + c.ph * 5) * 1.3 * S; }   // se sacude
     const line = gy, sunk = Math.max(0, critterSink(grid, c, S * 32 / t, timeMs) - (blow != null ? Math.round(lift(blow) * 3) : 0)); sear.sink = sunk * S; gy += sear.sink; y += sear.sink;   // caminando por el agua (wade.js)
+    const held = far || c.e == null ? null : hanging(c.e, performance.now()); if (held) { const m = tallOf(grid._w, c.e, 6) * t / 64, a = held.a * held.k * (held.face === (c.face ?? 1) ? 1 : -1), F = c.face ?? 1; x += (held.x - F * Math.sin(a) * m - x) * held.k; y += (held.y + held.dy * t / 32 + Math.cos(a) * m - y) * held.k; sear.droop = a; sear.sink = 0; }   // en la boca de otro (embrace.js)
     const room = c.k === 'dragon' || c.k === 'camazotz' ? 3 * t : 40; if (x < -room || x > vw + room || y < -room || (gy > vh + room && y > vh + room)) continue;
     const face = c.face ?? 1, tl = sunk ? 0 : lean(c, grid, face);
     if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
