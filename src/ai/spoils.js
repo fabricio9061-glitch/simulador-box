@@ -13,8 +13,9 @@
 // solos alrededor de una ballena (world/critters.js: sharkStep).
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
-import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=744';
-import { forceOf } from '../world/mettle.js?v=744';
+import { deepAt } from '../world/bird-haul.js';
+import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=745';
+import { forceOf } from '../world/mettle.js?v=745';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -103,7 +104,7 @@ function tables(w, grid) {
   }
   for (const c of grid.critters ?? []) {
     if (c.gone || HEFT[c.k] == null || (c.young && c.mom)) continue;
-    if (c.k === 'vulture') { if (c.carc != null && c.s !== 'climb' && c.s !== 'soar') add(c.carc, c, c.s === 'eat' ? 'eat' : c.s === 'wait' ? 'wait' : 'come'); continue; }
+    if (c.k === 'vulture') { if (c.carc != null && c.s !== 'climb' && c.s !== 'soar') if (c.s !== 'haul' && c.s !== 'grab') add(c.carc, c, c.s === 'eat' ? 'eat' : c.s === 'wait' ? 'wait' : 'come'); continue; }
     if (c.k === 'crab') { if (c.meal != null && (c.s === 'eat' || c.toMeal)) add(c.meal, c, c.s === 'eat' ? 'eat' : 'come'); continue; }
     if (c.meal != null && (c.s === 'eat' || c.s === 'drag')) add(c.meal, c, 'eat');
     else if (c.k === 'polar' && c.s === 'scav' && c.meal != null) add(c.meal, c, 'come');
@@ -139,6 +140,7 @@ export function spoilsTick(w, grid, rng, tick) {
     for (const o of list) {
       if (o === hold || o.at === 'sleep' || o.d > (o.at === 'guard' ? HOLD : SEE) || friends(w, o.x, hold.x)) continue;
       if (o.at === 'wait' && (tick < (o.x.askAt ?? 0) || !(o.x.askAt = tick + 240))) continue;   // el buitre que espera vuelve a pensarlo cada tanto
+      if ((flier(o.x) || flier(hold.x)) && deepAt(grid, w.get(ce, 'Position').x, w.get(ce, 'Position').y)) { if (o.at !== 'wait' && flier(o.x)) yieldFood(w, grid, rng, tick, o.x, ce, hold.x, 'see'); continue; }   // en el agua honda las aves no se plantan a discutir
       const mine = side(w, o.x, list), theirs = side(w, hold.x, list), calm = tick < (S.calm.get(pair(o.x, hold.x)) ?? 0);
       if (calm || nerve(w, o.x, hold.x, mine / theirs, car, false, tick) < NERVE) { if (o.at !== 'wait') yieldFood(w, grid, rng, tick, o.x, ce, hold.x, 'see'); continue; }
       if (nerve(w, hold.x, o.x, theirs / mine, car, true, tick) < 0.12) {   // ni lo discute: el que comía ve venir al grande y se corre
@@ -155,6 +157,7 @@ export function spoilsTick(w, grid, rng, tick) {
     }
   }
 }
+const flier = x => !isE(x) && (x.k === 'eagle' || x.k === 'vulture' || x.k === 'owl');
 const pair = (a, b) => { const i = keyOf(a), j = keyOf(b); return i < j ? `${i}|${j}` : `${j}|${i}`; };
 
 // ---- la disputa ----
@@ -403,7 +406,7 @@ export function spoilStep(w, grid, rng, c, tick) {
     else if (c.k === 'vulture') { c.s = 'wait'; c.carc = F.ce; }
     if (c.k !== 'caiman' || Math.hypot(x - c.x, y - c.y) > 1.2) {
       const dx = x - c.x, dy = y - c.y, d = Math.hypot(dx, dy), v = bird && (c.z ?? 0) > 0.2 ? 0.1 : F.stage === 'fight' ? 0.07 : 0.035, k = d > 0 ? Math.min(1, v / d) : 0, nx = c.x + dx * k, ny = c.y + dy * k;
-      if (bird || grid.terrainPassable(Math.floor(nx), Math.floor(ny)) || !grid.terrainPassable(Math.floor(c.x), Math.floor(c.y))) { c.x = nx; c.y = ny; }
+      if ((bird && !(deepAt(grid, nx, ny) && !deepAt(grid, c.x, c.y))) || grid.terrainPassable(Math.floor(nx), Math.floor(ny)) || !grid.terrainPassable(Math.floor(c.x), Math.floor(c.y))) { c.x = nx; c.y = ny; }
     }
     if (bird || c.z > 0) c.z = Math.max(0, (c.z ?? 0) - 0.12);
     if (foe && Math.abs(foe.x - c.x) > 0.05) c.face = foe.x > c.x ? 1 : -1;
