@@ -4,28 +4,28 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=713';
-import { forceOf } from '../world/mettle.js?v=713';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=714';
+import { forceOf } from '../world/mettle.js?v=714';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=713';
-import { stub } from '../world/ruins.js?v=713';
+import { topple } from '../world/bombs.js?v=714';
+import { stub } from '../world/ruins.js?v=714';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=713';
+import { morphTick } from '../world/mutagen.js?v=714';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=713';
-import { foeHitting } from './struck.js?v=713';
+import { afloat } from './mutant-swim.js?v=714';
+import { foeHitting } from './struck.js?v=714';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=713';
-import { KIND } from './mutant-kinds.js?v=713';
+import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=714';
+import { KIND } from './mutant-kinds.js?v=714';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -49,7 +49,7 @@ export function flatten(grid, x, y, r, tick, rng, odds = 1) {
 // ---- el pueblo que lo lastimó ----
 const KEEP = new Set(['storage', 'stash', 'camp', 'ruin', 'plaza', 'dock', 'bridge']);
 export const WALLS = new Set([BUILD.FENCE, BUILD.WALL, BUILD.GATE, BUILD.PALISADE]);
-const housesOf = (w, grid, town) => { const seen = new Set(), out = []; for (const s of structures(w, grid).values()) if (!seen.has(s.e)) { seen.add(s.e); if ((town == null || (s.st.village ?? 0) === town) && !s.st.hall && !KEEP.has(s.st.kind) && !s.st.totem && !s.st.capsule && !s.st.heart) out.push(s); } return out; };
+const housesOf = (w, grid, town) => { const seen = new Set(), out = []; for (const s of structures(w, grid).values()) if (!seen.has(s.e)) { seen.add(s.e); if ((town == null || (s.st.village ?? 0) === town) && !s.st.hall && !KEEP.has(s.st.kind) && !s.st.totem && !s.st.capsule && !s.st.hearth && !s.st.heart) out.push(s); } return out; };
 export function prey(ctx, e, M, far = REACH) {                                                // la casa que tiene más cerca
   const p = at(ctx.w, e); let best = null, bd = far;
   for (const s of housesOf(ctx.w, ctx.grid, (M.rage ?? 0) > FURY ? M.town : null)) { const d = Math.hypot(s.ax + 0.5 - p.x, s.ay + 0.5 - p.y); if (d < bd) { bd = d; best = s; } }

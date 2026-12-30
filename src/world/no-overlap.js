@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=713';
+import { plannedBox } from './build-room.js?v=714';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -63,7 +63,7 @@ export function spaceHerbs(grid, reach = 10) {
 // atrás no cuenta: ahí el árbol asoma por detrás del techo.
 function fellUnder(grid, w, d) {
   let n = 0;
-  if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem && !d.st.heart) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
+  if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem && !d.st.heart && !d.st.hearth) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
   const fell = (i, row) => {
     if ((!row && treeBehind(d)) || !(grid.tree[i] || grid.treeCutUntil[i])) return;
     if (grid.tree[i] && !d.st.alien && d.st.folk !== 'elf') { const inv = w.get(d.e, 'Inventory'); if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }

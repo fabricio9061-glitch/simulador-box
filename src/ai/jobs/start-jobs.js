@@ -7,9 +7,9 @@ import { lifeStage } from '../../entities/spawn.js';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { pace, practice } from '../../world/skills.js';
-import { storeOf } from '../../world/alien-folk.js?v=713';
-import { dropKit } from '../../world/arrival-kit.js?v=713';
-import { FIRST, doneOf, newRise, nextNeed, riseOne, seedOf, starting, woodShort } from '../../world/race-start.js?v=713';
+import { storeOf } from '../../world/alien-folk.js?v=714';
+import { dropKit } from '../../world/arrival-kit.js?v=714';
+import { FIRST, doneOf, newRise, nextNeed, riseOne, seedOf, starting, woodShort } from '../../world/race-start.js?v=714';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const back = (ctx, e) => goTo(ctx, e, ...tileOf(ctx.w.get(ctx.village.storage, 'Position')), { adjacent: true, maxNodes: 8000 });
@@ -25,9 +25,9 @@ export function startScores(ctx, e, S, chop) {
   if (ok && (job === 'FirstWork' || st.rise?.left > 0 || need == null || need === 'water' || (need === 'seed' ? seedOf(w, v, e) : countOf(storeOf(w, v), 'wood') > 0)) && (job === 'FirstWork' || doing(w, 'FirstWork', e) < (need === 'seed' ? 1 : 2))) S.FirstWork = hungry ? 0.3 : 0.8;
 }
 
-const SAYS = { orc: k => (k < 4 ? 'Tallando el tótem' : 'Parando el tótem'), dwarf: k => (k < 6 ? 'Cavando la boca del túnel' : 'Poniendo los puntales del túnel'), alien: () => 'Dándole forma a la cápsula con luz', elf: k => (k ? 'Regando la semilla' : 'Plantando la semilla del árbol madre') };
-const ACT = { orc: k => (k < 4 ? 'knife' : 'hammer'), dwarf: k => (k < 6 ? 'pat' : 'hammer'), alien: () => 'beam', elf: () => 'pat' }, PUFF = { orc: 'dust', dwarf: 'soil', alien: 'spark', elf: 'soil' };
-const TIME = { orc: 130, dwarf: 110, alien: 100, elf: 100 };
+const SAYS = { orc: k => (k < 4 ? 'Tallando el tótem' : 'Parando el tótem'), dwarf: k => (k < 6 ? 'Cavando la boca del túnel' : 'Poniendo los puntales del túnel'), alien: () => 'Dándole forma a la cápsula con luz', neander: k => (k < 3 ? 'Rodeando de piedras el lugar del fuego' : 'Prendiendo el hogar'), elf: k => (k ? 'Regando la semilla' : 'Plantando la semilla del árbol madre') };
+const ACT = { orc: k => (k < 4 ? 'knife' : 'hammer'), dwarf: k => (k < 6 ? 'pat' : 'hammer'), alien: () => 'beam', neander: () => 'pat', elf: () => 'pat' }, PUFF = { orc: 'dust', dwarf: 'soil', alien: 'spark', elf: 'soil', neander: 'dust' };
+const TIME = { orc: 130, dwarf: 110, alien: 100, elf: 100, neander: 100 };
 
 export const START_JOBS = {
   Unpack: {

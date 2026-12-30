@@ -524,6 +524,15 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `v.beast` es la fiera que buscan y `band` los que ya la pelearon. **Trampa:** el miedo de siempre (`Flee`) los hacía escapar de la misma fiera que iban a buscar; con `TrophyHunt` en marcha se apaga, salvo que estén lastimados.
 - El círculo se dibuja con las plazas, al ras del suelo, porque adentro se pelea.
 
+### El Reloj y los neandertales (`world/rewind.js`, `world/neander-folk.js`, `ai/jobs/neander-jobs.js`, `render/neander-camp.js`, v714)
+
+- Los neandertales son una raza más (`Person.race = 'neander'`), pero no están en el menú de Vida: solo salen del Reloj. El primero funda el grupo (`settleTurned` en `main.js`) y los que cambian a menos de 70 casillas, si pueden llegar caminando, se suman.
+- Mientras cambia, la persona tiene `Brain.turn` y hace `ClockTurn`; el mono tiene `c.rw`. **Es un número y no un objeto a propósito: al guardar, los objetos sueltos de una criatura chica se pierden.** `flips` dice de qué lado se lo ve en cada momento.
+- Lo que era queda en `Brain.was`: de la persona, sus componentes (con `leaveTown`, el mismo de los mutantes) y su pareja; del mono, su alma. El que nació neandertal no tiene `was` y el Reloj no le hace nada.
+- El hogar es el depósito del pueblo (`st.hearth`): si agregás algo que rompe edificios, no lo rompas, igual que al tótem.
+- Cazan con `HuntGame`, como la gente, pero siempre de cerca. `neanderScores` sube las ganas cuando ya hay otro cazando. No tienen guerreros ni obras de ciudad: las tablas de esas cosas no los nombran.
+- Se prueba con `node herramientas/reloj.mjs [semilla] [días] [carpeta]`.
+
 ### Los elfos (`world/elf-folk.js`, `ai/jobs/elf-jobs.js`, `render/elf-grove.js`, v622)
 
 - `st.folk = 'elf'`: `st.heart` es el árbol madre (almacén; `g` es cuánto creció), y hay `hut` (casa viva), `herbs` (huerto: `n` hierbas, `wet` agua), `glade` (claro, al ras del suelo) y `work` (lo que está creciendo: `of`, `g`, `wet`, `knots`, `seed`). Crece solo en `elfTownSystem` mientras haya agua, y se frena en cada tercio hasta que alguien le guía las ramas (`knot`).

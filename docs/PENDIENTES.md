@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v713. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v714. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -10,6 +10,7 @@
 
 - **Ajolotes (v709), publicado; lo que no se probó:** un celular de verdad; más de 3 días seguidos, así que falta ver a una cría crecer hasta grande y a un lago con varias camadas; que una garza o un cocodrilo agarre a uno por su cuenta (una nutria sí; el escape se probó armando la escena); y de oído, su voz.
 - **Los golpes para adelante (v708), lo que no se probó:** un celular de verdad, y la pelea de mil contra uno (se probó con doce).
+- **El Reloj y los neandertales (v714), publicado; lo que no se probó:** un celular de verdad; crías nacidas de neandertales y varias generaciones; un neandertal zombie peleando (solo se miró el dibujo); y dos grupos de neandertales en la misma isla. Lo elegimos nosotros y falta que Anibal opine: que sea un reloj y no una poción, que tocado de nuevo los devuelva, y que a las otras razas no les haga nada.
 - **Levantado en la boca (v704), lo que no se probó:** un celular de verdad. Patos, monos y otros chicos colgados: corre sin errores, pero no se vio claro en las filmaciones. El cocodrilo común usa el gesto en tierra, pero no se filmó con una presa. Al soltar a uno que no agarró Sobek, el cuerpo vuelve a donde estaba parado.
 - **El agarrado en el medio (v703), lo que no se probó:** un celular de verdad. Cuando se abrazan los dos a la vez (dos gorilas), el brazo de atrás del segundo todavía va por delante del primero.
 - **Agarrar con una mano y pegar con la otra (v698), publicado; lo que no se probó:** un celular de verdad. El que lleva un arma de una mano (cuchillo, espada) todavía no sujeta con la otra: solo a manos limpias. El Coloso, tan grande, solo sujeta a los de su tamaño (Atomosaurio, Sobek, elefante); a los chicos los agarra como antes.
