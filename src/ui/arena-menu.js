@@ -1,12 +1,12 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=740';
-import { KIN } from '../world/arena-kin.js?v=740';
-import { SEAGOING } from '../world/arena-free.js?v=740';
-import { RACES } from '../data/races.js?v=740';
-import { TOOLS, ROLES } from './tools.js?v=740';
-import { unitName, ownName } from './arena-hud.js?v=740';
-import { PEN } from './card.js?v=740';
-import { NAME, tidyName } from '../world/own-name.js?v=740';
+import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=741';
+import { KIN } from '../world/arena-kin.js?v=741';
+import { SEAGOING } from '../world/arena-free.js?v=741';
+import { RACES } from '../data/races.js?v=741';
+import { TOOLS, ROLES } from './tools.js?v=741';
+import { unitName, ownName } from './arena-hud.js?v=741';
+import { PEN } from './card.js?v=741';
+import { NAME, tidyName } from '../world/own-name.js?v=741';
 
 const BATCH = 200;                                                         // casillas de nombre que se dibujan por vez: con miles, el resto aparece al ir bajando
 const DIGITS = 99999;                                                      // lo que entra en el casillero; tope no hay
