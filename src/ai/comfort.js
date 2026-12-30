@@ -9,8 +9,8 @@
 //   anda solo se hace un ovillo al reparo, y si hay sol se echa al sol.
 // · El oso polar se recalienta con solo andar mucho y se mete al mar. Las aves no transpiran: abren el pico y hacen temblar la garganta; con frío esponjan
 //   las plumas y esconden una pata (Stanford, «Temperature Regulation and Behavior»). El buitre se moja las patas.
-import { feltOf } from '../world/body-heat.js?v=722';
-import { canopy, sunUp } from '../world/cold-blood.js?v=722';
+import { feltOf } from '../world/body-heat.js?v=723';
+import { canopy, sunUp } from '../world/cold-blood.js?v=723';
 import { goTo } from './jobs/ethology-jobs.js';
 import { groupOf } from './herd.js';
 import { groundVia } from '../world/ground-path.js';
@@ -23,6 +23,7 @@ import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { FIRST_LAND } from '../world/biomes.js';
+import { goingHome } from '../world/habitat.js';
 import { social } from '../world/animal-life.js';
 
 const WADES = new Set(['cow', 'deer', 'moose', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
@@ -42,6 +43,7 @@ export function comfortScores(ctx, e, o) {
   const type = hot ? 'CoolOff' : 'GetWarm', on = job === type;
   if (hot && ((o.Wallow ?? 0) > 0.3 || (o.TrunkBath ?? 0) > 0.3 || (o.Shade ?? 0) > 0.3)) return;   // ya tiene su manera
   if (w.get(e, 'Livestock')?.led || b.aware || n.hunger < 0.22 || (n.thirst ?? 1) < 0.25 || (!on && tick < (b.comfyAt ?? 0))) return;
+  if (!hot && goingHome(b)) return;                                        // ya se decidió a irse del frío: lo que lo salva es seguir caminando, no echarse ahí
   if (a > (on ? 0.05 : bears(m))) o[type] = (on ? 0.42 : 0.26) + 0.75 * a;
 }
 

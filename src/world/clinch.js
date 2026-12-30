@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { forceOf } from './mettle.js?v=722';
+import { forceOf } from './mettle.js?v=723';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
@@ -78,6 +78,7 @@ export function clinchTick(w, grid, rng, tick) {
     if (tick < G.at || tick - G.hit > LAST || tick - G.at > MOST || !alive(w, G.by) || !alive(w, G.who) || !freeHand(w, G.by)) { drop(G, tick); continue; }
     const p = at(w, G.by), q = at(w, G.who), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy), b = w.get(G.who, 'Brain');
     G.px = p.x; G.qx = q.x; G.now = tick;
+    if (Math.abs(dx) < 0.12 || Math.abs(dy) > 0.6) { drop(G, tick); continue; }   // uno dio la vuelta y quedó justo atrás o adelante: de costado es la única forma de tenerlo
     if (d > G.reach + 1 || b?.inside || w.get(G.who, 'Mover')?.aloft) { drop(G, tick); continue; }
     if ((tick - G.at) % 8 === 7) {                                         // forcejea: el fuerte zafa por fuerza y el asustado porque no para de tironear
       if (rng() < (0.08 + 0.4 * share(w, G.who, G.by)) * (0.8 + soul(w, G.who).nervous * 0.4) * (G.back ? 0.5 : 1.25)) { drop(G, tick, 'zafa'); if (w.has(G.who, 'Person') && rng() < 0.6) floatText(q.x, q.y - 1.2, '¡Soltame!'); if (b) b.reel = tick; continue; }
@@ -90,6 +91,9 @@ export function clinchTick(w, grid, rng, tick) {
     }
     else if (Math.abs(dx) < G.room - 0.05) {                               // muy pegados: de a poco lo pone a la distancia del brazo
       const nx = q.x + (dx < 0 ? -0.04 : 0.04); if (grid.inside(Math.floor(nx), Math.floor(q.y)) && grid.passable(Math.floor(nx), Math.floor(q.y)) && openWay(grid, q.x, q.y + FEET, nx, q.y + FEET)) q.x = nx;
+      else {                                                             // tiene algo atrás (una pared, el agua): se hace para atrás el que sujeta
+        const mx = p.x + (dx < 0 ? 0.04 : -0.04); if (grid.inside(Math.floor(mx), Math.floor(p.y)) && grid.passable(Math.floor(mx), Math.floor(p.y)) && openWay(grid, p.x, p.y + FEET, mx, p.y + FEET)) p.x = mx;
+      }
     }
     if (!crit(w, G.by) && Math.abs(dx) > 0.05) { p.face = dx > 0 ? 1 : -1; if (w.has(G.by, 'Person')) p.dir = 'side'; }
     if (Math.abs(dx) > 0.05 && w.has(G.who, 'Person') && !w.get(G.who, 'Mover')?.path.length) { q.face = dx > 0 ? -1 : 1; q.dir = 'side'; }
