@@ -632,6 +632,6 @@ Golpeada (v619): el casco se va llenando de quemaduras y agujeros oscuros a medi
 - **El secadero** (`render/rack.js`): dos caballetes de troncos con dos varas largas, doce lugares (seis en cada vara). La armazón es un dibujo y cada pieza otro, encima, para que se vea cuánto hay: el pescado abierto y atado de la cola, la carne en tiras. Tres pasos de color al secarse: plateado o rojo, intermedio y marrón. El viento les corre la punta.
 - **Armas de cada raza** (`render/race-arms.js`, v663): orco, madera oscura con dientes de hueso; enano, acero gris oscuro con aros de oro; elfo, hoja fina verde claro (#bfe3d0) con mango de enredadera; alien, sin arma, un rayo del color de sus antenas. Caminando se llevan adelante del cuerpo y nunca tapan la cara. El ícono es la persona de costado en pose de pelea.
 
-## Aves con frío y con calor (v733)
+## Aves con frío y con calor (vXXX)
 
 `birdWeather(c, s, t)` (`render/avian.js`) convierte lo que siente el cuerpo (`c.cal`) en tres grados de esponjado (`puff`) o de calor (`hot`) y en lo abierto del pico (`pant`), de a poco. Un ave nueva hecha con `perched` ya lo tiene; una dibujada aparte lo llama y suma los tres números a su llave de dibujo. `B.tuck` es la pata escondida, `B.droop` lo caída que va el ala. Fuentes: Stanford Birds, «Temperature Regulation and Behavior»; Tattersall y otros, Science 2009 (el pico del tucán); penguinworld.com, «Thermoregulation».
