@@ -27,7 +27,7 @@ await Promise.all([['pc', { width: 1280, height: 800 }], ['celular', { width: 39
       const p = c ?? W.get(e, 'Position'); S.cam.x = p.x; S.cam.y = p.y; S.select(c ? null : e, c ? { k: 'critter', o: c } : null); return true;
     }, id);
     const toca = async sel => { const at = await pag.evaluate(sel => { const n = document.querySelector('#panel ' + sel); if (!n) return null; n.scrollIntoView({ block: 'center' }); const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); if (at) { await pag.mouse.click(...at); await pag.waitForTimeout(500); } return !!at; };
-    await pag.waitForTimeout(700); if (donde === 'celular') await toca('[data-more]');
+    await pag.waitForTimeout(700); if (donde === 'celular') await toca('[data-more][aria-expanded=false]');
     await toca('[data-tab=cuerpo]'); const hay = await pag.evaluate(() => { return !!document.querySelector('#panel .csheet'); });
     if (!hay) mal++; console.log(donde, id, ok, hay ? 'está en la ficha' : 'NO SE VE'); await pag.waitForTimeout(200);
     await pag.screenshot({ path: path.join(sale, `${donde}-${id}.png`) });

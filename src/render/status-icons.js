@@ -4,7 +4,7 @@
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, trébol, cruz de hojas, venda).
 // Luz de arriba a la izquierda y borde del color de cada parte, nunca negro.
 // Un estado nuevo: su dibujo en ART (hasta 13x13, sin el borde, que se pone solo) y quién lo lleva, en statesOf.
-import { hueShadeHex } from './pixel-light.js?v=732';
+import { hueShadeHex } from './pixel-light.js?v=733';
 
 const PAL = {
   // el Mutágeno
@@ -87,7 +87,7 @@ const ART = {
   curioso: [520, ['..CCCy..', '.CCyyyy.', '.Cy..yyY', '......yY', '....yyY.', '...yyY..', '...yY...', '........', '...yY...', '...YY...'],
     ['........', '..CCCy..', '.CCyyyy.', '.Cy..yyY', '....yyY.', '...yyY..', '...yY...', '........', '...yY...', '...YY...']],
   aburrido: [420, ['...........', 'uut........', 'uts........', 'tss........'], ['...........', 'uut.uut....', 'uts.uts....', 'tss.tss....'], ['...........', 'uut.uut.uut', 'uts.uts.uts', 'tss.tss.tss']],
-  // El calor, el frío y la cría en camino (v730): el termómetro lleno con su sol, el copo y el biberón.
+  // El calor, el frío y la cría en camino (v733): el termómetro lleno con su sol, el copo y el biberón.
   calor: [600, ['....uu......', '...u..u..Y..', '...u..u.YyY.', '...uv.u..Y..', '...uv.u.....', '...uv.u..Y..', '...uv.u.YyY.', '..u.vv.u.Y..', '..uvxvvu....', '..uvvvvu....', '...uvvu.....', '....uu......']],
   frio: [600, ['.....r.....', '..r.rrr.r..', '...r.r.r...', '.r..rrr..r.', 'rrrrrurrrrr', '.r..rrr..r.', '...r.r.r...', '..r.rrr.r..', '.....r.....']],
   cria: [600, ['....33....', '...3443...', '....33....', '..YYYYYY..', '...uuuu...', '..uuuuuu..', '..u3333u..', '..u3443u..', '..u3333u..', '..u3333u..', '...uuuu...']],

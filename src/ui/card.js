@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=732';
-import { cardIcon } from './icons-card.js?v=732';
-import { points } from './card-bits.js?v=732';
-import { showScene } from './card-scene.js?v=732';
+import { iconURL } from './icons.js?v=733';
+import { cardIcon } from './icons-card.js?v=733';
+import { points } from './card-bits.js?v=733';
+import { showScene } from './card-scene.js?v=733';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -96,7 +96,7 @@ function section(s) {
   return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${secIcon(s)}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
 }
 
-// ---- la escena (v730) ----
+// ---- la escena (v733) ----
 // Dónde está y qué es lo elegido: { who, look, float }. Al cambiar de quién es la ficha, vuelve a la portada.
 let stage = null, tab = '';
 export function setStage(s) { if (s?.who !== stage?.who) { tip = null; tab = ''; } stage = s; }
