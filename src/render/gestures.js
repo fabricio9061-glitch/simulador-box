@@ -213,9 +213,12 @@ export function folkHurt(H, hit, own = null, going = false) {
   else { o.far = [mix(1, A * 0.8, r), mix(A * 0.8, -A * 0.45, r)]; o.near = [mix(0, -A * 0.7, r), mix(A * 0.8, -A * 0.1, r)]; }
   return o;
 }
-// Los que se dibujan enteros: se corren para el otro lado y se inclinan.
-export function smallHurt(hit, S) {
-  if (!hit || hit.u >= 8 || !(hit.k > 0.1)) return null; const r = curve(hit.u, 8) * (0.4 + 0.8 * clamp(hit.k, 0, 1)); return { dx: -2.6 * hit.front * r * S, dy: -0.8 * Math.sin(Math.min(1, hit.u / 4) * Math.PI) * r * S, tilt: -0.24 * hit.front * r };
+// Los que se dibujan enteros: se corren para el otro lado y se inclinan. way: 'hang' (el perezoso: se hamaca de la rama) · 'air' (volando: pierde altura) · 'hop' (ave parada: salta).
+export function smallHurt(hit, S, way = null) {
+  if (!hit || hit.u >= 8 || !(hit.k > 0.1)) return null; const r = curve(hit.u, 8) * (0.4 + 0.8 * clamp(hit.k, 0, 1)), up = Math.sin(Math.min(1, hit.u / 4) * Math.PI) * r;
+  if (way === 'hang') return { dx: 0, dy: 0, tilt: 0.34 * hit.front * Math.sin(hit.u * 1.1) * (1 - hit.u / 8) * (0.5 + hit.k) };
+  if (way === 'air') return { dx: -3 * hit.front * r * S, dy: 3 * r * S, tilt: -0.3 * hit.front * r };
+  return { dx: -2.6 * hit.front * r * S, dy: (way === 'hop' && hit.k > 0.4 ? -4 : -0.8) * up * S, tilt: -0.24 * hit.front * r };
 }
 
 // ---- las personas ---- body: build() de su raza. gap: a cuántos puntos empieza el otro; tall: su alto.

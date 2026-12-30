@@ -6,11 +6,11 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { eyeInk } from './hurt-now.js?v=691';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=691';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=691';
-import { flesh } from './flesh.js?v=691';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=691';
+import { eyeInk } from './hurt-now.js?v=692';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=692';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=692';
+import { flesh } from './flesh.js?v=692';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=692';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 export const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -211,9 +211,9 @@ export function flyBody(c, s, t, sp, ctl) {
   let base = ctl.dive ? 1.25 : ctl.swoop ? 0.9 : ctl.hz ? 0.1 : 0.22;
   const glideFlex = !ctl.hz && !ctl.dive ? Math.sin(t * 1.1 + s.q * 6) * 0.12 * (ctl.glide ?? 1) : 0;
   s.wE = s.wE ?? [base, base]; s.wH = s.wH ?? [0, 0]; s.wHv = s.wHv ?? [0, 0];
-  const key0 = [];
+  const key0 = [], knock = s.flinch ? Math.max(0, 1 - s.flinch.u / 8) * (0.4 + 0.8 * Math.min(1, s.flinch.k)) : 0;   // le pegaron: un ala se le va para arriba y la otra para abajo
   for (let k = 0; k < 2; k++) {
-    const side = k ? 1 : -1, target = base + flapV + glideFlex + bank * side;
+    const side = k ? 1 : -1, target = base + flapV + glideFlex + bank * side + knock * (side * s.flinch?.front > 0 ? 0.9 : -0.8);
     const prev = s.wE[k];
     s.wE[k] += (target - s.wE[k]) * Math.min(1, s.dt * 30);
     // la mano: un resorte que se queda atrás del brazo (al subir el brazo la punta cae, al bajar se levanta)
