@@ -230,6 +230,19 @@ export const GOD_ART = {
     for (const [x, y, r] of [[17, 27, 1.7], [23.4, 25, 2.1], [20.6, 30, 1.3]]) p.each((X, Y) => { const u = (X + 0.5 - x) / r, v = (Y + 0.5 - y) / r; return u * u + v * v < 1 ? [CHEM, 4.4 - u - v] : null; });
     for (const [x, y] of [[13, 19], [13, 20], [14, 18], [12, 21]]) p.dot(x, y, GLASS, 4);
   },
+  antidote(p, { clod }) {                                                 // un frasco en punta con el remedio celeste, tapado con corcho y con una cruz blanca
+    const GLASS = hx('4a5a74 7f98ac b4cdd6 e2f2f2 ffffff'), CURE = hx('174a62 22748c 38a2b8 6accd2 aeeee4 e8fff8'), CORK = hx('6a4430 9a6a44 c4935e e2bc86'), CROSS = hx('b4cdd6 e2f2f2 ffffff ffffff');
+    clod(p, undefined, { cy: 34, ry: 4.2, deep: 3 });
+    p.each((X, Y) => (X >= 16 && X < 24 && Y >= 3 && Y < 8 ? [CORK, X < 18 ? 3 : X > 21 ? 0.8 : 2] : null));
+    p.each((X, Y) => {                                                     // cuello derecho y cuerpo que se abre
+      const y = Y + 0.5, u = X + 0.5 - 20, half = y < 14 ? 4 : Math.min(12, 4 + (y - 14) * 0.52); if (y < 7 || y > 35 || Math.abs(u) > half || (y > 33.6 && Math.abs(u) > half - 1.4)) return null;
+      if (half - Math.abs(u) < 1.7 || y > 33.4) return [GLASS, 2.8 - u * 0.14 - (y - 20) * 0.03];
+      return Y > 18 + Math.sin(X * 0.8) * 0.8 ? [CURE, 2.9 - u * 0.13 - (y - 26) * 0.07 + (Y < 21 ? 1.2 : 0)] : [GLASS, 1.6 - u * 0.1];
+    });
+    p.each((X, Y) => (X >= 14 && X < 26 && Y >= 7 && Y < 10 ? [GLASS, X < 17 ? 4 : X > 23 ? 1.4 : 3] : null));
+    p.each((X, Y) => { const x = Math.abs(X + 0.5 - 20), y = Math.abs(Y + 0.5 - 27); return (x < 2 && y < 5) || (y < 2 && x < 5) ? [CROSS, 2.4 - (X - 20) * 0.16 - (Y - 27) * 0.16] : null; });
+    for (const [x, y] of [[33, 12], [7, 17]]) { p.dot(x, y, CURE, 5); p.dot(x + 1, y, CURE, 3); p.dot(x - 1, y, CURE, 3); p.dot(x, y + 1, CURE, 3); p.dot(x, y - 1, CURE, 3); }
+  },
   dynamite(p, { clod }) {
     clod(p, undefined, { cy: 32, ry: 5, deep: 3 });
     for (const [x, t] of [[13, 2.4], [25, 2], [19, 3.2]]) { limb(p, RED, x, 15, x, 30, 3.4, 3.4, t); limb(p, PAPER, x, 14, x, 14.4, 2.7, 2.7, 2.4); }

@@ -131,7 +131,7 @@ import { drawMind, drawCritterMind, drawMindPins, setWind } from './render/mind-
 import { castawayDay } from './world/castaways.js';
 import { nestsRot } from './ai/gorillas.js?v=656';
 import { colosoSystem } from './ai/coloso.js?v=656';
-import { mutate, MUTATIONS } from './world/mutagen.js?v=656';
+import { mutate, revert, MUTATIONS } from './world/mutagen.js?v=656';
 import { feelingsSystem, feltText, critterFelt } from './world/feelings.js';
 import { statesOf, stateURL } from './render/status-icons.js?v=656';
 import { smellSystem, smellText, NOSE, noseWord } from './ai/smell.js';
@@ -2442,6 +2442,7 @@ function useGod(sx, sy, touch) {
     tools.pick('move'); return;
   }
   if (tool.god === 'mutagen') { mutateAt(sx, sy, touch); return; }
+  if (tool.god === 'antidote') { antidoteAt(sx, sy, touch); return; }
   if (tool.god === 'immune') { immuneAt(sx, sy, touch); return; }
   if (tool.god === 'zombie') { zombieAt(sx, sy, touch); return; }
   if (tool.god === 'plague') { infectAt(sx, sy, touch); return; }
@@ -2491,10 +2492,10 @@ function markAt(sx, sy, touch, v) {
   const o = touched(sx, sy, touch);
   if (!o) { toast(v > 0 ? 'Tocá a alguien para bendecirlo: una persona, un animal o un insecto' : 'Tocá a alguien para maldecirlo: una persona, un animal o un insecto'); return; }
   const name = touchedName(o);
-  if (v > 0 && !grid.arena) { slices.finish(); if (cureZ(world, grid, village, o, clock.tick)) { const p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; burst(p.x, p.y - 0.3, 'divine'); bless(world, grid, o, v, clock.tick); toast(`${name}: se curó de la infección zombie, y con la bendición`, 3500); showPanel(); return; } }
-  const r = bless(world, grid, o, v, clock.tick);
+  const r = bless(world, grid, o, v, clock.tick), H = o.e != null ? world.get(o.e, 'Brain') : o.c ?? o.b, z = H?.mad?.z || H?.zv;
   if (r === 'ok' && !grid.arena) feats.did(v > 0 ? 'bendice' : 'maldice');
   toast(r === 'nada' ? 'Ese no tiene mente propia: la suerte no le cambia nada' : r === 'libre' ? (v > 0 ? `${name}: se le fue la maldición` : `${name}: se le fue la bendición`) : r === 'ya' ? (v > 0 ? `${name}: ya tiene la bendición` : `${name}: ya tiene la maldición`)
+    : v > 0 && z ? `${name}: con la bendición, pero no le cura el virus zombie. Para eso está el Antídoto`
     : v > 0 ? `${name}: con la bendición. Va a vivir más sano y con más suerte` : `${name}: con la maldición. Va a vivir enfermizo y con mala suerte`, 3500);
 }
 // Revivir: hay que tocar un cuerpo o una tumba (world/revive.js).
@@ -2539,16 +2540,30 @@ function immuneAt(sx, sy, touch) {
   slices.finish(); const name = touchedName(o), r = immunize(world, grid, o, clock.tick), p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
   if (r === 'ok' || r === 'curado') burst(p.x, p.y - 0.3 - (p.z ?? 0), 'divine');
   toast({ ok: `${name}: es inmune al virus zombie. Igual lo pueden lastimar`, curado: `${name}: se le fue la infección y ahora es inmune al virus zombie`, libre: `${name}: ya no es inmune al virus zombie`,
-    zombie: `${name}: ya es un zombie. Con Bendición vuelve a ser quien era, y queda inmune`, nada: 'A ese el virus zombie no le hace nada' }[r], 3500); showPanel();
+    zombie: `${name}: ya es un zombie. Con el Antídoto vuelve a ser quien era, y queda inmune`, nada: 'A ese el virus zombie no le hace nada' }[r], 3500); showPanel();
 }
-// El Mutágeno: a algunas criaturas les cambia el cuerpo; otro toque las devuelve a como eran (world/mutagen.js).
+// El Mutágeno: a algunas criaturas les cambia el cuerpo (world/mutagen.js).
 function mutateAt(sx, sy, touch) {
   const o = touched(sx, sy, touch), who = Object.keys(MUTATIONS).map(id => SPECIES[id].name.toLowerCase()).join(', ');
   if (!o) { toast(`Tocá a una criatura para que mute. Por ahora le hace efecto a: ${who}`); return; }
   if (grid.arena) { toast('En una pelea el Mutágeno no se puede usar'); return; }
   slices.finish(); const name = touchedName(o), r = mutate(world, grid, o, clock.tick);
-  toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, vuelve: `${name}: está volviendo a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: es muy chico para mutar. Hay que esperar a que crezca`,
+  toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, mutante: `${name}: ya mutó. Con el Antídoto vuelve a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: es muy chico para mutar. Hay que esperar a que crezca`,
     espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, nada: `${name}: el Mutágeno no le hace nada. Por ahora le hace efecto a: ${who}` }[r], 3500); showPanel();
+}
+// El Antídoto: cura la infección zombie, al zombie y al mutante. Si es las dos cosas, un solo toque alcanza.
+function antidoteAt(sx, sy, touch) {
+  const o = touched(sx, sy, touch);
+  if (!o) { toast('Tocá a un mutante, a un infectado o a un zombie para curarlo', 3500); return; }
+  if (grid.arena) { toast('En una pelea el Antídoto no se puede usar'); return; }
+  slices.finish(); const name = touchedName(o), b = o.e != null ? world.get(o.e, 'Brain') : o.c ?? o.b, sick = !!b?.zv, r = antidote(o);
+  toast({ z: sick ? `${name}: se le fue la infección zombie, y queda inmune` : `${name}: ya no es un zombie. Se acuerda de todo, y queda inmune`, m: `${name}: el Antídoto le está sacando la mutación`,
+    zm: `${name}: se le fue el virus zombie, y también está dejando de ser un mutante`, ya: `${name}: ya está volviendo a ser como antes`, nada: `${name}: no es un mutante ni un zombie. El Antídoto no le hace nada` }[r], 3500); showPanel();
+}
+function antidote(o) {
+  const z = cureZ(world, grid, village, o, clock.tick), m = revert(world, grid, o, clock.tick), did = z || m === 'vuelve', p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b;
+  if (did) for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y - (p.z ?? 0) - 0.1 - n * 0.1, 'antidote');
+  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : m;
 }
 // La peste: hay que tocar a alguien. De ahí en más se contagia sola.
 function infectAt(sx, sy, touch) {
@@ -3997,7 +4012,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { mutate: e => (slices.finish(), mutate(world, grid, { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { antidote: o => (slices.finish(), antidote(o)), mutate: e => (slices.finish(), mutate(world, grid, { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

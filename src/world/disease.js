@@ -1,6 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { bad, luckOf, times } from './luck.js';
+import { bad, luckOf, noCure, times } from './luck.js';
 
 // Enfermedades: la gripe se contagia entre vecinos y casi siempre se cura sola si el enfermo descansa y come;
 // la infección viene de una mordida (lobo, oso, zorro) y mata en pocos días si no la trata un sanador.
@@ -33,8 +33,8 @@ export function diseaseSystem(w, village, rng, tick) {
     const s = w.get(e, 'Sick');
     if (!s || s.kind === 'peste' || s.kind === 'zombie') continue;
     const d = DISEASES[s.kind], n = w.get(e, 'Needs'), resting = w.get(e, 'Brain')?.asleep;
-    if (tick < s.treatedUntil) s.severity -= 0.7 * times(luckOf(w, e), 1.4, 0.7) * DT;                                     // tratado: mejora rápido
-    else s.severity += (d.grow * times(luckOf(w, e), 0.4, 1.5) + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
+    if (tick < s.treatedUntil) s.severity -= 0.7 * times(noCure(luckOf(w, e)), 1.4, 0.7) * DT;                                     // tratado: mejora rápido
+    else s.severity += (d.grow * times(noCure(luckOf(w, e)), 0.4, 1.5) + (n.hunger < 0.2 ? 0.2 : 0) - (resting && n.hunger > 0.25 ? d.rest : 0)) * DT;
     if (s.severity <= 0) { w.remove(e, 'Sick'); w.add(e, 'Immune', { ...w.get(e, 'Immune'), until: tick + 8 * TICKS_PER_DAY }); continue; }
     s.severity = Math.min(1, s.severity);
     const harm = Math.max(0, s.severity - 0.35) / 0.65;                                    // leve no daña; grave, sí

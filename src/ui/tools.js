@@ -36,6 +36,7 @@ export const TOOLS = [
   { id: 'plague', label: 'Peste', color: '#8a9440', cat: 'god', god: 'plague' },
   { id: 'zombie', label: 'Zombie', color: '#6f9a4a', cat: 'god', god: 'zombie' },
   { id: 'mutagen', label: 'Mutágeno', color: '#c04a9a', cat: 'god', god: 'mutagen' },
+  { id: 'antidote', label: 'Antídoto', color: '#48b8cc', cat: 'god', god: 'antidote' },
   { id: 'immune', label: 'Inmunidad', color: '#5fb8a8', cat: 'god', god: 'immune' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -177,7 +178,7 @@ const PACKS = {
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague zombie immune mutagen balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -210,12 +211,13 @@ const TIPS = {
   water: 'Un chaparrón donde toques: apaga incendios, enfría la lava, riega los campos y llena las lagunas', fire: 'Una bola de fuego: prende lo que toque y se propaga si hay con qué. Se apaga con Agua o con lluvia',
   lava: 'Un chorro de lava que corre cuesta abajo, quema y se hace roca. En el mar, echando varias, asoma tierra nueva. En el hielo, lo derrite y se hunde', wave: 'Tocá una costa: el mar se retira, entra tres veces y se lleva lo que encuentra. Muchos animales la sienten venir; la gente, no siempre. Cuanto más alto y más lejos de la orilla, más a salvo', quake: 'Tiembla la tierra: se abren grietas, caen casas, muros y árboles, y todos corren. La piedra cae antes que la madera',
   balance: 'Se lleva a la mitad de todos los que viven, elegidos al azar: personas, animales e insectos. No se puede deshacer',
-  bless: 'Marcás a uno y vive más sano y con más suerte: se cura rápido, acierta más y a veces se salva de milagro. Los demás se dan cuenta y lo siguen',
+  bless: 'Marcás a uno y vive más sano y con más suerte: sus heridas cierran rápido, acierta más y a veces se salva de milagro. No cura enfermedades. Los demás se dan cuenta y lo siguen',
   revive: 'Tocá un cuerpo o una tumba y el que murió vuelve a ser quien era, con sus recuerdos. Unos corren a abrazarlo, otros le tienen miedo. Del que se comieron entero o ya se pudrió no queda a quién traer',
   curse: 'Marcás a uno y todo le sale mal: se enferma, se cura lento y los golpes le duelen más. Los demás se dan cuenta y lo evitan. Con Bendición se le saca',
   whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Siempre te hace caso, cada uno a su manera',
-  zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. La Bendición lo cura',
-  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila y se convierte en un gigante. Sigue siendo el mismo por dentro: si nadie lo lastima, no busca pelea. Tocalo de nuevo y vuelve a ser como antes',
+  zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. El Antídoto lo cura',
+  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila y se convierte en un gigante. Sigue siendo el mismo por dentro: si nadie lo lastima, no busca pelea. Con el Antídoto vuelve a ser como antes',
+  antidote: 'Tocá a un mutante y se achica hasta volver a ser lo que era. Tocá a un infectado o a un zombie y se cura: vuelve a ser quien era, con sus recuerdos, y queda inmune',
   immune: 'Tocá a uno y el virus zombie no le hace nada: ni se contagia ni se convierte. Igual lo pueden morder, lastimar y matar. Tocalo de nuevo para sacársela',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
@@ -326,7 +328,7 @@ for (const n of NATURE) TIPS[n.id] = n.tip;
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, resumen, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
