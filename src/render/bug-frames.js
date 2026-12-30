@@ -28,6 +28,10 @@ export const wetFlyFrame = (up, dead) => rows('wetfly' + (dead ? 'x' : up), dead
 export const wetBeeFrame = (up, dead) => rows('wetbee' + (dead ? 'x' : up), dead ? ['...k.k.k..', 'vw.YDYFf.v', '.vyDYDFFK.'] : up ? ['.ww....ww..', '..vw..wv...', '..YDYDFfK..', '...yDyDff..'] : ['...........', 'vwww..wwwv.', '..YDYDFfK..', '...yDyDff..'], { ...BEE, k: '#241810' });
 // la oruga mojada: se dobla para un lado y para el otro. L: sus colores
 export const wetCaterpillarFrame = (L, w) => rows('wetcat' + L[0] + w, w ? ['..abab....', '.ab..abah.', 'a......bhe'] : ['a......bh.', '.ab..abahe', '..abab....'], { a: L[0], b: L[1], h: L[1], e: '#141018' });
+// la hormiga en el agua: el cuerpo largo sobre la superficie y las patas abiertas, que reman de a tres. dead: encogida, panza arriba
+export const wetAntFrame = (up, dead) => rows('wetant' + (dead ? 'x' : up), dead ? ['...k.kk.k..', '..ooDodDDo.', '...DD.D....'] : up ? ['..k...k..k.', '...k..k.k..', '.oDDdoDodDn', '.DDDDdDoDD.', '..k..k..k..', '.k..k....k.'] : ['...k.k...k.', '....kk..k..', '.oDDdoDodDn', '.DDDDdDoDD.', '...k..k..k.', '...k...k..k'], { D: '#40221a', d: '#56301f', o: '#7c4a34', k: '#3a2418', n: '#8a5a40' });
+// la termita que quedó en el agua: quieta, con las patas recogidas. big: soldado; bride: la que voló a fundar
+export const wetTermiteFrame = (big, bride) => rows('wetterm' + big + bride, big ? ['.sPPPp.hHHm.', 'PPPPPpphHHHm', '.ppPp..hhHm.'] : ['.sPPp.hH.', 'PPPPpphHm', '.ppp..hh.'], bride ? { P: '#6e4630', p: '#583622', s: '#8a5c40', H: '#4a2c20', h: '#382018', m: '#382018' } : { P: '#ecd8b0', p: '#cbb285', s: '#fbf0d4', H: big ? '#8a3f1c' : '#c0702c', h: big ? '#6c2f14' : '#a05820', m: '#5a3626' });
 // el mismo dibujo con las últimas filas bajo el agua (se ven apenas); over: muerto, panza arriba
 export function sunkFrame(key, img, cut, over) {
   const id = 'sunk' + key + (over ? 'x' : ''); let c = KEPT.get(id); if (c) return c;

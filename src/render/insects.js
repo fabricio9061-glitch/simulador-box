@@ -1,20 +1,20 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
-import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=674';
+import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=675';
 import { toxLook, zombieLook } from '../world/mad.js';
-import { marked, markOf } from './marks.js?v=674';
-import { biteOfC, smallBite } from './zombie-acts.js?v=674';
-import { drawBugBirth } from './tiny-art.js?v=674';
+import { marked, markOf } from './marks.js?v=675';
+import { biteOfC, smallBite } from './zombie-acts.js?v=675';
+import { drawBugBirth } from './tiny-art.js?v=675';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=674';
-import { TILE } from './terrain-render.js?v=674';
+import { owns } from './pointed.js?v=675';
+import { TILE } from './terrain-render.js?v=675';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=674';
-import { withWeb, spiderBody } from './spiders.js?v=674';
+import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=675';
+import { withWeb, spiderBody } from './spiders.js?v=675';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -133,7 +133,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
   // en el agua: el cuerpo aplastado contra la superficie y las onditas que hace al patalear (las que sienten los peces)
   function wet(b, x, y) {
     if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return;
-    const left = b.dead ? 0 : 1 - Math.min(1, (b.wt ?? 0) / 170), T = timeMs / 1000 + (b.ph ?? 0), kick = !b.dead && Math.sin(T * 2.3) > -0.3 - left * 0.5;
+    const left = b.dead ? 0 : 1 - Math.min(1, (b.wt ?? 0) / (b.k === 'ant' ? 1100 : b.k === 'termite' ? 9000 : 170)), T = timeMs / 1000 + (b.ph ?? 0), kick = !b.dead && b.k !== 'termite' && Math.sin(T * 2.3) > -0.3 - left * 0.5;
     if (!over && !b.dead) for (let q = 0; q < 2; q++) {
       const p = frac(T * 0.7 + q / 2), r = (3 + p * 9) * S, n = 8 + Math.round(p * 6);
       ctx.fillStyle = `rgba(214,238,248,${((1 - p) * (0.25 + left * 0.35)).toFixed(2)})`;
@@ -155,6 +155,8 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.k === 'cricket') return [sunkFrame('cri' + st, cricketFrame(st ? 2 : 0, 0), 2, d), 0.62];
     if (b.k === 'beetle') return [sunkFrame('bee' + st, beetleFrame(st, false), 1, d), 0.75];
     if (b.k === 'torito') return [sunkFrame('tor' + b.sex + st, toritoFrame(b.sex, st), 1, d), 0.8];
+    if (b.k === 'ant') return [wetAntFrame(st, d), b.role === 'queen' ? 0.62 : 0.45];
+    if (b.k === 'termite') return [wetTermiteFrame(b.role === 'soldier', b.role === 'alate' || !b.a), 0.5];
     if (b.k === 'caterpillar') return [wetCaterpillarFrame(LARVA[(b.c ?? 0) % LARVA.length], st), 0.75];
     return [wetFlyFrame(st, d), 0.8];
   }
@@ -219,6 +221,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     if (b.leaf) { R(x - f * s, y - 1.6 * s, 2.8 * s, 1.5 * s, '#a87c34'); R(x - f * s + 0.4 * s, y - 1.2 * s, 2 * s, 0.4 * s, '#d0a450'); }
   }
   function one(b, raw) {
+    if (b.s === 'float' && (b.k === 'ant' || b.k === 'termite')) { const x = cam.x + b.x * t, y = cam.y + b.y * t; return wet(b, x, y); }
     if (b.em && !raw) {                                                   // naciendo (tiny-art.js)
       const st = tinyStage(b, grid.tickNow ?? 0), x = cam.x + b.rx * t, y = cam.y + b.ry * t;
       if (st) { if (x > -40 && x < vw + 40 && y > -40 && y < vh + 40) drawBugBirth(ctx, b, st, x, y, S * 0.8, timeMs, over, () => one(b, 1), () => one({ k: 'caterpillar', s: 'pupa', c: b.c, x: b.x, y: b.y, rx: b.rx, ry: b.ry, rz: 0, ph: b.ph, face: b.face }, 1)); return; }

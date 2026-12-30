@@ -9,12 +9,14 @@
 //   El cuerpo de la ahogada (grid.drift) queda flotando un rato: también lo come un pez, o se hunde.
 // · A los demás insectos les pasa lo mismo, cada uno con su cuerpo (SOAKS). La abeja mojada usa las alas de remo y aguanta unos minutos; la
 //   mariposa, con las alas enormes pegadas, casi no avanza; el saltamontes y el grillo nadan a las patadas y el escarabajo flota en su caparazón.
-//   Quien sale se queda secándose un rato, sin poder volar ni saltar. Las hormigas y termitas (que van a pie) y las arañas (spiders.js) van aparte.
+//   Quien sale se queda secándose un rato, sin poder volar ni saltar. Las hormigas y termitas (que van a pie) rodean el agua: dry-steps.js. Las arañas, en spiders.js.
 import { remember, dangerAt } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
-import { tileAt, wetAt } from './anywhere.js';
+import { tileAt } from './anywhere.js';
+import { waterOn as wetAt } from './dry-steps.js';                       // también la que desborda entre dos lagos y la que deja la gran ola
 import { burst } from '../core/fx.js';
 import { hooks } from './mad.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 
 // tires: ticks que aguanta pataleando; kick: casillas por tick, mojado; sees: hasta dónde busca la orilla; hit y drop: chance por tick de que una
 // gota le pegue de lleno en vuelo, y cuánto lo baja (los pesados casi ni la sienten); food: lo que llena al pez; lie: cómo queda mientras se seca
@@ -28,6 +30,8 @@ export const SOAKS = {
   hopper: { tires: 700, kick: 0.012, sees: 7, food: 0.15, lie: 'sit' },
   cricket: { tires: 700, kick: 0.012, sees: 7, food: 0.12, lie: 'sit' },
   caterpillar: { tires: 420, kick: 0.006, sees: 5, food: 0.14, lie: 'crawl' },
+  ant: { tires: 1100, kick: 0.012, sees: 9, food: 0.03, lie: 'lost' },     // rema con las patas; al salir vuelve a su hormiguero
+  termite: { tires: 4 * TICKS_PER_DAY / 5, kick: 0.0015, sees: 3, food: 0.05, lie: 'lost', still: true },   // no nada: cierra los agujeritos por donde respira y aguanta quieta casi un día
 };
 export const inWater = b => b.s === 'float' && !!SOAKS[b.k];
 const SINKS = 500;                                                      // ticks que flota el cuerpo
@@ -72,7 +76,7 @@ export function rainHit(b, rng) {
 }
 // Los que no pueden estar en el agua aunque su casilla se haya mojado: adentro del panal, bajo tierra, en el capullo, saliendo de su piel vieja, o de
 // a dos poniendo huevos sobre el agua (la libélula, que para eso vuela). El enjambre va todo junto, alrededor de su reina.
-const apart = b => b.sw || b.s === 'in' || b.s === 'pupa' || b.s === 'under' || b.s === 'wait' || b.s === 'nest' || (b.k === 'dragonfly' && (b.s === 'dry' || !!b.mate || b.s === 'wheel'));
+const apart = b => b.s === 'wing' || b.sw || b.s === 'in' || b.s === 'pupa' || b.s === 'under' || b.s === 'wait' || b.s === 'nest' || (b.k === 'dragonfly' && (b.s === 'dry' || !!b.mate || b.s === 'wheel'));
 // Cada tick, después de su paso: la lluvia lo baja si vuela sobre el agua, y si la toca, se moja. limp: rendido o duro de frío, ya no se sostiene.
 export function soak(grid, b, rain, rng, limp = false) {
   const K = SOAKS[b.k]; if (!K || b.k === 'fly' || b.gone || b.s === 'float' || (!limp && b.z > 0.03 && !(rain && K.hit)) || !overWater(grid, b) || apart(b)) return false;
@@ -93,6 +97,8 @@ export function dries(grid, b, tick) {
 export function fallIn(grid, b) {
   if (b.z > 0.03 || b.s === 'float' || !overWater(grid, b)) return false;
   if (b.k !== 'fly') { b.out = 0; b.f = -1; b.prey = b.foe = null; b.load = 0; }
+  if (b.k === 'ant') { b.sc = null; b.carry = b.grub = false; b.via = null; b.shoreAt = undefined; }
+  if (b.k === 'termite') { b.carry = null; b.pellet = false; b.path = []; b.site = null; b.digging = false; b.shoreAt = undefined; }
   b.s = 'float'; b.z = 0; b.wt = 0; b.perch = b.bank = null; b.tired = false; b.L = grid.lakeId?.[tileAt(grid, b.x, b.y)] ?? -1;
   burst(b.x, b.y, 'splash');
   return true;
@@ -114,6 +120,7 @@ export function floatStep(grid, b, tick, rng) {
     return;
   }
   b.wt = (b.wt ?? 0) + 1;
+  if (K.still) { const a = tick * 0.004 + (b.ph ?? 0); b.x += Math.cos(a) * K.kick; b.y += Math.sin(a) * K.kick * 0.5; return; }   // flota sin moverse: apenas la corre el agua
   if (b.wt % 40 === 1) b.bank = shelter(grid, b, b.x, b.y, tick, rng, K.sees);   // busca dónde está la orilla
   const a = b.bank ? Math.atan2(b.bank[1] - b.y, b.bank[0] - b.x) + (rng() - 0.5) * 1.2 : tick * 0.05 + (b.ph ?? 0), v = K.kick * (0.35 + left * 0.65);
   b.x += Math.cos(a) * v; b.y += Math.sin(a) * v; b.face = Math.cos(a) >= 0 ? 1 : -1;

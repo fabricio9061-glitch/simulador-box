@@ -13,7 +13,7 @@ import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { hoesIn } from './hoe.js';
 import { hash } from '../core/rng.js';
-import { nag, nagOf, inTheWay, lastOnes, placeText } from './in-the-way.js?v=674';
+import { nag, nagOf, inTheWay, lastOnes, placeText } from './in-the-way.js?v=675';
 
 const FADE = 5 * TPD, EYES = 7, NEAR_FIELD = 18;
 // Desde cuándo molesta. Los que comen del campo: un quinto de casilla (dos o tres visitas de las largas en pocos días). El zorro

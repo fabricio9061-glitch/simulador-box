@@ -1,0 +1,40 @@
+// Mira qué hacen las hormigas y las termitas con el agua: node herramientas/hormigas-agua.mjs [semilla] [carpeta]
+// Una crecida cruza la hilera (la tienen que rodear), otra encierra a las que salieron, y a unas cuantas se las deja en medio de un lago.
+import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), salida = process.argv[3] ?? '/tmp/hormigas-agua';
+const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
+const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
+await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { recursive: true });
+const nav = await chromium.launch(), pag = await nav.newPage({ viewport: { width: 900, height: 640 }, deviceScaleFactor: 2, locale: 'es' }), malo = [];
+pag.on('pageerror', e => malo.push(e.stack ?? String(e))); pag.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && malo.push(m.text()));
+await pag.addInitScript(([seed]) => { window.claude = { hot: { data: { seed } } }; }, [semilla]);
+await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
+const ver = (bien, que, dato = '') => { console.log(bien ? 'bien ' : 'MAL  ', que, typeof dato === 'string' ? dato : JSON.stringify(dato)); if (!bien) malo.push(que); };
+await pag.addStyleTag({ content: '#menu,.dock,.hud,.top,.tip{opacity:0!important}' });
+const foto = async (n, x, y, z = 14) => { await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(900); await pag.screenshot({ path: path.join(salida, n + '.png') }); };
+await pag.evaluate(() => {
+  const S = __sb, g = S.grid; S.clock.speed = 0; while (S.clock.hour < 9 || S.clock.hour > 10) S.simulate(50);
+  const wet = (x, y) => { const i = Math.floor(y) * g.w + Math.floor(x); return (g.lakeId[i] >= 0 && g.lakeWet[i]) || g.map.bio[i] < 3 || !!g.brook?.[i]; };
+  const libre = a => { for (let dy = -7; dy <= 7; dy++) for (let dx = -3; dx <= 8; dx++) if (!g.inside(a.x + dx, a.y + dy) || wet(a.x + dx, a.y + dy)) return false; return true; };
+  window.A = { g, wet, alba: () => { g.rills = []; while (S.clock.hour < 8 || S.clock.hour > 9) S.simulate(25); },  ants: a => g.bugs.filter(b => b.k === 'ant' && b.a === a && !b.gone && b.s !== 'wing'), a: g.anthills.find(a => a.sp !== 'termite' && !a.dead && libre(a)), t: g.anthills.find(a => a.sp === 'termite' && !a.dead),
+    rio: path => { g.rills = [{ a: 0, b: 1, path: path.map(([x, y]) => y * g.w + x), w: 1 }]; },
+    sigue: (n, cada) => { const a = A.a, o = { mojadasAPie: 0, vistas: 0, nadan: 0, esperan: 0, solas: 0, saltos: 0, ahogadas: 0, lejos: 0 }, donde = new Map(); const ya = new Set(A.ants(a)); let moja = new Set(); for (let k = 0; k < n; k++) { if (cada) cada(); g.weather = 'clear'; S.simulate(1); const mojo = new Set(); for (const b of A.ants(a)) { if (b.x > a.x + 4.5) o.lejos++; ya.add(b); o.vistas++; if (b.s === 'float') o.nadan++; else if (wet(b.x, b.y)) { if (moja.has(b)) o.mojadasAPie++; mojo.add(b); } if (b.shoreAt != null) o.esperan++; if (b.s === 'lost') o.solas++; const d = donde.get(b); if (d && Math.hypot(d[0] - b.x, d[1] - b.y) > 0.35) o.saltos++; donde.set(b, [b.x, b.y]); } moja = mojo; } o.ahogadas = [...ya].filter(b => b.gone && b._H?.cause === 'ahogada').length; return o; } };
+});
+const h = await pag.evaluate(() => { const a = A.a; if (!a) return null; a.food = 5; A.alba(); const meta = { kind: 'seeds', x: a.x + 6, y: a.y + 0.6, fija: 1 }, fija = () => { a.target = meta; a.retarget = 1e9; for (const b of A.ants(a)) if (b.sc) { b.sc = null; b.s = 'lost'; } }; A.fija = fija; const o = A.sigue(700, fija); return { x: a.x, y: a.y, o, n: A.ants(a).length }; });
+if (!h) console.log('no hay hormiguero con lugar en esta isla'); else {
+  console.log('en seco', JSON.stringify(h)); await foto('1-seco', h.x + 3, h.y);
+  const r = await pag.evaluate(() => { const a = A.a, p = []; for (let y = a.y - 2; y <= a.y + 2; y++) p.push([a.x + 3, y]); const pon = () => { A.rio(p); A.fija(); }; const o = A.sigue(500, pon); return { o, n: A.ants(a).length, comida: a.food }; });
+  await foto('2-rodean', h.x + 3, h.y); ver(r.o.mojadasAPie === 0, 'nadie camina por el agua con una crecida en el medio', r);
+  const r2 = await pag.evaluate(() => { const a = A.a; const p = []; for (let y = a.y - 2; y <= a.y + 2; y++) p.push([a.x + 3, y]); A.alba(); const o = A.sigue(900, () => { A.rio(p); A.fija(); }); return { o, hora: __sb.clock.hour, n: A.ants(a).length }; });
+  ver(r2.o.mojadasAPie === 0 && r2.o.lejos > 200, 'la hilera da la vuelta y llega al otro lado', r2); await foto('3-rodean', h.x + 3, h.y);
+  const r3 = await pag.evaluate(() => { const a = A.a, p = []; for (let x = a.x - 3; x <= a.x + 3; x++) p.push([x, a.y - 3]); for (let y = a.y - 3; y <= a.y + 3; y++) p.push([a.x + 3, y]); for (let x = a.x + 3; x >= a.x - 3; x--) p.push([x, a.y + 3]); for (let y = a.y + 3; y >= a.y - 3; y--) p.push([a.x - 3, y]); A.alba(); const antes = A.sigue(500, A.fija); for (let k = 0; k < 400 && A.ants(a).filter(b => b.s === 'walk' && b.x > a.x + 4.3).length < 2; k++) A.sigue(1, A.fija); A.anillo = () => A.rio(p); const o = A.sigue(300, A.anillo); const q = A.ants(a).find(b => b.shoreAt != null); return { antes, o, hora: __sb.clock.hour, q: q && [q.x, q.y] }; });
+  ver(r3.o.mojadasAPie === 0 && r3.o.esperan > 0, 'las que quedaron del otro lado esperan en la orilla', r3); if (r3.q) await foto('4-esperan', ...r3.q, 22);
+  const r4 = await pag.evaluate(() => { const o = A.sigue(300, () => { A.anillo(); }); return { o }; }); console.log('más rato', JSON.stringify(r4)); 
+}
+// A unas cuantas se las deja en medio de un lago, y a una termita también.
+const l = await pag.evaluate(() => { const g = A.g, a = (A.a?.dead ? null : A.a) ?? g.anthills.find(a => a.sp !== 'termite' && !a.dead); g.rills = []; __sb.simulate(40); const L = g.lakes.filter(l => !l.sea && l.tiles.length > 14 && l.level > 60).sort((p, q) => Math.hypot(p.tiles[0] % g.w - a.x, p.tiles[0] / g.w - a.y) - Math.hypot(q.tiles[0] % g.w - a.x, q.tiles[0] / g.w - a.y))[0]; const ts = L.tiles.filter(i => g.lakeWet[i]), i = ts[ts.length >> 1], x = i % g.w + 0.5, y = ((i / g.w) | 0) + 0.5;
+  while (__sb.clock.hour < 8 || __sb.clock.hour > 17) __sb.simulate(100); a.target = null; a.retarget = 0; for (let k = 0; k < 900 && A.ants(a).length < 5; k++) { g.weather = 'clear'; __sb.simulate(1); } A.n = A.ants(a).slice(0, 5); A.n.forEach((b, k) => { b.s = 'lost'; b.sc = null; b.x = x + (k - 2) * 0.35; b.y = y + (k % 2) * 0.35; });
+  const T = A.t && g.bugs.find(b => b.k === 'termite' && b.a === A.t && b.z < 0.03 && !b.gone); if (T) { T.x = x; T.y = y - 0.4; A.T = T; } __sb.simulate(25); return { x, y, n: A.n.map(b => b.s), T: T?.s }; });
+ver(l.n.length > 0 && l.n.filter(s => s === 'float').length >= l.n.length / 2, 'en el lago flotan', l); await foto('5-lago', l.x, l.y, 30);
+const f = await pag.evaluate(() => { __sb.simulate(1600); return { n: A.n.map(b => (b.gone ? b._H?.cause ?? 'adentro' : b.s)), T: A.T && [A.T.s, A.T.gone, A.T._H?.cause] }; }); ver(f.n.some(s => s !== 'ahogada' && s !== 'float'), 'y alguna llega a la orilla', f);
+ver(!malo.length, 'sin errores', malo.slice(0, 4).join('\n')); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);

@@ -68,6 +68,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Qué come de las plantas cada animal grande (bayas, fruta caída, fruta de la rama, hojas) | `ai/forage.js` (v478): `PLANT_FOOD` es la única tabla. `fruitFor` elige la mata o el árbol, `pickings` dice qué hay para él ahí y `biteFruit` lo descuenta. Las tareas son `EatBerries` (`ai/jobs/animal-jobs.js`) y `Browse` (hojas; `leafBy` en `ai/ethology.js`). Un animal nuevo que coma fruta se agrega solo en esa tabla y en `data/foodweb.js` |
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
+| Hormigas y termitas que rodean el agua, esperan en la orilla o caen | `world/dry-steps.js` (el rodeo y la hilera), `world/fly-water.js` (`SOAKS`: cómo flota cada una) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
 | La larva de mosca, en la carne y en el agua | `world/maggots.js` |
 | El escarabajo que caza larvas y huevos de mosca | `world/beetles.js` |
