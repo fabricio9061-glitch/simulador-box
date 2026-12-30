@@ -12,15 +12,15 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=740';
+import { capitalOf, sameRealm } from './realm.js?v=741';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=740';
-import { canBuild, tendBoats } from './envoy-boat.js?v=740';
-import { stallOf, stockOf } from './stall.js?v=740';
-import { starting } from './race-start.js?v=740';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=741';
+import { canBuild, tendBoats } from './envoy-boat.js?v=741';
+import { stallOf, stockOf } from './stall.js?v=741';
+import { starting } from './race-start.js?v=741';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)

@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=740';
-import { cardIcon } from './icons-card.js?v=740';
-import { points } from './card-bits.js?v=740';
-import { showScene } from './card-scene.js?v=740';
+import { iconURL } from './icons.js?v=741';
+import { cardIcon } from './icons-card.js?v=741';
+import { points } from './card-bits.js?v=741';
+import { showScene } from './card-scene.js?v=741';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -118,7 +118,6 @@ function aboutTag(q, S, T) {
   return `<b>${q.name}${more ? ':</b> ' + more : '</b>'}`;
 }
 const jar = (t, on, word) => `<button class="jar${t.warn ? ' warn' : ''}${on ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${t.word}"><i>${t.v == null ? '' : `<u style="height:${pct(t.v)};background:${t.color}"></u>`}${picture(t.icon, t.v == null ? t.color : '#fff8e8', 19)}</i><b>${number(t)}</b>${word ? `<small>${t.word}</small>` : ''}</button>`;
-const wordOf = t => `<span class="${t.warn ? 'w' : ''}">${t.word === 'Normal' ? `${t.label}: normal` : t.word}</span>`;
 function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
   const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab);
   if (at) return `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(at.l[0])}" alt="">${at.title}</button><div class="csheet">${sheet(at)}</div>`;
@@ -131,8 +130,8 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
     + `<div class="plate"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>`
     + `<div class="cin">${top ?? ''}${act ? `<p class="act">${act}</p>` : ''}`
     + (Q.length ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '')
-    + (T.length ? `<div class="jars${few ? ' few' : ''}">${T.map(t => jar(t, t === picked, few)).join('')}</div>` : '')
-    + (about ? `<div class="ccap about">${about}</div>` : T.length && !few ? `<div class="ccap">${T.map(wordOf).join('&nbsp;· ')}</div>` : '') + front
+    + (T.length ? `<div class="jars${few ? ' few' : ''}">${T.map(t => jar(t, t === picked, few && (!being || t.word === t.label))).join('')}</div>` : '')
+    + (about ? `<div class="ccap about">${about}</div>` : '') + front
     + (n ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
     + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cfolds">${S.map(section).join('')}</div>` : '') + '</div>';
 }
