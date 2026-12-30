@@ -1,6 +1,6 @@
 // La cadena alimentaria (pirámide trófica): quién come a quién. Es la única fuente de verdad: las listas de presas de
-// cada especie (lobos, zorros, osos, serpientes, jaguares, cocodrilos, águilas, búhos...) salen de acá, y el Resumen dibuja
-// la pirámide con esto. Cada especie (salvo los superpredadores) tiene al menos un depredador y come algo que existe.
+// cada especie (lobos, zorros, osos, serpientes, jaguares, cocodrilos, águilas, búhos...) salen de acá.
+// Cada especie (salvo los superpredadores) tiene al menos un depredador y come algo que existe.
 //
 // Niveles: 0 productores (plantas, algas) · 1 herbívoros (y los bichos que comen plantas) · 2 los que comen bichos o
 // presas chicas · 3 cazadores medianos · 4 superpredadores · 5 las personas: armadas, le ganan a cualquiera. Aparte: carroñeros y descomponedores (comen cuerpos).

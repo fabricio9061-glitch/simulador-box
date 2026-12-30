@@ -205,6 +205,7 @@ export const TRADE_JOBS = {
           if (sh === 'over') { fallIn(ctx, e, T.sea.ship, seaAt); return 'DONE'; }   // la carga va atada: queda en el bote
           if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
         }
+        if (!skin && bt.def?.back && T.phase === 'sail') { const W = job.ward, r = this.next(ctx, e, job, 'sailback'); if (W) W.label = job.label; return r; }   // lo atacó un mutante y le queda más cerca su casa (world/ship-defense.js)
         if (bt.path.length) return 'RUNNING';
         const back = T.phase === 'sailback', land = back ? (skin ? bt.land : footOf(w, bt)) : T.sea.land;
         const off = () => {

@@ -1,4 +1,4 @@
-// Gestos generales (v635): morder, empujar, agarrar, patear y tirar de algo.
+// Gestos generales (v635): morder, empujar, agarrar, patear, tirar de algo y recibir el golpe (takeBlow, v686).
 // Patear: el de pezuñas y el que salta con las patas de atrás se dan vuelta y tiran la coz; el ave salta y pega con las dos patas; el de columnas
 // adelanta la mano; la persona, de frente. Tirar: con la boca, clavando las manos y yéndose para atrás; con las manos, de una soga. Se escriben una sola vez y cada cuerpo los hace a su manera.
 // Nadie le dice a cada especie cómo se hace: sale de sus medidas (dónde le termina la boca, si tiene manos, pezuñas, trompa o alas, cuánto
@@ -174,6 +174,51 @@ export function fitBlow(L, act, P, u, foe, base, n = 0, t = 0) {
     return [sx + vx, Math.min(-0.8, sy + vy), h.length > 2 ? Math.atan2(vy, vx) : undefined];
   }));
   return { ...L, pose, reach };
+}
+
+// ---- recibir el golpe ---- (v686)
+// Le pegan y el cuerpo lo acusa: de frente, la cabeza y el pecho se van para atrás y las patas de atrás se clavan; por la cola, mete el anca y levanta la cabeza. Cuánto,
+// sale de lo grande que es el que le pegó contra él: al elefante un lobo apenas lo hace cabecear, y al conejo lo sienta. Si le pega uno enorme y estaba quieto, se cae y se levanta.
+// Se suma a lo que esté haciendo, no lo reemplaza: el que corre sigue corriendo y el que estaba por pegar, pega.
+// hit: { u: ticks desde que le llegó · k: qué tan fuerte, 0 a 1 y pico · front: 1 si le vino de adelante, -1 de atrás · high: cuánto más alto que él es el que pegó, 0 a 1 }
+export const hurtOver = 13;
+export const forceOf = size => 0.5 + 0.13 * Math.log2(Math.max(1e-3, size));   // size: lo que mide el que pega contra el que recibe. 1: parejos
+const curve = (u, end) => (u < 1.6 ? ease((u + 0.6) / 2.2) : u < end * 0.35 ? 1 : 1 - ease((u - end * 0.35) / (end * 0.65)));
+// own: en qué momento de su propio golpe está (null: en ninguno) · going: va caminando. → null si no hay nada que mostrar
+export function takeBlow(P, hit, own = null, going = false) {
+  if (!hit || hit.u < 0 || hit.u >= hurtOver || !(hit.k > 0.1)) return null;
+  const A = anatomyOf(P), K = P.shH / 11, post = A.front === 'pillar', busy = own != null && own > -3 && own < 3, k = clamp(hit.k - (post ? 0.12 : 0), 0.1, 1), f = hit.front;
+  const down = hit.k >= 0.9 && !post && !busy && !going && A.hands > 0, end = down ? hurtOver : 6 + 5 * k, r = curve(hit.u, end) * (busy ? 0.3 : 1) * (0.35 + 0.9 * k); if (r < 0.03) return null;
+  const low = hit.high ?? 0, wob = Math.sin(hit.u * 2.2) * Math.max(0, 1 - hit.u / 7) * 0.5, give = post ? 0.45 : 1;   // low: el que viene de arriba lo aplasta; el que viene de abajo, le levanta el pecho
+  const o = { r, down: down && hit.u > 0.8 && hit.u < 8.5, gape: 0.35 + 0.6 * k, shut: hit.u < 3 && !busy, flat: true, trunk: post && !busy ? 'curl' : null };
+  if (f > 0) Object.assign(o, { h: -0.17 * give, f: (0.1 - 0.2 * low) * give, dx: [-1.6 * K * give, -3 * K * give], fx: going ? [0, 0] : [-0.8 * K, 0.6 * K], head: [(-2.6 + wob) * K, (-2.2 + 3.4 * low + wob) * K], snout: -0.5 + 0.8 * low, sag: 0 });
+  else Object.assign(o, { h: -0.24 * give, f: 0.05 * give, dx: [2.6 * K * give, 1.4 * K * give], fx: going ? [0, 0] : [1.4 * K, 0.6 * K], head: [(-1.4 + wob) * K, (-3 + wob) * K], snout: -0.45, sag: -1.1 * K * give });
+  return o;
+}
+// Le suma el golpe recibido a la postura. base: la común de lo que está haciendo · over: lo que le cambiaba su gesto (o nada).
+export function joltPose(base, over, H) {
+  if (!H) return over; const p = { head: [2, 0], snout: 0, ...base, ...over }, r = H.r, add = (a, b) => [(a?.[0] ?? 0) + b[0] * r, (a?.[1] ?? 0) + b[1] * r], lies = p.legs === 'fold' || p.legs === 'tuck' || p.legs === 'paddle';
+  if (H.down && !lies) return { ...over, h: 0.44, f: 0.42, legs: 'fold', dx: add(null, H.dx), head: [p.head[0], 1.5], snout: 0.5, sag: 0, ground: false, fast: true };   // cayó: la panza en el suelo y la cabeza gacha
+  return { ...over, h: Math.max(lies ? 0 : 0.5, p.h + (lies ? 0 : H.h * r)), f: Math.max(lies ? 0 : 0.5, p.f + (lies ? 0 : H.f * r)), dx: add(p.dx, H.dx), fx: add(p.fx, H.fx), head: add(p.head, H.head), snout: (p.snout ?? 0) + H.snout * r, sag: (p.sag ?? 0) + H.sag * r, ground: false, fast: true };
+}
+// La persona: de frente se dobla para atrás y se tapa (la cara si le pegó uno alto, la panza si no); de atrás, sale despedida con los brazos abiertos. A quien le pega uno enorme se cae: sentado, o de manos si le vino de atrás.
+export function folkHurt(H, hit, own = null, going = false) {
+  if (!hit || hit.u < 0 || hit.u >= hurtOver || !(hit.k > 0.1)) return null;
+  const k = clamp(hit.k, 0.1, 1), busy = own != null && own > -3 && own < 3, down = hit.k >= 0.9 && !going && !busy, end = down ? hurtOver : 6 + 5 * k, r = curve(hit.u, end) * (busy ? 0.35 : 1) * (0.4 + 0.85 * k); if (r < 0.06) return null;
+  const A = H.arm, high = hit.tall > 12, f = hit.front, on = down && hit.u > 0.8 ? 1 - ease((hit.u - 8) / 4) : 0, R = Math.round, o = { step: R(-1.6 * f * r), lean: R(-3 * f * r), crouch: R(1.6 * r + (high ? 0 : 1.2 * r)), lift: 0, hx: R(-1.6 * f * r), hy: R(f > 0 ? (high ? 0 : 1.4 * r) : -0.6 * r), jaw: 0, claw: 0, chunk: 0, glow: 0, living: true, hurt: true };
+  if (on > 0.1) { o.crouch = R(mix(o.crouch, H.leg - 1.5, on)); o.seat = on > 0.5 ? f : 0; o.lean = R(-3 * f * on + (f < 0 ? on : 0)); o.step = -2 * f; }
+  if (on > 0.1 && f < 0) { o.far = [A * 0.62, A * 0.85]; o.near = [A * 0.42, A * 0.95]; }                  // de rodillas, con las manos en el suelo
+  else if (on > 0.1) { o.far = [-A * 0.5, A * 0.8]; o.near = [-A * 0.62, A * 0.9]; }                          // sentado, con las manos apoyadas atrás
+  else if (f > 0) { const y = high ? -2.4 : 4.4; o.far = [mix(1.5, high ? 4.2 : 3, r), mix(A * 0.8, y, r)]; o.near = [mix(0, high ? 3.4 : 2.2, r), mix(A * 0.85, y + 1.8, r)]; }
+  else { o.far = [mix(1, A * 0.8, r), mix(A * 0.8, -A * 0.45, r)]; o.near = [mix(0, -A * 0.7, r), mix(A * 0.8, -A * 0.1, r)]; }
+  return o;
+}
+// Los que se dibujan enteros: se corren para el otro lado y se inclinan. way: 'hang' (el perezoso: se hamaca de la rama) · 'air' (volando: pierde altura) · 'hop' (ave parada: salta).
+export function smallHurt(hit, S, way = null) {
+  if (!hit || hit.u >= 8 || !(hit.k > 0.1)) return null; const r = curve(hit.u, 8) * (0.4 + 0.8 * clamp(hit.k, 0, 1)), up = Math.sin(Math.min(1, hit.u / 4) * Math.PI) * r;
+  if (way === 'hang') return { dx: 0, dy: 0, tilt: 0.34 * hit.front * Math.sin(hit.u * 1.1) * (1 - hit.u / 8) * (0.5 + hit.k) };
+  if (way === 'air') return { dx: -3 * hit.front * r * S, dy: 3 * r * S, tilt: -0.3 * hit.front * r };
+  return { dx: -2.6 * hit.front * r * S, dy: (way === 'hop' && hit.k > 0.4 ? -4 : -0.8) * up * S, tilt: -0.24 * hit.front * r };
 }
 
 // ---- las personas ---- body: build() de su raza. gap: a cuántos puntos empieza el otro; tall: su alto.

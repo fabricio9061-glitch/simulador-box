@@ -11,6 +11,7 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
+import { joltPose, takeBlow } from './gestures.js?v=692';
 import { hurt, badLeg } from './hurt-now.js?v=692';
 import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=692';
 import { R, px, line, oval, origin, clamp, frac, PI } from './rig-kit.js?v=692';
@@ -43,10 +44,12 @@ export function newBody(P) {
 // de fiebre o de frío), scratch (sentado, se rasca el cuello con la pata de atrás), pant (jadea de calor: respira rápido),
 // roll (se revuelca en el barro: echado, se mece y patalea), fit (los segundos, si le dio un ataque: pedalea en el aire; el que lo da vuelta es writhe.js).
 const FAST = 6.5;
+export const jolt = { hit: null };                                         // el golpe que recibió el que se está dibujando (critter-rig.js lo pone y lo saca)
 export function stepBody(B, P, D, dt) {
   const real = dt;                                                      // el tiempo de verdad: con pocos cuadros por segundo, el ritmo se mide igual
   dt = clamp(dt, 0, 1 / 20);
   let pose = P.pose[D.mode] ?? P.pose.stand; if (D.pose) pose = { ...pose, ...D.pose };   // D.pose: lo que este momento le cambia a la postura (lion-acts.js)
+  if (jolt.hit) { const H = takeBlow(P, jolt.hit, null, D.v > 2.5); if (H) pose = { ...pose, ...joltPose(pose, null, H) }; }   // le acaban de pegar
   const g = x => x * (D.slope ?? 0), old = D.old ?? 0;
   if (D.scratch) pose = { ...pose, h: 0.5, f: 1, head: [1, 1], snout: 0.7, legs: null, fx: [0, 0] };   // sentado sobre el anca
   else if (old > 0.05 && pose.legs !== 'fold' && pose.legs !== 'paddle') pose = { ...pose, h: pose.h * (1 - 0.05 * old), sag: (pose.sag ?? 0) + 0.9 * old, head: [pose.head[0], pose.head[1] + Math.round(old * 1.5)] };

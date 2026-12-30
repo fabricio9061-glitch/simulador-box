@@ -58,8 +58,8 @@ export function seaOtterBody(c, s, t, o) {
   if (c.s === 'land' && !o?.wet) return walking(c, s, t);
   const kid = !!c.young && (c.sz ?? 1) < 0.62, K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD, moving = s.v > 0.03, sleep = c.s === 'sleep' || (kid && (c.s === 'wait' ? now(s, 'nap', t, 6, 14, 8) >= 0 : c.s === 'belly' && !(now(s, 'awake', t, 7, 16, 5) >= 0)));
   const cry = kid && c.s === 'wait' && !sleep && Math.sin(t * 5 + s.q) > 0.1, shut = sleep || blink(s, t, 2, 6), br = Math.round(Math.sin(t * 1.4 + s.q * 6)) * 0.35;
-  const crack = c.s === 'crack' && c.meal, stone = crack && usesStone(c), hit = crack && !c.open ? Math.max(0, Math.sin(t * (stone ? 11 : 6))) : 0, chew = crack && c.open ? (Math.sin(t * 8) > 0 ? 1 : 0) : cry ? 1 : 0;
-  const rub = c.s === 'groom' ? Math.round(Math.sin(t * 9) * 2) : 0, side = c.s === 'groom' && Math.sin(t * 0.9 + s.q * 6) > 0, kick = moving ? Math.round(Math.sin(s.dist * 32 / 6 * Math.PI) * 2) : Math.sin(t * 0.7 + s.q * 9) > 0.7 ? 1 : 0;
+  const crack = c.s === 'crack' && c.meal, stone = crack && usesStone(c), hit = crack && !c.open ? Math.max(0, Math.sin(t * (stone ? 11 : 6))) : 0, chew = s.flinch ? 1 : crack && c.open ? (Math.sin(t * 8) > 0 ? 1 : 0) : cry ? 1 : 0;
+  const rub = c.s === 'groom' ? Math.round(Math.sin(t * 9) * 2) : 0, side = c.s === 'groom' && Math.sin(t * 0.9 + s.q * 6) > 0, kick = s.flinch ? (Math.sin(t * 26) > 0 ? 3 : -3) : moving ? Math.round(Math.sin(s.dist * 32 / 6 * Math.PI) * 2) : Math.sin(t * 0.7 + s.q * 9) > 0.7 ? 1 : 0;
   const toes = !moving && now(s, 'toes', t, 9, 22, 2.5) >= 0 ? Math.round(Math.sin(t * 6)) : 0, u = Math.round(hit * 3), left = crack ? c.left ?? 1 : 0, weeds = c.s === 'sleep' || c.s === 'wait' ? 1 : 0, W = 50, H = 28, y = W0;
   const img = bake(s, [K === KID, br, shut, u, chew, rub, side, kick, toes, weeds, crack ? c.meal : '', !!c.open, stone ? c.stone : 0, !!c.nose, c.meal === 'crab' || c.meal === 'lenguado' ? left : 0].join(), W, H, () => {
     const fur = K === KID ? { n: 0.4, e: 0.8, s: 1.5 } : { n: 0.22, e: 0.3, s: 1.9 };

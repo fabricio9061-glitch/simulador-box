@@ -300,12 +300,12 @@ export function penguinAbove(c, x, y, ms, { U, pick, fps = 30 }) {
 const SEA_N = Object.fromEntries(Object.entries(SEA_COL).map(([n, h]) => [n, n === 'ink' ? h : vivid(h, 1.25, -6)]));
 const SHELL_L = 13, SHELL_W = 10.4, TD = 59;
 const VERT = [[-8.6, 1.6], [-4.4, 2.6], [0.4, 3.1], [5.2, 3], [9.4, 2]];   // las placas del lomo: dónde va el medio de cada una y su media altura
-export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false, fps = 30 }) {
+export function turtleAbove(c, x, y, ms, { U, pick, doze = false, night = false, fps = 30, hurt = null }) {
   const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}|${night}`)) return was.held;
   const s = spine(c, x, y, ms, U, 20, 3, false, { turn: 1.6, wave: 0 }), mid = TD / 2, C = night ? SEA_N : SEA_COL;
   s.pick = pick; s.fps = fps; s.soft = true;
   const now = ms / 1000, v = Math.hypot(s.vx, s.vy);
-  s.beat = (s.beat ?? (c.ph ?? 0)) + (doze ? 0.25 : 1.1 + Math.min(3, v * 3)) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = s.t = now;
+  s.beat = (s.beat ?? (c.ph ?? 0)) + (hurt?.u < 9 ? 8 : doze ? 0.25 : 1.1 + Math.min(3, v * 3)) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = s.t = now;
   const a = Math.round(s.a * 20) / 20, st = Math.round(Math.sin(s.beat * 2) * 4) / 4, go = Math.round(Math.cos(s.beat * 2) * 2) / 2, ca = Math.cos(a), sa = Math.sin(a);
   const img = bake(s, `${a}|${doze ? 'd' : `${st},${go}`}|${night ? 1 : 0}`, TD, TD, () => {
     origin(mid, mid);

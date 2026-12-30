@@ -8,6 +8,8 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
+import { flinch, JOINTED } from './flinch.js?v=692';
+import { jolt } from './body.js?v=692';
 import { applyWrithe, paintedH } from './writhe.js?v=692';
 import { wetCoat } from './birth-art.js?v=692';
 import { motion, recall } from './rig-kit.js?v=692';
@@ -67,7 +69,10 @@ export function critterRig(c, x, y, z, timeMs, o) {
   // lo que muestra el cuerpo (ai/body.js): dudando, duro de miedo u olfateando
   s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
   if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
-  if (!c.mad?.z) return posed(s, f(c, s, t, o));
+  if (!c.mad?.z) {                                                        // le acaban de pegar (flinch.js): se defiende a su manera, solo mientras se lo dibuja
+    const H = o?.hurt && !c.dead ? o.hurt : null, back = H && flinch(c, H, tick ?? 0); s.flinch = H && H.u < 8 && H.k > 0.1 ? H : null; if (JOINTED.has(c.k) && !c.aloft && c.s !== 'shell') jolt.hit = s.flinch;
+    try { return posed(s, f(c, s, t, o)); } finally { back?.(); jolt.hit = null; }
+  }
   // zombie (zombie-acts.js): mientras muerde, el cuerpo hace su propio gesto de pegar o de comer
   const T = (tick ?? 0) + (o?.alpha ?? 0), zu = biteOfC(c, T), own = ownBite(c, zu), was0 = c.s, spo = c.spo, cat = (c.k === 'jaguar' || c.k === 'polar') && !c.young;
   hurting(hurtOf(c.hq ?? c.ph ?? s.q, c.k));                                     // sus daños (zombie-hurt.js)

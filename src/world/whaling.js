@@ -172,6 +172,14 @@ function nextSpot(grid, v, T, rng, p, tick) {                              // ad
 const goHome = (grid, bt, p, why) => { bt.trip.ph = 'home'; bt.trip.why ??= why; bt.trip.pulled = false; bt.trip.act = 0; bt.path = []; };
 const free = (grid, T) => { const o = whaleBy(grid, T.tgt); if (o) { o.line = null; o.shipFear = grid.tickNow ?? 0; if (o.s === 'hooked') { o.s = 'flee'; o.t = 0; } } T.pulled = false; };
 
+// Los atacan (ship-defense.js): cortan la soga y sueltan lo que llevaban al costado. why: además, se vuelven; null: se quedan a pelear.
+export function breakOff(w, grid, ship, why) {
+  const bt = w.get(ship, 'Boat'), T = bt.trip; if (!T || T.ph === 'home') return;
+  if (T.ph === 'flense') { const o = grid.critters.find(q => isWhaleBody(q) && q.of === T.of); if (o) o.tow = null; if (held(bt) > 0) T.got = true; }
+  if (T.ph === 'tow' || T.ph === 'chase') free(grid, T);
+  if (why || T.ph === 'flense') goHome(grid, bt, w.get(ship, 'Position'), why ?? 'tuvieron que soltar la ballena'); else { T.ph = 'sail'; T.tgt = null; }
+}
+
 function voyage(w, grid, v, ship, bt, rng, tick) {
   const T = bt.trip, p = w.get(ship, 'Position'), harp = bt.hands[0], bow = [p.x + 1.8 * (p.face ?? 1), p.y];
   if (T.act && tick > T.act) T.act = 0;
@@ -271,7 +279,7 @@ export function whalingSystem(w, grid, root, rng, tick) {
     if (bt.trip) {
       if (!bt.hands?.length) { free(grid, bt.trip); dock(w, grid, v, s, bt, tick); continue; }
       out.push({ id: s, x: p.x, y: p.y });
-      voyage(w, grid, v, s, bt, rng, tick);
+      if (!bt.def?.hold) voyage(w, grid, v, s, bt, rng, tick);             // peleando contra un mutante, no van a ningún lado (ship-defense.js)
     } else if (call) {
       const n = bt.hands?.length ?? 0;
       if (n >= CREW_MAX || (tick > call.until && n >= CREW_MIN)) {

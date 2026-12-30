@@ -322,7 +322,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (isCoral(c)) { coralStep(w, grid, rng, c, tick, env); continue; }  // pegado al fondo: no huye, no toma agua ni se muda
     if (iceExitStep(grid, rng, c, tick)) continue;                      // se va nadando de la isla de hielo (ice-exit.js)
     if (grid.wave && (c.washed || waveRun(grid, c, tick))) continue;    // la gran ola: la lleva el agua, o corre tierra adentro (wave-hits.js, wave-mind.js)
-    if (critterSwim(grid, c, tick)) continue;                           // le hundieron el suelo: nada hasta la orilla
+    if (critterSwim(grid, c, tick, w)) continue;                           // le hundieron el suelo: nada hasta la orilla
     if (critterOut(grid, c, tick)) continue;                            // lo soltaron donde no se pisa (lava, cumbre, un muro): sale por su cuenta
     if (lavaRun(grid, c, tick)) continue;                               // ¡lava!, o quedó parado sobre el cono del volcán: se va
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas

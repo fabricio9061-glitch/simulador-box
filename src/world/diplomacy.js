@@ -127,7 +127,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
   }
 }
 
-// El regalo que manda quien juega desde el Resumen. Declarar la guerra y hacer la paz: godWar y godPeace, en race-war.js.
+// El regalo que manda quien juega desde la ficha de los reinos. Declarar la guerra y hacer la paz: godWar y godPeace, en race-war.js.
 export function playerOrder(root, otherId, order, tick) {
   const b = allVillages(root).find(v => (v.id ?? 0) === otherId);
   if (!b || b === root) return null;

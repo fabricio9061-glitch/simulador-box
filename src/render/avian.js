@@ -211,9 +211,9 @@ export function flyBody(c, s, t, sp, ctl) {
   let base = ctl.dive ? 1.25 : ctl.swoop ? 0.9 : ctl.hz ? 0.1 : 0.22;
   const glideFlex = !ctl.hz && !ctl.dive ? Math.sin(t * 1.1 + s.q * 6) * 0.12 * (ctl.glide ?? 1) : 0;
   s.wE = s.wE ?? [base, base]; s.wH = s.wH ?? [0, 0]; s.wHv = s.wHv ?? [0, 0];
-  const key0 = [];
+  const key0 = [], knock = s.flinch ? Math.max(0, 1 - s.flinch.u / 8) * (0.4 + 0.8 * Math.min(1, s.flinch.k)) : 0;   // le pegaron: un ala se le va para arriba y la otra para abajo
   for (let k = 0; k < 2; k++) {
-    const side = k ? 1 : -1, target = base + flapV + glideFlex + bank * side;
+    const side = k ? 1 : -1, target = base + flapV + glideFlex + bank * side + knock * (side * s.flinch?.front > 0 ? 0.9 : -0.8);
     const prev = s.wE[k];
     s.wE[k] += (target - s.wE[k]) * Math.min(1, s.dt * 30);
     // la mano: un resorte que se queda atrás del brazo (al subir el brazo la punta cae, al bajar se levanta)

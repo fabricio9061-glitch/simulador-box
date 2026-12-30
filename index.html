@@ -73,94 +73,29 @@ html[lang=zh-Hans]{--px:"Tiny5","PingFang SC","Microsoft YaHei","Noto Sans CJK S
 .spd[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
 .top .btn.icon{min-height:34px;min-width:34px;padding:6px;border-radius:10px}
 
-/* arriba a la derecha: censo (abre el Resumen) y Mundo */
-.pop{right:16px;top:16px;display:flex;align-items:center;gap:4px;padding:5px 5px 5px 12px;background:var(--glass-solid)}
-#popbar{display:flex;align-items:center;gap:2px;background:none;border:0;padding:0;color:inherit;cursor:pointer;border-radius:8px}
-#popbar:hover .count{color:var(--ink)}
-.count{display:inline-flex;align-items:center;gap:5px;margin-right:8px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
-#census{display:flex;align-items:center}
-.fold{width:22px;height:30px;margin-left:-6px;border:0;border-radius:8px;background:transparent;color:var(--mute);font:600 18px Inter,sans-serif;cursor:pointer;line-height:1}
-.fold:hover{background:var(--soft2);color:var(--ink)}
-.count.total{display:none}
-.pop.folded .count{display:none}.pop.folded .count.c3,.pop.folded .count.total{display:inline-flex}
-@media (max-width:1500px){.pop:not(.folded) .count .lbl{display:none!important}}
-.count .lbl{display:inline!important;font:500 11px Inter,sans-serif;color:var(--mute);margin-left:-1px}
-.count img{width:22px;height:18px;image-rendering:pixelated;object-fit:contain}
+/* arriba a la derecha: la tuerca (guardar, opciones y salir) */
+.pop{right:16px;top:16px;display:flex;align-items:center;padding:5px;background:var(--glass-solid)}
 .pop .btn.icon{min-height:34px;min-width:34px;padding:6px;border-radius:10px;background:var(--soft)}
 
 .summary h2,.panel h2{font:700 17px/1.1 var(--px);margin:0}
 select{font:14px Inter,system-ui;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-height:36px}
 input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 
-/* Resumen */
+/* Historial */
 .summary{right:16px;top:70px;width:340px;max-height:calc(100% - 190px);overflow:auto;padding:14px 16px;display:grid;gap:10px;align-content:start}
 .sumhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sumhead select{min-height:30px;padding:4px 8px;font-size:12px;border-radius:8px}
-.vit{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.vit div{background:var(--soft);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column}
-.vit b{font:600 18px Inter,sans-serif;font-variant-numeric:tabular-nums}
-.vit span{font-size:11px;color:var(--mute)}
-.vit .born b{color:#7fd39a}.vit .died b{color:#ff8a80}
-.fauna{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.fauna span{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:4px;padding:2px 6px 2px 3px;border-radius:7px;background:var(--soft);font:600 12px Inter,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);min-width:0}
-.fauna img{width:24px;height:24px;image-rendering:pixelated;flex:none}
-.fauna i{font-style:normal;font-size:11px;font-weight:500;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.summary canvas{display:block;width:100%;height:130px;touch-action:none;cursor:crosshair}
-.sum-when{font-size:12px;color:var(--mute)}
-.sum-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.sum-tiles div{display:flex;flex-direction:column;gap:1px;padding:7px 7px 6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);min-width:0}
-.sum-tiles b{font:600 17px Inter,sans-serif;font-variant-numeric:tabular-nums}.sum-tiles .born b{color:#7fd39a}.sum-tiles .died b{color:#ff8a80}
-.sum-tiles span{font-size:10.5px;color:var(--mute)}
-.sum-tiles em,.ftiles em,.chart-legend em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--mute)}
-.sum-tiles em.up,.ftiles em.up,.chart-legend em.up{color:var(--birth)}.sum-tiles em.dn,.ftiles em.dn,.chart-legend em.dn{color:#ff8a80}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:10px;background:rgba(0,0,0,.25)}
 .seg button{font:600 12px Inter,sans-serif;min-height:34px;border:0;border-radius:8px;background:transparent;color:var(--mute);cursor:pointer;touch-action:manipulation}
 .seg button:hover{color:var(--ink)}.seg button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
-.sum-view{display:grid;gap:8px}
 .chart-chips{display:flex;flex-wrap:wrap;gap:4px}
 .chart-chips button{font:600 11.5px Inter,sans-serif;padding:5px 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;touch-action:manipulation}
 .chart-chips button:hover{color:var(--ink)}.chart-chips button[aria-pressed=true]{background:var(--ink);color:#16201b;border-color:var(--ink)}
-.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;height:140px}
-.days div{display:flex;flex-direction:column;min-width:0}
-.days .b{flex:1;display:flex;align-items:flex-end}.days i{display:block;width:100%}
-.days .b i{background:var(--birth);border-radius:3px 3px 0 0}.days .z{height:1px;flex:none;background:rgba(214,232,196,.3)}
-.days .m{height:32px;flex:none}.days .m i{background:#ff8a80;border-radius:0 0 3px 3px}
-.days-axis{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;color:var(--mute)}
-.sfold{border-top:1px solid var(--line)}.sfolds .sub{margin:6px 0 2px}
-.sfold>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;touch-action:manipulation}
-.sfold .fn{flex:none;font:600 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.sfold.open .fn{color:var(--acc)}
-.sfold .fs{flex:1;min-width:0;font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sfold .fa{flex:none;color:var(--mute);font-size:11px}.sfold>button:hover .fs{color:var(--acc)}
-.sfold .fb{padding:0 0 10px;display:grid;gap:4px}
-.hunt{display:grid;grid-template-columns:20px minmax(0,6.5em) 10px minmax(0,1fr) auto;align-items:center;gap:6px;min-height:30px;padding:0 6px;border-radius:8px;background:var(--soft);font-size:12px}
-.hunt img{width:20px;height:20px;image-rendering:pixelated}.hunt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hunt span,.hunt i{color:var(--mute);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hunt em{font-style:normal;font-weight:600;color:#ff8a80}
-.other{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}.other span{font-size:12px;padding:4px 9px;border-radius:8px;border:1px solid var(--line)}
-.ftiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.ftiles div{display:flex;flex-direction:column;gap:2px;padding:5px 6px;border-radius:9px;background:var(--soft);border:1px solid var(--line);min-width:0}
-.ftiles div.drop{border-color:rgba(242,201,76,.55)}
-.ftiles p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 5px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
-.ftiles img{width:22px;height:22px;image-rendering:pixelated;flex:none}
-.ftiles span{font-size:10.5px;line-height:1.2;color:var(--mute);overflow-wrap:anywhere}
-.chart-tabs{display:flex;gap:4px;flex-wrap:wrap}
-.chart-tabs .chip{font:600 12px var(--px);padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
-.chart-tabs .chip.on{background:var(--ink);color:#16201b;border-color:var(--ink)}
-.chart-box{position:relative}
-.chart-when{position:absolute;right:30px;top:2px;font-size:11px;color:var(--mute);pointer-events:none;background:var(--glass-solid);padding:0 5px;border-radius:5px}.chart-when:empty{display:none}
-.chart-legend{display:flex;flex-wrap:wrap;gap:4px 10px}
-.chart-legend .leg{font-size:12px;background:none;border:0;color:var(--ink);padding:2px 0;cursor:pointer;display:flex;align-items:center;gap:4px}
-.chart-legend .leg i{display:inline-block;width:10px;height:10px;border-radius:3px}
-.chart-legend .leg.off{opacity:.35}
-.chart-legend .leg b{font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 .legend-line{display:flex;gap:12px;font-size:12px}
 .legend-line i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}
 .meter2{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:8px;font-size:13px}
 .meter2 .track{height:8px;background:rgba(0,0,0,.35);border-radius:4px;overflow:hidden}
 .meter2 .track i{display:block;height:100%;border-radius:4px;transition:width 300ms}
 .meter2 b{font:500 15px var(--px);text-align:right}
-.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:5px 10px;font-size:12px;line-height:1.4;margin:0}
-.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:left;overflow-wrap:anywhere;color:var(--ink)}
-.sub{font:600 10px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:6px 0 -2px;padding-top:10px;border-top:1px solid var(--line)}
 
 /* ficha del seleccionado */
 .panel{left:14px;top:76px;width:320px;box-sizing:border-box;padding:14px 16px;max-height:calc(100% - 136px);overflow:auto;overscroll-behavior:contain}   /* nunca baja hasta la barra de herramientas */
@@ -184,7 +119,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .flags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px;max-height:112px;overflow-y:auto}
 .flags button{display:inline-flex;align-items:center;gap:5px;min-height:34px;box-sizing:border-box;padding:3px 9px 3px 6px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 12.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
 .flags button:hover{background:var(--soft2)}.flags .war{border-color:rgba(255,107,107,.7)}.flags .ally{border-color:rgba(143,212,95,.7)}.flags [aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
-.panel .dip[data-goto],.panel .dip[data-realm],.panel .dip[data-dip^="war"],.panel .dip[data-dip^="peace"]{min-height:32px;padding:3px 10px;font-size:12px}.panel .dip.war{border-color:rgba(255,120,110,.55);color:#ffb3aa}
+.panel .dip[data-goto],.panel .dip[data-realm],.panel .dip[data-dip^="war"],.panel .dip[data-dip^="peace"],.panel .dip[data-dip^="gift"]{min-height:32px;padding:3px 10px;font-size:12px}.panel .dip.war{border-color:rgba(255,120,110,.55);color:#ffb3aa}
 .towns{display:flex;flex-direction:column;gap:5px;margin:8px 0 2px}
 .towns button{display:flex;align-items:flex-start;gap:8px;width:100%;box-sizing:border-box;padding:7px 9px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 12.5px/1.35 Inter,sans-serif;text-align:left;cursor:pointer;touch-action:manipulation}.towns button:hover{background:var(--soft2)}
 .towns b{font-weight:600;margin-right:5px}.towns span .pix{width:14px;height:14px;vertical-align:-1px}.towns small{display:block;font-size:12px;color:var(--mute)}.towns .bad{color:#ff8a80}.towns .warn{color:#f2c94c}.towns .good{color:#8fd45f}
@@ -195,9 +130,6 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .ideas button{flex:1 1 auto;min-height:34px;box-sizing:border-box;padding:3px 10px;border-radius:9px;border:1px solid rgba(184,160,240,.45);background:rgba(184,160,240,.12);color:var(--ink);font:500 12.5px Inter,sans-serif;cursor:pointer;touch-action:manipulation}.ideas button:hover,.ideas button[aria-pressed=true]{background:rgba(184,160,240,.26)}
 .rel{font-size:11px;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.1)}.rel.war{background:#c94040;color:#fff}.rel.ally{background:#3f8a34;color:#fff}
 .loyal{margin:2px 0 4px;font-size:12px;color:var(--mute)}.loyal .meter{display:inline-block;width:70px;vertical-align:middle}.dip:disabled{opacity:.45;cursor:default}
-.chron { margin: 2px 0 0; padding-left: 14px; max-height: 150px; overflow-y: auto; font-size: 12px; line-height: 1.45; }
-    .chron small { opacity: .6; }
-    .kv dt.kd,.kv dd.kd{grid-column:1/-1;margin:0}.kv dt.kd{color:var(--ink,#fff);font-weight:600;margin-top:4px}.kv dd.kd{text-align:left;font-family:inherit;font-size:12px;color:var(--mute)}.kd .meter{display:inline-block;width:70px;vertical-align:middle}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}
 .tag{font:500 11px Inter,sans-serif;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink)}
 .tag.gold{color:var(--acc);border-color:rgba(242,201,76,.5)}.tag.red{color:#ff8a80;border-color:rgba(255,107,107,.5)}.tag.green{color:#8fd45f}.tag.pink{color:#f6a6c1}.tag.blue{color:#9fd7ff}
@@ -282,7 +214,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:24px;margin:0}
 .tip:not(:has(small))::before{content:var(--ve,'Señalás');display:block;font:500 10px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:1px}
 
 /* menú radial (clic derecho) */
-.minimal .toolbar,.minimal .side,.minimal #popbar,.minimal .zoom,.minimal .tip,.minimal .summary{display:none!important}
+.minimal .toolbar,.minimal .side,.minimal .zoom,.minimal .tip,.minimal .summary{display:none!important}
 .minimal .top{opacity:.75}
 .toast{left:50%;top:72px;transform:translateX(-50%);max-width:min(560px,calc(100% - 28px));text-align:center;z-index:4;pointer-events:none;padding:8px 16px;font:500 15px var(--px);color:var(--ink);animation:rise 160ms ease-out}
 .radial{position:absolute;width:0;height:0;z-index:5}
@@ -303,7 +235,7 @@ button,select,input{touch-action:manipulation}
   .btn{min-height:40px}.btn.icon{min-width:40px}
   select{font-size:16px}
 }
-/* Vertical: el reloj y los botones arriba, el censo debajo; las fichas abiertas como hojas que suben desde abajo. */
+/* Vertical: el reloj y los botones arriba; las fichas abiertas como hojas que suben desde abajo. */
 @media (max-width:700px) and (min-height:521px){
   .pop{left:max(8px,env(safe-area-inset-left,0px));right:auto;top:calc(max(8px,env(safe-area-inset-top,0px)) + 50px)}
   .toast,.invite{top:110px}
@@ -329,8 +261,8 @@ button,select,input{touch-action:manipulation}
   .zoom{flex-direction:row;bottom:8px}
   .toast{top:56px;left:calc(50% + min(170px,24%));max-width:calc(52% - 24px)}   /* a la derecha de la ficha, sin taparla */
 }
-/* v182 — Celular (vertical u horizontal): nada se pisa. Barra de arriba compacta, censo que se desliza de costado,
-   dock chico pegado abajo y todo lo demás (ficha, cartel, cajón, Resumen, Mundo) entre la barra de arriba y el dock. */
+/* v182 — Celular (vertical u horizontal): nada se pisa. Barra de arriba compacta,
+   dock chico pegado abajo y todo lo demás (ficha, cartel, cajón, Historial) entre la barra de arriba y el dock. */
 @media (max-width:700px),(max-height:520px){
   :root{--sl:max(8px,env(safe-area-inset-left,0px));--sr:max(8px,env(safe-area-inset-right,0px));--st:max(8px,env(safe-area-inset-top,0px));--sb:max(8px,env(safe-area-inset-bottom,0px));--dockH:calc(var(--sb) + 70px)}
   .top{left:var(--sl);top:var(--st);gap:6px;padding:4px 4px 4px 10px;border-radius:12px}
@@ -339,13 +271,7 @@ button,select,input{touch-action:manipulation}
   #season{font-size:10px}
   .spd{min-width:32px;height:28px;font-size:12px}
   .top .btn.icon,.pop .btn.icon{min-height:32px;min-width:32px;padding:5px}
-  .pop{padding:3px 3px 3px 4px;border-radius:12px;gap:2px}
-  .fold{margin-left:0;width:24px;flex:none}
-  #popbar{overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0;padding:2px 0}
-  #popbar::-webkit-scrollbar{display:none}
-  .count{margin-right:6px;font-size:13px;gap:3px;flex:none}
-  .count img{width:18px;height:15px}
-  #worldBtn{flex:none}
+  .pop{padding:3px;border-radius:12px}
   /* cartel de la casilla y ficha: arriba del dock, de lado a lado */
   .tip{left:var(--sl);right:var(--sr);width:auto;bottom:calc(var(--dockH) + 8px);padding:8px 12px;font-size:12px}
   .tip strong{font-size:14px}
@@ -354,22 +280,19 @@ button,select,input{touch-action:manipulation}
   .toast{top:calc(var(--st) + 96px);font-size:13px;padding:7px 12px;left:var(--sl);right:var(--sr);margin:0 auto;width:fit-content;max-width:none;transform:none}
   .invite{top:calc(var(--st) + 96px);right:var(--sr)}
   .invite::before{display:none}
-  /* Resumen y Mundo: entre el censo y el dock */
+  /* Historial: entre la barra de arriba y el dock */
   .summary{left:var(--sl);right:var(--sr);width:auto;top:calc(var(--st) + 90px);bottom:calc(var(--dockH) + 8px);max-height:none;padding:12px;z-index:5}
-  .summary canvas{height:110px}
   .radial .opt{width:70px;margin:-22px 0 0 -35px}
 }
-/* Vertical: el censo va en su propia fila, debajo del reloj, de lado a lado. */
 @media (max-width:700px) and (min-height:521px){
   .top{right:var(--sr)}
   .top .speed{margin-left:auto}
-  .pop{left:var(--sl);right:var(--sr);top:calc(var(--st) + 46px)}
 }
-/* Horizontal: poca altura. Reloj a la izquierda, censo a la derecha (se achica y se desliza);
-   la ficha y el Resumen van en columnas a los costados, el cajón arriba del dock. */
+/* Horizontal: poca altura. Reloj a la izquierda, tuerca a la derecha;
+   la ficha y el Historial van en columnas a los costados, el cajón arriba del dock. */
 @media (max-height:520px){
   :root{--dockH:calc(var(--sb) + 62px)}
-  .pop{left:auto;right:var(--sr);top:var(--st);max-width:calc(100% - var(--sl) - var(--sr) - 300px)}
+  .pop{left:auto;right:var(--sr);top:var(--st)}
   .toast,.invite{top:calc(var(--st) + 48px)}
   .toast{max-width:min(460px,calc(100% - 24px))}
   body:has(#panel:not([hidden])) .toast{left:calc(var(--sl) + min(330px,44%) + 8px)}
@@ -396,7 +319,6 @@ button,select,input{touch-action:manipulation}
    en chico), y un cartelito con lo que tenés en la mano. Celular: una sola barra arriba y un cajón que deja ver el mundo. */
 
 .spd{font:600 13px Inter,sans-serif}
-.count.total img{width:24px;height:24px}
 .toast{font:500 14px/1.4 Inter,sans-serif}   /* sin desenfoque detrás de los paneles: sobre un mapa animado se recalcula en cada cuadro */
 .pmore{font-family:Inter,sans-serif}
 .spd.cyc{display:none}
@@ -426,28 +348,15 @@ button,select,input{touch-action:manipulation}
 @media (max-width:700px) and (min-height:521px){
   .top{right:auto}
   .top .speed{margin-left:0}
-  .pop{left:auto;right:var(--sr);top:var(--st);max-width:none}
-  .fold{display:none}                                               /* en vertical va siempre el resumido: aldeanos y animales; tocarlo abre el Resumen */
-  #popbar{padding:0 0 0 8px;height:38px}
-  .pop .count,.pop.folded .count{display:none}
-  .pop .count.c3,.pop .count.total,.pop.folded .count.c3,.pop.folded .count.total{display:inline-flex}
-  .pop .count .lbl{display:none!important}
+  .pop{left:auto;right:var(--sr);top:var(--st)}
 }
-/* Celulares angostos (360 px): el reloj con año y el censo entran apretando un poco; en los de 320, el total de animales queda en el Resumen. */
+/* Celulares angostos (360 px): el reloj con año entra apretando un poco. */
 @media (max-width:385px) and (min-height:521px){
   .top{gap:6px;padding-left:8px}
   #clockTxt{font-size:12px}
   #seasonTxt{display:none}
   .spd{min-width:36px}
-  #popbar{padding-left:4px}
-  .pop .count{margin-right:4px;gap:2px}
   .pop .btn.icon{min-width:34px}
-}
-@media (max-width:345px) and (min-height:521px){
-  .pop .count.total,.pop.folded .count.total{display:none}
-}
-@media (max-height:520px){
-  .pop{max-width:calc(100% - var(--sl) - var(--sr) - 230px)}
 }
 /* Lo que ocupa la barra de abajo cerrada: de ahí para arriba van la ficha y los carteles. */
 @media (max-width:700px),(max-height:520px){
@@ -568,7 +477,7 @@ body:has(.menu:not([hidden])) .toast{z-index:40;top:auto;bottom:calc(env(safe-ar
 .verdict .known{grid-column:1/-1;flex-basis:100%;max-height:52px;overflow-y:auto;font-size:12.5px}.known s{opacity:.55}
 .dbest b span{display:inline}.dbest{display:flex;align-items:center;gap:12px}.dbest img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}.dbest span{display:grid;gap:1px}.dbest small,.dbest i{font:400 12.5px/1.35 Inter,sans-serif;color:var(--mute)}.dbest b{font:600 15px/1.3 Inter,sans-serif}
 .dact{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}.dact .mbtn{grid-column:1/-1;align-items:center;min-height:46px}.dact .mb{padding:0 6px;font-size:13px}
-body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}body:has(#verdict:not([hidden])) #info{display:none}
+body:has(#verdict:not([hidden])) #info{display:none}
 /* mis mundos */
 .mworlds{display:grid;gap:8px}
 .mworlds article{display:flex;align-items:center;gap:14px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--soft)}
@@ -668,7 +577,6 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 }
 @media (max-width:700px),(max-height:520px){
   .aready{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 34px 0 14px;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 42px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 42px),transparent)}.verdict{top:auto;right:14px;bottom:calc(var(--sb) + 78px);transform:none;padding:14px}
-  body.duel .pop{left:auto;right:var(--sr);top:var(--st)}
 }
 @media (max-width:700px){
   .asides{grid-template-columns:minmax(0,1fr)}.aunits{grid-template-columns:repeat(4,minmax(0,1fr))}.aunits button{font-size:11.5px}
@@ -677,9 +585,6 @@ body.duel #popbar,body.duel #censusFold{display:none}body.duel .pop{padding:5px}
 @media (max-height:520px){.dhud{top:var(--st);width:min(360px,calc(100% - 420px))}.verdict{bottom:var(--sb);max-height:calc(100% - var(--sb) - var(--st));overflow:auto}}
 
 /* ---- Modo Dios ---- */
-/* Censo: los humanos primero; con 0, invita a crear el primero. Los números saltan cuando cambian. */
-.count.c3{color:var(--acc)}
-.count span{display:inline-block}
 .invite{position:absolute;right:14px;top:66px;max-width:260px;padding:10px 14px 10px 12px;border-radius:12px;font-size:13px;color:var(--ink);background:var(--glass-solid);border:1px solid rgba(245,196,81,.45);box-shadow:0 0 18px rgba(245,196,81,.25);animation:float 3s ease-in-out infinite}
 .invite::before{content:'';position:absolute;top:-7px;right:calc(var(--arrow,170px));width:12px;height:12px;background:var(--glass-solid);border-left:1px solid rgba(245,196,81,.45);border-top:1px solid rgba(245,196,81,.45);transform:rotate(45deg)}
 .invite b{color:var(--acc);font-family:var(--px);font-size:15px;display:block}
@@ -854,7 +759,7 @@ button.sbox{cursor:pointer}button.sbox:hover{background:#26362d;border-color:var
 @media (min-width:1100px) and (min-height:521px){body:has(.summary:not([hidden])) .feat{right:372px}}   /* el cartel de un logro, al lado de lo que esté abierto */
 @media (max-width:700px) and (min-height:521px){
   .recap{top:auto;max-height:46%}   /* en el celular, abajo: el mapa se sigue viendo arriba */
-  body:has(:is(#summary,#annals):not([hidden])) .feat{top:auto;bottom:calc(var(--dockH) + 14px)}   /* un logro no tapa el título ni la cruz */
+  body:has(#annals:not([hidden])) .feat{top:auto;bottom:calc(var(--dockH) + 14px)}   /* un logro no tapa el título ni la cruz */
   .rbtns{bottom:-12px;margin:0 -12px -12px;padding:8px 12px 12px}
 }
 /* El árbol genealógico (ui/kin-tree.js): a lo ancho del mapa, entre los relojes y la barra de abajo */
@@ -907,37 +812,11 @@ body:has(#kin:not([hidden])) .tip{display:none}.khead{display:flex;align-items:c
   </header>
 
   <div class="glass pop" id="pop">
-    <button class="fold" id="censusFold" aria-pressed="false" title="Guardar el contador (mostrar solo el total)">›</button>
-    <button id="popbar" title="Resumen: población, nacimientos y muertes">
-      <span id="census"></span>
-    </button>
     <button class="btn icon" id="worldBtn" aria-label="Menú" title="Menú: guardar, opciones y salir (Esc)"><img alt="" data-icon="gear"></button>
   </div>
 
   <div class="dhud" id="duel" hidden></div>
   <section class="glass verdict" id="verdict" role="dialog" aria-label="Resultado de la pelea" hidden></section>
-
-  <aside class="glass summary" id="summary" hidden>
-    <div class="sumhead"><h2>Resumen</h2><span class="sum-when" id="sumWhen"></span><button class="sclose" data-close aria-label="Cerrar Resumen" title="Cerrar (Esc)">×</button></div>
-    <div class="sum-tiles" id="sumTiles"></div>
-    <div class="seg" id="sumView" role="group" aria-label="Qué ver en el gráfico"><button data-v="pop" aria-pressed="true">Población</button><button data-v="life" aria-pressed="false">Vida y muerte</button></div>
-    <div id="popView" class="sum-view">
-      <div class="chart-chips" id="chartGroup" role="group" aria-label="Qué poblaciones ver en el gráfico"></div>
-      <div class="chart-box"><canvas id="chart"></canvas><span class="chart-when" id="chartWhen"></span></div>
-      <div class="chart-legend" id="chartLegend"></div>
-    </div>
-    <div id="lifeView" class="sum-view" hidden>
-      <div class="days" id="lifeDays"></div>
-      <div class="days-axis"><span id="lifeFrom"></span><span>arriba nacen · abajo mueren</span><span id="lifeTo"></span></div>
-    </div>
-    <div class="sfolds" id="sumFolds"></div>
-    <div id="villageBox" style="display:grid;gap:10px">
-      <p class="sub">Almacén</p>
-      <dl class="kv" id="store"></dl>
-      <p class="sub">Aldea</p>
-      <dl class="kv" id="villageInfo"></dl>
-    </div>
-  </aside>
 
   <aside class="glass summary" id="annals" hidden>
     <div class="sumhead"><h2>Historial</h2><button class="sclose" data-close aria-label="Cerrar Historial" title="Cerrar (Esc)">×</button></div>
@@ -979,13 +858,13 @@ const MODULOS = {
   'ai/jobs/': 'alien-jobs animal-jobs army-jobs bigfoot-jobs birth-jobs bow-jobs brawl-jobs claim-jobs clay-jobs coal-jobs dig-nest dwarf-jobs elf-jobs envoy-jobs ethology-jobs farewell-jobs fill-jobs fleet-steps frenzy-jobs heed-jobs human-jobs ice-boat-jobs ice-jobs larder-jobs lore-jobs luck-jobs mind-jobs mothership-jobs orc-jobs order-jobs pet-jobs plague-jobs risen-jobs ruin-jobs settle-jobs start-jobs together-jobs tool-trip town-jobs trade-jobs villager-jobs vital-jobs war-jobs wave-jobs whale-jobs zombie-jobs',
   'audio/': 'dsp engine foley instruments life music player render voices worker',
   'core/': 'achievements budget calendar cells ecs fx heap lang math pace rng roll save settings slices time worlds year-change',
-  'data/': 'aracne atomo bigfoot bug-menu camazotz cerdoli coloso diggers foodweb gorilla harvest kid-size kraken lion lobizon moose nature-kinds otters pets prey-age race-arms race-town race-works races snake-kinds snakes sobek species',
+  'data/': 'aracne atomo bigfoot bug-menu camazotz cerdoli coloso diggers foodweb gorilla harvest kid-size kraken lion lobizon moose nature-kinds otters pets prey-age race-arms race-town race-works races snake-kinds snakes sobek species-groups species',
   'entities/': 'inventory spawn',
   'idiomas/': 'en pt zh',
-  'render/': 'algae alien-camp alien-city alien-shell anteater-baby apart aracne-acts aracne-body arena arrows atomic-breath atomo-acts atomo-body avian banner bear-den beasts bigfoot-acts bigfoot-body bird-nests birth-art blasts blight bodies body borders bridge bug-frames bug-portraits build-kit burning camazotz-body camera carapace caves chameleon-body chart clouds cold-bodies coloso-body coral-body critter-art critter-rig critters dead diggings doorways dragon-body dragon-fire dwarf-camp elf-grove entity-render farms feathers fight-acts fire fish-leap fish-nests fish flags flesh flowers follow from-above gestures gorilla-acts gpu grass ground hatch-art hd-animals hd heat-layer hedgehog-body herbs houses hurt-now ice-camp ice-isle icebergs in-trees insects jaguar-acts jungle-birds-body kraken-body landmarks lava-texture lava lilies lion-acts lizard-body lobizon-acts lobizon-body marks mind-icons mind-overlay mine mole-body monkey-baby mothership mountain nest-pick nests noise octopus-body orc-camp orc-horde orca ores other otter-art petals pick-rim pixel-light plants-far plants pointed portrait pose pots pours powers primate race-arms race-start race-town rack read-pixels realm-cloth relay rig-beasts rig-birds rig-heron rig-human rig-kit rig-water rig rowing ruins scarecrow scent-layer scorpion-body sea-otter-body sea-turtle shaders shore-bodies shore-hop sloth-body small-animals snake-body snares sobek-acts sobek-body spiders spread sprites status-icons stumps sun swim-gestures swimmers termites terrain-render tiny-art tombs torch tortoise-body trade-routes volcano wade walls waste-life water-motion water-worker water wave weather whale whaling-art wheat whisper writhe yard young zombie-acts zombie-hurt',
+  'render/': 'algae alien-camp alien-city alien-shell anteater-baby apart aracne-acts aracne-body arena arrows atomic-breath atomo-acts atomo-body avian banner bear-den beasts bigfoot-acts bigfoot-body bird-nests birth-art blasts blight bodies body borders bridge bug-frames bug-portraits build-kit burning camazotz-body camera carapace caves chameleon-body clouds cold-bodies coloso-body coral-body critter-art critter-rig critters dead diggings doorways dragon-body dragon-fire dwarf-camp elf-grove entity-render farms feathers fight-acts fire fish-leap fish-nests fish flags flesh flinch flowers follow from-above gestures gorilla-acts gpu grass ground hatch-art hd-animals hd heat-layer hedgehog-body herbs houses hurt-now ice-camp ice-isle icebergs in-trees insects jaguar-acts jungle-birds-body kraken-body landmarks lava-texture lava lilies lion-acts lizard-body lobizon-acts lobizon-body marks mind-icons mind-overlay mine mole-body monkey-baby mothership mountain nest-pick nests noise octopus-body orc-camp orc-horde orca ores other otter-art petals pick-rim pixel-light plants-far plants pointed portrait pose pots pours powers primate race-arms race-start race-town rack read-pixels realm-cloth relay rig-beasts rig-birds rig-heron rig-human rig-kit rig-water rig rowing ruins scarecrow scent-layer scorpion-body sea-otter-body sea-turtle shaders shore-bodies shore-hop sloth-body small-animals snake-body snares sobek-acts sobek-body spiders spread sprites status-icons stumps sun swim-gestures swimmers termites terrain-render tiny-art tombs torch tortoise-body trade-routes volcano wade walls waste-life water-motion water-worker water wave weather whale whaling-art wheat whisper writhe yard young zombie-acts zombie-hurt',
   'systems/': 'aging ai death genetics movement needs reproduction vegetation',
   'ui/': 'annals arena-hud arena-menu card-bits card-pics card chip-rows diet-groups icons-card icons-god icons-hd icons-land icons-life icons-nature icons-town icons island-map kin-tree medals menu meter news-icon race-card realm-card start-pics tools town-card trim-icon',
-  'world/': 'algae alien-folk animal-life anywhere area arena-free arena-god arena-kin arena armed arrival-kit balance bare-rock basket bear-cave bear-den beds beetles being bigfoot-sight bigfoot-visit biomes birth bite-wound bite bless bodies-apart body-heat bombs boughs bow brawl bridge brood brook bug-cold bug-exit build-room build burn-up burrows by-hand cactus-fire caimans camazotz camp-fire carried castaways cat-climb caves census chameleons claims clan-move clear-dens clearing climate coal-mine cold-blood cold-shore colony-members commons corals crab-hole crevice critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids danger deeds den-trouble desert diplomacy disease dragon dragonflies drawn-room dreams drinking dry-land dry-steps drying duck-food duck-nest dwarf-folk dwellers elements elf-folk encroach envoy-boat envoy family farewell farm feats feelings fire-life fire fish-cross fish-ways fishing flies flood flower-room fly-water fox-den fox-move frenzy frog-eggs frog-pool frost gates give-up goals grid ground-path ground habitat harmless harvest hatching hearth hedgehog heed-small height herons history hoe housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-sea icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kinds kingdoms kraken krill lakes lamps lava-life lifeless lilies lineage lizards lookout luck mad maggots market melee memorial merchant military mine-fall monkeys mothership-mind mothership mutagen-sick mutagen mutants nature-tools no-overlap noise nursery octopus on-den on-road open-spot orc-folk orcas orders ores otter-swim own-name pen-shape pen-yard penguins peoples piranhas plague plankton plant-room plea polar-bears pond-life pottery powers puddle quake quarry race-army race-lore race-start race-strike race-town race-war race-works radiation raise-works ranch realm refuge release-more remains revive revolt risen roads routes royal-needs ruins safe-place savanna scent scorpions sea-bed sea-giant sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield ship-crew ship-harm shore-life shunned sick-ways skills sloths snares social society solid soul spacing spear spiders stall star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms swim-blows take-down tasks tech termite-tower termites terrain ties tiny-birth tired together toritos torn tornado tortoises town townplan trade trampled trees trunk-hole turtle-hand umiak village vitals volcano voyage vultures wading war-fleet warren waste-grass waste-life watch waterline wave-hits wave-mind wave whales whaling whisper winter-coat workshops worms zombie',
+  'world/': 'algae alien-folk animal-life anywhere area arena-free arena-god arena-kin arena armed arrival-kit balance bare-rock basket bear-cave bear-den beds beetles being bigfoot-sight bigfoot-visit biomes birth bite-wound bite bless bodies-apart body-heat bombs boughs bow brawl bridge brood brook bug-cold bug-exit build-room build burn-up burrows by-hand cactus-fire caimans camazotz camp-fire carried castaways cat-climb caves census chameleons claims clan-move clear-dens clearing climate coal-mine cold-blood cold-shore colony-members commons corals crab-hole crevice critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids danger deeds den-trouble desert diplomacy disease dragon dragonflies drawn-room dreams drinking dry-land dry-steps drying duck-food duck-nest dwarf-folk dwellers elements elf-folk encroach envoy-boat envoy family farewell farm feats feelings felt fire-life fire fish-cross fish-ways fishing flies flood flower-room fly-water fox-den fox-move frenzy frog-eggs frog-pool frost gates give-up goals grid ground-path ground habitat harmless harvest hatching hearth hedgehog heed-small height herons history hoe housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-sea icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kinds kingdoms kraken krill lakes lamps lava-life lifeless lilies lineage lizards lookout luck mad maggots market melee memorial merchant military mine-fall monkeys mothership-mind mothership mutagen-sick mutagen mutants nature-tools no-overlap noise nursery octopus on-den on-road open-spot orc-folk orcas orders ores otter-swim own-name pen-shape pen-yard penguins peoples piranhas plague plankton plant-room plea polar-bears pond-life pottery powers puddle quake quarry race-army race-lore race-start race-strike race-town race-war race-works radiation raise-works ranch realm refuge release-more remains revive revolt risen roads routes royal-needs ruins safe-place savanna scent scorpions sea-bed sea-giant sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield ship-crew ship-defense ship-harm shore-life shunned sick-ways skills sloths snares social society solid soul spacing spear spiders stall star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms swim-blows take-down tasks tech termite-tower termites terrain ties tiny-birth tired together toritos torn tornado tortoises town townplan trade trampled trees trunk-hole turtle-hand umiak village vitals volcano voyage vultures wading war-fleet warren waste-grass waste-life watch waterline wave-hits wave-mind wave whales whaling whisper winter-coat workshops worms zombie',
 };
 {
   const V = '?v=692', imports = {};

@@ -40,8 +40,9 @@ import { drawLeap, drawFlop } from './fish-leap.js?v=692';
 import { flooded } from './nests.js?v=692';
 import { drawFishNests, fishMarks } from './fish-nests.js?v=692';
 import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=692';
-import { TALL, tallOf } from './other.js?v=692';
-import { PRE } from './gestures.js?v=692';
+import { TALL, tallOf, hurtOn } from './other.js?v=692';
+import { JOINTED, ROOTED, inside } from './flinch.js?v=692';
+import { PRE, smallHurt } from './gestures.js?v=692';
 import { pestOf } from './blight.js?v=692';
 import { swimChain, paintSwimmer } from './swimmers.js?v=692';
 import { owns } from './pointed.js?v=692';
@@ -318,6 +319,7 @@ function feverish(c, timeMs) {
 }
 // Los que ya muerden con su propio cuerpo (el jaguar, el oso polar y el dragón), los que se dibujan desde arriba en su lugar del agua, y lo largo del envión de cada uno.
 const BODILY = new Set(['camazotz', 'jaguar', 'polar', 'dragon']), TOPS = new Set(['shark', 'whale', 'orca']);
+const hung = c => (c.k === 'camazotz' ? (c.z ?? 0) > 0.3 ? 'air' : c.s === 'hang' ? 'hang' : 'hop' : c.k === 'sloth' && (c.z ?? 0) > 0.25 ? 'hang' : ['bat', 'swallow', 'owl', 'eagle', 'vulture', 'parrot', 'toucan', 'heron'].includes(c.k) ? (c.z ?? 0) > 0.5 ? 'air' : 'hop' : null);   // colgado de la rama, volando, o ave parada
 const bodyLen = c => (TOPS.has(c.k) ? 2.6 : c.k === 'caiman' ? 1.6 : (BULK[c.k]?.[0] ?? 12) < 11 ? 0.7 : 1);
 function foeOfC(c, f) { const w = GRID?._w, id = c.spo?.who ?? c.ire?.foe; if (!w || typeof id !== 'number') return null; const F = preyOfC({ x: c.x, z: c.z, mad: { foe: id } }); if (!F) return null; const half = F.half * 32; return { d: F.d * f, half: F.half * f, tall: tallOf(w, id, half) * f / 32, kin: w.get(id, 'Critter')?.k === c.k }; }   // el otro, en puntos de su dibujo
 function preyOfC(c) { const w = GRID?._w, id = c.mad?.foe ?? c.mad?.last; if (!w || id == null) return null; const o = w.get(id, 'Critter'), q = o ?? w.get(id, 'Position'); return q ? { d: Math.abs(q.x - c.x), half: halfX(w, o ?? id), up: (c.z ?? 0) - (o ? o.z ?? 0 : 0) } : null; }
@@ -362,7 +364,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       const kin = kidsOf(grid, c).filter(b => !b.gone && arriving(b, now)), keep = { ...sear };
       if (kin.length) { drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, kin, k, false, true); Object.assign(sear, keep); owns('critter', c); }
     }
-    S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t; RIG.foe = null; RIG.blow = null; if (!far && LIMBED.has(c.k) && !c.mad?.z && (c.spo || c.wrath)) { RIG.foe = foeOfC(c, t / S); RIG.blow = blowOfC(c, now); }   // cada especie a su tamaño de verdad, al lado de las otras
+    S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t; RIG.foe = null; RIG.blow = null; const hurt = RIG.hurt = far || c.dozing || !GRID?._w ? null : hurtOn(GRID._w, c, c.face, now); if (!far && LIMBED.has(c.k) && !c.mad?.z && (c.spo || c.wrath)) { RIG.foe = foeOfC(c, t / S); RIG.blow = blowOfC(c, now); }   // cada especie a su tamaño de verdad, al lado de las otras
     if (c.aloft) c.rx = null;                                             // en el aire va pegado a la mano, sin suavizar
     if ((c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) { c.rx = null; continue; }
     if (c.k === 'mole' && inEarth(c)) { owns('critter', c, true); tunnelled(ctx, c, cam, t, S, timeMs, vw, vh); c.rx = null; continue; }   // bajo tierra: solo se ve levantarse el suelo
@@ -403,7 +405,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     const bob = !far && V?.injury && V.injury.sev > 0.12 && moving ? Math.max(0, Math.sin(timeMs / 110 + c.ph * 5)) * V.injury.sev * 1.6 * S : 0;   // renguea: cabecea al andar
     const v = c.lab && pushing(c) ? ((now - c.lab[4]) / 70) % 1 : 0, push = v > 0 && v < 0.55 ? Math.round(Math.sin(v / 0.55 * Math.PI) * 1.6) * Math.max(1, S) * 0.8 : 0;   // de parto: con cada dolor se encoge y baja un poco
     const hitU = c.swim || c.k === 'polar' ? (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0) - (c.spo?.hitAt ?? c.hitAt ?? -99) : 99, blow = hitU > -7 && hitU < 8 && !far && (c.swim || !footing(grid, c, c.rx, c.ry, grid.tickNow ?? 0).on) ? hitU : null;   // pegando mientras nada (wade.js)
-    const zu = c.mad?.z && !far && !BODILY.has(c.k) ? biteOfC(c, now) : null, f = t / S, zF = zu != null ? preyOfC(c) : null, swims = !far && swimsNow(grid, c), zb = swims ? null : zu != null ? smallBite(c.k, zu, bodyLen(c), gapOfC(c, zF, f), zF ? zF.up * f : 0) : far ? null : jabOf(c, now, f);   // el zombie se le tira encima, sacude y arranca (zombie-acts.js)
+    const zu = c.mad?.z && !far && !BODILY.has(c.k) ? biteOfC(c, now) : null, f = t / S, zF = zu != null ? preyOfC(c) : null, swims = !far && swimsNow(grid, c), zb = swims ? null : zu != null ? smallBite(c.k, zu, bodyLen(c), gapOfC(c, zF, f), zF ? zF.up * f : 0) : far ? null : jabOf(c, now, f) ?? (LIMBED.has(c.k) || swims || ROOTED.has(c.k) || inside(c) ? null : smallHurt(hurt, bodyLen(c) * (JOINTED.has(c.k) ? 0.4 : 1), hung(c)));   // el zombie se le tira encima, sacude y arranca (zombie-acts.js)
     setAct(swims ? swimAct(grid._w, c, now, zu) : null);
     let x = cam.x + c.rx * t + (blow != null && !zb ? Math.round(dart(blow) * 2.5) * S * (c.face ?? 1) : 0); let gy = cam.y + c.ry * t, y = gy - c.rz * t + bob + push;
     if (zb) { x += Math.round(zb.dx * S) * (c.face ?? 1); y += Math.round(zb.dy * S); if (zb.tilt && !c.swim) sear.droop = zb.tilt; }
@@ -728,7 +730,7 @@ function drawShark(ctx, c, cam, t, S, timeMs) {
 // Nadando: desde arriba (from-above.js), apagada por el agua. Cada tanto sube a respirar: se la ve nítida, con un anillo de agua
 // alrededor de la cabeza. Durmiendo en el fondo, quieta y más apagada.
 function drawSwimmingTurtle(ctx, c, cam, t, S, timeMs) {
-  const p = S / 1.5, pick = c === PICKED, r = turtleAbove(c, c.rx, c.ry, timeMs, { U: t / p, pick, doze: c.dozing, night: pace.dark > 0.45, fps: RIG.fps });
+  const p = S / 1.5, pick = c === PICKED, r = turtleAbove(c, c.rx, c.ry, timeMs, { hurt: RIG.hurt, U: t / p, pick, doze: c.dozing, night: pace.dark > 0.45, fps: RIG.fps });
   const x = cam.x + c.rx * t, y = cam.y + c.ry * t, w = Math.ceil(r.img.width * p), u = c.dozing ? 1 : (timeMs / 1000 + (c.ph ?? 0) * 7) % 14 / 2.4;
   ctx.globalAlpha = pick ? 1 : c.dozing ? 0.55 : u < 1 ? 0.95 : 0.78;
   ctx.drawImage(r.img, Math.round(x - r.ax * p), Math.round(y - r.ay * p), w, w);

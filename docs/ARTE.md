@@ -481,6 +481,9 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **El que no tiene dientes no muerde** (v636): el oso hormiguero y el cerdo hormiguero se paran apoyados en la cola y bajan las uñas, una mano y después la otra. El cocodrilo, de patas cortas y boca larga, no usa las manos: todo con las fauces.
 - **Los que nadan pegan con la columna** (v640, `swim-gestures.js`): vistos desde arriba no se corre el dibujo entero, se dobla el cuerpo hacia donde está el otro. Se arquean como una ese, se estiran, sacuden la cabeza y la cola hace fuerza para el otro lado. Sale de sus medidas (`SWIMMERS`): con dientes muerden y agarran; con la cola acostada (orca, ballena) dan coletazos al que tienen atrás o al costado; el cocodrilo prende y gira sobre sí mismo, y se le ve la panza clara.
 - **La boca abierta desde arriba** (v640, `maw`): el hocico se levanta hacia quien mira y se ve más corto; por delante asoma la mandíbula, rosada y con dientes en el borde. Nunca se abre hacia los costados.
+- **Recibir un golpe** (v688): se suma a lo que el cuerpo esté haciendo, y manda la fuerza (el tamaño del que pegó contra el propio). Flojo, sacude la cabeza; parecido, retrocede y dobla las patas; enorme, cae y se levanta. Siempre se aleja del lado de donde vino. Orejas bajas y ojos cerrados un instante.
+- La pata de columna no cae: el elefante baja la cabeza. La gente cae sentada si le dan de frente, y en cuatro patas si le dan de atrás. El que está pegando a su vez lo acusa menos.
+- El que nada se dobla como una ce para el otro lado y suelta un colazo. El que se dibuja entero se corre y se inclina, y además se defiende como el de verdad (v691): caparazón, bola, pinzas arriba, alas abiertas. El que vuela pierde altura con un ala caída; el que cuelga, se hamaca.
 
 ## Zombies (v632, `src/render/zombie-acts.js`)
 

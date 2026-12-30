@@ -101,7 +101,7 @@ function sitting(c, s, t, P0, COL, low) {
 }
 const body = (sp, P0, COL, low, hz) => (c, s, t) => {
   if (c.s === 'nest' || c.sit) return peek(c, s, t);
-  if (s.z > 0.12 && (c.s === 'fly' || c.s === 'flee' || c.s === 'home' || c.s === 'bring')) {
+  if ((s.z > 0.12 || s.flinch) && (c.s === 'fly' || c.s === 'flee' || c.s === 'home' || c.s === 'bring')) {
     const glide = sp === 'toucan' && c.s !== 'flee' && now(s, 'glide', t, 0.7, 1.4, 0.6) >= 0;   // el tucán aletea un rato y planea; el loro no para
     return flyBody(c, s, t, sp, { hz: glide ? 0 : hz, amp: 0.85, turn: turning(s), glide: 0.4 });
   }
