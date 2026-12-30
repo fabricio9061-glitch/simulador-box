@@ -128,6 +128,7 @@ import { shoalText, fishTally, tallyText, FISH_SP } from './world/pond-life.js';
 import { frogEggs } from './world/frog-eggs.js';
 import { NEST, nests } from './world/fish-ways.js';
 import { duckText } from './world/critters.js';
+import { HATCH as AXO_HATCH } from './world/axolotls.js?v=719';
 import { critterSystem, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, releasePiranhas, nearestLand } from './world/critters.js';
 import { webNear, webInfo } from './world/spiders.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=719';
@@ -3052,7 +3053,7 @@ function clutchCard(t) {
     body: `<p>La hembra cavó el pozo con las patas de atrás, enterró los huevos, tapó todo y se fue. Los empolla el calor de la tierra${o.hot > 0.62 ? ' (está caliente: van a salir más hembras)' : o.hot < 0.38 ? ' (está fresca: van a salir más machos)' : ''}. Las primeras noches se huele y lo buscan los zorros, los jabalíes y las serpientes.</p>` }, eggs(o.n, o.laid, o.at));
   if (t.kind === 'frog') return withTiles({ img: pic2('frog'), title: 'Huevos de rana', act: `${frogEggs(o)} huevos en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada huevo sale un renacuajo; los patos y los peces se comen buena parte.</p>' }, eggs(frogEggs(o), o.at, o.at + 2 * TICKS_PER_DAY));
-  if (t.kind === 'axolotl') return grid.critterState?.axoEggs?.includes(o) && o.n > 0 ? withTiles({ img: pic2('axolotl'), title: 'Huevos de ajolote', act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`}${lake ? ` en el ${lake}` : ''} · ${days(o.at + 1.5 * TICKS_PER_DAY)}`,
+  if (t.kind === 'axolotl') return grid.critterState?.axoEggs?.includes(o) && o.n > 0 ? withTiles({ img: pic2('axolotl'), title: 'Huevos de ajolote', act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`}${lake ? ` en el ${lake}` : ''} · ${days(o.at + AXO_HATCH)}`,
     body: '<p>La hembra los pegó de a uno en las plantas y siguió su camino: nadie los cuida. Cada huevo que se ve es un ajolote que puede nacer, si antes no se lo come un pez.</p>' }, eggs(o.n, o.at, o.at + 1.5 * TICKS_PER_DAY)) : null;
   if (t.kind === 'roe') {
     const S = FISH_SP[o.sp ?? 0], L = grid.lakes?.[t.L], id = FISH_ID[o.sp ?? 0], T = fishTally(grid, L).by[o.sp ?? 0], hatch = o.at + 2 * TICKS_PER_DAY, dad = NEST[o.sp] && (grid.critters ?? []).find(c => nests(c) && (c.gd ?? 0) > now && Math.hypot(c.bx - o.x, c.by - o.y) < 1);
