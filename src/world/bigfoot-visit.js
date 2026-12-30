@@ -10,10 +10,10 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { spawnAnimal } from '../entities/spawn.js';
 import { newBrain, newMover } from './being.js';
 import { restBrain } from './soul.js';
-import { coverFrom } from '../ai/cover.js?v=719';
+import { coverFrom } from '../ai/cover.js?v=720';
 import { B } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { homes, woods } from '../ai/bigfoot.js?v=719';
+import { homes, woods } from '../ai/bigfoot.js?v=720';
 
 const EVERY = 20, CALM = 120, DENSE = 5;                                  // cada cuántos ticks se mira; cuánto hace que no lo ven para poder irse (12 segundos a x1); árboles alrededor para desaparecer
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
