@@ -3,6 +3,8 @@
 // Lo decide cada uno cuando el golpe le llega (felt.js avisa): pesan su coraje, si es más fuerte que el otro, si tiene la mano libre y si el otro es de un tamaño que se pueda sujetar.
 // El sujetado no puede irse: queda al alcance y, si corre, lo frena la mano del otro. Él también decide: forcejea cada tanto, y el más fuerte o el más asustado zafa antes. Una piña
 // suya bien puesta hace que el otro lo suelte. El que sujeta y el sujetado se ven en render/gestures.js (folkGesture: clinch y caught), beasts.js y primate.js.
+// El que pelea con cuchillo o espada también puede (v715): sujeta con la mano libre y clava o baja la hoja con la otra. El que además lleva escudo tiene que echárselo a la espalda, y
+// mientras sujeta no para ningún golpe (shield.js): por eso lo hace el corajudo y casi nunca el prudente. Lanza, arco, garrote o martillo ocupan las dos manos.
 // Dura unos segundos y no se guarda con la partida.
 import { mindOf } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
@@ -10,8 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { armKind } from './melee.js?v=714';
-import { forceOf } from './mettle.js?v=714';
+import { forceOf } from './mettle.js?v=716';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
@@ -37,23 +38,34 @@ export const gripBy = k => BY.get(k) ?? null, gripOn = k => OF.get(k) ?? null;  
 function drop(G, tick, why) { BY.delete(G.by); OF.delete(G.who); TIRED.set(G.by, tick + REST); if (why) COUNT[why]++; }
 export function letGo(k, tick = 0) { for (const G of [BY.get(k), OF.get(k)]) if (G) drop(G, tick); }   // se terminó la pelea
 
-// ¿Tiene una mano libre para sujetar? El que lleva arma o escudo, no; el que tiene un arma en la mano ya la usa para pegar.
+// La hoja que lleva, si se usa con una sola mano: 'sword', 'knife' o null.
+export function bladeOf(w, k) {
+  const s = w.get(k, 'Soldier'); if (s?.weapon) return s.weapon === 'espada' ? 'sword' : null;
+  return !((w.get(k, 'Spear')?.uses ?? 0) > 0) && (w.get(k, 'Knife')?.uses ?? 0) > 0 ? 'knife' : null;
+}
+// Con qué está pegando ahora: su último golpe fue con un arma (brain.strike) o con el puño (brain.swing). En una discusión el cuchillo queda en el cinto; el que está fuera de sí lo saca.
+const RAGE = new Set(['Breakdown', 'Frenzy']);
+const drew = b => (b?.strike ?? -1) > (b?.swing ?? -1), inHand = (w, k) => { const b = w.get(k, 'Brain'); return drew(b) || RAGE.has(b?.job?.type) ? bladeOf(w, k) : null; };
+const slings = (w, k) => (w.get(k, 'Soldier')?.shield ?? 0) > 0 || w.get(k, 'Brain')?.gear?.k === 'escudo';   // tiene un escudo que echarse a la espalda
+// ¿Tiene una mano libre para sujetar?
 function freeHand(w, k) {
   if (!HANDS.has(idOf(w, k)) || young(w, k)) return false; const c = crit(w, k); if (c) return !(c.z > 0.3) && !c.climb && !c.mad?.z;
   const b = w.get(k, 'Brain'), m = w.get(k, 'Mover'); if (!b || b.asleep || b.mad?.z || b.eth?.club > 0 || m?.aloft || m?.swim) return false;
-  return !w.has(k, 'Person') || armKind(w, k) === 'fists' && !w.has(k, 'Soldier') && !b.gear;
+  if (!w.has(k, 'Person') || inHand(w, k)) return true;
+  const s = w.get(k, 'Soldier'); return !drew(b) && !((w.get(k, 'Spear')?.uses ?? 0) > 0) && !b.gear && (!s?.weapon || s.weapon === 'espada');   // a las piñas: el cuchillo en el cinto o la espada en su vaina no molestan
 }
 function tries(w, tick, rng, by, x) {
   const old = OF.get(by); if (old?.who === by && old.by === x) {           // el sujetado le pegó al que lo tiene: capaz que afloja la mano
     if (rng() < 0.15 + 0.5 * share(w, by, x) * (1 - soul(w, x).bold * 0.5)) drop(old, tick, 'suelta'); return;
   }
-  const G = BY.get(by); if (G) { if (G.who === x) G.hit = tick; return; }
+  const G = BY.get(by); if (G) { if (G.who === x) { G.hit = tick; G.blade = inHand(w, by); } return; }
   if (OF.has(by) || OF.has(x) || BY.has(x) || tick < (TIRED.get(by) ?? 0) || !freeHand(w, by)) return;
   const c = crit(w, x), a = crit(w, by), p = at(w, by), q = at(w, x), size = halfX(w, c ?? x) / Math.max(0.05, halfX(w, a ?? by)); if (size < 0.4 || size > 1.6 || (c?.z ?? 0) > 0.4 || w.get(x, 'Mover')?.aloft) return;
   if (Math.abs(p.y - q.y) > 0.5 || Math.abs(p.x - q.x) < 0.15) return;     // de costado: a uno que está justo atrás o adelante no lo agarra
-  const M = feels(w, by, x), want = 0.12 + (M.bold - 0.45) * 0.7 + (share(w, by, x) - 0.5) * 0.7 + (M.anger - 0.3) * 0.3 - M.fear * 0.25 - M.hurt * 0.2; if (rng() > want * EAGER.k) return;
-  const room = (halfX(w, a ?? by) + halfX(w, c ?? x)) * 0.85 + 0.12;       // ni encimados ni más lejos de lo que da el brazo
-  const N = { by, who: x, px: p.x, qx: q.x, at: tick, hit: tick, room, reach: Math.max(room + 0.1, Math.min(Math.abs(p.x - q.x) + 0.05, room + (w.has(by, 'Person') ? 0.12 : 0.35))) }; N.back = answers(w, N); BY.set(by, N); OF.set(x, N); COUNT.sujeta++;   // la gente tiene el brazo corto: lo arrima
+  const M = feels(w, by, x), blade = w.has(by, 'Person') ? inHand(w, by) : null, arms = blade === 'knife' ? 0.06 : blade && slings(w, by) ? -0.04 - (1 - M.bold) * 0.25 : 0;   // con cuchillo hay que estar encima igual; soltar el escudo cuesta coraje
+  const want = 0.12 + arms + (M.bold - 0.45) * 0.7 + (share(w, by, x) - 0.5) * 0.7 + (M.anger - 0.3) * 0.3 - M.fear * 0.25 - M.hurt * 0.2; if (rng() > want * EAGER.k) return;
+  const room = (halfX(w, a ?? by) + halfX(w, c ?? x)) * 0.85 + (w.get(by, 'Person')?.race === 'dwarf' ? 0.03 : 0.12);       // ni encimados ni más lejos de lo que da el brazo
+  const N = { by, who: x, blade, px: p.x, qx: q.x, at: tick, hit: tick, room, reach: Math.max(room + 0.1, Math.min(Math.abs(p.x - q.x) + 0.05, room + (w.has(by, 'Person') ? 0.12 : 0.35))) }; N.back = answers(w, N); BY.set(by, N); OF.set(x, N); COUNT.sujeta++;   // la gente tiene el brazo corto: lo arrima
   if (w.has(by, 'Person') && rng() < 0.4) floatText(p.x, p.y - 1.2, '¡Vení acá!');
 }
 // Cada tanto los dos lo vuelven a pensar. El sujetado: ¿le contesta a las piñas o trata de zafar? El que sujeta: ¿lo sigue teniendo? El asustado o el lastimado lo suelta; al que tiene bronca le cuesta.

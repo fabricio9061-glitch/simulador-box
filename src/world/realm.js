@@ -15,7 +15,7 @@ export const townsOf = (root, id) => allVillages(root).filter(v => realmId(v) ==
 export const capitalOf = (root, v) => allVillages(root).find(t => (t.id ?? 0) === realmId(v)) ?? v;
 export const capitalsOf = root => allVillages(root).filter(isCapital);
 // Cómo se llama el reino de cada raza. Van todos en masculino: hay textos que dicen «el» y «del» adelante.
-const REALM = { orc: 'Clan', dwarf: 'Salón', elf: 'Bosque', alien: 'Pueblo' };
+const REALM = { orc: 'Clan', dwarf: 'Salón', elf: 'Bosque', alien: 'Pueblo', neander: 'Grupo' };
 export const realmName = cap => `${REALM[cap.race] ?? 'Reino'} de ${factionOf(cap).name}`;
 
 // Qué es quien manda en un pueblo: 'king' en la capital cuando ya hay ayuntamiento u otro pueblo en el mapa; 'gov' en los demás; antes, 'leader'.

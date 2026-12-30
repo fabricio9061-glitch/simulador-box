@@ -1,20 +1,21 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=714';
-import { tombFrame } from '../render/tombs.js?v=714';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=714';
-import { packIcon, riseIcon } from '../render/race-start.js?v=714';
-import { townPic } from '../render/race-town.js?v=714';
-import { alienIcon } from '../render/alien-camp.js?v=714';
-import { elfIcon } from '../render/elf-grove.js?v=714';
-import { orcIcon } from '../render/orc-camp.js?v=714';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=714';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=714';
-import { bridgeFrame } from '../render/bridge.js?v=714';
-import { wallArt } from '../render/walls.js?v=714';
-import { framed } from '../render/build-kit.js?v=714';
-import { half } from '../render/plants.js?v=714';
-import { fitIcon } from './icons-hd.js?v=714';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=716';
+import { tombFrame } from '../render/tombs.js?v=716';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=716';
+import { packIcon, riseIcon } from '../render/race-start.js?v=716';
+import { townPic } from '../render/race-town.js?v=716';
+import { alienIcon } from '../render/alien-camp.js?v=716';
+import { elfIcon } from '../render/elf-grove.js?v=716';
+import { neanderIcon } from '../render/neander-camp.js?v=716';
+import { orcIcon } from '../render/orc-camp.js?v=716';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=716';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=716';
+import { bridgeFrame } from '../render/bridge.js?v=716';
+import { wallArt } from '../render/walls.js?v=716';
+import { framed } from '../render/build-kit.js?v=716';
+import { half } from '../render/plants.js?v=716';
+import { fitIcon } from './icons-hd.js?v=716';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -47,6 +48,7 @@ const ART = {
   elfTower: () => townPic('elf', 'lookout'), elfGuard: () => townPic('elf', 'guard'), elfShop: () => townPic('elf', 'shop'), elfMarket: () => townPic('elf', 'market'), elfBridge: () => bridgePic('elf'),
   alienTower: () => townPic('alien', 'lookout'), alienGuard: () => townPic('alien', 'guard'), alienShop: () => townPic('alien', 'shop'), alienMarket: () => townPic('alien', 'market'), alienBridge: () => bridgePic('alien'),
   elfHome: () => elfIcon('home'), elfHalf: () => elfIcon('half'), elfHeart: () => elfIcon('heart'), elfHerbs: () => elfIcon('herbs'), elfGlade: () => elfIcon('glade'), elfHigh: () => elfIcon('bighome'), elfSpring: () => elfIcon('spring'), elfCanopy: () => elfIcon('grove1'), elfSacred: () => elfIcon('sacred'),
+  pack_neander: () => packIcon('neander'), start_neander: () => riseIcon('neander'), neaHearth: () => neanderIcon('hearth'), neaShelter: () => neanderIcon('shelter'), neaHalf: () => neanderIcon('half'),
   pack_human: () => packIcon('human'), pack_orc: () => packIcon('orc'), pack_dwarf: () => packIcon('dwarf'), pack_elf: () => packIcon('elf'), pack_alien: () => packIcon('alien'),
   start_orc: () => riseIcon('orc'), start_dwarf: () => riseIcon('dwarf'), start_elf: () => riseIcon('elf'), start_alien: () => riseIcon('alien'),
   orcBig: () => orcIcon('bigtent'), orcSmoker: () => orcIcon('smoker'), orcHall: () => orcIcon('horde1'), orcWheels: () => orcIcon('horde2'), orcCity: () => orcIcon('horde'),

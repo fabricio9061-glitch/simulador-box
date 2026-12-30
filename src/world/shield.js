@@ -4,7 +4,8 @@
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { WEAPONS } from './military.js';
-import { raceArm } from './race-army.js?v=714';
+import { raceArm } from './race-army.js?v=716';
+import { gripBy } from './clinch.js?v=716';
 
 export const SHIELD = { cost: { wood: 2, hide: 1 }, lasts: 130 };          // lasts: cuánto daño para antes de partirse
 const THROUGH = 0.15;                                                      // lo que igual le llega al brazo
@@ -12,6 +13,7 @@ export const blockOdds = s => Math.min(0.75, 0.4 + s.xp / 350);
 
 // Le tiran un golpe o una flecha a t desde donde está `from`. Devuelve cuánto daño le llega de verdad.
 export function guardHit(w, t, from, dmg, tick, rng = Math.random) {
+  if (typeof t === 'number' && gripBy(t)) return dmg;                      // está sujetando a otro: el escudo lo tiene a la espalda (clinch.js)
   const g = typeof t === 'number' && !(w.get(t, 'Soldier')?.shield > 0) ? w.get(t, 'Brain')?.gear : null; if (g?.k === 'escudo' && dmg > 0) return hideShield(w, t, from, dmg, tick, rng, g);
   const s = typeof t === 'number' && w.get(t, 'Soldier'), b = s && w.get(t, 'Brain');
   if (!(s?.shield > 0) || !(dmg > 0) || !b || b.asleep || b.inside || b.job?.type === 'Flee') return dmg;

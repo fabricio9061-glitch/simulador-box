@@ -6,7 +6,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // Lo que sí queda es la edad y la época de cría de cada animal: un año partido en 4 tandas (core/calendar.js). En la 0 ponen huevos o paren
 // los más, en la 1 crecen, en la 2 los jóvenes se van a vivir solos y en la 3 paren las osas y las ballenas. Es solo un almanaque para que
 // cada especie críe una vez por año: no cambia el tiempo, la comida ni cómo se ve nada.
-export { PHASE_DAYS, YEAR_DAYS, phaseOf } from '../core/calendar.js?v=714';
+export { PHASE_DAYS, YEAR_DAYS, phaseOf } from '../core/calendar.js?v=716';
 const RAIN = 0.25, HOT = 0.3;                         // de cada cien días: 25 de lluvia; de los despejados, 30 de calor
 
 // ¿Es un día de calor? Se nota al mediodía: los animales buscan sombra y, si hace rato que no llueve, puede haber incendios.
