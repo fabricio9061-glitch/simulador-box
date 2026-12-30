@@ -1,5 +1,6 @@
 // Lo que hace el que tiene un arco, además de salir a cazar (HuntGame, villager-jobs.js): tirarle de lejos al lobo o al enemigo que se mete
 // en el pueblo, cazar un pato en la orilla y volver a buscar las flechas que erró. El tiro en sí está en world/bow.js.
+import { felt } from '../../world/felt.js';
 import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf, threatNear } from '../senses.js';
@@ -14,9 +15,9 @@ import { guardHit } from '../../world/shield.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf, aName } from '../mind.js';
 import { shootable, arrowed } from '../stand.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=709';
-import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=709';
-import { humOf, tally } from '../../world/brawl.js?v=709';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=710';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=710';
+import { humOf, tally } from '../../world/brawl.js?v=710';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -111,6 +112,7 @@ export const BOW_JOBS = {
       if (job.shot) {
         const hit = shotLands(ctx, e, job, q.x, q.y); if (hit == null) return 'RUNNING';
         job.cd = tick + 12;
+        if (hit) felt(beast ?? o, e, p, tick);
         if (hit && beast) { practice(ctx, e, 'hunt', 0.02); tally(grid, 'flechaDefiende'); arrowed(w, grid, rng, e, o, arrowDamage(rng), tick); } else if (hit) {
           const h = w.get(o, 'Health'), civil = human && !w.has(o, 'Soldier'), dmg = guardHit(w, o, p, arrowDamage(rng) * (human ? 0.6 : 1), tick, rng);
           h.hp -= civil ? Math.min(dmg, Math.max(0, h.hp - h.max * 0.3)) : dmg; h.cause = human ? 'guerra' : 'cazado';

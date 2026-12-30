@@ -5,10 +5,11 @@
 //   querer que lo toque alguien a quien no soporta. Lo alza, camina despacio hasta su casa, entra y lo deja en la cama. Sin casa: la de sanación, o al lado del fuego.
 // · Borne: el que va en brazos. HurtBed: en la cama, hasta reponerse.
 // Con un peligro encima, el que lo lleva elige: apurar el paso con el otro a cuestas, o soltarlo.
+import { saved } from '../../world/renown.js?v=710';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=709';
+import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=710';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { roofOver } from '../../world/indoors.js';
@@ -16,10 +17,10 @@ import { bond, opinion } from '../../world/social.js';
 import { beside, headHome, homeOf } from '../bedtime.js';
 import { careFor, humOf } from '../human-mind.js';
 import { mindOf } from '../mind.js';
-import { foeHitting } from '../struck.js?v=709';
+import { foeHitting } from '../struck.js?v=710';
 import { tileOf } from '../senses.js';
 import { goTo } from './ethology-jobs.js';
-import { saving } from './save-kid-jobs.js?v=709';
+import { saving } from './save-kid-jobs.js?v=710';
 
 const WAIT = 520, HEAR = 13, SEEK = 28, KNEEL = 26, SLOW = 0.62;          // cuánto espera echado; desde dónde lo oye uno cualquiera y desde dónde lo busca quien lo quiere; lo que tarda en alzarlo; lo que pesa
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -147,7 +148,7 @@ export const CARRY_JOBS = {
       }
       job.label = `Acuesta a ${nameOf(w, who)}`; if (--job.left > 0) return 'RUNNING';
       const bed = isBed(w, job.to, who); O.down = undefined; O.downNext = tick + 0.3 * TPD; O.mend = { hut: bed ? job.to : null, at: tick }; job.done = true;
-      thanks(ctx, who, e, `llevó en brazos a ${first(w, who)}`); feel(w, who, 'alegria', `${first(w, e)} no l${fem(w, who) ? 'a' : 'o'} dejó tirad${fem(w, who) ? 'a' : 'o'}`, tick, 500);
+      saved(w, e); thanks(ctx, who, e, `llevó en brazos a ${first(w, who)}`); feel(w, who, 'alegria', `${first(w, e)} no l${fem(w, who) ? 'a' : 'o'} dejó tirad${fem(w, who) ? 'a' : 'o'}`, tick, 500);
       const v = ctx.village; if (v) { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${nameOf(w, e)} llevó en brazos a ${nameOf(w, who)}, que estaba malherid${fem(w, who) ? 'a' : 'o'}` }); if (v.log.length > 30) v.log.shift(); }
       tally(grid, 'dejaEnCama'); O.nextThink = tick; if (bed) { O.borne = null; O.inside = true; } else putDown(w, grid, e, tick);
       return 'DONE';

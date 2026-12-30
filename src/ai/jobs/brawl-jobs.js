@@ -1,4 +1,5 @@
 // Encarar a otro y pelearse a golpes, separar a los que se pelean y robar comida por hambre. Por qué y cuándo: world/brawl.js.
+import { lost } from '../../world/renown.js?v=710';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -7,10 +8,10 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { force } from '../../world/claims.js?v=709';
-import { NEAR, jolt, squareUp } from '../../world/melee.js?v=709';
-import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=709';
-import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=709';
+import { force } from '../../world/claims.js?v=710';
+import { NEAR, jolt, squareUp } from '../../world/melee.js?v=710';
+import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=710';
+import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=710';
 
 const TPD = TICKS_PER_DAY;
 const posOf = (w, e) => w.get(e, 'Position');
@@ -42,6 +43,7 @@ function over(ctx, a, b, why, loser, by = null) {
   if (loser == null) { bond(w, a, b, -0.1); stress(w, a, -0.1); stress(w, b, -0.1); if (by != null) for (const x of [a, b]) bond(w, x, by, 0.04, false); }
   else {
     bond(w, loser, win, -0.25, false); bond(w, win, loser, -0.12, false); stress(w, win, -0.25); stress(w, loser, 0.08);
+    lost(w, loser, win);
     if (mindOf(w, loser).bold > 0.55) wrong(w, loser, win, 'golpe', tick, 0.3);          // el orgulloso no se lo olvida
   }
   letGo(a, tick); letGo(b, tick);
