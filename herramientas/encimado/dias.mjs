@@ -1,15 +1,15 @@
-// Nada encimado mientras el pueblo crece solo: node herramientas/encimado/dias.mjs [semilla] [días] [REPO]
+// Nada encimado mientras el pueblo crece solo: node herramientas/encimado/dias.mjs [semilla] [días] [REPO] (GENTE=24: cuántos aldeanos, 10 si no se dice)
 // Gente y enanos en la misma isla. Mira overlaps() cada 5 tics y anota cada cosa con el tic en que apareció y cuánto duró. También prueba que un nido o unos huevos que quedan debajo de una construcción se corran.
 import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const semilla = +(process.argv[2] ?? 2026), dias = +(process.argv[3] ?? 3), RAIZ = process.argv[4] ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), T = { '.html': 'text/html', '.js': 'text/javascript' }, malo = [];
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
 await new Promise(o => srv.listen(0, '127.0.0.1', o)); const nav = await createRequire(import.meta.url)('playwright').chromium.launch(), pag = await nav.newPage(); pag.on('pageerror', e => malo.push(e.stack ?? String(e)));
 await pag.addInitScript(seed => { window.claude = { hot: { data: { seed } } }; }, semilla); await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
-await pag.evaluate(() => { const S = __sb, g = S.grid, W = g.w; S.clock.speed = 0; let at, bd = 1e9; for (let y = 8; y < g.h - 8; y++) for (let x = 8; x < W - 8; x++) { const d = Math.hypot(x - W / 2, y - g.h / 2); if (S.map.bio[y * W + x] === 5 && d < bd) { bd = d; at = [x, y]; } }
-  for (let i = 0; i < 10; i++) S.summon(at[0] + i % 4, at[1] + (i / 4 | 0)); for (let i = 0; i < 6; i++) S.summon(at[0] + 13 + i % 3, at[1] + (i / 3 | 0), 'dwarf');
+await pag.evaluate(gente => { const S = __sb, g = S.grid, W = g.w; S.clock.speed = 0; let at, bd = 1e9; for (let y = 8; y < g.h - 8; y++) for (let x = 8; x < W - 8; x++) { const d = Math.hypot(x - W / 2, y - g.h / 2); if (S.map.bio[y * W + x] === 5 && d < bd) { bd = d; at = [x, y]; } }
+  for (let i = 0; i < gente; i++) S.summon(at[0] + i % 4, at[1] + (i / 4 | 0)); for (let i = 0; i < 6; i++) S.summon(at[0] + 13 + i % 3, at[1] + (i / 3 | 0), 'dwarf');
   window.E = { t: 0, vio: {}, run(n) { const w = S.world; for (let k = 0; k < n; k++) { S.simulate(1); if (++E.t % 5) continue;
     if (E.t % 100 === 0) for (const e of w.query('Structure', 'Inventory')) { const s = w.get(e, 'Structure'); if (['stash', 'camp', 'storage'].includes(s.kind)) { const I = w.get(e, 'Inventory').items; for (const [q, c] of Object.entries({ wood: 40, stone: 30, iron: 5, berries: 40, shroom: 30, meat: 20 })) I[q] = Math.max(I[q] ?? 0, c); } }
-    const o = S.overlaps(); for (const q in o) for (const [x, y] of o[q]) { const v = (E.vio[`${q} ${x},${y}`] ??= { desde: E.t, n: 0 }); v.n += 5; } } } }; });
+    const o = S.overlaps(); for (const q in o) for (const [x, y] of o[q]) { const v = (E.vio[`${q} ${x},${y}`] ??= { desde: E.t, n: 0 }); v.n += 5; } } } }; }, +(process.env.GENTE ?? 10));
 const TPD = await pag.evaluate(async () => (await import('/src/core/time.js')).TICKS_PER_DAY); for (let t = 0; t < TPD * dias; t += 200) await pag.evaluate(() => E.run(200));
 const f = await pag.evaluate(async () => { const S = __sb, w = S.world, k = {}; for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'), n = (s.folk ?? 'gente') + ' ' + (s.of ?? s.kind); k[n] = (k[n] ?? 0) + 1; }
   // huevos de tortuga de tierra puestos justo debajo de una casa, y un nido de pata
