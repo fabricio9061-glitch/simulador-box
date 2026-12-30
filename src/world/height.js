@@ -11,7 +11,7 @@ import { SPECIES } from '../data/species.js';
 import { MinHeap } from '../core/heap.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
-import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=735';
+import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=738';
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const CLIMBERS = new Set(['goat']);

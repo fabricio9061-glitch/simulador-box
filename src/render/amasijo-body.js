@@ -2,11 +2,11 @@
 // se le estiran. Se le ve lo de adentro: las venas por donde corre todo, como en el moho de verdad, burbujas, y un núcleo prendido. Lo que queda del alien: el color de la piel, los ojos
 // negros almendrados (uno se le corrió para abajo) y las dos antenas con la luz en la punta. Del Mutágeno: los bultos rosados. Cuando usa la mente (B.glow) el cerebro se le enciende
 // a través de la piel. Seco, se pone gris y se cuartea. Medidas en puntos; un alien mide 21.
-import { R, px } from './rig-kit.js?v=735';
-import { flesh, limb, voval } from './flesh.js?v=735';
-import { mix, shade, rot } from './body.js?v=735';
-import { hurt } from './hurt-now.js?v=735';
-import { folkPoses, lerp } from './folk-acts.js?v=735';
+import { R, px } from './rig-kit.js?v=738';
+import { flesh, limb, voval } from './flesh.js?v=738';
+import { mix, shade, rot } from './body.js?v=738';
+import { hurt } from './hurt-now.js?v=738';
+import { folkPoses, lerp } from './folk-acts.js?v=738';
 
 const GOO = { n: 0.1, e: 0.5, s: 5 }, CRUST = { n: 0.6, e: 0.8, s: 2 };
 const crusty = P => (P.lit ?? 0) % 20 >= 10, mindOn = P => (P.lit ?? 0) % 10, dull = (P, c) => (crusty(P) ? mix(c, '#7a7470', 0.55) : c), fur = P => (crusty(P) ? CRUST : GOO);
