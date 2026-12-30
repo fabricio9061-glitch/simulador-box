@@ -3,19 +3,19 @@
 // cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Cuando viaja, panza abajo, y cuando bucea se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
 import { illLook } from '../world/mad.js';
-import { drawSettler } from './tiny-art.js?v=733';
+import { drawSettler } from './tiny-art.js?v=734';
 import { tinyStage } from '../world/tiny-birth.js';
-import { flesh, limb, voval } from './flesh.js?v=733';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=733';
-import { critterRig, putRig, putSunk } from './critter-rig.js?v=733';
-import { otterAbove, wet } from './from-above.js?v=733';
-import { drawOtter } from './otter-art.js?v=733';
-import { pestOf } from './blight.js?v=733';
+import { flesh, limb, voval } from './flesh.js?v=734';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=734';
+import { critterRig, putRig, putSunk } from './critter-rig.js?v=734';
+import { otterAbove, wet } from './from-above.js?v=734';
+import { drawOtter } from './otter-art.js?v=734';
+import { pestOf } from './blight.js?v=734';
 import { seaAt } from '../world/cold-shore.js';
 import { usesStone, prone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
-import { TILE } from './terrain-render.js?v=733';
-import { owns } from './pointed.js?v=733';
+import { TILE } from './terrain-render.js?v=734';
+import { owns } from './pointed.js?v=734';
 
 const OLD = { base: '#5b4030', back: '#6e5040', belly: '#4a3326', head: '#d9c4a0', headT: '#c3aa84', muz: '#efe2c8', paw: '#483226', foot: '#33241c', nose: '#1b1412', rim: '#241812' };
 const KID = { base: '#b8935f', back: '#d0ad78', belly: '#96754a', head: '#dfc799', headT: '#cbb07c', muz: '#f3e6c9', paw: '#7d5f3d', foot: '#6a5036', nose: '#1b1412', rim: '#4d3a25' };
@@ -56,6 +56,7 @@ function fishMeal(x1, y, n) {
 const arm = (x0, y0, x1, y1, K) => { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); line(x0, y0, x1, y1, K.paw, 2); R(x1 - 1, y1, 2, 2, K.foot); px(x1 - 1, y1, K.headT); };   // corta, con la palma más clara
 export function seaOtterBody(c, s, t, o) {
   if (c.s === 'land' && !o?.wet) return walking(c, s, t);
+  if (o?.roll != null) return rolling(c, s, o.roll);
   const kid = !!c.young && (c.sz ?? 1) < 0.62, K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD, moving = s.v > 0.03, sleep = c.s === 'sleep' || (kid && (c.s === 'wait' ? now(s, 'nap', t, 6, 14, 8) >= 0 : c.s === 'belly' && !(now(s, 'awake', t, 7, 16, 5) >= 0)));
   const cry = kid && c.s === 'wait' && !sleep && Math.sin(t * 5 + s.q) > 0.1, shut = sleep || blink(s, t, 2, 6), br = Math.round(Math.sin(t * 1.4 + s.q * 6)) * 0.35;
   const crack = c.s === 'crack' && c.meal, stone = crack && usesStone(c), hit = crack && !c.open ? Math.max(0, Math.sin(t * (stone ? 11 : 6))) : 0, chew = s.flinch ? 1 : crack && c.open ? (Math.sin(t * 8) > 0 ? 1 : 0) : cry ? 1 : 0;
@@ -83,6 +84,33 @@ export function seaOtterBody(c, s, t, o) {
   }, K.rim);
   return { img, ax: 25, ay: y, belly: [22, y - 7] };
 }
+// Se da vuelta como un tronco, sobre su largo (así también se enjuaga el pelo). u: 0 panza arriba, 1 panza abajo.
+function rolling(c, s, u) {
+  const K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD, n = Math.round(u * 10), q = n / 10, up = Math.cos(q * Math.PI), out = Math.sin(q * Math.PI), W = 50, H = 28, y = W0;
+  const img = bake(s, `r${n}${K === KID ? 1 : 0}`, W, H, () => {
+    limb(11, y + 1, 2, y + 2.6 - out * 1.6, 3, 1, K.belly, 3);
+    for (const d of [1, 0]) { const fx = 7 - d * 2.4, fy = y - (4 + d) * up + out * (d ? -1.5 : 1.5); limb(13, y - 0.4, fx + 1.6, fy + 1, 2, 2, K.paw, 3); R(Math.round(fx) - 2, Math.round(fy) - 2, 3, 4, d ? K.paw : K.foot); }   // las patas de atrás pasan de arriba para abajo
+    flesh([[12.5, y + 0.4, 3.8], [19, y + 0.2, 4.9 + out * 0.3], [26, y - out * 0.4, 5 + out * 0.4], [32, y - 1.2, 4]], q < 0.5 ? { base: K.base, back: K.back, belly: K.belly, backAt: -0.35 } : { base: K === KID ? K.back : '#6c4227', back: K === KID ? K.head : '#84502c', belly: K.base, backAt: -0.5 + out * 0.4 }, { fur: { n: 0.25, e: 0.4, s: 1.8 } });
+    for (let i = 0; i < 4; i++) { const Y = Math.round(y - 1.5 + ((q * 9 + i * 2.6) % 7) - 3); R(16 + i * 4, Y, 3, 1, K.back); }   // el pelo mojado, que gira con ella
+    const hx = 37.5, hy = y - 4.6 + q * 1.6;
+    if (q < 0.25) face(hx, hy, 4.8, K, { shut: true, low: q * 5 });
+    else {                                                                // de perfil, y al final con el hocico hacia adelante
+      voval(hx, hy, 4.8, 4.3, { base: K.head, back: K.headT }, { seam: true }); voval(hx + 3.4, hy + 1.4 * up + 0.8, 2.5, 1.9, K.muz); R(Math.round(hx + 5), Math.round(hy + 1.2 * up), 2, 1, K.nose);
+      if (up > -0.8) px(Math.round(hx + 1.5), Math.round(hy - 1 + up), '#0e0b0a'); R(Math.round(hx - 2), Math.round(hy - 3 * Math.abs(up) - 0.6), 2, 1, K.headT);
+    }
+    const ay = y - 4.6 * up + out * 0.8; if (q < 0.8) { arm(31, y - 2.5 * up, 28, ay, K); if (q < 0.45) arm(29, y - 2 * up, 25, ay + 0.8, K); }   // las manos, de la panza al costado
+  }, K.rim);
+  return { img, ax: 25, ay: y };
+}
+// En qué postura la dibujamos la última vez, y desde cuándo se está dando vuelta: { down, at, a }.
+const TURNS = new WeakMap(), ROLL_MS = 650;
+function rollOf(c, down, ms) {
+  let T = TURNS.get(c); if (!T || ms < T.seen || ms - T.seen > 1500) { TURNS.set(c, T = { down, at: -1e9, a: 0, seen: ms }); } T.seen = ms;
+  const dx = c.rx - (T.x ?? c.rx), dy = c.ry - (T.y ?? c.ry); if (dx * dx + dy * dy > 1e-5) T.a = Math.atan2(dy, dx); T.x = c.rx; T.y = c.ry;   // para dónde venía nadando
+  const long = ROLL_MS * (c.s === 'flee' ? 0.5 : 1);
+  if (T.down !== down) { const v = Math.max(0, 1 - (ms - T.at) / long); T.down = down; T.at = ms - v * long; }   // si cambia de idea a mitad de camino, vuelve desde donde iba
+  const f = (ms - T.at) / long; if (f >= 1) return null; const u = f * f * (3 - 2 * f); return { u: down ? u : 1 - u, a: down ? 0 : T.a };
+}
 function walking(c, s, t) {
   const K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD, p = s.dist * 32 / 8, w = s.v > 0.02 ? Math.sin(p * Math.PI * 2) : 0, h = Math.round(w * 3) / 3, shut = blink(s, t, 2, 6), W = 48, H = 28, G = 25;
   const img = bake(s, [h, shut, K === KID].join('l'), W, H, () => {
@@ -100,6 +128,14 @@ export function drawSeaOtter(ctx, c, grid, x, gy, y, S, t, timeMs, RIG, picked) 
   const lake = !c.aloft && c.s === 'land' && !!grid.lakeWet?.[Math.floor(c.y) * grid.w + Math.floor(c.x)], wetHere = !c.aloft && (c.s !== 'land' || lake), k = c.young ? 0.42 + 0.58 * (c.sz ?? 1) : 1, s2 = S * k, face = c.face ?? 1;
   if (c.s === 'belly' && c.mom && !c.mom.gone) return;                    // la dibuja la madre
   if (!wetHere) { const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); if (!c.aloft) ctx.globalAlpha = 0.2, ctx.fillStyle = '#000', ctx.beginPath(), ctx.ellipse(x, gy, 13 * s2, 2 * s2, 0, 0, 6.283), ctx.fill(), ctx.globalAlpha = 1; putRig(ctx, r, x, y, s2, face); return; }
+  const turn = c.aloft || c.s === 'land' ? null : rollOf(c, prone(c) || c.s === 'dive' || c.s === 'flee', timeMs);
+  if (turn) {                                                             // dándose vuelta: rueda sobre su largo; al volver panza arriba, sale del rumbo que traía
+    let a = turn.a; if (Math.cos(a) * face < 0) a = Math.PI - a; a = Math.max(-1.35, Math.min(1.35, Math.atan2(Math.sin(a), Math.abs(Math.cos(a)))));
+    RIG.roll = turn.u; const s3 = s2 * (1 - 0.1 * turn.u), r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); RIG.roll = null; const P = Math.max(1, Math.round(S)), cut = Math.round((r.img.height - r.ay - 1) * (1 - turn.u)), tilt = a * turn.u;   // va quedando toda a la vista, como se la ve desde arriba
+    if (cut && Math.abs(tilt) < 0.2) putSunk(ctx, r, x, gy, s3, face, cut); ctx.globalAlpha = 1 - 0.12 * turn.u; putRig(ctx, r, x, gy, s3, face, cut, tilt); ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(236,248,255,0.8)'; for (let i = 0; i < 12; i++) { const g = i / 12 * 6.283, d = 1 + Math.sin(turn.u * Math.PI) * 0.25 + (i % 3) * 0.05; ctx.fillRect(Math.round(x + Math.cos(g) * 17 * d * s2), Math.round(gy + (1.5 + Math.sin(g) * 5 * d) * s2), (i % 2 ? 2 : 1) * P, P); }   // el agua que revuelve
+    return;
+  }
   if (prone(c)) {                                                         // de viaje, panza abajo: el lomo y la cabeza clara afuera, y la estela
     const K = c.young && (c.sz ?? 1) < 0.62 ? KID : OLD; drawOtter(ctx, { sw: c }, { x, y: gy, p: s2 / 1.1, ms: timeMs, rx: c.rx, ry: c.ry, U: t, pick: picked, color: K === KID ? K.back : '#7d4622', face: K.head, fat: 1.25, ill: c.vt?.ill, fps: RIG.fps }); return;
   }
