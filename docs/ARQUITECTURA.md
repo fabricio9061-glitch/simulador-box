@@ -483,7 +483,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **Quien marcha no sale de enviado ni a comerciar** (`volunteer`): con `Brain.march` y `Brain.envoy` a la vez, al subir al bote de guerra el recado lo tomaba como suyo y el juego se cortaba.
 - **Dónde queda cada bote:** `berthsTaken` (`umiak.js`) junta los lugares de la orilla con dueño: donde hay un bote y también adonde va a llegar o a volver uno que está en el mar. Todo el que elija una orilla pregunta con `berthFree`. Mirar solo dónde están ahora los botes dejaba al del enviado armado en el lugar de uno de guerra que todavía navegaba. En el agua se esquivan con `dodge` (`fishing.js`).
 - **Trampa:** «ya se vuelve» son tres pasos: preguntalo con `homing(M)` (`invaders.js`), no con `phase === 'back'`. Y al que está a bordo no se le borra la marcha: `Brain.canoe` sin `march` lo deja trabado en el mar.
-- **Quien juega** (`godWar` y `godPeace`): los botones de la ficha de los reinos y del Resumen (`data-dip="war:contra:de"`). `r.sent` hace que también marchen los que nunca atacan (elfos y aliens), y `village.callNow` que no esperen a mañana.
+- **Quien juega** (`godWar` y `godPeace`): los botones de la ficha de los reinos (`data-dip="war:contra:de"`). `r.sent` hace que también marchen los que nunca atacan (elfos y aliens), y `village.callNow` que no esperen a mañana.
 - **Prueba por mar:** `node herramientas/razas-mar.mjs raza1 raza2 CARPETA` (con `PAZ=1` firma la paz en pleno cruce).
 - **Prueba:** `node herramientas/razas-guerra.mjs nace|guerra|paz raza1 raza2 [raza3 aliada de la 2, o no] CARPETA`.
 
@@ -987,7 +987,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 3. Si es grande, `data/species.js`; si es chica, su archivo en `world/`, sumado a `world/critters.js`. La tortuga de tierra (v231, `world/tortoises.js`) es un buen ejemplo.
 4. Cuerpo en `render/` con `body.js`: adulto, cría, dormido, muerto (`dead.js`) y elegido.
 5. Mente, sed, crías, olor, fuego, inundación y restos: buscá otra especie parecida con `grep -rn "'turtle'" src` y revisá cada lugar donde aparece.
-6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`; un insecto, a `BUGS` de `render/bug-portraits.js`), grupo en `render/chart.js`, ficha.
+6. Botón en `ui/tools.js`, ícono (los grandes salen solos de su cuerpo; los chicos, sumándolos a `POSE` de `render/portrait.js`; un insecto, a `BUGS` de `render/bug-portraits.js`), grupo en `data/species-groups.js`, ficha.
 7. Simular un año en tres semillas: tiene que comer, criar y ser cazada.
 
 ### El cerdolí y las cruzas (v338)

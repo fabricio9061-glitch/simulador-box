@@ -1,9 +1,9 @@
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=688';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=688';
-import { mixed, regard } from './peoples.js?v=688';
+import { temperOf } from './society.js?v=689';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=689';
+import { mixed, regard } from './peoples.js?v=689';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -127,7 +127,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
   }
 }
 
-// El regalo que manda quien juega desde el Resumen. Declarar la guerra y hacer la paz: godWar y godPeace, en race-war.js.
+// El regalo que manda quien juega desde la ficha de los reinos. Declarar la guerra y hacer la paz: godWar y godPeace, en race-war.js.
 export function playerOrder(root, otherId, order, tick) {
   const b = allVillages(root).find(v => (v.id ?? 0) === otherId);
   if (!b || b === root) return null;
