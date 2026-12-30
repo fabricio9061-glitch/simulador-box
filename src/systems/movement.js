@@ -4,7 +4,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { stepOn, ROAD } from '../world/roads.js';
 import { burst } from '../core/fx.js';
 import { speedMul } from '../ai/vitality.js';
-import { spentPace } from '../world/spent.js?v=752';
+import { spentPace } from '../world/spent.js?v=753';
 import { lurch } from '../world/zombie.js';
 import { warmth } from '../ai/ethology.js';
 import { asWalker, asAnyone, grade, onWall, openWay, who } from '../world/height.js';
