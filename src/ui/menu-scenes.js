@@ -1,5 +1,5 @@
 // Los cuadritos de Vida en el menú de abajo: cada criatura sobre el paisaje donde vive, con borde oscuro y apoyada en el suelo (o al medio, si vuela o nada).
-// Es solo para el menú: en el mapa y en la ficha se ve como siempre. Todo a un punto por píxel, igual que los demás dibujos.
+// En la ficha, el mismo paisaje más ancho lo hace ui/card-scene.js; en el mapa se ve como siempre. Todo a un punto por píxel, igual que los demás dibujos.
 // Una criatura nueva va en PLACE; si no está, sale en el bosque.
 import { readPixels } from '../render/read-pixels.js?v=729';
 const S = 42;
@@ -9,9 +9,9 @@ const PLACE = {
   desert: 'viper lizard tortoise scorpion', night: 'bat alien dragon', sea: 'turtle fish piranha shark orca whale octopus urchin clam coral krill', lake: 'axolotl piranha nymph', shore: 'crab seaotter',
   pond: 'frog otter duck heron', sky: 'eagle swallow dragonfly', close: 'bee ant beetle butterfly caterpillar fly maggot hopper cricket spider worm anthill hive flowers',
 };
-const WHERE = {}; for (const k in PLACE) for (const id of PLACE[k].split(' ')) WHERE[id] = k;
+export const WHERE = {}; for (const k in PLACE) for (const id of PLACE[k].split(' ')) WHERE[id] = k;
 // cielo arriba, cielo abajo, lomas, suelo, suelo claro, suelo oscuro, línea del suelo
-const LOOK = {
+export const LOOK = {
   farm: ['#9fc6cf', '#c5dccb', '#7ea765', '#6f9a4c', '#8bb35f', '#55803d', 27], wood: ['#5f8a78', '#86aa84', '#3f6b4b', '#587f42', '#719a50', '#426535', 28],
   snow: ['#8fb2cf', '#bdd3e2', '#8aa6c0', '#d3e0ea', '#eef5f9', '#a9c0d3', 27], savanna: ['#e0b070', '#edcf92', '#b58c4c', '#c79f55', '#dcb86c', '#a37c3f', 27],
   jungle: ['#3f7560', '#5f9670', '#28543f', '#3f7040', '#58904c', '#2c5431', 29], desert: ['#a9cbd0', '#e2dcb6', '#cf9f63', '#d9b273', '#ebcb8f', '#b98d52', 26],
@@ -52,15 +52,17 @@ function backdrop(g, id) {
   px(0, 40, S, 2, dark);
 }
 const floats = id => ['sea', 'lake', 'sky'].includes(WHERE[id]) || /^(bat|butterfly|bee|fly|hive|sloth|spider)$/.test(id);
-const boxOf = img => {                                              // el dibujo sin el aire de alrededor
+const inside = img => {
   const w = img.naturalWidth, h = img.naturalHeight, c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-  const d = readPixels(g, w, h).data; let a = w, b = h, r = 0, s = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { a = Math.min(a, x); r = Math.max(r, x + 1); b = Math.min(b, y); s = Math.max(s, y + 1); }
-  return { x: a, y: b, w: r - a, h: s - b };
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return boxOf(c, readPixels(g, w, h).data);
 };
+export function boxOf({ width: w, height: h }, d) {                 // el dibujo sin el aire de alrededor
+  let a = w, b = h, r = 0, s = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { a = Math.min(a, x); r = Math.max(r, x + 1); b = Math.min(b, y); s = Math.max(s, y + 1); }
+  return { x: a, y: b, w: Math.max(0, r - a), h: Math.max(0, s - b) };
+}
 function paint(img, id) {
-  const [c, g] = mk(), b = boxOf(img), x = Math.round((S - b.w) / 2) - b.x, y = (floats(id) ? Math.round((S - b.h) / 2) : 38 - b.h) - b.y;
+  const [c, g] = mk(), b = inside(img), x = Math.round((S - b.w) / 2) - b.x, y = (floats(id) ? Math.round((S - b.h) / 2) : 38 - b.h) - b.y;
   backdrop(g, id);
   if (!floats(id)) { g.fillStyle = 'rgba(20,14,8,.28)'; g.fillRect(x + b.x + 2, y + b.y + b.h - 1, b.w - 4, 2); g.fillRect(x + b.x + 4, y + b.y + b.h + 1, b.w - 8, 1); }
   ring(g, shape(img, x, y, '#24170f')); g.drawImage(img, x, y);

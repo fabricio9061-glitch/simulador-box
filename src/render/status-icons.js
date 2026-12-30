@@ -87,6 +87,10 @@ const ART = {
   curioso: [520, ['..CCCy..', '.CCyyyy.', '.Cy..yyY', '......yY', '....yyY.', '...yyY..', '...yY...', '........', '...yY...', '...YY...'],
     ['........', '..CCCy..', '.CCyyyy.', '.Cy..yyY', '....yyY.', '...yyY..', '...yY...', '........', '...yY...', '...YY...']],
   aburrido: [420, ['...........', 'uut........', 'uts........', 'tss........'], ['...........', 'uut.uut....', 'uts.uts....', 'tss.tss....'], ['...........', 'uut.uut.uut', 'uts.uts.uts', 'tss.tss.tss']],
+  // El calor, el frío y la cría en camino (v730): el termómetro lleno con su sol, el copo y el biberón.
+  calor: [600, ['....uu......', '...u..u..Y..', '...u..u.YyY.', '...uv.u..Y..', '...uv.u.....', '...uv.u..Y..', '...uv.u.YyY.', '..u.vv.u.Y..', '..uvxvvu....', '..uvvvvu....', '...uvvu.....', '....uu......']],
+  frio: [600, ['.....r.....', '..r.rrr.r..', '...r.r.r...', '.r..rrr..r.', 'rrrrrurrrrr', '.r..rrr..r.', '...r.r.r...', '..r.rrr.r..', '.....r.....']],
+  cria: [600, ['....33....', '...3443...', '....33....', '..YYYYYY..', '...uuuu...', '..uuuuuu..', '..u3333u..', '..u3443u..', '..u3333u..', '..u3333u..', '...uuuu...']],
   z: [600, ['pppp', '..p.', '.p..', 'pppp']], Z: [600, ['pppppp', '....p.', '...p..', '..p...', '.p....', 'pppppp']],
 };
 
@@ -119,6 +123,6 @@ export function statesOf(sick, mood, tick) {
 const urls = new Map();
 export function stateURL(k) {
   if (!ART[k]) k = 'infeccion';
-  if (!urls.has(k)) { const c = document.createElement('canvas'), i = framesOf(k)[0]; c.width = c.height = 16; c.getContext('2d').drawImage(i, (16 - i.width) >> 1, (16 - i.height) >> 1); urls.set(k, c.toDataURL()); }
+  if (!urls.has(k)) { const c = document.createElement('canvas'), i = framesOf(k).at(k === 'aburrido' ? -1 : 0); c.width = c.height = 16; c.getContext('2d').drawImage(i, (16 - i.width) >> 1, (16 - i.height) >> 1); urls.set(k, c.toDataURL()); }
   return urls.get(k);
 }
