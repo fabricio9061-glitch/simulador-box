@@ -7,7 +7,6 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { remember } from '../ai/mind.js';
-import { BODY } from '../ai/fight.js';
 import { lifeStage } from '../entities/spawn.js';
 import { newAnthill, bindAnthill } from './insects.js';
 import { transfer, kill } from './colony-members.js';
@@ -17,6 +16,7 @@ import { residents } from './warren.js';
 import { insideDen } from './bear-den.js';
 import { hooks } from './mad.js';
 
+const BIG = 100;                                                          // desde cuánta vida se lo cuenta como grande (el oso): el techo lo lastima, no lo mata
 const MARK_DAYS = 5, count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const NAME = { rabbit: 'la madriguera', mouse: 'la cueva de los ratones', meerkat: 'la madriguera de las suricatas', fox: 'la zorrera', ratel: 'la madriguera del tejón', otter: 'la madriguera de las nutrias', aardvark: 'la madriguera del cerdo hormiguero' };
 
@@ -47,9 +47,12 @@ function caveIn(w, grid, by, o, bear, x, y, cause, kind, tick, rng) {
   const R = bear ? null : residents(w, o.id, tick), inside = new Set(bear ? insideDen(w, o.id) : [...R.inside, ...R.kits]);
   const home = bear ? [...w.query('Brain', 'Health')].filter(e => w.get(e, 'Brain').osera === o.id) : R.home; let dead = 0;
   for (const e of home) { const b = w.get(e, 'Brain'); if (!b) continue; if (bear) { b.osera = null; b.denPlan = null; } else { if (b.warren === o.id) b.warren = null; b.moveOut = null; } b.home = null; b.carry = null; remember(b, 'danger', o.x, o.y, tick, 1.5, kind); }
+  for (const e of home) {                                                 // el dueño que estaba en la boca, cavando o empujando la tierra: lo tiene encima, así que larga lo que hacía y se ocupa de eso
+    const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); if (!inside.has(e) && p && b && !b.asleep && !b.inside && Math.hypot(p.x - o.x - 0.5, p.y - o.y - 0.5) < 3.5) { b.job = null; b.nextThink = tick; hooks.struck?.(w, tick, e, by, 0.1); }
+  }
   for (const e of inside) {
     const b = w.get(e, 'Brain'), H = w.get(e, 'Health'), p = w.get(e, 'Position'); if (!b || !H || !p) continue;
-    const young = b.kit || b.cub || lifeStage(w, e) === 'young', big = (BODY[w.get(e, 'Species')?.id] ?? 5) > 5;
+    const young = b.kit || b.cub || lifeStage(w, e) === 'young', big = H.max > BIG;
     Object.assign(b, { inDen: false, burrow: null, den: null, kit: false, asleep: false, job: null, nextThink: tick }); if (bear) { b.cub = false; b.outOnce = true; }
     const s = way(grid, o, x, y, rng); if (rng() < (young ? 0.45 : big ? 0 : 0.25)) { H.hp = 0; H.cause = cause; dead++; continue; }
     if (s) { p.x = s[0]; p.y = s[1]; } if (w.has(e, 'Mover')) w.get(e, 'Mover').path = []; if (big && !young) { H.hp -= H.max * 0.15; H.cause = cause; } burst(p.x, p.y, 'soil', rng);

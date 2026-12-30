@@ -16,6 +16,7 @@ import { closeIn, spotFood, FEET } from '../reach.js';
 import { dangerAt } from '../mind.js';
 import { groupOf } from '../herd.js';
 import { tileOf } from '../senses.js';
+import { foeHitting } from '../struck.js?v=729';
 import { headHome, walkHome, homeOf, beside } from '../bedtime.js';
 import { memoOf, count } from '../ethology.js';
 import { goTo, pick } from './ethology-jobs.js';
@@ -52,7 +53,7 @@ export function birthJob(ctx, e, o) {
     if (scared || o.NestBuild > 0 && !w.get(e, 'Brain').farrow || !close && job !== 'Labor' && ((n.thirst ?? 1) < 0.2 || n.hunger < 0.15)) return null;   // primero toma agua
     return 'Labor';
   }
-  if (b.fresh != null) { if (scared || b.inDen || tick - b.fresh > 700) b.fresh = scared ? b.fresh : null; else return 'AfterBirth'; }
+  if (b.fresh != null) { const hit = scared || foeHitting(w, e, tick) != null; if (hit || b.inDen || tick - b.fresh > 700) b.fresh = hit ? b.fresh : null; else return 'AfterBirth'; }   // con uno encima, primero se ocupa de ése; después vuelve a sus recién nacidos
   if (b.asleep || scared || w.has(e, 'Sick') || b.job?.aboard || b.canoe != null) return null;
   const id = w.get(e, 'Species').id;
   if (id !== 'elephant' && id !== 'human') return null;
