@@ -710,6 +710,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return brain.march?.ship === brain.canoe ? 'March' : !aboard(ctx.w, e) ? 'Umiak' : brain.trade ? 'Caravan' : 'Envoy';   // ni del bote de cuero o del barco de carga
   if (brain.mad?.z) { brain.why = [['Zombie', 3]]; return 'Zombie'; }   // ya no decide nada (world/zombie.js)
+  if (brain.tox && ctx.tick < brain.tox.fit && !brain.inside && !brain.nb) { brain.why = [['Writhe', 3]]; return 'Writhe'; }   // le dio un ataque: el cuerpo no le responde (world/mutagen-sick.js)
   if (heeding(ctx, e)) { brain.why = [['Heed', 3]]; return 'Heed'; }   // un dios le dijo que vaya: va (world/whisper.js)
   const scores = options(ctx, e);
   const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)

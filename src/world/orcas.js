@@ -7,6 +7,7 @@
 //   nadan juntas y rápido hacia el hielo. La ola que levantan lo sacude y lo barre. Hacen falta unas cuatro olas para que salga bien, y muchas
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
+import { writheStep } from './mutagen-sick.js?v=670';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -81,7 +82,7 @@ export function orcaTick(w, grid, rng, list, tick, env) {
   if (!all.length) { env.cs.wash = null; return; }
   const pods = new Map(); for (const c of all) { if (!pods.has(c.pod)) pods.set(c.pod, []); pods.get(c.pod).push(c); }
   if (env.cs.wash) washTick(grid, rng, tick, env);
-  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { if (o.mad && frenzyStep(w, grid, rng, o, tick)) { breathe(o, lead, tick); continue; } if (o.whisp && heedStep(grid, rng, o, tick, (q, t) => arrivedAt(w, { c: q }, t, true))) { breathe(o, lead, tick); continue; } laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
+  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { if (o.tox && writheStep(o, tick)) { breathe(o, lead, tick); continue; } if (o.mad && frenzyStep(w, grid, rng, o, tick)) { breathe(o, lead, tick); continue; } if (o.whisp && heedStep(grid, rng, o, tick, (q, t) => arrivedAt(w, { c: q }, t, true))) { breathe(o, lead, tick); continue; } laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
   apart(grid, all);
 }
 // Nadan cerca, pero nunca una encima de la otra: la que quedó pegada se corre de costado, de a poco. (La cría sí va pegada a su madre.)

@@ -1,3 +1,4 @@
+import { toxHeal } from './mad.js';
 import { woundOf } from './bite-wound.js';
 import { hourOf } from '../core/calendar.js?v=670';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -109,7 +110,7 @@ function step(o, tick, grid) {
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
   thirst(o, tick, grid, eat);
   const dry = (o.vw ?? 1) < 0.03;
-  o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : woundOf(o, tick) ? 0 : 0.004 * illHeal(o.vt))));
+  o.vh = Math.max(0, Math.min(1, o.vh + (o.vf < 0.1 || dry ? -0.006 : woundOf(o, tick) || !toxHeal(o) ? 0 : 0.004 * illHeal(o.vt))));
   if (o.vh <= 0 && grid && !o.gone) {               // se murió de hambre (o de sed)
     if (o._H) o._H.cause = dry && o.vf >= 0.1 ? 'sed' : 'hambre'; else o.gone = true;   // las criaturas: su muerte la cierra critter-mind (como la de todo animal)
     if (dry && o.vf >= 0.1) { o.dried = true; grid.dried = grid.dried ?? {}; grid.dried[o.k] = (grid.dried[o.k] ?? 0) + 1; }

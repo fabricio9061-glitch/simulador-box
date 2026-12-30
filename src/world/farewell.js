@@ -33,7 +33,7 @@ const HOW = { 'nave nodriza': [0.9, 'se lo llevó la nave nodriza'], dragón: [0
   escorpión: [0.6, 'lo picó un escorpión'], picaduras: [0.5, 'lo mataron las picaduras'], caída: [0.6, 'se cayó de muy alto'], agotamiento: [0.35, 'murió de agotamiento'],
   ola: [0.7, 'murió en la gran ola'], guerra: [0.55, 'cayó en la guerra'], soldados: [0.55, 'cayó en la guerra'], rayo: [0.7, 'le cayó un rayo'], fuego: [0.6, 'murió en el fuego'], lava: [0.7, 'lo alcanzó la lava'], explosión: [0.7, 'murió en una explosión'], meteorito: [0.8, 'le cayó un meteorito'], terremoto: [0.6, 'murió en el terremoto'],
   enfermedad: [0.4, 'se lo llevó una enfermedad', 1], gripe: [0.4, 'se lo llevó la gripe', 1], infección: [0.4, 'se lo llevó una infección', 1], infeccion: [0.4, 'se lo llevó una infección', 1], radiación: [0.6, 'lo mató la radiación', 1],
-  peste: [0.7, 'se lo llevó la peste', 1], zombie: [0.85, 'se convirtió en zombie', 1],
+  mutágeno: [0.75, 'no aguantó el Mutágeno'], peste: [0.7, 'se lo llevó la peste', 1], zombie: [0.85, 'se convirtió en zombie', 1],
   hambre: [0.35, 'murió de hambre'], sed: [0.35, 'murió de sed'], frío: [0.35, 'murió de frío'], vejez: [0.05, 'murió de viejo'], edad: [0.05, 'murió de viejo'], ahogado: [0.45, 'se ahogó'], ahogada: [0.45, 'se ahogó'],
   ejecución: [0.75, 'lo mataron por orden de quien manda'], pelea: [0.5, 'murió después de una pelea'] };
 export const howText = (cause, fem) => { const t = HOW[cause]?.[1] ?? (/^una? .+ (que defendía a su cría|fuera de sí)$/.test(cause ?? '') ? `lo mató ${cause}` : 'murió'); return fem ? t.replace(/^lo /, 'la ').replace('se lo ', 'se la ').replace('viejo', 'vieja') : t; };

@@ -41,7 +41,7 @@ export function newBody(P) {
 // apoya, el cuerpo sube de ese lado para no cargarla: la cabeza cabecea si es una mano, la cadera se levanta si es una pata;
 // quieto, la tiene apenas apoyada en la punta), old 0..1 (el lomo se hunde, la cabeza baja, más lento), shiver 0..1 (tiembla
 // de fiebre o de frío), scratch (sentado, se rasca el cuello con la pata de atrás), pant (jadea de calor: respira rápido),
-// roll (se revuelca en el barro: echado, se mece y patalea).
+// roll (se revuelca en el barro: echado, se mece y patalea), fit (los segundos, si le dio un ataque: pedalea en el aire; el que lo da vuelta es writhe.js).
 const FAST = 6.5;
 export function stepBody(B, P, D, dt) {
   const real = dt;                                                      // el tiempo de verdad: con pocos cuadros por segundo, el ritmo se mide igual
@@ -150,7 +150,7 @@ export function stepBody(B, P, D, dt) {
   for (let it = 0; it < 3; it++) for (let i = 1; i <= n; i++) {
     const a = T[i - 1], b = T[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, k = (d - len) / d;
     if (i === 1) { b.x -= dx * k; b.y -= dy * k; } else { a.x += dx * k * 0.5; a.y += dy * k * 0.5; b.x -= dx * k * 0.5; b.y -= dy * k * 0.5; }
-    if (!D.wet && !D.perch && pose.legs !== 'hang') { const gy = g(b.x) - 0.5; if (b.y > gy) b.y = gy; }   // la cola no atraviesa el suelo: se apoya
+    if (!D.wet && !D.perch && !D.fit && pose.legs !== 'hang') { const gy = g(b.x) - 0.5; if (b.y > gy) b.y = gy; }   // la cola no atraviesa el suelo: se apoya
   }
   if (B.swish) B.swish *= Math.max(0, 1 - dt * 4);
   // ---- dónde pisa cada pie (y la pata, con cinemática inversa) ----
@@ -173,6 +173,7 @@ export function stepBody(B, P, D, dt) {
     else if (pose.legs === 'rear') { if (J.front) { fx = top[0] + (pose.hand?.[0] ?? 2.5) + (i % 2 ? 0.8 : 0); fy = top[1] + (pose.hand?.[1] ?? 1.5) + (i % 2 ? 1 : 0); } }   // en dos patas: las manos en el tronco o colgando
     else if (pose.legs === 'leap') { fx = top[0] + (J.front ? 4 : -5); fy = top[1] + (J.a + J.b) * 0.7; }   // en el aire: las manos adelante, las patas atrás
     if (D.roll) { fx += Math.sin(B.br * 1.6 + i * 2.1) * 1.5; fy = Math.min(fy, top[1] + (J.a + J.b) * 0.8 + Math.cos(B.br * 1.6 + i * 2.1) * 1.4); }   // en el barro: patalea panza arriba
+    if (D.fit) { const a = J.a + J.b + (J.c ?? 0); fx = top[0] + Math.sin(D.fit * 11 + i * 2.1) * a * 0.42; fy = top[1] + a * (0.74 + 0.2 * Math.cos(D.fit * 9 + i * 1.3)); }   // le dio un ataque: las patas se le mueven solas (writhe.js)
     if (D.scratch && i === 1 && !P.legs[i].front) { fx = shX - 1.5 + Math.sin(B.br * 9) * 0.9; fy = shY + 2 + Math.cos(B.br * 9) * 0.6; }   // se rasca: la pata de atrás al cuello, a sacudones
     const rc = reach?.[i]; L.hand = rc?.[2] ?? null;                      // con un tercer número, la palma apunta hacia ese ángulo (un zarpazo)
     if (rc) { fx = rc[0]; fy = rc[1]; }                                  // la mano va a algo (la boca, la cabeza, el suelo adelante)
