@@ -1,5 +1,5 @@
 // Días de juego seguidos en una isla con barcos de verdad, sin armar ningún viaje: node herramientas/dias-mar.mjs [semilla] [días] [carpeta]
-// Pone un pueblo de gente con puerto, el de la isla de hielo, uno de orcos y uno de enanos, y mira cada diez pasos si dos barcos quedan encimados, si alguno no avanza
+// Pone un pueblo de gente con puerto, el de la isla de hielo, uno de orcos y uno de enanos, y mira cada diez pasos si dos barcos quedan encimados (también uno en el agua con otro subido a la playa), si alguno no avanza
 // con el rumbo puesto, y si alguien queda a bordo de un bote que ya no está. Cuenta los viajes y saca dos capturas por día.
 import http from 'node:http'; import path from 'node:path'; import fs from 'node:fs'; import { createRequire } from 'node:module';
 const [semilla = '2026', dias = '3', carpeta = '/tmp/dias-mar'] = process.argv.slice(2), RAIZ = process.cwd(); fs.mkdirSync(carpeta, { recursive: true });
@@ -19,8 +19,8 @@ for (const f of ['pueblo-de-hielo.js', 'puerto.js']) console.log(f, JSON.stringi
 await pag.evaluate(async () => {                                              // y dos de pesca en el mismo muelle
   const F = await import(performance.getEntriesByType('resource').map(r => r.name).find(r => r.includes('/world/fishing.js'))), v = __towns().find(t => t.port != null); if (v) for (const k of ['raft', 'boat']) F.makeBoat(__sb.world, __sb.grid, v.port, k);
   const w = __sb.world; window.V = { enc: [], quieto: [], huerf: [], visto: {}, pos: new Map() };
-  window.mira = n => { for (let i = 0; i < n; i += 10) { __sb.simulate(10); const t = __sb.clock.tick, B = [...w.query('Boat', 'Position')].filter(b => !w.get(b, 'Boat').ashore).map(b => [b, w.get(b, 'Boat'), w.get(b, 'Position')]);
-    for (let a = 0; a < B.length; a++) for (let c = a + 1; c < B.length; c++) if (Math.abs(B[a][2].x - B[c][2].x) < 1.4 && Math.abs(B[a][2].y - B[c][2].y) < 0.5) V.enc.push([t, B[a][0], B[a][1].kind, B[c][0], B[c][1].kind, B[a][2].x | 0, B[a][2].y | 0]);
+  window.mira = n => { for (let i = 0; i < n; i += 10) { __sb.simulate(10); const t = __sb.clock.tick, B = [...w.query('Boat', 'Position')].map(b => [b, w.get(b, 'Boat'), w.get(b, 'Position')]);
+    for (let a = 0; a < B.length; a++) for (let c = a + 1; c < B.length; c++) if (Math.abs(B[a][2].x - B[c][2].x) < (B[a][1].kind === 'cargo' || B[c][1].kind === 'cargo' ? 2.2 : 1.4) && Math.abs(B[a][2].y - B[c][2].y) < 0.5) V.enc.push([t, B[a][0], B[a][1].kind, B[c][0], B[c][1].kind, B[a][2].x | 0, B[a][2].y | 0]);
     for (const [b, o, p] of B) { const q = V.pos.get(b), k = `${p.x.toFixed(2)},${p.y.toFixed(2)}`; if (!q || q.k !== k || !o.path.length) V.pos.set(b, { k, t }); else if (t - q.t === 400) V.quieto.push([t, b, o.kind, k, o.path.length]); if (o.moving || o.path.length) V.visto[`${o.war ? 'guerra ' : ''}${o.kind}`] = (V.visto[`${o.war ? 'guerra ' : ''}${o.kind}`] ?? 0) + 1; }
     for (const e of w.query('Person', 'Brain')) { const c = w.get(e, 'Brain').canoe; if (c != null && !w.has(c, 'Boat')) V.huerf.push([t, e, c, w.get(e, 'Brain').label]); } } };
 });
