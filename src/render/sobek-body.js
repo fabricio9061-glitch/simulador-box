@@ -3,9 +3,9 @@
 // las placas del lomo hechas espolones de hueso, en dos hileras que se juntan en la cola; y el pantano que le creció encima, musgo, juncos y totoras. Hundido, eso es lo único
 // que se le ve, con los ojos: parece una isla. Dibujo propio.
 // Las medidas son las de un animal común y se agrandan con el tamaño (SPECIES.scale). Los píxeles miden lo mismo que en todos los demás.
-import { R, px, tri } from './rig-kit.js?v=707';
-import { flesh, limb, voval } from './flesh.js?v=707';
-import { mix, shade, rot } from './body.js?v=707';
+import { R, px, tri } from './rig-kit.js?v=711';
+import { flesh, limb, voval } from './flesh.js?v=711';
+import { mix, shade, rot } from './body.js?v=711';
 
 const TAIL = { rest: [2.9, 2.84, 2.86, 2.95, 3.05, 3.12, 3.14, 3.18, 3.24], run: [3.0, 3.05, 3.14, 3.2, 3.2, 3.14, 3.1, 3.05, 3.0], up: [3.05, 3.12, 3.25, 3.36, 3.42, 3.4, 3.34, 3.26, 3.2], swim: [3.14, 3.14, 3.12, 3.1, 3.1, 3.12, 3.14, 3.14, 3.14], lie: [2.95, 3.02, 3.1, 3.14, 3.16, 3.2, 3.24, 3.24, 3.24] };
 const K = P => (P.k ?? 1) ** 2;

@@ -2,7 +2,7 @@
 // · how 'lay': cruzada, boca arriba, con las rodillas dobladas sobre el brazo y una mano colgando. Así se lleva a un herido.
 // · how 'hug': a upa, derecho contra el pecho y con las piernas colgando. Así se alza a un chico.
 // Las piezas (telas, cabezas, manos) son las de rig-human.js, que las presta al armar. H: { look, sex, young, old, seed, how, awake, key }.
-import { R } from './rig-kit.js?v=707';
+import { R } from './rig-kit.js?v=711';
 
 export function heldBody({ pal, styleOf, face, taper, hand, armTo }) {
   const legsOf = o => (o.look?.race === 'dwarf' ? 4 : o.look?.race === 'orc' || o.look?.race === 'elf' ? 7 : 6);
