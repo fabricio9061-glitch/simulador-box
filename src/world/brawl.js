@@ -5,16 +5,16 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
-import { forceOf } from './mettle.js?v=721';
+import { forceOf } from './mettle.js?v=722';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=721';
-import { force } from './claims.js?v=721';
-import { struckBy } from './invaders.js?v=721';
+import { temperOf } from './society.js?v=722';
+import { force } from './claims.js?v=722';
+import { struckBy } from './invaders.js?v=722';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
 
@@ -137,6 +137,7 @@ export function blow(w, e, o, tick, k, floor = 0.3) {
   const h = w.get(o, 'Health'), was = h.hp;
   h.hp = Math.min(h.hp, Math.max(h.max * floor, h.hp - h.max * k * forceOf(w, e))); h.cause = 'pelea';
   w.add(o, 'Bruise', { until: tick + BRUISE, by: e, at: tick }); struckBy(w, e, o, tick);
+  const b = w.get(o, 'Brain'); if (b?.asleep && !b.inside) { b.asleep = false; b.nextThink = tick; }   // nadie sigue durmiendo mientras le pegan; no se vuelve a acostar enseguida (ai/bedtime.js)
   return (was - h.hp) / h.max;
 }
 // Alguien fuera de sí le pega a otro (Breakdown): queda anotado para que lo vayan a agarrar.
