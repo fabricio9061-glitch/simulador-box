@@ -5,6 +5,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
 import { illHeal } from './sick-ways.js';
+import { changing } from './tadpoles.js';
 import { thrift } from './cold-blood.js?v=744';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
@@ -79,7 +80,7 @@ const MODES = {
   jaguar: o => [false, o.s === 'rest'],
   caiman: o => [false, o.s === 'bask' || o.s === 'nest' || o.s === 'eat' || (o.s === 'float' && o.want !== 'Explore')],
   pfish: o => [o.s === 'eat' && o.ate == null, o.s === 'rest' || o.s === 'fan'],   // el que cuida su nido casi no se mueve: descansa ahí
-  tadpole: o => [o.s === 'graze', o.s !== 'flee'],
+  tadpole: o => [o.s === 'graze', o.s !== 'flee' && o.s !== 'nab'],
 };
 // Sed: cuántos días aguanta sin tomar agua. Las que viven en el agua o en la orilla la tienen siempre a mano (AQUA);
 // los bichos toman el rocío de la mañana y el jugo de lo que comen; el resto va a buscarla (drinking.js).
@@ -100,7 +101,7 @@ const BUGS = new Set(['bee', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'a
 const BURN = { camazotz: 0.0011, dragon: 0.00042, seal: 0.0006, seaotter: 0.0012, kraken: 0.0007, axolotl: 0.0005, octopus: 0.001, urchin: 0.0005, coral: 0.0009, clam: 0.0005, penguin: 0.0009, polar: 0.0005, parrot: 0.001, toucan: 0.0012, sloth: 0.0004, heron: 0.0008, tortoise: 0.0007, maggot: 0.012, beetle: 0.0012, dragonfly: 0.002, nymph: 0.0011, isoca: 0.0038, worm: 0.0016, torito: 0.0012, fly: 0.0015, mosquito: 0.0012, wriggler: 0.012, spider: 0.00045, owl: 0.001, bat: 0.002, duck: 0.0022, frog: 0.0007, eagle: 0.0009, vulture: 0.0005, shark: 0.0007, orca: 0.0004, swallow: 0.0015, anteater: 0.001, scorpion: 0.00016, chameleon: 0.0006, lizard: 0.0011, hedgehog: 0.0013, mole: 0.0016, crab: 0.0006, turtle: 0.0005, monkey: 0.0011, jaguar: 0.0008, caiman: 0.0004, pfish: 0.0008, tadpole: 0.001, whale: 0.0028, krill: 0.0008 };
 // La rana es de sangre fría: con la panza floja su cuerpo se pone a ahorrar, y quieta gasta menos. Las de verdad aguantan semanas sin comer.
 const frogThrift = o => ((o.vf ?? 1) < 0.45 ? 0.4 : 1) * (o.s === 'sit' || o.s === 'under' ? 0.85 : 1);
-const SLOW = { frog: frogThrift, hedgehog: o => (o.slow ? 0.15 : o.s === 'den' ? 0.6 : 1), axolotl: o => ((o.vf ?? 1) < 0.4 ? 0.5 : 1) * (o.cam ? 0.7 : 1) * (o.young ? 3 : 1), octopus: o => (o.s === 'brood' ? 0.3 : o.young ? 0.6 : 1), coral: o => (o.s === 'drift' ? 3 : 1), chameleon: thrift, lizard: o => thrift(o) * (o.slow ? 0.35 : 1), tortoise: thrift, turtle: thrift, caiman: thrift, spider: o => (o.s === 'ball' ? 1.8 : o.guard || (o.sex === 'M' && (o.g ?? 1) >= 1) ? 0.4 : 1), maggot: o => (o.s === 'pupa' ? 0 : 1), wriggler: o => (o.s === 'pupa' ? 0 : 1), mosquito: o => (o.s === 'rest' ? 0.4 : 1), fly: o => (o.s === 'rest' ? 0.6 : 1), beetle: o => (o.s === 'pupa' ? 0 : (o.young ? 2.5 : 1) * (o.s === 'under' ? 0.25 : o.s === 'fly' ? 1.5 : 1)), nymph: o => (o.g >= 1 ? 0.2 : 1), worm: o => (o.s === 'egg' ? 0 : o.s === 'deep' ? 0.2 : 1), isoca: o => (o.s === 'egg' || o.s === 'pupa' ? 0 : 1), torito: o => (o.s === 'wait' ? 0.05 : o.s === 'under' ? 0.4 : 1), dragonfly: o => (o.s === 'rest' || o.s === 'dry' ? 0.3 : 1), bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : o.sp === 8 || o.sp === 9 ? 0.5 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
+const SLOW = { frog: frogThrift, tadpole: o => (changing(o) ? 0.3 : 1.6), hedgehog: o => (o.slow ? 0.15 : o.s === 'den' ? 0.6 : 1), axolotl: o => ((o.vf ?? 1) < 0.4 ? 0.5 : 1) * (o.cam ? 0.7 : 1) * (o.young ? 3 : 1), octopus: o => (o.s === 'brood' ? 0.3 : o.young ? 0.6 : 1), coral: o => (o.s === 'drift' ? 3 : 1), chameleon: thrift, lizard: o => thrift(o) * (o.slow ? 0.35 : 1), tortoise: thrift, turtle: thrift, caiman: thrift, spider: o => (o.s === 'ball' ? 1.8 : o.guard || (o.sex === 'M' && (o.g ?? 1) >= 1) ? 0.4 : 1), maggot: o => (o.s === 'pupa' ? 0 : 1), wriggler: o => (o.s === 'pupa' ? 0 : 1), mosquito: o => (o.s === 'rest' ? 0.4 : 1), fly: o => (o.s === 'rest' ? 0.6 : 1), beetle: o => (o.s === 'pupa' ? 0 : (o.young ? 2.5 : 1) * (o.s === 'under' ? 0.25 : o.s === 'fly' ? 1.5 : 1)), nymph: o => (o.g >= 1 ? 0.2 : 1), worm: o => (o.s === 'egg' ? 0 : o.s === 'deep' ? 0.2 : 1), isoca: o => (o.s === 'egg' || o.s === 'pupa' ? 0 : 1), torito: o => (o.s === 'wait' ? 0.05 : o.s === 'under' ? 0.4 : 1), dragonfly: o => (o.s === 'rest' || o.s === 'dry' ? 0.3 : 1), bat: o => (o.s === 'roost' ? 0.2 : 1), whale: o => (o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' ? 0.5 : 1) * (o.young ? 0.6 : 1), pfish: o => (o.sp === 1 ? 0.6 : o.sp === 8 || o.sp === 9 ? 0.5 : 1) * ((o.sz ?? 1) >= 0.75 ? 0.75 : 1) };   // la trucha caza al acecho: gasta poco; el pez grande tiene reservas
 
 function step(o, tick, grid) {
   const mode = MODES[o.k];

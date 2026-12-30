@@ -308,6 +308,7 @@ import { drawSun } from './render/sun.js?v=744';
 import { startWave } from './world/wave.js';
 import { waveTick } from './world/wave-hits.js';
 import { waveMinds, waveThought } from './world/wave-mind.js';
+import { changing, tadFood, tadStage } from './world/tadpoles.js';
 import { callShip, shipAt, shipGone, shipHit, shipInfo, shipTick } from './world/mothership.js?v=744';
 import { jump } from './world/ship-crew.js?v=744';
 import { WRECK_DAYS, rot as rotWrecks, wreckAge, wreckAt } from './world/ship-harm.js?v=744';
@@ -1578,7 +1579,7 @@ function stageNow() {
   const i = Math.floor(p.y) * grid.w + Math.floor(p.x), lk = lakeAt(grid, i), wet = lk && (lk.sea || grid.lakeWet[i]), bio = BIOMES[grid.map?.bio[i] ?? map.bio[i]]?.id;
   let look = boat || t?.k === 'puente' || t?.k === 'berg' ? 'bay' : landOf(wet && !lk.sea ? 'lake' : bio, id, selected != null && world.has(selected, 'Structure') || world.has(selected, 'Person') || world.has(selected, 'Livestock'));
   if (look === 'sea' && lk && !lk.sea) look = 'lake'; else if (look === 'lake' && lk?.sea) look = 'sea';
-  return { who, look, float: floatsIn(look, id) };
+  return { who, look, float: floatsIn(look, id) || (o?.k === 'tadpole' && !changing(o)) };
 }
 const townNote = e => { const v = villageById(village, world.get(e, 'Home')?.village ?? 0), rank = world.get(e, 'Leader').rank; return rank === 'king' ? ` del ${realmName(v)}` : rank === 'gov' ? ` de ${factionOf(v).name}` : ''; };
 // Qué piensa del rey quien vive en un pueblo descontento.
@@ -3323,7 +3324,7 @@ const denParts = (c, F, what = ['animal', 'animales']) => ({ title: c.title, act
 // Las necesidades de una criatura que todavía no tiene mente propia (recién aparecida).
 const vitalTiles = o => vitalsOf(o, clock.tick) && livingTiles([LIFE.hp(o.vh, m => m), LIFE.food(o.vf, m => m), LIFE.nrg(o.ve, m => m), LIFE.water(o.vw ?? 1, m => m)]);
 const termitePics = new Map(), termitePic = a => { const v = termiteLook(a); if (!termitePics.has(v)) termitePics.set(v, termiteFrame(v).toDataURL()); return termitePics.get(v); };
-const critterPic = k => { const id = { pfish: 'fish', tadpole: 'frog' }[k] ?? k; return lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? null; };
+const critterPic = k => { const id = { pfish: 'fish' }[k] ?? k; return lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? null; };
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
 // Lo que le dejó la radiación (world/mutants.js): una sección más de la ficha.
 const radSec = (mut, scar, fem) => { const t = radText(mut, scar, fem); return t ? sec('rad', 'Radiación', split(t)[0], rows(stateURL('radiacion'), t), stateURL('radiacion')) : null; };
@@ -3376,7 +3377,7 @@ function thingCard(t) {
       thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick), more: itchRow(o.kr?.morph ? null : o.kr) + voiceRows({ c: o }) }),
       backSec(o, fem), luckSec(o), radSec(o.mut, o.scar, fem),
       rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
-      foodSec(o, idOf(o)),
+      o.k === 'tadpole' && tadFood(o) ? sec('come', 'Qué come', ...tadFood(o).map((t, i) => i ? rows('algae', t) : t), cardIcon('algae')) : foodSec(o, idOf(o)),
       homeSec(o.k, o, o),
       sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows(driftText(o, fem))),
       FIXED.has(o.k) ? null : mettleSec(o, fem),
@@ -3393,7 +3394,7 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
-    const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k, o.k === 'stranded' ? null : illOf(o));
+    const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? `tadpole${tadStage(o)}` : o.k === 'stranded' ? o.what : o.k, o.k === 'stranded' ? null : illOf(o));
     const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'octopus' ? 'pulpito' : o.k === 'axolotl' ? 'ajolotito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
     if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
