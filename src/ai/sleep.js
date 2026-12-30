@@ -1,4 +1,4 @@
-// Tres cuentas aparte, que antes eran una sola (v753):
+// Tres cuentas aparte, que antes eran una sola (v754):
 // · la energía (Needs.energy; ve en los chicos): lo cansado que tiene el cuerpo. La gasta caminar, trabajar y correr; vuelve echándose un rato, sin dormir.
 // · el sueño (Needs.sleep; vs en los chicos): 1 es despejado, 0 muerto de sueño. Lo gasta estar despierto y solo vuelve durmiendo.
 // · el aliento (Needs.wind): lo que puede correr de un tirón. Se va en segundos y vuelve en un rato. Sin aliento (Needs.puff) trota.
@@ -31,7 +31,7 @@ export function sleepStep(v, id, asleep, young, ticks = 1) {
 export const sleeps = (asleep, v, own, nap = NAP) => v < (asleep ? own ? RESTED : UP : own ? BED : nap);
 // Lo mismo, para una tarea que lo tiene quieto en su lugar (el nido, la madriguera): duerme si tiene sueño y si no, espera despierto.
 export const dozes = (b, n, low = BED) => (n.sleep ?? 1) < (b.asleep ? RESTED : low);
-// La partida guardada antes de la v753 no traía el sueño: el que le tocaría a esta hora.
+// La partida guardada antes de la v754 no traía el sueño: el que le tocaría a esta hora.
 export const dueSleep = (h, own) => { const since = own ? h < 12 ? h + 4 : h - 20 : h - 6; return own ? Math.min(1, 0.35 + 0.08 * Math.max(0, since)) : 1 - 0.045 * Math.max(0, Math.min(14, since)); };
 
 // El aliento, un paso. Los mutantes y gigantes aguantan mucho.
