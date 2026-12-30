@@ -34,7 +34,7 @@ export function upTo(ctx, e, who) {
   const path = [[tx, ty]]; path.spot = [x, y]; m.path = path; m.run = false; return true;
 }
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
-const DANGER = ['Flee', 'FleeFire', 'Retreat', 'Hide', 'TakeCover', 'Stand', 'Defend', 'Repel', 'Succor', 'Evacuate', 'TreeHide', 'Flash', 'Rescue', 'Extinguish', 'Brawl'];
+const DANGER = ['Flee', 'FleeFire', 'Retreat', 'Hide', 'TakeCover', 'Stand', 'Defend', 'Repel', 'Succor', 'Evacuate', 'TreeHide', 'Flash', 'Rescue', 'Unbind', 'Extinguish', 'Brawl'];
 const scared = o => DANGER.some(k => o[k] > 0);
 const needy = (w, e, k = 0.25) => { const n = w.get(e, 'Needs'); return n.hunger < k || (n.thirst ?? 1) < k; };
 const away = b => b.march || b.trade || b.envoy || b.canoe != null || b.over != null || b.job?.aboard;
