@@ -2,13 +2,13 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { tr } from '../core/lang.js?v=743';
-import { TILE } from './terrain-render.js?v=743';
-import { cada } from '../data/snake-kinds.js?v=743';
+import { tr } from '../core/lang.js?v=744';
+import { TILE } from './terrain-render.js?v=744';
+import { cada } from '../data/snake-kinds.js?v=744';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=743';
+import { mindIcon } from './mind-icons.js?v=744';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
@@ -60,8 +60,9 @@ export const setWind = wd => { WIND = wd; };
 
 // Qué ícono y qué cartel lleva cada recuerdo de comida: según lo que comió ahí (o lo que suele comer su especie).
 const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió bayas acá'], miel: ['honey', 'Miel acá'], campo: ['wheat', 'Comió del campo acá'],
-  hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'], huevos: ['meat', 'Comió huevos acá'], alevines: ['fish', 'Comió alevines acá'],
-  'carroña': ['meat', 'Comió carroña acá'], escondite: ['meat', 'Escondió su presa acá'], despensa: ['wheat', 'Su despensa'] };
+  hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'], huevos: ['egg', 'Comió huevos acá'], alevines: ['fish', 'Comió alevines acá'],
+  ramitas: ['twig', 'Comió ramitas acá'], peces: ['fish', 'Pescó acá'], termitas: ['bug', 'Comió termitas acá'],   // (lo que come el alce no se caza)
+  'carroña': ['carrion', 'Comió carroña acá'], escondite: ['meat', 'Escondió su presa acá'], despensa: ['wheat', 'Su despensa'] };
 const BUG = new Set(['bee', 'butterfly', 'ant', 'termite', 'fly', 'maggot', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm', 'cricket', 'caterpillar', 'hopper', 'spider', 'firefly', 'mosquito', 'beetle']);
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
 // (un pez: lo que pescó un pato, una garza, un cocodrilo...)
@@ -104,7 +105,7 @@ function paint(ctx, cam, x, y, mem, tick, sight, ang, fov, hear, focus) {
     const mx = cam.x + (mm.x + 0.5) * S, my = cam.y + (mm.y + 0.5) * S;
     ctx.setLineDash([u * 2, u * 2]); ctx.strokeStyle = `rgba(${col},${0.1 + 0.18 * s})`;
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(mx, my); ctx.stroke();
-    const [icon, text] = kind === 'danger' ? ['danger', mm.k === 'fuego' ? 'Peligro: fuego' : `Peligro${who(mm.k)}`] : kind === 'food' ? foodLook(mm.k) : kind === 'smell' ? ['nose', smellLook(mm)] : ['water', 'Tomó agua acá'];
+    const [icon, text] = kind === 'danger' ? [mm.k === 'fuego' ? 'fire' : 'danger', mm.k === 'fuego' ? 'Peligro: fuego' : `Peligro${who(mm.k)}`] : kind === 'food' ? foodLook(mm.k) : kind === 'smell' ? [mm.s === 'smoke' || mm.k === 'fuego' ? 'smoke' : mm.s === 'carr' || mm.k === 'carroña' ? 'carrion' : 'nose', smellLook(mm)] : ['water', 'Tomó agua acá'];
     pins.push({ x: mx, y: my, icon, text, col, a: 0.72 + 0.28 * s });   // el cartel siempre se lee; lo viejo se nota en la línea
   }
   ctx.setLineDash([]);
@@ -157,37 +158,38 @@ export function drawMindPins(ctx, cam, done = true) {
 const nameOf = k => SPECIES[k]?.name.toLowerCase() ?? OTHER[k] ?? (k === 'human' ? 'aldeano' : k);
 const who = k => (k ? `: ${nameOf(k)}` : '');
 
-// Cartelitos: un globo suave (el verde oscuro de los paneles, sin borde negro) con el ícono pixel art y el texto,
-// y una puntita que baja hasta el lugar, donde queda un punto de luz del color del recuerdo.
+// Cartelitos de madera (v744), chicos: el marco de tabla de los menús en 1 px, adentro oscuro, el dibujo a un punto por píxel y el texto.
+// Una puntita baja hasta el lugar, donde queda un punto de luz del color del recuerdo. Los de «hasta acá» van sin puntita.
+const ICON = 16, HIGH = 22;
+// El material sale de los mismos colores que toda la pantalla (:root de index.html): si cambia allá, cambia acá.
+let LOOK = null;
+const look = () => LOOK ??= (c => ({ dark: c('--w1'), edge: c('--w5'), inside: c('--glass'), ink: c('--ink') }))(k => getComputedStyle(document.documentElement).getPropertyValue(k).trim());
 function drawPins(ctx, pins, px) {
-  const fs = Math.max(11, Math.min(13, px * 3 + 1)), ic = 9 * px, pad = Math.max(3, px + 1);
-  ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.imageSmoothingEnabled = false;
-  const placed = [];
+  const placed = [], tail = 4, { dark, edge: rim, inside, ink } = look();
   for (const p of pins) {
-    const text = tr(p.text);
-    const icS = p.flat ? ic * 0.78 | 0 : ic;
-    const w = Math.round(pad + icS + pad * 0.8 + ctx.measureText(text).width + pad * 1.4), h = Math.round(Math.max(icS, fs) + pad * 1.4);
-    const tail = p.flat ? 0 : Math.max(4, px * 2);
-    let bx = Math.round(p.x - w / 2), by = Math.round(p.y - (p.flat ? h / 2 : tail + h + px));
+    const text = tr(p.text), w = Math.round(ICON + 13 + ctx.measureText(text).width), h = HIGH, dot = Math.min(3, px);
+    const bx = Math.round(p.x - w / 2); let by = Math.round(p.y - (p.flat ? h / 2 : tail + h + dot + 1));
     while (placed.some(q => bx < q[0] + q[2] + 2 && bx + w + 2 > q[0] && by < q[1] + q[3] + 2 && by + h + 2 > q[1])) by -= h + 3;   // si se pisan, el siguiente sube
     placed.push([bx, by, w, h]);
+    p.at = [text, bx, by, w, h, p.big ? `rgb(${p.col})` : rim];          // lo que lo tiene en vilo lleva el marco de su color
     ctx.globalAlpha = p.a;
     if (!p.flat) {                                                        // el lugar: punto de luz con un halo
-      ctx.fillStyle = `rgba(${p.col},0.28)`; ctx.beginPath(); ctx.arc(p.x, p.y, px * 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = `rgb(${p.col})`; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, px * 0.9), 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(22,32,27,0.86)';                              // la puntita (y un tallo si el cartel tuvo que subir)
-      const tx = Math.round(p.x), ty = by + h, y0 = p.y - px - tail;
-      if (y0 > ty) ctx.fillRect(tx - 1, ty - 1, 2, y0 - ty + 2);
-      ctx.beginPath(); ctx.moveTo(tx - tail, y0 - 0.5); ctx.lineTo(tx + tail, y0 - 0.5); ctx.lineTo(tx, p.y - px); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(${p.col},0.28)`; ctx.beginPath(); ctx.arc(p.x, p.y, dot * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgb(${p.col})`; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, dot * 0.8), 0, Math.PI * 2); ctx.fill();
+      const tx = Math.round(p.x), ty = by + h, end = Math.round(p.y - dot - 1);   // la puntita, en escalones (y un palito si el cartel tuvo que subir)
+      ctx.fillStyle = dark; ctx.fillRect(tx - 2, ty - 1, 4, end - ty); ctx.fillStyle = p.at[5]; ctx.fillRect(tx - 1, ty - 2, 2, end - ty + 1);
     }
-    ctx.fillStyle = p.flat ? 'rgba(22,32,27,0.7)' : 'rgba(22,32,27,0.86)';
-    ctx.beginPath(); ctx.roundRect(bx, by, w, h, Math.min(h / 2, 8)); ctx.fill();
-    ctx.strokeStyle = p.big ? `rgba(${p.col},0.75)` : 'rgba(214,232,196,0.18)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, w - 1, h - 1, Math.min(h / 2, 8)); ctx.stroke();
-    ctx.drawImage(mindIcon(p.icon), bx + pad, Math.round(by + (h - icS) / 2), icS, icS);
-    ctx.fillStyle = p.flat ? `rgb(${p.col})` : '#eef3e4';
-    ctx.fillText(text, bx + pad + icS + pad * 0.8, by + h / 2 + 0.5);
+  }
+  for (const p of pins) {                                                 // los carteles, encima de los palitos: ninguno queda tachado
+    const [text, bx, by, w, h, edge] = p.at; ctx.globalAlpha = p.a;
+    ctx.fillStyle = dark; ctx.fillRect(bx + 1, by, w - 2, h); ctx.fillRect(bx, by + 1, w, h - 2);   // el borde de afuera, con la esquina cortada
+    ctx.fillStyle = edge; ctx.fillRect(bx + 1, by + 1, w - 2, h - 2);
+    ctx.fillStyle = inside; ctx.fillRect(bx + 2, by + 2, w - 4, h - 4);
+    ctx.drawImage(mindIcon(p.icon), bx + 4, by + 3, ICON, ICON);
+    ctx.fillStyle = p.flat ? `rgb(${p.col})` : ink;
+    ctx.fillText(text, bx + ICON + 7, by + h / 2 + 0.5);
   }
   ctx.globalAlpha = 1;
 }

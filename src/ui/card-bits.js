@@ -1,15 +1,15 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=743';
-import { lifeIcon } from './icons-life.js?v=743';
-import { iconHD } from './icons-hd.js?v=743';
+import { cardIcon } from './icons-card.js?v=744';
+import { lifeIcon } from './icons-life.js?v=744';
+import { iconHD } from './icons-hd.js?v=744';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
 
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
-// Un dibujo de 18 puntos: el nombre de uno de ui/icons-card.js o la dirección de una imagen.
+// Un dibujo de 16 puntos: el nombre de uno de ui/icons-card.js o la dirección de una imagen.
 export const pix = (n, tint) => { const u = n?.startsWith?.('data:') ? n : cardIcon(n, tint); return u ? `<img class="pix" src="${u}" alt="">` : ''; };
 
 // Un título chico adentro de una sección.
