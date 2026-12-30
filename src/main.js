@@ -33,7 +33,7 @@ import { buildKinTree } from './ui/kin-tree.js?v=738';
 import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=738';
 import { buildAnnals } from './ui/annals.js?v=738';
 import { drawClouds } from './render/clouds.js?v=738';
-import { setPanel, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=738';
+import { setPanel, setStage, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=738';
 import { foodGroups, foodNote } from './ui/diet-groups.js?v=738';
 import { trimIcon } from './ui/trim-icon.js?v=738';
 import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=738';
@@ -74,6 +74,9 @@ import { startPairs, startFew } from './world/start-count.js';
 import { icyTile } from './world/ice-sea.js';
 import { isleTile } from './world/ice-isle.js';
 import { iconHD, fitIcon } from './ui/icons-hd.js?v=738';
+import { landOf, floatsIn } from './ui/card-scene.js?v=738';
+import { readPixels } from './render/read-pixels.js?v=738';
+import { boxOf } from './ui/menu-scenes.js?v=738';
 import { lifeIcon } from './ui/icons-life.js?v=738';
 import { illOf } from './render/portrait.js?v=738';
 import { dreamSystem, dreamText } from './world/dreams.js';
@@ -603,10 +606,11 @@ function loyaltyRow(v) {
   const l = v.loyalty ?? 0.7, why = (v.loyalWhy ?? []).map(q => q[1]).join(', ');
   return `<div class="loyal">${bar(l, l >= 0.55 ? '#5fae3e' : l >= 0.35 ? '#f2c94c' : '#e05d5d')} ${loyaltyWord(v)}${why ? ` <small>(${why})</small>` : ''} <button class="dip" data-dip="revolt:${v.id}"${v.incited != null ? ' disabled' : ''}>Provocar rebelión</button></div>`;
 }
+let turned = false;                              // el toque ya dio vuelta la ficha (abrió una hoja, volvió, explicó un cuadro)
 for (const id of ['panel']) {                    // al soltar y no con 'click': la ficha se redibuja sola y el botón de abajo del dedo puede ser otro
   let down = null;
-  $(id).addEventListener('pointerdown', ev => { down = [ev.clientX, ev.clientY]; });
-  $(id).addEventListener('pointerup', ev => { if (down && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) < 8) orders(document.elementFromPoint(ev.clientX, ev.clientY)); down = null; });   // si arrastró, estaba moviendo la lista
+  $(id).addEventListener('pointerdown', ev => { down = [ev.clientX, ev.clientY]; turned = false; });
+  $(id).addEventListener('pointerup', ev => { if (down && !turned && Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) < 8) orders(document.elementFromPoint(ev.clientX, ev.clientY)); down = null; });   // si arrastró, estaba moviendo la lista
 }
 // La ficha de los reinos: arranca por el del elegido (una persona o un edificio) o, si no, por el del primer pueblo.
 function openRealm(id) { selected = null; thing = { k: 'realm', id }; forgetTip(); showPanel(); $('panel').scrollTop = 0; }
@@ -1464,6 +1468,10 @@ const LIFE = {
   water: (v, ga) => ['water', 'Agua', v, '#4aa0e0', v => waterWord(v, ga)],
   fat: (v, ga) => ['fat', 'Reservas', v, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')],
 };
+// La calma, un cuadrito más: lleno es tranquilo y vacío, muy nervioso. why: por qué está así.
+const calmTile = (stress, ga, why = '') => { const v = Math.max(0, Math.min(1, stress)); return { k: 'calma', icon: 'calma', label: 'Calma', v: 1 - v, color: '#a58be0', warn: v >= 0.5, word: calmWord(v, ga), means: `qué tan en calma está. Baja con los nervios.${why && v > 0.25 ? row('tense', why, 'Ahora:') : ''}${nervesWhy(ga)}` }; };
+// Por qué está nervioso un animal, dicho para él o para ella.
+const whyTense = (vit, female) => vit?.why && vit.stress > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
 // El ánimo y el cuerpo (estrés, heridas, enfermedades, vejez): igual para todos los animales (ai/vitality.js).
 // Los estados de un ser vivo, en etiquetas debajo del nombre: la salud, el ánimo y si duerme (igual para gente, animales y bichos; en el mapa
 // no se dibuja nada sobre la cabeza). Un estado nuevo se suma acá: tag(texto, color, stateURL(dibujo)). Si no le pasa nada, dice que está tranquilo.
@@ -1485,8 +1493,8 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (e != null && backOf(world, world.get(e, 'Critter') ?? e)) out.push(tag('Volvió de la muerte', 'gold', stateURL('volvio')));
   if (e != null && pestProof(world, e, tick)) out.push(tag('Inmune a la peste', 'green', stateURL('tratado')));
   if (v?.injury) out.push(tag(ga('Lastimado', 'Lastimada'), 'red', stateURL('herido')));
-  if (cold && heatTag(cold)) out.push(tag(heatTag(cold), freezing(cold) ? 'red' : 'blue', cardIcon('warm')));
-  if (heat && heatTagOf(heat)) out.push(tag(...heatTagOf(heat), cardIcon('warm')));
+  if (cold && heatTag(cold)) out.push(tag(heatTag(cold), freezing(cold) ? 'red' : 'blue', stateURL('frio')));
+  if (heat && heatTagOf(heat)) out.push(tag(...heatTagOf(heat), stateURL(/calor/.test(heatTagOf(heat)[0]) ? 'calor' : 'frio')));
   if (salt > 0.35) out.push(tag('Con sal en el pelo', 'blue', cardIcon('water')));
   if (venom > 0.5) out.push(tag(ga('Envenenado', 'Envenenada'), 'red', cardIcon('blood')));
   if (soul?.captive) out.push(tag(ga('Prisionero', 'Prisionera'), 'red', stateURL('miedo')));
@@ -1506,7 +1514,7 @@ const feltRow = f => f ? row(stateURL(f.k), f.why, `${f.word}:`) : '';
 function moodSec(e, female, extra = '', felt = null) {
   const ga = (m, f) => female ? f : m;
   const vit = e != null ? vitalOf(world, e) : null, stv = vit?.stress ?? 0;
-  const why = vit?.why && stv > 0.25 ? (female ? vit.why.replace(/^lo /, 'la ').replace('está enfermo', 'está enferma').replace('está solo', 'está sola') : vit.why) : '';
+  const why = whyTense(vit, female);
   const vt = e != null ? vitalText(world, e, clock.tick) : '';
   const sum = `${felt ? `${felt.word}: ${felt.why}` : calmWord(stv, ga)}${why && !felt ? ` · ${why}` : ''}${vit?.injury ? ` · ${ga('lastimado', 'lastimada')}` : ''}${vit?.ill ? ` · ${ga('enfermo', 'enferma')}` : ''}`;
   const html = `${feltRow(felt)}${vit ? `${nerves(stv, ga)}${why ? row('tense', why, 'Ahora:') : ''}${vit.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit.ill && vit.ill.k !== 'peste' && vit.ill.k !== 'mutageno' ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}` : ''}
@@ -1544,6 +1552,35 @@ function animalPic(e) {
   if (!animalPics.has(key)) { try { animalPics.set(key, icon(id, sex, { color: g.color ?? SPECIES[id].colors?.[0] ?? '#a08060' }, young, q, mark)); } catch { animalPics.set(key, icons[id] ?? null); } }
   return animalPics.get(key);
 }
+// El cuerpo entero para la escena de la ficha: el mismo dibujo del mapa, echado si duerme o si murió.
+const wholes = new Map(), tiny = new WeakMap();
+const smallOne = c => { if (!tiny.has(c)) { const b = boxOf(c, readPixels(c.getContext('2d'), c.width, c.height).data); tiny.set(c, Math.max(b.w, b.h) <= 20); } return tiny.get(c); };
+function wholeOf(e, lie = false) {
+  if (wholes.size > 80) wholes.clear();
+  const g0 = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', id = world.get(e, 'Species').id, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1;
+  try {
+    if (world.has(e, 'Person') || world.get(e, 'Brain')?.mad?.was?.human) return humanFrame(dressed(world, e, g0, grid), sex, { young, old: lifeStage(world, e) === 'old', crown: world.has(e, 'Leader') ? (world.get(e, 'Leader').rank === 'gov' ? 2 : 1) : world.get(e, 'Brain')?.head ? 2 : 0, helm: !!world.get(e, 'Soldier'), seed: q, pose: lie ? 'lie' : 'stand' });
+    const mark = markOf(id, g0.mut, world.get(e, 'Health')?.scar, illLook(world.get(e, 'Brain'))), color = (MOLTS.has(id) ? coatColor(world, e, g0.color) : g0.color) ?? SPECIES[id].colors?.[0];
+    const key = [id, sex, color, young, lie, Math.floor(q * 64), mark ? `${mark.m}${mark.tuft}${mark.rot}${mark.tox}${e}` : ''].join('|');
+    if (!wholes.has(key)) {
+      const draw = zoom => beastFrame(id, { sex, color, young, q, zoom, zed: mark?.rot === 1, pose: lie ? 'lie' : isSnake(id) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[id].fem ?? 1 : 1) * (SPECIES[id].heft ?? SPECIES[id].scale ?? 1) });
+      let src = draw(1); if (smallOne(src) && !isSnake(id)) src = draw(id === 'otter' ? 3 : 2);     // los chicos, con su dibujo de más cerca
+      wholes.set(key, mark ? marked(src, mark, {}, q) : src);
+    }
+    const c = wholes.get(key); return isSnake(id) && smallOne(c) ? animalPic(e) : c;
+  } catch { return animalPic(e); }
+}
+// Qué paisaje va en la ficha de lo elegido (ui/card-scene.js). null: una ficha del menú, que no está en ningún lugar.
+function stageNow() {
+  const t = selected != null ? null : thing, o = t?.o; if (t && ['towns', 'town', 'jobs', 'asks', 'realm'].includes(t.k)) return null;
+  const e = selected ?? t?.e, p = e != null && world.has(e, 'Position') ? world.get(e, 'Position') : o?.x != null ? o : t?.x != null ? t : t?.i != null ? { x: t.i % grid.w, y: Math.floor(t.i / grid.w) } : null, who = selected ?? o ?? t?.i ?? t?.e;
+  const boat = selected != null && world.has(selected, 'Boat'), id = boat || t && t.k !== 'critter' && t.k !== 'bug' ? { octoden: 'octopus', nave: 'eagle' }[t?.k] ?? null : o ? { pfish: 'fish', tadpole: 'nymph' }[o.k] ?? o.k : world.get(selected, 'Species')?.id;
+  if (!p) return { who, look: t?.k === 'puente' || boat ? 'bay' : 'meadow', float: false };
+  const i = Math.floor(p.y) * grid.w + Math.floor(p.x), lk = lakeAt(grid, i), wet = lk && (lk.sea || grid.lakeWet[i]), bio = BIOMES[grid.map?.bio[i] ?? map.bio[i]]?.id;
+  let look = boat || t?.k === 'puente' || t?.k === 'berg' ? 'bay' : landOf(wet && !lk.sea ? 'lake' : bio, id, selected != null && world.has(selected, 'Structure') || world.has(selected, 'Person') || world.has(selected, 'Livestock'));
+  if (look === 'sea' && lk && !lk.sea) look = 'lake'; else if (look === 'lake' && lk?.sea) look = 'sea';
+  return { who, look, float: floatsIn(look, id) };
+}
 const townNote = e => { const v = villageById(village, world.get(e, 'Home')?.village ?? 0), rank = world.get(e, 'Leader').rank; return rank === 'king' ? ` del ${realmName(v)}` : rank === 'gov' ? ` de ${factionOf(v).name}` : ''; };
 // Qué piensa del rey quien vive en un pueblo descontento.
 function kingView(e) {
@@ -1561,8 +1598,8 @@ function personPanel(el, e) {
   const star = isAlien(world, e), rock = isDwarf(world, e), tusk = isOrc(world, e), leaf = isElf(world, e), R = RACES[world.get(e, 'Person').race], who = R ? (young ? R.kid : male ? R.man : R.woman) : male ? (young ? 'Niño' : 'Hombre') : (young ? 'Niña' : 'Mujer'), sol = world.get(e, 'Soldier'), mood = world.get(e, 'Mood');
   const ga = (m, f) => male ? m : f, tick = clock.tick, brain = world.get(e, 'Brain'), felt = feltText(brain, !male), chilly = coldFor(world, grid, e) || (n?.warm ?? 1) < 0.98;
   const clan = R ? villageById(village, world.get(e, 'Home')?.village ?? 0) : null;
-  const tags = [clan && headOf(world, clan) === e && tag(headTitle(world, clan, e), 'gold', 'star'), world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'), sol && watchName(world, e) && tag(watchName(world, e)),
-    world.has(e, 'Pregnancy') && tag('Embarazada', 'pink'), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
+  const tags = [clan && headOf(world, clan) === e && tag(headTitle(world, clan, e), 'gold', 'star'), world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'), sol && watchName(world, e) && tag(watchName(world, e), '', cardIcon('watch')),
+    world.has(e, 'Pregnancy') && tag('Embarazada', 'pink', stateURL('cria')), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
     ...titlesOf(world, e).slice(0, 2).map(k => tag(titleName(world, e, k), 'gold', cardIcon(TITLES[k].icon))),
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
@@ -1573,12 +1610,13 @@ function personPanel(el, e) {
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
   setPanel(el, {
-    face: true, top: voiceTop({ e }), img: portraitOf(e), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
+    being: true, face: true, top: voiceTop({ e }), img: portraitOf(e), whole: wholeOf(e, brain.asleep), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
       ['fun', 'Diversión', n.fun ?? 1, '#f29ac0', v => v >= 0.7 ? ga('Contento', 'Contenta') : v >= 0.45 ? 'Normal' : ga('Aburrido', 'Aburrida')],
-      chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null]),
+      chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null,
+      mood ? calmTile(stress, ga, because && because !== 'Tranquilo' ? because.replace(/^Le estresa: /, '') : '') : null]),
     secs: [
       mood || lack ? sec('animo', 'Cómo se siente', felt ? `${felt.word}: ${felt.why}` : `${calm}${stress >= 0.25 && because && because !== 'Tranquilo' ? ` · ${because.replace(/^Le estresa: /, '')}` : ''}`, `${feltRow(felt)}${mood ? nerves(stress, ga) : ''}${because && because !== 'Tranquilo' ? row('tense', because.replace(/^Le estresa: /, ''), because.startsWith('Le estresa') ? ga('Lo pone nervioso:', 'La pone nerviosa:') : '') : ''}${lack ? row('danger', lack) : ''}` || row('calm', 'Todo en orden'), felt ? stateURL(felt.k) : stress >= 0.5 ? 'tense' : 'calm') : null,
       thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') + voiceRows({ e }) }),
@@ -2041,7 +2079,7 @@ function endNaming(keep = true) {
   $('panel')._html = null; showPanel();
 }
 function startNaming() {
-  const h = $('panel').querySelector('.pt h2'); if (selected == null || !h) return;
+  const h = $('panel').querySelector('.plate h2, .pt h2'); if (selected == null || !h) return;
   const input = Object.assign(document.createElement('input'), { value: world.get(selected, 'Person').name, maxLength: NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done', className: 'rename' });
   input.setAttribute('aria-label', 'Nombre'); input.setAttribute('data-nolang', '');
   naming = { e: selected, input }; h.replaceChildren(input); input.focus(); input.select();
@@ -2051,22 +2089,22 @@ function startNaming() {
 const Z_MEANS = { hp: 'cuánto le falta para caer. A un zombie no se le cura ninguna herida.' };
 function zombieCard(el, e) {                                              // el que se convirtió: ya no tiene necesidades ni recuerdos que mostrar
   const h = world.get(e, 'Health'), b = world.get(e, 'Brain'), F = world.get(e, 'Sex')?.sex === 'F', ga = (m, f) => F ? f : m, human = !!b.mad.was?.human, id = world.get(e, 'Species').id;
-  setPanel(el, { img: human ? portraitOf(e) : animalPic(e), face: human, title: displayName(world, e), sub: human ? (R => R ? `Era ${/^(alien|orco)/i.test(R.woman) ? 'un' : ga('un', 'una')} ${ga(R.man, R.woman).toLowerCase()}` : ga('Era un hombre', 'Era una mujer'))(RACES[b.mad.was.has.Person?.race]) : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}`,
+  setPanel(el, { being: true, img: human ? portraitOf(e) : animalPic(e), whole: wholeOf(e), face: human, title: displayName(world, e), sub: human ? (R => R ? `Era ${/^(alien|orco)/i.test(R.woman) ? 'un' : ga('un', 'una')} ${ga(R.man, R.woman).toLowerCase()}` : ga('Era un hombre', 'Era una mujer'))(RACES[b.mad.was.has.Person?.race]) : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}`,
     tags: stateTags(e, ga, { soul: b }), act: b.label, tiles: livingTiles([LIFE.hp(h.hp / h.max, ga)], Z_MEANS), secs: [zombieSec(e, F), luckSec(e)].filter(Boolean) });
 }
 function showPanel() {
   if (naming) { if (naming.e === selected && world.has(selected, 'Health')) return; endNaming(); return; }
   const el = $('panel'), who = mover();
   showChaser();
-  setChase(who == null ? null : who === chase.who);
+  setChase(who == null ? null : who === chase.who); setStage(stageNow());
   if (grid.arena) {
     const f = fighterOf(grid, selected, selected == null && (thing?.k === 'critter' || thing?.k === 'bug') ? thing.o : null);
-    if (f) { setPanel(el, fighterCard(world, f, unitImg(f.unit, f.side), tool.god === 'whisper' ? (order?.f === f ? order.k : 'ask') : null)); return; }
+    if (f) { setPanel(el, { being: true, whole: f.e != null && world.has(f.e, 'Genes') ? wholeOf(f.e, f.dead) : null, dead: f.dead, ...fighterCard(world, f, unitImg(f.unit, f.side), tool.god === 'whisper' ? (order?.f === f ? order.k : 'ask') : null) }); return; }
     selected = null; thing = null; el.hidden = true; el._html = null; return;
   }
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
     const card = thingCard(thing);
-    if (card) { setPanel(el, card); return; }
+    if (card) { setPanel(el, thing.k === 'critter' || thing.k === 'bug' || thing.k === 'nave' ? { being: true, ...card } : card); return; }
     thing = null;
   }
   if (selected == null || !world.has(selected, 'Position')) { el.hidden = true; el._html = null; selected = null; return; }
@@ -2154,7 +2192,7 @@ function showPanel() {
     setPanel(el, deadCard(c, critName(c.crit), critterPic(k))); return;
   }
   const e = selected, sp = SPECIES[world.get(e, 'Species').id], carcass = world.get(e, 'Carcass');
-  if (carcass) { const human = world.has(e, 'Person'); setPanel(el, carcass.who ? bodyCard(e, carcass) : { ...deadCard(carcass, human ? displayName(world, e) : displayName(world, e).toLowerCase(), human ? portraitOf(e) : animalPic(e)), face: human }); return; }
+  if (carcass) { const human = world.has(e, 'Person'); setPanel(el, carcass.who ? { ...bodyCard(e, carcass), whole: wholeOf(e, true) } : { whole: wholeOf(e, true), ...deadCard(carcass, human ? displayName(world, e) : displayName(world, e).toLowerCase(), human ? portraitOf(e) : animalPic(e)), face: human }); return; }
   if (world.has(e, 'Person')) { personPanel(el, e); return; }
   if (zombieB(world, e)) { zombieCard(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
@@ -2166,7 +2204,7 @@ function showPanel() {
   const product = !ls || !grown ? '' : spId === 'cow' && female ? ` · leche ${Math.round(Math.min(1, ls.milk) * 100)}%`
     : spId === 'sheep' ? ` · lana ${Math.round(Math.min(1, ls.wool ?? 0) * 100)}%` : spId === 'chicken' && female ? ' · pone un huevo por día' : '';
   const pet = world.get(e, 'Pet');
-  const tags = [pet && tag(`${spId === 'cat' ? female ? 'Gata' : 'Gato' : female ? 'Perra' : 'Perro'} de la familia de ${pet.byName}`, 'gold', cardIcon('home')), preg && tag(`Preñada · nace en ${due} ${due === 1 ? 'día' : 'días'}`, 'pink'), ls && tag(`${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}`)];
+  const tags = [pet && tag(`${spId === 'cat' ? female ? 'Gata' : 'Gato' : female ? 'Perra' : 'Perro'} de la familia de ${pet.byName}`, 'gold', cardIcon('home')), preg && tag(`Preñada · nace en ${due} ${due === 1 ? 'día' : 'días'}`, 'pink', stateURL('cria')), ls && tag(`${ls.led ? 'Domada · camino al corral' : 'Ganado de la aldea'}${product}`, '', cardIcon('home'))];
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), felt = feltText(brain, female), mem = memorySummary(brain, clock.tick);
   const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
   const days = t => Math.floor(t / TICKS_PER_DAY), ga = (m, f) => female ? f : m;
@@ -2175,7 +2213,7 @@ function showPanel() {
   const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
   const tiles = livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep, sp.napAt), sp.thirstDays ? LIFE.water(n.thirst ?? 1, ga) : null,
-    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null],
+    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null, calmTile(vitalOf(world, e)?.stress ?? 0, ga, whyTense(vitalOf(world, e), female))],
   { ...MEANS, warm: HEAT_MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
   const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
@@ -2196,7 +2234,7 @@ function showPanel() {
       ${head('Lo que heredó de sus padres')}${gene('Velocidad', g.speed)}${gene('Resistencia', g.stamina)}${gene('Tamaño', g.size)}${gene('Fertilidad', g.fertility)}<p class="note">La raya del medio es lo normal en su especie.</p>${rows('gene', bloodText(spId, g, fam))}`),
   ].filter(Boolean);
   setPanel(el, {
-    img: animalPic(e), top: voiceTop({ e }), title: displayName(world, e), sub: brain.mutant?.who ? `Era ${brain.mutant.who.name} · ${kinWord({ ...brain.mutant.who, fem: sex !== 'Macho' }).replace(/^una? /, '')}` : `${sex} · ${stage} · generación ${fam.generation}`,
+    being: true, img: animalPic(e), whole: wholeOf(e, brain.asleep), top: voiceTop({ e }), title: displayName(world, e), sub: brain.mutant?.who ? `Era ${brain.mutant.who.name} · ${kinWord({ ...brain.mutant.who, fem: sex !== 'Macho' }).replace(/^una? /, '')}` : `${sex} · ${stage} · generación ${fam.generation}`,
     tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}${stateLine ? `<small>${stateLine}</small>` : ''}`,
     tiles, secs,
@@ -3328,7 +3366,8 @@ function thingCard(t) {
       secs: [zombieSec(o, fem), c.body ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null] };   // ya no tiene hambre, ni recuerdos, ni planes que mostrar
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
     c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
-      o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null],
+      o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null,
+      hasBody(o) ? calmTile(vitalOf(world, o.e)?.stress ?? 0, ga, whyTense(vitalOf(world, o.e), fem)) : null],
     { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
     const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = voiceThought(world, { c: o }, tick) || risenThought(world, o, tick, fem) || luckThought(world, o, tick, fem) || (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
     const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
@@ -3474,7 +3513,7 @@ $('panel').addEventListener('pointerdown', ev => {                 // elegir a u
     const o = chosenOne(), f = chosenFighter(); if (f) { if (idea === 'no') order = null; else if (idea === 'go' || idea === 'hit') order = { f, k: idea }; else { command(f, idea); return; } } else if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
     showPanel(); return;
   }
-  if (cardTap(ev.target)) { showPanel(); return; }
+  if (cardTap(ev.target)) { turned = true; showPanel(); return; }   // al soltar no cuenta: abajo del dedo ya hay otra cosa
   const b = ev.target.closest('[data-id]');
   if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; forgetTip(); showPanel(); chosen(); }
   const q = ev.target.closest('[data-being]'), id = +q?.dataset.being;   // una criatura chica de un nido
@@ -3996,7 +4035,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { rewind: o => (slices.finish(), rewind(world, grid, typeof o === 'object' ? { c: o } : { e: o }, clock.tick)), antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { [e.k === 'spider' ? 'b' : 'c']: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { ficha: () => showPanel(), rewind: o => (slices.finish(), rewind(world, grid, typeof o === 'object' ? { c: o } : { e: o }, clock.tick)), antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { [e.k === 'spider' ? 'b' : 'c']: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
