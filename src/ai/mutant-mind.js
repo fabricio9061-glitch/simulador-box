@@ -11,15 +11,15 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=686';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=686';
+import { BODY } from './fight.js?v=687';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=687';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=686';
+import { foeHitting } from './struck.js?v=687';
 import { hooks } from '../world/mad.js';
-import { KIND } from './mutant-kinds.js?v=686';
+import { KIND } from './mutant-kinds.js?v=687';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=686';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=687';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
