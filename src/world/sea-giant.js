@@ -12,10 +12,12 @@ import { aName } from '../ai/mind.js';
 import { mindOfC, attacked, attend } from './critter-mind.js';
 import { logTo } from './steer.js';
 import { seaWetAt } from './sea.js';
+import { wetAt } from './anywhere.js';
 import { hooks } from './mad.js';
-import { foeHitting } from '../ai/struck.js?v=691';
+import { SPECIES } from '../data/species.js';
+import { foeHitting } from '../ai/struck.js?v=692';
 import { mindOf } from '../ai/mind.js';
-import { BIG, hadEnough, rammed } from './ship-defense.js?v=691';
+import { BIG, hadEnough, rammed } from './ship-defense.js?v=692';
 
 const HALF = { kraken: [1.5, 1.1], shark: [1.1, 0.5], orca: [1.7, 0.75], whale: [3.2, 1.3], polar: [0.8, 0.45], seal: [0.7, 0.35], turtle: [0.6, 0.45], caiman: [0.9, 0.4], seaotter: [0.4, 0.3], penguin: [0.25, 0.25], raft: [0.8, 0.6], umiak: [1, 0.55], boat: [1.1, 0.6], cargo: [2, 1.5], whaler: [2.5, 1.6] };   // medio largo y medio ancho, en casillas (los barcos grandes, más altos: el casco sube, y el que nada más abajo lo tapaba)
 const SELF = { atomo: [2.3, 0.9], coloso: [1.9, 0.9], sobek: [1.8, 0.7], lobizon: [0.7, 0.5], aracne: [0.95, 0.6] }, HIT = { lobizon: 50, aracne: 45, coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
@@ -29,13 +31,16 @@ const touch = (p, q, A, B, hx = 1) => { const c = Math.abs(hx), a = B[0] * c + B
 // Qué tan pegado está el mutante a ese barco (los de a bordo lo usan para saber si le llegan: ship-defense.js).
 export const seaTouch = (w, e, b) => touch(w.get(e, 'Position'), w.get(b, 'Position'), mine(w, e), sized(w.get(b, 'Boat').kind));
 
+const wet = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && wetAt(grid, Y * grid.w + X); };   // también en una laguna
+const wading = (w, grid, o) => { const q = w.get(o, 'Position'); return !!SPECIES[kindOf(w, o)]?.mutant && !!q && w.has(o, 'Health') && !w.has(o, 'Carcass') && !w.get(o, 'Mover')?.aloft && wet(grid, q.x, q.y); };
 // ---- los que tiene cerca ---- (se junta cada tanto; mientras, sirven los mismos)
 const NEAR = new Map();
 function around(w, grid, e, tick) {
   const N = NEAR.get(e); if (N && N.w === w && tick - N.at < 10 && tick >= N.at) return N; const p = w.get(e, 'Position'), beasts = [], boats = [];
   for (const c of grid.critters ?? []) if (Math.abs(c.x - p.x) < 18 && Math.abs(c.y - p.y) < 18 && HALF[c.k] && inSea(c) && seaWetAt(grid, c.x, c.y)) beasts.push(c);
   for (const b of w.query('Boat', 'Position')) { const q = w.get(b, 'Position'); if (gap(p, q) < 18 && !w.get(b, 'Boat').ashore && seaWetAt(grid, q.x, q.y)) boats.push(b); }
-  const out = { w, at: tick, beasts, boats }; NEAR.set(e, out); return out;
+  const giants = []; for (const o of w.query('Species', 'Position', 'Health')) if (o !== e && wading(w, grid, o) && gap(w.get(o, 'Position'), p) < 18) giants.push(o);   // otros mutantes nadando
+  const out = { w, at: tick, beasts, boats, giants }; NEAR.set(e, out); return out;
 }
 
 // Cada tick, mientras está en el agua (lo llama afloat).
@@ -44,11 +49,12 @@ export function seaMeet(w, grid, e, tick) {
   const N = around(w, grid, e, tick), p = w.get(e, 'Position'), A = mine(w, e), id = kindOf(w, e), prey = B.job?.type === 'SobekHunt' ? B.job.foe : null;   // al que tiene agarrado no lo empuja
   const keepOff = (q, B, hx, me) => {                                    // lo que se movió de lugar. me: cuánto se corre él
     const u = touch(p, q, A, B, hx); if (u >= 1) return; const dy = q.y - p.y, s = Math.abs(dy) < 0.03 ? (e % 2 ? 1 : -1) : Math.sign(dy), dx = (q.x - p.x) / (gap(p, q) || 1), v = Math.min(0.09, 0.03 + (1 - u) * 0.12);
-    const go = (o, k) => { for (const [a, b] of [[dx * 0.45, s], [0, s], [dx || 1, 0]]) { const x = o.x + a * k, y = o.y + b * k; if (seaWetAt(grid, x, y)) { o.x = x; o.y = y; return; } } };
+    const go = (o, k) => { for (const [a, b] of [[dx * 0.45, s], [0, s], [dx || 1, 0]]) { const x = o.x + a * k, y = o.y + b * k; if (wet(grid, x, y)) { o.x = x; o.y = y; return; } } };
     go(q, v * (1 - me)); go(p, -v * me);
   };
   for (const c of N.beasts) if (inSea(c) && c.s !== 'beached' && c.e !== prey) keepOff(c, sized(c.k, c.sz ?? 1), c.hx ?? 1, c.k === 'whale' ? 0.7 : 0.25);
   for (const b of N.boats) if (w.has(b, 'Boat') && !w.get(b, 'Boat').ashore) keepOff(w.get(b, 'Position'), sized(w.get(b, 'Boat').kind), 1, 0.55);
+  for (const o of N.giants) { const j = w.get(o, 'Brain')?.job; if (o !== prey && wading(w, grid, o) && !(j?.type === 'SobekHunt' && j.foe === e)) keepOff(w.get(o, 'Position'), mine(w, o), 1, 0.5); }
   if ((tick + e) % 15) return;
   for (const c of N.beasts) if (gap(c, p) < 9 && inSea(c)) spooked(grid, c, p, id, tick);
   for (const b of N.boats) if (w.has(b, 'Boat') && gap(w.get(b, 'Position'), p) < 10) w.get(b, 'Boat').beast = { at: tick, id, e };
@@ -82,26 +88,30 @@ function choose(ctx, e, M, hot) {
   const { w, grid, tick } = ctx, p = w.get(e, 'Position'), N = around(w, grid, e, tick), far = hot ? 14 : 6, H = w.get(e, 'Health'), hurt = H && H.hp < H.max * 0.45, by = foeHitting(w, e, tick); let best = null, bd = 1e9;
   for (const c of N.beasts) { const d = gap(c, p), kg = (BODY[c.k] ?? 0) * (c.sz ?? 1); if (d > far || kg < HEAVY || !inSea(c) || hurt && c.k === 'orca' || M.skip?.[c.e] > tick) continue; if (d < bd) { bd = d; best = { k: 'beast', id: c.e, c }; } }
   for (const b of N.boats) { const d = gap(w.get(b, 'Position'), p) - (w.get(b, 'Boat').crew != null ? 3 : 0) - (typeof by === 'number' && (w.get(by, 'Brain')?.canoe === b || w.get(b, 'Boat').hands?.includes(by)) ? 20 : 0); if (!w.has(b, 'Boat') || d > far || M.skip?.[b] > tick) continue; if (d < bd) { bd = d; best = { k: 'boat', id: b }; } }
+  for (const o of N.giants) { if (!wading(w, grid, o) || M.skip?.[o] > tick || hurt) continue; const d = gap(w.get(o, 'Position'), p); if (d <= far && d < bd) { bd = d; best = { k: 'giant', id: o }; } }   // entre mutantes tampoco se perdonan
   return best;
 }
 const quit = (job, M, tick, no) => { if (job.sea) (M.skip ??= {})[job.sea.id] = tick + no; job.sea = null; job.next = null; job.seek = tick + 40; return null; };
 // Qué hace ahora. null: sigue su viaje · 'hold': está pegando · { x, y }: para dónde nada.
 export function seaHunt(ctx, e, job, M, hot, clear) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), id = kindOf(w, e);
-  if (job.sea) job.hunted = (job.hunted ?? 0) + 1;
+  const by = foeHitting(w, e, tick), aboard = typeof by === 'number' && w.has(by, 'Person') && (w.get(by, 'Brain')?.canoe != null || w.get(by, 'Brain')?.inBoat || around(w, grid, e, tick).boats.some(b => w.get(b, 'Boat')?.hands?.includes(by))), bk = by == null || aboard ? null : by.e ?? by;   // (si le pegan desde un barco, va contra el barco: lo elige choose) // el que le está pegando va primero, aunque estuviera atrás de otro o ya se hubiera cansado de cazar (ai/struck.js)
+  if (bk != null && job.sea?.id !== bk && !(M.skip?.[bk] > tick)) { const q = typeof by === 'number' ? w.get(by, 'Position') : by; if (q && wet(grid, q.x, q.y) && (typeof by === 'number' || inSea(by) && seaWetAt(grid, q.x, q.y))) { job.sea = { k: typeof by === 'number' ? 'giant' : 'beast', id: bk, t: 0, n: 0 }; job.next = null; } }
+  if (job.sea && job.sea.id !== bk) job.hunted = (job.hunted ?? 0) + 1;
   if (!job.sea) { if (tick < (job.seek ?? 0) || job.hunted > ENOUGH) return null;   // ya se sacó las ganas: ahora sí, a la costa
     job.seek = tick + 12; const c = choose(ctx, e, M, hot); if (!c) return null; job.sea = { k: c.k, id: c.id, t: 0, n: 0 }; }
-  const S = job.sea, boat = S.k === 'boat', c = boat ? null : w.get(S.id, 'Critter'), bt = boat ? w.get(S.id, 'Boat') : null, q = boat ? w.get(S.id, 'Position') : c;
-  if (boat ? !bt || !q || bt.ashore : !c || !inSea(c)) return quit(job, M, tick, 300);
-  if (!seaWetAt(grid, q.x, q.y) || ++S.t > (S.n ? 420 : 260)) return quit(job, M, tick, 900);
+  const S = job.sea, boat = S.k === 'boat', big = S.k === 'giant', c = boat || big ? null : w.get(S.id, 'Critter'), bt = boat ? w.get(S.id, 'Boat') : null, q = boat || big ? w.get(S.id, 'Position') : c;
+  if (big ? !q || !w.has(S.id, 'Health') || w.has(S.id, 'Carcass') : boat ? !bt || !q || bt.ashore : !c || !inSea(c)) return quit(job, M, tick, 300);
+  if (!(big ? wet : seaWetAt)(grid, q.x, q.y) || ++S.t > (S.n ? 420 : 260)) return quit(job, M, tick, 900);
   if (boat && BIG.has(bt.kind) && hadEnough(w, S.id, e, mindOf(w, e).bold, hot)) { bt.def.gone = true; bt.def.at = Math.min(bt.def.at, tick - 60); count(grid, 'mutanteSueltaBarco'); job.hunted = ENOUGH + 1; floatText(p.x, p.y - 2.2, '¡Lo suelta!', '#cfe8ff'); return quit(job, M, tick, 0.8 * TPD); }   // le dolió: no vale la pena
-  const kind = boat ? bt.kind : c.k, u = touch(p, q, mine(w, e), sized(kind, c?.sz ?? 1), c?.hx ?? 1), hitting = job.next != null && u < 1.75;
-  job.label = boat ? BIG.has(kind) ? 'Va contra un barco' : 'Va contra un bote' : `Ataca a ${aName(kind)}`;
+  const kind = big ? kindOf(w, S.id) : boat ? bt.kind : c.k, u = touch(p, q, mine(w, e), big ? SELF[kind] ?? [0.7, 0.45] : sized(kind, c?.sz ?? 1), c?.hx ?? 1), hitting = job.next != null && u < 1.75;
+  job.label = S.id === bk ? `Se defiende de ${w.has(S.id, 'Person') ? 'una persona' : aName(kind)}` : boat ? BIG.has(kind) ? 'Va contra un barco' : 'Va contra un bote' : `Ataca a ${aName(kind)}`;
   if (u > 1.3 && !hitting) { job.next = null; if (tick % 10 === 0 && !clear(grid, p, q)) return quit(job, M, tick, 300); return { x: q.x, y: q.y }; }
   if (Math.abs(q.x - p.x) > 0.15) p.face = q.x > p.x ? 1 : -1;
   job.next ??= tick + 10; if (tick < job.next) return 'hold';
   job.hitAt = tick; job.next = tick + 26; S.n++; S.t = 0; for (let k = 0; k < 3; k++) burst(q.x + (rng() - 0.5) * 1.4, q.y + (rng() - 0.5) * 0.6, 'splash', rng);
   if (boat) { ram(ctx, e, S, bt, q, id); if (S.n >= 3 || bt.kind === 'umiak' && S.n >= 2) quit(job, M, tick, 0.4 * TPD); return 'hold'; }
+  if (big) { slam(ctx, e, S.id, id); if (S.n >= (S.id === bk ? 14 : 8)) quit(job, M, tick, 900); return 'hold'; }
   count(grid, 'mutanteMar'); if (hurtF(w, c, HIT[id] ?? 90, CAUSE[id] ?? id)) { quit(job, M, tick, 0); return 'hold'; }
   attacked(c, p.x, p.y, tick, id); if (TURNS.has(c.k)) hooks.struck?.(w, tick, c, e, 0.4); spooked(grid, c, p, id, tick, true); bites(ctx, e, c, p);
   const H = w.get(e, 'Health'); if (S.n >= 6 || c.k === 'orca' && H && H.hp < H.max * 0.45) quit(job, M, tick, 900);   // muy lastimado, no sigue buscando a toda la familia
@@ -112,6 +122,11 @@ function bites(ctx, e, c, p) {
   const { w, grid, tick, rng } = ctx, H = w.get(e, 'Health'), D = DEFENSE[c.k]; if (!D?.hit || !H || c.k === 'kraken') return; const gang = [c, ...(c.k === 'orca' ? (grid.critters ?? []).filter(o => o !== c && o.k === 'orca' && o.pod === c.pod && !o.gone && !o.young && !o.aw && gap(o, p) < 6) : [])];
   let v = 0; for (const o of gang) if (rng() < (o === c ? 0.35 : 0.1) + 0.4 * mindOfC(o).bold) { v += D.hit * (o.sz ?? 1) * (0.4 + rng() * 0.4); o.s === 'swim' && (o.look = { x: p.x, y: p.y, until: tick + 60 }); }
   if (!v) return; H.hp -= v; H.cause = c.k; const b = w.get(e, 'Brain'); b.reel = tick; provoke(w, e, c, 0.4, tick, 'dolor'); burst(p.x, p.y, 'splash', rng); count(grid, `contesta:${c.k}`);
+}
+// Entre los que nadan: el mismo golpe que en tierra (mutant-mind.js).
+function slam(ctx, e, o, id) {
+  const { w, grid, tick, rng } = ctx, H = w.get(o, 'Health'), b = w.get(o, 'Brain'); count(grid, `mutanteAgua:${id}>${kindOf(w, o)}`);
+  H.hp -= ((HIT[id] ?? 90) + H.max * (SPECIES[kindOf(w, o)]?.mutant ? 0.06 : 0.2)) * (0.8 + rng() * 0.4); H.cause = CAUSE[id] ?? id; if (b) { b.asleep = false; b.nextThink = tick; b.reel = tick; } if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.3);
 }
 function ram(ctx, e, S, bt, q, id) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), over = bt.kind === 'umiak' && bt.crew != null && (S.n >= 2 || rng() < 0.35);

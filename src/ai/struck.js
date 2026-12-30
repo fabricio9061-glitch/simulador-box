@@ -10,7 +10,7 @@
 // La gente contra la gente tiene lo suyo (world/invaders.js, ai/jobs/brawl-jobs.js) y no pasa por acá.
 import { SPECIES } from '../data/species.js';
 import { hooks, madOf, calmOf } from '../world/mad.js';
-import { at, aliveX, byKey, keyOf, idOf, youngX, provoke, standsUp, stirred, letGo, canTurn, raging, TEMPER } from './temper.js';
+import { at, aliveX, byKey, keyOf, idOf, youngX, provoke, standsUp, stirred, letGo, canTurn, raging, strike, TEMPER } from './temper.js';
 import { runAway } from './witness.js';
 import { felt } from '../world/felt.js';
 
@@ -52,12 +52,27 @@ export function struck(w, tick, x, by, frac = 0.1) {
   runAway(w, x, by, tick); if (isE(x)) (H.cooldown ??= {}).Hunt = Math.max(H.cooldown.Hunt ?? 0, tick + 300);
 }
 
+// ---- en el agua ---- (los que nadan hasta la orilla: world/flood.js; el que estaba pescando o cruzando larga eso y también sale así)
+// Para dónde sale: a la orilla que tenga, salvo que el que lo ataca esté en el medio. En ese caso se abre para el costado.
+export function wayOut(w, grid, p, foe, shore) {
+  const q = at(w, foe), ax = p.x - q.x, ay = p.y - q.y, d = Math.hypot(ax, ay) || 1, sx = shore ? shore[0] - p.x : ax, sy = shore ? shore[1] - p.y : ay, s = Math.hypot(sx, sy) || 1;
+  if (shore && (s < 1.2 || d > 5 || (sx * ax + sy * ay) / (s * d) > -0.35)) return shore;
+  const side = ax * sy - ay * sx > 0 ? 1 : -1, tx = p.x + ax / d * 1.2 - ay / d * side * 2, ty = p.y + ay / d * 1.2 + ax / d * side * 2; return grid.inside(Math.floor(tx), Math.floor(ty)) ? [tx, ty] : shore;
+}
+// Le contesta sin dejar de nadar: el que está enojado y no le teme, o el herido que ya lo tiene encima.
+export function bitesBack(w, grid, rng, tick, e, foe) {
+  const b = w.get(e, 'Brain'), H = w.get(e, 'Health'); if (w.has(e, 'Person') || youngX(w, e) || !TEMPER[idOf(w, e)] || tick < (b.wetHit ?? 0) || gap(at(w, foe), at(w, e)) > 1.6) return;
+  b.wetHit = tick + 24; if (!standsUp(w, e, foe, tick) && !(H.hp < H.max * 0.6 && rng() < 0.35)) return;
+  stirred(w, e, foe, 0, tick, true); if (!b.ire) return;
+  const p = at(w, e), q = at(w, foe); p.face = q.x >= p.x ? 1 : -1; strike(w, grid, rng, tick, e, foe, b.ire); (grid.eth ??= {})[`contestaNadando:${idOf(w, e)}`] = (grid.eth[`contestaNadando:${idOf(w, e)}`] ?? 0) + 1;
+}
+
 // Lo que sirve para defenderse, para escapar o para no morir quemado. Todo lo demás espera.
 const DEF = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Stand', 'Repel', 'Succor', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Contest', 'Frenzy', 'Zombie', 'StandGround', 'FaceOff', 'Mob', 'Hold', 'PlayDead', 'DiveAway', 'TreeHide', 'DenHide',
   'HoleUp', 'InHole', 'TakeCover', 'Shoot', 'ShootShip', 'Evacuate', 'Rescue', 'Brawl', 'March', 'Raid', 'Morph', 'PetHiss', 'Heed', 'BfHide', 'BearDuel', 'InArms']);
 export function struckScores(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'); if (!b.foeHit || mutant(w, e)) return;
-  const F = foeHitting(w, e, tick); if (F == null || b.crossing || w.get(e, 'Mover')?.swim) return;   // nadando, primero la orilla
+  const F = foeHitting(w, e, tick), m = w.get(e, 'Mover'); if (F == null || b.crossing || m?.swim && (!m.stroke || w.has(e, 'Person'))) return;   // nadando, primero la orilla
   const j = b.job, own = facing(w, e, F) ? j.type : null; let top = 0;
   for (const k in o) if (o[k] > 0) { if (!DEF.has(k) && k !== own) o[k] = 0; else if (o[k] > top) top = o[k]; }
   if (top > 0.7) return;
