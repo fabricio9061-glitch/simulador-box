@@ -11,12 +11,12 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { joltPose, takeBlow } from './gestures.js?v=754';
-import { hurt, badLeg } from './hurt-now.js?v=754';
-import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=754';
-import { hueShadeHex } from './pixel-light.js?v=754';
-import { flesh, limb, voval } from './flesh.js?v=754';
-import { R, px, line, oval, origin, clamp, frac, PI, foreground, background } from './rig-kit.js?v=754';
+import { joltPose, takeBlow } from './gestures.js?v=755';
+import { hurt, badLeg } from './hurt-now.js?v=755';
+import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=755';
+import { hueShadeHex } from './pixel-light.js?v=755';
+import { flesh, limb, voval } from './flesh.js?v=755';
+import { R, px, line, oval, origin, clamp, frac, PI, foreground, background } from './rig-kit.js?v=755';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };

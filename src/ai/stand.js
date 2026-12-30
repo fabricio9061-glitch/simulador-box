@@ -8,8 +8,8 @@
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
 import { SPECIES } from '../data/species.js';
-import { heart } from '../world/renown.js?v=754';
-import { feat, forceOf } from '../world/mettle.js?v=754';
+import { heart } from '../world/renown.js?v=755';
+import { feat, forceOf } from '../world/mettle.js?v=755';
 import { lifeStage } from '../entities/spawn.js';
 import { armedOf } from '../world/armed.js';
 import { attackOf } from '../world/military.js';
@@ -17,13 +17,14 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=754';
+import { blowNow, engage, jolt } from '../world/melee.js?v=755';
 import { hurtF, bodyOf } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
-import { staying } from '../world/safe-place.js?v=754';
+import { GAME } from '../world/hunting.js';
+import { staying } from '../world/safe-place.js?v=755';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -106,6 +107,7 @@ export const STAND_JOBS = {
       if (blowNow(ctx, e, job, near === 'there', 24 + Math.floor(rng() * 10)) !== 'hit') return 'RUNNING';
       jolt(ctx, X, e);
       hit(w, grid, rng, tick, e, X, job);
+      if (typeof X === 'number' && !aliveX(w, X) && GAME.has(idOf(w, X)) && !w.has(X, 'Livestock') && ctx.village) (ctx.village.kills ??= []).push(X);   // la presa que se le vino encima: queda para carnear
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); ctx.w.get(e, 'Mover').run = false; b.stand = null; b.swing = null; },
