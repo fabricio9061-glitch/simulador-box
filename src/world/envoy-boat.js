@@ -6,6 +6,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { seaMask } from './fishing.js';
+import { layDown } from './war-fleet.js?v=663';
 import { nameOf } from './family.js';
 import { boatOf, PARTS, riderOf, seaworthy, settle } from './umiak.js?v=663';
 
@@ -42,8 +43,8 @@ export function tendBoats(w, grid, towns, tick) {
     if (riderOf(w, b) != null) { bt.alone = null; continue; }
     const [x, y] = bt.land, v = towns.find(t => id(t) === bt.village);
     if (!v || !grid.passable(x, y) || !seaMask(grid)[bt.home[1] * grid.w + bt.home[0]]) { w.destroy(b); continue; }
-    if (bt.ashore && !bt.at) continue;
+    if (bt.ashore && !bt.at) { layDown(w, v, b); continue; }
     bt.alone ??= tick; if (tick - bt.alone < TPD * 0.5) continue;
-    bt.at = null; bt.alone = null; mendLater(bt); settle(w, b, bt.land); (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: 'La corriente trajo de vuelta el bote, vacío' });
+    bt.at = null; bt.alone = null; mendLater(bt); settle(w, b, bt.land); (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `La corriente trajo de vuelta ${bt.war ? 'un bote de guerra' : 'el bote'}, vacío` });
   }
 }

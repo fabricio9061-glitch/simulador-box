@@ -230,7 +230,7 @@ import { drawMarksFar } from './render/landmarks.js?v=663';
 import { bundle, count as amount } from './world/market.js';
 import { tradeSystem } from './world/trade.js?v=663';
 import { envoySystem } from './world/envoy.js?v=663';
-import { raceWarSystem } from './world/race-war.js?v=663';
+import { godPeace, godWar, raceWarSystem } from './world/race-war.js?v=663';
 import { rulerText } from './world/peoples.js?v=663';
 import { ago, dealText, realmTies } from './world/ties.js?v=663';
 import { dryingSystem, hungOn, stageOf, RACK_ROOM } from './world/drying.js?v=663';
@@ -711,7 +711,7 @@ function orders(el) {                                           // órdenes de d
   if (G) { focusVillage(villageById(village, +G.dataset.goto)); return; }
   const b = el?.closest('[data-dip]');
   if (!b || b.disabled || !village) return;
-  const [order, id] = b.dataset.dip.split(':'); godAt = clock.tick;
+  const [order, id, from] = b.dataset.dip.split(':'); godAt = clock.tick;
   if (order === 'revolt') {
     const v = villageById(village, +id), r = incite(world, village, v, clock.tick);
     toast(r.text, 4000);
@@ -725,10 +725,10 @@ function orders(el) {                                           // órdenes de d
     for (const k of ['berries', 'wheat', 'bread', 'meat', 'fish', 'milk', ...GOOD_FOOD_LIST]) { const n = Math.min(need, countOf(inv, k)); inv.items[k] -= n; need -= n; }
     if (need > 0) { toast('No alcanza la comida del almacén para un regalo'); return; }
   }
-  const msg = playerOrder(village, +id, order, clock.tick);
-  if (order === 'peace' && msg?.startsWith('Firmaste')) { feats.did('firma'); lookFeats(); }
-  if (msg) { toast(msg, 3500); (village.log ??= []).push({ day: clock.day, text: msg }); }
-  showStats();
+  const V = from != null ? villageById(village, +from) : village, U = villageById(village, +id), msg = order === 'war' ? godWar(world, grid, village, V, U, clock.tick) : order === 'peace' ? godPeace(world, village, V, U, clock.tick) : playerOrder(village, +id, order, clock.tick);
+  if (order === 'peace' && / firmaron la paz$/.test(msg ?? '')) { feats.did('firma'); lookFeats(); }
+  if (msg) { toast(msg, order === 'war' ? 5000 : 3500); if (order === 'gift') (village.log ??= []).push({ day: clock.day, text: msg }); else seenLog = village.log?.at(-1) ?? seenLog; }
+  showStats(); if (thing?.k === 'realm') { $('panel')._html = null; showPanel(); }
 }
 function leaderText() {
   if (!village) return '';
@@ -1966,10 +1966,10 @@ function boatCard(e) {
   const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), load = bt.out != null && world.has(bt.out, 'Brain') && world.get(bt.out, 'Brain').trade, hold = Object.entries(load && load.sea && load.left ? { ...load.bag, ...load.got } : bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
   if (bt.kind === 'umiak') {
     const ok = seaworthy(bt), made = [...new Set(bt.by ?? [])].filter(o => world.has(o, 'Person')), r = riderOf(world, e);
-    return { img: umiakPic(bt.built ?? 0, bt.hull).toDataURL(), title: ok ? hullName(bt) : `${hullName(bt)} a medio hacer`, sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? (bt.hull ? 'Lo está haciendo un enviado' : partsText(bt)) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? (bt.hull ? 'Guardado en la orilla' : 'Guardado sobre el hielo') : 'En el mar',
+    return { img: umiakPic(bt.built ?? 0, bt.hull).toDataURL(), title: `${bt.war ? 'Bote de guerra' : hullName(bt)}${ok ? '' : ' a medio hacer'}`, sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? (bt.war ? 'Lo están haciendo entre los que van a pelear' : bt.hull ? 'Lo está haciendo un enviado' : partsText(bt)) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? (bt.hull ? 'Guardado en la orilla' : 'Guardado sobre el hielo') : 'En el mar',
       tiles: ok ? null : [res('build', 'Armado', (bt.built ?? 0) / PARTS, '#f2c94c', `${Math.round((bt.built ?? 0) / PARTS * 100)}%`, 'cuántas piezas ya tiene puestas.')],
       secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'Lleva', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
-      body: `<p>${HULLS[bt.hull]?.use ?? BOAT_USE.umiak}</p>` };
+      body: `<p>${bt.war ? 'Lo hicieron entre los que iban a pelear, para cruzar el mar. Entran tres y reman los tres. En la borda van los escudos, con el color de su pueblo. Queda en la orilla para la próxima vez.' : HULLS[bt.hull]?.use ?? BOAT_USE.umiak}</p>` };
   }
   const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : load && ['visit', 'deal', 'return'].includes(load.phase) ? 'Esperando al comerciante' : on.length ? 'Con gente a bordo' : 'Amarrado';
   return { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,

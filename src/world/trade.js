@@ -41,9 +41,9 @@ export const partners = r => (r?.trades ?? 0) >= PARTNERS;
 
 // ---- el camino ----
 // El bote de cuero se sube a la playa: que entre entero, sin quedar encima de un árbol, una mata o una casa.
-const roomy = (grid, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.tree[i] || grid.blocked[i] || grid.berries?.[i] > 0) return false; } return true; };
+export const roomy = (grid, x, y) => { for (let b = -1; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.tree[i] || grid.blocked[i] || grid.berries?.[i] > 0) return false; } return true; };
 // Una orilla donde arrimar cerca del pueblo: tierra firme con mar abierto al lado, desde donde se llegue caminando al almacén.
-function shores(w, grid, u, kind) {
+export function shores(w, grid, u, kind) {
   const water = BOATS[kind].water, sea = seaMask(grid), W = grid.w, [cx, cy] = u.center, to = tileOf(w, u.storage), L = [], deep = kind === 'umiak' ? 1 : 2;
   for (let y = Math.max(2, cy - 45); y <= Math.min(grid.h - 3, cy + 45); y++) for (let x = Math.max(2, cx - 45); x <= Math.min(W - 3, cx + 45); x++) {
     if (!grid.passable(x, y) || grid.blocked[y * W + x]) continue;
@@ -54,7 +54,7 @@ function shores(w, grid, u, kind) {
   }
   return L.sort((a, b) => a[0] - b[0]);
 }
-function landing(w, grid, u, kind, from) {
+export function landing(w, grid, u, kind, from) {
   const to = tileOf(w, u.storage), tried = [];
   if (u.port != null && w.has(u.port, 'Structure')) { const [x, y] = tileOf(w, u.port), at = berthAt(grid, x, y, kind), way = at && seaRoute(grid, from, at, kind); if (way) return { land: [x, y], water: at, len: way.length, pier: true }; }
   for (const [, x, y, a, b] of shores(w, grid, u, kind)) {
@@ -67,7 +67,7 @@ function landing(w, grid, u, kind, from) {
 }
 // Dónde armaría v un bote para ir a u: una orilla suya con lugar, lejos de lo construido, desde donde se llegue por agua. Si ya hay uno empezado, ahí.
 function mooring(w, grid, v, u) {
-  const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'), to = tileOf(w, v.storage), tried = [], built = [...w.query('Structure', 'Position')].map(e => w.get(e, 'Position'));
+  const b = boatOf(w, v), bt = b != null && w.get(b, 'Boat'), to = tileOf(w, v.storage), tried = [], built = [...w.query('Structure', 'Position'), ...w.query('Boat', 'Position')].filter(e => e !== b).map(e => w.get(e, 'Position'));
   const L = bt ? [[0, ...bt.land, ...bt.home]] : shores(w, grid, v, 'umiak').filter(([, x, y]) => roomy(grid, x, y) && !grid.built[y * grid.w + x] && !grid.farm?.[y * grid.w + x] && !built.some(p => Math.abs(p.x - x - 0.5) < 4 && Math.abs(p.y - y - 0.5) < 3.5));
   for (const [, x, y, a, c] of L) {
     if (tried.length >= 3) break; if (tried.some(t => Math.hypot(t[0] - x, t[1] - y) < 9)) continue; tried.push([x, y]);
