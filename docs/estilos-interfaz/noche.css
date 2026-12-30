@@ -1,0 +1,29 @@
+:root{--glass:#14161f;--glass-solid:#14161f;--line:rgba(226,190,120,.24);--ink:#f4efe2;--mute:#a9a798;--acc:#e6bd6a;--acc-ink:#1d1606;--acc-soft:rgba(230,189,106,.2);--soft:rgba(255,255,255,.06);--soft2:rgba(255,255,255,.13);--r:12px;--w1:#c79a4c;--w2:#3a3d4c;--w3:#2a2d3b;--w4:#c79a4c;--w5:#e6bd6a;--cream:#f4efe2;--plank:#1b1e2a;--frame:0 6px 18px rgba(0,0,0,.45);--nick:inset(0 round 9px);--sign:inset(0 round 11px)}
+
+.dk{text-shadow:none;color:#f4efe2}
+.dk::after{background:#14161f}
+.dk[aria-selected=true]{color:var(--acc-ink);--edge:#fbe3ac}
+.dk[aria-selected=true]::after{background:linear-gradient(#f1cf86,#dba94e)}
+.dk img{filter:drop-shadow(1px 0 #07080c) drop-shadow(-1px 0 #07080c) drop-shadow(0 1px #07080c) drop-shadow(0 -1px #07080c)}
+.toolbar:not(.open):not(.down) .base{background:transparent}
+.grab i{background:#e6bd6a}
+.names{background:#232635;box-shadow:none}.names[aria-pressed=true]{border-color:#fbe3ac}
+.tile{background:#232635;box-shadow:none}.tile:hover{background:#343849}
+.tile[aria-pressed=true]{background:#343849;box-shadow:inset 0 0 0 2px #fbe3ac}
+.tall .tile span,.sbox small{color:var(--mute)}.search{background:#232635}
+.cbt button{background:rgba(20,22,31,.86)}.cbt button:hover{background:var(--w3)}
+.plate,.cback{text-shadow:none;color:#f4efe2}.panel .plate .psub,.plate .pen{color:#c9c4b2}
+.plate::before,.plate::after{background:transparent;box-shadow:none}
+.jar i{background:#0b0c12}
+.ccap.about,.cfeel{background:rgba(255,255,255,.05)}
+.spd[aria-pressed=true]{box-shadow:inset 0 -3px 0 #fbe3ac}
+.sbox{color:#f4efe2}
+
+.glass,.tip{border-width:1.5px}.dk::after{inset:1.5px;clip-path:inset(0 round 9.5px)}.dock{gap:6px}
+.base{border-top:1.5px solid var(--w4);box-shadow:none}.toolbar:not(.open):not(.down) .base{border:0}.grab i{box-shadow:none;border-radius:3px}
+.tile,.names,.shut{border:0;border-radius:9px}.tile[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--acc);border-radius:9px}
+.ends,.pack+.pack{border-color:#3a3d4c}
+.sbox{border:1.5px solid var(--w4);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.speed,.speeds{border-radius:8px}.spd{border-radius:7px}.spd[aria-pressed=true]{box-shadow:none}
+.tip{border-radius:12px}.panel.scened{border-radius:12px}.cscene{border-bottom-width:1.5px}
+.plate{box-shadow:none;background:linear-gradient(#262a39,#1b1e2a)}.bub{border-radius:9px}.cbt button,.st,.cdoors button,.ccap.about{border-radius:8px!important}.st{border-width:1.5px}.jar i{border-radius:8px}
