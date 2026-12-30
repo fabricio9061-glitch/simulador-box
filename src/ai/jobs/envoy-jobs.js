@@ -33,7 +33,7 @@ const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ??
 const doorOf = (w, v) => (v?.storage != null && w.has(v.storage, 'Position') ? tileOf(w.get(v.storage, 'Position')) : null);
 const homeward = T => (T.sea && T.over ? 'return' : 'back'), ON_SEA = new Set(['sail', 'return', 'sailback']);   // hacia dónde pega la vuelta
 const NEAR = 5.2, TALK = 220, PART = 80, FOOD_ROAD = new Set(['Forage', 'PickFruit']);
-const WARY = new Set(['Flee', 'FleeFire', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Rescue', 'Evacuate', 'SickBed', 'Breakdown', 'Labor', 'AfterBirth']);
+const WARY = new Set(['Flee', 'FleeFire', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Rescue', 'Evacuate', 'SickBed', 'Breakdown', 'Labor', 'AfterBirth', 'Captive', 'WalkFree', 'Capture']);
 const guestGood = (ctx, G) => { const T = ctx.w.has(G.e, 'Health') && !ctx.w.has(G.e, 'Carcass') ? ctx.w.get(G.e, 'Brain')?.envoy : null; return !!T && T.phase === 'talk' && ctx.tick < G.until; };
 
 export function envoyScores(ctx, e, S) {

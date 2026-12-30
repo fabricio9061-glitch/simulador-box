@@ -63,10 +63,13 @@ export function neanderTownSystem(w, world, grid, v, rng, tick) {
 }
 
 // A quién hay que cuidar: el que está lastimado, enfermo o esperando una cría, y el viejo con hambre.
+// Si ya hay otro al lado suyo, busca a quién más le hace falta.
+export const carers = (w, v) => Math.max(1, Math.ceil(folkOf(w, v).filter(o => w.has(o, 'Sick')).length / 3));   // cuántos dejan lo suyo para cuidar: uno cada tres enfermos
 export function needy(w, v, e, tick) {
   let best = null, bs = 0; const p = w.get(e, 'Position');
-  for (const o of folkOf(w, v)) {
-    if (o === e || w.get(o, 'Brain').inside || (w.get(o, 'Brain').tendedAt ?? -1e9) > tick - TPD / 6) continue; const h = w.get(o, 'Health'), n = w.get(o, 'Needs'), q = w.get(o, 'Position'), hurt = 1 - h.hp / h.max;
+  const L = folkOf(w, v), taken = new Set(L.map(o => (o !== e && w.get(o, 'Brain').job?.type === 'NeaCare' ? w.get(o, 'Brain').job.who : null)));
+  for (const o of L) {
+    if (o === e || taken.has(o) || w.get(o, 'Brain').inside || (w.get(o, 'Brain').tendedAt ?? -1e9) > tick - TPD / 6) continue; const h = w.get(o, 'Health'), n = w.get(o, 'Needs'), q = w.get(o, 'Position'), hurt = 1 - h.hp / h.max;
     const s = (hurt > 0.3 ? hurt : 0) + (w.has(o, 'Sick') ? 0.35 : 0) + (n.hunger < 0.45 && (lifeStage(w, o) !== 'adult' || w.has(o, 'Pregnancy')) ? 0.5 : 0) - Math.hypot(q.x - p.x, q.y - p.y) * 0.01; if (s > bs) { bs = s; best = o; }
   }
   return best;

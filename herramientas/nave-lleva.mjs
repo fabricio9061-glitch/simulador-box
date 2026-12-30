@@ -38,8 +38,8 @@ if (PARTES.includes('seva')) {
   const c = await pag.evaluate(() => { __sb.simulate(4000); const w = __sb.world; return { quedan: quedan(), viudo: w.has(libre, 'Person'), espera: w.get(libre, 'Brain')?.loss, duelo: [...w.query('Grief')].map(e => w.get(e, 'Grief')).map(g => [g.rel, g.how]), gente: [...w.query('Person')].length }; }); ver(!c.quedan && (!c.viudo || c.duelo.length), 'un día después no volvieron', c);
 }
 if (PARTES.includes('guardar')) {
-  const a = await llena(2), b = await pag.evaluate(() => { const ids = __sb.grid.naveLog.aboard; __sb.load(__sb.snapshot()); __sb.clock.speed = 0; __sb.simulate(3); const w = __sb.world, g = __sb.grid; return { ids, quedan: ids.filter(e => w.has(e, 'Species') || g.critters.some(c => c.e === e && !c.gone)).length, aboard: g.naveLog.aboard, log: g.naveLog.people + g.naveLog.beasts, muertes: __sb.stats.deaths['nave nodriza'], nave: !!N() }; });
-  ver(b.ids.length >= 2 && !b.quedan && !b.aboard && b.log === b.ids.length && !b.nave, 'guardando y abriendo tampoco vuelven', { a, b });
+  const antes = await pag.evaluate(() => (__sb.grid.naveLog?.people ?? 0) + (__sb.grid.naveLog?.beasts ?? 0)), a = await llena(2), b = await pag.evaluate(() => { const ids = __sb.grid.naveLog.aboard; __sb.load(__sb.snapshot()); __sb.clock.speed = 0; __sb.simulate(3); const w = __sb.world, g = __sb.grid; return { ids, quedan: ids.filter(e => w.has(e, 'Species') || g.critters.some(c => c.e === e && !c.gone)).length, aboard: g.naveLog.aboard, log: g.naveLog.people + g.naveLog.beasts, muertes: __sb.stats.deaths['nave nodriza'], nave: !!N() }; });
+  ver(b.ids.length >= 2 && !b.quedan && !b.aboard && b.log - antes === b.ids.length && !b.nave, 'guardando y abriendo tampoco vuelven', { a, b });
 }
 if (PARTES.includes('rayo')) {
   const a = await llena(3); await pag.evaluate(() => __sb.simulate(1)); await elige('bolt'); const p = await pag.evaluate(() => { const c = madre(); return [c.x, c.y - c.z]; }), q = await mirar(...p, 4); await pag.mouse.click(...q); await pag.waitForTimeout(200); await pag.screenshot({ path: path.join(salida, 'rayo.png') });
