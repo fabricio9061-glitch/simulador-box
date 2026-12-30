@@ -4,8 +4,8 @@
 // respirar (elephantvoices.org), y dos leones cruzaron de noche un canal de un kilómetro y medio (Ecology and Evolution, 2024). El gorila no: los grandes
 // monos se hunden, y por eso los zoológicos los rodean con un foso. Ése llega hasta la orilla.
 import { findPath } from '../ai/pathfinding.js';
-import { SWIM, V } from './ice-exit.js?v=706';
-import { clearWater, wetAt } from './otter-swim.js?v=706';
+import { SWIM, V } from './ice-exit.js?v=707';
+import { clearWater, wetAt } from './otter-swim.js?v=707';
 import { glideTo } from './steer.js';
 
 const SINKS = new Set(['gorilla']);
