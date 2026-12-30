@@ -78,7 +78,7 @@ export function keepApart(w, grid, tick) {
 
 // ---- las criaturas chicas y los peces ----
 // Cada una anda con su propio código, así que acá solo se corrige el paso: la que se mueve se abre de la que tiene al lado, menos de lo que
-// avanzó, y nadie cambia de rumbo ni deja de llegar. Las quietas no se tocan: las acomoda el dibujo (render/spread.js).
+// avanzó, y nadie cambia de rumbo ni deja de llegar. Las quietas que descansan en grupo se acomodan de a poco (settle); a las demás las acomoda el dibujo (render/spread.js).
 // Los peces nadan como nadaban: apenas se corren un poquito a lo alto cuando uno pasaría por el medio del otro.
 const FLAT = { pfish: 0.17, shark: 0.6 }, HIDDEN = new Set(['hole', 'hib', 'den', 'under', 'deep', 'dig', 'brood']);
 const CLOSE = new Set(['belly', 'nurse', 'pup', 'court', 'mate', 'ride', 'chase', 'hunt', 'eat', 'pull', 'poke', 'nest', 'sit', 'jump', 'flop', 'ford', 'flee', 'fight', 'duel', 'spawn', 'birth', 'climb', 'tree', 'roost', 'dive', 'dry']);   // lo que se hace pegado a otro, o apurado
@@ -87,6 +87,23 @@ const was = new WeakMap();
 const tied = (A, B) => A.c.mom === B.c ? !!A.c.nurse : refersTo(A.c, B.c);
 // Quién está en cada casilla: la primera de la fila en heads, y cada una sabe cuál le sigue (next). Se usa siempre la misma lista y se limpia al terminar.
 let heads = [], ends = [];
+// Los que descansan en grupo (focas en la playa, pingüinos, patos, cocodrilos al sol) se echan uno al lado del otro: si quedaron uno sobre otro, cada uno se va
+// acomodando de a poquito hasta tocarse apenas. Despiertos lo hacen más rápido; dormidos, apenas se corren. Nunca salen de su terreno.
+const LIES = Object.fromEntries(Object.entries({ seal: 'rest back pup stand', penguin: 'stand sleep', duck: 'idle rest sleep dabble', hedgehog: 'still sleep', caiman: 'bask float rest', seaotter: 'float sleep groom crack', tortoise: 'rest bask eat', polar: 'rest sleep' }).map(([k, v]) => [k, new Set(v.split(' '))]));
+const LAZY = new Set(['sleep', 'rest']); let turnNo = 0;
+function settle(grid, A) {
+  const W = grid.w, c = A.c, cx = Math.floor(A.x), cy = Math.floor(A.y); let sx = 0, sy = 0;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) for (let B = heads[(cy + oy) * W + cx + ox]; B; B = B.next) {
+    if (B === A || B.v > 1e-4 || B.c.mom === c || c.mom === B.c) continue;   // el que pasa caminando se abre solo; la cría, pegada a la madre
+    const dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / (A.a + B.a), dy / (A.b + B.b)); if (d >= 0.95 || tied(A, B) || tied(B, A)) continue;
+    const f = (c.ph ?? 0) > (B.c.ph ?? 0) ? 1 : -1; sx += (Math.abs(dx) > 0.01 ? Math.sign(dx) : f) * (1 - d); sy += (Math.abs(dy) > 0.01 ? Math.sign(dy) : f) * (1 - d) * 0.35;
+  }
+  const l = Math.hypot(sx, sy); if (l < 0.02) return;
+  const v = LAZY.has(c.s) ? 0.008 : 0.02, x = c.x + sx / l * v, y = c.y + sy / l * v, i = cy * W + cx, X = Math.floor(x), Y = Math.floor(y), j = Y * W + X;
+  if (i !== j && (!grid.inside(X, Y) || grid.lakeWet?.[i] !== grid.lakeWet?.[j] || grid.lakeId?.[i] !== grid.lakeId?.[j] || grid.passable(X, Y, false) !== grid.passable(cx, cy, false) || !openWay(grid, c.x, c.y, x, y))) return;
+  if (grid.lakeWet?.[i] !== 1 && walker(c) && !freeAt(grid, grid._w, x, y, 0.05) && freeAt(grid, grid._w, c.x, c.y, 0.05)) return;
+  c.x = x; c.y = y; const q = was.get(c); q[0] = x; q[1] = y;
+}
 export function smallApart(grid, list) {
   const all = [], W = grid.w, N = W * grid.h; if (heads.length !== N) { heads = new Array(N).fill(null); ends = new Array(N).fill(null); }
   for (const c of list) {
@@ -97,6 +114,7 @@ export function smallApart(grid, list) {
     all.push(b); const k = Math.floor(c.y) * W + Math.floor(c.x);
     if (k >= 0 && k < N) { b.at = k; if (heads[k]) ends[k].next = b; else heads[k] = b; ends[k] = b; }
   }
+  if (++turnNo % 4 === 0) for (const A of all) if (A.v < 1e-4 && LIES[A.c.k]?.has(A.c.s) && !A.c.nurse) settle(grid, A);
   for (const A of all) {
     if (A.v < 1e-4 || A.v > 0.3 || CLOSE.has(A.c.s)) continue;
     const cx = Math.floor(A.x), cy = Math.floor(A.y); let sx = 0, sy = 0;

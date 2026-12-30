@@ -1,11 +1,14 @@
-// La ficha de lo que se toca: la misma para un aldeano, una vaca, un nido, un árbol, una casa o un volcán (v336).
-// De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace o cómo está ahora (en ámbar), los cuadros con ícono,
-// número y palabra (tocar uno lo explica) y las secciones plegables: dibujo, nombre y resumen entero, sin cortar. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
-//   { img, title, sub, top, tags, act, tiles, secs }   (top: una fila propia debajo del nombre, como las banderas de los reinos)
+// La ficha de lo que se toca: la misma para un aldeano, una vaca, un nido, un árbol, una casa o un volcán (v336; «Escena» desde la v730).
+// De arriba a abajo: la escena (ui/card-scene.js) con lo que piensa en un globo, el nombre en una tabla, qué hace (en ámbar), los estados como
+// dibujos, las necesidades en cuadritos que se llenan, con sus palabras (tocar uno lo explica) y, si es un ser vivo, un botón por tema que abre
+// su hoja con «Volver»; en las cosas, secciones plegables. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
+//   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
+// Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
 import { iconURL } from './icons.js?v=738';
 import { cardIcon } from './icons-card.js?v=738';
 import { points } from './card-bits.js?v=738';
+import { showScene } from './card-scene.js?v=738';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -40,6 +43,7 @@ const SHAPE = {
   fruit: '<path d="M12 8c-6-4-9 1-8 6 1 5 5 8 8 6 3 2 7-1 8-6 1-5-2-10-8-6zM12 8c0-3 1-4 3-5"/>',
   honey: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>',
   bug: '<ellipse cx="12" cy="14" rx="4" ry="6"/><circle cx="12" cy="6" r="2"/><path d="M8 11 4 9M8 15H3M9 18l-4 3M16 11l4-2M16 15h5M15 18l4 3"/>',
+  calma: '<path d="M2 12h5l3-7 4 14 3-7h5"/>',
   calm: '<circle cx="12" cy="12" r="9"/><path d="M8 14c2 3 6 3 8 0M9 9h.01M15 9h.01"/>',
   cup: '<path d="M5 6h11v13H5zM16 9h4v7h-4M8.5 10v5M12.5 10v5"/>',
   home: '<path d="M3 12l9-8 9 8M6 10v10h12V10M10 20v-6h4v6"/>',
@@ -57,7 +61,7 @@ const SHAPE = {
   sword: '<path d="M20 4 9 15M20 4v4L11 17M20 4h-4L7 13M5 13l6 6M8 16l-5 5"/>',
   fire: '<path d="M12 22c-4 0-7-3-7-7 0-3 2-4 3-7 1 1 2 2 2 3 1-3 1-6 4-9 0 5 5 7 5 13 0 4-3 7-7 7z"/>',
 };
-const picture = (k, c) => `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPE[k] ?? SHAPE.star}</svg>`;
+const picture = (k, c, n = 13) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPE[k] ?? SHAPE.star}</svg>`;
 // Una necesidad de un ser vivo: [clave, nombre, valor, color, palabra según el valor]. Se marca en amarillo cuando está baja.
 export const tileOf = ([k, label, v, color, word]) => ({ k, icon: k, label, v: unit(v), color, word: word(unit(v)), warn: k === 'fat' ? v < 0.35 : v < 0.45 });
 // Lo que tiene una cosa: ícono, nombre, valor de 0 a 1 (null: sin barra), color, número a mostrar (si no, el por ciento),
@@ -85,10 +89,54 @@ const isOpen = k => starts(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
 // El dibujo de cada sección: con él se la encuentra sin leer.
 const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
   viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack', manda: 'star', duelos: 'sword', trofeos: 'skull', cuentan: 'scroll', hacen: 'pals', agravios: 'danger', caidos: 'skull', obras: 'star', arbol: 'life', curo: 'heal', bosque: 'life' };
-function section([k, name, sum, html, icon]) {
+const secIcon = ([k, , , , icon]) => (icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info')) ?? cardIcon('info');
+function section(s) {
+  const [k, name, sum, html] = s;
   const open = isOpen(k), short = plain(sum), twice = open && plain(html).includes(short.slice(0, 30));   // abierta no repite lo que ya se lee abajo
-  return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info') ?? cardIcon('info')}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
+  return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${secIcon(s)}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
 }
+
+// ---- la escena (v738) ----
+// Dónde está y qué es lo elegido: { who, look, float }. Al cambiar de quién es la ficha, vuelve a la portada.
+let stage = null, tab = '';
+export function setStage(s) { if (s?.who !== stage?.who) { tip = null; tab = ''; } stage = s; }
+// En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
+const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'soldado', 'rad']],
+  ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa']], ['vida', 'Su vida', 'Vida', ['vida', 'suerte', 'volvio', 'antes']]];
+const FRONT = ['peste', 'zombie', 'mutageno'], KNOWN = new Set([...FRONT, ...SHEETS.flatMap(d => d[3])]);
+const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {
+  const l = [...L.flatMap(q => S.filter(s => s[0] === q)), ...(k === 'vida' ? S.filter(s => !KNOWN.has(s[0])) : [])];
+  return { k, name, title: l.length === 1 ? l[0][1] : title, l };
+}).filter(d => d.l.length);
+const sheet = d => d.l.map((s, i) => { const t = plain(s[2]); return `<div class="nsec open"><div class="nb">${d.l.length > 1 && (i || s[1] !== d.title) ? `<h4 class="bh">${s[1]}</h4>` : ''}${t && !plain(s[3]).includes(t.slice(0, 30)) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div></div>`; }).join('');
+// Un estado: solo su dibujo. Al tocarlo dice cuál es y por qué: el renglón que ya lo cuenta en alguna sección o, si no, el resumen de la suya.
+const ABOUT = [[/^Bendecid|^Maldit/, 'suerte'], [/^Volvió de/, 'volvio'], [/radiación/, 'rad'], [/^Zombie|^Infectad|^Inmune a la infección/, 'zombie'], [/Mutágeno/, 'mutageno'], [/peste/i, 'peste']];
+const readTag = (t, i) => ({ k: 'tag' + i, name: plain(t), color: /class="tag (\w*)/.exec(t)?.[1] ?? '', style: /class="tag[^"]*" style="([^"]*)"/.exec(t)?.[1] ?? '', img: /src="([^"]+)"/.exec(t)?.[1] });
+function aboutTag(q, S, T) {
+  for (const s of S) for (const r of s[3].split(/(?=<div class="brow">)/)) if (plain(r).startsWith(q.name + ':')) return /^<div class="brow">.*?<\/span><\/div>/s.exec(r)?.[0] ?? r;
+  const s = S.find(s => s[0] === ABOUT.find(a => a[0].test(q.name))?.[1]), t = T.find(t => t.word === q.name) ?? T.find(t => t.k === 'warm' && /calor|frío|hela/.test(q.name)), more = s ? plain(s[2]) : t?.means;
+  return `<b>${q.name}${more ? ':</b> ' + more : '</b>'}`;
+}
+const jar = (t, on, word) => `<button class="jar${t.warn ? ' warn' : ''}${on ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${t.word}"><i>${t.v == null ? '' : `<u style="height:${pct(t.v)};background:${t.color}"></u>`}${picture(t.icon, t.v == null ? t.color : '#fff8e8', 19)}</i><b>${number(t)}</b>${word ? `<small>${t.word}</small>` : ''}</button>`;
+const wordOf = t => `<span class="${t.warn ? 'w' : ''}">${t.word === 'Normal' ? `${t.label}: normal` : t.word}</span>`;
+function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
+  const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab);
+  if (at) return `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(at.l[0])}" alt="">${at.title}</button><div class="csheet">${sheet(at)}</div>`;
+  const say = being && /<p class="say">(.*?)<\/p>/.exec(S.find(s => s[0] === 'piensa')?.[3] ?? '')?.[1].replace(/[«»]/g, '');
+  const Q = [tags].flat().filter(Boolean).map(readTag).filter(q => !(T.some(t => t.k === 'calma') && /^Tranquil[oa]$/.test(q.name)));   // la calma ya la dice su cuadrito
+  const picked = T.find(t => t.k === tip), mark = Q.find(q => q.k === tip), few = T.length < 5, n = D.length;
+  const about = picked ? `<b>${picked.label} ${picked.num ?? pct(picked.v)}${picked.word !== picked.label ? ` · ${picked.word}` : ''}:</b> ${picked.means}` : mark ? aboutTag(mark, S, T) : '';
+  const front = being ? S.filter(s => FRONT.includes(s[0])).map(s => `<div class="cfeel"><h4 class="bh">${s[1]}</h4>${s[3]}</div>`).join('') : '';
+  return `<div class="cscene${say ? ' says' : ''}"><i data-scene></i>${say ? `<p class="bub">${say}</p>` : ''}<div class="cbt">${chase == null ? '' : `<button data-chase aria-pressed="${chase}" aria-label="${chase ? 'Dejar de seguirlo' : 'Seguir de cerca'}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}</button>`}<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>`
+    + `<div class="plate"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>`
+    + `<div class="cin">${top ?? ''}${act ? `<p class="act">${act}</p>` : ''}`
+    + (Q.length ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '')
+    + (T.length ? `<div class="jars${few ? ' few' : ''}">${T.map(t => jar(t, t === picked, few)).join('')}</div>` : '')
+    + (about ? `<div class="ccap about">${about}</div>` : T.length && !few ? `<div class="ccap">${T.map(wordOf).join('&nbsp;· ')}</div>` : '') + front
+    + (n ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
+    + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cfolds">${S.map(section).join('')}</div>` : '') + '</div>';
+}
+const tie = s => s.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;');
 export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[.:]$/, '');
 
 // ---- la ficha ----
@@ -96,15 +144,23 @@ export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[
 let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
-export function setPanel(el, { img, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
+export function setPanel(el, { img, whole, being = false, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = chaseTag() + [tags].flat().filter(Boolean).join('');
-  el.hidden = false;
+  el.hidden = false; el.classList.toggle('scened', !!stage);
+  if (stage) {
+    el.classList.toggle('open', more); el.classList.remove('has-more');
+    const html = sceneCard({ title, pen, sub, top, tags, act, T, S, being });
+    if (el._html !== html) { const who = stage.who; el._html = html; el.innerHTML = html; if (el._tab !== tab || el._who !== who) { el._tab = tab; el._who = who; el.scrollTop = 0; } }
+    showScene(el, { body: whole ?? img, look: stage.look, float: stage.float, dead, tight: !!el.querySelector('.says') });
+    return;
+  }
+  el._who = null;
   el.classList.toggle('open', more || full); el.classList.toggle('has-more', !!any);
   const html = '<button class="pclose" data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">×</button>'
     + (any && !full ? `<button class="pmore" data-more aria-expanded="${more}">${more ? 'Menos ▴' : 'Más ▾'}</button>` : '')
-    + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${sub.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;')}</p>` : ''}</div></div>`
+    + `<div class="ph">${img ? `<img class="pic${face ? ' face' : ''}${dead ? ' dead' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div></div>`
     + (top ?? '') + (labels ? `<div class="tags">${labels}</div>` : '') + (act ? `<p class="act">${act}</p>` : '')
     + (T.length ? `<div class="mini nrow">${T.slice(0, 4).map(t => cell(t, false)).join('')}</div>` : '')
     + (any ? `<div class="pd">${T.length ? tileGrid(T) : ''}${S.map(section).join('')}</div>` : '');
@@ -123,6 +179,8 @@ export const forgetTip = () => { tip = null; };
 // Lo que se tocó adentro de la ficha. Devuelve si hay que volver a dibujarla.
 export function cardTap(target) {
   if (target.closest('[data-more]')) { more = !more; store('simuladorbox.panelOpen', more ? '1' : ''); return true; }
+  const d = target.closest('[data-tab]');                              // la hoja de un tema, o volver a la portada
+  if (d) { tab = d.dataset.tab; return true; }
   const t = target.closest('[data-tip]');                              // un cuadro: explica qué es (otra vez: vuelve al que preocupa)
   if (t) {
     const k = t.dataset.tip;
