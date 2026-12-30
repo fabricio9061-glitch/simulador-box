@@ -2,9 +2,9 @@
 // van y vienen; no tiene cuello, la cabeza sale adelantada de los hombros y termina en punta; todo pelo menos la cara, las palmas y la planta del pie.
 // Es un cuerpo físico como los demás (body.js): acá van sus medidas, sus posturas, cómo se pintan sus brazos y sus piernas, y adónde van las manos según
 // lo que hace. Medidas en puntos del dibujo; una persona mide 21.
-import { R, px } from './rig-kit.js?v=707';
-import { flesh, limb, voval } from './flesh.js?v=707';
-import { mix, shade, rot } from './body.js?v=707';
+import { R, px } from './rig-kit.js?v=708';
+import { flesh, limb, voval } from './flesh.js?v=708';
+import { mix, shade, rot } from './body.js?v=708';
 
 const FUR = { n: 0.36, e: 0.8, s: 2.6 }, SHAG = { n: 0.42, e: 1.1, s: 2.4 }, TAIL = [2.2, 2.2], PI = Math.PI;
 const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k)), soft = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };

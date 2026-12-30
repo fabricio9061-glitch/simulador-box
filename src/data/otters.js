@@ -9,7 +9,7 @@ SPECIES.otter = {
   nocturnal: true, sight: 8, meat: 7,
   gestationDays: 5, restAfterBirth: 5, litter: [2, 3], twinChance: 0, condNeeded: 0.55, colors: ['#6b4a34', '#5f412d', '#76533b'], spot: '#cdb497',
 };
-FOODWEB.otter = { name: 'Nutria', level: 3, eats: ['carpa', 'trucha', 'pezsol', 'bagre', 'lisa', 'sardina', 'caballa', 'lenguado', 'pezloro', 'frog', 'crab'] };
+FOODWEB.otter = { name: 'Nutria', level: 3, eats: ['carpa', 'trucha', 'pezsol', 'bagre', 'lisa', 'sardina', 'caballa', 'lenguado', 'pezloro', 'frog', 'axolotl', 'crab'] };
 CAUSE.nutria = 'otter';
 // En tierra la agarran el lobo y el yaguareté; el águila, solo a las crías.
 SPECIES.wolf.prey.push('otter'); FOODWEB.wolf.eats.push('otter');

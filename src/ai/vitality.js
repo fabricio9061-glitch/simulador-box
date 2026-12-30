@@ -37,7 +37,7 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
-import { toxThought } from '../world/mutagen-sick.js?v=707';
+import { toxThought } from '../world/mutagen-sick.js?v=708';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -73,8 +73,8 @@ export const ILLS = {
   amarilla: { name: 'fiebre amarilla', sp: ['monkey'], r: 3, touch: 0.0012, wild: 0.0004, grow: 0.25, heal: 0.2, dmg: 0.5, imm: 9999, cough: false, fever: true, hunger: 1.1, when: 'mosquitos' },
   // Quitridio: un hongo de la piel que se pasa por el agua; mata ranas sobre todo con el agua fresca. Los renacuajos lo
   //   llevan en la boca sin morirse.
-  quitridio: { name: 'hongo de la piel (quitridio)', sp: ['frog', 'tadpole'], r: 1.5, touch: 0.003, wild: 0.0008, grow: 0.16, heal: 0.15, dmg: 0.35, imm: 30, skin: true, hunger: 1.05,
-    sev: { frog: 1, tadpole: 0.3 }, when: 'fresco' },
+  quitridio: { name: 'hongo de la piel (quitridio)', sp: ['frog', 'tadpole', 'axolotl'], r: 1.5, touch: 0.003, wild: 0.0008, grow: 0.16, heal: 0.15, dmg: 0.35, imm: 30, skin: true, hunger: 1.05,
+    sev: { frog: 1, tadpole: 0.3, axolotl: 0.5 }, when: 'fresco' },
   // Punto blanco: un parásito del agua que les llena la piel de puntitos; se pasa más cuando están apiñados y cuando el
   //   agua cambia de temperatura.
   punto: { name: 'punto blanco', sp: ['pfish'], r: 1.2, touch: 0.002, wild: 0.0006, grow: 0.18, heal: 0.2, dmg: 0.3, imm: 40, skin: true, hunger: 1.05, when: 'cambio' },

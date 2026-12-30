@@ -14,8 +14,9 @@ import { toNest, bringStep } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
-import { PD, YEAR } from '../core/calendar.js?v=707';
+import { PD, YEAR } from '../core/calendar.js?v=708';
 import { fed } from './vitals.js';
+import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=708';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked } from './critter-mind.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
@@ -82,6 +83,7 @@ function preyAt(grid, list, o, far = 1) {
     if (c.k === 'frog' && (c.s === 'sit' || c.s === 'jump' || c.s === 'flee') && (c.z ?? 0) < 0.4) { id = 'frog'; r = 2.4 * far; }
     else if (c.k === 'tadpole') { id = 'tadpole'; r = 2 * far; }
     else if (c.k === 'pfish' && (c.sp === 0 || c.sp === 10 || ((c.sp === 1 || c.sp === 5) && (c.sz ?? 1) < 0.7)) && !(c.hide > 0)) { id = c.sp === 0 ? 'carpa' : c.sp === 10 ? 'pezsol' : c.sp === 5 ? 'piranha' : 'trucha'; r = 2.2 * far; }   // carpas y truchas chicas
+    else if (c.k === 'axolotl' && !axoHidden(c)) { id = 'axolotl'; r = 2 * far; }
     else continue;
     const d = Math.hypot(c.x - o.x, c.y - o.y);
     if (d > r || waterDepth(grid, c.x, c.y) > WADE_MAX + NECK) continue;   // donde no hace pie ni llega con el cuello, no la busca
@@ -91,7 +93,7 @@ function preyAt(grid, list, o, far = 1) {
   return best;
 }
 const NECK = 0.62, CREEP = 0.035;                                         // hasta dónde llega el pico, y el paso cuando acecha
-const ODDS = { frog: 0.3, tadpole: 0.4, carpa: 0.45, pezsol: 0.45, trucha: 0.35, piranha: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
+const ODDS = { axolotl: 0.35, frog: 0.3, tadpole: 0.4, carpa: 0.45, pezsol: 0.45, trucha: 0.35, piranha: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
 
 export function heronStep(grid, rng, o, tick, env) {
   const list = grid.critters, L = grid.lakes[o.L];
@@ -193,6 +195,7 @@ function strike(grid, rng, o, tick, env) {
   if (!p || p.gone || Math.hypot(p.x - o.x, p.y - o.y) > NECK + 0.3) { o.s = 'wade'; o.t = 20; return; }
   if (p.k === 'pfish') alarmCue(grid, env.pond?.get(o.L)?.fish, p, o, tick, rng, 'heron');   // los otros peces se enteran
   if (rng() < (ODDS[id] ?? 0.4) * 0.6 + huntSkill(o, id, ODDS[id] ?? 0.4) * 0.4) {   // la práctica ayuda un poco; la suerte, mucho
+    if (p.k === 'axolotl' && axoSlips(grid, p, o, tick, rng)) { fed(o, 0.03); o.s = 'eat'; o.t = 20; o.ate = id; return; }   // se le escapó dejándole un pedazo
     die(p, 'garza'); const mf = mealFrac('heron', id, p.sz ?? 1);
     if (o.trick === 'bait') o.bait = Math.min(1, (o.bait ?? 0.2) + 0.08);   // le salió: la próxima vez se anima más
     fed(o, mf); ate(o, id, true, mf); learnHunt(o, id, true); if (hasNestlings(grid, o)) o.kidMeal = Math.min(0.9, (o.kidMeal ?? 0) + mf * 0.6);
@@ -200,6 +203,7 @@ function strike(grid, rng, o, tick, env) {
   } else {
     learnHunt(o, id, false); ate(o, id, false);
     if (p.k === 'frog') { attacked(p, o.x, o.y, tick, 'heron'); env.dive?.(p); }   // la rana se salvó: se tira al agua y ahora le tiene miedo a la garza
+    else if (p.k === 'axolotl') axolotlScare(grid, rng, p, o, tick);
     else p.hide = 60;                                                    // el pez o el renacuajo se va al fondo
     o.s = 'wade'; o.t = 60 + Math.floor(rng() * 60);
   }
