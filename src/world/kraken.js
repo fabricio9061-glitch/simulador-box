@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=667';
+import { topple } from './bombs.js?v=668';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
@@ -23,8 +23,8 @@ import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=667';
-import { GROW, SHRINK } from './mutagen.js?v=667';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=668';
+import { GROW, SHRINK } from './mutagen.js?v=668';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
