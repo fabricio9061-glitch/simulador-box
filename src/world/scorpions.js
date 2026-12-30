@@ -13,7 +13,7 @@ import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
-import { YEAR } from '../core/calendar.js?v=748';
+import { YEAR } from '../core/calendar.js?v=751';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
