@@ -15,8 +15,8 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=661';
-import { RANGE } from './bow.js?v=661';
+import { rise } from './powers.js?v=662';
+import { RANGE } from './bow.js?v=662';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -28,7 +28,7 @@ export function toss(ctx, f, o, up, way, T) {
   rise(ctx.w, ctx.grid, b ? { b: o.c } : o.c ? { c: o.c } : { e: o.e }, { by: null, vz: up, vx: (q.x - p.x) / d * way, vy: (q.y - p.y) / d * way * 0.6 }); return true;
 }
 const flat = (T, ctx, a, b) => T.gap(T.at(ctx.w, a), T.at(ctx.w, b));
-const nearest = (T, ctx, p, foes) => { let t = null, bd = Infinity; for (const o of foes) if (!o.dead) { const d = T.gap(p, T.at(ctx.w, o)); if (d < bd) { bd = d; t = o; } } return [t, bd]; };
+const nearest = (ctx, f, p, reach) => ctx.crowd.best(p, f.side, 0, (o, d) => d, reach);
 
 // ---- subírsele encima ---- Hormigas y termitas: a uno mucho más grande le trepan y lo muerden desde ahí, repartidas por el cuerpo.
 function climb(ctx, f, foes, p, T) {
@@ -65,7 +65,7 @@ function burrow(ctx, f, foes, p, T) {
 // ---- la rana ---- A lo que le entra en la boca le tira la lengua y se lo traga. A los demás, saltos y empujones.
 function tongue(ctx, f, foes, p, T) {
   const { tick, w } = ctx; if (tick < (f.lickAt ?? 0)) return false;
-  for (const o of foes) {
+  for (const o of ctx.crowd.within(p, 1, f.side)) {
     if (o.dead || !o.bug || o.max > 1.3) continue; const q = T.at(w, o), d = T.gap(p, q); if (d > 0.95) continue;
     f.lickAt = tick + 26 + Math.floor(ctx.rng() * 16); f.c.face = q.x >= p.x ? 1 : -1; f.c.lick = { x: o.c.x, y: o.c.y - (o.c.z ?? 0), until: tick + 4 };
     if (roll(ctx, o.max > 0.8 ? 0.45 : 0.75)) T.strike(ctx, f, o, 9, 0); return true;
@@ -75,9 +75,9 @@ function tongue(ctx, f, foes, p, T) {
 // ---- el elfo ---- Tira y se corre: nunca deja que se le arrimen mientras le queden flechas y tenga para dónde ir.
 function kite(ctx, f, foes, p, T) {
   if (f.shot || !(ctx.w.get(f.e, 'Bow')?.arrows > 0) || f.tired > 0.8) return false;
-  const [t, d] = nearest(T, ctx, p, foes); if (!t || d > (f.away ? 3.6 : 2.3) + t.a) { f.away = false; return false; }
-  const q = T.at(ctx.w, t); let best = null, bs = 0.3;
-  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); if (!T.can(ctx, f, p.x + x * 1.2, p.y + y * 1.2) || !T.can(ctx, f, p.x + x * 2.6, p.y + y * 2.6)) continue; let m = Infinity; for (const o of foes) if (!o.dead) m = Math.min(m, T.gap({ x: p.x + x * 1.5, y: p.y + y * 1.5 }, T.at(ctx.w, o))); if (m - d > bs) { bs = m - d; best = [x, y]; } }
+  const [t, d] = nearest(ctx, f, p, 6); if (!t || d > (f.away ? 3.6 : 2.3) + t.a) { f.away = false; return false; }
+  const by = ctx.crowd.within(p, d + 6, f.side); let best = null, bs = 0.3;
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); if (!T.can(ctx, f, p.x + x * 1.2, p.y + y * 1.2) || !T.can(ctx, f, p.x + x * 2.6, p.y + y * 2.6)) continue; let m = Infinity; for (const o of by) if (!o.dead) m = Math.min(m, T.gap({ x: p.x + x * 1.5, y: p.y + y * 1.5 }, T.at(ctx.w, o))); if (m - d > bs) { bs = m - d; best = [x, y]; } }
   if (!best) { f.away = false; return false; }                             // acorralado: a pelear
   f.away = true; f.spot = null; f.land = -1; f.wx = best[0]; f.wy = best[1]; f.dash = true; f.foe = t; T.pose(ctx, f, ctx.w.get(f.e, 'Brain').job, false); return true;
 }
@@ -95,7 +95,7 @@ function hum(ctx, f, foes, p, T) {
     return true;
   }
   if (tick < (f.humAt ??= tick + 10 + f.luck % 40)) return false;
-  const [near, d] = nearest(T, ctx, p, foes); if (!near || d > HUM.far) return false;
+  const [near, d] = nearest(ctx, f, p, HUM.far); if (!near || d > HUM.far) return false;
   const t = near; if (t.stun > tick) return false;                         // a ese ya lo revoleó otro
   f.song = { t, at: tick + 12 }; f.spot = null; f.land = -1; f.humAt = tick + HUM.rest + Math.floor(rng() * 30); f.tired = Math.min(1, f.tired + 0.05); return true;
 }

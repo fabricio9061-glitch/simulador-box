@@ -31,6 +31,7 @@ const KINDS = {
   grace: { colors: ['#fff6d6', '#f8d766', '#ffe9a0'], n: 3, up: 0.5, life: 1300, g: -0.3, size: 1.2 },   // la bendición: chispas de oro que suben
   gloom: { colors: ['rgba(92,74,122,0.8)', 'rgba(58,48,86,0.8)', 'rgba(134,108,150,0.7)'], n: 3, up: 0.35, life: 1500, g: 0.05, size: 1.7, drift: true },   // la maldición: hilachas oscuras
   mutagen: { colors: ['rgba(226,92,178,0.8)', 'rgba(158,62,150,0.75)', 'rgba(250,176,220,0.7)'], n: 5, up: 0.7, life: 1500, g: -0.22, size: 2.6, drift: true },   // el Mutágeno: vapor rosado que se levanta
+  atom: { colors: ['#fff4fd', '#f070e0', '#a03cc0'], n: 5, up: 1.6, life: 520, g: 0.4, size: 1.5, hot: true },   // donde pega el aliento atómico
   heart: { colors: ['#e86a8a', '#f4a8bc'], n: 3, up: 0.9, life: 1100, g: -0.3, size: 1.6 },
   spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
   steam: { colors: ['rgba(245,248,252,0.8)', 'rgba(220,228,236,0.7)'], n: 3, up: 0.7, life: 1600, g: -0.35, size: 2.4 },
@@ -40,6 +41,7 @@ const KINDS = {
   ashfall: { colors: ['rgba(150,146,142,0.85)', 'rgba(120,116,112,0.8)'], n: 1, up: -0.3, life: 2600, drift: true, size: 0.8 },
   foam: { colors: ['#f6e7b8', '#f2c94c', '#fff8e0'], n: 3, up: 0.6, life: 800, g: -0.3, size: 1.3 },
   feather: { colors: ['#f4f1ea', '#c4c0b6', '#8a6440'], n: 4, up: 1.2, life: 1100, drift: true },   // plumas: el águila agarró un pato
+  antidote: { colors: ['rgba(72,196,216,0.85)', 'rgba(150,232,226,0.75)', 'rgba(236,255,250,0.8)'], n: 5, up: 0.7, life: 1400, g: -0.24, size: 2.2, drift: true },   // el Antídoto: vapor celeste que se levanta
   divine: { colors: ['#fff6d6', '#f5c451', '#7fe3ff', '#ffffff'], n: 14, up: 2.2, life: 1400, g: -0.5, size: 1.4 },
 };
 export const particles = [];

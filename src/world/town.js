@@ -2,12 +2,12 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
-import { handMarks } from './by-hand.js?v=661';
+import { handMarks } from './by-hand.js?v=662';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=661';
+import { sameRealm } from './realm.js?v=662';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
@@ -334,7 +334,7 @@ export function townSystem(w, grid, village, tick, root = village) {
   let people = 0, adults = 0;
   for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }
   if (st && !st.hall && huts >= 4 && people >= HALL_PEOPLE) {
-    st.hall = true; st.name = 'Ayuntamiento';
+    st.hall = true; st.name = 'Ayuntamiento'; grid.buildVersion++;   // crece el dibujo: que se limpie su lugar en este mismo paso
     log(village, tick, 'La aldea levantó su ayuntamiento en el centro');
   }
   if (village.auto === false) return;

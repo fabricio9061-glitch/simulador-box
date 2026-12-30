@@ -3,23 +3,25 @@
 // · hurting(z) avisa a quién se está dibujando (critter-rig.js y beasts.js lo ponen antes del cuerpo y lo sacan después); hurt() lo leen los que pintan.
 // · Una especie nueva hecha con body.js ya los tiene. La que se pinta de otra manera los recibe sobre su silueta (blobHurt), desde bake().
 // · El hueso y la carne van sin el tinte verde: bake() los guarda aparte (out.raw) y marks.js los vuelve a poner encima.
-import { R, line, peek, HURTS } from './rig-kit.js?v=661';
-import { voval } from './flesh.js?v=661';
-import { tones } from './pixel-light.js?v=661';
-import { hurt } from './hurt-now.js?v=661';
+import { R, line, peek, HURTS } from './rig-kit.js?v=662';
+import { voval } from './flesh.js?v=662';
+import { tones } from './pixel-light.js?v=662';
+import { hurt } from './hurt-now.js?v=662';
 
 export const BONE = '#eadfc2', OLD = '#b3a47e', MEAT = '#8e2a2c', DEEP = '#4a161b', RAW = '#b5474a';
 const inks = [BONE, OLD, MEAT, DEEP, RAW, '#f6f4ea'], known = new Set();
 for (const c of inks) for (const t of tones(c)) known.add(t);
 export const isRaw = v => known.has(v);
+const GIANT = new Set(['coloso', 'atomo']);
 const dot = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (peek(x, y)) R(x, y, 1, 1, c); };   // solo donde hay cuerpo
 const row = (x, y, w, c) => { for (let i = 0; i < w; i++) dot(x + i, y, c); };
 
 // Una herida abierta con las costillas a la vista: rx, ry su medio ancho y su medio alto.
-function cage(x, y, rx, ry, lean = 0) {
+// g: cuántas veces más grande que un animal común es un gigante (world/mutagen.js): las costillas se le ensanchan y se separan igual.
+function cage(x, y, rx, ry, lean = 0, g = 1) {
   for (let j = Math.ceil(-ry); j <= ry; j++) { const w = rx * Math.sqrt(Math.max(0, 1 - (j / ry) ** 2)) + ((j * 7 + Math.round(x)) & 1) * 0.7; for (let i = Math.round(-w); i <= w; i++) dot(x + i, y + j, Math.abs(i) > w - 1 || j < 1 - ry ? MEAT : DEEP); }
-  const step = rx > 3.4 ? 3 : 2, n = Math.max(2, Math.floor(rx * 2 / step));
-  for (let k = 0; k < n; k++) { const X = x + (k - (n - 1) / 2) * step, h = ry * Math.sqrt(Math.max(0.1, 1 - ((X - x) / (rx + 0.6)) ** 2)); for (let j = Math.round(-h + 0.3); j <= h - 0.3; j++) dot(X + lean * (j / ry) + (j > h * 0.35 ? 1 : 0), y + j, j > h * 0.4 ? OLD : BONE); }   // cada una baja curvándose hacia adelante
+  const wide = g > 1.5 ? Math.round(g * 0.85) : 1, step = wide > 1 ? wide * 2 + 1 : rx > 3.4 ? 3 : 2, n = Math.max(2, Math.floor(rx * 2 / step));
+  for (let k = 0; k < n; k++) { const X = x + (k - (n - 1) / 2) * step, h = ry * Math.sqrt(Math.max(0.1, 1 - ((X - x) / (rx + 0.6)) ** 2)); for (let j = Math.round(-h + 0.3); j <= h - 0.3; j++) for (let q = 0; q < wide; q++) dot(X + q - (wide >> 1) + lean * (j / ry) + (j > h * 0.35 ? 1 : 0), y + j, j > h * 0.4 || (wide > 2 && q === wide - 1) ? OLD : BONE); }   // cada una baja curvándose hacia adelante
 }
 const torn = (x, y, r) => { for (let j = Math.ceil(-r); j <= r; j++) { const w = r * Math.sqrt(Math.max(0, 1 - (j / r) ** 2)); for (let i = Math.round(-w * 1.25); i <= w; i++) dot(x + i, y + j, j < -r * 0.3 ? MEAT : RAW); } };   // el pelo, las plumas o las escamas arrancados: la carne viva
 
@@ -27,7 +29,8 @@ const torn = (x, y, r) => { for (let j = Math.ceil(-r); j <= r; j++) { const w =
 export function flank(B, P, S) {
   const Z = hurt(); if (!Z) return; Z.done = true;
   const k = Z.sp === 'elephant' ? 0.5 : 0.75 + Z.a * 0.8, i = Math.floor(k), f = k - i, x = S[i][0] + (S[i + 1][0] - S[i][0]) * f, y = S[i][1] + (S[i + 1][1] - S[i][1]) * f, r = S[i][2], long = Math.hypot(S[3][0] - S[0][0], S[3][1] - S[0][1]);
-  if (r > 2.1) cage(x, y + r * 0.06, Math.min(r * 1.05, long * 0.3), r * 0.62); else torn(x, y, r * 0.55);
+  const g = GIANT.has(Z.sp) ? (P.k ?? 1) ** 2 : 1; Z.hole = [x, y + r * 0.06, Math.min(r * 1.05, long * 0.3), r * 0.62];   // hole: lo que quede ahí adentro no se dibuja (los bultos del coloso)
+  if (r > 2.1) cage(...Z.hole, 0, g); else torn(x, y, r * 0.55);
   if (r > 2.6) { const q = S[Z.b < 0.5 ? 0 : 3]; torn(q[0] + (Z.c - 0.5) * r * 0.7, q[1] - q[2] * 0.62, r * 0.32); }
 }
 // Encima de todo menos la cabeza: el anca o la paleta de adelante, pelada; y lo propio de cada especie.

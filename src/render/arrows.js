@@ -1,5 +1,5 @@
 // Las flechas (world/bow.js): volando, con su curva, y las que erraron, clavadas en el suelo. Se pintan píxel por píxel, a la misma medida que la gente.
-import { TILE } from './terrain-render.js?v=661';
+import { TILE } from './terrain-render.js?v=662';
 
 const WOOD = '#c79a5e', DARK = '#6b4522', TIP = '#c9ced8', FEATHER = '#f4f1ea';
 // Una línea de píxeles de arte desde la punta hacia atrás. n: largo; buried: cuántos quedan bajo tierra.
@@ -10,7 +10,21 @@ function arrow(ctx, x, y, dx, dy, S, n, buried, lance) {
     if (k === n - 1 && !lance) { ctx.fillRect(px + (Math.abs(dy) > 0.5 ? S : 0), py - (Math.abs(dy) > 0.5 ? 0 : S), S, S); }
   }
 }
+// La piedra que tira Pie Grande (ai/bigfoot.js): vuela en arco, gira, y queda un momento en el suelo.
+function drawTossed(ctx, grid, cam, vw, vh, now, flying) {
+  const t = TILE * cam.z, S = t / 16;
+  for (const a of grid.tossed) {
+    const u = (now - a.at) / a.T; if (u < 0 || now > a.at + a.T + 260 || flying !== u < 1) continue;
+    const v = Math.min(1, u), d = Math.hypot(a.x1 - a.x0, a.y1 - a.y0), x = cam.x + (a.x0 + (a.x1 - a.x0) * v) * t, gy = a.y0 + (a.y1 - a.y0) * v, y = cam.y + (gy - Math.sin(Math.PI * v) * (0.6 + d * 0.16)) * t;
+    if (x < -20 || y < -20 || x > vw + 20 || y > vh + 20) continue;
+    const X = Math.round(x / S) * S, Y = Math.round(y / S) * S, k = Math.floor(now / 2) % 2 && flying ? 1 : 0;
+    if (!flying) { ctx.fillStyle = 'rgba(30,24,20,0.28)'; ctx.fillRect(X - 2 * S, Y + S, 5 * S, S); }
+    ctx.fillStyle = '#5f5d60'; ctx.fillRect(X - (2 - k) * S, Y - S, 4 * S, (3 - k) * S); ctx.fillRect(X - S, Y - 2 * S, 2 * S, 4 * S);
+    ctx.fillStyle = '#8d8a86'; ctx.fillRect(X - S, Y - S, 2 * S, 2 * S); ctx.fillStyle = '#b8b4ae'; ctx.fillRect(X - S, Y - 2 * S + k * S, S, S);
+  }
+}
 export function drawArrows(ctx, grid, cam, vw, vh, now, flying) {
+  if (grid.tossed?.length && cam.z >= 1.2) drawTossed(ctx, grid, cam, vw, vh, now, flying);
   if (!(grid.arrows?.length || grid.spears?.length) || cam.z < 1.2) return;
   const t = TILE * cam.z, S = t / 16;
   for (const a of [...grid.arrows ?? [], ...grid.spears ?? []]) {

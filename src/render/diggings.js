@@ -3,18 +3,19 @@
 // paja...), y lo pinta ground.js con los mismos tonos, el mismo grano y la misma luz que el resto del suelo. Por eso el lomo de una
 // osera es el pasto de ahí que se levanta, y en la tierra nevada lo tapa la misma nieve.
 // Un hueco nuevo en el suelo se agrega en gather(): una clave, una firma (si cambia, se repinta) y su forma.
+import { PRINTS as STEPS_LAST } from '../data/bigfoot.js?v=662';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
 import { FALL_DAYS } from '../world/crab-hole.js';
-import { TILE } from './terrain-render.js?v=661';
+import { TILE } from './terrain-render.js?v=662';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=661';
-import { crackAge, canCrack } from '../world/quake.js?v=661';
+import { craterAge } from '../world/bombs.js?v=662';
+import { crackAge, canCrack } from '../world/quake.js?v=662';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
@@ -243,6 +244,18 @@ export function seamAt(p, X, Y) {
 
 // La cantera: lo que le sacaron a la sierra. No tiene forma propia, la calcula ground.js con las casillas de alrededor (pitAt), para que
 // varias picadas juntas sean un solo hueco. Acá solo se avisa qué pedazo hay que volver a pintar.
+// Una huella de Pie Grande (ai/bigfoot.js): el pie entero hundido, más ancho adelante, con los dedos marcados y la tierra que levantó alrededor.
+// Está dibujada a mano para cada rumbo (x: el pie, t: los dedos, que quedan separados): girada punto por punto no se entendía.
+const FOOT = { side: ['xx.t', 'xxxt'], up: ['tt', '.x', 'xx', 'xx'], diag: ['..tt', '.x.t', 'xxx.', 'xx..'] };
+function bigStep(o) {
+  const c = Math.cos(o.a), s = Math.sin(o.a), k = Math.abs(c) > 0.92 ? 'side' : Math.abs(s) > 0.92 ? 'up' : 'diag', F = FOOT[k], h = F.length, w = F[0].length, x0 = Math.round(o.cx - w / 2), y0 = Math.round(o.foot - h / 2);
+  const fx = k === 'up' ? o.s < 0 : c < 0, fy = k === 'side' ? o.s < 0 : s > 0;
+  return (X, Y) => {
+    const x = X - x0, y = Y - y0, q = F[fy ? h - 1 - y : y]?.[fx ? w - 1 - x : x];
+    if (q === 'x' || q === 't') return say(M.WET | UP, (q === 't' ? 1.6 : 0.9) + o.old * 2, false);
+    if (o.old < 0.5 && y === h && F[fy ? 0 : h - 1]?.[fx ? w - 1 - x : x] === 'x') out.lift = 1;                       // el borde de abajo, que quedó levantado
+  };
+}
 const nothing = () => () => {};
 const quarryDig = (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return { key: 'qua' + i, sig: String(grid.quarry[i]), make: nothing, p: {}, x0: x * G - 5, x1: x * G + 12, y0: y * G - 5, y1: y * G + 14 }; };
 
@@ -317,6 +330,10 @@ export function gather(grid, tick) {
     const old = (tick - b.at) / TICKS_PER_DAY, n = Math.min(6, b.n ?? 6), dry = Math.min(4, Math.max(0, Math.floor((old - 0.6) * 4))), gone = Math.max(0, Math.floor((old - 1.2) * 5)) / 9;
     if (!n || old > 2.5) continue;
     add(`ape${b.x},${b.y}`, `${n}|${dry}|${gone}`, bed, { nest: true, leaf: true, cx: b.x * G + 4, foot: b.y * G + 5.5, rx: (b.big ? 5.2 : 4.4) + n * 0.45, ry: (b.big ? 3.3 : 2.8) + n * 0.28, n, dry: dry / 4, thin: gone, sd: seed(b.x, b.y) }, [12, 12, 9, 9]);
+  }
+  for (const q of grid.bigSteps ?? []) {
+    const old = Math.max(0, Math.floor((tick - q.at) / STEPS_LAST * 4) / 4); if (old >= 1) continue;
+    add(`big${q.at}|${q.x}`, `${old}`, bigStep, { cx: q.x * G, foot: q.y * G, a: q.a, s: q.s, old }, [4, 4, 4, 4]);
   }
   for (const q of grid.clayPits ?? []) add(`cly${q.x},${q.y}`, q.n, clayPit, { cx: q.x * G + 4, foot: q.y * G + 4, sd: seed(q.x, q.y), rx: 2.4 + q.n * 0.5, ry: 1.6 + q.n * 0.4 }, [7, 7, 5, 5]);   // de donde sacaron barro (world/pottery.js)
   for (const r of grid.rills ?? []) {                                  // la crecida que junta dos lagos (world/fish-cross.js)
