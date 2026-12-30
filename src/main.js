@@ -11,6 +11,7 @@ import './data/gorilla.js?v=675';
 import './data/coloso.js?v=675';
 import './data/atomo.js?v=675';
 import './data/sobek.js?v=675';
+import './data/aracne.js?v=675';
 import './data/kraken.js?v=675';
 import './data/bigfoot.js?v=675';
 import { PET_NAMES } from './data/pets.js?v=675';
@@ -138,6 +139,8 @@ import { nestsRot } from './ai/gorillas.js?v=675';
 import { colosoSystem } from './ai/coloso.js?v=675';
 import { atomoSystem } from './ai/atomo.js?v=675';
 import { sobekSystem } from './ai/sobek.js?v=675';
+import { aracneSystem } from './ai/aracne.js?v=675';
+import { silkText } from './world/snares.js?v=675';
 import { bigfootSystem } from './ai/bigfoot.js?v=675';
 import { bigfootMindThought } from './world/bigfoot-sight.js?v=675';
 import { revert, mutantNames } from './world/mutagen.js?v=675';
@@ -547,7 +550,7 @@ function aardvarks(spot) {
 // La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
 // jugador la baja en plena partida, se va de la isla la parte que sobra (primero los más viejos; siempre quedan 2
 // parejas). Si la sube, no aparece ninguno de la nada: crían solos, si encuentran comida.
-const WILD = new Set(['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'bigfoot', 'cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
+const WILD = new Set(['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'bigfoot', 'cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
 function trimFauna(prev) {
   const share = 1 - (params.fauna ?? 1) / (prev || 1);
   if (!(share > 0)) { toast('Más fauna: la próxima isla empieza con más animales; en esta crían solos si encuentran comida', 3500); return; }
@@ -866,7 +869,7 @@ function* worldStep() {
   yield;
   const giant = colosoSystem(world, grid, tick, rng, village);   // los que mutaron (ai/coloso.js)
   for (const n of giant?.news ?? []) note(n);
-  for (const [e, c] of [...atomoSystem(world, grid, tick, rng)?.back ?? [], ...sobekSystem(world, grid, tick, rng)?.back ?? []]) { if (selected === e) { selected = null; thing = { k: 'critter', o: c }; } if (chase.who === e) chase.who = c; }   // volvió a ser una criatura chica: la ficha sigue con ella
+  for (const [e, c] of [...atomoSystem(world, grid, tick, rng)?.back ?? [], ...sobekSystem(world, grid, tick, rng)?.back ?? [], ...aracneSystem(world, grid, tick, rng)?.back ?? []]) { if (selected === e) { selected = null; thing = { k: c.k === 'spider' ? 'bug' : 'critter', o: c }; } if (chase.who === e) chase.who = c; }   // volvió a ser una criatura chica: la ficha sigue con ella
   for (const n of bigfootSystem(world, grid, tick, clock.isNight, grid.weather === 'rain')?.news ?? []) note(n);   // Pie Grande (ai/bigfoot.js)
   if (blast?.land || rad?.land || volc?.land || giant?.land) terrainDirty = true;
   if (fire?.destroyed || volc?.destroyed || gust?.destroyed || blast?.destroyed || spill?.destroyed || shake?.destroyed || surf?.destroyed || giant?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
@@ -996,7 +999,7 @@ function* arenaStep(tick) {
 }
 const takenText = n => [[n.people, 'persona', 'personas'], [n.animals, 'animal', 'animales'], [n.bugs, 'insecto', 'insectos']].filter(q => q[0]).map(([k, one, many]) => `${k} ${k === 1 ? one : many}`).join(', ').replace(/, ([^,]*)$/, ' y $1');
 // Cuántos hay de cada especie ahora, para el gráfico de poblaciones.
-const ANIMALS = ['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'bigfoot', 'cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
+const ANIMALS = ['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'bigfoot', 'cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n) n[id]++; }
@@ -1599,6 +1602,7 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (soul?.mutant && soul.eth?.rage > 0.34 && soul.eth.town != null) out.push(tag('Furioso', 'red', stateURL('furia')));
   if (soul?.zv) out.push(tag(`${ga('Infectado', 'Infectada')}: ${Math.round(soul.zv.sev * 100)}%`, 'red', stateURL('zombie')));
   else if (soul?.zimm && !soul.mad?.z) out.push(tag('Inmune a la infección zombie', 'green', stateURL('tratado')));
+  if (soul?.silk) out.push(tag(silkText(soul), 'red', stateURL('tratado')));
   if (!soul?.mad?.z && woundOf(soul, tick)) out.push(tag('Mordida abierta', 'red', stateURL('zombie')));
   if (soul?.tox) out.push(tag(`${ga('Enfermo', 'Enferma')} por el Mutágeno: ${Math.round(soul.tox.sev * 100)}%`, 'red', stateURL('mutageno')));
   if (soul?.stain) out.push(tag('Marca del Mutágeno', '', stateURL('mancha')));
@@ -2601,7 +2605,7 @@ function mutateAt(sx, sy, touch) {
   const o = touched(sx, sy, touch), who = mutantNames();
   if (!o) { toast(`Tocá a una criatura. Mutan: ${who}. A los demás los enferma`); return; }
   const f = grid.arena && fighterAt(o); slices.finish(); const name = touchedName(o), r = f ? arenaGod.morph(world, grid, f, clock.tick) : mutagen(world, grid, o, clock.tick);
-  if (r === 'ok' && o.c && !o.c.kr) { if (thing?.o === o.c) { thing = null; selected = o.c.e; } if (chase.who === o.c) chase.who = o.c.e; }   // la lagartija ya es de los animales grandes
+  const o1 = o.c ?? o.b; if (r === 'ok' && o1 && !o1.kr) { if (thing?.o === o1) { thing = null; selected = o1.e; } if (chase.who === o1) chase.who = o1.e; }   // la lagartija ya es de los animales grandes
   toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, mutante: `${name}: ya mutó. Con el Antídoto vuelve a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: es muy chico para mutar. Hay que esperar a que crezca`,
     espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, enferma: `${name}: su cuerpo no puede mutar: el Mutágeno le dio una enfermedad. La cura es el Antídoto`, enfermo: `${name}: ya tiene la enfermedad del Mutágeno. La cura es el Antídoto`,
     chico: 'A los chicos de la gente el Mutágeno no los toca', nada: `${name}: el Mutágeno no le hace nada` }[r], 3500); showPanel();
@@ -3606,7 +3610,7 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   elf: icon('human', 'F', { color: '#5f8a4a', hair: '#e2c878', skin: '#f0d3b8', race: 'elf' }), orc: icon('human', 'M', { color: '#8a4636', hair: '#2e2620', skin: '#8a9a5e', race: 'orc' }), human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }), alien: icon('human', 'M', { color: '#5a6ab0', skin: '#8fcf9c', race: 'alien', lamp: '#7ff0e0' }), dwarf: icon('human', 'M', { color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
-  deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), coloso: icon('coloso', 'M', { color: '#4a4446' }), atomo: icon('atomo', 'M', { color: '#8d6f4a' }), sobek: icon('sobek', 'M', { color: '#66704a' }), bigfoot: icon('bigfoot', 'M', { color: '#6e4a34' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
+  deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), coloso: icon('coloso', 'M', { color: '#4a4446' }), atomo: icon('atomo', 'M', { color: '#8d6f4a' }), sobek: icon('sobek', 'M', { color: '#66704a' }), aracne: icon('aracne', 'F', { color: '#8a5232' }), bigfoot: icon('bigfoot', 'M', { color: '#6e4a34' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; release(); handCursor(); },
@@ -4070,7 +4074,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { c: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { [e.k === 'spider' ? 'b' : 'c']: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

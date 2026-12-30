@@ -147,8 +147,8 @@ const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o
 // Cada paso, para el que no está mutando: lo que aplasta al andar.
 export function trample(w, grid, e, tick, rng) {
   const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
-  burst(p.x, p.y + 0.3, 'dust', rng); thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
-  for (let y = Math.floor(p.y - 1.6); y <= p.y + 1.6; y++) for (let x = Math.floor(p.x - 1.8); x <= p.x + 1.8; x++) {
+  burst(p.x, p.y + 0.3, 'dust', rng); if (!K.light) thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (!K.light && flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
+  const R = K.light ? 0.9 : 1.8; for (let y = Math.floor(p.y - R * 0.89); y <= p.y + R * 0.89; y++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) {
     if (!grid.inside(x, y)) continue; const i = y * grid.w + x;
     if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass', rng); count(grid, 'mutanteCultivo'); }
     else if (WALLS.has(grid.built[i])) { breakWall(grid, i, tick); burst(x + 0.5, y, 'wood', rng); burst(x + 0.5, y, 'dust', rng); }

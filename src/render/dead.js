@@ -143,8 +143,8 @@ function fallen(P0, o, st, rot, blood) {
   const part = (pts, near, L) => { const c = near ? col.limb ?? col.base : col.far, d = near ? col.limb2 ?? c : col.farSock ?? col.far, w = (L.w ?? 4) * 0.5, m = (L.m ?? 12) * 0.36, e = (L.w2 ?? 5) * 0.52, fur = P.fur;
     flesh([[...pts[0], m], [...pts[1], w * 1.15]], { base: c }, { fur, seam: near }); flesh([[...pts[1], w * 1.12], [...pts[2], w * 0.95]], { base: d }, { fur, seam: near }); voval(pts[2][0] + pts[3] * e * 0.6, pts[2][1], e * 1.15, e * 0.78, { base: near ? col.paw ?? d : col.farPaw ?? d }, { seam: near }); };
   const F = P0.legs.filter(L => L.front), H = P0.legs.filter(L => !L.front), of = (A, near) => A.find(L => !!L.near === near) ?? A[0], q = rnd() * 0.8 * k;
-  const far = () => { part([[sx, -r[3] * 0.8], [sx + 5 * k, -2.6 * k], [B.head[0] + 5.5 * k + q, -1.5 * k], 1], false, of(F, false)); part([[hx, -r[0] * 0.8], [hx - 4.6 * k, -2.8 * k], [hx - 9.4 * k - q, -1.8 * k], -1], false, of(H, false)); };
-  const near = () => { part([[sx - 0.4 * k, -r[3] * 0.72], [sx - 5 * k, -2.5 * k], [sx - 9.6 * k + q, -1.3 * k], -1], true, of(F, true)); part([[hx + 0.4 * k, -r[0] * 0.62], [hx - 3.4 * k, -2.3 * k], [hx - 7.6 * k + q, -1.2 * k], -1], true, of(H, true)); };
+  const far = () => { if (P0.curl) return P0.curl(B, P, false); part([[sx, -r[3] * 0.8], [sx + 5 * k, -2.6 * k], [B.head[0] + 5.5 * k + q, -1.5 * k], 1], false, of(F, false)); part([[hx, -r[0] * 0.8], [hx - 4.6 * k, -2.8 * k], [hx - 9.4 * k - q, -1.8 * k], -1], false, of(H, false)); };
+  const near = () => { if (P0.curl) return P0.curl(B, P, true); part([[sx - 0.4 * k, -r[3] * 0.72], [sx - 5 * k, -2.5 * k], [sx - 9.6 * k + q, -1.3 * k], -1], true, of(F, true)); part([[hx + 0.4 * k, -r[0] * 0.62], [hx - 3.4 * k, -2.3 * k], [hx - 7.6 * k + q, -1.2 * k], -1], true, of(H, true)); };
   const y0 = -rm * 0.96, wide = sx - hx + rm * 2;
   return { w: wide, h: rm * 2, paint: () => {
     origin(GX, GY); far(); origin(0, 0);

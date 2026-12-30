@@ -27,6 +27,8 @@ import { COLOSO_JOBS } from '../ai/coloso.js?v=675';
 import { MUTANT_JOBS } from '../ai/mutant-mind.js?v=675';
 import { ATOMO_JOBS } from '../ai/atomo.js?v=675';
 import { SOBEK_JOBS } from '../ai/sobek.js?v=675';
+import { ARACNE_JOBS } from '../ai/aracne.js?v=675';
+import { silkStep } from '../world/snares.js?v=675';
 import { BIGFOOT_JOBS } from '../ai/bigfoot.js?v=675';
 import { BIGFOOT_PEOPLE_JOBS } from '../ai/jobs/bigfoot-jobs.js?v=675';
 import { SNAKE_JOBS } from '../ai/snakes.js?v=675';
@@ -81,7 +83,7 @@ import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
 const nearTo = (w, e, h) => { const p = w.get(e, 'Position'), q = w.get(h, 'Position'); return Math.abs(p.x - q.x) < 3.4 && Math.abs(p.y - q.y) < 2.6; };
-export const JOBS = { ...ANIMAL_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...WRITHE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...TRADE_JOBS, ...ENVOY_JOBS, ...WAR_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...COLOSO_JOBS, ...ATOMO_JOBS, ...SOBEK_JOBS, ...MUTANT_JOBS, ...BIGFOOT_JOBS, ...BIGFOOT_PEOPLE_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
+export const JOBS = { ...ANIMAL_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...WRITHE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...TRADE_JOBS, ...ENVOY_JOBS, ...WAR_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...COLOSO_JOBS, ...ATOMO_JOBS, ...SOBEK_JOBS, ...ARACNE_JOBS, ...MUTANT_JOBS, ...BIGFOOT_JOBS, ...BIGFOOT_PEOPLE_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
 
 // Lo que alguien apartó para trabajarlo (un plano, una casilla, una mata, un tocón) se libera si ya no está en eso. El que se moría en medio de la
 // tarea lo dejaba apartado para siempre: un solo tocón así tuvo una casa diez días marcada y sin hacer.
@@ -132,6 +134,10 @@ aiSystem.parts = function* (ctx) {
     if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)
       if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
       continue;
+    }
+    if (brain.silk) {                                             // pegado en una tela de Aracne, o envuelto (world/snares.js)
+      if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
+      if (silkStep(w, ctx.grid, e, tick, rng)) continue;
     }
     let mid = false;
     if (brain.visit) { const v = visitStep(ctx, e); if (v === true) continue; mid = v === 'mid'; }   // está entrando a un depósito a dejar o buscar algo (ai/doorway.js)

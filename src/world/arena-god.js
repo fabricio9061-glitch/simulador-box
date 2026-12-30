@@ -77,7 +77,7 @@ function changing(ctx, f) {
   COLOSO_JOBS.Morph.step(ctx, f.e, b.job); f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick;
   const r = morphTick(w, f.e, tick, rng); if (!r) return true;
   f.morph = false;
-  if (r.crit) { grid.critters.push(r.crit); f.c = r.crit; f.pt = null; f.kind = f.unit = r.crit.k; } else { f.kind = f.unit = w.get(f.e, 'Species').id; const p = T.at(w, f); if (r.grown) { thud(grid, p.x, p.y, 3); burst(p.x, p.y, 'dust', rng); } }
+  if (r.crit) { if (r.crit.k === 'spider') (grid.bugs ??= []).push(r.crit); else grid.critters.push(r.crit); f.c = r.crit; f.pt = null; f.kind = f.unit = r.crit.k; } else { f.kind = f.unit = w.get(f.e, 'Species').id; const p = T.at(w, f); if (r.grown) { thud(grid, p.x, p.y, 3); burst(p.x, p.y, 'dust', rng); } }
   work(w, f); T.fit(w, grid, f); f.next = tick + 10; return true;
 }
 

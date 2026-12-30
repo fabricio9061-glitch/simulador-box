@@ -97,7 +97,7 @@ export const COLOSO_JOBS = {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), S = b.morph, p = at(w, e); if (!S) return 'DONE'; w.get(e, 'Mover').path = [];
       const t = tick - S.at; job.t++; job.label = S.dir > 0 ? 'Se retuerce: el cuerpo le crece' : 'Se encoge: está volviendo a ser el de antes';
       const K = KIND[w.get(e, 'Species').id]; job.act = K.act(t, S.dir);
-      if (S.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(p.x, p.y - 1.2 - t / 45, K.cries[t < 50 ? 0 : t < 90 ? 1 : 2], '#f0b0dc'); burst(p.x, p.y, 'dust'); thud(ctx.grid, p.x, p.y, t / 45); flatten(ctx.grid, p.x, p.y + 0.4, 0.9 + t / 60, tick, ctx.rng); }
+      if (S.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(p.x, p.y - 1.2 - t / 45, K.cries[t < 50 ? 0 : t < 90 ? 1 : 2], '#f0b0dc'); burst(p.x, p.y, 'dust'); thud(ctx.grid, p.x, p.y, K.light ? 0.6 : t / 45); flatten(ctx.grid, p.x, p.y + 0.4, K.light ? 0.9 : 0.9 + t / 60, tick, ctx.rng); }
       return 'RUNNING';
     },
   },
