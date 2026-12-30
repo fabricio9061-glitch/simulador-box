@@ -76,7 +76,8 @@ export function arenaScreen(ui, bits) {
     set(k, v) { S[k] = v; keep(S); },
     // Escribiendo un número: no se redibuja, para no perder el cursor.
     typed(t, el) { const [s, i] = t.dataset.n.split(':').map(Number), n = Math.min(DIGITS, parseInt(t.value, 10) || 0), note = el.querySelector('[data-lots]'); S.sides[s][i][1] = n; t.classList.toggle('long', n > 999); note.hidden = all() <= LOTS; note.textContent = lots(); if (n && String(n) !== t.value) t.value = n; el.querySelector(`[data-sum="${s}"]`).textContent = sum(s); el.querySelector('[data-go=fight]').disabled = !ready(); keep(S); },
-    settle() { const had = S.sides.flat().length; S.sides = tidy(S.sides); if (S.sides.flat().length !== had) naming = null; keep(S); },
+    // Devuelve si se fue algún renglón. Solo entonces se redibuja: si no, al escribir un número y tocar «¡A pelear!» el botón cambiaba en el medio y el toque se perdía.
+    settle() { const had = S.sides.flat().length; S.sides = tidy(S.sides); const gone = S.sides.flat().length !== had; if (gone) naming = null; keep(S); return gone; },
     // Escribiendo un nombre: tampoco se redibuja, solo cambia lo que dice el renglón.
     named(t, el) { const [s, i, k] = t.dataset.nm.split(':').map(Number), u = S.sides[s]?.[i]; if (!u) return; const l = Array.from(u[2] ?? []); l[k] = tidyName(t.value); u[2] = tidyNames(l); if (!u[2].length) u.length = 2; el.querySelector(`[data-lb="${s}:${i}"]`).innerHTML = label(u); keep(S); },
     get ok() { return ready(); },

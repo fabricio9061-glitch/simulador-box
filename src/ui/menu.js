@@ -250,7 +250,7 @@ export function buildMenu(el, ui) {
     else if (t.dataset.live) { ui.onSea(t.value / 100); text('#msea', t.value + '%'); el.classList.add('peek'); }   // mientras se mueve, el menú se corre a un lado y se ve la costa
     else if (t.dataset.opt) { setSetting(t.dataset.opt, +t.value); text(`[data-val-of="${t.dataset.opt}"]`, t.value + '%'); ui.onVolume(); }
   });
-  el.addEventListener('change', e => { if (e.target.dataset.n) { arena.settle(); show('arena', false); return; } el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
+  el.addEventListener('change', e => { if (e.target.dataset.n) { if (arena.settle()) show('arena', false); return; } el.classList.remove('peek'); if (e.target.dataset.opt) ui.onSetting(e.target.dataset.opt); if (e.target.dataset.d === 'sea') preview(); });
   document.addEventListener('fullscreenchange', () => { if (screen === 'options') show('options', false); });
   // Con un menú abierto, las teclas son del menú: Esc vuelve y las flechas recorren los botones.
   window.addEventListener('keydown', e => {
