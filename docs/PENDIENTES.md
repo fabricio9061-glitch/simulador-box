@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v691. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v692. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -45,7 +45,7 @@
 
 - **El Atomosaurio en dos patas y los mutantes que nadan (v666 y v667), publicado; lo que no se probó:** un celular de verdad. Medido 3 días en las islas 11 y 2026: cada uno se metió solo al mar una vez. Cada cuánto (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
 
-- **Al que atacan se defiende o escapa (v668), publicado; lo que no se probó:** un celular de verdad; los que pelean adentro del agua (ahí primero buscan la orilla); la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes).
+- **Al que atacan se defiende o escapa (v668; de noche y en el agua, v692), publicado; lo que no se probó:** un celular de verdad; la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes, `AGUA=1` en el mar, `NOCHE=1` de noche).
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila), el Atomosaurio (lagartija), el Kraken (pulpo), Sobek (cocodrilo), Aracne (araña) y el Lobizón (lobo) están hechos, los seis agresivos.
   1. **Los otros cuatro** ya están aprobados: van arriba, en «Los seis mutantes nuevos».

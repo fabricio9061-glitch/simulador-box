@@ -8,8 +8,9 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { canGo } from './heed-small.js?v=692';
-import { dropQuarry } from './quarry.js?v=692';
+import { canGo } from './heed-small.js?v=693';
+import { dropQuarry } from './quarry.js?v=693';
+import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=693';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
@@ -89,7 +90,7 @@ function shoreDir(grid, x, y) {
   }
   return null;
 }
-export function critterSwim(grid, c, tick) {
+export function critterSwim(grid, c, tick, w = null) {
   if (!LAND.has(c.k) || (c.z ?? 0) > 0.3 || c.mom || c.stroke || c.whisp?.k === 'go' && c.whisp.yes && !c.whisp.done && canGo(c)) return false;
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (!c.swim && grid.built[i] === 18) return false;                       // va por el puente
@@ -97,15 +98,15 @@ export function critterSwim(grid, c, tick) {
   if (c.k === 'crab' && c.s === 'dip') return false;                      // se metió solo (shore-life.js)
   if (!c.swim) c.swim = 1;
   if (c.swim === 25 && c.k !== 'crab' && tick - (c.swimSaid ?? -1e9) > 2400) { c.swimSaid = tick; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }   // solo si de verdad quedó nadando (no al mojarse las patas tomando agua), y no a cada rato
-  c.swim++;
+  c.swim++; const foe = c.foeHit && w ? foeHitting(w, c, tick) : null;      // le están pegando en el agua: sale por otro lado, y más rápido (ai/struck.js)
   if (c.swim % 30 === 1) c.shore = shoreDir(grid, c.x, c.y);
-  const p = c.shore;
-  if (p) { const dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy) || 1, v = 0.025; c.x += dx / d * v; c.y += dy / d * v; c.face = dx >= 0 ? 1 : -1; c.tx = p[0]; c.ty = p[1]; }
+  const p = foe ? wayOut(w, grid, c, foe, c.shore) : c.shore;
+  if (p) { const dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy) || 1, v = foe ? 0.045 : 0.025; c.x += dx / d * v; c.y += dy / d * v; c.face = dx >= 0 ? 1 : -1; c.tx = p[0]; c.ty = p[1]; }
   c.ve = Math.max(0, (c.ve ?? 0.8) - 0.0015);
   if (c.swim > DROWN) { die(c, 'ahogado'); return true; }
   return true;
 }
-export function ecsSwim(w, grid, tick) {
+export function ecsSwim(w, grid, tick, rng = Math.random) {
   const bio = grid.map.bio;
   for (const e of [...w.query('Mover', 'Position')]) {
     const m = w.get(e, 'Mover'); if (!m.swim || m.aloft || m.stroke || (m.washed && grid.wave)) continue;   // (washed: lo lleva la gran ola, wave-hits.js)
@@ -116,10 +117,12 @@ export function ecsSwim(w, grid, tick) {
     if (m.swim === 25 && tick - (m.swimSaid ?? -1e9) > 2400) { m.swimSaid = tick; floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
     m.swim++; m.path.length = 0; m.vx = m.vy = 0;
     if (m.swim % 30 === 1 || m.swim === 2) m.shore = shoreDir(grid, p.x, p.y);
-    const b = w.get(e, 'Brain');
+    const b = w.get(e, 'Brain'), foe = b?.foeHit ? foeHitting(w, e, tick) : null;
+    if (foe) bitesBack(w, grid, rng, tick, e, foe);                         // si lo tiene encima y se le anima, le contesta ahí mismo
     if (b) { b.asleep = false; b.nextThink = Math.max(b.nextThink, tick + 2); b.label = m.shore ? 'Nada hacia la orilla' : 'Nada, pero no ve la orilla'; }
-    const s = m.shore;
-    if (s) { const dx = s[0] - p.x, dy = s[1] - p.y, d = Math.hypot(dx, dy) || 1; m.lx = p.x; m.ly = p.y; p.x += dx / d * 0.03; p.y += dy / d * 0.03; }
+    if (b && foe) b.label = 'Nada para escaparse del que lo ataca';
+    const s = foe ? wayOut(w, grid, p, foe, m.shore) : m.shore, v = foe ? 0.05 : 0.03;
+    if (s) { const dx = s[0] - p.x, dy = s[1] - p.y, d = Math.hypot(dx, dy) || 1; m.lx = p.x; m.ly = p.y; p.x += dx / d * v; p.y += dy / d * v; if (foe && Math.abs(dx) > 0.2) p.face = dx > 0 ? 1 : -1; }
     const H = w.get(e, 'Health');
     if (H && m.swim > DROWN * 1.5) { H.hp = 0; H.cause = 'ahogado'; }
   }

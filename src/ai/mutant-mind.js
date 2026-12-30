@@ -11,15 +11,15 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=692';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=692';
+import { BODY } from './fight.js?v=693';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=693';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=692';
+import { foeHitting } from './struck.js?v=693';
 import { hooks } from '../world/mad.js';
-import { KIND } from './mutant-kinds.js?v=692';
+import { KIND } from './mutant-kinds.js?v=693';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=692';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=693';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -86,6 +86,7 @@ export function mutantScores(ctx, e, o) {
   if (swimScores(ctx, e, o)) return;                                       // en el agua (mutant-swim.js)
   const by = foeHitting(w, e, tick);                                       // le están pegando: se da vuelta contra ese antes que nada (ai/struck.js)
   if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[KIND[id].wreck] = 0; o.Savage = 7.8; return; }
+  if (by != null && !(M.skip?.[keyOf(by)] > tick) && reachWet(w, ctx.grid, e, by)) { M.dipAt = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[KIND[id].wreck] = 0; o.MutantSwim = 7.8; return; }   // le pega desde el agua: se mete a buscarlo
   const need = n.hunger < 0.15 || (n.thirst ?? 1) < 0.15; if (need && !wild || b.asleep && !wild) return;
   if (job === 'Savage') o.Savage = 7;
   else if (tick >= (M.nextAt ?? 0) || wild) { const q = quarry(ctx, e, M); if (q != null) { M.foe = q; o.Savage = 7; } else if (tick < (M.nextAt ?? 0)) M.nextAt = tick; }
