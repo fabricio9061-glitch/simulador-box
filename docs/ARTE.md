@@ -483,7 +483,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **La boca abierta desde arriba** (v640, `maw`): el hocico se levanta hacia quien mira y se ve más corto; por delante asoma la mandíbula, rosada y con dientes en el borde. Nunca se abre hacia los costados.
 - **Recibir un golpe** (v688): se suma a lo que el cuerpo esté haciendo, y manda la fuerza (el tamaño del que pegó contra el propio). Flojo, sacude la cabeza; parecido, retrocede y dobla las patas; enorme, cae y se levanta. Siempre se aleja del lado de donde vino. Orejas bajas y ojos cerrados un instante.
 - La pata de columna no cae: el elefante baja la cabeza. La gente cae sentada si le dan de frente, y en cuatro patas si le dan de atrás. El que está pegando a su vez lo acusa menos.
-- El que nada se dobla como una ce para el otro lado y suelta un colazo. El que se dibuja entero solo se hunde y retrocede.
+- El que nada se dobla como una ce para el otro lado y suelta un colazo. El que se dibuja entero se corre y se inclina, y además se defiende como el de verdad (v690): caparazón, bola, pinzas arriba, alas abiertas. El que vuela pierde altura con un ala caída; el que cuelga, se hamaca.
 
 ## Zombies (v632, `src/render/zombie-acts.js`)
 
