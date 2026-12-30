@@ -2,18 +2,18 @@
 // se le estiran. Se le ve lo de adentro: las venas por donde corre todo, como en el moho de verdad, burbujas, y un núcleo prendido. Lo que queda del alien: el color de la piel, los ojos
 // negros almendrados (uno se le corrió para abajo) y las dos antenas con la luz en la punta. Del Mutágeno: los bultos rosados. Cuando usa la mente (B.glow) el cerebro se le enciende
 // a través de la piel. Seco, se pone gris y se cuartea. Medidas en puntos; un alien mide 21.
-import { R, px } from './rig-kit.js?v=721';
-import { flesh, limb, voval } from './flesh.js?v=721';
-import { mix, shade, rot } from './body.js?v=721';
-import { hurt } from './hurt-now.js?v=721';
-import { folkPoses, lerp } from './folk-acts.js?v=721';
+import { R, px } from './rig-kit.js?v=722';
+import { flesh, limb, voval } from './flesh.js?v=722';
+import { mix, shade, rot } from './body.js?v=722';
+import { hurt } from './hurt-now.js?v=722';
+import { folkPoses, lerp } from './folk-acts.js?v=722';
 
 const GOO = { n: 0.1, e: 0.5, s: 5 }, CRUST = { n: 0.6, e: 0.8, s: 2 };
 const crusty = P => (P.lit ?? 0) % 20 >= 10, mindOn = P => (P.lit ?? 0) % 10, dull = (P, c) => (crusty(P) ? mix(c, '#7a7470', 0.55) : c), fur = P => (crusty(P) ? CRUST : GOO);
 
 // ---- los brazos y las patas: la misma masa, estirada ----
 function hand(P, x, y, a, near, open) {
-  const C = P.col, k = P.k ?? 1, c = dull(P, near ? C.hand : C.farHand), b = near ? 0 : -0.5, ca = Math.cos(a), sa = Math.sin(a), at = (u, v) => [x + (ca * u - sa * v) * k, y + (sa * u + ca * v) * k], w = open ? 1.35 : 1, l = open ? 6.8 : 5.4;
+  const C = P.col, k = P.k ?? 1, c = dull(P, near ? C.hand : C.farHand), b = 0, ca = Math.cos(a), sa = Math.sin(a), at = (u, v) => [x + (ca * u - sa * v) * k, y + (sa * u + ca * v) * k], w = open ? 1.35 : 1, l = open ? 6.8 : 5.4;
   for (const [v, m] of [[-2.6, 0.9], [0, 1.1], [2.6, 0.92]]) { const [p, q] = at(l * m, v * w); limb(...at(1, v * 0.7), p, q, 3.6 * k, 2.8 * k, c, b); voval(p, q, 1.5 * k, 1.4 * k, { base: near ? dull(P, C.tip) : c }); }   // tres dedos de punta redonda, como los de los suyos
   voval(x, y, 4.2 * k, 3.8 * k, c, { seam: near }); if (near) px(Math.round(x - 1), Math.round(y - 2 * k), C.shine);
 }
@@ -55,7 +55,7 @@ function over(B, P) {
 // ---- la cabeza: un bulto de la misma masa ----
 function antenna(at, k, c, far, lit, dry) {
   const S = far ? [[2, -6], [6, -10], [9.6, -12.4]] : [[-1.6, -6.4], [-3, -11.6], [0.6, -15]], col = far ? c.farHand : c.hand, [x, y] = at(...S[2]);
-  limb(...at(...S[0]), ...at(...S[1]), 2.4 * k, 1.8 * k, dry ? '#6c6664' : col, far ? -0.4 : 0); limb(...at(...S[1]), x, y, 1.8 * k, 1.2 * k, dry ? '#6c6664' : col, far ? -0.4 : 0);
+  limb(...at(...S[0]), ...at(...S[1]), 2.4 * k, 1.8 * k, dry ? '#6c6664' : col, 0); limb(...at(...S[1]), x, y, 1.8 * k, 1.2 * k, dry ? '#6c6664' : col, 0);
   if (lit > 1) voval(x, y, 3 * k, 2.8 * k, { base: c.halo }); voval(x, y, 1.9 * k, 1.8 * k, { base: dry ? '#8a8890' : c.glow }); if (!dry) R(Math.round(x - 0.5), Math.round(y - 1), lit > 1 ? 2 : 1, 1, '#ffffff');
 }
 function eye(at, k, c, u, v, a, b, shut, skin) {                             // negro, almendrado y torcido
