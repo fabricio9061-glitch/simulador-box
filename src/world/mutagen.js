@@ -5,17 +5,18 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=702';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { traitsOf } from '../data/atomo.js?v=701';
+import { traitsOf } from '../data/atomo.js?v=702';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=701';
-import { afloatNow, leaveTown } from './person-mutant.js?v=701';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=702';
+import { afloatNow, leaveTown } from './person-mutant.js?v=702';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 const SAME = new Set(['octopus', 'bat']);                                  // los que mutan sin dejar de ser una criatura chica (swell): el del mar y el que vuela
@@ -100,12 +101,12 @@ function growCrit(w, grid, c, tick) {
   if (c.k === 'spider' && (c.guard != null || c.layAt)) return 'espera';
   if (c.preg != null || c.k === 'caiman' && c.nest && !c.nest.done) return 'espera';
   const e = c.e, id = MUTATIONS[c.k], Z = SPECIES[id], soul = critSoul(c, tick), kid = kidSmall(c, tick), old = Math.min(0.95, Math.max(0.05, (c.age ?? 0) / (c.agemax || 1))), fem = c.sex === 'F';
-  const full = Math.round(Z.maxHp * (fem ? Z.femHp ?? 1 : 1)), life = Math.round(full * vigor({ kid }, tick)), hurt = Math.max(0.6, Math.min(1, c._H ? c._H.hp / (c._H.max || 1) : 1)), copy = v => (v ? JSON.parse(JSON.stringify(v)) : undefined), max = Math.round(Z.maxAgeDays * TICKS_PER_DAY);
+  const full = Math.round(Z.maxHp * (fem ? Z.femHp ?? 1 : 1) * gritOf(w, c)), life = Math.round(full * vigor({ kid }, tick)), hurt = Math.max(0.6, Math.min(1, c._H ? c._H.hp / (c._H.max || 1) : 1)), copy = v => (v ? JSON.parse(JSON.stringify(v)) : undefined), max = Math.round(Z.maxAgeDays * TICKS_PER_DAY);
   if (c.with) c.with.with = null;
   c.gone = true; for (const [, m] of w.stores) if (m.has(e)) m.delete(e);  // deja de ser una criatura chica, sin haberse muerto
   const add = (k, v) => w.add(e, k, v);
   add('Position', { x: c.x, y: c.y, face: c.face === -1 ? -1 : 1 }); add('Species', { id }); add('Sex', { sex: c.sex ?? 'M' }); add('Age', { ticks: Math.round(old * max), max });
-  add('Genes', { speed: 1, stamina: 1, size: 1, fertility: 0.5, color: Z.colors[coatOf(c)], mind: traitsOf(c.mi) });
+  add('Genes', { speed: 1, stamina: 1, size: 1, fertility: 0.5, color: Z.colors[coatOf(c)], mind: traitsOf(c.mi), ...genesMettle(ofMi(c)) });
   add('Health', { hp: life * hurt, max: life }); add('Needs', { hunger: Math.max(0.55, c.vf ?? 1), energy: Math.max(0.5, c.ve ?? 1), thirst: Math.max(0.6, c.vw ?? 1) });
   add('Mover', newMover({ path: [], run: false }));
   add('Brain', newBrain({ job: null, nextThink: tick, asleep: false, label: 'Pensando', home: [Math.floor(c.x), Math.floor(c.y)], mem: copy(c.mem), learn: copy(c.learn), warm: c.warm, luck: c.luck, zimm: c.zimm, reborn: copy(c.reborn),

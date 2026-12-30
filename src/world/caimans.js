@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { edge } from './mettle.js?v=702';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -27,10 +28,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=701';
+import { PD, YEAR } from '../core/calendar.js?v=702';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=701';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=702';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -275,7 +276,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       const arm = p.id === 'human' ? armedOf(w, p.e) : 0, asleep = p.id === 'human' && w.get(p.e, 'Brain')?.asleep;
       const fb = p.id !== 'human' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa pelea (un jabalí, un ciervo, otro cocodrilo)
       if (o.gone) return;                                                // murió peleando
-      if (!fb?.quit && rng() < (fb ? 0.7 : 1) * (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
+      if (!fb?.quit && rng() < edge(w, o, p.c ?? p.e) * (fb ? 0.7 : 1) * (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
         (grid.caimanKills ??= {})[p.id] = (grid.caimanKills[p.id] ?? 0) + 1;
         o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
         const tid = p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, mf = mealFrac('caiman', tid, p.c?.sz ?? 1);   // un pato no lo llena como un ciervo

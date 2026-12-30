@@ -9,10 +9,11 @@
 // · La fauna también es del lugar donde está: cazar, pescar o llevarse un animal para el corral en tierra ajena es sacarle algo al otro. El animal se
 //   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
+import { forceOf } from './mettle.js?v=702';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=701';
-import { temperOf } from './society.js?v=701';
+import { realmId, capitalOf } from './realm.js?v=702';
+import { temperOf } from './society.js?v=702';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -248,7 +249,7 @@ export function expelScore(ctx, e, now) {
   if (tick > X.until || !w.has(X.who, 'Health') || !intruding(w, X.who)) { b.expel = null; return 0; }
   return w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.5 ? 0.95 : 0;
 }
-export const force = (w, e) => { const h = w.get(e, 'Health'), s = w.get(e, 'Soldier'); return h.hp / h.max * (s ? 1.6 + s.xp / 100 : 1) * (w.has(e, 'Spear') ? 1.25 : 1) * (0.7 + mindOf(w, e).bold * 0.6); };
+export const force = (w, e) => { const h = w.get(e, 'Health'), s = w.get(e, 'Soldier'); return forceOf(w, e) * h.hp / h.max * (s ? 1.6 + s.xp / 100 : 1) * (w.has(e, 'Spear') ? 1.25 : 1) * (0.7 + mindOf(w, e).bold * 0.6); };
 // Se va con las manos vacías: lo que alcanzó a sacar se lo devuelve a quien lo echó.
 export function sentAway(ctx, e, o) {
   const { w, tick, grid } = ctx, b = w.get(o, 'Brain'), A = b.job?.abroad, inv = w.get(o, 'Inventory'), mine = w.get(e, 'Inventory');

@@ -5,15 +5,16 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
+import { forceOf } from './mettle.js?v=702';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=701';
-import { force } from './claims.js?v=701';
-import { struckBy } from './invaders.js?v=701';
+import { temperOf } from './society.js?v=702';
+import { force } from './claims.js?v=702';
+import { struckBy } from './invaders.js?v=702';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
 
@@ -134,7 +135,7 @@ export function filchFrom(ctx, e) {
 // Le pega: daño que no baja de `floor` de su vida, y un moretón que se ve en la cara unos días.
 export function blow(w, e, o, tick, k, floor = 0.3) {
   const h = w.get(o, 'Health'), was = h.hp;
-  h.hp = Math.min(h.hp, Math.max(h.max * floor, h.hp - h.max * k)); h.cause = 'pelea';
+  h.hp = Math.min(h.hp, Math.max(h.max * floor, h.hp - h.max * k * forceOf(w, e))); h.cause = 'pelea';
   w.add(o, 'Bruise', { until: tick + BRUISE, by: e, at: tick }); struckBy(w, e, o, tick);
   return (was - h.hp) / h.max;
 }
