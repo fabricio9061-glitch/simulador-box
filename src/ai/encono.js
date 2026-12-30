@@ -8,19 +8,19 @@
 // · Al que tiene pegado lo levanta de una mano y se lo tira a los otros.
 // · Herido, y sin nadie a la vista, da la vuelta y espera agachado entre los árboles al que lo persiga.
 // · Come lo que mata. Le queda el círculo de los duelos: cuando extraña mucho vuelve, se golpea el pecho y espera a que alguien entre.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=725';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=724';
+import { rise } from '../world/powers.js?v=725';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, flatten, breakWall, WALLS } from './coloso.js?v=724';
-import { foeHitting } from './struck.js?v=724';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=724';
+import { scare, thud, flatten, breakWall, WALLS } from './coloso.js?v=725';
+import { foeHitting } from './struck.js?v=725';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=725';
 import { mindOf } from './mind.js';
-import { inWater } from './mutant-swim.js?v=724';
-import { FOLK, around, at, dist, face, feeding, harm, kindOf, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=724';
+import { inWater } from './mutant-swim.js?v=725';
+import { FOLK, around, at, dist, face, feeding, harm, kindOf, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=725';
 
 export const isEncono = (w, e) => w.get(e, 'Species')?.id === 'encono';
 const PAW = 15, RUSH = [3.2, 13], HOLD = 17, LURK = 260, CHEST = 150, GRAV = 0.032;   // cuánto escarba antes de salir; de cuánto a cuánto embiste; cuánto lo tiene en el aire; cuánto espera escondido; cuánto se golpea el pecho
@@ -177,6 +177,7 @@ export function enconoThought(w, e) {
     case 'EncRing': return j.wait || j.act ? (j.k > CHEST * 0.6 ? 'Nadie entra. ¡Cobardes!' : 'Acá se peleaba de frente. ¿Quién entra?') : 'Por acá estaba el círculo.';
     case 'Savage': return F > 0.7 ? '¡Más! ¡Pegame más!' : w.has(j.foe, 'Person') ? 'Chiquito. Me miró mal.' : 'Eso también me mira.';
     case 'Rampage': return 'Abajo. Todo abajo.';
+    case 'MutantSeek': return 'Quiero algo que se rompa.';
     case 'MutantGo': return 'Lejos. Donde nadie me mire.';
   }
   if (b.asleep) return null; return F > 0.5 ? 'Me arde todo. Alguien la va a pagar.' : n ? `${n}. Así me gritaban en el círculo.` : 'Todavía oigo el tambor.';

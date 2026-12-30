@@ -5,19 +5,19 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
-import { genesMettle, gritOf, ofMi } from './mettle.js?v=724';
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=725';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=724';
+import { traitsOf } from '../data/atomo.js?v=725';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=724';
-import { afloatNow, leaveTown } from './person-mutant.js?v=724';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=725';
+import { afloatNow, leaveTown } from './person-mutant.js?v=725';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
@@ -89,7 +89,7 @@ export function morphTick(w, e, tick, rng) {
   if (M.dir > 0) return { grown: true };
   if (b.mutant.soul) return { back: true, crit: shrinkCrit(w, e, b, tick) };
   const S = w.get(e, 'Species'), H = w.get(e, 'Health'), frac = H.hp / H.max, X = b.eth ?? {}; S.id = b.mutant.from; H.max = b.mutant.max; H.hp = H.max * Math.max(0.3, frac); seen(w, e, H.hp); b.mutant = null; b.ire = null;
-  for (const q of ['rage', 'town', 'hp', 'goal', 'wild', 'lair', 'raidAt', 'foe', 'house', 'skip', 'roar']) delete X[q];
+  for (const q of ['rage', 'town', 'hp', 'goal', 'wild', 'lair', 'raidAt', 'itch', 'why', 'foe', 'house', 'skip', 'roar']) delete X[q];
   wake(w, e, b, tick); floatText(p.x, p.y - 1.2, 'Mmmh...'); return { back: true };
 }
 

@@ -5,7 +5,7 @@
 // · Los costados casi no los ve: al que tiene atrás no lo nota hasta que le pega (front, en mutant-kinds.js).
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=725';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { hooks } from '../world/mad.js';
@@ -16,11 +16,11 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=724';
-import { foeHitting } from './struck.js?v=724';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=724';
-import { inWater } from './mutant-swim.js?v=724';
-import { FOLK, feeding, meatNear, wasText } from './folk-kit.js?v=724';
+import { scare, thud } from './coloso.js?v=725';
+import { foeHitting } from './struck.js?v=725';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=725';
+import { inWater } from './mutant-swim.js?v=725';
+import { FOLK, feeding, meatNear, wasText } from './folk-kit.js?v=725';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -143,6 +143,7 @@ export function engendroThought(w, e) {
     case 'EngHome': return j.act === 'gaze' ? j.gaze > 55 ? 'No me acuerdo. ¡No me acuerdo!' : 'Esta puerta. Yo pasaba por esta puerta.' : 'Los pies van solos. Hay una casa.';
     case 'Savage': return w.has(j.foe, 'Person') ? j.t % 160 < 80 ? 'Grita algo. ¿Me llama a mí?' : 'Que se calle. Que se calle.' : 'Se mueve. Que no se mueva más.';
     case 'Rampage': return 'Casa. ¡Odio la casa!';
+    case 'MutantSeek': return 'Casa. ¿Dónde hay una casa?';
     case 'MutantGo': return 'Lejos de los ojos. Todos me miran.';
   }
   if (b.asleep) return null; return n ? `${n}... ¿Qué era ${n}?` : 'Antes había voces. Ahora hay ruido.';

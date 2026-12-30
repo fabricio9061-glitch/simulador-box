@@ -6,8 +6,9 @@
 // foot: medio largo y medio ancho de lo que apoya: ahí abajo no queda ni un hormiguero ni una madriguera (world/trampled.js); si falta, 1,3 por 0,9.
 // front: true si a los costados y atrás no ve: al que tiene ahí no lo nota hasta que le pega.
 // quake: true si casi no ve y siente los pasos: al que está quieto, lejos, no lo nota.
+// owl: true si anda de noche: es a esa hora que sale a romper un pueblo (los que eran animales lo dicen en su propio archivo).
 // near: true si le gusta tener árboles cerca de su lugar.
-import { snareSpot } from '../world/snares.js?v=724';
+import { snareSpot } from '../world/snares.js?v=725';
 export const KIND = {
   coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90, does: 'Le pega a', wreck: 'Rampage', news: 'Un coloso furioso rompe', cries: ['¡Uogh!', '¡GRUOOOGH!', '¡GRUOOOGH!'], near: true,
     act: (t, dir) => (dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot') },
@@ -16,7 +17,7 @@ export const KIND = {
     act: (t, dir) => (dir > 0 && t > 146 ? 'guard' : 'writhe') },
   engendro: { cause: 'engendro', reach: [0.7, 2.3], tall: 1.1, foot: [1, 0.6], wind: 11, rest: 24, hit: 85, does: 'Aplasta a', wreck: 'Rampage', near: true, light: true, front: true, news: 'Un engendro furioso rompe', cries: ['¡Aaah!', '¡Graaah!', '¡GRAAAOOOH!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
-  socavon: { cause: 'socavón', reach: [0.75, 2.2], tall: 1.1, foot: [1.2, 0.7], wind: 12, rest: 27, hit: 90, does: 'Aplasta a', wreck: 'SocSink', near: true, quake: true, news: 'Un socavón hunde', cries: ['¡Aaay!', '¡Crrrk!', '¡BRRRRUUUM!'],
+  socavon: { cause: 'socavón', reach: [0.75, 2.2], tall: 1.1, foot: [1.2, 0.7], wind: 12, rest: 27, hit: 90, does: 'Aplasta a', wreck: 'SocSink', near: true, owl: true, quake: true, news: 'Un socavón hunde', cries: ['¡Aaay!', '¡Crrrk!', '¡BRRRRUUUM!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
   encono: { cause: 'encono', reach: [0.7, 2.4], tall: 1.15, foot: [1.1, 0.65], wind: 10, rest: 25, hit: 88, does: 'Le pega a', wreck: 'Rampage', near: true, light: true, front: true, news: 'Un encono furioso rompe', cries: ['¡Aaay!', '¡Grrr!', '¡MUUAAARGH!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'chest' : 'writhe') },

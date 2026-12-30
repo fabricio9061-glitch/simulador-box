@@ -7,24 +7,25 @@
 // · Lo que piensa mueve las cosas (eth.focus, de 0 a 1: cuánta fuerza le queda en la mente). Levanta gente, animales, piedras y árboles y los tira; desarma las casas tabla por tabla
 //   sin tocarlas. Cada cosa le cuesta, y si le pegan fuerte se distrae y se le cae todo.
 // · Le quedan las estrellas: cuando extraña mucho vuelve a la antena, hace girar piedras como su cielo y llama. Nadie contesta.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=725';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=724';
+import { hourOf } from '../core/calendar.js?v=725';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=724';
+import { rise } from '../world/powers.js?v=725';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=724';
+import { topple } from '../world/bombs.js?v=725';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=724';
+import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=725';
 import { canPush } from './elephants.js';
-import { foeHitting } from './struck.js?v=724';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=724';
+import { foeHitting } from './struck.js?v=725';
+import { spend } from './mutant-itch.js?v=725';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=725';
 import { mindOf } from './mind.js';
 import { tileOf } from './senses.js';
-import { inWater } from './mutant-swim.js?v=724';
-import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=724';
+import { inWater } from './mutant-swim.js?v=725';
+import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=725';
 
 export const isAmasijo = (w, e) => w.get(e, 'Species')?.id === 'amasijo';
 const REACH = [2.3, 9], RAISE = 16, HOLD = 34, GRAV = 0.032, HIGH = 2.1, TEAR = 60, FROM = 5.4, STARS = 260;   // de cuánto a cuánto levanta; cuánto tarda en subirlo y cuándo lo suelta; a qué altura; cuánto tarda en desarmar una casa y desde dónde; cuánto mira las estrellas
@@ -180,7 +181,7 @@ export const AMASIJO_JOBS = {
       if (job.house == null) { breakWall(grid, job.wall, tick); count(grid, 'colosoMuralla'); return 'DONE'; }
       const s = [...structures(w, grid).values()].find(q => q.e === job.house); if (!s) return 'DONE'; const R = grid.colosoNews ??= { news: [], destroyed: false }, inside = [...w.query('Person', 'Brain', 'Health')].filter(o => { const b = w.get(o, 'Brain'); return b.inside && (s.st.owners?.includes(o) || b.job?.tav === s.e); });
       topple(w, grid, s, { wreck: false }, false, R, 'amasijo'); thud(grid, job.x, job.y, 3.4); for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.35); H.cause = 'amasijo'; b.asleep = false; b.nextThink = tick; }
-      if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, 'amasijo']); M.toldAt = tick + TPD; } M.focus = Math.max(0, focusOf(M) - 0.25); M.rage = Math.max(0, (M.rage ?? 0) - 0.1); scare(w, grid, e, tick, 12, 'amasijo'); count(grid, 'colosoRompeCasa'); job.done = true; return 'DONE';
+      if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, 'amasijo']); M.toldAt = tick + TPD; } M.focus = Math.max(0, focusOf(M) - 0.25); spend(M); M.rage = Math.max(0, (M.rage ?? 0) - 0.1); scare(w, grid, e, tick, 12, 'amasijo'); count(grid, 'colosoRompeCasa'); job.done = true; return 'DONE';
     },
     end(ctx, e, job) { const M = memo(ctx.w, e), t = ctx.tick; ctx.w.get(e, 'Mover').run = false; drop(ctx.grid, t, e); M.wreckAt = t + (!job.ok ? 200 : enraged(M, t) || M.town != null ? 20 : 200); M.house = null; M.turn = false; if (!job.ok) M.rage = (M.rage ?? 0) * 0.7; if ((M.rage ?? 0) <= 0.34 && job.done && M.town != null) { M.roar = true; M.town = null; } },
   },
