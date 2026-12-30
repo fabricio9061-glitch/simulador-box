@@ -9,21 +9,22 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=721';
-import { lobizonAct } from './lobizon-acts.js?v=721';
-import { socavonAct } from './socavon-acts.js?v=721';
-import { enconoAct } from './encono-acts.js?v=721';
-import { engendroAct } from './engendro-acts.js?v=721';
-import { aracneAct } from './aracne-acts.js?v=721';
-import { atomoAct } from './atomo-acts.js?v=721';
+import { sobekAct } from './sobek-acts.js?v=722';
+import { lobizonAct } from './lobizon-acts.js?v=722';
+import { socavonAct } from './socavon-acts.js?v=722';
+import { enconoAct } from './encono-acts.js?v=722';
+import { raigonAct } from './raigon-acts.js?v=722';
+import { engendroAct } from './engendro-acts.js?v=722';
+import { aracneAct } from './aracne-acts.js?v=722';
+import { atomoAct } from './atomo-acts.js?v=722';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=721';
+import { isSnake } from '../data/snake-kinds.js?v=722';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=721';
-import { gorillaAct } from './gorilla-acts.js?v=721';
-import { bigfootAct } from './bigfoot-acts.js?v=721';
-import { FIGHTS, fightAct } from './fight-acts.js?v=721';
+import { lionAct } from './lion-acts.js?v=722';
+import { gorillaAct } from './gorilla-acts.js?v=722';
+import { bigfootAct } from './bigfoot-acts.js?v=722';
+import { FIGHTS, fightAct } from './fight-acts.js?v=722';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -58,7 +59,7 @@ const SP = {
   elephant: { walk: [WALK, 5, 1], run: [WALK, 7, 1], breath: 3.4, nerv: 0.4, tail: 'flag', ears: true },
   cerdoli: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.7, nerv: 0.6, tail: 'chain', a0: Math.PI, wiggle: true },
   lion: { walk: [WALK, 5, 1], run: [GALLOP, 9, 2], breath: 3, nerv: 0.25, tail: 'chain', a0: 2.6 },
-  socavon: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, encono: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, engendro: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, lobizon: { walk: [WALK, 9, 2], run: [GALLOP, 17, 4], breath: 3.4, nerv: 0.4, tail: 'chain', a0: 3 }, aracne: { walk: [WALK, 9, 1], run: [GALLOP, 13, 2], breath: 4, nerv: 0.2, tail: 'chain', a0: 3 }, sobek: { walk: [WALK, 13, 2], run: [GALLOP, 22, 5], breath: 5, nerv: 0.1, tail: 'chain', a0: 3 }, atomo: { walk: [WALK, 14, 3], run: [GALLOP, 24, 5], breath: 5, nerv: 0.12, tail: 'chain', a0: 3 }, bigfoot: { walk: [WALK, 8, 2], run: [GALLOP, 12, 4], breath: 3.6, nerv: 0.4 },
+  socavon: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, encono: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, raigon: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, engendro: { walk: [WALK, 11, 2], run: [GALLOP, 15, 4], breath: 3.8, nerv: 0.2, tail: 'chain', a0: 3 }, lobizon: { walk: [WALK, 9, 2], run: [GALLOP, 17, 4], breath: 3.4, nerv: 0.4, tail: 'chain', a0: 3 }, aracne: { walk: [WALK, 9, 1], run: [GALLOP, 13, 2], breath: 4, nerv: 0.2, tail: 'chain', a0: 3 }, sobek: { walk: [WALK, 13, 2], run: [GALLOP, 22, 5], breath: 5, nerv: 0.1, tail: 'chain', a0: 3 }, atomo: { walk: [WALK, 14, 3], run: [GALLOP, 24, 5], breath: 5, nerv: 0.12, tail: 'chain', a0: 3 }, bigfoot: { walk: [WALK, 8, 2], run: [GALLOP, 12, 4], breath: 3.6, nerv: 0.4 },
   coloso: { walk: [WALK, 15, 3], run: [GALLOP, 24, 6], breath: 4.6, nerv: 0.15 },
   gorilla: { walk: [WALK, 5, 1], run: [GALLOP, 8, 2], breath: 3.2, nerv: 0.25 },
   bear: { walk: [AMBLE, 5, 1], run: [GALLOP, 7, 2], breath: 3.6, nerv: 0.2 },
@@ -178,6 +179,7 @@ export function activity(species, brain, mover, sex) {
   if (species === 'gorilla' || species === 'coloso') { const a = gorillaAct(job, moving, brain.eth?.silver, brain); if (a !== undefined) return a ?? (moving ? (mover.run ? 'run' : 'walk') : 'idle'); }   // (gorilla-acts.js)
   if (species === 'socavon') { const a = socavonAct(job, moving); if (a) return a; }
   if (species === 'encono') { const a = enconoAct(job, moving); if (a) return a; }
+  if (species === 'raigon') { const a = raigonAct(job, moving); if (a) return a; }
   if (species === 'engendro') { const a = engendroAct(job, moving); if (a) return a; }   // (engendro-acts.js)
   if (species === 'lobizon') { const a = lobizonAct(job, moving); if (a) return a; }   // (lobizon-acts.js)
   if (species === 'aracne') { const a = aracneAct(job, moving); if (a) return a; }   // (aracne-acts.js)
