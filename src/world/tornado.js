@@ -18,7 +18,7 @@ const PULL = 3.4;                                                         // cu�
 export const CORE = 1.15;                                               // hasta dónde levanta (casillas)
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // Qué tan fácil cae cada edificio en cada sacudida. Lo que no está acá aguanta: piedra, castillo, depósito, pozo y muelle.
-const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09 };
+const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09, guard: 0.07, shop: 0.05, pit: 0.07, smoker: 0.09, herbs: 0.05, spring: 0.04, dome: 0.05, scope: 0.04 };   // de guard en adelante, lo de otras razas
 const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET };
 
@@ -75,7 +75,7 @@ function ravage(w, grid, rng, tick, T, sAt, res) {
     const s = sAt.get(i);
     if (!s || shaken.has(s.e) || !w.has(s.e, 'Structure')) continue;
     shaken.add(s.e);
-    if (s.st.hall || s.stone || !(rng() < (s.st.kind === 'ruin' ? (s.st.wear < RUBBLE ? 0.09 : 0) : FRAIL[s.st.kind] ?? 0))) { if (rng() < 0.3) burst(x + 0.5, y, 'wood'); continue; }
+    if (s.st.hall || (s.st.horde ?? s.st.grove ?? s.st.spire) > 1 || s.stone || !(rng() < (s.st.kind === 'ruin' ? (s.st.wear < RUBBLE ? 0.09 : 0) : FRAIL[s.st.kind] ?? 0))) { if (rng() < 0.3) burst(x + 0.5, y, 'wood'); continue; }
     topple(w, grid, s, res);
   }
 }

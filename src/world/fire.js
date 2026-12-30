@@ -180,7 +180,7 @@ export function fireSystem(grid, rng, tick, w = null) {
   for (const i of list) {
     if (!grid.fire[i]) continue;
     grid.fire[i] = Math.max(0, grid.fire[i] - STEP * (wet ? 4 : 1));
-    { const s = sAt?.get(i); if (s && !s.fireproof && (CHARS.has(s.st.kind) || isRace(s.st)) && grid.fireMax?.[i] >= FUEL.stone) { if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0; s.st.char = Math.max(s.st.char ?? 0, 1 - grid.fire[i] / FUEL[s.stone ? 'stone' : 'house']); } }   // se va tiznando; si lo apagan, queda chamuscada
+    { const s = sAt?.get(i); if (s && !s.fireproof && (CHARS.has(s.st.kind) || isRace(s.st)) && grid.fireMax?.[i] >= FUEL.stone) { if (!(s.st.char > 0.06)) s.st.fromTop = grid.fireTop?.has(i) ? 1 : 0; const full = FUEL[s.stone ? 'stone' : 'house']; s.st.char = Math.min(1, wet ? (s.st.char ?? 0) + STEP / full : Math.max(s.st.char ?? 0, 1 - grid.fire[i] / full)); if (wet && !grid.fire[i] && s.st.char < 0.95) { grid.burnt[i] = 25; continue; } } }   // se va tiznando; si lo apagan, o lo apaga la lluvia, queda chamuscada
     if (!grid.fire[i]) { consume(w, grid, i, tick, sAt?.get(i), news); continue; }
     next.push(i);
     if (wet) continue;

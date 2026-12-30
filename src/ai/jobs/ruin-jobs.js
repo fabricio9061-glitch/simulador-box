@@ -45,7 +45,8 @@ export const RUIN_JOBS = {
     start(ctx, e, job) {
       const T = toMend(ctx, e); job.t = 0; job.hit = false; job.ok = false; if (!T) return;
       Object.assign(job, { name: T.name, hut: T.hut, item: T.item, n: T.n, old: !!T.old, was: T.was, phase: 'fetch', store: ctx.village.storage });
-      job.ok = goBy(ctx, e, job.store); job.label = !T.n ? `Va a hacer rebrotar ${T.name}` : `Va a buscar ${WITH[T.item] ?? 'madera'} para arreglar ${T.name ?? (T.was ? theRuin(T.was) : 'su casa')}`;
+      if (!T.n) { job.phase = 'work'; job.left = 200; }                        // los elfos no van a buscar nada: con las manos
+      job.ok = goBy(ctx, e, T.n ? job.store : T.hut); job.label = !T.n ? `Va a hacer rebrotar ${T.name}` : `Va a buscar ${WITH[T.item] ?? 'madera'} para arreglar ${T.name ?? (T.was ? theRuin(T.was) : 'su casa')}`;
     },
     step(ctx, e, job) {
       const { w, rng } = ctx; job.hit = false;
@@ -55,13 +56,13 @@ export const RUIN_JOBS = {
         const inv = w.has(job.store, 'Inventory') && w.get(job.store, 'Inventory');
         if (!inv || (inv.items[job.item] ?? 0) < job.n) return 'FAIL';
         take(inv, job.item, job.n); job.phase = 'work'; job.left = job.old ? 180 + job.n * 40 : 160;
-        job.label = !job.n ? `Va a hacer rebrotar ${job.name}` : job.was ? `Lleva ${WITH[job.item] ?? 'madera'} para arreglar ${job.name ?? theRuin(job.was)}` : 'Lleva madera para arreglar su casa';
+        job.label = job.was ? `Lleva ${WITH[job.item] ?? 'madera'} para arreglar ${job.name ?? theRuin(job.was)}` : 'Lleva madera para arreglar su casa';
         return goBy(ctx, e, job.hut) ? 'RUNNING' : 'FAIL';
       }
       const p = w.get(e, 'Position'), q = w.get(job.hut, 'Position'); if (Math.hypot(p.x - q.x, p.y - q.y) > 3.2) return 'FAIL';
       p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1;
-      job.hit = true; job.label = job.old ? (job.was === 'hut' ? 'Arreglando una casa abandonada para vivir' : `Arreglando ${theRuin(job.was)}`) : job.n ? 'Arreglando lo que quemó el fuego' : 'Haciendo rebrotar lo que quemó el fuego';
-      if (--job.left % 40 === 0) burst(q.x, p.y, 'dust', rng);
+      if (job.n) job.hit = true; else job.act = 'twine'; job.label = job.old ? (job.was === 'hut' ? 'Arreglando una casa abandonada para vivir' : `Arreglando ${theRuin(job.was)}`) : job.n ? 'Arreglando lo que quemó el fuego' : 'Haciendo rebrotar lo que quemó el fuego';
+      if (--job.left % 40 === 0) burst(q.x, p.y, job.n ? 'dust' : 'leaf', rng);
       if (job.left % 60 === 0) practice(ctx, e, 'build', 0.006);
       const st = w.get(job.hut, 'Structure');
       if (!job.old && st.char) st.char = Math.max(0.02, st.char - st.char / Math.max(1, job.left));   // se va viendo cada vez mejor
@@ -69,6 +70,6 @@ export const RUIN_JOBS = {
       if (job.old && (st.kind !== 'ruin' || st.wear > 0.7)) return 'FAIL';
       mended(ctx, e, job.hut); return 'DONE';
     },
-    end(ctx, e, job) { job.hit = false; },
+    end(ctx, e, job) { job.hit = false; job.act = null; },
   },
 };

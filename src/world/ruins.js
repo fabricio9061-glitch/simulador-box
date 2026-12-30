@@ -174,8 +174,9 @@ export function toMend(ctx, e) {
   if (housed && !v.race) { const st = w.get(h, 'Structure'); if (st.char > 0.06) { const n = st.char > 0.4 ? 2 : 1; return countOf(inv, 'wood') >= n && !busy(h) ? { hut: h, item: 'wood', n } : null; } }
   if (!v.center) return null;
   if (v.race) {                                                            // cada raza con lo suyo: cuero, madera o, los elfos, con las manos, para que rebrote
-    for (const o of w.query('Structure', 'Position')) { const st = w.get(o, 'Structure'); if (!(st.char > 0.06) || !isRace(st) || (st.village ?? 0) !== (v.id ?? 0) || grid.fire?.[tileOf(w, grid, o)]) continue; const item = MENDS[v.race] ?? 'wood', n = item === 'sap' ? 0 : st.char > 0.4 ? 2 : 1; if ((!n || countOf(inv, item) >= n) && !busy(o)) return { hut: o, item, n, was: 'race', name: anOf(st) }; }
-    return null;
+    const p = w.get(e, 'Position'); let best = null, bd = 1e9;            // primero lo suyo; después, lo que le queda más cerca
+    for (const o of w.query('Structure', 'Position')) { const st = w.get(o, 'Structure'); if (!(st.char > 0.06) || !isRace(st) || (st.village ?? 0) !== (v.id ?? 0) || grid.fire?.[tileOf(w, grid, o)]) continue; const item = MENDS[v.race] ?? 'wood', n = item === 'sap' ? 0 : st.char > 0.4 ? 2 : 1; const q = w.get(o, 'Position'), d = o === h ? -1 : Math.hypot(q.x - p.x, q.y - p.y); if (d < bd && (!n || countOf(inv, item) >= n) && !busy(o)) { bd = d; best = { hut: o, item, n, was: 'race', name: anOf(st), char: st.char, own: o === h }; } }
+    return best;
   }
   for (const o of w.query('Structure', 'Position')) {                      // un edificio del pueblo que el fuego tiznó y sigue en pie
     const st = w.get(o, 'Structure'); if (!(st.char > 0.06) || st.kind === 'hut' || st.kind === 'ruin' || (st.village ?? 0) !== (v.id ?? 0) || grid.fire?.[tileOf(w, grid, o)]) continue;
@@ -195,6 +196,7 @@ export function toMend(ctx, e) {
 // Las ganas de hacerlo. Un techo para uno, muchas; un edificio del pueblo, según lo suyo: al que construye y al curioso les tira más.
 export function mendWish(w, e, T) {
   const m = mindOf(w, e);
+  if (T.was === 'race') return 0.48 + 0.25 * T.char + 0.2 * m.active + (T.own ? 0.15 : 0);   // cuánto se quemó, qué tan hacendoso es y si es su casa
   if (!T.old) return 0.45;
   return T.was === 'hut' ? 0.75 + 0.3 * m.curious : 0.45 + 0.25 * m.active + 0.15 * m.curious + (w.get(e, 'Brain').task === 'builder' ? 0.3 : 0);
 }
