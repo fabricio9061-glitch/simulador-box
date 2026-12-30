@@ -4,29 +4,29 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
-import { forceOf } from '../world/mettle.js?v=724';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=725';
+import { forceOf } from '../world/mettle.js?v=725';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=724';
-import { stub } from '../world/ruins.js?v=724';
+import { topple } from '../world/bombs.js?v=725';
+import { stub } from '../world/ruins.js?v=725';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=724';
+import { morphTick } from '../world/mutagen.js?v=725';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=724';
-import { foeHitting } from './struck.js?v=724';
+import { afloat } from './mutant-swim.js?v=725';
+import { foeHitting } from './struck.js?v=725';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=724';
-import { KIND } from './mutant-kinds.js?v=724';
-import { spend } from './mutant-itch.js?v=724';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=725';
+import { KIND } from './mutant-kinds.js?v=725';
+import { spend } from './mutant-itch.js?v=725';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -58,7 +58,7 @@ export function prey(ctx, e, M, far = REACH) {                                  
 }
 export function breakWall(grid, i, tick) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, b, 'blast', tick); if (!(grid.terr?.[i] < 0)) placePlan(grid, i % grid.w, (i / grid.w) | 0, b, Math.max(0, grid.terr?.[i] ?? 0)); }
 // Una pared que no lo deja llegar: la más cercana a la que sí se puede arrimar.
-function wallTo(ctx, e, s) {
+export function wallTo(ctx, e, s) {
   const { w, grid } = ctx, p = at(w, e), list = [];
   for (let y = Math.max(0, s.ay - 24); y < Math.min(grid.h, s.ay + 24); y++) for (let x = Math.max(0, s.ax - 24); x < Math.min(grid.w, s.ax + 24); x++) if (WALLS.has(grid.built[y * grid.w + x])) list.push([Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) + 0.6 * Math.hypot(x - s.ax, y - s.ay), x, y]);
   list.sort((a, b) => a[0] - b[0]);

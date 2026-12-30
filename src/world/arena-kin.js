@@ -15,11 +15,12 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=724';
-import { RANGE } from './bow.js?v=724';
-import { thud } from '../ai/coloso.js?v=724';
-import { scorch } from '../ai/atomo.js?v=724';
-import { RACES } from '../data/races.js?v=724';
+import { rise } from './powers.js?v=725';
+import { RANGE } from './bow.js?v=725';
+import { thud } from '../ai/coloso.js?v=725';
+import { scorch } from '../ai/atomo.js?v=725';
+import { RACES } from '../data/races.js?v=725';
+import { hang, throwIt } from '../ai/amasijo.js?v=725';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -293,6 +294,27 @@ function snare(ctx, f, foes, p, T) {
   let best = null, bs = 0; for (const o of ctx.crowd.within(p, ROOT.far, f.side)) { if (o.dead || o.max > 420 || o.stun > tick || (o.c?.z ?? 0) > 0.8 || o.how === 'fly') continue; const q = T.at(w, o), d = T.gap(p, q); if (d < ROOT.near) continue; let v = 2 - d * 0.1; for (const z of ctx.crowd.within(q, 1.4, f.side)) if (!z.dead) v++; if (v > bs) { bs = v; best = o; } }
   if (!best) return false; f.root = { t: best, at: tick }; f.spot = null; f.tired = Math.min(1, f.tired + 0.02); return true;
 }
+// El Amasijo: con la mente. A los livianos los levanta de a varios y los estrella; si no, saca piedras del suelo y se las tira. Si le pegan fuerte mientras tanto, se le cae todo.
+const MIND = { near: 2.4, far: 9, lift: 26, every: 64 };
+function mind(ctx, f, foes, p, T) {
+  const { w, tick, rng, grid } = ctx, job = w.get(f.e, 'Brain').job, L = f.lift, hp = w.get(f.e, 'Health').hp;
+  const spare = (o, n) => { o.stun = Math.max(o.stun, tick + n); };
+  if (L) {
+    const t = tick - L.at; f.wx = f.wy = 0; job.t = t; job.at = L.go; job.act = tick < L.at + 12 ? 'lift' : tick < L.go ? 'hold' : 'fling'; if (L.hp - hp > f.max * 0.05 && tick < L.go) { L.off = true; floatText(p.x, p.y - 3, '¡Blup!'); }
+    if (tick <= L.go) for (const o of L.took) { const m = w.get(o.e, 'Mover'), A = m?.aloft; if (!A || A.by !== 'puño') continue; if (o.dead || L.off || tick === L.go) { A.by = null; A.vz = L.off || o.dead ? 0 : -0.3; } else { A.until = tick + 2; A.z = Math.min(2, t * 0.16) + Math.sin(tick * 0.2 + o.e) * 0.1; spare(o, 14); if (tick % 5 === 0) burst(T.at(w, o).x, T.at(w, o).y - A.z, 'mind', rng); } }
+    if (L.off) { f.lift = null; job.act = null; f.next = tick + 14; f.liftAt = tick + MIND.every * 2; return true; }
+    if (tick < L.go) { if (!L.t.dead) { const q = T.at(w, L.t); L.x = q.x; L.y = q.y; p.face = q.x > p.x ? 1 : -1; } if (!L.took.length) for (let k = 0; k < 3; k++) { const s = tick * 0.12 + k * 2.1; hang(grid, tick, f.e, k, 'rock', p.x + Math.cos(s) * 1.7, p.y + Math.sin(s) * 0.7, Math.min(3, t * 0.18), k); } return true; }
+    if (tick === L.go) L.shots = L.took.length ? [] : [0, 1, 2].map(k => throwIt(grid, tick, { k: 'rock', x: p.x + Math.cos(k * 2.1) * 1.6, y: p.y, z: 3 }, L.x + (rng() - 0.5) * 1.6, L.y + (rng() - 0.5) * 1.1));
+    if (tick === L.go + 6) for (const o of L.took) if (!o.dead) { const q = T.at(w, o); burst(q.x, q.y, 'dust', rng); thud(grid, q.x, q.y, 1.4); T.strike(ctx, f, o, f.hit * 0.75 * T.hide(f, o), 0.5); }
+    for (const s of L.shots) if (!s.done && tick >= s.at + s.T) { s.done = true; thud(grid, s.x1, s.y1, 2); burst(s.x1, s.y1, 'soil', rng); const c = { x: s.x1, y: s.y1 }; for (const o of ctx.crowd.within(c, 2, f.side)) { const d = T.gap(c, T.at(w, o)) - o.a * 0.8; if (o.dead || d > 0.9 || (o.c?.z ?? 0) > 1) continue; T.strike(ctx, f, o, f.hit * 0.45 * T.hide(f, o), 0.35); } }
+    if (tick < L.go + 14 || L.shots.some(s => !s.done)) return true; f.lift = null; job.act = null; f.next = tick + 8; f.liftAt = tick + MIND.every + Math.floor(rng() * 30); return true;
+  }
+  if (tick < (f.liftAt ??= tick + 10) || f.land >= 0 || f.stun > tick) return false;
+  let best = null, bs = 0; for (const o of ctx.crowd.within(p, MIND.far, f.side)) { if (o.dead || (o.c?.z ?? 0) > 0.8 || o.how === 'fly' || o.how === 'swim') continue; const q = T.at(w, o), d = T.gap(p, q); let v = 2 - d * 0.08; for (const z of ctx.crowd.within(q, 1.4, f.side)) if (!z.dead) v++; if (v > bs) { bs = v; best = o; } }
+  if (!best) return false; const q = T.at(w, best), near = T.gap(p, q) < MIND.near, light = o => o.e != null && !o.c && !o.bug && o.max <= 700 && !w.get(o.e, 'Mover')?.aloft && o.how !== 'swim' && o.how !== 'fly', took = [];
+  for (const o of ctx.crowd.within(q, 1.8, f.side)) if (!o.dead && light(o) && took.length < (o.max > 260 ? 1 : 4)) { took.push(o); o.land = -1; o.spot = null; o.shot = false; o.ride = null; rise(w, grid, { e: o.e }, { by: 'puño', until: tick + 2 }); }
+  if (!took.length && near) return false; f.lift = { t: best, at: tick, go: tick + MIND.lift, x: q.x, y: q.y, took, shots: [], hp }; f.spot = null; f.tired = Math.min(1, f.tired + 0.02); return true;
+}
 const JUMP = { near: 1.9, far: 5.4, n: 9, every: 46 };
 function pounce(ctx, f, foes, p, T) {
   const { w, tick, rng, A } = ctx, job = w.get(f.e, 'Brain').job, J = f.jump; if (A.sea) return false;
@@ -325,6 +347,7 @@ export const KIN = {
   socavon: { hit: 100, guard: (ctx, f, by, dmg) => (f.under ? 0 : by.max > 600 ? dmg : dmg * 0.42), every: 27, act: delve, steady: 0.06, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.3)) toss(ctx, f, t, 0.2, 0.12, T); } },
   encono: { hit: 88, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 24, act: gore, steady: 0.05, tune(f) { f.bold = 1.9; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.4)) toss(ctx, f, t, 0.24, 0.16, T); } },
   raigon: { hit: 78, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 28, act: snare, steady: 0.05, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.3)) toss(ctx, f, t, 0.18, 0.12, T); } },
+  amasijo: { hit: 78, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 26, act: mind, steady: 0.1, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.85; } },   // blando: las puntas se le hunden y no encuentran nada
   engendro: { hit: 105, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 26, act: lob, steady: 0.08, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 0.9; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.4)) toss(ctx, f, t, 0.22, 0.14, T); } }, lobizon: { hit: 85, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 15, act: pounce, steady: 0.12, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 1.15; } }, aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },

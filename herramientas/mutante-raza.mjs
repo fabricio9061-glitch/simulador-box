@@ -7,6 +7,7 @@ const FILA = {
   socavon: { raza: 'dwarf', pueblo: { socavonCava: 'cava y sale de abajo', socavonAcierta: 'manda por el aire al que sale a buscar', socavonTiembla: 'golpea el suelo', RompeCasa: 'hunde casas' }, casa: 'SocSong', acto: 'knock', suena: 'canta con los puños' },
   raigon: { raza: 'elf', pueblo: { raigonRaiz: 'manda raíces', raigonAtrapa: 'agarra con las raíces', raigonAbraza: 'abraza al agarrado', RompeCasa: 'levanta casas' }, casa: 'RaiGrove', acto: 'sway', suena: 'se hamaca en el claro' },
   encono: { raza: 'orc', pueblo: { enconoEmbiste: 'embiste', enconoCornea: 'le acierta con los cuernos', enconoTira: 'agarra a uno y lo tira', enconoCrece: 'se enfurece con cada herida', RompeCasa: 'rompe toldos' }, casa: 'EncRing', acto: 'chest', suena: 'se golpea el pecho en el círculo' },
+  amasijo: { raza: 'alien', pueblo: { amasijoLevanta: 'levanta gente con la mente', amasijoTiraCosas: 'tira piedras o árboles', amasijoAcierta: 'le acierta', amasijoPedazo: 'se le cae un pedazo', RompeCasa: 'desarma casas' }, casa: 'AmaStars', acto: 'stars', suena: 'hace girar piedras y llama' },
 }[QUIEN];
 const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
@@ -35,7 +36,7 @@ if (parte('pueblo')) {
   await ev(() => { const M = W.get(X, 'Brain').eth; M.wild = __sb.clock.tick + 6000; }); const a = await ev(() => gente()), vio = {};
   for (let k = 0; k < 330; k++) { await sim(6); const s = await st(); if (process.env.VER && k % 8 === 0) console.log(k, JSON.stringify(s)); if (s === 'murió') break; const q = s.job && `${s.job}${s.act ? '-' + s.act : ''}${s.bajo ? '-abajo' : ''}`; if (q && (vio[q] ?? 0) < 2) { vio[q] = (vio[q] ?? 0) + 1; await foto(`3-${q}-${vio[q]}`, 6.6); } }
   // que lo hieran en el pueblo depende de quién se anime: si nadie lo tocó, se lo lastima acá tres veces
-  if (QUIEN === 'encono') for (let k = 0; k < 3 && !(await ev(() => eth())).includes('enconoCrece'); k++) { await ev(() => { const h = W.get(X, 'Health'); h.hp -= h.max * 0.13; h.cause = 'lanza'; }); await sim(10); }
+  if ((QUIEN === 'encono' || QUIEN === 'amasijo')) for (let k = 0; k < 3 && !(await ev(() => eth())).includes(QUIEN === 'encono' ? 'enconoCrece' : 'amasijoPedazo'); k++) { await ev(() => { const h = W.get(X, 'Health'); h.hp -= h.max * 0.13; h.cause = 'lanza'; }); await sim(10); }
   const b = await ev(() => [gente(), eth()]); console.log(a, b, vio, JSON.stringify(await st())); for (const [k, t] of Object.entries(FILA.pueblo)) ver(b[1].includes(k), t);
 }
 if (parte('casa')) {

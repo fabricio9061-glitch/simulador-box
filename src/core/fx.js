@@ -32,6 +32,7 @@ const KINDS = {
   gloom: { colors: ['rgba(92,74,122,0.8)', 'rgba(58,48,86,0.8)', 'rgba(134,108,150,0.7)'], n: 3, up: 0.35, life: 1500, g: 0.05, size: 1.7, drift: true },   // la maldición: hilachas oscuras
   mutagen: { colors: ['rgba(226,92,178,0.8)', 'rgba(158,62,150,0.75)', 'rgba(250,176,220,0.7)'], n: 5, up: 0.7, life: 1500, g: -0.22, size: 2.6, drift: true },   // el Mutágeno: vapor rosado que se levanta
   atom: { colors: ['#fff4fd', '#f070e0', '#a03cc0'], n: 5, up: 1.6, life: 520, g: 0.4, size: 1.5, hot: true },   // donde pega el aliento atómico
+  mind: { colors: ['rgba(168,240,232,0.9)', 'rgba(127,214,226,0.8)', 'rgba(196,160,240,0.8)'], n: 2, up: 0.4, life: 900, g: -0.2, size: 1.3, drift: true },   // la mente del Amasijo: chispas que suben alrededor de lo que levanta
   heart: { colors: ['#e86a8a', '#f4a8bc'], n: 3, up: 0.9, life: 1100, g: -0.3, size: 1.6 },
   spark: { colors: ['#f2c94c', '#f2a65a', '#ffffff'], n: 4, up: 2.6, life: 380 },
   steam: { colors: ['rgba(245,248,252,0.8)', 'rgba(220,228,236,0.7)'], n: 3, up: 0.7, life: 1600, g: -0.35, size: 2.4 },

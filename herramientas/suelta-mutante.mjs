@@ -1,7 +1,7 @@
 // Para las pruebas: muta a uno de la especie que va y devuelve quién es (X). Se le pasa a pag.evaluate: await pag.evaluate(mutante, 'sobek')
 export const mutante = async quien => {
   const S = __sb, g = S.grid, W = window.W = S.world, grown = (id, ticks = 0) => [...W.query('Species', 'Health', 'Age', 'Brain')].find(e => W.get(e, 'Species').id === id && W.get(e, 'Age').ticks > ticks && !W.has(e, 'Pregnancy') && !W.has(e, 'Carcass'));
-  const RAZA = { socavon: 'dwarf', encono: 'orc', raigon: 'elf' };                                        // los que antes eran gente de otra raza
+  const RAZA = { socavon: 'dwarf', encono: 'orc', raigon: 'elf', amasijo: 'alien' };                                        // los que antes eran gente de otra raza
   const small = k => g.critters.find(c => c.k === k && !c.gone && !c.young && c.preg == null && c.mi && !c.zv); let o;
   if (quien === 'coloso') o = grown('gorilla', 45 * 3600); else if (quien === 'lobizon') o = [...W.query('Species', 'Health', 'Age', 'Brain')].filter(e => W.get(e, 'Species').id === 'wolf' && !W.has(e, 'Pregnancy') && !W.has(e, 'Carcass')).sort((a, b) => Math.abs(W.get(a, 'Age').ticks / W.get(a, 'Age').max - 0.4) - Math.abs(W.get(b, 'Age').ticks / W.get(b, 'Age').max - 0.4))[0];
   else if (quien === 'engendro') { for (let i = 0; i < 3; i++) S.summon(60 + i, 60); S.simulate(5); o = [...W.query('Person', 'Age')].find(e => W.get(e, 'Age').ticks > 21 * 3600 && !W.has(e, 'Pregnancy') && W.get(e, 'Person').race == null); }

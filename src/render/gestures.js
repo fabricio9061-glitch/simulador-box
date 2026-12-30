@@ -9,7 +9,7 @@
 // Un animal nuevo con su cuerpo en beasts.js, o una raza nueva con sus medidas en BUILDS, ya los sabe hacer. Los que tienen golpes propios
 // (león, gorila, los de fight-acts.js) siguen con los suyos y usan estos para lo que no tienen.
 // El reloj, en ticks: negativo toma envión, 0 llega, después lo sostiene y vuelve. Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
-import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=724';
+import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=725';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const PRE = 9;
 export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6, tail: 6, clinch: 5 };                       // cuánto dura después de llegar
@@ -67,7 +67,7 @@ export function beastGesture(way, P, u, foe, t, opts) {
 // Con la boca, el que no es puro hocico solo levanta al que agarra (no al que muerde al pasar). Contra uno grande, nada: tironea, como siempre.
 function hoist(L, way, P, u, foe, t) {
   const A = anatomyOf(P), K = unitOf(P, A), tall = Math.max(1, foe.tall), half = foe.half ?? 4, size = tall / A.tall, fist = way === 'grab' && !!L.wrap && !A.jaws && (size < 0.4 || fitsMouth(P, foe)) && A.arm > P.shH * 0.45 && (A.ape || A.upright), n = P.legs.findIndex(J => J.front && J.near);
-  if (A.trunk || A.tube || A.many || (way === 'bite' && !A.jaws && !A.lash) || !fist && !fitsMouth(P, foe)) return;
+  if (A.trunk || A.tube || A.many || (way === 'bite' && !A.jaws && !A.lash) || !fist && (way === 'grab' && A.upright && !A.jaws && A.arm > P.shH * 0.45 || !fitsMouth(P, foe))) return;   // el que anda parado y tiene brazos largos no levanta con la boca: agarra con las manos
   const end = SPAN[way], held = end * 0.72; if (u < 0 || u >= end) return; const rise = held * 0.35, up = u < rise ? ease(u / rise) : u < held ? 1 : 1 - ease((u - held) / (end - held)), k = u < 1 ? ease(u) : u < held ? 1 : up, p = L.pose, m = (a, b) => mix(a ?? b, b, up), sway = Math.sin(t * 9);
   if (fist) { const R = L.reach, x = P.shX + A.arm * 0.72, y = -P.shH * (A.ape ? 0.98 : 0.92); L.reach = B => R(B).map((v, i) => (!v ? v : i === n ? [mix(v[0], x + sway * 0.4 * K, up), mix(v[1], y, up), v[2] * (1 - up)] : [mix(v[0], x + tall * 0.22 + sway * 0.4 * K, up), mix(v[1], y + tall * 0.3, up), v[2] * (1 - up)])); L.hoist = { k, by: n, a: 0.1 + sway * 0.1, dy: -(P.legs[n].fist ? P.legs[n].w2 * P.legs[n].fist * 0.7 : 0) - tall * 0.25 }; return; }
   const long = A.jaws, nk = 2.6 * K + P.neckR, C = long ? { h: 1.04, f: 1.16, dx: [(p.dx?.[0] ?? 0) * 0.4, (p.dx?.[1] ?? 0) * 0.4], head: [nk, -nk * 0.9], snout: -0.3 } : { h: 1, f: A.upright ? 0.9 : 1.06, dx: [0, 0], head: [nk * 0.95, -nk * (A.upright ? 0.35 : 0.8)], snout: -0.05 };
