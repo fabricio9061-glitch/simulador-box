@@ -1,0 +1,13 @@
+// Quién descansa encima de quién: node herramientas/encimado/descanso.mjs SEMILLA
+// Dos días sin gente; cada 50 pasos cuenta las criaturas chicas que se pisan en el suelo o en el agua, y qué hacía cada una (*: cría).
+import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const RAIZ=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'), sem=+(process.argv[2]??2026),{chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');
+const T={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.png':'image/png'},srv=http.createServer(async(q,r)=>{try{const f=path.join(RAIZ,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));r.writeHead(200,{'content-type':T[path.extname(f)]??'application/octet-stream'}).end(await readFile(f))}catch{r.writeHead(404).end()}});
+await new Promise(o=>srv.listen(0,'127.0.0.1',o));const nav=await chromium.launch(),malo=[];const pag=await nav.newPage({viewport:{width:640,height:420}});pag.on('pageerror',e=>malo.push(e.stack||String(e)));
+await pag.addInitScript(s=>{window.claude={hot:{data:{seed:s}}}},sem);await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`);await pag.waitForFunction(()=>window.__sb?.playing&&__sb.grid?.critters,null,{timeout:120000});
+console.log(await pag.evaluate(async()=>{const V=document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)[0],M=await import('/src/world/bodies-apart.js'+V);__sb.clock.speed=0;const g=__sb.grid,w=__sb.world,R={},base={};let n=0;
+ for(let k=0;k<+72*2;k++){__sb.simulate(50);n++;const L=g.critters.filter(c=>!c.gone&&(c.z??0)<=0.12&&!c.aloft&&!['pfish','krill','urchin','clam','coral','swallow','bat','whale','orca','shark','eagle','tadpole'].includes(c.k)&&!['hole','hib','den','under','deep','dig','in'].includes(c.s));
+  for(const c of L)base[c.k]=(base[c.k]??0)+1;
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const A=L[i],B=L[j];if(Math.abs(A.x-B.x)>1.5||Math.abs(A.y-B.y)>1)continue;const a=M.halfOf(w,A),b=M.halfOf(w,B),d=Math.hypot((A.x-B.x)/(a+b),(A.y-B.y)/(.14+(a+b)*.22));if(d<0.7){const t=A.mom===B||B.mom===A?' mamá':A.mate===B?' pareja':A.with===B?' con':'';const q=[A.k+':'+A.s+(A.young?'*':''),B.k+':'+B.s+(B.young?'*':'')].sort().join(' + ')+t;R[q]=(R[q]??0)+1}}}
+ return 'base '+JSON.stringify(base)+'\n'+Object.entries(R).sort((a,b)=>b[1]-a[1]).slice(0,45).map(e=>e[1]+' '+e[0]).join('\n')}));
+console.log(malo.length?malo.join('\n').slice(0,1500):'sin errores');await nav.close();srv.close();process.exit(0);
