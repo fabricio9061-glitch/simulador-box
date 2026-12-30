@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=716';
-import { NATURE } from '../data/nature-kinds.js?v=716';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=716';
+import { RACES } from '../data/races.js?v=717';
+import { NATURE } from '../data/nature-kinds.js?v=717';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=717';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -194,12 +194,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=716';
-import { iconURL } from './icons.js?v=716';
-import { townIcon } from './icons-town.js?v=716';
-import { landIcon } from './icons-land.js?v=716';
-import { iconHD } from './icons-hd.js?v=716';
-import { lifeIcon } from './icons-life.js?v=716';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=717';
+import { iconURL } from './icons.js?v=717';
+import { townIcon } from './icons-town.js?v=717';
+import { landIcon } from './icons-land.js?v=717';
+import { iconHD } from './icons-hd.js?v=717';
+import { lifeIcon } from './icons-life.js?v=717';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=717';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -332,7 +333,7 @@ for (const q of RACE_WORKS) TIPS[q.id] = q.tip;
 for (const n of NATURE) TIPS[n.id] = n.tip;
 // Con el dedo, cómo se usan los que no son «tocá el mapa».
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
-const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
+const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${(t.cat === 'life' && sceneOf(t.id)) || art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
 const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, los reinos y los planos de lo que construyen',
@@ -358,7 +359,7 @@ const packsOf = (cat, list, draw) => {
 // La velocidad va arriba, junto al reloj (ui.speedEl).
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl, sideEl }
 export function buildPanel(el, ui) {
-  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', named = false, down = false;   // named: las fichas con su nombre; down: el menú entero bajado, solo queda la manija
+  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', named = false, down = false, scenes = false;   // named: las fichas con su nombre; down: el menú entero bajado, solo queda la manija
   const $ = s => el.querySelector(s);
   el.innerHTML = `<div class="dock" role="tablist"></div><div class="base"><button class="grab"><i></i></button><div class="drawer" id="drawer" hidden></div></div>`;
   let hidden = [];
@@ -393,7 +394,7 @@ export function buildPanel(el, ui) {
     const brush = (open === 'terrain' && !(tool.nature && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
     if (key !== sideKey) {
       sideKey = key;
-      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
+      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${(tool.cat === 'life' && sceneOf(tool.id)) || art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
       syncBrush();
     }
     side.hidden = !side.firstChild;
@@ -446,7 +447,7 @@ export function buildPanel(el, ui) {
     d.innerHTML = `<div class="ends"><button class="shut" data-shut aria-label="Cerrar el menú" title="Cerrar el menú"><img src="${iconURL('back')}" alt=""></button><button class="names" data-tall title="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}" aria-label="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}"><img src="${iconURL('names')}" alt=""></button></div>${top}${strip(html, id === 'life' ? ' beings' : '')}${id === 'life' ? '<p class="empty" hidden>No hay ninguna especie con ese nombre</p>' : ''}`;
     d.hidden = false; setTall(named);
     ui.onOpen?.();
-    if (id === 'life') fillLife(); else sync();
+    if (id === 'life') { fillLife(); if (!scenes) { scenes = true; makeScenes(TOOLS.filter(t => t.cat === 'life').map(t => [t.id, art(t, ui.icons)])).then(() => { sideKey = ''; if (tab === 'life') { const x = $('.tiles').scrollLeft; fillLife(); $('.tiles').scrollLeft = x; } else sync(); }); } } else sync();
     const row = d.querySelector('.tiles'), on = row.querySelector('[data-t][aria-pressed=true]');
     if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
     row.addEventListener('scroll', syncStrip); syncStrip();

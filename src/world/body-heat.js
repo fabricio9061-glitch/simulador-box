@@ -7,7 +7,7 @@
 // De los de verdad: el alce gasta de más desde los 14 °C en verano y desde los -5 °C en invierno, y jadea desde los 20 y los 0; sale al claro a comer cuando
 // refresca y vuelve a lo fresco cuando sube el calor, aunque ahí coma menos (Renecker y Hudson; McCann; Wattles y otros 2018). El perezoso
 // casi no puede darse calor: su cuerpo sigue al aire (Cliffe y otros 2018). Los demás rangos los ajustamos nosotros para que cada uno esté bien en su bioma.
-// Desde la v716 lo sienten todos, y cada cuerpo a su manera (ins, los grados de abrigo que lleva encima): la grasa y la lana abrigan, y en un día de
+// Desde la v717 lo sienten todos, y cada cuerpo a su manera (ins, los grados de abrigo que lleva encima): la grasa y la lana abrigan, y en un día de
 // calor pesan; la cría se enfría antes. Una oveja con toda la lana aguanta casi 30 grados más de frío que una recién esquilada (National Academies,
 // «Effect of Environment on Nutrient Requirements»). Lo que hace cada uno para estar mejor (sombra, agua, sol, apiñarse) lo decide él: ai/comfort.js.
 // Al que se queda sin reservas en un lugar que su cuerpo no aguanta, el frío lo hiela; al que además está seco, el calor lo voltea (harm).
@@ -15,7 +15,7 @@
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
 import { B, FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=716';
+import { hourOf } from '../core/calendar.js?v=717';
 import { die } from './critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 

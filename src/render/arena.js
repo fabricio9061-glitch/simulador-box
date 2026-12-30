@@ -1,11 +1,11 @@
 // El color de cada bando, en el suelo a los pies de los que pelean (world/arena.js). Va antes que los seres, así nadie queda tapado.
-import { TILE } from './terrain-render.js?v=716';
+import { TILE } from './terrain-render.js?v=717';
 import { HD_Z, pxDisc } from './hd.js';
-import { bodyNow } from './entity-render.js?v=716';
-import { owns } from './pointed.js?v=716';
+import { bodyNow } from './entity-render.js?v=717';
+import { owns } from './pointed.js?v=717';
 import { indoors } from '../world/indoors.js';
 import { lifeStage } from '../entities/spawn.js';
-import { BANDS as SIDES } from '../world/arena.js?v=716';
+import { BANDS as SIDES } from '../world/arena.js?v=717';
 
 const FEET = 0.35;                                                         // los grandes se dibujan con los pies un poco más abajo que su punto
 export function drawSides(ctx, w, grid, cam, vw, vh, alpha) {
@@ -64,7 +64,7 @@ export function drawNames(ctx, list, first) {
   for (const f of L) {                                                     // los carteles, encima de los hilos
     if (!f.at) continue; const [bx, by, W] = f.at;
     ctx.globalAlpha = f.dim ? 0.65 : 1;
-    ctx.fillStyle = 'rgba(20,29,24,.84)'; ctx.beginPath(); ctx.roundRect(bx, by, W, HIGH, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(42,27,17,.86)'; ctx.beginPath(); ctx.roundRect(bx, by, W, HIGH, 5); ctx.fill();
     if (first(f)) { ctx.strokeStyle = '#e7b35a'; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, W - 1, HIGH - 1, 5); ctx.stroke(); }
     ctx.fillStyle = f.color; ctx.fillRect(bx + 5, by + 4, 3, HIGH - 8);
     ctx.fillStyle = '#eef3e4'; ctx.fillText(f.name, bx + 12, by + HIGH / 2 + 0.5);

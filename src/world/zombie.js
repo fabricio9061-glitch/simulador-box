@@ -22,7 +22,7 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=716';
+import { dragonYield } from './dragon.js?v=717';
 import { restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
@@ -30,7 +30,7 @@ import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
 import { luckOf, noCure } from './luck.js';
 import { wound } from './bite-wound.js';
-import { dropTox } from './mutagen-sick.js?v=716';
+import { dropTox } from './mutagen-sick.js?v=717';
 
 // Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
 const DRAKE = { air: ['home', 0.11] }, wayOf = k => k === 'dragon' ? DRAKE : GO[k];
