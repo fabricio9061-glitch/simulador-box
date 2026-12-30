@@ -9,21 +9,22 @@
 // · Las casas las levanta desde abajo con las raíces, sin arrimarse.
 // · Le tiene miedo al fuego: la madera arde. No persigue a nadie adentro de las llamas, y si se prende se tapa con tierra.
 // · Le queda el árbol que plantó y el claro de la danza: cuando extraña mucho vuelve, se hamaca como si hubiera música y deja plantado un árbol.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=723';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=723';
+import { topple } from '../world/bombs.js?v=724';
+import { spend } from './mutant-itch.js?v=724';
 import { plantable, plantTree } from '../world/trees.js';
-import { freeAll, freeRoot, knotSpot, plantKnot, rooted, sendRoot, SPEED } from '../world/roots.js?v=723';
-import { tooBig } from '../world/snares.js?v=723';
+import { freeAll, freeRoot, knotSpot, plantKnot, rooted, sendRoot, SPEED } from '../world/roots.js?v=724';
+import { tooBig } from '../world/snares.js?v=724';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, prey } from './coloso.js?v=723';
-import { foeHitting } from './struck.js?v=723';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=723';
-import { inWater } from './mutant-swim.js?v=723';
-import { FOLK, around, at, dist, face, harm, keyOf, lifeOf, memo, nameOf, near, wasText } from './folk-kit.js?v=723';
+import { scare, thud, prey } from './coloso.js?v=724';
+import { foeHitting } from './struck.js?v=724';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=724';
+import { inWater } from './mutant-swim.js?v=724';
+import { FOLK, around, at, dist, face, harm, keyOf, lifeOf, memo, nameOf, near, wasText } from './folk-kit.js?v=724';
 
 export const isRaigon = (w, e) => w.get(e, 'Species')?.id === 'raigon';
 const PLANT = 12, REACH = [2.3, 9], PULL = 0.075, NEAR = 1.75, KNOTS = 7, SWAY = 190, AXE = 22;   // cuánto tarda en hundir las manos; de cuánto a cuánto le llegan las raíces; qué tan rápido arrastra; a cuánto abraza; cuántos nudos deja; cuánto se hamaca; de cuán lejos siente un hacha
@@ -167,7 +168,7 @@ export const RAIGON_JOBS = {
         const s = [...structures(w, grid).values()].find(q => q.e === job.house); job.done = true; job.hitAt = tick; if (!s) return 'DONE';
         const R = grid.colosoNews ??= { news: [], destroyed: false }, inside = [...w.query('Person', 'Brain', 'Health')].filter(o => { const b = w.get(o, 'Brain'); return b.inside && (s.st.owners?.includes(o) || b.job?.tav === s.e); });
         topple(w, grid, s, { wreck: false }, false, R, 'raigon'); thud(grid, job.x, job.y, 3.4); floatText(job.x, job.y - 1.8, '¡CRAC!', '#f0d8a0'); for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.35); H.cause = 'raigon'; b.asleep = false; b.nextThink = tick; }
-        if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, 'raigon']); M.toldAt = tick + TPD; } M.rage = Math.max(0, (M.rage ?? 0) - 0.12); scare(w, grid, e, tick, 12, 'raigon'); count(grid, 'colosoRompeCasa');
+        if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, 'raigon']); M.toldAt = tick + TPD; } M.rage = Math.max(0, (M.rage ?? 0) - 0.12); spend(M); scare(w, grid, e, tick, 12, 'raigon'); count(grid, 'colosoRompeCasa');
       }
       return k < (job.lift ?? 99) + 56 ? 'RUNNING' : 'DONE';
     },
@@ -233,6 +234,7 @@ export function raigonThought(w, e, tick = 0) {
     case 'RaiDouse': return '¡Fuego no! ¡Fuego no!';
     case 'RaiGrove': return j.act === 'plant' ? 'Uno más. Que crezca derecho.' : j.act === 'sway' ? 'Acá cantaban. ¿Por qué no cantan?' : 'Por acá había luces en las ramas.';
     case 'Savage': return M.axe > tick && j.foe != null && w.get(j.foe, 'Brain')?.job?.type === 'Chop' ? 'Lo oí gritar. ¡Al árbol lo oí gritar!' : w.has(j.foe, 'Person') ? 'Camina sobre mis raíces.' : 'Mastica hojas. Mis hojas.';
+    case 'MutantSeek': return 'Hay humo. Ahí se quema madera. Voy.';
     case 'MutantGo': return 'Tierra honda. Sin pasos encima.';
   }
   if (b.asleep) return null; return n ? `${n}... Así me decía el viento.` : 'Siento crecer el pasto.';

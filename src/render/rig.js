@@ -9,22 +9,22 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=723';
-import { lobizonAct } from './lobizon-acts.js?v=723';
-import { socavonAct } from './socavon-acts.js?v=723';
-import { enconoAct } from './encono-acts.js?v=723';
-import { raigonAct } from './raigon-acts.js?v=723';
-import { engendroAct } from './engendro-acts.js?v=723';
-import { aracneAct } from './aracne-acts.js?v=723';
-import { atomoAct } from './atomo-acts.js?v=723';
+import { sobekAct } from './sobek-acts.js?v=724';
+import { lobizonAct } from './lobizon-acts.js?v=724';
+import { socavonAct } from './socavon-acts.js?v=724';
+import { enconoAct } from './encono-acts.js?v=724';
+import { raigonAct } from './raigon-acts.js?v=724';
+import { engendroAct } from './engendro-acts.js?v=724';
+import { aracneAct } from './aracne-acts.js?v=724';
+import { atomoAct } from './atomo-acts.js?v=724';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=723';
+import { isSnake } from '../data/snake-kinds.js?v=724';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=723';
-import { gorillaAct } from './gorilla-acts.js?v=723';
-import { bigfootAct } from './bigfoot-acts.js?v=723';
-import { FIGHTS, fightAct } from './fight-acts.js?v=723';
+import { lionAct } from './lion-acts.js?v=724';
+import { gorillaAct } from './gorilla-acts.js?v=724';
+import { bigfootAct } from './bigfoot-acts.js?v=724';
+import { FIGHTS, fightAct } from './fight-acts.js?v=724';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

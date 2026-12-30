@@ -4,24 +4,25 @@
 // · Come poco seguido y mucho, como el dragón de Komodo: caza a los animales grandes con la boca, y una comida le alcanza para días.
 // · El aliento atómico no es fuego común: un rayo fino y derecho que derrite lo que toca y deja el suelo apenas radiactivo. Antes de largarlo se le encienden las
 //   esquirlas, de la cola a la nuca. Lo usa contra el que está lejos y contra las casas. De vez en cuando lo larga para arriba.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=723';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=723';
-import { topple } from '../world/bombs.js?v=723';
-import { morphTick } from '../world/mutagen.js?v=723';
+import { irradiate, radAt } from '../world/radiation.js?v=724';
+import { topple } from '../world/bombs.js?v=724';
+import { morphTick } from '../world/mutagen.js?v=724';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=723';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=724';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=723';
-import { foeHitting } from './struck.js?v=723';
+import { thud, scare, prey } from './coloso.js?v=724';
+import { foeHitting } from './struck.js?v=724';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=723';
-import { afloat, inWater } from './mutant-swim.js?v=723';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=724';
+import { afloat, inWater } from './mutant-swim.js?v=724';
+import { spend } from './mutant-itch.js?v=724';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=723';
+import { hourOf } from '../core/calendar.js?v=724';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
@@ -87,7 +88,7 @@ function melt(ctx, e, M, s) {                                             // la 
   topple(w, grid, S, { wreck: false }, false, R, 'atom');
   for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.25 + rng() * 0.4); H.cause = 'atomosaurio'; b.asleep = false; b.nextThink = tick; }
   if (!(tick < (M.toldAt ?? 0))) { R.news.push([S.st.village ?? 0, 'atomo']); M.toldAt = tick + TPD; }
-  M.rage = Math.max(0, (M.rage ?? 0) - 0.14); count(grid, 'atomoDerrite');
+  M.rage = Math.max(0, (M.rage ?? 0) - 0.14); spend(M); count(grid, 'atomoDerrite');
 }
 
 export const ATOMO_JOBS = {
@@ -184,7 +185,7 @@ export function atomoSystem(w, grid, tick, rng) {
     if (tick % 10 === e % 10 && sunUp(hourOf(tick), grid.weather === 'rain')) M.charge = Math.min(1, (M.charge ?? 0) + 0.002);   // con sol junta aunque ande
     else if (tick % 10 === e % 10) M.charge = Math.min(1, (M.charge ?? 0) + 0.0008);
     if (tick % 10 === e % 10 && radAt(grid, p.x, p.y) > 0.05) M.charge = Math.min(1, (M.charge ?? 0) + 0.012);   // la tierra radiactiva también lo carga
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'AtomBlast'; b.nextThink = tick; }
+    stirBeast(w, grid, e, M, tick, !nightAt(tick)); trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'AtomBlast'; b.nextThink = tick; }
   }
   return out;
 }
@@ -196,6 +197,7 @@ export function atomoThought(w, e) {
   if (j === 'MutantSwim') return b.job.phase === 'go' ? 'Huele a sal. Quiero agua honda.' : b.job.hot ? 'Los huelo desde acá. Ya llego.' : 'El agua me lleva. La cola sola sabe.';
   if (j === 'Savage') return b.job.near ? 'Carne.' : 'Corre. Mejor.';
   if (j === 'Hunt') return 'Tengo hambre. Cualquiera me sirve.';
+  if (j === 'MutantSeek') return 'Estoy lleno de fuego. Busco dónde largarlo.';
   if (j === 'MutantGo') return 'Muchas patas alrededor. Quiero piedra caliente y nadie cerca.';
   if (j === 'MutantRest') return 'Quieto. Si algo se mueve, lo quemo.';
   if (j === 'AtomSun') return 'Más sol. Más fuego adentro.';

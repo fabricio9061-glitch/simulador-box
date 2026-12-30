@@ -4,19 +4,19 @@
 // · Caza solo. Sigue el rastro con la nariz desde lejos, se acerca agachado y recién al final se larga a correr, en cuatro patas. Le salta encima y lo voltea.
 // · Al que se le planta y es más grande no le pelea a muerte: lo lastima, se aparta, lo deja desangrarse y vuelve cuando está flojo.
 // · Marca su territorio: clava las garras en los troncos y orina al pie. El que pasa por ahí sabe de quién es.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=723';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=723';
+import { morphTick } from '../world/mutagen.js?v=724';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=723';
-import { foeHitting } from './struck.js?v=723';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=723';
-import { afloat, inWater } from './mutant-swim.js?v=723';
+import { scare } from './coloso.js?v=724';
+import { foeHitting } from './struck.js?v=724';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=724';
+import { afloat, inWater } from './mutant-swim.js?v=724';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -171,7 +171,7 @@ export function lobizonSystem(w, grid, tick, rng) {
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = 'first'; goWild(M, tick); } M.hp = H.hp; continue; }
     if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 3); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && (b.asleep || b.job?.type === 'MutantRest') && guardLair(w, grid, e, M, tick)) { b.asleep = false; b.nextThink = tick; }   // duerme con una oreja parada
+    stirBeast(w, grid, e, M, tick, nightAt(tick)); trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && (b.asleep || b.job?.type === 'MutantRest') && guardLair(w, grid, e, M, tick)) { b.asleep = false; b.nextThink = tick; }   // duerme con una oreja parada
   }
   return null;
 }
@@ -182,7 +182,7 @@ export function lobizonThought(w, e) {
   if (j === 'LoboHunt') return b.job.phase === 'leap' ? '¡Al cuello!' : b.job.phase === 'hit' ? 'Que no se levante.' : b.job.creep ? 'Despacio. Todavía no me olió.' : 'El miedo tiene olor. Lo sigo.';
   if (j === 'LoboFeed') return 'Mío. Todo mío. El que se acerque es el postre.';
   if (j === 'LoboBack') return 'No hay apuro. La sangre trabaja por mí.'; if (j === 'LoboHowl') return 'Que me oigan. Que nadie duerma.'; if (j === 'LoboMark') return 'Hasta acá es mío. Que lo huelan.';
-  if (j === 'Rampage') return 'Adentro huele a gente. La madera no me para.'; if (j === 'MutantGo') return 'Sale el sol. Necesito sombra y nadie cerca.'; if (b.asleep) return null;
+  if (j === 'Rampage') return 'Adentro huele a gente. La madera no me para.'; if (j === 'MutantSeek') return 'El viento trae humo. Donde hay humo hay gente.'; if (j === 'MutantGo') return 'Sale el sol. Necesito sombra y nadie cerca.'; if (b.asleep) return null;
   return 'Antes éramos muchos. Ahora alcanza conmigo.';
 }
 export function lobizonText(w, e) {

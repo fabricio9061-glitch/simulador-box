@@ -6,19 +6,19 @@
 // · No se lo come en el momento: lo deja guardado, y vuelve cuando tiene hambre. No mastica: le mete el jugo que deshace la carne y se lo toma. Con eso toma agua también.
 // · La tela gastada se la come y teje otra en el mismo lugar.
 // · Acorralada o al ver que entran en su lugar, se para en las patas de atrás, levanta las cuatro de adelante y muestra los colmillos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=723';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=723';
-import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=723';
+import { morphTick } from '../world/mutagen.js?v=724';
+import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=724';
 import { hooks } from '../world/mad.js';
 import { die, adopt } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=723';
-import { foeHitting } from './struck.js?v=723';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=723';
-import { afloat, inWater } from './mutant-swim.js?v=723';
+import { scare } from './coloso.js?v=724';
+import { foeHitting } from './struck.js?v=724';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=724';
+import { afloat, inWater } from './mutant-swim.js?v=724';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -215,7 +215,7 @@ export function aracneSystem(w, grid, tick, rng) {
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = 'first'; goWild(M, tick); } if (r?.crit) { letAllGo(w, grid, e); (grid.bugs ??= []).push(r.crit); adopt(w, r.crit, grid.bugs, tick); (out ??= { back: [] }).back.push([e, r.crit]); continue; } M.hp = H.hp; continue; }
     if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 3); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
-    trample(w, grid, e, tick, rng); const j = b.job?.type; if (tick % 20 === e % 20 && j === 'AracneWait' && guardLair(w, grid, e, M, tick) && rng() < 0.3) { M.roar = true; b.nextThink = tick; }
+    stirBeast(w, grid, e, M, tick, !nightAt(tick)); trample(w, grid, e, tick, rng); const j = b.job?.type; if (tick % 20 === e % 20 && j === 'AracneWait' && guardLair(w, grid, e, M, tick) && rng() < 0.3) { M.roar = true; b.nextThink = tick; }
     if (tick % 15 === e % 15 && (j === 'AracneWait' || j === 'AracneWeave' || j === 'AracneFeed') && ringing({ w, grid, tick }, e, M) != null) b.nextThink = tick;   // tembló un hilo
   }
   if (tick % 50 === 0 && grid.wrapped?.length) for (const o of w.query('Brain')) { const S = w.get(o, 'Brain').silk; if (S?.by != null && !(w.has(S.by, 'Health') && !w.has(S.by, 'Carcass'))) letAllGo(w, grid, S.by); }   // se murió: la seda se afloja
@@ -227,7 +227,7 @@ export function aracneThought(w, e) {
   if (b.morph) return b.morph.dir > 0 ? 'La tela se rompe. Peso. ¡Peso mucho!' : 'Las patas se me acortan. Otra vez cabe todo en una hoja...';
   if (j === 'AracneHunt') return { wrap: 'Vuelta y vuelta. Quietito.', spit: 'Un hilo te alcanza antes que yo.', lunge: 'Un pinchazo, nada más.' }[b.job.phase] ?? (b.job.felt ? 'Algo tironea allá. Es grande.' : 'No corras: te cansás para nada.');
   if (j === 'AracneBack') return 'Ese no entra en ninguna tela. Me voy.'; if (j === 'AracneFeed') return 'Primero se ablanda. Después se toma.'; if (j === 'AracneWeave') return b.job.old ? 'La seda vieja no se tira: se come.' : 'Un hilo acá, otro en aquel árbol.';
-  if (j === 'AracneWait') return 'Ocho patas, ocho hilos. Que alguien pise.'; if (j === 'AracneThreat') return '¡Un paso más y te envuelvo!'; if (j === 'Rampage') return 'Qué nidos raros hacen. Se rompen fácil.';
+  if (j === 'AracneWait') return 'Ocho patas, ocho hilos. Que alguien pise.'; if (j === 'AracneThreat') return '¡Un paso más y te envuelvo!'; if (j === 'MutantSeek') return 'Si no vienen a la tela, voy yo.'; if (j === 'Rampage') return 'Qué nidos raros hacen. Se rompen fácil.';
   return 'Antes comía moscas.';
 }
 export function aracneText(w, e, grid) {

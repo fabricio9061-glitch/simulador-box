@@ -6,22 +6,23 @@
 // · En tierra corre poco y a los tirones, pero sale de noche a buscar presas y casas. Al que tiene atrás o a los costados lo barre de un coletazo, y lo manda por el aire.
 // · Es de sangre fría (world/cold-blood.js): a la mañana sale a la orilla y se queda al sol con la boca abierta.
 // · Brama con el cuerpo medio hundido, y el agua le salta alrededor.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=723';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=724';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=723';
-import { isCold, sunUp } from '../world/cold-blood.js?v=723';
+import { morphTick } from '../world/mutagen.js?v=724';
+import { isCold, sunUp } from '../world/cold-blood.js?v=724';
 import { backToLake } from '../world/caimans.js';
 import { hooks } from '../world/mad.js';
-import { rise } from '../world/powers.js?v=723';
+import { rise } from '../world/powers.js?v=724';
 import { die } from '../world/critter-mind.js';
-import { hourOf } from '../core/calendar.js?v=723';
+import { hourOf } from '../core/calendar.js?v=724';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, flatten } from './coloso.js?v=723';
-import { foeHitting } from './struck.js?v=723';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC } from './mutant-mind.js?v=723';
-import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=723';
+import { thud, scare, flatten } from './coloso.js?v=724';
+import { foeHitting } from './struck.js?v=724';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC } from './mutant-mind.js?v=724';
+import { raids } from './mutant-itch.js?v=724';
+import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=724';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -91,27 +92,27 @@ export function sobekScores(ctx, e, o) {
     b.asleep = false; if (job === 'SobekHunt') return only('SobekHunt', 30); if (job === 'MutantSwim') return only('MutantSwim', 25);
     if (wild || tick >= (M.nextAt ?? 0)) { const q = near(ctx, e, wild ? 13 : LURK, wild || n.hunger < 0.55); if (q != null) { M.foe = q; return only('SobekHunt', 30); } }
     if (wild) return only('MutantSwim', 25);                               // no hay nadie a tiro: sale a buscarlos
-    if (raids(M, b, clock, n, tick)) return only('MutantSwim', 25);
+    if (sally(M, clock, tick)) return only('MutantSwim', 25);
     const L = grid.lakes?.[grid.lakeId?.[idx(grid, at(w, e))] ?? -1];
     if (!M.lair && !L?.sea && (L?.size ?? 0) < 26) return only('MutantSwim', 25);   // un charco: acá no entra
     if (job === 'SobekSun' || wantsSun(ctx, b, M)) return only('SobekSun', 21);
     return only('SobekLurk', 20);
   }
-  if (tick >= (M.raidAt ?? 1e12) && !wild) raids(M, b, clock, n, tick);
+  if (!wild) sally(M, clock, tick);
   mutantScores(ctx, e, o); o.Sleep = 0; b.asleep = false;
   if (job === 'SobekHunt') { o.SobekHunt = 9.5; return; }
   if (o.Savage) { o.SobekHunt = o.Savage; o.Savage = 0; }
   if (o.SobekHunt || o.Rampage > 1) return;
-  for (const k of ['MutantGo', 'MutantRest', 'Hunt', 'Scavenge', 'Drink', 'Larder']) o[k] = 0;   // come y toma en el agua
+  for (const k of ['MutantGo', 'MutantSeek', 'MutantRest', 'Hunt', 'Scavenge', 'Drink', 'Larder']) o[k] = 0;   // come y toma en el agua
   if (job === 'SobekSun' || wantsSun(ctx, b, M)) { o.SobekSun = 3; return; }
   if (!enraged(M, tick)) { if (tick >= (M.homeAt ?? 0)) o.SobekHome = 3.5; else o.MutantRest = 0.9; }
 }
 const nearShore = (grid, p, r) => { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (Math.hypot(a, b) <= r && wetTile(grid, p.x + a, p.y + b)) return true; return false; };
 const wantsSun = ({ grid, tick, clock }, b, M) => sunUp(clock.hour, grid.weather === 'rain') && tick >= (M.sunAt ?? 0) && (isCold(b) || clock.hour > 8.5 && clock.hour < 12.5);
-// De noche sale a tierra. Le toca una vez por día, más o menos: vuelve la furia del principio por un rato.
-function raids(M, b, clock, n, tick) {
-  if (tick < (M.raidAt ??= tick + TPD) || !clock.isNight) return false;
-  M.wild = tick + Math.round(0.42 * TPD); M.raidAt = tick + Math.round(1.2 * TPD); return true;
+// Cuando le ganan las ganas (mutant-itch.js) y es de noche, sale a tierra: vuelve la furia del principio por un rato.
+function sally(M, clock, tick) {
+  if (!raids(M, tick) || !clock.isNight) return false;
+  M.wild = tick + Math.round(0.42 * TPD); return true;
 }
 // El que tiene más a tiro desde el agua: nadando, o parado cerca de la orilla.
 function near(ctx, e, r, keen) {
@@ -166,7 +167,7 @@ export const SOBEK_JOBS = {
         job.act = 'snap'; const v = 0.15 / (d || 1), Z = size(w, e, tick), far = REACH[1] * Z, reach = dx <= far && dy <= TALL; if (!reach || dx > far - 0.6 * Z) crawl(grid, p, p.x + (q.x - p.x) * v, p.y + (q.y - p.y) * v, 0.15);
         if (tick < job.next) return 'RUNNING'; job.hitAt = tick; m.path = []; thud(grid, q.x, q.y, 1.8); burst(q.x, q.y, 'dust', rng); if (wet) splash(p.x + p.face * 2, p.y, rng, 5);
         if (Math.abs(q.x - p.x) > far + 0.5 || Math.abs(q.y - p.y) > TALL + 0.5) { job.phase = 'go'; job.act = null; job.busy = false; job.miss = (job.miss ?? 0) + 1; job.at2 = tick + 12; if (job.miss > 3) { (M.skip ??= {})[job.foe] = tick + 500; return 'DONE'; } return 'RUNNING'; }   // se le escapó: no corre mucho más
-        job.hits++; const lone = light(w, job.foe), dead = hurt(ctx, e, job.foe, lone ? 40 : HIT + bodyMax(w, job.foe) * 0.05); count(grid, 'sobekMuerde');
+        job.hits++; const lone = light(w, job.foe), dead = hurt(ctx, e, job.foe, lone ? 40 : HIT + bodyMax(w, job.foe) * 0.05); M.bitAt = tick; count(grid, 'sobekMuerde');
         if (dead && w.get(job.foe, 'Critter')) { n.hunger = Math.min(1, n.hunger + 0.08); return 'DONE'; }
         if (lone || job.hits % 3 === 0) { job.phase = 'roll'; job.r0 = tick; job.held = lone; job.busy = true; job.act = 'roll'; count(grid, 'sobekGiro'); floatText(p.x, p.y - 2.6, '¡GRRROOOM!', '#d8f0a0'); }
         else { job.phase = 'go'; job.act = null; job.busy = false; job.at2 = tick + 16; }
@@ -276,7 +277,7 @@ export function sobekSystem(w, grid, tick, rng) {
     if (M.hp != null && H.hp < M.hp - 0.5) { const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 4); const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v; }
     M.hp = H.hp; if (M.rage) M.rage = Math.max(0, M.rage - 1 / (0.8 * TPD));
     if (!inWater(w, grid, e) || b.job?.type === 'MutantSwim') { if (M.dive) dive(M, 0, 0.2); }
-    trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && b.job?.type === 'SobekLurk' && guardLair(w, grid, e, M, tick) && rng() < 0.35) { M.roar = true; b.nextThink = tick; }
+    stirBeast(w, grid, e, M, tick, nightAt(tick)); trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && b.job?.type === 'SobekLurk' && guardLair(w, grid, e, M, tick) && rng() < 0.35) { M.roar = true; b.nextThink = tick; }
     if (tick % 40 === e % 40 && b.job?.type === 'SobekLurk') b.nextThink = tick;   // aunque esté quieto, mira
   }
   return out;
