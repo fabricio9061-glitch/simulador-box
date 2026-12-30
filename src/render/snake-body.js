@@ -304,8 +304,9 @@ export function snakeCanvas(s, act, o) {
     const nape = q.nape = Math.max(1, Math.round(q.hl * 0.8 / seg)), reared = hood > 0.25;
     paintChain(sunk ? Object.assign(q.slice(0, Math.max(nape + 2, Math.round(N * (1 - sunk)))), { r0: r }) : q, w, h, sp, P, { flip: belly, from: nape }); if (!sunk) spineBare(q);   // se hunde de la cola para adelante
     if (reared) { headSide(q[nape][0], q[nape][1], q.hw, 1, P, { gape: bite, tongue }); return; }
+    const own = ahead && q.map(p => [...p]);                             // (headOn mueve los puntos del cuello: cada pasada, con los suyos)
     headOn(q, w, h, sp, P, { shut, flip: belly, gape: bite || belly, tongue });
-    if (ahead) foreground(() => { paintChain(q, w, h, sp, P, { from: nape, only: ahead }); headOn(q, w, h, sp, P, { shut, tongue }); });
+    if (ahead) foreground(() => { paintChain(q, w, h, sp, P, { from: nape, only: ahead }); headOn(Object.assign(own.map(p => [...p]), { nape, hw: q.hw, hl: q.hl }), w, h, sp, P, { shut, tongue }); });
   });
   if (sunk) { const e = inSand(s, img, q, sunk, w, h, drawn); e.k = K; e.drop = drop; e.shade = null; return e; }
   img.k = K; img.drop = drop; img.shade = coil ? null : s.shadow;   // la rama la dibuja su árbol (in-trees.js)
