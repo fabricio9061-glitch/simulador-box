@@ -12,7 +12,7 @@
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=697';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { FIRST_LAND } from '../world/terrain.js';
+import { FIRST_LAND } from '../world/biomes.js';
 import { rise } from '../world/powers.js?v=697';
 import { structures } from '../world/fire.js';
 import { topple } from '../world/bombs.js?v=697';
