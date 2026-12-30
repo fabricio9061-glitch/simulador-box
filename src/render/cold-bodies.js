@@ -1,6 +1,9 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
+<<<<<<< HEAD
 import { birdWeather } from './avian.js?v=732';
+=======
+>>>>>>> origin/main
 import { newBody, stepBody, paintBody, bodyKey } from './body.js?v=732';
 import { babyScaled } from './young.js?v=732';
 import { deadDef } from './beasts.js?v=732';
