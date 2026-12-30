@@ -44,6 +44,7 @@ import { iconURL, iconCanvas } from './ui/icons.js?v=655';
 import { landIcon, landCanvas } from './ui/icons-land.js?v=655';
 import { townIcon } from './ui/icons-town.js?v=655';
 import { ruinPic } from './render/ruins.js?v=655';
+import { HULLS, hullName } from './world/envoy-boat.js?v=655';
 import { umiakPic } from './render/ice-camp.js?v=655';
 import { seaworthy, partsText, riderOf, PARTS } from './world/umiak.js?v=655';
 import { lessonsText } from './ai/learning.js';
@@ -1958,10 +1959,10 @@ function boatCard(e) {
   const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), load = bt.out != null && world.has(bt.out, 'Brain') && world.get(bt.out, 'Brain').trade, hold = Object.entries(load && load.sea && load.left ? { ...load.bag, ...load.got } : bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
   if (bt.kind === 'umiak') {
     const ok = seaworthy(bt), made = [...new Set(bt.by ?? [])].filter(o => world.has(o, 'Person')), r = riderOf(world, e);
-    return { img: umiakPic(bt.built ?? 0).toDataURL(), title: ok ? BOATS.umiak.name : 'Bote de cuero a medio hacer', sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? partsText(bt) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? 'Guardado sobre el hielo' : 'En el mar',
+    return { img: umiakPic(bt.built ?? 0, bt.hull).toDataURL(), title: ok ? hullName(bt) : `${hullName(bt)} a medio hacer`, sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? (bt.hull ? 'Lo está haciendo un enviado' : partsText(bt)) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? (bt.hull ? 'Guardado en la orilla' : 'Guardado sobre el hielo') : 'En el mar',
       tiles: ok ? null : [res('build', 'Armado', (bt.built ?? 0) / PARTS, '#f2c94c', `${Math.round((bt.built ?? 0) / PARTS * 100)}%`, 'cuántas piezas ya tiene puestas.')],
       secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'Lleva', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
-      body: `<p>${BOAT_USE.umiak}</p>` };
+      body: `<p>${HULLS[bt.hull]?.use ?? BOAT_USE.umiak}</p>` };
   }
   const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : load && ['visit', 'deal', 'return'].includes(load.phase) ? 'Esperando al comerciante' : on.length ? 'Con gente a bordo' : 'Amarrado';
   return { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,

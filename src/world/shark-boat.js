@@ -107,7 +107,7 @@ export function riding(ctx, e, job, bt, q) {
     if (H.how === 'won') { practice(ctx, e, 'hunt', 0.04); feel(w, e, 'orgullo', 'echó a un tiburón desde el bote', tick, 900); tell(H.arm ? `Un tiburón con hambre atacó el bote de ${name}, que lo echó con la lanza` : `Un tiburón con hambre atacó el bote de ${name}, que lo echó a golpes de remo`, true); }
     else if (H.how === 'stole') { tell(`Un tiburón le sacó a ${name} la foca que traía atada al bote`); out = 'home'; }
     else if (H.how === 'over') { tell(`Un tiburón dio vuelta el bote de ${name}, que cayó al mar`, true); bt.hit = null; return 'over'; }
-    else if (H.how === 'bite') { tell(bt.kind === 'umiak' ? `Un tiburón mordió el bote de cuero de ${name}: hay que coserle un cuero nuevo` : `Un tiburón mordió el bote de ${name} y dejó un diente clavado en la madera`, true); if (!S || job.vsShark !== 'fight') out = 'home'; else job.after = 'home'; }
+    else if (H.how === 'bite') { tell(bt.kind === 'umiak' ? `Un tiburón mordió el bote de ${name}: hay que ${bt.hull ? 'arreglarlo antes de volver a salir' : 'coserle un cuero nuevo'}` : `Un tiburón mordió el bote de ${name} y dejó un diente clavado en la madera`, true); if (!S || job.vsShark !== 'fight') out = 'home'; else job.after = 'home'; }
     else if (first) tell(`Un tiburón chocó el bote de ${name}`);
   }
   if (H && tick - H.at > 80) bt.hit = null;

@@ -67,6 +67,7 @@ export function buildingTiles(grid, air = 0, w = grid._cw) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.kind === 'ruin' && !grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) continue;   // sobre los escombros se puede volver a construir
     paint(grid, set, Math.floor(p.x), Math.floor(p.y), boxOf(st), CENTER.has(st.kind) || TINY.has(st.kind) ? 0 : air);
   }
+  if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').berth && w.get(e, 'Boat').land) paint(grid, set, ...w.get(e, 'Boat').land, [-1, 1, -1, 0], 0);   // un bote guardado en la orilla
   for (const i of grid.planList ?? []) {                                     // y las obras grandes trazadas (3: puerta, 10 y 11: camino y empalizada)
     const k = grid.plan[i];
     if (k > 3 && k !== 10 && k !== 11 && k !== 8) paint(grid, set, i % grid.w, (i / grid.w) | 0, boxOf({ kind: k === 14 ? 'plaza' : 'hut' }), air);
