@@ -15,7 +15,7 @@ import { goTo, walking } from './meerkats.js';
 const BRIDGE = 18, N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]], CALM = 0.05, FAST = 0.085, BIG = 150;   // casillas por paso; BIG: un charco más chico que esto no es para darse una vuelta
 const at = (w, e) => w.get(e, 'Position'), idx = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 export const isMutant = (w, e) => !!SPECIES[w.get(e, 'Species')?.id]?.mutant;
-const water = (grid, i) => wetAt(grid, i) && grid.built[i] !== BRIDGE;
+export const water = (grid, i) => wetAt(grid, i) && grid.built[i] !== BRIDGE;
 export const inWater = (w, grid, e) => water(grid, idx(grid, at(w, e).x, at(w, e).y));
 
 export function afloat(w, grid, e, tick) {
@@ -27,7 +27,7 @@ export function afloat(w, grid, e, tick) {
 }
 
 // Hasta dónde llega nadando desde la casilla from, y las costas donde puede salir: [casilla de tierra, la de agua de al lado, cuánto hay que nadar].
-function sea(grid, from) {
+export function waters(grid, from) {
   const W = grid.w, prev = new Int32Array(W * grid.h).fill(-2), d = new Float32Array(W * grid.h), L = [from], shore = new Map(); prev[from] = -1;
   for (const i of L) {
     const x = i % W, y = (i / W) | 0;
@@ -40,13 +40,13 @@ function sea(grid, from) {
   }
   return { prev, d, L, shore: [...shore.values()] };
 }
-const track = (S, i) => { const P = []; for (; i >= 0; i = S.prev[i]) P.push(i); return P.reverse(); };
-const spot = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.5 });
+export const track = (S, i) => { const P = []; for (; i >= 0; i = S.prev[i]) P.push(i); return P.reverse(); };
+export const spot = (grid, i) => ({ x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.5 });
 // Quiénes hay, para saber dónde conviene salir.
 function others(w, e) { const L = []; for (const o of w.query('Position', 'Health', 'Brain', 'Species')) if (o !== e && !w.has(o, 'Carcass') && !w.get(o, 'Mover')?.swim) { const q = at(w, o); L.push([q.x, q.y, w.has(o, 'Person') ? 3 : 1]); } return L; }
 function route(ctx, e, job) {
   const { w, grid, rng, tick } = ctx, p = at(w, e), from = idx(grid, p.x, p.y), M = memoOf(w.get(e, 'Brain')), n = w.get(e, 'Needs'); if (from < 0 || !water(grid, from)) return false;
-  const S = sea(grid, from), hot = tick < (M.wild ?? 0) || (M.rage ?? 0) > 0.34, need = n.hunger < 0.35 || (n.thirst ?? 1) < 0.35 || n.energy < 0.2; job.way = []; job.at = 0;
+  const S = waters(grid, from), hot = tick < (M.wild ?? 0) || (M.rage ?? 0) > 0.34, need = n.hunger < 0.35 || (n.thirst ?? 1) < 0.35 || n.energy < 0.2; job.way = []; job.at = 0;
   if (job.tour && !hot && !need && S.L.length > BIG) { const far = S.L.filter(i => S.d[i] > 9 && S.d[i] < 34), mid = far[Math.floor(rng() * far.length)]; if (mid != null) { job.way = track(S, mid); job.tour = false; job.back = true; job.land = null; return true; } }   // primero, mar adentro
   if (!S.shore.length) { const i = S.L[Math.floor(rng() * S.L.length)]; job.way = track(S, i).slice(0, 60); job.land = null; return job.way.length > 1; }   // no hay tierra: sigue nadando
   const who = need ? [] : others(w, e), step = Math.max(1, Math.floor(S.shore.length / 60)); let best = null, bv = 1e9;
@@ -59,7 +59,7 @@ function route(ctx, e, job) {
   if (need) best = S.shore.reduce((a, c) => (c[2] < a[2] ? c : a));
   job.way = [...track(S, best[1]), best[0]]; job.land = best[0]; job.hot = hot; return true;
 }
-const clear = (grid, p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 2.5); for (let k = 1; k <= n; k++) if (!water(grid, idx(grid, p.x + (q.x - p.x) * k / n, p.y + (q.y - p.y) * k / n))) return false; return true; };
+export const clear = (grid, p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 2.5); for (let k = 1; k <= n; k++) if (!water(grid, idx(grid, p.x + (q.x - p.x) * k / n, p.y + (q.y - p.y) * k / n))) return false; return true; };
 
 // Lo que decide. Devuelve true si está en el agua: ahí no hace otra cosa (lo llama mutantScores, antes que nada).
 export function swimScores(ctx, e, o) {

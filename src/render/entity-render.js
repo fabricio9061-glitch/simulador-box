@@ -479,7 +479,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const blow = swims ? blowTime(brain, species, (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0)) : null;   // pegando mientras nada (wade.js)
     let sunk = 0;                                                         // cuántos puntos del cuerpo quedan bajo el agua (wade.js)
     if (!carcass && !air && !bo && grid) {
-      const human = species === 'human', full = human ? (young ? 9 : 13) : hasBody(species) ? swimCut(species, shrink) : 0, dry = brain?.perched != null || brain?.held != null || brain?.buried || brain?.nb?.egg || brain?.canoe != null || brain?.over != null || brain?.job?.aboard || brain?.job?.pz > 0;
+      const human = species === 'human'; let full = human ? (young ? 9 : 13) : hasBody(species) ? swimCut(species, shrink) : 0; const dry = brain?.perched != null || brain?.held != null || brain?.buried || brain?.nb?.egg || brain?.canoe != null || brain?.over != null || brain?.job?.aboard || brain?.job?.pz > 0;
+      if (full && brain?.eth?.dive) full = Math.round(full * (1 + 0.68 * brain.eth.dive));   // hundido, con solo los ojos afuera (ai/sobek.js)
       let want = swims ? full : dry ? 0 : wadeRows(grid, rx, ry + 0.35, Math.floor(p.y) * grid.w + Math.floor(p.x));
       if (!swims && !human && full && want > hipOf(species, shrink) * 0.85) swims = true;   // el chico no hace pie: flota y nada
       want = Math.min(want, full, pose === 'lie' ? 3 : 99);
@@ -505,7 +506,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (fine > 1) sc = scale / fine; else if (img.k) { sc = scale / img.k; drop = img.drop; if (!brain?.buried && !(brain?.perched != null)) shade = snakeShadow(img); }
       iw = (img.width - 2) * sc; ih = (img.height - 2) * sc;                  // con margen para la cabeza estirada y la cola
     } else if (species !== 'human' && hasBody(species)) {                 // de lejos: el mismo cuerpo, a la mitad
-      const fr = beastFrame(species, { color: look.color, sex, young, shrink, pose: swims ? (species === 'atomo' ? 'swim' : 'stand') : pose, q: (e * 0.6180339) % 1, pick: e === selected, zed: !!brain?.mad?.z && !carcass });
+      const fr = beastFrame(species, { color: look.color, sex, young, shrink, pose: swims ? (species === 'atomo' || species === 'sobek' ? 'swim' : 'stand') : pose, q: (e * 0.6180339) % 1, pick: e === selected, zed: !!brain?.mad?.z && !carcass });
       img = half(fr.k ? half(fr) : fr);
       if (fr.raw) img.raw ??= half(fr.k ? half(fr.raw) : fr.raw);
       dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
@@ -561,6 +562,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (blow != null) ctx.translate(Math.round(dart(blow) * (species === 'human' ? 4 : 2.5 * shrink)) * scale, 0);   // se le tira encima
     if (bo?.tip) { ctx.translate(0, ih * 0.7); ctx.rotate(bo.tip); ctx.translate(0, -ih * 0.7); }   // la de la elefanta sale de punta para abajo
     if (air) { const a = air.by === 'mano' ? Math.sin(timeMs / 230 + e) * 0.07 : air.by ? Math.sin(air.ang * 1.3) * 0.6 : 0; ctx.translate(0, ih * 0.4); ctx.rotate(a); ctx.translate(0, -ih * 0.4); }   // se hamaca en la mano y da vueltas en el tornado
+    if (brain?.job?.roll != null && !carcass) { const c = Math.cos((brain.job.roll + alpha) * 0.42), m = hipOf(species, shrink) * (hd ? 1 : 0.5) * scale; ctx.translate(0, ih - m); ctx.scale(1, Math.sign(c || 1) * Math.max(0.35, Math.abs(c))); ctx.translate(0, m - ih); }   // el giro de la muerte: da vueltas sobre sí mismo
     if (fit && !sunk) { const W = writheAt(fit, timeMs / 1000, (e * 0.6180339) % 1), flat = !fitH; if (flat) { W.sy = 1; W.rot *= 0.5; W.dy *= 0.7; } ctx.translate(0, ih); applyWrithe(ctx, W, flat ? (species === 'human' ? 8 * scale : 0) : fitH * sc, scale); ctx.translate(0, -ih); }
     ctx.globalAlpha = carcass ? (carcass.how === 'water' && carcass.hid ? 0.45 : carcass.how === 'buried' && (carcass.hid ?? 0) > 0.6 ? 0 : 1) : p.seen ?? 1;   // enterrado no se ve; en el agua, apenas
     if (sunk) {                                                             // hasta la superficie se lo ve entero; de ahí para abajo, apagado

@@ -161,6 +161,28 @@ function breath(ctx, f, foes, p, T) {
   if (!best) return false; const q = T.at(w, best); f.breath = { t: best, x: q.x, y: q.y, at: tick }; f.spot = null; return true;
 }
 
+// Sobek: con dos o más al costado o atrás, los barre de un coletazo. Al que muerde y no pesa mucho lo agarra y gira con él en la boca, que lo termina.
+const LASH = { r: 4.2, every: 60, roll: 34 };
+function lash(ctx, f, foes, p, T) {
+  const { w, tick, rng, grid, A } = ctx, job = w.get(f.e, 'Brain').job, dust = A.sea ? 'splash' : 'dust';
+  if (f.grip) {
+    const t = f.grip.t, u = tick - f.grip.at, q = !t.dead && T.at(w, t); f.wx = f.wy = 0; job.act = 'roll'; job.roll = u; if (u % 6 === 0) { burst(p.x + (rng() - 0.5) * 4, p.y + 0.2, dust, rng); thud(grid, p.x, p.y, 1); }
+    if (q) { if (t.max < 420) { q.x = p.x + p.face * 2.9; q.y = p.y + 0.05; } if (!t.dead && u % 9 === 8) { T.strike(ctx, f, t, f.hit * (t.max < 420 ? 0.5 : 0.7) * T.hide(f, t), 0); if (!t.dead) t.stun = Math.max(t.stun, tick + 10); } }
+    if (u < LASH.roll && q && !t.dead) return true; f.grip = null; job.act = null; job.roll = null; f.next = tick + 14; f.gripAt = tick + 50; return true;
+  }
+  if (f.lash) {
+    f.wx = f.wy = 0; job.act = 'tail'; job.next = f.lash; if (tick < f.lash) return true;
+    if (tick === f.lash) {
+      const X = -p.face; job.hitAt = tick; thud(grid, p.x + X * 2.4, p.y, 2.6); for (let k = 0; k < 6; k++) burst(p.x + X * (0.6 + rng() * 3.6), p.y - 0.4 + rng() * 0.9, dust, rng);
+      for (const o of ctx.crowd.within(p, LASH.r + 2, f.side)) { const q = T.at(w, o), dx = (q.x - p.x) * X; if (o.dead || dx < -1.2 || dx > LASH.r + o.a || Math.abs(q.y - p.y) > 1.9 || (o.c?.z ?? 0) > 1) continue; T.strike(ctx, f, o, f.hit * 0.5 * T.hide(f, o), 0.4); if (!o.dead && o.max < 400) toss(ctx, f, o, 0.24, 0.14, T); }
+    }
+    if (tick < f.lash + 9) return true; f.lash = 0; job.act = null; job.next = 1e12; f.next = tick + 6; f.lashAt = tick + LASH.every + Math.floor(rng() * 30); return true;
+  }
+  if (tick < (f.lashAt ??= tick + 25) || f.land >= 0) return false;
+  let n = 0; for (const o of ctx.crowd.within(p, LASH.r + 1, f.side)) { const q = T.at(w, o); if (!o.dead && (q.x - p.x) * -p.face > -0.8 && Math.abs(q.y - p.y) < 1.8) n += o.max > 300 ? 2 : 1; }
+  if (n < 2) return false; f.lash = tick + 10; f.spot = null; job.act = 'tail'; return true;
+}
+
 // El Kraken: sale a flor de agua y estira los brazos. Aprieta a uno, lo trae, y con los que le sobran les pega a otros dos. En tierra se arrastra, pero los brazos llegan igual.
 const ARMS8 = { far: 3.4, every: 24 };
 function arms(ctx, f, foes, p, T) {
@@ -191,6 +213,7 @@ export const KIN = {
   // Sus guerreros se suman abajo (ARMED), con lo de su raza y el arma encima.
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
+  sobek: { hit: 135, guard: thick, every: 32, act: lash, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead && !f.grip && ctx.tick >= (f.gripAt ?? 0) && roll(ctx, t.max < 420 ? 0.6 : 0.3)) f.grip = { t, at: ctx.tick }; } },
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
   // ---- criaturas ----

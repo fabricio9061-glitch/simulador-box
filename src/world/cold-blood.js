@@ -23,7 +23,7 @@ export const COLD = 0.35, NUMB = 0.15;                                   // deba
 const KIND = {
   chameleon: { rate: 0.03, freeze: 700 }, lizard: { rate: 0.05, freeze: 500 }, snake: { rate: 0.02, freeze: 900 }, tortoise: { rate: 0.014, freeze: 1500 },
   turtle: { rate: 0.01, freeze: 1.5 * TICKS_PER_DAY }, caiman: { rate: 0.008, freeze: 1.2 * TICKS_PER_DAY },
-  atomo: { rate: 0.004, freeze: 3 * TICKS_PER_DAY },                       // la lagartija mutada: tan grande que casi no pierde el calor
+  sobek: { rate: 0.004, freeze: 3 * TICKS_PER_DAY }, atomo: { rate: 0.004, freeze: 3 * TICKS_PER_DAY },                       // la lagartija mutada: tan grande que casi no pierde el calor
 };
 const NIGHT = { [B.jungle]: 0.5, [B.desert]: 0.45, [B.savanna]: 0.4, [B.beach]: 0.4 };   // el calor que le queda al suelo de noche
 
@@ -80,10 +80,10 @@ export function coldBloodSystem(w, grid, tick) {
     if (drift(o, o.k, heatAt(grid, o.x, o.y, hour, wet, how), o.s === 'bask')) { die(o, 'frío'); count(grid, `helado_${o.k}`); }
   }
   for (const e of w.query('Brain', 'Species', 'Position', 'Health')) {
-    const id = w.get(e, 'Species').id; if (!isSnake(id) && id !== 'atomo' || w.has(e, 'Carcass')) continue;
+    const id = w.get(e, 'Species').id; if (!isSnake(id) && !(id in KIND) || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), h = w.get(e, 'Health');
     const how = w.get(e, 'Mover')?.swim ? 'water' : b.inDen ? 'den' : b.buried ? 'sand' : b.perched != null || shelterAt(grid, Math.floor(p.x), Math.floor(p.y)) >= 0.6 ? 'shade' : null;
-    if (drift(b, id === 'atomo' ? id : 'snake', heatAt(grid, p.x, p.y, hour, wet, how), b.job?.type === 'Bask' && b.job.down || b.job?.type === 'AtomSun') && h.hp > 0) { h.hp = 0; h.cause = 'frío'; count(grid, id === 'atomo' ? 'helado_atomo' : 'helado_snake'); }
+    if (drift(b, id in KIND ? id : 'snake', heatAt(grid, p.x, p.y, hour, wet, how), b.job?.type === 'Bask' && b.job.down || b.job?.type === 'AtomSun' || b.job?.type === 'SobekSun' && b.job.lie) && h.hp > 0) { h.hp = 0; h.cause = 'frío'; count(grid, `helado_${isSnake(id) ? 'snake' : id}`); }
   }
 }
 

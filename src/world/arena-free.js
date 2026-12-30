@@ -28,7 +28,7 @@ const STUCK = new Set(['shark', 'orca', 'whale']), CLINGS = new Set(['eagle', 'o
 export const SEAGOING = new Set(['shark', 'orca', 'whale', 'octopus', 'seaotter', ...Object.keys(KIN).filter(k => KIN[k].sea)]);              // los que solo valen algo en el agua (para la pantalla de armar la pelea)
 const GASP = { shark: 2400, octopus: 2600, orca: 4500, whale: 4500 };       // los pasos que aguantan fuera del agua
 export const LOW = 0.75;                                                    // hasta esta altura lo alcanza uno parado en el suelo
-const MUTANTS = new Set(['atomo', 'coloso']);                               // en el agua pegan igual que en tierra (ai/mutant-swim.js)
+const MUTANTS = new Set(['sobek', 'atomo', 'coloso']);                               // en el agua pegan igual que en tierra (ai/mutant-swim.js)
 const EDGE = 5, FEET = 0.35, PI = Math.PI;
 
 const swimOf = k => SWIM[k] ?? KIN[k]?.swim, flyOf = k => FLY[k] ?? KIN[k]?.fly, stuck = k => STUCK.has(k) || !!KIN[k]?.dry, clings = f => CLINGS.has(f.kind) || !!kinOf(f)?.clings;

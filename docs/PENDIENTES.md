@@ -1,10 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v672. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v673. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v671**), cocodrilo, araña del tamaño de una vaca con telas, lobo más grande en dos patas, murciélago enorme, persona gigante y deforme. Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
+- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v671**), cocodrilo (**hecho, v673**), araña del tamaño de una vaca con telas, lobo más grande en dos patas, murciélago enorme, persona gigante y deforme. Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
+
+- **Sobek (v673), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; más de 2 días seguidos con uno suelto; y dos Sobek en la misma laguna. Los números (`KIND` en `src/ai/mutant-kinds.js`; `LURK`, `LEAP`, `TAIL` y `raids` en `src/ai/sobek.js`) son nuestros. En las peleas pierde por poco contra el Coloso, le gana por poco al Atomosaurio y pierde contra 4 orcas. Con una sola laguna chica cerca puede elegir el mar. Se repite con `node herramientas/sobek.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
 
 - **Los mutantes en el mar (v673), publicado; lo que no se probó:** un celular de verdad; un barco de carga o ballenero con gente (el mutante lo choca, pero la tripulación todavía no hace nada distinto); un oso polar o un cocodrilo en el agua. Las escenas con botes de madera se armaron a mano; el de cuero salió solo de su pueblo. Dibujado, un mutante puede quedar por encima de un témpano al lado del que nada: el hielo flotante no lo frena. Los números (`HIT`, `FLEE`, `ENOUGH` en `src/world/sea-giant.js`) son nuestros. Se repite con `PARTE=shark|orca|whale|seal|kraken|bote|boat|raft|cargo QUIEN=atomo|coloso node herramientas/mutantes-mar.mjs [semilla] [carpeta]`.
 - **El Kraken (v671), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; una casa de la costa que se caiga entera por sus piedras (se vio que las golpea); un barco de carga con comercio de verdad que se cruce con él (los cuatro barcos se hundieron en escenas armadas a mano); y más de 2 días seguidos con uno suelto. Los números (`ARM`, `HURL`, `WILD` en `src/world/kraken.js`) son nuestros. Se repite con `node herramientas/kraken.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
@@ -37,8 +39,8 @@
 
 - **Al que atacan se defiende o escapa (v668), publicado; lo que no se probó:** un celular de verdad; los que pelean adentro del agua (ahí primero buscan la orilla); la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes).
 
-- **Mutágeno: lo que sigue.** El Coloso (gorila), el Atomosaurio (lagartija) y el Kraken (pulpo) están hechos, los tres agresivos.
-  1. **Los otros cinco** ya están aprobados: van arriba, en «Los seis mutantes nuevos».
+- **Mutágeno: lo que sigue.** El Coloso (gorila), el Atomosaurio (lagartija), el Kraken (pulpo) y Sobek (cocodrilo) están hechos, los cuatro agresivos.
+  1. **Los otros cuatro** ya están aprobados: van arriba, en «Los seis mutantes nuevos».
   2. **La enfermedad de los que no mutan (v670), publicada; lo que no se probó:** un celular de verdad; un pueblo entero enfermo, con sanadores atendiendo; que lo que dura (de 1,2 a 1,8 días hasta la crisis, y un día para reponerse) y cuántos débiles mueren (`HARDY` y `lethal`, en `src/world/mutagen-sick.js`) le parezcan bien al dueño: son números nuestros. Medido: 12 vacas bien comidas, se salvaron las 12; de 12 personas hambrientas y lastimadas murieron 7, y de 14 conejos en ese estado, 6 por el veneno. El que está metido en su cueva o bajo tierra no se ve retorcer: el ataque le da al salir.
   3. **Lo que no se probó de los mutantes:** un celular de verdad; de oído, los rugidos y el aliento; más de 2 días seguidos con uno suelto. Los números (cuánto les dura la furia, cuánto pegan, cada cuánto salen a destruir: `WILD`, `KIND` y `raidAt` en `src/ai/mutant-mind.js`) son nuestros: que el dueño diga si destruyen de más o de menos. Dos mutantes que se cruzan también se pelean, y uno puede matar al otro.
 

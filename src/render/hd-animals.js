@@ -84,9 +84,9 @@ function kit(R, P, K, pivot) {
 }
 
 // Dónde empieza la cabeza de cada uno (la columna que no baja al inclinarla).
-const PIVOT = { atomo: 22, bigfoot: 22, coloso: 22, lion: 22, gorilla: 22, dog: 21, cat: 21, meerkat: 20, aardvark: 21, otter: 22, ratel: 22, elephant: 22, cow: 23, sheep: 22, chicken: 18, wolf: 21, fox: 21, rabbit: 18, mouse: 20, snake: 23, viper: 23, cobra: 23, boa: 23, deer: 19, moose: 20, goat: 20, boar: 21, pig: 21, cerdoli: 21, bear: 22 };
+const PIVOT = { sobek: 22, atomo: 22, bigfoot: 22, coloso: 22, lion: 22, gorilla: 22, dog: 21, cat: 21, meerkat: 20, aardvark: 21, otter: 22, ratel: 22, elephant: 22, cow: 23, sheep: 22, chicken: 18, wolf: 21, fox: 21, rabbit: 18, mouse: 20, snake: 23, viper: 23, cobra: 23, boa: 23, deer: 19, moose: 20, goat: 20, boar: 21, pig: 21, cerdoli: 21, bear: 22 };
 // Cabeza gacha para pastar, tomar agua, hozar o comer del suelo: [corrida adelante, corrida abajo, inclinación].
-export const HEAD_DOWN = { atomo: [1, 6, 0.3], bigfoot: [1, 6, 0.3], coloso: [1, 6, 0.3], lion: [1, 6, 0.3], gorilla: [1, 6, 0.3], cow: [1, 6, 0.35], sheep: [1, 8, 0.3], chicken: [2, 10, 0.4], wolf: [1, 8, 0.3], fox: [1, 8, 0.3], rabbit: [1, 5, 0.3],
+export const HEAD_DOWN = { sobek: [1, 6, 0.3], atomo: [1, 6, 0.3], bigfoot: [1, 6, 0.3], coloso: [1, 6, 0.3], lion: [1, 6, 0.3], gorilla: [1, 6, 0.3], cow: [1, 6, 0.35], sheep: [1, 8, 0.3], chicken: [2, 10, 0.4], wolf: [1, 8, 0.3], fox: [1, 8, 0.3], rabbit: [1, 5, 0.3],
   mouse: [1, 3, 0.2], snake: [0, 0, 0], viper: [0, 0, 0], cobra: [0, 0, 0], boa: [0, 0, 0], deer: [1, 8, 0.3], moose: [1, 8, 0.3], goat: [1, 5, 0.45], boar: [1, 6, 0.3], pig: [1, 6, 0.3], cerdoli: [1, 6, 0.3], bear: [1, 6, 0.3] };
 const PI = Math.PI;
 
@@ -337,4 +337,4 @@ export function animalFrame(species, sex, look, pose, blink = false, young = fal
 }
 // Un cuadro con la pose K (de rig.js): R(x, y, ancho, alto, color) recibe cada rectángulo en coordenadas del dibujo de 32x24.
 export const paintRig = (R, species, sex, look, K) => paint(R, species, sex, look, K);
-export const hasAnimalHD = s => ['lion', 'coloso', 'atomo', 'bigfoot', 'gorilla', 'dog', 'cat', 'meerkat', 'ratel', 'aardvark', 'otter', 'cow', 'elephant', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'mouse', 'snake', 'viper', 'cobra', 'boa'].includes(s);
+export const hasAnimalHD = s => ['lion', 'coloso', 'atomo', 'sobek', 'bigfoot', 'gorilla', 'dog', 'cat', 'meerkat', 'ratel', 'aardvark', 'otter', 'cow', 'elephant', 'sheep', 'chicken', 'wolf', 'fox', 'rabbit', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'mouse', 'snake', 'viper', 'cobra', 'boa'].includes(s);

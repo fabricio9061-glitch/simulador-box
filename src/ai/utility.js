@@ -80,6 +80,7 @@ import { orcScores } from './jobs/orc-jobs.js?v=673';
 import { struckScores } from './struck.js?v=673';
 import { colosoScores } from './coloso.js?v=673';
 import { atomoScores } from './atomo.js?v=673';
+import { sobekScores } from './sobek.js?v=673';
 import { bigfootScores } from './bigfoot.js?v=673';
 import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=673';
 import { elfScores } from './jobs/elf-jobs.js?v=673';
@@ -264,6 +265,7 @@ function options(ctx, e) {
   }
   sickScores(ctx, e, o);                                          // con la peste: lo que deja de hacer cada uno (world/sick-ways.js)
   if (w.get(e, 'Species').id === 'coloso') colosoScores(ctx, e, o);       // el gorila que mutó (ai/coloso.js)
+  if (w.get(e, 'Species').id === 'sobek') sobekScores(ctx, e, o);         // el cocodrilo que mutó (ai/sobek.js)
   if (w.get(e, 'Species').id === 'atomo') atomoScores(ctx, e, o);         // la lagartija que mutó (ai/atomo.js)
   if (w.get(e, 'Species').id === 'bigfoot') bigfootScores(ctx, e, o);     // Pie Grande (ai/bigfoot.js)
   return o;

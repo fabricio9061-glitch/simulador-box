@@ -98,7 +98,7 @@ function drop(c, tick, no = 0) {                                           // te
 // Lo ven salir: la gente grita y corre, los animales de la orilla se van y los del agua escapan.
 function dread(w, grid, c, tick, r) {
   for (const e of w.query('Species', 'Position', 'Brain', 'Health')) {
-    const p = w.get(e, 'Position'); if (gap(p, c) > r || w.has(e, 'Carcass') || !outside(w, e) || ['coloso', 'atomo'].includes(w.get(e, 'Species').id)) continue; const b = w.get(e, 'Brain');
+    const p = w.get(e, 'Position'); if (gap(p, c) > r || w.has(e, 'Carcass') || !outside(w, e) || ['coloso', 'atomo', 'sobek'].includes(w.get(e, 'Species').id)) continue; const b = w.get(e, 'Brain');
     remember(b, 'danger', c.x, c.y, tick, 0.6, 'kraken'); b.asleep = false;
     if (w.has(e, 'Person')) { if (b.canoe == null && !b.job?.aboard && !w.has(e, 'Soldier') && !w.has(e, 'Bow') && b.job?.type !== 'Stand') spook(w, grid, e, c, tick, false); }
     else if (!w.get(e, 'Livestock')?.penned) { b.retreat = { x: c.x, y: c.y, until: tick + 100 }; b.nextThink = tick; }
@@ -151,7 +151,7 @@ const DO = {
       swim(grid, c, A.to?.[0] ?? p.x, A.to?.[1] ?? p.y, RUSH, tick); return;
     }
     c.s = 'grab'; dive(c, 0.1, 0.08); if (d > ARM + 1.2) { A.hold = null; return; }
-    const heavy = isE(x) ? ['coloso', 'atomo', 'elephant'].includes(w.get(x, 'Species').id) : x.k === 'whale' && !x.young || x.k === 'dragon', v = 0.055;
+    const heavy = isE(x) ? ['coloso', 'atomo', 'sobek', 'elephant'].includes(w.get(x, 'Species').id) : x.k === 'whale' && !x.young || x.k === 'dragon', v = 0.055;
     if (tick >= A.hold + 8) {
       if (!heavy && d > 1.5) { p.x += (c.x - p.x) / d * v; p.y += (c.y - p.y) / d * v; }
       if (isE(x)) { const m = w.get(x, 'Mover'), b = w.get(x, 'Brain'); if (m && !heavy) { m.path.length = 0; m.run = false; if (seaAt(grid, p.x, p.y)) m.swim = Math.max(1, m.swim || 0); } if (!heavy) { b.nextThink = tick + 3; b.label = '¡Lo agarró el Kraken!'; b.job = null; } } else { x.t = Math.max(x.t ?? 0, 4); }

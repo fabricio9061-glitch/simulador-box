@@ -15,7 +15,7 @@ import { seaWetAt } from './sea.js';
 import { hooks } from './mad.js';
 
 const HALF = { kraken: [1.5, 1.1], shark: [1.1, 0.5], orca: [1.7, 0.75], whale: [3.2, 1.3], polar: [0.8, 0.45], seal: [0.7, 0.35], turtle: [0.6, 0.45], caiman: [0.9, 0.4], seaotter: [0.4, 0.3], penguin: [0.25, 0.25], raft: [0.8, 0.6], umiak: [1, 0.55], boat: [1.1, 0.6], cargo: [1.9, 0.8], whaler: [1.9, 0.8] };   // medio largo y medio ancho, en casillas
-const SELF = { atomo: [2.3, 0.9], coloso: [1.6, 0.9] }, HIT = { coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
+const SELF = { atomo: [2.3, 0.9], coloso: [1.6, 0.9], sobek: [1.8, 0.7] }, HIT = { coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };
 const FLEE = { shark: 0.085, orca: 0.082, whale: 0.05, turtle: 0.035 }, HEAVY = 25, ENOUGH = 450, TURNS = new Set(['polar', 'caiman', 'kraken']);   // los que no tenían cómo escaparse de alguien en el agua; desde qué peso le interesa uno; cuánto persigue en un mismo cruce; los que se dan vuelta como en tierra (ai/struck.js). A la orca y la ballena las lleva este archivo: bites y awayStep
 const kindOf = (w, e) => w.get(e, 'Species')?.id, count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const inSea = c => !c.gone && !c.away && !c.aloft && (c.z ?? 0) < 0.3 && (c.dp ?? 0) < 0.55 && !c.deep;
@@ -35,13 +35,14 @@ function around(w, grid, e, tick) {
 
 // Cada tick, mientras está en el agua (lo llama afloat).
 export function seaMeet(w, grid, e, tick) {
-  const N = around(w, grid, e, tick), p = w.get(e, 'Position'), A = mine(w, e), id = kindOf(w, e);
+  const B = w.get(e, 'Brain'); if ((B.eth?.dive ?? 0) > 0.4) return;        // Sobek acecha hundido: nadie lo ve ni lo toca
+  const N = around(w, grid, e, tick), p = w.get(e, 'Position'), A = mine(w, e), id = kindOf(w, e), prey = B.job?.type === 'SobekHunt' ? B.job.foe : null;   // al que tiene agarrado no lo empuja
   const keepOff = (q, B, hx, me) => {                                    // lo que se movió de lugar. me: cuánto se corre él
     const u = touch(p, q, A, B, hx); if (u >= 1) return; const dy = q.y - p.y, s = Math.abs(dy) < 0.03 ? (e % 2 ? 1 : -1) : Math.sign(dy), dx = (q.x - p.x) / (gap(p, q) || 1), v = Math.min(0.09, 0.03 + (1 - u) * 0.12);
     const go = (o, k) => { for (const [a, b] of [[dx * 0.45, s], [0, s], [dx || 1, 0]]) { const x = o.x + a * k, y = o.y + b * k; if (seaWetAt(grid, x, y)) { o.x = x; o.y = y; return; } } };
     go(q, v * (1 - me)); go(p, -v * me);
   };
-  for (const c of N.beasts) if (inSea(c) && c.s !== 'beached') keepOff(c, sized(c.k, c.sz ?? 1), c.hx ?? 1, c.k === 'whale' ? 0.7 : 0.25);
+  for (const c of N.beasts) if (inSea(c) && c.s !== 'beached' && c.e !== prey) keepOff(c, sized(c.k, c.sz ?? 1), c.hx ?? 1, c.k === 'whale' ? 0.7 : 0.25);
   for (const b of N.boats) if (w.has(b, 'Boat') && !w.get(b, 'Boat').ashore) keepOff(w.get(b, 'Position'), sized(w.get(b, 'Boat').kind), 1, 0.55);
   if ((tick + e) % 15) return;
   for (const c of N.beasts) if (gap(c, p) < 9 && inSea(c)) spooked(grid, c, p, id, tick);
