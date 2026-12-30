@@ -20,7 +20,7 @@ const r = await pag.evaluate(async ([quien, hielo, valor, furia]) => {
   let at = null, bd = -1; for (let i = 0; i < d.length; i++) { const x = i % w, y = i / w | 0; if (x > 18 && y > 14 && x < w - 18 && y < g.h - 14 && g.lakes[g.lakeId[i]]?.sea && d[i] > bd) { bd = d[i]; at = [x + 0.5, y + 0.5]; } }
   if (quien === 'kraken') { const o = g.critters.find(c => c.k === 'octopus' && !c.gone && !c.young); o.x = at[0]; o.y = at[1]; S.mutate(o); for (let i = 0; i < 230; i++) { S.simulate(1); o.x = at[0]; o.y = at[1]; } window.X = o.e; window.K = o; }
   else { const q = await MUTANTE(quien); if (q !== 'ok') return q; }
-  window.P = () => window.K ?? W.get(X, 'Position'); const p = P(); p.x = at[0] - 7; p.y = at[1]; const cs = g.critterState; cs.bergs = (cs.bergs ?? []).filter(b => Math.hypot(b.x - at[0], b.y - at[1]) > 14);
+  window.P = () => window.K ?? W.get(X, 'Position'); const p = P(); p.x = at[0] - (window.K ? 2.4 : 7); if (window.K && furia) K.kr.wild = S.clock.tick + 9000; if (window.K && valor != null) K.mi && ((await import('/src/world/critter-mind.js')).mindOfC(K).bold = +valor); p.y = at[1]; const cs = g.critterState; cs.bergs = (cs.bergs ?? []).filter(b => Math.hypot(b.x - at[0], b.y - at[1]) > 14);
   const put = (dx, dy, r, o = {}) => { const b = I.make(cs, at[0] + dx, at[1] + dy, r, 1, Math.random, S.clock.tick, o); cs.bergs.push(b); return b.id; }; window.HI = [];
   if (hielo === 'placa') HI.push(put(1, 0.3, 1.7, { flat: true, q: 0.8 })); if (hielo === 'tempano') HI.push(put(1, 0.3, 1.8)); if (hielo === 'grande') HI.push(put(1, 0.3, 3)); if (hielo === 'varios') for (let k = 0; k < 7; k++) put(-1 + k * 2, -4 + (k * 5) % 9, 1 + (k % 3) * 0.5, k % 2 ? { flat: true, q: 0.8 } : {});
   if (!window.K) {
