@@ -65,7 +65,7 @@ const EASE = {
   pig: [3, 30], boar: [-5, 30], cerdoli: [-2, 30], otter: [-5, 31], aardvark: [9, 34], meerkat: [10, 38], ratel: [5, 38], elephant: [10, 35],
   monkey: [12, 33], jaguar: [10, 33], sloth: [19, 33], parrot: [13, 34], toucan: [13, 34], anteater: [11, 34], hedgehog: [10, 36], mole: [-16, 26], owl: [-10, 32], eagle: [-15, 32], heron: [2, 34],
   vulture: [0, 42], swallow: [4, 37], bat: [3, 36], duck: [-12, 32], penguin: [-40, 20], seal: [-40, 21], polar: [-45, 14], seaotter: [-15, 26], whale: [-5, 28], orca: [-5, 27], dog: [-12, 31], cat: [0, 37],
-  engendro: [-14, 34], encono: [-14, 34], socavon: [-14, 34], lobizon: [-30, 31], camazotz: [2, 37], dragon: [-60, 90],
+  engendro: [-14, 34], encono: [-14, 34], amasijo: [2, 32], socavon: [-14, 34], lobizon: [-30, 31], camazotz: [2, 37], dragon: [-60, 90],
   frog: [4, 31], tadpole: [3, 30], axolotl: [2, 25], pfish: [-3, 29], shark: [7, 30], octopus: [6, 28], crab: [2, 37], scorpion: [8, 46], urchin: [-3, 28], clam: [-3, 28],
 };
 // Los que no hacen calor propio: el cuerpo les queda como el agua o el aire de donde están.
@@ -73,7 +73,7 @@ const WATERY = new Set(['frog', 'tadpole', 'axolotl', 'pfish', 'shark', 'octopus
 const SWIMS = new Set(['otter', 'seaotter', 'duck', 'penguin', 'seal', 'polar', 'whale', 'orca']);   // hechos para el agua: mojarse no les saca calor
 // Los grados que tiene por dentro cuando está bien (el ganado, el perro, el gato, el conejo y la gallina, del manual Merck de veterinaria; los demás, aproximados).
 const INNER = { cow: 38.5, sheep: 39.1, goat: 39.1, pig: 39.2, boar: 39, cerdoli: 39.1, chicken: 41.8, rabbit: 39.4, dog: 38.4, cat: 38.6, bear: 37.5, elephant: 36.2, mouse: 37, gorilla: 36.8, coloso: 36.8, monkey: 37.5, sloth: 33, anteater: 33, aardvark: 35, hedgehog: 35,
-  otter: 38, seal: 37, polar: 37, whale: 36.5, orca: 37, bat: 36.5, owl: 40, eagle: 41, vulture: 39.5, heron: 40.5, swallow: 41, duck: 41.5, parrot: 41, toucan: 40.5, dragon: 60, engendro: 37, encono: 37, bigfoot: 37 };
+  otter: 38, seal: 37, polar: 37, whale: 36.5, orca: 37, bat: 36.5, owl: 40, eagle: 41, vulture: 39.5, heron: 40.5, swallow: 41, duck: 41.5, parrot: 41, toucan: 40.5, dragon: 60, engendro: 37, encono: 37, amasijo: 29, bigfoot: 37 };
 const SPAN = 14, USED = 5, SNOWY = 8;                                    // a cuántos grados de más está del todo mal; cuánto se acostumbra; cuánto corre el rango del que se crió en la nieve
 const SNOW_BORN = new Set(['wolf', 'fox', 'rabbit']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;

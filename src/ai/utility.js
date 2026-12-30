@@ -90,6 +90,7 @@ import { sobekScores } from './sobek.js?v=717';
 import { lobizonScores } from './lobizon.js?v=717';
 import { socavonScores } from './socavon.js?v=717';
 import { enconoScores } from './encono.js?v=717';
+import { amasijoScores } from './amasijo.js?v=717';
 import { engendroScores } from './engendro.js?v=717';
 import { aracneScores } from './aracne.js?v=717';
 import { bigfootScores } from './bigfoot.js?v=717';
@@ -279,6 +280,7 @@ function options(ctx, e) {
   if (w.get(e, 'Species').id === 'coloso') colosoScores(ctx, e, o);       // el gorila que mutó (ai/coloso.js)
   if (w.get(e, 'Species').id === 'socavon') socavonScores(ctx, e, o);
   if (w.get(e, 'Species').id === 'encono') enconoScores(ctx, e, o);
+  if (w.get(e, 'Species').id === 'amasijo') amasijoScores(ctx, e, o);
   if (w.get(e, 'Species').id === 'engendro') engendroScores(ctx, e, o);     // la persona que mutó (ai/engendro.js)
   if (w.get(e, 'Species').id === 'lobizon') lobizonScores(ctx, e, o);       // el lobo que mutó (ai/lobizon.js)
   if (w.get(e, 'Species').id === 'aracne') aracneScores(ctx, e, o);       // la araña que mutó (ai/aracne.js)

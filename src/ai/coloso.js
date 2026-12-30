@@ -57,7 +57,7 @@ export function prey(ctx, e, M, far = REACH) {                                  
 }
 export function breakWall(grid, i, tick) { const b = grid.built[i]; grid.built[i] = BUILD.NONE; grid.buildVersion++; stub(grid, i, b, 'blast', tick); if (!(grid.terr?.[i] < 0)) placePlan(grid, i % grid.w, (i / grid.w) | 0, b, Math.max(0, grid.terr?.[i] ?? 0)); }
 // Una pared que no lo deja llegar: la más cercana a la que sí se puede arrimar.
-function wallTo(ctx, e, s) {
+export function wallTo(ctx, e, s) {
   const { w, grid } = ctx, p = at(w, e), list = [];
   for (let y = Math.max(0, s.ay - 24); y < Math.min(grid.h, s.ay + 24); y++) for (let x = Math.max(0, s.ax - 24); x < Math.min(grid.w, s.ax + 24); x++) if (WALLS.has(grid.built[y * grid.w + x])) list.push([Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y) + 0.6 * Math.hypot(x - s.ax, y - s.ay), x, y]);
   list.sort((a, b) => a[0] - b[0]);
