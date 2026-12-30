@@ -10,16 +10,16 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=681';
-import { limb as taper } from './flesh.js?v=681';
-import { hueShadeHex } from './pixel-light.js?v=681';
-import { half } from './plants.js?v=681';
+import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=682';
+import { limb as taper } from './flesh.js?v=682';
+import { hueShadeHex } from './pixel-light.js?v=682';
+import { half } from './plants.js?v=682';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=681';
-import { folkBody, folkGesture } from './gestures.js?v=681';
-import { rideKey, stroke, gripAt } from './rowing.js?v=681';
-import { raceArms } from './race-arms.js?v=681';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=682';
+import { folkBody, folkGesture } from './gestures.js?v=682';
+import { rideKey, stroke, gripAt } from './rowing.js?v=682';
+import { raceArms } from './race-arms.js?v=682';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -330,7 +330,7 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall) : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round)].join() : '';
+  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall) : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round)].join() : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), zkey,
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, rideKey(sat), who, gear].join('|') + k2;
   const big = !!zp || !!o.spear || !!o.arms || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
@@ -568,6 +568,7 @@ function sideView(P, B, st, o, q) {
   if (zp) { armTo(P, B, shX, shY + 1, shX + zp.far[0], shY + zp.far[1], -1); if (!zp.living) claws(P, o, shX + zp.far[0], shY + zp.far[1], zp.claw, 1); }
   else if (sat) { if (sat.how === 'sit') armTo(P, B, shX, shY + 1, shX + (sat.rod ? 5 : 3), shY + (sat.rod ? 5 : 6), -1); else { q.s.grip = { ...gripAt(sat, shX, shY), skin: [P.skin[3], P.skin[4]], pick: o.pick }; armTo(P, B, shX, shY + 1, ...q.s.grip.top, -1); } }
   else if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
+  if (zp?.kick) legs[1] = [hipX + 0.5 + zp.kick[0], hipY + zp.kick[1]];     // la patada
   const [fl, nl] = legs;
   if (HARVEST.has(act)) harvestFar(P, B, shX, shY, act, work);
   legTo(P, B, hipX - 0.5, hipY, fl[0], fl[1], -1);
