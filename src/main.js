@@ -138,6 +138,7 @@ import { drawAlgae } from './render/algae.js?v=722';
 import { lilyAt, lilyPic } from './render/lilies.js?v=722';
 import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
+import { itchText } from './ai/mutant-itch.js?v=722';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
 import { bodyHeatSystem, heatTagOf, feelsHeat, degreesAt, heatCell, bugCell } from './world/body-heat.js?v=722';
@@ -729,6 +730,8 @@ function sensesSec({ sight, front, night, ear, nose, mem, extra, map }) {
     `${facts([['watch', sight, `casillas ve ${front ? 'al frente' : 'alrededor'}${night ? ', de noche' : ''}`], ['hear', ear, 'casillas oye'], nose != null ? ['nose', cap(noseWord(nose).replace(/huele ?/, '').trim() || 'nada'), 'huele'] : null])}${extra}
     ${head('Recuerda')}${mem.length ? chips(mem.map(t => [recallIcon(t), cap(t).replace(' (', '<small>').replace(/\)$/, '</small>')])) : row('think', 'Todavía no recuerda ningún lugar')}${map}`);
 }
+// Las ganas de romper un pueblo, si es un mutante (ai/mutant-itch.js).
+const itchRow = M => { const t = M && itchText(M, clock.tick); return t ? row('want', t) : ''; };
 // Qué piensa: la frase, el plan por pasos, sus ganas en barras y lo demás en renglones.
 function thinkSec({ say, plan, wants, cue, learnt, more = '' }) {
   return sec('piensa', 'Qué piensa', say ? `«${say}»` : wants ? `Ganas de ${wants.split(' · ')[0].replace(/ \d+%$/, '')}` : 'Está por decidir qué hacer',
@@ -2178,7 +2181,7 @@ function showPanel() {
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
     zombieSec(e, female), toxSec(e, female), plagueSec(e, female), moodSec(e, female, rows('info', lifeText(world, e, clock.tick)), felt),
-    thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick), more: voiceRows({ e }) }),
+    thinkSec({ say, plan, wants, cue, learnt: lessonsText(brain, clock.tick), more: itchRow(brain.morph ? null : brain.mutant && brain.eth) + voiceRows({ e }) }),
     backSec(e, female), luckSec(e), radSec(g.mut, h.scar, female),
     social2 || warren ? sec('grupo', 'Su grupo', (social2 || warren).split(/[:.]/)[0], `${rows('pals', social2)}${rows('home', warren)}`) : null,
     foodSec(brain, spId, own),
@@ -3318,7 +3321,7 @@ function thingCard(t) {
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     c.secs = [
       zombieSec(o, fem), toxSec(o, fem), hasBody(o) ? plagueSec(o.e, fem) : null, hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,
-      thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick), more: voiceRows({ c: o }) }),
+      thinkSec({ say, plan, wants, cue: o.pose && tick < o.pose.until ? bodyText(o.pose) : '', learnt: lessonsText(o, tick), more: itchRow(o.kr?.morph ? null : o.kr) + voiceRows({ c: o }) }),
       backSec(o, fem), luckSec(o), radSec(o.mut, o.scar, fem),
       rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
       foodSec(o, idOf(o)),

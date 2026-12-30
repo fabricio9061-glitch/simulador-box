@@ -23,7 +23,7 @@ import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
 import { thud } from '../ai/coloso.js?v=722';
-import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=722';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=722';
 import { seize, unhand, massOf } from './powers.js?v=722';
 import { GROW, SHRINK } from './mutagen.js?v=722';
 
@@ -272,5 +272,5 @@ export function camazotzThought(c, tick) {
 }
 export function camazotzInfo(grid, c) {
   const tick = grid.tickNow ?? 0, M = c.kr ?? {}, f = c.sex === 'F';
-  return `<strong>Camazotz</strong>${camazotzDoing(c, tick)} · Era ${f ? 'una murciélago' : 'un murciélago'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. De día cuelga de un árbol lejos de todos y de noche sale: oye a cualquiera a oscuras, se lo lleva por el aire y le toma la sangre, que además lo cura.'}${M.lair && !M.morph ? ' Eligió su árbol y no deja que nadie se arrime.' : ''}${kidText(M)}${M.morph ? '' : itchText(M, tick)}`;
+  return `<strong>Camazotz</strong>${camazotzDoing(c, tick)} · Era ${f ? 'una murciélago' : 'un murciélago'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. De día cuelga de un árbol lejos de todos y de noche sale: oye a cualquiera a oscuras, se lo lleva por el aire y le toma la sangre, que además lo cura.'}${M.lair && !M.morph ? ' Eligió su árbol y no deja que nadie se arrime.' : ''}${kidText(M)}`;
 }

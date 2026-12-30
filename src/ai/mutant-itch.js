@@ -48,4 +48,4 @@ export const URGE = {
 };
 function boatsNear({ w, x, y }) { let n = 0; for (const b of w.query('Boat', 'Position')) { const p = w.get(b, 'Position'); if (!w.get(b, 'Boat').sink && !w.get(b, 'Boat').ashore && Math.hypot(p.x - x, p.y - y) < 30) n++; } return n; }
 // Para la ficha.
-export const itchText = (M, tick) => (tick < (M.wild ?? 0) ? '' : raids(M, tick) ? ' Le ganaron las ganas: sale a romper lo que encuentre.' : (M.itch ?? 0) > 0.55 ? ` Se está inquietando${M.why ? `: ${M.why}` : ''}.` : '');
+export const itchText = (M, tick) => (tick < (M.wild ?? 0) ? '' : raids(M, tick) ? 'Le ganaron las ganas: sale a romper lo que encuentre.' : (M.itch ?? 0) > 0.55 ? `Se está inquietando${M.why ? `: ${M.why}` : ''}.` : '');

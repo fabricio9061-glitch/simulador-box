@@ -27,7 +27,7 @@ import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
 import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=722';
 import { mindOfC } from './critter-mind.js';
-import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY, itchText } from '../ai/mutant-itch.js?v=722';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=722';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
 import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=722';
@@ -310,5 +310,5 @@ export function krakenThought(c, tick) {
 }
 export function krakenInfo(grid, c) {
   const tick = grid.tickNow ?? 0, M = c.kr ?? {};
-  return `<strong>Kraken</strong>${krakenDoing(c, tick)} · Era ${c.sex === 'F' ? 'una pulpa' : 'un pulpo'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no se esconde de nadie: hunde barcos, agarra a los que andan por la orilla y les tira piedras a las casas de la costa.'}${M.lair && !M.morph ? ' Eligió un pedazo de mar para él solo.' : ''}${kidText(M)}${M.morph ? '' : itchText(M, tick)}`;
+  return `<strong>Kraken</strong>${krakenDoing(c, tick)} · Era ${c.sex === 'F' ? 'una pulpa' : 'un pulpo'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no se esconde de nadie: hunde barcos, agarra a los que andan por la orilla y les tira piedras a las casas de la costa.'}${M.lair && !M.morph ? ' Eligió un pedazo de mar para él solo.' : ''}${kidText(M)}`;
 }
