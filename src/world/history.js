@@ -8,7 +8,7 @@
 // De dónde sale: de las noticias que ya da cada sistema (note, en main.js, y el diario de cada pueblo), y de lo que se ve al mirar el mundo
 // cada tanto: quién nació, quién murió y de qué, qué especies faltan o volvieron, y cuánta gente hay.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { YEAR, yearOf } from '../core/calendar.js?v=748';
+import { YEAR, yearOf } from '../core/calendar.js?v=749';
 import { allVillages, factionOf } from './kingdoms.js';
 import { heads, howText, titleOf } from './farewell.js';
 import { nameOf } from './family.js';
@@ -27,7 +27,7 @@ const REALM = /guerra|paz|alianza|reino|\brey\b|reina|corona|gobern|\bpueblo\b|a
 const LAND = /lluvi|tormenta|rayo|incendio|fuego|volc|lava|Se secó|Volvió el agua|terremoto|tornado|gran ola|radiactiv|meteor|bomba|explot|cayó|El .* retumba|en ruinas/i;
 const FIRE = /fuego|rayo|chispa/;
 // Son una etapa de otro (o gente, que se cuenta aparte): que un día no haya ninguno no quiere decir que la especie se perdió.
-const STAGE = new Set(['human', 'fry', 'roe', 'plankton', 'nymph', 'maggot', 'caterpillar', 'isoca', 'hives', 'anthills']);
+const STAGE = new Set(['human', 'fry', 'roe', 'plankton', 'nymph', 'maggot', 'wriggler', 'caterpillar', 'isoca', 'hives', 'anthills']);
 const SWARM = new Set(['krill', 'clam', 'urchin', 'coral', 'fish', 'seapez', 'swallow']);   // crían de a cientos, o vienen y se van con el año: su primera cría no es noticia
 const CROWDS = [10, 25, 50, 100, 200, 400];
 const DIED = { hambre: 'de hambre', sed: 'de sed', frío: 'de frío', calor: 'de calor', vejez: 'de viejo', edad: 'de viejo', fuego: 'en el fuego', explosión: 'en una explosión', terremoto: 'en el terremoto', ola: 'en la gran ola', peste: 'de peste', mutágeno: 'por el Mutágeno', zombie: 'convertido en zombie', pelea: 'después de una pelea' };

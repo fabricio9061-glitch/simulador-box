@@ -10,14 +10,14 @@
 // Decisiones del juego: un mes son dos días. La cola tarda cuatro días y medio en volver, y de cada puesta se siguen solo las crías que pasan los
 // primeros días. En invierno, si vienen bien comidas, pasan casi todo el día metidas en la grieta.
 import { onesOf } from './kinds.js';
-import { being } from './being.js';
+import { being, gnat } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { coldAt } from './frost.js';
-import { COLD, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=748';
+import { COLD, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=749';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=748';
+import { YEAR, phaseOf } from '../core/calendar.js?v=749';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -40,8 +40,8 @@ import { afloatNow } from './flood.js';
 
 const DAY = TICKS_PER_DAY;
 const STEP = 0.03, DART = 0.085, FLEE = 0.12, SCALE = 0.022, CARRY = 1.2 * DAY, HATCH = 0.2 * YEAR, GROW = 0.375 * YEAR, REGROW = 4.5 * DAY, SNAP = 0.17;   // SNAP: a qué distancia llega la boca
-const BITE = { cricket: 0.26, hopper: 0.24, caterpillar: 0.24, spider: 0.18, beetle: 0.2, butterfly: 0.18, fly: 0.12, maggot: 0.1, termite: 0.06, ant: 0.04 };
-const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', spider: 'una araña', beetle: 'un escarabajo', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva', termite: 'una termita', ant: 'una hormiga' };
+const BITE = { cricket: 0.26, hopper: 0.24, caterpillar: 0.24, spider: 0.18, beetle: 0.2, butterfly: 0.18, fly: 0.12, mosquito: 0.06, maggot: 0.1, termite: 0.06, ant: 0.04 };
+const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', spider: 'una araña', beetle: 'un escarabajo', butterfly: 'una mariposa', fly: 'una mosca', mosquito: 'un mosquito', maggot: 'una larva', termite: 'una termita', ant: 'una hormiga' };
 const ME = [0.2, 0.2, 0.03];
 
 export const newLizard = (sex, x, y, rng, extra = {}) => (being({ k: 'lizard', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, tail: 1, tx: x, ty: y, ...extra }));
@@ -120,7 +120,7 @@ function spy(grid, o) {
 }
 function snap(grid, rng, o, tick) {
   const b = o.prey; o.prey = null; o.face = b.x >= o.x ? 1 : -1;
-  if (rng() > (o.young ? 0.6 : 0.78) - (b.k === 'fly' || b.k === 'hopper' || b.k === 'butterfly' ? 0.2 : 0)) { o.lost = b; tallyMove(grid, 'lagartijaErra'); halt(o, 20); return; }
+  if (rng() > (o.young ? 0.6 : 0.78) - (gnat(b) || b.k === 'hopper' || b.k === 'butterfly' ? 0.2 : 0)) { o.lost = b; tallyMove(grid, 'lagartijaErra'); halt(o, 20); return; }
   const v = BITE[b.k]; die(b, 'lagartija'); o.meal = Math.min(0.5, v / (0.4 + 0.6 * (o.sz ?? 1))); o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, v); tallyMove(grid, 'lagartijaCaza');
   if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.4);
   o.s = 'eat'; o.t = 20 + Math.round(v * 220);                            // al grande lo sacude contra el suelo antes de tragarlo

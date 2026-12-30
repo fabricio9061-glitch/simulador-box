@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=748';
-import { bake, line, px, put } from './rig-kit.js?v=748';
-import { tones } from './pixel-light.js?v=748';
+import { voval, flesh, limb } from './flesh.js?v=749';
+import { bake, line, px, put } from './rig-kit.js?v=749';
+import { tones } from './pixel-light.js?v=749';
 import { BUTTERFLIES } from '../world/insects.js';
 
 // Pata de insecto: fémur que sube hasta la rodilla y tibia que baja al piso.
@@ -79,6 +79,49 @@ function fly() {
   voval(30.2, 12.8, 3, 3.6, { base: '#b83a34', back: '#d85a4a', belly: '#8e2a30' }); px(29, 10, '#f6b8a4'); px(30, 10, '#f6b8a4'); px(29, 11, '#f6b8a4');
   line(32.6, 11, 34.6, 9.6, L); line(31, 17.4, 32, 20.4, '#4a525e', 2); px(33, 21, '#6d788a');   // antena y trompa
   leg(24, 18, 25, 21.6, 23.6, g, '#4a525e', L); leg(19, 19, 16.4, 22, 15, g, '#4a525e', L); leg(28, 18, 31.6, 20.4, 34, g, '#4a525e', L);
+}
+
+// El mosquito: jorobado, con la trompa larga y las patas finitas de rayas claras.
+function mosquito() {
+  const g = 27, L = '#4e4034', C = '#cfc0a0';
+  const thin = (...p) => { for (let k = 0; k + 3 < p.length; k += 2) line(p[k], p[k + 1], p[k + 2], p[k + 3], L); for (let k = 2; k + 1 < p.length - 2; k += 2) px(Math.round(p[k]), Math.round(p[k + 1]), C); };
+  thin(21, 15, 14, 7, 6, 9, 3, 4); thin(22, 16, 17, 19, 14, 24, 12, g); thin(25, 16, 30, 19, 33, 24, 35, g);
+  glass([[22, 11], [14, 8.4], [6, 10], [3, 13], [8, 15], [17, 14.6]], [[21, 11.4, 6, 12], [20, 12.6, 10, 14.4]]);
+  flesh([[4, 21, 1.4], [8, 19.4, 2], [12, 17.6, 2.4], [16, 15.8, 2.5], [19, 14.4, 2.2]], { base: '#8a7254', back: '#6e5a44', belly: '#cdbb98', bellyAt: 0.4 });
+  for (const [x, y] of [[6, 18.4], [9.4, 17], [13, 15.4], [16.4, 13.9]]) line(x, y, x + 1.2, y + 3.6, '#4a3a2c');
+  flesh([[21, 12.6, 3.4], [25, 12, 3.8]], { base: '#6e5a44', back: '#8a7258', belly: '#54422f' }, { fur: { n: 0.14, e: 0.6, s: 1.2 } });
+  voval(29.6, 15.4, 2.5, 2.6, '#54422f', { seam: true }); voval(30.4, 15, 1.5, 1.9, { base: '#2c5a48', back: '#4e8a70', belly: '#1c3a2e' });
+  line(31.4, 17, 35.4, 23, '#33281e', 1); line(31, 13, 35, 10, L); line(30.6, 12.6, 33, 8, L); for (const [x, y] of [[33, 10], [34, 12], [31, 9], [33, 9]]) px(x, y, '#8a7a66');
+  thin(23, 16, 21, 20, 19, 24, 18, g); thin(27, 15, 28, 20, 26, 24, 27, g);
+}
+// La larva de mosquito: colgada de la superficie por el tubito de la cola.
+function wriggler() {
+  for (let x = 2; x < 38; x += 1) px(x, 3 + (x % 9 < 4 ? 0 : 1), x % 9 < 4 ? '#bfe4f0' : '#7fb8d0');
+  const S = [[14, 8, 1.5], [15, 11, 1.9], [17, 13.6, 2.1], [19.6, 15.6, 2.3], [22.4, 17.4, 2.6], [25.4, 19.4, 3.8]];
+  line(14, 8, 11, 4, '#5a4a2c', 2); line(11, 4, 9, 3, '#d8cc9c'); line(11, 4, 12, 2.4, '#d8cc9c'); for (const [a, b] of [[10, 9], [9.4, 11], [11, 12]]) line(14, 9, a, b, '#cbbd8c');
+  flesh(S, { base: '#a89262', back: '#c4b080', belly: '#7f6d44', bellyAt: 0.45 }, { seam: true });
+  for (const [x, y] of [[15, 11], [17, 13.6], [19.6, 15.6], [22.4, 17.4]]) { line(x - 2, y + 1.4, x + 1.4, y - 1.6, '#7f6d44'); px(Math.round(x + 3), Math.round(y - 3), '#cbbd8c'); px(Math.round(x - 3), Math.round(y + 3), '#cbbd8c'); }
+  for (const [a, b] of [[30, 16], [31, 18], [21, 23], [22, 24]]) line(25.4, 19.4, a, b, '#cbbd8c');
+  voval(29.6, 23, 3.6, 3.2, { base: '#6a5234', back: '#8a7048', belly: '#3e2f1e' }, { seam: true }); px(31, 22, '#17110b'); px(32, 22, '#17110b'); px(31, 21, '#17110b');
+  line(32.6, 25, 35, 25, '#d8cc9c'); line(32, 26, 34, 27, '#d8cc9c'); line(30, 26, 31, 28, '#d8cc9c');
+}
+
+// Su pupa: una coma gorda colgada de la superficie por dos trompetitas, con el ojo y las patas del mosquito ya marcados.
+function wrigglerPupa() {
+  for (let x = 2; x < 38; x += 1) px(x, 3 + (x % 9 < 4 ? 0 : 1), x % 9 < 4 ? '#bfe4f0' : '#7fb8d0');
+  flesh([[33, 23, 1.5], [33.6, 19.6, 2], [32, 16, 2.4], [28.6, 13.4, 2.9]].reverse(), { base: '#a89262', back: '#c4b080', belly: '#7f6d44', bellyAt: 0.45 }, { seam: true });
+  for (const [x, y] of [[29.4, 14], [32, 16.4], [33.4, 19.6]]) line(x - 2, y + 1.6, x + 1.6, y - 1.4, '#7f6d44');
+  for (const [a, b] of [[30, 25], [32, 26], [34, 26], [35, 24]]) line(33, 23, a, b, '#cbbd8c');
+  line(17, 9, 14, 4, '#5a4a2c', 2); line(23, 8, 25, 4, '#5a4a2c', 2); line(14, 4, 13, 3, '#d8cc9c'); line(25, 4, 26, 3, '#d8cc9c');
+  voval(20, 15, 8.6, 7.6, { base: '#8a7048', back: '#b09a68', belly: '#5a4528' }, { seam: true });
+  line(18, 20, 24, 16, '#5a4528'); line(20, 21.4, 26, 17, '#5a4528'); line(23, 11, 25, 15, '#5a4528');
+  voval(15.4, 14.6, 1.9, 2.2, '#17110b'); px(15, 13, '#8a8a7a');
+}
+// La pupa de mosca: el barrilito marrón, con sus anillos, sobre la tierra.
+function maggotPupa() {
+  flesh([[10, 17, 3.6], [14, 15.6, 5.4], [19, 15, 6.2], [24, 15.4, 5.8], [29, 16.8, 3.9]], { base: '#a8642e', back: '#d08c46', belly: '#6e3a1c', bellyAt: 0.5 }, { seam: true });
+  for (const [x, h] of [[11, 3], [14.4, 4.6], [18, 5.4], [21.6, 5.4], [25, 4.6], [28, 3.2]]) line(x, 15.8 - h, x + 0.8, 15.8 + h, '#7a4420');
+  px(16, 11, '#f0c080'); px(17, 11, '#f0c080'); px(20, 10, '#f0c080'); px(23, 11, '#f0c080');
 }
 
 // Tres larvas gorditas amontonadas, con sus anillos.
@@ -226,5 +269,5 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, maggot, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, wrigglerPupa, maggot, maggotPupa, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

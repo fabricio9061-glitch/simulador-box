@@ -2,13 +2,13 @@
 // · el cono de lo que ve (hasta dónde y hacia dónde mira) y el círculo de hasta dónde oye a alguien que corre;
 // · una línea hacia el peligro que está vigilando, o hacia donde sonó la alarma que oyó;
 // · los lugares que recuerda, cada uno con un cartelito pixel art (peligro, lo que comió ahí, agua); cuanto más fresco, más se ve.
-import { tr } from '../core/lang.js?v=748';
-import { TILE } from './terrain-render.js?v=748';
-import { cada } from '../data/snake-kinds.js?v=748';
+import { tr } from '../core/lang.js?v=749';
+import { TILE } from './terrain-render.js?v=749';
+import { cada } from '../data/snake-kinds.js?v=749';
 import { SPECIES } from '../data/species.js';
 import { sightOf, fovOf, heading, strength, hearRange, alarmFresh, OTHER } from '../ai/mind.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
-import { mindIcon } from './mind-icons.js?v=748';
+import { mindIcon } from './mind-icons.js?v=749';
 import { sightC, hearC, headingC, sensesOf, dozing } from '../world/critter-mind.js';
 import { NOSE, scentTrail } from '../ai/smell.js';
 import { reachAt } from '../world/scent.js';
@@ -63,7 +63,7 @@ const PLANT = { pasto: ['grass', 'Buen pasto acá'], bayas: ['berry', 'Comió ba
   hojas: ['leaf', 'Comió hojas acá'], frutos: ['berry', 'Comió frutos acá'], semillas: ['wheat', 'Semillas acá'], nectar: ['flower', 'Néctar acá'], algas: ['leaf', 'Algas acá'], cultivos: ['wheat', 'Comió del campo acá'], huevos: ['egg', 'Comió huevos acá'], alevines: ['fish', 'Comió alevines acá'],
   ramitas: ['twig', 'Comió ramitas acá'], peces: ['fish', 'Pescó acá'], termitas: ['bug', 'Comió termitas acá'],   // (lo que come el alce no se caza)
   'carroña': ['carrion', 'Comió carroña acá'], escondite: ['meat', 'Escondió su presa acá'], despensa: ['wheat', 'Su despensa'] };
-const BUG = new Set(['bee', 'butterfly', 'ant', 'termite', 'fly', 'maggot', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm', 'cricket', 'caterpillar', 'hopper', 'spider', 'firefly', 'mosquito', 'beetle']);
+const BUG = new Set(['bee', 'butterfly', 'ant', 'termite', 'fly', 'maggot', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm', 'cricket', 'caterpillar', 'hopper', 'spider', 'firefly', 'mosquito', 'wriggler', 'beetle']);
 const BUGS = { has: k => BUG.has(k) || !!FOODWEB[k]?.bug };
 // (un pez: lo que pescó un pato, una garza, un cocodrilo...)
 function foodLook(k) {

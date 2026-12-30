@@ -31,9 +31,9 @@ export function killerOf(cause) {
   return null;
 }
 const EAT = { camazotz: ['drink'], dragon: [], spider: [], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };   // (lo mismo que critter-mind.js)
-const BUG = new Set(['bee', 'ant', 'termite', 'fly', 'maggot', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
+const BUG = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'maggot', 'wriggler', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 const reach = k => BUG.has(k) ? 3 : k === 'pfish' || FOODWEB[k]?.kind === 'pfish' || k === 'tadpole' || k === 'frog' || k === 'crab' || k === 'scorpion' ? 5 : 9;   // hasta dónde se ve bien lo que hace el otro
-const NORM = { araña: 'spider', person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', mosca: 'fly', larva: 'maggot', ninfa: 'nymph', roe: 'carpa', sea: 'algas' };
+const NORM = { araña: 'spider', person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', mosca: 'fly', larva: 'wriggler', gusano: 'maggot', ninfa: 'nymph', roe: 'carpa', sea: 'algas' };
 const norm = p => typeof p !== 'string' ? null : FOODWEB[p] || p === 'carroña' ? p : NORM[p] ?? null;
 
 // ---- avisos ----
@@ -113,10 +113,11 @@ export function humanTasteText(b) {
 
 // ---- qué está comiendo ahora cada uno ----
 const firstFood = id => { const d = FOODWEB[id]?.eats ?? []; return d.find(b => !FOODWEB[b] && b !== 'carroña' && b !== 'sangre') ?? d[0]; };
-const FLY = { carcass: 'carroña', herd: 'sangre', shore: 'pasto', flower: 'nectar' };
+const FLY = { carcass: 'carroña', herd: 'sangre', dung: 'bosta', fruit: 'frutos' };
 function critterMeal(c, grid) {
   if (c.k === 'butterfly' && !(c.f >= 0 && grid?.flower?.[c.f])) return null;   // posada en el pasto (o volando) no está comiendo: solo en una flor
   if (c.k === 'fly') return c.s === 'buzz' && c.z < 0.3 ? FLY[c.home?.t] ?? null : null;   // posada en lo que come
+  if (c.k === 'mosquito') return c.goal === 'digest' ? 'sangre' : c.goal === 'sweet' && c.z < 0.2 ? 'nectar' : null;
   if (!EAT[c.k]?.includes(c.s)) return null;
   if (c.s === 'eat' && c.ate) return norm(c.ate) ?? firstFood(idOf(c));
   return c.k === 'duck' && typeof c.caught === 'string' ? norm(c.caught) ?? 'algas' : firstFood(idOf(c));

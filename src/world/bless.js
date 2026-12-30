@@ -17,10 +17,10 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, perceives, bestMemory } from '../ai/mind.js';
 import { mindOfC, notices, attend, hasMind, dozing } from './critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
-import { kin } from './brawl.js?v=748';
+import { kin } from './brawl.js?v=749';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
-import { hourOf } from '../core/calendar.js?v=748';
+import { hourOf } from '../core/calendar.js?v=749';
 import { luckOf, luckTime, escapes, ILL } from './luck.js';
 import { arrivals } from './carried.js';
 
@@ -131,7 +131,7 @@ function seen(w, grid, o, tick, out) {
     if (O.st === 'avoid') remember(c, 'danger', c0.x, c0.y, tick, 0.3); else if (food) remember(c, 'food', food.x, food.y, tick, 0.45);
   }
 }
-const BUGLIST = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
+const BUGLIST = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'wriggler', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 function beastFeels(m, v, seed) {
   const j = (hash(seed, 7, 921) - 0.5) * 0.3;
   if (v > 0) return m.social * 0.6 + m.curious * 0.4 + j > 0.42 ? 'follow' : 'glad';

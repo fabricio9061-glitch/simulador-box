@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=748';
-import { NATURE } from '../data/nature-kinds.js?v=748';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=748';
+import { RACES } from '../data/races.js?v=749';
+import { NATURE } from '../data/nature-kinds.js?v=749';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=749';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -152,6 +152,8 @@ export const TOOLS = [
   { id: 'dragonfly', label: 'Libélulas', color: '#3fa8c8', cat: 'life', role: 'small', bug: 'dragonfly' },
   { id: 'nymph', label: 'Crías de libélula', color: '#8a7a4a', cat: 'life', role: 'small', bug: 'nymph' },
   { id: 'fly', label: 'Moscas', color: '#3a3a40', cat: 'life', role: 'small', bug: 'fly' },
+  { id: 'mosquito', label: 'Mosquitos', color: '#8a7a68', cat: 'life', role: 'small', bug: 'mosquito' },
+  { id: 'wriggler', label: 'Larvas de mosquito', color: '#8d8152', cat: 'life', role: 'small', bug: 'wriggler' },
   { id: 'maggot', label: 'Larvas de mosca', color: '#ecdfb4', cat: 'life', role: 'small', bug: 'maggot' },
   { id: 'hopper', label: 'Saltamontes', color: '#6aa83a', cat: 'life', role: 'small', bug: 'hopper' },
   { id: 'cricket', label: 'Grillos', color: '#5a3a22', cat: 'life', role: 'small', bug: 'cricket' },
@@ -195,13 +197,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=748';
-import { iconURL } from './icons.js?v=748';
-import { townIcon } from './icons-town.js?v=748';
-import { landIcon } from './icons-land.js?v=748';
-import { iconHD } from './icons-hd.js?v=748';
-import { lifeIcon } from './icons-life.js?v=748';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=748';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=749';
+import { iconURL } from './icons.js?v=749';
+import { townIcon } from './icons-town.js?v=749';
+import { landIcon } from './icons-land.js?v=749';
+import { iconHD } from './icons-hd.js?v=749';
+import { lifeIcon } from './icons-life.js?v=749';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=749';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -282,7 +284,9 @@ const TIPS = {
   worm: 'Lombrices: viven en galerías bajo la tierra húmeda y de noche asoman a buscar hojas. Las comen topos, erizos, gallinas y ranas',
   isoca: 'Isocas: las larvas del bicho torito. Viven bajo tierra, comen raíces y de noche suben a comer pasto',
   nymph: 'Crías de libélula: viven bajo el agua dulce, comen larvas de mosca y una noche salen a volar',
-  maggot: 'Larvas de mosca: en una laguna comen algas y en tierra, la carne de los cadáveres; las que no se come nadie se hacen moscas',
+  mosquito: 'Mosquitos: de día descansan a la sombra y al atardecer salen. Las hembras pican y ponen los huevos en el agua quieta',
+  wriggler: 'Larvas de mosquito: cuelgan de la superficie del agua quieta y comen algas; se las comen los peces, los patos y las crías de libélula',
+  maggot: 'Larvas de mosca: comen carne, bosta o fruta podrida, y se hacen moscas; en el agua se ahogan',
   beetle: 'Escarabajos: huelen la carroña y vuelan hasta ahí a comerse las larvas y los huevos de mosca. De día se entierran, y si los asustan se hacen los muertos',
   butterfly: 'Mariposas: revolotean de flor en flor tomando néctar',
   hopper: 'Saltamontes: comen pasto y saltan si alguien se acerca. Las gallinas y las ranas se los comen',

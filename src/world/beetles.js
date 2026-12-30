@@ -8,7 +8,7 @@
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
 import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=748';
+import { hourOf } from '../core/calendar.js?v=749';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -16,7 +16,7 @@ import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 import { openNear } from './open-spot.js';
 import { coldTile } from './bug-cold.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { BODY } from './maggots.js';
+import { BODY, eachOrganic, keyOf, organicAt } from './rot.js';
 import { nearWater, dryBody } from './waterline.js';
 import { tallyMove } from '../ai/moving.js';
 
@@ -48,10 +48,12 @@ function smells(w, grid, tick) {
   const by = new Map(), list = [];
   for (const e of w.query('Carcass', 'Position')) {
     const c = w.get(e, 'Carcass'), p = w.get(e, 'Position');
-    if (c.meat > 0.05 && good(grid, p.x, p.y + BODY)) { const o = { e, x: p.x, y: p.y + BODY, meat: c.meat, n: 0, eggs: 0 }; by.set(e, o); list.push(o); }
+    if (c.meat > 0.05 && good(grid, p.x, p.y + BODY)) { const o = { e, x: p.x, y: p.y + BODY, meat: c.meat, n: 0, eggs: 0 }; by.set('c' + e, o); list.push(o); }
   }
-  for (const b of grid.bugs) if (preyLarva(b) && b.home?.t === 'carcass') { const o = by.get(b.home.e); if (o) o.n++; }
-  for (const g of grid.bugLife?.flyEggs ?? []) if (!g.done && g.home.t === 'carcass') { const o = by.get(g.home.e); if (o) o.eggs += g.n; }
+  eachOrganic(w, grid, 0, 0, 1e9, h => { if (h.t === 'carcass') return; const q = organicAt(w, grid, h); if (q && good(grid, q.x, q.y)) { const o = { x: q.x, y: q.y, meat: 0, n: 0, eggs: 0 }; by.set(keyOf(h), o); list.push(o); } });   // y la bosta o la fruta podrida: no la come, pero ahí hay larvas
+  for (const b of grid.bugs) if (preyLarva(b)) { const o = by.get(keyOf(b.home)); if (o) o.n++; }
+  for (const g of grid.bugLife?.flyEggs ?? []) if (!g.done) { const o = by.get(keyOf(g.home)); if (o) o.eggs += g.n; }
+  for (let k = list.length; k--;) if (!list[k].meat && !list[k].n && !list[k].eggs) list.splice(k, 1);
   grid.beetleNose = { at: tick, list };
   return list;
 }
@@ -122,7 +124,7 @@ function think(w, grid, rng, b, tick) {
     if (hunger > 0.35) {                                                 // sin larvas: una cría de los suyos, si están amontonados o no da más; si no, carne
       const kid2 = grid.bugs.find(o => o !== b && o.k === 'beetle' && o.young && o.s !== 'pupa' && !o.gone && (o.g ?? 0) < (kid ? (b.g ?? 0) - 0.15 : 0.7) && dist(o, b) < 0.8);
       if (kid2 && hunger > 0.6 && rng() < 0.4) { b.s = 'hunt'; b.prey = kid2; b.goal = null; b.t = 80; return; }
-      if (here) { go(b, 'walk', 'meat', here.x + (rng() - 0.5) * 0.4, here.y + (rng() - 0.5) * 0.1); return; }
+      if (here?.meat) { go(b, 'walk', 'meat', here.x + (rng() - 0.5) * 0.4, here.y + (rng() - 0.5) * 0.1); return; }
     }
     if (place && place !== here) {
       const d = Math.hypot(place.x - b.x, place.y - b.y), x = place.x + (rng() - 0.5) * 0.6, y = place.y + (rng() - 0.5) * 0.2;
@@ -156,12 +158,12 @@ function arrive(w, grid, rng, b, tick) {
     return lie(b, 'rest', 20);
   }
   if (g === 'eggs') {
-    const n = (grid.bugLife?.flyEggs ?? []).find(o => !o.done && o.home.t === 'carcass' && Math.hypot(o.x - b.x, o.y - b.y) < 1.2);
+    const n = (grid.bugLife?.flyEggs ?? []).find(o => !o.done && Math.hypot(o.x - b.x, o.y - b.y) < 1.2);
     if (n && walk(grid, b, n.x, n.y, 0.3) != null && Math.hypot(n.x - b.x, n.y - b.y) < 0.25) { n.n--; if (n.n <= 0) n.done = true; return chew(grid, b, 'huevos', tick); }
     return lie(b, 'rest', n ? 1 : 15);
   }
   if (g === 'meat') {
-    const p = smells(w, grid, tick).find(o => Math.hypot(o.x - b.x, o.y - b.y) < 0.7), c = p && w.get(p.e, 'Carcass');
+    const p = smells(w, grid, tick).find(o => Math.hypot(o.x - b.x, o.y - b.y) < 0.7), c = p?.meat ? w.get(p.e, 'Carcass') : null;
     if (c?.meat > 0.02) { c.meat = Math.max(0, c.meat - 0.003); return chew(grid, b, 'carne', tick); }
   }
   lie(b, 'rest', g === 'smell' || g === 'memory' ? 1 : 25);

@@ -4,6 +4,7 @@
 // A los chicos de la gente no los toca nadie. Una persona fuera de sí pega sin matar a sus vecinos, y ellos pueden sujetarla (ai/jobs/brawl-jobs.js).
 // Los grandes y la gente lo hacen con su tarea (ai/jobs/frenzy-jobs.js); acá está a quién elige cada uno y el cuerpo de los chicos y los insectos.
 // Cómo reaccionan los demás: ai/senses.js (le escapan), ai/temper.js (devuelven el golpe o defienden a la cría) y ai/stand.js (los vecinos y los guardias).
+import { gnat } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
@@ -11,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=748';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=749';
 import { standsUp, strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
@@ -34,7 +35,7 @@ export const GO = {
 };
 // Lo que duele el picotazo o la mordida de un insecto, y lo que pesa entre ellos.
 const STING = { bee: 1.2, spider: 0.9, ant: 0.3, torito: 0.3, beetle: 0.25, dragonfly: 0.2, nymph: 0.2 };
-const GRIT = { torito: 5, spider: 5, dragonfly: 4, beetle: 4, nymph: 3.5, bee: 3, ant: 3, termite: 2, hopper: 1.5, cricket: 1.5, fly: 1, caterpillar: 0.7, butterfly: 0.6, maggot: 0.4, worm: 0.5, isoca: 0.7 };
+const GRIT = { torito: 5, spider: 5, dragonfly: 4, beetle: 4, nymph: 3.5, bee: 3, ant: 3, termite: 2, hopper: 1.5, cricket: 1.5, fly: 1, mosquito: 0.8, wriggler: 0.3, caterpillar: 0.7, butterfly: 0.6, maggot: 0.4, worm: 0.5, isoca: 0.7 };
 const NAMES = { bee: 'abeja', spider: 'araña', ant: 'hormiga', torito: 'torito', beetle: 'escarabajo', dragonfly: 'libélula', nymph: 'libélula', termite: 'termita', hopper: 'saltamontes', cricket: 'grillo', fly: 'mosca', caterpillar: 'oruga', butterfly: 'mariposa' };
 const REACH = { kraken: 1.7, whale: 1.6, orca: 1.1, shark: 0.6 };                     // la mitad del cuerpo de los que no están en bodies-apart.js
 const DEEP = new Set(['kraken', 'pfish', 'shark', 'whale', 'orca', 'octopus', 'axolotl', 'tadpole', 'urchin', 'clam', 'nymph']);   // andan bajo el agua: desde afuera no se los alcanza
@@ -50,7 +51,7 @@ export const keyOf = x => (isE(x) ? x : x.e);
 export const halfX = (w, x) => (isE(x) ? halfOf(w, x) : REACH[x.k] != null ? REACH[x.k] * (x.sz ?? 1) : isBug(x) ? 0.05 : halfOf(w, x));
 const tile = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const wet = (grid, x, y) => wetAt(grid, tile(grid, x, y));
-export const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.wet && c.k === 'maggot' || (TUCKED.has(c.s) || c.k === 'fly' && c.s === 'float') && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
+export const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.k === 'wriggler' || c.wet && c.k === 'maggot' || (TUCKED.has(c.s) || gnat(c) && c.s === 'float') && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
 // ¿Puede volverse loco? Los que tienen con qué moverse; ni los chicos de la gente ni las crías que van con la madre.
 export const canRage = (w, o) => (o.e != null ? !(w.has(o.e, 'Person') && lifeStage(w, o.e) === 'young') : !!GO[o.c.k] && o.c.k !== 'krill' && !o.c.young);
 

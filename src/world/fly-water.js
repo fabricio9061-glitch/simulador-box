@@ -10,6 +10,7 @@
 // · A los demás insectos les pasa lo mismo, cada uno con su cuerpo (SOAKS). La abeja mojada usa las alas de remo y aguanta unos minutos; la
 //   mariposa, con las alas enormes pegadas, casi no avanza; el saltamontes y el grillo nadan a las patadas y el escarabajo flota en su caparazón.
 //   Quien sale se queda secándose un rato, sin poder volar ni saltar. Las hormigas y termitas (que van a pie) rodean el agua: dry-steps.js. Las arañas, en spiders.js.
+import { gnat } from './being.js';
 import { remember, dangerAt } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
 import { tileAt } from './anywhere.js';
@@ -22,6 +23,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 // gota le pegue de lleno en vuelo, y cuánto lo baja (los pesados casi ni la sienten); food: lo que llena al pez; lie: cómo queda mientras se seca
 export const SOAKS = {
   fly: { tires: 170, kick: 0.009, sees: 3, food: 0.05 },
+  mosquito: { tires: 200, kick: 0.007, sees: 3, food: 0.03 },
   bee: { tires: 280, kick: 0.012, sees: 5, hit: 0.05, drop: 0.25, food: 0.07 },
   butterfly: { tires: 190, kick: 0.006, sees: 4, hit: 0.08, drop: 0.3, food: 0.08, lie: 'sit' },
   dragonfly: { tires: 230, kick: 0.009, sees: 5, hit: 0.03, drop: 0.2, food: 0.12, lie: 'rest' },
@@ -79,7 +81,7 @@ export function rainHit(b, rng) {
 const apart = b => b.s === 'wing' || b.sw || b.s === 'in' || b.s === 'pupa' || b.s === 'under' || b.s === 'wait' || b.s === 'nest' || (b.k === 'dragonfly' && (b.s === 'dry' || !!b.mate || b.s === 'wheel'));
 // Cada tick, después de su paso: la lluvia lo baja si vuela sobre el agua, y si la toca, se moja. limp: rendido o duro de frío, ya no se sostiene.
 export function soak(grid, b, rain, rng, limp = false) {
-  const K = SOAKS[b.k]; if (!K || b.k === 'fly' || b.gone || b.s === 'float' || (!limp && b.z > 0.03 && !(rain && K.hit)) || !overWater(grid, b) || apart(b)) return false;
+  const K = SOAKS[b.k]; if (!K || gnat(b) || b.gone || b.s === 'float' || (!limp && b.z > 0.03 && !(rain && K.hit)) || !overWater(grid, b) || apart(b)) return false;
   if (rain && K.hit && b.z > 0.08 && rng() < K.hit) b.z = Math.max(0, b.z - K.drop * (0.5 + rng()));
   if (limp && b.z > 0) b.z = Math.max(0, b.z - 0.006);
   return fallIn(grid, b);
@@ -96,7 +98,7 @@ export function dries(grid, b, tick) {
 // Tocó el agua: se moja y queda pegada.
 export function fallIn(grid, b) {
   if (b.z > 0.03 || b.s === 'float' || !overWater(grid, b)) return false;
-  if (b.k !== 'fly') { b.out = 0; b.f = -1; b.prey = b.foe = null; b.load = 0; }
+  if (!gnat(b)) { b.out = 0; b.f = -1; b.prey = b.foe = null; b.load = 0; }
   if (b.k === 'ant') { b.sc = null; b.carry = b.grub = false; b.via = null; b.shoreAt = undefined; }
   if (b.k === 'termite') { b.carry = null; b.pellet = false; b.path = []; b.site = null; b.digging = false; b.shoreAt = undefined; }
   b.s = 'float'; b.z = 0; b.wt = 0; b.perch = b.bank = null; b.tired = false; b.L = grid.lakeId?.[tileAt(grid, b.x, b.y)] ?? -1;
@@ -109,7 +111,7 @@ export function floatStep(grid, b, tick, rng) {
   if (i >= 0 && !wetAt(grid, i)) {                                       // llegó a la orilla (o el agua bajó): se seca las alas y no se olvida
     remember(b, 'danger', b.x, b.y, tick, 0.8, 'agua');
     b.z = 0.02; b.wt = null; b.bank = null; const until = tick + 90 + Math.floor(rng() * 60);
-    if (b.k === 'fly') { b.s = 'rest'; b.dryAt = until; } else { b.s = K.lie ?? 'back'; b.drying = until; }
+    if (gnat(b)) { b.s = 'rest'; b.dryAt = until; } else { b.s = K.lie ?? 'back'; b.drying = until; }
     return;
   }
   b.L = grid.lakeId?.[i] ?? -1; b.z = 0;

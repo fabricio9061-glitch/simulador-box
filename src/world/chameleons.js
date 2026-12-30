@@ -13,15 +13,15 @@
 //   enroscada hace de ancla (Higham y Jayne 2004, biomechanics.ucr.edu; biorxiv 10.1101/2020.08.21.260596). Que bajen de cabeza lo elegimos nosotros.
 // Decisiones del juego: un mes son dos días (el año tiene 24). De cada puesta se siguen solo las pocas crías que pasan los primeros días.
 import { onesOf } from './kinds.js';
-import { being } from './being.js';
+import { being, gnat } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=748';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=749';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=748';
+import { YEAR, phaseOf } from '../core/calendar.js?v=749';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
@@ -42,8 +42,8 @@ import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 0.3 * YEAR, GROW = 0.375 * YEAR;   // REACH: hasta dónde llega la lengua
-const BITE = { fly: 0.14, cricket: 0.3, hopper: 0.28, caterpillar: 0.26, butterfly: 0.22, spider: 0.18, beetle: 0.22, dragonfly: 0.26, bee: 0.12, ant: 0.05, termite: 0.06 };
-const NAME = { fly: 'una mosca', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', spider: 'una araña', beetle: 'un escarabajo', dragonfly: 'una libélula', bee: 'una abeja', ant: 'una hormiga', termite: 'una termita' };
+const BITE = { mosquito: 0.08, fly: 0.14, cricket: 0.3, hopper: 0.28, caterpillar: 0.26, butterfly: 0.22, spider: 0.18, beetle: 0.22, dragonfly: 0.26, bee: 0.12, ant: 0.05, termite: 0.06 };
+const NAME = { mosquito: 'un mosquito', fly: 'una mosca', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', butterfly: 'una mariposa', spider: 'una araña', beetle: 'un escarabajo', dragonfly: 'una libélula', bee: 'una abeja', ant: 'una hormiga', termite: 'una termita' };
 
 export const newChameleon = (sex, x, y, rng, extra = {}) => (being({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra }));
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
@@ -153,14 +153,14 @@ function spy(grid, o) {
   return best;
 }
 function quarry(grid, o) {                                                // uno que ande por el suelo, a la vista
-  let best = null, bd = 5; for (const b of grid.bugs ?? []) if (BITE[b.k] >= 0.14 && b.k !== 'fly' && !b.gone && b.net == null && !(b.z > 0.3) && !(b.k === 'beetle' && b.s !== 'walk')) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd && free(grid, b.x, b.y)) { bd = d; best = b; } }
+  let best = null, bd = 5; for (const b of grid.bugs ?? []) if (BITE[b.k] >= 0.14 && !gnat(b) && !b.gone && b.net == null && !(b.z > 0.3) && !(b.k === 'beetle' && b.s !== 'walk')) { const d = Math.hypot(b.x - o.x, b.y - o.y); if (d < bd && free(grid, b.x, b.y)) { bd = d; best = b; } }
   return best;
 }
 function shoot(grid, rng, o, tick) {
   const b = o.prey, d = b && !b.gone ? Math.hypot(b.x - o.x, (b.y - (b.z ?? 0)) - (o.y - (o.z ?? 0))) : 9;
   if (d > REACH * 1.1) { o.prey = null; halt(o, 20); return; }
   o.s = 'tongue'; o.t = 9; o.lx = b.x; o.ly = b.y - (b.z ?? 0); o.face = b.x >= o.x ? 1 : -1; o.got = null;
-  if (rng() < (o.young ? 0.6 : 0.82) - (b.k === 'fly' || b.k === 'dragonfly' ? 0.12 : 0)) {
+  if (rng() < (o.young ? 0.6 : 0.82) - (gnat(b) || b.k === 'dragonfly' ? 0.12 : 0)) {
     const v = BITE[b.k] / (0.4 + 0.6 * (o.sz ?? 1)); die(b, 'camaleón'); o.got = b.k; o.ateAt = tick; o.meal = Math.min(0.5, v); o.ate = b.k; o.caught = (o.caught ?? 0) + 1; ate(o, b.k, true, BITE[b.k]); tallyMove(grid, 'camaleonLengua');
     if (o.mem) remember(o, 'food', Math.floor(o.x), Math.floor(o.y), tick, 0.4);
   } else { o.lost = b; tallyMove(grid, 'camaleonErra'); }

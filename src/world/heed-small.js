@@ -9,8 +9,8 @@
 // · el dragón va alto y da vueltas grandes sobre el lugar, y después vuelve a su guarida. Con una presa en las garras, primero la lleva.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=748';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=748';
+import { wetAt } from './otter-swim.js?v=749';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=749';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
@@ -21,7 +21,7 @@ const SEA = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'octopus', 'whale', 
 const CRAWL = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'torito', 'hopper', 'cricket']);   // insectos que van por el suelo
 const TURN = { whale: 0.035, orca: 0.05, shark: 0.07, caiman: 0.08, seal: 0.1 };   // cuánto puede doblar por paso el que es largo
 // Los que vuelan: [estado, casillas por tick, a qué altura].
-const WING = { camazotz: ['soar', 0.09, 2.4], duck: ['fly', 0.1, 1.2], bee: ['back', 0.1, 0.5], butterfly: ['fly', 0.05, 0.6], fly: ['buzz', 0.09, 0.5], dragonfly: ['fly', 0.1, 0.5], bat: ['out', 0.1, 1.2], swallow: ['fly', 0.12, 1.2] };
+const WING = { camazotz: ['soar', 0.09, 2.4], duck: ['fly', 0.1, 1.2], bee: ['back', 0.1, 0.5], butterfly: ['fly', 0.05, 0.6], fly: ['buzz', 0.09, 0.5], mosquito: ['buzz', 0.07, 0.5], dragonfly: ['fly', 0.1, 0.5], bat: ['out', 0.1, 1.2], swallow: ['fly', 0.12, 1.2] };
 Object.assign(WING, { owl: ['fly', 0.11, 1.6], eagle: ['climb', 0.13, 2], vulture: ['climb', 0.1, 2], heron: ['fly', 0.09, 1.5], parrot: ['fly', 0.1, 1.5], toucan: ['fly', 0.08, 1.4], dragon: ['soar', 0.1, 3.6] });   // (nada de GO acá arriba: los módulos se importan en círculo)
 const hasNest = c => c.young && c.k !== 'bee' && WING[c.k];                // el pichón todavía no vuela
 export const canGo = c => !!c && (WALK.has(c.k) || BOTH.has(c.k) || SEA.has(c.k) || CRAWL.has(c.k) || !!WING[c.k] && !hasNest(c)) && !c.sw && c.hold == null && !(c.mom && !c.mom.gone);   // la cría va con su madre, y el enjambre, con su reina

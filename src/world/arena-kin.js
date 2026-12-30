@@ -15,12 +15,12 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=748';
-import { RANGE } from './bow.js?v=748';
-import { thud } from '../ai/coloso.js?v=748';
-import { scorch } from '../ai/atomo.js?v=748';
-import { RACES } from '../data/races.js?v=748';
-import { hang, throwIt } from '../ai/amasijo.js?v=748';
+import { rise } from './powers.js?v=749';
+import { RANGE } from './bow.js?v=749';
+import { thud } from '../ai/coloso.js?v=749';
+import { scorch } from '../ai/atomo.js?v=749';
+import { RACES } from '../data/races.js?v=749';
+import { hang, throwIt } from '../ai/amasijo.js?v=749';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -397,7 +397,7 @@ Object.assign(KIN, {
 });
 function hold(ctx, f, t) { if (t.bug || t.max < 3) { later(t, ctx.tick + 4); t.limp = ctx.tick + 12; } }   // la agarran de una pata: casi no se puede mover
 // Quiénes quedan afuera, y por qué: no tienen con qué pegar o no se mueven del lugar.
-export const PEACEFUL = new Set(['coral', 'clam', 'urchin', 'krill', 'worm', 'maggot', 'butterfly', 'fly']);
+export const PEACEFUL = new Set(['coral', 'clam', 'urchin', 'krill', 'worm', 'maggot', 'wriggler', 'butterfly', 'fly', 'mosquito']);
 export const kinOf = f => KIN[f.unit] ?? null;
 export const tiny = f => !!f.bug;
 // Los de a saltos, el que tiene el caparazón cerrado o está patas para arriba: lo que se ve, después de moverse.

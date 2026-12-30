@@ -14,7 +14,7 @@
 //   comen es el polen que se pega en la tela.
 // Nadie les dice qué hacer: cada una pesa lo que siente (think) y lo deja en b.why.
 // Las telas están en grid.webs; su dueña, por número (b.sid y web.own), así se guardan con la partida.
-import { being } from './being.js';
+import { being, gnat } from './being.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -32,9 +32,9 @@ import { windAt } from './scent.js';
 import { SPECIES } from '../data/species.js';
 
 const WALK = 0.016, SILK = 0.028, NEAR = 3;                             // cuánto camina por tick en el suelo y por la seda; a cuánto quiere tener a otra
-const FOOD = { fly: 0.24, butterfly: 0.36, bee: 0.34, dragonfly: 0.45, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
-const STRONG = { fly: 0.0008, butterfly: 0.004, bee: 0.0022, dragonfly: 0.008, hopper: 0.007, cricket: 0.006, termite: 0.0004, ant: 0.0004, spider: 0.01 };   // por tick, que se suelte
-const SEEN = { fly: 0.85, butterfly: 0.55, bee: 0.4, dragonfly: 0.2, hopper: 0.8, cricket: 0.85, termite: 0.9, ant: 0.9, spider: 0.5 };   // que no vea los hilos y choque
+const FOOD = { mosquito: 0.14, fly: 0.24, butterfly: 0.36, bee: 0.34, dragonfly: 0.45, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
+const STRONG = { mosquito: 0.0004, fly: 0.0008, butterfly: 0.004, bee: 0.0022, dragonfly: 0.008, hopper: 0.007, cricket: 0.006, termite: 0.0004, ant: 0.0004, spider: 0.01 };   // por tick, que se suelte
+const SEEN = { mosquito: 0.85, fly: 0.85, butterfly: 0.55, bee: 0.4, dragonfly: 0.2, hopper: 0.8, cricket: 0.85, termite: 0.9, ant: 0.9, spider: 0.5 };   // que no vea los hilos y choque
 const DART = new Set(['fly', 'hunt', 'duel', 'court']);                    // la libélula, volando suelta (la pareja unida, no)
 const HOLLOW = new Set(['mouse', 'chicken', 'rabbit', 'snake', 'cobra', 'viper', 'boa']);   // pasan por abajo sin romperla
 const treeJitter = (x, y) => (hash(x, y, 77) - 0.5) * 5 / 16;             // el corrimiento del árbol al dibujarlo (insects.js)
@@ -81,7 +81,7 @@ export function siteAt(grid, x, y, old = false) {
   const s = L ? 1 : -1, P = L ?? R; if (!P[2]) return null;              // contra un solo árbol: del tronco, de la rama de arriba y de un pasto
   return { tx: x, ty: y, x: P[0] + s * 0.5, y: y + 0.98, z: 0.54, r: 0.36, at, ties: [[P[0], 0.82], [P[0], 0.18], [P[0] + s * 0.62, 1.08], [P[0] + s * 0.86, 0.02]] };
 }
-const flyer = b => (b.k === 'fly' && b.s !== 'rest') || b.k === 'butterfly' || b.k === 'bee';
+const flyer = b => (gnat(b) && b.s !== 'rest') || b.k === 'butterfly' || b.k === 'bee';
 // Los lugares que tiene cerca, del mejor al peor. Lo que cuenta: que ande algo volando, que haya flores, agua a mano, y que no haya otra pegada.
 function sites(grid, b, R, tick) {
   const X = Math.floor(b.x), Y = Math.floor(b.y), out = [], air = (grid.bugs ?? []).filter(o => !o.gone && !o.net && flyer(o) && Math.abs(o.x - b.x) < R + 4 && Math.abs(o.y - b.y) < R + 4);
@@ -149,7 +149,7 @@ export function webCatch(grid, rng, b, tick) {
   b.net = q.id; b.ns = b.s; b.y = q.y; b.netAt = tick; q.got = tick; q.tear = Math.min(1, q.tear + (b.k === 'hopper' ? 0.14 : 0.05)); q.shake = tick + 60;
   return true;
 }
-function free(b) { b.net = undefined; b.by = undefined; b.wrap = undefined; if (b.k === 'fly') { b.s = 'buzz'; b.t = 0; } else if (b.k === 'butterfly') { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + 2; b.ty = b.y + 1; b.f = -1; } else if (b.k === 'dragonfly') { b.s = 'fly'; b.t = 0; b.to = null; } else if (b.k === 'bee') b.s = 'back'; else if (b.k === 'spider') { b.s = 'rest'; b.z = 0; b.t = 20; } else if (b.k === 'hopper' || b.k === 'cricket') { b.s = 'sit'; b.z = 0; b.t = 30; } else b.s = b.ns ?? b.s; }
+function free(b) { b.net = undefined; b.by = undefined; b.wrap = undefined; if (gnat(b)) { b.s = 'buzz'; b.t = 0; } else if (b.k === 'butterfly') { b.s = 'fly'; b.alt = 0.9; b.tx = b.x + 2; b.ty = b.y + 1; b.f = -1; } else if (b.k === 'dragonfly') { b.s = 'fly'; b.t = 0; b.to = null; } else if (b.k === 'bee') b.s = 'back'; else if (b.k === 'spider') { b.s = 'rest'; b.z = 0; b.t = 20; } else if (b.k === 'hopper' || b.k === 'cricket') { b.s = 'sit'; b.z = 0; b.t = 30; } else b.s = b.ns ?? b.s; }
 export { free as unstick };
 function struggle(grid, rng, b, tick) {
   const q = (grid.webs ?? []).find(o => o.id === b.net && !o.gone);
@@ -283,7 +283,7 @@ export function spiderStep(w, grid, rng, b, tick, env) {
       if (!p) { b.s = 'hub'; b.px = q.x; b.pz = q.z; b.t = 20; return; }
       if (!step(b, p.x, q.y, p.z, v * 1.5)) return;
       if (p.k === 'bee' && mindOfC(b).bold < 0.35 && rng() < 0.6) { tally(grid, 'aranaSuelta'); free(p); q.tear = Math.min(1, q.tear + 0.1); b.s = 'hub'; b.px = q.x; b.pz = q.z; b.t = 60; return; }   // con ese aguijón, mejor cortarle los hilos
-      p.wrap = 1; b.at = p.e; b.s = 'wrap'; b.t = p.k === 'fly' || p.k === 'termite' || p.k === 'ant' ? 25 : 55; return; }
+      p.wrap = 1; b.at = p.e; b.s = 'wrap'; b.t = gnat(p) || p.k === 'termite' || p.k === 'ant' ? 25 : 55; return; }
     case 'wrap': { const p = stuckIn(grid, q).find(o => o.e === b.at); if (!p) { b.s = 'hub'; b.px = q.x; b.pz = q.z; b.t = 20; return; } if (--b.t <= 0) { pack(grid, q, b, p, tick); b.s = 'eat'; b.t = 80; } return; }
     case 'eat': {
       const p = q.prey[q.prey.length - 1]; if (!p) { b.s = 'hub'; b.px = q.x; b.pz = q.z; b.t = 10; return; }
@@ -501,7 +501,7 @@ export const packSpider = b => { const o = { z: r2(b.z ?? 0), st: ['ball', 'drif
 export const unpackSpider = b => ({ ...b, s: b.st ?? 'rest', st: undefined, px: undefined, pz: undefined, z: b.st === 'rest' ? 0 : b.z ?? 0 });
 
 // ---- en palabras ----
-const NAMES = { fly: ['mosca', 'moscas'], butterfly: ['mariposa', 'mariposas'], bee: ['abeja', 'abejas'], dragonfly: ['libélula', 'libélulas'], hopper: ['saltamontes', 'saltamontes'], cricket: ['grillo', 'grillos'], termite: ['termita', 'termitas'], ant: ['hormiga con alas', 'hormigas con alas'], spider: ['araña', 'arañas'] };
+const NAMES = { mosquito: ['mosquito', 'mosquitos'], fly: ['mosca', 'moscas'], butterfly: ['mariposa', 'mariposas'], bee: ['abeja', 'abejas'], dragonfly: ['libélula', 'libélulas'], hopper: ['saltamontes', 'saltamontes'], cricket: ['grillo', 'grillos'], termite: ['termita', 'termitas'], ant: ['hormiga con alas', 'hormigas con alas'], spider: ['araña', 'arañas'] };
 const count = l => { const n = {}; for (const p of l) n[p.k] = (n[p.k] ?? 0) + 1; return Object.entries(n).map(([k, v]) => `${v} ${NAMES[k]?.[v === 1 ? 0 : 1] ?? k}`).join(', '); };
 const doing = (b, q, tick) => {
   if (b.net != null) return '¡quedó pegada en la tela de otra!';

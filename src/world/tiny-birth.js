@@ -10,8 +10,8 @@ import { hash } from '../core/rng.js';
 // · Mosca: empuja la punta de su capullito marrón y sale caminando, pálida; espera a que se le estiren las alas.
 // · Pulpo, erizo y almeja: vivieron flotando con la corriente; bajan al fondo y se quedan. El cangrejito sale caminando del mar.
 // c.em: [cuándo empezó, cuándo se abre el huevo, cuándo está afuera, cuándo sigue con su vida] (y en el cangrejo, de dónde sale y a dónde va)
-const K = { tadpole: [70, 45, 280, 24], pfish: [70, 35, 220, 20], nymph: [40, 30, 70, 14], maggot: [30, 35, 40, 9], beetle: [50, 45, 130, 40], caterpillar: [40, 50, 200, 26],
-  hopper: [20, 45, 110, 17], cricket: [20, 45, 110, 19], butterfly: [0, 150, 480, 0], axolotl: [70, 45, 240, 22], octopus: [0, 280, 60, 0], urchin: [0, 300, 60, 0], clam: [0, 260, 60, 0], crab: [0, 190, 30, 0], fly: [10, 30, 50, 0] };
+const K = { tadpole: [70, 45, 280, 24], pfish: [70, 35, 220, 20], nymph: [40, 30, 70, 14], maggot: [30, 35, 40, 9], wriggler: [30, 35, 40, 9], beetle: [50, 45, 130, 40], caterpillar: [40, 50, 200, 26],
+  hopper: [20, 45, 110, 17], cricket: [20, 45, 110, 19], butterfly: [0, 150, 480, 0], axolotl: [70, 45, 240, 22], octopus: [0, 280, 60, 0], urchin: [0, 300, 60, 0], clam: [0, 260, 60, 0], crab: [0, 190, 30, 0], fly: [10, 30, 50, 0], mosquito: [10, 30, 50, 0] };
 export function hatchTiny(c, tick, k = 0) {
   const [a, b, d, gap] = K[c.k], t = tick + Math.floor(k * gap + hash(k * 5 + 3, Math.floor(c.x * 31) + Math.floor(c.y * 17), tick % 9973) * gap); c.em = [tick, t + a, t + a + b, t + a + b + d]; return c;
 }
@@ -44,6 +44,7 @@ export function tinyText(c, tick) {
   if (c.k === 'octopus' || c.k === 'urchin' || c.k === 'clam') return s === 'out' ? 'bajando al fondo: hasta hoy vivió flotando' : 'recién llegado al fondo';
   if (c.k === 'butterfly') return s === 'out' ? 'saliendo del capullo' : 'inflando las alas, que salieron arrugadas';
   if (c.k === 'hopper' || c.k === 'cricket') return s === 'in' ? 'saliendo del huevo, bajo la tierra' : s === 'out' ? 'subiendo por la tierra' : 'sacándose la primera piel';
+  if (c.k === 'mosquito') return s === 'rest' ? 'parado sobre su piel vacía, que flota: espera a que se le estiren las alas' : 'saliendo de la pupa';
   if (c.k === 'fly') return s === 'rest' ? 'recién salida: espera a que se le estiren las alas' : 'saliendo de su capullito';
   if (s === 'in') return 'todavía en el huevo: tiembla'; if (s === 'out') return 'saliendo del huevo';
   return c.k === 'tadpole' ? 'recién nacido: pegado a la gelatina, junta fuerza' : c.k === 'pfish' ? 'recién nacido: come de su bolsita de yema' : c.k === 'caterpillar' ? 'comiéndose la cáscara de su huevo' : 'recién salido del huevo';
