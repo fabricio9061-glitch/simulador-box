@@ -83,7 +83,7 @@ function choose(w, grid, c, tick) {
   for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > near || skip(e) || on.has(e) || w.has(e, 'Carcass') || !outside(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0) - (e === mine ? 20 : 0), 'grab', e, p]); }
   const hunt = hungry ? 45 : near;
   for (const o of grid.critters) { if (Math.abs(o.x - c.x) > hunt || Math.abs(o.y - c.y) > hunt || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > hunt || d > near && !FOOD[o.k]) continue; list.push([d + (small(o) ? 3 : 0) - (hungry && FOOD[o.k] ? 4 : 0) - (o.e === mine ? 20 : 0), 'grab', o.e, o]); }
-  if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); const p = { x: s.ax + 0.5, y: s.ay }, d = gap(p, c); if (d > far || skip(s.e) || s.st.hall || s.st.totem || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule) continue; list.push([d + 2, 'house', s.e, p]); } }
+  if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); const p = { x: s.ax + 0.5, y: s.ay }, d = gap(p, c); if (d > far || skip(s.e) || s.st.hall || s.st.totem || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule || s.st.hearth) continue; list.push([d + 2, 'house', s.e, p]); } }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, id, p] of list.slice(0, 24)) {
     if (k === 'house') { const s = spotFor(grid, c, p.x, p.y, 1.2, ARM), q = s ?? spotFor(grid, c, p.x, p.y, 3.5, HURL); if (q) return { k: s ? 'slam' : 'throw', id, to: q, x: p.x, y: p.y, t: 0 }; M.skip = { ...M.skip, [id]: tick + 900 }; continue; }

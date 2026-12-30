@@ -27,7 +27,7 @@ import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MORNING = TPD * 0.42, FAR = 150, SEEN = 95;                          // a qué hora lo piensa (poco después de las 10); hasta cuántas casillas marchan; desde dónde se ve el humo
-const PEACEFUL = new Set(['elf', 'alien']);                                // no empiezan una guerra ni van a atacar
+const PEACEFUL = new Set(['elf', 'alien', 'neander']);                                // no empiezan una guerra ni van a atacar
 const log = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); if (v.log.length > 40) v.log.shift(); };
 const at = (w, e) => w.get(e, 'Position'), townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
 export const attacks = v => !PEACEFUL.has(v?.race);

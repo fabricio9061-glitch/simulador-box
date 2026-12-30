@@ -81,7 +81,7 @@ export function mooseScores(ctx, e, o) {
   if (frostTile(grid, tileOf(p)[1] * grid.w + tileOf(p)[0])) o.Drink = 0;
   const [x, y] = tileOf(p), fine = n.hunger > 0.25 && (n.thirst ?? 1) > 0.25 && n.energy > 0.15 && !b.aware;
   if (n.hunger < 0.9 && !b.aware && (job === 'WaterPlants' || tick >= (M.plantsAt ?? 0) && !frostTile(grid, y * grid.w + x) && drinkableNear(grid, x, y))) o.WaterPlants = job === 'WaterPlants' ? 0.9 : 0.6;
-  if (fine && hotNow(grid, clock.hour) && !frostTile(grid, y * grid.w + x) && (job === 'Shade' || tick >= (M.shadeAt ?? 0))) o.Shade = job === 'Shade' ? 0.7 : 0.55;
+  if (fine && (hotNow(grid, clock.hour) || b.cal > 0.15) && !frostTile(grid, y * grid.w + x) && (job === 'Shade' || tick >= (M.shadeAt ?? 0))) o.Shade = job === 'Shade' ? 0.7 : 0.55;
   if (!adult || !fine) return;
   // La brama.
   if (phaseOf(tick) === 2) {
@@ -146,7 +146,7 @@ export const MOOSE_JOBS = {
       if (!job.ok) return 'FAIL';
       if (walking(ctx, e)) return 'RUNNING';
       if (!job.lie) { job.lie = true; count(ctx.grid, 'alceSombra'); }
-      job.label = 'Echado a la sombra: el calor lo cansa'; return ++job.t > 500 || !hotNow(ctx.grid, ctx.clock.hour) ? 'DONE' : 'RUNNING';
+      job.label = 'Echado a la sombra: el calor lo cansa'; return ++job.t > 500 || !hotNow(ctx.grid, ctx.clock.hour) && !(ctx.w.get(e, 'Brain').cal > 0.04) ? 'DONE' : 'RUNNING';
     },
     end(ctx, e) { memoOf(ctx.w.get(e, 'Brain')).shadeAt = ctx.tick + 250; },
   },

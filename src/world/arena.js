@@ -64,6 +64,7 @@ export const PEOPLE = [
   { id: 'bow', label: 'Arquero', many: 'arqueros', sex: 'M', arrows: 24 },
   // Las otras razas, cada una con lo suyo (arena-kin.js).
   { id: 'orc', label: 'Orco', many: 'orcos', race: 'orc' },
+  { id: 'neander', label: 'Neandertal', many: 'neandertales', race: 'neander', arms: 'spear' },
   { id: 'dwarf', label: 'Enano', many: 'enanos', race: 'dwarf', axe: true },
   { id: 'elf', label: 'Elfo', many: 'elfos', race: 'elf', arrows: 30 },
   { id: 'alien', label: 'Alien', many: 'aliens', race: 'alien' },
@@ -81,7 +82,7 @@ export const MUTANTS = ['coloso', 'atomo', 'kraken', 'sobek', 'aracne', 'lobizon
 // arm: cómo se cuenta el golpe · act: el gesto · every: cada cuánto pega · wide: a cuántos alcanza · smash: el escudo casi no lo frena · bolt, load: la ballesta pega más fuerte que el arco, pero tarda en cargarse (un arquero tira de 6 a 12 flechas por minuto; un ballestero, 2 o 3)
 const ARMS = { club: { arm: 'club', act: 'club', every: 25 }, spear: { arm: 'thrust', act: 'thrust', every: 19 }, maul: { arm: 'chop', act: 'maul', every: 24, smash: true }, crossbow: { arm: 'fists', bolt: 1.9, load: 34 }, blades: { arm: 'chop', act: 'blades', every: 11 }, glaive: { arm: 'sweep', act: 'glaive', every: 21, wide: 3 } };
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
-const NOT_HERE = new Set(['human', 'alien', 'dwarf', 'orc', 'elf']);                                       // la gente va aparte (PEOPLE)
+const NOT_HERE = new Set(['human', 'alien', 'dwarf', 'orc', 'elf', 'neander']);                                       // la gente va aparte (PEOPLE)
 export const canFight = t => t.cat === 'life' && !NOT_HERE.has(t.id) && (t.spawn ? !!SPECIES[t.spawn] : !!(KIN[t.bug] || DEFENSE[t.bug] && BODY[t.bug]));
 // Lo que corre cada criatura chica en una pelea, en casillas por tick (una persona: 0,09). Las demás especies lo traen en SPECIES.
 const RUN = { camazotz: 0.11, dragon: 0.08, polar: 0.11, jaguar: 0.15, caiman: 0.065, monkey: 0.11, anteater: 0.06, seal: 0.03, penguin: 0.035, crab: 0.045, scorpion: 0.045, hedgehog: 0.035, sloth: 0.01, chameleon: 0.01, lizard: 0.07, tortoise: 0.008 };

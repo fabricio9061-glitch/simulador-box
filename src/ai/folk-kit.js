@@ -62,7 +62,7 @@ export const feeding = K => ({
   });
 
 // Qué era, dicho en una ficha.
-const KIN = { dwarf: ['un enano', 'una enana', 'una cría de enano'], orc: ['un orco', 'una orca', 'una cría de orco'], elf: ['un elfo', 'una elfa', 'una cría de elfo'], alien: ['un alien', 'una alien', 'una cría de alien'] };
+const KIN = { neander: ['un neandertal', 'una neandertal', 'una cría de neandertal'], dwarf: ['un enano', 'una enana', 'una cría de enano'], orc: ['un orco', 'una orca', 'una cría de orco'], elf: ['un elfo', 'una elfa', 'una cría de elfo'], alien: ['un alien', 'una alien', 'una cría de alien'] };
 export const kinWord = W => (W?.race && KIN[W.race] ? KIN[W.race][W.young ? 2 : W.fem ? 1 : 0] : W?.young ? W.fem ? 'una nena' : 'un nene' : W?.fem ? 'una mujer' : 'un hombre');
 export const wasText = b => { const W = b.mutant?.who; return W ? `Era ${W.name}, ${kinWord(W)} del pueblo` : 'Era una persona'; };
 

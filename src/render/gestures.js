@@ -277,6 +277,7 @@ function folkMove(way, H, u, pre, end, gap, tall, opts) {
   if (way === 'haul') { const p = Math.sin(u * 0.45); return { ...rest, lean: 3, crouch: 1, hx: 1, hy: Math.round(0.5 + p * 0.5), far: [H.arm * 0.35, 2.2], near: [H.arm * 0.6, 3.6 + p * 0.5] }; }   // echado adelante, con la soga agarrada contra el pecho
   if (way === 'tug') { const p = Math.sin(u * 0.4), a = H.arm; return { ...rest, step: p > 0 ? -1 : 0, lean: -3, crouch: 1, hx: Math.round(-0.5 - p * 0.5), far: [mix(a * 0.4, a, 0.5 + p / 2), 2.4], near: [mix(a * 0.4, a, 0.5 - p / 2), 3] }; }   // echado atrás: una mano trae la soga y la otra va a buscar más
   const A = H.arm, wind = u < -1.5 ? ease((u + pre) / Math.max(0.5, pre - 1.5)) : 0, go = u < -1.5 ? 0 : u < 0 ? ease((u + 1.5) / 1.5) : u < end * 0.5 ? 1 : 1 - ease((u - end * 0.5) / (end * 0.5));
+  if (opts?.arm && (way === 'clinch' || way === 'caught')) return armedHold(way, H, u, wind, go, end, gap, tall, opts, rest);
   if (way === 'clinch') {                                                   // una mano lo tiene de la ropa; la otra se arma atrás y pega, una vez a la cara y otra a la panza
     const at = handsAt(H, tall, 0.7), step = clamp(gap - A * 0.95, 0, H.leg * 0.8), hit = handsAt(H, tall, hash(Math.round(opts?.n ?? 0)) < 0.6 ? 0.86 : 0.5), s = Math.sin((opts?.t ?? 0) * 0.55) * 0.6, far = [Math.min(A * 1.3, gap - step + 2.5) - Math.max(0, s), at.y + s * 0.5], cock = [mix(-A * 0.15, -A * 0.6, wind), mix(0.5, -0.8, wind)];
     return { ...rest, step: Math.round(step + go), lean: Math.round(0.6 - 1.4 * wind + 2 * go), crouch: Math.round(at.crouch), hx: Math.round(go - wind * 0.6), far, near: [mix(cock[0], Math.min(A * 1.2, gap - step + 1), go), mix(cock[1], hit.y, go)] };
@@ -284,7 +285,7 @@ function folkMove(way, H, u, pre, end, gap, tall, opts) {
   if (way === 'caught') {                                                   // sujetado: tira para atrás con las piernas y le agarra la muñeca al otro; con la otra mano empuja o le pega. De espaldas: la ropa lo frena y él tira para adelante
     const s = Math.sin((opts?.t ?? 0) * 0.55), tug = Math.max(0, s), f = opts?.front ?? 1, hit = handsAt(H, tall, 0.8);
     if (f < 0) return { ...rest, step: Math.round(1 + tug), lean: Math.round(1 + tug * 1.6), crouch: 1, hx: 1, far: [A * 0.85, -1 + s], near: [A * 0.6, 1 - s] };
-    return { ...rest, step: Math.round(-1 - tug * 1.4), lean: Math.round(1 - tug * 2 + go * 1.4), crouch: Math.round(1 + tug), hx: Math.round(-1 - tug + go), far: [Math.min(A * 0.9, gap * 0.5 + 1), -0.6], near: opts?.back || go > 0.05 || wind > 0.05 ? [mix(-A * 0.3 * wind, Math.min(A * 1.15, gap + 2), go), mix(0.5, hit.y, go)] : [Math.min(A * 0.8, gap * 0.45), 1.4 - s * 0.6] };
+    return { ...rest, step: Math.round(-1 - tug * 1.4), lean: Math.round(1 - tug * 2 + go * 1.4), crouch: Math.round(1 + tug), hx: Math.round(-1 - tug + go), far: [Math.min(A * 0.9, gap * 0.5 + 1), -0.6], near: opts?.back || go > 0.05 || wind > 0.05 ? [mix(-A * 0.3 * wind, Math.min(A * 1.15, gap + 2), go), mix(0.5, hit.y, go)] : opts?.blade ? [Math.min(A * 0.95, gap * 0.55 + 1), 2 - s * 0.8] : [Math.min(A * 0.8, gap * 0.45), 1.4 - s * 0.6] };
   }
   if (way === 'kick') {                                                     // levanta la rodilla, se tira apenas para atrás y estira la pierna: al bajito, a ras del suelo
     const y = H.leg - clamp(tall * 0.5, 1.5, H.leg * 1.05), len = H.leg * 1.15, x = Math.sqrt(Math.max(1, len * len - y * y)), step = clamp(gap - x - 1.5, 0, H.leg * 0.9), r = u < -1.5 ? 0 : go;
@@ -295,6 +296,18 @@ function folkMove(way, H, u, pre, end, gap, tall, opts) {
   const pull = way === 'grab' && u > 0 ? Math.max(0, shake) * 1.6 : 0, reach = r => [mix(A * 0.45, far, r) - pull, mix(2, at.y, r)], [x, y] = reach(go);
   o.far = [x, y - (way === 'grab' ? 1.5 * go : 0) + shake]; o.near = [x * 0.96, y + 1.6 - shake];   // las dos manos: juntas para empujar, una más arriba que la otra para agarrar
   return o;
+}
+// Sujetar, o que lo sujeten, con un arma en la mano (v715). La mano de atrás hace lo de siempre: lo tiene de la ropa, o le agarra la muñeca al que lo sujeta. La de adelante pega: las hojas y la
+// lanza se clavan de cerca, con el codo atrás, o la hoja cae de arriba; lo pesado (hacha, garrote, martillo) solo cae de arriba. → además: arm (qué lleva), aim (el ángulo) y tip (hasta dónde se ve la hoja: lo que entra, no se ve).
+const BLADE = { knife: 5, sword: 12, blades: 11, spear: 12, glaive: 18, axe: 11, club: 15, maul: 12, crossbow: 11 }, HEAVY = new Set(['axe', 'club', 'maul']);
+function armedHold(way, H, u, wind, go, end, gap, tall, opts, rest) {
+  const A = H.arm, held = way === 'caught', L = BLADE[opts.arm] ?? 8, r = hash(Math.round(opts.n ?? 0)), chop = HEAVY.has(opts.arm) || !['spear', 'glaive', 'crossbow'].includes(opts.arm) && r > 0.55, s = Math.sin((opts.t ?? 0) * 0.55), tug = Math.max(0, s), away = held && (opts.front ?? 1) < 0;
+  const at = handsAt(H, tall, 0.7), step = held ? Math.round((away ? 1 : -1) - tug * 1.4) : Math.round(clamp(gap - A, 0, H.leg) + go * 0.6), d = Math.max(2, gap - step), aimAt = handsAt(H, tall, chop ? 0.8 : r < 0.3 ? 0.62 : 0.46);
+  const idle = { p: [A * 0.2, A * 0.5], a: opts.arm === 'spear' || opts.arm === 'glaive' ? -1.15 : -0.6 }, cock = chop ? { p: [-A * 0.15, -A * 0.85], a: -2.1 } : { p: [-A * 0.6, clamp(aimAt.y, -A * 0.2, A * 0.55)], a: 0 };
+  const blow = chop ? { p: [clamp(d - L * 0.6, A * 0.4, A * 0.95), clamp(aimAt.y - 2, -A * 0.6, A * 0.5)], a: 0.45 } : { p: [clamp(d - L + 3, A * 0.25, A * 1.1), clamp(aimAt.y, -A * 0.5, A * 0.55)], a: 0.05 };
+  const from = u >= 0 ? idle : go > 0 || wind > 0 ? cock : idle, k = u < -1.5 ? wind : go, a = u < -1.5 ? idle : from, b = u < -1.5 ? cock : blow, near = [mix(a.p[0], b.p[0], k), mix(a.p[1], b.p[1], k)], aim = mix(a.a, b.a, k);
+  const far = !held ? [Math.min(A * 1.1, d + 2) - tug * 0.6, at.y + s * 0.3] : away ? [A * 0.85, -1 + s] : [Math.min(A * 0.9, gap * 0.5 + 1), -0.6];
+  return { ...rest, step, lean: Math.round(held ? (away ? 1 + tug * 1.6 : 1 - tug * 2 + go * 1.4) : 0.4 - 1.2 * wind + 1.6 * go), crouch: Math.round(held ? 1 + tug : at.crouch), hx: Math.round(held && !away ? go - 1 - tug : go - wind * 0.6), far, near, arm: opts.arm, aim, tip: away || !go ? 99 : Math.max(2, (d + 3 - near[0]) / Math.max(0.3, Math.cos(aim))) };
 }
 // Con qué golpe va una persona a manos limpias: la piña de siempre, el empujón o agarrarlo.
 // Con la gente pesa cómo es cada uno: el corajudo pega y agarra; el nervioso empuja, para sacárselo de encima, o patea sin arrimarse.

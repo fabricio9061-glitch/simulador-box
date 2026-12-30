@@ -7,6 +7,7 @@ import { packIcon, riseIcon } from '../render/race-start.js?v=717';
 import { townPic } from '../render/race-town.js?v=717';
 import { alienIcon } from '../render/alien-camp.js?v=717';
 import { elfIcon } from '../render/elf-grove.js?v=717';
+import { neanderIcon } from '../render/neander-camp.js?v=717';
 import { orcIcon } from '../render/orc-camp.js?v=717';
 import { dwarfIcon } from '../render/dwarf-camp.js?v=717';
 import { iglooArt, cacheArt } from '../render/ice-camp.js?v=717';
@@ -47,6 +48,7 @@ const ART = {
   elfTower: () => townPic('elf', 'lookout'), elfGuard: () => townPic('elf', 'guard'), elfShop: () => townPic('elf', 'shop'), elfMarket: () => townPic('elf', 'market'), elfBridge: () => bridgePic('elf'),
   alienTower: () => townPic('alien', 'lookout'), alienGuard: () => townPic('alien', 'guard'), alienShop: () => townPic('alien', 'shop'), alienMarket: () => townPic('alien', 'market'), alienBridge: () => bridgePic('alien'),
   elfHome: () => elfIcon('home'), elfHalf: () => elfIcon('half'), elfHeart: () => elfIcon('heart'), elfHerbs: () => elfIcon('herbs'), elfGlade: () => elfIcon('glade'), elfHigh: () => elfIcon('bighome'), elfSpring: () => elfIcon('spring'), elfCanopy: () => elfIcon('grove1'), elfSacred: () => elfIcon('sacred'),
+  pack_neander: () => packIcon('neander'), start_neander: () => riseIcon('neander'), neaHearth: () => neanderIcon('hearth'), neaShelter: () => neanderIcon('shelter'), neaHalf: () => neanderIcon('half'),
   pack_human: () => packIcon('human'), pack_orc: () => packIcon('orc'), pack_dwarf: () => packIcon('dwarf'), pack_elf: () => packIcon('elf'), pack_alien: () => packIcon('alien'),
   start_orc: () => riseIcon('orc'), start_dwarf: () => riseIcon('dwarf'), start_elf: () => riseIcon('elf'), start_alien: () => riseIcon('alien'),
   orcBig: () => orcIcon('bigtent'), orcSmoker: () => orcIcon('smoker'), orcHall: () => orcIcon('horde1'), orcWheels: () => orcIcon('horde2'), orcCity: () => orcIcon('horde'),

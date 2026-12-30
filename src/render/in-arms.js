@@ -5,10 +5,10 @@
 import { R } from './rig-kit.js?v=717';
 
 export function heldBody({ pal, styleOf, face, taper, hand, armTo }) {
-  const legsOf = o => (o.look?.race === 'dwarf' ? 4 : o.look?.race === 'orc' || o.look?.race === 'elf' ? 7 : 6);
+  const legsOf = o => (o.look?.race === 'dwarf' ? 4 : o.look?.race === 'neander' ? 5 : o.look?.race === 'orc' || o.look?.race === 'elf' ? 7 : 6);
   // near: de costado se lo ve más corto. x: dónde empieza la cabeza; y: la fila más baja del cuerpo. Devuelve dónde van las manos del que lo lleva.
   function lay(H, x, y, near = 0) {
-    const P = pal(H.look, H), st = styleOf(H), kid = H.young, S = P.shirt, F = H.sex === 'F', t0 = x + (kid ? 7 : 8), tl = kid ? 5 : near ? 5 : 7, th = kid ? 4 : 5 + (H.look?.race === 'orc' || H.look?.race === 'dwarf' ? 1 : 0), L = kid ? 4 : legsOf(H) - near, top = y - th + 1, l0 = t0 + tl;
+    const P = pal(H.look, H), st = styleOf(H), kid = H.young, S = P.shirt, F = H.sex === 'F', t0 = x + (kid ? 7 : 8), tl = kid ? 5 : near ? 5 : 7, th = kid ? 4 : 5 + (H.look?.race === 'orc' || H.look?.race === 'dwarf' || H.look?.race === 'neander' ? 1 : 0), L = kid ? 4 : legsOf(H) - near, top = y - th + 1, l0 = t0 + tl;
     if (F && st.hair !== 'bun' && H.look?.race !== 'alien') { R(x - 1, y - 1, 3, 5, P.hair[2]); R(x, y + 1, 3, 4, P.hair[1]); R(x - 1, y, 1, 3, P.hair[3]); }   // el pelo, que cuelga
     for (const far of [1, 0]) {                                            // el muslo sube hasta la rodilla y la pierna cuelga
       const kx = l0 + L * 0.72 + far, ky = y - L * 0.62 - far, ax = kx + 1.6 - far * 0.4, ay = ky + L * 0.95;

@@ -54,6 +54,7 @@ const ART = {
   cerdoli: () => [[beast('cerdoli'), 27, 34], [beast('cerdoli', 'F', true), 21, 41]], ballenita: () => [[portrait('whale'), 23, 37, 0, 1]], duelo: () => [[portrait('jaguar'), 21, 31], [portrait('caiman'), 26, 41, 1, 1]],
   anio: () => [[half(treeFrame('oak', 'green0', 1)), 24, 39]], cinco: () => [[half(treeFrame('oak', 'orange', 0)), 15, 36], [half(treeFrame('oak', 'green0', 2)), 33, 36], [half(treeFrame('pine', 'pine', 0)), 24, 41]],
   todas: () => [[portrait('owl'), 13, 31], [portrait('duck'), 35, 33, 1], [beast('fox'), 22, 41]],
+  reloj: () => [[humanFrame({ color: '#a37c54', hair: '#6e3a20', skin: '#e0ac86', race: 'neander' }, 'M', { seed: 0.05 }), 24, 40]],
   orc: () => [[humanFrame({ color: '#8a4636', hair: '#2e2620', skin: '#8a9a5e', race: 'orc' }, 'M', { seed: 0.05 }), 24, 40]],
   elf: () => [[humanFrame({ color: '#5f8a4a', hair: '#e2c878', skin: '#f0d3b8', race: 'elf' }, 'F', { seed: 0.05 }), 24, 40]],
   dwarf: () => [[humanFrame({ color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }, 'M', { seed: 0.05 }), 24, 40]],

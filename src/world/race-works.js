@@ -11,12 +11,14 @@ import { noOverlap } from './no-overlap.js';
 import { stepAside, strip } from './raise-works.js?v=717';
 import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=717';
 import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=717';
+import { COST as NEEDS, HALF as NEA_HALF, costOf as neaCost, tiePart as neaPart, workOf as neaWork } from './neander-folk.js?v=717';
 import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=717';
 import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=717';
 
 // at: dónde guarda el pueblo la obra en curso; open: la obra en curso; site: cómo empieza una; last: la deja a un paso de terminar; part: ese paso;
 // ready: si ya tienen con qué empezarla (si no, primero siguen con lo suyo).
 const FOLK = {
+  neander: { at: 'workAt', open: neaWork, site: of => ({ kind: 'work', of, name: NEA_HALF[of], folk: 'neander', parts: 0, got: {} }), last: st => { st.parts = neaCost(st.of) - 1; st.got = { ...NEEDS[st.of] }; }, part: neaPart, ready: (w, v, of) => countOf(storeOf(w, v), 'hide') >= NEEDS[of].hide },
   dwarf: { at: 'workAt', open: stoneWork, site: of => ({ kind: 'work', of, name: STONE_HALF[of], folk: 'dwarf', parts: 0, have: 0 }), last: st => { st.parts = STONES[st.of] - 1; st.have = STONES[st.of]; }, part: layStone, ready: () => true },
   orc: { at: 'workAt', open: tieWork, site: of => ({ kind: 'work', of, name: TIE_HALF[of], folk: 'orc', parts: 0, got: {} }), last: st => { st.parts = costOf(st.of) - 1; st.got = { ...TIES[st.of] }; }, part: tiePart, ready: (w, v, of) => !v.move && countOf(storeOf(w, v), 'hide') >= Math.min(3, TIES[of].hide ?? 0) },
   elf: { at: 'workAt', open: sproutOf, site: of => ({ kind: 'work', of, name: YOUNG[of], folk: 'elf', g: 0, wet: 0, knots: 0 }), last: st => { st.seed ??= 'walnut'; st.knots = knotsOf(st.of) - 1; st.g = 1; }, part: knot, ready: (w, v) => !!seedIn(storeOf(w, v)) },

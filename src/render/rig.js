@@ -110,6 +110,8 @@ const OWN = {
   WaterPlants: (sp, j) => j.up ? 'idle' : 'drink',
   EatSnow: () => 'graze',
   Shade: (sp, j, mv) => mv ? null : 'lie',
+  CoolOff: (sp, j, mv) => mv ? null : j.how === 'water' ? (sp === 'bear' || sp === 'wolf' ? 'lie' : 'drink') : 'lie',   // (ai/comfort.js)
+  GetWarm: (sp, j, mv) => mv ? null : 'lie',
   StandGround: (sp, j) => j.kick > 14 ? 'butt' : 'snarl',
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)

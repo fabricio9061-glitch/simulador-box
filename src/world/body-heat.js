@@ -7,10 +7,17 @@
 // De los de verdad: el alce gasta de más desde los 14 °C en verano y desde los -5 °C en invierno, y jadea desde los 20 y los 0; sale al claro a comer cuando
 // refresca y vuelve a lo fresco cuando sube el calor, aunque ahí coma menos (Renecker y Hudson; McCann; Wattles y otros 2018). El perezoso
 // casi no puede darse calor: su cuerpo sigue al aire (Cliffe y otros 2018). Los demás rangos los ajustamos nosotros para que cada uno esté bien en su bioma.
+// Desde la v717 lo sienten todos, y cada cuerpo a su manera (ins, los grados de abrigo que lleva encima): la grasa y la lana abrigan, y en un día de
+// calor pesan; la cría se enfría antes. Una oveja con toda la lana aguanta casi 30 grados más de frío que una recién esquilada (National Academies,
+// «Effect of Environment on Nutrient Requirements»). Lo que hace cada uno para estar mejor (sombra, agua, sol, apiñarse) lo decide él: ai/comfort.js.
+// Al que se queda sin reservas en un lugar que su cuerpo no aguanta, el frío lo hiela; al que además está seco, el calor lo voltea (harm).
+// Los que no hacen calor propio pero viven en el agua o en lo húmedo (WATERY: ranas, peces, pulpos, cangrejos...) tienen el cuerpo como el agua o el aire.
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
 import { B, FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hourOf } from '../core/calendar.js?v=717';
+import { die } from './critter-mind.js';
+import { lifeStage } from '../entities/spawn.js';
 
 // ---- el lugar ----
 // [grados de todo el día, cuánto sube a la tarde y baja a la madrugada]. El desierto, sin nubes ni plantas, es el que más cambia.
@@ -41,8 +48,15 @@ export function airAt(grid, i, hour) {
 export function degreesAt(grid, x, y, hour) {
   const X = Math.floor(x), Y = Math.floor(y); if (!grid.inside(X, Y)) return 18;
   const i = Y * grid.w + X, t = airAt(grid, i, hour), shade = hour > 7 && hour < 19 && (grid.tree?.[i] || grid.tree?.[i + grid.w] || grid.bush?.[i]);
-  return shade ? t - Math.max(0, Math.min(5, (t - 10) * 0.25)) : t;
+  return shade ? t - shadeCut(t) : t;
 }
+
+// Los grados del agua: cambia mucho menos que el aire. Un lago no pasa de 27 y el mar helado queda apenas bajo cero.
+export function waterAt(grid, i, hour) {
+  const A = air(grid), sun = Math.cos((hour - 15) / 12 * Math.PI);
+  return clamp(A.mean[i] + A.swing[i] * 0.25 * sun + (grid.hot || grid.sun ? 1 : 0), grid.lakes?.[grid.lakeId?.[i]]?.sea ? -1.8 : 1, 27);
+}
+const shadeCut = t => Math.max(0, Math.min(5, (t - 10) * 0.25));
 
 // ---- el cuerpo ----
 // Entre qué grados está a gusto cada especie. Una especie nueva de sangre caliente va acá.
@@ -50,15 +64,26 @@ const EASE = {
   lion: [9, 37], coloso: [2, 36], bigfoot: [-25, 27], gorilla: [10, 34], moose: [-40, 8], wolf: [-35, 25], fox: [-30, 28], rabbit: [-25, 30], bear: [-20, 25], deer: [-15, 27], mouse: [2, 34], cow: [-5, 31], sheep: [-12, 27], goat: [-10, 30], chicken: [6, 33],
   pig: [3, 30], boar: [-5, 30], cerdoli: [-2, 30], otter: [-5, 31], aardvark: [9, 34], meerkat: [10, 38], ratel: [5, 38], elephant: [10, 35],
   monkey: [12, 33], jaguar: [10, 33], sloth: [19, 33], parrot: [13, 34], toucan: [13, 34], anteater: [11, 34], hedgehog: [10, 36], mole: [-16, 26], owl: [-10, 32], eagle: [-15, 32], heron: [2, 34],
+  vulture: [0, 42], swallow: [4, 37], bat: [3, 36], duck: [-12, 32], penguin: [-40, 20], seal: [-40, 21], polar: [-45, 14], seaotter: [-15, 26], whale: [-5, 28], orca: [-5, 27], dog: [-12, 31], cat: [0, 37],
+  engendro: [-14, 34], encono: [-14, 34], socavon: [-14, 34], lobizon: [-30, 31], camazotz: [2, 37], dragon: [-60, 90],
+  frog: [4, 31], tadpole: [3, 30], axolotl: [2, 25], pfish: [-3, 29], shark: [7, 30], octopus: [6, 28], crab: [2, 37], scorpion: [8, 46], urchin: [-3, 28], clam: [-3, 28],
 };
+// Los que no hacen calor propio: el cuerpo les queda como el agua o el aire de donde están.
+const WATERY = new Set(['frog', 'tadpole', 'axolotl', 'pfish', 'shark', 'octopus', 'crab', 'scorpion', 'urchin', 'clam', 'kraken', 'krill', 'coral']);
+const SWIMS = new Set(['otter', 'seaotter', 'duck', 'penguin', 'seal', 'polar', 'whale', 'orca']);   // hechos para el agua: mojarse no les saca calor
+// Los grados que tiene por dentro cuando está bien (el ganado, el perro, el gato, el conejo y la gallina, del manual Merck de veterinaria; los demás, aproximados).
+const INNER = { cow: 38.5, sheep: 39.1, goat: 39.1, pig: 39.2, boar: 39, cerdoli: 39.1, chicken: 41.8, rabbit: 39.4, dog: 38.4, cat: 38.6, bear: 37.5, elephant: 36.2, mouse: 37, gorilla: 36.8, coloso: 36.8, monkey: 37.5, sloth: 33, anteater: 33, aardvark: 35, hedgehog: 35,
+  otter: 38, seal: 37, polar: 37, whale: 36.5, orca: 37, bat: 36.5, owl: 40, eagle: 41, vulture: 39.5, heron: 40.5, swallow: 41, duck: 41.5, parrot: 41, toucan: 40.5, dragon: 60, engendro: 37, encono: 37, bigfoot: 37 };
 const SPAN = 14, USED = 5, SNOWY = 8;                                    // a cuántos grados de más está del todo mal; cuánto se acostumbra; cuánto corre el rango del que se crió en la nieve
 const SNOW_BORN = new Set(['wolf', 'fox', 'rabbit']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
-export const warmBlooded = id => id in EASE;
+export const feelsHeat = id => id in EASE;                                // los que tienen o.cal
+export const warmBlooded = id => id in EASE && !WATERY.has(id);
 export function easeOf(id, o = null) {
   const E = EASE[id]; if (!E) return null;
   const k = (o?.hab ?? 0) - (o?.likes === B.frost && SNOW_BORN.has(id) ? SNOWY : 0);
-  return [E[0] + k, E[1] + k];
+  const ins = o?.ins ?? 0;                                                // lo que lleva encima: abriga del todo y, con calor, pesa algo menos de la mitad
+  return [E[0] + k - ins, E[1] + k - ins * 0.4];
 }
 // Lo que le harían esos grados: 0 a gusto, hacia -1 frío, hacia 1 calor.
 export function strainOf(id, deg, o = null) {
@@ -76,27 +101,73 @@ export const suits = (id, bio, o = null) => !EASE[id] || Math.abs(strainOf(id, m
 export const feltOf = o => o?.cal ?? 0;
 
 const EVERY = 40;
-function feelStep(grid, id, o, x, y, hour, tau, den, big) {
-  const out = degreesAt(grid, x, y, hour), deg = den ? clamp(out, 12, 24) * 0.7 + out * 0.3 : out;   // bajo tierra casi no se nota el tiempo de afuera
+// El abrigo de su cuerpo, en grados: la grasa, la lana y la edad (a la cría le falta).
+const insOf = (fat, wool, young) => Math.round(((fat == null ? 0 : (fat - 0.35) * 8) + (wool == null ? 0 : (Math.min(1, wool) - 0.5) * 16) - (young ? 4 : 0)) * 10) / 10;
+// Lo que le cambia lo que está haciendo (ai/comfort.js): apiñarse, echarse al sol, la sombra, el agua, el barro. deg: los grados de afuera.
+function busyDeg(b, deg, E, tick) {
+  const j = b.job, ty = j?.type;
+  if (ty === 'GetWarm' && j.on || ty === 'Sleep' && j.huddle && b.asleep) return deg < E[0] ? Math.min(E[0], deg + (ty === 'Sleep' || j.how === 'huddle' ? 7 : j.how === 'sun' ? 6 : 3)) : deg;
+  if (deg > E[0] + 4) {
+    if (ty === 'CoolOff' && j.on) return j.how === 'water' ? deg - 7 : deg - shadeCut(deg) - 1;
+    if (ty === 'TrunkBath' || (b.mudUntil ?? 0) > tick) return deg - 6;
+    if ((b.soak ?? 0) > tick) return deg - 4;                             // todavía mojado: al secarse, refresca
+  }
+  return deg;
+}
+const HARSH = 0.78;
+function feelStep(grid, id, o, x, y, hour, tau, den, big, tick, wet, body) {
+  const X = Math.floor(x), Y = Math.floor(y), inside = grid.inside(X, Y), E = easeOf(id, o);
+  let deg = wet && inside ? waterAt(grid, Y * grid.w + X, hour) : degreesAt(grid, x, y, hour);
+  if (den) deg = clamp(deg, 12, 24) * 0.7 + deg * 0.3;                   // bajo tierra casi no se nota el tiempo de afuera
+  else if (wet) { if (deg < 20 && !WATERY.has(id) && !SWIMS.has(id)) deg -= 5; }   // el agua se lleva el calor mucho más rápido que el aire
+  else if (big) { deg = busyDeg(o, deg, E, tick); if (body.run) deg += 3; }
+  else if (o.cozy?.on) deg = o.cozy.how === 'sun' ? Math.min(E[0], deg + 6) : o.cozy.how === 'water' ? deg - 7 : deg - shadeCut(deg) - 1;
+  const ins = body.ins || undefined; if (o.ins !== ins) o.ins = ins;
   o.cal = r3((o.cal ?? 0) + (strainOf(id, deg, o) - (o.cal ?? 0)) * Math.min(1, EVERY / tau));
   if (Math.abs(o.cal) < 0.004) o.cal = 0;
-  const E = EASE[id], want = deg > E[1] ? Math.min(USED, deg - E[1]) : deg < E[0] ? Math.max(-USED, deg - E[0]) : 0;   // se acostumbra de a poco, o se desacostumbra
-  o.hab = Math.abs((o.hab ?? 0) + (want - (o.hab ?? 0)) * EVERY / (5 * TICKS_PER_DAY)) < 1e-4 ? 0 : Math.round(((o.hab ?? 0) + (want - (o.hab ?? 0)) * EVERY / (5 * TICKS_PER_DAY)) * 1e4) / 1e4;
+  const B0 = EASE[id], want = deg > B0[1] ? Math.min(USED, deg - B0[1]) : deg < B0[0] ? Math.max(-USED, deg - B0[0]) : 0;   // se acostumbra de a poco, o se desacostumbra
+  const hab = (o.hab ?? 0) + (want - (o.hab ?? 0)) * EVERY / (5 * TICKS_PER_DAY);
+  o.hab = Math.abs(hab) < 1e-4 ? 0 : Math.round(hab * 1e4) / 1e4;
+  if (WATERY.has(id)) return 0;
+  const hot = Math.max(0, o.cal) * EVERY / TICKS_PER_DAY;
   if (big) {                                                             // con calor transpira y jadea: más sed y más cansancio. El frío le gasta la grasa (animal-life.js)
-    const hot = Math.max(0, o.cal) * EVERY / TICKS_PER_DAY; if (!hot) return;
-    big.thirst = Math.max(0, (big.thirst ?? 1) - hot * 0.25); big.energy = Math.max(0, big.energy - hot * 0.25);
-  } else if (o.cal > 0 && o.vw != null) o.vw = Math.max(0, o.vw - o.cal * EVERY / TICKS_PER_DAY * 0.25);
+    if (hot) { big.thirst = Math.max(0, (big.thirst ?? 1) - hot * 0.25); big.energy = Math.max(0, big.energy - hot * 0.25); }
+  } else {
+    if (hot && o.vw != null) o.vw = Math.max(0, o.vw - hot * 0.25);
+    if (o.cal < -0.1 && o.vf != null) o.vf = Math.max(0, o.vf + o.cal * EVERY / TICKS_PER_DAY * 0.3);   // tiritar gasta: le da más hambre
+  }
+  // Mientras tiene reservas, aguanta. Sin nada que quemar se hiela; seco, no puede ni jadear. En un día y medio, más o menos.
+  const spent = big ? (big.fat ?? 0) < 0.05 && big.hunger < 0.5 : (o.vf ?? 1) < 0.35, parched = (big ? big.thirst ?? 1 : o.vw ?? 1) < 0.25;
+  return o.cal < -HARSH && spent ? -1 : o.cal > HARSH && parched ? 1 : 0;
 }
+const HARM = EVERY / (1.5 * TICKS_PER_DAY), count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
+const AT_HOME = new Set(['under', 'den', 'sleep', 'home', 'nest', 'pup', 'hole']), DIGS = new Set(['mole', 'hedgehog', 'scorpion', 'bat', 'crab']);
 // sizeOf(id): la vida que tiene su especie; cuanto más grande el cuerpo, más tarda en calentarse y en enfriarse.
 export function bodyHeatSystem(w, grid, tick, sizeOf) {
   if (tick % EVERY !== 7) return;
-  const hour = hourOf(tick);
+  const hour = hourOf(tick), body = { ins: 0, run: false };
   for (const e of w.query('Species', 'Brain', 'Needs', 'Position')) {
     const id = w.get(e, 'Species').id; if (!EASE[id] || w.has(e, 'Carcass')) continue;
-    const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
-    feelStep(grid, id, b, p.x, p.y, hour, 160 + 1.5 * (sizeOf(id) ?? 40), b.inDen || b.inside || w.get(e, 'Livestock')?.penned, w.get(e, 'Needs'));
+    const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), n = w.get(e, 'Needs'), m = w.get(e, 'Mover'), ls = w.get(e, 'Livestock');
+    if (b.mad?.z) { b.cal = 0; continue; }                               // un zombie no siente nada
+    body.ins = insOf(n.fat ?? 0.35, id === 'sheep' ? ls?.wool ?? 0.5 : null, lifeStage(w, e) === 'young'); body.run = !!m?.run && m.path.length > 0;
+    const hurt = feelStep(grid, id, b, p.x, p.y, hour, 160 + 1.5 * (sizeOf(id) ?? 40), b.inDen || b.inside || ls?.penned, n, tick, !!m?.swim, body);
+    if (!hurt) continue;
+    const h = w.get(e, 'Health'); if (!h || h.hp <= 0) continue;
+    h.hp -= h.max * HARM; h.cause = hurt < 0 ? 'frío' : 'calor';
+    if (h.hp <= 0) count(grid, `${hurt < 0 ? 'helado' : 'golpeDeCalor'}_${id}`);
   }
-  for (const o of grid.critters ?? []) if (EASE[o.k] && !o.gone && !o.away) feelStep(grid, o.k, o, o.x, o.y, hour, 220, ['under', 'den', 'sleep', 'home', 'nest'].includes(o.s) && (o.k === 'mole' || o.k === 'hedgehog'), null);
+  body.run = false;
+  for (const o of grid.critters ?? []) {
+    if (!EASE[o.k] || o.gone || o.away || o.aloft || o.egg) continue;
+    if (o.mad?.z) { o.cal = 0; continue; }
+    const wet = inWater(grid, o);
+    body.ins = o.young && !WATERY.has(o.k) ? insOf(null, null, true) : 0;
+    const hurt = feelStep(grid, o.k, o, o.x, o.y, hour, 220, DIGS.has(o.k) && AT_HOME.has(o.s), null, tick, wet, body);
+    if (!hurt || o.vh == null) continue;
+    o.vh = Math.max(0, o.vh - HARM - 0.008);                              // (lo que la salud sube sola en ese rato, más el daño)
+    if (o.vh <= 0) { count(grid, `${hurt < 0 ? 'helado' : 'golpeDeCalor'}_${o.k}`); die(o, hurt < 0 ? 'frío' : 'calor'); }
+  }
 }
 
 // ---- la mente ----
@@ -111,8 +182,26 @@ export function longing(o, m, food) {
 export const pullHome = o => Math.min(1, 0.55 + 0.6 * Math.abs(feltOf(o)));
 
 // ---- en palabras ----
+// El cuadro «Calor» de la ficha, igual para todos: cuántos grados tiene su cuerpo y qué le parecen. La barra: la mitad es estar a gusto, vacía es helarse y llena, ahogarse de calor.
+export const TILE_COLD = '#7ab0ff', TILE_OK = '#8fd45f', TILE_HOT = '#f28a5a';
+// Los insectos, el krill y los corales: su cuerpo está como el lugar. numb: entumecido (bug-cold.js).
+const inWater = (grid, o) => { const i = Math.floor(o.y) * grid.w + Math.floor(o.x); return !!grid.lakeWet?.[i] && !((o.z ?? 0) > 0.2); };
+export function placeDeg(grid, o, hour) { const x = Math.floor(o.x), y = Math.floor(o.y); return !grid.inside(x, y) ? 18 : inWater(grid, o) ? waterAt(grid, y * grid.w + x, hour) : degreesAt(grid, o.x, o.y, hour); }
+export function heatCell(grid, id, o, at, hour, ga) {
+  const c = feltOf(o), E = easeOf(id, o), out = placeDeg(grid, { x: at.x, y: at.y, z: o.z, k: id }, hour), own = !WATERY.has(id), body = own && E ? (INNER[id] ?? 38) + (c < 0 ? c * 8 : c * 3.5) : out;
+  const word = c > 0.6 ? 'Mucho calor' : c > 0.1 ? 'Con calor' : c < -0.6 ? ga('Helado', 'Helada') : c < -0.1 ? 'Con frío' : 'A gusto', w = Math.abs(c) > 0.2;
+  return { k: 'warm', icon: 'warm', label: 'Calor', v: 0.5 + clamp(c, -1, 1) / 2, color: c > 0.1 ? TILE_HOT : c < -0.1 ? TILE_COLD : TILE_OK, num: deg(body), word, warn: w,
+    means: `${own ? `el calor de su cuerpo. Lo hace ${ga('él mismo', 'ella misma')} y normal son ${deg(INNER[id] ?? 38)}.` : 'el calor de su cuerpo. No lo hace por su cuenta: queda como el agua o el aire.'} Acá hay ${deg(out)}${E ? `; está a gusto entre ${deg(E[0])} y ${deg(E[1])}` : ''}.${insText(id, o)}` };
+}
+const insText = (id, o) => { const k = o?.ins ?? 0; return k > 1.5 ? (id === 'sheep' ? ' La lana y la grasa le dan más abrigo.' : ' La grasa que juntó le da más abrigo.') : k < -1.5 ? (id === 'sheep' ? ' Con poca lana se enfría antes.' : ' Con tan poco abrigo se enfría antes.') : ''; };
+const b6 = o => !['krill', 'coral', 'turtle', 'maggot'].includes(o.k);
+export function bugCell(grid, o, hour, ga, numb = 0.25) {
+  const t = placeDeg(grid, o, hour), c = o.cold ?? 0, cold = c >= numb ? 1 : c > 0.01 ? 0.6 : 0, hot = !cold && t > 38;
+  return { k: 'warm', icon: 'warm', label: 'Calor', v: cold ? 0.4 - 0.4 * Math.min(1, c / numb) : clamp((t + 5) / 45, 0.42, 1), color: cold ? TILE_COLD : hot ? TILE_HOT : TILE_OK, num: deg(t), word: cold === 1 ? ga('Entumecido', 'Entumecida') : cold ? 'Con frío' : hot ? 'Con calor' : 'A gusto', warn: !!cold,
+    means: `el calor de su cuerpo. No lo hace por su cuenta: queda como ${inWater(grid, o) ? 'el agua' : 'el lugar'} donde está.${b6(o) ? ' En la nieve se entumece y, si no sale, se muere.' : ''}` };
+}
 export const heatTagOf = o => { const c = feltOf(o); return c > 0.6 ? ['Con mucho calor', 'red'] : c > 0.25 ? ['Con calor', 'gold'] : c < -0.6 ? ['Con mucho frío', 'blue'] : c < -0.25 ? ['Con frío', 'blue'] : null; };
-const deg = v => `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))}°`;
+function deg(v) { return `${v < 0 ? '−' : ''}${Math.abs(Math.round(v))}°`; }
 export const degText = deg;
 export function easeText(grid, id, o, x, y, hour) {
   const E = easeOf(id, o); if (!E) return '';

@@ -37,6 +37,7 @@ export const TOOLS = [
   { id: 'zombie', label: 'Zombie', color: '#6f9a4a', cat: 'god', god: 'zombie' },
   { id: 'mutagen', label: 'Mutágeno', color: '#c04a9a', cat: 'god', god: 'mutagen' },
   { id: 'antidote', label: 'Antídoto', color: '#48b8cc', cat: 'god', god: 'antidote' },
+  { id: 'rewind', label: 'Reloj', color: '#c79a4a', cat: 'god', god: 'rewind' },
   { id: 'immune', label: 'Inmunidad', color: '#5fb8a8', cat: 'god', god: 'immune' },
   { id: 'dynamite', label: 'Dinamita', color: '#c0483a', cat: 'god', god: 'dynamite' },
   { id: 'bomb', label: 'Bomba', color: '#4a5266', cat: 'god', god: 'bomb' },
@@ -180,7 +181,7 @@ const PACKS = {
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
-  god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
+  god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
 export const CATS = [
   { id: 'terrain', label: 'Terreno', brush: true },
@@ -199,6 +200,7 @@ import { townIcon } from './icons-town.js?v=717';
 import { landIcon } from './icons-land.js?v=717';
 import { iconHD } from './icons-hd.js?v=717';
 import { lifeIcon } from './icons-life.js?v=717';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=717';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -220,6 +222,7 @@ const TIPS = {
   zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. El Antídoto lo cura',
   mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila o a una lagartija y se convierte en un gigante; el de la lagartija echa un aliento atómico. También mutan el pulpo, el cocodrilo, la araña, el lobo y el murciélago. Les cambia también la cabeza: atacan a todos, hasta a su familia, y destruyen lo que se cruzan. Después buscan un lugar para ellos solos. A los que no pueden mutar los enferma: se retuercen y quedan débiles unos días. Los fuertes se salvan, con una marca para siempre; los débiles pueden morir. El Antídoto lo arregla todo',
   antidote: 'Tocá a un mutante y se achica hasta volver a ser lo que era. Tocá a uno enfermo por el Mutágeno y se cura en el momento. Tocá a un infectado o a un zombie y se cura: vuelve a ser quien era, con sus recuerdos, y queda inmune',
+  rewind: 'Mueve el tiempo de uno solo. Tocá a una persona y va para atrás; tocá a un mono y va para adelante: los dos terminan siendo neandertales, con otro cuerpo y otra cabeza. Viven en grupo alrededor de un fuego. Tocalo de nuevo y vuelve a ser quien era',
   immune: 'Tocá a uno y el virus zombie no le hace nada: ni se contagia ni se convierte. Igual lo pueden morder, lastimar y matar. Tocalo de nuevo para sacársela',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
@@ -330,9 +333,9 @@ for (const q of RACE_WORKS) TIPS[q.id] = q.tip;
 for (const n of NATURE) TIPS[n.id] = n.tip;
 // Con el dedo, cómo se usan los que no son «tocá el mapa».
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
-const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${art(t, icons)}" alt=""><span>${t.label}</span></button>`;
+const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${(t.cat === 'life' && sceneOf(t.id)) || art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
@@ -356,7 +359,7 @@ const packsOf = (cat, list, draw) => {
 // La velocidad va arriba, junto al reloj (ui.speedEl).
 // ui = { onPick(tool), icons, brushValue(), onBrush(v), speeds, speed, onSpeed(s), viewButtons, speedEl, infoEl, sideEl }
 export function buildPanel(el, ui) {
-  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', named = false, down = false;   // named: las fichas con su nombre; down: el menú entero bajado, solo queda la manija
+  let tab = null, tool = TOOLS[0], speed = ui.speed, lastSpeed = speed || 1, role = 'all', query = '', named = false, down = false, scenes = false;   // named: las fichas con su nombre; down: el menú entero bajado, solo queda la manija
   const $ = s => el.querySelector(s);
   el.innerHTML = `<div class="dock" role="tablist"></div><div class="base"><button class="grab"><i></i></button><div class="drawer" id="drawer" hidden></div></div>`;
   let hidden = [];
@@ -391,7 +394,7 @@ export function buildPanel(el, ui) {
     const brush = (open === 'terrain' && !(tool.nature && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
     if (key !== sideKey) {
       sideKey = key;
-      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
+      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${(tool.cat === 'life' && sceneOf(tool.id)) || art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
       syncBrush();
     }
     side.hidden = !side.firstChild;
@@ -444,7 +447,7 @@ export function buildPanel(el, ui) {
     d.innerHTML = `<div class="ends"><button class="shut" data-shut aria-label="Cerrar el menú" title="Cerrar el menú"><img src="${iconURL('back')}" alt=""></button><button class="names" data-tall title="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}" aria-label="${id === 'life' ? 'Ver los nombres y buscar' : 'Ver los nombres'}"><img src="${iconURL('names')}" alt=""></button></div>${top}${strip(html, id === 'life' ? ' beings' : '')}${id === 'life' ? '<p class="empty" hidden>No hay ninguna especie con ese nombre</p>' : ''}`;
     d.hidden = false; setTall(named);
     ui.onOpen?.();
-    if (id === 'life') fillLife(); else sync();
+    if (id === 'life') { fillLife(); if (!scenes) { scenes = true; makeScenes(TOOLS.filter(t => t.cat === 'life').map(t => [t.id, art(t, ui.icons)])).then(() => { sideKey = ''; if (tab === 'life') { const x = $('.tiles').scrollLeft; fillLife(); $('.tiles').scrollLeft = x; } else sync(); }); } } else sync();
     const row = d.querySelector('.tiles'), on = row.querySelector('[data-t][aria-pressed=true]');
     if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;   // que se vea la que tenías elegida
     row.addEventListener('scroll', syncStrip); syncStrip();

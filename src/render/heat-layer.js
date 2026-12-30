@@ -35,7 +35,7 @@ export function drawHeatBadge(ctx, here, right, y) {
   const a = degText(COLD), b = degText(HOT), bar = 76, hh = 26;
   ctx.save(); ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
   const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width, w = 24 + wa + wb + bar + 14, x = Math.round(right - w), my = y + hh / 2;
-  ctx.fillStyle = 'rgba(20,29,24,0.92)'; ctx.beginPath(); ctx.roundRect(x, y, w, hh, 13); ctx.fill();
+  ctx.fillStyle = 'rgba(42,27,17,0.95)'; ctx.beginPath(); ctx.roundRect(x, y, w, hh, 13); ctx.fill();
   ctx.strokeStyle = 'rgba(214,232,196,0.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, w - 1, hh - 1, 13); ctx.stroke();
   const bx = x + 12 + wa + 7, g = ctx.createLinearGradient(bx, 0, bx + bar, 0);
   for (const [t, c] of STOPS) g.addColorStop((t - COLD) / (HOT - COLD), `rgb(${c})`);
@@ -44,7 +44,7 @@ export function drawHeatBadge(ctx, here, right, y) {
   if (here != null) {                                                    // una marca en la regla y, abajo, cuántos grados hay ahí
     const px = bx + Math.max(0, Math.min(1, (here - COLD) / (HOT - COLD))) * bar, text = tr(`Acá: ${degText(here)}`), tw = ctx.measureText(text).width + 24;
     ctx.fillRect(Math.round(px) - 1, my - 7, 2, 14);
-    ctx.fillStyle = 'rgba(20,29,24,0.92)'; ctx.beginPath(); ctx.roundRect(right - tw, y + hh + 6, tw, hh, 13); ctx.fill();
+    ctx.fillStyle = 'rgba(42,27,17,0.95)'; ctx.beginPath(); ctx.roundRect(right - tw, y + hh + 6, tw, hh, 13); ctx.fill();
     ctx.fillStyle = '#eef3e4'; ctx.fillText(text, right - tw + 12, y + hh + 6 + hh / 2 + 0.5);
   }
   ctx.restore();

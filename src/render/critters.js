@@ -2,6 +2,7 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
+import { warmBlooded } from '../world/body-heat.js?v=717';
 import { fitOf, writheAt } from './writhe.js?v=717';
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
@@ -316,9 +317,12 @@ const ROUND = new Set(['kraken', 'octopus', 'axolotl', 'whale', 'orca', 'shark',
 function feverish(c, timeMs) {
   const s = c.vt?.ill, sick = (s?.k === 'peste' || s?.k === 'mutageno') && s.sev > 0.2 ? Math.min(1, s.sev) : 0, t = timeMs / 1000, q = (c.ph ?? 0) * 7;
   sear.shake = sick && Math.sin(t * 0.9 + q) > -0.4 ? Math.sign(Math.sin(t * 40)) * (0.25 + sick * 0.3) : 0;
+  const cv = c.cal ?? 0; if (!sick && !c.tox && !c.mad?.z && warmBlooded(c.k)) {   // con mucho frío tiembla de a ratos; con mucho calor baja la cabeza
+    if (cv < -0.35 && Math.sin(t * 0.8 + q) > -0.2) sear.shake = Math.sign(Math.sin(t * 40)) * (0.2 + 0.25 * -cv);
+  }
   const k = c.tox ? fitOf(c, (GRID?.tickNow ?? 0) + (GRID?.tickAlpha ?? 0)) : null; sear.fit = k == null || ROUND.has(c.k) ? null : writheAt(k, t, c.ph ?? 0); if (k != null) { sear.shake = ROUND.has(c.k) ? Math.sin(t * 27) * 1.4 : 0; sear.droop = 0; return; }   // le dio un ataque (writhe.js)
   if (c.mad?.z) { sear.shake = Math.sin(t * 2.3 + q) * 0.5; sear.droop = !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.11 : 0; return; }   // zombie: la cabeza caída, y se bambolea
-  sear.droop = sick && !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.05 + sick * 0.1 : 0;
+  sear.droop = cv > 0.35 && warmBlooded(c.k) && !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.06 : sick && !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.05 + sick * 0.1 : 0;
 }
 // Los que ya muerden con su propio cuerpo (el jaguar, el oso polar y el dragón), los que se dibujan desde arriba en su lugar del agua, y lo largo del envión de cada uno.
 const BODILY = new Set(['camazotz', 'jaguar', 'polar', 'dragon']), TOPS = new Set(['shark', 'whale', 'orca']);

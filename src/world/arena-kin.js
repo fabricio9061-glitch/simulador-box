@@ -315,6 +315,7 @@ export const KIN = {
   // ---- las otras razas ---- (la vida, sobre 100 de una persona)
   alien: { life: RACES.alien.life, hit: 4, act: hum },
   orc: { life: RACES.orc.life, hit: 13, run: 0.95, bold: 0.28, on(ctx, f, t, dmg, T) { if (t.max < 260 && t.a < 0.62 && roll(ctx, 0.3) && toss(ctx, f, t, 0.2, 0.1, T)) { T.strike(ctx, f, t, 5, 0); if (roll(ctx, 0.3)) floatText(T.at(ctx.w, f).x, T.at(ctx.w, f).y - 1, '¡Grraaa!'); } } },   // como en su círculo de lucha: lo agarra y lo tira
+  neander: { life: RACES.neander.life, hit: 12, run: 0.88, bold: 0.18, steady: 0.4 },   // corto de piernas, pero agarra y clava de cerca
   elf: { life: RACES.elf.life, hit: 6, aim: 0.95, run: 1.22, act: kite, guard: (ctx, f, by, dmg, far) => (roll(ctx, far ? 0.15 : 0.3) ? 0 : dmg) },   // esquiva
   dwarf: { life: RACES.dwarf.life, hit: 21, run: 0.8, bold: 0.2, steady: 0.3, guard: (ctx, f, by, dmg) => dmg * 0.7 },   // bajo y macizo: no se lo voltea fácil
   // Sus guerreros se suman abajo (ARMED), con lo de su raza y el arma encima.

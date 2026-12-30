@@ -46,6 +46,7 @@ export function raceArms({ ramp, armTo, hand, shaft, swingAt }) {
   };
   return {
     has: a => a in act, act,
+    wield(kind, x, y, a) { if (kind === 'blades') blade(x, y, a); else if (kind === 'crossbow') cross(x, y, a, 0, false); else if (kind === 'glaive') glaive(x, y, a, 9, 9); else (kind === 'maul' ? maul : club)(x, y, a); },   // en una sola mano, forcejeando
     hold(kind, P, B, shX, shY, sw = 0) {
       const x = shX + 4 + sw * 0.5, y = shY + 5;
       if (kind === 'blades') { armTo(P, B, shX, shY + 1, x + 1, y - 1, -1); blade(x + 1, y - 1, -0.5, 1); blade(x, y + 1, -0.2); armTo(P, B, shX, shY + 1, x, y + 1); return; }

@@ -87,6 +87,7 @@ import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
 import { bugMenu } from '../data/bug-menu.js?v=717';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
+import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=717';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { floodSystem, swallowRoe, dropRoe } from './fish-cross.js';
@@ -345,6 +346,8 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (c.em && c.k !== 'pfish' && c.k !== 'tadpole' && tinyStep(c, tick)) continue;   // los más chicos (tiny-birth.js)
     if (c.tend && tendStep(grid, rng, c, tick)) continue;                 // mirando nacer a los suyos
     if (drinkStep(grid, rng, c, tick, env)) continue;                  // yendo a tomar agua (o tomando)
+    if (cozyStep(grid, c, tick, env)) continue;                         // con calor o con frío: va a la sombra, al agua o al sol (ai/comfort.js)
+    if (torpid(c, tick)) continue;                                      // helada, se mueve a la mitad
     if (bodyPause(c, tick)) continue;                                   // dudando, duro de miedo u olfateando: no avanza
     if (c.k === 'duck') duckStep(grid, rng, c, tick, env);
     else if (c.k === 'frog') frogStep(grid, rng, c, tick, env);
@@ -1980,6 +1983,7 @@ export function critterInfo(grid, best) {
 function infoText(grid, best) {
   const dt = drinkText(best);
   if (dt) return `<strong>${DRINK_NAME[best.k] ?? 'Animal'}</strong>${dt} · Todos los animales toman agua: cuando tienen sed van hasta un lago o un río; si no encuentran, se mueren de sed`;
+  const cz = cozyDoing(best); if (cz) return `<strong>${DRINK_NAME[best.k] ?? 'Animal'}</strong>${cz}`;
   if (best.k === 'stranded') {
     if (best.what === 'whale') {
       if (best.bones) return `<strong>Huesos de ballena</strong>Lo que quedó de una ballena muerta · La columna, las costillas y el cráneo enorme (la cabeza es casi un tercio de la ballena). Con el tiempo la arena y el mar los deshacen`;

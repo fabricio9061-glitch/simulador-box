@@ -40,6 +40,8 @@ import { cap, points, head, row, rows, split, chips, facts, pole, nerves, gene, 
 import { alienTownSystem, domesOf, firstSights, GROW as ALIEN_GROW, orderText as alienOrder, alienLights, lampText, PARTS as MELTS, PLANTS as DOME_PLANTS, WATER_MAX, ripeIn } from './world/alien-folk.js?v=717';
 import { RACES, isAlien, isDwarf, isElf, isOrc } from './data/races.js?v=717';
 import { GROW as SPROUTS, HERBS, SPRING, growAt, orderText as elfOrder, elfLights, elfTownSystem, treeLives, wantsHands } from './world/elf-folk.js?v=717';
+import { rewind, rewindSystem } from './world/rewind.js?v=717';
+import { costOf as neaParts, neanderLights, neanderTownSystem } from './world/neander-folk.js?v=717';
 import { chiefOf, costOf as orcParts, GROW as ORC_GROW, honor, orcLights, orcTownSystem, orderText as orcOrder, SMOKE_ROOM } from './world/orc-folk.js?v=717';
 import { COST as STONES, dwarfLights, jobAt, GROW, orderText, dwarfTownSystem, FINE, leftIn, LOGS, LOG_MAX, openGrudges, PIECES, ripeCaps } from './world/dwarf-folk.js?v=717';
 import { headSec, stageSec, loreSec, mindSec, followText } from './ui/race-card.js?v=717';
@@ -137,7 +139,7 @@ import { lilyInfo } from './world/lilies.js';
 import { brainWants, critterWants, feelings } from './ai/wants.js';
 import { thoughtE, thoughtP, thoughtC, planText, mapText, driftText } from './ai/inner.js';
 import { vitalsSystem, vitalsOf } from './world/vitals.js';
-import { bodyHeatSystem, heatTagOf, warmBlooded, degreesAt } from './world/body-heat.js?v=717';
+import { bodyHeatSystem, heatTagOf, feelsHeat, degreesAt, heatCell, bugCell } from './world/body-heat.js?v=717';
 import { CORAL_MEANS, coralSelf, coralTiles } from './world/corals.js?v=717';
 import { HEAT_MEANS, coldBlooded, coldBloodSystem, freezing, heatTag, heatTile } from './world/cold-blood.js?v=717';
 import { foodIn } from './ai/jobs/villager-jobs.js';
@@ -651,7 +653,7 @@ function townThing(t) {
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
   return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: raceSecs(v, T.people), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
-    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
+    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
@@ -816,6 +818,10 @@ function* worldStep() {
   for (const n of giant?.news ?? []) note(n);
   for (const [e, c] of [...atomoSystem(world, grid, tick, rng)?.back ?? [], ...sobekSystem(world, grid, tick, rng)?.back ?? [], ...aracneSystem(world, grid, tick, rng)?.back ?? []]) { if (selected === e) { selected = null; thing = { k: c.k === 'spider' ? 'bug' : 'critter', o: c }; } if (chase.who === e) chase.who = c; }   // volvió a ser una criatura chica: la ficha sigue con ella
   rootSystem(world, grid, tick, rng);                                     // las raíces del Raigón (world/roots.js)
+  for (const q of rewindSystem(world, grid, tick, rng, village, settleTurned) ?? []) {   // los que cambió el Reloj (world/rewind.js)
+    if (q.c) { if (selected === q.e) { selected = null; thing = { k: 'critter', o: q.c }; } if (chase.who === q.e) chase.who = q.c; } else if (q.from) { if (thing?.o === q.from) { thing = null; selected = q.e; } if (chase.who === q.from) chase.who = q.e; }
+    note(q.to === 'monkey' ? `${q.name} volvió a ser un mono` : q.to === 'human' ? `${q.name} volvió a ser una persona` : q.from ? `Un mono se paró derecho y miró sus manos: ahora es ${q.name}, neandertal` : `${q.name} se hizo neandertal`); if (q.to === 'neander') { feats.did('reloj'); lookFeats(); }
+  }
   for (const q of folkSystem(world, grid, tick, rng, village) ?? []) note(`${q.name} volvió a ser ${q.what}`);   // la gente que mutó, de cualquier raza (ai/folk-kit.js)
   lobizonSystem(world, grid, tick, rng);                         // el lobo que mutó (ai/lobizon.js)
   for (const n of bigfootSystem(world, grid, tick, clock.isNight, grid.weather === 'rain')?.news ?? []) note(n);   // Pie Grande (ai/bigfoot.js)
@@ -989,6 +995,7 @@ function raceTown(sw, v, towns, tick) {
   if (v.race === 'elf') elfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'orc') { orcTownSystem(sw, world, grid, v, rng, tick); if (v.resettled) { v.resettled = undefined; territorySystem(grid, village, tick, true); clearRoofs(grid, world); noOverlap(grid, world, tick); } }   // clavaron el tótem en otro lado
+  else if (v.race === 'neander') neanderTownSystem(sw, world, grid, v, rng, tick);
   else alienTownSystem(sw, world, grid, v, rng, tick, stats);
   armySystem(sw, grid, v, tick);                                    // quién se hace guerrero (world/race-army.js)
   if (v.raised) { v.raised = undefined; clearRoofs(grid, world); noOverlap(grid, world, tick); }   // terminaron su primera obra (world/race-start.js)
@@ -1323,7 +1330,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
     if (whole) clearTop();
   } else {
     if (dark > 0) { ctx.fillStyle = `rgba(8,14,40,${dark * 0.45})`; ctx.fillRect(0, 0, vw, vh); }
-    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick, [...shipLights(grid), ...alienLights(world, clock.tick), ...dwarfLights(world), ...orcLights(world), ...elfLights(world)]);
+    drawNightLights(ctx, world, cam, TILE, vw, vh, dark, now, clock.tick, [...shipLights(grid), ...alienLights(world, clock.tick), ...dwarfLights(world), ...orcLights(world), ...neanderLights(world), ...elfLights(world)]);
     if (dark > 0.1) drawLava(ctx, grid, cam, now, vw, vh, dark);     // la lava brilla en la oscuridad
     if (gpuOn) { drawFires(ctx, grid, cam, TILE, vw, vh, now, dark, world); gpu.end(); if (whole) clearTop(); }
   }
@@ -1387,7 +1394,7 @@ function portraitBy(e, g, sex, stage, crown, helm, rot) {
   if (!url) {
     const c = document.createElement('canvas'); c.width = 48; c.height = 48;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.drawImage(humanFrame(g, sex, { young, old, crown, helm, seed: (e * 0.6180339) % 1 }), 9, g.race === 'elf' ? (young ? 11 : 3) : g.race === 'orc' ? (young ? 8 : 1) : g.race === 'dwarf' ? (young ? 14 : 9) : g.race ? (young ? 9 : 1) : young ? 12 : old ? 6 : 4, 16, 16, 0, 0, 48, 48);
+    x.drawImage(humanFrame(g, sex, { young, old, crown, helm, seed: (e * 0.6180339) % 1 }), 9, g.race === 'elf' ? (young ? 11 : 3) : g.race === 'orc' ? (young ? 8 : 1) : g.race === 'dwarf' ? (young ? 14 : 9) : g.race === 'neander' ? (young ? 12 : 6) : g.race ? (young ? 9 : 1) : young ? 12 : old ? 6 : 4, 16, 16, 0, 0, 48, 48);
     url = c.toDataURL(); portraits.set(key + rot, url);
   }
   return url;
@@ -1442,7 +1449,7 @@ const MEANS = {
   clean: 'qué tan limpio anda. Se lava en el pozo o en un lago; sucio, se enferma más fácil.',
   fun: 'cuánto disfruta. Sube con charlas, juegos, fiestas y la taberna; baja de tanto trabajar.',
   warm: 'qué tan abrigado está. En la tierra nevada pasa frío: se calienta junto al fuego o en su casa, y un abrigo le ayuda.' };
-const livingTiles = (list, means = MEANS) => list.filter(Boolean).map(t => ({ ...tileOf(t), means: means[t[0]] }));
+const livingTiles = (list, means = MEANS) => list.filter(Boolean).map(t => t.means ? t : ({ ...tileOf(t), ...(t[5] && { num: t[5] }), means: means[t[0]] }));
 // Los cuadros que comparten todos los seres vivos: salud, comida, energía y agua, con la palabra que dice cómo está.
 const LIFE = {
   hp: (v, ga) => ['hp', 'Salud', v, '#e05d5d', v => v >= 0.85 ? ga('Sano', 'Sana') : v >= 0.5 ? ga('Golpeado', 'Golpeada') : 'Muy mal'],
@@ -1578,6 +1585,7 @@ function personPanel(el, e) {
       rock ? sec('obras', 'Sus obras', dwarfWorks(e).length ? few(dwarfWorks(e).map(q => `«${q.name}»`)) : 'Todavía ninguna con nombre', dwarfWorks(e).slice(-6).reverse().map(q => row('star', FINE[q.fine], `${PIECES[q.what]} «${q.name}»:`)).join('') || row('star', 'Para forjar una hace falta hierro de sobra y la fragua prendida')) : null,
       leaf ? sec('arbol', 'Su árbol', brain.myTree != null && treeLives(grid, brain.myTree, clock.tick) ? (grid.tree[brain.myTree] ? 'De pie' : 'Todavía es un brote') : brain.lostTree ? 'Lo perdió' : 'Todavía no lo plantó', row('life', brain.myTree != null ? `Lo plantó el día ${brain.treeDay}. Va a sentarse al lado cuando necesita calma` : brain.lostTree ? 'Va a plantar otro cuando junte una semilla' : 'Cada elfo planta uno, y es el suyo para toda la vida')) : null,
       leaf ? sec('curo', 'A quién curó', brain.cured?.length ? few(brain.cured.slice(-4).reverse().map(q => q.n)) : 'Todavía a nadie', (brain.cured ?? []).slice(-8).reverse().map(q => row('heal', q.n, `Día ${q.day}`)).join('') || row('heal', 'Sale a buscar al que está lastimado, con hierbas del huerto')) : null,
+      brain.was ? sec('antes', 'Lo que era antes', brain.was.from === 'monkey' ? 'Un mono' : 'Una persona', row('star', brain.was.from === 'monkey' ? 'Vivía en los árboles, con su tropa. Con el Reloj vuelve a ser ese mono' : 'Tenía otra vida en otro pueblo. Con el Reloj vuelve a ser quien era')) : null,
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
@@ -1629,6 +1637,7 @@ function elfCard(el, e, st) {
 }
 // La primera obra de una raza que recién llega, a medio hacer (world/race-start.js).
 const FIRST_NOTE = {
+  neander: 'Llegaron con cueros, leña y poco más. Ponen piedras en ronda, frotan dos palos y soplan la chispa: cuando prenda, ese fuego es su casa.',
   orc: 'Llegaron a pie, con su carga. Con madera tallan el tótem: cuando esté parado, empieza el campamento.', dwarf: 'Llegaron con sus picos y sus setas. Cavan con las manos y después sostienen la boca del túnel con puntales de madera.',
   human: 'Acá dejaron su carga y acá se juntan. Con 8 de madera arman el campamento y encienden la primera fogata.',
   elf: 'Llegaron con una semilla y un poco de agua. La plantan y la riegan hasta que prenda: de ahí sale el árbol madre.', alien: 'Llegaron con hongos de luz y una esfera de agua. Derriten la tierra con luz y le dan forma de a poco, hasta cerrar la cápsula.',
@@ -1637,6 +1646,22 @@ function startCard(el, e, st, v) {
   const r = v.race ?? 'human', n = v.race ? firstDone(st) : Math.min(8, countOf(world.get(e, 'Inventory'), 'wood')), all = v.race ? FIRST_WORK[r].parts : 8, who = (st.rise?.by ?? []).filter(o => world.has(o, 'Person')), inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), items = Object.keys(inv.items).filter(have);
   setPanel(el, { img: townIcon(st.rise ? 'start_' + r : 'pack_' + r), title: st.name, act: v.kit ? 'La carga todavía viene en camino' : !v.race ? `${n} de ${all} de madera para el campamento` : st.rise ? `${n} de ${all} partes hechas` : 'Todavía no empezaron', tiles: [res('build', 'Obra', n / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
     secs: [who.length ? sec('hacen', 'La hacen', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null, items.length ? sec('guarda', 'Guarda', few(items.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(items, have)) : null], body: `<p>${FIRST_NOTE[r]}</p>` });
+}
+// Lo que arman los neandertales (world/neander-folk.js).
+function neaCard(el, e, st) {
+  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? 0, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`, tell = st.by?.filter(o => world.has(o, 'Person')) ?? [];
+  if (st.kind === 'work') {
+    const all = neaParts(st.of); setPanel(el, { img: townIcon('neaHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarlo.')],
+      secs: [tell.length ? sec('hacen', 'Lo arman', tell.map(o => nameOf(world, o)).join(', '), faces(tell)) : null], body: '<p>Las ramas salen de los árboles y los cueros de lo que cazan. Abajo va piedra, para que no lo levante el viento.</p>' });
+  } else if (st.kind === 'hut') {
+    const n = st.owners.length; setPanel(el, { img: townIcon('neaShelter'), title: st.name, sub: `${n} ${n === 1 ? 'habitante' : 'habitantes'} · ${st.beds} camas de adulto`, tiles: [res('pals', 'Ocupado', n / Math.max(1, st.beds), '#8fd45f', n, `cuántos viven acá. Hay ${st.beds} camas de adulto y lugar para los hijos.`, n === 1 ? 'Habitante' : 'Habitantes')],
+      secs: [sec('viven', 'Viven', st.owners.map(o => nameOf(world, o)).join(', ') || 'Vacío', n ? faces(st.owners) : row('home', 'Todavía no vive nadie')), insideSec(e, st.owners)], body: '<p>Ramas dobladas y cueros, sujetos con piedras y huesos. Duermen todos juntos, que da calor.</p>' });
+  } else {
+    const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), by = st.until > clock.tick && world.has(st.teller, 'Person') ? st.teller : null, n = Math.floor(st.meat ?? 0);
+    setPanel(el, { img: townIcon('neaHearth'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'neandertal' : 'neandertales'}`, act: by != null ? `${nameOf(world, by)} cuenta ${st.tale}` : st.lit ? 'Prendido' : 'Apagado',
+      tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el grupo.'), res('fire', 'Asada', n / 6, '#d8743a', n, 'la carne lista. Primero comen los chicos, los viejos y los lastimados.')],
+      secs: [st.tale ? sec('cuentan', 'Lo último que contaron', st.tale, row('book', st.tale)) : null, all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null], body: '<p>Todo pasa alrededor de este fuego: asan, tallan sus lanzas, cuidan a los suyos y cuentan lo que vieron.</p>' });
+  }
 }
 // Lo que arman los orcos (world/orc-folk.js).
 const orcCamp = e => villageById(village, world.get(e, 'Home')?.village ?? 0), orcWon = e => (orcCamp(e)?.trophies ?? []).filter(t => t.who === e);
@@ -2051,6 +2076,7 @@ function showPanel() {
     const newborn = st.kind === 'stash' ? villageById(village, st.village ?? 0) : null; if (newborn && !iceTown(grid, newborn) && (!newborn.race || starting(world, newborn))) { startCard(el, selected, st, newborn); return; }
     if ((st.folk || st.alien) && CIVIC.has(st.kind) && !st.loose) { raceTownCard(el, selected, st); return; }
     if (st.folk === 'elf') { elfCard(el, selected, st); return; }
+    if (st.folk === 'neander') { neaCard(el, selected, st); return; }
     if (st.folk === 'orc') { orcCard(el, selected, st); return; }
     if (st.folk === 'dwarf') { dwarfCard(el, selected, st); return; }
     if (st.alien) { alienCard(el, selected, st); return; }
@@ -2138,12 +2164,12 @@ function showPanel() {
   const mind = mindOf(world, e), words = traitWords(mind, female), brain = world.get(e, 'Brain'), felt = feltText(brain, female), mem = memorySummary(brain, clock.tick);
   const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
   const days = t => Math.floor(t / TICKS_PER_DAY), ga = (m, f) => female ? f : m;
-  tags.unshift(...stateTags(e, ga, { cold: coldBlooded(spId) ? brain : null, heat: warmBlooded(spId) ? brain : null, asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt, salt: brain.eth?.salt }));
+  tags.unshift(...stateTags(e, ga, { cold: coldBlooded(spId) ? brain : null, heat: feelsHeat(spId) ? brain : null, asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt, salt: brain.eth?.salt }));
   const tired = n.energy < (sp.napAt ?? 0.3);
   const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
   const tiles = livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep, sp.napAt), sp.thirstDays ? LIFE.water(n.thirst ?? 1, ga) : null,
-    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : null],
+    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null],
   { ...MEANS, warm: HEAT_MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
   const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
@@ -2364,6 +2390,7 @@ function useGod(sx, sy, touch) {
     tools.pick('move'); return;
   }
   if (tool.god === 'mutagen') { mutateAt(sx, sy, touch); return; }
+  if (tool.god === 'rewind') { rewindAt(sx, sy, touch); return; }
   if (tool.god === 'antidote') { antidoteAt(sx, sy, touch); return; }
   if (tool.god === 'immune') { immuneAt(sx, sy, touch); return; }
   if (tool.god === 'zombie') { zombieAt(sx, sy, touch); return; }
@@ -2474,6 +2501,27 @@ function mutateAt(sx, sy, touch) {
   toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, mutante: `${name}: ya mutó. Con el Antídoto vuelve a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: todavía no nació. El Mutágeno no le hace nada hasta que nazca`,
     espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, enferma: `${name}: su cuerpo no puede mutar: el Mutágeno le dio una enfermedad. La cura es el Antídoto`, enfermo: `${name}: ya tiene la enfermedad del Mutágeno. La cura es el Antídoto`,
     agua: `${name}: todavía no se puede. Primero tiene que pisar tierra`, chico: 'A los chicos de esa raza el Mutágeno no los toca', nada: `${name}: el Mutágeno no le hace nada` }[r], 3500); showPanel();
+}
+// El Reloj: a la persona la lleva para atrás y al mono para adelante. Los dos terminan siendo neandertales (world/rewind.js).
+function rewindAt(sx, sy, touch) {
+  if (grid.arena) { toast('En el simulador de peleas el Reloj no anda'); return; }
+  const o = touched(sx, sy, touch); if (!o) { toast('Tocá a una persona o a un mono. Los dos terminan siendo neandertales', 3500); return; }
+  slices.finish(); const name = touchedName(o), r = rewind(world, grid, o, clock.tick), p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; if (/^(atras|adelante|vuelve)$/.test(r)) burst(p.x, p.y - 0.3 - (p.z ?? 0), 'divine');
+  toast({ atras: `${name}: el Reloj lo lleva para atrás. Se está haciendo neandertal`, adelante: `${name}: el Reloj lo lleva para adelante. Se está haciendo neandertal`, vuelve: `${name}: el Reloj le devuelve lo que era`, ya: `${name}: todavía está cambiando`, nacido: `${name}: nació neandertal. El Reloj no tiene a dónde llevarlo`,
+    raza: `${name}: a las otras razas el Reloj no les hace nada`, mutante: `${name}: a los mutantes el Reloj no les hace nada`, zombie: `${name}: con el virus zombie adentro, el Reloj no le hace nada`, espera: `${name}: está esperando una cría. Hay que esperar a que nazca`, agua: `${name}: todavía no se puede. Primero tiene que pisar tierra`,
+    chico: `${name}: es muy chico para vivir solo. Primero tiene que haber un neandertal grande que lo cuide`, upa: `${name}: va agarrado de su mamá. Cuando ande solo, sí`, nada: `${name}: el Reloj solo cambia a las personas y a los monos` }[r], 3500); showPanel();
+}
+// A qué pueblo va el que cambió. Los neandertales se juntan en el grupo que haya cerca; el primero elige un lugar lejos de los demás pueblos.
+function settleTurned(e, race) {
+  const p = world.get(e, 'Position'), tx = Math.floor(p.x), ty = Math.floor(p.y), had = world.get(e, 'Home'), far = v => Math.hypot(v.center[0] - tx, v.center[1] - ty), same = village ? allVillages(village).filter(v => v.center && (v.race ?? null) === race) : [];
+  if (!race && had && same.some(v => (v.id ?? 0) === had.village)) return true;   // su pueblo sigue ahí
+  const bag = world.get(e, 'Inventory'); let town = same.filter(v => far(v) < 70 && !!findPath(grid, tx, ty, ...v.center, { adjacent: true, maxNodes: 20000 })).sort((a, b) => far(a) - far(b))[0], born = false; if (had) { world.remove(e, 'Home'); }
+  if (!town) {
+    born = true; const others = village ? allVillages(village).filter(v => v.center) : [], apart = (x, y) => grid.passable(x, y) && others.every(v => Math.hypot(v.center[0] - x, v.center[1] - y) >= 18), at = nearestLand(grid, tx, ty, apart, 34) ?? [tx, ty];
+    town = village ? newTown(...at, race) : firstTown(...at, race); if (!town) return false; if (!village.rivals) village.rivals = [];
+  }
+  assignHome(world, town, e); if (bag) world.add(e, 'Inventory', bag); if (born) { giveKit(world, town, e, clock.tick); toast(race ? `${nameOf(world, e)} es el primero de los suyos: va a buscar un lugar donde prender su fuego` : `${nameOf(world, e)} no tiene a dónde volver: empieza un pueblo nuevo`, 4500); }
+  paintFactions(world, village); tools.refresh(); villagers = count('human'); return !race && !!had;
 }
 // El Antídoto: cura la infección zombie, al zombie y al mutante. Si es las dos cosas, un solo toque alcanza.
 function antidoteAt(sx, sy, touch) {
@@ -2619,7 +2667,7 @@ function zoneAt(sx, sy) {
 // Para qué pueblo es lo que se construye: el que se eligió en el cajón de Construir; si no se eligió ninguno, el más cercano a lo que se está
 // mirando. En Modo Dios (y en el mundo sin vida) la obra aparece terminada; en los demás queda marcada y la levanta la gente de ese pueblo.
 const instant = () => params.start === 'god';
-const FIRST_OF = { dwarf: 'tu primer enano', orc: 'tu primer orco', elf: 'tu primer elfo', alien: 'tu primer alien' };
+const FIRST_OF = { neander: 'tu primer neandertal', dwarf: 'tu primer enano', orc: 'tu primer orco', elf: 'tu primer elfo', alien: 'tu primer alien' };
 const buildTowns = (folk = tool.folk) => (village ? allVillages(village).filter(v => v.center && (v.race ?? null) === (folk ?? null)) : []);   // lo de los enanos, para un pueblo de enanos
 function townToBuild(again = false, folk = tool.folk) {               // again: volver a mirar cuál está más cerca
   const towns = buildTowns(folk), was = buildFor[folk ?? ''], has = was && towns.find(v => (v.id ?? 0) === was.id);
@@ -2785,10 +2833,19 @@ function newTown(tx, ty, race = null) {
   village.rivals.push(v);
   foundRealm(village, v, clock.tick);
   territorySystem(grid, village, clock.tick, true);
-  if (race) { const text = race === 'elf' ? `Lejos de todos, un elfo eligió dónde plantar su semilla: empieza ${v.faction.name}, un bosque de elfos` : race === 'orc' ? `Lejos de todos, un orco eligió dónde parar: empieza ${v.faction.name}, un campamento de orcos` : race === 'dwarf' ? `Lejos de todos, un enano eligió dónde cavar: empieza ${v.faction.name}, un pueblo de enanos` : `Lejos de todos se instaló alguien de otro mundo: empieza ${v.faction.name}, un pueblo de ${RACES[race].plural}`; (v.log ??= []).push({ day: clock.day, text, w: 1 }); (village.log ??= []).push({ day: clock.day, text, w: 1 }); seenLog = village.log.at(-1); return v; }
+  if (race) { const text = race === 'neander' ? `Alguien del principio de los tiempos camina por la isla: empieza ${v.faction.name}, un grupo de neandertales` : race === 'elf' ? `Lejos de todos, un elfo eligió dónde plantar su semilla: empieza ${v.faction.name}, un bosque de elfos` : race === 'orc' ? `Lejos de todos, un orco eligió dónde parar: empieza ${v.faction.name}, un campamento de orcos` : race === 'dwarf' ? `Lejos de todos, un enano eligió dónde cavar: empieza ${v.faction.name}, un pueblo de enanos` : `Lejos de todos se instaló alguien de otro mundo: empieza ${v.faction.name}, un pueblo de ${RACES[race].plural}`; (v.log ??= []).push({ day: clock.day, text, w: 1 }); (village.log ??= []).push({ day: clock.day, text, w: 1 }); seenLog = village.log.at(-1); return v; }
   (v.log ??= []).push({ day: clock.day, text: `Nace el ${realmName(v)}` });
   (village.log ??= []).push({ day: clock.day, text: `Lejos de acá nace otro reino: el ${realmName(v)}`, w: 1 }); seenLog = village.log.at(-1);
   return v;
+}
+// El primer pueblo de la isla.
+function firstTown(tx, ty, race) {
+  village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true }); if (!village) return null;
+  if (race) { village.race = race; village.faction = { ...factionOf(village), name: raceTownName(race, new Set()) }; }
+  else { const old = reviveGhost(world, grid, null, village.center); if (old) village.faction = { ...factionOf(village), name: old }; }   // lo pusieron donde hubo una aldea: recupera su nombre
+  village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
+  territorySystem(grid, village, clock.tick, true);
+  return village;
 }
 const aloud = (...a) => toast(...a);
 function summonVillager(px, py, race = null, fell = false) {              // fell: salta de una nave que se cae (world/ship-crew.js): sin carteles
@@ -2805,12 +2862,7 @@ function summonVillager(px, py, race = null, fell = false) {              // fel
     founded = true;
   }
   if (first) {
-    village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true });
-    if (!village) { toast('Ahí no puede vivir nadie: probá en tierra firme'); return null; }
-    if (race) { village.race = race; village.faction = { ...factionOf(village), name: raceTownName(race, new Set()) }; }
-    else { const old = reviveGhost(world, grid, null, village.center); if (old) village.faction = { ...factionOf(village), name: old }; }   // lo pusieron donde hubo una aldea: recupera su nombre
-    village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
-    territorySystem(grid, village, clock.tick, true);
+    if (!firstTown(tx, ty, race)) { toast('Ahí no puede vivir nadie: probá en tierra firme'); return null; }
   }
   town ??= village;
   let men = 0, women = 0;
@@ -3257,7 +3309,7 @@ function thingCard(t) {
     if (o.mad?.z) return { ...c, act: o.mad.rise > tick ? 'Se desplomó: algo le está cambiando el cuerpo' : o.mad.foe != null ? 'Busca a quién morder' : 'Camina sin rumbo, a los tropezones', tiles: livingTiles([LIFE.hp(o.vh ?? 1, ga)], Z_MEANS), body: null, top: null, tags: stateTags(null, ga, { soul: o }),
       secs: [zombieSec(o, fem), c.body ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null] };   // ya no tiene hambre, ni recuerdos, ni planes que mostrar
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
-    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : null,
+    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
       o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null],
     { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
     const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = voiceThought(world, { c: o }, tick) || risenThought(world, o, tick, fem) || luckThought(world, o, tick, fem) || (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
@@ -3278,7 +3330,7 @@ function thingCard(t) {
         ${o.k === 'krill' ? rows('info', 'Un enjambre de krill son miles de bichitos iguales. Cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.') : ''}`) : null,
       desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];
-    c.tags = [...stateTags(hasBody(o) || o.luck || o.reborn ? o.e : null, ga, { cold: coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? o : null, heat: warmBlooded(o.k) ? o : null, asleep, rad: o.mut || o.scar > 0, felt, soul: o }), c.tags].flat();
+    c.tags = [...stateTags(hasBody(o) || o.luck || o.reborn ? o.e : null, ga, { cold: coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? o : null, heat: feelsHeat(o.k) ? o : null, asleep, rad: o.mut || o.scar > 0, felt, soul: o }), c.tags].flat();
     c.body = null; c.top = voiceTop({ c: t.o, bug: t.k === 'bug' });
     return c;
   };
@@ -3695,7 +3747,7 @@ function homeView(now) {
 // ---- el simulador de peleas ---- (world/arena.js, ui/arena-menu.js)
 const POSE = (act, workAt, o) => ({ dir: 'side', act, workAt, ...o });
 const FOLK_LOOK = { man: ['M', {}], woman: ['F', { hair: '#7a4a26' }], spear: ['M', POSE('thrust', 0, { lance: true, spear: true, helm: true, shield: 1 })], sword: ['M', POSE('slash', 0.3, { sword: true, helm: true, shield: 1 })], bow: ['M', POSE('bow', 0.7, { bow: true })],
-  orc: ['M', POSE('guard', 0, {}), 'orc'], dwarf: ['M', POSE('chop', 0.3, {}), 'dwarf'], elf: ['F', POSE('bow', 0.7, { bow: true }), 'elf'], alien: ['M', {}, 'alien'],
+  neander: ['M', POSE('thrust', 0, { spear: true }), 'neander'], orc: ['M', POSE('guard', 0, {}), 'orc'], dwarf: ['M', POSE('chop', 0.3, {}), 'dwarf'], elf: ['F', POSE('bow', 0.7, { bow: true }), 'elf'], alien: ['M', {}, 'alien'],
   orcclub: ['M', POSE('club', 0.25, { arms: 'club' }), 'orc'], orcspear: ['M', POSE('thrust', 0, { spear: true, shield: 1 }), 'orc'], dwarfhammer: ['M', POSE('maul', 0.25, { arms: 'maul' }), 'dwarf'], dwarfcross: ['M', POSE('bow', 0.5, { arms: 'crossbow', bow: true }), 'dwarf'],
   elfblades: ['F', POSE('blades', 0.2, { arms: 'blades' }), 'elf'], elfglaive: ['F', POSE('glaive', 0.2, { arms: 'glaive' }), 'elf'], alienray: ['M', POSE('beam', 0.3, {}), 'alien'] }, unitPics = {};
 function unitImg(id, side = 0) {
@@ -3925,7 +3977,7 @@ async function start(saved) {
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 // Para pruebas automáticas: acceso al estado y un atajo para simular rápido.
-window.__sb = { antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { [e.k === 'spider' ? 'b' : 'c']: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
+window.__sb = { rewind: o => (slices.finish(), rewind(world, grid, typeof o === 'object' ? { c: o } : { e: o }, clock.tick)), antidote: o => (slices.finish(), antidote(o)), zombify: e => zombify(world, grid, { e }, clock.tick), mutate: e => (slices.finish(), mutagen(world, grid, typeof e === 'object' ? { [e.k === 'spider' ? 'b' : 'c']: e } : { e }, clock.tick)), kinTree, exportGame, measure: k => meter.run(k), ship: (x, y) => (slices.finish(), callShip(grid, x, y, clock.tick, rng)), wave: (x, y) => (slices.finish(), startWave(grid, x, y, clock.tick, rng)), revive: t => (slices.finish(), revive(world, grid, village, deadAt(world, t), clock.tick)), bless: (o, v) => bless(world, grid, o, v, clock.tick), ideas: o => ideasFor(world, village, o), whisper: (o, k, at) => (slices.finish(), sayTo(o, k, at)), voice: o => voiceStatus(world, o), fight: setup => fight(setup), relay: v => (v === undefined || (relay.full = v), { on: relaying, full: relay.full, light: relay.light, most: relay.most, cuts: relay.cuts }), poses: poseLoad, pick: (x, y, touch) => pickAt(x, y, touch), snapshot: () => toText(snapshot()), load: s => loadGame(JSON.parse(s), true), overlaps: () => overlaps(grid, world), god: (id, x, y) => (slices.finish(), id === 'sun' ? toggleSun(grid, clock.tick) : id === 'rain' ? toggleRain(grid) : id === 'balance' ? tipBalance(world, grid, rng, x, y, clock.speed) : id === 'bolt' ? strike(world, grid, rng, clock.tick, x, y) : id === 'tornado' ? newTornado(grid, x, y, clock.tick, rng) : POUR_TOOLS.has(id) ? pour(grid, id, x, y, clock.tick, rng) : id === 'plague' ? sicken(world, grid, x, clock.tick) : id === 'zombie' ? zombify(world, grid, x, clock.tick) : id === 'cure' ? cureZ(world, grid, village, x, clock.tick) : id === 'quake' ? startQuake(world, grid, x, y, clock.tick, rng) : BOMB_TOOLS.has(id) ? drop(grid, id, x, y, clock.tick, rng) : null), get held() { return held; }, get gpu() { return gpuOn ? gpu : null; }, sprites: on => setGpu(on), draw: () => { startFrame(); draw(); }, get world() { return world; }, get grid() { return grid; }, get village() { return village; }, get clock() { return clock; }, get cam() { return cam; }, get map() { return map; }, get stats() { return stats; }, sound, get playing() { return playing; }, simulate: n => { slices.finish(); for (let i = 0; i < n; i++) { clock.step(); simulate(); } }, summon: (x, y, race) => { slices.finish(); return summonVillager(x, y, race); }, params, select: (e, t) => { selected = e ?? null; thing = t ?? null; }, paint: (x, y, r, kind) => { brush(map, x, y, r, kind, params.sea); terrainDirty = true; } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics

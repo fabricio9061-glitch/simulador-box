@@ -56,7 +56,8 @@ import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { sickScores } from '../world/sick-ways.js';
 import { hotNow } from '../world/climate.js';
-import { pullHome } from '../world/body-heat.js?v=717';
+import { feltOf, pullHome } from '../world/body-heat.js?v=717';
+import { comfortScores } from './comfort.js?v=717';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
@@ -81,6 +82,7 @@ import { bedtime, sleepy } from './bedtime.js';
 import { alienScores } from './jobs/alien-jobs.js?v=717';
 import { startScores } from './jobs/start-jobs.js?v=717';
 import { orcScores } from './jobs/orc-jobs.js?v=717';
+import { neanderScores } from './jobs/neander-jobs.js?v=717';
 import { struckScores } from './struck.js?v=717';
 import { colosoScores } from './coloso.js?v=717';
 import { atomoScores } from './atomo.js?v=717';
@@ -273,6 +275,7 @@ function options(ctx, e) {
       o.Sleep = Math.max(o.Sleep, 1.05);
     }
   }
+  if (!milk) comfortScores(ctx, e, o);                            // calor o frío: sombra, agua, sol, apiñarse (ai/comfort.js)
   sickScores(ctx, e, o);                                          // con la peste: lo que deja de hacer cada uno (world/sick-ways.js)
   if (w.get(e, 'Species').id === 'coloso') colosoScores(ctx, e, o);       // el gorila que mutó (ai/coloso.js)
   if (w.get(e, 'Species').id === 'socavon') socavonScores(ctx, e, o);
@@ -416,9 +419,9 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
   const why = sp.shelter && wild ? shelterReason(grid, ctx.clock.hour, w.get(e, 'Position')) : null;
-  o.Shelter = why && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 ? (job === 'Shelter' ? 0.42 : why === 'calor' && sp.diet !== 'grass' ? 0.36 : 0.32) : 0;   // con calor, todos a la sombra (el cazador, a echarse)
+  o.Shelter = why && !(why === 'calor' && feltOf(b) < -0.05) && n.hunger > 0.55 && (n.thirst ?? 1) > 0.5 && n.energy > 0.15 ? (job === 'Shelter' ? 0.42 : why === 'calor' && sp.diet !== 'grass' ? 0.36 : 0.32) : 0;   // con calor, todos a la sombra (el cazador, a echarse)
   // El jabalí y el chancho no transpiran: con calor se revuelcan en el barro de la orilla (ai/jobs/vital-jobs.js: Wallow).
-  o.Wallow = sp.wallows && wild && hotNow(grid, ctx.clock.hour) && n.hunger > 0.4 && (n.thirst ?? 1) > 0.25 && (job === 'Wallow' || tick >= (b.mudUntil ?? 0) && tick >= (b.wallowAt ?? 0)) ? (job === 'Wallow' ? 0.6 : 0.46) : 0;
+  o.Wallow = sp.wallows && wild && !(feltOf(b) < -0.05) && (hotNow(grid, ctx.clock.hour) || feltOf(b) > 0.15) && n.hunger > 0.4 && (n.thirst ?? 1) > 0.25 && (job === 'Wallow' || tick >= (b.mudUntil ?? 0) && tick >= (b.wallowAt ?? 0)) ? (job === 'Wallow' ? 0.6 : 0.46) : 0;
   // Las crías juegan entre ellas cuando están comidas y descansadas.
   o.Play = stage === 'young' && !restTime && n.energy > 0.45 && n.hunger > 0.5 && tick >= (b.playAt ?? 0)
     ? (b.playWith != null && tick < (b.playUntil ?? 0) ? 0.5 : job === 'Play' || playmateNear(w, e) != null ? 0.22 * (0.6 + 0.8 * mind.active) : 0) : 0;
@@ -708,7 +711,7 @@ function topThree(scores) {
   if (a !== null) out.push([a, r(x)]); if (b !== null) out.push([b, r(y)]); if (c !== null) out.push([c, r(z)]);
   return out;
 }
-const INERTIA = { March: 0.4, Ward: 0.35, Workbench: 0.4, Barter: 0.3, Span: 0.4, Unpack: 1, FirstWork: 0.35, GuideBranch: 0.4, Nurture: 0.35, HealBeast: 0.5, Resprout: 0.35, OwnTree: 0.4, TreeHide: 1, MoonDance: 0.3, SmokeMeat: 0.4, Pitch: 0.3, Whittle: 0.35, Roast: 0.4, WarDrum: 0.3, WatchDuel: 0.3, TrophyHunt: 0.5, Scout: 0.6, Decamp: 0.6, Delve: 0.4, Mason: 0.3, TeachLore: 0.35, ReadLore: 0.35, Cellar: 0.35, Smith: 0.4, Forgesong: 0.3, Carve: 0.3, GrudgeHunt: 0.5, Dry: 0.3, Meld: 0.3, TendDome: 0.35, Observe: 0.25, Ring: 0.3, Scan: 0.35, CradleCare: 0.4, Flash: 1, GazeAlien: 0.4, Attend: 0.3, Haggle: 0.3, Envoy: 0.4, Receive: 0.5, Lookout: 0.35, Tend: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
+const INERTIA = { March: 0.4, Ward: 0.35, Workbench: 0.4, Barter: 0.3, Span: 0.4, Unpack: 1, FirstWork: 0.35, GuideBranch: 0.4, Nurture: 0.35, HealBeast: 0.5, Resprout: 0.35, OwnTree: 0.4, TreeHide: 1, MoonDance: 0.3, SmokeMeat: 0.4, Pitch: 0.3, Whittle: 0.35, Roast: 0.4, WarDrum: 0.3, WatchDuel: 0.3, TrophyHunt: 0.5, Scout: 0.6, Decamp: 0.6, Delve: 0.4, Mason: 0.3, TeachLore: 0.35, ReadLore: 0.35, Cellar: 0.35, Smith: 0.4, Forgesong: 0.3, Carve: 0.3, GrudgeHunt: 0.5, Dry: 0.3, Meld: 0.3, TendDome: 0.35, Observe: 0.25, Ring: 0.3, Scan: 0.35, CradleCare: 0.4, Flash: 1, GazeAlien: 0.4, Attend: 0.3, Haggle: 0.3, Envoy: 0.4, Receive: 0.5, Lookout: 0.35, Tend: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, CoolOff: 0.2, GetWarm: 0.2, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return brain.march?.ship === brain.canoe ? 'March' : !aboard(ctx.w, e) ? 'Umiak' : brain.trade ? 'Caravan' : 'Envoy';   // ni del bote de cuero o del barco de carga
@@ -718,6 +721,7 @@ export function think(ctx, e) {
   const scores = options(ctx, e);
   const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)
   if (birth) { brain.why = [[birth, 3]]; return birth; }
+  if (brain.turn) { brain.why = [['ClockTurn', 3]]; return 'ClockTurn'; }   // el Reloj lo está cambiando (world/rewind.js)
   const bound = ctx.w.has(e, 'Person') && !madOf(brain, ctx.tick) ? captiveState(ctx, e, scores) : null; if (bound) { brain.why = [[bound, 3]]; return bound; }   // preso, llevando a un preso o volviendo a su casa (ai/jobs/captive-jobs.js)
   const held = ctx.w.has(e, 'Person') ? carryState(ctx, e, scores) : null; if (held) { brain.why = [[held, 3]]; return held; }   // en brazos de otro, con otro en brazos, o malherido (ai/jobs/carry-jobs.js)
   if (madOf(brain, ctx.tick) && !(scores.FleeFire > 0)) { brain.why = [['Frenzy', 3]]; return 'Frenzy'; }   // fuera de sí (world/frenzy.js): solo las llamas lo frenan
@@ -730,7 +734,7 @@ export function think(ctx, e) {
     if (brain.mem && (ctx.tick + e) % 5 === 0) tidyMemory(brain, ctx.tick);
   }
   const rawRepel = scores.Repel ?? 0, rawArmy = { Defend: scores.Defend ?? 0, Watch: scores.Watch ?? 0, Patrol: scores.Patrol ?? 0 };
-  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); armyScores(ctx, e, scores, rawArmy); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
+  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); neanderScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); armyScores(ctx, e, scores, rawArmy); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { sparingScores(ctx, scores); tradeScores(ctx, e, scores); envoyScores(ctx, e, scores); warScores(ctx, e, scores, { Repel: rawRepel }); }   // el que salió a comerciar o a llevar un recado, y el que lo atiende (ai/jobs/trade-jobs.js y envoy-jobs.js)
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
