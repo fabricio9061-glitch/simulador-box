@@ -10,21 +10,21 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isOrc } from '../../data/races.js?v=754';
+import { isOrc } from '../../data/races.js?v=755';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=754';
-import { SWING, blow, swing } from '../../world/brawl.js?v=754';
-import { hasSpear, gameAround, leftOn } from '../../world/hunting.js';
+import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=755';
+import { SWING, blow, swing } from '../../world/brawl.js?v=755';
+import { hasSpear, gameAround, leftOn, quarryOf } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=754';
-import { clearing, storeOf } from '../../world/alien-folk.js?v=754';
-import { TOWN_LABEL } from '../../data/race-town.js?v=754';
-import { loreScores } from './lore-jobs.js?v=754';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=754';
-import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=754';
+import { SAME } from './alien-jobs.js?v=755';
+import { clearing, storeOf } from '../../world/alien-folk.js?v=755';
+import { TOWN_LABEL } from '../../data/race-town.js?v=755';
+import { loreScores } from './lore-jobs.js?v=755';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=755';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=755';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -76,6 +76,7 @@ export function orcScores(ctx, e, S) {
   // cazar: con lanza, de día, hasta la mitad del campamento a la vez. Lo que se puede cazar sin terminar con la especie lo dice hunting.js.
   const armed = hasSpear(w, e) || countOf(store, 'spear') > 0;
   if (job === 'HuntGame') S.HuntGame = 0.66;
+  else if (can('HuntGame') && hour > 6 && hour < 18 && armed && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.4 && quarryOf(w, e, tick) != null) S.HuntGame = 0.76;   // la que se le escapó: vuelve por ella
   else if (can('HuntGame') && hour > 6 && hour < 17 && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.3 && doing(w, 'HuntGame', e) < Math.max(1, Math.ceil(people / 2))) {
     const G = (v.sight ??= {}), k = armed ? 'a' : 'n'; if (tick - (G['t' + k] ?? -1e9) > 200) { G['t' + k] = tick; G[k] = gameAround(w, tick, v.center, armed) || !!v.kills?.some(x => leftOn(w, x)); }
     if (G[k]) S.HuntGame = food < people ? 0.75 : food < people * 3 || parts || countOf(store, 'hide') < COST.tent.hide ? 0.55 : food < people * 8 ? 0.3 : 0.08;
