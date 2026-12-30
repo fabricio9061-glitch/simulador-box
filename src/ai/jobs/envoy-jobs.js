@@ -18,12 +18,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=750';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=750';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=750';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=750';
-import { seaworthy, settle } from '../../world/umiak.js?v=750';
-import { riding, fallIn } from '../../world/shark-boat.js?v=750';
+import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=751';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=751';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=751';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=751';
+import { seaworthy, settle } from '../../world/umiak.js?v=751';
+import { riding, fallIn } from '../../world/shark-boat.js?v=751';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
