@@ -6,6 +6,7 @@
 // cerdos; si no hay, animales del monte; gente, solo muerto de hambre. Baja en picada, lo agarra con las garras, lo levanta y se lo lleva a comer
 // a la guarida. Lo que sobra lo guarda y vuelve a comer de ahí. Si le pegan, suelta la presa, larga fuego y se acuerda del pueblo.
 // Nunca aparece solo: lo suelta quien juega. No tiene cría (todavía).
+import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -104,7 +105,7 @@ function burnAhead(w, grid, rng, o, tick) {
   for (const e of w.query('Health', 'Position', 'Species')) {
     const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); if (e === o.hold || b?.inside || b?.inDen || w.get(e, 'Mover')?.aloft || !hot(p.x, p.y)) continue;
     const H = w.get(e, 'Health'); H.hp -= Math.min(H.max * 0.05, 6); singe(H, tick, 0.2); if (H.hp <= 0) { H.cause = 'dragón'; continue; }
-    w.add(e, 'OnFire', { until: tick + 40 }); if (b) { b.asleep = false; b.nextThink = tick; if (!person(w, e)) b.retreat = { x: o.x, y: o.y, until: tick + 200 }; }
+    w.add(e, 'OnFire', { until: tick + 40 }); hooks.struck?.(w, tick, e, o, 0.08); if (b) { b.asleep = false; b.nextThink = tick; if (!person(w, e)) b.retreat = { x: o.x, y: o.y, until: tick + 200 }; }
   }
   if (!grid.inside(tx, ty) || grid.weather === 'rain') return;            // con lluvia no prende
   const i = ty * grid.w + tx, kind = fuelAt(grid, i, tick, structures(w, grid));

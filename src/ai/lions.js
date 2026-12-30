@@ -6,6 +6,7 @@
 // · La leona se aparta para parir y esconde a las crías. Después las junta con las demás, y maman de cualquiera que tenga leche.
 // · Los machos se van al hacerse grandes. Andan solos o con un compañero hasta que se animan a pelearle la manada a otros.
 // · El que gana una manada muchas veces mata a las crías del anterior, y las madres se le van encima.
+import { hooks } from '../world/mad.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -162,7 +163,7 @@ function callToEat(ctx, e, M) {
 // Afloja: se va herido, y si era el que mandaba, la manada queda para el otro.
 function giveUp(ctx, loser, win) {
   const { w, tick, grid } = ctx, b = w.get(loser, 'Brain'), M = memoOf(b), id = M.pride, q = at(w, win), W = memo(w, win);
-  b.retreat = { x: q.x, y: q.y, until: tick + 300 }; b.beatenUntil = tick + 3 * TPD; M.duelAt = tick + 2 * TPD; b.nextThink = tick; b.asleep = false; W.duelAt = tick + 120;
+  b.ire = null; b.foeHit = undefined; b.retreat = { x: q.x, y: q.y, until: tick + 300 }; b.beatenUntil = tick + 3 * TPD; M.duelAt = tick + 2 * TPD; b.nextThink = tick; b.asleep = false; W.duelAt = tick + 120;
   remember(b, 'danger', q.x, q.y, tick, 0.8, 'lion'); count(grid, 'leonPierdeDuelo'); floatText(at(w, loser).x, at(w, loser).y - 1, 'Se va herido', '#c8c8c8');
   b.hes = { until: tick + 11, cower: true };                              // se agacha y muestra los dientes, y recién ahí se va; el otro ruge
   w.get(win, 'Brain').hold = { until: tick + 32, label: 'Ruge: el lugar es suyo', score: 9, face: loser, roar: true }; w.get(win, 'Brain').nextThink = tick + 4;
@@ -340,7 +341,7 @@ export const LION_JOBS = {
       const r = engage(ctx, e, f, job, { gap: gapFor(job, tick) }); if (r === 'no') return 'FAIL';
       if (r === 'there' && tick >= job.next) {
         job.next = tick + 26 + Math.floor(rng() * 14); job.hitAt = tick; job.did = job.move; pickMove(ctx, e, f, job); const fh = w.get(f, 'Health');
-        fh.hp -= fh.max * (0.03 + 0.04 * rng()) * Math.min(1.6, might(w, e) / Math.max(0.3, might(w, f))); fh.cause = 'león'; jolt(ctx, f, e); burst(q.x, q.y, 'dust', rng);
+        fh.hp -= fh.max * (0.03 + 0.04 * rng()) * Math.min(1.6, might(w, e) / Math.max(0.3, might(w, f))); fh.cause = 'león'; if (fh.hp > 0) hooks.struck?.(w, tick, f, e, 0.05); jolt(ctx, f, e); burst(q.x, q.y, 'dust', rng);
         if (fh.hp > 0 && fh.hp < fh.max * (0.42 + 0.25 * mindOf(w, f).nervous)) { giveUp(ctx, f, e); return 'DONE'; }
       }
       return h.hp < h.max * 0.3 ? (giveUp(ctx, e, f), 'DONE') : 'RUNNING';

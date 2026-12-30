@@ -77,6 +77,7 @@ import { bedtime, sleepy } from './bedtime.js';
 import { alienScores } from './jobs/alien-jobs.js?v=668';
 import { startScores } from './jobs/start-jobs.js?v=668';
 import { orcScores } from './jobs/orc-jobs.js?v=668';
+import { struckScores } from './struck.js?v=668';
 import { colosoScores } from './coloso.js?v=668';
 import { atomoScores } from './atomo.js?v=668';
 import { bigfootScores } from './bigfoot.js?v=668';
@@ -726,6 +727,7 @@ export function think(ctx, e) {
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { sparingScores(ctx, scores); tradeScores(ctx, e, scores); envoyScores(ctx, e, scores); warScores(ctx, e, scores, { Repel: rawRepel }); }   // el que salió a comerciar o a llevar un recado, y el que lo atiende (ai/jobs/trade-jobs.js y envoy-jobs.js)
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
+  struckScores(ctx, e, scores);                                   // le están pegando: primero eso (ai/struck.js)
   const current = brain.job?.type;
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   // Con hambre y sed a la vez, primero termina una cosa. Las dos ganas pesan parecido y se turnaban a cada paso: no llegaba ni al agua ni a la comida.

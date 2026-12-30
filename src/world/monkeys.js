@@ -505,8 +505,11 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest, seen) {
 // Se escapa de un peligro: trepa al árbol más cercano que no quede para el lado del peligro.
 export function monkeyScare(grid, rng, c, from) {
   if (c.mom) return;                                                     // la cría va con la madre
-  const t = treeNear(grid, rng, c.x - Math.sign(from.x - c.x) * 2, c.y - Math.sign(from.y - c.y) * 2, 3);
-  if (t >= 0 && routeBranch(grid, c, t, 1.3)) c.s = 'flee';             // desde el suelo, trepan por el tronco (y no se tiran al agua)
+  const far = c.z > 0.3 ? [3] : [3, 7, 7, 14, 14, 24, 24, 24];              // en el suelo y sin árboles al lado, corre hasta el más cercano: antes seguía caminando como si nada
+  for (const r of far) {
+    const k = r > 3 ? r * 0.6 : 2, t = treeNear(grid, rng, c.x - Math.sign(from.x - c.x) * k, c.y - Math.sign(from.y - c.y) * k, r);
+    if (t >= 0 && routeBranch(grid, c, t, 1.3)) { c.s = 'flee'; return; }   // desde el suelo, trepan por el tronco (y no se tiran al agua)
+  }
 }
 
 // Una vez por día: crías, destete, tropas que se parten, vejez.

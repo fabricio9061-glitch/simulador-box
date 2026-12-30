@@ -19,6 +19,7 @@ import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
+import { foeHitting } from '../ai/struck.js?v=668';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { remember } from '../ai/mind.js';
@@ -71,12 +72,12 @@ const small = c => (BODY[c.k] ?? 0) * (c.sz ?? 1) < 4;
 const fairC = c => c.k !== 'kraken' && !c.gone && !c.away && !c.aloft && c.mi && (c.z ?? 0) < 0.6 && !c.deep && !c.under && (!small(c) || c.k === 'octopus' && c.s !== 'den' && c.s !== 'brood');
 function choose(w, grid, c, tick) {
   const M = c.kr, wild = enragedK(c, tick), raid = tick >= (M.raidAt ?? 1e12), hungry = (c.vf ?? 1) < 0.6, L = M.lair, L0 = L && Math.hypot(c.x - L[0], c.y - L[1]) < LAIR * 1.5;
-  const far = wild ? 26 : raid ? 70 : L0 ? 14 : 8, list = [], skip = k => (M.skip?.[k] ?? 0) > tick;
-  for (const b of w.query('Boat', 'Position')) { const bt = w.get(b, 'Boat'), p = w.get(b, 'Position'), d = gap(p, c); if (bt.sink || skip(b) || d > far || !seaAt(grid, p.x, p.y)) continue; list.push([d * 0.7 - (bt.out != null || aboard(w, b).length ? 4 : 0), 'wrap', b, p, bt.ashore]); }
+  const far = wild ? 26 : raid ? 70 : L0 ? 14 : 8, list = [], by = foeHitting(w, c, tick), mine = by == null ? null : by.e ?? by, skip = k => k !== mine && (M.skip?.[k] ?? 0) > tick;   // by: el que le está pegando va primero, aunque vaya arriba de un barco
+  for (const b of w.query('Boat', 'Position')) { const bt = w.get(b, 'Boat'), p = w.get(b, 'Position'), d = gap(p, c); if (bt.sink || skip(b) || d > far || !seaAt(grid, p.x, p.y)) continue; list.push([d * 0.7 - (bt.out != null || aboard(w, b).length ? 4 : 0) - (mine != null && aboard(w, b).includes(mine) ? 20 : 0), 'wrap', b, p, bt.ashore]); }
   const on = sails(w), near = wild ? 20 : L0 ? 12 : raid ? 12 : 6;
-  for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > near || skip(e) || on.has(e) || w.has(e, 'Carcass') || !outside(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0), 'grab', e, p]); }
+  for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > near || skip(e) || on.has(e) || w.has(e, 'Carcass') || !outside(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0) - (e === mine ? 20 : 0), 'grab', e, p]); }
   const hunt = hungry ? 45 : near;
-  for (const o of grid.critters) { if (Math.abs(o.x - c.x) > hunt || Math.abs(o.y - c.y) > hunt || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > hunt || d > near && !FOOD[o.k]) continue; list.push([d + (small(o) ? 3 : 0) - (hungry && FOOD[o.k] ? 4 : 0), 'grab', o.e, o]); }
+  for (const o of grid.critters) { if (Math.abs(o.x - c.x) > hunt || Math.abs(o.y - c.y) > hunt || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > hunt || d > near && !FOOD[o.k]) continue; list.push([d + (small(o) ? 3 : 0) - (hungry && FOOD[o.k] ? 4 : 0) - (o.e === mine ? 20 : 0), 'grab', o.e, o]); }
   if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); const p = { x: s.ax + 0.5, y: s.ay }, d = gap(p, c); if (d > far || skip(s.e) || s.st.hall || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule) continue; list.push([d + 2, 'house', s.e, p]); } }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, id, p] of list.slice(0, 24)) {
@@ -113,7 +114,7 @@ const splash = (x, y, rng, n = 3) => { for (let k = 0; k < n; k++) burst(x + (rn
 function hit(w, c, x, v, tick) {
   const dead = hurtF(w, x, v * (isE(x) ? 1 : 1.4), 'kraken'); if (dead) return true;
   if (isE(x)) { const b = w.get(x, 'Brain'); b.asleep = false; b.reel = tick; provoke(w, x, c, 0.6, tick, 'dolor'); } else attacked(x, c.x, c.y, tick, 'kraken');
-  return false;
+  hooks.struck?.(w, tick, x, c, 0.3); return false;
 }
 // El que tiene agarrado se defiende con lo que tiene: el armado le corta, la orca y el tiburón lo muerden.
 function fights(w, c, x, rng, k = 1) {
@@ -251,7 +252,7 @@ function haul(C) {
 export function krakenStep(w, grid, rng, c, tick, env) {
   const M = c.kr ??= { from: 'octopus', at: tick }, C = { w, grid, rng, c, tick, env }, sea = seaAt(grid, c.x, c.y); c.vw = 1; c.cam = false;
   if (M.morph) return change(C);
-  if (M.hp != null && c.vh < M.hp - 0.003) { M.hurtAt = tick; if (c.vh > 0.3) M.wild = Math.max(M.wild ?? 0, tick + 500); M.busyAt = tick; } M.hp = c.vh;
+  if (M.hp != null && c.vh < M.hp - 0.003) { M.hurtAt = tick; if (c.vh > 0.3) M.wild = Math.max(M.wild ?? 0, tick + 500); M.busyAt = tick; const F = foeHitting(w, c, tick), k = F?.e ?? F; if (k != null && M.by !== k && M.act?.hold == null) { M.by = k; M.act = null; M.next = tick; } } M.hp = c.vh;   // iba a otra cosa y le pegan: se da vuelta
   if (!sea) return haul(C); if (c.dry) { c.dry = 0; splash(c.x, c.y, rng, 6); M.sea = null; }
   if (M.roar > tick) { c.s = 'roar'; dive(c, 0, 0.1); c.sv = 0; if (M.roar - tick === 40) { floatText(c.x, c.y - 3.4, '¡BLUUUOOORG!', '#ffb0a0'); thud(grid, c.x, c.y, 2.4); dread(w, grid, c, tick, 22); splash(c.x, c.y, rng, 8); } return; }
   if (c.vh < 0.28 && tick > (M.inkAt ?? -1e9) + TPD) { M.inkAt = tick; M.hide = tick + TPD * 0.5; M.wild = 0; M.act = null; for (let k = 0; k < 6; k++) (grid.inks ??= []).push({ x: c.x + (rng() - 0.5) * 3, y: c.y + (rng() - 0.5) * 2.4, at: tick, sz: 2.2, q: rng() }); floatText(c.x, c.y - 1, '¡Tinta!', '#cfc4e8'); count(grid, 'krakenTinta'); }
