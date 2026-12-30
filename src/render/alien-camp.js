@@ -1,10 +1,10 @@
 // Lo que levantan los aliens (world/alien-folk.js): la vaina donde duermen, la cúpula de hongos de luz, la antena, la cuna y la cápsula en que llegaron.
 // A 32 puntos por casilla. Los cuerpos redondos se calculan como el iglú (ice-camp.js): cada punto sabe dónde cae sobre un elipsoide de verdad mirado desde
 // arriba y adelante, así que a medio hacer se ve el borde al rojo de luz y la pared de adentro. Son de tierra derretida: arriba lisas, abajo se pegan al suelo.
-import { Art, M, dye, framed, nz } from './build-kit.js?v=655';
-import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=655';
-import { BEDS, ROOMS, spireArt, SX, SY } from './alien-city.js?v=655';
-import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=655';
+import { Art, M, dye, framed, nz } from './build-kit.js?v=661';
+import { bubble, CAP, CE, EARTH, FLESH, GLOW, HULL, PI, SE, SHELL, STEM, hits, lit, shell } from './alien-shell.js?v=661';
+import { BEDS, ROOMS, spireArt, SX, SY } from './alien-city.js?v=661';
+import { PARTS, TURN, ripeIn } from '../world/alien-folk.js?v=661';
 
 // La tierra que quedó levantada alrededor, derretida y vuelta a endurecer: por ahí sale del suelo.
 function skirt(A, cx, cy, R) { for (let k = 0; k < 90; k++) { const a = k / 90 * 2 * PI, r = R * (1.02 + nz(k, 3) * 0.1), x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * SE); if (Math.sin(a) > -0.2) A.box(x - 2, y - 1, 4, 2 + (nz(k, 5) > 0.6 ? 1 : 0), EARTH, 3 - Math.cos(a) * 0.9 + (nz(k, 9) - 0.5)); } }
