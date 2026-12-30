@@ -4,19 +4,19 @@
 // · Caza solo. Sigue el rastro con la nariz desde lejos, se acerca agachado y recién al final se larga a correr, en cuatro patas. Le salta encima y lo voltea.
 // · Al que se le planta y es más grande no le pelea a muerte: lo lastima, se aparta, lo deja desangrarse y vuelve cuando está flojo.
 // · Marca su territorio: clava las garras en los troncos y orina al pie. El que pasa por ahí sabe de quién es.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=738';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=740';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=738';
+import { morphTick } from '../world/mutagen.js?v=740';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=738';
-import { foeHitting } from './struck.js?v=738';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=738';
-import { afloat, inWater } from './mutant-swim.js?v=738';
+import { scare } from './coloso.js?v=740';
+import { foeHitting } from './struck.js?v=740';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=740';
+import { afloat, inWater } from './mutant-swim.js?v=740';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
