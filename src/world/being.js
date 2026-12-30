@@ -39,7 +39,7 @@ const RARE = (
   'meat0 menace met miss mob mobAt mobN mobX mobY mobbing mobs moho mouth moved mud near nestL nestYear netAt no noAt noDen noFly noGlobo noT noWay ' +
   'nose notes ns nut nutBy nutSeen nx ny offAt on0 open orcaAt out2 pad pals passed path pel pellet peril picked pid pile planDone play plug pod pooAt ' +
   'poolAt post preg pregBy preyE ptx pty puff px pz quarry quiet raid rd restUntil ri ripe rk roam role saidFeed sand sawWave sc scare scram settled2 ' +
-  'shifts shut shy side since blood no _at cozy cozyAt ins sing sipped sire sireMi sireSnap sit skip slack slim slow smellFear snap snfAt sniff drying soak sparAt spin spots spout spun srch ' +
+  'shifts shut shy side since blood foeHit _at cozy cozyAt ins sing sipped sire sireMi sireSnap sit skip slack slim slow smellFear snap snfAt sniff drying soak sparAt spin spots spout spun srch ' +
   'st stingT stung suitAt suitors sun swim swimSaid t2 tag toBear toKill toMeal toPad toSong toWave toWet told tone tone0 toneAt tool top tree trek ' +
   'trick trickAt tries tripAt tripTo trips trk troop under until up2 upAt used usedAt usedU ut ux uy visits voice vx vy wantAt wantDp wary was waveAt ' +
   'limb feat con moms easyK easyU dirx dirz hold grudge flameAt flameNext flops roarAt aim mark irked pain goal ' +

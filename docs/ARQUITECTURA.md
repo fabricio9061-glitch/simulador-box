@@ -74,7 +74,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Arrimarse a la comida antes de morder | `ai/reach.js` (animales grandes y aldeanos), `world/bite.js` (criaturas chicas y comida al nido) |
 | Hormigas y termitas que rodean el agua, esperan en la orilla o caen | `world/dry-steps.js` (el rodeo y la hilera), `world/fly-water.js` (`SOAKS`: cómo flota cada una) |
 | La mosca con la lluvia y el agua (y qué flota para los peces) | `world/fly-water.js` |
-| La larva de mosca, en la carne y en el agua | `world/maggots.js` |
+| Lo que se pudre (carroña, bosta y fruta caída): dónde comen y crían las moscas | `world/rot.js` (`organicAt`, `eachOrganic`, `dungLife`) |
+| La larva de mosca, en lo podrido | `world/maggots.js` |
+| El mosquito, y su larva y pupa en el agua (`wriggler`) | `world/mosquitoes.js` |
 | El escarabajo que caza larvas y huevos de mosca | `world/beetles.js` |
 | Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |
@@ -640,18 +642,20 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 ### Las libélulas (`world/dragonflies.js`, v418)
 
 - La cría (`k: 'nymph'`, bajo el agua, en la laguna `L`) y la adulta (`k: 'dragonfly'`) son el mismo objeto de `grid.bugs`: al salir del agua cambia de `k` y conserva carácter, memoria y familia. `post` es la orilla del macho y `POST` su radio.
-- La cría quieta casi no la notan los peces (`wriggler`, distancia por 4,5), y deja de buscar larvas de mosca cuando en la laguna quedan menos de 20. Si se afloja cualquiera de las dos, en pocos días se extingue una de las dos especies.
+- La cría quieta casi no la notan los peces (`wriggler`, distancia por 4,5), y deja de buscar larvas de mosquito cuando en la laguna quedan menos de 20. Si se afloja cualquiera de las dos, en pocos días se extingue una de las dos especies.
 - Si no queda ninguna por unos días, llegan tres volando de afuera (`dfCame`).
 
-### Las larvas de mosca (`world/maggots.js`, v412)
+### Moscas y mosquitos (`world/flies.js`, `maggots.js`, `rot.js` y `mosquitoes.js`, v747)
 
-- Los huevos (`grid.bugLife.flyEggs`) ya no se vuelven moscas: de cada uno sale una larva (`k: 'maggot'` en `grid.bugs`). `wet` dice si vive en el agua (`L`: qué laguna) o en la carne (`home`: qué cadáver). Al hacerse mosca pasa el mismo carácter, la memoria y la familia.
-- **Lo que las frena es la comida.** Las que están juntas se reparten lo que hay (`TILE_ROOM`, `meatRoom`): apretadas, crecen lento y se mueren de hambre. **Trampa (v418):** hasta la v417 no se moría casi ninguna: para seguir viva alcanza con un bocado de cada cuatro turnos (`BURN`), y con 8 lugares por casilla eso daba para más de 30 larvas juntas. Ahora manda `SHARE`: si se cambia el gasto o lo que llena un bocado, hay que rehacer la cuenta. La hembra prueba antes de poner (`roomAt` en `flies.js`) y si ya está lleno se guarda los huevos. Antes solo miraba si había algas, y los huevos de un cadáver que ya no estaba nacían igual: con aldeanos se llegaba a mil moscas en dos semanas.
-- Los peces y los renacuajos las reciben por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Si se afloja eso, se las comen todas y se quedan sin moscas las ranas, los murciélagos y las golondrinas.
-- **Que no se extingan:** cuando en una laguna quedan menos de 24 larvas los peces solo notan las que tienen encima, y cuando quedan menos de 14 moscas (`lone`) pasan casi todo el rato posadas en el pasto (`rest`). Una mosca posada no la buscan ni las ranas (tampoco con la lengua: `prey` en `reactions`, `critters.js`) ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
-- **Trampa (v577):** la mosca que sale del agua nace a ras del agua (`z` 0) y `fallIn` la da por caída si no sube antes de moverse. Por eso lleva `rise`: despega derecho para arriba. Con lluvia la pupa espera (`maggotLife`). Entre la v556 y la v573 se caían casi todas al nacer.
-- Al guardar, los cadáveres cambian de número: `rehome` vuelve a anotar las larvas y los huevos en la carne que tienen debajo. Sin eso no se contaban, y las moscas ponían otra tanda encima.
-- **Al revés, si sobran:** con más de 20 en una laguna los peces miran más lejos y los grandes van a la orilla (`many` en `wriggler`). En tierra, la hormiga exploradora las siente a dos casillas (`antHunt`), y la fila que va a un cadáver se lleva larvas y huevos (`antTakes`).
+- **La mosca** come y cría solo en tierra, donde algo se pudre. Un lugar se nombra `{ t: 'carcass', e }`, `{ t: 'dung', id }` o `{ t: 'fruit', i }`, y `organicAt` dice cuánta comida y lugar queda. Si no huele nada va atrás del ganado (`herd`). La larva (`maggot`) que cae al agua se ahoga. Hasta la v746 criaban en el agua; las partidas viejas se pasan solas en `fromOldFlies`.
+- **La bosta** (`grid.bugLife.dung`) la deja cada animal que pasta según lo que comió (`DROPS`, `DIGEST`); se seca en `DRIES` y abona el pasto.
+- **El mosquito**: la larva y la pupa son `k: 'wriggler'` (`L`: qué laguna) y comen algas; el adulto, `k: 'mosquito'`. La hembra se aparea en la nube, pica (`blood`), madura los huevos (`RIPEN`) y pone la balsita (`grid.bugLife.mosqEggs`). Quien caza moscas en el aire usa `gnat(b)` (`being.js`), que vale para los dos.
+- **Lo que las frena es la comida y quien se las come**, sin topes. Las que están juntas se reparten lo que hay (`SHARE` y `TILE_ROOM` o `room`): apretadas, crecen lento y se mueren de hambre. La hembra prueba antes de poner. **Trampa (v747):** la mosca ponía la tanda entera en una bosta donde entraba la mitad: había hasta 460 larvas y casi ninguna llegaba a volar. Ahora deja los huevos que entran, y con menos larvas hay más moscas.
+- **Trampa (v747):** al empezar la isla tienen que estar todas las edades, y hembras ya picadas (`settleIn`). Si no, pasa un día y medio sin una larva y después salen todas juntas.
+- Los peces y los renacuajos reciben las del agua por laguna en `P.grubs` (`pond-life.js`). La que cuelga quieta casi no se nota, y los peces grandes no entran al agua más baja. Con menos de 24 los peces solo notan las que tienen encima; con más de 20 miran más lejos y los grandes van a la orilla (`many` en `wriggler`). En tierra, la hormiga exploradora las siente a dos casillas (`antHunt`), y la fila que va a un cadáver se lleva larvas y huevos (`antTakes`).
+- **Que no se extingan:** la que anda casi sola (`lone`) pasa casi todo el rato posada (`rest`). A la posada no la buscan ni las ranas ni los que cazan volando: quien agregue un cazador tiene que respetarlo.
+- **Trampa (v577):** el mosquito que sale del agua nace a ras (`z` 0) y `fallIn` lo da por caído si no sube antes de moverse. Por eso lleva `rise`. Con lluvia la pupa espera.
+- Al guardar, los cadáveres cambian de número: `rehome` vuelve a anotar las larvas y los huevos en lo que tienen debajo.
 - Cualquier función que recorra `grid.bugs` buscando comida tiene que saltear las que están bajo el agua (`inWaterBug`).
 
 ### Los escarabajos (`world/beetles.js`, v422)

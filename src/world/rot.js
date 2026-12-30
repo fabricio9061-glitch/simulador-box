@@ -12,7 +12,7 @@ export const NIGH = 1.6;                                                // hasta
 export const BODY = 0.26;                                               // el lomo del cadáver, desde su punto
 // Los que pastan y cuánto dejan cada vez (una vaca, 1)
 const DROPS = { cow: 1, elephant: 1.5, moose: 0.9, gorilla: 0.6, pig: 0.6, boar: 0.6, cerdoli: 0.6, deer: 0.45, sheep: 0.4, goat: 0.4 };
-const DIGEST = 0.3;                                                     // cuánta panza tiene que haber llenado entre una y otra
+const DIGEST = 0.4;                                                     // cuánta panza tiene que haber llenado entre una y otra
 const DRIES = 2.2 * DAY;                                                // en cuánto se seca y se deshace la más grande
 const ME = 0.28;                                                        // lo que ocupa: no cae pegada a una planta, una piedra ni otra bosta
 
