@@ -7,29 +7,30 @@
 // Cómo piensa: sale furioso (kr.wild) y va contra lo que tenga más cerca: barcos, animales, gente de la orilla, casas y muelles. Cuando se le pasa busca el pedazo de mar más
 // tranquilo (kr.lair), se hunde ahí y no deja entrar a nadie. De vez en cuando sale a buscar barcos y casas. Muy lastimado, larga tinta y se va al fondo a curarse.
 // Todo lo suyo está en c.kr y se guarda con la partida (critter-life.js): qué era, si está cambiando (morph), qué hace ahora (act) y adónde estira los brazos.
+import { isKid, kidText, vigor } from './mutant-kid.js?v=696';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=695';
+import { topple } from './bombs.js?v=696';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
 import { glideTo } from './steer.js';
-import { krakenIce } from './ice-meet.js?v=695';
+import { krakenIce } from './ice-meet.js?v=696';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=695';
+import { foeHitting } from '../ai/struck.js?v=696';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=695';
+import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=696';
 import { mindOfC } from './critter-mind.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=695';
-import { GROW, SHRINK } from './mutagen.js?v=695';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=696';
+import { GROW, SHRINK } from './mutagen.js?v=696';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
@@ -116,6 +117,7 @@ const tell = (C, text) => { C.env._kr = text; };
 const splash = (x, y, rng, n = 3) => { for (let k = 0; k < n; k++) burst(x + (rng() - 0.5) * 1.2, y + (rng() - 0.5) * 0.6, 'splash', rng); };
 // Le duele: lo que saca un golpe suyo. Al que está vivo después, le queda la bronca.
 function hit(w, c, x, v, tick) {
+  v *= vigor(c.kr, tick);
   const dead = hurtF(w, x, v * (isE(x) ? 1 : 1.4), 'kraken'); if (dead) return true;
   if (isE(x)) { const b = w.get(x, 'Brain'); b.asleep = false; b.reel = tick; provoke(w, x, c, 0.6, tick, 'dolor'); } else attacked(x, c.x, c.y, tick, 'kraken');
   hooks.struck?.(w, tick, x, c, 0.3); return false;
@@ -281,7 +283,7 @@ export function change({ grid, rng, c, tick, w }) {
   if (m.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(c.x, c.y - 0.8 - t / 60, t < 50 ? '¡Blup!' : t < 90 ? '¡Bluoorg!' : '¡BLUUUOOORG!', '#f0b0dc'); splash(c.x, c.y, rng, 3); thud(grid, c.x, c.y, t / 60); }
   if (t < (m.dir > 0 ? GROW : SHRINK)) return; M.morph = null;
   if (m.dir > 0) { M.wild = tick + WILD; M.busyAt = tick; M.roar = tick + 62; M.raidAt = tick + 1.6 * TPD; M.hp = c.vh; return; }
-  const o = M.was ?? {}; c.k = 'octopus'; newKind(); c.sz = o.sz ?? 1; if (o.agemax) { c.age = Math.max(o.age ?? 0, Math.round(c.age / c.agemax * o.agemax)); c.agemax = o.agemax; }
+  const o = M.was ?? {}; c.k = 'octopus'; newKind(); c.sz = o.sz ?? 1; if (o.young && isKid(M, tick)) c.young = true; else if (o.young) c.sz = 1; if (o.agemax) { c.age = Math.max(o.age ?? 0, Math.round(c.age / c.agemax * o.agemax)); c.agemax = o.agemax; }
   c.kr = undefined; c.slim = undefined; c.s = seaAt(grid, c.x, c.y) ? 'still' : 'land'; c.t = 60; c.dp = undefined; c.den = null; c.wayTo = null; c.way = null; c.vh = Math.max(0.3, c.vh); c.ink = 0; floatText(c.x, c.y - 0.5, 'Blup...');
 }
 
@@ -302,5 +304,5 @@ export function krakenThought(c, tick) {
 }
 export function krakenInfo(grid, c) {
   const tick = grid.tickNow ?? 0, M = c.kr ?? {};
-  return `<strong>Kraken</strong>${krakenDoing(c, tick)} · Era ${c.sex === 'F' ? 'una pulpa' : 'un pulpo'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no se esconde de nadie: hunde barcos, agarra a los que andan por la orilla y les tira piedras a las casas de la costa.'}${M.lair && !M.morph ? ' Eligió un pedazo de mar para él solo.' : ''}`;
+  return `<strong>Kraken</strong>${krakenDoing(c, tick)} · Era ${c.sex === 'F' ? 'una pulpa' : 'un pulpo'}: ${M.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no se esconde de nadie: hunde barcos, agarra a los que andan por la orilla y les tira piedras a las casas de la costa.'}${M.lair && !M.morph ? ' Eligió un pedazo de mar para él solo.' : ''}${kidText(M)}`;
 }

@@ -4,23 +4,24 @@
 // · Come poco seguido y mucho, como el dragón de Komodo: caza a los animales grandes con la boca, y una comida le alcanza para días.
 // · El aliento atómico no es fuego común: un rayo fino y derecho que derrite lo que toca y deja el suelo apenas radiactivo. Antes de largarlo se le encienden las
 //   esquirlas, de la cola a la nuca. Lo usa contra el que está lejos y contra las casas. De vez en cuando lo larga para arriba.
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=696';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=695';
-import { topple } from '../world/bombs.js?v=695';
-import { morphTick } from '../world/mutagen.js?v=695';
+import { irradiate, radAt } from '../world/radiation.js?v=696';
+import { topple } from '../world/bombs.js?v=696';
+import { morphTick } from '../world/mutagen.js?v=696';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=695';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=696';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=695';
-import { foeHitting } from './struck.js?v=695';
+import { thud, scare, prey } from './coloso.js?v=696';
+import { foeHitting } from './struck.js?v=696';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=695';
-import { afloat, inWater } from './mutant-swim.js?v=695';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair, quarry } from './mutant-mind.js?v=696';
+import { afloat, inWater } from './mutant-swim.js?v=696';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=695';
+import { hourOf } from '../core/calendar.js?v=696';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
@@ -63,12 +64,12 @@ export function atomoScores(ctx, e, o) {
 const away = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, u = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u); };
 // Lo que toca de la boca a la punta. Al dragón y a los demás gigantes también los quema, pero de un solo aliento no los mata.
 function burnLine(ctx, e, a, b) {
-  const { w, grid, tick } = ctx;
+  const { w, grid, tick } = ctx, V = vigor(w.get(e, 'Brain'), tick);
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) {
     const q = at(w, o), B = w.get(o, 'Brain'); if (o === e || B.inside || B.inDen || w.has(o, 'Carcass') || w.get(o, 'Mover')?.aloft || away(q, a, b) > 0.6) continue;
-    const H = w.get(o, 'Health'); H.hp -= Math.max(H.max * 0.05, 35); H.cause = 'atomosaurio'; if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.15); B.asleep = false; B.nextThink = tick; B.reel = tick; burst(q.x, q.y - 0.3, 'atom');
+    const H = w.get(o, 'Health'); H.hp -= Math.max(H.max * 0.05, 35) * V; H.cause = 'atomosaurio'; if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.15); B.asleep = false; B.nextThink = tick; B.reel = tick; burst(q.x, q.y - 0.3, 'atom');
   }
-  for (const c of grid.critters ?? []) if (!c.gone && c.mi && (c.z ?? 0) < 1.5 && c._H && away(c, a, b) < 0.45) { c._H.hp -= Math.min(c._H.max * 0.4, 60); if (c._H.hp <= 0) die(c, 'atomosaurio'); else hooks.struck?.(w, tick, c, e, 0.4); }
+  for (const c of grid.critters ?? []) if (!c.gone && c.mi && (c.z ?? 0) < 1.5 && c._H && away(c, a, b) < 0.45) { c._H.hp -= Math.min(c._H.max * 0.4, 60) * V; if (c._H.hp <= 0) die(c, 'atomosaurio'); else hooks.struck?.(w, tick, c, e, 0.4); }
 }
 // Donde pega: prende lo que se quema, y el suelo queda con algo de radiación, que se va en pocos días (la bomba deja mucha más).
 const FAINT = 7;
@@ -141,9 +142,9 @@ export const ATOMO_JOBS = {
         if (job.t < job.need) return 'RUNNING'; job.phase = 'blow'; job.t = 0; M.charge = Math.max(0, (M.charge ?? 0) - 0.4);
       }
       if (job.phase === 'blow') {
-        const f = p.face ?? 1, mouth = { x: p.x + f * MOUTH, y: p.y }; job.act = job.sky ? 'sky' : 'blow'; job.label = job.sky ? 'Larga el aliento para arriba: se ve de toda la isla' : 'Larga su aliento atómico';
+        const f = p.face ?? 1, mouth = { x: p.x + f * MOUTH * size(w, e, tick), y: p.y }; job.act = job.sky ? 'sky' : 'blow'; job.label = job.sky ? 'Larga el aliento para arriba: se ve de toda la isla' : 'Larga su aliento atómico';
         const to = job.sky ? { x: p.x + f * 10, y: p.y - 12 } : { x: job.x + Math.sin(job.t * 0.35) * 0.25, y: job.y };
-        job.beam = { ...to, t: job.t, n: BLOW }; job.pitch = job.sky ? null : Math.max(-0.5, Math.min(0.85, Math.atan2(to.y - 0.5 - (p.y - HIGH), Math.max(0.6, Math.abs(to.x - p.x) - MOUTH))));
+        job.beam = { ...to, t: job.t, n: BLOW }; job.pitch = job.sky ? null : Math.max(-0.5, Math.min(0.85, Math.atan2(to.y - 0.5 - (p.y - HIGH * size(w, e, tick)), Math.max(0.6, Math.abs(to.x - p.x) - MOUTH * size(w, e, tick)))));
         if (job.t === 1) { floatText(p.x + f * 3, p.y - 4.4, '¡FSSHHHRAAA!', '#ffb0ec'); thud(grid, p.x, p.y, 2.4); scare(w, grid, e, tick, 14, 'atomo'); count(grid, 'atomoAliento'); }
         if (!job.sky && job.t > 5) {
           if (job.t % 5 === 0) burnLine(ctx, e, mouth, to);
@@ -202,5 +203,5 @@ export function atomoThought(w, e) {
 }
 export function atomoText(w, e) {
   if (!isAtomo(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b), c = M.charge ?? 0;
-  return `Era una lagartija: ${b.morph ? 'está cambiando por el Mutágeno.' : `el Mutágeno le cambió el cuerpo y la cabeza, y ataca a todo lo que se mueve. ${c > 0.45 ? 'Tiene aliento atómico guardado.' : 'Le queda poco aliento: lo junta al sol.'}`}${(M.rage ?? 0) > FURY ? ' Está furioso.' : ''}`;
+  return `Era una lagartija: ${b.morph ? 'está cambiando por el Mutágeno.' : `el Mutágeno le cambió el cuerpo y la cabeza, y ataca a todo lo que se mueve. ${c > 0.45 ? 'Tiene aliento atómico guardado.' : 'Le queda poco aliento: lo junta al sol.'}`}${kidText(b)}${(M.rage ?? 0) > FURY ? ' Está furioso.' : ''}`;
 }
