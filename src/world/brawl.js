@@ -5,16 +5,16 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
-import { forceOf } from './mettle.js?v=699';
+import { forceOf } from './mettle.js?v=700';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=699';
-import { force } from './claims.js?v=699';
-import { struckBy } from './invaders.js?v=699';
+import { temperOf } from './society.js?v=700';
+import { force } from './claims.js?v=700';
+import { struckBy } from './invaders.js?v=700';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
 

@@ -6,7 +6,7 @@
 // foot: medio largo y medio ancho de lo que apoya: ahí abajo no queda ni un hormiguero ni una madriguera (world/trampled.js); si falta, 1,3 por 0,9.
 // front: true si a los costados y atrás no ve: al que tiene ahí no lo nota hasta que le pega.
 // near: true si le gusta tener árboles cerca de su lugar.
-import { snareSpot } from '../world/snares.js?v=699';
+import { snareSpot } from '../world/snares.js?v=700';
 export const KIND = {
   coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90, does: 'Le pega a', wreck: 'Rampage', news: 'Un coloso furioso rompe', cries: ['¡Uogh!', '¡GRUOOOGH!', '¡GRUOOOGH!'], near: true,
     act: (t, dir) => (dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot') },

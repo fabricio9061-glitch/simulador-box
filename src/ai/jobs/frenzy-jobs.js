@@ -1,13 +1,13 @@
 // Fuera de sí (world/frenzy.js), los grandes y la gente: elige a uno, se le tira encima, le pega unas veces, lo deja y va por otro.
-import { forceOf } from '../../world/mettle.js?v=699';
+import { forceOf } from '../../world/mettle.js?v=700';
 import { findPath } from '../pathfinding.js';
 import { aName, mindOf } from '../mind.js';
 import { SPECIES } from '../../data/species.js';
-import { fighter, pickMove, spareFor } from '../fight-moves.js?v=699';
+import { fighter, pickMove, spareFor } from '../fight-moves.js?v=700';
 import { handled } from '../temper.js';
 import { bodyOf, hurtF } from '../fight.js';
-import { engage, blowNow, jolt } from '../../world/melee.js?v=699';
-import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=699';
+import { engage, blowNow, jolt } from '../../world/melee.js?v=700';
+import { blow, rampage, rageArm, swing, wrong } from '../../world/brawl.js?v=700';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { lifeStage } from '../../entities/spawn.js';
