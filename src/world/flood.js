@@ -4,13 +4,14 @@
 // los del agua siguen en su agua (cada uno pasa a ser del lago o del mar donde quedó); el tiburón que queda en tierra
 // queda varado y coletea buscando el mar.
 import { onesOf } from './kinds.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { canGo } from './heed-small.js?v=729';
-import { dropQuarry } from './quarry.js?v=729';
-import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=729';
+import { canGo } from './heed-small.js?v=730';
+import { dropQuarry } from './quarry.js?v=730';
+import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=730';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
@@ -75,13 +76,16 @@ function nearestLake(grid, x, y) {
 // Animales de tierra en el agua (el jugador hundió el suelo donde estaban): nadan hasta la orilla más cercana, cansándose.
 // Si la orilla está lejos, se ahogan. Devuelve true si este tick lo pasó nadando.
 const DROWN = 900;
+// La lagartija pesa casi nada y flota: de los anolis puestos en agua de mar con olas, todos aguantaron una hora y tres de cada diez seguían a flote al otro
+// día (Oecologia, doi.org/10.1007/BF00390655). Nada un rato, descansa flotando y sigue; unas aguantan más que otras.
+const lasts = c => (c.k === 'lizard' ? Math.round(TICKS_PER_DAY * (2.2 + (c.ph ?? 0) * 10 % 1)) : DROWN);
+export const afloatNow = c => c.k === 'lizard' && c.swim > 200 && !c.foeHit && (c.swim + Math.floor((c.ph ?? 0) * 40)) % 260 > 170;   // descansando, estirada sobre el agua
 const inWater = (grid, i) => i >= 0 && (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];   // agua de verdad (el fondo de un lago seco se camina)
-function shoreDir(grid, x, y) {
+function shoreDir(grid, x, y, far = 60) {
   const w = grid.w;
-  for (let r = 1; r <= 60; r++) {
+  for (let r = 1; r <= far; r++) {
     let best = null, bd = 1e9;
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += dy === r || dy === -r ? 1 : 2 * r) {   // solo el borde del cuadrado
       const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy;
       if (!grid.inside(tx, ty) || inWater(grid, ty * w + tx) || !grid.terrainPassable(tx, ty)) continue;
       const d = Math.hypot(tx + 0.5 - x, ty + 0.5 - y); if (d < bd) { bd = d; best = [tx + 0.5, ty + 0.5]; }
@@ -99,11 +103,11 @@ export function critterSwim(grid, c, tick, w = null) {
   if (!c.swim) c.swim = 1;
   if (c.swim === 25 && c.k !== 'crab' && tick - (c.swimSaid ?? -1e9) > 2400) { c.swimSaid = tick; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }   // solo si de verdad quedó nadando (no al mojarse las patas tomando agua), y no a cada rato
   c.swim++; const foe = c.foeHit && w ? foeHitting(w, c, tick) : null;      // le están pegando en el agua: sale por otro lado, y más rápido (ai/struck.js)
-  if (c.swim % 30 === 1) c.shore = shoreDir(grid, c.x, c.y);
+  if (c.swim % 30 === 1) c.shore = shoreDir(grid, c.x, c.y, c.k === 'lizard' ? 160 : 60);
   const p = foe ? wayOut(w, grid, c, foe, c.shore) : c.shore;
-  if (p) { const dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy) || 1, v = foe ? 0.045 : 0.025; c.x += dx / d * v; c.y += dy / d * v; c.face = dx >= 0 ? 1 : -1; c.tx = p[0]; c.ty = p[1]; }
-  c.ve = Math.max(0, (c.ve ?? 0.8) - 0.0015);
-  if (c.swim > DROWN) { die(c, 'ahogado'); return true; }
+  if (p && !afloatNow(c)) { const dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy) || 1, v = foe ? 0.045 : 0.025; c.x += dx / d * v; c.y += dy / d * v; c.face = dx >= 0 ? 1 : -1; c.tx = p[0]; c.ty = p[1]; }
+  c.ve = Math.max(0, (c.ve ?? 0.8) - 1.35 / lasts(c));
+  if (c.swim > lasts(c)) { die(c, 'ahogado'); return true; }
   return true;
 }
 export function ecsSwim(w, grid, tick, rng = Math.random) {
