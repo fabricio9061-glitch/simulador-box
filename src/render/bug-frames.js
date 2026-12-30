@@ -42,6 +42,15 @@ export function sunkFrame(key, img, cut, over) {
   KEPT.set(id, c); return c;
 }
 
+// el que está del todo bajo el agua: el mismo dibujo teñido del color del agua, sin contrastes y transparente. deep: 0, cerca de la superficie; 1, en el fondo
+const SEA = [38, 104, 138], HID = [new WeakMap(), new WeakMap(), new WeakMap()];
+export function deepFrame(img, deep) {
+  const q = Math.max(0, Math.min(2, Math.round(deep * 2))); let c = HID[q].get(img); if (c) return c;
+  c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, k = 0.5 + 0.1 * q, al = 0.68 - 0.09 * q;
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { for (let j = 0; j < 3; j++) p[i + j] += (SEA[j] - p[i + j]) * k; p[i + 3] *= al; }
+  x.putImageData(d, 0, 0); HID[q].set(img, c); return c;
+}
 // larva de mosca en la carne: blanca, gordita, sin patas; la onda le corre por el lomo. big: ya casi crecida
 const GRUB = { a: '#fbf4dc', b: '#ecdfb4', c: '#cdb884', d: '#a08a5a', h: '#6a4a30' };
 export const grubFrame = (w, big) => rows('grub' + w + big, big ? [['..aa....', 'aabbaab.', 'bcbbcbbh', '.ccdccd.'], ['....aa..', '.abaabb.', 'bbcbbcbh', '.cdccdc.']][w] : [['.aa..', 'bbbbh', '.cc..'], ['..aa.', 'bbbbh', '..cc.']][w], GRUB);
