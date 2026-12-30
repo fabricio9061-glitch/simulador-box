@@ -91,6 +91,7 @@ const OWN = {
   Zombie: (sp, j, mv) => mv || j.foe == null ? null : blowPose(sp, j),   // world/zombie.js
   Arena: (sp, j, mv) => mv ? null : blowPose(sp, j),                     // el simulador de peleas (world/arena.js)
   Protect: (sp, j, mv) => mv ? null : blowPose(sp, j),
+  Unbind: (sp, j, mv) => mv || !j.near ? null : 'tear',                     // tironea de la telaraña o de la raíz (ai/jobs/unbind-jobs.js)
   Scraps: (sp, j, mv) => mv ? (j.close ? 'stalk' : null) : j.lie ? 'lie' : 'alert',   // espera las sobras a unos pasos, sin sacarle los ojos de encima
   BearBed: (sp, j, mv) => mv ? null : j.phase === 'rake' ? 'dig' : null,
   DenEat: (sp, j, mv) => mv ? null : j.at ? 'tear' : 'idle',

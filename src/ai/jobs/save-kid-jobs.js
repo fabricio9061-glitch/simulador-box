@@ -45,7 +45,7 @@ function inPeril(ctx) {
   const list = [];
   for (const c of w.query('Person', 'Brain', 'Health', 'Position')) {
     if (lifeStage(w, c) !== 'young' || (w.get(c, 'Home')?.village ?? -1) !== key || w.has(c, 'Carcass')) continue;
-    const b = w.get(c, 'Brain'), m = w.get(c, 'Mover'); if (b.inside || b.borne || b.nb || b.job?.type === 'InArms' || b.mad?.z || b.mutant || m.aloft || m.washed || m.swim) continue;   // a los que ya tiene la madre en brazos no hay que alzarlos
+    const b = w.get(c, 'Brain'), m = w.get(c, 'Mover'); if (b.inside || b.borne || b.silk || b.nb || b.job?.type === 'InArms' || b.mad?.z || b.mutant || m.aloft || m.washed || m.swim) continue;   // a los que ya tiene la madre en brazos no hay que alzarlos
     const D = perilOf(ctx, c); if (D) list.push({ c, D });
   }
   seen.set(key, { w, at: tick, list }); return list;

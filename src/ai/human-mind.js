@@ -39,6 +39,7 @@ import { togetherScores, togetherThought, togetherText } from '../world/together
 import { carryThought } from './jobs/carry-jobs.js?v=729';
 import { captiveThought } from './jobs/captive-jobs.js?v=729';
 import { saveThought } from './jobs/save-kid-jobs.js?v=729';
+import { unbindThought } from './jobs/unbind-jobs.js?v=729';
 import { bowScores, bowThought } from './jobs/bow-jobs.js?v=729';
 import { settleScore } from './jobs/settle-jobs.js';
 import { botherThought } from '../world/in-the-way.js?v=729';
@@ -222,7 +223,7 @@ export function humanThought(w, e, tick, fem) {
     case 'Watch': return `Miro cómo trabaja ${who(j.to)}: cuando sea grande quiero hacerlo igual.`;
   }
   const hp = w.get(e, 'Health'); if (hp?.venom > 0.5) return `¡Ay, cómo duele! Me picó ${hp.venomBy === 'escorpión' ? 'un escorpión: tengo que mirar dónde piso' : biterName(hp.venomBy)}.`;
-  const ct = carryThought(w, e) || saveThought(w, e) || captiveThought(w, e); if (ct) return ct;                        // en brazos, o con otro en brazos
+  const ct = carryThought(w, e) || saveThought(w, e) || unbindThought(w, e) || captiveThought(w, e); if (ct) return ct;                        // en brazos, o con otro en brazos
   const zt = zombieThought(w, e, tick) || sawMutant(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
   const tx = toxThought(b, tick, true); if (tx) return tx;
   const pl = plagueThought(w, e, tick); if (pl) return pl;
