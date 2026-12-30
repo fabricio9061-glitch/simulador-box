@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=656';
+import { isAlien } from '../data/races.js?v=657';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -23,11 +23,10 @@ import { canHut, rehome } from './housing.js';
 import { guestsOf } from './indoors.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { drawings } from './drawn-room.js';
-import { stranded } from './ship-crew.js?v=656';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=656';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=656';
-import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=656';
+import { stranded } from './ship-crew.js?v=657';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=657';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=657';
+import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=657';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
@@ -89,7 +88,6 @@ const siteFor = (w, grid, v, of) => isCivic({ kind: of }) ? civicSite(w, grid, v
 export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1]) {       // tight: a cuánto de lo que ya hay; middle: bien al medio
   const [cx, cy] = v.center, S = [];
   for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); const x = Math.floor(p.x), y = Math.floor(p.y), st = w.get(e, 'Structure'); S.push([x, y]); if (st.deep || st.grove || isWide(st) || (st.horde && !st.loose) || ['deep1', 'grove1', 'sacred', 'horde1', 'horde'].includes(st.of)) S.push([x - 2, y - 1], [x + 2, y - 1], [x - 2, y - 3], [x + 2, y - 3]); }   // la ciudad de los enanos es ancha, y el bosque de los elfos también
-  const D = drawings(grid, w).filter(d => d.st.kind !== 'ruin').map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]), meets = (x, y) => D.some(([a, b, c, d]) => x + room[0] <= b && a <= x + room[1] && y + room[2] <= d && c <= y + room[3]);   // el dibujo entero, no solo el pie
   for (const R of [12, 22, 34]) {
     let best = null, bs = Infinity;
     for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) {
@@ -97,7 +95,7 @@ export function clearing(w, grid, v, tight, middle = false, room = [-2, 2, -2, 1
       const s = d + (middle ? 0 : 2.5) + ((x * 7 + y * 13) % 5) * 0.4 + (middle && y > cy ? -1.5 : 0); if (s >= bs) continue;
       let ok = true, extra = 0;
       for (let dy = room[2]; dy <= room[3] && ok; dy++) for (let dx = room[0]; dx <= room[1] && ok; dx++) { const i = (y + dy) * grid.w + x + dx; if (!grid.inside(x + dx, y + dy) || !grid.terrainPassable(x + dx, y + dy) || grid.blocked[i] || grid.ore?.[i]) ok = false; else extra += grid.tree[i] ? 1.3 : grid.bush[i] ? 0.8 : 0; }   // mejor un claro, pero antes un árbol fundido con la tierra que un pueblo desparramado
-      if (ok && s + extra < bs && canHut(grid, x, y) && !meets(x, y)) { bs = s + extra; best = [x, y]; }
+      if (ok && s + extra < bs && canHut(grid, x, y, room)) { bs = s + extra; best = [x, y]; }
     }
     if (best) return best;
   }

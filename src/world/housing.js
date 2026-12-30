@@ -3,12 +3,13 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
+import { HOUSE_ART, roomToBuild } from './build-room.js?v=657';
 import { chooseSite } from './townplan.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=656';
-import { raiseWorks } from './raise-works.js?v=656';
-import { agreed } from './plea.js?v=656';
+import { landSite, startGrab } from './encroach.js?v=657';
+import { raiseWorks } from './raise-works.js?v=657';
+import { agreed } from './plea.js?v=657';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -33,7 +34,8 @@ export function finishUpgrade(w, village, hut) {
 }
 
 // Una choza necesita su casilla y las 8 vecinas libres, y no pegarse a otra obra de choza.
-export function canHut(grid, x, y) {
+// box: lo que tapa su dibujo, si no es una casa.
+export function canHut(grid, x, y, box = HOUSE_ART) {
   if (!canSettle(grid, x, y)) return false;                          // al lado de la cueva de un oso, sobre un hormiguero, en un lago seco... no
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const tx = x + dx, ty = y + dy;
@@ -44,7 +46,7 @@ export function canHut(grid, x, y) {
   }
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
     if (grid.inside(x + dx, y + dy) && bigKind(grid.plan[(y + dy) * grid.w + x + dx])) return false;
-  return true;
+  return roomToBuild(grid, x, y, box);
 }
 
 // La aldea deja aire entre sus edificios: ningún otro edificio ni obra grande a menos de 4 casillas,

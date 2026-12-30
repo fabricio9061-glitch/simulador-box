@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v655. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v656. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -10,12 +10,7 @@
 
 - **Reman de verdad (v654), publicado; lo que no se probó:** un celular de verdad; y ver en una partida, sin armarlo a mano, el bote chico del ballenero, la balsa y los golpes de remo contra un tiburón (se miraron en una escena puesta con `node herramientas/botes.mjs`; el bote de cuero sí se vio salir solo).
 
-- **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
-  - *Una choza que levantó la gente contra la casa de sanación* (aldeanos, isla 2026, casillas 115,66 a 115,68): aparece cerca del tic 2850 y queda para siempre. Sin confirmar: `crowdedBox` (`raise-works.js`) compara el dibujo entero de cada edificio, y hay que ver si pasa por ahí la choza que eligen ellos (`chooseSite`, en `townplan.js`, y su `fits`).
-  - *Un árbol, una mata o una flor sobre una obra recién empezada de los enanos* (isla 777): se ve en una sola de las miradas, que son cada 10 tics, y después no está. Parece que es lo que tarda `noOverlap` en acomodar, porque mira cada 5 tics; habría que limpiar el lugar al empezar la obra.
-  - *Un nido contra un edificio* (isla 777, casilla 114,76): aparece cerca del tic 8290 y ahí seguía al terminar la prueba, 420 tics después.
-
-- **Construcciones que no se vieron en uso (v648):** el iglú, el granero, el almacén rojo y el colmenar. Las tres primeras tienen su puerta en `doorOf` (`src/ai/doorway.js`); en el colmenar el gesto está programado. Falta verlo en el juego y mirar la captura.
+- **Una sola cuenta dice dónde entra una construcción (v656), publicado; lo que no se probó:** un celular de verdad; un pueblo de más de 10; el iglú que levantan ellos con sus manos (se vio usar uno puesto a mano); una partida de antes que ya tuviera dos casas encimadas (al abrirla, una se muda: el código está, no se vio andar). Una flor recién nacida pegada a un tronco o a otra planta puede verse hasta 10 tics antes de correrse, como siempre. Para repetir: `node herramientas/encimado/dias.mjs 2026 3` y `node herramientas/usos.mjs iglu|granero|almacen|colmenar`. El almacén rojo ya no aparece en los mundos nuevos de Modo Dios (ahí el campamento pasa a castillo): solo en partidas que empiezan con una aldea hecha.
 
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   1. **Comercio, alianzas y guerras entre razas: hecho** (v646 y v650). Queda esto:
@@ -23,7 +18,7 @@
      - **De la v650 (guerras), lo que no se probó o falta:** un celular de verdad; una guerra con pueblos de más de 10; marchas por mar; que quien juega le declare la guerra a una raza desde Civilizaciones. Los números de cuándo se enoja cada uno (`anger`, `WAR`) y cuándo se cansa (`weary`) son nuestros: que el dueño diga si hay demasiadas o pocas guerras. Tampoco se vio una guerra que nazca sola en una partida sin preparar: en dos islas, 3 días cada una, las razas recién se estaban conociendo.
      - **Para seguir:** `node herramientas/razas-tratos.mjs` con pueblos que ya se conozcan de antes, y mirar cuántas alianzas y guerras salen solas; después, enviados en barco (`waysTo` en `trade.js` ya da el camino por mar, y `Caravan` ya sabe usar el barco: a `Envoy` le falta).
 
-- **Pie Grande (Bigfoot), sin empezar** (29 dic: "Agrega a bigfoot para pendientes pero que no aparezca solo en el menu"). Lo entendimos así: nunca aparece por su cuenta en la isla; solo se pone desde el menú Vida, como el dragón y la nave nodriza. Dibujo propio, y su mente y su zombie como los demás (docs/REGLAS.md).
+- **Pie Grande (v657), publicado; lo que falta mirar.** Un celular de verdad; dos Pie Grande contestándose los golpes; que saque pescado del secadero (`BfNet`) y que pesque (`BfFish`: se lo vio ir, no sacar uno), que no salieron en 3 días; cómo reaccionan elfos, enanos, orcos y aliens; y su zombie en una partida larga, de día (el dibujo se miró en una lámina aparte). El dueño todavía no dijo si le gusta el carácter, que es propuesta nuestra (docs/REGLAS.md).
 
 - **Mutágeno: lo que sigue** (29 dic; el dueño sigue desde otra cuenta). Rama `claude/project-thread-8jkqth`; si la v652 ya figura en el README de `main`, está unida. El gorila mutado (Coloso) está hecho.
   1. **La lagartija** (ya está en `main`: especie `lizard`, `src/world/lizards.js` y `src/render/lizard-body.js`): muta en un reptil gigante con **aliento atómico**, no fuego común ("y largatijas algo como godzilla?", "aliento atomico"). Dibujo y nombre propios. Cómo se agrega: docs/ARQUITECTURA.md, «El Mutágeno». Ojo: es una criatura chica (Critter), no una entidad como el gorila, así que `mutate()` no la alcanza todavía; la gigante no debe usar su grieta (`c.home`) ni perder la cola al cazarla (`catchLizard`). Todavía no hay código.

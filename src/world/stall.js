@@ -6,13 +6,13 @@
 //   verdad (el Inventory del puesto): si falta comida, se guarda y no se atiende.
 // · El comerciante va al puesto en vez de ir al almacén (ai/jobs/trade-jobs.js), y apoya lo suyo en el mostrador. Si no hay nadie, sale alguien, como
 //   siempre. Lo que acordaron y no está a mano, el que atiende va a buscarlo al almacén y vuelve (Haggle).
-import { hourOf, HOUR } from '../core/calendar.js?v=656';
+import { hourOf, HOUR } from '../core/calendar.js?v=657';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { bundle, count, pack } from './market.js';
-import { LOAD, storeOf, viewOf } from './trade.js?v=656';
+import { LOAD, storeOf, viewOf } from './trade.js?v=657';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 
