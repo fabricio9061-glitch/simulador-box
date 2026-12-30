@@ -5,10 +5,10 @@
 // · Los costados casi no los ve: al que tiene atrás no lo nota hasta que le pega (front, en mutant-kinds.js).
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=703';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=706';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=703';
+import { morphTick } from '../world/mutagen.js?v=706';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { cutTree } from '../world/trees.js';
@@ -17,11 +17,11 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=703';
-import { foeHitting } from './struck.js?v=703';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=703';
-import { afloat, inWater } from './mutant-swim.js?v=703';
-import { comeBack, townSees } from '../world/person-mutant.js?v=703';
+import { scare, thud } from './coloso.js?v=706';
+import { foeHitting } from './struck.js?v=706';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=706';
+import { afloat, inWater } from './mutant-swim.js?v=706';
+import { comeBack, townSees } from '../world/person-mutant.js?v=706';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
