@@ -177,7 +177,7 @@ export const WAR_JOBS = {
 export function marchThought(w, e) {
   const b = w.get(e, 'Brain'), M = b.march, bold = mindOf(w, e).bold; if (!M) return 'Ya está. A casa.'; if (M.dazed) return '¡Mis ojos! ¡No veo nada!';
   if (M.foe != null) return bold > 0.6 ? '¡Vengan de a uno!' : '¡Que no me agarre, que no me agarre!';
-  if (M.phase === 'build') return bold > 0.6 ? 'Con esto llegamos hasta su puerta.' : 'Que no entre agua, que no entre agua.'; if (M.phase === 'dock' || M.phase === 'sail') return bold > 0.6 ? '¡Remen, que ya se ve la costa!' : 'Si nos damos vuelta acá, no llega nadie.'; if (M.phase === 'return') return '¡Al bote! No me quiero quedar acá.';
+  if (M.phase === 'build') return bold > 0.6 ? 'Con esto llegamos hasta su puerta.' : 'Que no entre agua, que no entre agua.'; if (M.phase === 'dock' || M.phase === 'sail') return bold > 0.6 ? '¡Remen, que ya se ve la costa!' : 'Si nos damos vuelta acá, no llega nadie.'; if (M.phase === 'salvage') return bold > 0.6 ? 'Nos rompieron el bote. Hacemos otro y listo.' : 'Sin bote, tan lejos de casa… Hay que armar uno, y rápido.'; if (M.phase === 'return') return '¡Al bote! No me quiero quedar acá.';
   if (homing(M)) return yielded(w, e, b.nextThink ?? 0) ? 'Me duele todo. Quiero llegar a casa.' : M.what === 'help' ? 'Ya están a salvo. Me vuelvo.' : count(M.got ?? {}) ? 'Nos lo cobramos.' : 'No salió como pensaba.';
   if (M.what === 'help') return '¡Son amigos! No los voy a dejar solos.';
   return M.phase === 'muster' ? (bold > 0.6 ? '¿Qué esperamos? ¡Salgamos ya!' : 'Ojalá volvamos todos.') : M.phase === 'loot' ? 'Agarro lo que pueda y me voy.' : bold > 0.6 ? 'Van a ver con quién se metieron.' : 'No me quiero separar de los demás.';

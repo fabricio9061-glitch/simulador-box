@@ -1517,7 +1517,7 @@ function moodSec(e, female, extra = '', felt = null) {
   const vt = e != null ? vitalText(world, e, clock.tick) : '';
   const sum = [felt ? `${felt.word}: ${felt.why}` : '', vit?.injury ? ga('lastimado', 'lastimada') : '', vit?.ill ? ga('enfermo', 'enferma') : ''].filter(Boolean).join(' · ');
   const html = `${feltRow(felt)}${vit?.injury ? stat('Herida', vit.injury.sev, '#e0a060') : ''}${vit?.ill && vit.ill.k !== 'peste' && vit.ill.k !== 'mutageno' ? stat('Enfermedad', vit.ill.sev, '#c05050') : ''}${vt ? rows(vit?.injury ? cardIcon('blood') : 'info', vt) : ''}${extra}`;
-  if (!html) return null;                                              // los nervios no van acá: los dice el cuadrito «Calma» (v742)
+  if (!html) return null;                                              // los nervios no van acá: los dice el cuadrito «Calma» (v743)
   return ['animo', 'Cómo se siente', sum, html, felt ? stateURL(felt.k) : stv >= 0.5 ? 'tense' : 'calm'];
 }
 // La bendición o la maldición: qué le hace y cómo lo toman los demás (world/bless.js).

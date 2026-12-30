@@ -55,7 +55,7 @@ export function struckBy(w, by, to, tick) {
   b.struck = { by, at: tick };
 }
 
-export const homing = M => !!M && /^(back|return|sailback)$/.test(M.phase);     // ya se vuelve
+export const homing = M => !!M && /^(back|return|sailback|salvage)$/.test(M.phase);     // ya se vuelve
 const ATTACKS = new Set(['Raid', 'Brawl', 'Frenzy', 'Defend', 'Succor', 'Capture', 'WalkFree']);
 // Entre razas viven pegados. El guerrero que recorre su propia frontera, junta palos o planta su árbol no vino a atacar a nadie; el preso que se escapa, sí cuenta.
 const armedForWar = (w, e, b) => (b?.march?.what === 'raid' && !['arm', 'build', 'muster'].includes(b.march.phase)) || ATTACKS.has(b?.job?.type);
