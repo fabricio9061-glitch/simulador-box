@@ -5,6 +5,7 @@
 // MIRA=1 dice contra quién se defienden cuando son varios, y en qué anda el enviado que todavía no salió.
 // CUANTOS=14 personas por pueblo, en vez de 8.
 // MUTA=go: al primero que esté en ese tramo de la marcha (muster, go, loot…) lo hace mutar, y cuenta qué hacen él y los dos bandos. CURA=1 le da el Antídoto 300 ticks después: no tiene que seguir con la guerra ni el recado viejos.
+// TORRES=1 empieza con una torre de vigía hecha en cada pueblo y cuenta quién sube, si avisa y cómo baja.
 // PASOS=300 para seguirla más tiempo (cada paso son 25 ticks; el día tiene 3600).
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), A = process.argv, que = A[2] ?? 'nace', ra = A[3] ?? 'orc', rb = A[4] ?? 'dwarf', rc = A[5] ?? 'no', salida = A[6] ?? '/tmp/guerra', semilla = A[7] ?? '2026';
@@ -43,6 +44,19 @@ await p.evaluate(([que, rc, armados]) => {
   A.war = () => { const w = A.w, L = [...w.query('Person', 'Brain', 'Position', 'Home')].filter(e => w.get(e, 'Brain').march || w.get(e, 'Brain').envoy || ['Repel', 'Flash', 'Defend', 'Raid', 'Succor', 'Hide'].includes(w.get(e, 'Brain').job?.type));
     return L.map(e => { const b = w.get(e, 'Brain'), q = w.get(e, 'Position'), h = w.get(e, 'Health'); return { e, v: A.n(A.towns().find(v => id(v) === (w.get(e, 'Home').village ?? 0))), j: b.job?.type, what: b.march?.what ?? b.envoy?.what, ph: b.march?.phase ?? b.envoy?.phase, act: b.job?.act ?? null, arma: w.get(e, 'Soldier')?.weapon ?? null, lucha: b.job?.fought || b.job?.type === 'Defend', dazed: !!b.march?.dazed, hp: Math.round(h.hp / h.max * 100), y: q.y, x: q.x, label: b.label }; }); };
 }, [que, rc, !!process.env.ARMADOS]);
+if (process.env.TORRES) console.log('torres:', await p.evaluate(async () => {
+  const S = __sb, g = S.grid, W = g.w, w = A.w, V = '?v=' + (await (await fetch('/index.html')).text()).match(/main\.js\?v=(\d+)/)[1], de = n => import(performance.getEntriesByType('resource').find(r => r.name.includes('/src/' + n))?.name ?? '/src/' + n + V);
+  const B = await de('world/build.js'), R = await de('world/raise-works.js'), RW = await de('world/race-works.js'), { RACE_WORKS } = await de('data/race-works.js'), out = [];
+  for (const v of A.towns()) { const [cx, cy] = v.center, q0 = v.race && RACE_WORKS.find(q => q.race === v.race && q.of === 'lookout'); let q = null, b = 1e9;
+    const libre = (x, y) => { if (q0) return RW.raceFits(S.world, g, q0, x, y); for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) if (!g.passable(x + i, y + j) || g.built[(y + j) * W + x + i]) return false; return true; };
+    for (let y = cy - 14; y < cy + 14; y++) for (let x = cx - 14; x < cx + 14; x++) { const d = Math.hypot(x - cx, y - cy); if (d > 4 && d < b && libre(x, y)) { b = d; q = [x, y]; } }
+    if (!q) { out.push(A.n(v) + ' sin lugar'); continue; }
+    if (q0) v.lookout = RW.raiseRace(w, g, v, q0, ...q, S.clock.tick) ?? v.lookout; else { B.placePlan(g, ...q, 17, v.id ?? 0); R.buildNow(w, g, v, q[1] * W + q[0], S.clock.tick); } v.threatUntil = S.clock.tick + 7200; out.push(`${A.n(v)} ${w.get(v.lookout, 'Structure')?.name}`); }
+  A.torre = { sube: 0, avisa: 0, baja: 0, salta: 0, tics: [], por: {} }; const on = {}, sim = S.simulate.bind(S);
+  S.simulate = n => { for (let i = 0; i < n; i++) { sim(1); for (const e of w.query('Person', 'Brain')) { const b = w.get(e, 'Brain'), j = b.job, up = j?.type === 'Lookout' && b.inside, o = on[e];
+    if (up) { if (!o) { on[e] = { j, k: j.k, t: S.clock.tick }; A.torre.sube++; } else { if (j.cry && !o.c) { o.c = 1; A.torre.avisa++; A.torre.por[b.label] = (A.torre.por[b.label] ?? 0) + 1; } if (j.down && !o.d) { o.d = 1; A.torre.baja++; } o.k = j.k; } } else if (o) { if (o.k > 2) { A.torre.salta++; A.torre.por[`salta: ${b.label} (quedaban ${o.j.left}, salud ${Math.round(w.get(e, 'Health')?.hp ?? 0)}, ${JSON.stringify({ why: b.why, r: b.retreat, m: w.get(e, 'Mood')?.break, l: b.last })})`.slice(0, 400)] = 1; } A.torre.tics.push(S.clock.tick - o.t); delete on[e]; } } } };
+  return out.join(' · ');
+}));
 if (process.env.SINFOTOS) await p.evaluate(() => { window.requestAnimationFrame = () => 0; });   // sin fotos no hace falta dibujar: rinde el doble
 const fin = Date.now() + (process.env.TOPE ?? 1e6) * 1000;
 p.on('console', m => process.env.VERLOG && new RegExp(process.env.VERLOG).test(m.text()) && console.log(m.text()));
@@ -59,6 +73,7 @@ for (let i = 0; i < pasos && Date.now() < fin; i++) {
   for (const [k, z, f] of [['paz', 7, q => q.what === 'truce' && q.ph === 'talk'], ['junta', 6, q => q.ph === 'muster' && q.act], ['marcha', 5, q => q.ph === 'go' && q.what === 'raid' && !q.act], ['pelea', 7, q => q.act === 'fight'], ['destello', 7, q => q.j === 'Flash' || q.dazed], ['defiende', 7, q => q.j === 'Repel' && q.act], ['saqueo', 7, q => q.ph === 'loot' && q.act], ['ayuda', 6, q => q.what === 'help' && q.act === 'fight'], ['vuelve', 6, q => q.ph === 'back']]) { const q = L.find(f); if (q && (fotos[k] ??= 0) < 2) { await foto(`${k}${++fotos[k]}`, q.x, q.y, z); visto.add(k); } }
   if (process.env.ARMADOS) for (const q of L) if (q.arma && q.lucha && q.act) { const k = `arma-${q.arma}-${q.act}`; if ((fotos[k] ??= 0) < 3) { await foto(`${k}${++fotos[k]}`, q.x, q.y, 10); visto.add(k); } }
 }
+if (process.env.TORRES) { const T = await p.evaluate(() => A.torre); console.log('torre:', JSON.stringify(T)); if (T.salta) malo.push('alguien apareció abajo de la torre sin bajar'); }
 console.log(await p.evaluate(() => A.towns().map(v => `${A.n(v)}: ${JSON.stringify(v.relations)} banda ${JSON.stringify(v.band ?? null)}\n   ` + (v.log ?? []).slice(-14).map(l => l.text).join('\n   ')).join('\n')));
 p.on('console', m => /ANTES/.test(m.text()) && console.log(m.text()));
 console.log('presos:', await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(__sb.grid.eth ?? {}).filter(([k]) => /preso|suelta|vencido|poste|rescatan|zafa/i.test(k))))));

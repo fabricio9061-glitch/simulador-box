@@ -108,7 +108,7 @@ import { warScores } from './jobs/war-jobs.js';
 import { sparingScores } from '../world/envoy.js?v=753';
 import { dryScore } from '../world/drying.js?v=753';
 import { tendScore } from '../world/stall.js?v=753';
-import { lookoutScore } from '../world/lookout.js?v=753';
+import { lookoutScore, aloft, comeDown } from '../world/lookout.js?v=753';
 import { offHours, watchScore } from '../world/watch.js?v=753';
 import { fillScore } from '../world/den-trouble.js';
 import { myBother } from '../world/in-the-way.js?v=753';
@@ -194,7 +194,7 @@ function options(ctx, e) {
     { const s = w.get(e, 'Brain').saw, j = w.get(e, 'Brain').job?.type;   // los muertos (world/farewell.js)
       o.SeeDead = o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 ? 0 : j === 'SeeDead' ? 1.5 : s && !s.done && ctx.tick - s.at < 200 && !(urgent && n.hunger < 0.1) ? 1.45 : 0;
       o.Bury = buryScore(ctx, e, o); o.Farewell = farewellScore(ctx, e, o); }
-    o.Lookout = o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0 ? 0 : lookoutScore(ctx, e);   // subir a mirar a la torre de vigía (world/lookout.js)
+    o.Lookout = !aloft(w.get(e, 'Brain').job) && (o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0) ? 0 : lookoutScore(ctx, e);   // subir a mirar a la torre de vigía (world/lookout.js)
     o.Dry = o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0 ? 0 : dryScore(ctx, e) * wf;   // colgar pescado y carne a secar, o descolgarlos (world/drying.js)
     o.Tend = o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0 ? 0 : tendScore(ctx, e);   // atender el puesto de mercado (world/stall.js)
     petPeopleScores(ctx, e, o);                                    // los perros y gatos del pueblo (ai/jobs/pet-jobs.js)
@@ -748,7 +748,8 @@ export function think(ctx, e) {
   unbindScores(ctx, e, scores);                                   // uno de los suyos quedó pegado en una telaraña o en las raíces
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) cheerScores(ctx, e, scores);   // festejar una hazaña (world/renown.js)
   struckScores(ctx, e, scores);                                   // le están pegando: primero eso (ai/struck.js)
-  const current = brain.job?.type;
+  const current = brain.job?.type, tower = aloft(brain.job);
+  if (tower) scores.Flee = scores.Hide = 0;                       // arriba de la torre una fiera no lo alcanza: bajar corriendo sería ir hacia ella
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   // Con hambre y sed a la vez, primero termina una cosa. Las dos ganas pesan parecido y se turnaban a cada paso: no llegaba ni al agua ni a la comida.
   if (scores[current] > 0 && VITAL.has(current) && !ctx.w.has(e, 'Person')) { const n = ctx.w.get(e, 'Needs'); if (Math.min(n.hunger, n.thirst ?? 1) < 0.35) scores[current] += 0.3; }
@@ -772,6 +773,7 @@ export function think(ctx, e) {
       return current;
     }
   }
+  if (tower && best !== 'Lookout') { comeDown(brain.job, best); return 'Lookout'; }   // primero baja la escalera, y recién abajo hace lo otro
   planChose(brain, best);
   return best;
 }
