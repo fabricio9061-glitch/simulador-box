@@ -22,8 +22,8 @@
 // ranas, cangrejos y peces.
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=667';
-import { phaseOf, YEAR } from '../core/calendar.js?v=667';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=668';
+import { phaseOf, YEAR } from '../core/calendar.js?v=668';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -43,9 +43,9 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=667';
+import { engage, jolt } from '../world/melee.js?v=668';
 import { count } from './ethology.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=667';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=668';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -297,8 +297,17 @@ export function provoke(w, x, foe, amount, tick, why, kid = null) {
   if (V.w === w) I.fear = fearFor(w, x, foe, tick, I.care ?? 0) + (I.hurt ?? 0);
   if (isE(x) && !busyWith(H)) { H.nextThink = tick; H.asleep = false; }
 }
+// Le acaban de pegar (ai/struck.js): suma el dolor y mira de nuevo cuánto miedo le da ese. Al que no le teme, un golpe de cualquiera le alcanza para darse vuelta.
+export function stirred(w, x, foe, frac, tick, trapped = false) {
+  const H = holder(w, x), T = temperOf(w, x); if (!T || !H || trapped && calmOf(H, tick)) return;
+  const I = H.ire ??= { foe: keyOf(foe), v: 0, fear: 0, why: 'dolor', kid: null, care: 0, at: tick };
+  if (I.foe !== keyOf(foe)) { I.foe = keyOf(foe); I.kid = null; I.care = 0; I.hurt = 0; } if (I.why !== 'caza') I.why = 'dolor';
+  I.hurt = (I.hurt ?? 0) + frac; I.fear = fearFor(w, x, foe, tick, I.care ?? 0) + I.hurt;
+  if (trapped) { I.v = 1; I.fear = Math.min(I.fear, 0.6); } else if (I.fear < 0.35) I.v = Math.max(I.v, 0.65 + 0.15 * mindX(w, x).bold);
+}
 // Lo hirió un cazador: le duele y le guarda rencor; los suyos que lo vieron, también.
 export function wounded(w, e, by, tick) {
+  hooks.struck?.(w, tick, e, by, 0.15);
   const b = w.get(e, 'Brain'); if (!b || !TEMPER[idOf(w, e)]) return;
   note(b, by, -1, 0.7, tick); learnFear(b, 'human', 0.12, tick);
   provoke(w, e, by, 0.25 + 1.5 * temperOf(w, e).irrit, tick, 'dolor');
@@ -447,7 +456,7 @@ export function strike(w, grid, rng, tick, x, foe, I) {
   if (patient(I)) I.told = 0;                                             // y vuelve a darle tiempo a irse
   if (!duel) hooks.saw?.(w, grid, tick, x, foe, dead);                     // los que lo vieron (ai/witness.js)
   if (dead) { H.ire = null; return; }
-  if (isP(w, foe)) hurtPerson(w, grid, tick, x, foe, I);
+  if (isP(w, foe)) { hooks.struck?.(w, tick, foe, x, frac); hurtPerson(w, grid, tick, x, foe, I); }
   else hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel);
 }
 function hurtPerson(w, grid, tick, x, foe, I) {
@@ -478,6 +487,7 @@ function runFrom(w, grid, e, q) {
 // Al que le pegaron también decide con su cabeza: devuelve, aguanta o se va.
 function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
   if (madOf(holder(w, foe), tick)) return;                                // fuera de sí no siente ni miedo ni dolor
+  if (isE(foe) && SPECIES[idOf(w, foe)]?.mutant) { hooks.struck?.(w, tick, foe, x, frac); return; }   // un mutante tampoco se va: se da vuelta (ai/mutant-mind.js)
   const m = mindX(w, foe), F = holder(w, foe), id = idOf(w, x), p = at(w, x), q = at(w, foe), J = F.ire?.foe === keyOf(x) ? F.ire : null;
   if (duel) {
     provoke(w, foe, x, 0.16, tick, 'rival'); const R = F.ire; if (!R) return;
@@ -486,32 +496,37 @@ function hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel) {
     return;
   }
   const wild = I.why === 'locura' || I.why === 'zombie';
-  const hunting = !wild && isE(foe) && F.job?.type === 'Hunt' || !wild && !isE(foe) && !!foe.prey, hungry = (isE(foe) ? w.get(foe, 'Needs')?.hunger ?? 1 : foe.vf ?? 1) < 0.2;
-  if (TEMPER[idOf(w, foe)] && !hunting) { provoke(w, foe, x, frac * 3, tick, 'dolor'); if (F.ire) F.ire.hurt = (F.ire.hurt ?? 0) + frac; }
+  const prowls = !wild && isE(foe) && F.job?.type === 'Hunt' || !wild && !isE(foe) && !!foe.prey, kx = keyOf(x);
+  const hunting = prowls && (isE(foe) ? F.job.target === kx : foe.prey.c === x || foe.prey.e === kx || foe.prey.q === kx);   // aguanta el golpe solo si es de la presa que tiene agarrada; si le pega otro, larga lo que hacía (v667)
+  F.foeHit = { k: kx, at: tick };
+  if (TEMPER[idOf(w, foe)] && !hunting) { provoke(w, foe, x, 0.1 + frac * 3, tick, 'dolor'); if (F.ire?.why !== 'caza' || F.ire.foe === kx) stirred(w, foe, x, frac, tick); }
   const stays = !hunting && F.ire && F.ire.foe === keyOf(x) && F.ire.v > F.ire.fear + 0.25 && J;
   if (!hunting && F.ire && (F.ire.wild = wild || undefined, F.ire.fear = fearFor(w, foe, x, tick, F.ire.care ?? 0) + (F.ire.hurt ?? 0), standsUp(w, foe, x, tick))) {   // le ganó el enojo: devuelve el golpe
     learnHurt(F, id, Math.min(0.4, 0.06 + frac), tick, false, false); if (isE(foe)) { F.retreat = null; F.nextThink = tick; F.asleep = F.resting = false; } else letGo(foe); count(grid, `devuelve:${idOf(w, foe)}>${id}`); return;
   }
   const dying = !isE(foe) && hpX(w, foe) < 0.5;                           // con media vida menos nadie se queda a aguantar otro golpe
-  if (!dying && !wild && (stays || (hunting || hungry) && rng() > 0.3 + frac * 3 + 0.35 * m.nervous - (hungry ? 0.3 : 0))) return;   // aguanta
-  learnHurt(F, id, Math.min(0.7, 0.12 + frac * 2), tick, false, hunting);
-  F.fight = { k: id, at: tick, role: hunting ? 'att' : 'hit', quit: true, did: I.why === 'locura' ? 'me atacó fuera de sí' : I.kid != null ? 'me atacó para defender a su cría' : 'me corrió de su lugar' };
+  if (!dying && !wild && (stays || hunting && rng() > 0.3 + frac * 3 + 0.35 * m.nervous - ((isE(foe) ? w.get(foe, 'Needs')?.hunger ?? 1 : foe.vf ?? 1) < 0.2 ? 0.3 : 0))) return;   // aguanta
+  learnHurt(F, id, Math.min(0.7, 0.12 + frac * 2), tick, false, prowls);
+  F.fight = { k: id, at: tick, role: prowls ? 'att' : 'hit', quit: true, did: I.why === 'locura' ? 'me atacó fuera de sí' : I.kid != null ? 'me atacó para defender a su cría' : 'me corrió de su lugar' };
   F.ire = null; giveWay(w, grid, foe, p, tick);
   floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
   if (wild) return;
+  if (!isE(foe) && !AWAY.has(foe.k)) hooks.flee?.(foe, { x: p.x, y: p.y, k: id }, tick);   // los demás chicos, cada uno con su manera de escapar
   if (isE(x)) driftE(w, x, 'bold', 0.015, 'corrió a uno que lo molestaba', tick); else driftC(x, 'bold', 0.015, 'corrió a uno que la molestaba', tick);
 }
+const AWAY = new Set(['dragon', 'eagle', 'vulture', 'owl', 'jaguar', 'polar', 'caiman', 'anteater', 'heron']);   // (a estos ya los manda giveWay)
 // Una persona le devolvió el golpe (ai/stand.js): le duele, le toma miedo y le guarda rencor. true: se va.
 export function handled(w, grid, rng, x, person, frac, tick) {
   if (madOf(holder(w, x), tick)) return false;                             // fuera de sí no se va por más que le peguen
   if (x?.k === 'dragon') return dragonStruck(w, grid, rng, x, person, frac, tick);
-  const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null;
+  const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null; hooks.struck?.(w, tick, x, person, frac);
+  if (isE(x) && SPECIES[idOf(w, x)]?.mutant) return false;                 // un mutante no se va: se da vuelta
   learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick);
   provoke(w, x, person, 0.25 + frac * 3, tick, 'dolor');                  // cada golpe lo enoja más: por eso el que aguanta termina embistiendo
   const I = H.ire; if (!I) { giveWay(w, grid, x, p, tick); return true; }   // el chico, o el que no sabe pelear, se escapa
   I.foe = person; I.hurt = (I.hurt ?? 0) + frac * 1.8;
   I.fear = fearFor(w, x, person, tick, I.care ?? 0) + I.hurt;
-  if (I.fear < I.v + (kid ? 0.2 : 0) && hpX(w, x) > 0.35 || rng() < 0.15) { if (isE(x) && H.job?.type !== 'Charge') H.nextThink = tick; return false; }   // no espera a terminar lo que hacía: lo piensa ahora
+  if (I.fear < I.v + (kid ? 0.2 : 0) && hpX(w, x) > 0.35 || rng() < 0.15) { if (isE(x) && H.job?.type !== 'Charge') H.nextThink = tick; if (isE(x) || H.wrath || H.prey?.e === person || canTurn(x)) return false; }   // no espera a terminar lo que hacía: lo piensa ahora
   H.ire = null; giveWay(w, grid, x, p, tick); return true;
 }
 // El jaguar entiende el aviso: si la que se le planta (una elefanta, una osa, el gorila) puede más que él, se va antes de que lo embista. En la
@@ -522,7 +537,8 @@ function heed(w, grid, x, foe, tick) {
   foe.meal = null; giveWay(w, grid, foe, at(w, x), tick); count(grid, `seAparta:${idOf(w, x)}>jaguar`);
 }
 // Suelta lo que tenía entre manos para ocuparse del que lo ataca.
-function letGo(c) { if (c.k !== 'polar' && c.k !== 'jaguar' && c.k !== 'anteater' || (c.z ?? 0) > 0.3 || c.cp || c.nb || c.lab) return; c.prey = null; c.meal = null; c.panic = null; if (!FREE[c.k].includes(c.s) || c.s === 'rest') { c.s = 'walk'; c.t = 30; c.tx = c.x; c.ty = c.y; } }
+export function letGo(c) { if (c.k !== 'polar' && c.k !== 'jaguar' && c.k !== 'anteater' || (c.z ?? 0) > 0.3 || c.cp || c.nb || c.lab) return; c.prey = null; c.meal = null; c.panic = null; if (!FREE[c.k].includes(c.s) || c.s === 'rest') { c.s = 'walk'; c.t = 30; c.tx = c.x; c.ty = c.y; } }
+export const canTurn = c => !!FREE[c.k]?.includes(c.s) && !!PACE[c.k];     // ¿puede dejar lo que hace para plantarse? (el que está con la presa en la boca, bajo el agua o volando, no)
 function giveWay(w, grid, foe, p, tick) {                                 // suelta lo que hacía y se aleja
   if (isE(foe)) { const b = w.get(foe, 'Brain'); b.retreat = { x: p.x, y: p.y, until: tick + 200 }; b.protect = null; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick; return; }
   if (foe.k === 'dragon') { dragonYield(w, grid, foe); return; }

@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v667. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v668. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -27,6 +27,8 @@
 - **Antídoto (v659), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
 
 - **El Atomosaurio en dos patas y los mutantes que nadan (v666 y v667), publicado; lo que no se probó:** un celular de verdad; que se crucen con botes, tiburones u orcas (no los atacan ni los esquivan: pueden pasarles por encima). Medido 3 días en las islas 11 y 2026: cada uno se metió solo al mar una vez. Cada cuánto (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
+
+- **Al que atacan se defiende o escapa (v668), publicado; lo que no se probó:** un celular de verdad; los que pelean adentro del agua (ahí primero buscan la orilla); la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes).
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila) y el Atomosaurio (lagartija) están hechos, los dos agresivos (v657).
   1. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.
