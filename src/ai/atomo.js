@@ -4,25 +4,25 @@
 // · Come poco seguido y mucho, como el dragón de Komodo: caza a los animales grandes con la boca, y una comida le alcanza para días.
 // · El aliento atómico no es fuego común: un rayo fino y derecho que derrite lo que toca y deja el suelo apenas radiactivo. Antes de largarlo se le encienden las
 //   esquirlas, de la cola a la nuca. Lo usa contra el que está lejos y contra las casas. De vez en cuando lo larga para arriba.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=734';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=735';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=734';
-import { topple } from '../world/bombs.js?v=734';
-import { morphTick } from '../world/mutagen.js?v=734';
+import { irradiate, radAt } from '../world/radiation.js?v=735';
+import { topple } from '../world/bombs.js?v=735';
+import { morphTick } from '../world/mutagen.js?v=735';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=734';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=735';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=734';
-import { foeHitting } from './struck.js?v=734';
+import { thud, scare, prey } from './coloso.js?v=735';
+import { foeHitting } from './struck.js?v=735';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=734';
-import { afloat, inWater } from './mutant-swim.js?v=734';
-import { spend } from './mutant-itch.js?v=734';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=735';
+import { afloat, inWater } from './mutant-swim.js?v=735';
+import { spend } from './mutant-itch.js?v=735';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=734';
+import { hourOf } from '../core/calendar.js?v=735';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye

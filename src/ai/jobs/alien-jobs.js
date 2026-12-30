@@ -7,14 +7,14 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isAlien } from '../../data/races.js?v=734';
+import { isAlien } from '../../data/races.js?v=735';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=734';
-import { TOWN_LABEL } from '../../data/race-town.js?v=734';
-import { loreScores } from './lore-jobs.js?v=734';
-import { TURN, alienTown, antennaOf, bedSpot, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, spireOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=734';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=735';
+import { TOWN_LABEL } from '../../data/race-town.js?v=735';
+import { loreScores } from './lore-jobs.js?v=735';
+import { TURN, alienTown, antennaOf, bedSpot, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, spireOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=735';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -31,7 +31,7 @@ const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person'
 
 // Lo que siguen haciendo igual que cualquiera. Todo lo demás (talar, cazar, domar, pelear, comerciar) no es de ellos.
 export const SAME = new Set(['EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'SickBed',
-  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'FollowLuck', 'Heed', 'Carried']);
+  'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'Mend', 'FollowLuck', 'Heed', 'Carried']);
 export function alienScores(ctx, e, S) {
   const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;
   if (!isAlien(w, e)) {                                                    // los enanos también: es la primera vez que ven a uno

@@ -1,4 +1,4 @@
-import { bornWith, brave, genesMettle, ofGenes } from '../world/mettle.js?v=734';
+import { bornWith, brave, genesMettle, ofGenes } from '../world/mettle.js?v=735';
 import { clamp } from '../core/math.js';
 import { hash } from '../core/rng.js';
 
