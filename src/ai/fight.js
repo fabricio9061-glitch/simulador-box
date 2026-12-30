@@ -11,15 +11,15 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=718';
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=718';
+import { vigor } from '../world/mutant-kid.js?v=719';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=719';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=718';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=719';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
