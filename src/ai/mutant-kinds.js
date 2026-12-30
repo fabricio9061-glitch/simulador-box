@@ -20,6 +20,8 @@ export const KIND = {
     act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
   encono: { cause: 'encono', reach: [0.7, 2.4], tall: 1.15, foot: [1.1, 0.65], wind: 10, rest: 25, hit: 88, does: 'Le pega a', wreck: 'Rampage', near: true, light: true, front: true, news: 'Un encono furioso rompe', cries: ['¡Aaay!', '¡Grrr!', '¡MUUAAARGH!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'chest' : 'writhe') },
+  raigon: { cause: 'raigón', reach: [0.6, 2.2], tall: 1.1, foot: [1.1, 0.65], wind: 13, rest: 30, hit: 78, does: 'Le pega a', wreck: 'RaiUproot', near: true, light: true, news: 'Un raigón levanta de raíz', cries: ['¡Aaay!', '¡Krooo!', '¡KROOOAK!'],
+    act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
   aracne: { cause: 'aracne', reach: [0.5, 1.9], tall: 1.05, foot: [1.2, 0.7], wind: 8, rest: 22, hit: 60, does: 'Muerde a', wreck: 'Rampage', near: true, light: true, site: (grid, x, y, rng) => !!snareSpot(grid, x + 0.5, y + 0.5, 7, rng), news: 'Aracne, enfurecida, rompe', cries: ['¡Tsk!', '¡Kssss!', '¡KRRRSSSSS!'],
     act: (t, dir) => (dir > 0 && (t % 43 > 30 || t > 146) ? 'threat' : 'writhe') },
   sobek: { cause: 'sobek', reach: [1.2, 3.6], tall: 1.25, foot: [1.9, 0.9], wind: 10, rest: 26, hit: 120, does: 'Muerde a', wreck: 'Rampage', back: true, news: 'Sobek, furioso, rompe a coletazos', cries: ['¡Jssss!', '¡Grrrom!', '¡GRRROOOOOM!'], act: reptile },

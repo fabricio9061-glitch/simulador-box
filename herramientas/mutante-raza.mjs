@@ -5,6 +5,7 @@ import http from 'node:http'; import path from 'node:path'; import { readFile, m
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 11), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/mutante-raza', D = 3600, QUIEN = process.env.QUIEN ?? 'socavon';
 const FILA = {
   socavon: { raza: 'dwarf', pueblo: { socavonCava: 'cava y sale de abajo', socavonAcierta: 'manda por el aire al que sale a buscar', socavonTiembla: 'golpea el suelo', RompeCasa: 'hunde casas' }, casa: 'SocSong', acto: 'knock', suena: 'canta con los puños' },
+  raigon: { raza: 'elf', pueblo: { raigonRaiz: 'manda raíces', raigonAtrapa: 'agarra con las raíces', raigonAbraza: 'abraza al agarrado', RompeCasa: 'levanta casas' }, casa: 'RaiGrove', acto: 'sway', suena: 'se hamaca en el claro' },
   encono: { raza: 'orc', pueblo: { enconoEmbiste: 'embiste', enconoCornea: 'le acierta con los cuernos', enconoTira: 'agarra a uno y lo tira', enconoCrece: 'se enfurece con cada herida', RompeCasa: 'rompe toldos' }, casa: 'EncRing', acto: 'chest', suena: 'se golpea el pecho en el círculo' },
 }[QUIEN];
 const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };

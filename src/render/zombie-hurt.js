@@ -12,7 +12,7 @@ export const BONE = '#eadfc2', OLD = '#b3a47e', MEAT = '#8e2a2c', DEEP = '#4a161
 const inks = [BONE, OLD, MEAT, DEEP, RAW, '#f6f4ea'], known = new Set();
 for (const c of inks) for (const t of tones(c)) known.add(t);
 export const isRaw = v => known.has(v);
-const GIANT = new Set(['coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro', 'encono', 'socavon']);
+const GIANT = new Set(['coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro', 'raigon', 'encono', 'socavon']);
 const dot = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (peek(x, y)) R(x, y, 1, 1, c); };   // solo donde hay cuerpo
 const row = (x, y, w, c) => { for (let i = 0; i < w; i++) dot(x + i, y, c); };
 
