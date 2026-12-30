@@ -4,7 +4,7 @@ import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
-import { thrift } from '../world/cold-blood.js?v=714';
+import { thrift } from '../world/cold-blood.js?v=715';
 
 // Hambre y energía bajan con el tiempo; dormir recupera energía. Vacías, dañan la salud.
 export function needsSystem(w, rainNow = false, grid = null, night = false) {

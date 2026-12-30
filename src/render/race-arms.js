@@ -1,6 +1,6 @@
 // Las armas propias de cada raza (world/arena.js): el garrote del orco, el martillo y la ballesta del enano, las hojas curvas y la guja del elfo.
 // rig-human.js las dibuja en la mano. Tres vistas: act (peleando), hold (caminando, de costado) y front (de frente o de espaldas).
-import { R, line } from './rig-kit.js?v=714';
+import { R, line } from './rig-kit.js?v=715';
 
 export function raceArms({ ramp, armTo, hand, shaft, swingAt }) {
   const WOOD = ramp('#7a4e2c'), STEEL = ramp('#aeb5c0'), DARK = ramp('#5d6472'), GOLD = ramp('#e8b94a'), BONE = ramp('#e6dcc0'), LEAF = ramp('#bfe3d0'), VINE = ramp('#5e8a4a'), px = Math.round;
@@ -46,6 +46,7 @@ export function raceArms({ ramp, armTo, hand, shaft, swingAt }) {
   };
   return {
     has: a => a in act, act,
+    wield(kind, x, y, a) { if (kind === 'blades') blade(x, y, a); else if (kind === 'crossbow') cross(x, y, a, 0, false); else if (kind === 'glaive') glaive(x, y, a, 9, 9); else (kind === 'maul' ? maul : club)(x, y, a); },   // en una sola mano, forcejeando
     hold(kind, P, B, shX, shY, sw = 0) {
       const x = shX + 4 + sw * 0.5, y = shY + 5;
       if (kind === 'blades') { armTo(P, B, shX, shY + 1, x + 1, y - 1, -1); blade(x + 1, y - 1, -0.5, 1); blade(x, y + 1, -0.2); armTo(P, B, shX, shY + 1, x, y + 1); return; }
