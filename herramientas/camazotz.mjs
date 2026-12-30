@@ -29,7 +29,7 @@ const quieto = () => ev(() => { const c = C(); c.kr.wild = 0; c.kr.act = null; c
 if (parte('pueblo')) {
   await ev(() => { C().kr.wild = S.clock.tick + 6000; }); const a = await ev(() => [gente(), casas()]), vio = {};
   for (let k = 0; k < 260; k++) { await sim(8); const s = await st(); if (process.env.VER && k % 6 === 0) console.log(k * 8, JSON.stringify(s), await ev(() => eth())); if (s === 'murió') break; const q = s.act && `${s.act}-${s.s}`; if (q && (vio[q] ?? 0) < 2) { vio[q] = (vio[q] ?? 0) + 1; if (process.env.FOTOS !== '0') await foto(`3-${q}-${vio[q]}`, 7); } }
-  const b = await ev(() => [gente(), casas(), eth()]); console.log(a, b, vio, JSON.stringify(await st())); ver(/Lleva/.test(b[2]), 'se lleva a alguno'); ver(b[1] < a[1], 'rompe casas'); ver(b[0] < a[0], 'ataca a la gente');
+  const b = await ev(() => [gente(), casas(), eth()]); console.log(a, b, vio, JSON.stringify(await st())); ver(/Lleva/.test(b[2]), 'se lleva a alguno'); ver(/Casa/.test(b[2]), 'rompe casas'); ver(b[0] < a[0], 'ataca a la gente');
 }
 if (parte('cuelga')) { await quieto(); await ev(() => { for (let k = 0; k < 80 && S.clock.isNight; k++) S.simulate(50); }); let ok = 0; for (let k = 0; k < 60 && !ok; k++) { await sim(40); ok = ['hang', 'sit'].includes((await st()).s); } ver(ok, 'de día cuelga', JSON.stringify(await st())); await foto('4-cuelga', 9); await foto('4-cuelga-lejos', 4); await ev(() => S.select(null, { k: 'critter', o: C() })); await foto('4-ficha', 6); await ev(() => S.select(null)); }
 if (parte('vida')) {

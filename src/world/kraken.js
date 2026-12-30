@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=692';
+import { topple } from './bombs.js?v=693';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
@@ -19,23 +19,23 @@ import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=692';
+import { foeHitting } from '../ai/struck.js?v=693';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=692';
+import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=693';
 import { mindOfC } from './critter-mind.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=692';
-import { GROW, SHRINK } from './mutagen.js?v=692';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=693';
+import { GROW, SHRINK } from './mutagen.js?v=693';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
 const GO = 0.034, RUSH = 0.066, WIND = 14, BEAT = 26, FLIGHT = 24;         // cómo nada; el envión del brazo y cada cuánto pega; lo que tarda la piedra en caer
 const HOLD = { raft: 46, umiak: 46, boat: 66, cargo: 120, whaler: 120 };   // lo que tarda en hundir cada barco
 const FOOD = { seal: 0.35, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
-const KEEP = new Set(['plaza', 'ruin', 'bridge', 'stash']);
+const KEEP = new Set(['storage', 'camp', 'plaza', 'ruin', 'bridge', 'stash']);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), isE = x => typeof x === 'number';
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const deepAt = (grid, x, y) => seaAt(grid, x, y) && farAt(grid, x, y) >= DEEP;
@@ -81,7 +81,7 @@ function choose(w, grid, c, tick) {
   for (const e of w.query('Position', 'Health', 'Brain', 'Species')) { const p = w.get(e, 'Position'), d = gap(p, c); if (d > near || skip(e) || on.has(e) || w.has(e, 'Carcass') || !outside(w, e)) continue; list.push([d - (w.has(e, 'Person') ? 3 : 0) - (e === mine ? 20 : 0), 'grab', e, p]); }
   const hunt = hungry ? 45 : near;
   for (const o of grid.critters) { if (Math.abs(o.x - c.x) > hunt || Math.abs(o.y - c.y) > hunt || !fairC(o) || skip(o.e)) continue; const d = gap(o, c); if (d > hunt || d > near && !FOOD[o.k]) continue; list.push([d + (small(o) ? 3 : 0) - (hungry && FOOD[o.k] ? 4 : 0) - (o.e === mine ? 20 : 0), 'grab', o.e, o]); }
-  if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); const p = { x: s.ax + 0.5, y: s.ay }, d = gap(p, c); if (d > far || skip(s.e) || s.st.hall || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule) continue; list.push([d + 2, 'house', s.e, p]); } }
+  if (wild || raid) { const seen = new Set(); for (const s of structures(w, grid).values()) { if (seen.has(s.e)) continue; seen.add(s.e); const p = { x: s.ax + 0.5, y: s.ay }, d = gap(p, c); if (d > far || skip(s.e) || s.st.hall || s.st.totem || KEEP.has(s.st.kind) || s.st.heart || s.st.capsule) continue; list.push([d + 2, 'house', s.e, p]); } }
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, id, p] of list.slice(0, 24)) {
     if (k === 'house') { const s = spotFor(grid, c, p.x, p.y, 1.2, ARM), q = s ?? spotFor(grid, c, p.x, p.y, 3.5, HURL); if (q) return { k: s ? 'slam' : 'throw', id, to: q, x: p.x, y: p.y, t: 0 }; M.skip = { ...M.skip, [id]: tick + 900 }; continue; }
