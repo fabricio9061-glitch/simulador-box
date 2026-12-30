@@ -32,7 +32,8 @@ export function anatomyOf(P) {
   return A;
 }
 // ---- elegir ---- foe: { d, half, tall, kin } en puntos del dibujo. n: distinto en cada golpe. hunt: es para comérselo.
-export function pickWay(A, foe, n, hunt) {
+export function pickWay(A, foe, n, hunt, m = null) {
+  if (m && !hunt && !A.jaws && !A.many && hash(n + 77) < (m.nervous - m.bold) * 0.7 && (foe?.tall ?? A.tall) > A.tall * 0.45) return 'shove';   // el nervioso prefiere sacárselo de encima que quedarse prendido
   const r = hash(n), size = (foe?.tall ?? A.tall) / A.tall;               // cuánto más alto o más bajo que él es el otro
   const own = pickTall(A, size, r); if (own) return own;
   if (A.jaws) return r < 0.6 ? 'bite' : 'grab';
@@ -249,7 +250,7 @@ export function folkGesture(way, H, u, pre, end, gap, tall, opts = null) {
   if (way === 'caught') {                                                   // sujetado: tira para atrás con las piernas y le agarra la muñeca al otro; con la otra mano empuja o le pega. De espaldas: la ropa lo frena y él tira para adelante
     const s = Math.sin((opts?.t ?? 0) * 0.55), tug = Math.max(0, s), f = opts?.front ?? 1, hit = handsAt(H, tall, 0.8);
     if (f < 0) return { ...rest, step: Math.round(1 + tug), lean: Math.round(1 + tug * 1.6), crouch: 1, hx: 1, far: [A * 0.85, -1 + s], near: [A * 0.6, 1 - s] };
-    return { ...rest, step: Math.round(-1 - tug * 1.4), lean: Math.round(1 - tug * 2 + go * 1.4), crouch: Math.round(1 + tug), hx: Math.round(-1 - tug + go), far: [Math.min(A * 0.9, gap * 0.5 + 1), -0.6], near: go > 0.05 || wind > 0.05 ? [mix(-A * 0.3 * wind, Math.min(A * 1.15, gap + 2), go), mix(0.5, hit.y, go)] : [Math.min(A * 0.8, gap * 0.45), 1.4 - s * 0.6] };
+    return { ...rest, step: Math.round(-1 - tug * 1.4), lean: Math.round(1 - tug * 2 + go * 1.4), crouch: Math.round(1 + tug), hx: Math.round(-1 - tug + go), far: [Math.min(A * 0.9, gap * 0.5 + 1), -0.6], near: opts?.back || go > 0.05 || wind > 0.05 ? [mix(-A * 0.3 * wind, Math.min(A * 1.15, gap + 2), go), mix(0.5, hit.y, go)] : [Math.min(A * 0.8, gap * 0.45), 1.4 - s * 0.6] };
   }
   if (way === 'kick') {                                                     // levanta la rodilla, se tira apenas para atrás y estira la pierna: al bajito, a ras del suelo
     const y = H.leg - clamp(tall * 0.5, 1.5, H.leg * 1.05), len = H.leg * 1.15, x = Math.sqrt(Math.max(1, len * len - y * y)), step = clamp(gap - x - 1.5, 0, H.leg * 0.9), r = u < -1.5 ? 0 : go;
@@ -262,7 +263,9 @@ export function folkGesture(way, H, u, pre, end, gap, tall, opts = null) {
   return o;
 }
 // Con qué golpe va una persona a manos limpias: la piña de siempre, el empujón o agarrarlo.
-export const pickFolk = (n, tall = 21) => { const r = hash(n); return tall < 12 ? (r < 0.6 ? 'kick' : r < 0.8 ? 'punch' : 'grab') : r < 0.42 ? 'punch' : r < 0.62 ? 'shove' : r < 0.82 ? 'grab' : 'kick'; };   // al que le llega a la rodilla, sobre todo a patadas
+// Con la gente pesa cómo es cada uno: el corajudo pega y agarra; el nervioso empuja, para sacárselo de encima, o patea sin arrimarse.
+export const pickFolk = (n, tall = 21, m = null) => { if (m && tall >= 12) { const d = m.bold - m.nervous, W = [0.42 + d * 0.25, 0.2 - d * 0.22, 0.2 + d * 0.2, 0.18 - d * 0.12].map(v => Math.max(0.04, v)); let r = hash(n) * (W[0] + W[1] + W[2] + W[3]); for (let i = 0; i < 4; i++) if ((r -= W[i]) < 0) return ['punch', 'shove', 'grab', 'kick'][i]; return 'kick'; } return byChance(n, tall); };
+const byChance = (n, tall) => { const r = hash(n); return tall < 12 ? (r < 0.6 ? 'kick' : r < 0.8 ? 'punch' : 'grab') : r < 0.42 ? 'punch' : r < 0.62 ? 'shove' : r < 0.82 ? 'grab' : 'kick'; };   // al que le llega a la rodilla, sobre todo a patadas
 
 // ---- los chicos ---- El dibujo entero se corre y se inclina: hasta donde empieza el otro, y según qué tan alto esté.
 // gap: a cuántos puntos de su dibujo tiene al otro; drop: cuánto más abajo (+) o más arriba (-) está, en los mismos puntos.

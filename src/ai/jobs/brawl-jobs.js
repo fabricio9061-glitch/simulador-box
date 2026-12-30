@@ -114,7 +114,7 @@ export const BRAWL_JOBS = {
           }
         }
       }
-      if (tick >= job.next) { job.next = tick + 15 + Math.floor(rng() * 14); job.lands = tick + (SWING >> 1); swing(w, e, tick); }
+      const held = gripOn(e); if (tick >= job.next && !(held && !held.back)) { job.next = tick + 15 + Math.floor(rng() * 14); job.lands = tick + (SWING >> 1); swing(w, e, tick); }
       return 'RUNNING';
     },
     // Se aparta unos pasos del otro.

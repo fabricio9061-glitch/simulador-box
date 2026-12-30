@@ -640,14 +640,14 @@ const STRIKING = new Set(['bite', 'snarl', 'butt', 'scrape', 'alert', 'idle', 'm
 function general(s, act, P, o, going, t) {
   const u = going || !FORCED && !STRIKING.has(act) && act !== 'kick' ? null : strikeClock(o.brain, tickNow() + (o.alpha ?? 0));
   if (u == null || o.brain.job?.eat) { s.way = null; return null; }
-  if (!s.way || (u < 0 && s.wayU >= 0)) s.way = pickWay(anatomyOf(P), o.foe, tickNow() + s.q * 997, o.brain.job?.type === 'Hunt');
+  if (!s.way || (u < 0 && s.wayU >= 0)) s.way = pickWay(anatomyOf(P), o.foe, tickNow() + s.q * 997, o.brain.job?.type === 'Hunt', o.mind);
   if (act === 'kick') s.way = 'kick'; s.wayU = u; if (FORCED) s.way = FORCED; return beastGesture(s.way, P, u, o.foe, t);
 }
 // Los mutantes tienen sus golpes, y además los de todos: en cada pelea va mezclando. El que lleva un garrote pega con el garrote.
 const MELEE = { atomo: new Set(['snap']), sobek: new Set(['snap']), aracne: new Set(['lunge']), lobizon: new Set(['claw', 'maul']), engendro: new Set(['smash', 'sweep']), socavon: new Set(['smash', 'sweep']), coloso: new Set(['swing', 'slam', 'clinch']) };
 function mixed(s, sp, P, o, t, own) {
   const u = o.foe ? strikeClock(o.brain, tickNow() + (o.alpha ?? 0)) : null; if (u == null) { s.mway = null; return own; }
-  if (!s.mway || (u < 0 && s.mwayU >= 0)) { const n = tickNow() + s.q * 997, r = Math.abs(Math.sin(n * 12.9898)) * 43758.5453 % 1; s.mway = r < 0.36 || o.brain.eth?.club > 0 ? 'own' : pickWay(anatomyOf(P), o.foe, n, /Hunt$/.test(o.brain.job?.type)); }
+  if (!s.mway || (u < 0 && s.mwayU >= 0)) { const n = tickNow() + s.q * 997, r = Math.abs(Math.sin(n * 12.9898)) * 43758.5453 % 1; s.mway = r < 0.36 || o.brain.eth?.club > 0 ? 'own' : pickWay(anatomyOf(P), o.foe, n, /Hunt$/.test(o.brain.job?.type), o.mind); }
   s.mwayU = u; return s.mway === 'own' ? own : { ...beastGesture(s.mway, P, u, o.foe, t), glow: own.glow ?? 0 };
 }
 // Para las pruebas (herramientas/gestos.mjs): los cuerpos, cómo se arma una cabeza, qué gesto hacer y cómo quedó uno.
@@ -759,7 +759,7 @@ export function beastBody(e, o) {
   else if (o.wet && MENACES.has(act)) gape = Math.sin(t * 6 + s.q * 6) > -0.2 ? 0.6 : 0.2;   // entre golpe y golpe nada con los dientes a la vista
   if (D0.giant && L?.pose?.dx && !L.sized) L = { ...L, pose: { ...L.pose, dx: L.pose.dx.map(v => v * k) } };
   Bd.leaf = !!L?.hold; Bd.held = (sp === 'bigfoot' || sp === 'engendro') && L && (L.hold || L.rock || L.fish || L.stick != null) ? L : null; Bd.glow = L?.glow ?? 0;                           // glow: las esquirlas encendidas del atomosaurio
-  if (L && !L0?.rest) { gape = Math.max(L.gape ?? 0, gape === 1 ? 1 : 0); if (L.lash) Bd.swish = L.lash; }
+  if (L && !L0?.rest) { gape = L.sized ? L.gape ?? 0 : Math.max(L.gape ?? 0, gape === 1 ? 1 : 0); if (L.lash) Bd.swish = L.lash; }
   const hurt = o.hurt && !o.fit && act !== 'reel' && act !== 'held' && mode !== 'sleep' ? takeBlow(P, o.hurt, strikeClock(o.brain, tickNow() + (o.alpha ?? 0)), going) : null;   // le acaban de pegar: el cuerpo lo acusa (gestures.js)
   if (hurt) { gape = Math.max(gape, hurt.gape); if (sp === 'chicken') Bd.flap = Math.sin(t * 38); if (hurt.trunk && L && !L.trunk) L = { ...L, trunk: hurt.trunk }; }
   Bd.flat = !!L?.flat || !!hurt || sp === 'lion' && mode === 'stalk'; Bd.strike = L?.strike ?? null; Bd.tilt = !!L?.tilt; Bd.bris = !!L?.bris;
@@ -771,7 +771,7 @@ export function beastBody(e, o) {
   const fitP = o.fit && P.pose.stand ? { head: [P.pose.stand.head[0], (Math.sin(t * 5.7 + s.q * 9) * 1.8 - 1) * k], sag: Math.sin(t * 6.5 + s.q * 5) * 1.7 * k } : null;   // el lomo se le arquea y tira la cabeza para atrás
   if (fitP) { look[0] = look[1] = 0; look[2] = -0.5; gape = Math.sin(t * 8 + s.q * 6) > -0.2 ? 0.9 : 0.3; }
   hurting(o.brain?.mad?.z ? hurtOf(s.q, sp) : null);                      // sus daños de zombie (zombie-hurt.js)
-  stepBody(Bd, P, { fit: fitP ? t : 0, mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map(v => v * k), gape, tear, wet: mode === 'swim' || hits || rises,
+  stepBody(Bd, P, { fit: fitP ? t : 0, mode, step: L?.back ? -s.step : s.step, v: s.v * 32 / k, run: !!o.run || mode === 'run' || mode === 'flee', slope: o.slope ?? 0, look: look.map((v, i) => (L?.sized ? 0 : i === 2 ? v : v * k)), gape, tear, wet: mode === 'swim' || hits || rises,
     limp: V?.limp ?? null, old: V?.old ?? 0, shiver, scratch, pant: !!V?.pant, roll, rub: act === 'rub' || act === 'scrape', reach: hurt?.down ? null : paws ?? L?.reach, pose: fitP ?? BP?.pose ?? (hurt ? joltPose(P.pose[mode] ?? P.pose.stand, L?.pose ?? wetPose, hurt) : L?.pose ?? wetPose), z: act === 'rub' ? (1 + Math.sin(t * 5)) * 0.9 : 0 }, s.dt);
   if (sp === 'elephant') {                                               // la trompa va de a poco adonde tiene que ir
     const T = trunkAt(act, mode, t, s, false, L), f = Math.min(1, s.dt * (L?.trunk ? 14 : mode === 'run' || act === 'snarl' ? 9 : 4.5));
