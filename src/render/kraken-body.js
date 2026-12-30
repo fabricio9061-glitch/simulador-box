@@ -4,17 +4,17 @@
 // · Los brazos que trabajan (los que abrazan un barco, traen a alguien, pegan o revolean una piedra) van encima de todo, porque salen del agua y pasan por arriba.
 // Los puntos miden lo mismo que en los demás: es grande porque tiene más, no porque estén estirados. Mientras crece, se arma de nuevo en cada tamaño (stature).
 import { feltOf } from '../world/felt.js';
-import { stature } from '../world/mutagen.js?v=706';
+import { stature } from '../world/mutagen.js?v=707';
 import { seaAt } from '../world/cold-shore.js';
-import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=706';
-import { tones } from './pixel-light.js?v=706';
-import { putRig, sear } from './critter-rig.js?v=706';
-import { glide, wet } from './from-above.js?v=706';
-import { tuft } from './flesh.js?v=706';
-import { markOf } from './marks.js?v=706';
+import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=707';
+import { tones } from './pixel-light.js?v=707';
+import { putRig, sear } from './critter-rig.js?v=707';
+import { glide, wet } from './from-above.js?v=707';
+import { tuft } from './flesh.js?v=707';
+import { markOf } from './marks.js?v=707';
 import { illLook } from '../world/mad.js';
-import { TILE } from './terrain-render.js?v=706';
-import { owns } from './pointed.js?v=706';
+import { TILE } from './terrain-render.js?v=707';
+import { owns } from './pointed.js?v=707';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 10) * 10, 0, 250).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#a0584a'), fury: rgb('#8a2f34'), lurk: rgb('#6f5a58'), hurt: rgb('#c2a094'), roar: rgb('#a83a3c') };
@@ -69,10 +69,10 @@ function low(c, s, z, t, o, K, col) {
 }
 
 // ---- los brazos fuera del agua ----
-// Nacen de la membrana, todos en fila, y siguen de largo: en el aire cuelgan y se mecen; en tierra bajan, se abren por el suelo y levantan la punta. [dónde nace, largo, si va atrás]
+// Nacen todos juntos de abajo de la cabeza, alrededor del pico, y la membrana los une en el arranque (como en los de verdad; el dueño, 30 dic: «los tentaculos no estan saliendo del cuerpo»): en el aire cuelgan y se mecen; en tierra bajan, se abren por el suelo y levantan la punta. [dónde nace, largo, si va atrás]
 const LIMBS = [[-15, 60, 1], [16, 64, 1], [-33, 58, 1], [34, 56, 1], [-27, 70, 0], [28, 72, 0], [-9, 78, 0], [11, 74, 0]];
 function limb(i, K, f, hang, swing) {
-  const [bx, long, back] = LIMBS[i], sd = bx < 0 ? -1 : 1, out = Math.abs(bx) / 34, pts = []; let x = bx * K, y = (back ? -8 : -5) * K; const L = long * (hang ? 1.06 : 0.98) * K;
+  const [bx, long, back] = LIMBS[i], sd = bx < 0 ? -1 : 1, out = Math.abs(bx) / 34, y0 = (back ? -7 : -4) * K, pts = bez([bx * 0.3 * K, -19 * K], [bx * 0.62 * K, -17 * K], [bx * 0.94 * K, y0 - 9 * K], [bx * K, y0], 9).slice(0, -1); let x = bx * K, y = y0; const L = long * (hang ? 1.06 : 0.98) * K;
   for (let j = 0; j <= 24; j++) {
     const u = j / 24, w = Math.sin(f + i * 1.9 - u * 5) * (hang ? 0.34 : 0.2) * (0.15 + u);
     const th = hang ? Math.PI / 2 - sd * (0.12 + out * 0.34) * (1 - u * 0.8) + w + swing * u * 0.35 + (i % 3 ? -sd : sd) * Math.max(0, u - 0.62) * 3.4   // cuelga, y la punta se enrosca
@@ -96,17 +96,19 @@ function bust(c, s, z, t, o, K, col) {
     const wave = i => { const [bx, by, sd] = ARMS[i], long = (i < 2 ? 66 : 62) * (0.5 + 0.8 * hi) * K, pts = [], wl = by * K - dy; let x = bx * K, y = wl + 9 * K; for (let j = 0; j <= 20; j++) { const u = j / 20, th = -Math.PI / 2 + sd * (0.16 + 0.05 * i) + sd * (0.4 + 1.5 * u) * u * Math.sin(f * 0.8 + i * 1.7) * 0.8 + sd * u * u * (1.5 - 0.7 * hi); pts.push([x, y]); x += Math.cos(th) * long / 20; y += Math.sin(th) * long / 20; } CLIP = wl; arm(pts, 6 * K, Math.max(0.6, 1.1 * K), T, pale, sd, i + 11, K > 0.3); CLIP = 1e9; if (K > 0.4) for (let q = -9; q <= 9; q++) { const h = Math.sin(q * 0.8 + f * 2 + i); for (let r = 0; r < (h > 0.4 ? 3 : 2); r++) put(bx * K + q, wl - 0.5 + r + h * 0.7 - (q * q) / 60, h > -0.2 ? 0xfffffbf4 : 0xffe6ccaa); } };
     if (!dry && !calm) for (let i = 0; i < 4 - Math.min(2, busy); i++) if (i < 2) wave(i);
     const solid = (cx, cy, rx, ry, tap, wart, bias = 0) => { cx *= K; cy *= K; rx *= K; ry *= K; for (let y = -ry; y <= ry; y++) { const v = y / ry, W = rx * Math.sqrt(1 - v * v) * (1 - tap * v), off = sway * -v * (wart ? 3 : 0) * K; for (let x = -W; x <= W; x++) { const u = x / W, q = Math.min(1, u * u * (1 - v * v) + v * v), m = tuft((x + 90) * 0.1 / K, (y + 40) * 0.1 / K); let lv = level(-v * 0.72 + Math.sqrt(1 - q) * 0.5 - 0.12 - u * 0.1 + m * 0.34 + bias); if (wart) { const g1 = tuft(x * 0.34 / K + 31, y * 0.34 / K); if (g1 > 0.5) lv++; else if (g1 > 0.38) lv -= 1; } P(cx + x + off, cy + y, T[clamp(lv, 0, 5)]); } } };
-    if (limbs) for (let i = 0; i < 4; i++) arm(limb(i, K, f, hang, swing), 6.2 * K, Math.max(0.6, 1.1 * K), [T[0], T[0], T[1], T[2], T[3], T[3]], pale, LIMBS[i][0] < 0 ? 1 : -1, i, K > 0.3);
+    if (limbs) for (let i = 0; i < 4; i++) arm(limb(i, K, f, hang, swing), 7.4 * K, Math.max(0.6, 1.1 * K), [T[0], T[0], T[1], T[2], T[3], T[3]], pale, LIMBS[i][0] < 0 ? 1 : -1, i, K > 0.3);
     solid(0, -72, 34 + br * 0.5, 40 - br * 0.4, 0.2, true);                // la bolsa
     // la pollera: la membrana y el arranque de los brazos
-    for (let y = -20 * K; y <= 9 * K; y++) { const v = (y / K + 20) / 29, W = (21 + 21 * v ** 1.4) * K; for (let x = -W; x <= W; x++) { const rib = Math.sin(x / K * 0.34 + Math.sign(x) * v * 1.4), web = limbs ? (4 - 7 * Math.abs(Math.cos(x / K * 0.168 + 0.1)) * v) * K + 3 * K : 1e9, lit = 0.18 - v * 0.55 + rib * 0.42 - Math.abs(x / W) * 0.25 + tuft(x * 0.2, y * 0.2) * 0.18; if (y <= web) P(x, y, T[clamp(level(lit), 0, 4)]); } }
-    if (limbs) for (let i = 4; i < 8 - Math.min(2, busy); i++) arm(limb(i, K, f, hang, swing), 7.6 * K, Math.max(0.6, 1.1 * K), T, pale, LIMBS[i][0] < 0 ? 1 : -1, i, K > 0.3);   // los de adelante salen de la membrana
+    for (let y = -20 * K; y <= 9 * K; y++) { const v = (y / K + 20) / 29, W = (limbs ? 19 + 20 * Math.sin(v * 1.5) : 21 + 21 * v ** 1.4) * K; for (let x = -W; x <= W; x++) { const rib = Math.sin(x / K * 0.34 + Math.sign(x) * v * 1.4), web = limbs ? (4 - 7 * Math.abs(Math.cos(x / K * 0.168 + 0.1)) * v) * K + 3 * K : 1e9, lit = 0.18 - v * 0.55 + rib * 0.42 - Math.abs(x / W) * 0.25 + tuft(x * 0.2, y * 0.2) * 0.18; if (y <= web) P(x, y, T[clamp(level(lit), 0, 4)]); } }
+    if (limbs) for (let i = 4; i < 8 - Math.min(2, busy); i++) arm(limb(i, K, f, hang, swing), 8.8 * K, Math.max(0.6, 1.1 * K), T, pale, LIMBS[i][0] < 0 ? 1 : -1, i, K > 0.3);   // los de adelante salen de la membrana
     solid(0, -28, 27, 19, -0.05, true, 0.06);                              // la cabeza
     for (let x = -17 * K; x <= 17 * K; x++) { P(x, (-41 + Math.abs(x / K) * 0.12) * K, T[1]); if (K > 0.4) P(x, (-40 + Math.abs(x / K) * 0.12) * K, T[1]); }   // el pliegue del cuello
-    // la boca: el pico, al bramar
-    const mr = (3 + 9 * g) * K, mh = (1.2 + 8 * g) * K, my = -9 * K, dark = tones('#2a1218'), beak = tones('#4a3a34'), gum = tones('#c0606a');
-    for (let y = -mh - 1.5; y <= mh + 1.5; y++) for (let x = -mr - 2; x <= mr + 2; x++) { const q = (x / (mr + 2)) ** 2 + (y / (mh + 1.5)) ** 2, q2 = (x / mr) ** 2 + (y / mh) ** 2; if (q > 1) continue; P(x, my + y, q2 > 1 ? gum[y < 0 ? 3 : 2] : dark[2]); }
-    if (g > 0.25) { for (let y = 0; y < mh * 0.8; y++) { const w = mr * 0.62 * (1 - y / (mh * 0.8)); for (let x = -w; x <= w; x++) { P(x, my - mh + y, beak[x < 0 ? 4 : 2]); if (y < mh * 0.62) P(x * 0.8, my + mh - y, beak[x < 0 ? 3 : 1]); } } }
+    // la boca: el pico, siempre a la vista, como el de un loro al revés (la mandíbula de abajo abraza a la de arriba). Ámbar en la base y casi negro en la punta, como los de verdad; alrededor, el labio.
+    const lx = (8.8 + 3 * g) * K, ly = (8.2 + 5.6 * g) * K, my = -9 * K, dark = tones('#6e2632'), gum = tones('#c8707a'), horn = [tones('#3a2a28'), tones('#5a3a2a'), tones('#94602f'), tones('#c88f4a')];
+    for (let y = -ly - 2; y <= ly + 2; y++) for (let x = -lx - 2; x <= lx + 2; x++) { const q = (x / (lx + 2 * K)) ** 2 + (y / (ly + 2 * K)) ** 2, q2 = (x / lx) ** 2 + (y / ly) ** 2; if (q > 1) continue; const fold = Math.sin(Math.atan2(y, x) * 14) > 0.3; P(x, my + y, q2 > 1 ? T[1] : q2 > 0.66 ? gum[(y < 0 ? 3 : 2) - (fold ? 1 : 0)] : dark[q2 < 0.35 ? 1 : 2]); }
+    const jaw = (y0, dir, W, L, side, blunt) => { for (let k = 0; k <= L; k++) { const v = k / L, w = W * (1 - v ** blunt) + 0.4 * K; for (let x = -w; x <= w; x++) { const u = x / w, tone = v > 0.74 ? 0 : v > 0.5 ? 1 : v > 0.24 ? 2 : 3, lit = Math.abs(u) > 0.8 ? 0 : u < -0.05 && u > -0.45 ? 5 : u > 0.4 ? 1 : 3; P(x + side * v * v * K, my + y0 + dir * k, horn[tone][lit]); } } };
+    jaw(ly * 0.8, -1, 7.4 * K, (5.4 + 1.4 * g) * K, 0, 5);                       // la de abajo
+    jaw(-ly * 0.84, 1, 7.4 * K, (11.4 + 0.8 * g) * K, 0.9, 2.1);                    // la de arriba, con la punta en gancho
     // los ojos, saltones, con el ceño encima
     const eye = tones('#f0b83a'), rimC = T[0], ink = tones('#17100f')[2];
     for (const sd of [-1, 1]) {

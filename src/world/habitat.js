@@ -13,8 +13,8 @@ import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=706';
-import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=706';
+import { hourOf } from '../core/calendar.js?v=707';
+import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=707';
 
 const W = names => names.split(' ').map(n => B[n]);
 // [los suyos, del que más le gusta al que menos] · [donde también vive bien]
@@ -26,7 +26,7 @@ const LIVES = {
   moose: ['frost', ''], deer: ['forest cherry meadow', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
   fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills', 'mountain cherry meadow'],
   otter: ['meadow forest cherry jungle', 'savanna hills'], aardvark: ['savanna', 'desert meadow hills'], meerkat: ['savanna desert', 'meadow hills'], ratel: ['savanna desert', 'meadow hills forest cherry jungle'],
-  engendro: ['forest', 'jungle cherry meadow hills savanna snow'], lobizon: ['forest', 'jungle cherry meadow hills snow'], aracne: ['forest', 'jungle cherry meadow savanna'], sobek: ['jungle meadow', 'savanna forest cherry beach desert hills'], atomo: ['savanna meadow hills', 'forest cherry beach jungle desert'], bigfoot: ['forest', 'cherry frost hills jungle meadow mountain'], coloso: ['jungle', 'forest cherry meadow'], gorilla: ['jungle', 'forest cherry'], lion: ['savanna', 'meadow desert hills'], elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
+  socavon: ['hills', 'forest savanna meadow cherry jungle snow'], engendro: ['forest', 'jungle cherry meadow hills savanna snow'], lobizon: ['forest', 'jungle cherry meadow hills snow'], aracne: ['forest', 'jungle cherry meadow savanna'], sobek: ['jungle meadow', 'savanna forest cherry beach desert hills'], atomo: ['savanna meadow hills', 'forest cherry beach jungle desert'], bigfoot: ['forest', 'cherry frost hills jungle meadow mountain'], coloso: ['jungle', 'forest cherry meadow'], gorilla: ['jungle', 'forest cherry'], lion: ['savanna', 'meadow desert hills'], elephant: ['savanna', 'meadow forest cherry jungle desert hills'],
   snake: ['meadow forest cherry', 'hills jungle'], viper: ['desert', 'savanna'], cobra: ['savanna', 'meadow hills desert'], boa: ['jungle', 'forest cherry'],
   // criaturas chicas
   frog: ['forest meadow jungle', 'savanna cherry hills'], caiman: ['jungle savanna', 'meadow forest cherry hills'], heron: ['meadow savanna forest jungle', 'cherry hills'],
@@ -177,6 +177,7 @@ export function nearestHome(grid, id, x, y) {
 // Las ganas de volver (astray, de 0 a 1), que junta él: lo que extraña, el calor o el frío que siente su cuerpo, si ya comió, y su carácter
 // (longing, en body-heat.js). o: donde se guarda (Brain o la criatura). Devuelve true cuando decide irse.
 export function outOfPlace(o, r, bio, dt, m, food, id = o.k) {
+  if (o.mutant && o.eth?.lair) { o.astray = undefined; return false; }     // el que mutó ya eligió dónde vivir (ai/mutant-mind.js)
   if (r === 'home' || r === 'ok') { if (o.astray) o.astray = Math.max(0, o.astray - dt / 600) || undefined; return false; }
   const north = o.likes === B.frost;                                     // salió de la nieve a comer o corriendo: vuelve en unas horas
   const more = r === 'bad' ? dt / (220 * (0.7 + 0.6 * (m?.curious ?? 0.5))) : dt / TICKS_PER_DAY * longing(o, m, food) * (north || bio === B.desert ? 2 : 1);

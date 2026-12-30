@@ -3,9 +3,9 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=706';
-import { hurt } from './hurt-now.js?v=706';
-import { lightAndOutline } from './pixel-light.js?v=706';
+import { rgba } from './rig.js?v=707';
+import { hurt } from './hurt-now.js?v=707';
+import { lightAndOutline } from './pixel-light.js?v=707';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -139,19 +139,21 @@ export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
 const INK = rgba('#20161a'), PICK = rgba('#f2c94c');
 export const PICK_INK = PICK;
 // Lo que pasa por delante del que tiene abrazado (embrace.js): hugs dice a quién, para el próximo cuadro que se pinte; foreground pinta y se acuerda de qué pintó.
-let HUG = null, FORE = null;
-export const hugs = who => { HUG = who ?? null; };
+// jaw: [x, y, ángulo] de la línea de los dientes, si lo tiene en la boca: solo pasa por delante lo que está de ahí para arriba (el hocico y los dientes de arriba); el cuerpo tapa la mandíbula.
+let HUG = null, JAW = null, FORE = null;
+export const hugs = (who, jaw = null) => { HUG = who ?? null; JAW = HUG == null ? null : jaw; };
 export function foreground(paint) { if (FORE) FORE.push([paint, OX, OY, shear]); paint(); }
-function cutFore(s, of, w, h, ow, oh, pix) {
+function cutFore(s, of, w, h, ow, oh, pix, jaw) {
   const occ = new Uint8Array(ow * oh), hit = new Uint8Array(ow * oh), F = s.fore ??= { cv: document.createElement('canvas') }, scan = to => { for (let r = 0; r < h; r++) for (let x = 0; x < w; x++) if (buf[r * BW + x]) to[(r + 1) * ow + x + 1] = 1; };
   scan(occ); for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
   const L = FORE; FORE = null; Z = s.zoom ?? 1; try { for (const [paint, x, y, k] of L) { OX = x; OY = y; shear = k; paint(); } } finally { Z = 1; shear = 0; OX = OY = 0; }
-  scan(hit); if (F.cv.width !== ow || F.cv.height !== oh || !F.img) { F.cv.width = ow; F.cv.height = oh; F.img = new ImageData(ow, oh); F.pix = new Uint32Array(F.img.data.buffer); }
+  scan(hit); if (jaw) { const [ax, ay, a] = jaw, n = Math.sin(a), c = Math.cos(a), z = s.zoom ?? 1, [, x0, y0] = L[0]; for (let r = 0; r < oh; r++) for (let x = 0; x < ow; x++) if (((r - 1) / z - y0 - ay) * c - ((x - 1) / z - x0 - ax) * n > 0) hit[r * ow + x] = 0; }
+  if (F.cv.width !== ow || F.cv.height !== oh || !F.img) { F.cv.width = ow; F.cv.height = oh; F.img = new ImageData(ow, oh); F.pix = new Uint32Array(F.img.data.buffer); }
   for (let i = 0; i < pix.length; i++) F.pix[i] = pix[i] && (occ[i] ? hit[i] : hit[i - 1] || hit[i + 1] || hit[i - ow] || hit[i + ow]) ? pix[i] : 0;   // con su contorno
   F.cv.getContext('2d').putImageData(F.img, 0, 0); F.whole = s.out; F.of = of; return F;
 }
 export function bake(s, key, w, h, paint, rim = null) {
-  const hug = HUG; HUG = null; if (hug != null) key += `|en ${hug}`;
+  const hug = HUG, jaw = JAW; HUG = JAW = null; if (hug != null) key += `|en ${hug}`;
   const Zm = hurt(); if (Zm) key += Zm.id;                               // los daños del zombie (zombie-hurt.js)
   const ink = s.pick ? PICK : rim ? rgba(rim) : INK;
   if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 0.9 / (s.fps ?? 30))) return s.out;   // los turnos los reparte pose.js
@@ -173,7 +175,7 @@ export function bake(s, key, w, h, paint, rim = null) {
   // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
   lightAndOutline(pix, ow, w, h, buf, BW, s.pick ? PICK : s.soft === 'deep' ? -2 : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno; 'deep': entero hundido, tampoco le da el sol en el borde
   s.out.getContext('2d').putImageData(s.img, 0, 0);
-  s.out.front = FORE?.length ? cutFore(s, hug, w, h, ow, oh, pix) : null; FORE = null;
+  s.out.front = FORE?.length ? cutFore(s, hug, w, h, ow, oh, pix, jaw) : null; FORE = null;
   s.out.raw = Zm && HURTS.isRaw ? rawOf(s, ow, oh, pix, w, h) : null;
   return s.out;
 }

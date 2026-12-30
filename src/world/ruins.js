@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=706';
+import { realmId, joinRealm } from './realm.js?v=707';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 
@@ -229,7 +229,7 @@ const WAS = { hut: ['', 'Choza', 'Casa de madera', 'Casa de piedra'], hall: 'Cas
 export function ruinText(st, tick) {
   const name = st.brick ? BRICK_HOUSE.name : st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza)/.test(name), d = Math.floor((tick - st.since) / TPD);
   const state = st.wear >= RUBBLE ? 'en ruinas' : st.how === 'fire' ? (F ? 'quemada' : 'quemado') : st.how !== 'old' ? (F ? 'destruida' : 'destruido') : F ? 'abandonada' : 'abandonado';
-  const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', beast: 'La rompió a golpes un coloso', sobek: 'La rompió Sobek, el cocodrilo mutado, a coletazos', engendro: 'La rompió un engendro a golpes', lobizon: 'La rompió un lobizón a zarpazos', aracne: 'La rompió Aracne, la araña mutada', camazotz: 'La rompió Camazotz, el murciélago mutado, con las garras', kraken: 'La rompió un Kraken desde el mar', atom: 'La derritió el aliento de un atomosaurio', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
+  const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', beast: 'La rompió a golpes un coloso', sobek: 'La rompió Sobek, el cocodrilo mutado, a coletazos', socavon: 'La hundió un socavón, desde abajo', engendro: 'La rompió un engendro a golpes', lobizon: 'La rompió un lobizón a zarpazos', aracne: 'La rompió Aracne, la araña mutada', camazotz: 'La rompió Camazotz, el murciélago mutado, con las garras', kraken: 'La rompió un Kraken desde el mar', atom: 'La derritió el aliento de un atomosaurio', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
   const left = Math.max(1, Math.ceil((1 - st.wear) * lasts(st)));
   return { title: `${name} ${state}`, act, body: `<p>${d < 1 ? 'Pasó hoy.' : `Hace ${d} ${d === 1 ? 'día' : 'días'}.`} ${savable(st) ? (st.was === 'hut' ? 'Todavía se salva: alguien sin techo la puede arreglar y quedarse a vivir. ' : `Todavía se salva: si a un pueblo cercano le hace falta, ${F ? 'la' : 'lo'} puede arreglar. `) : ''}Sin nadie que la cuide se va cayendo; la lluvia la apura. En unos ${left} ${left === 1 ? 'día' : 'días'} no va a quedar nada.</p>`, wear: st.wear };
 }
