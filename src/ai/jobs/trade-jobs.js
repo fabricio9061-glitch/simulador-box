@@ -12,21 +12,21 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=741';
+import { temperOf } from '../../world/society.js?v=743';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=741';
-import { mendLater } from '../../world/envoy-boat.js?v=741';
-import { riding, fallIn } from '../../world/shark-boat.js?v=741';
+import { settle } from '../../world/umiak.js?v=743';
+import { mendLater } from '../../world/envoy-boat.js?v=743';
+import { riding, fallIn } from '../../world/shark-boat.js?v=743';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=741';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, storeOf } from '../../world/trade.js?v=741';
-import { arrive } from '../../world/refuge.js?v=741';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=743';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=743';
+import { arrive } from '../../world/refuge.js?v=743';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -206,6 +206,7 @@ export const TRADE_JOBS = {
           if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
         }
         if (!skin && bt.def?.back && T.phase === 'sail') { const W = job.ward, r = this.next(ctx, e, job, 'sailback'); if (W) W.label = job.label; return r; }   // lo atacó un mutante y le queda más cerca su casa (world/ship-defense.js)
+        if (T.phase === 'sail' && reberth(w, grid, u, T.sea, tick)) sail(ctx, T, T.sea.water);
         if (bt.path.length) return 'RUNNING';
         const back = T.phase === 'sailback', land = back ? (skin ? bt.land : footOf(w, bt)) : T.sea.land;
         const off = () => {

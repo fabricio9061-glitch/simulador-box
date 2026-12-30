@@ -6,7 +6,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=741';
+import { roomToBuild } from './build-room.js?v=743';
 const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
@@ -164,14 +164,3 @@ function openAround(grid, x, y) {
 }
 export const wellOf = (w, v) => v?.well != null && w.has(v.well, 'Structure') ? v.well : null;
 
-// Para la ficha: qué le falta.
-export function needsText(n, female = false) {
-  const t = [];
-  if ((n.thirst ?? 1) < 0.3) t.push('tiene sed');
-  if ((n.clean ?? 1) < 0.25) t.push('necesita lavarse');
-  if ((n.fun ?? 1) < 0.25) t.push(`está ${female ? 'aburrida' : 'aburrido'} de tanto trabajar`);
-  if ((n.warm ?? 1) < 0.3) t.push('tiene frío');
-  if (!t.length) return '';
-  const txt = t.join(', ');
-  return txt[0].toUpperCase() + txt.slice(1) + '.';
-}

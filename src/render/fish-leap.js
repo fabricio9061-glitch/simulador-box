@@ -3,10 +3,10 @@
 // · El salto: sale de cabeza por donde venía, el cuerpo sigue la curva del vuelo (cada parte pasa por donde pasó la cabeza),
 //   arriba se dobla y entra de cabeza. Lo que todavía está abajo del agua se ve teñido, y donde corta la superficie hay espuma.
 // · En la orilla: acostado, golpea con la cola y se arquea para un lado y para el otro.
-import { put, bake, origin, clamp } from './rig-kit.js?v=741';
-import { tones } from './pixel-light.js?v=741';
-import { FISHES } from './fish.js?v=741';
-import { at, wet, glide, ailing, TOPS, NIGHT } from './from-above.js?v=741';
+import { put, bake, origin, clamp } from './rig-kit.js?v=743';
+import { tones } from './pixel-light.js?v=743';
+import { FISHES } from './fish.js?v=743';
+import { at, wet, glide, ailing, TOPS, NIGHT } from './from-above.js?v=743';
 import { LEAP } from '../world/pond-life.js';
 
 const ST = new WeakMap(), DEEP = 0.22;                                    // casillas bajo el agua que todavía se alcanzan a ver

@@ -211,7 +211,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Íconos de estado, v335](img/iconos-estado.png)
 
-- **Secciones de la ficha** (`ui/icons-card.js` y `ui/card-bits.js`, v342): cada sección lleva su dibujo de 9x9 al doble (18x18), en un cuadro de 30x30, con el nombre y debajo el resumen entero (nunca cortado con puntos suspensivos). Los dibujos son la misma familia que las marcas del mapa. Adentro no van párrafos: fichitas con dibujo (`chips`), cuadros de dato (`facts`), barras (`wantBars`, `gene`, `ageBar`), una marca entre dos puntas (`pole`, `nerves`), pasos (`planSteps`) o renglones de una oración (`row`, `rows`). Lo que se repite va una sola vez: la comida favorita es una fichita dorada, no otra oración.
+- **Secciones de la ficha** (`ui/icons-card.js` y `ui/card-bits.js`, v342): cada sección lleva su dibujo de 9x9 al doble (18x18), en un cuadro de 30x30, con el nombre y debajo el resumen entero (nunca cortado con puntos suspensivos). Los dibujos son la misma familia que las marcas del mapa. Adentro no van párrafos: fichitas con dibujo (`chips`), cuadros de dato (`facts`), barras (`wantBars`, `gene`, `ageBar`), una marca entre dos puntas (`pole`), pasos (`planSteps`) o renglones de una oración (`row`, `rows`). Lo que se repite va una sola vez: la comida favorita es una fichita dorada, no otra oración.
 
 ![Fichas con todas las secciones abiertas, v342](img/fichas-secciones.png)
 
