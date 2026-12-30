@@ -4,7 +4,7 @@
 //   y al que entra lo echan o lo matan.
 // · Al andar rompen lo que se cruzan: árboles, cultivos, murallas y casas, y pisan a los más chicos. De vez en cuando salen a destruir.
 // Cada uno a su manera: el coloso a los golpes, el atomosaurio con la boca de cerca y con el aliento de lejos.
-import { forceOf } from '../world/mettle.js?v=712';
+import { forceOf } from '../world/mettle.js?v=713';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
@@ -12,16 +12,16 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=712';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=712';
+import { BODY } from './fight.js?v=713';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=713';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=712';
+import { foeHitting } from './struck.js?v=713';
 import { hooks } from '../world/mad.js';
-import { growUp, size, vigor } from '../world/mutant-kid.js?v=712';
-import { KIND } from './mutant-kinds.js?v=712';
+import { growUp, size, vigor } from '../world/mutant-kid.js?v=713';
+import { KIND } from './mutant-kinds.js?v=713';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=712';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=713';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -50,7 +50,7 @@ export function quarry(ctx, e, M) {
 }
 // Un golpe: al que buscaba le va casi todo, y a los que estaban pegados, la mitad.
 function strike(ctx, e, foe, x, y, K) {
-  const { w, grid, tick, rng } = ctx, V = vigor(w.get(e, 'Brain'), tick) * forceOf(w, e);
+  const { w, grid, tick, rng } = ctx, V = vigor(w.get(e, 'Brain'), tick) * forceOf(w, e) * (1 + (memoOf(w.get(e, 'Brain')).fury ?? 0));   // fury: el que se enfurece con cada herida (ai/encono.js)
   const hurt = (o, k) => {
     k *= V;
     const c = w.get(o, 'Critter'); if (c) { if (c._H) { c._H.hp -= K.hit * k; if (c._H.hp <= 0) die(c, K.cause); else hooks.struck?.(w, tick, c, e, 0.4 * k); } return; }
@@ -130,7 +130,7 @@ export const MUTANT_JOBS = {
       m.path = []; m.run = false; if (dx > 0.1) p.face = q.x > p.x ? 1 : -1;
       if (dx < K.reach[0] * Z) { const v = 0.05 * -p.face, X = p.x + v; if (grid.passable(Math.floor(X), Math.floor(p.y), false)) p.x = X; }   // con la boca tan adelante, se echa para atrás
       job.smash = true; job.next ??= tick + (job.hits ? K.wind : 7); if (tick < job.next) return 'RUNNING';
-      job.hitAt = tick; job.next = tick + K.rest; job.hits++; const hx = q.x, hy = q.y; thud(grid, hx, hy, 2.6); burst(hx, hy, 'dust', rng); burst(hx, hy + 0.2, 'soil', rng);
+      job.hitAt = tick; job.next = tick + Math.round(K.rest * (1 - 0.45 * (M.fury ?? 0))); job.hits++; const hx = q.x, hy = q.y; thud(grid, hx, hy, 2.6); burst(hx, hy, 'dust', rng); burst(hx, hy + 0.2, 'soil', rng);
       strike(ctx, e, job.foe, hx, hy, K); if (job.hits % 2) scare(w, grid, e, tick, 10, kindOf(w, e)); count(grid, 'mutanteGolpe'); return 'RUNNING';
     },
     end(ctx, e, job) { const M = memoOf(ctx.w.get(e, 'Brain')); ctx.w.get(e, 'Mover').run = false; M.foe = null; M.turn = true; M.nextAt = ctx.tick + (enraged(M, ctx.tick) ? 4 : inLair(ctx.w, e, M, 6) ? 40 : 260); if (M.skip) for (const k in M.skip) if (M.skip[k] < ctx.tick) delete M.skip[k]; },

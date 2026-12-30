@@ -10,12 +10,12 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { armKind } from './melee.js?v=712';
-import { forceOf } from './mettle.js?v=712';
+import { armKind } from './melee.js?v=713';
+import { forceOf } from './mettle.js?v=713';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
-export const HANDS = new Set(['human', 'gorilla', 'coloso', 'lobizon', 'engendro', 'socavon', 'bigfoot', 'monkey']);
+export const HANDS = new Set(['human', 'gorilla', 'coloso', 'lobizon', 'engendro', 'socavon', 'encono', 'bigfoot', 'monkey']);
 export const EAGER = { k: 1 };                                               // para las pruebas: con más, se agarran más seguido
 export const COUNT = { sujeta: 0, zafa: 0, suelta: 0, afloja: 0 };                   // para las pruebas
 const BY = new Map(), OF = new Map(), LAST = 42, MOST = 260, REST = 90;   // BY: por el que sujeta; OF: por el sujetado · LAST: cuánto lo tiene sin volver a pegarle · MOST: como mucho, por más ganas que tenga (se le cansa la mano) · REST: cuánto espera para agarrar de nuevo

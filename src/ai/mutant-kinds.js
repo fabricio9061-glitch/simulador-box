@@ -7,7 +7,7 @@
 // front: true si a los costados y atrás no ve: al que tiene ahí no lo nota hasta que le pega.
 // quake: true si casi no ve y siente los pasos: al que está quieto, lejos, no lo nota.
 // near: true si le gusta tener árboles cerca de su lugar.
-import { snareSpot } from '../world/snares.js?v=712';
+import { snareSpot } from '../world/snares.js?v=713';
 export const KIND = {
   coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90, does: 'Le pega a', wreck: 'Rampage', news: 'Un coloso furioso rompe', cries: ['¡Uogh!', '¡GRUOOOGH!', '¡GRUOOOGH!'], near: true,
     act: (t, dir) => (dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot') },
@@ -18,6 +18,8 @@ export const KIND = {
     act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
   socavon: { cause: 'socavón', reach: [0.75, 2.2], tall: 1.1, foot: [1.2, 0.7], wind: 12, rest: 27, hit: 90, does: 'Aplasta a', wreck: 'SocSink', near: true, quake: true, news: 'Un socavón hunde', cries: ['¡Aaay!', '¡Crrrk!', '¡BRRRRUUUM!'],
     act: (t, dir) => (dir > 0 && t > 146 ? 'look' : 'writhe') },
+  encono: { cause: 'encono', reach: [0.7, 2.4], tall: 1.15, foot: [1.1, 0.65], wind: 10, rest: 25, hit: 88, does: 'Le pega a', wreck: 'Rampage', near: true, light: true, front: true, news: 'Un encono furioso rompe', cries: ['¡Aaay!', '¡Grrr!', '¡MUUAAARGH!'],
+    act: (t, dir) => (dir > 0 && t > 146 ? 'chest' : 'writhe') },
   aracne: { cause: 'aracne', reach: [0.5, 1.9], tall: 1.05, foot: [1.2, 0.7], wind: 8, rest: 22, hit: 60, does: 'Muerde a', wreck: 'Rampage', near: true, light: true, site: (grid, x, y, rng) => !!snareSpot(grid, x + 0.5, y + 0.5, 7, rng), news: 'Aracne, enfurecida, rompe', cries: ['¡Tsk!', '¡Kssss!', '¡KRRRSSSSS!'],
     act: (t, dir) => (dir > 0 && (t % 43 > 30 || t > 146) ? 'threat' : 'writhe') },
   sobek: { cause: 'sobek', reach: [1.2, 3.6], tall: 1.25, foot: [1.9, 0.9], wind: 10, rest: 26, hit: 120, does: 'Muerde a', wreck: 'Rampage', back: true, news: 'Sobek, furioso, rompe a coletazos', cries: ['¡Jssss!', '¡Grrrom!', '¡GRRROOOOOM!'], act: reptile },

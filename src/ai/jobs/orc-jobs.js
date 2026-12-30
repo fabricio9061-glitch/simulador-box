@@ -4,26 +4,27 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { hit } from '../stand.js';
-import { aliveX, at, byKey } from '../temper.js';
+import { aliveX, at, byKey, fearFor } from '../temper.js';
+import { SPECIES } from '../../data/species.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isOrc } from '../../data/races.js?v=712';
+import { isOrc } from '../../data/races.js?v=713';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=712';
-import { SWING, blow, swing } from '../../world/brawl.js?v=712';
+import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=713';
+import { SWING, blow, swing } from '../../world/brawl.js?v=713';
 import { hasSpear, gameAround, leftOn } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=712';
-import { clearing, storeOf } from '../../world/alien-folk.js?v=712';
-import { TOWN_LABEL } from '../../data/race-town.js?v=712';
-import { loreScores } from './lore-jobs.js?v=712';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=712';
-import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=712';
+import { SAME } from './alien-jobs.js?v=713';
+import { clearing, storeOf } from '../../world/alien-folk.js?v=713';
+import { TOWN_LABEL } from '../../data/race-town.js?v=713';
+import { loreScores } from './lore-jobs.js?v=713';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=713';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=713';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -39,6 +40,7 @@ const totem = ctx => ctx.village.storage;
 const mates = (w, e) => { const p = w.get(e, 'Position'); let n = 0; for (const o of w.query('Person', 'Position')) if (o !== e && isOrc(w, o) && lifeStage(w, o) !== 'young' && !w.has(o, 'Carcass') && gap(p, w.get(o, 'Position')) < 8) n++; return n; };
 const costNeed = st => lacks(st).reduce((n, [k, q]) => n + (k === 'wood' ? q - (jobAt(st).got?.wood ?? 0) : 0), 0);   // la madera que todavía le falta a la obra
 const short0 = W => (W ? costNeed(W) : 0);
+const giant = (w, x) => x != null && !!SPECIES[w.get(x, 'Species')?.id]?.mutant;
 export function orcScores(ctx, e, S) {
   const { w, tick, village: v } = ctx; if (!isOrc(w, e)) return;
   const b = w.get(e, 'Brain'), job = b.job?.type, stand = S.Stand ?? 0, chop = S.Chop ?? 0;
@@ -58,7 +60,7 @@ export function orcScores(ctx, e, S) {
     else if (roast && n.hunger < 0.6 && !(S.Flee > 0)) S.WarDrum = 1.1 - n.hunger;                        // quedó carne asada: se come antes que la seca
   }
   if (kid) return;
-  if (S.Flee > 0 && hp.hp > hp.max * 0.6 && !ctx.grid.wave && !ctx.grid.nave && mates(w, e) >= 2) S.Flee = 0;   // con dos o más de los suyos al lado, un orco sano no corre: si lo atacan, pelea (ai/stand.js)
+  if (S.Flee > 0 && hp.hp > hp.max * 0.6 && !ctx.grid.wave && !ctx.grid.nave && mates(w, e) >= 2 && !(giant(w, b.aware?.e) && fearFor(w, e, b.aware.e, tick, 0) > 0.35 + 0.6 * m.bold)) S.Flee = 0;   // con dos o más de los suyos al lado, un orco sano no corre: si lo atacan, pelea (ai/stand.js). A un mutante sí le puede tener miedo, según su coraje
   const B = v.beast, mate = B?.band?.includes(e), K = v.skull;
   if (job === 'TrophyHunt') { S.TrophyHunt = 0.95; if (hp.hp > hp.max * 0.45 && !ctx.grid.wave && !ctx.grid.nave) S.Flee = S.Hide = 0; }   // salió a buscarla: verla cerca no lo hace correr, lastimado sí
   else if (K?.who === e) S.TrophyHunt = 0.9;                              // la fiera ya cayó: va a buscar el trofeo
