@@ -1,6 +1,7 @@
 import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
 import { carryState, carryScores } from './jobs/carry-jobs.js?v=701';
+import { saveScores } from './jobs/save-kid-jobs.js?v=701';
 import { phaseOf } from '../core/calendar.js?v=701';
 import { fareScores } from './small-fare.js?v=701';
 import { dislike, goingHome } from '../world/habitat.js';
@@ -465,20 +466,6 @@ function fleeFire(ctx, e, stage, hp) {
   // no se le arriman (así pueden ir a tomar a un lago que quedó cerca de la colada, en vez de huir cada vez que se acercan).
   return lavaNear(g, p.x, p.y, g.volcanoes?.some(v => v.state === 'erupting') ? r : Math.min(r, 1.6)) >= 0 ? 3.2 : 0;
 }
-// ¿Algún hijo mío está cerca del fuego? Lo voy a buscar.
-export function childInFire(ctx, e) {
-  const { w, grid } = ctx;
-  if (!grid.fireList?.length) return null;
-  const partnerOf = m => w.get(m, 'Family')?.partner;
-  for (const c of w.query('Person', 'Family', 'Position')) {
-    if (lifeStage(w, c) !== 'young') continue;
-    const m = w.get(c, 'Family').mother;
-    if (m !== e && (m == null || partnerOf(m) !== e)) continue;
-    const q = w.get(c, 'Position');
-    if (fireNear(grid, q.x, q.y, 4) >= 0) return c;
-  }
-  return null;
-}
 // Pegado a la boca de su cueva deja que el cazador que anda en otra cosa se le acerque más: está a un salto de meterse. Así son los conejos
 // y las marmotas de verdad: cuanto más lejos de la cueva, antes corren. Al que viene derecho o acecha, no le da esa ventaja.
 const MINDS_OWN = new Set(['quieto', 'ocupado', 'pasa', 'come', 'oído']);
@@ -621,7 +608,6 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     // ¡fuego cerca de la aldea! Van los necesarios (más cuanto más grande el incendio), no todo el pueblo; los demás siguen o se alejan.
     Extinguish: adult && w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.5 && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center, 26) >= 0
       && firefighters(ctx) < Math.min(10, 3 + Math.ceil(ctx.grid.fireList.length / 3)))) ? 0.9 : 0,
-    Rescue: adult && (job === 'Rescue' || childInFire(ctx, e) != null) ? 1.9 : 0,
     Escort: adult && (job === 'Escort' || ((ctx.villagers ?? 0) >= 6 && ctx.grid.escortReq?.size && openEscort(ctx, e) != null)) ? (w.has(e, 'Soldier') ? 0.6 : 0.4) : 0,   // acompañar a quien va a zona de lobos   // a buscar a los hijos que quedaron cerca del fuego
     Tame: tame ? (ctx.grid.ranch?.count ? 0.3 : 0.5) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
@@ -742,6 +728,7 @@ export function think(ctx, e) {
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break && !ctx.village?.evac) carryScores(ctx, e, scores);   // hay un herido tirado: ¿va a ayudarlo?
+  if (ctx.w.has(e, 'Person')) saveScores(ctx, e, scores);          // hay un chico en peligro: ¿se anima a ir?
   struckScores(ctx, e, scores);                                   // le están pegando: primero eso (ai/struck.js)
   const current = brain.job?.type;
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;

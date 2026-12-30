@@ -1399,33 +1399,6 @@ export const VILLAGER_JOBS = {
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
   },
 
-  // Un hijo quedó cerca del fuego: el padre o la madre corre a buscarlo y lo saca de ahí.
-  Rescue: {
-    label: 'Corriendo a buscar a su hijo',
-    start(ctx, e, job) {
-      job.child = childInFire(ctx, e);
-      if (job.child == null) { job.ok = false; return; }
-      const q = ctx.w.get(job.child, 'Position');
-      job.ok = goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 3000 });
-      ctx.w.get(e, 'Mover').run = true;
-    },
-    step(ctx, e, job) {
-      const { w } = ctx;
-      if (!job.ok || !w.has(job.child, 'Position')) return 'FAIL';
-      const p = w.get(e, 'Position'), q = w.get(job.child, 'Position');
-      if (Math.hypot(p.x - q.x, p.y - q.y) > 1.5) {
-        if (arrived(ctx, e)) return 'FAIL';                    // el niño se movió: se vuelve a pensar
-        return 'RUNNING';
-      }
-      floatText(q.x, q.y - 0.8, '¡A salvo!', '#ffd36b');
-      bond(w, job.child, e, 0.3);
-      const cb = w.get(job.child, 'Brain'); if (cb) cb.job = null;             // el niño se va con el adulto
-      w.get(job.child, 'Position').x = p.x; w.get(job.child, 'Position').y = p.y;
-      return 'DONE';
-    },
-    end(ctx, e) { ctx.w.get(e, 'Mover').run = false; },
-  },
-
   FishShore: {
     label: 'Yendo a pescar',
     start(ctx, e, job) {

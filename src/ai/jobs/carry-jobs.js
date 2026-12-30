@@ -19,6 +19,7 @@ import { mindOf } from '../mind.js';
 import { foeHitting } from '../struck.js?v=701';
 import { tileOf } from '../senses.js';
 import { goTo } from './ethology-jobs.js';
+import { saving } from './save-kid-jobs.js?v=701';
 
 const WAIT = 520, HEAR = 13, SEEK = 28, KNEEL = 26, SLOW = 0.62;          // cuánto espera echado; desde dónde lo oye uno cualquiera y desde dónde lo busca quien lo quiere; lo que tarda en alzarlo; lo que pesa
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -26,7 +27,7 @@ const gap = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Positio
 const walking = (w, e) => w.get(e, 'Mover').path.length > 0, halt = (w, e) => { const m = w.get(e, 'Mover'); m.path.length = 0; m.run = false; };
 const facing = (w, e, x) => { const p = w.get(e, 'Position'); p.dir = 'side'; if (Math.abs(x - p.x) > 0.05) p.face = x > p.x ? 1 : -1; };
 // Los últimos pasos, hasta quedar pegado a quien está en el suelo. false: ahí no se puede pisar.
-function upTo(ctx, e, who) {
+export function upTo(ctx, e, who) {
   const { w, grid } = ctx, p = w.get(e, 'Position'), q = w.get(who, 'Position'), m = w.get(e, 'Mover'), x = q.x + (p.x < q.x ? -0.5 : 0.5), y = q.y + 0.05, tx = Math.floor(x), ty = Math.floor(y);
   if (!grid.passable(tx, ty) || Math.floor(p.x) !== tx && Math.floor(p.y) !== ty && !grid.passable(tx, Math.floor(p.y)) && !grid.passable(Math.floor(p.x), ty)) return false;
   const path = [[tx, ty]]; path.spot = [x, y]; m.path = path; m.run = false; return true;
@@ -41,6 +42,8 @@ const away = b => b.march || b.trade || b.envoy || b.canoe != null || b.over != 
 export function carryState(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;
   if (b.borne) { if (bearerOf(w, e) != null) return 'Borne'; b.borne = null; }
+  if (job === 'Rescue' && b.job.who != null && saving(ctx, e)) return 'Rescue';
+  if (job === 'Rescue') return null;
   if (b.job?.arms && heldBy(w, e) != null) return holdsOn(ctx, e, o) ? job : null;
   const h = w.get(e, 'Health');
   if (b.mend && (h.hp >= h.max * restOf(w, e) || tick - b.mend.at > 2 * TPD)) b.mend = null;
