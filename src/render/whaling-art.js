@@ -1,7 +1,7 @@
 // Lo que se ve de las ballenas y la gente: la olla donde se derrite la grasa, la soga y el arpón del barco ballenero, y el horno de a bordo.
 // El barco está en yard.js (boatArt); lo que pasa, en world/whaling.js.
-import { TILE } from './terrain-render.js?v=739';
-import { Art, M, made } from './build-kit.js?v=739';
+import { TILE } from './terrain-render.js?v=740';
+import { Art, M, made } from './build-kit.js?v=740';
 
 // Olla de hierro sobre tres piedras, con el fuego abajo. f: cuadro de las llamas.
 const pot = f => made(`WHALEPOT|${f}`, () => {

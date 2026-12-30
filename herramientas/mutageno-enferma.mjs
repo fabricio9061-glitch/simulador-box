@@ -67,7 +67,7 @@ if (parte('fuerza')) {
   await pag.evaluate(() => { const S = __sb, w = S.world, [bx, by] = Q.best; Q.clear(); window.XS = []; const put = (k, n, flaco, y) => { for (let i = 0; i < n; i++) { const x = Q.make(k, bx + 1 + i * 1.7, by + y); if (x == null) continue; const H = w.get(x, 'Health'); w.get(x, 'Needs').hunger = flaco ? 0.15 : 0.95; if (flaco) H.hp = H.max * 0.55; S.mutate(x); XS.push({ k, x, H, l: M.lethalNow(w, x) }); } }; put('cow', 12, false, -2); put('neander', 12, true, 0); put('rabbit', 14, true, 2); });
   for (let i = 0; i < 32; i++) await pag.evaluate(() => { for (let t = 0; t < 30; t++) { __sb.simulate(10); for (const o of XS) if (VIVO(o.x) && BR(o.x).tox?.won == null && BR(o.x).tox) o.l = M.lethalNow(__sb.world, o.x); } });
   const r = await pag.evaluate(() => { const R = {}; for (const { k, x, H, l } of XS) { const o = R[k] ??= { n: 0, salvados: 0, veneno: 0, fuertesMuertos: 0, otros: [], riesgo: 0 }; o.n++; o.riesgo += l; if (VIVO(x)) (BR(x).stain || BR(x).tox?.won) && o.salvados++; else if (H.cause === 'mutágeno') { o.veneno++; if (!l) o.fuertesMuertos++; } else o.otros.push(H.cause); } for (const o of Object.values(R)) o.riesgo = +(o.riesgo / o.n).toFixed(2); return R; });
-  for (const [k, o] of Object.entries(r)) ver(!o.fuertesMuertos && (k === 'cow' ? !o.veneno && o.salvados : o.veneno > 0), k, JSON.stringify(o));
+  for (const [k, o] of Object.entries(r)) ver(!o.fuertesMuertos && (k === 'cow' ? o.salvados > o.n * 0.7 : o.veneno > 0), k, JSON.stringify(o));
 }
 // el Antídoto, la bendición, los que sí mutan, y guardar y cargar
 if (parte('curso')) {

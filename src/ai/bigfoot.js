@@ -12,18 +12,18 @@ import { FISH_ID } from '../data/foodweb.js';
 import { onesOf } from '../world/kinds.js';
 import { die } from '../world/critter-mind.js';
 import { allVillages } from '../world/kingdoms.js';
-import { rackOf, hungOn } from '../world/drying.js?v=739';
-import { sights, heardIt } from '../world/bigfoot-sight.js?v=739';
+import { rackOf, hungOn } from '../world/drying.js?v=740';
+import { sights, heardIt } from '../world/bigfoot-sight.js?v=740';
 import { onRock } from '../world/ground.js';
 import { isleTile } from '../world/ice-isle.js';
-import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=739';
+import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=740';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { mealFrac, ate } from './diet.js';
 import { closeIn, treeFood, bushFood, FEET } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { fishingSpot, catchable } from './small-fare.js';
 import { alertAnimals, dangerAt, mindOf, remember, tickNow } from './mind.js';
-import { coverFrom } from './cover.js?v=739';
+import { coverFrom } from './cover.js?v=740';
 import { tileOf } from './senses.js';
 
 export const isBigfoot = (w, e) => w.get(e, 'Species')?.id === 'bigfoot';
@@ -68,7 +68,7 @@ export function bigfootScores(ctx, e, o) {
   if (o.BfHide > 0) return;
   if (V && (job === 'BfLeave' || tick >= V.until && !b.asleep && due('goAt'))) { o.BfLeave = 2.8; return; }   // ya es hora: a lo más tupido, y ahí nadie lo vuelve a ver
   if (V && !V.cry && night(clock) && due('howlAt') && !nearHome(w, p, 9)) { o.BfHowl = 1.5; return; }        // el grito a lo lejos
-  if (job === 'BfNet') { o.BfNet = 1.5; return; }
+  if (job === 'BfNet' || M.loot) { o.BfNet = 1.5; return; }                 // también si salió corriendo con lo del secadero en la mano: ya sin nadie mirando, se lo come
   if (job === 'BfKnock' || job === 'BfHowl') { o[job] = 1.4; return; }
 
   if (!dark) {                                                             // de día: su lugar, a dormir y a estar sentado
@@ -114,7 +114,7 @@ export const BIGFOOT_JOBS = {
   // Se va atrás de los árboles, lejos del que lo mira. Llega, se agacha y espera a que se vaya.
   BfHide: {
     label: 'Lo vieron: se mete en el monte',
-    start(ctx, e, job) { job.t = 0; job.still = 0; job.tries = 0; this.go(ctx, e, job); },
+    start(ctx, e, job) { job.t = 0; job.still = 0; job.tries = 0; job.food = memo(ctx.w, e).loot?.food; this.go(ctx, e, job); },
     go(ctx, e, job) {
       const { w, grid } = ctx, M = memo(w, e), S = M.seen, p = at(w, e), from = S ?? null; job.tries++;
       const c = coverFrom(grid, p, from, 14, 1.2, (x, y) => !S || Math.hypot(x + 0.5 - S.x, y + 0.5 - S.y) > 6) ?? M.lair;
@@ -250,7 +250,7 @@ export const BIGFOOT_JOBS = {
   // Se lleva lo que el pueblo colgó en el secadero, y se lo come en el monte.
   BfNet: {
     label: 'Va despacio hasta el secadero',
-    start(ctx, e, job) { const R = rackFor(ctx, e), M = memo(ctx.w, e); job.t = 0; job.R = R && { r: R.r, id: R.v.id ?? 0, x: R.x, y: R.y }; job.ok = !!R && goTo(ctx, e, R.x, R.y, { adjacent: true, maxNodes: 9000 }); if (!job.ok) M.netAt = ctx.tick + Math.round(0.3 * TPD); },
+    start(ctx, e, job) { const M = memo(ctx.w, e); if (M.loot) { job.t = 0; job.ok = true; job.took = M.loot.n; job.food = M.loot.food; M.loot = undefined; stop(ctx.w, e); return; } const R = rackFor(ctx, e); job.t = 0; job.R = R && { r: R.r, id: R.v.id ?? 0, x: R.x, y: R.y }; job.ok = !!R && goTo(ctx, e, R.x, R.y, { adjacent: true, maxNodes: 9000 }); if (!job.ok) M.netAt = ctx.tick + Math.round(0.3 * TPD); },
     step(ctx, e, job) {
       const { w, grid, tick, village } = ctx, R = job.R, M = memo(w, e), n = w.get(e, 'Needs'), p = at(w, e); if (!job.ok || ++job.t > 2600) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
       if (!job.took) {
@@ -262,7 +262,7 @@ export const BIGFOOT_JOBS = {
       if (!job.sat) { job.sat = true; job.t = 0; job.eat = 0; job.label = 'Sentado, se come lo que se llevó del secadero'; }
       if (++job.eat % 60) return 'RUNNING'; n.hunger = Math.min(1, n.hunger + 0.13); return --job.took > 0 ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e, job) { const M = memo(ctx.w, e); if (job.ok) M.netAt = ctx.tick + Math.round(1.4 * TPD); },
+    end(ctx, e, job) { const M = memo(ctx.w, e); if (job.took > 0) M.loot = { n: job.took, food: job.food }; if (job.ok) M.netAt = ctx.tick + Math.round((job.took != null ? 1.4 : 0.12) * TPD); },
   },
   BfRest: {
     label: 'Vuelve a lo más cerrado del monte',
