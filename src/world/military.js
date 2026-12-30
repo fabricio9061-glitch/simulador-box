@@ -1,14 +1,15 @@
+import { dread, lost } from './renown.js?v=711';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=710';
-import { spotted } from './watch.js?v=710';
+import { invaders, inTown } from './invaders.js?v=711';
+import { spotted } from './watch.js?v=711';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=710';
+import { RACE_ARMS } from '../data/race-arms.js?v=711';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
@@ -31,9 +32,9 @@ export const yielded = (w, e, tick) => { const B = w.get(e, 'Brain'), y = B?.yie
   const h = w.get(e, 'Health'); return tick - y.at < 2 * TICKS_PER_DAY && h.hp < h.max * 0.8; };
 const ruthless = (w, e) => { const m = mindOf(w, e); return m.social < 0.3 && m.bold > 0.6; };
 export function giveUp(w, e, foe, tick) {
-  const h = w.get(e, 'Health'), b = w.get(e, 'Brain'), bold = mindOf(w, e).bold;
-  if (!b || h.hp <= 0 || yielded(w, e, tick) || bold > 0.88 || h.hp > h.max * (0.5 - 0.2 * bold) || (foe != null && ruthless(w, foe))) return false;
-  b.yielded = { at: tick, to: foe ?? null };
+  const h = w.get(e, 'Health'), b = w.get(e, 'Brain'), bold = mindOf(w, e).bold; let D = 0;                    // D: cuánto le teme, si sabe quién es (renown.js)
+  if (!b || h.hp <= 0 || yielded(w, e, tick) || (D = foe != null ? dread(w, foe === e ? null : e, foe) : 0, bold > 0.88 + 0.1 * D) || h.hp > h.max * (0.5 - 0.2 * bold + 0.18 * D) || (foe != null && ruthless(w, foe))) return false;
+  b.yielded = { at: tick, to: foe ?? null }; if (foe != null && w.has(foe, 'Person')) lost(w, e, foe);
   const p = w.get(e, 'Position'); floatText(p.x, p.y - 1, '¡Me rindo!', '#f4e6c8', 'people');
   return true;
 }

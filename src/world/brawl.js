@@ -5,16 +5,16 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
-import { forceOf } from './mettle.js?v=710';
+import { forceOf } from './mettle.js?v=711';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=710';
-import { force } from './claims.js?v=710';
-import { struckBy } from './invaders.js?v=710';
+import { temperOf } from './society.js?v=711';
+import { force } from './claims.js?v=711';
+import { struckBy } from './invaders.js?v=711';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
 
@@ -157,24 +157,24 @@ export function bruiseSystem(w, grid, tick) {
 
 // ---- en palabras ----
 const G = (w, o, m, f) => (w.get(o, 'Sex')?.sex === 'F' ? f : m);
-export const WHY = { robo: 'por comida robada', celos: 'por celos', golpe: 'por una pelea vieja', enojo: 'porque no se soportan' };
+export const WHY = { robo: 'por comida robada', celos: 'por celos', golpe: 'por una pelea vieja', enojo: 'porque no se soportan', fama: 'para ver quién es más' };
 export function brawlThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, H = b.hum, who = o => (w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : 'alguien');
   if (j?.type === 'Brawl') {
     if (j.phase === 'off') return `Ya está, ya está... me voy.`;
     if (j.phase === 'fight') return j.lead ? '¡Te lo buscaste!' : '¡Conmigo no te metas!';
     if (!j.lead) return `¿Qué le pasa a ${who(j.foe)}? A mí no me grita.`;
-    return { robo: `${who(j.foe)} me sacó la comida. Me va a escuchar.`, celos: `¿Qué tanto se ríe ${who(j.foe)} con mi pareja?`, golpe: `${who(j.foe)} me pegó la otra vez. No me lo olvido.` }[j.why] ?? `No soporto más a ${who(j.foe)}.`;
+    return { robo: `${who(j.foe)} me sacó la comida. Me va a escuchar.`, celos: `¿Qué tanto se ríe ${who(j.foe)} con mi pareja?`, golpe: `${who(j.foe)} me pegó la otra vez. No me lo olvido.`, fama: `¿Tanto hablan de ${who(j.foe)}? A ver si es para tanto.` }[j.why] ?? `No soporto más a ${who(j.foe)}.`;
   }
   if (j?.type === 'PartFight') return '¡Basta los dos! Se van a lastimar.';
   if (j?.type === 'Filch') return `Me muero de hambre y ${who(j.to)} tiene comida. Que no me vea...`;
-  if (H?.wrong && tick - H.wrong.at < 0.5 * TPD) return { robo: `${who(H.wrong.who)} me robó comida. Que ni se me acerque.`, celos: `No me gusta cómo se miran mi pareja y ${who(H.wrong.who)}.`, golpe: `Todavía me duele. ${who(H.wrong.who)} me las va a pagar.` }[H.wrong.why] ?? '';
+  if (H?.wrong && tick - H.wrong.at < 0.5 * TPD) return { robo: `${who(H.wrong.who)} me robó comida. Que ni se me acerque.`, celos: `No me gusta cómo se miran mi pareja y ${who(H.wrong.who)}.`, golpe: `Todavía me duele. ${who(H.wrong.who)} me las va a pagar.`, fama: `Yo le gano a ${who(H.wrong.who)}. Un día de estos lo pruebo.` }[H.wrong.why] ?? '';
   if (w.has(e, 'Bruise') && tick - w.get(e, 'Bruise').at < 0.3 * TPD) return 'Me arde toda la cara.';
   return '';
 }
 export function brawlText(w, e, tick) {
   const H = w.get(e, 'Brain')?.hum, F = H?.fight, out = [];
   if (F && tick - F.at < 6 * TPD && w.has(F.who, 'Person')) out.push(`Se peleó a golpes con ${nameOf(w, F.who)} ${WHY[F.why] ?? ''}: ${{ won: G(w, F.who, 'el otro aflojó', 'la otra aflojó'), lost: 'tuvo que aflojar', parted: 'los separaron' }[F.end]}.`);
-  if (H?.wrong && tick - H.wrong.at < KEEP && w.has(H.wrong.who, 'Person')) out.push(`Le tiene bronca a ${nameOf(w, H.wrong.who)}${{ robo: ' porque le sacó comida', celos: ': son celos', golpe: ' porque le pegó' }[H.wrong.why] ?? ''}.`);
+  if (H?.wrong && tick - H.wrong.at < KEEP && w.has(H.wrong.who, 'Person')) out.push(`Le tiene bronca a ${nameOf(w, H.wrong.who)}${{ robo: ' porque le sacó comida', celos: ': son celos', golpe: ' porque le pegó', fama: ': le envidia la fama' }[H.wrong.why] ?? ''}.`);
   return out.join(' ');
 }

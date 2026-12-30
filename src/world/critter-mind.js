@@ -15,17 +15,18 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { bornWith, brave, ofMi } from './mettle.js?v=710';
+import { hooks } from './mad.js';
+import { bornWith, brave, ofMi } from './mettle.js?v=711';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=710';
+import { YEAR } from '../core/calendar.js?v=711';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=710';
+import { radBorn } from './mutants.js?v=711';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -177,7 +178,7 @@ export function adopt(w, c, list, tick) {
 // cueva, no.
 export function release(w, c) {
   if (c.e == null || w.get(c.e, 'Critter') !== c) return;
-  if (c._H && c._H.hp <= 0) lifeLog.deaths.push([c.k, c._H.cause ?? 'otra']);
+  if (c._H && c._H.hp <= 0) { hooks.slain?.(w, c, c._H.cause); lifeLog.deaths.push([c.k, c._H.cause ?? 'otra']); }
   w.destroy(c.e);
 }
 // Las muertes y los nacimientos de las criaturas, a las estadísticas del mundo (como los de los animales grandes).
