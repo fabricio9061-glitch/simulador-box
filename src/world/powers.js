@@ -10,7 +10,7 @@
 // La lista grid.aloft no se guarda; al abrir una partida se arma de nuevo con los que quedaron en el aire, y caen.
 import { onesOf } from './kinds.js';
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=687';
+import { cada } from '../data/snake-kinds.js?v=692';
 import { FIRST_LAND } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { landedOn, tileAt, wetAt } from './anywhere.js';
@@ -24,13 +24,13 @@ import { letGo as offTrunk } from './cat-climb.js';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { CORE, force } from './tornado.js';
-import { onItsFeet, tipOver } from './turtle-hand.js?v=687';
+import { onItsFeet, tipOver } from './turtle-hand.js?v=692';
 import { burst, floatText } from '../core/fx.js';
 
 export const HAND_Z = 0.95;                                             // a qué altura lo tiene la mano
 const G = 0.05, SAFE = 0.36;                                            // gravedad (casillas por tick²) y golpe que no lastima
 const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron', 'swallow']);
-const FLIES = new Set([...BIRDS, 'bat', 'duck', 'dragon']);
+const FLIES = new Set([...BIRDS, 'camazotz', 'bat', 'duck', 'dragon']);
 const FISH = new Set(['pfish', 'tadpole']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -56,17 +56,18 @@ export function rise(w, grid, o, air) {
   h.aloft = { back: c?.young && BIRDS.has(c.k) && (c.nest || c.inNest) ? { s: c.s, x: c.x, y: c.y, z: c.z ?? 0 } : null, ...h.aloft, z, lz: z, vx: 0, vy: 0, vz: 0, ...air };
   if (o.e != null) { h.path.length = 0; h.vx = h.vy = 0; h.swim = 0; h.out = 0; h.run = false; const b = w.get(o.e, 'Brain'); if (b) { b.asleep = false; b.hes = null; } return; }
   if (c?.k === 'jaguar' && c.cp != null) offTrunk(c);                     // se suelta del tronco
-  if (c?.kr) { c.kr.act = null; if (c.s !== 'morph') c.s = 'swim'; }        // el Kraken suelta lo que tenía agarrado
+  if (c?.kr) { c.kr.act = null; if (c.s !== 'morph') c.s = c.k === 'camazotz' ? 'soar' : 'swim'; }        // el Kraken suelta lo que tenía agarrado
   if (c) { c.climb = false; c.pad = c.toPad = null; c.pose = null; c.ox = c.oy = c.oz = 0; c.swim = 0; c.out = 0; }
 }
 
-// Las garras del dragón (dragon.js): lo agarra y lo lleva colgando debajo de él. unhand: abre las garras, y cae.
-export function seize(w, grid, e) {
+// Las garras del dragón (dragon.js) y las de Camazotz (camazotz.js): lo agarra y lo lleva colgando debajo de él. unhand: abre las garras, y cae.
+const CLAWS = new Set(['dragon', 'camazotz']);
+export function seize(w, grid, e, by = 'dragon') {
   const o = { e }; if (!alive(w, o) || holder(w, o).aloft?.by === 'mano') return false;
-  rise(w, grid, o, { by: 'dragon' }); yelp(w, o, placeOf(w, o)); return true;
+  rise(w, grid, o, { by }); yelp(w, o, placeOf(w, o)); return true;
 }
-export function unhand(w, grid, e) { const A = w.get(e, 'Mover')?.aloft; if (A?.by === 'dragon') { A.by = null; A.vx = A.vy = A.vz = 0; } }
-const clawsOf = (grid, e) => onesOf(grid, 'dragon').find(c => c.k === 'dragon' && c.hold === e && !c.gone && !c.aloft);
+export function unhand(w, grid, e) { const A = w.get(e, 'Mover')?.aloft; if (CLAWS.has(A?.by)) { A.by = null; A.vx = A.vy = A.vz = 0; } }
+const clawsOf = (grid, e, k) => onesOf(grid, k).find(c => c.k === k && c.hold === e && !c.gone && !c.aloft);
 
 // ---- la mano ----
 // A quién se agarra al tocar a t: la cría que va a cuestas (o en la boca) viene con su madre. null: no se lo puede agarrar.
@@ -90,13 +91,13 @@ export function lift(w, grid, o) {
   yelp(w, o, p);
 }
 // Lo que dice al sentirse en el aire (se oye, no se escribe).
-const CRY = { lobizon: '¡GRRRAAU!', aracne: '¡KRRRSSS!', sobek: '¡GRRROOOM!', atomo: '¡SKRAAARK!', bigfoot: '¡GRUAAA!', coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh!', dog: '¡Guau!', cat: '¡Miau!', meerkat: '¡Uac, uac!', ratel: '¡Jrrrrak!', otter: '¡Fiii!', aardvark: '¡Mmmrrr!', cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', moose: '¡Bruuf!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', ...cada('¡Sss!'), snake: '¡Sss!', human: '¡Ay!',
+const CRY = { camazotz: '¡SKRIII!', lobizon: '¡GRRRAAU!', aracne: '¡KRRRSSS!', sobek: '¡GRRROOOM!', atomo: '¡SKRAAARK!', bigfoot: '¡GRUAAA!', coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh!', dog: '¡Guau!', cat: '¡Miau!', meerkat: '¡Uac, uac!', ratel: '¡Jrrrrak!', otter: '¡Fiii!', aardvark: '¡Mmmrrr!', cow: '¡Muu!', elephant: '¡Pruuuh!', sheep: '¡Bee!', goat: '¡Bee!', pig: '¡Oinc!', cerdoli: '¡Oinc!', boar: '¡Oinc!', deer: '¡Fff!', moose: '¡Bruuf!', chicken: '¡Coo!', rabbit: '¡Iii!', mouse: '¡Ii!', wolf: '¡Grrr!', fox: '¡Grrr!', bear: '¡GRA!', ...cada('¡Sss!'), snake: '¡Sss!', human: '¡Ay!',
   seaotter: '¡Uiii!', seal: '¡Arf!', penguin: '¡Jaaa!', polar: '¡GRAAA!', duck: '¡Cuac!', frog: 'croac', scorpion: '¡Tsss!', chameleon: '¡Jjjj!', lizard: '¡Tss!', hedgehog: '¡Fff!', mole: '¡Iic!', monkey: '¡Kek!', parrot: '¡Raaac!', toucan: '¡Croc!', sloth: '¡Iii!', jaguar: '¡Rrraa!', caiman: '¡Jjjss!', heron: '¡Craaa!', vulture: '¡Craaa!', eagle: '¡Kiii!', owl: '¡Uh-uuh!', bat: '¡Tsii!', swallow: '¡Tsii!', whale: '¡Uuuup!', orca: '¡Iiii!' };
 export function yelp(w, o, p) { const t = CRY[o.e != null ? w.get(o.e, 'Species').id : (o.c ?? o.b).k]; if (t) floatText(p.x, p.y - (o.e != null ? 1 : 0.7), t); }
 
 // La mano está en (x, y) del mapa: el ser cuelga de ella. Va por cuadro de pantalla, no por tick: también con el juego en pausa.
 // Queda más abajo cuanto más alto es (LOW): los dedos lo toman del lomo o de la cabeza, sin taparlo.
-const LOW = { dragon: 1.3, kraken: 2.7, octopus: 0.3, seal: 0.4, seaotter: 0.35, urchin: 0.2, coral: 0.3, clam: 0.15, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, scorpion: 0.2, chameleon: 0.3, lizard: 0.18, hedgehog: 0.26, mole: 0.22, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
+const LOW = { camazotz: 1.7, dragon: 1.3, kraken: 2.7, octopus: 0.3, seal: 0.4, seaotter: 0.35, urchin: 0.2, coral: 0.3, clam: 0.15, penguin: 0.5, polar: 0.75, frog: 0.2, tadpole: 0.1, pfish: 0.2, scorpion: 0.2, chameleon: 0.3, lizard: 0.18, hedgehog: 0.26, mole: 0.22, crab: 0.27, owl: 0.55, eagle: 0.62, vulture: 0.65, heron: 0.9, monkey: 0.65, sloth: 0.55, parrot: 0.5, toucan: 0.5, jaguar: 0.58, anteater: 0.55, whale: 1.3, shark: 0.55, orca: 0.8 };
 const lowOf = (w, o) => {
   if (o.b) return 0.15;
   if (o.c) return (LOW[o.c.k] ?? 0.38) * (o.c.young ? 0.6 : 1);
@@ -124,7 +125,7 @@ export function letGo(w, grid, o, paused = false) {
 }
 
 // ---- volar y caer ----
-export const massOf = (w, o) => (o.e != null ? (SPECIES[w.get(o.e, 'Species').id].scale ?? 1) * (w.has(o.e, 'Age') && lifeStage(w, o.e) === 'young' ? 0.5 : 1) : o.b ? 0.02 : ({ dragon: 3.4, orca: 3, polar: 1.2, seal: 0.7, seaotter: 0.4, kraken: 3.4, octopus: 0.15, urchin: 0.05, clam: 0.05, jaguar: 0.9, caiman: 0.9, shark: 1.2, turtle: 0.8, anteater: 0.6 }[o.c.k] ?? 0.25) * (o.c.young ? 0.4 : 1));
+export const massOf = (w, o) => (o.e != null ? (SPECIES[w.get(o.e, 'Species').id].scale ?? 1) * (w.has(o.e, 'Age') && lifeStage(w, o.e) === 'young' ? 0.5 : 1) : o.b ? 0.02 : ({ camazotz: 1.8, dragon: 3.4, orca: 3, polar: 1.2, seal: 0.7, seaotter: 0.4, kraken: 3.4, octopus: 0.15, urchin: 0.05, clam: 0.05, jaguar: 0.9, caiman: 0.9, shark: 1.2, turtle: 0.8, anteater: 0.6 }[o.c.k] ?? 0.25) * (o.c.young ? 0.4 : 1));
 
 // Un paso de todos los que están en el aire. held: a quién tiene la mano ahora (si el estado dice 'mano' y no es ese, cae).
 export function airTick(w, grid, rng, tick, held = null) {
@@ -142,9 +143,9 @@ export function airTick(w, grid, rng, tick, held = null) {
       if (grid.nave) { if (o.e == null) p.z = A.in ? 0 : A.z; continue; }
       A.by = null; if (A.in) { A.in = false; A.z = A.lz = 0.9; if (o.e != null) w.get(o.e, 'Brain').inDen = false; else o.c.away = undefined; }   // la nave ya no está: aparece en su lugar
     }
-    if (A.by === 'dragon') {                                              // cuelga de las garras: va donde va él
-      const D = clawsOf(grid, o.e);
-      if (D) { p.x = clamp(D.x, 0.5, grid.w - 0.5); p.y = clamp(D.y, 0.5, grid.h - 0.5); p.face = D.face ?? 1; A.z = Math.max(0, (D.z ?? 0) + 0.1 - 0.36 * massOf(w, o)); continue; }
+    if (CLAWS.has(A.by)) {                                                // cuelga de las garras: va donde va él
+      const D = clawsOf(grid, o.e, A.by);
+      if (D) { p.x = clamp(D.x, 0.5, grid.w - 0.5); p.y = clamp(D.y, 0.5, grid.h - 0.5); p.face = D.face ?? 1; A.z = Math.max(0, (D.z ?? 0) + (A.by === 'dragon' ? 0.1 : 0.35) - 0.36 * massOf(w, o)); continue; }
       A.by = null;
     }
     if (A.by === 'nido') {
@@ -309,6 +310,7 @@ function settle(grid, c, i, wet, tick) {
     case 'urchin': case 'clam': c.s = here?.sea ? 'hide' : 'dry'; c.t = here?.sea ? 100 : 0; return;
     case 'seal': c.fish = null; c.way = null; c.s = wet ? 'swim' : 'back'; c.t = 0; return;
     case 'penguin': c.fish = null; c.way = null; c.go = null; c.s = wet ? 'swim' : 'stand'; return;
+    case 'camazotz': c.s = 'rise'; return;                                  // abre las alas y sigue con lo suyo
     case 'dragon': c.meal = null; c.goal = null; c.s = 'home'; c.z = 0.1; return;   // abre las alas y se vuelve a su guarida
     case 'polar': c.way = null; c.go = null; c.meal = null; c.s = 'walk'; return;
     case 'jaguar': case 'anteater': case 'tortoise': c.s = 'walk'; c.hill = null; c.out = 1; return;

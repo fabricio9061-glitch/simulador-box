@@ -7,13 +7,14 @@
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
-import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=687';
-import { revert, morphTick } from './mutagen.js?v=687';
-import { change } from './kraken.js?v=687';
-import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=687';
-import { sicken, plagued } from './plague.js?v=687';
-import { deadAt, revive } from './revive.js?v=687';
-import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=687';
+import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=692';
+import { revert, morphTick } from './mutagen.js?v=692';
+import { change as krakenChange } from './kraken.js?v=692';
+import { change as batChange } from './camazotz.js?v=692';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=692';
+import { sicken, plagued } from './plague.js?v=692';
+import { deadAt, revive } from './revive.js?v=692';
+import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=692';
 
 export const ZOMBIES = 6;                                                  // su lugar en BANDS (arena.js)
 export const ORDERS = { go: 'Andá a un lugar', hit: 'Atacá a ese', brave: '¡Con todo, sin miedo!', hold: 'Quedate donde estás', run: 'Escapate', free: 'Hacé lo que quieras' };
@@ -68,7 +69,7 @@ export function antidote(w, grid, f, tick, A, T) {
 function changing(ctx, f) {
   const { w, grid, tick, rng, T } = ctx;
   if (f.c?.kr) {                                                           // el pulpo: cambia sin dejar de ser del mar (kraken.js)
-    f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick; if (f.c.kr.morph) change({ w, grid, rng, c: f.c, tick }); if (f.c.kr?.morph) return true;
+    f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick; if (f.c.kr.morph) (f.c.k === 'camazotz' ? batChange : krakenChange)({ w, grid, rng, c: f.c, tick }); if (f.c.kr?.morph) return true;
     f.morph = false; f.kind = f.unit = f.c.k; T.fit(w, grid, f); f.next = tick + 10; return true;
   }
   const b = w.get(f.e, 'Brain');

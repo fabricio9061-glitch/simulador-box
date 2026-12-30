@@ -15,10 +15,10 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=687';
-import { RANGE } from './bow.js?v=687';
-import { thud } from '../ai/coloso.js?v=687';
-import { scorch } from '../ai/atomo.js?v=687';
+import { rise } from './powers.js?v=692';
+import { RANGE } from './bow.js?v=692';
+import { thud } from '../ai/coloso.js?v=692';
+import { scorch } from '../ai/atomo.js?v=692';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -250,6 +250,7 @@ export const KIN = {
   lobizon: { hit: 85, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.55), every: 15, act: pounce, steady: 0.12, tune(f) { f.bold = 1.8; f.run = (f.run ?? 1) * 1.15; } }, aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
+  camazotz: { hit: 72, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), nimble: 0.12, steady: 0.15, s: ['land', 'dive', 'rise', 'soar'], tune(f) { f.bold = 1.8; if (f.c?.kr) f.c.kr.act = null; }, on(ctx, f, t, dmg, T) { f.c.vh = Math.min(1, f.c.vh + dmg / f.max * 0.25); if (!t.dead && t.max < 420) toss(ctx, f, t, 0.24, 0.2, T); }, fly: { a: 0.75, run: 0.13, turn: 0.2, every: 20, high: 1.9, puff: 0.012 } },   // la sangre lo cura
   // ---- criaturas ----
   mole: { life: 1.6, hit: 0.9, a: 0.13, run: 0.05, every: 9, act: burrow, s: ['walk', 'up'], nimble: 0.1 },   // muerde rapidísimo: come en un cuarto de segundo
   frog: { life: 1.5, hit: 0.4, a: 0.1, run: 0.06, every: 22, act: tongue, hop: [9, 0.22], s: ['walk', 'walk'], nimble: 0.2, swim: { a: 0.12, run: 0.06, turn: 0.3, every: 22 } },

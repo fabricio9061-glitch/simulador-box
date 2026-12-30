@@ -12,7 +12,7 @@ import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
 import { temperFelt } from '../ai/temper.js';
 import { calmOf, madOf } from './mad.js';
-import { toxFelt } from './mutagen-sick.js?v=687';
+import { toxFelt } from './mutagen-sick.js?v=692';
 
 const EVERY = 10, FIRST = 90;
 // Cómo se dice en la ficha: [él, ella, color de la etiqueta].
@@ -23,7 +23,7 @@ export const FEELS = {
 const SAW = { pena: ['tristeza', n => `vio muerto a ${n}`], miedo: ['miedo', n => `vio cómo terminó ${n}`], asco: ['asco', () => 'no soporta el olor de ese cuerpo'], 'señal': ['miedo', () => 'cree que el rayo fue una señal'] };
 const near = (w, a, b, r) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return !!p && !!q && Math.hypot(p.x - q.x, p.y - q.y) < r; };
 const awake = (w, e) => w.has(e, 'Health') && !w.get(e, 'Brain')?.asleep;
-const BEAST = { lobizon: 'el lobizón', aracne: 'Aracne, la araña mutada', sobek: 'Sobek, el cocodrilo mutado', atomo: 'un atomosaurio', bigfoot: 'Pie Grande', coloso: 'un coloso', dragon: 'un dragón', gorilla: 'un gorila', lion: 'un león', dog: 'un perro', cat: 'un gato', polar: 'un oso polar', wolf: 'un lobo', bear: 'un oso', fox: 'un zorro', jaguar: 'un jaguar', caiman: 'un cocodrilo', snake: 'una culebra', viper: 'una víbora', cobra: 'una cobra', boa: 'una boa', scorpion: 'un escorpión', chameleon: 'un camaleón', lizard: 'una lagartija', hedgehog: 'un erizo', mole: 'un topo', human: 'la gente', eagle: 'un águila', fire: 'el fuego' };
+const BEAST = { camazotz: 'Camazotz', lobizon: 'el lobizón', aracne: 'Aracne, la araña mutada', sobek: 'Sobek, el cocodrilo mutado', atomo: 'un atomosaurio', bigfoot: 'Pie Grande', coloso: 'un coloso', dragon: 'un dragón', gorilla: 'un gorila', lion: 'un león', dog: 'un perro', cat: 'un gato', polar: 'un oso polar', wolf: 'un lobo', bear: 'un oso', fox: 'un zorro', jaguar: 'un jaguar', caiman: 'un cocodrilo', snake: 'una culebra', viper: 'una víbora', cobra: 'una cobra', boa: 'una boa', scorpion: 'un escorpión', chameleon: 'un camaleón', lizard: 'una lagartija', hedgehog: 'un erizo', mole: 'un topo', human: 'la gente', eagle: 'un águila', fire: 'el fuego' };
 const FEVER = 'tiene fiebre y le duele todo', HEALS = 'se siente un poco mejor';
 const SCARED = new Set(['Flee', 'FleeFire', 'Hide', 'Retreat', 'DenHide']);
 const LOVING = { Mate: 'está con su pareja', Court: 'corteja', Rub: 'se frota con uno de los suyos', Lick: 'lame a uno de los suyos', Nurse: 'está con su cría', BearNurse: 'está con sus crías', FeedPups: 'les da de comer a sus cachorros' };

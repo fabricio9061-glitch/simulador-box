@@ -9,8 +9,8 @@
 // · el dragón va alto y da vueltas grandes sobre el lugar, y después vuelve a su guarida. Con una presa en las garras, primero la lleva.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=687';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=687';
+import { wetAt } from './otter-swim.js?v=692';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=692';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
@@ -21,7 +21,7 @@ const SEA = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'octopus', 'whale', 
 const CRAWL = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'torito', 'hopper', 'cricket']);   // insectos que van por el suelo
 const TURN = { whale: 0.035, orca: 0.05, shark: 0.07, caiman: 0.08, seal: 0.1 };   // cuánto puede doblar por paso el que es largo
 // Los que vuelan: [estado, casillas por tick, a qué altura].
-const WING = { duck: ['fly', 0.1, 1.2], bee: ['back', 0.1, 0.5], butterfly: ['fly', 0.05, 0.6], fly: ['buzz', 0.09, 0.5], dragonfly: ['fly', 0.1, 0.5], bat: ['out', 0.1, 1.2], swallow: ['fly', 0.12, 1.2] };
+const WING = { camazotz: ['soar', 0.09, 2.4], duck: ['fly', 0.1, 1.2], bee: ['back', 0.1, 0.5], butterfly: ['fly', 0.05, 0.6], fly: ['buzz', 0.09, 0.5], dragonfly: ['fly', 0.1, 0.5], bat: ['out', 0.1, 1.2], swallow: ['fly', 0.12, 1.2] };
 Object.assign(WING, { owl: ['fly', 0.11, 1.6], eagle: ['climb', 0.13, 2], vulture: ['climb', 0.1, 2], heron: ['fly', 0.09, 1.5], parrot: ['fly', 0.1, 1.5], toucan: ['fly', 0.08, 1.4], dragon: ['soar', 0.1, 3.6] });   // (nada de GO acá arriba: los módulos se importan en círculo)
 const hasNest = c => c.young && c.k !== 'bee' && WING[c.k];                // el pichón todavía no vuela
 export const canGo = c => !!c && (WALK.has(c.k) || BOTH.has(c.k) || SEA.has(c.k) || CRAWL.has(c.k) || !!WING[c.k] && !hasNest(c)) && !c.sw && c.hold == null && !(c.mom && !c.mom.gone);   // la cría va con su madre, y el enjambre, con su reina
@@ -99,7 +99,7 @@ function fly(grid, c, T, tick, arrived) {
   const v = c.whisp, [st, v0, alt] = WING[c.k], X = v.x + 0.5, Y = v.y + 0.5, i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (T.there == null && !grid.lakeWet?.[i] && Math.hypot(X - c.x, Y - c.y) > 4 && rests(v, Math.min(c.vf ?? 1, c.vw ?? 1), 1, tick)) { resume(grid, c, tick); return false; }
   if (T.there == null && Math.hypot(X - c.x, Y - c.y) < 0.8) T.there = Math.atan2(c.y - Y, c.x - X);
-  const big = c.k === 'dragon', R = big ? 4 : alt > 1 ? 1.6 : 0.6; let tx = X, ty = Y;
+  const big = c.k === 'dragon' || c.k === 'camazotz', R = big ? 4 : alt > 1 ? 1.6 : 0.6; let tx = X, ty = Y;
   if (T.there != null) { T.there += v0 * 0.7 / R; T.look++; tx = X + Math.cos(T.there) * R; ty = Y + Math.sin(T.there) * R * 0.6; }
   const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d, v0 * (T.there != null ? 0.8 : 1) * Math.min(1, 0.3 + (T.up = (T.up ?? 0) + 1) / 40) * ((c.ve ?? 1) < 0.05 ? 0.6 : 1));
   const down = T.look > (big ? 420 : 90), w = tick * 0.05 + (c.ph ?? 0), goal = down && !big ? 0.15 : alt + Math.sin(w) * 0.12;

@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=687';
+import { topple } from './bombs.js?v=692';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
@@ -19,20 +19,20 @@ import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=687';
+import { foeHitting } from '../ai/struck.js?v=692';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=687';
-import { GROW, SHRINK } from './mutagen.js?v=687';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=692';
+import { GROW, SHRINK } from './mutagen.js?v=692';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
 const GO = 0.034, RUSH = 0.066, WIND = 14, BEAT = 26, FLIGHT = 24;         // cómo nada; el envión del brazo y cada cuánto pega; lo que tarda la piedra en caer
 const HOLD = { raft: 46, umiak: 46, boat: 66, cargo: 120, whaler: 120 };   // lo que tarda en hundir cada barco
-const FOOD = { seal: 0.35, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, caiman: 0.3 };
+const FOOD = { seal: 0.35, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
 const KEEP = new Set(['plaza', 'ruin', 'bridge', 'stash']);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), isE = x => typeof x === 'number';
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
