@@ -953,9 +953,12 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     const px = (dx, dy, w, col) => { ctx.fillStyle = col; ctx.fillRect(f > 0 ? x0 + dx * P : x0 - (dx + w) * P, y0 + dy * P, w * P, P); };
     if (c.em && !c.aloft) { const st = tinyStage(c, tick); if (st) { drawFry(ctx, c, st, x0, y0, P, timeMs); continue; } }   // naciendo (tiny-art.js)
     if (c.k === 'tadpole') {                                             // una etapa, un cuerpo (tadAbove, from-above.js)
-      const p = P / 2, y = y1 - (c.aloft ? (c.z ?? 0) * t : 0), r = tadAbove(c, c.rx, c.ry, timeMs, { g: tadG(c), U: t / p, fast: c.s === 'flee' || c.s === 'nab', still: c.s === 'stalk', night: pace.dark > 0.45, pick: picked, fps: RIG.fps }), w = r.img.width * p;
+      const h0 = Math.min(1, (grid.lakeRank?.[Math.floor(c.ry) * grid.w + Math.floor(c.rx)] ?? 2) / 3), hd = HONDO.get(c), v = c.aloft ? -1.4 : c.s === 'gulp' ? -0.6 : h0, hondo = hd ? hd.v + (v - hd.v) * Math.min(1, Math.max(0, timeMs - hd.at) / 500) : v; HONDO.set(c, { v: hondo, at: timeMs });   // más hondo, más tapado por el agua; al subir a tomar aire, se aclara
+      const p = P / 2, y = y1 - (c.aloft ? (c.z ?? 0) * t : 0), r = tadAbove(c, c.rx, c.ry, timeMs, { g: tadG(c), U: t / p, fast: c.s === 'flee' || c.s === 'nab', still: c.s === 'stalk', night: pace.dark > 0.45, pick: picked, tint: Math.round((0.26 + 0.14 * hondo) * 25) / 25, fps: RIG.fps }), w = r.img.width * p;
       const up = c.s === 'gulp' ? Math.round(Math.sin(Math.min(1, (20 - c.t) / 14) * Math.PI) * 2) * p : 0;   // sube a tomar aire
+      ctx.globalAlpha = picked ? 1 : 0.9 - 0.1 * Math.max(-1, hondo);
       ctx.drawImage(r.img, Math.round(x1 - r.ax * p), Math.round(y - r.ay * p) - up, w, w);
+      ctx.globalAlpha = 1;
       if (up) { const [hx, hy] = r.head, X = Math.round(x1 + hx * p), Y = Math.round(y + hy * p) - up; ctx.fillStyle = 'rgba(236,250,255,0.85)'; ctx.fillRect(X - p, Y - p, 2 * p, p); ctx.fillRect(X - 2 * p, Y, p, p); ctx.fillRect(X + p, Y, p, p); }   // la burbuja, o la arruguita del agua
       continue;
     }
