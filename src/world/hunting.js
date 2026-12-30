@@ -9,12 +9,34 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { mindOf } from '../ai/mind.js';
+import { opinion } from './social.js';
 import { canShoot } from './bow.js?v=755';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
 // Qué tan fácil es darle (acercarse y acertar): el conejo es chico y rápido; la vaca, grande y lenta.
 const HIT = { rabbit: 0.32, chicken: 0.5, deer: 0.42, moose: 0.5, boar: 0.45, goat: 0.45, sheep: 0.6, pig: 0.6, cerdoli: 0.5, cow: 0.55 };
+// A lo grande se le va de a varios: cuántos, contando al que empezó. Y qué tan peligroso es ir solo (el alce y el toro se dan vuelta).
+const BAND = { moose: 4, cow: 3, boar: 3, deer: 3, pig: 2, cerdoli: 2, goat: 2, sheep: 2 };
+const PERIL = { moose: 1, cow: 0.5, boar: 0.5 };
+const vilOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
+// Los otros que van detrás de esa misma presa (sin contar al que ya se vuelve con la carne).
+export const bandOf = (w, c, not) => { const out = []; for (const o of w.query('Person', 'Brain', 'Position')) { const j = o !== not && w.get(o, 'Brain').job; if (j && j.type === 'HuntGame' && j.prey === c && j.phase !== 'home') out.push(o); } return out; };
+// ¿Le hacen lugar en esa cacería? Tienen que ser de los suyos, y que todavía no la hayan carneado.
+export function canJoin(w, e, c) {
+  const max = BAND[w.get(c, 'Species')?.id] ?? 1; if (max < 2 || !(w.get(c, 'Health')?.hp > 0)) return false;
+  const b = bandOf(w, c, e); return b.length > 0 && b.length < max && vilOf(w, b[0]) === vilOf(w, e);
+}
+// Ve a un vecino salir detrás de algo grande y le dan ganas de ir con él: más al compañero, al valiente y al que se lleva bien con él.
+function joinWish(w, e) {
+  const p = w.get(e, 'Position'), m = mindOf(w, e); let best = 0;
+  for (const o of w.query('Person', 'Brain', 'Position')) {
+    const j = w.get(o, 'Brain').job, q = w.get(o, 'Position'); if (o === e || j?.type !== 'HuntGame' || j.prey == null || j.phase === 'home' || j.phase === 'butcher' || Math.hypot(q.x - p.x, q.y - p.y) > 20 || !canJoin(w, e, j.prey)) continue;
+    best = Math.max(best, 0.22 + 0.2 * m.social + 0.15 * m.bold + 0.15 * opinion(w, e, o));
+  }
+  return best;
+}
 export const SPEAR_USES = 18;
 export const THROW = { spear: 4, stone: 3.6, hands: 1.4 };         // alcance: la lanza se arroja; al bicho chico, una piedra; con las manos, encima
 export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c, 'Genes')?.size ?? 1) / 3));   // carne útil que se lleva (en raciones)
@@ -54,13 +76,14 @@ function sustainable(cs, id, sex) {
   return sex === 'M' ? a.M > 2 && a.F >= 2 : a.F > 3 && a.M >= 2;   // las hembras se cuidan más (de ellas salen las crías)
 }
 // Presa individual que le conviene: cerca, que valga la pena y que se pueda cazar con lo que tiene.
-export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar = null) {      // bar: cuánto respeta lo que está en tierra de otro reino (claims.js)
-  const cs = censusOf(w, tick);
+export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar = null, who = null) {      // bar: cuánto respeta lo que está en tierra de otro reino (claims.js)
+  const cs = censusOf(w, tick), mind = who != null ? mindOf(w, who) : null;
   let best = null, bs = -Infinity;
   for (const c of w.query('Species', 'Health', 'Position')) {
     const id = w.get(c, 'Species').id;
-    if (!GAME.has(id) || w.has(c, 'Livestock') || taken.has(c) || !knownGame(w, c, tick)) continue;   // salen a buscar lo que vieron
+    if (!GAME.has(id) || w.has(c, 'Livestock') || !knownGame(w, c, tick)) continue;   // salen a buscar lo que vieron
     if (!armed && !SMALL_GAME.has(id)) continue;
+    const join = taken.has(c); if (join && !(who != null && canJoin(w, who, c))) continue;   // ya va otro: solo si es de los suyos y hace falta ayuda
     if (lifeStage(w, c) === 'young' || w.has(c, 'Pregnancy') || cs.mothers.has(c)) continue;   // crías, preñadas y madres con cría, no
     const b = w.get(c, 'Brain'); if (b?.inDen || b?.inside) continue;
     const sex = w.get(c, 'Sex')?.sex ?? 'F';
@@ -70,7 +93,8 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar 
     const far = bar ? bar(p.x, p.y) : 0; if (far === Infinity) continue;
     const sp = SPECIES[id], hp = w.get(c, 'Health');
     // vale más la presa grande, cercana, débil (vieja o herida) y el macho (así la manada sigue criando)
-    const s = Math.log(1 + sp.meat) * 2 - (d + far) * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0);
+    const s = Math.log(1 + sp.meat) * 2 - (d + far) * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0)
+      + (join ? 1 + mind.social : who != null ? -(PERIL[id] ?? 0) * 3 * (1 - mind.bold) : 0);   // al miedoso solo no lo tienta un alce; con otros sí
     if (s > bs) { bs = s; best = c; }
   }
   return best;
@@ -105,6 +129,9 @@ export function quarryOf(w, e, tick) {
   if (!c || tick - q.at > TICKS_PER_DAY || Math.hypot(p.x - m.x, p.y - m.y) > 60) { w.get(e, 'Brain').quarry = null; return null; }
   return q.e;
 }
+// Herida no la deja: la sigue aunque esté cansado, y apenas junta fuerzas vuelve.
+export const hurtPrey = (w, c) => { const h = c != null && w.get(c, 'Health'); return !!h && h.hp > 0 && h.hp < h.max * 0.75; };
+const nearlyMine = (w, e, c) => { const p = w.get(e, 'Position'), q = w.get(c, 'Position'); return hurtPrey(w, c) && Math.hypot(p.x - q.x, p.y - q.y) < 9; };
 // Ganas de salir a cazar (IA del aldeano): pesa más cuanto menos comida hay; con hambruna, mucho. De día, sin
 // mandar a más de uno cada cinco aldeanos (salvo hambruna), y solo si hay presas que se puedan cazar sin dañar a la especie.
 export function huntScore(ctx, e, o) {
@@ -112,10 +139,10 @@ export function huntScore(ctx, e, o) {
   if (!o.adult || o.busy) return 0;
   if (o.job !== 'HuntGame' && (v?.barren?.game ?? 0) > tick) return 0;   // recién vieron que la caza que queda es de otro reino
   if (o.job === 'HuntGame') return 0.62;                            // no larga una cacería a medias
-  const Q = quarryOf(w, e, tick); if (Q != null && (clock?.hour ?? 12) >= 6 && (clock?.hour ?? 12) <= 18 && o.room >= 4) return 0.6;   // la presa que tuvo que dejar a medias: vuelve por ella
+  const Q = quarryOf(w, e, tick); if (Q != null && (clock?.hour ?? 12) >= 6 && (clock?.hour ?? 12) <= 18 && o.room >= 4 && o.energy > (nearlyMine(w, e, Q) ? 0.2 : 0.4)) return hurtPrey(w, Q) ? 0.7 : 0.6;   // la presa que tuvo que dejar a medias: vuelve por ella
   const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
   const hour = clock?.hour ?? 12;
-  if (!famine && (hour < 6 || hour > 17 || o.room < 4)) return 0;  // de día, y con lugar para traer la carne
+  if (!famine && (hour < 6 || hour > 17 || o.room < 4 || o.energy < 0.45)) return 0;  // de día, y con lugar para traer la carne
   const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || canShoot(w, e, o.store) || lancer(w, e), k = armed ? 1 : 0;
   const c = v ? (v.game ??= {}) : {};
   if (tick - (c['t' + k] ?? -1e9) > 300) {
@@ -123,6 +150,7 @@ export function huntScore(ctx, e, o) {
     c['g' + k] = gameAround(w, tick, v?.center ?? [w.get(e, 'Position').x, w.get(e, 'Position').y], armed) || !!v?.kills?.some(x => leftOn(w, x));
   }
   if (!c['g' + k]) return 0;
+  const go = armed && !famine ? joinWish(w, e) : 0; if (go > 0.35) return go;
   if (!famine && huntersOut(w, v?.id ?? 0) >= Math.max(1, Math.ceil(o.people / 5))) return 0;
   const meat = countOf(o.store, 'meat'), low = v?.lowFood ?? 0;
   return famine ? 1.15 : low >= 2 ? 0.5 : low >= 1 || o.lowStock ? 0.33 : meat === 0 ? 0.14 : meat < o.people ? 0.08 : 0.02;
