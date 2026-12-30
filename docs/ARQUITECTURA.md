@@ -706,6 +706,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `feelAt` decide qué siente cada uno; `willOf` y `buryScore`, quién se ocupa; `riteOf`, si entierra o quema.
 - El entierro vive en `Carcass.fare` (se guarda): `phase` va de `go` a `wrap`, `carry`, `dig`, `call` y `bye`. Si el que se ocupa lo deja, otro sigue desde ahí. Envuelto, la carne pasa a `fare.meat` y el cuerpo queda en 0,01: así ningún carnívoro lo busca. Si lo abandonan, vuelve.
 - **Llevar a otro en brazos** (v699). El estado está en `world/carry.js`: `Brain.down` (echado, pide ayuda), `Brain.borne` (`{ by, how }`, va en brazos) y `Brain.mend` (en cama). El que lleva tiene `job.arms` y `job.who`; `bearerOf` y `heldBy` comprueban las dos puntas, así que si uno deja la tarea el otro queda libre solo. Lo que no se elige (`carryState`) corre al principio de `think()`; la decisión de ayudar (`carryScores`), antes de `struckScores`. Nada de esto se guarda a medias: `restBrain` lo borra. `Mover.haul` es cuánto frena la carga. `node herramientas/cargar.mjs dias` mide 2 días y medio y avisa si alguno queda trabado.
+- **Salvar a un chico** (`ai/jobs/save-kid-jobs.js`, v701): `perilOf` dice qué lo amenaza, `nerve` cuánto se anima cada uno, y `Rescue` corre, alza (`lift` con `hug`) y busca refugio. Mientras dura, `carryState` la mantiene aunque el que salva también tenga miedo; `saving` decide cuándo lo suelta. `Brain.saver` en el chico evita que vayan todos.
 - Una casilla en diagonal puede quedar a más de 1,9 del cuerpo: al llegar se compara con `NEAR`, no con 1,5.
 - El cementerio es `village.graves`. La tumba es una `Structure` de clase `memorial`, con `rite`, `rank` y `went`.
 
@@ -739,7 +740,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 **Los que nadan (v640):** `world/swim-blows.js` anota a quién le pega el que nada (`swimBlow` al llegar, `swimAim` mientras se acerca) en un `WeakMap` que no se guarda; `render/swim-gestures.js` lo lee y dobla la columna (`swimPose`, dentro de cada `…Above` de `from-above.js`). `setAct` se pone antes de dibujar a cada criatura y se borra al terminar. Un cazador del agua nuevo: sus medidas en `SWIMMERS` y las dos llamadas donde caza.
 **Trampa:** en el simulador de peleas no corre el paso de las criaturas, así que `grid._w` quedaba vacío y el dibujo no sabía a quién le pegaban el cocodrilo, el oso hormiguero y los demás; ahora lo pone `arenaSystem`.
 
-### La fuerza de cada individuo (`world/mettle.js`, v701)
+### La fuerza de cada individuo (`world/mettle.js`, v702)
 
 - Tres números por ser, 1 es lo normal de su especie: `force`, `grit` y `skill`. Los grandes y la gente los tienen en `Genes`; las criaturas chicas y los bichos, en los lugares 5, 6 y 7 de `c.mi`. El que viene de una partida vieja los saca de su número (`mild`; `settleOld` una sola vez al abrir). Los hijos: `bornWith(a, b)`, con 0,52 de herencia.
 - **Un golpe nuevo tiene que usarlos:** multiplicá el daño por `forceOf(w, x)` (o usá `sizeF`, que ya lo trae) y sumale `keen(...)` si puede dar justo. Para la vida entera de una criatura chica usá `bodyOf(c)` de `ai/fight.js`, no `BODY[c.k]`: trae su aguante. La chance de una caza, por `edge(w, cazador, presa)`.
