@@ -19,7 +19,7 @@ import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
 import { onCave, buildingTiles } from '../world/ground.js';
 import { onNest } from '../world/on-den.js';
-import { engage, jolt, facing } from '../world/melee.js?v=680';
+import { engage, jolt, facing } from '../world/melee.js?v=681';
 import { tileOf } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
@@ -112,12 +112,13 @@ export function apeBed(ctx, e) {
 function nestSpot(ctx, e) {
   const { w, grid, rng } = ctx, b = w.get(e, 'Brain'), M = memoOf(b), [x, y] = tileOf(at(w, e)), boss = M.pride != null ? bossOf(w, M.pride) : null;
   const his = boss != null && boss !== e ? nestOf(grid, memo(w, boss), ctx.tick) : null, homes = buildingTiles(grid, 1), c = his ? [his.x, his.y] : [x, y]; let best = null, bs = -1e9;
-  for (let k = 0; k < 70; k++) {
-    const tx = c[0] + Math.round((rng() - 0.5) * 12), ty = c[1] + Math.round((rng() - 0.5) * 10), i = ty * grid.w + tx;
+  for (let k = 0; k < 160 && (k < 70 || !best); k++) {                     // en lo más cerrado de la selva, si no hay un claro cerca lo busca más lejos
+    const far = k < 70 ? 1 : 1 + (k - 70) / 45, tx = c[0] + Math.round((rng() - 0.5) * 12 * far), ty = c[1] + Math.round((rng() - 0.5) * 10 * far), i = ty * grid.w + tx;
     if (!grid.inside(tx, ty) || !grid.passable(tx, ty, false) || homes.has(i) || grid.ore?.[i] || grid.built?.[i] || onCave(grid, tx, ty, 1) || grid.farm?.[i] || grid.lakeWet?.[i] || grid.tree[i] || grid.bush[i] || onNest(grid, tx, ty)) continue;
     if ((grid.apeNests ?? []).some(n => Math.abs(n.x - tx) < 2 && Math.abs(n.y - ty) < 2) || (grid.burrows ?? []).some(n => Math.abs(n.x - tx) < 2 && Math.abs(n.y - ty) < 2) || (grid.anthills ?? []).some(n => !n.dead && Math.abs(n.x - tx) < 2 && Math.abs(n.y - ty) < 2)) continue;
-    let trees = 0, near = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(tx + dx, ty + dy)) { const j = i + dy * grid.w + dx; if (grid.tree[j] || grid.bush[j]) { trees++; if (dy === 1 && !dx || dy === 0 && Math.abs(dx) === 1) near++; } }   // trees: contra qué se apoya; near: al lado o adelante, donde las ramas del nido se le encimarían
-    const s = Math.min(3, trees) * 0.7 - near * 3 - Math.hypot(tx - x, ty - y) * 0.06 - (his ? Math.hypot(tx - c[0], ty - c[1]) * 0.18 : 0) - dangerAt(b, tx, ty) * 2 - dislike(grid, 'gorilla', x, y, tx, ty, b.likes) * 2;
+    let trees = 0, near = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(tx + dx, ty + dy)) { const j = i + dy * grid.w + dx; if (grid.tree[j] || grid.bush[j]) { trees++; if ((dy === 0 || dy === 1) && Math.abs(dx) <= 1) near++; } }   // trees: contra qué se apoya; near: al lado o adelante, donde el tronco o la copa se encimarían con las ramas del nido
+    if (near) continue;
+    const s = Math.min(3, trees) * 0.7 - Math.hypot(tx - x, ty - y) * 0.06 - (his ? Math.hypot(tx - c[0], ty - c[1]) * 0.18 : 0) - dangerAt(b, tx, ty) * 2 - dislike(grid, 'gorilla', x, y, tx, ty, b.likes) * 2;
     if (s > bs) { bs = s; best = [tx, ty]; }
   }
   return best;

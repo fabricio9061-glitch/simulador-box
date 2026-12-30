@@ -3,17 +3,17 @@
 // · A flor de agua asoma el busto, de frente: la cabeza y la bolsa llenas de verrugas, el ceño, los ojos de pupila acostada y, cuando brama, el pico. Sube y baja de a poco.
 // · Los brazos que trabajan (los que abrazan un barco, traen a alguien, pegan o revolean una piedra) van encima de todo, porque salen del agua y pasan por arriba.
 // Los puntos miden lo mismo que en los demás: es grande porque tiene más, no porque estén estirados. Mientras crece, se arma de nuevo en cada tamaño (stature).
-import { stature } from '../world/mutagen.js?v=680';
+import { stature } from '../world/mutagen.js?v=681';
 import { seaAt } from '../world/cold-shore.js';
-import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=680';
-import { tones } from './pixel-light.js?v=680';
-import { putRig, sear } from './critter-rig.js?v=680';
-import { glide, wet } from './from-above.js?v=680';
-import { tuft } from './flesh.js?v=680';
-import { markOf } from './marks.js?v=680';
+import { bake, put, origin, motion, clamp, TAU } from './rig-kit.js?v=681';
+import { tones } from './pixel-light.js?v=681';
+import { putRig, sear } from './critter-rig.js?v=681';
+import { glide, wet } from './from-above.js?v=681';
+import { tuft } from './flesh.js?v=681';
+import { markOf } from './marks.js?v=681';
 import { illLook } from '../world/mad.js';
-import { TILE } from './terrain-render.js?v=680';
-import { owns } from './pointed.js?v=680';
+import { TILE } from './terrain-render.js?v=681';
+import { owns } from './pointed.js?v=681';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 10) * 10, 0, 250).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#a0584a'), fury: rgb('#8a2f34'), lurk: rgb('#6f5a58'), hurt: rgb('#c2a094'), roar: rgb('#a83a3c') };
@@ -139,6 +139,13 @@ export function drawKrakenBust(ctx, c, grid, cam, timeMs, RIG, S) {
   const t = TILE * cam.z, tick = grid.tickNow ?? 0, x = Math.round(cam.x + (c.rx ?? c.x) * t), y = Math.round(cam.y + (c.ry ?? c.y) * t), P = Math.max(1, Math.round(t / 32)), sea = wetHere(grid, c), K = stature(c.kr, tick), sec = timeMs / 1000;
   marks(c, tick); const shake = c.s === 'morph' ? Math.sin(timeMs / 38) * 2 * S : 0; putRig(ctx, rigOf(c, timeMs, RIG, opts(RIG, c, grid, tick, 'bust')), x + shake, y, S, 1); sear.mark = sear.who = null;
   if (!sea) return; const up = riseOf(c), W = Math.round(46 * K * up); for (let i = -W; i <= W; i += 2) { const h = Math.sin(i * 0.5 + sec * 5) + Math.sin(i * 0.23 - sec * 3); ctx.fillStyle = h > 0.2 ? 'rgba(244,251,255,0.95)' : 'rgba(150,204,230,0.75)'; ctx.fillRect(x + i * P, y + Math.round(h * 0.8 + 2 + 5 * Math.sqrt(1 - (i / (W + 1)) ** 2) - 3) * P, 2 * P, (h > 0.9 ? 3 : 2) * P); }   // la espuma donde el cuerpo corta el agua
+}
+// En el aire (la Mano, un tornado, la luz de la nave o una explosión): entero, con los brazos colgando, y su sombra en el suelo. Va por encima de todo.
+export function drawKrakenAloft(ctx, c, grid, cam, vw, vh, timeMs, RIG, S) {
+  const t = TILE * cam.z, tick = grid.tickNow ?? 0, x = Math.round(cam.x + c.x * t), gy = Math.round(cam.y + c.y * t), y = Math.round(gy - (c.z ?? 0) * t), K = stature(c.kr, tick); c.rx = c.x; c.ry = c.y; if (x < -6 * t || y < -6 * t || x > vw + 6 * t || y > vh + 6 * t) { c.rx = null; return; }
+  const o = part => ({ ...RIG, part, K, wet: false, dp: 0, up: 1, bust: true, busy: 0, tick }), sway = Math.round(Math.sin(timeMs / 260) * 1.5 * S);
+  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, gy + 6 * S, 44 * K * S, 24 * K * S, 0, 0, TAU); ctx.fill();
+  marks(c, tick); putRig(ctx, rigOf(c, timeMs, RIG, o('low')), x + sway, y, S, 1); putRig(ctx, rigOf(c, timeMs, RIG, o('bust')), x, y, S, 1); sear.mark = sear.who = null;
 }
 // Lo de arriba de todo: los brazos que trabajan y las piedras que vuelan.
 const ROCK = ['#6e767c', '#8c949a', '#a9b1b4', '#4d545b'];
