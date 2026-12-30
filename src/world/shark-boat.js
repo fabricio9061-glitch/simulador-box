@@ -16,7 +16,7 @@ import { learnHurt } from '../ai/learning.js';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 
-const SMALL = new Set(['umiak', 'raft', 'boat']);                         // a los barcos grandes no se les arrima
+const SMALL = new Set(['umiak', 'raft', 'boat']);                         // a los barcos grandes no se les arrima, ni a los de guerra: son tres remando a la par, y hacen mucho ruido
 export const STARVING = 0.5;                                             // muerto de hambre: el que ya sigue a los cardúmenes por todo el mar (critters.js). Con 0,12 no llegaba nunca ninguno
 const SEES = 14, SMELLS = 30;                                            // a cuántas casillas nota el bote; la sangre de una foca o el pescado, desde mucho más lejos
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -33,7 +33,7 @@ const towing = (w, e) => { const o = w.get(e, 'Brain')?.job?.body; return o != n
 export function tempted(w, grid, rng, o, tick, seaWet) {
   if (!w || o.young || (o.vf ?? 1) >= STARVING || tick < (o.boatNo ?? 0)) return false;
   for (const b of w.query('Boat', 'Position')) {
-    if (!SMALL.has(w.get(b, 'Boat').kind)) continue; const q = w.get(b, 'Position'), d = gap(q, o); if (d > SMELLS || !seaWet(grid, q.x, q.y)) continue;
+    if (!SMALL.has(w.get(b, 'Boat').kind) || w.get(b, 'Boat').war) continue; const q = w.get(b, 'Position'), d = gap(q, o); if (d > SMELLS || !seaWet(grid, q.x, q.y)) continue;
     const e = crewOf(w, b); if (e == null) continue;
     const blood = towing(w, e) != null || (w.get(e, 'Inventory')?.items.fish ?? 0) > 0; if (d > SEES && !blood) continue;
     if (rng() > (blood ? 0.8 : 0.5) * (0.5 + mindOfC(o).bold)) { o.boatNo = tick + TPD * 0.5; return false; }

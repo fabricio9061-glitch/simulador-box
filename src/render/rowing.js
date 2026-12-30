@@ -4,14 +4,15 @@
 // · rest: sentado, con el remo cruzado; · sit: sentado sin remo (pesca, o va a vela); · jab: a golpes de remo contra un tiburón;
 // · stand: parado en la cubierta, o de pie en el bote con lo que esté haciendo (el arpón, la lanza).
 // El remo sale de las manos del cuerpo pintado (canvas.grip): así nunca se mueve por su cuenta. Un bote nuevo a remo: sumalo acá.
-import { R, line, bake } from './rig-kit.js?v=668';
-import { half } from './plants.js?v=668';
+import { R, line, bake } from './rig-kit.js?v=669';
+import { half } from './plants.js?v=669';
 
 // Medidas en puntos del dibujo de la persona (32 por casilla, los pies en 29): seat, a qué altura va la cadera; water, dónde está el agua; dx, cuánto más atrás del medio se sienta.
 const SEATS = { umiak: { seat: 25, water: 34, dx: 0 }, skiff: { seat: 28, water: 37, dx: 0 }, boat: { seat: 25, water: 35, dx: -12 }, raft: { seat: 26, water: 35, dx: -16 } };
 const beat = (ms, per, e) => { const u = ms / per + e * 0.618; return u - Math.floor(u); };
 
 export function rideOf(w, e, brain, ms) {
+  if (brain?.march && brain.canoe != null) e = brain.canoe;                 // en el bote de guerra reman todos a la vez
   const j = brain?.job; if (!brain || brain.over != null || brain.mad?.z) return null;
   if (j?.type === 'WhaleHunt' && j.aboard) return j.row ? { how: 'row', u: beat(ms, 1500, e), ...SEATS.skiff } : { how: 'stand' };
   const b = brain.canoe ?? (j?.type === 'FishBoat' && j.aboard ? j.boat : null), bt = b != null ? w.get(b, 'Boat') : null; if (!bt) return null;
@@ -20,7 +21,7 @@ export function rideOf(w, e, brain, ms) {
   if (j?.act || j?.toss) return { ...S, how: 'stand' };
   if (brain.trade?.lead != null) return { how: 'sit', ...S };            // va con otro que rema (world/refuge.js)
   if (bt.kind !== 'umiak' || j?.phase === 'fish') return { how: 'sit', rod: j?.phase === 'fish', ...S };
-  return bt.moving ? { how: 'row', u: beat(ms, bt.shark ? 950 : 1500, e), ...S } : { how: 'rest', ...S };
+  return bt.moving && !brain.march?.turn ? { how: 'row', u: beat(ms, bt.shark ? 950 : 1500, e), ...S } : { how: 'rest', ...S };
 }
 export const rideKey = r => (r ? r.how + (r.rod ? 'r' : '') + Math.round((r.u ?? 0) * 24) + ',' + (r.seat ?? '') : '');
 
@@ -49,8 +50,8 @@ function oarArt(g, far) {
 }
 // El que va sentado con otro vuelve a pintar el costado del bote por delante suyo: el remo del que rema se repite encima.
 const HELD = new Map();
-export function holdOar(boat, ms, args) { if (HELD.size > 40) HELD.clear(); HELD.set(boat, { ms, args }); }
-export function againOar(ctx, boat, ms) { const h = HELD.get(boat); if (h?.ms === ms) drawOar(ctx, ...h.args); }
+export function holdOar(boat, ms, args) { if (HELD.size > 40) HELD.clear(); const h = HELD.get(boat); if (h?.ms === ms) h.all.push(args); else HELD.set(boat, { ms, all: [args] }); }
+export function againOar(ctx, boat, ms) { const h = HELD.get(boat); if (h?.ms === ms) for (const a of h.all) drawOar(ctx, ...a); }
 // x, by: el medio y los pies de la persona; u: cuánto mide un punto de su dibujo; water: la fila donde empieza el agua. Lo que está hundido se ve apagado.
 export function drawOar(ctx, g, x, by, u, face, water, far) {
   const c = oarArt(g, far), q = far ? 2 : 1, w = c.width, row = Math.min(c.height, Math.round((water + 1) / q)), U = u * q;

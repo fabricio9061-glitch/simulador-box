@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v668. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v669. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -19,8 +19,10 @@
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   1. **Comercio, alianzas y guerras entre razas: hecho** (v646, v650 y v662). Queda esto:
      - **Sin probar:** un celular de verdad; una guerra con pueblos de más de 10; un tiburón contra el bote de un enviado (usa lo mismo que el de cuero, no se lo vio); un enviado que sale de un puerto en barco de carga.
-     - **Falta:** marchas de guerra por mar (los enviados y el comercio ya cruzan); que quien juega le declare la guerra a una raza desde Civilizaciones.
+     - **Guerra por mar y declararla desde Civilizaciones (v669), publicado; lo que no se probó:** un celular de verdad; una tormenta a la hora de salir; que se muera el que lleva el rumbo; que destruyan los botes con los atacantes del otro lado (la vuelta en otro bote está escrita, no se vio). **Así quedó, lo decidimos nosotros:** los aliados no cruzan el mar para ayudar al que atacan (`helps`): van solo si se llega caminando. Entre dos pueblos de la gente la guerra sigue siendo a pie. Dos flotas que se cruzan en el mar se esquivan, no pelean ahí.
      - **Alianzas y guerras solas, medido (v662):** seis partidas de 3 días en 2026, 11 y 777, con pueblos de 6 que ya se conocían (`LLENO=1 CONOCIDOS=1 node herramientas/razas-tratos.mjs`): cinco alianzas firmadas y tres guerras, y en tres partidas ninguna de las dos. Las tres guerras salieron entre pueblos a los que la herramienta les había puesto robos viejos. Los números (`TRUST`, `anger`, `WAR`, `weary`) no se tocaron. Las opiniones y los robos viejos del arranque los pone la herramienta; lo demás salió solo. Que el dueño diga si hay pocas o muchas.
+
+- **Guerreros de cada raza en el mundo (30 dic), SIN EMPEZAR.** El dueño: «cada raza tiene sus guerreros en el mundo no?», «como en el simulador», «que ellos se vuelvan por su cuenta», «como los aldeanos». No se ponen desde el menú: en cada pueblo alguno se hace guerrero solo, como se alistan los soldados de la gente (`militarySystem`, `src/world/military.js`), y se hace el arma de su raza. Las armas ya están: `PEOPLE` y `ARMS` en `src/world/arena.js`, `src/world/arena-kin.js`, componente `Arms`, dibujo en `src/render/race-arms.js`. Ojo: `SAME` en `src/ai/jobs/alien-jobs.js` apaga las tareas que no están en la lista (Defend, Watch, Train, ArmUp), y la ficha del reino muestra «Soldados 0» para las razas. Va en una versión aparte.
 
 - **Pie Grande (v661), publicado; lo que falta mirar.** Un celular de verdad; dos Pie Grande contestándose los golpes; que saque pescado del secadero (`BfNet`) y que pesque (`BfFish`: se lo vio ir, no sacar uno), que no salieron en 3 días; cómo reaccionan elfos, enanos, orcos y aliens; y su zombie en una partida larga, de día (el dibujo se miró en una lámina aparte). El dueño todavía no dijo si le gusta el carácter, que es propuesta nuestra (docs/REGLAS.md).
 
