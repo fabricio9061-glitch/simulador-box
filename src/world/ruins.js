@@ -13,6 +13,7 @@ import { allVillages, factionOf } from './kingdoms.js';
 import { realmId, joinRealm } from './realm.js?v=735';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
+import { anOf, female, isRace, layFlat, lookOf } from './race-remains.js';
 
 const TPD = TICKS_PER_DAY, STEP = 100;
 export const RUBBLE = 0.72;                                              // desde acá son escombros: se camina por encima
@@ -22,18 +23,29 @@ const START = { old: 0, fire: 0.5, blast: 0.62, wind: 0.6, beast: 0.6 };        
 const lasts = st => (LASTS[st.was] ?? 13) * (st.was === 'hut' ? [1, 1, 1.25, 1.9][st.level ?? 1] : 1);
 const FLAT = new Set(['dock', 'plaza']), THINGS = new Set(['memorial', 'pile', 'stash']);                   // las tumbas quedan como están; lo apilado se pierde
 
+const flat = st => FLAT.has(st.was) || (!!st.look && layFlat(st.look));
 const tileOf = (w, grid, e) => { const p = w.get(e, 'Position'); return Math.floor(p.y) * grid.w + Math.floor(p.x); };
 // Lo que queda de un edificio. Es otra entidad, en el mismo lugar: quien guardaba el edificio (v.smithy, Home.hut) ve que ya no está. El que llama
 // destruye el edificio. Uno abandonado sigue ocupando su casilla hasta que se viene abajo; el quemado o volteado no estorba: se levanta otro encima.
 export function leaveRuin(w, grid, e, how, tick, town = null) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), again = st.kind === 'ruin', i = tileOf(w, grid, e), was = again ? st.was : st.hall ? 'hall' : st.kind;
+  if (isRace(st) && !st.loose) return raceRemains(w, grid, e, how, tick, town);
   if (THINGS.has(st.kind)) return null;
-  if (st.alien || st.folk || st.igloo || st.kind === 'igloo') { grid.blocked[i] = 0; grid.buildVersion++; return null; }   // la nieve se desarma y no deja nada
+  if (st.loose || st.igloo || st.kind === 'igloo') { grid.blocked[i] = 0; grid.buildVersion++; return null; }   // la nieve se desarma y no deja nada
   for (const o of [...w.query('Structure', 'Position')]) if (o !== e && w.get(o, 'Structure').kind === 'ruin' && tileOf(w, grid, o) === i) w.destroy(o);
   const wear = Math.min(0.95, Math.max(START[how], again ? st.wear + 0.3 : (st.char ?? 0) * 0.3)), r = w.create();
   w.add(r, 'Position', { x: p.x, y: p.y, face: 1 });
   w.add(r, 'Structure', { kind: 'ruin', name: st.name ?? 'Edificio', was, level: st.level ?? 1, ...(st.brick && { brick: 1 }), color: st.color ?? grid.terrColors?.[st.village ?? 0] ?? null, how, wear, since: tick, village: -1, town: town ?? st.town ?? null, seed: i % 97 });
   grid.blocked[i] = how === 'old' && !FLAT.has(was) ? 1 : 0; grid.buildVersion++;
+  return r;
+}
+// Lo que hizo otra raza: el dibujo roto sale del suyo (`look`: race-remains.js). Lo que estaba a medio hacer queda como escombros. Nadie más lo arregla.
+function raceRemains(w, grid, e, how, tick, town) {
+  const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), i = tileOf(w, grid, e), half = st.kind === 'work' || st.kind === 'melt', look = lookOf(st);
+  for (const o of [...w.query('Structure', 'Position')]) if (o !== e && w.get(o, 'Structure').kind === 'ruin' && tileOf(w, grid, o) === i) w.destroy(o);
+  const r = w.create(); w.add(r, 'Position', { x: p.x, y: p.y, face: 1 });
+  w.add(r, 'Structure', { kind: 'ruin', name: st.name ?? 'Edificio', was: 'race', look, how, wear: Math.min(0.95, Math.max(half ? RUBBLE + 0.05 : 0, START[how] ?? 0.6, (st.char ?? 0) * 0.3)), since: tick, village: -1, town: town ?? null, seed: i % 97 });
+  grid.blocked[i] = how === 'old' && !half && !layFlat(look) ? 1 : 0; grid.buildVersion++;
   return r;
 }
 export function stub(grid, i, k, how, tick) {                             // lo que queda de un tramo de cerca o de muralla
@@ -49,7 +61,7 @@ function die(w, grid, root, v, tick) {
   for (const e of [...w.query('Structure', 'Position')]) {
     const st = w.get(e, 'Structure'); if (e !== v.storage && (st.village ?? 0) !== id) continue;
     if (st.kind === 'memorial' || st.kind === 'ruin') continue;
-    if (THINGS.has(st.kind)) { const p = w.get(e, 'Position'); if (st.kind !== 'pile' || Math.hypot(p.x - v.center[0], p.y - v.center[1]) < 40) { grid.blocked[tileOf(w, grid, e)] = 0; w.destroy(e); } continue; }
+    if (THINGS.has(st.kind) && !isRace(st)) { const p = w.get(e, 'Position'); if (st.kind !== 'pile' || Math.hypot(p.x - v.center[0], p.y - v.center[1]) < 40) { grid.blocked[tileOf(w, grid, e)] = 0; w.destroy(e); } continue; }
     if (st.kind === 'hut') homes++;
     leaveRuin(w, grid, e, 'old', tick, name); w.destroy(e);
   }
@@ -103,7 +115,7 @@ export function ruinSystem(w, grid, root, rng, tick) {
   const real = [], ruins = [];
   for (const e of w.query('Structure', 'Position')) (w.get(e, 'Structure').kind === 'ruin' ? ruins : real).push(e);
   for (const e of ruins) {
-    const st = w.get(e, 'Structure'), i = tileOf(w, grid, e), was = st.wear, stood = st.how === 'old' && !FLAT.has(st.was) && was < RUBBLE;
+    const st = w.get(e, 'Structure'), i = tileOf(w, grid, e), was = st.wear, stood = st.how === 'old' && !flat(st) && was < RUBBLE;
     if (builtOver(w, grid, e, real)) { clear(w, grid, e, i, false); continue; }   // empezaron a levantar otra cosa: sacan los restos
     st.wear += STEP / (lasts(st) * TPD) * (wet ? 1.8 : 1);
     if (was < RUBBLE && st.wear >= RUBBLE) { if (stood) { grid.blocked[i] = 0; const p = w.get(e, 'Position'); for (let k = 0; k < 4; k++) burst(p.x + rng() * 2 - 1, p.y - rng(), 'dust'); } grid.buildVersion++; }
@@ -131,7 +143,7 @@ function builtOver(w, grid, e, real) {
   return real.some(o => { const q = w.get(o, 'Position'); return Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3 && !THINGS.has(w.get(o, 'Structure').kind); });
 }
 export function clearRuinAt(w, grid, x, y) {                              // la goma de quien juega
-  for (const e of [...w.query('Structure', 'Position')]) { const p = w.get(e, 'Position'), st = w.get(e, 'Structure'); if (st.kind === 'ruin' && Math.abs(p.x - x - 0.5) < 1.6 && p.y - y - 0.5 > -1 && p.y - y - 0.5 < 2.6) clear(w, grid, e, tileOf(w, grid, e), st.how === 'old' && !FLAT.has(st.was) && st.wear < RUBBLE); }
+  for (const e of [...w.query('Structure', 'Position')]) { const p = w.get(e, 'Position'), st = w.get(e, 'Structure'); if (st.kind === 'ruin' && Math.abs(p.x - x - 0.5) < 1.6 && p.y - y - 0.5 > -1 && p.y - y - 0.5 < 2.6) clear(w, grid, e, tileOf(w, grid, e), st.how === 'old' && !flat(st) && st.wear < RUBBLE); }
   if (grid.stubs) grid.stubs = grid.stubs.filter(s => s.i !== y * grid.w + x);
 }
 function clear(w, grid, e, i, free) {
@@ -152,14 +164,20 @@ export function repairCost(st) {
   return { item, n: Math.max(2, Math.ceil(full * (0.3 + st.wear * 0.7))) };
 }
 const own = (w, v, was) => v[was] != null && w.has(v[was], 'Structure');
+const MENDS = { orc: 'hide', neander: 'hide', elf: 'sap' };
 // Qué arreglaría: su casa chamuscada; si no tiene techo, una casa que todavía se salve; y si no, un edificio que al pueblo le falta.
 // { hut, item, n, old, was } o null.
 export function toMend(ctx, e) {
   const { w, grid, village: v } = ctx; if (!v || !w.has(v.storage, 'Inventory')) return null;
   const h = w.get(e, 'Home')?.hut, housed = h != null && w.has(h, 'Structure'), inv = w.get(v.storage, 'Inventory');
   const busy = o => [...w.query('Person', 'Brain')].some(x => x !== e && w.get(x, 'Brain').job?.type === 'Mend' && w.get(x, 'Brain').job.hut === o);
-  if (housed) { const st = w.get(h, 'Structure'); if (st.char > 0.06) { const n = st.char > 0.4 ? 2 : 1; return countOf(inv, 'wood') >= n && !busy(h) ? { hut: h, item: 'wood', n } : null; } }
+  if (housed && !v.race) { const st = w.get(h, 'Structure'); if (st.char > 0.06) { const n = st.char > 0.4 ? 2 : 1; return countOf(inv, 'wood') >= n && !busy(h) ? { hut: h, item: 'wood', n } : null; } }
   if (!v.center) return null;
+  if (v.race) {                                                            // cada raza con lo suyo: cuero, madera o, los elfos, con las manos, para que rebrote
+    const p = w.get(e, 'Position'); let best = null, bd = 1e9;            // primero lo suyo; después, lo que le queda más cerca
+    for (const o of w.query('Structure', 'Position')) { const st = w.get(o, 'Structure'); if (!(st.char > 0.06) || !isRace(st) || (st.village ?? 0) !== (v.id ?? 0) || grid.fire?.[tileOf(w, grid, o)]) continue; const item = MENDS[v.race] ?? 'wood', n = item === 'sap' ? 0 : st.char > 0.4 ? 2 : 1; const q = w.get(o, 'Position'), d = o === h ? -1 : Math.hypot(q.x - p.x, q.y - p.y); if (d < bd && (!n || countOf(inv, item) >= n) && !busy(o)) { bd = d; best = { hut: o, item, n, was: 'race', name: anOf(st), char: st.char, own: o === h }; } }
+    return best;
+  }
   for (const o of w.query('Structure', 'Position')) {                      // un edificio del pueblo que el fuego tiznó y sigue en pie
     const st = w.get(o, 'Structure'); if (!(st.char > 0.06) || st.kind === 'hut' || st.kind === 'ruin' || (st.village ?? 0) !== (v.id ?? 0) || grid.fire?.[tileOf(w, grid, o)]) continue;
     const n = st.char > 0.4 ? 2 : 1; if (countOf(inv, 'wood') >= n && !busy(o)) return { hut: o, item: 'wood', n, was: st.kind };
@@ -178,6 +196,7 @@ export function toMend(ctx, e) {
 // Las ganas de hacerlo. Un techo para uno, muchas; un edificio del pueblo, según lo suyo: al que construye y al curioso les tira más.
 export function mendWish(w, e, T) {
   const m = mindOf(w, e);
+  if (T.was === 'race') return 0.48 + 0.25 * T.char + 0.2 * m.active + (T.own ? 0.15 : 0);   // cuánto se quemó, qué tan hacendoso es y si es su casa
   if (!T.old) return 0.45;
   return T.was === 'hut' ? 0.75 + 0.3 * m.curious : 0.45 + 0.25 * m.active + 0.15 * m.curious + (w.get(e, 'Brain').task === 'builder' ? 0.3 : 0);
 }
@@ -227,10 +246,10 @@ export function reviveGhost(w, grid, root, at) {
 // ---- para la ficha ----
 const WAS = { hut: ['', 'Choza', 'Casa de madera', 'Casa de piedra'], hall: 'Castillo', storage: 'Almacén', camp: 'Campamento', barracks: 'Cuartel', mill: 'Molino', smithy: 'Herrería', healer: 'Casa de sanación', granary: 'Granero', apiary: 'Colmenar', tavern: 'Taberna', press: 'Prensa de aceite', lookout: 'Torre de vigía', rack: 'Secadero', market: 'Puesto de mercado', plaza: 'Plaza', well: 'Pozo', dock: 'Muelle' };
 export function ruinText(st, tick) {
-  const name = st.brick ? BRICK_HOUSE.name : st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza)/.test(name), d = Math.floor((tick - st.since) / TPD);
+  const name = st.look ? st.name : st.brick ? BRICK_HOUSE.name : st.was === 'hut' ? WAS.hut[st.level ?? 1] : WAS[st.was] ?? st.name, F = st.look ? female(name) : /^(Choza|Casa|Herrería|Taberna|Prensa|Plaza|Torre)/.test(name), d = Math.floor((tick - st.since) / TPD);
   const state = st.wear >= RUBBLE ? 'en ruinas' : st.how === 'fire' ? (F ? 'quemada' : 'quemado') : st.how !== 'old' ? (F ? 'destruida' : 'destruido') : F ? 'abandonada' : 'abandonado';
   const act = { fire: 'Se incendió', blast: 'La destruyó una explosión', wind: 'La volteó el viento', beast: 'La rompió a golpes un coloso', sobek: 'La rompió Sobek, el cocodrilo mutado, a coletazos', socavon: 'La hundió un socavón, desde abajo', encono: 'La volteó un encono, a los cornazos', raigon: 'La levantó un raigón, con las raíces', amasijo: 'La desarmó un amasijo, sin tocarla', engendro: 'La rompió un engendro a golpes', lobizon: 'La rompió un lobizón a zarpazos', aracne: 'La rompió Aracne, la araña mutada', camazotz: 'La rompió Camazotz, el murciélago mutado, con las garras', kraken: 'La rompió un Kraken desde el mar', atom: 'La derritió el aliento de un atomosaurio', old: st.town ? `Era de ${st.town}, que se quedó sin gente` : 'Ya no vive nadie' }[st.how];
-  const left = Math.max(1, Math.ceil((1 - st.wear) * lasts(st)));
-  return { title: `${name} ${state}`, act, body: `<p>${d < 1 ? 'Pasó hoy.' : `Hace ${d} ${d === 1 ? 'día' : 'días'}.`} ${savable(st) ? (st.was === 'hut' ? 'Todavía se salva: alguien sin techo la puede arreglar y quedarse a vivir. ' : `Todavía se salva: si a un pueblo cercano le hace falta, ${F ? 'la' : 'lo'} puede arreglar. `) : ''}Sin nadie que la cuide se va cayendo; la lluvia la apura. En unos ${left} ${left === 1 ? 'día' : 'días'} no va a quedar nada.</p>`, wear: st.wear };
+  const left = Math.max(1, Math.ceil((1 - st.wear) * lasts(st))), many = st.look && /^\S+[aeo]s(\s|$)/.test(name) ? 's' : '';
+  return { title: `${name} ${state}${st.wear >= RUBBLE ? '' : many}`, act, body: `<p>${d < 1 ? 'Pasó hoy.' : `Hace ${d} ${d === 1 ? 'día' : 'días'}.`} ${savable(st) ? (st.was === 'hut' ? 'Todavía se salva: alguien sin techo la puede arreglar y quedarse a vivir. ' : `Todavía se salva: si a un pueblo cercano le hace falta, ${F ? 'la' : 'lo'} puede arreglar. `) : ''}Sin nadie que la cuide se va cayendo; la lluvia la apura. En unos ${left} ${left === 1 ? 'día' : 'días'} no va a quedar nada.</p>`, wear: st.wear };
 }
 
