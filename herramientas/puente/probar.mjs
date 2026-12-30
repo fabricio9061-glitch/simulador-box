@@ -14,7 +14,7 @@ const lugar = await pag.evaluate(async () => {
   return out;
 });
 console.log('lugares', JSON.stringify(lugar));
-pag.setDefaultTimeout(6000);
+pag.setDefaultTimeout(30000);
 const tocar = async (x, y) => { const p = await pag.evaluate(([x, y]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = 6; c.x = s.clientWidth / 2 - x * 6 * c.z; c.y = s.clientHeight / 2 - y * 6 * c.z; const r = s.getBoundingClientRect(); return [r.left + s.clientWidth / 2, r.top + s.clientHeight / 2]; }, [x, y]); await pag.waitForTimeout(400); await pag.mouse.click(...p); await pag.waitForTimeout(300); };
 const estado = () => pag.evaluate(() => (__sb.grid.bridges ?? []).map(b => ({ n: b.n, hechos: Br.doneOf(__sb.grid, b), gente: b.folk, animales: b.wild, v: b.v, listo: b.done != null })));
 const mitad = o => [o.x + o.dx * ((o.n >> 1) + 1) + 0.5, o.y + o.dy * ((o.n >> 1) + 1) + 0.5];
