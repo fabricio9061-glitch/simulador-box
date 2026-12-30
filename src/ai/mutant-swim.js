@@ -9,6 +9,7 @@ import { burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { wetAt } from '../world/anywhere.js';
 import { seaMeet, seaHunt } from '../world/sea-giant.js';
+import { foeHitting } from './struck.js?v=687';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 
@@ -61,6 +62,15 @@ function route(ctx, e, job) {
 }
 export const clear = (grid, p, q) => { const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) * 2.5); for (let k = 1; k <= n; k++) if (!water(grid, idx(grid, p.x + (q.x - p.x) * k / n, p.y + (q.y - p.y) * k / n))) return false; return true; };
 
+// El que le está pegando está en el agua, y a tiro para meterse a buscarlo.
+export const reachWet = (w, grid, e, by) => { const q = typeof by === 'number' ? at(w, by) : by, p = at(w, e); return !!q && water(grid, idx(grid, q.x, q.y)) && Math.hypot(q.x - p.x, q.y - p.y) < 14; };
+// El que le pega está en tierra: sale por la costa que le quede más cerca de él.
+function ashore(ctx, e, job, q) {
+  const { w, grid } = ctx, p = at(w, e), from = idx(grid, p.x, p.y); if (from < 0 || !water(grid, from)) return false;
+  const S = waters(grid, from); let best = null, bv = 7; for (const s of S.shore) { const c = spot(grid, s[0]), v = Math.hypot(c.x - q.x, c.y - q.y) + s[2] * 0.05; if (v < bv) { bv = v; best = s; } }
+  if (!best) return false; job.way = [...track(S, best[1]), best[0]]; job.at = 0; job.land = best[0]; job.hot = true; job.tour = job.back = job.after = false; return true;
+}
+
 // Lo que decide. Devuelve true si está en el agua: ahí no hace otra cosa (lo llama mutantScores, antes que nada).
 export function swimScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), M = memoOf(b), n = w.get(e, 'Needs');
@@ -77,6 +87,13 @@ export const SWIM_JOBS = {
     start(ctx, e, job) {
       const { w, grid, rng } = ctx, p = at(w, e); job.t = 0; job.ok = false; job.v = 0.02;
       if (inWater(w, grid, e)) { job.phase = 'swim'; job.ok = route(ctx, e, job); return; }
+      const M = memoOf(w.get(e, 'Brain')), F = M.dipAt != null ? w.get(M.dipAt, 'Position') ?? w.get(M.dipAt, 'Critter') : null; M.dipAt = null;
+      if (F) {                                                             // se tira al agua donde está el que le pega
+        const R = []; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const x = Math.floor(F.x) + a, y = Math.floor(F.y) + b; if (grid.inside(x, y) && grid.passable(x, y, false)) for (const [c, d] of N8.slice(0, 4)) if (water(grid, idx(grid, x + c, y + d))) { R.push([Math.hypot(a, b) + Math.hypot(x - p.x, y - p.y) * 0.5, x, y, idx(grid, x + c, y + d)]); break; } }
+        R.sort((a, b) => a[0] - b[0]); job.phase = 'go'; job.rush = true;
+        for (const [, x, y, i] of R.slice(0, 4)) if (goTo(ctx, e, x, y, { maxNodes: 3000 })) { job.dip = i; job.ok = true; return; }
+        (M.skip ??= {})[w.get(e, 'Brain').foeHit?.k] = ctx.tick + 300; return;
+      }
       const L = []; for (let k = 0; k < 260; k++) { const a = rng() * 6.283, r = 3 + rng() * 42, x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r), i = grid.inside(x, y) ? y * grid.w + x : -1; if (i < 0 || !water(grid, i) || !grid.lakes?.[grid.lakeId?.[i] ?? -1]?.sea) continue; for (const [c, d] of N8.slice(0, 4)) if (grid.inside(x + c, y + d) && grid.passable(x + c, y + d, false)) { L.push([r, x + c, y + d, i]); break; } }
       L.sort((a, b) => a[0] - b[0]); job.phase = 'go'; job.tour = true;
       for (const [, x, y, i] of L.slice(0, 4)) if (goTo(ctx, e, x, y, { maxNodes: 6000 })) { job.dip = i; job.ok = true; return; }
@@ -84,7 +101,7 @@ export const SWIM_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, p = at(w, e), m = w.get(e, 'Mover'), n = w.get(e, 'Needs'); job.t++; if (!job.ok) return 'FAIL';
       if (job.phase === 'go') {
-        job.label = 'Va hacia el mar'; if (job.t > 1600) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
+        job.label = job.rush ? 'Se mete al agua a buscar al que lo ataca' : 'Va hacia el mar'; if (job.t > 1600) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
         const q = spot(grid, job.dip); if (!water(grid, job.dip) || Math.hypot(q.x - p.x, q.y - p.y) > 2.5) return 'FAIL';
         const d = Math.hypot(q.x - p.x, q.y - p.y); p.face = q.x >= p.x ? 1 : -1; p.x += (q.x - p.x) / d * Math.min(d, 0.06); p.y += (q.y - p.y) / d * Math.min(d, 0.06);
         if (inWater(w, grid, e)) { afloat(w, grid, e, tick); job.phase = 'swim'; job.v = 0.02; job.ok = route(ctx, e, job); count(grid, 'mutanteAlMar'); } return 'RUNNING';
@@ -92,7 +109,9 @@ export const SWIM_JOBS = {
       if (!inWater(w, grid, e)) return 'DONE';                             // ya hace pie (afloat lo pone a caminar)
       const last = job.land == null ? spot(grid, job.way[job.way.length - 1]) : null;
       if (last && Math.hypot(last.x - p.x, last.y - p.y) < 1.3 || job.t > 4000) { job.t = 0; if (!route(ctx, e, job)) return 'FAIL'; }   // llegó de verdad: mirar job.at no sirve, en agua abierta apunta derecho al final desde el primer paso
-      const chase = seaHunt(ctx, e, job, memoOf(w.get(e, 'Brain')), job.hot || tick < (memoOf(w.get(e, 'Brain')).wild ?? 0), clear); if (chase === 'hold') { job.v *= 0.9; m.lx = p.x; m.ly = p.y; job.after = true; return 'RUNNING'; }   // un animal o un bote que se cruzó (world/sea-giant.js)
+      const by = foeHitting(w, e, tick), bq = by == null ? null : typeof by === 'number' ? at(w, by) : by;   // el que le pega va antes que el paseo (ai/struck.js)
+      if (bq && !water(grid, idx(grid, bq.x, bq.y)) && !(memoOf(w.get(e, 'Brain')).skip?.[by.e ?? by] > tick) && tick >= (job.outAt ?? 0)) { job.outAt = tick + 60; if (ashore(ctx, e, job, bq)) { job.sea = null; job.next = null; job.angry = true; } }
+      const chase = job.angry && job.land != null && bq && !water(grid, idx(grid, bq.x, bq.y)) ? null : seaHunt(ctx, e, job, memoOf(w.get(e, 'Brain')), job.hot || tick < (memoOf(w.get(e, 'Brain')).wild ?? 0), clear); if (chase === 'hold') { job.v *= 0.9; m.lx = p.x; m.ly = p.y; job.after = true; return 'RUNNING'; }   // un animal o un bote que se cruzó (world/sea-giant.js)
       if (!chase && job.after) { job.after = false; job.tour ||= job.land == null; if (!route(ctx, e, job)) return 'FAIL'; } if (chase) job.after = true;
       let k = job.at; while (k < job.way.length - 1 && Math.hypot(spot(grid, job.way[k]).x - p.x, spot(grid, job.way[k]).y - p.y) < 0.8) k++; job.at = k;
       let q = spot(grid, job.way[k]); for (let a = Math.min(job.way.length - 1, k + 5); a > k; a--) { const r = spot(grid, job.way[a]); if (clear(grid, p, r)) { q = r; job.at = a; break; } }   // corta derecho lo que puede
@@ -102,7 +121,7 @@ export const SWIM_JOBS = {
       if (d < 1.2 || !water(grid, idx(grid, X, Y))) { X = p.x + dx / d * Math.min(d, job.v); Y = p.y + dy / d * Math.min(d, job.v); }
       m.lx = p.x; m.ly = p.y; p.x = X; p.y = Y; if (Math.abs(job.hx / h) > 0.2) p.face = job.hx > 0 ? 1 : -1;
       n.energy = Math.max(0.12, n.energy - 0.00004); if (job.t % 24 === 0) burst(p.x - (p.face ?? 1) * 1.4, p.y, 'splash', rng);
-      if (!chase) job.label = job.land == null ? (job.back ? 'Nada mar adentro' : 'Nada, y no ve tierra') : job.hot ? 'Nada furioso hacia la costa' : 'Nada hacia una costa tranquila';
+      if (!chase) job.label = job.angry && bq ? 'Sale del agua a buscar al que lo ataca' : job.land == null ? (job.back ? 'Nada mar adentro' : 'Nada, y no ve tierra') : job.hot ? 'Nada furioso hacia la costa' : 'Nada hacia una costa tranquila';
       return 'RUNNING';
     },
     end(ctx, e, job) { memoOf(ctx.w.get(e, 'Brain')).swimAt = job.phase === 'go' && job.ok ? ctx.tick + 80 : ctx.tick + Math.round((0.7 + ctx.rng() * 0.9) * TPD); },

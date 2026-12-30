@@ -8,13 +8,13 @@
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=685';
+import { SNAKES } from '../data/snake-kinds.js?v=687';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=685';
+import { PD, YEAR } from '../core/calendar.js?v=687';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -357,6 +357,11 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     else { o.face = m.face; o.x = m.x - (m.face ?? 1) * 0.1; o.y = m.y + 0.01; o.z = m.z + 0.28; o.s = m.s === 'sleep' ? 'sleep' : 'ride'; fed(o, 0.002); return; }
   }
   if (!T) { o.troop = (cs.troops ??= [])[0]?.id ?? -1; if (o.troop < 0) o.gone = true; return; }
+  if (o.s === 'flee') {                                                  // va antes que irse a dormir: de noche también se escapa (hasta la v685, si le pegaban de noche seguía para su cama)
+    if (trek(grid, o, 0.07)) { o.s = rng() < EAT_TREE ? 'eat' : 'tree'; o.t = 150 + Math.floor(rng() * 150); }   // ya a salvo arriba, siguen comiendo
+    else if (o.stuck) reroute(grid, rng, o);
+    return;
+  }
   if (env.night) {                                                       // a dormir todos juntos
     if (T.sleep == null || T.sleep < 0) return;
     const bed = bedOf(grid, T, o);
@@ -376,11 +381,6 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   }
   if (o.s === 'sleep' || o.s === 'bed') { o.s = o.z < 0.3 ? 'forage' : 'tree'; o.t = Math.floor(rng() * 80); o.via = null; o.climb = false; }
   if (o.z > 0.3 && (o.s === 'tree' || o.s === 'eat') && grid.fire?.[Math.floor(o.y - 0.9) * grid.w + Math.floor(o.x)]) { const t = treeFar(grid, rng, o.x, o.y); if (t >= 0) goTree(grid, o, t); }   // ¡se prende fuego su árbol!
-  if (o.s === 'flee') {
-    if (trek(grid, o, 0.07)) { o.s = rng() < EAT_TREE ? 'eat' : 'tree'; o.t = 150 + Math.floor(rng() * 150); }   // ya a salvo arriba, siguen comiendo
-    else if (o.stuck) reroute(grid, rng, o);
-    return;
-  }
   if (o.s === 'walk' || o.s === 'jump' || o.s === 'down' || o.s === 'up') {   // en camino: caminando a otro bosque, de rama en rama, bajando o trepando
     const v = o.s === 'walk' ? (o.z > 0.05 ? 0.05 : 0.04) : o.s === 'down' || o.s === 'up' ? 0.04 : 0.045;
     if (!trek(grid, o, v)) { if (o.stuck) { if (o.s === 'down') { o.s = 'forage'; o.via = null; o.t = 60; } else reroute(grid, rng, o); } return; }
