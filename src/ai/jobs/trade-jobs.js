@@ -33,7 +33,7 @@ export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'd
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 const goTo = (ctx, e, [tx, ty], opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 20000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const townOf = (ctx, k) => allVillages(ctx.root).find(v => (v.id ?? 0) === k) ?? null;
-export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade ?? w.get(e, 'Brain')?.envoy; return !!T?.sea && w.get(e, 'Brain').canoe === T.sea.ship; };
+export const aboard = (w, e) => { const T = w.get(e, 'Brain')?.trade ?? w.get(e, 'Brain')?.envoy; return T?.sea?.ship != null && w.get(e, 'Brain').canoe === T.sea.ship; };   // (mientras arma el bote, ship es null; y canoe también, en el que ya navegó alguna vez)
 
 // ---- las ganas ----
 // Lo que puede sacarlo del viaje: lo que le pasa al cuerpo, un peligro o alguien que está en apuros ahí mismo. Y si se quedó sin comida, buscarla por el camino.

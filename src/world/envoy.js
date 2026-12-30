@@ -50,7 +50,7 @@ export function council(w, grid, root, v, tick, rng) {
     if (r.state === 'neutral' && op < -0.12 && op > -0.6 && G.k > -0.45) add('mend', 0.4 + 0.5 * m.social - 0.3 * m.bold + Math.max(0, G.k) * 0.5);
   }
   const best = L.sort((a, b) => b.s - a.s)[0]; if (!best || best.s < 0.5) return null;
-  const { u, what, X } = best, h = w.get(R, 'Health'), n = w.get(R, 'Needs'), self = v.race === 'orc' && what === 'ally' && h.hp > h.max * 0.7 && n.hunger > 0.3 && n.energy > 0.4 && !w.has(R, 'Pregnancy') && !w.has(R, 'Sick') && !w.get(R, 'Brain').trade;   // a los orcos se les habla de jefe a jefe
+  const { u, what, X } = best, h = w.get(R, 'Health'), n = w.get(R, 'Needs'), self = v.race === 'orc' && what === 'ally' && h.hp > h.max * 0.7 && n.hunger > 0.3 && n.energy > 0.4 && !w.has(R, 'Pregnancy') && !w.has(R, 'Sick') && !w.get(R, 'Brain').trade && !w.get(R, 'Brain').march;   // a los orcos se les habla de jefe a jefe
   const e = self ? R : volunteer(w, v, people, !!X.sea, rng, tick); if (e == null) return null;
   Object.assign(w.get(e, 'Brain'), { plan: null, envoy: { from: id(v), to: id(u), what, phase: 'load', gift: {}, food: {}, at: tick, sea: X.sea } }); if (X.sea?.ship != null) w.get(X.sea.ship, 'Boat').out = e;
   v.envoy = { who: e, to: id(u), what, at: tick }; relation(v, id(u)).askAt = { ...relation(v, id(u)).askAt, [what]: tick + (what === 'greet' ? 1 : 2.5) * TPD };
