@@ -4,6 +4,7 @@ import { birthJob } from './jobs/birth-jobs.js';
 import { carryState, carryScores } from './jobs/carry-jobs.js?v=729';
 import { captiveScores, captiveState } from './jobs/captive-jobs.js?v=729';
 import { saveScores } from './jobs/save-kid-jobs.js?v=729';
+import { unbindScores } from './jobs/unbind-jobs.js?v=729';
 import { phaseOf } from '../core/calendar.js?v=729';
 import { fareScores } from './small-fare.js?v=729';
 import { dislike, goingHome } from '../world/habitat.js';
@@ -690,7 +691,7 @@ function humanNeeds(ctx, e, n, job, adult) {
 }
 
 const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish']);
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'CarryHome', 'Capture', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'Unbind', 'CarryHome', 'Capture', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));
 // En paz (world/whisper.js): no ataca ni se pelea con nadie. Si lo atacan se va, y el cazador sale a cazar solo cuando el hambre aprieta.
@@ -743,6 +744,7 @@ export function think(ctx, e) {
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break && !ctx.village?.evac) carryScores(ctx, e, scores);   // hay un herido tirado: ¿va a ayudarlo?
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) captiveScores(ctx, e, scores);   // uno se le rindió, o hay un preso que atender
   if (ctx.w.has(e, 'Person')) saveScores(ctx, e, scores);          // hay un chico en peligro: ¿se anima a ir?
+  unbindScores(ctx, e, scores);                                   // uno de los suyos quedó pegado en una telaraña o en las raíces
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) cheerScores(ctx, e, scores);   // festejar una hazaña (world/renown.js)
   struckScores(ctx, e, scores);                                   // le están pegando: primero eso (ai/struck.js)
   const current = brain.job?.type;

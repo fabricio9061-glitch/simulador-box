@@ -1017,7 +1017,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
 const AT = ['mill', 'press', 'tavern'], CARVED = /knife|spear|rod|lamp|oaxe|opick|arrow|bow|hoe/;   // lo que se talla, se hace con el cuchillo
 const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
-const ORC_ACTS = new Set(['ClockTurn', 'BuildShelter', 'Knap', 'HearthCook', 'FireNight', 'NeaCare', 'FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
+const ORC_ACTS = new Set(['ClockTurn', 'Unbind', 'BuildShelter', 'Knap', 'HearthCook', 'FireNight', 'NeaCare', 'FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
 // Contra una persona o un animal, sin arma de soldado: el que tiene cuchillo y no lleva un hacha, con el cuchillo.
 const closeAct = (w, e) => (bladeOf(w, e) === 'knife' && w.get(e, 'Tool')?.kind !== 'axe' ? 'stab' : toolAct(w, e, 'chop'));
 // Qué tiene en la mano el que está sujetado: pelea con eso igual. En una discusión a golpes, nada. null: las manos vacías.
