@@ -7,13 +7,13 @@
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
-import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=684';
-import { revert, morphTick } from './mutagen.js?v=684';
-import { change } from './kraken.js?v=684';
-import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=684';
-import { sicken, plagued } from './plague.js?v=684';
-import { deadAt, revive } from './revive.js?v=684';
-import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=684';
+import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=685';
+import { revert, morphTick } from './mutagen.js?v=685';
+import { change } from './kraken.js?v=685';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=685';
+import { sicken, plagued } from './plague.js?v=685';
+import { deadAt, revive } from './revive.js?v=685';
+import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=685';
 
 export const ZOMBIES = 6;                                                  // su lugar en BANDS (arena.js)
 export const ORDERS = { go: 'Andá a un lugar', hit: 'Atacá a ese', brave: '¡Con todo, sin miedo!', hold: 'Quedate donde estás', run: 'Escapate', free: 'Hacé lo que quieras' };
@@ -77,7 +77,7 @@ function changing(ctx, f) {
   COLOSO_JOBS.Morph.step(ctx, f.e, b.job); f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick;
   const r = morphTick(w, f.e, tick, rng); if (!r) return true;
   f.morph = false;
-  if (r.crit) { grid.critters.push(r.crit); f.c = r.crit; f.pt = null; f.kind = f.unit = r.crit.k; } else { f.kind = f.unit = w.get(f.e, 'Species').id; const p = T.at(w, f); if (r.grown) { thud(grid, p.x, p.y, 3); burst(p.x, p.y, 'dust', rng); } }
+  if (r.crit) { if (r.crit.k === 'spider') (grid.bugs ??= []).push(r.crit); else grid.critters.push(r.crit); f.c = r.crit; f.pt = null; f.kind = f.unit = r.crit.k; } else { f.kind = f.unit = w.get(f.e, 'Species').id; const p = T.at(w, f); if (r.grown) { thud(grid, p.x, p.y, 3); burst(p.x, p.y, 'dust', rng); } }
   work(w, f); T.fit(w, grid, f); f.next = tick + 10; return true;
 }
 

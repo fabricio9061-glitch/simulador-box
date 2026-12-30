@@ -8,9 +8,9 @@
 // · El agua guarda el calor de noche: el cocodrilo la usa para no enfriarse (en la helada de Florida de 2010 se salvaron los que volvieron al agua).
 // · A la tortuga marina el agua helada la deja dura: no puede nadar y flota a la deriva. Si llega a agua templada, se recupera (NOAA).
 // Fuera de la nieve y del mar helado nadie baja de 0,2: una noche común los deja lentos, pero no mata. Debajo de NUMB se están helando (chill).
-import { hourOf } from '../core/calendar.js?v=684';
+import { hourOf } from '../core/calendar.js?v=685';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=684';
+import { isSnake } from '../data/snake-kinds.js?v=685';
 import { B } from './biomes.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
@@ -23,7 +23,7 @@ export const COLD = 0.35, NUMB = 0.15;                                   // deba
 const KIND = {
   chameleon: { rate: 0.03, freeze: 700 }, lizard: { rate: 0.05, freeze: 500 }, snake: { rate: 0.02, freeze: 900 }, tortoise: { rate: 0.014, freeze: 1500 },
   turtle: { rate: 0.01, freeze: 1.5 * TICKS_PER_DAY }, caiman: { rate: 0.008, freeze: 1.2 * TICKS_PER_DAY },
-  sobek: { rate: 0.004, freeze: 3 * TICKS_PER_DAY }, atomo: { rate: 0.004, freeze: 3 * TICKS_PER_DAY },                       // la lagartija mutada: tan grande que casi no pierde el calor
+  aracne: { rate: 0.006, freeze: 3 * TICKS_PER_DAY }, sobek: { rate: 0.004, freeze: 3 * TICKS_PER_DAY }, atomo: { rate: 0.004, freeze: 3 * TICKS_PER_DAY },                       // la lagartija mutada: tan grande que casi no pierde el calor
 };
 const NIGHT = { [B.jungle]: 0.5, [B.desert]: 0.45, [B.savanna]: 0.4, [B.beach]: 0.4 };   // el calor que le queda al suelo de noche
 

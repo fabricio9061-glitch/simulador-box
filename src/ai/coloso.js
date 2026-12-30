@@ -8,22 +8,22 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=684';
-import { stub } from '../world/ruins.js?v=684';
+import { topple } from '../world/bombs.js?v=685';
+import { stub } from '../world/ruins.js?v=685';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=684';
+import { morphTick } from '../world/mutagen.js?v=685';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=684';
-import { foeHitting } from './struck.js?v=684';
+import { afloat } from './mutant-swim.js?v=685';
+import { foeHitting } from './struck.js?v=685';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=684';
-import { KIND } from './mutant-kinds.js?v=684';
+import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=685';
+import { KIND } from './mutant-kinds.js?v=685';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -97,7 +97,7 @@ export const COLOSO_JOBS = {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), S = b.morph, p = at(w, e); if (!S) return 'DONE'; w.get(e, 'Mover').path = [];
       const t = tick - S.at; job.t++; job.label = S.dir > 0 ? 'Se retuerce: el cuerpo le crece' : 'Se encoge: está volviendo a ser el de antes';
       const K = KIND[w.get(e, 'Species').id]; job.act = K.act(t, S.dir);
-      if (S.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(p.x, p.y - 1.2 - t / 45, K.cries[t < 50 ? 0 : t < 90 ? 1 : 2], '#f0b0dc'); burst(p.x, p.y, 'dust'); thud(ctx.grid, p.x, p.y, t / 45); flatten(ctx.grid, p.x, p.y + 0.4, 0.9 + t / 60, tick, ctx.rng); }
+      if (S.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(p.x, p.y - 1.2 - t / 45, K.cries[t < 50 ? 0 : t < 90 ? 1 : 2], '#f0b0dc'); burst(p.x, p.y, 'dust'); thud(ctx.grid, p.x, p.y, K.light ? 0.6 : t / 45); flatten(ctx.grid, p.x, p.y + 0.4, K.light ? 0.9 : 0.9 + t / 60, tick, ctx.rng); }
       return 'RUNNING';
     },
   },

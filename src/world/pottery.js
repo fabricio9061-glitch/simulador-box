@@ -9,7 +9,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { drinkableNear } from './lakes.js';
 import { LEVELS } from './housing.js';
-import { SPOIL } from './workshops.js?v=684';
+import { SPOIL } from './workshops.js?v=685';
 
 export const POT_HOLDS = 15, PIT_LOADS = 4, PIT_CLAY = 3;                  // PIT_CLAY: barro por palada grande; PIT_LOADS: cuántas da un lugar antes de descansar
 const DRY = 0.7 * TPD, REACH = 26, CRACK = 0.12, BREAK = 0.02;             // CRACK: se raja al cocerse; BREAK: se rompe por día de uso

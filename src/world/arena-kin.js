@@ -15,10 +15,10 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=684';
-import { RANGE } from './bow.js?v=684';
-import { thud } from '../ai/coloso.js?v=684';
-import { scorch } from '../ai/atomo.js?v=684';
+import { rise } from './powers.js?v=685';
+import { RANGE } from './bow.js?v=685';
+import { thud } from '../ai/coloso.js?v=685';
+import { scorch } from '../ai/atomo.js?v=685';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -200,6 +200,24 @@ function arms(ctx, f, foes, p, T) {
   return true;
 }
 
+// Aracne: desde lejos les tira seda. El que queda pegado no puede moverse ni pegar por un rato, y ella va y lo muerde. A los enormes la seda no los para. El veneno los va aflojando.
+const SILK = { near: 2, far: 7, every: 42, stick: 46 };
+function weave(ctx, f, foes, p, T) {
+  const { w, tick, rng, grid } = ctx, job = w.get(f.e, 'Brain').job, Q = f.silk; if (grid.silkShots?.length) grid.silkShots = grid.silkShots.filter(s => tick < s.at + s.n);
+  if (Q) {
+    f.wx = f.wy = 0; job.act = 'spit'; job.next = Q.at + 7; const q = !Q.t.dead && T.at(w, Q.t); if (q) p.face = q.x > p.x ? 1 : -1;
+    if (tick === Q.at + 7 && q) { Q.x = q.x; Q.y = q.y; (grid.silkShots ??= []).push({ x0: p.x + p.face * 0.9, y0: p.y - 0.3, x1: q.x, y1: q.y, at: tick, n: 9, by: f.e }); }
+    if (tick === Q.at + 16 && Q.x != null) for (const o of ctx.crowd.within({ x: Q.x, y: Q.y }, 1.6, f.side)) {   // se abre como una red: agarra a los que estén juntos
+      const z = T.at(w, o); if (o.dead || o.max > 420 || (o.c?.z ?? 0) > 1.2 || Math.hypot(z.x - Q.x, z.y - Q.y) > 1.15) continue; o.stun = Math.max(o.stun, tick + SILK.stick); o.limp = tick + SILK.stick * 2; burst(z.x, z.y, 'dust', rng); const S = { q: null, str: 1, wrap: 0, by: f.e, at: tick, until: tick + SILK.stick }; if (o.c) o.c.silk = S; else w.get(o.e, 'Brain').silk = S; (f.nets ??= []).push(o);
+    }
+    if (tick < Q.at + 18) return true; f.silk = null; job.act = null; job.next = 1e12; f.silkAt = tick + SILK.every + Math.floor(rng() * 20); f.next = tick + 4; return true;
+  }
+  if (f.nets?.length && tick % 10 === 0) f.nets = f.nets.filter(o => { const h = o.c ?? w.get(o.e, 'Brain'); if (h?.silk && h.silk.until > tick && !o.dead) return true; if (h) h.silk = undefined; return false; });
+  if (tick < (f.silkAt ??= tick + 12) || f.land >= 0 || f.tired > 0.92) return false;
+  let best = null, bs = 0; for (const o of ctx.crowd.within(p, SILK.far, f.side)) { if (o.dead || o.max > 420 || o.stun > tick || (o.c?.z ?? 0) > 1.2) continue; const q = T.at(w, o), d = T.gap(p, q); if (d < SILK.near) continue; let s = 2 - d * 0.1; for (const z of ctx.crowd.within(q, 1.4, f.side)) if (!z.dead) s++; if (s > bs) { bs = s; best = o; } }
+  if (!best) return false; f.silk = { t: best, at: tick }; f.spot = null; f.tired = Math.min(1, f.tired + 0.02); return true;
+}
+
 const worn = k => (ctx, f, by, dmg) => dmg * k;                             // lo que frena la ropa de pelea de cada uno: los nuestros llevan casco y escudo
 const thick = (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.42);       // el cuero de un mutante
 const shell = k => (ctx, f, by, dmg, far) => { f.shut = ctx.tick + 14; return far || by.max > f.max * 5 ? dmg * Math.min(1, k * 1.8) : dmg * k; };   // a uno enorme el caparazón lo frena menos
@@ -214,6 +232,7 @@ export const KIN = {
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
   sobek: { hit: 135, guard: thick, every: 32, act: lash, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead && !f.grip && ctx.tick >= (f.gripAt ?? 0) && roll(ctx, t.max < 420 ? 0.6 : 0.3)) f.grip = { t, at: ctx.tick }; } },
+  aracne: { hit: 80, guard: (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.6), every: 20, act: weave, steady: 0.15, tune(f) { f.bold = 1.8; }, on(ctx, f, t) { if (!t.dead) { t.limp = ctx.tick + 80; if (t.max < 900) t.tired = Math.min(1, t.tired + 0.18); } } },   // el veneno cansa
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
   kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
   // ---- criaturas ----

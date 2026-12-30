@@ -3,10 +3,10 @@
 // de mar adentro (la cara en luz, la espalda oscura y la espuma arriba) y el agua revuelta que corre por la tierra, con la espuma finita en el
 // borde. Cuando se va, el suelo queda oscuro, con ramitas y algas, y se seca en unas horas. Va por ticks: en pausa se queda quieta.
 import { hash } from '../core/rng.js';
-import { noiseAt } from './lava-texture.js?v=684';
-import { inWater, washAt } from './water.js?v=684';
+import { noiseAt } from './lava-texture.js?v=685';
+import { inWater, washAt } from './water.js?v=685';
 import { bayer, vnoise } from './noise.js';
-import { rgba, TX } from './water-motion.js?v=684';
+import { rgba, TX } from './water-motion.js?v=685';
 import { levelAt, crestAt, LONG, REACH, SEA } from '../world/wave.js';
 
 const BED = [rgba(142, 121, 88), rgba(158, 136, 99), rgba(170, 148, 108), rgba(183, 161, 119)], POOL = [rgba(78, 128, 138), rgba(112, 164, 166), rgba(170, 206, 200)], WEED = [rgba(52, 78, 58), rgba(72, 102, 66)], ROCKS = [rgba(74, 70, 72), rgba(112, 104, 100)];

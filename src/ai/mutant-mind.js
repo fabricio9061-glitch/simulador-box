@@ -11,15 +11,15 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=684';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=684';
+import { BODY } from './fight.js?v=685';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=685';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=684';
+import { foeHitting } from './struck.js?v=685';
 import { hooks } from '../world/mad.js';
-import { KIND } from './mutant-kinds.js?v=684';
+import { KIND } from './mutant-kinds.js?v=685';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=684';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=685';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -32,7 +32,7 @@ export const inLair = (w, e, M, more = 0) => !!M.lair && Math.hypot(at(w, e).x -
 export const bigC = c => !c.gone && c.mi && (c.z ?? 0) < 0.6 && (BODY[c.k] ?? 0) >= 4 && !c.under && !c.deep && !c.away && !c.aloft && !c.swim && c.s !== 'under';
 function fair(w, e, o) {
   if (o === e) return false; const c = w.get(o, 'Critter'); if (c) return bigC(c);
-  const b = w.get(o, 'Brain'); return !!b && w.has(o, 'Health') && !w.has(o, 'Carcass') && !b.inside && !b.inDen && !b.burrow && !b.inBoat && b.canoe == null && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mover')?.swim;
+  const b = w.get(o, 'Brain'); return !!b && w.has(o, 'Health') && !w.has(o, 'Carcass') && !(b.silk?.wrap >= 1) && !b.inside && !b.inDen && !b.burrow && !b.inBoat && b.canoe == null && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mover')?.swim;
 }
 export function quarry(ctx, e, M) {
   const { w, grid, tick } = ctx, p = at(w, e), wild = enraged(M, tick), L = M.lair; let best = null, bd = 1e9;
@@ -69,6 +69,7 @@ function pickLair(ctx, e) {
     const a = rng() * Math.PI * 2, r = 10 + rng() * 50, x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (!grid.inside(x, y) || x < 6 || y < 6 || x > grid.w - 7 || y > grid.h - 7 || !grid.passable(x, y, false) || grid.lakeWet?.[y * grid.w + x]) continue;
     let v = r * 0.06, wet = 0, trees = 0; for (const q of who) if (Math.hypot(q.x - x, q.y - y) < LAIR) v += 1; for (const q of H) { const d = Math.hypot(q.x - x, q.y - y); if (d < 22) v += (22 - d) * 0.2; }
     for (let b = -6; b <= 6; b += 3) for (let c = -6; c <= 6; c += 3) { const i = (y + b) * grid.w + x + c; if (grid.lakeWet?.[i] || !grid.inside(x + c, y + b)) wet++; else if (grid.tree[i]) trees++; }
+    if (KIND[id].site && !KIND[id].site(grid, x, y, rng)) v += 8;          // la que teje necesita un claro
     L.push([v + wet * 0.8 + (KIND[id].near ? -Math.min(6, trees) * 0.5 : trees * 0.4), x, y]);
   }
   L.sort((a, b) => a[0] - b[0]);
@@ -149,8 +150,8 @@ const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o
 export function trample(w, grid, e, tick, rng) {
   const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.swim && !m.aloft && tick % 5 === e % 5) crushHomes(w, grid, e, p.x, p.y + 0.1, ...K.foot ?? [1.3, 0.9], K.cause, kindOf(w, e), tick, rng);   // los nidos y las madrigueras (world/trampled.js)
   if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
-  burst(p.x, p.y + 0.3, 'dust', rng); thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
-  for (let y = Math.floor(p.y - 1.6); y <= p.y + 1.6; y++) for (let x = Math.floor(p.x - 1.8); x <= p.x + 1.8; x++) {
+  burst(p.x, p.y + 0.3, 'dust', rng); if (!K.light) thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (!K.light && flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
+  const R = K.light ? 0.9 : 1.8; for (let y = Math.floor(p.y - R * 0.89); y <= p.y + R * 0.89; y++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) {
     if (!grid.inside(x, y)) continue; const i = y * grid.w + x;
     if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass', rng); count(grid, 'mutanteCultivo'); }
     else if (WALLS.has(grid.built[i])) { breakWall(grid, i, tick); burst(x + 0.5, y, 'wood', rng); burst(x + 0.5, y, 'dust', rng); }

@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=684';
+import { isOrc } from '../data/races.js?v=685';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
@@ -21,13 +21,13 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond, opinion } from './social.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=684';
-import { force } from './claims.js?v=684';
+import { roomToBuild } from './build-room.js?v=685';
+import { force } from './claims.js?v=685';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=684';
-import { loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=684';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=684';
-import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=684';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=685';
+import { loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=685';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=685';
+import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=685';
 
 export const COST = {
   tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 }, smoker: { wood: 5, hide: 2 }, tent2: { wood: 2, hide: 3, bones: 3 }, bigtent: { wood: 6, hide: 6, bones: 3 },
