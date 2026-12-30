@@ -577,20 +577,25 @@ Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibu
 
 | Uso | Valor |
 |---|---|
-| Panel | `rgba(20,29,24,.95)`, sin desenfoque del fondo |
-| Texto / texto secundario | `#eef3e4` / `#a9b79e` |
+| Panel | `#2a1b11`, sin desenfoque del fondo |
+| Texto / texto secundario | `#f8eedb` / `#c9b394` |
 | Acento ámbar / texto encima | `#e7b35a` / `#2b1d05` |
-| Borde | `rgba(214,232,196,.16)` |
+| Madera: línea oscura, sombra, tabla, canto con luz | `#2f1c10` / `#5d3a20` / `#80512d` / `#a87446` (`--w1`, `--w2`, `--w4`, `--w5`) |
+| Borde fino | `rgba(240,206,156,.2)` |
 | Peligro / nacimiento | `#ff6b6b` / `#5fd38d` |
-| Esquinas | 14 px |
+| Esquinas | rectas, o en escalones de 3 px (`--nick`, y `--sign` en los carteles) |
+
+- **Madera (v714):** `--plank` es la tabla con sus vetas (el menú de abajo y los botones grandes, `.mbtn`) y `--frame` el marco de lo que se lee: tabla de 3 px entre dos líneas oscuras, y adentro liso y oscuro para que el texto se lea. Nada redondeado, salvo los retratos y medallas.
 
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
-- **Menú de abajo** (v551, `.toolbar` en `index.html`, `ui/tools.js`): una barra pegada al borde con seis pestañas en trapecio asomadas arriba (Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver). Cerrada, cada pestaña lleva dibujo y nombre; abierta, solo el dibujo, y la elegida en ámbar con su nombre. La pestaña de lo que tenés en la mano lleva el borde ámbar. Adentro, a la izquierda, cerrar (rojo ladrillo `#a5412f`) y ver los nombres; después las fichas. Arriba de las fichas, la manija: arrastrando la barra hacia abajo (`setDown`) se baja entera y queda solo la manija con una flecha. `--barh` es su alto real. En PC, reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha a la izquierda y cartel de lo que señalás abajo a la derecha.
+- **Menú de abajo** (v551, `.toolbar` en `index.html`, `ui/tools.js`): una barra pegada al borde con seis carteles de madera clavados arriba, con dos clavos cada uno (v714; Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver). Cerrada, cada pestaña lleva dibujo y nombre; abierta, solo el dibujo, y la elegida en ámbar con su nombre. La pestaña de lo que tenés en la mano lleva el borde ámbar. Adentro, a la izquierda, cerrar (rojo ladrillo `#a5412f`) y ver los nombres; después las fichas. Arriba de las fichas, la manija: arrastrando la barra hacia abajo (`setDown`) se baja entera y queda solo la manija con una flecha. `--barh` es su alto real. En PC, reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha a la izquierda y cartel de lo que señalás abajo a la derecha.
 - **El costado** (v551, `.side`): en el borde izquierdo, afuera de la barra y apoyado encima. De arriba a abajo: el pincel (punto blanco), para qué pueblo es la obra y lo que tenés en la mano, con su nombre y una cruz para soltarlo. Con una ficha abierta en PC se corre a su lado. Los FPS (`#fps`, v562) no van sueltos sobre el mapa: son parte del segundo renglón del reloj.
 - **Fichas del menú** (v446 y v551): cuadradas, de `--th` (48 px en PC, 46 en el celular, 40 acostado), solo el dibujo, en dos filas por grupos (`.pack`) con una línea de 2 px en el medio. La elegida lleva borde ámbar, no relleno. El nombre sale en el cartel al señalarla, en el costado al elegirla, y en todas con el botón de los nombres (v555): la misma barra, con fichas de `--rw` por `--rh` (80 x 72 px en PC) y el nombre debajo, hasta dos renglones; en Vida suma arriba el buscador y los grupos. Los grupos están en `ROLES` y `PACKS` de `ui/tools.js`, y adentro de cada uno los parecidos van seguidos, porque se acomodan de a dos (arriba y abajo).
 
-![El menú y el costado, desde la v551](img/menu-pestanas.jpg)
+- **Cuadritos de Vida** (`ui/menu-scenes.js`, v714): 42x42 a un punto por píxel, con el paisaje donde vive (`PLACE` dice cuál, `LOOK` los colores), borde oscuro de un punto y los pies en el renglón 38; los que vuelan o nadan, al medio. Se hacen una sola vez, al abrir Vida.
+
+![El menú y el costado, desde la v714](img/menu-pestanas.jpg)
 
 - **Celular:** el mismo menú, de lado a lado. Al elegir algo la barra se cierra, queda el costado, y un cartel dice qué es y cómo se usa. Respetar los bordes seguros del teléfono (`--sl`, `--sr`, `--st`, `--sb`).
 - **Fichas (v336): una sola para todo**, `setPanel` de `ui/card.js`, 320 px de ancho en PC. De arriba a abajo: retrato con nombre y un renglón, etiquetas, qué hace (ámbar), cuadros (ícono de línea, número y una palabra: "Flaco", "Descansado"; borde amarillo si preocupa) y secciones plegables de una línea. De a tres cuadros por renglón, sin dejar uno suelto. Las barras largas (`stat`) van solo adentro de una sección. Plegada en el celular: los cuatro primeros cuadros, sin la palabra.
