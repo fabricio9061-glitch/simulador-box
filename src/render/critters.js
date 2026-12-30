@@ -257,7 +257,7 @@ export function* critterParts(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'gro
 }
 // Las que están quietas o andando por un árbol, que se dibujan entre sus hojas (in-trees.js). Volando, no.
 export const hosted = new Set();
-const FLYING = new Set(['fly', 'flee', 'home', 'bring', 'soar', 'climb', 'dive', 'lift', 'drop', 'down', 'swoop']);
+const FLYING = new Set(['fly', 'flee', 'home', 'bring', 'soar', 'climb', 'dive', 'lift', 'drop', 'down', 'swoop', 'grab', 'haul']);
 const IN_TREE = { owl: 1.2, eagle: 1.2, heron: 1.2, swallow: 0.6, parrot: 0.6, toucan: 0.6, monkey: 0.6, sloth: 0.6, jaguar: 0.6 };
 export function inTree(grid, c) {
   if (!((c.z ?? 0) > (IN_TREE[c.k] ?? 9)) || c.gone || c.aloft || (c.young && c.mom && c.k !== 'jaguar')) return false;
@@ -420,7 +420,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     const held = far || c.e == null ? null : hanging(c.e, performance.now()); if (held) { const m = tallOf(grid._w, c.e, 6) * t / 64, a = held.a * held.k * (held.face === (c.face ?? 1) ? 1 : -1), F = c.face ?? 1; x += (held.x - F * Math.sin(a) * m - x) * held.k; y += (held.y + held.dy * t / 32 + Math.cos(a) * m - y) * held.k; sear.droop = a; sear.sink = 0; }   // en la boca de otro (embrace.js)
     const room = c.k === 'dragon' || c.k === 'camazotz' ? 3 * t : 40; if (x < -room || x > vw + room || y < -room || (gy > vh + room && y > vh + room)) continue;
     const face = c.face ?? 1, tl = sunk ? 0 : lean(c, grid, face);
-    if (c.s === 'bring' && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
+    if ((c.s === 'bring' || (c.s === 'haul' && c.haul?.e == null)) && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
     if (c.k === 'crab' && c.em) { const st = tinyStage(c, now); if (st) dim = true, ctx.globalAlpha = st[0] === 'in' ? 0 : st[0] === 'out' ? Math.min(1, 0.15 + st[1] * 1.3) : 1; }   // sale del agua
     if (c.egg && !born) {                                                // saliendo del huevo o de abajo de la tierra (hatch-art.js)
       const st = eggStage(c, now), whole = () => { const keep = { ...sear }, s2 = S; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, [c], k, false, true); Object.assign(sear, keep); S = s2; RIG.size = S * 32 / t; };
@@ -440,7 +440,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     else if (c.k === 'owl') drawOwl(ctx, c, x, gy, y, S, timeMs, dark);
     else if (c.k === 'eagle' || c.k === 'vulture') {
       const eagle = c.k === 'eagle', r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG);
-      const perched = eagle ? c.s === 'nest' || c.s === 'eat' : !(c.s === 'soar' || c.s === 'climb' || ((c.s === 'home' || c.s === 'down') && c.rz > 0.5));
+      const perched = eagle ? c.s === 'nest' || c.s === 'eat' : !(c.s === 'soar' || c.s === 'climb' || c.s === 'grab' || c.s === 'haul' || ((c.s === 'home' || c.s === 'down') && c.rz > 0.5));
       if (!perched) shadow(ctx, x, gy, (eagle ? 7 : 8) * S, (eagle ? 1.8 : 2) * S, eagle ? 0.12 : 0.1);   // la sombra pasa por el suelo
       else if (eagle ? c.s === 'eat' : c.rz < 0.2) shadow(ctx, x, gy, (eagle ? 3 : 5) * S, (eagle ? 1 : 1.4) * S, 0.2);
       putRig(ctx, r, x, y, S, face);

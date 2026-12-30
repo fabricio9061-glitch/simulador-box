@@ -10,7 +10,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateLake, lakesFor } from './habitat.js';
-import { toNest, bringStep } from './bite.js';
+import { toNest, bringStep, cruise } from './bite.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
@@ -116,7 +116,7 @@ export function heronStep(grid, rng, o, tick, env) {
   }
   switch (o.s) {
     case 'home':
-      if (fly3(o, o.tx, o.ty, o.tz, FLY_V)) { o.s = 'roost'; o.t = 0; }
+      if (cruise(o, o.tx, o.ty, o.tz, FLY_V, fly3)) { o.s = 'roost'; o.t = 0; }
       return;
     case 'roost':
       if (day && !(sitting && env.hour > 11 && env.hour < 15)) { const p = shoreSpot(grid, grid.lakes[o.L], rng); if (p) { o.s = 'fly'; o.tx = p[0]; o.ty = p[1]; o.tz = 0; o.next = 'wade'; } }

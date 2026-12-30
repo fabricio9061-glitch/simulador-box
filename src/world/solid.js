@@ -36,7 +36,7 @@ const tilled = (grid, x, y) => grid.inside(x, y) && grid.farm[y * grid.w + x] >=
 export const scarecrowAt = (grid, x, y) => hash(x, y, 71) < 0.05 && tilled(grid, x - 1, y) && tilled(grid, x + 1, y) && tilled(grid, x, y - 1) && tilled(grid, x, y + 1);
 // El ancho de las vasijas y los ladrillos guardados al pie del campamento o del almacén, en casillas (igual que render/pots.js).
 const potsWide = I => { const n = I?.pot ?? 0, r = I?.rawpot ?? 0, b = I?.brick ?? 0; return n + r + b ? Math.min(26, (b ? 10 : 0) + Math.min(4, n) * 6.5 + Math.min(3, r) * 6) / 16 : 0; };
-function tileShape(grid, x, y) {
+export function tileShape(grid, x, y) {
   if (!grid.inside(x, y)) return null;
   const i = y * grid.w + x;
   if (grid.tree[i]) return treeEll(x, y);

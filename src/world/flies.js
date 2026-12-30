@@ -144,7 +144,7 @@ export function flyLife(w, grid, rng, tick, env) {
       continue;
     }
     const o = organicAt(w, grid, b.home); if (Math.hypot(o.x - b.x, o.y - b.y) > 1.2) continue;   // todavía no llegó
-    const n = 22 + Math.floor(rng() * 18), k = keyOf(b.home);
+    const k = keyOf(b.home), n = Math.min(22 + Math.floor(rng() * 18), Math.max(5, Math.ceil(o.room - (larvae.get(k) ?? 0))));   // tantea cuánto lugar queda y deja solo los que van a tener qué comer
     eggs.push({ x: o.x + (rng() - 0.5) * o.wide, y: o.y + (b.home.t === 'carcass' ? -0.05 : 0), n, home: { ...b.home }, at: tick + Math.floor((0.2 + rng() * 0.2) * DAY), par: [snap(b), b.sp?.mi ? b.sp : snap(b)].filter(Boolean) });
     larvae.set(k, (larvae.get(k) ?? 0) + n);
     b.layAt = tick + Math.floor(0.65 * DAY); b.vf -= 0.15; b.layWhy = null;

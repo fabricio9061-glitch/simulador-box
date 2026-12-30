@@ -3400,7 +3400,7 @@ function thingCard(t) {
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
   }
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) {
-    const img = pic(o.k);
+    const img = pic(o.s === 'pupa' && (o.k === 'wriggler' || o.k === 'maggot') ? o.k + 'Pupa' : o.k);
     if (o.mi) { const c = board(card(bugInfo(grid, o), img), { ...plain(o), sex: o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null) }, null); return c; }
     return withSex(withTiles(card(bugInfo(grid, o), img), vitalTiles(o)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   }

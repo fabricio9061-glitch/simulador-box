@@ -68,7 +68,7 @@ export function drawWindBadge(ctx, wd, right, y) {
   ctx.save();
   ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; ctx.textBaseline = 'middle';
   const wdt = ctx.measureText(text).width + 40, hh = 26, x = Math.round(right - wdt);
-  ctx.fillStyle = 'rgba(22,32,27,0.86)'; ctx.beginPath(); ctx.roundRect(x, y, wdt, hh, 13); ctx.fill();
+  ctx.fillStyle = 'rgba(20,22,31,0.92)'; ctx.beginPath(); ctx.roundRect(x, y, wdt, hh, 13); ctx.fill();
   ctx.strokeStyle = 'rgba(214,232,196,0.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, wdt - 1, hh - 1, 13); ctx.stroke();
   const ax = x + 15, ay = y + hh / 2, L = 6 + wd.s * 3;
   ctx.translate(ax, ay); ctx.rotate(wd.a);

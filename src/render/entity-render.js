@@ -1,4 +1,5 @@
 import { holdPose, posed } from './pose.js?v=749';
+import { airborne, airOf } from '../world/bird-haul.js';
 import { recall } from './rig-kit.js?v=749';
 import { RACE_ARMS } from '../data/race-arms.js?v=749';
 import { lancer } from '../world/armed.js';
@@ -252,7 +253,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   };
   const beams = [];                                                       // los alientos atómicos: van encima de todos
   const list = [...[...w.query('Position', 'Species')].filter(inView), ...w.query('Position', 'Structure'), ...w.query('Position', 'Boat')];
-  for (const e of w.query('Carcass', 'Position')) { const car = w.get(e, 'Carcass'); if (car.crit) { const q = w.get(e, 'Position'); list.push({ dead: car.crit, car, e, x: q.x, y: q.y, face: q.face ?? 1 }); } }   // el cuerpo de las criaturas chicas (world/remains.js)
+  for (const e of w.query('Carcass', 'Position')) { const car = w.get(e, 'Carcass'); if (car.crit) { const q = w.get(e, 'Position'), p = airborne(car, grid?.tickNow) ? car.pull : null, a = grid.midStep ? 0 : alpha; list.push({ dead: car.crit, car, e, x: p ? p.x + (q.x - p.x) * a : q.x, y: p ? p.y + (q.y - p.y) * a : q.y, face: q.face ?? 1, up: p ? airOf(car, grid.tickNow, a) : 0 }); } }   // el cuerpo de las criaturas chicas (world/remains.js)
   for (const s of scrapsNow(grid, grid?.tickNow ?? 0)) list.push({ dead: s, car: scrapCar(s, grid.tickNow ?? 0), e: null, x: s.x, y: s.y, face: s.face });
   const denIn = new Map();                                                    // quiénes están en cada osera (no se dibujan)
   for (const e of w.query('Brain')) { const b = w.get(e, 'Brain'); if (b.inDen && b.den != null) { const d = denIn.get(b.den) ?? { zz: 0, dig: 0 }; b.asleep ? d.zz++ : b.job?.type === 'BearDig' && d.dig++; denIn.set(b.den, d); } }
@@ -488,10 +489,11 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (lit) { ctx.drawImage(pyreFire(Math.floor(timeMs / 120) % 4), cx - 19 * S, by - 34 * S, 38 * S, 38 * S); if (timeMs - (fireAt.get(e) ?? 0) > 160) { fireAt.set(e, timeMs); burst(p.x + Math.random() - 0.5, p.y - 1.2, Math.random() < 0.5 ? 'ember' : 'smoke'); } }
       continue;
     }
+    const lifted = carcass && airborne(carcass, grid?.tickNow) ? airOf(carcass, grid.tickNow, grid.midStep ? 0 : alpha) : 0;   // lo lleva un ave (world/bird-haul.js)
     if (carcass && species !== 'human') {                                     // muerto: su cuerpo tirado, entero o comido, tapado si lo taparon (dead.js)
       const face0 = w.get(e, 'Position').face ?? 1;
       if (hung) { ctx.save(); ctx.translate(cx, by - mid); ctx.rotate(slack * face0); ctx.translate(-cx, mid - by); }
-      drawDead(ctx, { hung: !!hung, species, sex, young, shrink, color: MOLTS.has(species) ? coatColor(w, e, g?.color) : brain?.eth?.silver === false ? `${g?.color}~b` : g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, wetAt(grid, p.x, p.y), timeMs, pxOval); if (hung) ctx.restore();
+      drawDead(ctx, { hung: !!hung, species, sex, young, shrink, color: MOLTS.has(species) ? coatColor(w, e, g?.color) : brain?.eth?.silver === false ? `${g?.color}~b` : g?.color, seed: (e * 0.6180339) % 1, car: carcass, tick: grid?.tickNow ?? 0, pick: e === selected, at: p }, cx, by - lifted * TILE * cam.z, TILE * cam.z / 16 * BODY * (hd ? 1 : 1.15), face0, !lifted && wetAt(grid, p.x, p.y), timeMs, pxOval); if (hung) ctx.restore();
       continue;
     }
     const p0 = w.get(e, 'Position'), rx = p.rx ?? p.x, ry = p.ry ?? p.y, look = species === 'human' ? dressed(w, e, g ?? { color: '#999999' }, grid) : MOLTS.has(species) && g ? { ...g, color: coatColor(w, e, g.color) } : g && brain?.eth?.silver === false ? { ...g, color: `${g.color}~b` } : g ?? { color: '#999999' };
@@ -1309,5 +1311,5 @@ function deadCritter(ctx, cam, it, selected, timeMs, grid, vw, vh) {
   const t = TILE * cam.z, x = cam.x + it.x * t, y = cam.y + it.y * t, L = it.dead;
   if (x < -80 || x > vw + 80 || y < -60 || y > vh + 80) return;
   const S = t / 16 * BODY * (cam.z < HD_Z * 0.8 ? 1.4 : 1) * (CRITTERS.SIZE?.[L.k] ?? 1);
-  drawDead(ctx, { k: L.k, shrink: deadFrame.shrink?.(L), sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y, S * (deadFrame.size?.(L) ?? 1), it.face, wetAt(grid, it.x, it.y), timeMs, pxOval);
+  drawDead(ctx, { k: L.k, shrink: deadFrame.shrink?.(L), sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y - (it.up ?? 0) * t, S * (deadFrame.size?.(L) ?? 1), it.face, !it.up && wetAt(grid, it.x, it.y), timeMs, pxOval);
 }

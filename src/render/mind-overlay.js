@@ -158,12 +158,12 @@ export function drawMindPins(ctx, cam, done = true) {
 const nameOf = k => SPECIES[k]?.name.toLowerCase() ?? OTHER[k] ?? (k === 'human' ? 'aldeano' : k);
 const who = k => (k ? `: ${nameOf(k)}` : '');
 
-// Cartelitos de madera (v744), chicos: el marco de tabla de los menús en 1 px, adentro oscuro, el dibujo a un punto por píxel y el texto.
+// Cartelitos (v744), chicos: la línea dorada de los menús en 1 px, adentro oscuro, el dibujo a un punto por píxel y el texto.
 // Una puntita baja hasta el lugar, donde queda un punto de luz del color del recuerdo. Los de «hasta acá» van sin puntita.
 const ICON = 16, HIGH = 22;
 // El material sale de los mismos colores que toda la pantalla (:root de index.html): si cambia allá, cambia acá.
 let LOOK = null;
-const look = () => LOOK ??= (c => ({ dark: c('--w1'), edge: c('--w5'), inside: c('--glass'), ink: c('--ink') }))(k => getComputedStyle(document.documentElement).getPropertyValue(k).trim());
+const look = () => LOOK ??= (c => ({ dark: c('--well'), edge: c('--gold'), inside: c('--glass'), ink: c('--ink') }))(k => getComputedStyle(document.documentElement).getPropertyValue(k).trim());
 function drawPins(ctx, pins, px) {
   ctx.font = '600 11px Inter, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.imageSmoothingEnabled = false;

@@ -58,8 +58,8 @@ export const mosquitoRaftFrame = () => rows('mosqraft', ['.dadad.', 'dadadad', '
 // mosquito: jorobado, con la trompa larga, las patas finitas rayadas y la panza en anillos (roja si acaba de picar). st 0 y 1: volando; 2: posado, con las patas de atrás levantadas
 const MOSQ = { T: '#6e5a44', D: '#4a3a2c', H: '#54422f', e: '#1c2a22', a: '#b9a888', b: '#5c4a38', l: '#4e4034', L: '#cfc0a0', p: '#33281e', w: WING, v: WING2 };
 export const mosquitoFrame = (st, full) => rows('mosq' + st + (full ? 1 : 0), [
-  ['....vw.....', '.....vww...', '.....wwTT..', '..babaDTTH.', 'baba.l.lDep', '....l.l.l.p', '...L.l..l..', '..l..L...L.', '.....l...l.'],
-  ['...........', '...........', '.vvwwwwTT..', '..babaDTTH.', 'baba.l.lDep', '....l.l.l.p', '...L.l..l..', '..l..L...L.', '.....l...l.'],
+  ['....vw......', '.....vww....', '......wwTT..', '...babDTTH..', '.baba.lDlep.', 'ba...l.l.lp.', '....l..L..Lp', '...L...l..l.', '..l.........'],
+  ['............', '............', '.vvwwwwwTT..', '...babDTTH..', '.baba.lDlep.', 'ba...l.l.lp.', '....l..L..Lp', '...L...l..l.', '..l.........'],
   ['lL.........', '..l.....T..', '...lvwwTTT.', '.vwwwwDDTHe', 'babababl.lp', '.....l..l.p', '....L...L.p', '....l...l..']][st], full ? { ...MOSQ, a: '#d8564a', b: '#8e2620' } : MOSQ);
 // bosta: big 1, la torta de una vaca, con sus pliegues; 0, las bolitas de una oveja o un ciervo. dry: cuánto se secó (0 a 2)
 const DUNG = [{ a: '#7a5c34', b: '#5a4024', c: '#3e2b18', h: '#a5854e' }, { a: '#8c7148', b: '#6e5432', c: '#4e3a22', h: '#a68c5c' }, { a: '#a08a62', b: '#86704a', c: '#6a5636', h: '#b29c72' }];

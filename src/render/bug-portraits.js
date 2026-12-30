@@ -107,6 +107,24 @@ function wriggler() {
   line(32.6, 25, 35, 25, '#d8cc9c'); line(32, 26, 34, 27, '#d8cc9c'); line(30, 26, 31, 28, '#d8cc9c');
 }
 
+// Su pupa: una coma gorda colgada de la superficie por dos trompetitas, con el ojo y las patas del mosquito ya marcados.
+function wrigglerPupa() {
+  for (let x = 2; x < 38; x += 1) px(x, 3 + (x % 9 < 4 ? 0 : 1), x % 9 < 4 ? '#bfe4f0' : '#7fb8d0');
+  flesh([[33, 23, 1.5], [33.6, 19.6, 2], [32, 16, 2.4], [28.6, 13.4, 2.9]].reverse(), { base: '#a89262', back: '#c4b080', belly: '#7f6d44', bellyAt: 0.45 }, { seam: true });
+  for (const [x, y] of [[29.4, 14], [32, 16.4], [33.4, 19.6]]) line(x - 2, y + 1.6, x + 1.6, y - 1.4, '#7f6d44');
+  for (const [a, b] of [[30, 25], [32, 26], [34, 26], [35, 24]]) line(33, 23, a, b, '#cbbd8c');
+  line(17, 9, 14, 4, '#5a4a2c', 2); line(23, 8, 25, 4, '#5a4a2c', 2); line(14, 4, 13, 3, '#d8cc9c'); line(25, 4, 26, 3, '#d8cc9c');
+  voval(20, 15, 8.6, 7.6, { base: '#8a7048', back: '#b09a68', belly: '#5a4528' }, { seam: true });
+  line(18, 20, 24, 16, '#5a4528'); line(20, 21.4, 26, 17, '#5a4528'); line(23, 11, 25, 15, '#5a4528');
+  voval(15.4, 14.6, 1.9, 2.2, '#17110b'); px(15, 13, '#8a8a7a');
+}
+// La pupa de mosca: el barrilito marrón, con sus anillos, sobre la tierra.
+function maggotPupa() {
+  flesh([[10, 17, 3.6], [14, 15.6, 5.4], [19, 15, 6.2], [24, 15.4, 5.8], [29, 16.8, 3.9]], { base: '#a8642e', back: '#d08c46', belly: '#6e3a1c', bellyAt: 0.5 }, { seam: true });
+  for (const [x, h] of [[11, 3], [14.4, 4.6], [18, 5.4], [21.6, 5.4], [25, 4.6], [28, 3.2]]) line(x, 15.8 - h, x + 0.8, 15.8 + h, '#7a4420');
+  px(16, 11, '#f0c080'); px(17, 11, '#f0c080'); px(20, 10, '#f0c080'); px(23, 11, '#f0c080');
+}
+
 // Tres larvas gorditas amontonadas, con sus anillos.
 function maggot() {
   const one = (S, dark) => {
@@ -252,5 +270,5 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, maggot, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider, ...TADS };
+export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, wrigglerPupa, maggot, maggotPupa, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider, ...TADS };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);

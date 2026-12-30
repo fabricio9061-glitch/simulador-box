@@ -133,7 +133,7 @@ export function raptorDraw(c, s, t) {
   const vul = c.k === 'vulture', perched = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
   if (!perched) {
     const turn = turning(s), bank = clamp(Math.round(turn * 1.2), -2, 2);
-    const climbing = c.s === 'climb' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
+    const climbing = c.s === 'climb' || c.s === 'grab' || c.s === 'haul' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
     const dive = !vul && c.s === 'dive';
     let lift;
     if (dive) lift = 6;                                                  // en picada: las alas cerradas para arriba

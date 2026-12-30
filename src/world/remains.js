@@ -17,6 +17,10 @@ const HERE = new Set(['oso polar', 'jaguar', 'cocodrilo', 'zorro', 'lobo', 'oso'
 const WHOLE = new Set(['foca', 'nutria marina', 'pulpo', 'pingüino', 'tucán', 'piraña', 'pato', 'trucha', 'águila', 'búho', 'garza', 'rana', 'murciélago', 'tiburón', 'golondrina', 'tortuga', 'serpiente', 'gallina', 'ratón', 'oso hormiguero', 'buitre', 'ballena', 'mono', 'carpa', 'caballa', 'sardina', 'lisa', 'lenguado', 'mero', 'pez sol', 'bagre', 'pez globo', 'pez loro', 'viaje al sur', 'otros del mar', 'se los comieron chiquitos', 'carneada', 'pescado']);   // se la tragó entera, se la llevó en las garras o murió lejos
 const BIG = new Set(['camazotz', 'kraken', 'dragon', 'orca', 'seal', 'polar', 'jaguar', 'caiman']);                                  // a estos nadie se los come de un bocado
 const SCRAP = 320;
+// Los que se comen lo chico ahí mismo y ya se llenaron con eso (hasta cuánta carne): si además quedara el cuerpo, el mismo bicho alimentaría dos
+// veces. A lo más grande que eso lo mataron para defenderse: ese cuerpo sí queda.
+const GULP = { nutria: 2.5, suricata: 2, tejón: 2, boa: 4.2, 'víbora cornuda': 2, cobra: 2, culebra: 2,
+  topo: 1, 'cría de libélula': 1, cangrejo: 1, ajolote: 2.5, 'pie grande': 4.5, gato: 1.2, perro: 1.2, león: 1.2 };
 
 export function leaveRemains(w, grid, c, tick) {
   const meat = MEAT[c.k], cause = c._H?.cause ?? 'otra';
@@ -29,9 +33,18 @@ export function leaveRemains(w, grid, c, tick) {
     if (meat >= 3) (grid.scraps ??= []).push({ ...look, x, y, face, at: tick, until: tick + SCRAP, cause });
     return;
   }
+  if (!grid.arena && meat * size <= (GULP[cause] ?? 0)) return;
   const e = w.create();
   w.add(e, 'Position', { x, y, face });
   w.add(e, 'Carcass', { ...marked({ meat: meat * size, rotAt: tick + Math.round((meat >= 9 ? 3 : meat >= 3 ? 2 : 1.2) * TICKS_PER_DAY), cause, human: false, ...burntBody(cause, tick) }, c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k), crit: look, soul: critSoul(c, tick) }); return e;
+}
+// Lo que dejó uno que comió una parte (la nutria que se llenó o que soltó el pescado del susto): queda solo lo que no comió, y lo aprovecha otro.
+// look: qué era ({ k, sp, sz, sex, young, seed }); left: cuánto queda, de 0 a 1.
+export function leaveHalf(w, look, x, y, face, left, cause, tick) {
+  const m0 = (MEAT[look.k] ?? 1) * (look.sz ?? 1) * (look.young ? 0.45 : 1), e = w.create();
+  w.add(e, 'Position', { x, y, face: face < 0 ? -1 : 1 });
+  const car = marked({ meat: m0, rotAt: tick + Math.round(1.2 * TICKS_PER_DAY), cause, human: false }, look.k === 'pfish' ? FISH_ID[look.sp ?? 0] : look.k);
+  w.add(e, 'Carcass', { ...car, meat: m0 * left, crit: look }); return e;
 }
 // Los restos de lo que se están comiendo: cuánto queda ahora (para dibujarlos), y se borran al terminar.
 export function scrapsNow(grid, tick) {

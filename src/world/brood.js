@@ -7,7 +7,7 @@ export const INCUBATE = 2 * TICKS_PER_DAY;
 export const broods = c => c.eggs?.home != null;                        // (la pata y la garza llevan sus huevos de otra manera)
 export const atNest = (c, p) => !c.gone && c.k === p.k && c.home === p.home && ((c.young && c.nest) || broods(c));   // hay huevos o pichones en el nido de p
 export const waitsFood = (c, p) => c !== p && !c.gone && c.k === p.k && c.home === p.home && ((c.young && c.nest) || c.sit);   // a quién le trae comida p
-const BUSY = new Set(['eat', 'bring', 'swoop', 'dive', 'lift', 'drop', 'cache']);   // primero termina lo que tiene entre las garras
+const BUSY = new Set(['eat', 'bring', 'swoop', 'dive', 'lift', 'drop', 'cache', 'grab', 'haul']);   // primero termina lo que tiene entre las garras
 // Un paso de la que empolla. a, b: los dos lugares del nido. true si se ocupó del nido (no hace otra cosa).
 export function broodStep(o, a, b, fly3, asleep) {
   if (!o.eggs) { o.sit = undefined; return false; }

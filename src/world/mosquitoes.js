@@ -205,11 +205,12 @@ export function mosquitoLife(w, grid, rng, tick, env) {
 function settleIn(grid, rng, tick) {
   for (const L of grid.lakes ?? []) {
     if (!good(L)) continue; const ring = ringOf(grid, L).tiles; if (!ring.length) continue;
-    const n = Math.round(ring.length / 9);
+    const n = Math.round(ring.length / 6);
     for (let k = 0; k < n; k++) {
       const i = ring[Math.floor(rng() * ring.length)], h = { t: 'shore', L: L.id, x: i % grid.w + 0.5, y: ((i / grid.w) | 0) + 0.5 }; if (coldTile(grid, h.x, h.y)) continue;
-      grid.bugs.push(newMosquito(h.x + (rng() - 0.5), h.y + (rng() - 0.5), tick, rng, h, { dies: tick + (1 + rng() * 6) * DAY }));
-      const p = spot(grid, L, rng, h.x, h.y, 1.3, true); if (p) grid.bugs.push(newWriggler(p[0], p[1], tick, rng, h, { g: rng() * 0.9 }));
+      const b = newMosquito(h.x + (rng() - 0.5), h.y + (rng() - 0.5), tick, rng, h, { dies: tick + (1 + rng() * 6) * DAY }); grid.bugs.push(b);
+      if (b.sex === 'F' && rng() < 0.6) { b.sp = { e: -1 }; if (rng() < 0.6) b.blood = tick - Math.floor(rng() * RIPEN); }   // varias ya se aparearon, y algunas ya picaron
+      for (let q = 0; q < 2; q++) { const p = spot(grid, L, rng, h.x, h.y, 1.3, true); if (p) grid.bugs.push(newWriggler(p[0], p[1], tick, rng, h, { g: rng() * 0.95 })); }
     }
   }
 }

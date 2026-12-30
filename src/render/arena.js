@@ -64,8 +64,8 @@ export function drawNames(ctx, list, first) {
   for (const f of L) {                                                     // los carteles, encima de los hilos
     if (!f.at) continue; const [bx, by, W] = f.at;
     ctx.globalAlpha = f.dim ? 0.65 : 1;
-    ctx.fillStyle = 'rgba(42,27,17,.86)'; ctx.beginPath(); ctx.roundRect(bx, by, W, HIGH, 5); ctx.fill();
-    if (first(f)) { ctx.strokeStyle = '#e7b35a'; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, W - 1, HIGH - 1, 5); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(20,22,31,.86)'; ctx.beginPath(); ctx.roundRect(bx, by, W, HIGH, 5); ctx.fill();
+    if (first(f)) { ctx.strokeStyle = '#e6bd6a'; ctx.beginPath(); ctx.roundRect(bx + 0.5, by + 0.5, W - 1, HIGH - 1, 5); ctx.stroke(); }
     ctx.fillStyle = f.color; ctx.fillRect(bx + 5, by + 4, 3, HIGH - 8);
     ctx.fillStyle = '#eef3e4'; ctx.fillText(f.name, bx + 12, by + HIGH / 2 + 0.5);
   }

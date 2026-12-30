@@ -25,7 +25,8 @@ import { waveRun } from './wave-mind.js';
 import { shipRun } from './mothership-mind.js?v=749';
 import { strandedWhaleText } from './whaling.js?v=749';
 import { isSnake } from '../data/snake-kinds.js?v=749';
-import { mouthTo, meatAt, pounceOn, toNest, bringStep } from './bite.js';
+import { mouthTo, meatAt, pounceOn, toNest, bringStep, cruise as flyOver } from './bite.js';
+import { canReach, carryAshore, deepAt, grabStart, haulStep, toFetch, wetAt as wetBelow } from './bird-haul.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
 import { chorus, chorusPull, frogSuitor, hearBuzz, sharkBoss, tally } from '../ai/wild-ethology.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -1377,10 +1378,11 @@ function owlStep(grid, rng, o, tick, env) {
     return;
   }
   if (bringStep(grid, o, perchOf(grid, o.home), fly3, fed, 0.13)) return;   // le lleva la presa a los pichones
+  { const got = haulStep(grid, env.w, o, tick, fly3, 0.12); if (got === 'run') return; if (got) o.s = got === 'there' ? 'eat' : 'hunted'; }   // (bird-haul.js)
   if (!night && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); o.prey = null; o.preyE = null; o.wing = undefined; }
   if (mobbed(grid, o, tick) && o.s !== 'home' && o.s !== 'eat') { toPerch(grid, rng, o, env.small); return; }
   switch (o.s) {
-    case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.12)) o.s = 'roost'; return;
+    case 'home': if (flyOver(o, o.tx, o.ty, o.tz, 0.12, fly3)) o.s = 'roost'; return;
     case 'quarter': {                                                  // vuela bajo y despacio sobre el campo, escuchando
       if (tick % 5 === 0) {
         const vf = o.vf ?? 1;
@@ -1400,9 +1402,14 @@ function owlStep(grid, rng, o, tick, env) {
       if (--o.legs > 0 && quarterTo(grid, rng, o, env.small, 10)) return;   // sigue por otro pedazo del campo
       o.legs = 0; toPerch(grid, rng, o, env.small); return;              // no oyó nada: vuelve a escuchar desde una rama
     }
-    case 'fly': if (fly3(o, o.tx, o.ty, o.tz, 0.12)) { o.s = 'perch'; o.t = owlKeen(grid, o) ? 20 + Math.floor(rng() * 40) : 150 + Math.floor(rng() * 350); owlSensed(env, rng, o, tick, 'land', 6); } return;   // lo pueden ver posarse
+    case 'fly': if (flyOver(o, o.tx, o.ty, o.tz, 0.12, fly3)) { o.s = 'perch'; o.t = owlKeen(grid, o) ? 20 + Math.floor(rng() * 40) : 150 + Math.floor(rng() * 350); owlSensed(env, rng, o, tick, 'land', 6); } return;   // lo pueden ver posarse
     // (con hambre, o con pichones que alimentar, escucha unos minutos desde cada rama y cambia de rama seguido, como la lechuza de verdad)
     case 'eat':
+      if (!o.dk && deepAt(grid, o.x, o.y)) {                               // cazó (o falló) sobre el agua: no se posa ahí
+        if (o.meal != null && toFetch(grid, env.w, 'owl', o.meal)) { grabStart(o, o.meal); return; }
+        if (o.meal == null && o.t > 8 && carryAshore(grid, o)) return;
+        o.meal = null; if (!toNest(grid, o, 'hunted')) toPerch(grid, rng, o); return;
+      }
       if (o.meal != null) { const f = meatAt(env.w, o.meal); if (f) mouthTo(o, f, 0.02); }   // parado sobre la presa
       if (--o.t > 0) return;
       if (o.meal != null) {                                              // se lo comió (al ratón, entero); de un conejo come hasta llenarse y guarda el resto
@@ -2015,7 +2022,7 @@ function infoText(grid, best) {
   }
   if (best.k === 'owl') {
     if (best.young && best.nest) return '<strong>Pichón de búho</strong>en un nido viejo de ramas que dejó otra ave: espera que los padres le traigan ratones · Los búhos no arman nidos: usan los que encuentran. Aprende a volar en unos días';
-    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { roost: 'durmiendo en su árbol, al lado del nido', bring: 'llevando comida al nido', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', cache: 'volando a comer lo que guardó la noche anterior', fly: 'volando sin hacer ruido', quarter: 'volando bajo sobre el campo, escuchando si se mueve un ratón', home: 'volviendo a su árbol' }[best.s] ?? '';
+    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { roost: 'durmiendo en su árbol, al lado del nido', bring: 'llevando comida al nido', haul: 'llevando a la orilla lo que cazó', perch: 'posado en una rama, mirando y escuchando', swoop: 'bajando en picada sobre una presa', eat: 'comiendo lo que cazó', cache: 'volando a comer lo que guardó la noche anterior', fly: 'volando sin hacer ruido', quarter: 'volando bajo sobre el campo, escuchando si se mueve un ratón', home: 'volviendo a su árbol' }[best.s] ?? '';
     const ATE = { mouse: 'un ratón', rabbit: 'un conejo', bat: 'un murciélago', frog: 'una rana', scorpion: 'un escorpión', chameleon: 'un camaleón', lizard: 'una lagartija', hedgehog: 'un erizo', mole: 'un topo', worm: 'una lombriz' };
     const own = grid._w ? killText(grid._w, best, best.x, best.y, grid.tickNow ?? 0) : '';
     return `<strong>Búho</strong>${best.s === 'eat' && best.ate ? `comiéndose ${ATE[best.ate] ?? 'lo que cazó'}` : doing}${best.fed ? ` · cazó ${best.fed} esta noche` : ''}${own ? ` · ${own}` : ''}${best.floater ? ' · joven sin territorio: de noche prueba árboles libres y se queda donde oiga ratones y no le conteste otro búho' : ''}${(best.lean ?? 0) >= 2 ? ' · hace días que pasa hambre: caza más lejos de su árbol' : ''}${best.found?.[2] >= 2 ? ' · encontró ratones en otra parte' : ''} · De noche caza ratones, conejos, ranas y murciélagos: los oye en la oscuridad y baja sin hacer ruido. De día duerme en su árbol. No arma nido: usa uno viejo de otra ave`;
@@ -2025,7 +2032,7 @@ function infoText(grid, best) {
     return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; de día duermen colgados en la cueva`;
   }
   if (best.k === 'eagle') {
-    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
+    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando a la orilla lo que sacó del agua, para comerlo en tierra', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
     const own = grid._w ? killText(grid._w, best, best.x, best.y, grid.tickNow ?? 0, true) : '';
     return `<strong>Águila</strong>${best.s === 'dive' && best.prey?.own ? 'bajando a comer de nuevo de su presa' : doing}${best.fed ? ` · cazó ${best.fed} hoy` : ''}${own ? ` · ${own}` : ''} · Caza patos, conejos, ratones, serpientes y gallinas sueltas; anida en los cerros y las montañas`;
   }
@@ -2535,7 +2542,7 @@ function eaglePrey(grid, env, e) {
   }
   const weak = (e.vf ?? 1) < 0.3 || hungry && (e.flops ?? 0) >= 2; if (weak && best) bd *= 1.6;   // débil, o cansada de fallar, prefiere la carne que no se escapa aunque quede algo más lejos
   if ((weak || !best && hungry) && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (cuando falta caza es lo que más come)
-    if (w.get(q, 'Carcass').meat <= 3 || blockedFrom(e, q, env.tick) || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
+    if (w.get(q, 'Carcass').meat <= 3 || blockedFrom(e, q, env.tick) || !canReach(grid, w, 'eagle', q) || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
     const p = w.get(q, 'Position'), d = Math.hypot(p.x - e.x, p.y - e.y);
     if (d < bd) { bd = d; best = { q, id: 'carrion', x: p.x, y: p.y }; }
   }
@@ -2590,6 +2597,7 @@ function eagleStep(grid, rng, o, tick, env) {
   }
   if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'nest')) return;   // echada sobre los huevos
   if (bringStep(grid, o, perchOf(grid, o.home), fly3, fed, 0.14)) return;   // lleva la comida al nido
+  { const got = haulStep(grid, env.w, o, tick, fly3, 0.14); if (got === 'run') return; if (got) o.s = got === 'there' ? 'eat' : 'climb'; }   // lleva a la orilla lo que sacó del agua (bird-haul.js)
   if (tick % 100 === 17 && !o.young && !o.eggs && !hungriestChick(grid, o)) {   // días sin cazar casi nada: se muda a otro árbol, lejos (ai/moving.js)
     const taken = new Set(onesOf(grid, 'eagle').filter(c => c.k === 'eagle' && !c.gone && c !== o && c !== o.mate).map(c => c.home));
     newHomeFlight(grid, rng, o, tick, (x, y) => { const h = nearTree(grid, x, y); return taken.has(h) ? -1 : h; }, 48, 'aguilaSeMuda');
@@ -2604,10 +2612,15 @@ function eagleStep(grid, rng, o, tick, env) {
   if (!up && o.s !== 'home' && o.s !== 'eat' && o.s !== 'lift' && o.s !== 'drop') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); }
   if (mobbed(grid, o, tick) && (o.s === 'dive' || o.s === 'soar')) { o.s = 'climb'; o.prey = null; }   // las golondrinas la corren
   switch (o.s) {
-    case 'home': if (fly3(o, o.tx, o.ty, o.tz, 0.1)) o.s = 'nest'; return;
+    case 'home': if (flyOver(o, o.tx, o.ty, o.tz, 0.1, fly3)) o.s = 'nest'; return;
     case 'eat': {                                                        // come a picotazos, parada sobre la presa
       const c = o.meal != null ? env.w?.get(o.meal, 'Carcass') : null;
-      if (c && !mouthTo(o, meatAt(env.w, o.meal), 0.03)) return;
+      if (!o.dk && wetBelow(grid, o.x, o.y) || c && deepAt(grid, meatAt(env.w, o.meal).x, meatAt(env.w, o.meal).y)) {   // en el agua no se queda: a la orilla con lo que tiene
+        if (!c && toNest(grid, o, 'climb')) return;                      // es para los pichones: derecho a casa
+        if (!c || toFetch(grid, env.w, 'eagle', o.meal)) { if (c) { grabStart(o, o.meal); return; } if (carryAshore(grid, o)) return; }
+        if (!c || !canReach(grid, env.w, 'eagle', o.meal)) { o.meal = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // pesa demasiado
+      }
+      if (c && !mouthTo(o, meatAt(env.w, o.meal), 0.03, (x, y) => !deepAt(grid, x, y))) return;
       if (c && o.t % 10 === 0) biteC(o, c, 0.25);
       if (--o.t > 0 && (!c || ((o.vf ?? 1) < 0.98 && c.meat > 0.3))) return;
       if (c && c.meat > 1.5) claim(env.w, o.meal, o, o.e, 'eagle', tick);   // lo que no terminó: vuelve mañana
@@ -2655,7 +2668,7 @@ function eagleStep(grid, rng, o, tick, env) {
         const tid = p.id === 'fish' ? (p.c ? idOf(p.c) : 'carpa') : p.id === 'hatchling' ? 'turtle' : p.id === 'carrion' ? null : p.id;
         const mf = tid ? Math.max(0.15, mealFrac('eagle', tid, p.id === 'hatchling' ? 0.01 : p.c?.sz ?? 1)) : 0.6;   // un ratón no la llena como un conejo
         if (tid) ate(o, tid, true, mf);
-        o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60);
+        o.fed++; o.ate = p.id; o.s = 'eat'; o.t = 80 + Math.floor(rng() * 60); o.meal = null;
         { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.45) o.kidMeal = Math.min(0.8, mf * 1.4); else if (p.q == null) fed(o, mf); }   // la presa va al pichón con hambre (no alcanza para todos); la grande la come de a picotazos
         if (p.c) { die(p.c, 'águila'); burst(o.x, o.y, p.id === 'fish' ? 'splash' : 'feather'); }
         else if (p.id === 'fish') {                                    // un pez menos en el lago (o en el mar)
@@ -2680,7 +2693,7 @@ function eagleStep(grid, rng, o, tick, env) {
   if (--o.t > 0) return;
   const chicks = begging(grid, o); o.kidsHungry = chicks; o.t = eagleWait(o, rng, 300, 400);   // los aguiluchos piden comida: caza para ellos
   const own = myKill(env.w, o, tick);                                   // lo que dejó de su presa: vuelve a comer antes de cazar otra
-  if (own && ((o.vf ?? 1) < 0.85 || chicks) && Math.hypot(own.x - o.x, own.y - o.y) < 60) { o.s = 'dive'; o.prey = { q: own.e, id: 'carrion', x: own.x, y: own.y, own: true }; o.tx = own.x; o.ty = own.y; return; }
+  if (own && ((o.vf ?? 1) < 0.85 || chicks) && canReach(grid, env.w, 'eagle', own.e) && Math.hypot(own.x - o.x, own.y - o.y) < 60) { o.s = 'dive'; o.prey = { q: own.e, id: 'carrion', x: own.x, y: own.y, own: true }; o.tx = own.x; o.ty = own.y; return; }
   if (o.fed >= 2 && (o.vf ?? 1) > 0.5 && !chicks) return;                                   // dos presas por día le alcanzan
   const p = eaglePrey(grid, env, o);
   const want = decide(o, tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: p ? 1 : 0, huntBelow: 0.85, extra: chicks && p ? { Hunt: 1.3 } : {} });
