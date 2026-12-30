@@ -280,6 +280,10 @@ V.octopus = {   // no tiene voz: se oyen el chorro de agua, un burbujeo y las ve
   call: (I, r) => series(3 + Math.floor(r() * 3), () => r.in(0.05, 0.16), () => [tone({ dur: 0.05, f0: [[0, r.in(260, 420)], [0.05, r.in(620, 900)]], amp: env(0.05, 0.004, 0.03), harm: [1, 0.2] }, r)]),
   alarm: (I, r) => hiss({ dur: 0.45, amp: spread(0.45, [0, 1, 0.5, 0.2, 0]), bands: [[520, 1.2, 1], [1300, 1.4, 0.6]] }, r),
 };
+V.kraken = {                                                                // debajo del agua, un rumor con burbujas gordas; al salir, un bramido ahogado
+  call: (I, r) => mix([[0, bubbles(r, 7, 130)], [0.1, growl(I, r, 30, 1.6, 0.5), 0.5]]), alarm: (I, r) => mix([[0, growl(I, r, 58, 0.9, 0.7, { roar: 0.5, open: 0.3 })], [0.15, bubbles(r, 6, 220), 0.7]]),
+  crow: (I, r) => mix([[0, growl(I, r, 38, 2.6, 0.7, { roar: 0.9, open: 0.6 })], [0, hiss({ dur: 2.4, amp: spread(2.4, [0, 1, 0.6, 0.4, 0]), bands: [[420, 0.7, 1], [1500, 0.9, 0.5]], brown: 0.5 }, r), 0.6], [1.1, bubbles(r, 12, 160), 0.6]]),
+};
 V.seaotter = { call: (I, r) => series(2, () => r.in(0.2, 0.4), () => [squeal(I, r, 1900, 0.32)]), alarm: (I, r) => squeal(I, r, 2500, 0.45), angry: V.otter.angry, baby: (I, r) => series(3, () => r.in(0.25, 0.5), () => [squeal(I, r, 3000, 0.4)]) };   // más grave y largo que el de la otra nutria; la cría sola llama con un grito agudo
 export function hasVoice(id, call) { return !!V[id]?.[call]; }
 // ¿Qué llamado hace de verdad esta especie cuando se le pide este?

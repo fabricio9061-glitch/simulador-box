@@ -15,10 +15,10 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=670';
-import { RANGE } from './bow.js?v=670';
-import { thud } from '../ai/coloso.js?v=670';
-import { scorch } from '../ai/atomo.js?v=670';
+import { rise } from './powers.js?v=671';
+import { RANGE } from './bow.js?v=671';
+import { thud } from '../ai/coloso.js?v=671';
+import { scorch } from '../ai/atomo.js?v=671';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };
@@ -161,6 +161,23 @@ function breath(ctx, f, foes, p, T) {
   if (!best) return false; const q = T.at(w, best); f.breath = { t: best, x: q.x, y: q.y, at: tick }; f.spot = null; return true;
 }
 
+// El Kraken: sale a flor de agua y estira los brazos. Aprieta a uno, lo trae, y con los que le sobran les pega a otros dos. En tierra se arrastra, pero los brazos llegan igual.
+const ARMS8 = { far: 3.4, every: 24 };
+function arms(ctx, f, foes, p, T) {
+  const { w, tick, rng, A } = ctx, c = f.c, M = c.kr; if (!M) return false;
+  if (f.held8 && !f.held8.dead && M.act) f.foe = f.held8; else if (!f.foe || f.foe.dead || tick >= f.think) T.choose(ctx, f, p, foes, new Map());   // al que tiene agarrado no lo suelta porque otro le pegue
+  const t = f.foe, q = t && T.at(w, t), d = q ? T.gap(p, q) - t.a * 0.7 : 1e9; f.spot = null; f.land = -1; if (T.free(f)) f.mode = 'idle';
+  if (!t) { M.act = f.held8 = null; c.s = 'swim'; return true; }
+  if (d > ARMS8.far + (M.act ? 0.8 : 0) || (t.c?.z ?? 0) > 2.4) { M.act = f.held8 = null; c.s = A.sea ? 'swim' : 'haul'; c.dp = Math.min(0.3, (c.dp ?? 0.3) + 0.01); f.wx = q.x - p.x; f.wy = q.y - p.y; f.dash = d < 8; return true; }
+  if (!M.act || M.act.id !== t.e) { M.act = { k: 'grab', id: t.e, hold: tick, next: tick + 12, t: 0 }; f.held8 = t; if (rng() < 0.15) floatText(p.x, p.y - 3, '¡BLUUUOOORG!'); }
+  const G = M.act; G.x = q.x; G.y = q.y; c.s = 'grab'; c.dp = Math.max(0.06, (c.dp ?? 0.3) - 0.03); c.face = q.x > p.x ? 1 : -1; f.wx = f.wy = 0;
+  if (t.max < f.max * 0.6 && d > 1.4 && tick > G.hold + 8) { t.kx += (p.x - q.x) / d * 0.012; t.ky += (p.y - q.y) / d * 0.012; }   // lo trae
+  if (tick < G.next) return true;
+  G.next = tick + Math.round(ARMS8.every * (0.85 + rng() * 0.3) * (1 + f.tired * 0.5)); c.hitAt = tick; f.tired = Math.min(1, f.tired + 0.01); f.busy = tick; burst(q.x, q.y + 0.3, A.sea ? 'splash' : 'dust', rng); T.strike(ctx, f, t, f.hit * (0.7 + 0.6 * rng()) * T.hide(f, t), 0.05); if (!t.dead) { later(t, tick + 9); if (t.c && T.free(t)) t.stun = Math.max(t.stun, tick + 5); }
+  let n = 0; for (const o of ctx.crowd.within(p, ARMS8.far + 1, f.side)) { if (n > 1) break; if (o === t || o.dead || (o.c?.z ?? 0) > 1.4 || T.gap(p, T.at(w, o)) - o.a > ARMS8.far) continue; n++; T.strike(ctx, f, o, f.hit * 0.55 * T.hide(f, o), 0.3); if (!o.dead && o.max < 400 && !A.sea) toss(ctx, f, o, 0.2, 0.12, T); }
+  return true;
+}
+
 const worn = k => (ctx, f, by, dmg) => dmg * k;                             // lo que frena la ropa de pelea de cada uno: los nuestros llevan casco y escudo
 const thick = (ctx, f, by, dmg) => (by.max > 600 ? dmg : dmg * 0.42);       // el cuero de un mutante
 const shell = k => (ctx, f, by, dmg, far) => { f.shut = ctx.tick + 14; return far || by.max > f.max * 5 ? dmg * Math.min(1, k * 1.8) : dmg * k; };   // a uno enorme el caparazón lo frena menos
@@ -175,6 +192,7 @@ export const KIN = {
   // ---- los mutantes ---- La vida la traen de SPECIES. Nunca se escapan.
   coloso: { hit: 145, guard: thick, every: 30, act: pound, steady: 0.05, tune(f) { f.bold = 1.8; }, on(ctx, f, t, dmg, T) { if (t.max < 400 && roll(ctx, 0.5)) toss(ctx, f, t, 0.26, 0.16, T); } },
   atomo: { hit: 130, guard: thick, every: 38, act: breath, steady: 0.05, tune(f) { f.bold = 1.8; } },
+  kraken: { hit: 120, a: 1.4, run: 0.02, ashore: 0.7, sea: 1, guard: thick, every: 24, act: arms, steady: 0.05, s: ['haul', 'grab'], tune(f) { f.bold = 1.8; }, win(ctx, f) { if (f.c.kr) f.c.kr.act = null; f.c.dp = 0.04; f.c.s = 'swim'; }, swim: { a: 1.4, run: 0.06, turn: 0.12, every: 24 } },
   // ---- criaturas ----
   mole: { life: 1.6, hit: 0.9, a: 0.13, run: 0.05, every: 9, act: burrow, s: ['walk', 'up'], nimble: 0.1 },   // muerde rapidísimo: come en un cuarto de segundo
   frog: { life: 1.5, hit: 0.4, a: 0.1, run: 0.06, every: 22, act: tongue, hop: [9, 0.22], s: ['walk', 'walk'], nimble: 0.2, swim: { a: 0.12, run: 0.06, turn: 0.3, every: 22 } },

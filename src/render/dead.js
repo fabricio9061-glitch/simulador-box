@@ -7,26 +7,26 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=670';
-import * as KIT from './rig-kit.js?v=670';
-import * as BODY from './body.js?v=670';
-import * as BEASTS from './beasts.js?v=670';
-import * as BIG from './bodies.js?v=670';
-import * as PRI from './primate.js?v=670';
+import { isSnake } from '../data/snake-kinds.js?v=671';
+import * as KIT from './rig-kit.js?v=671';
+import * as BODY from './body.js?v=671';
+import * as BEASTS from './beasts.js?v=671';
+import * as BIG from './bodies.js?v=671';
+import * as PRI from './primate.js?v=671';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=670';
-import * as AVI from './avian.js?v=670';
-import * as SHORE from './shore-bodies.js?v=670';
-import { critterRig } from './critter-rig.js?v=670';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=670';
-import { snakeDead } from './snake-body.js?v=670';
-import { flesh, limb, voval, tuft } from './flesh.js?v=670';
+import { paintFish } from './fish.js?v=671';
+import * as AVI from './avian.js?v=671';
+import * as SHORE from './shore-bodies.js?v=671';
+import { critterRig } from './critter-rig.js?v=671';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=671';
+import { snakeDead } from './snake-body.js?v=671';
+import { flesh, limb, voval, tuft } from './flesh.js?v=671';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 const { R, px, line, oval, bake, origin } = KIT, { mix, shade } = BODY;
 let W = 72, H = 34, GX = 36, GY = 34;                                      // el lienzo y dónde se apoya el cuerpo
-const room = (big, k = 1) => { [W, H, GX, GY] = big ? [150, 74, 75, 74] : k > 1.6 ? [92, 40, 46, 40].map(v => Math.ceil(v * k)) : [72, 34, 36, 34]; };   // ni el dragón ni los gigantes (world/mutagen.js) entran en el de los demás
+const room = (big, k = 1) => { [W, H, GX, GY] = big === 2 ? [260, 150, 130, 148] : big ? [150, 74, 75, 74] : k > 1.6 ? [92, 40, 46, 40].map(v => Math.ceil(v * k)) : [72, 34, 36, 34]; };   // ni el dragón ni los gigantes (world/mutagen.js) entran en el de los demás
 const MEAT = '#a03a30', MEATD = '#6e221e', BONE = '#e6dcc2', BONED = '#b8ab8c';
 
 const CACHE = new Map();
@@ -51,7 +51,7 @@ export function deadFrame(o) {
   let f = CACHE.get(key);
   if (f) return f;
   if (CACHE.size > 260) CACHE.clear();
-  room(o.k === 'dragon', SPECIES[o.species]?.mutant ? o.shrink : 1); const body = bodyFor(o, st, rot, bloody(car));
+  room(o.k === 'kraken' ? 2 : o.k === 'dragon', SPECIES[o.species]?.mutant ? o.shrink : 1); const body = bodyFor(o, st, rot, bloody(car));
   const img = bake({ pick: o.pick, t: 0 }, key, W, H, () => {
     const under = car.how === 'buried' && hid > 0.6;                       // bajo tierra
     if (!under) body.paint();
@@ -246,7 +246,7 @@ function fish(o, st, rot) {
 // ('back': la especie ya sabe dibujarse patas para arriba, como las tortugas.)
 // Los que tienen el cuerpo dibujado de otra manera (aves, tortuga, cangrejo, murciélago): el mismo cuerpo, patas para arriba
 // o tumbado de costado, sin su contorno (el borde se vuelve a pintar con todo junto).
-const POSE = { dragon: ['lay', 'sleep', 0], octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], lizard: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
+const POSE = { dragon: ['lay', 'sleep', 0], kraken: ['flat', 'dead', 0], octopus: ['flat', 'dead', 0], seaotter: ['back', 'sleep', 0], orca: ['flip', 'dead', 0], seal: ['flip', 'rest', 0], penguin: ['side', 'stand', 0], turtle: ['back', 'flip', 0], tortoise: ['back', 'flip', 0], scorpion: ['flip', 'home', 0], chameleon: ['flip', 'still', 0], lizard: ['flip', 'still', 0], hedgehog: ['flip', 'walk', 0], mole: ['flip', 'walk', 0], crab: ['flip', 'home', 0], heron: ['side', 'stand', 0], eagle: ['side', 'nest', 0], vulture: ['side', 'wait', 0], owl: ['side', 'perch', 0], parrot: ['side', 'perch', 0], toucan: ['side', 'perch', 0], sloth: ['flip', 'lost', 0], swallow: ['flip', 'roost', 0], bat: ['flip', 'fly', 0.5] };
 function flipped(id, o, st, rot, blood) {
   const [how, s, z] = POSE[id] ?? ['flip', 'walk', 0];
   const c = { k: id, s, x: 5, y: 5, z, ph: o.seed, face: 1, dead: true, sex: o.sex, young: !!o.young, vf: 1, sz: o.sz ?? 1, t: 0, sp: o.sp };

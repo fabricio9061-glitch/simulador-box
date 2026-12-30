@@ -7,12 +7,13 @@
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
-import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=670';
-import { revert, morphTick } from './mutagen.js?v=670';
-import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=670';
-import { sicken, plagued } from './plague.js?v=670';
-import { deadAt, revive } from './revive.js?v=670';
-import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=670';
+import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=671';
+import { revert, morphTick } from './mutagen.js?v=671';
+import { change } from './kraken.js?v=671';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=671';
+import { sicken, plagued } from './plague.js?v=671';
+import { deadAt, revive } from './revive.js?v=671';
+import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=671';
 
 export const ZOMBIES = 6;                                                  // su lugar en BANDS (arena.js)
 export const ORDERS = { go: 'Andá a un lugar', hit: 'Atacá a ese', brave: '¡Con todo, sin miedo!', hold: 'Quedate donde estás', run: 'Escapate', free: 'Hacé lo que quieras' };
@@ -50,11 +51,11 @@ export function morph(w, grid, f, tick) {
   const small = !!f.c, r = mutagen(w, grid, target(f), tick);
   if (r === 'enferma') { clear(f); f.tox = { at: tick, next: tick + 150, bad: ((f.luck * 5 + tick) % 89) / 89 < lethalNow(w, keyFor(f)) }; holder(w, f).tox.fit = f.stun = tick + 70; work(w, f); }
   if (r !== 'ok') return r;
-  if (small) { f.c = f.pt = null; f.how = null; }
+  if (small && !f.c.kr) { f.c = f.pt = null; f.how = null; }
   clear(f); f.morph = true; f.stun = 0; return r;
 }
 export function antidote(w, grid, f, tick, A, T) {
-  const b = holder(w, f), was = f.zed, t = cureTox(w, grid, target(f)), z = cureZ(w, grid, null, target(f), tick), m = f.c ? 'nada' : revert(w, grid, target(f), tick);
+  const b = holder(w, f), was = f.zed, t = cureTox(w, grid, target(f)), z = cureZ(w, grid, null, target(f), tick), m = f.c && !f.c.kr ? 'nada' : revert(w, grid, target(f), tick);
   if (was && z) {
     clear(f); f.zed = false; if (f.side === ZOMBIES) A.tally[ZOMBIES].all--; f.side = f.was; f.was = undefined; if (f.c) f.c.mad = undefined; f.stun = 0; work(w, f); T.fit(w, grid, f);
   }
@@ -65,7 +66,12 @@ export function antidote(w, grid, f, tick, A, T) {
 }
 // Creciendo o achicándose. true: este paso fue de eso.
 function changing(ctx, f) {
-  const { w, grid, tick, rng, T } = ctx, b = w.get(f.e, 'Brain');
+  const { w, grid, tick, rng, T } = ctx;
+  if (f.c?.kr) {                                                           // el pulpo: cambia sin dejar de ser del mar (kraken.js)
+    f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick; if (f.c.kr.morph) change({ w, grid, rng, c: f.c, tick }); if (f.c.kr?.morph) return true;
+    f.morph = false; f.kind = f.unit = f.c.k; T.fit(w, grid, f); f.next = tick + 10; return true;
+  }
+  const b = w.get(f.e, 'Brain');
   if (!b?.morph) { f.morph = false; work(w, f); T.fit(w, grid, f); return false; }
   if (b.job?.type !== 'Morph') { b.job = { type: 'Morph', t: 0 }; w.get(f.e, 'Mover').path = []; }
   COLOSO_JOBS.Morph.step(ctx, f.e, b.job); f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick;
@@ -142,7 +148,7 @@ export function fate(ctx, live) {
     if (!f.c && b.job?.type !== 'Arena' && !b.morph) work(w, f);           // volvió de la nave, o de un susto
     if (!f.c) { b.asleep = f.zed && tick < b.mad.rise; }
     if (inShip(w, f)) { ctx.A.hitAt = tick; clear(f); continue; }
-    if (f.morph || b.morph) { f.busyMorph = changing(ctx, f); continue; } f.busyMorph = false;
+    if (f.morph || b.morph || b.kr?.morph) { f.busyMorph = changing(ctx, f); continue; } f.busyMorph = false;
     if (b.zv && !f.zed && tick >= b.zv.end) rise(ctx, f);
     if (f.zed) b.mad.foe = f.foe && !f.foe.dead ? f.foe.e : null;
     if (f.ill && (tick + f.luck) % 20 === 0 && fever(ctx, f, live)) lost = true;

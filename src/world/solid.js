@@ -5,7 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=670';
+import { civicOf, isCivic } from '../data/race-town.js?v=671';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -16,7 +16,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=670';
+import { burntStage } from './cactus-fire.js?v=671';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -203,7 +203,7 @@ export function spotBeside(grid, x, y, ox, oy) {
 }
 
 // ---- las criaturas chicas (patos, ranas, monos, jaguares...): cada una camina con su propio código; esto corrige su paso ----
-const R = { polar: 0.28, seal: 0.2, seaotter: 0.15, octopus: 0.08, urchin: 0.05, clam: 0.04, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, chameleon: 0.07, lizard: 0.05, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
+const R = { polar: 0.28, seal: 0.2, seaotter: 0.15, kraken: 1, octopus: 0.08, urchin: 0.05, clam: 0.04, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, chameleon: 0.07, lizard: 0.05, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
 const CLIMBS = new Set(['monkey', 'sloth', 'parrot', 'toucan', 'jaguar', 'owl', 'swallow']);
 // En un nido del suelo entra el dueño, y también el que va justo ahí. Al que está quieto no se lo corre.
 export const nestOk = (s, id, still, gx, gy) => !!s.soft && (still || s.soft.includes(id) || (gx != null && Math.hypot(gx - s.x, (gy - s.y) * 1.5) < 0.8));
