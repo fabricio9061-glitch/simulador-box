@@ -12,18 +12,18 @@ import { FISH_ID } from '../data/foodweb.js';
 import { onesOf } from '../world/kinds.js';
 import { die } from '../world/critter-mind.js';
 import { allVillages } from '../world/kingdoms.js';
-import { rackOf, hungOn } from '../world/drying.js?v=655';
-import { sights, heardIt } from '../world/bigfoot-sight.js?v=655';
+import { rackOf, hungOn } from '../world/drying.js?v=656';
+import { sights, heardIt } from '../world/bigfoot-sight.js?v=656';
 import { onRock } from '../world/ground.js';
 import { isleTile } from '../world/ice-isle.js';
-import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=655';
+import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=656';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { mealFrac, ate } from './diet.js';
 import { closeIn, treeFood, bushFood, FEET } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { fishingSpot, catchable } from './small-fare.js';
 import { alertAnimals, dangerAt, mindOf, remember, tickNow } from './mind.js';
-import { coverFrom } from './cover.js?v=655';
+import { coverFrom } from './cover.js?v=656';
 import { tileOf } from './senses.js';
 
 export const isBigfoot = (w, e) => w.get(e, 'Species')?.id === 'bigfoot';
@@ -310,5 +310,5 @@ export function bigfootThought(w, e) {
 }
 export function bigfootText(w, e) {
   if (!isBigfoot(w, e)) return null; const n = [...w.query('Person', 'Brain')].filter(o => w.get(o, 'Brain').bigfoot?.n).length, k = all(w).length;
-  return `Vive solo${k > 1 ? ', aunque sabe que hay otro' : ''}. De día se esconde en lo más cerrado del monte y sale de noche. ${n ? `Lo ${n === 1 ? 'vio una persona' : `vieron ${n} personas`}.` : 'Todavía nadie lo vio.'}`;
+  return `Vive en soledad${k > 1 ? ', aunque sabe que hay otro' : ''}. De día se esconde en lo más cerrado del monte y sale de noche. ${n ? `Lo ${n === 1 ? 'vio una persona' : `vieron ${n} personas`}.` : 'Todavía nadie lo vio.'}`;
 }

@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=655';
-import { humanFrame } from '../render/rig-human.js?v=655';
-import { portrait } from '../render/portrait.js?v=655';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=655';
-import { boatArt } from '../render/yard.js?v=655';
+import { beastFrame } from '../render/beasts.js?v=656';
+import { humanFrame } from '../render/rig-human.js?v=656';
+import { portrait } from '../render/portrait.js?v=656';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=656';
+import { boatArt } from '../render/yard.js?v=656';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=655';
+import { potsFrame } from '../render/pots.js?v=656';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=655';
-import { iconCanvas } from './icons.js?v=655';
-import { tombFrame } from '../render/tombs.js?v=655';
-import { mineCanvas } from '../render/mine.js?v=655';
-import { ruinFrame } from '../render/ruins.js?v=655';
-import { lifeCanvas } from './icons-life.js?v=655';
-import { landCanvas } from './icons-land.js?v=655';
-import { townCanvas } from './icons-town.js?v=655';
+import { shipPic, wreckPic } from '../render/mothership.js?v=656';
+import { iconCanvas } from './icons.js?v=656';
+import { tombFrame } from '../render/tombs.js?v=656';
+import { mineCanvas } from '../render/mine.js?v=656';
+import { ruinFrame } from '../render/ruins.js?v=656';
+import { lifeCanvas } from './icons-life.js?v=656';
+import { landCanvas } from './icons-land.js?v=656';
+import { townCanvas } from './icons-town.js?v=656';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
