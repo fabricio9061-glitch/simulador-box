@@ -3,9 +3,9 @@
 // Mutágeno: las esquirlas del lomo, de la nuca a la cola, que se encienden de atrás para adelante cuando junta el aliento (B.glow, de 0 a 1), los
 // cuernitos de la frente y la quijada pesada. Dibujo propio: ni parado en dos patas ni placas de hoja, nada de Godzilla.
 // Las medidas son las de un animal común y se agrandan con el tamaño (SPECIES.scale). Los píxeles miden lo mismo que en todos los demás.
-import { R, px, tri } from './rig-kit.js?v=657';
-import { flesh, limb, voval } from './flesh.js?v=657';
-import { mix, shade, rot } from './body.js?v=657';
+import { R, px, tri } from './rig-kit.js?v=658';
+import { flesh, limb, voval } from './flesh.js?v=658';
+import { mix, shade, rot } from './body.js?v=658';
 
 const TAIL = { rest: [2.75, 2.8, 2.88, 2.95, 3.02, 3.1, 3.16, 3.2, 3.24], run: [3.0, 3.05, 3.1, 3.14, 3.14, 3.14, 3.1, 3.05, 3.0], up: [3.3, 3.32, 3.28, 3.2, 3.1, 3.0, 2.95, 2.9, 2.9], lie: [2.85, 2.95, 3.05, 3.14, 3.2, 3.3, 3.4, 3.5, 3.6] };
 const K = P => (P.k ?? 1) ** 2;

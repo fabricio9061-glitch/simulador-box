@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=657';
-import * as KIT from './rig-kit.js?v=657';
-import * as BODY from './body.js?v=657';
-import * as BEASTS from './beasts.js?v=657';
-import * as BIG from './bodies.js?v=657';
-import * as PRI from './primate.js?v=657';
+import { isSnake } from '../data/snake-kinds.js?v=658';
+import * as KIT from './rig-kit.js?v=658';
+import * as BODY from './body.js?v=658';
+import * as BEASTS from './beasts.js?v=658';
+import * as BIG from './bodies.js?v=658';
+import * as PRI from './primate.js?v=658';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=657';
-import * as AVI from './avian.js?v=657';
-import * as SHORE from './shore-bodies.js?v=657';
-import { critterRig } from './critter-rig.js?v=657';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=657';
-import { snakeDead } from './snake-body.js?v=657';
-import { flesh, limb, voval, tuft } from './flesh.js?v=657';
+import { paintFish } from './fish.js?v=658';
+import * as AVI from './avian.js?v=658';
+import * as SHORE from './shore-bodies.js?v=658';
+import { critterRig } from './critter-rig.js?v=658';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=658';
+import { snakeDead } from './snake-body.js?v=658';
+import { flesh, limb, voval, tuft } from './flesh.js?v=658';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -37,6 +37,8 @@ export function stageOf(car) {
   const f = car.meat / Math.max(0.01, car.m0 ?? car.meat);
   return f > 0.93 ? 0 : f > 0.68 ? 1 : f > 0.38 ? 2 : f > 0.14 ? 3 : 4;
 }
+const BURNT = new Set(['lava', 'fuego', 'rayo', 'explosión', 'meteorito']), burntOf = car => BURNT.has(car.cause);
+const giant = o => !!SPECIES[o.species ?? o.k]?.mutant;                   // los del Mutágeno (world/mutagen.js) tienen su propio cuerpo tirado, y quemado también
 const rotOf = (car, tick) => { const d = (car.rotAt - tick) / TICKS_PER_DAY; return d < 0.6 ? 2 : d < 1.4 ? 1 : 0; };
 const CALM = new Set(['explosión', 'meteorito', 'terremoto', 'ola', 'radiación', 'peste', 'zombie', 'vejez', 'edad', 'hambre', 'sed', 'frío', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'rayo', 'caída', 'fiebre', 'infección', 'sarna', 'tristeza']);
 export const bloody = car => !CALM.has(car.cause) || stageOf(car) > 0;
@@ -45,7 +47,7 @@ export const bloody = car => !CALM.has(car.cause) || stageOf(car) > 0;
 // Devuelve { img, ax, ay }: el punto de apoyo en el lienzo (como critter-rig.js).
 export function deadFrame(o) {
   const car = o.car, st = stageOf(car), rot = rotOf(car, o.tick ?? 0), hid = car.how === 'water' ? 0 : Math.round((car.hid ?? 0) * 6) / 6;
-  const key = [o.species ?? o.k, o.color, o.sex, o.young ? 1 : 0, o.shrink ?? 1, o.sp ?? 0, Math.round((o.sz ?? 1) * 4), Math.floor(o.seed * 997), st, rot, hid, hid ? car.how : '', bloody(car) ? 1 : 0, o.pick ? 1 : 0].join('|');
+  const key = [o.species ?? o.k, o.color, o.sex, o.young ? 1 : 0, o.shrink ?? 1, o.sp ?? 0, Math.round((o.sz ?? 1) * 4), Math.floor(o.seed * 997), st, rot, hid, hid ? car.how : '', bloody(car) ? 1 : 0, o.pick ? 1 : 0, giant(o) && burntOf(car) ? 1 : 0].join('|');
   let f = CACHE.get(key);
   if (f) return f;
   if (CACHE.size > 260) CACHE.clear();
@@ -72,6 +74,7 @@ function bodyFor(o, st, rot, blood) {
   if (isSnake(id)) return snake(id, o, st, rot, blood);
   if (id === 'pfish') return fish(o, st, rot);
   const D = BEASTS.deadDef?.(id, o) ?? critDef(id, o);
+  if (D && giant(o)) return fallen(D, o, st, rot, blood);
   return D ? lying(D, o, st, rot, blood) : flipped(id, o, st, rot, blood);
 }
 function critDef(id, o) {
@@ -122,6 +125,49 @@ function lying(P0, o, st, rot, blood) {
     origin(0, 0);
   } };
 }
+// Un gigante no queda patas para arriba: se desploma de panza, con la quijada en el suelo, un brazo por delante y las patas de atrás estiradas.
+// Conserva lo que lo distingue (las placas, las esquirlas, la melena). Quemado se pinta con su propio negro, para que no quede hecho una mancha.
+const COAL = { base: '#2b2125', bone: '#6d6058', hold: new Set(['shard', 'shardHi', 'shardTip', 'bone', 'boneLow', 'horn', 'tooth']) };
+function fallen(P0, o, st, rot, blood) {
+  const burnt = burntOf(o.car), rnd = lcg(o.seed + 5), col = fade(P0.col, rot), k = (P0.k ?? 1) ** 2, r = P0.r.map(v => v * 0.92), rm = Math.max(...r), hx = P0.hipX, sx = P0.shX;
+  if (burnt) for (const [n, c] of Object.entries(col)) if (typeof c === 'string' && c[0] === '#') col[n] = COAL.hold.has(n) ? mix(c, COAL.bone, 0.62) : mix(c, COAL.base, 0.76);
+  const P = { ...P0, col, r, bk: [0, 0, 0, 0], legs: [], spots: burnt ? null : P0.spots, pose: { ...P0.pose, flee: { h: 1, f: 1, head: [0, 0] } } };
+  const B = { mode: 'flee', breathe: 0, gape: 0.42, shut: true, flap: 0, glow: 0, legs: [], ph: 0, ha: 0.1 }, at = u => hx + (sx - hx) * u;
+  B.spine = [0, 0.36, 0.7, 1].map((u, i) => [at(u), -r[i] * 0.96]);
+  const reach = Math.max(Math.hypot(P.neck[0], P.neck[1]) * 0.9, r[3] * 0.5) + P.headR * 0.62;
+  B.head = [sx + reach, -P.headR * 0.62]; B.nb = [sx + reach * 0.45, -Math.max(P.neckR * 0.8, r[3] * 0.62)];
+  const T = P.tail; B.tail = [{ x: hx + T.root[0] * 0.9, y: -r[0] * 0.85 }];
+  for (let i = 1; i <= T.n; i++) { const q = B.tail[i - 1], w = (T.w[Math.min(i, T.w.length - 1)] ?? 2) / 2; B.tail.push({ x: q.x - T.len * 0.96, y: Math.min(-w, q.y + T.len * 0.42) }); }
+  // un brazo o una pata, blando: [de dónde sale, el codo, la mano]
+  const part = (pts, near, L) => { const c = near ? col.limb ?? col.base : col.far, d = near ? col.limb2 ?? c : col.farSock ?? col.far, w = (L.w ?? 4) * 0.5, m = (L.m ?? 12) * 0.36, e = (L.w2 ?? 5) * 0.52, fur = P.fur;
+    flesh([[...pts[0], m], [...pts[1], w * 1.15]], { base: c }, { fur, seam: near }); flesh([[...pts[1], w * 1.12], [...pts[2], w * 0.95]], { base: d }, { fur, seam: near }); voval(pts[2][0] + pts[3] * e * 0.6, pts[2][1], e * 1.15, e * 0.78, { base: near ? col.paw ?? d : col.farPaw ?? d }, { seam: near }); };
+  const F = P0.legs.filter(L => L.front), H = P0.legs.filter(L => !L.front), of = (A, near) => A.find(L => !!L.near === near) ?? A[0], q = rnd() * 0.8 * k;
+  const far = () => { part([[sx, -r[3] * 0.8], [sx + 5 * k, -2.6 * k], [B.head[0] + 5.5 * k + q, -1.5 * k], 1], false, of(F, false)); part([[hx, -r[0] * 0.8], [hx - 4.6 * k, -2.8 * k], [hx - 9.4 * k - q, -1.8 * k], -1], false, of(H, false)); };
+  const near = () => { part([[sx - 0.4 * k, -r[3] * 0.72], [sx - 5 * k, -2.5 * k], [sx - 9.6 * k + q, -1.3 * k], -1], true, of(F, true)); part([[hx + 0.4 * k, -r[0] * 0.62], [hx - 3.4 * k, -2.3 * k], [hx - 7.6 * k + q, -1.2 * k], -1], true, of(H, true)); };
+  const y0 = -rm * 0.96, wide = sx - hx + rm * 2;
+  return { w: wide, h: rm * 2, paint: () => {
+    origin(GX, GY); far(); origin(0, 0);
+    BODY.paintBody(B, P, GX, GY, { under: () => P0.under?.(B, P), over: () => { P0.over?.(B, P); if (burnt) seared(B, P, k, rnd); gash(B, P, st, blood && !burnt, k, rnd); wounds(B, P, st, false, y0, rm, hx, sx); near(); } });
+    origin(0, 0);
+  } };
+}
+// Por dónde se le abrió el cuero al quemarse: grietas con la carne viva adentro.
+function seared(B, P, k, rnd) {
+  for (let i = 0; i < 6; i++) {
+    const u = rnd() * 2.7, j = Math.floor(u), f = u - j, a = B.spine[j], b = B.spine[j + 1], r = P.r[j]; let x = a[0] + (b[0] - a[0]) * f, y = a[1] + (rnd() - 0.65) * r;
+    for (let n = 0; n < 3; n++) { const X = x + (rnd() - 0.3) * 2.4 * k, Y = y + (0.3 + rnd()) * 1.1 * k; line(x, y - 1, X, Y - 1, '#120c0f', Math.max(2, Math.round(k * 0.8))); line(x, y, X, Y, n % 2 ? '#8e3322' : '#b8492a', Math.max(1, Math.round(k * 0.4))); x = X; y = Y; }
+  }
+}
+// Las heridas del que cayó peleando: tajos en el costado, del tamaño del gigante, con la sangre que corrió.
+function gash(B, P, st, blood, k, rnd) {
+  if (!blood || st > 1) return;
+  for (const [u, v, l] of [[2.45, -0.35, 1.7], [1.5, -0.1, 1.3], [0.5, -0.4, 1.1]]) {
+    const j = Math.floor(u), f = u - j, a = B.spine[j], b = B.spine[j + 1], x = a[0] + (b[0] - a[0]) * f + (rnd() - 0.5) * k, y = a[1] + v * P.r[j];
+    flesh([[x - l * k * 0.5, y - l * k * 0.7, 0.3 * k], [x, y, 0.8 * k], [x + l * k * 0.4, y + l * k * 0.7, 0.3 * k]], { base: MEATD }, { plain: true });
+    flesh([[x - l * k * 0.2, y - l * k * 0.3, 0.2 * k], [x + l * k * 0.15, y + l * k * 0.3, 0.42 * k]], { base: '#c03c32' }, { plain: true });
+    limb(x + 0.2 * k, y + l * k * 0.6, x + 0.3 * k, y + (1.6 + rnd() * 1.6) * k, 0.5 * k, 0.3 * k, MEATD);
+  }
+}
 // Lo que le comieron: la mordida en el cuello, la panza abierta, las costillas a la vista.
 function wounds(B, P, st, blood, y0, rm, hx, sx) {
   const big = rm > 2.6, xm = (hx + sx) / 2;
@@ -143,7 +189,8 @@ function wounds(B, P, st, blood, y0, rm, hx, sx) {
       if (!big) { px(x, Math.round(cy), BONE); if (st >= 3) px(x, Math.round(cy - 1), BONED); continue; }
       line(x, cy - h * 0.85, x + 0.9, cy - h * 0.1, BONE, wide); line(x + 0.9, cy - h * 0.1, x + 0.2, cy + h * (st >= 3 ? 0.75 : 0.35), BONED, wide);
     }
-    if (st >= 3 && big) for (let x = Math.ceil(xm - rx + 1); x < xm + rx - 1; x++) px(x, Math.round(cy - ry * 0.85), x % 3 ? BONED : BONE);
+    if (st >= 3 && P.giant) for (let i = 0; i < n; i++) { const x = xm - (n - 1) * step / 2 + i * step, u = (x - xm) / rx; if (Math.abs(u) < 0.86) voval(x + wide * 0.5, cy - ry * Math.sqrt(1 - u * u) * 0.86, step * 0.46, wide * 0.8, i % 2 ? BONED : BONE); }   // las vértebras, una por costilla
+    else if (st >= 3 && big) for (let x = Math.ceil(xm - rx + 1); x < xm + rx - 1; x++) px(x, Math.round(cy - ry * 0.85), x % 3 ? BONED : BONE);
   }
   if (st >= 4) {                                                          // casi solo huesos: las ancas también
     if (P.giant) voval(hx - rm * 0.25, y0 + rm * 0.35, rm * 0.34, rm * 0.24, BONED); else oval(hx, y0 + rm * 0.2, rm * 0.5, rm * 0.4, BONED); R(Math.round(hx - 1), Math.round(y0 - 0.2), 2, 1, BONE);
@@ -283,7 +330,7 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
     if (bloody(car) && !(car.hid > 0.3) && o.species !== 'human') { ctx.fillStyle = 'rgba(112,28,24,0.5)'; pxOval(ctx, x + face * f.w * 0.16 * S, y - 0.2 * S, f.w * 0.26 * S, 1.6 * S, S); }
   }
   // Quemado: carbonizado; si todavía arde, con llamas.
-  const tick = o.tick ?? 0, lit = !wet && car.aflame > tick, seed = Math.floor(o.seed * 97), img = ['lava', 'fuego', 'rayo', 'explosión', 'meteorito'].includes(car.cause) ? charred(f.img, 1, o.seed) : f.img;
+  const tick = o.tick ?? 0, lit = !wet && car.aflame > tick, seed = Math.floor(o.seed * 97), img = burntOf(car) && !giant(o) ? charred(f.img, 1, o.seed) : f.img;
   if (lit) { flamesBehind(ctx, x, y, f.w, f.h, S, timeMs, seed); if (o.at) burnSmoke(car, o.at.x, o.at.y, f.w / 16, timeMs); }
   const w = f.img.width, h = f.ay + 2 - cut, sink = car.how === 'water' && car.hid ? 0.55 : 1;
   ctx.save();

@@ -10,11 +10,11 @@
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=657';
+import { hueShade } from './pixel-light.js?v=658';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
-import { stumpArt } from './stumps.js?v=657';
+import { stumpArt } from './stumps.js?v=658';
 
 const PICK = '#f2c94c';
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });   // 'rrggbb' a píxel de 32 bits
@@ -614,6 +614,8 @@ function brokenCactus(v, dry) {
 }
 // Lo que queda de un árbol cortado o quebrado: cada especie con su corteza y su corte (stumps.js).
 export const stumpFrame = (shape = 'oak', snow = false, pick = false, v = 0) => frame(`K|${shape}|${snow}|${v}`, pick, () => (shape === 'saguaro' ? brokenCactus(v & 1, v > 1) : stumpArt({ pic, spill, DIRT, bark: STUMP_BARK[shape] ?? barkOf(shape), SNOW }, shape, snow)));
+// El tocón va con el punto fino: así el corte mide lo mismo que el tronco del árbol y los anillos se siguen leyendo. Los dos de tronco gordo, un poco más.
+export const stumpSize = shape => (shape === 'saguaro' ? 1 : shape === 'baobab' ? 0.72 : shape === 'ceiba' ? 0.66 : 0.5);
 // Árbol quemado en pie: ramas partidas y carbonizadas sobre su ceniza. hot: brasas en las grietas.
 const EMBER = P('a8401a f08a30 ffd070');
 export const snagFrame = (conifer, v = 0, hot = false, pick = false) => frame(`Q|${conifer ? 1 : 0}|${v}|${hot ? 1 : 0}`, pick, () => {
