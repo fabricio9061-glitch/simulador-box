@@ -1,6 +1,6 @@
 // Las vasijas del pueblo, paradas contra el almacén o el campamento: las cocidas, coloradas y con su tapa; las crudas, más oscuras, secándose
 // en fila; y la pila de ladrillos. Se ven de verdad las que hay (world/pottery.js), hasta las que entran.
-import { Art, M, made } from './build-kit.js?v=683';
+import { Art, M, made } from './build-kit.js?v=684';
 
 // Cada número es un tono (0 oscuro a 5 claro); '-', la guarda pintada; 'x', el hueco de la boca.
 const BIG = ['.45443.', '.4xxx2.', '..432..', '.44332.', '4543321', '4--3--1', '4443321', '.43321.', '..321..'];
