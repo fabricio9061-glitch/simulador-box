@@ -13,7 +13,7 @@
 import { limb as taper } from './flesh.js?v=720';
 import { hueShadeHex } from './pixel-light.js?v=720';
 import { half } from './plants.js?v=720';
-import { R, line, hugs, foreground, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=720';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=720';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
 import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=720';
@@ -597,7 +597,7 @@ function sideView(P, B, st, o, q) {
   if (o.shield && !up && !o.load) shieldEdge(shX - 4, shY + 5, -1, o.shield);
   if (o.bow && act !== 'bow' && !o.load && o.arms !== 'crossbow') bowBack(shX - 3, shY + 3);         // el arco, a la espalda
   if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, true);
-  if (zp) { armTo(P, B, shX, shY + 1, shX + zp.far[0], shY + zp.far[1], -1); if (!zp.living) claws(P, o, shX + zp.far[0], shY + zp.far[1], zp.claw, 1); }
+  if (zp) { background(() => armTo(P, B, shX, shY + 1, shX + zp.far[0], shY + zp.far[1], -1)); if (!zp.living) claws(P, o, shX + zp.far[0], shY + zp.far[1], zp.claw, 1); }
   else if (sat) { if (sat.how === 'sit') armTo(P, B, shX, shY + 1, shX + (sat.rod ? 5 : 3), shY + (sat.rod ? 5 : 6), -1); else { q.s.grip = { ...gripAt(sat, shX, shY), skin: [P.skin[3], P.skin[4]], pick: o.pick }; armTo(P, B, shX, shY + 1, ...q.s.grip.top, -1); } }
   else if (o.tied) armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1);
   else if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
