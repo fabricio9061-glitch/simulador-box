@@ -1,7 +1,7 @@
-// Prueba la Divinidad en el simulador de peleas: node herramientas/pelea-divina.mjs [carpeta de las capturas] [poder,poder] [antes|durante|despues]
+// Prueba la Divinidad en el simulador de peleas: node herramientas/pelea-divina.mjs [carpeta de las capturas] [poder,poder o todos] [antes|durante|despues]
 // Toca de verdad cada botón de Divinidad antes de que empiece la pelea, en el medio y cuando ya terminó, y cuenta qué cambió.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), salida = process.argv[2] ?? '/tmp/pelea-divina', solo = process.argv[3]?.split(','), { chromium } = createRequire(import.meta.url)('playwright');
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), salida = process.argv[2] ?? '/tmp/pelea-divina', solo = !process.argv[3] || process.argv[3] === 'todos' ? null : process.argv[3].split(','), { chromium } = createRequire(import.meta.url)('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'text/plain' }); r.end(d); } catch { r.writeHead(404); r.end(); } });
 await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { recursive: true });

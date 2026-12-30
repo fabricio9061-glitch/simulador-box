@@ -78,6 +78,7 @@ export function kinBack(w, grid, root, e) {
     const room = x => x != null && w.get(x, 'Structure')?.owners && w.get(x, 'Structure').owners.length < (w.get(x, 'Structure').beds ?? 0) + 2;
     const theirs = f?.partner != null ? w.get(f.partner, 'Home')?.hut : null;
     h.hut = [theirs, h.hut].find(room) ?? null; if (h.hut != null) { const O = w.get(h.hut, 'Structure').owners; if (!O.includes(e)) O.push(e); }
+    if (h.storage != null && !w.has(h.storage, 'Structure')) { h.storage = null; (grid.astray ??= []).push(e); }   // su pueblo se quedó sin nadie y ya no está: main.js (resettle) le busca otro
   }
   if (L && (root ? villageById(root, h?.village ?? 0) : null)?.leader !== e) w.remove(e, 'Leader');   // ya manda otro
   for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.loss) { b.loss = b.loss.filter(x => x.e !== e); if (!b.loss.length) b.loss = undefined; } }   // el que no se había enterado no se entera nunca
