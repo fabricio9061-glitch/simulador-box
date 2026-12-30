@@ -42,7 +42,7 @@ const RARE = (
   'shifts shut shy side since sing sipped sire sireMi sireSnap sit skip slack slim slow smellFear snap snfAt sniff drying soak sparAt spin spots spout spun srch ' +
   'st stingT stung suitAt suitors sun swim swimSaid t2 tag toBear toKill toMeal toPad toSong toWave toWet told tone tone0 toneAt tool top tree trek ' +
   'trick trickAt tries tripAt tripTo trips trk troop under until up2 upAt used usedAt usedU ut ux uy visits voice vx vy wantAt wantDp wary was waveAt ' +
-  'con moms easyK easyU dirx dirz hold grudge flameAt flameNext roarAt aim mark irked pain goal ' +
+  'tox warp con moms easyK easyU dirx dirz hold grudge flameAt flameNext roarAt aim mark irked pain goal ' +
   'waves way wed wetAt wins with won wooAt wooed wpAt wpT wpx wpy wrap x0 y0 zig z').trim().split(' ');
 for (const f of RARE) Object.defineProperty(Being.prototype, f, { get() { return this._x?.[f]; }, set(v) { if (this._x) this._x[f] = v; else if (v !== undefined) this._x = { [f]: v }; }, configurable: true });
 Object.defineProperty(Being.prototype, 'gen', { get() { return this.fam?.[2]; }, set() {}, configurable: true });   // la generación sale de su familia (critter-mind.js)
@@ -59,7 +59,7 @@ class Brain {
   rutWins; digest; quit; convAt; denPlan; osera; denYear; heatX; sw; wetAt; antAt; heardOut; hole; passed; howlAt; howled; spotted; gaveUp; denSkip;
   caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
-  reborn; washed; whims; peri; ufo;
+  reborn; washed; whims; peri; ufo; tox; warp;
   zv; zimm; zbit; sawZ;
   expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused; notes; star; sawStar; sawRaces; works; owed; lastSong; sungAt;
 }

@@ -31,6 +31,7 @@ import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
 import { frenzyStep } from './frenzy.js';
+import { fitStep } from './reject.js';
 import { heedStep } from './heed-small.js?v=663';
 import { arrivedAt } from './whisper.js?v=663';
 import { calmOf, FED } from './mad.js';
@@ -81,7 +82,7 @@ export function orcaTick(w, grid, rng, list, tick, env) {
   if (!all.length) { env.cs.wash = null; return; }
   const pods = new Map(); for (const c of all) { if (!pods.has(c.pod)) pods.set(c.pod, []); pods.get(c.pod).push(c); }
   if (env.cs.wash) washTick(grid, rng, tick, env);
-  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { if (o.mad && frenzyStep(w, grid, rng, o, tick)) { breathe(o, lead, tick); continue; } if (o.whisp && heedStep(grid, rng, o, tick, (q, t) => arrivedAt(w, { c: q }, t, true))) { breathe(o, lead, tick); continue; } laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
+  for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { if (o.tox && fitStep(o, tick)) { breathe(o, lead, tick); continue; } if (o.mad && frenzyStep(w, grid, rng, o, tick)) { breathe(o, lead, tick); continue; } if (o.whisp && heedStep(grid, rng, o, tick, (q, t) => arrivedAt(w, { c: q }, t, true))) { breathe(o, lead, tick); continue; } laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
   apart(grid, all);
 }
 // Nadan cerca, pero nunca una encima de la otra: la que quedó pegada se corre de costado, de a poco. (La cría sí va pegada a su madre.)

@@ -1,6 +1,8 @@
 // Los que nadan bajo el agua, vistos desde arriba: peces, tiburón, tortuga marina y ballena. Se ve el lomo, las aletas abiertas a los costados y la
 // cola que ondula, y el cuerpo entero gira hacia donde nada. Cómo nada cada uno: spine().
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
+import { throes } from '../world/tox.js';
+import { tickNow } from '../ai/mind.js';
 import { illLook } from '../world/mad.js';
 import { holdPose, posed } from './pose.js?v=663';
 import { put, bake, origin, clamp } from './rig-kit.js?v=663';
@@ -58,9 +60,10 @@ function spine(c, x, y, ms, U, L, n, fast, { turn = fast ? 9 : 3.6, wave = 1, be
     s.e += (clamp((fast ? 0.7 : base) + b * 0.4 + push * 0.5, 0, 1) * weak - s.e) * Math.min(1, dt * 6);
     s.f += dt * TAU * Math.min(5, 0.35 + b * 1.2 + s.e * 0.9 + (fast ? 1.6 : 0)) * weak;
   }
+  const fit = c.tox ? throes(c, tickNow()) : 0;                            // se retuerce: su cuerpo rechaza el Mutágeno (world/reject.js)
   const P = [[0, 0]], seg = L / (n - 1), T = trail ? follow(s, x, y, n, seg / U, L * 0.45 / U, trail / (n - 1)) : (s.Q = null);
   for (let i = 1; i < n; i++) {
-    const u = (i - 0.5) / (n - 1), th = (T ? T[i] : s.a + s.k * (0.5 - u)) + wave * s.e * amp * env(u) * Math.sin(s.f - u * TAU * 0.9), p = P[i - 1];
+    const u = (i - 0.5) / (n - 1), th = fit * Math.sin(ms / 95 + u * 7) * 0.75 + (T ? T[i] : s.a + s.k * (0.5 - u)) + wave * s.e * amp * env(u) * Math.sin(s.f - u * TAU * 0.9), p = P[i - 1];
     P.push([p[0] - Math.cos(th) * seg, p[1] - Math.sin(th) * seg]);
   }
   const [mx, my] = at(P, 0.45);
@@ -84,7 +87,7 @@ function follow(s, x, y, n, seg, ahead, bend) {
   return T;
 }
 // Con la peste: el mismo cuadro, pálido y con las manchas en su lugar del cuerpo (blight.js). W(u): el medio ancho; ill: su enfermedad.
-export const ailing = (c, s, P, W, mid, img, ill = c.vt?.ill) => { ill = illLook(c, ill); const k = pestOf(ill); return k ? blight(s, k, c.ph ?? 0.37, mid, (u, v) => { const [x, y, ax, ay] = at(P, u), w = W(u) * v; return [x - ay * w, y + ax * w]; }, W(0.36), ill.k === 'zombie') : img; };
+export const ailing = (c, s, P, W, mid, img, ill = c.vt?.ill) => { ill = illLook(c, ill); const k = pestOf(ill); return k ? blight(s, k, c.ph ?? 0.37, mid, (u, v) => { const [x, y, ax, ay] = at(P, u), w = W(u) * v; return [x - ay * w, y + ax * w]; }, W(0.36), ill.k === 'zombie', ill.k === 'mutageno') : img; };
 // Un punto del cuerpo: u de 0 (hocico) a 1 (nacimiento de la cola), con su dirección.
 export function at(P, u) {
   const n = P.length - 1, k = Math.min(n - 1, Math.max(0, Math.floor(u * n))), f = u * n - k, a = P[k], b = P[k + 1];

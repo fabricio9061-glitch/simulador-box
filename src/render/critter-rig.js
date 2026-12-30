@@ -8,12 +8,13 @@
 // · la cabeza mira alrededor, parpadean, respiran, se rascan, se acicalan, y cada una con sus propios tiempos al azar:
 //   nunca hay dos que hagan lo mismo a la vez.
 // critterRig(c, x, y, z, ms) da el cuadro de la criatura (un lienzo con su borde) y dónde apoyarlo; putRig lo dibuja.
+import { toxLook } from '../world/tox.js';
 import { wetCoat } from './birth-art.js?v=663';
 import { motion, recall } from './rig-kit.js?v=663';
 import { holdPose, posed } from './pose.js?v=663';
 import { charred } from './burning.js?v=663';
 import { marked } from './marks.js?v=663';
-import { hurting, hurtOf } from './hurt-now.js?v=663';
+import { glow, hurting, hurtOf } from './hurt-now.js?v=663';
 import { bigCat, biteOfC, ownBite } from './zombie-acts.js?v=663';
 import { monkeyBody } from './primate.js?v=663';
 import { monkeyBaby } from './monkey-baby.js?v=663';
@@ -64,7 +65,7 @@ export function critterRig(c, x, y, z, timeMs, o) {
   // lo que muestra el cuerpo (ai/body.js): dudando, duro de miedo u olfateando
   s.mood = c.pose && (tick == null || tick < c.pose.until) ? c.pose.k : null;
   if (s.mood === 'freeze') s.att = { behind: false };                     // de frente a lo que lo asusta
-  if (!c.mad?.z) return posed(s, f(c, s, t, o));
+  if (!c.mad?.z) { if (!c.tox && !c.warp) return posed(s, f(c, s, t, o)); glow(toxLook(c)?.eyes); try { return posed(s, f(c, s, t, o)); } finally { glow(false); } }
   // zombie (zombie-acts.js): mientras muerde, el cuerpo hace su propio gesto de pegar o de comer
   const T = (tick ?? 0) + (o?.alpha ?? 0), zu = biteOfC(c, T), own = ownBite(c, zu), was0 = c.s, spo = c.spo, cat = (c.k === 'jaguar' || c.k === 'polar') && !c.young;
   hurting(hurtOf(c.ph ?? s.q, c.k));                                       // sus daños (zombie-hurt.js)

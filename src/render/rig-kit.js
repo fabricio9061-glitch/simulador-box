@@ -4,7 +4,7 @@
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
 import { rgba } from './rig.js?v=663';
-import { hurt } from './hurt-now.js?v=663';
+import { GLOWS, glowing, hurt } from './hurt-now.js?v=663';
 import { lightAndOutline } from './pixel-light.js?v=663';
 
 export const C = HDPAL;
@@ -139,7 +139,7 @@ export function fan(bx0, by0, bx1, by1, tx, ty, cols) {
 const INK = rgba('#20161a'), PICK = rgba('#f2c94c');
 export const PICK_INK = PICK;
 export function bake(s, key, w, h, paint, rim = null) {
-  const Zm = hurt(); if (Zm) key += Zm.id;                               // los daños del zombie (zombie-hurt.js)
+  const Zm = hurt(), Gl = !Zm && glowing(); if (Zm) key += Zm.id; else if (Gl) key += 'g';                               // los daños del zombie (zombie-hurt.js)
   const ink = s.pick ? PICK : rim ? rgba(rim) : INK;
   if (s.out && s.ink === ink && (s.key === key || s.t - s.bt < 0.9 / (s.fps ?? 30))) return s.out;   // los turnos los reparte pose.js
   s.key = key; s.bt = s.t; s.ink = ink;
@@ -147,7 +147,7 @@ export function bake(s, key, w, h, paint, rim = null) {
   if (w > BW || h > BH) { BW = Math.max(BW, w); BH = Math.max(BH, h); buf = new Uint32Array(BW * BH); }
   FW = w; FH = h; shear = 0; OX = OY = 0; Z = zoom;
   for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
-  try { paint(); if (Zm && !Zm.done && HURTS.blob) blankEyes(w, h, Zm), HURTS.blob(buf, BW, w, h); } finally { Z = 1; }
+  try { paint(); if (Zm && !Zm.done && HURTS.blob) blankEyes(w, h, Zm), HURTS.blob(buf, BW, w, h); if (Gl) lightEyes(w, h); } finally { Z = 1; }
   shear = 0; OX = OY = 0;
   const ow = w + 2, oh = h + 2;
   if (!s.out || s.out.width !== ow || s.out.height !== oh) {
@@ -158,8 +158,9 @@ export function bake(s, key, w, h, paint, rim = null) {
   pix.fill(0);
   // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
   lightAndOutline(pix, ow, w, h, buf, BW, s.pick ? PICK : s.soft === 'deep' ? -2 : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno; 'deep': entero hundido, tampoco le da el sol en el borde
+  if (Gl) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (buf[y * BW + x] === LIT) pix[(y + 1) * ow + x + 1] = LIT;   // el ojo que brilla no tiene sombra
   s.out.getContext('2d').putImageData(s.img, 0, 0);
-  s.out.raw = Zm && HURTS.isRaw ? rawOf(s, ow, oh, pix, w, h) : null;
+  s.out.raw = Zm && HURTS.isRaw ? rawOf(s, ow, oh, pix, w, h) : Gl ? rawOf(s, ow, oh, pix, w, h, c => c === LIT) : null;
   return s.out;
 }
 // Lo que pone zombie-hurt.js al cargar (así este archivo no depende de él): blob, los daños de los que no son de body.js; isRaw, si un punto es hueso o carne.
@@ -169,9 +170,14 @@ function blankEyes(w, h, Zm) {                                            // el 
   const at = []; for (let r = 0; r < h; r++) for (let i = r * BW; i < r * BW + w; i++) if (EYES.has(buf[i])) at.push(i);
   if (at.length <= 6 * Z * Z) for (const i of at) buf[i] = rgba(Zm.blank ? '#f6f4ea' : '#4a161b');
 }
-function rawOf(s, ow, oh, pix, w, h) {                                      // el hueso y la carne, sueltos: marks.js los pone encima del tinte verde
+const LIT = rgba(GLOWS);
+function lightEyes(w, h) {                                                 // al que no pinta el ojo con eyeInk se le busca igual que al zombie
+  const at = []; for (let r = 0; r < h; r++) for (let i = r * BW; i < r * BW + w; i++) if (buf[i] === LIT) return; else if (EYES.has(buf[i])) at.push(i);
+  if (at.length <= 6 * Z * Z) for (const i of at) buf[i] = LIT;
+}
+function rawOf(s, ow, oh, pix, w, h, is = HURTS.isRaw) {                                      // el hueso y la carne, sueltos: marks.js los pone encima del tinte verde
   const c = s.raw ??= document.createElement('canvas'), img = new ImageData(ow, oh), out = new Uint32Array(img.data.buffer); c.width = ow; c.height = oh;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (HURTS.isRaw(buf[y * BW + x])) { const i = (y + 1) * ow + x + 1; out[i] = pix[i]; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (is(buf[y * BW + x])) { const i = (y + 1) * ow + x + 1; out[i] = pix[i]; }
   c.getContext('2d').putImageData(img, 0, 0); return c;
 }
 

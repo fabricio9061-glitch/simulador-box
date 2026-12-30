@@ -3,6 +3,7 @@
 // · Gateando va con los brazos por delante y abiertos, tanteando; a chorro va para atrás: el manto adelante y los brazos juntos, a la rastra.
 // · El color dice cómo está: el del fondo si se esconde, rojo oscuro cuando caza, pelea o corteja, casi blanco del susto. Dormido, le cambia solo.
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
+import { throes, toxLook } from '../world/tox.js';
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
 import { sinking } from './tiny-art.js?v=663';
@@ -136,9 +137,10 @@ export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, R
     const em = c.em && tinyStage(c, grid.tickNow ?? 0); const [ex, ey] = em ? sinking(ctx, c, em, P, timeMs) : [0, 0];   // chiquito y casi transparente, baja al fondo (tiny-art.js)
     if (inDen(c) && !far) { let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec; drawPeek(ctx, c, x, y, P, s, sec, floor); continue; }
     if (inDen(c)) continue;
-    const s2 = body * sizeOf(c); sear.mark = c.vt?.ill || c.zv || c.mad?.z || c.zbit ? markOf('octopus', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
+    const s2 = body * sizeOf(c); sear.mark = c.vt?.ill || c.zv || c.mad?.z || c.zbit || c.tox || c.warp ? markOf('octopus', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0), toxLook(c)) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
     const zu = c.mad?.z ? biteOfC(c, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, zb = zu != null ? smallBite('octopus', zu) : null;   // el zombie se le echa encima (zombie-acts.js)
-    if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + ey + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s2, 1); if (zb) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
+    const fit = c.tox ? throes(c, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : 0; if (fit) sear.droop = Math.sin(timeMs / 150 + (c.ph ?? 0) * 7) * 0.4 * fit;   // se retuerce (world/reject.js)
+    if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + ey + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s2, 1); if (zb || fit) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
     if ((c.s === 'dig' || c.s === 'pull' || c.s === 'poke') && !far) for (let i = 0; i < 6; i++) { const u = (sec * 0.9 + i / 6) % 1, a = i * 1.05 + 0.4; ctx.fillStyle = `rgba(206,186,140,${((c.s === 'poke' ? 0.3 : 0.6) * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.cos(a) * (4 + u * 9) * P), Math.round(y + Math.sin(a) * (3 + u * 6) * P), 2 * P, P); }   // la arena que levanta
   }
   owns(null);

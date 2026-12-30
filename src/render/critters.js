@@ -2,6 +2,7 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
+import { throes, toxLook } from '../world/tox.js';
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
 import { drawFry, drawClouds } from './tiny-art.js?v=663';
@@ -304,9 +305,10 @@ function pickShown(grid, list, cam, vw, vh) {
 }
 // Con la peste: tiembla de a ratos y, si está parado en el suelo, baja la cabeza. Los que se dibujan de frente no se inclinan.
 const UPRIGHT = new Set(['owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle', 'penguin', 'whale', 'orca', 'shark']);
-function feverish(c, timeMs) {
+function feverish(c, timeMs, fit = 0) {
   const s = c.vt?.ill, sick = s?.k === 'peste' && s.sev > 0.2 ? Math.min(1, s.sev) : 0, t = timeMs / 1000, q = (c.ph ?? 0) * 7;
   sear.shake = sick && Math.sin(t * 0.9 + q) > -0.4 ? Math.sign(Math.sin(t * 40)) * (0.25 + sick * 0.3) : 0;
+  if (fit) { sear.shake = Math.sign(Math.sin(t * 41 + q)) * fit * 0.8; sear.droop = Math.sin(t * 6.7 + q) * 0.3 * fit; return; }   // retorciéndose: su cuerpo rechaza el Mutágeno (world/reject.js)
   if (c.mad?.z) { sear.shake = Math.sin(t * 2.3 + q) * 0.5; sear.droop = !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.11 : 0; return; }   // zombie: la cabeza caída, y se bambolea
   sear.droop = sick && !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.05 + sick * 0.1 : 0;
 }
@@ -337,7 +339,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
   const now = (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), lit = []; let dim = false;                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
     owns('critter', c); if (dim) { ctx.globalAlpha = 1; dim = false; }
-    sear.k = sear.sink = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' || c.zv || c.mad?.z || c.zbit ? markOf(c.k, c.mut, c.scar, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; feverish(c, timeMs); if (c.k === 'dragon' && c.mad?.z) sear.mark = null;   // (el dragón zombie tiene su propio dibujo)
+    sear.k = sear.sink = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' || c.zv || c.mad?.z || c.zbit || c.tox || c.warp ? markOf(c.k, c.mut, c.scar, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0), toxLook(c)) : null; sear.who = c; feverish(c, timeMs, c.tox ? throes(c, now) : 0); if (c.k === 'dragon' && c.mad?.z) sear.mark = null;   // (el dragón zombie tiene su propio dibujo)
     sear.wet = c.nb ? dampC(c, now) : c.egg ? eggDamp(c, now) : 0;
     if (c.nb && !born && arriving(c, now) && c.mom && !c.mom.gone && !c.aloft) continue;   // naciendo: la dibuja su madre, detrás de ella
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)

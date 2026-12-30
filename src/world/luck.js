@@ -13,7 +13,7 @@ export const times = (v, up, down) => (v > 0 ? up : v < 0 ? down : 1);    // cu�
 // de quedarse sin nido o fuera del agua: ahí no hay suerte que alcance.
 const NEVER = new Set(['vejez', 'hambre', 'sed', 'balanza', 'zombie', 'huérfano', 'viaje al sur', 'vuelo nupcial', 'sin nido', 'sin colmena', 'sin hormiguero', 'sin termitero', 'sin agua', 'sequía', 'fuera del agua', 'agua dulce', 'agua salada', 'varada', 'ahogado', 'ahogada', 'intemperie']);
 // Las enfermedades. La bendición no las cura ni las afloja: ni salva de milagro ni ablanda lo que quitan. De la zombie se cura con el Antídoto.
-export const ILL = new Set(['peste', 'infección zombie', 'gripe', 'infección', 'radiación', 'enfermedad', 'botulismo', 'fiebre amarilla', 'gripe aviar', 'hongo de la piel (quitridio)', 'mixomatosis', 'nariz blanca', 'punto blanco', 'sarna', 'tos y fiebre']);
+export const ILL = new Set(['peste', 'mutágeno', 'infección zombie', 'gripe', 'infección', 'radiación', 'enfermedad', 'botulismo', 'fiebre amarilla', 'gripe aviar', 'hongo de la piel (quitridio)', 'mixomatosis', 'nariz blanca', 'punto blanco', 'sarna', 'tos y fiebre']);
 const clock = { now: 0, day: 3600 };
 export const luckTime = (tick, day) => { clock.now = tick; clock.day = day; };   // la hora, una vez por paso (bless.js)
 // h: el Brain o la criatura. Devuelve si esta vez se salva.

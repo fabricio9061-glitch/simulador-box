@@ -10,6 +10,7 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
+import { TEMPER_SHIFT } from '../world/tox.js';
 import { SPECIES } from '../data/species.js';
 import { SNAKES } from '../data/snake-kinds.js?v=663';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -38,6 +39,7 @@ export function mindOf(w, e, born = false) {                            // born:
     TRAITS.forEach((k, i) => { m[k] = Math.round(clamp(0.5 + (hash(e, i, 4242) + hash(e, i, 4243) + hash(e, i, 4244) - 1.5) * 0.36, 0.03, 0.97) * 100) / 100; });
     g.mind = m;
   }
+  if (g.sour && !born) { const m = g.mind, s = g.sway; return { ...m, bold: clamp(m.bold + TEMPER_SHIFT.bold + (s?.[0] ?? 0), 0.03, 0.97), nervous: clamp(m.nervous + TEMPER_SHIFT.nervous + (s?.[1] ?? 0), 0.03, 0.97), social: clamp(m.social + TEMPER_SHIFT.social, 0.03, 0.97) }; }   // el mal genio que le dejó el Mutágeno
   if (g.sway && !born) return { ...g.mind, bold: clamp(g.mind.bold + g.sway[0], 0.03, 0.97), nervous: clamp(g.mind.nervous + g.sway[1], 0.03, 0.97) };
   return g.mind;
 }

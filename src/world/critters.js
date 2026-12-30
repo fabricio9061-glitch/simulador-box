@@ -103,6 +103,7 @@ import { tempted, sharkBoat, boatText } from './shark-boat.js?v=663';
 import { iceExitStep, iceExitDoing } from './ice-exit.js?v=663';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
+import { fitStep } from './reject.js';
 import { calmOf, FED, madOf } from './mad.js';
 import { eatAlgae, algaeOf } from './algae.js';
 import { taste, ate, mealFrac, idOf } from '../ai/diet.js';
@@ -321,6 +322,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     if (fireRun(grid, c, tick)) continue;                               // ¡fuego! deja todo y se aleja de las llamas
     if (galeRun(grid, c, tick)) continue;                               // un tornado, o el rayo que cayó al lado (tornado.js)
     if ((grid.nave || c.ufo) && !c.mad && shipRun(grid, c, tick)) continue;   // se asustó de la nave nodriza, o recién la devolvieron (mothership-mind.js)
+    if (c.tox && fitStep(c, tick)) continue;                            // retorciéndose: su cuerpo rechaza el Mutágeno (reject.js)
     if (c.mad && frenzyStep(w, grid, rng, c, tick)) continue;            // fuera de sí: se le tira a todo (frenzy.js)
     if (c.whisp && heedStep(grid, rng, c, tick, (o, t) => arrivedAt(w, { c: o }, t, true))) continue;   // va adonde le dijo una voz (heed-small.js)
     if (spoilStep(w, grid, rng, c, tick)) continue;                     // frente a otro por la comida, o esperando las sobras (ai/spoils.js)

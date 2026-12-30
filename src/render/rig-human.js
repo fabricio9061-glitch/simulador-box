@@ -10,6 +10,7 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
+import { GLOWS, glowing } from './hurt-now.js?v=663';
 import { R, line, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=663';
 import { limb as taper } from './flesh.js?v=663';
 import { hueShadeHex } from './pixel-light.js?v=663';
@@ -104,7 +105,7 @@ const STAR = {
 function alienFace(P, o, view, x, y, q) {
   if (o.look.z) { alienDead(P, o, view, x, y, q); return; }
   const kid = o.young, rows = (kid ? STAR.kid : STAR)[view], W = rows[0].length, X = x + (kid ? 0 : -1), Y = y + (kid ? 0 : -1), up = q.up > 0 && !q.bl ? 1 : 0;
-  const C = { ...P.face, e: q.bl ? P.face.d : '#17131f', E: q.bl ? P.face.d : '#17131f', l: q.bl ? P.face.s : '#8fa0c8', m: P.skin[1] }, T = ramp(o.look.lamp ?? '#7ff0e0'), sk = P.skin;
+  const C = { ...P.face, e: q.bl ? P.face.d : glowing() ? GLOWS : '#17131f', E: q.bl ? P.face.d : '#17131f', l: q.bl ? P.face.s : '#8fa0c8', m: P.skin[1] }, T = ramp(o.look.lamp ?? '#7ff0e0'), sk = P.skin;
   map(rows, X, Y, C, q.flip, q.turn);
   const a = view === 'side' ? [[4, -1], [7, 1]] : kid ? [[2, -1], [5, 1]] : [[2, -1], [7, 1]], h = kid ? 2 : 3;
   for (const [i0, s] of a) {
@@ -136,7 +137,7 @@ function face(P, st, o, view, x, y, q = {}) {
   if (o.look?.race === 'alien') { alienFace(P, o, view, x, y, q); return; }
   const Z = o.look?.z ? 1 : 0, J = Z && !q.turn ? q.jaw ?? 1 : 0; if (Z && !q.turn) q = { ...q, bl: false, up: 0, lookX: 0 };
   const F = o.sex === 'F', kid = o.young, set = FACE[view], rows = (kid ? set.kid : view === 'up' ? (st.hair === 'bald' ? set.bald : F || st.hair === 'nape' ? set.long : set.short) : F ? set.fem : set[st.hair]).slice();
-  const C = { ...P.face, E: P.face.d }, W = rows[0].length, eyes = kid ? 4 : 4;
+  const C = { ...P.face, E: P.face.d, ...(glowing() ? { e: GLOWS } : null) }, W = rows[0].length, eyes = kid ? 4 : 4;
   if (q.bl) { rows[eyes] = rows[eyes].replace(/e/g, 's'); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 'D'); }   // párpados bajos
   if (q.up && !q.bl) { const a = rows[eyes - 1], up = i => 'Ssd'.includes(a[i]); if (q.up > 0) { rows[eyes - 1] = [...a].map((c, i) => rows[eyes][i] === 'e' && up(i) ? 'e' : c).join(''); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 's'); } }   // mira hacia arriba
   map(rows, x, y, C, q.flip, q.turn);

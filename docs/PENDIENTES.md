@@ -2,6 +2,18 @@
 
 Última revisión: 2026-12-29, con la v660. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
+
+## A medias: el Mutágeno enferma a los que no pueden mutar (30 dic, sin publicar)
+
+Rama `claude/project-thread-y2kqgo`, hecha sobre la v663 y todavía sin número propio ni unida con la v664. El dueño aprobó la idea: «que su cuerpo lo rechace: se retuercen, se enferman y quedan débiles unos días. Los fuertes se recuperan, pero con una marca para siempre, como ojos brillantes, bultos o peor genio. Los débiles pueden morir. El Antídoto los cura en cualquier momento».
+
+- **Hecho:** `src/world/reject.js` (todo lo que pasa), `src/world/tox.js` (lo que se ve), `src/render/throes.js` (la postura), y las conexiones con el menú, la ficha, la mente, la enfermedad, el guardado y el dibujo. Quién muta sale solo de `MUTATIONS` (`mutagen.js`): cuando una especie tenga su mutante, deja de enfermarse sola.
+- **Decidido por nosotros:** vale también para la gente y los insectos, no para los chicos de la gente; no se contagia; la crisis llega más o menos al día y la recuperación lleva unos 2 días más; la marca no se hereda y el Antídoto también la saca.
+- **Probado:** `node herramientas/rechazo.mjs` (tarda unos 6 minutos), 3 días en una isla con 30 criaturas de casi todas las especies: todas se enferman, unas se salvan con marca y otras mueren, el Antídoto cura en el medio y saca la marca, se guarda y se carga, y el gorila sigue mutando.
+- **Falta en el dibujo** (`node herramientas/rechazo-lamina.mjs` lo muestra en fila): muy enfermos quedan demasiado rosados y se pierde el color de la especie (bajar los tonos de `k.red` en `src/render/marks.js`); los ojos que brillan casi no se notan; los bultos del elefante son demasiados; a la gente con abrigo le salen sobre la ropa. No se miró de cerca a los que nadan, a los insectos ni el resplandor de noche.
+- **Falta probar:** `revisar.mjs`, `partidas-viejas.mjs`, el tiempo por paso, y a la gente en un lugar templado: en la prueba cayeron en la nieve y la que se salvó siguió perdiendo vida, sin saber si fue por el frío y el hambre o por esto.
+- **Falta para publicar:** unir con `main`, número nuevo, línea en `README.md`, y las reglas en `docs/REGLAS.md`, `docs/ARTE.md` y `docs/ARQUITECTURA.md`.
+
 ## Pedidos del dueño sin hacer
 
 - **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.

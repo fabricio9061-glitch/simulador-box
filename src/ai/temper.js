@@ -89,10 +89,10 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const wildBlood = (w, e) => { const id = w.get(e, 'Species')?.id; return id in SWINE ? w.get(e, 'Genes')?.blood ?? SWINE[id] : 0; };
 // El genio de este en particular: en cerdos, cerdolíes y jabalíes, según la sangre que tenga.
 function temperOf(w, x) {
-  const id = idOf(w, x), T = TEMPER[id];
+  const id = idOf(w, x), T0 = TEMPER[id], T = T0 && holder(w, x)?.warp?.temper ? { ...T0, irrit: Math.min(0.8, T0.irrit * 2 + 0.18), bluff: (T0.bluff ?? 0) * 0.5 } : T0;   // al que rechazó el Mutágeno le puede quedar peor genio (world/reject.js)
   if (!T || !(id in SWINE) || !isE(x)) return T;
   const b = wildBlood(w, x);
-  return { ...T, care: 0.8 + 0.15 * b, irrit: 0.2 + 0.5 * b };
+  return { ...T, care: 0.8 + 0.15 * b, irrit: Math.max(T.irrit, 0.2 + 0.5 * b) };
 }
 
 // ---- lo que hay alrededor (se junta una vez para todos) ----
@@ -635,7 +635,7 @@ export function temperStep(w, grid, rng, c, tick) {
   if (!TEMPER[c.k] || c.young || c.flock) return false;
   if (calmOf(c, tick)) { c.ire = null; if (!c.wrath) return false; }        // en paz: si estaba corriendo a alguno, lo deja y vuelve
   if (!c.wrath && (tick + c.e) % SENSE_EVERY && !c.ire) return false;
-  if ((tick + c.e) % SENSE_EVERY === 0) { refresh(w, grid, tick); if (c.wrath || c.ire || kidsOf(w, c) || TEMPER[c.k].irrit > 0.15) feel(w, grid, c, tick); }
+  if ((tick + c.e) % SENSE_EVERY === 0) { refresh(w, grid, tick); if (c.wrath || c.ire || kidsOf(w, c) || TEMPER[c.k].irrit > 0.15 || c.warp?.temper) feel(w, grid, c, tick); }
   const I = c.ire, m = mindOfC(c); let W = c.wrath;
   if (!W) {
     if (!I || !FREE[c.k]?.includes(c.s) || dozing(c) && I.v < 0.6 || (c.k === 'jaguar' && ((c.z ?? 0) > 0.3 || c.cp)) || (c.k === 'polar' && !grid.terrainPassable(Math.floor(c.x), Math.floor(c.y)))) return false;

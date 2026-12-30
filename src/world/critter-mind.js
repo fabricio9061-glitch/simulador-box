@@ -15,6 +15,7 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
+import { TEMPER_SHIFT } from './tox.js';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
@@ -82,6 +83,7 @@ export function mindOfC(c, born = false) {
   if (!c.mi) return { bold: 0.5, curious: 0.5, nervous: 0.5, social: 0.5, active: 0.5 };
   let m = cache.get(c);
   if (!m || m._src !== c.mi) { m = Object.fromEntries(TRAITS.map((k, i) => [k, c.mi[i] ?? 0.5])); m._src = c.mi; cache.set(c, m); }
+  if (!born && c.warp?.temper) { const T = TEMPER_SHIFT, s = c.sway, k = v => Math.max(0.03, Math.min(0.97, v)); return { ...m, bold: k(m.bold + T.bold + (s?.[0] ?? 0)), nervous: k(m.nervous + T.nervous + (s?.[1] ?? 0)), social: k(m.social + T.social) }; }   // (reject.js)
   if (c.sway && !born) return { ...m, bold: Math.max(0.03, Math.min(0.97, m.bold + c.sway[0])), nervous: Math.max(0.03, Math.min(0.97, m.nervous + c.sway[1])) };   // por un día le hace caso a un susurro (whisper.js)
   return m;
 }

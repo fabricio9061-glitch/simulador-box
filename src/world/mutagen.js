@@ -12,8 +12,10 @@ import { COATS, traitsOf } from '../data/atomo.js?v=663';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
+import { purge, reject } from './reject.js';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo' };
+export const mutates = o => !!MUTATIONS[o?.c?.k ?? o?.b?.k];
 export const mutantNames = () => Object.keys(MUTATIONS).map(id => (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()).join(', ');
 export const GROW = 170, SHRINK = 110;                                    // cuánto tarda, en ticks (10 por segundo)
 const eased = u => { const n = 4, s = Math.min(n - 1, Math.floor(u * n)), f = u * n - s; return (s + Math.min(1, Math.max(0, f * 1.7 - 0.35)) ** 1.5) / n; };   // crece a tirones, con cada espasmo
@@ -25,16 +27,20 @@ export function stature(b, tick) {
 }
 export const mutantOf = b => b?.mutant?.from ?? null;
 
-// Lo que pasa al tocar a uno. 'ok', 'mutante' (ya mutó), 'ya' (está cambiando), 'cria', 'espera' (está preñada), 'zombie' o 'nada'.
+// Lo que pasa al tocar a uno. 'ok', 'mutante' (ya mutó), 'ya' (está cambiando), 'cria', 'espera' (está preñada), 'zombie' o 'nada'. Al que no tiene en qué
+// mutar el cuerpo se lo rechaza (reject.js): 'rechaza', 'sigue' (todavía lo está pasando) o 'chico'.
 export function mutate(w, grid, o, tick) {
   if (o?.c && MUTATIONS[o.c.k]) return growCrit(w, grid, o.c, tick);
+  const no = x => { const r = reject(w, grid, x, tick); return r === 'ya' ? 'sigue' : r; };
+  if (o?.c || o?.b) return no(o.c ?? o.b);
   const e = o?.e; if (e == null || !w.has(e, 'Species') || w.has(e, 'Carcass')) return 'nada';
-  const S = w.get(e, 'Species'), b = w.get(e, 'Brain'), to = MUTATIONS[S.id]; if (!b || !to && !b.mutant) return 'nada';
+  const S = w.get(e, 'Species'), b = w.get(e, 'Brain'), to = MUTATIONS[S.id]; if (!b) return 'nada'; if (!to && !b.mutant) return no(e);
   if (b.mad?.z || b.zv) return 'zombie';
   if (b.morph) return 'ya';
   if (b.mutant) return 'mutante';
   if (lifeStage(w, e) === 'young') return 'cria';
   if (w.has(e, 'Pregnancy')) return 'espera';
+  purge(w, e, tick);                                                       // si lo venía rechazando de antes (una especie que todavía no mutaba), se termina
   const p = w.get(e, 'Position'), H = w.get(e, 'Health'), was = S.id, A = SPECIES[was], Z = SPECIES[to], fem = w.get(e, 'Sex')?.sex === 'F', k = Z.maxHp / A.maxHp * (fem ? (Z.femHp ?? 1) / (A.femHp ?? 1) : 1);
   b.mutant = { from: was, at: tick, max: H.max }; H.max *= k; H.hp = Math.max(H.hp * k, H.max * 0.6); seen(w, e, H.hp);
   S.id = to; b.morph = { at: tick, dir: 1, k0: small(w, e, b) };
@@ -86,6 +92,7 @@ function growCrit(w, grid, c, tick) {
   if (c.mad?.z || c.zv) return 'zombie';
   if (c.young) return 'cria';
   if (c.preg != null) return 'espera';
+  purge(w, c, tick);
   const e = c.e, id = MUTATIONS[c.k], Z = SPECIES[id], soul = critSoul(c, tick), old = Math.min(0.95, Math.max(0.05, (c.age ?? 0) / (c.agemax || 1))), fem = c.sex === 'F';
   const life = Math.round(Z.maxHp * (fem ? Z.femHp ?? 1 : 1)), hurt = Math.max(0.6, Math.min(1, c._H ? c._H.hp / (c._H.max || 1) : 1)), copy = v => (v ? JSON.parse(JSON.stringify(v)) : undefined), max = Math.round(Z.maxAgeDays * TICKS_PER_DAY);
   if (c.with) c.with.with = null;

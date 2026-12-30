@@ -10,7 +10,7 @@ export const restBrain = b => ({ ...filled(b), job: null, nextThink: 0, asleep: 
 // Los animales grandes y la gente: se llama antes de sacarles los componentes.
 export function soulOf(w, e, tick) {
   const p = w.get(e, 'Position'), has = {};
-  for (const k of LOSES) { const d = w.get(e, k); if (d) has[k] = k === 'Brain' ? { ...restBrain(d), mad: undefined, zv: undefined } : d; }
+  for (const k of LOSES) { const d = w.get(e, k); if (d) has[k] = k === 'Brain' ? { ...restBrain(d), mad: undefined, zv: undefined, tox: undefined } : d; }
   const Z = w.get(e, 'Brain')?.mad; if (Z?.z) { Object.assign(has, Z.was?.has, Z.was?.human ? { Vital: undefined } : null); has.Brain.zimm = 1; if (!has.Vital) delete has.Vital; }   // murió zombie: el que vuelve es el de antes (world/zombie.js)
   return { e, at: tick, x: p.x, y: p.y, cause: has.Health?.cause ?? null, has };
 }
@@ -24,7 +24,7 @@ export function buriedSoul(w, dead) {
 
 // Las criaturas chicas: ella misma, sin lo que estaba haciendo. Los que quería van por su número (refs).
 const REFS = ['mom', 'lead', 'mate', 'mate2', 'bride'];
-const DEEP = ['calm', 'mem', 'vt', 'dom', 'rel', 'learn', 'pals', 'taste', 'omen', 'mut', 'reborn'];
+const DEEP = ['calm', 'mem', 'vt', 'dom', 'rel', 'learn', 'pals', 'taste', 'omen', 'mut', 'reborn', 'warp'];
 const SKIP = new Set(['gone', 'aloft', 'bodied', 'wrath', 'flock', 'wash', 'cool', 'prey', 'preyE', 'last', 'skip', 'rx', 'ry', 'rz', 'ox', 'oy', 'oz', 'eggs', 'slot', 'look', 'scareAt', 'scareK', 'tow', 'ce']);
 const plain = v => v === null || typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v);
 export function critSoul(c, tick) {

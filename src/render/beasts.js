@@ -2,7 +2,9 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=663';
+import { throes, toxLook } from '../world/tox.js';
+import { throesPose } from './throes.js?v=663';
+import { glow, hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=663';
 import { MEAT, RAW } from './zombie-hurt.js?v=663';
 import { birthPose } from './birth-art.js?v=663';
 import { tickNow } from '../ai/mind.js';
@@ -733,7 +735,8 @@ export function beastBody(e, o) {
   if (L && !L0.rest) { gape = Math.max(L.gape ?? 0, gape === 1 ? 1 : 0); if (L.lash) Bd.swish = L.lash; }
   if ((sp === 'lion' || FIGHTS.has(sp)) && o.brain?.reel != null && tickNow() - o.brain.reel < 4 && tickNow() >= o.brain.reel) { look[0] -= 2.4; look[1] -= 1.2; look[2] = (look[2] ?? 0) - 0.35; }   // le dieron vuelta la cara
   Bd.flat = !!L?.flat || sp === 'lion' && mode === 'stalk'; Bd.strike = L?.strike ?? null; Bd.tilt = !!L?.tilt; Bd.bris = !!L?.bris;
-  const BP = act === 'strain' || act === 'rise' || act === 'wobble' ? birthPose(act, sp, t, s.q) : null;   // pariendo o parándose por primera vez (birth-art.js)
+  const fit = o.brain?.tox && !o.wet ? throes(o.brain, tickNow() + (o.alpha ?? 0)) : 0;   // su cuerpo rechaza el Mutágeno (world/reject.js)
+  const BP = act === 'strain' || act === 'rise' || act === 'wobble' ? birthPose(act, sp, t, s.q) : fit ? throesPose(fit, t, s.q, k) : null;   // pariendo o parándose por primera vez (birth-art.js)
   if (BP) { gape = BP.gape ?? 0; for (let i = 0; i < 3; i++) look[i] = (look[i] ?? 0) * 0.3 + BP.look[i]; }
   if (zed && !L && mode !== 'swim') { const near = o.brain.mad.foe != null && (o.prey?.d ?? 99) < 90; look[0] = (look[0] ?? 0) * 0.3 + Math.sin(t * 1.7 + s.q * 6) * 0.8 + (near ? 1 : 0); look[1] = (look[1] ?? 0) * 0.3 + (near ? 1 : 2.6) + Math.sin(t * 1.1 + s.q * 4) * 0.5; look[2] = near ? 0 : 0.3; gape = near ? (Math.sin(t * 9 + s.q * 6) > 0 ? 0.8 : 0.2) : 0.35; }   // la cabeza colgando y la boca abierta; con alguien cerca, tira tarascones al aire
   if (mode === 'sink') gape = Math.sin(t * 4 + s.q * 6) > -0.4 ? 0.8 : 0.2;   // muge
@@ -765,8 +768,9 @@ export function beastBody(e, o) {
   }
   const Pc = s.Pc;
   const over = D0.over || D0.under || mange ? { under: () => D0.under?.(Bd, Pc), over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
+  if (o.brain?.tox || o.brain?.warp) glow(toxLook(o.brain).eyes);
   const img = bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } }, Pc.col.rim);
-  hurting(null); return posed(s, img);
+  hurting(null); glow(false); return posed(s, img);
 }
 // La sarna: se le cae el pelo a manchas (la piel gris rosada, con costras), primero en el lomo y la cola, después en todo
 // el cuerpo. Cada animal con sus manchas en su lugar.
@@ -791,9 +795,9 @@ function snakeBody(e, o) {
   const s = motion(h, o.x, o.y, 0, t);
   s.pick = !!o.pick; s.fps = o.fps ?? 30;
   const zed = o.brain?.mad?.z && !o.brain.asleep, going = o.mover?.path.length > 0, zu = zed ? biteOf(o.brain, tickNow() + (o.alpha ?? 0), going) : null;
-  if (zed) hurting(hurtOf(s.q ?? 0.37, sp));
+  if (zed) hurting(hurtOf(s.q ?? 0.37, sp)); else if (o.brain?.tox || o.brain?.warp) glow(toxLook(o.brain).eyes);
   const img = snakeCanvas(s, o.act ?? (zu != null ? 'bite' : zed ? (going ? 'walk' : 'stare') : activity(sp, o.brain, o.mover)), { ...o, species: sp, zu });
-  if (zed) hurting(null); return posed(s, img);
+  if (zed) hurting(null); glow(false); return posed(s, img);
 }
 
 // El mismo cuerpo, para cuando se muere (dead.js): sus medidas y sus colores.

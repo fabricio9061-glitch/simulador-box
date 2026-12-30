@@ -14,11 +14,26 @@ function sheet(col, cut, s) {
   return c;
 }
 // Qué se le ve: con qué nació, lo que le quedó y, si está muy enfermo ahora, el pelo que se le cae. null: nada.
-export function markOf(kind, mut, scar, ill, bit = 0) {   // bit: la mordida abierta de un zombie (world/bite-wound.js)
+export function markOf(kind, mut, scar, ill, bit = 0, tox = null) {   // bit: la mordida abierta de un zombie (world/bite-wound.js)
   const pest = ill?.k === 'peste' && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0;   // de a poco: cuanto más grave, más se le ve
   const rot = ill?.k === 'zombie' && ill.sev > 0.12 ? Math.min(1, Math.ceil(ill.sev * 8) / 8) : 0;   // la infección zombie
   const bald = ill?.k === 'radiacion' && ill.sev > 0.45 && HAIR.has(kind), m = mut && mut.k !== 'small' ? mut.k : null;
-  return m || bald || pest || rot || bit || scar > 0 ? { m, bald, pest, rot, bit, tuft: scar > 0 && !bald } : null;
+  const red = tox && (tox.tox || tox.lump || tox.eyes) ? tox : null;       // el cuerpo que rechaza el Mutágeno, y lo que le quedó (world/tox.js)
+  return m || bald || pest || rot || bit || red || scar > 0 ? { m, bald, pest, rot, bit, red, tuft: scar > 0 && !bald } : null;
+}
+// Los bultos: redondos, con su luz arriba a la izquierda y su sombra abajo, para que se note que salen del cuerpo. n: cuántos (0 a 1).
+function bumps(n, s, small) {
+  const key = `bulto|${n}|${s}|${small}`; let c = sheets.get(key); if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = SIDE; const x = c.getContext('2d'), rnd = (a, b) => { const v = Math.sin(a * 91.7 + b * 47.3 + s * 13.1) * 43758.5453; return v - Math.floor(v); }, G = small ? 6 : 8;
+  for (let j = 0; j < SIDE / G; j++) for (let i = 0; i < SIDE / G; i++) {
+    if (rnd(i, j) > 0.2 + 0.35 * n) continue;
+    const r = (small ? 1.1 : 1.6) + rnd(i + 40, j) * (small ? 0.5 : 1.1), X = (i + 0.2 + rnd(i, j + 40) * 0.6) * G, Y = (j + 0.2 + rnd(i + 9, j + 70) * 0.6) * G;
+    for (let b = Math.floor(Y - r - 1); b <= Y + r + 1; b++) for (let a = Math.floor(X - r - 1); a <= X + r + 1; a++) {
+      const dx = (a + 0.5 - X) / r, dy = (b + 0.5 - Y) / r, d = Math.hypot(dx, dy); if (d > 1.25) continue;
+      x.fillStyle = d > 1 ? (dx + dy > 0 ? 'rgba(50,8,44,0.55)' : 'rgba(50,8,44,0.15)') : dx + dy < -0.45 ? 'rgba(255,214,244,0.8)' : dx + dy > 0.55 ? 'rgba(140,40,120,0.7)' : 'rgba(216,100,190,0.6)'; x.fillRect(a, b, 1, 1);
+    }
+  }
+  sheets.set(key, c); return c;
 }
 const skins = new WeakMap();
 // owner: de quién es el lienzo (cada animal el suyo). seed: 0 a 1, dónde le tocan las manchas.
@@ -40,6 +55,11 @@ export function marked(img, k, owner, seed = 0) {
     x.globalAlpha = 0.8 * k.rot; all('saturation', '#7c7c7c'); x.globalAlpha = 0.6 * k.rot; all('color', '#86a052'); x.globalAlpha = k.rot; all('screen', '#2c3a1a');
     all('multiply', sheet('#93a062', 0.62, v + 30)); if (k.rot > 0.4) all('multiply', sheet('#b04a48', 0.72, v + 40)); x.globalAlpha = 1;
     if (img.raw) { x.globalCompositeOperation = 'source-over'; x.drawImage(img.raw, 0, 0); }   // el hueso, la carne y el ojo blanco no son verdes (zombie-hurt.js)
+  }
+  if (k.red) {                                                            // el Mutágeno: la piel afiebrada de rosa, con venas oscuras, y los bultos
+    const T = k.red.tox; if (T) { x.globalAlpha = 0.5 * T; all('color', '#e85ac8'); x.globalAlpha = 0.45 + 0.55 * T; all('multiply', sheet('#c878c0', 0.66 - 0.1 * T, v + 60)); x.globalAlpha = 1; }
+    if (k.red.lump) { x.globalAlpha = Math.min(1, 0.35 + k.red.lump); all('source-over', bumps(Math.round(k.red.lump * 3) / 3, v, c.width < 28)); x.globalAlpha = 1; }
+    if (k.red.eyes && img.raw) { x.globalCompositeOperation = 'source-over'; x.drawImage(img.raw, 0, 0); }
   }
   if (k.bit) { x.globalAlpha = 0.6 + 0.4 * k.bit; all('multiply', sheet('#c03a36', 0.76 - 0.06 * k.bit, v + 50)); all('source-over', sheet('#8c1f22', 0.82 - 0.06 * k.bit, v + 50)); x.globalAlpha = 1; }
   x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);   // lo pintado afuera del cuerpo se va

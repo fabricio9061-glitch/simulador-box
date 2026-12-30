@@ -11,6 +11,7 @@
 //   oscuro (sin negro de dibujo).
 //   Nadando se la ve desde arriba (from-above.js), como a los peces y al tiburón; este dibujo de costado es el del salto, la
 //   asomada, la varada y el ícono. Para volver a verla siempre de costado: ABOVE en false (y sacar el caso de la ballena de bodyDist, en world/critters.js, que es dónde se la toca).
+import { toxLook } from '../world/tox.js';
 import { illLook } from '../world/mad.js';
 import { owns } from './pointed.js?v=663';
 import { TILE } from './terrain-render.js?v=663';
@@ -117,7 +118,7 @@ function paint(m, wave, amp, open, tint, pick, roll) {
 }
 
 // De costado (varada, asomada o en el salto) lleva las mismas manchas de la peste que los de tierra. Cada cuadro guarda las suyas.
-const spotted = (c, cv) => { const ill = illLook(c, c.vt?.ill), k = ill ? markOf('whale', null, 0, ill) : null; return k ? marked(cv, k, cv, c.ph ?? 0) : cv; };
+const spotted = (c, cv) => { const ill = illLook(c, c.vt?.ill), k = ill || c.warp ? markOf('whale', null, 0, ill, 0, toxLook(c)) : null; return k ? marked(cv, k, cv, c.ph ?? 0) : cv; };
 // La ballena en pantalla. x, y: dónde está (píxeles de pantalla); S: tamaño del píxel del dibujo.
 export function drawWhale(ctx, c, x, y, S, timeMs, picked, dark) {
   if (c.k === 'stranded' && c.bones) return drawBones(ctx, c, x, y, S * (c.sz ?? 1), picked);

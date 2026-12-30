@@ -27,6 +27,7 @@ import { lineDry } from './ground-path.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
+import { fitStep } from './reject.js';
 import { heedDoing, heedStep } from './heed-small.js?v=663';
 import { arrivedAt } from './whisper.js?v=663';
 import { calmOf, madOf } from './mad.js';
@@ -559,6 +560,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     if (b.aloft) continue;                                              // en la mano del jugador o en un tornado (powers.js)
     if (b.em && tinyStep(b, tick)) continue;                            // naciendo (tiny-birth.js)
     if (webCatch(grid, rng, b, tick)) continue;                         // pegado en una tela de araña (spiders.js)
+    if (b.tox && fitStep(b, tick)) continue;                            // retorciéndose (reject.js)
     if (b.mad && frenzyStep(w, grid, rng, b, tick)) continue;           // fuera de sí: se le tira a todo (frenzy.js)
     if (b.whisp && !inWater(b) && b.drying == null && !b.out && !isNumb(b) && heedStep(grid, rng, b, tick, (o, t) => arrivedAt(w, { c: o }, t, true))) continue;   // va adonde le dijo una voz (heed-small.js)
     if (inWater(b)) { floatStep(grid, b, tick, rng); continue; }        // en el agua, con las alas pegadas o a las patadas (fly-water.js)

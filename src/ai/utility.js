@@ -98,6 +98,7 @@ import { myBother } from '../world/in-the-way.js?v=663';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { cutOff } from '../world/safe-place.js?v=663';
+import { fitOf } from '../world/tox.js';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
@@ -708,6 +709,7 @@ export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return !aboard(ctx.w, e) ? 'Umiak' : brain.trade ? 'Caravan' : 'Envoy';   // ni del bote de cuero o del barco de carga
   if (brain.mad?.z) { brain.why = [['Zombie', 3]]; return 'Zombie'; }   // ya no decide nada (world/zombie.js)
+  if (brain.tox && fitOf(brain, ctx.tick) != null) { brain.why = [['Throes', 3]]; return 'Throes'; }   // el cuerpo rechaza el Mutágeno (world/reject.js)
   if (heeding(ctx, e)) { brain.why = [['Heed', 3]]; return 'Heed'; }   // un dios le dijo que vaya: va (world/whisper.js)
   const scores = options(ctx, e);
   const birth = birthJob(ctx, e, scores);                           // pariendo, recién nacida o ayudando en un parto (ai/jobs/birth-jobs.js)
