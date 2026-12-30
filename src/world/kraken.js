@@ -10,7 +10,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=689';
+import { topple } from './bombs.js?v=690';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
@@ -19,14 +19,16 @@ import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=689';
+import { foeHitting } from '../ai/struck.js?v=690';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
+import { BIG as SHIPS, hadEnough } from './ship-defense.js?v=690';
+import { mindOfC } from './critter-mind.js';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=689';
-import { GROW, SHRINK } from './mutagen.js?v=689';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=690';
+import { GROW, SHRINK } from './mutagen.js?v=690';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
@@ -134,7 +136,8 @@ const DO = {
     }
     c.s = 'wrap'; dive(c, 0.08, 0.08); const u = tick - A.hold, need = HOLD[bt.kind] ?? 80; bt.path = []; bt.moving = false; bt.sway = 1; p.x = A.px; p.y = A.py;
     if (u % 13 === 0) { splash(p.x, p.y + 0.3, rng, 2); burst(p.x + (rng() - 0.5), p.y - 0.4, 'wood', rng); thud(grid, p.x, p.y, 0.9); }
-    if (u % 24 === 12) for (const e of aboard(w, A.id)) fights(w, c, e, rng);
+    if (!bt.sink && SHIPS.has(bt.kind) && hadEnough(w, A.id, c, mindOfC(c).bold, enragedK(c, tick), 1.6)) { bt.def.gone = true; bt.def.at = tick - 60; bt.kraken = null; count(grid, 'krakenSueltaBarco'); floatText(p.x, p.y - 1.8, '¡Lo soltó!', '#cfe8ff'); tell(C, 'La tripulación de un barco le hizo soltar el casco al Kraken'); return drop(c, tick, TPD * 0.6); }   // le dolió lo que le hicieron desde la cubierta (ship-defense.js)
+    if (u % 24 === 12 && !SHIPS.has(bt.kind)) for (const e of aboard(w, A.id)) fights(w, c, e, rng);
     if (u < need) return;
     if (!bt.sink) { const on = aboard(w, A.id); for (const e of on) overside(w, grid, rng, e, p, tick); bt.sink = 0.01; bt.crew = null; bt.hands = null; floatText(p.x, p.y - 1.5, '¡Se hunde!', '#cfe8ff'); splash(p.x, p.y, rng, 6); count(grid, 'krakenBarco'); A.on = on.length; }
     bt.sink = Math.min(1, bt.sink + 1 / 45); if (bt.sink < 1) return;
