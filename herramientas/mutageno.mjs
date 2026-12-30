@@ -53,6 +53,12 @@ if (parte('varios')) {
   const n = await pag.evaluate(() => { let n = 0; window.TODOS = [X]; for (const c of [...__sb.grid.critters].filter(c => c.k === 'lizard' && !c.gone && !c.young && c.preg == null).slice(0, 2)) if (__sb.mutate(c) === 'ok') { n++; TODOS.push(c.e); } for (const e of [...W.query('Species', 'Health')].filter(e => W.get(e, 'Species').id === 'gorilla').slice(0, 5)) if (__sb.mutate(e) === 'ok') { n++; TODOS.push(e); } return n; });
   await sim(1800); console.log(n + 1, 'mutantes', await pag.evaluate(() => TODOS.map(e => [W.get(e, 'Species')?.id, W.get(e, 'Sex')?.sex, Math.round(W.get(e, 'Health')?.hp ?? 0), W.get(e, 'Brain')?.label].join(' ')).join('\n')));
 }
+if (parte('muerto')) {                                                    // el mismo cuerpo según de qué murió y cuánto le comieron
+  await pag.evaluate(() => { const g = __sb.grid, p = W.get(X, 'Position'); for (let b = -6; b <= 5; b++) for (let a = -9; a <= 9; a++) { const i = (Math.floor(p.y) + b) * g.w + Math.floor(p.x) + a; g.tree[i] = 0; g.treeCutUntil[i] = 0; } g.treeVersion++; W.get(X, 'Health').hp = 0; W.get(X, 'Health').cause = 'fuego'; W.get(X, 'Health').aflame = __sb.clock.tick + 260; });
+  await sim(3); ver(await pag.evaluate(() => W.has(X, 'Carcass')), 'queda el cuerpo', await pag.evaluate(() => JSON.stringify(W.get(X, 'Carcass'))));
+  await foto('8-ardiendo', 5, 0, -1); await sim(300); await foto('8-quemado', 5, 0, -1);
+  for (const [n, cause, k] of [['viejo', 'vejez', 1], ['cazado', 'flecha', 1], ['comido', 'flecha', 0.5], ['huesos', 'flecha', 0.05], ['quemado-comido', 'fuego', 0.5]]) { await pag.evaluate(([cause, k]) => { const c = W.get(X, 'Carcass'); c.m0 ??= c.meat; c.cause = cause; c.meat = c.m0 * k; }, [cause, k]); await foto(`8-${n}`, 5, 0, -1); }
+}
 if (parte('caza')) {                                                      // gente con arco contra él, hasta que caiga
   await pag.evaluate(() => { const p = W.get(X, 'Position'), H = W.get(X, 'Health'); H.hp = Math.min(H.hp, H.max * 0.12); for (let i = 0; i < 16; i++) { const e = __sb.summon(Math.floor(p.x) + (i % 2 ? 7 : -7), Math.floor(p.y) - 2 + (i >> 2)); } for (const e of W.query('Person', 'Health')) { __sb.world.add(e, 'Bow', { arrows: 30 }); __sb.world.add(e, 'Soldier', {}); } });
   for (let k = 0; k < 120 && (await st()) !== 'murió'; k++) { await sim(20); if (k === 4) await foto('6-caza', 3); if (k % 10 === 0) console.log(JSON.stringify(await st()), await pag.evaluate(() => [...W.query('Person', 'Health')].slice(0, 4).map(e => W.get(e, 'Brain').label).join(' | '))); }
