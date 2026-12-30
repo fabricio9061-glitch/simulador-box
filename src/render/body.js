@@ -11,12 +11,12 @@
 // · La cabeza: va con un resorte hacia donde mira la mente (adelante, arriba si algo la alarmó, abajo a comer o tomar
 //   agua) y el cuello se estira entre los hombros y la cabeza.
 // Todo en píxeles del dibujo, mirando a la derecha (x adelante, y abajo, el suelo en y = 0 bajo el centro del cuerpo).
-import { joltPose, takeBlow } from './gestures.js?v=731';
-import { hurt, badLeg } from './hurt-now.js?v=731';
-import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=731';
-import { hueShadeHex } from './pixel-light.js?v=731';
-import { flesh, limb, voval } from './flesh.js?v=731';
-import { R, px, line, oval, origin, clamp, frac, PI, foreground, background } from './rig-kit.js?v=731';
+import { joltPose, takeBlow } from './gestures.js?v=732';
+import { hurt, badLeg } from './hurt-now.js?v=732';
+import { flank, over as wounds, face, BONE, MEAT } from './zombie-hurt.js?v=732';
+import { hueShadeHex } from './pixel-light.js?v=732';
+import { flesh, limb, voval } from './flesh.js?v=732';
+import { R, px, line, oval, origin, clamp, frac, PI, foreground, background } from './rig-kit.js?v=732';
 
 // ---- colores ----
 const hex2 = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -253,6 +253,7 @@ export function paintBody(B, P, ox, oy, extra) {
   origin(ox, oy);
   const near = [], far = [], zed = hurt(), fore = (i, bare) => { const go = () => legPaint(B, P, B.legs[i], P.legs[i], true, bare); if (P.legs[i].front) foreground(go); else go(); };   // la mano de este lado y la cabeza pasan por delante del que tiene agarrado (embrace.js)
   B.legs.forEach((L, i) => (P.legs[i].near ? near : far).push(i));
+  if (B.tuck != null) far.splice(far.indexOf(B.tuck), far.includes(B.tuck) ? 1 : 0);   // la pata que el ave esconde entre las plumas (avian.js)
   for (const i of far) { const go = () => legPaint(B, P, B.legs[i], P.legs[i], false); if (P.legs[i].front) background(go); else go(); }
   // la cola
   const front = (P.pose[B.mode] ?? P.pose.stand).tailFront;
