@@ -7,26 +7,26 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=657';
-import * as KIT from './rig-kit.js?v=657';
-import * as BODY from './body.js?v=657';
-import * as BEASTS from './beasts.js?v=657';
-import * as BIG from './bodies.js?v=657';
-import * as PRI from './primate.js?v=657';
+import { isSnake } from '../data/snake-kinds.js?v=658';
+import * as KIT from './rig-kit.js?v=658';
+import * as BODY from './body.js?v=658';
+import * as BEASTS from './beasts.js?v=658';
+import * as BIG from './bodies.js?v=658';
+import * as PRI from './primate.js?v=658';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=657';
-import * as AVI from './avian.js?v=657';
-import * as SHORE from './shore-bodies.js?v=657';
-import { critterRig } from './critter-rig.js?v=657';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=657';
-import { snakeDead } from './snake-body.js?v=657';
-import { flesh, limb, voval, tuft } from './flesh.js?v=657';
+import { paintFish } from './fish.js?v=658';
+import * as AVI from './avian.js?v=658';
+import * as SHORE from './shore-bodies.js?v=658';
+import { critterRig } from './critter-rig.js?v=658';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=658';
+import { snakeDead } from './snake-body.js?v=658';
+import { flesh, limb, voval, tuft } from './flesh.js?v=658';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
 const { R, px, line, oval, bake, origin } = KIT, { mix, shade } = BODY;
 let W = 72, H = 34, GX = 36, GY = 34;                                      // el lienzo y dónde se apoya el cuerpo
-const room = big => { [W, H, GX, GY] = big ? [150, 74, 75, 74] : [72, 34, 36, 34]; };   // el dragón no entra en el de los demás
+const room = (big, k = 1) => { [W, H, GX, GY] = big ? [150, 74, 75, 74] : k > 1.6 ? [92, 40, 46, 40].map(v => Math.ceil(v * k)) : [72, 34, 36, 34]; };   // ni el dragón ni los gigantes (world/mutagen.js) entran en el de los demás
 const MEAT = '#a03a30', MEATD = '#6e221e', BONE = '#e6dcc2', BONED = '#b8ab8c';
 
 const CACHE = new Map();
@@ -49,7 +49,7 @@ export function deadFrame(o) {
   let f = CACHE.get(key);
   if (f) return f;
   if (CACHE.size > 260) CACHE.clear();
-  room(o.k === 'dragon'); const body = bodyFor(o, st, rot, bloody(car));
+  room(o.k === 'dragon', SPECIES[o.species]?.mutant ? o.shrink : 1); const body = bodyFor(o, st, rot, bloody(car));
   const img = bake({ pick: o.pick, t: 0 }, key, W, H, () => {
     const under = car.how === 'buried' && hid > 0.6;                       // bajo tierra
     if (!under) body.paint();
@@ -113,7 +113,8 @@ function lying(P0, o, st, rot, blood) {
   const legs = near => { P.legs.forEach((J, i) => { if (J.near !== near) return; const L = B.legs[i], [x, y] = L.top, mx = x + (L.fx - x) * 0.5 + (J.front ? 0.6 : -0.6), my = y + (L.fy - y) * 0.5;
     const w = J.w ?? 2, w2 = J.w2 ?? 1, up = near ? col.limb ?? col.near ?? col.base : col.far, low = near ? col.limb2 ?? col.near ?? col.base : col.far, sock = near ? col.sock ?? low : col.farSock ?? col.sock ?? low;
     limb(x, y, mx, my, (J.m ?? w * 1.6) * 0.85, w, up, near ? 0 : -1, near); limb(mx, my, mx + (L.fx - mx) * 0.6, my + (L.fy - my) * 0.6, w, w2, low, near ? 0 : -1); limb(mx + (L.fx - mx) * 0.6, my + (L.fy - my) * 0.6, L.fx, L.fy, w2, w2, sock, near ? 0 : -1);
-    R(Math.round(L.fx), Math.round(L.fy - 1), J.paw ?? 2, 1, near ? col.paw ?? low : col.farPaw ?? low); }); };
+    if (P0.giant) voval(L.fx, L.fy, w2 * 0.62, w2 * 0.5, near ? col.paw ?? low : col.farPaw ?? low);   // la mano o el pie de un gigante, redondo
+    else R(Math.round(L.fx), Math.round(L.fy - 1), J.paw ?? 2, 1, near ? col.paw ?? low : col.farPaw ?? low); }); };
   P.legs = [];
   const own = B.legs; B.legs = [];
   const wide = sx - hx + rm * 2;
@@ -145,16 +146,16 @@ function wounds(B, P, st, blood, y0, rm, hx, sx) {
   oval(xm, cy, rx, ry, st >= 4 ? '#3c2c2a' : '#54191c');
   if (st < 4) { voval(xm, cy + ry * 0.2, rx * 0.86, ry * 0.72, MEAT); if (big) R(Math.round(xm - rx * 0.4), Math.round(cy + ry * 0.05), Math.max(1, Math.round(rx * 0.3)), 1, '#c8584a'); }
   if (st >= 2) {                                                          // costillas curvas, separadas, con el espinazo arriba
-    const step = big ? 3 : 2, n = Math.max(1, Math.floor((rx * 2 - 1) / step));
+    const g = P.giant ? (P.k ?? 1) ** 2 : 1, wide = Math.max(1, Math.round(g * 0.85)), step = wide > 1 ? wide * 2 + 1 : big ? 3 : 2, n = Math.max(1, Math.floor((rx * 2 - 1) / step));
     for (let i = 0; i < n; i++) {
       const x = Math.round(xm - (n - 1) * step / 2 + i * step), u = (x - xm) / rx, h = ry * Math.sqrt(Math.max(0, 1 - u * u));
       if (!big) { px(x, Math.round(cy), BONE); if (st >= 3) px(x, Math.round(cy - 1), BONED); continue; }
-      line(x, cy - h * 0.85, x + 0.9, cy - h * 0.1, BONE, 1); line(x + 0.9, cy - h * 0.1, x + 0.2, cy + h * (st >= 3 ? 0.75 : 0.35), BONED, 1);
+      line(x, cy - h * 0.85, x + 0.9, cy - h * 0.1, BONE, wide); line(x + 0.9, cy - h * 0.1, x + 0.2, cy + h * (st >= 3 ? 0.75 : 0.35), BONED, wide);
     }
     if (st >= 3 && big) for (let x = Math.ceil(xm - rx + 1); x < xm + rx - 1; x++) px(x, Math.round(cy - ry * 0.85), x % 3 ? BONED : BONE);
   }
   if (st >= 4) {                                                          // casi solo huesos: las ancas también
-    oval(hx, y0 + rm * 0.2, rm * 0.5, rm * 0.4, BONED); R(Math.round(hx - 1), Math.round(y0 - 0.2), 2, 1, BONE);
+    if (P.giant) voval(hx - rm * 0.25, y0 + rm * 0.35, rm * 0.34, rm * 0.24, BONED); else oval(hx, y0 + rm * 0.2, rm * 0.5, rm * 0.4, BONED); R(Math.round(hx - 1), Math.round(y0 - 0.2), 2, 1, BONE);
   }
 }
 // La serpiente: floja, en curvas sueltas, con un tramo panza arriba. Se pinta con el punto fino, como viva (snake-body.js).

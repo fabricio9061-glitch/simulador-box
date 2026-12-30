@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=657';
-import { NATURE } from '../data/nature-kinds.js?v=657';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=657';
+import { RACES } from '../data/races.js?v=658';
+import { NATURE } from '../data/nature-kinds.js?v=658';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=658';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -191,12 +191,12 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=657';
-import { iconURL } from './icons.js?v=657';
-import { townIcon } from './icons-town.js?v=657';
-import { landIcon } from './icons-land.js?v=657';
-import { iconHD } from './icons-hd.js?v=657';
-import { lifeIcon } from './icons-life.js?v=657';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=658';
+import { iconURL } from './icons.js?v=658';
+import { townIcon } from './icons-town.js?v=658';
+import { landIcon } from './icons-land.js?v=658';
+import { iconHD } from './icons-hd.js?v=658';
+import { lifeIcon } from './icons-life.js?v=658';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -216,7 +216,7 @@ const TIPS = {
   curse: 'Marcás a uno y todo le sale mal: se enferma, se cura lento y los golpes le duelen más. Los demás se dan cuenta y lo evitan. Con Bendición se le saca',
   whisper: 'Tocá a una persona, un animal o un insecto y metele una idea en la cabeza. Siempre te hace caso, cada uno a su manera',
   zombie: 'Infectás a uno, grande o chico, y al rato se convierte en zombie: camina lento, muerde y contagia a los demás. La Bendición lo cura',
-  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila y se convierte en un gigante. Sigue siendo el mismo por dentro: si nadie lo lastima, no busca pelea. Tocalo de nuevo y vuelve a ser como antes',
+  mutagen: 'Un químico que hace mutar a algunas criaturas. Tocá a un gorila o a una lagartija y se convierte en un gigante; el de la lagartija echa un aliento atómico. Les cambia también la cabeza: atacan a todos, hasta a su familia, y destruyen lo que se cruzan. Después buscan un lugar para ellos solos. Tocalo de nuevo y vuelve a ser como antes',
   immune: 'Tocá a uno y el virus zombie no le hace nada: ni se contagia ni se convierte. Igual lo pueden morder, lastimar y matar. Tocalo de nuevo para sacársela',
   plague: 'Enfermás a uno y se contagia de verdad, por cercanía: las pulgas la pasan de un animal a otro y a la gente. Algunos se curan y no se la agarran nunca más',
   dynamite: 'Dinamita con la mecha prendida: explota a los pocos segundos y deja un pozo', bomb: 'Una bomba que cae del cielo: voltea árboles y casas, y deja un cráter',
