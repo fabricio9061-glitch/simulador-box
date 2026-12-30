@@ -5,19 +5,21 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
-import { genesMettle, gritOf, ofMi } from './mettle.js?v=726';
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=727';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=726';
+import { traitsOf } from '../data/atomo.js?v=727';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=726';
-import { afloatNow, leaveTown } from './person-mutant.js?v=726';
+import { adopt, hasMind } from './critter-mind.js';
+import { bindCritters } from './critter-view.js';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=727';
+import { afloatNow, leaveTown } from './person-mutant.js?v=727';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
@@ -37,6 +39,7 @@ export const mutantOf = b => b?.mutant?.from ?? null;
 
 // Lo que pasa al tocar a uno. 'ok', 'mutante' (ya mutó), 'ya' (está cambiando), 'cria' (todavía no nació), 'espera' (está preñada), 'zombie' o 'nada'.
 export function mutate(w, grid, o, tick) {
+  ready(w, grid, o, tick);
   if (o?.c?.kr) return o.c.kr.morph ? 'ya' : 'mutante';
   if (o?.c && SAME.has(o.c.k)) return swell(w, grid, o.c, tick);
   if (o?.c && MUTATIONS[o.c.k]) return growCrit(w, grid, o.c, tick);
@@ -55,6 +58,12 @@ export function mutate(w, grid, o, tick) {
   wake(w, e, b, tick);
   for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.35, p.y - 0.2 - n * 0.12, 'mutagen');
   return 'ok';
+}
+// Recién abierta una partida y todavía en pausa, las criaturas chicas no entraron al mundo (entran en el primer instante de juego): sin esto, la lagartija y el cocodrilo no mutaban y se enfermaban.
+function ready(w, grid, o, tick) {
+  const c = o?.c ?? o?.b; if (!c || c.gone || !hasMind(c)) return;
+  if (o.c) bindCritters(grid, w);
+  if (c.e == null || !c.mi || w.get(c.e, 'Critter') !== c) adopt(w, c, (o.c ? grid.critters : grid.bugs) ?? [], tick);
 }
 // Lo que medía antes de mutar, contra lo que mide mutado.
 function small(w, e, b) {
