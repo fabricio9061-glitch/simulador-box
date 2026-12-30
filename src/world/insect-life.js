@@ -2,7 +2,7 @@
 // · Saltamontes y grillos: las hembras adultas entierran sus huevos y a los dos o tres días salen las ninfas (si hay
 //   pasto para todas).
 // · Mariposas: la hembra pone huevos en las flores; al día sale la oruga, que come, hace el capullo y sale mariposa.
-// · Moscas: crían en los cadáveres y en el estiércol del ganado.
+// · Moscas: crían en los cadáveres, la bosta y la fruta podrida (flies.js, rot.js). Mosquitos: en el agua quieta (mosquitoes.js).
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { being, plain } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
@@ -13,6 +13,7 @@ import { packDragon } from './dragonflies.js';
 import { packTorito } from './toritos.js';
 import { packWorm } from './worms.js';
 import { packMaggot } from './maggots.js';
+import { packMosquito, fromOldFlies } from './mosquitoes.js';
 import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
@@ -115,18 +116,18 @@ export function bugLifeStep(grid, rng, tick, h) {
 export const flyEaten = grid => { if (grid.bugLife) grid.bugLife.flies = Math.max(0, grid.bugLife.flies - 0.3); };
 
 // Para guardar la partida: los insectos sueltos que viven varios días, los huevos y las moscas.
-const KEEP = new Set(['hopper', 'cricket', 'butterfly', 'caterpillar', 'fly', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
+const KEEP = new Set(['hopper', 'cricket', 'butterfly', 'caterpillar', 'fly', 'mosquito', 'maggot', 'wriggler', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 export function packBugs(grid) {
   const r = v => Math.round(v * 100) / 100;
   return {
-    life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'shore' ? e.home : { t: 'carcass', e: -1 } })), beetleEggs: packBeetleEggs(grid.bugLife.beetleEggs) } : null,
+    life: grid.bugLife ? { ...grid.bugLife, eggs: grid.bugLife.eggs.map(e => ({ ...e, x: r(e.x), y: r(e.y) })), flyEggs: (grid.bugLife.flyEggs ?? []).map(e => ({ ...e, x: r(e.x), y: r(e.y), home: e.home.t === 'carcass' ? { t: 'carcass', e: -1 } : e.home })), beetleEggs: packBeetleEggs(grid.bugLife.beetleEggs) } : null,
     list: (grid.bugs ?? []).filter(b => KEEP.has(b.k) && !b.gone).map(b => (b.mad?.o && !b.mad.z && !b.mad.zed ? { ...plain(b), x: b.mad.o.x, y: b.mad.o.y, z: b.mad.o.z, s: b.mad.o.s, tx: b.mad.o.tx, ty: b.mad.o.ty } : b)).map(b =>   // (el que anda fuera de sí, desde donde estaba)
       packCarried(b, { e: b.e, k: b.k, em: b.em ?? undefined, x: r(b.x), y: r(b.y), sex: b.sex, young: b.young || undefined, born: b.born, dies: b.dies, c: b.c, laid: b.laid || undefined, layAt: b.layAt,
-      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, drying: b.drying, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
+      mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, drying: b.drying, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'mosquito' || b.k === 'wriggler' ? packMosquito(b) : b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
 export function unpackBugs(grid, data) {
-  if (!data) return;
+  if (!data) return; data = fromOldFlies(data);
   grid.bugLife = data.life ? { ...newBugLife(), ...data.life } : null;
-  grid.bugs = (data.list ?? []).map(b => being(b.k === 'spider' ? unpackSpider({ ...b, t: 20, face: 1, ph: Math.random() * 6 }) : { ...b, z: b.wt != null ? 0 : b.k === 'nymph' ? b.z ?? 0 : b.k === 'dragonfly' ? 0.4 : b.k === 'butterfly' ? 0.12 : b.k === 'fly' ? 0.4 : 0, s: b.wt != null ? 'float' : b.k === 'maggot' ? b.s ?? 'crawl' : b.k === 'beetle' ? b.s ?? 'under' : b.k === 'nymph' || b.k === 'dragonfly' || b.k === 'isoca' || b.k === 'torito' || b.k === 'worm' ? b.s : b.k === 'caterpillar' ? 'crawl' : b.k === 'fly' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
+  grid.bugs = (data.list ?? []).map(b => being(b.k === 'spider' ? unpackSpider({ ...b, t: 20, face: 1, ph: Math.random() * 6 }) : { ...b, z: b.wt != null ? 0 : b.k === 'nymph' ? b.z ?? 0 : b.k === 'dragonfly' ? 0.4 : b.k === 'butterfly' ? 0.12 : b.k === 'fly' || b.k === 'mosquito' ? 0.4 : 0, s: b.wt != null ? 'float' : b.k === 'wriggler' ? b.s ?? 'hang' : b.k === 'maggot' ? b.s === 'hang' || b.s === 'swim' || b.s === 'dive' ? 'crawl' : b.s ?? 'crawl' : b.k === 'beetle' ? b.s ?? 'under' : b.k === 'nymph' || b.k === 'dragonfly' || b.k === 'isoca' || b.k === 'torito' || b.k === 'worm' ? b.s : b.k === 'caterpillar' ? 'crawl' : b.k === 'fly' || b.k === 'mosquito' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
 }

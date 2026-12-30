@@ -18,7 +18,7 @@ import { edge, forceOf } from './mettle.js?v=746';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
-import { being } from './being.js';
+import { being, gnat } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
@@ -547,7 +547,7 @@ function duckStep(grid, rng, d, tick, env) {
         const b = bugToPeck(grid, d.x, d.y, 0.9, bugMenu('duck'));
         if (b && rng() < 0.5) { die(b, 'pato'); fed(d, 0.05); d.ate = (d.ate ?? 0) + 1; }
         const m = b ? null : flyInReach(grid, d, 0.9);
-        if (m && rng() < 0.35) { die(m, 'pato'); fed(d, 0.04); ate(d, 'fly', true, 0.1); d.ate = (d.ate ?? 0) + 1; }
+        if (m && rng() < 0.35) { die(m, 'pato'); fed(d, 0.04); ate(d, m.k, true, 0.1); d.ate = (d.ate ?? 0) + 1; }
         const f = onesOf(grid, 'frog').find(c => c.k === 'frog' && c.s === 'sit' && !c.gone && Math.hypot(c.x - d.x, c.y - d.y) < 0.9);   // ranitas (y alguna rana grande distraída)
         if (f && rng() < (f.young ? 0.08 : 0.015)) { die(f, 'pato'); fed(d, f.young ? 0.12 : 0.25); d.ate = (d.ate ?? 0) + 1; say(grid, `q${d.L}`, tick, 120, d.x, d.y - 0.8, '¡Cuac! (se comió una rana)', '#eaf2d0'); }
       }
@@ -643,7 +643,7 @@ function dabbleCatch(grid, rng, d, tick, env, L) {
   for (const o of P?.tad ?? []) { const q = Math.hypot(o.x - d.x, o.y - d.y); if (q < bd) { bd = q; best = o; } }
   for (const o of P?.fish ?? []) { if ((o.sz ?? 1) > 0.35) continue; const q = Math.hypot(o.x - d.x, o.y - d.y) * 1.2; if (q < bd) { bd = q; best = o; } }
   const grubs = (P?.grubs ?? []).filter(o => !o.gone && Math.hypot(o.x - d.x, o.y - d.y) < 0.8);
-  if (grubs.length && (!best || rng() < 0.6) && snapTo(grid, d, grubs[0].x, grubs[0].y)) {   // filtra el agua con el pico: se lleva las larvas de mosca que haya ahí
+  if (grubs.length && (!best || rng() < 0.6) && snapTo(grid, d, grubs[0].x, grubs[0].y)) {   // filtra el agua con el pico: se lleva las larvas de mosquito que haya ahí
     let n = 0; for (const o of grubs) if (n < 6 && Math.hypot(o.x - grubs[0].x, o.y - grubs[0].y) < 0.45 && !(o.k === 'nymph' && rng() < (o.s === 'lurk' ? 0.9 : 0.5))) { die(o, 'pato'); n++; }
     fed(d, 0.03 * n); d.ate = (d.ate ?? 0) + n; d.caught = 'larva'; return;
   }
@@ -820,7 +820,7 @@ function duckling(grid, d, env) {
   if (calm && hungry) d.s = 'dabble';
   if (calm && (d.vf ?? 1) < 0.85 && tick % 12 === (d.e ?? 0) % 12) {     // los patitos viven sobre todo de bichos: corren las moscas que pasan bajito
     const m = flyInReach(grid, d, 0.7);
-    if (m && Math.random() < 0.35) { die(m, 'pato'); fed(d, 0.06); ate(d, 'fly', true, 0.1); tallyMove(grid, 'patoMosca'); }
+    if (m && Math.random() < 0.35) { die(m, 'pato'); fed(d, 0.06); ate(d, m.k, true, 0.1); tallyMove(grid, 'patoMosca'); }
   }
   if (d.s === 'dabble' && tick % (hungry ? 20 : 40) === 0 && lakeBite(grid, d, 0.015)) { fed(d, 0.02); if (typeof mom.caught === 'string') ate(d, { pfish: 'carpa', roe: 'carpa', sea: 'algas' }[mom.caught] ?? mom.caught, true, 0.1); }   // come lo mismo que la madre: así aprende
 }
@@ -1163,16 +1163,16 @@ function frogStep(grid, rng, f, tick, env) {
 // El escarabajo enterrado no se ve, y el que se hace el muerto no se mueve: la rana caza lo que se mueve.
 const quietBeetle = b => buriedBeetle(b) || (b.k === 'beetle' && b.s === 'play');
 // Cuánto llena cada bicho a una rana: una mosca es poquito (hacen falta 6 a 30 para una comida); un saltamontes, más.
-const FROG_BITE = { worm: 0.12, isoca: 0.1, torito: 0.1, dragonfly: 0.14, nymph: 0.08, maggot: 0.04, beetle: 0.06, spider: 0.05, fly: 0.045, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
+const FROG_BITE = { worm: 0.12, isoca: 0.1, torito: 0.1, dragonfly: 0.14, nymph: 0.08, maggot: 0.04, beetle: 0.06, spider: 0.05, fly: 0.045, mosquito: 0.03, ant: 0.015, termite: 0.03, butterfly: 0.06, caterpillar: 0.08, hopper: 0.1, cricket: 0.1 };
 // Hasta dónde ve una rana un bicho que se mueve (casillas): más lejos no sabe que está.
 const FROG_SEE = 6;
 // Qué bichos persigue: los que andan bajo (no los que vuelan alto) y, con hambre, hasta hormigas (las ranitas comen muchas).
 const webbed = b => b.net != null || (b.k === 'spider' && !spiderOut(b));   // pegado en una tela, o la araña en la suya: la lengua no llega
-const frogFood = (f, b) => b.k !== 'bee' && !webbed(b) && !(b.k === 'fly' && b.s === 'rest') && !((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) && !quietBeetle(b) && b.s !== 'hunt' && (b.z ?? 0) <= 1 && ((b.k !== 'ant' && b.k !== 'beetle') || (f.vf ?? 1) < 0.5);
+const frogFood = (f, b) => b.k !== 'bee' && !webbed(b) && !(gnat(b) && b.s === 'rest') && !(b.k === 'wriggler' || (b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) && !quietBeetle(b) && b.s !== 'hunt' && (b.z ?? 0) <= 1 && ((b.k !== 'ant' && b.k !== 'beetle') || (f.vf ?? 1) < 0.5);
 // Al acecho en el pasto: ¿hay un bicho cerca para ir a atraparlo? (se acerca de un salto; la lengua lo hace en reactions)
 function huntAround(grid, f, r) {
   let best = null, bd = r;
-  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || webbed(b) || (b.k === 'fly' && b.s === 'rest') || (b.z ?? 0) > 1.2 || quietBeetle(b) || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
+  for (const b of grid.bugs ?? []) { if (b.gone || b.k === 'bee' || webbed(b) || (gnat(b) && b.s === 'rest') || (b.z ?? 0) > 1.2 || quietBeetle(b) || (b.k === 'wriggler' || (b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa'))) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < bd) { bd = d; best = b; } }
   if (!best) return false;
   if (bd > 0.9) { const a = Math.atan2(best.y - f.y, best.x - f.x), s = Math.min(1.6, bd - 0.5), x = f.x + Math.cos(a) * s, y = f.y + Math.sin(a) * s; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) hopTo(f, x, y, 0.3, 'hop'); }
   return true;
@@ -1697,11 +1697,11 @@ function batStep(grid, rng, b, env) {
   }
   if (--b.t <= 0 && rng() < 0.25) {                                    // de vez en cuando decide con su propia cabeza qué hace
     let bug = null, bd = 5;
-    for (const q of grid.bugs ?? []) if (!q.gone && q.net == null && q.s !== 'sit' && ((q.k === 'fly' && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket' || beetleAloft(q) || (q.k === 'termite' && q.s === 'wing'))) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
+    for (const q of grid.bugs ?? []) if (!q.gone && q.net == null && q.s !== 'sit' && ((gnat(q) && q.s !== 'rest') || q.k === 'butterfly' || q.k === 'hopper' || q.k === 'cricket' || beetleAloft(q) || (q.k === 'termite' && q.s === 'wing'))) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < bd) { bd = d; bug = q; } }
     if (!bug && (b.vf ?? 1) < 0.9 && rng() < 0.5 && hearBuzz(grid, b, env.tick)) { b.t = 0; }   // otro está cazando por allá
     else if (!bug && (b.vf ?? 1) < 0.8) {                                    // acá no hay nada: se va a donde zumban los bichos (la orilla de una laguna)
       let fd = (b.vf ?? 1) < 0.5 ? 70 : 30, fx = null, fy = null;
-      for (const q of grid.bugs ?? []) if (!q.gone && q.k === 'fly' && q.s !== 'rest' && !q.lone && q.net == null) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
+      for (const q of grid.bugs ?? []) if (!q.gone && gnat(q) && q.s !== 'rest' && !q.lone && q.net == null) { const d = Math.hypot(q.x - b.x, q.y - b.y); if (d < fd) { fd = d; fx = q.x; fy = q.y; } }
       if (fx != null) { b.cx = fx; b.cy = fy; }
     }
     const want = decide(b, env.tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: bug ? 1 : 0, night: false, huntBelow: 0.95, extra: (b.vf ?? 1) > 0.9 ? { Rest: 0.35 } : {} });
@@ -1805,7 +1805,7 @@ function reactions(w, grid, rng, list, tick, env) {
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes. (La mosca posada y quieta no la ven: solo notan lo que se mueve.)
   const prey = new Map();
   for (const b of grid.bugs ?? []) {
-    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || (b.k === 'fly' && b.s === 'rest') || ((b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
+    if (b.gone || quietBeetle(b) || beetleAloft(b) || webbed(b) || (gnat(b) && b.s === 'rest') || (b.k === 'wriggler' || (b.k === 'maggot' || b.k === 'nymph') && (b.wet || b.s === 'pupa')) || (b.k === 'dragonfly' && (b.s === 'rest' || (b.s !== 'dry' && rng() > 0.04))) || (b.k === 'butterfly' && b.s !== 'sit' && b.z > 0.7) || (b.k === 'ant' && b.s === 'wing') || (b.k === 'termite' && b.z > 0.7) || b.k === 'bee') continue;   // la mariposa que vuela bajo también
     const k = Math.floor(b.y) * grid.w + Math.floor(b.x), l = prey.get(k); if (l) l.push(b); else prey.set(k, [b]);
   }
   const herons = list.filter(o => o.k === 'heron' && !o.gone && !o.young && (o.s === 'walk' || o.s === 'wade' || o.s === 'strike' || o.s === 'stir' || o.s === 'bait'));
@@ -1862,7 +1862,7 @@ function reactions(w, grid, rng, list, tick, env) {
   for (const b of list) {
     if (b.k !== 'bat' || b.s !== 'out') continue;
     const l = prey.get(Math.floor(b.y) * grid.w + Math.floor(b.x));
-    const m = l?.find(x => x.k === 'fly' && !x.gone && x.s !== 'rest' && x.net == null);
+    const m = l?.find(x => gnat(x) && !x.gone && x.s !== 'rest' && x.net == null);
     if (m && (b.vf ?? 1) < 0.95) { die(m, 'murciélago'); fed(b, 0.1); b.ate = (b.ate ?? 0) + 1; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
   const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó

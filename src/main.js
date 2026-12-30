@@ -975,7 +975,7 @@ function popSample(tick) {
   const k = critterCounts(grid), b = bugCounts(grid), fts = (grid.lakes ?? []).map(L => fishTally(grid, L)), ft = fts[(grid.lakes ?? []).findIndex(L => L.sea)] ?? { big: 0, kid: 0 };
   const tot = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
-    bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, maggot: b.maggot, beetle: b.beetle, spider: b.spider, dragonfly: b.dragonfly, nymph: b.nymph, torito: b.torito, isoca: b.isoca, worm: b.worm,
+    bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, mosquito: b.mosquito, wriggler: b.wriggler, maggot: b.maggot, beetle: b.beetle, spider: b.spider, dragonfly: b.dragonfly, nymph: b.nymph, torito: b.torito, isoca: b.isoca, worm: b.worm,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
     turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, hedgehog: k.hedgehog, chameleon: k.chameleon, lizard: k.lizard, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, octopus: k.octopus, axolotl: k.axolotl, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, dragon: k.dragon, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seapez: ft.big + ft.kid, fry: fts.reduce((n, q) => n + q.kid, 0), roe: fts.reduce((n, q) => n + q.egg, 0) };
@@ -2819,8 +2819,8 @@ function bugTool(sx, sy, first) {
     return;
   }
   if (tool.bug === 'bat') { toast(releaseBats(grid, tx, ty)); return; }
-  const NAMES = { butterfly: 'mariposas', hopper: 'saltamontes', cricket: 'grillos', caterpillar: 'orugas', fly: 'moscas', maggot: 'larvas de mosca', beetle: 'escarabajos' };
-  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly' || tool.bug === 'maggot' || tool.bug === 'beetle' || tool.bug === 'spider' || tool.bug === 'dragonfly' || tool.bug === 'nymph' || tool.bug === 'isoca' || tool.bug === 'worm' || tool.bug === 'torito') toast(releaseSmall(grid, tool.bug, tx, ty, clock.tick));
+  const NAMES = { butterfly: 'mariposas', hopper: 'saltamontes', cricket: 'grillos', caterpillar: 'orugas', fly: 'moscas', mosquito: 'mosquitos', wriggler: 'larvas de mosquito', maggot: 'larvas de mosca', beetle: 'escarabajos' };
+  if (tool.bug === 'cricket' || tool.bug === 'caterpillar' || tool.bug === 'fly' || tool.bug === 'maggot' || tool.bug === 'mosquito' || tool.bug === 'wriggler' || tool.bug === 'beetle' || tool.bug === 'spider' || tool.bug === 'dragonfly' || tool.bug === 'nymph' || tool.bug === 'isoca' || tool.bug === 'worm' || tool.bug === 'torito') toast(releaseSmall(grid, tool.bug, tx, ty, clock.tick));
   else releaseBugs(grid, tool.bug, tx, ty, clock.tick);
 }
 function spawnAt(sx, sy) {

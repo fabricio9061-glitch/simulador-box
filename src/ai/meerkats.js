@@ -162,7 +162,7 @@ export const GRUB = {
     if (job.bug) {
       if (job.bug.gone) { job.bug = null; return 'DONE'; }
       const d = dist(job.bug, p);
-      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : k === 'termite' ? (kat ? 0.06 : 0.03) : !kat ? 0.08 : k === 'torito' ? 0.4 : k === 'isoca' ? 0.3 : k === 'fly' || k === 'maggot' ? 0.1 : 0.22 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
+      if (d < 0.8) { const k = job.bug.k; die(job.bug, kat ? 'suricata' : 'tejón'); job.food = { name: BUG[k] ?? 'un bicho', v: k === 'ant' ? 0.02 : k === 'termite' ? (kat ? 0.06 : 0.03) : !kat ? 0.08 : k === 'torito' ? 0.4 : k === 'isoca' ? 0.3 : k === 'fly' || k === 'maggot' ? 0.1 : k === 'mosquito' ? 0.04 : 0.22 }; job.bug = null; job.eat = 14; job.label = `Se come ${job.food.name}`; return 'RUNNING'; }
       // El grillo salta apenas la tiene cerca: por eso, a un paso, se le tira encima con las dos manos. Si le erra, lo corre un rato más.
       if (d < 1.35 && job.bug.s !== 'hop' && tick >= (job.snap ?? 0)) {
         job.snap = tick + 25;
@@ -188,7 +188,7 @@ export const GRUB = {
   end(ctx, e, job) { if (!job.ok) memoOf(ctx.w.get(e, 'Brain')).grubAt = ctx.tick + 60; },
 };
 const MEATY = new Set(['cricket', 'hopper', 'caterpillar', 'beetle', 'spider', 'maggot', 'torito', 'isoca']);   // los que valen una corrida
-const BUG = { spider: 'una araña', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', maggot: 'una larva', beetle: 'un escarabajo', dragonfly: 'una libélula', nymph: 'una cría de libélula', isoca: 'una isoca', torito: 'un bicho torito' };
+const BUG = { spider: 'una araña', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga', ant: 'una hormiga', termite: 'una termita', butterfly: 'una mariposa', fly: 'una mosca', mosquito: 'un mosquito', maggot: 'una larva', beetle: 'un escarabajo', dragonfly: 'una libélula', nymph: 'una cría de libélula', isoca: 'una isoca', torito: 'un bicho torito' };
 
 // ---- darles de comer a las crías y enseñarles ----
 const begging = (w, o) => isMeerkat(w, o) && !grown(w, o) && !w.get(o, 'Brain').kit && !w.get(o, 'Brain').asleep && (w.get(o, 'Needs')?.hunger ?? 1) < 0.85;

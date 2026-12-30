@@ -87,14 +87,14 @@ export function axoEggsTick(grid, rng, list, tick) {
 
 // ---- qué hay para comer ----
 const long = c => (c.k === 'axolotl' ? 0.9 * (c.sz ?? 1) : FISH_SP[c.sp ?? 0].len * (c.sz ?? 1));
-const MEAL = c => (c.k === 'maggot' ? 0.08 : c.k === 'nymph' ? 0.16 : c.k === 'tadpole' ? 0.28 : 0.2 + long(c) * 0.7);
+const MEAL = c => (c.k === 'maggot' || c.k === 'wriggler' ? 0.08 : c.k === 'nymph' ? 0.16 : c.k === 'tadpole' ? 0.28 : 0.2 + long(c) * 0.7);
 function shun(o, c, tick, t = 500) { if (c?.e == null) return; const S = (o.shun ??= []); S.push(c.e, tick + t); if (S.length > 12) S.splice(0, 2); }
 const shunned = (o, c, tick) => { const S = o.shun; if (S) for (let i = 0; i < S.length; i += 2) if (S[i] === c.e && tick < S[i + 1]) return true; return false; };
 // Ve poco: siente a los que se mueven, y a los quietos casi solo cuando los tiene encima.
 function findPrey(grid, o, P, r, tick) {
   if (!P) return null; const sz = o.sz ?? 1; let best = null, top = 0;
   const look = (c, id, ease, reach = r) => { if (c.gone || c.em || shunned(o, c, tick)) return; const d = gap(c, o); if (d > reach) return; const v = taste(o, id) * ease * (0.5 + huntSkill(o, id, 0.5)) / (1 + d); if (v > top) { top = v; best = c; } };
-  for (const b of P.grubs ?? []) if (sz > 0.4 || b.k === 'maggot' || (b.g ?? 0) < 0.4) look(b, b.k, b.k === 'nymph' ? 1 : 0.8, b.s === 'hang' || b.s === 'lurk' ? r * 0.6 : r);
+  for (const b of P.grubs ?? []) if (sz > 0.4 || b.k === 'maggot' || b.k === 'wriggler' || (b.g ?? 0) < 0.4) look(b, b.k, b.k === 'nymph' ? 1 : 0.8, b.s === 'hang' || b.s === 'lurk' ? r * 0.6 : r);
   if (sz > 0.4) for (const t of P.tad) look(t, 'tadpole', 1.1);
   for (const f of P.fish) if (long(f) < 0.5 * sz) look(f, (f.sz ?? 1) < 0.5 ? 'alevines' : idOf(f), 0.9);
   // Entre ellos: el grande con hambre se traga a los recién nacidos, y las crías amontonadas se muerden entre hermanas. Por eso de cada puesta llegan pocas.
@@ -300,7 +300,7 @@ export function releaseAxolotl(grid, x, y, rng, tick) {
 }
 
 // ---- la ficha ----
-const THING = { maggot: 'una larva', nymph: 'una cría de libélula', tadpole: 'un renacuajo', alevines: 'un alevín', axolotl: 'otro ajolote', huevas: 'un huevo de ajolote' };
+const THING = { wriggler: 'una larva de mosquito', maggot: 'una larva', nymph: 'una cría de libélula', tadpole: 'un renacuajo', alevines: 'un alevín', axolotl: 'otro ajolote', huevas: 'un huevo de ajolote' };
 export function axolotlDoing(grid, c, tick = 0) {
   if (c.s === 'ford') return fordText(grid, c);
   if (c.s === 'rest') return c.menace > tick ? 'duro entre las plantas: sintió a un cazador' : c.cam ? (c.want === 'Sleep' ? 'durmiendo en el fondo, entre las plantas' : 'quieto en el fondo, entre las plantas') : 'quieto en el fondo';

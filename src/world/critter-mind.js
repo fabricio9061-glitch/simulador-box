@@ -49,7 +49,7 @@ export const SENSES = {
   whale: { sight: 5, hear: 6, fov: 2.6 },                                // el sonido viaja lejísimos bajo el agua
   krill: { sight: 1, hear: 1.2, fov: 3 },
   // Los insectos: ojos compuestos que ven casi todo alrededor pero poco lejos; sienten el ruido como temblor del suelo o del aire.
-  bee: { sight: 3, hear: 0.5, fov: 3 }, butterfly: { sight: 3, hear: 0.4, fov: 3 }, fly: { sight: 2.5, hear: 0.5, fov: 3.1 },
+  bee: { sight: 3, hear: 0.5, fov: 3 }, butterfly: { sight: 3, hear: 0.4, fov: 3 }, fly: { sight: 2.5, hear: 0.5, fov: 3.1 }, mosquito: { sight: 1.5, hear: 0.8, fov: 3.1, noct: true }, wriggler: { sight: 0.5, hear: 0.3, fov: 3 },
   hopper: { sight: 2.2, hear: 0.6, fov: 2.9 }, cricket: { sight: 1.6, hear: 0.8, fov: 2.9, noct: true }, ant: { sight: 1, hear: 0.5, fov: 3 }, termite: { sight: 0.3, hear: 0.9, fov: 3, noct: true },
   caterpillar: { sight: 0.8, hear: 0.3, fov: 3 }, beetle: { sight: 1.3, hear: 0.5, fov: 3, noct: true }, maggot: { sight: 0.4, hear: 0.3, fov: 3 }, spider: { sight: 0.6, hear: 0.9, fov: 3.1, noct: true, hunter: true },   // (casi no ve: siente temblar los hilos)
   dragonfly: { sight: 5, hear: 0.3, fov: 3.1, hunter: true }, nymph: { sight: 1.2, hear: 1, fov: 2.4, hunter: true }, isoca: { sight: 0.2, hear: 0.9, fov: 3 }, worm: { sight: 0.1, hear: 1, fov: 3 }, torito: { sight: 1, hear: 0.7, fov: 2.8, noct: true },   // la libélula ve casi todo alrededor
@@ -113,9 +113,9 @@ function parentsOf(c, list) {
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
 const LIFE = { camazotz: [20, 5], dragon: [160, 40], seal: [18, 5], kraken: [20, 5], axolotl: [8, 2], octopus: [1.4, 0.5], seaotter: [12, 4], urchin: [6, 2], coral: [120, 80], clam: [5, 2], penguin: [11, 4], polar: [15, 4], parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   scorpion: [5, 2], chameleon: [2, 0.6], lizard: [8, 2.5], hedgehog: [5, 1.5], mole: [3, 1], crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
-  bee: [0.9, 0.45], ant: [1.05, 0.6], fly: [0.3, 0.15], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
+  bee: [0.9, 0.45], ant: [1.05, 0.6], fly: [0.3, 0.15], mosquito: [0.3, 0.15], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };
-const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);                       // para las estadísticas del mundo (main.js)
+const BUGS = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'wriggler', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);                       // para las estadísticas del mundo (main.js)
 // La vida de una criatura chica está en ella misma (vh salud, vf hambre, ve energía, vw sed, age, agemax, fam): el código de cada especie la lee y la
 // cambia ahí. Sus componentes (Health, Needs, Age, Family) son vistas de esos campos, para los sistemas que tratan a todos por igual.
 // Al revés (el dato en el componente y la criatura con un get por campo) V8 guardaba a cada criatura como una tabla y leerle cualquier cosa costaba el triple.

@@ -8,7 +8,7 @@
 // · El macho maduro se queda con un pedazo de orilla y corre a los otros machos. La hembra elige: si acepta, van unidos a poner los huevos
 //   en las plantas de su orilla, y él la cuida mientras pone.
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
-import { being } from './being.js';
+import { being, gnat } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
 import { hourOf, HOUR } from '../core/calendar.js?v=746';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -16,7 +16,7 @@ import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
 import { ringOf } from './critters.js';
 import { spot } from './pond-life.js';
-import { squirm } from './maggots.js';
+import { squirm } from './mosquitoes.js';
 import { coldTile } from './bug-cold.js';
 import { shelter, overWater } from './fly-water.js';
 import { tileAt, wetAt } from './anywhere.js';
@@ -29,8 +29,8 @@ const DAY = TICKS_PER_DAY;
 const REACH = 0.55, SENSES = 2.4;                                         // hasta dónde llega la mandíbula, y hasta dónde siente la cría algo que se mueve
 const POST = 3;                                                           // radio del pedazo de orilla que defiende un macho
 const SEE = 4.5, FAST = 0.24, CRUISE = 0.09;
-const MEAL = { fly: 0.3, butterfly: 0.35, bee: 0.25, termite: 0.15 }, FOOD = { maggot: 0.18, tadpole: 0.35, pfish: 0.35, nymph: 0.45 };
-const NAME = { fly: 'una mosca', butterfly: 'una mariposa', bee: 'una abeja', termite: 'una termita con alas', maggot: 'una larva de mosca', tadpole: 'un renacuajo', pfish: 'un pececito', nymph: 'una cría de libélula más chica' };
+const MEAL = { mosquito: 0.2, fly: 0.3, butterfly: 0.35, bee: 0.25, termite: 0.15 }, FOOD = { wriggler: 0.18, maggot: 0.18, tadpole: 0.35, pfish: 0.35, nymph: 0.45 };
+const NAME = { mosquito: 'un mosquito', wriggler: 'una larva de mosquito', fly: 'una mosca', butterfly: 'una mariposa', bee: 'una abeja', termite: 'una termita con alas', maggot: 'una larva de mosca', tadpole: 'un renacuajo', pfish: 'un pececito', nymph: 'una cría de libélula más chica' };
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 const good = L => !!L && !L.sea && L.level > 8;
 
@@ -47,13 +47,13 @@ let under = { at: -1, by: new Map() };
 function pondOf(grid, L, tick) {
   if (under.at !== tick || under.grid !== grid) {
     const by = new Map(), put = o => { const l = by.get(o.L); if (l) l.push(o); else by.set(o.L, [o]); };
-    for (const o of grid.bugs) if (!o.gone && o.wet && (o.k === 'maggot' || o.k === 'nymph')) put(o);
+    for (const o of grid.bugs) if (!o.gone && o.wet && (o.k === 'maggot' || o.k === 'wriggler' || o.k === 'nymph')) put(o);
     for (const o of grid.critters ?? []) if (!o.gone && (o.k === 'tadpole' || o.k === 'pfish')) put(o);
     under = { at: tick, grid, by };
   }
   return under.by.get(L) ?? [];
 }
-const edible = (b, o) => (o.k === 'maggot' ? true : o.k === 'tadpole' ? b.g > 0.25 && (o.age ?? 0) < 1.5 * DAY : o.k === 'pfish' ? b.g > 0.4 && (o.sz ?? 1) < 0.22 : o.g < b.g - 0.3);
+const edible = (b, o) => (o.k === 'maggot' || o.k === 'wriggler' ? true : o.k === 'tadpole' ? b.g > 0.25 && (o.age ?? 0) < 1.5 * DAY : o.k === 'pfish' ? b.g > 0.4 && (o.sz ?? 1) < 0.22 : o.g < b.g - 0.3);
 
 export function nymphStep(w, grid, rng, b, tick) {
   if (b.wet == null) {                                                    // la soltó el jugador o un tornado: donde cayó
@@ -77,7 +77,7 @@ export function nymphStep(w, grid, rng, b, tick) {
     if (p && !p.gone && p.L === b.L && Math.hypot(p.x - b.x, p.y - b.y) < REACH * 1.3 && rng() < 0.75) {
       die(p, 'cría de libélula'); fed(b, FOOD[p.k]); b.g = Math.min(1, b.g + FOOD[p.k] * 0.8); b.ate = p.k; b.ateN = (b.ateN ?? 0) + 1; b.s = 'eat'; b.t = 40;
       remember(b, 'food', b.x, b.y, tick, 0.4); tallyMove(grid, 'criaLibelulaCaza');
-    } else { if (p?.k === 'maggot' && !p.gone) squirm(p, b.x, b.y, rng); b.s = 'lurk'; b.t = 30 + Math.floor(rng() * 40); }
+    } else { if (p?.k === 'wriggler' && !p.gone) squirm(p, b.x, b.y, rng); b.s = 'lurk'; b.t = 30 + Math.floor(rng() * 40); }
     return;
   }
   if (b.s === 'jet') { const x = b.x, y = b.y; if (crawl(b, b.to[0], b.to[1], 0.07) || --b.t <= 0) { b.s = 'lurk'; b.t = 120; } if (!inLake(grid, b, b.x, b.y)) { b.x = x; b.y = y; b.s = 'lurk'; b.t = 60; } return; }
@@ -91,17 +91,17 @@ export function nymphStep(w, grid, rng, b, tick) {
   const p = spot(grid, grid.lakes[b.L], rng, m ? m.x : b.x, m ? m.y : b.y, m ? 0.4 : 0.8 + mindOfC(b).curious, true);
   if (p && dangerAt(b, p[0], p[1], tick) < 0.4) { b.to = p; b.s = 'creep'; } else b.t = 60;
 }
-// Cuando en la laguna quedan pocas larvas de mosca deja de buscarlas y solo toma la que le pasa pegada (como los peces: pond-life.js), así no las termina.
+// Cuando en la laguna quedan pocas larvas de mosquito deja de buscarlas y solo toma la que le pasa pegada (como los peces: pond-life.js), así no las termina.
 // Lo que siente alrededor: un pez encima, algo que le entra en la boca, otra cría demasiado cerca.
 function sense(grid, rng, b, tick) {
   let prey = null, pd = SENSES, bad = null, near = null, n = 0;
-  const pond = pondOf(grid, b.L, tick - tick % 10); for (const o of pond) if (o.k === 'maggot' && !o.gone) n++;
+  const pond = pondOf(grid, b.L, tick - tick % 10); for (const o of pond) if (o.k === 'wriggler' && !o.gone) n++;
   for (const o of pond) {
     if (o === b || o.gone) continue;
     const d = Math.hypot(o.x - b.x, o.y - b.y); if (d > SENSES) continue;
     if (o.k === 'pfish' && (o.sz ?? 1) >= 0.45) { if ((o.prey === b && d < 1.1) || (d < 0.35 && rng() < 0.3)) bad = o; continue; }
     if (o.k === 'nymph' && o.g > b.g + 0.3 && d < 0.7) { bad = o; continue; }
-    if (edible(b, o)) { if (o.k === 'maggot' && n < 20 && d > REACH * 0.6) continue; const q = d * (o.s === 'hang' || o.s === 'pupa' ? 1.3 : 1); if (q < pd) { pd = q; prey = o; } } else if (o.k === 'nymph' && d < 0.9) near = o;
+    if (edible(b, o)) { if (o.k === 'wriggler' && n < 20 && d > REACH * 0.6) continue; const q = d * (o.s === 'hang' || o.s === 'pupa' ? 1.3 : 1); if (q < pd) { pd = q; prey = o; } } else if (o.k === 'nymph' && d < 0.9) near = o;
   }
   if (bad && b.s !== 'eat' && rng() < 0.7) {                              // un chorro por la cola y sale disparada para el otro lado
     const a = Math.atan2(b.y - bad.y, b.x - bad.x) + (rng() - 0.5); b.s = 'jet'; b.t = 22; b.to = [b.x + Math.cos(a) * 1.3, b.y + Math.sin(a) * 1.3]; b.prey = null;
@@ -155,7 +155,7 @@ function fly(b, x, y, z, v, acc = 0.02) {
 }
 const paired = b => !!b.mate && !b.mate.gone && b.mate.mate === b && !b.mate.aloft;
 function part(b) { const o = b.mate; b.mate = null; b.s = 'fly'; b.t = 0; b.spots = null; if (o && o.mate === b) { o.mate = null; o.s = 'fly'; o.t = 0; o.spots = null; } }
-const flying = p => (p.k === 'fly' ? p.s === 'buzz' : p.k === 'butterfly' ? p.s !== 'sit' : p.k === 'bee' ? p.s === 'go' || p.s === 'back' : p.k === 'termite' && p.s === 'wing');
+const flying = p => (gnat(p) ? p.s === 'buzz' : p.k === 'butterfly' ? p.s !== 'sit' : p.k === 'bee' ? p.s === 'go' || p.s === 'back' : p.k === 'termite' && p.s === 'wing');
 const ready = (b, tick) => tick >= (b.ripe ?? 0) && !b.tired && !b.mate && b.s !== 'rest' && b.s !== 'dry' && b.s !== 'duel';
 // Una orilla que siente a lo lejos (las libélulas reconocen el agua por cómo brilla). skip: una de la que se quiere ir.
 function shoreFar(grid, rng, b, tick, far, skip) {
@@ -230,7 +230,7 @@ function look(grid, rng, b, tick) {
       if (b.sex !== 'M' || !ripe || !ready(o, tick)) continue;
       if (o.sex === 'M') { if (b.post && Math.hypot(o.x - b.post.x, o.y - b.post.y) < POST && d < fd) { fd = d; foe = o; } }
       else if (b.post && tick >= (o.layAt ?? 0) && d < gd) { gd = d; girl = o; }
-    } else if (hungry < (o.k === 'fly' ? 0.75 : 0.5) && d < pd && MEAL[o.k] && flying(o)) { pd = d; prey = o; }
+    } else if (hungry < (gnat(o) ? 0.75 : 0.5) && d < pd && MEAL[o.k] && flying(o)) { pd = d; prey = o; }
   }
   if (foe && hungry > 0.25) {                                             // ¡fuera de mi orilla!
     Object.assign(b, { s: 'duel', foe, t: 35 + Math.floor(rng() * 45), host: true, spin: rng() * 6 }); Object.assign(foe, { s: 'duel', foe: b, t: 999, host: false, prey: null });
