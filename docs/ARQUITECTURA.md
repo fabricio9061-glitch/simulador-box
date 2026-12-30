@@ -719,7 +719,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 ### El simulador de peleas (`world/arena.js`, v526)
 
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).
-- **Sin tope** (v658): `fieldFor` agranda `FIELD` según lo que ocupan los bandos, así que nadie supone que el campo mide 96 × 72. Para mirar rivales se usa `ctx.crowd` (`within`, `best`), que los tiene repartidos por pedazos de campo: recorrer `foes` entero en cada paso, con miles, traba el juego.
+- **Sin tope** (v659): `fieldFor` agranda `FIELD` según lo que ocupan los bandos, así que nadie supone que el campo mide 96 × 72. Para mirar rivales se usa `ctx.crowd` (`within`, `best`), que los tiene repartidos por pedazos de campo: recorrer `foes` entero en cada paso, con miles, traba el juego.
 - **Una especie nueva aparece sola** si tiene su herramienta en Vida y está en `SPECIES`, o en `DEFENSE` y `BODY` (`ai/fight.js`) si es criatura chica. A una criatura chica ponele además lo que corre (`RUN`) y su medio largo (`LONG`) en `arena.js`. Si nada o vuela, va en `SWIM` o `FLY` de `arena-free.js`.
 - **Las que pelean a su manera** (`world/arena-kin.js`, v651): una ficha por especie o raza en `KIN` con su vida, golpe, medidas, cómo se la ve y, si hace algo propio, `act` (en vez de lo de todos), `on` (cuando pega) y `guard` (cuando le pegan). **Es el lugar para sumar una nueva** (otra raza, un mutante, un bicho): con la ficha y su herramienta en Vida ya sale en la lista. Una raza va además en `PEOPLE` (`arena.js`) y en `FOLK_LOOK` (`main.js`). `PEACEFUL` son las que quedan afuera, y por qué.
 - Los insectos (`f.bug`) viven en `grid.bugs`, no en `grid.critters`: los saca `arenaSystem` cuando mueren. `f.ride`: la hormiga subida a otro (no pasa por `settle`); `f.under`: el topo bajo tierra, no se lo puede elegir ni golpear; `f.stun`: tirado o patas para arriba. `toss` levanta de verdad al otro, con el mismo vuelo de `powers.js`.
@@ -858,7 +858,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los mutantes no crían (`systems/reproduction.js`). Al cambiarle la vida a alguien hay que ajustar `Vital.hpSeen`, si no cree que lo hirieron y queda rengo.
 - El lienzo de `render/rig-kit.js` crece solo para los gigantes, y el de `render/dead.js` según `shrink`.
 - **Trampa:** `render/rig.js` no puede importar un cuerpo que use `body.js`: se arma una vuelta de importaciones y el juego no abre. Por eso los gestos van aparte (`atomo-acts.js`, `gorilla-acts.js`).
-- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
+- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|muerto|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
 
 ### La enfermedad zombie (v589)
 - `src/world/zombie.js`: la infección, la conversión, la mordida, la cura, la ficha y lo que piensa la gente. El infectado lleva `zv` y el inmune `zimm` (en el `Brain` o en la criatura). El zombie es el mismo ser, con `mad.z`: va por el camino de los que están fuera de sí (`mad.js`, `frenzy.js`), así que todo lo que ya sabía no tratar con un loco sirve también para un zombie. `madOf` da los dos: el que solo valga para uno mira `mad.z`.

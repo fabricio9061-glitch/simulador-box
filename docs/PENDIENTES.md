@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v658. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v659. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v658; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) **Falta:** guerreros de cada raza con sus armas y los mutantes en la lista ("Faltan otras razas con armas características y faltan mutantes"). (3) **Falta:** que la Divinidad entera ande en la pelea ("Deberia poder usar la divinidad en el simulador de batallas"): hoy Susurro, Revivir, Peste, Zombie, Inmunidad, Mutágeno y Nave nodriza dicen que ahí no se puede.
+- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v659; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) **Falta:** guerreros de cada raza con sus armas y los mutantes en la lista ("Faltan otras razas con armas características y faltan mutantes"). (3) **Falta:** que la Divinidad entera ande en la pelea ("Deberia poder usar la divinidad en el simulador de batallas"): hoy Susurro, Revivir, Peste, Zombie, Inmunidad, Mutágeno y Nave nodriza dicen que ahí no se puede.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
