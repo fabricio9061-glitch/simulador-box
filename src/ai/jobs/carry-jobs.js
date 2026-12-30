@@ -8,7 +8,7 @@
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=704';
+import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=705';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { roofOver } from '../../world/indoors.js';
@@ -16,10 +16,10 @@ import { bond, opinion } from '../../world/social.js';
 import { beside, headHome, homeOf } from '../bedtime.js';
 import { careFor, humOf } from '../human-mind.js';
 import { mindOf } from '../mind.js';
-import { foeHitting } from '../struck.js?v=704';
+import { foeHitting } from '../struck.js?v=705';
 import { tileOf } from '../senses.js';
 import { goTo } from './ethology-jobs.js';
-import { saving } from './save-kid-jobs.js?v=704';
+import { saving } from './save-kid-jobs.js?v=705';
 
 const WAIT = 520, HEAR = 13, SEEK = 28, KNEEL = 26, SLOW = 0.62;          // cuánto espera echado; desde dónde lo oye uno cualquiera y desde dónde lo busca quien lo quiere; lo que tarda en alzarlo; lo que pesa
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
