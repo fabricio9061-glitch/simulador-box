@@ -15,7 +15,7 @@ import { seaWetAt } from './sea.js';
 import { wetAt } from './anywhere.js';
 import { hooks } from './mad.js';
 import { SPECIES } from '../data/species.js';
-import { foeHitting } from '../ai/struck.js?v=689';
+import { foeHitting } from '../ai/struck.js?v=691';
 
 const HALF = { kraken: [1.5, 1.1], shark: [1.1, 0.5], orca: [1.7, 0.75], whale: [3.2, 1.3], polar: [0.8, 0.45], seal: [0.7, 0.35], turtle: [0.6, 0.45], caiman: [0.9, 0.4], seaotter: [0.4, 0.3], penguin: [0.25, 0.25], raft: [0.8, 0.6], umiak: [1, 0.55], boat: [1.1, 0.6], cargo: [1.9, 0.8], whaler: [1.9, 0.8] };   // medio largo y medio ancho, en casillas
 const SELF = { atomo: [2.3, 0.9], coloso: [1.6, 0.9], sobek: [1.8, 0.7], lobizon: [0.7, 0.5], aracne: [0.95, 0.6] }, HIT = { lobizon: 50, aracne: 45, coloso: 90, atomo: 110 }, CAUSE = { atomo: 'atomosaurio' };

@@ -1,9 +1,9 @@
 // La capa "Calor" (Ver → Calor): el mapa pintado por temperatura, de azul (helado) a rojo (ahogado de calor).
 // Usa los mismos grados que sienten los animales (degreesAt, en world/body-heat.js): cambia con la hora, la lluvia, el poder Sol y la sombra.
 // Se pinta sobre un lienzo chico (un píxel por casilla) que se rehace dos veces por segundo y se estira suave sobre el mapa.
-import { tr } from '../core/lang.js?v=689';
-import { TILE } from './terrain-render.js?v=689';
-import { degreesAt, degText } from '../world/body-heat.js?v=689';
+import { tr } from '../core/lang.js?v=691';
+import { TILE } from './terrain-render.js?v=691';
+import { degreesAt, degText } from '../world/body-heat.js?v=691';
 
 // [grados, color]. Entre uno y otro, el color pasa de a poco.
 const STOPS = [[-22, [74, 48, 150]], [-8, [44, 98, 214]], [4, [52, 176, 222]], [13, [74, 196, 150]], [20, [150, 208, 84]], [26, [244, 210, 74]], [32, [242, 138, 48]], [40, [216, 50, 42]]];
@@ -30,7 +30,7 @@ export function drawHeatLayer(ctx, cam, grid, hour, nowMs) {
   ctx.drawImage(cv, cam.x, cam.y, W * TILE * cam.z, H * TILE * cam.z);
   ctx.restore();
 }
-// La regla de colores, arriba a la derecha (debajo del contador). here: los grados donde está el puntero, o null.
+// La regla de colores, arriba a la derecha (debajo de la tuerca). here: los grados donde está el puntero, o null.
 export function drawHeatBadge(ctx, here, right, y) {
   const a = degText(COLD), b = degText(HOT), bar = 76, hh = 26;
   ctx.save(); ctx.font = '600 12px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';

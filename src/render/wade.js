@@ -6,7 +6,7 @@
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { isleTile } from '../world/ice-isle.js';
 import { depthOf, shoreOf } from '../world/wave.js';
-import { depthAt } from './water.js?v=689';
+import { depthAt } from './water.js?v=691';
 
 const G = 8, DEEP = 8;                                                      // lo más hondo que se camina
 const rowsOf = d => (d > 0 ? Math.min(DEEP, 1.5 + d * 8.5) : 0);

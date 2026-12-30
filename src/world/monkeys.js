@@ -8,13 +8,13 @@
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=689';
+import { SNAKES } from '../data/snake-kinds.js?v=691';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=689';
+import { PD, YEAR } from '../core/calendar.js?v=691';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -510,6 +510,7 @@ export function monkeyScare(grid, rng, c, from) {
     const k = r > 3 ? r * 0.6 : 2, t = treeNear(grid, rng, c.x - Math.sign(from.x - c.x) * k, c.y - Math.sign(from.y - c.y) * k, r);
     if (t >= 0 && routeBranch(grid, c, t, 1.3)) { c.s = 'flee'; return; }   // desde el suelo, trepan por el tronco (y no se tiran al agua)
   }
+  if (c.z <= 0.3) for (let k = 0; k < 6; k++) { const t = treeFar(grid, rng, c.x, c.y); if (t >= 0 && routeBranch(grid, c, t, 1.3)) { c.s = 'flee'; return; } }   // para ese lado no hay ninguno: al que sea
 }
 
 // Una vez por día: crías, destete, tropas que se parten, vejez.
