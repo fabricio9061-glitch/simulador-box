@@ -11,20 +11,21 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=697';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=699';
+import { vigor } from '../world/mutant-kid.js?v=699';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=697';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=699';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { kindred } from '../data/cerdoli.js';
 
 // Cómo se defiende cada uno: daño por golpe (en vida: un lobo tiene 80), qué le hace al que lo ataca (did) y cuánto lo
-// ayudan los suyos (ally: la chance de que cada uno de los que están cerca se meta). male: el macho pega más fuerte.
+// ayudan los suyos (ally: la chance de que cada uno de los que están cerca se meta). male: el macho pega más fuerte. spur: el macho da justo más seguido (world/mettle.js).
 export const DEFENSE = {
   engendro: { hit: 95, did: 'me levantó ese puño enorme y me aplastó' }, lobizon: { hit: 70, did: 'me saltó encima y me abrió a zarpazos' }, aracne: { hit: 60, did: 'me clavó esos colmillos y me quiso envolver' }, sobek: { hit: 130, did: 'me agarró con esa boca y me hizo girar' }, atomo: { hit: 130, did: 'me agarró con esa bocaza' }, bigfoot: { hit: 40, did: 'me tiró de un manotazo' },
   coloso: { hit: 120, did: 'me revoleó de un manotazo' },
@@ -47,7 +48,7 @@ export const DEFENSE = {
   sheep: { hit: 2.5, did: 'me topó', male: 4 },
   rabbit: { hit: 0.6, did: 'me pateó' },
   mouse: { hit: 0.3, did: 'me mordió' },
-  chicken: { hit: 0.3, did: 'me picoteó', male: 0.8, maleDid: 'me atacó con los espolones' },
+  chicken: { hit: 0.3, did: 'me picoteó', male: 1.6, spur: 2, maleDid: 'me atacó con los espolones' },
   jaguar: { hit: 28, did: 'me dio un zarpazo' },
   caiman: { hit: 20, did: 'me mordió' },
   anteater: { hit: 16, did: 'se paró en dos patas y me clavó las garras' },
@@ -72,7 +73,7 @@ export const DEFENSE = {
 };
 // La vida de las criaturas, con la misma vara.
 export const BODY = { camazotz: 900, dragon: 700, seal: 90, seaotter: 28, kraken: 1500, octopus: 3, urchin: 0.5, coral: 3, clam: 0.4, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, chameleon: 2, lizard: 0.3, hedgehog: 5, mole: 0.5, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
-const ALLIED = { gorilla: 'su familia', lion: 'la manada', wolf: 'la manada', boar: 'la piara', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
+const ALLIED = { gorilla: 'su familia', lion: 'la manada', wolf: 'la manada', boar: 'la piara', chicken: 'el gallo', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
 
 let G = null;
 export const fightGrid = grid => { G = grid; };
@@ -85,11 +86,14 @@ const isE = x => typeof x === 'number';
 const idF = (w, x) => isE(x) ? w.get(x, 'Species')?.id : x.k;
 function lifeF(w, x) {
   if (isE(x)) { const h = w.get(x, 'Health'); return h ? [h.hp, h.max] : [0, 1]; }
-  const m = BODY[x.k] ?? 10; return [x.gone ? 0 : (x.vh ?? 1) * m, m];
+  const m = bodyOf(x); return [x.gone ? 0 : (x.vh ?? 1) * m, m];
 }
 const posF = (w, x) => isE(x) ? w.get(x, 'Position') : x;
 const youngF = (w, x) => isE(x) ? lifeStage(w, x) === 'young' : !!x.young;
-const sizeF = (w, x) => isE(x) ? (w.get(x, 'Genes')?.size ?? 1) : (x.sz ?? 1);
+const sizeF = (w, x) => (isE(x) ? (w.get(x, 'Genes')?.size ?? 1) : (x.sz ?? 1)) * forceOf(w, x);   // lo grande que es y lo fuerte que salió
+export const spurOf = (w, x) => (femF(w, x) ? 1 : DEFENSE[idF(w, x)]?.spur ?? 1);   // spur: cuánto más seguido da justo el macho
+// La vida entera de una criatura chica: la de su especie por su aguante (world/mettle.js).
+export const bodyOf = c => (BODY[c.k] ?? 10) * gritOf(null, c);
 const mindF = (w, x) => isE(x) ? mindOf(w, x) : mindOfC(x);
 const asleepF = (w, x) => isE(x) ? !!w.get(x, 'Brain')?.asleep : dozing(x);
 const femF = (w, x) => isE(x) ? w.get(x, 'Sex')?.sex === 'F' : x.sex === 'F';
@@ -106,7 +110,7 @@ export function hurtF(w, x, dmg, cause) {
     h.hp -= dmg; h.cause = cause; return h.hp <= 0;
   }
   if (x.gone) return false;
-  const m = (BODY[x.k] ?? 10) * vigor(x.kr);
+  const m = bodyOf(x) * vigor(x.kr);
   x.vh = Math.max(0, (x.vh ?? 1) - dmg / m); x.hitBy = cause;
   if (x.vh <= 0.001) { die(x, cause); return x.gone; }
   return false;
@@ -151,6 +155,10 @@ function withYoung(w, x) {
   return false;
 }
 
+// Las ganas de meterse a defender a otro: el valiente sí, el nervioso menos; el que está herido o ya le tiene miedo a esa clase de animal, casi nunca. Lo decide cada uno.
+function dares(w, q, foe, tick) {
+  const m = mindF(w, q), [hp, max] = lifeF(w, q); return Math.max(0, 0.1 + 0.9 * m.bold - 0.35 * m.nervous - 0.7 * fearOf(learnerF(w, q), foe, tick) - 0.6 * (1 - hp / max));
+}
 // El atacado se defiende. att: el cazador; vic: el que quiere cazar. o.surprise: lo agarró de sorpresa (un salto, una
 // picada, un cocodrilo que sale del agua): le cuesta reaccionar. o.retaliate: no lo querían cazar; le devuelve el golpe a la
 // víbora que lo picó. Devuelve null si no peleó, o lo que pasó:
@@ -165,14 +173,20 @@ export function fightBack(w, rng, tick, att, vic, o = {}) {
   if (o.surprise) will *= 0.6;
   if (rng() >= Math.min(0.95, Math.max(0.03, will))) return null;
   let dmg = (male && D.male ? D.male : D.hit) * sizeF(w, vic) * (young ? 0.3 : 1) * (mom ? 1.3 : 1) * (0.6 + 0.8 * rng());
-  let allies = 0;
+  dmg += keen(rng, skillOf(w, vic) * (young ? 0.4 : 1), lifeF(w, vic)[1], lifeF(w, att)[1], 1, spurOf(w, vic));   // el espolonazo que da justo
+  let allies = 0, champ = vic;
   if (D.ally && !young) for (const q of kinNear(w, vic, 4)) {           // los suyos se meten
     if (allies >= 4) break;
     if (rng() < D.ally) { allies++; dmg += D.hit * 0.7 * sizeF(w, q) * (0.6 + 0.8 * rng()); }
   }
+  if (vid === 'chicken' && !young && !male) for (const q of kinNear(w, vic, 2.2)) {   // el gallo que está al lado: si lo ve, y si se anima
+    const pa = posF(w, att), pq = posF(w, q); if (femF(w, q) || !(isE(att) ? perceives(w, q, att, Math.hypot(pa.x - pq.x, pa.y - pq.y), pa) : true) || rng() >= dares(w, q, aid, tick)) continue;
+    allies++; champ = q; dmg += D.male * sizeF(w, q) * (0.6 + 0.8 * rng()) + keen(rng, skillOf(w, q), lifeF(w, q)[1], lifeF(w, att)[1], 1, spurOf(w, q)); const b = w.get(q, 'Brain'); b.fight = { k: aid, at: tick, role: 'def', won: true }; break;
+  }
   const venom = D.venom ? D.venom * sizeF(w, vic) * (young ? 0.4 : 1) : 0;
   const [hp0, max] = lifeF(w, att), cause = causeOf(vid);
   const dead = hurtF(w, att, dmg, cause) || poisonF(w, att, venom, cause);
+  if (dead) feat(learnerF(w, champ), aid, lifeF(w, champ)[1], max);
   // ¿Sigue? Lo decide con su cabeza: cuánto le dolió para lo que tiene (el veneno también), cómo quedó y cuánta hambre tiene.
   const am = mindF(w, att), starving = hungerF(w, att) < 0.15, frac = (dmg + venom) / max, left = (hp0 - dmg - venom) / max;
   const quit = dead || left < (starving ? 0.25 : 0.45 + 0.15 * am.nervous) || frac * (1.5 - am.bold) > (starving ? 0.3 : 0.1);

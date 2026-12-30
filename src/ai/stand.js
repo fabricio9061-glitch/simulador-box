@@ -7,6 +7,7 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
+import { feat, forceOf } from '../world/mettle.js?v=699';
 import { lifeStage } from '../entities/spawn.js';
 import { armedOf } from '../world/armed.js';
 import { attackOf } from '../world/military.js';
@@ -14,13 +15,13 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=697';
-import { hurtF, BODY } from './fight.js';
+import { blowNow, engage, jolt } from '../world/melee.js?v=699';
+import { hurtF, bodyOf } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
-import { staying } from '../world/safe-place.js?v=697';
+import { staying } from '../world/safe-place.js?v=699';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -109,8 +110,9 @@ export const STAND_JOBS = {
 };
 export function hit(w, grid, rng, tick, e, X, job) {
   // A uno chico (pato, gallina) lo espanta, no lo mata de un golpe.
-  const id = idOf(w, X), max = typeof X === 'number' ? w.get(X, 'Health').max : BODY[id] ?? 10, q = at(w, X), sol = w.get(e, 'Soldier');
-  const blow = (sol ? attackOf(sol) : 4 + 9 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng()) * (w.get(e, 'Genes')?.size ?? 1), dmg = max < 15 ? Math.min(blow, max * 0.3) : blow, dead = hurtF(w, X, dmg, sol ? 'soldados' : 'los aldeanos');
+  const id = idOf(w, X), max = typeof X === 'number' ? w.get(X, 'Health').max : bodyOf(X), q = at(w, X), sol = w.get(e, 'Soldier');
+  const blow = (sol ? attackOf(sol) : 4 + 9 * Math.min(1.4, job.a)) * (0.7 + 0.6 * rng()) * (w.get(e, 'Genes')?.size ?? 1) * forceOf(w, e), dmg = max < 15 ? Math.min(blow, max * 0.3) : blow, dead = hurtF(w, X, dmg, sol ? 'soldados' : 'los aldeanos');
+  if (dead) feat(w.get(e, 'Brain'), id, w.get(e, 'Health').max, max);
   if (sol) sol.xp += dead ? 10 : 1; if (sol && dead) sol.kills++;
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); count(grid, `golpea:${id}`);
   if (!dead && !handled(w, grid, rng, X, e, dmg / max, tick)) return;    // aguanta y sigue
@@ -120,7 +122,7 @@ export function hit(w, grid, rng, tick, e, X, job) {
 // A cuál de los que atacan se le puede tirar con el arco: a cualquiera que esté en la tierra (ai/jobs/bow-jobs.js).
 export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof byKey(w, a.x) === 'number' || ['dragon', 'camazotz'].includes(w.get(a.x, 'Critter')?.k)).map(a => a.x);   // (y al dragón, mientras tenga a su presa cerca del suelo)
 export function arrowed(w, grid, rng, e, x, dmg, tick) {
-  const c = w.get(x, 'Critter'); if (c) return !hurtF(w, c, dmg, 'cazado') && handled(w, grid, rng, c, e, dmg / (BODY[c.k] ?? 10), tick);
+  const c = w.get(x, 'Critter'); if (c) return !hurtF(w, c, dmg, 'cazado') && handled(w, grid, rng, c, e, dmg / bodyOf(c), tick);
   return handled(w, grid, rng, x, e, dmg / w.get(x, 'Health').max, tick);
 }
 export function standThought(w, e) {

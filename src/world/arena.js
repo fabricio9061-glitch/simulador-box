@@ -11,12 +11,13 @@
 //
 // Escaparse no termina la pelea: nadie sale de la isla y no gana nadie mientras quede vivo alguien de otro bando. El que huye corre hasta que lo pierden de
 // vista, se queda quieto a recuperar el aliento y, según su coraje, vuelve (rally). Cada rival decide si lo corre o si sale a buscarlo (wants).
+import { forceOf, gritOf, keen, lifeFor, skillOf } from './mettle.js?v=699';
 import { felt } from './felt.js';
 import { being } from './being.js';
 import { luckOf, times } from './luck.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
-import { DEFENSE, BODY } from '../ai/fight.js';
+import { DEFENSE, BODY, spurOf } from '../ai/fight.js';
 import { mindOf, setNow } from '../ai/mind.js';
 import { muzzleOf } from '../ai/reach.js';
 import { FOODWEB } from '../data/foodweb.js';
@@ -24,24 +25,24 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=697';
+import { RAD_PAINTED } from './terrain.js?v=699';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=697';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=699';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=697';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=699';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=697';
+import { FLAME, flaming } from './dragon.js?v=699';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { KIN, kinOf, shape } from './arena-kin.js?v=697';
-import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=697';
-import { mutate, MUTATIONS } from './mutagen.js?v=697';
-import { RACES } from '../data/races.js?v=697';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=697';
+import { KIN, kinOf, shape } from './arena-kin.js?v=699';
+import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=699';
+import { mutate, MUTATIONS } from './mutagen.js?v=699';
+import { RACES } from '../data/races.js?v=699';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=699';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -167,7 +168,7 @@ function enlist(w, grid, rng, unit, side, k, tick) {
     if (F.arms === 'spear') w.add(e, 'Spear', { uses: 1e6 }); else if (F.arms) w.add(e, 'Arms', { kind: F.arms });
     if (F.hides) w.get(e, 'Brain').gear = { k: 'escudo', left: 110 };
     if (F.axe) w.add(e, 'Tool', { kind: 'axe', uses: 1e6 });
-    if (K) { const h = w.get(e, 'Health'); h.hp = h.max = K.life; }
+    if (K) { const h = w.get(e, 'Health'); h.hp = h.max = lifeFor(K.life, w.get(e, 'Genes')); }
     if (F.arrows && !grid.arena.sea) w.add(e, 'Bow', { uses: 1e6, arrows: F.arrows });
   } else if (MUTANTS.includes(unit)) {                                      // nace como lo que era antes y muta en el acto: así el Antídoto lo puede devolver
     const from = Object.keys(MUTATIONS).find(q => MUTATIONS[q] === unit), o = SPECIES[from] ? { e: spawnAnimal(w, rng, from, x, y, { ageFrac: 0.4 + rng() * 0.1, sex }) } : { c: being({ k: from, x, y, z: 0, s: 'walk', t: 0, sex, face: 1, ph: rng() * 6, tx: x, ty: y, sz: 1, born: tick - 1e5, first: 1, vh: 1, vf: 0.8, ve: 1, vw: 1, ...(from === 'spider' && { g: 1, c: k % 4, sid: 9000 + k, web: null }) }) };
@@ -188,9 +189,9 @@ function enlist(w, grid, rng, unit, side, k, tick) {
 // Las medidas y la fuerza con que pelea, según lo que es ahora. Se vuelve a llamar cuando algo lo cambia: mutó, es zombie, revivió (arena-god.js).
 function fit(w, grid, f) {
   const { e, c, unit, kind } = f, sea = grid.arena.sea, F = FOLK[unit], K = KIN[unit], X = F && ARMS[F.arms], sex = c ? c.sex : w.get(e, 'Sex')?.sex;
-  const D = DEFENSE[kind], S = F && w.get(e, 'Soldier'), a = c ? longOf(kind, sea) ?? K?.a ?? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, arm = X ? X.arm : F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : F.axe ? 'chop' : 'fists') : null;
+  const D = DEFENSE[kind], S = F && w.get(e, 'Soldier'), a = c ? longOf(kind, sea) ?? K?.a ?? LONG[kind] ?? 0.3 : halfLong(w, e), size = c ? c.sz : w.get(e, 'Genes')?.size ?? 1, power = forceOf(w, c ?? e), arm = X ? X.arm : F ? (S ? S.weapon === 'lanza' ? 'thrust' : 'chop' : F.axe ? 'chop' : 'fists') : null;
   Object.assign(f, { a: F ? 0.2 : a * size, b: F ? 0.18 : K?.bug ? 0.03 : 0.07 + a * size * 0.22, bug: !!K?.bug, arm, bow: !!F?.arrows, reach: F ? ARM[arm] : (c ? a : muzzleOf(w, e)) * 0.9 * size * (K?.arm ?? 1),
-    X, hit: F ? (S ? attackOf(S) : K?.hit ?? FIST) : K ? K.hit * size : (sex === 'M' && D?.male ? D.male : D?.hit ?? 2) * size, venom: D?.venom ?? 0, max: c ? K?.life ?? BODY[kind] : w.get(e, 'Health').max,
+    X, skill: skillOf(w, c ?? e), hit: power * (F ? (S ? attackOf(S) : K?.hit ?? FIST) : K ? K.hit * size : (sex === 'M' && D?.male ? D.male : D?.hit ?? 2) * size), venom: D?.venom ?? 0, max: c ? (K?.life ?? BODY[kind]) * gritOf(w, c) : w.get(e, 'Health').max,
     run: c ? K?.run ?? RUN[kind] ?? 0.09 : SPECIES[kind].run * (F ? K?.run ?? 1 : 1) * (w.get(e, 'Genes')?.speed ?? 1), bold: (c ? mindOfC(c) : mindOf(w, e))?.bold ?? 0.5, how: null });
   f.wide = X?.wide ?? (a >= 1.5 ? 8 : a >= 0.7 ? 4 : a >= 0.4 && f.hit >= 20 ? 2 : 1);                  // a cuántos alcanza de un golpe
   f.pace = Math.round(X?.every ?? (F ? (S || F.axe ? 19 : 15) : K?.every ?? 11 + a * 17));                    // cada cuánto pega, descansado
@@ -420,7 +421,7 @@ function lands(ctx, f, p, foes) {
   if (most > 1 && !f.bug) for (const o of [...ctx.crowd.within(p, f.a + f.reach + 3, f.side), ...ctx.loose[f.side]]) { if (out.length >= most) break; if (o === t || o.dead || (most > f.wide && !o.bug)) continue; const q = at(w, o); if ((q.x - p.x) * (p.face ?? 1) > -0.1 && near(f, p, o, q, o.a * 0.85 + f.reach + 0.2)) out.push(o); }
   for (const o of out) {
     const nimble = kinOf(o)?.nimble ?? (o.a < f.a * 0.5 ? 0.12 : 0); if (rng() > (f.arm ? 0.84 : 0.88) - nimble - f.tired * 0.15) continue;
-    let dmg = f.hit * (0.65 + 0.7 * rng()) * (1 - f.tired * 0.3) * weak(f); dmg *= hide(f, o);
+    let dmg = f.hit * (0.65 + 0.7 * rng()) * (1 - f.tired * 0.3) * weak(f); dmg = dmg * hide(f, o) + (MUTANTS.includes(f.unit) ? 0 : keen(rng, f.skill, f.max, o.max, f.arm === 'fists' ? 0.35 : 1, f.arm ? 1 : spurOf(w, f.c ?? f.e)));   // y cada tanto uno da justo (mettle.js)
     strike(ctx, f, o, dmg, Math.min(0.75, Math.max(0, (f.a - o.a * 0.6) * 1.1) * Math.min(1, dmg / 20)));
   }
 }
@@ -550,7 +551,12 @@ function settle(ctx, live) {
     if (!go && f.tired > 0) f.tired = Math.max(0, f.tired - (planted ? 0.0004 : f.hide ? 0.002 : 0.0012)); else if (f.seek && f.tired > 0) f.tired = Math.max(0, f.tired - 0.0006);
   }
 }
-export const KIT = { fit, at, free, gap, can, look, pose, choose, strike, hide, hurt };                            // lo que usa arena-free.js
+// Le caen encima a uno con espolones (el gallo): si no está escapando y se anima, salta y patea al que llega. Es el único momento en que alcanza a un ave de presa.
+function meet(ctx, f, o) {
+  const s = f.dead || f.flee || f.arm ? 1 : spurOf(ctx.w, f.c ?? f.e); if (s <= 1 || ctx.rng() > 0.2 + f.bold * 0.6) return;
+  strike(ctx, f, o, f.hit * (0.65 + 0.7 * ctx.rng()) * hide(f, o) + keen(ctx.rng, f.skill, f.max, o.max, 1, s), 0.05);
+}
+export const KIT = { meet, fit, at, free, gap, can, look, pose, choose, strike, hide, hurt };                            // lo que usa arena-free.js
 // ---- el tanteador ----
 function score(ctx) {
   const { A, tick } = ctx;

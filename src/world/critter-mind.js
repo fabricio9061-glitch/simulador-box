@@ -15,16 +15,17 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
+import { bornWith, brave, ofMi } from './mettle.js?v=699';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=697';
+import { YEAR } from '../core/calendar.js?v=699';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=697';
+import { radBorn } from './mutants.js?v=699';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -69,13 +70,15 @@ const EAT = { camazotz: ['drink'], dragon: [], kraken: ['feed'], octopus: ['eat'
 const r2 = v => Math.round(v * 100) / 100;
 const bell = (s, i, k) => (hash(s, i, k) + hash(s, i, k + 1) + hash(s, i, k + 2) - 1.5) * 2;   // ~normal(0, 1)
 let seq = 0;
-function randomMi(seed) { return TRAITS.map((_, i) => r2(clamp(0.5 + bell(seed, i, 71) * 0.18, 0.03, 0.97))); }
-function inheritMi(a, b, seed) {
-  a ??= b; b ??= a;
-  return TRAITS.map((_, i) => {
+// Atrás del carácter van la fuerza, el aguante y la maña (world/mettle.js).
+const withMettle = (mi, m) => { mi[0] = brave(m, mi[0]); return [...mi, ...m]; };
+function randomMi(seed) { return withMettle(TRAITS.map((_, i) => r2(clamp(0.5 + bell(seed, i, 71) * 0.18, 0.03, 0.97))), bornWith(null, null, seed)); }
+function inheritMi(pa, pb, seed) {
+  const a = pa.mi, b = pb.mi;
+  return withMettle(TRAITS.map((_, i) => {
     const x = a[i] ?? 0.5, y = b[i] ?? 0.5, base = hash(seed, i, 81) < 0.5 ? x : y;
     return r2(clamp(base * 0.7 + (x + y) / 2 * 0.3 + bell(seed, i, 83) * 0.07, 0.02, 0.98));
-  });
+  }), bornWith(ofMi(pa), ofMi(pb), seed));
 }
 const cache = new WeakMap();
 // El carácter como objeto ({ bold, curious, ... }), igual que el de los animales grandes.
@@ -153,7 +156,7 @@ export function die(c, cause) {
   globalThis.__sbDeath?.(c, cause);                                                // los suyos que estaban cerca lo vieron (ai/social.js)
 }
 // El carácter con el que nace, antes de salir al mundo (las abejas y hormigas que todavía están adentro del nido).
-export function nature(c) { if (!c.mi) { const seed = Math.floor(Math.random() * 1e9) + (++seq); c.mi = c.par?.[0]?.mi ? inheritMi(c.par[0].mi, (c.par[1] ?? c.par[0]).mi, seed) : randomMi(seed); } }
+export function nature(c) { if (!c.mi) { const seed = Math.floor(Math.random() * 1e9) + (++seq); c.mi = c.par?.[0]?.mi ? inheritMi(c.par[0], c.par[1]?.mi ? c.par[1] : c.par[0], seed) : randomMi(seed); } }
 // Cada criatura nueva (o de una partida vieja) se vuelve entidad: id propio, carácter (heredado si es cría), memoria y vida.
 export function adopt(w, c, list, tick) {
   if (c.e == null || (w.get(c.e, 'Critter') !== c && w.has(c.e, 'Critter'))) c.e = w.create();   // (si el número quedó tomado, uno nuevo)
@@ -164,7 +167,7 @@ export function adopt(w, c, list, tick) {
   if (c.mi) { carries(c); return; }
   if (fresh && c.born != null && !c.first) lifeLog.births.push(c.k);   // first: ya venía con la isla, no nació acá
   const seed = c.e * 7919 + (++seq);
-  c.mi = ps ? inheritMi(ps[0].mi, ps[1].mi, seed) : randomMi(seed);
+  c.mi = ps && (ps[0]?.mi || ps[1]?.mi) ? inheritMi(ps[0]?.mi ? ps[0] : ps[1], ps[1]?.mi ? ps[1] : ps[0], seed) : randomMi(seed);
   if (ps) radBorn(c, ps);                                                 // las secuelas de la radiación
   if (ps) teach(c, ps[0], tick);                                          // aprende de la madre sus miedos y lo que sabe cazar
   if (ps && ps[0].mem) for (const kind of ['water', 'food', 'danger'])   // nace sabiendo lo que sabe la madre (más borroso)

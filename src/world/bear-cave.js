@@ -11,7 +11,8 @@
 //   va, se va herido, y si ninguno larga la cueva, uno muere. La madre con oseznos adentro no afloja.
 //   (Los osos grandes a veces matan a otro en su osera: está registrado en osos polares, Amstrup y otros, 2006.)
 // Una cueva usada por osos es una osera más de grid.bearDens, con `cave`: el número de la cueva en grid.caves.
-import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=697';
+import { forceOf } from './mettle.js?v=699';
+import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=699';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -22,7 +23,7 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { YEAR } from '../core/calendar.js?v=697';
+import { YEAR } from '../core/calendar.js?v=699';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 
@@ -77,7 +78,7 @@ export function chooseDen(ctx, e, digS, old) {
 // Lo que impone: tamaño, salud, edad, reservas. La madre con los suyos adentro vale por más.
 export function might(w, e, o) {
   const h = w.get(e, 'Health'), n = w.get(e, 'Needs');
-  return sizeOf(w, e) * (0.45 + 0.55 * h.hp / h.max) * (1 - 0.4 * senescence(w, e)) * (0.9 + 0.2 * (n.fat ?? 0)) * (fem(w, e) ? 0.92 : 1.05) * (o && cubsIn(w, e, o) ? 1.35 : 1);
+  return sizeOf(w, e) * forceOf(w, e) * (0.45 + 0.55 * h.hp / h.max) * (1 - 0.4 * senescence(w, e)) * (0.9 + 0.2 * (n.fat ?? 0)) * (fem(w, e) ? 0.92 : 1.05) * (o && cubsIn(w, e, o) ? 1.35 : 1);
 }
 // Las ganas de pelear por la cueva: carácter, lo que vale para él, cómo ve al otro y cómo le fue antes con ese oso.
 const nerve = (w, e, foe, ratio, value, tick) => 0.5 * mindOf(w, e).bold + 0.5 * value + (ratio - 1) * 1.6 + 0.4 * view(w.get(e, 'Brain').dom, foe, tick);

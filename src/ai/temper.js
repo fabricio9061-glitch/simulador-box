@@ -20,10 +20,11 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
+import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=699';
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=697';
-import { phaseOf, YEAR } from '../core/calendar.js?v=697';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=699';
+import { phaseOf, YEAR } from '../core/calendar.js?v=699';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -33,7 +34,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { kindred } from '../data/cerdoli.js';
 import { mindOf, aName, perceives, remember } from './mind.js';
 import { mindOfC, dozing, notices } from '../world/critter-mind.js';
-import { DEFENSE, BODY, hurtF } from './fight.js';
+import { DEFENSE, BODY, bodyOf, spurOf, hurtF } from './fight.js';
 import { fearOf, learnFear, learnHurt } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { armedOf, strikeBack } from '../world/armed.js';
@@ -43,9 +44,9 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=697';
+import { engage, jolt } from '../world/melee.js?v=699';
 import { count } from './ethology.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=697';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=699';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -153,7 +154,7 @@ export const grudgeOf = (H, key, tick) => folk(H, key, tick)[1];
 
 // ---- qué tan fuerte lo ve ----
 function might(w, x) {
-  const s = (HEFT[idOf(w, x)] ?? 5) * sizeX(w, x) * (0.4 + 0.6 * hpX(w, x)) * (youngX(w, x) ? 0.45 : 1);
+  const s = (HEFT[idOf(w, x)] ?? 5) * sizeX(w, x) * (0.5 + 0.5 * forceOf(w, x)) * (0.4 + 0.6 * hpX(w, x)) * (youngX(w, x) ? 0.45 : 1);
   return isP(w, x) ? s * (1 + 0.55 * armedOf(w, x)) : s;
 }
 function side(w, x, id) {                                                // con los suyos que andan al lado
@@ -441,15 +442,15 @@ export function nightClock(ctx, e, o, n) {
 }
 
 // ---- pegar ----
-export const hurtMax = (w, x) => (isE(x) ? w.get(x, 'Health').max : BODY[x.k] ?? 10);
+export const hurtMax = (w, x) => (isE(x) ? w.get(x, 'Health').max : bodyOf(x));
 export function strike(w, grid, rng, tick, x, foe, I) {
   const id = idOf(w, x), fid = idOf(w, foe), D = DEFENSE[id] ?? { hit: (HEFT[id] ?? (BODY[id] ?? 2) * 0.4) * 0.12, did: 'me pegó' }, male = sexX(w, x) === 'M', duel = I.why === 'rival', q = at(w, foe), p = at(w, x), H = holder(w, x);
   // Entre machos se pegan en la paleta, donde tienen el cuero grueso como un escudo: duele, pero casi nunca mata.
-  const dmg = I.dmg ?? (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1);
-  const max = hurtMax(w, foe), frac = dmg / max, fem = !male, own = isE(x) && SPECIES[id]?.names?.[fem ? 'F' : 'M'], who = own && !/ (hembra|macho)$/.test(own) ? `${fem ? 'una' : 'un'} ${own.toLowerCase()}` : aName(id);
+  const max = hurtMax(w, foe), lucky = duel || I.dmg != null || !isE(x) && !BODY[x.k] ? 0 : keen(rng, skillOf(w, x), hurtMax(w, x), max, isP(w, foe) ? 0.5 : 1, spurOf(w, x));
+  const dmg = I.dmg ?? (male && D.male ? D.male : id === 'boar' && male ? D.hit * 1.25 : D.hit) * sizeX(w, x) * forceOf(w, x) * (0.6 + 0.7 * rng()) * (duel ? 0.34 : 1) + lucky,  frac = dmg / max, fem = !male, own = isE(x) && SPECIES[id]?.names?.[fem ? 'F' : 'M'], who = own && !/ (hembra|macho)$/.test(own) ? `${fem ? 'una' : 'un'} ${own.toLowerCase()}` : aName(id);
   const dead = hurtF(w, foe, isP(w, foe) && w.has(foe, 'Soldier') ? guardHit(w, foe, at(w, x), dmg * (1 - defenseOf(w.get(foe, 'Soldier'))), tick, rng) : dmg, I.cause ?? (isP(w, foe) || duel ? (duel ? 'una pelea entre machos' : FOODWEB[id]?.name?.toLowerCase() ?? id) : `${who}${I.kid != null ? ' que defendía a su cría' : I.why === 'locura' ? ' fuera de sí' : ''}`));
   burst(q.x, q.y - 0.3, 'dust'); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070');
-  count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) count(grid, `mata:${id}>${fid}`);
+  count(grid, `${duel ? 'duelo' : 'embiste'}:${id}>${fid}`); if (dead) { count(grid, `mata:${id}>${fid}`); feat(H, fid, hurtMax(w, x), max); }
   if (!isE(x)) x.hitAt = tick; else if (H.job) H.job.hitAt = tick;
   if (isE(x) && isP(w, foe)) H.gored = tick;                              // le acaba de dar a una persona (ai/stand.js)
   I.v -= duel ? 0.05 : (patient(I) ? 0.5 : I.wild ? 0.08 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (al que solo quería que se fuera, un golpe le alcanza)
@@ -465,7 +466,7 @@ function hurtPerson(w, grid, tick, x, foe, I) {
   if (b) { remember(b, 'danger', Math.floor(q.x), Math.floor(q.y), tick, 1, id); learnHurt(b, id, 0.35, tick, false, false); (b.ranFrom ??= {})[keyOf(x)] = tick; }
   if (a > 0 && b?.job?.type !== 'Stand' && b?.job?.type !== 'Defend') {                                // con algo en la mano, le devuelve el golpe
     const hit = strikeBack(a) * 0.4, H = holder(w, x), h = isE(x) ? w.get(x, 'Health') : null;
-    hurtF(w, x, hit * (h ? h.max : BODY[x.k] ?? 10), 'una persona'); I.hurt = (I.hurt ?? 0) + hit * 1.4;
+    hurtF(w, x, hit * forceOf(w, foe) * (h ? h.max : bodyOf(x)), 'una persona'); I.hurt = (I.hurt ?? 0) + hit * 1.4;
     note(H, foe, -1, 0.5, tick); learnFear(H, 'human', 0.15, tick);
   }
 }
