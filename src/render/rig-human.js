@@ -331,10 +331,10 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall, G) : ouch && !o.act && !o.load && !o.spear && !o.arms && !o.shield ? ouch : null, fl = ouch && zp !== ouch && G?.way !== 'caught' ? ouch : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round), zp.seat ?? 0].join() : fl ? 'f' + [fl.step, fl.lean, fl.crouch, fl.hx, fl.hy].join() : '';
+  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall, G) : ouch && !o.act && !o.load && !o.spear && !o.arms && !o.shield ? ouch : null, fl = ouch && zp !== ouch && G?.way !== 'caught' ? ouch : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round), zp.seat ?? 0, zp.arm ? zp.arm + Math.round(zp.aim * 8) + '/' + Math.round(Math.min(20, zp.tip)) : ''].join() : fl ? 'f' + [fl.step, fl.lean, fl.crouch, fl.hx, fl.hy].join() : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), zkey,
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, rideKey(sat), who, gear].join('|') + k2;
-  const big = !!zp || !!o.hold || !!o.spear || !!o.arms || o.act === 'thrust' || o.act === 'slash' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
+  const big = !!zp || !!o.hold || !!o.spear || !!o.arms || o.act === 'thrust' || o.act === 'slash' || o.act === 'stab' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
   const [ox, oy] = o.act === 'pole' ? [8, 40] : big || HARVEST.has(o.act) ? [8, 8] : [0, 0];       // la vara llega hasta la copa de una palmera
   if (o.dry) return null;                                                // solo toma impulso: el cuadro que se guarda viene después (humanFrame)
   hugs(side && G && zp && !fl ? G.of : null);                             // lo tiene agarrado: queda entre los dos brazos (embrace.js)
@@ -607,10 +607,10 @@ function sideView(P, B, st, o, q) {
     if (o.bag.basket) act && !HARVEST.has(act) ? basket(o.bag, hipX - 9, B.ank - 3) : basket(o.bag, hipX - 3, hipY, shX + 1, shY);
     else if (!o.bag.bunch) bag(o.bag, hipX - 3, hipY - 1, shX + 1, shY);
   }
-  if (o.sword && !act) sword(hipX - 1, hipY - 1);
+  if (o.sword && !act && zp?.arm !== 'sword') sword(hipX - 1, hipY - 1);
   if (up) { const k = o.block ? 1 : 0, x = shX + 5 + k, y = shY + 4 - k * 3; armTo(P, B, shX, shY + 1, x - 1, y, -1); shieldEdge(x + 1, y, 1, o.shield); }
   if (o.load === 'game') game(shX - 5, shY - 2, o);
-  if (zp) { foreground(() => armTo(P, B, shX, shY + 1, shX + zp.near[0], shY + zp.near[1])); if (!zp.living) claws(P, o, shX + zp.near[0], shY + zp.near[1], zp.claw, 0); }
+  if (zp) { foreground(() => { const x = shX + zp.near[0], y = shY + zp.near[1]; if (zp.arm) wield(zp.arm, x, y, zp.aim, zp.tip); armTo(P, B, shX, shY + 1, x, y); if (zp.arm) hand(P, x, y); }); if (!zp.living) claws(P, o, shX + zp.near[0], shY + zp.near[1], zp.claw, 0); }
   else if (sat) { if (sat.how === 'sit') armTo(P, B, shX, shY + 1, shX + (sat.rod ? 6 : 4), shY + (sat.rod ? 4 : 6)); else armTo(P, B, shX, shY + 1, ...q.s.grip.low); }
   else if (o.tied) { armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm); R(shX + 1, shY + B.arm - 2, 3, 2, ROPE[1]); R(shX + 1, shY + B.arm - 2, 3, 1, ROPE[0]); }   // las manos atadas adelante (world/captive.js)
   else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
@@ -627,6 +627,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'weave') weaving(P, B, shX, shY, work, o.woven);
   else if (act === 'thrust') thrust(P, B, shX, shY, work, up);
   else if (act === 'slash') slash(P, B, shX, shY, work, up);
+  else if (act === 'stab') stab(P, B, shX, shY, work, up);
   else if (act === 'knife') knife(P, B, shX, shY, work);
   else if (act === 'mold' || act === 'moldbrick') molding(P, B, shX, shY, work, o.woven ?? 0.5, act === 'moldbrick');
   else if (act === 'kiln') kiln(P, B, shX, shY, work);
@@ -856,9 +857,29 @@ function slash(P, B, shX, shY, work, shield) {
   line(gx + c * 1.5 - s * 2, gy + s * 1.5 + c * 2, gx + c * 1.5 + s * 2, gy + s * 1.5 - c * 2, GOLD[3], 1); R(Math.round(gx - c * 2), Math.round(gy - s * 2), 1, 1, GOLD[4]);
   armTo(P, B, shX, shY + 1, gx, gy);
 }
+// El cuchillo de piedra o hueso, en la mano: mango corto y hoja clara. tip: hasta dónde se ve (lo que se clavó, no).
+function dagger(x, y, a, tip = 99) {
+  const c = Math.cos(a), s = Math.sin(a), n = Math.min(6, tip); line(x - c * 2, y - s * 2, x + c, y + s, SHAFT[2], 2);
+  if (n > 1.5) { line(x + c * 1.5, y + s * 1.5, x + c * Math.min(4.5, n), y + s * Math.min(4.5, n), FLINT[4], 2); if (n > 4) line(x + c * 4, y + s * 4, x + c * n, y + s * n, FLINT[5], 1); }
+}
+// Cuchillada: lleva la mano atrás, a la cadera, y la clava derecho adelante; la otra va adelante, cubriéndose.
+function stab(P, B, shX, shY, work, shield) {
+  const u = work < 0.45 ? -work / 0.45 : work < 0.7 ? -1 + (work - 0.45) / 0.25 * 2 : 1 - (work - 0.7) / 0.3, on = u > 0 ? u : 0, x = shX + 2 + (u < 0 ? u * B.arm * 0.7 : u * (B.arm - 1)), y = shY + B.arm * 0.6 - on * 2;
+  if (!shield) armTo(P, B, shX, shY + 1, shX + B.arm * 0.65 - on * 2, shY, -1);
+  dagger(x, y, -0.35 * (1 - on)); armTo(P, B, shX, shY + 1, x, y); hand(P, x, y);
+}
+// Cualquier arma en una sola mano, mientras sujeta o lo sujetan (gestures.js, armedHold). a: hacia dónde apunta.
+function wield(kind, x, y, a, tip) {
+  const c = Math.cos(a), s = Math.sin(a), to = (u, v = 0) => [x + c * u - s * v, y + s * u + c * v];
+  if (kind === 'knife') return dagger(x, y, a, tip);
+  if (kind === 'sword') { const n = Math.min(12, tip); if (n > 2) { line(...to(1), ...to(n - 1), STEEL[2], 2); line(x + c * 2, y + s * 2 - 0.5, x + c * n, y + s * n - 0.5, STEEL[5], 1); } line(...to(1.5, 2), ...to(1.5, -2), GOLD[3], 1); const [p, q] = to(-2); R(Math.round(p), Math.round(q), 1, 1, GOLD[4]); return; }
+  if (kind === 'spear') return spearAt(x, y, a, Math.max(2, Math.min(8, tip - 4)), 10);
+  if (kind === 'axe') { shaft(...to(-2), ...to(8)); for (let v = 0; v <= 4; v++) line(...to(7 - v * 0.45, v), ...to(9 + v * 0.45, v), v > 2 ? STEEL[5] : STEEL[2], 1); return; }
+  ARMS.wield(kind, x, y, a);
+}
 // El escudo redondo de tablas, con el borde de cuero cosido y el umbo de hierro en el medio. De canto (de costado se lo ve finito) y de frente.
 // (x, y): el medio; d: hacia dónde da la cara; k: 1 entero, 2 astillado.
-const PLANK = ramp('#b07a42'), RIM = ramp('#7a4a30'), SHIELDED = new Set(['thrust', 'slash', 'guard']);
+const PLANK = ramp('#b07a42'), RIM = ramp('#7a4a30'), SHIELDED = new Set(['thrust', 'slash', 'guard', 'stab']);
 function shieldEdge(x, y, d, k) {
   x = Math.round(x); y = Math.round(y);
   for (let j = -5; j <= 5; j++) {
