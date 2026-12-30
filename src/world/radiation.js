@@ -4,11 +4,11 @@
 // Como en el Bosque Rojo de Chernóbil: los pinos se secan de pie y quedan color óxido, casi no crece pasto y no se puede sembrar. Los
 // seres juntan dosis mientras están ahí; con bastante se enferman (tos no: vómitos, debilidad), no crían, y el que se enfermó se
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
-import { leaveRuin } from './ruins.js?v=656';
+import { leaveRuin } from './ruins.js?v=657';
 import { factionOf } from './kingdoms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=656';
+import { tough } from './mutants.js?v=657';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { fieldOwner } from './farm.js';
@@ -16,7 +16,7 @@ import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=656';
+import { chooseSite } from './settlers.js?v=657';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
@@ -60,6 +60,7 @@ export function radiationSystem(w, grid, tick) {
   }
   const DT = STEP / TICKS_PER_DAY;
   for (const e of w.query('Health', 'Position', 'Species')) {
+    if (w.get(e, 'Species').id === 'atomo') continue;                      // a él lo carga (ai/atomo.js)
     const p = w.get(e, 'Position'), H = w.get(e, 'Health'), b = w.get(e, 'Brain'), k = radAt(grid, p.x, p.y) * (b?.inDen || b?.inside ? 0.4 : 1) * tough(w.get(e, 'Genes')?.mut);
     if (!k && !H.dose) continue;
     dose(H, k, DT);
