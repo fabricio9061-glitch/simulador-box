@@ -50,7 +50,7 @@ export function flatten(grid, x, y, r, tick, rng, odds = 1) {
 // ---- el pueblo que lo lastimó ----
 const KEEP = new Set(['storage', 'stash', 'camp', 'ruin', 'plaza', 'dock', 'bridge']);
 export const WALLS = new Set([BUILD.FENCE, BUILD.WALL, BUILD.GATE, BUILD.PALISADE]);
-const housesOf = (w, grid, town) => { const seen = new Set(), out = []; for (const s of structures(w, grid).values()) if (!seen.has(s.e)) { seen.add(s.e); if ((town == null || (s.st.village ?? 0) === town) && !s.st.hall && !KEEP.has(s.st.kind) && !s.st.totem && !s.st.capsule && !s.st.heart) out.push(s); } return out; };
+const housesOf = (w, grid, town) => { const seen = new Set(), out = []; for (const s of structures(w, grid).values()) if (!seen.has(s.e)) { seen.add(s.e); if ((town == null || (s.st.village ?? 0) === town) && !s.st.hall && !KEEP.has(s.st.kind) && !s.st.totem && !s.st.capsule && !s.st.hearth && !s.st.heart) out.push(s); } return out; };
 export function prey(ctx, e, M, far = REACH) {                                                // la casa que tiene más cerca
   const p = at(ctx.w, e); let best = null, bd = far;
   for (const s of housesOf(ctx.w, ctx.grid, (M.rage ?? 0) > FURY ? M.town : null)) { const d = Math.hypot(s.ax + 0.5 - p.x, s.ay + 0.5 - p.y); if (d < bd) { bd = d; best = s; } }

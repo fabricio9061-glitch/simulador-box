@@ -90,6 +90,6 @@ export function coldBloodSystem(w, grid, tick) {
 // ---- en palabras ----
 export const heatWord = (v, ga) => v < NUMB ? ga('Helado', 'Helada') : v < COLD ? 'Con frío' : v < 0.75 ? ga('Tibio', 'Tibia') : 'Bien caliente';
 export const HEAT_MEANS = 'el calor de su cuerpo. Es de sangre fría: se lo da el sol y se le va de noche, con lluvia o en la nieve. Con frío anda lento y caza menos; si se hiela, se muere.';
-export const heatTile = (o, ga) => ['warm', 'Calor', warmOf(o), isCold(o) ? '#7ab0ff' : '#f2a65a', v => heatWord(v, ga)];
+export const heatTile = (o, ga) => ['warm', 'Calor', warmOf(o), isCold(o) ? '#7ab0ff' : '#f2a65a', v => heatWord(v, ga), `${Math.round(4 + 36 * warmOf(o))}°`];   // en grados, como los demás
 export const heatTag = o => freezing(o) ? 'Se está helando: puede morir' : isCold(o) ? 'Con frío: anda lento' : '';
 export const heatSay = o => freezing(o) ? 'No siento el cuerpo. Tengo que salir de este frío o no la cuento.' : 'Con este frío no me responde el cuerpo. Necesito sol.';

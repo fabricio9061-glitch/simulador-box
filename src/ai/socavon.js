@@ -21,6 +21,7 @@ import { goTo, walking } from './meerkats.js';
 import { scare, thud, prey, flatten } from './coloso.js?v=717';
 import { foeHitting } from './struck.js?v=717';
 import { mutantScores, enraged, inLair } from './mutant-mind.js?v=717';
+import { spend } from './mutant-itch.js?v=717';
 import { inWater } from './mutant-swim.js?v=717';
 import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=717';
 
@@ -147,7 +148,7 @@ export const SOCAVON_JOBS = {
           const R = grid.colosoNews ??= { news: [], destroyed: false }, inside = [...w.query('Person', 'Brain', 'Health')].filter(o => { const b = w.get(o, 'Brain'); return b.inside && (s.st.owners?.includes(o) || b.job?.tav === s.e); });
           topple(w, grid, s, { wreck: false }, false, R, 'socavon'); thud(grid, p.x, p.y, 3.6); floatText(job.x, job.y - 1.6, '¡BRRUM!', '#d8c8b0'); mark(grid, job.x, job.y + 0.5, 1.7, tick, 'hole');
           for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.35); H.cause = 'socavon'; b.asleep = false; b.nextThink = tick; }
-          if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, 'socavon']); M.toldAt = tick + TPD; } M.rage = Math.max(0, (M.rage ?? 0) - 0.12); scare(w, grid, e, tick, 12, 'socavon'); count(grid, 'colosoRompeCasa'); job.done = true;
+          if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, 'socavon']); M.toldAt = tick + TPD; } M.rage = Math.max(0, (M.rage ?? 0) - 0.12); spend(M); scare(w, grid, e, tick, 12, 'socavon'); count(grid, 'colosoRompeCasa'); job.done = true;
         }
         job.x = p.x + (rng() < 0.5 ? -1.6 : 1.6); job.y = p.y + 1.6; job.phase = 'go'; return 'RUNNING';
       }

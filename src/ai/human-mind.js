@@ -50,6 +50,7 @@ import { coalThought } from './jobs/coal-jobs.js';
 import { toolThought } from './jobs/tool-trip.js?v=717';
 import { alienThought } from '../world/alien-folk.js?v=717';
 import { orcThought } from '../world/orc-folk.js?v=717';
+import { neanderThought } from '../world/neander-folk.js?v=717';
 import { elfThought } from '../world/elf-folk.js?v=717';
 import { townThought } from './jobs/town-jobs.js?v=717';
 import { dwarfThought } from '../world/dwarf-folk.js?v=717';
@@ -234,7 +235,7 @@ export function humanThought(w, e, tick, fem) {
   const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';
-  const ft = shipThought(w, e) || townThought(w, e) || fillThought(w, e, tick) || botherThought(w, e, tick) || toolThought(w, e) || coalThought(w, e) || whaleThought(w, e) || alienThought(w, e, tick) || dwarfThought(w, e, tick) || orcThought(w, e, tick) || elfThought(w, e, tick) || iceThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
+  const ft = shipThought(w, e) || townThought(w, e) || fillThought(w, e, tick) || botherThought(w, e, tick) || toolThought(w, e) || coalThought(w, e) || whaleThought(w, e) || alienThought(w, e, tick) || dwarfThought(w, e, tick) || orcThought(w, e, tick) || neanderThought(w, e, tick) || elfThought(w, e, tick) || iceThought(w, e) || fishThought(w, e, tick); if (ft) return ft;
   if (H?.comfortedBy != null && tick - (H.comfortedAt ?? -1e9) < 200) return `${who(H.comfortedBy)} se quedó conmigo: me siento menos sol${fem ? 'a' : 'o'}.`;
   if (j && FOOD_JOBS[j.type]) {
     const best = bestYield(b);

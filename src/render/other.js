@@ -13,7 +13,7 @@ export const TALL = { camazotz: 2.6, dragon: 1.4, kraken: 3.2, octopus: 0.5, axo
 export function tallOf(w, id, half) {
   const c = w.get(id, 'Critter'); if (c) return (TALL[c.k] ? TALL[c.k] * 29 * (c.young ? 0.6 : 1) : half * 0.9) + (c.z ?? 0) * 32;
   const sp = w.get(id, 'Species')?.id;
-  if (sp === 'human') { const r = w.get(id, 'Person')?.race; return (r === 'dwarf' ? 19 : r === 'orc' || r === 'elf' ? 24 : 21) * (lifeStage(w, id) === 'young' ? 0.72 : 1); }
+  if (sp === 'human') { const r = w.get(id, 'Person')?.race; return (r === 'dwarf' ? 19 : r === 'neander' ? 20 : r === 'orc' || r === 'elf' ? 24 : 21) * (lifeStage(w, id) === 'young' ? 0.72 : 1); }
   if (isSnake(sp)) return 2.5;
   return hasBody(sp) ? heightOf(sp, (SPECIES[sp].scale ?? 1) * (lifeStage(w, id) === 'young' ? 0.65 : w.get(id, 'Sex')?.sex === 'F' ? SPECIES[sp].fem ?? 1 : 1)) : half * 1.25;
 }

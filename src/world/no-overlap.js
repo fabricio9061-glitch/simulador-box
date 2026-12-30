@@ -63,7 +63,7 @@ export function spaceHerbs(grid, reach = 10) {
 // atrás no cuenta: ahí el árbol asoma por detrás del techo.
 function fellUnder(grid, w, d) {
   let n = 0;
-  if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem && !d.st.heart) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
+  if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem && !d.st.heart && !d.st.hearth) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
   const fell = (i, row) => {
     if ((!row && treeBehind(d)) || !(grid.tree[i] || grid.treeCutUntil[i])) return;
     if (grid.tree[i] && !d.st.alien && d.st.folk !== 'elf') { const inv = w.get(d.e, 'Inventory'); if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }

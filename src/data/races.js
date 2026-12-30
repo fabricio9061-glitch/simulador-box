@@ -28,11 +28,19 @@ export const RACES = {
     towns: ['Rama Alta', 'Hoja de Plata', 'Raíz Honda', 'Claro de Luna', 'Musgo Viejo', 'Flor de Sombra', 'Brote Nuevo', 'Tronco Hueco', 'Lluvia Mansa', 'Rocío', 'Savia Clara', 'Nido del Viento'],
     a: ['Eli', 'Nae', 'Sil', 'Lae', 'Ari', 'Fae', 'Ivi', 'Thae', 'Mir', 'Olo', 'Sae', 'Fin', 'Ela', 'Bre', 'Cael'], b: ['riel', 'las', 'wen', 'dir', 'lin', 'nor', 'thil', 'ven', 'mae', 'ros', 'rien', 'sul'], c: ['', '', '', '', 'e', 'a'],
   },
+  // Los que hace el Reloj (world/rewind.js). No salen del menú Vida: vienen de una persona o de un mono. Bajos, anchos y muy fuertes.
+  neander: {
+    life: 120, name: 'Neandertal', kid: 'Cría de neandertal', plural: 'neandertales', man: 'Hombre neandertal', woman: 'Mujer neandertal', bold: 0.15,
+    skins: ['#dda583', '#cf9270', '#b87a5a', '#9a6247'],                    // de clara a oscura: queda en Person.tone y se hereda
+    towns: ['Piedra Tibia', 'Abrigo del Viento', 'Fuego Viejo', 'Roca Mansa', 'Dos Hogueras', 'Hueso Largo', 'Valle del Ciervo', 'Ceniza Blanca', 'Peña del Humo', 'Pino Quemado', 'Cueva Chica', 'Pedernal'],
+    a: ['Um', 'Gu', 'Ta', 'Ho', 'Ma', 'Ru', 'Be', 'Do', 'Na', 'Ok', 'Shi', 'Le'], b: ['ma', 'na', 'ru', 'ka', 'do', 'lo', 'ba', 'she', 'mo', 'ti'], c: ['', '', '', 'n', 'm', 'k'],
+  },
 };
 export const raceOf = (w, e) => w.get(e, 'Person')?.race ?? null;
 export const isOrc = (w, e) => w.get(e, 'Person')?.race === 'orc';
 export const isElf = (w, e) => w.get(e, 'Person')?.race === 'elf';
 export const isDwarf = (w, e) => w.get(e, 'Person')?.race === 'dwarf';
+export const isNeander = (w, e) => w.get(e, 'Person')?.race === 'neander';
 export const isAlien = (w, e) => w.get(e, 'Person')?.race === 'alien';
 // Un nombre de sílabas que nadie use todavía.
 export function raceName(race, rng, used) {

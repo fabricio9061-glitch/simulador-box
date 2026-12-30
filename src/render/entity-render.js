@@ -11,7 +11,7 @@ import { RECIPES } from '../world/workshops.js?v=717';
 import { toxLook, zombieLook } from '../world/mad.js';
 import { halfX } from '../world/frenzy.js';
 import { mindOf } from '../ai/mind.js';
-import { gripBy, gripOn } from '../world/clinch.js?v=717';
+import { bladeOf, gripBy, gripOn } from '../world/clinch.js?v=717';
 import { pickFolk } from './gestures.js?v=717';
 import { biteOf, fed } from './zombie-acts.js?v=717';
 import { behind, flush, hanging, overlay, start } from './embrace.js?v=717';
@@ -24,6 +24,7 @@ import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
 import { drawAlien } from './alien-camp.js?v=717';
 import { drawPack, drawRise } from './race-start.js?v=717';
+import { drawNeander } from './neander-camp.js?v=717';
 import { drawOrc } from './orc-camp.js?v=717';
 import { DESK, FLOOR, RAIL, STAND, drawTownArt } from './race-town.js?v=717';
 import { isCivic } from '../data/race-town.js?v=717';
@@ -348,6 +349,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (boat?.kind === 'umiak') { const t = TILE * cam.z; drawUmiak(ctx, cam.x + p.x * t, cam.y + p.y * t, t, boat, p.face ?? 1, timeMs, e === selected, false, grid?.terrColors?.[boat.village ?? 0]); continue; }
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); if (boat.trip && grid) drawRope(ctx, grid, cam, p, boat, e); if (boat.trip?.fire > (grid?.tickNow ?? 0) - 60) drawHeat(ctx, cam.x + (p.x - 0.55 * p.face) * TILE * cam.z, cam.y + (p.y - 1.1) * TILE * cam.z, TILE * cam.z / 16, timeMs); continue; }
     if ((st?.folk || st?.alien) && !st.loose && isCivic(st)) { drawTown(ctx, w, e, st, grid, cam, p, timeMs, selected); continue; }
+    if (st?.folk === 'neander') { drawNeander(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
     if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); continue; }
     if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); continue; }
     if (st?.folk === 'dwarf') { drawDwarf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, grid?.tickNow ?? 0, st.shown ?? 0); drawDoor(ctx, w, e, grid, cam); continue; }
@@ -961,7 +963,8 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   let hold = null, doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING;
-    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall, mindOf(w, e)) : null; if (F?.side && !next) p.face = F.side; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall, half: F.half, of: way === 'grab' ? F.id : null }; }   // tiró una piña (world/brawl.js)
+    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall, mindOf(w, e)) : null; if (F?.side && !next) p.face = F.side; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall, half: F.half, of: way === 'grab' ? F.id : null };
+    if (job?.type === 'Breakdown' && bladeOf(w, e) === 'knife') { doing = 'stab'; workAt = Math.min(0.99, workAt * 1.4); hold = null; } }   // tiró una piña (world/brawl.js); fuera de sí, con el cuchillo si tiene
   else if (doing && ARMED(doing) && (FIGHTS.has(job?.type) || job?.ward)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootShip' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
@@ -976,8 +979,8 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (job.per && picks !== 'hack' && (grid?.speed ?? 1) <= 3) workAt = Math.min(0.999, Math.max(0, 1 - (job.next - tk) / job.per));
   }
   const G1 = gripBy(e), G2 = G1 ? null : gripOn(e); if ((G1 || G2) && !ride && !brain?.asleep) {   // sujeta a uno con una mano, o lo tienen sujetado (world/clinch.js)
-    const O = otherOf(w, G1 ? G1.who : G2.by, e, rx), q = w.get(G1 ? G1.who : G2.by, 'Critter') ?? w.get(G1 ? G1.who : G2.by, 'Position'), u = sw != null && tk >= sw && tk - sw < SWING ? tk - sw - SWING / 2 : 99;
-    if (O && q) { p.dir = 'side'; if (G1 && !next && Math.abs(q.x - rx) > 0.05) p.face = q.x > rx ? 1 : -1; doing = null; hold = { way: G1 ? 'clinch' : 'caught', back: G2?.back, u, pre: SWING / 2, end: SWING / 2, gap: O.d - O.half, tall: O.tall, half: O.half, of: G1 ? G1.who : null, t: tk, n: sw ?? 0, front: (q.x - rx) * (p.face ?? 1) >= 0 ? 1 : -1 }; }
+    const O = otherOf(w, G1 ? G1.who : G2.by, e, rx), q = w.get(G1 ? G1.who : G2.by, 'Critter') ?? w.get(G1 ? G1.who : G2.by, 'Position'), arm = G1 ? G1.blade : weaponIn(w, e, job, wear), hits = tk - (brain?.strike ?? -99), late = arm && hits >= 0 && hits < 12 && !(sw > brain.strike), u = late ? hits - 7 : sw != null && tk >= sw && tk - sw < SWING ? tk - sw - SWING / 2 : 99, half = late ? 7 : SWING / 2;
+    if (O && q) { p.dir = 'side'; if (G1 && !next && Math.abs(q.x - rx) > 0.05) p.face = q.x > rx ? 1 : -1; doing = null; hold = { way: G1 ? 'clinch' : 'caught', back: G2?.back, u, arm, blade: G2?.blade, pre: half, end: late ? 5 : SWING / 2, gap: O.d - O.half, tall: O.tall, half: O.half, of: G1 ? G1.who : null, t: tk, n: late ? brain.strike : sw ?? 0, front: (q.x - rx) * (p.face ?? 1) >= 0 ? 1 : -1 }; }
   }
   const spear = !job?.lance && (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && lancer(w, e)));
   const hurt = mover?.aloft || ride || brain?.asleep ? null : hurtOn(w, e, p.face, tk);   // le acaban de pegar
@@ -1007,7 +1010,15 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
 const AT = ['mill', 'press', 'tavern'], CARVED = /knife|spear|rod|lamp|oaxe|opick|arrow|bow|hoe/;   // lo que se talla, se hace con el cuchillo
 const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
-const ORC_ACTS = new Set(['FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
+const ORC_ACTS = new Set(['ClockTurn', 'BuildShelter', 'Knap', 'HearthCook', 'FireNight', 'NeaCare', 'FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
+// Contra una persona o un animal, sin arma de soldado: el que tiene cuchillo y no lleva un hacha, con el cuchillo.
+const closeAct = (w, e) => (bladeOf(w, e) === 'knife' && w.get(e, 'Tool')?.kind !== 'axe' ? 'stab' : toolAct(w, e, 'chop'));
+// Qué tiene en la mano el que está sujetado: pelea con eso igual. En una discusión a golpes, nada. null: las manos vacías.
+function weaponIn(w, e, job, wear) {
+  if (job?.type === 'Brawl' || wear.load) return null; if (wear.arms) return wear.arms; if (wear.sword) return 'sword';
+  if (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0) return 'spear'; const b = w.get(e, 'Brain'); if (!((b?.strike ?? -1) > (b?.swing ?? -1))) return null;   // la herramienta o el cuchillo, si ya pegó con eso
+  return bladeOf(w, e) && w.get(e, 'Tool')?.kind !== 'axe' ? 'knife' : w.get(e, 'Tool')?.kind === 'axe' ? 'axe' : null;
+}
 function workAct(w, e, job) {
   if (job.type === 'Craft' && job.recipe === 'basket') return 'weave';
   if (job.type === 'Craft' && CLAY_ACT[job.recipe]) return CLAY_ACT[job.recipe];
@@ -1025,13 +1036,13 @@ function workAct(w, e, job) {
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (FOUGHT.has(job.type)) { const RA = RACE_ARMS[w.get(e, 'Soldier')?.weapon]; if (RA) return job.act === 'bow' || job.act === 'crank' || job.act === 'beam' ? job.act : job.a === 0 ? 'guard' : job.act === true || job.act === 'fight' || (job.act && job.type !== 'March') ? (RA.beam ? 'guard' : RA.act) : job.act || null; }   // un guerrero de otra raza, con su arma
-  if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
+  if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : bladeOf(w, e) === 'knife' ? closeAct(w, e) : 'guard'; }   // peleando de verdad, no parado al lado
   if (job.type === 'March' && job.act !== 'fight') return job.act ?? null;
-  if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'March' || job.type === 'GrudgeHunt' || job.type === 'TrophyHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
+  if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'March' || job.type === 'GrudgeHunt' || job.type === 'TrophyHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : closeAct(w, e);   // contra un animal, con lo que tenga (ai/stand.js)
   if (job.type === 'TrackBigfoot') return job.act ?? null;                // se agacha a mirar una huella (ai/jobs/bigfoot-jobs.js)
   if (job.type === 'MeetRisen' || job.type === 'GazeRisen') return job.act ?? null;   // con el que volvió de la muerte (world/risen.js)
   if (job.type === 'Arena') return job.act ?? null;                       // el simulador de peleas (world/arena.js)
-  if (job.type === 'Breakdown' || job.type === 'Frenzy') return job.lands ? 'guard' : null;
+  if (job.type === 'Breakdown' || job.type === 'Frenzy') return !job.lands ? null : job.type === 'Frenzy' && bladeOf(w, e) && w.get(e, 'Brain').strike > (w.get(e, 'Brain').swing ?? -1) ? (bladeOf(w, e) === 'sword' ? 'slash' : 'stab') : 'guard';
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
   if (job.type === 'Uproot') return job.phase === 'dig' ? toolAct(w, e, 'chop') : null;
   if (job.type === 'MineCoal') return job.phase === 'dig' ? toolAct(w, e, 'pick') : null;
@@ -1039,7 +1050,7 @@ function workAct(w, e, job) {
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
 const FOUGHT = new Set(['Defend', 'Succor', 'Stand', 'Repel', 'March', 'GrudgeHunt', 'TrophyHunt']);
-const FIGHTS = new Set(['TrophyHunt', 'March', 'Arena', 'Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick' || act === 'club' || act === 'maul' || act === 'blades' || act === 'glaive';
+const FIGHTS = new Set(['Frenzy', 'TrophyHunt', 'March', 'Arena', 'Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'stab' || act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick' || act === 'club' || act === 'maul' || act === 'blades' || act === 'glaive';
 // De qué está tirando con una soga: la foca (ai/jobs/ice-jobs.js) o su carga de la mudanza (ai/jobs/orc-jobs.js). null: de nada.
 const towOf = (w, job) => (job?.type === 'SealHunt' && (job.phase === 'drag' || job.reel) ? job.body : job?.type === 'Decamp' && (job.st === 'drag' || job.st === 'set' && !job.act) ? job.on : null) ?? null;
 const GRAPPLES = new Set(['Brawl', 'March', 'Duel', 'Arena', 'Stand', 'Repel', 'Breakdown', 'Frenzy', 'GrudgeHunt', 'TrophyHunt', 'Defend', 'Succor']);   // a manos limpias, además de la piña empuja y agarra (gestures.js)

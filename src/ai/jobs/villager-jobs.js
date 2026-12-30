@@ -492,7 +492,7 @@ export const VILLAGER_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         const st = w.get(e, 'Home')?.storage, inv = st != null ? w.get(st, 'Inventory') : null;
         gearUp(w, e, inv);
-        if (inv && !hasSpear(w, e) && !lancer(w, e) && take(inv, 'spear', 1)) { const tied = ctx.village?.race === 'orc' && townKnows(ctx.village, 'point'); w.add(e, 'Spear', { uses: SPEAR_USES * (tied ? 2 : 1), stone: tied || countOf(inv, 'stone') > 0 }); }
+        if (inv && !hasSpear(w, e) && !lancer(w, e) && take(inv, 'spear', 1)) { const tied = ctx.village?.race === 'orc' && townKnows(ctx.village, 'point') || ctx.village?.race === 'neander' && townKnows(ctx.village, 'pitch'); w.add(e, 'Spear', { uses: SPEAR_USES * (tied ? 2 : 1), stone: tied || countOf(inv, 'stone') > 0 }); }
         job.phase = 'track'; job.repathAt = 0;
         return 'RUNNING';
       }
@@ -502,7 +502,7 @@ export const VILLAGER_JOBS = {
           return 'FAIL';
         }
         const [px, py] = posF(w, P), [ex, ey] = posF(w, e), d = Math.hypot(px - ex, py - ey);
-        const spear = hasSpear(w, e) || lancer(w, e), reach = spear && armKind(w, e) === 'thrust' ? THROW.spear : THROW.hands;
+        const spear = hasSpear(w, e) || lancer(w, e), reach = spear && armKind(w, e) === 'thrust' && w.get(e, 'Person')?.race !== 'neander' ? THROW.spear : THROW.hands;
         const pb = w.get(P, 'Brain'), fleeing = pb?.job?.type === 'Flee' || pb?.aware?.e === e;
         if (job.phase !== 'chase' && fleeing && d < 10) { job.phase = 'chase'; job.chaseT = 0; }
         if (job.phase === 'track' && d <= 9) job.phase = 'stalk';
@@ -551,7 +551,7 @@ export const VILLAGER_JOBS = {
               practice(ctx, e, 'hunt', 0.05);
               if (ctx.village) (ctx.village.kills ??= []).push(P);
               job.phase = 'butcher'; job.repathAt = 0; job.killed = true;
-              trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame');
+              trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; }
               const big = SPECIES[w.get(P, 'Species').id].meat >= 40;
               if (big && ctx.village) (ctx.village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} cazó ${aName(w, P)}` });
             } else {

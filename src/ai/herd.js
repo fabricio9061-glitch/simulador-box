@@ -283,9 +283,12 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
+const PANTS = new Set(['cow', 'sheep', 'goat', 'deer', 'moose', 'ratel', 'lobizon']);   // estos, solo cuando la pasan mal de verdad
 const PANT = new Set(['lion', 'dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {
+  const id = w.get(e, 'Species').id, c = w.get(e, 'Brain')?.cal ?? 0;
+  if (c > 0.22 && (PANT.has(id) || PANTS.has(id)) && !w.get(e, 'Brain').mad?.z) return true;
   const at = w.get(e, 'Position');
   if (!(hotNow(grid, hour) || blazing(grid, at.x, at.y, hour)) || !PANT.has(w.get(e, 'Species').id)) return false;
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
@@ -296,7 +299,7 @@ export function panting(w, e, grid, hour) {
 // Dónde dormir apiñado: al lado de uno de los suyos que ya duerme (o va a dormir), en la tierra nevada.
 export function huddleSpot(w, e, grid) {
   const sp = SPECIES[w.get(e, 'Species').id];
-  if (!groupy(sp) || !coldFor(w, grid, e)) return null;
+  if (!groupy(sp) || !(coldFor(w, grid, e) || w.get(e, 'Brain').cal < -0.12)) return null;
   const p = w.get(e, 'Position');
   let best = null, bd = 7;
   for (const o of groupOf(w, e, 7)) {
@@ -317,6 +320,7 @@ export function huddled(w, e) {
 }
 // ¿Tiembla de frío? Despierto, quieto, con nieve, y sin los suyos cerca.
 export function shivering(w, e, grid) {
+  const B = w.get(e, 'Brain'); if (B?.cal < -0.3 && !B.asleep && !B.mad?.z && !(B.job?.type === 'GetWarm' && B.job.on && B.job.how === 'huddle')) return true;
   if (grid.weather !== 'rain' || !coldFor(w, grid, e) || w.get(e, 'Brain')?.asleep) return false;
   const sp = SPECIES[w.get(e, 'Species').id];
   return !HARDY.has(w.get(e, 'Species').id) && (!groupy(sp) || (w.get(e, 'Needs')?.social ?? 1) < 0.4) && (w.get(e, 'Needs')?.fat ?? 0) < 0.4;
