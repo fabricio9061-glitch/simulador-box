@@ -7,6 +7,7 @@ import { vnoise } from '../render/noise.js';
 import { burst } from '../core/fx.js';
 import { FARM } from './farm.js';
 import { drownAnthills } from './flood.js';
+import { sweep } from './trees.js';
 
 const G = 8;                                                              // puntos de suelo por casilla, como en render/ground.js
 export const fullness = r => Math.ceil(r.w * 5) / 5;                      // el cauce crece de a quintos
@@ -58,6 +59,7 @@ function wash(grid, w, tick) {
     const x = i % W + 0.5, y = ((i / W) | 0) + 0.5;
     if (grid.tree[i] || grid.treeCutUntil[i]) {                            // con raíz y todo: no queda tocón
       if (grid.tree[i]) burst(x, y, 'leaf');
+      if (grid.planted[i] || !grid.cleared[i]) sweep(grid, i, tick);     // ahí queda barro limpio: después de la crecida puede volver a brotar (trees.js)
       grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; trees++;
     }
     if (grid.bush[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); burst(x, y, 'leaf'); }
