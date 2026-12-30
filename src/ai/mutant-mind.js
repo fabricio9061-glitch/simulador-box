@@ -11,8 +11,8 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=664';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=664';
+import { BODY } from './fight.js?v=665';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=665';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 

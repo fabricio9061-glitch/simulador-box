@@ -1,10 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v660. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v665. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) **Falta:** que funcionen todos los poderes de Divinidad antes, durante y después de la pelea.
+- **La Divinidad en las peleas (v665), publicada; lo que no se probó:** un celular de verdad (sí con pantalla de celular), un ejército de miles con la peste o los zombies, y los poderes en los campos que no son la pradera. Se repite con `node herramientas/pelea-divina.mjs [carpeta] [poder,poder] [antes|durante|despues]`; las tres fases andan a la vez en tres procesos.
+
+- **Simulador de peleas (29 dic, rama `claude/project-thread-v2nj4j`).** (1) Sin máximo: hecho en la v660; con 5.000 por bando anda, pero lento, y no se probó en un celular de verdad. (2) Guerreros de cada raza y mutantes: hecho en la v663. Medido: 15 contra 15 espadachines ganan casi siempre los enanos con martillo, los de guja y los orcos; pierden los de dos hojas y los aliens. Un mutante contra 100 espadachines queda parejo. (3) Los poderes de Divinidad: hechos en la v665.
 
 - **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
