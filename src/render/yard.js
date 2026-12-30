@@ -184,7 +184,7 @@ export const boatArt = (kind, color = '#d23a4a') => made(`BOAT|${kind}|${color}`
     const sq = (x0, w, y0, h) => { const x1 = x0 + w - 1, y1 = y0 + h - 1; sail(a, (x, y) => { const q = Math.round(Math.sin((y - y0) / (h - 1) * Math.PI) * 1.5); return x >= x0 - q && x <= x1 + q; }, x0 - 2, x1 + 2, y0, y1, r, v => (v > 0.28 && v < 0.44) || (v > 0.62 && v < 0.78)); a.box(x0 - 1, y0 - 1, w + 2, 1, M.wood, 3.6); };
     sq(14, 13, 6, 12); sq(29, 13, 4, 13);
     a.box(37, 0, 5, 1, r, 4); a.box(37, 1, 4, 1, r, 3); a.box(37, 2, 2, 1, r, 2);
-    return { c: a.done(), ax: 25, ay: wl };
+    return { c: a.done(), ax: 25, ay: wl, rim: x => Math.round(g(x)) };
   }
   if (kind === 'whaler') {                                                     // ballenero: tres palos, el puesto del vigía, el horno de ladrillo con sus ollas y un bote colgado del costado
     const a = new Art(72, 56), wl = 52, g = x => x >= 34 ? 42 - 6 * ((x - 34) / 31) ** 2 : 42 - 3 * ((34 - x) / 32) ** 2;
@@ -210,7 +210,7 @@ export const boatArt = (kind, color = '#d23a4a') => made(`BOAT|${kind}|${color}`
   a.box(13, 3, 1, 16, M.beam, 4.2); a.box(14, 3, 1, 16, M.beam, 2);
   sail(a, (x, y) => x - 15 < (y - 3) * 0.8, 15, 25, 4, 14, r, v => v > 0.45 && v < 0.68); a.line(15, 16, 25, 15, M.wood, 4);
   a.box(13, 1, 4, 1, r, 4); a.box(13, 2, 3, 1, r, 2.4);
-  return { c: a.done(), ax: 15, ay: wl };
+  return { c: a.done(), ax: 15, ay: wl, rim: x => Math.round(g(x)) };   // rim: el borde del costado, que tapa las piernas del que va sentado
 });
 
 // ---- acopio (20x20): lo que hay guardado, a la vista: troncos apilados, piedras y bolsas sobre tierra pisada ----

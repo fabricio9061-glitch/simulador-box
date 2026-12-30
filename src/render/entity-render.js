@@ -21,7 +21,8 @@ import { DESK, FLOOR, RAIL, STAND, drawTownArt } from './race-town.js?v=655';
 import { isCivic } from '../data/race-town.js?v=655';
 import { drawElf } from './elf-grove.js?v=655';
 import { drawDwarf } from './dwarf-camp.js?v=655';
-import { drawIgloo, drawCache, drawTow, drawUmiak, drawOar } from './ice-camp.js?v=655';
+import { drawIgloo, drawCache, drawTow, drawUmiak, umiakRock } from './ice-camp.js?v=655';
+import { rideOf, drawOar, holdOar, againOar } from './rowing.js?v=655';
 import { iceSeen } from './ice-isle.js?v=655';
 import { markOf, marked } from './marks.js?v=655';
 import { wetAt as inWater } from '../world/anywhere.js';
@@ -433,7 +434,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const shrink = (!young ? 1 : kid ?? kidSize(species, w.get(e, 'Age').ticks)) * (SPECIES[species].scale ?? 1) * (sex === 'F' && !young ? SPECIES[species].fem ?? 1 : 1) * stature(brain, grid?.tickNow ?? 0), scale = PIXEL * cam.z * (hd ? 0.5 * BODY : BODY_FAR);
     const phase = (e * 977) % 3000;                                           // cada animal con su propio ritmo
     const air = mover?.aloft, high = air ? (air.lz + (air.z - air.lz) * Math.min(1, alpha)) * TILE * cam.z : brain?.held != null ? 0.2 * TILE * cam.z : 0;   // un cachorro cuelga de la boca de la madre (world/fox-move.js); a otros lo levantaron (world/powers.js): su sombra queda en el suelo
-    const up = riding.get(e), cx = cam.x + p.x * TILE * cam.z + (up?.it.lean?.(up.row()) ?? 0), floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z; let by = floor - high;
+    const ride = species === 'human' && !carcass && !air ? rideOf(w, e, brain, timeMs) : null, up = riding.get(e), cx = cam.x + (p.x + (ride?.dx ?? 0) / 32 * (p.face ?? 1)) * TILE * cam.z + (up?.it.lean?.(up.row()) ?? 0), floor = cam.y + p.y * TILE * cam.z + 0.35 * TILE * cam.z; let by = floor - high, grip = null;
     if (cx < -100 || cx > cssW + 100 || by < -60 || by > cssH + (SPECIES[species].mutant ? 420 : 160)) continue;   // fuera de la pantalla: no se dibuja (ni se anima)
     const bo = born.get(e);
     if (bo?.arms) {
@@ -441,6 +442,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (!mb?.canoe) drawSwaddled(ctx, cx, by, scale * (hd ? 1 : 2) * 0.9, { skin: L.skin ?? '#d9a27a', hair: L.hair ?? '#4a3020', face: mp.face ?? 1, back: mp.dir === 'up' && w.get(bo.mom, 'Mover')?.path.length > 0, lying: !!mb?.asleep, seed: e, picked: e === selected, ms: timeMs });
       continue;
     }
+    if (ride && brain.canoe != null && w.get(brain.canoe, 'Boat')?.kind === 'umiak') by += umiakRock(w.get(brain.canoe, 'Boat'), timeMs) * TILE * cam.z / 32;   // se mece con el bote
     const damp = wetness(w, e, nowF);
     if (carcass?.wrap && carcass.fare?.by != null && w.get(carcass.fare.by, 'Brain')?.job?.arms) continue;   // va en brazos del que lo lleva: lo dibuja su cuerpo (rig-human.js, fallen)
     if (carcass?.wrap) {                                                       // envuelto, sobre unas ramas o en la pira
@@ -486,7 +488,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       img = humanRig(p0, { x: rx, y: ry, t: timeMs / 1000, look, sex, young, old: lifeStage(w, e) === 'old', lie: pose === 'dead' ? 'dead' : 'sleep', pick: e === selected, seed: (e * 0.6180339) % 1, fps: 30 });
       dw = 32 * scale; dh = 16 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (hd && species === 'human' && !carcass) {                   // aldeano de cerca: cuerpo procedural (rig-human.js)
-      img = villagerRig(w, e, p0, rx, ry, look, sex, young, mover, brain, timeMs, grid, e === selected, wear);
+      img = villagerRig(w, e, p0, rx, ry, look, sex, young, mover, brain, timeMs, grid, e === selected, wear, ride); grip = img.grip;
       dw = 32 * scale; dh = 32 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (rigged) {
       const fine = FINE[species] ?? 1;                                      // el ratón, tan chico, se pinta con el punto más fino: con el de todos era un manchón
@@ -502,7 +504,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       if (fr.raw) img.raw ??= half(fr.k ? half(fr.raw) : fr.raw);
       dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (species === 'human') {                                     // de lejos: el mismo aldeano, a la mitad
-      img = humanFar(look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), pick: e === selected, ...wear });
+      const sat = ride && ride.how !== 'stand' ? { ride: { ...ride, u: Math.round((ride.u ?? 0) * 12) / 12 } } : null;   // sentado en un bote
+      img = humanFar(look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), pick: e === selected, ...wear, ...sat, ...(ride ? { dir: 'side', pose: 'stand' } : null) }); grip = img.grip;
       dw = 16 * scale; dh = 13 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else {
       const img0 = hd ? animalFrame(species, sex, look, pose, blink, young) : spriteFrame(species, sex, look, pose, blink);
@@ -517,9 +520,9 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     ctx.fillStyle = 'rgba(0,0,0,0.25)';                                       // sombra, corrida hacia el sureste (la víbora enterrada y la boa en su rama no hacen)
     if (sunk) { /* en el agua no hay sombra ni anillo: están las ondas */ }
     else if (isSnake(species) && !carcass && hd) { if (shade) { ctx.save(); ctx.translate(cx, floor + drop * sc); if (p.face < 0) ctx.scale(-1, 1); ctx.globalAlpha = 0.25; ctx.drawImage(shade, -iw / 2 - sc, -ih - sc, iw + 2 * sc, ih + 2 * sc); ctx.restore(); } }   // la suya, con su misma forma
-    else if (!brain?.buried && !(brain?.perched != null)) pxOval(ctx, cx + scale, floor + scale * 0.6, dw * 0.38 * far, dh * 0.1 * far, scale);
+    else if (!ride && !brain?.buried && !(brain?.perched != null)) pxOval(ctx, cx + scale, floor + scale * 0.6, dw * 0.38 * far, dh * 0.1 * far, scale);
     const home = species === 'human' && !carcass && w.get(e, 'Home');
-    if (home && !air && !sunk && !p.sill && brain?.canoe == null && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
+    if (home && !air && !sunk && !p.sill && !ride && brain?.canoe == null && grid?.terrColors && cam.z > 0.9) {                          // anillo con el color de su reino a los pies
       ctx.fillStyle = grid.terrColors[home.village ?? 0]; ctx.globalAlpha = 0.9;
       pxOval(ctx, cx, by + scale * 0.3, dw * 0.3, dh * 0.08, hd ? scale * 2 : scale, false); ctx.globalAlpha = 1;
     }
@@ -568,14 +571,15 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const f = heapFrame(carcass.how ?? 'soil', carcass.hid, 24, 9, (e * 0.6180339) % 1), q = TILE * cam.z / 16 * BODY;
       ctx.drawImage(f.img, Math.round(cx - (f.ax + 1) * q), Math.round(by - f.ay * q), Math.ceil(f.img.width * q), Math.ceil(f.img.height * q));
     }
-    const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : brain.job.type === 'FishBoat' && brain.job.phase === 'fish' && !brain.job.vsShark ? brain.job.spot : null);
-    if (fishAt && !carcass) (w.has(e, 'Net') && brain.job.type === 'FishShore' ? drawNet : drawLine)(ctx, cam, cx, by - dh * 0.7, p, fishAt, scale, timeMs + phase);
-    if (brain?.job?.type === 'FishBoat' && brain.job.vsShark === 'fight' && !carcass && w.get(brain.job.boat, 'Boat')?.oar) { ctx.save(); ctx.translate(Math.round(cx), Math.round(by)); if (p.face < 0) ctx.scale(-1, 1); drawOar(ctx, TILE * cam.z / 32, timeMs, w.get(brain.job.boat, 'Boat')); ctx.restore(); }   // a golpes de remo desde un bote de madera
+    if (ride && brain.job?.type === 'FishBoat') { const b = brain.job.boat, q = w.get(b, 'Position'); if (q && w.get(b, 'Boat').kind === 'boat') drawBoat(ctx, cam, q, w.get(b, 'Boat'), timeMs, b === selected, grid?.terrColors?.[w.get(b, 'Boat').village ?? 0] ?? '#d23a4a', true); }   // el costado, por delante de sus piernas
     if (species === 'human' && brain?.canoe != null && !carcass) { const q = w.get(brain.canoe, 'Position'), t = TILE * cam.z; if (q && w.get(brain.canoe, 'Boat').kind === 'cargo') drawBoat(ctx, cam, q, w.get(brain.canoe, 'Boat'), timeMs, brain.canoe === selected, grid?.terrColors?.[w.get(brain.canoe, 'Boat').village ?? 0] ?? '#d23a4a', true); else if (q) { drawUmiak(ctx, cam.x + q.x * t, cam.y + q.y * t, t, w.get(brain.canoe, 'Boat'), q.face ?? 1, timeMs, false, true); if (brain.job?.body != null && w.has(brain.job.body, 'Position')) { const z = w.get(brain.job.body, 'Position'); drawTow(ctx, cam.x + (q.x - 0.7 * (q.face ?? 1)) * t, cam.y + q.y * t, cam.x + z.x * t, cam.y + z.y * t, scale); } } }
     if (brain?.job?.type === 'WhaleHunt' && brain.job.aboard && !carcass) {   // de la borda para abajo no se los ve; si van y vienen del muelle, en el bote chico
       const b = brain.job.ship, bp = w.get(b, 'Position');
-      if (brain.job.row) drawSkiff(ctx, cx, by, TILE * cam.z / 16, p.face, timeMs + phase); else if (bp) drawBoat(ctx, cam, bp, w.get(b, 'Boat'), timeMs, b === selected, grid?.terrColors?.[w.get(b, 'Boat').village ?? 0] ?? '#d23a4a', true);
+      if (brain.job.row) drawSkiff(ctx, cx, by, TILE * cam.z / 16); else if (bp) drawBoat(ctx, cam, bp, w.get(b, 'Boat'), timeMs, b === selected, grid?.terrColors?.[w.get(b, 'Boat').village ?? 0] ?? '#d23a4a', true);
     }
+    const fishAt = brain?.job && (brain.job.type === 'FishShore' && brain.job.phase === 'cast' ? brain.job.water : (brain.job.type === 'FishBoat' || (brain.job.type === 'Umiak' && ride)) && brain.job.phase === 'fish' && !brain.job.vsShark ? brain.job.spot : null);
+    if (fishAt && !carcass) (w.has(e, 'Net') && brain.job.type === 'FishShore' ? drawNet : drawLine)(ctx, cam, ride ? cx + (p.face ?? 1) * 6 * scale : cx, by - dh * (ride ? 0.28 : 0.7), p, ride ? [p.x - 0.5 + (p.face ?? 1) * 1.7, p.y - 0.1] : fishAt, scale, timeMs + phase);   // desde un bote, el corcho cae afuera, adelante
+    if (grip) { const args = [grip, cx, by, hd ? scale : scale / 2, p.face, ride.water, !hd]; drawOar(ctx, ...args); if (brain.canoe != null) holdOar(brain.canoe, timeMs, args); } else if (ride && brain.trade?.lead != null) againOar(ctx, brain.canoe, timeMs);   // el remo, en sus manos y por fuera del bote
     if (brain?.job?.type === 'Craft' && brain.job.recipe === 'whaleoil' && !carcass && !w.get(e, 'Mover')?.path.length) drawPot(ctx, cx + (p.face < 0 ? -1 : 1) * 9 * TILE * cam.z / 32, by, TILE * cam.z / 32, timeMs);
     if (w.has(e, 'Livestock') && !carcass && pose !== 'lie') {              // cencerro del ganado de la aldea
       const bx = cx + (p.face < 0 ? -1 : 1) * dw * 0.22, byy = by - dh * 0.42;
@@ -898,7 +902,7 @@ function undeadOf(w, brain, x, T, going) {
   const M = brain.mad, F = preyOf(w, brain, x);
   return { u: biteOf(brain, T, going), foe: M.foe != null && (F?.d ?? 99) < 80, gap: F ? F.d - F.half : 12, tall: F?.tall ?? 21, low: F ? Math.max(0, Math.min(1, 1 - F.tall / 18)) : 0, ate: fed(M), rise: (T - M.rise) / 14 };
 }
-function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear) {
+function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, grid, picked, wear, ride = null) {
   const next = mover?.path[0];
   if (next) {
     const dx = next[0] + 0.5 - p.x, dy = next[1] + 0.5 - p.y;
@@ -937,7 +941,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     const at = x => { x = Math.min(Wd - 1.001, Math.max(0, x - 0.5)); const i = Math.floor(x), f = x - i; return E[yy * Wd + i] * (1 - f) + E[yy * Wd + Math.min(Wd - 1, i + 1)] * f; };
     slope = (at(rx + 0.6) - at(rx - 0.6)) / 1.2 * 5.5 * face;
   }
-  return humanRig(p, { x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', gesture: mover?.aloft ? null : hold, held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
+  return humanRig(p, { ride, x: rx, y: ry, t: timeMs / 1000, look, sex, dir: mover?.aloft ? 'down' : p.dir ?? 'down', gesture: mover?.aloft ? null : hold, held: !!mover?.aloft, act: mover?.aloft ? null : doing, workAt, bruise: !!B, woven: doing === 'weave' ? Math.max(0, Math.min(3, Math.floor((1 - job.left / 150) * 4))) : doing === 'mold' || doing === 'moldbrick' ? Math.max(0, Math.min(1, 1 - job.left / 160)) : null, reel: (!!B && tk >= B.at && tk - B.at < 6) || (brain?.reel != null && tk >= brain.reel && tk - brain.reel < 5), pluck: picks ? { item: job.item ?? (job.hv ? 'honey' : 'berries'), got: job.got > 0, ate: !!job.ate } : null, bow: w.has(e, 'Bow'), block: brain?.guard != null && tk >= brain.guard && tk - brain.guard < 8, run: !!mover?.run, young, old: lifeStage(w, e) === 'old',
     tired, tense: mood?.stress ?? 0, lookAt, slope, pick: picked, seed: (e * 0.6180339) % 1, fps: 30, spear: spear && !wear.load, sneak: !!mover?.sneak && !mover?.run, zombie: brain?.mad?.z ? undeadOf(w, brain, rx, tk, !!next) : null, crawl: mover?.crawl && !brain?.job?.act ? (brain?.job?.peek ? 'peek' : 'go') : null, ...wear });
 }
 // Aldeano 32x32: mira hacia donde camina (4 direcciones) y anima el trabajo (talar, picar, martillar).
@@ -1009,6 +1013,14 @@ function drawPier(ctx, cam, grid, p, picked, vw, vh, ruin = null) {
   ctx.drawImage(build(art.c, cam.z, picked), ox - S, oy - S, (art.c.width + 2) * S, (art.c.height + 2) * S);
 }
 // Barco: balsa, bote de pesca o barco de carga; se mece, deja una estela mientras navega y lleva el color de su aldea.
+// (nearSide: del bote abierto, solo lo que queda del borde para abajo: ni el mástil ni el interior)
+const SIDES = new Map();
+function nearSide(art, z, picked) {
+  const c = build(art.c, z, picked), old = SIDES.get(c); if (old) return old; if (SIDES.size > 40) SIDES.clear();
+  const o = document.createElement('canvas'), g = o.getContext('2d'), k = c.width / (art.c.width + 2); o.width = c.width; o.height = c.height; g.drawImage(c, 0, 0);
+  for (let x = 0; x < art.c.width + 2; x++) g.clearRect(x * k, 0, k, (art.rim(x - 1) + 1) * k);
+  SIDES.set(c, o); return o;
+}
 function drawBoat(ctx, cam, p, boat, timeMs, picked, color, hull = false) {
   const S = TILE * cam.z / 16, art = boatArt(boat.kind, color), cx = cam.x + p.x * TILE * cam.z, wy = cam.y + (p.y + 0.3) * TILE * cam.z;
   const rock = Math.round(Math.sin(timeMs / 420 + p.x * 3) * 0.6) * S, len = art.c.width;
@@ -1029,7 +1041,7 @@ function drawBoat(ctx, cam, p, boat, timeMs, picked, color, hull = false) {
   if (p.face < 0) ctx.scale(-1, 1);
   if (boat.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.13 * boat.sway);       // lo chocó un tiburón (world/shark-boat.js)
   if (hull) {                                                                    // solo el costado, por delante de los que van a bordo
-    const c = build(art.c, cam.z, picked), k = c.width / (art.c.width + 2), y0 = art.ay - 10;
+    const c = art.rim ? nearSide(art, cam.z, picked) : build(art.c, cam.z, picked), k = c.width / (art.c.width + 2), y0 = art.ay - 10;
     ctx.drawImage(c, 0, (y0 + 1) * k, c.width, c.height - (y0 + 1) * k, (-art.ax - 1) * S, -10 * S, (art.c.width + 2) * S, (art.c.height + 1 - y0) * S); ctx.restore(); return;
   }
   ctx.drawImage(build(art.c, cam.z, picked), (-art.ax - 1) * S, (-art.ay - 1) * S, (art.c.width + 2) * S, (art.c.height + 2) * S);

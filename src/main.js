@@ -78,6 +78,7 @@ import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './wo
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=655';
 import { drawLava } from './render/lava.js?v=655';
+import { clearNature, coalStranded, natureAt, putOre, putTree, whyNot } from './world/nature-tools.js?v=655';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=655';
 import { onRock, onCave } from './world/ground.js';
@@ -214,6 +215,7 @@ import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=655';
+import { refugeText } from './world/refuge.js?v=655';
 import { encroachSystem, startField } from './world/encroach.js?v=655';
 import { askRace, growRace, hasOne, raceFits, raiseRace, sameSite, startAsked } from './world/race-works.js?v=655';
 import { buildNow, crowded, lineFits, plowNow, raiseWorks } from './world/raise-works.js?v=655';
@@ -1664,7 +1666,7 @@ function personPanel(el, e) {
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
-  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = leaveText(world, e, tick), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
+  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = [refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
@@ -2297,6 +2299,7 @@ function frame(now) {
   const ticks = menu.isOpen && !(menu.atHome && wild) ? 0 : clock.advance(now - last);   // con el menú abierto el mundo espera (el de muestra, sin partida, sí vive)
   last = now;
   if (terrainDirty) { slices.finish(); terrainDirty = false; const dry = tool.brush === 'raise' ? landTiles() : 0, land = newLand(tool.brush), had = land ? land() : 0; classify(map, params.sea); if (dry) { feats.did('tierra', landTiles() - dry); lookFeats(); } if (land?.() > had) painted(tool.brush); map.version = (map.version ?? 0) + 1; heightsDue = true; syncGround(map, params.sea, grid); plantTrees(grid); terrainChanged(grid, world); bareRock(grid); growCacti(grid); if (tool.brush === 'waste') witherPainted(grid); if (tool.brush === 'frost') freeze(grid); if (tool.brush === 'icesea' && grid.critterState) freezeSea(grid, Math.random, clock.tick, grid.critterState, 4, false, true); noOverlap(grid, world, clock.tick); if (lastPaint != null && playing) { shaped({ grid }, tool.brush, lastPaint); lookFeats(); } lastPaint = null; hoverAgain?.(); showStats(); }
+  if (natureDirty) { slices.finish(); natureDirty = false; noOverlap(grid, world, clock.tick); }
   if (heightsDue && now - heightsAt > 500) { heightsDue = false; heightsAt = now; raiseHeights(grid, params.sea); syncGround(map, params.sea, grid); }   // las cuestas y paredones, a lo sumo dos veces por segundo mientras se pinta
   // Cada sistema ve cada tick (los que corren cada N ticks no se saltean). Si el equipo no llega (x10 en un mundo lleno), se
   // deja para después en vez de trabar la pantalla: el mundo avanza un poco más lento, y al lado del reloj dice a cuánto va.
@@ -2374,6 +2377,7 @@ function dropWaiting() { if (waiting) clearTimeout(waiting.timer); waiting = nul
 function strokeAt(x, y, first) {
   slices.finish();
   if (tool.brush) { if (first && playing) strokeStart(map); paintAt(x, y); }
+  else if (tool.nature) { if (first) lastTile = null; natureTool(x, y, first); }
   else if (tool.zone) zoneAt(x, y);
   else if (tool.work) { if (first) raceWorkAt(x, y); }
   else if (tool.build || tool.erase) { if (first) lastTile = null; buildAt(x, y); }
@@ -2649,6 +2653,25 @@ function paintAt(sx, sy) {
     dryAt = performance.now() + 3000; const it = tool.brush === 'icesea' ? 'el mar helado' : 'la isla de hielo';
     toast(pond ? `Ese es un lago de agua dulce: ${it} va en el mar` : `${it[0].toUpperCase()}${it.slice(1)} va en el mar: tocá el agua salada`);
   }
+}
+// Quitar y poner árboles, piedras y minerales (world/nature-tools.js). Un toque pone uno, o en la casilla libre de al lado; arrastrando van quedando separados.
+let naturePut = null, natureDirty = false;                             // la última casilla donde se puso algo en este trazo; hay que revisar lo encimado antes de dibujar
+function natureTool(sx, sy, first) {
+  const [wx, wy] = worldAt(sx, sy), cut = tool.nature === 'cut', one = cut && first && brushSize === 1;
+  const [tx, ty] = one ? natureAt(grid, wx, wy, tool.what) : tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty], n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
+  if (first) naturePut = null; lastTile = [tx, ty];
+  let did = 0;
+  for (let s = first ? 0 : 1; s <= Math.max(n, first ? 0 : 1); s++) {
+    const x = Math.round(fx + (tx - fx) * (n ? s / n : 0)), y = Math.round(fy + (ty - fy) * (n ? s / n : 0)); if (!grid.inside(x, y)) continue;
+    if (cut) { did += clearNature(grid, x, y, brushSize, tool.what, clock.tick); continue; }
+    if (!first && naturePut && Math.hypot(x - naturePut[0], y - naturePut[1]) < 2) continue;
+    const i = (tool.nature === 'tree' ? putTree : putOre)(world, grid, x, y, tool.put, clock.tick, !first);
+    if (i >= 0) { did++; naturePut = [i % grid.w, (i / grid.w) | 0]; if (first && tool.put === ORE.COAL && tool.nature === 'ore' && coalStranded(grid, i)) toast('Carbón lejos de la montaña: los aldeanos solo lo sacan por una mina, y la abren al pie de la roca', 4500); }
+    else if (first) toast(grid.tree[y * grid.w + x] && tool.nature === 'tree' ? 'Ahí ya hay un árbol' : whyNot(grid, y * grid.w + x, tool.nature === 'tree'));
+  }
+  if (!did) return;
+  sound.brush(cut ? tool.what === 'tree' ? 'wet' : 'dry' : tool.nature === 'tree' ? 'wet' : 'dry');
+  natureDirty = true; hoverAgain?.(); showPanel();
 }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
 function zoneAt(sx, sy) {
@@ -3184,9 +3207,9 @@ function treeCard(i) {
   const hive = (grid.hives ?? []).find(h => !h.dead && h.y * grid.w + h.x === i);
   if (grid.tree[i]) {
     const fire = grid.fire?.[i], fp = FRUIT_SHAPES.has(kind[0]) && plantOf(grid, i);
-    if (fp) return withTiles({ img, title: name, act: fire ? '¡Se está quemando!' : `${GOT(i) ? `Tiene ${GOT(i)}` : 'Sin fruta ahora'} · ${grid.planted?.[i] ? 'lo plantaron los aldeanos' : 'silvestre'}`,
+    if (fp) return withTiles({ img, title: name, act: fire ? '¡Se está quemando!' : `${GOT(i) ? `Tiene ${GOT(i)}` : 'Sin fruta ahora'} · ${grid.planted?.[i] ? 'plantado' : 'silvestre'}`,
       body: `${plantText(fp)}<p>Los aldeanos cosechan lo que falta en el almacén y guardan algunas para plantar más.${fp.item === 'olive' ? '' : `${eatersText(fp)}`}${hive ? ` Tiene un panal colgado (${hive.name}).` : ''}</p>` }, [...nestTile(i), ...plantBar(i), woodTile()], treeHomes(i, hive));
-    return { img, tiles: [...nestTile(i), woodTile()], secs: treeHomes(i, hive), title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Lo plantaron los aldeanos' : 'Silvestre',
+    return { img, tiles: [...nestTile(i), woodTile()], secs: treeHomes(i, hive), title: name, act: fire ? '¡Se está quemando!' : grid.planted?.[i] ? 'Plantado' : 'Silvestre',
       body: `<p>${{ oak: 'Árbol de hoja ancha, de copa redonda y buena sombra.', birch: 'Tronco blanco y hojas finas que tiemblan con el viento. En la tierra nevada queda pelado.', pine: 'Siempre verde: aguanta el frío y la nieve. En la tierra nevada es casi el único árbol.', acacia: 'Copa ancha y plana que da sombra en la sabana seca.', palm: 'Crece en la arena, cerca del mar.', mesquite: 'Árbol bajo del desierto. Sus raíces bajan muchísimo hasta encontrar agua, y a su sombra crecen los cactus chicos.' }[kind[0]] ?? ''} Talado da 4 de madera; el tocón rebrota solo si no lo arrancan.${hive ? ` Tiene un panal colgado (${hive.name}).` : ''} Los pájaros se posan en él, los monos trepan y los animales buscan su sombra.</p>` };
   }
   if (grid.snag?.[i] && kind[0] === 'saguaro' && left > SAPLING_TICKS) return burntStage(grid, i, left) === 'up'

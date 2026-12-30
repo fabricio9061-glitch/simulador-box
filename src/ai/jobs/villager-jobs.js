@@ -239,6 +239,7 @@ const gather = item => ({
     job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
     if (!job.ok) { grid.usedUntil[job.tile] = tick + TICKS_PER_DAY / 4; grid.escortReq?.delete(e); job.tile = -1; return; }   // no hay por dónde llegar: la próxima prueba con otra
     goAbroad(ctx, job, job.tile, item);
+    job.vein = grid.ore?.[job.tile] ?? 0;
     job.left = Math.round(RESOURCES[item].ticks * pace(w, e, item === 'wood' ? 'wood' : 'mine') * toolSpeed(w, e, TOOL_FOR[item]));   // con práctica y con herramienta, más rápido
   },
   step(ctx, e, job) {
@@ -255,6 +256,7 @@ const gather = item => ({
       mark(ctx, e, job.tile, job.mark.k, job.mark.at);
       return 'DONE';
     }
+    if (item === 'wood' ? !ctx.grid.tree[job.tile] : job.vein && !ctx.grid.ore?.[job.tile]) { ctx.grid.usedUntil[job.tile] = 0; return 'FAIL'; }   // ya no está: lo sacó quien juega, una bomba o el fuego
     const [mx, my] = tileMid(ctx.grid, job.tile);
     if (job.left % 24 === 0) burst(mx, my, item === 'wood' ? 'wood' : item === 'gold' ? 'spark' : 'stone', ctx.rng);   // astillas al golpear
     if (--job.left > 0) return 'RUNNING';

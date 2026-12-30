@@ -27,16 +27,14 @@ export function drawPot(ctx, x, y, P, t) {
   ctx.drawImage(c, Math.round(x - 9 * P), Math.round(y - 16 * P), 18 * P, 18 * P);
   steam(ctx, x, y - 13 * P, P, t, 4, '#f2ece0');
 }
-// El bote chico del ballenero, con un remo que va y viene: va por delante del que rema.
+// El bote chico del ballenero: va por delante del que rema. El remo, en rowing.js.
 const skiff = () => made('SKIFF', () => {
   const a = new Art(20, 7);
   for (let x = 1; x < 19; x++) { const e = (x - 9.5) / 9.5, top = Math.round(2 * e * e * e * e), h = Math.round(5 * (1 - e * e * 0.7)); for (let y = 2 - top; y < 2 - top + h; y++) a.put(x, y, y === 2 - top ? M.wood : M.white, y === 2 - top ? 3.6 : 4.4 - y * 0.6); }
   return a.done();
 });
-export function drawSkiff(ctx, x, y, S, face, t) {
-  const o = Math.sin(t / 260);
+export function drawSkiff(ctx, x, y, S) {
   ctx.drawImage(skiff(), Math.round(x - 10 * S), Math.round(y - 4 * S), 20 * S, 7 * S);
-  ctx.strokeStyle = '#94704c'; ctx.lineWidth = S; ctx.beginPath(); ctx.moveTo(x + 2 * S * face, y - 6 * S); ctx.lineTo(x + (o * 5 - 2) * S * face, y + (2 + Math.cos(t / 260)) * S); ctx.stroke();
 }
 // Humo del horno mientras derriten la grasa en alta mar. S: un píxel del barco.
 export const drawHeat = (ctx, x, y, S, t) => steam(ctx, x, y, S, t, 6, '#5c5660');
