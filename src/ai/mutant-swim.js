@@ -88,7 +88,8 @@ export const SWIM_JOBS = {
         if (inWater(w, grid, e)) { afloat(w, grid, e, tick); job.phase = 'swim'; job.v = 0.02; job.ok = route(ctx, e, job); count(grid, 'mutanteAlMar'); } return 'RUNNING';
       }
       if (!inWater(w, grid, e)) return 'DONE';                             // ya hace pie (afloat lo pone a caminar)
-      if (job.at >= job.way.length - 1 && job.land == null || job.t > 4000) { job.t = 0; if (!route(ctx, e, job)) return 'FAIL'; }
+      const last = job.land == null ? spot(grid, job.way[job.way.length - 1]) : null;
+      if (last && Math.hypot(last.x - p.x, last.y - p.y) < 1.3 || job.t > 4000) { job.t = 0; if (!route(ctx, e, job)) return 'FAIL'; }   // llegó de verdad: mirar job.at no sirve, en agua abierta apunta derecho al final desde el primer paso
       let k = job.at; while (k < job.way.length - 1 && Math.hypot(spot(grid, job.way[k]).x - p.x, spot(grid, job.way[k]).y - p.y) < 0.8) k++; job.at = k;
       let q = spot(grid, job.way[k]); for (let a = Math.min(job.way.length - 1, k + 5); a > k; a--) { const r = spot(grid, job.way[a]); if (clear(grid, p, r)) { q = r; job.at = a; break; } }   // corta derecho lo que puede
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; job.v += ((job.hot ? FAST : CALM) - job.v) * 0.04;                                                     // agarra envión de a poco
@@ -98,6 +99,6 @@ export const SWIM_JOBS = {
       n.energy = Math.max(0.12, n.energy - 0.00004); if (job.t % 24 === 0) burst(p.x - (p.face ?? 1) * 1.4, p.y, 'splash', rng);
       job.label = job.land == null ? (job.back ? 'Nada mar adentro' : 'Nada, y no ve tierra') : job.hot ? 'Nada furioso hacia la costa' : 'Nada hacia una costa tranquila'; return 'RUNNING';
     },
-    end(ctx, e) { memoOf(ctx.w.get(e, 'Brain')).swimAt = ctx.tick + Math.round((0.7 + ctx.rng() * 0.9) * TPD); },
+    end(ctx, e, job) { memoOf(ctx.w.get(e, 'Brain')).swimAt = job.phase === 'go' && job.ok ? ctx.tick + 80 : ctx.tick + Math.round((0.7 + ctx.rng() * 0.9) * TPD); },
   },
 };

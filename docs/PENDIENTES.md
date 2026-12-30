@@ -1,12 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v667. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v668. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v667**), cocodrilo, araña del tamaño de una vaca con telas, lobo más grande en dos patas, murciélago enorme, persona gigante y deforme. Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
+- **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v668**), cocodrilo, araña del tamaño de una vaca con telas, lobo más grande en dos patas, murciélago enorme, persona gigante y deforme. Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
 
-- **El Kraken (v667), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; una casa de la costa que se caiga entera por sus piedras (se vio que las golpea); un barco de carga con comercio de verdad que se cruce con él (los cuatro barcos se hundieron en escenas armadas a mano); y más de 2 días seguidos con uno suelto. Los números (`ARM`, `HURL`, `WILD` en `src/world/kraken.js`) son nuestros. Se repite con `node herramientas/kraken.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
+- **El Kraken (v668), publicado; lo que no se probó:** un celular de verdad; de oído, su voz; una casa de la costa que se caiga entera por sus piedras (se vio que las golpea); un barco de carga con comercio de verdad que se cruce con él (los cuatro barcos se hundieron en escenas armadas a mano); y más de 2 días seguidos con uno suelto. Los números (`ARM`, `HURL`, `WILD` en `src/world/kraken.js`) son nuestros. Se repite con `node herramientas/kraken.mjs [semilla] [días] [carpeta]` y `PARTE=…`.
 
 - **La Divinidad en las peleas (v665), publicada; lo que no se probó:** un celular de verdad (sí con pantalla de celular), un ejército de miles con la peste o los zombies, y los poderes en los campos que no son la pradera. Se repite con `node herramientas/pelea-divina.mjs [carpeta] [poder,poder] [antes|durante|despues]`; las tres fases andan a la vez en tres procesos.
 
@@ -30,7 +30,7 @@
 
 - **Antídoto (v659), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
 
-- **El Atomosaurio en dos patas y los mutantes que nadan (v666), publicado; lo que no se probó:** un celular de verdad; que se crucen con botes, tiburones u orcas (no los atacan ni los esquivan); y más de 2 días seguidos con uno suelto. Cada cuánto se meten solos al mar (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
+- **El Atomosaurio en dos patas y los mutantes que nadan (v666 y v667), publicado; lo que no se probó:** un celular de verdad; que se crucen con botes, tiburones u orcas (no los atacan ni los esquivan: pueden pasarles por encima). Medido 3 días en las islas 11 y 2026: cada uno se metió solo al mar una vez. Cada cuánto (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila), el Atomosaurio (lagartija) y el Kraken (pulpo) están hechos, los tres agresivos.
   1. **Los otros cinco** ya están aprobados: van arriba, en «Los seis mutantes nuevos». A los que no pueden mutar, el Mutágeno los tiene que enfermar (pedido del 30 dic, otro hilo).
