@@ -1,12 +1,12 @@
-import { esteem } from './renown.js?v=727';
-import { doubtShare } from './whisper.js?v=727';
+import { esteem } from './renown.js?v=728';
+import { doubtShare } from './whisper.js?v=728';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=727';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=728';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -109,7 +109,7 @@ export function societySystem(w, village, tick, root = null, grid = null) {
   const moved = leader != null && w.has(leader, 'Health') && w.has(leader, 'Person') && (w.get(leader, 'Home')?.village ?? 0) !== (village.id ?? 0);   // se fue a otro pueblo (a heredar la corona)
   if (moved) { village.leader = null; choose(w, grid, root, village, tick); }
   else if (leader != null && !(w.has(leader, 'Health') && w.has(leader, 'Person'))) {             // murió quien mandaba: en la capital hereda su familia si el pueblo lo acepta; en los demás nombra el rey
-    const name = village.leaderName ?? nameOf(w, leader);
+    const name = village.leaderName ?? nameOf(w, leader), B = w.has(leader, 'Health') && !w.has(leader, 'Carcass') ? w.get(leader, 'Brain') : null, ship = grid?.naveLog?.chief === leader, notDead = !!B || ship, gone = B?.mutant ? `${name} mutó y ya no conoce a los suyos` : B?.mad?.z ? `${name} es un zombie` : ship ? `La nave nodriza se llevó a ${name}` : `Murió ${name}`;   // puede que no haya muerto
     const rank = rankIn(w, root, village), was = { king: '', gov: 'que gobernaba el pueblo', leader: 'el líder' }[rank], real = w.real ?? w;
     let heir = root ? (rank === 'gov' ? null : heirOf(real, root, village, leader)) : childrenOf(w, leader).filter(c => w.has(c, 'Home') && lifeStage(w, c) !== 'young')[0] ?? null;
     if (heir != null && !canCome(real, grid, village, heir)) heir = null;
@@ -120,9 +120,9 @@ export function societySystem(w, village, tick, root = null, grid = null) {
       const other = w.get(heir, 'Leader') != null; if (other) w.remove(heir, 'Leader');
       setLeader(w, village, heir, rank);
       const kin = childrenOf(w, leader).includes(heir) ? (w.get(heir, 'Sex').sex === 'F' ? 'su hija' : 'su hijo') : w.get(heir, 'Sex').sex === 'F' ? 'su hermana' : 'su hermano';
-      log(village, tick, `Murió ${name}; ${kin} ${nameOf(w, heir)} ${rank === 'king' ? `hereda la corona y es ${w.get(heir, 'Sex').sex === 'F' ? 'la nueva reina' : 'el nuevo rey'}` : 'hereda el liderazgo'}`);
+      log(village, tick, `${gone}; ${kin} ${nameOf(w, heir)} ${rank === 'king' ? `hereda la corona y es ${w.get(heir, 'Sex').sex === 'F' ? 'la nueva reina' : 'el nuevo rey'}` : 'hereda el liderazgo'}`);
     }
-    else { log(village, tick, rank === 'king' ? `Murió ${name} sin nadie que heredara la corona: la capital vota` : rank === 'gov' ? `Murió ${name}, ${was}` : `Murió ${name}, ${was}; la aldea vota de nuevo`); choose(w, grid, root, village, tick); }
+    else { log(village, tick, rank === 'king' ? notDead ? `${gone}, y no hay nadie que herede la corona: la capital vota` : `Murió ${name} sin nadie que heredara la corona: la capital vota` : rank === 'gov' ? notDead ? gone : `${gone}, ${was}` : notDead ? `${gone}; la aldea vota de nuevo` : `${gone}, ${was}; la aldea vota de nuevo`); choose(w, grid, root, village, tick); }
   } else if (leader == null) choose(w, grid, root, village, tick);
   village.approval += (targetApproval(w, village, tick) - village.approval) * 0.25;
   if (village.approval < 0.25) {                                      // descontento: si dura 2 días, revuelta

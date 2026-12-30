@@ -5,21 +5,21 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
-import { genesMettle, gritOf, ofMi } from './mettle.js?v=727';
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=728';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=727';
+import { traitsOf } from '../data/atomo.js?v=728';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
 import { adopt, hasMind } from './critter-mind.js';
 import { bindCritters } from './critter-view.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=727';
-import { afloatNow, leaveTown } from './person-mutant.js?v=727';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=728';
+import { afloatNow, leaveTown } from './person-mutant.js?v=728';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
@@ -84,8 +84,8 @@ export function revert(w, grid, o, tick) {
   return 'vuelve';
 }
 const seen = (w, e, hp) => { const v = w.get(e, 'Vital'); if (v) v.hpSeen = hp; };                                                         // que al cambiar la vida que tiene no crea que lo lastimaron (ai/vitality.js)
-function wake(w, e, b, tick) {                                            // suelta lo que hacía
-  const m = w.get(e, 'Mover'); b.job = null; b.asleep = b.resting = false; b.ire = null; b.retreat = null; b.nextThink = tick; if (m) { m.path.length = 0; m.run = m.sneak = false; }
+function wake(w, e, b, tick) {                                            // suelta lo que hacía, y lo que pensaba hacer
+  const m = w.get(e, 'Mover'); b.job = null; b.plan = b.planDone = null; b.asleep = b.resting = false; b.ire = null; b.retreat = null; b.nextThink = tick; if (m) { m.path.length = 0; m.run = m.sneak = false; }
 }
 // Cada tick, para los que están cambiando: el vapor, y el final. Devuelve { news }.
 export function morphTick(w, e, tick, rng) {

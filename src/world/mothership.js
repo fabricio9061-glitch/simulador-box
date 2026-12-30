@@ -15,11 +15,11 @@
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
-import { isAlien } from '../data/races.js?v=727';
-import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=727';
-import { shipMinds, taken } from './mothership-mind.js?v=727';
+import { isAlien } from '../data/races.js?v=728';
+import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=728';
+import { shipMinds, taken } from './mothership-mind.js?v=728';
 import { burst } from '../core/fx.js';
-import { BOLT, HULL, catchBombs, falling, free, harm, left, mend, repaired } from './ship-harm.js?v=727';
+import { BOLT, HULL, catchBombs, falling, free, harm, left, mend, repaired } from './ship-harm.js?v=728';
 
 export const HIGH = 6.5, LOW = 3.2;                                     // a qué altura vuelan la madre y los platillos (casillas)
 const GONE = 'nave nodriza', STAY = 1700, STUDY = 230;                                         // cuánto se queda y cuánto estudia a cada uno, en ticks
@@ -210,7 +210,7 @@ function carryOff(w, grid, list) {
   for (const o of list) {
     if (!alive(w, o)) continue;
     n[o.e != null && w.has(o.e, 'Person') ? 'people' : 'beasts']++;
-    if (o.e != null) { const H = w.get(o.e, 'Health'); H.hp = 0; H.cause = GONE; } else { if (o.c._H) { o.c._H.hp = 0; o.c._H.cause = GONE; } o.c.gone = true; }
+    if (o.e != null) { if (w.has(o.e, 'Leader')) L.chief = o.e; const H = w.get(o.e, 'Health'); H.hp = 0; H.cause = GONE; } else { if (o.c._H) { o.c._H.hp = 0; o.c._H.cause = GONE; } o.c.gone = true; }
   }
   L.people += n.people; L.beasts += n.beasts; L.aboard = null; return n;
 }
