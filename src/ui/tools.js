@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=747';
-import { NATURE } from '../data/nature-kinds.js?v=747';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=747';
+import { RACES } from '../data/races.js?v=748';
+import { NATURE } from '../data/nature-kinds.js?v=748';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=748';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -197,13 +197,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=747';
-import { iconURL } from './icons.js?v=747';
-import { townIcon } from './icons-town.js?v=747';
-import { landIcon } from './icons-land.js?v=747';
-import { iconHD } from './icons-hd.js?v=747';
-import { lifeIcon } from './icons-life.js?v=747';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=747';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=748';
+import { iconURL } from './icons.js?v=748';
+import { townIcon } from './icons-town.js?v=748';
+import { landIcon } from './icons-land.js?v=748';
+import { iconHD } from './icons-hd.js?v=748';
+import { lifeIcon } from './icons-life.js?v=748';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=748';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -576,8 +576,8 @@ export function buildRadial(el, ui) {
   const close = () => { el.hidden = true; el.innerHTML = ''; };
   const open = (x, y, entityLabel) => {
     target = entityLabel;
-    const R = 78, W = el.parentElement.clientWidth, H = el.parentElement.clientHeight, m = R + 40;   // que el menú entre en la pantalla
-    x = W > 2 * m ? Math.min(W - m, Math.max(m, x)) : W / 2; y = H > 2 * (R + 28) ? Math.min(H - R - 28, Math.max(R + 28, y)) : H / 2;
+    const R = 96, W = el.parentElement.clientWidth, H = el.parentElement.clientHeight, m = R + 40;   // que el menú entre en la pantalla
+    x = W > 2 * m ? Math.min(W - m, Math.max(m, x)) : W / 2; y = H > 2 * (R + 40) ? Math.min(H - R - 40, Math.max(R + 28, y)) : H / 2;
     el.style.left = x + 'px'; el.style.top = y + 'px';
     const list = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat));   // sin herramientas de pestañas ocultas
     el.innerHTML = `<div class="hub glass">${entityLabel ? `<button class="btn" data-v="inspect" style="padding:2px;font-size:11px;min-height:0">Ver ficha</button>` : (matchMedia('(pointer:coarse)').matches ? 'Tocá afuera para cerrar' : 'Esc<br>cierra')}</div>`
