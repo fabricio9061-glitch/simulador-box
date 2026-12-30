@@ -4,26 +4,27 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=696';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=695';
-import { stub } from '../world/ruins.js?v=695';
+import { topple } from '../world/bombs.js?v=696';
+import { stub } from '../world/ruins.js?v=696';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=695';
+import { morphTick } from '../world/mutagen.js?v=696';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=695';
-import { foeHitting } from './struck.js?v=695';
+import { afloat } from './mutant-swim.js?v=696';
+import { foeHitting } from './struck.js?v=696';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=695';
-import { KIND } from './mutant-kinds.js?v=695';
+import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=696';
+import { KIND } from './mutant-kinds.js?v=696';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -65,7 +66,7 @@ function wallTo(ctx, e, s) {
 function hurtNear(w, grid, e, x, y, r, k, tick) {                            // el que estaba pegado
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) {
     const q = at(w, o), H = w.get(o, 'Health'), b = w.get(o, 'Brain'); if (b.inside || b.inDen || w.has(o, 'Carcass') || o === e || Math.hypot(q.x - x, q.y - y) > r) continue;
-    H.hp -= H.max * k; H.cause = KIND[w.get(e, 'Species').id].cause; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
+    H.hp -= H.max * k * vigor(w.get(e, 'Brain'), tick); H.cause = KIND[w.get(e, 'Species').id].cause; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
   }
 }
 
@@ -229,5 +230,5 @@ export function colosoThought(w, e) {
 export function colosoText(w, e) {
   if (!isColoso(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b), F = w.get(e, 'Sex')?.sex === 'F';
   const was = SPECIES[b.mutant?.from]?.name?.toLowerCase() ?? 'gorila';
-  return `Era ${F ? 'una' : 'un'} ${was}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no reconoce ni a su familia y ataca a todo el que se le acerca.'}${M.lair && !b.morph ? ' Eligió un lugar para él solo.' : ''}${(M.rage ?? 0) > FURY ? ' Está furioso.' : ''}`;
+  return `Era ${F ? 'una' : 'un'} ${was}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Ya no reconoce ni a su familia y ataca a todo el que se le acerca.'}${M.lair && !b.morph ? ' Eligió un lugar para él solo.' : ''}${kidText(b)}${(M.rage ?? 0) > FURY ? ' Está furioso.' : ''}`;
 }

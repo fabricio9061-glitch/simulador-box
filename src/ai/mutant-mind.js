@@ -11,15 +11,16 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=695';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=695';
+import { BODY } from './fight.js?v=696';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=696';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=695';
+import { foeHitting } from './struck.js?v=696';
 import { hooks } from '../world/mad.js';
-import { KIND } from './mutant-kinds.js?v=695';
+import { growUp, size, vigor } from '../world/mutant-kid.js?v=696';
+import { KIND } from './mutant-kinds.js?v=696';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=695';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=696';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -47,8 +48,9 @@ export function quarry(ctx, e, M) {
 }
 // Un golpe: al que buscaba le va casi todo, y a los que estaban pegados, la mitad.
 function strike(ctx, e, foe, x, y, K) {
-  const { w, grid, tick, rng } = ctx;
+  const { w, grid, tick, rng } = ctx, V = vigor(w.get(e, 'Brain'), tick);
   const hurt = (o, k) => {
+    k *= V;
     const c = w.get(o, 'Critter'); if (c) { if (c._H) { c._H.hp -= K.hit * k; if (c._H.hp <= 0) die(c, K.cause); else hooks.struck?.(w, tick, c, e, 0.4 * k); } return; }
     const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= (K.hit + H.max * (KIND[kindOf(w, o)] ? 0.06 : 0.2)) * k * (0.8 + rng() * 0.4); H.cause = K.cause; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, 0.3 * k);   // (entre gigantes aguantan más golpes)
   };
@@ -110,13 +112,13 @@ export const MUTANT_JOBS = {
     label: '¡Ataca!',
     start(ctx, e, job) { const { w, tick } = ctx, M = memoOf(w.get(e, 'Brain')); job.foe = M.foe != null && fair(w, e, M.foe) ? M.foe : quarry(ctx, e, M); job.t = 0; job.ok = job.foe != null; job.at = tick; job.hits = 0; },
     step(ctx, e, job) {
-      const { w, grid, tick, rng } = ctx, K = KIND[kindOf(w, e)], M = memoOf(w.get(e, 'Brain')), m = w.get(e, 'Mover'), p = at(w, e); if (!job.ok) return 'FAIL';
+      const { w, grid, tick, rng } = ctx, K = KIND[kindOf(w, e)], M = memoOf(w.get(e, 'Brain')), m = w.get(e, 'Mover'), p = at(w, e), Z = size(w, e, tick), far = K.reach[1] * Z, tall = K.tall * Math.max(0.7, Z); if (!job.ok) return 'FAIL';
       const hitter = keyOf(foeHitting(w, e, tick)), back = hitter != null && !(M.skip?.[hitter] > tick) && fair(w, e, hitter);
       if (back && hitter !== job.foe) { M.foe = job.foe = hitter; job.t = job.hits = 0; job.next = null; job.at = tick; m.path = []; }   // deja al que corría y se da vuelta
       const q = at(w, job.foe); if (!q || (!fair(w, e, job.foe) && !(job.next != null && tick - (job.hitAt ?? -99) < 8))) return job.hitAt && tick - job.hitAt < 10 ? 'RUNNING' : 'DONE';
-      const dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y), close = dx <= K.reach[1] && dy <= K.tall; job.near = close; job.t++;
+      const dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y), close = dx <= far && dy <= tall; job.near = close; job.t++;
       job.label = `${back ? 'Se defiende de' : close ? K.does : 'Ataca a'} ${nameOf(w, job.foe)}`;
-      const lunge = job.next != null && tick <= job.next && dx <= K.reach[1] + 1.5 && dy <= K.tall + 0.9;   // ya largó el golpe: se le tira encima aunque el otro corra
+      const lunge = job.next != null && tick <= job.next && dx <= far + 1.5 && dy <= tall + 0.9;   // ya largó el golpe: se le tira encima aunque el otro corra
       if (lunge && !close) { const v = 0.12 / Math.hypot(dx, dy || 0.01), X = p.x + (q.x - p.x) * v, Y = p.y + (q.y - p.y) * v; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
       if (!close && !lunge) {
         if (job.t > (back ? 500 : job.hits ? 260 : 170)) { (M.skip ??= {})[job.foe] = tick + 600; return 'DONE'; }
@@ -124,7 +126,7 @@ export const MUTANT_JOBS = {
         m.run = true; return 'RUNNING';
       }
       m.path = []; m.run = false; if (dx > 0.1) p.face = q.x > p.x ? 1 : -1;
-      if (dx < K.reach[0]) { const v = 0.05 * -p.face, X = p.x + v; if (grid.passable(Math.floor(X), Math.floor(p.y), false)) p.x = X; }   // con la boca tan adelante, se echa para atrás
+      if (dx < K.reach[0] * Z) { const v = 0.05 * -p.face, X = p.x + v; if (grid.passable(Math.floor(X), Math.floor(p.y), false)) p.x = X; }   // con la boca tan adelante, se echa para atrás
       job.smash = true; job.next ??= tick + (job.hits ? K.wind : 7); if (tick < job.next) return 'RUNNING';
       job.hitAt = tick; job.next = tick + K.rest; job.hits++; const hx = q.x, hy = q.y; thud(grid, hx, hy, 2.6); burst(hx, hy, 'dust', rng); burst(hx, hy + 0.2, 'soil', rng);
       strike(ctx, e, job.foe, hx, hy, K); if (job.hits % 2) scare(w, grid, e, tick, 10, kindOf(w, e)); count(grid, 'mutanteGolpe'); return 'RUNNING';
@@ -149,10 +151,10 @@ const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o
 
 // Cada paso, para el que no está mutando: lo que aplasta al andar.
 export function trample(w, grid, e, tick, rng) {
-  const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.swim && !m.aloft && tick % 5 === e % 5) crushHomes(w, grid, e, p.x, p.y + 0.1, ...K.foot ?? [1.3, 0.9], K.cause, kindOf(w, e), tick, rng);   // los nidos y las madrigueras (world/trampled.js)
+  const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)], Z = size(w, e, tick); if (tick % 60 === e % 60) growUp(w, e, tick); if (!m.swim && !m.aloft && tick % 5 === e % 5) crushHomes(w, grid, e, p.x, p.y + 0.1, ...(K.foot ?? [1.3, 0.9]).map(v => v * Z), K.cause, kindOf(w, e), tick, rng);   // los nidos y las madrigueras (world/trampled.js)
   if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
   burst(p.x, p.y + 0.3, 'dust', rng); if (!K.light) thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (!K.light && flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
-  const R = K.light ? 0.9 : 1.8; for (let y = Math.floor(p.y - R * 0.89); y <= p.y + R * 0.89; y++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) {
+  const R = (K.light ? 0.9 : 1.8) * Z; for (let y = Math.floor(p.y - R * 0.89); y <= p.y + R * 0.89; y++) for (let x = Math.floor(p.x - R); x <= p.x + R; x++) {
     if (!grid.inside(x, y)) continue; const i = y * grid.w + x;
     if (grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) { grid.farm[i] = FARM.ZONED; grid.growth[i] = 0; burst(x + 0.5, y + 0.4, 'grass', rng); count(grid, 'mutanteCultivo'); }
     else if (WALLS.has(grid.built[i])) { breakWall(grid, i, tick); burst(x + 0.5, y, 'wood', rng); burst(x + 0.5, y, 'dust', rng); }

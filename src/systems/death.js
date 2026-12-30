@@ -2,10 +2,11 @@ import { noteEcsDeath } from '../ai/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { whoWas } from '../world/farewell.js';
-import { lineageDeath } from '../world/lineage.js?v=695';
+import { lineageDeath } from '../world/lineage.js?v=696';
 import { soulOf, LOSES } from '../world/soul.js';
 import { burntBody } from '../world/sear.js';
 import { lifeStage } from '../entities/spawn.js';
+import { size as sizeNow } from '../world/mutant-kid.js?v=696';
 import { kidSize, kidMeat } from '../data/kid-size.js';
 import { marked } from '../ai/larder.js';
 
@@ -27,7 +28,7 @@ export function deathSystem(w, tick, stats) {
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
     }
     if (h.cause === 'carneada' || h.cause === 'balanza' || h.cause === 'nave nodriza') { w.destroy(e); continue; }   // la carne ya la llevó el aldeano; o se hizo luz (world/balance.js); o se lo llevaron (world/mothership.js)
-    const id = w.get(e, 'Species').id, kid = w.has(e, 'Age') && lifeStage(w, e) === 'young' ? kidSize(id, w.get(e, 'Age').ticks) : 0;   // la cría deja un cuerpo de cría
+    const size0 = sizeNow(w, e, tick), id = w.get(e, 'Species').id, kid = w.has(e, 'Age') && lifeStage(w, e) === 'young' ? kidSize(id, w.get(e, 'Age').ticks) : size0 < 1 ? size0 : 0;   // la cría deja un cuerpo de cría
     const human = w.has(e, 'Person') || !!Z?.human;                                   // el cuerpo de una persona también es carne: lo que la mató
     const soul = soulOf(w, e, tick);                                    // quién era: queda con el cuerpo, por si quien juega lo revive (world/revive.js)
     for (const c of ['Mover', ...LOSES]) w.remove(e, c);                // (o un carroñero) se lo puede comer

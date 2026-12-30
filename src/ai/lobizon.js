@@ -4,18 +4,19 @@
 // · Caza solo. Sigue el rastro con la nariz desde lejos, se acerca agachado y recién al final se larga a correr, en cuatro patas. Le salta encima y lo voltea.
 // · Al que se le planta y es más grande no le pelea a muerte: lo lastima, se aparta, lo deja desangrarse y vuelve cuando está flojo.
 // · Marca su territorio: clava las garras en los troncos y orina al pie. El que pasa por ahí sabe de quién es.
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=696';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=695';
+import { morphTick } from '../world/mutagen.js?v=696';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=695';
-import { foeHitting } from './struck.js?v=695';
-import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=695';
-import { afloat, inWater } from './mutant-swim.js?v=695';
+import { scare } from './coloso.js?v=696';
+import { foeHitting } from './struck.js?v=696';
+import { mutantScores, trample, guardLair, goWild, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=696';
+import { afloat, inWater } from './mutant-swim.js?v=696';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -66,7 +67,7 @@ export function lobizonScores(ctx, e, o) {
 
 // ---- los golpes ----
 function hurt(ctx, e, o, v, frac) {
-  const { w, tick } = ctx, c = w.get(o, 'Critter');
+  const { w, tick } = ctx, c = w.get(o, 'Critter'); v *= vigor(w.get(e, 'Brain'), tick);
   if (c) { if (!c._H) return false; c._H.hp -= v; if (c._H.hp <= 0) { die(c, 'lobizon'); const n = w.get(e, 'Needs'); n.hunger = Math.min(1, n.hunger + 0.07); return true; } hooks.struck?.(w, tick, c, e, frac); return false; }
   const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= v; H.cause = 'lobizon'; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, frac); else { const M = memo(w, e); if (w.get(e, 'Needs').hunger < 0.85) M.body = o; } return H.hp <= 0;
 }
@@ -102,7 +103,7 @@ export const LOBIZON_JOBS = {
         look(); m.path = []; m.run = false; const s = Math.max(0, d - 0.9) / d; job.phase = 'leap'; job.busy = true; job.leap = { x: p.x, y: p.y, tx: p.x + (q.x - p.x) * s, ty: p.y + (q.y - p.y) * s, k: 0, n: 8 }; burst(p.x, p.y + 0.2, 'dust', rng); if (rng() < 0.5) floatText(p.x, p.y - 2.2, '¡Grrraaau!', '#f0d8a0'); return 'RUNNING';
       }
       if (d < 2.4) {                                                        // está al lado: se le acomoda de frente, a su misma altura
-        m.path = []; job.way = 0; const s = p.x > q.x ? 1 : -1, u = q.x + s * 1.1 - p.x, v = q.y - p.y, l = Math.hypot(u, v) || 1, k = Math.min(0.1, l), X = p.x + u / l * k, Y = p.y + v / l * k; look(); if (free(X, Y)) { p.x = X; p.y = Y; } else if (free(p.x, Y)) p.y = Y; else if (free(X, p.y)) p.x = X; job.tight++; return 'RUNNING';
+        m.path = []; job.way = 0; const s = p.x > q.x ? 1 : -1, u = q.x + s * 1.1 * size(w, e, tick) - p.x, v = q.y - p.y, l = Math.hypot(u, v) || 1, k = Math.min(0.1, l), X = p.x + u / l * k, Y = p.y + v / l * k; look(); if (free(X, Y)) { p.x = X; p.y = Y; } else if (free(p.x, Y)) p.y = Y; else if (free(X, p.y)) p.x = X; job.tight++; return 'RUNNING';
       }
       const f = w.get(job.foe, 'Brain'), flees = /Flee|Retreat|Chase/.test(f?.job?.type ?? '') || w.get(job.foe, 'Mover')?.run, creep = !enraged(M, tick) && !back && !flees && !job.hits && !job.rush && d < FAR && job.crept < 130;
       if (creep) job.crept++; else if (d < FAR) job.rush = true;
@@ -119,7 +120,7 @@ export const LOBIZON_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, p = at(w, e), n = w.get(e, 'Needs'), car = job.ok && w.get(job.body, 'Carcass'), q = car && at(w, job.body); if (!q) return 'FAIL'; if (car.meat <= 0.5 || n.hunger >= 0.97 || ++job.t > 900) return 'DONE';
       if (walking(ctx, e)) { job.eating = false; return 'RUNNING'; } if (dist(p, q) > 2.2) return 'FAIL';
-      const u = q.x + job.side * 0.95 - p.x, v = q.y + 0.05 - p.y, l = Math.hypot(u, v); if (l > 0.12 && (job.fit = (job.fit ?? 0) + 1) < 50) { const k = Math.min(0.08, l) / l, X = p.x + u * k, Y = p.y + v * k; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
+      const u = q.x + job.side * 0.95 * size(w, e, tick) - p.x, v = q.y + 0.05 - p.y, l = Math.hypot(u, v); if (l > 0.12 && (job.fit = (job.fit ?? 0) + 1) < 50) { const k = Math.min(0.08, l) / l, X = p.x + u * k, Y = p.y + v * k; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
       p.face = q.x > p.x ? 1 : -1; job.eating = true; job.act = 'feed'; if (tick % 14 === 0) { const c = Math.min(car.meat, 7); car.meat -= c; n.hunger = Math.min(1, n.hunger + c / 130); if (rng() < 0.4) burst(q.x, q.y, 'blood', rng); if (n.hunger > 0.9) count(grid, 'lobizonLleno'); }
       return 'RUNNING';
     },
@@ -186,5 +187,5 @@ export function lobizonThought(w, e) {
 }
 export function lobizonText(w, e) {
   if (!isLobizon(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b);
-  return `Era ${w.get(e, 'Sex')?.sex === 'F' ? 'una loba' : 'un lobo'}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Anda en dos patas y corre en cuatro. De día se esconde, y de noche sale a cazar: ni a su manada reconoce.'}${(M.rage ?? 0) > 0.34 ? ' Está enfurecido.' : ''}`;
+  return `Era ${w.get(e, 'Sex')?.sex === 'F' ? 'una loba' : 'un lobo'}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le cambió el cuerpo y la cabeza. Anda en dos patas y corre en cuatro. De día se esconde, y de noche sale a cazar: ni a su manada reconoce.'}${kidText(b)}${(M.rage ?? 0) > 0.34 ? ' Está enfurecido.' : ''}`;
 }

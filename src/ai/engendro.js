@@ -5,9 +5,10 @@
 // · Los costados casi no los ve: al que tiene atrás no lo nota hasta que le pega (front, en mutant-kinds.js).
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=696';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=695';
+import { morphTick } from '../world/mutagen.js?v=696';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { cutTree } from '../world/trees.js';
@@ -16,11 +17,11 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=695';
-import { foeHitting } from './struck.js?v=695';
-import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=695';
-import { afloat, inWater } from './mutant-swim.js?v=695';
-import { comeBack, townSees } from '../world/person-mutant.js?v=695';
+import { scare, thud } from './coloso.js?v=696';
+import { foeHitting } from './struck.js?v=696';
+import { mutantScores, trample, guardLair, goWild, enraged, inLair } from './mutant-mind.js?v=696';
+import { afloat, inWater } from './mutant-swim.js?v=696';
+import { comeBack, townSees } from '../world/person-mutant.js?v=696';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -66,7 +67,7 @@ function food(ctx, e) {
   return best;
 }
 function hurt(ctx, e, o, v, frac) {
-  const { w, tick } = ctx, c = w.get(o, 'Critter');
+  const { w, tick } = ctx, c = w.get(o, 'Critter'); v *= vigor(w.get(e, 'Brain'), tick);
   if (c) { if (!c._H) return; c._H.hp -= v; if (c._H.hp <= 0) die(c, 'engendro'); else hooks.struck?.(w, tick, c, e, frac); return; }
   const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); if (!H || !b) return; H.hp -= v; H.cause = 'engendro'; b.asleep = false; b.nextThink = tick; b.reel = tick; if (H.hp > 0) hooks.struck?.(w, tick, o, e, frac);
 }
@@ -127,7 +128,7 @@ export const ENGENDRO_JOBS = {
       const { w, grid, tick, rng } = ctx, p = at(w, e), n = w.get(e, 'Needs'), W = grid.w; if (!job.ok || ++job.t > 900) return 'FAIL'; if (n.hunger >= 0.97) return 'DONE';
       const car = job.body != null ? w.get(job.body, 'Carcass') : null, q = job.body != null ? car && at(w, job.body) : grid.farm[job.crop] === FARM.RIPE ? { x: job.crop % W + 0.5, y: Math.floor(job.crop / W) + 0.5 } : null; if (!q || car && car.meat <= 0.5) return 'DONE';
       if (walking(ctx, e)) return 'RUNNING'; if (dist(p, q) > 2.6) return 'FAIL';
-      const u = q.x + job.side * 1.35 - p.x, v = q.y + 0.05 - p.y, l = Math.hypot(u, v); if (l > 0.12 && (job.fit = (job.fit ?? 0) + 1) < 50) { const k = Math.min(0.06, l) / l, X = p.x + u * k, Y = p.y + v * k; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
+      const u = q.x + job.side * 1.35 * size(w, e, tick) - p.x, v = q.y + 0.05 - p.y, l = Math.hypot(u, v); if (l > 0.12 && (job.fit = (job.fit ?? 0) + 1) < 50) { const k = Math.min(0.06, l) / l, X = p.x + u * k, Y = p.y + v * k; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
       face(w, e, q.x); job.eating = true; job.label = car ? 'Come con las manos, sin parar' : 'Arranca el cultivo y se lo mete en la boca';
       if (tick % 14 === 0) { if (car) { const c = Math.min(car.meat, 9); car.meat -= c; n.hunger = Math.min(1, n.hunger + c / 150); if (rng() < 0.4) burst(q.x, q.y, 'blood', rng); } else if ((job.bites = (job.bites ?? 0) + 1) >= 3) { grid.farm[job.crop] = FARM.ZONED; grid.growth[job.crop] = 0; n.hunger = Math.min(1, n.hunger + 0.09); burst(q.x, q.y, 'grass', rng); count(grid, 'engendroCultivo'); return 'DONE'; } count(grid, 'engendroCome'); }
       return 'RUNNING';
@@ -177,9 +178,9 @@ export function engendroThought(w, e) {
     case 'Rampage': return 'Casa. ¡Odio la casa!';
     case 'MutantGo': return 'Lejos de los ojos. Todos me miran.';
   }
-  if (b.asleep) return null; return n ? `«${n}». ¿Qué era «${n}»?` : 'Antes había voces. Ahora hay ruido.';
+  if (b.asleep) return null; return n ? `${n}... ¿Qué era ${n}?` : 'Antes había voces. Ahora hay ruido.';
 }
 export function engendroText(w, e) {
   if (!isEngendro(w, e)) return null; const b = w.get(e, 'Brain'), M = memoOf(b), W = b.mutant?.who;
-  return `Era ${W ? `${W.name}, ${W.fem ? 'una mujer' : 'un hombre'} del pueblo` : 'una persona'}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le deformó el cuerpo y no reconoce a nadie, ni a los suyos. A veces vuelve a la casa donde vivía, y no sabe por qué.'}${M.club > 0 ? ' Lleva un árbol de garrote.' : ''}${(M.rage ?? 0) > 0.34 ? ' Está enfurecido.' : ''}`;
+  return `Era ${W ? `${W.name}, ${W.young ? W.fem ? 'una nena' : 'un nene' : W.fem ? 'una mujer' : 'un hombre'} del pueblo` : 'una persona'}: ${b.morph ? 'está cambiando por el Mutágeno.' : 'el Mutágeno le deformó el cuerpo y no reconoce a nadie, ni a los suyos. A veces vuelve a la casa donde vivía, y no sabe por qué.'}${M.club > 0 ? ' Lleva un árbol de garrote.' : ''}${kidText(b)}${(M.rage ?? 0) > 0.34 ? ' Está enfurecido.' : ''}`;
 }
