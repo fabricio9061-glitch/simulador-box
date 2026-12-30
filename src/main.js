@@ -17,7 +17,7 @@ import './data/sobek.js?v=721';
 import './data/lobizon.js?v=721';
 import './data/socavon.js?v=721';
 import './data/encono.js?v=721';
-import './data/amasijo.js?v=721';
+import './data/raigon.js?v=721';
 import './data/engendro.js?v=721';
 import './data/aracne.js?v=721';
 import './data/camazotz.js?v=721';
@@ -128,6 +128,7 @@ import { shoalText, fishTally, tallyText, FISH_SP } from './world/pond-life.js';
 import { frogEggs } from './world/frog-eggs.js';
 import { NEST, nests } from './world/fish-ways.js';
 import { duckText } from './world/critters.js';
+import { HATCH as AXO_HATCH } from './world/axolotls.js?v=721';
 import { critterSystem, critterInfo, caveBats, critterCounts, releaseCritters, releaseHunter, releaseFish, releasePiranhas, nearestLand } from './world/critters.js';
 import { webNear, webInfo } from './world/spiders.js';
 import { releaseBats, releaseSmall } from './world/release-more.js?v=721';
@@ -157,6 +158,8 @@ import { lobizonSystem } from './ai/lobizon.js?v=721';
 import { folkSystem } from './ai/folk-kit.js?v=721';
 import { aracneSystem } from './ai/aracne.js?v=721';
 import { silkText } from './world/snares.js?v=721';
+import { rootSystem, rootText } from './world/roots.js?v=721';
+import './data/amasijo.js?v=721';
 import { bigfootSystem } from './ai/bigfoot.js?v=721';
 import { metBigfoot, visitOf, visitSystem } from './world/bigfoot-visit.js?v=721';
 import { bigfootMindThought } from './world/bigfoot-sight.js?v=721';
@@ -567,7 +570,7 @@ function aardvarks(spot) {
 // La cantidad de fauna es con cuántos animales empieza la isla (no hay topes: después los frena lo que viven). Si el
 // jugador la baja en plena partida, se va de la isla la parte que sobra (primero los más viejos; siempre quedan 2
 // parejas). Si la sube, no aparece ninguno de la nada: crían solos, si encuentran comida.
-const WILD = new Set(['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'amasijo', 'bigfoot', 'cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
+const WILD = new Set(['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'raigon', 'amasijo', 'bigfoot', 'cow', 'sheep', 'chicken', 'rabbit', 'wolf', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', ...SNAKES]);
 function trimFauna(prev) {
   const share = 1 - (params.fauna ?? 1) / (prev || 1);
   if (!(share > 0)) { toast('Más fauna: la próxima isla empieza con más animales; en esta crían solos si encuentran comida', 3500); return; }
@@ -816,6 +819,7 @@ function* worldStep() {
   const giant = colosoSystem(world, grid, tick, rng, village);   // los que mutaron (ai/coloso.js)
   for (const n of giant?.news ?? []) note(n);
   for (const [e, c] of [...atomoSystem(world, grid, tick, rng)?.back ?? [], ...sobekSystem(world, grid, tick, rng)?.back ?? [], ...aracneSystem(world, grid, tick, rng)?.back ?? []]) { if (selected === e) { selected = null; thing = { k: c.k === 'spider' ? 'bug' : 'critter', o: c }; } if (chase.who === e) chase.who = c; }   // volvió a ser una criatura chica: la ficha sigue con ella
+  rootSystem(world, grid, tick, rng);                                     // las raíces del Raigón (world/roots.js)
   for (const q of rewindSystem(world, grid, tick, rng, village, settleTurned) ?? []) {   // los que cambió el Reloj (world/rewind.js)
     if (q.c) { if (selected === q.e) { selected = null; thing = { k: 'critter', o: q.c }; } if (chase.who === q.e) chase.who = q.c; } else if (q.from) { if (thing?.o === q.from) { thing = null; selected = q.e; } if (chase.who === q.from) chase.who = q.e; }
     note(q.to === 'monkey' ? `${q.name} volvió a ser un mono` : q.to === 'human' ? `${q.name} volvió a ser una persona` : q.from ? `Un mono se paró derecho y miró sus manos: ahora es ${q.name}, neandertal` : `${q.name} se hizo neandertal`); if (q.to === 'neander') { feats.did('reloj'); lookFeats(); }
@@ -956,7 +960,7 @@ const takenText = n => [[n.people, 'persona', 'personas'], [n.animals, 'animal',
 const onScreen = (x, y) => { const k = cam.z * TILE, sx = x * k + cam.x, sy = y * k + cam.y, m = k * 2.5; return playing && sx > -m && sy > -m && sx < viewW + m && sy < viewH + m; };
 const LOOKS = { any: onScreen, sees: (x, y) => cam.z * TILE >= 9 && onScreen(x, y), on: e => selected === e || chase.who === e };
 // Cuántos hay de cada especie ahora.
-const ANIMALS = ['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'amasijo', 'bigfoot', 'cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
+const ANIMALS = ['lion', 'gorilla', 'coloso', 'atomo', 'sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'raigon', 'amasijo', 'bigfoot', 'cow', 'wolf', 'sheep', 'chicken', 'rabbit', 'fox', 'bear', 'deer', 'moose', 'goat', 'boar', 'pig', 'cerdoli', 'elephant', 'meerkat', 'ratel', 'aardvark', 'otter', 'mouse', 'dog', 'cat', ...SNAKES, 'human'];
 function popSample(tick) {
   const n = Object.fromEntries(ANIMALS.map(k => [k, 0]));
   for (const e of world.query('Species', 'Health')) { const id = world.get(e, 'Species').id; if (id in n && !(id === 'bigfoot' && visitOf(world, e))) n[id]++; }   // al que anda de paso no se lo cuenta: hay que encontrarlo
@@ -1467,7 +1471,7 @@ function stateTags(e, ga, { cold = null, heat = null, asleep = false, venom = 0,
   if (soul?.mutant && soul.eth?.rage > 0.34 && soul.eth.town != null) out.push(tag('Furioso', 'red', stateURL('furia')));
   if (soul?.zv) out.push(tag(`${ga('Infectado', 'Infectada')}: ${Math.round(soul.zv.sev * 100)}%`, 'red', stateURL('zombie')));
   else if (soul?.zimm && !soul.mad?.z) out.push(tag('Inmune a la infección zombie', 'green', stateURL('tratado')));
-  if (soul?.silk) out.push(tag(silkText(soul), 'red', stateURL('tratado')));
+  if (soul?.silk) out.push(tag(soul.silk.root ? rootText(soul) : silkText(soul), 'red', stateURL('tratado')));
   if (!soul?.mad?.z && woundOf(soul, tick)) out.push(tag('Mordida abierta', 'red', stateURL('zombie')));
   if (soul?.tox) out.push(tag(`${ga('Enfermo', 'Enferma')} por el Mutágeno: ${Math.round(soul.tox.sev * 100)}%`, 'red', stateURL('mutageno')));
   if (soul?.stain) out.push(tag('Marca del Mutágeno', '', stateURL('mancha')));
@@ -3050,7 +3054,7 @@ function clutchCard(t) {
     body: `<p>La hembra cavó el pozo con las patas de atrás, enterró los huevos, tapó todo y se fue. Los empolla el calor de la tierra${o.hot > 0.62 ? ' (está caliente: van a salir más hembras)' : o.hot < 0.38 ? ' (está fresca: van a salir más machos)' : ''}. Las primeras noches se huele y lo buscan los zorros, los jabalíes y las serpientes.</p>` }, eggs(o.n, o.laid, o.at));
   if (t.kind === 'frog') return withTiles({ img: pic2('frog'), title: 'Huevos de rana', act: `${frogEggs(o)} huevos en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada huevo sale un renacuajo; los patos y los peces se comen buena parte.</p>' }, eggs(frogEggs(o), o.at, o.at + 2 * TICKS_PER_DAY));
-  if (t.kind === 'axolotl') return grid.critterState?.axoEggs?.includes(o) && o.n > 0 ? withTiles({ img: pic2('axolotl'), title: 'Huevos de ajolote', act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`}${lake ? ` en el ${lake}` : ''} · ${days(o.at + 1.5 * TICKS_PER_DAY)}`,
+  if (t.kind === 'axolotl') return grid.critterState?.axoEggs?.includes(o) && o.n > 0 ? withTiles({ img: pic2('axolotl'), title: 'Huevos de ajolote', act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`}${lake ? ` en el ${lake}` : ''} · ${days(o.at + AXO_HATCH)}`,
     body: '<p>La hembra los pegó de a uno en las plantas y siguió su camino: nadie los cuida. Cada huevo que se ve es un ajolote que puede nacer, si antes no se lo come un pez.</p>' }, eggs(o.n, o.at, o.at + 1.5 * TICKS_PER_DAY)) : null;
   if (t.kind === 'roe') {
     const S = FISH_SP[o.sp ?? 0], L = grid.lakes?.[t.L], id = FISH_ID[o.sp ?? 0], T = fishTally(grid, L).by[o.sp ?? 0], hatch = o.at + 2 * TICKS_PER_DAY, dad = NEST[o.sp] && (grid.critters ?? []).find(c => nests(c) && (c.gd ?? 0) > now && Math.hypot(c.bx - o.x, c.by - o.y) < 1);
@@ -3532,7 +3536,7 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   elf: icon('human', 'F', { color: '#5f8a4a', hair: '#e2c878', skin: '#f0d3b8', race: 'elf' }), orc: icon('human', 'M', { color: '#8a4636', hair: '#2e2620', skin: '#8a9a5e', race: 'orc' }), human: icon('human', 'M', { color: '#c0504d', hair: '#5a3a22', skin: '#d9a47a' }), alien: icon('human', 'M', { color: '#5a6ab0', skin: '#8fcf9c', race: 'alien', lamp: '#7ff0e0' }), dwarf: icon('human', 'M', { color: '#a8483a', hair: '#b8562a', skin: '#d99a78', race: 'dwarf' }),
   sheep: icon('sheep', 'F', { color: '#eeeae0' }), chicken: icon('chicken', 'F', { color: '#c8783a' }),
   rabbit: icon('rabbit', 'F', { color: '#b59a7a' }), fox: icon('fox', 'M', { color: '#d9772b' }), bear: icon('bear', 'M', { color: '#6b4a2e' }),
-  deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), coloso: icon('coloso', 'M', { color: '#4a4446' }), atomo: icon('atomo', 'M', { color: '#8d6f4a' }), sobek: icon('sobek', 'M', { color: '#66704a' }), aracne: icon('aracne', 'F', { color: '#8a5232' }), lobizon: icon('lobizon', 'M', { color: '#6b7078' }), socavon: icon('socavon', 'M', { color: '#c98a68' }), encono: icon('encono', 'M', { color: '#8a9a5e' }), amasijo: icon('amasijo', 'M', { color: '#a797da' }), engendro: icon('engendro', 'M', { color: '#d9a47a' }), bigfoot: icon('bigfoot', 'M', { color: '#6e4a34' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
+  deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), coloso: icon('coloso', 'M', { color: '#4a4446' }), atomo: icon('atomo', 'M', { color: '#8d6f4a' }), sobek: icon('sobek', 'M', { color: '#66704a' }), aracne: icon('aracne', 'F', { color: '#8a5232' }), lobizon: icon('lobizon', 'M', { color: '#6b7078' }), socavon: icon('socavon', 'M', { color: '#c98a68' }), encono: icon('encono', 'M', { color: '#8a9a5e' }), raigon: icon('raigon', 'M', { color: '#e2b48c' }), amasijo: icon('amasijo', 'M', { color: '#a797da' }), engendro: icon('engendro', 'M', { color: '#d9a47a' }), bigfoot: icon('bigfoot', 'M', { color: '#6e4a34' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
   icons, onPick: t => { tool = t; release(); handCursor(); },

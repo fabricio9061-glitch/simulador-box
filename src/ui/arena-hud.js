@@ -7,7 +7,8 @@ import { ORDERS, orderText, ZOMBIES } from '../world/arena-god.js?v=721';
 import { res } from './card.js?v=721';
 
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
-export const unitName = (id, label) => FOLK[id]?.label ?? FOODWEB[id]?.name ?? label ?? id;
+const LOOSE = { fish: 'Pez' };                                              // el que en el mundo es de varias especies y no tiene un nombre solo en FOODWEB
+export const unitName = (id, label) => FOLK[id]?.label ?? LOOSE[id] ?? FOODWEB[id]?.name ?? label ?? id;
 export const ownName = n => `<span data-nolang>${n}</span>`;                   // un nombre propio no se traduce
 const asOwn = n => `\u2060${n}\u2060`;                                         // y adentro de una frase va entre estas marcas (core/lang.js)
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;

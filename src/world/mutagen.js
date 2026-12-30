@@ -21,7 +21,7 @@ import { afloatNow, leaveTown } from './person-mutant.js?v=721';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
-export const RACE_MUTATIONS = { dwarf: 'socavon', orc: 'encono', alien: 'amasijo' };
+export const RACE_MUTATIONS = { dwarf: 'socavon', orc: 'encono', elf: 'raigon', alien: 'amasijo' };
 const turns = (w, e, id) => { const r = w.get(e, 'Person')?.race; return r ? RACE_MUTATIONS[r] : MUTATIONS[id]; };
 const SAME = new Set(['octopus', 'bat']);                                  // los que mutan sin dejar de ser una criatura chica (swell): el del mar y el que vuela
 export const mutantNames = () => [...Object.keys(MUTATIONS).map(id => id === 'human' ? 'persona' : (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()), ...Object.keys(RACE_MUTATIONS).map(r => RACES[r].name.toLowerCase())].join(', ');

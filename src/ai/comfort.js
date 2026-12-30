@@ -26,7 +26,7 @@ import { FIRST_LAND } from '../world/biomes.js';
 import { social } from '../world/animal-life.js';
 
 const WADES = new Set(['cow', 'deer', 'moose', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
-const MUTANT = new Set(['coloso', 'socavon', 'engendro', 'encono', 'amasijo', 'lobizon']);   // sienten el calor y el frío, pero su mente rota no para a cuidarse
+const MUTANT = new Set(['coloso', 'socavon', 'engendro', 'encono', 'raigon', 'amasijo', 'lobizon']);   // sienten el calor y el frío, pero su mente rota no para a cuidarse
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 // Desde cuánto le molesta.
 const bears = m => 0.12 + 0.1 * m.bold - 0.04 * m.nervous;

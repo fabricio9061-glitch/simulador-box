@@ -5,6 +5,7 @@ import http from 'node:http'; import path from 'node:path'; import { readFile, m
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 11), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/mutante-raza', D = 3600, QUIEN = process.env.QUIEN ?? 'socavon';
 const FILA = {
   socavon: { raza: 'dwarf', pueblo: { socavonCava: 'cava y sale de abajo', socavonAcierta: 'manda por el aire al que sale a buscar', socavonTiembla: 'golpea el suelo', RompeCasa: 'hunde casas' }, casa: 'SocSong', acto: 'knock', suena: 'canta con los puños' },
+  raigon: { raza: 'elf', pueblo: { raigonRaiz: 'manda raíces', raigonAtrapa: 'agarra con las raíces', raigonAbraza: 'abraza al agarrado', RompeCasa: 'levanta casas' }, casa: 'RaiGrove', acto: 'sway', suena: 'se hamaca en el claro' },
   encono: { raza: 'orc', pueblo: { enconoEmbiste: 'embiste', enconoCornea: 'le acierta con los cuernos', enconoTira: 'agarra a uno y lo tira', enconoCrece: 'se enfurece con cada herida', RompeCasa: 'rompe toldos' }, casa: 'EncRing', acto: 'chest', suena: 'se golpea el pecho en el círculo' },
   amasijo: { raza: 'alien', pueblo: { amasijoLevanta: 'levanta gente con la mente', amasijoTiraCosas: 'tira piedras o árboles', amasijoAcierta: 'le acierta', amasijoPedazo: 'se le cae un pedazo', RompeCasa: 'desarma casas' }, casa: 'AmaStars', acto: 'stars', suena: 'hace girar piedras y llama' },
 }[QUIEN];
@@ -40,7 +41,7 @@ if (parte('pueblo')) {
 }
 if (parte('casa')) {
   await quieto(); const h = await ev(() => { const H = W.get(X, 'Brain').mutant.home; for (const e of [...W.query('Person')]) if (e !== X) W.destroy(e); for (let k = 0; k < 90 && !(S.clock.hour > 17.6 && S.clock.hour < 20); k++) { const M = W.get(X, 'Brain').eth; M.wild = 0; M.homeAt = M.songAt = S.clock.tick + 200; M.wreckAt = M.nextAt = M.raidAt = M.acheAt = S.clock.tick + 999; M.itch = 0; S.simulate(40); } const M = W.get(X, 'Brain').eth, n = W.get(X, 'Needs'); M.itch = 0; const q = W.get(X, 'Position'); M.lair = [q.x, q.y]; n.hunger = n.thirst = n.energy = 0.95; M.homeAt = M.songAt = 0; M.miss = 1.2; M.nextAt = M.wreckAt = M.acheAt = M.raidAt = S.clock.tick + 3000; M.wild = 0; W.get(X, 'Brain').nextThink = 0; return [H, S.clock.hour]; });
-  let g = 0; for (let k = 0; k < 160 && !g; k++) { await sim(8); const s = await st(); if (s.job === FILA.casa && s.act === FILA.acto) { g = 1; await sim(20); await foto('4-en-su-casa'); await ev(() => __sb.select(X)); await foto('4-ficha', 5); await ev(() => __sb.select(null)); await sim(60); await sim(40); await foto('4-despues'); await sim(200); } else if (process.env.VER) console.log(JSON.stringify(s)); }
+  let g = 0; for (let k = 0; k < (QUIEN === 'raigon' ? 320 : 160) && !g; k++) { await sim(8); const s = await st(); if (s.job === FILA.casa && s.act === FILA.acto) { g = 1; await sim(20); await foto('4-en-su-casa'); await ev(() => __sb.select(X)); await foto('4-ficha', 5); await ev(() => __sb.select(null)); await sim(60); await sim(40); await foto('4-despues'); await sim(200); } else if (process.env.VER) console.log(JSON.stringify(s)); }
   ver(g, 'vuelve a donde vivía: ' + FILA.suena, JSON.stringify([h, await st(), await ev(() => eth())]));
 }
 if (parte('vida')) {

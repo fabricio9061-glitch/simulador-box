@@ -1,4 +1,4 @@
-// Prueba a las crías que mutan (world/mutant-kid.js): node herramientas/crias-mutantes.mjs [semilla] [días de cada una] [carpeta de las capturas]. Q=human,gorilla,wolf,lizard,caiman,octopus,spider,bat hace solo esas; también Q=alien,orc,dwarf.
+// Prueba a las crías que mutan (world/mutant-kid.js): node herramientas/crias-mutantes.mjs [semilla] [días de cada una] [carpeta de las capturas]. Q=human,gorilla,wolf,lizard,caiman,octopus,spider,bat hace solo esas; también Q=alien,orc,dwarf,elf.
 import { fileURLToPath } from 'node:url';
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), seed = +(process.argv[2] ?? 11), dias = +(process.argv[3] ?? 1), out = process.argv[4] ?? '/tmp/crias';
