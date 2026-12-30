@@ -8,7 +8,7 @@
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=673';
+import { PD, YEAR } from '../core/calendar.js?v=674';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -129,7 +129,7 @@ export function sealScare(grid, rng, o, from, tick) {
   if (o.s === 'pup') return;
   o.fish = null; o.nap = 0; o.out2 = false; o.safe = false;
   if (seaAt(grid, o.x, o.y)) {
-    const up = from.k === 'shark' || from.k === 'orca' ? refuge(grid, rng, o, from) : null;
+    const up = from.k === 'shark' || from.k === 'orca' || from.big ? refuge(grid, rng, o, from) : null;
     if (up) { o.s = 'flee'; o.tx = up.x; o.ty = up.y; o.t = 420; o.safe = true; return; }      // a treparse a un iceberg, o a la orilla
     const p = swimSpot(grid, rng, o, 8, from.k === 'shark' ? 'home' : 'out'); if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 160; o.out2 = true; }
   } else { toSea(grid, o, 'flee'); o.t = 400; for (const c of onesOf(grid, 'seal')) if (c.k === 'seal' && c !== o && !c.gone && (c.s === 'rest' || c.s === 'nurse') && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) c.t = Math.min(c.t, 5 + Math.floor(rng() * 30)); }   // las de al lado levantan la cabeza

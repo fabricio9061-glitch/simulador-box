@@ -2,31 +2,31 @@
 // cerdo y oso. Cada uno con sus medidas, su andar, sus posturas, su cabeza y su color (el de sus genes), y lo que hace en
 // el mundo (su tarea) convertido en lo que intenta hacer su cuerpo.
 // Medidas en píxeles del dibujo de 32x24 de siempre; las crías y las especies chicas se achican con el mismo píxel.
-import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=673';
-import { MEAT, RAW } from './zombie-hurt.js?v=673';
-import { birthPose } from './birth-art.js?v=673';
+import { hurt, hurting, hurtOf, eyeInk } from './hurt-now.js?v=674';
+import { MEAT, RAW } from './zombie-hurt.js?v=674';
+import { birthPose } from './birth-art.js?v=674';
 import { tickNow } from '../ai/mind.js';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=673';
-import { isSnake } from '../data/snake-kinds.js?v=673';
-import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=673';
-import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=673';
-import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=673';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=673';
-import { holdPose, posed } from './pose.js?v=673';
-import { babyScaled, chickPal } from './young.js?v=673';
-import { activity } from './rig.js?v=673';
-import { snakeCanvas } from './snake-body.js?v=673';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=674';
+import { isSnake } from '../data/snake-kinds.js?v=674';
+import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=674';
+import { motion, recall, bake, now, blink, clamp, origin } from './rig-kit.js?v=674';
+import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=674';
+import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock } from './gestures.js?v=674';
+import { holdPose, posed } from './pose.js?v=674';
+import { babyScaled, chickPal } from './young.js?v=674';
+import { activity } from './rig.js?v=674';
+import { snakeCanvas } from './snake-body.js?v=674';
 import { SPECIES } from '../data/species.js';
-import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=673';
-import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=673';
-import { colosoDef } from './coloso-body.js?v=673';
-import { sobekDef } from './sobek-body.js?v=673';
-import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=673';
-import { atomoDef } from './atomo-body.js?v=673';
-import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=673';
-import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=673';
-import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=673';
-import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=673';
+import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=674';
+import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=674';
+import { colosoDef } from './coloso-body.js?v=674';
+import { sobekDef } from './sobek-body.js?v=674';
+import { sobekMotion, SOBEK_MODE, SOBEK_RISES } from './sobek-acts.js?v=674';
+import { atomoDef } from './atomo-body.js?v=674';
+import { atomoMotion, ATOMO_MODE, ATOMO_RISES } from './atomo-acts.js?v=674';
+import { bigfootDef, bigfootOver } from './bigfoot-body.js?v=674';
+import { bigfootMotion, BIGFOOT_MODE } from './bigfoot-acts.js?v=674';
+import { fightMotion, fightPoses, FIGHT_MODE, FIGHTS, STANDS_UP } from './fight-acts.js?v=674';
 
 const CREAM = '#f1ead8';
 const pal = (base, o = {}) => ({ base, back: shade(base, 0.76), belly: mix(base, CREAM, 0.45), far: shade(base, 0.74), near: mix(base, CREAM, 0.12),
@@ -640,7 +640,7 @@ export const hasBody = sp => !!B[sp] || isSnake(sp);
 // El cuadro del animal (con su borde: un tono oscuro de su color, o amarillo si está elegido), centrado en el animal y con
 // el suelo en la última fila. o: { species, color, sex, young, shrink, x, y, run, brain, mover, mind, t (ms), pick, face, slope, wet }
 const MENACES = new Set(['bristle', 'loom', 'tower', 'champ', 'menace', 'beat', 'guard']), NOT_HITS = new Set([...MENACES, 'square', 'reel', 'cower', 'gsit', 'munch', 'groom', 'weave', 'strut', 'hoot', 'ride']);
-const WET_HIT = act => act === 'bite' || act === 'butt' || (act in LION_MODE || act in GORILLA_MODE || act in FIGHT_MODE) && !NOT_HITS.has(act);
+const WET_HIT = act => act === 'bite' || act === 'snap' || act === 'butt' || (act in LION_MODE || act in GORILLA_MODE || act in FIGHT_MODE) && !NOT_HITS.has(act);
 const HOLD = new Map();
 const isBaby = (sp, young, k) => !!young && (k < 0.9 || !!B[sp].big);
 // El cuerpo a su tamaño. El elefante, tan grande, agranda también lo ancho de la caña y del pie (en los demás quedan en píxeles).

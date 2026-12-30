@@ -18,12 +18,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, storeOf } from '../../world/trade.js?v=673';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=673';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=673';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=673';
-import { seaworthy, settle } from '../../world/umiak.js?v=673';
-import { riding, fallIn } from '../../world/shark-boat.js?v=673';
+import { atWarWith, storeOf } from '../../world/trade.js?v=674';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=674';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=674';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=674';
+import { seaworthy, settle } from '../../world/umiak.js?v=674';
+import { riding, fallIn } from '../../world/shark-boat.js?v=674';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -161,7 +161,7 @@ export const ENVOY_JOBS = {
       const n = w.get(e, 'Needs'); m.path.length = 0; m.vx = m.vy = 0; p.dir = 'side'; p.x = q.x; p.y = q.y - 0.15; if (n.warm != null) n.warm = Math.min(1, n.warm + 0.0006);
       if (rows) {                                                          // un tiburón (world/shark-boat.js)
         const sh = riding(ctx, e, job, bt, q); if (sh === 'fight') return 'RUNNING'; if (sh === 'over') { fallIn(ctx, e, s, seaAt); return 'DONE'; }
-        if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { log(v, tick, `${nameOf(w, e)} pegó la vuelta en el mar por un tiburón, sin llegar a ${u ? factionOf(u).name : 'la otra costa'}`); const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
+        if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { log(v, tick, `${nameOf(w, e)} pegó la vuelta en el mar por ${job.vsBeast ? 'un monstruo' : 'un tiburón'}, sin llegar a ${u ? factionOf(u).name : 'la otra costa'}`); const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
       }
       if (bt.path.length) return 'RUNNING';
       const back = T.phase === 'sailback', land = back ? (rows ? bt.land : footOf(w, bt)) : T.sea.land;
