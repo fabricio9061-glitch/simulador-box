@@ -1,6 +1,6 @@
 // El Mutágeno en los que no pueden mutar: node herramientas/mutageno-enferma.mjs [semilla] [carpeta de las capturas]
 // PARTE=fotos: una tira por especie (sano, cuatro momentos del ataque, débil, salvado con su marca). QUE=cow,owl: solo esos.
-// PARTE=todos: enferma a uno de cada especie de la isla y mira que caiga, que se retuerza y que se le pase. PARTE=fuerza: muchas vacas bien comidas, gente y conejos flacos: el fuerte se salva siempre.
+// PARTE=todos: enferma a uno de cada especie de la isla y mira que caiga, que se retuerza y que se le pase (no al que puede estar todo el tiempo metido en su cueva). PARTE=fuerza: muchas vacas bien comidas, gente y conejos flacos: el fuerte se salva siempre.
 // PARTE=curso: el Antídoto, la bendición, los que sí mutan, guardar y cargar. Sin PARTE hace todas.
 // PARTE=botones (solo si se la pide): toca los botones de verdad en el mundo y en una pelea, y guarda las capturas.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -59,7 +59,7 @@ if (parte('todos')) {
   }, que); console.log(JSON.stringify(r));
   for (let i = 0; i < 32; i++) await pag.evaluate(() => PASO(30));          // 2,7 días
   const o = await pag.evaluate(() => { for (const [k, x] of UNO) if (!OUT[k].fin && OUT[k].r === 'enferma') { OUT[k].tox = BR(x).tox; if (OUT[k].tox?.won) OUT[k].fin = 'se salvó (reponiéndose)'; } return OUT; });
-  for (const [k, q] of Object.entries(o)) if (q.r === 'enferma') ver((q.fit > 0 || ['clam', 'coral', 'urchin', 'scorpion', 'hedgehog', 'mole', 'maggot', 'isoca', 'worm', 'octopus'].includes(k) || q.fin?.startsWith('murió')) && q.fin && q.fin !== 'sin marca' && !(q.l === 0 && q.c === 'mutágeno'), k.padEnd(10), `ataque ${q.fit * 10} ticks, riesgo ${q.l?.toFixed(2)}, ${q.fin ?? 'sigue ' + JSON.stringify(q.tox)}${q.raro ? ', en el ataque hacía ' + q.raro : ''}`);
+  for (const [k, q] of Object.entries(o)) if (q.r === 'enferma') ver((q.fit > 0 || ['clam', 'coral', 'urchin', 'scorpion', 'hedgehog', 'mole', 'maggot', 'isoca', 'worm', 'octopus', 'crab', 'bee'].includes(k) || q.fin?.startsWith('murió')) && q.fin && q.fin !== 'sin marca' && !(q.l === 0 && q.c === 'mutágeno'), k.padEnd(10), `ataque ${q.fit * 10} ticks, riesgo ${q.l?.toFixed(2)}, ${q.fin ?? 'sigue ' + JSON.stringify(q.tox)}${q.raro ? ', en el ataque hacía ' + q.raro : ''}`);
 }
 // muchos a la vez: al fuerte no lo mata nunca; al débil, a veces
 if (parte('fuerza')) {
