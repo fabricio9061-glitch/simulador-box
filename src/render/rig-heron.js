@@ -2,11 +2,11 @@
 // movida por lo que hace: parada en la orilla con el cuello en S, mira alrededor y parpadea; al ver una presa se queda dura
 // y estira el cuello de golpe; camina despacio levantando bien las patas; traga con la cabeza para arriba; vuela con
 // aletazos lentos, el cuello recogido y las patas estiradas para atrás; duerme encogida arriba del árbol.
-import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=732';
-import { flesh, voval, limb } from './flesh.js?v=732';
-import { wingFold, wingOpen } from './feathers.js?v=732';
+import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=733';
+import { flesh, voval, limb } from './flesh.js?v=733';
+import { wingFold, wingOpen } from './feathers.js?v=733';
 <<<<<<< HEAD
-import { birdWeather } from './avian.js?v=732';
+import { birdWeather } from './avian.js?v=733';
 =======
 >>>>>>> origin/main
 
