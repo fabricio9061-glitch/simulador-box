@@ -4,29 +4,29 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=743';
-import { forceOf } from '../world/mettle.js?v=743';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=744';
+import { forceOf } from '../world/mettle.js?v=744';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=743';
-import { stub } from '../world/ruins.js?v=743';
+import { topple } from '../world/bombs.js?v=744';
+import { stub } from '../world/ruins.js?v=744';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=743';
+import { morphTick } from '../world/mutagen.js?v=744';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=743';
-import { foeHitting } from './struck.js?v=743';
+import { afloat } from './mutant-swim.js?v=744';
+import { foeHitting } from './struck.js?v=744';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=743';
-import { KIND } from './mutant-kinds.js?v=743';
-import { spend } from './mutant-itch.js?v=743';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=744';
+import { KIND } from './mutant-kinds.js?v=744';
+import { spend } from './mutant-itch.js?v=744';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
