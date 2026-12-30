@@ -4,6 +4,7 @@
 //   y al que entra lo echan o lo matan.
 // · Al andar rompen lo que se cruzan: árboles, cultivos, murallas y casas, y pisan a los más chicos. De vez en cuando salen a destruir.
 // Cada uno a su manera: el coloso a los golpes, el atomosaurio con la boca de cerca y con el aliento de lejos.
+import { forceOf } from '../world/mettle.js?v=702';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
@@ -49,7 +50,7 @@ export function quarry(ctx, e, M) {
 }
 // Un golpe: al que buscaba le va casi todo, y a los que estaban pegados, la mitad.
 function strike(ctx, e, foe, x, y, K) {
-  const { w, grid, tick, rng } = ctx, V = vigor(w.get(e, 'Brain'), tick);
+  const { w, grid, tick, rng } = ctx, V = vigor(w.get(e, 'Brain'), tick) * forceOf(w, e);
   const hurt = (o, k) => {
     k *= V;
     const c = w.get(o, 'Critter'); if (c) { if (c._H) { c._H.hp -= K.hit * k; if (c._H.hp <= 0) die(c, K.cause); else hooks.struck?.(w, tick, c, e, 0.4 * k); } return; }

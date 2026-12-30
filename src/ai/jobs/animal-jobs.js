@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { feat, forceOf } from '../../world/mettle.js?v=702';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
@@ -694,7 +695,7 @@ export const JOBS = {
         p.x += (q.x - p.x) / d * l; p.y += (q.y - p.y) / d * l; p.face = q.x >= p.x ? 1 : -1;   // se estira hasta la presa
         mover.path.length = 0;
         const h = w.get(t, 'Health');
-        h.hp -= sp0.attack * w.get(e, 'Genes').size * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = sp0.name.toLowerCase();
+        h.hp -= sp0.attack * w.get(e, 'Genes').size * forceOf(w, e) * (w.get(t, 'Brain')?.asleep ? 1.5 : 1); h.cause = sp0.name.toLowerCase();
         bitten(ctx, t, e, p);
         const r = struggle(ctx, e, t, q, h);                              // la presa se defiende (o cae)
         if (r) return r;
@@ -743,7 +744,7 @@ export const JOBS = {
         if (ctx.tick >= job.nextBite) {                         // atacar
           const sp = SPECIES[w.get(e, 'Species').id], h = w.get(t, 'Health');
           const young = lifeStage(w, e) === 'young' ? 0.4 : 1;
-          h.hp -= guardHit(w, t, p, sp.attack * w.get(e, 'Genes').size * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t)), ctx.tick, ctx.rng);   // dormida, la presa es más vulnerable; armada, se cubre
+          h.hp -= guardHit(w, t, p, sp.attack * w.get(e, 'Genes').size * forceOf(w, e) * young * (w.get(t, 'Brain')?.asleep ? 1.5 : 1) / (1 + armedOf(w, t)), ctx.tick, ctx.rng);   // dormida, la presa es más vulnerable; armada, se cubre
           h.cause = sp.name.toLowerCase();   // 'lobo', 'zorro', 'oso', 'serpiente'
           if (w.has(t, 'Person')) {
             attacked(w, ctx.grid, e); if (h.hp > 0) hooks.struck?.(w, ctx.tick, t, e, 0.15);
@@ -1095,7 +1096,7 @@ export const JOBS = {
       he.hp -= he.max * 0.02; hf.hp -= hf.max * 0.02; he.cause = hf.cause = 'una pelea de celo';
       if (rng() < 0.5) floatText((p.x + q.x) / 2, Math.min(p.y, q.y) - 1.2, sp.rut === 'astas' ? '¡Clac!' : '¡Pum!', '#f4e6c8');
       if (++job.clashes < job.rounds) return 'RUNNING';
-      const power = o => w.get(o, 'Genes').size * (w.get(o, 'Health').hp / w.get(o, 'Health').max) * (1 - 0.4 * senescence(w, o)) * (0.75 + rng() * 0.5);   // el viejo gastado pierde
+      const power = o => w.get(o, 'Genes').size * forceOf(w, o) * (w.get(o, 'Health').hp / w.get(o, 'Health').max) * (1 - 0.4 * senescence(w, o)) * (0.75 + rng() * 0.5);   // el viejo gastado pierde
       const [win, lose] = power(e) >= power(f) ? [e, f] : [f, e];
       const wb = w.get(win, 'Brain'), lb = w.get(lose, 'Brain'), wp = w.get(win, 'Position'), lp = w.get(lose, 'Position');
       wb.rutUntil = tick + TICKS_PER_DAY * 0.5; wb.rutWonAt = tick; wb.rutWins = (wb.rutWins ?? 0) + 1;
@@ -1152,11 +1153,11 @@ export const JOBS = {
       if (near !== 'there' || tick < job.next) return 'RUNNING';
       job.next = tick + 12; job.hitAt = tick; job.did = job.move; if (fighter(w, e)) job.move = pickMove(ctx, e, f);
       const sp = SPECIES[w.get(e, 'Species').id], h = w.get(f, 'Health');
-      h.hp -= sp.guards * w.get(e, 'Genes').size; h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`; burst(q.x, q.y - 0.3, 'dust'); jolt(ctx, f, e); if (h.hp > 0) hooks.struck?.(w, tick, f, e, sp.guards * w.get(e, 'Genes').size / h.max);
+      h.hp -= sp.guards * w.get(e, 'Genes').size * forceOf(w, e); h.cause = `una ${sp.names.F.toLowerCase()} que defendía a su cría`; burst(q.x, q.y - 0.3, 'dust'); jolt(ctx, f, e); if (h.hp > 0) hooks.struck?.(w, tick, f, e, sp.guards * w.get(e, 'Genes').size * forceOf(w, e) / h.max);
       if (rng() < 0.4 && h.hp > 0) {                                     // lo espanta
         const fb = w.get(f, 'Brain'), mid = w.get(e, 'Species').id;
         fb.retreat = { x: p.x, y: p.y, until: tick + 200 }; (fb.cooldown ??= {}).Hunt = tick + 600;
-        learnHurt(fb, mid, Math.min(0.7, 0.15 + sp.guards * w.get(e, 'Genes').size / h.max * 2), tick);   // aprende: con esas madres no se juega
+        learnHurt(fb, mid, Math.min(0.7, 0.15 + sp.guards * w.get(e, 'Genes').size * forceOf(w, e) / h.max * 2), tick);   // aprende: con esas madres no se juega
         fb.fight = { k: mid, at: tick, role: 'att', quit: true, did: 'me atacó para defender a su cría' };
         floatText(q.x, q.y - 1.4, '¡Huye!', '#c8c8c8');
         b.protect = null;
@@ -1409,7 +1410,7 @@ function enterDen(ctx, e, job) {
 // pelea (ai/fight.js). Si al cazador le dolió mucho, suelta la presa y se va herido. Devuelve 'DONE', 'FAIL' o null (sigue).
 function struggle(ctx, e, t, q, h) {
   const { w, tick } = ctx, b = w.get(e, 'Brain');
-  if (h.hp <= 0) { learnHunt(b, w.get(t, 'Species').id, true); return null; }
+  if (h.hp <= 0) { learnHunt(b, w.get(t, 'Species').id, true); feat(b, w.get(t, 'Species').id, w.get(e, 'Health').max, h.max); return null; }
   const r = fightBack(w, ctx.rng, tick, e, t);
   if (!r) return null;
   if (r.dead) return 'DONE';

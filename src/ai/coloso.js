@@ -5,6 +5,7 @@
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=702';
+import { forceOf } from '../world/mettle.js?v=702';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
@@ -66,7 +67,7 @@ function wallTo(ctx, e, s) {
 function hurtNear(w, grid, e, x, y, r, k, tick) {                            // el que estaba pegado
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) {
     const q = at(w, o), H = w.get(o, 'Health'), b = w.get(o, 'Brain'); if (b.inside || b.inDen || w.has(o, 'Carcass') || o === e || Math.hypot(q.x - x, q.y - y) > r) continue;
-    H.hp -= H.max * k * vigor(w.get(e, 'Brain'), tick); H.cause = KIND[w.get(e, 'Species').id].cause; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
+    H.hp -= H.max * k * forceOf(w, e) * vigor(w.get(e, 'Brain'), tick); H.cause = KIND[w.get(e, 'Species').id].cause; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
   }
 }
 

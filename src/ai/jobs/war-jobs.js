@@ -3,6 +3,7 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
+import { forceOf } from '../../world/mettle.js?v=702';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -146,7 +147,7 @@ export const WAR_JOBS = {
         const near = shot ? 'there' : engage(ctx, e, x, job, { maxNodes: 900 }); if (!shot) job.act = near === 'there' ? 'fight' : null;
         if (near === 'there') job.chase = 0; else if (near === 'no' || ++job.chase > 160) { M.skip = { o: x, until: tick + 150 }; M.foe = null; return 'RUNNING'; }
         if (!shot && blowNow(ctx, e, job, near === 'there', (arm?.every ?? 18) + Math.floor(rng() * 8)) !== 'hit') return 'RUNNING';
-        const f = w.get(x, 'Health'), q = w.get(x, 'Position'); let dmg = (arm ? attackOf(w.get(e, 'Soldier')) * (shot || 1) * 0.8 : 5 + 7 * Math.min(1.6, armedOf(w, e))) * (0.7 + 0.6 * rng()); sweep(ctx, e, x, foesBy(ctx, e, M, u), dmg); if (w.has(x, 'Soldier')) dmg = smashed(w, e, dmg, guardHit(w, x, p, dmg, tick, rng)) * (1 - defenseOf(w.get(x, 'Soldier')) * 0.6);
+        const f = w.get(x, 'Health'), q = w.get(x, 'Position'); let dmg = (arm ? attackOf(w.get(e, 'Soldier')) * (shot || 1) * 0.8 : 5 + 7 * Math.min(1.6, armedOf(w, e))) * (shot ? 1 : forceOf(w, e)) * (0.7 + 0.6 * rng()); sweep(ctx, e, x, foesBy(ctx, e, M, u), dmg); if (w.has(x, 'Soldier')) dmg = smashed(w, e, dmg, guardHit(w, x, p, dmg, tick, rng)) * (1 - defenseOf(w.get(x, 'Soldier')) * 0.6);
         f.hp -= dmg; f.cause = 'guerra'; struckBy(w, e, x, tick); burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Zas!', '#ffb070'); jolt(ctx, x, e);
         if (M.what === 'help') stoodBy(w, root, v, u, e, tick); if (f.hp > 0) giveUp(w, x, e, tick); return 'RUNNING';
       }

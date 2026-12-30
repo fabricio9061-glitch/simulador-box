@@ -2,6 +2,7 @@ import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } 
 import { COUNT as clinched, clinchTick, gripBy, gripOn } from './world/clinch.js?v=702';
 import { isKid } from './world/mutant-kid.js?v=702';
 import { livesYears } from './core/year-change.js?v=702';
+import { mettleOf, mettleText, isStar, settleOld } from './world/mettle.js?v=702';
 import { bloodText } from './data/cerdoli.js';                      // primero: suma el cerdolí a las tablas que leen los demás
 import { SNAKES, biterName, isSnake } from './data/snake-kinds.js?v=702';
 import './data/diggers.js';
@@ -163,7 +164,7 @@ import { drawScentLayer, drawWindBadge } from './render/scent-layer.js';
 import { drawHeatLayer, drawHeatBadge } from './render/heat-layer.js?v=702';
 import { windAt, windText } from './world/scent.js';
 import { mindOfC, sightC, hearC, sensesOf, lifeStats, dozing } from './world/critter-mind.js';
-import { mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
+import { aName, mindOf, traitWords, memorySummary, sightOf, hearRange, hunter } from './ai/mind.js';
 import { TICKS_PER_DAY } from './core/time.js';
 import { Pace, PACES, MAX_SPEED } from './core/pace.js?v=702';
 import { startFrame, endFrame } from './core/budget.js?v=702';
@@ -729,6 +730,11 @@ function thinkSec({ say, plan, wants, cue, learnt, more = '' }) {
 const kidsText = n => n ? `${n} ${n === 1 ? 'cría' : 'crías'}` : 'Sin crías';
 // Cómo es: cada rasgo entre sus dos puntas, y lo que le cambió la vida.
 const CHARACTER = [['bold', 'Miedoso', 'Miedosa', 'Valiente', 'Valiente', '#e8a45a'], ['curious', 'Hogareño', 'Hogareña', 'Curioso', 'Curiosa', '#8fd45f'], ['nervous', 'Tranquilo', 'Tranquila', 'Nervioso', 'Nerviosa', '#c08ae0'], ['social', 'Solitario', 'Solitaria', 'Sociable', 'Sociable', '#7ac0d0'], ['active', 'Perezoso', 'Perezosa', 'Inquieto', 'Inquieta', '#f2c94c']];
+// Qué tan fuerte salió, contra lo normal de los suyos (world/mettle.js), y a quién venció.
+function mettleSec(x, fem) {
+  const m = mettleOf(world, x), H = typeof x === 'number' ? world.get(x, 'Brain') : x, won = Object.entries(H?.feat ?? {}).map(([k, n]) => `${aName(k)}${n > 1 ? ` (${n} veces)` : ''}`);
+  return sec('fuerza', 'Qué tan fuerte es', mettleText(m, fem), `${gene('Fuerza', m[0])}${gene('Aguante', m[1])}${gene('Maña', m[2])}<p class="note">La raya del medio es lo normal en los suyos. La maña es saber dónde pegar: así, a veces, el más chico le gana al más grande.</p>${won.length ? head('Venció a uno más grande') + won.map(t => row('sword', cap(t))).join('') : ''}`, isStar(m) ? 'star' : 'sword');
+}
 const poles = (m, ga) => CHARACTER.map(([k, lm, lf, rm, rf, color]) => pole(ga(lm, lf), ga(rm, rf), m[k] ?? 0.5, color)).join('');
 const driftRows = t => t ? head('Cambió con la vida') + t.split('; ').map(q => row('star', cap(q))).join('') : '';
 // Qué come: su menú en fichitas y, si tiene una, su presa guardada.
@@ -1558,6 +1564,7 @@ function personPanel(el, e) {
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
+      mettleSec(e, !male),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
@@ -2133,6 +2140,7 @@ function showPanel() {
     foodSec(brain, spId, own),
     own ? null : homeSec(spId, brain, world.get(e, 'Position'), e),
     sec('como', 'Cómo es', traits, poles(mind, ga) + driftRows(driftText(brain, female))),
+    mettleSec(e, female),
     sensesSec({ sight, front: hunter(sp), night: clock.isNight && !sp.nocturnal, ear: Math.round(hearRange(world, e, 7, mind)), nose: NOSE[spId], mem, extra: noseLine(brain, spId, world.get(e, 'Position')), map: mapList(brain, world.get(e, 'Position'), spId) }),
     sec('vida', 'Su vida', `${days(a.ticks)} de ${days(a.max)} días · ${kidsText(fam.children).toLowerCase()}`,
       `${ageBar(days(a.ticks), days(a.max))}${row('egg', kidsText(fam.children))}${inv ? head('Lleva encima') + (Object.values(inv.items).some(n => n > 0) ? thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'Nada')) + row('info', `Puede llevar hasta ${inv.cap}`) : ''}
@@ -3217,6 +3225,7 @@ function thingCard(t) {
   // La ficha de un ser vivo: cuadros de necesidades y secciones plegables (cómo está, qué piensa,
   // su grupo, qué come, cómo es, sus sentidos, su vida y qué es).
   const AQUA_K = new Set(['duck', 'frog', 'caiman', 'crab', 'shark', 'whale', 'orca', 'krill', 'pfish', 'tadpole', 'turtle', 'heron', 'seaotter', 'octopus', 'urchin', 'clam', 'coral']);
+  const FIXED = new Set(['coral', 'clam', 'urchin', 'krill']);              // no pelean con nadie
   const board = (c, o, kid) => {
     if (!c || !o.mi) return c;
     const fem = o.sex === 'F', ga = (m, f) => fem ? f : m, days = t => Math.floor(t / TICKS_PER_DAY), tick = clock.tick;
@@ -3242,6 +3251,7 @@ function thingCard(t) {
       foodSec(o, idOf(o)),
       homeSec(o.k, o, o),
       sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows(driftText(o, fem))),
+      FIXED.has(o.k) ? null : mettleSec(o, fem),
       sensesSec({ sight, front: S.hunter, night: clock.isNight && !S.noct, ear: Math.round(hearC(o)), nose: NOSE[o.k], mem, extra: noseLine(o, o.k, o), map: mapList(o, o, o.k) }),
       o.age != null ? sec('vida', 'Su vida', `${years ? `${ageText(o.age)} de ${Math.round(o.agemax / YEAR)}` : `${days(o.age)} de ${days(o.agemax)} días`} · ${kidsText(o.fam?.[3]).toLowerCase()}`,
         `${years ? ageBar(o.age, o.agemax, ageText(o.age), `los ${Math.round(o.agemax / YEAR)}`) : ageBar(days(o.age), days(o.agemax))}${row('egg', kidsText(o.fam?.[3]))}${o.k === 'krill' && o.n ? row('pals', `Vale por ${Math.round(o.n).toLocaleString('es')} krill`) : ''}
@@ -3588,6 +3598,7 @@ function loadGame(data, quiet = false) {
     spaceFlowers(grid, canFlower); sowSunflowers(grid);                                               // y flores encimadas con troncos, matas o entre sí, de antes de la v320
     for (const e of [...world.query('Carcass')]) if (world.get(e, 'Carcass').cause === 'pescado') world.destroy(e);   // peces ya guardados en el almacén que seguían flotando, de antes de la v357
     rescueStranded(world, grid); offWalls(grid, world, (grid.critters ?? []).filter(onFoot));
+    settleOld(world);                                                         // de antes de que cada uno tuviera su fuerza y su aguante
     rng = makeRng(params.seed * 7919 + clock.tick);
     if (!s.params?.gorilla) { gorillas(); params.gorilla = 1; }               // ni la selva gorilas, de antes de la v528
     if (!s.params?.lion) { lions(); params.lion = 1; }                        // la sabana todavía no tenía leones

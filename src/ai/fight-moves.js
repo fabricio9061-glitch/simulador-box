@@ -4,6 +4,7 @@
 // Fuentes: lobos, en.wikipedia.org/wiki/Wolf_communication · osos, livescience.com (duelo de dos machos en Katmai) · elefantes, elephantvoices.org (dueling, tusking) ·
 // carneros y chivos, sheep101.info/sheepandgoats.html · alces, nps.gov (aps-v5-i1-c7) · ciervas que boxean, Scientific American · cerdos, msdvetmanual.com ·
 // jaguar, ielc.libguides.com/sdzg/factsheets/jaguar (mata de un mordisco en el cráneo o de un manotazo) · oso polar, polarbearsinternational.org (la cabeza gacha y las orejas para atrás; parados, a los empujones).
+import { forceOf } from '../world/mettle.js?v=702';
 import { SPECIES } from '../data/species.js';
 import { openWay } from '../world/height.js';
 import { halfLong, halfOf } from '../world/bodies-apart.js';
@@ -78,7 +79,7 @@ const PIGS = new Set(['boar', 'pig', 'cerdoli']);
 export const tuskers = (w, a, b) => typeof b === 'number' && PIGS.has(idOf(w, a)) && PIGS.has(idOf(w, b));
 export function shoulder(ctx, e, f, job) {
   const { w, tick } = ctx; job.grip = tick; if (e > f) return;
-  const p = w.get(e, 'Position'), q = w.get(f, 'Position'), heft = x => (w.get(x, 'Genes')?.size ?? 1) * w.get(x, 'Health').hp / w.get(x, 'Health').max;
+  const p = w.get(e, 'Position'), q = w.get(f, 'Position'), heft = x => (w.get(x, 'Genes')?.size ?? 1) * forceOf(w, x) * w.get(x, 'Health').hp / w.get(x, 'Health').max;
   const s = p.x < q.x ? -1 : 1, want = armsLength(w, e, f) - 0.34, rock = Math.sin(tick * 0.13) * 0.018 - s * Math.max(-0.012, Math.min(0.012, (heft(e) - heft(f)) * 0.06));
   const cx = (p.x + q.x) / 2 + rock, cy = (p.y + q.y) / 2, row = p.y > q.y ? 1 : -1;
   slide(ctx, e, cx + s * want / 2, cy + row * 0.14, 0.04); slide(ctx, f, cx - s * want / 2, cy - row * 0.14, 0.04); p.face = -s; q.face = s;

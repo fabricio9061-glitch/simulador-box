@@ -13,6 +13,7 @@
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
 import { silkCrit } from './snares.js?v=702';
 import { writheStep } from './mutagen-sick.js?v=702';
+import { edge, forceOf } from './mettle.js?v=702';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -450,7 +451,7 @@ function duckPairing(grid, rng, d, tick, env) {
   say(grid, `q${d.L}`, tick, 300, d.x, d.y - 0.8, '¡Cuac! (el macho se luce y ella lo elige: ya son pareja)', '#eaf2d0');
 }
 const wonMost = (c, tick) => { let k = 0; for (const key in c.dom ?? {}) k += Math.sign(view(c.dom, key, tick)); return k / 4; };
-const duckRhp = (c, tick) => (c.sex === 'M' ? 1.15 : 1) * (0.6 + 0.4 * (c.vh ?? 1)) * (1 - 0.45 * (c.vt?.injury?.sev ?? 0)) * (!freeDuck(c) && Math.hypot(c.mate.x - c.x, c.mate.y - c.y) < 3 ? 1.35 : 1);
+const duckRhp = (c, tick) => forceOf(null, c) * (c.sex === 'M' ? 1.15 : 1) * (0.6 + 0.4 * (c.vh ?? 1)) * (1 - 0.45 * (c.vt?.injury?.sev ?? 0)) * (!freeDuck(c) && Math.hypot(c.mate.x - c.x, c.mate.y - c.y) < 3 ? 1.35 : 1);
 // Dos patos quieren comer en el mismo lugar: cada uno decide si cede o lo echa a picotazos.
 function duckSquabble(grid, d, tick) {
   for (const o of grid.critters) {
@@ -2630,7 +2631,7 @@ function eagleStep(grid, rng, o, tick, env) {
       const fb = vic != null ? fightBack(w, rng, tick, o, vic, { surprise: true }) : null;   // el búho clava las garras, la víbora pica, la tropa de monos la corre
       if (o.gone) return;                                                // murió peleando
       const brush = p?.q != null && p.id !== 'carrion' && w?.has(p.q, 'Position') ? brushMul(grid, w.get(p.q, 'Position').x, w.get(p.q, 'Position').y) : 1;   // bajo una mata, las ramas la frenan
-      const sure = (o.vf ?? 1) < 0.5 ? 1 + 0.15 * Math.min(4, o.flops ?? 0) : 1, odds = fb?.quit ? 0 : sure * (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? (p.c?.s === 'under' ? 0.04 : 0.4) : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'parrot' || p?.id === 'toucan' ? 0.2 : p?.id === 'frog' ? (p.c?.pad != null ? 0.15 : 0.3) : p?.id === 'hatchling' ? 0.7 : p?.id === 'tortoise' ? 0.45 : p?.id === 'meerkat' ? katOdds(w, p.q) : 0.35);   // los monos se avisan y escapan; sure: con hambre y varios ataques fallados, espera a que la presa se distraiga antes de bajar
+      const sure = (o.vf ?? 1) < 0.5 ? 1 + 0.15 * Math.min(4, o.flops ?? 0) : 1, odds = fb?.quit ? 0 : sure * (vic != null ? edge(w, o, vic) : 1) * (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? (p.c?.s === 'under' ? 0.04 : 0.4) : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'parrot' || p?.id === 'toucan' ? 0.2 : p?.id === 'frog' ? (p.c?.pad != null ? 0.15 : 0.3) : p?.id === 'hatchling' ? 0.7 : p?.id === 'tortoise' ? 0.45 : p?.id === 'meerkat' ? katOdds(w, p.q) : 0.35);   // los monos se avisan y escapan; sure: con hambre y varios ataques fallados, espera a que la presa se distraiga antes de bajar
       if (p?.id === 'tortoise' && (p.c.sz ?? 1) >= 0.4 && rng() < odds) {   // con ese caparazón no puede a picotazos: la levanta y la suelta sobre las piedras
         const c = p.c, r = rockNear(grid, o.x, o.y, 14);
         c.s = 'carried'; c.by = o; c.via = null; c.next = null; o.load = c; o.prey = null; o.s = 'lift'; [o.tx, o.ty] = r ?? [o.x + 2, o.y]; o.drops = 0;

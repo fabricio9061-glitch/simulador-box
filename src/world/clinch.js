@@ -11,6 +11,7 @@ import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
 import { armKind } from './melee.js?v=702';
+import { forceOf } from './mettle.js?v=702';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
@@ -28,8 +29,8 @@ function feels(w, k, foe) {
   const c = crit(w, k), b = c ?? w.get(k, 'Brain'), I = b?.ire?.foe === foe ? b.ire : null, H = c ? null : w.get(k, 'Health'), one = v => Math.max(0, Math.min(1, v || 0));
   return { ...soul(w, k), anger: one(I ? I.v : b?.brawl?.who === foe ? 0.65 : w.get(k, 'Mood')?.stress), fear: one(I?.fear), hurt: one(1 - (c ? c.vh ?? 1 : H.hp / H.max)) };
 }
-// Cuánta fuerza hace: lo que le queda de vida y su coraje.
-const might = (w, k) => { const c = crit(w, k), H = c ? null : w.get(k, 'Health'); return (c ? 25 * (c.vh ?? 1) : H.hp) * (0.7 + soul(w, k).bold * 0.6); };
+// Cuánta fuerza hace: lo que le queda de vida, su coraje y lo fuerte que nació.
+const might = (w, k) => { const c = crit(w, k), H = c ? null : w.get(k, 'Health'); return (c ? 25 * (c.vh ?? 1) : H.hp) * (0.7 + soul(w, k).bold * 0.6) * forceOf(w, c ?? k); };
 const share = (w, a, b) => { const x = might(w, a), y = might(w, b); return x / Math.max(0.01, x + y); };
 
 export const gripBy = k => BY.get(k) ?? null, gripOn = k => OF.get(k) ?? null;   // a quién tiene agarrado este · quién lo tiene agarrado

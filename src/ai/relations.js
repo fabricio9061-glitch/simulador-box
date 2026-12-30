@@ -4,6 +4,7 @@
 // · Rivales: dos machos de la misma especie que se cruzan en su zona se miden; el que pierde se acuerda de ESE rival y
 //   le escapa cuando lo ve, y el que gana lo corre. Un rival viejo que vuelve a perder, pierde las ganas de pelear.
 // Se guarda en c.rel (por c.uid, un número propio de cada uno que no cambia al guardar y cargar), con la partida.
+import { forceOf } from '../world/mettle.js?v=702';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOfC } from '../world/critter-mind.js';
 
@@ -30,7 +31,7 @@ export function contest(a, b, tick, rng) {
   return [w, l];
 }
 // Cuánto puede uno contra otro, y anotar quién ganó.
-export const might = (c, o, tick) => (c.age ?? 0) / (c.agemax || 1) * 0.6 + mindOfC(c).bold * 0.8 + (c.vh ?? 1) * 0.3 + (rivalOf(c, o, tick)?.won ? 0.3 : 0);
+export const might = (c, o, tick) => forceOf(null, c) * 0.7 - 0.7 + (c.age ?? 0) / (c.agemax || 1) * 0.6 + mindOfC(c).bold * 0.8 + (c.vh ?? 1) * 0.3 + (rivalOf(c, o, tick)?.won ? 0.3 : 0);
 export function beat(w, l, tick) { note(w, l, 'rival', { won: true }, tick); note(l, w, 'rival', { won: false }, tick); }
 export function bond(a, b, tick) {
   if (!a || !b || a === b) return;

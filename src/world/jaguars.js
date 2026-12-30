@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { edge } from './mettle.js?v=702';
 import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -409,7 +410,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       }
       const fb = p.kind !== 'carrion' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa se da vuelta y pelea (ai/fight.js)
       if (o.gone) return;                                                // murió peleando
-      if (!fb?.quit && rng() < ODDS[p.kind] * (fb ? 0.7 : 1) * (p.kind === 'tortoise' ? crackOdds(p.c) : 1)) {
+      if (!fb?.quit && rng() < ODDS[p.kind] * edge(w, o, p.c ?? p.e) * (fb ? 0.7 : 1) * (p.kind === 'tortoise' ? crackOdds(p.c) : 1)) {
         if (p.c) { die(p.c, 'jaguar'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'jaguar'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;

@@ -4,6 +4,7 @@
 import { burst, floatText } from '../core/fx.js';
 import { hurtF, DEFENSE, BODY } from '../ai/fight.js';
 import { bout, pickBoth, landed, hugging, HUG } from '../ai/fight-moves.js?v=702';
+import { forceOf } from './mettle.js?v=702';
 import { might, beat } from '../ai/relations.js';
 import { mindOfC } from './critter-mind.js';
 import { tickNow } from '../ai/mind.js';
@@ -52,7 +53,7 @@ function advance(w, grid, rng, D, tick, leave) {
   if (tick < D.next) return;
   const v = rng() < pb / (pa + pb) ? 0 : 1, vic = v ? b : a, att = v ? a : b;
   D.did = D.mv; D.mv = pickBoth({ w, rng }, a, b); D.hitAt = tick; D.hit = v; D.next = tick + 22 + Math.floor(rng() * 14); D.blows++;
-  const part = DEFENSE.jaguar.hit * 0.3 * (0.6 + 0.7 * rng()) / BODY.jaguar; D.hurt[v] += part;   // se cuidan: un jaguar herido no caza
+  const part = DEFENSE.jaguar.hit * forceOf(w, att) * 0.3 * (0.6 + 0.7 * rng()) / BODY.jaguar; D.hurt[v] += part;   // se cuidan: un jaguar herido no caza
   hurtF(w, vic, part * BODY.jaguar, 'otro jaguar'); burst(vic.x, vic.y - 0.3, 'dust'); if (rng() < 0.6) floatText(vic.x, vic.y - 1, '¡Zas!', '#ffb070');
   if (vic.gone || (vic.vh ?? 1) < 0.45 || D.hurt[v] > 0.1 + 0.2 * mindOfC(vic).bold || (D.blows >= 7 && D.hurt[v] >= D.hurt[1 - v])) end(v, true);
 }

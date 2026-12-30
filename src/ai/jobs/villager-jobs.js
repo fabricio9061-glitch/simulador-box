@@ -1,4 +1,5 @@
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
+import { forceOf } from '../../world/mettle.js?v=702';
 import { feel } from '../../world/feelings.js';
 import { RACE_ARMS } from '../../data/race-arms.js?v=702';
 import { armoryOf } from '../../world/race-army.js?v=702';
@@ -1563,7 +1564,7 @@ export const VILLAGER_JOBS = {
       if (!shot) job.act = near === 'there';
       if (!shot && blowNow(ctx, e, job, near === 'there', arm?.every ?? 15) !== 'hit') return 'RUNNING';
       const h = w.get(t, 'Health'), civil = person && (!war || !w.has(t, 'Soldier'));
-      const force = attackOf(s) * (shot || 1), dmg = civil ? Math.min(force, Math.max(0, h.hp - h.max * 0.3)) : force * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
+      const force = attackOf(s) * forceOf(w, e) * (shot || 1), dmg = civil ? Math.min(force, Math.max(0, h.hp - h.max * 0.3)) : force * (person ? 1 - defenseOf(w.get(t, 'Soldier')) : 0.8 + 0.4 * ctx.rng()) * (tb?.asleep ? 1.5 : 1);   // a uno dormido, sorprendido, le pega mejor; a un civil lo echa, no lo mata
       h.hp -= person ? smashed(w, e, dmg, guardHit(w, t, w.get(e, 'Position'), dmg, tick, ctx.rng)) : dmg; h.cause = person ? 'guerra' : 'soldados'; s.xp += 1; sweep(ctx, e, t, hostilesNear(w, ctx.village, tick, ctx.grid), dmg); burst(q.x, q.y - 0.3, 'dust', ctx.rng); floatText(q.x, q.y - 0.9, '¡Zas!', '#ffb070'); jolt(ctx, t, e);
       if (person && !war && sendOff(ctx, e, t)) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
       if (civil && h.hp <= h.max * 0.3 + 0.01) { job.label = `Echó a ${nameOf(w, t)}`; return 'DONE'; }
@@ -1825,7 +1826,7 @@ export const VILLAGER_JOBS = {
         else if (near === 'no' || ++job.chase > 45) { job.skip = { o: foe, until: tick + 100 }; return 'RUNNING'; }   // no lo alcanza: sigue su camino
         if (blowNow(ctx, e, job, near === 'there', 16) !== 'hit') return 'RUNNING';
         const h = w.get(foe, 'Health'), fs = w.get(foe, 'Soldier'), [fx, fy] = posF(w, foe);
-        h.hp -= fs ? guardHit(w, foe, w.get(e, 'Position'), attackOf(s) * (1 - defenseOf(fs)), tick, ctx.rng) : Math.min(attackOf(s), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
+        h.hp -= fs ? guardHit(w, foe, w.get(e, 'Position'), attackOf(s) * forceOf(w, e) * (1 - defenseOf(fs)), tick, ctx.rng) : Math.min(attackOf(s) * forceOf(w, e), Math.max(0, h.hp - h.max * 0.25)); h.cause = 'guerra'; struckBy(w, e, foe, tick);   // a los civiles los deja malheridos
         s.xp += 1; burst(fx, fy - 0.4, 'dust', ctx.rng); jolt(ctx, foe, e);
         if (h.hp <= 0) { s.kills++; s.xp += 10; floatText(fx, fy, '¡Caído!', '#ff8a7a'); }
         else if (fs) giveUp(w, foe, e, tick);

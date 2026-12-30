@@ -13,6 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { forceOf } from '../world/mettle.js?v=702';
 import { onesOf } from '../world/kinds.js';
 import { coralThought } from '../world/corals.js?v=702';
 import { YEAR } from '../core/calendar.js?v=702';
@@ -47,7 +48,7 @@ export function waveWant(grid, rng, o, tick, env) {
   o.waveAt = tick + 250;
   return false;
 }
-export const might = o => (o.vh ?? 1) * 0.5 + (o.vf ?? 0.7) * 0.2 + mindOfC(o).bold * 0.4 + Math.min(3, (o.age ?? 0) / YEAR) * 0.1;
+export const might = o => forceOf(null, o) * 0.6 - 0.6 + (o.vh ?? 1) * 0.5 + (o.vf ?? 0.7) * 0.2 + mindOfC(o).bold * 0.4 + Math.min(3, (o.age ?? 0) / YEAR) * 0.1;
 // Parado al lado de la cueva, sube y baja la pinza. true: terminó.
 export function waveStep(grid, rng, o, tick, env) {
   if (--o.t <= 0) { o.waveAt = tick + 500 + Math.floor(rng() * 700); return true; }
