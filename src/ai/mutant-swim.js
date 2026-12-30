@@ -8,6 +8,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { wetAt } from '../world/anywhere.js';
+import { seaMeet, seaHunt } from '../world/sea-giant.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 
@@ -22,6 +23,7 @@ export function afloat(w, grid, e, tick) {
   const wet = inWater(w, grid, e);
   if (wet) { if (!m.swim || !m.stroke && !b.mad) { m.path.length = 0; m.run = false; b.asleep = b.resting = false; b.nextThink = tick; if (!m.swim) burst(p.x, p.y, 'splash'); } m.stroke = !b.mad; m.swim = b.mad ? Math.min(900, Math.max(1, m.swim)) : 1; m.out = 0; b.crossing = null; }   // stroke: flood.js no lo lleva a la orilla ni lo ahoga. El zombie no elige nada: a él sí lo lleva, y tampoco se ahoga (900)
   else if (m.swim || m.stroke) { m.swim = 0; m.stroke = false; b.nextThink = tick; burst(p.x, p.y, 'splash'); if (!grid.passable(Math.floor(p.x), Math.floor(p.y), false)) m.out = 1; }
+  if (!b.morph && !b.mad) seaMeet(w, grid, e, tick);                       // también parado en la orilla: un bote o una foca que pasa pegada no le queda encima
 }
 
 // Hasta dónde llega nadando desde la casilla from, y las costas donde puede salir: [casilla de tierra, la de agua de al lado, cuánto hay que nadar].
@@ -90,14 +92,18 @@ export const SWIM_JOBS = {
       if (!inWater(w, grid, e)) return 'DONE';                             // ya hace pie (afloat lo pone a caminar)
       const last = job.land == null ? spot(grid, job.way[job.way.length - 1]) : null;
       if (last && Math.hypot(last.x - p.x, last.y - p.y) < 1.3 || job.t > 4000) { job.t = 0; if (!route(ctx, e, job)) return 'FAIL'; }   // llegó de verdad: mirar job.at no sirve, en agua abierta apunta derecho al final desde el primer paso
+      const chase = seaHunt(ctx, e, job, memoOf(w.get(e, 'Brain')), job.hot || tick < (memoOf(w.get(e, 'Brain')).wild ?? 0), clear); if (chase === 'hold') { job.v *= 0.9; m.lx = p.x; m.ly = p.y; job.after = true; return 'RUNNING'; }   // un animal o un bote que se cruzó (world/sea-giant.js)
+      if (!chase && job.after) { job.after = false; job.tour ||= job.land == null; if (!route(ctx, e, job)) return 'FAIL'; } if (chase) job.after = true;
       let k = job.at; while (k < job.way.length - 1 && Math.hypot(spot(grid, job.way[k]).x - p.x, spot(grid, job.way[k]).y - p.y) < 0.8) k++; job.at = k;
       let q = spot(grid, job.way[k]); for (let a = Math.min(job.way.length - 1, k + 5); a > k; a--) { const r = spot(grid, job.way[a]); if (clear(grid, p, r)) { q = r; job.at = a; break; } }   // corta derecho lo que puede
-      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; job.v += ((job.hot ? FAST : CALM) - job.v) * 0.04;                                                     // agarra envión de a poco
+      if (chase) q = chase;
+      const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; job.v += ((chase ? FAST * 1.15 : job.hot ? FAST : CALM) - job.v) * 0.04;                                                     // agarra envión de a poco
       job.hx = (job.hx ?? dx / d) * 0.94 + dx / d * 0.06; job.hy = (job.hy ?? dy / d) * 0.94 + dy / d * 0.06; const h = Math.hypot(job.hx, job.hy) || 1; let X = p.x + job.hx / h * job.v, Y = p.y + job.hy / h * job.v;
       if (d < 1.2 || !water(grid, idx(grid, X, Y))) { X = p.x + dx / d * Math.min(d, job.v); Y = p.y + dy / d * Math.min(d, job.v); }
       m.lx = p.x; m.ly = p.y; p.x = X; p.y = Y; if (Math.abs(job.hx / h) > 0.2) p.face = job.hx > 0 ? 1 : -1;
       n.energy = Math.max(0.12, n.energy - 0.00004); if (job.t % 24 === 0) burst(p.x - (p.face ?? 1) * 1.4, p.y, 'splash', rng);
-      job.label = job.land == null ? (job.back ? 'Nada mar adentro' : 'Nada, y no ve tierra') : job.hot ? 'Nada furioso hacia la costa' : 'Nada hacia una costa tranquila'; return 'RUNNING';
+      if (!chase) job.label = job.land == null ? (job.back ? 'Nada mar adentro' : 'Nada, y no ve tierra') : job.hot ? 'Nada furioso hacia la costa' : 'Nada hacia una costa tranquila';
+      return 'RUNNING';
     },
     end(ctx, e, job) { memoOf(ctx.w.get(e, 'Brain')).swimAt = job.phase === 'go' && job.ok ? ctx.tick + 80 : ctx.tick + Math.round((0.7 + ctx.rng() * 0.9) * TPD); },
   },

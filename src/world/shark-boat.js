@@ -10,7 +10,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { armedOf, strikeBack } from './armed.js';
 import { skill, practice } from './skills.js';
-import { mindOf } from '../ai/mind.js';
+import { mindOf, aName } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
 import { learnHurt } from '../ai/learning.js';
 import { feel } from './feelings.js';
@@ -86,8 +86,11 @@ const SCARED = 'Hay un tiburón: rema a casa lo más rápido que puede';
 export function riding(ctx, e, job, bt, q) {
   const { w, tick, village: v } = ctx, S = bt.shark, H = bt.hit, p = w.get(e, 'Position');
   if (bt.sway > 0) bt.sway = Math.max(0, bt.sway - 1 / 70);
+  if (bt.beast && tick - bt.beast.at < 90) {                              // un mutante nada cerca (world/sea-giant.js): no hay remo que alcance, vuelve a casa
+    if (!job.vsBeast && !H) { job.vsBeast = true; feel(w, e, 'miedo', `${aName(bt.beast.id)} nadaba cerca del bote`, tick, 600); floatText(q.x, q.y - 1.3, '¡Un monstruo! ¡A casa!', '#ffb0a0'); return 'home'; }
+  } else if (bt.beast) { bt.beast = null; job.vsBeast = null; }
   if (!S && !H) return null;
-  let out = null;
+  let out = null; const who = H?.by ? aName(H.by) : 'un tiburón', Who = who[0].toUpperCase() + who.slice(1);
   if (S && tick - S.at > 60) bt.shark = null;
   else if (S) {
     if (!job.vsShark) {                                                  // lo ve dar vueltas y decide: su carácter, y lo que tiene en la mano
@@ -106,8 +109,9 @@ export function riding(ctx, e, job, bt, q) {
     const tell = (text, big = false) => { (v.log ??= []).push({ day: day(tick), w: big ? 1 : 0, text }); };
     if (H.how === 'won') { practice(ctx, e, 'hunt', 0.04); feel(w, e, 'orgullo', 'echó a un tiburón desde el bote', tick, 900); tell(H.arm ? `Un tiburón con hambre atacó el bote de ${name}, que lo echó con la lanza` : `Un tiburón con hambre atacó el bote de ${name}, que lo echó a golpes de remo`, true); }
     else if (H.how === 'stole') { tell(`Un tiburón le sacó a ${name} la foca que traía atada al bote`); out = 'home'; }
-    else if (H.how === 'over') { tell(`Un tiburón dio vuelta el bote de ${name}, que cayó al mar`, true); bt.hit = null; return 'over'; }
+    else if (H.how === 'over') { tell(`${Who} dio vuelta el bote de ${name}, que cayó al mar`, true); bt.hit = null; return 'over'; }
     else if (H.how === 'bite') { tell(bt.kind === 'umiak' ? `Un tiburón mordió el bote de ${name}: hay que ${bt.hull ? 'arreglarlo antes de volver a salir' : 'coserle un cuero nuevo'}` : `Un tiburón mordió el bote de ${name} y dejó un diente clavado en la madera`, true); if (!S || job.vsShark !== 'fight') out = 'home'; else job.after = 'home'; }
+    else if (H.by) { if (first) tell(`${Who} chocó el bote de ${name}`, true); out = 'home'; }
     else if (first) tell(`Un tiburón chocó el bote de ${name}`);
   }
   if (H && tick - H.at > 80) bt.hit = null;

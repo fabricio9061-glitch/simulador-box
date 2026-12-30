@@ -10,7 +10,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=667';
+import { PD, YEAR } from '../core/calendar.js?v=669';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -193,7 +193,7 @@ export function penguinScare(grid, rng, o, from, tick) {
   const wet = seaAt(grid, o.x, o.y), a = Math.atan2(o.y - from.y, o.x - from.x);
   if (o.young && !o.sea && !wet) { o.s = 'walk'; o.tx = o.x + Math.cos(a) * 1.5; o.ty = o.y + Math.sin(a) * 1.5; if (!free(grid, o.tx, o.ty)) { o.tx = o.x; o.ty = o.y; } o.t = 120; return; }
   o.safe = false;
-  const up = wet && (from.k === 'shark' || from.k === 'orca') ? refuge(grid, rng, o, from) : null;
+  const up = wet && (from.k === 'shark' || from.k === 'orca' || from.big) ? refuge(grid, rng, o, from) : null;
   if (up) { o.s = 'flee'; o.tx = up.x; o.ty = up.y; o.t = 420; o.safe = true; return; }        // de un salto arriba de un iceberg, o a la orilla
   const p = wet ? swimSpot(grid, rng, o, 7, 'home') : seaBy(grid, o.x, o.y, 6) ?? [o.x + Math.cos(a) * 3, o.y + Math.sin(a) * 3];
   if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 220; }
