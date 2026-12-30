@@ -1,4 +1,4 @@
-// Pie Grande: qué hace cada noche. Sale solo del menú Vida (data/bigfoot.js).
+// Pie Grande: qué hace cada noche. El del menú Vida se queda; el que aparece solo está de paso (world/bigfoot-visit.js, y acá BfLeave).
 // · Es tímido. De día está metido en lo más cerrado del monte, durmiendo o sentado. De noche sale a comer hojas, bayas y pescado.
 // · Es curioso: algunas noches se arrima al pueblo, se queda atrás de un árbol mirando las casas y, si hay algo colgado en el secadero, se lo lleva.
 // · Si alguien lo mira, se va al monte y no vuelve a asomarse por un rato. Si lo siguen, avisa: golpea un tronco con un palo, y después tira piedras cerca.
@@ -12,18 +12,18 @@ import { FISH_ID } from '../data/foodweb.js';
 import { onesOf } from '../world/kinds.js';
 import { die } from '../world/critter-mind.js';
 import { allVillages } from '../world/kingdoms.js';
-import { rackOf, hungOn } from '../world/drying.js?v=677';
-import { sights, heardIt } from '../world/bigfoot-sight.js?v=677';
+import { rackOf, hungOn } from '../world/drying.js?v=681';
+import { sights, heardIt } from '../world/bigfoot-sight.js?v=681';
 import { onRock } from '../world/ground.js';
 import { isleTile } from '../world/ice-isle.js';
-import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=677';
+import { KNOCK_EVERY, PRINTS } from '../data/bigfoot.js?v=681';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { mealFrac, ate } from './diet.js';
 import { closeIn, treeFood, bushFood, FEET } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { fishingSpot, catchable } from './small-fare.js';
 import { alertAnimals, dangerAt, mindOf, remember, tickNow } from './mind.js';
-import { coverFrom } from './cover.js?v=677';
+import { coverFrom } from './cover.js?v=681';
 import { tileOf } from './senses.js';
 
 export const isBigfoot = (w, e) => w.get(e, 'Species')?.id === 'bigfoot';
@@ -32,11 +32,11 @@ const all = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isBigfoo
 const face = (w, e, x) => { const p = at(w, e); if (Math.abs(x - p.x) > 0.1) p.face = x > p.x ? 1 : -1; };
 const stop = (w, e) => { const m = w.get(e, 'Mover'); m.path = []; m.run = false; };
 const need = v => (1 - v) ** 2, SHY = 110, PRUDENT = 15;                   // cuánto se queda escondido después de que lo miran; a cuántas casillas de una casa ya anda con cuidado
-const homes = w => [...w.query('Structure', 'Position')].filter(h => ['hut', 'storage', 'camp', 'tent'].includes(w.get(h, 'Structure').kind));
+export const homes = w => [...w.query('Structure', 'Position')].filter(h => ['hut', 'storage', 'camp', 'tent'].includes(w.get(h, 'Structure').kind));
 const nearHome = (w, p, r) => { let b = null, bd = r; for (const h of homes(w)) { const d = dist(at(w, h), p); if (d < bd) { bd = d; b = h; } } return b; };
 
 // Su lugar: donde el monte es más cerrado y más lejos queda de las casas. Lo busca cerca de donde está; si lo talan, se muda.
-const woods = (grid, x, y, r = 3) => { let n = 0; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (grid.inside(x + u, y + v) && grid.tree[(y + v) * grid.w + x + u]) n++; return n; };
+export const woods = (grid, x, y, r = 3) => { let n = 0; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if (grid.inside(x + u, y + v) && grid.tree[(y + v) * grid.w + x + u]) n++; return n; };
 function lairFor(w, grid, e) {
   const p = at(w, e), bad = memo(w, e).bad ?? [], H = homes(w).map(h => at(w, h)); let best = null, bs = 2;
   for (let y = 4; y < grid.h - 4; y += 3) for (let x = 4; x < grid.w - 4; x += 3) {
@@ -52,7 +52,7 @@ const night = clock => clock.isNight;
 const watched = (M, tick) => !!M.seen && tick - M.seen.at < 24;
 
 export function bigfootScores(ctx, e, o) {
-  const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'), M = memoOf(b), job = b.job?.type, p = at(w, e), dark = night(clock), m = mindOf(w, e), due = k => tick >= (M[k] ?? 0);
+  const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), H = w.get(e, 'Health'), M = memoOf(b), job = b.job?.type, p = at(w, e), dark = night(clock) || !!M.visit && grid.weather === 'rain', m = mindOf(w, e), due = k => tick >= (M[k] ?? 0), V = M.visit;
   o.Mate = 0; b.heat = null; o.Regroup = 0; o.Loaf = 0; o.Shelter = 0;                    // no anda en manada ni tiene cría, y la lluvia no le hace nada
   if (n.hunger > 0.12) o.Graze = 0;                                        // el pasto, solo si no hay nada más
   if (o.FleeFire > 0 || b.asleep && n.energy < 0.1) return;
@@ -66,6 +66,8 @@ export function bigfootScores(ctx, e, o) {
   if (S && tick - S.at < 40 && S.d > 2.6 && S.d < 8 && (M.bother ?? 0) > 90 - 40 * m.bold && due('throwAt')) { M.aim = { who: S.who, x: S.x, y: S.y }; o.BfThrow = 3.3; return; }
   if (S && tick - S.at < 300 && !eyes && (M.bother ?? 0) > 30 && due('knockAt') && S.d < 14 && job !== 'BfHide' && trunk(ctx, e) >= 0) { o.BfKnock = 2.6; return; }
   if (o.BfHide > 0) return;
+  if (V && (job === 'BfLeave' || tick >= V.until && !b.asleep && due('goAt'))) { o.BfLeave = 2.8; return; }   // ya es hora: a lo más tupido, y ahí nadie lo vuelve a ver
+  if (V && !V.cry && night(clock) && due('howlAt') && !nearHome(w, p, 9)) { o.BfHowl = 1.5; return; }        // el grito a lo lejos
   if (job === 'BfNet') { o.BfNet = 1.5; return; }
   if (job === 'BfKnock' || job === 'BfHowl') { o[job] = 1.4; return; }
 
@@ -127,6 +129,16 @@ export const BIGFOOT_JOBS = {
       return ++job.still < SHY * (0.7 + mindOf(w, e).nervous) ? 'RUNNING' : 'DONE';
     },
     end(ctx, e, job) { const M = memo(ctx.w, e); ctx.w.get(e, 'Mover').run = false; M.watchAt = Math.max(M.watchAt ?? 0, ctx.tick + Math.round(0.15 * TPD)); if (job.t > 5) count(ctx.grid, 'pieGrandeSeVa'); },
+  },
+  // El que está de paso se vuelve a lo más tupido. Si quien juega lo mira, no desaparece: espera un rato, sigue con lo suyo y después prueba otra vez.
+  BfLeave: {
+    label: 'Se va a lo más tupido del monte',
+    start(ctx, e, job) { const { w, grid } = ctx, p = at(w, e), M = memo(w, e), S = M.seen; job.t = 0; job.still = 0; const c = lairFor(w, grid, e) ?? coverFrom(grid, p, S, 14, 1.4); job.ok = !!c && (Math.hypot(c[0] + 0.5 - p.x, c[1] + 0.5 - p.y) < 1.2 || goTo(ctx, e, c[0], c[1], { maxNodes: 9000 })); },
+    step(ctx, e, job) {
+      if (!job.ok || ++job.t > 2500) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
+      job.label = 'Quieto en lo más tupido del monte'; job.low = true; return ++job.still < 200 ? 'RUNNING' : 'DONE';
+    },
+    end(ctx, e, job) { memo(ctx.w, e).goAt = ctx.tick + Math.round((job.still ? 0.12 : 0.03) * TPD); },
   },
   // Se arrima al borde del monte y mira el pueblo.
   BfWatch: {
@@ -190,7 +202,7 @@ export const BIGFOOT_JOBS = {
       const { w, grid, tick } = ctx, p = at(w, e); job.t++; job.up = job.t > 30 && job.t < 90 || job.t > 112 && job.t < 160;
       if (job.t === 32 || job.t === 114) {
         job.label = 'Grita en la noche'; floatText(p.x, p.y - 2, '¡Uoooooh!', '#cfe0d8'); heardIt(w, grid, p.x, p.y, 30, 'grito', tick); alertAnimals(w, tick, p.x, p.y, 16, p.x, p.y, 'bigfoot', 'bigfoot', e);
-        for (const q of all(w)) if (q !== e && dist(at(w, q), p) < 90) memo(w, q).answer = tick; if (job.t === 32) count(grid, 'pieGrandeGrita');
+        for (const q of all(w)) if (q !== e && dist(at(w, q), p) < 90) memo(w, q).answer = tick; if (job.t === 32) { count(grid, 'pieGrandeGrita'); const V = memo(w, e).visit; if (V) V.cry = 1; }
       }
       return job.t < 175 ? 'RUNNING' : 'DONE';
     },
@@ -296,6 +308,7 @@ export function bigfootThought(w, e) {
   if (!isBigfoot(w, e)) return null; const b = w.get(e, 'Brain'), j = b.job, M = memoOf(b);
   switch (j?.type) {
     case 'BfHide': return j.low ? 'Quieto. Que pase de largo.' : 'Me vieron. Al monte.';
+    case 'BfLeave': return j.still ? 'Acá no me ve nadie.' : 'Ya anduve bastante. Me vuelvo adonde nadie llega.';
     case 'BfWatch': return j.at0 ? 'Adentro de esas cosas hay luz, y ruido. ¿Qué hacen?' : 'Quiero verlos otra vez. Que ellos no me vean a mí.';
     case 'BfKnock': return j.listen ? '¿Hay alguien más como yo?' : 'Que sepan que este monte tiene dueño.';
     case 'BfThrow': return j.a?.house != null ? 'A ver qué hacen si les tiro una.' : 'No los quiero lastimar. Quiero que se vayan.';
@@ -310,5 +323,6 @@ export function bigfootThought(w, e) {
 }
 export function bigfootText(w, e) {
   if (!isBigfoot(w, e)) return null; const n = [...w.query('Person', 'Brain')].filter(o => w.get(o, 'Brain').bigfoot?.n).length, k = all(w).length;
+  if (memo(w, e).visit) return `Nadie lo trajo: anda de paso, y no se queda mucho. Cuando nadie lo mira, se mete en lo más tupido del monte y ya no está. ${n ? `Lo ${n === 1 ? 'vio una persona' : `vieron ${n} personas`}.` : 'Ninguna persona lo vio.'}`;
   return `Vive en soledad${k > 1 ? ', aunque sabe que hay otro' : ''}. De día se esconde en lo más cerrado del monte y sale de noche. ${n ? `Lo ${n === 1 ? 'vio una persona' : `vieron ${n} personas`}.` : 'Todavía nadie lo vio.'}`;
 }

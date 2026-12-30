@@ -10,14 +10,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=677';
+import { settings } from '../core/settings.js?v=681';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=677';
+import { phaseOf } from '../core/calendar.js?v=681';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 
@@ -98,6 +98,7 @@ export function createSound(tilePx) {
   function events() {
     const list = heard.splice(0); if (S.quiet) return;
     for (const v of list.slice(-30)) {
+      if (/^¡Uoooo/.test(v.text ?? '')) { const n = nearest(['bigfoot'], v.x, v.y); if (n) speak(n.id, 'howl', n.who, v.x, v.y, { loud: Math.max(LOUD.howl, Math.hypot(v.x - V.x, v.y - V.y, V.h) * 0.3) }); continue; }   // el grito de Pie Grande llega, apagado, a toda la isla
       if (Math.abs(v.x - V.x) > V.hw * 1.3 + 20 || Math.abs(v.y - V.y) > V.hh * 1.3 + 20) continue;
       if (v.text == null) { const b = BURST[v.kind]; if (b?.[0]) foley(b[0], v.x, v.y, b[1], { wait: v.kind === 'soil' ? 0.45 : 0.18 }); continue; }
       if (/^\+\d+ (madera|tronco)/.test(v.text)) { foley('treefall', v.x, v.y, 14, { wait: 0.5 }); continue; }
