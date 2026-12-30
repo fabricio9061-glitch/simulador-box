@@ -76,6 +76,7 @@ import { illOf } from './render/portrait.js?v=711';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem } from './world/goals.js';
+import { heardRows, renownCard, renownSystem, titleName, titlesOf, TITLES } from './world/renown.js?v=711';
 import { socialSystem, bondsText } from './world/social.js';
 import { teachSystem, skillsText } from './world/skills.js';
 import { hearthSystem } from './world/hearth.js';
@@ -732,6 +733,15 @@ const kidsText = n => n ? `${n} ${n === 1 ? 'cría' : 'crías'}` : 'Sin crías';
 // Cómo es: cada rasgo entre sus dos puntas, y lo que le cambió la vida.
 const CHARACTER = [['bold', 'Miedoso', 'Miedosa', 'Valiente', 'Valiente', '#e8a45a'], ['curious', 'Hogareño', 'Hogareña', 'Curioso', 'Curiosa', '#8fd45f'], ['nervous', 'Tranquilo', 'Tranquila', 'Nervioso', 'Nerviosa', '#c08ae0'], ['social', 'Solitario', 'Solitaria', 'Sociable', 'Sociable', '#7ac0d0'], ['active', 'Perezoso', 'Perezosa', 'Inquieto', 'Inquieta', '#f2c94c']];
 // Qué tan fuerte salió, contra lo normal de los suyos (world/mettle.js), y a quién venció.
+// Los títulos que se ganó, cómo lo tomaron los demás y de quién oyó hablar (world/renown.js).
+function fameSec(e, ga) {
+  const C = renownCard(world, e), H = heardRows(world, e); if (!C && !H.length) return null;
+  const lo = ga('lo', 'la'), T = C?.titles ?? [], n = (q, one, many) => q === 1 ? one : `${q} ${many}`;
+  const how = !C || !T.length ? '' : head('Cómo lo tomaron los demás') + (!C.know ? row('pals', 'Todavía no se enteró nadie: se cuenta de boca en boca') : `${C.by.admira ? row('heart', n(C.by.admira, `Una persona ${lo} admira`, `personas ${lo} admiran`)) : ''}${C.by.envidia ? row('tense', n(C.by.envidia, 'Una persona le tiene envidia', 'personas le tienen envidia')) : ''}${C.by.odio ? row('skull', n(C.by.odio, `Una persona no ${lo} perdona`, `personas no ${lo} perdonan`)) : ''}${C.by.nada ? row('pals', n(C.by.nada, 'Una persona sabe quién es, y le da igual', 'personas saben quién es, y les da igual')) : ''}${C.fear ? row('shield', n(C.fear, 'Un enemigo ya oyó de lo que hizo', 'enemigos ya oyeron de lo que hizo')) : ''}`);
+  const count = C ? `${C.win > 1 ? row('sword', `${C.win} seguidas`, 'Peleas ganadas:') : ''}${C.saves ? row('heart', `${C.saves}`, 'Personas que salvó:') : ''}` : '', icon = { admira: 'heart', envidia: 'tense', odio: 'skull', nada: 'pals' };
+  return sec('fama', T.length ? 'Su fama' : C ? 'Lo que va ganando' : 'De quién oyó hablar', T.length ? few(T.map(t => t.name)) : C ? (C.win > 1 ? `${C.win} peleas ganadas seguidas` : `Salvó a ${C.saves === 1 ? 'una persona' : `${C.saves} personas`}`) : H.at(-1)[1].replace(/ \(.*/, ''),
+    T.map(t => row(t.icon, `${cap(t.did)}, el día ${t.day}${t.n > 1 ? ` (ya lo hizo ${t.n} veces)` : ''}`, `${t.name}:`)).join('') + how + count + (H.length ? (C ? head('De quién oyó hablar') : '') + H.map(([m, who, t]) => row(icon[m], who, t)).join('') : ''), T.length ? TITLES[T[0].k].icon : 'star');
+}
 function mettleSec(x, fem) {
   const m = mettleOf(world, x), H = typeof x === 'number' ? world.get(x, 'Brain') : x, won = Object.entries(H?.feat ?? {}).map(([k, n]) => `${aName(k)}${n > 1 ? ` (${n} veces)` : ''}`);
   return sec('fuerza', 'Qué tan fuerte es', mettleText(m, fem), `${gene('Fuerza', m[0])}${gene('Aguante', m[1])}${gene('Maña', m[2])}<p class="note">La raya del medio es lo normal en los suyos. La maña es saber dónde pegar: así, a veces, el más chico le gana al más grande.</p>${won.length ? head('Venció a uno más grande') + won.map(t => row('sword', cap(t))).join('') : ''}`, isStar(m) ? 'star' : 'sword');
@@ -869,6 +879,7 @@ function* worldStep() {
   yield;
   animalLifeSystem(world, grid, rng, tick, clock.isNight);     // compañía, grasa, crías amenazadas y aullidos
   yield;
+  if (!grid.arena) { const f = renownSystem(world, grid, village, rng, tick); if (f) { feats.did(f); lookFeats(); } }   // los títulos y la fama (world/renown.js)
   feelingsSystem(world, tick);                                  // lo que siente cada uno (world/feelings.js)
   yield;
   humanNeedsSystem(world, grid, towns, tick);                   // aldeanos: higiene, diversión y calor
@@ -947,7 +958,7 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, maggot: b.maggot, beetle: b.beetle, spider: b.spider, dragonfly: b.dragonfly, nymph: b.nymph, torito: b.torito, isoca: b.isoca, worm: b.worm,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
-    turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, hedgehog: k.hedgehog, chameleon: k.chameleon, lizard: k.lizard, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, octopus: k.octopus, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, dragon: k.dragon, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
+    turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, hedgehog: k.hedgehog, chameleon: k.chameleon, lizard: k.lizard, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, octopus: k.octopus, axolotl: k.axolotl, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, dragon: k.dragon, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seapez: ft.big + ft.kid, fry: fts.reduce((n, q) => n + q.kid, 0), roe: fts.reduce((n, q) => n + q.egg, 0) };
 }
 // Los animales que hay, para la tarjeta del mundo y el Historial. El krill va en toneladas y no se suma.
@@ -1400,7 +1411,7 @@ function insideSec(h, skip = []) {
 const inOut = F => [F.inn ? `${F.inn} ${F.here ?? 'adentro'}` : '', F.out ? `${F.out} afuera` : ''].filter(Boolean).join(' y ');
 const homeCount = (F, what) => [F.n ? `${many(F.n, ...what)}: ${inOut(F)}` : '', F.eggs ? many(F.eggs, 'huevo', 'huevos') : ''].filter(Boolean).join(' · ');
 const beingBtn = c => { if (typeof c === 'number') return `<button class="kin" data-id="${c}"><img src="${animalPic(c)}" alt="">${displayName(world, c)}</button>`;
-  const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, name = c.k === 'pfish' ? FISH_SP[c.sp ?? 0].name : c.k === 'spider' ? 'Ver la araña' : c.young ? ({ octopus: 'Pulpito', crab: 'Cangrejito', hedgehog: 'Cría', scorpion: 'Cría', lizard: 'Cría' }[c.k] ?? 'Pichón') : c.sex === 'M' ? 'Macho' : 'Hembra'; return c.e == null ? '' : `<button class="kin" data-being="${c.e}"><img src="${lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? ''}" alt="">${name}</button>`; };
+  const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, name = c.k === 'pfish' ? FISH_SP[c.sp ?? 0].name : c.k === 'spider' ? 'Ver la araña' : c.young ? ({ octopus: 'Pulpito', axolotl: 'Ajolotito', crab: 'Cangrejito', hedgehog: 'Cría', scorpion: 'Cría', lizard: 'Cría' }[c.k] ?? 'Pichón') : c.sex === 'M' ? 'Macho' : 'Hembra'; return c.e == null ? '' : `<button class="kin" data-being="${c.e}"><img src="${lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? ''}" alt="">${name}</button>`; };
 function livesSec(F, what, extra = '') {
   if (!F || !(F.n || F.eggs || F.guests.length)) return null;
   const btns = l => (l.length ? `<div class="gen">${l.slice(0, 24).map(beingBtn).join('')}</div>` : '');
@@ -1536,6 +1547,7 @@ function personPanel(el, e) {
   const clan = R ? villageById(village, world.get(e, 'Home')?.village ?? 0) : null;
   const tags = [clan && headOf(world, clan) === e && tag(headTitle(world, clan, e), 'gold', 'star'), world.has(e, 'Leader') && tag(`${cap(rankLabel(world, e))}${townNote(e)}`, 'gold', world.get(e, 'Leader').rank === 'gov' ? 'star' : 'crown'), sol && tag(rankOf(sol), '', 'sword'), sol && watchName(world, e) && tag(watchName(world, e)),
     world.has(e, 'Pregnancy') && tag('Embarazada', 'pink'), world.has(e, 'Healer') && tag(ga('Sanador', 'Sanadora'), 'green', 'heal'),
+    ...titlesOf(world, e).slice(0, 2).map(k => tag(titleName(world, e, k), 'gold', cardIcon(TITLES[k].icon))),
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
@@ -1566,7 +1578,7 @@ function personPanel(el, e) {
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
-      mettleSec(e, !male),
+      fameSec(e, ga), mettleSec(e, !male),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
@@ -1810,7 +1822,7 @@ function bodyCard(e, c) {
   const W = c.who, f = c.fare, by = f?.by != null && world.has(f.by, 'Person') ? nameOf(world, f.by) : null, own = Object.entries(W.ties).filter(([o, [rel]]) => rel !== 'rival' && world.has(+o, 'Person'));
   const know = own.filter(([o]) => !world.get(+o, 'Brain')?.loss?.some(L => L.e === e)).length;
   const lo = W.fem ? 'la' : 'lo', doing = by ? { go: `${by} va a buscar el cuerpo`, wrap: `${by} ${lo} está envolviendo`, carry: `${by} ${lo} lleva a ${f.kind === 'burn' ? 'la pira' : 'enterrar'}`, dig: `${by} ${f.kind === 'burn' ? 'arma la pira' : 'cava la tumba'}`, call: `${by} espera a los que vienen a despedir${lo}`, bye: `${cap(lo)} están despidiendo` }[f.phase] : c.wrap ? 'Quedó a mitad de camino' : 'Nadie se ocupó todavía';
-  return { ...deadCard(c, W.name, portraitOf(e)), title: W.name, sub: `${W.rank === 'king' ? (W.fem ? 'Era la reina' : 'Era el rey') : W.rank === 'gov' ? 'Gobernaba el pueblo' : W.rank ? 'Mandaba en el pueblo' : 'Vivía en el pueblo'} · ${howText(c.cause, W.fem)}`, face: true, act: doing,
+  return { ...deadCard(c, W.name, portraitOf(e)), title: W.name, sub: `${W.rank === 'king' ? (W.fem ? 'Era la reina' : 'Era el rey') : W.rank === 'gov' ? 'Gobernaba el pueblo' : W.rank ? 'Mandaba en el pueblo' : 'Vivía en el pueblo'}${W.fame ? `, ${W.fame}` : ''} · ${howText(c.cause, W.fem)}`, face: true, act: doing,
     body: null, tiles: c.wrap ? null : deadCard(c, W.name, null).tiles, secs: [
       sec('ocupa', 'Quién se ocupa', by ? `${by} y ${f.kind === 'burn' ? 'una pira' : 'una tumba'}` : c.wrap ? 'Está envuelto' : 'Nadie todavía',
         `${row('self', doing)}${f?.why && by ? row('think', f.why.replace(/^./, k => k.toUpperCase()), `${by} eligió ${f.kind === 'burn' ? `quemar${lo}.` : `enterrar${lo}.`}`) : ''}${c.wrap ? row('home', 'Envuelto y cuidado, ningún animal lo toca') : row('meat', 'Si nadie se ocupa, lo encuentran los animales')}`, 'self'),
@@ -2417,7 +2429,7 @@ function reviveAt(sx, sy, touch) {
   }
   const last = d.soul.e != null && lastOfLine(stats, d.soul.e);            // no quedaba nadie vivo de su familia
   const o = revive(world, grid, village, d, clock.tick), person = o.e != null && world.has(o.e, 'Person'), name = touchedName(o);
-  feats.did('revive'); if (person && last) feats.did('ultimorama'); lookFeats();
+  feats.did('revive'); if (person && last) feats.did('ultimorama'); if (person && titlesOf(world, o.e).length) feats.did('leyenda'); lookFeats();
   if (person) note1(`${name} volvió de la muerte`);
   toast(person ? `${name} volvió de la muerte. Se acuerda de todo` : `${name}: respira otra vez. Se acuerda de todo`, 4000);
   selected = o.e ?? null; thing = o.c ? { k: 'critter', o: o.c } : null; showPanel(); chosen();
@@ -2706,7 +2718,7 @@ function bugTool(sx, sy, first) {
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
   const burns = { shark: '¡Un tiburón en la lava!', whale: '¡Una ballena en la lava!', orca: '¡Una orca en la lava!', krill: '¡Krill en la lava!' }[tool.bug];   // no caminan: no tienen cómo salir
   if (burns && landedOn(grid, tx, ty) === 'lava') { releaseHunter(grid, tool.bug, tx, ty, Math.random, world); toast(`${burns} No tiene cómo salir`); return; }
-  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'monkey', 'parrot', 'toucan', 'sloth', 'seal', 'seaotter', 'octopus', 'urchin', 'clam', 'coral', 'penguin', 'polar', 'dragon', 'jaguar', 'caiman', 'whale', 'orca', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'monkey', 'parrot', 'toucan', 'sloth', 'seal', 'seaotter', 'octopus', 'axolotl', 'urchin', 'clam', 'coral', 'penguin', 'polar', 'dragon', 'jaguar', 'caiman', 'whale', 'orca', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h?.flew ? `El enjambre vuela hasta el árbol de hoja más cercano y arma ahí el ${h.name}` : h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): en este mapa no queda ninguno libre');
@@ -2880,6 +2892,7 @@ function clutchAt(wx, wy, r) {
   for (const n of cs.tortNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'tortoise', o: n });
   for (const n of cs.turtleNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'turtle', o: n });
   for (const [L, list] of Object.entries(cs.spawn ?? {})) for (const s2 of list ?? []) take(s2.x, s2.y, { k: 'clutch', kind: 'frog', o: s2, L: +L });
+  for (const e of cs.axoEggs ?? []) if (e.n > 0) take(e.x, e.y, { k: 'clutch', kind: 'axolotl', o: e, L: e.L });
   for (const [L, list] of Object.entries(cs.roe ?? {})) for (const s2 of list ?? []) if ((s2.n ?? 1) > 0) take(s2.x, s2.y, { k: 'clutch', kind: 'roe', o: s2, L: +L });
   return best;
 }
@@ -2984,6 +2997,8 @@ function clutchCard(t) {
     body: `<p>La hembra cavó el pozo con las patas de atrás, enterró los huevos, tapó todo y se fue. Los empolla el calor de la tierra${o.hot > 0.62 ? ' (está caliente: van a salir más hembras)' : o.hot < 0.38 ? ' (está fresca: van a salir más machos)' : ''}. Las primeras noches se huele y lo buscan los zorros, los jabalíes y las serpientes.</p>` }, eggs(o.n, o.laid, o.at));
   if (t.kind === 'frog') return withTiles({ img: pic2('frog'), title: 'Huevos de rana', act: `${frogEggs(o)} huevos en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
     body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada huevo sale un renacuajo; los patos y los peces se comen buena parte.</p>' }, eggs(frogEggs(o), o.at, o.at + 2 * TICKS_PER_DAY));
+  if (t.kind === 'axolotl') return grid.critterState?.axoEggs?.includes(o) && o.n > 0 ? withTiles({ img: pic2('axolotl'), title: 'Huevos de ajolote', act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`}${lake ? ` en el ${lake}` : ''} · ${days(o.at + 1.5 * TICKS_PER_DAY)}`,
+    body: '<p>La hembra los pegó de a uno en las plantas y siguió su camino: nadie los cuida. Cada huevo que se ve es un ajolote que puede nacer, si antes no se lo come un pez.</p>' }, eggs(o.n, o.at, o.at + 1.5 * TICKS_PER_DAY)) : null;
   if (t.kind === 'roe') {
     const S = FISH_SP[o.sp ?? 0], L = grid.lakes?.[t.L], id = FISH_ID[o.sp ?? 0], T = fishTally(grid, L).by[o.sp ?? 0], hatch = o.at + 2 * TICKS_PER_DAY, dad = NEST[o.sp] && (grid.critters ?? []).find(c => nests(c) && (c.gd ?? 0) > now && Math.hypot(c.bx - o.x, c.by - o.y) < 1);
     const how = o.sp === 7 ? 'La hembra los puso en el medio del círculo que el macho dibujó en la arena.' : NEST[o.sp] ? 'La hembra los puso en el nido que el macho limpió en el fondo.' : S.sea ? 'Son transparentes y flotan en el agua, sin nadie que los cuide.' : o.sp === 5 ? 'Están pegados al fondo, y el macho no deja que nadie se acerque.' : 'Están pegados al fondo, en el agua baja, sin nadie que los cuide.';
@@ -3226,7 +3241,7 @@ function thingCard(t) {
   };
   // La ficha de un ser vivo: cuadros de necesidades y secciones plegables (cómo está, qué piensa,
   // su grupo, qué come, cómo es, sus sentidos, su vida y qué es).
-  const AQUA_K = new Set(['duck', 'frog', 'caiman', 'crab', 'shark', 'whale', 'orca', 'krill', 'pfish', 'tadpole', 'turtle', 'heron', 'seaotter', 'octopus', 'urchin', 'clam', 'coral']);
+  const AQUA_K = new Set(['duck', 'frog', 'caiman', 'crab', 'shark', 'whale', 'orca', 'krill', 'pfish', 'tadpole', 'turtle', 'heron', 'seaotter', 'octopus', 'axolotl', 'urchin', 'clam', 'coral']);
   const FIXED = new Set(['coral', 'clam', 'urchin', 'krill']);              // no pelean con nadie
   const board = (c, o, kid) => {
     if (!c || !o.mi) return c;
@@ -3268,7 +3283,7 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
     const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? 'frog' : o.k === 'stranded' ? o.what : o.k, o.k === 'stranded' ? null : illOf(o));
-    const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'octopus' ? 'pulpito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
+    const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'octopus' ? 'pulpito' : o.k === 'axolotl' ? 'ajolotito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
     if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
     return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
   }

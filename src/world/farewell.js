@@ -7,6 +7,7 @@
 //   cada uno (riteOf): la enfermedad, la tierra helada, la leña que hay y lo que vio hacer antes. Todo queda en Carcass.fare.
 // · La despedida: van los que lo querían, y la del rey junta a todo el pueblo. Después duele un poco menos.
 // Mientras alguien lo tiene envuelto, no es comida para nadie: su carne se guarda en fare.meat y vuelve si lo abandonan.
+import { fameWord } from './renown.js?v=711';
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -55,7 +56,7 @@ export function whoWas(w, e, tick) {
   if (f.partner != null && w.has(f.partner, 'Family')) w.get(f.partner, 'Family').partner = null;
   const name = nameOf(w, e), rank = w.get(e, 'Leader')?.rank ?? null, fem = w.get(e, 'Sex')?.sex === 'F';
   for (const [o, [rel, v]] of Object.entries(ties)) { const b = rel !== 'rival' && w.get(+o, 'Brain'); if (b) (b.loss ??= []).push({ e, of: name, rel, v, at: tick }); }
-  return { name, rank, fem, town: townOf(w, e), at: tick, ties, young: lifeStage(w, e) === 'young', ...(w.get(e, 'Person').race && { race: w.get(e, 'Person').race, tone: w.get(e, 'Person').tone }) };
+  return { name, rank, fem, town: townOf(w, e), at: tick, ties, fame: fameWord(w, e) ?? undefined, young: lifeStage(w, e) === 'young', ...(w.get(e, 'Person').race && { race: w.get(e, 'Person').race, tone: w.get(e, 'Person').tone }) };
 }
 // Se entera: ahí empieza el duelo.
 function learn(w, e, L, tick, how) {
@@ -249,7 +250,7 @@ export function makeTomb(ctx, dead) {
   const E = (grid.eth ??= {}); E['tumba_' + f.kind] = (E['tumba_' + f.kind] ?? 0) + 1;
   return m;
 }
-export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}: ${how} el día ${dayParts(st.day).day} del año ${dayParts(st.day).year}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
+export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}${st.who?.fame ? `, ${st.who.fame}` : ''}: ${how} el día ${dayParts(st.day).day} del año ${dayParts(st.day).year}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
 
 // ---- en palabras ----
 export function farewellThought(w, e, tick) {

@@ -9,6 +9,7 @@
 // · Si la asustan, se tira al agua y sale lejos.
 // · Pesca también en el mar, pero la sal se le queda en el pelo, que así abriga menos. Las de la costa van a lagunas y charcos dulces a enjuagarse
 //   (MarLIN; «Factors influencing use of freshwater pools by otters», Universidad de Aberdeen). memoOf(b).salt: cuánta lleva, de 0 a 1.
+import { axoHidden } from '../world/axolotls.js?v=711';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -122,7 +123,8 @@ function preyIn(grid, s, r) {
   let best = null, bd = r;
   for (const c of grid.critters ?? []) {
     if (c.gone || c.z > 0.2 || Math.abs(c.x - s.x) > r || Math.abs(c.y - s.y) > r) continue;
-    if (c.k === 'pfish' ? !EATS.has(FISH_ID[c.sp ?? 0]) || (c.sz ?? 1) < 0.3 : c.k !== 'frog' && c.k !== 'crab') continue;
+    if (c.k === 'pfish' ? !EATS.has(FISH_ID[c.sp ?? 0]) || (c.sz ?? 1) < 0.3 : c.k !== 'frog' && c.k !== 'crab' && c.k !== 'axolotl') continue;
+    if (c.k === 'axolotl' && axoHidden(c)) continue;
     if (c.k === 'frog' && c.s === 'under' && Math.hypot(c.x - s.x, c.y - s.y) > 1.4) continue;   // quieta en el fondo parece una piedra: la nota casi cuando la toca
     const d = Math.hypot(c.x - s.x, c.y - s.y) - lenOf(c) * 0.8 + (c.k === 'pfish' ? 0 : 3); if (d < bd && wetAt(grid, c.x, c.y) && clearWater(grid, s.x, s.y, c.x, c.y)) { bd = d; best = c; }
   }
@@ -131,7 +133,7 @@ function preyIn(grid, s, r) {
 // Los que la pueden agarrar en el agua.
 const JAWS = new Set(['caiman', 'shark', 'orca']);
 const jawsNear = (grid, s, r = 4) => (grid.critters ?? []).find(c => JAWS.has(c.k) && !c.gone && !c.young && Math.hypot(c.x - s.x, c.y - s.y) < r && wetAt(grid, c.x, c.y)) ?? null;
-const NAME = { frog: 'una rana', crab: 'un cangrejo' }, nameOf = f => NAME[f.k] ?? `${FISH_ID[f.sp ?? 0] === 'lisa' || /a$/.test(FISH_SP[f.sp ?? 0].name) ? 'una' : 'un'} ${FISH_SP[f.sp ?? 0].name.toLowerCase()}`;
+const NAME = { axolotl: 'un ajolote', frog: 'una rana', crab: 'un cangrejo' }, nameOf = f => NAME[f.k] ?? `${FISH_ID[f.sp ?? 0] === 'lisa' || /a$/.test(FISH_SP[f.sp ?? 0].name) ? 'una' : 'un'} ${FISH_SP[f.sp ?? 0].name.toLowerCase()}`;
 // A dónde nadar cuando no ve nada: un punto al azar de la misma agua, a unas casillas.
 // been: por dónde ya buscó. Va a lo que le falta recorrer, sin alejarse de la costa, en vez de dar vueltas por el mismo lugar.
 const coastal = (grid, x, y) => { for (let a = 0; a < 8; a++) if (!wetAt(grid, x + Math.cos(a * 0.785) * 4, y + Math.sin(a * 0.785) * 4)) return true; return false; };

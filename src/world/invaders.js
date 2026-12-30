@@ -9,6 +9,7 @@
 //   · Los demás adultos lo piensa cada uno (repelScore): cuánto quiere al que están lastimando y lo valiente que es, contra lo fuerte que ve al otro
 //     y cuántos lo acompañan. Uno solo y sin nada casi nunca va; tres vecinos con hacha detrás de un guardia, sí. El resto se encierra.
 //   · El primero que los ve pega el grito (alarm), y lo oyen los que están cerca.
+import { dread, hates, heart } from './renown.js?v=711';
 import { HOUR } from '../core/calendar.js?v=711';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -149,7 +150,7 @@ export function repelScore(ctx, e, o) {
   const h = w.get(e, 'Health'), m = mindOf(w, e), up = hitNow(b, tick) || ((b.alertUntil ?? 0) > tick && m.bold > 0.55);   // en la cama o adentro de su casa: sale si le pegan, o si oyó el grito y es valiente
   if (h.hp < h.max * 0.5 || o.FleeFire > 0 || w.has(e, 'Pregnancy') || yielded(w, e, tick) || (w.get(e, 'Sick')?.severity ?? 0) > 0.4 || ((b.asleep || b.inside) && !up)) return 0;
   const p = at(w, e), now = b.job?.type === 'Repel' ? b.job.foe : null; let best = 0, foe = null, who = null;
-  const folk = [...w.query('Person', 'Health', 'Position', 'Brain')].filter(q => townOf(w, q) === (village.id ?? 0));
+  const folk = [...w.query('Person', 'Health', 'Position', 'Brain')].filter(q => townOf(w, q) === (village.id ?? 0)), brave = heart(w, e, folk.filter(o => !w.get(o, 'Brain').asleep && far(at(w, o), p) < 9));
   for (const x of L) {
     const q = at(w, x), d = far(p, q); if (d > (x === now ? 16 : 11) || tick < (b.unreach?.x === x ? b.unreach.until : 0)) continue;
     let hurt = null, love = 0.45 + 0.2 * m.social;                        // si no lastimó a nadie: es su pueblo igual
@@ -159,8 +160,8 @@ export function repelScore(ctx, e, o) {
       const vb = w.get(v, 'Brain'), k = ['Defend', 'Repel'].includes(vb.job?.type) && far(at(w, v), q) < 9 ? 0.8 : !vb.asleep && !vb.inside && lifeStage(w, v) !== 'young' && far(at(w, v), p) < 7 ? 0.35 : 0;
       if (k) ours += might(w, v) * k;
     }
-    for (const y of L) if (far(at(w, y), q) < 5) theirs += might(w, y);
-    const want = love * (0.6 + 0.9 * m.bold) - 0.6 * Math.min(2.2, theirs / ours) + (x === now ? 0.2 : 0) - d * 0.01;
+    for (const y of L) if (far(at(w, y), q) < 5) theirs += might(w, y) * (1 + 0.6 * dread(w, e, y));
+    const want = love * (0.6 + 0.9 * m.bold) - 0.6 * Math.min(2.2, theirs / ours) + (x === now ? 0.2 : 0) + 0.2 * brave - (hates(w, e, x) ? -0.25 : 0) - d * 0.01;
     if (want > best) { best = want; foe = x; who = hurt; }
   }
   if (best < 0.25) return 0;

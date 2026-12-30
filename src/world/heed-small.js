@@ -29,7 +29,7 @@ export const canGo = c => !!c && (WALK.has(c.k) || BOTH.has(c.k) || SEA.has(c.k)
 export const boundTo = c => (CRAWL.has(c?.k) ? 'camina' : SEA.has(c?.k) ? 'agua' : null);
 const trips = new WeakMap();                                               // el viaje de cada uno (no se guarda: al abrir la partida vuelve a buscar el camino)
 export const heedDoing = c => { const v = c.whisp; return v?.k === 'go' && v.yes && !v.done && trips.has(c) ? (v.home ? 'nadando de vuelta a la orilla' : WING[c.k] ? 'volando adonde le dijo una voz' : c.swim || SEA.has(c.k) || BOTH.has(c.k) && trips.get(c).s ? 'nadando adonde le dijo una voz' : 'yendo adonde le dijo una voz') : null; };
-const modeOf = k => (SEA.has(k) ? ROOMY.has(k) ? 'hondo' : 'agua' : CRAWL.has(k) ? 'tierra' : k === 'frog' ? 'dulce' : null);
+const modeOf = k => (SEA.has(k) ? ROOMY.has(k) ? 'hondo' : 'agua' : CRAWL.has(k) ? 'tierra' : k === 'frog' || k === 'axolotl' ? 'dulce' : null);
 const wetSpeed = c => GO[c.k].wet?.[1] * 0.7 || swimSpeed(c.k);
 // Sale de lo que estaba haciendo (o termina el viaje): el que no es de WALK retoma su vida desde acá, como cuando lo suelta la mano (powers.js).
 function resume(grid, c, tick) {

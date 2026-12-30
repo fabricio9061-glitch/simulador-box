@@ -67,6 +67,7 @@ import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
 import { engage, jolt } from '../../world/melee.js?v=711';
+import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
 
@@ -751,7 +752,7 @@ export const JOBS = {
             if (ctx.tick >= (job.warned ?? 0)) { warn(ctx, t, e, q, true); job.warned = ctx.tick + 200; }
             const a = armedOf(w, t), me = w.get(e, 'Health');                // la persona se defiende: armada, casi siempre gana
             if (!w.get(t, 'Brain')?.asleep && me) {
-              me.hp -= me.max * strikeBack(a) * 0.5;
+              me.hp -= me.max * strikeBack(a) * 0.5; felt(e, t, q, ctx.tick);
               if (me.hp <= 0) { me.cause = a >= 1 ? 'soldados' : 'cazado'; floatText(q.x, q.y - 1, `¡Mataron al ${sp.name.toLowerCase()}!`, '#ffd890'); return 'DONE'; }
               if (a >= 1 && me.hp < me.max * 0.6) { floatText(p.x, p.y - 0.8, '¡Huye herido!', '#ffd890'); remember(w.get(e, 'Brain'), 'danger', Math.floor(q.x), Math.floor(q.y), ctx.tick, 1, 'human'); return 'FAIL'; }
             }

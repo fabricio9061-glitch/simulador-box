@@ -1,3 +1,4 @@
+import { award, spooked } from '../../world/renown.js?v=711';
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
 import { forceOf } from '../../world/mettle.js?v=711';
 import { feel } from '../../world/feelings.js';
@@ -1819,6 +1820,10 @@ export const VILLAGER_JOBS = {
       if (foe !== job.foe) { job.foe = foe; job.lands = 0; job.chase = 0; }
       const me = w.get(e, 'Health');
       if (job.fought && (giveUp(w, e, foe, tick) || me.hp < me.max * 0.3)) { village.raid = null; job.label = 'Herido, se vuelve a su casa'; return 'DONE'; }   // y si uno cae, los demás se vuelven con él
+      if (foe != null && job.phase === 'go' && spooked(w, e, foe, tick)) {   // sabe quién es, y no se anima (renown.js): se vuelve él solo, los demás siguen
+        w.get(e, 'Brain').shyRaid = village.raid.until; job.fought = false; job.act = false; job.foe = null; job.skip = { o: foe, until: tick + 900 }; job.phase = 'back'; job.label = `Reconoció a ${nameOf(w, foe)} y se vuelve a su casa`;
+        job.ok = goTo(ctx, e, ...posOf(w, w.get(e, 'Home').storage), { adjacent: true, maxNodes: 12000 }); mover.run = true; return 'RUNNING';
+      }
       if (foe != null) {
         job.label = `Peleando contra ${nameOf(w, foe)}`; job.fought = true;
         const near = engage(ctx, e, foe, job, { maxNodes: 300 }); job.act = near === 'there';
@@ -1839,6 +1844,7 @@ export const VILLAGER_JOBS = {
       if (job.phase === 'go') {
         mover.run = true;
         if (!arrived(ctx, e)) return 'RUNNING';
+        if (!village.raid.breach) { village.raid.breach = true; award(w, e, 'wall', { of: factionOf(job.tv).name }); }   // el primero en entrar (world/renown.js)
         const inv = w.get(e, 'Inventory'), st = w.get(job.tv.storage, 'Inventory');      // saqueo
         let got = 0;
         const cause = village.relations?.[enemy]?.cause;
