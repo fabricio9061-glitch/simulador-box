@@ -2,72 +2,72 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
-import { fitOf, writheAt } from './writhe.js?v=702';
+import { fitOf, writheAt } from './writhe.js?v=703';
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { drawFry, drawClouds } from './tiny-art.js?v=702';
+import { drawFry, drawClouds } from './tiny-art.js?v=703';
 import { tinyStage } from '../world/tiny-birth.js';
-import { drawHatch, drawShellBits } from './hatch-art.js?v=702';
+import { drawHatch, drawShellBits } from './hatch-art.js?v=703';
 import { eggStage, eggDamp, fromSoil, shellsOf } from '../world/hatching.js';
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
-import { drawTongue } from './chameleon-body.js?v=702';
-import { drawBeds } from './hedgehog-body.js?v=702';
-import { drawCracks, drawTails } from './lizard-body.js?v=702';
-import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=702';
+import { drawTongue } from './chameleon-body.js?v=703';
+import { drawBeds } from './hedgehog-body.js?v=703';
+import { drawCracks, drawTails } from './lizard-body.js?v=703';
+import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=703';
 import { inEarth } from '../world/star-mole.js';
-import { markOf, marked } from './marks.js?v=702';
-import { biteOfC, smallBite, smallJab } from './zombie-acts.js?v=702';
-import { swimAct, setAct, act } from './swim-gestures.js?v=702';
+import { markOf, marked } from './marks.js?v=703';
+import { biteOfC, smallBite, smallJab } from './zombie-acts.js?v=703';
+import { swimAct, setAct, act } from './swim-gestures.js?v=703';
 import { halfX } from '../world/frenzy.js';
 import { spreadOut } from './spread.js';
-import { TILE } from './terrain-render.js?v=702';
+import { TILE } from './terrain-render.js?v=703';
 import { HD_Z, BODY } from './hd.js';
 import { outlined } from './sprites.js';
 import { HDPAL, OWL2 } from './critter-art.js';
-import { depthAt } from './water.js?v=702';
-import { brookDepth, critterSink, dart, lift, ripples, strikeWash } from './wade.js?v=702';
-import { drawFlame } from './dragon-fire.js?v=702';
-import { stature } from '../world/mutagen.js?v=702';
-import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=702';
-import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=702';
+import { depthAt } from './water.js?v=703';
+import { brookDepth, critterSink, dart, lift, ripples, strikeWash } from './wade.js?v=703';
+import { drawFlame } from './dragon-fire.js?v=703';
+import { stature } from '../world/mutagen.js?v=703';
+import { critterRig, putRig, putSunk, sear, KID } from './critter-rig.js?v=703';
+import { flamesBehind, flamesFront, burnSmoke } from './burning.js?v=703';
 import { searNow } from '../world/sear.js';
 import { arriving, dampC, pushing } from '../world/critter-birth.js';
-import { wetCoat } from './birth-art.js?v=702';
-import { fishFrame } from './fish.js?v=702';
-import { drawLeap, drawFlop } from './fish-leap.js?v=702';
-import { flooded } from './nests.js?v=702';
-import { drawFishNests, fishMarks } from './fish-nests.js?v=702';
-import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=702';
-import { TALL, tallOf, hurtOn } from './other.js?v=702';
-import { JOINTED, ROOTED, inside } from './flinch.js?v=702';
-import { PRE, smallHurt } from './gestures.js?v=702';
-import { pestOf } from './blight.js?v=702';
-import { swimChain, paintSwimmer } from './swimmers.js?v=702';
-import { owns } from './pointed.js?v=702';
+import { wetCoat } from './birth-art.js?v=703';
+import { fishFrame } from './fish.js?v=703';
+import { drawLeap, drawFlop } from './fish-leap.js?v=703';
+import { flooded } from './nests.js?v=703';
+import { drawFishNests, fishMarks } from './fish-nests.js?v=703';
+import { lookOf, fishAbove, sharkAbove, turtleAbove, sealAbove, penguinAbove, caimanAbove, glide, unglide, worldTime } from './from-above.js?v=703';
+import { TALL, tallOf, hurtOn } from './other.js?v=703';
+import { JOINTED, ROOTED, inside } from './flinch.js?v=703';
+import { PRE, smallHurt } from './gestures.js?v=703';
+import { pestOf } from './blight.js?v=703';
+import { swimChain, paintSwimmer } from './swimmers.js?v=703';
+import { owns } from './pointed.js?v=703';
 import { hash } from '../core/rng.js';
 import { B } from '../world/biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TAD_LEGS, LEAP, FISH_SP } from '../world/pond-life.js';
-import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=702';
+import { drawBirdNests, drawCatch, KIND as NESTS } from './bird-nests.js?v=703';
 import { perchOf } from '../world/critters.js';
 import { cliffPerch } from '../world/vultures.js';
-import { drawLilies } from './lilies.js?v=702';
+import { drawLilies } from './lilies.js?v=703';
 import { padBy } from '../world/lilies.js';
-import { drawOrca } from './orca.js?v=702';
-import { drawBergs } from './icebergs.js?v=702';
-import { drawLogs } from './ice-camp.js?v=702';
-import { drawIsles } from './ice-isle.js?v=702';
-import { drawLavaOnIce } from './lava.js?v=702';
-import { footing } from './shore-hop.js?v=702';
+import { drawOrca } from './orca.js?v=703';
+import { drawBergs } from './icebergs.js?v=703';
+import { drawLogs } from './ice-camp.js?v=703';
+import { drawIsles } from './ice-isle.js?v=703';
+import { drawLavaOnIce } from './lava.js?v=703';
+import { footing } from './shore-hop.js?v=703';
 import { isleAt } from '../world/ice-isle.js';
-import { onIce } from '../world/icebergs.js?v=702';
-import { drawCorals } from './coral-body.js?v=702';
-import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=702';
-import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=702';
-import { drawKrakens, drawKrakenAloft, drawKrakenBust, drawKrakenArms, krakenHere, krakenUp } from './kraken-body.js?v=702';
-import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=702';
+import { onIce } from '../world/icebergs.js?v=703';
+import { drawCorals } from './coral-body.js?v=703';
+import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=703';
+import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=703';
+import { drawKrakens, drawKrakenAloft, drawKrakenBust, drawKrakenArms, krakenHere, krakenUp } from './kraken-body.js?v=703';
+import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=703';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
 // La criatura elegida (la que tocó el jugador): se dibuja con el borde amarillo, como los animales grandes y los aldeanos.
@@ -321,7 +321,7 @@ function feverish(c, timeMs) {
 const BODILY = new Set(['camazotz', 'jaguar', 'polar', 'dragon']), TOPS = new Set(['shark', 'whale', 'orca']);
 const hung = c => (c.k === 'camazotz' ? (c.z ?? 0) > 0.3 ? 'air' : c.s === 'hang' ? 'hang' : 'hop' : c.k === 'sloth' && (c.z ?? 0) > 0.25 ? 'hang' : ['bat', 'swallow', 'owl', 'eagle', 'vulture', 'parrot', 'toucan', 'heron'].includes(c.k) ? (c.z ?? 0) > 0.5 ? 'air' : c.k === 'heron' ? 'flush' : 'hop' : null);   // colgado de la rama, volando, o ave parada
 const bodyLen = c => (TOPS.has(c.k) ? 2.6 : c.k === 'caiman' ? 1.6 : (BULK[c.k]?.[0] ?? 12) < 11 ? 0.7 : 1);
-function foeOfC(c, f) { const w = GRID?._w, id = c.spo?.who ?? c.ire?.foe; if (!w || typeof id !== 'number') return null; const F = preyOfC({ x: c.x, z: c.z, mad: { foe: id } }); if (!F) return null; const half = F.half * 32; return { d: F.d * f, half: F.half * f, tall: tallOf(w, id, half) * f / 32, kin: w.get(id, 'Critter')?.k === c.k }; }   // el otro, en puntos de su dibujo
+function foeOfC(c, f) { const w = GRID?._w, id = c.spo?.who ?? c.ire?.foe; if (!w || typeof id !== 'number') return null; const F = preyOfC({ x: c.x, z: c.z, mad: { foe: id } }); if (!F) return null; const half = F.half * 32; return { d: F.d * f, half: F.half * f, tall: tallOf(w, id, half) * f / 32, kin: w.get(id, 'Critter')?.k === c.k, id }; }   // el otro, en puntos de su dibujo
 function preyOfC(c) { const w = GRID?._w, id = c.mad?.foe ?? c.mad?.last; if (!w || id == null) return null; const o = w.get(id, 'Critter'), q = o ?? w.get(id, 'Position'); return q ? { d: Math.abs(q.x - c.x), half: halfX(w, o ?? id), up: (c.z ?? 0) - (o ? o.z ?? 0 : 0) } : null; }
 // A cuántos puntos de su dibujo le queda el otro, y cuánto más abajo está (gestures.js). f: de casillas a puntos.
 const gapOfC = (c, F, f) => (F ? Math.max(0, F.d - F.half - halfX(GRID._w, c) * 0.8) * f : null);
@@ -364,7 +364,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       const kin = kidsOf(grid, c).filter(b => !b.gone && arriving(b, now)), keep = { ...sear };
       if (kin.length) { drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, kin, k, false, true); Object.assign(sear, keep); owns('critter', c); }
     }
-    S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t; RIG.foe = null; RIG.blow = null; const hurt = RIG.hurt = far || c.dozing || !GRID?._w ? null : hurtOn(GRID._w, c, c.face, now); if (!far && LIMBED.has(c.k) && !c.mad?.z && (c.spo || c.wrath)) { RIG.foe = foeOfC(c, t / S); RIG.blow = blowOfC(c, now); }   // cada especie a su tamaño de verdad, al lado de las otras
+    S = SB * (SIZE[c.k] ?? 1); sear.e = c.e ?? null; RIG.size = S * 32 / t; RIG.foe = null; RIG.blow = null; const hurt = RIG.hurt = far || c.dozing || !GRID?._w ? null : hurtOn(GRID._w, c, c.face, now); if (!far && LIMBED.has(c.k) && !c.mad?.z && (c.spo || c.wrath)) { RIG.foe = foeOfC(c, t / S); RIG.blow = blowOfC(c, now); }   // cada especie a su tamaño de verdad, al lado de las otras
     if (c.aloft) c.rx = null;                                             // en el aire va pegado a la mano, sin suavizar
     if ((c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) { c.rx = null; continue; }
     if (c.k === 'mole' && inEarth(c)) { owns('critter', c, true); tunnelled(ctx, c, cam, t, S, timeMs, vw, vh); c.rx = null; continue; }   // bajo tierra: solo se ve levantarse el suelo
@@ -537,7 +537,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     if (blow != null) strikeWash(ctx, x + face * (BULK[c.k]?.[0] ?? 10) * 0.75 * S, line, face, Math.max(1, S), blow, ((c.ph ?? 0) * 31 + Math.floor(c.hitAt ?? 0)) % 97, c.k === 'polar' ? 1.3 : c.k === 'jaguar' ? 1 : 0.7);
   }
   owns(null); if (dim) ctx.globalAlpha = 1;
-  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = sear.sink = 0; sear.fit = null;
+  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = sear.sink = 0; sear.fit = sear.e = null;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
   setAct(null);
 }

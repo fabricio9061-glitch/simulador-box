@@ -10,8 +10,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { news } from './felt.js';
 import { halfX } from './frenzy.js';
-import { armKind } from './melee.js?v=702';
-import { forceOf } from './mettle.js?v=702';
+import { armKind } from './melee.js?v=703';
+import { forceOf } from './mettle.js?v=703';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
 
@@ -53,7 +53,7 @@ function tries(w, tick, rng, by, x) {
   if (Math.abs(p.y - q.y) > 0.5 || Math.abs(p.x - q.x) < 0.15) return;     // de costado: a uno que está justo atrás o adelante no lo agarra
   const M = feels(w, by, x), want = 0.12 + (M.bold - 0.45) * 0.7 + (share(w, by, x) - 0.5) * 0.7 + (M.anger - 0.3) * 0.3 - M.fear * 0.25 - M.hurt * 0.2; if (rng() > want * EAGER.k) return;
   const room = (halfX(w, a ?? by) + halfX(w, c ?? x)) * 0.85 + 0.12;       // ni encimados ni más lejos de lo que da el brazo
-  const N = { by, who: x, px: p.x, qx: q.x, at: tick, hit: tick, room, reach: Math.max(room + 0.1, Math.min(Math.abs(p.x - q.x) + 0.05, room + 0.45)) }; N.back = answers(w, N); BY.set(by, N); OF.set(x, N); COUNT.sujeta++;
+  const N = { by, who: x, px: p.x, qx: q.x, at: tick, hit: tick, room, reach: Math.max(room + 0.1, Math.min(Math.abs(p.x - q.x) + 0.05, room + (w.has(by, 'Person') ? 0.12 : 0.35))) }; N.back = answers(w, N); BY.set(by, N); OF.set(x, N); COUNT.sujeta++;   // la gente tiene el brazo corto: lo arrima
   if (w.has(by, 'Person') && rng() < 0.4) floatText(p.x, p.y - 1.2, '¡Vení acá!');
 }
 // Cada tanto los dos lo vuelven a pensar. El sujetado: ¿le contesta a las piñas o trata de zafar? El que sujeta: ¿lo sigue teniendo? El asustado o el lastimado lo suelta; al que tiene bronca le cuesta.

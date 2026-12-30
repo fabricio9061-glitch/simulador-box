@@ -2,12 +2,12 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { eyeInk } from './hurt-now.js?v=702';
-import { critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=702';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=702';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=702';
-import { motion, bake, now, blink, clamp } from './rig-kit.js?v=702';
-import { babyScaled } from './young.js?v=702';
+import { eyeInk } from './hurt-now.js?v=703';
+import { embraced, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=703';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=703';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=703';
+import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=703';
+import { babyScaled } from './young.js?v=703';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -193,6 +193,7 @@ export function jaguarBody(c, s, t, o) {
   if (L?.tall) s.tallU = t + 0.8;
   const high = mode === 'rear' || (s.tallU ?? 0) > t && !up && !cp, W = L ? 66 : 50, H = high ? 42 : 34, ox = L ? 30 : 25, oy = high ? 40 : up || cp ? 19 : 32;   // en el árbol, lugar para la cola que cuelga
   const key = bodyKey(B) + (B.shut ? 1 : 0) + mode;
+  hugs(hurt?.down ? null : embraced(L, act?.[0], o?.foe));
   const img = bake(s, key, W, H, () => {
     paintBody(B, P, ox, oy, { over: () => { jagMarks(B, P); if (mode === 'eat' || mode === 'skull' && c.meal == null) prey(B, ox, oy); } });
   }, J_COL.rim);
@@ -348,6 +349,7 @@ export function anteaterBody(c, s, t, o) {
   }
   const big = (s.bigU ?? 0) > t, W = big ? 74 : 54, H = big ? 42 : 24, ox = big ? 32 : 27, oy = H - 1;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.tongue ? 1 : 0) + mode;
+  hugs(hurt?.down ? null : embraced(L, null, o?.foe));
   const img = bake(s, key, W, H, () => paintBody(B, s.P, ox, oy, { over: () => antStripe(B, s.P) }), A_COL.rim);
   return { img, ax: ox, ay: oy };
 }
