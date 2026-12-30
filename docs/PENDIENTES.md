@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v668. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v669. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -19,7 +19,7 @@
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   1. **Comercio, alianzas y guerras entre razas: hecho** (v646, v650 y v662). Queda esto:
      - **Sin probar:** un celular de verdad; una guerra con pueblos de más de 10; un tiburón contra el bote de un enviado (usa lo mismo que el de cuero, no se lo vio); un enviado que sale de un puerto en barco de carga.
-     - **Guerra por mar y declararla desde Civilizaciones (v668), publicado; lo que no se probó:** un celular de verdad; una tormenta a la hora de salir; que se muera el que lleva el rumbo; que destruyan los botes con los atacantes del otro lado (la vuelta en otro bote está escrita, no se vio). **Así quedó, lo decidimos nosotros:** los aliados no cruzan el mar para ayudar al que atacan (`helps`): van solo si se llega caminando. Entre dos pueblos de la gente la guerra sigue siendo a pie. Dos flotas que se cruzan en el mar se esquivan, no pelean ahí.
+     - **Guerra por mar y declararla desde Civilizaciones (v669), publicado; lo que no se probó:** un celular de verdad; una tormenta a la hora de salir; que se muera el que lleva el rumbo; que destruyan los botes con los atacantes del otro lado (la vuelta en otro bote está escrita, no se vio). **Así quedó, lo decidimos nosotros:** los aliados no cruzan el mar para ayudar al que atacan (`helps`): van solo si se llega caminando. Entre dos pueblos de la gente la guerra sigue siendo a pie. Dos flotas que se cruzan en el mar se esquivan, no pelean ahí.
      - **Alianzas y guerras solas, medido (v662):** seis partidas de 3 días en 2026, 11 y 777, con pueblos de 6 que ya se conocían (`LLENO=1 CONOCIDOS=1 node herramientas/razas-tratos.mjs`): cinco alianzas firmadas y tres guerras, y en tres partidas ninguna de las dos. Las tres guerras salieron entre pueblos a los que la herramienta les había puesto robos viejos. Los números (`TRUST`, `anger`, `WAR`, `weary`) no se tocaron. Las opiniones y los robos viejos del arranque los pone la herramienta; lo demás salió solo. Que el dueño diga si hay pocas o muchas.
 
 - **Guerreros de cada raza en el mundo (30 dic), SIN EMPEZAR.** El dueño: «cada raza tiene sus guerreros en el mundo no?», «como en el simulador», «que ellos se vuelvan por su cuenta», «como los aldeanos». No se ponen desde el menú: en cada pueblo alguno se hace guerrero solo, como se alistan los soldados de la gente (`militarySystem`, `src/world/military.js`), y se hace el arma de su raza. Las armas ya están: `PEOPLE` y `ARMS` en `src/world/arena.js`, `src/world/arena-kin.js`, componente `Arms`, dibujo en `src/render/race-arms.js`. Ojo: `SAME` en `src/ai/jobs/alien-jobs.js` apaga las tareas que no están en la lista (Defend, Watch, Train, ArmUp), y la ficha del reino muestra «Soldados 0» para las razas. Va en una versión aparte.
@@ -29,6 +29,8 @@
 - **Antídoto (v659), lo que no se probó:** un celular de verdad; el dragón zombie curado con el botón; una isla con muchos zombies curados de a uno. El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
 
 - **El Atomosaurio en dos patas y los mutantes que nadan (v666 y v667), publicado; lo que no se probó:** un celular de verdad; que se crucen con botes, tiburones u orcas (no los atacan ni los esquivan: pueden pasarles por encima). Medido 3 días en las islas 11 y 2026: cada uno se metió solo al mar una vez. Cada cuánto (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
+
+- **Al que atacan se defiende o escapa (v668), publicado; lo que no se probó:** un celular de verdad; los que pelean adentro del agua (ahí primero buscan la orilla); la víctima de la boa y de las pirañas, que ya están agarradas; y que el dueño diga si le gusta cuánto dura la pelea entre dos gigantes (unos 8 golpes: `strike` en `src/ai/mutant-mind.js`). Se repite con `node herramientas/defensa.mjs` (`GIGANTES=1` para los mutantes).
 
 - **Mutágeno: lo que sigue.** El Coloso (gorila) y el Atomosaurio (lagartija) están hechos, los dos agresivos (v657).
   1. **Otras criaturas: propuesta nuestra, SIN confirmar; preguntarle antes.** Él preguntó "Pero ojo que animales puede mutar ?". Se le propuso: cocodrilo monstruo de río que sale a tierra; araña del tamaño de una vaca, con telas; pulpo gigante que hunde barcos; lobo más grande, en dos patas, que guía la manada; murciélago enorme; persona gigante y deforme, a la que su pueblo cuida o teme. A los demás, nada por ahora.

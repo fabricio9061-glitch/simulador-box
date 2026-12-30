@@ -9,6 +9,7 @@
 // · Si dos de los suyos se pelean, el lomo plateado va y los separa.
 // · El macho que se hace grande se va y anda solo hasta que una hembra lo elige. La hembra joven se va con un macho de otra familia.
 // · A la gente la evita. Si se arriman demasiado, avisa y amaga una embestida que frena a un metro (ai/temper.js).
+import { hooks } from '../world/mad.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,7 +19,7 @@ import { isTermite } from '../world/savanna.js';
 import { antEaten } from '../world/insects.js';
 import { onCave, buildingTiles } from '../world/ground.js';
 import { onNest } from '../world/on-den.js';
-import { engage, jolt, facing } from '../world/melee.js?v=668';
+import { engage, jolt, facing } from '../world/melee.js?v=669';
 import { tileOf } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
@@ -190,7 +191,7 @@ function ride(ctx, e, o) {
 // Afloja y se va. Si era el que mandaba y perdió peleando, las hembras se quedan con el otro.
 function giveUp(ctx, loser, win, fought) {
   const { w, tick, grid } = ctx, b = w.get(loser, 'Brain'), M = memoOf(b), W = memo(w, win), id = M.pride, q = at(w, win);
-  b.retreat = { x: q.x, y: q.y, until: tick + (fought ? 320 : 160) }; M.duelAt = tick + (fought ? 3 : 1) * TPD; W.duelAt = tick + 0.5 * TPD; b.nextThink = tick;
+  b.ire = null; b.foeHit = undefined; b.retreat = { x: q.x, y: q.y, until: tick + (fought ? 320 : 160) }; M.duelAt = tick + (fought ? 3 : 1) * TPD; W.duelAt = tick + 0.5 * TPD; b.nextThink = tick;
   remember(b, 'danger', q.x, q.y, tick, fought ? 0.8 : 0.35, 'gorilla'); floatText(at(w, loser).x, at(w, loser).y - 1, fought ? 'Se va herido' : 'Prefiere irse', '#c8c8c8');
   count(grid, fought ? 'gorilaPierdePelea' : 'gorilaAfloja'); W.beatAt = tick;
   if (!fought) return;
@@ -409,7 +410,7 @@ export const GORILLA_JOBS = {
       const r = engage(ctx, e, f, job, { gap: 0.14 }); if (r === 'no') return 'FAIL';   // a un brazo de distancia
       if (r === 'there' && tick >= job.next) {
         job.next = tick + 24 + Math.floor(rng() * 12); job.hitAt = tick; const fh = w.get(f, 'Health');
-        fh.hp -= fh.max * (0.035 + 0.04 * rng()) * Math.min(1.6, might(w, e) / Math.max(0.3, might(w, f))); fh.cause = 'gorila'; jolt(ctx, f, e); burst(q.x, q.y, 'dust', rng);
+        fh.hp -= fh.max * (0.035 + 0.04 * rng()) * Math.min(1.6, might(w, e) / Math.max(0.3, might(w, f))); fh.cause = 'gorila'; if (fh.hp > 0) hooks.struck?.(w, tick, f, e, 0.05); jolt(ctx, f, e); burst(q.x, q.y, 'dust', rng);
         if (fh.hp > 0 && fh.hp < fh.max * (0.5 + 0.2 * mindOf(w, f).nervous)) { giveUp(ctx, f, e, true); return 'DONE'; }
       }
       return h.hp < h.max * 0.35 ? (giveUp(ctx, e, f, true), 'DONE') : 'RUNNING';

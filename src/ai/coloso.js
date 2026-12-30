@@ -8,19 +8,21 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=668';
-import { stub } from '../world/ruins.js?v=668';
+import { topple } from '../world/bombs.js?v=669';
+import { stub } from '../world/ruins.js?v=669';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=668';
+import { morphTick } from '../world/mutagen.js?v=669';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=668';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=668';
+import { afloat } from './mutant-swim.js?v=669';
+import { foeHitting } from './struck.js?v=669';
+import { hooks } from '../world/mad.js';
+import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=669';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -62,7 +64,7 @@ function wallTo(ctx, e, s) {
 function hurtNear(w, grid, e, x, y, r, k, tick) {                            // el que estaba pegado
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) {
     const q = at(w, o), H = w.get(o, 'Health'), b = w.get(o, 'Brain'); if (b.inside || b.inDen || w.has(o, 'Carcass') || o === e || Math.hypot(q.x - x, q.y - y) > r) continue;
-    H.hp -= H.max * k; H.cause = 'coloso'; b.asleep = false; b.nextThink = tick; b.reel = tick;
+    H.hp -= H.max * k; H.cause = 'coloso'; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
   }
 }
 
@@ -197,7 +199,7 @@ export function colosoSystem(w, grid, tick, rng, root) {
     if (b.morph) { const r = morphTick(w, e, tick, rng); if (r?.grown) { M.roar = true; goWild(M, tick); } M.hp = H.hp; continue; }
     // Lo lastimaron: junta furia, y se acuerda de dónde es el que fue.
     if (M.hp != null && H.hp < M.hp - 0.5 && !w.has(e, 'OnFire')) {
-      const f = b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 4);
+      const f = foeHitting(w, e, tick) ?? b.ire?.foe, who = typeof f === 'number' && w.has(f, 'Person') ? f : null; M.rage = Math.min(1.2, (M.rage ?? 0) + 0.04 + (M.hp - H.hp) / H.max * 4);
       const v = who != null ? w.get(who, 'Home')?.village : null; if (v != null) M.town = v;
       if (M.rage > FURY && M.town != null && b.job?.type !== 'Rampage') b.nextThink = tick;
     }
