@@ -739,6 +739,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 **Los que nadan (v640):** `world/swim-blows.js` anota a quién le pega el que nada (`swimBlow` al llegar, `swimAim` mientras se acerca) en un `WeakMap` que no se guarda; `render/swim-gestures.js` lo lee y dobla la columna (`swimPose`, dentro de cada `…Above` de `from-above.js`). `setAct` se pone antes de dibujar a cada criatura y se borra al terminar. Un cazador del agua nuevo: sus medidas en `SWIMMERS` y las dos llamadas donde caza.
 **Trampa:** en el simulador de peleas no corre el paso de las criaturas, así que `grid._w` quedaba vacío y el dibujo no sabía a quién le pegaban el cocodrilo, el oso hormiguero y los demás; ahora lo pone `arenaSystem`.
 
+### La fuerza de cada individuo (`world/mettle.js`, v701)
+
+- Tres números por ser, 1 es lo normal de su especie: `force`, `grit` y `skill`. Los grandes y la gente los tienen en `Genes`; las criaturas chicas y los bichos, en los lugares 5, 6 y 7 de `c.mi`. El que viene de una partida vieja los saca de su número (`mild`; `settleOld` una sola vez al abrir). Los hijos: `bornWith(a, b)`, con 0,52 de herencia.
+- **Un golpe nuevo tiene que usarlos:** multiplicá el daño por `forceOf(w, x)` (o usá `sizeF`, que ya lo trae) y sumale `keen(...)` si puede dar justo. Para la vida entera de una criatura chica usá `bodyOf(c)` de `ai/fight.js`, no `BODY[c.k]`: trae su aguante. La chance de una caza, por `edge(w, cazador, presa)`.
+- **Los espolones** (`spur` en `DEFENSE`): el gallo da justo más seguido, y en el simulador patea al ave de presa cuando le cae encima (`meet`, en `arena.js`). Sin eso nunca llegaba a pegarle.
+- `feat` guarda a quién venció cuando tenía más de una vez y media su vida; se ve en la ficha.
+
 ### El simulador de peleas (`world/arena.js`, v526)
 
 - Se abre desde Mundo nuevo (`ui/arena-menu.js`). `params.arena` guarda lo elegido y `grid.arena` la pelea; con eso puesto, `worldStep` en `main.js` corre `arenaStep` en vez del mundo entero: nadie nace, come ni envejece, no se guarda y los logros quedan apagados (`off` en `core/achievements.js`).

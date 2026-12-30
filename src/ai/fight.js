@@ -171,18 +171,20 @@ export function fightBack(w, rng, tick, att, vic, o = {}) {
   let will = young ? 0.12 : 0.3 + 0.5 * m.bold - 0.15 * m.nervous + (mom ? 0.35 : 0) + (o.cornered ? 0.2 : 0);
   if (asleepF(w, vic)) will *= 0.35;                                     // lo despertó el ataque: casi no tiene tiempo
   if (o.surprise) will *= 0.6;
-  if (rng() >= Math.min(0.95, Math.max(0.03, will))) return null;
-  let dmg = (male && D.male ? D.male : D.hit) * sizeF(w, vic) * (young ? 0.3 : 1) * (mom ? 1.3 : 1) * (0.6 + 0.8 * rng());
-  dmg += keen(rng, skillOf(w, vic) * (young ? 0.4 : 1), lifeF(w, vic)[1], lifeF(w, att)[1], 1, spurOf(w, vic));   // el espolonazo que da justo
+  let cock = null;                                                       // el gallo que está al lado de la gallina o del pollito: si lo ve, y si se anima
+  if (vid === 'chicken' && !male) for (const q of kinNear(w, vic, 2.2)) {
+    if (femF(w, q) || youngF(w, q) || asleepF(w, q)) continue; const pa = posF(w, att), pq = posF(w, q);
+    if ((!isE(att) || perceives(w, q, att, Math.hypot(pa.x - pq.x, pa.y - pq.y), pa)) && rng() < dares(w, q, aid, tick)) { cock = q; break; }
+  }
+  const own = rng() < Math.min(0.95, Math.max(0.03, will)); if (!own && cock == null) return null;
+  let dmg = !own ? 0 : (male && D.male ? D.male : D.hit) * sizeF(w, vic) * (young ? 0.3 : 1) * (mom ? 1.3 : 1) * (0.6 + 0.8 * rng());
+  if (own) dmg += keen(rng, skillOf(w, vic) * (young ? 0.4 : 1), lifeF(w, vic)[1], lifeF(w, att)[1], 1, spurOf(w, vic));   // el espolonazo que da justo
   let allies = 0, champ = vic;
-  if (D.ally && !young) for (const q of kinNear(w, vic, 4)) {           // los suyos se meten
+  if (own && D.ally && !young) for (const q of kinNear(w, vic, 4)) {           // los suyos se meten
     if (allies >= 4) break;
     if (rng() < D.ally) { allies++; dmg += D.hit * 0.7 * sizeF(w, q) * (0.6 + 0.8 * rng()); }
   }
-  if (vid === 'chicken' && !young && !male) for (const q of kinNear(w, vic, 2.2)) {   // el gallo que está al lado: si lo ve, y si se anima
-    const pa = posF(w, att), pq = posF(w, q); if (femF(w, q) || !(isE(att) ? perceives(w, q, att, Math.hypot(pa.x - pq.x, pa.y - pq.y), pa) : true) || rng() >= dares(w, q, aid, tick)) continue;
-    allies++; champ = q; dmg += D.male * sizeF(w, q) * (0.6 + 0.8 * rng()) + keen(rng, skillOf(w, q), lifeF(w, q)[1], lifeF(w, att)[1], 1, spurOf(w, q)); const b = w.get(q, 'Brain'); b.fight = { k: aid, at: tick, role: 'def', won: true }; break;
-  }
+  if (cock != null) { allies++; champ = cock; dmg += D.male * sizeF(w, cock) * (0.6 + 0.8 * rng()) + keen(rng, skillOf(w, cock), lifeF(w, cock)[1], lifeF(w, att)[1], 1, spurOf(w, cock)); w.get(cock, 'Brain').fight = { k: aid, at: tick, role: 'def', won: true }; }
   const venom = D.venom ? D.venom * sizeF(w, vic) * (young ? 0.4 : 1) : 0;
   const [hp0, max] = lifeF(w, att), cause = causeOf(vid);
   const dead = hurtF(w, att, dmg, cause) || poisonF(w, att, venom, cause);
