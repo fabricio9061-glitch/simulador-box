@@ -8,7 +8,7 @@
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=698';
+import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=699';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { roofOver } from '../../world/indoors.js';
@@ -16,7 +16,7 @@ import { bond, opinion } from '../../world/social.js';
 import { beside, headHome, homeOf } from '../bedtime.js';
 import { careFor, humOf } from '../human-mind.js';
 import { mindOf } from '../mind.js';
-import { foeHitting } from '../struck.js?v=698';
+import { foeHitting } from '../struck.js?v=699';
 import { tileOf } from '../senses.js';
 import { goTo } from './ethology-jobs.js';
 

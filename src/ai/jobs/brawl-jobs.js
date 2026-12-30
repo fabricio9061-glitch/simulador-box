@@ -7,9 +7,10 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { force } from '../../world/claims.js?v=698';
-import { NEAR, jolt, squareUp } from '../../world/melee.js?v=698';
-import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=698';
+import { force } from '../../world/claims.js?v=699';
+import { NEAR, jolt, squareUp } from '../../world/melee.js?v=699';
+import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=699';
+import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=699';
 
 const TPD = TICKS_PER_DAY;
 const posOf = (w, e) => w.get(e, 'Position');
@@ -43,6 +44,7 @@ function over(ctx, a, b, why, loser, by = null) {
     bond(w, loser, win, -0.25, false); bond(w, win, loser, -0.12, false); stress(w, win, -0.25); stress(w, loser, 0.08);
     if (mindOf(w, loser).bold > 0.55) wrong(w, loser, win, 'golpe', tick, 0.3);          // el orgulloso no se lo olvida
   }
+  letGo(a, tick); letGo(b, tick);
   if (grid.brawls) grid.brawls = grid.brawls.filter(f => f !== rowOf(grid, a, b));
   tally(grid, loser == null ? 'losSeparan' : 'unoAfloja');
   log(village, tick, `${nameOf(w, a)} y ${nameOf(w, b)} se pelearon a golpes ${WHY[why]}: ${loser == null ? `${by != null ? nameOf(w, by) : 'alguien'} los separó` : `${nameOf(w, loser)} aflojó`}`);
@@ -102,7 +104,7 @@ export const BRAWL_JOBS = {
       if (job.lands && tick >= job.lands) {
         job.lands = 0; if (row) row.blows++;
         const mine = force(w, e), his = force(w, o), p = posOf(w, e), q = posOf(w, o);
-        if (rng() < 0.28 + 0.5 * mine / (mine + his)) {
+        if (rng() < 0.28 + 0.5 * mine / (mine + his) + (gripBy(e)?.who === o ? 0.16 : gripOn(e)?.by === o ? -0.1 : 0)) {   // al que tiene agarrado casi no le erra
           F.hurt += blow(w, e, o, tick, 0.035 + rng() * 0.035); F.next = Math.max(F.next, tick + 7);   // lo sacude
           burst(q.x, q.y - 0.5, 'dust', rng); floatText(q.x, q.y - 1, '¡Pum!'); jolt(ctx, o, e, 0.12);
           const oh = w.get(o, 'Health');
@@ -126,7 +128,7 @@ export const BRAWL_JOBS = {
       }
     },
     end(ctx, e, job) {
-      const { w, grid, tick } = ctx, b = w.get(e, 'Brain'); b.brawl = null; b.swing = null; w.get(e, 'Mover').run = false;
+      const { w, grid, tick } = ctx, b = w.get(e, 'Brain'); b.brawl = null; b.swing = null; w.get(e, 'Mover').run = false; letGo(e, tick);
       const H = humOf(b); H.calmAt = Math.max(H.calmAt ?? 0, tick + 300);
       if (grid.brawls && job.foe != null) grid.brawls = grid.brawls.filter(f => f !== rowOf(grid, e, job.foe));
     },
