@@ -5,7 +5,7 @@
 // · Los costados casi no los ve: al que tiene atrás no lo nota hasta que le pega (front, en mutant-kinds.js).
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=713';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=714';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { hooks } from '../world/mad.js';
@@ -16,11 +16,11 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=713';
-import { foeHitting } from './struck.js?v=713';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=713';
-import { inWater } from './mutant-swim.js?v=713';
-import { FOLK, wasText } from './folk-kit.js?v=713';
+import { scare, thud } from './coloso.js?v=714';
+import { foeHitting } from './struck.js?v=714';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=714';
+import { inWater } from './mutant-swim.js?v=714';
+import { FOLK, feeding, meatNear, wasText } from './folk-kit.js?v=714';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -48,7 +48,7 @@ export function engendroScores(ctx, e, o) {
   if (q && d > LOB[0] && d < LOB[1] && tick >= (M.lobAt ?? 0) && Math.abs(q.y - p.y) < 6) { M.aim = go; o.EngThrow = 8.6; return; }   // está lejos o se escapa: le tira una piedra
   if ((o.Savage || o.Rampage > 1) && !(M.club > 0) && by == null && (q ? d > 5 : true) && tick >= (M.clubAt ?? 0)) { const i = stick(ctx, e, 7); if (i >= 0) { M.tree = i; o.EngClub = 9.2; return; } M.clubAt = tick + 150; }
   if (job === 'EngClub') { o.EngClub = 9.2; return; }
-  if (n.hunger < (job === 'EngFeed' ? 0.97 : wild ? 0.4 : 0.85) && (!o.Savage || n.hunger < 0.35 && by == null) && (job === 'EngFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EngFeed' || food(ctx, e)) { o.EngFeed = 7.9; return; } M.feedAt = tick + 60; }
+  if (n.hunger < (job === 'EngFeed' ? 0.97 : wild ? 0.4 : 0.85) && (!o.Savage || n.hunger < 0.35 && by == null) && (job === 'EngFeed' || tick >= (M.feedAt ?? 0))) { if (job === 'EngFeed' || meatNear(ctx, e, true)) { o.EngFeed = 7.9; return; } M.feedAt = tick + 60; }
   if (o.Savage || o.Rampage > 1 || wild) return;
   const H = b.mutant?.home; if (job === 'EngHome' || H && !b.asleep && clock.hour > 17.5 && !away && (M.miss ?? 0) >= 1 && tick >= (M.homeAt ?? 0) && n.hunger > 0.2 && (n.thirst ?? 1) > 0.2) { o.EngHome = 2.4; return; }
   if (away && !b.asleep && n.energy > 0.12) { o.Sleep = 0; o.MutantGo = 3; return; }
@@ -56,14 +56,6 @@ export function engendroScores(ctx, e, o) {
 }
 // Un árbol que pueda arrancar y usar de garrote.
 const stick = ({ grid, w }, e, r) => { const [x, y] = tileOf(at(w, e)); return treeBy(grid, x, y, r, i => i !== memo(w, e).noTree && canPush(grid, i)); };
-// Lo que se lleva a la boca: lo muerto que tenga más cerca o, si no, un cultivo.
-function food(ctx, e) {
-  const { w, grid } = ctx, p = at(w, e), M = memo(w, e); let best = null, bd = 18;
-  for (const o of w.query('Carcass', 'Position')) { const c = w.get(o, 'Carcass'), d = dist(at(w, o), p); if (c.meat > 1 && !c.buried && !(M.noMeat === o) && d < bd && grid.passable(...tileOf(at(w, o)), false)) { bd = d; best = { body: o }; } }
-  if (best) return best; bd = 14; const [X, Y] = tileOf(p);
-  for (let y = Y - 14; y <= Y + 14; y++) for (let x = X - 14; x <= X + 14; x++) if (grid.inside(x, y) && grid.farm[y * grid.w + x] === FARM.RIPE) { const d = Math.hypot(x - X, y - Y); if (d < bd) { bd = d; best = { crop: y * grid.w + x }; } }
-  return best;
-}
 function hurt(ctx, e, o, v, frac) {
   const { w, tick } = ctx, c = w.get(o, 'Critter'); v *= vigor(w.get(e, 'Brain'), tick);
   if (c) { if (!c._H) return; c._H.hp -= v; if (c._H.hp <= 0) die(c, 'engendro'); else hooks.struck?.(w, tick, c, e, frac); return; }
@@ -119,20 +111,7 @@ export const ENGENDRO_JOBS = {
     },
     end(ctx, e, job) { const M = memo(ctx.w, e); ctx.w.get(e, 'Mover').run = false; if (!(M.club > 0)) { M.noTree = job.tree; M.clubAt = ctx.tick + 120; } M.tree = null; },
   },
-  EngFeed: {
-    label: 'Busca algo que llevarse a la boca',
-    start(ctx, e, job) { const { w, grid } = ctx, f = food(ctx, e), W = grid.w; job.t = 0; job.ok = !!f; if (!f) return; Object.assign(job, f); const q = f.body != null ? at(w, f.body) : { x: f.crop % W + 0.5, y: Math.floor(f.crop / W) + 0.5 }; job.side = at(w, e).x > q.x ? 1 : -1; if (dist(at(w, e), q) > 1.7) job.ok = goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 2500 }); if (!job.ok && f.body != null) memo(w, e).noMeat = f.body; },
-    step(ctx, e, job) {
-      const { w, grid, tick, rng } = ctx, p = at(w, e), n = w.get(e, 'Needs'), W = grid.w; if (!job.ok || ++job.t > 900) return 'FAIL'; if (n.hunger >= 0.97) return 'DONE';
-      const car = job.body != null ? w.get(job.body, 'Carcass') : null, q = job.body != null ? car && at(w, job.body) : grid.farm[job.crop] === FARM.RIPE ? { x: job.crop % W + 0.5, y: Math.floor(job.crop / W) + 0.5 } : null; if (!q || car && car.meat <= 0.5) return 'DONE';
-      if (walking(ctx, e)) return 'RUNNING'; if (dist(p, q) > 2.6) return 'FAIL';
-      const u = q.x + job.side * 1.35 * size(w, e, tick) - p.x, v = q.y + 0.05 - p.y, l = Math.hypot(u, v); if (l > 0.12 && (job.fit = (job.fit ?? 0) + 1) < 50) { const k = Math.min(0.06, l) / l, X = p.x + u * k, Y = p.y + v * k; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
-      face(w, e, q.x); job.eating = true; job.label = car ? 'Come con las manos, sin parar' : 'Arranca el cultivo y se lo mete en la boca';
-      if (tick % 14 === 0) { if (car) { const c = Math.min(car.meat, 9); car.meat -= c; n.hunger = Math.min(1, n.hunger + c / 150); if (rng() < 0.4) burst(q.x, q.y, 'blood', rng); } else if ((job.bites = (job.bites ?? 0) + 1) >= 3) { grid.farm[job.crop] = FARM.ZONED; grid.growth[job.crop] = 0; n.hunger = Math.min(1, n.hunger + 0.09); burst(q.x, q.y, 'grass', rng); count(grid, 'engendroCultivo'); return 'DONE'; } count(grid, 'engendroCome'); }
-      return 'RUNNING';
-    },
-    end(ctx, e, job) { memo(ctx.w, e).feedAt = ctx.tick + (job.eating ? 4 : 90); },
-  },
+  EngFeed: feeding({ look: 'Busca algo que llevarse a la boca', eats: 'Come con las manos, sin parar', count: 'engendroCome', crop: 'engendroCultivo' }),
   // Vuelve a la casa donde vivía. No sabe por qué. Mira la puerta un rato y, como no se acuerda, se enfurece con ella.
   EngHome: {
     label: 'Camina hacia un lugar que le suena',

@@ -1,16 +1,20 @@
 // Lo que comparten los mutantes que antes eran gente, de cualquier raza (world/person-mutant.js): el Engendro, el Socavón y los que sigan. Cada uno se anota en FOLK con lo suyo:
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { morphTick } from '../world/mutagen.js?v=713';
+import { morphTick } from '../world/mutagen.js?v=714';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
-import { forceOf } from '../world/mettle.js?v=713';
-import { vigor } from '../world/mutant-kid.js?v=713';
-import { comeBack, townSees } from '../world/person-mutant.js?v=713';
-import { memoOf } from './ethology.js';
-import { foeHitting } from './struck.js?v=713';
-import { trample, guardLair, goWild } from './mutant-mind.js?v=713';
-import { afloat } from './mutant-swim.js?v=713';
+import { forceOf } from '../world/mettle.js?v=714';
+import { size, vigor } from '../world/mutant-kid.js?v=714';
+import { comeBack, townSees } from '../world/person-mutant.js?v=714';
+import { memoOf, count } from './ethology.js';
+import { goTo, walking } from './meerkats.js';
+import { tileOf } from './senses.js';
+import { burst } from '../core/fx.js';
+import { FARM } from '../world/farm.js';
+import { foeHitting } from './struck.js?v=714';
+import { trample, guardLair, goWild } from './mutant-mind.js?v=714';
+import { afloat } from './mutant-swim.js?v=714';
 import { aName, mindOf } from './mind.js';
 
 export const FOLK = {};
@@ -33,6 +37,30 @@ export function around(ctx, e, x, y, r, f) {
   for (const c of [...grid.critters ?? []]) if (c.e != null && !c.gone && c.mi && c._H && (c.z ?? 0) < 0.6 && !c.under && !c.deep) { const d = Math.hypot(c.x - x, c.y - y); if (d < r) f(c.e, d, c._H.max ?? 1); }
   return n;
 }
+// Lo que se lleva a la boca un mutante de estos: lo muerto que tenga más cerca o, si no, un cultivo.
+export function meatNear(ctx, e, crops = false) {
+  const { w, grid } = ctx, p = at(w, e), M = memo(w, e); let best = null, bd = 18;
+  for (const o of w.query('Carcass', 'Position')) { const c = w.get(o, 'Carcass'), d = dist(at(w, o), p); if (c.meat > 1 && !c.buried && !(M.noMeat === o) && d < bd && grid.passable(...tileOf(at(w, o)), false)) { bd = d; best = { body: o }; } }
+  if (best || !crops) return best; bd = 14; const [X, Y] = tileOf(p);
+  for (let y = Y - 14; y <= Y + 14; y++) for (let x = X - 14; x <= X + 14; x++) if (grid.inside(x, y) && grid.farm[y * grid.w + x] === FARM.RIPE) { const d = Math.hypot(x - X, y - Y); if (d < bd) { bd = d; best = { crop: y * grid.w + x }; } }
+  return best;
+}
+// La tarea de comerlo. K: { look, eats: lo que dice, count: qué se cuenta, crop: ídem, si también come cultivos }
+export const feeding = K => ({
+    label: K.look,
+    start(ctx, e, job) { const { w, grid } = ctx, f = meatNear(ctx, e, !!K.crop), W = grid.w; job.t = 0; job.ok = !!f; if (!f) return; Object.assign(job, f); const q = f.body != null ? at(w, f.body) : { x: f.crop % W + 0.5, y: Math.floor(f.crop / W) + 0.5 }; job.side = at(w, e).x > q.x ? 1 : -1; if (dist(at(w, e), q) > 1.7) job.ok = goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 2500 }); if (!job.ok && f.body != null) memo(w, e).noMeat = f.body; },
+    step(ctx, e, job) {
+      const { w, grid, tick, rng } = ctx, p = at(w, e), n = w.get(e, 'Needs'), W = grid.w; if (!job.ok || ++job.t > 900) return 'FAIL'; if (n.hunger >= 0.97) return 'DONE';
+      const car = job.body != null ? w.get(job.body, 'Carcass') : null, q = job.body != null ? car && at(w, job.body) : grid.farm[job.crop] === FARM.RIPE ? { x: job.crop % W + 0.5, y: Math.floor(job.crop / W) + 0.5 } : null; if (!q || car && car.meat <= 0.5) return 'DONE';
+      if (walking(ctx, e)) return 'RUNNING'; if (dist(p, q) > 2.6) return 'FAIL';
+      const u = q.x + job.side * 1.35 * size(w, e, tick) - p.x, v = q.y + 0.05 - p.y, l = Math.hypot(u, v); if (l > 0.12 && (job.fit = (job.fit ?? 0) + 1) < 50) { const k = Math.min(0.06, l) / l, X = p.x + u * k, Y = p.y + v * k; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
+      face(w, e, q.x); job.eating = true; job.label = car ? K.eats : 'Arranca el cultivo y se lo mete en la boca';
+      if (tick % 14 === 0) { if (car) { const c = Math.min(car.meat, 9); car.meat -= c; n.hunger = Math.min(1, n.hunger + c / 150); if (rng() < 0.4) burst(q.x, q.y, 'blood', rng); } else if ((job.bites = (job.bites ?? 0) + 1) >= 3) { grid.farm[job.crop] = FARM.ZONED; grid.growth[job.crop] = 0; n.hunger = Math.min(1, n.hunger + 0.09); burst(q.x, q.y, 'grass', rng); count(grid, K.crop); return 'DONE'; } count(grid, K.count); }
+      return 'RUNNING';
+    },
+    end(ctx, e, job) { memo(ctx.w, e).feedAt = ctx.tick + (job.eating ? 4 : 90); },
+  });
+
 // Qué era, dicho en una ficha.
 const KIN = { neander: ['un neandertal', 'una neandertal', 'una cría de neandertal'], dwarf: ['un enano', 'una enana', 'una cría de enano'], orc: ['un orco', 'una orca', 'una cría de orco'], elf: ['un elfo', 'una elfa', 'una cría de elfo'], alien: ['un alien', 'una alien', 'una cría de alien'] };
 export const kinWord = W => (W?.race && KIN[W.race] ? KIN[W.race][W.young ? 2 : W.fem ? 1 : 0] : W?.young ? W.fem ? 'una nena' : 'un nene' : W?.fem ? 'una mujer' : 'un hombre');

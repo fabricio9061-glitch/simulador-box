@@ -7,17 +7,17 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=713';
+import { isNeander } from '../../data/races.js?v=714';
 import { feel } from '../../world/feelings.js';
 import { gameAround, hasSpear, leftOn } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=713';
-import { loreScores } from './lore-jobs.js?v=713';
-import { storeOf } from '../../world/alien-folk.js?v=713';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=713';
-import { COST, foodOf, hearthOf, lacks, neanderTown, needy, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=713';
+import { SAME } from './alien-jobs.js?v=714';
+import { loreScores } from './lore-jobs.js?v=714';
+import { storeOf } from '../../world/alien-folk.js?v=714';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=714';
+import { COST, foodOf, hearthOf, lacks, neanderTown, needy, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=714';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -141,12 +141,12 @@ export const NEANDER_JOBS = {
         if (first && H.meat < 2 && (job.wait = (job.wait ?? 0) + 1) < 120) { job.act = null; job.label = `Le deja la carne a ${nameOf(w, first)}`; return 'RUNNING'; }
         H.meat--; job.bite = 70; return 'RUNNING';
       }
-      const on = tick < (H.until ?? 0); if (H.by === e && on) { job.act = 'speak'; job.label = `Contando ${H.tale}`; return 'RUNNING'; }
+      const on = tick < (H.until ?? 0); if (H.teller === e && on) { job.act = 'speak'; job.label = `Contando ${H.tale}`; return 'RUNNING'; }
       if (!on && !kid && night && all.length > 1 && tick - (w.get(e, 'Brain').sungAt ?? -1e9) > 500) {
-        H.by = e; H.until = tick + 220; const k = lessonAll(w, v, e, all.filter(o => o !== e), tick); H.tale = k ? `lo que sabe de ${loreOf(v)[k].name}` : v.kills?.length ? 'cómo rodearon a la presa' : headOf(w, v) === e ? 'por dónde van a ir mañana' : 'dónde vio huellas'; tryLore(ctx, e, 'FireNight'); w.get(e, 'Brain').sungAt = tick;
+        H.teller = e; H.until = tick + 220; const k = lessonAll(w, v, e, all.filter(o => o !== e), tick); H.tale = k ? `lo que sabe de ${loreOf(v)[k].name}` : v.kills?.length ? 'cómo rodearon a la presa' : headOf(w, v) === e ? 'por dónde van a ir mañana' : 'dónde vio huellas'; tryLore(ctx, e, 'FireNight'); w.get(e, 'Brain').sungAt = tick;
         const d = Math.floor(tick / TPD); if (v.sungDay !== d) { v.sungDay = d; (v.log ??= []).push({ day: d + 1, text: `De noche, alrededor del fuego, ${nameOf(w, e)} contó ${H.tale}` }); } return 'RUNNING';
       }
-      job.act = null; job.label = on && H.by != null ? `Escuchando a ${nameOf(w, H.by)}` : 'Al lado del fuego, con los suyos'; return 'RUNNING';
+      job.act = null; job.label = on && H.teller != null ? `Escuchando a ${nameOf(w, H.teller)}` : 'Al lado del fuego, con los suyos'; return 'RUNNING';
     },
     end(ctx, e, job) { job.act = null; const H = hearthOf(ctx.w, ctx.village); if (H && job.bite > 0) { H.meat = (H.meat ?? 0) + 1; job.bite = 0; } },
   },

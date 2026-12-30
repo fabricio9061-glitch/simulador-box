@@ -11,7 +11,7 @@
 //
 // Escaparse no termina la pelea: nadie sale de la isla y no gana nadie mientras quede vivo alguien de otro bando. El que huye corre hasta que lo pierden de
 // vista, se queda quieto a recuperar el aliento y, según su coraje, vuelve (rally). Cada rival decide si lo corre o si sale a buscarlo (wants).
-import { forceOf, gritOf, keen, lifeFor, skillOf } from './mettle.js?v=713';
+import { forceOf, gritOf, keen, lifeFor, skillOf } from './mettle.js?v=714';
 import { felt } from './felt.js';
 import { being } from './being.js';
 import { luckOf, times } from './luck.js';
@@ -25,24 +25,25 @@ import { burst, floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { fbm } from './noise.js';
 import { B } from './biomes.js';
-import { RAD_PAINTED } from './terrain.js?v=713';
+import { RAD_PAINTED } from './terrain.js?v=714';
 import { halfLong } from './bodies-apart.js';
-import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=713';
+import { bout, fighter, pickMove } from '../ai/fight-moves.js?v=714';
 import { attackOf, defenseOf } from './military.js';
 import { SHIELD, guardHit } from './shield.js';
-import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=713';
+import { aim, shotLands, arrowDamage, bowOdds, RANGE } from './bow.js?v=714';
 import { adopt, die, mindOfC, release } from './critter-mind.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { leaveRemains } from './remains.js';
-import { FLAME, flaming } from './dragon.js?v=713';
+import { FLAME, flaming } from './dragon.js?v=714';
 import { singe } from './sear.js';
 import { initLakes } from './lakes.js';
 import { newCritterState } from './critter-life.js';
-import { KIN, kinOf, shape } from './arena-kin.js?v=713';
-import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=713';
-import { mutate, MUTATIONS, RACE_MUTATIONS } from './mutagen.js?v=713';
-import { RACES } from '../data/races.js?v=713';
-import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=713';
+import { LAST } from '../core/slices.js?v=714';
+import { KIN, kinOf, shape } from './arena-kin.js?v=714';
+import { bitten, falls, fate, inShip, obey, weak } from './arena-god.js?v=714';
+import { mutate, MUTATIONS, RACE_MUTATIONS } from './mutagen.js?v=714';
+import { RACES } from '../data/races.js?v=714';
+import { freeAct, freeMove, setWay, longOf, free, highUp, apart, gasps, inBounds, startHead, TOUGH } from './arena-free.js?v=714';
 
 // Los bandos que puede haber. ink: el color de las letras que van encima. El número de un bando es su lugar acá, así que no cambia de color si se saca otro.
 export const SIDES = [{ name: 'Rojo', color: '#d8483c', ink: '#fff' }, { name: 'Azul', color: '#3f7fd6', ink: '#fff' }, { name: 'Amarillo', color: '#e9bf2f', ink: '#2b1d05' }, { name: 'Violeta', color: '#9a56d2', ink: '#fff' }, { name: 'Verde', color: '#1f9d63', ink: '#fff' }, { name: 'Blanco', color: '#eef0ea', ink: '#2b1d05' }];
@@ -77,7 +78,7 @@ export const PEOPLE = [
   { id: 'alienray', label: 'Alien con rayo', many: 'aliens con rayo', race: 'alien' },
 ];
 // Los que mutaron con el Mutágeno (world/mutagen.js), ya crecidos.
-export const MUTANTS = ['coloso', 'atomo', 'kraken', 'sobek', 'aracne', 'lobizon', 'camazotz', 'engendro', 'socavon'];
+export const MUTANTS = ['coloso', 'atomo', 'kraken', 'sobek', 'aracne', 'lobizon', 'camazotz', 'engendro', 'encono', 'socavon'];
 // arm: cómo se cuenta el golpe · act: el gesto · every: cada cuánto pega · wide: a cuántos alcanza · smash: el escudo casi no lo frena · bolt, load: la ballesta pega más fuerte que el arco, pero tarda en cargarse (un arquero tira de 6 a 12 flechas por minuto; un ballestero, 2 o 3)
 const ARMS = { club: { arm: 'club', act: 'club', every: 25 }, spear: { arm: 'thrust', act: 'thrust', every: 19 }, maul: { arm: 'chop', act: 'maul', every: 24, smash: true }, crossbow: { arm: 'fists', bolt: 1.9, load: 34 }, blades: { arm: 'chop', act: 'blades', every: 11 }, glaive: { arm: 'sweep', act: 'glaive', every: 21, wide: 3 } };
 const FOLK = Object.fromEntries(PEOPLE.map(p => [p.id, p]));
@@ -92,9 +93,9 @@ const FIST = 6;                                                            // un
 const HANDS = 90;                                                          // a uno con más vida que esto, la mano limpia le hace cada vez menos
 // Las ganas de correr al que huye, de 0 a 1. El que caza no puede ver correr a alguien sin salir atrás; el gorila sigue al que escapa y lo muerde de atrás, en
 // la pierna o donde lo agarra (berggorilla.org); el elefante, el toro y el jabalí cargan un trecho; los demás se conforman con que se vaya. La gente, según el arma.
-const URGE = { camazotz: 0.92, socavon: 0.95, engendro: 0.95, lobizon: 0.95, aracne: 0.9, sobek: 0.85, kraken: 0.9, bigfoot: 0.4, coloso: 0.8, atomo: 0.9, gorilla: 0.72, lion: 0.72, wolf: 0.8, dog: 0.7, bear: 0.66, polar: 0.72, jaguar: 0.68, caiman: 0.3, ratel: 0.7, elephant: 0.62, boar: 0.6, cerdoli: 0.5, cow: 0.42, moose: 0.45, human: 0.6, shark: 0.62, orca: 0.75, whale: 0.05, eagle: 0.5, seal: 0.2, goat: 0.25, sheep: 0.15, deer: 0.12, rabbit: 0, mouse: 0, chicken: 0.15 };
+const URGE = { camazotz: 0.92, socavon: 0.95, encono: 0.95, engendro: 0.95, lobizon: 0.95, aracne: 0.9, sobek: 0.85, kraken: 0.9, bigfoot: 0.4, coloso: 0.8, atomo: 0.9, gorilla: 0.72, lion: 0.72, wolf: 0.8, dog: 0.7, bear: 0.66, polar: 0.72, jaguar: 0.68, caiman: 0.3, ratel: 0.7, elephant: 0.62, boar: 0.6, cerdoli: 0.5, cow: 0.42, moose: 0.45, human: 0.6, shark: 0.62, orca: 0.75, whale: 0.05, eagle: 0.5, seal: 0.2, goat: 0.25, sheep: 0.15, deer: 0.12, rabbit: 0, mouse: 0, chicken: 0.15 };
 // Lo que lo cansa cada paso de carrera: el lobo, el perro y la gente aguantan mucho; los pesados y los que cazan de un pique, poco.
-const PUFF = { socavon: 0.0007, engendro: 0.0007, lobizon: 0.0006, aracne: 0.0007, sobek: 0.0007, bigfoot: 0.0013, coloso: 0.0006, atomo: 0.0006, wolf: 0.0006, dog: 0.0007, human: 0.0011, lion: 0.0026, jaguar: 0.0026, gorilla: 0.0016, bear: 0.0014, polar: 0.0016, elephant: 0.0016, caiman: 0.004 };
+const PUFF = { socavon: 0.0007, encono: 0.0007, engendro: 0.0007, lobizon: 0.0006, aracne: 0.0007, sobek: 0.0007, bigfoot: 0.0013, coloso: 0.0006, atomo: 0.0006, wolf: 0.0006, dog: 0.0007, human: 0.0011, lion: 0.0026, jaguar: 0.0026, gorilla: 0.0016, bear: 0.0014, polar: 0.0016, elephant: 0.0016, caiman: 0.004 };
 const AWAY = 8;                                                             // a esta distancia, en casillas, el que huye se siente a salvo y para a descansar
 const REST = 10 * 60 * 3;                                                  // 3 minutos sin que nadie toque a nadie: empate. En «Cada uno decide», el triple, porque se escapan y se buscan
 
@@ -239,9 +240,9 @@ const at = (w, f) => f.c ? f.pt ??= new Feet(f.c) : w.get(f.e, 'Position');
 const PATCH = 3;
 class Crowd {
   constructor(w, live, sides) {
-    this.w = w; this.sides = Array.from({ length: sides }, () => new Map()); this.x0 = this.y0 = Infinity; this.x1 = this.y1 = -Infinity;
+    this.w = w; this.sides = Array.from({ length: sides }, () => new Map()); this.flat = Array.from({ length: sides }, () => []); this.x0 = this.y0 = Infinity; this.x1 = this.y1 = -Infinity;
     for (const f of live) {
-      if (f.flee || inShip(w, f)) continue; const p = at(w, f), x = Math.floor(p.x / PATCH), y = Math.floor(p.y / PATCH), m = this.sides[f.side], k = y * 4096 + x, c = m.get(k); if (c) c.push(f); else m.set(k, [f]);
+      if (f.flee || inShip(w, f)) continue; const p = at(w, f), x = Math.floor(p.x / PATCH), y = Math.floor(p.y / PATCH), m = this.sides[f.side], k = y * 4096 + x, c = m.get(k); if (c) c.push(f); else m.set(k, [f]); this.flat[f.side].push(f);
       if (x < this.x0) this.x0 = x; if (x > this.x1) this.x1 = x; if (y < this.y0) this.y0 = y; if (y > this.y1) this.y1 = y;
     }
   }
@@ -254,6 +255,11 @@ class Crowd {
   // El de menor cost(f, distancia), que nunca puede ser menos que la distancia menos slack: busca en anillos, de cerca a lejos, y para cuando ya nadie puede ganarle.
   best(p, side, slack, cost, reach = Infinity) {
     const cx = Math.floor(p.x / PATCH), cy = Math.floor(p.y / PATCH), far = Math.max(cx - this.x0, this.x1 - cx, cy - this.y0, this.y1 - cy); let best = null, bd = Infinity;
+    let rivals = 0; for (let s = 0; s < this.flat.length; s++) if (s !== side) rivals += this.flat[s].length;
+    if (rivals <= 12) {                                                    // miles contra uno: se los mira derecho, sin buscar por todo el campo
+      for (let s = 0; s < this.flat.length; s++) if (s !== side) for (const f of this.flat[s]) { if (f.dead) continue; const q = at(this.w, f), r = Math.max(Math.abs(Math.floor(q.x / PATCH) - cx), Math.abs(Math.floor(q.y / PATCH) - cy)); if ((r - 1) * PATCH >= reach) continue; const d = cost(f, gap(p, q)); if (d < bd) { bd = d; best = f; } }
+      return [best, bd];
+    }
     const look = (x, y) => { for (let s = 0; s < this.sides.length; s++) if (s !== side) { const c = this.sides[s].get(y * 4096 + x); if (c) for (const f of c) { if (f.dead) continue; const d = cost(f, gap(p, at(this.w, f))); if (d < bd) { bd = d; best = f; } } } };
     for (let r = 0; r <= far && (r - 1) * PATCH < reach && (r - 1) * PATCH - slack < bd; r++) {
       if (!r) { look(cx, cy); continue; }
@@ -264,7 +270,10 @@ class Crowd {
 }
 
 // ---- un paso de la pelea ----
-export function arenaSystem(w, grid, rng, tick) {
+// En pedazos (cada yield es un lugar donde puede seguir en el cuadro que viene, ver core/slices.js): primero lo que decide cada uno, sin que nadie se mueva, y
+// después de LAST, todo junto, los movimientos.
+const MANY = 300;                                                          // desde cuántos el paso se reparte entre cuadros
+export function* arenaParts(w, grid, rng, tick) {
   grid._w = w;                                                            // en la pelea no corre el paso de las criaturas, que es el que lo anota: sin esto el dibujo no sabe a quién le pegan
   const A = grid.arena, ctx = { w, grid, rng, tick, A, T: KIT }; grid.rays = []; w.arenaNow = tick; setNow(tick, false);
   let live = [];
@@ -275,15 +284,18 @@ export function arenaSystem(w, grid, rng, tick) {
     if (!A.over && gasps(ctx, f, KIT)) continue;
     live.push(f);
   }
+  const many = live.length > MANY; if (!many) yield LAST;                  // pocos: va todo junto
   live = fate(ctx, live);                                                 // lo que les hizo quien juega (arena-god.js)
   const claims = new Map();                                                // a quién rodean, y en qué lugares
   for (const f of live) if (f.foe && !f.foe.dead && f.spot) (claims.get(f.foe) ?? claims.set(f.foe, []).get(f.foe)).push(f);
-  const foes = A.tally.map(() => []); for (const f of live) if (!f.flee) for (let s = 0; s < foes.length; s++) if (s !== f.side) foes[s].push(f);   // para cada bando, todos los demás
-  const loose = A.tally.map(() => []); if (A.own) for (const f of live) if (f.flee) for (let s = 0; s < loose.length; s++) if (s !== f.side) loose[s].push(f);   // los rivales que se están escapando
+  // Para cada bando, todos los demás; y los rivales que se están escapando (loose). Solo de los bandos que tienen a alguien: son listas de a miles.
+  const some = A.tally.map(() => false); for (const f of live) some[f.side] = true; const alone = some.filter(Boolean).length === 1;
+  const foes = A.tally.map(() => []); if (!alone) for (let s = 0; s < foes.length; s++) if (some[s] || s === BANDS.length - 1) for (const f of live) if (!f.flee && f.side !== s) foes[s].push(f);
+  const loose = A.tally.map(() => []); if (A.own) for (const f of live) if (f.flee) for (let s = 0; s < loose.length; s++) if (s !== f.side) loose[s].push(f);
   ctx.crowd = new Crowd(w, live, A.tally.length); ctx.loose = loose; ctx.worn = []; ctx.idle = Math.min(0.6, Math.max(0, tick - A.hitAt - 120) / 600);   // cuanto más hace que nadie toca a nadie, más ganas de terminar tiene cada uno
-  if (!A.over) for (const f of live) if (!f.dead) act(ctx, f, foes[f.side], claims);
+  if (many) yield; let n = 0; if (!A.over) for (const f of live) { if (!f.dead) act(ctx, f, foes[f.side], claims); if (++n % 200 === 0 && many) yield; }
   if (A.over) for (const f of live) if (f.flee) { f.wx = f.wy = 0; if (!airborne(w, f)) run(ctx, f, at(w, f)); } else rest(ctx, f);   // el que se escapaba no se para a mirar
-  settle(ctx, live);
+  yield* settle(ctx, live, many);
   for (const f of live) if (!f.dead) shape(ctx, f);
   for (const f of A.list) if (!f.dead && hpOf(w, f) <= 0) fall(ctx, f);
   if (grid.bugs?.some(b => b.gone)) { for (const b of grid.bugs) if (b.gone) release(w, b); grid.bugs = grid.bugs.filter(b => !b.gone); }
@@ -521,23 +533,52 @@ function rest(ctx, f) {                                                     // t
   const b = ctx.w.get(f.e, 'Brain'); if (!b?.job) return; b.job.shot = b.job.beam = null; const won = f.side === ctx.A.over.won && ctx.tick - ctx.A.over.at < 200; b.job.act = won && f.kind === 'gorilla' ? 'beat' : won && f.kind === 'human' && f.luck % 3 ? 'shake' : null;   // el gorila que gana se golpea el pecho
 }
 // ---- moverse ---- En campo abierto se va derecho. Nadie se encima: los que ya están pegando no se corren y los demás los rodean.
-function settle(ctx, live) {
-  const { w, grid, tick, A } = ctx, cells = new Map(), key = (x, y) => Math.floor(y) * grid.w + Math.floor(x);
-  for (const f of live) { if (f.ride) { f.vx = f.vy = f.kx = f.ky = 0; continue; } const p = at(w, f), k = key(p.x, p.y); f.px = p.x; f.py = p.y; const c = cells.get(k); if (c) c.push(f); else cells.set(k, [f]); }
+const inside = (v, n) => Math.max(0, Math.min(n - 1, Math.floor(v)));
+let pack = null;                                                           // las listas de settle: se guardan de un paso al otro para no crearlas cada vez
+function packFor(n, cells) {
+  if (!pack || pack.X.length < n) { const m = Math.max(256, n * 2); pack = { X: new Float64Array(m), Y: new Float64Array(m), A: new Float64Array(m), B: new Float64Array(m), spot: new Int32Array(m), SX: new Float64Array(m), SY: new Float64Array(m), who: [], from: pack?.from ?? new Int32Array(0) }; }
+  if (pack.from.length !== cells + 1) pack.from = new Int32Array(cells + 1);
+  return pack;
+}
+function* settle(ctx, live, many) {
+  const { w, grid, tick, A } = ctx, W = grid.w, H = grid.h, N = packFor(live.length, W * H), { X, Y, A: AX, B: BY, who, from, spot } = N; let n = 0;
+  // Todos en fila, casilla por casilla: los de un renglón de casillas quedan uno al lado del otro y se los recorre de un tirón. Apretados, cada uno mira a unos 200.
+  from.fill(0);
+  for (const f of live) { if (f.ride) { f.vx = f.vy = f.kx = f.ky = 0; continue; } const p = at(w, f); f.px = p.x; f.py = p.y; const k = inside(p.y, H) * W + inside(p.x, W); spot[n++] = k; from[k + 1]++; }
+  for (let k = 0; k < W * H; k++) from[k + 1] += from[k];
+  n = 0; for (const f of live) if (!f.ride) { const i = from[spot[n++]]++; who[i] = f; X[i] = f.px; Y[i] = f.py; AX[i] = f.a; BY[i] = f.b; }
+  for (let k = W * H; k > 0; k--) from[k] = from[k - 1]; from[0] = 0; who.length = n;
+  // Cuánto lo empujan los que tiene encima.
+  const push = (f, loose, planted) => {
+    let sx = 0, sy = 0; const r = Math.ceil(f.a + 0.85), cx = inside(f.px, W), cy = inside(f.py, H), x0 = Math.max(0, cx - r), x1 = Math.min(W - 1, cx + r), px = f.px, py = f.py, fa = f.a, fb = f.b;
+    for (let y = Math.max(0, cy - r), y1 = Math.min(H - 1, cy + r); y <= y1; y++) for (let i = from[y * W + x0], end = from[y * W + x1 + 1]; i < end; i++) {
+      const dx = px - X[i], dy = py - Y[i], rx = fa + AX[i], ry = fb + BY[i] + 0.05; if (dx >= rx || -dx >= rx || dy >= ry || -dy >= ry) continue;   // lejos: ni se pregunta quién es
+      const o = who[i]; if (o === f || ((loose || free(o)) && apart(f, o))) continue;
+      const d = Math.hypot(dx / rx, dy / ry); if (d >= 1) continue;
+      const give = o.max / (o.max + f.max) * (planted ? 0.35 : 1), up = dy || (f.luck > o.luck ? 0.01 : -0.01), l = Math.hypot(dx, up * 2) || 1;   // se abre más hacia arriba o abajo, que es donde hay lugar
+      sx += dx / l * (1 - d) * give; sy += up * 2 / l * (1 - d) * give;
+    }
+    return [sx, sy];
+  };
+  // De a muchos, la cuenta de los empujones se hace antes y en pedazos: sale de dónde estaba parado cada uno, y hasta LAST nadie se mueve. Con los que nadan o vuelan no se
+  // puede: a quién rozan depende de cómo se van moviendo los demás.
+  const early = many && !live.some(free); let at0 = -1;
+  if (early) {
+    if (N.SX.length < live.length) { N.SX = new Float64Array(live.length * 2); N.SY = new Float64Array(live.length * 2); }
+    for (let i = 0; i < live.length; i++) {
+      const f = live[i]; if (i % 200 === 199) yield; if (f.ride || airborne(w, f)) continue; const hold = f.order?.k === 'hold' && !f.flee;
+      [N.SX[i], N.SY[i]] = push(f, false, tick - (f.busy ?? -9) < 3 && (hold || !(Math.hypot(f.wx, f.wy) > 0.04)));
+    }
+  }
+  const { SX, SY } = N; if (many) yield LAST;
   for (const f of live) {
-    if (f.ride) continue;
+    at0++; if (f.ride) continue;
     const p = at(w, f), m = f.c ? null : w.get(f.e, 'Mover');
     if (m) { m.lx = p.x; m.ly = p.y; }
     if (airborne(w, f)) { f.vx = f.vy = f.kx = f.ky = 0; continue; }
     if (f.order?.k === 'hold' && !f.flee) { f.wx = f.wy = 0; f.dash = false; }
     const loose = free(f), wl = Math.hypot(f.wx, f.wy), go = wl > 0.04; let sx = 0, sy = 0; const planted = tick - (f.busy ?? -9) < 3 && !go;
-    const r = Math.ceil(f.a + 0.85), cx = Math.floor(f.px), cy = Math.floor(f.py);
-    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) for (const o of cells.get(y * grid.w + x) ?? []) {
-      if (o === f || ((loose || free(o)) && apart(f, o))) continue;
-      const dx = f.px - o.px, dy = f.py - o.py, rx = f.a + o.a, ry = f.b + o.b + 0.05, d = Math.hypot(dx / rx, dy / ry); if (d >= 1) continue;
-      const give = o.max / (o.max + f.max) * (planted ? 0.35 : 1), up = dy || (f.luck > o.luck ? 0.01 : -0.01), l = Math.hypot(dx, up * 2) || 1;   // se abre más hacia arriba o abajo, que es donde hay lugar
-      sx += dx / l * (1 - d) * give; sy += up * 2 / l * (1 - d) * give;
-    }
+    if (early) { sx = SX[at0]; sy = SY[at0]; } else { [sx, sy] = push(f, loose, planted); }
     if (loose) { freeMove(ctx, f, p, sx, sy); continue; }
     const dash = f.dash; f.dash = false; if (dash) f.tired = Math.min(1, f.tired + (PUFF[f.kind] ?? 0.0012));
     const slow = (1 - f.tired * 0.35) * (tick < f.limp ? 0.6 : 1), hurry = f.walk || (A.over && !f.flee) ? 0.45 : wl < 0.5 && !f.flee ? 0.6 : 1, v = f.run * slow * hurry * weak(f) * (f.zed ? 0.5 + 0.6 * Math.abs(Math.sin(tick * 0.12 + f.luck)) : 1); f.walk = false;
