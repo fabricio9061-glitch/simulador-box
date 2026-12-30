@@ -18,12 +18,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, storeOf } from '../../world/trade.js?v=685';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=685';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=685';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=685';
-import { seaworthy, settle } from '../../world/umiak.js?v=685';
-import { riding, fallIn } from '../../world/shark-boat.js?v=685';
+import { atWarWith, storeOf } from '../../world/trade.js?v=687';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=687';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=687';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=687';
+import { seaworthy, settle } from '../../world/umiak.js?v=687';
+import { riding, fallIn } from '../../world/shark-boat.js?v=687';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -163,6 +163,7 @@ export const ENVOY_JOBS = {
         const sh = riding(ctx, e, job, bt, q); if (sh === 'fight') return 'RUNNING'; if (sh === 'over') { fallIn(ctx, e, s, seaAt); return 'DONE'; }
         if (T.phase === 'sail' && (sh === 'home' || bt.torn)) { log(v, tick, `${nameOf(w, e)} pegó la vuelta en el mar por ${job.vsBeast ? 'un monstruo' : 'un tiburón'}, sin llegar a ${u ? factionOf(u).name : 'la otra costa'}`); const scared = job.vsShark && job.label, r = this.next(ctx, e, job, 'sailback'); if (scared) { job.was = job.label; job.label = scared; } return r; }
       }
+      if (!rows && bt.def?.back && T.phase === 'sail') { const W = job.ward, r = this.next(ctx, e, job, 'sailback'); log(v, tick, `${nameOf(w, e)} pegó la vuelta en el mar por un monstruo, sin llegar a ${u ? factionOf(u).name : 'la otra costa'}`); if (W) W.label = job.label; return r; }   // (world/ship-defense.js)
       if (bt.path.length) return 'RUNNING';
       const back = T.phase === 'sailback', land = back ? (rows ? bt.land : footOf(w, bt)) : T.sea.land;
       const off = () => {
