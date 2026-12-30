@@ -112,16 +112,17 @@ export function pierOf(grid, x, y) {
   return { dx, dy, len, dir: dx > 0 ? 'E' : dx < 0 ? 'W' : dy > 0 ? 'S' : 'N', tip: [x + dx * len, y + dy * len] };
 }
 // Amarre: una casilla de agua al costado de la punta del muelle (el barco no queda encima de la pasarela).
-// taken: amarres ya ocupados por otros barcos del mismo muelle.
+// taken: amarres ya ocupados por otros barcos del mismo muelle. Primero, uno donde los cascos no se toquen.
 export function berthAt(grid, x, y, kind = 'boat', taken = []) {
   const pr = pierOf(grid, x, y);
   if (!pr) return null;
   const { dx, dy, tip } = pr, water = BOATS[kind].water;
   const sx = dx ? 0 : 1, sy = dx ? -1 : 0;                                 // de costado: detrás (al norte) de una pasarela este-oeste, al este de una norte-sur
   const first = [x + dx, y + dy];
-  const cand = [[tip[0] + sx, tip[1] + sy], [tip[0] + dx, tip[1] + dy], [first[0] + sx, first[1] + sy], [tip[0] - sx, tip[1] - sy], [first[0] - sx, first[1] - sy]];
+  const cand = [[tip[0] + sx, tip[1] + sy], [tip[0] + dx, tip[1] + dy], [first[0] + sx, first[1] + sy], [tip[0] - sx, tip[1] - sy], [first[0] - sx, first[1] - sy],
+    ...[2, 3].flatMap(k => [[tip[0] + sx * k, tip[1] + sy * k], [tip[0] - sx * k, tip[1] - sy * k], [tip[0] + dx * k, tip[1] + dy * k]])];   // con varios barcos, un poco más allá
   const free = cand.filter(([a, b]) => isWater(grid, a, b, water) && !taken.some(t => t[0] === a && t[1] === b));
-  return free[0] ?? cand.find(([a, b]) => isWater(grid, a, b, water)) ?? null;
+  return free.find(([a, b]) => taken.every(t => Math.abs(t[1] - b) >= 1 || Math.abs(t[0] - a) >= 2.2)) ?? free[0] ?? cand.find(([a, b]) => isWater(grid, a, b, water)) ?? null;
 }
 const berthOf = (w, grid, dock, kind, self) => {
   const q = w.get(dock, 'Position');
@@ -241,7 +242,8 @@ export function boatSystem(w, grid) {
     if (!boat.path.length) { boat.moving = !!boat.trip?.pulled; seat(w, boat, p); continue; }
     const [nx, ny] = boat.path[0], tx = nx + 0.5, ty = ny + 0.5, dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), v = BOATS[boat.kind].speed * (boat.war ? 1 + 0.35 * ((boat.rowers ?? 1) - 1) : 1);   // con tres remando va más rápido
     if (dx) p.face = Math.sign(dx);
-    if (boat.hull && dodge(w, grid, b, boat, p, dx, dy, d, v)) { boat.moving = true; seat(w, boat, p); if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; } continue; }
+    const open = boat.kind !== 'whaler';                                     // el ballenero no maniobra: los demás se corren
+    if (open && dodge(w, grid, b, boat, p, dx, dy, d, v)) { boat.moving = true; seat(w, boat, p); if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; } continue; }
     if (d <= v) { p.x = tx; p.y = ty; boat.path.shift(); } else { p.x += dx / d * v; p.y += dy / d * v; }
     boat.moving = true; seat(w, boat, p);
     if (boat.crew != null && w.has(boat.crew, 'Position')) { const q = w.get(boat.crew, 'Position'); q.x = p.x; q.y = p.y - 0.15; q.face = p.face; }

@@ -16,7 +16,8 @@ console.log('pueblos', JSON.stringify(await pag.evaluate(async () => {
   const at = []; for (const r of [null, 'orc', 'dwarf']) { let best = null, bd = -1; for (const c of C) { const d = at.length ? Math.min(...at.map(q => Math.hypot(q[0] - c[0], q[1] - c[1]))) : 1; if (d > bd) { bd = d; best = c; } } if (!best) break; at.push(best); for (let i = 0; i < 9; i++) S.summon(best[0] + i % 3, best[1] + (i / 3 | 0), r ?? undefined); } S.simulate(200); return at;
 })));
 for (const f of ['pueblo-de-hielo.js', 'puerto.js']) console.log(f, JSON.stringify(await pag.evaluate(fs.readFileSync(path.join(RAIZ, 'herramientas/comercio', f), 'utf8'))));
-await pag.evaluate(() => {
+await pag.evaluate(async () => {                                              // y dos de pesca en el mismo muelle
+  const F = await import(performance.getEntriesByType('resource').map(r => r.name).find(r => r.includes('/world/fishing.js'))), v = __towns().find(t => t.port != null); if (v) for (const k of ['raft', 'boat']) F.makeBoat(__sb.world, __sb.grid, v.port, k);
   const w = __sb.world; window.V = { enc: [], quieto: [], huerf: [], visto: {}, pos: new Map() };
   window.mira = n => { for (let i = 0; i < n; i += 10) { __sb.simulate(10); const t = __sb.clock.tick, B = [...w.query('Boat', 'Position')].filter(b => !w.get(b, 'Boat').ashore).map(b => [b, w.get(b, 'Boat'), w.get(b, 'Position')]);
     for (let a = 0; a < B.length; a++) for (let c = a + 1; c < B.length; c++) if (Math.abs(B[a][2].x - B[c][2].x) < 1.4 && Math.abs(B[a][2].y - B[c][2].y) < 0.5) V.enc.push([t, B[a][0], B[a][1].kind, B[c][0], B[c][1].kind, B[a][2].x | 0, B[a][2].y | 0]);
