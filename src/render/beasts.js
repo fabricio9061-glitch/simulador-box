@@ -9,14 +9,14 @@ import { tickNow } from '../ai/mind.js';
 import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=703';
 import { isSnake } from '../data/snake-kinds.js?v=703';
 import { WOLF, W_TAIL, WOLF_MODE, wolfPal, scaled, lookOf } from './bodies.js?v=703';
-import { motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=703';
 import { beastBite, biteOf, bitePhase, fed, gore } from './zombie-acts.js?v=703';
 import { gripBy, gripOn } from '../world/clinch.js?v=703';
-import { anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=703';
 import { holdPose, posed } from './pose.js?v=703';
 import { babyScaled, chickPal } from './young.js?v=703';
 import { activity } from './rig.js?v=703';
 import { snakeCanvas } from './snake-body.js?v=703';
+import { hugs, motion, recall, bake, now, blink, clamp, origin, mirror } from './rig-kit.js?v=703';
+import { embraced, anatomyOf, beastGesture, fitBlow, pickWay, strikeClock, beastPull, takeBlow, joltPose } from './gestures.js?v=703';
 import { SPECIES } from '../data/species.js';
 import { lionMotion, lionPoses, LION_MODE } from './lion-acts.js?v=703';
 import { gorillaMotion, gorillaPoses, GORILLA_MODE } from './gorilla-acts.js?v=703';
@@ -798,6 +798,7 @@ export function beastBody(e, o) {
   }
   const Pc = s.Pc;
   const over = D0.over || D0.under || mange ? { under: () => D0.under?.(Bd, Pc), over: () => { D0.over?.(Bd, Pc); if (mange) bald(Bd, Pc, mange, s.q); } } : null;
+  hugs(hurt?.down || L?.turn ? null : embraced(L, act, o.foe));
   const img = bake(s, key, W, H, () => { paintBody(Bd, Pc, W / 2, H, over); if (gored && sp !== 'elephant') { origin(W / 2, H); gore(R, Bd.head[0], Bd.head[1], Bd.ha, anatomyOf(P).tip * 0.8, k, chunk, zu ?? 99); origin(0, 0); } if (L?.turn) mirror(); }, Pc.col.rim);
   hurting(null); return posed(s, img);
 }

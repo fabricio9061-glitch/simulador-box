@@ -58,7 +58,12 @@ export function strikeClock(brain, T, end = 9) {
 const unitOf = (P, A) => P.shH / 11 * (A.upright ? 0.6 : 1);                     // el que anda parado tiene los hombros altos sin ser por eso tan grande
 // ---- los animales ----
 // → lo que cambia de su postura, como fightMotion: { pose, reach, gape, flat, strike, tilt, trunk, ear }. held: cuánto lo sostiene; pull: cuánto tironea.
-export function beastGesture(way, P, u, foe, t, opts = {}) {
+export function beastGesture(way, P, u, foe, t, opts) {
+  const L = gestureOf(way, P, u, foe, t, opts); if (L?.reach && (way === 'grab' || way === 'clinch')) L.wrap = true; return L;   // wrap: el otro queda entre los dos brazos (embrace.js)
+}
+const WRAPS = new Set(['clinch', 'wrestle', 'cling', 'choke', 'throat', 'maul']);   // los golpes propios de cada especie en que también lo abraza
+export const embraced = (L, act, foe) => (L && foe?.id != null && (L.wrap || L.reach && !L.sized && WRAPS.has(act)) ? foe.id : null);
+function gestureOf(way, P, u, foe, t, opts = {}) {
   const A = anatomyOf(P), K = unitOf(P, A), end = opts.end ?? SPAN[way], held = opts.held ?? end * 0.6;   // K: su tamaño contra el de un lobo
   const tall = Math.max(1, foe?.tall ?? A.tall), half = foe?.half ?? 8 * K, d = foe?.d ?? A.nx + A.tip + half, edge = Math.max(d * 0.4, d - half);   // edge: dónde empieza el cuerpo del otro
   const size = tall / A.tall, wind = u < -2.5 ? ease((u + PRE) / 4) : 0, go = u < -2.5 ? 0 : u < 0 ? ease((u + 2.5) / 2.5) : u < held ? 1 : 1 - ease((u - held) / Math.max(1, end - held));
@@ -244,7 +249,7 @@ export function folkGesture(way, H, u, pre, end, gap, tall, opts = null) {
   if (way === 'tug') { const p = Math.sin(u * 0.4), a = H.arm; return { ...rest, step: p > 0 ? -1 : 0, lean: -3, crouch: 1, hx: Math.round(-0.5 - p * 0.5), far: [mix(a * 0.4, a, 0.5 + p / 2), 2.4], near: [mix(a * 0.4, a, 0.5 - p / 2), 3] }; }   // echado atrás: una mano trae la soga y la otra va a buscar más
   const A = H.arm, wind = u < -1.5 ? ease((u + pre) / Math.max(0.5, pre - 1.5)) : 0, go = u < -1.5 ? 0 : u < 0 ? ease((u + 1.5) / 1.5) : u < end * 0.5 ? 1 : 1 - ease((u - end * 0.5) / (end * 0.5));
   if (way === 'clinch') {                                                   // una mano lo tiene de la ropa; la otra se arma atrás y pega, una vez a la cara y otra a la panza
-    const at = handsAt(H, tall, 0.7), step = clamp(gap - A * 0.95, 0, H.leg * 0.8), hit = handsAt(H, tall, hash(Math.round(opts?.n ?? 0)) < 0.6 ? 0.86 : 0.5), s = Math.sin((opts?.t ?? 0) * 0.55) * 0.6, far = [Math.min(A * 1.2, gap - step + 3) - Math.max(0, s), at.y + s * 0.5], cock = [mix(-A * 0.15, -A * 0.6, wind), mix(0.5, -0.8, wind)];
+    const at = handsAt(H, tall, 0.7), step = clamp(gap - A * 0.95, 0, H.leg * 0.8), hit = handsAt(H, tall, hash(Math.round(opts?.n ?? 0)) < 0.6 ? 0.86 : 0.5), s = Math.sin((opts?.t ?? 0) * 0.55) * 0.6, far = [Math.min(A * 1.3, gap - step + 2.5) - Math.max(0, s), at.y + s * 0.5], cock = [mix(-A * 0.15, -A * 0.6, wind), mix(0.5, -0.8, wind)];
     return { ...rest, step: Math.round(step + go), lean: Math.round(0.6 - 1.4 * wind + 2 * go), crouch: Math.round(at.crouch), hx: Math.round(go - wind * 0.6), far, near: [mix(cock[0], Math.min(A * 1.2, gap - step + 1), go), mix(cock[1], hit.y, go)] };
   }
   if (way === 'caught') {                                                   // sujetado: tira para atrás con las piernas y le agarra la muñeca al otro; con la otra mano empuja o le pega. De espaldas: la ropa lo frena y él tira para adelante

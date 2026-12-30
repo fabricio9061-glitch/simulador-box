@@ -12,6 +12,7 @@ import { mindOf } from '../ai/mind.js';
 import { gripBy, gripOn } from '../world/clinch.js?v=703';
 import { pickFolk } from './gestures.js?v=703';
 import { biteOf, fed } from './zombie-acts.js?v=703';
+import { behind, flush, overlay, start } from './embrace.js?v=703';
 import { PIP } from '../world/hatching.js';
 import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=703';
 import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=703';
@@ -308,6 +309,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
   const under = e => { if (typeof e === 'object' || !w.get(e, 'Mover')?.swim || w.get(e, 'Mover').aloft) return false; const q = w.get(e, 'Position'); return grid.built[Math.floor(q.y) * grid.w + Math.floor(q.x)] === 18; };
   const row = new Map(); for (const e of list) row.set(e, decks && under(e) ? -1 : yOf(e));
   for (const e of list) if (drawPos.get(e)?.sill) { const h = w.get(e, 'Brain').sill.h; if (row.has(h)) row.set(e, Math.max(row.get(e), row.get(h) + 0.01)); }   // el que cruza la puerta (o sube la escalera del árbol) va siempre delante de la casa
+  behind(list, row, performance.now());                                       // el que abraza a otro, justo detrás de él (embrace.js)
   list.sort((a, b) => row.get(a) - row.get(b));                               // los de abajo tapan a los de arriba
   // Quién está detrás de una copa, de una mata o de una piedra: se vuelve medio transparente para que se lo vea (no lo "pisa").
   // Solo por animales y aldeanos: una mata detrás de la copa no cuenta, si no el árbol queda transparente para siempre.
@@ -324,10 +326,11 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const who = behindOre(e); e.fa = fadeTo(`o${e.ore}`, who ? 0.5 : 1, timeMs);
     if (e.fa < 1 && who !== 'flat') underOre(ctx, cam, e.ore, coldAt(grid, e.ore % grid.w, e.ore / grid.w), Math.min(1, (1 - e.fa) * 2));
   }
-  const cssW = vw, cssH = vh, moving = list.length;
+  const cssW = vw, cssH = vh, moving = list.length; let drawn = null; start();
   for (let a = 0, b = 0; a < moving || b < fixed.length;) {                    // las dos listas ya están ordenadas: se van tomando de una o de la otra
     if (((a + b) & 3) === 0) yield;
     const e = b >= fixed.length || (a < moving && row.get(list[a]) <= fixed[b].y) ? list[a++] : fixed[b++];
+    flush(drawn); drawn = e;                                                  // los brazos que rodean al que se acaba de dibujar
     if (decks && row.get(e) !== -1) { decks = false; owns(null); drawBridges(ctx, cam, grid, picked?.k === 'puente' ? picked.o : null, vw, vh); }
     if (typeof e !== 'object' && !w.has(e, 'Position')) continue;              // dejó de estar mientras se armaba el dibujo
     if (typeof e !== 'object') owns('e', e); else if (e.dead && e.e != null) owns('e', e.e); else if (e.plant) owns(COVER); else if (e.termite) owns('anthill', e.termite); else owns(e.dead || e.host || e.web || e.critter ? null : COVER);   // de quién es lo que sigue (pointed.js)
@@ -533,6 +536,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       dw = iw = im.width * scale; dh = ih = im.height * scale;
       img = outlined(im, e === selected ? PICK : INK);
     }
+    const fore = !carcass && !sunk ? img.front : null;                        // el brazo que pasa por delante del que tiene agarrado (embrace.js)
     p.face = p0.face;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
     if (damp > 0 && !air && !sunk) wetGround(ctx, pxOval, bo ? cam.x + bo.line * TILE * cam.z : cx, floor + scale * 0.6, dw * (bo ? 0.34 : 0.46), scale, damp);
@@ -583,7 +587,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       const row = Math.max(1, img.height - drop - Math.max(1, Math.round(sunk * (hd ? 1 : 0.5) * scale / sc)) - 1);
       ctx.drawImage(img, 0, 0, img.width, row, -iw / 2 - sc, -sc, img.width * sc, row * sc); fadeRows(ctx, img, row, -iw / 2 - sc, -sc, sc);
       if (isSnake(species)) { const u = Math.round(img.width * 0.8); ctx.drawImage(img, u, row, img.width - u, img.height - row, -iw / 2 - sc + u * sc, -sc + row * sc, (img.width - u) * sc, (img.height - row) * sc); }   // la serpiente nada con la cabeza afuera
-    } else ctx.drawImage(img, -iw / 2 - sc, -sc, iw + 2 * sc, ih + 2 * sc);
+    } else { const a = [-iw / 2 - sc, -sc, iw + 2 * sc, ih + 2 * sc]; ctx.drawImage(img, ...a); if (fore) overlay(ctx, e, img, fore, a, performance.now()); }
     ctx.restore();
     if (brain?.job?.beam && species === 'atomo' && !carcass && hd) {        // el aliento atómico sale de la boca, y va encima de lo que toca
       const B = beastState(e), h = B.head, a = B.ha ?? 0, m = 5.2 * shrink, X = cx + p.face * (h[0] + Math.cos(a) * m) * sc, Y = by + (h[1] + Math.sin(a) * m + 2) * sc, j = brain.job.beam, t = TILE * cam.z;
@@ -617,7 +621,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       ctx.fillStyle = '#f2c94c'; ctx.fillRect(bx - scale * 0.7, byy - scale * 0.2, scale * 1.4, scale * 1.4);
     }
   }
-  for (const f of beams) f(); if (grid?.silkShots?.length) drawSilkShots(ctx, cam, grid, timeMs, alpha);
+  flush(drawn); for (const f of beams) f(); if (grid?.silkShots?.length) drawSilkShots(ctx, cam, grid, timeMs, alpha);
   if (decks) drawBridges(ctx, cam, grid, picked?.k === 'puente' ? picked.o : null, vw, vh);
   owns(null);
 }
@@ -922,7 +926,7 @@ function blowTime(brain, species, T) {
 function otherOf(w, o, e, x, f = 1) {
   if (o != null && typeof o === 'object') o = o.e; if (o == null || typeof o !== 'number') return null;
   const c = w.get(o, 'Critter'), q = c ?? w.get(o, 'Position'); if (!q || (!c && !w.has(o, 'Species'))) return null; const half = halfX(w, c ?? o) * 32;
-  return { d: Math.abs(q.x - x) * 32 * f, half: half * f, tall: tallOf(w, o, half) * f, kin: !c && w.get(o, 'Species').id === w.get(e, 'Species')?.id };
+  return { d: Math.abs(q.x - x) * 32 * f, id: o, half: half * f, tall: tallOf(w, o, half) * f, kin: !c && w.get(o, 'Species').id === w.get(e, 'Species')?.id };
 }
 // A quién muerde el zombie (o a quién acaba de morder): a cuántos puntos del dibujo está, su medio largo y su alto.
 function preyOf(w, brain, x) {
@@ -945,7 +949,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   let hold = null, doing = act, workAt = null;                                       // workAt: en qué punto del gesto va, cuando lo marca la simulación y no el reloj
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING;
-    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall, mindOf(w, e)) : null; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall }; }   // tiró una piña (world/brawl.js)
+    const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall, mindOf(w, e)) : null; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall, half: F.half, of: way === 'grab' ? F.id : null }; }   // tiró una piña (world/brawl.js)
   else if (doing && ARMED(doing) && (FIGHTS.has(job?.type) || job?.ward)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootShip' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
@@ -961,7 +965,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   }
   const G1 = gripBy(e), G2 = G1 ? null : gripOn(e); if ((G1 || G2) && !ride && !brain?.asleep) {   // sujeta a uno con una mano, o lo tienen sujetado (world/clinch.js)
     const O = otherOf(w, G1 ? G1.who : G2.by, e, rx), q = w.get(G1 ? G1.who : G2.by, 'Critter') ?? w.get(G1 ? G1.who : G2.by, 'Position'), u = sw != null && tk >= sw && tk - sw < SWING ? tk - sw - SWING / 2 : 99;
-    if (O && q) { p.dir = 'side'; if (G1 && !next && Math.abs(q.x - rx) > 0.05) p.face = q.x > rx ? 1 : -1; doing = null; hold = { way: G1 ? 'clinch' : 'caught', back: G2?.back, u, pre: SWING / 2, end: SWING / 2, gap: O.d - O.half, tall: O.tall, t: tk, n: sw ?? 0, front: (q.x - rx) * (p.face ?? 1) >= 0 ? 1 : -1 }; }
+    if (O && q) { p.dir = 'side'; if (G1 && !next && Math.abs(q.x - rx) > 0.05) p.face = q.x > rx ? 1 : -1; doing = null; hold = { way: G1 ? 'clinch' : 'caught', back: G2?.back, u, pre: SWING / 2, end: SWING / 2, gap: O.d - O.half, tall: O.tall, half: O.half, of: G1 ? G1.who : null, t: tk, n: sw ?? 0, front: (q.x - rx) * (p.face ?? 1) >= 0 ? 1 : -1 }; }
   }
   const spear = !job?.lance && (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && lancer(w, e)));
   const hurt = mover?.aloft || ride || brain?.asleep ? null : hurtOn(w, e, p.face, tk);   // le acaban de pegar

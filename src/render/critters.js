@@ -321,7 +321,7 @@ function feverish(c, timeMs) {
 const BODILY = new Set(['camazotz', 'jaguar', 'polar', 'dragon']), TOPS = new Set(['shark', 'whale', 'orca']);
 const hung = c => (c.k === 'camazotz' ? (c.z ?? 0) > 0.3 ? 'air' : c.s === 'hang' ? 'hang' : 'hop' : c.k === 'sloth' && (c.z ?? 0) > 0.25 ? 'hang' : ['bat', 'swallow', 'owl', 'eagle', 'vulture', 'parrot', 'toucan', 'heron'].includes(c.k) ? (c.z ?? 0) > 0.5 ? 'air' : c.k === 'heron' ? 'flush' : 'hop' : null);   // colgado de la rama, volando, o ave parada
 const bodyLen = c => (TOPS.has(c.k) ? 2.6 : c.k === 'caiman' ? 1.6 : (BULK[c.k]?.[0] ?? 12) < 11 ? 0.7 : 1);
-function foeOfC(c, f) { const w = GRID?._w, id = c.spo?.who ?? c.ire?.foe; if (!w || typeof id !== 'number') return null; const F = preyOfC({ x: c.x, z: c.z, mad: { foe: id } }); if (!F) return null; const half = F.half * 32; return { d: F.d * f, half: F.half * f, tall: tallOf(w, id, half) * f / 32, kin: w.get(id, 'Critter')?.k === c.k }; }   // el otro, en puntos de su dibujo
+function foeOfC(c, f) { const w = GRID?._w, id = c.spo?.who ?? c.ire?.foe; if (!w || typeof id !== 'number') return null; const F = preyOfC({ x: c.x, z: c.z, mad: { foe: id } }); if (!F) return null; const half = F.half * 32; return { d: F.d * f, half: F.half * f, tall: tallOf(w, id, half) * f / 32, kin: w.get(id, 'Critter')?.k === c.k, id }; }   // el otro, en puntos de su dibujo
 function preyOfC(c) { const w = GRID?._w, id = c.mad?.foe ?? c.mad?.last; if (!w || id == null) return null; const o = w.get(id, 'Critter'), q = o ?? w.get(id, 'Position'); return q ? { d: Math.abs(q.x - c.x), half: halfX(w, o ?? id), up: (c.z ?? 0) - (o ? o.z ?? 0 : 0) } : null; }
 // A cuántos puntos de su dibujo le queda el otro, y cuánto más abajo está (gestures.js). f: de casillas a puntos.
 const gapOfC = (c, F, f) => (F ? Math.max(0, F.d - F.half - halfX(GRID._w, c) * 0.8) * f : null);
@@ -364,7 +364,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       const kin = kidsOf(grid, c).filter(b => !b.gone && arriving(b, now)), keep = { ...sear };
       if (kin.length) { drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, kin, k, false, true); Object.assign(sear, keep); owns('critter', c); }
     }
-    S = SB * (SIZE[c.k] ?? 1); RIG.size = S * 32 / t; RIG.foe = null; RIG.blow = null; const hurt = RIG.hurt = far || c.dozing || !GRID?._w ? null : hurtOn(GRID._w, c, c.face, now); if (!far && LIMBED.has(c.k) && !c.mad?.z && (c.spo || c.wrath)) { RIG.foe = foeOfC(c, t / S); RIG.blow = blowOfC(c, now); }   // cada especie a su tamaño de verdad, al lado de las otras
+    S = SB * (SIZE[c.k] ?? 1); sear.e = c.e ?? null; RIG.size = S * 32 / t; RIG.foe = null; RIG.blow = null; const hurt = RIG.hurt = far || c.dozing || !GRID?._w ? null : hurtOn(GRID._w, c, c.face, now); if (!far && LIMBED.has(c.k) && !c.mad?.z && (c.spo || c.wrath)) { RIG.foe = foeOfC(c, t / S); RIG.blow = blowOfC(c, now); }   // cada especie a su tamaño de verdad, al lado de las otras
     if (c.aloft) c.rx = null;                                             // en el aire va pegado a la mano, sin suavizar
     if ((c.k === 'crab' && (c.s === 'hole' || c.s === 'hib')) || (c.k === 'scorpion' && tucked(c))) { c.rx = null; continue; }
     if (c.k === 'mole' && inEarth(c)) { owns('critter', c, true); tunnelled(ctx, c, cam, t, S, timeMs, vw, vh); c.rx = null; continue; }   // bajo tierra: solo se ve levantarse el suelo
@@ -537,7 +537,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     if (blow != null) strikeWash(ctx, x + face * (BULK[c.k]?.[0] ?? 10) * 0.75 * S, line, face, Math.max(1, S), blow, ((c.ph ?? 0) * 31 + Math.floor(c.hitAt ?? 0)) % 97, c.k === 'polar' ? 1.3 : c.k === 'jaguar' ? 1 : 0.7);
   }
   owns(null); if (dim) ctx.globalAlpha = 1;
-  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = sear.sink = 0; sear.fit = null;
+  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = sear.sink = 0; sear.fit = sear.e = null;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
   setAct(null);
 }

@@ -6,10 +6,10 @@ import { deadDef } from './beasts.js?v=703';
 import { lookOf } from './bodies.js?v=703';
 import { isPup } from '../world/seals.js';
 import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=703';
-import { fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=703';
 import { foePoints, nowTick } from './jaguar-acts.js?v=703';
 import { flesh, limb, voval } from './flesh.js?v=703';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=703';
+import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=703';
+import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=703';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
@@ -45,6 +45,7 @@ export function polarBody(c, s, t, o) {
   B.shut = !!hurt?.shut || mode === 'sleep' || blink(s, t, 2, 6);
   if (hurt?.r > 0.4 || STANDS_UP.has(mode)) s.tallU = t + 0.8;
   const W = L ? 76 : 58, H = mode === 'rear' || (s.tallU ?? 0) > t ? 48 : 34, ox = L ? 34 : 27, oy = H - 2;
+  hugs(hurt?.down || o?.wet ? null : embraced(L, act, o?.foe));
   const img = bake(s, bodyKey(B) + (B.shut ? 1 : 0) + mode, W, H, () => paintBody(B, P, ox, oy, {}), P.col.rim);
   return { img, ax: ox, ay: oy };
 }

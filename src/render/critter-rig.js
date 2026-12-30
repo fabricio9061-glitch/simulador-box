@@ -44,6 +44,7 @@ import { krakenBody } from './kraken-body.js?v=703';
 import { dragonBody } from './dragon-body.js?v=703';
 import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=703';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=703';
+import { overlay } from './embrace.js?v=703';
 
 const DRAW = { camazotz: camazotzBody, dragon: dragonBody, octopus: octopusBody, kraken: krakenBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
   swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, hedgehog: hedgehogBody, chameleon: chameleonBody, lizard: lizardBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
@@ -103,7 +104,7 @@ export function putSunk(ctx, r, x, y, S, face, cut) {
 // sear.sink: cuántos píxeles de pantalla está hundido (wade.js): de la superficie para abajo se lo ve apagado.
 // sear.fit: el ataque del Mutágeno (writhe.js): { W, h }, se da vuelta sobre el lomo y patalea.
 // sear.sick: con la peste (0 a 1): baja la cabeza (droop) y tiembla (shake), critters.js.
-export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0, fit: null };
+export const sear = { k: 0, seed: 0, mark: null, who: null, wet: 0, droop: 0, shake: 0, sink: 0, fit: null, e: null };   // e: el número del que se está dibujando
 export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
   if (sear.sink && !cut) { cut = r.img.height - r.ay - 1 + Math.round(sear.sink / S * (r.k ?? 1)); if (cut > 0) { tilt = 0; putSunk(ctx, r, x, y, S, face, cut); } else cut = 0; }
   S /= r.k ?? 1; if (sear.shake) x += sear.shake * S; if (sear.droop && !cut) tilt += sear.droop;
@@ -114,10 +115,11 @@ export function putRig(ctx, r, x, y, S, face = 1, cut = 0, tilt = 0) {
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (face < 0) ctx.scale(-1, 1); applyWrithe(ctx, sear.fit, paintedH(sear.who, r.img, r.ay + 1) * S, S * (r.k ?? 1));
     ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh); ctx.restore(); return;
   }
-  if (face >= 0 && !tilt) { ctx.drawImage(img, 0, 0, w, h, Math.round(x - (r.ax + 1) * S), top, dw, dh); return; }
+  const who = sear.e, F = cut || who == null ? null : r.img.front;                      // tiene a uno abrazado: el brazo de este lado va después del otro (embrace.js)
+  if (face >= 0 && !tilt) { const a = [Math.round(x - (r.ax + 1) * S), top, dw, dh]; ctx.drawImage(img, 0, 0, w, h, ...a); if (F) overlay(ctx, who, img, F, a, performance.now()); return; }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y));
   if (face < 0) ctx.scale(-1, 1);
   if (tilt) ctx.rotate(tilt);
-  ctx.drawImage(img, 0, 0, w, h, Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh);
+  const a = [Math.round(-(r.ax + 1) * S), Math.round(-(r.ay + 1) * S), dw, dh]; ctx.drawImage(img, 0, 0, w, h, ...a); if (F) overlay(ctx, who, img, F, a, performance.now());
   ctx.restore();
 }
