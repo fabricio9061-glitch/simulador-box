@@ -1,5 +1,5 @@
 // El hilo aparte del agua: recibe el mapa cuando cambia y arma cada cuadro de olas entero (water-motion.js), sin frenar al dibujo.
-import { setWater, begin, advance } from './water-motion.js?v=682';
+import { setWater, begin, advance } from './water-motion.js?v=683';
 self.onmessage = ({ data }) => {
   if (data.water) { setWater(data.water); return; }
   const job = begin(data.job, data.buf); while (!advance(job));

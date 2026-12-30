@@ -21,8 +21,9 @@ const BOTH = new Set(['wrestle', 'clinch', 'crunch']);
 const PRE = 9, POST = { grip: 9, wrestle: 9, crash: 7 }, post = m => POST[m] ?? 6;
 export const menaceOf = sp => MENACE[sp] ?? 'square';
 
+// 'kick' es el gesto general de patear (gestures.js): la vaca tira la coz.
 // Con qué pega cuando nadie se lo anotó: el que se da vuelta y se defiende, y los del simulador de peleas. n: distinto en cada golpe.
-const WAYS = { wolf: ['nip', 'nip', 'grip'], bear: ['maul', 'maul', 'gnaw'], elephant: ['gore', 'ram', 'gore'], cow: ['hook', 'ram', 'hook'], sheep: ['ram'], goat: ['crash', 'ram', 'hook'], deer: ['hook', 'ram', 'hook'], moose: ['stomp', 'hook', 'stomp'], boar: ['slash', 'slash', 'nip'], pig: ['nip', 'slash', 'nip'], cerdoli: ['slash', 'nip', 'slash'] };
+const WAYS = { wolf: ['nip', 'nip', 'grip'], bear: ['maul', 'maul', 'gnaw'], elephant: ['gore', 'ram', 'gore'], cow: ['hook', 'ram', 'kick'], sheep: ['ram'], goat: ['crash', 'ram', 'hook'], deer: ['hook', 'ram', 'hook'], moose: ['stomp', 'hook', 'stomp'], boar: ['slash', 'slash', 'nip'], pig: ['nip', 'slash', 'nip'], cerdoli: ['slash', 'nip', 'slash'] };
 export function wayOf(sp, sex, n) {
   if (sp === 'deer' && sex !== 'M') return 'stomp';                       // sin astas, a manotazos
   if (sp === 'moose' && sex !== 'M') return 'stomp';
