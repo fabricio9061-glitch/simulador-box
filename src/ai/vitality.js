@@ -37,6 +37,7 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
+import { toxThought } from '../world/mutagen-sick.js?v=670';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -54,6 +55,8 @@ export const ILLS = {
   infeccion: { name: 'infección', sp: null, r: 0, touch: 0, wild: 0, grow: 0.22, heal: 0.26, dmg: 0.35, imm: 6, hunger: 1.15 },
   // La peste la manda quien juega (world/plague.js): de ahí sale cómo se contagia, cómo sigue y cuánto daño hace.
   peste: { name: 'peste', sp: null, r: 0, touch: 0, wild: 0, grow: 0, heal: 0, dmg: 0, imm: 9999, hunger: 1.1 },
+  // La del Mutágeno en los que no pueden mutar, igual: world/mutagen-sick.js.
+  mutageno: { name: 'Mutágeno', sp: null, r: 0, touch: 0, wild: 0, grow: 0, heal: 0, dmg: 0, imm: 0, weak: true, hunger: 1 },
   // Radiación: no se contagia ni sale sola. La agarra el que juntó mucha dosis en la tierra que dejó la bomba gigante (radiation.js):
   //   vómitos, debilidad y se cae el pelo. Lejos de ahí se cura despacio; si se queda, no.
   radiacion: { name: 'radiación', sp: null, r: 0, touch: 0, wild: 0, grow: 0.02, heal: 0.2, dmg: 0.4, imm: 0, weak: true, hunger: 1.1 },
@@ -82,7 +85,7 @@ export const ILLS = {
 // El jaguar también se agarra la sarna (como los felinos de verdad, aunque menos que el zorro).
 ILLS.sarna.sp.push('jaguar', 'seal'); ILLS.sarna.sev.jaguar = 0.8; ILLS.sarna.sev.seal = 0.7;
 // Lo que no deja una pata lastimada (lo demás —mordidas, cornadas, garras, lanzas— sí).
-const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'zombie', 'radiación', 'explosión']);
+const NO_WOUND = new Set(['hambre', 'sed', 'serpiente', 'culebra', 'víbora cornuda', 'cobra', 'boa', 'escorpión', 'fuego', 'vejez', 'picaduras', 'frío', 'agotamiento', 'tos y fiebre', 'sarna', 'mixomatosis', 'infección', 'peste', 'zombie', 'mutágeno', 'radiación', 'explosión']);
 const LEGS = ['trasera lejana', 'trasera', 'delantera lejana', 'delantera'];
 // La parte lastimada, en palabras: la pata (los de cuatro patas), el ala (las aves y los murciélagos) o una aleta.
 const limbOf = j => j.limb === 'ala' ? `el ala ${j.leg % 2 ? 'derecha' : 'izquierda'}` : j.limb === 'aleta' ? 'una aleta' : `la pata ${LEGS[j.leg]}`;
@@ -215,7 +218,7 @@ function bodyStep(w, e, v, s, tick) {
   }
   // ---- enfermedad: empeora o se cura ----
   let dmg = 0;
-  if (v.ill?.k === 'peste') { /* plague.js */ } else if (v.ill) {
+  if (v.ill?.k === 'peste' || v.ill?.k === 'mutageno') { /* plague.js y mutagen-sick.js */ } else if (v.ill) {
     const d = ILLS[v.ill.k];
     const cond = clamp((s.cond - 0.25) / 0.6, 0, 1) * (1 - 0.6 * v.chronic) * (1 - 0.4 * senescence(w, e));   // bien comido y tranquilo se defiende mejor
     const k = d.sev?.[s.id] ?? 1;
@@ -374,7 +377,7 @@ export function vitalScoresC(c, S) {
   if (hurt > 0.3) { if (S.Play) S.Play = 0; if (S.Rest != null) S.Rest += 0.25 * hurt; if (S.Explore) S.Explore *= 0.5; }
   if (stress > 0.5) { if (S.Play) S.Play = 0; if (S.Explore) S.Explore *= 0.3; }
   if (old > 0.4) { if (S.Play) S.Play = 0; if (S.Rest != null) S.Rest += 0.15 * old; }
-  if (v?.ill?.k === 'peste') sickScoresC(c, S);
+  if (v?.ill?.k === 'peste' || v?.ill?.k === 'mutageno') sickScoresC(c, S);
 }
 
 // La madre estresada (o enferma) tiene crías más nerviosas: el carácter de la cría se corre hacia lo miedoso.
@@ -422,6 +425,7 @@ export function vitalThought(w, e, tick, fem) {
   const a = (m, f) => fem ? f : m;
   if (v?.ill && v.ill.sev > 0.2) {
     const k = v.ill.k;
+    if (k === 'mutageno') return toxThought(w.get(e, 'Brain') ?? w.get(e, 'Critter'), tick, false);
     if (job === 'Convalesce') return k === 'sarna' ? `Me pica todo y se me cae el pelo. Me aparto a un lugar tranquilo a rascarme.`
       : k === 'mixo' ? 'Tengo los ojos hinchados, casi no veo. Me quedo quieto en un rincón.'
       : k === 'infeccion' ? 'La herida se me infectó: tengo fiebre. Me echo lejos de los demás.'
@@ -454,7 +458,7 @@ export function vitalText(w, e, tick) {
   const v = w.get(e, 'Vital'), old = senescence(w, e), fem = femE(w, e), out = [];
   const a = (m, f) => fem ? f : m;
   if (v?.injury) out.push(`${v.injury.limb ? `Tiene ${limbOf(v.injury)} lastimada` : `${a('Rengo', 'Renga')} de ${limbOf(v.injury)}`} (${Math.round(v.injury.sev * 100)}%)${v.injury.by ? `: ${a('lo', 'la')} lastimó ${byWho(v.injury.by)}` : ''}. ${v.injury.limb === 'ala' ? 'Vuela' : v.injury.limb === 'aleta' ? 'Nada' : 'Camina'} más lento y se cura de a poco si come bien.`);
-  if (v?.ill && v.ill.k !== 'peste') {                                     // la peste tiene su propia sección (world/sick-ways.js)
+  if (v?.ill && v.ill.k !== 'peste' && v.ill.k !== 'mutageno') {                                     // la peste tiene su propia sección (world/sick-ways.js)
     const d = ILLS[v.ill.k], days = Math.max(0, Math.floor((tick - v.ill.at) / TICKS_PER_DAY));
     out.push(`${a('Enfermo', 'Enferma')} de ${d.name} (${Math.round(v.ill.sev * 100)}%) hace ${days === 0 ? 'menos de un día' : days === 1 ? '1 día' : `${days} días`}${d.itch ? ': le pica, se rasca y se le cae el pelo' : d.blind ? ': los ojos hinchados, ve poco' : d.weak ? ': se le aflojan el cuello y las alas, casi no se mueve' : d.skin ? ': tiene la piel lastimada' : d.fever ? ': tiene fiebre y la piel amarilla' : d.cough ? ': tose, tiene fiebre' : ''}. Come poco, se aparta de los suyos y descansa.`);
   }

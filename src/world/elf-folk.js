@@ -167,7 +167,7 @@ function ownTrees(w, grid, v, tick, people) {
 }
 
 // ---- a quién hay que curar ----
-export const hurtOf = (w, o) => { const h = w.get(o, 'Health'), s = w.get(o, 'Sick'); return Math.max(1 - h.hp / h.max, s && s.kind !== 'zombie' && s.kind !== 'peste' && !(s.treatedUntil > 0 && s.severity < 0.3) ? 0.2 + s.severity * 0.6 : 0, h.venom > 0 ? 0.6 : 0); };
+export const hurtOf = (w, o) => { const h = w.get(o, 'Health'), s = w.get(o, 'Sick'); return Math.max(1 - h.hp / h.max, s && s.kind !== 'zombie' && s.kind !== 'peste' && s.kind !== 'mutageno' && !(s.treatedUntil > 0 && s.severity < 0.3) ? 0.2 + s.severity * 0.6 : 0, h.venom > 0 ? 0.6 : 0); };
 export function someoneHurt(w, v, tick) {
   let best = null, bs = 0;
   for (const o of w.query('Species', 'Health', 'Position', 'Brain')) {

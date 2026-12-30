@@ -30,6 +30,7 @@ import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
 import { luckOf, noCure } from './luck.js';
 import { wound } from './bite-wound.js';
+import { dropTox } from './mutagen-sick.js?v=670';
 
 // Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
 const DRAKE = { air: ['home', 0.11] }, wayOf = k => k === 'dragon' ? DRAKE : GO[k];
@@ -71,6 +72,7 @@ const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs',
 const busy = (w, e, b) => b.canoe != null || b.over || b.nb || b.job?.aboard || w.get(e, 'Mover')?.aloft || w.get(e, 'Mover')?.washed;
 export function turn(w, grid, x, tick) {
   const b = holder(w, x), k = keyOf(x);
+  if (b.tox && !(isE(x) && busy(w, x, b))) dropTox(w, x, b);                // el veneno del Mutágeno ya no le hace nada
   const M = { at: tick, until: NEVER, style: 'zombie', z: 1, rise: tick + DOWN, n: 0, hits: 0, foe: null, last: null, next: tick + DOWN + 20, chase: 0, over: null };
   if (isE(x)) {
     if (busy(w, x, b)) return false;

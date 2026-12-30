@@ -1,15 +1,16 @@
 // La Divinidad en el simulador de peleas: los poderes que van sobre un ser vivo (o un muerto). Los del clima, las bombas y el terreno son los de siempre (main.js: arenaStep).
 // En la pelea no corren los sistemas del mundo, así que acá está lo que cada poder hace mientras pelean. Todos valen antes de empezar, en el medio y cuando ya terminó:
 // · Revivir: el que cayó vuelve a pelear por su bando. · Zombie: en unos segundos se convierte, y desde ahí es de un bando más, los Zombies, que va contra todos y contagia al morder.
-// · Inmunidad: no se puede contagiar. · Mutágeno: el gorila, la lagartija y el pulpo mutan en el lugar y siguen peleando. · Antídoto: el zombie vuelve a su bando y el mutante a como era.
+// · Inmunidad: no se puede contagiar. · Mutágeno: el que puede mutar lo hace en el lugar y sigue peleando; a los demás los enferma: caen, se retuercen, y pelean débiles. · Antídoto: el zombie vuelve a su bando y el mutante a como era.
 // · Peste: lo debilita, lo va gastando y se contagia al que tenga cerca, sea del bando que sea; algunos se curan.
 // · Susurro: una orden para uno solo. Siempre obedece (regla del dueño). ORDERS.
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
 import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=670';
-import { mutate, revert, morphTick } from './mutagen.js?v=670';
+import { revert, morphTick } from './mutagen.js?v=670';
 import { change } from './kraken.js?v=670';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=670';
 import { sicken, plagued } from './plague.js?v=670';
 import { deadAt, revive } from './revive.js?v=670';
 import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=670';
@@ -39,7 +40,7 @@ function rise(ctx, f) {
   const { w, grid, tick, A, T } = ctx, b = holder(w, f);
   if (f.c) f.c.vh = Math.max(0.05, f.c.vh ?? 0); else { const h = w.get(f.e, 'Health'); h.hp = Math.max(1, h.hp); }
   if (b.morph || !turn(w, grid, keyFor(f), tick)) return false;
-  clear(f); f.was ??= f.side; f.side = ZOMBIES; f.zed = true; f.ill = null; f.dose = 0; f.tired = 0; f.stun = b.mad.rise = tick + 34; if (f.c) f.c.mad.o = null; work(w, f); T.fit(w, grid, f); A.tally[ZOMBIES].all++;
+  clear(f); f.was ??= f.side; f.side = ZOMBIES; f.zed = true; f.ill = f.tox = null; f.dose = 0; f.tired = 0; f.stun = b.mad.rise = tick + 34; if (f.c) f.c.mad.o = null; work(w, f); T.fit(w, grid, f); A.tally[ZOMBIES].all++;
   return true;
 }
 export function immune(w, grid, f, tick) { return immunize(w, grid, target(f), tick); }
@@ -47,18 +48,21 @@ export function immune(w, grid, f, tick) { return immunize(w, grid, target(f), t
 // ---- mutágeno y antídoto ----
 export function morph(w, grid, f, tick) {
   if (f.zed) return 'zombie';
-  const small = !!f.c, r = mutate(w, grid, target(f), tick); if (r !== 'ok') return r;
+  const small = !!f.c, r = mutagen(w, grid, target(f), tick);
+  if (r === 'enferma') { clear(f); f.tox = { at: tick, next: tick + 150, bad: ((f.luck * 5 + tick) % 89) / 89 < lethalNow(w, keyFor(f)) }; holder(w, f).tox.fit = f.stun = tick + 70; work(w, f); }
+  if (r !== 'ok') return r;
   if (small && !f.c.kr) { f.c = f.pt = null; f.how = null; }
   clear(f); f.morph = true; f.stun = 0; return r;
 }
 export function antidote(w, grid, f, tick, A, T) {
-  const b = holder(w, f), was = f.zed, z = cureZ(w, grid, null, target(f), tick), m = f.c && !f.c.kr ? 'nada' : revert(w, grid, target(f), tick);
+  const b = holder(w, f), was = f.zed, t = cureTox(w, grid, target(f)), z = cureZ(w, grid, null, target(f), tick), m = f.c && !f.c.kr ? 'nada' : revert(w, grid, target(f), tick);
   if (was && z) {
     clear(f); f.zed = false; if (f.side === ZOMBIES) A.tally[ZOMBIES].all--; f.side = f.was; f.was = undefined; if (f.c) f.c.mad = undefined; f.stun = 0; work(w, f); T.fit(w, grid, f);
   }
   if (m === 'vuelve') { clear(f); f.morph = true; }
-  if (z || m === 'vuelve') { const p = T.at(w, f); for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y + 0.2 - (f.c?.z ?? 0) - n * 0.1, 'antidote'); }
-  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : m;
+  if (t) { f.tox = null; f.stun = Math.min(f.stun, tick); }
+  if (t || z || m === 'vuelve') { const p = T.at(w, f); for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y + 0.2 - (f.c?.z ?? 0) - n * 0.1, 'antidote'); }
+  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : t ? 't' : m;
 }
 // Creciendo o achicándose. true: este paso fue de eso.
 function changing(ctx, f) {
@@ -92,7 +96,16 @@ function fever(ctx, f, live) {                                             // ca
   for (const o of live) if (o !== f && !o.dead && !o.zed && !o.ill && !o.bug && Math.abs(T.at(w, o).x - p.x) < 1.6 && Math.abs(T.at(w, o).y - p.y) < 1.4 && rng() < 0.05 + I.sev * 0.05) giveIll(w, grid, o, tick);
   if (I.bad || (f.hp ?? f.max) > f.max * 0.3) return T.hurt(ctx, f, f.max * 0.016 * I.sev, null, 'peste'); return false;
 }
-export const weak = f => (f.ill ? 1 - f.ill.sev * 0.45 : 1);               // cuánto le queda de fuerza y de piernas
+// El Mutágeno en el que no puede mutar, a las apuradas: un ataque cada tanto, y se va gastando. El fuerte se repone y le queda la marca; al débil lo mata.
+function writhing(ctx, f) {
+  const { w, tick, T } = ctx, b = holder(w, f), X = b.tox, I = f.tox, u = tick - I.at; if (!X) { f.tox = null; return false; }
+  X.sev = I.bad ? Math.min(1, 0.35 + u / 1200) : u < 500 ? 0.35 + u / 1400 : X.sev - 0.025; const v = f.c ? f.c.vt : w.get(f.e, 'Vital'), s = f.c ? null : w.get(f.e, 'Sick');
+  if (X.sev <= 0.05) { dropTox(w, keyFor(f), b); b.stain = 1; f.tox = null; return false; }
+  if (v?.ill?.k === 'mutageno') v.ill.sev = X.sev; if (s?.kind === 'mutageno') s.severity = X.sev;
+  if (tick >= I.next && X.sev > 0.25) { X.fit = f.stun = tick + 45; I.next = tick + 160 + f.luck % 60; f.land = -1; f.grip = null; }
+  if (I.bad || (f.hp ?? f.max) > f.max * 0.35) return T.hurt(ctx, f, f.max * 0.017 * X.sev, null, 'mutágeno'); return false;
+}
+export const weak = f => (f.ill ? 1 - f.ill.sev * 0.45 : 1) * (f.tox ? 0.6 : 1);               // cuánto le queda de fuerza y de piernas
 
 // ---- revivir ---- d: lo que devolvió deadAt. Devuelve el que volvió a pelear, o por qué no.
 export const bodyOf = (A, d) => A.list.find(f => f.dead && (d.c ? f.c === d.c : f.body === d.e || !f.c && f.e === d.e)) ?? null;
@@ -100,7 +113,7 @@ export { deadAt };
 export function back(w, grid, A, d, tick, T) {
   const f = bodyOf(A, d); if (!f || !d.soul) return null;
   const o = revive(w, grid, null, d, tick); if (!o) return null;
-  clear(f); f.dead = false; f.stun = 0; f.dose = 0; f.by = null; f.ill = null; f.morph = false; f.tired = 0.3; f.body = null; f.run0 = 0;
+  clear(f); f.dead = false; f.stun = 0; f.dose = 0; f.by = null; f.ill = f.tox = null; f.morph = false; f.tired = 0.3; f.body = null; f.run0 = 0;
   if (f.zed) { f.zed = false; A.tally[ZOMBIES].all--; f.side = f.was; f.was = undefined; }
   if (o.c) { f.c = o.c; f.e = o.c.e; f.pt = null; o.c.vh = Math.max(o.c.vh, 0.6); } else { f.e = o.e; const h = w.get(o.e, 'Health'); h.hp = Math.max(h.hp, h.max * 0.6); f.kind = f.arm || w.has(o.e, 'Person') ? 'human' : w.get(o.e, 'Species').id; if (f.kind !== 'human') f.unit = f.kind; }
   if (w.has(f.e, 'Bow') && w.get(f.e, 'Bow').arrows < 6) w.get(f.e, 'Bow').arrows = 12;
@@ -139,6 +152,7 @@ export function fate(ctx, live) {
     if (b.zv && !f.zed && tick >= b.zv.end) rise(ctx, f);
     if (f.zed) b.mad.foe = f.foe && !f.foe.dead ? f.foe.e : null;
     if (f.ill && (tick + f.luck) % 20 === 0 && fever(ctx, f, live)) lost = true;
+    if (f.tox && !f.dead && (tick + f.luck) % 20 === 10 && writhing(ctx, f)) lost = true;
   }
   return lost ? live.filter(f => !f.dead) : live;
 }

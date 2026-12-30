@@ -50,7 +50,7 @@ export const keyOf = x => (isE(x) ? x : x.e);
 export const halfX = (w, x) => (isE(x) ? halfOf(w, x) : REACH[x.k] != null ? REACH[x.k] * (x.sz ?? 1) : isBug(x) ? 0.05 : halfOf(w, x));
 const tile = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const wet = (grid, x, y) => wetAt(grid, tile(grid, x, y));
-const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.wet && c.k === 'maggot' || (TUCKED.has(c.s) || c.k === 'fly' && c.s === 'float') && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
+export const hidden = c => c.nb || c.lab || c.egg || c.deep || c.inMouth || c.net != null || c.wet && c.k === 'maggot' || (TUCKED.has(c.s) || c.k === 'fly' && c.s === 'float') && !(c.k === 'orca' || c.k === 'eagle' || c.k === 'vulture' || c.k === 'jaguar') || c.k === 'bat' && c.s === 'roost';
 // ¿Puede volverse loco? Los que tienen con qué moverse; ni los chicos de la gente ni las crías que van con la madre.
 export const canRage = (w, o) => (o.e != null ? !(w.has(o.e, 'Person') && lifeStage(w, o.e) === 'young') : !!GO[o.c.k] && o.c.k !== 'krill' && !o.c.young);
 

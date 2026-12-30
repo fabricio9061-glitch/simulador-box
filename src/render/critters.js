@@ -2,6 +2,7 @@
 // del arte (16 píxeles por casilla). De cerca se ven enteros; de media distancia, los patos son puntitos sobre el lago.
 // layer 'ground': lo que está en el agua o en la orilla (antes que árboles y animales, que lo tapan).
 // layer 'air': lo que vuela o está posado en lo alto (patos en vuelo, búhos, murciélagos), encima de todo.
+import { fitOf, writheAt } from './writhe.js?v=670';
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
 import { drawFry, drawClouds } from './tiny-art.js?v=670';
@@ -306,9 +307,11 @@ function pickShown(grid, list, cam, vw, vh) {
 }
 // Con la peste: tiembla de a ratos y, si está parado en el suelo, baja la cabeza. Los que se dibujan de frente no se inclinan.
 const UPRIGHT = new Set(['kraken', 'owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle', 'penguin', 'whale', 'orca', 'shark']);
+const ROUND = new Set(['kraken', 'octopus', 'whale', 'orca', 'shark', 'turtle', 'crab']);   // vistos desde arriba o tan chatos que no se dan vuelta: se sacuden en su lugar
 function feverish(c, timeMs) {
-  const s = c.vt?.ill, sick = s?.k === 'peste' && s.sev > 0.2 ? Math.min(1, s.sev) : 0, t = timeMs / 1000, q = (c.ph ?? 0) * 7;
+  const s = c.vt?.ill, sick = (s?.k === 'peste' || s?.k === 'mutageno') && s.sev > 0.2 ? Math.min(1, s.sev) : 0, t = timeMs / 1000, q = (c.ph ?? 0) * 7;
   sear.shake = sick && Math.sin(t * 0.9 + q) > -0.4 ? Math.sign(Math.sin(t * 40)) * (0.25 + sick * 0.3) : 0;
+  const k = c.tox ? fitOf(c, (GRID?.tickNow ?? 0) + (GRID?.tickAlpha ?? 0)) : null; sear.fit = k == null || ROUND.has(c.k) ? null : writheAt(k, t, c.ph ?? 0); if (k != null) { sear.shake = ROUND.has(c.k) ? Math.sin(t * 27) * 1.4 : 0; sear.droop = 0; return; }   // le dio un ataque (writhe.js)
   if (c.mad?.z) { sear.shake = Math.sin(t * 2.3 + q) * 0.5; sear.droop = !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.11 : 0; return; }   // zombie: la cabeza caída, y se bambolea
   sear.droop = sick && !((c.z ?? 0) > 0.05) && !UPRIGHT.has(c.k) ? 0.05 + sick * 0.1 : 0;
 }
@@ -339,7 +342,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
   const now = (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), lit = []; let dim = false;                                                         // los que arden: sus llamas de adelante van al final
   for (const c of list) {
     owns('critter', c); if (dim) { ctx.globalAlpha = 1; dim = false; }
-    sear.k = sear.sink = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' || c.zv || c.mad?.z || c.zbit ? markOf(c.k, c.mut, c.scar, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; feverish(c, timeMs); if (c.k === 'dragon' && c.mad?.z) sear.mark = null;   // (el dragón zombie tiene su propio dibujo)
+    sear.k = sear.sink = 0; sear.mark = c.mut || c.scar || c.dose > 0 || c.vt?.ill?.k === 'peste' || c.tox || c.stain || c.zv || c.mad?.z || c.zbit ? markOf(c.k, c.mut, c.scar, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; feverish(c, timeMs); if (c.k === 'dragon' && c.mad?.z) sear.mark = null;   // (el dragón zombie tiene su propio dibujo)
     sear.wet = c.nb ? dampC(c, now) : c.egg ? eggDamp(c, now) : 0;
     if (c.nb && !born && arriving(c, now) && c.mom && !c.mom.gone && !c.aloft) continue;   // naciendo: la dibuja su madre, detrás de ella
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)
@@ -402,6 +405,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     setAct(swims ? swimAct(grid._w, c, now, zu) : null);
     let x = cam.x + c.rx * t + (blow != null && !zb ? Math.round(dart(blow) * 2.5) * S * (c.face ?? 1) : 0); let gy = cam.y + c.ry * t, y = gy - c.rz * t + bob + push;
     if (zb) { x += Math.round(zb.dx * S) * (c.face ?? 1); y += Math.round(zb.dy * S); if (zb.tilt && !c.swim) sear.droop = zb.tilt; }
+    if (c.tox && (swims || ROUND.has(c.k)) && fitOf(c, now) != null) { x += Math.sin(timeMs / 37 + c.ph * 9) * 2 * S; y += Math.sin(timeMs / 61 + c.ph * 5) * 1.3 * S; }   // se sacude
     const line = gy, sunk = Math.max(0, critterSink(grid, c, S * 32 / t, timeMs) - (blow != null ? Math.round(lift(blow) * 3) : 0)); sear.sink = sunk * S; gy += sear.sink; y += sear.sink;   // caminando por el agua (wade.js)
     const room = c.k === 'dragon' ? 3 * t : 40; if (x < -room || x > vw + room || y < -room || (gy > vh + room && y > vh + room)) continue;
     const face = c.face ?? 1, tl = sunk ? 0 : lean(c, grid, face);
@@ -528,7 +532,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     if (blow != null) strikeWash(ctx, x + face * (BULK[c.k]?.[0] ?? 10) * 0.75 * S, line, face, Math.max(1, S), blow, ((c.ph ?? 0) * 31 + Math.floor(c.hitAt ?? 0)) % 97, c.k === 'polar' ? 1.3 : c.k === 'jaguar' ? 1 : 0.7);
   }
   owns(null); if (dim) ctx.globalAlpha = 1;
-  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = sear.sink = 0;
+  sear.k = 0; sear.mark = null; sear.who = null; sear.wet = 0; sear.droop = sear.shake = sear.sink = 0; sear.fit = null;
   for (const [x, y, w, h, u, seed] of lit) flamesFront(ctx, x, y, w, h, u, timeMs, seed);
   setAct(null);
 }
@@ -939,14 +943,14 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
       const legs = (c.age ?? 0) >= TAD_LEGS, wag = Math.floor(timeMs / (c.s === 'flee' ? 50 : 120) + (c.ph ?? 0) * 3) % 2;
       if (picked) { px(-4, -1, 7, PICK); px(-4, 0, 7, PICK); px(-4, 1, 7, PICK); px(-3, 2, 5, PICK); }
       const tail = legs ? 3 : 4, pts = swimChain(c, c.rx, c.ry - (c.aloft ? c.z ?? 0 : 0), tail + 1, P / t * 1.2, dt, c.s === 'flee', f);   // la colita sigue el camino de la cabeza, ondulando
-      const pest = pestOf(illLook(c, c.vt?.ill)); paintSwimmer(ctx, pts, [2, 1, 1, 1, 1].slice(0, tail + 1), cam, t, P, pest > 0.6 ? '#8b8a78' : pest ? '#5c5b4b' : '#2a2a1e', null, 0);
+      const pest = pestOf(illLook(c, c.vt?.ill)); paintSwimmer(ctx, pts, [2, 1, 1, 1, 1].slice(0, tail + 1), cam, t, P, c.tox || c.stain ? '#5a2c48' : pest > 0.6 ? '#8b8a78' : pest ? '#5c5b4b' : '#2a2a1e', null, 0);
       px(1, 0, 1, pest ? '#8a4f9c' : '#5a5a3e');
       if (legs) { px(-1, 2, 1, '#3a3a26'); px(1, 2, 1, '#3a3a26'); }
       continue;
     }
     const sp = c.sp ?? 0, L = grid.lakes?.[c.L], i = Math.floor(c.ry) * grid.w + Math.floor(c.rx), rank = grid.lakeRank?.[i] ?? 2;
     const len = Math.max(4, Math.round(3 + 8 * (FISH_LEN[sp] ?? 0.7) * (c.sz ?? 1)));
-    const fast = c.s === 'chase' || c.s === 'flee';
+    const fast = c.s === 'chase' || c.s === 'flee' || !!c.tox && fitOf(c, tick) != null;
     if (!out) {                                                              // bajo el agua: desde arriba, girando hacia donde nada (from-above.js)
       const h0 = rank <= 1 ? 0 : rank === 2 ? 0.5 : 1, hd = HONDO.get(c), hondo = hd ? hd.v + (h0 - hd.v) * Math.min(1, Math.max(0, timeMs - hd.at) / 900) : h0;   // el color cambia de a poco al pasar a agua más honda: de golpe, titilaba
       HONDO.set(c, { v: hondo, at: timeMs });

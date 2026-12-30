@@ -10,6 +10,7 @@
 //   grasa de la madre (ella casi no come esos días) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
+import { writheStep } from './mutagen-sick.js?v=670';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { breedBlockC } from '../ai/vitality.js';
@@ -516,7 +517,7 @@ export function seaTick(grid, rng, list, tick, env) {
     }
   }
   krillTick(grid, rng, krill, tick, env);
-  for (const c of whales) if (!c.gone && !bornStep(c, tick)) { if (c.mad && grid._w && frenzyStep(grid._w, grid, rng, c, tick)) continue; if (c.whisp && grid._w && heedStep(grid, rng, c, tick, (o, t) => arrivedAt(grid._w, { c: o }, t, true))) { c.air = Math.min(1, (c.air ?? 1) + 0.004); continue; } laborStep(grid, rng, c, tick, env); whaleStep(grid, rng, c, tick, env); }
+  for (const c of whales) if (!c.gone && !bornStep(c, tick)) { if (c.tox && writheStep(c, tick)) continue; if (c.mad && grid._w && frenzyStep(grid._w, grid, rng, c, tick)) continue; if (c.whisp && grid._w && heedStep(grid, rng, c, tick, (o, t) => arrivedAt(grid._w, { c: o }, t, true))) { c.air = Math.min(1, (c.air ?? 1) + 0.004); continue; } laborStep(grid, rng, c, tick, env); whaleStep(grid, rng, c, tick, env); }
 }
 // Nace con la cola para adelante, bajo el agua, y con el aire justo: enseguida sube a respirar por primera vez, con la madre al lado.
 onBirth('whale', (grid, rng, f, tick) => {
