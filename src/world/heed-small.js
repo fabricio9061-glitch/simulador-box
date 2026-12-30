@@ -9,15 +9,15 @@
 // · el dragón va alto y da vueltas grandes sobre el lugar, y después vuelve a su guarida. Con una presa en las garras, primero la lleva.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=671';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=671';
+import { wetAt } from './otter-swim.js?v=672';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=672';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 const WALK = new Set(['jaguar', 'monkey', 'sloth', 'anteater', 'tortoise', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard']);
 const POINTS = new Set(['mole', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab']);   // en estos hx, hy es hacia dónde mira; en los demás, el centro de su territorio
 const BOTH = new Set(['frog', 'turtle', 'seal', 'penguin', 'caiman', 'polar']);
-const SEA = new Set(['pfish', 'tadpole', 'shark', 'octopus', 'whale', 'orca', 'seaotter', 'nymph']), ROOMY = new Set(['whale', 'orca', 'shark']);
+const SEA = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'octopus', 'whale', 'orca', 'seaotter', 'nymph']), ROOMY = new Set(['kraken', 'whale', 'orca', 'shark']);
 const CRAWL = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'torito', 'hopper', 'cricket']);   // insectos que van por el suelo
 const TURN = { whale: 0.035, orca: 0.05, shark: 0.07, caiman: 0.08, seal: 0.1 };   // cuánto puede doblar por paso el que es largo
 // Los que vuelan: [estado, casillas por tick, a qué altura].

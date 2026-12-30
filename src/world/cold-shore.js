@@ -12,7 +12,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=671';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=672';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -268,6 +268,7 @@ export function menaces(w, grid, tick) {
     const p = w.get(e, 'Position'), m = id === 'human' && w.get(e, 'Mover'); out.push({ x: p.x, y: p.y, e, k: id, low: m?.crawl ? (m.path.length ? 0.45 : 0.2) : 1 });   // low: a la que se le acercan arrastrándose le parece otra foca (ice-jobs.js)
   }
   for (const c of grid.critters) if (!c.gone && !c.young) {
+    if (c.k === 'kraken' && c.s !== 'lurk') out.push({ x: c.x, y: c.y, c, k: 'kraken', noise: 2.5, wet: true });
     if (c.k === 'polar' && c.s !== 'rest' && c.s !== 'eat') out.push({ x: c.x, y: c.y, c, k: 'polar', noise: c.s === 'wait' ? 0.4 : c.s === 'stalk' ? 1 : 2.5 });
     else if ((c.k === 'shark' || c.k === 'orca') && c.s !== 'beached') out.push({ x: c.x, y: c.y, c, k: c.k, noise: c.k === 'orca' ? 1.6 : 1, wet: true });
   }

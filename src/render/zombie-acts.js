@@ -2,7 +2,7 @@
 //   de -9 a -2.5 se echa para atrás y abre la boca · de -2.5 a 0 se tira encima · de 0 a 9 queda prendido y sacude · de 9 a 12.5 arranca un pedazo
 //   hacia atrás · hasta 21 lo mastica. Al contagiar suelta a su presa en ese mismo tick: por eso el gesto sigue aunque ya no tenga a nadie.
 // Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
-import { anatomyOf, beastGesture, clamp, ease, handsAt, mix, PRE, smallAim, smallLunge } from './gestures.js?v=671';
+import { anatomyOf, beastGesture, clamp, ease, handsAt, mix, PRE, smallAim, smallLunge } from './gestures.js?v=672';
 export const HELD = 9, RIP = 12.5, END = 21;
 // En qué momento de la mordida está. next: cuándo llega la próxima. null: en ninguno.
 export function biteAt(T, hitAt, next, going) {
@@ -78,7 +78,7 @@ export function gore(R, x, y, a, len, k, chunk, u) {
 
 // ---- los chicos ---- Cuánto se corre y se inclina el dibujo entero, y qué gesto suyo sirve para morder.
 //   dx, dy: en puntos de su dibujo, hacia adelante y hacia abajo · tilt: radianes, positivo es la cabeza hacia abajo
-const FRONTAL = new Set(['owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle']);
+const FRONTAL = new Set(['kraken', 'owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle']);
 export function smallBite(kind, u, S = 1, gap = null, drop = 0) {
   const F = bitePhase(u), up = FRONTAL.has(kind), n = S, far = smallLunge(gap, S), aim = up ? 0 : smallAim(drop / S);   // se tira hasta donde está el otro, y apunta a su altura
   if (u < -2.5) return { dx: -2.2 * F.back * n, dy: 0, tilt: up ? 0 : -0.24 * F.back };
