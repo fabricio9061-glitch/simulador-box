@@ -1,3 +1,5 @@
+import { RACE_ARMS } from '../data/race-arms.js?v=672';
+import { lancer } from '../world/armed.js';
 import { applyWrithe, fitOf, paintedH, writheAt } from './writhe.js?v=672';
 import { stature } from '../world/mutagen.js?v=672';
 import { woundOf } from '../world/bite-wound.js';
@@ -812,7 +814,8 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
 function outfit(w, e, brain, grid) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, load = lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : (job?.type === 'Caravan' && job.phase !== 'load' && !job.spread) || (job?.type === 'Envoy' && brain.envoy && Object.keys(brain.envoy.gift).length) ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
-  return { arms: w.get(e, 'Arms')?.kind ?? null, bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : brain?.head ? 2 : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza', lance: sol?.weapon === 'lanza', shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
+  const RA = RACE_ARMS[sol?.weapon], away = brain?.asleep || brain?.inside || job?.type === 'HuntGame' || job?.type === 'Sleep' || job?.type === 'Rest';   // el arma de su raza: la deja para dormir, y caza con lanza
+  return { arms: w.get(e, 'Arms')?.kind ?? (away ? null : RA?.kind ?? null), bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol && !w.get(e, 'Person')?.race, crown: w.has(e, 'Leader') ? (w.get(e, 'Leader').rank === 'gov' ? 2 : 1) : brain?.head ? 2 : 0, sword: !!sol?.weapon && sol.weapon !== 'lanza' && !RA, lance: sol?.weapon === 'lanza' || (sol?.weapon === 'lanzaorca' && !away), shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
 const GATHERED = ['berries', ...Object.keys(GOOD_COLOR).filter(k => k !== 'oil')];
@@ -939,7 +942,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (job.hv) p.face = Math.sign(job.hv.x + 0.5 - p.x) || p.face;
     if (job.per && picks !== 'hack' && (grid?.speed ?? 1) <= 3) workAt = Math.min(0.999, Math.max(0, 1 - (job.next - tk) / job.per));
   }
-  const spear = !job?.lance && (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && w.has(e, 'Soldier')));
+  const spear = !job?.lance && (wear.lance || (w.get(e, 'Spear')?.uses ?? 0) > 0 || (job?.type === 'HuntGame' && lancer(w, e)));
   if (act && job?.tile >= 0 && W && job.type !== 'Brawl') p.face = Math.sign((job.tile % W) + 0.5 - p.x) || p.face;   // trabajando: de costado, mirando a la obra
   const face = p.face ?? 1, a = brain?.aware, tick = grid?.tickNow ?? 0;
   let lookAt = null;
@@ -979,6 +982,7 @@ function workAct(w, e, job) {
   if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
+  if (FOUGHT.has(job.type)) { const RA = RACE_ARMS[w.get(e, 'Soldier')?.weapon]; if (RA) return job.act === 'bow' || job.act === 'crank' || job.act === 'beam' ? job.act : job.a === 0 ? 'guard' : job.act === true || job.act === 'fight' || (job.act && job.type !== 'March') ? (RA.beam ? 'guard' : RA.act) : job.act || null; }   // un guerrero de otra raza, con su arma
   if (job.type === 'Defend' || job.type === 'Succor' || job.type === 'Raid') { const arm = w.get(e, 'Soldier')?.weapon; return !job.act ? null : arm === 'lanza' ? 'thrust' : arm === 'espada' ? 'slash' : 'guard'; }   // peleando de verdad, no parado al lado
   if (job.type === 'March' && job.act !== 'fight') return job.act ?? null;
   if (job.type === 'Stand' || job.type === 'Repel' || job.type === 'March' || job.type === 'GrudgeHunt' || job.type === 'TrophyHunt') return job.a === 0 ? 'guard' : !job.act ? null : w.get(e, 'Soldier')?.weapon === 'lanza' || (w.get(e, 'Spear')?.uses ?? 0) > 0 && !w.get(e, 'Soldier')?.weapon ? 'thrust' : w.get(e, 'Soldier')?.weapon === 'espada' ? 'slash' : toolAct(w, e, 'chop');   // contra un animal, con lo que tenga (ai/stand.js)
@@ -992,6 +996,7 @@ function workAct(w, e, job) {
   const act = MINES.has(job.type) ? 'pick' : ACT[job.type] ?? null;
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;
 }
+const FOUGHT = new Set(['Defend', 'Succor', 'Stand', 'Repel', 'March', 'GrudgeHunt', 'TrophyHunt']);
 const FIGHTS = new Set(['TrophyHunt', 'March', 'Arena', 'Defend', 'Succor', 'Raid', 'Stand', 'Repel', 'HuntGame', 'FillDen']), ARMED = act => act === 'thrust' || act === 'slash' || act === 'chop' || act === 'rock' || act === 'pick' || act === 'club' || act === 'maul' || act === 'blades' || act === 'glaive';
 const GRAPPLES = new Set(['Brawl', 'March', 'Duel', 'Arena', 'Stand', 'Repel', 'Breakdown', 'Frenzy', 'GrudgeHunt', 'TrophyHunt', 'Defend', 'Succor']);   // a manos limpias, además de la piña empuja y agarra (gestures.js)
 const MINES = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian']);   // (MineCoal: adentro no se ve; golpea solo mientras abren la boca)

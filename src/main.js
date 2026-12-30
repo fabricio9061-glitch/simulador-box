@@ -198,6 +198,8 @@ import { giveUpSystem, worksText } from './world/give-up.js?v=672';
 import { councilSystem } from './world/together.js?v=672';
 import { basketText } from './world/basket.js?v=672';
 import { arrowSystem, gearText } from './world/bow.js?v=672';
+import { armySystem, warriorWord } from './world/race-army.js?v=672';
+import { raySystem } from './world/race-strike.js?v=672';
 import { drawArrows } from './render/arrows.js?v=672';
 import { bruiseSystem } from './world/brawl.js?v=672';
 import { societySystem, temperLabel } from './world/society.js?v=672';
@@ -1116,13 +1118,14 @@ function emptied(d, tick) {
   villagers = village ? popByVillage[village.id ?? 0] ?? 0 : 0;
   tools.refresh(); showPopulation(); showPanel();
 }
-// Un pueblo de aliens, de enanos o de orcos (world/alien-folk.js, world/dwarf-folk.js, world/orc-folk.js): sin soldados, sin talleres ni corrales.
+// Un pueblo de aliens, de enanos o de orcos (world/alien-folk.js, world/dwarf-folk.js, world/orc-folk.js): con sus propios guerreros (world/race-army.js), sin corrales.
 function raceTown(sw, v, towns, tick) {
   if (v.asks && tick % 20 === 0) startAsked(sw, grid, v);           // lo que pidió quien juega va primero
   if (v.race === 'elf') elfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'dwarf') dwarfTownSystem(sw, world, grid, v, rng, tick);
   else if (v.race === 'orc') { orcTownSystem(sw, world, grid, v, rng, tick); if (v.resettled) { v.resettled = undefined; territorySystem(grid, village, tick, true); clearRoofs(grid, world); noOverlap(grid, world, tick); } }   // clavaron el tótem en otro lado
   else alienTownSystem(sw, world, grid, v, rng, tick, stats);
+  armySystem(sw, grid, v, tick);                                    // quién se hace guerrero (world/race-army.js)
   if (v.raised) { v.raised = undefined; clearRoofs(grid, world); noOverlap(grid, world, tick); }   // terminaron su primera obra (world/race-start.js)
   familySystem(sw, tick);
   const note = text => { if (text) (v.log ??= []).push({ day: clock.day, text }); };
@@ -1135,7 +1138,7 @@ function villageSystems(tick, towns) {
   if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
   territorySystem(grid, village, tick);
   encroachSystem(world, grid, village, tick);                     // quién construye del otro lado de la frontera
-  bruiseSystem(world, grid, tick); arrowSystem(world, grid, tick);
+  bruiseSystem(world, grid, tick); arrowSystem(world, grid, tick); raySystem(grid, tick);
   claimSystem(world, grid, village, rng, tick);                    // de quién es cada veta, y quién saca en lo ajeno
   if (tick % 600 === 0) paintFactions(world, village);
   marooned(tick);
@@ -1682,7 +1685,7 @@ function personPanel(el, e) {
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, calm = stress < 0.25 ? ga('Tranquilo', 'Tranquila') : stress < 0.5 ? ga('Algo nervioso', 'Algo nerviosa') : stress < 0.75 ? ga('Nervioso', 'Nerviosa') : ga('Muy nervioso', 'Muy nerviosa'), because = stressText(mood), lack = needsText(n, !male);
-  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = brainWants(brain), leave = [refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
+  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
@@ -1710,7 +1713,7 @@ function personPanel(el, e) {
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
-      sol ? sec('soldado', 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 ? ' y escudo' : ''}`, facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', shieldLeft(sol), 'escudo'], ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
+      sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
       sec('casa', 'Su casa', `Vive en ${home}`, `${row('home', home, 'Vive en')}${inv && Object.values(inv.items).some(n => n > 0) ? head('Lleva encima') + thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'No lleva nada encima')}${gear ? rows('axe', gear) : ''}`),
     ],

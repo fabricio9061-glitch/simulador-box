@@ -4,6 +4,7 @@
 // cuenta y escapar, a veces erran, un jabalí herido puede embestir. Con la presa muerta la carnean ahí mismo, traen
 // la carne y el cuero al almacén y lo que queda es carroña (o lo vuelve a buscar otro). Cuidan la caza con lo que ven:
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
+import { lancer } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
@@ -107,7 +108,7 @@ export function huntScore(ctx, e, o) {
   const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
   const hour = clock?.hour ?? 12;
   if (!famine && (hour < 6 || hour > 17 || o.room < 4)) return 0;  // de día, y con lugar para traer la carne
-  const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || canShoot(w, e, o.store) || w.has(e, 'Soldier'), k = armed ? 1 : 0;
+  const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || canShoot(w, e, o.store) || lancer(w, e), k = armed ? 1 : 0;
   const c = v ? (v.game ??= {}) : {};
   if (tick - (c['t' + k] ?? -1e9) > 300) {
     c['t' + k] = tick;

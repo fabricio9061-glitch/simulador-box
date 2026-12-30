@@ -463,10 +463,18 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **`mixedStep`** (`diplomacy.js`) mueve la opinión entre razas día a día.
 - **Pruebas:** `LLENO=1 node herramientas/razas-tratos.mjs [semilla] [días] persona,orc,dwarf,elf 6 CARPETA` deja pasar los días; `node herramientas/razas-recados.mjs greet|ally|no|aid|plead|mend raza1 raza2 CARPETA` prepara un recado y lo mira hasta la respuesta.
 
+### Los guerreros de cada raza (`world/race-army.js`, `ai/jobs/army-jobs.js`, `world/race-strike.js`, v672)
+
+- Son **soldados**: el mismo componente `Soldier` y las mismas tareas que la gente (`ArmUp`, `Train`, `Watch`, `Patrol`, `Defend`), con el arma de su raza en `Soldier.weapon`. Todas las armas están en `data/race-arms.js`, que `military.js` suma a `WEAPONS`: para agregar una alcanza con una línea ahí y, si tiene dibujo nuevo, `render/race-arms.js`.
+- `armySystem` (desde `raceTown`, en `main.js`) dice cuántos hacen falta y quién da el paso (`will`). No usa `militarySystem`, que es de la gente. `nextArm` (`shield.js`) manda a `raceArm`: qué arma quiere, con qué la paga y dónde la hace (`armoryOf`).
+- Las tablas de cada raza dejan en cero lo que no es suyo: `armyScores` les devuelve esas tareas después, con lo que se guardó antes (`rawArmy`, en `utility.js`).
+- **De lejos:** `volley` maneja la ballesta (con las mismas flechas de `bow.js`) y el rayo. Devuelve `null` si tiene que arrimarse, `0` si está en eso y un número si le dio. La llaman `Defend` y `March`; `Stand` y `Repel` pelean de cerca. `grid.rays` se vacía en cada tic con `raySystem`.
+- **Trampa:** `w.has(e, 'Soldier')` ya no quiere decir «tiene lanza»: para cazar y para dibujar la lanza se pregunta con `lancer` (`armed.js`).
+
 ### Guerras entre razas (`world/race-war.js`, `ai/jobs/war-jobs.js`, v650)
 
 - **`raceWarSystem`** (desde `main.js`): una vez por día, poco después de las 10, `warCouncil` hace pensar a quien guía. `anger` contra `WAR` decide si declara la guerra; `weary` arriba de 0,5 es que ya quiere la paz (recado `truce`, en `envoy.js`). `attacks(v)`: elfos y aliens nunca.
-- **`village.band`** es la marcha llamada (a quién, cuándo salió). Cada uno decide una vez si va (`goes`) y lo suyo queda en **`Brain.march`** (`arm`, `muster`, `go`, `loot`, `guard`, `back`), que se guarda. Las razas no usan `Soldier` ni `Raid`; la gente, sí, también contra una raza.
+- **`village.band`** es la marcha llamada (a quién, cuándo salió). Cada uno decide una vez si va (`goes`) y lo suyo queda en **`Brain.march`** (`arm`, `muster`, `go`, `loot`, `guard`, `back`), que se guarda. Las razas no usan `Raid`: sus guerreros (`Soldier`) y sus vecinos marchan igual, con `March`. La gente manda solo soldados, también contra una raza.
 - **Ayuda:** `village.smoke` se prende si hay atacantes y un aliado; `helps` es lo que piensa cada vecino del aliado. Pelear al lado de otro deja `foughtAt` en los dos (lo valora `regard`).
 - **Defensa:** las tablas de cada raza ponen en cero lo que no es suyo, así que `Repel` se devuelve después, en `warScores`. Si agregás un trabajo que una raza tiene que poder hacer en la guerra, va ahí.
 - **Quién es atacante:** entre razas, solo quien va armado para eso (`armedForWar`, en `invaders.js`). Con la regla de la gente, al que juntaba bayas cerca de la frontera lo corrían entre todos.

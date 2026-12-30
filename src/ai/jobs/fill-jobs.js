@@ -3,6 +3,7 @@
 // golpea el suelo para que salgan los de adentro, saca a las crías y las deja entre las matas, y recién con la cueva vacía la
 // tapa con tierra. Nadie queda enterrado. El que tiene hambre puede quedarse con un conejo de los que escapan.
 // Con un zorro o un oso van armados o en grupo, y pueden salir lastimados: la madre defiende a sus crías.
+import { lancer } from '../../world/armed.js';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { findPath } from '../pathfinding.js';
@@ -148,7 +149,7 @@ export const FILL_JOBS = {
       if (!o) return;
       if (!P.members.includes(e)) P.members.push(e);
       const st = v.storage, store = st != null && w.has(st, 'Inventory') ? w.get(st, 'Inventory') : null, danger = P.k === 'fox' || P.k === 'bear';
-      job.fetch = store && danger && !hasSpear(w, e) && !w.has(e, 'Soldier') && countOf(store, 'spear') > 0 ? 'spear' : store && !danger && wantsHoe(w, e, store) ? 'hoe' : null;
+      job.fetch = store && danger && !hasSpear(w, e) && !lancer(w, e) && countOf(store, 'spear') > 0 ? 'spear' : store && !danger && wantsHoe(w, e, store) ? 'hoe' : null;
       job.tile = o.y * grid.w + o.x;
       if (job.fetch && goTo(ctx, e, ...tileOf(w.get(st, 'Position')), { adjacent: true })) { job.phase = 'fetch'; job.label = job.fetch === 'hoe' ? 'Busca una azada para tapar una madriguera' : 'Busca una lanza antes de ir a la cueva'; return; }
       job.phase = 'plan';
@@ -255,7 +256,7 @@ function fight(ctx, e, job, P, o) {
     for (const x of near) if (!w.get(x, 'Brain').retreat) runOff(w, x, me, tick);
     P.fight = 0; job.near = null; job.phase = 'go'; return false;
   }
-  const x = foes.sort((a, b) => far(w, a, me.x, me.y) - far(w, b, me.x, me.y))[0], q = w.get(x, 'Position'), spear = hasSpear(w, e) || w.has(e, 'Soldier'), h = w.get(x, 'Health');
+  const x = foes.sort((a, b) => far(w, a, me.x, me.y) - far(w, b, me.x, me.y))[0], q = w.get(x, 'Position'), spear = hasSpear(w, e) || lancer(w, e), h = w.get(x, 'Health');
   job.label = `Le hace frente ${P.k === 'bear' ? 'al oso' : 'al zorro'}`; job.phase = 'fight';
   job.foe = x; const near = engage(ctx, e, x, job, { maxNodes: 600 }); job.act = near === 'there' ? { fists: 'guard' }[armKind(w, e)] ?? armKind(w, e) : null; job.tile = -1;
   if (blowNow(ctx, e, job, near === 'there', spear ? 40 : 28) !== 'hit') return true;
