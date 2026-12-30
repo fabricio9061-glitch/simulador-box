@@ -10,7 +10,7 @@
 // Si la cámara se mueve (arrastrar, acercar, seguir a uno), el último dibujo se corre o se agranda con ella. Para que no falte un borde, Eye mira hacia
 // dónde va la cámara y el dibujo se arma con un margen de ese lado. Si igual no alcanza, ese cuadro se dibuja entero.
 const MOST = 4, LEAST = 2;                                                // en cuántos cuadros se reparte cada dibujo
-const WEAK = 8, FAST = 6;                                                 // y hasta cuántos si ni así llega a 60 (un celular flojo), o si el mundo va atrasado a x10
+const WEAK = 8, FAST = 6, HUGE = 20;                                                 // y hasta cuántos si ni así llega a 60 (un celular flojo), o si el mundo va atrasado a x10
 
 export class Relay {
   on = false; full = 0; light = 1; cuts = 0; most = MOST; #sim = 0; #since = 0; #pace = 0; #at = 0;                   // full: lo que cuesta un dibujo entero; light: mostrarlo de nuevo con lo de encima; cuts: cuántos cuadros hubo que dibujar enteros igual
@@ -22,7 +22,8 @@ export class Relay {
     this.#sim += (sim - this.#sim) * 0.05; this.#pace += (Math.min(100, took) - this.#pace) * 0.08;
     if (now - this.#at > 500) {                                            // de a un cuadro más o menos, dos veces por segundo
       this.#at = now; const slow = this.on && this.#pace > period * 1.12, roomy = this.full / (this.most - 1) + this.#sim < this.#left(period) * 0.8;
-      if (slow && this.most < WEAK || fast && this.on && this.most < FAST) this.most++;
+      const weak = Math.max(WEAK, Math.min(HUGE, Math.ceil(this.full / 12)));   // con miles a la vista, un dibujo entero lleva todavía más cuadros
+      if (slow && this.most < weak || fast && this.on && this.most < FAST) this.most++;
       else if (this.most > MOST && !slow && (!this.on || !fast && roomy || fast && this.most > FAST)) this.most--;
     }
     if (now - this.#since < 700) return this.on;
