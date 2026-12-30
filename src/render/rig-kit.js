@@ -3,9 +3,9 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=723';
-import { hurt } from './hurt-now.js?v=723';
-import { lightAndOutline } from './pixel-light.js?v=723';
+import { rgba } from './rig.js?v=724';
+import { hurt } from './hurt-now.js?v=724';
+import { lightAndOutline } from './pixel-light.js?v=724';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;
@@ -143,6 +143,23 @@ export const PICK_INK = PICK;
 let HUG = null, JAW = null, FORE = null;
 export const hugs = (who, jaw = null) => { HUG = who ?? null; JAW = HUG == null ? null : jaw; };
 export function foreground(paint) { if (FORE) FORE.push([paint, OX, OY, shear]); paint(); }
+// El brazo del otro lado del que abraza: si los dos se abrazan a la vez, el del que quedó adelante tiene que pasar por detrás del otro (embrace.js, tuck). Sus puntos llevan una marca
+// en la transparencia (254 en vez de 255) hasta que se termina de pintar: los que siguen marcados al final son los que se ven.
+let AWAY = false;
+export function background(paint) {
+  if (!FORE) return paint();
+  const old = buf.slice(0, FH * BW); for (let r = 0; r < FH; r++) buf.fill(0, r * BW, r * BW + FW); paint();
+  for (let r = 0; r < FH; r++) for (let i = r * BW, n = i + FW; i < n; i++) if (buf[i]) { buf[i] = (buf[i] & ~0x01000000) >>> 0; AWAY = true; } else buf[i] = old[i];
+}
+// Junta los puntos marcados (con el contorno que es solo de ellos) y les saca la marca.
+function farOf(s, w, h, ow, oh) {
+  const far = new Uint8Array(ow * oh); let n = 0;
+  for (let r = 0; r < h; r++) for (let x = 0; x < w; x++) { const i = r * BW + x; if (buf[i] && !(buf[i] & 0x01000000)) { buf[i] = (buf[i] | 0x01000000) >>> 0; far[(r + 1) * ow + x + 1] = 1; n++; } else if (buf[i]) far[(r + 1) * ow + x + 1] = 2; }
+  if (!n) return null; const cv = s.far ??= document.createElement('canvas'); if (cv.width !== ow || cv.height !== oh) { cv.width = ow; cv.height = oh; }
+  const img = new ImageData(ow, oh), out = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < out.length; i++) { if (far[i] === 1) out[i] = 0xffffffff; else if (!far[i]) { const a = [far[i - 1], far[i + 1], far[i - ow], far[i + ow]]; if (a.includes(1) && !a.includes(2)) out[i] = 0xffffffff; } }
+  cv.getContext('2d').putImageData(img, 0, 0); return cv;
+}
 function cutFore(s, of, w, h, ow, oh, pix, jaw) {
   const occ = new Uint8Array(ow * oh), hit = new Uint8Array(ow * oh), F = s.fore ??= { cv: document.createElement('canvas') }, scan = to => { for (let r = 0; r < h; r++) for (let x = 0; x < w; x++) if (buf[r * BW + x]) to[(r + 1) * ow + x + 1] = 1; };
   scan(occ); for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
@@ -162,8 +179,8 @@ export function bake(s, key, w, h, paint, rim = null) {
   if (w > BW || h > BH) { BW = Math.max(BW, w); BH = Math.max(BH, h); buf = new Uint32Array(BW * BH); }
   FW = w; FH = h; shear = 0; OX = OY = 0; Z = zoom;
   for (let r = 0; r < h; r++) buf.fill(0, r * BW, r * BW + w);
-  FORE = hug != null ? [] : null;
-  try { paint(); if (Zm && !Zm.done && HURTS.blob) blankEyes(w, h, Zm), HURTS.blob(buf, BW, w, h); } finally { Z = 1; }
+  FORE = hug != null ? [] : null; AWAY = false; let far = null;
+  try { paint(); if (AWAY) far = farOf(s, w, h, w + 2, h + 2); if (Zm && !Zm.done && HURTS.blob) blankEyes(w, h, Zm), HURTS.blob(buf, BW, w, h); } finally { Z = 1; }
   shear = 0; OX = OY = 0;
   const ow = w + 2, oh = h + 2;
   if (!s.out || s.out.width !== ow || s.out.height !== oh) {
@@ -175,7 +192,7 @@ export function bake(s, key, w, h, paint, rim = null) {
   // luz de borde y contorno del color de cada parte (pixel-light.js); la elegida, con el borde amarillo
   lightAndOutline(pix, ow, w, h, buf, BW, s.pick ? PICK : s.soft === 'deep' ? -2 : s.soft ? -1 : 0);   // soft: bajo el agua, sin contorno; 'deep': entero hundido, tampoco le da el sol en el borde
   s.out.getContext('2d').putImageData(s.img, 0, 0);
-  s.out.front = FORE?.length ? cutFore(s, hug, w, h, ow, oh, pix, jaw) : null; FORE = null;
+  s.out.front = FORE?.length ? cutFore(s, hug, w, h, ow, oh, pix, jaw) : null; if (s.out.front) s.out.front.far = far; FORE = null;
   s.out.raw = Zm && HURTS.isRaw ? rawOf(s, ow, oh, pix, w, h) : null;
   return s.out;
 }

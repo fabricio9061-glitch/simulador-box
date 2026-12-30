@@ -1,20 +1,20 @@
 // Lo que comparten los mutantes que antes eran gente, de cualquier raza (world/person-mutant.js): el Engendro, el Socavón y los que sigan. Cada uno se anota en FOLK con lo suyo:
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { morphTick } from '../world/mutagen.js?v=723';
+import { morphTick } from '../world/mutagen.js?v=724';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
-import { forceOf } from '../world/mettle.js?v=723';
-import { size, vigor } from '../world/mutant-kid.js?v=723';
-import { comeBack, townSees } from '../world/person-mutant.js?v=723';
+import { forceOf } from '../world/mettle.js?v=724';
+import { size, vigor } from '../world/mutant-kid.js?v=724';
+import { comeBack, townSees } from '../world/person-mutant.js?v=724';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
-import { foeHitting } from './struck.js?v=723';
-import { trample, guardLair, goWild } from './mutant-mind.js?v=723';
-import { afloat } from './mutant-swim.js?v=723';
+import { foeHitting } from './struck.js?v=724';
+import { trample, guardLair, goWild } from './mutant-mind.js?v=724';
+import { afloat } from './mutant-swim.js?v=724';
 import { aName, mindOf } from './mind.js';
 
 export const FOLK = {};
