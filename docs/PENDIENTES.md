@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v670. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v671. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -22,7 +22,7 @@
      - **Guerra por mar y declararla desde Civilizaciones (v669), publicado; lo que no se probó:** un celular de verdad; una tormenta a la hora de salir; que se muera el que lleva el rumbo; que destruyan los botes con los atacantes del otro lado (la vuelta en otro bote está escrita, no se vio). **Así quedó, lo decidimos nosotros:** los aliados no cruzan el mar para ayudar al que atacan (`helps`): van solo si se llega caminando. Entre dos pueblos de la gente la guerra sigue siendo a pie. Dos flotas que se cruzan en el mar se esquivan, no pelean ahí.
      - **Alianzas y guerras solas, medido (v662):** seis partidas de 3 días en 2026, 11 y 777, con pueblos de 6 que ya se conocían (`LLENO=1 CONOCIDOS=1 node herramientas/razas-tratos.mjs`): cinco alianzas firmadas y tres guerras, y en tres partidas ninguna de las dos. Las tres guerras salieron entre pueblos a los que la herramienta les había puesto robos viejos. Los números (`TRUST`, `anger`, `WAR`, `weary`) no se tocaron. Las opiniones y los robos viejos del arranque los pone la herramienta; lo demás salió solo. Que el dueño diga si hay pocas o muchas.
 
-- **Guerreros de cada raza en el mundo (v670), publicado; lo que no se probó:** un celular de verdad; un pueblo de más de 10; un guerrero que deja las armas porque sobran; el ballestero haciéndose virotes nuevos. Los números de cada arma (`src/data/race-arms.js`) y cuántos guerreros forma cada raza (`SHARE`, en `src/world/race-army.js`) son propuesta nuestra: que el dueño diga si quiere más o menos. Se repite con `node herramientas/razas-guerreros.mjs orc,dwarf,elf,alien 3` y, para ver cada arma peleando, `ARMADOS=1 node herramientas/razas-guerra.mjs guerra dwarf elf no`.
+- **Guerreros de cada raza en el mundo (v671), publicado; lo que no se probó:** un celular de verdad; un pueblo de más de 10; un guerrero que deja las armas porque sobran; el ballestero haciéndose virotes nuevos. Los números de cada arma (`src/data/race-arms.js`) y cuántos guerreros forma cada raza (`SHARE`, en `src/world/race-army.js`) son propuesta nuestra: que el dueño diga si quiere más o menos. Se repite con `node herramientas/razas-guerreros.mjs orc,dwarf,elf,alien 3` y, para ver cada arma peleando, `ARMADOS=1 node herramientas/razas-guerra.mjs guerra dwarf elf no`.
 
 - **Pie Grande (v661), publicado; lo que falta mirar.** Un celular de verdad; dos Pie Grande contestándose los golpes; que saque pescado del secadero (`BfNet`) y que pesque (`BfFish`: se lo vio ir, no sacar uno), que no salieron en 3 días; cómo reaccionan elfos, enanos, orcos y aliens; y su zombie en una partida larga, de día (el dibujo se miró en una lámina aparte). El dueño todavía no dijo si le gusta el carácter, que es propuesta nuestra (docs/REGLAS.md).
 

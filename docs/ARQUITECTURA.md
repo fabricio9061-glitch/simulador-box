@@ -463,7 +463,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - **`mixedStep`** (`diplomacy.js`) mueve la opinión entre razas día a día.
 - **Pruebas:** `LLENO=1 node herramientas/razas-tratos.mjs [semilla] [días] persona,orc,dwarf,elf 6 CARPETA` deja pasar los días; `node herramientas/razas-recados.mjs greet|ally|no|aid|plead|mend raza1 raza2 CARPETA` prepara un recado y lo mira hasta la respuesta.
 
-### Los guerreros de cada raza (`world/race-army.js`, `ai/jobs/army-jobs.js`, `world/race-strike.js`, v670)
+### Los guerreros de cada raza (`world/race-army.js`, `ai/jobs/army-jobs.js`, `world/race-strike.js`, v671)
 
 - Son **soldados**: el mismo componente `Soldier` y las mismas tareas que la gente (`ArmUp`, `Train`, `Watch`, `Patrol`, `Defend`), con el arma de su raza en `Soldier.weapon`. Todas las armas están en `data/race-arms.js`, que `military.js` suma a `WEAPONS`: para agregar una alcanza con una línea ahí y, si tiene dibujo nuevo, `render/race-arms.js`.
 - `armySystem` (desde `raceTown`, en `main.js`) dice cuántos hacen falta y quién da el paso (`will`). No usa `militarySystem`, que es de la gente. `nextArm` (`shield.js`) manda a `raceArm`: qué arma quiere, con qué la paga y dónde la hace (`armoryOf`).

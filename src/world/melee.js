@@ -11,7 +11,7 @@ import { muzzleOf } from '../ai/reach.js';
 import { halfLong } from './bodies-apart.js';
 import { FEET } from './solid.js';
 import { openWay } from './height.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=670';
+import { RACE_ARMS } from '../data/race-arms.js?v=671';
 
 // El gesto con un arma (render/entity-render.js lo lee en brain.strike): cuánto dura, en ticks, y en qué tick llega. Con el puño, brain.swing (world/brawl.js).
 export const STRIKE = 10;
