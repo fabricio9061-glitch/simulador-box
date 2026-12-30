@@ -2516,7 +2516,7 @@ function eaglePrey(grid, env, e) {
     const d = fearCost(e, tid, env.tick) * Math.hypot(p.x - e.x, p.y - e.y) * (1.3 - huntSkill(e, p.id)) / like / worth * slips;   // lo que mejor le sale cazar y lo que más le gusta
     if (d < bd) { bd = d; best = p; }
   }
-  const weak = (e.vf ?? 1) < 0.3; if (weak && best) bd *= 1.6;            // débil, prefiere la carne que no se escapa aunque quede algo más lejos
+  const weak = (e.vf ?? 1) < 0.3 || hungry && (e.flops ?? 0) >= 2; if (weak && best) bd *= 1.6;   // débil, o cansada de fallar, prefiere la carne que no se escapa aunque quede algo más lejos
   if ((weak || !best && hungry) && w) for (const q of w.query('Carcass', 'Position')) {   // con hambre baja a la carroña (cuando falta caza es lo que más come)
     if (w.get(q, 'Carcass').meat <= 3 || blockedFrom(e, q, env.tick) || (!seenFromSky(w.get(q, 'Carcass')) && e.kill?.kid !== w.get(q, 'Carcass').kid)) continue;   // tapada: no la ve (salvo la suya)
     const p = w.get(q, 'Position'), d = Math.hypot(p.x - e.x, p.y - e.y);
@@ -2626,7 +2626,7 @@ function eagleStep(grid, rng, o, tick, env) {
       const fb = vic != null ? fightBack(w, rng, tick, o, vic, { surprise: true }) : null;   // el búho clava las garras, la víbora pica, la tropa de monos la corre
       if (o.gone) return;                                                // murió peleando
       const brush = p?.q != null && p.id !== 'carrion' && w?.has(p.q, 'Position') ? brushMul(grid, w.get(p.q, 'Position').x, w.get(p.q, 'Position').y) : 1;   // bajo una mata, las ramas la frenan
-      const odds = fb?.quit ? 0 : (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? (p.c?.s === 'under' ? 0.04 : 0.4) : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'parrot' || p?.id === 'toucan' ? 0.2 : p?.id === 'frog' ? (p.c?.pad != null ? 0.15 : 0.3) : p?.id === 'hatchling' ? 0.7 : p?.id === 'tortoise' ? 0.45 : p?.id === 'meerkat' ? katOdds(w, p.q) : 0.35);   // los monos se avisan y escapan
+      const sure = (o.vf ?? 1) < 0.5 ? 1 + 0.15 * Math.min(4, o.flops ?? 0) : 1, odds = fb?.quit ? 0 : sure * (fb ? 0.7 : 1) * brush * (p?.id === 'carrion' ? 1 : p?.id === 'duck' ? (p.c?.s === 'under' ? 0.04 : 0.4) : p?.id === 'mouse' ? 0.5 : p?.id === 'fish' ? 0.45 : p?.id === 'monkey' ? 0.2 : p?.id === 'parrot' || p?.id === 'toucan' ? 0.2 : p?.id === 'frog' ? (p.c?.pad != null ? 0.15 : 0.3) : p?.id === 'hatchling' ? 0.7 : p?.id === 'tortoise' ? 0.45 : p?.id === 'meerkat' ? katOdds(w, p.q) : 0.35);   // los monos se avisan y escapan; sure: con hambre y varios ataques fallados, espera a que la presa se distraiga antes de bajar
       if (p?.id === 'tortoise' && (p.c.sz ?? 1) >= 0.4 && rng() < odds) {   // con ese caparazón no puede a picotazos: la levanta y la suelta sobre las piedras
         const c = p.c, r = rockNear(grid, o.x, o.y, 14);
         c.s = 'carried'; c.by = o; c.via = null; c.next = null; o.load = c; o.prey = null; o.s = 'lift'; [o.tx, o.ty] = r ?? [o.x + 2, o.y]; o.drops = 0;
@@ -2650,7 +2650,7 @@ function eagleStep(grid, rng, o, tick, env) {
         else { const h = w.get(p.q, 'Health'); h.hp = 0; h.cause = 'águila'; o.meal = p.q; o.t += 120; }
         if (p.id !== 'carrion') say(grid, 'eagle', tick, 900, o.x, o.y - 1.2, `¡El águila cazó ${EAGLE_ATE[p.id]}!`, '#ffe0a0');
       } else { o.s = 'climb'; if (p?.c) { escaped(grid, rng, p.c, o, tick); if (w && (p.c.k === 'duck' || p.c.k === 'monkey' || isJungleBird(p.c))) shout(w, tick, p.c.x, p.c.y, p.c.k, 'eagle', 8); } else if (p?.q != null) { const b = w?.get(p.q, 'Brain'); if (b) { remember(b, 'danger', Math.floor(o.tx), Math.floor(o.ty), tick, 0.8, 'eagle'); const q = w.get(p.q, 'Position'); if (q) shout(w, tick, q.x, q.y, w.get(p.q, 'Species').id, 'eagle', 9); } } }   // se le escapó: grita el aviso de ave de presa
-      if (p && p.id !== 'carrion') { learnHunt(o, p.id, o.s === 'eat'); if (o.s === 'eat') { o.slip = null; o.slips = 0; } else { o.slips = o.slip === p.id ? (o.slips ?? 0) + 1 : 1; o.slip = p.id; } }
+      if (p && p.id !== 'carrion') { learnHunt(o, p.id, o.s === 'eat'); if (o.s === 'eat') { o.slip = null; o.slips = 0; o.flops = undefined; } else { o.flops = Math.min(9, (o.flops ?? 0) + 1); o.slips = o.slip === p.id ? (o.slips ?? 0) + 1 : 1; o.slip = p.id; } }
       o.prey = null;
       return;
     }

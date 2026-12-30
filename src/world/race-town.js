@@ -86,8 +86,12 @@ function repel(w, world, grid, v, e, X, rng, tick) {
 function threat(v, tick, p) { v.threatUntil = Math.max(v.threatUntil ?? 0, tick + 2 * TPD); v.threatFrom = [p.x, p.y]; }
 
 // ---- cada pueblo, cada 20 tics ----
-export function civicSystem(w, world, grid, v, rng, tick) {
+// Anda sola desde que está armada, también antes de que prenda la semilla o terminen la casa grande.
+export function guardSystem(w, world, grid, v, rng, tick) {
+  if (tick % 20) return;
   for (const e of guardsOf(w, v)) { const st = w.get(e, 'Structure'); if (!(st.n >= 1)) continue; const X = near(world, tick, w.get(e, 'Position')); if (X != null) repel(w, world, grid, v, e, X, rng, tick); }
+}
+export function civicSystem(w, world, grid, v, rng, tick) {
   const L = attackers(world, tick); if (L.length) for (const { x, v: who } of L) if (world.has(who, 'Person') && (world.get(who, 'Home')?.village ?? 0) === (v.id ?? 0)) threat(v, tick, at(world, byKey(world, x)) ?? world.get(who, 'Position'));
   if (tick % 100) return; v.scared = (v.threatUntil ?? 0) > tick || undefined;
   for (const [k, kind] of [['lookout', 'lookout'], ['stall', 'market']]) if (v[k] == null || !w.has(v[k], 'Structure') || w.get(v[k], 'Structure').loose) { v[k] = null; const e = civicIn(w, v, kind)[0]; if (e != null) civicDone(w, v, e); }

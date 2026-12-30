@@ -26,7 +26,7 @@ import { scared } from './critter-mind.js';
 import { stranded } from './ship-crew.js?v=679';
 import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=679';
 import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=679';
-import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=679';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=679';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
@@ -211,6 +211,7 @@ export function newCapsule(st, grid) { Object.assign(st, { capsule: true, alien:
 
 // ---- cada pueblo ----
 export function alienTownSystem(w, world, grid, v, rng, tick, stats) {
+  guardSystem(w, world, grid, v, rng, tick);
   const st = w.get(v.storage, 'Structure'); if (!st) return;
   if (!st.capsule) return;                                                 // todavía la están haciendo (world/race-start.js)
   if (tick % 20) return; civicSystem(w, world, grid, v, rng, tick);

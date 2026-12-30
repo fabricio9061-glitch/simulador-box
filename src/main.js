@@ -2467,7 +2467,7 @@ function release() {
   letGo(world, grid, h.o, !clock.speed);
   if (h.o.e != null) {
     const p = world.get(h.o.e, 'Position'), sp = world.get(h.o.e, 'Species').id;
-    fellOn(landedOn(grid, Math.floor(p.x), Math.floor(p.y)), displayName(world, h.o.e));
+    const on = landedOn(grid, Math.floor(p.x), Math.floor(p.y)); if (!(on === 'water' && SPECIES[sp].mutant)) fellOn(on, displayName(world, h.o.e));   // un mutante nada: no se ahoga
     if (SPECIES[sp].tameable && !world.has(h.o.e, 'Livestock') && penOf(grid, p) >= 0) world.add(h.o.e, 'Livestock', { milk: 0, led: false, penned: true });
   }
   return true;

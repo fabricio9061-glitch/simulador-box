@@ -64,7 +64,7 @@ import { onIce } from '../world/icebergs.js?v=679';
 import { drawCorals } from './coral-body.js?v=679';
 import { drawSeaOtter, drawShells } from './sea-otter-body.js?v=679';
 import { drawOctopus, drawOctopuses, octoUnder } from './octopus-body.js?v=679';
-import { drawKrakens, drawKrakenBust, drawKrakenArms, krakenHere, krakenUp } from './kraken-body.js?v=679';
+import { drawKrakens, drawKrakenAloft, drawKrakenBust, drawKrakenArms, krakenHere, krakenUp } from './kraken-body.js?v=679';
 import { drawWhale, drawKrill, drawPlankton } from './whale.js?v=679';
 
 const INK = 'rgba(11,17,34,0.8)', DARK = '#20161a', PICK = '#f2c94c';
@@ -347,6 +347,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     if (c.nb && !born && arriving(c, now) && c.mom && !c.mom.gone && !c.aloft) continue;   // naciendo: la dibuja su madre, detrás de ella
     if (all && layer === 'air') { if (hosted.has(c)) continue; if (c._bough) c._bough = false; }   // ya se dibujó con su árbol (in-trees.js)
     if (layer === 'ground' && pace.hold && all && sortedCritter(grid, c)) continue;   // la dibuja drawEntities cuando le toca
+    if (c.k === 'kraken' && c.aloft && !c.gone) { if (layer === 'air' && !c.aloft.in) drawKrakenAloft(ctx, c, grid, cam, vw, vh, timeMs, RIG, SB); continue; }
     if (krakenHere(c)) { if (layer === 'ground' && krakenUp(grid, c)) drawKrakenBust(ctx, c, grid, cam, timeMs, RIG, SB); continue; }
     if (c.k === 'pfish' && c.aloft && layer === 'air') {                  // un pez en la mano (o en un tornado): coletea
       c.rx = c.x; c.ry = c.y;

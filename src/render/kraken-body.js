@@ -140,6 +140,13 @@ export function drawKrakenBust(ctx, c, grid, cam, timeMs, RIG, S) {
   marks(c, tick); const shake = c.s === 'morph' ? Math.sin(timeMs / 38) * 2 * S : 0; putRig(ctx, rigOf(c, timeMs, RIG, opts(RIG, c, grid, tick, 'bust')), x + shake, y, S, 1); sear.mark = sear.who = null;
   if (!sea) return; const up = riseOf(c), W = Math.round(46 * K * up); for (let i = -W; i <= W; i += 2) { const h = Math.sin(i * 0.5 + sec * 5) + Math.sin(i * 0.23 - sec * 3); ctx.fillStyle = h > 0.2 ? 'rgba(244,251,255,0.95)' : 'rgba(150,204,230,0.75)'; ctx.fillRect(x + i * P, y + Math.round(h * 0.8 + 2 + 5 * Math.sqrt(1 - (i / (W + 1)) ** 2) - 3) * P, 2 * P, (h > 0.9 ? 3 : 2) * P); }   // la espuma donde el cuerpo corta el agua
 }
+// En el aire (la Mano, un tornado, la luz de la nave o una explosión): entero, con los brazos colgando, y su sombra en el suelo. Va por encima de todo.
+export function drawKrakenAloft(ctx, c, grid, cam, vw, vh, timeMs, RIG, S) {
+  const t = TILE * cam.z, tick = grid.tickNow ?? 0, x = Math.round(cam.x + c.x * t), gy = Math.round(cam.y + c.y * t), y = Math.round(gy - (c.z ?? 0) * t), K = stature(c.kr, tick); c.rx = c.x; c.ry = c.y; if (x < -6 * t || y < -6 * t || x > vw + 6 * t || y > vh + 6 * t) { c.rx = null; return; }
+  const o = part => ({ ...RIG, part, K, wet: false, dp: 0, up: 1, bust: true, busy: 0, tick }), sway = Math.round(Math.sin(timeMs / 260) * 1.5 * S);
+  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, gy + 6 * S, 44 * K * S, 24 * K * S, 0, 0, TAU); ctx.fill();
+  marks(c, tick); putRig(ctx, rigOf(c, timeMs, RIG, o('low')), x + sway, y, S, 1); putRig(ctx, rigOf(c, timeMs, RIG, o('bust')), x, y, S, 1); sear.mark = sear.who = null;
+}
 // Lo de arriba de todo: los brazos que trabajan y las piedras que vuelan.
 const ROCK = ['#6e767c', '#8c949a', '#a9b1b4', '#4d545b'];
 function stone(put1, x, y, r) { for (let j = -r; j <= r; j++) for (let i = -r - 1; i <= r + 1; i++) { const q = (i / (r + 1)) ** 2 + (j / r) ** 2; if (q > 1 || q > 0.8 && (i * 3 + j * 5) % 4 === 0) continue; put1(x + i, y + j, q > 0.78 ? ROCK[3] : i + j < -r * 0.5 ? ROCK[2] : i + j > r * 0.7 ? ROCK[0] : ROCK[1]); } }

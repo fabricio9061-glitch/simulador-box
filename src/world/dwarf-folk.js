@@ -26,7 +26,7 @@ import { clearing, folkOf, storeOf } from './alien-folk.js?v=679';
 import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=679';
 import { guestsOf } from './indoors.js';
 import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=679';
-import { civicDone, civicSite, civicSystem, civicWish } from './race-town.js?v=679';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=679';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68, ...TOWN_COST.dwarf };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
 // Lo que se agranda sin levantarlo de nuevo: qué queda, y qué hay que saber (race-lore.js). La obra va en Structure.up; las demás, en una construcción «work».
@@ -193,6 +193,7 @@ function roll(w, world, v, tick, people) {
 
 // ---- cada pueblo ----
 export function dwarfTownSystem(w, world, grid, v, rng, tick) {
+  guardSystem(w, world, grid, v, rng, tick);
   const st = w.get(v.storage, 'Structure'); if (!st) return;
   if (!st.gate) return;                                                    // todavía la están cavando (world/race-start.js)
   if (tick % 20) return;
