@@ -938,7 +938,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
   const tk = (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0), sw = brain?.swing, B = w.get(e, 'Bruise');
   if (sw != null && tk >= sw && tk - sw < SWING) { doing = 'punch'; workAt = (tk - sw) / SWING;
     const F = GRAPPLES.has(job?.type) ? otherOf(w, job.foe ?? job.target ?? brain.repel?.foe, e, rx) : null, way = F ? pickFolk(sw + e * 7, F.tall) : null; if (way && way !== 'punch') hold = { way, u: tk - sw - SWING / 2, pre: SWING / 2, end: SWING / 2, gap: F.d - F.half, tall: F.tall }; }   // tiró una piña (world/brawl.js)
-  else if (doing && ARMED(doing) && FIGHTS.has(job?.type)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
+  else if (doing && ARMED(doing) && (FIGHTS.has(job?.type) || job?.ward)) { const u = tk - (brain.strike ?? -99); workAt = u >= 0 && u < STRIKE ? u / STRIKE : 0; }   // con un arma: el golpe se ve justo cuando le llega (world/melee.js); mientras tanto, listo
   else if (job?.type === 'Brawl' && !next) doing = job.phase === 'fight' ? 'guard' : job.act ?? null;
   else if (job?.type === 'PartFight' || job?.type === 'Shoot' || job?.type === 'ShootShip' || job?.type === 'ShootBird') doing = next ? null : job.act ?? null;
   const tow = towOf(w, job); if (tow && !brain.visit) { hold = { way: job.reel ? 'tug' : 'haul', u: tk, pre: 9, end: 9, gap: 0, tall: 21 }; if (job.reel) doing = null; else if (!next || Math.abs(next[0] + 0.5 - p.x) < 0.25) hold = null; }   // tira de una soga

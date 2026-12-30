@@ -38,7 +38,7 @@ export const mendLater = bt => { if (bt.torn) { bt.torn = false; bt.built = PART
 // Cada tanto (desde upkeep, en trade.js): el que quedó solo del otro lado o en el mar vuelve con la corriente, y si se quedó sin orilla, se pierde.
 export function tendBoats(w, grid, towns, tick) {
   for (const b of [...w.query('Boat')]) {
-    const bt = w.get(b, 'Boat'); if (!bt.hull) continue;
+    const bt = w.get(b, 'Boat'); if (typeof bt.hull !== 'string') continue;   // (en el ballenero, hull es cuánto aguanta el casco: no es de estos)
     if (bt.crew != null && (!w.has(bt.crew, 'Brain') || w.get(bt.crew, 'Brain').job?.boat !== b)) bt.crew = null;
     if (riderOf(w, b) != null) { bt.alone = null; continue; }
     const [x, y] = bt.land, v = towns.find(t => id(t) === bt.village);

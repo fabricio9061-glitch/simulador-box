@@ -40,6 +40,7 @@ import { giveKit, kitSystem } from './world/arrival-kit.js?v=690';
 import { FIRST as FIRST_WORK, FOOD as FIRST_FOOD, doneOf as firstDone, starting } from './world/race-start.js?v=690';
 import { drawFlashes } from './render/alien-camp.js?v=690';
 import { iceTown, iceTownSystem, driftSystem, castaways, iceKnowText, BLOCKS } from './world/ice-folk.js?v=690';
+import { shipDefense } from './world/ship-defense.js?v=690';
 import { whalingSystem, tripText, held as heldIn } from './world/whaling.js?v=690';
 import { lampSystem, lampLit } from './world/lamps.js?v=690';
 import { boatArt } from './render/yard.js?v=690';
@@ -874,7 +875,7 @@ function* worldStep() {
   airTick(world, grid, rng, tick, held?.up ? held.o : null);     // los que están en el aire: en la mano, en un tornado, en la luz de la nave o cayendo
   whalingSystem(world, grid, village, rng, tick);                // las ballenas varadas y el barco ballenero (world/whaling.js)
   driftSystem(grid, rng, tick);                                  // los troncos que trae el mar a la isla de hielo (world/ice-folk.js)
-  boatSystem(world, grid);
+  boatSystem(world, grid); shipDefense(world, grid, village, rng, tick);   // y los que se defienden desde la cubierta (world/ship-defense.js)
   reproductionSystem(sim, stats);
   hatchSystem(sim, stats);
   { const n = balanceTick(world, grid); if (n && village) note(`La balanza se llevó a la mitad del mundo: ${takenText(n)}`); }   // va justo antes de las muertes: los que alcanza se van en este paso
