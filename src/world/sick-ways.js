@@ -8,7 +8,7 @@ import { burrowOf } from './warren.js';
 import { senescence } from '../ai/vitality.js';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
-import { isSnake } from '../data/snake-kinds.js?v=729';
+import { isSnake } from '../data/snake-kinds.js?v=732';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 // aparte: se aleja de los suyos · mata: se esconde entre las matas · cueva: no se despega de su madriguera · junto: se queda con los suyos ·
