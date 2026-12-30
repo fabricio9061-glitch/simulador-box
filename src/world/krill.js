@@ -21,7 +21,7 @@ import { onesOf } from './kinds.js';
 import { frenzyStep } from './frenzy.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=676';
+import { PD, YEAR } from '../core/calendar.js?v=677';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { ate } from '../ai/diet.js';
