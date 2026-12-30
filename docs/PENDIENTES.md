@@ -1,10 +1,10 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-30, con la v709. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-30, con la v710. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Títulos para los guerreros (v709), publicado; lo que no se probó:** un celular de verdad (sí con pantalla de celular); que alguien mate a un dragón sano (se los armó malheridos); un león o un oso sanos contra uno solo (en la prueba estaban lastimados, y el golpe final fue de la persona); y un héroe que llegue a mandar en una partida larga por su cuenta (se armó la votación: con la fama ganó el héroe, sin ella otro). Los números (cuántas peleas, cuántos rescates, cuánto pesa cada título) están arriba de `src/world/renown.js` y son nuestros. Para seguir: `node herramientas/titulos-efectos.mjs parte raza carpeta`.
+- **Títulos para los guerreros (v710), publicado; lo que no se probó:** un celular de verdad (sí con pantalla de celular); que alguien mate a un dragón sano (se los armó malheridos); un león o un oso sanos contra uno solo (en la prueba estaban lastimados, y el golpe final fue de la persona); y un héroe que llegue a mandar en una partida larga por su cuenta (se armó la votación: con la fama ganó el héroe, sin ella otro). Los números (cuántas peleas, cuántos rescates, cuánto pesa cada título) están arriba de `src/world/renown.js` y son nuestros. Para seguir: `node herramientas/titulos-efectos.mjs parte raza carpeta`.
 - **Los seis mutantes nuevos (29 dic; el dueño dijo «Si hazlas», y el 30 dic: «de a uno, ya aprobados»).** Uno por versión, en este orden: pulpo (**hecho, v671**), cocodrilo (**hecho, v673**), araña del tamaño de una vaca con telas (**hecho, v685**), lobo más grande en dos patas (**hecho, v686**), murciélago enorme (**hecho, v694**), persona gigante y deforme (**hecho, v695**). **Están los seis.** Todos atacan a cualquiera, también a los suyos. Los de tierra llaman a `afloat` y a `mutantScores` (`src/ai/mutant-swim.js`). Buscar antes en la web cómo es cada animal. Otros mutantes: preguntarle antes.
 
 - **Ajolotes (v709), publicado; lo que no se probó:** un celular de verdad; más de 3 días seguidos, así que falta ver a una cría crecer hasta grande y a un lago con varias camadas; que una garza o un cocodrilo agarre a uno por su cuenta (una nutria sí; el escape se probó armando la escena); y de oído, su voz.

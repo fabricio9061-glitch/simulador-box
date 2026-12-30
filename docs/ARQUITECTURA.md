@@ -983,7 +983,7 @@ Nunca `getImageData` directo: usá `readPixels` de `render/read-pixels.js`, y `a
 
 **El dragón** (`world/dragon.js`): criatura `k: 'dragon'`. Estados: `sleep` y `lie` en la guarida, `up`, `soar` (busca), `dive`, `grip` (aprieta a la presa cerca del suelo: es cuando la gente lo alcanza), `haul` (la lleva), `took`, `eat`, `raid` (la venganza), `home`. La presa cuelga con `aloft.by = 'dragon'` (`seize` y `unhand` en `world/powers.js`) y va donde va él mientras `c.hold` sea ella. Golpes y flechas de la gente llegan por `handled` (`ai/temper.js`) a `dragonStruck`. Para volar usa `wingTo`, no `fly3`: con `fly3` no levantaba altura si iba lejos. Su cuerpo está en `render/dragon-body.js` (lienzo de 150 x 150) y la llamarada, en `render/dragon-fire.js`.
 
-## Los títulos y la fama (v709)
+## Los títulos y la fama (v710)
 
 `src/world/renown.js`. Lo que alguien hizo va en `Person.renown`; lo que cada uno sabe de otro, en `Brain.hum.fame[quién] = { k, m, at, cheer, itch }` (`m`: admira, envidia, odio o nada). Todo efecto pregunta **desde la mente del otro**: `dread(w, e, foe)`, `heart`, `esteem`, `hates`, `spooked`. Nunca leas el título del héroe para cambiar una pelea: el que no se enteró no reacciona.
 
