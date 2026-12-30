@@ -2,7 +2,7 @@ import { noteEcsDeath } from '../ai/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { whoWas } from '../world/farewell.js';
-import { lineageDeath } from '../world/lineage.js?v=663';
+import { lineageDeath } from '../world/lineage.js?v=664';
 import { soulOf, LOSES } from '../world/soul.js';
 import { burntBody } from '../world/sear.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,7 +18,7 @@ export function deathSystem(w, tick, stats) {
     const sp = SPECIES[w.get(e, 'Species').id], size = w.get(e, 'Genes')?.size ?? 1;
     stats.deaths[h.cause ?? 'otra'] = (stats.deaths[h.cause ?? 'otra'] ?? 0) + 1;
     const dk = ((stats.deathsOf ??= {})[w.get(e, 'Species').id] ??= {}); dk[h.cause ?? 'otra'] = (dk[h.cause ?? 'otra'] ?? 0) + 1;   // de qué muere cada especie
-    noteEcsDeath(w, e, h.cause);                                        // los suyos que estaban cerca lo vieron
+    if (h.cause !== 'nave nodriza') noteEcsDeath(w, e, h.cause);                                        // los suyos que estaban cerca lo vieron
     const Z = w.get(e, 'Brain')?.mad?.was;                               // era un zombie: el cuerpo es de quien era antes (world/zombie.js)
     const who = w.has(e, 'Person') ? whoWas(w, e, tick) : Z?.who ?? null;           // quién era y quién lo quería: su familia se entera cuando lo ve o se lo cuentan
     if (w.has(e, 'Person')) lineageDeath(stats, e, h.cause, tick);          // y en el árbol de su familia
@@ -26,7 +26,7 @@ export function deathSystem(w, tick, stats) {
     if (home?.hut != null && w.has(home.hut, 'Structure')) {                  // libera su cama
       const s = w.get(home.hut, 'Structure'); s.owners = s.owners.filter(o => o !== e);
     }
-    if (h.cause === 'carneada' || h.cause === 'balanza') { w.destroy(e); continue; }   // la carne ya la llevó el aldeano; o se hizo luz (world/balance.js)
+    if (h.cause === 'carneada' || h.cause === 'balanza' || h.cause === 'nave nodriza') { w.destroy(e); continue; }   // la carne ya la llevó el aldeano; o se hizo luz (world/balance.js); o se lo llevaron (world/mothership.js)
     const id = w.get(e, 'Species').id, kid = w.has(e, 'Age') && lifeStage(w, e) === 'young' ? kidSize(id, w.get(e, 'Age').ticks) : 0;   // la cría deja un cuerpo de cría
     const human = w.has(e, 'Person') || !!Z?.human;                                   // el cuerpo de una persona también es carne: lo que la mató
     const soul = soulOf(w, e, tick);                                    // quién era: queda con el cuerpo, por si quien juega lo revive (world/revive.js)
