@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=741';
-import { lifeIcon } from './icons-life.js?v=741';
-import { iconHD } from './icons-hd.js?v=741';
+import { cardIcon } from './icons-card.js?v=742';
+import { lifeIcon } from './icons-life.js?v=742';
+import { iconHD } from './icons-hd.js?v=742';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -42,9 +42,8 @@ export const chips = list => list.length ? `<div class="chips">${list.map(chip).
 // Cuadros de dato: [dibujo, número o palabra, qué es].
 export const facts = list => { const L = list.filter(Boolean); return `<div class="facts" style="--n:${L.length === 4 ? 2 : Math.min(3, L.length)}">${L.map(([icon, v, name]) => `<div class="fact">${pix(icon)}<b>${v}</b><small>${name}</small></div>`).join('')}</div>`; };
 
-// Una marca entre dos puntas: a la izquierda un extremo y a la derecha el otro (el carácter, los nervios).
+// Una marca entre dos puntas: a la izquierda un extremo y a la derecha el otro (el carácter).
 export const pole = (left, right, v, color) => `<div class="pole" title="${pct(unit(v))}"><span class="${v < 0.38 ? 'on' : ''}">${left}</span><i><u style="--v:${unit(v).toFixed(2)};background:${color}"></u></i><span class="${v > 0.62 ? 'on' : ''}">${right}</span></div>`;
-export const nerves = (v, ga) => `<div class="pole nerves"><span class="${v < 0.38 ? 'on' : ''}">${ga('Tranquilo', 'Tranquila')}</span><i><u style="--v:${unit(v).toFixed(2)}"></u></i><span class="${v > 0.62 ? 'on' : ''}">${ga('Nervioso', 'Nerviosa')}</span></div>`;
 // Un gen contra el promedio de su especie (la raya del medio es 100%).
 export const gene = (name, v) => `<div class="gene"><span>${name}</span><i><u style="${v >= 1 ? `left:50%;width:${pct(unit(v - 1) / 1.2)}` : `right:50%;width:${pct(unit(1 - v) / 1.2)}`};background:${v >= 1 ? '#8fd45f' : '#e8a45a'}"></u></i><b>${pct(v)}</b></div>`;
 // Lo vivido contra lo que puede vivir.
