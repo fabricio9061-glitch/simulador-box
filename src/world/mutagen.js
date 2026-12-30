@@ -9,13 +9,13 @@ import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { COATS, traitsOf } from '../data/atomo.js?v=671';
+import { traitsOf } from '../data/atomo.js?v=672';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
 
-export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken' };
+export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek' };
 const SEA = new Set(['octopus']);                                          // los que mutan sin dejar de ser del mar (swell)
 export const mutantNames = () => Object.keys(MUTATIONS).map(id => (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()).join(', ');
 export const GROW = 170, SHRINK = 110;                                    // cuánto tarda, en ticks (10 por segundo)
@@ -49,7 +49,7 @@ export function mutate(w, grid, o, tick) {
 }
 // Lo que medía antes de mutar, contra lo que mide mutado.
 function small(w, e, b) {
-  if (b.mutant.soul) return TINY;
+  if (b.mutant.soul) return SEEDS[w.get(e, 'Species').id];
   const A = SPECIES[b.mutant.from], Z = SPECIES[w.get(e, 'Species').id], fem = w.get(e, 'Sex')?.sex === 'F';
   return A.scale * (fem ? A.fem ?? 1 : 1) / (Z.scale * (fem ? Z.fem ?? 1 : 1));
 }
@@ -86,24 +86,24 @@ export function morphTick(w, e, tick, rng) {
 // ---- las criaturas chicas ----
 // La lagartija es de las chicas (Critter) y el gigante de los grandes, que piensan, comen y pelean con otros componentes. Pasa de un lado al otro con su mismo
 // número, su mente, sus miedos, sus recuerdos, su familia, su edad y su color; lo que era queda entero en Brain.mutant.soul para cuando vuelva.
-const TINY = 0.075;                                                       // la lagartija contra el gigante
-export const coatOf = c => Math.floor((c.ph ?? 0) * 10) % COATS.length;   // (el mismo que le toca en render/lizard-body.js)
+const SEEDS = { atomo: 0.075, sobek: 0.3 };                                 // lo que mide el chico contra el gigante
+export const coatOf = c => Math.floor((c.ph ?? 0) * 10) % SPECIES[MUTATIONS[c.k]].colors.length;   // (el mismo que le toca en render/lizard-body.js)
 function growCrit(w, grid, c, tick) {
   if (c.gone || c.e == null || w.get(c.e, 'Critter') !== c || !c.mi) return 'nada';
   if (c.mad?.z || c.zv) return 'zombie';
   if (c.young) return 'cria';
-  if (c.preg != null) return 'espera';
+  if (c.preg != null || c.k === 'caiman' && c.nest && !c.nest.done) return 'espera';
   const e = c.e, id = MUTATIONS[c.k], Z = SPECIES[id], soul = critSoul(c, tick), old = Math.min(0.95, Math.max(0.05, (c.age ?? 0) / (c.agemax || 1))), fem = c.sex === 'F';
   const life = Math.round(Z.maxHp * (fem ? Z.femHp ?? 1 : 1)), hurt = Math.max(0.6, Math.min(1, c._H ? c._H.hp / (c._H.max || 1) : 1)), copy = v => (v ? JSON.parse(JSON.stringify(v)) : undefined), max = Math.round(Z.maxAgeDays * TICKS_PER_DAY);
   if (c.with) c.with.with = null;
   c.gone = true; for (const [, m] of w.stores) if (m.has(e)) m.delete(e);  // deja de ser una criatura chica, sin haberse muerto
   const add = (k, v) => w.add(e, k, v);
   add('Position', { x: c.x, y: c.y, face: c.face === -1 ? -1 : 1 }); add('Species', { id }); add('Sex', { sex: c.sex ?? 'M' }); add('Age', { ticks: Math.round(old * max), max });
-  add('Genes', { speed: 1, stamina: 1, size: 1, fertility: 0.5, color: COATS[coatOf(c)], mind: traitsOf(c.mi) });
+  add('Genes', { speed: 1, stamina: 1, size: 1, fertility: 0.5, color: Z.colors[coatOf(c)], mind: traitsOf(c.mi) });
   add('Health', { hp: life * hurt, max: life }); add('Needs', { hunger: Math.max(0.55, c.vf ?? 1), energy: Math.max(0.5, c.ve ?? 1), thirst: Math.max(0.6, c.vw ?? 1) });
   add('Mover', newMover({ path: [], run: false }));
   add('Brain', newBrain({ job: null, nextThink: tick, asleep: false, label: 'Pensando', home: [Math.floor(c.x), Math.floor(c.y)], mem: copy(c.mem), learn: copy(c.learn), warm: c.warm, luck: c.luck, zimm: c.zimm, reborn: copy(c.reborn),
-    mutant: { from: c.k, at: tick, soul }, morph: { at: tick, dir: 1, k0: TINY } }));
+    mutant: { from: c.k, at: tick, soul }, morph: { at: tick, dir: 1, k0: SEEDS[id] } }));
   add('Family', { mother: c.fam?.[0] ?? null, father: c.fam?.[1] ?? null, generation: c.fam?.[2] ?? 0, children: 0 });
   for (let n = 0; n < 7; n++) burst(c.x + (n % 3 - 1) * 0.35, c.y - 0.2 - n * 0.12, 'mutagen');
   return 'ok';
@@ -115,7 +115,7 @@ function shrinkCrit(w, e, b, tick) {
     age: C.agemax ? Math.max(C.age ?? 0, Math.round(A.ticks / A.max * C.agemax)) : C.age, mem: b.mem ? JSON.parse(JSON.stringify(b.mem)) : C.mem, learn: b.learn ? JSON.parse(JSON.stringify(b.learn)) : C.learn });
   for (const [k, q] of Object.entries(s.refs ?? {})) { const o = w.get(q, 'Critter'); if (o && !o.gone && (k !== 'mate' || !o.mate || o.mate.e === e)) { c[k] = o; if (k === 'mate') o.mate = c; } }
   for (const [, m] of w.stores) if (m.has(e)) m.delete(e);
-  floatText(p.x, p.y - 0.4, '¡Tss!');
+  floatText(p.x, p.y - 0.4, c.k === 'caiman' ? '¡Jsss!' : '¡Tss!');
   return c;
 }
 

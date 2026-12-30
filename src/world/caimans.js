@@ -27,10 +27,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=671';
+import { PD, YEAR } from '../core/calendar.js?v=672';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=671';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=672';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -442,6 +442,14 @@ export function initCaimans(grid, rng, list, tick) {
 // Soltar uno con la herramienta (en el lago más cercano que le sirva).
 // Soltarlo donde se tocó: en el agua, ahí mismo; en tierra, aparece ahí y camina hasta el lago de agua dulce más cercano.
 // Si no hay ningún lago, anda por tierra buscando agua (y sin agua se muere).
+// El que dejó de ser Sobek (ai/sobek.js): sigue donde quedó, y si está en tierra camina hasta el agua dulce más cercana.
+export function backToLake(grid, c) {
+  let best = null, bd = 1e9; for (const L of grid.lakes) if (!L.sea) for (const i of L.tiles) { if (!grid.lakeWet[i]) continue; const d = Math.hypot(i % grid.w + 0.5 - c.x, ((i / grid.w) | 0) + 0.5 - c.y); if (d < bd) { bd = d; best = [L, i]; } }
+  for (const k of ['mv', 'via', 'toKill', 'ate', 'meal', 'nest', 'inMouth', 'hold']) c[k] = undefined;
+  c.rest = false; c.tx = c.x; c.ty = c.y; if (!best) { Object.assign(c, { L: -1, s: 'trek', out: 1, t: 0 }); return; }
+  c.L = best[0].id; if (bd < 0.8) { Object.assign(c, { s: 'float', t: 60, out: 0 }); return; }
+  Object.assign(c, { s: 'trek', t: 0, out: 1, tx: best[1] % grid.w + 0.5, ty: ((best[1] / grid.w) | 0) + 0.5 }); c.face = c.tx >= c.x ? 1 : -1;
+}
 export function releaseCaiman(grid, rng, list, x, y) {
   let best = null, bd = 1e9;
   for (const L of grid.lakes) {

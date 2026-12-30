@@ -1,12 +1,12 @@
 // La pantalla de «Pelea» (Mundo nuevo): los bandos (de dos a seis), a quién sumar, dónde y cómo pelean. Dibuja y guarda lo elegido; la pelea la arma main.js.
-import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=671';
-import { KIN } from '../world/arena-kin.js?v=671';
-import { SEAGOING } from '../world/arena-free.js?v=671';
-import { RACES } from '../data/races.js?v=671';
-import { TOOLS, ROLES } from './tools.js?v=671';
-import { unitName, ownName } from './arena-hud.js?v=671';
-import { PEN } from './card.js?v=671';
-import { NAME, tidyName } from '../world/own-name.js?v=671';
+import { SIDES, PLACES, PEOPLE, MUTANTS, LOTS, canFight } from '../world/arena.js?v=672';
+import { KIN } from '../world/arena-kin.js?v=672';
+import { SEAGOING } from '../world/arena-free.js?v=672';
+import { RACES } from '../data/races.js?v=672';
+import { TOOLS, ROLES } from './tools.js?v=672';
+import { unitName, ownName } from './arena-hud.js?v=672';
+import { PEN } from './card.js?v=672';
+import { NAME, tidyName } from '../world/own-name.js?v=672';
 
 const DIGITS = 99999;                                                      // lo que entra en el casillero; tope no hay
 const KEEP = 'simuladorbox.pelea', HAS = new Set([...PEOPLE.map(p => p.id), ...MUTANTS, ...TOOLS.filter(canFight).map(t => t.spawn ?? t.bug)]);
@@ -15,7 +15,7 @@ const STAR = HAS.has('gorilla') ? ['100 hombres contra un gorila', [['man', 100]
 const READY = [STAR, ['12 lobos contra un oso', [['wolf', 12]], [['bear', 1]]], ['León contra jaguar', [['lion', 1]], [['jaguar', 1]]], ['Un elefante contra 30 lanceros', [['elephant', 1]], [['spear', 30]]], ['Dos ejércitos', [['sword', 30], ['spear', 40], ['bow', 20]], [['sword', 30], ['spear', 40], ['bow', 20]]],
   ['Cuatro ejércitos', ...Array(4).fill([['sword', 15], ['spear', 20], ['bow', 10]])], ['León, oso, jaguar y lobos', [['lion', 1]], [['bear', 1]], [['jaguar', 1]], [['wolf', 4]]],
   ['Una orca contra 5 tiburones', [['orca', 1]], [['shark', 5]]], ['Un tiburón contra 10 focas', [['shark', 1]], [['seal', 10]]], ['Un águila contra un zorro', [['eagle', 1]], [['fox', 1]]],
-  ['20 orcos contra 20 enanos', [['orc', 20]], [['dwarf', 20]]], ['Elfos contra aliens', [['elf', 15]], [['alien', 15]]], ['Coloso contra atomosaurio', [['coloso', 1]], [['atomo', 1]]], ['Un Kraken contra 5 orcas', [['kraken', 1]], [['orca', 5]]], ['Un atomosaurio contra 200 guerreros', [['atomo', 1]], [['spear', 100], ['sword', 50], ['bow', 50]]], ['Guerreros de todas las razas', [['orcclub', 10], ['orcspear', 10]], [['dwarfhammer', 10], ['dwarfcross', 10]], [['elfblades', 10], ['elfglaive', 10]], [['alienray', 20]]], ['Un hombre contra 100 abejas', [['man', 1]], [['bee', 100]]], ['100 hormigas contra 5 arañas', [['ant', 100]], [['spider', 5]]], ['60 pirañas contra un cocodrilo', [['piranha', 60]], [['caiman', 1]]]];
+  ['20 orcos contra 20 enanos', [['orc', 20]], [['dwarf', 20]]], ['Elfos contra aliens', [['elf', 15]], [['alien', 15]]], ['Coloso contra atomosaurio', [['coloso', 1]], [['atomo', 1]]], ['Un Kraken contra 5 orcas', [['kraken', 1]], [['orca', 5]]], ['Sobek contra 80 lanceros', [['sobek', 1]], [['spear', 80]]], ['Sobek contra coloso', [['sobek', 1]], [['coloso', 1]]], ['Un atomosaurio contra 200 guerreros', [['atomo', 1]], [['spear', 100], ['sword', 50], ['bow', 50]]], ['Guerreros de todas las razas', [['orcclub', 10], ['orcspear', 10]], [['dwarfhammer', 10], ['dwarfcross', 10]], [['elfblades', 10], ['elfglaive', 10]], [['alienray', 20]]], ['Un hombre contra 100 abejas', [['man', 1]], [['bee', 100]]], ['100 hormigas contra 5 arañas', [['ant', 100]], [['spider', 5]]], ['60 pirañas contra un cocodrilo', [['piranha', 60]], [['caiman', 1]]]];
 const wet = sides => sides.some(L => L?.some(q => SEAGOING.has(q[0])));      // hay alguien que solo vale algo en el agua
 const units = () => [{ role: 'people', label: 'Gente', ids: PEOPLE.filter(p => !p.race).map(p => p.id) }, { role: 'races', label: 'Otras razas', ids: Object.keys(RACES).flatMap(r => PEOPLE.filter(p => p.race === r).map(p => p.id)) }, { role: 'mutants', label: 'Mutantes', ids: MUTANTS }, ...ROLES.filter(r => r.id !== 'all').map(r => ({ role: r.id, label: r.id === 'tame' ? 'Ganado' : r.label, ids: TOOLS.filter(t => t.role === r.id && canFight(t)).map(t => t.spawn ?? t.bug) }))].filter(g => g.ids.length);
 const isFolk = id => PEOPLE.some(p => p.id === id), total = L => L.reduce((s, [, n]) => s + n, 0);

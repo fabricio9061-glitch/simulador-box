@@ -8,21 +8,22 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=671';
-import { stub } from '../world/ruins.js?v=671';
+import { topple } from '../world/bombs.js?v=672';
+import { stub } from '../world/ruins.js?v=672';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=671';
+import { morphTick } from '../world/mutagen.js?v=672';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=671';
-import { foeHitting } from './struck.js?v=671';
+import { afloat } from './mutant-swim.js?v=672';
+import { foeHitting } from './struck.js?v=672';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=671';
+import { mutantScores, trample, guardLair, goWild, enraged } from './mutant-mind.js?v=672';
+import { KIND } from './mutant-kinds.js?v=672';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -64,7 +65,7 @@ function wallTo(ctx, e, s) {
 function hurtNear(w, grid, e, x, y, r, k, tick) {                            // el que estaba pegado
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) {
     const q = at(w, o), H = w.get(o, 'Health'), b = w.get(o, 'Brain'); if (b.inside || b.inDen || w.has(o, 'Carcass') || o === e || Math.hypot(q.x - x, q.y - y) > r) continue;
-    H.hp -= H.max * k; H.cause = 'coloso'; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
+    H.hp -= H.max * k; H.cause = KIND[w.get(e, 'Species').id].cause; if (H.hp > 0) hooks.struck?.(w, tick, o, e, k); b.asleep = false; b.nextThink = tick; b.reel = tick;
   }
 }
 
@@ -95,9 +96,8 @@ export const COLOSO_JOBS = {
     step(ctx, e, job) {
       const { w, tick } = ctx, b = w.get(e, 'Brain'), S = b.morph, p = at(w, e); if (!S) return 'DONE'; w.get(e, 'Mover').path = [];
       const t = tick - S.at; job.t++; job.label = S.dir > 0 ? 'Se retuerce: el cuerpo le crece' : 'Se encoge: está volviendo a ser el de antes';
-      if (w.get(e, 'Species').id === 'atomo') job.act = S.dir > 0 && (t % 43 > 30 || t > 146) ? 'roar' : 'writhe';   // (ai/atomo.js)
-      else job.act = S.dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot';
-      if (S.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(p.x, p.y - 1.2 - t / 45, w.get(e, 'Species').id === 'atomo' ? (t < 50 ? '¡Tssk!' : t < 90 ? '¡Skraa!' : '¡SKRAAARK!') : t < 50 ? '¡Uogh!' : '¡GRUOOOGH!', '#f0b0dc'); burst(p.x, p.y, 'dust'); thud(ctx.grid, p.x, p.y, t / 45); flatten(ctx.grid, p.x, p.y + 0.4, 0.9 + t / 60, tick, ctx.rng); }
+      const K = KIND[w.get(e, 'Species').id]; job.act = K.act(t, S.dir);
+      if (S.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(p.x, p.y - 1.2 - t / 45, K.cries[t < 50 ? 0 : t < 90 ? 1 : 2], '#f0b0dc'); burst(p.x, p.y, 'dust'); thud(ctx.grid, p.x, p.y, t / 45); flatten(ctx.grid, p.x, p.y + 0.4, 0.9 + t / 60, tick, ctx.rng); }
       return 'RUNNING';
     },
   },
@@ -156,32 +156,32 @@ export const COLOSO_JOBS = {
       const close = Math.abs(p.x - job.x) < 3 && Math.abs(p.y - job.y) < 1.6;
       job.close = close; if (!close && walking(ctx, e)) { m.run = true; return 'RUNNING'; }
       if (!close && Math.hypot(p.x - job.x, p.y - job.y) > 4) return 'FAIL';
-      m.path = []; m.run = false; face(w, e, job.x); job.label = job.house != null ? 'Rompe una casa a golpes' : 'Tira la muralla abajo';
+      m.path = []; m.run = false; const id = w.get(e, 'Species').id, K = KIND[id]; if (K.back && !job.turned && Math.abs(p.x - job.x) < 1.6) { const X = p.x + (p.x > job.x ? 1 : -1) * 0.08; if (grid.passable(Math.floor(X), Math.floor(p.y), false)) p.x = X; else job.turned = true; return 'RUNNING'; }   // se separa un poco: la cola necesita lugar
+      job.turned = true; face(w, e, K.back ? 2 * p.x - job.x : job.x); if (K.back) job.act = 'tail'; job.label = job.house != null ? K.back ? 'Rompe una casa a coletazos' : 'Rompe una casa a golpes' : 'Tira la muralla abajo';
       job.next ??= tick + 12; if (tick < job.next) return 'RUNNING';
       job.hitAt = tick; job.next = tick + 26; job.hits++; M.rage = Math.max(0, (M.rage ?? 0) - 0.01);
       thud(grid, job.x, job.y, 3.4); floatText(job.x, job.y - 2, '¡BUM!', '#ffd98a'); for (let k = 0; k < 3; k++) { burst(job.x - 0.8 + rng() * 1.6, job.y - rng() * 1.6, 'wood', rng); burst(job.x - 0.8 + rng() * 1.6, job.y, 'dust', rng); }
-      hurtNear(w, grid, e, job.x, job.y, 1.5, 0.22 + rng() * 0.15, tick); scare(w, grid, e, tick, 12);
-      const R = grid.colosoNews ??= { news: [], destroyed: false }; if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town]); M.toldAt = tick + TPD; }
+      hurtNear(w, grid, e, job.x, job.y, 1.5, 0.22 + rng() * 0.15, tick); scare(w, grid, e, tick, 12, id);
+      const R = grid.colosoNews ??= { news: [], destroyed: false }; if (!(tick < (M.toldAt ?? 0))) { R.news.push([job.town, id]); M.toldAt = tick + TPD; }
       if (job.hits < job.need) return 'RUNNING';
       if (job.house == null) {
         breakWall(grid, job.wall, tick); count(grid, 'colosoMuralla'); return 'DONE';
       }
       const s = [...structures(w, grid).values()].find(q => q.e === job.house); if (!s) return 'DONE';
       const inside = [...w.query('Person', 'Brain', 'Health')].filter(o => { const b = w.get(o, 'Brain'); return b.inside && (s.st.owners?.includes(o) || b.job?.tav === s.e); });
-      topple(w, grid, s, { wreck: false }, false, R, 'beast');
-      for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.35); H.cause = 'coloso'; b.asleep = false; b.nextThink = tick; }
+      topple(w, grid, s, { wreck: false }, false, R, id === 'coloso' ? 'beast' : id);
+      for (const o of inside) { const H = w.get(o, 'Health'), b = w.get(o, 'Brain'); H.hp -= H.max * (0.2 + rng() * 0.35); H.cause = K.cause; b.asleep = false; b.nextThink = tick; }
       M.rage = Math.max(0, (M.rage ?? 0) - 0.06); count(grid, 'colosoRompeCasa'); return 'DONE';
     },
     end(ctx, e, job) { const M = memo(ctx.w, e); ctx.w.get(e, 'Mover').run = false; M.wreckAt = ctx.tick + (!job.ok ? 200 : enraged(M, ctx.tick) || M.town != null ? 14 : 160); M.house = null; M.turn = false; if (!job.ok) M.rage = (M.rage ?? 0) * 0.7; if ((M.rage ?? 0) <= FURY && job.hits && M.town != null) { M.roar = true; M.town = null; } },   // se descargó: un rugido y se va
   },
 };
 
-const CALM = { coloso: ['coloso', 'atomo'], atomo: ['atomo', 'coloso'] };                     // los que no se asustan de cada gigante
 // Lo oyen o lo ven furioso: la gente grita y corre, los animales se van.
 export function scare(w, grid, e, tick, r, kind = 'coloso') {
   const p = at(w, e);
   for (const o of w.query('Species', 'Position', 'Brain', 'Health')) {
-    const q = at(w, o), id = w.get(o, 'Species').id; if (o === e || w.has(o, 'Carcass') || dist(p, q) > r || CALM[kind].includes(id)) continue;
+    const q = at(w, o), id = w.get(o, 'Species').id; if (o === e || w.has(o, 'Carcass') || dist(p, q) > r || SPECIES[id]?.mutant) continue;
     const b = w.get(o, 'Brain'); if (b.inside || b.inDen || w.get(o, 'Mover')?.aloft) continue;
     remember(b, 'danger', p.x, p.y, tick, 0.6, kind); b.asleep = false;
     if (w.has(o, 'Person')) { if (dist(p, q) < 14 && !w.has(o, 'Soldier') && !w.has(o, 'Bow') && b.job?.type !== 'Stand') spook(w, grid, o, e, tick, false); }
@@ -207,7 +207,7 @@ export function colosoSystem(w, grid, tick, rng, root) {
     trample(w, grid, e, tick, rng); if (tick % 20 === e % 20 && !b.asleep && guardLair(w, grid, e, M, tick)) { M.roar = b.job?.type !== 'Savage' && b.job?.type !== 'Rampage'; b.nextThink = tick; }
   }
   const R = grid.colosoNews; if (R) {
-    grid.colosoNews = null; for (const n of R.news) { if (typeof n === 'string') say(n); else { const v = allVillages(root).find(q => (q.id ?? 0) === n[0]); say(`${n[1] === 'atomo' ? 'Un atomosaurio furioso derrite' : 'Un coloso furioso rompe'} las casas de ${v ? factionOf(v).name : 'un pueblo'}`); } }
+    grid.colosoNews = null; for (const n of R.news) { if (typeof n === 'string') say(n); else { const v = allVillages(root).find(q => (q.id ?? 0) === n[0]); say(`${KIND[n[1] ?? 'coloso'].news} las casas de ${v ? factionOf(v).name : 'un pueblo'}`); } }
     if (R.destroyed) { out ??= { news: [], destroyed: false }; out.destroyed = true; }
     if (R.land) { out ??= { news: [], destroyed: false }; out.land = true; }
   }

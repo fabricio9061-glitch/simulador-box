@@ -11,16 +11,16 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=671';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=671';
+import { BODY } from './fight.js?v=672';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=672';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=671';
+import { foeHitting } from './struck.js?v=672';
 import { hooks } from '../world/mad.js';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=671';
+import { KIND } from './mutant-kinds.js?v=672';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=672';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
-const KIND = { coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90 }, atomo: { cause: 'atomosaurio', reach: [2, 4], tall: 1.2, wind: 10, rest: 24, hit: 110 } };   // reach: a qué distancia de costado le pega
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
 const keyOf = x => (x == null || typeof x === 'number' ? x : x.e);
 export const enraged = (M, tick) => tick < (M.wild ?? 0);
@@ -28,7 +28,7 @@ export function goWild(M, tick) { M.wild = tick + WILD; M.lair = null; M.town = 
 export const inLair = (w, e, M, more = 0) => !!M.lair && Math.hypot(at(w, e).x - M.lair[0], at(w, e).y - M.lair[1]) < LAIR * 0.5 + more;
 
 // ---- a quién ataca ----
-const bigC = c => !c.gone && c.mi && (c.z ?? 0) < 0.6 && (BODY[c.k] ?? 0) >= 4 && !c.under && !c.deep && !c.away && !c.aloft && !c.swim && c.s !== 'under';
+export const bigC = c => !c.gone && c.mi && (c.z ?? 0) < 0.6 && (BODY[c.k] ?? 0) >= 4 && !c.under && !c.deep && !c.away && !c.aloft && !c.swim && c.s !== 'under';
 function fair(w, e, o) {
   if (o === e) return false; const c = w.get(o, 'Critter'); if (c) return bigC(c);
   const b = w.get(o, 'Brain'); return !!b && w.has(o, 'Health') && !w.has(o, 'Carcass') && !b.inside && !b.inDen && !b.burrow && !b.inBoat && b.canoe == null && !w.get(o, 'Mover')?.aloft && !w.get(o, 'Mover')?.swim;
@@ -68,7 +68,7 @@ function pickLair(ctx, e) {
     const a = rng() * Math.PI * 2, r = 10 + rng() * 50, x = Math.floor(p.x + Math.cos(a) * r), y = Math.floor(p.y + Math.sin(a) * r); if (!grid.inside(x, y) || x < 6 || y < 6 || x > grid.w - 7 || y > grid.h - 7 || !grid.passable(x, y, false) || grid.lakeWet?.[y * grid.w + x]) continue;
     let v = r * 0.06, wet = 0, trees = 0; for (const q of who) if (Math.hypot(q.x - x, q.y - y) < LAIR) v += 1; for (const q of H) { const d = Math.hypot(q.x - x, q.y - y); if (d < 22) v += (22 - d) * 0.2; }
     for (let b = -6; b <= 6; b += 3) for (let c = -6; c <= 6; c += 3) { const i = (y + b) * grid.w + x + c; if (grid.lakeWet?.[i] || !grid.inside(x + c, y + b)) wet++; else if (grid.tree[i]) trees++; }
-    L.push([v + wet * 0.8 + (id === 'coloso' ? -Math.min(6, trees) * 0.5 : trees * 0.4), x, y]);
+    L.push([v + wet * 0.8 + (KIND[id].near ? -Math.min(6, trees) * 0.5 : trees * 0.4), x, y]);
   }
   L.sort((a, b) => a[0] - b[0]);
   for (const [, x, y] of L.slice(0, 4)) if (goTo(ctx, e, x, y, { maxNodes: 9000 })) return [x + 0.5, y + 0.5];
@@ -83,13 +83,13 @@ export function mutantScores(ctx, e, o) {
   if (wild && n.energy > 0.1) { o.Sleep = 0; b.asleep = false; }
   if (swimScores(ctx, e, o)) return;                                       // en el agua (mutant-swim.js)
   const by = foeHitting(w, e, tick);                                       // le están pegando: se da vuelta contra ese antes que nada (ai/struck.js)
-  if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[id === 'atomo' ? 'AtomBlast' : 'Rampage'] = 0; o.Savage = 7.8; return; }
+  if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[KIND[id].wreck] = 0; o.Savage = 7.8; return; }
   const need = n.hunger < 0.15 || (n.thirst ?? 1) < 0.15; if (need && !wild || b.asleep && !wild) return;
   if (job === 'Savage') o.Savage = 7;
   else if (tick >= (M.nextAt ?? 0) || wild) { const q = quarry(ctx, e, M); if (q != null) { M.foe = q; o.Savage = 7; } else if (tick < (M.nextAt ?? 0)) M.nextAt = tick; }
   // Las casas: furioso, las que vea; si no, las que tenga al lado, las del pueblo que lo lastimó o, cada tanto, sale a buscar un pueblo.
   const far = M.town != null && (M.rage ?? 0) > 0.34 ? 60 : wild ? 30 : tick >= (M.raidAt ?? 1e12) && !clock.isNight ? 60 : PASS;
-  const wreck = id === 'atomo' ? 'AtomBlast' : 'Rampage';
+  const wreck = KIND[id].wreck;
   if (job === wreck && b.job.sky !== true) o[wreck] = 9; else if (tick >= (M.wreckAt ?? 0) && (!clock.isNight || wild || far === PASS)) {
     const s = prey(ctx, e, M, far);
     if (s) { M.house = s.e; const d = Math.hypot(s.ax - at(w, e).x, s.ay - at(w, e).y), q = o.Savage && M.foe != null && at(w, M.foe) ? dist(at(w, M.foe), at(w, e)) : 1e9; o[wreck] = d + 2 < q || M.turn && d < 16 ? 7.5 : 6; } else { M.house = null; M.wreckAt = tick + 80; if (far === 60 && M.raidAt <= tick) M.raidAt = tick + TPD; }
@@ -112,7 +112,7 @@ export const MUTANT_JOBS = {
       if (back && hitter !== job.foe) { M.foe = job.foe = hitter; job.t = job.hits = 0; job.next = null; job.at = tick; m.path = []; }   // deja al que corría y se da vuelta
       const q = at(w, job.foe); if (!q || (!fair(w, e, job.foe) && !(job.next != null && tick - (job.hitAt ?? -99) < 8))) return job.hitAt && tick - job.hitAt < 10 ? 'RUNNING' : 'DONE';
       const dx = Math.abs(q.x - p.x), dy = Math.abs(q.y - p.y), close = dx <= K.reach[1] && dy <= K.tall; job.near = close; job.t++;
-      job.label = `${back ? 'Se defiende de' : close ? K === KIND.atomo ? 'Le tira tarascones a' : 'Le pega a' : 'Ataca a'} ${nameOf(w, job.foe)}`;
+      job.label = `${back ? 'Se defiende de' : close ? K.does : 'Ataca a'} ${nameOf(w, job.foe)}`;
       const lunge = job.next != null && tick <= job.next && dx <= K.reach[1] + 1.5 && dy <= K.tall + 0.9;   // ya largó el golpe: se le tira encima aunque el otro corra
       if (lunge && !close) { const v = 0.12 / Math.hypot(dx, dy || 0.01), X = p.x + (q.x - p.x) * v, Y = p.y + (q.y - p.y) * v; if (grid.passable(Math.floor(X), Math.floor(Y), false)) { p.x = X; p.y = Y; } }
       if (!close && !lunge) {
