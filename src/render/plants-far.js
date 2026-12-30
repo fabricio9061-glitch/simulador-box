@@ -10,10 +10,10 @@ import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { readPixels } from './read-pixels.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=657';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=658';
 
 import { tornState } from '../world/torn.js';
-import { burntStage, stumpLook } from '../world/cactus-fire.js?v=657';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=658';
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Rehacer la capa entera son miles de dibujos y copiar el mapa a la placa: trababa un cuadro cada vez que alguien talaba un árbol o maduraba una
@@ -61,7 +61,7 @@ function* look(map, grid) {
     if (!grid.tree[i] && (!until || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i])) continue;
     const kind = treeAt(grid, i); if (!kind) continue;
     const x = i % W, y = (i / W) | 0, shape = kind[0], leaves = foliage(kind[1], lookOf(bio[i]), hash(x, y, seed + 5)), left = until - now;
-    let img;
+    let img, tiny = false;
     if (grid.tree[i]) img = treeFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS), false, false, fruitLevel(grid, i));
     else if (left <= SAPLING_TICKS) img = saplingFrame(shape, leaves, left < SAPLING_TICKS / 2 ? 1 : 0);
     else if (shape === 'saguaro' && grid.snag?.[i]) {                      // cactus quemado: de pie, caído o ya deshecho
@@ -69,8 +69,8 @@ function* look(map, grid) {
       img = st === 'up' ? treeFrame(shape, 'char', Math.floor(hash(x, y, 91) * VARIANTS)) : fallenCactusFrame(Math.floor(hash(x, y, 61) * 5) % 2);
     }
     else if (left <= ROT_TICKS) continue;                                  // el tocón ya se pudrió
-    else img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, bio[i] === B.frost, false, stumpLook(shape, x, y, left));
-    items.push([Math.round((x + 0.5 + (hash(x, y, 77) - 0.5) * 5 / 16) * G), Math.round((y + 1) * G), half(img), grid.tree[i] && bio[i + 1] >= FIRST_LAND ? half(shadowFrame(shape, isBare(leaves))) : null, i]);
+    else { tiny = !grid.snag?.[i] && stumpSize(shape) < 0.6; img = grid.snag?.[i] ? snagFrame(grid.snag[i] === 1, Math.floor(hash(x, y, 91) * 3)) : stumpFrame(shape, bio[i] === B.frost, false, stumpLook(shape, x, y, left)); }
+    items.push([Math.round((x + 0.5 + (hash(x, y, 77) - 0.5) * 5 / 16) * G), Math.round((y + 1) * G), tiny ? half(half(img)) : half(img), grid.tree[i] && bio[i + 1] >= FIRST_LAND ? half(shadowFrame(shape, isBare(leaves))) : null, i]);
   }
   yield;
   for (const i of grid.bushList) {

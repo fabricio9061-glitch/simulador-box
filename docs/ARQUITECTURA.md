@@ -857,7 +857,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los mutantes no crían (`systems/reproduction.js`). Al cambiarle la vida a alguien hay que ajustar `Vital.hpSeen`, si no cree que lo hirieron y queda rengo.
 - El lienzo de `render/rig-kit.js` crece solo para los gigantes, y el de `render/dead.js` según `shrink`.
 - **Trampa:** `render/rig.js` no puede importar un cuerpo que use `body.js`: se arma una vuelta de importaciones y el juego no abre. Por eso los gestos van aparte (`atomo-acts.js`, `gorilla-acts.js`).
-- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
+- Probar: `ESPECIE=lizard|gorilla PARTE=mutar|aldea|vida|guardar|vuelve|caza|muerto|zombie|varios node herramientas/mutageno.mjs [semilla] [días] [carpeta]`.
 
 ### La enfermedad zombie (v589)
 - `src/world/zombie.js`: la infección, la conversión, la mordida, la cura, la ficha y lo que piensa la gente. El infectado lleva `zv` y el inmune `zimm` (en el `Brain` o en la criatura). El zombie es el mismo ser, con `mad.z`: va por el camino de los que están fuera de sí (`mad.js`, `frenzy.js`), así que todo lo que ya sabía no tratar con un loco sirve también para un zombie. `madOf` da los dos: el que solo valga para uno mira `mad.z`.
