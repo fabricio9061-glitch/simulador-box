@@ -8,7 +8,7 @@ import { FISH_ID } from '../data/foodweb.js';
 
 // cómo posa cada una (los datos que su dibujo lee de la criatura)
 const POSE = {
-  octopus: { s: 'go' }, seaotter: { s: 'float' }, urchin: { s: 'graze' }, clam: { s: 'feed' }, coral: { s: 'feed', f: 0, alg: 1, tint: 0, sz: 1 },
+  octopus: { s: 'go' }, kraken: { s: 'swim', dp: 0 }, seaotter: { s: 'float' }, urchin: { s: 'graze' }, clam: { s: 'feed' }, coral: { s: 'feed', f: 0, alg: 1, tint: 0, sz: 1 },
   ...Object.fromEntries([0, 1, 2, 3].flatMap(f => [0, 1, 2].map(tint => [`coral${f}${tint}`, { k: 'coral', s: 'sun', f, tint, alg: 1, sz: 1 }]))),   // en la ficha, cada coral con su forma y su color
   seal: { s: 'rest' }, penguin: { s: 'stand' }, polar: { s: 'idle' },
   dragon: { s: 'lie' }, jaguar: { s: 'idle' }, anteater: { s: 'idle' }, monkey: { s: 'idle' }, caiman: { s: 'idle' }, tortoise: { s: 'idle' },

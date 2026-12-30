@@ -26,7 +26,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 
 const { R, px, line, oval, bake, origin } = KIT, { mix, shade } = BODY;
 let W = 72, H = 34, GX = 36, GY = 34;                                      // el lienzo y dónde se apoya el cuerpo
-const room = (big, k = 1) => { [W, H, GX, GY] = big ? [150, 74, 75, 74] : k > 1.6 ? [92, 40, 46, 40].map(v => Math.ceil(v * k)) : [72, 34, 36, 34]; };   // ni el dragón ni los gigantes (world/mutagen.js) entran en el de los demás
+const room = (big, k = 1) => { [W, H, GX, GY] = big === 2 ? [260, 150, 130, 148] : big ? [150, 74, 75, 74] : k > 1.6 ? [92, 40, 46, 40].map(v => Math.ceil(v * k)) : [72, 34, 36, 34]; };   // ni el dragón ni los gigantes (world/mutagen.js) entran en el de los demás
 const MEAT = '#a03a30', MEATD = '#6e221e', BONE = '#e6dcc2', BONED = '#b8ab8c';
 
 const CACHE = new Map();
@@ -51,7 +51,7 @@ export function deadFrame(o) {
   let f = CACHE.get(key);
   if (f) return f;
   if (CACHE.size > 260) CACHE.clear();
-  room(o.k === 'dragon', SPECIES[o.species]?.mutant ? o.shrink : 1); const body = bodyFor(o, st, rot, bloody(car));
+  room(o.k === 'kraken' ? 2 : o.k === 'dragon', SPECIES[o.species]?.mutant ? o.shrink : 1); const body = bodyFor(o, st, rot, bloody(car));
   const img = bake({ pick: o.pick, t: 0 }, key, W, H, () => {
     const under = car.how === 'buried' && hid > 0.6;                       // bajo tierra
     if (!under) body.paint();

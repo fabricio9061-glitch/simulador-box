@@ -10,6 +10,7 @@ import './data/lion.js?v=666';
 import './data/gorilla.js?v=666';
 import './data/coloso.js?v=666';
 import './data/atomo.js?v=666';
+import './data/kraken.js?v=666';
 import './data/bigfoot.js?v=666';
 import { PET_NAMES } from './data/pets.js?v=666';
 import { petSystem, petText } from './ai/pets.js?v=666';

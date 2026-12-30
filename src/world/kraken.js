@@ -267,7 +267,7 @@ export function krakenTick(w, grid, rng, tick) {                            // l
 }
 
 // ---- mutar y volver ----
-function change({ grid, rng, c, tick, w }) {
+export function change({ grid, rng, c, tick, w }) {
   const M = c.kr, m = M.morph, t = tick - m.at; c.s = 'morph'; c.sv = 0; dive(c, 0.2);
   if (t % 7 === 0) burst(c.x + (rng() - 0.5) * 2, c.y + (rng() - 0.5) * 1.4, m.dir > 0 ? 'mutagen' : 'antidote');
   if (m.dir > 0 && (t === 42 || t === 85 || t === 128)) { floatText(c.x, c.y - 0.8 - t / 60, t < 50 ? '¡Blup!' : t < 90 ? '¡Bluoorg!' : '¡BLUUUOOORG!', '#f0b0dc'); splash(c.x, c.y, rng, 3); thud(grid, c.x, c.y, t / 60); }

@@ -1,7 +1,7 @@
 // La Divinidad en el simulador de peleas: los poderes que van sobre un ser vivo (o un muerto). Los del clima, las bombas y el terreno son los de siempre (main.js: arenaStep).
 // En la pelea no corren los sistemas del mundo, así que acá está lo que cada poder hace mientras pelean. Todos valen antes de empezar, en el medio y cuando ya terminó:
 // · Revivir: el que cayó vuelve a pelear por su bando. · Zombie: en unos segundos se convierte, y desde ahí es de un bando más, los Zombies, que va contra todos y contagia al morder.
-// · Inmunidad: no se puede contagiar. · Mutágeno: el gorila y la lagartija mutan en el lugar y siguen peleando. · Antídoto: el zombie vuelve a su bando y el mutante a como era.
+// · Inmunidad: no se puede contagiar. · Mutágeno: el gorila, la lagartija y el pulpo mutan en el lugar y siguen peleando. · Antídoto: el zombie vuelve a su bando y el mutante a como era.
 // · Peste: lo debilita, lo va gastando y se contagia al que tenga cerca, sea del bando que sea; algunos se curan.
 // · Susurro: una orden para uno solo. Siempre obedece (regla del dueño). ORDERS.
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
@@ -9,6 +9,7 @@ import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
 import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=666';
 import { mutate, revert, morphTick } from './mutagen.js?v=666';
+import { change } from './kraken.js?v=666';
 import { sicken, plagued } from './plague.js?v=666';
 import { deadAt, revive } from './revive.js?v=666';
 import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=666';
@@ -47,11 +48,11 @@ export function immune(w, grid, f, tick) { return immunize(w, grid, target(f), t
 export function morph(w, grid, f, tick) {
   if (f.zed) return 'zombie';
   const small = !!f.c, r = mutate(w, grid, target(f), tick); if (r !== 'ok') return r;
-  if (small) { f.c = f.pt = null; f.how = null; }
+  if (small && !f.c.kr) { f.c = f.pt = null; f.how = null; }
   clear(f); f.morph = true; f.stun = 0; return r;
 }
 export function antidote(w, grid, f, tick, A, T) {
-  const b = holder(w, f), was = f.zed, z = cureZ(w, grid, null, target(f), tick), m = f.c ? 'nada' : revert(w, grid, target(f), tick);
+  const b = holder(w, f), was = f.zed, z = cureZ(w, grid, null, target(f), tick), m = f.c && !f.c.kr ? 'nada' : revert(w, grid, target(f), tick);
   if (was && z) {
     clear(f); f.zed = false; if (f.side === ZOMBIES) A.tally[ZOMBIES].all--; f.side = f.was; f.was = undefined; if (f.c) f.c.mad = undefined; f.stun = 0; work(w, f); T.fit(w, grid, f);
   }
@@ -61,7 +62,12 @@ export function antidote(w, grid, f, tick, A, T) {
 }
 // Creciendo o achicándose. true: este paso fue de eso.
 function changing(ctx, f) {
-  const { w, grid, tick, rng, T } = ctx, b = w.get(f.e, 'Brain');
+  const { w, grid, tick, rng, T } = ctx;
+  if (f.c?.kr) {                                                           // el pulpo: cambia sin dejar de ser del mar (kraken.js)
+    f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick; if (f.c.kr.morph) change({ w, grid, rng, c: f.c, tick }); if (f.c.kr?.morph) return true;
+    f.morph = false; f.kind = f.unit = f.c.k; T.fit(w, grid, f); f.next = tick + 10; return true;
+  }
+  const b = w.get(f.e, 'Brain');
   if (!b?.morph) { f.morph = false; work(w, f); T.fit(w, grid, f); return false; }
   if (b.job?.type !== 'Morph') { b.job = { type: 'Morph', t: 0 }; w.get(f.e, 'Mover').path = []; }
   COLOSO_JOBS.Morph.step(ctx, f.e, b.job); f.wx = f.wy = 0; f.spot = f.foe = null; f.land = -1; ctx.A.hitAt = tick;
@@ -129,7 +135,7 @@ export function fate(ctx, live) {
     if (!f.c && b.job?.type !== 'Arena' && !b.morph) work(w, f);           // volvió de la nave, o de un susto
     if (!f.c) { b.asleep = f.zed && tick < b.mad.rise; }
     if (inShip(w, f)) { ctx.A.hitAt = tick; clear(f); continue; }
-    if (f.morph || b.morph) { f.busyMorph = changing(ctx, f); continue; } f.busyMorph = false;
+    if (f.morph || b.morph || b.kr?.morph) { f.busyMorph = changing(ctx, f); continue; } f.busyMorph = false;
     if (b.zv && !f.zed && tick >= b.zv.end) rise(ctx, f);
     if (f.zed) b.mad.foe = f.foe && !f.foe.dead ? f.foe.e : null;
     if (f.ill && (tick + f.luck) % 20 === 0 && fever(ctx, f, live)) lost = true;
