@@ -10,12 +10,12 @@
 //   grasa de la madre (ella casi no come esos días) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
-import { writheStep } from './mutagen-sick.js?v=751';
+import { writheStep } from './mutagen-sick.js?v=752';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=751';
+import { PD, YEAR } from '../core/calendar.js?v=752';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
@@ -30,8 +30,8 @@ import { parSnap } from './pond-life.js';
 import { critSoul } from './soul.js';
 import { frenzyStep } from './frenzy.js';
 import { awayStep } from './sea-giant.js';
-import { heedStep } from './heed-small.js?v=751';
-import { arrivedAt } from './whisper.js?v=751';
+import { heedStep } from './heed-small.js?v=752';
+import { arrivedAt } from './whisper.js?v=752';
 import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
 const DAY = TICKS_PER_DAY;
