@@ -334,7 +334,7 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
   const up = wet ? Math.sin(timeMs / 900 + o.seed * 9) * 0.6 * S : 0, cut = wet ? 2 : 0;
   const hidden = (car.hid ?? 0) > 0.6 && car.how === 'buried';
   if (wet) { ctx.fillStyle = 'rgba(210,232,240,0.35)'; pxOval(ctx, x, y - S, f.w * 0.62 * S, 2.4 * S, S, false); }
-  else if (!hidden) {
+  else if (!hidden && !o.hung) {
     ctx.fillStyle = 'rgba(0,0,0,0.22)'; pxOval(ctx, x + S, y - 0.4 * S, f.w * 0.52 * S, 2 * S, S);
     if (bloody(car) && !(car.hid > 0.3) && o.species !== 'human') { ctx.fillStyle = 'rgba(112,28,24,0.5)'; pxOval(ctx, x + face * f.w * 0.16 * S, y - 0.2 * S, f.w * 0.26 * S, 1.6 * S, S); }
   }
