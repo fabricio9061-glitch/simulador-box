@@ -53,7 +53,7 @@ function abrir() {
   const v = leerVentana(), medidas = [v.x, v.y, v.width, v.height].every(Number.isFinite) ? { x: v.x, y: v.y, width: v.width, height: v.height } : { width: 1280, height: 800 };
   ventana = new BrowserWindow({
     ...medidas, minWidth: 800, minHeight: 560, fullscreen: v.completa !== false, show: false,
-    title: 'Wildmote', backgroundColor: '#121a16', icon: path.join(__dirname, 'icono.png'),
+    title: 'Wildmote', backgroundColor: '#0d0f15', icon: path.join(__dirname, 'icono.png'),
     webPreferences: { preload: path.join(__dirname, 'puente.cjs'), spellcheck: false, autoplayPolicy: 'no-user-gesture-required' },
   });
   ventana.once('ready-to-show', () => ventana.show());
