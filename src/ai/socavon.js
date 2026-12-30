@@ -210,7 +210,10 @@ export const SOCAVON_JOBS = {
 
 FOLK.socavon = {
   first: M => { M.roar = 'first'; M.crust = 0; }, forget: ['crust', 'digAt', 'slamAt', 'feedAt', 'songAt', 'noVein', 'aim', 'to', 'wokeAt', 'pace'],
-  always(ctx, e, M, b) { if (b.inDen && !(DUG.has(b.job?.type) && b.job.phase === 'go')) surface(ctx.w, ctx.grid, e, ctx.tick); },   // lo sacaron de su tarea estando abajo: sale
+  always(ctx, e, M, b) {                                                    // lo sacaron de su tarea estando abajo, o se abrió una partida guardada con él debajo de una casa: sale
+    const { w, grid, tick } = ctx, p = at(w, e), dug = DUG.has(b.job?.type) && b.job.phase === 'go';
+    if (!dug && (b.inDen || tick % 20 === e % 20 && !w.has(e, 'Carcass') && !w.get(e, 'Mover')?.aloft && dry(grid, p.x, p.y) && !grid.passable(Math.floor(p.x), Math.floor(p.y), false))) surface(w, grid, e, tick);
+  },
   hurt(ctx, e, M, v) {                                                      // cada herida se le cierra con piedra
     const { w } = ctx, H = w.get(e, 'Health'), was = Math.floor((M.crust ?? 0) * 3); if (H.hp > 0 && !w.has(e, 'OnFire')) H.hp = Math.min(H.max, H.hp + v * (0.25 + 0.35 * (M.crust ?? 0))); M.crust = Math.min(1, (M.crust ?? 0) + v / H.max * 1.5);
     if (Math.floor(M.crust * 3) > was) { const p = at(w, e); floatText(p.x, p.y - 3.6, '¡Crrrk!', '#d8c8b0'); burst(p.x, p.y - 1.4, 'dust', ctx.rng); count(ctx.grid, 'socavonPiel'); }
