@@ -11,14 +11,15 @@ import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=676';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=676';
+import { BODY } from './fight.js?v=680';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=680';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
-import { foeHitting } from './struck.js?v=676';
+import { foeHitting } from './struck.js?v=680';
 import { hooks } from '../world/mad.js';
-import { KIND } from './mutant-kinds.js?v=676';
-import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=676';
+import { KIND } from './mutant-kinds.js?v=680';
+import { crushHomes } from '../world/trampled.js';
+import { SWIM_JOBS, swimScores } from './mutant-swim.js?v=680';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -146,7 +147,8 @@ const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o
 
 // Cada paso, para el que no está mutando: lo que aplasta al andar.
 export function trample(w, grid, e, tick, rng) {
-  const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
+  const p = at(w, e), m = w.get(e, 'Mover'), K = KIND[kindOf(w, e)]; if (!m.swim && !m.aloft && tick % 5 === e % 5) crushHomes(w, grid, e, p.x, p.y + 0.1, ...K.foot ?? [1.3, 0.9], K.cause, kindOf(w, e), tick, rng);   // los nidos y las madrigueras (world/trampled.js)
+  if (!m.path.length || m.swim || m.aloft || tick % (m.run ? 7 : 13)) return;
   burst(p.x, p.y + 0.3, 'dust', rng); thud(grid, p.x, p.y, m.run ? 1.3 : 0.7); if (flatten(grid, p.x, p.y + 0.4, 1.6, tick, rng, m.run ? 0.9 : 0.45)) count(grid, 'colosoPisa');
   for (let y = Math.floor(p.y - 1.6); y <= p.y + 1.6; y++) for (let x = Math.floor(p.x - 1.8); x <= p.x + 1.8; x++) {
     if (!grid.inside(x, y)) continue; const i = y * grid.w + x;

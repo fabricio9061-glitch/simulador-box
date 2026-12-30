@@ -7,7 +7,7 @@ import { speedMul } from '../ai/vitality.js';
 import { lurch } from '../world/zombie.js';
 import { warmth } from '../ai/ethology.js';
 import { asWalker, asAnyone, grade, onWall, openWay, who } from '../world/height.js';
-import { FEET, nestOk, slide, solidCost, spotBeside } from '../world/solid.js';
+import { FEET, crushes, nestOk, slide, solidCost, spotBeside } from '../world/solid.js';
 import { Cells } from '../core/cells.js';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
@@ -33,7 +33,7 @@ function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
   const wild = !sp.opensGates && id !== 'dog' && id !== 'cat';             // a una casa no entra (los de la gente, sí)
   if (still && br?.asleep && !wild) return null;
   const end = m.path.spot ?? (m.path.length ? [m.path.at(-1)[0] + 0.5, m.path.at(-1)[1] + 0.5] : null);
-  const skip = s => (still && br?.asleep && s.k !== 'house') || nestOk(s, id, still, end?.[0], end && end[1] + FEET) || (s.box && !(wild && s.k === 'house') && ((id === 'bear' && still) || m.path.some(([tx, ty]) => tx + 0.5 > s.x0 && tx + 0.5 < s.x1 && ty + 0.5 + FEET > s.y0 && ty + 0.5 + FEET < s.y1)));   // va adentro a propósito
+  const skip = s => crushes(s, sp.mutant) || (still && br?.asleep && s.k !== 'house') || nestOk(s, id, still, end?.[0], end && end[1] + FEET) || (s.box && !(wild && s.k === 'house') && ((id === 'bear' && still) || m.path.some(([tx, ty]) => tx + 0.5 > s.x0 && tx + 0.5 < s.x1 && ty + 0.5 + FEET > s.y0 && ty + 0.5 + FEET < s.y1)));   // va adentro a propósito
   const q = slide(grid, w, m, x0, y0 + FEET, p.x, p.y + FEET, girth(w, e, sp, id), tick, skip);
   if (!q.hit) return null;
   if (wild && q.hit.k === 'house' && end && end[0] > q.hit.x0 && end[0] < q.hit.x1 && end[1] + FEET > q.hit.y0 && end[1] + FEET < q.hit.y1) m.path.length = 0;   // iba a un lugar que quedó debajo de una casa: hasta la pared
