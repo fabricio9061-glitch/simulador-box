@@ -9,19 +9,19 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear } from '../../world/hunting.js';
-import { hasTackle, castNet } from '../../world/bow.js?v=656';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=656';
+import { hasTackle, castNet } from '../../world/bow.js?v=657';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=657';
 import { seaSpot, takeFish } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
 import { die } from '../../world/critter-mind.js';
 import { lakeAt } from '../../world/lakes.js';
-import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=656';
+import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=657';
 import { isleAt } from '../../world/ice-isle.js';
 import { seaAt } from '../../world/cold-shore.js';
 import { sealScare, sealAshore, isPup } from '../../world/seals.js';
-import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=656';
-import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=656';
-import { riding, fallIn } from '../../world/shark-boat.js?v=656';
+import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=657';
+import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=657';
+import { riding, fallIn } from '../../world/shark-boat.js?v=657';
 
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -62,7 +62,7 @@ export function boatScores(ctx, e, S) {                                  // desd
   const { w, village: v, tick, clock } = ctx; if (!iceTown(ctx.grid, v) || lifeStage(w, e) === 'young' || !knows(w, e, 'bote')) return;
   const b = boatOf(w, v); if (b == null) return;
   const bt = w.get(b, 'Boat'), br = w.get(e, 'Brain'), job = br.job?.type, cd = br.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), n = w.get(e, 'Needs');
-  if (!seaworthy(bt)) { if (can('SkinBoat') && n.hunger > 0.35 && (job === 'SkinBoat' || nextPart(bt, storeOf(w, v)))) S.SkinBoat = 0.47; return; }
+  if (!seaworthy(bt)) { if (can('SkinBoat') && n.hunger > 0.35 && (job === 'SkinBoat' || nextPart(bt, storeOf(w, v)))) S.SkinBoat = br.exit ? 0.8 : 0.47; return; }
   if (job === 'Umiak') { S.Umiak = 0.7; return; }
   if ((w.get(e, 'Pregnancy')?.dueAt ?? Infinity) - tick < TPD) return;   // le falta poco para parir: se queda en tierra
   if (!bt.ashore || bt.at || bt.crew != null || bt.out != null || !can('Umiak') || clock.hour < 6.5 || clock.hour > 14 || n.hunger < 0.4 || n.energy < 0.45 || (n.warm ?? 1) < 0.2 || ctx.storm) return;   // se sale temprano, con la panza llena y con todo el día por delante

@@ -1,10 +1,11 @@
-import { doubtShare } from './whisper.js?v=656';
+import { doubtShare } from './whisper.js?v=657';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=656';
+import { findPath } from '../ai/pathfinding.js';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=657';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -97,6 +98,9 @@ function targetApproval(w, village, tick) {
   return Math.max(0, Math.min(1, t));
 }
 
+// El que hereda desde otro pueblo tiene que poder llegar caminando: del otro lado del mar no se puede.
+const canCome = (w, grid, v, e) => { if (!grid || !v.center || (w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) return true; const p = w.get(e, 'Position'); return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { maxNodes: 20000, adjacent: true }); };
+
 export function societySystem(w, village, tick, root = null, grid = null) {
   if (!village || tick % 300) return;
   village.approval ??= 0.6;
@@ -106,7 +110,8 @@ export function societySystem(w, village, tick, root = null, grid = null) {
   else if (leader != null && !(w.has(leader, 'Health') && w.has(leader, 'Person'))) {             // murió quien mandaba: en la capital hereda su familia si el pueblo lo acepta; en los demás nombra el rey
     const name = village.leaderName ?? nameOf(w, leader);
     const rank = rankIn(w, root, village), was = { king: '', gov: 'que gobernaba el pueblo', leader: 'el líder' }[rank], real = w.real ?? w;
-    const heir = root ? (rank === 'gov' ? null : heirOf(real, root, village, leader)) : childrenOf(w, leader).filter(c => w.has(c, 'Home') && lifeStage(w, c) !== 'young')[0] ?? null;
+    let heir = root ? (rank === 'gov' ? null : heirOf(real, root, village, leader)) : childrenOf(w, leader).filter(c => w.has(c, 'Home') && lifeStage(w, c) !== 'young')[0] ?? null;
+    if (heir != null && !canCome(real, grid, village, heir)) heir = null;
     village.leader = null;
     if (heir != null && village.approval >= 0.5) {
       const from = w.get(heir, 'Home').village ?? 0;

@@ -13,7 +13,7 @@ export function makePile(w, grid, village, x, y) {
   const e = w.create();
   w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'pile', name: 'Zona de acopio', owners: [], beds: 0 });
-  grid.blocked[y * grid.w + x] = 1;
+  grid.blocked[y * grid.w + x] = 1; grid.buildVersion++;
   (village.piles ??= []).push(e);
   return e;
 }

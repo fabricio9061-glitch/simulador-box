@@ -50,7 +50,7 @@ export function wildTreeKind(map, i) {
 const livingTree = (map, i, bio) => map.painted?.[i] === B.iceisle ? null : map.oasis?.[i] ? (hash(i % map.W, (i / map.W) | 0, map.seed + 5) < (map.oasis[i] === 2 ? 0.3 : 0.12) ? KIND.date : null) : treeFor(bio, hash(i % map.W, (i / map.W) | 0, map.seed + 5) / (bio === B.jungle ? thicket(map, i) : bio === B.frost ? stand(map, i) : bio === B.savanna ? clump(map, i) : 1), hash(i % map.W, (i / map.W) | 0, map.seed + 6), hash(i % map.W, (i / map.W) | 0, map.seed + 9));
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo. Del 5 al 13, los frutales del monte; después, los de la selva.
-export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date, KIND.mahogany, KIND.ceiba, ['acacia', 'acacia'], KIND.baobab];
+export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date, KIND.mahogany, KIND.ceiba, ['acacia', 'acacia'], KIND.baobab, KIND.mesquite, KIND.fern];
 export const inOrchard = (grid, i) => grid.planted?.[i] >= 5 && grid.planted[i] <= 13;              // frutal plantado a propósito: no se tala para limpiar
 // Sobre la roca pelada no hay tierra para las raíces: cuenta la roca que se ve, también la de los peñascos de cuevas y volcanes.
 const bareRock = (grid, i) => !!grid.caves && onRock(grid, i % grid.w, (i / grid.w) | 0);

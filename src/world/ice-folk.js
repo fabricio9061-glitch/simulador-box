@@ -16,9 +16,10 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { isleAt, isleTile } from './ice-isle.js';
 import { canHut, rehome } from './housing.js';
+import { drawnBox } from './drawn-room.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=656';
+import { umiakSystem } from './umiak.js?v=657';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -70,6 +71,7 @@ function ideas(w, grid, v, rng, tick, people) {
 
 // ---- los iglús ----
 // Dónde: cerca de lo guardado, lejos del agua y con aire alrededor.
+const IGLOO = drawnBox({ kind: 'igloo' });
 function iglooSite(w, grid, v) {
   const [cx, cy] = v.center; let best = null, bs = Infinity;
   const nests = grid.critterState?.penguinNests ?? [], near = (list, x, y, r) => list.some(o => Math.hypot(o.x - x, o.y - y) < r), S = [];
@@ -77,7 +79,7 @@ function iglooSite(w, grid, v) {
   for (let y = cy - 14; y <= cy + 14; y++) for (let x = cx - 14; x <= cx + 14; x++) {
     let ok = true;
     for (let dy = -3; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) if (!grid.inside(x + dx, y + dy) || !isleTile(grid.map, (y + dy) * grid.w + x + dx) || !grid.passable(x + dx, y + dy)) ok = false;
-    if (!ok || !canHut(grid, x, y) || near(nests, x, y, 3) || S.some(([a, b, tiny]) => Math.abs(a - x) < (tiny ? 3 : 5) && Math.abs(b - y) < (tiny ? 3 : 4))) continue;
+    if (!ok || !canHut(grid, x, y, IGLOO) || near(nests, x, y, 3) || S.some(([a, b, tiny]) => Math.abs(a - x) < (tiny ? 3 : 5) && Math.abs(b - y) < (tiny ? 3 : 4))) continue;
     const s = Math.hypot(x - cx, (y - cy) * 1.2) + ((x * 7 + y * 13) % 5) * 0.4; if (s < bs) { bs = s; best = [x, y]; }
   }
   return best;
@@ -187,13 +189,13 @@ export function driftSystem(grid, rng, tick) {
 export const logsAshore = grid => (grid.critterState?.drift ?? []).filter(o => o.s === 'land' && !o.gone);
 
 // ---- los que quedaron solos en la isla ----
-// Los dejaron ahí y su pueblo está del otro lado del mar. Al rato se hacen a la idea: se suman al pueblo del hielo, o empiezan uno (main.js).
+// Los dejaron ahí y su pueblo está del otro lado del mar (el que vino a comerciar o va de viaje no cuenta). Al rato se hacen a la idea: se suman al pueblo del hielo, o empiezan uno (main.js).
 export function castaways(w, grid, villages, tick) {
   if (tick % 100) return null;
   const by = new Map(villages.map(v => [v.id ?? 0, v])), out = [];
   for (const e of w.query('Person', 'Position', 'Home', 'Brain')) {
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), v = by.get(w.get(e, 'Home').village ?? 0);
-    if (w.has(e, 'Carcass') || !isleAt(grid, p.x, p.y) || !v?.center || iceTown(grid, v) || w.get(e, 'Mover')?.aloft) { if (b.marooned) b.marooned = undefined; continue; }
+    if (w.has(e, 'Carcass') || !isleAt(grid, p.x, p.y) || !v?.center || iceTown(grid, v) || w.get(e, 'Mover')?.aloft || b.trade || b.envoy) { if (b.marooned) b.marooned = undefined; continue; }
     b.marooned ??= tick; if (tick - b.marooned > 450) out.push(e);
   }
   return out.length ? out : null;

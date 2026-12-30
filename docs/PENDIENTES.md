@@ -1,24 +1,16 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-29, con la v652. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-29, con la v656. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
-- **Un aldeano cambia de pueblo sin moverse de la isla de hielo (29 dic, en arreglo; rama `claude/project-thread-4u86q4`).** El dueño, 29 dic, con captura: "se peleo y cambio de pueblo pero esta en el artico el es un bug" y "Igualmente no tendria manera de salir de el bioma porque no tiene barco".
-  - *Causa probable, leída en el código y sin reproducir:* `banish` (`src/world/settlers.js`). Al que el líder echa, o se escapa, lo recibe cualquier pueblo a menos de 70 casillas en línea recta, sin mirar si hay camino, y `moveTo` lo pasa en el acto. Coincide con su ficha: le dijo que no al líder y lo amenazaron.
-  - *Otro lugar parecido:* el heredero de `society.js` (`moveTo(real, village, heir)`) tampoco mira si puede llegar. `appoint` (`realm.js`) sí.
-  - *Esperado:* sigue siendo de su pueblo hasta llegar. Si quiere irse de la isla, primero se arma el bote de cuero, cruza, y recién cambia al llegar; si no puede cruzar, sigue siendo de su pueblo aunque esté peleado.
-  - *El bote hoy:* el trabajo `Umiak` sirve para pescar, cazar y traer cosas de la costa, y `Caravan` para comerciar; ninguno sirve para mudarse. `waysTo` (`trade.js`) ya dice si se llega a pie o por mar. El bote que queda solo del otro lado vuelve con la corriente (`umiakSystem`).
-  - *Partidas guardadas:* `castaways` (`ice-folk.js`) ya suma al pueblo del hielo al que lleva 450 tics en la isla siendo de otro lado; falta comprobar que alcance.
+- **El que se va, viaja (v653), publicado; lo que no se probó:** un celular de verdad; que alguien se mude en un barco de carga desde un pueblo de tierra a la isla de hielo; que el que rema muera en medio del mar con otros a bordo (está programado: sigue remando otro); y que el que espera más de 8 días sin bote se haga a la idea. Se repite con `node herramientas/echado.mjs`.
 
-- **Herramientas para quitar y poner árboles, minerales y piedras (29 dic, sin empezar).** El dueño, 29 dic: "Herramientas para quitar arboles y diferentes minerales y piedra y luego otras herramientas para poner arboles y minerales y piedras". Primero las de quitar (árboles, cada mineral, piedras) y después las de poner. Lo que se ponga cumple «nada encimado»: `herbFree`, `covered` y `hidesHome` dicen dónde entra, y `strip` (`src/world/raise-works.js`) saca lo que crece en una casilla.
+- **Quitar y poner árboles, piedras y minerales (v655), lo que falta mirar:** un celular de verdad (se probó con el tamaño de uno); de oído, los sonidos. No hay herramienta para matas, flores sueltas ni para la roca de la montaña, porque no lo pidió: que el dueño diga si las quiere. `node herramientas/quitar-y-poner.mjs [semilla] [días] [carpeta]`.
 
-- **Cosas encimadas que aparecieron al probar la v648, sin corregir (hay que buscar la causa general, no arreglar solo estos casos).** No hay código a medias. Salieron con `node herramientas/puertas.mjs`, que pone las construcciones a mano; `__sb.overlaps()` las cuenta.
-  - *Una choza que levantó la gente contra la casa de sanación* (aldeanos, isla 2026, casillas 115,66 a 115,68): aparece cerca del tic 2850 y queda para siempre. Sin confirmar: `crowdedBox` (`raise-works.js`) compara el dibujo entero de cada edificio, y hay que ver si pasa por ahí la choza que eligen ellos (`chooseSite`, en `townplan.js`, y su `fits`).
-  - *Un árbol, una mata o una flor sobre una obra recién empezada de los enanos* (isla 777): se ve en una sola de las miradas, que son cada 10 tics, y después no está. Parece que es lo que tarda `noOverlap` en acomodar, porque mira cada 5 tics; habría que limpiar el lugar al empezar la obra.
-  - *Un nido contra un edificio* (isla 777, casilla 114,76): aparece cerca del tic 8290 y ahí seguía al terminar la prueba, 420 tics después.
+- **Reman de verdad (v654), publicado; lo que no se probó:** un celular de verdad; y ver en una partida, sin armarlo a mano, el bote chico del ballenero, la balsa y los golpes de remo contra un tiburón (se miraron en una escena puesta con `node herramientas/botes.mjs`; el bote de cuero sí se vio salir solo).
 
-- **Construcciones que no se vieron en uso (v648):** el iglú, el granero, el almacén rojo y el colmenar. Las tres primeras tienen su puerta en `doorOf` (`src/ai/doorway.js`); en el colmenar el gesto está programado. Falta verlo en el juego y mirar la captura.
+- **Una sola cuenta dice dónde entra una construcción (v656), publicado; lo que no se probó:** un celular de verdad; un pueblo de más de 10; el iglú que levantan ellos con sus manos (se vio usar uno puesto a mano); una partida de antes que ya tuviera dos casas encimadas (al abrirla, una se muda: el código está, no se vio andar). Una flor recién nacida pegada a un tronco o a otra planta puede verse hasta 10 tics antes de correrse, como siempre. Para repetir: `node herramientas/encimado/dias.mjs 2026 3` y `node herramientas/usos.mjs iglu|granero|almacen|colmenar`. El almacén rojo ya no aparece en los mundos nuevos de Modo Dios (ahí el campamento pasa a castillo): solo en partidas que empiezan con una aldea hecha.
 
 - **Las razas, en este orden (29 dic; el dueño sigue desde otra cuenta).** Una versión por punto:
   1. **Comercio, alianzas y guerras entre razas: hecho** (v646 y v650). Queda esto:
