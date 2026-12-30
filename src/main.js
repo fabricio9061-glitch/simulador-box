@@ -206,7 +206,7 @@ import { spawnAnimal, displayName, lifeStage } from './entities/spawn.js';
 import { reproductionSystem, hatchSystem } from './systems/reproduction.js';
 import { GROUPS } from './data/species-groups.js?v=754';
 import { FOODWEB, FISH_ID } from './data/foodweb.js';
-import { foodWord, waterWord, restWord } from './ai/need-words.js';
+import { foodWord, waterWord, restWord, sleepWord, windWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
 import { plagueRows } from './world/sick-ways.js';
 import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senescence } from './ai/vitality.js';
@@ -1479,7 +1479,9 @@ const withTiles = (c, tiles, secs) => { if (c && tiles) c.tiles = tiles.filter(B
 const MEANS = {
   hp: 'su vida. Baja con heridas, enfermedades o si pasa mucha hambre o sed; sube de a poco si come y descansa.',
   food: 'qué tan llena tiene la panza. 100% es recién comido; si llega a 0 empieza a perder salud.',
-  nrg: 'lo descansado que está. Cuando baja mucho busca dónde descansar o dormir.',
+  nrg: 'lo descansado que tiene el cuerpo. Baja al caminar, trabajar y correr. Cuando queda poca se echa un rato, sin dormirse.',
+  sleep: 'lleno es despejado; vacío, muerto de sueño. Baja mientras está despierto y solo sube durmiendo.',
+  wind: 'cuánto puede correr de un tirón. Se va enseguida y vuelve en un rato. Sin aliento, va al trote.',
   water: 'qué tan bien tomó agua. Cuando baja va a buscar agua; sin agua pierde salud.',
   pals: 'qué tan cerca se siente de los suyos. Si baja, sale a buscar a su grupo y se pone nervioso.',
   fat: 'la grasa que guardó para cuando falte comida o haga frío. Sube cuando come de más y la gasta cuando pasa hambre.',
@@ -1491,7 +1493,9 @@ const livingTiles = (list, means = MEANS) => list.filter(Boolean).map(t => t.mea
 const LIFE = {
   hp: (v, ga) => ['hp', 'Salud', v, '#e05d5d', v => v >= 0.85 ? ga('Sano', 'Sana') : v >= 0.5 ? ga('Golpeado', 'Golpeada') : 'Muy mal'],
   food: (v, ga) => ['food', 'Comida', v, '#f2c94c', v => foodWord(v, ga)],
-  nrg: (v, ga, asleep, low = 0.3) => ['nrg', 'Energía', v, v < low ? '#9a7ad0' : '#5db3e0', v => asleep ? ga('Dormido', 'Dormida') : restWord(v, ga, low)],
+  nrg: (v, ga, asleep, low = 0.3) => ['nrg', 'Energía', v, v < low ? '#9a7ad0' : '#5db3e0', v => restWord(v, ga, low)],
+  sleep: (v, ga, asleep) => ['sleep', 'Sueño', v, '#8f8ae0', v => asleep ? ga('Dormido', 'Dormida') : sleepWord(v, ga)],
+  wind: n => (n.wind ?? 1) < 0.99 ? ['wind', 'Aliento', n.wind, '#7ad0c0', v => windWord(v, n.puff)] : null,   // solo mientras lo está gastando o juntando
   water: (v, ga) => ['water', 'Agua', v, '#4aa0e0', v => waterWord(v, ga)],
   fat: (v, ga) => ['fat', 'Reservas', v, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')],
 };
@@ -1638,7 +1642,7 @@ function personPanel(el, e) {
   setPanel(el, {
     being: true, face: true, top: voiceTop({ e }), img: portraitOf(e), whole: wholeOf(e, brain.asleep), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
-    tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep), LIFE.water(n.thirst ?? 1, ga),
+    tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga), LIFE.sleep(n.sleep ?? 1, ga, brain.asleep), LIFE.wind(n), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
       ['fun', 'Diversión', n.fun ?? 1, '#f29ac0', v => v >= 0.7 ? ga('Contento', 'Contenta') : v >= 0.45 ? 'Normal' : ga('Aburrido', 'Aburrida')],
       chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null,
@@ -2237,12 +2241,12 @@ function showPanel() {
   const traits = (words.length ? words : [female ? 'tranquila y pareja' : 'tranquilo y parejo']).join(', ');
   const days = t => Math.floor(t / TICKS_PER_DAY), ga = (m, f) => female ? f : m;
   tags.unshift(...stateTags(e, ga, { cold: coldBlooded(spId) ? brain : null, heat: feelsHeat(spId) ? brain : null, asleep: brain.asleep, venom: h.venom, rad: g.mut || h.scar > 0, felt, salt: brain.eth?.salt }));
-  const tired = n.energy < (sp.napAt ?? 0.3);
-  const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta con la energía llena o si oye peligro' : tired ? `${ga('Cansado', 'Cansada')} · busca dónde echarse a dormir` : '';
+  const tired = n.energy < 0.22, drowsy = (n.sleep ?? 1) < 0.25;
+  const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta cuando se le pasa el sueño o si oye peligro' : drowsy ? 'Con sueño · busca dónde dormir' : tired ? `${ga('Cansado', 'Cansada')} · se echa a recuperar fuerzas` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
-  const tiles = livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga, brain.asleep, sp.napAt), sp.thirstDays ? LIFE.water(n.thirst ?? 1, ga) : null,
+  const tiles = livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga), LIFE.sleep(n.sleep ?? 1, ga, brain.asleep), LIFE.wind(n), sp.thirstDays ? LIFE.water(n.thirst ?? 1, ga) : null,
     social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null, lifeTile(spId, e, a.ticks, a.max, ga, { young: !grown }), calmTile(vitalOf(world, e)?.stress ?? 0, ga, whyTense(vitalOf(world, e), female))],
-  { ...MEANS, warm: HEAT_MEANS, nrg: `lo descansado que está. Debajo del ${Math.round((sp.napAt ?? 0.3) * 100)}% busca dónde echarse a dormir.` });
+  { ...MEANS, warm: HEAT_MEANS });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
   const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && !brain.hes.cower && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? world.get(selected, 'Brain')?.mutant?.human ? 'levanta la nariz y huele el viento' : 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
@@ -3350,7 +3354,7 @@ function denSecs(html) {
 const DEN_TILES = { Cavada: ['dig', 'cuánto llevan cavado. Con 100% está terminada.'], Despensa: ['food', 'la comida guardada adentro, contra la que entra.'], Rota: ['crack', 'cuánto se derrumbó. La arreglan cavando de nuevo.'], Cama: ['bed', 'el pasto y las hojas que juntó para dormir.'], Techo: ['home', 'qué tan firme está el techo.'] };
 const denParts = (c, F, what = ['animal', 'animales']) => ({ title: c.title, act: c.act, tiles: [res('pals', 'Viven acá', null, '#8fd45f', F.n, 'cuántos tienen acá su casa, los de adentro y los que salieron.'), ...c.bars.map(([l, v, color]) => res(DEN_TILES[l][0], l, v, color, null, DEN_TILES[l][1], l, l === 'Rota'))], secs: [livesSec(F, what), ...denSecs(c.body)], body: c.body.replace(/<p class="why">.*?<\/p>/gs, '') });
 // Las necesidades de una criatura que todavía no tiene mente propia (recién aparecida).
-const vitalTiles = o => vitalsOf(o, clock.tick) && livingTiles([LIFE.hp(o.vh, m => m), LIFE.food(o.vf, m => m), LIFE.nrg(o.ve, m => m), LIFE.water(o.vw ?? 1, m => m)]);
+const vitalTiles = o => vitalsOf(o, clock.tick) && livingTiles([LIFE.hp(o.vh, m => m), LIFE.food(o.vf, m => m), LIFE.nrg(o.ve, m => m), LIFE.sleep(o.vs ?? 1, m => m), LIFE.water(o.vw ?? 1, m => m)]);
 const termitePics = new Map(), termitePic = a => { const v = termiteLook(a); if (!termitePics.has(v)) termitePics.set(v, termiteFrame(v).toDataURL()); return termitePics.get(v); };
 const critterPic = k => { const id = { pfish: 'fish' }[k] ?? k; return lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? null; };
 // Ficha de lo tocado (o null si ya no está: el pato se fue, la mariposa murió...): nombre, qué hace y, en el detalle, qué es.
@@ -3392,8 +3396,9 @@ function thingCard(t) {
     if (o.k === 'krill' && o.n) c.sub += ` · vale por ${Math.round(o.n).toLocaleString('es')} krill`;
     if (o.mad?.z) return { ...c, act: o.mad.rise > tick ? 'Se desplomó: algo le está cambiando el cuerpo' : o.mad.foe != null ? 'Busca a quién morder' : 'Camina sin rumbo, a los tropezones', tiles: livingTiles([LIFE.hp(o.vh ?? 1, ga)], Z_MEANS), body: null, top: null, tags: stateTags(null, ga, { soul: o }),
       secs: [zombieSec(o, fem), c.body ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null] };   // ya no tiene hambre, ni recuerdos, ni planes que mostrar
+    if (o.wk && c.act) c.act = c.act.replace(/durmiendo/i, ga('despierto, descansando', 'despierta, descansando'));   // está en su lugar de dormir, pero sin sueño
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
-    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
+    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga), FIXED.has(o.k) ? null : LIFE.sleep(o.vs ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
       o.age != null && o.agemax ? lifeTile(o.k, o.e, o.age, o.dies && o.born != null ? o.dies - o.born : o.agemax, ga, { x: o, years, young: !!o.young }) : null,
       hasBody(o) ? calmTile(vitalOf(world, o.e)?.stress ?? 0, ga, whyTense(vitalOf(world, o.e), fem)) : null],
     { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });

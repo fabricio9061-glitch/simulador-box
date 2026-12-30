@@ -9,6 +9,7 @@
 // · Si dos de los suyos se pelean, el lomo plateado va y los separa.
 // · El macho que se hace grande se va y anda solo hasta que una hembra lo elige. La hembra joven se va con un macho de otra familia.
 // · A la gente la evita. Si se arriman demasiado, avisa y amaga una embestida que frena a un metro (ai/temper.js).
+import { dozes } from './sleep.js';
 import { hooks } from '../world/mad.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -151,7 +152,7 @@ export function gorillaScores(ctx, e, o) {
   const dusk = h >= 17.3 || clock.isNight, his = lead || boss == null || tonight(memo(w, boss), tick);
   const snow = rateAt(grid, 'gorilla', p.x, p.y, b.likes) === 'bad';       // la noche lo agarró en la nieve: ahí se hiela, así que no arma nada y sigue hasta salir (world/habitat.js)
   if (!milk && !snow && dusk && !b.asleep && !tonight(M, tick) && n.hunger > 0.12 && (job === 'ApeNest' || tick >= (M.buildAt ?? 0)) && (his || h >= 18.6 || clock.isNight)) o.ApeNest = Math.max(1.25, (o.Sleep ?? 0) + 0.2);
-  if (clock.isNight && !snow && n.hunger > 0.12 && apeBed(ctx, e)) o.Sleep = Math.max(o.Sleep ?? 0, 1.15);   // duerme toda la noche
+  if (clock.isNight && !snow && n.hunger > 0.12 && dozes(b, n) && apeBed(ctx, e)) o.Sleep = Math.max(o.Sleep ?? 0, 1.15);   // duerme toda la noche
   if (!fine) return;
   const near = mates(w, e), guide = !adult || lead ? null : boss ?? nearestOf(w, e, near);
   if (guide != null && dist(at(w, guide), p) > (job === 'ApeFollow' ? 3.5 : FAR)) o.ApeFollow = job === 'ApeFollow' ? 0.7 : 0.5;

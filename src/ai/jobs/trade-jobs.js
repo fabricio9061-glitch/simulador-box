@@ -49,7 +49,7 @@ export function tradeScores(ctx, e, S) {
   const eats = Object.values(T.food).some(k => k > 0);
   for (const k in S) if (!ROAD.has(k) && !(HUNGRY.has(k) && !eats && !overseas)) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
   if (S.SickBed > S.Caravan && !T.sea && (T.phase === 'visit' || T.phase === 'deal')) T.phase = 'back';   // se enfermó: a casa, y otra vez será
-  if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.energy > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
+  if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.sleep > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
 }
 const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
 

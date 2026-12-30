@@ -1,3 +1,5 @@
+import { RESTED } from '../sleep.js';
+import { sleepy } from '../bedtime.js';
 import { award, spooked } from '../../world/renown.js?v=754';
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
 import { forceOf } from '../../world/mettle.js?v=754';
@@ -71,7 +73,6 @@ import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../worl
 import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
 import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
 import { hotNow } from '../../world/climate.js';
-import { spentOf } from '../../world/spent.js?v=754';
 import { pickUp, toss, tossLands, pelt } from '../../world/spear.js?v=754';
 import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=754';
 import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=754';
@@ -512,7 +513,6 @@ export const VILLAGER_JOBS = {
         if (job.phase === 'track' && d <= 9) job.phase = 'stalk';
         if (job.phase === 'chase') {
           job.chaseT++; const mine = w.get(e, 'Brain'); mine.quarry = { e: P, at: mine.quarry?.e === P ? mine.quarry.at : tick };
-          const m2 = w.get(P, 'Mover'); if (pb && m2?.run && d < 20) { const k = spentOf(pb, tick); pb.spent = { k: Math.min(1, k + (hotNow(grid, ctx.clock?.hour ?? 12) ? 0.005 : 0.0032)), at: tick }; }   // correr en tandas la agota (systems/movement.js); al que la sigue al trote, no
         }
         // La que huye no se le escapa: la sigue, y si la pierde de vista va por el rastro hasta alcanzarla. La larga solo si se fue lejísimos o si ya se le va el día en eso
         if (job.phase === 'chase' && job.chaseT > 2000) {
@@ -1913,8 +1913,8 @@ export const VILLAGER_JOBS = {
       if (job.turn) return 'DONE';                                  // cambiaron de idea por el camino: sale de nuevo hacia el otro lugar
       if (!arrived(ctx, e)) { if (ev.safe && n.energy < 0.4) w.get(e, 'Mover').run = false; return 'RUNNING'; }
       w.get(e, 'Mover').run = false;
-      if (brain.asleep || n.energy < 0.25) {                       // dormir a la intemperie, lejos del peligro
-        brain.asleep = n.energy < 0.95; job.label = brain.asleep ? (ev.safe ? 'Durmiendo al aire libre, en el camino' : 'Refugiado: durmiendo al aire libre') : 'Refugiado';
+      if (brain.asleep || n.sleep < 0.4) {                       // dormir a la intemperie, lejos del peligro
+        brain.asleep = n.sleep < RESTED; job.label = brain.asleep ? (ev.safe ? 'Durmiendo al aire libre, en el camino' : 'Refugiado: durmiendo al aire libre') : 'Refugiado';
         return 'RUNNING';
       }
       job.label = ev.rad ? 'En tierra sana: esperando a los demás' : ev.safe ? 'En un lugar más seguro: esperando a los demás' : 'Refugiado: mirando el volcán desde lejos';
@@ -1925,6 +1925,14 @@ export const VILLAGER_JOBS = {
       return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; ctx.w.get(e, 'Mover').run = false; },
+  },
+
+  // Cansado, pero sin sueño: se sienta donde está hasta reponerse.
+  Breather: {
+    label: 'Descansando un rato',
+    start(ctx, e) { ctx.w.get(e, 'Mover').path.length = 0; },
+    step(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.resting = true; job.sit = true; job.act = 'repose'; job.label = `${ctx.w.get(e, 'Sex')?.sex === 'F' ? 'Sentada' : 'Sentado'}, recuperando fuerzas`; return ctx.w.get(e, 'Needs').energy < 0.7 ? 'RUNNING' : 'DONE'; },
+    end(ctx, e) { ctx.w.get(e, 'Brain').resting = false; },
   },
 
   Rest: {                                                          // cuándo y cuánto: ai/bedtime.js
@@ -1938,12 +1946,12 @@ export const VILLAGER_JOBS = {
       }
       if (brain.inside && !beside(w, e, job.hut)) brain.inside = false;     // la casa ya no está (la borraron, se derrumbó o la corrieron)
       if (job.going && !brain.inside) { job.going = false; job.label = 'Durmiendo al aire libre'; }   // se quedó sin casa (un incendio, una bomba)
-      if (!job.going && n.energy > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
+      if (!job.going && n.sleep > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
         brain.asleep = false; job.going = true; job.tries = 0; job.seen = null; job.label = 'Volviendo a su casa a dormir';
         return 'RUNNING';
       }
       const restTime = offHours(w, e, clock);
-      return n.energy >= 0.98 && !restTime ? 'DONE' : n.energy >= 1 && n.hunger < 0.3 ? 'DONE' : 'RUNNING';
+      return sleepy(n, restTime) ? 'RUNNING' : 'DONE';
     },
     end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },
   },

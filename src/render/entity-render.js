@@ -501,7 +501,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const fit = carcass || !brain?.tox || air ? null : fitOf(brain, (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0));   // enfermo por el Mutágeno: le dio un ataque y se retuerce (writhe.js)
     let pose = 'stand', blink = false, bob = 0, frame = 0;
     if (carcass) pose = 'dead'; else if (fit) pose = 'lie';
-    else if (brain?.asleep || brain?.job?.type === 'Loaf' || brain?.job?.type === 'Convalesce' || (brain?.resting && !rigged && !mover?.path.length) || (brain?.job?.type === 'Brood' && !mover?.path.length)) pose = 'lie';
+    else if (brain?.asleep || brain?.job?.type === 'Loaf' || brain?.job?.type === 'Convalesce' || (brain?.resting && !brain.job?.sit && !rigged && !mover?.path.length) || (brain?.job?.type === 'Brood' && !mover?.path.length)) pose = 'lie';
     else if (mover?.path.length && !rigged) {
       const f = Math.floor(walkPhase(e, rx, ry, timeMs, shrink, species === 'human' ? 16 : 12) * 4) % 4;   // ciclo: A, quieto, B, quieto (según lo que avanzó: los pies no resbalan)
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';

@@ -20,6 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
+import { dozes } from './sleep.js';
 import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=754';
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
@@ -430,12 +431,12 @@ export function nightClock(ctx, e, o, n) {
   const b = w.get(e, 'Brain'), m = mindOf(w, e), pull = blood * clamp(0.62 + 0.35 * m.nervous + 0.4 * fearOf(b, 'human', tick) - 0.2 * m.active, 0.3, 1.1), h = clock.hour;
   if (h >= 7 && h < 17.5) {                                              // de día, echado en lo tupido
     if (n.hunger > 0.4 && (n.thirst ?? 1) > 0.35) {
-      if (n.energy < (b.job?.type === 'Sleep' ? 0.98 : 0.86)) o.Sleep = Math.max(o.Sleep ?? 0, 1.05 * pull);
+      if (dozes(b, n)) o.Sleep = Math.max(o.Sleep ?? 0, 1.05 * pull);
       else if (tick >= (b.loafAt ?? 0)) o.Loaf = Math.max(o.Loaf ?? 0, 0.5 * pull);
       if (o.Graze) o.Graze *= 1 - 0.35 * pull;
     }
   } else if (h >= 18.5 || h < 5.5) {                                     // de noche, a andar y a hozar
-    if (n.energy > 0.12 && o.Sleep < 1.7) o.Sleep = b.job?.type === 'Sleep' && n.energy < 0.35 ? o.Sleep : o.Sleep * (1 - 0.85 * pull);
+    if (n.sleep > 0.12 && o.Sleep < 1.7) o.Sleep = b.job?.type === 'Sleep' && n.sleep < 0.35 ? o.Sleep : o.Sleep * (1 - 0.85 * pull);
     if (o.Loaf) o.Loaf *= 1 - 0.7 * pull;
     if (n.hunger < 0.93 && o.Graze != null) o.Graze = Math.max(o.Graze, 0.42 * pull);
   }

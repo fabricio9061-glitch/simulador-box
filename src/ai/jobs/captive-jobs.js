@@ -4,6 +4,7 @@
 // · Captive: camina atrás de quien lo lleva; en el pueblo queda atado a un poste. De noche, si nadie lo vigila, se saca la soga y se escapa: pesa cuánto se anima y cómo está.
 // · TendCaptive: alguien de ahí le lleva comida del almacén y agua del pozo o del lago (el que tiene corazón, antes), o lo desata cuando ya decidieron soltarlo.
 // · WalkFree: vuelve a su casa. Al que trataron bien y no tiene a nadie esperándolo puede darle por quedarse.
+import { dozes } from '../sleep.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { floatText } from '../../core/fx.js';
 import { countOf, put, take } from '../../entities/inventory.js';
@@ -168,7 +169,7 @@ export const CAPTIVE_JOBS = {
         b.asleep = false; job.label = 'Se afloja la soga sin hacer ruido'; if (C.saw < 900 - 400 * bold) return 'RUNNING';
         tally(grid, 'seEscapa'); for (const u of [T, townOf(ctx, C.home)]) note(u, tick, `${nameOf(w, e)} se escapó de noche de ${name(T)}, donde estaba prisioner${a}`); feel(w, e, 'orgullo', `se escapó de ${name(T)}`, tick, 600); release(w, e, tick, false); return 'DONE';
       }
-      b.asleep = night(ctx) && n.energy < 0.97; if (b.asleep || !night(ctx)) n.energy = Math.min(1, n.energy + (b.asleep ? 0.0012 : 0.0002));
+      b.asleep = night(ctx) && dozes(b, n); if (b.asleep || !night(ctx)) n.energy = Math.min(1, n.energy + (b.asleep ? 0.0012 : 0.0002));
       job.label = C.go ? `Prisioner${a} en ${name(T)}: l${a} van a soltar` : b.asleep ? `Prisioner${a} en ${name(T)}, duerme contra el poste` : `Prisioner${a} en ${name(T)}, atad${a} a un poste`; return 'RUNNING';
     },
     end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; },

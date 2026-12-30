@@ -7,6 +7,7 @@
 //   panza llena devuelven comida. Todo sale de presas de verdad y de su propia panza.
 // · Los cachorros pasan los primeros días adentro. Después asoman, juegan junto a la boca, comen lo que les dejan y corren
 //   adentro si ven un lobo, un oso, un jaguar, un águila o una persona. De más grandes la dejan y salen con la madre.
+import { dozes } from '../ai/sleep.js';
 import { SPECIES } from '../data/species.js';
 import { coldAt } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -302,7 +303,7 @@ export const DEN_JOBS = {
         cn.thirst = Math.min(1, (cn.thirst ?? 1) + g * (milk ? 1.5 : 0.5)); full = false;
       }
       if (!full) { b.asleep = false; job.label = fem ? 'Amamanta a sus cachorros en la madriguera' : 'Les devuelve comida a los cachorros en la madriguera'; return 'RUNNING'; }
-      if (fem && cubs.some(c => ageOf(w, c) < 0.8) && n.hunger > 0.45 && (n.thirst ?? 1) > 0.4) { b.asleep = n.energy < 0.95; job.label = 'Echada con sus recién nacidos, dándoles calor'; return 'RUNNING'; }
+      if (fem && cubs.some(c => ageOf(w, c) < 0.8) && n.hunger > 0.45 && (n.thirst ?? 1) > 0.4) { b.asleep = dozes(b, n); job.label = 'Echada con sus recién nacidos, dándoles calor'; return 'RUNNING'; }
       return 'DONE';
     },
     end(ctx, e) { leave(ctx.w.get(e, 'Brain')); },
@@ -350,7 +351,7 @@ export const DEN_JOBS = {
       }
       job.eat = false;
       p.x = o.x + 0.5; p.y = o.y + 0.5; w.get(e, 'Mover').path.length = 0;
-      enter(b, o, tick); b.asleep = n.hunger > 0.4 && (n.energy < 0.95 || tick % 600 < 400);
+      enter(b, o, tick); b.asleep = n.hunger > 0.4 && dozes(b, n, 0.85);
       job.label = b.asleep ? 'Duerme amontonado con sus hermanos' : 'Espera a sus padres en la madriguera';
       return 'RUNNING';
     },

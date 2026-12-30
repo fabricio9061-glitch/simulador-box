@@ -94,7 +94,7 @@ export function mutantScores(ctx, e, o) {
   const { w, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, wild = enraged(M, tick), id = kindOf(w, e);
   for (const k of ['Social', 'Play', 'Follow', 'Protect', 'Groom', 'Mate', 'Flee', 'Retreat', 'Shelter', 'Wander']) if (o[k]) o[k] = k === 'Wander' ? o[k] * 0.3 : 0;
   b.heat = null; b.retreat = null; b.protect = null; if (o.Alert > 0.4) o.Alert = 0.4;
-  if (wild && n.energy > 0.1) { o.Sleep = 0; b.asleep = false; }
+  if (wild && n.sleep > 0.1) { o.Sleep = 0; b.asleep = false; }
   if (swimScores(ctx, e, o)) return;                                       // en el agua (mutant-swim.js)
   const by = foeHitting(w, e, tick);                                       // le están pegando: se da vuelta contra ese antes que nada (ai/struck.js)
   if (by != null && !(M.skip?.[keyOf(by)] > tick) && fair(w, e, keyOf(by))) { M.foe = keyOf(by); M.house = null; b.asleep = b.resting = false; o.Sleep = 0; o[KIND[id].wreck] = 0; o.Savage = 7.8; return; }

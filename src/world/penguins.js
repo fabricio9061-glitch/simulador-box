@@ -6,6 +6,7 @@
 // · Pescan de día, cerca de la costa: peces chicos y krill. De noche duermen juntos. En la nieve, para ir más rápido, se tiran de panza.
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
+import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
@@ -178,7 +179,7 @@ function chickStep(grid, rng, o, N, tick, env, cs) {
   if (--o.t > 0) return;
   const pals = onesOf(grid, 'penguin').filter(c => c !== o && c.k === 'penguin' && c.young && !c.sea && !c.gone && tick - (c.born ?? 0) > GUARD), q = pals.length ? { x: pals.reduce((s, c) => s + c.x, 0) / pals.length, y: pals.reduce((s, c) => s + c.y, 0) / pals.length } : N ?? cs.penguinHome;
   const p = q && spotIn(grid, rng, q, 0.9 + pals.length * 0.12, (x, y) => !pals.some(c => Math.hypot(c.x - x, c.y - y) < 0.3)); o.t = 200 + Math.floor(rng() * 300);
-  if (p && (gap(o, q) > 1.2 || rng() < 0.4)) { o.s = 'walk'; [o.tx, o.ty] = p; } else o.s = env.night ? 'sleep' : 'stand';
+  if (p && (gap(o, q) > 1.2 || rng() < 0.4)) { o.s = 'walk'; [o.tx, o.ty] = p; } else o.s = bedC(o, env.night) ? 'sleep' : 'stand';
 }
 function alarm(w, grid, rng, o, tick, env, wet) {
   for (const m of menaces(w, grid, tick)) {

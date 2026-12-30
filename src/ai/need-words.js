@@ -11,6 +11,11 @@ export const hungerSay = v => v >= FULL ? 'Todavía me entra un bocado' : v >= L
 export const thirstSay = v => v >= FULL ? 'No tengo sed, pero me viene bien un trago' : v >= LOW ? 'Tengo sed' : 'Tengo mucha sed';
 export const tiredSay = (v, fem, low = WORN) => v >= FULL ? null : v >= low ? `Estoy ${fem ? 'cansada' : 'cansado'}` : `Estoy ${fem ? 'agotada' : 'agotado'}`;
 
+// El sueño, que no es el cansancio (ai/sleep.js).
+export const sleepWord = (v, ga) => v >= FULL ? 'Sin sueño' : v >= LOW ? 'Con algo de sueño' : v >= 0.15 ? 'Con sueño' : ga('Muerto de sueño', 'Muerta de sueño');
+export const sleepySay = (v, fem) => v >= FULL ? 'Ya es hora' : v >= 0.15 ? 'Tengo sueño' : `Estoy ${fem ? 'muerta' : 'muerto'} de sueño`;
+export const windWord = (v, puff) => puff || v < 0.2 ? 'Sin aliento' : v < 0.7 ? 'Agitándose' : 'Con aliento';
+
 // Las mismas ganas, dichas como las hace cada especie: el mono baja a una mata, no a la orilla; el buitre no caza.
 export const WANT_OF = {
   Rest: { spider: 'esperar en el centro de su tela' }, Call: { spider: 'encontrar una hembra' },
