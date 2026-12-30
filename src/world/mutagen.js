@@ -3,6 +3,7 @@
 //   familia de antes quedan guardados, y vuelven cuando vuelve a ser el que era. En Brain.mutant queda qué era antes.
 // · Nadie cambia de golpe: en Brain.morph está cuándo empezó y para qué lado va, y stature() dice de qué tamaño se lo ve en cada momento.
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
+// · El del mar es distinto: sigue siendo una criatura chica (Critter) y no pasa a tierra. Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,8 +13,10 @@ import { COATS, traitsOf } from '../data/atomo.js?v=666';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
+import { newKind } from './kinds.js';
 
-export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo' };
+export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken' };
+const SEA = new Set(['octopus']);                                          // los que mutan sin dejar de ser del mar (swell)
 export const mutantNames = () => Object.keys(MUTATIONS).map(id => (SPECIES[id] ?? FOODWEB[id]).name.toLowerCase()).join(', ');
 export const GROW = 170, SHRINK = 110;                                    // cuánto tarda, en ticks (10 por segundo)
 const eased = u => { const n = 4, s = Math.min(n - 1, Math.floor(u * n)), f = u * n - s; return (s + Math.min(1, Math.max(0, f * 1.7 - 0.35)) ** 1.5) / n; };   // crece a tirones, con cada espasmo
@@ -27,6 +30,8 @@ export const mutantOf = b => b?.mutant?.from ?? null;
 
 // Lo que pasa al tocar a uno. 'ok', 'mutante' (ya mutó), 'ya' (está cambiando), 'cria', 'espera' (está preñada), 'zombie' o 'nada'.
 export function mutate(w, grid, o, tick) {
+  if (o?.c?.kr) return o.c.kr.morph ? 'ya' : 'mutante';
+  if (o?.c && SEA.has(o.c.k)) return swell(w, grid, o.c, tick);
   if (o?.c && MUTATIONS[o.c.k]) return growCrit(w, grid, o.c, tick);
   const e = o?.e; if (e == null || !w.has(e, 'Species') || w.has(e, 'Carcass')) return 'nada';
   const S = w.get(e, 'Species'), b = w.get(e, 'Brain'), to = MUTATIONS[S.id]; if (!b || !to && !b.mutant) return 'nada';
@@ -51,6 +56,7 @@ function small(w, e, b) {
 // El Antídoto: el mutante vuelve a ser lo que era. Al que todavía está creciendo lo agarra del tamaño que tenga y de ahí se achica.
 // 'vuelve', 'ya' (ya está volviendo) o 'nada' (no es un mutante).
 export function revert(w, grid, o, tick) {
+  if (o?.c?.kr) return ebb(o.c, tick);
   const e = o?.e, b = e != null && w.has(e, 'Species') && !w.has(e, 'Carcass') ? w.get(e, 'Brain') : null; if (!b?.mutant) return 'nada';
   if (b.morph?.dir < 0) return 'ya';
   const now = stature(b, tick), M = b.morph = { at: tick, dir: -1, k0: small(w, e, b) };
@@ -111,4 +117,26 @@ function shrinkCrit(w, e, b, tick) {
   for (const [, m] of w.stores) if (m.has(e)) m.delete(e);
   floatText(p.x, p.y - 0.4, '¡Tss!');
   return c;
+}
+
+// ---- los del mar ----
+// El pulpo no pasa a tierra: sigue siendo una criatura chica (Critter), la misma, con otro cuerpo y otra cabeza (world/kraken.js). Todo lo del mutante va en c.kr;
+// en kr.was queda de qué tamaño era y cuánto le quedaba de vida.
+const SEED = 0.09, MAXAGE = { kraken: 18 };                                // lo que mide el pulpo contra el gigante, y los días que puede vivir
+function swell(w, grid, c, tick) {
+  if (c.gone || c.e == null || !c.mi) return 'nada';
+  if (c.mad?.z || c.zv) return 'zombie';
+  if (c.young || c.em || c.egg) return 'cria';
+  if (c.s === 'brood' || c.due != null || c.eggs?.n) return 'espera';
+  const max = MAXAGE[MUTATIONS[c.k]] * TICKS_PER_DAY, old = Math.min(0.9, Math.max(0.05, (c.age ?? 0) / (c.agemax || 1)));
+  c.kr = { from: c.k, at: tick, was: { sz: c.sz ?? 1, age: c.age ?? 0, agemax: c.agemax ?? 0 }, morph: { at: tick, dir: 1, k0: SEED } };
+  c.k = MUTATIONS[c.k]; newKind(); c.sz = 1; c.agemax = max; c.age = Math.round(old * max); c.vh = Math.max(0.6, c.vh ?? 1); c.s = 'morph'; c.den = null; c.cam = c.jet = false; c.prey = c.meal = c.with = c.then = null; c.dp = 0.4; c.spent = undefined;
+  for (let n = 0; n < 7; n++) burst(c.x + (n % 3 - 1) * 0.35, c.y - 0.2 - n * 0.12, 'mutagen');
+  return 'ok';
+}
+function ebb(c, tick) {
+  const M = c.kr; if (M.morph?.dir < 0) return 'ya';
+  const now = stature(M, tick); M.act = null; M.morph = { at: tick, dir: -1, k0: SEED };
+  while (M.morph.at > tick - SHRINK && stature(M, tick) > now) M.morph.at--;
+  return 'vuelve';
 }

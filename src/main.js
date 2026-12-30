@@ -2587,7 +2587,7 @@ function mutateAt(sx, sy, touch) {
   const o = touched(sx, sy, touch), who = mutantNames();
   if (!o) { toast(`Tocá a una criatura para que mute. Por ahora le hace efecto a: ${who}`); return; }
   const f = grid.arena && fighterAt(o); slices.finish(); const name = touchedName(o), r = f ? arenaGod.morph(world, grid, f, clock.tick) : mutate(world, grid, o, clock.tick);
-  if (r === 'ok' && o.c) { if (thing?.o === o.c) { thing = null; selected = o.c.e; } if (chase.who === o.c) chase.who = o.c.e; }   // la lagartija ya es de los animales grandes
+  if (r === 'ok' && o.c && !o.c.kr) { if (thing?.o === o.c) { thing = null; selected = o.c.e; } if (chase.who === o.c) chase.who = o.c.e; }   // la lagartija ya es de los animales grandes
   toast({ ok: `${name}: el Mutágeno le está cambiando el cuerpo`, mutante: `${name}: ya mutó. Con el Antídoto vuelve a ser como antes`, ya: `${name}: todavía está cambiando`, cria: `${name}: es muy chico para mutar. Hay que esperar a que crezca`,
     espera: `${name}: está esperando una cría. El Mutágeno no le hace nada hasta que nazca`, zombie: `${name}: con el virus zombie adentro, el Mutágeno no le hace nada`, nada: `${name}: el Mutágeno no le hace nada. Por ahora le hace efecto a: ${who}` }[r], 3500); showPanel();
 }

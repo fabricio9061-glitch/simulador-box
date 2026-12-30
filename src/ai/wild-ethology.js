@@ -21,6 +21,7 @@ import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
 import { octopusThought } from '../world/octopus.js?v=666';
+import { krakenThought } from '../world/kraken.js?v=666';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
@@ -306,6 +307,7 @@ export function wildThought(c, tick) {
       return c.young && c.mom ? 'Voy pegada a mamá.' : '';
     case 'seaotter': return seaOtterThought(c, tick);
     case 'octopus': return octopusThought(c, tick);
+    case 'kraken': return krakenThought(c, tick);
     case 'coral': return coralThought(c, tick);
     case 'urchin': return c.s === 'hide' ? 'Algo hizo sombra. Púas para arriba y quieto.' : c.s === 'dry' ? 'Me seco... ¿dónde está el mar?' : '';
     case 'clam': return c.s === 'hide' ? 'La arena tembló: cierro y me hundo.' : c.s === 'dry' ? 'Aprieto fuerte, que no se me vaya el agua de adentro.' : '';

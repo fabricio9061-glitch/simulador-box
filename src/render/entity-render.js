@@ -1044,7 +1044,8 @@ function drawBoat(ctx, cam, p, boat, timeMs, picked, color, hull = false) {
     }
     ctx.globalAlpha = 1;
   }
-  ctx.save(); ctx.translate(Math.round(cx), Math.round(wy + rock));
+  ctx.save(); if (boat.sink) { ctx.beginPath(); ctx.rect(cx - len * S, wy - 80 * S, len * 2 * S, 81 * S); ctx.clip(); }   // el Kraken lo está hundiendo (world/kraken.js): baja y se tuerce, y el agua lo tapa
+  ctx.translate(Math.round(cx), Math.round(wy + rock + (boat.sink ?? 0) * 34 * S)); if (boat.sink) ctx.rotate(boat.sink * 0.5);
   if (p.face < 0) ctx.scale(-1, 1);
   if (boat.sway > 0) ctx.rotate(Math.sin(timeMs / 95) * 0.13 * boat.sway);       // lo chocó un tiburón (world/shark-boat.js)
   if (hull) {                                                                    // solo el costado, por delante de los que van a bordo

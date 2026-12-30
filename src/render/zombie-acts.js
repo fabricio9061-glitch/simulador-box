@@ -78,7 +78,7 @@ export function gore(R, x, y, a, len, k, chunk, u) {
 
 // ---- los chicos ---- Cuánto se corre y se inclina el dibujo entero, y qué gesto suyo sirve para morder.
 //   dx, dy: en puntos de su dibujo, hacia adelante y hacia abajo · tilt: radianes, positivo es la cabeza hacia abajo
-const FRONTAL = new Set(['owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle']);
+const FRONTAL = new Set(['kraken', 'owl', 'crab', 'octopus', 'spider', 'urchin', 'clam', 'coral', 'bat', 'sloth', 'turtle']);
 export function smallBite(kind, u, S = 1, gap = null, drop = 0) {
   const F = bitePhase(u), up = FRONTAL.has(kind), n = S, far = smallLunge(gap, S), aim = up ? 0 : smallAim(drop / S);   // se tira hasta donde está el otro, y apunta a su altura
   if (u < -2.5) return { dx: -2.2 * F.back * n, dy: 0, tilt: up ? 0 : -0.24 * F.back };
