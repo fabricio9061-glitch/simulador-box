@@ -4,7 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
-- **Repaso de Pie Grande, nave, dragón, Antídoto y Mutágeno (v730 y v736), publicado; lo que no se probó:** un celular de verdad; alguien de otra raza que vuelve sin pueblo; un pueblo grande con sanador y casa de sanación con la peste.
+- **Repaso de Pie Grande, nave, dragón, Antídoto y Mutágeno (v730 y v737), publicado; lo que no se probó:** un celular de verdad; alguien de otra raza que vuelve sin pueblo; un pueblo grande con sanador y casa de sanación con la peste.
   - **Se repite con** `node herramientas/leyendas.mjs parte 11 carpeta` (las partes están arriba del archivo). `mutageno-enferma.mjs` usa neandertales: son los únicos de la gente que no mutan.
   - **Medido:** Pie Grande se llevó y comió lo del secadero en 11, 2026 y 777, con los cazadores sacados de la escena (con leones cerca el pueblo no duerme, y despiertos no lo dejan pasar). Medio grupo enfermo por el Mutágeno, 2 días y medio: cuidaron de 6 a 8 de los 8 en la 11 (dos corridas) y a 3 de 8 en la 5, y no murió ninguno. Los 16 enfermos a la vez, 3 días (antes de que cuidarse contara): murió uno.
   - **Para preguntarle al dueño:** la nave se lleva unos 11 animales por visita y casi toda la gente de un pueblo de 12 en tres visitas: ¿es mucho? Que uno cada tres enfermos deje lo suyo para cuidar lo decidimos nosotros.

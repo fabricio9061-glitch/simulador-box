@@ -1,17 +1,17 @@
 // Cómo se lleva cada reino con los demás, para la ficha «Reinos» (ui/realm-card.js). Solo lee: junta en un lugar lo que ya decidieron
 // la diplomacia (diplomacy.js), los reclamos (claims.js), los reyes (royal-needs.js), las rebeliones (revolt.js) y las caravanas (trade.js).
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
-import { dayText } from '../core/calendar.js?v=735';
+import { dayText } from '../core/calendar.js?v=736';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=735';
-import { temperOf } from './society.js?v=735';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=736';
+import { temperOf } from './society.js?v=736';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=735';
+import { SOME, THE, grudgeText } from './claims.js?v=736';
 import { ITEM_NAMES } from './build.js';
 import { bundle, count, PARTNERS } from './market.js';
-import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=735';
-import { ERRANDS } from './envoy.js?v=735';
+import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=736';
+import { ERRANDS } from './envoy.js?v=736';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
