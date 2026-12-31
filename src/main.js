@@ -675,7 +675,7 @@ function townThing(t) {
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
 const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
-const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join('')); };   // lo que le quedó de su historia (world/customs.js)
+const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'pals'); };   // lo que le quedó de su historia (world/customs.js)
 const peopleOf = id => [...world.query('Person', 'Health')].filter(e => !world.has(e, 'Carcass') && (world.get(e, 'Home')?.village ?? 0) === (id ?? 0));
 function orders(el) {                                           // órdenes de diplomacia
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
