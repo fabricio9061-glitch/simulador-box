@@ -132,6 +132,27 @@ if (parte('metas')) {                                                      // ca
   console.log(JSON.stringify(r, null, 1)); ver(r.cuatro[0] === 'hunter' && r.cuatro[1] === 'family' && r.cuatro[2] === 'town' && r.cuatro[3] === null, 'cada uno toma la que va con él, o ninguna'); ver(r.irse[0] > r.irse[1], 'la meta suma ganas de irse'); ver(r.logro[1]?.[0]?.how === 'done', 'la logra'); ver(r.larga[1]?.how === 'left', 'y si no va con él, la suelta');
   await foto(pag, 'metas', r.p.x, r.p.y, 5); await boton(pag, 'Vida'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'metas-ficha.png') }); await pag.close();
 }
+if (parte('pueblos')) {                                                    // tres pueblos de orcos iguales: uno comercia, a otro lo atacan, a otro no le pasa nada. Y uno que se muda.
+  const pag = await abrir();
+  const r = await pag.evaluate(async () => {
+    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), C = await mod('world/customs'), P = await mod('world/peoples'), W = await mod('world/race-army'), M = await mod('ai/mind'), out = {};
+    for (let i = 0; i < 24; i++) S.summon(at[0] + i % 5, at[1] + (i / 5 | 0), 'orc'); S.simulate(200);
+    const F = A.folk('orc'), T = [0, 1, 2].map(k => ({ id: 70 + k, center: at, race: 'orc', relations: {}, faction: { name: 'Pueblo ' + k }, log: [] })), root = { id: 60, center: null, rivals: T, relations: {} }, afuera = { id: 99, center: at, faction: { name: 'Afuera' }, relations: {} };
+    F.forEach((e, i) => { w.get(e, 'Home').village = 70 + i % 3; }); let t = S.clock.tick - S.clock.tick % 300 + 250;
+    C.customSystem(w, root, t); const paso = () => { t += 300; C.customSystem(w, root, t); }, dias = n => { for (let k = 0; k < n * 12; k++) paso(); }, guerra = v => W.warriorsWanted(w, S.grid, v, t), miran = v => +P.regard(w, S.grid, v, afuera, t).k.toFixed(2);
+    out.antes = T.map(v => [guerra(v), miran(v)]);
+    for (let d = 0; d < 8; d++) { T[0].relations[99] = { ...T[0].relations[99], state: 'neutral', trades: d + 1 }; T[1].raidedAt = t; dias(1); }
+    delete T[0].relations[99].trades; T[0].past.s.deals = 0;                // que a la hora de mirar, lo distinto sea la costumbre y no los tratos con ese
+    out.costumbres = T.map(v => v.customs); out.guerreros = T.map(guerra); out.enojo = T.map(v => +C.angerK(v).toFixed(2)); out.miran = T.map(miran); out.ficha = T.map(v => C.customRows(v)); out.log = T.map(v => v.log.map(q => q.text));
+    const dos = F.filter((e, i) => i % 3 === 1).map(e => C.useOf(w, e, 'arms')); out.cadaUno = [Math.min(...dos), Math.max(...dos)];
+    const x = F[1]; w.get(x, 'Home').village = 70; const era = C.useOf(w, x, 'arms'); dias(16); out.muda = [era, C.useOf(w, x, 'arms'), T[1].customs.arms, C.useOf(w, x, 'trade')]; dias(80); out.aLosDiezAnios = T.map(v => v.customs);
+    F.forEach((e, i) => { w.get(e, 'Home').village = S.village.race ? S.village.id ?? 0 : S.village.rivals.find(q => q?.race === 'orc').id; }); return out;
+  });
+  console.log(JSON.stringify(r, null, 1)); const c = r.costumbres; ver(c[0].trade > 0.3 && c[1].arms > 0.3 && Math.max(...Object.values(c[2])) < 0.05, 'cada pueblo con su costumbre'); ver(r.guerreros[1] > r.guerreros[2] && r.guerreros[0] <= r.guerreros[2], 'el atacado se arma más'); ver(r.enojo[0] < 0 && r.miran[0] > r.miran[2] && r.miran[1] < r.miran[2], 'el que comercia es más pacífico'); ver(r.cadaUno[1] - r.cadaUno[0] > 0.1, 'y no todos lo toman igual'); ver(r.muda[1] < r.muda[2] + 0.05 && r.muda[3] > 0.05, 'el que se muda agarra lo del pueblo nuevo');
+  await pag.evaluate(async () => { const C = await import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/customs.js'))), { w } = A, S = __sb, v = S.village.race ? S.village : S.village.rivals.find(q => q?.race === 'orc'); for (const e of A.folk('orc')) (w.get(e, 'Brain').hum ??= { y: {} }).use = { trade: 0.5, host: 0.3, arms: -0.1 }; v.past = { raids: 0, deals: 9, aids: 1, hungers: 0, s: {} }; C.customSystem(w, S.village, S.clock.tick - S.clock.tick % 300 + 250); });
+  await pag.locator('button:has-text("Civilizaciones")').last().click(); await pag.waitForTimeout(400); await pag.locator('button:has-text("Pueblos")').first().click(); await pag.waitForTimeout(500); const t = pag.locator('[data-town]').first(); if (await t.count()) await t.click(); await pag.waitForTimeout(500); await pag.locator('text=Sus costumbres').first().click(); await pag.waitForTimeout(400); await pag.screenshot({ path: path.join(salida, 'pueblos-ficha.png') });
+  await pag.close();
+}
 if (parte('dias')) {
   const pag = await abrir();
   await pag.evaluate(() => { const S = __sb, { at } = A; let k = 0; for (const r of [null, 'orc', 'elf', 'dwarf', 'alien', 'neander']) { const a = k++ / 6 * 6.283, m = S.grid; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < (r ? 6 : 9); i++) S.summon(x + i % 3, y + (i / 3 | 0), r ?? undefined); } });
@@ -141,6 +162,7 @@ if (parte('dias')) {
   for (const r of Object.keys(t0)) console.log(r, Object.entries(N).filter(([k]) => k.startsWith(r + ':')).sort((a, b) => b[1] - a[1]).map(([k, n]) => k.split(':')[1] + ' ' + n).join(', '));
   console.log('quedan', JSON.stringify(await pag.evaluate(() => Object.fromEntries([null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length])))), JSON.stringify(await pag.evaluate(() => __sb.map.eth?.seAgarran ?? 0)));
   console.log('metas', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const e of A.w.query('Person', 'Brain')) { const H = A.w.get(e, 'Brain').hum ?? {}, r = A.w.get(e, 'Person').race ?? 'gente'; for (const k of [H.aim?.k ?? 'ninguna', ...(H.aims ?? []).map(q => q.k + ' ' + q.how)]) N[r + ' ' + k] = (N[r + ' ' + k] ?? 0) + 1; } return N; })));
+  console.log('costumbres', JSON.stringify(await pag.evaluate(() => [__sb.village, ...(__sb.village?.rivals ?? [])].filter(v => v?.center).map(v => [v.race ?? 'gente', v.customs, v.past]))));
   console.log('recuerdos', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const q of [...__sb.world.query('Brain')].map(e => __sb.world.get(e, 'Brain')).concat(__sb.grid.critters)) for (const k in q.ways ?? {}) if (k !== 'n') N[k + ' ' + q.ways[k].why] = (N[k + ' ' + q.ways[k].why] ?? 0) + 1; for (const e of __sb.world.query('Person', 'Brain')) for (const m of __sb.world.get(e, 'Brain').hum?.life ?? []) { const k = m.k + (m.told ? ' contado' : ''); N[k] = (N[k] ?? 0) + 1; } return N; })));
   await pag.close();
 }

@@ -1,6 +1,6 @@
 // Los gestos del Raigón, sin el dibujo (raigon-body.js). Los que comparte con los demás salen de folk-acts.js con estas medidas; acá está lo que solo hace él: hundir las manos en la tierra,
 // tirar de las raíces, abrazar al agarrado, levantar una casa, plantarse al sol, hamacarse y taparse con tierra cuando se quema.
-import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=787';
+import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=788';
 
 export const RAIGON_MODE = { ...FOLK_MODE, plant: 'plant', delve: 'plant', heave: 'plant', reel: 'guard', sap: 'guard', sun: 'sun', sway: 'stand', douse: 'ache' }, RAIGON_RISES = FOLK_RISES;
 export const RAIGON_S = { arm: 29, up: 18, two: false, hang: [[8, 23], [1, 25]], swing: 2.6, lean: 0.95, trot: 2 };

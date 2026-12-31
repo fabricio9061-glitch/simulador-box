@@ -1,15 +1,16 @@
-import { dread, lost } from './renown.js?v=787';
+import { custom, guardK } from './customs.js?v=788';
+import { dread, lost } from './renown.js?v=788';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=787';
-import { spotted } from './watch.js?v=787';
+import { invaders, inTown } from './invaders.js?v=788';
+import { spotted } from './watch.js?v=788';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=787';
+import { RACE_ARMS } from '../data/race-arms.js?v=788';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
@@ -79,7 +80,7 @@ export function militarySystem(w, grid, village, tick) {
   const soldiers = adults.filter(e => w.has(e, 'Soldier'));
   const foes = enemiesOf(village), bled = foes.some(k => (village.relations[k].lost ?? 0) > 0.15);   // con tantos muertos, nadie más quiere ir
   const war = foes.length > 0 && !bled, alert = (village.threatUntil ?? 0) > tick || foes.length > 0;
-  const want = adults.length < (war ? 4 : 8) ? 0 : Math.max(alert ? 1 : 0, Math.floor(adults.length / (war ? 3 : 6)));   // una aldea chica no puede mantener soldados; en guerra se alistan más
+  const want = adults.length < (war ? 4 : custom(village, 'arms') > 0.35 ? 6 : 8) ? 0 : Math.max(alert ? 1 : 0, Math.floor(adults.length / (war ? 3 : 6) + adults.length * guardK(village)));   // una aldea chica no puede mantener soldados; en guerra se alistan más
   if (soldiers.length < want) {                                          // alistar al más sano, que no sea el líder ni esté embarazada
     const pick = adults.filter(e => !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Pregnancy'))
       .sort((a, b) => w.get(b, 'Health').hp - w.get(a, 'Health').hp || w.get(a, 'Age').ticks - w.get(b, 'Age').ticks)[0];

@@ -3,19 +3,20 @@
 // · A pie va cada uno. Por mar va uno remando y los demás sentados en el mismo barco (T.lead: quién lo lleva).
 // · En la isla de hielo, sin bote no se va nadie: sigue viviendo ahí, peleado y todo. Si sabe hacerlo, se pone a armarlo (Brain.exit), y cuando está
 //   listo cruza. El bote queda del otro lado, y a la larga lo devuelve la corriente (umiak.js).
-import { welcomed } from './life.js?v=787';
+import { custom } from './customs.js?v=788';
+import { welcomed } from './life.js?v=788';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { childrenOf, nameOf } from './family.js';
-import { moveTo } from './realm.js?v=787';
-import { harbor, idleShip, log, waysTo } from './trade.js?v=787';
+import { moveTo } from './realm.js?v=788';
+import { harbor, idleShip, log, waysTo } from './trade.js?v=788';
 
 const id = v => v.id ?? 0, NEAR = 70, OVERSEAS = 110, GIVE_UP = 8 * TPD;
 const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.has(e, 'Home') && (w.get(e, 'Home').village ?? 0) === id(v);
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const hosts = (w, root, v, from) => allVillages(root).filter(t => t !== v && t.center && t.leader != null && !t.race && !t.evac && t.storage != null && w.has(t.storage, 'Position') && (t.relations?.[id(v)]?.state ?? 'neutral') !== 'ally')
-  .map(t => [t, Math.hypot(t.center[0] - from.x, t.center[1] - from.y)]).filter(([t, d]) => d < (!!v.ice !== !!t.ice ? OVERSEAS : NEAR)).sort((a, b) => a[1] - b[1]).map(q => q[0]);
+  .map(t => [t, Math.hypot(t.center[0] - from.x, t.center[1] - from.y)]).filter(([t, d]) => d < (!!v.ice !== !!t.ice ? OVERSEAS : NEAR)).sort((a, b) => a[1] - b[1] - 30 * (custom(a[0], 'host') - custom(b[0], 'host'))).map(q => q[0]);   // a igual distancia, adonde reciben mejor
 
 // Sale hacia el pueblo más cercano que lo reciba y al que se pueda llegar. 'go': ya está en camino. 'wait': hay adónde, pero falta en qué cruzar. null: no hay.
 export function seekRefuge(w, grid, root, v, group, why, tick, takes = () => true) {

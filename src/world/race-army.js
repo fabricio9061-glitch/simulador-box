@@ -1,19 +1,20 @@
 // Los guerreros de las razas: orcos, enanos, elfos y aliens forman los suyos en su pueblo, como la gente forma soldados (military.js). No se sueltan desde el menú.
 // Nadie los alista: cada adulto piensa si es para eso (will), y da el paso el que más ganas tiene, mientras haga falta otro. Usan la misma ficha que el soldado
 // (componente Soldier) con el arma de su raza (data/race-arms.js), que se hacen en su taller o en la fragua (ai/jobs/army-jobs.js).
+import { guardK, useOf } from './customs.js?v=788';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
-import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=787';
+import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=788';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 import { hostilesNear } from './military.js';
 import { enemiesOf } from './diplomacy.js';
-import { adultsOf, rulerOf } from './peoples.js?v=787';
+import { adultsOf, rulerOf } from './peoples.js?v=788';
 import { opinion } from './social.js';
-import { forgeOf } from './dwarf-folk.js?v=787';
-import { shopOf } from './race-town.js?v=787';
-import { settled, storeOf } from './trade.js?v=787';
+import { forgeOf } from './dwarf-folk.js?v=788';
+import { shopOf } from './race-town.js?v=788';
+import { settled, storeOf } from './trade.js?v=788';
 
 const SHARE = { orc: 3, dwarf: 4, elf: 5, alien: 6 }, LOVE = { orc: 0.12, dwarf: 0.05, elf: 0, alien: 0 };   // uno de cada cuántos adultos, en paz
 const WORD = { orc: ['guerrero', 'guerrera'], dwarf: ['guerrero', 'guerrera'], elf: ['centinela', 'centinela'], alien: ['centinela', 'centinela'] };
@@ -23,12 +24,12 @@ export const warriorWord = (w, e, v) => (WORD[v?.race] ?? ['soldado', 'soldada']
 // Cuántos hacen falta: pocos en paz, más si hay fieras rondando o guerra.
 export function warriorsWanted(w, grid, v, tick) {
   const n = adultsOf(w, v).length, war = enemiesOf(v).length > 0, alert = war || (v.threatUntil ?? 0) > tick; if (n < (war ? 3 : 4)) return 0;
-  return Math.max(1, Math.floor(n / Math.max(2, SHARE[v.race] - (war ? 1 : 0))) + (alert && !war && n >= 8 ? 1 : 0));
+  return Math.max(1, Math.floor(n / Math.max(2, SHARE[v.race] - (war ? 1 : 0)) + n * guardK(v)) + (alert && !war && n >= 8 ? 1 : 0));
 }
 // Las ganas de cada uno: lo valiente que es, lo que quiere a su gente y lo que ve alrededor.
 function will(w, v, e, alert) {
   const m = mindOf(w, e), R = rulerOf(w, v), b = w.get(e, 'Brain'), hurt = b.struck != null || Object.keys(b.fears ?? {}).length > 3;
-  return 0.6 * m.bold + 0.15 * (1 - m.nervous) + 0.12 * (R != null && R !== e ? opinion(w, e, R) : 0.4) + LOVE[v.race] + (alert ? 0.15 : 0) + (hurt ? 0.05 : 0);
+  return 0.6 * m.bold + 0.15 * (1 - m.nervous) + 0.12 * (R != null && R !== e ? opinion(w, e, R) : 0.4) + LOVE[v.race] + (alert ? 0.15 : 0) + (hurt ? 0.05 : 0) + 0.15 * useOf(w, e, 'arms');   // y lo que aprendió en su pueblo (customs.js)
 }
 const fit = (w, e) => { const h = w.get(e, 'Health'), b = w.get(e, 'Brain'); return h.hp > h.max * 0.6 && !w.has(e, 'Pregnancy') && !w.has(e, 'Sick') && !w.has(e, 'Grief') && !w.get(e, 'Mood')?.break && !b.mad && !b.asleep && !b.envoy && !b.trade && !b.march && b.canoe == null; };
 export function armySystem(w, grid, v, tick) {

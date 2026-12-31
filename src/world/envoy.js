@@ -4,20 +4,21 @@
 //   Con los orcos, a pedir una alianza va el jefe en persona. · El otro lo escucha y contesta según lo que piensa de ellos (answer), y puede decir que no.
 // · El recado va en la cabeza del enviado (Brain.envoy) y se guarda con la partida. village.envoy es solo el aviso de que hay uno afuera.
 // Cómo se ven unos a otros está en peoples.js. Si a pie no se llega, van en barco: el del pueblo, o uno que se arman en la orilla (envoy-boat.js).
+import { custom } from './customs.js?v=788';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=787';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=788';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=787';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=787';
-import { makePeace, weary } from './race-war.js?v=787';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=788';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=788';
+import { makePeace, weary } from './race-war.js?v=788';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
@@ -45,7 +46,7 @@ export function council(w, grid, root, v, tick, rng) {
     if (!r.met) { add('greet', 0.55 + 0.3 * m.curious + 0.2 * m.social + G.k * 0.5); continue; }
     const foes = Object.values(v.relations ?? {}).filter(q => q.state === 'war').length, M = v.market?.[id(u)], poor = M && tick - M.at < 4 * TPD && foodOf(townView(w, u, M.p, M.items)) < M.p * HUNGRY;
     if (r.state === 'neutral') { const k = op * 0.6 + G.k * 0.6 + (foes ? 0.2 : 0); if (k > 0.3) add('ally', 0.45 + k); }
-    if (poor && (r.state === 'ally' || op > 0.2) && foodOf(mine) > people.length * 4 + 6) add('aid', 0.4 + 0.5 * m.social + (r.state === 'ally' ? 0.3 : 0));
+    if (poor && (r.state === 'ally' || op > 0.2) && foodOf(mine) > people.length * 4 + 6) add('aid', 0.4 + 0.3 * custom(v, 'host') + 0.5 * m.social + (r.state === 'ally' ? 0.3 : 0));
     if (v.race === 'elf' && (r.stumps ?? 0) >= 8 && !(u.sparing?.until > tick)) add('plead', 0.5 + Math.min(0.4, r.stumps * 0.015));
     if (r.state === 'neutral' && op < -0.12 && op > -0.6 && G.k > -0.45) add('mend', 0.4 + 0.5 * m.social - 0.3 * m.bold + Math.max(0, G.k) * 0.5);
   }
