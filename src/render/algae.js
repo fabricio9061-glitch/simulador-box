@@ -1,11 +1,11 @@
 // Algas en el agua: praderas en el fondo bajito de la orilla que se mecen con el agua. Crecen de a manchones, no una por
 // casilla. Cuantas más algas le quedan a ese lago (o al mar), más grandes y tupidos son los manchones: si los peces y las
 // tortugas se las comen, se achican. Cada mata entra entera en el agua que se ve, también cuando se mece: ver `placeIn`.
-import { TILE } from './terrain-render.js?v=764';
+import { TILE } from './terrain-render.js?v=765';
 import { algaeOf } from '../world/algae.js';
-import { fixed, coralR } from '../world/corals.js?v=764';
+import { fixed, coralR } from '../world/corals.js?v=765';
 import { vnoise } from './noise.js';
-import { inWater, waterStamp } from './water.js?v=764';
+import { inWater, waterStamp } from './water.js?v=765';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Tres plantas, de la sombra a la luz. Bajo el agua el color se apaga y se va al azul, más cuanto más hondo (la base).
@@ -71,7 +71,7 @@ function placeIn(x, y, kind, form) {
   return null;
 }
 // Dónde puede haber algas (donde llega la luz: cerca de la orilla). Solo cambia cuando el agua sube o baja.
-let light = null, lightKey = null, lightV = '', lightAll = null, spots = new Map();   // spots: el lugar ya buscado de cada mata
+let light = null, lightKey = null, lightV = '', lightAll = null, ford = new Map(), spots = new Map();   // spots: el lugar ya buscado de cada mata
 function lightOf(grid) {
   const v = `${grid.lakeVersion}|${waterStamp()}`;
   if (light && lightKey === grid.lakeId && lightV === v) return light;
@@ -88,12 +88,16 @@ function lightOf(grid) {
     if (L.sea && !(wet(i - 1) && wet(i + 1) && wet(i - w) && wet(i + w))) continue;   // donde rompe la ola no se agarran
     if (near && h01(i, 1) <= near * 0.85) { light[i] = near; lightAll.push(i); }
   }
+  // La crecida que junta dos lagos lleva las plantas de los dos: cada mitad del cauce, las del que tiene al lado. ford: por casilla, qué lago es.
+  ford = new Map();
+  for (const r of grid.rills ?? []) for (let k = 1; k < r.path.length - 1; k++) { const i = r.path[k]; if (wet(i) || ford.has(i)) continue; ford.set(i, k * 2 < r.path.length ? r.a : r.b); if (!light[i]) lightAll.push(i); light[i] = 1; }
+  for (const k of grown) if (!ford.has(k >> 4)) grown.delete(k);
   return light;
 }
 
 // Lo que vive pegado al fondo: donde hay una cueva de pulpo, un coral, una almeja o un erizo no se dibuja la mata que quedaría encima o debajo.
 // Se rearma cada medio segundo. busy: por casilla, los [x, y, medio ancho, alto] que la tocan. shown: las matas que se están yendo o volviendo.
-let busy = new Map(), busyAt = -1e9, busyG = null, lastMs = 0; const shown = new Map();
+let busy = new Map(), busyAt = -1e9, busyG = null, lastMs = 0; const shown = new Map(), grown = new Set();   // grown: las matas que ya asomaron en una crecida
 function bottom(grid, now) {
   if (busyG === grid && now >= busyAt && now - busyAt < 500) return;
   if (busyG !== grid) shown.clear();
@@ -116,7 +120,7 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
   for (const i of lightAll) {
     const X = i % w, Y = (i / w) | 0, bx = cam.x + X * t, by = cam.y + Y * t;
     if (bx < -t || by < -t || bx > vw + t || by > vh + t) continue;
-    const L = grid.lakeId[i];
+    const L = ford.get(i) ?? grid.lakeId[i];
     let a = lvl.get(L); if (a == null) lvl.set(L, a = algaeOf(grid, grid.lakes[L]) * sea0);
     if (a <= 0.02) continue;
     const bed = vnoise(X / 2.7, Y / 2.7, seed) - (1 - a * (0.45 + 0.35 * near[i]));   // manchones, más anchos cuantas más algas hay
@@ -130,6 +134,7 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
         spots.set(id, at = placeIn(X + 0.1 + h01(i, 3 + s) * 0.8, Y + (s + 0.4 + h01(i, 7 + s) * 0.6) / n, kind, form));
       }
       if (!at) continue;
+      if (ford.has(i) && !grown.has(id)) { grown.add(id); shown.set(id, 0); }   // en la crecida asoman de a poco
       const off = onBottom(grid, at[0], at[1]); let al = shown.get(id) ?? 1;
       if (off || al < 1) { al = off ? al - fade : al + fade; if (al >= 1) shown.delete(id); else shown.set(id, al = Math.max(0, al)); if (al <= 0) continue; ctx.globalAlpha = al; }   // se va y vuelve de a poco
       const sx = cam.x + at[0] * t, sy = cam.y + at[1] * t;

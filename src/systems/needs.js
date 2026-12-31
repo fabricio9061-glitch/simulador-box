@@ -1,14 +1,15 @@
 import { toxHeal } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
+import { bleeding } from '../world/hunting.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hotNow } from '../world/climate.js';
 import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
-import { hourOf } from '../core/calendar.js?v=764';
+import { hourOf } from '../core/calendar.js?v=765';
 import { lifeStage } from '../entities/spawn.js';
 import { dueSleep, sleepStep, windStep } from '../ai/sleep.js';
-import { thrift } from '../world/cold-blood.js?v=764';
+import { thrift } from '../world/cold-blood.js?v=765';
 
 // El hambre, la sed, el cansancio, el sueño y el aliento. Qué es cada uno: ai/sleep.js. Vacíos, el hambre, la sed y (en la gente) el sueño dañan la salud.
 const PATIENT = new Set(['aracne', 'sobek']);                          // no se echan a dormir: descansan la cabeza mientras esperan quietos
@@ -48,6 +49,6 @@ export function needsSystem(w, rainNow = false, grid = null, night = false) {
     if (n.thirst === 0) { hp.hp -= hp.max / (1.5 * TICKS_PER_DAY); hp.cause = 'sed'; }
     else if (n.hunger === 0) { hp.hp -= hp.max / TICKS_PER_DAY; hp.cause = 'hambre'; }        // muere en 1 día sin comer
     else if (n.sleep === 0 && folk) { hp.hp -= hp.max / (3 * TICKS_PER_DAY); hp.cause = 'agotamiento'; }   // los animales rendidos se desploman a dormir, no mueren
-    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp > 0 && hp.hp < hp.max && !(hp.venom > 0) && toxHeal(brain) && !woundOf(brain, grid?.tickNow ?? 0)) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1) * (vit ? healMul(w, e) : 1));  // se cura comido
+    else if (n.hunger > 0.5 && (n.thirst ?? 1) > 0.3 && hp.hp > 0 && hp.hp < hp.max && !(hp.venom > 0) && toxHeal(brain) && !woundOf(brain, grid?.tickNow ?? 0) && !bleeding(brain, grid?.tickNow ?? 0)) hp.hp = Math.min(hp.max, hp.hp + hp.max / (2 * TICKS_PER_DAY) * (w.has(e, 'Sick') ? 0.25 : 1) * (vit ? healMul(w, e) : 1));  // se cura comido
   }
 }
