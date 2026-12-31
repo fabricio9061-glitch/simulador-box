@@ -6,25 +6,26 @@
 // · El que está lastimado o ve caer a los suyos se vuelve por su cuenta.
 // · Al atacado le hacen señas los suyos con humo, y cada vecino de un pueblo aliado piensa si va a ayudar (helps).
 // · Cuando quien guía se cansa de la guerra manda a alguien a pedir la paz (recado «truce», envoy.js), y el otro puede decir que no.
-import { angerK, useOf } from './customs.js?v=829';
-import { heart, slainBy } from './renown.js?v=829';
+import { asked, chiefSystem, vowed } from './war-chief.js?v=830';
+import { angerK, useOf } from './customs.js?v=830';
+import { heart, slainBy } from './renown.js?v=830';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=829';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=830';
 import { relation, setState } from './diplomacy.js';
-import { invaders } from './invaders.js?v=829';
+import { invaders } from './invaders.js?v=830';
 import { yielded } from './military.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { fireOf } from './human-needs.js';
-import { temperOf } from './society.js?v=829';
+import { temperOf } from './society.js?v=830';
 import { foodOf } from './market.js';
-import { folk, settled, viewOf, waysTo } from './trade.js?v=829';
-import { HANDS, muster } from './war-fleet.js?v=829';
-import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=829';
+import { folk, settled, viewOf, waysTo } from './trade.js?v=830';
+import { HANDS, muster } from './war-fleet.js?v=830';
+import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=830';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MORNING = TPD * 0.42, FAR = 150, SEEN = 95;                          // a qué hora lo piensa (poco después de las 10); hasta cuántas casillas marchan; desde dónde se ve el humo
@@ -94,8 +95,9 @@ function warCouncil(w, grid, root, v, tick, rng) {
       sea = muster(w, grid, v, u, v.race ? Math.min(able.length, Math.ceil(L.length * 0.66)) : force.length);
       if (sea == null || sea === 'wood') { if (sea && tick >= (r.woodAt ?? 0)) { r.woodAt = tick + 2 * TPD; log(v, tick, `Quieren cruzar el mar para pelear contra ${name(u)}, pero no les alcanza la madera para un bote`); } continue; } v.raid = null;
     }
-    v.band = { to: id(u), at: tick, until: tick + TPD * (sea ? 2.5 : 1.2), by: v.race || force.includes(R) ? R : force[0], ...(sea && { sea }) }; r.marchAt = tick + TPD * (sea ? 2.5 : 1.5); for (const e of L) w.get(e, 'Brain').nextThink = Math.min(w.get(e, 'Brain').nextThink ?? tick, tick + 10);
-    log(v, tick, `${cap(rulerText(w, v, R))} llamó a los suyos: ${sea ? 'van a cruzar el mar para pelear' : 'van a marchar'} contra ${name(u)}`, true); return;
+    const by = v.race ? asked(w, v, u, tick, r.sent, fit) : force.includes(R) ? R : force[0]; if (by == null) { r.marchAt = tick + TPD; continue; }   // en las razas los lleva quien manda a los guerreros, si quiere
+    v.band = { to: id(u), at: tick, until: tick + TPD * (sea ? 2.5 : 1.2), by, ...(sea && { sea }) }; r.marchAt = tick + TPD * (sea ? 2.5 : 1.5); for (const e of L) w.get(e, 'Brain').nextThink = Math.min(w.get(e, 'Brain').nextThink ?? tick, tick + 10);
+    log(v, tick, `${cap(v.race && by !== R ? nameOf(w, by) : rulerText(w, v, R))} llamó a los suyos: ${sea ? 'van a cruzar el mar para pelear' : 'van a marchar'} contra ${name(u)}`, true); return;
   }
 }
 
@@ -105,8 +107,8 @@ export function goes(w, v, e, tick) {
   const B = v.band, b = w.get(e, 'Brain'); if (!B || B.left || b.asleep) return false; if (b.called?.at === B.at) return b.called.go && fit(w, e, tick);
   if (!v.race && !w.has(e, 'Soldier')) return false;
   const m = mindOf(w, e), L = adultsOf(w, v), n = marchers(w, v).length, chief = B.by === e, love = B.by != null && !chief ? opinion(w, e, B.by) : 0.4;
-  const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03 + 0.15 * useOf(w, e, 'arms') - 0.2 * Math.max(0, useOf(w, e, 'trade')) + 0.15 * heart(w, e, marchers(w, v)), go = fit(w, e, tick) && (chief || !v.race || want > 0.42) && (chief || n < (B.sea ? B.sea.spots.length * HANDS - (b.march || B.by == null || w.get(B.by, 'Brain')?.march ? 0 : 1) : 99)) && (chief || !v.race || n < Math.ceil(L.length * 0.66));
-  b.called = { at: B.at, go }; return go;
+  const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03 + vowed(w, e, tick) + 0.15 * useOf(w, e, 'arms') - 0.2 * Math.max(0, useOf(w, e, 'trade')) + 0.15 * heart(w, e, marchers(w, v)), go = fit(w, e, tick) && (chief || !v.race || want > 0.42) && (chief || n < (B.sea ? B.sea.spots.length * HANDS - (b.march || B.by == null || w.get(B.by, 'Brain')?.march ? 0 : 1) : 99)) && (chief || !v.race || n < Math.ceil(L.length * 0.66));
+  b.called = { at: B.at, go, ...(!go && v.race && want <= 0.42 && fit(w, e, tick) && { no: true }) }; return go;   // no: pudo ir y no quiso (war-chief.js); el que no entró en el bote o está cansado, no
 }
 // ¿Va a ayudar a un pueblo aliado que hace señas? Lo piensa una vez por ataque.
 export function helps(ctx, e) {
@@ -123,7 +125,7 @@ export function raceWarSystem(w, grid, root, rng, tick) {
   if (!root) return; const towns = allVillages(root); if (!towns.some(v => v.race)) return;
   const h = tick % TPD / TPD; if (tick % 20 === 0 && h > 0.27 && h < 0.7) { const q = towns.find(v => v.callNow); if (q) { q.callNow = null; warCouncil(w, grid, root, q, tick, rng); } }   // quien juega acaba de declararla: no esperan a mañana
   const t = tick % TPD - MORNING, v = t >= 0 && t % 20 === 0 ? towns[t / 20] : null; if (v) warCouncil(w, grid, root, v, tick, rng);
-  if (tick % 10) return;
+  if (tick % 10) return; chiefSystem(w, towns, tick);
   for (const v of towns) {
     if (v.band) {
       const L = marchers(w, v), foe = towns.find(u => id(u) === v.band.to);
