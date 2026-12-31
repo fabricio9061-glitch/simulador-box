@@ -6,7 +6,7 @@
 //   n: cuántas veces lo vio · proof: vio las huellas con sus ojos · track: hasta cuándo tiene ganas de seguirlas
 // Las tareas: ai/jobs/bigfoot-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { PRINTS } from '../data/bigfoot.js?v=780';
+import { PRINTS } from '../data/bigfoot.js?v=782';
 import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { mindOf, perceives, remember } from '../ai/mind.js';
