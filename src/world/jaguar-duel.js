@@ -3,8 +3,8 @@
 // zarpazos hasta que uno se cansa o le duele demasiado. Con qué golpe pega cada uno: ai/fight-moves.js; cómo se ve: render/jaguar-acts.js.
 import { burst, floatText } from '../core/fx.js';
 import { hurtF, DEFENSE, BODY } from '../ai/fight.js';
-import { bout, pickBoth, landed, hugging, HUG } from '../ai/fight-moves.js?v=819';
-import { forceOf } from './mettle.js?v=819';
+import { bout, pickBoth, landed, hugging, HUG } from '../ai/fight-moves.js?v=820';
+import { forceOf } from './mettle.js?v=820';
 import { might, beat } from '../ai/relations.js';
 import { mindOfC } from './critter-mind.js';
 import { tickNow } from '../ai/mind.js';

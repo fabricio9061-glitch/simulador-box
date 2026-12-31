@@ -8,12 +8,13 @@
 //   Cómo lo hacen: ai/jobs/coal-jobs.js.
 // · Para qué sirve: en la herrería, un fuego más fuerte saca dos herramientas del mismo hierro (coalForge); en la tierra nevada, uno calienta lo que
 //   dos leños (hearth.js).
+import { voiceOf } from './polity.js?v=820';
 import { mapArea } from './area.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { onCave, onRock, nearDen } from './ground.js';
-import { foreignAt } from './claims.js?v=819';
+import { foreignAt } from './claims.js?v=820';
 import { cutTree, uprootStump } from './trees.js';
 import { findPath } from '../ai/pathfinding.js';
 import { countOf, total } from '../entities/inventory.js';
@@ -133,7 +134,7 @@ export function mineSystem(w, grid, village, tick) {
   const l = list(grid), id = l.reduce((n, m) => Math.max(n, m.id), 0) + 1, name = NAMES[Math.floor(hash(at[0], at[1], (grid.map.seed ?? 1) + 934) * NAMES.length)];
   const m = { id, x: at[0], y: at[1], v: village.id ?? 0, name, since: tick, wood: 0, prog: 0, got: 0, log: [] };
   l.push(m); mineNote(m, tick, 'Quien manda eligió el lugar');
-  tell(village, tick, `Vieron carbón en la ladera y el líder mandó abrir una mina: ${name}`);
+  tell(village, tick, `Vieron carbón en la ladera y ${voiceOf(village).replace(/^E/, 'e').replace(/^L/, 'l')} mandó abrir una mina: ${name}`);
 }
 function closeMine(grid, village, m, tick) {
   m.closed = tick; mineNote(m, tick, 'Se agotó la veta y la clausuraron');

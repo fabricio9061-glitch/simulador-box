@@ -1,3 +1,4 @@
+import { voiceOf } from './polity.js?v=820';
 import { BUILD, placePlan } from './build.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -5,15 +6,15 @@ import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=819';
+import { iceRecipe } from './ice-folk.js?v=820';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=819';
-import { wantedGear, wantedRod } from './bow.js?v=819';
+import { wantsBasket } from './basket.js?v=820';
+import { wantedGear, wantedRod } from './bow.js?v=820';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=819';
-import { wantsMarket, stallOf } from './stall.js?v=819';
-import { bridgePlan } from './bridge.js?v=819';
-import { wantsTower } from './lookout.js?v=819';
+import { wantsRack } from './drying.js?v=820';
+import { wantsMarket, stallOf } from './stall.js?v=820';
+import { bridgePlan } from './bridge.js?v=820';
+import { wantsTower } from './lookout.js?v=820';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -229,12 +230,12 @@ export function workshopSystem(w, grid, village, tick) {
   if (!village.rooted && !rack) return;                              // primero, casas y campo (housing.js). El secadero no espera al campo, pero tampoco le saca madera a las tres primeras casas
   if (!rack && !has(w, village.dock) && !pending(BUILD.DOCK) && village.huts.length >= 3) {      // muelle para pescar
     const s = dockSite(grid, village.center);
-    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un muelle' }); return; }
+    if (s && placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${voiceOf(village)} ordenó construir un muelle` }); return; }
   }
   if (!rack && has(w, village.dock) && !has(w, village.port) && !village.noPort && !pending(BUILD.DOCK) && village.huts.length >= 4 && countOf(store, 'wood') >= 16) {   // puerto en la costa para comerciar por mar
     const s = dockSite(grid, village.center, 34, true);
     if (!s) village.noPort = true;                                    // tierra adentro: no hay costa cerca
-    else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: 'El líder ordenó construir un puerto en la costa' }); return; }
+    else if (placePlan(grid, s[0], s[1], BUILD.DOCK, village.id ?? 0)) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${voiceOf(village)} ordenó construir un puerto en la costa` }); return; }
   }
   if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
@@ -249,7 +250,7 @@ export function workshopSystem(w, grid, village, tick) {
   const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
-  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `El líder ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna', [BUILD.RACK]: 'un secadero para que duren el pescado y la carne' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+  (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${voiceOf(village)} ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna', [BUILD.RACK]: 'un secadero para que duren el pescado y la carne' }[kind]}${site.why ? `, ${site.why}` : ''}` });
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.

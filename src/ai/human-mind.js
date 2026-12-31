@@ -8,64 +8,65 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
-import { newsThought, sayNews, tellNews } from '../world/tidings.js?v=819';
-import { aimThought, tellAim } from '../world/aims.js?v=819';
-import { lifeThought } from '../world/life.js?v=819';
-import { ownWayThought } from './own-way.js?v=819';
-import { renownThought } from '../world/renown.js?v=819';
-import { toxThought } from '../world/mutagen-sick.js?v=819';
+import { aimThought, tellAim } from '../world/aims.js?v=820';
+import { tellIdea, WAYS } from '../world/polity.js?v=820';
+import { newsThought, sayNews, tellNews } from '../world/tidings.js?v=820';
+import { lifeThought } from '../world/life.js?v=820';
+import { ownWayThought } from './own-way.js?v=820';
+import { renownThought } from '../world/renown.js?v=820';
+import { toxThought } from '../world/mutagen-sick.js?v=820';
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
-import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=819';
-import { passDoubt } from '../world/whisper.js?v=819';
-import { HOUR } from '../core/calendar.js?v=819';
+import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=820';
+import { passDoubt } from '../world/whisper.js?v=820';
+import { HOUR } from '../core/calendar.js?v=820';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=819';
+import { biterName } from '../data/snake-kinds.js?v=820';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
 import { opinion, bond, FRIEND } from '../world/social.js';
 import { zombieThought } from '../world/zombie.js';
-import { sawMutant } from '../world/person-mutant.js?v=819';
+import { sawMutant } from '../world/person-mutant.js?v=820';
 import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=819';
-import { expelScore } from '../world/claims.js?v=819';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=819';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=819';
-import { mendWish, toMend } from '../world/ruins.js?v=819';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=819';
-import { pleaText, pleaThought } from '../world/plea.js?v=819';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=819';
-import { carryThought } from './jobs/carry-jobs.js?v=819';
-import { captiveThought } from './jobs/captive-jobs.js?v=819';
-import { saveThought } from './jobs/save-kid-jobs.js?v=819';
-import { unbindThought } from './jobs/unbind-jobs.js?v=819';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=819';
+import { basketThought } from '../world/basket.js?v=820';
+import { expelScore } from '../world/claims.js?v=820';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=820';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=820';
+import { mendWish, toMend } from '../world/ruins.js?v=820';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=820';
+import { pleaText, pleaThought } from '../world/plea.js?v=820';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=820';
+import { carryThought } from './jobs/carry-jobs.js?v=820';
+import { captiveThought } from './jobs/captive-jobs.js?v=820';
+import { saveThought } from './jobs/save-kid-jobs.js?v=820';
+import { unbindThought } from './jobs/unbind-jobs.js?v=820';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=820';
 import { settleScore } from './jobs/settle-jobs.js';
-import { botherThought } from '../world/in-the-way.js?v=819';
+import { botherThought } from '../world/in-the-way.js?v=820';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=819';
-import { placeThought } from '../world/safe-place.js?v=819';
-import { ownCallThought } from '../world/own-call.js?v=819';
-import { disciplineThought } from '../world/discipline.js?v=819';
+import { quitThought } from '../world/give-up.js?v=820';
+import { placeThought } from '../world/safe-place.js?v=820';
+import { ownCallThought } from '../world/own-call.js?v=820';
+import { disciplineThought } from '../world/discipline.js?v=820';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=819';
-import { alienThought } from '../world/alien-folk.js?v=819';
-import { orcThought } from '../world/orc-folk.js?v=819';
-import { neanderThought } from '../world/neander-folk.js?v=819';
-import { elfThought } from '../world/elf-folk.js?v=819';
-import { townThought } from './jobs/town-jobs.js?v=819';
-import { dwarfThought } from '../world/dwarf-folk.js?v=819';
-import { iceThought } from '../world/ice-folk.js?v=819';
-import { shipThought } from '../world/ship-defense.js?v=819';
-import { whaleThought } from './jobs/whale-jobs.js?v=819';
-import { petPersonThought } from './jobs/pet-jobs.js?v=819';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=819';
+import { toolThought } from './jobs/tool-trip.js?v=820';
+import { alienThought } from '../world/alien-folk.js?v=820';
+import { orcThought } from '../world/orc-folk.js?v=820';
+import { neanderThought } from '../world/neander-folk.js?v=820';
+import { elfThought } from '../world/elf-folk.js?v=820';
+import { townThought } from './jobs/town-jobs.js?v=820';
+import { dwarfThought } from '../world/dwarf-folk.js?v=820';
+import { iceThought } from '../world/ice-folk.js?v=820';
+import { shipThought } from '../world/ship-defense.js?v=820';
+import { whaleThought } from './jobs/whale-jobs.js?v=820';
+import { petPersonThought } from './jobs/pet-jobs.js?v=820';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=820';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -197,6 +198,7 @@ export function gossip(ctx, e, o) {
   const nw = ctx.root && tellNews(w, ctx.root, e, o, tick); if (nw) return say({ t: 'news', s: sayNews(nw, nw.t === (w.get(o, 'Home')?.village ?? 0)) }, '¿Te enteraste?');
   const luck = tellLuck(w, e, o, trust, tick); if (luck) return say(luck, luck.v > 0 ? '¡Qué suerte tiene!' : 'Trae mala suerte...');
   const plan = tellAim(w, e, o, trust, tick); if (plan) return say(plan, 'Podríamos fundar un pueblo...');
+  const way = tellIdea(w, e, o, trust, tick); if (way) return say(way, WAYS[way.k].tell);   // cómo cree que tendrían que gobernarse (world/polity.js)
   const best = bestYield(b);
   if (best && (O.y[best.k]?.n ?? 0) < H.y[best.k].n) {                    // el que probó menos escucha al que sabe
     const q = O.y[best.k];
@@ -263,7 +265,7 @@ export function humanMindText(w, e, tick) {
   if (best) out.push(`Por experiencia sabe que lo que más le rinde es ${FOOD_JOBS[best.k]}${best.worst !== best.k ? ` y lo que menos, ${FOOD_JOBS[best.worst]}` : ''}.`);
   if (H.heard && tick - H.heard.at < 2 * TPD && w.has(H.heard.from, 'Person')) {
     const q = H.heard.what;
-    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'news' ? `una novedad: ${q.s.replace(/^(El|Los|Gente|Hicieron|En) /, c => c.toLowerCase())}` : q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'luck' ? (w.has(q.who, 'Person') ? (q.v > 0 ? `que a ${nameOf(w, q.who)} todo le sale bien` : `que ${nameOf(w, q.who)} trae mala suerte`) : 'algo de un vecino') : q.t === 'back' ? (w.has(q.who, 'Person') ? `que ${nameOf(w, q.who)} volvió de la muerte` : 'algo de un vecino') : q.t === 'big' ? (q.saw ? 'que vio a Pie Grande' : 'que en el monte anda Pie Grande') : q.t === 'aim' ? 'que quiere fundar un pueblo' : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
+    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'news' ? `una novedad: ${q.s.replace(/^(El|Los|Gente|Hicieron|En) /, c => c.toLowerCase())}` : q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'luck' ? (w.has(q.who, 'Person') ? (q.v > 0 ? `que a ${nameOf(w, q.who)} todo le sale bien` : `que ${nameOf(w, q.who)} trae mala suerte`) : 'algo de un vecino') : q.t === 'back' ? (w.has(q.who, 'Person') ? `que ${nameOf(w, q.who)} volvió de la muerte` : 'algo de un vecino') : q.t === 'big' ? (q.saw ? 'que vio a Pie Grande' : 'que en el monte anda Pie Grande') : q.t === 'aim' ? 'que quiere fundar un pueblo' : q.t === 'way' ? `que quiere ${WAYS[q.k].want}` : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
   }
   const ft = fillText(w, e, tick); if (ft) out.push(ft);
   const bt = brawlText(w, e, tick); if (bt) out.push(bt);

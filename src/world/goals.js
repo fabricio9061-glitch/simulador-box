@@ -1,8 +1,9 @@
+import { voiceOf } from './polity.js?v=820';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { BUILD } from './build.js';
 import { lifeStage } from '../entities/spawn.js';
-import { pensOf } from './ranch.js?v=819';
+import { pensOf } from './ranch.js?v=820';
 
 // Metas de la aldea: el líder no solo reacciona, se propone algo y lo va cumpliendo por pasos. Cada paso pone a más
 // gente en la tarea que hace falta (talar, minar, sembrar, construir, domar). Cuando un paso se cumple pasa al
@@ -61,7 +62,7 @@ export function goalSystem(w, grid, v, tick) {
       else log(`Meta "${g.name}": paso ${v.goal.step + 1} de ${g.steps.length}, ${g.steps[v.goal.step].label}`);
     } else if (!g.when(w, grid, v, f) && v.goal.step === 0) { v.goal = null; g = null; }   // ya no hace falta
     else if (tick - v.goal.since > 8 * TICKS_PER_DAY) {          // no se pudo: aprende a no intentarlo enseguida
-      log(`El líder abandonó la meta "${g.name}" y la dejará para más adelante`);
+      log(`${voiceOf(v)} abandonó la meta "${g.name}" y la dejará para más adelante`);
       (v.goalFail ??= {})[g.id] = tick; v.goal = null; g = null;
     }
   }
@@ -70,7 +71,7 @@ export function goalSystem(w, grid, v, tick) {
     g = GOALS.find(x => x.id !== v.lastGoal && !tried(x) && x.when(w, grid, v, f)) ?? GOALS.find(x => !tried(x) && x.when(w, grid, v, f));
     if (!g) return null;
     v.goal = { id: g.id, step: 0, since: tick }; v.lastGoal = g.id;
-    log(`El líder se propuso una meta: ${g.name.toLowerCase()} (primero, ${g.steps[0].label})`);
+    log(`${voiceOf(v)} se propuso una meta: ${g.name.toLowerCase()} (primero, ${g.steps[0].label})`);
   }
   return v.goal;
 }
