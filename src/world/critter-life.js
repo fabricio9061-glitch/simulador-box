@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=789';
+import { PD, YEAR } from '../core/calendar.js?v=790';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -395,7 +395,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
 }
 
 // Tiburones: los peces del mar se reponen de a poco (si hay muchos tiburones, escasean y pasan hambre);
-// una vez por año, cada hembra bien comida tiene una o dos crías si hay un macho.
+// si quedan pocos, llega alguno de mar abierto.
 function sharkDay(grid, rng, list, tick, env, cs) {
   const f0 = cs.seaFish ?? 0.85;
   cs.seaFish = clamp(f0 + 0.15 * f0 * (1 - f0) + 0.004, 0, 1);
@@ -410,15 +410,7 @@ function sharkDay(grid, rng, list, tick, env, cs) {
     }
   }
   if (!sharks.length) return null;
-  if (env.phase === 0 && env.sd === PD[0]) for (const c of sharks) if (c.young && tick - (c.born ?? 0) > YEAR * 0.75) c.young = false;
-  if (env.phase !== 0 || env.sd !== PD[2] || !sharks.some(c => c.sex === 'M' && !c.young)) return null;
-  for (const f of sharks) {
-    if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
-    f.bredYear = env.year;
-    if ((f.vf ?? 0.6) < 0.5 || breedBlockC(f) || rng() < (tick - (f.met ?? -1e9) < 3 * TICKS_PER_DAY ? 0.2 : 0.6)) continue;   // crían despacio: más si se encontraron con el macho estos días
-    if (grid.lakes[f.L]) labor(f, tick, 1 + (rng() < 0.5 ? 1 : 0));
-  }
-  return null;
+  return null;                                                            // crecen, se buscan y paren cada uno a su tiempo (ai/shark-mind.js)
 }
 onBirth('shark', (grid, rng, f, tick) => { const L = grid.lakes[f.L]; if (!L) return null; const c = newShark(L, f.x, f.y, rng() < 0.5 ? 'M' : 'F', rng, { young: true, born: tick, vf: 0.8 }); grid.critters.push(c); return c; },
   (grid, rng, f, tick, env) => env.news?.('Nacieron tiburoncitos cerca de la costa'));

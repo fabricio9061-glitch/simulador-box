@@ -1,14 +1,14 @@
 import { BED, RESTED, sleepStep } from '../ai/sleep.js';
 import { toxHeal } from './mad.js';
 import { woundOf } from './bite-wound.js';
-import { hourOf } from '../core/calendar.js?v=789';
+import { hourOf } from '../core/calendar.js?v=790';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { inBed } from './critter-mind.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
 import { illHeal } from './sick-ways.js';
 import { changing } from './tadpoles.js';
-import { thrift } from './cold-blood.js?v=789';
+import { thrift } from './cold-blood.js?v=790';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
@@ -51,7 +51,7 @@ const MODES = {
   vulture: o => [false, o.s === 'nest' || o.s === 'wait'],
   heron: o => [false, o.s === 'roost' || o.s === 'nest' || (o.s === 'wade' && o.want !== 'Hunt')],
   swallow: o => [false, o.s === 'roost'],
-  shark: o => [false, o.s === 'swim'],
+  shark: o => [false, o.s === 'swim' && !o._fish],
   orca: o => [false, o.s === 'rest' || o.s === 'swim' || o.s === 'spy'],
   whale: o => [false, o.s === 'rest' || o.s === 'belly' || o.s === 'nurse' || o.s === 'blow'],   // (soplando en la superficie también descansa)                // come cuando cuela krill (whales.js: cada krill que traga)
   krill: (o, g) => [(g?.tickNow ?? 0) - (o.gotAt ?? -1e9) < 25, o.s === 'sink'],   // el bocado de plancton que ya se descontó del mar; descansa cuando deja de nadar y se hunde

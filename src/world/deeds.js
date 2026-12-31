@@ -5,14 +5,14 @@
 // quedó mejor. Lo que tarda en verse (que tome agua, que quede preñada, que una familia lo adopte) queda en una lista corta de esperas, que se
 // mira cada tanto y se vence; la que puede llevar días se guarda con la partida. Acá solo se mira el mundo: nada cambia.
 import { TICKS_PER_DAY } from '../core/time.js';
-import { did, has, most } from '../core/achievements.js?v=789';
+import { did, has, most } from '../core/achievements.js?v=790';
 import { CAUSE, eats } from '../data/foodweb.js';
-import { isSnake } from '../data/snake-kinds.js?v=789';
+import { isSnake } from '../data/snake-kinds.js?v=790';
 import { lifeStage } from '../entities/spawn.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { drinkableNear, lakeAt } from './lakes.js';
-import { stallOf } from './stall.js?v=789';
+import { stallOf } from './stall.js?v=790';
 import { freezing } from './cold-blood.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';

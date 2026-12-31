@@ -9,8 +9,8 @@
 //   anda solo se hace un ovillo al reparo, y si hay sol se echa al sol.
 // · El oso polar se recalienta con solo andar mucho y se mete al mar. Las aves no transpiran: abren el pico y hacen temblar la garganta; con frío esponjan
 //   las plumas y esconden una pata (Stanford, «Temperature Regulation and Behavior»). El buitre se moja las patas.
-import { feltOf } from '../world/body-heat.js?v=789';
-import { canopy, sunUp } from '../world/cold-blood.js?v=789';
+import { feltOf } from '../world/body-heat.js?v=790';
+import { canopy, sunUp } from '../world/cold-blood.js?v=790';
 import { goTo } from './jobs/ethology-jobs.js';
 import { groupOf } from './herd.js';
 import { groundVia } from '../world/ground-path.js';
