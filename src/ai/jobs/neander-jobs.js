@@ -7,17 +7,17 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=759';
+import { isNeander } from '../../data/races.js?v=760';
 import { feel } from '../../world/feelings.js';
-import { gameAround, hasSpear, leftOn, quarryOf } from '../../world/hunting.js';
+import { gameAround, hasSpear, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=759';
-import { loreScores } from './lore-jobs.js?v=759';
-import { storeOf } from '../../world/alien-folk.js?v=759';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=759';
-import { COST, foodOf, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=759';
+import { SAME } from './alien-jobs.js?v=760';
+import { loreScores } from './lore-jobs.js?v=760';
+import { storeOf } from '../../world/alien-folk.js?v=760';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=760';
+import { COST, foodOf, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=760';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -56,9 +56,10 @@ export function neanderScores(ctx, e, S) {
   loreScores(ctx, e, S);
   const short = W ? Math.max(0, COST[W.of].wood - (W.got?.wood ?? 0)) : 0, noHide = countOf(store, 'hide') < COST.shelter.hide;
   // cazar: uno se decide, y a los que lo ven salir les dan ganas de ir (de cerca y entre varios es como se animan a lo grande)
-  const armed = hasSpear(w, e) || countOf(store, 'spear') > 0, out = doing(w, 'HuntGame', e, v);
+  const armed = hasSpear(w, e) || sparesFor(w, e, store) > 0, out = doing(w, 'HuntGame', e, v);
   if (job === 'HuntGame') S.HuntGame = 0.66;
-  else if (can('HuntGame') && hour > 6 && hour < 18 && armed && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.4 && quarryOf(w, e, tick) != null) S.HuntGame = 0.76;   // la que se les escapó: vuelve por ella
+  else if (can('HuntGame') && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.15 && felled(w, e)) S.HuntGame = 0.95;   // la que cayó y falta carnear
+  else if (can('HuntGame') && hour > 6 && hour < 18 && armed && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.4 && quarryOf(w, e, tick) != null) S.HuntGame = hurtPrey(w, quarryOf(w, e, tick)) ? 0.95 : 0.76;   // la que se les escapó: vuelve por ella
   else if (can('HuntGame') && hour > 6 && hour < 17 && !w.has(e, 'Pregnancy') && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.3 && out < Math.max(1, Math.ceil(people * 0.6))) {
     const G = (v.sight ??= {}), k = armed ? 'a' : 'n'; if (tick - (G['t' + k] ?? -1e9) > 200) { G['t' + k] = tick; G[k] = gameAround(w, tick, v.center, armed) || !!v.kills?.some(x => leftOn(w, x)); }
     if (G[k]) S.HuntGame = (food < people ? 0.68 : food < people * 3 || noHide ? 0.6 : food < people * 6 ? 0.34 : 0.06) + (out ? 0.06 + m.social * 0.12 : m.bold * 0.08);
