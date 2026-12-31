@@ -1,6 +1,6 @@
 // Lo que el Amasijo (ai/amasijo.js) tiene en el aire con la mente, píxel por píxel y a la misma medida que la gente: piedras, árboles arrancados, tablas de una casa y las piedritas que
 // hace girar como estrellas. Y, en el suelo, los pedazos de él que vuelven arrastrándose. grid.floats: [{ k, x, y, z, lx, ly, lz, s, until }]; lo que nadie sostiene se borra solo.
-import { TILE } from './terrain-render.js?v=805';
+import { TILE } from './terrain-render.js?v=806';
 
 const dot = (ctx, S, X, Y, w, h, c) => { const x = Math.round(X * S), y = Math.round(Y * S); ctx.fillStyle = c; ctx.fillRect(x, y, Math.round((X + w) * S) - x, Math.round((Y + h) * S) - y); };   // al punto justo: si no, quedan rayitas entre los píxeles
 // Un árbol de raíz, girado: a en radianes (0: parado). flat: ya cayó, y quedan el tronco y las ramas.
