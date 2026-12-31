@@ -1,5 +1,6 @@
 // Cómo se gobiernan los pueblos (src/world/polity.js): node herramientas/politica.mjs [semilla] [días] [carpeta]
 // PARTE=llegan: pone varios pueblos de cada raza y mira qué eligen la primera noche. PARTE=cambia: arma a mano cada cambio (votar, ceder, revuelta, a la fuerza, morir quien guía).
+// CASO=viejos|nuevos|muere hace solo una parte de PARTE=cambia (corren a la vez).
 // PARTE=dias: una isla con dos pueblos de la gente y uno de orcos, varios días sola. RAZAS=orc,elf achica la primera.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), dias = +(process.argv[3] ?? 3), salida = process.argv[4] ?? '/tmp/politica', parte = q => !process.env.PARTE || process.env.PARTE.split(',').includes(q);
@@ -29,7 +30,7 @@ if (parte('llegan')) for (const raza of (process.env.RAZAS ?? 'human,orc,elf,dwa
   console.log(raza, r.map(q => `${q.way}(${q.votos}, ${q.head}${q.pol ? ' ' + q.pol : ''}${q.seats ? ' x' + q.seats : ''})`).join(' · ')); ver(r.every(q => q.way || q.n < 3), `${raza}: todos eligieron la primera noche`); await pag.close();
 }
 if (parte('cambia')) {
-  const pag = await abrir(), r = await pag.evaluate(async () => {
+  const pag = await abrir(), r = await pag.evaluate(async caso => { const va = q => !caso || caso === q;
     const S = __sb, { w } = P, url = n => [...performance.getEntriesByType('resource')].map(r => r.name).find(q => q.includes(n)), { WAYS } = await import(url('/world/polity.js')), { bond } = await import(url('/world/social.js')), out = [];
     const { hourOf } = await import(url('/core/calendar.js')), { politySystem } = await import(url('/world/polity.js'));
     P.pon(0, 'human', 9); S.simulate(320); const v = P.towns()[0], noche = () => { let t = Math.ceil(S.clock.tick / 100) * 100; while (hourOf(t) < 19 || hourOf(t) >= 21) t += 100; v.polDay = null; politySystem(w, S.village, t); S.simulate(320); };   // la noche se llama sola, sin esperar el día entero
@@ -37,16 +38,27 @@ if (parte('cambia')) {
     const F = () => P.folk(v), quiere = (e, k, x = 0.6) => { const H = (w.get(e, 'Brain').hum ??= { y: {} }); H.pol = { d: Object.fromEntries(Object.keys(WAYS).map(q => [q, q === k ? x : -0.6])) }; }, sano = () => { for (const e of F()) Object.assign(w.get(e, 'Needs'), { hunger: 0.9, thirst: 0.9, energy: 0.9 }); };
     const pone = (k, temper) => { const L = v.leader; v.polity = { k, at: S.clock.tick - 9 * 3600, by: 'talk', n: 5, of: 9, votedAt: S.clock.tick }; v.askedAt = v.grabbedAt = null; if (L != null) w.get(L, 'Person').temper = temper; return L; };
     const prueba = (nombre, k, temper, todos, antes = () => {}) => { const L = pone(k, temper); sano(); F().forEach(e => quiere(e, e === L ? k : todos)); antes(L); noche(); out.push([nombre, P.cuenta(v), v.log.slice(-4).map(q => q.text), P.name(L)]); };
+    if (va('viejos')) {
     prueba('votan pasar a rey', 'vote', 'justo', 'crown');
     prueba('el rey generoso cede', 'crown', 'generoso', 'vote');
     prueba('el rey tirano no quiere: revuelta', 'crown', 'tirano', 'council', L => { const M = w.get(L, 'Genes').mind; M.social = 0.1; M.bold = 0.9; });
     prueba('uno se queda con todo', 'folk', 'justo', 'folk', L => { const G = F().filter(e => e !== L && !w.has(e, 'Pregnancy')), a = G[0]; for (const e of F()) w.get(e, 'Genes').mind.bold = 0.2; for (const e of G.slice(0, 3)) { quiere(e, 'force'); if (e !== a) bond(w, e, a, 0.8); w.get(e, 'Genes').mind.bold = 0.8; } Object.assign(w.get(a, 'Genes').mind, { bold: 0.98, social: 0.6, active: 0.8, nervous: 0.1 }); });
-    { pone('vote', 'justo'); sano(); v.polity.votedAt = S.clock.tick - 9 * 3600; F().forEach(e => quiere(e, 'vote')); S.simulate(620); out.push(['elecciones a su tiempo', P.cuenta(v), v.log.slice(-2).map(q => q.text)]); }
-    for (const k of Object.keys(WAYS)) { const L = pone(k, 'justo'); F().forEach(e => quiere(e, k)); F().filter(e => e !== L).forEach(e => { w.get(e, 'Health').hp = w.get(e, 'Health').max; }); S.simulate(320); w.get(v.leader, 'Health').hp = 0; S.simulate(620); if (F().length < 7) P.pon(0, 'human', 2); out.push([`muere quien guía (${k})`, P.cuenta(v), v.log.slice(-4).map(q => q.text)]); }
+    }
+    if (va('nuevos')) {
+    // un dios que guía, y unos pocos que lo tienen todo
+    const X = await import(url('/world/faith.js')), cree = (e, d) => { (w.get(e, 'Brain').hum ??= { y: {} }).fe = { d: { ...d }, view: 0, w: {} }; }, g = { id: 1, name: 'Varmira', sex: 'F', dom: 'harvest', trait: 0, town: 0, by: 'x', day: 1, why: '', tales: [] }; S.village.gods = { n: 1, list: [g] };
+    prueba('casi todos creen y lo quieren', 'vote', 'justo', 'god', () => F().forEach((e, i) => cree(e, i < 7 ? { 1: 0.8 } : { you: 0.8 })));
+    { const L = v.leader; sano(); cree(L, {}); S.simulate(700); out.push(['quien guía deja de creer', P.cuenta(v), v.log.slice(-2).map(q => q.text)]); F().forEach(e => cree(e, {})); S.simulate(700); out.push(['ya nadie cree', P.cuenta(v), v.log.slice(-2).map(q => q.text)]); }
+    { F().forEach((e, i) => cree(e, i % 2 ? { 1: 0.8 } : { you: 0.8 })); const L = pone('vote', 'justo'); F().forEach((e, i) => quiere(e, i < 4 ? 'god' : 'vote')); sano(); noche(); out.push(['creen en dioses distintos', P.cuenta(v), v.log.slice(-1).map(q => q.text)]); }
+    { const G = F().filter(e => e !== v.leader), ricos = G.slice(0, 2); pone('vote', 'justo'); F().forEach(e => { quiere(e, 'vote'); cree(e, {}); }); v.econ = { k: 'market', at: 0, by: 'talk' }; v.own = {}; for (const e of F()) { const r = ricos.includes(e); v.own[e] = { g: r ? { bread: 20, berries: 20 } : {}, c: r ? 20 : -6 }; if (r) Object.assign(w.get(e, 'Genes').mind, { bold: 0.9, active: 0.9 }), w.get(e, 'Person').temper = 'justo'; else { w.get(e, 'Genes').mind.bold = 0.15; for (const o of ricos) bond(w, e, o, 0.6); } } Object.assign(w.get(v.storage, 'Inventory').items, { bread: 60, berries: 60 }); sano(); const t = Math.ceil(S.clock.tick / 100) * 100; noche(); out.push(['unos pocos lo tienen todo', P.cuenta(v), v.log.slice(-3).map(q => q.text)]);
+      for (const e of F()) { w.get(e, 'Genes').mind.bold = 0.8; quiere(e, 'folk'); v.polity.at = -1e5; } v.boughtAt = S.clock.tick; for (const e of F()) for (const o of v.polity.seats ?? []) if (o !== e) bond(w, e, o, -0.9, false); v.askedAt = null; sano(); noche(); out.push(['los demás se cansan de los ricos', P.cuenta(v), v.log.slice(-2).map(q => q.text)]); v.econ = { k: 'share', at: 0, by: 'talk' }; v.own = {}; if (!v.polity) pone('vote', 'justo'); }
+    }
+    if (va('viejos')) { pone('vote', 'justo'); sano(); v.polity.votedAt = S.clock.tick - 9 * 3600; F().forEach(e => quiere(e, 'vote')); S.simulate(620); out.push(['elecciones a su tiempo', P.cuenta(v), v.log.slice(-2).map(q => q.text)]); }
+    if (va('muere')) for (const k of Object.keys(WAYS)) { const L = pone(k, 'justo'); F().forEach(e => quiere(e, k)); F().filter(e => e !== L).forEach(e => { w.get(e, 'Health').hp = w.get(e, 'Health').max; }); S.simulate(320); w.get(v.leader, 'Health').hp = 0; S.simulate(620); if (F().length < 7) P.pon(0, 'human', 2); out.push([`muere quien guía (${k})`, P.cuenta(v), v.log.slice(-4).map(q => q.text)]); }
     return out;
-  });
-  for (const q of r) console.log(JSON.stringify(q)); const de = n => r.find(q => q[0].startsWith(n))[1];
-  ver(de('votan').way === 'crown', 'votan y queda un rey'); ver(de('el rey gen').way === 'vote', 'el generoso cede'); ver(de('el rey tir').way === 'council' && de('el rey tir').seats > 1, 'al tirano lo sacan y queda un consejo'); ver(de('uno').way === 'force', 'uno se queda con el mando'); ver(r.filter(q => q[0].startsWith('muere')).every(q => q[1].head !== '-'), 'si muere quien guía, sigue otro'); await pag.close();
+  }, process.env.CASO ?? null);
+  for (const q of r) console.log(JSON.stringify(q)); const de = n => r.find(q => q[0].startsWith(n))?.[1], dicho = n => !!de(n);
+  if (dicho('votan')) ver(de('votan').way === 'crown', 'votan y queda un rey'); if (dicho('el rey gen')) ver(de('el rey gen').way === 'vote', 'el generoso cede'); if (dicho('el rey tir')) ver(de('el rey tir').way === 'council' && de('el rey tir').seats > 1, 'al tirano lo sacan y queda un consejo'); if (dicho('uno se')) ver(de('uno se').way === 'force', 'uno se queda con el mando'); if (dicho('casi todos')) ver(de('casi todos').way === 'god' && de('casi todos').head !== '-', 'guía quien habla por su dios'); if (dicho('quien guía')) ver(de('quien guía').way === 'god', 'buscan a otro que crea'); if (dicho('ya nadie')) ver(de('ya nadie').way === null, 'sin creyentes se habla de nuevo'); if (dicho('creen')) ver(de('creen').way !== 'god', 'con dioses distintos no'); if (dicho('unos pocos')) ver(de('unos pocos').way === 'rich' && de('unos pocos').seats > 1, 'mandan los ricos'); if (dicho('los demás')) ver(de('los demás').way !== 'rich', 'los sacan'); ver(r.filter(q => q[0].startsWith('muere')).every(q => q[1].head !== '-'), 'si muere quien guía, sigue otro'); await pag.close();
 }
 if (parte('fotos')) for (const [n, width, height] of [['compu', 1280, 800], ['celular', 390, 844]]) {
   const pag = await abrir(); await pag.setViewportSize({ width, height });

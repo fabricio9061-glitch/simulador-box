@@ -7,22 +7,28 @@
 // De la vida real: hoy hay 43 monarquías y en 5 el rey decide todo; en casi todas hereda la familia (en.wikipedia.org/wiki/List_of_current_monarchies). En Suiza gobiernan
 //   siete juntos y el presidente cambia cada año (admin.ch/en/the-federal-council). En los grupos chicos quien guía no puede obligar a nadie: habla por los demás y tiene que
 //   convencerlos (pressbooks.pub/perspectives2e, capítulo de antropología política). Los plazos y cuánto pesa cada cosa los decidimos nosotros.
-// v.polity (en la capital; los demás pueblos del reino la siguen) = { k, at, by, n, of, seats: los del consejo, turn, votedAt } · v.polities = las que tuvo
+// · Gobierno religioso: guía quien habla en nombre de un dios. Solo lo quiere el que cree, y sale si más de la mitad cree en el mismo. No hereda la familia: al Papa lo votan de
+//   por vida (thecollector.com/theocracies-exist-world-today). Si quien guía deja de creer, buscan a otro; si ya nadie cree, se vuelve a hablar.
+// · Gobierno de los ricos: casi nadie lo pide. Sale cuando unos pocos juntaron casi todo y a los demás los tienen debiendo o comiendo de su mano, y no se animan a decir que no
+//   (buyIn). En Venecia unas familias de comerciantes cerraron el consejo en 1297 y quedó para los suyos (en.wikipedia.org/wiki/Great_Council_of_Venice).
+// v.polity (en la capital; los demás pueblos del reino la siguen) = { k, at, by, n, of, seats: los del consejo, turn, votedAt, god: en nombre de quién } · v.polities = las que tuvo
 // Brain.hum.pol = { d: { sistema: cuánto le subió o le bajó por lo vivido y lo charlado }, at, told }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=827';
+import { share } from '../ai/own-way.js?v=828';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=827';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=828';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=827';
-import { rulesWill, wantsRule } from './own-call.js?v=827';
-import { useOf } from './customs.js?v=827';
+import { lifeOf } from './life.js?v=828';
+import { rulesWill, wantsRule } from './own-call.js?v=828';
+import { useOf } from './customs.js?v=828';
+import { creed, godById, godTitle } from './faith.js?v=828';
+import { leansOn, wealthOf } from './economy.js?v=828';
 
 export const TERM = 4 * TPD, TURN = 2 * TPD;                              // cada cuánto se vota (medio año) y cuánto le toca a cada uno del consejo
 export const WAYS = {
@@ -34,20 +40,22 @@ export const WAYS = {
   wise: { name: 'Gobierno de los que más saben', icon: 'think', how: 'Deciden los que mejor hacen las cosas, y cada 8 días se fijan quiénes son', want: 'que decidan los que más saben', title: ['maestro mayor', 'maestra mayor'], realm: 'Consejo', tell: 'Que decida el que sabe...' },
   lot: { name: 'Por sorteo', icon: 'star', how: 'Cada 2 días sortean a quién le toca guiar, entre los que quieren', want: 'sortear a quién le toca', title: ['guía por sorteo', 'guía por sorteo'], realm: 'Pueblo', tell: '¿Y si lo sorteamos?' },
   parl: { name: 'Monarquía con elecciones', icon: 'crown', how: 'Hay un rey o una reina que no gobierna, y cada 4 días votan a quien decide', want: 'un rey que no gobierne y votar a quien decide', title: ['primer ministro', 'primera ministra'], realm: 'Reino', tell: 'Un rey está bien, pero que decida otro...' },
+  god: { name: 'Gobierno religioso', icon: 'star', how: 'Guía quien habla en nombre de su dios, hasta que muera o deje de creer', want: 'que guíe quien habla en nombre de su dios', title: ['sumo sacerdote', 'suma sacerdotisa'], realm: 'Templo', tell: 'Que nos guíe quien lo escucha...' },
+  rich: { name: 'Gobierno de los ricos', icon: 'chest', how: 'Deciden los pocos que más tienen, y se turnan para hablar por todos', want: 'que decidan los que más tienen', title: ['gran señor', 'gran señora'], realm: 'República', tell: 'El que más tiene sabe manejar las cosas...' },
   force: { name: 'Mando por la fuerza', icon: 'sword', how: 'Manda quien se impuso, hasta que otro pueda más', want: 'que mande el más fuerte', title: ['caudillo', 'caudilla'], realm: 'Dominio', tell: 'Que mande el más fuerte...' },
 };
 const KS = Object.keys(WAYS), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 // Lo que tira cada raza. Es un empujón: el carácter de cada uno pesa más. (Lo decidimos nosotros, mirando cómo elegía guía cada una hasta la v814.)
 // Los sistemas en que deciden varios y se turnan, y cada cuánto se renueva cada uno.
-const SEATED = new Set(['council', 'elders', 'wise']);
+const SEATED = new Set(['council', 'elders', 'wise', 'rich']);
 export const seated = k => SEATED.has(k);
-export const due = (P, tick) => !!P && (seated(P.k) ? !P.seats || P.seats.length < 2 && tick - P.votedAt > TPD || tick - P.votedAt >= 2 * TERM : P.k === 'lot' ? tick - P.votedAt >= TURN : (P.k === 'vote' || P.k === 'parl' || P.k === 'folk') && tick - P.votedAt >= TERM);
+export const due = (P, tick) => !!P && (P.k === 'god' ? P.votedAt == null : seated(P.k) ? !P.seats || P.seats.length < 2 && tick - P.votedAt > TPD || tick - P.votedAt >= 2 * TERM : P.k === 'lot' ? tick - P.votedAt >= TURN : (P.k === 'vote' || P.k === 'parl' || P.k === 'folk') && tick - P.votedAt >= TERM);
 const LEAN = { orc: { force: 0.26, council: -0.06, parl: -0.1, elders: -0.05 }, dwarf: { council: 0.06, crown: 0.12, wise: 0.1 }, elf: { council: 0.14, elders: 0.12, folk: 0.06, force: -0.2 }, alien: { folk: 0.08, vote: 0.08, wise: 0.16, force: -0.22 }, neander: { folk: 0.22, elders: 0.12, parl: -0.2, lot: -0.05, crown: -0.08, vote: -0.06 } };
 const grown = (w, e) => lifeStage(w, e) !== 'young', F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const log = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); if (v.log.length > 30) v.log.shift(); };
 export const headIn = v => (v.race ? v.head : v.leader) ?? null;
 export const wayOf = (root, v) => (root ? capitalOf(root, v) : v)?.polity?.k ?? null;
-export const freeWay = k => !!k && k !== 'crown' && k !== 'force';   // el que guía no es dueño de nadie: lo pusieron los demás y lo pueden sacar
+export const freeWay = k => !!k && k !== 'crown' && k !== 'force' && k !== 'god' && k !== 'rich';   // el que guía no es dueño de nadie: lo pusieron los demás y lo pueden sacar
 const folkIn = (w, towns) => { const ids = new Set(towns.map(t => t.id ?? 0)); return [...w.query('Person', 'Health', 'Home', 'Brain', 'Needs')].filter(e => ids.has(w.get(e, 'Home').village ?? 0) && !w.has(e, 'Carcass') && !w.get(e, 'Brain').mad?.z && grown(w, e)); };
 
 // ---- lo que piensa cada uno ----
@@ -66,7 +74,11 @@ export function ideaOf(w, e, cap, n = 8) {
     parl: 0.16 + 0.2 * m.nervous + 0.2 * m.social + 0.08 * m.curious + (now === 'crown' ? 0.12 * op + (kin ? 0.15 : 0) : 0) + (cap?.polity?.king === e ? 0.4 : 0),
     force: 0.04 + 0.42 * m.bold + 0.3 * (1 - m.social) + (t === 'tirano' ? 0.15 : t === 'generoso' ? -0.12 : 0) + 0.2 * Math.max(0, useOf(w, e, 'arms')) - 0.35 * cast + (now === 'force' ? 0.2 * op + (R === e ? 0.4 : 0) : 0),
   };
+  const C = creed(w, e), mine = wealthOf(w, e), fed = leansOn(w, e), ours = cap?.polity?.god;   // el que no cree en nada no quiere que lo guíe un dios, y el que cree en otro, menos
+  s.god = 0.02 + 0.5 * C.c + 0.2 * m.nervous + 0.1 * m.social - 0.12 * m.bold + (now === 'god' ? (C.k === ours ? 0.12 + 0.2 * op : -0.6) + (R === e ? 0.3 : 0) : 0);
+  s.rich = -0.1 + (mine > 12 ? 0.45 : 0) + (t === 'tirano' ? 0.12 : t === 'generoso' ? -0.2 : 0) + 0.12 * m.nervous + (fed ? -0.15 : 0) + (now === 'rich' ? 0.25 * op + (cap.polity.seats?.includes(e) ? 0.5 : 0) : 0);
   for (const k of KS) s[k] += (LEAN[race]?.[k] ?? 0) * share(e) + (hash(e, k.charCodeAt(0) * 7 + k.length, 815) - 0.5) * 0.34 + (D[k] ?? 0) + (k === now ? 0.1 : 0);   // y lo conocido tira
+  if (!C.k) s.god = -1; if (now !== 'rich' && mine <= 0 && !fed) s.rich = Math.min(s.rich, 0.1);
   const L = [...KS].sort((a, c) => s[c] - s[a]); return { k: L[0], s, gap: s[L[0]] - s[L[1]] };
 }
 const nudge = (w, e, k, d) => { const P = ((w.get(e, 'Brain').hum ??= { y: {} }).pol ??= { d: {} }); P.d[k] = r3(clamp((P.d[k] ?? 0) + d, -0.6, 0.6)); };
@@ -77,6 +89,9 @@ function dayFelt(w, e, cap, v, tick) {
   if (!now || headIn(cap) === e) return;
   let d = (n.hunger < 0.3 ? -0.08 : 0) + (w.get(e, 'Home').hut == null && tick - cap.polity.at > 3 * TPD ? -0.02 : 0) + (st > 0.6 ? -0.05 : 0); if (!d && n.hunger > 0.55 && st < 0.35) d = 0.02;
   if (H.tyranny && tick - H.tyranny.at < TPD) { d -= 0.14; nudge(w, e, 'vote', 0.05); nudge(w, e, 'folk', 0.05); }
+  const H0 = headIn(cap);
+  if (now === 'god' && H0 != null && creed(w, e).k !== cap.polity.god && w.has(H0, 'Person')) { d -= 0.05 + 0.05 * m.bold; bond(w, e, H0, -0.05, false); }   // no es su dios, y le toca obedecer igual
+  if (now === 'rich' && H0 != null && leansOn(w, e) && !cap.polity.seats?.includes(e)) { d -= 0.04 + 0.05 * m.bold; for (const o of cap.polity.seats ?? []) if (w.has(o, 'Person')) bond(w, e, o, -0.03, false); }
   if (d) nudge(w, e, now, d);
   if (v.raidedAt != null && tick - v.raidedAt < TPD) { nudge(w, e, 'force', 0.07 * m.bold); nudge(w, e, 'crown', 0.05 * m.nervous); }   // con miedo se busca a uno fuerte
 }
@@ -90,7 +105,7 @@ let ROOT = null;                                                          // el 
 const capOf = (w, e) => { const v = ROOT && allVillages(ROOT).find(t => (t.id ?? 0) === (w.get(e, 'Home')?.village ?? 0)); return v ? capitalOf(ROOT, v) : null; };
 
 // ---- quiénes deciden ---- (ir a la guerra, hacer la paz: own-call.js)
-export function deciders(w, v) {
+export function deciders(w, v) {   // con un consejo, los del consejo
   const k = wayOf(ROOT, v), L = headIn(v), ok = e => e != null && w.has(e, 'Person') && w.has(e, 'Brain') && w.has(e, 'Health') && !w.has(e, 'Carcass');
   if (seated(k) && v.polity?.seats) { const S = v.polity.seats.filter(ok); if (S.length) return S; }
   if (k === 'folk') { const A = folkIn(w, [v]); if (A.length) return A; }
@@ -98,24 +113,42 @@ export function deciders(w, v) {
 }
 
 // Quién firma lo que resuelve el pueblo.
-export const voiceOf = v => ({ council: 'El consejo', elders: 'El consejo', wise: 'El consejo', folk: 'La asamblea' }[wayOf(ROOT, v)] ?? 'El líder');
+export const voiceOf = v => ({ council: 'El consejo', elders: 'El consejo', wise: 'El consejo', rich: 'Los que más tienen', folk: 'La asamblea' }[wayOf(ROOT, v)] ?? 'El líder');
 
 // ---- cambiar ----
 const strong = (w, e) => { const h = w.get(e, 'Health'); return (0.35 + mindOf(w, e).bold) * h.hp / h.max * (w.has(e, 'Soldier') ? 1.6 : 1) * (lifeStage(w, e) === 'old' ? 0.7 : 1) * (w.has(e, 'Pregnancy') || w.has(e, 'Sick') ? 0.4 : 1); };
 const sum = (w, L) => L.reduce((n, e) => n + strong(w, e), 0);
 export const strongest = (w, L) => { const Q = L.filter(e => wantsRule(w, e)), P = Q.length ? Q : L; return P.length ? P.reduce((a, b) => (strong(w, b) > strong(w, a) ? b : a)) : null; };
 // Queda el sistema nuevo. Quién guía lo resuelve cada pueblo apenas puede (v.recall: society.js y race-lore.js).
+let NEXT = null;                                                          // en nombre de quién, si queda un gobierno religioso
 function settle(w, root, v, k, by, n, of, tick, lead = null, out = null) {
   const old = v.polity, was = headIn(v), head = k === 'crown' && old?.king != null && w.has(old.king, 'Health') ? old.king : was; if (head !== was && lead == null) lead = head;   // el rey que no gobernaba vuelve a mandar
   if (old?.king != null && w.has(old.king, 'Brain')) w.get(old.king, 'Brain').crest = undefined;
   if (k === 'parl' && old?.k === 'crown' && by !== 'revolt') out = was;
-  v.polity = { k, at: tick, by, n, of, votedAt: tick, ...(k === 'parl' && old?.k === 'crown' && by !== 'revolt' && { king: was }) }; (v.polities ??= []).push({ k, by, day: Math.floor(tick / TPD) + 1 }); if (v.polities.length > 10) v.polities.shift();
+  v.polity = { k, at: tick, by, n, of, votedAt: tick, ...(k === 'god' && { god: NEXT, votedAt: null }), ...(k === 'parl' && old?.k === 'crown' && by !== 'revolt' && { king: was }) }; (v.polities ??= []).push({ k, by, day: Math.floor(tick / TPD) + 1 }); if (v.polities.length > 10) v.polities.shift();
   const keep = k === 'crown' && by !== 'force' && head != null && head !== out && w.has(head, 'Health');   // si ya los guiaba alguien, es quien se corona
   if (keep && !v.race) { v.crowned = false; const Q = w.get(head, 'Leader'); if (Q) Q.rank = 'leader'; }   // se corona: lo anuncia realm.js
   if (lead != null || !keep) for (const t of townsOf(root, v.id ?? 0)) if (t === v || freeWay(k)) t.recall = { lead: t === v ? lead : null, out };
 }
 // La corona de oro es del que reina; el que guía de otra manera lleva la vincha. (1 y 2: render/rig-human.js)
 export const crownArt = (w, e) => { if (w.get(e, 'Brain')?.crest) return 1; const L = w.get(e, 'Leader'); return L ? (L.rank === 'gov' || (L.pol && L.pol !== 'crown') ? 2 : 1) : w.get(e, 'Brain')?.head ? 2 : 0; };
+// Lo que falta para que un dios guíe: que más de la mitad crea en el mismo. Los que piden que guíe otro dios se quedan con su segunda idea.
+function oneGod(ideas, w, P) {
+  const n = {}; let top = P?.k === 'god' ? P.god : null; if (!top) for (const [e, I] of ideas) if (I.k === 'god') { const k = creed(w, e).k; n[k] = (n[k] ?? 0) + 1; if (!top || n[k] > n[top]) top = k; }
+  for (const [e, I] of ideas) if (creed(w, e).k !== top && I.s.god > -1) { I.s.god = -1; if (I.k === 'god') I.k = [...KS].sort((a, b) => I.s[b] - I.s[a])[0]; }
+  return top;
+}
+const godWord = k => (k === 'you' ? 'quien los mira desde arriba' : godById(k)?.name ?? 'su dios');
+// Unos pocos juntaron casi todo. Los que les deben o comen de lo suyo lo piensan: uno acepta porque los necesita, y otro no se calla.
+function buyIn(w, root, v, L, tick) {
+  if (tick - (v.boughtAt ?? -1e9) < 3 * TPD || v.polity.k === 'rich' || L.length < 5) return false;
+  const all = L.reduce((n, e) => n + wealthOf(w, e), 0), R = [...L].sort((a, b) => wealthOf(w, b) - wealthOf(w, a)).slice(0, L.length < 9 ? 2 : 3), W = R.filter(e => rulesWill(w, e) > 0.45 && w.get(e, 'Person').temper !== 'generoso');
+  if (all < 30 || !W.length || R.reduce((n, e) => n + wealthOf(w, e), 0) < all * 0.6) return false;
+  const yes = L.filter(e => W.includes(e) || !R.includes(e) && e !== headIn(v) && leansOn(w, e) && 0.35 + Math.max(...W.map(o => opinion(w, e, o))) * 0.5 + 0.3 * mindOf(w, e).nervous - 0.45 * mindOf(w, e).bold > 0.25); if (yes.length * 2 <= L.length) return false;
+  v.boughtAt = tick; const names = list(w, W), one = W.length < 2; log(v, tick, `${names} ${one ? 'tiene' : 'tienen'} casi todo, y ahora también ${one ? 'decide' : 'deciden'}: ${yes.length - W.length} de ${L.length} les deben o comen de lo suyo y no dijeron que no`.replace('les deben', one ? 'le deben' : 'les deben'), true);
+  for (const e of L) if (!yes.includes(e)) { for (const o of W) bond(w, e, o, -0.1, false); feel(w, e, 'enojo', 'ahora mandan los que más tienen', tick, TPD / 4); }
+  settle(w, root, v, 'rich', 'rich', yes.length, L.length, tick, null, W.includes(headIn(v)) ? null : headIn(v)); return true;
+}
 const rulerWord = (w, v) => { const e = headIn(v); return e != null && w.has(e, 'Person') ? nameOf(w, e) : 'quien los guiaba'; };
 
 // Uno se quiere quedar con el mando por la fuerza. Primero mira con quién cuenta; el muy valiente se cree más de lo que es.
@@ -139,17 +172,17 @@ function grab(w, root, v, L, ideas, tick) {
 function daily(w, root, v, tick) {
   const towns = townsOf(root, v.id ?? 0), L = folkIn(w, towns); for (const e of L) dayFelt(w, e, v, towns.find(t => (t.id ?? 0) === (w.get(e, 'Home').village ?? 0)) ?? v, tick);
   if (L.length < 3) return;
-  const ideas = new Map(L.map(e => [e, ideaOf(w, e, v, L.length)])), P = v.polity, votes = new Map(); for (const I of ideas.values()) votes.set(I.k, (votes.get(I.k) ?? 0) + 1);
-  const top = [...votes].sort((a, b) => b[1] - a[1] || KS.indexOf(a[0]) - KS.indexOf(b[0])), for_ = (a, b) => L.filter(e => ideas.get(e).s[a] >= ideas.get(e).s[b]).length;
+  const ideas = new Map(L.map(e => [e, ideaOf(w, e, v, L.length)])), P = v.polity, votes = new Map(), top1 = oneGod(ideas, w, v.polity); for (const I of ideas.values()) votes.set(I.k, (votes.get(I.k) ?? 0) + 1);
+  NEXT = top1; const top = [...votes].sort((a, b) => b[1] - a[1] || KS.indexOf(a[0]) - KS.indexOf(b[0])), for_ = (a, b) => L.filter(e => ideas.get(e).s[a] >= ideas.get(e).s[b]).length;
   if (!P) {                                                               // recién llegados: lo hablan esta noche. Si ninguno junta a la mitad, eligen entre los dos que más gustan
     let [k, n] = top[0]; if (top[1] && n * 2 <= L.length) { const a = for_(k, top[1][0]); [k, n] = a * 2 >= L.length ? [k, a] : [top[1][0], L.length - a]; }
     log(v, tick, `Se juntaron a hablar de cómo gobernarse: ${n} de ${L.length} prefieren ${WAYS[k].want}`, true);
     return settle(w, root, v, k, 'talk', n, L.length, tick, k === 'force' && v.race !== 'orc' ? strongest(w, L.filter(e => ideas.get(e).k === 'force')) : null);
   }
-  if (tick - P.at < 2 * TPD || grab(w, root, v, L, ideas, tick)) return;
+  if (tick - P.at < 2 * TPD || grab(w, root, v, L, ideas, tick) || buyIn(w, root, v, L, tick)) return;
   const best = top.find(q => q[0] !== P.k)?.[0]; if (!best || tick - (v.askedAt ?? -1e9) < 2 * TPD) return;
   const want = L.filter(e => ideas.get(e).s[best] > ideas.get(e).s[P.k] + 0.04), H = headIn(v); if (want.length * 2 <= L.length) return;
-  v.askedAt = tick; const lead = best === 'force' && v.race !== 'orc' ? strongest(w, want) : null, what = WAYS[best].want;
+  v.askedAt = tick; const lead = best === 'force' && v.race !== 'orc' ? strongest(w, want) : null, what = best === 'god' ? `que guíe quien habla en nombre de ${godWord(top1)}` : WAYS[best].want;
   if (freeWay(P.k)) { log(v, tick, `Votaron cambiar la forma de gobernarse: ${want.length} de ${L.length} prefieren ${what}`, true); return settle(w, root, v, best, 'vote', want.length, L.length, tick, lead); }
   const t = H != null && w.has(H, 'Person') ? w.get(H, 'Person').temper : null, m = H != null && w.has(H, 'Brain') ? mindOf(w, H) : null;   // el que manda lo piensa: cómo es, cuánto le gusta mandar y cuántos se lo piden
   if (m == null || want.includes(H) || 0.35 * m.social + 0.5 * (want.length / L.length) + (t === 'generoso' ? 0.25 : t === 'tirano' ? -0.35 : 0.05) - 0.4 * (rulesWill(w, H) - 0.5) - (P.k === 'force' ? 0.15 : 0) > 0.52) {
@@ -170,12 +203,20 @@ export function politySystem(w, root, tick) {
   }
   for (const v of allVillages(root)) {
     if (!v.race && v.leader != null) { const L = w.get(v.leader, 'Leader'); if (L) L.pol = wayOf(root, v) ?? 'new'; }
+    if (v.polity?.k === 'god' && isCapital(v)) oracle(w, root, v, tick);
+    if (v.polity?.k === 'rich' && isCapital(v) && !(v.econ && v.econ.k !== 'share')) { log(v, tick, 'Todo volvió a ser de todos: ya no hay ricos que decidan, y lo hablan de nuevo', true); v.polity = null; continue; }
     if (v.polity?.k === 'parl') figure(w, root, v, tick);
     if (!isCapital(v) || !v.center || hourOf(tick) < 19 || hourOf(tick) >= 21 || v.polDay === day) continue;
     v.polDay = day; daily(w, root, v, tick);
   }
 }
 
+// El que habla por un dios tiene que creer en él. Si dejó de creer, buscan a otro; si ya no queda nadie que crea, lo hablan de nuevo entre todos.
+function oracle(w, root, v, tick) {
+  const P = v.polity, H = headIn(v); if (P.votedAt == null || H == null || !w.has(H, 'Brain') || creed(w, H).k === P.god) return;
+  if (folkIn(w, [v]).some(e => creed(w, e).k === P.god && wantsRule(w, e))) { log(v, tick, `${nameOf(w, H)} ya no cree en ${godWord(P.god)}: buscan a otro que hable por él`.replace('por él', godById(P.god)?.sex === 'F' ? 'por ella' : 'por él'), true); P.votedAt = null; return; }
+  log(v, tick, `Ya no queda quien hable en nombre de ${godWord(P.god)}: vuelven a hablar de cómo gobernarse`, true); v.polity = null;
+}
 // El rey que no gobierna: el que ya reinaba o, si no había, al que mejor quieren entre todos. Después, su familia.
 function figure(w, root, v, tick) {
   const P = v.polity, L = folkIn(w, townsOf(root, v.id ?? 0)); if (L.includes(P.king)) { P.kids = childrenOf(w, P.king); w.get(P.king, 'Brain').crest = 1; return; }
@@ -192,6 +233,8 @@ export function picks(w, P, L, rank, tick) {
   if (P.k === 'council') { const S = seatsFor(rank); return { seats: S, text: `Eligieron el consejo: ${list(w, S)}` }; }
   if (P.k === 'elders') { const S = seatsFor([...L].sort((a, b) => w.get(b, 'Age').ticks - w.get(a, 'Age').ticks)); return { seats: S, text: `Los mayores quedan al frente: ${list(w, S)}` }; }
   if (P.k === 'wise') { const S = seatsFor([...L].sort((a, b) => knowsMuch(w, b) - knowsMuch(w, a))); return { seats: S, text: `Quedan al frente los que más saben: ${list(w, S)}` }; }
+  if (P.k === 'god') { const pull = e => creed(w, e).c + 0.35 * mindOf(w, e).social - 0.12 * rank.indexOf(e) / rank.length, B = L.filter(e => creed(w, e).k === P.god).sort((a, b) => pull(b) - pull(a)); P.votedAt = tick; return B.length ? { lead: B[0], text: `${nameOf(w, B[0])} habla en nombre de ${godWord(P.god)}: los que creen quieren que los guíe` } : null; }
+  if (P.k === 'rich') { const S = seatsFor([...L].sort((a, b) => wealthOf(w, b) - wealthOf(w, a))); return { seats: S, text: `Quedan al frente los que más tienen: ${list(w, S)}` }; }
   if (P.k === 'lot') { const e = [...L].sort((a, b) => hash(a, tick, 816) - hash(b, tick, 816))[0]; return { lead: e, text: `Sortearon a quién le toca guiar: salió ${nameOf(w, e)}` }; }
   return null;
 }
@@ -205,12 +248,13 @@ export function turnOf(w, P, tick, ok) {
 }
 
 // ---- en palabras ----
-const BY = { talk: 'Lo hablaron y lo eligieron', vote: 'Votaron cambiar', yield: 'Quien mandaba aceptó el cambio', revolt: 'Después de una revuelta', force: 'Alguien se quedó con el mando', old: 'Desde siempre' };
+const BY = { talk: 'Lo hablaron y lo eligieron', vote: 'Votaron cambiar', yield: 'Quien mandaba aceptó el cambio', revolt: 'Después de una revuelta', force: 'Alguien se quedó con el mando', rich: 'Los que más tenían se quedaron con el mando', old: 'Desde siempre' };
 export function polityRows(w, root, v, tick) {
   const cap = capitalOf(root, v), P = cap.polity, L = folkIn(w, townsOf(root, cap.id ?? 0)); if (!L.length) return null;
   const votes = {}; for (const e of L) { const k = ideaOf(w, e, cap, L.length).k; votes[k] = (votes[k] ?? 0) + 1; }
   const rows = P ? [[WAYS[P.k].icon, WAYS[P.k].how, ''], ['book', `${BY[P.by]}${P.n ? ` (${P.n} de ${P.of})` : ''}`, P.by === 'old' ? '' : `Día ${Math.floor(P.at / TPD) + 1}:`]] : [['think', L.length < 3 ? 'Son muy pocos: cuando sean tres grandes lo van a hablar' : 'Todavía no lo hablaron: se juntan al anochecer', '']];
   if (P?.k === 'vote' || P?.k === 'parl') { const d = Math.max(0, Math.ceil((P.votedAt + TERM - tick) / TPD)); rows.push(['plan', d > 1 ? `en ${d} días` : 'muy pronto', 'Vuelven a votar:']); }
+  if (P?.k === 'god') rows.push(['star', P.god === 'you' ? 'vos' : `${godWord(P.god)}, ${godById(P.god) ? godTitle(godById(P.god)) : 'su dios'}`, 'En nombre de:']);
   if (P?.king != null && w.has(P.king, 'Person')) rows.push(['crown', nameOf(w, P.king), 'Reina, pero no gobierna:']);
   if (seated(P?.k) && P.seats) { const S = P.seats.filter(e => w.has(e, 'Person')); if (S.length) rows.push(['pals', S.map(e => nameOf(w, e)).join(', '), 'Están en el consejo:']); }
   const want = Object.entries(votes).sort((a, b) => b[1] - a[1]).map(([k, n]) => [WAYS[k].icon, `${n} de ${L.length}`, `${WAYS[k].want[0].toUpperCase()}${WAYS[k].want.slice(1)}:`]);
