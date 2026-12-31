@@ -9,7 +9,7 @@ import { meatAt } from './bite.js';
 import { FEET } from '../ai/reach.js';
 import { KG } from '../ai/diet.js';
 import { tileShape } from './solid.js';
-import { onIce } from './icebergs.js?v=818';
+import { onIce } from './icebergs.js?v=819';
 import { burst } from '../core/fx.js';
 
 const LIFT = { vulture: 1.6, eagle: 2.5, owl: 0.4 };                       // hasta cuántos kilos levanta

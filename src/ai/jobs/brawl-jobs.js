@@ -1,5 +1,6 @@
 // Encarar a otro y pelearse a golpes, separar a los que se pelean y robar comida por hambre. Por qué y cuándo: world/brawl.js.
-import { lost } from '../../world/renown.js?v=818';
+import { newsTheft } from '../../world/tidings.js?v=819';
+import { lost } from '../../world/renown.js?v=819';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -8,10 +9,10 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { force } from '../../world/claims.js?v=818';
-import { NEAR, jolt, squareUp } from '../../world/melee.js?v=818';
-import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=818';
-import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=818';
+import { force } from '../../world/claims.js?v=819';
+import { NEAR, jolt, squareUp } from '../../world/melee.js?v=819';
+import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=819';
+import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=819';
 
 const TPD = TICKS_PER_DAY;
 const posOf = (w, e) => w.get(e, 'Position');
@@ -180,7 +181,8 @@ export const BRAWL_JOBS = {
       if (++job.k < 8) return 'RUNNING';
       const n = Math.min(2, countOf(w.get(o, 'Inventory'), item)); take(w.get(o, 'Inventory'), item, n); put(w.get(e, 'Inventory'), item, n);
       const ob = w.get(o, 'Brain'); tally(grid, 'robaComida');
-      if (!ob.asleep && rng() < 0.6 + mindOf(w, o).curious * 0.35) { wrong(w, o, e, 'robo', tick, 0.55); bond(w, o, e, -0.2, false); ob.nextThink = tick; humOf(ob).beefAt = 0; }
+      const saw = !ob.asleep && rng() < 0.6 + mindOf(w, o).curious * 0.35, root = ctx.root ?? ctx.village; if (root) newsTheft(w, root, e, o, saw, tick);   // y quién se entera (world/tidings.js)
+      if (saw) { wrong(w, o, e, 'robo', tick, 0.55); bond(w, o, e, -0.2, false); ob.nextThink = tick; humOf(ob).beefAt = 0; }
       return 'DONE';
     },
     end(ctx, e) { humOf(ctx.w.get(e, 'Brain')).filchAt = ctx.tick + Math.round(0.7 * TPD); },
