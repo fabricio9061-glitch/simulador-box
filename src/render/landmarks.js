@@ -1,8 +1,8 @@
 // Mojones: el montón de piedras con un palo y una tira de tela que marca de quién es una veta (world/claims.js). Se pinta una vez por color,
 // con la misma paleta de la sierra, y la tela flamea aparte (flags.js).
-import { TILE } from './terrain-render.js?v=781';
+import { TILE } from './terrain-render.js?v=780';
 import { HD_Z } from './hd.js';
-import { drawFlag } from './flags.js?v=781';
+import { drawFlag } from './flags.js?v=780';
 
 // Tonos de la roca de la sierra, de la sombra a la luz (docs/ARTE.md).
 const C = { a: '#3a3844', b: '#4e4c57', c: '#66646c', d: '#817e82', e: '#9d9896', f: '#bab4ac', w: '#6b4c31', W: '#8a6641', s: '#cfdaed', S: '#f6f9fd' };
