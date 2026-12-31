@@ -7,18 +7,18 @@
 // Por qué así: en Francia, en 1917, los que no quisieron atacar siguieron defendiendo, casi ninguna condena se cumplió y se arregló con descanso
 // (en.wikipedia.org/wiki/1917_French_Army_mutinies); en Roma el castigo iba de a poco (imperiumromanum.pl, «penalties and rewards»); y se escapan menos los
 // que se quieren entre ellos (nber.org/papers/w10425). El que no quiere atacar igual defiende su pueblo: eso no cambia.
-// Las razas no pasan por acá: juntan a los que quieren ir (race-war.js).
+// En las demás razas también hay quien manda a los guerreros, cada una a su manera (war-chief.js). Se guarda igual, en village.captain.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=829';
-import { deciders, freeWay } from './polity.js?v=829';
-import { rankLabel } from './realm.js?v=829';
-import { humOf, kin } from './brawl.js?v=829';
-import { adultsOf, sentence } from './orders.js?v=829';
-import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=829';
+import { temperOf } from './society.js?v=830';
+import { deciders, freeWay } from './polity.js?v=830';
+import { rankLabel } from './realm.js?v=830';
+import { humOf, kin } from './brawl.js?v=830';
+import { adultsOf, sentence } from './orders.js?v=830';
+import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=830';
 
 const FORGET = 8 * TPD, REST = 3 * TPD, MIN = 3, clip = x => Math.max(0, Math.min(1, x));
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0];
@@ -32,7 +32,7 @@ const say = (w, e, how, by, tick) => { humOf(w.get(e, 'Brain')).scold = { how, b
 const held = (w, e) => w.get(e, 'Brain')?.captive != null && w.get(e, 'Brain').captive !== false;                  // preso en otro pueblo: ni manda ni lo mandan
 export const soldiersOf = (w, v) => [...w.query('Soldier', 'Health', 'Home', 'Brain')].filter(e => lives(w, v, e) && !held(w, e));
 // Quien manda a los soldados, o null. Hay jefe desde tres soldados.
-export const captainOf = (w, v) => (!v?.race && lives(w, v, v?.captain) && w.has(v.captain, 'Soldier') && !held(w, v.captain) ? v.captain : null);
+export const captainOf = (w, v) => (v && lives(w, v, v.captain) && (v.race === 'neander' || w.has(v.captain, 'Soldier')) && !held(w, v.captain) ? v.captain : null);
 
 // Lo eligen ellos: a quién quieren y respetan más, entre los que tienen ganas de mandar.
 const respect = (w, L, c) => L.reduce((s, o) => s + (o === c ? 0 : opinion(w, o, c)), 0) / Math.max(1, L.length - 1) + 0.35 * mindOf(w, c).bold + Math.min(0.25, (w.get(c, 'Soldier').xp ?? 0) / 400);
