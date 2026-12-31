@@ -9,17 +9,17 @@
 // sourcebooks.web.fordham.edu/source/tacitus1.asp); los cheroquis tenían un jefe para la paz y otro para la guerra (en.wikipedia.org/wiki/Cherokee_military_history).
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
-import { useOf } from './customs.js?v=851';
-import { captainOf, soldiersOf } from './discipline.js?v=851';
+import { useOf } from './customs.js?v=852';
+import { captainOf, soldiersOf } from './discipline.js?v=852';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { factionOf } from './kingdoms.js';
-import { humOf } from './brawl.js?v=851';
-import { rulesWill } from './own-call.js?v=851';
-import { adultsOf, rulerOf, rulerText } from './peoples.js?v=851';
-import { fame } from './renown.js?v=851';
+import { humOf } from './brawl.js?v=852';
+import { rulesWill } from './own-call.js?v=852';
+import { adultsOf, rulerOf, rulerText } from './peoples.js?v=852';
+import { fame } from './renown.js?v=852';
 import { bond, opinion } from './social.js';
-import { temperOf } from './society.js?v=851';
+import { temperOf } from './society.js?v=852';
 
 const TURN = 2 * TPD, clip = x => Math.max(0, Math.min(1, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';

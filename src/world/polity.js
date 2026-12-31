@@ -14,32 +14,33 @@
 // v.polity (en la capital; los demás pueblos del reino la siguen) = { k, at, by, n, of, seats: los del consejo, turn, votedAt, god: en nombre de quién } · v.polities = las que tuvo
 // Brain.hum.pol = { d: { sistema: cuánto le subió o le bajó por lo vivido y lo charlado }, at, told }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js';
+import { YEAR, YEAR_DAYS, hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=851';
+import { share } from '../ai/own-way.js?v=852';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=851';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=852';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=851';
-import { rulesWill, wantsRule } from './own-call.js?v=851';
-import { useOf } from './customs.js?v=851';
-import { creed, godById, godTitle } from './faith.js?v=851';
-import { leansOn, wealthOf } from './economy.js?v=851';
+import { lifeOf } from './life.js?v=852';
+import { rulesWill, wantsRule } from './own-call.js?v=852';
+import { useOf } from './customs.js?v=852';
+import { creed, godById, godTitle } from './faith.js?v=852';
+import { leansOn, wealthOf } from './economy.js?v=852';
 
-export const TERM = 4 * TPD, TURN = 2 * TPD;                              // cada cuánto se vota (medio año) y cuánto le toca a cada uno del consejo
+export const TERM = 2 * YEAR, TURN = YEAR;                                // cada cuánto se vota (dos años: 16 días, lo pidió el dueño el 31 dic; hasta la v851 eran 4 días) y cuánto le toca a cada uno del consejo. El consejo se renueva cada 2 * TERM
+const every = y => `cada ${y > 1 ? `${y} años` : 'año'} (${y * YEAR_DAYS} días)`;
 export const WAYS = {
   crown: { name: 'Monarquía', icon: 'crown', how: 'Manda uno solo toda la vida, y después sigue alguien de su familia', want: 'que mande uno solo y después su familia', title: ['rey', 'reina'], realm: 'Reino', tell: 'Mejor uno solo que mande...' },
-  vote: { name: 'Elecciones', icon: 'scroll', how: 'Votan todos los adultos cada 4 días, y quien guía puede perder', want: 'votar a quien los guíe', title: ['presidente', 'presidenta'], realm: 'Estado', tell: 'Tendríamos que votar...' },
-  council: { name: 'Consejo', icon: 'pals', how: 'Deciden unos pocos entre todos, y cada 2 días le toca a otro hablar por ellos', want: 'un consejo que decida', title: ['cabeza del consejo', 'cabeza del consejo'], realm: 'Consejo', tell: 'Varios piensan mejor que uno...' },
+  vote: { name: 'Elecciones', icon: 'scroll', how: `Votan todos los adultos ${every(2)}, y quien guía puede perder`, want: 'votar a quien los guíe', title: ['presidente', 'presidenta'], realm: 'Estado', tell: 'Tendríamos que votar...' },
+  council: { name: 'Consejo', icon: 'pals', how: `Deciden unos pocos entre todos, y ${every(1)} le toca a otro hablar por ellos`, want: 'un consejo que decida', title: ['cabeza del consejo', 'cabeza del consejo'], realm: 'Consejo', tell: 'Varios piensan mejor que uno...' },
   folk: { name: 'Asamblea', icon: 'heart', how: 'Nadie da órdenes: lo hablan entre todos, y uno lleva la palabra', want: 'que decidan entre todos', title: ['vocero', 'vocera'], realm: 'Pueblo', tell: 'Acá decidimos entre todos...' },
   elders: { name: 'Consejo de ancianos', icon: 'book', how: 'Deciden los mayores, que vivieron más, y se turnan para hablar por todos', want: 'que decidan los más viejos', title: ['anciano mayor', 'anciana mayor'], realm: 'Consejo', tell: 'Los viejos saben más...' },
-  wise: { name: 'Gobierno de los que más saben', icon: 'think', how: 'Deciden los que mejor hacen las cosas, y cada 8 días se fijan quiénes son', want: 'que decidan los que más saben', title: ['maestro mayor', 'maestra mayor'], realm: 'Consejo', tell: 'Que decida el que sabe...' },
-  lot: { name: 'Por sorteo', icon: 'star', how: 'Cada 2 días sortean a quién le toca guiar, entre los que quieren', want: 'sortear a quién le toca', title: ['guía por sorteo', 'guía por sorteo'], realm: 'Pueblo', tell: '¿Y si lo sorteamos?' },
-  parl: { name: 'Monarquía con elecciones', icon: 'crown', how: 'Hay un rey o una reina que no gobierna, y cada 4 días votan a quien decide', want: 'un rey que no gobierne y votar a quien decide', title: ['primer ministro', 'primera ministra'], realm: 'Reino', tell: 'Un rey está bien, pero que decida otro...' },
+  wise: { name: 'Gobierno de los que más saben', icon: 'think', how: `Deciden los que mejor hacen las cosas, y ${every(4)} se fijan quiénes son`, want: 'que decidan los que más saben', title: ['maestro mayor', 'maestra mayor'], realm: 'Consejo', tell: 'Que decida el que sabe...' },
+  lot: { name: 'Por sorteo', icon: 'star', how: `C${every(1).slice(1)} sortean a quién le toca guiar, entre los que quieren`, want: 'sortear a quién le toca', title: ['guía por sorteo', 'guía por sorteo'], realm: 'Pueblo', tell: '¿Y si lo sorteamos?' },
+  parl: { name: 'Monarquía con elecciones', icon: 'crown', how: `Hay un rey o una reina que no gobierna, y ${every(2)} votan a quien decide`, want: 'un rey que no gobierne y votar a quien decide', title: ['primer ministro', 'primera ministra'], realm: 'Reino', tell: 'Un rey está bien, pero que decida otro...' },
   god: { name: 'Gobierno religioso', icon: 'star', how: 'Guía quien habla en nombre de su dios, hasta que muera o deje de creer', want: 'que guíe quien habla en nombre de su dios', title: ['sumo sacerdote', 'suma sacerdotisa'], realm: 'Templo', tell: 'Que nos guíe quien lo escucha...' },
   rich: { name: 'Gobierno de los ricos', icon: 'chest', how: 'Deciden los pocos que más tienen, y se turnan para hablar por todos', want: 'que decidan los que más tienen', title: ['gran señor', 'gran señora'], realm: 'República', tell: 'El que más tiene sabe manejar las cosas...' },
   force: { name: 'Mando por la fuerza', icon: 'sword', how: 'Manda quien se impuso, hasta que otro pueda más', want: 'que mande el más fuerte', title: ['caudillo', 'caudilla'], realm: 'Dominio', tell: 'Que mande el más fuerte...' },
@@ -168,6 +169,13 @@ function grab(w, root, v, L, ideas, tick) {
   log(v, tick, `${nameOf(w, who)} quiso quedarse con el mando por la fuerza y no lo dejaron`, true); feel(w, who, 'enojo', 'no lo dejaron mandar', tick, TPD / 3);
   for (const e of against) bond(w, e, who, -0.15, false); return true;
 }
+// Con plazos largos no hace falta aguantar a quien guía mal: si a más de la mitad ya no le cae bien, eligen de nuevo antes de tiempo. Puede volver a ganar, y recién a los dos días se puede pedir otra vez.
+const EARLY = { vote: 'la votación', parl: 'la votación', council: 'la elección del consejo', lot: 'el sorteo' };
+function sour(w, v, L, tick) {
+  const P = v.polity, H = headIn(v); if (!EARLY[P.k] || P.votedAt == null || H == null || !w.has(H, 'Person') || tick - P.votedAt < 2 * TPD) return false;
+  const n = L.filter(e => e !== H && opinion(w, e, H) < -0.15).length; if (n * 2 <= L.length) return false;
+  log(v, tick, `${n} de ${L.length} ya no quieren que ${nameOf(w, H)} los guíe: adelantan ${EARLY[P.k]}`, true); P.votedAt = tick - 2 * TERM; return true;
+}
 // Una vez por día, al anochecer: lo que piensa cada uno y, si hace falta, el cambio.
 function daily(w, root, v, tick) {
   const towns = townsOf(root, v.id ?? 0), L = folkIn(w, towns); for (const e of L) dayFelt(w, e, v, towns.find(t => (t.id ?? 0) === (w.get(e, 'Home').village ?? 0)) ?? v, tick);
@@ -180,6 +188,7 @@ function daily(w, root, v, tick) {
     return settle(w, root, v, k, 'talk', n, L.length, tick, k === 'force' && v.race !== 'orc' ? strongest(w, L.filter(e => ideas.get(e).k === 'force')) : null);
   }
   if (tick - P.at < 2 * TPD || grab(w, root, v, L, ideas, tick) || buyIn(w, root, v, L, tick)) return;
+  if (sour(w, v, L, tick)) return;
   const best = top.find(q => q[0] !== P.k)?.[0]; if (!best || tick - (v.askedAt ?? -1e9) < 2 * TPD) return;
   const want = L.filter(e => ideas.get(e).s[best] > ideas.get(e).s[P.k] + 0.04), H = headIn(v); if (want.length * 2 <= L.length) return;
   v.askedAt = tick; const lead = best === 'force' && v.race !== 'orc' ? strongest(w, want) : null, what = best === 'god' ? `que guíe quien habla en nombre de ${godWord(top1)}` : WAYS[best].want;

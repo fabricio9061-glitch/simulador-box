@@ -1,6 +1,6 @@
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=851';
-import { SNAKES } from '../data/snake-kinds.js?v=851';
+import { KIND } from './mutant-kinds.js?v=852';
+import { SNAKES } from '../data/snake-kinds.js?v=852';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,7 +12,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
-import { dareHard, isHard } from './big-game.js?v=851';
+import { dareHard, isHard } from './big-game.js?v=852';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
