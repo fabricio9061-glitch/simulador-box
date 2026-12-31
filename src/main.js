@@ -758,6 +758,8 @@ function fameSec(e, ga) {
   return sec('fama', T.length ? 'Su fama' : C ? 'Lo que va ganando' : 'De quién oyó hablar', T.length ? few(T.map(t => t.name)) : C ? (C.win > 1 ? `${C.win} peleas ganadas seguidas` : `Salvó a ${C.saves === 1 ? 'una persona' : `${C.saves} personas`}`) : H.at(-1)[1].replace(/ \(.*/, ''),
     T.map(t => row(t.icon, `${cap(t.did)}, el día ${t.day}${t.n > 1 ? ` (ya lo hizo ${t.n} veces)` : ''}`, `${t.name}:`)).join('') + how + count + (H.length ? (C ? head('De quién oyó hablar') : '') + H.map(([m, who, t]) => row(icon[m], who, t)).join('') : ''), T.length ? TITLES[T[0].k].icon : 'star');
 }
+// La edad que va debajo del nombre, igual en todas las fichas: «3 días».
+const daysOld = t => { const n = Math.max(0, Math.floor(t / TICKS_PER_DAY)); return `${n} ${n === 1 ? 'día' : 'días'}`; };
 // La vida que le queda (world/lifespan.js): el cuadrito del reloj de arena, igual para todos. k: su especie; age y max, en pasos.
 const spanText = (t, years) => { const n = Math.round(t / (years ? YEAR : TICKS_PER_DAY)); return n < 1 ? (years ? 'menos de un año' : 'menos de un día') : years ? `${n} ${n === 1 ? 'año' : 'años'}` : `${n} ${n === 1 ? 'día' : 'días'}`; };
 function lifeTile(k, e, age, max, ga, { x = null, years = false, young = false } = {}) {
@@ -1641,7 +1643,7 @@ function personPanel(el, e) {
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
   setPanel(el, {
-    being: true, face: true, top: voiceTop({ e }), img: portraitOf(e), whole: wholeOf(e, brain.asleep), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${days(a.ticks)} días · generación ${fam.generation}`, tags,
+    being: true, face: true, top: voiceTop({ e }), img: portraitOf(e), whole: wholeOf(e, brain.asleep), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${daysOld(a.ticks)} · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga), LIFE.sleep(n.sleep ?? 1, ga, brain.asleep), LIFE.wind(n), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
@@ -2121,8 +2123,8 @@ function startNaming() {
 }
 const Z_MEANS = { hp: 'cuánto le falta para caer. A un zombie no se le cura ninguna herida.' };
 function zombieCard(el, e) {                                              // el que se convirtió: ya no tiene necesidades ni recuerdos que mostrar
-  const h = world.get(e, 'Health'), b = world.get(e, 'Brain'), F = world.get(e, 'Sex')?.sex === 'F', ga = (m, f) => F ? f : m, human = !!b.mad.was?.human, id = world.get(e, 'Species').id;
-  setPanel(el, { being: true, img: human ? portraitOf(e) : animalPic(e), whole: wholeOf(e), face: human, title: displayName(world, e), sub: human ? (R => R ? `Era ${/^(alien|orco)/i.test(R.woman) ? 'un' : ga('un', 'una')} ${ga(R.man, R.woman).toLowerCase()}` : ga('Era un hombre', 'Era una mujer'))(RACES[b.mad.was.has.Person?.race]) : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}`,
+  const h = world.get(e, 'Health'), b = world.get(e, 'Brain'), F = world.get(e, 'Sex')?.sex === 'F', ga = (m, f) => F ? f : m, human = !!b.mad.was?.human, id = world.get(e, 'Species').id, ageNow = world.has(e, 'Age') ? ` · ${daysOld(world.get(e, 'Age').ticks)}` : '';
+  setPanel(el, { being: true, img: human ? portraitOf(e) : animalPic(e), whole: wholeOf(e), face: human, title: displayName(world, e), sub: human ? (R => R ? `Era ${/^(alien|orco)/i.test(R.woman) ? 'un' : ga('un', 'una')} ${ga(R.man, R.woman).toLowerCase()}` : ga('Era un hombre', 'Era una mujer'))(RACES[b.mad.was.has.Person?.race]) + ageNow : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}${ageNow}`,
     tags: stateTags(e, ga, { soul: b }), act: b.label, tiles: livingTiles([LIFE.hp(h.hp / h.max, ga)], Z_MEANS), secs: [zombieSec(e, F), luckSec(e)].filter(Boolean) });
 }
 function showPanel() {
@@ -2230,7 +2232,7 @@ function showPanel() {
   if (zombieB(world, e)) { zombieCard(el, e); return; }
   const h = world.get(e, 'Health'), n = world.get(e, 'Needs'), g = world.get(e, 'Genes'), a = world.get(e, 'Age');
   const sex = world.get(e, 'Sex').sex === 'M' ? 'Macho' : 'Hembra', fam = world.get(e, 'Family'), preg = world.get(e, 'Pregnancy');
-  const stage = { young: 'cría', adult: 'adulto', old: 'viejo' }[isKid(world.get(e, 'Brain'), clock.tick) ? 'young' : lifeStage(world, e)];
+  const stage = { young: 'cría', adult: sex === 'Macho' ? 'adulto' : 'adulta', old: sex === 'Macho' ? 'viejo' : 'vieja' }[isKid(world.get(e, 'Brain'), clock.tick) ? 'young' : lifeStage(world, e)];
   const due = preg && Math.max(1, Math.ceil((preg.dueAt - clock.tick) / TICKS_PER_DAY));
   const inv = world.get(e, 'Inventory');
   const ls = world.get(e, 'Livestock'), spId = world.get(e, 'Species').id, grown = lifeStage(world, e) !== 'young', female = world.get(e, 'Sex').sex === 'F';
@@ -2267,7 +2269,7 @@ function showPanel() {
       ${head('Lo que heredó de sus padres')}${gene('Velocidad', g.speed)}${gene('Resistencia', g.stamina)}${gene('Tamaño', g.size)}${gene('Fertilidad', g.fertility)}<p class="note">La raya del medio es lo normal en su especie.</p>${rows('gene', bloodText(spId, g, fam))}`),
   ].filter(Boolean);
   setPanel(el, {
-    being: true, img: animalPic(e), whole: wholeOf(e, brain.asleep), top: voiceTop({ e }), title: displayName(world, e), sub: brain.mutant?.who ? `Era ${brain.mutant.who.name} · ${kinWord({ ...brain.mutant.who, fem: sex !== 'Macho' }).replace(/^una? /, '')}` : `${sex} · ${stage} · generación ${fam.generation}`,
+    being: true, img: animalPic(e), whole: wholeOf(e, brain.asleep), top: voiceTop({ e }), title: displayName(world, e), sub: brain.mutant?.who ? `Era ${brain.mutant.who.name} · ${kinWord({ ...brain.mutant.who, fem: sex !== 'Macho' }).replace(/^una? /, '')} · ${daysOld(a.ticks)}` : `${sex} · ${stage} · ${daysOld(a.ticks)} · generación ${fam.generation}`,
     tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}${stateLine ? `<small>${stateLine}</small>` : ''}`,
     tiles, secs,
@@ -3385,8 +3387,8 @@ function thingCard(t) {
   // Sexo y edad, como en la ficha de los animales grandes (las abejas y hormigas que salen son obreras: todas hembras).
   const withSex = (c, sx, kid) => {
     if (!c || !sx) return c;
-    const age = o.age != null ? Math.floor(o.age / TICKS_PER_DAY) : o.born != null ? Math.max(0, Math.floor((clock.tick - o.born) / TICKS_PER_DAY)) : null;   // su edad (la misma cuenta que la de los animales grandes)
-    const s = `${sx === 'M' ? 'Macho' : 'Hembra'}${kid != null ? ` · ${o.young ? kid : 'adulto'}` : ''}${age != null && kid != null ? ` · ${age} ${age === 1 ? 'día' : 'días'}` : ''}`;
+    const age = o.age ?? (o.born != null ? clock.tick - o.born : null);   // su edad (la misma cuenta que la de los animales grandes)
+    const s = `${sx === 'M' ? 'Macho' : 'Hembra'}${kid != null ? ` · ${o.young ? kid : sx === 'M' ? 'adulto' : 'adulta'}` : ''}${age != null ? ` · ${daysOld(age)}` : ''}`;
     c.sub = c.sub ? `${s} · ${c.sub}` : s; return c;
   };
   // La ficha de un ser vivo: cuadros de necesidades y secciones plegables (cómo está, qué piensa,
@@ -3397,9 +3399,9 @@ function thingCard(t) {
     if (!c || !o.mi) return c;
     const fem = o.sex === 'F', ga = (m, f) => fem ? f : m, days = t => Math.floor(t / TICKS_PER_DAY), tick = clock.tick;
     const m = mindOfC(o), words = traitWords(m, fem), mem = memorySummary(o, tick), S = sensesOf(o);
-    const years = livesYears(o), age = o.age != null ? days(o.age) : o.born != null ? Math.max(0, days(tick - o.born)) : null;
+    const years = livesYears(o), age = o.age ?? (o.born != null ? tick - o.born : null);
     const sexW = o.sex ? (o.sex === 'M' ? 'Macho' : o.sex === 'H' ? 'Macho y hembra a la vez' : 'Hembra') : null, stage = kid ? (o.young ? kid : ga('adulto', 'adulta')) : null;
-    c.sub = [sexW, stage, age != null ? years ? ageText(o.age ?? tick - o.born) : `${age} ${age === 1 ? 'día' : 'días'}` : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
+    c.sub = [sexW, stage, age != null ? years ? ageText(age) : daysOld(age) : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
     if (o.k === 'krill' && o.n) c.sub += ` · vale por ${Math.round(o.n).toLocaleString('es')} krill`;
     if (o.mad?.z) return { ...c, act: o.mad.rise > tick ? 'Se desplomó: algo le está cambiando el cuerpo' : o.mad.foe != null ? 'Busca a quién morder' : 'Camina sin rumbo, a los tropezones', tiles: livingTiles([LIFE.hp(o.vh ?? 1, ga)], Z_MEANS), body: null, top: null, tags: stateTags(null, ga, { soul: o }),
       secs: [zombieSec(o, fem), c.body ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null] };   // ya no tiene hambre, ni recuerdos, ni planes que mostrar

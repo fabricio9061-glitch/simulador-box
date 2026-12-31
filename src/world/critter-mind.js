@@ -151,6 +151,7 @@ function lifeOf(w, c, tick, ps) {
     : [ps?.[0]?.e ?? -1, ps?.[1] && ps[1] !== ps[0] ? ps[1].e ?? -1 : -1, ps ? (ps[0].gen ?? 0) + 1 : 0, 0];
   c.vh ??= 1; c.vf ??= 0.65 + ((c.ph ?? 0.5) % 1) * 0.3; c.ve ??= 0.8; c.vs ??= 0.85 + (c.e * 0.6180339 % 1) * 0.15; c.vw ??= 1;
   c.age ??= c.born != null ? Math.max(0, tick - c.born) : Math.round(hash(c.e, 4, 77) * max * (c.young ? 0.05 : 0.5));   // las del principio, de edades distintas
+  if (!fam && !ps && !c.young && !c.mom && !c.egg && !c.nb && c.dies == null && !(c.sz < 0.9) && base >= 2 && LIFE[c.k] && c.age < 0.8 * YEAR) c.age = Math.round((0.8 + hash(c.e, 4, 77) * 0.7) * YEAR);   // el que ya era grande al empezar, llegar o salir del menú: no puede tener 0 días
   c.agemax ??= c.dies != null && c.born != null ? Math.max(1, c.dies - c.born) + (c.k === 'caterpillar' ? TICKS_PER_DAY : 30) : max;   // la mariposa, el saltamontes: lo que vive su especie (la oruga no muere: se hace mariposa)
   const H = new HealthOf(c);
   w.add(c.e, 'Health', H); w.add(c.e, 'Needs', new NeedsOf(c)); w.add(c.e, 'Age', new AgeOf(c)); w.add(c.e, 'Family', new FamilyOf(c));

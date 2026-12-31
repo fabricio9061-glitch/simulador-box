@@ -37,7 +37,7 @@ for (const [n, s] of Object.entries(lista)) {
   await p.waitForTimeout(60);
   const r = await p.evaluate(() => { const P = document.getElementById('panel'); if (P.hidden) return null; const out = []; for (const n of P.querySelectorAll('.cdoors button,.jar b,.plate h2,.st,.jar small')) if (n.scrollWidth > n.clientWidth + 1 && n.clientWidth) out.push(`${n.className || n.tagName}: ${n.textContent}`); for (const i of P.querySelectorAll('img')) if (!i.complete || !i.naturalWidth) out.push('sin dibujo: ' + i.outerHTML.slice(0, 80)); if (P.scrollWidth > P.clientWidth + 1) out.push('se sale a lo ancho'); return { out, alto: P.scrollHeight, ve: P.clientHeight, botones: P.querySelectorAll('.cdoors button').length, estados: [...P.querySelectorAll('.st')].map(b => b.title) }; });
   if (!r) { console.log(n, 'sin ficha'); continue; }
-  console.log(n, `${r.alto}/${r.ve}`, r.botones, r.estados.join(' | '), r.out.length ? 'OJO ' + r.out.join(' · ') : ''); mal += r.out.length;
+  console.log(n, await p.evaluate(() => document.querySelector('#panel .psub')?.textContent ?? ''), `${r.alto}/${r.ve}`, r.botones, r.estados.join(' | '), r.out.length ? 'OJO ' + r.out.join(' · ') : ''); mal += r.out.length;
   await p.locator('#panel').screenshot({ path: path.join(dir, `${n}.png`) });
   if (process.env.HOJAS) for (const k of await p.evaluate(() => [...document.querySelectorAll('.cdoors button')].map(b => b.dataset.tab))) { await p.locator(`#panel [data-tab=${k}]`).dispatchEvent('pointerdown'); await p.waitForTimeout(150); await p.locator('#panel').screenshot({ path: path.join(dir, `${n}-${k}.png`) }); await p.locator('#panel .cback').dispatchEvent('pointerdown'); await p.waitForTimeout(80); }
 }
