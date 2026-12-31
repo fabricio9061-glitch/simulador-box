@@ -1,5 +1,6 @@
 // Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse.
-import { goFront } from '../doorway.js?v=823';
+import { swap } from '../../world/economy.js?v=824';
+import { goFront } from '../doorway.js?v=824';
 import { coldFor } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -14,7 +15,7 @@ import { waterFor } from '../utility.js';
 import { nearTown } from '../../world/on-road.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
-import { byTheFire, tellerNear } from '../../world/together.js?v=823';
+import { byTheFire, tellerNear } from '../../world/together.js?v=824';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -181,7 +182,7 @@ export const HUMAN_JOBS = {
           gain = d < 4 ? 0.006 : 0.002;
         } else {                                                               // charla: se acerca y se queda al lado
           if (d > 1.6) { if (tick >= job.next) { goTo(ctx, e, Math.floor(mp.x), Math.floor(mp.y), { adjacent: true, maxNodes: 1500 }); job.next = tick + 20; } gain = 0.001; }
-          else { mover.path.length = 0; p.face = mp.x > p.x ? 1 : -1; gain = 0.006; if (tick % 20 === 0) bond(w, e, m, 0.004, false); if (job.t % 60 === 30) gossip(ctx, e, m); }
+          else { mover.path.length = 0; p.face = mp.x > p.x ? 1 : -1; gain = 0.006; if (tick % 20 === 0) bond(w, e, m, 0.004, false); if (job.t % 60 === 30) { const deal = swap(ctx, e, m); if (deal) floatText(p.x, p.y - 1.3, deal, '#f4e6c8', 'people'); else gossip(ctx, e, m); } }
         }
       } else if (job.kind === 'tavern') {                                        // adentro de la taberna: no se lo ve; se toma algo y se charla
         const tav = job.tav, b = w.get(e, 'Brain');

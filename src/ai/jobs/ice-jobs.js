@@ -1,5 +1,6 @@
 // Lo que hace la gente de la isla de hielo (world/ice-folk.js): levantar el iglú bloque por bloque, cazar focas arrastrándose o esperándolas en el
 // borde, juntar los troncos que trae el mar y cuidar la lámpara de grasa.
+import { deposit } from '../../world/economy.js?v=824';
 import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -9,17 +10,17 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
-import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=823';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=823';
+import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=824';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=824';
 import { nameOf } from '../../world/family.js';
 import { die, mindOfC } from '../../world/critter-mind.js';
 import { isleAt, isleTile } from '../../world/ice-isle.js';
 import { dangerAt } from '../mind.js';
 import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
-import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=823';
+import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=824';
 
-import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=823';
+import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=824';
 
 const REACH = 4.2;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
@@ -183,7 +184,7 @@ export const ICE_JOBS = {
       job.label = 'Carneando la foca: la carne, el cuero, la grasa y los huesos'; job.act = 'knife'; p.dir = 'side'; p.face = Math.sign(w.get(B, 'Position').x - p.x) || p.face; K.rotAt = Math.max(K.rotAt, tick + 400);
       if (--job.left > 0) return 'RUNNING';
       job.act = null; const k = Math.max(0.4, Math.min(1, K.meat / 32)), got = { meat: Math.max(1, Math.round(9 * k)), blubber: Math.max(2, Math.round(8 * k)), hide: 2, bones: k > 0.6 ? 3 : 2 };
-      for (const it in got) put(store, it, got[it]);
+      for (const it in got) put(store, it, got[it]); deposit(w, ctx.village, e, got, tick);
       wearKnife(w, e); w.destroy(B); practice(ctx, e, 'hunt', 0.04);
       const v = ctx.village, first = !v.seals; v.seals = (v.seals ?? 0) + 1; floatText(p.x, p.y - 1.2, `+${got.meat} carne · ${got.blubber} grasa`, '#f2c94c');
       log(ctx, first ? `${nameOf(w, e)} cazó la primera foca: carne para todos, cuero para abrigos y grasa` : `${nameOf(w, e)} trajo una foca: ${got.meat} de carne y ${got.blubber} de grasa`);

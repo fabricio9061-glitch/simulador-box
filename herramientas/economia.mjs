@@ -1,0 +1,47 @@
+// De quién son las cosas (src/world/economy.js): node herramientas/economia.mjs [semilla] [días] [carpeta]
+// FORMA=market|barter|gift|tribute|share: los pueblos arrancan con ese sistema ya puesto; sin eso, eligen solos. RAZA=human pone tres pueblos de esa raza.
+// Cada día cuenta cuántos comen bien, cuántos cambios, ayudas y robos hubo, y revisa que las cuentas den.
+import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/economia', FORMA = process.env.FORMA ?? null, RAZA = process.env.RAZA ?? 'human';
+const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
+const srv = http.createServer(async (q, r) => { const f = path.join(RAIZ, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); try { const d = await readFile(f); r.writeHead(200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
+await new Promise(o => srv.listen(0, '127.0.0.1', o)); await mkdir(salida, { recursive: true });
+const nav = await chromium.launch(), malo = [], pag = await nav.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es' });
+pag.on('pageerror', e => malo.push(e.stack ?? String(e))); pag.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && malo.push(m.text()));
+await pag.addInitScript(([seed]) => { localStorage.setItem('simuladorbox.shaders', '1'); window.claude = { hot: { data: { seed } } }; }, [semilla]);
+await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 45000 }).catch(() => { console.log('no abre', malo.join('\n')); process.exit(1); });
+await pag.evaluate(([forma, raza]) => {
+  const S = __sb, w = S.world, m = S.grid, W = m.w, H = m.h; S.clock.speed = 0; const ok = (x, y) => { for (let j = -4; j <= 4; j += 2) for (let i = -6; i <= 6; i += 2) if (!m.passable(x + i, y + j)) return false; return true; };
+  const all = [], at = []; for (let y = 9; y < H - 9; y += 3) for (let x = 9; x < W - 9; x += 3) if (ok(x, y)) all.push([Math.hypot(x - W / 2, y - H / 2), x, y]); all.sort((a, b) => a[0] - b[0]); for (const [, x, y] of all) if (!at.some(q => Math.hypot(q[0] - x, q[1] - y) < 48)) at.push([x, y]);
+  for (let k = 0; k < Math.min(3, at.length); k++) for (let i = 0; i < 9; i++) S.summon(at[k][0] + i % 3, at[k][1] + (i / 3 | 0), raza === 'human' ? undefined : raza);
+  const towns = () => [S.village, ...(S.village?.rivals ?? [])].filter(Boolean), folk = v => [...w.query('Person', 'Health', 'Home', 'Needs')].filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && !w.has(e, 'Carcass'));
+  S.simulate(151); if (forma) { for (const v of towns()) { v.econ = { k: forma, at: S.clock.tick, by: 'talk', n: 5, of: 9 }; v.own = {}; v.econDay = 0; } }
+  window.Q = { towns, folk, w, tot: { n: 0, gifts: 0, thefts: 0 } };
+}, [FORMA, RAZA]);
+if (process.env.PARTE === 'casos') {                                     // uno tiene toda la comida y otro llega con hambre: qué pasa en cada sistema, con cada carácter
+  const r = await pag.evaluate(async () => {
+    const { towns, folk, w } = Q, url = n => [...performance.getEntriesByType('resource')].map(r => r.name).find(q => q.includes(n)), E = await import(url('/world/economy.js')), { bond, opinion } = await import(url('/world/social.js')), pon = (a, b, x) => bond(w, a, b, x - opinion(w, a, b), false), v = towns()[0], store = w.get(v.storage, 'Inventory'), out = {}, mal = [];
+    for (const forma of ['gift', 'barter', 'market', 'tribute']) for (const [hambre, mal_] of [[0.45, 0], [0.1, 0], [0.1, 1]]) {
+      const T = (out[`${forma} con ${hambre === 0.1 ? 'mucha' : 'algo de'} hambre${mal_ ? ', a uno que lo odia y con las manos vacías' : ''}`] = {}); let tick = __sb.clock.tick;
+      for (const e of folk(v)) for (const o of folk(v)) { if (e === o || w.get(e, 'Family').partner === o) continue;
+        tick += 700; v.econ = { k: forma, at: 0, by: 'talk' }; store.items = { berries: 30, bread: 10, wood: 12 }; v.own = { [o]: { g: { berries: 30, bread: 10 }, c: 0 }, [e]: { g: mal_ ? {} : { wood: 6 }, c: mal_ ? -10 : 0 } }; if (mal_) { v.own[o].c = 10; pon(o, e, -0.9); pon(e, o, -0.5); } else { pon(o, e, 0); pon(e, o, 0); } w.get(e, 'Needs').hunger = hambre; const H = (w.get(e, 'Brain').hum ??= { y: {} }); H.eco = { d: {} };
+        const k = E.bite({ w, tick }, v, e, ['berries', 'bread'], store), q = H.eco.last?.k ?? 'nada', b = Object.values(v.own).reduce((n, a) => n + (a.g.berries ?? 0) + (a.g.bread ?? 0), 0), c = Object.values(v.own).reduce((n, a) => n + a.c, 0); T[q] = (T[q] ?? 0) + 1;
+        if (b !== 40 - (k ? 1 : 0) || Math.abs(c) > 0.01) mal.push(`${forma}: comida ${b} con ${k}, monedas ${c}`); if (!k !== ['no', 'nada'].includes(q)) mal.push(`${forma}: ${k} y ${q}`); }
+    }
+    return [out, mal];
+  });
+  for (const [k, q] of Object.entries(r[0])) console.log(k, JSON.stringify(q)); malo.push(...r[1]); console.log(malo.length ? `FALLA: ${[...new Set(malo)].slice(0, 6).join('\n')}` : 'todo bien'); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);
+}
+for (let d = 0; d < dias; d++) {
+  const t = Date.now(), r = await pag.evaluate(() => {
+    const { towns, folk, w } = Q, hambre = new Map(); for (let i = 0; i < 36; i++) { __sb.simulate(100); for (const v of towns()) for (const e of folk(v)) if (w.get(e, 'Needs').hunger < 0.15) hambre.set(v, (hambre.get(v) ?? 0) + 1); }
+    return towns().map(v => { const L = folk(v), st = w.get(v.storage, 'Inventory')?.items ?? {}, own = Object.values(v.own ?? {}), mal = []; for (const k in st) { const h = own.reduce((n, a) => n + (a.g[k] ?? 0), 0); if (h > st[k] + 4) mal.push(`${k} ${h}>${st[k]}`); } const c = own.reduce((n, a) => n + a.c, 0); if (Math.abs(c) > 0.01) mal.push(`monedas ${c}`);
+      return `${v.faction?.name ?? 'Valdoro'} [${v.polity?.k}/${v.econ?.k}:${v.econ?.by}] gente ${L.length} hambre ${L.map(e => w.get(e, 'Needs').hunger.toFixed(1)).join(' ')} (muy baja ${hambre.get(v) ?? 0} veces) guardado ${Object.values(st).reduce((a, b) => a + b, 0)} con dueño ${own.reduce((n, a) => n + Object.values(a.g).reduce((x, y) => x + y, 0), 0)} cambios ${JSON.stringify(v.trades ?? {})} monedas ${own.map(a => a.c).join(' ')} ${mal.length ? 'NO DA: ' + mal.join(', ') : ''}`; });
+  });
+  console.log(`día ${d + 1} (${Math.round((Date.now() - t) / 1000)} s)\n  ` + r.join('\n  '));
+}
+console.log((await pag.evaluate(() => Q.towns().map(v => `${v.faction?.name}: ` + (v.log ?? []).map(q => q.text).filter(t => /repart|cosas|decidió|cambió|parte|comida, por|prefieren/i.test(t)).join(' | ') + ' // ' + Q.folk(v).map(e => { const q = Q.w.get(e, 'Brain').hum?.eco?.last; return q ? `${q.k}:${q.name}:${q.what ?? ''}` : '-'; }).join(', ')))).join('\n'));
+const abre = async t => { await pag.locator(`button:has-text("${t}")`).first().click({ timeout: 9000 }).catch(() => malo.push('no se abre ' + t)); await pag.waitForTimeout(400); };
+await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(700); await abre('De quién son las cosas'); await pag.screenshot({ path: path.join(salida, `pueblo-${FORMA ?? 'solo'}.png`) });
+await pag.evaluate(() => { const L = Q.folk(Q.towns()[0]), v = Q.towns()[0]; __sb.select(L.sort((a, b) => Object.keys(v.own?.[b]?.g ?? {}).length - Object.keys(v.own?.[a]?.g ?? {}).length)[0]); }); await pag.waitForTimeout(600); await abre('Lugar'); await pag.screenshot({ path: path.join(salida, `persona-${FORMA ?? 'solo'}.png`) });
+console.log(malo.length ? `FALLA: ${[...new Set(malo)].slice(0, 6).join('\n')}` : 'todo bien'); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);
