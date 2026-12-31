@@ -68,7 +68,7 @@ export function waysText(b) {
   const out = [];
   for (const side of ['run', 'hunt']) for (const [k, R] of Object.entries(b?.learn?.way?.[side] ?? {})) if (R.now !== 'own' && SAYS[R.now]) {
     const t = R.t[R.now], n = Math.round(t?.[0] ?? 0), ok = Math.round(t?.[1] ?? 0);
-    out.push([n, `aprendió ${SAYS[R.now](k)}${R.mom && n < 2 ? ' (de su madre)' : !n ? ' (todavía no lo probó)' : ok ? ` (le salió ${ok} de ${n})` : ' (por ahora no le salió)'}`]);
+    out.push([n, `${SAYS[R.now](k)}${R.mom && n < 2 ? ' (de su madre)' : !n ? ' (todavía no lo probó)' : ok ? ` (le salió ${ok} de ${n})` : ' (por ahora no le salió)'}`]);
   }
   return out.sort((a, c) => c[0] - a[0]).slice(0, 2).map(q => q[1]);
 }

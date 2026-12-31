@@ -1,6 +1,6 @@
 // La soga de un prisionero: de sus manos a las de quien lo lleva, o al poste donde quedó atado (world/captive.js). Se dibuja con sus puntos, colgando por el peso.
-import { TILE } from './terrain-render.js?v=777';
-import { drawTow } from './ice-camp.js?v=777';
+import { TILE } from './terrain-render.js?v=779';
+import { drawTow } from './ice-camp.js?v=779';
 
 // cx, by: dónde apoya los pies en la pantalla; S: cuánto mide un punto del dibujo.
 export function drawBonds(ctx, w, cam, p, C, cx, by, S) {

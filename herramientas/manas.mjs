@@ -1,4 +1,5 @@
 // ¿Cambian la forma de cazar y de escapar según cómo les fue? node herramientas/manas.mjs REPO SEMILLA DIAS (FOTO=archivo.png saca la ficha de uno que cambió; CARGA=1 además guarda y vuelve a cargar)
+// MANA y HUYE con ESCENA: ver más abajo. FOTO abre «Mente» en la ficha de un cazador que cambió.
 // Deja vivir la isla y cuenta las mañas de cada uno (src/ai/craft.js), cuántos cambiaron, y cuántos quedan de cada especie. Con otra carpeta en REPO se compara con otra versión.
 import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module';
 const [RAIZ = '.', semilla = '11', dias = '2'] = process.argv.slice(2), { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -32,4 +33,13 @@ const mirar = () => pag.evaluate(() => {
   return { eth, man, vivos, cazas: S.stats?.kills, uno };
 });
 for (let d = 1; d <= +dias; d++) { const t0 = Date.now(); await pag.evaluate(() => __sb.simulate(3600)); const r = await mirar(); console.log(`día ${d} (${Math.round((Date.now() - t0) / 1000)} s)`, JSON.stringify(r.eth)); if (d === +dias) { console.log('mañas', JSON.stringify(r.man)); console.log('vivos', JSON.stringify(r.vivos)); console.log('distintos', r.uno.length); } if (malo.length) break; }
+if (process.env.CARGA) {
+  const r = await pag.evaluate(async () => { const S = __sb, w = S.world, todo = () => { const o = []; for (const e of w.query('Species', 'Brain')) { const W = w.get(e, 'Brain').learn?.way; if (W) o.push(e + JSON.stringify(W)); } return o; }; const chicas = () => S.grid.critters.filter(c => c.learn?.way && !c.gone).map(c => c.k + JSON.stringify(c.learn.way)).sort();
+    const a = [todo(), chicas()], x = S.snapshot(); S.load(x); const W2 = __sb.world, b = []; for (const e of W2.query('Species', 'Brain')) { const W = W2.get(e, 'Brain').learn?.way; if (W) b.push(e + JSON.stringify(W)); } const c = chicas(); return { grandes: [a[0].length, b.length, a[0].sort().join() === b.sort().join()], chicas: [a[1].length, c.length, a[1].join() === c.join()] }; });
+  console.log('al guardar y abrir (antes, después, iguales)', JSON.stringify(r)); if (!r.grandes[2] || !r.chicas[2]) malo.push('se perdió alguna maña al guardar');
+}
+if (process.env.FOTO) {
+  const t = await pag.evaluate(() => { const S = __sb, w = S.world; window.requestAnimationFrame = window.__raf; for (const e of [...w.query('Species', 'Brain')].sort((a, b) => (JSON.stringify(w.get(b, 'Brain').learn?.way?.hunt ?? '')).length - (JSON.stringify(w.get(a, 'Brain').learn?.way?.hunt ?? '')).length)) { const W = w.get(e, 'Brain').learn?.way; if (w.has(e, 'Person') || w.has(e, 'Carcass') || !W || !Object.values(W.hunt ?? {}).concat(Object.values(W.run ?? {})).some(q => q.now !== 'own')) continue; const p = w.get(e, 'Position'), s = document.querySelector('.stage'), c = S.cam; S.select(e); c.z = 6; c.x = s.clientWidth / 2 - p.x * 36; c.y = s.clientHeight / 2 - p.y * 36; S.ficha(); S.draw(); return [w.get(e, 'Species').id, JSON.stringify(W)]; } return null; });
+  console.log('ficha de', String(t)); await pag.waitForTimeout(800); const q = await pag.evaluate(() => { const r = document.querySelector('[data-tab=mente]')?.getBoundingClientRect(); return r && [r.x + r.width / 2, r.y + r.height / 2]; }); if (q) await pag.mouse.click(...q); await pag.waitForTimeout(500); await pag.screenshot({ path: process.env.FOTO }); console.log((await pag.evaluate(() => document.body.innerText)).split('\n').filter(l => /aprendió/i.test(l)));
+}
 if (malo.length) console.log('ERRORES\n' + malo.slice(0, 3).join('\n')); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);
