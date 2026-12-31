@@ -46,6 +46,15 @@ if (parte('raza')) {
     dist[raza] = r; console.log(raza, 'coraje al llegar', r.nacen.join(' '), '\n  ', JSON.stringify(r.out)); await pag.close();
   }
 }
+if (parte('foto')) {                                                        // una osa contra seis orcos: el más cobarde corre y los demás la esperan
+  const pag = await abrir();
+  const e = await pag.evaluate(async () => {
+    const S = __sb, { w, at } = A, { spawnAnimal } = await import('/src/entities/spawn.js'), rnd = Object.assign(() => 0.5, { gauss: () => 0 }); for (let i = 0; i < 6; i++) S.summon(at[0] + i % 3, at[1] + (i / 3 | 0), 'orc'); for (let i = 0; i < 9; i++) S.simulate(100);
+    const F = A.folk('orc'); F.forEach((e, i) => { const M = w.get(e, 'Genes').mind, p = w.get(e, 'Position'), b = w.get(e, 'Brain'); M.bold = i ? 0.8 : 0.08; M.nervous = i ? 0.4 : 0.8; p.x = at[0] + i % 3 + 0.5; p.y = at[1] + (i / 3 | 0) + 0.5; w.get(e, 'Mover').path = []; b.job = null; b.nextThink = 0; });
+    const x = spawnAnimal(w, rnd, 'bear', at[0] - 3, at[1]); w.get(x, 'Needs').hunger = 0.05; for (let i = 0; i < 24; i++) { w.get(x, 'Brain').job = { type: 'Hunt', target: F[0] }; S.simulate(1); } S.select(F[0]); return { ...w.get(F[0], 'Position'), hacen: F.map(A.job), n: A.name(F[0]) };
+  });
+  console.log(JSON.stringify(e)); ver(e.hacen[0] === 'Flee', 'el orco cobarde corre con cinco al lado', e.hacen.join(' ')); await foto(pag, 'orco', e.x, e.y, 5); await pag.locator('button:has-text("Carácter")').first().click().catch(() => {}); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'orco-ficha.png') }); await pag.close();
+}
 if (parte('enano')) {
   const pag = await abrir();
   const r = await pag.evaluate(async () => {
