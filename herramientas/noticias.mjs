@@ -1,4 +1,4 @@
-// Las noticias de boca en boca (world/tidings.js): node herramientas/noticias.mjs [semilla] [días] [carpeta]    Con PARTE=ataque (o dias) hace solo esa parte.
+// Las noticias de boca en boca (world/tidings.js): node herramientas/noticias.mjs [semilla] [días] [carpeta]    Con PARTE=ataque (o rumores, secretos, guerra, diarias, dias) hace solo esa parte.
 // ataque: entran tres de otro reino a un pueblo de doce; mira quién lo vio, y cuántos se van enterando en los días siguientes (días, 3 de fábrica) y qué piensa cada uno.
 // dias: dos pueblos de gente y dos razas por su cuenta; cuenta qué noticias corrieron, cuántos saben cada una y qué costumbres quedaron.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -111,6 +111,26 @@ if (parte('guerra')) {   // empieza una guerra entre dos reinos y después hacen
   }, dias);
   console.log(JSON.stringify(r, null, 1)); const f = r.guerra[0], q = r.paz[0];
   ver(f.war > 0 && f.neutral > 0, 'cuando empieza, unos lo saben y otros no'); ver(r.guerra.at(-1).war > f.war, 'la guerra se va sabiendo'); ver(q.war > 0 && q.neutral > 0, 'cuando termina, alguno todavía cree que siguen en guerra'); ver((r.paz.at(-1).war ?? 0) < q.war, 'y la paz se va sabiendo');
+  await pag.close();
+}
+if (parte('diarias')) {   // lo de todos los días: una fiera, una pelea, una pareja que se sospecha y un invento; quién cuenta la verdad y quién no
+  const pag = await abrir();
+  const r = await pag.evaluate(async () => {
+    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), N = await mod('world/tidings'), B = await mod('world/social'), out = { fiera: {}, mato: {}, empezo: {}, perdio: {}, frases: [] };
+    for (let i = 0; i < 20; i++) S.summon(at[0] + i % 5, at[1] + (i / 5 | 0)); S.simulate(300); const P = A.folk(null), v = S.village, t = v.id ?? 0, T = S.clock.tick, limpia = () => { v.talk = []; for (const e of P) { const H = (w.get(e, 'Brain').hum ??= { y: {} }); H.news = []; H.liars = H.wrong = H.venom = undefined; } }, mas = (o, k) => (o[k] = (o[k] ?? 0) + 1), dos = (a, b, k) => B.bond(w, a, b, k - B.opinion(w, a, b), false);
+    for (let k = 0; k < 5; k++) for (let i = 0; i < 20; i++) { const a = P[i], o = P[(i + 1 + k) % 20], z = P[(i + 7) % 20], T1 = T + k * 77, d = { tp: 'X', who: a, name: A.name(a), F: w.get(a, 'Sex').sex === 'F', beast: 'boar', n: 1 }; let q;
+      limpia(); N.hear(w, v, a, { id: 'f', k: 'beast', t, at: T1 }, { ...d, end: 'ran' }, { saw: 1 }, T1); q = N.newsOf(w, a)[0]; const said = N.newsOf(w, a) && (N.tellNews(w, v, a, z, T1), N.newsOf(w, z).find(x => x.id === 'f')); mas(out.fiera, !said ? 'lo calla' : said.d.end === 'stood' ? 'miente' : 'lo cuenta'); if (q.lied && out.frases.length < 2) out.frases.push(N.newsRows(w, a, v)[0][1]);
+      limpia(); N.hear(w, v, a, { id: 'f', k: 'beast', t, at: T1 }, { ...d, end: 'hunt', beast: 'moose', pals: ['Uno', 'Dos'] }, { saw: 1 }, T1); N.tellNews(w, v, a, z, T1); q = N.newsOf(w, z).find(x => x.id === 'f'); mas(out.mato, q?.d.solo ? 'dice que solo' : 'dice la verdad'); if (q && out.frases.length < 4) out.frases.push(N.sayNews(q));
+      if (z === o) continue; limpia(); N.newsBrawl(w, v, a, o, 'enojo', a, null, T1); for (const e of P) if (e !== a && e !== o) w.get(e, 'Brain').hum.news = []; N.tellNews(w, v, a, z, T1); q = N.newsOf(w, z).find(x => x.k === 'brawl'); mas(out.empezo, !q ? 'lo calla' : q.d.who !== a ? 'le echa la culpa al otro' : 'dice la verdad'); mas(out.perdio, !q ? 'lo calla' : q.d.won === a ? 'dice que ganó' : 'dice la verdad'); }
+    const [a, b, c, x, y] = P; limpia();                                 // el que no soporta a x inventa que le robó; y, que quiere a x, se lo avisa
+    for (const e of P) if (e !== a) dos(a, e, 0); dos(a, x, -1); dos(y, x, 0.8); dos(y, a, 0.6); dos(b, x, 0); w.get(a, 'Mood').stress = 0.8; let inventó = null; for (let k = 0; k < 40 && !inventó; k++) { w.get(a, 'Brain').hum.venom = 0; N.tellNews(w, v, a, y, T + k * 50); inventó = v.talk.find(q => q.d.made === a); }
+    out.invento = inventó && { queda: N.newsRows(w, a, v)[0], pueblo: N.talkRows(w, v, P, T)?.rows[0], oyó: N.newsRows(w, y, v)[0] }; if (inventó) { if (!N.newsOf(w, y).find(q => q.id === inventó.id)) N.hear(w, v, y, inventó, { ...inventó.d, made: undefined }, { from: a, c: 0.7 }, T); const y0 = N.newsOf(w, y).find(q => q.id === inventó.id); y0.c = 0.9; if (y0.take === 'doubt') y0.take = 'calm'; dos(x, y, 0.9); N.tellNews(w, v, y, x, T); out.acusado = N.newsRows(w, x, v); }
+    limpia(); const M = P.find(e => w.get(e, 'Sex').sex === 'M' && e !== a), F = P.find(e => w.get(e, 'Sex').sex === 'F' && e !== a), C = P.find(e => e !== M && e !== F); const f0 = [M, F, C].map(e => w.get(e, 'Family').partner); w.get(C, 'Family').partner = F; w.get(F, 'Family').partner = C;
+    N.hear(w, v, C, { id: 'p', k: 'pair', t, at: T }, { tp: 'X', who: M, name: A.name(M), wth: F, wthN: A.name(F) }, { from: a, c: 0.9 }, T); out.pareja = [N.newsRows(w, C, v)[0], w.get(C, 'Brain').hum.wrong ?? null]; [M, F, C].forEach((e, i) => (w.get(e, 'Family').partner = f0[i])); N.newsBrawl(w, v, a, b, 'enojo', b, null, T); N.newsHunt(w, v, a, 'moose', [b, c], T); w.get(a, 'Brain').hum.news.push({ ...N.newsOf(w, a)[0], id: 'z', k: 'beast', at: T, got: T, d: { tp: 'X', who: a, name: A.name(a), F: w.get(a, 'Sex').sex === 'F', beast: 'bear', n: 1, end: 'ran' }, take: 'own', lied: { why: 'por vergüenza', n: 1 } }); S.select(a); out.p = w.get(a, 'Position'); return out;
+  });
+  console.log(JSON.stringify(r, null, 1));
+  await foto(pag, 'diarias', r.p.x, r.p.y, 5); await boton(pag, 'Mente'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'diarias.png') });
+  ver(['miente', 'lo cuenta', 'lo calla'].every(k => r.fiera[k]), 'del que corrió de la fiera: unos lo cuentan, otros lo callan y otros mienten'); ver(r.mato['dice que solo'] && r.mato['dice la verdad'], 'el que cazó con otros a veces dice que fue solo'); ver(r.empezo['le echa la culpa al otro'] && r.empezo['dice la verdad'], 'el que empezó la pelea a veces le echa la culpa al otro'); ver(r.invento, 'el que no lo soporta le inventa un robo'); ver(r.acusado?.length > 1, 'el acusado se entera y sabe quién miente'); ver(/celos|confía/.test(r.pareja[0][1]), 'la pareja oye el rumor y lo toma a su modo');
   await pag.close();
 }
 if (parte('dias')) {

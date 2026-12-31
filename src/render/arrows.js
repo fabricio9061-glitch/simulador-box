@@ -1,6 +1,6 @@
 // Las flechas (world/bow.js): volando, con su curva, y las que erraron, clavadas en el suelo. Se pintan píxel por píxel, a la misma medida que la gente.
-import { TILE } from './terrain-render.js?v=840';
-import { drawFloats, drawTree } from './floats.js?v=840';
+import { TILE } from './terrain-render.js?v=841';
+import { drawFloats, drawTree } from './floats.js?v=841';
 
 const WOOD = '#c79a5e', DARK = '#6b4522', TIP = '#c9ced8', FEATHER = '#f4f1ea';
 // Una línea de píxeles de arte desde la punta hacia atrás. n: largo; buried: cuántos quedan bajo tierra.

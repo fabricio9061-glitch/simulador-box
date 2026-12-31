@@ -6,11 +6,11 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { eyeInk } from './hurt-now.js?v=840';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=840';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=840';
-import { flesh } from './flesh.js?v=840';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=840';
+import { eyeInk } from './hurt-now.js?v=841';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=841';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=841';
+import { flesh } from './flesh.js?v=841';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=841';
 import { dozing } from '../world/critter-mind.js';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
