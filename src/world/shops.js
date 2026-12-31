@@ -44,6 +44,8 @@ export const shopsIn = (w, v) => (v.shops ?? []).filter(t => isShop(w, t) && S(w
 export const shopOfOne = (w, v, e) => shopsIn(w, v).find(t => S(w, t).owner === e) ?? null;
 // Lo que queda al cerrar se tapa y se deja ahí hasta mañana, como en cualquier puesto. Si ya lleva media tarde sin vender nada de eso, lo devuelve al almacén y al otro día trae otra cosa.
 const stale = st => (st.slow ?? 0) - (st.swapAt ?? 0) >= 4 * HOUR;
+// Si justo hay alguien mirando o pagando, no le cierra en la cara.
+const waits = (w, t) => { for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (j?.type === 'ShopVisit' && j.on === t && j.left != null) return true; } return false; };
 // Con qué la arma cada raza, y qué se le ve hacer.
 const WORKS = { human: { item: 'wood', n: 4, act: 'hammer', dust: 'wood' }, dwarf: { item: 'stone', n: 4, act: 'hammer', dust: 'stone' }, orc: { item: 'wood', n: 4, act: 'hammer', dust: 'wood' }, elf: { n: 0, act: 'twine', dust: 'leaf' }, alien: { n: 0, act: 'beam', dust: 'spark' } };
 const how = v => WORKS[v.race ?? 'human'] ?? null;
@@ -103,10 +105,11 @@ export function shopScores(ctx, e, Sc) {
   if (w.has(e, 'Sick') || b.host || b.trade || b.envoy || b.guest) return;
   const mineT = shopOfOne(w, v, e), day = isOpen(tick) && !grid.storm, fine = n.hunger > (job === 'ShopKeep' ? 0.32 : 0.42) && (n.thirst ?? 1) > (job === 'ShopKeep' ? 0.32 : 0.42) && n.energy > (job === 'ShopKeep' ? 0.18 : 0.3) && (n.warm ?? 1) > (job === 'ShopKeep' ? 0.27 : 0.45);   // con frío, primero se calienta: si no, se iba y volvía a cada rato
   if (mineT != null && !(S(w, mineT).char > 0.3)) {
-    const left = count(onCounter(w, mineT)); if (left && !day) { if (stale(S(w, mineT)) && tick >= (cd.ShopKeep ?? 0)) Sc.ShopKeep = ctx.clock.isNight ? 0.34 : 0.55; }
-    else if (day && fine && tick >= (cd.ShopKeep ?? 0)) { const m = mindOf(w, e), has = left || cached(v, `x${e}`, tick, () => count(extras(w, v, e, folkIn(w, v)))) >= 2 || cached(v, 'xs', tick, () => { const L = folkIn(w, v); return L.reduce((n, o) => n + (grown(w, o) ? count(extras(w, v, o, L)) : 0), 0); }) >= 6;   // si a él no le sobra nada, sale a comprarle a los que sí, para revender
+    const left = count(onCounter(w, mineT)); if (left && !day && !(job === 'ShopKeep' && waits(w, mineT))) { if (stale(S(w, mineT)) && tick >= (cd.ShopKeep ?? 0)) Sc.ShopKeep = ctx.clock.isNight ? 0.34 : 0.55; }
+    else if ((day || (job === 'ShopKeep' && !grid.storm && waits(w, mineT))) && fine && tick >= (cd.ShopKeep ?? 0)) { const m = mindOf(w, e), has = left || cached(v, `x${e}`, tick, () => count(extras(w, v, e, folkIn(w, v)))) >= 2 || cached(v, 'xs', tick, () => { const L = folkIn(w, v); return L.reduce((n, o) => n + (grown(w, o) ? count(extras(w, v, o, L)) : 0), 0); }) >= 6;   // si a él no le sobra nada, sale a comprarle a los que sí, para revender
       if (has) Sc.ShopKeep = (b.task === 'keeper' ? (job === 'ShopKeep' ? 0.82 : 0.62) : 0) + 0.46 + 0.12 * m.social + 0.15 * skill(w, e, 'trade') + (tick - (S(w, mineT).lastSale ?? 0) < TPD / 2 ? 0.08 : 0); }
   }
+  if (job === 'ShopVisit' && b.job.left != null) { Sc.ShopVisit = 1.3; return; }   // ya está en el mostrador: termina de comprar
   if (!day) return;
   if (mineT == null && fine && tick >= (cd.OpenShop ?? 0) && isOpen(tick + 2 * HOUR)) { const L = folkIn(w, v), s = cached(v, `o${e}`, tick, () => openScore(ctx, e, v, L, cached(v, 'T', tick, () => view(w, v, L)))); if (s) Sc.OpenShop = longing(w, e, 'OpenShop', tick, s); }
   if (job === 'ShopVisit') { Sc.ShopVisit = longing(w, e, 'ShopVisit', tick, 0.56, 1.8, TPD / 5); return; }
@@ -190,9 +193,9 @@ export const SHOP_JOBS = {
         job.bag = null; job.act = null; job.phase = 'mind'; { const L = folkIn(w, v); price(w, v, t, view(w, v, L), L); } return 'RUNNING';
       }
       if (job.phase === 'mind') {
-        const empty = !count(box.items); if (!(--job.left <= 0 || !isOpen(tick) || grid.storm || empty || n.hunger < 0.3 || (n.thirst ?? 1) < 0.3 || n.energy < 0.16 || (n.warm ?? 1) < 0.25)) {
+        const empty = !count(box.items); --job.left; if (!(((job.left <= 0 || !isOpen(tick)) && !waits(w, t)) || grid.storm || empty || n.hunger < 0.3 || (n.thirst ?? 1) < 0.3 || n.energy < 0.16 || (n.warm ?? 1) < 0.25)) {
           if (tick >= (job.look ?? 0)) { job.look = tick + 60 + Math.floor(ctx.rng() * 60); job.gaze = Math.floor(ctx.rng() * 4); { const L = folkIn(w, v); price(w, v, t, view(w, v, L), L); } job.label = `Atendiendo su tienda: vende ${bundle(box.items)}`; if (tick % 3 === 0) practice(ctx, e, 'trade', 0.002); }
-          if (job.gaze > 1) { p.dir = 'side'; p.face = job.gaze > 2 ? 1 : -1; } job.act = null; st.slow = (st.slow ?? 0) + 1; return 'RUNNING';
+          if (job.gaze > 1) { p.dir = 'side'; p.face = job.gaze > 2 ? 1 : -1; } job.act = null; st.slow = (st.slow ?? 0) + 1; if (st.slow % HOUR === 0 && !waits(w, t)) { for (const k in box.items) shift(st, k, 0.95); job.look = tick; } return 'RUNNING';   // pasa una hora y nadie se lo lleva: lo va bajando
         }
         if (empty) { job.label = 'Vendió todo'; return 'DONE'; } if (isOpen(tick) && !grid.storm && job.left > 0) return 'DONE';   // va a comer o a tomar agua y vuelve: lo deja ahí
         for (const k in box.items) shift(st, k, 0.92);                     // lo que no se vendió, mañana más barato

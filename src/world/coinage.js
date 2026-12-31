@@ -79,6 +79,7 @@ export function goldFever(w, e, v, cap, tick, people = 9) {
   const m = mindOf(w, e), N = w.get(e, 'Needs'), J = metalOf(cap).job, on = w.get(e, 'Brain').job?.type === J; if (N.hunger < (on ? 0.35 : 0.5)) return 0;
   const s = (on ? 0.12 : 0) + (cap.coin.who === e ? 0.34 : 0.2) + (cap.coin.made ? 0 : 0.08) + 0.1 * m.curious + 0.08 * m.bold, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
   if (countOf(store, 'coin') >= people * 3 || (N.thirst ?? 1) < 0.35 || N.energy < 0.3 || v.lowFood === 2 || hourOf(tick) < 6.5 || hourOf(tick) > 18.5) return s;   // ya andan bastantes: no hay apuro
+  if (w.get(e, 'Brain').task === 'keeper') return s;                        // tiene una tienda que atender: va si no hay nada mejor que hacer
   if (!on && hourOf(tick) > 15) return s;                                  // la veta queda lejos: el que sale tarde no llega antes de la noche
   if (!on) for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === J && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)) return s;   // ya hay uno en eso
   return longing(w, e, J, tick, s, 1.55) + (on ? 0.3 : 0);                 // ya en camino, no pega la vuelta por cualquier otro trabajo
