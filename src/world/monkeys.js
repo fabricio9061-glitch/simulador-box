@@ -3,8 +3,8 @@
 // fruta madura: cada uno la ve o la huele, se acuerda del árbol donde la encontró y vuelve. De noche duermen
 // todos juntos en un árbol. Si ven un zorro, un lobo, una serpiente o un oso, dan la alarma a los gritos y la tropa entera
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
-// por año, que viaja colgada del lomo de la madre hasta el año siguiente. Si hay poca comida,
-// los flacos pasan hambre. Si la tropa crece mucho, algunos jóvenes se van a formar otra en otro bosque.
+// por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
+// los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
 import { bedC } from '../ai/sleep.js';
 import { forceOf } from './mettle.js?v=792';
 import { onesOf } from './kinds.js';
@@ -14,9 +14,9 @@ import { SNAKES } from '../data/snake-kinds.js?v=792';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
-import { breedBlockC } from '../ai/vitality.js';
+import { weaned, canBreed, suitor, itches, joins, newGroup, adult } from '../ai/monkey-mind.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=792';
+import { YEAR } from '../core/calendar.js?v=792';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -242,6 +242,7 @@ const troopOf = (cs, id) => (cs.troops ??= []).find(t => t.id === id);
 // La tropa: un punto que se mueve por el bosque (los monos lo siguen) y el árbol donde duermen.
 export function troopsTick(grid, rng, tick, env) {
   grid._monkeys = onesOf(grid, 'monkey').filter(c => c.k === 'monkey' && !c.gone);
+  if (tick % DAY === 1060) grid.critterState.troops = (grid.critterState.troops ?? []).filter(T => grid._monkeys.some(c => c.troop === T.id));   // tropas que se quedaron sin monos
   for (const T of grid.critterState.troops ?? []) troopStep(grid, rng, T, tick, env);
 }
 // ---- quién manda y a quién siguen (sale de lo que cada mono recuerda: ai/rank.js) ----
@@ -351,7 +352,8 @@ function troopStep(grid, rng, T, tick, env) {
 }
 
 export function monkeyStep(w, grid, rng, o, tick, env) {
-  const cs = grid.critterState, T = troopOf(cs, o.troop);
+  const cs = grid.critterState; let T = troopOf(cs, o.troop);
+  if (T && (tick + (o.e ?? 0)) % LIFE === 0) { lifeStep(grid, rng, o, T, tick, env); T = troopOf(cs, o.troop); }
   if (o.fr && o.s !== 'eat' && o.s !== 'forage') o.fr = null;               // ya no tiene nada en la mano
   if (o.young && o.mom) {                                                // la cría va colgada del lomo de la madre
     const m = o.mom;
@@ -515,39 +517,43 @@ export function monkeyScare(grid, rng, c, from) {
   if (c.z <= 0.3) for (let k = 0; k < 6; k++) { const t = treeFar(grid, rng, c.x, c.y); if (t >= 0 && routeBranch(grid, c, t, 1.3)) { c.s = 'flee'; return; } }   // para ese lado no hay ninguno: al que sea
 }
 
-// Una vez por día: crías, destete, tropas que se parten, vejez.
-onBirth('monkey', (grid, rng, f, tick) => { const c = newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride' }); grid.critters.push(c); return c; },
-  (grid, rng, f, tick, env) => env.news?.('Nació un monito: viaja colgado del lomo de su madre'));
-export function monkeyDay(w, grid, rng, list, tick, env, cs) {
-  const all = list.filter(c => c.k === 'monkey' && !c.gone);
-  cs.troops = (cs.troops ?? []).filter(T => all.some(c => c.troop === T.id));   // tropas que se quedaron sin monos
-  if (!all.length) return null;
-  const { phase, sd } = env;
-  let news = null;
-  if (phase === 0 && sd === PD[0]) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {   // ya grandes: se bajan del lomo
-    c.mom = null; c.young = false; c.s = 'tree'; c.t = 0; news ??= 'Las crías de los monos del año pasado ya se largan solas por los árboles';
+// Lo suyo, cada uno a su tiempo (ai/monkey-mind.js): la cría que se baja, con quién cría la mona, y el que se harta y se va.
+const snapM = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
+onBirth('monkey', (grid, rng, f, tick) => { const c = newMonkey(rng, f.troop, f.x, f.y, f.z + 0.28, { young: true, mom: f, born: tick, vf: 0.8, s: 'ride', par: [snapM(f), snapM(f.mate?.mi ? f.mate : f)] }); grid.critters.push(c); return c; },
+  (grid, rng, f, tick, env) => { f.mate = null; env.news?.('Nació un monito: viaja colgado del lomo de su madre'); });
+const tell = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
+const LIFE = 60;
+function lifeStep(grid, rng, o, T, tick, env) {
+  const all = grid._monkeys ?? [], troop = all.filter(c => c.troop === o.troop);
+  uidOf(o);
+  if (o.mom) { if (weaned(o, tick)) { o.mom = null; o.young = false; o.s = 'tree'; o.t = 0; tell(grid, 'monoSeBaja'); } return; }
+  if (o.young) { if (weaned(o, tick)) o.young = false; return; }         // huérfana que ya se las arregla
+  if (o.preg) { if (tick - o.preg > DAY && !o.lab && o.s === 'tree') { o.preg = undefined; labor(o, tick); tell(grid, 'monaPare'); } return; }
+  const y = (tick % YEAR) / YEAR;
+  if ((o.s === 'tree' || o.s === 'eat') && canBreed(o, env.year, y, all.length / Math.max(1, monkeyRoom(grid)), tick) && !all.some(c => c.mom === o)) {
+    const m = suitor(o, troop, tick, y); if (m) { o.mate = m; o.preg = tick; o.bredYear = env.year; tell(grid, 'monaElige'); return; }
   }
-  const room = monkeyRoom(grid);
-  if (phase === 0 && sd === PD[2]) for (const f of all) {                  // nacimientos
-    if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
-    f.bredYear = env.year;
-    const mates = all.some(m => m.sex === 'M' && !m.young && m.troop === f.troop), troop = all.filter(c => c.troop === f.troop).length;
-    if (!mates || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || all.some(c => c.mom === f) || rng() > 0.8 * Math.max(0, 1 - all.length / Math.max(1, room))) continue;
-    if (troop >= TROOP_MAX + 2) continue;
-    labor(f, tick);
+  if (!adult(o, tick) || o.mv || troop.length < 2 || !itches(o, troop, tick, LIFE) || (o.s !== 'tree' && o.s !== 'eat')) return;
+  // Se va. Con él, los que se quieran ir también.
+  const cs = grid.critterState, go = [o, ...troop.filter(c => c !== o && adult(c, tick) && joins(c, o))].slice(0, 6), mem = N => all.filter(c => c.troop === N.id);
+  let N = newGroup(o, cs.troops ?? [], mem, TROOP_MAX), news = null;
+  if (!N && go.length > 2 && go.some(c => c.sex === 'F') && go.some(c => c.sex === 'M')) {   // son varios: arman la suya
+    const spot = ownWood(grid, rng, o, cs.troops ?? []); if (spot >= 0) { N = newTroop(cs, spot % grid.w + 0.5, ((spot / grid.w) | 0) + 0.5, rng); news = `Unos monos dejaron la Tropa ${T.name} y formaron la Tropa ${N.name} en otro bosque`; }
   }
-  if (phase === 2 && sd === PD[2]) for (const T of cs.troops ?? []) {      // la tropa se parte: unos jóvenes se van a otro bosque
-    const mem = all.filter(c => c.troop === T.id && !c.mom);
-    if (mem.length <= TROOP_MAX) continue;
-    const spot = forestSample(grid, rng, 600).find(i => (cs.troops ?? []).every(o => Math.hypot(i % grid.w - o.hx, ((i / grid.w) | 0) - o.hy) > 25));
-    if (spot == null) continue;
-    const nt = newTroop(cs, spot % grid.w + 0.5, ((spot / grid.w) | 0) + 0.5, rng);
-    const go = mem.filter(c => tick - (c.born ?? 0) < YEAR * 4).slice(0, 5);
-    if (go.length < 3 || !go.some(c => c.sex === 'F') || !go.some(c => c.sex === 'M')) { cs.troops.pop(); continue; }
-    for (const c of go) { c.troop = nt.id; for (const b of all) if (b.mom === c) b.troop = nt.id; }
-    news = `Unos monos jóvenes dejaron la Tropa ${T.name} y formaron la Tropa ${nt.name} en otro bosque`;
+  if (!N) { o.itch = 0.7; return; }                                       // no conoce otra tropa ni tiene con quién: por ahora se queda
+  for (const c of go) { c.wasTroop = T.id; c.troop = N.id; c.itch = 0; c.roved = 1; c.newAt = tick; c.groom = null; for (const b of all) if (b.mom === c) b.troop = N.id; tell(grid, 'monoSeVa'); }
+  env.news?.(news ?? (o.sex === 'M' ? `Un mono dejó la Tropa ${T.name}${go.length > 1 ? ' con los suyos' : ''} y se arrimó a la Tropa ${N.name}` : `Una mona dejó la Tropa ${T.name} y se arrimó a la Tropa ${N.name}`));
+}
+// Un monte sin dueño adonde se pueda llegar por tierra; primero, donde se acuerda de haber comido fruta.
+function ownWood(grid, rng, o, troops) {
+  const free = (x, y) => troops.every(t => Math.hypot(x - t.hx, y - t.hy) > 25), m = o.mem ? bestMemory(o, 'food', o.x, o.y, 60, 0) : null;
+  for (let k = 0; k < 14; k++) {
+    const a = rng() * 6.283, r = 26 + rng() * 34, x = k === 0 && m ? m.x : o.x + Math.cos(a) * r, y = k === 0 && m ? m.y : o.y + Math.sin(a) * r;
+    if (!grid.inside(Math.floor(x), Math.floor(y)) || !free(x, y)) continue;
+    const i = treeNear(grid, rng, x, y, 6); if (i < 0 || bedTrees(grid, i).length < 2) continue;
+    if (groundVia(grid, o.x, trunkUnder(grid, o)?.[1] ?? o.y, i % grid.w + 0.5, ((i / grid.w) | 0) + 1.1, 9000)) return i;
   }
-  return news;
+  return -1;
 }
 function newTroop(cs, x, y, rng) {
   const id = (cs.troopNext ??= 1); cs.troopNext++;
