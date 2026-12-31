@@ -9,16 +9,17 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
-import { mindOf } from '../ai/mind.js';
+import { mindOf, tickNow } from '../ai/mind.js';
+import { exiled, wary } from './life.js?v=780';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=779';
+import { rankLabel } from './realm.js?v=780';
 import { allVillages, factionOf } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=779';
-import { temperOf } from './society.js?v=779';
-import { banish } from './settlers.js?v=779';
-import { refugeSystem } from './refuge.js?v=779';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=780';
+import { temperOf } from './society.js?v=780';
+import { banish } from './settlers.js?v=780';
+import { refugeSystem } from './refuge.js?v=780';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -64,11 +65,11 @@ export function toCommand(ctx, L) {
 export function answer(w, e, L, v, what) {
   const m = mindOf(w, e), n = w.get(e, 'Needs'), op = opinion(w, e, L), t = temperOf(w, L), fear = (v.fear ?? 0) * (0.35 + m.nervous * 0.6);
   const sees = what === 'comida' ? (v.lowFood ?? 0) * 0.15 : what === 'casa' ? (w.get(e, 'Home').hut == null ? 0.25 : 0) : what === 'lena' ? 0.06 : -0.08;
-  const no = [[n.energy < 0.45 ? 0.3 : 0, 'cansado'], [n.hunger < 0.4 ? 0.25 : 0, 'hambre'], [Math.max(0, -op) * 0.8 + (t === 'tirano' ? 0.12 : 0), 'bronca'], [Math.max(0, m.bold - 0.45) * 0.8 + Math.max(0, 0.5 - m.social) * 0.4, 'suya'], [(w.get(e, 'Brain').leave?.w ?? 0) * 0.3, 'irse'], [Math.max(0, 0.5 - m.active) * 0.5, 'vago']];
+  const no = [[n.energy < 0.45 ? 0.3 : 0, 'cansado'], [n.hunger < 0.4 ? 0.25 : 0, 'hambre'], [Math.max(0, -op) * 0.8 + (t === 'tirano' ? 0.12 : 0), 'bronca'], [Math.max(0, m.bold - 0.45) * 0.8 + Math.max(0, 0.5 - m.social) * 0.4, 'suya'], [(w.get(e, 'Brain').leave?.w ?? 0) * 0.3, 'irse'], [Math.max(0, 0.5 - m.active) * 0.5, 'vago'], [wary(w, e, L, tickNow()).k * 0.4, 'recuerdo']];
   const s = 0.56 + Math.max(0, op) * 0.4 + sees + fear + (t === 'generoso' ? 0.1 : 0) + (kin(w, e, L) ? 0.1 : 0) - no.reduce((a, q) => a + q[0], 0);
   return { yes: s > 0.5, why: no.sort((a, b) => b[0] - a[0])[0][1] };
 }
-const WHY = { cansado: f => `estaba ${f ? 'cansada' : 'cansado'}`, hambre: () => 'tenía hambre', bronca: () => 'no lo aguanta', suya: () => 'prefiere hacer la suya', irse: () => 'tiene ganas de irse', vago: () => 'no tenía ganas' };
+const WHY = { cansado: f => `estaba ${f ? 'cansada' : 'cansado'}`, hambre: () => 'tenía hambre', bronca: () => 'no lo aguanta', suya: () => 'prefiere hacer la suya', irse: () => 'tiene ganas de irse', vago: () => 'no tenía ganas', recuerdo: () => 'le cuesta confiar en quien manda' };
 
 // Se lo pidió y el otro contestó. Devuelve true si aceptó.
 export function commanded(ctx, L, e, what) {
@@ -146,6 +147,7 @@ export function settled(ctx, S, how, extra = []) {
   if (how === 'beaten') log(v, tick, `${S.name} no se dejó ${S.kind === 'kill' ? 'matar' : 'echar'} y ${ruler[0].toLowerCase()}${ruler.slice(1)} tuvo que aguantárselo`);
   const D = w.get(L, 'Brain')?.hum?.defied; if (D?.[S.who]) D[S.who].n = how === 'spared' ? 1 : 2;
   if (out && alive) (v.banish ??= []).push({ who: S.who, fled: how === 'fled', by: L });
+  if (out || how === 'dead') exiled(w, v, S, how, tick);                  // a los suyos no se les va (life.js)
   if (S.voted) return;                                                    // lo decidió el pueblo: nadie le echa la culpa al líder
   const k = how === 'dead' ? 1 : S.kind === 'kill' ? 0.6 : 0.4, weak = how === 'stopped' || how === 'beaten';
   v.fear = clip((v.fear ?? 0) + (weak ? -0.3 : k * 0.55)); v.cruel = clip((v.cruel ?? 0) + k * 0.6);

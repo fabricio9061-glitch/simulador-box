@@ -5,11 +5,12 @@
 //   querer que lo toque alguien a quien no soporta. Lo alza, camina despacio hasta su casa, entra y lo deja en la cama. Sin casa: la de sanación, o al lado del fuego.
 // · Borne: el que va en brazos. HurtBed: en la cama, hasta reponerse.
 // Con un peligro encima, el que lo lleva elige: apurar el paso con el otro a cuestas, o soltarlo.
-import { saved } from '../../world/renown.js?v=779';
+import { savedBy } from '../../world/life.js?v=780';
+import { saved } from '../../world/renown.js?v=780';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=779';
+import { badlyHurt, bearerOf, heldBy, lift, putDown, restOf, strong } from '../../world/carry.js?v=780';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { roofOver } from '../../world/indoors.js';
@@ -17,10 +18,10 @@ import { bond, opinion } from '../../world/social.js';
 import { beside, headHome, homeOf } from '../bedtime.js';
 import { careFor, humOf } from '../human-mind.js';
 import { mindOf } from '../mind.js';
-import { foeHitting } from '../struck.js?v=779';
+import { foeHitting } from '../struck.js?v=780';
 import { tileOf } from '../senses.js';
 import { goTo } from './ethology-jobs.js';
-import { saving } from './save-kid-jobs.js?v=779';
+import { saving } from './save-kid-jobs.js?v=780';
 
 const WAIT = 520, HEAR = 13, SEEK = 28, KNEEL = 26, SLOW = 0.62;          // cuánto espera echado; desde dónde lo oye uno cualquiera y desde dónde lo busca quien lo quiere; lo que tarda en alzarlo; lo que pesa
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -93,7 +94,7 @@ function bedOf(ctx, who) {
 }
 const isBed = (w, h, who) => h === homeOf(w, who) || w.get(h, 'Structure')?.kind === 'healer';
 export function thanks(ctx, who, e, why) {
-  const { w, tick } = ctx; (humOf(w.get(who, 'Brain')).thanks ??= {})[e] = tick; bond(w, who, e, 0.3); feel(w, e, 'orgullo', why, tick, 500);
+  const { w, tick } = ctx; (humOf(w.get(who, 'Brain')).thanks ??= {})[e] = tick; savedBy(w, who, e, tick, null); bond(w, who, e, 0.3); feel(w, e, 'orgullo', why, tick, 500);
 }
 
 export const CARRY_JOBS = {

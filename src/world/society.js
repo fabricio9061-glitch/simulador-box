@@ -1,12 +1,13 @@
-import { esteem } from './renown.js?v=779';
-import { doubtShare } from './whisper.js?v=779';
+import { wary } from './life.js?v=780';
+import { esteem } from './renown.js?v=780';
+import { doubtShare } from './whisper.js?v=780';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=779';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=780';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -54,14 +55,14 @@ function elect(w, village, tick, exclude = null, root = null) {
   for (const voter of people) {
     let best = null, bs = -Infinity;
     for (const c of people) {
-      const s = respect(w, c) + (kin(w, voter, c) ? 15 : 0) + (c === voter ? 5 : 0) + 22 * esteem(w, voter, c);           // y al que hizo una hazaña, si se enteró (renown.js)
+      const s = respect(w, c) + (kin(w, voter, c) ? 15 : 0) + (c === voter ? 5 : 0) + 22 * esteem(w, voter, c) - 25 * wary(w, voter, c, tick).k;           // y al que hizo una hazaña, si se enteró (renown.js)
       if (s > bs) { bs = s; best = c; }
     }
     votes.set(best, (votes.get(best) ?? 0) + 1);
   }
   let [[winner, n], second] = [...votes].sort((a, b) => b[1] - a[1] || respect(w, b[0]) - respect(w, a[0]));
   if (second && n * 2 <= people.length) {                                  // nadie juntó a la mitad (cada uno quería a los suyos): se vuelve a votar entre los dos primeros
-    const like = (o, c) => respect(w, c) + (kin(w, o, c) ? 15 : 0) + (c === o ? 5 : 0) + 22 * esteem(w, o, c), a = winner, b = second[0], forA = people.filter(o => like(o, a) >= like(o, b)).length;
+    const like = (o, c) => respect(w, c) + (kin(w, o, c) ? 15 : 0) + (c === o ? 5 : 0) + 22 * esteem(w, o, c) - 25 * wary(w, o, c, tick).k, a = winner, b = second[0], forA = people.filter(o => like(o, a) >= like(o, b)).length;
     [winner, n] = forA * 2 >= people.length ? [a, forA] : [b, people.length - forA];
   }
   setLeader(w, village, winner, rankIn(w, root, village));
