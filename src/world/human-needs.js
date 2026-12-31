@@ -6,7 +6,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=773';
+import { roomToBuild } from './build-room.js?v=774';
 const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';

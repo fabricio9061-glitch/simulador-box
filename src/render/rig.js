@@ -9,23 +9,23 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=773';
-import { lobizonAct } from './lobizon-acts.js?v=773';
-import { socavonAct } from './socavon-acts.js?v=773';
-import { enconoAct } from './encono-acts.js?v=773';
-import { raigonAct } from './raigon-acts.js?v=773';
-import { amasijoAct } from './amasijo-acts.js?v=773';
-import { engendroAct } from './engendro-acts.js?v=773';
-import { aracneAct } from './aracne-acts.js?v=773';
-import { atomoAct } from './atomo-acts.js?v=773';
+import { sobekAct } from './sobek-acts.js?v=774';
+import { lobizonAct } from './lobizon-acts.js?v=774';
+import { socavonAct } from './socavon-acts.js?v=774';
+import { enconoAct } from './encono-acts.js?v=774';
+import { raigonAct } from './raigon-acts.js?v=774';
+import { amasijoAct } from './amasijo-acts.js?v=774';
+import { engendroAct } from './engendro-acts.js?v=774';
+import { aracneAct } from './aracne-acts.js?v=774';
+import { atomoAct } from './atomo-acts.js?v=774';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=773';
+import { isSnake } from '../data/snake-kinds.js?v=774';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=773';
-import { gorillaAct } from './gorilla-acts.js?v=773';
-import { bigfootAct } from './bigfoot-acts.js?v=773';
-import { FIGHTS, fightAct } from './fight-acts.js?v=773';
+import { lionAct } from './lion-acts.js?v=774';
+import { gorillaAct } from './gorilla-acts.js?v=774';
+import { bigfootAct } from './bigfoot-acts.js?v=774';
+import { FIGHTS, fightAct } from './fight-acts.js?v=774';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

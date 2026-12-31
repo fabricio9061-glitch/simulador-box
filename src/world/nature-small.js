@@ -15,7 +15,7 @@ import { crown } from './swarms.js';
 import { isTermite } from './savanna.js';
 import { setHerb } from './harvest.js';
 import { canHerb } from './no-overlap.js';
-import { plantBush } from './in-the-way.js?v=773';
+import { plantBush } from './in-the-way.js?v=774';
 import { foundWarren, homeFits, nextBurrow, note, NAMES, residents } from './warren.js';
 import { digScore, insideDen } from './bear-den.js';
 import { lilyPads } from './lilies.js';
@@ -24,7 +24,9 @@ import { atRock } from './bare-rock.js';
 import { icy } from './ice-isle.js';
 import { B } from './biomes.js';
 import { isTall } from './flower-room.js';
-import { stepAside, strip } from './raise-works.js?v=773';
+import { FLOWERS, bloomOf, canFlower, initFlowers } from './insects.js';
+import { crowded, plantTall } from './sunflowers.js';
+import { stepAside, strip } from './raise-works.js?v=774';
 
 const REACH = 2, HOME_REACH = { burrow: 12, den: 16 }, rnd = Math.random;
 const herbOf = id => PLANTS.find(p => p?.herb && p.id === id);
@@ -166,8 +168,23 @@ const MAKE = {
   },
 };
 const plant = P => (w, grid, i) => { setHerb(grid, i, P.herb); grid.fruit[i] = P.max * 0.7; if (grid.cleared[i] === 2) grid.cleared[i] = 1; return true; };
+// Una flor elegida: la casilla tocada (o la más cercana donde entre) y, con un toque, algunas de al lado, como un manchón chico. Reemplaza a la flor baja de
+// otra especie que hubiera ahí. Dónde crece cada una y que no quede encimada lo decide canFlower (insects.js), igual que con las que nacen solas.
+const flowerOf = id => FLOWERS.findIndex(f => f?.id === id);
+function putFlower(grid, tx, ty, k, exact) {
+  if (!grid.flower) initFlowers(grid);
+  const tall = isTall(k), fits = i => clear(grid, i) && grid.flower[i] !== k && !isTall(grid.flower[i]) && !(tall && crowded(grid, i)) && canFlower(grid, i, k);
+  const set = i => { if (grid.flower[i]) dropFlower(grid, i); if (tall) plantTall(grid, i, k, 40); else { grid.flower[i] = k; grid.nectar[i] = 40; } grid.flowerCount = (grid.flowerCount ?? 0) + 1; burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6, 'leaf'); };
+  const near = (cx, cy, r) => { const l = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.hypot(dx, dy) <= r && grid.inside(cx + dx, cy + dy)) l.push([Math.hypot(dx, dy), (cy + dy) * grid.w + cx + dx]); return l.sort((a, b) => a[0] - b[0]).map(q => q[1]); };
+  const at = near(tx, ty, exact ? 0 : REACH).find(fits) ?? -1; if (at < 0) return -1;
+  set(at); if (!exact) for (const i of near(at % grid.w, (at / grid.w) | 0, tall ? 2 : 1.5)) if (rnd() < 0.6 && fits(i)) set(i);
+  return at;
+}
+// Florecen por tandas (bloomOf): la que se puso puede estar todavía cerrada.
+export const budding = (grid, kind) => { const k = flowerOf(kind); return k > 0 && bloomOf(grid, k) <= 0.5; };
 // Devuelve la casilla donde quedó, o -1. exact: solo en la tocada (al arrastrar).
 export function putSmall(w, grid, tx, ty, kind, tick, exact) {
+  const fl = flowerOf(kind); if (fl > 0) return putFlower(grid, tx, ty, fl, exact);
   const home = kind in HOME_REACH, reach = exact ? 0 : HOME_REACH[kind] ?? REACH, ok = roomOf(kind), make = MAKE[kind] ?? plant(herbOf(kind)), at = [];
   if (kind === 'lily' && !grid.critterState) return -1;
   for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (Math.hypot(dx, dy) <= reach && grid.inside(tx + dx, ty + dy)) at.push([Math.hypot(dx, dy), (ty + dy) * grid.w + tx + dx]);
@@ -181,8 +198,8 @@ export function putSmall(w, grid, tx, ty, kind, tick, exact) {
 
 // ---- por qué no entró ----
 const BUSHY = (grid, i) => [B.forest, B.meadow, B.cherry, B.jungle].includes(grid.map.bio[i]);   // SOIL, en in-the-way.js
-const LAND = { cotton: 'en la sabana y la pradera', chamomile: 'en la pradera, la sabana y el cerezal', mint: 'en el bosque, la pradera, las colinas y el cerezal', aloe: 'en la sabana, el desierto, la playa y la pradera', nopal: 'en el desierto y la sabana', barrel: 'solo en el desierto', bush: 'en el bosque, la pradera, el cerezal y la selva' };
-const NAME = { cotton: 'El algodón', chamomile: 'La manzanilla', mint: 'La menta', aloe: 'El aloe', nopal: 'El nopal', barrel: 'La biznaga', bush: 'La mata de bayas' };
+const LAND = { poppy: 'en la pradera y la sabana', daisy: 'en la pradera, las colinas, el bosque y el cerezal', dandelion: 'en la pradera, la sabana y las colinas', lavender: 'en la sabana y las colinas', sunflower: 'en la pradera y la sabana', bluebell: 'en el bosque y el cerezal', heather: 'solo en las colinas', marigold: 'solo en el desierto', heliconia: 'solo en la selva', cotton: 'en la sabana y la pradera', chamomile: 'en la pradera, la sabana y el cerezal', mint: 'en el bosque, la pradera, las colinas y el cerezal', aloe: 'en la sabana, el desierto, la playa y la pradera', nopal: 'en el desierto y la sabana', barrel: 'solo en el desierto', bush: 'en el bosque, la pradera, el cerezal y la selva' };
+const NAME = { poppy: 'La amapola', daisy: 'La margarita', dandelion: 'El diente de león', lavender: 'La lavanda', sunflower: 'El girasol', bluebell: 'La campanilla', heather: 'El brezo', marigold: 'La flor del desierto', heliconia: 'La heliconia', cotton: 'El algodón', chamomile: 'La manzanilla', mint: 'La menta', aloe: 'El aloe', nopal: 'El nopal', barrel: 'La biznaga', bush: 'La mata de bayas' };
 export function whyNotSmall(grid, i, kind) {
   const L = grid.lakes?.[grid.lakeId?.[i]], x = i % grid.w, y = (i / grid.w) | 0;
   if (kind === 'lily') return !L || L.sea ? 'Los nenúfares van en agua dulce: tocá un lago o una laguna' : L.size < 6 ? 'Este charco es muy chico para nenúfares' : (grid.critterState?.lily ?? []).some(c => Math.hypot(c.x - x - 0.5, c.y - y - 0.5) < 3) ? 'Ahí ya hay nenúfares' : 'Ahí el agua es muy honda: van cerca de la orilla';
@@ -190,7 +207,9 @@ export function whyNotSmall(grid, i, kind) {
   if (icy(grid, i)) return 'En la isla de hielo no hay tierra: tocá otro lugar';
   if (kind === 'burrow') return 'Ahí no entra una madriguera: hace falta tierra blanda y un claro, lejos de otra madriguera, del agua y de las casas';
   if (kind === 'den') return 'Ahí no entra una osera: hace falta tierra firme y un claro grande, lejos de otras oseras y madrigueras, de las cuevas y de las casas';
-  const lands = kind === 'bush' ? null : herbOf(kind).land;
+  const fl = flowerOf(kind);
+  if (fl > 0 && FLOWERS[fl].biomes.includes(grid.map.bio[i])) return grid.flower?.[i] === fl ? 'Ahí ya hay de esa flor' : isTall(fl) ? 'Ahí no entra: el girasol necesita un claro, lejos de troncos, matas, casas y otros girasoles' : 'Ahí no entra: hace falta un lugar libre, sin nada pegado';
+  const lands = fl > 0 ? FLOWERS[fl].biomes : kind === 'bush' ? null : herbOf(kind).land;
   if (lands ? !lands.includes(grid.map.bio[i]) : !BUSHY(grid, i)) return `${NAME[kind]} crece ${LAND[kind]}`;
   if (grid.herb?.[i] || grid.bush?.[i]) return 'Ahí ya hay una planta';
   return 'Ahí no entra: hace falta un lugar libre, sin nada pegado';

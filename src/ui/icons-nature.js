@@ -1,11 +1,11 @@
 // Íconos de Terreno para lo que se pone y se saca con la mano, además de árboles y piedras: plantas chicas, nidos, madrigueras y nenúfares. 40x40; lo que
 // sale del suelo va en su terrón de isla. El termitero, las flores, las matas y los nenúfares son los mismos dibujos del mapa.
 import { vnoise } from '../render/noise.js';
-import { berryBushFrame, termiteFrame } from '../render/plants.js?v=773';
-import { flowerTile } from '../render/flowers.js?v=773';
-import { beeFrame } from '../render/bug-frames.js?v=773';
-import { herbFrame } from '../render/herbs.js?v=773';
-import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=773';
+import { berryBushFrame, termiteFrame } from '../render/plants.js?v=774';
+import { flowerTile } from '../render/flowers.js?v=774';
+import { beeFrame } from '../render/bug-frames.js?v=774';
+import { herbFrame } from '../render/herbs.js?v=774';
+import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=774';
 import { FLOWERS } from '../world/insects.js';
 
 const hx = s => s.split(' ').map(c => '#' + c);
@@ -32,7 +32,13 @@ function dug(p, { cx, foot, w, h, mw, mh }, s) {
 }
 const herbs = (pal, list) => (p, { clod }) => { clod(p, pal); for (const [id, lv, v, x, y] of list) p.put(herbFrame(id, lv, v), x, y); };
 
+// Una sola clase de flor, abierta, sobre la tierra donde crece.
+const bed = (id, pal, list) => (p, { clod }) => { clod(p, pal); const k = FLOWERS.findIndex(f => f?.id === id); for (const [v, x, y] of list) p.put(flowerTile(k, 2, v, 1), x, y); };
+const PATCH = [[1, 3, -4], [2, 19, -5], [0, 5, 3], [3, 20, 4]];
+
 export const NATURE_ART = {
+  poppy: bed('poppy', undefined, PATCH), daisy: bed('daisy', undefined, PATCH), dandelion: bed('dandelion', undefined, PATCH), lavender: bed('lavender', DRY, PATCH), bluebell: bed('bluebell', undefined, PATCH),
+  heather: bed('heather', undefined, PATCH), marigold: bed('marigold', SAND, PATCH), heliconia: bed('heliconia', undefined, PATCH), sunflower: bed('sunflower', undefined, [[1, 3, -3], [2, 20, -3], [0, 11, 5]]),
   nopal: herbs(SAND, [['nopal', 3, 1, 3, -4], ['nopal', 2, 2, 20, -3], ['nopal', 3, 4, 12, 3]]),
   barrel: herbs(SAND, [['barrel', 2, 0, 5, -4], ['barrel', 3, 3, 20, -2], ['barrel', 3, 1, 11, 4]]),
   aloe: herbs(DRY, [['aloe', 3, 1, 4, -3], ['aloe', 3, 2, 20, -2], ['aloe', 3, 4, 12, 4]]),
