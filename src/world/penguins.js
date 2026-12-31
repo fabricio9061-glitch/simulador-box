@@ -11,21 +11,21 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=800';
+import { YEAR } from '../core/calendar.js?v=801';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
 import { isleTile } from './ice-isle.js';
 import { scared, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
-import { breedBlockC } from '../ai/vitality.js';
+import { ready, letsGo, adultAt, kin, taste, snap } from '../ai/growing.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, ENOUGH } from './cold-shore.js';
 import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
-const HATCH = 2.3 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
+const HATCH = 2.1 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
 const WALK = 0.013, SLIDE = 0.03, CRUISE = 0.036, HUNT = 0.06, STONES = 9;
 const FISHING = { v: HUNT, reach: 0.4, odds: 0.45, cause: 'pingüino', kg: 0.6 };
 export const newPenguin = (sex, x, y, rng, extra = {}) => (being({ k: 'penguin', x, y, z: 0, s: 'stand', t: Math.floor(rng() * 200), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, ...extra }));
@@ -61,6 +61,7 @@ export function penguinStep(w, grid, rng, o, tick, env) {
     if (goTo(grid, o, o.tx, o.ty, 0.034, HUNT) || --o.t <= 0) { o.s = seaAt(grid, o.x, o.y) ? 'swim' : 'stand'; o.t = 40; if (o.safe && iceOf(grid, o)) { o.t = 200 + Math.floor(rng() * 160); (grid.eth ??= {}).pinguinoSalvado = (grid.eth.pinguinoSalvado ?? 0) + 1; } o.safe = false; o.tx = o.x; o.ty = o.y; }
     o.slide = !wet && frostTile(grid, Math.floor(o.y) * grid.w + Math.floor(o.x)); return;
   }
+  if ((tick + (o.e ?? 0)) % LIFE === 0) { lifeStep(grid, rng, o, N, tick, env, cs); if (o.s === 'sit' && !N) o.s = 'stand'; }
   if (o.young && !o.sea) { chickStep(grid, rng, o, N, tick, env, cs); return; }
   if (wet || o.s === 'swim') { atSea(grid, rng, o, N, tick, env, cs, wet); return; }
   if (o.s === 'sit') { brood(grid, rng, o, N, tick, env); return; }
@@ -85,7 +86,7 @@ function toSea(grid, rng, o) {
 function think(grid, rng, o, N, tick, env, cs) {
   const berg = iceOf(grid, o);
   if (berg && (lurking(null, grid, o, tick) || rng() < 0.45 && (o.vf ?? 1) > 0.3)) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // arriba del hielo: mira el agua antes de tirarse
-  const C = colony(grid, cs), hunger = o.vf ?? 1, season = (env.phase === 3 && env.sd >= PD[3]) || (env.phase === 0 && env.sd < PD[4]);
+  const C = colony(grid, cs), hunger = o.vf ?? 1, season = nesting(o, tick), calls = N && o.sex === 'M' && !o.mate && season && !env.night && gap(o, N) < 1.2;
   if (N && gap(o, N) < 1.2) {
     const kids = kidsOf(grid, N), small = kids.some(c => tick - (c.born ?? 0) < GUARD);
     const hungryKid = hunger > 0.4 && kids.find(c => (c.vf ?? 1) < 0.75);
@@ -95,12 +96,13 @@ function think(grid, rng, o, N, tick, env, cs) {
   const kid = N && hunger > 0.4 ? kidsOf(grid, N).find(c => (c.vf ?? 1) < 0.7) : null;
   if (kid) { walk(o, kid.x + 0.35 * (o.x < kid.x ? -1 : 1), kid.y, 'feed'); return; }
   const stones = N && season && !N.eggs && N.st < STONES && hunger > 0.7;   // con hambre, primero a pescar
-  const want = decide(o, tick, rng, { can: ['Eat', 'Rest', 'Sleep', 'Groom', 'Social', ...(stones ? ['Forage'] : [])], night: env.night, food: env.night ? 0 : 0.6, alone: 0.5,
-    extra: { ...(env.night && hunger > 0.15 ? { Eat: 0 } : {}), ...(stones ? { Forage: env.night ? 0 : 0.55 } : {}) } });
+  const want = decide(o, tick, rng, { can: ['Eat', 'Rest', 'Sleep', 'Groom', 'Social', ...(stones ? ['Forage'] : []), ...(calls ? ['Court'] : [])], night: env.night, food: env.night ? 0 : 0.6, alone: 0.5,
+    extra: { ...(env.night && hunger > 0.15 ? { Eat: 0 } : {}), ...(stones ? { Forage: env.night ? 0 : 0.55 } : {}), ...(calls ? { Court: 0.5 + mindOfC(o).bold * 0.15 } : {}) } });
   if (want === 'Eat') { toSea(grid, rng, o); return; }
   if (want === 'Forage') { gather(grid, rng, o, N, cs, C); return; }
+  if (want === 'Court') { o.squawk = tick + 80; o.s = 'stand'; o.t = 160 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // llama, parado en su nido
   if (want === 'Sleep') { o.s = 'sleep'; o.t = 500 + Math.floor(rng() * 500); return; }
-  if (N && gap(o, N) > 0.8 && (N.eggs > 0 || env.night)) { walk(o, N.x + (o.sex === 'F' ? -0.42 : 0.42), N.y + 0.05, 'home'); return; }
+  if (N && gap(o, N) > 0.8 && (N.eggs > 0 || env.night || season)) { walk(o, N.x + (o.sex === 'F' ? -0.42 : 0.42), N.y + 0.05, 'home'); return; }
   if (C && (gap(o, C) > 4 || (want === 'Social' && rng() < 0.6))) { const p = spotIn(grid, rng, C, 2.8, (x, y) => !onesOf(grid, 'penguin').some(c => c !== o && c.k === 'penguin' && !c.gone && Math.hypot(c.x - x, c.y - y) < 0.4)); if (p) { walk(o, p[0], p[1], 'home'); return; } }
   o.s = 'stand'; o.t = 90 + Math.floor(rng() * 260); if (rng() < 0.3) o.face = -(o.face ?? 1);
 }
@@ -152,7 +154,7 @@ function atSea(grid, rng, o, N, tick, env, cs, wet) {
   if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; }
   if (!(o.dive ? diveTo(grid, o, o.tx, o.ty, CRUISE) : amble(grid, o, o.tx, o.ty, WALK, CRUISE, 0.1)) && --o.t > 0) { if (tick % 40 === 0 && (o.vf ?? 1) < 0.94) hunt(grid, o, 5); return; }
   o.dive = false;
-  const C = colony(grid, cs), full = (o.vf ?? 1) > 0.9, home = C && (full || (env.hour > 17.5 && (o.vf ?? 1) > 0.3) || (env.night && (o.vf ?? 1) > 0.2) || (tick - o.since > DAY * 0.7 && (o.vf ?? 1) > 0.45));
+  const C = colony(grid, cs), full = (o.vf ?? 1) > 0.9, home = C && (full || (env.hour > 18.3 - mindOfC(o).nervous * 1.6 && (o.vf ?? 1) > 0.3) || (env.night && (o.vf ?? 1) > 0.2) || (tick - o.since > DAY * 0.7 && (o.vf ?? 1) > 0.45));
   if (home && setOut(grid, rng, o, tick, 0, sideOf(grid, C.x, C.y))) return;   // la colonia quedó del otro lado: a cruzar
   if (home) {
     const to = N ?? C;
@@ -170,7 +172,7 @@ function hunt(grid, o, r) { const f = catchNear(grid, o, r, 4); if (!f) return f
 // El pichón: en el nido mientras es chico; después en la guardería, apretado con los otros, y corre a pedirle comida al padre que llega.
 function chickStep(grid, rng, o, N, tick, env, cs) {
   const age = tick - (o.born ?? tick); o.sz = Math.min(1, 0.4 + age / FLEDGE * 0.6);
-  if (age > FLEDGE) { o.sea = true; o.nid = null; o.s = 'stand'; o.t = 60; o.sz = 1; return; }                 // mudó el plumón: al mar por primera vez
+  if (letsGo(o, tick, FLEDGE / YEAR)) { o.sea = true; o.nid = null; o.s = 'stand'; o.t = 60; o.sz = 1; return; }                 // mudó el plumón: al mar por primera vez
   if (seaAt(grid, o.x, o.y)) { const l = landingNear(grid, rng, o, 9); if (l) goTo(grid, o, l.x, l.y, WALK, 0.02); return; }
   if (age < GUARD && N) { if (gap(o, N) > 0.45) goTo(grid, o, N.x + ((o.e ?? 0) % 2 ? 0.22 : -0.22), N.y + 0.12, WALK, WALK); o.s = 'nest'; return; }
   if (o.s === 'walk') { const r = goTo(grid, o, o.tx, o.ty, 0.016, WALK); if (r || --o.t <= 0) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 200); } return; }
@@ -201,26 +203,40 @@ export function penguinScare(grid, rng, o, from, tick) {
   if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 220; }
 }
 
-// ---- una vez por día ----
+// ---- lo suyo, cada uno a su tiempo (ai/growing.js) ----
+// El macho elige un lugar en la colonia, junta piedras y llama con el pico para arriba. La hembra sola mira a los que llaman y se queda con uno, según él y según
+// el nido. Casi siempre siguen juntos; si perdieron los huevos, a veces ella prueba con otro (animaldiversity.org/accounts/Pygoscelis_papua).
+const LIFE = 40, tell = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, flock = grid => onesOf(grid, 'penguin').filter(c => c.k === 'penguin' && !c.gone);
+// Su época de armar el nido: cada uno arranca y termina cuando le parece.
+const nesting = (o, tick) => { const y = (tick % YEAR) / YEAR, m = mindOfC(o); return y > 0.92 - m.bold * 0.14 || y < 0.22 + m.social * 0.14; };
+const newNest = (cs, o, x, y) => { cs.penguinId = (cs.penguinId ?? 0) + 1; nests(cs).push({ id: cs.penguinId, x, y, st: 1, eggs: 0, at: 0, cool: 0 }); o.nid = cs.penguinId; };
+const lot = (grid, rng, o, C, L, tick) => spotIn(grid, rng, C, 3.4, (x, y) => !L.some(n => Math.hypot(n.x - x, n.y - y) < 1) && dangerAt(o, x, y, tick) < 1);
+function pair(f, m, tick) { f.mate = m; m.mate = f; bond(f, m, tick); f.nid = m.nid ?? f.nid; m.nid = f.nid; f.lostEggs = undefined; }
+function lifeStep(grid, rng, o, N, tick, env, cs) {
+  if (o.young) { if (o.sea && letsGo(o, tick, 0.8)) { o.young = false; o.sea = false; } return; }
+  if (o.nid != null && !N) o.nid = null;
+  if (o.mate && (o.mate.gone || o.mate.mate !== o)) o.mate = null;
+  const C = colony(grid, cs); if (!C || seaAt(grid, o.x, o.y) || gap(o, C) > 6 || !adultAt(o, tick, 1.4)) return;
+  const all = flock(grid), y = (tick % YEAR) / YEAR;
+  if (o.sex === 'M') { if (o.nid == null && nesting(o, tick) && o.s === 'stand') { const p = lot(grid, rng, o, C, nests(cs), tick); if (p) { newNest(cs, o, p[0], p[1]); if (o.mate) o.mate.nid = o.nid; } } return; }
+  if (o.mate) {
+    if (o.nid == null && o.mate.nid != null) o.nid = o.mate.nid;
+    if (o.lostEggs && o.lostEggs !== env.year && nesting(o, tick)) {     // el año pasado les fue mal: ¿sigue con él?
+      const m = o.mate; o.lostEggs = undefined; if (taste(o, m) < 0.42 + mindOfC(o).curious * 0.2 - mindOfC(o).social * 0.1) { o.mate = null; m.mate = null; o.nid = null; tell(grid, 'pinguinoSepara'); }
+      return;
+    }
+    if (!N || N.eggs || N.st < 3 || gap(o, N) > 1.3 || o.s !== 'stand' || kidsOf(grid, N).length || !ready(o, tick, env.year, all.length / (penguinRoom(grid) + 4), { years: 1.4, to: 0.45 })) return;
+    o.bredYear = env.year; Object.assign(N, { eggs: 1, at: tick, w: [0], more: 1, cool: 0 }); o.go = null; sit(o, N); tell(grid, 'pinguinoPone'); env.news?.('Una pingüina puso un huevo: con el padre lo van a empollar por turnos'); return;
+  }
+  if (!nesting(o, tick) && y > 0.5) return;                              // sola: mira a los que llaman
+  let best = null, bs = 0.72 - (y > 0.5 ? 0 : y) * 0.8;
+  for (const m of all) if (m.sex === 'M' && !m.mate && m.want === 'Court' && !kin(o, m)) { const n = nestOf(cs, m); if (!n || gap(m, n) > 1.4) continue; const q = taste(o, m) * 0.75 + Math.min(1, n.st / STONES) * 0.25; if (q > bs) { bs = q; best = m; } }
+  if (best) { pair(o, best, tick); best.gift = o.gift = tick + 70; const n = nestOf(cs, best); walk(o, n.x - 0.42, n.y + 0.05, 'home'); tell(grid, 'pinguinaElige'); }
+}
+// Una vez por día: los nidos que ya no son de nadie, y si falta uno de los dos, llega un grupo.
 export function penguinDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'penguin' && !c.gone), L = nests(cs), C = colony(grid, cs); let news = null;
-  for (const c of all) if (c.young && c.sea && tick - (c.born ?? 0) > 0.8 * YEAR) { c.young = false; c.sea = false; }
   const grown = all.filter(c => !c.young);
-  for (const c of all) if (c.nid != null && !nestOf(cs, c)) c.nid = null;
-  for (const c of grown) if (c.mate && (c.mate.gone || c.mate.mate !== c)) c.mate = null;
-  if (C) for (const f of grown) {                                        // se arman las parejas, y cada una su nido
-    if (f.sex !== 'F') continue;
-    if (!f.mate) { const m = grown.filter(q => q.sex === 'M' && !q.mate).sort((a, b) => gap(a, f) - gap(b, f))[0]; if (m) { f.mate = m; m.mate = f; bond(f, m, tick); f.nid = m.nid ?? f.nid; m.nid = f.nid; } }
-    if (f.mate && f.nid == null) {
-      const p = spotIn(grid, rng, C, 3.4, (x, y) => !L.some(n => Math.hypot(n.x - x, n.y - y) < 1) && dangerAt(f, x, y, tick) < 1);
-      if (p) { cs.penguinId = (cs.penguinId ?? 0) + 1; L.push({ id: cs.penguinId, x: p[0], y: p[1], st: 1, eggs: 0, at: 0, cool: 0 }); f.nid = f.mate.nid = cs.penguinId; }
-    }
-  }
-  if (env.phase === 0 && env.sd >= PD[2] && env.sd <= PD[4]) for (const f of grown) {
-    const N = nestOf(cs, f); if (f.sex !== 'F' || !f.mate || !N || N.eggs || N.st < 3 || f.bredYear === env.year || (f.vf ?? 0) < 0.4 || breedBlockC(f) || gap(f, N) > 6 || seaAt(grid, f.x, f.y)) continue;
-    if (all.length >= penguinRoom(grid) + 4) break;
-    f.bredYear = env.year; N.eggs = 2; N.at = tick; f.go = null; sit(f, N); news ??= 'Los pingüinos pusieron huevos: los padres los empollan por turnos';
-  }
   cs.penguinNests = L.filter(n => free(grid, n.x, n.y) && all.some(c => c.nid === n.id));
   const { land } = coldShore(grid), F = grown.some(c => c.sex === 'F'), M = grown.some(c => c.sex === 'M');
   if (C && land.length >= ENOUGH && (!F || !M) && tick - (cs.penguinIn ?? -1e9) > 5 * DAY) { cs.penguinIn = tick; putIn(grid, rng, list, tick, 6, C); news ??= 'Llegó un grupo de pingüinos a la costa helada'; }
@@ -232,13 +248,16 @@ export function penguinNestTick(grid, rng, list, tick, cs) {
   for (const N of cs.penguinNests ?? []) {
     if (!(N.eggs > 0)) continue;
     const by = list.filter(c => c.k === 'penguin' && !c.gone && c.nid === N.id && !c.young);
-    if (!by.some(c => c.s === 'sit')) N.cool = (N.cool ?? 0) + 20;
-    if (N.cool > CHILL) { N.eggs = 0; N.cool = 0; continue; }
-    if (tick - N.at < HATCH) continue;
-    const f = by.find(c => c.sex === 'F') ?? by[0]; if (!f) { N.eggs = 0; continue; }
-    const m = by.find(c => c !== f) ?? f, snap = c => ({ e: c.e, mi: c.mi, gen: c.gen ?? 0 });
-    for (let k = 0; k < N.eggs; k++) if (rng() < 0.85) list.push(hatch(newPenguin(rng() < 0.5 ? 'M' : 'F', N.x + (k ? 0.22 : -0.22), N.y + 0.12, rng, { young: true, born: tick, nid: N.id, s: 'nest', vf: 0.75, sz: 0.4, par: [snap(f), snap(m)] }), tick, k));
-    N.eggs = 0; news ??= 'Nacieron pichones de pingüino en la colonia';
+    N.w ??= Array(N.eggs).fill(tick - N.at); const f = by.find(c => c.sex === 'F') ?? by[0], lost = () => { N.eggs = 0; N.cool = 0; N.w = null; N.more = 0; if (f) f.lostEggs = f.bredYear; tell(grid, 'pinguinoHuevoFrio'); };
+    if (!f) { N.eggs = 0; N.w = null; continue; }
+    if (by.some(c => c.s === 'sit')) { N.w = N.w.map(v => v + 20); N.cool = Math.max(0, (N.cool ?? 0) - 20); } else N.cool = (N.cool ?? 0) + 20;
+    if (N.cool > CHILL) { lost(); continue; }
+    if (N.more > 0 && tick - N.at > 0.3 * DAY) { N.more = 0; if ((f.vf ?? 0) > 0.35 && gap(f, N) < 1.2) N.w.push(0); }   // el segundo, unos días después
+    N.eggs = N.w.length; if (N.w[0] < HATCH) continue;
+    const m = by.find(c => c !== f) ?? f, k = N.kid = (N.kid ?? 0) + 1;
+    N.w.shift(); if (rng() < 0.85) { list.push(hatch(newPenguin(rng() < 0.5 ? 'M' : 'F', N.x + (k % 2 ? 0.22 : -0.22), N.y + 0.12, rng, { young: true, born: tick, nid: N.id, s: 'nest', vf: 0.75, sz: 0.4, par: [snap(f), snap(m)] }), tick, k % 2)); tell(grid, 'pinguinoNace'); }
+    N.eggs = N.w.length; if (N.eggs) continue;
+    N.w = null; news ??= 'Nacieron pichones de pingüino en la colonia';
   }
   return news;
 }
@@ -251,6 +270,8 @@ function putIn(grid, rng, list, tick, n, C, sea = true) {
 export function initPenguins(grid, rng, list, tick, cs) {
   const C = colony(grid, cs); if (!C || coldShore(grid).land.length < ENOUGH) return;
   putIn(grid, rng, list, tick, startFew(grid, Math.min(14, 2 * Math.round(penguinRoom(grid) * 0.35)), 8), C, false);
+  const now = list.filter(c => c.k === 'penguin' && !c.gone), free = now.filter(c => c.sex === 'M');   // la colonia ya existía: los que vienen de otros años, con su pareja
+  for (const f of now) if (f.sex === 'F' && free.length) { pair(f, free.sort((a, b) => taste(f, b) - taste(f, a)).shift(), tick); const p = lot(grid, rng, f, C, nests(cs), tick); if (p) { newNest(cs, f, p[0], p[1]); f.mate.nid = f.nid; } }
   penguinDay(grid, rng, list, tick, { phase: 2, sd: 0 }, cs);
 }
 export function releasePenguin(grid, x, y, rng, tick) {

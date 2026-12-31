@@ -1,16 +1,16 @@
-import { custom, guardK } from './customs.js?v=800';
-import { dread, lost } from './renown.js?v=800';
+import { custom, guardK } from './customs.js?v=801';
+import { dread, lost } from './renown.js?v=801';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=800';
-import { spotted } from './watch.js?v=800';
+import { invaders, inTown } from './invaders.js?v=801';
+import { spotted } from './watch.js?v=801';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=800';
+import { RACE_ARMS } from '../data/race-arms.js?v=801';
 
 // Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
