@@ -15,20 +15,20 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { scareK } from '../ai/lived.js?v=788';
+import { scareK } from '../ai/lived.js?v=789';
 import { hooks } from './mad.js';
-import { bornWith, brave, ofMi } from './mettle.js?v=788';
+import { bornWith, brave, ofMi } from './mettle.js?v=789';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { closeCall, earlyC } from '../ai/craft-small.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=788';
+import { YEAR } from '../core/calendar.js?v=789';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=788';
+import { radBorn } from './mutants.js?v=789';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -80,7 +80,7 @@ export const dozing = c => c.wooing ? false : LIE[c.k] ? c.wk === false && !c.la
 // Las que duermen de a ratos, o con medio cerebro mientras nadan o vuelan: les cuenta estar quietas o andar tranquilas (vitals.js, MODES). null: eso mismo.
 const LIGHT = new Set(['shark', 'orca', 'whale']);
 // Dormita sin moverse de donde tiene que estar: echada sobre los huevos, o la cría encima de la madre.
-const DOZE = { duck: 'brood', penguin: 'sit', octopus: 'brood', seaotter: 'belly', monkey: 'ride' };
+const DOZE = { duck: 'brood', penguin: 'sit', octopus: 'brood', seaotter: 'belly', monkey: 'ride', anteater: 'ride' };
 const sunkFrog = c => c.k === 'frog' && (c.s === 'under' || c.s === 'hib');   // escondida en el fondo: despierta, pero casi no se entera de lo de arriba
 export const inBed = c => c.wooing ? false : LIGHT.has(c.k) ? null : c.lab?.[3] ? false : LIE[c.k] ? LIE[c.k](c) : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || onSand(c) || DOZE[c.k] === c.s : null;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor

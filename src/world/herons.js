@@ -13,9 +13,9 @@ import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep, cruise } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
-import { YEAR } from '../core/calendar.js?v=788';
+import { YEAR } from '../core/calendar.js?v=789';
 import { fed } from './vitals.js';
-import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=788';
+import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=789';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked, mindOfC } from './critter-mind.js';
 import { dangerAt } from '../ai/mind.js';
@@ -147,7 +147,7 @@ function act(grid, rng, o, tick, env, up) {
       goTree(grid, o, o.home, 'brood', true); return;
     case 'Lay':
       if (up && o.on === o.home && mateOf(o)) {
-        o.eggs = { n: 2 + (rng() < 0.4 ? 1 : 0), at: tick, dad: o.mate.e, cold: 0 }; o.bredYear = o.mate.bredYear = env.year; o.sit = true; o.sitAt = tick;
+        o.eggs = { n: 2 + (rng() < 0.4 ? 1 : 0), at: tick, dad: o.mate.e, cold: 0 }; o.bredYear = o.mate.bredYear = env.year; o.sit = true; o.sitAt = tick; o.x = (perchOf(grid, o.home)[0] + perchOf(grid, o.home, true)[0]) / 2;
         return 'Una pareja de garzas hizo su nido arriba de un árbol, al lado de la laguna';
       }
       goTree(grid, o, o.home); return;
