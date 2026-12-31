@@ -1,4 +1,4 @@
-// ¿Qué tapa la vista, y qué hace el cazador que pierde a la presa? node herramientas/vista.mjs REPO SEMILLA [CARPETA para las capturas] (QUIEN=jaguar para uno solo)
+// ¿Qué tapa la vista, y qué hace el cazador que pierde a la presa? node herramientas/vista.mjs REPO SEMILLA [CARPETA para las capturas] (QUIEN=jaguar para uno solo; HORA=1800 para verlo de día, en pasos)
 // En un claro vacío pone un cazador y una presa con algo en el medio: primero dice quién ve a quién, después suelta a un lobo, un león y un jaguar con
 // hambre detrás de un ciervo que se mete tras una hilera de árboles y piedras, y anota cada vez que cambia lo que hacen y a cuánto creen que está de donde está.
 import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module';
@@ -18,14 +18,14 @@ console.log(JSON.stringify(await pag.evaluate(async () => {
     w.get(A, 'Position').face = 1; w.get(A, 'Mover').hd = 0; for (const [n, f] of [['nada', () => {}], ['mata', i => { g.bush[i] = 1; }], ['piedra', i => { g.ore[i] = 1; }], ['1 árbol', i => { g.tree[i] = 1; }], ['2 árboles', i => { g.tree[i] = 1; g.tree[i + 1] = 1; }]]) { clear(); f(cy * g.w + cx); r[n] = perceives(w, A, B, 5) ; } clear();
     w.destroy(A); w.destroy(B); out[`${q} mira ${o}`] = r; } return out; }), null, 0).replace(/},/g, '},\n'));
 for (const id of (process.env.QUIEN ?? 'wolf,lion,jaguar').split(',')) {
-  await pag.evaluate(async id => { const { cx, cy, put, clear, w, g, mod, rng } = SC, tick = __sb.clock.tick; clear();
+  await pag.evaluate(async ([id, hora]) => { const { cx, cy, put, clear, w, g, mod, rng } = SC, tick = __sb.clock.tick; clear();
     for (const e of [...w.query('Species', 'Position')]) { const p = w.get(e, 'Position'); if (Math.hypot(p.x - cx, p.y - cy) < 30) w.destroy(e); }
     for (let b = -5; b <= 5; b++) { const i = (cy + b) * g.w + cx; if (b % 3 === 0) g.ore[i] = 1; else g.tree[i] = g.tree[i + 1] = 1; } g.treeVersion++;
     const D = put('deer', -2, 0), p = w.get(D, 'Position'); SC.D = D; w.get(D, 'Needs').hunger = 1;
     if (id === 'jaguar') { const { newJaguar } = await mod('world/jaguars.js'); const c = newJaguar(rng, cx - 9, cy + 0.6, { sex: 'M', vf: 0.3, ve: 1, hx: cx, hy: cy }); g.critters.push(c); c.prey = { e: D, kind: 'deer' }; c.s = 'stalk'; c.t = 900; SC.H = c; SC.now = () => ({ t: c.prey?.e ?? c.prey?.c, s: c.s, S: c.prey?.S, x: c.x, y: c.y, l: c.s }); }
     else { const H = put(id, -8, 0); w.get(H, 'Needs').hunger = 0.12; w.get(H, 'Brain').nextThink = 0; SC.now = () => { const j = w.get(H, 'Brain').job, q = w.get(H, 'Position'); return { t: j?.target, s: j?.type, S: j?.S, x: q.x, y: q.y, l: j?.label }; }; }
-    __sb.clock.tick = Math.floor(tick / 3600) * 3600 + 3600 + 3100; SC.log = []; SC.last = ''; SC.t0 = __sb.clock.tick; }, id);
-  const foto = async n => { if (!FOTOS) return; await pag.evaluate(() => { const S = __sb; S.cam.x = SC.cx + 1; S.cam.y = SC.cy; S.cam.zoom = 4; }); await pag.waitForTimeout(400); await pag.screenshot({ path: path.join(FOTOS, `vista-${id}-${n}.png`) }); };
+    __sb.clock.tick = Math.floor(tick / 3600) * 3600 + 3600 + hora; SC.log = []; SC.last = ''; SC.t0 = __sb.clock.tick; }, [id, +(process.env.HORA ?? 3100)]);
+  const foto = async n => { if (!FOTOS) return; await pag.evaluate(() => { const c = __sb.cam, s = document.querySelector('.stage'); c.z = 6; c.x = s.clientWidth / 2 - (SC.cx + 1) * 6 * c.z; c.y = s.clientHeight / 2 - SC.cy * 6 * c.z; }); await pag.waitForTimeout(400); await pag.screenshot({ path: path.join(FOTOS, `vista-${id}-${n}.png`) }); };
   await foto(0); let k = 1; const r = [];
   for (let n = 0; n < 45; n++) { const o = await pag.evaluate(() => { for (let i = 0; i < 10; i++) { __sb.simulate(2); const h = SC.now(), p = (h.t?.k ? h.t : SC.w.get(h.t ?? SC.D, 'Position')) ?? { x: h.x, y: h.y };
     const key = `${h.s}|${h.S?.on}|${h.l}`; if (key !== SC.last) { SC.last = key; return { t: __sb.clock.tick - SC.t0, qué: h.l, laVe: h.S?.on, dist: +Math.hypot(p.x - h.x, p.y - h.y).toFixed(1), error: h.S ? +Math.hypot(p.x - (h.S.on ? p.x : h.S.gx), p.y - (h.S.on ? p.y : h.S.gy)).toFixed(1) : null, presa: h.t == null ? undefined : h.t.k ?? SC.w.get(h.t, 'Species')?.id, muerta: (h.t != null && SC.w.has(h.t, 'Carcass')) || undefined }; } } return null; });
