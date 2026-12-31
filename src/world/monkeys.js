@@ -5,18 +5,19 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
 // los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
+import { whoK } from '../ai/who-scares.js?v=856';
 import { bedC } from '../ai/sleep.js';
-import { forceOf } from './mettle.js?v=855';
+import { forceOf } from './mettle.js?v=856';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=855';
+import { SNAKES } from '../data/snake-kinds.js?v=856';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear, fungiAt, eatFungi } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { weaned, canBreed, suitor, itches, joins, newGroup, adult } from '../ai/monkey-mind.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=855';
+import { YEAR } from '../core/calendar.js?v=856';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -493,7 +494,7 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest, seen) {
     }
     if (!hit) for (const j of list) {                                    // ¡un jaguar!
       if (j.k !== 'jaguar' || j.gone || j.young || j.s === 'rest' || j.s === 'eat') continue;
-      if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5) * fleeScale(c, tick) && notices(w, c, { x: j.x, y: j.y, noise: j.s === 'stalk' ? 0.8 : 2.5 }, Math.hypot(c.x - j.x, c.y - j.y), env.night))) { hit = j; break; }
+      if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5) * fleeScale(c, tick) * whoK(c, j, tick) && notices(w, c, { x: j.x, y: j.y, noise: j.s === 'stalk' ? 0.8 : 2.5 }, Math.hypot(c.x - j.x, c.y - j.y), env.night))) { hit = j; break; }
     }
     if (!hit) continue;
     T.alarm = tick + 300;

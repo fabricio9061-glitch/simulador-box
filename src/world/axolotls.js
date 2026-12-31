@@ -9,15 +9,16 @@
 // · Si le arrancan una pata, la punta de la cola o una branquia, le vuelve a crecer.
 // · Se cortejan con una danza: dan vueltas uno alrededor del otro. El macho deja en el fondo un conito, y ella lo levanta si quiere. Después pega los
 //   huevos de a uno en las plantas. Nadie los cuida: los peces se los comen. Las crías crecen solas, y nunca pierden las branquias.
+import { whoK } from '../ai/who-scares.js?v=856';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyStage } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=855';
+import { YEAR } from '../core/calendar.js?v=856';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
-import { grew, ownHours } from '../ai/own-hours.js?v=855';
+import { grew, ownHours } from '../ai/own-hours.js?v=856';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
@@ -235,7 +236,7 @@ function alarm(w, grid, rng, o, L, P, tick, env) {
   for (const k of ['heron', 'caiman']) for (const c of onesOf(grid, k)) if (c.k === k && !c.gone && !c.young && (c.z ?? 0) < 0.4 && Math.abs(c.x - o.x) < 2.6 && Math.abs(c.y - o.y) < 2.6 && !['bask', 'roost', 'nest'].includes(c.s)) see(c, gap(c, o), k);
   for (const c of ottersIn(w, grid, tick)) { const d = gap(c, o); if (d < 3) see(c, d * 0.8, 'otter', { x: c.x, y: c.y, k: 'otter', noise: 2 }); }
   if (!m) return false;
-  const near = bd < (m.prey === o || m.prey?.c === o ? 1.3 : 0.7) * fleeScale(o, tick), safe = leafy(grid, o.x, o.y);
+  const near = bd < (m.prey === o || m.prey?.c === o ? 1.3 : 0.7) * fleeScale(o, tick) * whoK(o, m, tick), safe = leafy(grid, o.x, o.y);
   if (near && !(safe && o.cam && bd > 0.35)) { scared(o, m.x, m.y, tick, name, 0.4); bolt(grid, rng, o, L, m); return true; }
   if (o.s === 'dance' || o.s === 'lay') return false;
   if (o.cam) { o.menace = tick + 200; o.t = Math.max(o.t, 60); return true; }

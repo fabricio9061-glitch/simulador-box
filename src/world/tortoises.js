@@ -15,21 +15,21 @@ import { owes, liking } from '../ai/kith.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=855';
+import { tipOver } from './turtle-hand.js?v=856';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
 import { plantOf, fungiAt, eatFungi } from './harvest.js';
 import { plantFood } from '../ai/forage.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=855';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=856';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=855';
+import { YEAR } from '../core/calendar.js?v=856';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=855';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=856';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { open, wooed, picky, keenMale, laysNow, tortGrown } from '../ai/tortoise-mind.js';
@@ -329,7 +329,7 @@ export function tortoiseReact(w, grid, rng, list, tick, env, closest) {
   for (const c of list) {
     if (c.k !== 'tortoise' || c.gone || c.s === 'hib' || c.s === 'carried' || c.s === 'fall') continue;
     const soft = 1 - armor(c), r = 2.4 * fleeScale(c, tick);
-    const t = closest(c.x, c.y, r, o => (o.kind === 'person' || o.kind === 'hunter') && !o.asleep && !(c.used === o.id && tick < c.usedU));
+    const t = closest(c.x, c.y, r, o => (o.kind === 'person' || o.kind === 'hunter') && !o.asleep && !(c.used === o.id && tick < c.usedU), c);
     if (t && t.o.kind === 'hunter' && t.d < 1.1 && tick > (c.bitAt ?? 0)) {
       const id = t.o.id, n = w.get(t.o.e, 'Needs'), hungry = (n?.hunger ?? 1) < 0.75;
       if (hungry && (id === 'fox' || id === 'snake' || id === 'cobra') && soft > 0.45 && !(isSnake(id) && (c.sz ?? 1) > 0.3)) {   // una chiquita: el caparazón todavía es blando

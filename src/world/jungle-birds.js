@@ -6,14 +6,15 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
+import { whoK } from '../ai/who-scares.js?v=856';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=855';
+import { SNAKES } from '../data/snake-kinds.js?v=856';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=855';
+import { YEAR } from '../core/calendar.js?v=856';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -330,7 +331,7 @@ export function jungleBirdReact(w, grid, rng, list, tick, env, seen) {
     if (!isJungleBird(o) || o.gone || o.nest || o.sit || o.s === 'fly' || o.s === 'flee' || o.s === 'bring') continue;
     const low = o.z < 0.3; let hit = null;
     const t = seen(o, low ? 3.5 : 1.8, q => !q.asleep && (q.kind === 'hunter' ? HUNTERS.has(q.id) : low && q.kind === 'person')); if (t) hit = t.o;
-    for (const j of cats) if (!hit && Math.hypot(j.x - o.x, j.y - o.y) < (low ? 4 : 2) * fleeScale(o, tick)) hit = j;
+    for (const j of cats) if (!hit && Math.hypot(j.x - o.x, j.y - o.y) < (low ? 4 : 2) * fleeScale(o, tick) * whoK(o, j, tick)) hit = j;
     if (!hit) continue;
     const id = hit.id ?? hit.k ?? null;
     scared(o, hit.x, hit.y, tick, hit.kind === 'person' ? null : id, 0.4);
