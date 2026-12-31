@@ -8,9 +8,9 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=850';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=851';
 import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=850';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=851';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -115,7 +115,7 @@ function consume(w, grid, i, tick, s, news) {
     if (grid.flower[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; }
   }
   if (grid.tree[i] && grid.lava?.[i] > 0.02) { grid.tree[i] = 0; grid.treeVersion++; grid.cleared[i] = 1; grid.planted[i] = 0; grid.burnt[i] = 60; return; }   // ardió metido en la lava: no queda nada
-  if (grid.tree[i]) { const conifer = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, 12); (grid.snag ??= new Uint8Array(grid.w * grid.h))[i] = conifer ? 1 : 2; grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
+  if (grid.tree[i]) { const conifer = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, 14); (grid.snag ??= new Uint8Array(grid.w * grid.h))[i] = conifer ? 1 : 2; grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
   if (grid.bush?.[i] && grid.lava?.[i] > 0.02) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); grid.cleared[i] = 1; return; }
   if (grid.bush?.[i]) { grid.berries[i] = 0; grid.burnt[i] = 60; return; }            // el arbusto se quema hasta las ramas
   grid.burnt[i] = 50;

@@ -11,7 +11,7 @@ import { hash } from '../core/rng.js';
 
 const LOW = new Set([B.savanna, B.meadow, B.forest, B.hills]);
 export const DAMP = 0.3;                              // cuánto se propaga el fuego, contra 1 en los demás biomas
-export const REGROWTH = 6;                            // días que tarda en volver un árbol talado (en el resto, 8)
+export const REGROWTH = 8.5;                          // en lo húmedo el tocón se pudre en día y medio (en el resto, en tres: REGROW_DAYS, trees.js)
 
 // Elige la región: la más húmeda de las tierras bajas, lejos del desierto y del volcán.
 export function placeJungle(map, sea) {

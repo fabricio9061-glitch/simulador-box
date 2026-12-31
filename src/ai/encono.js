@@ -9,19 +9,19 @@
 // · Herido, y sin nadie a la vista, da la vuelta y espera agachado entre los árboles al que lo persiga.
 // · Come lo que mata. Le queda el círculo de los duelos: cuando extraña mucho vuelve, se golpea el pecho y espera a que alguien entre.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=850';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=851';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=850';
+import { rise } from '../world/powers.js?v=851';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, flatten, breakWall, WALLS } from './coloso.js?v=850';
-import { foeHitting } from './struck.js?v=850';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=850';
+import { scare, thud, flatten, breakWall, WALLS } from './coloso.js?v=851';
+import { foeHitting } from './struck.js?v=851';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=851';
 import { mindOf } from './mind.js';
-import { inWater } from './mutant-swim.js?v=850';
-import { FOLK, around, at, dist, face, feeding, harm, kindOf, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=850';
+import { inWater } from './mutant-swim.js?v=851';
+import { FOLK, around, at, dist, face, feeding, harm, kindOf, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=851';
 
 export const isEncono = (w, e) => w.get(e, 'Species')?.id === 'encono';
 const PAW = 15, RUSH = [3.2, 13], HOLD = 17, LURK = 260, CHEST = 150, GRAV = 0.032;   // cuánto escarba antes de salir; de cuánto a cuánto embiste; cuánto lo tiene en el aire; cuánto espera escondido; cuánto se golpea el pecho
@@ -88,7 +88,7 @@ export const ENCONO_JOBS = {
       if (tick % 3 === 0) { burst(p.x, p.y + 0.25, 'dust', rng); thud(grid, p.x, p.y, 1); }
       if (!grid.inside(X, Y) || grid.lakeWet?.[i]) return 'DONE';
       if (!grid.passable(X, Y, false)) {
-        if (grid.tree[i]) { cutTree(grid, i, tick, 9); burst(X + 0.5, Y, 'wood', rng); burst(X + 0.5, Y - 1, 'leaf', rng); floatText(X + 0.5, Y - 1.8, '¡Crac!', '#f0d8a0'); thud(grid, X, Y, 2.4); count(grid, 'enconoArbol'); if (F < 0.4) job.crash = true; }   // al árbol lo voltea; si no está muy furioso, el golpe lo frena
+        if (grid.tree[i]) { cutTree(grid, i, tick); burst(X + 0.5, Y, 'wood', rng); burst(X + 0.5, Y - 1, 'leaf', rng); floatText(X + 0.5, Y - 1.8, '¡Crac!', '#f0d8a0'); thud(grid, X, Y, 2.4); count(grid, 'enconoArbol'); if (F < 0.4) job.crash = true; }   // al árbol lo voltea; si no está muy furioso, el golpe lo frena
         else if (WALLS.has(grid.built[i])) { breakWall(grid, i, tick); burst(X + 0.5, Y, 'wood', rng); burst(X + 0.5, Y, 'dust', rng); thud(grid, X, Y, 2); }
         else job.crash = true;
         if (job.crash) { thud(grid, p.x, p.y, 3); burst(x, y, 'dust', rng); floatText(p.x, p.y - 3.8, '¡Tonk!', '#f0d8a0'); job.daze = tick + Math.round(46 * (1 - 0.6 * F)); count(grid, 'enconoChoca'); return 'RUNNING'; }

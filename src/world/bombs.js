@@ -10,11 +10,11 @@
 // La nave nodriza y los platillos que se caen también chocan acá ('madre' y 'plato', ship-harm.js), y dejan sus restos.
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=850';
+import { blastIce, breakIsle } from './ice-break.js?v=851';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
 import { isRace } from './race-remains.js';
-import { leaveRuin, stub } from './ruins.js?v=850';
+import { leaveRuin, stub } from './ruins.js?v=851';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -29,10 +29,10 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=850';
-import { irradiate, giveDose } from './radiation.js?v=850';
-import { leaveWreck } from './ship-harm.js?v=850';
-import { wreckOctoDens } from './octopus.js?v=850';
+import { fling } from './powers.js?v=851';
+import { irradiate, giveDose } from './radiation.js?v=851';
+import { leaveWreck } from './ship-harm.js?v=851';
+import { wreckOctoDens } from './octopus.js?v=851';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -146,7 +146,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
     if (inside) { scour(grid, i); continue; }
     if (k < 0.12 && !big) continue;
     if (grid.tree[i] && rng() < 0.25 + k * 1.1) {
-      const pine = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, big ? 14 : 10);
+      const pine = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, big ? 16 : 12);
       (grid.snag ??= new Uint8Array(W * grid.h))[i] = pine ? 1 : 2; if (grid.burnt) grid.burnt[i] = 60;
       burst(tx + 0.5, ty, 'leaf'); burst(tx + 0.5, ty, 'wood');
     }

@@ -8,25 +8,25 @@
 //   sin tocarlas. Cada cosa le cuesta, y si le pegan fuerte se distrae y se le cae todo.
 // · Le quedan las estrellas: cuando extraña mucho vuelve a la antena, hace girar piedras como su cielo y llama. Nadie contesta.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=850';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=851';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=850';
+import { hourOf } from '../core/calendar.js?v=851';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=850';
+import { rise } from '../world/powers.js?v=851';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=850';
+import { topple } from '../world/bombs.js?v=851';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=850';
+import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=851';
 import { canPush } from './elephants.js';
-import { foeHitting } from './struck.js?v=850';
-import { spend } from './mutant-itch.js?v=850';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=850';
+import { foeHitting } from './struck.js?v=851';
+import { spend } from './mutant-itch.js?v=851';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=851';
 import { mindOf } from './mind.js';
 import { tileOf } from './senses.js';
-import { inWater } from './mutant-swim.js?v=850';
-import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=850';
+import { inWater } from './mutant-swim.js?v=851';
+import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=851';
 
 export const isAmasijo = (w, e) => w.get(e, 'Species')?.id === 'amasijo';
 const REACH = [2.3, 9], RAISE = 16, HOLD = 34, GRAV = 0.032, HIGH = 2.1, TEAR = 60, FROM = 5.4, STARS = 260;   // de cuánto a cuánto levanta; cuánto tarda en subirlo y cuándo lo suelta; a qué altura; cuánto tarda en desarmar una casa y desde dónde; cuánto mira las estrellas
@@ -138,7 +138,7 @@ export const AMASIJO_JOBS = {
             if (t % 5 === k) burst(q.x + (rng() - 0.5) * 0.7, q.y - A.z - 0.3, 'mind', rng); return true;
           }); if (!job.held.length) return 'DONE';
         } else job.things.forEach((f, k) => {
-          if (t === 6 + k * 2) { if (f.k === 'tree') { if (!grid.tree[f.i]) f.gone = true; else { cutTree(grid, f.i, tick, 9); burst(f.x, f.y - 1, 'leaf', rng); burst(f.x, f.y, 'soil', rng); floatText(f.x, f.y - 1.6, '¡Crac!', '#f0d8a0'); count(grid, 'amasijoArbol'); } } else { burst(f.x, f.y, 'soil', rng); burst(f.x, f.y, 'dust', rng); } thud(grid, f.x, f.y, 1.2); }
+          if (t === 6 + k * 2) { if (f.k === 'tree') { if (!grid.tree[f.i]) f.gone = true; else { cutTree(grid, f.i, tick); burst(f.x, f.y - 1, 'leaf', rng); burst(f.x, f.y, 'soil', rng); floatText(f.x, f.y - 1.6, '¡Crac!', '#f0d8a0'); count(grid, 'amasijoArbol'); } } else { burst(f.x, f.y, 'soil', rng); burst(f.x, f.y, 'dust', rng); } thud(grid, f.x, f.y, 1.2); }
           if (t < 6 + k * 2 || f.gone) return; const v = Math.min(1, (t - 6 - k * 2) / 12), s = tick * 0.12 + k * 2.1, X = p.x + Math.cos(s) * 1.7, Y = p.y + Math.sin(s) * 0.7; f.X = f.x + (X - f.x) * v; f.Y = f.y + (Y - f.y) * v; f.z = v * (3 * Z + Math.sin(s * 1.7) * 0.2); hang(grid, tick, e, k, f.k, f.X, f.Y, f.z, k); if (t % 6 === k) burst(f.X, f.Y - f.z, 'mind', rng);
         });
         if (near(w, job.foe) || job.how === 'take') { const q = at(w, job.foe); if (q) face(w, e, q.x); }

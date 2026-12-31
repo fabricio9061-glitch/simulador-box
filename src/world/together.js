@@ -9,10 +9,10 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
-import { peaceWith } from './whisper.js?v=850';
-import { hourOf } from '../core/calendar.js?v=850';
+import { peaceWith } from './whisper.js?v=851';
+import { hourOf } from '../core/calendar.js?v=851';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=850';
+import { SNAKES } from '../data/snake-kinds.js?v=851';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
@@ -24,8 +24,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=850';
-import { temperOf } from './society.js?v=850';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=851';
+import { temperOf } from './society.js?v=851';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -261,7 +261,7 @@ export function reconcile(ctx, e, o) {
   bond(w, e, o, 0.3); tally(grid, 'hacenLasPaces'); log(village, tick, `${nameOf(w, e)} y ${nameOf(w, o)} hicieron las paces`);
 }
 
-const DAYWORK = ['Build', 'Upgrade', 'Uproot', 'Craft', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Dry', 'Farm', 'PlantOrchard', 'Haul'];
+const DAYWORK = ['Build', 'Upgrade', 'Uproot', 'Woodland', 'Craft', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Dry', 'Farm', 'PlantOrchard', 'Haul'];
 // ---- las ganas ---- (desde ai/human-mind.js, con las urgencias ya descartadas)
 export function togetherScores(ctx, e, o, job) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), H = humOf(b);

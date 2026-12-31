@@ -6,7 +6,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=850';
+import { roomToBuild } from './build-room.js?v=851';
 const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
@@ -16,7 +16,7 @@ import { coldFor } from './frost.js';
 import { isleAt } from './ice-isle.js';
 
 // Trabajos que ensucian más.
-const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'Mend', 'LendHand', 'HuntGame', 'Flense', 'WhaleHunt', 'Extinguish', 'Tame']);
+const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Woodland', 'Build', 'Upgrade', 'Mend', 'LendHand', 'HuntGame', 'Flense', 'WhaleHunt', 'Extinguish', 'Tame']);
 // Lo que no cansa la cabeza: descansar, divertirse, comer, cuidarse.
 const RESTFUL = new Set(['Leisure', 'Rest', 'EatStored', 'DrinkWater', 'Bathe', 'WarmUp', 'SickBed', 'Mourn', 'Wander', 'Council', 'MakeUp']);
 const K = 20 / TICKS_PER_DAY;
