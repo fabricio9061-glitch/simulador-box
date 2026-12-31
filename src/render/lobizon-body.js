@@ -2,9 +2,9 @@
 // siendo un lobo: su mismo pelaje, el hocico claro, las orejas paradas y la cola. Lo que le hizo el Mutágeno: los brazos largos con manos de garras negras, la crin que le sale erizada
 // de la nuca a la cintura, y los ojos y las venas encendidos. Las patas de atrás apoyan solo los dedos y tienen el talón arriba, como las de cualquier lobo. Para correr baja las manos y
 // va en cuatro patas. Medidas en puntos del dibujo; una persona mide 21.
-import { R, px, tri } from './rig-kit.js?v=760';
-import { flesh, limb, voval } from './flesh.js?v=760';
-import { mix, shade, rot } from './body.js?v=760';
+import { R, px, tri } from './rig-kit.js?v=761';
+import { flesh, limb, voval } from './flesh.js?v=761';
+import { mix, shade, rot } from './body.js?v=761';
 
 const FUR = { n: 0.32, e: 0.8, s: 2.6 }, SHAG = { n: 0.4, e: 1.1, s: 2.4 };
 const TAIL = { rest: [2.9, 2.6, 2.3, 2.1, 2], run: [2.85, 2.85, 2.9, 3, 3.1], low: [2.3, 1.9, 1.7, 1.6, 1.6], up: [2.7, 2.6, 2.6, 2.7, 2.8], lie: [2.9, 3, 3.1, 3.2, 3.3], curl: [2.4, 1.6, 0.8, 0.3, 0.1] };

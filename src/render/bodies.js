@@ -2,12 +2,12 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { eyeInk } from './hurt-now.js?v=760';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=760';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=760';
-import { babyScaled } from './young.js?v=760';
-import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=760';
-import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=760';
+import { eyeInk } from './hurt-now.js?v=761';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=761';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=761';
+import { babyScaled } from './young.js?v=761';
+import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=761';
+import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=761';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -158,7 +158,7 @@ export function jaguarBody(c, s, t, o) {
     else mode = 'land';
     step /= 1.08;                                                        // (el jaguar se dibuja a 1,08: así las garras no resbalan)
   } else if (up && st === 'eat') mode = 'branch';
-  else if (st === 'rest' || st === 'hide') mode = up ? now(s, 'nap', t, 10, 30, 14) >= 0 ? 'nap' : 'branch' : now(s, 'doze', t, 6, 16, 8) >= 0 ? 'sleep' : 'lie';
+  else if (st === 'rest' || st === 'hide') mode = c.wk === false && st === 'rest' ? up ? 'nap' : 'sleep' : up ? 'branch' : 'lie';   // wk: despierto o dormido de verdad (world/critter-mind.js)
   else if (st === 'eat') mode = 'eat';
   else if (st === 'rake' && !moving) mode = 'rear';
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';
