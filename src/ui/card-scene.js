@@ -1,8 +1,8 @@
 // La escena de arriba de la ficha: la criatura (o la cosa) entera sobre el paisaje donde está. Un punto del paisaje son 3 de pantalla, igual
 // que en el menú; el cuerpo va a 3, y a 2 o a 1 si es de los enormes o no entra entre el globo y los botones, siempre entero para que no se deforme.
 // El lienzo es más ancho que la ficha: el cuerpo va en el medio, y la hoja de estilos (.cscene) lo corre a la derecha si adelante hay un globo.
-import { readPixels } from '../render/read-pixels.js?v=824';
-import { LOOK, WHERE, boxOf } from './menu-scenes.js?v=824';
+import { readPixels } from '../render/read-pixels.js?v=825';
+import { LOOK, WHERE, boxOf } from './menu-scenes.js?v=825';
 
 const W = 240, H = 70, F = H - 18, FEET = H - 9, K = 3, FLY = 146;   // FLY: a qué altura va el medio del que flota, para que no lo tapen los botones
 const LOOKS = { ...LOOK,
@@ -68,15 +68,15 @@ function bodyOf(src, then) {
   if (typeof src !== 'string') { bodies.set(k, cut(src)); return bodies.get(k); }
   bodies.set(k, null); const img = new Image(); img.onload = () => { bodies.set(k, cut(img)); then(); }; img.src = src; return null;
 }
-// Dónde va el cuerpo y a qué tamaño (3, 2 o 1, el más grande que entre), en puntos del lienzo. Los botones de seguir y cerrar van arriba a la derecha y el
-// globo a la izquierda: el que llega a la altura de los botones se corre lo justo para que no lo tapen, y si no hay lugar va más chico (30 dic).
+// Dónde va el cuerpo y a qué tamaño (3, 2 o 1, el más grande que entre), en puntos del lienzo. Los botones de seguir y cerrar van arriba a la derecha, los estados en columna debajo, y el
+// globo a la izquierda: el cuerpo se corre lo justo para que no lo tapen, y si no hay lugar va más chico (30 dic).
 const GAP = 4, UNDER = 14;                                               // UNDER: cuánto de la cola puede quedar detrás del globo
 function placeOf(el, c, b, float, tight) {
   const box = el.querySelector('.cscene'), bt = el.querySelector('.cbt'), bub = el.querySelector('.bub'), wide = box?.clientWidth || 342, low = box && parseFloat(getComputedStyle(box).minHeight) || 142;   // con un globo largo la escena crece para arriba: se cuenta con la más baja, así el cuerpo no salta cuando cambia lo que dice
-  const edge = wide - (c.isConnected ? c.offsetLeft : (wide - W * K) / 2), stop = edge - 6 - (bt?.offsetWidth || 32) - GAP, foot = H * K - 6 - low + 6 + (bt?.offsetHeight || 68), from = edge - wide + (tight && bub ? bub.offsetLeft + bub.offsetWidth - UNDER : 6);
-  const at = k => { const w = Math.round(b.w * k), h = Math.round(b.h * k), y = float ? Math.min(FEET * K - 4 - h, Math.round(FLY - h / 2)) : FEET * K - h; let x = Math.round(W * K / 2 - w / 2); if (y < foot && x + w > stop) x = stop - w; return { k, w, h, x, y }; };
+  const edge = wide - (c.isConnected ? c.offsetLeft : (wide - W * K) / 2), stop = edge - 6 - (bt?.offsetWidth || 32) - GAP, side = edge - 6 - 26 - GAP, foot = H * K - 6 - low + 6 + (bt?.offsetHeight || 32), from = edge - wide + (tight && bub ? bub.offsetLeft + bub.offsetWidth - UNDER : 6);
+  const at = k => { const w = Math.round(b.w * k), h = Math.round(b.h * k), y = float ? Math.min(FEET * K - 4 - h, Math.round(FLY - h / 2)) : FEET * K - h; let x = Math.round(W * K / 2 - w / 2); const lim = y < foot ? stop : side; if (x + w > lim) x = lim - w; return { k, w, h, x, y }; };
   const max = tight ? 178 : 300, all = [3, 2, 1].filter(n => b.w * n <= max && b.h * n <= 106).map(at);
-  return all.find(p => p.y >= foot || p.x >= from) ?? all.at(-1) ?? at(Math.min(max / b.w, 106 / b.h));
+  return all.find(p => p.x >= from) ?? all.at(-1) ?? at(Math.min(max / b.w, 106 / b.h));
 }
 // Pone la escena en su lugar de la ficha. Mientras no cambie nada se queda el mismo lienzo, así no parpadea cuando cambian los números.
 export function showScene(el, { body, look, float, dead, tight }) {
