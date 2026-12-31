@@ -1,6 +1,6 @@
 // La vida de las aves de presa fuera de la caza (por ahora el águila): la pareja, las ramas, los huevos y los hijos. Lo que quiere sale de ai/raptor-mind.js; la caza está en critters.js (eagleStep).
 import { hatch } from './hatching.js';
-import { YEAR } from '../core/calendar.js?v=791';
+import { YEAR } from '../core/calendar.js?v=792';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { perchOf, owlTree } from './critters.js';
 import { raptor } from './critter-life.js';
@@ -88,5 +88,6 @@ export function stickHome(o) {                                             // la
 export function sitDown(grid, o) {
   if (o.sit || !clutchOf(o)) return; const pal = mateOf(o);
   if (pal?.sit) { pal.sit = undefined; [pal.x, pal.y, pal.z] = perchOf(grid, pal.home, pal.sex === 'F'); pal.t = 1; tell(grid, o, 'Relevo'); }
+  if (pal && pal.s === 'nest') pal.t = 1;                                  // que se corra al borde
   const a = perchOf(grid, o.home), b = perchOf(grid, o.home, true); o.sit = true; o.x = (a[0] + b[0]) / 2; o.y = a[1]; o.z = a[2];
 }
