@@ -1142,6 +1142,8 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 
 **Medir desde el juego** (`ui/meter.js`, v490): `frame()` de `main.js` le avisa en cada cuadro cuánto tardaron el mundo y el dibujo; `begin()` devuelve la función que deja vista, velocidad y calidad como estaban. Mientras mide (`meter.busy`) no se guarda solo, no baja la calidad sola y un suceso grande no frena el mundo. El resumen va siempre en español. «Placa» es lo que falta para que la placa de video termine después del código: se sabe leyendo un píxel, que frena, así que no se usa jugando. El lienzo 2D se copia a otro antes de leerlo: si se lee directo, el navegador lo pasa al procesador y queda lento.
 
+`node herramientas/pantallas.mjs carpeta` fotografía todas las pantallas en PC y celular, y `node herramientas/fichas-civ.mjs carpeta` las fichas de Civilizaciones con pueblos de varias razas. En esas fichas lo que se tocó (cuadro, hoja) se olvida con `forgetTip()` al abrir otra, no en cada repintado.
+
 En la consola del navegador, `__sb` da acceso a todo: `world`, `grid`, `village`, `clock`, `cam`, `map`, `stats`, `simulate(ticks)`, `summon(x, y)` (un aldeano), `select(entidad, cosa)` y `paint(x, y, radio, tipo)`. `grid.eth` cuenta cuántas veces pasó cada conducta: sirve para encontrar las que nunca se disparan.
 
 `?jugar` en la dirección entra directo a un mundo, sin el menú.
