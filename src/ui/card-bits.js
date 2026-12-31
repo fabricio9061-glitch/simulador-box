@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=847';
-import { lifeIcon } from './icons-life.js?v=847';
-import { iconHD } from './icons-hd.js?v=847';
+import { cardIcon } from './icons-card.js?v=848';
+import { lifeIcon } from './icons-life.js?v=848';
+import { iconHD } from './icons-hd.js?v=848';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -64,7 +64,7 @@ export function planSteps(text) {
 }
 
 // ---- comida y cosas guardadas ----
-const FOOD = { pasto: 'grass', sol: 'flower', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone', bosta: 'leaf' };
+const FOOD = { pasto: 'grass', sol: 'flower', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', hongos: 'shroom', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone', bosta: 'leaf' };
 const SHORT = { sol: 'Luz del sol', frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', huevas: 'Huevos de peces', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', carroña: 'Carroña', bosta: 'Bosta' };
 const THINGS = { berries: ['berry'], bread: ['bread'], wheat: ['wheat'], meat: ['meat'], fish: ['fish'], dmeat: ['meat', '#8c4a36'], dfish: ['fish', '#c88a48'], milk: ['milk'], egg: ['egg'], honey: ['honey'], fat: ['sack', '#e8d8a0'], mead: ['milk', '#e8a83a'], beer: ['milk', '#d8b04a'], oil: ['milk', '#d8c23c'],
   wood: ['log'], stone: ['rock'], iron: ['rock', '#c08a6a'], coal: ['rock', '#4c4c5a'], gold: ['rock', '#f0c040'], coin: ['coin'], obsidian: ['rock', '#6a4c9a'], clay: ['rock', '#8a5a40'], rawpot: ['pot', '#8a6048'], pot: ['pot', '#b86848'], rawbrick: ['brick', '#8a6048'], brick: ['brick', '#a85440'], hide: ['sack'], bones: ['bone'], feather: ['tuft', '#a8c8dc'], wool: ['tuft'], cotton: ['tuft'], seeds: ['seed'], sunseed: ['seed'],
@@ -85,7 +85,7 @@ export function foodMenu(eats, t, pics, name = foodName, has = () => true, note 
 }
 
 // Lo que recuerda (ai/mind.js memorySummary y ai/inner.js mapText): qué dibujo le toca a cada recuerdo.
-const REMEMBERS = [[/^agua peligrosa|peligros|susto|cazan|vio peligro/, 'danger'], [/agua|toma/, 'water'], [/olor/, 'nose'], [/madriguera|cueva|nido|casa/, 'home'], [/pasto/, 'grass'], [/presa|carne|caz/, 'meat'], [/miel/, 'honey'], [/pez|pesca/, 'fish']];
+const REMEMBERS = [[/hongo/, 'shroom'], [/^agua peligrosa|peligros|susto|cazan|vio peligro/, 'danger'], [/agua|toma/, 'water'], [/olor/, 'nose'], [/madriguera|cueva|nido|casa/, 'home'], [/pasto/, 'grass'], [/presa|carne|caz/, 'meat'], [/miel/, 'honey'], [/pez|pesca/, 'fish']];
 export const recallIcon = t => REMEMBERS.find(([re]) => re.test(t))?.[1] ?? 'berry';
 export const recalls = list => list.map(t => row(recallIcon(t), cap(t))).join('');
 // Una lista corta para el resumen: los primeros y cuántos más hay.

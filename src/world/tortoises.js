@@ -15,19 +15,21 @@ import { owes, liking } from '../ai/kith.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=847';
+import { tipOver } from './turtle-hand.js?v=848';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=847';
+import { plantOf, fungiAt, eatFungi } from './harvest.js';
+import { plantFood } from '../ai/forage.js';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=848';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=847';
+import { YEAR } from '../core/calendar.js?v=848';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=847';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=848';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { open, wooed, picky, keenMale, laysNow, tortGrown } from '../ai/tortoise-mind.js';
@@ -130,9 +132,9 @@ export function tortoiseStep(grid, rng, o, tick, env) {
       o.s = 'walk'; o.t = 0; break;
     }
     case 'eat': {                                                        // las bayas de las ramas bajas (se gastan)
-      if (o.t % 30 === 0) { const f = grid.bush[o.bush] ? grid.berries : grid.fallen; if ((f?.[o.bush] ?? 0) >= 0.3) { f[o.bush] -= 0.3; fed(o, 0.07); o.vw = Math.min(1, (o.vw ?? 1) + 0.03); o.gz = 1; } else o.t = 1; }
+      if (o.t % 30 === 0) { if (offer(grid, o.bush) >= 0.3) { if (fungiAt(grid, o.bush)) eatFungi(grid, o.bush, 0.3); else (grid.bush[o.bush] ? grid.berries : grid.fallen)[o.bush] -= 0.3; fed(o, 0.07); o.vw = Math.min(1, (o.vw ?? 1) + 0.03); o.gz = 1; } else o.t = 1; }
       if (--o.t > 0 && (o.vf ?? 0) < 0.98) return;
-      if (o.gz) { ate(o, 'bayas', true, 0.4); o.gz = 0; }
+      if (o.gz) { ate(o, o.ate, true, 0.4); o.gz = 0; }
       o.s = 'walk'; o.t = 0; break;
     }
     case 'dig': lay(grid, rng, o, tick, env); return;
@@ -150,9 +152,11 @@ export function tortoiseStep(grid, rng, o, tick, env) {
   if (o.t > 0) { o.t--; return; }
   think(grid, rng, o, tick, env);
 }
+// Lo que hay para ella en esa casilla: bayas de la mata, hongos o fruta caída.
+const offer = (grid, j) => (grid.bush[j] ? grid.berries?.[j] : fungiAt(grid, j) || grid.fallen?.[j]) ?? 0;
 function arrive(grid, rng, o, n, tick, env) {
   if (n === 'graze') { o.s = 'graze'; o.t = 260 + Math.floor(rng() * 300); o.gz = 1; return true; }
-  if (n === 'eat') { if (((grid.bush[o.bush] ? grid.berries : grid.fallen)?.[o.bush] ?? 0) < 0.3) return false; o.s = 'eat'; o.t = 300; o.face = o.bush % grid.w + 0.5 >= o.x ? 1 : -1; return true; }
+  if (n === 'eat') { if (offer(grid, o.bush) < 0.3) return false; o.s = 'eat'; o.ate = plantFood(grid.bush[o.bush] ? null : plantOf(grid, o.bush)?.item ?? 'fruta'); o.t = 300; o.face = o.bush % grid.w + 0.5 >= o.x ? 1 : -1; return true; }
   if (n === 'rest') { o.s = 'rest'; o.t = 300 + Math.floor(rng() * 400); return true; }
   if (n === 'dig') { o.s = 'dig'; o.t = 420; return true; }
   return false;
@@ -176,9 +180,9 @@ function think(grid, rng, o, tick, env) {
   }
   if (isCold(o)) { const p = offSnow(grid, o.x, o.y); if (p && goTo(grid, o, p[0], p[1])) { o.t = 0; return; } }   // a dos pasos del pasto: sale de la nieve
   if (isCold(o) && !env.wet && hour > 6.6 && hour < 17) { o.s = 'bask'; o.t = coldAt(grid, o.x, o.y) ? 120 : 400; tally(grid, 'tortugaBuscaSol'); return; }   // (en la nieve, un rato corto: lo primero es irse)
-  let bush = -1, bd = 7;                                                // un arbusto con bayas, o fruta caída, a la vista
+  let bush = -1, bd = 7;                                                // un arbusto con bayas, fruta caída u hongos, a la vista
   for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
-    const j = tile(grid, o.x + dx, o.y + dy); if (j < 0 || ((grid.bush[j] ? grid.berries : grid.fallen)?.[j] ?? 0) < 1) continue;
+    const j = tile(grid, o.x + dx, o.y + dy); if (j < 0 || offer(grid, j) < 1) continue;
     const d = Math.hypot(dx, dy); if (d < bd) { bd = d; bush = j; }
   }
   let mate = null, md = 12;
@@ -428,6 +432,7 @@ export function releaseTortoise(grid, list, x, y, rng, tick, swam = '') {
 }
 
 // ---- en palabras (la ficha) ----
+const EATING = { hongos: 'comiendo hongos', frutos: 'comiendo fruta caída' };
 const DOING = {
   bask: 'tomando sol con las patas estiradas, para entrar en calor', graze: 'comiendo pasto a mordiscos', eat: 'comiendo bayas de las ramas bajas', rest: 'descansando',
   sleep: 'durmiendo, con la cabeza guardada', bed: 'buscando una mata donde pasar la noche', shell: '¡metida en el caparazón! Espera que se vaya el peligro',
@@ -436,10 +441,10 @@ const DOING = {
   help: 'empujando a una que está patas para arriba', carried: '¡en las garras de un águila!', fall: '¡cayendo!', walk: 'caminando despacio', sip: 'tomando agua',
 };
 export function tortoiseInfo(grid, c) {
-  const baby = (c.sz ?? 1) < 0.45, to = c.s === 'walk' ? { graze: 'caminando hacia un pasto mejor', eat: 'caminando hacia un arbusto con bayas', rest: 'buscando la sombra', dig: 'buscando tierra pelada al sol para enterrar sus huevos' }[c.next] : null;
+  const baby = (c.sz ?? 1) < 0.45, to = c.s === 'walk' ? { graze: 'caminando hacia un pasto mejor', eat: 'caminando hacia algo rico que vio', rest: 'buscando la sombra', dig: 'buscando tierra pelada al sol para enterrar sus huevos' }[c.next] : null;
   const shade2 = c.s === 'rest' && grid.hot ? 'a la sombra, esperando que baje el sol' : null;
   const warm = c.s === 'hib' ? '' : freezing(c) ? ' · se está helando: si no sale de la nieve, se muere' : isCold(c) ? ' · está fría: camina más lento' : '';
-  return `<strong>${baby ? 'Tortuguita de tierra' : c.young ? 'Tortuga de tierra joven' : 'Tortuga de tierra'}</strong>${to ?? shade2 ?? DOING[c.s] ?? 'caminando despacio'}${warm} · Come pasto y bayas y vive muchísimos años. ${baby ? 'Nadie la cuida: nació sola y su caparazón todavía es blando, así que la buscan zorros, serpientes y águilas' : 'Adentro del caparazón, el zorro y el lobo no pueden hacerle nada; el jaguar lo quiebra con los dientes y el águila levanta a las medianas y las suelta sobre las piedras'}`;
+  return `<strong>${baby ? 'Tortuguita de tierra' : c.young ? 'Tortuga de tierra joven' : 'Tortuga de tierra'}</strong>${to ?? shade2 ?? (c.s === 'eat' ? EATING[c.ate] : null) ?? DOING[c.s] ?? 'caminando despacio'}${warm} · Come pasto, bayas y hongos y vive muchísimos años. ${baby ? 'Nadie la cuida: nació sola y su caparazón todavía es blando, así que la buscan zorros, serpientes y águilas' : 'Adentro del caparazón, el zorro y el lobo no pueden hacerle nada; el jaguar lo quiebra con los dientes y el águila levanta a las medianas y las suelta sobre las piedras'}`;
 }
 export function tortoiseText(c) {
   const out = [], n = (k, one, many) => (k === 1 ? one : `${k} ${many}`), a = c.sex === 'M' ? 'otro macho' : 'otra';

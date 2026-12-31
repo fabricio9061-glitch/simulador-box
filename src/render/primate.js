@@ -9,11 +9,11 @@
 //   por vez, según lo que sube;
 // · de rama en rama vuela estirado, las manos adelante para agarrarse y la cola atrás;
 // · duerme hecho un bollo con la cabeza en las rodillas; toma agua agachado.
-import { gripBy, gripOn } from '../world/clinch.js?v=847';
-import { eyeInk } from './hurt-now.js?v=847';
-import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=847';
-import { lookOf } from './bodies.js?v=847';
-import { hugs, bake, now, blink, frac } from './rig-kit.js?v=847';
+import { gripBy, gripOn } from '../world/clinch.js?v=848';
+import { eyeInk } from './hurt-now.js?v=848';
+import { newBody, stepBody, paintBody, bodyKey, px, R, voval, line } from './body.js?v=848';
+import { lookOf } from './bodies.js?v=848';
+import { hugs, bake, now, blink, frac } from './rig-kit.js?v=848';
 import { GOOD_COLOR } from '../data/harvest.js';
 
 const M_COL = { base: '#7a5234', back: '#5c3c2a', belly: '#b08a5e', far: '#4a3226', near: '#7a5234', limb2: '#6a4630', tail: '#6a4630', paw: '#c49a72', farPaw: '#7a5a44',
@@ -60,6 +60,7 @@ function held(k, x, y) {
   if (k === 'banana') { px(x - 1, y - 1, '#7a5a24'); R(x - 1, y, 2, 1, '#f2d24c'); R(x, y + 1, 3, 1, '#f2d24c'); px(x, y, '#fbeb94'); px(x + 2, y, '#c49a2c'); return; }
   if (k === 'leaf') { px(x, y + 1, '#2f6b3a'); R(x, y, 2, 1, '#5a9f45'); px(x + 1, y - 1, '#86c058'); return; }
   if (k === 'berries') { px(x, y, '#c0405e'); px(x + 1, y + 1, '#8a2440'); px(x + 1, y, '#e0708a'); return; }
+  if (k === 'shroom') { R(x, y + 1, 1, 2, '#f2e6cc'); R(x - 1, y, 3, 1, '#b87848'); px(x, y - 1, '#dca468'); return; }
   R(x, y, 2, 2, GOOD_COLOR[k] ?? '#d04a3a'); px(x, y, '#ffe0b8'); px(x + 1, y - 1, '#3a8048');
 }
 export function monkeyBody(c, s, t) {

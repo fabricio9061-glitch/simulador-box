@@ -71,7 +71,7 @@ export const PLANTS = [null,
   { id: 'barrel', herb: 6, name: 'Biznaga', art: 'la', item: 'biznaga', max: 3, grow: 0.22, fall: 0.04, start: 1, wild: [], land: [B.desert], verb: 'Juntando frutos de biznaga', drops: true,
     when: 'Sus frutos amarillos aguantan meses en la planta', about: 'Cactus redondo como un barril, con costillas y espinas ganchudas. Florece en una corona, arriba.', use: 'Los frutos son chicos y ácidos, pero están cuando no hay otra cosa.' },
   { id: 'shroom', herb: 7, name: 'Hongos', art: 'los', item: 'shroom', max: 5, grow: 0.5, fall: 0.15, start: 1, wild: [], land: [B.forest, B.cherry, B.jungle], verb: 'Juntando setas', drops: true, wet: true,
-    when: 'Con la lluvia brotan casi de golpe, y cuando está seco asoman pocos', about: 'Lo que se ve es solo el fruto. El hongo vive bajo la tierra, comiéndose la madera y las hojas caídas del bosque, y así las vuelve suelo.', use: 'Las setas se comen. A los ciervos, los jabalíes, los osos y los ratones también les gustan, y al andar desparraman las esporas.' },
+    when: 'Con la lluvia brotan casi de golpe, y cuando está seco asoman pocos', about: 'Lo que se ve es solo el fruto. El hongo vive bajo la tierra, comiéndose la madera y las hojas caídas del bosque, y así las vuelve suelo.', use: '' },
   { id: 'baobab', tree: 17, name: 'Baobab', art: 'el', item: 'baobab', max: 10, grow: 0.35, fall: 0.06, start: 4, verb: 'Bajando frutos de baobab',
     when: 'Sus frutos cuelgan de un cabo largo hasta que el viento los tira', about: 'Vive cientos de años y guarda agua en el tronco. Abre sus flores blancas de noche.', use: 'Adentro de la cáscara dura hay una pulpa seca y ácida, que llena y no se echa a perder. Los elefantes lo sacuden para que caigan los frutos.' },
 ];

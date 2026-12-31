@@ -6,17 +6,17 @@
 // por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
 // los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
 import { bedC } from '../ai/sleep.js';
-import { forceOf } from './mettle.js?v=847';
+import { forceOf } from './mettle.js?v=848';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=847';
+import { SNAKES } from '../data/snake-kinds.js?v=848';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
-import { plantOf, eatFallen, fallenNear } from './harvest.js';
+import { plantOf, eatFallen, fallenNear, fungiAt, eatFungi } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { weaned, canBreed, suitor, itches, joins, newGroup, adult } from '../ai/monkey-mind.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=847';
+import { YEAR } from '../core/calendar.js?v=848';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -401,9 +401,9 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     const i = Math.floor(o.y) * grid.w + Math.floor(o.x);
     if (tick % 20 === 0) {
       o.fr = null;
-      const f = (o.vf ?? 1) <= FULL ? [i, i - grid.w].find(j => (grid.fallen?.[j] ?? 0) >= BITE && softFruit(plantOf(grid, j))) : null;   // la fruta que se cayó al pie
+      const f = (o.vf ?? 1) <= FULL ? [i, i - grid.w].find(j => ((grid.fallen?.[j] ?? 0) >= BITE || fungiAt(grid, j) >= BITE) && softFruit(plantOf(grid, j))) : null;   // la fruta que se cayó al pie
       if ((grid.berries[i] ?? 0) >= 0.3) { grid.berries[i] -= 0.3; fed(o, 0.07); o.fr = 'berries'; }
-      else if (f != null) { eatFallen(grid, f, BITE); fed(o, 0.03); o.fr = plantOf(grid, f).item; const n = (grid.monkeyAte ??= {}); n.piso = Math.round(((n.piso ?? 0) + BITE) * 10) / 10; if (o.t < 25) o.t = 25; }
+      else if (f != null) { (fungiAt(grid, f) ? eatFungi : eatFallen)(grid, f, BITE); fed(o, 0.03); o.fr = plantOf(grid, f).item; const n = (grid.monkeyAte ??= {}); n.piso = Math.round(((n.piso ?? 0) + BITE) * 10) / 10; if (o.t < 25) o.t = 25; }
       for (const b of grid.bugs ?? []) if (!b.gone && (b.k === 'hopper' || b.k === 'cricket' || b.k === 'caterpillar' || b.k === 'spider') && Math.abs(b.x - o.x) < 1.2 && Math.abs(b.y - o.y) < 1.2 && rng() < 0.3) { o.face = b.x >= o.x ? 1 : -1; o.x = b.x - o.face * 0.18; o.y = b.y; die(b, 'mono'); fed(o, 0.06); break; }
     }
     if (wantsDrink(o, env) && (o.dkNo ?? 0) < tick) return;               // bajó a tomar agua: no se vuelve a subir antes de salir hacia la orilla
@@ -437,10 +437,11 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   // lado: cuanto más hambre, más lejos se arriesga (en el suelo lo espera el jaguar).
   const lack = 1 - (o.vf ?? 1), seen = hungry ? fruitTree(grid, o, Math.min(18, 4 + lack * 25), tick) : -1, fruit = seen >= 0 || lack < 0.2 ? seen : fruitRecall(grid, o, tick);
   if (bush < 0 && hungry) { const f = fallenNear(grid, o.x, o.y, starving ? 8 : 5); if (f >= 0 && softFruit(plantOf(grid, f))) bush = f; }   // o fruta caída al pie de un árbol
+  const fungi = hungry ? fungiNear(grid, o.x, o.y, starving ? 8 : 6) : -1; if (fungi >= 0) bush = fungi;   // hongos a la vista: el curioso baja aunque arriba haya fruta, como los macacos
   const far = Math.hypot(o.x - T.x, o.y - T.y);
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 ? ['Forage'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
-    food: fruit >= 0 ? 1 : EAT_TREE, alone: Math.min(1, far / 6), scale: { Eat: 0.3 + (fruit >= 0 ? 1.5 + mindOfC(o).curious * 0.4 : EAT_TREE) + (starving ? 0.3 : 0), Groom: 1.7 + mindOfC(o).social },
+    food: fruit >= 0 ? 1 : EAT_TREE, alone: Math.min(1, far / 6), scale: { Eat: 0.3 + (fruit >= 0 ? 1.5 + mindOfC(o).curious * 0.4 : EAT_TREE) + (starving ? 0.3 : 0), Groom: 1.7 + mindOfC(o).social, ...(fungi >= 0 ? { Forage: 1.5 + mindOfC(o).curious * 0.9 } : {}) },
   });
   if (want === 'Eat' && fruit >= 0 && fruit !== treeHere(grid, o)) {     // va hasta el frutal, de rama en rama o caminando
     if (goTree(grid, o, fruit)) { o.frGo = fruit; return; }
@@ -461,6 +462,11 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
   if (t < 0) t = treeNear(grid, rng, T.x, T.y, 3);
   if (t < 0) { t = treeFar(grid, rng, o.x, o.y); if (t >= 0) { T.x = t % grid.w + 0.5; T.y = ((t / grid.w) | 0) + 0.5; T.hx = T.x; T.hy = T.y; } }   // se quemó o talaron su bosque: la tropa se muda
   if (t < 0 || !goTree(grid, o, t)) o.t = 60;
+}
+// Los hongos que asoman cerca, o -1.
+function fungiNear(grid, x, y, r) {
+  let best = -1, bd = r; for (const i of grid.plantList ?? []) { const d = Math.hypot(i % grid.w + 0.5 - x, ((i / grid.w) | 0) + 0.5 - y); if (d < bd && fungiAt(grid, i) >= 1) { bd = d; best = i; } }
+  return best;
 }
 export function bushNear(grid, x, y, r) {
   const cx = Math.floor(x), cy = Math.floor(y);
@@ -597,5 +603,5 @@ export function monkeyDoing(c) {
 export function monkeyInfo(grid, c) {
   const T = troopOf(grid.critterState ?? {}, c.troop), n = onesOf(grid, 'monkey').filter(m => m.k === 'monkey' && !m.gone && m.troop === c.troop).length;
   const name = c.young ? 'Monito' : c.sex === 'F' ? 'Mona' : 'Mono';
-  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${monkeyDoing(c)} · Viven en tropa en el bosque: comen bananas, manzanas, cerezas, naranjas, brotes y bayas, y en el suelo grillos, saltamontes y orugas. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
+  return `<strong>${name}</strong>${T ? `Tropa ${T.name} · ${n} monos` : 'En el bosque'} · ${monkeyDoing(c)} · Viven en tropa en el bosque: comen bananas, manzanas, cerezas, naranjas, brotes, bayas y hongos, y en el suelo grillos, saltamontes y orugas. Si ven un zorro, un lobo, una serpiente o un oso, gritan y suben todos a los árboles. Las águilas cazan a los chicos. Cada mona tiene una cría por año, que lleva en el lomo`;
 }

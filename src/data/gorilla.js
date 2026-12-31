@@ -13,7 +13,7 @@ SPECIES.gorilla = {
   gestationDays: 6, restAfterBirth: 3, litter: [1, 1], twinChance: 0.01, condNeeded: 0.55, wean: 0.6,
   colors: ['#4a4446', '#453d3c', '#424149'], spot: '#a6a7ad',
 };
-FOODWEB.gorilla = { name: 'Gorila', level: 1, eats: ['hojas', 'pasto', 'bayas', 'frutos', 'termite'] };
+FOODWEB.gorilla = { name: 'Gorila', level: 1, eats: ['hojas', 'pasto', 'bayas', 'frutos', 'hongos', 'termite'] };
 CAUSE.gorila = 'gorilla';
 // Al grande no lo caza nadie. A la cría que quedó sola, el jaguar (en la selva de verdad, el leopardo).
 (ONLY_YOUNG.jaguar ??= {}).gorilla = 'cría'; FOODWEB.jaguar.eats.push('gorilla');

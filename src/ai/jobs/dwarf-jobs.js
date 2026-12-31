@@ -3,26 +3,26 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { owedBy } from '../own-way.js?v=847';
+import { owedBy } from '../own-way.js?v=848';
 import { hit } from '../stand.js';
 import { aliveX, at, byKey } from '../temper.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isDwarf } from '../../data/races.js?v=847';
+import { isDwarf } from '../../data/races.js?v=848';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=847';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=848';
 import { pace, practice } from '../../world/skills.js';
-import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=847';
-import { SAME } from './alien-jobs.js?v=847';
-import { folkOf, storeOf } from '../../world/alien-folk.js?v=847';
-import { noneLeft } from '../../world/quarry.js?v=847';
-import { heart, tryLore, townKnows, uncarved } from '../../world/race-lore.js?v=847';
-import { TOWN_LABEL } from '../../data/race-town.js?v=847';
-import { loreScores } from './lore-jobs.js?v=847';
-import { propsOf, jobAt, GROW, cellarsOf, COST, CROP, deepen, dwarfTown, forgeOf, hew, hewTime, layStone, leftIn, LOG_MAX, nextSmith, openGrudges, pieceDone, ripeCaps, songOf, steleOf, workOf } from '../../world/dwarf-folk.js?v=847';
+import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=848';
+import { SAME } from './alien-jobs.js?v=848';
+import { folkOf, storeOf } from '../../world/alien-folk.js?v=848';
+import { noneLeft } from '../../world/quarry.js?v=848';
+import { heart, tryLore, townKnows, uncarved } from '../../world/race-lore.js?v=848';
+import { TOWN_LABEL } from '../../data/race-town.js?v=848';
+import { loreScores } from './lore-jobs.js?v=848';
+import { propsOf, jobAt, GROW, cellarsOf, COST, CROP, deepen, dwarfTown, forgeOf, hew, hewTime, layStone, leftIn, LOG_MAX, nextSmith, openGrudges, pieceDone, ripeCaps, songOf, steleOf, workOf } from '../../world/dwarf-folk.js?v=848';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 5000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -45,7 +45,7 @@ export function dwarfScores(ctx, e, S) {
   const cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)); if (!store || !gate?.gate) return;
   const cellars = cellarsOf(w, v), forge = forgeOf(w, v), wood = countOf(store, 'wood');
   if (S.WarmUp > 0) S.WarmUp = 0;                                          // la piedra guarda el calor: se calienta durmiendo
-  if (food > 0 || cellars.length) { if (S.Forage > 0) S.Forage = food < people ? (hungry && !food ? S.Forage : 0.28) : 0; if (S.PickFruit > 0 && food >= people) S.PickFruit = 0; }
+  if (food > 0 || cellars.length) { if (S.Forage > 0) S.Forage = food < people ? (hungry && !food ? S.Forage : 0.28) : 0; if (S.PickFruit > 0 && food >= people && !w.get(e, 'Brain').pickFungi) S.PickFruit = 0; }
   if (forge != null && hour >= 19 && hour < 22 && can('Forgesong') && n.hunger > 0.15) S.Forgesong = 0.85;
   if (kid) return;
   const G = openGrudges(v).find(g => { if (!owedBy(w, e, g)) return false; const X = byKey(ctx.w, g.foe); if (!aliveX(w, X)) return false; const q = at(w, X); return (g.outs ?? 0) < 2 || Math.hypot(q.x - v.center[0], q.y - v.center[1]) < 14; });   // dos salidas sin suerte y lo dejan tallado: vuelven a salir solo si se arrima
