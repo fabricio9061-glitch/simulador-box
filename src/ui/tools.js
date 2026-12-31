@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=773';
-import { NATURE } from '../data/nature-kinds.js?v=773';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=773';
+import { RACES } from '../data/races.js?v=774';
+import { NATURE } from '../data/nature-kinds.js?v=774';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=774';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -162,7 +162,7 @@ export const TOOLS = [
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'terrain', bug: 'anthill' },
   { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'terrain', bug: 'mound' },
   { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'terrain', bug: 'hive' },
-  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'terrain', bug: 'flowers' },
+  { id: 'flowers', label: 'Flores variadas', color: '#e070b8', cat: 'terrain', bug: 'flowers' },
 ];
 // Grupos de la pestaña Vida: por qué clase de animal es, no por bioma. En «Todas» van uno al lado del otro con un separador, en el orden de esta
 // lista; adentro, en el orden de TOOLS. Las fichas se acomodan de a dos (arriba y abajo): los parecidos van seguidos.
@@ -179,7 +179,7 @@ export const ROLES = [
 ];
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
-  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores y plantas', 'plant', 'flowers '], ['Poner nidos y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
+  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas', 'plant'], ['Poner nidos y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
@@ -196,13 +196,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=773';
-import { iconURL } from './icons.js?v=773';
-import { townIcon } from './icons-town.js?v=773';
-import { landIcon } from './icons-land.js?v=773';
-import { iconHD } from './icons-hd.js?v=773';
-import { lifeIcon } from './icons-life.js?v=773';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=773';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=774';
+import { iconURL } from './icons.js?v=774';
+import { townIcon } from './icons-town.js?v=774';
+import { landIcon } from './icons-land.js?v=774';
+import { iconHD } from './icons-hd.js?v=774';
+import { lifeIcon } from './icons-life.js?v=774';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=774';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -275,7 +275,7 @@ const TIPS = {
   boar: 'Jabalíes: hozan en el bosque y comen bayas y fruta caída; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
-  flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
+  flowers: 'Flores silvestres mezcladas, las que van en cada tierra: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   spider: 'Arañas: cada una teje su tela entre dos plantas y no deja que otra se arrime; comen lo que queda pegado',
   dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',

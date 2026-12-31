@@ -29,7 +29,7 @@ const STONES = [
   ['obsidian', 'Obsidiana', 4, 'Vidrio negro de volcán, con mucho filo para herramientas', '#8f80c0', 'Obsidiana', 'Saca solo la obsidiana'],
 ];
 const cut = (id, what, label, tip, color) => ({ id: 'cut_' + id, label: 'Quitar ' + label, name: label, tip, color, nature: 'cut', what });
-// Lo que no es árbol ni piedra (world/nature-small.js). Hormiguero, Termitero, Panal y Flores se ponen con su propia herramienta (TOOLS, en ui/tools.js).
+// Lo que no es árbol ni piedra (world/nature-small.js). Hormiguero, Termitero, Panal y Flores variadas se ponen con su propia herramienta (TOOLS, en ui/tools.js).
 const SMALL = [
   ['flower', 'flores', 'Saca las flores que toques. Si quedan otras cerca, con los días pueden volver a nacer de sus semillas', '#e070b8'],
   ['herb', 'plantas chicas', 'Saca nopales, biznagas, aloe, algodón, manzanilla y menta. Se van con raíz', '#5f9a5a'],
@@ -51,6 +51,18 @@ const PLANT = [
   ['bush', 'Mata de bayas', 'Da bayas para la gente y para muchos animales. Va en el bosque, la pradera, el cerezal y la selva', '#c04a5a'],
   ['lily', 'Nenúfares', 'Flotan en los lagos y lagunas, cerca de la orilla. Las ranas se les paran encima', '#4a8a58'],
 ];
+// Cada flor por separado: el id es el de FLOWERS (world/insects.js), y crece en los biomas que dice ahí. «Flores variadas» (flowers, en ui/tools.js) las mezcla.
+const FLOWER = [
+  ['poppy', 'Amapola', 'Roja, de pétalos finos. Va en la pradera y la sabana', '#e0483c'],
+  ['daisy', 'Margarita', 'Blanca con el centro amarillo. Va en la pradera, las colinas, el bosque y el cerezal', '#f4f1e6'],
+  ['dandelion', 'Diente de león', 'Amarillo, y después un pompón de semillas que lleva el viento. Va en la pradera, la sabana y las colinas', '#f5cc34'],
+  ['lavender', 'Lavanda', 'Espigas violetas. Va en la sabana y las colinas', '#9a78d8'],
+  ['sunflower', 'Girasol', 'Alto y de cabeza grande: necesita lugar alrededor. Va en la pradera y la sabana', '#fbd84c'],
+  ['bluebell', 'Campanilla', 'Campanitas azules que cuelgan del tallo. Va en el bosque y el cerezal', '#6a78e0'],
+  ['heather', 'Brezo', 'Una mata baja cubierta de florcitas rosadas. Va en las colinas', '#c65aa8'],
+  ['marigold', 'Flor del desierto', 'Espera la lluvia para abrirse. Va en el desierto', '#f2a92e'],
+  ['heliconia', 'Heliconia', 'Roja y amarilla, de la selva. Va solo en la selva', '#d8323e'],
+];
 const HOME = [
   ['burrow', 'Madriguera', 'Una madriguera vacía, ya cavada. Se la queda el que la encuentre: conejos, suricatas, zorros, tejones o cerdos hormigueros. Si nadie la usa, con los días se derrumba', '#8a6a46'],
   ['den', 'Osera', 'Una osera vacía, ya cavada. Un oso que ande buscando dónde dormir se la puede quedar. Si nadie la usa, con los días se hunde', '#6a5a4a'],
@@ -60,6 +72,7 @@ export const NATURE = [
   ...STONES.map(([id, , k, , color, many, tip]) => cut(id, k, many[0].toLowerCase() + many.slice(1), tip, color)),
   ...SMALL.map(([id, label, tip, color]) => cut(id, id, label, tip, color)),
   ...PLANT.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'plant', put: id })),
+  ...FLOWER.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip: `${tip}. Da néctar a las abejas y las mariposas`, color, nature: 'flower', put: id })),
   ...HOME.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'home', put: id })),
   ...TREES.map(([id, label, put, tip, color, look]) => ({ id: 'put_' + id, label, tip: `${tip}. Aparece ya grande donde toques; arrastrando se plantan varios`, color, nature: 'tree', put, look })),
   ...STONES.map(([id, label, put, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'ore', put })),

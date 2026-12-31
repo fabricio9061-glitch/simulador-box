@@ -2,14 +2,14 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=773';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=774';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { nameOf } from '../../world/family.js';
-import { force } from '../../world/claims.js?v=773';
-import { blow, gap, humOf, swing } from '../../world/brawl.js?v=773';
-import { temperOf } from '../../world/society.js?v=773';
-import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=773';
+import { force } from '../../world/claims.js?v=774';
+import { blow, gap, humOf, swing } from '../../world/brawl.js?v=774';
+import { temperOf } from '../../world/society.js?v=774';
+import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=774';
 
 const at = (w, e) => w.get(e, 'Position');
 const face = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };
