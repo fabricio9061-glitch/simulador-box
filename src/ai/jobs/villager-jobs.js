@@ -49,6 +49,7 @@ import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
+import { newsHunt } from '../../world/tidings.js?v=841';
 import { patientFor, DISEASES } from '../../world/disease.js';
 import { goesApart, plagued } from '../../world/plague.js';
 import { clearSpot } from './plague-jobs.js';
@@ -609,6 +610,7 @@ export const VILLAGER_JOBS = {
               job.phase = 'butcher'; job.repathAt = 0; job.killed = true;
               trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; N.hunts = (N.hunts ?? 0) + 1; }
               const big = SPECIES[w.get(P, 'Species').id].meat >= 40;
+              if (big && ctx.village) newsHunt(w, ctx.root ?? ctx.village, e, w.get(P, 'Species').id, band, tick);
               if (big && ctx.village) (ctx.village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} cazó ${aName(w, P)}` });
             } else {
               floatText(px, py - 1, 'Herido', '#e8a070');

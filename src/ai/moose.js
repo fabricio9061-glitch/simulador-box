@@ -21,6 +21,7 @@ import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
+import { makeRoom } from './big-game.js?v=841';
 import { goTo, walking } from './meerkats.js';
 
 const TREE = 12, NEAR = 7, HEAR = 45;                                     // hasta dónde ve un árbol para comer; a cuánto ya decide si se planta; hasta dónde se oye la brama
@@ -58,6 +59,9 @@ function backOff(w, o, p, tick, rest) {
   const b = w.get(o, 'Brain'); if (!b) return;
   b.retreat = { x: p.x, y: p.y, until: tick + 220 }; b.packHunt = null; (b.cooldown ??= {}).Hunt = tick + rest; remember(b, 'danger', p.x, p.y, tick, 0.5, 'moose'); b.nextThink = tick;
 }
+// ¿Ese lo está cazando a él? ¿Y ya se va?
+const after = (w, o, e, tick) => { const b = w.get(o, 'Brain'); return !!b && (b.job?.type === 'Hunt' && b.job.target === e || b.packHunt?.t === e && tick < b.packHunt.until); };
+const going = (w, o, tick) => { const b = w.get(o, 'Brain'); return !!b && (tick < (b.retreat?.until ?? 0) || b.job?.type === 'Retreat' || b.job?.type === 'Flee' || b.job?.type === 'LeadAway'); };
 // Cuántos de esos cazadores lo están rodeando, sin contar a los que ya se van.
 function packOn(w, a, p, tick) {
   const id = w.get(a, 'Species').id; let n = 0;
@@ -69,7 +73,7 @@ export function mooseScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, adult = grown(w, e), p = w.get(e, 'Position');
   if (o.FleeFire > 0 || w.has(e, 'Livestock')) return;
   const t = o.Flee > 0 || job === 'StandGround' ? threatNear(w, e) : null, who = t && w.get(t.e, 'Species')?.id;
-  if (adult && t && who !== 'human' && (t.d < NEAR || job === 'StandGround') && stands(ctx, e, M)) { for (const k in o) o[k] = 0; o.StandGround = 4; return; }
+  if (adult && t && who !== 'human' && (t.d < NEAR || job === 'StandGround') && !(M.calm?.e === t.e && tick < M.calm.until && !after(w, t.e, e, tick)) && stands(ctx, e, M)) { for (const k in o) o[k] = 0; o.StandGround = 4; return; }
   if (o.Flee > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9) return;
   if (!adult && w.has(w.get(e, 'Family')?.mother, 'Health') && n.hunger > 0.5) return;   // la cría mama y copia a la madre
   // Ramitas antes que pasto.
@@ -161,18 +165,26 @@ export const MOOSE_JOBS = {
       if (!t) return ++job.far > 40 ? 'DONE' : 'RUNNING';
       job.far = 0; job.t++;
       const q = w.get(t.e, 'Position'), fb = w.get(t.e, 'Brain'), d = dist(p, q); p.face = q.x >= p.x ? 1 : -1; job.foe = t.e; job.close = d < 1.9;
-      if (job.close) { const L = armsLength(w, e, t.e); slide(ctx, e, q.x - p.face * L, q.y, 0.03); }   // se acomoda de frente para que la patada llegue
-      job.label = job.kick > 0 ? 'Patea con las patas de adelante' : '¡Se planta y no corre!';
-      if (d < 1.9 && !job.kick) {
+      const hunts = after(w, t.e, e, tick), gone = going(w, t.e, tick);
+      if (job.close && !gone) { const L = armsLength(w, e, t.e); slide(ctx, e, q.x - p.face * L, q.y, 0.03); }   // se acomoda de frente para que la patada llegue
+      job.label = job.kick > 0 ? 'Patea con las patas de adelante' : hunts ? '¡Se planta y no corre!' : 'Bufa y agacha las orejas: que nadie se arrime';
+      // Al que pasa sin cazarlo primero le avisa, y el otro decide si le hace lugar (ai/big-game.js). Al que se va no le pega.
+      if (!hunts && !gone && fb && d < 4.5 && job.told !== t.e) { job.told = t.e; job.toldAt = tick; floatText(p.x, p.y - 1.6, '¡Bruuf!', '#ffd98a'); makeRoom(ctx, t.e, e); }
+      if (d < 1.9 && !job.kick && !gone && (hunts || tick - (job.toldAt ?? tick) > 40)) {
         job.kick = 34; const r = fightBack(w, rng, tick, t.e, e, { cornered: true }); if (r) {
           job.hit++; count(grid, 'alcePatea'); burst(q.x, q.y, 'dust', rng);
           if (r.dead) return 'RUNNING';
           if (r.quit) { backOff(w, t.e, p, tick, 900); count(grid, 'loboDesiste'); return 'RUNNING'; }   // le dolió y no quiere más: se va, y los demás deciden por su cuenta
         }
       }
-      if (fb && (job.hit > 1 || job.t > (160 + 260 * mindOf(w, t.e).bold) * (packOn(w, t.e, p, tick) > 2 ? 1 : 0.35))) {   // se cansaron de esperar que corra; uno solo, o dos, enseguida: así no pueden con él
-        for (const o of w.query('Species', 'Brain', 'Health')) if (w.get(o, 'Species').id === w.get(t.e, 'Species').id && dist(w.get(o, 'Position'), p) < 9) backOff(w, o, p, tick, 500);
-        count(grid, 'alceLosCansa'); return 'DONE';
+      // Cada uno de los que lo cazan espera lo que le da su paciencia: el valiente y el que tiene hambre, más. Uno o dos solos, poco: así no pueden con él.
+      if (job.t % 10 === 0) {
+        const n = packOn(w, t.e, p, tick) > 2 ? 1 : 0.35; let on = 0;
+        for (const o of w.query('Species', 'Brain', 'Health')) {
+          if (!after(w, o, e, tick) || dist(w.get(o, 'Position'), p) > 9) continue;
+          if (job.t > (160 + 260 * mindOf(w, o).bold + 120 * (1 - (w.get(o, 'Needs')?.hunger ?? 1))) * n / (1 + 0.5 * job.hit)) { backOff(w, o, p, tick, 500); count(grid, 'alceLosCansa'); } else on++;
+        }
+        if (on) job.quiet = 0; else if ((job.quiet = (job.quiet ?? 0) + 10) > 120) { M.calm = { e: t.e, until: tick + 400 }; return 'DONE'; }   // nadie lo caza: sigue con lo suyo
       }
       return 'RUNNING';
     },

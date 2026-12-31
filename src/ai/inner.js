@@ -78,6 +78,7 @@ import { petThought } from './pets.js?v=841';
 import { iceExitThought } from '../world/ice-exit.js?v=841';
 import { fareThought } from './small-fare.js?v=841';
 import { otterThought } from './otters.js?v=841';
+import { bigThought } from './big-game.js?v=841';
 import { mooseThought } from './moose.js?v=841';
 import { lionThought } from './lions.js?v=841';
 import { colosoThought } from './coloso.js?v=841';
@@ -507,6 +508,7 @@ export function thoughtE(w, e, tick) {
   if (cur === 'Flee' && b.job.used === 'dodge') return '¡Para un lado! ¡Y para el otro! Así pasa de largo.';
   const wy = cur !== 'Hunt' && cur !== 'Flee' ? wayThought(b, tick) : cur === 'Hunt' && b.job.roundTo && b.job.round !== 'done' ? 'Por atrás no me ve. Doy la vuelta, despacio.' : ''; if (wy) return wy;   // cambió de maña (ai/craft.js)
   if (b.gaveUp && tick - b.gaveUp.at < 300 && cur !== 'Hunt') {        // el cazador que desistió porque lo vieron
+    if (b.gaveUp.big) return bigThought(b.gaveUp);
     const gk = aName(b.gaveUp.k), gl = gk.startsWith('una ') ? 'la' : 'lo';
     return `${up(gk)} me vio venir${b.gaveUp.tall ? ' y se paró en dos patas a mirarme' : ' y se me quedó mirando'}: así no ${gl} agarro. Busco otra presa.`;
   }
@@ -539,6 +541,7 @@ export function thoughtE(w, e, tick) {
     case 'EatBerries': { const j = b.job; return j?.high ? `Allá arriba hay ${fruitName(j.fruit)}: ${w.get(e, 'Species').id === 'elephant' ? 'las alcanzo con la trompa' : 'estiro el cuello y llego'}.` : j?.fruit ? `¡${up(fruitName(j.fruit))}! Me encantan.` : n.hunger < 0.4 ? `${hungerSay(n.hunger)}: en esa mata hay bayas.` : '¡Bayas maduras! Me las como.'; }
     case 'Root': return 'Huelo algo rico: hozo a ver qué hay.';
     case 'Hunt': {
+      if (b.job?.waits) return `Con ese no puedo ${g(fem, 'solo', 'sola')}. Espero a los míos.`;
       const cf = b.confused && tick - b.confused.at < 120 ? b.confused : null;
       if (cf) {
         const pl = PL_OF[cf.k] ?? 'los otros', f = pl.startsWith('las ');

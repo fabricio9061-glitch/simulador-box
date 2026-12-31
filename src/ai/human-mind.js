@@ -12,7 +12,7 @@ import { aimThought, tellAim } from '../world/aims.js?v=841';
 import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=841';
 import { FORMS, tellEcon } from '../world/economy.js?v=841';
 import { tellIdea, WAYS } from '../world/polity.js?v=841';
-import { newsThought, sayNews, tellNews } from '../world/tidings.js?v=841';
+import { itch, newsThought, sayNews, tellNews } from '../world/tidings.js?v=841';
 import { lifeThought } from '../world/life.js?v=841';
 import { ownWayThought } from './own-way.js?v=841';
 import { renownThought } from '../world/renown.js?v=841';
@@ -218,9 +218,12 @@ export function gossip(ctx, e, o) {
   };
   const M = mindOf(w, e), deep = rng() < 0.2 + 0.4 * M.curious + 0.35 * M.social; if (deep && ideas()) return;
   const danger = (b.mem?.danger ?? []).filter(d => tick - d.at < 3 * TPD && !(ob.mem?.danger ?? []).some(x => Math.hypot(x.x - d.x, x.y - d.y) < 5)).sort((a, c) => c.at - a.at)[0];
+  const news = () => { const nw = ctx.root && tellNews(w, ctx.root, e, o, tick); return nw ? say({ t: 'news', s: sayNews(nw, nw.t === (w.get(o, 'Home')?.village ?? 0)) }, '¿Te enteraste?') : null; };
+  // Avisa primero del peligro si es de recién; si ya pasó un rato y tiene algo más jugoso para contar, eso va antes. Con fieras cerca siempre había un aviso, y nunca se hablaba de otra cosa.
+  if (danger && itch(w, e, o, tick) > (0.45 + 0.6 * M.nervous) * Math.exp(-(tick - danger.at) / (0.5 * TPD)) && news()) return;
   if (danger) { remember(ob, 'danger', danger.x, danger.y, tick, 0.7 * trust, danger.k); return say({ t: 'danger', k: danger.k ?? null }, '¡Cuidado por allá!'); }
   const dry = lakeNews(ctx, e, o, trust); if (dry) return say({ t: 'lake', k: dry }, 'Quedan pocos peces...');
-  const nw = ctx.root && tellNews(w, ctx.root, e, o, tick); if (nw) return say({ t: 'news', s: sayNews(nw, nw.t === (w.get(o, 'Home')?.village ?? 0)) }, '¿Te enteraste?');
+  if (news()) return;
   const luck = tellLuck(w, e, o, trust, tick); if (luck) return say(luck, luck.v > 0 ? '¡Qué suerte tiene!' : 'Trae mala suerte...');
   const plan = tellAim(w, e, o, trust, tick); if (plan) return say(plan, 'Podríamos fundar un pueblo...');
   if (!deep && ideas()) return;

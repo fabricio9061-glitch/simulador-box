@@ -21,6 +21,7 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
+import { isHard, weighHard } from '../big-game.js?v=841';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { squeeze } from '../snakes.js?v=841';
 import { apeBed } from '../gorillas.js?v=841';
@@ -448,7 +449,7 @@ export const JOBS = {
       if (!q) { job.ok = false; return; }
       const p = w.get(e, 'Position'); if (!person && (w.get(e, 'Needs').thirst ?? 1) < 0.5) spoiled(b, q, ctx.tick);   // iba a tomar y lo corrieron: que pruebe en otra orilla
       b.fledAt = ctx.tick;                                             // después del susto llama a los suyos (ai/inner.js)
-      if (person) warn(ctx, e, t.e, q, false);                         // el aldeano grita y la aldea recuerda el lugar
+      if (person) { warn(ctx, e, t.e, q, false); b.scare = { k: t.e, at: ctx.tick }; }                         // el aldeano grita y la aldea recuerda el lugar
       else if (t || b.alarm?.saw) raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // avisa a los de cerca el que lo vio, olió u oyó él
       // mismo; el que solo oyó la alarma de otro huye callado (si no, se la repetirían entre ellos sin fin, sin ningún cazador)
       const far = person ? 8 : Math.round(6 + 6 * (1 - mindOf(w, e).bold));   // el miedoso corre más lejos
@@ -727,6 +728,7 @@ export const JOBS = {
         return 'RUNNING';
       }
       job.eat = false;
+      if (!carcass && isHard(w, e, t)) { const r = weighHard(ctx, e, t, job, d); if (r) return r; }   // ¿puede con ese? ¿están los suyos? (ai/big-game.js)
       const lion = isLion(w, e), hold = holder(w, e);                     // cómo agarra a su presa: el león, el lobo y el oso
       if (lion && carcass && throttle(ctx, e, t, job)) return 'RUNNING';   // primero la garganta (ai/lion-moves.js)
       if (hold && job.grab && (carcass || !touching)) letGo(ctx, e, job);
