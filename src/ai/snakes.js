@@ -23,6 +23,7 @@ import { shelterAt } from '../world/animal-life.js';
 import { threatNear, tileOf } from './senses.js';
 import { mindOf, dangerAt, raiseAlarm, remember } from './mind.js';
 import { fightBack } from './fight.js';
+import { trodOf } from './trodden.js';
 import { hooks } from '../world/mad.js';
 import { memoOf, count } from './ethology.js';
 import { die, mindOfC, scared } from '../world/critter-mind.js';
@@ -104,6 +105,7 @@ export function snakeScores(ctx, e, o) {
   const dry = !w.get(e, 'Mover')?.swim && !w.get(e, 'Mover')?.out, full = b.digest && tick < b.digest;
   if (job !== 'BurySand') b.buried = false;                               // (al cargar una partida las tareas empiezan de nuevo)
   if (job !== 'Perch') b.perched = null;
+  if (job === 'Trodden' || trodOf(b, tick)) { o.Trodden = 7; return; }
   if (o.SwimHome > 0.9 && job === 'SwimHome') return;                    // se está yendo de la isla de hielo
   if (job !== 'SwimAcross' && job !== 'SwimHome' && w.get(e, 'Mover')?.stroke) w.get(e, 'Mover').stroke = false;
   o.Follow = 0; o.Regroup = 0; o.Play = 0;                                             // nacen sabiendo todo: ninguna sigue a su madre

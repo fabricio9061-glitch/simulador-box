@@ -36,7 +36,7 @@ export class Grid {
   fertile; quench; lavaList; volcanoes; lavaDelta; lavaVX; lavaVY; cone; coneDirty; fish; ore; oreLeft; flower; nectar; burnt; fruit; fallen; herb;
   oreList; caves; hives; anthills; burrows; bearDens; swallowNests; rubs; claws; apeNests; sunned; tidied; coalMines; coalLaid; bushRoom; rills; swept;
   looseTermites; webs; looseSwarms; lakes; lakeId; lakeRank; lakesFor; lakeWet; lakeFlooded; lakeVersion; critterState; bugLife; bugs; tamers; lifeless;
-  pen; pensVersion; terrPens; terrUp; terrKey; madeAt; terr; terrVersion; terrColors; terrRealm; rocky; hadDesert; plantV; plantK; plantList; plantAt;
+  pen; laid; pensVersion; terrPens; terrUp; terrKey; madeAt; terr; terrVersion; terrColors; terrRealm; rocky; hadDesert; plantV; plantK; plantList; plantAt;
   sunRoofs; lore; densSeen; apartSum; roofs; drawnOver; drawnFront; tickNow; fire; fireList; wind; _cold; _monkeys; _beach; _cayoung; _menace;
   streetsOf; street; moveNews; spoils; browse; eth; pickReserved; halfDone; stumpReserved; bushReserved; cowReserved; aloft; shipsOut; dead; dangers;
   soak; brookKey; brook; brookSeen; beetleNose; flowerAcc; flowerCursor; drift; escortReq; saveSpots; weather; hot; dryDays; obsidianCount; claimKey;

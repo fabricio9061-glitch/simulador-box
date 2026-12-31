@@ -6,6 +6,7 @@
 // · Un quieto nunca sale de su casilla (sus trabajos cuentan con eso), y nadie empuja a nadie al agua ni contra un cerco.
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
+import { isSnake } from '../data/snake-kinds.js?v=767';
 import { lifeStage } from '../entities/spawn.js';
 import { Cells } from '../core/cells.js';
 import { refersTo } from './being.js';
@@ -18,7 +19,7 @@ const SMALL = { camazotz: 0.6, dragon: 0.8, polar: 0.46, seal: 0.31, seaotter: 0
 export const halfLong = (w, e) => { const id = w.get(e, 'Species').id; return (LONG[id] ?? 0.32 * (SPECIES[id]?.scale ?? 1)) * (w.has(e, 'Age') && lifeStage(w, e) === 'young' ? 0.65 : 1); };
 // Lo mismo para cualquiera, también las criaturas chicas (que no son un número).
 export const halfOf = (w, x) => typeof x === 'number' ? (w.has(x, 'Species') ? halfLong(w, x) : 0.25) : (SMALL[x.k] ?? 0.2) * (x.young ? 0.6 : 1);
-const deep = long => 0.07 + long * 0.22;
+export const deep = long => 0.07 + long * 0.22;
 
 const names = (job, o) => { if (job) for (const k in job) if (job[k] === o) return true; return false; };
 
@@ -34,7 +35,7 @@ export function keepApart(w, grid, tick) {
     const br = w.get(e, 'Brain'), job = br?.job;
     if (br?.inDen || br?.inside || job?.leap || job?.pz || w.get(e, 'Mover').aloft) continue;
     const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), a = halfLong(w, e), go = m.path.length > 0;
-    const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, fixed: !!(m.out || m.swim) || br?.asleep || job?.type === 'Contest' || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
+    const b = { e, p, m, job, x: p.x, y: p.y, a, b: deep(a), go, under: !!br?.buried, fixed: !!br?.buried || !!(m.out || m.swim) || br?.asleep || job?.type === 'Contest' || job?.near || job?.seat || job?.seatAt != null || (go && m.path.length === 1 && !!m.path.spot) || tick < (m.freeTill ?? 0) };
     put(b); all.push(b);
   }
   for (const e of w.query('Carcass', 'Position', 'Species')) {              // un cuerpo muerto tampoco se pisa: se lo rodea, salvo quien va a él (a comer, a despedirse, a llevárselo)
@@ -52,6 +53,7 @@ export function keepApart(w, grid, tick) {
     let sx = 0, sy = 0, stop = false;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const cell = cells.get((cy + oy) * grid.w + cx + ox); if (cell) for (const B of cell) {
       if (B === A || (!A.go && B.go)) continue;                            // el que está parado no se corre del que pasa
+      if (B.under && !isSnake(w.get(A.e, 'Species').id)) continue;         // la víbora bajo la arena no se ve: nadie se abre, y a veces la pisan (ai/trodden.js)
       const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
       if (B.dead && (!A.go || home || d >= near || toBody(A.job, B.e))) continue;
       if (d >= near || (B.e != null && (names(A.job, B.e) || names(B.job, A.e)))) continue;

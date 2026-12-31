@@ -1499,7 +1499,7 @@ const LIFE = {
   food: (v, ga) => ['food', 'Comida', v, '#f2c94c', v => foodWord(v, ga)],
   nrg: (v, ga, asleep, low = 0.3) => ['nrg', 'Energía', v, v < low ? '#9a7ad0' : '#5db3e0', v => restWord(v, ga, low)],
   sleep: (v, ga, asleep) => ['sleep', 'Sueño', v, '#8f8ae0', v => asleep ? ga('Dormido', 'Dormida') : sleepWord(v, ga)],
-  wind: n => (n.wind ?? 1) < 0.99 ? ['wind', 'Aliento', n.wind, '#7ad0c0', v => windWord(v, n.puff)] : null,   // solo mientras lo está gastando o juntando
+  wind: n => ['wind', 'Aliento', n.wind ?? 1, '#7ad0c0', v => windWord(v, n.puff)],   // siempre a la vista: un cuadro que aparece y desaparece corre a los demás
   water: (v, ga) => ['water', 'Agua', v, '#4aa0e0', v => waterWord(v, ga)],
   fat: (v, ga) => ['fat', 'Reservas', v, '#e8c070', v => v >= 0.6 ? ga('Gordito', 'Gordita') : v >= 0.35 ? 'Normal' : ga('Flaco', 'Flaca')],
 };
@@ -1649,9 +1649,9 @@ function personPanel(el, e) {
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga), LIFE.sleep(n.sleep ?? 1, ga, brain.asleep), LIFE.wind(n), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
       ['fun', 'Diversión', n.fun ?? 1, '#f29ac0', v => v >= 0.7 ? ga('Contento', 'Contenta') : v >= 0.45 ? 'Normal' : ga('Aburrido', 'Aburrida')],
-      chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null,
+      ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')],
       lifeTile('human', e, a.ticks, a.max, ga, { young }),
-      mood ? calmTile(stress, ga, because && because !== 'Tranquilo' ? because.replace(/^Le estresa: /, '') : '') : null]),
+      calmTile(stress, ga, because && because !== 'Tranquilo' ? because.replace(/^Le estresa: /, '') : '')]),
     secs: [
       felt ? sec('animo', 'Cómo se siente', `${felt.word}: ${felt.why}`, feltRow(felt), stateURL(felt.k)) : null,   // lo que le falta y los nervios los dicen los cuadritos
       thinkSec({ say, plan, wants, learnt, more: [leave, crown].filter(Boolean).map(t => rows('crown', t)).join('') + voiceRows({ e }) }),
@@ -3410,7 +3410,9 @@ function thingCard(t) {
     const m = mindOfC(o), words = traitWords(m, fem), mem = memorySummary(o, tick), S = sensesOf(o);
     const years = livesYears(o), age = o.age ?? (o.born != null ? tick - o.born : null);
     const sexW = o.sex ? (o.sex === 'M' ? 'Macho' : o.sex === 'H' ? 'Macho y hembra a la vez' : 'Hembra') : null, stage = kid ? (o.young ? kid : ga('adulto', 'adulta')) : null;
-    c.sub = [sexW, stage, age != null ? years ? ageText(age) : daysOld(age) : null, o.age != null ? `generación ${o.gen ?? 0}` : null, c.sub].filter(Boolean).join(' · ');
+    const was = c.sub; c.sub = [sexW, stage, age != null ? years ? ageText(age) : daysOld(age) : null, o.age != null ? `generación ${o.gen ?? 0}` : null].filter(Boolean).join(' · ');
+    // Dónde está o qué hace cambia a cada rato: va en el renglón de lo que hace, y el de abajo del nombre queda quieto.
+    if (was) c.act = !c.act ? was : /^(cazó|\d)/.test(c.act) ? `${was}<small>${cap(c.act)}</small>` : `${c.act}<small>${cap(was)}</small>`;
     if (o.k === 'krill' && o.n) c.sub += ` · vale por ${Math.round(o.n).toLocaleString('es')} krill`;
     if (o.mad?.z) return { ...c, act: o.mad.rise > tick ? 'Se desplomó: algo le está cambiando el cuerpo' : o.mad.foe != null ? 'Busca a quién morder' : 'Camina sin rumbo, a los tropezones', tiles: livingTiles([LIFE.hp(o.vh ?? 1, ga)], Z_MEANS), body: null, top: null, tags: stateTags(null, ga, { soul: o }),
       secs: [zombieSec(o, fem), c.body ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null] };   // ya no tiene hambre, ni recuerdos, ni planes que mostrar

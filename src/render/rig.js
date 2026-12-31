@@ -139,6 +139,7 @@ const OWN = {
   LionDuel: (sp, j, mv) => lionAct(j, mv),                              // (lion-acts.js)
   OustCub: (sp, j, mv) => mv ? null : blowPose(sp, j),
   HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
+  Trodden: (sp, j, mv) => mv ? null : j.strike ? 'bite' : sp === 'cobra' ? 'hood' : 'snarl',   // la pisaron (ai/trodden.js)
   BurySand: (sp, j, mv, b) => mv ? null : b.buried ? 'buried' : 'wriggle',
   Perch: (sp, j, mv, b) => mv ? null : j.squeeze ? 'squeeze' : b.perched != null ? 'coil' : 'climb',
   PlayDead: () => 'belly',

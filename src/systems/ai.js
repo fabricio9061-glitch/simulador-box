@@ -86,6 +86,7 @@ import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
+import { treadTick, TRODDEN_JOB } from '../ai/trodden.js';
 import { asWalker, asAnyone } from '../world/height.js';
 import { spoilsTick } from '../ai/spoils.js';
 import { STAND_JOBS } from '../ai/stand.js';
@@ -98,7 +99,7 @@ import { temperTick, TEMPER_JOBS } from '../ai/temper.js';
 import { headingDry, leaveWetBed } from '../ai/dry-bed.js';
 
 const nearTo = (w, e, h) => { const p = w.get(e, 'Position'), q = w.get(h, 'Position'); return Math.abs(p.x - q.x) < 3.4 && Math.abs(p.y - q.y) < 2.6; };
-export const JOBS = { ...ANIMAL_JOBS, ...NEANDER_JOBS, ...REWIND_JOBS, ...RENOWN_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...WRITHE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...CARRY_JOBS, ...SAVE_KID_JOBS, ...UNBIND_JOBS, ...CAPTIVE_JOBS, ...TRADE_JOBS, ...ENVOY_JOBS, ...WAR_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...COMFORT_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...COLOSO_JOBS, ...ATOMO_JOBS, ...SOBEK_JOBS, ...LOBIZON_JOBS, ...ENGENDRO_JOBS, ...RAIGON_JOBS, ...AMASIJO_JOBS, ...ENCONO_JOBS, ...SOCAVON_JOBS, ...ARACNE_JOBS, ...MUTANT_JOBS, ...BIGFOOT_JOBS, ...BIGFOOT_PEOPLE_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
+export const JOBS = { ...ANIMAL_JOBS, Trodden: TRODDEN_JOB, ...NEANDER_JOBS, ...REWIND_JOBS, ...RENOWN_JOBS, ...WAVE_JOBS, ...SHIP_JOBS, ...HEED_JOBS, ...FRENZY_JOBS, ...ZOMBIE_JOBS, ...WRITHE_JOBS, ...ICE_BOAT_JOBS, ...VILLAGER_JOBS, ...CARRY_JOBS, ...SAVE_KID_JOBS, ...UNBIND_JOBS, ...CAPTIVE_JOBS, ...TRADE_JOBS, ...ENVOY_JOBS, ...WAR_JOBS, ...STALL_JOBS, ...CLAY_JOBS, ...SUCCOR_JOBS(VILLAGER_JOBS.Defend), ...HUMAN_JOBS, ...VITAL_JOBS, ...ETHOLOGY_JOBS, ...BIRTH_JOBS, ...ELEPHANT_JOBS, ...MEERKAT_JOBS, ...LODGER_JOBS, ...RATEL_JOBS, ...AARDVARK_JOBS, ...OTTER_JOBS, ...FARE_JOBS, ...PET_JOBS, ...PET_PEOPLE_JOBS, ...MOOSE_JOBS, ...COMFORT_JOBS, ...LION_JOBS, ...GORILLA_JOBS, ...COLOSO_JOBS, ...ATOMO_JOBS, ...SOBEK_JOBS, ...LOBIZON_JOBS, ...ENGENDRO_JOBS, ...RAIGON_JOBS, ...AMASIJO_JOBS, ...ENCONO_JOBS, ...SOCAVON_JOBS, ...ARACNE_JOBS, ...MUTANT_JOBS, ...BIGFOOT_JOBS, ...BIGFOOT_PEOPLE_JOBS, ...ICE_EXIT_JOBS, ...SNAKE_JOBS, ...MIND_JOBS, ...WATCH_JOBS, ...LOOKOUT_JOBS, ...DRY_JOBS, ...SETTLE_JOBS, ...CLAIM_JOBS, ...FILL_JOBS, ...COAL_JOBS, ...WHALE_JOBS, ...ICE_JOBS, ...ALIEN_JOBS, ...START_JOBS, ...DWARF_JOBS, ...TOWN_JOBS, ...LORE_JOBS, ...ORC_JOBS, ...ELF_JOBS, ...FAREWELL_JOBS, ...BRAWL_JOBS, ...BOW_JOBS, ...TOGETHER_JOBS, ...RUIN_JOBS, ...ORDER_JOBS, ...TEMPER_JOBS, ...STAND_JOBS, ...REPEL_JOBS, ...PLAGUE_JOBS, ...LUCK_JOBS, ...RISEN_JOBS };
 
 // Lo que alguien apartó para trabajarlo (un plano, una casilla, una mata, un tocón) se libera si ya no está en eso. El que se moría en medio de la
 // tarea lo dejaba apartado para siempre: un solo tocón así tuvo una casa diez días marcada y sin hacer.
@@ -119,6 +120,7 @@ aiSystem.parts = function* (ctx) {
   setNow(tick, ctx.clock?.isNight);                              // los sentidos necesitan la hora
   senseGrid(ctx.grid);                                            // y el terreno (dónde hay reparo para esconderse)
   fightGrid(ctx.grid);                                            // las criaturas (para las peleas: ai/fight.js)
+  treadTick(w, ctx.grid, rng, tick);                              // y a la que le ponen la pata encima, aunque duerma (ai/trodden.js)
   snakeGuard(w, rng, tick);                                       // la víbora pica al que la pisa
   spoilsTick(w, ctx.grid, rng, tick);                             // cada uno defiende su comida (ai/spoils.js)
   temperTick(w, ctx.grid, tick, ctx.clock?.isNight);              // el enojo y el miedo de cada uno (ai/temper.js)
