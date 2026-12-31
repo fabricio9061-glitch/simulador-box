@@ -1,12 +1,14 @@
 // Íconos de Terreno para lo que se pone y se saca con la mano, además de árboles y piedras: plantas chicas, nidos, madrigueras y nenúfares. 40x40; lo que
 // sale del suelo va en su terrón de isla. El termitero, las flores, las matas y los nenúfares son los mismos dibujos del mapa.
 import { vnoise } from '../render/noise.js';
-import { berryBushFrame, termiteFrame } from '../render/plants.js?v=776';
-import { flowerTile } from '../render/flowers.js?v=776';
-import { beeFrame } from '../render/bug-frames.js?v=776';
-import { herbFrame } from '../render/herbs.js?v=776';
-import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=776';
+import { berryBushFrame, half, termiteFrame, treeFrame } from '../render/plants.js?v=777';
+import { flowerTile } from '../render/flowers.js?v=777';
+import { beeFrame } from '../render/bug-frames.js?v=777';
+import { herbFrame } from '../render/herbs.js?v=777';
+import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=777';
 import { FLOWERS } from '../world/insects.js';
+import { nestPic } from '../render/bird-nests.js?v=777';
+import { coralBody } from '../render/coral-body.js?v=777';
 
 const hx = s => s.split(' ').map(c => '#' + c);
 const DIRT = hx('4a3228 6a4a36 8c6846 aa8658 c6a474 e0c496'), DRY = hx('8a7a38 a8964a bba94f c9b95a dcc874 eedc94'), HOLE = hx('1c1016 2c1a1c');
@@ -36,7 +38,27 @@ const herbs = (pal, list) => (p, { clod }) => { clod(p, pal); for (const [id, lv
 const bed = (id, pal, list) => (p, { clod }) => { clod(p, pal); const k = FLOWERS.findIndex(f => f?.id === id); for (const [v, x, y] of list) p.put(flowerTile(k, 2, v, 1), x, y); };
 const PATCH = [[1, 3, -4], [2, 19, -5], [0, 5, 3], [3, 20, 4]];
 
+const SEA = hx('2c5a72 3a7186 4c8c98 62a4a8 7cbab4 a4d4c4');
+// Un coral de verdad sobre su pedazo de fondo, con el agua alrededor.
+const reef = (f, tint, sz) => (p, { clod }) => { clod(p, SEA); const b = coralBody({ f, tint, sz, alg: 1, weed: 0, sore: 0, s: 'sun', ph: 0.37, x: 0, y: 0 }); p.put(b.img, 20 - b.ax, 26 - b.ay); };
+const twigTree = kind => (p) => { const t = half(treeFrame('oak', 'green0', 1)); p.put(t, 20 - t.width / 2, 36 - t.height); const n = nestPic([kind, 0, 0, 1, 0]); p.put(n.img, 20 - n.ax, 20 - n.ay); };
 export const NATURE_ART = {
+  shroom: herbs(undefined, [['shroom', 3, 0, 1, -5], ['shroom', 3, 1, 20, -4], ['shroom', 3, 2, 10, 4]]),
+  staghorn: reef(0, 0, 1.1), tablecoral: reef(1, 0, 0.95), braincoral: reef(2, 0, 1.15), starcoral: reef(3, 0, 1.2),
+  twig: twigTree('bare'), mud: twigTree('swallow'),
+  weed(p, { clod }) {                                                       // matas de cintas que se mecen, con el pie en el fondo
+    clod(p, SEA); const G = hx('1c4a44 2a6a50 3c8c58 60ae60 98d078');
+    for (const [x0, y0, n, s] of [[10, 25, 5, 1], [28, 24, 5, 2], [19, 31, 6, 3]]) for (let k = 0; k < n; k++) { const len = 11 + (k * 7 + s * 5) % 7, at = x0 + (k - (n - 1) / 2) * 2; for (let q = 0; q < len; q++) { const x = at + Math.sin(q / 3 + k + s) * 1.3 + (k - (n - 1) / 2) * q * 0.07; p.dot(Math.round(x), y0 - q, G, 0.6 + q / len * 3 + (k & 1)); if (q > 2 && q < len - 2) p.dot(Math.round(x) + 1, y0 - q, G, q / len * 2.4 + (k & 1)); } }
+  },
+  web(p, { clod }) {                                                        // la rueda de seda entre dos matas
+    clod(p); p.put(berryBushFrame(0, 1, 0), -9, 7); p.put(berryBushFrame(0, 1, 1), 18, 7);
+    const S = hx('6e8494 9ab0bc c4d6de f4fafc'), cx = 20, cy = 15, R = 12;
+    const line = (x0, y0, x1, y1, t) => { const n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))); for (let k = 0; k <= n; k++) p.dot(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), S, t); };
+    const A = Array.from({ length: 10 }, (_, k) => k / 10 * 6.283 + 0.2), at = (a, r) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    p.each((x, y) => (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < R ? [['rgba(20,34,46,.45)'], 0] : null));
+    for (const a of A) line(cx, cy, ...at(a, R + 2), 1);
+    for (const r of [3, 5.6, 8.4, 11.2]) A.forEach((a, k) => line(...at(a, r), ...at(A[(k + 1) % 10] + (k === 9 ? 6.283 : 0), r), r > 8 ? 3 : 2));
+  },
   poppy: bed('poppy', undefined, PATCH), daisy: bed('daisy', undefined, PATCH), dandelion: bed('dandelion', undefined, PATCH), lavender: bed('lavender', DRY, PATCH), bluebell: bed('bluebell', undefined, PATCH),
   heather: bed('heather', undefined, PATCH), marigold: bed('marigold', SAND, PATCH), heliconia: bed('heliconia', undefined, PATCH), sunflower: bed('sunflower', undefined, [[1, 3, -3], [2, 20, -3], [0, 11, 5]]),
   nopal: herbs(SAND, [['nopal', 3, 1, 3, -4], ['nopal', 2, 2, 20, -3], ['nopal', 3, 4, 12, 3]]),

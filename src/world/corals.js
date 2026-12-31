@@ -16,7 +16,7 @@
 // · Cuando muere queda el esqueleto de piedra, que se cubre de algas y el mar gasta. Ahí puede pegarse una cría.
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=776';
+import { YEAR, PD, phaseOf, yearOf, hourOf, PHASE_DAYS } from '../core/calendar.js?v=777';
 import { hash } from '../core/rng.js';
 import { hotNow } from './climate.js';
 import { fed } from './vitals.js';
@@ -274,6 +274,26 @@ export function releaseCoral(grid, x, y, rng, tick) {
   if (!wet) return `${the} fuera del mar: se va a secar si no vuelve al agua salada`;
   if (coldAt(grid, c.x, c.y)) return `${the} en agua helada: si no lo mudás a un lugar tibio, no va a aguantar`;
   return !far || far > DEEP ? `${the} en agua honda: le llega poco sol y va a crecer despacio` : `${the}: de día vive del sol y de noche estira los tentáculos`;
+}
+// Desde Terreno (nature-small.js): uno de la clase elegida, prendido en el fondo en la casilla tocada o la más cercana donde pueda. Devuelve la casilla, o -1.
+export function putCoral(grid, tx, ty, f, reach, rng, tick) {
+  const b = seaBed(grid); if (!b) return -1;
+  const at = []; for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (Math.hypot(dx, dy) <= reach && grid.inside(tx + dx, ty + dy)) at.push([Math.hypot(dx, dy), tx + dx, ty + dy]);
+  fresh(grid);
+  for (const [, X, Y] of at.sort((p, q) => p[0] - q[0])) for (let n = 0; n < 5; n++) {
+    const x = X + 0.5 + (n ? (rng() - 0.5) * 0.7 : 0), y = Y + 0.5 + (n ? (rng() - 0.5) * 0.7 : 0); if (!hardSpot(grid, b, x, y, CORAL[f].r * 0.6)) continue;
+    grid.critters.push(newCoral(f, x, y, rng, { sz: 0.55, vf: 0.75, born: tick - Math.floor(YEAR), age: Math.floor(YEAR), t: 0 })); fresh(grid); return Y * grid.w + X;
+  }
+  return -1;
+}
+export const coralsSeen = grid => [...(grid.critters ?? []).filter(c => isCoral(c) && !c.gone && !c.aloft && c.s !== 'drift').map(o => ({ o, at: [[o.x, o.y]], r: Math.max(0.5, coralR(o) + 0.1) })), ...(grid.critterState?.coralBones ?? []).map(o => ({ o, at: [[o[1], o[2]]], r: 0.5 }))];
+export function cutCoral(grid, o) { if (Array.isArray(o)) grid.critterState.coralBones = grid.critterState.coralBones.filter(q => q !== o); else o.gone = true; fresh(grid); }   // o su esqueleto, si ya murió
+export function whyNoCoral(grid, tx, ty) {
+  if (!grid.lakes?.some(L => L.sea)) return 'Los corales viven en el mar: en este mapa no hay mar';
+  const x = tx + 0.5, y = ty + 0.5, b = seaBed(grid), far = b?.far[ty * grid.w + tx] ?? 0; if (!seaAt(grid, x, y)) return 'Los corales van en el mar: tocá el agua salada cerca de la costa';
+  if (coldAt(grid, x, y)) return 'Esa agua es muy fría para un coral: buscá una costa tibia';
+  if (!far || far > DEEP) return 'Ahí es muy hondo y no llega el sol: probá más cerca de la costa';
+  return b.sand.has(ty * grid.w + tx) ? 'Ahí el fondo es de arena y no tiene de qué agarrarse: probá lejos de la playa' : weedAt(grid, x, y) ? 'Ahí hay algas, que lo taparían: sacalas antes o tocá al lado' : 'Ahí no entra: hace falta un lugar libre, sin otro coral pegado';
 }
 // ---- la ficha ----
 export const paleOf = c => c.alg < 0.25;

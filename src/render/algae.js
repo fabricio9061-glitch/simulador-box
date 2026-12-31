@@ -1,11 +1,12 @@
 // Algas en el agua: praderas en el fondo bajito de la orilla que se mecen con el agua. Crecen de a manchones, no una por
 // casilla. Cuantas más algas le quedan a ese lago (o al mar), más grandes y tupidos son los manchones: si los peces y las
 // tortugas se las comen, se achican. Cada mata entra entera en el agua que se ve, también cuando se mece: ver `placeIn`.
-import { TILE } from './terrain-render.js?v=776';
+import { TILE } from './terrain-render.js?v=777';
 import { algaeOf } from '../world/algae.js';
-import { fixed, coralR } from '../world/corals.js?v=776';
+import { fixed, coralR } from '../world/corals.js?v=777';
+import { weedMark, planted } from '../world/weeds.js';
 import { vnoise } from './noise.js';
-import { inWater, waterStamp } from './water.js?v=776';
+import { inWater, waterStamp } from './water.js?v=777';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Tres plantas, de la sombra a la luz. Bajo el agua el color se apaga y se va al azul, más cuanto más hondo (la base).
@@ -71,11 +72,11 @@ function placeIn(x, y, kind, form) {
   return null;
 }
 // Dónde puede haber algas (donde llega la luz: cerca de la orilla). Solo cambia cuando el agua sube o baja.
-let light = null, lightKey = null, lightV = '', lightAll = null, ford = new Map(), spots = new Map();   // spots: el lugar ya buscado de cada mata
+let lightHand; let light = null, lightKey = null, lightV = '', lightAll = null, ford = new Map(), spots = new Map();   // spots: el lugar ya buscado de cada mata
 function lightOf(grid) {
   const v = `${grid.lakeVersion}|${waterStamp()}`;
-  if (light && lightKey === grid.lakeId && lightV === v) return light;
-  lightKey = grid.lakeId; lightV = v; spots = new Map();
+  if (light && lightKey === grid.lakeId && lightV === v && lightHand === grid.weedHand) return light;
+  lightKey = grid.lakeId; lightV = v; lightHand = grid.weedHand; spots = new Map();
   const w = grid.w, h = grid.h, N = w * h, wet = i => grid.lakeId[i] >= 0 && grid.lakeWet[i];
   light = new Float32Array(N); lightAll = [];
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -88,6 +89,7 @@ function lightOf(grid) {
     if (L.sea && !(wet(i - 1) && wet(i + 1) && wet(i - w) && wet(i + w))) continue;   // donde rompe la ola no se agarran
     if (near && h01(i, 1) <= near * 0.85) { light[i] = near; lightAll.push(i); }
   }
+  for (const i of planted(grid)) if (wet(i)) { if (!light[i]) lightAll.push(i); light[i] = 1; }   // las que puso quien juega
   // La crecida que junta dos lagos lleva las plantas de los dos: cada mitad del cauce, las del que tiene al lado. ford: por casilla, qué lago es.
   ford = new Map();
   for (const r of grid.rills ?? []) for (let k = 1; k < r.path.length - 1; k++) { const i = r.path[k]; if (wet(i) || ford.has(i)) continue; ford.set(i, k * 2 < r.path.length ? r.a : r.b); if (!light[i]) lightAll.push(i); light[i] = 1; }
@@ -123,7 +125,8 @@ export function drawAlgae(ctx, grid, cam, vw, vh, timeMs) {
     const L = ford.get(i) ?? grid.lakeId[i];
     let a = lvl.get(L); if (a == null) lvl.set(L, a = algaeOf(grid, grid.lakes[L]) * sea0);
     if (a <= 0.02) continue;
-    const bed = vnoise(X / 2.7, Y / 2.7, seed) - (1 - a * (0.45 + 0.35 * near[i]));   // manchones, más anchos cuantas más algas hay
+    const hand = weedMark(grid, i); if (hand < 0) continue;
+    const bed = hand ? 0.12 + 0.3 * a : vnoise(X / 2.7, Y / 2.7, seed) - (1 - a * (0.45 + 0.35 * near[i]));   // manchones, más anchos cuantas más algas hay
     if (bed < 0) continue;
     const n = 1 + Math.min(3, Math.floor(bed * 7 + h01(i, 2)));
     for (let s = 0; s < n; s++) {

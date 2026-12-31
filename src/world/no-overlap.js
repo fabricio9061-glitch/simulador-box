@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=776';
+import { plannedBox } from './build-room.js?v=777';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -18,7 +18,7 @@ import { holeHidden } from './trunk-hole.js';
 import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
 // ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
-const LOW = new Set([2, 3]);                                                 // manzanilla y menta: alfombras bajas, pueden ir pegadas entre sí
+const LOW = new Set([2, 3, 7]);                                                 // manzanilla, menta y hongos: bajos, pueden ir pegadas entre sí
 export function herbClash(grid, i, h) {
   const W = grid.w, { herb, bush, flower } = grid;
   if (covered(grid, i) || onDen(grid, i)) return true;

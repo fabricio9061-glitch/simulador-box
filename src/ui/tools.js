@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=776';
-import { NATURE } from '../data/nature-kinds.js?v=776';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=776';
+import { RACES } from '../data/races.js?v=777';
+import { NATURE } from '../data/nature-kinds.js?v=777';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=777';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -128,7 +128,6 @@ export const TOOLS = [
   { id: 'seaotter', label: 'Nutria marina', color: '#5a4032', cat: 'life', role: 'water', bug: 'seaotter' },
   { id: 'urchin', label: 'Erizos de mar', color: '#6a3f86', cat: 'life', role: 'water', bug: 'urchin' },
   { id: 'clam', label: 'Almejas', color: '#cdbb98', cat: 'life', role: 'water', bug: 'clam' },
-  { id: 'coral', label: 'Corales', color: '#e0705a', cat: 'life', role: 'water', bug: 'coral' },
   { id: 'krill', label: 'Krill', color: '#e88a7a', cat: 'life', role: 'water', bug: 'krill' },
   { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', role: 'water', bug: 'crab' },
   { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', role: 'birds', bug: 'duck' },
@@ -179,7 +178,7 @@ export const ROLES = [
 ];
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
-  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas', 'plant'], ['Poner nidos y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
+  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
@@ -196,13 +195,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=776';
-import { iconURL } from './icons.js?v=776';
-import { townIcon } from './icons-town.js?v=776';
-import { landIcon } from './icons-land.js?v=776';
-import { iconHD } from './icons-hd.js?v=776';
-import { lifeIcon } from './icons-life.js?v=776';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=776';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=777';
+import { iconURL } from './icons.js?v=777';
+import { townIcon } from './icons-town.js?v=777';
+import { landIcon } from './icons-land.js?v=777';
+import { iconHD } from './icons-hd.js?v=777';
+import { lifeIcon } from './icons-life.js?v=777';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=777';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -315,7 +314,6 @@ const TIPS = {
   octopus: 'Pulpo: vive solo en el fondo de la costa, en la cueva que cava y tapa con piedras. Sale de noche a cazar cangrejos y almejas, se pone del color del fondo y, si lo atacan, larga tinta',
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',
-  coral: 'Corales: de día viven del sol y de noche atrapan plancton. Quieren agua de mar bajita y tibia. Cada toque suelta una colonia de otra clase',
   clam: 'Almejas: viven enterradas en la arena, cerca de la playa, y cuelan el plancton del agua',
   seal: 'Focas: pescan en el mar helado y salen a descansar a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
   penguin: 'Pingüinos: hacen la colonia en la costa nevada, con nidos de piedritas; la pareja empolla y pesca por turnos',

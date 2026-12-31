@@ -8,7 +8,7 @@
 import { onesOf } from './kinds.js';
 import { being, gnat } from './being.js';
 import { hatch } from './hatching.js';
-import { PD, YEAR } from '../core/calendar.js?v=776';
+import { PD, YEAR } from '../core/calendar.js?v=777';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -42,7 +42,7 @@ const seat = (n, o) => o.young && o.inNest ? [n.x + ((o.ph * 10 | 0) % 3 - 1) * 
 
 // Lugares para un nido: aleros de las casas, rocas de la sierra o árboles grandes, lejos de otros nidos.
 // at: cerca de quién (la que se independiza no cruza la isla). Dos copas en aleros o árboles, a una casilla; dos peñascos, a dos y media, que cada uno trae su roca.
-function nestSpot(grid, w, rng, at = null) {
+export function nestSpot(grid, w, rng, at = null) {
   const nests = swNests(grid), free = (x, y, r = 1.1) => !nests.some(n => !n.gone && Math.hypot(n.x - x, n.y - y) < (n.on === 'rock' && r > 2 ? 2.5 : Math.min(r, 1.1)));
   const holed = new Set((grid.critters ?? []).filter(c => !c.gone && c.home >= 0 && c.home != null).map(c => c.home));   // el árbol donde ya anida otra ave
   const spots = [];
@@ -65,6 +65,21 @@ function nestSpot(grid, w, rng, at = null) {
     }
   }
   return null;
+}
+// El que pone quien juega (bird-homes.js): el alero, el árbol grande o el peñasco más cercano a (tx, ty), con las mismas reglas de arriba, o null.
+export function mudSpot(grid, w, tx, ty, reach = 3) {
+  const nests = swNests(grid), free = (x, y, r = 1.1) => !nests.some(n => !n.gone && Math.hypot(n.x - x, n.y - y) < (n.on === 'rock' && r > 2 ? 2.5 : 1.1));
+  const holed = new Set([...(grid.critters ?? []).filter(c => !c.gone && c.home >= 0 && c.home != null).map(c => c.home), ...(grid.bareNests ?? []).map(n => n.i)]), out = [], add = s => out.push([Math.hypot(s.x - tx - 0.5, s.y - ty - 0.5), s]);
+  if (w) for (const e of w.query('Position', 'Structure')) {
+    const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.kind !== 'hut' || st.igloo || st.pod || st.folk || Math.hypot(p.x - tx, p.y - ty) > reach + 1) continue;
+    for (const side of [-1, 1]) if (free(p.x + side * 1.15, p.y + 0.9)) add({ x: p.x + side * 1.15, y: p.y + 0.9, z: 1.45, on: 'eave' });
+  }
+  for (let y = ty - reach; y <= ty + reach; y++) for (let x = tx - reach; x <= tx + reach; x++) {
+    if (!grid.inside(x, y) || Math.hypot(x - tx, y - ty) > reach || volcanic(grid, x, y)) continue; const i = y * grid.w + x, bio = grid.map.bio[i];
+    if (strong(grid, i)) { if (!holed.has(i) && !grid.tree[i + grid.w] && free(x + 0.5, y + 0.55)) add(treeNest(x, y)); }
+    else if ((bio === B.mountain || bio === B.hills) && !grid.tree[i] && ![-1, 0, 1].some(d => grid.ore?.[i + d] || solidAt(grid, i + d) || grid.herb?.[i + d]) && free(x + 0.5, y + 0.7, 2.5)) add(rockNest(x, y));
+  }
+  return out.sort((a, b) => a[0] - b[0])[0]?.[1] ?? null;
 }
 // ¿El nido sigue en pie? (la casa no se quemó ni se derribó, el árbol no se taló)
 function nestStands(grid, w, n) {

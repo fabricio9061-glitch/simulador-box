@@ -1,7 +1,7 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=776';
+import { TILE } from './terrain-render.js?v=777';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { holeOf } from '../world/trunk-hole.js';
@@ -11,7 +11,8 @@ const OLD = ['#2e2622', '#443830', '#5c4e42', '#766656', '#92806a', '#ac9a80', '
 const LINING = ['#8a7440', '#a88e50', '#c6ac68', '#dfca8c', '#f0e2b4'], MUD = ['#3c2c26', '#533e32', '#6c5240', '#876a50', '#a38464', '#bd9f7c', '#d4ba98'], DOWN = '#f4efe4', MOSS = ['#4c5c34', '#6a7c44', '#8c9c5c'];
 const EGG = { heron: ['#7ea8a8', '#a4cac4', '#cfe6dc'], eagle: ['#a89c88', '#d8ccb4', '#f2ead8', '#96785a'], vulture: ['#a4988a', '#d6cabc', '#f0e8dc', '#7e4e3a'], owl: ['#b4b0a8', '#e2ded4', '#fffdf6'], swallow: ['#b8aca0', '#e8dccc', '#fbf4e8', '#a87860'] };   // sombra, medio, luz y pintas
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-export const KIND = {                                                              // medio ancho, medio alto de la boca, cuánto cuelga, palitos
+export const KIND = {                                                              // bare: el que puso quien juega y todavía no es de nadie
+  bare: { rx: 14, ry: 3.8, deep: 6.5, n: 120, pal: TWIG, lining: 26 },                                                              // medio ancho, medio alto de la boca, cuánto cuelga, palitos
   eagle: { rx: 17, ry: 4.6, deep: 9, n: 190, pal: TWIG, lining: 46 },
   heron: { rx: 13, ry: 3.6, deep: 5.5, n: 105, pal: TWIG, lining: 20 },
   owl: { rx: 17, ry: 4.8, deep: 8, n: 150, pal: OLD, lining: 16, old: true },   // el que dejó otra ave hace años: gris, chato, flojo y con musgo
@@ -110,9 +111,9 @@ const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.h
 
 // Los nidos que hay ahora: [clase, x, y (en casillas, ya con la altura), número del dibujo, huevos]. El águila y el buitre vuelven siempre
 // al mismo; la garza lo arma para criar. Se rehace cada tanto: no cambia de un cuadro al otro.
-let list = [], listOf = null, listAt = -1;
+let list = [], listOf = null, listAt = -1, listV;
 function here(grid, middle) {
-  const now = grid.tickNow ?? 0; if (listOf === grid && now >= listAt && now - listAt < 20) return list;
+  const now = grid.tickNow ?? 0; if (listOf === grid && listV === grid.nestV && now >= listAt && now - listAt < 20) return list;
   const by = new Map();
   for (const c of grid.critters ?? []) {
     if (HOLE.has(c.k) && !c.gone && c.home >= 0 && grid.tree[c.home]) {   // el hueco de la pareja
@@ -124,7 +125,8 @@ function here(grid, middle) {
     const key = c.k + c.home, o = by.get(key); if (o) { o[4] ||= c.eggs?.n ?? 0; continue; }
     by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5, c.eggs?.n ?? 0, true, c.home]);
   }
-  listOf = grid; listAt = now; return (list = [...by.values()]);
+  for (const n of grid.bareNests ?? []) if (grid.tree[n.i] && !by.has('heron' + n.i)) by.set('bare' + n.i, ['bare', ...middle(grid, 'bare', n.i), n.i % 5, 0, true, n.i]);
+  listOf = grid; listAt = now; listV = grid.nestV; return (list = [...by.values()]);
 }
 // Todos los nidos de ahora, también los de golondrina: [clase, x, y, número del dibujo, huevos, está en un árbol, en cuál, y el número en la lista si es de golondrina].
 export function nestsNow(grid, middle) {
