@@ -1,7 +1,7 @@
 // Lo que piensa cada uno, en palabras, para la ficha: las tres ganas más fuertes que tiene ahora y cuánto pesa cada una.
 // Los animales grandes y los aldeanos lo sacan de su cerebro (ai/utility.js deja brain.why cada vez que piensa); las
-// criaturas que deciden con ai/critter-brain.js, de c.why. Las que todavía siguen su rutina por estados (los bichos, la
-// garza, el tiburón...) muestran lo que les pide el cuerpo y el carácter en este momento: hambre, sed, cansancio, sueño,
+// criaturas que deciden con ai/critter-brain.js, de c.why. Las que todavía siguen su rutina por estados (los bichos,
+// el tiburón...) muestran lo que les pide el cuerpo y el carácter en este momento: hambre, sed, cansancio, sueño,
 // miedo por lo que recuerdan, ganas de explorar o de estar con los suyos.
 import { bedC } from './sleep.js';
 import { dareOfC } from './dare.js';

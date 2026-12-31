@@ -54,7 +54,7 @@ import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
 import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js';
 import { tortoiseStep, tortoiseDay, tortoiseNests, tortoiseReact, tortoiseInfo, initTortoises, releaseTortoise, rocky, hide as intoShell } from './tortoises.js';
-import { heronStep, heronDay, initHerons, releaseHeron, HERON_DOING } from './herons.js';
+import { heronStep, heronDay, initHerons, releaseHeron, heronDoing } from './herons.js';
 import { hidden } from '../ai/senses.js';
 import { brushMul, shelterAt } from './animal-life.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
@@ -360,7 +360,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     else if (c.k === 'pfish' || c.k === 'tadpole') { if (c.hide > 0) c.hide--; pondStep(grid, rng, c, tick, env); }
     else if (c.k === 'eagle') eagleStep(grid, rng, c, tick, env);
     else if (c.k === 'vulture') vultureStep(grid, rng, c, tick, env);
-    else if (c.k === 'heron') heronStep(grid, rng, c, tick, env);
+    else if (c.k === 'heron') news = heronStep(grid, rng, c, tick, env) ?? news;
     else if (c.k === 'tortoise') tortoiseStep(grid, rng, c, tick, env);
     else if (c.k === 'swallow') swallowStep(grid, rng, c, env, cs);
     else if (c.k === 'shark') sharkStep(grid, rng, c, tick, cs);
@@ -2069,7 +2069,7 @@ function infoText(grid, best) {
   if (best.k === 'jaguar') return jaguarInfo(grid, best);
   if (best.k === 'caiman') return caimanInfo(grid, best);
   if (best.k === 'tortoise') return tortoiseInfo(grid, best);
-  if (best.k === 'heron') return `<strong>${best.young ? (best.nest ? 'Pichón de garza' : 'Garza joven') : 'Garza'}</strong>${best.young && best.nest ? 'en el nido arriba del árbol, esperando que los padres traigan ranitas' : HERON_DOING[best.s] ?? 'en la orilla'} · Caza peces chicos en la orilla de las lagunas, y también ranas y renacuajos. Duerme y anida arriba de un árbol cerca del agua`;
+  if (best.k === 'heron') return `<strong>${best.young ? (best.nest ? 'Pichón de garza' : 'Garza joven') : 'Garza'}</strong>${best.young && best.nest ? 'en el nido arriba del árbol, esperando que los padres traigan ranitas' : heronDoing(best) ?? 'en la orilla'} · Caza peces chicos en la orilla de las lagunas, y también ranas y renacuajos. Duerme y anida arriba de un árbol cerca del agua`;
   if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark' && best.s === 'beached') return `<strong>Tiburón ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: necesita agua salada, busca el mar!' : '¡coletea en la tierra buscando el mar!'} · Es el mismo tiburón de siempre, fuera de su agua: las branquias solo sacan el aire del agua salada. Si llega al mar sigue su vida; si no, se muere en poco tiempo`;
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'feed' ? 'volvió a morder lo que mató, que flota en el agua' : best.s === 'hunt' ? `¡persiguiendo ${SHARK_ATE[best.prey?.id] ?? 'algo que entró al agua'}!` : best.s === 'boat' ? boatText(best) : best._fish ? '¡persiguiendo un pez!' : 'nadando cerca de la costa'} · Come peces, patos, tortugas y todo lo que entra al mar: un animal que nada, o una persona. Al que está armado le tiene más respeto`;

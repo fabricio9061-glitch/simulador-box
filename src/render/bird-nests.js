@@ -4,6 +4,7 @@
 import { TILE } from './terrain-render.js?v=768';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
+import { TWIGS } from '../ai/heron-mind.js';
 import { holeOf } from '../world/trunk-hole.js';
 
 const TWIG = ['#33241e', '#4a3428', '#644832', '#80603f', '#9c7a50', '#b89866', '#d2b888'], GREY = ['#3a3432', '#524a44', '#6e645a', '#8a7f72', '#a69a8a', '#c0b6a4', '#d8d0c0'];
@@ -19,8 +20,10 @@ export const KIND = {                                                           
 };
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); return [c, (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); }, x]; };
 
+// sd de 10 para arriba: el nido a medio hacer (las decenas dicen en qué cuarto va).
 function twigs(kind, sd, eggs) {
-  const { rx, ry, deep, n, pal, lining, old } = KIND[kind], w = Math.ceil(rx * 2 + 14), h = Math.ceil(ry * 2 + deep + 12), cx = w / 2, cy = ry + 6, r = (i, k) => hash(i, k, sd);
+  const K = KIND[kind], q = sd >= 10 ? Math.floor(sd / 10) / 4 : 1; sd %= 10;
+  const { rx, ry, pal, old } = K, deep = K.deep * (0.35 + 0.65 * q), n = Math.round(K.n * q), lining = q < 1 ? 0 : K.lining, w = Math.ceil(rx * 2 + 14), h = Math.ceil(ry * 2 + deep + 12), cx = w / 2, cy = ry + 6, r = (i, k) => hash(i, k, sd);
   const [back, B] = sheet(w, h), [front, F] = sheet(w, h);
   for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {                 // la sombra que tira sobre las hojas, y el hueco
     const u = (X + 0.5 - cx) / rx, v = (Y + 0.5 - cy) / ry, s = Math.hypot(u / 1.02, (Y + 0.5 - cy - deep * 0.75) / (deep * 0.75 + 2));
@@ -119,10 +122,10 @@ function here(grid, middle) {
       const key = 'h' + c.home, n = c.eggs?.n && c.eggs.home === c.home && !c.sit ? c.eggs.n : 0, o = by.get(key); if (o) { o[4] ||= n; continue; }
       const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n, true, c.home]); continue;
     }
-    if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
+    if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.twigs > 0) && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
     if (c.k !== 'vulture' && !grid.tree[c.home]) continue;
     const key = c.k + c.home, o = by.get(key); if (o) { o[4] ||= c.eggs?.n ?? 0; continue; }
-    by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5, c.eggs?.n ?? 0, true, c.home]);
+    by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5 + (c.twigs > 0 && c.twigs < TWIGS && !c.eggs ? 10 * Math.ceil(c.twigs / TWIGS * 3) : 0), c.eggs?.n ?? 0, true, c.home]);
   }
   listOf = grid; listAt = now; return (list = [...by.values()]);
 }
