@@ -271,7 +271,6 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     hour, phase, sd, wet, year, tick,
     night: hour >= 20.5 || hour < 5.5,
     owlNight: hour >= 19.3 || hour < 5.7,
-    batTime: !wet && (hour >= 19.6 || hour < 5.2),
     frogSing: (hour >= 19.5 || hour < 5 || grid.weather === 'rain'),
     centers: cs.centers ?? new Map(),
   };
