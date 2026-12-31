@@ -12,7 +12,7 @@
 // Lo que se sabe de los de verdad: las vacas y los cerdos tienen compañeros preferidos; los monos, los elefantes y las ballenas eligen a los de edad parecida; en los lobos y las orcas los
 // que tienen amigos aguantan mejor el hambre; las gallinas no hacen amigas (Universidad de Bristol, 2013). Las ratas y los monos capuchinos devuelven favores, y más que llevar la cuenta
 // guardan una impresión del otro. Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
-import { goThrough } from './lived.js?v=795';
+import { goThrough } from './lived.js?v=796';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FOODWEB } from '../data/foodweb.js';

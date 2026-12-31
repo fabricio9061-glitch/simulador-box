@@ -5,8 +5,8 @@
 //   saberes porque quedan pocos de quien aprender (Henrich, 2004, sobre Tasmania: henrich.fas.harvard.edu/resource/pdf-69).
 // · A quién siguen lo decide cada adulto: la gente se arrima al que más sabe y mejor hace las cosas (el prestigio, en el mismo trabajo), y también al que quiere.
 //   Quien guía elige la obra que sigue. (v.leader es de los pueblos de la gente; acá es v.head.)
-import { wary } from './life.js?v=795';
-import { esteem } from './renown.js?v=795';
+import { wary } from './life.js?v=796';
+import { esteem } from './renown.js?v=796';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { lifeStage } from '../entities/spawn.js';

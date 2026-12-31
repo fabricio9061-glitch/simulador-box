@@ -1,7 +1,7 @@
 // Los dibujos de los carteles del animal elegido (render/mind-overlay.js): lo que recuerda, lo que lo asusta, lo que ve, oye y huele.
 // 16x16 puntos, y en el mapa van a un punto por píxel. Los colores y las formas que se repiten: icon-kit.js.
 // Uno nuevo: en ART, una función que dice para el punto (x, y) qué escala y qué tono lleva (o nada).
-import { RED, GOLD, PAPER, BONE, MEAT, LEAF, WOOD, WATER, HONEY, PINK, BERRY, SKIN, NOSE, SMELL, SOUND, BUG, IRON, STRAW, ell, seg, bakeIcon } from './icon-kit.js?v=795';
+import { RED, GOLD, PAPER, BONE, MEAT, LEAF, WOOD, WATER, HONEY, PINK, BERRY, SKIN, NOSE, SMELL, SOUND, BUG, IRON, STRAW, ell, seg, bakeIcon } from './icon-kit.js?v=796';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 // Una gota: la miel y el agua.
