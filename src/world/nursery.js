@@ -1,7 +1,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { goTo, seaAt } from './cold-shore.js';
 import { lineDry } from './ground-path.js';
-import { bergAt } from './icebergs.js?v=804';
+import { bergAt } from './icebergs.js?v=805';
 import { fed } from './vitals.js';
 
 // Dónde paren y cómo cuidan a las recién nacidas la osa polar y la jaguar.

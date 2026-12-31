@@ -6,9 +6,9 @@
 import { mindOfC } from '../world/critter-mind.js';
 import { onesOf } from '../world/kinds.js';
 import { ready, adultAt, kin, taste, ageOf } from './growing.js';
-import { warmOf } from '../world/cold-blood.js?v=804';
+import { warmOf } from '../world/cold-blood.js?v=805';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=804';
+import { YEAR } from '../core/calendar.js?v=805';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), lakeOf = (grid, L) => onesOf(grid, 'caiman').filter(c => c.k === 'caiman' && !c.gone && c.L === L);
 export const CARRY = 0.8 * DAY;                                          // de que lo acepta a que pone

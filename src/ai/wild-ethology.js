@@ -23,23 +23,23 @@ import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-m
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=804';
+import { forceOf } from '../world/mettle.js?v=805';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=804';
-import { YEAR } from '../core/calendar.js?v=804';
+import { coralThought } from '../world/corals.js?v=805';
+import { YEAR } from '../core/calendar.js?v=805';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=804';
-import { octopusThought } from '../world/octopus.js?v=804';
-import { camazotzThought } from '../world/camazotz.js?v=804';
-import { krakenThought } from '../world/kraken.js?v=804';
+import { axolotlThought } from '../world/axolotls.js?v=805';
+import { octopusThought } from '../world/octopus.js?v=805';
+import { camazotzThought } from '../world/camazotz.js?v=805';
+import { krakenThought } from '../world/kraken.js?v=805';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=804';
+import { freezing } from '../world/cold-blood.js?v=805';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -316,6 +316,7 @@ export function wildThought(c, tick) {
       if (c.s === 'rest') return 'Descanso al lado de las mías. Subimos a respirar todas a la vez.';
       if (c.s === 'spy') return 'Saco la cabeza para mirar qué hay arriba del hielo.';
       if (c.s === 'hunt') return c.prey?.c?.k === 'pfish' ? 'Un coletazo, y a comer los que queden mareados.' : 'No la dejen llegar al hielo.';
+      if (c.want === 'Social' && !c.young) return 'Una de las mías quiere conocer a alguien. Vamos mar afuera, a escuchar.';
       return c.young && c.mom ? 'Voy pegada a mamá.' : '';
     case 'seaotter': return seaOtterThought(c, tick);
     case 'axolotl': return axolotlThought(c, tick);
@@ -336,6 +337,8 @@ export function wildThought(c, tick) {
     case 'whale':
       if (c.s === 'belly') return 'Me pongo panza arriba para descansar: así mi cría no mama por un rato.';
       if (c.s === 'spy') return 'Saco la cabeza del agua, parada, para mirar qué hay alrededor.';
+      if (c.want === 'Calve') return 'Ya casi nace. Busco agua baja y tranquila.';
+      if (c.want === 'Court') return c.sex === 'F' ? 'Me rodean varios. Me quedo con el que más me guste.' : 'Doy vueltas a su lado. Que me vea fuerte.';
       return c.young && c.mom?.s === 'belly' ? 'Mamá está panza arriba y no puedo mamar. Espero al lado.' : '';
   }
   return '';

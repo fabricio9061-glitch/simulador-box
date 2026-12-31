@@ -6,7 +6,7 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
-import { coastOf } from './critters.js?v=804';
+import { coastOf } from './critters.js?v=805';
 import { isleAt } from './ice-isle.js';
 import { kin } from '../ai/herd.js';
 

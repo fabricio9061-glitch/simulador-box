@@ -149,6 +149,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | El tiburón: qué quiere hacer (sus lugares, sus horas, la pareja, el compañero) | `ai/shark-mind.js` (la mente) y `sharkStep` en `world/critters.js` (el cuerpo y lo que siente) |
 | La golondrina: qué quiere hacer (barro, huevos, pareja, dónde caza) | `ai/swallow-mind.js` (la mente) y `world/swallows.js` (el cuerpo) |
 | El águila, el búho y el buitre: qué quieren hacer, con quién, cuándo pone y cuándo se va el joven | `ai/raptor-mind.js` (la mente; en `KIN`, lo propio de cada especie), `world/raptors.js` (pareja, ramas, huevos, hijos) y `eagleStep` y `owlStep` en `world/critters.js` (el vuelo y la caza). Trampa: la vida (`raptorLifeStep`) va antes que `broodStep` y antes del pichón quieto en el nido: si no, los huevos no nacen y los pichones no salen nunca |
+| `src/ai/sea-mind.js` | La mente de la orca y la ballena: con quién crían y cuándo nace la cría |
 | `src/ai/croc-mind.js` | La mente del cocodrilo: a quién acepta la hembra, cuándo pone y cuánto aguanta cuidando el nido |
 | `src/ai/shore-mind.js` | La mente de la playa: a qué hora sale cada cangrejo, a quién elige la cangreja y cuándo pone la tortuga marina |
 | Perezoso, foca, oso polar y pingüino: cuándo son grandes, cuándo se animan a irse, si están para criar y cuánto les gusta el otro | `ai/growing.js` (lo que comparten); lo propio de cada uno está en su `lifeStep` (`world/sloths.js`, `seals.js`, `polar-bears.js`, `penguins.js`). |
