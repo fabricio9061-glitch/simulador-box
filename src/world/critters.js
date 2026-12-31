@@ -12,10 +12,10 @@
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
 import { bedC } from '../ai/sleep.js';
-import { silkCrit } from './snares.js?v=768';
-import { rootCrit } from './roots.js?v=768';
-import { writheStep } from './mutagen-sick.js?v=768';
-import { edge, forceOf } from './mettle.js?v=768';
+import { silkCrit } from './snares.js?v=769';
+import { rootCrit } from './roots.js?v=769';
+import { writheStep } from './mutagen-sick.js?v=769';
+import { edge, forceOf } from './mettle.js?v=769';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -23,9 +23,9 @@ import { being, gnat } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { shipRun } from './mothership-mind.js?v=768';
-import { strandedWhaleText } from './whaling.js?v=768';
-import { isSnake } from '../data/snake-kinds.js?v=768';
+import { shipRun } from './mothership-mind.js?v=769';
+import { strandedWhaleText } from './whaling.js?v=769';
+import { isSnake } from '../data/snake-kinds.js?v=769';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep, cruise as flyOver } from './bite.js';
 import { canReach, carryAshore, deepAt, grabStart, haulStep, toFetch, wetAt as wetBelow } from './bird-haul.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
@@ -35,7 +35,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=768';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=769';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -48,7 +48,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=768';
+import { hushCritters } from './lifeless.js?v=769';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
@@ -63,17 +63,17 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { camazotzStep, camazotzInfo } from './camazotz.js?v=768';
-import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=768';
-import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=768';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=768';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=768';
+import { camazotzStep, camazotzInfo } from './camazotz.js?v=769';
+import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=769';
+import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=769';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=769';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=769';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=768';
-import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=768';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=769';
+import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=769';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -86,10 +86,10 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=768';
+import { bugMenu } from '../data/bug-menu.js?v=769';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
-import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=768';
+import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=769';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { floodSystem, swallowRoe, dropRoe } from './fish-cross.js';
@@ -108,10 +108,10 @@ import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
 import { awayStep, seaBig, seaScare } from './sea-giant.js';
-import { heedDoing, heedStep } from './heed-small.js?v=768';
-import { arrivedAt } from './whisper.js?v=768';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=768';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=768';
+import { heedDoing, heedStep } from './heed-small.js?v=769';
+import { arrivedAt } from './whisper.js?v=769';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=769';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=769';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -1143,8 +1143,8 @@ function frogStep(grid, rng, f, tick, env) {
   if ((f.vf ?? 1) < 0.8) for (const b of grid.bugs ?? []) { if (b.gone || !frogFood(f, b)) continue; const d = Math.hypot(b.x - f.x, b.y - f.y); if (d < FROG_SEE) prey = Math.max(prey, 1 - d / FROG_SEE); }   // lo que ve
   const out = (f.vf ?? 1) < 0.7 ? 1 : (env.night || env.wet) && !f.young ? 1 : env.hour >= 17 || env.hour < 9 ? 0.6 : 0.3;   // con hambre sale a buscar a cualquier hora; si no, de noche y con lluvia
   const want = decide(f, tick, rng, {
-    can: ['Hunt', 'Forage', ...(env.frogSing && f.voice ? ['Call'] : []), 'Hide', 'Rest', 'Explore'],
-    prey, night: false, share: { Forage: prey > 0.3 ? 0.4 : out * 1.2 },
+    can: ['Hunt', 'Forage', ...(env.frogSing && f.voice ? ['Call'] : []), 'Hide', 'Rest', 'Sleep', 'Explore'],
+    prey, night: !env.night && !env.wet && env.hour >= 7 && env.hour < 17, share: { Forage: prey > 0.3 ? 0.4 : out * 1.2 },
     extra: env.frogSing && f.voice ? { Call: 0.45 + mindOfC(f).bold * 0.3 + chorusPull(grid, f) } : {},
   });
   // Los nenúfares: al sol de la mañana y la tarde se sube a descansar, los machos cantan desde ahí, y desde ahí caza lo que vuela sobre el agua.
@@ -1159,6 +1159,7 @@ function frogStep(grid, rng, f, tick, env) {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (fy + dy) * grid.w + fx + dx; if ((dx || dy) && ring.set.has(i)) c.push(i); }
     if (c.length) { const [x, y] = pointIn(grid, c[Math.floor(rng() * c.length)], rng); hopTo(f, x, y, 0.3, 'hop'); return; }
   }
+  if (want === 'Sleep') { f.t = 40; return; }                          // de día duerme agachada en la orilla (o en su hoja), con los ojos cerrados
   if (want === 'Hide' && waterBeside(grid, f.x, f.y)) { dive(grid, rng, f); return; }
   f.t = 50 + Math.floor(rng() * 150);                                  // quieta en la orilla, al acecho
 }
@@ -1673,7 +1674,7 @@ function batStep(grid, rng, b, env) {
     if (b.young && b.mom && !b.mom.gone) { b.vf = Math.max(b.vf ?? 1, b.mom.vf ?? 1); return; }   // la cría toma leche de la madre
     if (env.tick % 100 === 31 && !b.young && batLeaves(grid, rng, b, env)) return;
     const turn = Math.floor(((b.ph ?? 0) * 997 % 1) * 60);                          // cada uno sale a su hora (unos antes, otros después)
-    if (env.batTime && (env.tick % 600) === turn * 10 && ((b.vf ?? 1) < 0.97 || rng() < 0.5)) {
+    if (env.batTime && (!dozing(b) || (b.vf ?? 1) < 0.6) && (env.tick % 600) === turn * 10 && ((b.vf ?? 1) < 0.97 || rng() < 0.5)) {
       let cx, cy;
       const wtr = rng() < 0.6 ? nearestWater(grid, c.x, c.y, 16) : null;   // les gusta cazar sobre el agua
       if (wtr) { cx = wtr[0] + 0.5; cy = wtr[1] + 0.5; }
@@ -2019,7 +2020,7 @@ function infoText(grid, best) {
     const away = !waterBeside(grid, best.x, best.y);
     const gone = (best.dispU ?? 0) > (grid.tickNow ?? 0);
     const doing = gone ? best.dispFull ? 'se fue porque en su charco ya no entraban todas: busca otra agua, guiándose por el olor y por el canto de otras ranas' : 'se fue de su laguna, donde no encontraba qué comer: busca otra, cazando bichos por el camino' : best.s === 'under' ? ((best.vf ?? 1) < 0.5 ? 'abajo del agua un momento: con hambre sale enseguida a buscar bichos' : 'en el fondo del agua, quieta entre las plantas: espera que se vaya el peligro')
-      : best.srch ? 'recorre la orilla buscando bichos: tiene hambre y por acá no ve ninguno' : best.s === 'sit' ? (best.sing ? 'croando para llamar a las hembras' : best.pad != null ? 'parada en un nenúfar, al acecho' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
+      : best.srch ? 'recorre la orilla buscando bichos: tiene hambre y por acá no ve ninguno' : best.s === 'sit' ? (dozing(best) ? `durmiendo agachada ${best.pad != null ? 'en un nenúfar' : away ? 'entre el pasto' : 'en la orilla'}` : best.sing ? 'croando para llamar a las hembras' : best.pad != null ? 'parada en un nenúfar, al acecho' : away ? 'lejos del agua, buscando bichos para comer' : 'quieta en la orilla, acechando insectos')
       : best.s === 'hop' ? (hungry(best) ? 'saltando tras un bicho: tiene hambre' : best.toPad != null ? 'saltando a un nenúfar' : 'saltando por la orilla') : '¡saltando al agua!';
     return `<strong>${best.young ? 'Ranita' : 'Rana'}</strong>${gone ? 'Lejos del agua' : `Orilla del ${lake}`} · ${doing} · Caza moscas, mariposas, grillos y saltamontes con la lengua; si alguien se acerca, se tira al agua.`;
   }
@@ -2032,11 +2033,11 @@ function infoText(grid, best) {
   }
   if (best.k === 'bat') {
     const c = grid.caves?.[best.cave];
-    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; de día duermen colgados en la cueva`;
+    return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'roost' ? `${dozing(best) ? 'durmiendo colgado' : 'colgado, despierto,'} adentro de la cueva` : best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; de día duermen colgados en la cueva`;
   }
   if (best.k === 'eagle') {
-    if (best.young && best.nest) return '<strong>Aguilucho</strong>en su nido, arriba de un árbol, esperando que los padres le traigan comida · Es una bola de plumón: todavía no vuela. De joven va a ser todo marrón; la cabeza y la cola blancas le salen de grande';
-    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando a la orilla lo que sacó del agua, para comerlo en tierra', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
+    if (best.young && best.nest) return `<strong>Aguilucho</strong>${dozing(best) ? 'durmiendo en su nido, arriba de un árbol' : 'en su nido, arriba de un árbol, esperando que los padres le traigan comida'} · Es una bola de plumón: todavía no vuela. De joven va a ser todo marrón; la cabeza y la cola blancas le salen de grande`;
+    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: dozing(best) ? 'durmiendo en su nido, arriba de un árbol' : 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando a la orilla lo que sacó del agua, para comerlo en tierra', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
     const own = grid._w ? killText(grid._w, best, best.x, best.y, grid.tickNow ?? 0, true) : '';
     return `<strong>${best.young ? 'Águila joven' : 'Águila'}</strong>${best.s === 'dive' && best.prey?.own ? 'bajando a comer de nuevo de su presa' : doing}${best.fed ? ` · cazó ${best.fed} hoy` : ''}${own ? ` · ${own}` : ''} · Caza patos, conejos, ratones, serpientes y gallinas sueltas; anida en los cerros y las montañas`;
   }
@@ -2070,7 +2071,7 @@ function infoText(grid, best) {
   if (best.k === 'caiman') return caimanInfo(grid, best);
   if (best.k === 'tortoise') return tortoiseInfo(grid, best);
   if (best.k === 'heron') return `<strong>${best.young ? (best.nest ? 'Pichón de garza' : 'Garza joven') : 'Garza'}</strong>${best.young && best.nest ? 'en el nido arriba del árbol, esperando que los padres traigan ranitas' : HERON_DOING[best.s] ?? 'en la orilla'} · Caza peces chicos en la orilla de las lagunas, y también ranas y renacuajos. Duerme y anida arriba de un árbol cerca del agua`;
-  if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
+  if (best.k === 'vulture') return `<strong>${best.young ? 'Pichón de buitre' : 'Buitre'}</strong>${best.young && best.nest ? 'en el nido del risco, esperando que los padres traigan comida' : dozing(best) ? 'durmiendo en su risco' : VULTURE_DOING[best.s] ?? 'planeando'} · Come carroña: limpia los cadáveres antes de que se pudran y se llenen de moscas. Vive en colonia en los riscos`;
   if (best.k === 'shark' && best.s === 'beached') return `<strong>Tiburón ${best.fresh ? 'en agua dulce' : 'varado'}</strong>${best.fresh ? '¡se está ahogando: necesita agua salada, busca el mar!' : '¡coletea en la tierra buscando el mar!'} · Es el mismo tiburón de siempre, fuera de su agua: las branquias solo sacan el aire del agua salada. Si llega al mar sigue su vida; si no, se muere en poco tiempo`;
   if (best.k === 'shark') return `<strong>Tiburón</strong>${best.s === 'feed' ? 'volvió a morder lo que mató, que flota en el agua' : best.s === 'hunt' ? `¡persiguiendo ${SHARK_ATE[best.prey?.id] ?? 'algo que entró al agua'}!` : best.s === 'boat' ? boatText(best) : best._fish ? '¡persiguiendo un pez!' : 'nadando cerca de la costa'} · Come peces, patos, tortugas y todo lo que entra al mar: un animal que nada, o una persona. Al que está armado le tiene más respeto`;
   if (best.k === 'fish') return best.sea ? `<strong>Pez de mar</strong>Saltó cerca de la costa · Los cardúmenes andan por las aguas bajas; a la mañana temprano y al atardecer saltan más`
@@ -2610,7 +2611,7 @@ function eagleStep(grid, rng, o, tick, env) {
   const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.7);   // con lluvia espera en el nido, pero el hambre la saca igual
   if (o.day !== day) { o.day = day; o.fed = 0; }
   if (o.s === 'nest') {
-    if (up && rng() < 0.01) { o.s = 'soar'; [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F'); o.t = eagleWait(o, rng, 300, 500); }
+    if (up && (!dozing(o) || (o.vf ?? 1) < 0.25) && rng() < 0.01) { o.s = 'soar'; [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F'); o.t = eagleWait(o, rng, 300, 500); }
     return;
   }
   if (!up && o.s !== 'home' && o.s !== 'eat' && o.s !== 'lift' && o.s !== 'drop') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); }

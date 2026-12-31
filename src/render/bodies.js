@@ -2,12 +2,13 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { eyeInk } from './hurt-now.js?v=768';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=768';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=768';
-import { babyScaled } from './young.js?v=768';
-import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=768';
-import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=768';
+import { eyeInk } from './hurt-now.js?v=769';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=769';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=769';
+import { babyScaled } from './young.js?v=769';
+import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=769';
+import { dozing } from '../world/critter-mind.js';
+import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=769';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -275,13 +276,13 @@ export function caimanBody(c, s, t, o) {
   if (c.spo) { mode = c.spo.hit ? 'lunge' : wet ? 'float' : 'stand'; gape = 0.9; }   // defiende su comida: las fauces abiertas de par en par (ai/spoils.js)
   else if (st === 'lunge') gape = 1;
   else if (st === 'drag') gape = 0.3;                                    // con la presa apretada entre los dientes
-  else if (st === 'bask') gape = Math.sin(t * 0.18 + s.q * 6) > 0.1 ? 0.8 : 0;   // al sol, con la boca abierta (así se refresca)
+  else if (st === 'bask') gape = !dozing(c) && Math.sin(t * 0.18 + s.q * 6) > 0.1 ? 0.8 : 0;   // al sol, con la boca abierta (así se refresca)
   else if (st === 'eat') { gape = Math.sin(t * 5 + s.q * 3) > 0.2 ? 0.8 : 0.1; tear = Math.sin(t * 5 + s.q * 3); }
   const L = wet || c.young ? null : critterGesture(s, P, o, t); if (L) { mode = moving ? mode : 'stand'; gape = L.gape; }   // en tierra tira el tarascón o se prende y tironea
   const look = mode === 'eat' ? [0, 0, tear * 0.25] : [0, 0, 0];         // comiendo: sacude la cabeza
   const hurt = wet ? null : takeBlow(P, o?.hurt, o?.blow, moving); if (hurt) { gape = Math.max(gape, hurt.gape); s.bigU = t + 0.6; }
   stepBody(B, P, { mode, step: s.step, v: s.v * 32, run: mode === 'run', slope: wet ? 0 : o?.slope ?? 0, look, gape, wet, reach: hurt?.down ? null : L?.reach, pose: hurt ? joltPose(P.pose[mode] ?? P.pose.stand, L?.pose, hurt) : L?.pose }, s.dt);
-  B.shut = !!hurt?.shut || blink(s, t, 3, 10); B.wet = wet; if (L) s.bigU = t + 0.6;
+  B.shut = !!hurt?.shut || blink(s, t, 3, 10) || dozing(c) && now(s, 'eye', t, 5, 12, 3) < 0; B.wet = wet; if (L) s.bigU = t + 0.6;
   const big = (s.bigU ?? 0) > t, W = big ? 84 : 64, H = big ? 30 : 17, ox = 34, oy = H - 2;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + (wet ? 'w' : '');
   hugs(hurt?.down || !L ? null : embraced(L, null, o?.foe), teeth(B, P, L));

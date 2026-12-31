@@ -30,12 +30,12 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
-import { critterShipThought } from '../world/mothership-mind.js?v=768';
+import { critterShipThought } from '../world/mothership-mind.js?v=769';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
 const SAW_STILL = { loom: (k, f) => `¡${aName(k)[0].toUpperCase() + aName(k).slice(1)} encima! Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.`, land: (k, f) => `Hay ${aName(k)} en ese árbol. Me quedo ${f ? 'quieta' : 'quieto'} mirándolo.`, hoot: k => `Oí ulular ${aName(k)}. Me agacho y escucho.`, pass: (k, f) => `Pasó ${aName(k)} volando bajo. Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.` };
-import { mindOfC } from '../world/critter-mind.js';
+import { mindOfC, dozing } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { fruitName } from './forage.js';
@@ -46,7 +46,7 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=768';
+import { phaseOf } from '../core/calendar.js?v=769';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
@@ -54,11 +54,11 @@ import { envoyThought } from './jobs/envoy-jobs.js';
 import { marchThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=768';
-import { dryThought } from '../world/drying.js?v=768';
-import { tendThought } from '../world/stall.js?v=768';
-import { lookoutThought } from '../world/lookout.js?v=768';
-import { watchThought } from '../world/watch.js?v=768';
+import { repelThought } from '../world/invaders.js?v=769';
+import { dryThought } from '../world/drying.js?v=769';
+import { tendThought } from '../world/stall.js?v=769';
+import { lookoutThought } from '../world/lookout.js?v=769';
+import { watchThought } from '../world/watch.js?v=769';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -67,33 +67,33 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=768';
+import { lodgerThought } from './lodgers.js?v=769';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=768';
-import { iceExitThought } from '../world/ice-exit.js?v=768';
-import { fareThought } from './small-fare.js?v=768';
-import { otterThought } from './otters.js?v=768';
-import { mooseThought } from './moose.js?v=768';
-import { lionThought } from './lions.js?v=768';
-import { colosoThought } from './coloso.js?v=768';
-import { atomoThought } from './atomo.js?v=768';
-import { sobekThought } from './sobek.js?v=768';
-import { lobizonThought } from './lobizon.js?v=768';
-import { socavonThought } from './socavon.js?v=768';
-import { enconoThought } from './encono.js?v=768';
-import { raigonThought } from './raigon.js?v=768';
-import { amasijoThought } from './amasijo.js?v=768';
-import { engendroThought } from './engendro.js?v=768';
-import { aracneThought } from './aracne.js?v=768';
-import { bigfootThought } from './bigfoot.js?v=768';
-import { gorillaThought } from './gorillas.js?v=768';
-import { snakeThought } from './snakes.js?v=768';
+import { petThought } from './pets.js?v=769';
+import { iceExitThought } from '../world/ice-exit.js?v=769';
+import { fareThought } from './small-fare.js?v=769';
+import { otterThought } from './otters.js?v=769';
+import { mooseThought } from './moose.js?v=769';
+import { lionThought } from './lions.js?v=769';
+import { colosoThought } from './coloso.js?v=769';
+import { atomoThought } from './atomo.js?v=769';
+import { sobekThought } from './sobek.js?v=769';
+import { lobizonThought } from './lobizon.js?v=769';
+import { socavonThought } from './socavon.js?v=769';
+import { enconoThought } from './encono.js?v=769';
+import { raigonThought } from './raigon.js?v=769';
+import { amasijoThought } from './amasijo.js?v=769';
+import { engendroThought } from './engendro.js?v=769';
+import { aracneThought } from './aracne.js?v=769';
+import { bigfootThought } from './bigfoot.js?v=769';
+import { gorillaThought } from './gorillas.js?v=769';
+import { snakeThought } from './snakes.js?v=769';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=768';
-import { comfortThought, cozyThought } from './comfort.js?v=768';
+import { awayThought } from '../world/body-heat.js?v=769';
+import { comfortThought, cozyThought } from './comfort.js?v=769';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -654,6 +654,11 @@ function nestlingThought(c, tick, top) {
   if (top === 'Hide') return 'Acá me asustaron una vez: me quedo quietito en el fondo del nido.';
   return hole ? 'Me asomo por el hueco a mirar. Todavía no sé volar.' : 'Miro todo desde el nido. Todavía no sé volar.';
 }
+// Dormida (world/critter-mind.js, dozing): cada una duerme a su manera.
+const ZZZ = {
+  eagle: 'desde acá arriba no me alcanza nadie', vulture: 'hasta que caliente el aire no hay apuro', bat: 'cabeza abajo se duerme mejor', seal: 'con una oreja atenta, por si viene el oso',
+  polar: 'así no gasto energía', caiman: 'pero este ojo queda abierto', frog: 'cuando baje el sol salen los bichos', jaguar: 'con una oreja atenta',
+};
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.aloft || c.ufo) { const s = critterShipThought(c, tick); if (s) return s; }   // la nave nodriza
@@ -669,6 +674,7 @@ export function thoughtC(c, tick, top) {
   if (st) return st;
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
   if (tt) return tt;
+  if (dozing(c) && ZZZ[c.k]) return `Zzz... ${(c.vs ?? 1) < 0.2 ? `estoy ${g(fem, 'rendido', 'rendida')}` : ZZZ[c.k]}.`;
   const hz = cozyThought(c); if (hz) return hz;                         // el calor o el frío que tiene (ai/comfort.js)
   if (c.young && (NESTLING.has(c.k) && c.nest || c.k === 'swallow' && c.inNest)) return nestlingThought(c, tick, top);   // el pichón: todavía no sale del nido
   const et = critterEthThought(c, tick);                                // lo propio de su especie (ai/critter-ethology.js)
