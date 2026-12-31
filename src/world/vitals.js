@@ -1,14 +1,14 @@
 import { BED, RESTED, sleepStep } from '../ai/sleep.js';
 import { toxHeal } from './mad.js';
 import { woundOf } from './bite-wound.js';
-import { hourOf } from '../core/calendar.js?v=783';
+import { hourOf } from '../core/calendar.js?v=784';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { inBed } from './critter-mind.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
 import { illHeal } from './sick-ways.js';
 import { changing } from './tadpoles.js';
-import { thrift } from './cold-blood.js?v=783';
+import { thrift } from './cold-blood.js?v=784';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
@@ -49,7 +49,7 @@ const MODES = {
   fly: o => [false, o.s === 'rest'],                    // come de verdad en flies.js (carroña y néctar)
   eagle: o => [false, o.s === 'nest'],
   vulture: o => [false, o.s === 'nest' || o.s === 'wait'],
-  heron: o => [false, o.s === 'roost' || o.s === 'nest' || (o.s === 'wade' && (o.vf ?? 0) > 0.7)],
+  heron: o => [false, o.s === 'roost' || o.s === 'nest' || (o.s === 'wade' && o.want !== 'Hunt')],
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   orca: o => [false, o.s === 'rest' || o.s === 'swim' || o.s === 'spy'],

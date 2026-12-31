@@ -13,23 +13,27 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-import { forceOf } from '../world/mettle.js?v=783';
+<<<<<<< HEAD
+=======
+import { heronThought, heronLife } from './heron-mind.js';
+>>>>>>> origin/main
+import { forceOf } from '../world/mettle.js?v=784';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=783';
-import { YEAR } from '../core/calendar.js?v=783';
+import { coralThought } from '../world/corals.js?v=784';
+import { YEAR } from '../core/calendar.js?v=784';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=783';
-import { octopusThought } from '../world/octopus.js?v=783';
-import { camazotzThought } from '../world/camazotz.js?v=783';
-import { krakenThought } from '../world/kraken.js?v=783';
+import { axolotlThought } from '../world/axolotls.js?v=784';
+import { octopusThought } from '../world/octopus.js?v=784';
+import { camazotzThought } from '../world/camazotz.js?v=784';
+import { krakenThought } from '../world/kraken.js?v=784';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=783';
+import { freezing } from '../world/cold-blood.js?v=784';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -124,19 +128,6 @@ export function trickStep(grid, rng, o, tick) {
   }
   return --o.t <= 0;
 }
-// La que ya estaba echa a otra de su sexo que se le mete a pescar al lado. Devuelve la que se tiene que ir.
-export function heronRival(grid, o, tick) {
-  if (o.young || tick < (o.chaseAt ?? 0)) return null;
-  for (const c of onesOf(grid, 'heron')) {
-    if (c.k !== 'heron' || c === o || c.gone || c.young || c.sex !== o.sex || c.L !== o.L || gap(c, o) > 6 || (c.s !== 'wade' && c.s !== 'walk')) continue;
-    const mine = (o.lakeAt ?? 0) < (c.lakeAt ?? 0) ? 0.25 : -0.25, win = (o.vh ?? 1) * 0.4 + mindOfC(o).bold * 0.5 + mine >= (c.vh ?? 1) * 0.4 + mindOfC(c).bold * 0.5;
-    const lose = win ? c : o, by = win ? o : c;
-    by.chased = (by.chased ?? 0) + 1; o.chaseAt = c.chaseAt = tick + 600; tally(grid, 'garzaEcha'); floatText(by.x, by.y - 1.2, '¡Craaa!', '#e8f0ff');
-    return lose;
-  }
-  return null;
-}
-
 // ---------------------------------------------------------------- tiburón
 export const sharkSize = o => (o.young ? 0.5 : 1) + Math.min(6, (o.age ?? 0) / YEAR) * 0.06 + (o.sex === 'F' ? 0.12 : 0) + ((o.ph ?? 0) % 1) * 0.15;
 // En la ballena muerta: ¿hay uno más grande comiendo? Entonces espera su turno. (Muerto de hambre se mete igual.)
@@ -276,9 +267,7 @@ export function wildThought(c, tick) {
       return (c.nap ?? 0) > tick ? 'Duermo quieta bajo el agua. Cuando me falte el aire, subo.' : '';
     case 'tortoise': return tortoiseThought(c);
     case 'heron':
-      if (c.s === 'stir') return 'Revuelvo el barro con la pata: lo que esté escondido va a salir.';
-      if (c.s === 'bait') return 'Dejo una pluma en el agua y espero: los peces vienen a ver qué es.';
-      return tick - (c.lostAt ?? -1e9) < 300 ? 'Me echaron: este pedazo de orilla ya tenía dueña. Busco otro.' : '';
+      return heronThought(c, tick);
     case 'shark': return c.s === 'boat' ? 'Desde abajo parece una foca grande. Tengo tanta hambre que voy a probar.' : tick - (c.scram ?? -1e9) < 0 && (c.boatNo ?? 0) > tick + 3600 * 5 ? 'Eso no era comida. No vuelvo a morder una cosa así.' : c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : '';
     case 'frog':
       if (c.sing && c.notes > 0) return c.notes > 2 ? '¡Hay otros cantando! Canto más largo, para que me elijan a mí.' : '¡Croac! Acá estoy.';
@@ -335,10 +324,7 @@ export function wildText(c) {
     if (c.mended) out.push(`Arregló su cueva ${times(c.mended, 'una vez', 'veces')} después de que le entró agua`);
   }
   if (c.k === 'tortoise') { const t = tortoiseText(c); if (t) out.push(t); }
-  if (c.k === 'heron') {
-    if (c.bait) out.push(`Sabe pescar con carnada: pone una pluma en el agua (${c.baitBy === 'sola' ? 'se le ocurrió' : 'lo aprendió mirando a otra'})`);
-    if (c.chased) out.push(`Echó ${times(c.chased, 'una vez', 'veces')} a otra garza de su orilla`);
-  }
+  if (c.k === 'heron') out.push(...heronLife(c, times));
   if (c.k === 'frog') {
     if (c.picked) out.push(`Por su canto ${times(c.picked, 'lo eligió una rana', 'ranas lo eligieron')}`);
     else if (c.charm > 2 && c.voice) out.push('Tiene un canto largo, de los que gustan');
