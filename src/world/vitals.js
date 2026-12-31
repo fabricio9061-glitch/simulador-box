@@ -1,14 +1,14 @@
 import { BED, RESTED, sleepStep } from '../ai/sleep.js';
 import { toxHeal } from './mad.js';
 import { woundOf } from './bite-wound.js';
-import { hourOf } from '../core/calendar.js?v=810';
+import { hourOf } from '../core/calendar.js?v=811';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { inBed } from './critter-mind.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
 import { illHeal } from './sick-ways.js';
 import { changing } from './tadpoles.js';
-import { thrift } from './cold-blood.js?v=810';
+import { thrift } from './cold-blood.js?v=811';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
