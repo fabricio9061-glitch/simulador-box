@@ -3,11 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=767';
-import { houseFrame } from '../render/houses.js?v=767';
-import { GOD_ART } from './icons-god.js?v=767';
-import { NATURE } from '../data/nature-kinds.js?v=767';
-import { NATURE_ART } from './icons-nature.js?v=767';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=768';
+import { houseFrame } from '../render/houses.js?v=768';
+import { GOD_ART } from './icons-god.js?v=768';
+import { NATURE } from '../data/nature-kinds.js?v=768';
+import { NATURE_ART } from './icons-nature.js?v=768';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -330,7 +330,10 @@ function cross(p) {                                                         // u
   const R = hx('4e1418 8a2424 c43a30 e8604a ffa88a');
   p.each((x, y) => { const a = x + 0.5 - 30, b = y + 0.5 - 30, m = Math.max(Math.abs(a + b), Math.abs(a - b)) / 1.42, n = Math.min(Math.abs(a + b), Math.abs(a - b)) / 1.42; return m > 9.2 || n > 3.2 ? null : [R, m > 8 || n > 2.1 ? 0 : 3.2 - (a + b) * 0.1]; });
 }
+const SAME = { flower: 'flowers', ant: 'anthill' };
 for (const n of NATURE) ART[n.id] = p => {
+  const small = NATURE_ART[SAME[n.what] ?? n.what ?? n.put];
+  if (small) { small(p, { clod }); if (n.nature === 'cut') cross(p); return; }
   clod(p);
   if (n.look) { const t = tree(...n.look); p.put(t, 20 - t.width / 2, 31 - t.height); return; }
   if (n.nature === 'ore') { stone(p, n.put, 20, 30, 12.5); return; }

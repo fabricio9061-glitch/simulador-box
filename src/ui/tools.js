@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=767';
-import { NATURE } from '../data/nature-kinds.js?v=767';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=767';
+import { RACES } from '../data/races.js?v=768';
+import { NATURE } from '../data/nature-kinds.js?v=768';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=768';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -16,7 +16,7 @@ export const TOOLS = [
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
   { id: 'desert', label: 'Desierto', color: '#dca764', cat: 'terrain', brush: 'desert' },
   { id: 'waste', label: 'Radiactiva', color: '#a8a45a', cat: 'terrain', brush: 'waste' },
-  ...NATURE.map(n => ({ ...n, cat: 'terrain' })),                             // quitar y poner árboles, piedras y minerales (data/nature-kinds.js)
+  ...NATURE.map(n => ({ ...n, cat: 'terrain' })),                             // quitar y poner árboles, plantas, nidos, piedras y minerales (data/nature-kinds.js)
   { id: 'hand', label: 'Mano', color: '#e6be94', cat: 'god', god: 'hand' },
   { id: 'bolt', label: 'Rayo', color: '#f8d766', cat: 'god', god: 'bolt' },
   { id: 'ship', label: 'Nave nodriza', color: '#5fc4c4', cat: 'god', god: 'ship' },
@@ -159,10 +159,10 @@ export const TOOLS = [
   { id: 'cricket', label: 'Grillos', color: '#5a3a22', cat: 'life', role: 'small', bug: 'cricket' },
   { id: 'spider', label: 'Arañas', color: '#a8642e', cat: 'life', role: 'small', bug: 'spider' },
   { id: 'scorpion', label: 'Escorpiones', color: '#c9a04a', cat: 'life', role: 'small', bug: 'scorpion' },
-  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'life', role: 'nature', bug: 'anthill' },
-  { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'life', role: 'nature', bug: 'mound' },
-  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'life', role: 'nature', bug: 'hive' },
-  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'life', role: 'nature', bug: 'flowers' },
+  { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'terrain', bug: 'anthill' },
+  { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'terrain', bug: 'mound' },
+  { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'terrain', bug: 'hive' },
+  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'terrain', bug: 'flowers' },
 ];
 // Grupos de la pestaña Vida: por qué clase de animal es, no por bioma. En «Todas» van uno al lado del otro con un separador, en el orden de esta
 // lista; adentro, en el orden de TOOLS. Las fichas se acomodan de a dos (arriba y abajo): los parecidos van seguidos.
@@ -176,11 +176,10 @@ export const ROLES = [
   { id: 'water', label: 'Agua' },
   { id: 'birds', label: 'Aves' },
   { id: 'small', label: 'Bichos' },
-  { id: 'nature', label: 'Nidos y flores' },                    // no son animales: van en su propio grupo, al final
 ];
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
-  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k]) => [name, NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
+  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores y plantas', 'plant', 'flowers '], ['Poner nidos y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
@@ -197,13 +196,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=767';
-import { iconURL } from './icons.js?v=767';
-import { townIcon } from './icons-town.js?v=767';
-import { landIcon } from './icons-land.js?v=767';
-import { iconHD } from './icons-hd.js?v=767';
-import { lifeIcon } from './icons-life.js?v=767';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=767';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=768';
+import { iconURL } from './icons.js?v=768';
+import { townIcon } from './icons-town.js?v=768';
+import { landIcon } from './icons-land.js?v=768';
+import { iconHD } from './icons-hd.js?v=768';
+import { lifeIcon } from './icons-life.js?v=768';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=768';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -340,7 +339,7 @@ for (const n of NATURE) TIPS[n.id] = n.tip;
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${(t.cat === 'life' && sceneOf(t.id)) || art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner flores, plantas, nidos, madrigueras, árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
@@ -396,10 +395,10 @@ export function buildPanel(el, ui) {
   const sized = t => !!(t.brush || t.erase || t.nature === 'cut' || (t.zone && t.zone !== 'pile'));
   const syncSide = () => {
     const on = tool.id !== 'move', open = down ? null : tab, build = open === 'build' || (on && tool.cat === 'build' && !tool.erase), T = build ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now);
-    const brush = (open === 'terrain' && !(tool.nature && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
+    const brush = (open === 'terrain' && !((tool.nature || tool.bug) && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
     if (key !== sideKey) {
       sideKey = key;
-      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${(tool.cat === 'life' && sceneOf(tool.id)) || art(tool, ui.icons)}" alt=""><b>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
+      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${(tool.cat === 'life' && sceneOf(tool.id)) || art(tool, ui.icons)}" alt=""><b${tool.label.split(' ').some(p => p.length > 9) ? ' class="lg"' : ''}>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
       syncBrush();
     }
     side.hidden = !side.firstChild;

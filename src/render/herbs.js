@@ -2,17 +2,17 @@
 // árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { frostTile } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=767';
+import { TILE } from './terrain-render.js?v=768';
 import { HD_Z } from './hd.js';
-import { half, berryBushFrame } from './plants.js?v=767';
+import { half, berryBushFrame } from './plants.js?v=768';
 import { idOf, isDry, lying, lyingAt, tornState } from '../world/torn.js';
-import { windAt } from './grass.js?v=767';
+import { windAt } from './grass.js?v=768';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
 import { nudge } from './apart.js';
-import { plantBurn } from '../world/cactus-fire.js?v=767';
+import { plantBurn } from '../world/cactus-fire.js?v=768';
 import { CACTUS } from '../world/solid.js';
 
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
@@ -193,6 +193,7 @@ export function herbSeen(grid, i) {
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy - UP + b.y0) / 16, y1: ty + (a.dy - UP + b.y1) / 16 };
 }
 // Una mata sola, para el retrato de su ficha.
+export const herbFrame = (id, lv, v) => herbTile(id, lv, v, 1, false);       // para los íconos de Terreno (ui/icons-nature.js)
 export const herbPic = (grid, i) => herbArt(grid, i, 1)?.img ?? null;
 // De cerca los cactus van en el orden de quienes caminan (entity-render.js): el que pasa por detrás queda tapado y no parece subido.
 const tallCactus = (grid, cam, i) => cam.z >= HD_Z && CACTUS.has(grid.herb[i]) && !grid.tree[i];

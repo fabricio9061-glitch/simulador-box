@@ -16,7 +16,7 @@
 import { dozes } from '../ai/sleep.js';
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
-import { isSnake } from '../data/snake-kinds.js?v=767';
+import { isSnake } from '../data/snake-kinds.js?v=768';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -33,7 +33,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=767';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=768';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -482,8 +482,8 @@ export const WARREN_JOBS = {
       const old = !b.evicted && emptyHole(ctx, e, id);                     // una grande que dejó un cerdo hormiguero: ya está hecha
       if (old) {
         Object.assign(old, { was: old.was ?? old.sp, sp: id, owner: e, camp: false, since: tick, used: tick }); b.warren = old.id; b.moveOut = null; b.moveWhy = null; b.home = [old.x, old.y];
-        note(old, tick, `${aName(e, w)} se quedó con la madriguera vacía de un cerdo hormiguero`); (grid.eth ??= {}).heredaMadriguera = (grid.eth.heredaMadriguera ?? 0) + 1;
-        job.id = old.id; job.ok = goTo(ctx, e, old.x, old.y, { maxNodes: 800 }); job.label = 'Va a una madriguera vacía que dejó un cerdo hormiguero';
+        note(old, tick, `${aName(e, w)} se quedó con la madriguera vacía${old.hand ? '' : ' de un cerdo hormiguero'}`); (grid.eth ??= {}).heredaMadriguera = (grid.eth.heredaMadriguera ?? 0) + 1;
+        job.id = old.id; job.ok = goTo(ctx, e, old.x, old.y, { maxNodes: 800 }); job.label = old.hand ? 'Va a una madriguera vacía que encontró' : 'Va a una madriguera vacía que dejó un cerdo hormiguero';
         if (done(old)) job.ok = false;
         return;
       }
@@ -968,7 +968,7 @@ export function burrowCard(w, grid, o, tick, nameOf) {
   if (guest && done(o)) act = `${prey.length ? `${act} · ` : ''}${prey.length ? 'de visita' : 'De visita'}: ${guest.who}`;
   const folks = R.home.filter(e => w.has(e, 'Health') && !w.get(e, 'Brain')?.kit).map(nameOf);
   const food = larderText(o);
-  const body = `<p>${o.sp === 'meerkat' ? 'Una madriguera con varias bocas, donde duerme todo el grupo de suricatas y nacen las crías. De día siempre queda alguien cerca cuidando. Si se mete un ratón o un conejo asustado, cada suricata decide si lo deja quedarse o lo echa.' : o.sp === 'aardvark' ? 'Una madriguera ancha y honda que cavó un cerdo hormiguero. La usa unos días y se va a hacer otra; la vacía la aprovechan los demás animales.' : o.sp === 'otter' ? 'Un túnel corto en la orilla, tapizado de pasto seco, que cavó una nutria. Ahí duerme y ahí nacen las crías, que tardan unos días en salir.' : o.sp === 'ratel' ? 'Un pozo que cavó un tejón de la miel para pasar la noche. Casi nunca duerme dos veces en el mismo; después lo aprovechan otros.' : o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
+  const body = `<p>${o.sp === 'meerkat' ? 'Una madriguera con varias bocas, donde duerme todo el grupo de suricatas y nacen las crías. De día siempre queda alguien cerca cuidando. Si se mete un ratón o un conejo asustado, cada suricata decide si lo deja quedarse o lo echa.' : o.hand && o.sp === 'aardvark' ? 'Una madriguera ancha y honda, ya cavada. Mientras nadie viva acá, puede quedársela cualquiera que la encuentre: un conejo, una suricata, un zorro, un tejón o un cerdo hormiguero.' : o.sp === 'aardvark' ? 'Una madriguera ancha y honda que cavó un cerdo hormiguero. La usa unos días y se va a hacer otra; la vacía la aprovechan los demás animales.' : o.sp === 'otter' ? 'Un túnel corto en la orilla, tapizado de pasto seco, que cavó una nutria. Ahí duerme y ahí nacen las crías, que tardan unos días en salir.' : o.sp === 'ratel' ? 'Un pozo que cavó un tejón de la miel para pasar la noche. Casi nunca duerme dos veces en el mismo; después lo aprovechan otros.' : o.sp === 'mouse' ? 'Un túnel angosto que cavaron los ratones de campo, con una cámara para el nido y otra para la despensa.' : 'Un túnel con montículo de tierra que cavaron los conejos: adentro hay un nido y una despensa.'} Se esconden acá del zorro y de las aves; adentro el fuego no los alcanza, pero el agua sí la inunda.</p>`
     + `<p class="why">${done(o) ? !capOf(o) ? '' : `Despensa: ${food || 'vacía'} (entran ${capOf(o)} bocados${o.rooms ? `, con ${o.rooms} ${o.rooms === 1 ? 'cámara de más' : 'cámaras de más'}` : ''}).` : 'Todavía no tiene despensa: primero hay que terminar el túnel.'}${o.stored ? ` Llevaron ${Math.round(o.stored)} bocados en total y comieron ${Math.round(o.eaten ?? 0)}.` : ''}</p>`
     + (folks.length ? `<p class="why">Viven acá: ${folks.slice(0, 6).join(', ')}${folks.length > 6 ? ` y ${folks.length - 6} más` : ''}.</p>` : '')
     + (guest ? `<p class="why">Se metió ${guest.who}${guest.op ? `: ${guest.op}` : ''}.</p>` : '')

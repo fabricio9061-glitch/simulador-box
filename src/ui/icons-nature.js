@@ -1,14 +1,16 @@
-// Íconos de la sección «Nidos y flores», 40x40 como los de Terreno: lo que sale del suelo va en su terrón de isla.
-// El termitero y las flores son los mismos dibujos del mapa.
+// Íconos de Terreno para lo que se pone y se saca con la mano, además de árboles y piedras: plantas chicas, nidos, madrigueras y nenúfares. 40x40; lo que
+// sale del suelo va en su terrón de isla. El termitero, las flores, las matas y los nenúfares son los mismos dibujos del mapa.
 import { vnoise } from '../render/noise.js';
-import { termiteFrame } from '../render/plants.js?v=767';
-import { flowerTile } from '../render/flowers.js?v=767';
-import { beeFrame } from '../render/bug-frames.js?v=767';
+import { berryBushFrame, termiteFrame } from '../render/plants.js?v=768';
+import { flowerTile } from '../render/flowers.js?v=768';
+import { beeFrame } from '../render/bug-frames.js?v=768';
+import { herbFrame } from '../render/herbs.js?v=768';
+import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=768';
 import { FLOWERS } from '../world/insects.js';
 
 const hx = s => s.split(' ').map(c => '#' + c);
 const DIRT = hx('4a3228 6a4a36 8c6846 aa8658 c6a474 e0c496'), DRY = hx('8a7a38 a8964a bba94f c9b95a dcc874 eedc94'), HOLE = hx('1c1016 2c1a1c');
-const WAX = hx('7a4e1c a06a24 c48a2c e0a840 f4cc70 fbe4a0'), BARK = hx('33242c 50352f 745038 987048 bc9462'), LEAF = hx('1d3f38 28583a 377839 50963f 76b54b a9d267'), ANT = hx('2c1812 56301f 8a5238');
+const WAX = hx('7a4e1c a06a24 c48a2c e0a840 f4cc70 fbe4a0'), BARK = hx('33242c 50352f 745038 987048 bc9462'), LEAF = hx('1d3f38 28583a 377839 50963f 76b54b a9d267'), STONE = hx('3a3844 4e4c57 66646c 817e82 9d9896 bab4ac'), ANT = hx('2c1812 56301f 8a5238');
 const dome = (p, cx, foot, w, h, pal, s) => p.each((x, y) => {              // un montón de tierra suelta, con el pie desparejo
   const u = (x + 0.5 - cx) / w; if (Math.abs(u) >= 1) return null;
   const top = foot - h * (1 - Math.abs(u) ** 1.7) + (vnoise(x / 2, 3, s) - 0.5) * 1.6, base = foot + 3.4 * Math.sqrt(1 - u * u) + (vnoise(x / 1.5, 8, s) - 0.5) * 2;
@@ -16,7 +18,38 @@ const dome = (p, cx, foot, w, h, pal, s) => p.each((x, y) => {              // u
   return [pal, 3 - u * 1.5 + (y - top < 1.6 ? 1.1 : 0) - (y - foot + h) / h * 0.5 + (vnoise(x / 1.5, y / 1.3, s + 1) - 0.5) * 3.2 - (base - y < 1.2 ? 1 : 0)];
 });
 
+const SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), TURF = hx('2f6236 3c7a3a 4f963f 62a845 86c258 a3d46c'), POND = hx('1e4a72 245882 2c6993 367ca0 4690aa 80b8ac');
+// Una casa cavada: el lomo con el pasto de ahí, la boca oscura y la tierra que sacaron, desparramada adelante. big: la osera, más alta y con piedras en la entrada.
+function dug(p, { cx, foot, w, h, mw, mh }, s) {
+  p.each((x, y) => { const u = (x + 0.5 - cx) / (w * 0.95), v = (y + 0.5 - foot - 1.5) / 4.6, d = Math.hypot(u, v) + (vnoise(x / 1.8, y / 1.5, s) - 0.5) * 0.4; return y >= foot - 2 && d < 1 ? [DIRT, 4.2 - d * 1.6 - u + (vnoise(x / 1.4, y / 1.2, s + 1) - 0.5) * 2.4] : null; });
+  p.each((x, y) => {
+    const u = (x + 0.5 - cx) / w; if (Math.abs(u) >= 1) return null;
+    const top = foot - h * (1 - Math.abs(u) ** 2.2) + (vnoise(x / 1.7, 3, s + 2) - 0.5) * 1.8, base = foot + 1.4 * (1 - u * u) + (vnoise(x / 1.4, 8, s + 3) - 0.5) * 1.6; if (y < top || y > base) return null;
+    const k = (y - top) / (base - top);
+    return k < 0.62 - Math.abs(u) * 0.1 + (vnoise(x / 1.2, 5, s + 4) - 0.5) * 0.3 ? [TURF, 4.2 - k * 3 - u * 1.3 + (vnoise(x / 1.2, y / 1.8, s + 5) - 0.5) * 2.2] : [DIRT, 2.6 - u * 1.2 - k + (vnoise(x / 1.5, y / 1.3, s + 6) - 0.5) * 2.4];
+  });
+  p.each((x, y) => { const u = (x + 0.5 - cx) / mw, v = (foot + 0.8 - y) / mh, d = v < 0 ? 9 : Math.hypot(u, Math.max(0, v - 0.35) / 0.65) + (vnoise(x / 1.6, y / 1.6, s + 7) - 0.5) * 0.16; return d < 0.86 ? [HOLE, v < 0.3 ? 1 : 0] : d < 1.12 ? [DIRT, v > 0.6 ? 0.6 : 1.4] : null; });
+}
+const herbs = (pal, list) => (p, { clod }) => { clod(p, pal); for (const [id, lv, v, x, y] of list) p.put(herbFrame(id, lv, v), x, y); };
+
 export const NATURE_ART = {
+  nopal: herbs(SAND, [['nopal', 3, 1, 3, -4], ['nopal', 2, 2, 20, -3], ['nopal', 3, 4, 12, 3]]),
+  barrel: herbs(SAND, [['barrel', 2, 0, 5, -4], ['barrel', 3, 3, 20, -2], ['barrel', 3, 1, 11, 4]]),
+  aloe: herbs(DRY, [['aloe', 3, 1, 4, -3], ['aloe', 3, 2, 20, -2], ['aloe', 3, 4, 12, 4]]),
+  cotton: herbs(DRY, [['cotton', 3, 1, 3, -4], ['cotton', 3, 2, 19, -4], ['cotton', 3, 3, 11, 3]]),
+  chamomile: herbs(undefined, [['chamomile', 3, 1, 3, -4], ['chamomile', 3, 2, 18, -5], ['chamomile', 3, 0, 6, 2], ['chamomile', 3, 3, 20, 3]]),
+  mint: herbs(undefined, [['mint', 3, 1, 3, -4], ['mint', 3, 2, 18, -5], ['mint', 3, 0, 5, 2], ['mint', 3, 3, 20, 3]]),
+  bush(p, { clod }) { clod(p); p.put(berryBushFrame(5, 1, 0), 4, 5); },
+  lily(p, { clod }) {
+    clod(p, POND); for (const [w, t, x, y] of [[13, 5, 5, 20], [9, 2, 26, 20], [13, 0, 19, 26], [7, 4, 9, 29]]) p.put(lilyLeaf(w, t), x, y);
+    const f = lilyFlower(true); p.put(f, 27 - f.width / 2, 31 - f.height); const g = lilyFlower(false); p.put(g, 12 - g.width / 2, 25 - g.height);
+  },
+  burrow(p, { clod }) { clod(p); dug(p, { cx: 20, foot: 27, w: 14, h: 13, mw: 5, mh: 7.4 }, 101); },
+  den(p, { clod }) {
+    clod(p); dug(p, { cx: 20, foot: 28, w: 18, h: 21, mw: 7.4, mh: 12 }, 131);
+    for (const [cx, cy, r] of [[10, 29, 2.8], [30, 29.5, 3.2], [27, 32, 2]]) p.each((x, y) => { const u = (x + 0.5 - cx) / r, v = (y + 0.5 - cy) / (r * 0.8); return u * u + v * v < 1 ? [STONE, 3 - u * 1.4 - v * 1.6] : null; });
+  },
+  herb(p, { clod }) { clod(p, DRY); for (const [id, lv, v, x, y] of [['nopal', 3, 1, 2, -5], ['cotton', 3, 2, 18, -5], ['mint', 3, 0, 9, 2]]) p.put(herbFrame(id, lv, v), x, y); },
   anthill(p, { clod }) {                                                    // el montón de granos, la boca y una fila de hormigas que baja
     clod(p); dome(p, 19, 26, 13.5, 15, DIRT, 61);
     p.each((x, y) => { const d = Math.hypot((x + 0.5 - 18.5) / 3.2, (y + 0.5 - 14.4) / 1.7); return d < 0.8 ? [HOLE, y < 14 ? 0 : 1] : d < 1.4 ? [DIRT, y > 14 ? 5 : 3.4] : null; });

@@ -1,7 +1,7 @@
 // Nenúfares: hojas redondas con su tajo, apoyadas en el agua, y flores blancas o rosadas que se abren de día. 32 puntos por casilla,
 // como el cuerpo de las ranas que se les paran encima. Van arriba de los peces y debajo de todo lo que nada en la superficie:
 // un pato o un cocodrilo que pasa las corre, y vuelven a su lugar. Cuáles hay y de qué tamaño: world/lilies.js.
-import { TILE } from './terrain-render.js?v=767';
+import { TILE } from './terrain-render.js?v=768';
 import { rimOf } from './pick-rim.js';
 import { lilyPads, padGrown, padFaded, padBloom } from '../world/lilies.js';
 
@@ -71,6 +71,7 @@ export function lilyAt(grid, wx, wy, r) {
   return best;
 }
 // Para la ficha: una hoja con su flor.
+export const lilyLeaf = (w, turn) => leaf(w, turn, 0), lilyFlower = pink => flower(true, pink);   // para el ícono de Terreno (ui/icons-nature.js)
 let pic = null;
 export function lilyPic() {
   if (pic) return pic;
