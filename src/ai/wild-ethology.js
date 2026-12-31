@@ -317,6 +317,7 @@ export function wildThought(c, tick) {
     case 'coral': return coralThought(c, tick);
     case 'urchin': return c.s === 'hide' ? 'Algo hizo sombra. Púas para arriba y quieto.' : c.s === 'dry' ? 'Me seco... ¿dónde está el mar?' : '';
     case 'clam': return c.s === 'hide' ? 'La arena tembló: cierro y me hundo.' : c.s === 'dry' ? 'Aprieto fuerte, que no se me vaya el agua de adentro.' : '';
+    case 'polar': return c.want === 'Court' ? 'Encontré su rastro en la nieve. La sigo, sin apurarla.' : c.sex === 'F' && Object.values(c.pals ?? {}).some(v => v > 0.1) ? 'Ese me viene siguiendo. Todavía no sé si me gusta.' : '';
     case 'seal': case 'penguin':
       if (c.s === 'flee' && c.safe) return '¡Al hielo, rápido! Ahí arriba no me alcanzan.';
       if (c.ice && tick - (c.peril ?? -1e9) < 240) return 'Siguen ahí abajo. Yo de acá no me muevo.';
