@@ -1,14 +1,14 @@
 // Íconos de Terreno para lo que se pone y se saca con la mano, además de árboles y piedras: plantas chicas, nidos, madrigueras y nenúfares. 40x40; lo que
 // sale del suelo va en su terrón de isla. El termitero, las flores, las matas y los nenúfares son los mismos dibujos del mapa.
 import { vnoise } from '../render/noise.js';
-import { berryBushFrame, half, termiteFrame, treeFrame } from '../render/plants.js?v=780';
-import { flowerTile } from '../render/flowers.js?v=780';
-import { beeFrame } from '../render/bug-frames.js?v=780';
-import { herbFrame } from '../render/herbs.js?v=780';
-import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=780';
+import { berryBushFrame, half, termiteFrame, treeFrame } from '../render/plants.js?v=782';
+import { flowerTile } from '../render/flowers.js?v=782';
+import { beeFrame } from '../render/bug-frames.js?v=782';
+import { herbFrame } from '../render/herbs.js?v=782';
+import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=782';
 import { FLOWERS } from '../world/insects.js';
-import { nestPic } from '../render/bird-nests.js?v=780';
-import { coralBody } from '../render/coral-body.js?v=780';
+import { nestPic } from '../render/bird-nests.js?v=782';
+import { coralBody } from '../render/coral-body.js?v=782';
 
 const hx = s => s.split(' ').map(c => '#' + c);
 const DIRT = hx('4a3228 6a4a36 8c6846 aa8658 c6a474 e0c496'), DRY = hx('8a7a38 a8964a bba94f c9b95a dcc874 eedc94'), HOLE = hx('1c1016 2c1a1c');
