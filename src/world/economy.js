@@ -19,18 +19,18 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=848';
+import { share as raceShare } from '../ai/own-way.js?v=849';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=848';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=849';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=848';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=848';
-import { shopRows, shopOfOne } from './shops.js?v=848';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=848';
+import { deciders, headIn } from './polity.js?v=849';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=849';
+import { shopRows, shopOfOne } from './shops.js?v=849';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=849';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -75,6 +75,8 @@ export function houseOf(w, e, L) {
   return out;
 }
 
+// Lo que un comerciante o el que atiende deja en el almacén de lo que llevaba encima: es suyo.
+export const keepsOwn = (v, e, k, n) => { if (n > 0 && owned(v) && VALUE[k] != null) give(v, e, k, n); };
 // Lo que descarga en el almacén queda a su nombre. Si hay tributo, separa una parte, o la esconde.
 // Del animal grande, lo que pasa de unas porciones queda para todos: en la vida real es lo que más se reparte (en.wikipedia.org/wiki/Food_sharing).
 const PORTION = 6;
@@ -204,11 +206,15 @@ export function doorDeal(ctx, e) {
 // ---- que las cuentas den ----
 // Si en el almacén hay menos de lo anotado (se lo llevó una obra, se pudrió, lo comieron los ratones), se descuenta del que más tiene. Donde hay mercado, al que
 // puso material para una obra se lo pagan con la caja del pueblo o entre todos; en los demás, se lo agradecen.
+// Lo que está en el puesto del pueblo, o en manos del que lo lleva y lo trae, no se perdió: sigue siendo de quien era.
+function onLoan(w, v, k) {
+  const st = v.stall != null && w.get(v.stall, 'Structure'); if (!st) return 0; const j = st.keeper != null ? w.get(st.keeper, 'Brain')?.job : null; return countOf(w.get(v.stall, 'Inventory'), k) + (j?.booth === v.stall ? (j.bag?.[k] ?? 0) + (j.hold?.[k] ?? 0) : 0);
+}
 function settleTown(w, v, store, tick) {
   if (!v.own || !store) return; const lost = {}, fixed = {};
   const ks = new Set(); for (const e in v.own) for (const k in v.own[e].g) ks.add(k);
   for (const k of ks) {
-    let over = heldIn(v, k) - countOf(store, k); if (over <= 0) continue;
+    let over = heldIn(v, k) - countOf(store, k) - onLoan(w, v, k); if (over <= 0) continue;
     const H = Object.keys(v.own).filter(e => mine(v, e, k) > 0);
     while (over-- > 0) { const e = H.reduce((a, b) => (mine(v, b, k) > mine(v, a, k) ? b : a)); give(v, e, k, -1); (lost[e] ??= {})[k] = (lost[e][k] ?? 0) + 1; }
   }
@@ -323,7 +329,7 @@ export function econRows(w, v, tick) {
   return { sum: P ? FORMS[P.k].name : 'Todavía no lo decidieron', rows, want: Object.entries(votes).sort((a, b) => b[1] - a[1]).map(([k, n]) => [FORMS[k].icon, `${n} de ${G.length}`, `${FORMS[k].want[0].toUpperCase()}${FORMS[k].want.slice(1)}:`]), past: (cap.econs ?? []).slice(0, -1).slice(-4).reverse().map(q => ['book', FORMS[q.k].name, `Día ${q.day}:`]) };
 }
 const lastText = (q, f) => ({ got: `${q.name} le dio ${q.what} sin pedirle nada`, gave: `le dio a ${q.name} ${q.what}`, swap: `cambió con ${q.name} ${q.what}`, buy: `le compró a ${q.name} ${q.what}`, sell: `le vendió a ${q.name} ${q.what}`, dear: `fue a la tienda de ${q.name} y no se llevó nada`, no: `pidió comida y ${q.name} le dijo que no`, stole: `se llevó ${q.what} de ${q.name} a escondidas, por hambre`,
-  robbed: `${q.name} le sacó ${q.what}`, tax: `le dio su parte a ${q.name}`, hid: `${q.name} descubrió que no le daba su parte`, work: `puso ${q.what} para una obra del pueblo`, wage: `cobró ${q.what} por su trabajo para todos`, mint: `${q.name} le hizo ${q.what} con su metal`, levy: `pagó ${q.what} de impuesto`, dodge: `${q.name ? `${q.name} descubrió` : 'descubrieron'} que escondía monedas para no pagar, y tuvo que poner ${q.what}`, aid: `recibió ${q.what} de la caja del pueblo, porque no tenía nada`, heir: 'recibió lo de un pariente que ya no está' }[q.k]);
+  robbed: `${q.name} le sacó ${q.what}`, tax: `le dio su parte a ${q.name}`, hid: `${q.name} descubrió que no le daba su parte`, work: `puso ${q.what} para una obra del pueblo`, wage: `cobró ${q.what} por su trabajo para todos`, mint: `${q.name} le hizo ${q.what} con su metal`, levy: `pagó ${q.what} de impuesto`, dodge: `${q.name ? `${q.name} descubrió` : 'descubrieron'} que escondía monedas para no pagar, y tuvo que poner ${q.what}`, aid: `recibió ${q.what} de la caja del pueblo, porque no tenía nada`, trust: `le confió algo suyo a ${q.name}, que salió a comerciar`, share: `recibió ${q.what} por lo que le había confiado a ${q.name}`, noshare: `le había confiado algo a ${q.name}, y del viaje no le tocó nada`, trip: `trajo ${q.what} de otro pueblo`, abroad: `${q.name} le vendió algo a un comerciante de afuera, y le quedó ${q.what}`, heir: 'recibió lo de un pariente que ya no está' }[q.k]);
 // Para la ficha de cada uno: qué tiene, cuánto le deben o debe, qué fue lo último y qué piensa.
 export function ownRows(w, e, tick) {
   const v = townOf(w, e); if (!v || !capOf(v)?.econ) return null; const rows = [], q = w.get(e, 'Brain').hum?.eco?.last, f = F(w, e); let sum = 'Todo es de todos';

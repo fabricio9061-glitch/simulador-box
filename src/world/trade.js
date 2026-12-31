@@ -6,23 +6,24 @@
 //   ai/jobs/trade-jobs.js. village.caravan es solo el aviso de que hay uno afuera.
 // · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
 // · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
-import { custom } from './customs.js?v=848';
-import { newsDeal } from './tidings.js?v=848';
+import { custom } from './customs.js?v=849';
+import { newsDeal } from './tidings.js?v=849';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=848';
+import { capitalOf, sameRealm } from './realm.js?v=849';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=848';
-import { canBuild, tendBoats } from './envoy-boat.js?v=848';
-import { stallOf, stockOf } from './stall.js?v=848';
-import { starting } from './race-start.js?v=848';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=849';
+import { canBuild, tendBoats } from './envoy-boat.js?v=849';
+import { stallOf, stockOf } from './stall.js?v=849';
+import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=849';
+import { starting } from './race-start.js?v=849';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -129,13 +130,15 @@ export function learn(w, v, u, tick) {                                     // al
 export const viewOf = (w, v) => townView(w, v, folk(w, v).length, stockOf(w, v));
 
 // ---- quién va ----
+// Donde cada cosa tiene dueño, al que le sobra lo suyo le tira más ir a venderlo.
+const gainful = (w, v, e) => { const G = v.own?.[e]?.g; return G ? Math.min(0.2, Object.entries(G).reduce((n, [k, q]) => n + q * (VALUE[k] ?? 0), 0) / 100) : 0; };
 export function volunteer(w, v, people, sea, rng, tick) {
   let who = null, bw = 0.5 - 0.12 * custom(v, 'trade');
   for (const e of people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
     if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.march || b.captive || b.walk || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
       || n.energy < 0.4 || n.hunger < 0.3 || (n.warm ?? 1) < 0.35 || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7 || (v.trek?.members ?? []).includes(e) || (sea && v.ice && !b.ice?.bote)) continue;   // nadie sale de viaje cansado, herido ni de duelo
-    const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
+    const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') + gainful(w, v, e) - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
     if (s > bw) { bw = s; who = e; }
   }
   return who;
@@ -150,7 +153,7 @@ export function tradeSystem(w, root, rng, tick, grid = null) {
 }
 
 function plan(w, grid, root, towns, v, rng, tick) {
-  const people = folk(w, v), A = townView(w, v, people.length), budget = { n: 3 }, harborAt = harbor(w, grid, v), ship = idleShip(w, v); let best = null; v.seaTrade = false;
+  const people = folk(w, v), A = { ...townView(w, v, people.length), sell: sums(lots(w, v)) }, budget = { n: 3 }, harborAt = harbor(w, grid, v), ship = idleShip(w, v); let best = null; v.seaTrade = false;
   for (const u of towns) {
     if (u === v || !settled(w, u) || atWarWith(root, v, u)) continue;
     const W = waysTo(w, grid, v, u, tick, budget); if (!W) continue;
@@ -162,7 +165,7 @@ function plan(w, grid, root, towns, v, rng, tick) {
     const known = M && tick - M.at < STALE, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : null, cap = sea ? HOLD : LOAD;
     const B = known ? townView(w, u, M.p, M.items) : null; let bag = pack(A, B, cap); if (want && count(bag) < 3) bag = pack(A, null, cap); if (count(bag) < 3 && !want) continue;
     let s = -time / TPD * 2 + rng() + custom(v, 'trade');
-    if (B) { const d = bargain(A, B, bag, cap, { want, gift: kin }); s += (d.gain + (kin ? d.gainB * 0.6 : 0)) * (1 - (tick - M.at) / STALE * 0.5) * 0.5; }
+    if (B) { const d = bargain(A, B, bag, cap, { want, gift: kin && asGift(v) }); s += (d.gain + (kin ? d.gainB * 0.6 : 0)) * (1 - (tick - M.at) / STALE * 0.5) * 0.5; }
     else s += 2 + (r?.trades ? 0 : 1);                                    // ir a conocerlos, o a ver cómo andan
     if (want) s += 4;
     if (M?.stall) s += 0.5;                                                // allá hay un puesto: se sabe adónde ir y suele haber alguien atendiendo
@@ -174,14 +177,14 @@ function plan(w, grid, root, towns, v, rng, tick) {
   const e = volunteer(w, v, people, best.sea, rng, tick); if (e == null) return;   // nadie tuvo ganas: otro día será
   const { u } = best;
   w.get(e, 'Brain').plan = null;                                            // lo que pensaba hacer hoy queda para otro día
-  w.get(e, 'Brain').trade = { from: id(v), to: id(u), phase: 'load', bag: {}, got: {}, food: {}, at: tick, want: best.want, gift: best.kin, sea: best.sea ? { ship, ...best.W.sea } : null };
+  w.get(e, 'Brain').trade = { from: id(v), to: id(u), phase: 'load', bag: {}, got: {}, food: {}, at: tick, want: best.want, gift: best.kin && asGift(v), sea: best.sea ? { ship, ...best.W.sea } : null };
   if (best.sea) w.get(ship, 'Boat').out = e;
   v.caravan = { trader: e, to: id(u), sea: best.sea, want: best.want, at: tick };
 }
 export const poor = (w, v) => { const T = viewOf(w, v); return !Object.keys(VALUE).some(k => spare(T, k) > 0); };   // no tiene nada que le sobre
 // Lo que carga se decide recién frente al almacén, con lo que hay en ese momento.
-export function loadFor(w, root, v, u, T, cap) {
-  const A = viewOf(w, v), kin = sameRealm(v, u), M = v.market?.[id(u)], live = kin || (M && T.at - M.at < STALE);
+export function loadFor(w, root, v, u, T, cap, sell = null) {              // sell: lo que se puede llevar, si cada cosa tiene dueño (ventures.js)
+  const A = { ...viewOf(w, v), sell }, kin = sameRealm(v, u), M = v.market?.[id(u)], live = kin || (M && T.at - M.at < STALE);
   const bag = pack(A, live ? townView(w, u, kin ? folk(w, u).length : M.p, kin ? stockOf(w, u) : M.items) : null, cap);
   return T.want && count(bag) < 3 ? pack(A, null, cap) : bag;
 }
@@ -212,19 +215,20 @@ function upkeep(w, root, tick, grid) {
 }
 
 // Lo que acordarían e (de v) y host (de u), sin mover nada.
-export function agree(w, root, v, u, T, room, tilt) {
-  return bargain(viewOf(w, v), viewOf(w, u), T.bag, room, { want: wantOf(w, u, T), gift: sameRealm(v, u), tilt });
+export function agree(w, root, v, u, T, room, tilt, host = null) {
+  const gift = sameRealm(v, u) && asGift(v); return bargain(viewOf(w, v), { ...viewOf(w, u), sell: sums(lots(w, u, host, gift)) }, T.bag, room, { want: wantOf(w, u, T), gift, tilt });
 }
 const wantOf = (w, u, T) => (T.want && (stockOf(w, u)[T.want] ?? 0) > 2 ? T.want : null);
 // El trato, frente al almacén de u o en su puesto (stall): ahí lo que se da queda en el mostrador, y lo que se lleva sale del mostrador o de las manos
 // de host, que fue a buscarlo al almacén. Mueve las cosas de verdad y lo anota de los dos lados. d: lo que ya acordaron (agree).
-export function closeDeal(w, root, v, u, T, room, e, host, tick, tilt, d = agree(w, root, v, u, T, room, tilt), stall = null) {
-  const mine = storeOf(w, v), here = stall != null ? w.get(stall, 'Inventory') : storeOf(w, u), hands = w.get(host, 'Inventory'), want = wantOf(w, u, T);
+export function closeDeal(w, root, v, u, T, room, e, host, tick, tilt, d = agree(w, root, v, u, T, room, tilt, host), stall = null) {
+  const L = lots(w, u, host, sameRealm(v, u) && asGift(v)), mine = storeOf(w, v), here = stall != null ? w.get(stall, 'Inventory') : storeOf(w, u), hands = w.get(host, 'Inventory'), want = wantOf(w, u, T);
   for (const [k, n] of Object.entries(d.give)) { T.bag[k] -= n; if (T.bag[k] <= 0) delete T.bag[k]; here.items[k] = (here.items[k] ?? 0) + n; }
   for (const [k, n] of Object.entries(d.get)) {
     let q = take(here, k, n); if (stall != null && q < n) q += take(hands, k, Math.min(n - q, countOf(hands, k)));
     d.get[k] = q; T.got[k] = (T.got[k] ?? 0) + q;
   }
+  sold(T, d.give); closeSide(w, u, host, L, d, tick);
   if (stall != null) { const st = w.get(stall, 'Structure'); if (count(d.give) + count(d.get)) st.deals = (st.deals ?? 0) + 1; if (count(d.give)) st.due = true; }   // due: hay algo que llevar al almacén
   learn(w, v, u, tick); if (mine) learn(w, u, v, tick);                    // charlando, cada uno se entera de cómo anda el otro
   const done = count(d.give) + count(d.get) > 0; if (!done) return d;

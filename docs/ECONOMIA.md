@@ -24,7 +24,7 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 | Monedas de metal que hace cualquiera | v838 |
 | Las monedas las hace quien gobierna, con impuestos | v839 |
 | Tiendas propias, con precios que suben cuando algo falta | v843 |
-| Comercio entre pueblos con lo de cada uno | falta |
+| Comercio entre pueblos con lo de cada uno | v849 |
 
 **Billetes no.** El dueño lo pensó y lo sacó el 31 dic («Quitaría la idea de los billetes»).
 
@@ -42,6 +42,15 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 - **El que compra** (`offer`) mira todas las abiertas y va a la que más le conviene, contando el camino. Al amigo le hacen precio, y al que odia no le compra. Paga con monedas y el resto queda a cuenta.
 - **Cierra** si pasan dos días sin vender. Lo que había vuelve a nombre del dueño. Si el dueño muere, sigue alguien de su casa.
 - Comprar en el almacén (`buy`, `bite`) sigue existiendo: la tienda es una opción más, no una obligación.
+
+## El comercio entre pueblos
+
+- **Qué lleva el comerciante** (`lots`, `consign` en `ventures.js`): primero lo suyo que le sobra, después lo que otros le confían y al final lo que es de todos. Confía el que tiene de sobra y le tiene aprecio (`trusts`); el nervioso, menos.
+- **El trato** (`bargain`): solo entra lo que alguien quiere vender, y si uno de los dos sale perdiendo no hay trato.
+- **Allá cobra el dueño de cada cosa** (`closeSide`): lo que quedó a cambio se reparte según lo que puso cada uno.
+- **A la vuelta** (`homecoming`): lo que no se vendió vuelve a su dueño. De lo que trajo, cada uno recibe según el valor de lo suyo, y el que viajó se queda con un cuarto de lo ajeno. Si no vuelve, se pierde para todos.
+- **Entre pueblos del mismo reino** se siguen regalando las cosas, salvo donde hay mercado o trueque.
+- **Las monedas no salen del pueblo:** cada marca vale donde la hicieron. Entre pueblos se cambian cosas, y el oro es una más. Lo decidimos nosotros.
 
 ## De dónde sale
 

@@ -55,12 +55,13 @@ const MARGIN = 1.12;                                                       // co
 export const count = bag => Object.values(bag).reduce((a, b) => a + b, 0);
 const add = (bag, k, d = 1) => { bag[k] = (bag[k] ?? 0) + d; if (bag[k] <= 0) delete bag[k]; };
 
+// A.sell o B.sell: cuánto hay para vender de cada cosa, si cada una tiene dueño (ventures.js); sin eso, todo lo que sobre.
 // Qué carga en el fardo. Si sabe cómo está el otro pueblo (B), lo que allá vale más que acá; si no lo sabe, lo que más le sobra, un poco de cada cosa.
 export function pack(A, B, cap) {
   const T = { ...A, items: { ...A.items } }, U = B && { ...B, items: { ...B.items } }, bag = {};
   while (count(bag) < cap) {
     const full = Object.keys(bag).length >= 3;                             // hasta tres clases de cosas
-    const k = best(GOODS, k => (spare(T, k) < 1 || (full && !bag[k]) ? 0 : U ? (worth(U, k) > worth(T, k) * MARGIN ? worth(U, k) - worth(T, k) : 0) : (bag[k] ?? 0) * 3 >= cap ? 0 : VALUE[k] * Math.min(3, n(T, k) / Math.max(1, wish(T, k)))));
+    const k = best(GOODS, k => (spare(T, k) < 1 || (A.sell && (A.sell[k] ?? 0) - (bag[k] ?? 0) < 1) || (full && !bag[k]) ? 0 : U ? (worth(U, k) > worth(T, k) * MARGIN ? worth(U, k) - worth(T, k) : 0) : (bag[k] ?? 0) * 3 >= cap ? 0 : VALUE[k] * Math.min(3, n(T, k) / Math.max(1, wish(T, k)))));
     if (!k) break;
     add(bag, k); add(T.items, k, -1); if (U) add(U.items, k);
   }
@@ -72,7 +73,7 @@ export function bargain(A, B, bag, room, { want = null, gift = false, tilt = 1 }
   const T = { ...A, items: { ...A.items } }, U = { ...B, items: { ...B.items } }, left = { ...bag }, give = {}, get = {}; let credit = 0, gain = 0, gainB = 0;
   const mine = k => worth(T, k) * (k === want ? 2.5 : 1), price = k => Math.sqrt(mine(k) * worth(U, k));
   const hand = () => { const k = best(Object.keys(left), k => (worth(U, k) > worth(T, k) * MARGIN || gift ? worth(U, k) / worth(T, k) : 0)); if (!k) return false; credit += price(k) * tilt; gain -= worth(T, k); gainB += worth(U, k); add(left, k, -1); add(give, k); add(U.items, k); return true; };
-  const pick = (most = Infinity) => best(GOODS, k => (give[k] || bag[k] || spare(U, k, k === want ? 0.4 : 1) < 1 || mine(k) < worth(U, k) * MARGIN || (!gift && price(k) > most) ? 0 : (mine(k) - worth(U, k)) * (k === want ? 4 : 1)));   // como entra poco, lo que más vale la pena por bulto
+  const pick = (most = Infinity) => best(GOODS, k => (give[k] || bag[k] || spare(U, k, k === want ? 0.4 : 1) < 1 || (B.sell && (B.sell[k] ?? 0) - (get[k] ?? 0) < 1) || mine(k) < worth(U, k) * MARGIN || (!gift && price(k) > most) ? 0 : (mine(k) - worth(U, k)) * (k === want ? 4 : 1)));   // como entra poco, lo que más vale la pena por bulto
   if (gift) while (hand());                                                // a los suyos les deja todo, y se lleva lo que les sobre
   for (let turn = 0; turn < 90 && count(get) < room; turn++) {
     let k = pick(); if (!k) break;
@@ -82,7 +83,7 @@ export function bargain(A, B, bag, room, { want = null, gift = false, tilt = 1 }
     gain += worth(T, k); gainB -= worth(U, k); add(get, k); add(T.items, k); add(U.items, k, -1);
   }
   for (const k of Object.keys(give)) while (!gift && give[k] && credit >= price(k)) { credit -= price(k); add(give, k, -1); add(U.items, k, -1); }   // lo que dio de más y no alcanzó a cobrar, vuelve al fardo
-  if (!gift && !count(get)) return { give: {}, get: {}, gain: 0, gainB: 0 };
+  if (!gift && (!count(get) || ((gain <= 0 || gainB <= 0) && !get[want]))) return { give: {}, get: {}, gain: 0, gainB: 0 };   // si uno de los dos sale perdiendo, no hay trato
   return { give, get, gain, gainB };
 }
 // «6 de madera, 3 lanzas y un hacha»
