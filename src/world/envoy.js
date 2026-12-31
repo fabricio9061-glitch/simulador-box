@@ -4,21 +4,22 @@
 //   Con los orcos, a pedir una alianza va el jefe en persona. · El otro lo escucha y contesta según lo que piensa de ellos (answer), y puede decir que no.
 // · El recado va en la cabeza del enviado (Brain.envoy) y se guarda con la partida. village.envoy es solo el aviso de que hay uno afuera.
 // Cómo se ven unos a otros está en peoples.js. Si a pie no se llega, van en barco: el del pueblo, o uno que se arman en la orilla (envoy-boat.js).
-import { custom } from './customs.js?v=815';
+import { custom } from './customs.js?v=816';
+import { newsAid } from './tidings.js?v=816';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=815';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=816';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=815';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=815';
-import { makePeace, weary } from './race-war.js?v=815';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=816';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=816';
+import { makePeace, weary } from './race-war.js?v=816';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
@@ -82,7 +83,7 @@ export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
       headline(root, `${there} y ${here}, aliados`, `${from} le dijo que sí a ${who}: se van a ayudar, y cada uno puede juntar cosas en la tierra del otro.`); }
     else { no('ally', 3); warm(-0.02); const w0 = foe ? `son amigos de un enemigo de ${there}` : worstOf(G) ?? 'todavía no se conocen lo suficiente'; say = 'Todavía no'; for (const t of [v, u]) log(t, tick, `${from} no quiso aliarse con ${there}: ${w0}`); }
   } else if (T.what === 'aid') {
-    warm(0.15); rb.aidAt = tick; say = '¡Gracias! No nos vamos a olvidar'; for (const t of [v, u]) log(t, tick, `${who} llevó ${bundle(T.given)} de ${there} a ${here}, que pasaba hambre`, true);
+    warm(0.15); rb.aidAt = tick; newsAid(w, root, v, u, e, host, tick); say = '¡Gracias! No nos vamos a olvidar'; for (const t of [v, u]) log(t, tick, `${who} llevó ${bundle(T.given)} de ${there} a ${here}, que pasaba hambre`, true);
   } else if (T.what === 'plead') {
     const k = ra.opinion * 0.5 + G.k * 0.4 + charm + mindOf(w, host).social * 0.3 - (countOf(w.get(u.storage, 'Inventory'), 'wood') < 6 ? 0.25 : 0) + rng() * 0.2 - 0.1;
     if (k > 0.1) { u.sparing = { for: id(v), until: tick + 5 * TPD }; warm(0.06); say = 'Vamos a cortar menos'; for (const t of [v, u]) log(t, tick, `${from} le prometió a ${who} que en ${here} van a cortar menos árboles y plantar más`, true); }
