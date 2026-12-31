@@ -2350,6 +2350,7 @@ function heed() {
 }
 let stopFor = null;
 const slices = new Slices(clock, worldStep);
+{ const end = slices.finish.bind(slices); slices.finish = () => { const was = simming; simming = true; try { return end(); } finally { simming = was; } }; }   // terminar un paso a medias también es simular: sus avisos no salen sobre un menú
 for (const k of ['pointerdown', 'pointerup', 'click', 'dblclick', 'contextmenu', 'keydown', 'change']) addEventListener(k, () => { slices.finish(); half = null; }, true);   // quien juega va a tocar algo: el paso a medias se termina antes
 let last = performance.now(), uiTimer = 0, followAt = 0;
 const setText = (id, text) => { const el = $(id); if (el._t !== text) { el._t = text; el.textContent = text; } };   // solo si cambió: escribir lo mismo rehace la página
