@@ -4,7 +4,7 @@
 // borde. Cuando se va, el suelo queda oscuro, con ramitas y algas, y se seca en unas horas. Va por ticks: en pausa se queda quieta.
 import { hash } from '../core/rng.js';
 import { noiseAt } from './lava-texture.js?v=763';
-import { inWater, washAt } from './water.js?v=763';
+import { inWater, onRun, washAt } from './water.js?v=763';
 import { bayer, vnoise } from './noise.js';
 import { rgba, TX } from './water-motion.js?v=763';
 import { levelAt, crestAt, LONG, REACH, SEA } from '../world/wave.js';
@@ -35,7 +35,7 @@ function prepare(s, until) {
     for (let x = 0; x < w; x++) {
       const fx = (x + 0.5) / TX - 0.5, x0 = Math.floor(fx), a = val(x0, y0), b = val(x0 + 1, y0), c = val(x0, y0 + 1), d = val(x0 + 1, y0 + 1), ax = fx - x0;
       const tap = (V.tap[a] * (1 - ax) + V.tap[b] * ax) * (1 - ay) + (V.tap[c] * (1 - ax) + V.tap[d] * ax) * ay; if (tap < 0.03) continue;
-      const X = V.x0 * TX + x, wet = inWater(X, Y), fresh = wet && s.lake[(y >> 3) * V.w + (x >> 3)] === 1, sea = wet && !fresh, q = k => { const v = V.f[k]; return Number.isNaN(v) ? (sea ? -SEA : REACH + 6) : v; };
+      const X = V.x0 * TX + x, wet = inWater(X, Y), fresh = wet && (s.lake[(y >> 3) * V.w + (x >> 3)] === 1 || onRun(X, Y)), sea = wet && !fresh, q = k => { const v = V.f[k]; return Number.isNaN(v) ? (sea ? -SEA : REACH + 6) : v; };
       let f = (q(a) * (1 - ax) + q(b) * ax) * (1 - ay) + (q(c) * (1 - ax) + q(d) * ax) * ay; const n = vnoise(X / 11, Y / 10, 41) - 0.5;
       f = sea ? Math.min(-0.04, f + n * 1.1) : Math.max(0.04, f + n * 1.6 + (noiseAt(X * 1.1 + 7, Y * 1.1) - 0.5) * 0.4);
       if (f > REACH * tap + 0.3) continue;
