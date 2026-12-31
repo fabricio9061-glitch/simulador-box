@@ -12,7 +12,7 @@ import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
 import { temperFelt } from '../ai/temper.js';
 import { calmOf, madOf } from './mad.js';
-import { toxFelt } from './mutagen-sick.js?v=820';
+import { toxFelt } from './mutagen-sick.js?v=823';
 
 const EVERY = 10, FIRST = 90;
 // Cómo se dice en la ficha: [él, ella, color de la etiqueta].
