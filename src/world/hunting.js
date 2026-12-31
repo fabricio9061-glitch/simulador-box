@@ -11,7 +11,7 @@ import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=763';
+import { canShoot } from './bow.js?v=764';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -41,6 +41,12 @@ export const SPEAR_USES = 18;
 export const THROW = { spear: 4, stone: 3.6, hands: 1.4 };         // alcance: la lanza se arroja; al bicho chico, una piedra; con las manos, encima
 export const meatUnits = (w, c, sp) => Math.max(1, Math.round(sp.meat * (w.get(c, 'Genes')?.size ?? 1) / 3));   // carne útil que se lleva (en raciones)
 export const hasSpear = (w, e) => (w.get(e, 'Spear')?.uses ?? 0) > 0;
+// Las lanzas del almacén que nadie está yendo a buscar. Contando también las ajenas salían varios por la misma: uno se la llevaba y los demás largaban la cacería.
+export function sparesFor(w, e, store) {
+  let n = countOf(store, 'spear'); if (n <= 0) return 0;
+  for (const o of w.query('Person', 'Brain')) { const j = o !== e && w.get(o, 'Brain').job; if (j && j.type === 'HuntGame' && j.phase === 'arm' && !hasSpear(w, o) && !lancer(w, o) && w.get(w.get(o, 'Home')?.storage, 'Inventory') === store) n--; }
+  return Math.max(0, n);
+}
 export const huntingNow = (w, o) => w.has(o, 'Person') && w.get(o, 'Brain')?.job?.type === 'HuntGame' && w.get(o, 'Brain').job.phase !== 'home';
 
 // Lo que la aldea sabe de la caza: los animales que alguno de sus aldeanos vio estos días (se anota en el animal cuándo
@@ -131,6 +137,11 @@ export function quarryOf(w, e, tick) {
 }
 // Herida no la deja: la sigue aunque esté cansado, y apenas junta fuerzas vuelve.
 export const hurtPrey = (w, c) => { const h = c != null && w.get(c, 'Health'); return !!h && h.hp > 0 && h.hp < h.max * 0.75; };
+// Le clavó la lanza: se acuerda de ella desde ahora, y al animal la herida abierta no se le cura por un día (needs.js). Antes se reponía mientras el cazador dormía y había que empezar de nuevo.
+export function pierced(w, e, c, tick) { const b = w.get(e, 'Brain'), h = w.get(c, 'Brain'); b.quarry = { e: c, at: tick }; if (h) h.speared = tick; }
+export const bleeding = (b, tick) => b?.speared != null && tick >= b.speared && tick - b.speared < TICKS_PER_DAY;
+// La que cayó cuando se le vino encima, y todavía hay que carnearla.
+export const felled = (w, e) => { const b = w.get(e, 'Brain'), k = b?.felled; if (k == null) return false; if (leftOn(w, k)) return true; if (!w.has(k, 'Position')) b.felled = null; return false; };
 const nearlyMine = (w, e, c) => { const p = w.get(e, 'Position'), q = w.get(c, 'Position'); return hurtPrey(w, c) && Math.hypot(p.x - q.x, p.y - q.y) < 9; };
 // Ganas de salir a cazar (IA del aldeano): pesa más cuanto menos comida hay; con hambruna, mucho. De día, sin
 // mandar a más de uno cada cinco aldeanos (salvo hambruna), y solo si hay presas que se puedan cazar sin dañar a la especie.
@@ -140,10 +151,11 @@ export function huntScore(ctx, e, o) {
   if (o.job !== 'HuntGame' && (v?.barren?.game ?? 0) > tick) return 0;   // recién vieron que la caza que queda es de otro reino
   if (o.job === 'HuntGame') return 0.62;                            // no larga una cacería a medias
   const Q = quarryOf(w, e, tick); if (Q != null && (clock?.hour ?? 12) >= 6 && (clock?.hour ?? 12) <= 18 && o.room >= 4 && o.energy > (nearlyMine(w, e, Q) ? 0.2 : 0.4)) return hurtPrey(w, Q) ? 0.7 : 0.6;   // la presa que tuvo que dejar a medias: vuelve por ella
+  if (o.room >= 4 && o.energy > 0.15 && felled(w, e)) return 0.75;
   const famine = o.stored === 0 && o.carried === 0 && o.hunger < 0.45;
   const hour = clock?.hour ?? 12;
   if (!famine && (hour < 6 || hour > 17 || o.room < 4 || o.energy < 0.45)) return 0;  // de día, y con lugar para traer la carne
-  const armed = hasSpear(w, e) || countOf(o.store, 'spear') > 0 || canShoot(w, e, o.store) || lancer(w, e), k = armed ? 1 : 0;
+  const armed = hasSpear(w, e) || sparesFor(w, e, o.store) > 0 || canShoot(w, e, o.store) || lancer(w, e), k = armed ? 1 : 0;
   const c = v ? (v.game ??= {}) : {};
   if (tick - (c['t' + k] ?? -1e9) > 300) {
     c['t' + k] = tick;
