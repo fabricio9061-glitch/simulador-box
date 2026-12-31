@@ -1383,9 +1383,9 @@ function owlStep(grid, rng, o, tick, env) {
     o.home = h;
     if (o.s === 'roost') [o.x, o.y, o.z] = perchOf(grid, h, o.sex === 'F');
   }
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'roost')) return;   // echada sobre los huevos
   if (tick % 100 === 67) nestAway(grid, rng, o, tick);
-  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   const night = owlAwake(o, env.hour); if (o.begs) o.begs = undefined;
   if (o.s === 'roost') {                                               // de día, escondido en el árbol
     if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.t = 80 + Math.floor(rng() * 200); if (myKill(env.w, o, tick) && (o.vf ?? 1) < 0.9) o.s = 'cache'; }   // primero, lo que guardó
