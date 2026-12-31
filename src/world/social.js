@@ -1,9 +1,9 @@
-import { lifeOf, viewOf } from './life.js?v=858';
+import { lifeOf, viewOf } from './life.js?v=859';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { clash } from './brawl.js?v=858';
+import { clash } from './brawl.js?v=859';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=858';
+import { spite } from '../ai/own-way.js?v=859';
 
 // Relaciones entre vecinos: cada aldeano tiene una opinión (-1 a 1) de cada otro. Sube de a poco por trabajar
 // o descansar cerca, y mucho cuando uno ayuda al otro (acompañarlo en zona de lobos, sacar a su hijo del fuego).
@@ -21,7 +21,7 @@ export function bond(w, a, b, d, both = true) {
 export const friendsOf = (w, e) => Object.entries(w.get(e, 'Bonds')?.of ?? {}).filter(([o, v]) => v >= FRIEND && w.has(+o, 'Health')).map(([o]) => +o);
 export const foesOf = (w, e) => Object.entries(w.get(e, 'Bonds')?.of ?? {}).filter(([o, v]) => v <= FOE && w.has(+o, 'Health')).map(([o]) => +o);
 
-// El roce de todos los días cansa, pero no llega a odio: se caen mal hasta ahí, y para no soportarse tiene que haber pasado algo. Hasta la v852 bajaba sin fondo en cada cruce, y en
+// El roce de todos los días cansa, pero no llega a odio: se caen mal hasta ahí, y para no soportarse tiene que haber pasado algo. Hasta la v858 bajaba sin fondo en cada cruce, y en
 // un pueblo de treinta al que chocaba con muchos no lo aguantaba nadie. En 176 pueblos de verdad cada uno nombra 4,3 amigos y 0,7 personas con las que se lleva mal (Isakov y otros, 2019,
 // pmc.ncbi.nlm.nih.gov/articles/PMC7340493). k: cuánto chocan. El rencoroso aguanta menos. (Los números los decidimos nosotros.)
 const floorOf = (w, e, k) => -Math.min(0.27, 0.06 + 0.75 * k + 0.16 * spite(w, e));
