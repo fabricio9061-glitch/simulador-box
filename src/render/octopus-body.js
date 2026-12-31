@@ -5,20 +5,20 @@
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { sinking } from './tiny-art.js?v=828';
+import { sinking } from './tiny-art.js?v=829';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=828';
-import { tones } from './pixel-light.js?v=828';
-import { critterRig, putRig, sear } from './critter-rig.js?v=828';
-import { glide, wet } from './from-above.js?v=828';
-import { markOf } from './marks.js?v=828';
-import { biteOfC, smallBite } from './zombie-acts.js?v=828';
-import { pestOf } from './blight.js?v=828';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=829';
+import { tones } from './pixel-light.js?v=829';
+import { critterRig, putRig, sear } from './critter-rig.js?v=829';
+import { glide, wet } from './from-above.js?v=829';
+import { markOf } from './marks.js?v=829';
+import { biteOfC, smallBite } from './zombie-acts.js?v=829';
+import { pestOf } from './blight.js?v=829';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
-import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=828';
-import { TILE } from './terrain-render.js?v=828';
-import { owns } from './pointed.js?v=828';
+import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=829';
+import { TILE } from './terrain-render.js?v=829';
+import { owns, pointing } from './pointed.js?v=829';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 12) * 12, 0, 255).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#b4694c'), dark: rgb('#8c3230'), pale: rgb('#e4d2c4'), sand: rgb('#c0aa80'), weed: rgb('#66733f'), rock: rgb('#8e8a76'), tired: rgb('#b9a296') };
@@ -56,7 +56,7 @@ export function octopusBody(c, s, t, o) {
   const key = [col, a, f, s.oh.map(v => Math.round(v * 5)), touch, puff, under, c.cam, c.meal ?? '', c.stone ?? 0].join();
   const img = bake(s, key, D, D, () => {
     origin(D / 2, D / 2);
-    const k = c.cam ? 0.34 : 0.22, al = c.cam ? 0.82 : 0.95, T = under ? wet(col, k, al) : tones(col), pale = under ? wet('#f0d8c6', k, al) : tones('#f0d8c6'), ca = Math.cos(a), sa = Math.sin(a);
+    const k = c.cam ? 0.4 : 0.32, al = c.cam ? 0.8 : 0.86, T = under ? wet(col, k, al) : tones(col), pale = under ? wet('#f0d8c6', k, al) : tones('#f0d8c6'), ca = Math.cos(a), sa = Math.sin(a);
     const P = (x, y, v) => put(x * ca - y * sa, x * sa + y * ca, v);
     for (let i = 7; i >= 0; i--) {                                         // de atrás para adelante
       const sd = i % 2 ? 1 : -1, n = i >> 1, base = ARMS[n] * wide, long = touch && i === 1 ? 29 : L * (0.9 + 0.12 * Math.sin(f * 1.1 + i * 2.4)) * (n === 3 ? 0.9 : 1), roll = touch && i === 1 ? 0 : curl;
@@ -93,22 +93,28 @@ export function drawOctopus(ctx, c, grid, x, gy, y, S, timeMs, RIG) {
 }
 
 // ---- en el fondo ----
-const tint = new Map(), sunk = (h, a) => { const k = h + a; let v = tint.get(k); if (!v) { const n = wet(h, 0.28)[3]; tint.set(k, v = `rgba(${n & 255},${n >> 8 & 255},${n >> 16 & 255},${a})`); } return v; };
+const tint = new Map(), sunk = (h, a) => { const k = h + a; let v = tint.get(k); if (!v) { const n = wet(h, 0.4)[3]; tint.set(k, v = `rgba(${n & 255},${n >> 8 & 255},${n >> 16 & 255},${a})`); } return v; };
 const STONES = ['#8b9299', '#a09488', '#767e88', '#9a9a8a'];
-const brush = (ctx, x, y, P) => (a, b, w, h, col, al = 0.95) => { ctx.fillStyle = sunk(col, al); ctx.fillRect(x + Math.round(a) * P, y + Math.round(b) * P, w * P, h * P); };
+const brush = (ctx, x, y, P) => (a, b, w, h, col, al = 0.8) => { ctx.fillStyle = sunk(col, al); ctx.fillRect(x + Math.round(a) * P, y + Math.round(b) * P, w * P, h * P); };
 function disc(dot, x, y, rx, ry, col, al) { for (let j = -Math.floor(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / (ry + 0.4)) ** 2))); dot(x - w, y + j, 2 * w + 1, 1, col, al); } }
+// La arena removida se pierde en el fondo: el borde va cortado, distinto en cada cueva, y nunca es un óvalo entero (parecía una balsa).
+function spill(dot, id, rx, ry, col, al) {
+  for (let j = -Math.floor(ry); j <= ry; j++) {
+    const w = rx * Math.sqrt(Math.max(0, 1 - (j / (ry + 0.4)) ** 2)), cut = n => ((id * 31 + (j + 40) * 17 + n * 23) * 2654435761 >>> 0) % 5, a = Math.round(w - cut(1)), b = Math.round(w - cut(2));
+    if (a + b > 0) dot(-a, j, a + b, 1, col, al);
+  }
+}
 // La cueva: la arena que sacó, el hueco, las piedras en la puerta y los restos al costado.
-function drawDen(ctx, d, x, y, P, picked) {
+function drawDen(ctx, d, x, y, P) {
   const dot = brush(ctx, x, y, P), g = 0.35 + 0.65 * d.dig;
-  if (picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; ctx.beginPath(); ctx.ellipse(x, y, 15 * P, 11 * P, 0, 0, TAU); ctx.stroke(); }
-  disc(dot, 0, 0, 11 * g, 7 * g, '#d9c594', 0.5); disc(dot, -1, -1, 9 * g, 6 * g, '#e8d8ac', 0.45);
-  disc(dot, 0, 0, 7 * g, 4.6 * g, '#6d5c40', 0.95); disc(dot, 0, 0.6, 5.8 * g, 3.6 * g, '#2a2320', 0.95);
-  for (let i = 0; i < d.eggs; i++) { const c = i % 6, r = (i / 6) | 0; dot(-5 + c * 2, -3 + r * 2 + (c & 1), 1, 1, '#f6f1e2', 1); }   // uno por cada huevo, colgados del techo
+  spill(dot, d.id, 13 * g, 7 * g, '#d9c594', 0.2); spill(dot, d.id + 7, 10 * g, 5.6 * g, '#e8d8ac', 0.2);
+  disc(dot, 0, 0, 7 * g, 4.6 * g, '#6d5c40', 0.5); disc(dot, 0, 0.6, 5.8 * g, 3.6 * g, '#2a2320', 0.72);
+  for (let i = 0; i < d.eggs; i++) { const c = i % 6, r = (i / 6) | 0; dot(-5 + c * 2, -3 + r * 2 + (c & 1), 1, 1, '#f6f1e2', 0.9); }   // uno por cada huevo, colgados del techo
   for (const [kind, a, b] of d.mid) { const X = a * 32, Y = b * 32 + 3; if (kind) { dot(X - 1, Y, 4, 2, '#c8553a'); dot(X, Y - 1, 2, 1, '#e0775a'); } else { dot(X - 1, Y, 4, 2, '#dccba4'); dot(X, Y - 1, 2, 1, '#f3e8cc'); dot(X - 1, Y + 1, 4, 1, '#a08a5e'); } }
 }
 function drawStones(ctx, d, x, y, P) {                                    // en el borde de adelante: tapan la entrada
   const dot = brush(ctx, x, y, P);
-  for (let i = 0; i < d.st; i++) { const u = d.st < 2 ? 0 : i / (d.st - 1) - 0.5, a = Math.PI / 2 - u * 2.6, X = Math.cos(a) * 8, Y = Math.sin(a) * 5.4, c = STONES[(d.id + i * 3) % 4]; dot(X - 1, Y - 1, 3, 3, '#4f555c'); dot(X - 1, Y - 2, 3, 3, c); dot(X - 1, Y - 2, 2, 1, '#c3c8cc'); }
+  for (let i = 0; i < d.st; i++) { const u = d.st < 2 ? 0 : i / (d.st - 1) - 0.5, a = Math.PI / 2 - u * 2.6, X = Math.cos(a) * 8, Y = Math.sin(a) * 5.4, c = STONES[(d.id + i * 3) % 4]; dot(X - 1, Y - 1, 3, 3, '#4f555c'); dot(X - 1, Y - 2, 3, 3, c); dot(X - 1, Y - 2, 2, 1, '#c3c8cc', 0.5); }
 }
 // Asomado: los ojos arriba de todo y la punta de dos brazos en el borde.
 function drawPeek(ctx, c, x, y, P, s, t, floor) {
@@ -122,11 +128,29 @@ function drawPeek(ctx, c, x, y, P, s, t, floor) {
   }
 }
 const PEEK = new WeakMap();
-export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, RIG, body) {
+// Las cuevas, con el que está adentro. Son parte del fondo: main.js las pinta entre el agua quieta y lo que se mueve en la superficie, así
+// el oleaje, la luz y la espuma les pasan por arriba. En el repaso del puntero (pointed.js) las vuelve a llamar drawOctopuses.
+export function drawOctoDens(ctx, grid, cam, vw, vh, timeMs) {
   const t = TILE * cam.z, P = Math.max(1, Math.round(t / 32)), sec = timeMs / 1000; if (t < 9) return;
   const seen = (x, y) => x > -50 && y > -50 && x < vw + 50 && y < vh + 50, at = (x, y) => [Math.round(cam.x + x * t), Math.round(cam.y + y * t)], far = t < 20;
   owns(null);
-  for (const d of densOf(grid)) { const [x, y] = at(d.x, d.y); if (!seen(x, y)) continue; if (far) { const dot = brush(ctx, x, y, P); dot(-2, -1, 4, 2, '#2a2320'); } else drawDen(ctx, d, x, y, P, d === denPick); }
+  for (const d of densOf(grid)) { const [x, y] = at(d.x, d.y); if (!seen(x, y)) continue; if (far) brush(ctx, x, y, P)(-2, -1, 4, 2, '#2a2320', 0.7); else drawDen(ctx, d, x, y, P); }
+  if (far) return;
+  for (const c of grid.critters ?? []) {
+    if (c.k !== 'octopus' || c.gone || !inDen(c) || !octoUnder(grid, c)) continue;
+    const q = glide(c, c.x, c.y, 0), [x, y] = at(q.rx, q.ry); if (!seen(x, y)) continue;
+    let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec;
+    owns('critter', c); drawPeek(ctx, c, x, y, P, s, sec, floorOf(grid, c));
+  }
+  owns(null);
+  for (const d of densOf(grid)) { const [x, y] = at(d.x, d.y); if (seen(x, y)) drawStones(ctx, d, x, y, P); }
+}
+export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, RIG, body) {
+  const t = TILE * cam.z, P = Math.max(1, Math.round(t / 32)), sec = timeMs / 1000; if (t < 9) return;
+  const seen = (x, y) => x > -50 && y > -50 && x < vw + 50 && y < vh + 50, at = (x, y) => [Math.round(cam.x + x * t), Math.round(cam.y + y * t)], far = t < 20;
+  if (pointing()) drawOctoDens(ctx, grid, cam, vw, vh, timeMs);
+  owns(null);
+  if (denPick && !far) { const [x, y] = at(denPick.x, denPick.y); ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; ctx.beginPath(); ctx.ellipse(x, y, 15 * P, 11 * P, 0, 0, TAU); ctx.stroke(); }
   for (const c of grid.critters ?? []) {
     if (c.k !== 'octopus' || c.gone || !octoUnder(grid, c)) continue;
     const q = glide(c, c.x, c.y, 0); c.rx = q.rx; c.ry = q.ry; c.rz = 0;
@@ -134,15 +158,13 @@ export function drawOctopuses(ctx, grid, cam, vw, vh, picked, denPick, timeMs, R
     owns('critter', c); const floor = floorOf(grid, c);
     if (c === picked) { ctx.strokeStyle = '#f2c94c'; ctx.lineWidth = P; if (inDen(c)) { ctx.beginPath(); ctx.ellipse(x, y, 10 * P, 7 * P, 0, 0, TAU); ctx.stroke(); } }
     const em = c.em && tinyStage(c, grid.tickNow ?? 0); const [ex, ey] = em ? sinking(ctx, c, em, P, timeMs) : [0, 0];   // chiquito y casi transparente, baja al fondo (tiny-art.js)
-    if (inDen(c) && !far) { let s = PEEK.get(c); if (!s) PEEK.set(c, s = { t: sec }); s.dt = clamp(sec - s.t, 0, 0.1); s.t = sec; drawPeek(ctx, c, x, y, P, s, sec, floor); continue; }
-    if (inDen(c)) continue;
+    if (inDen(c)) continue;                                                // ya está pintado con su cueva
     const s2 = body * sizeOf(c); sear.mark = c.vt?.ill || c.tox || c.stain || c.zv || c.mad?.z || c.zbit ? markOf('octopus', null, 0, illLook(c, c.vt?.ill), c.mad?.z ? 0 : woundOf(c, grid.tickNow ?? 0)) : null; sear.who = c; RIG.wet = true; RIG.floor = floor;
     const zu = c.mad?.z ? biteOfC(c, (grid.tickNow ?? 0) + (grid.tickAlpha ?? 0)) : null, zb = zu != null ? smallBite('octopus', zu) : null;   // el zombie se le echa encima (zombie-acts.js)
     if (zb) sear.droop = zb.tilt; putRig(ctx, critterRig(c, c.rx, c.ry, 0, timeMs, RIG), x + ex + (zb ? zb.dx * s2 * (c.hx ?? 1) : 0), y + ey + (zb ? zb.dx * s2 * (c.hy ?? 0) : 0), s2, 1); if (zb) sear.droop = 0; sear.mark = sear.who = null; RIG.wet = false; ctx.globalAlpha = 1;
     if ((c.s === 'dig' || c.s === 'pull' || c.s === 'poke') && !far) for (let i = 0; i < 6; i++) { const u = (sec * 0.9 + i / 6) % 1, a = i * 1.05 + 0.4; ctx.fillStyle = `rgba(206,186,140,${((c.s === 'poke' ? 0.3 : 0.6) * (1 - u)).toFixed(2)})`; ctx.fillRect(Math.round(x + Math.cos(a) * (4 + u * 9) * P), Math.round(y + Math.sin(a) * (3 + u * 6) * P), 2 * P, P); }   // la arena que levanta
   }
   owns(null);
-  for (const d of densOf(grid)) { const [x, y] = at(d.x, d.y); if (!far && seen(x, y)) drawStones(ctx, d, x, y, P); }
   for (const q of inkNow(grid, grid.tickNow ?? 0)) {                       // la nube de tinta: se abre y se va aclarando
     const [x, y] = at(q.x, q.y), u = clamp(((grid.tickNow ?? 0) - q.at) / INK, 0, 1); if (!seen(x, y)) continue;
     for (let i = 0; i < 46; i++) { const a = i * 2.4 + q.q * 9, r = Math.sqrt(i / 46) * (5 + 15 * Math.sqrt(u)) * (0.5 + 0.5 * q.sz), w = 3 + (i * 7 + Math.floor(q.q * 9)) % 4; ctx.fillStyle = `rgba(24,20,38,${(0.7 * (1 - u) ** 1.3 * (1 - i / 80)).toFixed(3)})`; ctx.fillRect(x + Math.round(Math.cos(a + sec * 0.25) * r - w / 2) * P, y + Math.round(Math.sin(a + sec * 0.25) * r * 0.75 - w / 2) * P, w * P, w * P); }

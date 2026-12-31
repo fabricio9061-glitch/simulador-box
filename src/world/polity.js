@@ -18,17 +18,17 @@ import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=828';
+import { share } from '../ai/own-way.js?v=829';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=828';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=829';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=828';
-import { rulesWill, wantsRule } from './own-call.js?v=828';
-import { useOf } from './customs.js?v=828';
-import { creed, godById, godTitle } from './faith.js?v=828';
-import { leansOn, wealthOf } from './economy.js?v=828';
+import { lifeOf } from './life.js?v=829';
+import { rulesWill, wantsRule } from './own-call.js?v=829';
+import { useOf } from './customs.js?v=829';
+import { creed, godById, godTitle } from './faith.js?v=829';
+import { leansOn, wealthOf } from './economy.js?v=829';
 
 export const TERM = 4 * TPD, TURN = 2 * TPD;                              // cada cuánto se vota (medio año) y cuánto le toca a cada uno del consejo
 export const WAYS = {
