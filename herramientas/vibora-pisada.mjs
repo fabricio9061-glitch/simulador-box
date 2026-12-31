@@ -1,5 +1,6 @@
 // La serpiente a la que pisan (ai/trodden.js): node herramientas/vibora-pisada.mjs SEMILLA CARPETA
 // PARTE=pisa (un león le camina por encima N veces, y N veces le pasa cerca: qué hace) · fotos (la secuencia de una picadura) · dias (DIAS=2: cuántas pisadas, qué decidieron y quién murió)
+// CERCA=0 (sin la parte de pasarle cerca)
 // BICHO=viper · QUIEN=lion · DORMIDA=1 (echada y dormida, en vez de enterrada) · RAIZ=otra copia del juego, para comparar con una versión anterior
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const E = process.env, RAIZ = process.env.RAIZ ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 777), dir = process.argv[3] ?? '/tmp/vibora', partes = (E.PARTE ?? 'pisa,fotos').split(','), { chromium } = createRequire(import.meta.url)('playwright');
@@ -21,11 +22,11 @@ for (const parte of partes) {
     };
   });
   const di = (...a) => console.log(`[${parte}]`, ...a), ev = (f, a) => pag.evaluate(f, a), arg = { bicho: E.BICHO ?? 'viper', quien: E.QUIEN ?? 'lion', dormida: !!E.DORMIDA, N: +(E.N ?? 60) };
-  if (parte === 'pisa') for (const cerca of [false, true]) di(cerca ? 'le pasa a una casilla' : 'le pasa por encima', await ev(({ bicho, quien, dormida, N, cerca }) => {
+  if (parte === 'pisa') for (const cerca of E.CERCA === '0' ? [false] : [false, true]) di(cerca ? 'le pasa a una casilla' : 'le pasa por encima', await ev(({ bicho, quien, dormida, N, cerca }) => {
     const r = { nada: 0, veneno: 0 }; let dicho = {};
     for (let n = 0; n < N; n++) {
       arma(bicho, quien, dormida, cerca); let how = 'nada', v = 0; const raspa = g.eth?.viboraRaspa ?? 0;
-      for (let k = 0; k < 150; k++) { __sb.simulate(1); if (!W.has(O, 'Brain')) break; const f = W.get(O, 'Brain').fight; if (f && how === 'nada') { how = f.role; } v = Math.max(v, W.get(P, 'Health')?.venom ?? 0); }
+      for (let k = 0; k < 150; k++) { __sb.simulate(1); if (!W.has(O, 'Brain')) break; const f = W.get(O, 'Brain').fight; if (f && how === 'nada') { how = f.role; } v = Math.max(v, W.get(P, 'Health')?.venom ?? 0); if (f && f.at < T() - 5) break; }
       if (how === 'nada' && (g.eth?.viboraRaspa ?? 0) > raspa) how = 'raspó antes de que llegue';
       r[how] = (r[how] ?? 0) + 1; if (v) r.veneno++; quita(O); quita(P); __sb.simulate(1);
     }

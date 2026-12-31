@@ -1,4 +1,4 @@
-import { lifeFor } from '../world/mettle.js?v=774';
+import { lifeFor } from '../world/mettle.js?v=775';
 import { newBrain, newMover } from '../world/being.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
