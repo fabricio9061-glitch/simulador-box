@@ -682,7 +682,7 @@ const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, 
 const politySec = v => { const P = polityRows(world, village, v, clock.tick); return P && sec('gobierno', 'Cómo se gobiernan', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'crown'); };   // world/polity.js
 const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'pals'); };   // lo que le quedó de su historia (world/customs.js)
 const talkSec = (v, people) => { const C = talkRows(world, v, people ?? [], clock.tick); return C && sec('noticias', 'De qué se habla', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think'); };   // quién se enteró de qué (world/tidings.js)
-const newsSec = e => { const L = newsRows(world, e); return L.length ? sec('novedades', 'Lo que sabe', L[0][1].replace(/, el día.*/, ''), L.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think') : null; };
+const newsSec = e => { const L = newsRows(world, e, village); return L.length ? sec('novedades', 'Lo que sabe', L[0][1].replace(/, el día.*/, ''), L.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think') : null; };
 const peopleOf = id => [...world.query('Person', 'Health')].filter(e => !world.has(e, 'Carcass') && (world.get(e, 'Home')?.village ?? 0) === (id ?? 0));
 function orders(el) {                                           // órdenes de diplomacia
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
