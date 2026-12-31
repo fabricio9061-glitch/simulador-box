@@ -15,7 +15,7 @@ import { crown } from './swarms.js';
 import { isTermite } from './savanna.js';
 import { setHerb } from './harvest.js';
 import { canHerb } from './no-overlap.js';
-import { plantBush } from './in-the-way.js?v=764';
+import { plantBush } from './in-the-way.js?v=767';
 import { foundWarren, homeFits, nextBurrow, note, NAMES, residents } from './warren.js';
 import { digScore, insideDen } from './bear-den.js';
 import { lilyPads } from './lilies.js';
@@ -24,9 +24,9 @@ import { atRock } from './bare-rock.js';
 import { icy } from './ice-isle.js';
 import { B } from './biomes.js';
 import { isTall } from './flower-room.js';
-import { stepAside, strip } from './raise-works.js?v=764';
+import { stepAside, strip } from './raise-works.js?v=767';
 
-const REACH = 2, HOME_REACH = { burrow: 6, den: 9 }, rnd = Math.random;
+const REACH = 2, HOME_REACH = { burrow: 12, den: 16 }, rnd = Math.random;
 const herbOf = id => PLANTS.find(p => p?.herb && p.id === id);
 const TALL_HERB = new Set([herbOf('nopal').herb]);                         // sale de su casilla para arriba: se lo puede tocar en la punta
 
@@ -139,12 +139,17 @@ const GO = {
 const lilyRoom = (grid, i) => { const L = grid.lakes?.[grid.lakeId?.[i]]; return !!L && !L.sea && L.size >= 6 && !!grid.lakeWet[i] && grid.lakeRank[i] <= 3 && !(grid.critterState?.lily ?? []).some(c => Math.hypot(c.x - i % grid.w - 0.5, c.y - ((i / grid.w) | 0) - 0.5) < 1.9); };   // como las que nacen solas (lilies.js): agua baja y dulce
 const clear = (grid, i) => !icy(grid, i) && !(grid.pen?.[i] >= 0) && !(grid.lakeId?.[i] >= 0);
 const soft = (grid, x, y, a, b) => { for (let dy = -b; dy <= 1; dy++) for (let dx = -a; dx <= a; dx++) if (atRock(grid, x + dx, y + dy)) return false; return true; };   // pegada al paredón no: la roca se dibuja encima y no se vería
+// Las matas y las plantas bajas no estorban: si quedan encima, noOverlap las corre al claro de al lado (lo llama main.js).
+const bare = (grid, i, ok) => {
+  const was = []; for (let dy = -2; dy <= 3; dy++) for (let dx = -2; dx <= 2; dx++) { const j = i + dy * grid.w + dx; if (grid.bush[j] || grid.herb[j]) { was.push([j, grid.bush[j], grid.herb[j]]); grid.bush[j] = grid.herb[j] = 0; } }
+  const yes = ok(); for (const [j, b, h] of was) { grid.bush[j] = b; grid.herb[j] = h; } return yes;
+};
 const NOBODY = { get: () => ({}) };                                        // la osera no la cava ningún oso: vale la tierra, no los recuerdos de nadie
 const ROOM = {
   bush: (grid, i) => clear(grid, i),                                       // lo demás lo mira plantBush
   lily: lilyRoom,
-  burrow: (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return clear(grid, i) && !grid.farm[i] && soft(grid, x, y, 1, 1) && !onCave(grid, x, y, 1) && homeFits(grid, x, y, 'aardvark') && !(grid.bearDens ?? []).some(o => Math.hypot(o.x - x, o.y - y) < 4); },
-  den: (grid, i) => clear(grid, i) && soft(grid, i % grid.w, (i / grid.w) | 0, 2, 2) && digScore({ w: NOBODY, grid, tick: grid.tickNow ?? 0 }, -1, i % grid.w, (i / grid.w) | 0) > -1,
+  burrow: (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return clear(grid, i) && !grid.farm[i] && soft(grid, x, y, 1, 1) && !onCave(grid, x, y, 1) && bare(grid, i, () => homeFits(grid, x, y, 'aardvark')) && !(grid.bearDens ?? []).some(o => Math.hypot(o.x - x, o.y - y) < 4); },
+  den: (grid, i) => clear(grid, i) && soft(grid, i % grid.w, (i / grid.w) | 0, 2, 2) && bare(grid, i, () => digScore({ w: NOBODY, grid, tick: grid.tickNow ?? 0 }, -1, i % grid.w, (i / grid.w) | 0) > -1),
 };
 const roomOf = kind => ROOM[kind] ?? (P => (grid, i) => clear(grid, i) && P.land.includes(grid.map.bio[i]) && !grid.herb[i] && canHerb(grid, i, P.herb))(herbOf(kind));
 const MAKE = {

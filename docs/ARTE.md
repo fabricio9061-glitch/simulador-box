@@ -449,7 +449,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Insectos** (`render/bug-frames.js`): cuadros hechos píxel por píxel, porque miden de 5 a 12. Cabeza, tórax y abdomen de tonos distintos y un píxel de luz arriba. Eso es solo para el mapa.
 - **Retratos de bichos** (`render/bug-portraits.js`, v415): para el menú y la ficha se dibujan de cerca, hasta 38 puntos de ancho, con `flesh`, `voval` y patas con rodilla. Nunca agrandar el cuadro del mapa: al triple parecía otro juego. Los colores son los del mapa.
 - **Punto fino** (v415): un animal cuyo ícono mide 20 puntos o menos no se agranda; `fitIcon` le pide el mismo cuerpo con `zoom` 2 y las formas se vuelven a calcular a ese tamaño (`fine` en `rig-kit.js`).
-- **Plantas chicas, nidos y casas cavadas** (`ui/icons-nature.js`, v415 y v766): 40x40 sobre un terrón, como los demás de Terreno. El termitero, las flores, las matas y los nenúfares son los del mapa, a su tamaño, de a dos o tres por terrón; el terrón lleva el color de su tierra (arena, pasto seco, agua). La madriguera y la osera se dibujan aparte (`dug`). «Quitar» es el mismo dibujo con la cruz roja.
+- **Plantas chicas, nidos y casas cavadas** (`ui/icons-nature.js`, v415 y v768): 40x40 sobre un terrón, como los demás de Terreno. El termitero, las flores, las matas y los nenúfares son los del mapa, a su tamaño, de a dos o tres por terrón; el terrón lleva el color de su tierra (arena, pasto seco, agua). La madriguera y la osera se dibujan aparte (`dug`). «Quitar» es el mismo dibujo con la cruz roja.
 
 ![Menú antes y desde la v415](img/menu-antes-y-ahora.png)
 
