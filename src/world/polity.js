@@ -14,15 +14,15 @@ import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=820';
+import { share } from '../ai/own-way.js?v=821';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=820';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=821';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=820';
-import { rulesWill, wantsRule } from './own-call.js?v=820';
-import { useOf } from './customs.js?v=820';
+import { lifeOf } from './life.js?v=821';
+import { rulesWill, wantsRule } from './own-call.js?v=821';
+import { useOf } from './customs.js?v=821';
 
 export const TERM = 4 * TPD, TURN = 2 * TPD;                              // cada cuánto se vota (medio año) y cuánto le toca a cada uno del consejo
 export const WAYS = {
