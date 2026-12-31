@@ -12,8 +12,8 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
-import { capitalOf } from './realm.js?v=801';
-import { rulerOf } from './peoples.js?v=801';
+import { capitalOf } from './realm.js?v=802';
+import { rulerOf } from './peoples.js?v=802';
 
 export const USES = ['trade', 'arms', 'host', 'store'];
 const HALF = 30, FELT = 0.22, NAMED = 0.3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), id = v => v.id ?? 0, r3 = v => Math.round(v * 1000) / 1000;
