@@ -158,7 +158,7 @@ export function jaguarBody(c, s, t, o) {
     else mode = 'land';
     step /= 1.08;                                                        // (el jaguar se dibuja a 1,08: así las garras no resbalan)
   } else if (up && st === 'eat') mode = 'branch';
-  else if (st === 'rest' || st === 'hide') mode = up ? now(s, 'nap', t, 10, 30, 14) >= 0 ? 'nap' : 'branch' : now(s, 'doze', t, 6, 16, 8) >= 0 ? 'sleep' : 'lie';
+  else if (st === 'rest' || st === 'hide') mode = c.wk === false && st === 'rest' ? up ? 'nap' : 'sleep' : up ? 'branch' : 'lie';   // wk: despierto o dormido de verdad (world/critter-mind.js)
   else if (st === 'eat') mode = 'eat';
   else if (st === 'rake' && !moving) mode = 'rear';
   else if (st === 'pounce') mode = z > 0.12 || s.vz > 0.2 ? 'leap' : 'run';

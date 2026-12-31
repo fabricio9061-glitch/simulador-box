@@ -60,14 +60,16 @@ const DEF = { sight: 5, hear: 1, fov: 2.4 };
 export const sensesOf = c => SENSES[c.k] ?? DEF;
 export const hasMind = c => !!c && c.k !== 'ring' && c.k !== 'fish' && !(c.k === 'stranded' && c.dead);   // el que saltó es un pez de verdad (src); el varado vivo también piensa
 // Durmiendo (o escondido): solo oye, y de cerca.
-const SLEEP = { camazotz: ['hang', 'sit'], dragon: ['sleep'], kraken: ['lurk'], octopus: ['den'], anteater: ['sleep'], seaotter: ['sleep'], penguin: ['sleep'], parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], beetle: ['under', 'pupa'], duck: ['sleep', 'rest'], owl: ['roost'], scorpion: ['hole', 'ride', 'under'], chameleon: ['sleep'], lizard: ['den'], hedgehog: ['den', 'pup'], mole: ['nest', 'pup'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['sleep'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'], orca: ['rest'] };
+const SLEEP = { camazotz: ['hang', 'sit'], dragon: ['sleep'], kraken: ['lurk'], octopus: ['den'], anteater: ['sleep'], seaotter: ['sleep'], penguin: ['sleep'], parrot: ['roost', 'nest'], toucan: ['roost', 'nest'], sloth: ['sleep'], heron: ['roost', 'nest'], tortoise: ['sleep', 'hib'], bee: ['in'], beetle: ['under', 'pupa'], duck: ['sleep', 'rest'], owl: ['roost'], scorpion: ['hole', 'ride', 'under'], chameleon: ['sleep'], lizard: ['den'], hedgehog: ['den', 'pup'], mole: ['nest', 'pup'], crab: ['hole', 'hib'], frog: ['under', 'hib'], monkey: ['sleep'], jaguar: ['rest'], caiman: ['hib'], swallow: ['roost'], bat: ['in'], pfish: ['rest'], whale: ['rest'], orca: ['rest'] };
+// La tortuga marina duerme quieta en el fondo (nap) y sube a respirar entre un sueño y otro.
+const atBottom = c => c.s === 'swim' && !c.young && !!c.nap;
 // wk: está en su lugar de dormir, pero despejado (ai/sleep.js). La que se esconde de noche en su rama no siempre duerme.
-export const dozing = c => !c.wk && (SLEEP[c.k]?.includes(c.s) ?? false);
+export const dozing = c => c.k === 'turtle' ? c.wk === false && atBottom(c) : !c.wk && !c.lab?.[3] && (SLEEP[c.k]?.includes(c.s) ?? false);
 // Las que duermen de a ratos, o con medio cerebro mientras nadan o vuelan: les cuenta estar quietas o andar tranquilas (vitals.js, MODES). null: eso mismo.
-const LIGHT = new Set(['jaguar', 'caiman', 'bat', 'turtle', 'eagle', 'vulture', 'shark', 'orca', 'whale', 'polar', 'seal', 'frog']);
+const LIGHT = new Set(['caiman', 'bat', 'eagle', 'vulture', 'shark', 'orca', 'whale', 'polar', 'seal', 'frog']);
 // Dormita sin moverse de donde tiene que estar: echada sobre los huevos, o la cría encima de la madre.
 const DOZE = { duck: 'brood', penguin: 'sit', octopus: 'brood', seaotter: 'belly', monkey: 'ride' };
-export const inBed = c => LIGHT.has(c.k) ? null : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || DOZE[c.k] === c.s : null;
+export const inBed = c => LIGHT.has(c.k) ? null : c.k === 'turtle' ? atBottom(c) : c.lab?.[3] ? false : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || DOZE[c.k] === c.s : null;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
 const EAT = { camazotz: ['drink'], dragon: [], kraken: ['feed'], axolotl: ['eat'], octopus: ['eat'], seaotter: ['crack'], urchin: ['graze'], coral: ['feed'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], lizard: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat', 'dip'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };

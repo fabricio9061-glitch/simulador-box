@@ -754,7 +754,7 @@ function drawTurtle(ctx, c, grid, cam, t, x, gy, y, S, timeMs) {
   const face = c.face ?? 1;
   if (c.young) { shadow(ctx, x, gy, 4 * S, 0.9 * S, 0.2); putRig(ctx, critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), x, y, S * KID.turtle, face); return; }
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x), wet = !c.aloft && !!(grid.lakeWet?.[i] && grid.lakes?.[grid.lakeId[i]]?.sea);
-  c.dozing = (c.nap ?? 0) > (grid.tickNow ?? 0);                         // durmiendo en el fondo: se ve apagada
+  c.dozing = (c.nap ?? 0) > (grid.tickNow ?? 0) && !((c.up ?? 0) > (grid.tickNow ?? 0));                         // durmiendo en el fondo: se ve apagada
   if (wet) { drawSwimmingTurtle(ctx, c, cam, t, S, timeMs); return; }
   const tl = lean(c, grid, face);                                        // (la cuesta de la playa)
   const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, { ...RIG, slope: shellSlope(tl) });
