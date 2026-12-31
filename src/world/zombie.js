@@ -22,15 +22,15 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=756';
-import { restBrain } from './soul.js';
+import { dragonYield } from './dragon.js?v=757';
+import { NO_ERRANDS, restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
 import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
 import { luckOf, noCure } from './luck.js';
 import { wound } from './bite-wound.js';
-import { dropTox } from './mutagen-sick.js?v=756';
+import { dropTox } from './mutagen-sick.js?v=757';
 
 // Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
 const DRAKE = { air: ['home', 0.11] }, wayOf = k => k === 'dragon' ? DRAKE : GO[k];
@@ -83,7 +83,7 @@ export function turn(w, grid, x, tick) {
     for (const [c, m] of w.stores) if (m.has(x) && !STAYS.has(c)) has[c] = m.get(x);
     for (const c in has) w.remove(x, c);
     M.was = { has, who, human }; if (human && home) M.home = [p.x, p.y, home.village ?? 0];
-    Object.assign(b, restBrain(b), { mad: M, asleep: true, label: 'Se desplomó', perched: null, buried: null, whisp: null, ease: undefined, zv: undefined });
+    Object.assign(b, restBrain(b), NO_ERRANDS, { mad: M, asleep: true, label: 'Se desplomó', perched: null, buried: null, whisp: null, ease: undefined, zv: undefined });
     H.hp = Math.max(H.hp, H.max * 0.7); H.venom = 0; m.path.length = 0; m.run = m.sneak = m.crawl = false; m.gates = false;   // no sabe abrir una puerta
   } else {
     if (stuck(x) || x.aloft || x.washed || x.away) return false;

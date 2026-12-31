@@ -12,10 +12,10 @@
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
 import { bedC } from '../ai/sleep.js';
-import { silkCrit } from './snares.js?v=756';
-import { rootCrit } from './roots.js?v=756';
-import { writheStep } from './mutagen-sick.js?v=756';
-import { edge, forceOf } from './mettle.js?v=756';
+import { silkCrit } from './snares.js?v=757';
+import { rootCrit } from './roots.js?v=757';
+import { writheStep } from './mutagen-sick.js?v=757';
+import { edge, forceOf } from './mettle.js?v=757';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -23,9 +23,9 @@ import { being, gnat } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { shipRun } from './mothership-mind.js?v=756';
-import { strandedWhaleText } from './whaling.js?v=756';
-import { isSnake } from '../data/snake-kinds.js?v=756';
+import { shipRun } from './mothership-mind.js?v=757';
+import { strandedWhaleText } from './whaling.js?v=757';
+import { isSnake } from '../data/snake-kinds.js?v=757';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep, cruise as flyOver } from './bite.js';
 import { canReach, carryAshore, deepAt, grabStart, haulStep, toFetch, wetAt as wetBelow } from './bird-haul.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
@@ -35,7 +35,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=756';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=757';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -48,7 +48,7 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=756';
+import { hushCritters } from './lifeless.js?v=757';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
@@ -63,17 +63,17 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { camazotzStep, camazotzInfo } from './camazotz.js?v=756';
-import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=756';
-import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=756';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=756';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=756';
+import { camazotzStep, camazotzInfo } from './camazotz.js?v=757';
+import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=757';
+import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=757';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=757';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=757';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=756';
-import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=756';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=757';
+import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=757';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -86,10 +86,10 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=756';
+import { bugMenu } from '../data/bug-menu.js?v=757';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
-import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=756';
+import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=757';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { floodSystem, swallowRoe, dropRoe } from './fish-cross.js';
@@ -107,11 +107,11 @@ import { bond } from '../ai/relations.js';
 import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
-import { awayStep } from './sea-giant.js';
-import { heedDoing, heedStep } from './heed-small.js?v=756';
-import { arrivedAt } from './whisper.js?v=756';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=756';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=756';
+import { awayStep, seaBig, seaScare } from './sea-giant.js';
+import { heedDoing, heedStep } from './heed-small.js?v=757';
+import { arrivedAt } from './whisper.js?v=757';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=757';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=757';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -1909,6 +1909,7 @@ function hearAlarms(grid, rng, list, tick) {
 // Se le escapó a un cazador (el águila que erró la picada, el tiburón): cada uno huye a su manera.
 function escaped(grid, rng, c, from, tick, fright = 0.6) {
   if (madOf(c, tick)) return;                                          // fuera de sí no le teme a nada
+  if (seaBig(c.k)) { if (from.k) seaScare(grid._w, grid, rng, c, from, tick); else scared(c, from.x, from.y, tick, null, fright); return; }   // la ballena, la orca y el tiburón (sea-giant.js)
   if (from.k && fright >= 0.5) attacked(c, from.x, from.y, tick, from.k); else scared(c, from.x, from.y, tick, from.k ?? null, fright);   // si fue un ataque de verdad, aprende
   if (runner(c) && from.k && fright >= 0.5) { if (c.k === 'polar') polarScare(grid, rng, c, from, tick); bolt(c, from, tick); }
   else if (c.k === 'duck') { if (!c.young && c.s !== 'under') flee(grid, rng, c, from, tick); }   // el patito se queda pegado a la madre; el zambullido sigue abajo

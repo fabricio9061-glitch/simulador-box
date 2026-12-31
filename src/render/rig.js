@@ -9,23 +9,23 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=756';
-import { lobizonAct } from './lobizon-acts.js?v=756';
-import { socavonAct } from './socavon-acts.js?v=756';
-import { enconoAct } from './encono-acts.js?v=756';
-import { raigonAct } from './raigon-acts.js?v=756';
-import { amasijoAct } from './amasijo-acts.js?v=756';
-import { engendroAct } from './engendro-acts.js?v=756';
-import { aracneAct } from './aracne-acts.js?v=756';
-import { atomoAct } from './atomo-acts.js?v=756';
+import { sobekAct } from './sobek-acts.js?v=757';
+import { lobizonAct } from './lobizon-acts.js?v=757';
+import { socavonAct } from './socavon-acts.js?v=757';
+import { enconoAct } from './encono-acts.js?v=757';
+import { raigonAct } from './raigon-acts.js?v=757';
+import { amasijoAct } from './amasijo-acts.js?v=757';
+import { engendroAct } from './engendro-acts.js?v=757';
+import { aracneAct } from './aracne-acts.js?v=757';
+import { atomoAct } from './atomo-acts.js?v=757';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=756';
+import { isSnake } from '../data/snake-kinds.js?v=757';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=756';
-import { gorillaAct } from './gorilla-acts.js?v=756';
-import { bigfootAct } from './bigfoot-acts.js?v=756';
-import { FIGHTS, fightAct } from './fight-acts.js?v=756';
+import { lionAct } from './lion-acts.js?v=757';
+import { gorillaAct } from './gorilla-acts.js?v=757';
+import { bigfootAct } from './bigfoot-acts.js?v=757';
+import { FIGHTS, fightAct } from './fight-acts.js?v=757';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -160,7 +160,7 @@ const OWN = {
   Tidbit: (sp, j, mv) => mv ? null : j.came ? 'alert' : 'peck',
   Wash: () => 'wash',
   Binky: (sp, j) => j.pz > 0.05 ? 'leap' : 'idle',
-  Hold: (sp, j, mv, b) => mv ? null : b.hold?.roar ? 'crow' : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
+  Hold: (sp, j, mv, b) => mv ? null : b.hold?.grip ? 'snarl' : b.hold?.roar ? 'crow' : b.hold?.label === 'Se deja acariciar' ? 'glad' : b.hold?.label === 'Se deja lamer' ? 'idle' : b.hold?.label === 'Come lo que le trajeron' || b.hold?.label === 'Come lo que atrapó' ? 'feed' : null,
 };
 const AIR_OK = new Set(['Wander', 'Graze', 'Alert', 'Loaf', 'Investigate', 'Drink', 'EatBerries', 'Track', 'Hold', 'Regroup', 'Follow']);
 // Qué está haciendo, según su tarea (lo que se ve: no es lo mismo pastar que huir).

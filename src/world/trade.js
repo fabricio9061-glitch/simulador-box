@@ -12,15 +12,15 @@ import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=756';
+import { capitalOf, sameRealm } from './realm.js?v=757';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=756';
-import { canBuild, tendBoats } from './envoy-boat.js?v=756';
-import { stallOf, stockOf } from './stall.js?v=756';
-import { starting } from './race-start.js?v=756';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=757';
+import { canBuild, tendBoats } from './envoy-boat.js?v=757';
+import { stallOf, stockOf } from './stall.js?v=757';
+import { starting } from './race-start.js?v=757';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -191,7 +191,7 @@ function upkeep(w, root, tick, grid) {
     const c = v.caravan; if (!c) continue;
     const T = w.has(c.trader, 'Person') && w.has(c.trader, 'Health') && !w.has(c.trader, 'Carcass') ? w.get(c.trader, 'Brain')?.trade : null;
     if (T) continue;
-    if (!w.has(c.trader, 'Health') || w.has(c.trader, 'Carcass')) {
+    if (!w.has(c.trader, 'Person') || w.has(c.trader, 'Carcass')) {
       const u = allVillages(root).find(t => id(t) === c.to); (v.lostWay ??= {})[c.to] = tick;
       if (u && c.left) log(v, tick, `El que había ido a comerciar a ${factionOf(u).name} no volvió`);
     }

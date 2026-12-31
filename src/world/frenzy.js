@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { mindOfC, die, dozing } from './critter-mind.js';
 import { hurtF } from '../ai/fight.js';
-import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=756';
+import { fighter, pickMove, bout } from '../ai/fight-moves.js?v=757';
 import { standsUp, strike } from '../ai/temper.js';
 import { halfOf } from './bodies-apart.js';
 import { FEET } from './solid.js';
@@ -190,7 +190,7 @@ export function frenzyStep(w, grid, rng, c, tick) {
   if (F == null) { roam(grid, rng, c, K, M, tick, far); return true; }
   const p = at(w, F), q = isE(F) && !K.air ? { x: p.x, y: p.y + FEET, z: 0 } : { x: p.x, y: p.y, z: isE(F) ? 0.5 : p.z ?? 0 };
   const L = halfX(w, c) + halfX(w, F) + 0.08, side = c.x < q.x ? -1 : 1, d = Math.hypot(q.x - c.x, q.y - c.y);
-  const sided = !K.air && !isBug(c) && L > 0.45, gx = sided ? q.x + side * L * 0.9 : q.x, close = sided ? Math.hypot(gx - c.x, q.y - c.y) < 0.25 : d < Math.max(0.16, L * 0.8);
+  const sided = !K.air && !isBug(c) && L > 0.45, gx = sided ? q.x + side * L * 0.9 : q.x, close = sided ? Math.hypot(gx - c.x, q.y - c.y) < (REACH[c.k] ?? 0.25) : d < Math.max(0.16, L * 0.8);
   const claws = fighter(w, c); if (claws && !M.mv) M.mv = pickMove({ w, rng }, c, F);
   if (claws) c.spo = bout(w, c, F, close ? 'fight' : 'come', { hit: tick - (c.hitAt ?? -99) < 12, move: M.mv, next: close ? M.blow : undefined, hitAt: c.hitAt, did: M.did });
   if (K.air) c.z = (c.z ?? 0) + Math.max(-0.08, Math.min(0.08, Math.max(isBug(c) ? 0.15 : 0.35, q.z + 0.15) - (c.z ?? 0)));

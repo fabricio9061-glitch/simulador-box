@@ -2,11 +2,11 @@
 // El cuerpo es una cadena que pasa por donde pasó la cabeza: las curvas quedan quietas contra el suelo y el cuerpo se desliza por ellas,
 // también cuando dobla, sube o baja. La víbora cornuda anda de costado, levantando el cuerpo en lazos; la boa va casi derecha y despacio.
 // Acá se arma la postura (los puntos del cuerpo) y se pinta: escamas, dibujo del lomo de cada una, cabeza con sus ojos, lengua y capuchón.
-import { eyeInk } from './hurt-now.js?v=756';
-import { spineBare } from './zombie-hurt.js?v=756';
-import { px, put, peek, bake, clamp } from './rig-kit.js?v=756';
-import { mix, shade } from './body.js?v=756';
-import { tones, dimOf } from './pixel-light.js?v=756';
+import { eyeInk } from './hurt-now.js?v=757';
+import { spineBare } from './zombie-hurt.js?v=757';
+import { px, put, peek, bake, clamp, foreground, hugs } from './rig-kit.js?v=757';
+import { mix, shade } from './body.js?v=757';
+import { tones, dimOf } from './pixel-light.js?v=757';
 import { SPECIES } from '../data/species.js';
 
 export const K = 2;                                                       // puntos finos por píxel de los demás animales
@@ -70,12 +70,13 @@ function skin(sp, P, u, f, v) {
 // ---- pintarla ----
 const BW = 152, OWN = new Int16Array(BW * BW), DD = new Float32Array(BW * BW), UU = new Float32Array(BW * BW), VV = new Float32Array(BW * BW), LIT = new Float32Array(BW * BW), RR = new Float32Array(BW * BW);
 // S: [x, y, medio grosor, alto sobre el suelo, cuánto muestra la panza (-1..1: de qué lado)] de la cabeza a la cola, ya en el lienzo de w × h.
-function paintChain(S, w, h, sp, P, { flip = false, plain = null, from = 0 } = {}) {
+function paintChain(S, w, h, sp, P, { flip = false, plain = null, from = 0, only = null } = {}) {
   for (let j = 0; j < h; j++) OWN.fill(0, j * BW, j * BW + w);
   const n = S.length, L = [0], r0 = S.r0;
   for (let i = 1; i < n; i++) L.push(L[i - 1] + (S[i].step ?? Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1])));
   const all = L[n - 1] || 1;
   for (let i = n - 2; i >= from; i--) {                                      // de la cola a la cabeza: lo de adelante pasa por arriba
+    if (only && !only[i]) continue;
     const A = S[i], B = S[i + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy || 1e-6, l = Math.sqrt(l2), R0 = Math.max(A[2], B[2]);
     const x0 = Math.max(0, Math.floor(Math.min(A[0], B[0]) - R0)), x1 = Math.min(w - 1, Math.ceil(Math.max(A[0], B[0]) + R0)), y0 = Math.max(0, Math.floor(Math.min(A[1], B[1]) - R0)), y1 = Math.min(h - 1, Math.ceil(Math.max(A[1], B[1]) + R0));
     for (let j = y0; j <= y1; j++) for (let k = x0; k <= x1; k++) {
@@ -191,6 +192,21 @@ function girth(F, f, hl, meal) {
 // Cuánto mide la cabeza de una con ese grosor de cuerpo.
 function size(S, sp, r) { S.hw = r * HEAD[sp].w; S.hl = S.hw * HEAD[sp].long; }
 
+// Apretando a alguien: la cabeza lo tiene mordido de arriba, dos o tres vueltas le rodean el cuerpo (una mitad por detrás y la otra por delante: el agarrado queda en el medio, como manda
+// embrace.js) y lo que sobra queda en el suelo alrededor. A cada extremo asoma la presa. → [puntos, cuáles van por delante]
+function wound(len, r, foe, face, t) {
+  const H = Math.max(foe.half, r * 1.5), T = Math.max(foe.tall, r * 2), n = clamp(Math.round(H * 0.8 / (r * 1.7)), 1, 3), beat = Math.sin(t * 3) * 0.5, Rz = T * 0.46 + r * 0.5 + beat, Ry = r * 1.5, cz = T * 0.44 + r * 0.3, W = Math.min(H * 0.42, n * r * 1.05), path = [], front = [];
+  const add = (x, y, z, f) => { path.push([x * face, y, Math.max(0, z)]); front.push(f); };
+  for (let i = 0; i <= 8; i++) { const u = i / 8; add(W + r * 2.4 * (1 - u), Ry * 0.6, cz + Rz * (0.55 + 0.45 * u), true); }                      // la cabeza y el cuello, apoyados encima
+  for (let i = 1, M = n * 40; i <= M; i++) { const a = 1.571 - i / 40 * 6.283; add(W - 2 * W * i / M, Math.cos(a) * Ry, cz + Math.sin(a) * Rz, Math.cos(a) > 0.05 || i < 3); }
+  const X = H * 0.75 + r * 1.6, Y = r * 2.6, a0 = 3.5; for (let i = 0; i <= 120; i++) { const a = a0 + i / 40 * 2.6, k = 1 + i / 260, u = Math.min(1, i / 14), P0 = [-W, 0, cz + Rz]; add(P0[0] + (Math.cos(a) * X * k - P0[0]) * u, Math.sin(a) * Y * k * u - (1 - u) * Ry, P0[2] * (1 - u) ** 2, Math.sin(a) > 0 && u === 1); }
+  const pts = [], fr = []; let j = 0, acc = 0; for (let i = 0; i < N; i++) {
+    const d = i / (N - 1) * len, L = k => Math.hypot(path[k + 1][0] - path[k][0], path[k + 1][1] - path[k][1], path[k + 1][2] - path[k][2]); while (j < path.length - 2 && acc + L(j) < d) acc += L(j++);
+    const q = Math.min(1, (d - acc) / (L(j) || 1)), A = path[j], B = path[j + 1]; pts.push([A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q, A[2] + (B[2] - A[2]) * q, 0]); fr.push(front[j]);
+  }
+  return [pts, fr];
+}
+
 // ---- la postura ----
 // s: lo que recuerda (de motion, en rig-kit); act: qué hace (activity, en rig.js). Devuelve el lienzo. Con .k (puntos finos por píxel) y .drop (cuántos puntos sobresale por debajo de los pies).
 export function snakeCanvas(s, act, o) {
@@ -219,7 +235,9 @@ export function snakeCanvas(s, act, o) {
   const rest = go < 0.02; s.still = (s.still ?? 0) + ((rest ? 1 : 0) - (s.still ?? 0)) * Math.min(1, s.dt * 1.5);
 
   const pts = [], side = sp === 'viper' && !rolled && !belly, ang = s.dir, ca = Math.cos(ang), sa = Math.sin(ang), up = s.rs, wig = act === 'wriggle' ? t * 9 : act === 'writhe' ? t * 13 : 0;
-  if (rolled && horned && !squeeze && !coil) {                            // la víbora, enroscada chata: vueltas parejas, pegadas una a la otra, y la cabeza apoyada encima mirando para afuera
+  const prey = squeeze && o.foe?.id != null && o.foe.d < 14 ? o.foe : null; let ahead = null;
+  if (prey) { const [L, F1] = wound(len, r, prey, face, t); pts.push(...L); ahead = F1; }
+  else if (rolled && horned && !squeeze && !coil) {                            // la víbora, enroscada chata: vueltas parejas, pegadas una a la otra, y la cabeza apoyada encima mirando para afuera
     const p = r * 1.8, in2 = p * p * 0.1, R2 = in2 + len * p / 3.1416, breath = asleep || nest ? Math.sin(t * 1.1) * 0.15 : 0, end = Math.sqrt(R2) * 6.283 / p, R1 = Math.sqrt(R2);
     for (let i = 0; i < N; i++) {
       const f = i / (N - 1), R0 = Math.sqrt(in2 + (R2 - in2) * f), turn = R0 * 6.283 / p, rub = rasp ? Math.sin(t * 7 + Math.floor((end - turn) / 6.283) * 3.14) * 0.16 : nest && act === 'wriggle' ? Math.sin(t * 9) * 0.12 : 0, a = turn - end + 4.3 + rub;   // al raspar, cada vuelta se frota contra la de al lado
@@ -266,7 +284,7 @@ export function snakeCanvas(s, act, o) {
     }
   }
   // de una postura a la otra se acomoda, no salta
-  const mode = nest ? 'nest' : rasp ? 'rasp' : rolled ? act : climb ? 'climb' : 'path';
+  const mode = prey ? 'wound' : nest ? 'nest' : rasp ? 'rasp' : rolled ? act : climb ? 'climb' : 'path';
   if (s.mode !== mode) { s.easeAt = s.mode && s.fresh === false ? t : -9; s.mode = mode; }
   const e = t - s.easeAt; if (s.cur && e < 1.1) { const q = Math.min(1, s.dt * (3 + e * 14)); pts.forEach((p, i) => { const O = s.cur[i]; for (let n = 0; n < 3; n++) p[n] = O[n] + (p[n] - O[n]) * q; }); }
   s.cur = pts; s.fresh = false;
@@ -280,12 +298,15 @@ export function snakeCanvas(s, act, o) {
   const w = Math.min(152, Math.ceil((x1 + 6) / 8) * 16), drop = Math.ceil((y1 + (coil ? 5 : 3)) / 6) * 6, h = Math.min(152, drop + Math.ceil((8 - y0) / 6) * 6);
   const key = [sunk ? Math.round(sunk * 24) + (shut ? 'o' : '') : '', sp, c, act === 'pose' || coil || belly ? act : '', w, h, drop, tongue ? 1 : 0, asleep ? 1 : 0, bite ? 1 : 0, S.map(p => Math.round(p[0] * 1.5) + ',' + Math.round(p[1] * 1.5)).join(';')].join('|');
   const q = S.map(p => Object.assign([p[0] + w / 2, p[1] + h - drop, p[2], p[3], p[4]], { step: seg })); q.r0 = r; size(q, sp, r);
+  if (prey) hugs(prey.id);
   let drawn = false; const img = bake(s, key, w, h, () => {
     drawn = true; s.shadow = { pts: q, w, h };
     const nape = q.nape = Math.max(1, Math.round(q.hl * 0.8 / seg)), reared = hood > 0.25;
     paintChain(sunk ? Object.assign(q.slice(0, Math.max(nape + 2, Math.round(N * (1 - sunk)))), { r0: r }) : q, w, h, sp, P, { flip: belly, from: nape }); if (!sunk) spineBare(q);   // se hunde de la cola para adelante
     if (reared) { headSide(q[nape][0], q[nape][1], q.hw, 1, P, { gape: bite, tongue }); return; }
+    const own = ahead && q.map(p => [...p]);                             // (headOn mueve los puntos del cuello: cada pasada, con los suyos)
     headOn(q, w, h, sp, P, { shut, flip: belly, gape: bite || belly, tongue });
+    if (ahead) foreground(() => { paintChain(q, w, h, sp, P, { from: nape, only: ahead }); headOn(Object.assign(own.map(p => [...p]), { nape, hw: q.hw, hl: q.hl }), w, h, sp, P, { shut, tongue }); });
   });
   if (sunk) { const e = inSand(s, img, q, sunk, w, h, drawn); e.k = K; e.drop = drop; e.shade = null; return e; }
   img.k = K; img.drop = drop; img.shade = coil ? null : s.shadow;   // la rama la dibuja su árbol (in-trees.js)

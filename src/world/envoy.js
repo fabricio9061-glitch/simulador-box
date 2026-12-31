@@ -10,14 +10,14 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=756';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=757';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=756';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=756';
-import { makePeace, weary } from './race-war.js?v=756';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=757';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=757';
+import { makePeace, weary } from './race-war.js?v=757';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
@@ -108,8 +108,8 @@ export function envoySystem(w, grid, root, rng, tick) {
   if (!root) return; const towns = allVillages(root); if (!towns.some(v => v.race)) return;
   if (tick % 50 === 0) for (const v of towns) {                            // avisos viejos: el que salió murió o se fue a vivir a otro lado
     const E = v.envoy, T = E && w.get(E.who, 'Brain')?.envoy; if (T?.phase === 'load' && (w.get(E.who, 'Brain').captive || (T.what !== 'truce' && relation(v, E.to).state === 'war'))) { freeShip(w, T, E.who); w.get(E.who, 'Brain').envoy = null; v.envoy = null; continue; }   // empezó una guerra antes de que saliera, o lo tomaron prisionero
-    if (!E || (w.has(E.who, 'Health') && !w.has(E.who, 'Carcass') && w.get(E.who, 'Brain')?.envoy)) continue;
-    if (!w.has(E.who, 'Health') || w.has(E.who, 'Carcass')) { const u = towns.find(t => id(t) === E.to); if (u) log(v, tick, `Quien había ido a ${name(u)} a ${ERRANDS[E.what].what} no volvió`); } v.envoy = null;
+    if (!E || (w.has(E.who, 'Person') && !w.has(E.who, 'Carcass') && w.get(E.who, 'Brain')?.envoy)) continue;
+    if (!w.has(E.who, 'Person') || w.has(E.who, 'Carcass')) { const u = towns.find(t => id(t) === E.to); if (u) log(v, tick, `Quien había ido a ${name(u)} a ${ERRANDS[E.what].what} no volvió`); } v.envoy = null;
   }
   const t0 = tick % TPD - DAWN, t = t0 >= NOON ? t0 - NOON : t0, v = t >= 0 && t % 20 === 0 ? towns[t / 20] : null; if (v && council(w, grid, root, v, tick, rng)) tieRealms(root);
 }

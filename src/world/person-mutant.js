@@ -1,6 +1,6 @@
 // La persona que muta (world/mutagen.js) deja de ser del pueblo, y el Antídoto la devuelve entera. Lo que tenía (nombre, casa, oficio, amistades, lo que llevaba) queda guardado en
 // Brain.mutant.has, igual que hacen los zombies con mad.was. Para los suyos es una pérdida: se enteran cuando lo ven así, y se les pasa cuando vuelve.
-import { restBrain } from './soul.js';
+import { NO_ERRANDS, restBrain } from './soul.js';
 import { tell, whoWas } from './farewell.js';
 import { kinBack } from './revive.js';
 import { forgetLoss } from './zombie.js';
@@ -18,7 +18,7 @@ export function leaveTown(w, e, tick) {
   if (b.tox) b.tox = null; if (w.get(e, 'Sick')?.kind === 'mutageno') w.remove(e, 'Sick');
   for (const [c, m] of w.stores) if (m.has(e) && !STAYS.has(c)) { if (c !== 'Vital' && c !== 'OnFire') has[c] = m.get(e); }
   for (const c in has) w.remove(e, c); w.remove(e, 'Vital');
-  Object.assign(b, restBrain(b), { perched: null, buried: null, whisp: null });
+  Object.assign(b, restBrain(b), NO_ERRANDS, { perched: null, buried: null, whisp: null });
   const was = { human: true, who, has, color: g.color, home: q ? [q.x, q.y, hut] : home ? [w.get(e, 'Position').x, w.get(e, 'Position').y, null] : null };
   g.color = RACES[who.race]?.skins[who.tone ?? 0] ?? g.skin ?? SPECIES.human.skin[0]; return was;
 }
