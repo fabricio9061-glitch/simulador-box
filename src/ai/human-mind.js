@@ -55,10 +55,7 @@ import { farewellThought } from '../world/farewell.js';
 import { quitThought } from '../world/give-up.js?v=832';
 import { placeThought } from '../world/safe-place.js?v=832';
 import { ownCallThought } from '../world/own-call.js?v=832';
-<<<<<<< HEAD
-=======
 import { chiefThought } from '../world/war-chief.js?v=832';
->>>>>>> origin/main
 import { disciplineThought } from '../world/discipline.js?v=832';
 import { coalThought } from './jobs/coal-jobs.js';
 import { toolThought } from './jobs/tool-trip.js?v=832';

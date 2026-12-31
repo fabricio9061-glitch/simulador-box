@@ -3,10 +3,7 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
-<<<<<<< HEAD
-=======
 import { CRY } from '../../world/war-chief.js?v=832';
->>>>>>> origin/main
 import { award, hates, spooked } from '../../world/renown.js?v=832';
 import { forceOf } from '../../world/mettle.js?v=832';
 import { findPath } from '../pathfinding.js';

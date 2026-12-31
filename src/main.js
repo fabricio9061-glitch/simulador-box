@@ -293,12 +293,8 @@ import { keeperIn, onCounter } from './world/stall.js?v=832';
 import { lookoutAt } from './world/lookout.js?v=832';
 import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=832';
 import { diplomacySystem, playerOrder } from './world/diplomacy.js';
-<<<<<<< HEAD
-import { armyLine, armyRows, disciplineSystem } from './world/discipline.js?v=832';
-=======
 import { chiefLine, chiefRows, chiefTitle } from './world/war-chief.js?v=832';
 import { armyLine, captainOf, armyRows, disciplineSystem } from './world/discipline.js?v=832';
->>>>>>> origin/main
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js?v=832';
 import { countOf, put } from './entities/inventory.js';

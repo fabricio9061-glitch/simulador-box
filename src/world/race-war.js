@@ -6,10 +6,7 @@
 // · El que está lastimado o ve caer a los suyos se vuelve por su cuenta.
 // · Al atacado le hacen señas los suyos con humo, y cada vecino de un pueblo aliado piensa si va a ayudar (helps).
 // · Cuando quien guía se cansa de la guerra manda a alguien a pedir la paz (recado «truce», envoy.js), y el otro puede decir que no.
-<<<<<<< HEAD
-=======
 import { asked, chiefSystem, vowed } from './war-chief.js?v=832';
->>>>>>> origin/main
 import { angerK, useOf } from './customs.js?v=832';
 import { heart, slainBy } from './renown.js?v=832';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
