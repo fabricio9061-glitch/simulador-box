@@ -1,6 +1,6 @@
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=781';
-import { SNAKES } from '../data/snake-kinds.js?v=781';
+import { KIND } from './mutant-kinds.js?v=782';
+import { SNAKES } from '../data/snake-kinds.js?v=782';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';

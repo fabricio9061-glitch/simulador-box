@@ -1,7 +1,7 @@
 // Lo que arman los neandertales (world/neander-folk.js): el hogar, con sus piedras en ronda, la leña y lo que guardan al lado, y el refugio de ramas y cueros, sujeto con piedras y
 // huesos. A 32 puntos por casilla, con los mismos materiales que lo demás (build-kit.js). A medio hacer se ven primero las ramas y después los cueros.
-import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=781';
-import { costOf } from '../world/neander-folk.js?v=781';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=782';
+import { costOf } from '../world/neander-folk.js?v=782';
 
 const PI = Math.PI, W = 120, H = 96, CX = 59, CY = 66, HIDE = dye('#8a6242'), DARK = dye('#5f4634'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0'), RAW = dye('#b04a40'), DONE = dye('#8a4e2e');
 const keep = keeper(80);
