@@ -5,19 +5,20 @@
 // · El viaje es el del que se muda (Brain.trade con move, world/refuge.js) y además `ask`: al llegar pregunta. Si le dicen que no, se vuelve a lo suyo.
 // · Brain.hum.solo = { at: desde cuándo está solo, next: cuándo lo vuelve a pensar, no: { pueblo: cuándo le dijeron que no }, stay: ya eligió quedarse }
 // · Los neandertales, por ahora, solo con neandertales: el trato con los demás el dueño lo quiere charlar antes.
+import { believes } from './tidings.js?v=822';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
-import { share, spite } from '../ai/own-way.js?v=821';
+import { share, spite } from '../ai/own-way.js?v=822';
 import { lifeStage } from '../entities/spawn.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { custom } from './customs.js?v=821';
+import { custom } from './customs.js?v=822';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
-import { lifeOf, heavy, viewOf } from './life.js?v=821';
+import { lifeOf, heavy, viewOf } from './life.js?v=822';
 import { bond, opinion } from './social.js';
-import { log, tieOf, waysTo } from './trade.js?v=821';
+import { log, waysTo } from './trade.js?v=822';
 
 const id = v => v.id ?? 0, FAR = 90, AGAIN = 6 * TPD, SEES = 16;
 const raceIn = (w, e) => w.get(e, 'Person')?.race ?? null, own = (e, k) => hash(e, k, 733) - 0.5;
@@ -25,13 +26,12 @@ const at = (w, e) => w.get(e, 'Position'), dist = (w, e, v) => Math.hypot(v.cent
 const folkOf = (w, v) => [...w.query('Person', 'Health', 'Home', 'Brain')].filter(e => !w.has(e, 'Carcass') && (w.get(e, 'Home').village ?? 0) === id(v));
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const apartKinds = (a, b) => (a === 'neander') !== (b === 'neander');
-const tie = (root, v, u) => (v && v !== u ? tieOf(root, v, u)?.state ?? 'neutral' : 'neutral');
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 
 // ---- lo que piensa el que está solo ---- Más de 0: iría a pedir lugar ahí.
 export function wish(w, root, v, u, e, tick) {
   const mine = raceIn(w, e), theirs = u.race ?? null; if (apartKinds(mine, theirs)) return -9;
-  const m = mindOf(w, e), n = w.get(e, 'Needs'), days = Math.max(0, tick - (w.get(e, 'Brain').hum?.solo?.at ?? tick)) / TPD, war = tie(root, v, u);
+  const m = mindOf(w, e), n = w.get(e, 'Needs'), days = Math.max(0, tick - (w.get(e, 'Brain').hum?.solo?.at ?? tick)) / TPD, war = believes(w, e, root, v, u, tick);
   let s = -0.36 + 0.85 * m.social - 0.4 * (m.bold - 0.5) + 0.3 * (m.nervous - 0.5) + 0.3 * own(e, 1) + Math.min(0.3, days * 0.06);   // el sociable extraña, el valiente se arregla; estar solo pesa cada día más
   if (n?.hunger < 0.4) s += 0.2;
   s += mine === theirs ? 0.18 : -0.1 * Math.max(0, share(e)) + 0.12 * (m.curious - 0.5);
@@ -43,7 +43,7 @@ export function wish(w, root, v, u, e, tick) {
 
 // ---- lo que piensan los del pueblo ---- Contesta cada adulto que lo ve llegar, y el que manda, que pesa por dos. Devuelve { ok, who: el que más pesó para ese lado, why }.
 function voice(w, root, v, u, e, o, tick, food) {
-  const m = mindOf(w, o), race = raceIn(w, e), war = tie(root, v, u), k = opinion(w, o, e), see = viewOf(w, o, race, v ? id(v) : -1, tick).k, S = [];
+  const m = mindOf(w, o), race = raceIn(w, e), war = believes(w, o, root, u, v, tick), k = opinion(w, o, e), see = viewOf(w, o, race, v ? id(v) : -1, tick).k, S = [];
   const add = (d, why) => { S.push([d, why]); return d; };
   let s = 0.07 + 0.7 * (m.social - 0.4) - 0.3 * (m.nervous - 0.5) + 0.45 * own(o * 31 + e, 2) + (w.get(o, 'Person')?.temper === 'generoso' ? 0.15 : 0);
   s += add(0.8 * k, k > 0 ? 'lo conoce' : 'no lo quiere cerca') + add(0.7 * see, see > 0 ? 'los suyos fueron buenos' : 'los suyos le hicieron daño') + add(0.25 * custom(u, 'host'), custom(u, 'host') > 0 ? 'ahí se recibe bien al que llega' : 'desconfían del que llega');

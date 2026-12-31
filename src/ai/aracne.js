@@ -6,19 +6,19 @@
 // · No se lo come en el momento: lo deja guardado, y vuelve cuando tiene hambre. No mastica: le mete el jugo que deshace la carne y se lo toma. Con eso toma agua también.
 // · La tela gastada se la come y teje otra en el mismo lugar.
 // · Acorralada o al ver que entran en su lugar, se para en las patas de atrás, levanta las cuatro de adelante y muestra los colmillos.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=821';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=822';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=821';
-import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=821';
+import { morphTick } from '../world/mutagen.js?v=822';
+import { newSnare, RADIUS, SMALL, snareSpot, snaresOf, snareSystem, stick, tooBig, shoot, letAllGo } from '../world/snares.js?v=822';
 import { hooks } from '../world/mad.js';
 import { die, adopt } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=821';
-import { foeHitting } from './struck.js?v=821';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=821';
-import { afloat, inWater } from './mutant-swim.js?v=821';
+import { scare } from './coloso.js?v=822';
+import { foeHitting } from './struck.js?v=822';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=822';
+import { afloat, inWater } from './mutant-swim.js?v=822';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 

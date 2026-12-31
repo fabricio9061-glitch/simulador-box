@@ -3,7 +3,7 @@
 // Antes cada raza tenía reglas para todos por igual (con dos orcos al lado, ninguno corría; ningún elfo se plantaba; un agravio valía igual para todos los enanos).
 // Acá la raza es solo un empujón: suma o resta en la misma cuenta donde entran el carácter de cada uno (ai/mind.js), a quién tiene al lado y el miedo de ese momento.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { raceOf as R } from '../data/races.js?v=821';
+import { raceOf as R } from '../data/races.js?v=822';
 import { mindOf } from './mind.js';
 import { byKey, fearFor } from './temper.js';
 import { threatNear } from './senses.js';

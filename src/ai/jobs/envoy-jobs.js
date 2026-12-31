@@ -5,6 +5,7 @@
 // Si a pie no se llega (T.sea), va en barco: build: se arma un bote en la orilla, si el pueblo no tiene en qué cruzar (world/envoy-boat.js) · dock: va al barco ·
 //   sail: rema hasta la otra costa y ahí sigue con go · return y sailback: el regreso. T.over: está del otro lado. A bordo lleva Brain.canoe, como todos.
 // El que recibe (Receive) deja lo que hace, se acerca y escucha.
+import { believes, learnThere } from '../../world/tidings.js?v=822';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -18,12 +19,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=821';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=821';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=821';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=821';
-import { seaworthy, settle } from '../../world/umiak.js?v=821';
-import { riding, fallIn } from '../../world/shark-boat.js?v=821';
+import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=822';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=822';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=822';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=822';
+import { seaworthy, settle } from '../../world/umiak.js?v=822';
+import { riding, fallIn } from '../../world/shark-boat.js?v=822';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -94,7 +95,7 @@ export const ENVOY_JOBS = {
       if (T.phase === 'load') {
         if (!arrived(ctx, e)) return 'RUNNING'; const st = storeOf(w, v), inv = w.get(e, 'Inventory');
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
-        if (!u || (T.what !== 'truce' && atWarWith(root, v, u))) { this.drop(ctx, e); return 'DONE'; }
+        if (!u || (T.what !== 'truce' && believes(w, e, root, v, u, tick) === 'war')) { this.drop(ctx, e); return 'DONE'; }
         const bag = giftFor(w, v, u, T, Math.max(4, inv.cap)); if (T.what === 'aid' && count(bag) < 4) { this.drop(ctx, e); return 'DONE'; }
         for (const k in bag) { const q = take(st, k, bag[k]); if (q) T.gift[k] = q; }
         for (const k of KEEPS) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); }
@@ -102,7 +103,7 @@ export const ENVOY_JOBS = {
         if (T.sea?.build) { const q = woodFor(w, v); if (countOf(st, 'wood') < q) { this.drop(ctx, e); return 'DONE'; } T.wood = q ? take(st, 'wood', q) : 0; }   // las tablas del bote; si justo se gastaron, otro día será
         T.left = tick; log(v, tick, `${nameOf(w, e)} ${T.sea ? 'va a cruzar el mar hasta' : 'salió para'} ${factionOf(u).name} a ${ERRANDS[T.what].what}${count(T.gift) ? `: lleva ${bundle(T.gift)}` : ''}`); return this.next(ctx, e, job, T.sea ? (T.sea.build ? 'build' : 'dock') : 'go');
       }
-      if ((T.phase === 'go' || T.phase === 'talk') && T.what !== 'truce' && u && atWarWith(root, v, u)) { log(v, tick, `${nameOf(w, e)} pegó la vuelta: empezó la guerra con ${factionOf(u).name}`); return this.next(ctx, e, job, homeward(T)); }
+      if ((T.phase === 'go' || T.phase === 'talk') && T.what !== 'truce' && u && atWarWith(root, v, u) && (T.phase === 'talk' || believes(w, e, root, v, u, tick) === 'war')) { learnThere(w, root, e, v, u, tick); log(v, tick, `${nameOf(w, e)} pegó la vuelta: empezó la guerra con ${factionOf(u).name}`); return this.next(ctx, e, job, homeward(T)); }
       if (T.phase === 'go') {
         if (u && tick - T.left > 2.5 * TPD) { log(v, tick, `${nameOf(w, e)} pegó la vuelta sin llegar a ${factionOf(u).name}: el viaje se hizo muy largo`); return this.next(ctx, e, job, homeward(T)); }
         if (!arrived(ctx, e)) return 'RUNNING'; if (!u) return this.next(ctx, e, job, homeward(T));

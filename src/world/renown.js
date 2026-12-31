@@ -11,15 +11,16 @@
 //   coraje    el que pelea al lado de alguien a quien admira se anima más (heart)
 //   un costo  el envidioso lo desafía a las piñas (brawl.js, 'fama'), y el pueblo del rey muerto no lo perdona (grudgeOf)
 // Para sumar un título: su línea en TITLES, su nombre en NAMES y quién llama a award.
+import { believes } from './tidings.js?v=822';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { mindOf } from '../ai/mind.js';
+import { mindOf, tickNow } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, rankLabel, realmId } from './realm.js?v=821';
+import { capitalOf, rankLabel, realmId } from './realm.js?v=822';
 import { relation } from './diplomacy.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
@@ -199,7 +200,7 @@ export function renownSystem(w, grid, root, rng, tick) {
   }
   return out;
 }
-function atWar(w, a, b) { const p = villageOf(townOf(w, a)), q = villageOf(townOf(w, b)); return !!p && !!q && realmId(p) !== realmId(q) && relation(capitalOf(G.root, p), realmId(q)).state === 'war'; }
+function atWar(w, a, b) { const p = villageOf(townOf(w, a)), q = villageOf(townOf(w, b)); return !!p && !!q && believes(w, a, G.root, p, q, tickNow()) === 'war'; }   // lo que cree a: capaz no se enteró
 
 // ---- ir a festejarlo ---- (tarea Cheer; el festejado hace la misma, con lead)
 const calmHour = h => h >= 6.5 && h < 23;
