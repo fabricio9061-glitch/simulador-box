@@ -1,4 +1,4 @@
-// Las aves de presa deciden: qué hacen, cuánto comen, parejas, huevos e hijos.  node herramientas/rapaces.mjs eagle|owl|vulture [semilla] [días] [carpeta de fotos]
+// Las aves de presa y los murciélagos deciden: qué hacen, cuánto comen, parejas, huevos e hijos.  node herramientas/rapaces.mjs eagle|owl|vulture|bat [semilla] [días] [carpeta de fotos]
 // RAIZ=otra carpeta: mide otra versión. SOLAS=1: arrancan sin pareja ni territorio, para ver cómo se buscan.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = process.env.RAIZ ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [K = 'eagle', seed = '2026', dias = '3', dir = '/tmp/rapaces'] = process.argv.slice(2), { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -10,7 +10,7 @@ await p.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await 
 await p.evaluate(([solas, K]) => {
   window.__K = K; __sb.clock.speed = 0; if (solas) for (const c of __sb.grid.critters) if (c.k === window.__K) { c.mate = null; c.floater = true; } const was = globalThis.__sbDeath, D = window.__muertes = {}; globalThis.__sbDeath = (c, why) => { if (c.k === window.__K) { const k = `${c.young ? 'pichón' : 'grande'} (${why})`; D[k] = (D[k] ?? 0) + 1; } was?.(c, why); };
 }, [!!process.env.SOLAS, K]);
-const FOTOS = { rama: "o.twig && o.s === 'home'", baila: "o.s === 'soar' && o.want === 'Court'", empolla: "o.sit && o.eggs?.w?.[0] > 300 && g.critters.some(m => m === o.mate && m.s === 'nest' && !m.sit)", pichones: 'o.young && o.nest', releva: "o.sit && o.sex === 'M'", joven: "o.young && !o.nest && ['nest', 'roost', 'perch'].includes(o.s)", canta: "o.s === 'perch' && o.want === 'Call'" }, hechas = new Set();
+const FOTOS = { rama: "o.twig && o.s === 'home'", baila: "o.s === 'soar' && o.want === 'Court'", empolla: "o.sit && o.eggs?.w?.[0] > 300 && g.critters.some(m => m === o.mate && m.s === 'nest' && !m.sit)", pichones: 'o.young && o.nest', releva: "o.sit && o.sex === 'M'", joven: "o.young && !o.nest && ['nest', 'roost', 'perch'].includes(o.s)", canta: "['perch', 'roost'].includes(o.s) && o.want === 'Call'" }, hechas = new Set();
 const foto = async (n, sel) => { await p.evaluate(s => { const g = __sb.grid, c = __sb.cam, e = document.querySelector('.stage'), k = g.critters.find(o => o.k === window.__K && !o.gone && !o.away && eval(s)); __sb.select(null); c.z = 16; c.x = e.clientWidth / 2 - k.x * 6 * 16; c.y = e.clientHeight / 2 - (k.y - k.z) * 6 * 16; }, sel); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${n}.png` }); };
 for (let i = 0; i < +dias * 2; i++) {
   const N = {};
@@ -21,7 +21,7 @@ for (let i = 0; i < +dias * 2; i++) {
   }
   console.log(((i + 1) / 2).toFixed(1), JSON.stringify(N), await p.evaluate(() => {
     const g = __sb.grid, l = g.critters.filter(c => c.k === window.__K && !c.gone), f = v => (v ?? 1).toFixed(2);
-    return l.map(c => `${c.sex}${c.floater ? 'e' : ''}${c.young ? c.nest ? 'p' : 'j' : ''}${c.mate ? '+' : ''} ${f(c.vf)}/${f(c.ve)}/${f(c.vs)} r${f(c.rate ?? 0.5)}${c.twigs ? ` t${c.twigs}` : ''}${c.eggs ? ` H${c.eggs.n}` : ''}${c.caught ? ` c${c.caught}` : ''}`).join(' | ') + ' murieron ' + JSON.stringify(window.__muertes) + ' ' + Object.entries(g.eth ?? {}).filter(([k]) => /guila|buho|buitre/.test(k)).map(([k, v]) => `${k} ${v}`).join(', ');
+    return l.map(c => `${c.sex}${c.floater ? 'e' : ''}${c.young ? c.nest ? 'p' : 'j' : ''}${c.mate ? '+' : ''} ${f(c.vf)}/${f(c.ve)}/${f(c.vs)} r${f(c.rate ?? 0.5)}${c.twigs ? ` t${c.twigs}` : ''}${c.preg ? ' P' : ''}${c.eggs ? ` H${c.eggs.n}` : ''}${c.caught ? ` c${c.caught}` : ''}`).join(' | ') + ' murieron ' + JSON.stringify(window.__muertes) + ' ' + Object.entries(g.eth ?? {}).filter(([k]) => /guila|buho|buitre|murci/.test(k)).map(([k, v]) => `${k} ${v}`).join(', ');
   }));
 }
 if (malo.length) console.log('ERRORES', malo.slice(0, 3).join('\n').slice(0, 2000)); await nav.close(); srv.close();

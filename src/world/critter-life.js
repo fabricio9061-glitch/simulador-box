@@ -14,10 +14,10 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=795';
+import { YEAR } from '../core/calendar.js?v=796';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
-import { onBirth, labor } from './critter-birth.js';
+import { onBirth } from './critter-birth.js';
 import {
   clamp, coastOf, duckLake, frogLake, duckCap, waterNear, ringOf, waterBeside, pointIn, perchOf, owlHome, eagleHome,
   spawnDucks, liveHills, newAnteater, knowsArea, colony, newBat, OWL_RANGE,
@@ -42,7 +42,6 @@ export function countTrees(grid, tick, cs) {
 }
 // La colonia de cada cueva (empieza con 4 a 10 y después cambia sola).
 export const batsOf = (c, k) => (c.bats ??= colony(c, k));
-export const BAT_MAX = 30;
 // Los pichones y las crías comen de lo que cazan los padres.
 export function feedYoung(grid, p, n) {
   for (const c of onesOf(grid, p.k)) if (c.young && !c.gone && c.k === p.k && (c.mom === p || (c.nest && c.home === p.home))) fed(c, n);
@@ -358,41 +357,7 @@ onBirth('anteater', (grid, rng, f, tick) => { const c = newAnteater(grid, rng, f
   (grid, rng, f, tick, env) => env.news?.('Nació un osito hormiguero: viaja montado en el lomo de su madre'));
 
 onBirth('bat', (grid, rng, m, tick) => { const c = newBat(grid, m.cave, rng, { young: true, mom: m, born: tick, par: [snapP(m), snapP(m.mate?.mi ? m.mate : m)], vf: 0.9 }); grid.critters.push(c); return c; }, (grid, rng, m) => { m.mate = null; });
-// ---- murciélagos: la colonia de cada cueva, al amanecer ----
-// Comen solo lo que atraparon, uno por uno (critters.js). Una vez por año nace una cría por hembra
-// sin comer y al despertar faltan algunos (más si llegaron flacos).
 const snapP = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
-export function batDay(grid, rng, env, cs) {
-  const caves = grid.caves ?? [];
-  if (!caves.length) return null;
-  const { phase, sd } = env;
-  let news = null;
-  const bats = onesOf(grid, 'bat').filter(b => b.k === 'bat' && !b.gone);
-  for (const b of bats) if (b.young && phase >= 2) { b.young = false; b.mom = null; }   // la cría ya vuela sola
-  caves.forEach((c, k) => {
-    const here = bats.filter(b => b.cave === k);
-    if (phase === 1 && sd >= PD[1] && !cs.bred['b' + k]) {                    // una vez por año, cada hembra bien comida tiene una cría
-      cs.bred['b' + k] = true;
-      const dads = here.filter(b => b.sex === 'M' && !b.young);
-      let pups = 0;
-      for (const m of here) {
-        if (m.sex !== 'F' || m.young || (m.vf ?? 0) < 0.5 || breedBlockC(m) || here.length + pups >= BAT_MAX || !dads.length) continue;
-        m.mate = dads[Math.floor(rng() * dads.length)]; labor(m, env.tick + Math.floor(rng() * 1500)); pups++;   // cada una a su hora, colgada en la cueva
-      }
-      if (pups >= 2) news ??= `Nacieron ${pups} murcielaguitos en la ${c.name ?? 'cueva'}`;
-    }
-  });
-  if (phase === 1 && !cs.bred.bmove) {                                  // de una cueva llena se mudan algunos a una vacía (los mismos)
-    const count = k => bats.filter(b => b.cave === k).length;
-    const fi = caves.findIndex((c, k) => count(k) >= 18), ei = caves.findIndex((c, k) => count(k) === 0);
-    if (fi >= 0 && ei >= 0 && Math.hypot(caves[fi].x - caves[ei].x, caves[fi].y - caves[ei].y) < 70) {
-      cs.bred.bmove = true;
-      bats.filter(b => b.cave === fi && !b.young).slice(0, 4).forEach(b => { b.cave = ei; if (b.s === 'roost') b.s = 'home'; });
-      news ??= `Unos murciélagos de la ${caves[fi].name ?? 'cueva'} se mudaron a la ${caves[ei].name ?? 'cueva vacía'}`;
-    }
-  }
-  return news;
-}
 
 // ---- guardar y cargar ----
 // Lo que apunta a otra criatura (la madre, el de adelante en la fila, la pareja) se guarda como índice; lo que apunta a

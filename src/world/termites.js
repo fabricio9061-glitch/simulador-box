@@ -10,7 +10,7 @@
 //   juntos cavan un termitero nuevo. Casi todas mueren en el intento: se las come medio mundo.
 // Nadie les dice qué hacer: cada una pesa sola lo que falta en la casa, el sol, su cansancio, su carácter y el miedo (urges), y lo deja en b.why.
 import { being, plain } from './being.js';
-import { hourOf } from '../core/calendar.js?v=795';
+import { hourOf } from '../core/calendar.js?v=796';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
