@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=820';
+import { feat, forceOf } from '../../world/mettle.js?v=821';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=820';
+import { isSnake } from '../../data/snake-kinds.js?v=821';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=820';
+import { unwelcome, notToSleep } from '../lodgers.js?v=821';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -22,16 +22,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=820';
-import { apeBed } from '../gorillas.js?v=820';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=820';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=820';
-import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
+import { squeeze } from '../snakes.js?v=821';
+import { apeBed } from '../gorillas.js?v=821';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=821';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=821';
+import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=820';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=821';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -70,7 +70,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=820';
+import { engage, jolt } from '../../world/melee.js?v=821';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -869,7 +869,16 @@ export const JOBS = {
         }
       }
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q);
+      if (w.has(e, 'Person')) {
+        const fb = w.get(f, 'Brain');
+        if (fb.asleep || fb.inside && fb.inside !== w.get(e, 'Brain').inside) return 'FAIL';   // se durmió o se metió en otro lado: será otro día
+        if (Math.hypot(q.x - p.x, q.y - p.y) < 8 && tick % 10 === 0 && !(fb.hold && !fb.hold.love && tick < fb.hold.until)) {   // lo ve venir: si también tiene ganas y nada más urgente, lo espera (lo decide su cabeza, como todo)
+          if (!fb.hold) fb.nextThink = Math.min(fb.nextThink ?? tick, tick);
+          fb.hold = { until: tick + 30, score: (ctx.clock?.isNight ? 0.7 : 0.35) + longing(w, f, tick), label: 'Con su pareja', face: e, love: true };
+        }
+      }
       if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
+        if (w.has(e, 'Person') && w.get(f, 'Brain').job?.type !== 'Hold') return (job.shy = (job.shy ?? 0) + 1) > 60 ? 'FAIL' : 'RUNNING';   // ella está en otra cosa: no la interrumpe
         if (job.together === 0 && !w.has(e, 'Person') && !w.has(e, 'Livestock')) {   // ella elige (ai/herd.js): ¿lo acepta?
           const no = refuses(w, f, e, tick);
           if (no) {

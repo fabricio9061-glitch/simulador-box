@@ -1,21 +1,21 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=820';
-import { tombFrame } from '../render/tombs.js?v=820';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=820';
-import { packIcon, riseIcon } from '../render/race-start.js?v=820';
-import { townPic } from '../render/race-town.js?v=820';
-import { alienIcon } from '../render/alien-camp.js?v=820';
-import { elfIcon } from '../render/elf-grove.js?v=820';
-import { neanderIcon } from '../render/neander-camp.js?v=820';
-import { orcIcon } from '../render/orc-camp.js?v=820';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=820';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=820';
-import { bridgeFrame } from '../render/bridge.js?v=820';
-import { wallArt } from '../render/walls.js?v=820';
-import { framed } from '../render/build-kit.js?v=820';
-import { half } from '../render/plants.js?v=820';
-import { fitIcon } from './icons-hd.js?v=820';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=821';
+import { tombFrame } from '../render/tombs.js?v=821';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=821';
+import { packIcon, riseIcon } from '../render/race-start.js?v=821';
+import { townPic } from '../render/race-town.js?v=821';
+import { alienIcon } from '../render/alien-camp.js?v=821';
+import { elfIcon } from '../render/elf-grove.js?v=821';
+import { neanderIcon } from '../render/neander-camp.js?v=821';
+import { orcIcon } from '../render/orc-camp.js?v=821';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=821';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=821';
+import { bridgeFrame } from '../render/bridge.js?v=821';
+import { wallArt } from '../render/walls.js?v=821';
+import { framed } from '../render/build-kit.js?v=821';
+import { half } from '../render/plants.js?v=821';
+import { fitIcon } from './icons-hd.js?v=821';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;

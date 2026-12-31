@@ -3,7 +3,7 @@
 import { breedBlockC } from './vitality.js';
 import { taste } from './growing.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=820';
+import { YEAR } from '../core/calendar.js?v=821';
 
 const own = (o, k) => hash(o.e ?? 0, 911, k), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // ¿Está en su época? Cada uno arranca cuando le toca; len: qué parte del año le dura.
