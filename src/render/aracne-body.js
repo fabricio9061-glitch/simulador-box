@@ -2,9 +2,9 @@
 // de a cuatro, cruzadas, como en las arañas. Las rodillas pasan por arriba del cuerpo, que va colgado entre ellas. Lo que le hizo el Mutágeno: los colmillos le crecieron más que
 // la cabeza, la cruz blanca del lomo se le quebró en astillas, le salieron espinas en la panza, y arriba lleva pegados los bultos de seda de lo último que cazó, con algún hueso
 // que asoma. Dibujo propio.
-import { R, px, tri } from './rig-kit.js?v=834';
-import { flesh, limb, voval } from './flesh.js?v=834';
-import { mix, shade, rot } from './body.js?v=834';
+import { R, px, tri } from './rig-kit.js?v=835';
+import { flesh, limb, voval } from './flesh.js?v=835';
+import { mix, shade, rot } from './body.js?v=835';
 
 const K = P => (P.k ?? 1) ** 2;
 const TAIL = { rest: [3.42, 3.5], run: [3.3, 3.36], up: [3.62, 3.7], lie: [3.3, 3.34], spin: [3.2, 2.86], low: [3.3, 3.3] };
