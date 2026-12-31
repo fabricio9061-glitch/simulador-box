@@ -3,15 +3,15 @@
 // Abandonado: 1) agujeros en el techo, musgo y yuyos; 2) el techo hundido, con las varas a la vista; 3) sin techo y con las paredes mordidas;
 // 4) escombros cada vez más bajos. Quemado: paredes tiznadas y sin techo, y después escombros negros. Volteado: escombros desde el principio.
 import { BUILD } from '../world/build.js';
-import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=847';
-import { buildingArt, hallArt, houseArt } from './houses.js?v=847';
-import { campArt, plazaFrame, wellArt } from './yard.js?v=847';
+import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=848';
+import { buildingArt, hallArt, houseArt } from './houses.js?v=848';
+import { campArt, plazaFrame, wellArt } from './yard.js?v=848';
 import { vnoise } from './noise.js';
 import { houseLook } from '../world/pottery.js';
-import { climb } from '../world/burn-up.js?v=847';
+import { climb } from '../world/burn-up.js?v=848';
 import { lookOf } from '../world/race-remains.js';
 import { readPixels } from './read-pixels.js';
-import { flatLook, raceShape } from './race-ruins.js?v=847';
+import { flatLook, raceShape } from './race-ruins.js?v=848';
 
 const RUBBLE = 0.72, STONY = new Set([M.stone, M.brick, M.sand, M.cobble]), SOFT = new Set([M.straw, M.cloth, M.leaf, M.glass, M.fire]);
 const SIZE = { hall: [96, 96, 88], camp: [64, 48, 42], well: [20, 26, 24] };

@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=847';
-import { NATURE } from '../data/nature-kinds.js?v=847';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=847';
+import { RACES } from '../data/races.js?v=848';
+import { NATURE } from '../data/nature-kinds.js?v=848';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=848';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -10,7 +10,6 @@ export const TOOLS = [
   { id: 'cherry', label: 'Cerezos', color: '#eba6c0', cat: 'terrain', brush: 'cherry' },
   { id: 'jungle', label: 'Selva', color: '#2c7348', cat: 'terrain', brush: 'jungle' },
   { id: 'frost', label: 'Nieve', color: '#dfe9f2', cat: 'terrain', brush: 'frost' },
-  { id: 'icesea', label: 'Mar helado', color: '#8fc4d8', cat: 'terrain', brush: 'icesea' },
   { id: 'iceisle', label: 'Isla de hielo', color: '#a8d3ea', cat: 'terrain', brush: 'iceisle' },
   { id: 'savanna', label: 'Sabana', color: '#c9b95a', cat: 'terrain', brush: 'savanna' },
   { id: 'dry',   label: 'Sequía',   color: '#b9c35b', cat: 'terrain', brush: 'dry' },
@@ -178,7 +177,7 @@ export const ROLES = [
 ];
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
-  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
+  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
@@ -195,13 +194,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=847';
-import { iconURL } from './icons.js?v=847';
-import { townIcon } from './icons-town.js?v=847';
-import { landIcon } from './icons-land.js?v=847';
-import { iconHD } from './icons-hd.js?v=847';
-import { lifeIcon } from './icons-life.js?v=847';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=847';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=848';
+import { iconURL } from './icons.js?v=848';
+import { townIcon } from './icons-town.js?v=848';
+import { landIcon } from './icons-land.js?v=848';
+import { iconHD } from './icons-hd.js?v=848';
+import { lifeIcon } from './icons-life.js?v=848';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=848';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -231,7 +230,6 @@ const TIPS = {
   meteor: 'Cae prendido fuego, abre un cráter y deja una veta de hierro en el medio', shower: 'Una docena de meteoritos chicos, uno atrás del otro, alrededor de donde toques',
   frost: 'Pone tierra nevada: suelo blanco, pinos separados y frío. Ahí no crecen los cultivos y la gente necesita abrigo y leña. Con Bosque se saca',
   iceisle: 'Levanta una isla de hielo en el mar, con picos y paredes azules: la casa de los osos polares, las focas y los pingüinos. Solo va sobre el mar. Con Hundir se saca',
-  icesea: 'Congela el mar: placas de hielo y muchos icebergs flotando, donde viven osos polares, focas y pingüinos. Solo va sobre el mar. Con Bosque se saca',
   jungle: 'Pone selva: ceibas gigantes, lianas, helechos y bananeros, siempre verde. Con Bosque se saca',
   savanna: 'Pone sabana: pasto alto y dorado, acacias, baobabs y termiteros. Con Bosque se saca',
   desert: 'Pone desierto: dunas, cactus y calor. Alrededor de un lago nace un oasis. Con Bosque se saca',
@@ -315,7 +313,7 @@ const TIPS = {
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',
   clam: 'Almejas: viven enterradas en la arena, cerca de la playa, y cuelan el plancton del agua',
-  seal: 'Focas: pescan en el mar helado y salen a descansar a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
+  seal: 'Focas: pescan en el mar frío y salen a descansar a la isla de hielo o a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
   penguin: 'Pingüinos: hacen la colonia en la costa nevada, con nidos de piedritas; la pareja empolla y pesca por turnos',
   dragon: 'Dragón: vive en la roca de la montaña y duerme casi todo el día. Al atardecer baja en picada sobre las ovejas y las vacas, se las lleva en las garras y las come en su guarida. Larga fuego si lo molestan, y se acuerda de quién lo lastimó',
   polar: 'Oso polar: espera quieto al borde del agua a que se asome una foca, y casi siempre se le escapa; nada muy bien y vive solo',
@@ -337,7 +335,7 @@ for (const n of NATURE) TIPS[n.id] = n.tip;
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };
 const tile = (t, icons, lock) => `<button class="tile${lock ? ' locked' : ''}" data-t="${t.id}" aria-pressed="false" aria-label="${t.label}" data-tip="${lock ? `Se desbloquea con ${lock}` : TIPS[t.id] ?? ''}"><img src="${(t.cat === 'life' && sceneOf(t.id)) || art(t, icons)}" alt=""><span>${t.label}</span></button>`;
 const TAB_ICON = { terrain: 'raise', build: 'fence', life: null, civ: 'hall', god: 'divine', view: 'view' };
-const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, mar helado, sequía, desierto y tierra radiactiva. También quitar y poner flores, plantas, nidos, madrigueras, árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
+const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, isla de hielo, sequía, desierto y tierra radiactiva. También quitar y poner flores, plantas, nidos, madrigueras, árboles, piedras y minerales', god: 'Agarrar criaturas con la mano, rayos, tornados, la nave nodriza, lluvia, sol, agua, fuego, lava, terremotos, la bendición y la maldición, revivir, la peste, la enfermedad zombie, el Mutágeno, el antídoto, el Reloj, la balanza, bombas, meteoritos y volcanes',
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas

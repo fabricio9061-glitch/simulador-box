@@ -5,7 +5,7 @@ import { findPath } from '../ai/pathfinding.js';
 import { BOATS, seaRoute } from './fishing.js';
 import { asAnyone } from './height.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { atWarWith, harbor } from './trade.js?v=847';
+import { atWarWith, harbor } from './trade.js?v=848';
 
 const id = v => v.id ?? 0, OLD = 20 * TICKS_PER_DAY;                       // si hace más que esto que nadie va, la ruta se ve apagada
 const spot = (w, e) => { const p = e != null && w.get(e, 'Position'); return p ? [Math.floor(p.x), Math.floor(p.y)] : null; };
@@ -42,9 +42,9 @@ export function routesNow(w, grid, root, tick) {
   }
   lastAt = budget < 0 ? tick - 40 : tick; last = out; return out;          // si quedó alguna por buscar, sigue en el próximo dibujo
 }
-// Los que están de viaje ahora, para marcarlos en el mapa.
-export function travelers(w, root) {
+// Los que están de viaje ahora. goods: solo los que comercian, para marcarlos en el mapa (el enviado ya se ve por su estandarte).
+export function travelers(w, root, goods = false) {
   const out = [];
-  for (const v of allVillages(root)) for (const [e, k] of [[v.caravan?.trader, 'trade'], [v.envoy?.who, 'envoy']]) { const T = e != null && w.get(e, 'Brain')?.[k]; if (T && T.phase !== 'load' && w.has(e, 'Position') && !w.has(e, 'Carcass')) out.push(e); }
+  for (const v of allVillages(root)) for (const [e, k] of [[v.caravan?.trader, 'trade'], ...(goods ? [] : [[v.envoy?.who, 'envoy']])]) { const T = e != null && w.get(e, 'Brain')?.[k]; if (T && T.phase !== 'load' && w.has(e, 'Position') && !w.has(e, 'Carcass')) out.push(e); }
   return out;
 }

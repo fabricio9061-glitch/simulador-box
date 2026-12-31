@@ -1,8 +1,8 @@
-// La isla de hielo: un témpano enorme, separado de la costa y rodeado de mar helado (ice-sea.js). Es la casa de los osos polares, las focas y los
+// La isla de hielo: un témpano enorme, separado de la costa y rodeado de agua helada (ice-sea.js). Es la casa de los osos polares, las focas y los
 // pingüinos, que van y vienen nadando a la tierra nevada cuando quieren. Los de verdad (los témpanos tabulares) son pedazos de barrera de hielo de
 // varios kilómetros, chatos arriba y con paredes a pique; duran años, y alrededor el mar es más rico porque el hielo que se derrite lo abona.
 // Es tierra firme y nevada en map.bio (B.frost), así el frío, la nieve y la costa fría funcionan solos, y va marcada en map.painted con B.iceisle.
-// Encima no crece nada: es hielo. No hay árboles, pasto, piedras ni minerales. Hundida con el pincel, queda mar helado.
+// Encima no crece nada: es hielo. No hay árboles, pasto, piedras ni minerales. Hundida con el pincel, queda mar.
 import { B, FIRST_LAND } from './biomes.js';
 import { valueNoise } from './noise.js';
 

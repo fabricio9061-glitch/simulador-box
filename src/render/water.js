@@ -5,15 +5,15 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=847';
+import { TILE, aroundMap } from './terrain-render.js?v=848';
 import { FIRST_LAND } from '../world/biomes.js';
-import { icyTile } from '../world/ice-sea.js';
+import { frozenTile, seaFrozen } from '../world/ice-sea.js';
 import { isleTile } from '../world/ice-isle.js';
 import { openUp } from '../world/puddle.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=847';
-import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=847';
-import { late } from '../core/budget.js?v=847';
+import { noiseAt, plateAt } from './lava-texture.js?v=848';
+import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=848';
+import { late } from '../core/budget.js?v=848';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 
 // De la orilla a lo hondo. El mar es turquesa sobre la arena; el lago, más verdoso y oscuro.
@@ -91,7 +91,7 @@ export function syncWater(m, sea, grid) {
   let x0 = fresh ? 0 : W, y0 = fresh ? 0 : H, x1 = fresh ? W - 1 : -1, y1 = fresh ? H - 1 : -1;
   for (let i = 0; i < N; i++) {
     const land = m.bio[i] >= FIRST_LAND && !isleTile(m, i), L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, ice = isleTile(m, i), c = ice ? 0 : land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
-    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && (ice || icyTile(m, i)) ? 1 : 0;   // la isla de hielo flota: para el agua es mar, sin playa ni rompiente
+    const mud = c === 1 && !land ? 1 : 0, ic = c === 0 && (ice ? seaFrozen(m) : frozenTile(m, i)) ? 1 : 0;   // la isla de hielo flota: para el agua es mar, sin playa ni rompiente
     if (c === code[i] && ic === icy[i] && m.elev[i] === elev[i] && mud === dry[i]) continue;
     code[i] = c; dry[i] = mud; icy[i] = ic; elev[i] = m.elev[i];
     const x = i % W, y = (i / W) | 0;
@@ -210,7 +210,7 @@ let hand;
 function thread() {
   if (hand !== undefined) return hand;
   try {
-    hand = new Worker(new URL('./water-worker.js?v=847', import.meta.url), { type: 'module' });
+    hand = new Worker(new URL('./water-worker.js?v=848', import.meta.url), { type: 'module' });
     hand.onmessage = ({ data }) => { if (job?.away && data.id === job.id) { job.buf = data.buf; show(); } else spare ??= data.buf; };
     hand.onerror = () => { hand = null; if (job?.away) job = null; };
   } catch { hand = null; }
