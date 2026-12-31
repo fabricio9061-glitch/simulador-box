@@ -5,7 +5,7 @@
 // Si a pie no se llega (T.sea), va en barco: build: se arma un bote en la orilla, si el pueblo no tiene en qué cruzar (world/envoy-boat.js) · dock: va al barco ·
 //   sail: rema hasta la otra costa y ahí sigue con go · return y sailback: el regreso. T.over: está del otro lado. A bordo lleva Brain.canoe, como todos.
 // El que recibe (Receive) deja lo que hace, se acerca y escucha.
-import { believes, learnThere } from '../../world/tidings.js?v=820';
+import { believes, learnThere } from '../../world/tidings.js?v=822';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -19,12 +19,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=820';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=820';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=820';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=820';
-import { seaworthy, settle } from '../../world/umiak.js?v=820';
-import { riding, fallIn } from '../../world/shark-boat.js?v=820';
+import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=822';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=822';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=822';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=822';
+import { seaworthy, settle } from '../../world/umiak.js?v=822';
+import { riding, fallIn } from '../../world/shark-boat.js?v=822';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 
@@ -119,7 +119,10 @@ export const ENVOY_JOBS = {
           if (h == null) { job.label = ctx.clock.isNight ? `Esperando que se despierten en ${factionOf(u).name}` : `Esperando que lo reciban en ${factionOf(u).name}`; if (T.wait > 3200) { log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name}: nadie lo pudo recibir`); return this.next(ctx, e, job, homeward(T)); } return 'RUNNING'; }
           job.host = h; w.get(h, 'Brain').guest = { e, until: tick + 1200 }; w.get(h, 'Brain').nextThink = tick; return 'RUNNING';
         }
-        const q = w.get(h, 'Position'), who = h === rulerOf(w, u) ? rulerText(w, u, h) : nameOf(w, h); if (gap(p, q) > 2.4) { job.label = `Esperando a ${who}`.replace(' a el ', ' al '); job.act = null; return 'RUNNING'; }
+        const q = w.get(h, 'Position'), who = h === rulerOf(w, u) ? rulerText(w, u, h) : nameOf(w, h); if (gap(p, q) > 2.4) { job.label = `Esperando a ${who}`.replace(' a el ', ' al '); job.act = null;
+          if ((T.wait = (T.wait ?? 0) + 1) <= 3200) return 'RUNNING';   // lo llamaron y no viene: tampoco lo espera para siempre
+          w.get(h, 'Brain').guest = null; job.host = null; log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name}: nadie lo pudo recibir`); return this.next(ctx, e, job, homeward(T));
+        }
         p.dir = 'side'; p.face = Math.sign(q.x - p.x) || p.face; job.talk ??= TALK; job.label = `Hablando con ${who}`;
         if (job.talk === TALK) floatText(p.x, p.y - 1, ERRANDS[T.what].ask, '#ffe9a8', 'people');
         job.act = job.talk > TALK * 0.45 ? (job.talk % 60 < 26 ? 'shake' : null) : job.talk > TALK * 0.25 && count(T.gift) ? 'pat' : null;   // le habla con las manos y después le da el regalo
