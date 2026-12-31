@@ -14,6 +14,7 @@
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
 import { swallowThought, swallowLife } from './swallow-mind.js';
+import { monkeyThought } from './monkey-mind.js';
 import { batThought, batLife } from './bat-mind.js';
 import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-mind.js';
 import { sharkThought, sharkLife } from './shark-mind.js';
@@ -281,6 +282,7 @@ export function wildThought(c, tick) {
       if (c.sing && tick - (c.waited ?? -1e9) < 60) return 'Espero que se calle el de al lado: si cantamos juntos no se nos entiende.';
       return tick - (c.toSong ?? -1e9) < 200 ? 'Escucho a los que cantan y voy hacia el que mejor lo hace.' : '';
     case 'bat': return batThought(c, tick);
+    case 'monkey': return monkeyThought(c, tick);
     case 'jaguar':
       if (c.s === 'rake') return 'Dejo mis garras marcadas en este árbol: el que pase va a saber que acá vivo yo.';
       if (tick - (c.readT ?? -1e9) < 250) return c.readSex === c.sex ? 'Estas marcas son de otro: mejor corro mi zona para otro lado.' : 'Estas marcas son de un jaguar que me interesa: anda por acá.';

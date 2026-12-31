@@ -68,7 +68,7 @@ import { brushMul, shelterAt } from './animal-life.js';
 import { crabStep, turtleStep, shoreDay, shoreTick, initShore, shoreReact, shoreInfo, crabOut, newCrab, newTurtle, beachOf } from './shore-life.js';
 import { jaguarStep, jaguarDay, initJaguars, jaguarInfo, newJaguar } from './jaguars.js';
 import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from './caimans.js';
-import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
+import { monkeyStep, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
 import { camazotzStep, camazotzInfo } from './camazotz.js?v=794';
@@ -417,7 +417,6 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 900) news = duckDay(grid, rng, list, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 950) news = lifeDay(w, grid, rng, list, tick, env, cs) ?? news;   // crías, pichones, renacuajos, territorios, vejez
   if (tick % TICKS_PER_DAY === 1050) news = shoreDay(w, grid, rng, list, tick, env, cs) ?? news;   // cangrejitos, tortugas que vuelven
-  if (tick % TICKS_PER_DAY === 1060) news = monkeyDay(w, grid, rng, list, tick, env, cs) ?? news;   // monitos, tropas que se parten
   if (tick % TICKS_PER_DAY === 1065) { const a = jungleBirdDay(grid, rng, list, tick, env, cs), b = slothDay(grid, rng, list, tick, env, cs); news = a ?? b ?? news; }   // nidos en los huecos, crías, los que llegan a la selva
   if (tick % TICKS_PER_DAY === 1066) news = scorpionDay(grid, rng, list, tick, env, cs) ?? news;   // crecen, y los que llegan al desierto
   if (tick % TICKS_PER_DAY === 1267) news = chameleonDay(grid, rng, list, tick, env, cs) ?? news;
