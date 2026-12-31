@@ -14,6 +14,7 @@ import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
 import { vowOf } from './together.js?v=817';
+import { dutyOf } from './discipline.js?v=817';
 import { stoneStock, ironStock, noneLeft } from './quarry.js?v=817';
 import { clutterIn } from './clearing.js?v=817';
 import { bothersIn } from './in-the-way.js?v=817';
@@ -80,7 +81,7 @@ export function tasksSystem(w, grid, v, tick) {
   const adults = [];
   for (const e of w.query('Person', 'Brain')) {
     const b = w.get(e, 'Brain');
-    if (lifeStage(w, e) === 'young' || w.has(e, 'Soldier') || w.has(e, 'Healer') || v.caravan?.trader === e) { b.task = null; continue; }
+    if (lifeStage(w, e) === 'young' || w.has(e, 'Soldier') || w.has(e, 'Healer') || v.caravan?.trader === e) { b.task = w.has(e, 'Soldier') ? dutyOf(b, tick) : null; continue; }   // (al soldado castigado le tocan tareas: discipline.js)
     adults.push(e);
   }
   const people = [...w.query('Person')].length;

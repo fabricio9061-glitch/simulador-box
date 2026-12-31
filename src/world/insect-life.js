@@ -18,16 +18,17 @@ import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
 import { packCarried } from './carried.js';
+import { farFor } from '../ai/own-hours.js?v=817';
 
 const DAY = TICKS_PER_DAY;
 // Una casilla al azar de la muestra, que no esté en la nieve.
 const warmPick = (grid, list, rng) => { let i = 0; for (let k = 0; k < 8; k++) { i = list[Math.floor(rng() * list.length)]; if (!coldTile(grid, i % grid.w, (i / grid.w) | 0)) break; } return i; };
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 
-// Los padres de una puesta: la madre y el macho más cercano de su especie (lo que hace falta para heredar el carácter).
+// Los padres de una puesta: la madre y el macho que ella elige entre los que tiene cerca (lo que hace falta para heredar el carácter).
 function parents(b, bugs) {
-  let dad = null, bd = 8;
-  for (const o of bugs) if (o.k === b.k && o.sex === 'M' && !o.young && !o.gone && o.mi) { const d = Math.hypot(o.x - b.x, o.y - b.y); if (d < bd) { bd = d; dad = o; } }
+  let dad = null, bd = 1e9;
+  for (const o of bugs) if (o.k === b.k && o.sex === 'M' && !o.young && !o.gone && o.mi) { const r = Math.hypot(o.x - b.x, o.y - b.y), d = farFor(b, o, r); if (r < 8 && d < bd) { bd = d; dad = o; } }
   const snap = o => o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null;
   const m = snap(b), f = snap(dad) ?? m;
   return m ? [m, f] : null;
@@ -70,7 +71,7 @@ export function bugLifeStep(grid, rng, tick, h) {
   // poner huevos (una vez en la vida cada hembra adulta)
   for (const b of bugs) {
     if (b.gone || b.sex !== 'F' || b.young || (b.laid ?? 0) >= 2 || tick < (b.layAt ?? 0)) continue;   // cada hembra pone dos veces
-    if (b.net != null) continue;                                         // pegada en una tela
+    if (b.net != null || (b.vf ?? 0.6) < 0.3) continue;                  // pegada en una tela, o demasiado flaca para poner
     if (b.k === 'hopper' && !b.young && rng() < 0.05) {
       b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'hopper', x: b.x, y: b.y, n: 10 + Math.floor(rng() * 8), at: tick + Math.floor((1.5 + rng()) * DAY), par: parents(b, bugs) });
     } else if (b.k === 'cricket' && !b.young && rng() < 0.05) {
@@ -126,8 +127,14 @@ export function packBugs(grid) {
       mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, toll: b.toll, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, drying: b.drying, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'mosquito' || b.k === 'wriggler' ? packMosquito(b) : b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
+// Las partidas guardadas hasta la v816 traen moscas y mosquitos sin lugar (se les perdía al abrirlas): vuelven donde se acuerdan de haber comido, o a su casa.
+function placed(b) {
+  if (Number.isFinite(b.x) && Number.isFinite(b.y)) return b;
+  const at = [...(b.mem?.food ?? []), b.home].find(o => Number.isFinite(o?.x) && Number.isFinite(o?.y));
+  return at ? { ...b, x: at.x, y: at.y } : null;
+}
 export function unpackBugs(grid, data) {
   if (!data) return; data = fromOldFlies(data);
   grid.bugLife = data.life ? { ...newBugLife(), ...data.life } : null;
-  grid.bugs = (data.list ?? []).map(b => being(b.k === 'spider' ? unpackSpider({ ...b, t: 20, face: 1, ph: Math.random() * 6 }) : { ...b, z: b.wt != null ? 0 : b.k === 'nymph' ? b.z ?? 0 : b.k === 'dragonfly' ? 0.4 : b.k === 'butterfly' ? 0.12 : b.k === 'fly' || b.k === 'mosquito' ? 0.4 : 0, s: b.wt != null ? 'float' : b.k === 'wriggler' ? b.s ?? 'hang' : b.k === 'maggot' ? b.s === 'hang' || b.s === 'swim' || b.s === 'dive' ? 'crawl' : b.s ?? 'crawl' : b.k === 'beetle' ? b.s ?? 'under' : b.k === 'nymph' || b.k === 'dragonfly' || b.k === 'isoca' || b.k === 'torito' || b.k === 'worm' ? b.s : b.k === 'caterpillar' ? 'crawl' : b.k === 'fly' || b.k === 'mosquito' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
+  grid.bugs = (data.list ?? []).map(placed).filter(Boolean).map(b => being(b.k === 'spider' ? unpackSpider({ ...b, t: 20, face: 1, ph: Math.random() * 6 }) : { ...b, z: b.wt != null ? 0 : b.k === 'nymph' ? b.z ?? 0 : b.k === 'dragonfly' ? 0.4 : b.k === 'butterfly' ? 0.12 : b.k === 'fly' || b.k === 'mosquito' ? 0.4 : 0, s: b.wt != null ? 'float' : b.k === 'wriggler' ? b.s ?? 'hang' : b.k === 'maggot' ? b.s === 'hang' || b.s === 'swim' || b.s === 'dive' ? 'crawl' : b.s ?? 'crawl' : b.k === 'beetle' ? b.s ?? 'under' : b.k === 'nymph' || b.k === 'dragonfly' || b.k === 'isoca' || b.k === 'torito' || b.k === 'worm' ? b.s : b.k === 'caterpillar' ? 'crawl' : b.k === 'fly' || b.k === 'mosquito' ? 'buzz' : 'sit', t: 20, f: -1, face: 1, ph: Math.random() * 6 }));
 }

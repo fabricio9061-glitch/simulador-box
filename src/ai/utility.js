@@ -121,6 +121,7 @@ import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { cutOff } from '../world/safe-place.js?v=817';
 import { joinsRaid, leavesTown } from '../world/own-call.js?v=817';
+import { dutyOf } from '../world/discipline.js?v=817';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
@@ -174,7 +175,7 @@ function options(ctx, e) {
       if (o.Defend > 0 && hp.hp >= hp.max * 0.3) o.Flee = 0;     // al que se anima a salir no lo corre el miedo; el que ve que solo no puede se aparta como cualquiera
       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
       o.Succor = o.Defend > 0 ? 0 : succorScore(ctx, e);         // humo en un pueblo hermano (world/succor.js)
-      for (const k of WORK) if (o[k]) o[k] *= (ctx.village?.lowFood === 2 && FOOD_JOBS.has(k)) || (k === 'Farm' && ctx.village?.toReap >= 4) ? 1 : k === 'Build' && ctx.village?.fortify ? 0.8 : 0.3;   // con el almacén vacío también salen a juntar (eran los primeros en morir de hambre) y en la cosecha hacen falta todos los brazos; y la muralla la levanta la guarnición
+      if (!dutyOf(w.get(e, 'Brain'), ctx.tick)) for (const k of WORK) if (o[k]) o[k] *= (ctx.village?.lowFood === 2 && FOOD_JOBS.has(k)) || (k === 'Farm' && ctx.village?.toReap >= 4) ? 1 : k === 'Build' && ctx.village?.fortify ? 0.8 : 0.3;   // con el almacén vacío también salen a juntar (eran los primeros en morir de hambre) y en la cosecha hacen falta todos los brazos; y la muralla la levanta la guarnición
       o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
       o.Train = b != null && sol.xp < 120 ? (job === 'Train' ? 0.3 : 0.22) : 0;
       o.Watch = watchScore(ctx, e, n);                          // la guardia de noche y la ronda por la frontera (world/watch.js)

@@ -70,11 +70,12 @@ export function kill(grid, home, b, cause) {
 }
 // Un enjambre o una mudanza: n de las mismas abejas pasan del nido viejo al nuevo (las de adentro).
 // La reina se va con ellas, salvo que stay diga que se queda (el vuelo nupcial de las hormigas).
-export function transfer(grid, from, to, n, stay = false) {
+// will: cuántas ganas de irse tiene cada una; si no se dice, van en el orden en que están.
+export function transfer(grid, from, to, n, stay = false, will = null) {
   if (!from._m || !to._m) return 0;
   const { owner } = to._mk;
   let moved = 0;
-  for (const b of from._m.filter(b => alive(b) && !dead(b) && b.inside && !(stay && b.core)).sort((a, b) => (b.core ?? 0) - (a.core ?? 0))) {
+  for (const b of from._m.filter(b => alive(b) && !dead(b) && b.inside && !(stay && b.core)).sort((a, b) => (b.core ?? 0) - (a.core ?? 0) || (will ? will(b) - will(a) : 0))) {
     if (moved >= n) break;
     from.pool = from.pool.filter(o => o !== b); from._m = from._m.filter(o => o !== b);
     b[owner] = to; to._m.push(b); to.pool.push(b); moved++;
@@ -82,10 +83,12 @@ export function transfer(grid, from, to, n, stay = false) {
   return moved;
 }
 // Una sale del nido: es una de las de adentro (si no queda ninguna adentro, no sale nadie).
-export function leave(home, bugs, setup) {
+// will: cuántas ganas tiene cada una. Sale la que más tiene, y si ninguna quiere (0 o menos), no sale nadie.
+export function leave(home, bugs, setup, will = null) {
   while (home.pool?.length) {
     let i = home.pool.length - 1; while (i >= 0 && home.pool[i].core) i--;   // la reina no sale
     if (i < 0) return null;
+    if (will) { let bw = 0; i = -1; for (let k = 0; k < home.pool.length; k++) { const b = home.pool[k], q = b.core ? 0 : dead(b) ? 9 : will(b); if (q > bw) { bw = q; i = k; } } if (i < 0) return null; }
     const [b] = home.pool.splice(i, 1);
     if (dead(b)) { b.inside = false; b.pooled = false; b.gone = true; bugs.push(b); continue; }
     b.inside = false; b.pooled = false; b.gone = false;

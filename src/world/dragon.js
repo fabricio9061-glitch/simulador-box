@@ -18,6 +18,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { clamp, fly3 } from './critters.js';
 import { cliffHome } from './vultures.js';
 import { mindOfC, scared } from './critter-mind.js';
+import { ownHours } from '../ai/own-hours.js?v=817';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { remember, aName } from '../ai/mind.js';
 import { fightBack } from '../ai/fight.js';
@@ -31,7 +32,7 @@ import { noteDanger } from './danger.js';
 import { ownerAt } from './kingdoms.js';
 import { nameOf } from './family.js';
 
-const DAY = TICKS_PER_DAY, HIGH = 3.6, CRUISE = 0.085, DIVE = 0.19, LOADED = 0.06, HUNGRY = 0.6, STARVING = 0.16;
+const DAY = TICKS_PER_DAY, HIGH = 3.6, CRUISE = 0.085, DIVE = 0.19, LOADED = 0.06, HUNGRY = 0.6, starved = o => 0.06 + 0.2 * mindOfC(o).bold;   // con cuánta hambre se anima a la gente: el atrevido antes, el cauto recién al final
 export const FLAME = 60;                                                  // cuántos ticks dura una llamarada (lo mismo que en render/dragon-body.js)
 const HERD = new Set(['sheep', 'cow', 'goat', 'pig']), GAME = new Set(['sheep', 'cow', 'goat', 'pig', 'cerdoli', 'deer', 'boar']);
 const NECK = 1.05;                                                        // del medio del cuerpo a la boca, en casillas
@@ -68,7 +69,7 @@ function wants(w, o, e, starving) {                                       // cu�
   return Math.max(0.3, taste(o, id)) * (HERD.has(id) ? 1.5 : 0.6) * (lifeStage(w, e) === 'young' ? 0.6 : 1);
 }
 function preyBy(w, o, x, y, r) {
-  const starving = (o.vf ?? 1) < STARVING; let best = null, bs = Infinity;
+  const starving = (o.vf ?? 1) < starved(o); let best = null, bs = Infinity;
   for (const e of w.query('Species', 'Position', 'Health', 'Mover')) {
     const p = w.get(e, 'Position'); if (Math.abs(p.x - x) > r || Math.abs(p.y - y) > r) continue;
     const d = Math.hypot(p.x - x, p.y - y); if (d > r) continue;
@@ -118,7 +119,7 @@ function burnAhead(w, grid, rng, o, tick) {
 export function dragonStruck(w, grid, rng, o, who, frac, tick) {
   o.pain = (o.pain ?? 0) + frac; const p = w.get(who, 'Position'), m = mindOfC(o);
   const v = ownerAt(grid, Math.floor(p.y) * grid.w + Math.floor(p.x)), home = v >= 0 ? v : w.get(who, 'Home')?.village ?? -1;
-  if (home >= 0) o.grudge = { v: home, until: tick + 3 * DAY, by: person(w, who) ? nameOf(w, who) : null };   // se acuerda de qué pueblo fue
+  if (home >= 0) o.grudge = { v: home, n: (o.grudge?.v === home ? o.grudge.n ?? 1 : 0) + 1, until: tick + (1.5 + 3 * m.bold) * DAY, by: person(w, who) ? nameOf(w, who) : null };   // se acuerda de qué pueblo fue
   remember(o, 'danger', o.x, o.y, tick, 0.5, 'human');
   if (o.pain > 0.06 + 0.12 * m.bold || (o.vh ?? 1) < 0.4) { if (o.hold != null) tally(grid, 'dragonSuelta'); drop(w, grid, o); leave(o, 'home'); o.pain = 0; return true; }
   if (!(o.z > 0.6) && gap(p, o) < 5 && breathe(w, o, p.x, p.y, tick)) say(o, tick);
@@ -164,7 +165,7 @@ export function dragonStep(w, grid, rng, o, tick, env) {
     case 'soar': return soar(w, grid, rng, o, tick, env);
     case 'dive': {
       const e = o.prey?.e, p = e != null && w.has(e, 'Health') ? w.get(e, 'Position') : null;
-      if (!p || --o.t <= 0 || !(wants(w, o, e, (o.vf ?? 1) < STARVING + 0.1) > 0)) { leave(o, 'up'); o.wx = null; return null; }   // se le metió adentro, o al agua
+      if (!p || --o.t <= 0 || !(wants(w, o, e, (o.vf ?? 1) < starved(o) + 0.1) > 0)) { leave(o, 'up'); o.wx = null; return null; }   // se le metió adentro, o al agua
       if (o.t % 12 === 0) terror(w, grid, o, tick, 7);
       const d = gap(p, o); if (!fly3(o, p.x, p.y + 0.12, d > 3 ? Math.max(0.6, Z - 0.05) : 0.1, DIVE)) return null;
       if (!seize(w, grid, e)) { leave(o, 'up'); return null; }
@@ -202,6 +203,8 @@ export function dragonStep(w, grid, rng, o, tick, env) {
 }
 const nearFolk = (w, o, r) => { let best = null, bd = r; for (const e of w.query('Person', 'Position', 'Health')) { const p = w.get(e, 'Position'), b = w.get(e, 'Brain'); if (e === o.hold || b?.inside || w.get(e, 'Mover')?.aloft) continue; const d = gap(p, o); if (d < bd) { bd = d; best = p; } } return best; };
 
+// ¿Se la cobra? No todos los dragones son rencorosos: el atrevido, enseguida; el nervioso, solo si le pegaron muchas veces.
+const vengeful = o => { const m = mindOfC(o); return 0.9 * m.bold - 0.5 * m.nervous + 0.12 * Math.min(5, o.grudge?.n ?? 1); };
 // En la guarida: duerme, toma sol, echa al que se acerca y piensa si sale.
 function atDen(w, grid, rng, o, tick, env, dx, dy) {
   if (Math.hypot(o.x - dx, o.y - dy) > 0.3) { leave(o, 'home'); return null; }
@@ -215,11 +218,11 @@ function atDen(w, grid, rng, o, tick, env, dx, dy) {
   }
   if (--o.t > 0) return null;
   o.t = 80 + Math.floor(rng() * 60);
-  const left = myKill(w, o, tick), vf = o.vf ?? 1, dark = env.hour >= 17 || env.hour < 6.5;
+  const left = myKill(w, o, tick), vf = o.vf ?? 1, dark = ownHours(o, env, 17, 6.5);
   if (left && vf < 0.75 && gap(left, o) < 4) { o.meal = left.e; o.s = 'eat'; o.t = 900; return null; }
-  const raidy = o.grudge && dark && env.hour !== 0 && (o.vh ?? 1) > 0.55 && (env.hour >= 20 || env.hour < 4);
+  const raidy = o.grudge && vengeful(o) > 0.3 && dark && env.hour !== 0 && (o.vh ?? 1) > 0.55 && (env.hour >= 20 || env.hour < 4);
   const want = decide(o, tick, rng, { can: ['Rest', 'Sleep', 'Bask', 'Explore', ...(vf < HUNGRY && !left && (dark || vf < 0.3) ? ['Hunt'] : []), ...(raidy ? ['Avenge'] : [])], prey: foodMemory(o, tick, 80) ? 1 : 0.6, huntBelow: HUNGRY, night: true,
-    extra: { Bask: !env.wet && env.hour >= 9 && env.hour < 16 ? 0.95 : 0, Avenge: raidy ? 1.5 : 0 }, scale: { Explore: dark ? 1 : 0.4 }, add: { Hunt: vf < 0.3 ? 0.8 : 0.35 } });
+    extra: { Bask: !env.wet && env.hour >= 9 && env.hour < 16 ? 0.95 : 0, Avenge: raidy ? 0.7 + vengeful(o) : 0 }, scale: { Explore: dark ? 1 : 0.4 }, add: { Hunt: vf < 0.3 ? 0.8 : 0.35 } });
   if (want === 'Hunt' || want === 'Explore' || want === 'Avenge') {
     o.goal = want === 'Avenge' ? 'raid' : want === 'Hunt' ? 'hunt' : 'roam'; o.s = 'up'; o.t = 0; o.wx = null; if (want !== 'Explore') say(o, tick); return null;
   }
@@ -291,6 +294,6 @@ export function dragonDoing(grid, o) {
   return { sleep: f ? 'dormida en su guarida' : 'dormido en su guarida', lie: f ? 'echada en la puerta de su guarida' : 'echado en la puerta de su guarida', dive: '¡en picada sobre su presa!', grip: `apretando contra el suelo a ${id ?? 'su presa'}`, haul: `llevándose por el aire a ${id ?? 'su presa'}`, took: 'en su guarida, con lo que cazó', eat: 'comiendo en su guarida', raid: '¡atacando el pueblo que lo lastimó!' }[o.s] ?? 'volviendo a su guarida';
 }
 export function dragonInfo(grid, o) {
-  const own = grid._w ? killText(grid._w, o, o.x, o.y, grid.tickNow ?? 0, o.sex === 'F') : '', G = o.grudge ? 'Se acuerda del pueblo que lo lastimó y va a volver de noche' : '';
+  const own = grid._w ? killText(grid._w, o, o.x, o.y, grid.tickNow ?? 0, o.sex === 'F') : '', G = o.grudge ? `Se acuerda del pueblo que lo lastimó${vengeful(o) > 0.3 ? ' y va a volver de noche' : ', pero no quiere volver a acercarse'}` : '';
   return `<strong>${o.sex === 'F' ? 'Dragona' : 'Dragón'}</strong>${dragonDoing(grid, o)}${own ? ` · ${own}` : ''}${G ? ` · ${G}` : ''} · Duerme casi todo el día en la roca y sale al atardecer. Se lleva ovejas y vacas en las garras y las come en su guarida. El fuego no lo quema. Con flechas y entre varios se lo puede correr, pero no se olvida`;
 }

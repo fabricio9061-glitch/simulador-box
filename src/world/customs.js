@@ -7,6 +7,7 @@
 //   En la naturaleza: grupos vecinos de chimpancés del bosque de Taï rompen nueces cada uno a su manera, y la hembra que llega de otro lado deja la suya y copia la del
 //   grupo (Luncz, Wittig y Boesch, 2015, pmc.ncbi.nlm.nih.gov/articles/PMC4614712).
 // · Nadie está obligado: la costumbre suma o resta en la cuenta que cada uno ya hacía. La raza no trae ninguna puesta.
+// · Nadie aprende de lo que no se enteró: un ataque, un trato o una ayuda le llegan como noticia (world/tidings.js), y el hambre la aprende el que la pasó.
 // v.customs = { trade, arms, host, store } de -1 a 1 · v.past = { raids, deals, aids, hungers, s: hasta dónde ya se contó }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -26,9 +27,10 @@ const EVENTS = {
 };
 export const useOf = (w, e, k) => w.get(e, 'Brain')?.hum?.use?.[k] ?? 0;
 export const custom = (v, k) => v?.customs?.[k] ?? 0;
-function learn(w, e, what, times) {
+// k: cómo se lo tomó, por cada costumbre (world/tidings.js).
+export function learnUse(w, e, what, times, by = {}) {
   const H = (w.get(e, 'Brain').hum ??= { y: {} }), U = (H.use ??= {}), m = mindOf(w, e), k0 = lifeStage(w, e) === 'young' ? 0.6 : 1;
-  for (const [k, f] of Object.entries(EVENTS[what])) { const d = f(m) * times * k0, v = U[k] ?? 0; U[k] = r3(clamp(v + d * (d * v > 0 ? 1 - Math.abs(v) : 1), -1, 1)); }   // lo que ya es costumbre cuesta más subirlo
+  for (const [k, f] of Object.entries(EVENTS[what])) { const d = f(m) * times * k0 * (by[k] ?? 1), v = U[k] ?? 0; U[k] = r3(clamp(v + d * (d * v > 0 ? 1 - Math.abs(v) : 1), -1, 1)); }   // lo que ya es costumbre cuesta más subirlo
 }
 
 // ---- qué les pasó ---- Mira lo que el pueblo ya anota de sí mismo, y cuenta lo nuevo.
@@ -48,7 +50,7 @@ export function customSystem(w, root, tick) {
   const daily = Math.floor(tick / 300) % (TPD / 300) === 3;
   for (const v of allVillages(root)) {
     const L = by[id(v)]; if (!L?.length || !v.center) continue;
-    const N = news(w, root, v, L, tick); for (const k in N) for (const e of L) if (!w.get(e, 'Brain').mad) learn(w, e, k, Math.min(3, N[k]));
+    if (news(w, root, v, L, tick).hungers) for (const e of L) if (!w.get(e, 'Brain').mad && w.get(e, 'Needs').hunger < 0.4) learnUse(w, e, 'hungers', 1);   // lo demás le llega a cada uno cuando se entera (tidings.js)
     if (daily && v.customs) for (const e of L) {                           // lo de los demás se pega, y lo viejo se va perdiendo
       const m = mindOf(w, e), pull = lifeStage(w, e) === 'young' ? 0.2 : 0.03 + 0.09 * m.social, U = ((w.get(e, 'Brain').hum ??= { y: {} }).use ??= {});
       for (const k of USES) { const q = U[k] ?? 0, n = r3((q + (custom(v, k) - q) * pull) * Math.pow(0.5, 1 / HALF)); if (n || k in U) U[k] = n; }

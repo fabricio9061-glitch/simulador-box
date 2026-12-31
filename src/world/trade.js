@@ -7,6 +7,7 @@
 // · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
 // · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
 import { custom } from './customs.js?v=817';
+import { newsDeal } from './tidings.js?v=817';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
@@ -233,7 +234,7 @@ export function closeDeal(w, root, v, u, T, room, e, host, tick, tilt, d = agree
   if (a !== b) {
     const r1 = relation(a, id(b)), r2 = relation(b, id(a));
     r1.opinion = r2.opinion = r1.opinion + 0.08 * (1 - Math.max(0, r1.opinion)); r1.met ??= tick; r2.met ??= tick; r1.trades = r2.trades = Math.max(r1.trades ?? 0, r2.trades ?? 0) + 1;
-    for (const r of [r1, r2]) r.tradeAt = tick;
+    for (const r of [r1, r2]) r.tradeAt = tick; newsDeal(w, root, v, u, e, host, tick);   // en cada pueblo se va sabiendo de boca en boca (tidings.js)
     if (r1.trades === 1) for (const t of [v, u]) log(t, tick, `${factionOf(v).name} y ${factionOf(u).name} comerciaron por primera vez`, true);
     if (r1.trades === PARTNERS) for (const t of [v, u]) log(t, tick, `${factionOf(a).name} y ${factionOf(b).name} ya son socios: van y vienen a comerciar`, true);
   }

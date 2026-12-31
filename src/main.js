@@ -218,6 +218,7 @@ import { ownWayText } from './ai/own-way.js?v=817';
 import { waysText } from './ai/lived.js?v=817';
 import { customRows, customSystem } from './world/customs.js?v=817';
 import { aimRows, aimSystem } from './world/aims.js?v=817';
+import { newsRows, talkRows, tidingsSystem } from './world/tidings.js?v=817';
 import { lifeRowsOf, lifeSystem } from './world/life.js?v=817';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';
@@ -289,6 +290,7 @@ import { keeperIn, onCounter } from './world/stall.js?v=817';
 import { lookoutAt } from './world/lookout.js?v=817';
 import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=817';
 import { diplomacySystem, playerOrder } from './world/diplomacy.js';
+import { armyLine, armyRows, disciplineSystem } from './world/discipline.js?v=817';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
 import { ranchSystem, penOf } from './world/ranch.js?v=817';
 import { countOf, put } from './entities/inventory.js';
@@ -671,14 +673,16 @@ function townThing(t) {
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
-  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), ...raceSecs(v, T.people), customSec(v)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
-    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
+  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), ...raceSecs(v, T.people), customSec(v), talkSec(v, T.people)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
+    sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : '', armyLine(world, v)].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
 const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
 const politySec = v => { const P = polityRows(world, village, v, clock.tick); return P && sec('gobierno', 'Cómo se gobiernan', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'crown'); };   // world/polity.js
 const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'pals'); };   // lo que le quedó de su historia (world/customs.js)
+const talkSec = (v, people) => { const C = talkRows(world, v, people ?? [], clock.tick); return C && sec('noticias', 'De qué se habla', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think'); };   // quién se enteró de qué (world/tidings.js)
+const newsSec = e => { const L = newsRows(world, e); return L.length ? sec('novedades', 'Lo que sabe', L[0][1].replace(/, el día.*/, ''), L.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think') : null; };
 const peopleOf = id => [...world.query('Person', 'Health')].filter(e => !world.has(e, 'Carcass') && (world.get(e, 'Home')?.village ?? 0) === (id ?? 0));
 function orders(el) {                                           // órdenes de diplomacia
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
@@ -886,7 +890,7 @@ function* worldStep() {
   if (fire?.out) { note(grid.fireKills ? `Se apagó el incendio: murieron quemados ${grid.fireKills} animales e insectos` : 'Se apagó el incendio'); grid.fireKills = 0; }
   dangerSystem(grid, tick);
   teachSystem(world, tick);
-  socialSystem(world, tick); lifeSystem(world, tick); aimSystem(world, village, tick); customSystem(world, village, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
+  socialSystem(world, tick); lifeSystem(world, tick); aimSystem(world, village, tick); customSystem(world, village, tick); tidingsSystem(world, grid, village, rng, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
   yield;
   vegetationSystem(grid, tick);
   yield;
@@ -1068,7 +1072,7 @@ function villageSystems(tick, towns) {
   marooned(tick);
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
-  diplomacySystem(world, grid, village, rng, tick);
+  diplomacySystem(world, grid, village, rng, tick); disciplineSystem(world, grid, village, tick);
   if (tick % 300 === 0) settleWars(world, village, tick);
   resourceWar(needSystem(world, grid, village, rng, tick));        // qué le falta a cada reino y qué decide su rey
   tradeSystem(world, village, rng, tick, grid);
@@ -1684,9 +1688,9 @@ function personPanel(el, e) {
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${ownWayText(world, e) ? row('star', ownWayText(world, e)) : ''}${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
-      fameSec(e, ga), mettleSec(e, !male), organSec('human', e),
+      newsSec(e), fameSec(e, ga), mettleSec(e, !male), organSec('human', e),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
-      sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
+      sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + armyRows(world, villageById(village, world.get(e, 'Home')?.village ?? 0), e, clock.tick).map(([k, t]) => row('pals', t, `${k}:`)).join('') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
       sec('casa', 'Su casa', `Vive en ${home}`, `${row('home', home, 'Vive en')}${inv && Object.values(inv.items).some(n => n > 0) ? head('Lleva encima') + thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'No lleva nada encima')}${gear ? rows('axe', gear) : ''}`),
       sec('vida', 'Su vida', `${days(a.ticks)} de ${days(a.max)} días`, lifeRows('human', e, a.ticks, a.max)),

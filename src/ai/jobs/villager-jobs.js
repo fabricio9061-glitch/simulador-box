@@ -1887,7 +1887,7 @@ export const VILLAGER_JOBS = {
       if (job.fought && (giveUp(w, e, foe, tick) || me.hp < me.max * 0.3)) return turnBack('Herido, se vuelve a su casa');
       if (job.fought && job.phase === 'go' && tick % 30 === 0 && village.raid.n) {   // vio caer a los suyos: cada uno decide si sigue (world/own-call.js)
         let up = 0; for (const o of w.query('Soldier', 'Home', 'Brain')) if ((w.get(o, 'Home').village ?? 0) === (village.id ?? 0) && w.get(o, 'Brain').job?.type === 'Raid' && w.get(o, 'Brain').job.phase === 'go' && !yielded(w, o, tick)) up++;
-        if (!holdsLine(w, e, up, village.raid.n)) return turnBack('Vio caer a los suyos y se vuelve');
+        if (!holdsLine(w, e, up, village.raid.n)) { const R = w.get(e, 'Brain').raidSay; if (R) R.ran = true; return turnBack('Vio caer a los suyos y se vuelve'); }
       }
       if (foe != null && job.phase === 'go' && spooked(w, e, foe, tick)) {   // sabe quién es, y no se anima (renown.js): se vuelve él solo, los demás siguen
         w.get(e, 'Brain').shyRaid = village.raid.until; job.fought = false; job.act = false; job.foe = null; job.skip = { o: foe, until: tick + 900 }; job.phase = 'back'; job.label = `Reconoció a ${nameOf(w, foe)} y se vuelve a su casa`;

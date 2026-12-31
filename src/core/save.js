@@ -72,6 +72,7 @@ export function deserialize(save, World) {
   const world = new World();
   world.nextId = save.world.nextId;
   for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Store(name === 'Brain' ? rows.map(([id, b]) => [id, newBrain(b)]) : name === 'Mover' ? rows.map(([id, m]) => [id, newMover(m)]) : rows));   // todos con la misma forma (being.js)
+  for (const [id, p] of [...world.stores.get('Position') ?? []]) if (p.x == null || p.y == null) for (const s of world.stores.values()) s.delete(id);   // los restos de una golondrina que se perdió persiguiendo una mosca sin lugar (hasta la v816)
   for (const inv of world.stores.get('Inventory')?.values() ?? []) inv.cap ??= Infinity;   // JSON no guarda Infinity (queda null): sin esto el almacén no aceptaba nada más después de cargar
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces

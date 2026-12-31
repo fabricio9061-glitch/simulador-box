@@ -43,11 +43,14 @@ function forRaid(w, L, r, n, tick) {
   return 0.5 + 0.5 * (m.bold - 0.5) - 0.4 * (m.social - 0.5) + (t === 'tirano' ? 0.2 : t === 'generoso' ? -0.15 : 0) + Math.min(0.15, n * 0.03) - (r.lost ?? 0) * 0.8 - Math.min(0.2, (tick - r.since) / TPD * 0.02) > 0.42;
 }
 // ¿Va este soldado? Lo piensa una vez por salida y no cambia de idea. Decirle que no a quien manda se nota: quedan peor los dos.
+// Lo cansado que está de que lo manden: cada salida de los últimos cuatro días pesa.
+export const raidTired = (w, e, tick) => (w.get(e, 'Brain').raidSay?.was ?? []).filter(t => tick - t < 4 * TPD).length;
 export function joinsRaid(w, v, e, raid, mates, tick) {
   const b = w.get(e, 'Brain'); if (b.raidSay?.until === raid.until) return b.raidSay.go;
-  const m = mindOf(w, e), L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null, h = w.get(e, 'Health');
-  const want = 0.2 + 0.55 * m.bold + 0.3 * (L == null || L === e ? 0.3 : opinion(w, e, L)) + 0.3 * (v.fear ?? 0) * (0.35 + m.nervous * 0.6) + 0.15 * useOf(w, e, 'arms') - 0.2 * Math.max(0, useOf(w, e, 'trade')) + 0.15 * heart(w, e, mates) - (w.has(e, 'Grief') ? 0.15 : 0) - (temper(w, e) === 'generoso' ? 0.06 : 0);
-  const go = h.hp >= h.max * 0.5 && want > 0.52; b.raidSay = { until: raid.until, go };
+  const m = mindOf(w, e), R = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null, C = v.captain != null && w.has(v.captain, 'Soldier') && !w.get(v.captain, 'Brain')?.captive ? v.captain : null, L = C != null && C !== e ? C : R, h = w.get(e, 'Health');   // le hace caso a su jefe; el jefe, a quien guía (discipline.js)
+  const pals = mates.filter(o => o !== e), team = pals.length ? pals.reduce((s, o) => s + opinion(w, e, o), 0) / pals.length : 0, was = (b.raidSay?.was ?? []).filter(t => tick - t < 4 * TPD);
+  const want = 0.2 + 0.55 * m.bold + 0.3 * (L == null || L === e ? 0.3 : opinion(w, e, L)) + 0.3 * (v.fear ?? 0) * (0.35 + m.nervous * 0.6) + 0.15 * useOf(w, e, 'arms') - 0.2 * Math.max(0, useOf(w, e, 'trade')) + 0.15 * heart(w, e, mates) - (w.has(e, 'Grief') ? 0.15 : 0) - (temper(w, e) === 'generoso' ? 0.06 : 0) + 0.25 * team - 0.05 * was.length;   // va más por sus compañeros, y se cansa si lo mandan seguido
+  const go = h.hp >= h.max * 0.5 && want > 0.52; b.raidSay = { until: raid.until, go, was };
   if (!go && h.hp >= h.max * 0.5 && L != null && L !== e) { bond(w, L, e, temper(w, L) === 'tirano' ? -0.12 : -0.04, false); bond(w, e, L, -0.03, false); }
   return go;
 }

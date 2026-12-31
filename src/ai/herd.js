@@ -263,7 +263,7 @@ export function recruit(ctx, e, t) {
     const b = w.get(o, 'Brain'), nd = w.get(o, 'Needs');
     if (b.asleep || lifeStage(w, o) === 'young' || b.job?.type === 'Hunt' || (nd?.hunger ?? 0) > 0.92 || (vitalOf(w, o)?.injury?.sev ?? 0) > 0.4) continue;
     const m = mindOf(w, o), want = (1 - (nd?.hunger ?? 0.5)) * 0.7 + m.bold * 0.25 + m.social * 0.25 - m.nervous * 0.15 + (isParent(w, o, e) || isParent(w, e, o) ? 0.15 : 0) + 0.2 * opinion(w, o, e) - (1 - (nd?.sleep ?? 1)) * 0.25;
-    if (want < 0.3) continue;                                            // no va: está lleno, cansado o no le interesa. Los lobos de verdad también se guardan (doi.org/10.1093/beheco/arr159)
+    if (want < 0.3) continue;                                            // no va: está lleno, cansado o no le interesa. Los lobos de verdad también se guardan (pubs.usgs.gov/publication/70037814)
     b.packHunt = { t, by: e, until: tick + 500, want: Math.min(1, want) };
     n++;
   }

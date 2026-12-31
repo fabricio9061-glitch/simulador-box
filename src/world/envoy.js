@@ -5,6 +5,7 @@
 // · El recado va en la cabeza del enviado (Brain.envoy) y se guarda con la partida. village.envoy es solo el aviso de que hay uno afuera.
 // Cómo se ven unos a otros está en peoples.js. Si a pie no se llega, van en barco: el del pueblo, o uno que se arman en la orilla (envoy-boat.js).
 import { custom } from './customs.js?v=817';
+import { newsAid } from './tidings.js?v=817';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -82,7 +83,7 @@ export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
       headline(root, `${there} y ${here}, aliados`, `${from} le dijo que sí a ${who}: se van a ayudar, y cada uno puede juntar cosas en la tierra del otro.`); }
     else { no('ally', 3); warm(-0.02); const w0 = foe ? `son amigos de un enemigo de ${there}` : worstOf(G) ?? 'todavía no se conocen lo suficiente'; say = 'Todavía no'; for (const t of [v, u]) log(t, tick, `${from} no quiso aliarse con ${there}: ${w0}`); }
   } else if (T.what === 'aid') {
-    warm(0.15); rb.aidAt = tick; say = '¡Gracias! No nos vamos a olvidar'; for (const t of [v, u]) log(t, tick, `${who} llevó ${bundle(T.given)} de ${there} a ${here}, que pasaba hambre`, true);
+    warm(0.15); rb.aidAt = tick; newsAid(w, root, v, u, e, host, tick); say = '¡Gracias! No nos vamos a olvidar'; for (const t of [v, u]) log(t, tick, `${who} llevó ${bundle(T.given)} de ${there} a ${here}, que pasaba hambre`, true);
   } else if (T.what === 'plead') {
     const k = ra.opinion * 0.5 + G.k * 0.4 + charm + mindOf(w, host).social * 0.3 - (countOf(w.get(u.storage, 'Inventory'), 'wood') < 6 ? 0.25 : 0) + rng() * 0.2 - 0.1;
     if (k > 0.1) { u.sparing = { for: id(v), until: tick + 5 * TPD }; warm(0.06); say = 'Vamos a cortar menos'; for (const t of [v, u]) log(t, tick, `${from} le prometió a ${who} que en ${here} van a cortar menos árboles y plantar más`, true); }
