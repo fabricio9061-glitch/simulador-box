@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-31, con la v771. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-31, con la v772. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -37,6 +37,7 @@
   - **Falta:** unir con la vista y volver a medir el esconderse; decidir si los quiebres tienen que servir más contra lobos y zorros; correr `modulos.mjs` (tres archivos nuevos), `formas.mjs` y `revisar.mjs`, que no se corrieron; mirar la ficha en una captura; guardar y abrir una partida; 2 o 3 días en una isla contra el main; numerar y registrar (README, REGLAS, ARQUITECTURA).
   - **Se repite con** `node herramientas/manas.mjs . 11 3` y, para una sola maña, `ESCENA=wolf:rabbit MANA=far HUYE=dodge node herramientas/manas.mjs . 11 2`. En la cabecera de esa herramienta `FOTO` y `CARGA` están anunciadas pero todavía no hacen nada. Qué mañas hay y cuánto pesa cada fracaso son números nuestros.
 - **La misma agua entre lagos (v763), publicado; lo que no se probó:** un celular de verdad, y una crecida que salga sola en una partida larga (se llenaron los lagos a propósito en las islas 2026 y 11; con `node herramientas/crecida-agua.mjs 2026 carpeta` se repite). La gran ola encima de una crecida abierta tampoco. Al empezar a llenarse, el paso es angosto y se ve más claro, como la orilla. Que lleve las mismas plantas que los lagos lo decidimos nosotros.
+- **La ficha sin espacios de más (v772), publicado; lo que no se probó:** un celular de verdad (sí con pantalla de celular). Que los estados vayan a la derecha de lo que hace lo decidimos nosotros.
 - **La ficha quieta y las barras (v767), publicado; lo que no se probó:** un celular de verdad (sí con pantalla de celular). Lo que se le dice con el Susurro ahora se lee al final de la ficha, para no correr nada: falta que el dueño diga si ahí lo encuentra.
 - **La edad en todas las fichas (v762), publicado; lo que no se probó:** un celular de verdad. Que los que salen grandes del menú empiecen con cerca de un año lo decidimos nosotros. Al que quedó varado en la playa no se le muestra la edad.
 - **Las crías en su ficha y los botones que no tapan (v760), publicado; lo que no se probó:** un celular de verdad (sí con pantalla de celular). Que el águila joven sea marrón hasta ser grande lo decidimos nosotros. Se repite con `node herramientas/aguilas.mjs 11 2 carpeta` (`JOVEN=1`, `CEL=1`, `CRIAS=owl,duck`).
