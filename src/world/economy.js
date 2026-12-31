@@ -4,6 +4,7 @@
 // · Al que no le queda nada pide (ask), y cada uno decide: se lo dan, se lo cambian, se lo venden, o le dicen que no. Con mucha hambre, alguno roba.
 // · Cada uno le pone precio a las cosas según lo que le falta y lo que le gusta (worthTo): se cambia cuando a los dos les conviene (swap). Las monedas son una cuenta entre vecinos:
 //   el que compra sin tener queda debiendo, hasta donde le tengan confianza. Lo que uno tiene de más es lo que otro debe: la suma siempre da cero.
+// · Cuando inventan las monedas de metal (coinage.js), son una cosa más del almacén ('coin'), con dueño: se paga primero con ellas y el resto queda a cuenta. Las que no son de nadie son la caja del pueblo.
 // · Ningún pueblo trae un sistema puesto. Cada uno tiene su idea (ideaOf) por cómo es, por cómo le va y un poco por su raza, y lo resuelven los que deciden ahí (polity.js).
 // De la vida real: en la casa y entre parientes se da sin llevar la cuenta, y con los de afuera se cambia una cosa por otra en el momento (Sahlins,
 //   en.wikipedia.org/wiki/Reciprocity_(cultural_anthropology)). Nunca se vio un pueblo que viviera solo del trueque: entre vecinos lo común es deberse favores (Humphrey y Graeber, en
@@ -13,19 +14,21 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
+import { burst } from '../core/fx.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=837';
+import { share as raceShare } from '../ai/own-way.js?v=838';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=837';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=838';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=837';
+import { deciders, headIn } from './polity.js?v=838';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=838';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -42,7 +45,7 @@ const nm = k => ITEM_NAMES[k] ?? k, F = (w, e) => w.get(e, 'Sex')?.sex === 'F', 
 const log = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); if (v.log.length > 30) v.log.shift(); };
 let ROOT = null;                                                          // el mundo de ahora (lo pone econSystem)
 const townOf = (w, e) => { const id = w.get(e, 'Home')?.village ?? 0; return ROOT ? allVillages(ROOT).find(t => (t.id ?? 0) === id) ?? null : null; };
-const capOf = v => (ROOT && v ? capitalOf(ROOT, v) : v);
+export const capOf = v => (ROOT && v ? capitalOf(ROOT, v) : v);
 export const formOf = v => capOf(v)?.econ?.k ?? 'share';
 export const owned = v => !!v && formOf(v) !== 'share';                   // ¿cada cosa tiene dueño?
 const live = (w, e) => w.has(e, 'Person') && w.has(e, 'Brain') && w.has(e, 'Health') && !w.has(e, 'Carcass');
@@ -53,13 +56,16 @@ const note = (w, e, tick, k, o, what) => { eco(w, e).last = { k, name: o != null
 
 // ---- las cuentas ----
 const acct = (v, e) => ((v.own ??= {})[e] ??= { g: {}, c: 0 });
-const mine = (v, e, k) => v.own?.[e]?.g[k] ?? 0;
-const give = (v, e, k, n) => { const g = acct(v, e).g; g[k] = (g[k] ?? 0) + n; if (g[k] <= 0) delete g[k]; };
+export const mine = (v, e, k) => v.own?.[e]?.g[k] ?? 0;
+export const give = (v, e, k, n) => { const g = acct(v, e).g; g[k] = (g[k] ?? 0) + n; if (g[k] <= 0) delete g[k]; };
 const pass = (v, a, b, k, n) => { give(v, a, k, -n); give(v, b, k, n); };
-const pay = (v, a, b, c, all) => { if (all && acct(v, a).c - c < -DEBT) return; acct(v, a).c = half(acct(v, a).c - c); acct(v, b).c = half(acct(v, b).c + c); };
+// Paga con las monedas que tiene, enteras, y lo que falte queda anotado. Devuelve cuántas puso.
+const cash = (v, e) => mine(v, e, 'coin');
+const pay = (v, a, b, c, all) => { const q = usesCoins(capOf(v)) ? Math.min(cash(v, a), Math.floor(c)) : 0; if (q) { pass(v, a, b, 'coin', q); c = half(c - q); } if (c) owe(v, a, b, c, all); return q; };
+const owe = (v, a, b, c, all) => { if (all && acct(v, a).c - c < -DEBT) return; acct(v, a).c = half(acct(v, a).c - c); acct(v, b).c = half(acct(v, b).c + c); };
 const foodOf = (v, e) => FOOD.reduce((n, k) => n + mine(v, e, k), 0);
 const heldIn = (v, k) => { let n = 0; for (const e in v.own ?? {}) n += v.own[e].g[k] ?? 0; return n; };
-const freeIn = (v, store, k) => Math.max(0, countOf(store, k) - heldIn(v, k));   // lo que no es de nadie: es de todos
+export const freeIn = (v, store, k) => Math.max(0, countOf(store, k) - heldIn(v, k));   // lo que no es de nadie: es de todos
 // Los de su casa: la pareja, los hijos chicos y, si es chico, sus padres. Entre ellos no se lleva la cuenta.
 function houseOf(w, e, L) {
   const f = w.get(e, 'Family'), kid = !grown(w, e), out = [];
@@ -134,7 +140,7 @@ function ask(ctx, v, e, order, L, store) {
   if (h < 0.4) { note(w, e, tick, 'no', o ?? rich); if (o != null) bond(w, e, o, -0.05, false); nudge(w, e, form, -0.07); nudge(w, e, 'share', 0.07); nudge(w, e, 'gift', 0.04); }
   return null;
 }
-const count = (v, tick, k = 'n') => { const d = Math.floor(tick / TPD), T = v.trades?.day === d ? v.trades : (v.trades = { day: d, was: v.trades?.day === d - 1 ? { n: v.trades.n, gifts: v.trades.gifts, thefts: v.trades.thefts } : null, n: 0, gifts: 0, thefts: 0 }); T[k]++; };
+const count = (v, tick, k = 'n') => { const d = Math.floor(tick / TPD), T = v.trades?.day === d ? v.trades : (v.trades = { day: d, was: v.trades?.day === d - 1 ? { n: v.trades.n, gifts: v.trades.gifts, thefts: v.trades.thefts, paid: v.trades.paid } : null, n: 0, gifts: 0, thefts: 0 }); T[k] = (T[k] ?? 0) + 1; };
 
 // ---- cambiar y vender ----
 const view = (w, v, L, store) => ({ T: townView(w, v, L.length, store?.items ?? {}), n: L.length });
@@ -164,9 +170,9 @@ function close(w, v, e, o, d, tick) {
 function buy(w, v, e, o, k, most, V, tick, L) {
   let n = 0, cost = 0; const trust = DEBT * clamp(0.5 + opinion(w, o, e), 0.15, 1);
   while (n < most && mine(v, o, k) > n) {
-    const p1 = worthTo(w, v, e, k, V, L, n), p2 = worthTo(w, v, o, k, V, L, -n - 1), p = half((p1 + p2) / 2) || 0.5; if (p1 < p2 * 1.1 || acct(v, e).c - cost - p < -trust) break; n++; cost += p;
+    const p1 = worthTo(w, v, e, k, V, L, n), p2 = worthTo(w, v, o, k, V, L, -n - 1), p = half((p1 + p2) / 2) || 0.5; if (p1 < p2 * 1.1 || acct(v, e).c + (usesCoins(capOf(v)) ? cash(v, e) : 0) - cost - p < -trust) break; n++; cost += p;
   }
-  if (!n) return false; pass(v, o, e, k, n); pay(v, e, o, cost); bond(w, e, o, 0.02); note(w, e, tick, 'buy', o, `${n} de ${nm(k)} por ${coins(cost)}`); note(w, o, tick, 'sell', e, `${n} de ${nm(k)} por ${coins(cost)}`); nudge(w, o, 'market', 0.02); count(v, tick); return true;
+  if (!n) return false; pass(v, o, e, k, n); const q = pay(v, e, o, cost), how = q >= cost ? coins(q) : q ? `${coins(q)} y ${coins(cost - q)} a cuenta` : `${coins(cost)} a cuenta`; bond(w, e, o, q ? 0.03 : 0.02); note(w, e, tick, 'buy', o, `${n} de ${nm(k)} por ${how}`); note(w, o, tick, 'sell', e, `${n} de ${nm(k)} por ${how}`); if (q) { const p = w.get(o, 'Position'); burst(p.x, p.y - 0.5, 'spark', () => hash(tick, o, 834)); count(v, tick, 'paid'); } nudge(w, o, 'market', 0.02); count(v, tick); return true;
 }
 export const coins = c => { const a = Math.abs(c), s = Number.isInteger(a) ? `${a}` : `${a.toFixed(1).replace('.', ',')}`; return a === 1 ? '1 moneda' : `${s} monedas`; };
 // Dos que se encuentran y tienen con qué: devuelve lo que dice el que lo propuso, o null.
@@ -195,7 +201,7 @@ export function doorDeal(ctx, e) {
 
 // ---- que las cuentas den ----
 // Si en el almacén hay menos de lo anotado (se lo llevó una obra, se pudrió, lo comieron los ratones), se descuenta del que más tiene. Donde hay mercado, al que
-// puso material para una obra se lo pagan entre todos; en los demás, se lo agradecen.
+// puso material para una obra se lo pagan con la caja del pueblo o entre todos; en los demás, se lo agradecen.
 function settleTown(w, v, store, tick) {
   if (!v.own || !store) return; const lost = {}, fixed = {};
   const ks = new Set(); for (const e in v.own) for (const k in v.own[e].g) ks.add(k);
@@ -207,7 +213,8 @@ function settleTown(w, v, store, tick) {
   for (const e in lost) for (const k in lost[e]) {
     if (EATS.has(k)) { fixed[e] = Math.max(fixed[e] ?? 0, 0) + lost[e][k]; continue; }
     if (!WORKS.has(k) || !live(w, +e)) continue; const n = lost[e][k];
-    if (formOf(v) === 'market') { const P = folkIn(w, v).filter(o => o !== +e && grown(w, o)), c = half(n * VALUE[k] / Math.max(1, P.length)); if (c > 0) for (const o of P) pay(v, o, +e, c, true); }
+    if (formOf(v) === 'market') { const box = Math.min(freeIn(v, store, 'coin'), Math.floor(n * VALUE[k])); if (box) give(v, +e, 'coin', box);   // primero, de la caja del pueblo
+      const P = folkIn(w, v).filter(o => o !== +e && grown(w, o)), c = half((n * VALUE[k] - box) / Math.max(1, P.length)); if (c > 0) for (const o of P) pay(v, o, +e, c, true); }
     note(w, +e, tick, 'work', null, `${n} de ${nm(k)}`);
   }
   for (const e in fixed) for (const k of ['bread', 'dmeat', 'dfish']) { const n = Math.min(fixed[e], freeIn(v, store, k)); if (n > 0 && live(w, +e)) { give(v, +e, k, n); fixed[e] -= n; } }   // el trigo molido vuelve como pan, y lo secado también es suyo
@@ -226,7 +233,7 @@ function heirs(w, v, L, tick) {
 // ---- lo que piensa cada uno ----
 export const wealthOf = (w, e) => { const v = townOf(w, e); return owned(v) ? Math.max(0, wealth(v, e)) : 0; };   // cuánto juntó, si cada uno tiene lo suyo
 export const leansOn = (w, e) => { const v = townOf(w, e); return owned(v) && grown(w, e) && ((v.own?.[e]?.c ?? 0) < -1 || foodOf(v, e) < 1); };   // debe, o come de lo que otros le dan
-const wealth = (v, e) => { const A = v.own?.[e]; return A ? Object.entries(A.g).reduce((n, [k, q]) => n + q * (VALUE[k] ?? 0), 0) + A.c : 0; };
+const wealth = (v, e) => { const A = v.own?.[e]; return A ? Object.entries(A.g).reduce((n, [k, q]) => n + q * (k === 'coin' ? 1 : VALUE[k] ?? 0), 0) + A.c : 0; };
 export function ideaOf(w, e, v, L = folkIn(w, v)) {
   const cap = capOf(v), now = cap?.econ?.k ?? null, m = mindOf(w, e), t = w.get(e, 'Person')?.temper, race = w.get(e, 'Person')?.race, D = w.get(e, 'Brain').hum?.eco?.d ?? {}, R = headIn(v), pol = cap?.polity?.k;
   const G = L.filter(o => grown(w, o)), avg = G.reduce((n, o) => n + wealth(v, o), 0) / Math.max(1, G.length), me = wealth(v, e), rich = owned(v) && avg > 1 ? clamp((me / avg - 1) / 2, -0.5, 1) : 0, h = w.get(e, 'Needs').hunger;
@@ -258,9 +265,10 @@ function change(w, v, k, by, n, of, tick) {
     log(t, tick, greedy ? `Repartieron la comida guardada, y ${nameOf(w, R)} se quedó con una parte más grande` : 'Repartieron la comida guardada en partes iguales');
   }
 }
-function daily(w, v, tick) {
+function daily(w, grid, v, tick) {
   const towns = townsOf(ROOT, v.id ?? 0), all = towns.flatMap(t => folkIn(w, t)), L = all.filter(e => grown(w, e)); for (const e of all) { const D = w.get(e, 'Brain').hum?.eco?.d; if (D) for (const k in D) { D[k] = r3(D[k] * 0.95); if (Math.abs(D[k]) < 0.01) delete D[k]; } }
   if (!v.polity || L.length < 3 || (!v.econ && tick - v.polity.at < TPD / 2)) return;                    // primero quién decide, y a la otra noche esto
+  coinIdea(w, grid, v, L, tick, t => log(v, tick, t, true));
   const own = new Map(L.map(e => [e, townOf(w, e) ?? v])), idea = new Map(L.map(e => [e, ideaOf(w, e, own.get(e))])), pop = k => L.reduce((n, e) => n + idea.get(e).s[k], 0) / L.length, now = v.econ?.k ?? null;
   const D = deciders(w, v).filter(e => idea.has(e)), J = D.length ? D : L, listen = e => (w.get(e, 'Person').temper === 'tirano' ? 0.3 : w.get(e, 'Person').temper === 'generoso' ? 1.8 : 1.1);   // los que deciden escuchan a los demás, cada uno a su modo
   const V = {}; for (const e of J) { const k = KS.reduce((a, b) => (idea.get(e).s[b] + (J.length < L.length ? listen(e) * pop(b) : 0) > idea.get(e).s[a] + (J.length < L.length ? listen(e) * pop(a) : 0) ? b : a)); V[k] = (V[k] ?? 0) + 1; }
@@ -273,19 +281,27 @@ function daily(w, v, tick) {
 // Los que trabajan para todos y no traen nada al almacén: en el mercado les pagan entre todos; con tributo, quien manda les da de lo suyo si quiere.
 function wages(w, v, L, store, tick) {
   const form = formOf(v), R = headIn(v), S = L.filter(e => grown(w, e) && (w.has(e, 'Soldier') || w.has(e, 'Healer') || e === R || w.get(e, 'Brain').task === 'builder')), P = L.filter(e => grown(w, e)); if (!S.length || P.length < 3) return;
-  if (form === 'market') for (const e of S) for (const o of P) if (o !== e) pay(v, o, e, 0.5, true);   // al que ya debe mucho no le cobran más
+  if (form === 'market') for (const e of S) {
+    const box = Math.min(Math.ceil(P.length / 2), freeIn(v, store, 'coin')); if (box) { give(v, e, 'coin', box); note(w, e, tick, 'wage', null, coins(box)); continue; }   // de la caja del pueblo, si hay
+    for (const o of P) if (o !== e) pay(v, o, e, 0.5, true);              // si no, entre todos; al que ya debe mucho no le cobran más
+  }
   if (form === 'tribute' && R != null && live(w, R)) for (const e of [...S, ...L.filter(q => foodOf(v, q) < 2 && !S.includes(q))]) {
     if (e === R || extra(w, v, R, L) < 3 || foodOf(v, e) > 6 || (!S.includes(e) && goodwill(w, v, R, e, L) < 0.35)) continue; const k = FOOD.find(f => mine(v, R, f) > 2); if (!k) break;
     pass(v, R, e, k, 2); bond(w, e, R, 0.04, false); note(w, e, tick, 'got', R, `2 de ${nm(k)}`);
   }
 }
-export function econSystem(w, root, tick) {
+// Una vez por día, el que debe y tiene monedas salda, empezando por aquel a quien más le deben.
+function settleDebts(w, v, L) {
+  if (!usesCoins(capOf(v))) return; for (const e of L) { let d = Math.min(Math.floor(-acct(v, e).c), cash(v, e));
+    while (d > 0) { const o = L.reduce((a, b) => (b !== e && acct(v, b).c > (a == null ? 0.9 : acct(v, a).c) ? b : a), null); if (o == null) break; const q = Math.min(d, Math.floor(acct(v, o).c)); pass(v, e, o, 'coin', q); owe(v, o, e, q); d -= q; } }
+}
+export function econSystem(w, root, tick, grid = null) {
   if (!root) return; ROOT = root; if (tick % 100 !== 50) return; const day = Math.floor(tick / TPD);
   if (!root.econ0) { root.econ0 = 1; for (const v of allVillages(root)) if (isCapital(v) && !v.econ && v.polity && v.polity.at < tick - TPD / 2) v.econ = { k: 'share', at: tick, by: 'old' }; }   // partidas de antes: hasta ahora era todo de todos
   for (const v of allVillages(root)) {
     const store = v.storage != null ? w.get(v.storage, 'Inventory') : null; if (!store || !v.center) continue;
-    if (owned(v)) { v.own ??= {}; const L = folkIn(w, v); heirs(w, v, L, tick); settleTown(w, v, store, tick); if (hourOf(tick) >= 8 && v.wageDay !== day) { v.wageDay = day; wages(w, v, L, store, tick); } }
-    const h = hourOf(tick); if (isCapital(v) && h >= 19.5 && h < 22 && v.econDay !== day) { v.econDay = day; daily(w, v, tick); }
+    if (owned(v)) { v.own ??= {}; const L = folkIn(w, v); heirs(w, v, L, tick); settleTown(w, v, store, tick); if (hourOf(tick) >= 8 && v.wageDay !== day) { v.wageDay = day; wages(w, v, L, store, tick); settleDebts(w, v, L); } }
+    const h = hourOf(tick); if (isCapital(v) && h >= 19.5 && h < 22 && v.econDay !== day) { v.econDay = day; daily(w, grid, v, tick); }
   }
 }
 
@@ -298,19 +314,20 @@ export function econRows(w, v) {
   if (owned(v)) {
     const T = v.trades, a = (T?.n ?? 0) + (T?.was?.n ?? 0), g = (T?.gifts ?? 0) + (T?.was?.gifts ?? 0), r = (T?.thefts ?? 0) + (T?.was?.thefts ?? 0), W = [...G].sort((x, y) => wealth(v, y) - wealth(v, x));
     rows.push(['sack', [a && `${a} ${a === 1 ? 'cambio' : 'cambios'}`, g && `${g} ${g === 1 ? 'ayuda' : 'ayudas'}`, r && `${r} ${r === 1 ? 'robo' : 'robos'} por hambre`].filter(Boolean).join(', ') || 'nada todavía', 'Entre hoy y ayer:']);
+    const C = cap.coin, store = w.get(v.storage, 'Inventory'), all = countOf(store, 'coin'); if (C) rows.push(['coin', `de ${metalOf(cap).name}, con ${C.mark}. Las propuso ${C.by}${C.made ? '' : `. Todavía no hicieron ninguna: falta ${metalOf(cap).name}`}`, 'Sus monedas:']); if (all) rows.push(['chest', `${coins(all)}${freeIn(v, store, 'coin') ? `; ${freeIn(v, store, 'coin')} en la caja del pueblo` : ', todas con dueño'}`, 'Cuántas hay:']);
     if (W.length > 1 && wealth(v, W[0]) > 0) rows.push(['chest', nameOf(w, W[0]), 'Quien más tiene:']); const poor = G.filter(e => foodOf(v, e) < 1).length; if (poor) rows.push(['bread', `${poor} de ${G.length}`, 'Sin comida propia:']);
   }
   return { sum: P ? FORMS[P.k].name : 'Todavía no lo decidieron', rows, want: Object.entries(votes).sort((a, b) => b[1] - a[1]).map(([k, n]) => [FORMS[k].icon, `${n} de ${G.length}`, `${FORMS[k].want[0].toUpperCase()}${FORMS[k].want.slice(1)}:`]), past: (cap.econs ?? []).slice(0, -1).slice(-4).reverse().map(q => ['book', FORMS[q.k].name, `Día ${q.day}:`]) };
 }
 const lastText = (q, f) => ({ got: `${q.name} le dio ${q.what} sin pedirle nada`, gave: `le dio a ${q.name} ${q.what}`, swap: `cambió con ${q.name} ${q.what}`, buy: `le compró a ${q.name} ${q.what}`, sell: `le vendió a ${q.name} ${q.what}`, no: `pidió comida y ${q.name} le dijo que no`, stole: `se llevó ${q.what} de ${q.name} a escondidas, por hambre`,
-  robbed: `${q.name} le sacó ${q.what}`, tax: `le dio su parte a ${q.name}`, hid: `${q.name} descubrió que no le daba su parte`, work: `puso ${q.what} para una obra del pueblo`, heir: 'recibió lo de un pariente que ya no está' }[q.k]);
+  robbed: `${q.name} le sacó ${q.what}`, tax: `le dio su parte a ${q.name}`, hid: `${q.name} descubrió que no le daba su parte`, work: `puso ${q.what} para una obra del pueblo`, wage: `cobró ${q.what} por su trabajo para todos`, heir: 'recibió lo de un pariente que ya no está' }[q.k]);
 // Para la ficha de cada uno: qué tiene, cuánto le deben o debe, qué fue lo último y qué piensa.
 export function ownRows(w, e, tick) {
   const v = townOf(w, e); if (!v || !capOf(v)?.econ) return null; const rows = [], q = w.get(e, 'Brain').hum?.eco?.last, f = F(w, e); let sum = 'Todo es de todos';
   if (owned(v)) {
-    const A = v.own?.[e] ?? { g: {}, c: 0 }, L = Object.entries(A.g).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]), food = foodOf(v, e); sum = L.length ? L.slice(0, 2).map(([k, n]) => `${n} de ${nm(k)}`).join(', ') : 'No tiene nada guardado';
+    const A = v.own?.[e] ?? { g: {}, c: 0 }, L = Object.entries(A.g).filter(([k, n]) => n > 0 && k !== 'coin').sort((a, b) => b[1] - a[1]), food = foodOf(v, e); sum = L.length ? L.slice(0, 2).map(([k, n]) => `${n} de ${nm(k)}`).join(', ') : 'No tiene nada guardado';
     rows.push(['sack', L.length ? L.slice(0, 8).map(([k, n]) => `${n} de ${nm(k)}`).join(', ') : 'nada', 'Suyo en el almacén:']);
-    if (formOf(v) === 'market') rows.push(['chest', A.c > 0 ? `tiene ${coins(A.c)}` : A.c < 0 ? `debe ${coins(A.c)}` : 'no tiene ni debe nada', 'Su cuenta:']); if (!food && grown(w, e)) rows.push(['bread', 'come de lo de su casa, de lo que es de todos o pide', 'Sin comida propia:']);
+    if (cash(v, e)) rows.push(['coin', coins(cash(v, e)), 'En la bolsa:']); if (formOf(v) === 'market') rows.push(['chest', A.c > 0 ? `le deben ${coins(A.c)}` : A.c < 0 ? `debe ${coins(A.c)}` : 'no debe ni le deben nada', 'Su cuenta:']); if (!food && grown(w, e)) rows.push(['bread', 'come de lo de su casa, de lo que es de todos o pide', 'Sin comida propia:']);
     if (q && tick - q.at < 2 * TPD) { const s = lastText(q, f); if (s) rows.push(['book', s, 'Lo último:']); }
   }
   if (grown(w, e)) { const I = ideaOf(w, e, v); rows.push([FORMS[I.k].icon, `${I.gap < 0.06 ? 'no lo tiene muy claro, pero prefiere' : 'prefiere'} ${FORMS[I.k].want}${I.k === formOf(v) ? ', y en su pueblo es así' : ''}`, 'Qué piensa:']); }

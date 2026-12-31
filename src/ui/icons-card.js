@@ -1,8 +1,8 @@
 // Los íconos de adentro de la ficha: secciones, renglones, recuerdos y cosas guardadas. 16x16 puntos (v744), la misma familia que las marcas
 // del mapa (render/mind-icons.js) y los estados (render/status-icons.js); los colores y las formas que se repiten, en render/icon-kit.js.
 // Uno nuevo: su función en ART. Si acá no está, se busca entre los de las marcas. En DYE, qué escala se cambia al teñirlo.
-import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=837';
-import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=837';
+import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=838';
+import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=838';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const CLAY = ramp('#b86848'), BREW = ramp('#f4f2ea'), FLUFF = ramp('#dfe3e6'), SACK = ramp('#b98c58'), ORE = ramp('#8d99a8'), CRUST = ramp('#d0904a');
@@ -49,6 +49,8 @@ const ART = {
   rock: (x, y) => { const u = x - 8, top = u < -1 ? 4 - (u + 1) * 1.05 : 3.4 + max(0, u - 1.4) * 1.1; if (y < top || y > 13.4 || abs(u) > 7) return null; if (y - top < 1.6 && u < 2.4) return [ORE, 4.8]; return [ORE, u + (y - 8) * 0.4 > 2 ? 1.4 : u < -1.6 - (y - 8) * 0.3 ? 3.7 : 2.8]; },
   pot: (x, y) => { const u = x - 8; if (y > 1.6 && y < 3.4 && abs(u) < 3.8) return [CLAY, y < 2.5 ? 4.6 : 1.4]; const w = y < 5 ? 2.5 : 5.6 * sqrt(max(0, 1 - ((y - 9.2) / 5.8) ** 2)); if (y < 3.3 || y > 14.4 || abs(u) > w) return null; return abs(y - 8.4) < 0.55 ? [STRAW, 4 - u * 0.2] : [CLAY, 3.1 - u * 0.32]; },
   brick: (x, y) => { if (!box(x, y, 1.4, 3, 14.6, 13)) return null; const r = floor((y - 3) / 3.4), m = (y - 3) % 3.4, k = (x - 1.4 + (r % 2) * 3.3) % 6.6; return m > 2.4 || k > 5.6 ? [STRAW, 1.4] : [CLAY, m < 1 ? 4.2 : 2.8]; },
+  coin: (x, y) => {                                                       // dos monedas de oro, una encima de la otra
+    const a = hypot(x - 10, y - 10.4), b = hypot(x - 6, y - 5.8); if (b < 4.4) return [GOLD, b > 3.4 ? (x + y < 11.8 ? 5 : 2.2) : abs(x - 6) + abs(y - 5.8) < 1.8 ? 1.8 : 4.2]; if (b < 5.2 && a < 4.6) return null; return a < 4.6 ? [GOLD, a > 3.5 ? (x + y < 20.4 ? 4.6 : 1.6) : abs(x - 10) + abs(y - 10.4) < 1.8 ? 1.4 : 3.4] : null; },
   sack: (x, y) => { const u = x - 8; if (y > 4.4 && y < 5.8 && abs(u) < 2.4) return [STRAW, 4]; if (y > 1.4 && y <= 4.4) return abs(u) < 2 + (4.4 - y) * 0.6 - (abs(u) > 1 && y < 2.4 ? 1.4 : 0) ? [SACK, 3.8 - u * 0.5] : null; const w = 6 * sqrt(max(0, 1 - ((y - 10.6) / 5) ** 2)); return y > 5.6 && y < 14.6 && abs(u) < w ? [SACK, 3.2 - u * 0.3 - (abs(u - 1.6 - (y - 6) * 0.2) < 0.5 && y < 10 ? 1 : 0)] : null; },
   tuft: (x, y) => { let t = null; for (const [a, b, r] of [[4.6, 9.8, 3.2], [8, 5.8, 3.7], [11.6, 9.4, 3.2], [8, 11, 3.4]]) { const q = ell(x, y, a, b, r); if (q != null && (t == null || a > 5)) t = q; } return t == null ? null : [FLUFF, t + 0.4]; },
   gene: (x, y) => {                                                       // lo heredado
