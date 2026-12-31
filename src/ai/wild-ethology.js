@@ -14,28 +14,29 @@
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
 import { swallowThought, swallowLife } from './swallow-mind.js';
+import { monkeyThought } from './monkey-mind.js';
 import { batThought, batLife } from './bat-mind.js';
 import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-mind.js';
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=796';
+import { forceOf } from '../world/mettle.js?v=797';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=796';
-import { YEAR } from '../core/calendar.js?v=796';
+import { coralThought } from '../world/corals.js?v=797';
+import { YEAR } from '../core/calendar.js?v=797';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=796';
-import { octopusThought } from '../world/octopus.js?v=796';
-import { camazotzThought } from '../world/camazotz.js?v=796';
-import { krakenThought } from '../world/kraken.js?v=796';
+import { axolotlThought } from '../world/axolotls.js?v=797';
+import { octopusThought } from '../world/octopus.js?v=797';
+import { camazotzThought } from '../world/camazotz.js?v=797';
+import { krakenThought } from '../world/kraken.js?v=797';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=796';
+import { freezing } from '../world/cold-blood.js?v=797';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -281,6 +282,7 @@ export function wildThought(c, tick) {
       if (c.sing && tick - (c.waited ?? -1e9) < 60) return 'Espero que se calle el de al lado: si cantamos juntos no se nos entiende.';
       return tick - (c.toSong ?? -1e9) < 200 ? 'Escucho a los que cantan y voy hacia el que mejor lo hace.' : '';
     case 'bat': return batThought(c, tick);
+    case 'monkey': return monkeyThought(c, tick);
     case 'jaguar':
       if (c.s === 'rake') return 'Dejo mis garras marcadas en este árbol: el que pase va a saber que acá vivo yo.';
       if (tick - (c.readT ?? -1e9) < 250) return c.readSex === c.sex ? 'Estas marcas son de otro: mejor corro mi zona para otro lado.' : 'Estas marcas son de un jaguar que me interesa: anda por acá.';
