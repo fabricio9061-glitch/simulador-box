@@ -17,12 +17,19 @@ export function clear(grid, x0, y0, x1, y1) {
 // Nada hasta (tx, ty), rodeando la tierra si hace falta, sin salirse nunca del agua. true: llegó; 'lost': no hay por dónde.
 export function swimTo(grid, o, tx, ty, v, turn = 0.09) {
   const wet = (x, y) => seaAt(grid, x, y), key = Math.round(tx * 4) + Math.round(ty * 4) * 10000;
-  if (o.wayTo !== key) { o.wayTo = key; o.way = clear(grid, o.x, o.y, tx, ty) ? null : seaPath(grid, o.x, o.y, tx, ty) ?? 'no'; }
+  if (o.wayTo !== key) { o.wayTo = key; o.rub = 0; o.way = clear(grid, o.x, o.y, tx, ty) ? null : seaPath(grid, o.x, o.y, tx, ty) ?? 'no'; }
   if (o.way === 'no') { o.wayTo = null; o.way = null; return 'lost'; }
   while (o.way?.length > 1 && clear(grid, o.x, o.y, o.way[1][0], o.way[1][1])) o.way.shift();
-  const p = o.way?.length ? o.way[0] : [tx, ty], x = o.x, y = o.y, r = glideTo(o, p[0], p[1], v, turn, wet);
+  const p = o.way?.length ? o.way[0] : [tx, ty], x = o.x, y = o.y;
+  // Doblando en curva roza la orilla y vuelve al medio de su casilla: si le pasa dos veces, sale derecho; si ni así, por ahí no hay paso.
+  if (o.rub > 40) { o.wayTo = null; o.way = null; o.rub = 0; return 'lost'; }
+  if (o.rub > 1) {
+    const dx = p[0] - x, dy = p[1] - y, d = Math.hypot(dx, dy) || 1, k = Math.min(1, v / d), nx = x + dx * k, ny = y + dy * k;
+    if (wet(nx, ny)) { o.x = nx; o.y = ny; o.hx = dx / d; o.hy = dy / d; if (Math.abs(dx) > 0.05) o.face = dx > 0 ? 1 : -1; o.sv = v; if (d > v) return false; o.rub = 0; if (o.way?.length > 1) { o.way.shift(); return false; } if (o.way?.length) { o.way = null; return false; } return true; }
+  }
+  const r = glideTo(o, p[0], p[1], v, turn, wet);
   if (!wet(o.x, o.y)) {                                                  // rozó la orilla: se despega hacia el medio de su casilla
-    const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5, d = Math.hypot(cx - x, cy - y) || 1, k = Math.min(1, v / d); o.x = x + (cx - x) * k; o.y = y + (cy - y) * k; o.sv = 0; if (d < 0.1) o.wayTo = null; return false;
+    if (o.sv > 0) o.rub = (o.rub ?? 0) + 1; const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5, d = Math.hypot(cx - x, cy - y) || 1, k = Math.min(1, v / d); o.x = x + (cx - x) * k; o.y = y + (cy - y) * k; o.sv = 0; if (d < 0.1 && !(o.rub > 1)) { const n = o.rub; o.way = clear(grid, o.x, o.y, tx, ty) ? null : seaPath(grid, o.x, o.y, tx, ty) ?? 'no'; o.rub = n; } return false;
   }
   if (!r) return false;
   if (o.way?.length > 1) { o.way.shift(); return false; }

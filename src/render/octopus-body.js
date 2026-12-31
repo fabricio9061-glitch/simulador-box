@@ -5,27 +5,27 @@
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { sinking } from './tiny-art.js?v=785';
+import { sinking } from './tiny-art.js?v=786';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=785';
-import { tones } from './pixel-light.js?v=785';
-import { critterRig, putRig, sear } from './critter-rig.js?v=785';
-import { glide, wet } from './from-above.js?v=785';
-import { markOf } from './marks.js?v=785';
-import { biteOfC, smallBite } from './zombie-acts.js?v=785';
-import { pestOf } from './blight.js?v=785';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=786';
+import { tones } from './pixel-light.js?v=786';
+import { critterRig, putRig, sear } from './critter-rig.js?v=786';
+import { glide, wet } from './from-above.js?v=786';
+import { markOf } from './marks.js?v=786';
+import { biteOfC, smallBite } from './zombie-acts.js?v=786';
+import { pestOf } from './blight.js?v=786';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
-import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=785';
-import { TILE } from './terrain-render.js?v=785';
-import { owns } from './pointed.js?v=785';
+import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=786';
+import { TILE } from './terrain-render.js?v=786';
+import { owns } from './pointed.js?v=786';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 12) * 12, 0, 255).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#b4694c'), dark: rgb('#8c3230'), pale: rgb('#e4d2c4'), sand: rgb('#c0aa80'), weed: rgb('#66733f'), rock: rgb('#8e8a76'), tired: rgb('#b9a296') };
 const FURY = new Set(['stalk', 'pull', 'spar', 'court', 'leap']);
 const DREAM = ['calm', 'pale', 'sand', 'dark'];
 const floorOf = (grid, c) => (grid && weedAt(grid, c.x, c.y) ? 'weed' : grid && bedAt(grid, c.x, c.y) > 2 ? 'rock' : 'sand');
-const asleep = c => c.s === 'den' && (c.want === 'Sleep' || c.want === 'Rest') && !c.spent;
+const asleep = c => (c.s === 'den' && c.want === 'Rest' || (c.s === 'den' || c.s === 'still') && c.want === 'Sleep') && !c.spent;
 function mood(c, t, floor) {
   if (c.s === 'flee') return 'pale';
   if (c.spent) return 'tired';
