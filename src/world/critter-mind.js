@@ -20,6 +20,7 @@ import { bornWith, brave, ofMi } from './mettle.js?v=783';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
+import { closeCall, earlyC } from '../ai/craft-small.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=783';
@@ -74,13 +75,13 @@ const LIE = {
 };
 // wk: está en su lugar de dormir, pero despejado (ai/sleep.js). La que se esconde de noche en su rama no siempre duerme.
 const onSand = c => c.k === 'octopus' && c.s === 'still' && c.want === 'Sleep';   // sin cueva cerca, el pulpo duerme quieto en el fondo, del color de la arena
-export const dozing = c => LIE[c.k] ? c.wk === false && !c.lab?.[3] && LIE[c.k](c) : !c.wk && !c.lab?.[3] && (SLEEP[c.k]?.includes(c.s) || onSand(c) || false);
+export const dozing = c => c.wooing ? false : LIE[c.k] ? c.wk === false && !c.lab?.[3] && LIE[c.k](c) : !c.wk && !c.lab?.[3] && (SLEEP[c.k]?.includes(c.s) || onSand(c) || false);
 // Las que duermen de a ratos, o con medio cerebro mientras nadan o vuelan: les cuenta estar quietas o andar tranquilas (vitals.js, MODES). null: eso mismo.
 const LIGHT = new Set(['shark', 'orca', 'whale']);
 // Dormita sin moverse de donde tiene que estar: echada sobre los huevos, o la cría encima de la madre.
 const DOZE = { duck: 'brood', penguin: 'sit', octopus: 'brood', seaotter: 'belly', monkey: 'ride' };
 const sunkFrog = c => c.k === 'frog' && (c.s === 'under' || c.s === 'hib');   // escondida en el fondo: despierta, pero casi no se entera de lo de arriba
-export const inBed = c => LIGHT.has(c.k) ? null : c.lab?.[3] ? false : LIE[c.k] ? LIE[c.k](c) : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || onSand(c) || DOZE[c.k] === c.s : null;
+export const inBed = c => c.wooing ? false : LIGHT.has(c.k) ? null : c.lab?.[3] ? false : LIE[c.k] ? LIE[c.k](c) : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || onSand(c) || DOZE[c.k] === c.s : null;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
 const EAT = { camazotz: ['drink'], dragon: [], kraken: ['feed'], axolotl: ['eat'], octopus: ['eat'], seaotter: ['crack'], urchin: ['graze'], coral: ['feed'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], lizard: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat', 'dip'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };
@@ -248,7 +249,7 @@ export function notices(w, c, o, d, night) {
 // y antes todavía donde ya lo asustaron.
 export function fleeScale(c, tick) {
   const m = mindOfC(c);
-  return (1 - 0.6 * dareOfC(c)) * (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick));   // y el que ya se salvó de uno, más
+  return (1 - 0.6 * dareOfC(c)) * (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick)) * earlyC(c);   // y el que ya se salvó de uno, más
 }
 // Se asustó (o lo atacaron) por algo en (x, y): lo recuerda.
 export function scared(c, x, y, tick, k, w = 0.6) {
@@ -261,7 +262,7 @@ export function scared(c, x, y, tick, k, w = 0.6) {
 export function attacked(c, x, y, tick, k) {
   scared(c, x, y, tick, k, 0.8);
   learnFear(c, k, 0.3, tick); if (c.calm?.[k]) delete c.calm[k];         // creía que no hacía nada (world/harmless.js)
-  if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); }   // salió vivo: más desconfiado
+  if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); closeCall(c, k, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).
 export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }

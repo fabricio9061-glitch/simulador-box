@@ -5,6 +5,7 @@
 //   querer que lo toque alguien a quien no soporta. Lo alza, camina despacio hasta su casa, entra y lo deja en la cama. Sin casa: la de sanación, o al lado del fuego.
 // · Borne: el que va en brazos. HurtBed: en la cama, hasta reponerse.
 // Con un peligro encima, el que lo lleva elige: apurar el paso con el otro a cuestas, o soltarlo.
+import { savedBy } from '../../world/life.js?v=783';
 import { saved } from '../../world/renown.js?v=783';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
@@ -93,7 +94,7 @@ function bedOf(ctx, who) {
 }
 const isBed = (w, h, who) => h === homeOf(w, who) || w.get(h, 'Structure')?.kind === 'healer';
 export function thanks(ctx, who, e, why) {
-  const { w, tick } = ctx; (humOf(w.get(who, 'Brain')).thanks ??= {})[e] = tick; bond(w, who, e, 0.3); feel(w, e, 'orgullo', why, tick, 500);
+  const { w, tick } = ctx; (humOf(w.get(who, 'Brain')).thanks ??= {})[e] = tick; savedBy(w, who, e, tick, null); bond(w, who, e, 0.3); feel(w, e, 'orgullo', why, tick, 500);
 }
 
 export const CARRY_JOBS = {

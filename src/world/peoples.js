@@ -3,6 +3,7 @@
 // · Los elfos se fijan en cómo tratan al bosque. · Los aliens tienen curiosidad por todos, y desconfían de quien vive peleando.
 // · Entre la gente depende del carácter de quien manda. (Todo esto lo decidimos nosotros.)
 // Que un regalo abra la puerta y que comerciar seguido haga confiar pasa de verdad: el kula de las islas Trobriand (en.wikipedia.org/wiki/Kula_ring).
+import { sayLife, viewOf } from './life.js?v=783';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
@@ -33,6 +34,7 @@ const takenBy = r => Object.values(r?.taken ?? {}).reduce((a, b) => a + b, 0);
 export function regard(w, grid, a, b, tick) {
   const r = a.relations?.[id(b)] ?? {}, B = name(b), A = name(a), why = [], add = (icon, k, text) => { if (Math.abs(k) >= 0.03) why.push([icon, text, k]); };
   const trades = r.trades ?? 0, took = takenBy(r), R = rulerOf(w, a), m = R != null ? mindOf(w, R) : null, fresh = at => at != null && tick - at < 10 * TPD;
+  if (R != null) { const V = viewOf(w, R, b.race ?? null, id(b), tick); if (V.m) add(V.k < 0 ? 'tense' : 'heart', clamp(V.k * 0.5, -0.4, 0.35), `${nameOf(w, R)}, que decide en ${A}, no se olvida: ${sayLife(V.m)}`); }   // lo que vivió el que decide
   switch (a.race) {
     case 'orc': {
       const q = mightOf(w, b) / Math.max(1, mightOf(w, a)); r.ratio = q;

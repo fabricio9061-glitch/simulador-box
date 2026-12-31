@@ -5,6 +5,7 @@
 //   saberes porque quedan pocos de quien aprender (Henrich, 2004, sobre Tasmania: henrich.fas.harvard.edu/resource/pdf-69).
 // · A quién siguen lo decide cada adulto: la gente se arrima al que más sabe y mejor hace las cosas (el prestigio, en el mismo trabajo), y también al que quiere.
 //   Quien guía elige la obra que sigue. (v.leader es de los pueblos de la gente; acá es v.head.)
+import { wary } from './life.js?v=783';
 import { esteem } from './renown.js?v=783';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
@@ -165,7 +166,7 @@ function choose(w, v, tick, adults, merit) {
   const M = new Map(adults.map(e => [e, merit(e) + loreMerit(w, e)])), top = Math.max(0.5, ...M.values()), votes = new Map(), was = headOf(w, v);
   for (const e of adults) {
     let best = e, bs = -9;
-    for (const o of adults) { const m = mindOf(w, e), s = M.get(o) / top * 0.8 + opinion(w, e, o) * 0.55 + 0.3 * esteem(w, e, o) + (o === was ? 0.18 : 0) + (o === e ? m.bold * 0.3 - 0.12 : 0); if (s > bs) { bs = s; best = o; } }
+    for (const o of adults) { const m = mindOf(w, e), s = M.get(o) / top * 0.8 + opinion(w, e, o) * 0.55 + 0.3 * esteem(w, e, o) - 0.6 * wary(w, e, o, tick).k + (o === was ? 0.18 : 0) + (o === e ? m.bold * 0.3 - 0.12 : 0); if (s > bs) { bs = s; best = o; } }
     w.get(e, 'Brain').follows = best; votes.set(best, (votes.get(best) ?? 0) + 1);
   }
   const win = [...votes].sort((a, b) => b[1] - a[1] || M.get(b[0]) - M.get(a[0]))[0]; return { e: win[0], n: win[1], of: adults.length };

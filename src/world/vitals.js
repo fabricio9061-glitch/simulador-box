@@ -49,7 +49,7 @@ const MODES = {
   fly: o => [false, o.s === 'rest'],                    // come de verdad en flies.js (carroña y néctar)
   eagle: o => [false, o.s === 'nest'],
   vulture: o => [false, o.s === 'nest' || o.s === 'wait'],
-  heron: o => [false, o.s === 'roost' || o.s === 'nest' || (o.s === 'wade' && (o.vf ?? 0) > 0.7)],
+  heron: o => [false, o.s === 'roost' || o.s === 'nest' || (o.s === 'wade' && o.want !== 'Hunt')],
   swallow: o => [false, o.s === 'roost'],
   shark: o => [false, o.s === 'swim'],
   orca: o => [false, o.s === 'rest' || o.s === 'swim' || o.s === 'spy'],

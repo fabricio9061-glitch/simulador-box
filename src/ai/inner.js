@@ -9,6 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { wayThought } from './craft.js';
 import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
 import { tinyThought } from '../world/tiny-birth.js';
@@ -499,6 +500,9 @@ export function thoughtE(w, e, tick) {
   if (al?.saw && cur === 'Alert' && SAW_STILL[al.saw]) return SAW_STILL[al.saw](al.k, fem);
   const aw = b.aware && tick < b.aware.until && w.has(b.aware.e, 'Position') ? b.aware : null, ak = aw ? aName(aw.k) : '', lo = ak.startsWith('una ') ? 'la' : 'lo';
   if (aw && cur === 'Alert' && b.job?.tall) return `Me paro en dos patas, bien a la vista, de frente a${ak.startsWith('una ') ? ' ' + ak : ak.replace(/^un /, 'l ')}: que sepa que lo vi. Al que lo descubren no le conviene correrme.`;
+  if (cur === 'Flee' && b.job.bush) return b.job.bush === 'in' ? 'Quieto... si no me muevo, no me ve.' : '¡A las matas! Ahí no me encuentra.';
+  if (cur === 'Flee' && b.job.used === 'dodge') return '¡Para un lado! ¡Y para el otro! Así pasa de largo.';
+  const wy = cur !== 'Hunt' && cur !== 'Flee' ? wayThought(b, tick) : cur === 'Hunt' && b.job.roundTo && b.job.round !== 'done' ? 'Por atrás no me ve. Doy la vuelta, despacio.' : ''; if (wy) return wy;   // cambió de maña (ai/craft.js)
   if (b.gaveUp && tick - b.gaveUp.at < 300 && cur !== 'Hunt') {        // el cazador que desistió porque lo vieron
     const gk = aName(b.gaveUp.k), gl = gk.startsWith('una ') ? 'la' : 'lo';
     return `${up(gk)} me vio venir${b.gaveUp.tall ? ' y se paró en dos patas a mirarme' : ' y se me quedó mirando'}: así no ${gl} agarro. Busco otra presa.`;
