@@ -96,6 +96,6 @@ export function takeNest(grid, w, rng, { k, i, j }) {
   return { ok: true, say: kept(kids, eggs, k === 'vulture' ? 'otra repisa de la roca' : 'otro árbol') };
 }
 export function whyNoNest(grid, i, mud) {
-  if (mud) return 'El barro se pega a algo firme: tocá el costado de una casa, un árbol grande o un peñasco de la sierra, lejos de otro nido';
+  if (mud) return 'El barro se pega a algo firme: tocá el costado de una casa, un árbol grande o un peñasco de la sierra, lejos de otro nido y de un volcán';
   return !grid.tree[i] ? 'El nido de ramas va arriba de un árbol: tocá uno' : taken(grid, i) ? 'En ese árbol ya vive alguien: tocá otro' : 'Ese árbol no sirve: hace falta uno con ramas fuertes y sin otro adelante que lo tape';
 }
