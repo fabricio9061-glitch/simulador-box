@@ -6,8 +6,8 @@ import { take } from '../../entities/inventory.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
-import { calmFor, shelterWhy } from '../../world/shelter.js?v=808';
-import { mended, theRuin, toMend } from '../../world/ruins.js?v=808';
+import { calmFor, shelterWhy } from '../../world/shelter.js?v=809';
+import { mended, theRuin, toMend } from '../../world/ruins.js?v=809';
 
 const arrived = (w, e) => !w.get(e, 'Mover').path.length;
 const goBy = (ctx, e, to, maxNodes = 6000) => {

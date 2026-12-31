@@ -16,7 +16,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { PD, YEAR, PHASE_DAYS } from '../core/calendar.js?v=808';
+import { YEAR } from '../core/calendar.js?v=809';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -24,16 +24,17 @@ import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
 import { decide } from '../ai/critter-brain.js';
+import { lakeRipe, seaRipe, mateFor, inSeason } from '../ai/fish-mind.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=808';
+import { reefBite, reefHides } from './corals.js?v=809';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
 import { steer, coast } from './steer.js';
 import { afloat, inWater, SOAKS } from './fly-water.js';
 import { squirm } from './mosquitoes.js';
-import { axoHidden, axoSlips } from './axolotls.js?v=808';
+import { axoHidden, axoSlips } from './axolotls.js?v=809';
 import { tadStep, tadInfo } from './tadpoles.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
@@ -63,7 +64,6 @@ const KRILL = new Set([2, 3, 7, 8]);                                 // los que 
 const FOOD_TILE = 0.036;                                                 // comida del fondo que da cada casilla por día
 const FOOD_CAP = 0.4;
 export const BITE = 0.05;
-const BATCH = 4 * DAY;                                                   // lo que tarda una carpa en tener lista otra tanda de huevos
 export const LEAP = { n: 14, v: 0.065, z: 0.6 };                         // el salto: ticks, casillas por tick y altura (el dibujo sigue la misma curva: render/fish-leap.js)
 
 export const isPond = c => c.k === 'pfish' || c.k === 'tadpole';
@@ -273,7 +273,7 @@ export function pondStep(grid, rng, c, tick, env) {
 
 // ---- una vez por día: comida del fondo, crecer, desovar, nacer y sequía ----
 export function pondDay(grid, rng, list, tick, env, cs) {
-  const phase = env.phase, sd = env.sd, food = (cs.food ??= {}), roe = (cs.roe ??= {});
+  const food = (cs.food ??= {}), roe = (cs.roe ??= {});
   algaeDay(cs);                                                  // el mar recupera sus algas
   let news = null;
   if (cs.metaToday) { news = `${cs.metaToday === 1 ? 'Un renacuajo salió del agua convertido en ranita' : `${cs.metaToday} renacuajos salieron del agua convertidos en ranitas`}${cs.metaLake ? ` (${cs.metaLake})` : ''}`; cs.metaToday = 0; }
@@ -296,23 +296,15 @@ export function pondDay(grid, rng, list, tick, env, cs) {
     settleLake(grid, rng, list, cs, L, here);
     const mine = here.filter(c => c.k === 'pfish');
     roomOf(grid, L, mine, cs);
-    // Desove: al empezar el año, y las carpas otra vez cada tanto hasta la mitad si hay lugar. Entre todas no ponen más huevos de los que
-    // entran en el lago (roomOf): los que ya nadan, los alevines y los huevos que están por nacer cuentan. Los que hacen nido, aparte (nestDay).
-    const first = phase === 0 && sd >= PD[1] && sd <= PD[2] && !cs.bred['p' + L.id], again = !first && (phase === 1 || (phase === 0 && sd > PD[2]));
-    if (first || again) {
-      const adults = mine.filter(c => !c.young && (c.sz ?? 1) >= 0.8 && !NEST[c.sp]);
-      let laid = 0;
-      for (const m of adults) {
-        if (again && (m.sp || tick - (m.laid ?? -1e9) < BATCH)) continue;
-        if (m.sex !== 'F' || (m.vf ?? 0.6) < 0.35 || breedBlockC(m)) continue;
-        const dad = adults.find(o => o.sex === 'M' && o.sp === m.sp);
-        if (!dad) continue;
-        const at = spot(grid, L, rng, m.x, m.y, 3, true) ?? anyWet(grid, L, rng, true);
-        if (at && layAt(grid, rng, L, m, dad, at[0], at[1], tick)) laid++;
-      }
-      if (laid) { if (first) cs.bred['p' + L.id] = true; if (first && L.size >= 12) news ??= `Los peces del ${L.name} desovaron: se ven sus huevos en el agua baja de la orilla`; }
+    // Desove: cada hembra, cuando está lista (ai/fish-mind.js). Entre todas no ponen más huevos de los que entran en el lago (roomOf): los que ya nadan,
+    // los alevines y los huevos que están por nacer cuentan. Los que hacen nido, aparte (nestDay).
+    for (const m of mine) {
+      if (NEST[m.sp] || !lakeRipe(m, tick)) continue;
+      const dad = mateFor(m, mine, 14), at = dad && (spot(grid, L, rng, m.x, m.y, 3, true) ?? anyWet(grid, L, rng, true));
+      if (!at || !layAt(grid, rng, L, m, dad, at[0], at[1], tick)) continue;
+      if (!cs.bred['p' + L.id]) { cs.bred['p' + L.id] = true; if (L.size >= 12) news ??= `Empezaron a desovar los peces del ${L.name}: se ven sus huevos en el agua baja de la orilla`; }
     }
-    if (phase <= 2) nestDay(grid, rng, L, mine, tick);
+    nestDay(grid, rng, L, mine, tick);
     // nacen: los alevines de los huevos de peces y los renacuajos de las puestas de ranas (a los dos días)
     const n = hatch(grid, rng, list, cs, L, tick);
     if (n >= 3 && L.size >= 12) news ??= `Nacieron ${n} alevines en el ${L.name}`;
@@ -385,7 +377,7 @@ export function layAt(grid, rng, L, m, dad, x, y, tick) {
 function nestDay(grid, rng, L, fish, tick) {
   const room = ROOM.get(L) ?? {};
   for (const c of fish) {
-    if (!NEST[c.sp] || c.sex !== 'M' || c.gone || nests(c) || (c.sz ?? 1) < 0.8 || (c.vf ?? 0.6) < 0.4 || tick < (c.laid ?? -1e9) + 3 * DAY || breedBlockC(c)) continue;
+    if (!NEST[c.sp] || c.sex !== 'M' || c.gone || nests(c) || (c.sz ?? 1) < 0.8 || (c.vf ?? 0.6) < 0.4 || tick < (c.laid ?? -1e9) + 3 * DAY || !inSeason(c, tick, 0.75) || breedBlockC(c)) continue;
     if ((room[L.sea ? c.sp : 'all'] ?? 0) < 4 || !fish.some(o => o.sp === c.sp && o.sex === 'F' && !o.gone && (o.sz ?? 1) >= 0.8 && (o.eggAt ?? 0) < tick + 2 * DAY)) continue;
     if (fish.filter(o => o.sp === c.sp && nests(o)).length >= (L.sea ? 5 : 2)) continue;
     const p = nestSpot(grid, L, rng, c, fish);
@@ -437,15 +429,15 @@ function seaDay(grid, rng, list, tick, cs, L, here, fresh = false) {
   const coast = seaCoast(grid, L), fish = here.filter(c => c.k === 'pfish'), roe = (cs.roe ??= {});
   if (!coast.length) return null;
   for (const c of fish) grow(c);
-  const born = fresh ? 0 : hatch(grid, rng, list, cs, L, tick), room = roomOf(grid, L, fish, cs), pha = Math.floor(tick / DAY / PHASE_DAYS) % 4;
+  const born = fresh ? 0 : hatch(grid, rng, list, cs, L, tick), room = roomOf(grid, L, fish, cs);
   turnMale(fish);
   // Desovan: las que nadan en cardumen sueltan sus huevos transparentes en el agua, al lado de un macho. La sardina, casi todo el año.
   if (!fresh) for (const m of fish) {
-    if (!SEA_MIX[m.sp] || NEST[m.sp] || m.sex !== 'F' || m.gone || (m.sz ?? 1) < 0.8 || (m.vf ?? 0.6) < 0.4 || (m.eggAt ?? 0) > tick || (pha === 3 && m.sp !== 2) || rng() > 0.45 || breedBlockC(m)) continue;
-    const dad = fish.find(o => o.sp === m.sp && o.sex === 'M' && !o.gone && (o.sz ?? 1) >= 0.8 && Math.hypot(o.x - m.x, o.y - m.y) < 14), at = dad && spot(grid, L, rng, m.x, m.y, 0.8, false);
+    if (!SEA_MIX[m.sp] || NEST[m.sp] || !seaRipe(m, tick)) continue;
+    const dad = mateFor(m, fish, 14), at = dad && spot(grid, L, rng, m.x, m.y, 0.8, false);
     if (at && wetIn(grid, L, at[0] - 0.6, at[1]) && wetIn(grid, L, at[0] + 0.6, at[1]) && wetIn(grid, L, at[0], at[1] - 0.5) && wetIn(grid, L, at[0], at[1] + 0.5)) layAt(grid, rng, L, m, dad, at[0], at[1], tick);
   }
-  if (!fresh && pha < 3) nestDay(grid, rng, L, fish, tick);
+  if (!fresh) nestDay(grid, rng, L, fish, tick);
   // Del mar abierto llega solo lo que falta: si los de acá crían bien, no viene nadie.
   const { far, land } = coldShore(grid), cold = coldFish(grid, L), warm = cold ? coast.filter(i => far[i] > 14) : coast, icy = cold ? coast.filter(i => far[i] <= 9) : [];
   if (grid.lifeless) return null;                                        // al mundo sin vida no llega nadie: solo los que nacen acá

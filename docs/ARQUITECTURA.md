@@ -149,6 +149,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | El tiburón: qué quiere hacer (sus lugares, sus horas, la pareja, el compañero) | `ai/shark-mind.js` (la mente) y `sharkStep` en `world/critters.js` (el cuerpo y lo que siente) |
 | La golondrina: qué quiere hacer (barro, huevos, pareja, dónde caza) | `ai/swallow-mind.js` (la mente) y `world/swallows.js` (el cuerpo) |
 | El águila, el búho y el buitre: qué quieren hacer, con quién, cuándo pone y cuándo se va el joven | `ai/raptor-mind.js` (la mente; en `KIN`, lo propio de cada especie), `world/raptors.js` (pareja, ramas, huevos, hijos) y `eagleStep` y `owlStep` en `world/critters.js` (el vuelo y la caza). Trampa: la vida (`raptorLifeStep`) va antes que `broodStep` y antes del pichón quieto en el nido: si no, los huevos no nacen y los pichones no salen nunca |
+| `src/ai/fish-mind.js` | La mente del pez para criar: cuándo está lista cada hembra y con quién va |
 | `src/ai/tortoise-mind.js` | La mente de la tortuga de tierra: a quién acepta y cuándo pone |
 | `src/ai/frog-mind.js` | La mente de la rana: cuándo está lista, a quién acepta y si el agua le convence |
 | `src/ai/duck-mind.js` | La mente del pato: cuándo busca pareja, a quién elige, cuándo hace el nido y cuándo se va el patito |
