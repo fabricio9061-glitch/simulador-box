@@ -33,7 +33,7 @@ const RARE = (
   'clutch cn combed cool court courtAt courts crack creep crossAt cryAt ct cue cw cx cy cz dad danced dawdle day decoyAt decoys den di dig dir dispA ' +
   'dispDry dispFrom dispFull dispTry dispU dkBad dn dozing dp dragged drill dry dry1 dryAt dt due duelAt duels dug dugX dugY dust eggs end ex ey eyes far ' +
   'fat fearAt feast fed fedKid feedAt ferry fight fightAt flee floor foiled folk forage found frGo fright from fromL frozen fruit fruitName full gd gift ' +
-  'grip groom groomAt ground grub guard gulp gz halt haul hd heard heards hill hills hm homx homy hootAt host huff hunt hurry ice idle inNest ink inked ' +
+  'kith grip groom groomAt ground grub guard gulp gz halt haul hd heard heards hill hills hm homx homy hootAt host huff hunt hurry ice idle inNest ink inked ' +
   'inland jet keep kgDay kgYest kidMeal kids kidsHungry kill kills knock knows ku kx ky labor lag laidAt laidY lair lakeAt last lastNest lavaRun lavaWay ' +
   'lay layWhy lead leadAt leanAt leave left legs lick lie life likes litter load lost lostAt lostWay lp lured lx ly markAt mate2 mateY mated meal mealSz ' +
   'meat0 menace met miss mob mobAt mobN mobX mobY mobbing mobs moho mouth moved mud near nestL nestYear netAt no noAt noDen noFly noGlobo noT noWay ' +

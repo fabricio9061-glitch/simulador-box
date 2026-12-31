@@ -1,15 +1,15 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=768';
+import { feat, forceOf } from '../../world/mettle.js?v=769';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=768';
+import { isSnake } from '../../data/snake-kinds.js?v=769';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=768';
+import { unwelcome, notToSleep } from '../lodgers.js?v=769';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,16 +21,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=768';
-import { apeBed } from '../gorillas.js?v=768';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=768';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=768';
+import { squeeze } from '../snakes.js?v=769';
+import { apeBed } from '../gorillas.js?v=769';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=769';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=769';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=768';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=769';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -63,11 +63,12 @@ import { dryFor } from '../dry-bed.js';
 import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
+import { palPlace, palPull } from '../kith.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=768';
+import { engage, jolt } from '../../world/melee.js?v=769';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -578,13 +579,14 @@ export const JOBS = {
       const cover = (tx, ty) => (small ? shelterAt(grid, tx, ty) * (0.08 + 0.3 * risk) : 0);
       let br = 0;
       const free = !w.has(e, 'Livestock'), snowed = free && frostTile(grid, here) && (NORTHERN.has(sid) || sid === 'moose');   // el que vive en la nieve busca ahí mismo: escarba líquenes, roe ramitas
+      const pal = palPlace(w, e, ctx.tick);                              // si puede, come al lado de su amigo (ai/kith.js)
       const yl = yielders(w, e);                                        // los de más rango que comen al lado: les deja el lugar (ai/herd.js)
       if (yl.length && yieldAt(yl, x, y) > 0.1) job.label = 'Le deja el mejor pasto a quien manda';
       if (grid.grass[here] > 0.3 && yieldAt(yl, x, y) < 0.1 && dangerAt(b, x, y) * fear < 0.4 && !(risk > 0.3 && shelterAt(grid, x, y) < 0.5)) best = [x, y];
       else for (let k = 0; k < (reach > 9 ? 80 : 50); k++) {
         const r = 1 + rng() * reach, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0) + (snowed && frostTile(grid, ty * grid.w + tx) ? 0.4 : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
+        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) + palPull(pal, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0) + (snowed && frostTile(grid, ty * grid.w + tx) ? 0.4 : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
         if (s > bs) { bs = s; best = [tx, ty]; br = r; }
       }
       job.cover = !!best && risk > 0.3 && shelterAt(grid, best[0], best[1]) >= 0.5;
@@ -1483,7 +1485,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   if ((sp.herd || sp.pack) && !hungry && !w.has(e, 'Livestock') && soloWish(w, e) < LONER) {
     const f = followSpot(w, e, ctx.tick, rng);
     if (f) { c = f; job.label = sp.pack ? 'Va detrás del que manda en la manada' : MATRIARCH_LABEL(w, e); }
-    else if (sp.herd) { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; }
+    else if (sp.herd) { const P = palPlace(w, e, ctx.tick); if (P?.now) { c = [P.x, P.y]; job.label = `Pasea al lado de su ${w.get(P.e, 'Sex')?.sex === 'F' ? 'amiga' : 'amigo'}`; } else { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; } }
     else c = null;
   }
   const [bx, by] = c ? [Math.round(c[0]), Math.round(c[1])] : [x, y];

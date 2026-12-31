@@ -4,7 +4,7 @@
 // cazadores. (Al elefante no hace falta soltarlo: de tan pesado rompe la tela y sigue.)
 // Cada uno decide: pesa cuánto lo quiere, su coraje, lo compañero que es y lo lejos que está, contra el miedo si ella anda cerca. La gente corta los hilos con lo que tenga de filo, y
 // si no tiene nada tironea con las manos; el animal, a los dientes o a los manotazos. El que se mete sin cuidado puede quedar pegado también.
-import { saved } from '../../world/renown.js?v=768';
+import { saved } from '../../world/renown.js?v=769';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { SPECIES } from '../../data/species.js';
 import { lifeStage } from '../../entities/spawn.js';
@@ -13,13 +13,14 @@ import { armedOf } from '../../world/armed.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { opinion } from '../../world/social.js';
-import { freeSilk, stick } from '../../world/snares.js?v=768';
-import { freeRoot } from '../../world/roots.js?v=768';
-import { careFor } from '../human-mind.js?v=768';
+import { freeSilk, stick } from '../../world/snares.js?v=769';
+import { freeRoot } from '../../world/roots.js?v=769';
+import { careFor } from '../human-mind.js?v=769';
 import { groupOf, kin } from '../herd.js';
 import { mindOf } from '../mind.js';
+import { owes, stake } from '../kith.js';
 import { tileOf } from '../senses.js';
-import { thanks } from './carry-jobs.js?v=768';
+import { thanks } from './carry-jobs.js?v=769';
 import { goTo } from './ethology-jobs.js';
 
 const PITY = 1200;                                        // en cuántos pasos le termina de pesar (un tercio de día)
@@ -43,6 +44,7 @@ function love(w, e, o) {
     if (!w.has(o, 'Person')) return 0; const c = Math.max(careFor(w, e, o), mum(w, e, o) ? 0.8 + 0.4 * Math.max(0, opinion(w, e, o)) : 0);
     return (w.get(o, 'Home')?.village ?? -1) === (w.get(e, 'Home')?.village ?? -2) ? Math.max(0.05, c) : c > 0.6 ? c : 0;
   }
+  const own = stake(w, e, o)[0]; if (own > 0.3) return Math.max(own, mum(w, e, o) || kin(w, e, o) ? 0.95 : 0);   // su amigo, o el que le hizo un favor (ai/kith.js)
   if (w.get(o, 'Species').id !== w.get(e, 'Species').id) return 0; if (mum(w, e, o) || kin(w, e, o)) return 0.95;
   return groupOf(w, e, EYES).includes(o) ? 0.45 : 0;
 }
@@ -115,6 +117,7 @@ export const UNBIND_JOBS = {
 };
 function done(ctx, e, job) {
   const { w, tick, grid, village: v } = ctx, o = job.who, man = w.has(e, 'Person'); job.done = true; tally(grid, man ? 'sueltaAUno' : `suelta:${w.get(e, 'Species').id}`); const q = at(w, o); floatText(q.x, q.y - 1.3, '¡Libre!', '#dff0c0');
+  if (!w.has(o, 'Person')) owes(w, o, e, 0.7, tick, 'soltó');              // no se lo olvida (ai/kith.js)
   if (!man || !w.has(o, 'Person')) return 'DONE'; const f = fem(w, o); saved(w, e); thanks(ctx, o, e, `soltó a ${first(w, o)}`); feel(w, o, 'alegria', `${first(w, e)} l${f ? 'a' : 'o'} soltó`, tick, 500);
   if (v && !((w.get(o, 'Brain').loosed ?? -1e9) > tick - 200)) { w.get(o, 'Brain').loosed = tick; (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} soltó a ${nameOf(w, o)}, que había quedado atrapad${f ? 'a' : 'o'}` }); if (v.log.length > 30) v.log.shift(); }
   return 'DONE';

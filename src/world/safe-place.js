@@ -5,14 +5,14 @@
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // Si no hay adónde ir, o si salieron y no pudieron llegar, cambian de idea: se quedan y se defienden unos a otros (v.stay; lo pesa standScore, en ai/stand.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=768';
+import { hourOf } from '../core/calendar.js?v=769';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=768';
-import { settleAt } from './radiation.js?v=768';
+import { chooseSite } from './settlers.js?v=769';
+import { settleAt } from './radiation.js?v=769';
 import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';

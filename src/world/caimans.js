@@ -6,8 +6,9 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
-import { axoHidden } from './axolotls.js?v=768';
-import { edge } from './mettle.js?v=768';
+import { spares } from '../ai/kith.js';
+import { axoHidden } from './axolotls.js?v=769';
+import { edge } from './mettle.js?v=769';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -29,10 +30,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=768';
+import { PD, YEAR } from '../core/calendar.js?v=769';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=768';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=769';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -135,7 +136,7 @@ function findPrey(w, grid, o, L, env, tick) {
     if (d > R) continue;
     const drinking = b?.job?.type === 'Drink';
     if (!drinking && d > 2.5) continue;                                  // los que pasan por la orilla, solo si están muy cerca
-    if (hidden(w, e, tick) && !drinking) continue;
+    if (hidden(w, e, tick) && !drinking || spares(o, e, tick, (o.vf ?? 1) < 0.15)) continue;
     if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }
     const dd = d * fearCost(o, id, tick) * (drinking ? 0.6 : 1.2) * (1.3 - huntSkill(o, id, ODDS[id])) / Math.max(0.05, taste(o, id));   // el que toma agua está distraído: es el mejor blanco
     if (dd < bd) { bd = dd; best = { e, id }; }
