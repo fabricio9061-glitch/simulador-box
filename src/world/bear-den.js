@@ -21,7 +21,7 @@ import { tileOf } from '../ai/senses.js';
 import { mindOf, dangerAt } from '../ai/mind.js';
 import { marksNear } from '../ai/territory.js';
 import { count } from '../ai/ethology.js';
-import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=852';
+import { YEAR_DAYS, phaseOf } from '../core/calendar.js?v=858';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
 import { chooseDen, duelOn, squatter, caveThought, caveNoText } from './bear-cave.js';
