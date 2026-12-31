@@ -3,7 +3,7 @@
 // (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
 import { fireSpot } from './camp-fire.js';
 import { penYard } from './pen-yard.js';
-import { civicOf, isCivic } from '../data/race-town.js?v=799';
+import { civicOf, isCivic } from '../data/race-town.js?v=800';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];

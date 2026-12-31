@@ -14,8 +14,8 @@
 //
 // La mesa de cada cadáver, las disputas y los que esperan viven en grid.spoils (no se guardan con la partida).
 import { deepAt } from '../world/bird-haul.js';
-import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=799';
-import { forceOf } from '../world/mettle.js?v=799';
+import { fighter, pickBoth, landed, hugging, HUG, bout } from './fight-moves.js?v=800';
+import { forceOf } from '../world/mettle.js?v=800';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
