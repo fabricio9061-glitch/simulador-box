@@ -9,15 +9,15 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { mindOf, remember, tickNow } from '../ai/mind.js';
-import { voyage, canSwim } from './voyage.js?v=826';
-import { boundTo, canGo, rests } from './heed-small.js?v=826';
+import { voyage, canSwim } from './voyage.js?v=827';
+import { boundTo, canGo, rests } from './heed-small.js?v=827';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { mindOfC, scared } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
 import { villageById, vidOf } from './kingdoms.js';
-import { capitalOf, kinWord, rankLabel } from './realm.js?v=826';
+import { capitalOf, kinWord, rankLabel } from './realm.js?v=827';
 import { asAnyone, asWalker } from './height.js';
 import { arrivals } from './carried.js';
 import { calmOf, FED, madAbout, madOf } from './mad.js';
@@ -90,7 +90,7 @@ function hearing(w, grid) {
 export const faithOf = (w, o) => {
   const b = holder(w, o); if (b.faith != null) return b.faith;
   const m = mindFor(w, o);
-  return clamp(0.42 + (m.curious - 0.5) * 0.4 + (m.social - 0.5) * 0.2 - (m.bold - 0.5) * 0.1 + own(idOf(o), 'fe') * 0.2, 0.05, 0.9);
+  return clamp(0.42 + (m.curious - 0.5) * 0.4 + (m.social - 0.5) * 0.2 - (m.bold - 0.5) * 0.1 + own(idOf(o), 'fe') * 0.2 + (b.hum?.fe ? 0.25 * (b.hum.fe.d.you ?? 0) + 0.15 * (b.hum.fe.view ?? 0) : 0), 0.05, 0.9);
 };
 const trust = (w, o, d) => { holder(w, o).faith = Math.round(clamp(faithOf(w, o) + d, 0.03, 0.95) * 100) / 100; };
 // Le susurra. at: el lugar, para «Andá a un lugar». Lo escucha un momento.
