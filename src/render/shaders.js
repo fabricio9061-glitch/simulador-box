@@ -1,15 +1,16 @@
 // Shaders (WebGL2): el juego se dibuja igual que siempre en su lienzo 2D y la placa de video le pasa por encima
 // la luz del sol, el agua, las sombras de las nubes y la noche con luces. Si no hay WebGL2, el juego queda como estaba.
 // Todo se calcula por «píxel de arte» (16 por casilla de cerca, 6 de lejos), para que las luces sigan siendo pixel art.
-import { lampLit } from '../world/lamps.js?v=845';
-import { torchLights } from './torch.js?v=845';
-import { alienLights } from '../world/alien-folk.js?v=845';
-import { neanderLights } from '../world/neander-folk.js?v=845';
-import { orcLights } from '../world/orc-folk.js?v=845';
-import { elfLights } from '../world/elf-folk.js?v=845';
-import { dwarfLights } from '../world/dwarf-folk.js?v=845';
-import { shipLights } from './mothership.js?v=845';
-import { TILE } from './terrain-render.js?v=845';
+import { lampLit } from '../world/lamps.js?v=846';
+import { torchLights } from './torch.js?v=846';
+import { alienLights } from '../world/alien-folk.js?v=846';
+import { neanderLights } from '../world/neander-folk.js?v=846';
+import { orcLights } from '../world/orc-folk.js?v=846';
+import { elfLights } from '../world/elf-folk.js?v=846';
+import { dwarfLights } from '../world/dwarf-folk.js?v=846';
+import { shipLights } from './mothership.js?v=846';
+import { moonlight } from './weather.js?v=846';
+import { TILE } from './terrain-render.js?v=846';
 import { HD_Z } from './hd.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';
@@ -43,8 +44,8 @@ const MAIN_FS = `#version 300 es
 precision highp float; in vec2 uv; out vec4 o;
 uniform sampler2D src, lit, glow, data, noise;
 uniform vec2 view, cam, mapS;              // pantalla en px CSS, cámara y tamaño del mapa en casillas
-uniform float tile, art, t, dark, gold, mist, rain, near;
-uniform vec3 sun;                          // hacia dónde está el sol (x, y) y cuánto alza
+uniform float tile, art, t, dark, moon, gold, mist, rain, near;
+uniform vec3 sun;                          // hacia dónde está el sol, o de noche la luna (x, y), y cuánto alza
 uniform vec2 drift;                        // cuánto corrió el viento a las nubes
 
 float N(vec2 p){ return texture(noise, p/64.).r; }
@@ -75,14 +76,15 @@ void main(){
   }
   vec3 base = c;
   float day = 1.-dark;
+  float sky1 = dark < .5 ? 1.-dark*2. : (dark*2.-1.)*moon*.55;   // la fuerza del sol o de la luna: a las 20 y a las 6 se cruzan, en cero
 
-  // --- sol: laderas iluminadas y sombra larga de los cerros
+  // --- sol y luna: laderas iluminadas y sombra larga de los cerros
   float shade = 0.;
-  if (!sea && d.r < .5 && day > .02) {
+  if (!sea && d.r < .5 && sky1 > .02) {
     vec2 e = vec2(1.,0.)/mapS;
     vec2 m = a/mapS;
     vec2 g = vec2(texture(data,m+e.xy).g-texture(data,m-e.xy).g, texture(data,m+vec2(0.,1./mapS.y)).g-texture(data,m-vec2(0.,1./mapS.y)).g);
-    c *= 1. + clamp(dot(g,-sun.xy)*-1.6, -.16, .16)*day;
+    c *= 1. + clamp(dot(g,-sun.xy)*-1.6, -.16, .16)*sky1;
     for (float i=1.; i<8.; i++) {
       float r = i*.85, hgt = texture(data, (a+sun.xy*r)/mapS).g;
       shade = max(shade, smoothstep(0., .05, hgt - d.g - r*sun.z)*(1.-i/9.));
@@ -90,7 +92,7 @@ void main(){
   }
   // --- sombras de nubes que cruzan el mapa (de lejos ya están las nubes dibujadas)
   float cl = smoothstep(.53,.63, fbm((a+drift)*.55)) * near;
-  float sh = max(shade*.42, cl*.24)*day;
+  float sh = max(shade*.42, cl*.24)*sky1;
   c = mix(c, c*vec3(.50,.58,.86), sh*1.3);
 
   // --- agua: luz que baila en lo bajito, destellos del sol o la luna y el cielo reflejado
@@ -105,7 +107,7 @@ void main(){
     float swell = N(a*vec2(.45,1.3)+vec2(t*.16,t*.10));
     vec2 dash = floor(a*art/vec2(3.,1.));    // destellos en rayitas acostadas, no puntos sueltos
     float gl = step(mix(.990,.982,near), h2(dash+floor(t*2.2+h2(dash)*3.)*7.))*smoothstep(.54,.74,swell)*(1.-.7*rain);
-    c += wat*gl*mix(sky*.42*(1.-sh), vec3(.34,.38,.46), dark)*mix(.55,1.,near);
+    c += wat*gl*mix(sky*.42*(1.-sh), vec3(.34,.38,.46)*(1.+.5*moon), dark)*mix(.55,1.,near);
     if (rain > .01) {                       // anillos de las gotas
       vec2 cell = floor(a*1.1), f = fract(a*1.1)-.5; float hh = h2(cell), ph = fract(t*.9+hh*5.);
       f -= (vec2(h2(cell+3.),h2(cell+floor(t*.9+hh*5.)))-.5)*.5;
@@ -120,6 +122,8 @@ void main(){
   float wn = max(wat, smoothstep(.15,.6,d.r)*smoothstep(.45,.7,min(c.r,c.b)));   // la espuma también es agua: de noche azulada, no violeta
   float g0 = dot(c, vec3(.3,.59,.11));
   vec3 night = mix(vec3(g0), c, mix(.72,.50,wn))*mix(vec3(.38,.48,.76), vec3(.34,.46,.58), wn)+vec3(.004,.010,.026);
+  vec3 lunar = mix(vec3(g0), c, mix(.80,.62,wn))*mix(vec3(.58,.70,.95), vec3(.50,.65,.79), wn)+vec3(.008,.016,.034);   // con luna: plateada y azul, se distingue todo
+  night = mix(night, lunar, moon);
   c = mix(c, night, dark);
   vec3 L = l.rgb*2.;
   c = min(c + base*L*(.10+.72*dark), max(c, base*1.06+.02)) + L*L*.014*dark;   // la luz devuelve los colores del día, no los quema
@@ -278,12 +282,13 @@ export class Shaders {
       for (const k of [1, 2]) for (const [from, to, dx, dy] of [['a', 'b', k / w4, 0], ['b', 'a', 0, k / h4]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.#fb[to]); this.#bind(0, this.#tex[from], b.u.src); gl.uniform2f(b.u.d, dx, dy); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     }
     // 3) todo junto, a la pantalla
-    const m = this.#p.main, u = m.u, a = Math.PI * Math.max(0, Math.min(1, (hour - 5.5) / 14)), wet = grid.weather === 'rain', grey = wet || grid.weather === 'snow' ? 0.35 : 1;
+    const m = this.#p.main, u = m.u, a = Math.PI * (dark < 0.5 ? Math.max(0, Math.min(1, (hour - 5.5) / 14)) : ((hour + 4) % 24) / 10),   // de noche, la luna: sale a las 20 y se pone a las 6
+       wet = grid.weather === 'rain', grey = wet || grid.weather === 'snow' ? 0.35 : 1;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(m.p); gl.uniform1f(u.flip, -1);
     this.#bind(0, seen, u.src); this.#bind(1, this.#tex.lit, u.lit); this.#bind(2, this.#tex.a, u.glow); this.#bind(3, this.#tex.data, u.data); this.#bind(4, this.#tex.noise, u.noise);
     gl.uniform2f(u.view, vw, vh); gl.uniform2f(u.cam, cam.x, cam.y); gl.uniform2f(u.mapS, map.W, map.H);
     gl.uniform1f(u.tile, tile); gl.uniform1f(u.art, cam.z >= HD_Z * 0.8 ? 16 : TILE); gl.uniform1f(u.t, (now / 1000) % 3600);
-    gl.uniform1f(u.dark, dark); gl.uniform1f(u.gold, Math.min(1, bump(hour, 6.6, 0.9) * 0.8 + bump(hour, 18.7, 1.1)) * grey);
+    gl.uniform1f(u.dark, dark); gl.uniform1f(u.moon, moonlight(grid, dark, now, clock.tick)); gl.uniform1f(u.gold, Math.min(1, bump(hour, 6.6, 0.9) * 0.8 + bump(hour, 18.7, 1.1)) * grey);
     gl.uniform1f(u.mist, bump(hour, 6.2, 1.3)); gl.uniform1f(u.rain, wet ? 1 : 0); gl.uniform1f(u.near, 1 - Math.max(0, Math.min(1, (3.2 - cam.z) / 1.6)));
     gl.uniform3f(u.sun, Math.cos(a), -0.45, 0.012 + 0.05 * Math.sin(a));
     const t = clock.tick / 10 + (clock.alpha ?? 0) / 10; gl.uniform2f(u.drift, (t * 0.10) % 6400, (t * 0.035) % 6400);

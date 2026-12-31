@@ -24,7 +24,7 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 | Monedas de metal que hace cualquiera | v838 |
 | Las monedas las hace quien gobierna, con impuestos | v839 |
 | Tiendas propias, con precios que suben cuando algo falta | v843 |
-| Comercio entre pueblos con lo de cada uno | v845 |
+| Comercio entre pueblos con lo de cada uno | v846 |
 
 **Billetes no.** El dueño lo pensó y lo sacó el 31 dic («Quitaría la idea de los billetes»).
 
