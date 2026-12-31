@@ -43,7 +43,7 @@ const RARE = (
   'st stingT stung suitAt suitors sun swim swimSaid t2 tag toBear toKill toMeal toPad toSong toWave toWet told tone tone0 toneAt tool top tree trek ' +
   'trick trickAt tries tripAt tripTo trips trk troop under until up2 upAt used usedAt usedU ut ux uy visits voice vx vy wantAt wantDp wary was waveAt ' +
   'limb feat con moms easyK easyU dirx dirz hold grudge flameAt flameNext flops roarAt aim mark irked pain goal ' +
-  'waters when spots rate looks follow pellets roam sun owl sting stayE stayTo yields rivE wooing twig twigs calls exE shunE shunAt shooE sitAt ' +
+  'waters when spots rate looks follow pellets sib rich sat roam sun owl sting stayE stayTo yields rivE wooing twig twigs calls exE shunE shunAt shooE sitAt ' +
   'shoreAt viaAt viaX viaY waves way wed wetAt wins with won wooAt wooed wpAt wpT wpx wpy wrap x0 y0 zig z').trim().split(' ');
 for (const f of RARE) Object.defineProperty(Being.prototype, f, { get() { return this._x?.[f]; }, set(v) { if (this._x) this._x[f] = v; else if (v !== undefined) this._x = { [f]: v }; }, configurable: true });
 Object.defineProperty(Being.prototype, 'gen', { get() { return this.fam?.[2]; }, set() {}, configurable: true });   // la generación sale de su familia (critter-mind.js)

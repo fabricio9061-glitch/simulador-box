@@ -8,25 +8,25 @@
 //   sin tocarlas. Cada cosa le cuesta, y si le pegan fuerte se distrae y se le cae todo.
 // · Le quedan las estrellas: cuando extraña mucho vuelve a la antena, hace girar piedras como su cielo y llama. Nadie contesta.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=791';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=792';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=791';
+import { hourOf } from '../core/calendar.js?v=792';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=791';
+import { rise } from '../world/powers.js?v=792';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=791';
+import { topple } from '../world/bombs.js?v=792';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=791';
+import { scare, thud, breakWall, prey, WALLS, wallTo } from './coloso.js?v=792';
 import { canPush } from './elephants.js';
-import { foeHitting } from './struck.js?v=791';
-import { spend } from './mutant-itch.js?v=791';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=791';
+import { foeHitting } from './struck.js?v=792';
+import { spend } from './mutant-itch.js?v=792';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=792';
 import { mindOf } from './mind.js';
 import { tileOf } from './senses.js';
-import { inWater } from './mutant-swim.js?v=791';
-import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=791';
+import { inWater } from './mutant-swim.js?v=792';
+import { FOLK, around, at, dist, face, feeding, harm, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=792';
 
 export const isAmasijo = (w, e) => w.get(e, 'Species')?.id === 'amasijo';
 const REACH = [2.3, 9], RAISE = 16, HOLD = 34, GRAV = 0.032, HIGH = 2.1, TEAR = 60, FROM = 5.4, STARS = 260;   // de cuánto a cuánto levanta; cuánto tarda en subirlo y cuándo lo suelta; a qué altura; cuánto tarda en desarmar una casa y desde dónde; cuánto mira las estrellas

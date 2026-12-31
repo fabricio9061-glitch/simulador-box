@@ -1,7 +1,7 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=791';
+import { TILE } from './terrain-render.js?v=792';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { TWIGS } from '../ai/heron-mind.js';
@@ -126,7 +126,7 @@ function here(grid, middle) {
       const key = 'h' + c.home, n = c.eggs?.n && c.eggs.home === c.home && !c.sit ? c.eggs.n : 0, o = by.get(key); if (o) { o[4] ||= n; continue; }
       const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n, true, c.home]); continue;
     }
-    if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.twigs > 0) && !(c.young && c.nest)) || (c.k === 'owl' && (c.floater || (c.young && !c.nest)))) continue;
+    if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.twigs > 0) && !(c.young && c.nest)) || ((c.k === 'owl' || c.k === 'eagle') && (c.floater || (c.young && !c.nest)))) continue;
     if (c.k !== 'vulture' && !grid.tree[c.home]) continue;
     const key = c.k + c.home, o = by.get(key); if (o) { o[4] ||= c.eggs?.n ?? 0; continue; }
     by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5 + (c.twigs > 0 && c.twigs < TWIGS && !c.eggs ? 10 * Math.ceil(c.twigs / TWIGS * 3) : 0), c.eggs?.n ?? 0, true, c.home]);
@@ -161,6 +161,7 @@ export function drawBirdNests(ctx, grid, cam, vw, vh, front, middle, skip) {
 
 // Lo que un padre lleva colgando de las garras al nido (o.ate): [lomo, sombra, panza, largo, alto, cola].
 const PREY = {
+  twig: ['#80603f', '#644832', '#b89866', 11, 1, 0],
   mouse: ['#8a7458', '#5e4c3a', '#cbb898', 6, 3, 5], rabbit: ['#a08460', '#6e583e', '#e0d0b0', 9, 4, 1], frog: ['#6c9a44', '#45682e', '#cfd89a', 5, 3, 0], bat: ['#5a4a48', '#3a2e30', '#7e6a64', 6, 3, 0],
   duck: ['#8c7050', '#5c4832', '#d8c8a8', 10, 4, 2], chicken: ['#e4dccc', '#b0a48e', '#f8f4ea', 9, 5, 2], owl: ['#9a6a3c', '#5a3a20', '#ecd9b0', 8, 4, 2], snake: ['#7c8a3e', '#525e2a', '#c8c484', 13, 2, 3], fish: ['#7e98a8', '#56707e', '#dce6e6', 8, 3, 2],
   crab: ['#d0603a', '#94402a', '#eca078', 5, 3, 0], monkey: ['#7a5638', '#523824', '#c8a078', 9, 4, 5], hopper: ['#8ab040', '#5c7a2c', '#c0d080', 4, 1, 0], cricket: ['#4e3c2c', '#33261c', '#7a6048', 4, 1, 0], meat: ['#a84a3c', '#74302a', '#d88a70', 6, 3, 0],

@@ -5,7 +5,7 @@
 // · El de barro es uno más de los de golondrina (swallowNests): el primero que busca nido se queda con el que está libre.
 // · Sacar: se va el nido, no la familia. Si hay huevos o pichones, los padres los pasan a otro lugar cercano, y si no hay dónde, el nido se queda.
 import { onesOf } from './kinds.js';
-import { YEAR } from '../core/calendar.js?v=791';
+import { YEAR } from '../core/calendar.js?v=792';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { branchy, strong } from './boughs.js';
 import { perchOf } from './critters.js';
@@ -21,7 +21,7 @@ const gap = (grid, i, j) => Math.hypot(i % grid.w - j % grid.w, ((i / grid.w) | 
 const birds = (grid, k) => onesOf(grid, k).filter(c => c.k === k && !c.gone);
 const touch = grid => { grid.nestV = (grid.nestV ?? 0) + 1; };             // que el dibujo se fije de nuevo (render/bird-nests.js)
 const eggsIn = (c, i) => c.eggs?.n > 0 && (c.eggs.home == null || c.eggs.home === i);
-const nested = c => c.k === 'heron' ? !!c.eggs || (c.young && c.nest) : !(c.k === 'owl' && (c.floater || (c.young && !c.nest)));   // quién hace que se vea un nido
+const nested = c => c.k === 'heron' ? !!c.eggs || (c.young && c.nest) : !((c.k === 'owl' || c.k === 'eagle') && (c.floater || (c.young && !c.nest)));   // quién hace que se vea un nido
 export const bareAt = (grid, i) => (grid.bareNests ?? []).find(n => n.i === i) ?? null;
 
 // ---- poner ----
