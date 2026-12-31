@@ -68,6 +68,7 @@ import { camazotzStep, camazotzInfo } from './camazotz.js?v=775';
 import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=775';
 import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=775';
 import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=775';
+import { bareStep } from './bird-homes.js';
 import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=775';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
@@ -429,6 +430,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 1100) news = lilyDay(grid, rng, list, env, cs) ?? news;   // los nenúfares crecen y llegan a otros lagos
   if (tick % TICKS_PER_DAY === 1070) news = jaguarDay(w, grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1110) news = seaLifeDay(grid, rng, list, tick, env) ?? news;   // larvas de krill, ballenitas, migración
+  if (tick % 100 === 40) news = bareStep(grid, rng, tick) ?? news;       // nidos vacíos: quién los encuentra (bird-homes.js)
   if (tick % TICKS_PER_DAY === 1095) news = heronDay(grid, rng, list, tick, env, cs) ?? news;   // nidos de garza, pichones, llegadas
   if (tick % TICKS_PER_DAY === 1085) news = tortoiseDay(grid, rng, list, tick, env, cs) ?? news;   // crecen; el calor de los nidos
   if (tick % TICKS_PER_DAY === 1090) news = caimanDay(grid, rng, list, tick, env, cs) ?? news;   // nidos y cocodrilitos   // cachorros de jaguar                  // las colonias de murciélagos al amanecer

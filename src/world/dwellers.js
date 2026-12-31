@@ -62,7 +62,7 @@ export function caveFolk(w, grid, k) {
 
 // ---- aves y pingüinos ----
 // Un nido es { kind, home } (la casilla del árbol o de la roca), { kind: 'swallow', j } (el número en grid.swallowNests) o { kind: 'penguin', id }.
-const nestAt = (grid, s) => (s.kind === 'swallow' ? grid.swallowNests?.[s.j] : s.kind === 'penguin' ? grid.critterState?.penguinNests?.find(n => n.id === s.id) : s.home >= 0 ? s : null);
+const nestAt = (grid, s) => (s.kind === 'swallow' ? grid.swallowNests?.[s.j] : s.kind === 'penguin' ? grid.critterState?.penguinNests?.find(n => n.id === s.id) : s.kind === 'bare' ? (grid.bareNests?.some(n => n.i === s.home) ? s : null) : s.home >= 0 ? s : null);
 const belongs = (c, s) => c.k === s.kind && !c.gone && !c.away && !c.floater && (s.kind === 'swallow' ? c.nest === s.j : s.kind === 'penguin' ? c.nid === s.id : c.home === s.home);
 const ALOFT = new Set(['fly', 'out', 'soar', 'dive', 'chase', 'hunt']);     // pasa por arriba: no está en el nido
 export function nestFolk(grid, s) {

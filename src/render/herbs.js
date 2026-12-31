@@ -54,10 +54,25 @@ function burntHerb(R, id, v, r, sprout) {
     if (sprout) { R(x + 1, y - 1, GREEN[3]); R(x - 1, y - 1, GREEN[2]); R(x + 1, y - 2, GREEN[4]); }
   }
 }
+// Un grupito de setas: sombrero con la luz arriba a la izquierda, laminillas en sombra y pie claro. Con pocas, asoman solo los botones entre las hojas caídas.
+const CAPS = [['#5a3226', '#8a5034', '#b87848', '#dca468', '#f4d49c'], ['#7a4620', '#b06c28', '#dc9838', '#f4c45c', '#fce6a0'], ['#4c3a34', '#74584a', '#9c7c64', '#c4a688', '#e6d2b4']];
+function shrooms(R, lv, v, r, st) {
+  const C = st ? SINGED : CAPS[v % 3], stem = st ? SINGED[3] : '#f2e6cc', dark = st ? SINGED[1] : '#c4ac8c', n = [3, 3, 4, 5][lv];
+  for (let k = 0; k < 4; k++) R(1 + r(k + 30) * 12, 10 + r(k + 34) * 5, k & 1 ? '#7a5434' : '#94683c', 2);          // hojas caídas
+  const at = [[8, 12, 2], [3, 11, 1], [13, 13, 1], [5, 15, 0], [11, 9, 0]].slice(0, n).map(([x, y, s]) => [x + Math.round((r(x) - 0.5) * 2), y - 1 + Math.round(r(x + 9)), Math.max(0, Math.min(s, lv))]).sort((a, b) => a[1] - b[1]);
+  for (const [x, y, s] of at) {
+    if (!lv) { R(x - 1, y + 1, SHADE, 3); R(x, y, stem); R(x, y - 1, C[2]); R(x - 1, y - 1, C[3]); continue; }
+    const w = s + 2, h = s + 2; R(x - w + 1, y + 1, SHADE, w * 2);
+    R(x - 1, y - h + 1, stem, 1, h); R(x, y - h + 1, dark, 1, h); if (s === 2) R(x - 2, y, stem, 1);
+    const t = y - h; R(x - w, t, C[1], w * 2); R(x - w + 1, t + 1, C[0], w * 2 - 2); R(x - 1, t + 1, dark, 2);        // el ala y, abajo, las laminillas
+    for (let q = 1; q <= s + 1; q++) { const a = w - Math.max(0, q - (s ? 1 : 0)); R(x - a, t - q, C[2], a * 2); R(x - a, t - q, C[3], a); R(x + a - 1, t - q, C[1]); }
+    R(x - Math.max(1, w - 2), t - s, C[4], s ? 2 : 1);
+  }
+}
 function herbTile(id, lv, v, fr, dry, st = null) {
   return kept(`${id}|${lv}|${v}|${fr}|${dry}|${st}`, () => sheet(R => {
     const r = n => hash(n, v, 57), lean = q => Math.round((fr - 1) * (q / 11) ** 2 * 1.3);
-    if (st === 'char' || st === 'sprout') if (id === 'cotton' || id === 'aloe' || id === 'mint' || id === 'chamomile') { burntHerb(R, id, v, r, st === 'sprout'); return; }
+    if (st === 'char' || st === 'sprout') if (id === 'cotton' || id === 'aloe' || id === 'mint' || id === 'chamomile' || id === 'shroom') { burntHerb(R, id, v, r, st === 'sprout'); return; }
     if (id === 'cotton') { cottonBush(R, 8, 13, 10 + v % 3, st ? 0 : [0, 2, 4, 7][lv], st ? SINGED : dry, v, lean); return; }
     if (id === 'aloe') {                                                   // roseta de hojas gruesas en punta; con todas las hojas, la vara con flores
       const A = st ? SINGED : ['#1f4a48', '#2f6a5a', '#4c8f70', '#7cb88c', '#b4dcae'], n = st ? 7 : [3, 5, 7, 9][lv]; R(3, 13, SHADE, 11); R(5, 14, SHADE, 7);
@@ -90,6 +105,7 @@ function herbTile(id, lv, v, fr, dry, st = null) {
       if (!lv && !st) R(7, cy - h, '#e8a090', 3);
       return;
     }
+    if (id === 'shroom') { shrooms(R, lv, v, r, st); return; }
     const n = id === 'mint' ? 5 : 6, spots = Array.from({ length: n }, (_, k) => [2 + Math.floor((k + r(k) * 0.8) / n * 12), 6 + Math.floor(((k * 0.618 + r(k + 9) * 0.4) % 1) * 8), k]).sort((a, b) => a[1] - b[1]);
     for (const [x, y, k] of spots) {
       if (id === 'mint') {                                                 // tallitos con hojas de a pares, cortas si la cosecharon
@@ -177,11 +193,11 @@ export function drawRow(ctx, grid, i, row, x, y, t, fr, far = false) {
 }
 
 // ---- al ras del suelo: las matas silvestres o plantadas y la fruta caída ----
-const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], date: ['#c07a30', '#6e3a1e'], baobab: ['#a89a5c', '#5a4c30'] };
+const FALL = { apple: ['#e2553c', '#8a2434'], cherry: ['#d23a50', '#701634'], orange: ['#f2952e', '#a8521c'], walnut: ['#b08a52', '#5c4230'], banana: ['#ecca48', '#94701c'], coconut: ['#94704c', '#4a3228'], tuna: ['#d8447a', '#8a1e4a'], pitaya: ['#e24a5a', '#7a1a36'], biznaga: ['#f0cc50', '#a87824'], shroom: ['#c08a54', '#6e4228'], date: ['#c07a30', '#6e3a1e'], baobab: ['#a89a5c', '#5a4c30'] };
 // Cuál es el dibujo de una mata y cuánto está corrida de su casilla, en píxeles de arte. null: ahora no se ve.
 function herbArt(grid, i, fr) {
   const p = plantOf(grid, i), tx = i % grid.w, ty = (i / grid.w) | 0, seed = grid.map.seed ?? 0;
-  if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint') && frostTile(grid, i))) return null;   // en la nieve, la manzanilla y la menta quedan bajo tierra
+  if (!p?.herb || ((p.id === 'chamomile' || p.id === 'mint' || p.id === 'shroom') && frostTile(grid, i))) return null;   // en la nieve, la manzanilla y la menta quedan bajo tierra
   const st = plantBurn(grid, i) ?? (p.id === 'nopal' ? tornState(grid, i) : null), low = !st && tornState(grid, i) === 'cut', lv = st ? 0 : fruitLevel(grid, i), tile = f => low ? snapped(p.id, Math.floor(hash(tx, ty, seed + 961) * 6)) : herbTile(p.id, lv, Math.floor(hash(tx, ty, seed + 961) * 6), f, p.id === 'cotton' && lv === 3, st), b = rimOf(tile(1));   // se mide con el viento quieto, que no tiemble
   const [dx, dy] = nudge(grid, i, Math.round((hash(tx, ty, seed + 962) - 0.5) * 6), Math.round((hash(tx, ty, seed + 963) - 0.5) * 4), { x0: b.x0, x1: b.x1, y0: b.y0 - UP });
   return { img: tile(fr), dx, dy };

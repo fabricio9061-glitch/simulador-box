@@ -12,7 +12,7 @@ import { setHerb } from './harvest.js';
 import { treeAt } from './trees.js';
 
 // hold: con cuánta agua encima (la medida de wave.js: 13 es la orilla en la ola más alta) se rompe la mitad de las veces. out: cuántas salen de raíz.
-const LOW = { cotton: [2.6, 0.4], chamomile: [1, 0.8], mint: [1.3, 0.6], aloe: [3.2, 0.5], nopal: [4, 0.4], barrel: [3.6, 0.95] }, BUSH = [5, 0.3];
+const LOW = { cotton: [2.6, 0.4], chamomile: [1, 0.8], mint: [1.3, 0.6], shroom: [0.8, 0.8], aloe: [3.2, 0.5], nopal: [4, 0.4], barrel: [3.6, 0.95] }, BUSH = [5, 0.3];
 // Los árboles: el cactus gigante es pesado y tiene la raíz al ras; el bananero es blando; la palmera se dobla y aguanta; los grandes de la selva no se mueven.
 const TALL = { saguaro: 6.5, banana: 4.5, fern: 6, birch: 9, pine: 10, acacia: 13, mesquite: 15, palm: 18, date: 18, ceiba: 24, mahogany: 24, baobab: 32 }, TREE = 12;
 const BACK = 6 * TICKS_PER_DAY, LIES = 5 * TICKS_PER_DAY, NEW = 14 * TICKS_PER_DAY, MUD = 6 * TICKS_PER_DAY;

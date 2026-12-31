@@ -62,6 +62,7 @@ const homeDist = (grid, a, b) => Math.hypot(a % grid.w - b % grid.w, ((a / grid.
 const SPACE = { owl: 15, eagle: 42, vulture: 2 };   // el águila necesita un territorio grande (superpredador)
 export function freeHome(grid, rng, kind, near = null) {
   const homes = onesOf(grid, kind).filter(c => c.k === kind && !c.gone && !c.floater && !c.young && c.home != null).map(c => c.home);
+  for (const n of grid.bareNests ?? []) if (kind !== 'vulture' && near && n.by == null && homeDist(grid, near[1] * grid.w + near[0], n.i) < 40 && !homes.some(h => homeDist(grid, h, n.i) < SPACE[kind])) return n.i;   // un nido vacío cerca (bird-homes.js)
   for (let k = 0; k < 24; k++) {
     let i;
     if (kind === 'owl') i = near && k < 16 ? owlHome(grid, rng, near[0], near[1], 26) : owlHome(grid, rng, grid.w / 2, grid.h / 2, Math.max(grid.w, grid.h) / 2);

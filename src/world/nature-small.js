@@ -1,5 +1,5 @@
 // Lo que quien juega saca y pone con la mano desde Terreno, además de árboles y piedras (nature-tools.js): flores, plantas chicas, matas de bayas,
-// nenúfares, hormigueros, termiteros, panales, madrigueras y oseras.
+// hongos, nenúfares, algas (weeds.js), corales (corals.js), telarañas (spiders.js), nidos de aves (bird-homes.js), hormigueros, termiteros, panales, madrigueras y oseras.
 // · Poner: aparece ya crecido o ya cavado donde se tocó, o en el lugar más cercano donde entre, con las mismas reglas que sigue la isla (herbFree, homeFits,
 //   digScore, denRoom): cada planta en su tierra y nada encimado. Una madriguera o una osera puesta está vacía: la ocupa quien quiera, cuando la encuentre.
 //   La madriguera es ancha, como la que deja un cerdo hormiguero: por eso la aprovechan varios (emptyHole en warren.js, pickDen en fox-den.js).
@@ -26,10 +26,15 @@ import { B } from './biomes.js';
 import { isTall } from './flower-room.js';
 import { FLOWERS, bloomOf, canFlower, initFlowers } from './insects.js';
 import { crowded, plantTall } from './sunflowers.js';
+import { cutWeed, putWeed, weedRoom, weedShown, whyNoWeed } from './weeds.js';
+import { coralsSeen, cutCoral, putCoral, whyNoCoral } from './corals.js?v=775';
+import { cutWeb, putWeb, websSeen, whyNoWeb } from './spiders.js';
+import { nestsSeen, putMud, putTwig, takeNest, twigRoom, whyNoNest } from './bird-homes.js';
 import { stepAside, strip } from './raise-works.js?v=775';
 
 const REACH = 2, HOME_REACH = { burrow: 12, den: 16 }, rnd = Math.random;
 const herbOf = id => PLANTS.find(p => p?.herb && p.id === id);
+const SHROOM = herbOf('shroom').herb, CACTI = new Set(['nopal', 'barrel'].map(id => herbOf(id).herb));
 const TALL_HERB = new Set([herbOf('nopal').herb]);                         // sale de su casilla para arriba: se lo puede tocar en la punta
 
 // ---- sacar ----
@@ -38,18 +43,21 @@ function dropFlower(grid, i) {
   if (grid.plantK?.[i]) { grid.plantK[i] = 0; grid.fruit[i] = 0; grid.plantV = -1; }   // el girasol
 }
 function dropHerb(grid, i) {
-  const cactus = grid.herb[i] >= herbOf('nopal').herb; grid.herb[i] = 0; if (grid.fruit) grid.fruit[i] = 0; if (grid.plantK) grid.plantK[i] = 0; grid.plantV = -1;
+  const cactus = CACTI.has(grid.herb[i]); grid.herb[i] = 0; if (grid.fruit) grid.fruit[i] = 0; if (grid.plantK) grid.plantK[i] = 0; grid.plantV = -1;
   if (cactus) grid.cleared[i] = 2;                                         // con raíz: al pintar otro pedazo de terreno no vuelve a salir (growCacti, en harvest.js)
 }
 const TILE = {
   flower: { has: (grid, i) => grid.flower?.[i], tall: (grid, i) => isTall(grid.flower[i]), drop: dropFlower },
-  herb: { has: (grid, i) => grid.herb?.[i], tall: (grid, i) => TALL_HERB.has(grid.herb[i]), drop: dropHerb },
+  shroom: { has: (grid, i) => grid.herb?.[i] === SHROOM, tall: () => false, drop: dropHerb },
+  weed: { has: weedShown, tall: () => false, drop: cutWeed },
+  herb: { has: (grid, i) => grid.herb?.[i] && grid.herb[i] !== SHROOM, tall: (grid, i) => TALL_HERB.has(grid.herb[i]), drop: dropHerb },
   bush: { has: (grid, i) => grid.bush?.[i], tall: () => false, drop: (grid, i) => strip(grid, i, grid.tickNow ?? 0) },
 };
 const reborn = (grid, i, what) => { if (grid.torn?.some(t => t.i === i && (what === 'bush') === !t.k)) { grid.torn = grid.torn.filter(t => t.i !== i || (what === 'bush') !== !t.k); return true; } return false; };   // la que rompió una ola y estaba por volver a nacer
 
 // Las cosas que ocupan más de una casilla: dónde se ven, y a qué distancia cuenta como tocarlas.
 const THING = {
+  coral: coralsSeen, web: websSeen, nest: nestsSeen,
   ant: grid => (grid.anthills ?? []).filter(a => !a.dead && !isTermite(grid, a)).map(o => ({ o, at: [[o.x + 0.5, o.y + 0.55]], r: 0.95 })),
   mound: grid => (grid.anthills ?? []).filter(a => !a.dead && isTermite(grid, a)).map(o => ({ o, at: [[o.x + 0.5, o.y + 0.5], [o.x + 0.5, o.y - 0.5]], r: 1 })),
   hive: grid => (grid.hives ?? []).filter(h => !h.dead && !h.kept).map(o => ({ o, at: [hiveSeen(grid, o), [o.x + 0.5, o.y + 0.5]], r: 0.9 })),
@@ -62,7 +70,7 @@ export function clearSmall(w, grid, wx, wy, r, what, tick) {
   const out = { n: 0, say: '' }, T = TILE[what], tx = Math.floor(wx), ty = Math.floor(wy);
   if (T) {
     const at = (x, y) => (grid.inside(x, y) ? y * grid.w + x : -1), pull = i => {
-      const back = i >= 0 && reborn(grid, i, what); if (i < 0 || !T.has(grid, i)) return void (back && out.n++);
+      const back = i >= 0 && what !== 'weed' && reborn(grid, i, what); if (i < 0 || !T.has(grid, i)) return void (back && out.n++);
       T.drop(grid, i, tick); if (out.n++ < 12) burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6, 'leaf');
     };
     if (r === 1) { const i = at(tx, ty), j = at(tx, ty + 1); pull(!(i >= 0 && T.has(grid, i)) && j >= 0 && T.has(grid, j) && T.tall(grid, j) ? j : i); }
@@ -72,8 +80,9 @@ export function clearSmall(w, grid, wx, wy, r, what, tick) {
   let hit = THING[what](grid).map(t => ({ ...t, d: Math.min(...t.at.map(([x, y]) => Math.hypot(x - wx, y - wy))) })).filter(t => t.d < Math.max(t.r, r > 1 ? r - 0.2 : 0)).sort((a, b) => a.d - b.d);
   if (r === 1) hit = hit.slice(0, 1);
   for (const { o } of hit) {
+    if (what === 'nest') { const q = takeNest(grid, w, rnd, o); out.say = q.say || out.say; if (q.ok) out.n++; continue; }
     out.say = GO[what](w, grid, o, tick) || out.say; out.n++;
-    if (what !== 'lily') for (let k = 0; k < 3; k++) burst(o.x + 0.2 + rnd() * 0.6, o.y + 0.3 + rnd() * 0.5, what === 'hive' ? 'leaf' : k % 2 ? 'dust' : 'soil');
+    if (what !== 'lily' && what !== 'coral' && what !== 'web') for (let k = 0; k < 3; k++) burst(o.x + 0.2 + rnd() * 0.6, o.y + 0.3 + rnd() * 0.5, what === 'hive' ? 'leaf' : k % 2 ? 'dust' : 'soil');
   }
   if (hit.length) grid.dugAt = null;                                       // que se vuelva a mirar dónde hay casas cavadas (on-den.js)
   return out;
@@ -129,6 +138,8 @@ function allOut(w, grid, o, bear, tick) {
   return inside.length;
 }
 const GO = {
+  coral(w, grid, o) { cutCoral(grid, o); return ''; },
+  web(w, grid, q, tick) { return cutWeb(grid, q, tick); },
   ant(w, grid, a, tick) { const n = turnOut(grid, a, 'ant', tick); grid.anthills = grid.anthills.filter(o => o !== a); return n ? 'Las hormigas salieron con su reina: ahora buscan otro lugar para cavar' : ''; },
   mound(w, grid, a, tick) { const ok = pairOut(grid, a, tick); grid.anthills = grid.anthills.filter(o => o !== a); return ok ? 'Salieron la reina y el rey: si encuentran buena tierra, cavan otro. Las demás termitas no viven sin termitero' : 'Las termitas no viven sin su termitero'; },
   hive(w, grid, h, tick) { const n = turnOut(grid, h, 'bee', tick); grid.hives = grid.hives.filter(o => o !== h); return n ? 'Las abejas salieron con su reina: ahora buscan otro árbol' : ''; },
@@ -148,13 +159,17 @@ const bare = (grid, i, ok) => {
 };
 const NOBODY = { get: () => ({}) };                                        // la osera no la cava ningún oso: vale la tierra, no los recuerdos de nadie
 const ROOM = {
+  weed: weedRoom, twig: twigRoom,
   bush: (grid, i) => clear(grid, i),                                       // lo demás lo mira plantBush
   lily: lilyRoom,
   burrow: (grid, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return clear(grid, i) && !grid.farm[i] && soft(grid, x, y, 1, 1) && !onCave(grid, x, y, 1) && bare(grid, i, () => homeFits(grid, x, y, 'aardvark')) && !(grid.bearDens ?? []).some(o => Math.hypot(o.x - x, o.y - y) < 4); },
   den: (grid, i) => clear(grid, i) && soft(grid, i % grid.w, (i / grid.w) | 0, 2, 2) && bare(grid, i, () => digScore({ w: NOBODY, grid, tick: grid.tickNow ?? 0 }, -1, i % grid.w, (i / grid.w) | 0) > -1),
 };
 const roomOf = kind => ROOM[kind] ?? (P => (grid, i) => clear(grid, i) && P.land.includes(grid.map.bio[i]) && !grid.herb[i] && canHerb(grid, i, P.herb))(herbOf(kind));
+const REEF = { staghorn: 0, tablecoral: 1, braincoral: 2, starcoral: 3 };   // las clases de CORAL, en corals.js
 const MAKE = {
+  weed(w, grid, i) { putWeed(grid, i); return true; },
+  twig(w, grid, i, tick) { putTwig(grid, i, tick); return true; },
   bush(w, grid, i) { if (!plantBush(grid, i)) return false; grid.berries[i] = 3; return true; },
   lily(w, grid, i) {
     const cs = grid.critterState, id = cs.lilyId = (cs.lilyId ?? 0) + 1, max = 1.3 + rnd() * 1.3;
@@ -185,6 +200,9 @@ export const budding = (grid, kind) => { const k = flowerOf(kind); return k > 0 
 // Devuelve la casilla donde quedó, o -1. exact: solo en la tocada (al arrastrar).
 export function putSmall(w, grid, tx, ty, kind, tick, exact) {
   const fl = flowerOf(kind); if (fl > 0) return putFlower(grid, tx, ty, fl, exact);
+  if (REEF[kind] != null) return putCoral(grid, tx, ty, REEF[kind], exact ? 1 : REACH, rnd, tick);
+  if (kind === 'web') return putWeb(grid, tx, ty, 4, tick);
+  if (kind === 'mud') { const s = putMud(grid, w, tx, ty); return s ? Math.floor(s.y) * grid.w + Math.floor(s.x) : -1; }
   const home = kind in HOME_REACH, reach = exact ? 0 : HOME_REACH[kind] ?? REACH, ok = roomOf(kind), make = MAKE[kind] ?? plant(herbOf(kind)), at = [];
   if (kind === 'lily' && !grid.critterState) return -1;
   for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (Math.hypot(dx, dy) <= reach && grid.inside(tx + dx, ty + dy)) at.push([Math.hypot(dx, dy), (ty + dy) * grid.w + tx + dx]);
@@ -198,11 +216,15 @@ export function putSmall(w, grid, tx, ty, kind, tick, exact) {
 
 // ---- por qué no entró ----
 const BUSHY = (grid, i) => [B.forest, B.meadow, B.cherry, B.jungle].includes(grid.map.bio[i]);   // SOIL, en in-the-way.js
-const LAND = { poppy: 'en la pradera y la sabana', daisy: 'en la pradera, las colinas, el bosque y el cerezal', dandelion: 'en la pradera, la sabana y las colinas', lavender: 'en la sabana y las colinas', sunflower: 'en la pradera y la sabana', bluebell: 'en el bosque y el cerezal', heather: 'solo en las colinas', marigold: 'solo en el desierto', heliconia: 'solo en la selva', cotton: 'en la sabana y la pradera', chamomile: 'en la pradera, la sabana y el cerezal', mint: 'en el bosque, la pradera, las colinas y el cerezal', aloe: 'en la sabana, el desierto, la playa y la pradera', nopal: 'en el desierto y la sabana', barrel: 'solo en el desierto', bush: 'en el bosque, la pradera, el cerezal y la selva' };
-const NAME = { poppy: 'La amapola', daisy: 'La margarita', dandelion: 'El diente de león', lavender: 'La lavanda', sunflower: 'El girasol', bluebell: 'La campanilla', heather: 'El brezo', marigold: 'La flor del desierto', heliconia: 'La heliconia', cotton: 'El algodón', chamomile: 'La manzanilla', mint: 'La menta', aloe: 'El aloe', nopal: 'El nopal', barrel: 'La biznaga', bush: 'La mata de bayas' };
+const LAND = { poppy: 'en la pradera y la sabana', daisy: 'en la pradera, las colinas, el bosque y el cerezal', dandelion: 'en la pradera, la sabana y las colinas', lavender: 'en la sabana y las colinas', sunflower: 'en la pradera y la sabana', bluebell: 'en el bosque y el cerezal', heather: 'solo en las colinas', marigold: 'solo en el desierto', heliconia: 'solo en la selva', cotton: 'en la sabana y la pradera', chamomile: 'en la pradera, la sabana y el cerezal', mint: 'en el bosque, la pradera, las colinas y el cerezal', aloe: 'en la sabana, el desierto, la playa y la pradera', nopal: 'en el desierto y la sabana', barrel: 'solo en el desierto', shroom: 'en el bosque, el cerezal y la selva', bush: 'en el bosque, la pradera, el cerezal y la selva' };
+const NAME = { poppy: 'La amapola', daisy: 'La margarita', dandelion: 'El diente de león', lavender: 'La lavanda', sunflower: 'El girasol', bluebell: 'La campanilla', heather: 'El brezo', marigold: 'La flor del desierto', heliconia: 'La heliconia', cotton: 'El algodón', chamomile: 'La manzanilla', mint: 'La menta', aloe: 'El aloe', nopal: 'El nopal', barrel: 'La biznaga', shroom: 'El hongo', bush: 'La mata de bayas' };
 export function whyNotSmall(grid, i, kind) {
   const L = grid.lakes?.[grid.lakeId?.[i]], x = i % grid.w, y = (i / grid.w) | 0;
   if (kind === 'lily') return !L || L.sea ? 'Los nenúfares van en agua dulce: tocá un lago o una laguna' : L.size < 6 ? 'Este charco es muy chico para nenúfares' : (grid.critterState?.lily ?? []).some(c => Math.hypot(c.x - x - 0.5, c.y - y - 0.5) < 3) ? 'Ahí ya hay nenúfares' : 'Ahí el agua es muy honda: van cerca de la orilla';
+  if (kind === 'weed') return whyNoWeed(grid, i);
+  if (REEF[kind] != null) return whyNoCoral(grid, x, y);
+  if (kind === 'twig' || kind === 'mud') return whyNoNest(grid, i, kind === 'mud');
+  if (kind === 'web') return whyNoWeb(grid, x, y);
   if (L || !grid.terrainPassable(x, y)) return 'Ahí no va: tocá tierra firme';
   if (icy(grid, i)) return 'En la isla de hielo no hay tierra: tocá otro lugar';
   if (kind === 'burrow') return 'Ahí no entra una madriguera: hace falta tierra blanda y un claro, lejos de otra madriguera, del agua y de las casas';

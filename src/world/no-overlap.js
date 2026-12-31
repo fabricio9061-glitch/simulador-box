@@ -18,7 +18,7 @@ import { holeHidden } from './trunk-hole.js';
 import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
 // ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
-const LOW = new Set([2, 3]);                                                 // manzanilla y menta: alfombras bajas, pueden ir pegadas entre sí
+const LOW = new Set([2, 3, 7]);                                                 // manzanilla, menta y hongos: bajos, pueden ir pegadas entre sí
 export function herbClash(grid, i, h) {
   const W = grid.w, { herb, bush, flower } = grid;
   if (covered(grid, i) || onDen(grid, i)) return true;
