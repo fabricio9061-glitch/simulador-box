@@ -11,7 +11,6 @@ import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js?v=764';
 import { dugAt } from './ground.js?v=764';
 import { onCrag, onCliff } from './mountain.js?v=764';
-import { LAID } from '../world/mothership.js?v=764';
 import { late } from '../core/budget.js?v=764';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.

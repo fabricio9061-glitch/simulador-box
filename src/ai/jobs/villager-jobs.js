@@ -39,7 +39,7 @@ import { dropScrap } from '../pets.js?v=764';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
-import { bandOf, canJoin, leftOn, pickPrey, quarryOf, hasSpear, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
+import { bandOf, canJoin, leftOn, pickPrey, quarryOf, hasSpear, sparesFor, pierced, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
 import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -475,13 +475,13 @@ export const VILLAGER_JOBS = {
         job.label = `Yendo a buscar el resto de ${THE(w, left)}`;
         return;
       }
-      const store = st != null ? w.get(st, 'Inventory') : null, armed = hasSpear(w, e) || countOf(store, 'spear') > 0 || canShoot(w, e, store) || lancer(w, e);
+      const store = st != null ? w.get(st, 'Inventory') : null, spare = sparesFor(w, e, store) > 0, armed = hasSpear(w, e) || spare || canShoot(w, e, store) || lancer(w, e);
       const again = quarryOf(w, e, tick), own = again != null && (!reserved(grid).has(again) || canJoin(w, e, again)) && (!bar || at(...posF(w, again)) < Infinity) && (armed || SMALL_GAME.has(w.get(again, 'Species').id));
       if (again != null && !own) w.get(e, 'Brain').quarry = null;
       job.prey = own ? again : pickPrey(w, tick, from, center, armed, reserved(grid), 42, bar && at, e);
       if (job.prey == null) { job.ok = false; if (bar?.kept >= 0) coveted(ctx, 'game', bar.kept); return; }   // hay, pero anda en tierra de otro reino y no se anima
       reserved(grid).add(job.prey);
-      job.phase = !hasSpear(w, e) && !lancer(w, e) && countOf(store, 'spear') > 0 || wantsGear(w, e, store) ? 'arm' : 'track';
+      job.phase = !hasSpear(w, e) && !lancer(w, e) && spare || wantsGear(w, e, store) ? 'arm' : 'track';
       if (job.phase === 'arm') job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 });
     },
     step(ctx, e, job) {
@@ -558,7 +558,7 @@ export const VILLAGER_JOBS = {
           const sk = skill(w, e, 'hunt'), sp0 = w.get(e, 'Spear');
           if (arrow ?? (stab === 'hit' && rng() < good(luckOf(w, e), hitChance(w, P, d, sk, spear, fleeing)))) {
             const h = w.get(P, 'Health'), dmg = (rock ? spearDamage(false) : arrow && !thrown ? arrowDamage(rng) * 1.2 : spearDamage(spear, sp0?.stone || lancer(w, e))) * (0.8 + rng() * 0.4) * (SMALL_GAME.has(w.get(P, 'Species').id) ? 4 : 1);
-            h.hp -= dmg; h.cause = 'cazado'; sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
+            h.hp -= dmg; h.cause = 'cazado'; pierced(w, e, P, tick); sawHarm(w, e, P, tick);   // las ovejas que lo vieron no se olvidan de su cara
             burst(px, py, 'dust');
             if (h.hp <= 0) {
               floatText(px, py - 1, `¡Cazó ${aName(w, P)}!`, '#f2c94c');
