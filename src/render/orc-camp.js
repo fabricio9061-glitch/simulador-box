@@ -1,10 +1,10 @@
 // Lo que arman los orcos (world/orc-folk.js): el tótem con los trofeos y la comida al pie, el toldo de cueros, el asador con su tambor y el círculo de lucha.
 // A 32 puntos por casilla, con los materiales de las casas de la gente (build-kit.js). Nada tiene cimientos: son varas, cueros cosidos, hueso y soga. A medio
 // hacer se ven primero las varas y después los cueros; mudándose, todo va doblado sobre dos varas que se arrastran.
-import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=769';
-import { drawTow } from './ice-camp.js?v=769';
-import { costOf } from '../world/orc-folk.js?v=769';
-import { BONE, GX, GY, HIDE, LX, LY, PALE, RED, hordeArt, hordeLoad, pole, skull, smokerArt, wheel } from './orc-horde.js?v=769';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=772';
+import { drawTow } from './ice-camp.js?v=772';
+import { costOf } from '../world/orc-folk.js?v=772';
+import { BONE, GX, GY, HIDE, LX, LY, PALE, RED, hordeArt, hordeLoad, pole, skull, smokerArt, wheel } from './orc-horde.js?v=772';
 
 const PI = Math.PI, W = 176, H = 128, CX = 87, CY = 88, RAW = dye('#b04a40'), DONE = dye('#8a4e2e'), SKIN = dye('#d8b88a');
 const keep = keeper(160);

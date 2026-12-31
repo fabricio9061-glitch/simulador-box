@@ -7,8 +7,8 @@
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
 import { spares } from '../ai/kith.js';
-import { axoHidden } from './axolotls.js?v=769';
-import { edge } from './mettle.js?v=769';
+import { axoHidden } from './axolotls.js?v=772';
+import { edge } from './mettle.js?v=772';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -30,10 +30,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=769';
+import { PD, YEAR } from '../core/calendar.js?v=772';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=769';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=772';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';

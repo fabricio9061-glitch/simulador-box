@@ -4,7 +4,7 @@
 // - Plaza: empedrado redondo con el fogón en el medio y bancos de troncos. Al atardecer lo prenden con leña del almacén
 //   y la gente se junta a charlar, contar historias, cantar y bailar; en la tierra nevada es donde se calientan. La lluvia lo apaga.
 // - Taberna: de noche se juntan a tomar hidromiel (de la miel) y cerveza (del trigo), con música. Adentro hace calor.
-import { hourOf } from '../core/calendar.js?v=769';
+import { hourOf } from '../core/calendar.js?v=772';
 import { BUILD, bigKind } from './build.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
@@ -12,7 +12,7 @@ import { FARM } from './farm.js';
 import { findPath } from '../ai/pathfinding.js';
 import { canHut, spacious, hutSite } from './housing.js';
 import { canSettle } from './ground.js';
-import { plannedBox, roomToBuild } from './build-room.js?v=769';
+import { plannedBox, roomToBuild } from './build-room.js?v=772';
 import { shunned } from './shunned.js';
 import { coldFor } from './frost.js';
 import { keepColony, releaseKept, flowersAround, plantFlowers } from './insects.js';
