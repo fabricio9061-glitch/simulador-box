@@ -37,7 +37,7 @@ import { bedC } from '../ai/sleep.js';
 import { algaeOf, eatAlgae } from './algae.js';
 import { seaAt } from './cold-shore.js';
 import { dangerAt } from '../ai/mind.js';
-import { crabHour, crabDue, crabGrown, fatten, layNight, layPlace } from '../ai/shore-mind.js';
+import { crabHour, crabDue, crabGrown, crabReady, likesHim, fatten, layNight, layPlace } from '../ai/shore-mind.js';
 import { FISH_ID, eats } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { higher, holeWater, mendStep, tendHole } from './crab-hole.js';
@@ -236,8 +236,9 @@ export function crabStep(w, grid, rng, o, tick, env) {
   if (o.s === 'wave') { if (waveStep(grid, rng, o, tick, env)) { o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }   // saluda con la pinza al lado de su cueva
   if (o.s === 'pick') { if (o.t % 45 === 20) sandBall(o, rng); if (--o.t <= 0) { o.s = 'walk'; crabThink(grid, rng, o, tick, env); } return; }   // ya comió lo que encontró (algas, al escarbar)
   const r = crabMove(grid, o, o.tx, o.ty, 0.028);
-  if (r === 'wall') { o.toMeal = o.toWave = o.toWet = false; o.lured = null; crabTarget(grid, rng, o); return; }
+  if (r === 'wall') { o.toMeal = o.toWave = o.toWet = false; o.lured = null; o.toSee = undefined; crabTarget(grid, rng, o); return; }
   if (r) {
+    if (o.toSee != null) { visit(grid, o, tick, env.year); return; }
     if (o.toMeal && o.meal != null) { o.toMeal = false; o.s = 'eat'; o.face = o.hx < 0 ? -1 : 1; o.t = 120 + Math.floor(rng() * 120); return; }
     if (o.toWet && rng() < DIPS && wadeIn(grid, rng, o)) { o.toWet = false; tallyMove(grid, 'cangrejoSeMoja'); return; }
     if (o.toWet) { o.toWet = false; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 140); if (b.sea && b.wet.has(Math.floor(o.y) * grid.w + Math.floor(o.x)) && eatAlgae(grid, b.sea, 0.02)) fed(o, 0.15); return; }   // llegó a la arena mojada: escarba y come
@@ -276,6 +277,20 @@ function dipStep(grid, rng, o, tick, b) {
 }
 // Qué hace ahora, con el mismo cerebro que todos (ai/critter-brain.js): una tortuguita que corre al mar, un pescado
 // muerto, escarbar la arena mojada, ir a ver otra parte de la playa o volver a la cueva. opp: solo si aparece algo mejor.
+// El macho que va a ir a ver: el más cerca de los que todavía no descartó, y mejor si la está saludando.
+function suitor(grid, o, tick) {
+  let best = null, bd = 34;
+  for (const c of onesOf(grid, 'crab')) if (c.k === 'crab' && c.sex === 'M' && !c.young && !c.gone && c.home != null && !(o.shunE === c.e && tick - (o.shunAt ?? 0) < DAY)) {
+    const [x, y] = tileXY(grid, c.home), d = Math.hypot(x + 0.5 - o.x, y + 0.6 - o.y) - (c.s === 'wave' ? 8 : 0); if (d < bd && lineDry(grid, o.x, o.y, x + 0.5, y + 0.6)) { bd = d; best = c; }
+  }
+  return best;
+}
+// Llegó a la puerta: mira la cueva y al que la hizo, y se queda o sigue.
+function visit(grid, o, tick, year) {
+  const m = onesOf(grid, 'crab').find(c => c.e === o.toSee && !c.gone); o.toSee = undefined; o.s = 'pick'; o.t = 90; if (!m || m.home == null || !crabReady(o, year, tick)) return;
+  if (!likesHim(o, m, might(m), (tick % YEAR) / YEAR)) { o.shunE = m.e; o.shunAt = tick; tally(grid, 'cangrejaSigue'); return; }
+  o.preg = tick; o.mateY = year; m.courts = (m.courts ?? 0) + 1; o.t = 160; tally(grid, 'cangrejoPareja');
+}
 function crabThink(grid, rng, o, tick, env, opp = false) {
   let hatch = null, hd = 3.5, meal = null, md = 99, mx = 0, my = 0;
   for (const c of onesOf(grid, 'turtle')) if (c.k === 'turtle' && c.s === 'run' && !c.gone) { const d = Math.hypot(c.x - o.x, c.y - o.y); if (d < hd) { hd = d; hatch = c; } }
@@ -287,20 +302,22 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
   }
   if (opp && !hatch && meal == null) return false;
   if (!opp && !hatch && meal == null && waveWant(grid, rng, o, tick, env)) { const [x, y] = tileXY(grid, o.home); o.s = 'walk'; o.toWave = true; o.tx = x + 0.85; o.ty = y + 0.65; return true; }
-  o.toWave = false; o.toWet = false; o.lured = null;
+  o.toWave = false; o.toWet = false; o.lured = null; o.toSee = undefined;
   if (!opp && crabDue(o, env, tick)) {                                    // le pesan los huevos: baja al agua
     if (wadeIn(grid, rng, o)) return true; const b = beachOf(grid); let i = -1, bd = 14;
     for (const j of b.wet) { const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng(); if (d < bd && d > 0.6) { bd = d; i = j; } }
     if (i >= 0) { o.s = 'walk'; o.tx = i % grid.w + 0.25 + rng() * 0.5; o.ty = ((i / grid.w) | 0) + 0.3 + rng() * 0.5; return true; }
   }
+  const him = !opp && crabReady(o, env.year, tick) ? suitor(grid, o, tick) : null;
   const want = decide(o, tick, rng, {
-    can: [...(hatch ? ['Hunt'] : []), ...(meal != null ? ['Eat'] : []), 'Forage', 'Explore', 'Hide', 'Rest'],
+    can: [...(him ? ['Court'] : []), ...(hatch ? ['Hunt'] : []), ...(meal != null ? ['Eat'] : []), 'Forage', 'Explore', 'Hide', 'Rest'],
     prey: hatch ? 1 - hd / 3.5 : 0, huntBelow: 0.9, food: meal != null ? 1 : 0, share: { Forage: 0.7 },
-    extra: meal != null ? {} : { Eat: 0 }, add: { Forage: Math.min(0.35, (tick - (o.wetAt ?? o.born ?? 0)) / DAY * 0.35) },   // hace rato que no se moja: se le secan las branquias
+    extra: { ...(meal != null ? {} : { Eat: 0 }), ...(him ? { Court: 0.35 + (o.vf ?? 0.6) * 0.35 } : {}) }, add: { Forage: Math.min(0.35, (tick - (o.wetAt ?? o.born ?? 0)) / DAY * 0.35) },   // hace rato que no se moja: se le secan las branquias
   });
   if (want === 'Hunt') { o.s = 'chase'; o.prey = hatch; o.t = 160; return true; }
   if (want === 'Eat') { const f = meatAt(w2, meal), s = o.x < f.x ? -1 : 1; o.meal = meal; o.tx = f.x + s * (f.r + 0.1); o.ty = f.y + (rng() - 0.5) * 0.12; o.s = 'walk'; o.toMeal = true; return true; }
   if (opp) return false;
+  if (want === 'Court') { const [x, y] = tileXY(grid, him.home); o.toSee = him.e; o.s = 'walk'; o.tx = x + 0.5 + (o.x > x + 0.5 ? 0.6 : -0.6); o.ty = y + 0.65; return true; }   // va a mirar la cueva de aquel
   if (want === 'Forage') {
     if (rng() < DIPS && wadeIn(grid, rng, o)) { tallyMove(grid, 'cangrejoSeMoja'); return true; }
     const b = beachOf(grid), wetTile = q => b.wet.has(q);

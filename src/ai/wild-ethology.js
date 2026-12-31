@@ -255,6 +255,7 @@ export function wildThought(c, tick) {
     case 'chameleon': return chameleonThought(c);
     case 'lizard': return lizardThought(c);
     case 'crab':
+      if (c.toSee != null) return 'A ver qué cueva se hizo aquel.';
       if (c.preg != null && c.s !== 'home') return 'Llevo los huevos en la panza. Una noche de estas bajo a soltarlos al agua.';
       if (c.s === 'mend') return 'El agua me aflojó las paredes: saco la arena caída antes de que se venga todo abajo.';
       if (c.seal) return 'Está entrando agua: tapé la boca y espero acá abajo a que baje.';
