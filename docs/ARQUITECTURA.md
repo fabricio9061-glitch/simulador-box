@@ -61,6 +61,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Carácter, sentidos, memoria | `ai/mind.js`, `ai/smell.js` |
 | Lo que tapa la vista (`cover`, `inView`, `tallOf`) y buscar a la presa perdida (`holds`, `spot`, `whereNow`) | `world/view.js` / `ai/seek.js` |
 | Planes, mapa mental, pensamiento en primera persona | `ai/inner.js` |
+| Cambiar la forma de cazar y de escapar: la memoria / animales grandes / criaturas chicas | `ai/craft.js` (se guarda en `learn.way`) / `ai/craft-moves.js` / `ai/craft-small.js`. Toda cacería que termina tiene que pasar por `huntOver` (o `leapOver`), si no, nadie aprende de ella |
 | Aprender de lo vivido / de otros | `ai/learning.js` / `ai/social.js` |
 | Mudarse por hambre o sed (`o.lean`, `o.mv`) | `ai/moving.js` |
 | El pato sin comida: moscas y otras aguas (`d.nada`, `d.bare`, `d.trip`) | `world/duck-food.js` |

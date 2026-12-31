@@ -121,6 +121,7 @@ import { cutOff } from '../world/safe-place.js?v=782';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
+import { earlier } from './craft-moves.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
 import { shipFlee, shipScores } from '../world/mothership-mind.js?v=782';
 import { pledged } from '../world/plea.js?v=782';
@@ -533,7 +534,7 @@ function common(ctx, e, sp) {
     if (person) flee = scaredOf(w, e, t, ctx.tick) ? 2 : 0;
     else if (sit && t) { if (t.d <= 1.3 || (t.seen && charging(w, t.e, e) && t.d < 2.2)) flee = 2; }
     else if (t) {                                                       // según lo que lo ve hacer: huye, se pone alerta o lo vigila de reojo
-      const rush = t.seen && charging(w, t.e, e), fd = fleeDistance(w, e) * (1 - 0.7 * dare) * (rush ? 1 : holeSide(ctx.grid, w, e, t));
+      const rush = t.seen && charging(w, t.e, e), fd = fleeDistance(w, e) * earlier(w.get(e, 'Brain'), w.get(t.e, 'Species')?.id) * (1 - 0.7 * dare) * (rush ? 1 : holeSide(ctx.grid, w, e, t));
       const r = rush && (dare < 0.4 || t.d < fd * 1.8) ? 'flee' : reactTo(w, e, rush ? { ...t, intent: 'viene' } : t, fd, ctx.tick);
       if (r === 'flee') flee = dare > 0 && t.seen && t.d < 2.5 ? 3.2 : 2;   // lo tiene encima: ni la sed más grande lo deja ahí parado
       else if (r === 'alert' && dare < 0.6) alert = 1.3 * (1 - dare);

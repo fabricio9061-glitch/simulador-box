@@ -21,6 +21,7 @@ import { bornWith, brave, ofMi } from './mettle.js?v=782';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
+import { closeCall, earlyC } from '../ai/craft-small.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=782';
@@ -248,7 +249,7 @@ export function notices(w, c, o, d, night) {
 // y antes todavía donde ya lo asustaron.
 export function fleeScale(c, tick) {
   const m = mindOfC(c);
-  return (1 - 0.6 * dareOfC(c)) * (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick)) * scareK(c, tick);   // y el que ya se salvó de uno, más
+  return (1 - 0.6 * dareOfC(c)) * (0.7 + 0.6 * (1 - m.bold)) * (1 + Math.min(0.5, dangerAt(c, c.x, c.y, tick) * 0.25)) * (1 + 0.6 * wariness(c, tick)) * scareK(c, tick) * earlyC(c);   // y el que ya se salvó de uno, más
 }
 // Se asustó (o lo atacaron) por algo en (x, y): lo recuerda.
 export function scared(c, x, y, tick, k, w = 0.6) {
@@ -261,7 +262,7 @@ export function scared(c, x, y, tick, k, w = 0.6) {
 export function attacked(c, x, y, tick, k) {
   scared(c, x, y, tick, k, 0.8);
   learnFear(c, k, 0.3, tick); if (c.calm?.[k]) delete c.calm[k];         // creía que no hacía nada (world/harmless.js)
-  if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); }   // salió vivo: más desconfiado
+  if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); closeCall(c, k, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).
 export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }

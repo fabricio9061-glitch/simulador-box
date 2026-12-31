@@ -3,10 +3,12 @@
 //   ve venir de más lejos y se esconde antes. Si pasan muchos días sin sustos, se le va pasando de a poco.
 // · Cazar: cada cazador lleva la cuenta de cuántas veces intentó con cada presa y cuántas le salió; con el tiempo
 //   prefiere lo que mejor le sale (un cocodrilo que siempre pierde a los peces se dedica a los patos).
+// · Cómo cazar y cómo escapar (acercarse más, llegar por atrás, quebrar, esconderse): ai/craft.js.
 // · Las crías aprenden de la madre: nacen con parte de sus miedos (lo vieron en ella) y de su experiencia de caza.
 // Se guarda en c.learn (las criaturas) o en el Brain (los animales grandes), con la partida.
 import { good } from '../world/luck.js';
 import { TICKS_PER_DAY } from '../core/time.js';
+import { teachWays, waysText } from './craft.js';
 
 const FEAR_FADE = 12 * TICKS_PER_DAY;                                   // a los ~12 días sin sustos, el miedo baja a un tercio
 const L = c => (c.learn ??= { fear: {}, hunt: {} });
@@ -53,6 +55,7 @@ export function huntSkill(c, id, base = 0.35) {
 // La cría aprende de la madre: parte de sus miedos y de lo que sabe cazar.
 export function teach(child, mom, tick) {
   if (!mom?.learn) return;
+  teachWays(child, mom);                                                 // y sus mañas para cazar y escapar
   for (const [k, f] of Object.entries(mom.learn.fear ?? {})) { const v = fearOf(mom, k, tick) * 0.55; if (v > 0.05) L(child).fear[k] = { v: Math.round(v * 100) / 100, at: tick, n: 0 }; }
   for (const [k, r] of Object.entries(mom.learn.hunt ?? {})) if (r[0] >= 3) L(child).hunt[k] = [Math.round(r[0] / 3), Math.round(r[1] / 3)];
 }
@@ -82,5 +85,6 @@ export function lessonsText(c, tick) {
   if (best && best[1][1] > 0) out.push(`sabe que cazar ${preyName(best[0])} le sale bien (${best[1][1]} de ${best[1][0]})`);
   const worst = hunts.find(([k, r]) => r[0] >= 3 && r[1] / r[0] < 0.2 && k !== best?.[0]);
   if (worst) { const n = preyName(worst[0]); out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
+  out.push(...waysText(c));                                             // sus mañas: cómo caza y cómo escapa ahora (ai/craft.js)
   return out.join(' · ');
 }

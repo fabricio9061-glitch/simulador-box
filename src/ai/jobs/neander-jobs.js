@@ -9,7 +9,8 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { isNeander } from '../../data/races.js?v=782';
 import { feel } from '../../world/feelings.js';
-import { gameAround, hasSpear, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
+import { ate } from '../../world/stress.js';
+import { gameAround, hasSpear, hearsOf, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
@@ -17,7 +18,7 @@ import { SAME } from './alien-jobs.js?v=782';
 import { loreScores } from './lore-jobs.js?v=782';
 import { storeOf } from '../../world/alien-folk.js?v=782';
 import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=782';
-import { COST, foodOf, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=782';
+import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=782';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -57,15 +58,18 @@ export function neanderScores(ctx, e, S) {
   const short = W ? Math.max(0, COST[W.of].wood - (W.got?.wood ?? 0)) : 0, noHide = countOf(store, 'hide') < COST.shelter.hide;
   // cazar: uno se decide, y a los que lo ven salir les dan ganas de ir (de cerca y entre varios es como se animan a lo grande)
   const armed = hasSpear(w, e) || sparesFor(w, e, store) > 0, out = doing(w, 'HuntGame', e, v);
-  if (job === 'HuntGame') S.HuntGame = 0.66;
+  const want = meatWant(w, e, food + (H.meat ?? 0), people), Q = quarryOf(w, e, tick) ?? (want > 0.25 && job !== 'HuntGame' ? hearsOf(w, e, tick) : null);
+  if (job === 'HuntGame') S.HuntGame = Math.max(0.66, want);
   else if (can('HuntGame') && room(w.get(e, 'Inventory')) >= 4 && n.energy > 0.15 && felled(w, e)) S.HuntGame = 0.95;   // la que cayó y falta carnear
-  else if (can('HuntGame') && hour > 6 && hour < 18 && armed && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.4 && quarryOf(w, e, tick) != null) S.HuntGame = hurtPrey(w, quarryOf(w, e, tick)) ? 0.95 : 0.76;   // la que se les escapó: vuelve por ella
+  else if (can('HuntGame') && hour > 6 && hour < 18 && armed && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.4 && Q != null) S.HuntGame = (hurtPrey(w, Q) ? 0.95 : 0.76) * (b.quarry.by != null ? 0.55 + 0.3 * m.bold + 0.25 * m.social : 1) + Math.max(0, want - 0.6) * 1.2;   // la que se les escapó: vuelve por ella
   else if (can('HuntGame') && hour > 6 && hour < 17 && !w.has(e, 'Pregnancy') && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.3 && out < Math.max(1, Math.ceil(people * 0.6))) {
     const G = (v.sight ??= {}), k = armed ? 'a' : 'n'; if (tick - (G['t' + k] ?? -1e9) > 200) { G['t' + k] = tick; G[k] = gameAround(w, tick, v.center, armed) || !!v.kills?.some(x => leftOn(w, x)); }
-    if (G[k]) S.HuntGame = (food < people ? 0.68 : food < people * 3 || noHide ? 0.6 : food < people * 6 ? 0.34 : 0.06) + (out ? 0.06 + m.social * 0.12 : m.bold * 0.08);
+    if (G[k]) S.HuntGame = Math.max(want, noHide ? 0.6 : 0) + (out ? 0.06 + m.social * 0.12 : (m.bold - 0.3) * 0.12);
   }
   const spears = countOf(store, 'spear') + [...w.query('Person', 'Spear', 'Home')].filter(o => (w.get(o, 'Home').village ?? 0) === (v.id ?? 0)).length;
+  if (S.HuntGame && n.hunger < 0.4 && !felled(w, e)) S.HuntGame *= 0.2 + n.hunger * 2;   // con la panza vacía no se aguanta una persecución de medio día: primero come algo, lo que haya a mano
   if (can('Knap') && (job === 'Knap' || (spears < Math.ceil(people * 0.8) && wood > 0 && !doing(w, 'Knap', e, v)))) S.Knap = spears < 2 ? 0.66 : 0.38;
+  if (can('Knap') && !armed && want > 0.5 && wood > 0 && spears + doing(w, 'Knap', e, v) < people && hp.hp > hp.max * 0.6 && !w.has(e, 'Pregnancy')) S.Knap = Math.max(S.Knap ?? 0, want * (0.8 + 0.3 * m.bold));   // quiere carne y no tiene con qué: se hace la suya, sin esperar a que otro termine
   if (spears < 2 && countOf(store, 'stone') + countOf(store, 'bones') < 1 && mine > 0) S.Mine = Math.min(mine, 0.4);
   if (can('HearthCook') && (job === 'HearthCook' || (hour > ((H.meat ?? 0) < 1 ? 7 : 15.5) && hour < 21 && countOf(store, 'meat') + countOf(store, 'dmeat') > 0 && wood > 0 && (H.meat ?? 0) < people && !doing(w, 'HearthCook', e, v)))) S.HearthCook = 0.68;
   if (wood < 6 + short && can('Chop')) S.Chop = Math.max(Math.min(chop, 0.6), job === 'Chop' || doing(w, 'Chop', e, v) < 1 + Math.floor(people / 4) ? (wood < 2 + short ? 0.62 : 0.4) : 0.1);
@@ -137,7 +141,7 @@ export const NEANDER_JOBS = {
       const q = w.get(hearth(ctx), 'Position'), kid = lifeStage(w, e) === 'young'; facing(w.get(e, 'Position'), q.x); n.fun = Math.min(1, (n.fun ?? 1) + 0.001); if (H.lit && n.warm != null) n.warm = Math.min(1, n.warm + 0.002);
       if (!H.lit && night && !kid) { const s = storeOf(w, v); if (take(s, 'wood', 1)) { H.heat = 1; H.lit = true; } }
       const all = [...w.query('Person', 'Brain')].filter(o => w.get(o, 'Brain').job?.type === 'FireNight' && isNeander(w, o) && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0));
-      if (job.bite > 0) { job.act = null; job.label = 'Comiendo carne asada'; if (--job.bite === 0) n.hunger = Math.min(1, n.hunger + (townKnows(v, 'ember') ? 0.65 : 0.5)); return 'RUNNING'; }
+      if (job.bite > 0) { job.act = null; job.label = 'Comiendo carne asada'; if (--job.bite === 0) { ate(w, e, 'meat'); n.hunger = Math.min(1, n.hunger + (townKnows(v, 'ember') ? 0.65 : 0.5)); } return 'RUNNING'; }
       if (n.hunger < 0.8 && (H.meat ?? 0) >= 1) {
         const first = !weak(w, e) && n.hunger > 0.25 && all.find(o => o !== e && weak(w, o) && w.get(o, 'Needs').hunger < 0.7 && !(w.get(o, 'Brain').job.bite > 0) && !w.get(o, 'Mover').path.length);
         if (first && H.meat < 2 && (job.wait = (job.wait ?? 0) + 1) < 120) { job.act = null; job.label = `Le deja la carne a ${nameOf(w, first)}`; return 'RUNNING'; }
