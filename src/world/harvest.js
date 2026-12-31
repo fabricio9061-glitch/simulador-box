@@ -13,7 +13,7 @@ import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=812';
+import { plantBurn, charStep } from './cactus-fire.js?v=813';
 import { wildCactus, settleDesert } from './desert.js';
 import { awaited } from './torn.js';
 
@@ -42,7 +42,22 @@ export function fruitSum(grid) { let s = 0; for (const i of grid.plantList ?? []
 const soil = (grid, i) => plantable(grid, i % grid.w, (i / grid.w) | 0) && herbFree(grid, i);   // al sembrar el mundo; después noOverlap separa las que se pisan (no-overlap.js)
 
 // Al crear el mundo o al abrir una partida de antes: manchones de matas silvestres, y cada planta con lo que tendría hoy.
-export function initHarvest(grid) {
+// Los hongos viven de la madera y las hojas caídas: salen al pie de los árboles, en grupitos, y donde un hongo ya tomó la madera a otro le cuesta entrar.
+const SHROOM = PLANTS[PLANT_OF.shroom].herb, WOOD = 2, CROWD = 3;
+function nearHerb(grid, i, r, test) { const x = i % grid.w, y = (i / grid.w) | 0; let n = 0; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) if ((u || v) && grid.inside(x + u, y + v) && test(i + u + v * grid.w)) n++; return n; }
+const woody = (grid, i) => nearHerb(grid, i, WOOD, j => grid.tree[j]) > 0;
+const shroomsBy = (grid, i) => nearHerb(grid, i, CROWD, j => grid.herb[j] === SHROOM);
+// Las copas se dibujan hacia arriba y tapan lo que tienen detrás: en los claros se siembran más, para que se vean.
+const inSight = (grid, i) => { for (let v = 1; v <= 3; v++) for (let u = -1; u <= 1; u++) if (grid.tree[i + u + v * grid.w]) return false; return true; };
+function sowShrooms(grid, s) {
+  const land = PLANTS[HERB_K[SHROOM]].land, { map } = grid;
+  for (let i = 0; i < grid.w * grid.h; i++) {
+    if (grid.herb[i] || !land.includes(map.bio[i])) continue;
+    const x = i % grid.w, y = (i / grid.w) | 0, claro = inSight(grid, i); if (hash(x, y, s + 961) > (claro ? 0.7 : 0.22) || valueNoise(x / 5, y / 5, s + 960) < (claro ? 0.45 : 0.72) || !soil(grid, i) || !woody(grid, i) || shroomsBy(grid, i) > 2) continue;
+    grid.herb[i] = SHROOM; if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
+  }
+}
+export function initHarvest(grid, nueva = false) {                               // `nueva`: una isla recién hecha; en una partida vieja no aparecen hongos de golpe
   const n = grid.w * grid.h, { map } = grid, s = map.seed ?? 0;
   grid.crop ??= new Uint8Array(n); grid.fallen ??= new Float32Array(n);
   const fresh = !grid.herb;
@@ -56,6 +71,7 @@ export function initHarvest(grid) {
       if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
     }
   }
+  if (fresh && nueva) sowShrooms(grid, s);
   growCacti(grid, fresh);
   if (!grid.fruit) {
     grid.fruit = new Float32Array(n); index(grid);
@@ -91,7 +107,7 @@ export function harvestSystem(grid, rng, tick) {
     if (grid.fallen[i] > 0) grid.fallen[i] = Math.max(0, grid.fallen[i] - 0.35 * dt);       // al pie se pudre
     if (p.herb && grid.fruit[i] > 1 && rng() < (p.wet && rain ? 0.12 : 0.015) * dt) {                       // echa semilla cerca
       const x = i % grid.w + Math.round(rng() * 4 - 2), y = ((i / grid.w) | 0) + Math.round(rng() * 4 - 2), j = y * grid.w + x;
-      if (grid.inside(x, y) && !grid.herb[j] && p.land.includes(grid.map.bio[j]) && canHerb(grid, j, p.herb) && grid.plantList.length < grid.w * grid.h * 0.12) setHerb(grid, j, p.herb);
+      if (grid.inside(x, y) && !grid.herb[j] && p.land.includes(grid.map.bio[j]) && canHerb(grid, j, p.herb) && (p.herb !== SHROOM || (woody(grid, j) && rng() < 0.4 ** shroomsBy(grid, j))) && grid.plantList.length < grid.w * grid.h * 0.12) setHerb(grid, j, p.herb);
     }
   }
 }
