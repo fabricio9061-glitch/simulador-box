@@ -12,9 +12,10 @@ import { mapArea } from './area.js';
 import { lakesFor, rateLake, rateAt, bornAt, WORTH } from './habitat.js';
 import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
+import { frogGrown } from '../ai/frog-mind.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=806';
+import { YEAR } from '../core/calendar.js?v=807';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
@@ -121,7 +122,6 @@ export const newShark = (L, x, y, sex, rng, extra = {}) => (being({ k: 'shark', 
 // Cuántas ranas caben en la orilla de un lago (las demás ranitas no prosperan o se van a otra laguna).
 // ¿Está lista para poner? La hembra que come bien pone varias veces en el año, como las de las lagunas donde nunca hace frío: un tercio de
 // año, por lo menos, para juntar otra tanda de huevos.
-export const frogRipe = (f, tick) => (f.vf ?? 0.6) > 0.45 && tick - (f.laidAt ?? -1e9) > YEAR / 3;
 export const frogRoom = (grid, L) => clamp(Math.round(ringOf(grid, L).tiles.length / 6), 2, 16);
 
 // ---- el mundo arranca con algunas ----
@@ -254,36 +254,16 @@ function arrivals(grid, rng, list, tick, env, cs) {
 // Ranas: ponen huevos en el agua, los renacuajos crecen
 // (los peces y los patos se comen muchos) y salen ranitas; las que no caben en la orilla buscan otra laguna.
 function frogDay(grid, rng, list, tick, env, cs) {
-  const byLake = new Map(), ducks = new Map();
+  const byLake = new Map();
   for (const c of list) {
     if (c.gone) continue;
     if (c.k === 'frog') { const l = byLake.get(c.L); if (l) l.push(c); else byLake.set(c.L, [c]); }
-    else if (c.k === 'duck' && !c.flock) ducks.set(c.L, (ducks.get(c.L) ?? 0) + 1);
   }
   let news = null;
   for (const L of grid.lakes) {
     if (L.sea) continue;
     const frogs = byLake.get(L.id) ?? [];
-    for (const f of frogs) if (f.young && tick - (f.born ?? 0) > YEAR * 0.8) f.young = false;   // las ranitas del año pasado ya son grandes
-    if (frogLake(L)) {
-      const adults = frogs.filter(f => !f.gone && !f.young && f.s !== 'hib');
-      const moms = adults.filter(f => f.sex === 'F' && frogRipe(f, tick));
-      // Si el agua ya está llena de renacuajos o de huevos, espera: las de verdad eligen dónde poner, y ahí a los suyos no les alcanzaría la comida.
-      const kids = moms.length ? list.reduce((n, c) => n + (c.k === 'tadpole' && !c.gone && c.L === L.id ? 1 : 0), 0) + (cs.spawn?.[L.id]?.length ?? 0) * 8 : 0;
-      if (moms.length && kids < 12 && adults.some(f => f.sex === 'M')) {
-        const spots = ((cs.spawn ??= {})[L.id] ??= []), ring = ringOf(grid, L).tiles;   // dónde quedó cada puesta: se ve en el agua
-        const snap = o => o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null;
-        for (const m of moms) {
-          let at = waterBeside(grid, m.x, m.y);
-          for (let k = 0; !at && k < 6 && ring.length; k++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); at = waterBeside(grid, x, y); }
-          const dad = (m.chose && adults.find(f => f.sex === 'M' && f.uid === m.chose)) || adults.find(f => f.sex === 'M');   // el que ella eligió por su canto
-          if (!at) continue;
-          m.laidAt = tick; m.chose = null; m.vf = Math.max(0.1, (m.vf ?? 0.6) - 0.15);   // los huevos le salen del cuerpo: queda con hambre
-          spots.push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick, par: [snap(m), snap(dad) ?? snap(m)] });   // los renacuajos salen en pond-life.js
-        }
-        news ??= `Las ranas del ${L.name} pusieron sus huevos en el agua: en dos días salen los renacuajos`;
-      }
-    }
+    for (const f of frogs) if (f.young && frogGrown(f, tick)) f.young = false;   // la que comió bien, antes
     if (cs.spawn?.[L.id] && !frogLake(L)) delete cs.spawn[L.id];          // se secó la laguna: los huevos no sobreviven
   }
   return news;

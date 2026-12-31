@@ -4,7 +4,7 @@
 // cazadores. (Al elefante no hace falta soltarlo: de tan pesado rompe la tela y sigue.)
 // Cada uno decide: pesa cuánto lo quiere, su coraje, lo compañero que es y lo lejos que está, contra el miedo si ella anda cerca. La gente corta los hilos con lo que tenga de filo, y
 // si no tiene nada tironea con las manos; el animal, a los dientes o a los manotazos. El que se mete sin cuidado puede quedar pegado también.
-import { saved } from '../../world/renown.js?v=806';
+import { saved } from '../../world/renown.js?v=807';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { SPECIES } from '../../data/species.js';
 import { lifeStage } from '../../entities/spawn.js';
@@ -13,14 +13,14 @@ import { armedOf } from '../../world/armed.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { opinion } from '../../world/social.js';
-import { freeSilk, stick } from '../../world/snares.js?v=806';
-import { freeRoot } from '../../world/roots.js?v=806';
-import { careFor } from '../human-mind.js?v=806';
+import { freeSilk, stick } from '../../world/snares.js?v=807';
+import { freeRoot } from '../../world/roots.js?v=807';
+import { careFor } from '../human-mind.js?v=807';
 import { groupOf, kin } from '../herd.js';
 import { mindOf } from '../mind.js';
 import { owes, stake } from '../kith.js';
 import { tileOf } from '../senses.js';
-import { thanks } from './carry-jobs.js?v=806';
+import { thanks } from './carry-jobs.js?v=807';
 import { goTo } from './ethology-jobs.js';
 
 const PITY = 1200;                                        // en cuántos pasos le termina de pesar (un tercio de día)

@@ -5,15 +5,15 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=806';
+import { TILE, aroundMap } from './terrain-render.js?v=807';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
 import { isleTile } from '../world/ice-isle.js';
 import { openUp } from '../world/puddle.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=806';
-import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=806';
-import { late } from '../core/budget.js?v=806';
+import { noiseAt, plateAt } from './lava-texture.js?v=807';
+import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=807';
+import { late } from '../core/budget.js?v=807';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 
 // De la orilla a lo hondo. El mar es turquesa sobre la arena; el lago, más verdoso y oscuro.
@@ -210,7 +210,7 @@ let hand;
 function thread() {
   if (hand !== undefined) return hand;
   try {
-    hand = new Worker(new URL('./water-worker.js?v=806', import.meta.url), { type: 'module' });
+    hand = new Worker(new URL('./water-worker.js?v=807', import.meta.url), { type: 'module' });
     hand.onmessage = ({ data }) => { if (job?.away && data.id === job.id) { job.buf = data.buf; show(); } else spare ??= data.buf; };
     hand.onerror = () => { hand = null; if (job?.away) job = null; };
   } catch { hand = null; }

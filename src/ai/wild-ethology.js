@@ -23,23 +23,24 @@ import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-m
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=806';
+import { forceOf } from '../world/mettle.js?v=807';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=806';
-import { YEAR } from '../core/calendar.js?v=806';
+import { coralThought } from '../world/corals.js?v=807';
+import { YEAR } from '../core/calendar.js?v=807';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=806';
-import { octopusThought } from '../world/octopus.js?v=806';
-import { camazotzThought } from '../world/camazotz.js?v=806';
-import { krakenThought } from '../world/kraken.js?v=806';
+import { axolotlThought } from '../world/axolotls.js?v=807';
+import { octopusThought } from '../world/octopus.js?v=807';
+import { camazotzThought } from '../world/camazotz.js?v=807';
+import { krakenThought } from '../world/kraken.js?v=807';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
+import { frogRipe, accepts, goodWater, kidsHere } from './frog-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=806';
+import { freezing } from '../world/cold-blood.js?v=807';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -166,7 +167,7 @@ export function chorus(grid, rng, list, tick, say) {
     if (busy && rng() > 0.03 + mindOfC(f).bold * 0.12) { f.quiet = tick + 10 + Math.floor(rng() * 30); f.waited = tick; continue; }
     f.notes = 1 + Math.min(4, near.length) + (rng() < mindOfC(f).active ? 1 : 0);
     f.charm = Math.round(((f.charm ?? 1) * 0.8 + f.notes * (busy ? 0.4 : 1) * 0.2) * 100) / 100;   // un canto largo y limpio gusta más
-    f.puff = true;
+    f.puff = true; f.sangAt = tick;
     if (near.length) tally(grid, busy ? 'ranaPisada' : 'ranaTurno');
     say(f, f.notes > 3 ? 'croaaac croac croac' : f.notes > 1 ? 'croac croac' : 'croac');
   }
@@ -175,17 +176,18 @@ export function chorus(grid, rng, list, tick, say) {
 export const chorusPull = (grid, f) => onesOf(grid, 'frog').some(q => q !== f && q.k === 'frog' && q.sing && !q.gone && q.L === f.L) ? 0.4 : 0;
 // La hembra, en su época de cría: escucha y va hacia el que mejor canta. Devuelve el macho (o null).
 export function frogSuitor(grid, f, tick, env) {
-  if (f.sex !== 'F' || f.young || !env.frogSing || f.chose != null || tick - (f.laidAt ?? -1e9) < YEAR / 3 || (f.vf ?? 1) < 0.45 || f.trip) return null;
+  if (!env.frogSing || f.trip || tick < (f.waitAt ?? 0) || !frogRipe(f, tick)) return null;
   let best = null, bs = 0;
   for (const m of onesOf(grid, 'frog')) {
-    if (m.k !== 'frog' || m.gone || m.young || !m.sing || m.L !== f.L || m.sex !== 'M') continue;
+    if (m.k !== 'frog' || m.gone || m.young || !(m.sing || tick - (m.sangAt ?? -1e9) < 900) || m.s === 'under' || m.L !== f.L || m.sex !== 'M' || (f.shunE === m.e && tick - (f.shunAt ?? 0) < 1800)) continue;
     const s = (m.charm ?? 1) / (1 + gap(m, f) * 0.06);
     if (s > bs) { bs = s; best = m; }
   }
   if (!best) return null;
   if (gap(best, f) < 1.1) {
-    f.chose = uidOf(best); best.picked = (best.picked ?? 0) + 1;
-    tally(grid, 'ranaElige'); floatText(f.x, f.y - 0.7, 'Eligió al que mejor canta', '#c8e8a0');
+    if (!accepts(f, best, tick)) { f.shunE = best.e; f.shunAt = tick; tally(grid, 'ranaRechaza'); return null; }   // de cerca no la convenció: escucha a otro
+    if (!goodWater(f, kidsHere(grid, f.L, env.cs))) { f.waitAt = tick + 700; tally(grid, 'ranaEsperaAgua'); return null; }   // demasiados renacuajos: a los suyos no les alcanzaría la comida
+    f.chose = uidOf(best); best.picked = (best.picked ?? 0) + 1; tally(grid, 'ranaElige'); f.t = 60; env.frogLay(f, best);
     return null;
   }
   f.toSong = tick;

@@ -14,7 +14,7 @@ import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
 import { mindOf } from '../ai/mind.js';
-import { offHours } from './watch.js?v=806';
+import { offHours } from './watch.js?v=807';
 
 export const RACK_ROOM = 12, DRY_OF = { fish: 'dfish', meat: 'dmeat' };
 const DAYS = 0.8, ROTS = 0.9, KEEP = 0.5, STEP = 100;                       // días de sol que tarda (de noche va más lento), y días de lluvia que aguanta

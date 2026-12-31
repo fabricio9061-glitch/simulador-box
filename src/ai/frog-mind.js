@@ -1,11 +1,11 @@
-// La mente de la rana: con quién y dónde pone. Hasta la v803 una vez por día ponían todas las que podían, de cualquier macho de la laguna. Ahora pone la que fue hasta el que
+// La mente de la rana: con quién y dónde pone. Hasta la v806 una vez por día ponían todas las que podían, de cualquier macho de la laguna. Ahora pone la que fue hasta el que
 // cantaba, ahí mismo y en ese momento, si el agua le convence: con muchos renacuajos o peces cerca espera, y si está apurada se conforma.
 import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { taste, ageOf, kin } from './growing.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=806';
+import { YEAR } from '../core/calendar.js?v=807';
 
 const own = (f, k) => hash(f.e ?? 0, 419, k);
 // ¿Está con huevos para poner? Cada una tarda lo suyo en volver a juntarlos, y la que come bien, menos.
