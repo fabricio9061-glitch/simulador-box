@@ -1,10 +1,10 @@
 // La primera obra de cada raza, a medio hacer (world/race-start.js): el mismo dibujo de la terminada, que va subiendo desde el suelo. La semilla de los elfos brota de verdad.
-import { Art, M, dye, framed, made } from './build-kit.js?v=772';
-import { neanderArt } from './neander-camp.js?v=772';
-import { orcArt } from './orc-camp.js?v=772';
-import { dwarfArt } from './dwarf-camp.js?v=772';
-import { alienArt } from './alien-camp.js?v=772';
-import { FIRST } from '../world/race-start.js?v=772';
+import { Art, M, dye, framed, made } from './build-kit.js?v=773';
+import { neanderArt } from './neander-camp.js?v=773';
+import { orcArt } from './orc-camp.js?v=773';
+import { dwarfArt } from './dwarf-camp.js?v=773';
+import { alienArt } from './alien-camp.js?v=773';
+import { FIRST } from '../world/race-start.js?v=773';
 
 const kept = new Map(), LEAF = dye('#5f9a4c');
 // La semilla del árbol madre: un montoncito de tierra regada, dos hojitas, un tallo y un arbolito, antes de abrirse en el árbol de verdad.
