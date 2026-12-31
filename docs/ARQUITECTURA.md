@@ -373,6 +373,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 - Solo la nieve es su casa (`LIVES.moose`), y no está en `NORTHERN`. Sobre la nieve nunca va a tomar agua: `EatSnow`.
 - `StandGround` reemplaza a `Flee` según `stands`, que decide una vez por susto. Usa `fightBack`, y al final manda a retirarse a toda la manada.
+- **Lobos contra alces** (`ai/big-game.js`): `dareHard` decide antes de salir (lo llama `preyNear`), `weighHard` vuelve a pensarlo durante la caza, `makeRoom` es el que pasa cerca de un alce plantado. Otra presa que puede con su cazador va en `HARD`, con cuántos adultos hacen falta. Lo que recuerda va en `learn.alone`.
 - La brama es `RutPit`: deja `eth.call` en los alces que la oyen, y ellos contestan con `AnswerCall`. El apareamiento y la pelea de astas son los comunes (`Mate`, `Rut`).
 - `params.moose` marca que la isla ya los tuvo. Sin esa marca, `snowChange` (`main.js`) los trae al abrir una partida vieja con nieve.
 

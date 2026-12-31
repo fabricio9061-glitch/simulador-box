@@ -4,7 +4,7 @@
 import { findPath } from './pathfinding.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { size } from '../world/mutant-kid.js?v=840';
+import { size } from '../world/mutant-kid.js?v=841';
 import { onWall, openWay, who } from '../world/height.js';
 
 // Del medio del cuerpo a la punta de la boca con la cabeza gacha, en casillas (medido en los dibujos: render/beasts.js).

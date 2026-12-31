@@ -1,6 +1,6 @@
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=840';
-import { SNAKES } from '../data/snake-kinds.js?v=840';
+import { KIND } from './mutant-kinds.js?v=841';
+import { SNAKES } from '../data/snake-kinds.js?v=841';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,6 +12,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
+import { dareHard, isHard } from './big-game.js?v=841';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
@@ -261,7 +262,7 @@ export const preyNear = (w, e, r, tick) => {
   const like = mine ? o => { const id = w.get(o, 'Species').id; return Math.max(0.15, Math.min(1.8, taste(b, id, me) || 0.4) * (0.75 + 0.5 * huntSkill(b, id, 0.4)) / fearCost(b, id, t) / foeCost(b, o, t)) * frailty(w, o) * showsUp(w, G, o); } : null, at = w.get(e, 'Position');
   let pals = null;                                                       // cuántos de los suyos tiene cerca para una presa que solo cae entre varios
   const few = () => { if (pals == null) { pals = 1; for (const o of w.query('Species', 'Brain', 'Health')) if (o !== e && w.get(o, 'Species').id === me && !foreign(w, e, o) && lifeStage(w, o) !== 'young' && !w.get(o, 'Brain').asleep && Math.hypot(w.get(o, 'Position').x - at.x, w.get(o, 'Position').y - at.y) < 12) pals++; } return pals < 3; };
-  const tooBig = o => me === 'lion' && w.get(o, 'Species').id === 'elephant' ? few() : me === 'wolf' && w.get(o, 'Species').id === 'moose' && lifeStage(w, o) === 'adult' && w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.45 && few();   // un lobo solo no se mete con un alce grande y sano; un león solo, tampoco con la cría de un elefante
+  const tooBig = o => me === 'lion' && w.get(o, 'Species').id === 'elephant' ? few() : mine && isHard(w, e, o) && !dareHard(w, e, o, t);   // el lobo mide si puede con ese alce (ai/big-game.js); un león solo no se mete con la cría de un elefante
   const notices = (o, q) => { const d = Math.hypot(q.x - at.x, q.y - at.y); return d < 1.8 || inView(coverECS(w, e, o, at, q), d, r) || d <= hearRange(w, e, noiseOf(w, o)); };
   return nearest(w, e, r, o => {
     if (!alive(w, o) || !isPredatorOf(w, e, o) || tooBig(o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || w.get(o, 'Brain')?.inside || roosting(w, o)) return false;
