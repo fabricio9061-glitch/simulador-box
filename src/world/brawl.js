@@ -5,20 +5,22 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
-import { forceOf } from './mettle.js?v=777';
+import { forceOf } from './mettle.js?v=778';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=777';
-import { force } from './claims.js?v=777';
-import { struckBy } from './invaders.js?v=777';
+import { temperOf } from './society.js?v=778';
+import { force } from './claims.js?v=778';
+import { struckBy } from './invaders.js?v=778';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
+import { heat, keepK } from '../ai/own-way.js?v=778';
 
-const TPD = TICKS_PER_DAY, BRUISE = 1.5 * TPD, KEEP = 3 * TPD;          // cuánto dura un moretón y cuánto le dura la bronca
+const TPD = TICKS_PER_DAY, BRUISE = 1.5 * TPD, KEEP = 3 * TPD;          // cuánto dura un moretón y cuánto dura la bronca, de media
+const keep = (w, e) => KEEP * keepK(w, e);                                // a cada uno le dura distinto (ai/own-way.js)
 export const humOf = b => (b.hum ??= { y: {} });
 export const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 export const gap = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };
@@ -47,7 +49,7 @@ export function clash(w, a, b) {
 // Se le junta si es la misma persona; si no, se queda con lo que más le duele.
 export function wrong(w, e, who, why, tick, k) {
   const b = w.get(e, 'Brain'); if (!b || e === who) return;
-  const H = humOf(b), X = H.wrong, old = X && tick - X.at < KEEP ? X : null;
+  const H = humOf(b), X = H.wrong, old = X && tick - X.at < keep(w, e) ? X : null;
   if (old && old.who !== who && old.k > k) return;
   H.wrong = { who, why, at: tick, k: Math.round(Math.min(1, k + (old?.who === who ? old.k * 0.6 : 0)) * 100) / 100 };
 }
@@ -67,17 +69,17 @@ function jealous(ctx, e, H) {
 export function rage(w, e, o, k) {
   const m = mindOf(w, e), op = opinion(w, e, o), t = temperOf(w, e);
   return k + (w.get(e, 'Mood')?.stress ?? 0) * 0.45 + (m.bold - 0.5) * 0.8 + (t === 'tirano' ? 0.15 : t === 'generoso' ? -0.2 : 0)
-    - Math.max(0, op) * 0.6 + Math.max(0, -op) * 0.35 - Math.max(0, force(w, o) - force(w, e)) * 0.5 - (lifeStage(w, e) === 'old' ? 0.2 : 0);
+    - Math.max(0, op) * 0.6 + Math.max(0, -op) * 0.35 - Math.max(0, force(w, o) - force(w, e)) * 0.5 - (lifeStage(w, e) === 'old' ? 0.2 : 0) + heat(w, e);
 }
 // Con quién se quiere pelear ahora: { who, why } o null.
 export function beef(ctx, e) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), H = humOf(b);
   jealous(ctx, e, H);
-  if (H.wrong && (tick - H.wrong.at > KEEP || !w.has(H.wrong.who, 'Health'))) H.wrong = null;
+  if (H.wrong && (tick - H.wrong.at > keep(w, e) || !w.has(H.wrong.who, 'Health'))) H.wrong = null;
   if (tick < (H.calmAt ?? 0) || calmOf(b, tick) || !fit(w, e)) return null;
   const ok = (o, far) => fit(w, o) && !kin(w, e, o) && gap(w, e, o) < far && tick >= (w.get(o, 'Brain').hum?.calmAt ?? 0);
   const X = H.wrong;
-  if (X && ok(X.who, X.why === 'robo' ? 16 : 11) && rage(w, e, X.who, X.k * (1 - (tick - X.at) / KEEP * 0.5)) > 0.7) return { who: X.who, why: X.why };
+  if (X && ok(X.who, X.why === 'robo' ? 16 : 11) && rage(w, e, X.who, X.k * (1 - (tick - X.at) / keep(w, e) * 0.5)) > 0.7) return { who: X.who, why: X.why };
   if ((w.get(e, 'Mood')?.stress ?? 0) > 0.15) for (const o of foesOf(w, e)) if (ok(o, 5) && rage(w, e, o, 0.38) > 0.6) return { who: o, why: 'enojo' };
   return null;
 }
@@ -176,6 +178,6 @@ export function brawlThought(w, e, tick) {
 export function brawlText(w, e, tick) {
   const H = w.get(e, 'Brain')?.hum, F = H?.fight, out = [];
   if (F && tick - F.at < 6 * TPD && w.has(F.who, 'Person')) out.push(`Se peleó a golpes con ${nameOf(w, F.who)} ${WHY[F.why] ?? ''}: ${{ won: G(w, F.who, 'el otro aflojó', 'la otra aflojó'), lost: 'tuvo que aflojar', parted: 'los separaron' }[F.end]}.`);
-  if (H?.wrong && tick - H.wrong.at < KEEP && w.has(H.wrong.who, 'Person')) out.push(`Le tiene bronca a ${nameOf(w, H.wrong.who)}${{ robo: ' porque le sacó comida', celos: ': son celos', golpe: ' porque le pegó', fama: ': le envidia la fama' }[H.wrong.why] ?? ''}.`);
+  if (H?.wrong && tick - H.wrong.at < keep(w, e) && w.has(H.wrong.who, 'Person')) out.push(`Le tiene bronca a ${nameOf(w, H.wrong.who)}${{ robo: ' porque le sacó comida', celos: ': son celos', golpe: ' porque le pegó', fama: ': le envidia la fama' }[H.wrong.why] ?? ''}.`);
   return out.join(' ');
 }
