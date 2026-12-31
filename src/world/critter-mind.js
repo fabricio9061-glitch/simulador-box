@@ -15,20 +15,20 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { scareK } from '../ai/lived.js?v=799';
+import { scareK } from '../ai/lived.js?v=800';
 import { hooks } from './mad.js';
-import { bornWith, brave, ofMi } from './mettle.js?v=799';
+import { bornWith, brave, ofMi } from './mettle.js?v=800';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { closeCall, earlyC } from '../ai/craft-small.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=799';
+import { YEAR } from '../core/calendar.js?v=800';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=799';
+import { radBorn } from './mutants.js?v=800';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -70,7 +70,7 @@ const atBottom = c => c.s === 'swim' && !c.young && !!c.nap;
 // el murciélago, colgado de día; la foca, en la orilla o flotando (pmc.ncbi.nlm.nih.gov/articles/PMC8665646); el oso polar, 7 u 8 horas y siestas después de comer
 // (polarbearsinternational.org); el cocodrilo, al sol o flotando, con un ojo abierto (phys.org/news/2015-10-scientists-crocodiles-eye.pdf); la rana, agachada en la orilla, de día.
 const LIE = {
-  eagle: c => c.s === 'nest', vulture: c => c.s === 'nest', bat: c => c.s === 'roost', seal: c => c.s === 'rest' || c.s === 'pup' || c.s === 'swim' && c.nap > 0,
+  eagle: c => c.s === 'nest', vulture: c => c.s === 'nest', bat: c => c.s === 'roost', seal: c => c.s === 'rest' || c.s === 'nurse' || c.s === 'pup' || c.s === 'swim' && c.nap > 0,
   polar: c => c.s === 'rest' && (!c.young || !c.mom || c.mom.s === 'rest'),   // el cachorro que mira cazar a la madre no se duerme
   caiman: c => c.s === 'bask' || c.s === 'float' && (c.want === 'Rest' || c.want === 'Sleep'), frog: c => c.s === 'sit' && c.want === 'Sleep', turtle: atBottom,
 };
