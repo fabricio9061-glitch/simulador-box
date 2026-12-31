@@ -40,6 +40,6 @@ for (let d = 0; d < dias; d++) {
 }
 console.log((await pag.evaluate(() => Q.towns().flatMap(v => Q.folk(v).slice(0, 5).map(e => Q.X.creedRows(Q.w, e, __sb.clock.tick).rows.map(r => r[2] + ' ' + r[1]).join(' / '))))).join('\n'));
 const abre = async t => { await pag.locator(`button:has-text("${t}")`).first().click({ timeout: 9000 }).catch(() => malo.push('no se abre ' + t)); await pag.waitForTimeout(400); };
-await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(700); await abre('En qué creen'); await pag.screenshot({ path: path.join(salida, `pueblo-${RAZA}.png`) });
+await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(700); await abre('Creencias'); await pag.screenshot({ path: path.join(salida, `pueblo-${RAZA}.png`) });
 await pag.evaluate(() => { const L = Q.folk(Q.towns()[0]); __sb.select(L.sort((a, b) => Q.X.creedRows(Q.w, b, 0).rows.length - Q.X.creedRows(Q.w, a, 0).rows.length)[0]); }); await pag.waitForTimeout(600); await abre('Mente'); await pag.screenshot({ path: path.join(salida, `ficha-${RAZA}.png`) });
 console.log(malo.length ? `FALLA: ${[...new Set(malo)].slice(0, 6).join('\n')}` : 'todo bien'); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);

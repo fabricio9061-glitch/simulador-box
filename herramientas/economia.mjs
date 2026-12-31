@@ -42,6 +42,6 @@ for (let d = 0; d < dias; d++) {
 }
 console.log((await pag.evaluate(() => Q.towns().map(v => `${v.faction?.name}: ` + (v.log ?? []).map(q => q.text).filter(t => /repart|cosas|decidió|cambió|parte|comida, por|prefieren/i.test(t)).join(' | ') + ' // ' + Q.folk(v).map(e => { const q = Q.w.get(e, 'Brain').hum?.eco?.last; return q ? `${q.k}:${q.name}:${q.what ?? ''}` : '-'; }).join(', ')))).join('\n'));
 const abre = async t => { await pag.locator(`button:has-text("${t}")`).first().click({ timeout: 9000 }).catch(() => malo.push('no se abre ' + t)); await pag.waitForTimeout(400); };
-await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(700); await abre('De quién son las cosas'); await pag.screenshot({ path: path.join(salida, `pueblo-${FORMA ?? 'solo'}.png`) });
+await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(700); await abre('Economía'); await pag.screenshot({ path: path.join(salida, `pueblo-${FORMA ?? 'solo'}.png`) });
 await pag.evaluate(() => { const L = Q.folk(Q.towns()[0]), v = Q.towns()[0]; __sb.select(L.sort((a, b) => Object.keys(v.own?.[b]?.g ?? {}).length - Object.keys(v.own?.[a]?.g ?? {}).length)[0]); }); await pag.waitForTimeout(600); await abre('Lugar'); await pag.screenshot({ path: path.join(salida, `persona-${FORMA ?? 'solo'}.png`) });
 console.log(malo.length ? `FALLA: ${[...new Set(malo)].slice(0, 6).join('\n')}` : 'todo bien'); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);
