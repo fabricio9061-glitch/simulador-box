@@ -63,11 +63,11 @@ export function initHarvest(grid) {
   } else index(grid);
 }
 
-// Nopales y biznagas del desierto. Se llama también al pintar terreno: aparecen y desaparecen con él.
+// Nopales y biznagas del desierto. Se llama también al pintar terreno: aparecen y desaparecen con él. Donde quien juega sacó uno (cleared en 2) no vuelve.
 export function growCacti(grid, fresh = false) {
   settleDesert(grid);
   for (let i = 0; i < grid.herb.length; i++) {
-    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || awaited(grid, i) || !(fresh ? soil(grid, i) : canHerb(grid, i, h))) continue;
+    const h = wildCactus(grid.map, i); if (!h || grid.herb[i] || grid.cleared?.[i] === 2 || awaited(grid, i) || !(fresh ? soil(grid, i) : canHerb(grid, i, h))) continue;
     grid.herb[i] = h; if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount--; }
   }
   if (grid.fruit) grid.plantV = -1;                                         // rehacer la lista de plantas

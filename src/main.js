@@ -101,6 +101,7 @@ import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './wo
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=759';
 import { drawLava } from './render/lava.js?v=759';
+import { clearSmall, putSmall, whyNotSmall } from './world/nature-small.js?v=759';
 import { clearNature, coalStranded, natureAt, putOre, putTree, whyNot } from './world/nature-tools.js?v=759';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=759';
@@ -2712,23 +2713,31 @@ function paintAt(sx, sy) {
     toast(pond ? `Ese es un lago de agua dulce: ${it} va en el mar` : `${it[0].toUpperCase()}${it.slice(1)} va en el mar: tocá el agua salada`);
   }
 }
-// Quitar y poner árboles, piedras y minerales (world/nature-tools.js). Un toque pone uno, o en la casilla libre de al lado; arrastrando van quedando separados.
+// Quitar y poner árboles, piedras y minerales (world/nature-tools.js), plantas chicas y nidos (world/nature-small.js). Un toque pone uno, o en la casilla libre de al lado; arrastrando van quedando separados.
 let naturePut = null, natureDirty = false;                             // la última casilla donde se puso algo en este trazo; hay que revisar lo encimado antes de dibujar
 function natureTool(sx, sy, first) {
-  const [wx, wy] = worldAt(sx, sy), cut = tool.nature === 'cut', one = cut && first && brushSize === 1;
+  if (tool.nature === 'home' && !first) return;                          // de a una por toque
+  const [wx, wy] = worldAt(sx, sy), cut = tool.nature === 'cut', small = cut && tool.what !== 'tree' && typeof tool.what === 'string', one = cut && !small && first && brushSize === 1;   // small: plantas chicas y nidos (world/nature-small.js)
   const [tx, ty] = one ? natureAt(grid, wx, wy, tool.what) : tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty], n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
   if (first) naturePut = null; lastTile = [tx, ty];
   let did = 0;
   for (let s = first ? 0 : 1; s <= Math.max(n, first ? 0 : 1); s++) {
     const x = Math.round(fx + (tx - fx) * (n ? s / n : 0)), y = Math.round(fy + (ty - fy) * (n ? s / n : 0)); if (!grid.inside(x, y)) continue;
+    if (small) { const o = clearSmall(world, grid, x === tx && y === ty ? wx : x + 0.5, x === tx && y === ty ? wy : y + 0.5, brushSize, tool.what, clock.tick); did += o.n; if (o.say) toast(o.say, 4500); continue; }
     if (cut) { did += clearNature(grid, x, y, brushSize, tool.what, clock.tick); continue; }
+    if (tool.nature === 'plant' || tool.nature === 'home') {
+      if (!first && naturePut && Math.hypot(x - naturePut[0], y - naturePut[1]) < (tool.put === 'mint' || tool.put === 'chamomile' ? 1 : 2)) continue;
+      const i = putSmall(world, grid, x, y, tool.put, clock.tick, !first);
+      if (i >= 0) { did++; naturePut = [i % grid.w, (i / grid.w) | 0]; if (tool.nature === 'home' && Math.hypot(naturePut[0] - x, naturePut[1] - y) > 2.5) toast('Ahí no entraba: quedó en el claro más cercano', 4000); } else if (first) toast(whyNotSmall(grid, y * grid.w + x, tool.put), 4500);
+      continue;
+    }
     if (!first && naturePut && Math.hypot(x - naturePut[0], y - naturePut[1]) < 2) continue;
     const i = (tool.nature === 'tree' ? putTree : putOre)(world, grid, x, y, tool.put, clock.tick, !first);
     if (i >= 0) { did++; naturePut = [i % grid.w, (i / grid.w) | 0]; if (first && tool.put === ORE.COAL && tool.nature === 'ore' && coalStranded(grid, i)) toast('Carbón lejos de la montaña: los aldeanos solo lo sacan por una mina, y la abren al pie de la roca', 4500); }
     else if (first) toast(grid.tree[y * grid.w + x] && tool.nature === 'tree' ? 'Ahí ya hay un árbol' : whyNot(grid, y * grid.w + x, tool.nature === 'tree'));
   }
   if (!did) return;
-  sound.brush(cut ? tool.what === 'tree' ? 'wet' : 'dry' : tool.nature === 'tree' ? 'wet' : 'dry');
+  sound.brush((cut ? ['tree', 'flower', 'herb', 'bush', 'lily', 'hive'].includes(tool.what) : tool.nature === 'tree' || tool.nature === 'plant') ? 'wet' : 'dry');
   natureDirty = true; hoverAgain?.(); showPanel();
 }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
@@ -2819,7 +2828,7 @@ function buildAt(sx, sy) {
     else placeWork(x, y);
   }
 }
-// Vida → Flores, Panal, Mariposas, Saltamontes, Hormiguero, Patos, Ranas, Búho, Águila, Golondrinas y Tiburón.
+// Terreno → Flores, Panal, Hormiguero y Termitero. Vida → Mariposas, Saltamontes, Patos, Ranas, Búho, Águila, Golondrinas y Tiburón.
 function bugTool(sx, sy, first) {
   const [tx, ty] = tileAt(sx, sy);
   if (!grid.inside(tx, ty)) return;

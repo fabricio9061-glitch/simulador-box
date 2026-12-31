@@ -5,7 +5,7 @@
 //   (en.wikipedia.org/wiki/Swarming_(honey_bee)).
 // · Hormigas: primero llegan las exploradoras y, cuando son varias, trasladan a las demás y a la reina (pratt.lab.asu.edu).
 // · Sin la reina no hay nido posible: la abeja busca otro panal que la acepte; a la hormiga no la acepta nadie.
-// b.sw es lo que comparte el grupo: { id, x, y (dónde está parado), z, born, to (el lugar elegido), dig }.
+// b.sw es lo que comparte el grupo: { id, x, y (dónde está parado), z, born, to (el lugar elegido), dig, from (de dónde las sacó quien juega: nature-small.js) }.
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOfC } from './critter-mind.js';
@@ -95,6 +95,7 @@ export function swarmStep(grid, rng, b, tick, active) {
       for (let q = 0; q < 14; q++) {
         const x = cx + Math.round((rng() * 2 - 1) * R), y = cy + Math.round((rng() * 2 - 1) * R);
         if (!fits(grid, k, x, y) || (k === 'ant' && !lineDry(grid, S.x, S.y, x + 0.5, y + 0.55))) continue;
+        if (S.from && (b.tries ?? 0) < 4 && Math.hypot(x - S.from[0], y - S.from[1]) < 5) continue;   // de ahí las sacaron: vuelven solo si no hay otro lugar
         const u = likes(grid, b, x, y); if (!best || u > best.u) best = { x, y, u };
       }
       if (best && best.u > 0.3 - 0.08 * (b.tries ?? 0)) { b.fav = best; b.tries = 0; b.s = 'check'; return; }   // cuanto más busca, menos exige

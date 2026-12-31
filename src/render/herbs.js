@@ -193,6 +193,7 @@ export function herbSeen(grid, i) {
   return { x0: tx + (a.dx + b.x0) / 16, x1: tx + (a.dx + b.x1) / 16, y0: ty + (a.dy - UP + b.y0) / 16, y1: ty + (a.dy - UP + b.y1) / 16 };
 }
 // Una mata sola, para el retrato de su ficha.
+export const herbFrame = (id, lv, v) => herbTile(id, lv, v, 1, false);       // para los íconos de Terreno (ui/icons-nature.js)
 export const herbPic = (grid, i) => herbArt(grid, i, 1)?.img ?? null;
 // De cerca los cactus van en el orden de quienes caminan (entity-render.js): el que pasa por detrás queda tapado y no parece subido.
 const tallCactus = (grid, cam, i) => cam.z >= HD_Z && CACTUS.has(grid.herb[i]) && !grid.tree[i];

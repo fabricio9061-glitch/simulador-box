@@ -379,7 +379,7 @@ export function bearDenAct(w, grid, o) {
 }
 export function bearDenCard(w, grid, o, tick, nameOf) {
   const day = t => Math.floor(tick / TPD) - Math.floor(t / TPD), when = t => day(t) <= 0 ? 'hoy' : day(t) === 1 ? 'ayer' : `hace ${day(t)} días`;
-  const body = `<p>${o.root ? 'Un oso la cavó abajo de las raíces de un árbol, que le sostienen el techo.' : 'Un oso la cavó con las garras en la ladera.'} Adentro hay una cámara justa para su cuerpo${o.bed > 0.05 ? ', con una cama de pasto y hojas secas' : ''}. Ahí duerme y cría.</p>`
+  const body = `<p>${o.hand ? 'Una osera ya cavada. Si nadie vive acá, se la puede quedar el oso que la encuentre.' : o.root ? 'Un oso la cavó abajo de las raíces de un árbol, que le sostienen el techo.' : 'Un oso la cavó con las garras en la ladera.'} Adentro hay una cámara justa para su cuerpo${o.bed > 0.05 ? ', con una cama de pasto y hojas secas' : ''}. Ahí duerme y cría.</p>`
     + (o.owner != null && w.has(o.owner, 'Health') ? `<p class="why">De quién es: ${nameOf(o.owner).replace(/^Os/, 'un$&').replace('unOsa', 'una osa').replace('unOso', 'un oso')}.</p>` : '')
     + troubleText(o, tick)
     + (o.log?.length ? `<p class="why">Lo que pasó: ${o.log.slice(0, 5).map(x => `${when(x.t)}, ${x.txt[0].toLowerCase()}${x.txt.slice(1)}`).join('; ')}.</p>` : '');

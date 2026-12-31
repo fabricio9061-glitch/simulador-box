@@ -71,6 +71,7 @@ export function lilyAt(grid, wx, wy, r) {
   return best;
 }
 // Para la ficha: una hoja con su flor.
+export const lilyLeaf = (w, turn) => leaf(w, turn, 0), lilyFlower = pink => flower(true, pink);   // para el ícono de Terreno (ui/icons-nature.js)
 let pic = null;
 export function lilyPic() {
   if (pic) return pic;

@@ -29,9 +29,38 @@ const STONES = [
   ['obsidian', 'Obsidiana', 4, 'Vidrio negro de volcán, con mucho filo para herramientas', '#8f80c0', 'Obsidiana', 'Saca solo la obsidiana'],
 ];
 const cut = (id, what, label, tip, color) => ({ id: 'cut_' + id, label: 'Quitar ' + label, name: label, tip, color, nature: 'cut', what });
+// Lo que no es árbol ni piedra (world/nature-small.js). Hormiguero, Termitero, Panal y Flores se ponen con su propia herramienta (TOOLS, en ui/tools.js).
+const SMALL = [
+  ['flower', 'flores', 'Saca las flores que toques. Si quedan otras cerca, con los días pueden volver a nacer de sus semillas', '#e070b8'],
+  ['herb', 'plantas chicas', 'Saca nopales, biznagas, aloe, algodón, manzanilla y menta. Se van con raíz', '#5f9a5a'],
+  ['bush', 'matas de bayas', 'Saca las matas de bayas que toques, con raíz', '#c04a5a'],
+  ['lily', 'nenúfares', 'Saca la mata entera de nenúfares, con todas sus hojas. La rana que esté encima cae al agua', '#4a8a58'],
+  ['ant', 'hormigueros', 'Saca el hormiguero, no las hormigas: salen con su reina y buscan otro lugar para cavar', '#b08a5a'],
+  ['mound', 'termiteros', 'Saca la torre. La reina y el rey salen y pueden cavar otra; las demás termitas no viven sin termitero', '#a8583a'],
+  ['hive', 'panales', 'Saca el panal, no las abejas: salen con su reina y buscan otro árbol. Los del colmenar no: esos son del pueblo', '#d9a03a'],
+  ['burrow', 'madrigueras', 'Saca la madriguera de cualquier animal. Los que están adentro salen sin lastimarse, y cada uno decide adónde va', '#8a6a46'],
+  ['den', 'oseras', 'Saca la osera. Si hay un oso adentro, sale sin lastimarse y decide adónde va. Las cuevas de piedra no se sacan', '#6a5a4a'],
+];
+const PLANT = [
+  ['nopal', 'Nopal', 'El cactus de paletas: da tunas. Va en el desierto y la sabana', '#4e8a4a'],
+  ['barrel', 'Biznaga', 'Un cactus redondo con frutos amarillos. Va en el desierto', '#54825a'],
+  ['aloe', 'Aloe', 'Sus hojas curan heridas y quemaduras. Va en la sabana, el desierto, la playa y la pradera', '#5fa07a'],
+  ['cotton', 'Algodón', 'Con él los aldeanos hacen ropa. Va en la sabana y la pradera', '#e8e4d8'],
+  ['chamomile', 'Manzanilla', 'Una flor que cura. Va en la pradera, la sabana y el cerezal', '#f4d870'],
+  ['mint', 'Menta', 'Hojas que curan. Va en el bosque, la pradera, las colinas y el cerezal', '#6cc07a'],
+  ['bush', 'Mata de bayas', 'Da bayas para la gente y para muchos animales. Va en el bosque, la pradera, el cerezal y la selva', '#c04a5a'],
+  ['lily', 'Nenúfares', 'Flotan en los lagos y lagunas, cerca de la orilla. Las ranas se les paran encima', '#4a8a58'],
+];
+const HOME = [
+  ['burrow', 'Madriguera', 'Una madriguera vacía, ya cavada. Se la queda el que la encuentre: conejos, suricatas, zorros, tejones o cerdos hormigueros. Si nadie la usa, con los días se derrumba', '#8a6a46'],
+  ['den', 'Osera', 'Una osera vacía, ya cavada. Un oso que ande buscando dónde dormir se la puede quedar. Si nadie la usa, con los días se hunde', '#6a5a4a'],
+];
 export const NATURE = [
   cut('tree', 'tree', 'árboles', 'Saca los árboles que toques, de cualquier clase, y también los tocones y los cactus gigantes. Se van con raíz: ahí no vuelven a crecer solos', '#45863d'),
   ...STONES.map(([id, , k, , color, many, tip]) => cut(id, k, many[0].toLowerCase() + many.slice(1), tip, color)),
+  ...SMALL.map(([id, label, tip, color]) => cut(id, id, label, tip, color)),
+  ...PLANT.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'plant', put: id })),
+  ...HOME.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'home', put: id })),
   ...TREES.map(([id, label, put, tip, color, look]) => ({ id: 'put_' + id, label, tip: `${tip}. Aparece ya grande donde toques; arrastrando se plantan varios`, color, nature: 'tree', put, look })),
   ...STONES.map(([id, label, put, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'ore', put })),
 ];
