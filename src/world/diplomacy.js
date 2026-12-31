@@ -124,7 +124,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     const foes = enemiesOf(v);
     if (!foes.length || (v.raid && v.raid.until > tick) || (v.raidRest ?? 0) > tick) continue;   // (raidRest: están descansando, discipline.js)
     const L = [];
-    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && w.get(e, 'Health').hp >= w.get(e, 'Health').max * 0.5) L.push(e);   // a los heridos no los manda
+    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && !w.get(e, 'Brain').captive && w.get(e, 'Health').hp >= w.get(e, 'Health').max * 0.5) L.push(e);   // a los heridos y a los presos no los manda
     if (L.length < 2) continue;
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv || (mixed(v, tv) && v.ways?.[target]?.land === null)) continue;   // si hay mar de por medio van en botes (race-war.js)

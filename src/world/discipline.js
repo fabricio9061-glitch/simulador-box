@@ -28,9 +28,10 @@ const stress = (w, e, d) => { const M = w.get(e, 'Mood'); if (M) M.stress = clip
 const lives = (w, v, e) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass') && (w.get(e, 'Home')?.village ?? 0) === (v.id ?? 0);
 const say = (w, e, how, by, tick) => { humOf(w.get(e, 'Brain')).scold = { how, by, name: nameOf(w, by), at: tick }; };
 
-export const soldiersOf = (w, v) => [...w.query('Soldier', 'Health', 'Home', 'Brain')].filter(e => lives(w, v, e));
+const held = (w, e) => w.get(e, 'Brain')?.captive != null && w.get(e, 'Brain').captive !== false;                  // preso en otro pueblo: ni manda ni lo mandan
+export const soldiersOf = (w, v) => [...w.query('Soldier', 'Health', 'Home', 'Brain')].filter(e => lives(w, v, e) && !held(w, e));
 // Quien manda a los soldados, o null. Hay jefe desde tres soldados.
-export const captainOf = (w, v) => (!v?.race && lives(w, v, v?.captain) && w.has(v.captain, 'Soldier') ? v.captain : null);
+export const captainOf = (w, v) => (!v?.race && lives(w, v, v?.captain) && w.has(v.captain, 'Soldier') && !held(w, v.captain) ? v.captain : null);
 
 // Lo eligen ellos: a quién quieren y respetan más, entre los que tienen ganas de mandar.
 const respect = (w, L, c) => L.reduce((s, o) => s + (o === c ? 0 : opinion(w, o, c)), 0) / Math.max(1, L.length - 1) + 0.35 * mindOf(w, c).bold + Math.min(0.25, (w.get(c, 'Soldier').xp ?? 0) / 400);
@@ -129,7 +130,7 @@ export function disciplineSystem(w, grid, root, tick) {
     if (v.race) continue;
     const L = soldiersOf(w, v); if (L.length || v.captain != null) choose(w, v, L, tick);
     const W = v.raidWent; if (!W || tick < W.until) continue; v.raidWent = null;
-    const boss = captainOf(w, v) ?? (lives(w, v, v.leader) ? v.leader : null), S = W.go.filter(e => lives(w, v, e)), ran = S.filter(e => w.get(e, 'Brain').raidSay?.ran), kept = S.filter(e => !ran.includes(e));
+    const boss = captainOf(w, v) ?? (lives(w, v, v.leader) ? v.leader : null), S = W.go.filter(e => lives(w, v, e) && !held(w, e)), ran = S.filter(e => w.get(e, 'Brain').raidSay?.ran), kept = S.filter(e => !ran.includes(e));
     for (const a of kept) for (const b of kept) if (a < b) bond(w, a, b, 0.05);          // pelear juntos los une
     if (boss == null) continue;
     for (const e of kept) if (e !== boss) { bond(w, e, boss, 0.05); say(w, e, 'gracias', boss, tick); }
