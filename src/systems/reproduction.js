@@ -8,15 +8,15 @@ import { opinion } from '../world/social.js';
 import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=842';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=843';
 import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=842';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=843';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { isAlien } from '../data/races.js?v=842';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=842';
+import { isAlien } from '../data/races.js?v=843';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=843';
 import { laborTick, birthOf } from '../world/birth.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
@@ -49,11 +49,13 @@ export function longing(w, e, tick) {
   return Math.max(0, Math.min(1, (tick - since) / TICKS_PER_DAY)) * Math.max(0, 0.25 + 0.5 * kind + (o != null ? 0.25 * opinion(w, e, o) : 0));
 }
 
-// La pareja que se acuesta más o menos a la misma hora en la misma casa: si los dos pueden y a los dos les dan ganas, esa noche buscan un hijo.
+// Un rato para la pareja en su cama: al acostarse, o a la mañana, cuando se despierta el primero (las dos horas en que más pasa de verdad). Si los dos pueden y a los dos
+// les dan ganas, buscan un hijo. Al que recién se durmió agotado no se lo despierta. Antes solo valía si se acostaban casi a la vez: con horarios distintos, no pasaba nunca.
 export function inBed({ w, tick, rng }, e) {
   const o = w.get(e, 'Family')?.partner; if (o == null || !w.has(o, 'Health') || w.get(o, 'Family')?.partner !== e) return;
   const j = w.get(o, 'Brain')?.job, mine = w.get(e, 'Home')?.hut;
-  if (j?.type !== 'Rest' || !w.get(o, 'Brain').inside || mine == null || w.get(o, 'Home')?.hut !== mine || !(tick - (j.bedAt ?? -1e9) < TICKS_PER_DAY / 16)) return;   // el otro no está, o hace rato que duerme
+  if (j?.type !== 'Rest' || !w.get(o, 'Brain').inside || mine == null || w.get(o, 'Home')?.hut !== mine) return;   // no está en la cama
+  if (!(tick - (j.bedAt ?? -1e9) < TICKS_PER_DAY / 16) && (w.get(o, 'Needs').sleep ?? 1) < 0.5) return;             // hace rato que duerme y le falta mucho
   if (!canBreed(w, e, tick) || !canBreed(w, o, tick) || rng() > longing(w, e, tick) || rng() > longing(w, o, tick)) return;
   const [f, m] = w.get(e, 'Sex').sex === 'F' ? [e, o] : [o, e]; if (w.get(m, 'Sex').sex !== 'M') return;
   if (rng() < good(luckOf(w, f) || luckOf(w, m), (w.get(e, 'Genes').fertility + w.get(o, 'Genes').fertility) / 2)) conceive(w, f, m, tick);
