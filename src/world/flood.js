@@ -9,9 +9,9 @@ import { FIRST_LAND } from './biomes.js';
 import { initLakes } from './lakes.js';
 import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
-import { canGo } from './heed-small.js?v=855';
-import { dropQuarry } from './quarry.js?v=855';
-import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=855';
+import { canGo } from './heed-small.js?v=856';
+import { dropQuarry } from './quarry.js?v=856';
+import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=856';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
