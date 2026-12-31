@@ -11,17 +11,18 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=766';
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=766';
+import { vigor } from '../world/mutant-kid.js?v=767';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=767';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=766';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=767';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
+import { trodSay } from './trodden.js';
 import { kindred } from '../data/cerdoli.js';
 
 // Cómo se defiende cada uno: daño por golpe (en vida: un lobo tiene 80), qué le hace al que lo ataca (did) y cuánto lo
@@ -234,19 +235,19 @@ export function learnedThreat(w, e, o, tick) {
 }
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
-const HUGE = new Set(['sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'raigon', 'amasijo', 'atomo', 'coloso', 'bigfoot', 'elephant', 'gorilla', 'cow', 'moose', 'bear', 'lion']);
+export const HUGE = new Set(['sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'raigon', 'amasijo', 'atomo', 'coloso', 'bigfoot', 'elephant', 'gorilla', 'cow', 'moose', 'bear', 'lion']);
 // Al chico que le pasa al lado y no la molesta casi nunca lo muerde: el veneno le cuesta días juntarlo y lo guarda para cazar o para el que la puede
 // aplastar. La víbora cornuda se refriega las escamas, que suenan como una sierra, y el otro se aparta. A la suricata que la rodea sí le tira.
-const SLIGHT = new Set(['chicken', 'rabbit', 'mouse', 'meerkat']);
+export const SLIGHT = new Set(['chicken', 'rabbit', 'mouse', 'meerkat']);
 const bothers = (w, o, id) => !SLIGHT.has(id) || w.get(o, 'Brain')?.job?.type === 'Mob';
-const GROUND = new Set(['seal', 'seaotter', 'penguin', 'polar', 'jaguar', 'anteater', 'monkey', 'caiman', 'sloth']);
+export const GROUND = new Set(['seal', 'seaotter', 'penguin', 'polar', 'jaguar', 'anteater', 'monkey', 'caiman', 'sloth']);
 export function snakeGuard(w, rng, tick) {
   if (tick % 10) return;
   let snakes = null;
   for (const e of w.query('Species', 'Position', 'Brain')) {
     if (!VENOMOUS.has(w.get(e, 'Species').id) || w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain');
-    if (b.asleep || b.inDen) continue;
+    if (b.asleep || b.inDen || b.buried) continue;                       // la enterrada confía en que no la ven: solo reacciona si la pisan (ai/trodden.js)
     (snakes ??= []).push(e);
   }
   if (!snakes) return;
@@ -276,18 +277,18 @@ export function snakeGuard(w, rng, tick) {
     }
   }
 }
-function stepBite(w, rng, tick, s, o, q) {
+export function stepBite(w, rng, tick, s, o, q, trod = false) {                // trod: la pisó de verdad (ai/trodden.js)
   const id = idF(w, o), size = sizeF(w, s), kind = w.get(s, 'Species').id, D = DEFENSE[kind], by = SPECIES[kind].name.toLowerCase();
-  const dead = hurtF(w, o, D.hit * size, by) || poisonF(w, o, D.venom * size, by);
+  const dead = hurtF(w, o, D.hit * size, by) || poisonF(w, o, (D.venom ?? 0) * size, by);
   const L = learnerF(w, o), sp = w.get(s, 'Position');
   if (L && !dead) {
     learnHurt(L, kind, 0.55, tick, true);
     L.fight = { k: kind, at: tick, role: 'stepped' };
     remember(L, 'danger', Math.floor(sp.x), Math.floor(sp.y), tick, 1.2, kind);
-    if (isE(o)) { const b = w.get(o, 'Brain'); if (b) b.retreat = { x: sp.x, y: sp.y, until: tick + 120 }; }   // pega un salto y se aleja
+    if (isE(o) && !w.has(o, 'Person')) { L.retreat = { x: sp.x, y: sp.y, until: tick + 120 }; L.nextThink = tick; }   // pega un salto y se aleja
   }
-  const sb = w.get(s, 'Brain'); if (sb) sb.fight = { k: id, at: tick, role: 'warn' };
-  floatText(q.x, q.y - 1.1, dead ? `¡${cap(biterName(by))} mató ${aName(id).replace(/^un /, 'a un ').replace(/^una /, 'a una ')}!` : `¡Lo picó ${biterName(by)}!`, '#c8e07a');
+  const sb = w.get(s, 'Brain'); if (sb && !trod) sb.fight = { k: id, at: tick, role: 'warn' };
+  floatText(q.x, q.y - 1.1, dead ? `¡${cap(biterName(by))} mató ${aName(id).replace(/^un /, 'a un ').replace(/^una /, 'a una ')}!` : `¡Lo ${D.venom ? 'picó' : 'mordió'} ${biterName(by)}!`, '#c8e07a');
   note(`pisó:${id}`, r => { if (dead) r.dead++; });
   // El grande y valiente a veces le devuelve el golpe (un zarpazo, una pisada): la víbora también se juega la vida.
   if (!dead && rng() < 0.12 * mindF(w, o).bold) {
@@ -323,7 +324,8 @@ export function fightThought(L, tick, fem, venom = 0, calm = false, by = 'serpie
       ? `¡${K} se defendió: ${f.did}! Me voy ${g(fem, 'herido', 'herida')}. Con ${them} no me meto más, salvo que me esté muriendo de hambre.`
       : `¡${K} se defiende: ${f.did}! Pero no ${/^una /.test(k) ? 'la' : 'lo'} suelto.`;
     case 'def': return f.won ? `¡${K} me quiso cazar y ${f.allies ? 'entre todos lo hicimos huir' : 'lo hice huir'}!` : null;
-    case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me picó ${aName(L.fight.k)} que no vi! Ahora, si veo una, me aparto.`;
+    case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me ${VENOMOUS.has(f.k) ? 'picó' : 'mordió'} ${aName(f.k)} que no vi! Ahora, si veo una, me aparto.`;
+    case 'trod': case 'trod-warn': case 'trod-flee': case 'trod-still': return trodSay(f, k);
     case 'warn': return `${K} casi me pisa: le piqué para que se fuera.`;
     case 'hit': return `¡${K} me pisó y ${f.did}! Me voy a esconder.`;
     case 'stomp': return `¡Me picó ${k}, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;
