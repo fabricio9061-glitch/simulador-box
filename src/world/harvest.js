@@ -13,7 +13,7 @@ import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=763';
+import { plantBurn, charStep } from './cactus-fire.js?v=764';
 import { wildCactus, settleDesert } from './desert.js';
 import { awaited } from './torn.js';
 

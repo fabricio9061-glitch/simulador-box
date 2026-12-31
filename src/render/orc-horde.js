@@ -1,6 +1,6 @@
 // Lo grande de los orcos (world/orc-folk.js): el gran toldo de huesos, que después sube a un carro y termina siendo la ciudad que camina, y el ahumadero.
 // Se ve de costado, como va a salir andando: la proa de colmillos a la izquierda. Los toldos chicos y lo demás están en orc-camp.js.
-import { Art, M, dye, nz } from './build-kit.js?v=763';
+import { Art, M, dye, nz } from './build-kit.js?v=764';
 
 const PI = Math.PI;
 export const HIDE = dye('#a8774a'), PALE = dye('#c6a274'), BONE = dye('#e6dcc0'), RED = dye('#b0432f');

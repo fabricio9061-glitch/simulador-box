@@ -5,15 +5,16 @@
 // 2) La superficie: el oleaje de mar abierto y la red de luz que baila sobre el fondo. Son dibujos que se repiten sin costura.
 // 3) La rompiente: cada ola del mar viene de afuera, se encrespa, rompe en espuma, sube por la arena y se retira. En los
 //    lagos no hay olas: el agua apenas lame la orilla. Se calcula solo en la franja de la costa que está en pantalla.
-import { TILE, aroundMap } from './terrain-render.js?v=763';
+import { TILE, aroundMap } from './terrain-render.js?v=764';
 import { FIRST_LAND } from '../world/biomes.js';
 import { icyTile } from '../world/ice-sea.js';
 import { isleTile } from '../world/ice-isle.js';
 import { openUp } from '../world/puddle.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=763';
-import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=763';
-import { late } from '../core/budget.js?v=763';
+import { noiseAt, plateAt } from './lava-texture.js?v=764';
+import { TX, P, FRAMES, STEP, BAND, WASH, rgba, clamp, setWater, swellFrame, begin, advance } from './water-motion.js?v=764';
+import { late } from '../core/budget.js?v=764';
+import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 
 // De la orilla a lo hondo. El mar es turquesa sobre la arena; el lago, más verdoso y oscuro.
 const SEA = [[158, 216, 196], [118, 201, 199], [82, 180, 201], [58, 156, 196], [46, 131, 184], [39, 108, 166], [33, 88, 146], [28, 71, 127], [24, 59, 110]];
@@ -29,6 +30,35 @@ const tones = ramp => [-1, 0, 1].map(l => Uint32Array.from({ length: ramp.length
 const T_SEA = tones(SEA), T_LAKE = tones(LAKE), T_ICE = tones(ICE), BRASH = [[112, 160, 190], [176, 208, 226], [216, 234, 243], [242, 248, 252]].map(c => rgba(...c));   // y los pedacitos de hielo que flotan: canto en sombra, y de gris a blanco
 
 const MUD = [rgba(98, 74, 52), rgba(136, 106, 72), rgba(149, 118, 81), rgba(108, 82, 56)];   // húmedo, seco, seco claro, grieta
+
+// La crecida que junta dos lagos (world/brook.js) es la misma agua: se pinta acá, con los tonos, el fondo, las ondas y la orilla del lago.
+let runs = new Map(), ran = null;                                        // cada paso abierto con su cauce y las casillas que ocupa; por casilla, ¿pasa alguno?
+function runOf(r, sig) {
+  const line = lineOf(r, W), xs = line.map(q => q[0]), ys = line.map(q => q[1]), out = {}, bed = bedOf(line, fullness(r), seedOf(r), out);
+  const lim = (v, top) => clamp(Math.floor(v / TX), 0, top - 1), x0 = lim(Math.min(...xs) - 11, W), x1 = lim(Math.max(...xs) + 11, W), y0 = lim(Math.min(...ys) - 11, H), y1 = lim(Math.max(...ys) + 11, H);
+  return { sig, x0, y0, x1, y1, w: (x1 - x0 + 1) * TX, in: null, bed, out };
+}
+// Cuánto adentro del cauce cae cada uno de sus puntos (0: afuera). Se calcula una vez.
+function bedRows(q) {
+  if (q.in) return q.in;
+  q.in = new Float32Array(q.w * (q.y1 - q.y0 + 1) * TX);
+  for (let o = 0; o < q.in.length; o++) if (q.bed(q.x0 * TX + o % q.w, q.y0 * TX + ((o / q.w) | 0))) q.in[o] = Math.max(0, q.out.k - q.out.d);
+  return q.in;
+}
+// Pone al día los pasos. Devuelve los pedazos del mapa donde alguno creció, bajó o se fue.
+function syncRuns(rills, fresh) {
+  const was = fresh ? new Map() : runs, todo = []; runs = new Map();
+  for (const r of rills ?? []) {
+    const k = `${r.a}-${r.b}`, sig = `${fullness(r)}|${r.path.length}|${r.path[1]}`, old = was.get(k);
+    if (old?.sig === sig) { runs.set(k, old); was.delete(k); continue; }
+    const q = runOf(r, sig); runs.set(k, q); todo.push(q);
+  }
+  todo.push(...was.values());                                             // los de antes: ahí vuelve a verse el suelo
+  if (!todo.length && !fresh) return todo;
+  if (ran?.length !== W * H) ran = new Uint8Array(W * H); else ran.fill(0);
+  for (const q of runs.values()) { const a = bedRows(q); for (let o = 0; o < a.length; o++) if (a[o] > 0) ran[(q.y0 + ((o / q.w / TX) | 0)) * W + q.x0 + ((o % q.w) >> 3)] = 1; }
+  return todo;
+}
 
 let W = 0, H = 0, map = null, seaLvl = 0, verKey = '', stamp = 0;
 let code = null, dry = null, elev = null, soft = null, lake = null, open = null, icy = null;      // por casilla: tierra o agua, ¿barro de lago que bajó?, altura, orilla suavizada, ¿lago?, qué tan abierto es el mar
@@ -46,7 +76,7 @@ export function shoreAt(fx, fy) {
 
 // Pone al día el agua con el mapa y los lagos. Devuelve un número que cambia cuando cambió la orilla.
 export function syncWater(m, sea, grid) {
-  const key = `${m.version ?? 0}|${sea}|${grid.lakeVersion ?? 0}`;
+  const key = `${m.version ?? 0}|${sea}|${grid.lakeVersion ?? 0}|${(grid.rills ?? []).map(r => `${r.a}-${r.b}:${fullness(r)}:${r.path[1]}`)}`;
   if (m === map && key === verKey) return stamp;
   const fresh = m !== map || sea !== seaLvl || m.W !== W || m.H !== H;
   if (m !== map) job = null;
@@ -57,6 +87,7 @@ export function syncWater(m, sea, grid) {
     dist = new Int8Array(N * TX * TX);
     body = canvasOf(W * TX, H * TX); deepMask = new Uint8ClampedArray(N * 4); lowMask = new Uint8ClampedArray(N * 4);
   }
+  const moved = syncRuns(grid.rills, fresh);
   let x0 = fresh ? 0 : W, y0 = fresh ? 0 : H, x1 = fresh ? W - 1 : -1, y1 = fresh ? H - 1 : -1;
   for (let i = 0; i < N; i++) {
     const land = m.bio[i] >= FIRST_LAND && !isleTile(m, i), L = id && id[i] >= 0 ? grid.lakes[id[i]] : null, ice = isleTile(m, i), c = ice ? 0 : land || (L && !wet[i]) ? 1 : L && !L.sea ? 2 : 0;   // 0 mar, 1 tierra o barro, 2 lago
@@ -66,9 +97,17 @@ export function syncWater(m, sea, grid) {
     const x = i % W, y = (i / W) | 0;
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
-  if (x1 < x0) return stamp;
+  if (x1 < x0 && !moved.length) return stamp;
   stamp++;
-  const far = 6; x0 = Math.max(0, x0 - far); y0 = Math.max(0, y0 - far); x1 = Math.min(W - 1, x1 + far); y1 = Math.min(H - 1, y1 + far);
+  const redo = (a, b, c, d, far) => { a = Math.max(0, a - far); b = Math.max(0, b - far); c = Math.min(W - 1, c + far); d = Math.min(H - 1, d + far); settle(a, b, c, d); paintBody(a, b, c, d); };
+  if (x1 >= x0) redo(x0, y0, x1, y1, 6);
+  for (const q of moved) if (!fresh) redo(q.x0, q.y0, q.x1, q.y1, 3);      // cada paso por su lado: juntos podrían abarcar toda la isla
+  const water = { W, H, band, lake, open, dist, deepMask, lowMask };
+  setWater(water); if (thread()) hand.postMessage({ water });              // (al hilo le llega una copia)
+  return stamp;
+}
+// Lo que se sabe de cada casilla mirando a sus vecinas: orilla suave, si es agua dulce y qué tan abierto es el mar.
+function settle(x0, y0, x1, y1) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const i = y * W + x;
     let s = 0, k = 0, lk = 0, sw = 0, op = 0, on = 0;
@@ -77,14 +116,10 @@ export function syncWater(m, sea, grid) {
       s += w * (code[j] === 1 ? 1 : 0); k += w; if (code[j] === 2) lk++; else if (!code[j]) sw++;
     }
     soft[i] = 0.5 * (code[i] === 1 ? 1 : 0) + 0.5 * s / k - (code[i] === 2 ? openUp(s) : 0);                // redondea sin borrar charcos ni islotes de una casilla
-    lake[i] = code[i] === 2 || (code[i] === 1 && (lk > sw || near(dry, x, y))) ? 1 : 0;
+    lake[i] = code[i] === 2 || (code[i] === 1 && (lk > sw || near(dry, x, y) || ran[i] || (!sw && near(ran, x, y)))) ? 1 : 0;
     for (let b = -5; b <= 5; b += 2) for (let a = -5; a <= 5; a += 2) { const X = x + a, Y = y + b; on++; if (X < 0 || Y < 0 || X >= W || Y >= H || !code[Y * W + X]) op++; }
     open[i] = clamp((op / on - 0.25) / 0.45, 0, 1);                       // bahía cerrada: olitas; costa abierta: olas grandes
   }
-  paintBody(x0, y0, x1, y1);
-  const water = { W, H, band, lake, open, dist, deepMask, lowMask };
-  setWater(water); if (thread()) hand.postMessage({ water });              // (al hilo le llega una copia)
-  return stamp;
 }
 
 const near = (a, x, y) => { for (let q = 0; q < 9; q++) if (a[clamp(y + ((q / 3) | 0) - 1, 0, H - 1) * W + clamp(x + q % 3 - 1, 0, W - 1)]) return true; return false; };
@@ -94,10 +129,16 @@ const lerpT = (a, fx, fy) => {
 };
 
 function paintBody(tx0, ty0, tx1, ty1) {
-  const bw = (tx1 - tx0 + 1) * TX, bh = (ty1 - ty0 + 1) * TX, IW = W * TX, X0 = tx0 * TX, Y0 = ty0 * TX;
+  // Se mide con unas casillas de más, para no perder una orilla que quedó justo afuera del pedazo, y se pinta solo lo pedido.
+  const mx0 = Math.max(0, tx0 - 3), my0 = Math.max(0, ty0 - 3), bw = (Math.min(W - 1, tx1 + 3) - mx0 + 1) * TX, bh = (Math.min(H - 1, ty1 + 3) - my0 + 1) * TX, IW = W * TX, X0 = mx0 * TX, Y0 = my0 * TX;
   // Distancia a la orilla, hacia los dos lados (dos barridos).
   const d = new Float32Array(bw * bh);
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) d[y * bw + x] = shoreAt((X0 + x + 0.5) / TX, (Y0 + y + 0.5) / TX) < 0.5 ? 99 : -99;
+  const run = new Float32Array(bw * bh);                                  // cuánto adentro de una crecida (0: afuera)
+  for (const q of runs.values()) {
+    const a = bedRows(q), qx = q.x0 * TX - X0, qy = q.y0 * TX - Y0; if (qx >= bw || qy >= bh || qx + q.w <= 0) continue;
+    for (let i = 0; i < a.length; i++) if (a[i] > 0) { const x = qx + i % q.w, y = qy + ((i / q.w) | 0); if (x < 0 || y < 0 || x >= bw || y >= bh) continue; const o = y * bw + x; d[o] = 99; if (a[i] > run[o]) run[o] = a[i]; }
+  }
   const relax = (o, x, y, a, b) => {
     const nx = x + a, ny = y + b; if (nx < 0 || ny < 0 || nx >= bw || ny >= bh) return;
     const v = d[o], n = d[o + b * bw + a], c = a && b ? 1.4 : 1;
@@ -106,13 +147,13 @@ function paintBody(tx0, ty0, tx1, ty1) {
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const o = y * bw + x; relax(o, x, y, -1, 0); relax(o, x, y, 0, -1); relax(o, x, y, -1, -1); relax(o, x, y, 1, -1); }
   for (let y = bh - 1; y >= 0; y--) for (let x = bw - 1; x >= 0; x--) { const o = y * bw + x; relax(o, x, y, 1, 0); relax(o, x, y, 0, 1); relax(o, x, y, 1, 1); relax(o, x, y, -1, 1); }
 
-  const ctx = body.getContext('2d'), img = ctx.createImageData(bw, bh), p = new Uint32Array(img.data.buffer);
+  const ctx = body.getContext('2d'), OX = tx0 * TX, OY = ty0 * TX, ow = (tx1 - tx0 + 1) * TX, img = ctx.createImageData(ow, (ty1 - ty0 + 1) * TX), p = new Uint32Array(img.data.buffer);
   const half = TX / 2;
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const i = ty * W + tx, lk = lake[i];
     let has = 0;
     for (let q = 0; q < TX * TX; q++) {
-      const X = tx * TX + (q % TX), Y = ty * TX + ((q / TX) | 0), o = (Y - Y0) * bw + X - X0, D = d[o];
+      const X = tx * TX + (q % TX), Y = ty * TX + ((q / TX) | 0), at = (Y - Y0) * bw + X - X0, D = d[at], o = (Y - OY) * ow + X - OX;
       dist[Y * IW + X] = clamp(Math.round(D * 4), -128, 127);
       if (D > -WASH && D < BAND) has = 1;
       const n1 = noiseAt(X * 0.5, Y * 0.5), n2 = noiseAt(X * 1.5 + 50, Y * 1.5), dd = bayer(X, Y);
@@ -129,7 +170,7 @@ function paintBody(tx0, ty0, tx1, ty1) {
       const rim = Math.min(X, Y, IW - 1 - X, H * TX - 1 - Y) / (TX * 7);   // hacia el borde del mapa, igual que el mar de afuera
       const cold = lk ? 0 : lerpT(icy, fx, fy), ice = cold > 0 && cold + (n1 - 0.5) * 0.9 + dd * 0.12 > 0.5, ramp = lk ? T_LAKE : ice ? T_ICE : T_SEA, top = ramp[0].length - 1;
       let f;                                                               // tono, en medios pasos
-      if (lk) f = 0.5 + Math.min(D * 0.36, 7) + dep * 4;
+      if (lk) f = 0.5 + Math.min(D * 0.36, 7) + dep * 4 + Math.min(run[at], 4.5) * 0.85 * (1 - dep);   // la crecida es angosta: sin esto quedaba toda del celeste de la orilla
       else { f = 0.3 + Math.min(D * 0.27, 5.2) + dep * 12.5; if (rim < 1) f = f * rim + top * (1 - rim); }
       const show = clamp(1 - (f - 5) / 6, 0, 1);                           // cuánto se ve el fondo
       let lit = 0;
@@ -152,14 +193,14 @@ function paintBody(tx0, ty0, tx1, ty1) {
     }
     band[i] = has;
     for (let q = 0; q < 4; q++) {                                          // dónde va cada dibujo de la superficie
-      const a = q & 1, b = q >> 1, D = d[((ty - ty0) * TX + b * half + 2) * bw + (tx - tx0) * TX + a * half + 2], o = (ty * 2 + b) * W * 2 + tx * 2 + a;
+      const a = q & 1, b = q >> 1, D = d[(ty * TX - Y0 + b * half + 2) * bw + tx * TX - X0 + a * half + 2], o = (ty * 2 + b) * W * 2 + tx * 2 + a;
       const dep = clamp((seaLvl - elev[i]) / 0.2, 0, 1), rim = Math.min(tx, ty, W - 1 - tx, H - 1 - ty) / 6;
       deepMask[o] = lowMask[o] = 0; if (D < 0) continue;
       deepMask[o] = lk ? clamp((D - 4) / 14, 0, 1) * 105 : clamp((D - 10) / 26, 0, 1) * (110 + 145 * Math.max(dep, 1 - rim)) * (icy[i] ? 0.35 : 1);   // entre el hielo casi no hay olas
       lowMask[o] = clamp(D / 4, 0, 1) * clamp(1.15 - dep * 1.9 - (lk ? 0.35 : 0), 0, 1) * clamp(rim, 0, 1) * 255;
     }
   }
-  ctx.putImageData(img, X0, Y0);
+  ctx.putImageData(img, OX, OY);
 }
 
 // ---- dibujar ----
@@ -169,7 +210,7 @@ let hand;
 function thread() {
   if (hand !== undefined) return hand;
   try {
-    hand = new Worker(new URL('./water-worker.js?v=763', import.meta.url), { type: 'module' });
+    hand = new Worker(new URL('./water-worker.js?v=764', import.meta.url), { type: 'module' });
     hand.onmessage = ({ data }) => { if (job?.away && data.id === job.id) { job.buf = data.buf; show(); } else spare ??= data.buf; };
     hand.onerror = () => { hand = null; if (job?.away) job = null; };
   } catch { hand = null; }
@@ -231,6 +272,7 @@ export function washAt(X, Y) {
 }
 export const inWater = (X, Y) => X < 0 || Y < 0 || X >= W * TX || Y >= H * TX || dist[Y * W * TX + X] >= 0;   // un punto del suelo, ¿es agua?
 export const depthAt = (fx, fy) => fx < 0 || fy < 0 || fx >= W || fy >= H ? 9 : Math.max(0, dist[Math.floor(fy * TX) * W * TX + Math.floor(fx * TX)] / 4 / TX);   // a cuántas casillas de la orilla, agua adentro (0 en seco)
+export const onRun = (X, Y) => !!ran?.[(Y >> 3) * W + (X >> 3)];            // ¿por esa casilla pasa la crecida entre dos lagos?
 export const waterStamp = () => stamp;                                      // cambia cuando cambió la orilla
 // El agua de ese momento (espuma y lámina) sobre un rectángulo del suelo, para pintarla encima de lo que dibuja otro (nests.js).
 export function washOver(g, X, Y, w, h, k) {
