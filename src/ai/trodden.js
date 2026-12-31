@@ -11,6 +11,7 @@
 import { isSnake, VENOMOUS } from '../data/snake-kinds.js?v=774';
 import { SPECIES } from '../data/species.js';
 import { halfOf, deep } from '../world/bodies-apart.js';
+import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
 import { floatText, burst } from '../core/fx.js';
 import { mindOf, remember } from './mind.js';
@@ -54,17 +55,27 @@ function walkers(w, grid) {
   return out;
 }
 
+// Cuánto pica según dónde la tocan (v775), como la yarará de ese estudio: 44 % la cabeza, 20 % el medio, 11 % la cola, y las crías el doble (el dueño lo aprobó el 31 dic).
+// FIERCE: la culebra es más mansa y la boa un poco más brava. Es nuestro, igual que lo que suman los nervios, el calor, el peso del otro y que la pisen dos veces.
+const BITE = { head: 0.44, mid: 0.2, tail: 0.11 }, FIERCE = { snake: 0.7, viper: 1, cobra: 1, boa: 1.1 };
+function touched(b, p, q, half, rng) {
+  if (b.asleep || b.buried) { const r = rng(); return r < 0.25 ? 'head' : r < 0.75 ? 'mid' : 'tail'; }   // enroscada o tapada: donde caiga la pata
+  const f = (q.x - p.x) * (p.face ?? 1) / half; return f > 0.35 ? 'head' : f < -0.35 ? 'tail' : 'mid';
+}
 function trodden(w, grid, rng, tick, s, o, last) {
   const b = w.get(s, 'Brain'), sm = mindOf(w, s), p = w.get(s, 'Position'), q = at(w, o), id = isE(o) ? w.get(o, 'Species').id : o.k, slept = !!b.asleep, under = !!b.buried;
-  const load = HUGE.has(id) ? 1 : 0.6, head = rng() < 0.25, again = last && last.foe === o && tick - last.at < 300;   // head: le tocó cerca de la cabeza
-  const wish = {
-    bite: 0.3 + 0.35 * sm.nervous + 0.15 * sm.bold + 0.2 * load + (head ? 0.3 : 0) + 0.15 * (b.warm ?? 0.7) + (again ? 0.8 : 0),
-    warn: again && last.how === 'warn' ? 0.05 : 0.25 + 0.25 * sm.bold,
-    flee: 0.15 + 0.3 * sm.nervous * (1 - 0.5 * sm.bold),
-    still: under && !again ? 0.45 * (1 - sm.nervous) * (1.2 - load) : 0,
-  };
-  let r = rng() * (wish.bite + wish.warn + wish.flee + wish.still), how = 'flee'; for (const k in wish) if ((r -= wish[k]) < 0) { how = k; break; }
-  const sid = w.get(s, 'Species').id; if (how === 'warn' && !VENOMOUS.has(sid)) how = 'flee';   // la culebra y la boa no tienen con qué asustar
+  const sid = w.get(s, 'Species').id, again = last && last.foe === o && tick - last.at < 300, part = touched(b, p, q, halfOf(w, s), rng);
+  const chance = Math.min(0.95, BITE[part] * (FIERCE[sid] ?? 1) * (0.5 + sm.nervous) * (0.65 + 0.5 * (b.warm ?? 0.7)) * (HUGE.has(id) ? 1.15 : 1) * (lifeStage(w, s) === 'young' ? 2 : 1) * (again ? 2 : 1));
+  let how = 'bite';
+  if (rng() >= chance) {                                                  // no pica: avisa, se escapa o aguanta quieta
+    const wish = {
+      warn: again && last.how === 'warn' ? 0.05 : 0.2 + 0.25 * sm.bold,
+      flee: 0.35 + 0.4 * sm.nervous * (1 - 0.5 * sm.bold),
+      still: under && !again ? 0.45 * (1 - sm.nervous) * (HUGE.has(id) ? 0.2 : 0.6) : 0,
+    };
+    let r = rng() * (wish.warn + wish.flee + wish.still); how = 'flee'; for (const k in wish) if ((r -= wish[k]) < 0) { how = k; break; }
+  }
+  if (how === 'warn' && !VENOMOUS.has(sid)) how = 'flee';   // la culebra y la boa no tienen con qué asustar
   TROD.set(b, { foe: o, at: tick, how });
   b.asleep = false; b.fight = { k: id, at: tick, role: how === 'bite' ? 'trod' : `trod-${how}`, slept: slept || undefined };
   count(grid, `pisada:${how}`);
