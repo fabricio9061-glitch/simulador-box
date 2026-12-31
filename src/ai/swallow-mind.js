@@ -10,7 +10,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=801';
+import { YEAR } from '../core/calendar.js?v=802';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const PELLETS = 10, WARM = 2700, CHILL = 1500;                     // bolitas de barro de una copa; cuánto calor hace falta para que nazcan; cuánto frío aguantan

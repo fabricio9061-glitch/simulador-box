@@ -1,8 +1,8 @@
 // Lo que levantan los enanos (world/dwarf-folk.js): la boca del túnel, la casa de piedra, el sótano de setas, la fragua y la piedra de los agravios.
 // A 32 puntos por casilla, con los mismos materiales que las casas de la gente (build-kit.js). Todo es bajo, ancho y pesado: muros gordos de piedra,
 // losas en el techo, dinteles enteros. A medio hacer se ven las hileras puestas hasta ahí y las piedras que esperan en el suelo.
-import { Art, M, dye, framed, nz, rubble, ashlar, shakes, keeper } from './build-kit.js?v=801';
-import { COST, ripeCaps } from '../world/dwarf-folk.js?v=801';
+import { Art, M, dye, framed, nz, rubble, ashlar, shakes, keeper } from './build-kit.js?v=802';
+import { COST, ripeCaps } from '../world/dwarf-folk.js?v=802';
 
 const PI = Math.PI, W = 112, H = 96, CX = 55, CY = 66, ROCK = M.stone, SLAB = M.slate, WATER = dye('#4f9fd0'), RUNE = dye('#e8a24a'), CAP = dye('#c98a54'), STEM = dye('#ecdcc0'), GRASS = M.moss;
 const keep = keeper(160);

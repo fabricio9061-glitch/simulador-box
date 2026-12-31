@@ -12,7 +12,7 @@ import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
 import { die } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=801';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=802';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -108,9 +108,10 @@ export function setOut(grid, rng, o, tick, odds, to = null) {            // ¿se
 }
 // Un paso del viaje. true mientras siga nadando. under: el hielo del medio lo pasa por abajo; si no, se sube y lo cruza.
 export function voyage(grid, rng, o, tick, v, under) {
-  const { way } = coldShore(grid), D = way?.[o.trip], stop = () => { o.trip = null; o.tripTo = null; o.dive = false; o.tripAt = tick + Math.round(TICKS_PER_DAY * (0.8 + rng() * 2.5)); return false; };
+  const { way } = coldShore(grid), D = way?.[o.trip], stop = () => { o.trip = null; o._leg = null; o.tripTo = null; o.dive = false; o.tripAt = tick + Math.round(TICKS_PER_DAY * (0.8 + rng() * 2.5)); return false; };
   if (!D || (o.vf ?? 1) < 0.35) return stop();                            // con hambre, primero a pescar: donde esté
   const i = at(grid, o.x, o.y);
+  const left = i < 0 ? 9999 : D[i]; if (!o._leg || left < o._leg[0]) o._leg = [left, tick]; else if (tick - o._leg[1] > TICKS_PER_DAY * 0.25) return stop();   // hace rato que no avanza (un hielo le cerró el paso): se le van las ganas
   if (i < 0 || D[i] === 9999) {                                          // arriba de un hielo o en la orilla: primero al agua
     const p = seaWetAt(grid, o.x, o.y) ? null : seaBy(grid, o.x, o.y, 6); if (!p || goTo(grid, o, p[0], p[1], v * 0.45, v) === 'lost') return stop();
     return true;
