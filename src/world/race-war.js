@@ -108,7 +108,7 @@ export function goes(w, v, e, tick) {
   if (!v.race && !w.has(e, 'Soldier')) return false;
   const m = mindOf(w, e), L = adultsOf(w, v), n = marchers(w, v).length, chief = B.by === e, love = B.by != null && !chief ? opinion(w, e, B.by) : 0.4;
   const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03 + vowed(w, e, tick) + 0.15 * useOf(w, e, 'arms') - 0.2 * Math.max(0, useOf(w, e, 'trade')) + 0.15 * heart(w, e, marchers(w, v)), go = fit(w, e, tick) && (chief || !v.race || want > 0.42) && (chief || n < (B.sea ? B.sea.spots.length * HANDS - (b.march || B.by == null || w.get(B.by, 'Brain')?.march ? 0 : 1) : 99)) && (chief || !v.race || n < Math.ceil(L.length * 0.66));
-  b.called = { at: B.at, go }; return go;
+  b.called = { at: B.at, go, ...(!go && v.race && want <= 0.42 && fit(w, e, tick) && { no: true }) }; return go;   // no: pudo ir y no quiso (war-chief.js); el que no entró en el bote o está cansado, no
 }
 // ¿Va a ayudar a un pueblo aliado que hace señas? Lo piensa una vez por ataque.
 export function helps(ctx, e) {

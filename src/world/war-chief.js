@@ -22,14 +22,14 @@ import { bond, opinion } from './social.js';
 import { temperOf } from './society.js?v=829';
 
 const TURN = 2 * TPD, clip = x => Math.max(0, Math.min(1, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0];
+const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const log = (v, tick, text, big) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, ...(big && { w: 1 }) }); if (v.log.length > 40) v.log.shift(); };
 const stress = (w, e, d) => { const M = w.get(e, 'Mood'); if (M) M.stress = clip(M.stress + d); };
 const say = (w, e, how, by, tick) => { humOf(w.get(e, 'Brain')).scold = { how, by, name: nameOf(w, by), at: tick }; };
 const TITLE = { orc: ['Caudillo de guerra', 'Caudilla de guerra'], dwarf: ['Capitán de los guerreros', 'Capitana de los guerreros'], elf: ['Voz de los centinelas', 'Voz de los centinelas'], alien: ['Luz de guardia', 'Luz de guardia'], neander: ['Guía de la caza', 'Guía de la caza'] };
 export const CRY = { orc: '¡Por el tótem!', dwarf: '¡Hombro con hombro!', elf: 'Juntos, y en silencio', alien: '¡Todos la misma luz!' };
 export const HOW = {
-  orc: 'Se gana con hazañas, y si lo siguen y les va mal, lo dejan', dwarf: 'Le juraron seguirlo: confían en quien lleva más tiempo con las armas', elf: 'Hablaron hasta que nadie se opuso',
+  orc: 'Se gana con hazañas, y si les va mal, los guerreros buscan a otro', dwarf: 'Los guerreros juran seguir a alguien: confían en quien lleva más tiempo con las armas', elf: 'Los centinelas hablan hasta que nadie se opone',
   alien: 'Le toca un par de días a cada uno de los que quieren', neander: 'A cazar siguen a quien más caza trajo',
 };
 export const chiefTitle = (w, v, e) => TITLE[v?.race]?.[fem(w, e) ? 1 : 0] ?? '';
@@ -47,7 +47,7 @@ const PICK = {
   elf: (w, L, e) => 0.8 * liked(w, L, e) + 0.4 * (1 - mindOf(w, e).nervous) + 0.25 * mindOf(w, e).social,
   neander: (w, L, e) => 0.12 * hunts(w, e) + 0.4 * liked(w, L, e),
 };
-function name(w, v, e, tick, text) { v.captain = e; v.capAt = tick; if (text) log(v, tick, text); feel(w, e, 'orgullo', v.race === 'neander' ? 'los suyos lo siguen a cazar' : 'ahora manda a los guerreros', tick, 400); }
+function name(w, v, e, tick, text) { v.captain = e; v.capAt = tick; if (text) log(v, tick, text); feel(w, e, 'orgullo', v.race === 'neander' ? `los suyos ${fem(w, e) ? 'la' : 'lo'} siguen a cazar` : 'ahora manda a los guerreros', tick, 400); }
 function drop(w, v, C, tick, text, days = 6) { v.captain = null; (v.capNo ??= {})[C] = tick + days * TPD; log(v, tick, text); }
 function choose(w, v, tick) {
   const L = crewOf(w, v), R = rulerOf(w, v), was = v.captain; let C = captainOf(w, v); if (C != null && C === R) { drop(w, v, C, tick, `${nameOf(w, C)} ahora guía a los suyos: los guerreros van a seguir a otro`, 0); C = null; }
@@ -55,10 +55,11 @@ function choose(w, v, tick) {
   if (L.length < 2) return;
   const race = v.race, can = L.filter(e => e !== R && !(tick < v.capNo?.[e]) && rulesWill(w, e) > (race === 'alien' || race === 'neander' ? 0.3 : 0.4)); if (!can.length) return;
   if (race === 'alien') {                                                  // por turnos: a quien hace más que no le toca
-    if (C != null && tick - (v.capAt ?? 0) < TURN) return; const T = (v.capTurn ??= {}); for (const k of Object.keys(T)) if (!w.has(+k, 'Health')) delete T[k];
+    if (C != null && (tick - (v.capAt ?? 0) < TURN || v.band || v.went)) return; const T = (v.capTurn ??= {}); for (const k of Object.keys(T)) if (!w.has(+k, 'Health')) delete T[k];
     const e = can.filter(e => e !== C).sort((a, b) => (T[a] ?? -1) - (T[b] ?? -1) || a - b)[0]; if (e == null) return; T[e] = tick; name(w, v, e, tick, C == null ? `${nameOf(w, e)} es la luz de guardia: después le toca a otro` : null); return;
   }
   const by = PICK[race], best = Q => Q.map(e => [by(w, L, e, tick), e]).sort((a, b) => b[0] - a[0] || a[1] - b[1])[0]?.[1];
+  if (C != null && (v.band || v.went)) return;                             // en plena marcha nadie lo cambia
   if (C != null) {
     if (tick - (v.capAt ?? 0) < TPD) return; const l = liked(w, L, C);
     if (race === 'orc') {                                                  // otro hizo más que él, y se anima a decírselo
@@ -66,7 +67,7 @@ function choose(w, v, tick) {
       if (e != null) { bond(w, C, e, -0.12, false); feel(w, C, 'tristeza', 'otro lo pasó en hazañas', tick, 400); name(w, v, e, tick, `${nameOf(w, e)} contó sus hazañas delante de todos y nadie pudo decir más: ahora los guerreros lo siguen a él, y no a ${nameOf(w, C)}`.replace('lo siguen a él', fem(w, e) ? 'la siguen a ella' : 'lo siguen a él')); return; }
     }
     if (race === 'neander') { const e = best(can); if (e !== C && by(w, L, e) > by(w, L, C) + 0.35) name(w, v, e, tick, `Para cazar ahora siguen a ${nameOf(w, e)}, que trajo más que nadie`); return; }
-    if (l > { orc: -0.12, dwarf: -0.5, elf: -0.2 }[race]) return;           // a los enanos les cuesta romper lo que juraron
+    if (l > { orc: -0.25, dwarf: -0.5, elf: -0.2 }[race]) return;           // a los enanos les cuesta romper lo que juraron
     drop(w, v, C, tick, { orc: `Los guerreros no quieren seguir más a ${nameOf(w, C)}`, dwarf: `Los guerreros rompieron el juramento que le habían hecho a ${nameOf(w, C)}: ya no confían`, elf: `Los centinelas hablaron, y ${nameOf(w, C)} deja de ser su voz` }[race]); return;
   }
   const ok = race === 'elf' ? can.filter(e => L.every(o => o === e || opinion(w, o, e) > -0.15)) : can.filter(e => liked(w, L, e) > -0.15), e = best(ok); if (e == null || (race === 'neander' && !hunts(w, e))) return;
@@ -92,11 +93,11 @@ export function asked(w, v, u, tick, sent, fitTo) {
 export const vowed = (w, e, tick) => { const V = w.get(e, 'Brain').hum?.vow; return V && tick < V.until ? 0.15 : 0; };
 
 // ---- los que no fueron ----
-const HARD = { orc: 0.22, dwarf: 0.1, elf: -0.18, alien: -0.25 };
+const HARD = { orc: 0.12, dwarf: 0.05, elf: -0.1, alien: -0.15 };
 const harsh = (w, v, C, e) => ({ tirano: 0.55, justo: 0.25, generoso: 0 }[temperOf(w, C)] ?? 0.25) + (HARD[v.race] ?? 0) + 0.3 * (mindOf(w, C).bold - 0.5) - 0.35 * Math.max(0, opinion(w, C, e));
 function answer(w, v, C, e, tick) {
   const k = harsh(w, v, C, e), kind = v.race === 'elf' || v.race === 'alien';
-  if (k > 0.6) { say(w, e, 'rEnoja', C, tick); bond(w, e, C, -0.1, false); bond(w, C, e, -0.08, false); stress(w, e, 0.08); return 'enoja'; }
+  if (k > 0.42) { say(w, e, 'rEnoja', C, tick); bond(w, e, C, -0.1, false); bond(w, C, e, -0.08, false); stress(w, e, 0.08); return 'enoja'; }
   if (!kind && k < 0.18) { say(w, e, 'rDeja', C, tick); bond(w, e, C, 0.03, false); return 'deja'; }
   if (v.race === 'orc') { const m = mindOf(w, e); say(w, e, 'rBurla', C, tick); bond(w, e, C, -0.05, false); stress(w, e, 0.05 * (0.5 + m.nervous)); return 'burla'; }
   if (v.race === 'dwarf') {                                                // jurar que va a la próxima lo decide él
@@ -106,13 +107,13 @@ function answer(w, v, C, e, tick) {
   if (v.race === 'elf') { say(w, e, 'rPregunta', C, tick); bond(w, e, C, 0.04, false); stress(w, e, -0.05); return 'pregunta'; }
   say(w, e, 'rLuz', C, tick); stress(w, e, -0.08); stress(w, C, -0.04); return 'luz';
 }
-const TOLD = { enoja: (n, c) => `${c} se enojó con ${n} por no ir a pelear`, burla: (n, c) => `${c} se burló de ${n} por no ir a pelear`, jura: n => `${n} no fue a pelear, y juró que va a ir a la próxima`, niega: (n, c) => `${n} no fue a pelear ni quiso jurarle nada a ${c}`, pregunta: (n, c) => `${c} le preguntó a ${n} por qué no quiso ir a pelear, y lo escuchó` };
+const TOLD = { enoja: (n, c) => `${c} se enojó con ${n} por no ir a pelear`, burla: (n, c) => `${c} se burló de ${n} por no ir a pelear`, jura: n => `${n} no fue a pelear, y juró que va a ir a la próxima`, niega: (n, c) => `${n} no fue a pelear ni quiso jurarle nada a ${c}`, pregunta: (n, c, la) => `${c} le preguntó a ${n} por qué no quiso ir a pelear, y ${la} escuchó` };
 export function left(w, v, B, tick) {
   if (!v.race) return; const who = adultsOf(w, v).filter(e => w.get(e, 'Brain').march?.what === 'raid'); v.went = { at: B.at, left: B.left, to: B.to, by: B.by, who, race: v.race };
   const C = captainOf(w, v); if (C == null || B.by !== C) return;
   for (const e of soldiersOf(w, v)) {
-    const c = w.get(e, 'Brain').called, h = w.get(e, 'Health'); if (e === C || c?.at !== B.at || c.go || h.hp < h.max * 0.7) continue;   // al lastimado nadie le dice nada
-    const r = answer(w, v, C, e, tick); if (TOLD[r]) log(v, tick, TOLD[r](nameOf(w, e), nameOf(w, C)));
+    const c = w.get(e, 'Brain').called, h = w.get(e, 'Health'); if (e === C || c?.at !== B.at || !c.no || h.hp < h.max * 0.7) continue;   // al lastimado nadie le dice nada
+    const r = answer(w, v, C, e, tick); if (TOLD[r]) log(v, tick, TOLD[r](nameOf(w, e), nameOf(w, C), fem(w, e) ? 'la' : 'lo'));
   }
   for (const e of who) { const h = w.get(e, 'Brain').hum; if (h?.vow) h.vow = undefined; }                                  // cumplió
 }
@@ -127,7 +128,7 @@ function back(w, v, W, tick) {
   }
   if (dead) { stress(w, C, 0.15); feel(w, C, 'tristeza', dead === 1 ? 'uno de los suyos no volvió' : `${dead} de los suyos no volvieron`, tick, TPD / 3); }
   const n = nameOf(w, C), some = home.length > 1;
-  if (some) log(v, tick, { orc: won ? `${n} volvió con los suyos, y lo cuentan alrededor del fuego` : `${n} volvió sin nada: los guerreros lo miran mal`, dwarf: dead ? `${n} nombró uno por uno a los que no volvieron` : `${n} los trajo a todos de vuelta`, elf: `${n} habló con cada uno de los que volvieron`, alien: `${n} juntó su luz con la de los que volvieron` }[v.race] ?? `${n} volvió con los suyos`);
+  if (some) log(v, tick, { orc: won ? `${n} volvió con los suyos, y lo cuentan alrededor del fuego` : `${n} volvió sin nada: los guerreros ${fem(w, C) ? 'la' : 'lo'} miran mal`, dwarf: dead ? `${n} nombró uno por uno a los que no volvieron` : `${n} los trajo a todos de vuelta`, elf: `${n} habló con cada uno de los que volvieron`, alien: `${n} juntó su luz con la de los que volvieron` }[v.race] ?? `${n} volvió con los suyos`);
 }
 
 // Cada 10 pasos, desde race-war.js.
