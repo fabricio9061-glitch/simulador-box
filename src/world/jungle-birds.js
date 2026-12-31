@@ -10,10 +10,10 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=854';
+import { SNAKES } from '../data/snake-kinds.js?v=855';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=854';
+import { YEAR } from '../core/calendar.js?v=855';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -270,7 +270,7 @@ function choose(w, grid, rng, o, tick, env) {
   const bush = o.k === 'toucan' && keen ? bushNear(grid, o.x, o.y, 6) : -1, bug = o.k === 'toucan' && vf < 0.85 ? bugNear(grid, o, 5) : null;
   const nest = o.k === 'toucan' && vf < 0.7 && env.phase <= 1 ? openNest(grid, o, tick) : null;
   const own = birds(grid).filter(c => c !== o && c.k === o.k && !c.nest && !c.sit);
-  const pal = company(o, own, tick), pd = pal ? Math.hypot(pal.x - o.x, pal.y - o.y) : 0;
+  const pal = company(o, own, tick), pd = pal ? Math.hypot(pal.x - o.x, pal.y - o.y) * (o.mate && pal !== o.mate ? 0.5 : 1) : 0;   // al amigo lo extraña menos que a su pareja
   const base = EAT_TREE;
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 || bug ? ['Forage'] : []), ...(nest ? ['Hunt'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],

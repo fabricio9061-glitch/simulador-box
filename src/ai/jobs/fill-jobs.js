@@ -10,9 +10,9 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { closeIn, spotFood, FEET } from '../reach.js';
 import { mindOf, remember } from '../mind.js';
-import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=854';
+import { armKind, blowNow, engage, jolt } from '../../world/melee.js?v=855';
 import { SPECIES } from '../../data/species.js';
-import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=854';
+import { isSnake, VENOMOUS } from '../../data/snake-kinds.js?v=855';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take, put } from '../../entities/inventory.js';
@@ -24,7 +24,7 @@ import { insideDen } from '../../world/bear-den.js';
 import { HOES, hoeOf, takeHoe } from '../../world/hoe.js';
 import { hasSpear, hitChance, spearDamage, SPEAR_USES, partsOf, GAME } from '../../world/hunting.js';
 import { holeById, newParty, needed, viewOf, wantsHoe, harmOf } from '../../world/den-trouble.js';
-import { nagOf, placeText } from '../../world/in-the-way.js?v=854';
+import { nagOf, placeText } from '../../world/in-the-way.js?v=855';
 import { zoneFarm } from '../../world/farm.js';
 
 const WORK = { meerkat: 300, ratel: 200, otter: 300, aardvark: 420, rabbit: 200, mouse: 110, fox: 280, bear: 800 };             // cuánta tierra hay que mover (pasos de uno solo)
