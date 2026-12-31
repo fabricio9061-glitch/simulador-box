@@ -38,7 +38,7 @@ import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
-import { waterFor, rootNear, nearRange } from '../utility.js';
+import { waterFor, spoiled, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
