@@ -15,6 +15,7 @@
 // Lo que aprende cada uno queda en él, con la partida.
 <<<<<<< HEAD
 =======
+import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
 >>>>>>> origin/main
 import { forceOf } from '../world/mettle.js?v=784';
@@ -266,6 +267,7 @@ export function wildThought(c, tick) {
       if (c.sun && (c.s === 'out' || c.s === 'crawl')) return 'Salgo un rato a la playa a calentarme al sol.';
       return (c.nap ?? 0) > tick ? 'Duermo quieta bajo el agua. Cuando me falte el aire, subo.' : '';
     case 'tortoise': return tortoiseThought(c);
+    case 'anteater': return anteaterThought(c, tick);
     case 'heron':
       return heronThought(c, tick);
     case 'shark': return c.s === 'boat' ? 'Desde abajo parece una foca grande. Tengo tanta hambre que voy a probar.' : tick - (c.scram ?? -1e9) < 0 && (c.boatNo ?? 0) > tick + 3600 * 5 ? 'Eso no era comida. No vuelvo a morder una cosa así.' : c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : '';
@@ -325,6 +327,7 @@ export function wildText(c) {
   }
   if (c.k === 'tortoise') { const t = tortoiseText(c); if (t) out.push(t); }
   if (c.k === 'heron') out.push(...heronLife(c, times));
+  if (c.k === 'anteater') out.push(...anteaterLife(c, times));
   if (c.k === 'frog') {
     if (c.picked) out.push(`Por su canto ${times(c.picked, 'lo eligió una rana', 'ranas lo eligieron')}`);
     else if (c.charm > 2 && c.voice) out.push('Tiene un canto largo, de los que gustan');

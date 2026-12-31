@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=784';
+import { PD, YEAR } from '../core/calendar.js?v=782';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -187,7 +187,6 @@ export function lifeDay(w, grid, rng, list, tick, env, cs) {
     raptorDay(grid, rng, list, tick, env, cs, 'eagle'),
     raptorDay(grid, rng, list, tick, env, cs, 'vulture'),
     sharkDay(grid, rng, list, tick, env, cs),
-    anteaterDay(grid, rng, list, tick, env),
     arrivals(grid, rng, list, tick, env, cs),
   ].filter(Boolean);
   return news[0] ?? null;
@@ -424,24 +423,7 @@ function sharkDay(grid, rng, list, tick, env, cs) {
 onBirth('shark', (grid, rng, f, tick) => { const L = grid.lakes[f.L]; if (!L) return null; const c = newShark(L, f.x, f.y, rng() < 0.5 ? 'M' : 'F', rng, { young: true, born: tick, vf: 0.8 }); grid.critters.push(c); return c; },
   (grid, rng, f, tick, env) => env.news?.('Nacieron tiburoncitos cerca de la costa'));
 
-// Oso hormiguero: una cría por año, que viaja montada en el lomo de la madre hasta que crece.
-function anteaterDay(grid, rng, list, tick, env) {
-  const all = list.filter(c => c.k === 'anteater' && !c.gone);
-  if (!all.length) return null;
-  let news = null;
-  if (env.phase === 2 && env.sd >= PD[3]) for (const c of all) if (c.young && c.mom) {
-    c.young = false; c.mom = null; c.z = 0; c.s = 'walk'; c.t = 0; c.born ??= tick;
-    news ??= 'La cría del oso hormiguero ya es grande: se bajó del lomo de su madre y se fue por su cuenta';
-  }
-  if (env.phase === 0 && env.sd === PD[3]) for (const f of all) {
-    if (f.sex !== 'F' || f.young || f.bredYear === env.year) continue;
-    f.bredYear = env.year;
-    if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f)) continue;
-    if (!all.some(m => m.sex === 'M' && !m.young && Math.hypot(m.x - f.x, m.y - f.y) < 90)) continue;
-    labor(f, tick);
-  }
-  return news;
-}
+// Oso hormiguero: con quién, cuándo nace y cuándo se baja la cría, lo decide cada uno (anteaters.js).
 onBirth('anteater', (grid, rng, f, tick) => { const c = newAnteater(grid, rng, f.x, f.y, { young: true, mom: f, sex: rng() < 0.5 ? 'M' : 'F', born: tick, vf: 0.8, z: 0.24 }); grid.critters.push(c); return c; },
   (grid, rng, f, tick, env) => env.news?.('Nació un osito hormiguero: viaja montado en el lomo de su madre'));
 

@@ -2,13 +2,13 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { eyeInk } from './hurt-now.js?v=784';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=784';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=784';
-import { babyScaled } from './young.js?v=784';
-import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=784';
+import { eyeInk } from './hurt-now.js?v=782';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=782';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=782';
+import { babyScaled } from './young.js?v=782';
+import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=782';
 import { dozing } from '../world/critter-mind.js';
-import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=784';
+import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=782';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo
@@ -335,7 +335,7 @@ export function anteaterBody(c, s, t, o) {
   s.P ??= { ...P, col: A_COL };
   let mode = c.s === 'sleep' || (c.young && c.mom) ? 'sleep' : c.s === 'dig' ? 'dig' : moving ? (s.v > 1.2 ? 'run' : 'walk') : 'stand';
   let L = c.young ? null : critterGesture(s, s.P, o, t);
-  if (!L && !c.young && !moving && (c.spo && c.spo.st !== 'wait' || c.wrath)) { const w = Math.sin(t * 2.4 + s.q * 6); mode = 'stand'; L = { strike: 3, pose: { h: 0.98, f: 1.95, dx: [3, -7.5], fx: [5, 0], head: [2.4, -1.6], snout: 0.25, fast: true }, reach: B => { const [x, y] = B.spine[3]; return [null, null, [x + 6.4, y - 3.4 + w, -0.5], [x + 6, y + 2 - w, 0.3]]; } }; }   // avisa: parado en las patas y la cola, con los brazos abiertos
+  if (!L && !c.young && !moving && (c.spo && c.spo.st !== 'wait' || c.wrath || c.s === 'rear')) { const w = Math.sin(t * 2.4 + s.q * 6); mode = 'stand'; L = { strike: 3, pose: { h: 0.98, f: 1.95, dx: [3, -7.5], fx: [5, 0], head: [2.4, -1.6], snout: 0.25, fast: true }, reach: B => { const [x, y] = B.spine[3]; return [null, null, [x + 6.4, y - 3.4 + w, -0.5], [x + 6, y + 2 - w, 0.3]]; } }; }   // avisa: parado en las patas y la cola, con los brazos abiertos
   const face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   B.tongue = mode === 'dig' && Math.sin(t * 14 + s.q * 5) > 0;

@@ -151,7 +151,7 @@ function act(grid, rng, o, tick, env, up) {
       goTree(grid, o, o.home, 'brood', true); return;
     case 'Lay':
       if (up && o.on === o.home && mateOf(o)) {
-        o.eggs = { n: 2 + (rng() < 0.4 ? 1 : 0), at: tick, dad: o.mate.e, cold: 0 }; o.bredYear = o.mate.bredYear = env.year; o.sit = true; o.sitAt = tick;
+        o.eggs = { n: 2 + (rng() < 0.4 ? 1 : 0), at: tick, dad: o.mate.e, cold: 0 }; o.bredYear = o.mate.bredYear = env.year; o.sit = true; o.sitAt = tick; o.x = (perchOf(grid, o.home)[0] + perchOf(grid, o.home, true)[0]) / 2;
         return 'Una pareja de garzas hizo su nido arriba de un árbol, al lado de la laguna';
       }
       goTree(grid, o, o.home); return;

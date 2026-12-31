@@ -16,7 +16,7 @@ const THIRSTY = 0.42;
 const TRIP = {
   monkey: { v: 0.045, r: 45, from: ['forage'], when: env => !env.night, go: 'walk', sip: 'forage', dusk: true, name: 'El mono' },
   jaguar: { v: 0.03, r: 60, from: ['walk'], when: () => true, go: 'walk', sip: 'rest', name: 'El jaguar' },
-  anteater: { v: 0.03, r: 45, from: ['walk'], when: env => !env.night, go: 'walk', sip: 'dig', name: 'El oso hormiguero' },
+  anteater: { v: 0.03, r: 45, from: ['walk'], when: () => true, go: 'walk', sip: 'dig', name: 'El oso hormiguero' },
   tortoise: { v: 0.014, r: 35, from: ['walk'], when: env => env.hour > 7.5 && env.hour < 17.5, go: 'walk', sip: 'sip', name: 'La tortuga de tierra' },
   parrot: { v: 0.08, r: 70, from: ['perch'], when: env => env.hour >= 6 && env.hour < 18.5, go: 'fly', sip: 'sip', fly: true, dusk: true, name: 'El loro' },
   toucan: { v: 0.06, r: 60, from: ['perch'], when: env => env.hour >= 6 && env.hour < 18.5, go: 'fly', sip: 'sip', fly: true, dusk: true, name: 'El tucán' },
