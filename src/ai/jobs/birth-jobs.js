@@ -16,7 +16,7 @@ import { closeIn, spotFood, FEET } from '../reach.js';
 import { dangerAt } from '../mind.js';
 import { groupOf } from '../herd.js';
 import { tileOf } from '../senses.js';
-import { foeHitting } from '../struck.js?v=802';
+import { foeHitting } from '../struck.js?v=803';
 import { headHome, walkHome, homeOf, beside } from '../bedtime.js';
 import { memoOf, count } from '../ethology.js';
 import { goTo, pick } from './ethology-jobs.js';

@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=802';
+import { YEAR } from '../core/calendar.js?v=803';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
