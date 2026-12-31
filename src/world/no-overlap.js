@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=849';
+import { plannedBox } from './build-room.js?v=850';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -15,6 +15,7 @@ import { canFlower } from './insects.js';
 import { antSpotNear } from './spacing.js';
 import { ORE } from './ores.js';
 import { holeHidden } from './trunk-hole.js';
+import { dungClashes } from './dung-room.js';
 import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
 // ---- matas que sirven (algodón, manzanilla, menta, aloe, cactus) ----
@@ -183,5 +184,6 @@ export function overlaps(grid, w) {
   for (const i of new Set((grid.critters ?? []).filter(c => (c.k === 'parrot' || c.k === 'toucan') && !c.gone && c.home >= 0 && grid.tree[c.home]).map(c => c.home))) if (holeHidden(grid, i)) add('copa y hueco', i);
   for (const c of grid.critters ?? []) { const q = nestOf(c); if (q && nestCovered(grid, q.x, q.y)) add('nido y edificio', Math.floor(q.y) * grid.w + Math.floor(q.x)); }
   for (const q of buried(grid)) if (nestCovered(grid, q.x, q.y)) add('nido y edificio', Math.floor(q.y) * grid.w + Math.floor(q.x));
+  for (const d of dungClashes(w, grid)) add('bosta encimada', Math.floor(d.y) * grid.w + Math.floor(d.x));
   return out;
 }

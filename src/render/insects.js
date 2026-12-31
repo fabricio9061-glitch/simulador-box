@@ -1,21 +1,22 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
-import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=849';
+import { DUNG_LOW, dungScale } from '../world/dung-room.js';
+import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=850';
 import { toxLook, zombieLook } from '../world/mad.js';
-import { marked, markOf } from './marks.js?v=849';
-import { biteOfC, smallBite } from './zombie-acts.js?v=849';
-import { drawBugBirth } from './tiny-art.js?v=849';
+import { marked, markOf } from './marks.js?v=850';
+import { biteOfC, smallBite } from './zombie-acts.js?v=850';
+import { drawBugBirth } from './tiny-art.js?v=850';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=849';
-import { TILE } from './terrain-render.js?v=849';
+import { owns } from './pointed.js?v=850';
+import { TILE } from './terrain-render.js?v=850';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, wrigglerPupaFrame, deepFrame, mosquitoFrame, mosquitoRaftFrame, dungFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=849';
-import { depthAt } from './water.js?v=849';
-import { withWeb, spiderBody } from './spiders.js?v=849';
+import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, wrigglerPupaFrame, deepFrame, mosquitoFrame, mosquitoRaftFrame, dungFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=850';
+import { depthAt } from './water.js?v=850';
+import { withWeb, spiderBody } from './spiders.js?v=850';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
@@ -105,7 +106,7 @@ export function drawBugs(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'air', pi
     ctx.restore();
   };
   if (layer === 'ground') for (const d of grid.bugLife?.dung ?? []) {      // la bosta: fresca es oscura y brilla; se aclara, se achica y se deshace (rot.js)
-    const x = cam.x + d.x * t, y = cam.y + d.y * t; if (x > -30 && x < vw + 30 && y > -30 && y < vh + 30) show(dungFrame(d.big < 0.5 ? 0 : 1, d.m / d.big > 0.66 ? 0 : d.m / d.big > 0.3 ? 1 : 2), x, y + 3 * S, d.id % 2 ? 1 : -1, S * (d.big < 0.5 ? 0.8 : 0.65 + 0.25 * d.big));
+    const x = cam.x + d.x * t, y = cam.y + d.y * t; if (x > -30 && x < vw + 30 && y > -30 && y < vh + 30) show(dungFrame(d.big < 0.5 ? 0 : 1, d.m / d.big > 0.66 ? 0 : d.m / d.big > 0.3 ? 1 : 2), x, y + DUNG_LOW * t, d.id % 2 ? 1 : -1, S * dungScale(d.big));
   }
   for (const b of bugs) {
     if (b.k === 'bee' && b.s === 'in') { b.rx = null; continue; }

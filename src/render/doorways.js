@@ -1,7 +1,7 @@
 // La puerta que se abre: mientras alguien entra o sale (Structure.openAt, ai/doorway.js), el hueco queda oscuro o con la luz de adentro, y la hoja se ve de canto contra el marco.
 // Va encima del dibujo de la casa y debajo de la persona. Las bocas que están siempre abiertas (carpa, túnel, casa viva) no lo necesitan: doorOf les pone leaf 0.
 import { TILE } from './terrain-render.js';
-import { doorOf } from '../ai/doorway.js?v=849';
+import { doorOf } from '../ai/doorway.js?v=850';
 import { hourOf } from '../core/calendar.js';
 
 const OPEN = 26, SWING = 4;                                                // cuánto queda abierta y cuánto tarda la hoja, en tics
