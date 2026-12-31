@@ -6,9 +6,9 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=857';
+import { underAttack } from '../world/invaders.js?v=858';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=857';
+import { bedHour, offHours } from '../world/watch.js?v=858';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -28,10 +28,13 @@ const freezing = (ctx, e) => coldFor(ctx.w, ctx.grid, e);                // en l
 // ¿Todavía le falta dormir? (el que está dormido)
 export const sleepy = (n, night) => (n.sleep ?? 1) < (night ? RESTED : UP);
 
+// Recién le pegaron, y no está bajo techo: primero se defiende o se va. Vale también para el enfermo, el malherido y el que está en crisis.
+export const justHit = (b, tick) => !!b?.struck && !b.inside && tick >= b.struck.at && tick - b.struck.at < 150;
+export function roused(ctx, e, S) { if (justHit(ctx.w.get(e, 'Brain'), ctx.tick)) for (const k of ['Rest', 'SickBed']) if (S[k] > 0) S[k] = 0; }
+
 // Desde think(), con todas las ganas ya puestas: si le toca dormir, lo que puede esperar queda por debajo de Rest.
 export function bedtime(ctx, e, S) {
   if (!(S.Rest > 0)) return;
-  { const b = ctx.w.get(e, 'Brain'), s = b.struck; if (s && !b.inside && ctx.tick >= s.at && ctx.tick - s.at < 150) { S.Rest = 0; return; } }   // recién le pegaron: primero se defiende o se va
   const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && b.asleep, thirst = n.thirst ?? 1;
   if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {

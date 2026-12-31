@@ -1,0 +1,21 @@
+// ¿Se despierta al que le pegan? Una persona dormida, una enferma, una malherida y una en crisis, echadas al aire libre, reciben 30 golpes: cuántos pasos siguió durmiendo. node herramientas/golpeado-dormido.mjs SEMILLA ; RAIZ=otra copia, para comparar.
+import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const E = process.env, RAIZ = E.RAIZ ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 11), { chromium } = createRequire(import.meta.url)('playwright'), malo = [];
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' }, srv = http.createServer(async (q, r) => { try { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/index.html'; const d = await readFile(path.join(RAIZ, p)); r.writeHead(200, { 'content-type': T[path.extname(p)] ?? 'application/octet-stream' }).end(d); } catch { r.writeHead(404).end(); } });
+await new Promise(o => srv.listen(0, '127.0.0.1', o)); const nav = await chromium.launch(), pag = await nav.newPage({ viewport: { width: 500, height: 400 } }); pag.on('pageerror', e => malo.push(e.stack || String(e)));
+await pag.addInitScript(seed => { window.claude = { hot: { data: { seed } } }; }, semilla); await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing && __sb.grid?.critters, null, { timeout: 60000 });
+
+console.log(await pag.evaluate(async () => {
+  const S = __sb, w = S.world, g = S.grid; S.clock.speed = 0; window.requestAnimationFrame = () => 0; S.simulate(3); const cod = await (await fetch('/src/ai/jobs/brawl-jobs.js')).text(), ruta = cod.match(/world\/(brawl\.js(?:\?v=\d+)?)/)[1], { blow } = await import('/src/world/' + ruta), out = [];
+  const libres = []; for (let r = 0; r < 70 && libres.length < 40; r += 3) for (let a = 0; a < 6.28; a += 0.7) { const x = (g.w >> 1) + Math.round(Math.cos(a) * r), y = (g.h >> 1) + Math.round(Math.sin(a) * r), i = y * g.w + x; if (g.passable(x, y, false) && g.passable(x + 1, y, false) && !g.lakeWet[i] && !g.blocked[i]) libres.push([x, y]); }
+  const nueva = q => { const antes = new Set(w.query('Person')); S.summon(...libres[q]); S.summon(libres[q][0] + 1, libres[q][1]); return [...w.query('Person')].filter(e => !antes.has(e)); };
+  const G = [], pone = q => { const { a, caso } = q, t = S.clock.tick, B = w.get(a, 'Brain'), n = w.get(a, 'Needs'); n.hunger = n.thirst = 0.95; n.sleep = caso === 'enfermo' || caso === 'malherido' ? 0.9 : 0.05;
+    if (caso === 'enfermo' && !w.has(a, 'Sick')) w.add(a, 'Sick', { kind: 'gripe', severity: 0.7, since: t, treatedUntil: 0, doctor: null }); if (caso === 'malherido') { const h = w.get(a, 'Health'); h.hp = h.max * 0.4; B.mend ??= { hut: null, at: t }; } if (caso === 'crisis') { const M = w.get(a, 'Mood'); if (M) M.break = { kind: 'apatia', until: t + 3000 }; } };
+  let q = 0; for (const caso of ['dormido', 'enfermo', 'malherido', 'crisis']) for (let v = 0; v < 5; v++) { const [a, b] = nueva(q++ * 2 % libres.length); if (b != null) G.push({ a, b, caso, duerme: 0, de: 0, hizo: {} }); }
+  for (let i = 0; i < 300; i++) { S.simulate(1); if (i % 20 === 5) for (const q of G) if (!q.ya && w.has(q.a, 'Health')) pone(q); for (const q of G) if (w.get(q.a, 'Brain')?.asleep && !w.get(q.a, 'Brain').inside) q.ya = true; }
+  for (let i = 0; i < 300; i++) { for (const q of G) { const h = q.ya && w.get(q.a, 'Health'); if (!h || w.has(q.a, 'Carcass')) continue; if (i % 10 === 0) { h.hp = Math.max(h.hp, h.max * 0.35); blow(w, q.b, q.a, S.clock.tick, 0.01); } } S.simulate(1);
+    for (const q of G) { const B = q.ya && w.get(q.a, 'Brain'); if (!B) continue; q.de++; if (B.asleep) q.duerme++; const k = B.job?.type; q.hizo[k] = (q.hizo[k] ?? 0) + 1; } }
+  for (const q of G) out.push(q.ya ? `${q.caso}: durmió ${q.duerme} de ${q.de}  ${JSON.stringify(q.hizo)}` : `${q.caso}: no llegó a dormirse (${w.get(q.a, 'Brain')?.job?.type})`);
+  return out.join('\n');
+}));
+console.log(malo.length ? 'ERRORES\n' + malo.slice(0, 3).join('\n') : 'sin errores'); await nav.close(); srv.close();
