@@ -15,12 +15,12 @@ import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=836';
+import { share } from '../ai/own-way.js?v=837';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf, tieWord } from './life.js?v=836';
+import { lifeOf, tieWord } from './life.js?v=837';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
@@ -47,8 +47,8 @@ const LEAN = { orc: { war: 0.2, hunt: 0.1 }, dwarf: { forge: 0.22, wise: 0.05 },
 const A = ['Thra', 'Var', 'Ald', 'Ish', 'Kar', 'Om', 'Sul', 'Vel', 'Bran', 'Nir', 'Rav', 'Yor', 'Hal', 'Mand', 'Eir', 'Dhar', 'Skol', 'Ush', 'Gan', 'Tyr'], B = ['a', 'i', 'u', 'e', 'an', 'ir', 'em'], EM = ['dur', 'gar', 'mun', 'thar', 'vik', 'dan', 'rok', 'yan'], EF = ['dra', 'ya', 'shi', 'nna', 'lith', 'mira', 'vati', 'gerda'];
 
 // ---- lo que hay ----
-const fe = (w, e) => ((w.get(e, 'Brain').hum ??= { y: {} }).fe ??= { d: {}, view: 0, w: {} });
-const feOf = (w, e) => w.get(e, 'Brain')?.hum?.fe ?? null;
+export const fe = (w, e) => ((w.get(e, 'Brain').hum ??= { y: {} }).fe ??= { d: {}, view: 0, w: {} });
+export const feOf = (w, e) => w.get(e, 'Brain')?.hum?.fe ?? null;
 const grown = (w, e) => lifeStage(w, e) !== 'young', townId = (w, e) => w.get(e, 'Home')?.village ?? 0;
 const folkOf = w => [...w.query('Person', 'Health', 'Home', 'Brain', 'Needs')].filter(e => !w.has(e, 'Carcass') && !w.get(e, 'Brain').mad?.z);
 let ROOT = null;
@@ -62,9 +62,14 @@ export function creed(w, e) {
   return c >= SURE ? { k, c } : { k: null, c };
 }
 const add = (w, e, k, x) => { const D = fe(w, e).d; D[k] = r3(clamp((D[k] ?? 0) + (x > 0 ? x * (1 - (D[k] ?? 0) * 0.6) : x), 0, 1)); if (D[k] < 0.03) delete D[k]; };
+export const nudge = (w, e, k, x) => add(w, e, k, x);
+// Los dioses de un mismo pueblo son una sola familia: comparten altar.
+export const foldOf = k => (k === 'you' ? 'you' : `g${godById(k)?.town ?? ''}`);
+// En qué dice que cree: el que se esconde dice lo que quieren oír (world/worship.js).
+const shown = (w, e) => { const q = feOf(w, e); return q?.hide ? { k: q.hide.k, c: 0.5 } : creed(w, e); };
 const see = (w, e, x) => { const q = fe(w, e); q.view = r3(clamp((q.view ?? 0) + x, -1, 1)); };
 const wonder = (w, e, d, x) => { const W = fe(w, e).w ??= {}; W[d] = r3(Math.min(1, (W[d] ?? 0) + x)); };
-const tale = (g, tick, text) => { if (g.tales.some(t => t.text === text)) return false; g.tales.push({ day: Math.floor(tick / TPD) + 1, text }); if (g.tales.length > 8) g.tales.splice(1, 1); return true; };
+export const tale = (g, tick, text) => { if (g.tales.some(t => t.text === text)) return false; g.tales.push({ day: Math.floor(tick / TPD) + 1, text }); if (g.tales.length > 8) g.tales.splice(1, 1); return true; };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 
 // ---- lo que ven ----
@@ -128,7 +133,7 @@ function watched(w, e, P, faith0, gain, tick) {
 export const tolerance = (w, e) => { const m = mindOf(w, e), t = w.get(e, 'Person')?.temper; return clamp(0.3 + 0.35 * m.curious + 0.3 * m.social - 0.3 * m.nervous - 0.28 * creed(w, e).c + (t === 'generoso' ? 0.12 : t === 'tirano' ? -0.15 : 0) + (hash(e, 5, 853) - 0.5) * 0.4, 0, 1); };
 // Los dioses de un mismo pueblo conviven: no es hereje quien prefiere a otro de la misma familia de dioses.
 export function believesHeretic(w, e, o) {
-  const a = creed(w, e), b = creed(w, o); if (!a.k || a.k === b.k) return false;
+  const a = creed(w, e), b = shown(w, o); if (!a.k || a.k === b.k) return false;
   if (a.k !== 'you' && b.k && b.k !== 'you' && godById(a.k)?.town === godById(b.k)?.town) return false;
   return tolerance(w, e) + clamp(opinion(w, e, o), -0.5, 1) * 0.3 + (b.k ? 0 : 0.1) < HARSH;
 }
@@ -136,7 +141,7 @@ const SAY = { you: 'Alguien nos mira desde arriba...', god: 'Te voy a contar de 
 export const faithSay = q => SAY[q.r === 'heretic' ? 'heretic' : q.r === 'ok' ? 'ok' : q.k === 'you' ? 'you' : q.k ? 'god' : 'none'];
 // De charla en charla (ai/human-mind.js). El que cree lo cuenta; el otro lo toma según cuánto lo quiere, cómo es y lo que ya cree.
 export function tellFaith(w, e, o, trust, tick) {
-  if (!grown(w, e)) return null; const q = fe(w, e), a = creed(w, e), b = creed(w, o), m = mindOf(w, e), n = mindOf(w, o); if (tick < (q.told ?? 0)) return null;
+  if (!grown(w, e)) return null; const q = fe(w, e), a = creed(w, e), b = creed(w, o), m = mindOf(w, e), n = mindOf(w, o); if (tick < (q.told ?? 0) || (q.hide && b.k !== a.k)) return null;   // al que se esconde no se le escapa
   if (!a.k) {                                                             // el que no cree también lo dice, si es de los que discuten
     if (!b.k || m.curious + m.bold < 1.1) return null; q.told = tick + TPD / 3;
     if (believesHeretic(w, o, e)) return clash(w, o, e, tick, null); add(w, o, b.k, -0.06 * trust * (0.5 + n.curious)); return { t: 'faith', k: null };
@@ -232,7 +237,7 @@ export function faithRows(w, v) {
 const LAST = {
   gift: q => (q.by === 'you' ? 'siente que lo ayudaste' : `cree que lo ayudó ${godById(q.by)?.name}`), voice: () => 'oyó una voz y cree que eras vos', test: q => `cree que ${godById(q.by)?.name} lo puso a prueba`, guilt: () => 'cree que lo castigaste porque hizo algo mal', betrayed: () => 'creía en vos, lo castigaste y ya no sabe qué pensar',
   fear: (q, n) => (n ? `vio cómo castigabas a ${n} y te tiene miedo` : 'lo castigaste y desde ahí te tiene miedo'), firm: () => 'lo castigaste y ahora cree más que antes en lo suyo', defy: () => 'lo castigaste y no piensa seguirte', cruel: (q, n) => `vio cómo castigabas a ${n ?? 'un vecino'} y le pareció cruel`, deserved: (q, n) => `vio cómo castigabas a ${n ?? 'un vecino'} y cree que lo merecía por hereje`,
-  saw: q => `cree que ${DEEDS[q.what][4]} fue cosa ${q.by === 'you' ? 'tuya' : `de ${godById(q.by)?.name}`}`, sawgood: q => `cree que ${DEEDS[q.what][4]} fue cosa ${q.by === 'you' ? 'tuya' : `de ${godById(q.by)?.name}`}`, made: q => `imaginó a ${godById(q.by)?.name} y se lo cuenta a todos`,
+  saw: q => `cree que ${DEEDS[q.what][4]} fue cosa ${q.by === 'you' ? 'tuya' : `de ${godById(q.by)?.name}`}`, sawgood: q => `cree que ${DEEDS[q.what][4]} fue cosa ${q.by === 'you' ? 'tuya' : `de ${godById(q.by)?.name}`}`, hide: () => 'lo trataron de hereje y ahora cree a escondidas', recant: q => `lo trataron de hereje y empezó a creer ${creedText(q.by)}`, stands: () => 'lo trataron de hereje y no piensa cambiar', open: () => 'dejó de esconder en qué cree', caught: (q, n) => `${n ?? 'un vecino'} lo vio rezar a escondidas`, toppled: q => `volteó el altar ${q.by === 'you' ? 'tuyo' : `de ${godById(q.by)?.name}`}`, made: q => `imaginó a ${godById(q.by)?.name} y se lo cuenta a todos`,
 };
 export const heardFaith = q => (q.r === 'heretic' ? 'que creer distinto es de herejes' : q.k === 'you' ? 'que alguien los mira desde arriba' : q.k ? `la historia de ${godById(q.k)?.name ?? 'un dios'}` : 'que no cree en ningún dios');
 // Para la ficha de cada uno.
@@ -245,5 +250,5 @@ export function creedRows(w, e, tick) {
   if (q?.pray) rows.push(['think', `${q.pray.for === 'food' ? 'comida' : q.pray.for === 'sick' ? 'curarse' : 'un poco de paz'}, y se lo pidió ${q.pray.k === 'you' ? 'a vos' : `a ${godById(q.pray.k)?.name}`}`, 'Pidió:']); else if (fresh(q?.prayed)) rows.push(['think', q.prayed.ok ? 'siente que lo escucharon' : 'siente que nadie lo escuchó', 'De lo que pidió:']);
   if (fresh(q?.clash)) rows.push(['tense', `trató de hereje a ${q.clash.name}`, 'Discusión:']); if (fresh(q?.called)) rows.push(['tense', `${q.called.name} ${f ? 'la' : 'lo'} trató de hereje`, 'Discusión:']);
   if (c.k && grown(w, e)) rows.push(['pals', tolerance(w, e) < HARSH ? 'le parecen herejes' : tolerance(w, e) < 0.4 ? 'no le gustan mucho' : 'cada uno con lo suyo', 'Los que creen otra cosa:']);
-  const fix = t => (f ? t.replace(/\blo (ayud|castig|cuid|puso|escuch)/g, 'la $1') : t); return { icon: icon(c.k), sum: rows[0][1], rows: rows.map(([a, b, d]) => [a, fix(b), d]) };
+  const fix = t => (f ? t.replace(/\blo (ayud|castig|cuid|puso|escuch|trat|vio)/g, 'la $1') : t); return { icon: icon(c.k), sum: rows[0][1], rows: rows.map(([a, b, d]) => [a, fix(b), d]) };
 }

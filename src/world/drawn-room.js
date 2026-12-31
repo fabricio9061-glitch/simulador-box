@@ -3,11 +3,11 @@
 // (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
 import { fireSpot } from './camp-fire.js';
 import { penYard } from './pen-yard.js';
-import { civicOf, isCivic } from '../data/race-town.js?v=836';
+import { civicOf, isCivic } from '../data/race-town.js?v=837';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
-const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY, igloo: [-1, 1, -2, 0], dome: [-1, 1, -1, 1], antenna: [0, 0, -2, 0], capsule: [0, 0, -1, 0], cradle: [-1, 0, -1, 0], scope: [-1, 1, -2, 0] }, TOMB = [-1, 1, -1, 0];
+const BOX = { camp: [-2, 2, -2, 1], plaza: [-2, 2, -2, 2], well: TINY, pile: TINY, stash: TINY, memorial: TINY, shrine: [-1, 1, -2, 0], igloo: [-1, 1, -2, 0], dome: [-1, 1, -1, 1], antenna: [0, 0, -2, 0], capsule: [0, 0, -1, 0], cradle: [-1, 0, -1, 0], scope: [-1, 1, -2, 0] }, TOMB = [-1, 1, -1, 0];
 const DWARF = { home: [-2, 1, -2, 0], forge: [-1, 1, -2, 0], cellar: [-2, 1, -1, 1], stele: [0, 0, -1, 0], gate: [-2, 1, -1, 1], deep1: [-4, 4, -4, 1], bighome: [-2, 1, -2, 0], bigforge: [-1, 1, -2, 0], city: [-4, 4, -4, 1] };   // lo ancho lleva una casilla libre alrededor: una roca o una mata miden más que su casilla y se le metían en el borde
 const ELF = { home: [-1, 1, -2, 0], herbs: [-1, 1, -1, 0], glade: [-2, 2, -1, 1], heart: [-2, 2, -3, 0], spring: [-1, 1, -1, 0], bighome: [-1, 1, -2, 0], grove1: [-4, 4, -4, 1], sacred: [-4, 4, -4, 1] };
 const ORC = { tent: [-1, 1, -2, 0], pit: [-1, 1, -1, 0], ring: [-2, 2, -1, 1], totem: [-1, 1, -2, 0], bigtent: [-1, 1, -2, 0], smoker: [-1, 1, -1, 0], horde1: [-4, 4, -4, 1], horde: [-4, 4, -4, 1] };

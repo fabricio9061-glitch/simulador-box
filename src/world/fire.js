@@ -8,9 +8,9 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=836';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=837';
 import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=836';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=837';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -31,10 +31,10 @@ export const charredBush = (grid, i) => (grid.burnt?.[i] ?? 0) > BUSH_CHAR;
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 // No arden: el pozo, las tumbas, los montones y el castillo. La herrería y las casas de piedra arden poco (el techo y las vigas).
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
-const FIREPROOF = new Set(['memorial', 'stash', 'pile', 'well', 'plaza']);
+const FIREPROOF = new Set(['shrine', 'memorial', 'stash', 'pile', 'well', 'plaza']);
 const STONE = new Set(['smithy', 'press']), STORE = new Set(['storage', 'camp']);
 const CHARS = new Set(['hut', 'mill', 'healer', 'granary', 'barracks', 'apiary', 'tavern', 'press', 'smithy', 'lookout', 'rack', 'market', 'storage', 'camp']);   // los que se ven tiznados mientras arden, y hasta que alguien los arregla
-const SMALL = new Set(['dock', 'pile', 'stash', 'memorial', 'well', 'plaza']);
+const SMALL = new Set(['dock', 'pile', 'stash', 'shrine', 'memorial', 'well', 'plaza']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET };
 const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
 

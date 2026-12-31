@@ -4,11 +4,11 @@
 // Como en el Bosque Rojo de Chernóbil: los pinos se secan de pie y quedan color óxido, casi no crece pasto y no se puede sembrar. Los
 // seres juntan dosis mientras están ahí; con bastante se enferman (tos no: vómitos, debilidad), no crían, y el que se enfermó se
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
-import { leaveRuin } from './ruins.js?v=836';
+import { leaveRuin } from './ruins.js?v=837';
 import { factionOf } from './kingdoms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=836';
+import { tough } from './mutants.js?v=837';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { fieldOwner } from './farm.js';
@@ -16,8 +16,8 @@ import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=836';
-import { goers } from './own-call.js?v=836';
+import { chooseSite } from './settlers.js?v=837';
+import { goers } from './own-call.js?v=837';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
@@ -112,7 +112,7 @@ export function settleAt(w, grid, v, [x, y], tick, keep = 0.4) {          // kee
   for (const e of [...w.query('Structure', 'Position')]) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
     const near = Math.hypot(p.x - ox, p.y - oy) < 26;                     // (las zonas de acopio no dicen de quién son: cuentan las de cerca)
-    if (e === v.storage || st.hall || st.kind === 'memorial' || ['storage', 'camp', 'stash'].includes(st.kind) || (st.village ?? (near ? id : -1)) !== id) continue;
+    if (e === v.storage || st.hall || st.kind === 'memorial' || st.kind === 'shrine' || ['storage', 'camp', 'stash'].includes(st.kind) || (st.village ?? (near ? id : -1)) !== id) continue;
     grid.blocked[Math.floor(p.y) * W + Math.floor(p.x)] = 0; const r = leaveRuin(w, grid, e, 'old', tick, factionOf(v).name); if (r != null) w.get(r, 'Structure').left = id; w.destroy(e);
     for (const k of Object.keys(v)) if (v[k] === e) v[k] = null; else if (Array.isArray(v[k]) && v[k].includes(e)) v[k] = v[k].filter(q => q !== e);
   }
