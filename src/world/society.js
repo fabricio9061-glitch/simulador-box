@@ -1,13 +1,14 @@
-import { wary } from './life.js?v=813';
-import { esteem } from './renown.js?v=813';
-import { doubtShare } from './whisper.js?v=813';
+import { wary } from './life.js?v=814';
+import { esteem } from './renown.js?v=814';
+import { doubtShare } from './whisper.js?v=814';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=813';
+import { wantsRule } from './own-call.js?v=814';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=814';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -19,6 +20,7 @@ export const TEMPERS = {
 export const temperOf = (w, e) => w.get(e, 'Person')?.temper ?? 'justo';
 // Carácter con el género del aldeano: justo/justa, generoso/generosa, tirano/tirana.
 export const temperLabel = (w, e) => { const t = TEMPERS[temperOf(w, e)].label; return w.get(e, 'Sex')?.sex === 'F' ? t.slice(0, -1) + 'a' : t; };
+const willing = (w, L) => { const Q = L.filter(e => wantsRule(w, e)); return Q.length ? Q : L; };   // solo se vota o se nombra al que quiere mandar; si nadie quiere, le toca igual al que elijan
 const adults = w => [...w.query('Person', 'Health', 'Home')].filter(e => lifeStage(w, e) !== 'young');
 
 function log(village, tick, text) {
@@ -42,7 +44,7 @@ function choose(w, grid, root, village, tick, exclude = null) {
   exclude ??= village.rebel ?? null;
   const people = adults(w).filter(e => e !== exclude);
   if (!people.length) return null;
-  const best = people.reduce((a, b) => (respect(w, b) > respect(w, a) ? b : a)), e = appoint(real, grid, root, village, king, best, exclude), kin = kinWord(real, king, e);
+  const best = willing(w, people).reduce((a, b) => (respect(w, b) > respect(w, a) ? b : a)), e = appoint(real, grid, root, village, king, best, exclude), kin = kinWord(real, king, e);
   setLeader(w, village, e, 'gov');
   const text = `${rankLabel(real, king) === 'reina' ? 'La reina' : rankLabel(real, king) === 'rey' ? 'El rey' : 'El líder'} ${nameOf(real, king)} nombró ${rankLabel(real, e, 'gov')} de ${factionOf(village).name} a ${kin ? `${kin}, ` : ''}${nameOf(real, e)}`;
   log(village, tick, text); log(cap, tick, text);
@@ -51,10 +53,10 @@ function choose(w, grid, root, village, tick, exclude = null) {
 function elect(w, village, tick, exclude = null, root = null) {
   const people = adults(w).filter(e => e !== exclude);
   if (!people.length) return null;
-  const votes = new Map();
+  const votes = new Map(), runs = willing(w, people);
   for (const voter of people) {
     let best = null, bs = -Infinity;
-    for (const c of people) {
+    for (const c of runs) {
       const s = respect(w, c) + (kin(w, voter, c) ? 15 : 0) + (c === voter ? 5 : 0) + 22 * esteem(w, voter, c) - 25 * wary(w, voter, c, tick).k;           // y al que hizo una hazaña, si se enteró (renown.js)
       if (s > bs) { bs = s; best = c; }
     }

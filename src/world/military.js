@@ -1,18 +1,19 @@
-import { custom, guardK } from './customs.js?v=813';
-import { dread, lost } from './renown.js?v=813';
+import { custom, guardK } from './customs.js?v=814';
+import { dread, lost } from './renown.js?v=814';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=813';
-import { spotted } from './watch.js?v=813';
+import { invaders, inTown } from './invaders.js?v=814';
+import { spotted } from './watch.js?v=814';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=813';
+import { RACE_ARMS } from '../data/race-arms.js?v=814';
+import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=814';
 
-// Ejército de la aldea: el líder alista soldados cuando hay lobos cerca o la aldea crece,
+// Ejército de la aldea: cuando hay lobos cerca o la aldea crece hacen falta soldados, y se ofrece el que tiene ganas (own-call.js). Nadie va obligado: el líder
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
 export const WEAPONS = {
   lanza: { name: 'lanza', attack: 8, cost: { wood: 2 } },
@@ -81,15 +82,17 @@ export function militarySystem(w, grid, village, tick) {
   const foes = enemiesOf(village), bled = foes.some(k => (village.relations[k].lost ?? 0) > 0.15);   // con tantos muertos, nadie más quiere ir
   const war = foes.length > 0 && !bled, alert = (village.threatUntil ?? 0) > tick || foes.length > 0;
   const want = adults.length < (war ? 4 : custom(village, 'arms') > 0.35 ? 6 : 8) ? 0 : Math.max(alert ? 1 : 0, Math.floor(adults.length / (war ? 3 : 6) + adults.length * guardK(village)));   // una aldea chica no puede mantener soldados; en guerra se alistan más
-  if (soldiers.length < want) {                                          // alistar al más sano, que no sea el líder ni esté embarazada
-    const pick = adults.filter(e => !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Pregnancy'))
-      .sort((a, b) => w.get(b, 'Health').hp - w.get(a, 'Health').hp || w.get(a, 'Age').ticks - w.get(b, 'Age').ticks)[0];
+  const L = village.leader, word = e => (w.get(e, 'Sex').sex === 'F' ? 'soldada' : 'soldado');
+  for (const s of soldiers) { const why = quitsArms(w, s, L, alert, 0, tick); if (why) { w.remove(s, 'Soldier'); w.get(s, 'Brain').armsNo = tick + 6 * TICKS_PER_DAY; log(village, tick, `${nameOf(w, s)} dejó de ser ${word(s)}: ${why}`); return; } }   // nadie es soldado a la fuerza
+  if (soldiers.length < want) {                                          // hace falta otro: se ofrece el que más ganas tiene. Si nadie quiere, no hay
+    let pick = null, best = war ? 0.5 : 0.46;
+    for (const e of adults) { if (w.has(e, 'Soldier') || w.has(e, 'Leader') || !fitForArms(w, e) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = armsWill(w, e, L, alert); if (k > best) { best = k; pick = e; } }
     if (pick != null) {
-      w.add(pick, 'Soldier', { xp: 0, weapon: null, kills: 0 });
-      log(village, tick, `${nameOf(w, pick)} se alistó como ${w.get(pick, 'Sex').sex === 'F' ? 'soldada' : 'soldado'}`);
+      const why = whyArms(w, pick, war, alert); w.add(pick, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick });
+      log(village, tick, `${nameOf(w, pick)} se ofreció como ${word(pick)}: ${why}`);
     }
   } else if (soldiers.length > want && (!alert || adults.length < 6)) {     // sobra uno (o la aldea es muy chica): vuelve a su trabajo
-    const s = soldiers[soldiers.length - 1];
+    const s = soldiers.reduce((a, b) => (armsWill(w, b, L, false) < armsWill(w, a, L, false) ? b : a));   // se va el que menos ganas tiene
     w.remove(s, 'Soldier');
     log(village, tick, `${nameOf(w, s)} dejó el ejército`);
   }
