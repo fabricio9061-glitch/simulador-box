@@ -3,8 +3,12 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
-import { award, hates, spooked } from '../../world/renown.js?v=831';
-import { forceOf } from '../../world/mettle.js?v=831';
+<<<<<<< HEAD
+=======
+import { CRY } from '../../world/war-chief.js?v=832';
+>>>>>>> origin/main
+import { award, hates, spooked } from '../../world/renown.js?v=832';
+import { forceOf } from '../../world/mettle.js?v=832';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -16,20 +20,20 @@ import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
 import { armedOf, lancer } from '../../world/armed.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=831';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=832';
 import { attackOf, defenseOf, giveUp, yielded } from '../../world/military.js';
-import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=831';
-import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=831';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=832';
+import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=832';
 import { guardHit } from '../../world/shield.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
 import { bundle, count, FOOD, refuses } from '../../world/market.js';
 import { relation } from '../../world/diplomacy.js';
-import { storeOf, viewOf } from '../../world/trade.js?v=831';
-import { canFlash } from '../../world/alien-folk.js?v=831';
-import { settle } from '../../world/umiak.js?v=831';
-import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=831';
-import { HANDS, takeSeats } from '../../world/war-fleet.js?v=831';
-import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=831';
+import { storeOf, viewOf } from '../../world/trade.js?v=832';
+import { canFlash } from '../../world/alien-folk.js?v=832';
+import { settle } from '../../world/umiak.js?v=832';
+import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=832';
+import { HANDS, takeSeats } from '../../world/war-fleet.js?v=832';
+import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=832';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v?.id ?? 0, room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
@@ -128,7 +132,7 @@ export const WAR_JOBS = {
       if (M.phase === 'muster') {
         const B = v.band; if (!B) { b.march = null; return 'DONE'; } const sail = B.sea, next = sail ? 'dock' : 'go'; if (B.left) { if (sail && M.ship == null) { b.march = null; return 'DONE'; } return this.to(ctx, e, job, next); }
         if (!arrived(ctx, e)) return 'RUNNING'; M.ready ??= tick; const c = w.get(sail?.spots[M.k]?.ship ?? v.storage, 'Position') ?? w.get(v.storage, 'Position'); p.dir = 'side'; p.face = Math.sign(c.x - p.x) || p.face; job.act = (tick + e * 37) % 160 < 50 ? 'shake' : null;
-        job.label = B.by === e ? 'Dándoles ánimo a los que van a pelear' : 'Esperando la orden de salir'; if (B.by === e && job.act && tick % 40 === 0) floatText(p.x, p.y - 1, '¡Por los nuestros!', '#ffcf7a', 'people');
+        job.label = B.by === e ? 'Dándoles ánimo a los que van a pelear' : 'Esperando la orden de salir'; if (B.by === e && job.act && tick % 40 === 0) floatText(p.x, p.y - 1, CRY[v.race] ?? '¡Por los nuestros!', '#ffcf7a', 'people');
         const L = marchers(w, v), ready = L.filter(o => w.get(o, 'Brain').march.ready != null); if (tick % 10 || (ready.length < L.length && tick - M.ready < (sail ? 1200 : WAIT)) || tick - B.at < 250 || ready.length < 2) return tick - M.ready > (sail ? 3000 : 900) ? (b.march = null, 'DONE') : 'RUNNING';
         B.left = tick; B.n = ready.length; if (sail) { takeSeats(w, B, ready); B.n = ready.filter(o => w.get(o, 'Brain').march.ship != null).length; } warLog(v, tick, `${ready.length} ${sail ? 'salieron al mar para' : 'salieron a'} pelear contra ${factionOf(u).name}: ${ready.slice(0, 4).map(o => nameOf(w, o)).join(', ')}${ready.length > 4 ? ' y otros' : ''}`, true);
         for (const o of ready) { const ob = w.get(o, 'Brain'); ob.nextThink = tick; } if (sail && M.ship == null) { b.march = null; return 'DONE'; } return this.to(ctx, e, job, next);

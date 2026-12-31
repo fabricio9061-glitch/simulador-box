@@ -7,18 +7,19 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=831';
+import { isNeander } from '../../data/races.js?v=832';
 import { feel } from '../../world/feelings.js';
 import { ate } from '../../world/stress.js';
+import { alongside } from '../../world/war-chief.js?v=832';
 import { gameAround, hasSpear, hearsOf, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=831';
-import { loreScores } from './lore-jobs.js?v=831';
-import { storeOf } from '../../world/alien-folk.js?v=831';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=831';
-import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=831';
+import { SAME } from './alien-jobs.js?v=832';
+import { loreScores } from './lore-jobs.js?v=832';
+import { storeOf } from '../../world/alien-folk.js?v=832';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=832';
+import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=832';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -64,7 +65,7 @@ export function neanderScores(ctx, e, S) {
   else if (can('HuntGame') && hour > 6 && hour < 18 && armed && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.4 && Q != null) S.HuntGame = (hurtPrey(w, Q) ? 0.95 : 0.76) * (b.quarry.by != null ? 0.55 + 0.3 * m.bold + 0.25 * m.social : 1) + Math.max(0, want - 0.6) * 1.2;   // la que se les escapó: vuelve por ella
   else if (can('HuntGame') && hour > 6 && hour < 17 && !w.has(e, 'Pregnancy') && hp.hp > hp.max * 0.6 && room(inv) >= 4 && n.energy > 0.3 && out < Math.max(1, Math.ceil(people * 0.6))) {
     const G = (v.sight ??= {}), k = armed ? 'a' : 'n'; if (tick - (G['t' + k] ?? -1e9) > 200) { G['t' + k] = tick; G[k] = gameAround(w, tick, v.center, armed) || !!v.kills?.some(x => leftOn(w, x)); }
-    if (G[k]) S.HuntGame = Math.max(want, noHide ? 0.6 : 0) + (out ? 0.06 + m.social * 0.12 : (m.bold - 0.3) * 0.12);
+    if (G[k]) S.HuntGame = Math.max(want, noHide ? 0.6 : 0) + (out ? 0.06 + m.social * 0.12 + alongside(w, v, e, 'HuntGame') : (m.bold - 0.3) * 0.12);
   }
   const spears = countOf(store, 'spear') + [...w.query('Person', 'Spear', 'Home')].filter(o => (w.get(o, 'Home').village ?? 0) === (v.id ?? 0)).length;
   if (S.HuntGame && n.hunger < 0.4 && !felled(w, e)) S.HuntGame *= 0.2 + n.hunger * 2;   // con la panza vacía no se aguanta una persecución de medio día: primero come algo, lo que haya a mano

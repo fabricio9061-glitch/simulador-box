@@ -3,12 +3,13 @@
 // dibujos, las necesidades en cuadritos que se llenan, con sus palabras (tocar uno lo explica) y, si es un ser vivo, un botón por tema que abre
 // su hoja con «Volver»; en las cosas, secciones plegables. Lo de adentro se arma con ui/card-bits.js. main.js solo dice qué va en cada parte:
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
-// Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
+// Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
+// en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=831';
-import { cardIcon } from './icons-card.js?v=831';
-import { points } from './card-bits.js?v=831';
-import { showScene } from './card-scene.js?v=831';
+import { iconURL } from './icons.js?v=832';
+import { cardIcon } from './icons-card.js?v=832';
+import { points } from './card-bits.js?v=832';
+import { showScene } from './card-scene.js?v=832';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -23,7 +24,8 @@ export const why = t => t ? `<p class="why">${t}</p>` : '';
 export const kvs = (list, wide = false) => `<div class="kvs${wide ? ' wide' : ''}">${list.filter(Boolean).map(([k, v]) => `<span>${k}<b>${v}</b></span>`).join('')}</div>`;
 // Una sección: clave (con ella se recuerda si quedó abierta), nombre, resumen de una línea y lo de adentro. Sin nada adentro, no sale.
 // icon: el dibujo, si no es el de siempre de esa sección (SEC_ICON).
-export const sec = (k, name, sum, html, icon) => html ? [k, name, sum, html, icon] : null;
+// opens: en vez de una hoja, el botón abre otra ficha (el atributo que lo dice: data-jobs, data-asks).
+export const sec = (k, name, sum, html, icon, opens) => html ? [k, name, sum, html, icon, opens] : null;
 
 // ---- los cuadros ----
 const SHAPE = {
@@ -94,14 +96,14 @@ const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pal
 const secIcon = ([k, , , , icon]) => (icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info')) ?? cardIcon('info');
 function section(s) {
   const [k, name, sum, html] = s;
-  const open = isOpen(k), short = plain(sum), twice = open && plain(html).includes(short.slice(0, 30));   // abierta no repite lo que ya se lee abajo
+  const open = isOpen(k), short = plain(sum), twice = open && (k.startsWith('of-') || plain(html).includes(short.slice(0, 30)));   // abierta no repite lo que ya se lee abajo
   return `<div class="nsec${open ? ' open' : ''}"><button data-sec="${k}" aria-expanded="${open}"><span class="ni"><img class="pix" src="${secIcon(s)}" alt=""></span><span class="nt"><span class="nn">${name}</span>${twice || !short ? '' : `<span class="ns">${short}</span>`}</span><span class="na" aria-hidden="true"></span></button>${open ? `<div class="nb">${html}</div>` : ''}</div>`;
 }
 
 // ---- la escena (v738) ----
 // Dónde está y qué es lo elegido: { who, look, float }. Al cambiar de quién es la ficha, vuelve a la portada.
 let stage = null, tab = '';
-export function setStage(s) { if (s && stage && s.who === stage.who) s.seen = stage.seen; else { tip = null; tab = ''; } stage = s; }
+export function setStage(s) { if (s && stage && s.who === stage.who) s.seen = stage.seen; else if (s) { tip = null; tab = ''; } stage = s; }   // sin escena (Civilizaciones) no se borra lo que se tocó: eso lo hace forgetTip al abrir otra
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
 const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'novedades', 'fe', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
   ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa', 'suyo']], ['vida', 'Su vida', 'Vida', ['meta', 'vida', 'recuerda', 'suerte', 'volvio', 'antes']]];
@@ -141,6 +143,21 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
     + (being ? top ?? '' : '') + front   // lo que aparece y desaparece va al final: no corre nada
     + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cfolds">${S.map(section).join('')}</div>` : '') + '</div>';
 }
+// ---- las fichas de Civilizaciones (v830) ----
+// Un botón por tema, como en un ser vivo; el nombre corto de cada uno. Los de «of-» (oficios, quién contestó) quedan plegables ahí mismo.
+const DOOR = { gobierno: 'Gobierno', economia: 'Economía', religion: 'Creencias', costumbres: 'Costumbres', noticias: 'Noticias', guia: 'Quién guía', etapa: 'Etapa', saberes: 'Saberes', trabajan: 'Oficios', pedidos: 'Pedidos', guarda: 'Guardado', comercio: 'Comercio' };
+const HIDE = '<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
+function civCard({ img, face, title, pen, sub, top, act, T, S, front, links, body, full }) {
+  const at = S.find(s => s[0] === tab);
+  if (at) return `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(at)}" alt="">${DOOR[at[0]] ?? at[1]}</button><div class="csheet">${sheet({ l: [at], title: at[1] })}</div>`;
+  const folds = S.filter(s => s[0].startsWith('of-') || full), D = S.filter(s => !folds.includes(s) && !s[0].startsWith('reino')), n = D.length, t = T.find(t => t.k === tip);
+  const rest = (links ?? '') + (n ? `<div class="cdoors">${D.map((s, i) => `<button ${s[5] ?? `data-tab="${s[0]}"`} style="flex-basis:${n === 4 || n === 8 || ((n === 7 || n === 10) && i < 4) || (n === 11 && i < 8) ? 22 : 30}%"><img class="pix" src="${s[0] === 'religion' ? cardIcon('want') : secIcon(s)}" alt="">${DOOR[s[0]] ?? s[1]}</button>`).join('')}</div>` : '') + (folds.length ? `<div class="cfolds">${folds.map(section).join('')}</div>` : '');
+  return `<div class="civh">${img ? `<img class="pic${face ? ' face' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>${HIDE}</div>`
+    + `<div class="cin">${top ?? ''}${act ? `<p class="act"><span>${act}</span></p>` : ''}`
+    + (T.length ? `<div class="jars">${T.map(q => jar(q, q === t, true)).join('')}</div>` : '')
+    + (t ? `<div class="ccap about"><b>${t.label} ${number(t)}:</b> ${t.means}</div>` : '') + (front ?? '') + (body ? `<div class="ccap about">${body}</div>` : '')
+    + (rest && !full ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button>` : '') + (rest ? `<div class="crest">${rest}</div>` : '') + '</div>';
+}
 // Qué hace va en un alto fijo: según cuántos renglones pediría, la letra se achica un poco.
 function snug(act) {
   const [a, b = ''] = String(act ?? '').split('<small').map((t, i) => plain(i ? '<small' + t : t)), w = 318;
@@ -155,8 +172,20 @@ export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[
 let more = false;
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
-export function setPanel(el, { img, whole, being = false, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
+export function setPanel(el, { img, whole, being = false, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false, civ = false, front, links }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
+  el.hidden = false; el.classList.toggle('civ', civ);
+  if (civ) {
+    el.classList.remove('has-more', 'scened'); el.classList.toggle('open', more || full);
+    const html = civCard({ img, face, title, pen, sub, top, act, T, S, front, links, body, full });
+    if (el._html !== html) {
+      const x = el.querySelector('.flags')?.scrollLeft; el._html = html; el.innerHTML = html;
+      const F = el.querySelector('.flags'), on = F?.querySelector('[aria-pressed=true]'); if (x) F?.scrollTo(x, 0);
+      if (on && (on.offsetLeft < F.scrollLeft || on.offsetLeft + on.offsetWidth > F.scrollLeft + F.clientWidth)) F.scrollTo(on.offsetLeft - 20, 0);   // el elegido siempre a la vista
+      if (el._tab !== tab) { el._tab = tab; el.scrollTop = 0; }
+    }
+    el._who = null; return;
+  }
   if (body) S.push(['que', 'Qué es', firstLine(body), points(body)]);
   const any = T.length || S.length, labels = chaseTag() + [tags].flat().filter(Boolean).join('');
   el.hidden = false; el.classList.toggle('scened', !!stage);
@@ -186,7 +215,7 @@ let chase = null;
 export const setChase = on => { chase = on; };
 const AIM = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg>';
 const chaseTag = () => chase == null ? '' : `<button class="tag chase" data-chase aria-pressed="${chase}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}<span>${chase ? 'Siguiendo' : 'Seguir de cerca'}</span></button>`;
-export const forgetTip = () => { tip = null; };
+export const forgetTip = () => { tip = null; tab = ''; };
 // Lo que se tocó adentro de la ficha. Devuelve si hay que volver a dibujarla.
 export function cardTap(target) {
   if (target.closest('[data-more]')) { more = !more; store('simuladorbox.panelOpen', more ? '1' : ''); return true; }
