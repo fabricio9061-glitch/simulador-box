@@ -13,10 +13,10 @@
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
 import { underCanopy } from './view.js';
 import { bedC } from '../ai/sleep.js';
-import { silkCrit } from './snares.js?v=792';
-import { rootCrit } from './roots.js?v=792';
-import { writheStep } from './mutagen-sick.js?v=792';
-import { edge, forceOf } from './mettle.js?v=792';
+import { silkCrit } from './snares.js?v=793';
+import { rootCrit } from './roots.js?v=793';
+import { writheStep } from './mutagen-sick.js?v=793';
+import { edge, forceOf } from './mettle.js?v=793';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -24,9 +24,9 @@ import { being, gnat } from './being.js';
 import { tinyStep, tinyText } from './tiny-birth.js';
 import { hatch, hatchStep, tendStep, onTended, lastDry, hatchText } from './hatching.js';
 import { waveRun } from './wave-mind.js';
-import { shipRun } from './mothership-mind.js?v=792';
-import { strandedWhaleText } from './whaling.js?v=792';
-import { isSnake } from '../data/snake-kinds.js?v=792';
+import { shipRun } from './mothership-mind.js?v=793';
+import { strandedWhaleText } from './whaling.js?v=793';
+import { isSnake } from '../data/snake-kinds.js?v=793';
 import { mouthTo, meatAt, pounceOn, toNest, bringStep, cruise as flyOver } from './bite.js';
 import { canReach, carryAshore, deepAt, grabStart, haulStep, toFetch, wetAt as wetBelow } from './bird-haul.js';
 import { canDecoy, startDecoy, decoyStep, mobbed } from '../ai/critter-ethology.js';
@@ -36,7 +36,7 @@ import { fireRun } from './fire-life.js';
 import { lavaRun } from './lava-life.js';
 import { galeRun } from './tornado.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=792';
+import { PD, hourOf, YEAR, YEAR_DAYS, PHASE_DAYS, phaseOf } from '../core/calendar.js?v=793';
 import { SPECIES } from '../data/species.js';
 import { floatText, burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
@@ -49,9 +49,9 @@ import { nearestWater, drinkableNear, fishCap } from './lakes.js';
 import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
-import { hushCritters } from './lifeless.js?v=792';
+import { hushCritters } from './lifeless.js?v=793';
 import { raptorLifeStep, fetchStick, stickHome, sitDown } from './raptors.js';
-import { eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/raptor-mind.js';
+import { owlAwake, owlWant, eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/raptor-mind.js';
 import { learnSpot, bestSpot } from '../ai/spots.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
@@ -60,7 +60,7 @@ import { vultureStep, cliffHome, cliffPerch, VULTURE_DOING } from './vultures.js
 import { tortoiseStep, tortoiseDay, tortoiseNests, tortoiseReact, tortoiseInfo, initTortoises, releaseTortoise, rocky, hide as intoShell } from './tortoises.js';
 import { labor } from './critter-birth.js';
 import { sharkMind, sharkLearns, sharkGrows, sharkPace, sharkText, dares } from '../ai/shark-mind.js';
-import { anteaterStep, anteaterText, newAnteater, liveHills, knowsArea } from './anteaters.js?v=792';
+import { anteaterStep, anteaterText, newAnteater, liveHills, knowsArea } from './anteaters.js?v=793';
 import { heronStep, heronDay, initHerons, releaseHeron, heronDoing } from './herons.js';
 import { hidden } from '../ai/senses.js';
 import { brushMul, shelterAt } from './animal-life.js';
@@ -70,18 +70,18 @@ import { caimanStep, caimanDay, initCaimans, caimanInfo, releaseCaiman } from '.
 import { monkeyStep, monkeyDay, monkeyReact, monkeyScare, initMonkeys, monkeyInfo, troopsTick, newMonkey } from './monkeys.js';
 import { jungleBirdStep, jungleBirdDay, jungleBirdReact, initJungleBirds, releaseJungleBird, jungleBirdInfo, birdScare, isJungleBird } from './jungle-birds.js';
 import { seaOtterStep, seaOtterTick, seaOtterDay, seaOtterScare, initSeaOtters, releaseSeaOtter, seaOtterInfo } from './sea-otters.js';
-import { camazotzStep, camazotzInfo } from './camazotz.js?v=792';
-import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=792';
-import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=792';
-import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=792';
+import { camazotzStep, camazotzInfo } from './camazotz.js?v=793';
+import { krakenStep, krakenTick, krakenInfo } from './kraken.js?v=793';
+import { axolotlStep, axolotlDay, axolotlScare, axolotlInfo, releaseAxolotl, axoEggsTick } from './axolotls.js?v=793';
+import { initOctopus, octopusStep, octopusDay, octopusScare, octopusInfo, releaseOctopus, inDen } from './octopus.js?v=793';
 import { bareStep } from './bird-homes.js';
-import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=792';
+import { coralStep, coralDay, coralBones, coralScare, initCorals, releaseCoral, coralInfo, isCoral } from './corals.js?v=793';
 import { shellStep, shellDay, shellScare, initShells, releaseShell, shellInfo, isShell } from './shellfish.js';
 import { sealStep, sealDay, sealScare, initSeals, releaseSeal, sealInfo } from './seals.js';
 import { penguinStep, penguinDay, penguinNestTick, penguinScare, initPenguins, releasePenguin, penguinInfo } from './penguins.js';
 import { orcaTick, orcaDay, initOrcas, releaseOrca, orcaInfo } from './orcas.js';
-import { bergTick, bergDay, initBergs } from './icebergs.js?v=792';
-import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=792';
+import { bergTick, bergDay, initBergs } from './icebergs.js?v=793';
+import { dragonStep, dragonScare, dragonInfo, releaseDragon } from './dragon.js?v=793';
 import { polarStep, polarDay, polarScare, initPolars, releasePolar, polarInfo } from './polar-bears.js';
 import { buriedBeetle, beetleAloft } from './beetles.js';
 import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChameleons, releaseChameleon, chameleonInfo } from './chameleons.js';
@@ -94,10 +94,10 @@ import { slothStep, slothDay, slothScare, initSloths, releaseSloth, slothInfo } 
 import { piranhaTick, piranhaLake, PIRANHA } from './piranhas.js';
 import { MERO, LENGUADO } from './fish-ways.js';
 import { FISH_ID, FOODWEB, eats } from '../data/foodweb.js';
-import { bugMenu } from '../data/bug-menu.js?v=792';
+import { bugMenu } from '../data/bug-menu.js?v=793';
 import { kindsName } from '../ai/learning.js';
 import { drinkStep, drinkText } from './drinking.js';
-import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=792';
+import { cozyStep, cozyDoing, torpid } from '../ai/comfort.js?v=793';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { bindCritters, sweepCritters } from './critter-view.js';
 import { floodSystem, swallowRoe, dropRoe } from './fish-cross.js';
@@ -117,10 +117,10 @@ import { encounter, view, metRecently } from '../ai/rank.js';
 import { bodyPause, freeze } from '../ai/body.js';
 import { critterSwim } from './flood.js';
 import { awayStep, seaBig, seaScare } from './sea-giant.js';
-import { heedDoing, heedStep } from './heed-small.js?v=792';
-import { arrivedAt } from './whisper.js?v=792';
-import { tempted, sharkBoat, boatText } from './shark-boat.js?v=792';
-import { iceExitStep, iceExitDoing } from './ice-exit.js?v=792';
+import { heedDoing, heedStep } from './heed-small.js?v=793';
+import { arrivedAt } from './whisper.js?v=793';
+import { tempted, sharkBoat, boatText } from './shark-boat.js?v=793';
+import { iceExitStep, iceExitDoing } from './ice-exit.js?v=793';
 import { critterOut, landedOn } from './anywhere.js';
 import { frenzyStep, hooks } from './frenzy.js';
 import { calmOf, FED, madOf } from './mad.js';
@@ -275,7 +275,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     centers: cs.centers ?? new Map(),
   };
   env.w = w;
-  if (env.owlNight && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w, tick);
+  if ((hour >= 17 || hour < 8) && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w, tick);
   env.small = cs.small ?? [];
   let news = null;
   countTrees(grid, tick, cs);
@@ -1374,6 +1374,7 @@ function nearTree(grid, x, y) {
   return -1;
 }
 function owlStep(grid, rng, o, tick, env) {
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x = (o.x + perchOf(grid, o.home, true)[0]) / 2; o.s = 'roost'; } else o.gone = true; return; }   // el pichón no sale del nido (uno viejo de ramas: los búhos no arman)
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron su árbol: busca otro
     let h = owlHome(grid, rng, o.home % grid.w, (o.home / grid.w) | 0, 12);
@@ -1385,7 +1386,7 @@ function owlStep(grid, rng, o, tick, env) {
   }
   if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'roost')) return;   // echada sobre los huevos
   if (tick % 100 === 67) nestAway(grid, rng, o, tick);
-  const night = env.owlNight && (env.hour < 12 || env.hour >= 19.3 + o.lag);
+  const night = owlAwake(o, env.hour); if (o.begs) o.begs = undefined;
   if (o.s === 'roost') {                                               // de día, escondido en el árbol
     if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.t = 80 + Math.floor(rng() * 200); if (myKill(env.w, o, tick) && (o.vf ?? 1) < 0.9) o.s = 'cache'; }   // primero, lo que guardó
     return;
@@ -1459,6 +1460,7 @@ function owlStep(grid, rng, o, tick, env) {
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); owlOver(grid, o, id, !!o.wing, false, tick, rng); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (o.prey.pad != null ? 0.15 : waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : o.prey.k === 'scorpion' ? !tucked(o.prey) && rng() < 0.5 : o.prey.k === 'hedgehog' ? rng() < (balled(o.prey) ? 0.12 : 0.4) : o.prey.k === 'mole' ? !inEarth(o.prey) && rng() < 0.45 : o.prey.k === 'swallow' ? rng() < (swNests(grid)[o.prey.nest]?.on === 'tree2' ? 0.25 : 0.1) : o.prey.k === 'worm' ? !wormIn(o.prey) && rng() < 0.7 : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper' || o.prey?.k === 'worm'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) o.kidMeal = bug ? 0.22 : 0.45; else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
+      if (o.s === 'eat') { const got = o.t > 8; learnRate(o, got); learnSpot(o, o.x, o.y, got ? 0.22 : -0.05, tick); }
       o.prey = null; o.preyE = null; o.loomed = undefined; o.wing = undefined;
       return;
     }
@@ -1473,15 +1475,18 @@ function owlStep(grid, rng, o, tick, env) {
   }
   if (--o.t > 0) return;
   {                                                                    // posado, decide con su propia cabeza: cazar, seguir quieto o cambiar de rama
-    const chicks = begging(grid, o); o.kidsHungry = chicks;
-    const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore'], prey: 1, huntBelow: 0.97, extra: chicks ? { Hunt: 1.3 } : {} });   // si los pichones piden comida, caza aunque esté lleno
+    const [want, to] = owlWant(grid, rng, o, env);
+    if (want === 'Beg') { const [x, y, z] = perchOf(grid, o.home); if (Math.hypot(x - o.x, y - o.y) > 1.5) { o.tx = x; o.ty = y; o.tz = z; o.s = 'fly'; } else { o.begs = true; o.t = 60 + Math.floor(rng() * 60); } return; }
+    if (want === 'Call') { o.callAt = tick; o.t = 100 + Math.floor(rng() * 150); if (tick >= o.hootAt) { o.hootAt = tick + 250; floatText(o.x, o.y - o.z - 0.6, '¡Uh-uuh!', '#cdd6ff'); owlSensed(env, rng, o, tick, 'hoot', 10); } return; }
+    if (want === 'Court' && to) { for (let k = 0; k < 20; k++) { const x = to.x + (rng() - 0.5) * 10, y = to.y + (rng() - 0.5) * 10, i = tileI(grid, x, y); if (i >= 0 && owlTree(grid, i)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return; } } o.t = 60; return; }
+    if (want === 'Groom') { o.t = 60 + Math.floor(rng() * 80); return; }
     if (want === 'Rest') { o.t = 80 + Math.floor(rng() * 120); return; }
     if (want === 'Explore') { toPerch(grid, rng, o, env.small); return; }
   }
   // Qué caza: lo que oye o ve desde la rama. No sabe cuántos ratones hay en la isla: sabe lo que oye y lo que le viene
   // pasando. Con hambre (o con pichones que alimentar) se larga por un ratón o un conejo; lleno, apenas algún bicho al
   // pasar. Si últimamente se le escapan (los ratones de su zona andan atentos y se esconden), prueba con otra cosa.
-  const vf = o.vf ?? 1, keen = vf < 0.8 || begging(grid, o);
+  const vf = o.vf ?? 1, keen = vf < 0.8 || begging(grid, o) || !!o.kidsHungry;
   let preyE = null, bE = 18;
   // Las lombrices que asoman de noche: el cárabo de verdad las junta del suelo, más cuando está húmedo. Si no está muerto de hambre y tiene una a mano, no se complica con un ratón.
   const worm = keen ? smellWorm(grid, o.x, o.y, grid.weather === 'rain' ? 12 : 9, tick) : null, easy = worm && vf > 0.4 && rng() < 0.65;
@@ -1516,7 +1521,7 @@ function owlStep(grid, rng, o, tick, env) {
   if (prey) { tx = prey.x; ty = prey.y; }
   if (tx == null) {                                                    // nada a la vista: con hambre, se va a cazar a otro lado
     if ((o.vf ?? 1) < 0.6) {
-      if (o.ground && inTerritory(grid, o, o.ground[0], o.ground[1]) && Math.hypot(o.ground[0] - o.x, o.ground[1] - o.y) > 8 && flyNear(grid, rng, o, o.ground[0], o.ground[1])) return;   // a donde cazó la última vez
+      { learnSpot(o, o.x, o.y, -0.03, tick); const g = bestSpot(o, tick, 80); if (g && inTerritory(grid, o, g[0], g[1]) && flyNear(grid, rng, o, g[0], g[1])) return; }   // a donde le fue bien otras veces
       if (rng() < 0.45 * wingy(o) && quarterTo(grid, rng, o, env.small, 18, 3 + Math.floor(rng() * 3))) return;   // o sale a recorrer el campo volando bajo
       let pick = -1, ps = -1;                                            // a otra parte de su territorio: a un árbol que da a campo abierto,
       const far = (o.lean ?? 0) >= 1 ? 80 : 40;                          // que es donde andan los ratones (con hambre de días, más lejos)

@@ -15,7 +15,7 @@ const foto = async (n, sel) => { await p.evaluate(s => { const g = __sb.grid, c 
 for (let i = 0; i < +dias * 2; i++) {
   const N = {};
   for (let j = 0; j < 45; j++) {
-    const l = await p.evaluate(() => { const S = __sb, N = {}; for (let i = 0; i < 40; i += 10) { S.simulate(10); for (const c of S.grid.critters) if (c.k === window.__K && !c.gone && !c.away) { const k = ['nest', 'roost'].includes(c.s) ? `nido:${c.sit ? 'empolla' : c.want ?? ''}` : c.s === 'soar' ? `vuela:${c.want ?? ''}` : c.s; N[k] = (N[k] ?? 0) + 1; } } return N; });
+    const l = await p.evaluate(() => { const S = __sb, N = {}; for (let i = 0; i < 40; i += 10) { S.simulate(10); for (const c of S.grid.critters) if (c.k === window.__K && !c.gone && !c.away) { const k = ['nest', 'roost'].includes(c.s) ? `nido:${c.sit ? 'empolla' : c.want ?? ''}` : c.s === 'perch' ? `rama:${c.want ?? ''}` : c.s === 'soar' ? `vuela:${c.want ?? ''}` : c.s; N[k] = (N[k] ?? 0) + 1; } } return N; });
     for (const [k, v] of Object.entries(l)) N[k] = (N[k] ?? 0) + v;
     for (const [n, s] of Object.entries(FOTOS)) if (!hechas.has(n) && await p.evaluate(s => { const g = __sb.grid; return g.critters.some(o => o.k === window.__K && !o.gone && !o.away && eval(s)); }, s)) { hechas.add(n); await foto(n, s); }
   }
