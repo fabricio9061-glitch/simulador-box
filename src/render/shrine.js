@@ -13,7 +13,10 @@ const candle = (a, x, y, f) => { a.box(x, y - 4, 2, 4, M.white, 3.6); a.put(x + 
 const DISH = { bread: M.wood, meat: dye('#b8473c'), fish: M.slate, berries: dye('#8a3a6a'), honey: M.gold, milk: M.white, egg: M.white };
 // La figura: un poste tallado con cara y su paño. No es un animal: es alguien. Para vos, una estrella dorada con sus rayos.
 function figure(a, cx, y, K, C, you) {
-  if (you) { for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.abs(i) + Math.abs(j), q = Math.abs(i) < 1.5 || Math.abs(j) < 1.5 ? 8 : 4.6; if (d < q) a.put(cx + i, y - 22 + j, M.gold, 4.6 - (i + j) * 0.14 - d * 0.08); } a.box(cx - 1, y - 15, 3, 15, K.wood, 3); a.box(cx - 1, y - 15, 1, 15, K.wood, 4); a.box(cx - 3, y - 3, 7, 3, K.wood, 2.6); return; }
+  if (you) {                                                              // un sol: redondo y con rayos alrededor, sobre su pie
+    for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) { const d = Math.hypot(i, j), q = Math.atan2(j, i) / Math.PI * 6, ray = Math.abs(q - Math.round(q)) < 0.24; if (d < 5.4 || (d > 6.4 && d < 9.4 && ray)) a.put(cx + i, y - 23 + j, M.gold, d < 5.4 ? 4.3 - (i + j) * 0.18 : 3.4 - (i + j) * 0.05); }
+    a.box(cx - 2, y - 24, 1, 2, M.gold, 1); a.box(cx + 2, y - 24, 1, 2, M.gold, 1); a.box(cx - 1, y - 20, 3, 1, M.gold, 1.4); a.box(cx - 2, y - 13, 5, 13, K.wood, 3); a.box(cx - 2, y - 13, 1, 13, K.wood, 4); a.box(cx - 4, y - 3, 9, 3, K.wood, 2.6); return;
+  }
   for (let j = 0; j < 28; j++) { const hw = j < 3 ? 3 + j * 0.8 : j < 12 ? 5 : j < 14 ? 4 : 6; for (let i = Math.ceil(-hw); i < hw; i++) a.put(cx + i, y - 28 + j, K.wood, 3.9 - (i + hw) / hw * 0.9 + (nz(cx + i, j >> 2, 4) > 0.8 ? -0.5 : 0)); }
   a.box(cx - 4, y - 23, 3, 1, K.wood, 1); a.box(cx + 1, y - 23, 3, 1, K.wood, 1); a.box(cx - 3, y - 22, 1, 2, M.white, 4); a.box(cx + 2, y - 22, 1, 2, M.white, 4); a.box(cx - 1, y - 22, 2, 4, K.wood, 4.8); a.box(cx + 1, y - 22, 1, 4, K.wood, 2); a.box(cx - 2, y - 17, 4, 1, K.wood, 0.8);
   for (let j = 0; j < 10; j++) for (let i = -6; i < 6; i++) if (!(j === 9 && i & 1)) a.put(cx + i, y - 13 + j, C, 4 - (i + 6) * 0.14 + Math.sin(i * 1.4) * 0.5); a.box(cx - 6, y - 14, 12, 1, M.gold, 4); a.sky(cx - 4, y - 28, 8, 2);
@@ -39,7 +42,7 @@ export const templeFrame = (o, f = 0, snow = 0) => made(`TEMPLO|${o.god}|${o.rac
   for (const [x, y, w, k] of [[4, Y - 4, 44, 3.2], [7, Y - 8, 38, 3.6]]) { for (let j = 0; j < 4; j++) for (let i = 0; i < w; i++) a.put(x + i, y + j, K.st, (j === 0 ? k + 1.1 : k - 0.9) - i / w * 0.7 - (nz((x + i) >> 3, y, 3) > 0.6 ? 0.5 : 0) - ((x + i) % 8 === 0 && j ? 1 : 0)); a.sky(x, y, w); }
   a.box(10, 22, 32, Y - 30, M.dark, 1.4); for (let y = 22; y < Y - 8; y++) for (let x = 10; x < 42; x++) if (vnoise(x / 4, y / 3, 6) > 0.62) a.put(x, y, M.dark, 2.1);   // la sombra de adentro
   a.box(22, Y - 14, 9, 6, K.st, 3); a.box(22, Y - 14, 9, 1, K.st, 4.4);     // la mesa y la figura
-  if (o.god === 'you') { for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) if (Math.abs(i) + Math.abs(j) < (i && j ? 3 : 5)) a.put(26 + i, 30 + j, M.gold, 4.5 - (i + j) * 0.2); a.box(26, 34, 1, 5, M.gold, 2.6); }
+  if (o.god === 'you') { for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const d = Math.hypot(i, j), q = Math.atan2(j, i) / Math.PI * 4; if (d < 3.6 || (d > 4.4 && d < 6.3 && Math.abs(q - Math.round(q)) < 0.3)) a.put(26 + i, 30 + j, M.gold, d < 3.6 ? 4.4 - (i + j) * 0.2 : 3.2); } a.box(25, 34, 3, 5, K.wood, 3); }
   else { a.box(24, 26, 5, 13, K.wood, 3.6); a.box(24, 26, 1, 13, K.wood, 4.6); a.box(28, 26, 1, 13, K.wood, 2.4); a.put(25, 29, M.white, 4); a.put(27, 29, M.white, 4); a.box(25, 31, 3, 1, K.wood, 1); a.box(23, 33, 7, 5, C, 3.6); a.box(23, 33, 7, 1, M.gold, 4); }
   for (const [x, k] of [[19, 0], [32, 1]]) { a.box(x, Y - 12, 2, 4, M.white, 3.4); a.put(x, Y - 13 - ((f + k) & 1), M.fire, 4.6); a.put(x + 1, Y - 13, M.fire, 3.4); }
   if (o.gifts.length) { a.box(15, Y - 10, 4, 2, M.wood, 3); a.box(16, Y - 11, 2, 1, M.gold, 4); a.box(34, Y - 10, 4, 2, M.wood, 3); a.box(35, Y - 11, 2, 1, dye('#b8473c'), 4); }

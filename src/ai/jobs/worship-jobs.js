@@ -4,9 +4,9 @@ import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take } from '../../entities/inventory.js';
-import { FOOD, foodOn } from '../../world/brawl.js?v=830';
+import { foodOn, tally } from '../../world/brawl.js?v=830';
 import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=830';
-import { altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=830';
+import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=830';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(pos(ctx.w, e)), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 7000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -53,7 +53,7 @@ export const WORSHIP_JOBS = {
   RaiseAltar: {
     label: 'Junta piedras para un altar',
     start(ctx, e, job) {
-      const { w, grid, tick, village: v } = ctx, c = creed(w, e); if (!c.k || !v?.center) return; job.on = altarFor(w, v, c.k) ?? startAltar(w, grid, v, e, tick); job.trips = 0; job.ok = live(w, job.on) && aim(ctx, e, job); if (!job.ok) fe(w, e).altarAt = tick + TPD / 3;
+      const { w, grid, tick, village: v } = ctx, c = creed(w, e); if (!c.k || !v?.center) return; job.on = altarFor(w, v, c.k) ?? startAltar(w, grid, v, e, tick); job.trips = 0; job.ok = live(w, job.on) && aim(ctx, e, job); tally(grid, job.ok ? 'altarVa' : 'altarNoPuede'); if (!job.ok) fe(w, e).altarAt = tick + TPD / 3;
     },
     step(ctx, e, job) {
       const { w, grid, tick, village: v, rng } = ctx; if (!job.ok || !live(w, job.on)) return job.trips ? 'DONE' : 'FAIL'; const st = w.get(job.on, 'Structure'), p = pos(w, job.on);
@@ -78,7 +78,7 @@ export const WORSHIP_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, village: v, rng } = ctx, P = v?.feast; if (!job.ok || !live(w, job.on)) return 'FAIL'; if (!P || P.at !== job.at) return 'DONE'; const st = w.get(job.on, 'Structure'), x = pos(w, job.on).x;
       if (job.fetch != null) {
-        if (walking(w, e)) return 'RUNNING'; const inv = w.has(job.fetch, 'Inventory') ? w.get(job.fetch, 'Inventory') : null, k = inv && ['bread', 'fish', 'meat', 'honey', ...FOOD].find(k => countOf(inv, k) > 1); if (k && take(inv, k, 1)) job.gift = k; job.fetch = null; job.label = job.gift ? 'Lleva comida a la fiesta' : 'Va a la fiesta';
+        if (walking(w, e)) return 'RUNNING'; const inv = w.has(job.fetch, 'Inventory') ? w.get(job.fetch, 'Inventory') : null, k = inv && ['bread', 'fish', 'meat', 'honey', ...edible()].find(k => countOf(inv, k) > 1); if (k && take(inv, k, 1)) job.gift = k; job.fetch = null; job.label = job.gift ? 'Lleva comida a la fiesta' : 'Va a la fiesta';
       }
       const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) { if (P.phase !== 'dance') job.act = null; return 'RUNNING'; }
       job.here = true; look(w, e, x); if (job.gift) { (st.gifts ??= []).push({ k: job.gift, at: tick, by: e }); job.gift = null; }

@@ -36,7 +36,8 @@ const vid = v => v?.id ?? 0, F = (w, e) => w.get(e, 'Sex')?.sex === 'F', lives =
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 export const toGod = k => (k === 'you' ? 'a vos' : `a ${godById(k)?.name ?? 'un dios'}`), forGod = k => (k === 'you' ? 'para vos' : `para ${godById(k)?.name ?? 'un dios'}`), ofGod = k => (k === 'you' ? 'tuyo' : `de ${godById(k)?.name ?? 'un dios'}`), inGod = k => (k === 'you' ? 'en vos' : k ? `en ${godById(k)?.name ?? 'un dios'}` : 'en ningún dios');
 const storeOf = (w, v) => (v?.storage != null && w.has(v.storage, 'Inventory') ? w.get(v.storage, 'Inventory') : null);
-export const storeFood = inv => (inv ? FOOD.reduce((n, k) => n + countOf(inv, k), 0) : 0);
+export const edible = () => [...FOOD, 'glow'];                               // glow: los hongos de los aliens (función: brawl.js puede cargar después)
+export const storeFood = inv => (inv ? edible().reduce((n, k) => n + countOf(inv, k), 0) : 0);
 
 // ---- los altares ----
 export const altars = w => [...w.query('Structure', 'Position')].filter(e => w.get(e, 'Structure').kind === 'shrine');
@@ -76,7 +77,7 @@ export function startAltar(w, grid, v, e, tick) {
 // Alguien dejó una carga. Devuelve si terminó una etapa.
 export function lay(w, grid, v, a, e, item, tick) {
   const st = w.get(a, 'Structure'), lv = st.lv + 1; if (lv > 3) return false;
-  if (item) (st.put ??= {})[item] = (st.put[item] ?? 0) + 1; st.parts = Math.min(1, st.parts + 1 / loadsOf(lv)); (st.hands ??= {})[e] = (st.hands[e] ?? 0) + 1;
+  tally(grid, 'altarCarga'); if (item) (st.put ??= {})[item] = (st.put[item] ?? 0) + 1; st.parts = Math.min(1, st.parts + 1 / loadsOf(lv)); (st.hands ??= {})[e] = (st.hands[e] ?? 0) + 1;
   if (st.parts < 0.999) return false;
   st.lv = lv; st.parts = 0; st.put = undefined; st.doneAt = tick; st.broke = undefined; grid.buildVersion++; tally(grid, 'altarNivel' + lv);
   const who = Object.keys(st.hands).map(Number).filter(o => w.has(o, 'Health')); st.hands = {}; st.name = lv === 3 ? 'Templo' : 'Altar';
@@ -110,7 +111,7 @@ const REASONS = [
   [(w, v) => adultsOf(w, v).some(e => w.has(e, 'Sick')), 'pedir por los enfermos'],
 ];
 function callFeast(w, grid, v, tick) {
-  const inv = storeOf(w, v), people = [...w.query('Person', 'Home', 'Health')].filter(e => lives(w, e, v)).length; if (v.evac || v.trek || v.sentence || v.council || (v.lowFood ?? 0) > 0 || storeFood(inv) < people * 2.5 || grid.weather === 'rain' || grid.weather === 'snow') return;
+  const inv = storeOf(w, v), people = [...w.query('Person', 'Home', 'Health')].filter(e => lives(w, e, v)).length; if (v.evac || v.trek || v.sentence || v.council || v.lowFood === 2 || storeFood(inv) < people * 2 || grid.weather === 'rain' || grid.weather === 'snow') return;
   for (const a of altars(w)) {
     const st = w.get(a, 'Structure'); if ((st.village ?? 0) !== vid(v) || st.lv < 1 || tick - (st.feastAt ?? st.doneAt ?? 0) < (st.feastAt == null ? 0.3 : 3.2) * TPD) continue;
     const L = flock(w, v, st.fold).filter(e => !w.get(e, 'Brain').asleep); if (L.length < MIN) continue;
@@ -145,16 +146,16 @@ export function worshipScores(ctx, e, o, job) {
   const { w, grid, tick, village: v } = ctx; if (!v?.center) return; const h = ctx.clock.hour, P = v.feast, kid = lifeStage(w, e) === 'young';
   if (P && w.has(P.shrine, 'Structure')) { if (job === 'Feast') { o.Feast = 1.15; return; } if (P.phase === 'gather' && goesTo(w, e, P, w.get(P.shrine, 'Structure'))) { o.Feast = 1.1; return; } }
   if (kid) return;
-  if (job === 'Pray') { o.Pray = 0.95; return; } if (job === 'Topple') { o.Topple = 1; return; } if (job === 'RaiseAltar') { o.RaiseAltar = 0.72; }
+  if (job === 'Pray') { o.Pray = 0.95; return; } if (job === 'Topple') { o.Topple = 1; return; } if (job === 'RaiseAltar') { o.RaiseAltar = 0.9; }
   const q = feOf(w, e); if (!q) return; const c = creed(w, e); if (!c.k || tick < (q.nextAt ?? 0)) return; q.nextAt = tick + 25 + e % 9;
   const day = Math.floor(tick / TPD), H = h, m = mindOf(w, e), a = altarFor(w, v, c.k), st = a != null ? w.get(a, 'Structure') : null;
   if (q.prayDay !== day && wantsPray(w, e, day)) {
     if (q.hide) { if (H > 20.5 && H < 23) o.Pray = 0.9; }                 // a escondidas, lejos y de noche
-    else if (st?.lv > 0) { const s = prayHour(w, e, a); if (H >= s && H < s + 2.5) o.Pray = 0.66 + 0.25 * c.c; }
+    else if (st?.lv > 0) { const s = prayHour(w, e, a); if (H >= s && H < s + 2.5) o.Pray = 0.82 + 0.3 * c.c; }
   }
   if (job !== 'RaiseAltar' && H > 7.5 && H < 18 && tick >= (q.altarAt ?? 0)) {
-    if (a == null) { if (c.c > 0.45 && !(tick < v.altarNo) && !q.hide && c.c * 0.7 + 0.25 * m.active + 0.2 * m.bold + (hash(e, day, 888) - 0.5) * 0.3 > 0.6 && flock(w, v, foldOf(c.k)).length >= MIN) o.RaiseAltar = 0.62; }
-    else if (!q.hide && c.c * 0.6 + 0.3 * m.active + (hash(e, day, 889) - 0.5) * 0.4 > 0.4 && nextStep(w, v, a, tick)) o.RaiseAltar = 0.55 + 0.1 * c.c;
+    if (a == null) { if (c.c > 0.45 && !(tick < v.altarNo) && !q.hide && c.c * 0.7 + 0.25 * m.active + 0.2 * m.bold + (hash(e, day, 888) - 0.5) * 0.3 > 0.6 && flock(w, v, foldOf(c.k)).length >= MIN) o.RaiseAltar = 0.72; }
+    else if (!q.hide && c.c * 0.6 + 0.3 * m.active + (hash(e, day, 889) - 0.5) * 0.4 > 0.32 && nextStep(w, v, a, tick)) o.RaiseAltar = 0.62 + 0.25 * c.c;
   }
   if (H > 22 && c.c > 0.6 && m.bold > 0.5 && tolerance(w, e) < 0.1 && tick - (v.toppleAt ?? -1e9) > 4 * TPD && hash(e, day, 890) < 0.35 && altars(w).some(x => { const s = w.get(x, 'Structure'); return (s.village ?? 0) === vid(v) && s.fold !== foldOf(c.k) && s.lv > 0; })) o.Topple = 0.95;
 }
@@ -197,7 +198,7 @@ export function judge(w, grid, v, R, A, e, foes, tick) {
     v.freeFaith = tick + 8 * TPD; bond(w, e, R, 0.2, false); for (const o of foes) bond(w, o, R, -0.06, false); feel(w, e, 'alegria', `${r} ${lo} defendió`, tick, 600);
     log(v, tick, `${a} acusó de hereje a ${n}, pero ${r} dijo que cada uno crea en lo que quiera`); return end('defended');
   }
-  const hard = believesHeretic(w, R, e), people = adultsOf(w, v).length, yields = 0.45 * m.nervous + 0.3 * (1 - m.bold) + 0.25 * m.social - 0.5 * c.c + (hash(e, tick, 894) - 0.5) * 0.3 > 0;
+  const hard = believesHeretic(w, R, e), people = adultsOf(w, v).length, yields = 0.45 * m.nervous + 0.3 * (1 - m.bold) + 0.25 * m.social - 0.5 * c.c + (hash(e, tick, 894) - 0.5) * 0.3 > 0.17;
   if (yields) {                                                            // le piden que cambie, y dice que sí: algunos de verdad, otros para que lo dejen en paz
     if (c.c < 0.5) { if (c.k) nudge(w, e, c.k, -0.4); if (rc.k) nudge(w, e, rc.k, 0.3); } else q.hide = { k: rc.k ?? creed(w, A).k, at: tick };
     humOf(w.get(e, 'Brain')).duty = { task: v.lowFood ? 'gatherer' : 'logger', until: tick + TPD }; bond(w, e, R, -0.08, false); feel(w, e, 'tristeza', 'tuvo que decir delante de todos que ya no cree en eso', tick, 600);
