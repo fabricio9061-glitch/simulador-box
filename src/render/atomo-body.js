@@ -3,9 +3,9 @@
 // con la garganta anaranjada y las pintas azules. Lo que le hizo el Mutágeno: las esquirlas del lomo, de la nuca a la cola, que se encienden de atrás para adelante cuando junta el
 // aliento (B.glow, de 0 a 1), los cuernitos de la frente y la quijada pesada. Nada de placas de hoja.
 // Las medidas son las de un animal común y se agrandan con el tamaño (SPECIES.scale). Los píxeles miden lo mismo que en todos los demás.
-import { R, px, tri } from './rig-kit.js?v=784';
-import { flesh, limb, voval } from './flesh.js?v=784';
-import { mix, shade, rot } from './body.js?v=784';
+import { R, px, tri } from './rig-kit.js?v=785';
+import { flesh, limb, voval } from './flesh.js?v=785';
+import { mix, shade, rot } from './body.js?v=785';
 
 const TAIL = { rest: [2.45, 2.5, 2.62, 2.8, 2.98, 3.12, 3.2, 3.26, 3.3], run: [2.95, 3.0, 3.06, 3.1, 3.12, 3.12, 3.1, 3.05, 3.0], up: [2.8, 2.85, 2.92, 3.0, 3.05, 3.08, 3.1, 3.05, 3.0], swim: [3.3, 3.34, 3.3, 3.24, 3.2, 3.14, 3.14, 3.14, 3.14], lie: [2.85, 2.95, 3.05, 3.14, 3.2, 3.3, 3.4, 3.5, 3.6] };
 const K = P => (P.k ?? 1) ** 2;
