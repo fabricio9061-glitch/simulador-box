@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=816';
+import { plannedBox } from './build-room.js?v=817';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';

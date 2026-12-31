@@ -5,6 +5,7 @@
 // · Lo que cada uno sabe vive en su cabeza: Brain.hum.news = [{ id, k, t, at, got, from, fromN, saw, c, d, take, b }]
 //     k: 'raid' (los atacaron), 'deal' (un trato), 'aid' (les trajeron comida), 'exile' (quien manda castigó a alguien) · t: en qué pueblo pasó
 //     at: cuándo pasó · got: cuándo se enteró · saw: 1 si estuvo, 2 si solo oyó el grito · c: cuánto lo cree, de 0 a 1 · d: lo que sabe del asunto · take: cómo lo tomó
+//     did: lo que le dejó, para deshacerlo si cambia de idea · arg: con quiénes ya discutió que no fue así · was: qué creía antes y quién le hizo cambiar de idea
 //   d es suyo: el que oyó el grito no sabe quién salió a pelear hasta que alguien se lo dice. Nunca leas la noticia de otro para decidir por este.
 // · v.brew: el ataque que está pasando y quién ve qué. v.talk: lo que pasó de verdad, solo para la ficha y para el que extraña a alguien que echaron.
 // Lo que cambia, siempre a través de esa persona: lo que quiere a quien guía o al que los defendió (social.js), cómo ve a los otros (life.js) y su costumbre (customs.js).
@@ -12,18 +13,18 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=816';
+import { spite } from '../ai/own-way.js?v=817';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, realmId } from './realm.js?v=816';
+import { capitalOf, realmId } from './realm.js?v=817';
 import { relation } from './diplomacy.js';
-import { rulerOf } from './peoples.js?v=816';
-import { bond, opinion } from './social.js';
+import { rulerOf } from './peoples.js?v=817';
+import { bond, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=816';
-import { exiledOne, lived, tieWord, viewOf, wary } from './life.js?v=816';
-import { learnUse } from './customs.js?v=816';
+import { invaders } from './invaders.js?v=817';
+import { exiledOne, lifeOf, lived, tieWord, viewOf, wary } from './life.js?v=817';
+import { learnUse } from './customs.js?v=817';
 
 const EYES = 13, MAX = 10, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const HEAT = { raid: 1, exile: 1, aid: 0.7, deal: 0.45 };                  // cuánto da que hablar
@@ -51,7 +52,8 @@ function takeOf(w, e, N, root) {
     if (L != null && L !== e && w.has(L, 'Person')) S.blame = 0.18 + 0.2 * m.nervous + 0.15 * m.bold - 0.6 * op(L) + (d.boss === 'hid' ? 0.35 : d.boss === 'fought' ? -0.4 : 0) + 0.5 * wary(w, e, L, N.got).k;
     if (d.foe != null) S.foe = 0.22 + 0.4 * m.bold + 0.2 * spite(w, e) - 0.4 * viewOf(w, e, d.race ?? null, d.foe, N.got).k;
     if (d.hero != null && d.hero !== e) S.hero = 0.22 + 0.4 * m.social + 0.15 * m.curious + 0.35 * op(d.hero);
-    S.fear = 0.12 + 0.6 * m.nervous + 0.25 * (1 - m.bold); S.calm = 0.2 + 0.3 * (1 - m.nervous) + 0.25 * (1 - m.active);
+    const big = clamp((d.n ?? 3) - 3, 0, 8) * 0.03;                        // cuantos más dice que eran, más miedo
+    S.fear = 0.12 + 0.6 * m.nervous + 0.25 * (1 - m.bold) + big; S.calm = 0.2 + 0.3 * (1 - m.nervous) + 0.25 * (1 - m.active) - big;
   } else if (N.k === 'deal') {
     const V = viewOf(w, e, d.race ?? null, d.foe, N.got).k; S.gain = 0.25 + 0.35 * m.social + 0.3 * m.curious + 0.4 * V; S.wary = 0.12 + 0.4 * m.nervous + 0.3 * (1 - m.social) - 0.4 * V; S.calm = 0.3 + 0.3 * (1 - m.curious);
   } else if (N.k === 'aid') {
@@ -68,12 +70,13 @@ function takeOf(w, e, N, root) {
 }
 // Lo que le deja. c: el que lo vio, entero; al que se lo contaron, según cuánto lo creyó.
 const ARMS = { proud: 1.3, foe: 1.35, fear: 1.2, hero: 1, blame: 0.85, calm: 0.45 }, HOST = { foe: 1.6, fear: 1.2, proud: 0.7, hero: 0.7, blame: 0.7, calm: 0.3 };
-function settle(w, e, N, tick) {
-  const { take, c, d } = N, m = mindOf(w, e), M = w.get(e, 'Mood'), told = N.saw === 1 ? {} : { told: N.fromN?.split(' ')[0] }; if (take === 'doubt' || take === 'far') return;
+const love = (w, e, N, o, k) => { bond(w, e, o, k, false); N.did = [o, r2(k)]; };
+function settle(w, e, N, tick, again = 0) {                               // again: ya lo sabía y cambió de idea
+  const { take, d } = N, c = N.c * (again || 1), m = mindOf(w, e), M = w.get(e, 'Mood'), told = N.saw === 1 ? {} : { told: N.fromN?.split(' ')[0] }; if (take === 'doubt' || take === 'far') return;
   if (N.k === 'raid') {
     learnUse(w, e, 'raids', c, { arms: ARMS[take], host: HOST[take], trade: HOST[take] });
-    if (take === 'blame') bond(w, e, N.b, -0.2 * c, false);
-    else if (take === 'hero') bond(w, e, d.hero, 0.22 * c, false);
+    if (take === 'blame') love(w, e, N, N.b, -0.2 * c);
+    else if (take === 'hero') love(w, e, N, d.hero, 0.22 * c);
     else if (take === 'proud') feel(w, e, 'orgullo', 'defendió a los suyos', tick, TPD / 4);
     else if (take === 'foe') lived(w, e, { k: 'raid', who: null, tie: 'yo', by: null, name: d.place, town: d.foe, place: d.place, race: d.race ?? null, w: 0.55 * c, ...told }, tick);
     else if (take === 'fear' && M) { M.stress = Math.min(0.9, M.stress + 0.12 * c); feel(w, e, 'miedo', 'atacaron su pueblo', tick, 400); }
@@ -82,20 +85,40 @@ function settle(w, e, N, tick) {
     learnUse(w, e, 'aids', c, take === 'thanks' ? { host: 1.15 } : { host: 0.2, trade: 0.4 });
     if (take === 'thanks') lived(w, e, { k: 'aid', who: null, tie: 'yo', by: null, name: d.place, town: d.foe, place: d.place, race: d.race ?? null, w: 0.5 * c, ...told }, tick);
   } else {
-    if ((d.how === 'dead' || d.how === 'gone' || d.how === 'fled')) exiledOne(w, e, { ...d, town: N.t }, tick, told.told);   // a los suyos no se les va (life.js)
+    if (!again && (d.how === 'dead' || d.how === 'gone' || d.how === 'fled')) exiledOne(w, e, { ...d, town: N.t }, tick, told.told);   // a los suyos no se les va (life.js)
     if (d.voted || take === 'own') return;                                // lo decidió el pueblo: nadie le echa la culpa a quien manda
-    const k = d.how === 'dead' ? 1 : d.kind === 'kill' ? 0.6 : 0.4, love = opinion(w, e, d.who) + (tieWord(w, e, d.who) ? 0.3 : 0);
-    if (w.has(d.by, 'Person')) bond(w, e, d.by, (take === 'fair' ? 0.05 : take === 'calm' ? -0.03 : take === 'fear' ? -0.08 : -(0.1 + Math.max(0, love) * 0.5)) * k * c, false);
+    const k = d.how === 'dead' ? 1 : d.kind === 'kill' ? 0.6 : 0.4, dear = opinion(w, e, d.who) + (tieWord(w, e, d.who) ? 0.3 : 0);
+    if (w.has(d.by, 'Person')) love(w, e, N, d.by, (take === 'fair' ? 0.05 : take === 'calm' ? -0.03 : take === 'fear' ? -0.08 : -(0.1 + Math.max(0, dear) * 0.5)) * k * c);
     if (M) M.stress = Math.min(1, M.stress + (take === 'fear' ? 0.18 : take === 'unfair' ? 0.12 : 0.03) * k);
     ((w.get(e, 'Brain').hum ??= { y: {} }).tyranny = { who: d.name, by: d.by, how: d.how, at: tick, F: d.F });
   }
+}
+// ---- cuando dos cuentan distinto ----
+// En qué no coinciden: 'n' cuántos eran, 'foe' quiénes fueron, 'hero' quién salió a pelear, 'boss' qué hizo quien manda, 'how' cómo terminó.
+export function differs(p, q) {
+  const out = [], no = k => p[k] != null && q[k] != null && p[k] !== q[k];
+  if (p.n && q.n && Math.max(p.n, q.n) >= Math.min(p.n, q.n) * 1.5 && Math.abs(p.n - q.n) > 1) out.push('n');
+  for (const k of ['foe', 'hero', 'boss', 'how']) if (no(k)) out.push(k);
+  return out;
+}
+// Cambia de idea. Lo que ya había sentido se le va, pero no del todo: en la gente de verdad lo primero que se creyó sigue pesando aunque después se aclare.
+function undo(w, e, N) {
+  if (N.did && w.has(N.did[0], 'Person')) bond(w, e, N.did[0], -0.6 * N.did[1], false); N.did = undefined;
+  if (N.k === 'raid' && N.take === 'foe') for (const q of lifeOf(w, e)) if (q.k === 'raid' && q.town === N.d.foe) q.w = r2(q.w * 0.4);
+}
+function change(w, root, e, N, d, from, c, tick) {
+  const was = differs(N.d, d), old = N.d, take = N.take, had = N.did; undo(w, e, N);
+  N.was = { k: was[0], d: { n: old.n, place: old.place, heroN: old.heroN, boss: old.boss, how: old.how }, from, at: tick };
+  N.d = { ...old, ...d }; N.c = c; if (from != null) { N.from = from; N.fromN = nameOf(w, from); } N.got = tick;
+  N.take = takeOf(w, e, N, root); if (N.take !== take || had || was.includes('foe')) settle(w, e, N, tick, 0.7);
 }
 // Se entera. how: { saw } o { from: quién se lo contó, c: cuánto lo cree }. Devuelve si para él era nuevo.
 export function hear(w, root, e, F, d, how, tick) {
   const b = w.get(e, 'Brain'); if (!b || !alive(w, e)) return false;
   const H = (b.hum ??= { y: {} }), L = (H.news ??= []), old = L.find(q => q.id === F.id), c = r2(clamp(how.c ?? 1, 0, 1));
   if (old) {                                                              // no lo creía, y se lo cuenta otro: empieza a creer
-    if (old.take !== 'doubt' || how.from == null || how.from === old.from) return false;
+    if (how.from == null) return false;
+    if (old.take !== 'doubt') return argue(w, root, e, old, d, how, c, tick); if (how.from === old.from) return false;
     old.c = r2(1 - (1 - old.c) * (1 - c)); if (old.c < BELIEVE) { old.from = how.from; return false; }
     Object.assign(old, { d: { ...d }, from: how.from, fromN: nameOf(w, how.from), got: tick }); old.take = takeOf(w, e, old, root); settle(w, e, old, tick); return true;
   }
@@ -105,16 +128,61 @@ export function hear(w, root, e, F, d, how, tick) {
   return true;
 }
 
+// Ya lo sabía, y este se lo cuenta de otra manera. Al que estuvo ahí no lo convencen; el resto se queda con el que más le cree.
+function argue(w, root, e, N, d, how, c, tick) {
+  const what = differs(N.d, d); if (!what.length) return false;
+  N.arg = [...(N.arg ?? []), how.from].slice(-6);
+  if (N.saw === 1 || c <= N.c * 1.05) { N.c = r2(Math.max(BELIEVE, N.c * (N.saw === 1 ? 1 : 0.92))); return true; }
+  change(w, root, e, N, d, how.from, c, tick); return true;
+}
+// Vio con sus propios ojos al que le habían dicho que estaba muerto.
+function meets(w, root, e, N, tick) {
+  if (N.k !== 'exile' || N.d.how !== 'dead' || !alive(w, N.d.who) || gap(w, e, N.d.who) > 9) return;
+  change(w, root, e, N, { ...N.d, how: 'gone' }, null, 1, tick); N.saw ??= 3;
+  for (const q of lifeOf(w, e)) if (q.k === 'exiled' && q.who === N.d.name && q.dead) { q.dead = undefined; q.w = r2(q.w * 0.75); }
+}
+
+// ---- la historia cambia al contarla ----
+// Lo que se cuenta de boca en boca pierde detalles, agranda lo que impresiona y se acomoda a lo que cada uno ya pensaba (Allport y Postman, «The Psychology of Rumor», 1947).
+// Nadie lo hace a propósito acá: el que cuenta cree en lo que dice. El que estuvo ahí se equivoca menos. Devuelve lo que sale de su boca.
+function retell(w, root, a, o, N, tick) {
+  const { me, ...d } = N.d, m = mindOf(w, a), eye = N.saw === 1, h = k => hash(a * 31 + o, tick, k), wild = (0.1 + 0.25 * m.social + 0.25 * m.nervous) * (eye ? 0.45 : 1);
+  if (N.k === 'raid') {
+    if (me && d.hero == null) { d.hero = a; d.heroN = nameOf(w, a); d.heroF = fem(w, a); }   // «yo salí a pelear»
+    if (d.n && h(1) < wild) d.n = Math.min(30, Math.max(d.n + 1, Math.round(d.n * (1.3 + h(2) * 0.7))));   // agranda
+    else if (d.n && !eye && h(1) > 0.94) delete d.n;                       // se olvida
+    if (!eye && d.hero != null && d.hero !== a) {
+      if (h(3) < 0.14) { delete d.hero; delete d.heroN; delete d.heroF; }
+      else if (h(3) < 0.14 + wild * 0.35) { const f = friendsOf(w, a).filter(q => q !== o && q !== d.hero && townOf(w, q) === N.t && lifeStage(w, q) !== 'young').sort((x, y) => opinion(w, a, y) - opinion(w, a, x))[0]; if (f != null) Object.assign(d, { hero: f, heroN: nameOf(w, f), heroF: fem(w, f) }); }   // le da el mérito a quien quiere
+    }
+    if (d.boss == null && h(4) < 0.45 && townOf(w, a) === N.t) {           // no vio qué hizo quien manda, pero lo da por hecho según lo que piensa
+      const L = rulerOf(w, byId(root, N.t)), k = L != null && L !== a && L !== o ? opinion(w, a, L) : 0; if (N.take === 'blame' || k < -0.15) d.boss = 'hid'; else if (k > 0.4) d.boss = 'fought';
+    }
+  }
+  if (N.k !== 'exile' && (N.k === 'raid' || !eye) && h(5) < (d.foe == null ? 0.6 : eye ? 0 : wild * 0.3)) {   // «seguro que fueron los de siempre»
+    const bad = N.k === 'raid', q = lifeOf(w, a).filter(q => q.place && q.town != null && q.town !== N.t && q.town !== d.foe && (bad ? ['raid', 'hit', 'killed'] : ['aid', 'welcomed', 'saved']).includes(q.k)).sort((x, y) => y.w - x.w)[0];
+    if (q) Object.assign(d, { foe: q.town, place: q.place, race: q.race ?? null });
+  }
+  if (N.k === 'exile' && !eye && d.how === 'gone' && h(6) < wild * 0.5 && (N.take === 'unfair' || N.take === 'fear')) d.how = 'dead';   // lo echaron, y a la tercera boca ya lo mataron
+  return d;
+}
+
 // ---- contarlo ----
 // a le cuenta a o lo que más le interesa de lo que el otro no sabe. Devuelve la noticia, o null si no tenía nada para decirle.
 export function tellNews(w, root, a, o, tick) {
   if (!alive(w, o) || !talks(w, a) || !talks(w, o)) return null;
-  let N = null, best = 0.06; for (const q of newsOf(w, a)) { if (q.take === 'doubt' || (q.k === 'exile' && q.d.who === o)) continue; const s = heat(w, a, q, tick), K = s > best && find(w, o, q.id); if (s > best && (!K || (K.take === 'doubt' && K.from !== a))) { best = s; N = q; } }
+  let N = null, best = 0.06; for (const q of newsOf(w, a)) {
+    if (q.take === 'doubt' || (q.k === 'exile' && q.d.who === o)) continue; const s = heat(w, a, q, tick); if (s <= best) continue; const K = find(w, o, q.id);
+    if (!K || (K.take === 'doubt' && K.from !== a)) { best = s; N = q; continue; }
+    if (s * 0.6 > best && !(K.arg ?? []).includes(a) && !(q.arg ?? []).includes(o) && differs(q.d, K.d).length) { best = s * 0.6; N = q; }   // «no, no fue así»
+  }
   if (!N) return null;
-  const c = N.c * clamp(0.62 + 0.6 * opinion(w, o, a) - 0.12 * mindOf(w, o).nervous + (tieWord(w, o, a) ? 0.15 : 0), 0.1, 0.95);
-  const { me, ...d } = N.d; if (me && d.hero == null && N.k === 'raid') { d.hero = a; d.heroN = nameOf(w, a); d.heroF = fem(w, a); }   // «yo salí a pelear»
-  return hear(w, root, o, N, d, { from: a, c }, tick) ? N : null;
+  const K = find(w, o, N.id), c = N.c * clamp(0.62 + 0.6 * opinion(w, o, a) - 0.12 * mindOf(w, o).nervous + (tieWord(w, o, a) ? 0.15 : 0), 0.1, 0.95);
+  if (K && K.take !== 'doubt') N.arg = [...(N.arg ?? []), o].slice(-6);
+  return hear(w, root, o, N, K && K.take !== 'doubt' ? plain(w, a, N) : retell(w, root, a, o, N, tick), { from: a, c }, tick) ? N : null;
 }
+// Discutiendo, cada uno dice lo que sabe tal cual.
+const plain = (w, a, N) => { const { me, ...d } = N.d; if (me && d.hero == null) Object.assign(d, { hero: a, heroN: nameOf(w, a), heroF: fem(w, a) }); return d; };
 
 // ---- lo que pasa ----
 const near = (w, spots, r, also = []) => { const S = new Set(also.filter(e => alive(w, e))); for (const o of w.query('Person', 'Brain', 'Position')) { const b = w.get(o, 'Brain'); if (up(b) && !b.inside && spots.some(q => Math.hypot(q.x - at(w, o).x, q.y - at(w, o).y) < r)) S.add(o); } return S; };
@@ -146,6 +214,7 @@ function watch(w, grid, root, v, folk, tick) {
   if (!B) { if (!hot || tick - (v.brewed ?? -1e9) < TPD / 2) return; B = v.brew = { id: `r${id(v)}-${tick}`, at: tick, foe: null, seen: {}, me: {} }; }
   const L = invaders(w, grid, v, tick);
   if (L.length) {
+    B.n = Math.max(B.n ?? 0, L.length);
     if (B.foe == null) { const t = townOf(w, L[0]), u = byId(root, t); if (u) Object.assign(B, { foe: t, place: factionOf(u).name, race: u.race ?? null }); }
     const R = rulerOf(w, v), J = e => w.get(e, 'Brain').job?.type, fighters = folk.filter(e => FIGHTS.has(J(e)) && L.some(x => gap(w, x, e) < 8));
     for (const e of fighters) B.me[e] = 1;
@@ -159,7 +228,7 @@ function watch(w, grid, root, v, folk, tick) {
     }
   }
   if (hot) return;
-  v.brew = null; v.brewed = tick; const F = { id: B.id, k: 'raid', t: id(v), at: B.at }, base = { tp: factionOf(v).name, foe: B.foe, place: B.place ?? 'otro pueblo', race: B.race ?? null }; note(v, F, base);
+  v.brew = null; v.brewed = tick; const F = { id: B.id, k: 'raid', t: id(v), at: B.at }, base = { tp: factionOf(v).name, foe: B.foe, place: B.place ?? 'otro pueblo', race: B.race ?? null }; note(v, F, { ...base, n: B.n, did: Object.keys(B.me).map(Number) });
   for (const [k, q] of Object.entries(B.seen)) {
     const e = +k; if (!alive(w, e)) continue; if (q.s === 2) { hear(w, root, e, F, base, { saw: 2, c: 0.8 }, tick); continue; }
     const top = Object.entries(q.h).filter(([o]) => w.has(+o, 'Person')).sort((a, b) => b[1] - a[1])[0], h = top && +top[0];
@@ -178,7 +247,7 @@ export function tidingsSystem(w, grid, root, rng, tick) {
   // De boca en boca: el que sabe algo se lo cuenta al que tiene al lado. El sociable cuenta y escucha más; al que casi no se da con nadie le llega tarde, o no le llega.
   const awake = folk.filter(e => up(w.get(e, 'Brain')));
   for (const a of awake) {
-    const L = newsOf(w, a); if (!L.length) continue;
+    const L = newsOf(w, a); if (!L.length) continue; for (const N of L) meets(w, root, a, N, tick);
     for (let i = L.length - 1; i >= 0; i--) if (tick - L[i].at > KEEP) L.splice(i, 1);   // de lo viejo ya no se acuerda
     const hot = L.reduce((m, q) => (q.take === 'doubt' ? m : Math.max(m, heat(w, a, q, tick))), 0), ma = mindOf(w, a); if (hot < 0.06 || rng() > (0.12 + 0.5 * ma.social) * hot) continue;
     const p = at(w, a);
@@ -199,16 +268,25 @@ const TAKE = {
 };
 export function sayNews(N, mine = true) {
   const d = N.d, him = d.F ? 'la' : 'lo', town = mine ? 'el pueblo' : d.tp;
-  if (N.k === 'raid') return `Gente de ${d.place} atacó ${town}`;
+  if (N.k === 'raid') return `${d.n > 1 ? `${d.n} de` : 'Gente de'} ${d.place} ${d.n > 1 ? 'atacaron' : 'atacó'} ${town}`;
   if (N.k === 'deal') return `${mine ? 'Hicieron' : `En ${town} hicieron`} un trato con ${d.place}`;
   if (N.k === 'aid') return `${d.who}, de ${d.place}, trajo comida ${mine ? 'cuando pasaban hambre' : `a ${town}`}`;
   return { dead: `${d.byN} mandó matar a ${d.name}`, gone: `${d.voted ? 'El pueblo votó echar' : `${d.byN} echó`} a ${d.name}`, fled: `${d.name} se escapó antes de que ${him} agarraran`, spared: `${d.byN} perdonó a ${d.name}`, stopped: `Los vecinos no dejaron que ${d.byN} tocara a ${d.name}`, beaten: `${d.name} no se dejó ${d.kind === 'kill' ? 'matar' : 'echar'} por ${d.byN}` }[d.how] ?? `${d.byN} castigó a ${d.name}`;
 }
 const ICON = { raid: 'sword', deal: 'chest', aid: 'berry', exile: 'tense' };
 const takeText = (w, e, N) => { const t = N.take === 'far' && N.saw === 1 ? '' : TAKE[N.take]?.(N, w) ?? ''; return fem(w, e) ? t.replace('orgulloso', 'orgullosa').replace('agradecido', 'agradecida') : t; };
+// Lo que cree y no fue así, para quien juega (que sí sabe la verdad). Nadie más lo lee. T: lo que pasó de verdad (v.talk).
+function errors(N, T) {
+  const d = N.d, t = T?.d; if (!t) return []; const out = differs(d, { ...t, hero: null, boss: null });
+  if (d.hero != null && t.did && !t.did.includes(d.hero)) out.push('hero'); return out;
+}
+const TRUTH = { n: t => (t.n === 1 ? 'era uno solo' : `eran ${t.n}`), foe: t => `fue gente de ${t.place}`, hero: (t, d) => `${d.heroN?.split(' ')[0]} no peleó`, how: t => ({ gone: 'sigue con vida: lo echaron', fled: 'se escapó' }[t.how] ?? 'no terminó así') };
+const truly = (N, T) => { const L = errors(N, T).filter(k => TRUTH[k]).map(k => TRUTH[k](T.d, N.d)); return L.length ? ` (En realidad ${L.join(' y ')}.)` : ''; };
+const WAS = { n: q => `que eran ${q.n}`, foe: q => `que fue gente de ${q.place}`, hero: q => `que había peleado ${q.heroN?.split(' ')[0]}`, boss: q => (q.boss === 'hid' ? 'que quien manda se había escondido' : 'que quien manda había peleado'), how: q => (q.how === 'dead' ? 'que había muerto' : 'que había terminado de otra manera') };
+const wasText = N => (N.was && WAS[N.was.k] ? ` Antes creía ${WAS[N.was.k](N.was.d)}.` : '');
 // [[dibujo, qué sabe y cómo lo tomó, cómo se enteró]] de lo más nuevo a lo más viejo.
-export const newsRows = (w, e) => newsOf(w, e).slice().sort((a, b) => b.at - a.at).slice(0, 5).map(N => {
-  const t = takeText(w, e, N); return [ICON[N.k], `${cap(sayNews(N, N.t === townOf(w, e)))}, el día ${Math.floor(N.at / TPD) + 1}.${t ? ` ${t}` : ''}`, N.saw === 1 ? 'Estuvo ahí:' : N.saw === 2 ? 'Oyó el grito:' : N.fromN ? `Se lo contó ${N.fromN.split(' ')[0]}:` : 'Se dio cuenta:'];
+export const newsRows = (w, e, root) => newsOf(w, e).slice().sort((a, b) => b.at - a.at).slice(0, 5).map(N => {
+  const t = takeText(w, e, N); return [ICON[N.k], `${cap(sayNews(N, N.t === townOf(w, e)))}, el día ${Math.floor(N.at / TPD) + 1}.${t ? ` ${t}.` : ''}${wasText(N)}${truly(N, root && byId(root, N.t)?.talk?.find(q => q.id === N.id))}`, N.saw === 1 ? 'Estuvo ahí:' : N.saw === 2 && N.from == null ? 'Oyó el grito:' : N.saw === 3 ? 'Lo vio con sus ojos:' : N.fromN ? `Se lo contó ${N.fromN.split(' ')[0]}:` : 'Se dio cuenta:'];
 });
 export function newsThought(w, e, tick) {
   const N = newsOf(w, e).filter(q => tick - q.got < TPD / 3).sort((a, b) => b.got - a.got)[0]; if (!N || (Math.floor(tick / 300) + e) % 2) return '';
@@ -225,7 +303,9 @@ export function talkRows(w, v, folk, tick) {
   const out = (v.talk ?? []).filter(F => tick - F.at < 8 * TPD).reverse().map(F => {
     const N = {}; let n = 0; for (const e of folk) { const q = find(w, e, F.id); if (!q) continue; n++; if (MANY[q.take]) N[q.take] = (N[q.take] ?? 0) + 1; }
     const say = Object.entries(N).sort((a, b) => b[1] - a[1]).map(([k, c]) => `${c} ${MANY[k][c > 1 ? 1 : 0]}`).join(', ');
-    return [ICON[F.k], `${!n ? 'No se enteró nadie' : n >= folk.length ? 'Lo saben todos' : `Lo ${n === 1 ? 'sabe 1' : `saben ${n}`} de ${folk.length}`}${say ? `: ${say}` : ''}`, `${cap(sayNews(F))}, el día ${Math.floor(F.at / TPD) + 1}:`];
+    const off = {}; let bad = 0; for (const e of folk) { const q = find(w, e, F.id), L = q ? errors(q, F) : []; if (L.length) bad++; for (const k of L) { const s = WAS[k]?.(q.d); if (s) off[s] = (off[s] ?? 0) + 1; } }
+    const top = Object.entries(off).sort((a, b) => b[1] - a[1])[0], odd = bad ? `. ${bad} ${bad > 1 ? 'cuentan' : 'cuenta'} otra cosa${top ? `: ${top[0]}` : ''}` : '';
+    return [ICON[F.k], `${!n ? 'No se enteró nadie' : n >= folk.length ? 'Lo saben todos' : `Lo ${n === 1 ? 'sabe 1' : `saben ${n}`} de ${folk.length}`}${say ? `: ${say}` : ''}${odd}`, `${cap(sayNews(F))}, el día ${Math.floor(F.at / TPD) + 1}:`];
   });
   return out.length ? { sum: out[0][2].replace(/, el día.*/, ''), rows: out } : null;
 }
