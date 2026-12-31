@@ -114,6 +114,24 @@ if (parte('madres')) {                                                     // la
   console.log(JSON.stringify(r)); for (const [k, q] of Object.entries(r.out)) ver(['guard', 'wary', 'group', 'low'].filter(t => q[t] > 0).length >= 2, `${k}: no todas quedan igual`);
   await pag.close();
 }
+if (parte('metas')) {                                                      // cada uno toma la suya, o ninguna; y qué pasa cuando la logra o no se le da
+  const pag = await abrir();
+  const r = await pag.evaluate(async () => {
+    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), M = await mod('world/aims'), L = await mod('world/settlers'), out = {};
+    for (let i = 0; i < 14; i++) S.summon(at[0] + i % 4, at[1] + (i / 4 | 0)); S.simulate(300); const F = A.folk(null), v = S.village; let t = S.clock.tick - S.clock.tick % 300 + 100;
+    const dia = () => { for (let k = 0; k < 12; k++) { t += 300; M.aimSystem(w, v, t); } }, metas = () => F.map(e => w.get(e, 'Brain')?.hum?.aim?.k ?? '-');
+    for (const e of F) w.get(e, 'Brain').leave ??= { w: 0.1, why: [], bad: 0 };
+    dia(); out.solos = metas().join(' ');
+    const [a, b, c, d] = F.filter(e => !w.has(e, 'Leader')), set = (e, m) => { Object.assign(w.get(e, 'Genes').mind, m); const H = w.get(e, 'Brain').hum; H.aim = null; H.aimAt = 0; H.aims = []; };
+    set(a, { bold: 0.95, active: 0.9, social: 0.1, curious: 0.3, nervous: 0.2 }); set(b, { social: 0.95, curious: 0.2, bold: 0.2, active: 0.5, nervous: 0.5 }); set(c, { curious: 0.98, bold: 0.85, social: 0.2, active: 0.6, nervous: 0.2 }); set(d, { bold: 0.1, active: 0.1, social: 0.1, curious: 0.1, nervous: 0.8 });
+    w.get(a, 'Skills') || w.add(a, 'Skills', {}); w.get(a, 'Skills').hunt = 0.4; w.get(c, 'Brain').leave.w = 0.35; dia(); out.cuatro = [a, b, c, d].map(e => w.get(e, 'Brain').hum.aim?.k ?? null);
+    const g = () => L.leaveGoal(w, v, v, c, t, 14, 14).t, con = g(), A0 = w.get(c, 'Brain').hum.aim; w.get(c, 'Brain').hum.aim = null; out.irse = [con, g()]; w.get(c, 'Brain').hum.aim = A0;
+    const H = w.get(a, 'Brain').hum; out.fichas = [a, b, c].map(e => M.aimRows(w, e, t)?.rows.map(q => q[2] + ' ' + q[1])); for (let i = 0; i < 4; i++) M.hunted(w, a); w.get(a, 'Skills').hunt = 0.7; dia(); out.logro = [H.aim, H.aims];
+    let n = 0; const B = w.get(b, 'Brain').hum; w.get(b, 'Genes').mind.social = 0.15; while (B.aim && n++ < 60) dia(); out.larga = [n, B.aims?.at(-1)]; S.select(a); return { ...out, p: w.get(a, 'Position') };
+  });
+  console.log(JSON.stringify(r, null, 1)); ver(r.cuatro[0] === 'hunter' && r.cuatro[1] === 'family' && r.cuatro[2] === 'town' && r.cuatro[3] === null, 'cada uno toma la que va con él, o ninguna'); ver(r.irse[0] > r.irse[1], 'la meta suma ganas de irse'); ver(r.logro[1]?.[0]?.how === 'done', 'la logra'); ver(r.larga[1]?.how === 'left', 'y si no va con él, la suelta');
+  await foto(pag, 'metas', r.p.x, r.p.y, 5); await boton(pag, 'Vida'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'metas-ficha.png') }); await pag.close();
+}
 if (parte('dias')) {
   const pag = await abrir();
   await pag.evaluate(() => { const S = __sb, { at } = A; let k = 0; for (const r of [null, 'orc', 'elf', 'dwarf', 'alien', 'neander']) { const a = k++ / 6 * 6.283, m = S.grid; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < (r ? 6 : 9); i++) S.summon(x + i % 3, y + (i / 3 | 0), r ?? undefined); } });
@@ -122,6 +140,7 @@ if (parte('dias')) {
   for (let f = dias * 3600; f > 0; f -= 60) { await pag.evaluate(() => __sb.simulate(60)); const q = await pag.evaluate(() => [null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].flatMap(r => A.folk(r).map(e => r + ':' + A.job(e)))); for (const k of q) N[k] = (N[k] ?? 0) + 1; }
   for (const r of Object.keys(t0)) console.log(r, Object.entries(N).filter(([k]) => k.startsWith(r + ':')).sort((a, b) => b[1] - a[1]).map(([k, n]) => k.split(':')[1] + ' ' + n).join(', '));
   console.log('quedan', JSON.stringify(await pag.evaluate(() => Object.fromEntries([null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length])))), JSON.stringify(await pag.evaluate(() => __sb.map.eth?.seAgarran ?? 0)));
+  console.log('metas', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const e of A.w.query('Person', 'Brain')) { const H = A.w.get(e, 'Brain').hum ?? {}, r = A.w.get(e, 'Person').race ?? 'gente'; for (const k of [H.aim?.k ?? 'ninguna', ...(H.aims ?? []).map(q => q.k + ' ' + q.how)]) N[r + ' ' + k] = (N[r + ' ' + k] ?? 0) + 1; } return N; })));
   console.log('recuerdos', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const q of [...__sb.world.query('Brain')].map(e => __sb.world.get(e, 'Brain')).concat(__sb.grid.critters)) for (const k in q.ways ?? {}) if (k !== 'n') N[k + ' ' + q.ways[k].why] = (N[k + ' ' + q.ways[k].why] ?? 0) + 1; for (const e of __sb.world.query('Person', 'Brain')) for (const m of __sb.world.get(e, 'Brain').hum?.life ?? []) { const k = m.k + (m.told ? ' contado' : ''); N[k] = (N[k] ?? 0) + 1; } return N; })));
   await pag.close();
 }

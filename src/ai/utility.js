@@ -82,6 +82,7 @@ import { snakeScores } from './snakes.js?v=785';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
+import { aimScores } from '../world/aims.js?v=785';
 import { bedtime, sleepy } from './bedtime.js';
 import { alienScores } from './jobs/alien-jobs.js?v=785';
 import { startScores } from './jobs/start-jobs.js?v=785';
@@ -753,6 +754,7 @@ export function think(ctx, e) {
   const rawRepel = scores.Repel ?? 0, rawArmy = { Defend: scores.Defend ?? 0, Watch: scores.Watch ?? 0, Patrol: scores.Patrol ?? 0 };
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); neanderScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); armyScores(ctx, e, scores, rawArmy); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { sparingScores(ctx, scores); tradeScores(ctx, e, scores); envoyScores(ctx, e, scores); warScores(ctx, e, scores, { Repel: rawRepel }); }   // el que salió a comerciar o a llevar un recado, y el que lo atiende (ai/jobs/trade-jobs.js y envoy-jobs.js)
+  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) aimScores(ctx, e, scores);   // lo que quiere lograr (world/aims.js)
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
   if (brain.whisp?.yes && !brain.whisp.done) heedScores(ctx, e, scores);   // le hizo caso a un susurro (world/whisper.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break && !ctx.village?.evac) carryScores(ctx, e, scores);   // hay un herido tirado: ¿va a ayudarlo?

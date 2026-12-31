@@ -2,6 +2,7 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
+import { picky, seeks } from './aims.js?v=785';
 import { share } from '../ai/own-way.js?v=785';
 import { RACES, raceName } from '../data/races.js?v=785';
 
@@ -74,8 +75,8 @@ export function familySystem(w, tick) {
     for (const f of women) {
       if (w.get(f, 'Family').partner != null || related(w, m, f)) continue;
       const like = opinion(w, m, f) + opinion(w, f, m);
-      if (like < -0.2) continue;                                     // con quien se lleva mal, no
-      const q = w.get(f, 'Position'), d = Math.hypot(q.x - mp.x, q.y - mp.y) - like * 25;   // se elige a quien más quiere
+      if (like < -0.2 || picky(w, m, like, tick) || picky(w, f, like, tick)) continue;   // con quien se lleva mal, no; y el que tiene la cabeza en otra cosa espera a alguien que le guste (aims.js)
+      const q = w.get(f, 'Position'), d = Math.hypot(q.x - mp.x, q.y - mp.y) - like * 25 - 10 * (seeks(w, m) + seeks(w, f));   // se elige a quien más quiere
       if (d < bd) { bd = d; best = f; }
     }
     if (best == null) continue;
