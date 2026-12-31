@@ -15,6 +15,7 @@ Las fijó el dueño del proyecto jugando y corrigiendo. Varias las tuvo que repe
 
 ## El mundo
 
+- **Las noches tienen luz de luna** (31 dic: "Agrega luz de la luna para que las noches no sean tan oscuras"): se tiene que distinguir todo, pero que siga siendo de noche. Hecho en la v845.
 - **Las cuevas y el volcán son parte de la montaña** (24 dic): los forma la misma roca del terreno, nunca un dibujo apoyado encima.
 - **Los cultivos son parte del suelo** (24 dic): la tierra arada y el trigo salen del terreno, no son un dibujo apoyado encima ni casillas repetidas.
 - **Todo lo que está en el suelo sale del suelo** (25 dic): hormigueros, madrigueras, nidos y caminos. Y **las piedras y minerales son parte de la misma roca** que las cuevas y montañas, que le quedaron "hermosas": esas son la referencia, no se cambian. Una piedra manchada de color no alcanza: la veta tiene que correr por adentro de la montaña. Los nidos de pasto (v262) le gustaron: no se cambian.
