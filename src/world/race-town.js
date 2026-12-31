@@ -15,10 +15,10 @@ import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
 import { aliveX, at, byKey, idOf } from '../ai/temper.js';
 import { hurtF } from '../ai/fight.js';
-import { BRIDGE, CIVIC, LOADS, NAMES, NEEDS, isCivic } from '../data/race-town.js?v=797';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=797';
-import { townKnows } from './race-lore.js?v=797';
-import { bridgePlan } from './bridge.js?v=797';
+import { BRIDGE, CIVIC, LOADS, NAMES, NEEDS, isCivic } from '../data/race-town.js?v=798';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=798';
+import { townKnows } from './race-lore.js?v=798';
+import { bridgePlan } from './bridge.js?v=798';
 import { scared } from './critter-mind.js';
 
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); };
