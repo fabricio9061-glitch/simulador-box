@@ -3,17 +3,18 @@
 // · Los elfos se fijan en cómo tratan al bosque. · Los aliens tienen curiosidad por todos, y desconfían de quien vive peleando.
 // · Entre la gente depende del carácter de quien manda. (Todo esto lo decidimos nosotros.)
 // Que un regalo abra la puerta y que comerciar seguido haga confiar pasa de verdad: el kula de las islas Trobriand (en.wikipedia.org/wiki/Kula_ring).
-import { sayLife, viewOf } from './life.js?v=785';
+import { custom } from './customs.js?v=788';
+import { sayLife, viewOf } from './life.js?v=788';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
-import { headOf, headTitle } from './race-lore.js?v=785';
-import { rankLabel } from './realm.js?v=785';
-import { temperOf } from './society.js?v=785';
-import { stumpsNear } from './elf-folk.js?v=785';
+import { headOf, headTitle } from './race-lore.js?v=788';
+import { rankLabel } from './realm.js?v=788';
+import { temperOf } from './society.js?v=788';
+import { stumpsNear } from './elf-folk.js?v=788';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const mixed = (a, b) => !!(a?.race || b?.race);                     // entre pueblos de la gente siguen las reglas de siempre (diplomacy.js)
@@ -64,6 +65,9 @@ export function regard(w, grid, a, b, tick) {
     }
   }
   if (a.race !== 'dwarf') { add('chest', Math.min(0.2, trades * 0.05), `a ${A} le sirve comerciar con ${B}`); add('danger', -Math.min(0.35, took * 0.045), `en ${A} se ofendieron: gente de ${B} sacó cosas en su tierra`); }
+  { const T = custom(a, 'trade'), G = custom(a, 'arms'), H = custom(a, 'host');   // lo que le quedó de costumbre al pueblo (customs.js)
+    add('chest', 0.28 * Math.max(0, T), `en ${A} ya es costumbre tratar con los de afuera`); if (!(trades >= 3) && r.state !== 'ally') add('sword', -0.25 * Math.max(0, G), `en ${A} viven en guardia, y a ${B} casi no lo conocen`);
+    add(H > 0 ? 'heart' : 'tense', 0.18 * H, H > 0 ? `en ${A} reciben bien al que llega` : `en ${A} miran mal a los de afuera`); }
   if (fresh(r.aidAt)) add('heart', 0.25, `${B} les dio comida cuando pasaban hambre`);
   if (fresh(r.foughtAt)) add('pals', a.race === 'orc' ? 0.4 : 0.25, `${B} peleó al lado de ${A}`);
   if (fresh(r.deafAt)) add('tense', -0.15, `${B} no quiso escuchar lo que le pidieron desde ${A}`);

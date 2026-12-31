@@ -1,7 +1,7 @@
 // La antorcha del que está de guardia de noche: el palo en la mano libre, la llama que titila y la luz que echa alrededor.
-import { hourOf } from '../core/calendar.js?v=785';
-import { lookoutAt } from '../world/lookout.js?v=785';
-import { torchOf } from '../world/watch.js?v=785';
+import { hourOf } from '../core/calendar.js?v=788';
+import { lookoutAt } from '../world/lookout.js?v=788';
+import { torchOf } from '../world/watch.js?v=788';
 
 const FLAMES = [                                                          // cuatro cuadros; o: borde, n: naranja, y: amarillo, w: el centro
   ['..o..', '.on..', '.nyo.', 'onyn.', '.nwn.', '..n..'],

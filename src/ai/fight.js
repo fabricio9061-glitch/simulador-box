@@ -11,15 +11,15 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=785';
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=785';
+import { vigor } from '../world/mutant-kid.js?v=788';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=788';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=785';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=788';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { trodSay } from './trodden.js';
@@ -325,7 +325,7 @@ export function fightThought(L, tick, fem, venom = 0, calm = false, by = 'serpie
       : `¡${K} se defiende: ${f.did}! Pero no ${/^una /.test(k) ? 'la' : 'lo'} suelto.`;
     case 'def': return f.won ? `¡${K} me quiso cazar y ${f.allies ? 'entre todos lo hicimos huir' : 'lo hice huir'}!` : null;
     case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me ${VENOMOUS.has(f.k) ? 'picó' : 'mordió'} ${aName(f.k)} que no vi! Ahora, si veo una, me aparto.`;
-    case 'trod': case 'trod-warn': case 'trod-flee': case 'trod-still': return trodSay(f, k);
+    case 'trod': case 'trod-warn': case 'trod-flee': case 'trod-still': case 'quake-flee': case 'quake-still': return trodSay(f, k);
     case 'warn': return `${K} casi me pisa: le piqué para que se fuera.`;
     case 'hit': return `¡${K} me pisó y ${f.did}! Me voy a esconder.`;
     case 'stomp': return `¡Me picó ${k}, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;

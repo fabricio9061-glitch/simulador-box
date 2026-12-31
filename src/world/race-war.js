@@ -6,24 +6,25 @@
 // · El que está lastimado o ve caer a los suyos se vuelve por su cuenta.
 // · Al atacado le hacen señas los suyos con humo, y cada vecino de un pueblo aliado piensa si va a ayudar (helps).
 // · Cuando quien guía se cansa de la guerra manda a alguien a pedir la paz (recado «truce», envoy.js), y el otro puede decir que no.
-import { heart, slainBy } from './renown.js?v=785';
+import { angerK, useOf } from './customs.js?v=788';
+import { heart, slainBy } from './renown.js?v=788';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=785';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=788';
 import { relation, setState } from './diplomacy.js';
-import { invaders } from './invaders.js?v=785';
+import { invaders } from './invaders.js?v=788';
 import { yielded } from './military.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { fireOf } from './human-needs.js';
-import { temperOf } from './society.js?v=785';
+import { temperOf } from './society.js?v=788';
 import { foodOf } from './market.js';
-import { folk, settled, viewOf, waysTo } from './trade.js?v=785';
-import { HANDS, muster } from './war-fleet.js?v=785';
-import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=785';
+import { folk, settled, viewOf, waysTo } from './trade.js?v=788';
+import { HANDS, muster } from './war-fleet.js?v=788';
+import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=788';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MORNING = TPD * 0.42, FAR = 150, SEEN = 95;                          // a qué hora lo piensa (poco después de las 10); hasta cuántas casillas marchan; desde dónde se ve el humo
@@ -49,6 +50,7 @@ function anger(w, grid, v, u, tick, foodPer) {
   const K = slainBy(r, tick); if (K > 0) { s += 0.35 * K; why = `no perdonan que les mataran ${/^el /.test(r.slain.of) ? `al ${r.slain.of.slice(3)}` : `a ${r.slain.of}`}`; }
   if (v.race === 'orc' && q < 0.75) { s += 0.12; if (foodPer < 1.5) { s += 0.25; why = `pasan hambre, y a los de ${U} los ven débiles`; } }
   if (!v.race && temperOf(w, R) === 'tirano') s += 0.15;
+  s += angerK(v);                                                          // la costumbre de su pueblo (customs.js)
   s -= Math.max(0, q - 0.9) * 0.7;                                         // contra uno más fuerte lo piensa dos veces
   return { s, why };
 }
@@ -103,7 +105,7 @@ export function goes(w, v, e, tick) {
   const B = v.band, b = w.get(e, 'Brain'); if (!B || B.left || b.asleep) return false; if (b.called?.at === B.at) return b.called.go && fit(w, e, tick);
   if (!v.race && !w.has(e, 'Soldier')) return false;
   const m = mindOf(w, e), L = adultsOf(w, v), n = marchers(w, v).length, chief = B.by === e, love = B.by != null && !chief ? opinion(w, e, B.by) : 0.4;
-  const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03 + 0.15 * heart(w, e, marchers(w, v)), go = fit(w, e, tick) && (chief || !v.race || want > 0.42) && (chief || n < (B.sea ? B.sea.spots.length * HANDS - (b.march || B.by == null || w.get(B.by, 'Brain')?.march ? 0 : 1) : 99)) && (chief || !v.race || n < Math.ceil(L.length * 0.66));
+  const want = 0.15 + 0.55 * m.bold + 0.3 * love + (v.race === 'orc' ? 0.2 : 0) + n * 0.03 + 0.15 * useOf(w, e, 'arms') - 0.2 * Math.max(0, useOf(w, e, 'trade')) + 0.15 * heart(w, e, marchers(w, v)), go = fit(w, e, tick) && (chief || !v.race || want > 0.42) && (chief || n < (B.sea ? B.sea.spots.length * HANDS - (b.march || B.by == null || w.get(B.by, 'Brain')?.march ? 0 : 1) : 99)) && (chief || !v.race || n < Math.ceil(L.length * 0.66));
   b.called = { at: B.at, go }; return go;
 }
 // ¿Va a ayudar a un pueblo aliado que hace señas? Lo piensa una vez por ataque.

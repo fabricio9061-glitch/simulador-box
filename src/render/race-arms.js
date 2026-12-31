@@ -1,6 +1,6 @@
 // Las armas propias de cada raza (world/arena.js): el garrote del orco, el martillo y la ballesta del enano, las hojas curvas y la guja del elfo.
 // rig-human.js las dibuja en la mano. Tres vistas: act (peleando), hold (caminando, de costado) y front (de frente o de espaldas).
-import { R, line } from './rig-kit.js?v=785';
+import { R, line } from './rig-kit.js?v=788';
 
 export function raceArms({ ramp, armTo, hand, shaft, swingAt }) {
   const WOOD = ramp('#7a4e2c'), STEEL = ramp('#aeb5c0'), DARK = ramp('#5d6472'), GOLD = ramp('#e8b94a'), BONE = ramp('#e6dcc0'), LEAF = ramp('#bfe3d0'), VINE = ramp('#5e8a4a'), px = Math.round;
