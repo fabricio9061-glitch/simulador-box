@@ -2,15 +2,15 @@
 //
 // buildAnnals(ui): ui = { annals(), tick(), sample(), species, animals(row), icon(id), go(x, y), speed(), setSpeed(s), onOpen(), onOption(v) }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { HOUR, YEAR_DAYS, dayParts, hourText, yearDay } from '../core/calendar.js?v=835';
-import { MAX_SPEED, paceName } from '../core/pace.js?v=835';
-import { settings } from '../core/settings.js?v=835';
-import { cardIcon } from './icons-card.js?v=835';
-import { speciesIn } from './news-icon.js?v=835';
+import { HOUR, YEAR_DAYS, dayParts, hourText, yearDay } from '../core/calendar.js?v=836';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=836';
+import { settings } from '../core/settings.js?v=836';
+import { cardIcon } from './icons-card.js?v=836';
+import { speciesIn } from './news-icon.js?v=836';
 
 export const FAST = 10;                                                   // desde esta velocidad se escapa lo que pasa: al bajar, se cuenta
 export const ON_BIG = [['go', 'Seguir'], ['slow', 'Ir a x1'], ['pause', 'Pausar']];
-const CHIPS = [['all', 'Todo'], ['big', 'Grandes'], ['gente', 'Gente'], ['reinos', 'Reinos'], ['animales', 'Animales'], ['mundo', 'Naturaleza']];
+const CHIPS = [['all', 'Todo', 'scroll'], ['big', 'Grandes', 'star'], ['gente', 'Gente', '', 'human'], ['reinos', 'Reinos', 'crown'], ['animales', 'Animales', '', 'cow'], ['mundo', 'Naturaleza', 'wind']];
 const ICON = { reinos: 'crown', mundo: 'wind' };
 const PAGE = 60, NOTES = 6;
 const $ = id => document.getElementById(id);
@@ -27,41 +27,43 @@ function spanText(ticks) {
 export function buildAnnals(ui) {
   const box = $('annals'), list = $('annalList'), recap = $('recap');
   let chip = 'all', shown = PAGE, drawn = '', at = 0, holding = false, from = null, last = 0;
-  const pic = e => (e.k === 'animales' ? ui.icon(e.sp ?? speciesIn(e.text) ?? '') || cardIcon('tuft') : e.ic || e.k !== 'gente' ? cardIcon(e.ic ?? ICON[e.k]) : ui.icon('human'));
-  const when = (e, year) => `${year ? yearDay(e.t) : `Día ${dayParts(e.t / TPD + 1).day}`}${e.r ? '' : ` · ${hourText(e.t)}`}`;
-  const row = (e, i, year) => `<li${e.big ? ' class="big"' : ''}><${e.x != null ? `button data-i="${i}" title="Ver el lugar"` : 'div'}><img src="${pic(e)}" alt=""><span><time>${when(e, year)}</time><b>${esc(e.text)}</b>${e.who ? `<small>${esc(e.who)}</small>` : ''}</span></${e.x != null ? 'button' : 'div'}></li>`;
+  const pic = e => (/contó que hay una? dios/.test(e.text) ? cardIcon('want') : e.k === 'animales' ? ui.icon(e.sp ?? speciesIn(e.text) ?? '') || cardIcon('tuft') : e.ic || e.k !== 'gente' ? cardIcon(e.ic ?? ICON[e.k]) : ui.icon('human'));
+  const when = (e, year) => year === 'h' ? (e.r ? '' : hourText(e.t)) : `${year ? yearDay(e.t) : `Día ${dayParts(e.t / TPD + 1).day}`}${e.r ? '' : ` · ${hourText(e.t)}`}`;
+  const row = (e, i, year) => `<li${e.big ? ' class="big"' : ''}><${e.x != null ? `button data-i="${i}" title="Ver el lugar"` : 'div'}><img src="${pic(e)}" alt=""><span>${when(e, year) ? `<time>${when(e, year)}</time>` : ''}<b>${esc(e.text)}</b>${e.who ? `<small>${esc(e.who)}</small>` : ''}</span></${e.x != null ? 'button' : 'div'}></li>`;
   const fits = e => chip === 'all' || (chip === 'big' ? e.big : e.k === chip);
   const option = () => { $('annalBig').innerHTML = ON_BIG.map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === settings.onBig}">${l}</button>`).join(''); };
 
   // Del más nuevo al más viejo, por año. El año que corre lleva la cuenta de lo que va.
   function draw(force = false) {
     if (box.hidden) return;
-    const now = performance.now(); if (!force && (holding || now - at < 900 || box.scrollTop > 60)) return;   // leyendo más abajo, la lista no se le mueve
+    const now = performance.now(); if (!force && (holding || now - at < 900 || list.scrollTop + box.scrollTop > 60)) return;   // leyendo más abajo, la lista no se le mueve
     at = now;
     const A = ui.annals(), key = `${A.n ?? 0}|${chip}|${shown}|${dayParts(ui.tick() / TPD + 1).year}`;
     if (key === drawn && !force) return;
     drawn = key;
     const all = []; let more = false;
     for (let i = A.list.length - 1; i >= 0; i--) { if (!fits(A.list[i])) continue; if (all.length === shown) { more = true; break; } all.push([A.list[i], i]); }
-    let html = '', year = 0; const thisYear = dayParts(ui.tick() / TPD + 1).year;
+    let html = '', year = 0, day = 0; const thisYear = dayParts(ui.tick() / TPD + 1).year;
     for (const [e, i] of all) {
       const y = dayParts(e.t / TPD + 1).year;
-      if (y !== year) {
-        const Y = A.years[y] ?? (y === thisYear ? { b: A.born - (A.sumB ?? 0), d: A.died - (A.sumD ?? 0) } : null);
-        html += `${year ? '</ul>' : ''}<h3><b>Año ${y}</b>${Y ? `<small>${Y.b || Y.d || Y.p ? `${many(Y.b, 'nacimiento', 'nacimientos')} · ${many(Y.d, 'muerte', 'muertes')}${Y.p != null ? ` · ${many(Y.p, 'persona', 'personas')}` : ''}` : Y.a != null ? many(Y.a, 'animal', 'animales') : ''}</small>` : ''}</h3><ul>`; year = y;
+      const d = dayParts(e.t / TPD + 1).day;                                // un título por día; el primero de cada año lleva la cuenta del año
+      if (y !== year || d !== day) {
+        const Y = y === year ? null : A.years[y] ?? (y === thisYear ? { b: A.born - (A.sumB ?? 0), d: A.died - (A.sumD ?? 0) } : null);
+        const sum = !Y ? '' : Y.b || Y.d || Y.p ? `En el año: ${many(Y.b, 'nacimiento', 'nacimientos')} · ${many(Y.d, 'muerte', 'muertes')}${Y.p != null ? ` · ${many(Y.p, 'persona', 'personas')}` : ''}` : Y.a != null ? many(Y.a, 'animal', 'animales') : '';
+        html += `${day ? '</ul>' : ''}<h3>Año ${y} · Día ${d}</h3>${sum ? `<small class="ysum">${sum}</small>` : ''}<ul>`; year = y; day = d;
       }
-      html += row(e, i, false);
+      html += row(e, i, 'h');
     }
     list.innerHTML = all.length ? `${html}</ul>${more ? '<button class="btn" data-more>Ver más</button>' : A.cut ? '<p class="note">De más atrás quedan solo los sucesos grandes.</p>' : ''}` : '<p class="note">Todavía no pasó nada de esto. Dejá correr el tiempo.</p>';
   }
-  const chips = () => { $('annalChips').innerHTML = CHIPS.map(([id, l]) => `<button data-c="${id}" aria-pressed="${id === chip}">${l}</button>`).join(''); };
+  const chips = () => { $('annalChips').innerHTML = CHIPS.map(([id, l, c, u]) => `<button data-c="${id}" aria-pressed="${id === chip}"><img src="${u ? ui.icon(u) : cardIcon(c)}" alt="">${l}</button>`).join(''); };
   const visit = e => { if (e?.x != null) ui.go(e.x, e.y); };
 
   box.addEventListener('pointerdown', () => { holding = true; });
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => setTimeout(() => { holding = false; }, 0));   // después del clic: si no, la lista se rehace y el clic cae en otro renglón
   box.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return;
-    if (b.dataset.c) { chip = b.dataset.c; shown = PAGE; box.scrollTop = 0; chips(); draw(true); }
+    if (b.dataset.c) { chip = b.dataset.c; shown = PAGE; list.scrollTop = box.scrollTop = 0; chips(); draw(true); }
     else if (b.dataset.v) ui.onOption(b.dataset.v);
     else if (b.dataset.more != null) { shown += PAGE; draw(true); }
     else if (b.dataset.i) visit(ui.annals().list[+b.dataset.i]);
@@ -101,7 +103,7 @@ export function buildAnnals(ui) {
   const api = {
     get isOpen() { return !box.hidden; }, get recapOpen() { return !recap.hidden; },
     draw, option,
-    open() { ui.onOpen(); box.hidden = false; box.scrollTop = 0; shown = PAGE; chips(); option(); draw(true); },
+    open() { ui.onOpen(); box.hidden = false; list.scrollTop = box.scrollTop = 0; shown = PAGE; chips(); option(); draw(true); },
     close() { box.hidden = true; },
     closeRecap() { recap.hidden = true; },
     // Un mundo nuevo, u otro que se abrió: nada de lo que se venía contando vale.
