@@ -50,7 +50,7 @@ const PICK = {
 function name(w, v, e, tick, text) { v.captain = e; v.capAt = tick; if (text) log(v, tick, text); feel(w, e, 'orgullo', v.race === 'neander' ? `los suyos ${fem(w, e) ? 'la' : 'lo'} siguen a cazar` : 'ahora manda a los guerreros', tick, 400); }
 function drop(w, v, C, tick, text, days = 6) { v.captain = null; (v.capNo ??= {})[C] = tick + days * TPD; log(v, tick, text); }
 function choose(w, v, tick) {
-  const L = crewOf(w, v), R = rulerOf(w, v), was = v.captain; let C = captainOf(w, v); if (C != null && C === R) { drop(w, v, C, tick, `${nameOf(w, C)} ahora guía a los suyos: los guerreros van a seguir a otro`, 0); C = null; }
+  const L = crewOf(w, v), R = rulerOf(w, v), was = v.captain; let C = captainOf(w, v); if (C != null && C === R) { drop(w, v, C, tick, `${nameOf(w, C)} ahora guía a los suyos: ${v.race === 'neander' ? 'para cazar' : 'los guerreros'} van a seguir a otro`, 0); C = null; }
   if (C == null && was != null) { v.captain = null; const gone = !w.has(was, 'Health') || w.has(was, 'Carcass'); if (gone) for (const e of L) { stress(w, e, 0.08); if (opinion(w, e, was) > 0.3) feel(w, e, 'tristeza', v.race === 'neander' ? 'murió quien los guiaba a cazar' : 'murió quien los mandaba', tick, 500); } }
   if (L.length < 2) return;
   const race = v.race, can = L.filter(e => e !== R && !(tick < v.capNo?.[e]) && rulesWill(w, e) > (race === 'alien' || race === 'neander' ? 0.3 : 0.4)); if (!can.length) return;
