@@ -11,7 +11,7 @@ El código y las partidas guardadas están en español. La traducción se hace r
 - Las fichas parten los textos largos: si la traducción tiene las mismas frases que el original, cada frase vale también sola. Una frase que quedaría a medias se deja en español.
 - Sin nada elegido va el idioma del navegador, o inglés si no está entre los nuestros. Quien ya había jugado sigue en español.
 - El idioma se elige en Opciones → Partida (`settings.lang`).
-- Los pueblos y reinos sí se traducen, por su significado (Valdoro: Goldvale, Valdouro, 金谷); un nombre nuevo en `TOWN_NAMES` lleva su línea en los tres diccionarios. Los avisos del programa de Windows tienen su propia tabla en `escritorio/principal.cjs`; los dos textos que pone la hoja de estilos (`--va`, `--ve`) están en `index.html`.
+- Los pueblos y reinos sí se traducen, por su significado (Valdoro: Goldvale, Valdouro, 金谷); los de `src/world/town-names.js` que no tienen línea en los diccionarios quedan en español, igual que los que pone quien juega. Los avisos del programa de Windows tienen su propia tabla en `escritorio/principal.cjs`; los dos textos que pone la hoja de estilos (`--va`, `--ve`) están en `index.html`.
 - «el rey Tomás», «Gobernadora Ana» los arma el motor (`titled`), sin línea propia.
 - **Trampa:** todos los archivos tienen que importar `lang.js` con el mismo `?v=N`; si no, se carga dos veces y una copia queda sin idioma.
 
