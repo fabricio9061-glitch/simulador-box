@@ -1,9 +1,9 @@
 // El retrato de los bichos para el menú, la ficha y los contadores. En el mapa miden de 5 a 12 puntos (bug-frames.js) y
 // agrandados se veían como cuadrados enormes al lado de los demás; acá están vistos de cerca, con el mismo punto, los
 // mismos seis tonos y el mismo borde que el escorpión o la vaca. Los colores son los que tienen en el mapa.
-import { voval, flesh, limb } from './flesh.js?v=760';
-import { bake, line, px, put } from './rig-kit.js?v=760';
-import { tones } from './pixel-light.js?v=760';
+import { voval, flesh, limb } from './flesh.js?v=761';
+import { bake, line, px, put } from './rig-kit.js?v=761';
+import { tones } from './pixel-light.js?v=761';
 import { TADS } from './tadpole-art.js';
 import { BUTTERFLIES } from '../world/insects.js';
 
@@ -270,5 +270,15 @@ function spider() {
   px(18, 24, '#1c100c'); px(21, 24, '#1c100c'); px(19, 25, '#fff4e0'); line(18, 25.6, 17.6, 28, '#94603a'); line(22, 25.6, 22.4, 28, '#94603a');
 }
 
-export const BUGS = { butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, wrigglerPupa, maggot, maggotPupa, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider, ...TADS };
+// Las crías: la ninfa del saltamontes, más clara, sin alas y de cabeza grande, y la larva del escarabajo, blanda y con la cabeza dura.
+const HOPY = { ...HOP, body: '#90c850', back: '#b0dc6c', belly: '#e0e4a0', wing: '#90c850', head: '#a4d060', leg: '#c0e680', legD: '#84b84a', line: '#689e3a' };
+function beetleKid() {
+  for (const x of [22, 25.4, 28.6]) leg(x, 20, x + 1.4, 22.4, x + 0.6, 26, '#b8844a', '#8a5a34', 0);
+  const S = [[5.6, 19.4, 2.2], [9.4, 18.6, 3.2], [13.6, 18, 3.8], [18, 17.6, 4.2], [22.4, 17.8, 4.2], [26.6, 18, 3.8]];
+  flesh(S, { base: '#f4e8c4', back: '#fffaec', belly: '#d6c08e', bellyAt: 0.45 }, { seam: true });
+  for (let k = 1; k < S.length; k++) { const x = (S[k][0] + S[k - 1][0]) / 2, y = (S[k][1] + S[k - 1][1]) / 2, r = S[k - 1][2] * 0.8; line(x, y - r, x + 0.5, y + r, '#cbb27c'); }
+  voval(31.6, 18.2, 3, 3, { base: '#a8642e', back: '#c88444', belly: '#6e3a1c' }, { seam: true }); eye(32.4, 17.2, 0.9, '#1c120c');
+  line(34, 20, 36.4, 21.4, '#5a3018'); line(34, 21, 35.6, 23, '#5a3018');
+}
+export const BUGS = { beetleKid, hopperKid: () => hopper(HOPY), butterfly: () => butterfly(BUTTERFLIES[0]), hopper: () => hopper(HOP), cricket: () => hopper(CRI, true), fly, mosquito, wriggler, wrigglerPupa, maggot, maggotPupa, beetle, caterpillar, ant, termite, bee, dragonfly, nymph, isoca, torito, worm, krill, spider, ...TADS };
 export const bugPortrait = id => bake({ q: 0, t: 0 }, id, 41, 29, BUGS[id]);
