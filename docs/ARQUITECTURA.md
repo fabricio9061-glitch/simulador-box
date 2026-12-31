@@ -1192,6 +1192,8 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Una tarea nueva que valga para toda la gente va también en `SAME`** (`src/ai/jobs/alien-jobs.js`; v842). Orcos, elfos, enanos, aliens y neandertales ponen en cero todo lo que no esté en esa lista: faltaba `Hold` y ninguna de esas parejas podía esperarse.
+- **El embarazo de la gente dura 6 días y el año 8:** en una prueba de un año casi no se ven nacer. Lo que dice si un pueblo va a crecer son los embarazos por día contra las muertes (`herramientas/nacimientos.mjs`).
 - **Un ser sin lugar (`x: NaN`) contagia a los demás** (v817). `packBugs` no guarda los números de vuelo (`ox`, `oy`), y la cuenta del rumbo sin ellos dejaba a la mosca en `NaN`: la golondrina que la cazaba quedaba igual, y también los recuerdos de comida. Lo que se usa al volar y no se guarda tiene que armarse solo cuando falta. `node herramientas/partida-larga.mjs SEMILLA DIAS carpeta` lo busca, junto con encimados, trabados y hambre, con pueblos de varias razas y guardando y abriendo cada 4 días.
 - **Al abrir una partida, las criaturas chicas todavía no están en el mundo** (v727). `grid.critters` ya las muestra, pero recién entran como entidad (`w.get(c.e, 'Critter')`) en el primer paso de juego, y si se abre en pausa eso puede tardar. Un poder de la Divinidad que dependa de eso tiene que atarlas antes: `ready` en `src/world/mutagen.js`.
 - **No apagar la placa de video por una medida entre cuadros distintos** (v495). El mundo cambia entre una medición y la otra y a veces parecía que el lienzo 2D iba mejor: el juego quedaba sin la placa, a la mitad de velocidad. `softwareGl()` compara el mismo momento dibujado de las dos maneras, y solo la suelta si la placa es de mentira.
