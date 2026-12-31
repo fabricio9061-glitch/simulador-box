@@ -9,7 +9,7 @@ import { burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=792';
+import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=793';
 
 const MAX_BITS = 90;
 // La isla de hielo (ice-isle.js) también se rompe: donde pega se abre un boquete de mar, con el borde quebrado, y el hielo que estaba ahí sale
