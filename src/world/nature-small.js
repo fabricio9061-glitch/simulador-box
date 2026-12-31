@@ -175,7 +175,7 @@ function putFlower(grid, tx, ty, k, exact) {
   if (!grid.flower) initFlowers(grid);
   const tall = isTall(k), fits = i => clear(grid, i) && grid.flower[i] !== k && !isTall(grid.flower[i]) && !(tall && crowded(grid, i)) && canFlower(grid, i, k);
   const set = i => { if (grid.flower[i]) dropFlower(grid, i); if (tall) plantTall(grid, i, k, 40); else { grid.flower[i] = k; grid.nectar[i] = 40; } grid.flowerCount = (grid.flowerCount ?? 0) + 1; burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6, 'leaf'); };
-  const near = (cx, cy, r) => { const l = []; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.hypot(dx, dy) <= r && grid.inside(cx + dx, cy + dy)) l.push([Math.hypot(dx, dy), (cy + dy) * grid.w + cx + dx]); return l.sort((a, b) => a[0] - b[0]).map(q => q[1]); };
+  const near = (cx, cy, r) => { const l = [], R = Math.floor(r); for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (Math.hypot(dx, dy) <= r && grid.inside(cx + dx, cy + dy)) l.push([Math.hypot(dx, dy), (cy + dy) * grid.w + cx + dx]); return l.sort((a, b) => a[0] - b[0]).map(q => q[1]); };
   const at = near(tx, ty, exact ? 0 : REACH).find(fits) ?? -1; if (at < 0) return -1;
   set(at); if (!exact) for (const i of near(at % grid.w, (at / grid.w) | 0, tall ? 2 : 1.5)) if (rnd() < 0.6 && fits(i)) set(i);
   return at;
