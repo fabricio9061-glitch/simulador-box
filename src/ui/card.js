@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=852';
-import { landIcon } from './icons-land.js?v=852';
-import { cardIcon } from './icons-card.js?v=852';
-import { points } from './card-bits.js?v=852';
-import { showScene } from './card-scene.js?v=852';
+import { iconURL } from './icons.js?v=853';
+import { landIcon } from './icons-land.js?v=853';
+import { cardIcon } from './icons-card.js?v=853';
+import { points } from './card-bits.js?v=853';
+import { showScene } from './card-scene.js?v=853';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -148,6 +148,8 @@ const svg = (d, n = 18) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" 
 const CHEV = { back: svg('M14 6l-6 6 6 6'), on: svg('M10 6l6 6-6 6', 17) };
 export const chev = CHEV.on;
 const FOLD = `<button data-fold aria-label="Plegar ficha" title="Plegar ficha">${svg('M5 12h14')}</button>`, SHUT = `<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)">${svg('M6 6l12 12M18 6L6 18')}</button>`;
+// El nombre con su lápiz: el lápiz va pegado a la última palabra (si es corta), así no queda solo en un renglón.
+const named = (title, pen) => { const t = String(title), m = pen && /^(.*?)([^\s<>&;]{1,14})((?:<\/\w+>)*)$/s.exec(t); return m ? `${m[1]}<span class="lastw">${m[2]}${pencil(pen)}</span>${m[3]}` : t + pencil(pen); };
 const pencil = pen => (pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : '');
 // Plegada: el dibujo, el nombre y qué hace. Tocarla la vuelve a abrir.
 const miniCard = ({ img, title, line }) => `<div class="cmini"><button data-fold aria-label="Ampliar ficha" title="Ampliar ficha">${img ? `<img src="${img}" alt="">` : ''}<span><b>${title}</b><small>${line}</small></span>${svg('M5 12h14M12 5v14')}</button>${SHUT}</div>`;
@@ -163,7 +165,7 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
   const states = Q.length || being ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '';   // en la escena, debajo del globo: nunca al lado de un texto (v826)
   const arrow = d => (step ? `<button data-step="${d}" aria-label="${d < 0 ? 'El anterior de su especie' : 'El siguiente de su especie'}" title="${d < 0 ? 'El anterior' : 'El siguiente'}">${d < 0 ? CHEV.back : svg('M10 6l6 6-6 6')}</button>` : '');
   const head = `<div class="chead"><div class="cscene${say || mind ? ' says' : ''}"><i data-scene></i>${say ? `<p class="bub${say.length > 105 ? ' long xl' : say.length > 58 ? ' long' : ''}"><span>${say}</span></p>` : ''}<div class="cbt">${chase == null ? '' : `<button data-chase aria-pressed="${chase}" aria-label="${chase ? 'Dejar de seguirlo' : 'Seguir de cerca'}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}</button>`}${FOLD}${SHUT}</div>${states}</div>`
-    + `<div class="plate">${arrow(-1)}<div><h2>${title}${pencil(pen)}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>${arrow(1)}</div></div>`;
+    + `<div class="plate">${arrow(-1)}<div><h2>${named(title, pen)}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>${arrow(1)}</div></div>`;
   if (thing) return head + `<div class="cin leaf">${sheetOf(thing, thing[1])}</div>`;
   if (at) { const i = D.indexOf(at), near = D.length > 2 ? [D.at(i - 1), D[(i + 1) % D.length]] : D.length > 1 ? [D[1 - i]] : [];
     return head + `<div class="cin leaf">${back(secIcon(at.l[0]), at.title)}<div class="csheet">${sheet(at)}</div><div class="cpair">${near.map(d => `<button data-tab="${d.k}"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div></div>`; }
@@ -182,7 +184,7 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
 // Un botón por tema, como en un ser vivo; el nombre corto de cada uno. Los de «of-» (oficios, quién contestó) quedan plegables ahí mismo.
 const DOOR = { gobierno: 'Gobierno', economia: 'Economía', religion: 'Creencias', costumbres: 'Costumbres', noticias: 'Noticias', guia: 'Quién guía', etapa: 'Etapa', saberes: 'Saberes', trabajan: 'Oficios', pedidos: 'Pedidos', guarda: 'Guardado', comercio: 'Comercio' };
 // pages(k): una página propia de esa ficha (una persona, un viaje, los avisos de un pueblo): { img, face, title, sub, html }. Si ya no existe, vuelve a la portada.
-const band = ({ img, face, title, pen, sub }) => `<div class="civh">${img ? `<img class="pic${face ? ' face' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pencil(pen)}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>${FOLD}${SHUT}</div>`;
+const band = ({ img, face, title, pen, sub }) => `<div class="civh">${img ? `<img class="pic${face ? ' face' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${named(title, pen)}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>${FOLD}${SHUT}</div>`;
 // Un botón con dibujo del menú: a Oficios, al reino, al árbol. attr: a dónde lleva.
 export const link = (attr, icon, text) => `<button ${attr}><img class="pix" src="${icon.startsWith('data:') ? icon : landIcon(icon) ?? cardIcon(icon)}" alt="">${text}</button>`;
 export const pair = (...L) => `<div class="cpair">${L.filter(Boolean).join('')}</div>`;
@@ -207,7 +209,13 @@ let more = false, folded = false, step = false;
 try { folded = localStorage.getItem('simuladorbox.folded') === '1'; } catch {}
 export const setStep = on => { step = on; };                            // si hay otro de su especie para pasar con las flechas (data-step: lo atiende main.js)
 // Con la ficha abierta nada se corre: la escena y la actividad guardan el alto más grande que hizo falta desde que se eligió a este ser.
+// Antes, si el pensamiento no entra en el alto de siempre, va con letra más chica (dos pasos): recién si ni así entra crece la escena.
 function keep(el, who) {
+  const box = el.querySelector('.cscene'), bub = box?.querySelector('.bub'), st = box?.querySelector('.states');
+  if (bub && st) {
+    const css = getComputedStyle(box), low = parseFloat(css.minHeight), rest = parseFloat(css.rowGap) + Math.max(st.offsetHeight, 32) + parseFloat(getComputedStyle(st).marginBottom), stack = css.getPropertyValue('--stack').trim() === '1';
+    for (const c of ['long', 'xl']) if (!stack && bub.offsetTop + bub.offsetHeight + rest > low + 0.5) bub.classList.add(c);
+  }
   const w = el.clientWidth, K = el._keep?.who === who && el._keep.w === w ? el._keep : (el._keep = { who, w });
   for (const [k, q] of [['scene', '.cscene'], ['act', '.fixed .cact']]) { const n = el.querySelector(q); if (!n) continue; const h = n.offsetHeight; if (h > (K[k] ?? 0) && !n.classList.contains('about')) K[k] = h; if (K[k] > h) n.style.minHeight = `${K[k]}px`; }
 }
@@ -217,6 +225,7 @@ export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" 
 export function setPanel(el, { img, whole, being = false, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false, civ = false, front, links, pages, kind, line }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   el.hidden = false; el.classList.toggle('civ', civ);
+  const size = `${innerWidth}x${innerHeight}`; if (el._size !== size) { el._size = size; el._html = ''; el._keep = null; }   // giraron el celular o achicaron la ventana: las medidas guardadas ya no valen
   const mini = folded && (civ || stage); el.classList.toggle('folded', !!mini);
   if (mini) {
     el.classList.remove('has-more'); el.classList.toggle('scened', !civ);

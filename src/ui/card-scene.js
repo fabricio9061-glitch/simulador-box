@@ -1,8 +1,8 @@
 // La escena de arriba de la ficha: la criatura (o la cosa) entera sobre el paisaje donde está. Un punto del paisaje son 3 de pantalla, igual
 // que en el menú; el cuerpo va a 3, y a 2 o a 1 si es de los enormes o no entra entre el globo y los botones, siempre entero para que no se deforme.
 // El lienzo es más ancho que la ficha: el cuerpo va en el medio, y la hoja de estilos (.cscene) lo corre a la derecha si adelante hay un globo.
-import { readPixels } from '../render/read-pixels.js?v=852';
-import { LOOK, WHERE, boxOf } from './menu-scenes.js?v=852';
+import { readPixels } from '../render/read-pixels.js?v=853';
+import { LOOK, WHERE, boxOf } from './menu-scenes.js?v=853';
 
 const W = 240, H = 70, F = H - 18, FEET = H - 9, K = 3, FLY = 146;   // FLY: a qué altura va el medio del que flota, para que no lo tapen los botones
 const LOOKS = { ...LOOK,
@@ -87,7 +87,7 @@ function placeOf(el, c, b, float, tight) {
 // Pone la escena en su lugar de la ficha. Mientras no cambie nada se queda el mismo lienzo, así no parpadea cuando cambian los números.
 export function showScene(el, { body, look, float, dead, tight }) {
   const spot = el.querySelector('[data-scene]') ?? (el._scene?.c.isConnected ? el._scene.c : null); if (!spot) return;
-  const key = [body ? keyOf(body) : '', look, float ? 1 : 0, dead ? 1 : 0, tight ? 1 : 0, el.clientWidth, el.querySelector('.cscene').clientWidth, el.querySelectorAll('.cbt button').length].join('|');
+  const key = [body ? keyOf(body) : '', look, float ? 1 : 0, dead ? 1 : 0, tight ? 1 : 0, el.clientWidth, innerHeight, el.querySelector('.cscene').clientWidth, el.querySelectorAll('.cbt button').length].join('|');
   el.querySelector('.cscene').style.backgroundColor = TOPS[look] ?? LOOKS[look]?.[0] ?? '';   // con un globo muy largo la escena pasa del dibujo: arriba sigue el cielo
   if (el._scene?.key !== key) {
     const [c, g] = mk(W * K, H * K); el._scene = { key, c };
