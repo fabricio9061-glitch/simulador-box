@@ -8,10 +8,10 @@
 // · En tierra quedan los restos (grid.wrecks, se guardan): { k, n, x, y, at, sd }. Los dibuja render/mothership.js y son un obstáculo (solid.js).
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
-import { back as cameBack } from './mothership-mind.js?v=791';
-import { bail, waft } from './ship-crew.js?v=791';
-import { letDown, go } from './mothership.js?v=791';
-import { alive, holder } from './powers.js?v=791';
+import { back as cameBack } from './mothership-mind.js?v=790';
+import { bail, waft } from './ship-crew.js?v=790';
+import { letDown, go } from './mothership.js?v=790';
+import { alive, holder } from './powers.js?v=790';
 
 export const HULL = { madre: 100, plato: 26 }, WRECK_DAYS = { madre: 14, plato: 7 };
 const BLOW = { dynamite: 16, shard: 17, bomb: 34, meteor: 42, nuke: 400 }, REACH = { dynamite: 2.4, shard: 2.6, bomb: 4.6, meteor: 4.8, nuke: 17 };
