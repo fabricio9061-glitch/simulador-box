@@ -1,15 +1,15 @@
 // Dibujo de los volcanes, con el mismo grano que el terreno de cerca (8 puntos por casilla y tramado):
 // el cono visto un poco de costado, la roca volcánica ya fría y la ceniza gris. La lava encendida está en render/lava.js.
 // Los bordes salen de mezclar las casillas vecinas (no de cuadrados), así quedan redondeados como la costa.
-import { TILE } from './terrain-render.js?v=791';
+import { TILE } from './terrain-render.js?v=792';
 import { hash } from '../core/rng.js';
 import { CONE_R, SKIRT, CONE_BASE, coneHalf } from '../world/volcano.js';
 import { burst } from '../core/fx.js';
 import { outlined } from './sprites.js';
 import { RGB, FIRST_LAND } from '../world/biomes.js';
 import { coldAt } from '../world/frost.js';
-import { footBiome } from './mountain.js?v=791';
-import { plateAt, noiseAt } from './lava-texture.js?v=791';
+import { footBiome } from './mountain.js?v=792';
+import { plateAt, noiseAt } from './lava-texture.js?v=792';
 
 const TX = 8;                                  // puntos por casilla (como el terreno de cerca)
 import { bayer, vnoise, bilerp } from './noise.js';
