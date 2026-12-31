@@ -4,7 +4,7 @@
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
 import { spares } from '../ai/kith.js';
-import { edge } from './mettle.js?v=809';
+import { edge } from './mettle.js?v=810';
 import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -15,7 +15,6 @@ import { bedC } from '../ai/sleep.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { mouthTo, meatAt } from './bite.js';
 import { crackOdds, hide } from './tortoises.js';
-import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
 import { SPECIES } from '../data/species.js';
@@ -23,7 +22,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=809';
+import { YEAR } from '../core/calendar.js?v=810';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -38,7 +37,9 @@ import { hidden, guarded } from '../ai/senses.js';
 import { noteDanger } from './danger.js';
 import { armedOf, strikeBack } from './armed.js';
 import { findPath } from '../ai/pathfinding.js';
-import { decide } from '../ai/critter-brain.js';
+import { letsGo } from '../ai/growing.js';
+import { inHeat, dayHunger, famished, restless, roars, heardBy, pull, wants, weighs, answer, CARRY } from '../ai/jaguar-mind.js';
+import { decide, foodMemory } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { leapAt, leapOdds, leapOver, noticed } from '../ai/craft-small.js';
 import { RISKY_HUNGER, fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
@@ -46,7 +47,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { rivalOf, bond } from '../ai/relations.js';
 import { FEET } from './solid.js';
-import { startDuel, duelStep } from './jaguar-duel.js?v=809';
+import { startDuel, duelStep } from './jaguar-duel.js?v=810';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 import { holdsC, newSeek, seekText, spot, whereNow } from '../ai/seek.js';
@@ -318,7 +319,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     const nx = o.x + Math.sign(o.tx - o.x) * 0.6, ny = o.y + Math.sign(o.ty - o.y) * 0.6;
     if (o.s !== 'walk' || o.z > 0.3 || !grid.terrainPassable(Math.floor(nx), Math.floor(ny)) || move3(o, o.tx, o.ty, 0, 0.1)) o.bolt = 0; else return;
   }
-  const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < 0.3;   // con mucha hambre caza también de día
+  const active = env.hour >= 17 || env.hour < 8 || (o.vf ?? 1) < dayHunger(o) || restless(o, tick);   // con hambre caza también de día, y tras un rugido no se echa a dormir
   switch (o.s) {
     case 'eat': {                                                        // come de a bocados hasta llenarse
       const c = o.meal != null ? w?.get(o.meal, 'Carcass') : null;
@@ -343,7 +344,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       o.s = 'eat'; o.t = Math.max(o.t, 250); return;
     }
     case 'rest':                                                         // estirado en una rama
-      if ((active && --o.t <= 0 && (!dozing(o) || (o.vf ?? 1) < 0.3)) || parched(o)) {   // dormido no se levanta hasta que se le pasa el sueño; con mucha sed baja a tomar, aunque sea de día
+      if ((active && --o.t <= 0 && (!dozing(o) || famished(o))) || parched(o)) {   // dormido no se levanta hasta que se le pasa el sueño; con mucha sed baja a tomar, aunque sea de día
         if (o.z > 0.3) startDown(grid, o); else { o.s = 'walk'; o.t = 0; o.want = null; }
       }
       return;
@@ -458,7 +459,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     }
   }
   // caminando por su zona: decide con su propia cabeza qué hace ahora (mismo cerebro de utilidad que el resto)
-  const arrived = move3(o, o.tx, o.ty, 0, 0.02) || --o.t <= 0;
+  const arrived = move3(o, o.tx, o.ty, 0, o.want === 'Court' ? 0.032 : (o.vf ?? 1) < 0.45 ? 0.025 : 0.02) || --o.t <= 0;
   if (arrived || (tick + Math.floor(o.ph * 10)) % 30 === 0) {
     const own = myKill(w, o, tick);                                      // se acuerda de dónde dejó su presa
     const kids = cubsHungry(grid, o, 0.6);
@@ -471,7 +472,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     const hungry = ((o.vf ?? 1) < 0.7 || kids) && active && !sore;
     const p = hungry ? findPrey(w, grid, o, tick, env) : null;
     const t = !active ? (own ? restTree(grid, rng, own.x, own.y, 5) : -1) : -1;
-    const sleepy = active && bedC(o, false);                              // a deshora, solo si no da más (ai/sleep.js)
+    const sleepy = active && !famished(o) && bedC(o, false);                              // a deshora, solo si no da más (ai/sleep.js)
     const t2 = t >= 0 ? t : !active || sleepy ? restTree(grid, rng, o.x, o.y, 6) : -1;
     if (active && rivals(grid, rng, o, tick, env)) return;
     readClaws(grid, o, tick);                                            // las marcas de otros jaguares
@@ -479,13 +480,16 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       const i = treeNear(grid, rng, o.x, o.y, 4);
       if (i >= 0) { const tx = i % grid.w + 0.5 + treeJitter(i % grid.w, (i / grid.w) | 0), sd = o.x < tx ? -1 : 1, x = tx + sd * 0.45, y = ((i / grid.w) | 0) + 0.98; if (grid.terrainPassable(Math.floor(x), Math.floor(y))) { o.s = 'rake'; o.rk = i; o.t = 500; o.tx = x; o.ty = y; return; } }
     }
+    const heat = active && !sore && !kids && inHeat(grid, o, tick, env.year, jaguarRoom(grid)), her = active && !sore && !o.young && (o.sex === 'M' || heat) ? pull(grid, o, tick) : null;
     const want = decide(o, tick, rng, {
-      can: ['Explore', 'Hunt', 'Sleep', 'Rest'], prey: p ? 1 : 0, night: !active, huntBelow: kids ? 1 : 0.7, add: kids && p ? { Hunt: 0.5 } : {},
-      extra: active ? { ...(sleepy ? {} : { Sleep: 0 }), Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
+      can: ['Explore', 'Hunt', 'Sleep', 'Rest', ...(heat ? ['Call'] : []), ...(her ? ['Court'] : [])], prey: p ? 1 : 0, night: !active, huntBelow: kids ? 1 : 0.7, add: kids && p ? { Hunt: 0.5 } : {},
+      extra: active ? { ...(sleepy ? {} : { Sleep: 0 }), Rest: (o.ve ?? 1) < 0.15 ? 1 : 0, ...(heat ? { Call: roars(o) } : {}), ...(her ? { Court: wants(o) } : {}) } : {},     // es nocturno: de día duerme en una rama
     });
     if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 900; return; }
+    if (want === 'Court' && her) { court(grid, o, her, tick, env); return; }
+    if (want === 'Call' && tick - (o.callAt ?? -1e9) > 500) { o.callAt = tick; heardBy(grid, o, tick); tally(grid, 'jaguarRuge'); }   // ruge y sigue camino
     if ((want === 'Sleep' || want === 'Rest') && t2 >= 0) { if (startClimb(grid, o, t2)) return; }   // (si tiene presa guardada, en un árbol al lado)
-    if (want === 'Sleep' && !o.young && !grid.lakeWet?.[Math.floor(o.y) * grid.w + Math.floor(o.x)]) { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); return; }   // sin una rama cerca, se echa ahí mismo
+    if ((want === 'Sleep' || want === 'Rest') && !o.young && !grid.lakeWet?.[Math.floor(o.y) * grid.w + Math.floor(o.x)]) { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); return; }   // sin una rama cerca, se echa ahí mismo
     const tr = hungry && !p && want !== 'Sleep' && want !== 'Rest' ? scentTrail(o, tick) : null;   // huele una presa que no ve: sigue el rastro
     if (tr && (arrived || !o.trk)) {
       const nx = nextScent(grid, o.x, o.y, tr, NOSE.jaguar, tick, grid.wind ?? { x: 0, y: 0, s: 0 }), g = nx ?? tr, side = (o.zig = -(o.zig ?? 1));
@@ -495,8 +499,10 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     }
     if (!tr) o.trk = false;
     if (arrived) {
+      const m = (o.vf ?? 1) < 0.6 && tick > (o.ateNo ?? 0) ? foodMemory(o, tick, 60) : null;   // con hambre vuelve adonde ya cazó; si ahí no hay nada, por un tiempo no insiste
+      if (m && lineDry(grid, o.x, o.y, m.x, m.y)) { if (Math.hypot(m.x - o.x, m.y - o.y) > 4) { o.tx = m.x; o.ty = m.y; o.t = 700; o.hx = m.x; o.hy = m.y; return; } o.ateNo = tick + TICKS_PER_DAY; }
+      const far = (o.vf ?? 1) < 0.35 + mindOfC(o).curious * 0.2, r = 30 + Math.max(0, 0.75 - (o.vf ?? 1)) * 110;   // cuanta más hambre, más lejos busca, y al final se muda
       for (let k = 0; k < 10; k++) {                                     // recorre su zona (no se aleja de su centro)
-        const far = (o.vf ?? 1) < 0.35, r = far ? 90 : 30;               // con hambre se muda a buscar otra zona con presas
         const x = Math.floor(o.hx + (rng() - 0.5) * r), y = Math.floor(o.hy + (rng() - 0.5) * r);
         if (grid.inside(x, y) && grid.terrainPassable(x, y) && (k > 7 || !dislike(grid, 'jaguar', o.x, o.y, x, y, o.likes))) { o.tx = x + 0.5; o.ty = y + 0.6; if (far) { o.hx = o.tx; o.hy = o.ty; } break; }
       }
@@ -505,6 +511,22 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
   }
   const nx = o.x + Math.sign(o.tx - o.x) * 0.6, ny = o.y + Math.sign(o.ty - o.y) * 0.6;
   if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) { o.tx = o.x; o.ty = o.y; o.t = 0; }
+}
+
+// Va hacia donde la oyó; cuando la encuentra, anda a su lado hasta que ella se decide.
+function court(grid, o, her, tick, env) {
+  const f = her.f, d = Math.hypot(her.x - o.x, her.y - o.y), a = Math.atan2(o.y - her.y, o.x - her.x), r = f ? 0.9 : 0, x = her.x + Math.cos(a) * r, y = her.y + Math.sin(a) * r;
+  const via = d < 0.5 ? [] : groundVia(grid, o.x, o.y, x, y, 9000);
+  if (!via) { o.shunE = o.lure.e; o.shunAt = tick; o.lure = null; o.t = 0; return; }   // está del otro lado del agua: no hay por dónde ir
+  [o.tx, o.ty] = via[0] ?? [x, y]; o.t = 200 + Math.ceil(Math.hypot(o.tx - o.x, o.ty - o.y) / 0.02); o.hx = o.tx; o.hy = o.ty;
+  if (o.sex === 'F') { if (d < 2.5) { o.tx = o.x; o.ty = o.y; o.t = 90; } else if (!f && d < 4) o.lure = null; return; }   // ella le sale al encuentro y lo espera
+  answer(grid, o, tick);
+  if (!f) { if (d < 2) o.lure = null; return; }
+  o.lure.at = tick; o.lure.x = f.x; o.lure.y = f.y;
+  if (d > 3) return;
+  const v = weighs(f, o, tick);
+  if (v < 0) { o.shunE = f.e; o.shunAt = tick; o.lure = null; tally(grid, 'jaguarRechaza'); return; }
+  if (v > 0) { f.bredYear = env.year; bond(f, o, tick); f.due = tick + CARRY; f.wooing = null; o.lure = null; tally(grid, 'jaguarPareja'); }
 }
 
 // Dos machos en la misma zona: se miden (gruñidos, zarpazos). El que pierde se muda lejos y después le escapa a ESE;
@@ -535,28 +557,18 @@ function partWays(win, lose, tick) {                                      // el 
 const bear = (grid, rng, f, tick) => labor(f, tick, rng() < 0.4 ? 2 : 1);
 onBirth('jaguar', (grid, rng, f, tick, k) => { const { x, y, ...at } = cradle(f, k), c = newJaguar(rng, x, y, { young: true, mom: f, born: tick, vf: 0.8, hx: f.hx, hy: f.hy, s: 'rest', ...at }); grid.critters.push(c); return c; });
 
-// Una vez por día: crías, independencia, vejez.
+// Cada rato: a la que le toca parir, y el cachorro que se va.
 export function jaguarDay(w, grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'jaguar' && !c.gone);
   if (!all.length) return null;
-  const { phase, sd } = env;
   let news = null;
-  if (phase === 0 && sd === PD[0]) for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {
+  for (const c of all) if (c.young && c.mom && letsGo(c, tick, 1)) {
     c.mom = null; c.young = false; c.s = 'walk'; c.t = 0; if (c.z < 0.3) letGo(c);   // si está en una rama, baja solo
-    const far = all.filter(o => !o.young && o !== c);
     c.hx = c.x + (rng() - 0.5) * 50; c.hy = c.y + (rng() - 0.5) * 50;     // se va a buscar su propia zona
-    if (far.length) news ??= 'El cachorro de jaguar ya es grande: dejó a su madre y se fue a buscar su propia zona';
+    if (all.some(o => !o.young && o !== c)) news ??= 'El cachorro de jaguar ya es grande: dejó a su madre y se fue a buscar su propia zona';
   }
-  if (phase === 0 && sd === PD[3]) for (const f of all) {
-    if (f.sex !== 'F' || f.young || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
-    f.bredYear = env.year;
-    const adults = all.filter(c => !c.young).length;
-    if ((f.vf ?? 0.6) < 0.45 || breedBlockC(f) || all.some(c => c.mom === f) || !all.some(m => m.sex === 'M' && !m.young) || adults >= jaguarRoom(grid) + 1) continue;
-    const males = all.filter(m => m.sex === 'M' && !m.young);   // el padre: su pareja de antes, o el macho más cercano
-    bond(f, males.includes(f.mate) ? f.mate : males.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0], tick);
-    expect(f, tick);                                                     // le toca parir: se va a buscar dónde (nursery.js)
-  }
-  const pups = all.filter(c => c.lair && c.mom && tick - (c.born ?? 0) < TICKS_PER_DAY).length;
+  for (const f of all) if (f.due && tick >= f.due) { f.due = undefined; expect(f, tick); }   // le toca parir: se va a buscar dónde (nursery.js)
+  const pups = all.filter(c => c.lair && c.mom && tick - (c.born ?? 0) < 200).length;
   if (pups) news ??= pups > 1 ? 'Nacieron cachorros de jaguar: su madre los tiene escondidos en el monte' : 'Nació un cachorro de jaguar: su madre lo tiene escondido en el monte';
   return news;
 }

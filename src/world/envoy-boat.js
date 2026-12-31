@@ -6,9 +6,9 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { seaMask } from './fishing.js';
-import { layDown } from './war-fleet.js?v=809';
+import { layDown } from './war-fleet.js?v=810';
 import { nameOf } from './family.js';
-import { boatOf, PARTS, riderOf, seaworthy, settle } from './umiak.js?v=809';
+import { boatOf, PARTS, riderOf, seaworthy, settle } from './umiak.js?v=810';
 
 const id = v => v.id ?? 0;
 export const HULLS = {
