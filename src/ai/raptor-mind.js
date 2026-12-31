@@ -14,9 +14,13 @@ import { TICKS_PER_DAY as DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, own = (o, k) => hash(o.e ?? 0, 613, k);   // lo suyo: una madruga y otra no
-export const STICKS = 5, WARM = 1.8 * DAY, CHILL = 0.5 * DAY;             // ramas para arreglar el nido, calor que pide cada huevo y frío que aguanta
+// sticks: ramas para arreglar el nido. warm, chill: calor que pide cada huevo y frío que aguanta (en días). gap: cuánto tarda en llegar otro huevo. fly, go: desde cuándo puede
+// tirarse del nido y desde cuándo irse. apart: el terreno que cuida cada pareja. far: hasta dónde ve a otra en el cielo.
+export const KIN = {
+  eagle: { sticks: 5, warm: 1.8, chill: 0.5, gap: 0.35, fly: 1.1, go: 2.2, apart: 42, far: 45 },
+};
 export const awakeAt = (o, hour) => hour >= 6.2 + own(o, 1) * 1.6 && hour < 17.6 + own(o, 2) * 1.4;
-export const eaglesOf = grid => onesOf(grid, 'eagle').filter(c => c.k === 'eagle' && !c.gone);
+export const allOf = (grid, k) => onesOf(grid, k).filter(c => c.k === k && !c.gone);
 export const mateOf = o => o.mate && !o.mate.gone && o.mate.mate === o ? o.mate : null;
 export const clutchOf = o => o.eggs ? o : mateOf(o)?.eggs && o.mate.home === o.home ? o.mate : null;   // quién de los dos lleva la cuenta de los huevos
 export const learnRate = (o, got) => { o.rate = Math.round(((o.rate ?? 0.5) * (got ? 0.8 : 0.93) + (got ? 0.2 : 0)) * 1000) / 1000; };
@@ -25,7 +29,7 @@ const ageOf = (c, tick) => (tick - (c.born ?? 0)) / DAY;
 // Cuánto le piden comida los suyos. Al que ya vuela le van aflojando: que aprenda.
 export function cryOf(grid, o, tick) {
   if (o.young) return 0;
-  let a = 0; for (const c of eaglesOf(grid)) if (waitsFood(c, o)) a = Math.max(a, (1 - (c.vf ?? 1)) * (c.young && !c.nest ? clamp(1.3 - (ageOf(c, tick) - 1.5) * 0.4, 0.15) : 1));
+  let a = 0; for (const c of allOf(grid, o.k)) if (waitsFood(c, o)) a = Math.max(a, (1 - (c.vf ?? 1)) * (c.young && !c.nest ? clamp(1.3 - (ageOf(c, tick) - 1.5) * 0.4, 0.15) : 1));
   return a;
 }
 // Con lluvia espera, hasta que el hambre (o el coraje) puede más.
@@ -40,7 +44,7 @@ export function eagleWant(grid, rng, o, env, prey) {
   add.Explore = (add.Explore ?? 0) + bored;
   add.Rest = 0.1 + vf * 0.14;                                              // con la panza llena, lo suyo es mirar desde una rama
   if (nest && !o.young) {
-    const sat = pal?.sit, cold = clamp((nest.eggs.cool ?? 0) / CHILL) * 0.8;
+    const sat = pal?.sit, cold = clamp((nest.eggs.cool ?? 0) / (KIN[o.k].chill * DAY)) * 0.8;
     S.Brood = sat ? (o.sex === 'F' && vf > 0.6 ? 0.55 : 0) : (o.sex === 'F' ? 0.8 : 0.3 + m.social * 0.15) + cold - (vf < 0.3 ? 0.5 : vf < 0.45 && !o.sit ? 0.25 : 0);
   }
   if (pal && !nest && !o.young && out && mends(o, pal, env)) S.Den = 0.4 + m.active * 0.2 + bored * 0.5;
@@ -58,21 +62,21 @@ export const appeal = (f, m) => 0.25 * (m.vh ?? 1) + 0.25 * (m.vf ?? 0.6) + 0.15
 // Mira a los que bailan en el cielo (a un águila se la ve de lejos). Cuanto más tiempo lleva sola, menos pide.
 export function suitor(grid, f, tick) {
   f.looks ??= tick; let best = null, bs = 0.62 - ((tick - f.looks) / DAY) * 0.12;
-  for (const m of eaglesOf(grid)) if (m.sex === 'M' && !m.young && !mateOf(m) && m.s === 'soar' && m.want === 'Court' && Math.hypot(m.x - f.x, m.y - f.y) < 45) { const s = appeal(f, m); if (s > bs) { bs = s; best = m; } }
+  for (const m of allOf(grid, f.k)) if (m.sex === 'M' && !m.young && !mateOf(m) && m.s === 'soar' && m.want === 'Court' && Math.hypot(m.x - f.x, m.y - f.y) < KIN[f.k].far) { const s = appeal(f, m); if (s > bs) { bs = s; best = m; } }
   return best;
 }
 // ---- el nido ----
 const F = (a, b) => a.sex === 'F' ? a : b;
-export const mends = (o, pal, env) => F(o, pal).bredYear !== env.year && (F(o, pal).twigs ?? 0) < STICKS && (o.vf ?? 0) > 0.45 && !o.floater;
+export const mends = (o, pal, env) => F(o, pal).bredYear !== env.year && (F(o, pal).twigs ?? 0) < KIN[o.k].sticks && (o.vf ?? 0) > 0.45 && !o.floater;
 // ¿Pone? Cuántos huevos, o 0 si todavía no. yearAt: cuánto va del año (0 a 1).
 export function clutch(f, m, env, yearAt) {
   const vf = f.vf ?? 0.6, rate = f.rate ?? 0.5;
-  if (f.bredYear === env.year || (f.twigs ?? 0) < STICKS || yearAt < own(f, 3) * 0.25 || yearAt > 0.7 || vf < 0.55 || (m.vf ?? 0.6) < 0.4 || rate < 0.25 || breedBlockC(f)) return 0;
+  if (f.bredYear === env.year || (f.twigs ?? 0) < KIN[f.k].sticks || yearAt < own(f, 3) * 0.25 || yearAt > 0.7 || vf < 0.55 || (m.vf ?? 0.6) < 0.4 || rate < 0.25 || breedBlockC(f)) return 0;
   return rate + vf > 1.15 ? 2 : 1;
 }
 // ---- los hijos ----
-export const fledges = (c, tick) => { const d = ageOf(c, tick), m = mindOfC(c); return d > 1.1 && (d - 1.1) * 0.9 + m.bold * 0.35 + (c.vf ?? 0.6) * 0.3 - m.nervous * 0.25 > 0.6; };   // se tira cuando se anima
-export const goesAway = (c, tick) => { const d = ageOf(c, tick), m = mindOfC(c); return d > 2.2 && (d > 7 || (c.rate ?? 0.5) * 0.6 + m.bold * 0.3 + m.curious * 0.2 - m.social * 0.1 + (d - 2.2) * 0.35 > 0.95); };   // ya caza sola: se va a buscar lo suyo
+export const fledges = (c, tick) => { const d = ageOf(c, tick), m = mindOfC(c); return d > KIN[c.k].fly && (d - KIN[c.k].fly) * 0.9 + m.bold * 0.35 + (c.vf ?? 0.6) * 0.3 - m.nervous * 0.25 > 0.6; };   // se tira cuando se anima
+export const goesAway = (c, tick) => { const d = ageOf(c, tick), m = mindOfC(c); return d > KIN[c.k].go && (d > 7 || (c.rate ?? 0.5) * 0.6 + m.bold * 0.3 + m.curious * 0.2 - m.social * 0.1 + (d - KIN[c.k].go) * 0.35 > 0.95); };   // ya caza sola: se va a buscar lo suyo
 
 export function eagleThought(c) {
   if (c.young && c.nest || c.prey || c.s === 'eat') return '';

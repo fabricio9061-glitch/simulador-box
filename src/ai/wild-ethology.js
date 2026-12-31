@@ -14,7 +14,7 @@
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
 import { swallowThought, swallowLife } from './swallow-mind.js';
-import { eagleThought, eagleLife } from './eagle-mind.js';
+import { eagleThought, eagleLife } from './raptor-mind.js';
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';

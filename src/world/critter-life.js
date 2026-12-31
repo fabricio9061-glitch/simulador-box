@@ -321,7 +321,7 @@ const YOUNG_LEAVE = {
   vulture: 'El buitre joven ya vuela solo con la colonia',
 };
 function raptorDay(grid, rng, list, tick, env, cs, kind) {
-  if (kind === 'eagle') return null;                                      // con quién, cuándo pone y cuándo se va el joven, lo decide cada una (eagles.js)
+  if (kind === 'eagle') return null;                                      // con quién, cuándo pone y cuándo se va el joven, lo decide cada una (raptors.js)
   const R = RAPTOR[kind], { phase, sd } = env, birds = list.filter(c => c.k === kind && !c.gone);
   if (!birds.length) return null;
   let news = null;

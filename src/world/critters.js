@@ -50,8 +50,8 @@ import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
 import { hushCritters } from './lifeless.js?v=791';
-import { eagleLifeStep, fetchStick, stickHome, sitDown } from './eagles.js';
-import { eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/eagle-mind.js';
+import { raptorLifeStep, fetchStick, stickHome, sitDown } from './raptors.js';
+import { eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/raptor-mind.js';
 import { learnSpot, bestSpot } from '../ai/spots.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
@@ -2471,7 +2471,7 @@ function nestAway(grid, rng, o, tick) {
 // espera: después de errar vuelve a buscar enseguida, más la que es valiente. Llena, se toma su tiempo.
 const eagleWait = (o, rng, least, more) => { const h = Math.max(0, Math.min(1, ((o.kidsHungry ? 0.95 : 0.8) - (o.vf ?? 1)) / 0.4)); return Math.round((least + rng() * more) * (1 - h * (0.7 + 0.2 * mindOfC(o).bold))); };
 function eagleStep(grid, rng, o, tick, env) {
-  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = eagleLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (eagles.js)
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x = (o.x + perchOf(grid, o.home, true)[0]) / 2; o.s = 'nest'; } else o.gone = true; return; }   // el aguilucho no sale del nido
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron el árbol del nido
     let h = eagleHome(grid, rng, new Set());
