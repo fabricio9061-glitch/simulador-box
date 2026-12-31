@@ -1,11 +1,11 @@
 // El puente (world/bridge.js): tablas atravesadas sobre pilotes, con postes y una soga de cada lado. Se dibuja entero una sola vez por largo y
 // dirección, y mientras lo hacen se recorta por el último tramo clavado; lo que falta se ve transparente. Los pies de la gente caen un poco más
 // abajo que su lugar (FEET), así que el piso va corrido hacia el sur.
-import { Art, M, dye, framed, made, nz } from './build-kit.js?v=838';
-import { pile, plank, under, WET } from './yard.js?v=838';
-import { half } from './plants.js?v=838';
-import { TILE } from './terrain-render.js?v=838';
-import { doneOf } from '../world/bridge.js?v=838';
+import { Art, M, dye, framed, made, nz } from './build-kit.js?v=839';
+import { pile, plank, under, WET } from './yard.js?v=839';
+import { half } from './plants.js?v=839';
+import { TILE } from './terrain-render.js?v=839';
+import { doneOf } from '../world/bridge.js?v=839';
 
 const OV = 6;                                                                // cuánto pisa cada orilla, en píxeles del dibujo
 const nail = (a, x, y) => a.put(x, y, M.iron, 1);
