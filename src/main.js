@@ -79,7 +79,7 @@ import { landOf, floatsIn } from './ui/card-scene.js?v=760';
 import { readPixels } from './render/read-pixels.js?v=760';
 import { boxOf } from './ui/menu-scenes.js?v=760';
 import { lifeIcon } from './ui/icons-life.js?v=760';
-import { illOf } from './render/portrait.js?v=760';
+import { illOf, inItsNest, kidPic, nestScene } from './render/portrait.js?v=760';
 import { dreamSystem, dreamText } from './world/dreams.js';
 import { merchantSystem } from './world/merchant.js';
 import { goalSystem } from './world/goals.js';
@@ -1610,7 +1610,7 @@ function stageNow() {
   const i = Math.floor(p.y) * grid.w + Math.floor(p.x), lk = lakeAt(grid, i), wet = lk && (lk.sea || grid.lakeWet[i]), bio = BIOMES[grid.map?.bio[i] ?? map.bio[i]]?.id;
   let look = boat || t?.k === 'puente' || t?.k === 'berg' ? 'bay' : landOf(wet && !lk.sea ? 'lake' : bio, id, selected != null && world.has(selected, 'Structure') || world.has(selected, 'Person') || world.has(selected, 'Livestock'));
   if (look === 'sea' && lk && !lk.sea) look = 'lake'; else if (look === 'lake' && lk?.sea) look = 'sea';
-  return { who, look, float: floatsIn(look, id) || (o?.k === 'tadpole' && !changing(o)) };
+  return { who, look, float: floatsIn(look, id) || (o?.k === 'tadpole' && !changing(o)) || !!o?.k && inItsNest(o) };
 }
 const townNote = e => { const v = villageById(village, world.get(e, 'Home')?.village ?? 0), rank = world.get(e, 'Leader').rank; return rank === 'king' ? ` del ${realmName(v)}` : rank === 'gov' ? ` de ${factionOf(v).name}` : ''; };
 // Qué piensa del rey quien vive en un pueblo descontento.
@@ -3434,13 +3434,14 @@ function thingCard(t) {
   if (t.k === 'critter' && o.k === 'fish' && o.src && !o.src.gone) return thingCard({ ...t, o: o.src });   // el que saltó: es uno de los peces de verdad (su ficha)
   if (t.k === 'critter' && o.k === 'fish' && grid.lakes?.[o.L]) return fishCard({ L: grid.lakes[o.L], tx: Math.floor(o.x), ty: Math.floor(o.y), k: 0, n: 1, jump: true });   // el que salta es uno de los peces del lago (o del mar)
   if (t.k === 'critter' && !o.gone && grid.critters?.includes(o)) {
-    const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? `tadpole${tadStage(o)}` : o.k === 'stranded' ? o.what : o.k, o.k === 'stranded' ? null : illOf(o));
+    const img = pic(o.k === 'coral' && o.s !== 'drift' ? `coral${o.f}${o.tint ?? 0}` : o.k === 'pfish' ? FISH_ID[o.sp ?? 0] : o.k === 'tadpole' ? `tadpole${tadStage(o)}` : o.k === 'stranded' ? o.what : kidPic(o), o.k === 'stranded' ? null : illOf(o));
     const kid = o.k === 'beetle' ? 'larva' : o.k === 'swallow' || o.k === 'owl' || o.k === 'eagle' || o.k === 'vulture' || o.k === 'heron' || o.k === 'parrot' || o.k === 'toucan' || o.k === 'penguin' ? 'pichón' : o.k === 'polar' ? 'osito' : o.k === 'duck' ? 'patito' : o.k === 'frog' ? 'ranita' : o.k === 'turtle' || o.k === 'tortoise' ? 'tortuguita' : o.k === 'crab' ? 'cangrejito' : o.k === 'octopus' ? 'pulpito' : o.k === 'axolotl' ? 'ajolotito' : o.k === 'urchin' ? 'ericito' : o.k === 'clam' ? 'almejita' : o.k === 'coral' ? (o.s === 'drift' ? 'cría' : 'colonia joven') : o.k === 'scorpion' ? 'escorpioncito' : o.k === 'monkey' ? 'monito' : o.k === 'jaguar' ? 'cachorro' : o.k === 'pfish' ? 'alevín' : o.k === 'tadpole' ? 'renacuajo' : o.k === 'whale' ? 'ballenita' : o.k === 'krill' ? 'larva' : 'cría';
-    if (o.mi) return board(card(critterInfo(grid, o), img), o, kid);
-    return withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
+    const c = o.mi ? board(card(critterInfo(grid, o), img), o, kid) : withSex(withTiles(card(critterInfo(grid, o), img), vitalTiles(o)), o.sex, kid);
+    if (c && inItsNest(o)) c.whole = nestScene(o);                       // el pichón se ve en su nido
+    return c;
   }
   if (t.k === 'bug' && !o.gone && grid.bugs?.includes(o)) {
-    const img = pic(o.s === 'pupa' && (o.k === 'wriggler' || o.k === 'maggot') ? o.k + 'Pupa' : o.k);
+    const img = pic(o.s === 'pupa' && (o.k === 'wriggler' || o.k === 'maggot') ? o.k + 'Pupa' : kidPic(o));
     if (o.mi) { const c = board(card(bugInfo(grid, o), img), { ...plain(o), sex: o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null) }, null); return c; }
     return withSex(withTiles(card(bugInfo(grid, o), img), vitalTiles(o)), o.sex ?? ((o.k === 'bee' || o.k === 'ant') && o.s !== 'wing' ? 'F' : null));
   }

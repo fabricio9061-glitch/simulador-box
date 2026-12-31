@@ -643,6 +643,17 @@ const CW = {
   Explore: 'Tengo curiosidad: salgo a ver qué hay', Social: 'Quiero estar con los míos', Brood: 'Cuido mis huevos', Play: '¡A jugar!',
   Groom: 'Me arreglo un poco', Call: 'Canto para que me oigan las hembras',
 };
+// El pichón en el nido no caza ni se va a esconder: pide comida, mira, duerme y se aplasta si algo lo asusta.
+const NESTLING = new Set(['owl', 'eagle', 'vulture', 'heron', 'parrot', 'toucan']);
+function nestlingThought(c, tick, top) {
+  const vf = c.vf ?? 1, hole = c.k === 'parrot' || c.k === 'toucan', m = (c.mem?.danger ?? []).find(q => tick - q.at < 120);
+  if (m) return `¡Algo me asustó${m.k ? `: ${aName(m.k)}` : ''}! Me aplasto en el fondo del nido y no me muevo.`;
+  if (vf < 0.5) return '¡Tengo mucha hambre! Chillo fuerte para que me traigan algo.';
+  if (vf < 0.9) return 'Tengo hambre: estiro el cuello y abro el pico. ¿Quién me trae algo?';
+  if (top === 'Sleep' || top === 'Rest') return 'Tengo la panza llena: me duermo un rato en el nido.';
+  if (top === 'Hide') return 'Acá me asustaron una vez: me quedo quietito en el fondo del nido.';
+  return hole ? 'Me asomo por el hueco a mirar. Todavía no sé volar.' : 'Miro todo desde el nido. Todavía no sé volar.';
+}
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.aloft || c.ufo) { const s = critterShipThought(c, tick); if (s) return s; }   // la nave nodriza
@@ -659,6 +670,7 @@ export function thoughtC(c, tick, top) {
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
   if (tt) return tt;
   const hz = cozyThought(c); if (hz) return hz;                         // el calor o el frío que tiene (ai/comfort.js)
+  if (c.young && (NESTLING.has(c.k) && c.nest || c.k === 'swallow' && c.inNest)) return nestlingThought(c, tick, top);   // el pichón: todavía no sale del nido
   const et = critterEthThought(c, tick);                                // lo propio de su especie (ai/critter-ethology.js)
   if (et) return et;
   const ft = fightThought(c, tick, fem, 0, top === 'Rest' || top === 'Explore' || top === 'Wander');   // una pelea de hace un rato (ai/fight.js)
