@@ -9,12 +9,12 @@
 //   · Los demás adultos lo piensa cada uno (repelScore): cuánto quiere al que están lastimando y lo valiente que es, contra lo fuerte que ve al otro
 //     y cuántos lo acompañan. Uno solo y sin nada casi nunca va; tres vecinos con hacha detrás de un guardia, sí. El resto se encierra.
 //   · El primero que los ve pega el grito (alarm), y lo oyen los que están cerca.
-import { dread, hates, heart } from './renown.js?v=765';
-import { HOUR } from '../core/calendar.js?v=765';
+import { dread, hates, heart } from './renown.js?v=766';
+import { HOUR } from '../core/calendar.js?v=766';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText, burst } from '../core/fx.js';
-import { blowNow, engage, jolt } from './melee.js?v=765';
+import { blowNow, engage, jolt } from './melee.js?v=766';
 import { mindOf } from '../ai/mind.js';
 import { fearFor } from '../ai/temper.js';
 import { armedOf } from './armed.js';
@@ -22,7 +22,7 @@ import { attackOf, giveUp, yielded, hostilesNear } from './military.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
 import { opinion } from './social.js';
-import { spotted } from './watch.js?v=765';
+import { spotted } from './watch.js?v=766';
 
 const FRESH = 150, CORE = 18;                 // cuánto dura un golpe en la memoria, y hasta dónde llega el pueblo sin mirar la frontera
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
