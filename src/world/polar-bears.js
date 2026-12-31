@@ -20,6 +20,7 @@ import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { ate, mealFrac, taste } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
+import { leapAt, leapOdds, leapOver } from '../ai/craft-small.js';
 import { fightBack } from '../ai/fight.js';
 import { blockedFrom } from '../ai/spoils.js';
 import { bond } from '../ai/relations.js';
@@ -124,11 +125,11 @@ function think(w, grid, rng, o, tick, env, idle) {
 }
 function hunting(w, grid, rng, o, tick, env) {
   const p = o.prey, c = p?.c;
-  if (!c || c.gone || --o.t <= 0) { if (c && !c.gone && o.s === 'pounce') learnHunt(o, p.kind, false); quit(o); return; }
+  if (!c || c.gone || --o.t <= 0) { if (c && !c.gone && o.s === 'pounce') { learnHunt(o, p.kind, false); leapOver(grid, o, p.kind, false, 'ran', tick, rng); } quit(o); return; }
   const d = o.near = gap(c, o);
   if (o.s === 'stalk') {
-    if (d > 26 || (c.k === 'seal' && !sealAshore(c) && d > 3) || (c.k === 'penguin' && seaAt(grid, c.x, c.y))) { quit(o); return; }   // se tiró al agua
-    if (d < 2.6) { o.s = 'pounce'; o.t = 45; return; }
+    if (d > 26 || (c.k === 'seal' && !sealAshore(c) && d > 3) || (c.k === 'penguin' && seaAt(grid, c.x, c.y))) { if (d < 9) leapOver(grid, o, p.kind, false, 'seen', tick, rng); quit(o); return; }   // se tiró al agua
+    if (d < leapAt(o, p.kind, 2.6)) { o.s = 'pounce'; o.t = 45; return; }
     if (goTo(grid, o, c.x, c.y, d > 7 ? WALK : SNEAK, SWIM) === 'lost') quit(o);
     return;
   }
@@ -136,16 +137,16 @@ function hunting(w, grid, rng, o, tick, env) {
   if (gap(c, o) > 0.45) return;
   o.prey = null;
   const fb = p.kind === 'seal' ? fightBack(w, rng, tick, o, c, { surprise: true }) : null; if (o.gone) return;
-  if (!fb?.quit && rng() < edge(w, o, c) * ODDS[p.kind] * (0.6 + huntSkill(o, p.kind, 0.5) * 0.8)) {
+  if (!fb?.quit && rng() < edge(w, o, c) * leapOdds(p.kind, o, 2.6) * ODDS[p.kind] * (0.6 + huntSkill(o, p.kind, 0.5) * 0.8)) {
     const id = c.k, mf = mealFrac('polar', id, c.sz ?? 1);
     if (seaAt(grid, c.x, c.y)) { burst(c.x, c.y, 'splash'); if (!seaAt(grid, o.x, o.y)) { c.x = o.x + 0.3 * (o.face ?? 1); c.y = o.y; } }   // la saca del agua de un tirón
-    die(c, 'oso polar'); burst(o.x, o.y, 'dust'); ate(o, id, true, mf); learnHunt(o, p.kind, true); (grid.polarKills ??= {})[p.kind] = (grid.polarKills[p.kind] ?? 0) + 1;
+    die(c, 'oso polar'); burst(o.x, o.y, 'dust'); ate(o, id, true, mf); learnHunt(o, p.kind, true); leapOver(grid, o, p.kind, true, null, tick, rng); (grid.polarKills ??= {})[p.kind] = (grid.polarKills[p.kind] ?? 0) + 1;
     if (Math.abs(c.x - o.x) > 0.02) o.face = c.x > o.x ? 1 : -1;
     o.grip = tick + (id === 'penguin' ? 18 : 40);
     if (id === 'penguin') { fed(o, mf); o.meal = null; o.s = 'eat'; o.t = 220; } else { o.s = 'took'; o.t = 40; }
     return;
   }
-  learnHunt(o, p.kind, false); ate(o, c.k, false); attacked(c, o.x, o.y, tick, 'polar'); quit(o); o.miss = tick;
+  learnHunt(o, p.kind, false); leapOver(grid, o, p.kind, false, fb?.quit ? 'hurt' : 'ran', tick, rng); ate(o, c.k, false); attacked(c, o.x, o.y, tick, 'polar'); quit(o); o.miss = tick;
 }
 function quit(o) { o.prey = null; o.s = 'walk'; o.t = 60; o.tx = o.x; o.ty = o.y; }
 // El cachorro: la sigue con su propio ritmo, juega cuando ella descansa, se queda quieto cuando caza y come de lo que ella cazó.

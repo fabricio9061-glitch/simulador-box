@@ -10,6 +10,7 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
+import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
 import { SNAKES } from '../data/snake-kinds.js?v=768';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -245,6 +246,7 @@ export function bestMemory(b, kind, x, y, maxD = 40, t = now) {
 }
 // La cría nace sabiendo lo que sabe la madre (un poco más borroso).
 export function teachYoung(mb, cb, tick) {
+  teachWays(cb, mb);                                                    // las mañas de la madre para cazar y escapar (ai/craft.js)
   if (!mb?.mem) return;
   cb.mem = {};
   for (const kind of ['water', 'food', 'danger'])

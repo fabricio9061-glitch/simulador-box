@@ -19,6 +19,7 @@ import { lyingLow, faceOf } from './ethology.js';
 import { menacing, dreads } from './temper.js';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { crossable, tempted } from '../data/cerdoli.js';
+import { tucked } from './craft-moves.js';
 import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
@@ -235,6 +236,7 @@ export function hideWhy(w, o, tick) {
     const c = coverAt(G, SPECIES[id], x, y) ? 0.93 : tall && shelterAt(G, x, y) >= 0.6 ? 0.75 : tall ? 0.55 : 0.2;   // bastante; en lo pelado, poco
     return hash(o, Math.floor(tick / 900), 91) < c ? 'clueca' : null;   // no se mueve en horas: o la descubren o no (cambia con la luz y el lado de donde la miran)
   }
+  if (tucked(br) && (coverAt(G, SPECIES[id], x, y) || shelterAt(G, x, y) >= 0.6)) return hash(o, Math.floor(tick / 300), 77) < 0.8 ? 'susto' : null;   // aprendió a meterse entre las matas (ai/craft-moves.js)
   if (!coverAt(G, SPECIES[id], x, y) && !(LOW.has(id) && G.inside(x, y) && G.grass[y * G.w + x] >= 0.4)) return null;   // en campo abierto no hay dónde
   const fear = wary(w, o, tick), solo = (SPECIES[id]?.herd || id === 'mouse' || id === 'rabbit') && alone(w, o, id, p, tick), f = fear + (solo ? 0.6 : 0);   // (los que viven en grupo)
   if (f < 0.3 || hash(o, Math.floor(tick / 300), 77) >= Math.min(0.65, (f - 0.25) * 0.7)) return null;

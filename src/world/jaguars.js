@@ -39,6 +39,7 @@ import { armedOf, strikeBack } from './armed.js';
 import { findPath } from '../ai/pathfinding.js';
 import { decide } from '../ai/critter-brain.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
+import { leapAt, leapOdds, leapOver, noticed } from '../ai/craft-small.js';
 import { RISKY_HUNGER, fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
@@ -363,7 +364,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
           if ((p.kind === 'sleeping' && p.c.s !== 'sleep') || !startClimb(grid, o, treeUnder(grid, p.c.x, p.c.y), clamp(p.c.z, 0.7, 1.6))) { o.prey = null; o.s = 'walk'; o.t = 0; }
           return;
         }
-        if (d < 2.2 && p.kind !== 'carrion') { o.s = 'pounce'; o.t = 60; return; }
+        if (p.kind !== 'carrion' && noticed(o, p.kind, d, 2.2, p.c ?? w.get(p.e, 'Brain'), 'jaguar', tick, rng)) {   // de tan cerca que se arrimó, lo vio
+          learnHunt(o, p.kind, false); leapOver(grid, o, p.kind, false, null, tick, rng); if (p.c) attacked(p.c, o.x, o.y, tick, 'jaguar'); else hooks.struck?.(w, tick, p.e, o, 0);
+          o.prey = null; o.s = 'walk'; o.t = 60; o.tx = o.x; o.ty = o.y; return;
+        }
+        if (d < leapAt(o, p.kind, 2.2) && p.kind !== 'carrion') { o.s = 'pounce'; o.t = 60; return; }
         if (p.via) {                                                       // rodeando lo que le corta el paso
           if (!p.via.length || (tick % 20 === 0 && lineDry(grid, o.x, o.y, pos[0], pos[1]))) p.via = null;
           else { if (move3(o, p.via[0][0], p.via[0][1], 0, 0.03)) p.via.shift(); return; }
@@ -381,7 +386,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       if (!move3(o, pos[0], pos[1], pos[2], UP[p.kind] ? 0.06 : 0.1)) {
         if (--o.t > 0) return;
         o.prey = null; o.s = 'walk'; o.t = 60; o.tx = o.x; o.ty = o.y; if (o.z > 0.3) startDown(grid, o);   // no lo alcanzó
-        learnHunt(o, p.kind, false); return;
+        learnHunt(o, p.kind, false); leapOver(grid, o, p.kind, false, 'ran', tick, rng); return;
       }
       o.prey = null;
       if (p.kind === 'person') {                                         // una persona no es una presa más: grita, pelea, la ayudan
@@ -413,16 +418,16 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       }
       const fb = p.kind !== 'carrion' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa se da vuelta y pelea (ai/fight.js)
       if (o.gone) return;                                                // murió peleando
-      if (!fb?.quit && rng() < ODDS[p.kind] * edge(w, o, p.c ?? p.e) * (fb ? 0.7 : 1) * (p.kind === 'tortoise' ? crackOdds(p.c) : 1)) {
+      if (!fb?.quit && rng() < ODDS[p.kind] * leapOdds(p.kind, o, 2.2) * edge(w, o, p.c ?? p.e) * (fb ? 0.7 : 1) * (p.kind === 'tortoise' ? crackOdds(p.c) : 1)) {
         if (p.c) { die(p.c, 'jaguar'); burst(o.x, o.y, 'dust'); o.s = 'eat'; o.t = 300; }
         else { const h = w.get(p.e, 'Health'); h.hp = 0; h.cause = 'jaguar'; o.meal = p.e; o.s = 'eat'; o.t = 600; o.dragged = false; }
         (grid.jagKills ??= {})[p.kind] = (grid.jagKills[p.kind] ?? 0) + 1;
         const prey = asSpecies(p.kind), mf = mealFrac('jaguar', prey, p.c?.sz ?? 1);
         if (!UP[p.kind]) { o.z = 0; o.grip = tick + 40; } if (p.c) fed(o, mf); o.ate = p.kind; ate(o, prey, true, mf);   // lo chico se lo come entero; lo grande, de a bocados (y lo que sobra lo guarda)
         say(grid, 'jaguar', tick, 900, o.x, o.y - 1.2, `¡El jaguar cazó ${NAME[p.kind]}!`, '#ffd890');
-        learnHunt(o, p.kind, true);
+        learnHunt(o, p.kind, true); leapOver(grid, o, p.kind, true, null, tick, rng);
       } else {                                                           // se le escapó
-        learnHunt(o, p.kind, false); ate(o, asSpecies(p.kind), false);
+        learnHunt(o, p.kind, false); leapOver(grid, o, p.kind, false, fb?.quit ? 'hurt' : 'ran', tick, rng); ate(o, asSpecies(p.kind), false);
         if (p.c) attacked(p.c, o.x, o.y, tick, 'jaguar');
         if (p.kind === 'tortoise') { hide(p.c, o.x, o.y, 'jaguar', tick, 0.8); p.c.foiled = (p.c.foiled ?? 0) + 1; }
         else { const b = w?.get(p.e, 'Brain'); if (b) remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'jaguar'); }
