@@ -6,7 +6,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=837';
+import { roomToBuild } from './build-room.js?v=838';
 const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
@@ -130,7 +130,7 @@ export function wellSystem(w, grid, villages, tick) {
   }
 }
 // Edificios grandes (casas, almacén, talleres): su dibujo ocupa unas 4 casillas de ancho y 4 de alto.
-const SMALL = new Set(['pile', 'memorial', 'stash', 'well', 'dock']);
+const SMALL = new Set(['pile', 'shrine', 'memorial', 'stash', 'well', 'dock']);
 function bigStructures(w) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); out.push([p.x - 0.5, p.y - 0.5, !SMALL.has(st.kind) || st.hall]); }

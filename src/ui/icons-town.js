@@ -1,21 +1,23 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=837';
-import { tombFrame } from '../render/tombs.js?v=837';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=837';
-import { packIcon, riseIcon } from '../render/race-start.js?v=837';
-import { townPic } from '../render/race-town.js?v=837';
-import { alienIcon } from '../render/alien-camp.js?v=837';
-import { elfIcon } from '../render/elf-grove.js?v=837';
-import { neanderIcon } from '../render/neander-camp.js?v=837';
-import { orcIcon } from '../render/orc-camp.js?v=837';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=837';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=837';
-import { bridgeFrame } from '../render/bridge.js?v=837';
-import { wallArt } from '../render/walls.js?v=837';
-import { framed } from '../render/build-kit.js?v=837';
-import { half } from '../render/plants.js?v=837';
-import { fitIcon } from './icons-hd.js?v=837';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=838';
+import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=838';
+import { godById } from '../world/faith.js?v=838';
+import { tombFrame } from '../render/tombs.js?v=838';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=838';
+import { packIcon, riseIcon } from '../render/race-start.js?v=838';
+import { townPic } from '../render/race-town.js?v=838';
+import { alienIcon } from '../render/alien-camp.js?v=838';
+import { elfIcon } from '../render/elf-grove.js?v=838';
+import { neanderIcon } from '../render/neander-camp.js?v=838';
+import { orcIcon } from '../render/orc-camp.js?v=838';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=838';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=838';
+import { bridgeFrame } from '../render/bridge.js?v=838';
+import { wallArt } from '../render/walls.js?v=838';
+import { framed } from '../render/build-kit.js?v=838';
+import { half } from '../render/plants.js?v=838';
+import { fitIcon } from './icons-hd.js?v=838';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -42,7 +44,7 @@ const small = c => half(framed(c));
 const bridgePic = race => { const p = bridgeFrame(true, 2, race), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); };
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
-  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
+  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), shrine: () => half(altarFrame({ lv: 2, parts: 0, god: 'harvest', race: 'human', gifts: ['bread'] })), temple: () => small(templeFrame({ lv: 3, god: 'harvest', race: 'human', gifts: [] })), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
   dwarfTower: () => townPic('dwarf', 'lookout'), dwarfGuard: () => townPic('dwarf', 'guard'), dwarfMarket: () => townPic('dwarf', 'market'), dwarfBridge: () => bridgePic('dwarf'),
   orcTower: () => townPic('orc', 'lookout'), orcGuard: () => townPic('orc', 'guard'), orcShop: () => townPic('orc', 'shop'), orcMarket: () => townPic('orc', 'market'), orcBridge: () => bridgePic('orc'),
   elfTower: () => townPic('elf', 'lookout'), elfGuard: () => townPic('elf', 'guard'), elfShop: () => townPic('elf', 'shop'), elfMarket: () => townPic('elf', 'market'), elfBridge: () => bridgePic('elf'),
@@ -71,5 +73,11 @@ export function townIcon(id, color) {
   if (!ART[id]) return null;
   const key = id + (color ?? '');
   if (!urls.has(key)) urls.set(key, fitIcon(ART[id](color)));
+  return urls.get(key);
+}
+// El altar tal como está: su etapa, su dios, su raza y lo que le dejaron.
+export function altarPic(st) {
+  const o = shrineView(st, st.god === 'you' ? 'you' : godById(st.god)?.dom ?? 'sky'), key = `altar|${o.lv}|${Math.round(o.parts * 9)}|${o.god}|${o.race}|${o.gifts.slice(0, 5)}|${o.broke}`;
+  if (!urls.has(key)) urls.set(key, fitIcon(o.lv > 2 ? small(templeFrame(o)) : half(altarFrame(o))));
   return urls.get(key);
 }

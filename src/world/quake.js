@@ -10,17 +10,17 @@ import { tear } from './torn.js';
 import { BUILD, placePlan } from './build.js';
 import { cutTree, isCactus } from './trees.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=837';
+import { stub } from './ruins.js?v=838';
 import { remember } from '../ai/mind.js';
 import { die, scared } from './critter-mind.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { mineFall } from './mine-fall.js';
-import { blastIce } from './ice-break.js?v=837';
-import { topple } from './bombs.js?v=837';
+import { blastIce } from './ice-break.js?v=838';
+import { topple } from './bombs.js?v=838';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
-const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']);
+const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'shrine', 'memorial', 'pile', 'dock', 'ruin']);
 const S = { the: 'El terremoto', r: QUAKE_R, hole: 0 }, ICE = { r: 2.6, hole: 0.8 };
 const MAX_CRACKS = 24, CRACK_DAYS = 9;
 

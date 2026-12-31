@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=837';
-import { hueShadeHex } from './pixel-light.js?v=837';
-import { half } from './plants.js?v=837';
-import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=837';
+import { limb as taper } from './flesh.js?v=838';
+import { hueShadeHex } from './pixel-light.js?v=838';
+import { half } from './plants.js?v=838';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=838';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=837';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=837';
-import { rideKey, stroke, gripAt } from './rowing.js?v=837';
-import { raceArms } from './race-arms.js?v=837';
-import { heldBody } from './in-arms.js?v=837';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=838';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=838';
+import { rideKey, stroke, gripAt } from './rowing.js?v=838';
+import { raceArms } from './race-arms.js?v=838';
+import { heldBody } from './in-arms.js?v=838';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -590,7 +590,7 @@ function sideView(P, B, st, o, q) {
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];
   };
-  const nod = act === 'head' ? 1 : act === 'grieve' ? 2 : 0;
+  const nod = act === 'head' || act === 'pray' ? 1 : act === 'grieve' ? 2 : 0;
   const hx = shX - 4 + (nod ? 1 : 0) + (B.kid ? 1 : 0) + (q.tired > 0.66 ? 1 : 0) + Math.min(1, B.stoop) + Math.round(Ph.lag[0]) - (o.reel && !zp?.hurt && !q.fl ? 2 : 0) + (zp?.hx ?? 0) + (q.fl?.hx ?? 0), hy = B.headY + (zp?.hy ?? 0) + (q.fl?.hy ?? 0) + nod + bob + crouch + (q.tired > 0.66 ? 1 : 0) + (B.stoop ? 1 : 0) + Math.round(Ph.lag[1]);
   if (o.load === 'pack') pack(shX - 4, shY);                                // el fardo del comerciante, a la espalda
   const up = o.shield && (o.block || SHIELDED.has(act));                    // peleando, el escudo va adelante; si no, colgado a la espalda
@@ -624,7 +624,7 @@ function sideView(P, B, st, o, q) {
   else if (o.tied) { armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm); R(shX + 1, shY + B.arm - 2, 3, 2, ROPE[1]); R(shX + 1, shY + B.arm - 2, 3, 1, ROPE[0]); }   // las manos atadas adelante (world/captive.js)
   else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
-  else if (act === 'punch' || act === 'guard' || act === 'shake') fists(P, B, shX, shY, act, work);
+  else if (act === 'punch' || act === 'guard' || act === 'shake' || act === 'dance') fists(P, B, shX, shY, act, work);
   else if (act === 'pat') { armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)
   else if (act === 'beam') beamOut(P, B, shX, shY, work, o.look.lamp);
   else if (act === 'repose') armTo(P, B, shX, shY + 1, shX + 4, shY + B.arm);
@@ -687,11 +687,12 @@ function hairChain(P, st, H, crouch) {                                      // e
 function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1, 5, C.h); R(x - 1, y, 2, 1, C.H); R(x - 1, y + 2, 2, 1, C.g); }
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
-const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['repose', 'pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover']);
+const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['repose', 'pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick', 'pray']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
+const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'pray', 'dance', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover', 'pray']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
-  if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
+  if (act === 'pray') armTo(P, B, shX, shY + 1, shX + 6, shY + 2 + Math.round(Math.sin(work * 2 * PI) * 0.6), back ? -1 : 0);   // las manos juntas delante del pecho
+  else if (act === 'head') armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm - 1, back ? -1 : 0);
   else if (act === 'cover' && back) armTo(P, B, shX, shY + 1, shX - 1, shY + B.arm, -1);
   else armTo(P, B, shX, shY + 1, face[0] - (back ? 0 : 1), face[1] + (back ? 0 : 1), back ? -1 : 0);
 }
@@ -967,6 +968,7 @@ function knife(P, B, shX, shY, work) {
 
 // A las piñas: los dos puños en guardia, delante de la cara; el de adelante sale derecho y vuelve. 'shake': discute con el puño en alto.
 function fists(P, B, shX, shY, act, work) {
+  if (act === 'dance') { const k = Math.round(Math.sin(work * 2 * PI) * 3); armTo(P, B, shX, shY + 1, shX - 5, shY - 3 + k, -1); armTo(P, B, shX, shY + 1, shX + 6, shY - 3 - k); return; }   // los brazos en alto, uno sube y el otro baja
   if (act === 'shake') { const k = Math.round(Math.sin(work * 4 * PI)); armTo(P, B, shX, shY + 1, shX + 1, shY + B.arm, -1); armTo(P, B, shX, shY + 1, shX + 6, shY - 4 + k); return; }
   const u = act !== 'punch' ? 0 : work < 0.3 ? -(work / 0.3) * 3 : work < 0.45 ? -3 + (work - 0.3) / 0.15 * 7 : work < 0.6 ? 4 : 4 * (1 - (work - 0.6) / 0.4), up = u > 0 ? -u * 0.3 : 0;
   const by = act === 'guard' ? Math.round(Math.sin(work * 2 * PI) * 0.7) : 0;

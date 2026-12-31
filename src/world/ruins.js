@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=837';
+import { realmId, joinRealm } from './realm.js?v=838';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 import { anOf, female, isRace, layFlat, lookOf } from './race-remains.js';
@@ -21,7 +21,7 @@ const LASTS = { hut: 11, hall: 34, smithy: 20, press: 20, storage: 14, camp: 5, 
 const STUB = { [BUILD.WALL]: 24, [BUILD.PALISADE]: 9, [BUILD.FENCE]: 5, [BUILD.GATE]: 6 };
 const START = { old: 0, fire: 0.5, blast: 0.62, wind: 0.6, beast: 0.6 };             // cuánto falta de la construcción apenas pasó
 const lasts = st => (LASTS[st.was] ?? 13) * (st.was === 'hut' ? [1, 1, 1.25, 1.9][st.level ?? 1] : 1);
-const FLAT = new Set(['dock', 'plaza']), THINGS = new Set(['memorial', 'pile', 'stash']);                   // las tumbas quedan como están; lo apilado se pierde
+const FLAT = new Set(['dock', 'plaza']), THINGS = new Set(['shrine', 'memorial', 'pile', 'stash']);                   // las tumbas quedan como están; lo apilado se pierde
 
 const flat = st => FLAT.has(st.was) || (!!st.look && layFlat(st.look));
 const tileOf = (w, grid, e) => { const p = w.get(e, 'Position'); return Math.floor(p.y) * grid.w + Math.floor(p.x); };
@@ -60,7 +60,7 @@ function die(w, grid, root, v, tick) {
   let homes = 0;
   for (const e of [...w.query('Structure', 'Position')]) {
     const st = w.get(e, 'Structure'); if (e !== v.storage && (st.village ?? 0) !== id) continue;
-    if (st.kind === 'memorial' || st.kind === 'ruin') continue;
+    if (st.kind === 'memorial' || st.kind === 'shrine' || st.kind === 'ruin') continue;
     if (THINGS.has(st.kind) && !isRace(st)) { const p = w.get(e, 'Position'); if (st.kind !== 'pile' || Math.hypot(p.x - v.center[0], p.y - v.center[1]) < 40) { grid.blocked[tileOf(w, grid, e)] = 0; w.destroy(e); } continue; }
     if (st.kind === 'hut') homes++;
     leaveRuin(w, grid, e, 'old', tick, name); w.destroy(e);
