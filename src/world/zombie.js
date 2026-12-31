@@ -68,7 +68,7 @@ export function zombify(w, grid, o, tick) {
 }
 
 // ---- convertirse ----
-const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family', 'Critter', 'Vital']);
+const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family', 'Critter', 'Vital', 'Toll']);
 const busy = (w, e, b) => b.canoe != null || b.over || b.nb || b.job?.aboard || w.get(e, 'Mover')?.aloft || w.get(e, 'Mover')?.washed;
 export function turn(w, grid, x, tick) {
   const b = holder(w, x), k = keyOf(x);

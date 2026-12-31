@@ -37,6 +37,7 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
+import { COR, PUL, wearOf } from '../world/lifespan.js?v=756';
 import { toxThought } from '../world/mutagen-sick.js?v=756';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
@@ -107,6 +108,7 @@ export function senescence(w, e) {
 export function speedMul(w, e, run) {
   const v = w.get(e, 'Vital');
   let k = 1 - 0.3 * senescence(w, e);
+  if (run) k *= 1 - 0.25 * wearOf(w, e, COR);
   if (v?.injury) k *= 1 - (run ? 0.55 : 0.42) * v.injury.sev;
   if (v?.ill) k *= 1 - 0.35 * Math.max(0, v.ill.sev - 0.2);
   return k;
@@ -141,7 +143,7 @@ export function hungerMul(w, e) {
   return v?.ill ? 1 + (ILLS[v.ill.k].hunger - 1) * v.ill.sev * 1.5 : 1;
 }
 // Los viejos se cansan antes (systems/needs.js) y se curan más despacio.
-export const tireMul = (w, e) => 1 + 0.5 * senescence(w, e);
+export const tireMul = (w, e) => 1 + 0.5 * senescence(w, e) + 0.5 * wearOf(w, e, PUL);
 export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * illHeal(w.get(e, 'Vital')) * times(luckOf(w, e), 1.7, 0.6);
 // Estrés de ahora (0..1): los nerviosos de por sí más; para la vigilancia y la huida.
 export const stressOf = (w, e) => w.get(e, 'Vital')?.stress ?? 0;

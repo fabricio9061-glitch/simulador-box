@@ -8,7 +8,7 @@ import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 
 // Lo que baja la salud sin ser un golpe: de eso no lo levantan en brazos (para el enfermo y el hambriento hay otras ayudas).
-const INNER = new Set(['hambre', 'sed', 'frío', 'calor', 'vejez', 'agotamiento', 'peste', 'gripe', 'tos y fiebre', 'infección', 'mutágeno', 'radiación', 'ahogado']);
+const INNER = new Set(['hambre', 'sed', 'frío', 'calor', 'vejez', 'corazón', 'pulmones', 'branquias', 'panza', 'riñones', 'agotamiento', 'peste', 'gripe', 'tos y fiebre', 'infección', 'mutágeno', 'radiación', 'ahogado']);
 // Hasta dónde aguanta es cosa de cada uno: el valiente sigue en pie con una herida que al temeroso lo tumba, y se levanta antes de la cama.
 export const limitOf = (w, e) => 0.2 + 0.3 * (1 - mindOf(w, e).bold), restOf = (w, e) => 0.45 + 0.3 * (1 - mindOf(w, e).bold);
 

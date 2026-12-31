@@ -209,10 +209,11 @@ import { FOODWEB, FISH_ID } from './data/foodweb.js';
 import { foodWord, waterWord, restWord, sleepWord, windWord } from './ai/need-words.js';
 import { needsSystem } from './systems/needs.js';
 import { plagueRows } from './world/sick-ways.js';
-import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody } from './ai/vitality.js';
+import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senescence } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';
+import { LARVA, lifespanSystem, meanDays, organsOf, tollOf, tollRows } from './world/lifespan.js?v=756';
 import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { hoeText } from './world/hoe.js';
@@ -756,6 +757,31 @@ function fameSec(e, ga) {
   return sec('fama', T.length ? 'Su fama' : C ? 'Lo que va ganando' : 'De quién oyó hablar', T.length ? few(T.map(t => t.name)) : C ? (C.win > 1 ? `${C.win} peleas ganadas seguidas` : `Salvó a ${C.saves === 1 ? 'una persona' : `${C.saves} personas`}`) : H.at(-1)[1].replace(/ \(.*/, ''),
     T.map(t => row(t.icon, `${cap(t.did)}, el día ${t.day}${t.n > 1 ? ` (ya lo hizo ${t.n} veces)` : ''}`, `${t.name}:`)).join('') + how + count + (H.length ? (C ? head('De quién oyó hablar') : '') + H.map(([m, who, t]) => row(icon[m], who, t)).join('') : ''), T.length ? TITLES[T[0].k].icon : 'star');
 }
+// La vida que le queda (world/lifespan.js): el cuadrito del reloj de arena, igual para todos. k: su especie; age y max, en pasos.
+const spanText = (t, years) => { const n = Math.round(t / (years ? YEAR : TICKS_PER_DAY)); return n < 1 ? (years ? 'menos de un año' : 'menos de un día') : years ? `${n} ${n === 1 ? 'año' : 'años'}` : `${n} ${n === 1 ? 'día' : 'días'}`; };
+function lifeTile(k, e, age, max, ga, { x = null, years = false, young = false } = {}) {
+  const left = Math.max(0, max - age), v = left / Math.max(1, max), mean = meanDays(k, x);
+  if (LARVA.has(k)) return { k: 'life', icon: 'life', label: 'Vida', v, color: '#8fd45f', warn: v < 0.15, word: 'Cría', means: 'lo que falta para que cambie de cuerpo. Si no llega a tiempo, se muere.' };
+  const T = tollRows(tollOf(world, e)), bad = T.find(q => q[1] <= -0.5), good = T.find(q => q[1] >= 0.5), own = mean && Math.round(max / TICKS_PER_DAY) - Math.round(mean);
+  const than = !mean ? '' : ` Los de su especie viven unos ${spanText(mean * TICKS_PER_DAY, years)}${Math.abs(own) < Math.max(1, mean * 0.04) ? ', y va parejo' : own > 0 ? ': va para vivir más' : ': va para vivir menos'}.`;
+  return { k: 'life', icon: 'life', label: 'Vida', v, color: v < 0.15 ? '#e8a45a' : '#8fd45f', warn: v < 0.15, word: young ? 'Joven' : v > 0.5 ? 'Joven' : v > 0.2 ? ga('Maduro', 'Madura') : 'Al final',
+    means: `${left > 0 ? `le quedan más o menos ${spanText(left, years)}.` : `ya vivió más de lo que se esperaba.`}${than}${bad ? ` Lo que más se la acortó: ${bad[0]}.` : good ? ' Se la alarga vivir sano y tranquilo.' : ''}` };
+}
+// Lo mismo, con el detalle: cuánto vivió, el promedio de los suyos y qué se la alargó o se la acortó.
+function lifeRows(k, e, age, max, { x = null, years = false } = {}) {
+  const mean = meanDays(k, x), n = d => { const a = Math.abs(d); return `${d > 0 ? '+' : '−'}${a < 9.95 ? a.toFixed(1).replace('.', ',').replace(',0', '') : Math.round(a)} ${a.toFixed(1) === '1.0' ? 'día' : 'días'}`; };
+  const T = LARVA.has(k) ? [] : tollRows(tollOf(world, e));
+  return (years ? ageBar(age, max, ageText(age), `llegaría a ${spanText(max, true)}`) : ageBar(Math.floor(age / TICKS_PER_DAY), Math.floor(max / TICKS_PER_DAY), undefined, LARVA.has(k) ? `cambia de cuerpo antes de los ${Math.floor(max / TICKS_PER_DAY)}` : undefined))
+    + (mean && !LARVA.has(k) ? row('pals', spanText(mean * TICKS_PER_DAY, years), 'Los de su especie viven unos') : '')
+    + (T.length ? head('Lo que le cambió la vida') + T.map(([t, d]) => row(d > 0 ? 'heart' : 'skull', n(d), `${cap(t)}:`)).join('') : '');
+}
+// Cómo andan sus órganos: se gastan con lo que le pasa y con los años.
+function organSec(k, e) {
+  const V = world.get(e, 'Age') ? organsOf(k, e, tollOf(world, e), senescence(world, e)) : null; if (!V) return null;
+  const low = V.reduce((a, b) => (b.v < a.v ? b : a)), word = v => (v > 0.85 ? 'muy bien' : v > 0.6 ? 'bien' : v > 0.35 ? 'gastado' : 'muy mal'), soft = V.find(o => o.weak), many = /s$/.test(soft.name);
+  return sec('organos', 'Sus órganos', low.v > 0.6 ? 'Le andan bien' : `Lo que peor le anda: ${low.name.toLowerCase()}`, V.map(o => stat(o.name, o.v, o.v > 0.6 ? '#8fd45f' : o.v > 0.35 ? '#f2c94c' : '#e05d5d')).join('')
+    + `<p class="note">${many ? `Nació con ${soft.name === 'Branquias' ? 'las' : 'los'} ${soft.name.toLowerCase()} más ${soft.name === 'Branquias' ? 'flojas' : 'flojos'}` : `Nació con ${soft.name === 'Panza' ? 'la panza más floja' : 'el corazón más flojo'}`} que el resto. El miedo gasta el corazón; el hambre, la panza; la sed, los riñones; y las enfermedades, cada una el suyo. Uno que falla acorta la vida.</p>`);
+}
 function mettleSec(x, fem) {
   const m = mettleOf(world, x), H = typeof x === 'number' ? world.get(x, 'Brain') : x, won = Object.entries(H?.feat ?? {}).map(([k, n]) => `${aName(k)}${n > 1 ? ` (${n} veces)` : ''}`);
   return sec('fuerza', 'Qué tan fuerte es', mettleText(m, fem), `${gene('Fuerza', m[0])}${gene('Aguante', m[1])}${gene('Maña', m[2])}<p class="note">La raya del medio es lo normal en los suyos. La maña es saber dónde pegar: así, a veces, el más chico le gana al más grande.</p>${won.length ? head('Venció a uno más grande') + won.map(t => row('sword', cap(t))).join('') : ''}`, isStar(m) ? 'star' : 'sword');
@@ -906,6 +932,7 @@ function* worldStep() {
   wellSystem(world, grid, towns, tick);                         // cada aldea cava su pozo
   commonsSystem(world, grid, towns, tick, rng);                 // el fogón de la plaza, las colmenas del colmenar
   yield;
+  lifespanSystem(world, tick);                                  // lo que a cada uno le acorta o le alarga la vida (world/lifespan.js)
   agingSystem(world);
   petSystem(world, grid, towns, tick);                          // los perros y gatos adoptados: su casa, su familia y las sobras (ai/pets.js)
   yield;
@@ -1458,7 +1485,6 @@ const MEANS = {
   water: 'qué tan bien tomó agua. Cuando baja va a buscar agua; sin agua pierde salud.',
   pals: 'qué tan cerca se siente de los suyos. Si baja, sale a buscar a su grupo y se pone nervioso.',
   fat: 'la grasa que guardó para cuando falte comida o haga frío. Sube cuando come de más y la gasta cuando pasa hambre.',
-  life: 'lo que le queda de vida: los insectos viven pocos días.',
   clean: 'qué tan limpio anda. Se lava en el pozo o en un lago; sucio, se enferma más fácil.',
   fun: 'cuánto disfruta. Sube con charlas, juegos, fiestas y la taberna; baja de tanto trabajar.',
   warm: 'qué tan abrigado está. En la tierra nevada pasa frío: se calienta junto al fuego o en su casa, y un abrigo le ayuda.' };
@@ -1620,6 +1646,7 @@ function personPanel(el, e) {
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
       ['fun', 'Diversión', n.fun ?? 1, '#f29ac0', v => v >= 0.7 ? ga('Contento', 'Contenta') : v >= 0.45 ? 'Normal' : ga('Aburrido', 'Aburrida')],
       chilly ? ['warm', 'Calor', n.warm ?? 1, (n.warm ?? 1) < 0.35 ? '#7ab0ff' : '#f2a65a', v => v >= 0.7 ? ga('Abrigado', 'Abrigada') : v >= 0.45 ? 'Con frío' : ga('Helado', 'Helada')] : null,
+      lifeTile('human', e, a.ticks, a.max, ga, { young }),
       mood ? calmTile(stress, ga, because && because !== 'Tranquilo' ? because.replace(/^Le estresa: /, '') : '') : null]),
     secs: [
       felt ? sec('animo', 'Cómo se siente', `${felt.word}: ${felt.why}`, feltRow(felt), stateURL(felt.k)) : null,   // lo que le falta y los nervios los dicen los cuadritos
@@ -1637,11 +1664,12 @@ function personPanel(el, e) {
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
       sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
-      fameSec(e, ga), mettleSec(e, !male),
+      fameSec(e, ga), mettleSec(e, !male), organSec('human', e),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
       sensesSec({ sight, front: true, night: clock.isNight, ear: Math.round(hearRange(world, e)), nose: NOSE.human, mem, extra: smell ? head('Ahora huele') + rows('nose', smell) : '', map: mapList(brain, world.get(e, 'Position'), 'human') }),
       sec('casa', 'Su casa', `Vive en ${home}`, `${row('home', home, 'Vive en')}${inv && Object.values(inv.items).some(n => n > 0) ? head('Lleva encima') + thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'No lleva nada encima')}${gear ? rows('axe', gear) : ''}`),
+      sec('vida', 'Su vida', `${days(a.ticks)} de ${days(a.max)} días`, lifeRows('human', e, a.ticks, a.max)),
     ],
   });
 }
@@ -2217,7 +2245,7 @@ function showPanel() {
   const stateLine = (h.venom ?? 0) > 0.5 ? `${ga('Envenenado', 'Envenenada')} · ${ga('lo', 'la')} picó ${biterName(h.venomBy)}: el veneno le sigue doliendo un rato` : brain.asleep ? 'Se despierta cuando se le pasa el sueño o si oye peligro' : drowsy ? 'Con sueño · busca dónde dormir' : tired ? `${ga('Cansado', 'Cansada')} · se echa a recuperar fuerzas` : '';
   // Los cuadros: cada necesidad con un número, una palabra que dice si está bien o mal, y qué significa al tocarla.
   const tiles = livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga), LIFE.sleep(n.sleep ?? 1, ga, brain.asleep), LIFE.wind(n), sp.thirstDays ? LIFE.water(n.thirst ?? 1, ga) : null,
-    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null, calmTile(vitalOf(world, e)?.stress ?? 0, ga, whyTense(vitalOf(world, e), female))],
+    social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null, lifeTile(spId, e, a.ticks, a.max, ga, { young: !grown }), calmTile(vitalOf(world, e)?.stress ?? 0, ga, whyTense(vitalOf(world, e), female))],
   { ...MEANS, warm: HEAT_MEANS });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
   const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
@@ -2231,10 +2259,10 @@ function showPanel() {
     foodSec(brain, spId, own),
     own ? null : homeSec(spId, brain, world.get(e, 'Position'), e),
     sec('como', 'Cómo es', traits, poles(mind, ga) + driftRows(driftText(brain, female))),
-    mettleSec(e, female),
+    mettleSec(e, female), organSec(spId, e),
     sensesSec({ sight, front: hunter(sp), night: clock.isNight && !sp.nocturnal, ear: Math.round(hearRange(world, e, 7, mind)), nose: NOSE[spId], mem, extra: noseLine(brain, spId, world.get(e, 'Position')), map: mapList(brain, world.get(e, 'Position'), spId) }),
     sec('vida', 'Su vida', `${days(a.ticks)} de ${days(a.max)} días · ${kidsText(fam.children).toLowerCase()}`,
-      `${ageBar(days(a.ticks), days(a.max))}${row('egg', kidsText(fam.children))}${inv ? head('Lleva encima') + (Object.values(inv.items).some(n => n > 0) ? thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'Nada')) + row('info', `Puede llevar hasta ${inv.cap}`) : ''}
+      `${lifeRows(spId, e, a.ticks, a.max)}${row('egg', kidsText(fam.children))}${inv ? head('Lleva encima') + (Object.values(inv.items).some(n => n > 0) ? thingChips(Object.keys(inv.items).filter(k => inv.items[k] > 0), k => inv.items[k]) : row('sack', 'Nada')) + row('info', `Puede llevar hasta ${inv.cap}`) : ''}
       ${head('Lo que heredó de sus padres')}${gene('Velocidad', g.speed)}${gene('Resistencia', g.stamina)}${gene('Tamaño', g.size)}${gene('Fertilidad', g.fertility)}<p class="note">La raya del medio es lo normal en su especie.</p>${rows('gene', bloodText(spId, g, fam))}`),
   ].filter(Boolean);
   setPanel(el, {
@@ -3371,7 +3399,7 @@ function thingCard(t) {
     if (o.wk && c.act) c.act = c.act.replace(/durmiendo/i, ga('despierto, descansando', 'despierta, descansando'));   // está en su lugar de dormir, pero sin sueño
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
     c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga), FIXED.has(o.k) ? null : LIFE.sleep(o.vs ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
-      o.dies ? ['life', 'Vida', (o.dies - tick) / Math.max(1, o.dies - (o.vb ?? o.born ?? tick)), '#8fd45f', v => v > 0.5 ? 'Joven' : v > 0.2 ? 'Madura' : 'Al final'] : null,
+      o.age != null && o.agemax ? lifeTile(o.k, o.e, o.age, o.dies && o.born != null ? o.dies - o.born : o.agemax, ga, { x: o, years, young: !!o.young }) : null,
       hasBody(o) ? calmTile(vitalOf(world, o.e)?.stress ?? 0, ga, whyTense(vitalOf(world, o.e), fem)) : null],
     { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
     const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = voiceThought(world, { c: o }, tick) || risenThought(world, o, tick, fem) || luckThought(world, o, tick, fem) || (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
@@ -3385,10 +3413,10 @@ function thingCard(t) {
       o.k === 'tadpole' && tadFood(o) ? sec('come', 'Qué come', ...tadFood(o).map((t, i) => i ? rows('algae', t) : t), cardIcon('algae')) : foodSec(o, idOf(o)),
       homeSec(o.k, o, o),
       sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows(driftText(o, fem))),
-      FIXED.has(o.k) ? null : mettleSec(o, fem),
+      FIXED.has(o.k) ? null : mettleSec(o, fem), FIXED.has(o.k) || o.e == null ? null : organSec(o.k, o.e),
       sensesSec({ sight, front: S.hunter, night: clock.isNight && !S.noct, ear: Math.round(hearC(o)), nose: NOSE[o.k], mem, extra: noseLine(o, o.k, o), map: mapList(o, o, o.k) }),
-      o.age != null ? sec('vida', 'Su vida', `${years ? `${ageText(o.age)} de ${Math.round(o.agemax / YEAR)}` : `${days(o.age)} de ${days(o.agemax)} días`} · ${kidsText(o.fam?.[3]).toLowerCase()}`,
-        `${years ? ageBar(o.age, o.agemax, ageText(o.age), `los ${Math.round(o.agemax / YEAR)}`) : ageBar(days(o.age), days(o.agemax))}${row('egg', kidsText(o.fam?.[3]))}${o.k === 'krill' && o.n ? row('pals', `Vale por ${Math.round(o.n).toLocaleString('es')} krill`) : ''}
+      o.age != null ? sec('vida', 'Su vida', `${years ? `${ageText(o.age)} de ${spanText(o.agemax, true)}` : `${days(o.age)} de ${days(o.agemax)} días`} · ${kidsText(o.fam?.[3]).toLowerCase()}`,
+        `${lifeRows(o.k, o.e, o.age, o.agemax, { x: o, years })}${row('egg', kidsText(o.fam?.[3]))}${o.k === 'krill' && o.n ? row('pals', `Vale por ${Math.round(o.n).toLocaleString('es')} krill`) : ''}
         ${o.k === 'krill' ? rows('info', 'Un enjambre de krill son miles de bichitos iguales. Cada uno de estos representa a muchos, que nacen, comen y mueren juntos. Cuando una ballena o una sardina come, le saca unos cuantos.') : ''}`) : null,
       desc ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null,
     ];

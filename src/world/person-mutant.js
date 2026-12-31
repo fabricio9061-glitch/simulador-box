@@ -8,7 +8,7 @@ import { SPECIES } from '../data/species.js';
 import { RACES } from '../data/races.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
-const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family']);
+const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family', 'Toll']);
 // En un bote, en el aire o adentro de algo que se mueve no se puede: primero tiene que pisar tierra.
 export const afloatNow = (w, e) => { const b = w.get(e, 'Brain'), m = w.get(e, 'Mover'); return b.canoe != null || !!b.over || !!b.nb || !!b.job?.aboard || !!b.inBoat || !!m?.aloft || !!m?.washed; };
 export function leaveTown(w, e, tick) {
