@@ -13,6 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { crabReady, likesHim } from './shore-mind.js';
 import { swallowThought, swallowLife } from './swallow-mind.js';
 import { birdThought } from './parrot-mind.js';
 import { monkeyThought } from './monkey-mind.js';
@@ -21,23 +22,23 @@ import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-m
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=802';
+import { forceOf } from '../world/mettle.js?v=803';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=802';
-import { YEAR } from '../core/calendar.js?v=802';
+import { coralThought } from '../world/corals.js?v=803';
+import { YEAR } from '../core/calendar.js?v=803';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=802';
-import { octopusThought } from '../world/octopus.js?v=802';
-import { camazotzThought } from '../world/camazotz.js?v=802';
-import { krakenThought } from '../world/kraken.js?v=802';
+import { axolotlThought } from '../world/axolotls.js?v=803';
+import { octopusThought } from '../world/octopus.js?v=803';
+import { camazotzThought } from '../world/camazotz.js?v=803';
+import { krakenThought } from '../world/kraken.js?v=803';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=802';
+import { freezing } from '../world/cold-blood.js?v=803';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -71,10 +72,11 @@ export function waveStep(grid, rng, o, tick, env) {
       tally(grid, 'cangrejoDuelo'); burst((o.x + c.x) / 2, (o.y + c.y) / 2, 'dust');
       return false;
     }
-    if (c.sex !== 'F' || d > 18 || c.mateY === env.year || tick < (c.sawWave ?? 0) || (c.s !== 'walk' && c.s !== 'pick') || c.toMeal) continue;
+    if (c.sex !== 'F' || d > 18 || !crabReady(c, env.year, tick) || tick < (c.sawWave ?? 0) || (c.s !== 'walk' && c.s !== 'pick') || c.toMeal) continue;
     if (c.lured && c.lured === o.uid && d >= 1) { o.t = Math.max(o.t, 80); continue; }   // viene en camino: sigue saludando
-    if (d < 1) {                                                          // llegó: le gustó la cueva
-      c.mateY = env.year; c.lured = null; c.s = 'pick'; c.t = 120; o.courts = (o.courts ?? 0) + 1; o.t = Math.min(o.t, 60);
+    if (d < 1) {                                                          // llegó: mira la cueva y al que la hizo
+      if (!likesHim(c, o, might(o), (tick % YEAR) / YEAR)) { c.lured = null; c.s = 'walk'; c.sawWave = tick + 900; tally(grid, 'cangrejaSigue'); continue; }
+      c.preg = tick; c.mateY = env.year; c.lured = null; c.s = 'pick'; c.t = 120; o.courts = (o.courts ?? 0) + 1; o.t = Math.min(o.t, 60);
       tally(grid, 'cangrejoPareja'); floatText(c.x, c.y - 0.6, 'Eligió su cueva', '#f4d8b0');
     } else if (rng() < 0.25 + mindOfC(o).active * 0.4) {                  // al que saluda con más ganas lo miran más
       c.s = 'walk'; c.tx = o.x + (c.x > o.x ? 0.6 : -0.6); c.ty = o.y + 0.05; c.lured = o.uid ?? uidOf(o); tally(grid, 'cangrejoLlama');
@@ -253,6 +255,8 @@ export function wildThought(c, tick) {
     case 'chameleon': return chameleonThought(c);
     case 'lizard': return lizardThought(c);
     case 'crab':
+      if (c.toSee != null) return 'A ver qué cueva se hizo aquel.';
+      if (c.preg != null && c.s !== 'home') return 'Llevo los huevos en la panza. Una noche de estas bajo a soltarlos al agua.';
       if (c.s === 'mend') return 'El agua me aflojó las paredes: saco la arena caída antes de que se venga todo abajo.';
       if (c.seal) return 'Está entrando agua: tapé la boca y espero acá abajo a que baje.';
       if (c.s === 'hole' && (c.flood ?? 0) > 0.5) return 'Se me está llenando la cueva de agua.';
@@ -266,6 +270,8 @@ export function wildThought(c, tick) {
     case 'turtle':
       if (c.young) return '';
       if (c.flee) return freezing(c) ? 'No siento las aletas. Floto y espero que la corriente me saque de acá.' : 'Esta agua está helada: nado para donde se siente más tibia.';
+      if ((c.s === 'out' || c.s === 'crawl') && !c.sun) return c.nestAt2 ? 'Esta es mi playa: acá ya puse una vez.' : 'Esta arena está seca. Subo a poner, si no anda nadie.';
+      if ((c.layNo ?? 0) > tick && (c.fat ?? 0) >= 1) return 'Había alguien en la arena. Pruebo otra noche.';
       if (c.s === 'bask') return 'Qué lindo está el sol: me quedo en la arena hasta entrar en calor.';
       if (c.sun && (c.s === 'out' || c.s === 'crawl')) return 'Salgo un rato a la playa a calentarme al sol.';
       return (c.nap ?? 0) > tick ? 'Duermo quieta bajo el agua. Cuando me falte el aire, subo.' : '';

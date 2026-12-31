@@ -3,7 +3,7 @@
 //   L: largo sin la cola · teeth: tiene dientes · fluke: la cola va acostada y pega fuerte · flex y whip: cuánto dobla de adelante y de atrás · roll: agarra y gira · ram: qué tanto embiste
 // De verdad: el tiburón levanta el hocico, saca la mandíbula y sacude la cabeza de lado a lado; la orca embiste y da coletazos; la ballena franca no tiene
 // dientes y se defiende con la cola; el cocodrilo no mastica: prende y gira sobre sí mismo hasta arrancar; la foca muerde con el cuello, que dobla muchísimo.
-import { clamp, mix, ease, PRE } from './gestures.js?v=802';
+import { clamp, mix, ease, PRE } from './gestures.js?v=803';
 import { swimBlowOf } from '../world/swim-blows.js';
 import { feltOf } from '../world/felt.js';
 import { halfX } from '../world/frenzy.js';
