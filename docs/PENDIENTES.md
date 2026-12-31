@@ -4,6 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Prueba larga en varias islas con pueblos de todas las razas (31 dic; en marcha).** 24 días en las islas 5, 11, 777 y 2026 con la v810 (`herramientas/partida-larga.mjs`): el juego no se cortó. **Arreglado:** las moscas perdidas al abrir (v816). **Sigue:** casi no nacen chicos (en 24 días, 9 en 22 pueblos; rama `claude/partida-larga-2`), los elefantes de la isla 5 se mueren de hambre antes del día 9 y algunos pueblos de orcos y de personas pasan hambre desde el día 16.
 - **La mente de las razas (31 dic; pedida y en marcha, una parte por versión, en este orden):**
   1. **Que la raza influya, pero no decida todo: hecho** (`src/ai/own-way.js`). **Lo que no se probó:** el elfo o el alien de mal genio peleando por su cuenta en una partida larga (se vio en la escena de `herramientas/mente-razas.mjs`). **Lo decidimos nosotros:** cuánto empuja cada raza (`AWAY`, `HEAT`, `SPITE`), que cada orco traiga de cero al doble del coraje de los suyos, y que un agravio que ya nadie quiere cobrar se dé por terminado.
   2. **Recuerdos de su vida: hecho** (`src/world/life.js`). **Lo que no se probó:** ver a alguien echado de un pueblo por su cuenta y a sus hijos crecer (se armó a mano en `herramientas/mente-razas.mjs`, parte `memoria`). **Lo decidimos nosotros:** qué cosas se recuerdan (que echen, maten, peguen, salven o reciban), cuánto pesa cada una (`HEFT`), cuánto dura (`heavy`) y que los padres se lo cuenten a los chicos.

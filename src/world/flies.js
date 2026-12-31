@@ -91,7 +91,7 @@ export function flyStep(w, grid, rng, b, tick, env) {
     if ((tick + Math.floor(b.ph * 100)) % 20 === 0) eat(w, grid, b);
     return;
   }
-  if (--b.t <= 0) {                                                      // cambia de rumbo cada tanto; sobre la comida se posa a ratos
+  if (--b.t <= 0 || b.ox == null) {                                      // cambia de rumbo cada tanto; sobre la comida se posa a ratos (al abrir una partida o revivir no tiene rumbo: ox no se guarda)
     const on = b.home.t !== 'herd', land = on && rng() < 0.4, r = land ? 0.35 : on ? 1.1 : 1.4;
     b.ox = (rng() - 0.5) * r; b.oy = (rng() - 0.5) * r * 0.6 - (on ? 0 : 0.2); b.oz = land ? 0.05 : 0.2 + rng() * 0.8;
     b.t = land ? 30 + Math.floor(rng() * 50) : 3 + Math.floor(rng() * 12);
