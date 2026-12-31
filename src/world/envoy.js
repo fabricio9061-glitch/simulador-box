@@ -10,14 +10,14 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=764';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=765';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=764';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=764';
-import { makePeace, weary } from './race-war.js?v=764';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=765';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=765';
+import { makePeace, weary } from './race-war.js?v=765';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre

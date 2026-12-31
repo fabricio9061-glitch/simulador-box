@@ -15,11 +15,11 @@
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
-import { isAlien } from '../data/races.js?v=764';
-import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=764';
-import { shipMinds, taken } from './mothership-mind.js?v=764';
+import { isAlien } from '../data/races.js?v=765';
+import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=765';
+import { shipMinds, taken } from './mothership-mind.js?v=765';
 import { burst } from '../core/fx.js';
-import { BOLT, HULL, catchBombs, falling, free, harm, left, mend, repaired } from './ship-harm.js?v=764';
+import { BOLT, HULL, catchBombs, falling, free, harm, left, mend, repaired } from './ship-harm.js?v=765';
 
 export const HIGH = 6.5, LOW = 3.2;                                     // a qué altura vuelan la madre y los platillos (casillas)
 const GONE = 'nave nodriza', STAY = 1700, STUDY = 230;                                         // cuánto se queda y cuánto estudia a cada uno, en ticks
@@ -238,15 +238,14 @@ export function shipHit(w, grid, C, tick) {
   return freed;
 }
 
-// El pasto de abajo queda acostado en círculos, como en los trigales de las fotos. Vuelve a crecer solo.
+// El pasto de abajo queda acostado en círculos, como en los trigales de las fotos. Se vuelve a parar solo: grid.laid guarda el centro de cada marca y la dibuja render/grass.js.
+export const LAID = 2 * 3600;                                            // lo que tarda en pararse del todo (pasos)
 function flatten(grid, M, tick) {
   if (Math.hypot(M.x - (M.gx ?? -99), M.y - (M.gy ?? -99)) > 1) { M.gx = M.x; M.gy = M.y; M.gt = tick; return; }
   if (tick - M.gt < 120 || M.pressed === M.gt) return;
   M.pressed = M.gt;
-  for (let y = Math.floor(M.gy) - 4; y <= M.gy + 4; y++) for (let x = Math.floor(M.gx) - 4; x <= M.gx + 4; x++) {
-    if (!grid.inside(x, y)) continue; const d = Math.hypot(x + 0.5 - M.gx, y + 0.5 - M.gy), i = y * grid.w + x;
-    if (grid.grass[i] > 0 && !grid.built[i] && (d < 1.1 || (d > 2.3 && d < 3.4))) grid.grass[i] *= 0.12;
-  }
+  const x = Math.floor(M.gx) + 0.5, y = Math.floor(M.gy) + 0.5, L = (grid.laid ?? []).filter(o => tick - o.at < LAID && Math.hypot(o.x - x, o.y - y) > 7.3);   // si cae encima de otra marca, queda la nueva
+  L.push({ x, y, at: tick }); grid.laid = L;
 }
 
 // ---- la ficha ----
