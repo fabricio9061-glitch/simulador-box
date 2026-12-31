@@ -9,7 +9,7 @@
 // · Si la asustan, se tira al agua y sale lejos.
 // · Pesca también en el mar, pero la sal se le queda en el pelo, que así abriga menos. Las de la costa van a lagunas y charcos dulces a enjuagarse
 //   (MarLIN; «Factors influencing use of freshwater pools by otters», Universidad de Aberdeen). memoOf(b).salt: cuánta lleva, de 0 a 1.
-import { axoHidden } from '../world/axolotls.js?v=838';
+import { axoHidden } from '../world/axolotls.js?v=841';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -21,7 +21,7 @@ import { die } from '../world/critter-mind.js';
 import { leaveHalf } from '../world/remains.js';
 import { dislike } from '../world/habitat.js';
 import { burrowById, kitDen } from '../world/warren.js';
-import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=838';
+import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=841';
 import { isleAt } from '../world/ice-isle.js';
 import { threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';

@@ -2,13 +2,13 @@
 // Es un río con cuerpo: el medio corre rápido y va casi amarillo, hacia los lados se enfría en rojo y queda un borde de roca.
 // Encima flotan placas de costra que la corriente arrastra; al frenarse se juntan hasta taparla y solo brillan las grietas,
 // que se apagan de a poco. El lago del cráter es parte de la misma masa y rebalsa por la brecha.
-import { TILE } from './terrain-render.js?v=838';
+import { TILE } from './terrain-render.js?v=841';
 import { LAVA_COOL } from '../world/volcano.js';
 import { bayer } from './noise.js';
-import { noiseAt, plateAt } from './lava-texture.js?v=838';
+import { noiseAt, plateAt } from './lava-texture.js?v=841';
 import { isleTile } from '../world/ice-isle.js';
-import { isleBoxes } from './ice-isle.js?v=838';
-import { pit, coneSeed, glow } from './volcano.js?v=838';
+import { isleBoxes } from './ice-isle.js?v=841';
+import { pit, coneSeed, glow } from './volcano.js?v=841';
 
 const TX = 8;
 const RAMP = [[58, 26, 26], [104, 28, 20], [156, 38, 18], [204, 62, 18], [236, 100, 22], [252, 144, 34], [255, 188, 62], [255, 224, 118]];

@@ -1,6 +1,6 @@
 // Los gestos del Amasijo, sin el dibujo (amasijo-body.js). Los que comparte con los demás salen de folk-acts.js con estas medidas; acá está lo que solo hace él: levantar con la mente y
 // tirar lo que levantó, envolver lo que come, hacerse una bola cuando se seca y llamar a las estrellas. Todo lo hace latiendo: se ensancha y se junta, como el moho de verdad.
-import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=838';
+import { FOLK_MODE, FOLK_RISES, folkAct, folkMotion, from, lerp, soft } from './folk-acts.js?v=841';
 import { tickNow } from '../ai/mind.js';
 
 export const AMASIJO_MODE = { ...FOLK_MODE, lift: 'mind', hold: 'mind', fling: 'smash', curl: 'curl', stars: 'stars', feast: 'engulf', tug: 'engulf' }, AMASIJO_RISES = FOLK_RISES;
