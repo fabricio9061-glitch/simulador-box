@@ -18,6 +18,7 @@ const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, own = (o, k) => ha
 // tirarse del nido y desde cuándo irse. apart: el terreno que cuida cada pareja. far: hasta dónde ve a otra en el cielo.
 export const KIN = {
   eagle: { sticks: 5, warm: 1.8, chill: 0.5, gap: 0.35, fly: 1.1, go: 2.2, apart: 42, far: 45 },
+  vulture: { sticks: 0, warm: 1.8, chill: 0.5, gap: 1, fly: 1.5, go: 2.6, apart: 2, far: 60 },
   owl: { sticks: 0, warm: 1.8, chill: 0.5, gap: 0.2, fly: 0.8, go: 1.9, apart: 15, far: 45 },
 };
 export const awakeAt = (o, hour) => hour >= 6.2 + own(o, 1) * 1.6 && hour < 17.6 + own(o, 2) * 1.4;
@@ -80,6 +81,7 @@ export function clutch(f, m, env, yearAt) {
     const got = (f.caught ?? 0) + (m.caught ?? 0);                         // lo que cazaron estos días (una pareja que come lo justo caza unos 0,7 por noche)
     return got < 1.3 ? 0 : got < 2.2 ? 1 : got < 3.2 ? 2 : 3;
   }
+  if (f.k === 'vulture') return 1;                                          // un solo huevo, siempre
   return rate + vf > 1.15 ? 2 : 1;
 }
 // ---- los hijos ----
@@ -110,6 +112,39 @@ export function owlThought(c) {
     case 'Court': return 'Ese que ulula me gusta. Voy a ver su árbol.';
     case 'Beg': return 'Ya vuelo, pero los ratones se me escapan. Que me traigan algo.';
     case 'Rest': return (c.vf ?? 0) > 0.8 ? 'Panza llena. Me quedo quieto y escucho.'.replace('quieto', c.sex === 'F' ? 'quieta' : 'quieto') : '';
+    default: return '';
+  }
+}
+
+// ---- el buitre ----
+// Hasta la v793 salían y volvían a la misma hora, empollaba solo la hembra y ponían todas el mismo día. Ahora:
+// · Cada uno espera que el aire se caliente a su manera: el que tiene hambre sale antes, y el sociable se larga cuando ve salir a otros.
+// · Los dos empollan por igual y se turnan. El que no encuentra carne vuelve a planear donde alguna vez encontró; los jóvenes andan más de acá para allá y los viejos repiten
+//   sus lugares (newsroom.ucla.edu/releases/vultures-age-get-set-in-ways-fewer-friends-like-people).
+export const vultureFlies = (o, env) => { const push = clamp((0.4 - (o.vf ?? 1)) / 0.4); return env.hour >= 8 + own(o, 1) * 1.4 - push && env.hour < 16.9 + own(o, 2) * 1.5 + push * 0.5 && (!env.wet || push > 0.6); };
+export function vultureWant(grid, rng, o, env, prey, tick) {
+  const m = mindOfC(o), vf = o.vf ?? 1, out = vultureFlies(o, env), pal = mateOf(o), nest = clutchOf(o), cry = cryOf(grid, o, tick), S = {}, add = { Rest: 0.12 + vf * 0.2 };
+  o.kidsHungry = cry > 0.25;
+  if (cry > 0.15) add[prey ? 'Hunt' : 'Explore'] = cry * (0.75 + m.social * 0.4);
+  if (vf < 0.9) { const k = prey ? 'Hunt' : 'Explore'; add[k] = (add[k] ?? 0) + (0.9 - vf) * 1.3; }
+  if (o.s === 'nest' && vf < 0.95) { let n = 0; for (const v of allOf(grid, 'vulture')) if (v !== o && (v.s === 'soar' || v.s === 'climb' || v.s === 'down') && Math.hypot(v.x - o.x, v.y - o.y) < 40) n++; add.Explore = (add.Explore ?? 0) + Math.min(3, n) * m.social * 0.1; }   // si salen los otros, por algo será
+  add.Explore = (add.Explore ?? 0) + clamp((tick - (o.sat ?? tick)) / (DAY * 0.4)) * (0.1 + m.active * 0.3);
+  if (nest && !o.young) S.Brood = pal?.sit ? clamp((tick - (pal.sitAt ?? tick)) / (DAY * 0.3)) * 0.8 * clamp(vf * 1.3) : 0.75 + clamp((nest.eggs.cool ?? 0) / (KIN.vulture.chill * DAY)) * 0.8 - (vf < 0.25 ? 0.5 : 0);
+  if (!pal && !o.young && out) S.Court = 0.28 + m.social * 0.2;
+  if (o.young) S.Beg = begs(o, tick);
+  return decide(o, tick, rng, {
+    can: out ? ['Hunt', 'Explore', 'Rest', 'Sleep', 'Groom', 'Brood', 'Court', 'Beg'] : ['Rest', 'Sleep', 'Groom', 'Brood', 'Beg'], prey: prey && out ? 1 : 0, huntBelow: 0.92,
+    night: env.hour >= 18.5 || env.hour < 6.5, extra: S, add, scale: { Explore: 0.6 },
+  });
+}
+export function vultureThought(c) {
+  if (c.young && c.nest || c.s === 'eat' || c.s === 'wait' || c.s === 'down') return '';
+  if (c.sit) return 'Un huevo solo, y es todo para nosotros. Me quedo hasta que me releve.';
+  switch (c.want) {
+    case 'Beg': return 'Todavía no encuentro carne por mi cuenta. Espero acá a que vuelvan con el buche lleno.';
+    case 'Court': return 'Planeo bien pegado a la que me guste, a ver si me sigue.'.replace('la que', c.sex === 'F' ? 'el que' : 'la que');
+    case 'Explore': return c.rich ? 'Me acuerdo de un lugar donde una vez hubo mucho para comer.' : '';
+    case 'Rest': return (c.vf ?? 0) > 0.8 ? 'Con el buche lleno puedo pasar días sin moverme.' : '';
     default: return '';
   }
 }

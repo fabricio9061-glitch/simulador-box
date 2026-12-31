@@ -8,8 +8,9 @@ import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { clamp, fly3 } from './critters.js';
 import { hasNestlings } from './critter-life.js';
-import { broodStep } from './brood.js';
-import { decide } from '../ai/critter-brain.js';
+import { raptorLifeStep, sitDown } from './raptors.js';
+import { vultureWant, vultureFlies, stays, clutchOf, learnRate } from '../ai/raptor-mind.js';
+import { learnSpot, bestSpot } from '../ai/spots.js';
 import { dozing } from './critter-mind.js';
 import { seenFromSky } from '../ai/larder.js';
 import { crowdedBy } from '../ai/spoils.js';
@@ -59,6 +60,7 @@ export const cliffPerch = (grid, i, alt = false) => [i % grid.w + 0.5 + (alt ? 0
 
 export function vultureStep(grid, rng, o, tick, env) {
   const w = env.w;
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   if (tick % 600 === 0 && o.home != null) { const h = clearCliff(grid, o.home); if (h !== o.home) { o.home = h; if (o.s === 'nest') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, h, o.sex === 'F'); } } }
   if (o.young && o.nest) { [o.x, o.y, o.z] = cliffPerch(grid, o.home); o.x += 0.32; o.s = 'nest'; return; }   // el pichón no sale del medio del nido
   if (grid.map.bio[o.home] !== B.mountain || grid.tree[o.home] || grid.cone?.[o.home] || (grid.lava?.[o.home] ?? 0) > 0.02 || (tick % 600 === 0 && !goodCliff(grid, o.home))) {   // la lava tapó el risco (o no era un risco de verdad)
@@ -66,22 +68,22 @@ export function vultureStep(grid, rng, o, tick, env) {
     if (h < 0) { o.gone = true; return; }
     o.home = h;
   }
-  if (broodStep(o, cliffPerch(grid, o.home), cliffPerch(grid, o.home, true), fly3, 'nest')) { o.sun = false; return; }   // echada sobre los huevos
   if (bringStep(grid, o, cliffPerch(grid, o.home), fly3, fed, 0.12, true)) return;   // con el buche lleno, al nido
-  if (tick % 100 === 23 && !o.young && !o.eggs && !hasNestlings(grid, o)) newHomeFlight(grid, rng, o, tick, (x, y) => cliffHome(grid, rng, [x, y]), 45, 'buitreSeMuda');   // muchos días sin carroña: a otro risco (ai/moving.js)
+  if (tick % 100 === 23 && !o.young && !clutchOf(o) && !hasNestlings(grid, o)) newHomeFlight(grid, rng, o, tick, (x, y) => cliffHome(grid, rng, [x, y]), 45, 'buitreSeMuda');   // muchos días sin carroña: a otro risco (ai/moving.js)
   const got = haulStep(grid, w, o, tick, fly3, 0.1);                     // sacando del agua lo que encontró (bird-haul.js)
   if (got === 'run') return;
   if (got) o.s = got === 'there' ? 'eat' : 'climb';
-  const day = env.hour >= 8.5 && env.hour < 17.8 && !env.wet;
-  o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
+  const day = vultureFlies(o, env);
+  o.sun = o.s === 'nest' && !o.sit && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
   if (o.s === 'nest') {
     if (o.sun && env.hour < 8.9) { if (tick % 40 === 0 && o.vt?.stress) o.vt.stress = Math.max(0, o.vt.stress - 0.01); return; }
-    if (day && (o.vf ?? 0.5) < 0.92 && (!dozing(o) || (o.vf ?? 1) < 0.25) && rng() < 0.006) { o.s = 'climb'; o.cx = o.x; o.cy = o.y; o.t = 150 + Math.floor(rng() * 200); }
+    if (--o.t > 0 || (dozing(o) && (o.vf ?? 1) > 0.25 && !clutchOf(o)?.eggs.cool)) return;
+    vultureAct(grid, rng, o, tick, env);
     return;
   }
-  if (!day && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); o.carc = null; }
+  if (!day && o.s !== 'home' && !(o.s === 'eat' && env.hour < 19.5 && !env.wet)) { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); o.carc = null; }   // (el que está comiendo termina)
   switch (o.s) {
-    case 'home': if (cruise(o, o.tx, o.ty, o.tz, 0.09, fly3)) { o.s = 'nest'; o.face = o.sex === 'F' ? -1 : 1; } return;
+    case 'home': if (cruise(o, o.tx, o.ty, o.tz, 0.09, fly3)) { o.s = 'nest'; o.t = 1; o.sat = tick; o.face = o.sex === 'F' ? -1 : 1; } return;
     case 'climb': if (fly3(o, o.x, o.y, 4.6, 0.05)) { o.s = 'soar'; o.cx = o.x; o.cy = o.y; o.t = 100; } return;
     case 'down': {
       const c = carcassOf(w, o.carc);
@@ -99,7 +101,7 @@ export function vultureStep(grid, rng, o, tick, env) {
     }
     case 'eat': case 'wait': {
       const c = carcassOf(w, o.carc);
-      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
+      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { if (!o.ate) learnRate(o, false); o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
       const f = meatAt(w, o.carc);
       if (carried(grid, c.car)) { o.s = 'down'; return; }
       if (o.s === 'eat' && wetAt(grid, f.x, f.y)) {
@@ -123,6 +125,7 @@ export function vultureStep(grid, rng, o, tick, env) {
         return;
       }
       if (o.s === 'wait') { o.shore = null; o.s = wetAt(grid, f.x, f.y) || Math.hypot(f.x - o.x, f.y - o.y) > 4 ? 'down' : 'eat'; return; }
+      if (!o.ate) { o.ate = 1; learnRate(o, true); learnSpot(o, c.x, c.y, 0.15, tick); }   // recién cuando come aprende que ahí le fue bien
       c.car.meat = Math.max(0, c.car.meat - 0.25); fed(o, 0.07); if (hasNestlings(grid, o)) o.kidMeal = Math.min(0.8, (o.kidMeal ?? 0) + 0.05);
       if ((o.vf ?? 0) >= 0.97) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; }
       return;
@@ -133,14 +136,31 @@ export function vultureStep(grid, rng, o, tick, env) {
   o.cx = clamp((o.cx ?? o.x) + Math.cos(o.a * 0.11) * 0.012, 4, grid.w - 4); o.cy = clamp((o.cy ?? o.y) + Math.sin(o.a * 0.09) * 0.01, 4, grid.h - 4);
   fly3(o, o.cx + Math.cos(o.a) * 7, o.cy + Math.sin(o.a) * 5, 4.6, 0.06);
   o.face = Math.cos(o.a + 1.57) > 0 ? 1 : -1;
-  if (--o.t > 0) return;
-  o.t = 90 + Math.floor(rng() * 60);
-  const c = (o.vf ?? 0.5) < 0.95 ? findCarcass(w, grid, o) : null;
-  const chicks = hasNestlings(grid, o);
-  const want = decide(o, tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: c != null ? 1 : 0, huntBelow: 0.9, extra: { ...(chicks && c != null ? { Hunt: 1.3 } : {}), ...((o.vf ?? 0.5) > 0.9 ? { Rest: 0.45 } : {}) } });   // la carroña es su "caza"
-  if (want === 'Rest') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); return; }   // lleno o cansado: vuelve al risco
-  if (want === 'Hunt' && c != null) { o.carc = c; o.s = 'down'; o.side = rng() < 0.5 ? -1 : 1; return; }
-  const hx = o.home % grid.w, hy = (o.home / grid.w) | 0;
+  if (--o.t <= 0) vultureAct(grid, rng, o, tick, env);
+}
+// Piensa qué quiere y lo hace.
+function vultureAct(grid, rng, o, tick, env) {
+  const up = o.s === 'nest', vf = o.vf ?? 0.5, w = env.w; o.t = up ? 60 + Math.floor(rng() * 90) : 90 + Math.floor(rng() * 60);
+  if (up) o.sat ??= tick;
+  const c = vultureFlies(o, env) && (vf < 0.95 || o.kidsHungry) ? findCarcass(w, grid, o) : null, want = vultureWant(grid, rng, o, env, c != null, tick);
+  if (want !== 'Brood' && o.sit) o.sit = undefined;
+  if (want === 'Hunt' && c != null) { o.ate = 0; o.rich = undefined; o.sat = undefined; o.carc = c; o.s = up ? 'climb' : 'down'; o.side = rng() < 0.5 ? -1 : 1; o.t = 1; return; }
+  if (stays(want)) { if (!up) { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); } else if (want === 'Brood') sitDown(grid, o); else [o.x, o.y, o.z] = cliffPerch(grid, o.home, o.sex === 'F'); return; }
+  if (up) { o.s = 'climb'; return; }
+  o.sat = undefined;
+  const hx = o.home % grid.w, hy = (o.home / grid.w) | 0; o.rich = undefined;
+  if (vf < 0.7 || o.kidsHungry) {                                          // con hambre y nada a la vista: donde alguna vez encontró, o para el rumbo que traía
+    if (rng() < 0.3) learnRate(o, false); learnSpot(o, o.cx, o.cy, -0.03, tick);
+    const s = bestSpot(o, tick); if (s && Math.hypot(s[0] - hx, s[1] - hy) < 90) { o.rich = 1; o.cx += (s[0] - o.cx) * 0.5; o.cy += (s[1] - o.cy) * 0.5; return; }
+  }
+  if (vf < 0.7 || o.young || want === 'Court') {
+    o.beat ??= rng() * 6.283;
+    for (let k = 0; k < 6; k++) {
+      const x = o.cx + Math.cos(o.beat) * 10, y = o.cy + Math.sin(o.beat) * 10;
+      if (x > 4 && y > 4 && x < grid.w - 4 && y < grid.h - 4 && Math.hypot(x - hx, y - hy) < 70) { o.cx = x; o.cy = y; return; }
+      o.beat = (o.beat + 1 + rng()) % 6.283;
+    }
+  }
   if (Math.hypot(o.cx - hx, o.cy - hy) > 50) { o.cx += (hx - o.cx) * 0.2; o.cy += (hy - o.cy) * 0.2; }   // no se aleja demasiado de su risco
 }
 function carcassOf(w, e) {
