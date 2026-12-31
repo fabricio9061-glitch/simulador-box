@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=772';
+import { PD, YEAR } from '../core/calendar.js?v=773';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -534,6 +534,7 @@ export function packCritters(grid) {
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
     if (c.dad?.mi) o.dad = JSON.parse(JSON.stringify(c.dad));            // el padre de los huevos que lleva la tortuga de tierra
     if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
+    if (c.kith) o.kith = JSON.parse(JSON.stringify(c.kith));            // a quién le debe un favor y a quién no perdona (ai/kith.js)
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
     if (c.lost) o.lost = plain(c.lost);                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)

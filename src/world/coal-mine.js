@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { onCave, onRock, nearDen } from './ground.js';
-import { foreignAt } from './claims.js?v=772';
+import { foreignAt } from './claims.js?v=773';
 import { cutTree, uprootStump } from './trees.js';
 import { findPath } from '../ai/pathfinding.js';
 import { countOf, total } from '../entities/inventory.js';
