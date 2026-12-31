@@ -6,13 +6,13 @@
 //   verdad (el Inventory del puesto): si falta comida, se guarda y no se atiende.
 // · El comerciante va al puesto en vez de ir al almacén (ai/jobs/trade-jobs.js), y apoya lo suyo en el mostrador. Si no hay nadie, sale alguien, como
 //   siempre. Lo que acordaron y no está a mano, el que atiende va a buscarlo al almacén y vuelve (Haggle).
-import { hourOf, HOUR } from '../core/calendar.js?v=842';
+import { hourOf, HOUR } from '../core/calendar.js?v=843';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { bundle, count, pack } from './market.js';
-import { LOAD, storeOf, viewOf } from './trade.js?v=842';
+import { LOAD, storeOf, viewOf } from './trade.js?v=843';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 
@@ -42,7 +42,7 @@ export function makeMarket(w, grid, village, x, y) {
 // El que está atendiendo (o yendo a atender) en el puesto t, o null.
 export function keeperOf(w, t) {
   const e = t != null ? w.get(t, 'Structure')?.keeper : null; if (e == null || !w.has(e, 'Health') || w.has(e, 'Carcass')) return null;
-  const j = w.get(e, 'Brain')?.job; return j && j.booth === t && (j.type === 'Tend' || j.type === 'Haggle') ? e : null;
+  const j = w.get(e, 'Brain')?.job; return j && j.booth === t && (j.type === 'Tend' || j.type === 'Haggle' || j.type === 'ShopKeep') ? e : null;
 }
 export const inBooth = (w, e, t) => { const p = at(w, e), q = at(w, t); return !!p && !!q && Math.abs(p.x - q.x) < 0.04 && Math.abs(p.y - q.y - BEHIND) < 0.04; };
 export const keeperIn = (w, t) => { const e = keeperOf(w, t); return e != null && inBooth(w, e, t) ? e : null; };   // ya está en su lugar

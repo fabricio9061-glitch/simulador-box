@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=842';
+import { plannedBox } from './build-room.js?v=843';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -66,7 +66,7 @@ function fellUnder(grid, w, d) {
   if (d.st.kind === 'stash' && !d.st.capsule && !d.st.gate && !d.st.totem && !d.st.heart && !d.st.hearth) return;                                         // recién llegados, un montoncito en el suelo: todavía no talan
   const fell = (i, row) => {
     if ((!row && treeBehind(d)) || !(grid.tree[i] || grid.treeCutUntil[i])) return;
-    if (grid.tree[i] && !d.st.alien && d.st.folk !== 'elf') { const inv = w.get(d.e, 'Inventory'); if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }
+    if (grid.tree[i] && !d.st.alien && d.st.folk !== 'elf') { const inv = w.get(d.e, 'Inventory'); if (d.st.shop) d.st.felled = (d.st.felled ?? 0) + 2; else if (inv) inv.items.wood = (inv.items.wood ?? 0) + 2; }   // en una tienda (shops.js) lo del mostrador es del dueño: esa madera va al almacén
     grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; n++;
   };
   eachTile(grid, d, fell); eachTile(grid, inFront(d), i => fell(i, 1));

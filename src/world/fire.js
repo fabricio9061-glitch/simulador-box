@@ -8,9 +8,9 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=842';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=843';
 import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=842';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=843';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -134,7 +134,7 @@ function consume(w, grid, i, tick, s, news) {
     if (kind === 'tavern') for (const o of w.query('Person', 'Brain')) { const b = w.get(o, 'Brain'); if (b.inTavern && b.job?.tav === s.e) { b.inside = false; b.inTavern = false; } }
     leaveRuin(w, grid, s.e, 'fire', tick); w.destroy(s.e); grid.blocked[s.ay * grid.w + s.ax] = 0; grid.buildVersion++; news.destroyed = true;
     news.push(`El fuego destruyó ${isRace(s.st) || s.st.look ? anOf(s.st) : ART[kind] ?? (kind === 'smithy' ? 'la herrería' : kind === 'ruin' ? 'lo que quedaba de un edificio abandonado' : 'un edificio')}${who ? ` (${who === 1 ? 'su familia quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
-    const again = isRace(s.st) ? null : kind === 'hut' ? BUILD.HUT : REBUILD[kind] ?? (kind === 'smithy' ? BUILD.SMITHY : null);
+    const again = isRace(s.st) || s.st.shop ? null : kind === 'hut' ? BUILD.HUT : REBUILD[kind] ?? (kind === 'smithy' ? BUILD.SMITHY : null);
     if (again != null && kind !== 'ruin') placePlan(grid, s.ax, s.ay, again, s.st.village ?? owner);   // la aldea la vuelve a levantar
     return;
   }

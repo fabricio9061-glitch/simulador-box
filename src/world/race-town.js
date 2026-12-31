@@ -15,16 +15,16 @@ import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
 import { aliveX, at, byKey, idOf } from '../ai/temper.js';
 import { hurtF } from '../ai/fight.js';
-import { BRIDGE, CIVIC, LOADS, NAMES, NEEDS, isCivic } from '../data/race-town.js?v=842';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=842';
-import { townKnows } from './race-lore.js?v=842';
-import { bridgePlan } from './bridge.js?v=842';
+import { BRIDGE, CIVIC, LOADS, NAMES, NEEDS, isCivic } from '../data/race-town.js?v=843';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=843';
+import { townKnows } from './race-lore.js?v=843';
+import { bridgePlan } from './bridge.js?v=843';
 import { scared } from './critter-mind.js';
 
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); };
 // Las que hay en pie de ese pueblo (sin las que están a medio hacer ni las que van a la rastra).
 export function civicIn(w, v, kind = null) {
-  const out = []; for (const e of w.query('Structure', 'Position')) { const s = w.get(e, 'Structure'); if ((s.folk || s.alien) && !s.loose && CIVIC.has(s.kind) && (!kind || s.kind === kind) && (s.village ?? 0) === (v.id ?? 0)) out.push(e); } return out;
+  const out = []; for (const e of w.query('Structure', 'Position')) { const s = w.get(e, 'Structure'); if ((s.folk || s.alien) && !s.shop && !s.loose && CIVIC.has(s.kind) && (!kind || s.kind === kind) && (s.village ?? 0) === (v.id ?? 0)) out.push(e); } return out;
 }
 export const guardsOf = (w, v) => civicIn(w, v, 'guard');
 export const shopOf = (w, v) => civicIn(w, v, 'shop')[0] ?? null;
@@ -53,7 +53,7 @@ export function civicSite(w, grid, v, of) {
 }
 // Ya está: queda andando. (También cuando los orcos la vuelven a armar en otro lado.)
 export function civicDone(w, v, e) {
-  const st = w.get(e, 'Structure'); if (!isCivic(st)) return;
+  const st = w.get(e, 'Structure'); if (!isCivic(st) || st.shop) return;
   if (st.kind === 'lookout') v.lookout = e;
   if (st.kind === 'market') { if (!w.has(e, 'Inventory')) w.add(e, 'Inventory', { items: {}, cap: 40 }); v.stall = e; }
 }
@@ -61,7 +61,7 @@ export function civicDone(w, v, e) {
 export function civicPack(w, v, e) {
   const st = w.get(e, 'Structure'); if (!isCivic(st)) return;
   if (st.kind === 'lookout') { const g = st.guard, b = g != null && w.has(g, 'Brain') ? w.get(g, 'Brain') : null; if (b?.job?.type === 'Lookout') { b.inside = false; b.job = null; } st.guard = null; v.lookout = null; }
-  if (st.kind === 'market') { const I = w.get(e, 'Inventory'), s = storeOf(w, v); if (I && s) for (const [k, n] of Object.entries(I.items)) if (n > 0) put(s, k, n); if (I) I.items = {}; st.keeper = null; st.due = undefined; v.stall = null; }
+  if (st.kind === 'market') { const I = w.get(e, 'Inventory'), s = storeOf(w, v); if (I && s) for (const [k, n] of Object.entries(I.items)) if (n > 0) put(s, k, n); if (I) I.items = {}; st.keeper = null; st.due = undefined; if (!st.shop) v.stall = null; }
 }
 
 // ---- la defensa ----
