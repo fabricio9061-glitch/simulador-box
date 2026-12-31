@@ -763,7 +763,7 @@ export function think(ctx, e) {
   if (current === 'Build' && brain.job.phase === 'go' && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
   if (current === 'HuntGame' && scores.HuntGame > 0 && ON_PREY.has(brain.job.phase)) {
     const N = ctx.w.get(e, 'Needs'), hold = s => { for (const j of s) if (scores[j] >= scores.HuntGame) scores[j] = scores.HuntGame - 0.01; }; hold(ON_HOLD);
-    if (N.hunger > 0.2) hold(['EatStored', 'Forage', 'PickFruit']); if ((N.thirst ?? 1) > 0.2) hold(['DrinkWater']); if (N.sleep > 0.15) hold(['Sleep', 'Rest']); if (N.energy > 0.06) hold(['Breather']); hold(['Bathe']);   // un poco de hambre, sed o cansancio se aguanta: la presa no
+    if (N.hunger > 0.2) hold(['EatStored', 'Forage', 'PickFruit']); if ((N.thirst ?? 1) > 0.2) hold(['DrinkWater']); if (N.sleep > 0.15) hold(['Sleep', 'Rest']); if (N.energy > 0.06) hold(['Breather']); hold(['Bathe']); if (brain.job.phase === 'chase') hold(['Punish', 'SeeDead']);   // un poco de hambre, sed o cansancio se aguanta: la presa no
   }   // con la presa a la vista, o carneándola, no la deja por algo que puede esperar (ni el líder para ir a dar órdenes)
   if (current === 'Dry' && scores.Dry > 0) for (const j of [...WORK, 'Leisure']) if (scores[j] >= scores.Dry) scores[j] = scores.Dry - 0.01;   // con el pescado en la mano, primero lo cuelga: si no, dejaba el viaje a la mitad por cualquier otro trabajo o un rato libre
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) bedtime(ctx, e, scores);   // el cansado se va a dormir, y el dormido termina de dormir (ai/bedtime.js)
