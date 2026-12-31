@@ -107,6 +107,7 @@ import { floodSystem, swallowRoe, dropRoe } from './fish-cross.js';
 import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takePondFish, addPondFish, parSnap, newPondFish } from './pond-life.js';
 import { leaveRemains } from './remains.js';
 import { smellWorm, wormIn } from './worms.js';
+import { MOST_K, getsUsed, whoK } from '../ai/who-scares.js?v=854';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember, sensedRaptor, dangerAt } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
@@ -1777,18 +1778,20 @@ function reactions(w, grid, rng, list, tick, env) {
   }
   for (const e of w.query('Position', 'Boat')) { const p = w.get(e, 'Position'); add({ x: p.x, y: p.y, e, kind: 'boat' }); }
   if (!near.size) return;
-  const closest = (x, y, r, ok) => {
-    let best = null, bd = r;
-    const R = Math.ceil(r);
+  // who: la criatura que mira. Entonces cuenta quién es cada uno: del zorro se cuida de más lejos que de la vaca (ai/who-scares.js). k: cuánto estiró o achicó la distancia.
+  const closest = (x, y, r, ok, who = null) => {
+    let best = null, bd = 1e9, bs = r, bk = 1;
+    const R = Math.ceil(who ? r * MOST_K : r);
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const cell = near.get((Math.floor(y) + dy) * grid.w + Math.floor(x) + dx);
       if (cell) for (const o of cell) {
         if (!ok(o)) continue;
         const d = Math.hypot(o.x - x, o.y - y);
-        if (d < bd) { bd = d; best = o; }
+        if (d > (who ? r * MOST_K : r)) continue; const k = who ? whoK(who, o, tick) : 1;
+        if (d / k < bs) { bs = d / k; bd = d; bk = k; best = o; }
       }
     }
-    return best && { o: best, d: bd };
+    return best && { o: best, d: bd, k: bk };
   };
   const quacks = [];
   const sp = o => o.kind === 'boat' ? 'boat' : o.id;
@@ -1797,8 +1800,8 @@ function reactions(w, grid, rng, list, tick, env) {
     if (c.k === 'duck' && !c.young && !c.flock && c.s !== 'fly') {
       // Solo se escapa de lo que vio u oyó (critter-mind.js): el pato dormido no ve venir al zorro; el miedoso se va antes.
       const onLand = c.land || c.s === 'rest' || (c.s === 'go' && c.then === 'rest'), fs = fleeScale(c, tick) * (c.sex === 'F' && (c.eggs || c.kidsHungry != null) && onLand && !env.night ? 1.7 : 1);   // la que tiene nido vigila más lejos
-      const t = closest(c.x, c.y, (onLand ? 2.6 : 2.5) * fs, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep));
-      if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs)) continue;
+      const t = closest(c.x, c.y, (onLand ? 2.6 : 2.5) * fs, o => o.kind === 'boat' || ((o.kind === 'person' || o.kind === 'hunter') && !o.asleep), c);
+      if (!t || (!onLand && t.o.kind !== 'boat' && t.d > 1.7 * fs * t.k)) continue;
       const saw = notices(w, c, t.o, t.d, env.night);
       if (onLand && t.o.kind === 'hunter' && eats(t.o.id, 'duck') && t.d < 0.9 && env.night && rng() < (saw ? 0.3 : 0.55) && pounceOn(w, grid, t.o.e, c.x, c.y, tick, 60)) {   // ¡lo agarró un zorro! (más fácil si no lo vio)
         die(c, hunterName(w, t.o.e)); burst(c.x, c.y, 'dust');
@@ -1829,6 +1832,7 @@ function reactions(w, grid, rng, list, tick, env) {
     if (t && notices(w, c, t.o, t.d, env.night)) {
       attend(c, t.o.x, t.o.y, tick);
       if (t.o.kind === 'person' || t.o.kind === 'hunter' || fearOf(c, sp(t.o), tick) > 0.15) freeze(c, t.o.x, t.o.y, tick);   // algo que no le gusta: se queda duro mirándolo
+      if (t.d < 4) getsUsed(c, t.o, tick, mindOfC(c).nervous);              // pasó cerca y no le hizo nada: se va acostumbrando
     }
   }
   // Ranas: se tiran al agua si alguien se acerca; con la lengua atrapan moscas y saltamontes. (La mosca posada y quieta no la ven: solo notan lo que se mueve.)
@@ -1868,7 +1872,7 @@ function reactions(w, grid, rng, list, tick, env) {
         if (saw || h.o.id === 'fox') attacked(f, h.o.x, h.o.y, tick, h.o.id);   // se salvó: le va a tener miedo
       }
     }
-    const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true);
+    const ft = closest(f.x, f.y, 1.5 * fleeScale(f, tick), () => true, f);
     if (ft && notices(w, f, ft.o, ft.d, env.night)) {
       scared(f, ft.o.x, ft.o.y, tick, sp(ft.o), 0.4); f.trip = null;
       if (waterBeside(grid, f.x, f.y) && !w.get(ft.o.e, 'Brain')?.sw) dive(grid, rng, f);
@@ -1895,7 +1899,7 @@ function reactions(w, grid, rng, list, tick, env) {
     if (m && (b.vf ?? 1) < 0.95) { die(m, 'murciélago'); fed(b, 0.1); b.ate = (b.ate ?? 0) + 1; const cv = grid.caves?.[b.cave]; if (cv) cv.food = (cv.food ?? 0) + 1; }   // lo que comió cuenta para su colonia
   }
   const seen = (c, r, ok) => {                                          // el peligro más cercano que la criatura vio u oyó
-    const t = closest(c.x, c.y, r * fleeScale(c, tick), ok);
+    const t = closest(c.x, c.y, r * fleeScale(c, tick), ok, c);
     return t && notices(w, c, t.o, t.d, env.night) ? t : null;
   };
   shoreReact(w, grid, rng, list, tick, env, closest, seen);             // cangrejos que corren a la cueva; zorros en la playa

@@ -266,7 +266,7 @@ export function attacked(c, x, y, tick, k) {
   if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); closeCall(c, k, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).
-export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }
+export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); if (c.calm) delete c.calm[k]; }
 // Lo que le llama la atención (lo que vio u oyó cerca): lo mira un rato. El dibujo lo sigue con la cabeza (render/rig-kit.js).
 export function attend(c, x, y, tick, d = 45) {
   if (!c.look || c.look.until < tick + 10) c.look = { x, y, until: tick + d };

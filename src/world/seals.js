@@ -5,6 +5,7 @@
 //   que muda el pelo, se pone gris y aprende a pescar. Ese tiempo en la orilla es el más peligroso de su vida.
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
+import { whoK } from '../ai/who-scares.js?v=854';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -123,7 +124,7 @@ function haulOut(grid, rng, o, kid, tick) {
 function alarm(w, grid, rng, o, tick, env, wet) {
   for (const m of menaces(w, grid, tick)) {
     const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 7 || !!m.wet !== wet || m.k === 'fox') continue;
-    if (d > (m.k === 'human' ? 3.2 * (m.low ?? 1) : 4.6) * fleeScale(o, tick) || !notices(w, o, m, d, env.night)) continue;
+    if (d > (m.k === 'human' ? 3.2 * (m.low ?? 1) : 4.6) * fleeScale(o, tick) * whoK(o, m, tick) || !notices(w, o, m, d, env.night)) continue;
     if (o.s === 'pup') { scared(o, m.x, m.y, tick, m.k, 0.3); return false; }   // la blanca no sabe nadar: se queda quieta
     sealScare(grid, rng, o, m, tick); return true;
   }

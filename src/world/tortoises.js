@@ -329,7 +329,7 @@ export function tortoiseReact(w, grid, rng, list, tick, env, closest) {
   for (const c of list) {
     if (c.k !== 'tortoise' || c.gone || c.s === 'hib' || c.s === 'carried' || c.s === 'fall') continue;
     const soft = 1 - armor(c), r = 2.4 * fleeScale(c, tick);
-    const t = closest(c.x, c.y, r, o => (o.kind === 'person' || o.kind === 'hunter') && !o.asleep && !(c.used === o.id && tick < c.usedU));
+    const t = closest(c.x, c.y, r, o => (o.kind === 'person' || o.kind === 'hunter') && !o.asleep && !(c.used === o.id && tick < c.usedU), c);
     if (t && t.o.kind === 'hunter' && t.d < 1.1 && tick > (c.bitAt ?? 0)) {
       const id = t.o.id, n = w.get(t.o.e, 'Needs'), hungry = (n?.hunger ?? 1) < 0.75;
       if (hungry && (id === 'fox' || id === 'snake' || id === 'cobra') && soft > 0.45 && !(isSnake(id) && (c.sz ?? 1) > 0.3)) {   // una chiquita: el caparazón todavía es blando
