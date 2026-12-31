@@ -4,7 +4,7 @@
 
 ## Pedidos del dueño sin hacer
 
-- **La misma agua entre lagos (v761), publicado; lo que no se probó:** un celular de verdad, y una crecida que salga sola en una partida larga (se llenaron los lagos a propósito en las islas 2026 y 11; con `node herramientas/crecida-agua.mjs 2026 carpeta` se repite). La gran ola encima de una crecida abierta tampoco. Al empezar a llenarse, el paso es angosto y se ve más claro, como la orilla. Que lleve las mismas plantas que los lagos lo decidimos nosotros.
+- **La misma agua entre lagos (v763), publicado; lo que no se probó:** un celular de verdad, y una crecida que salga sola en una partida larga (se llenaron los lagos a propósito en las islas 2026 y 11; con `node herramientas/crecida-agua.mjs 2026 carpeta` se repite). La gran ola encima de una crecida abierta tampoco. Al empezar a llenarse, el paso es angosto y se ve más claro, como la orilla. Que lleve las mismas plantas que los lagos lo decidimos nosotros.
 - **Círculos de la nave como pasto aplastado (30 dic): aprobado por el dueño, para más adelante.** Vio la foto de antes y después y dijo: "Me gusta dejalo en pendientes". No publicarlo hasta que lo pida.
   - **Dónde está:** hecho en la rama `claude/project-thread-hkd88q`, un solo commit encima de `main` («los círculos de la nave como pasto aplastado»). El dibujo, en `render/grass.js` (`laidTile`); la marca, en `world/mothership.js` (`flatten`, `grid.laid`); se guarda con `core/save.js`. Dura dos días y no marca la arena.
   - **Falta:** numerar la versión, `revisar.mjs`, guardar y abrir con una marca puesta, abrir una partida vieja, 2 o 3 días en una isla con la nave de verdad, mirarlo en invierno, medir que el pasto no se dibuje más lento, un celular de verdad, y la línea del README.
