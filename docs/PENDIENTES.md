@@ -57,7 +57,7 @@
 - **La ficha sin espacios de más (v772), publicado.** Que los estados vayan a la derecha de lo que hace lo decidimos nosotros.
 - **La ficha quieta y las barras (v767), publicado.** Lo que se le dice con el Susurro ahora se lee al final de la ficha, para no correr nada: falta que el dueño diga si ahí lo encuentra.
 - **La edad en todas las fichas (v762), publicado.** Que los que salen grandes del menú empiecen con cerca de un año lo decidimos nosotros. Al que quedó varado en la playa no se le muestra la edad.
-- **Las crías en su ficha y los botones que no tapan (v760), publicado.** Que el águila joven sea marrón hasta ser grande lo decidimos nosotros. Se repite con `node herramientas/aguilas.mjs 11 2 carpeta` (`JOVEN=1`, `CEL=1`, `CRIAS=owl,duck`).
+- **Las crías en su ficha y los botones que no tapan (v760), publicado.** Se repite con `node herramientas/aguilas.mjs 11 2 carpeta` (`JOVEN=1`, `CEL=1`, `CRIAS=owl,duck`).
 - **Círculos de la nave de pasto aplastado (v765), publicado.** En la nieve casi no se notan, porque hay poco pasto a la vista, y debajo de un bosque cerrado los tapan las copas. Se notan bien el primer día y al segundo ya casi no: cuánto duran (`LAID` en `world/mothership.js`) es un número nuestro. Se repite con `node herramientas/circulos-nave.mjs [semilla] [días] [carpeta] [--celular]`, y con `PARTE=biomas` o `PARTE=ms`.
 - **Pueblo de dos colores (30 dic), arreglado en la v759.** Los pueblos que ya quedaron pegados en una partida vieja siguen donde están. A cuánto se separan (18 casillas, o el territorio del vecino más 6) es un número nuestro.
 - **Cuadrado de vida para todas (v756), publicado; lo que no se probó:** una vida larga entera sin tocar nada (se obligó a uno viejo y a otro con los pulmones gastados: uno murió de viejo y el otro de los pulmones). Medido 3 y 2 días en 2026 y 2 en 11: las poblaciones quedan casi iguales, y en tres días de enfermedad una vaca pierde unos 8 de vida, una persona engripada unos 9 y un pato unos 5. Cuánto acorta cada cosa, y los topes (nunca menos de la mitad ni más de 115% de la vida con que nació), son números nuestros. Se repite con `node herramientas/vidas.mjs . 2026 2` (cuántos ganan y pierden vida, por especie) y `node herramientas/vidas-escena.mjs 11 carpeta` (enferma contra sana, los órganos, guardar y abrir, y las fotos).
@@ -397,7 +397,6 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Preguntas abiertas para el dueño
 
-- ¿Le gusta el águila joven toda marrón hasta ser grande? (v760)
 - ¿Encuentra lo que se le dijo con el Susurro, ahora que está al final de la ficha? (v767)
 - Si la isla chica todavía le parece cargada, ¿que no aparezcan todas las especies en todos los mundos? (v564)
 - Tutorial corto para Steam: propuesto, sin respuesta.
@@ -408,6 +407,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Ya decidido, no volver a preguntar
 
+- El águila joven queda toda marrón hasta ser grande (31 dic: "Si me gusta").
 - Sin camellos en el desierto (31 dic: "camellos no aporta nada en el juego").
 - Sin estaciones (v368). Con eso se fue también el límite por estación al soltar ranas, insectos y golondrinas.
 - Los aldeanos pueden irse por su cuenta a fundar otro pueblo, siempre, sin una opción para apagarlo (v311).
