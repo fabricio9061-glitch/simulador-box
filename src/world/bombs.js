@@ -146,7 +146,7 @@ function wreck(w, grid, rng, tick, x, y, S, kind, wet, res) {
     if (inside) { scour(grid, i); continue; }
     if (k < 0.12 && !big) continue;
     if (grid.tree[i] && rng() < 0.25 + k * 1.1) {
-      const pine = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, big ? 14 : 10);
+      const pine = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, big ? 16 : 12);
       (grid.snag ??= new Uint8Array(W * grid.h))[i] = pine ? 1 : 2; if (grid.burnt) grid.burnt[i] = 60;
       burst(tx + 0.5, ty, 'leaf'); burst(tx + 0.5, ty, 'wood');
     }

@@ -115,7 +115,7 @@ function consume(w, grid, i, tick, s, news) {
     if (grid.flower[j]) { grid.flower[j] = 0; grid.nectar[j] = 0; }
   }
   if (grid.tree[i] && grid.lava?.[i] > 0.02) { grid.tree[i] = 0; grid.treeVersion++; grid.cleared[i] = 1; grid.planted[i] = 0; grid.burnt[i] = 60; return; }   // ardió metido en la lava: no queda nada
-  if (grid.tree[i]) { const conifer = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, 12); (grid.snag ??= new Uint8Array(grid.w * grid.h))[i] = conifer ? 1 : 2; grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
+  if (grid.tree[i]) { const conifer = treeAt(grid, i)?.[0] === 'pine'; cutTree(grid, i, tick, 14); (grid.snag ??= new Uint8Array(grid.w * grid.h))[i] = conifer ? 1 : 2; grid.burnt[i] = 60; if (grid.bush?.[i]) grid.berries[i] = 0; return; }   // tocón y suelo negro (unos 15 días)
   if (grid.bush?.[i] && grid.lava?.[i] > 0.02) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); grid.cleared[i] = 1; return; }
   if (grid.bush?.[i]) { grid.berries[i] = 0; grid.burnt[i] = 60; return; }            // el arbusto se quema hasta las ramas
   grid.burnt[i] = 50;

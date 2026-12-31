@@ -24,7 +24,7 @@ export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot', 'Chop'] },
-  logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot'] },
+  logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot', 'Woodland'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal'] },
   fisher: { name: 'Pescador', nameF: 'Pescadora', jobs: ['FishShore', 'FishBoat'] },
   gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'PickFruit', 'PlantOrchard', 'Honey'] },

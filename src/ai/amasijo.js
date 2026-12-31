@@ -138,7 +138,7 @@ export const AMASIJO_JOBS = {
             if (t % 5 === k) burst(q.x + (rng() - 0.5) * 0.7, q.y - A.z - 0.3, 'mind', rng); return true;
           }); if (!job.held.length) return 'DONE';
         } else job.things.forEach((f, k) => {
-          if (t === 6 + k * 2) { if (f.k === 'tree') { if (!grid.tree[f.i]) f.gone = true; else { cutTree(grid, f.i, tick, 9); burst(f.x, f.y - 1, 'leaf', rng); burst(f.x, f.y, 'soil', rng); floatText(f.x, f.y - 1.6, '¡Crac!', '#f0d8a0'); count(grid, 'amasijoArbol'); } } else { burst(f.x, f.y, 'soil', rng); burst(f.x, f.y, 'dust', rng); } thud(grid, f.x, f.y, 1.2); }
+          if (t === 6 + k * 2) { if (f.k === 'tree') { if (!grid.tree[f.i]) f.gone = true; else { cutTree(grid, f.i, tick); burst(f.x, f.y - 1, 'leaf', rng); burst(f.x, f.y, 'soil', rng); floatText(f.x, f.y - 1.6, '¡Crac!', '#f0d8a0'); count(grid, 'amasijoArbol'); } } else { burst(f.x, f.y, 'soil', rng); burst(f.x, f.y, 'dust', rng); } thud(grid, f.x, f.y, 1.2); }
           if (t < 6 + k * 2 || f.gone) return; const v = Math.min(1, (t - 6 - k * 2) / 12), s = tick * 0.12 + k * 2.1, X = p.x + Math.cos(s) * 1.7, Y = p.y + Math.sin(s) * 0.7; f.X = f.x + (X - f.x) * v; f.Y = f.y + (Y - f.y) * v; f.z = v * (3 * Z + Math.sin(s * 1.7) * 0.2); hang(grid, tick, e, k, f.k, f.X, f.Y, f.z, k); if (t % 6 === k) burst(f.X, f.Y - f.z, 'mind', rng);
         });
         if (near(w, job.foe) || job.how === 'take') { const q = at(w, job.foe); if (q) face(w, e, q.x); }

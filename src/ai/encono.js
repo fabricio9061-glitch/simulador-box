@@ -88,7 +88,7 @@ export const ENCONO_JOBS = {
       if (tick % 3 === 0) { burst(p.x, p.y + 0.25, 'dust', rng); thud(grid, p.x, p.y, 1); }
       if (!grid.inside(X, Y) || grid.lakeWet?.[i]) return 'DONE';
       if (!grid.passable(X, Y, false)) {
-        if (grid.tree[i]) { cutTree(grid, i, tick, 9); burst(X + 0.5, Y, 'wood', rng); burst(X + 0.5, Y - 1, 'leaf', rng); floatText(X + 0.5, Y - 1.8, '¡Crac!', '#f0d8a0'); thud(grid, X, Y, 2.4); count(grid, 'enconoArbol'); if (F < 0.4) job.crash = true; }   // al árbol lo voltea; si no está muy furioso, el golpe lo frena
+        if (grid.tree[i]) { cutTree(grid, i, tick); burst(X + 0.5, Y, 'wood', rng); burst(X + 0.5, Y - 1, 'leaf', rng); floatText(X + 0.5, Y - 1.8, '¡Crac!', '#f0d8a0'); thud(grid, X, Y, 2.4); count(grid, 'enconoArbol'); if (F < 0.4) job.crash = true; }   // al árbol lo voltea; si no está muy furioso, el golpe lo frena
         else if (WALLS.has(grid.built[i])) { breakWall(grid, i, tick); burst(X + 0.5, Y, 'wood', rng); burst(X + 0.5, Y, 'dust', rng); thud(grid, X, Y, 2); }
         else job.crash = true;
         if (job.crash) { thud(grid, p.x, p.y, 3); burst(x, y, 'dust', rng); floatText(p.x, p.y - 3.8, '¡Tonk!', '#f0d8a0'); job.daze = tick + Math.round(46 * (1 - 0.6 * F)); count(grid, 'enconoChoca'); return 'RUNNING'; }

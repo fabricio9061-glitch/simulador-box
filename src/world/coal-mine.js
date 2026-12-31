@@ -15,7 +15,7 @@ import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { onCave, onRock, nearDen } from './ground.js';
 import { foreignAt } from './claims.js?v=852';
-import { cutTree, uprootStump } from './trees.js';
+import { byHand, cutTree, uprootStump } from './trees.js';
 import { findPath } from '../ai/pathfinding.js';
 import { countOf, total } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -51,7 +51,7 @@ function mouthFits(grid, x, y) {
   if (!onRock(grid, x, y - 1) || !onRock(grid, x, y - 2) || !onRock(grid, x - 1, y - 1) || !onRock(grid, x + 1, y - 1) || onRock(grid, x, y + 1) || onRock(grid, x, y + 2)) return false;
   for (let dy = 0; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) {
     const i = (y + dy) * grid.w + x + dx;
-    if (busy(grid, i) || grid.bush[i] || (grid.tree[i] && grid.planted?.[i]) || (!dx && !grid.passable(x, y + dy, false))) return false;
+    if (busy(grid, i) || grid.bush[i] || (grid.tree[i] && byHand(grid, i)) || (!dx && !grid.passable(x, y + dy, false))) return false;
   }
   for (let dy = -1; dy <= 1; dy++) for (const dx of [-2, 2]) if (busy(grid, (y + dy) * grid.w + x + dx)) return false;   // a los costados van el dintel y el montón
   for (let dy = -2; dy < 0; dy++) for (let dx = -1; dx <= 1; dx++) if (busy(grid, (y + dy) * grid.w + x + dx)) return false;
@@ -62,7 +62,7 @@ function mouthFits(grid, x, y) {
 // Al empezar: los árboles que tapan la entrada se talan, con raíz y todo, y sirven de puntales.
 export function clearFront(grid, m, tick) {
   let n = 0;
-  for (let dy = 0; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (m.y + dy) * grid.w + m.x + dx; if (grid.tree[i] && !grid.planted?.[i] && cutTree(grid, i, tick)) { uprootStump(grid, i); n++; } }
+  for (let dy = 0; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (m.y + dy) * grid.w + m.x + dx; if (grid.tree[i] && !byHand(grid, i) && cutTree(grid, i, tick)) { uprootStump(grid, i); n++; } }
   m.wood = Math.min(MINE_WOOD, m.wood + n * 2);
   return n;
 }

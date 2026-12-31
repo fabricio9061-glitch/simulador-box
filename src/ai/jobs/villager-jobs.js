@@ -291,6 +291,7 @@ const gather = item => ({
       cutTree(ctx.grid, job.tile, ctx.tick); ctx.grid.usedUntil[job.tile] = 0;
       const v = ctx.village, tx = job.tile % ctx.grid.w, ty = (job.tile / ctx.grid.w) | 0;
       if (v?.center && Math.hypot(tx - v.center[0], ty - v.center[1]) <= (v.coreR ?? 10)) uprootStump(ctx.grid, job.tile);   // en el pueblo sacan también la raíz
+      else ctx.w.get(e, 'Brain').felled = { i: job.tile, at: ctx.tick };   // el tocón que dejó afuera: el enano vuelve por él (forest-jobs.js)
     }
     else if (ctx.grid.ore?.[job.tile]) { ore = ctx.grid.ore[job.tile]; mineOre(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // el yacimiento se gasta y no vuelve
     else { digQuarry(ctx.grid, job.tile); ctx.grid.usedUntil[job.tile] = 0; }   // la sierra también: queda el hueco
@@ -1253,7 +1254,7 @@ export const VILLAGER_JOBS = {
       if (ctx.rng() < 0.4) burst(mx, my - (p.tree ? 0.9 : 0.1), 'leaf', ctx.rng);
       if (p.stalk && total(inv) < inv.cap) {
         let c = 0; while (total(inv) < inv.cap && take1()) { put(inv, p.item, 1); c++; }
-        if (c) { plus(mx, my - 1, c, p.item); practice(ctx, e, 'gather', 0.03); job.got += c; grid.fruit[i] = 0; cutTree(grid, i, tick, 2); }
+        if (c) { plus(mx, my - 1, c, p.item); practice(ctx, e, 'gather', 0.03); job.got += c; grid.fruit[i] = 0; cutTree(grid, i, tick, 3); }
         return c ? 'DONE' : 'FAIL';
       }
       if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); ate(w, e, p.item); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; job.ate = true; return 'RUNNING'; }   // con hambre, se la come ahí mismo

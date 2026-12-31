@@ -133,7 +133,7 @@ export const COLOSO_JOBS = {
         if (tick < job.next) return 'RUNNING';
         job.hitAt = tick; job.pulls = (job.pulls ?? 0) + 1; job.next = tick + 26; thud(grid, f.x, f.y, 2); burst(f.x, f.y - 1.2, 'leaf', rng); burst(f.x, f.y, 'dust', rng);
         if (job.pulls < 2) return 'RUNNING';
-        cutTree(grid, job.tree, tick, 9);
+        cutTree(grid, job.tree, tick);
         floatText(f.x, f.y - 1.6, '¡Crac!', '#f0d8a0'); burst(f.x, f.y - 0.6, 'wood', rng); job.sat = job.seat = true; job.t = 0; job.label = 'Sentado, se come el árbol que arrancó'; count(grid, 'colosoArbol'); return 'RUNNING';
       }
       if (++job.t % 10 === 0) { n.hunger = Math.min(1, n.hunger + 0.025); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.006); }

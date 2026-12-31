@@ -215,7 +215,7 @@ export function rallyTick(ctx) {
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Unbind', 'Evacuate', 'Hold']);
 const PL_OF = { socavon: 'los suyos', encono: 'los suyos', raigon: 'los suyos', amasijo: 'los suyos', engendro: 'los suyos', lobizon: 'los suyos', aracne: 'las suyas', sobek: 'los suyos', atomo: 'los atomosaurios', bigfoot: 'los suyos', coloso: 'los colosos', meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', lion: 'los leones', gorilla: 'los gorilas', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
-  PickFruit: 'cosechar los frutales',
+  PickFruit: 'cosechar los frutales', Woodland: 'cuidar el monte',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', SeekPal: 'ir con su amigo', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',

@@ -71,7 +71,7 @@ import { snakeShadow } from './snake-body.js?v=852';
 import { bodyState } from '../ai/vitality.js';
 import { drawAtomic } from './atomic-breath.js?v=852';
 import { panting, shivering } from '../ai/herd.js';
-import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=852';
+import { foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, youngFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, burningBush, burningTree, half, VARIANTS } from './plants.js?v=852';
 import { GOOD_COLOR } from '../data/harvest.js';
 import { CROWDED, humanCrowd, humanFar, humanRig, startCrowd } from './rig-human.js?v=852';
 import { dressed } from './realm-cloth.js?v=852';
@@ -95,7 +95,7 @@ import { potsFrame } from './pots.js?v=852';
 import { houseLook } from '../world/pottery.js';
 import { raceSoot, ruinFrame, ruinPier, ruinPlaza, sootedFrame, stubFrame } from './ruins.js?v=852';
 import { stubLeft } from '../world/ruins.js?v=852';
-import { treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
+import { growStage, treeAt, ROT_TICKS, SAPLING_TICKS } from '../world/trees.js';
 import { pierOf } from '../world/fishing.js';
 import { cartSide, fireSpot } from '../world/camp-fire.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
@@ -730,7 +730,7 @@ function treeItems(grid, cam, vw, vh, list) {
     }
     if (left > SAPLING_TICKS && left <= ROT_TICKS) continue;                  // el tocón ya se pudrió y todavía no brota
     if (left > SAPLING_TICKS) list.push({ plant: true, x: tx, y: ty + 0.8, stump: 'stump', v: stumpLook(kind[0], tx, ty, left), shape: kind[0], snow: grid.map.bio[i] === B.frost });
-    else list.push({ plant: true, x: tx, y: ty + 0.8, stump: 'sapling', shape: kind[0], leaves: leavesOf(kind, tx, ty), v: left < SAPLING_TICKS / 2 ? 1 : 0 });   // brote y, al otro día, arbolito
+    else list.push({ plant: true, x: tx, y: ty + 0.8, stump: 'sapling', shape: kind[0], leaves: leavesOf(kind, tx, ty), v: growStage(left) });   // brote, arbolito y árbol joven
   }
 }
 // Viento: la copa se mece en franjas (arriba más, el tronco quieto), cada árbol con su propio ritmo; las ráfagas
@@ -836,7 +836,7 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
   const cx = cam.x + (it.x + 0.5) * TILE * cam.z + jit, bottom = cam.y + (it.y + 0.15) * TILE * cam.z;
   const put = (img, k = S) => ctx.drawImage(img, cx - img.width / 2 * k, bottom + 2 * k - img.height * k, img.width * k, img.height * k);
   if (it.stump) {
-    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick, it.v) : it.stump === 'fallen' ? (it.sag ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : saplingFrame(it.shape, it.leaves, it.v, pick);
+    const img = it.stump === 'stump' ? stumpFrame(it.shape, it.snow, pick, it.v) : it.stump === 'fallen' ? (it.sag ? fallenCactusFrame(it.v % 2, pick) : fallenSnagFrame(it.v, pick)) : it.v > 1 ? youngFrame(it.shape, it.leaves, Math.floor(hash(it.x, it.y | 0, 91) * VARIANTS), pick) : saplingFrame(it.shape, it.leaves, it.v, pick);
     if (it.flip) { ctx.save(); ctx.translate(2 * cx, 0); ctx.scale(-1, 1); put(img); ctx.restore(); return; }
     put(img, it.stump === 'stump' ? S * stumpSize(it.shape) : S); return;
   }
@@ -1066,6 +1066,7 @@ function workAct(w, e, job) {
   if (job.type === 'Breakdown' || job.type === 'Frenzy') return !job.lands ? null : job.type === 'Frenzy' && bladeOf(w, e) && w.get(e, 'Brain').strike > (w.get(e, 'Brain').swing ?? -1) ? (bladeOf(w, e) === 'sword' ? 'slash' : 'stab') : 'guard';
   if (job.type === 'FillDen') return job.act ?? (job.phase === 'fill' || job.phase === 'noise' ? (w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : 'rock') : null);
   if (job.type === 'Uproot') return job.phase === 'dig' ? toolAct(w, e, 'chop') : null;
+  if (job.type === 'Woodland') return job.phase === 'dig' ? toolAct(w, e, 'chop') : job.act ?? null;
   if (job.type === 'MineCoal') return job.phase === 'dig' ? toolAct(w, e, 'pick') : null;
   const act = MINES.has(job.type) ? 'pick' : ACT[job.type] ?? null;
   return act === 'chop' || act === 'pick' ? toolAct(w, e, act) : act;

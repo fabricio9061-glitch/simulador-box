@@ -1,11 +1,11 @@
 // El retrato de lo que crece o asoma del suelo, para su ficha: el mismo dibujo del mapa, encuadrado como los demás íconos.
-import { foliage, treeFrame, stumpFrame, saplingFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, half, VARIANTS } from '../render/plants.js?v=852';
+import { foliage, treeFrame, stumpFrame, saplingFrame, youngFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, half, VARIANTS } from '../render/plants.js?v=852';
 import { herbPic, lyingArt } from '../render/herbs.js?v=852';
 import { flowerPic } from '../render/flowers.js?v=852';
 import { drawCave } from '../render/caves.js?v=852';
 import { drawMark } from '../render/landmarks.js?v=852';
 import { TILE } from '../render/terrain-render.js?v=852';
-import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
+import { treeAt, growStage, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { tornState } from '../world/torn.js';
 import { burntStage, stumpLook } from '../world/cactus-fire.js?v=852';
@@ -23,7 +23,7 @@ export function treePic(grid, i, tick) {
   if (grid.tree[i]) return url(treeFrame(kind[0], leaves, Math.floor(hash(x, y, 91) * VARIANTS), false, false, fruitLevel(grid, i)));
   if (grid.snag?.[i] && kind[0] === 'saguaro' && left > SAPLING_TICKS) return url(burntStage(grid, i, left) === 'up' ? treeFrame('saguaro', 'char', Math.floor(hash(x, y, 91) * VARIANTS)) : fallenCactusFrame(Math.floor(hash(x, y, 61) * 5) % 2));
   if (grid.snag?.[i]) return url(left > ROT_TICKS ? snagFrame(grid.snag[i] === 1, v) : fallenSnagFrame(v));
-  return url(left <= SAPLING_TICKS ? saplingFrame(kind[0], leaves, left < SAPLING_TICKS / 2 ? 1 : 0) : stumpFrame(kind[0], frostTile(grid, i), false, stumpLook(kind[0], x, y, left)));
+  return url(left <= SAPLING_TICKS ? (left <= SAPLING_TICKS / 2 ? youngFrame(kind[0], leaves, Math.floor(hash(x, y, 91) * VARIANTS)) : saplingFrame(kind[0], leaves, growStage(left))) : stumpFrame(kind[0], frostTile(grid, i), false, stumpLook(kind[0], x, y, left)));
 }
 export function bushPic(grid, i) {
   const burnt = grid.map.rad?.[i] ? BUSH_CHAR + 1 : grid.burnt?.[i] ?? 0;

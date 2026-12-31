@@ -151,7 +151,7 @@ export function stumpsNear(grid, v, tick) {
   }
   return out;
 }
-// Le limpian la base y la raíz vuelve a echar varas: en dos días es un árbol. Es lo que se hace en los montes que se cortan y rebrotan de la misma cepa.
+// Le limpian la base y la raíz vuelve a echar varas: en unos días es un árbol. Es lo que se hace en los montes que se cortan y rebrotan de la misma cepa.
 export function resprout(grid, i, tick) { grid.treeCutUntil[i] = tick + SAPLING_TICKS; if (grid.snag) grid.snag[i] = 0; grid.treeVersion++; }
 function mournCuts(w, grid, v, tick, people) {
   const [cx, cy] = v.center, fresh = REGROW_DAYS * TPD - 320; let n = 0;

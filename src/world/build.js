@@ -2,7 +2,7 @@ import { dangerAt } from './danger.js';
 import { B } from './biomes.js';
 import { FARM } from './farm.js';
 import { GOOD_NAMES } from '../data/harvest.js';
-import { cutTree, inOrchard } from './trees.js';
+import { cutTree, inOrchard, leaveGap } from './trees.js';
 import { ROAD } from './roads.js';
 import { onCave, onRock } from './ground.js';
 import { canQuarry } from './quarry.js?v=852';
@@ -104,7 +104,7 @@ export function finishPlan(grid, i) {
     grid.built[i] = grid.plan[i]; grid.buildVersion++;
     if (bigKind(grid.plan[i])) (grid.newHuts ??= []).push(i);   // la aldea la convierte en vivienda
   }
-  cutTree(grid, i, 0);                     // la obra ocupa la casilla: el árbol se tala
+  if (cutTree(grid, i, 0)) leaveGap(grid, i, grid.tickNow ?? 0);                     // la obra ocupa la casilla: el árbol se tala
   grid.plan[i] = 0; grid.planHave[i] = 0;
   const k = grid.planList.indexOf(i);
   if (k >= 0) grid.planList.splice(k, 1);

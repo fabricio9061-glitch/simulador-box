@@ -108,7 +108,7 @@ export const ENGENDRO_JOBS = {
       const { w, grid, tick, rng } = ctx, M = memo(w, e), p = at(w, e); if (!job.ok || !grid.tree[job.tree]) return 'FAIL'; if (walking(ctx, e)) return ++job.t < 200 ? 'RUNNING' : 'FAIL';
       if (Math.hypot(p.x - job.x, p.y - job.y) > 2.4) return 'FAIL'; face(w, e, job.x); job.act = 'uproot'; job.label = 'Arranca un árbol de raíz';
       if (++job.pull % 9 === 0) { burst(job.x, job.y - 1.2, 'leaf', rng); burst(job.x, job.y, 'soil', rng); thud(grid, job.x, job.y, 0.8); }
-      if (job.pull < 34) return 'RUNNING'; cutTree(grid, job.tree, tick, 9); burst(job.x, job.y - 0.6, 'wood', rng); floatText(job.x, job.y - 1.8, '¡Crac!', '#f0d8a0'); M.club = CLUB; count(grid, 'engendroGarrote'); return 'DONE';
+      if (job.pull < 34) return 'RUNNING'; cutTree(grid, job.tree, tick); burst(job.x, job.y - 0.6, 'wood', rng); floatText(job.x, job.y - 1.8, '¡Crac!', '#f0d8a0'); M.club = CLUB; count(grid, 'engendroGarrote'); return 'DONE';
     },
     end(ctx, e, job) { const M = memo(ctx.w, e); ctx.w.get(e, 'Mover').run = false; if (!(M.club > 0)) { M.noTree = job.tree; M.clubAt = ctx.tick + 120; } M.tree = null; },
   },

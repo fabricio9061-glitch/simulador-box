@@ -16,7 +16,7 @@ import { coldFor } from './frost.js';
 import { isleAt } from './ice-isle.js';
 
 // Trabajos que ensucian más.
-const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Build', 'Upgrade', 'Mend', 'LendHand', 'HuntGame', 'Flense', 'WhaleHunt', 'Extinguish', 'Tame']);
+const DIRTY = new Set(['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Butcher', 'Farm', 'Chop', 'Uproot', 'Woodland', 'Build', 'Upgrade', 'Mend', 'LendHand', 'HuntGame', 'Flense', 'WhaleHunt', 'Extinguish', 'Tame']);
 // Lo que no cansa la cabeza: descansar, divertirse, comer, cuidarse.
 const RESTFUL = new Set(['Leisure', 'Rest', 'EatStored', 'DrinkWater', 'Bathe', 'WarmUp', 'SickBed', 'Mourn', 'Wander', 'Council', 'MakeUp']);
 const K = 20 / TICKS_PER_DAY;
