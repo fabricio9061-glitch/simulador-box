@@ -2011,7 +2011,9 @@ export const VILLAGER_JOBS = {
         return 'RUNNING';
       }
       const restTime = offHours(w, e, clock);
-      return sleepy(n, restTime) ? 'RUNNING' : 'DONE';
+      if (sleepy(n, restTime)) return 'RUNNING';
+      if (brain.inside) inBed(ctx, e);                                     // se despierta: si la pareja sigue en la cama, también puede ser a la mañana
+      return 'DONE';
     },
     end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'); b.asleep = false; b.inside = false; },
   },

@@ -279,12 +279,14 @@ export const preyNear = (w, e, r, tick) => {
 export const tileOf = p => [Math.floor(p.x), Math.floor(p.y)];
 
 const CROSSES = new Set(['boar', 'pig', 'cerdoli']);
+// ¿Está durmiendo, o metida en otro lado? Salía a buscarla igual y volvía sin nada, una y otra vez, toda la noche: en vez de eso, se va a acostar con ella.
+const abed = (w, e, o) => { const b = w.get(o, 'Brain'); return !!b && (b.asleep || (b.inside && b.inside !== w.get(e, 'Brain')?.inside)); };
 // Hembra de la misma especie lista para aparearse, dentro del doble de la vista.
 export function mateNear(w, e, tick) {
   const id = w.get(e, 'Species').id, sp = SPECIES[id];
   const no = w.get(e, 'Brain')?.turnedDown;                           // la que lo rechazó hace poco no la vuelve a buscar
   const fit = (o, k) => k && w.get(o, 'Sex')?.sex === 'F' && canBreed(w, o, tick)
-    && (id !== 'human' || w.get(e, 'Family')?.partner === o)          // los aldeanos, solo con su pareja
+    && (id !== 'human' || (w.get(e, 'Family')?.partner === o && !abed(w, e, o)))   // los aldeanos, solo con su pareja, y si está despierta
     && (id === 'human' || w.has(e, 'Livestock') || (!kin(w, e, o) && !((no?.[o] ?? 0) > tick)));   // no con su madre, hija o hermana (se reconocen)
   const ok = o => fit(o, w.get(o, 'Species').id === id);
   return nearest(w, e, Math.max(sp.sight * 2, w.has(e, 'Livestock') ? 0 : sp.trail ?? 0), ok)   // trail: el que en celo sigue rastros de lejos (la víbora, el macho de suricata que visita a otros grupos)
