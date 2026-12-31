@@ -68,27 +68,34 @@ function bodyOf(src, then) {
   if (typeof src !== 'string') { bodies.set(k, cut(src)); return bodies.get(k); }
   bodies.set(k, null); const img = new Image(); img.onload = () => { bodies.set(k, cut(img)); then(); }; img.src = src; return null;
 }
-// Dónde va el cuerpo y a qué tamaño (3, 2 o 1, el más grande que entre), en puntos del lienzo. Los botones de seguir y cerrar van arriba a la derecha, los estados en fila abajo a la izquierda, y el
-// globo a la izquierda: el cuerpo se corre lo justo para que no lo tapen, y si no hay lugar va más chico (30 dic).
-const GAP = 4, UNDER = 14;                                               // UNDER: cuánto de la cola puede quedar detrás del globo
+const TOPS = { sea: '#3f8fae', lake: '#5fa595' };
+// Dónde va el cuerpo y a qué tamaño (3, 2 o 1, el más grande que entre), en puntos del lienzo. Los botones van arriba a la derecha y el globo, con los estados debajo, a la izquierda:
+// el cuerpo tiene su lugar a la derecha, debajo de los botones, y si no entra va más chico (30 dic). Con la pantalla acostada (--stack) el globo va arriba y el cuerpo debajo de los estados.
+const GAP = 6;
 function placeOf(el, c, b, float, tight) {
-  const box = el.querySelector('.cscene'), bt = el.querySelector('.cbt'), bub = el.querySelector('.bub'), wide = box?.clientWidth || 342, low = box && parseFloat(getComputedStyle(box).minHeight) || 142;   // con un globo largo la escena crece para arriba: se cuenta con la más baja, así el cuerpo no salta cuando cambia lo que dice
-  const edge = wide - (c.isConnected ? c.offsetLeft : (wide - W * K) / 2), stop = edge - 6 - (bt?.offsetWidth || 32) - GAP, foot = H * K - 6 - low + 6 + (bt?.offsetHeight || 32), from = edge - wide + (tight && bub ? bub.offsetLeft + bub.offsetWidth - UNDER : 6);
-  const at = k => { const w = Math.round(b.w * k), h = Math.round(b.h * k), y = float ? Math.min(FEET * K - 4 - h, Math.round(FLY - h / 2)) : FEET * K - h; let x = Math.round(W * K / 2 - w / 2); if (y < foot && x + w > stop) x = stop - w; return { k, w, h, x, y }; };
-  const max = tight ? 178 : 300, all = [3, 2, 1].filter(n => b.w * n <= max && b.h * n <= 106).map(at);
-  return all.find(p => p.y >= foot || p.x >= from) ?? all.at(-1) ?? at(Math.min(max / b.w, 106 / b.h));
+  const box = el.querySelector('.cscene'), bt = el.querySelector('.cbt'), css = box && getComputedStyle(box), wide = box?.clientWidth || 398, stack = css?.getPropertyValue('--stack').trim() === '1', low = parseFloat(css?.getPropertyValue('--low')) || 150;   // low: la escena más baja que puede haber. Se cuenta con ella, así el cuerpo no salta cuando el globo crece
+  const edge = wide - (c.isConnected ? c.offsetLeft : (wide - W * K) / 2), H0 = H * K - 6, left = edge - wide, room = parseFloat(css?.getPropertyValue('--room')) || 112;
+  const from = left + (tight && !stack ? Math.round(wide * 0.45) + 13 + 8 + GAP : 8), to = edge - 8, foot = H0 - low + 8 + (bt?.offsetHeight || 36) + GAP, stop = edge - 10 - (bt?.offsetWidth || 120) - GAP, mid = tight && !stack ? edge - wide * 0.28 : edge - wide / 2;
+  const at = k => {
+    const w = Math.round(b.w * k), h = Math.round(b.h * k), ground = FEET * K - h, y = float ? Math.max(Math.min(stack ? ground - 4 : FLY - h / 2, ground - 4), Math.min(foot, ground - 4)) | 0 : ground;
+    let x = Math.round(Math.max(from, Math.min(to - w, mid - w / 2))); if (!stack && y < foot && x + w > stop) x = stop - w; return { k, w, h, x, y };
+  };
+  const fits = p => p.h <= room && p.x >= from && p.x + p.w <= to;
+  const some = [3, 2, 1].map(at).find(fits); if (some) return some;
+  return at(Math.min((to - from) / b.w, room / b.h, (FEET * K - foot) / b.h));   // de los enormes: lo justo para que entre entero
 }
 // Pone la escena en su lugar de la ficha. Mientras no cambie nada se queda el mismo lienzo, así no parpadea cuando cambian los números.
 export function showScene(el, { body, look, float, dead, tight }) {
   const spot = el.querySelector('[data-scene]') ?? (el._scene?.c.isConnected ? el._scene.c : null); if (!spot) return;
-  const key = [body ? keyOf(body) : '', look, float ? 1 : 0, dead ? 1 : 0, tight ? 1 : 0, el.clientWidth, el.querySelectorAll('.cbt button').length].join('|');
+  const key = [body ? keyOf(body) : '', look, float ? 1 : 0, dead ? 1 : 0, tight ? 1 : 0, el.clientWidth, innerHeight, el.querySelector('.cscene').clientWidth, el.querySelectorAll('.cbt button').length].join('|');
+  el.querySelector('.cscene').style.backgroundColor = TOPS[look] ?? LOOKS[look]?.[0] ?? '';   // con un globo muy largo la escena pasa del dibujo: arriba sigue el cielo
   if (el._scene?.key !== key) {
     const [c, g] = mk(W * K, H * K); el._scene = { key, c };
     const paint = () => {
       if (el._scene?.c !== c) return;
       g.drawImage(landscape(look), 0, 0, W * K, H * K);
       const b = body && bodyOf(body, paint); if (!b || !b.w) return;
-      const { w, h, x, y } = placeOf(el, c, b, float, tight);
+      const { w, h, x, y } = el._scene.at = placeOf(el, c, b, float, tight);   // at: lo mira herramientas/interfaces.mjs
       if (!float) { g.fillStyle = 'rgba(20,14,8,.28)'; g.fillRect(x + K, FEET * K - K, w - 2 * K, 2 * K); }
       if (!dead) { g.drawImage(b.c, b.x, b.y, b.w, b.h, x, y, w, h); return; }
       const [d, q] = mk(b.w, b.h); q.drawImage(b.c, -b.x, -b.y);        // muerto: casi sin color y más oscuro, solo el cuerpo

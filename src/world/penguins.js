@@ -6,6 +6,7 @@
 // · Pescan de día, cerca de la costa: peces chicos y krill. De noche duermen juntos. En la nieve, para ir más rápido, se tiran de panza.
 // · En el agua los cazan las orcas y los tiburones: toman velocidad y saltan arriba de un iceberg. Antes de volver a tirarse miran un buen rato.
 // Los de verdad y los osos polares viven en polos opuestos y nunca se ven; en esta isla sí.
+import { whoK } from '../ai/who-scares.js?v=858';
 import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -186,7 +187,7 @@ function chickStep(grid, rng, o, N, tick, env, cs) {
 function alarm(w, grid, rng, o, tick, env, wet) {
   for (const m of menaces(w, grid, tick)) {
     const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 6 || !!m.wet !== wet) continue;
-    const far = (m.k === 'human' ? 1.5 : 3.4) * fleeScale(o, tick) * (o.s === 'sit' ? 0.5 : 1);           // casi no le temen a la gente; el que empolla aguanta hasta lo último
+    const far = (m.k === 'human' ? 1.5 : 3.4) * fleeScale(o, tick) * whoK(o, m, tick) * (o.s === 'sit' ? 0.5 : 1);           // casi no le temen a la gente; el que empolla aguanta hasta lo último
     if (d > far || !notices(w, o, m, d, env.night)) continue;
     penguinScare(grid, rng, o, m, tick); return true;
   }

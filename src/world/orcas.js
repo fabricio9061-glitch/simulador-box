@@ -21,6 +21,7 @@ import { die, attacked } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { letsGo } from '../ai/growing.js';
 import { podKeen, orcaMate } from '../ai/sea-mind.js';
+import { favourite, fond, FOND } from '../ai/kith.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { ate, taste, KG } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
@@ -86,18 +87,25 @@ export function orcaTick(w, grid, rng, list, tick, env) {
   const pods = new Map(); for (const c of all) { if (!pods.has(c.pod)) pods.set(c.pod, []); pods.get(c.pod).push(c); }
   if (env.cs.wash) washTick(grid, rng, tick, env);
   for (const pod of pods.values()) { const lead = guide(pod); for (const o of pod) if (!o.gone && !bornStep(o, tick)) { if (o.tox && writheStep(o, tick)) { breathe(o, lead, tick); continue; } if (o.mad && frenzyStep(w, grid, rng, o, tick)) { breathe(o, lead, tick); continue; } if (o.whisp && heedStep(grid, rng, o, tick, (q, t) => arrivedAt(w, { c: q }, t, true))) { breathe(o, lead, tick); continue; } if (o.aw && awayStep(grid, o, tick)) { breathe(o, lead, tick); continue; } laborStep(grid, rng, o, tick, env); step(w, grid, rng, o, lead, pod, tick, env); } }
-  apart(grid, all);
+  apart(grid, all, tick);
 }
 // Nadan cerca, pero nunca una encima de la otra: la que quedó pegada se corre de costado, de a poco. (La cría sí va pegada a su madre.)
-function apart(grid, all) {
+function apart(grid, all, now) {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], b = all[j]; if (a.gone || b.gone || a.s === 'beached' || b.s === 'beached' || a.z > 0.1 || b.z > 0.1) continue;
     const dx = b.x - a.x, dy = b.y - a.y; if (Math.abs(dx) > 2.4 || Math.abs(dy) > 2.4) continue;
-    const kin = a.mom === b || b.mom === a, k = (a.sz + b.sz) / 2 * (kin ? 0.8 : 1), hx = a.hx ?? 1, hy = a.hy ?? 0, along = (dx * hx + dy * hy) / (2 * k), side = -dx * hy + dy * hx, q = Math.hypot(along, side / (0.95 * k));
+    const kin = a.mom === b || b.mom === a || fond(a, b.e, now) > FOND, k = (a.sz + b.sz) / 2 * (kin ? 0.8 : 1), hx = a.hx ?? 1, hy = a.hy ?? 0, along = (dx * hx + dy * hy) / (2 * k), side = -dx * hy + dy * hx, q = Math.hypot(along, side / (0.95 * k));
     if (q >= 1) continue;
     const sd = Math.abs(side) < 0.02 ? ((a.e ?? 0) < (b.e ?? 1) ? 1 : -1) : Math.sign(side), v = (1 - q) * 0.045 * sd;
     for (const [o, m] of [[a, -v], [b, v]]) { const x = o.x - hy * m, y = o.y + hx * m; if (seaWetAt(grid, x, y)) { o.x = x; o.y = y; } }
   }
+}
+// Quién nada al lado de quién: van en dos filas, y cada una se pone atrás de su amiga si la tiene (ai/kith.js). Se piensa de nuevo cada tanto.
+const ROWS = new WeakMap();
+function rows(pod, lead, tick) {
+  const R = ROWS.get(lead), free = pod.filter(c => c !== lead && !(c.young && c.mom)); if (R && tick >= R.at && tick - R.at < 600 && R.L.length === free.length && free.every(c => R.L.includes(c))) return R.L;
+  const L = []; while (free.length) { const F = L.length > 1 ? favourite(L[L.length - 2], free, tick)?.c : null, c = F ?? free[0]; L.push(c); free.splice(free.indexOf(c), 1); }
+  ROWS.set(lead, { at: tick, L }); return L;
 }
 function breathe(o, lead, tick) {
   if (o.dp > 0.15) o.air = Math.max(0, o.air - 1 / (o.young ? 520 : 900)); else o.air = Math.min(1, o.air + 0.008);
@@ -122,9 +130,9 @@ function step(w, grid, rng, o, lead, pod, tick, env) {
   if (o === lead) { guideStep(grid, rng, o, pod, tick, env); return; }
   // las demás: al lado de la que guía, cada una en su lugar
   if (lead.s === 'beached') { if (go(grid, o, o.tx, o.ty, CRUISE, tick) || --o.t <= 0) { const p = near(grid, rng, lead.x, lead.y, 5); if (p) [o.tx, o.ty] = p; o.t = 200; } return; }
-  const mates = pod.filter(c => c !== lead && !(c.young && c.mom)), i = mates.indexOf(o), sd = i % 2 ? 1 : -1, n = (i >> 1) + 1, resting = lead.s === 'rest';
+  const mates = rows(pod, lead, tick), i = mates.indexOf(o), pal = i > 1 && fond(o, mates[i - 2].e, tick) > FOND, sd = i % 2 ? 1 : -1, n = (i >> 1) + 1, wide = n * 1.15 - (pal ? 0.3 : 0), resting = lead.s === 'rest';
   o.s = resting ? 'rest' : 'swim';
-  const back = resting ? 0 : 0.7 * n, x = lead.x - lead.hx * back - lead.hy * sd * n * 1.15, y = lead.y - lead.hy * back + lead.hx * sd * n * 1.15, d = Math.hypot(x - o.x, y - o.y);
+  const back = resting ? 0 : 0.7 * n, x = lead.x - lead.hx * back - lead.hy * sd * wide, y = lead.y - lead.hy * back + lead.hx * sd * wide, d = Math.hypot(x - o.x, y - o.y);
   const v = Math.min(0.062, (lead.sv ?? CRUISE) + Math.max(0, d - 0.35) * 0.02);
   if (seaWetAt(grid, x, y) && d < 9) glide(grid, o, d < 0.7 ? x + lead.hx : x, d < 0.7 ? y + lead.hy : y, d < 0.7 ? (lead.sv ?? CRUISE) * (0.8 + d * 0.4) : v, 0.9); else go(grid, o, lead.x - lead.hx, lead.y - lead.hy, v, tick);
   if ((tick + (o.e ?? 0) * 7) % 50) return;

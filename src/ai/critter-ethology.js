@@ -7,6 +7,7 @@
 // · Abeja: la que encontró flores baila en el panal y las que la siguen salen derecho para allá.
 // · Hormigas: unas pocas exploran; la que encuentra comida deja rastro y cada una que vuelve cargada lo refuerza.
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
+import { usedToWho } from './who-scares.js?v=858';
 import { onesOf } from '../world/kinds.js';
 import { inEgg } from '../world/hatching.js';
 import { afraid, kidThought } from '../world/croc-kids.js';
@@ -14,7 +15,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { SNAKES } from '../data/snake-kinds.js?v=858';
 import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=858';
 import { floatText, burst } from '../core/fx.js';
-import { remember } from './mind.js';
+import { aName, remember } from './mind.js';
 import { fed } from '../world/vitals.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { swarmThought } from '../world/swarms.js';
@@ -274,6 +275,7 @@ export function critterEthThought(c, tick) {
 }
 export function critterEthText(c, tick, list) {
   const out = [], wild = wildText(c); if (wild) out.push(wild);
+  const near = usedToWho(c).map(k => aName(k)); if (near.length) out.push(`Se acostumbró a que pase cerca ${near.length > 1 ? `${near.slice(0, -1).join(', ')} o ${near.at(-1)}` : near[0]}: ya no se va tan pronto`);
   if (c.k === 'duck' && c.decoys) out.push(`Fingió un ala rota ${c.decoys === 1 ? 'una vez' : `${c.decoys} veces`} para alejar a un cazador`);
   if (c.k === 'swallow' && c.mobs) out.push(`Le hizo frente a ${c.mobs === 1 ? 'una rapaz' : `${c.mobs} rapaces`} con las demás`);
   if (c.k === 'monkey') {

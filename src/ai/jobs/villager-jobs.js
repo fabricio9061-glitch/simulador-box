@@ -57,6 +57,7 @@ import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=858';
 import { mindOf } from '../mind.js';
+import { liking } from '../kith.js';
 import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=858';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
@@ -1616,7 +1617,8 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, p = w.get(e, 'Position');
       let best = null, bd = Infinity;
-      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const hb = w.get(h, 'Brain'); if (hb?.job?.type === 'Flee' || (hb?.retreat && ctx.tick < hb.retreat.until)) continue;   // al que ya se va no lo corre: si no, terminaba y volvía a empezar sin parar
+      for (const h of hostilesNear(w, ctx.village, ctx.tick, ctx.grid)) { const hb = w.get(h, 'Brain'); if (!w.has(h, 'Person') && hb?.job?.type !== 'Hunt' && !hb?.ire && liking(w.get(e, 'Brain'), h, ctx.tick) > 0.3) continue;   // ese lo ayudó, y no le está haciendo nada a nadie (ai/kith.js)
+        if (hb?.job?.type === 'Flee' || (hb?.retreat && ctx.tick < hb.retreat.until)) continue;   // al que ya se va no lo corre: si no, terminaba y volvía a empezar sin parar
         const q = w.get(h, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = h; } }
       job.target = best; job.repathAt = 0; job.nextHit = 0; job.giveUpAt = ctx.tick + 900;
     },

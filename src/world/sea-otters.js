@@ -14,6 +14,7 @@
 // · Una sola cría por vez. Va sobre la panza de la madre; cuando ella bucea la deja flotando envuelta en algas. Si hay peligro la agarra y se
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
+import { whoK } from '../ai/who-scares.js?v=858';
 import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -264,7 +265,7 @@ function ashore(grid, o, tick) {
 function alarm(w, grid, rng, o, tick, env) {
   for (const m of menaces(w, grid, tick)) {
     const d = gap(m, o); if (m.wet ? d > 7 : d > 3 || m.k === 'fox') continue;
-    if (d > (m.wet ? 5 : 2) * fleeScale(o, tick) || !notices(w, o, m, d, env.night)) continue;
+    if (d > (m.wet ? 5 : 2) * fleeScale(o, tick) * whoK(o, m, tick) || !notices(w, o, m, d, env.night)) continue;
     seaOtterScare(grid, rng, o, m, tick); return true;
   }
   return false;

@@ -50,7 +50,7 @@ await pag.evaluate(() => document.querySelector('[data-zoom="fit"]').click()); a
 if (!cel) {                                                                // arrastrar no elige; tocar sí
   const caja = await (await pag.$('#kinView')).boundingBox(), x = caja.x + caja.width / 2, y = caja.y + 30, antes = await pag.evaluate(() => document.querySelector('.kworld').style.transform);
   await pag.mouse.move(x, y); await pag.mouse.down(); await pag.mouse.move(x + 90, y + 40, { steps: 5 }); await pag.mouse.up(); ver(antes !== await pag.evaluate(() => document.querySelector('.kworld').style.transform), 'se arrastra');
-  const p = await pag.evaluate(() => { const v = document.getElementById('kinView').getBoundingClientRect(); for (const b of document.querySelectorAll('.kn:not(.on)')) { const r = b.getBoundingClientRect(), X = r.x + r.width / 2, Y = r.y + r.height / 3; if (X > v.x + 9 && X < v.right - 160 && Y > v.y + 9 && Y < v.bottom - 60) return [X, Y, b.dataset.e]; } });
+  const p = await pag.evaluate(() => { const v = document.getElementById('kinView').getBoundingClientRect(); for (const b of document.querySelectorAll('.kn:not(.on)')) { const r = b.getBoundingClientRect(), X = r.x + r.width / 2, Y = r.y + r.height / 3; if (X > v.x + 9 && X < v.right - 9 && Y > v.y + 9 && Y < v.bottom - 9) return [X, Y, b.dataset.e]; } });
   await pag.mouse.click(p[0], p[1]); ver(await pag.evaluate(e => document.querySelector('.kn.on')?.dataset.e === e, p[2]), 'se elige con un clic');
 }
 if (process.env.GRANDE) { await nav.close(); srv.close(); if (malo.length) { console.error(malo.join('\n')); process.exit(1); } console.log('Sin errores.'); process.exit(0); }

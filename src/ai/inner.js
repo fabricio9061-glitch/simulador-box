@@ -610,6 +610,7 @@ export function thoughtP(w, e, tick) {
   const fem = w.get(e, 'Sex')?.sex === 'F', cur = b.job?.type, n = w.get(e, 'Needs') ?? {};
   if (b.asleep) return 'Zzz...';
   const bh = birthThought(w, e, fem); if (bh) return bh;
+  const kt = kithThought(w, e, tick); if (kt) return kt;                 // ese animal que la lastimó, o que la ayudó (ai/kith.js)
   const ht = humanThought(w, e, tick, fem);                             // (ai/human-mind.js)
   if (ht) return ht;
   switch (cur) {

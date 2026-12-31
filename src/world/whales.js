@@ -25,6 +25,7 @@ import { ate } from '../ai/diet.js';
 import { letsGo, taste } from '../ai/growing.js';
 import { whaleCarry, whaleKeen } from '../ai/sea-mind.js';
 import { tally } from '../ai/wild-ethology.js';
+import { fond, FOND } from '../ai/kith.js';
 import { remember } from '../ai/mind.js';
 import { seaOf, farAt, richerNear, planktonTick, CELL } from './plankton.js';
 import { tileI, seaWetAt, openSpot, edgeOf } from './sea.js';
@@ -291,8 +292,8 @@ function think(grid, rng, o, tick, env) {
     o.calledAt = tick;
   }
   if (want === 'Social' || want === 'Call') {                            // hacia las otras (las que vio o las que oyó llamar)
-    const h = o.heard && tick - o.heard.at < 1500 ? o.heard : null, c = kin.filter(k => !k.young).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
-    const p = h ?? c; if (p) { const q = openSpot(grid, rng, 4, [p.x, p.y], 3); if (q) { o.tx = q[0]; o.ty = q[1]; } }
+    const h = o.heard && tick - o.heard.at < 1500 ? o.heard : null, like = k => Math.hypot(k.x - o.x, k.y - o.y) - 30 * fond(o, k.e, tick), c = kin.filter(k => !k.young).sort((a, b) => like(a) - like(b))[0], pal = c && fond(o, c.e, tick) > FOND;   // a su amiga la busca aunque haya otra más cerca (ai/kith.js)
+    const p = pal ? c : h ?? c; if (p) { const q = openSpot(grid, rng, 4, [p.x, p.y], 3); if (q) { o.tx = q[0]; o.ty = q[1]; } }
     return;
   }
   if (want === 'Court' && mate) { o.court = mate; o.tx = mate.x; o.ty = mate.y; o.wantDp = 0.05; o.t = 200; return; }

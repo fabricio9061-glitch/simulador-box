@@ -180,9 +180,9 @@ export function slide(grid, w, st, x0, y0, x1, y1, r, tick, skip = null, hold = 
     const id = idOf(s);
     if (step > 0 && (g?.ghost || tick < (st.freeTill ?? 0))) { inGhost = true; continue; }
     out.hit = s;
-    const [ex, ey, nx, ny] = edge(s, out.x, out.y, r), deep = Math.hypot(ex - out.x, ey - out.y);
-    if (within(s, x0, y0, r * 0.7)) {                                    // ya estaba adentro: sale caminando, sin saltos
-      const v = Math.min(deep, Math.max(step, 0.035)); out.x = x0 + (ex - x0) / (Math.hypot(ex - x0, ey - y0) || 1) * v; out.y = y0 + (ey - y0) / (Math.hypot(ex - x0, ey - y0) || 1) * v;
+    const [ex, ey, nx, ny] = edge(s, out.x, out.y, r);
+    if (within(s, x0, y0, r * 0.7) && Math.hypot(ex - x0, ey - y0) > Math.max(step * 0.5, 1e-4)) {   // ya estaba adentro: sale caminando, sin saltos. Si ya llegó al borde, sigue abajo y rodea
+      const far = Math.hypot(ex - x0, ey - y0), v = Math.min(far, Math.max(step, 0.035)); out.x = x0 + (ex - x0) / far * v; out.y = y0 + (ey - y0) / far * v;   // se mide desde donde estaba: medido desde el punto corregido daba 0 en la segunda vuelta y no se movía nunca más
       continue;
     }
     let S = st.sol; if (!S || tick - S.at > 8) S = st.sol = { id, n: 0, at: tick, side: 0, ghost: false };

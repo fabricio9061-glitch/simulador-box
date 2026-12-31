@@ -117,7 +117,7 @@ export const UNBIND_JOBS = {
 };
 function done(ctx, e, job) {
   const { w, tick, grid, village: v } = ctx, o = job.who, man = w.has(e, 'Person'); job.done = true; tally(grid, man ? 'sueltaAUno' : `suelta:${w.get(e, 'Species').id}`); const q = at(w, o); floatText(q.x, q.y - 1.3, '¡Libre!', '#dff0c0');
-  if (!w.has(o, 'Person')) owes(w, o, e, 0.7, tick, 'soltó');              // no se lo olvida (ai/kith.js)
+  if (!w.has(o, 'Person') || !man) owes(w, o, e, 0.7, tick, 'soltó');              // no se lo olvida (ai/kith.js)
   if (!man || !w.has(o, 'Person')) return 'DONE'; const f = fem(w, o); saved(w, e); thanks(ctx, o, e, `soltó a ${first(w, o)}`); feel(w, o, 'alegria', `${first(w, e)} l${f ? 'a' : 'o'} soltó`, tick, 500);
   if (v && !((w.get(o, 'Brain').loosed ?? -1e9) > tick - 200)) { w.get(o, 'Brain').loosed = tick; (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} soltó a ${nameOf(w, o)}, que había quedado atrapad${f ? 'a' : 'o'}` }); if (v.log.length > 30) v.log.shift(); }
   return 'DONE';

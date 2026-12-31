@@ -15,7 +15,7 @@ import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { roofOver } from '../../world/indoors.js';
 import { bond, opinion } from '../../world/social.js';
-import { beside, headHome, homeOf } from '../bedtime.js';
+import { beside, headHome, homeOf, justHit } from '../bedtime.js';
 import { careFor, humOf } from '../human-mind.js';
 import { mindOf } from '../mind.js';
 import { foeHitting } from '../struck.js?v=858';
@@ -50,9 +50,9 @@ export function carryState(ctx, e, o) {
   const h = w.get(e, 'Health');
   if (b.mend && (h.hp >= h.max * restOf(w, e) || tick - b.mend.at > 2 * TPD)) b.mend = null;
   if (away(b) || w.get(e, 'Mood')?.break || w.has(e, 'Sick') || w.get(e, 'Mover').swim) return null;
-  if (b.mend) { if (scared(o) && !b.inside || o.FleeFire > 0 || o.Rescue > 0 || o.Succor > 0 || needy(w, e)) { b.mend = null; return null; } return 'HurtBed'; }
+  if (b.mend) { if (scared(o) && !b.inside || justHit(b, tick) || o.FleeFire > 0 || o.Rescue > 0 || o.Succor > 0 || needy(w, e)) { b.mend = null; return null; } return 'HurtBed'; }
   if (!badlyHurt(w, e)) { b.down = undefined; return null; }
-  if (scared(o) || b.inside || needy(w, e) || tick < (b.downNext ?? 0) || foeHitting(w, e, tick) != null) { if (b.down) b.down = undefined; return null; }
+  if (scared(o) || justHit(b, tick) || b.inside || needy(w, e) || tick < (b.downNext ?? 0) || foeHitting(w, e, tick) != null) { if (b.down) b.down = undefined; return null; }
   const hut = homeOf(w, e); if (hut != null && gap(w, e, hut) < (proud(w, e) ? 45 : 7)) { b.mend = { hut, at: tick }; return 'HurtBed'; }   // está a unos pasos de su puerta, o es de los que no piden ayuda: va solo, rengueando
   return 'Downed';
 }

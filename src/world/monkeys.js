@@ -5,6 +5,7 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
 // los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
+import { whoK } from '../ai/who-scares.js?v=858';
 import { bedC } from '../ai/sleep.js';
 import { forceOf } from './mettle.js?v=858';
 import { onesOf } from './kinds.js';
@@ -366,15 +367,16 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     else if (o.stuck) reroute(grid, rng, o);
     return;
   }
-  if (env.night && o.s === 'bed' || (env.night || T.sleep >= 0) && bedC(o, env.night)) {                 // a dormir todos juntos (el que no tiene sueño sigue despierto)
-    if (T.sleep == null || T.sleep < 0) return;
-    const bed = bedOf(grid, T, o);
+  if (env.night && o.s === 'bed' || bedC(o, env.night)) {                 // a dormir todos juntos (el que no tiene sueño sigue despierto)
+    // Sin árbol de la tropa (es de día, o no hay ninguno cerca) se arregla solo: siesta donde está o en el árbol más cercano. Antes se quedaba duro hasta morir de sed.
+    const bed = T.sleep != null && T.sleep >= 0 ? bedOf(grid, T, o) : -1;
     if (o.s === 'walk') { if (trek(grid, o, 0.04)) o.s = 'tree'; else if (o.stuck) reroute(grid, rng, o); return; }   // de viaje: llega y después sube a dormir con la tropa
     if (o.s !== 'sleep') {
       if (o.s !== 'bed') {
+        if (bed < 0 && o.z > 0.3 && o.s !== 'jump' && o.s !== 'up' && o.s !== 'down') { o.s = 'sleep'; o.via = null; return; }
         o.s = 'bed';
-        if (!routeBranch(grid, o, bed)) {                                 // la tropa duerme del otro lado del agua: duerme en un árbol de acá
-          const t = treeNear(grid, rng, o.x, o.y, 3);
+        if (bed < 0 || !routeBranch(grid, o, bed)) {                                 // la tropa duerme del otro lado del agua: duerme en un árbol de acá
+          let t = treeNear(grid, rng, o.x, o.y, 3); if (t < 0) t = treeNear(grid, rng, o.x, o.y, 10);
           if (t < 0 || !routeBranch(grid, o, t)) { o.s = 'sleep'; return; }
         }
       }
@@ -493,7 +495,7 @@ export function monkeyReact(w, grid, rng, list, tick, env, closest, seen) {
     }
     if (!hit) for (const j of list) {                                    // ¡un jaguar!
       if (j.k !== 'jaguar' || j.gone || j.young || j.s === 'rest' || j.s === 'eat') continue;
-      if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5) * fleeScale(c, tick) && notices(w, c, { x: j.x, y: j.y, noise: j.s === 'stalk' ? 0.8 : 2.5 }, Math.hypot(c.x - j.x, c.y - j.y), env.night))) { hit = j; break; }
+      if (list.some(c => c.k === 'monkey' && !c.gone && c.troop === T.id && Math.hypot(c.x - j.x, c.y - j.y) < (c.z < 0.3 ? 5 : 2.5) * fleeScale(c, tick) * whoK(c, j, tick) && notices(w, c, { x: j.x, y: j.y, noise: j.s === 'stalk' ? 0.8 : 2.5 }, Math.hypot(c.x - j.x, c.y - j.y), env.night))) { hit = j; break; }
     }
     if (!hit) continue;
     T.alarm = tick + 300;

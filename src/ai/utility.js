@@ -84,7 +84,7 @@ import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
 import { useScores } from '../world/customs.js?v=858';
 import { aimScores } from '../world/aims.js?v=858';
-import { bedtime, sleepy } from './bedtime.js';
+import { bedtime, roused, sleepy } from './bedtime.js';
 import { alienScores } from './jobs/alien-jobs.js?v=858';
 import { startScores } from './jobs/start-jobs.js?v=858';
 import { orcScores } from './jobs/orc-jobs.js?v=858';
@@ -797,6 +797,7 @@ export function think(ctx, e) {
     if (N.hunger > 0.2) hold(['EatStored', 'Forage', 'PickFruit']); if ((N.thirst ?? 1) > 0.2) hold(['DrinkWater']); if (N.sleep > 0.15) hold(['Sleep', 'Rest']); if (N.energy > 0.06) hold(['Breather']); hold(['Bathe']); if (brain.job.phase === 'chase') hold(['Punish', 'SeeDead']);   // un poco de hambre, sed o cansancio se aguanta: la presa no
   }   // con la presa a la vista, o carneándola, no la deja por algo que puede esperar (ni el líder para ir a dar órdenes)
   if (current === 'Dry' && scores.Dry > 0) for (const j of [...WORK, 'Leisure']) if (scores[j] >= scores.Dry) scores[j] = scores.Dry - 0.01;   // con el pescado en la mano, primero lo cuelga: si no, dejaba el viaje a la mitad por cualquier otro trabajo o un rato libre
+  if (ctx.w.has(e, 'Person')) roused(ctx, e, scores);
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) bedtime(ctx, e, scores);   // el cansado se va a dormir, y el dormido termina de dormir (ai/bedtime.js)
   let best = 'Wander', top = 0, second = -1;                       // sin ganas de nada, camina. Con -1 ganaba la primera tarea de la lista aunque valiera 0, y repetía esa sin moverse
   for (const job in scores) { const s = scores[job]; if (s > top) { second = top; top = s; best = job; } else if (s > second) second = s; }
