@@ -1,6 +1,6 @@
 // Las rutas de comercio (world/routes.js): un camino de puntitos en el suelo, con los colores de los dos pueblos.
 // Cuantos más cambios hicieron, más grandes. En guerra, gris. Por el mar, más separados. Quien va de viaje lleva un saco encima, que se ve desde lejos.
-import { TILE } from './terrain-render.js?v=845';
+import { TILE } from './terrain-render.js?v=846';
 
 const SACK = ['...nn....', '..mNNn...', '...mn....', '..mmmn...', '.mmmmnn..', 'mmmmnnnN.', 'mmmnnnnN.', 'mmnnnnNN.', '.nnnNNN..'], DYE = { m: '#d8aa78', n: '#b27e50', N: '#7c5236' };
 let sack = null;
@@ -38,7 +38,7 @@ export function drawRoutes(ctx, routes, cam, vw, vh) {
   }
   ctx.globalAlpha = 1;
 }
-// El saco, arriba de quien viaja. Solo de lejos: de cerca se le ve el fardo a la espalda, y el saco parecía flotar (v845). alpha: cuánto falta para el próximo paso del mundo.
+// El saco, arriba de quien viaja. Solo de lejos: de cerca se le ve el fardo a la espalda, y el saco parecía flotar (v846). alpha: cuánto falta para el próximo paso del mundo.
 export function drawTravelers(ctx, w, list, cam, vw, vh, alpha) {
   const t = TILE * cam.z, S = Math.max(1, Math.round(Math.min(2.5, t / 16 * 0.75) * 2) / 2) * 11;
   for (const e of list) {

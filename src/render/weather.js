@@ -1,9 +1,9 @@
 // Clima en pantalla: la lluvia y, sobre la tierra nevada, los copos que caen (el manto de nieve está en ground.js).
 import { coldAt } from '../world/frost.js';
 import { icyAt } from '../world/ice-sea.js';
-import { lampLit } from '../world/lamps.js?v=845';
-import { torchLights } from './torch.js?v=845';
-import { TILE } from './terrain-render.js?v=845';
+import { lampLit } from '../world/lamps.js?v=846';
+import { torchLights } from './torch.js?v=846';
+import { TILE } from './terrain-render.js?v=846';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';
@@ -39,6 +39,15 @@ export function drawStorm(ctx, grid, cam, tile, vw, vh, t, tick) {        // el 
     const k = Math.floor(t / 1300), ph = t % 1300;
     if (hash(k, 7, 3) < 0.35 && ph < 120) { ctx.fillStyle = `rgba(220,225,255,${0.18 * (1 - ph / 120)})`; ctx.fillRect(0, 0, vw, vh); }   // relámpago lejano
   }
+}
+
+// La luz de la luna, de 0 a 1: todas las noches hay, y la lluvia o la tormenta la tapan de a poco, sin saltos.
+let clear = 1, clearAt = 0;
+export function moonlight(grid, dark, now, tick) {
+  const st = grid.storm, sky = st && tick >= st.from && tick < st.until ? 0.35 : grid.weather === 'rain' ? 0.5 : 1;
+  const k = 1 - Math.exp(-Math.max(0, now - clearAt) / 900); clearAt = now;
+  clear += (sky - clear) * k;
+  return dark * clear;
 }
 
 // De noche: cada casa, taller y fogata echa un resplandor cálido que atraviesa el velo oscuro.

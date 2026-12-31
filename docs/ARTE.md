@@ -525,6 +525,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - La lava es un río, no una mancha: el centro corre rápido y claro, los costados se enfrían en rojo, la costra flota y al final queda roca oscura con grietas encendidas (`render/lava.js`).
 - El agua tiene cuerpo, igual que la lava (`render/water.js`). La orilla es redondeada y despareja; cerca se ve el fondo y hacia lo hondo cambia por manchas de color, no por puntitos. La cresta de una ola es una línea finita con la cara en sombra, nunca una mancha. Las olas del mar rompen y mojan la arena; en los lagos el agua solo lame la orilla.
 - Humo y vapor son bocanadas redondas, no cuadrados.
+- **La luz de la luna** (v845; el dueño, 31 dic: "Agrega luz de la luna para que las noches no sean tan oscuras"): hay todas las noches y alcanza para distinguir todo, sin que parezca de día. El color de la noche cerrada (`night`) y el de la noche con luna (`lunar`) están en `render/shaders.js`; `moonlight` (`render/weather.js`) dice cuánta hay: la lluvia deja la mitad y la tormenta un tercio, de a poco. El relieve usa el mismo cálculo que el sol, a algo más de la mitad de fuerza; el sol y la luna se cruzan a las 20 y a las 6, con fuerza cero, para que las sombras no salten.
 - La noche es azul. Casas, fuegos y lava devuelven el color a lo que tienen cerca (`render/shaders.js`). Los efectos van clavados al píxel del dibujo. Una luz nueva se agrega en `#collect` **y** en la versión sin shaders (`drawNightLights`).
 
 ## Edificios

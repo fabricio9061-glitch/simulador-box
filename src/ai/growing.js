@@ -1,7 +1,7 @@
 // Crecer y criar, cada uno a su tiempo. Lo comparten las especies que decidían todo en una fecha fija del año (perezosos, focas...).
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
-import { YEAR } from '../core/calendar.js?v=845';
+import { YEAR } from '../core/calendar.js?v=846';
 import { hash } from '../core/rng.js';
 
 const own = (o, k) => hash(o.e ?? 0, 733, k);

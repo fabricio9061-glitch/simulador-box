@@ -1,6 +1,6 @@
 // Las telas de Aracne (world/snares.js), a ras del suelo, y la seda en los que quedaron pegados. Todo punto por punto, al tamaño fino de los animales: hilos claros, casi
 // transparentes, con gotitas que brillan. Los hilos largos suben hasta los troncos de donde se agarran. Lo que va encima de cada uno se ordena con él (entity-render.js).
-import { TILE } from './terrain-render.js?v=845';
+import { TILE } from './terrain-render.js?v=846';
 import { halfLong } from '../world/bodies-apart.js';
 import { hash } from '../core/rng.js';
 
