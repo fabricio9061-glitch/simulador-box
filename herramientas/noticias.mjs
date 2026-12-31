@@ -46,7 +46,7 @@ if (parte('ataque')) {
   console.log(JSON.stringify(r, null, 1)); if (r.falla) malo.push(r.falla); else {
     ver(r.saben[0] < r.gente, 'al principio no lo saben todos'); ver(r.saben.at(-1) > r.saben[0], 'después se va sabiendo'); ver(Object.keys(r.ideas).length > 1, 'y no todos piensan lo mismo');
     await foto(pag, 'ataque', r.p.x, r.p.y, 5); await boton(pag, 'Mente'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'uno.png') });
-    await pag.locator('button:has-text("Civilizaciones")').last().click(); await pag.waitForTimeout(400); await pag.locator('button:has-text("Pueblos")').first().click(); await pag.waitForTimeout(500); const t = pag.locator('[data-town]').first(); if (await t.count()) await t.click(); await pag.waitForTimeout(500); await pag.locator('text=De qué se habla').first().click().catch(() => {}); await pag.waitForTimeout(400); await pag.screenshot({ path: path.join(salida, 'pueblo.png') });
+    await pag.locator('button:has-text("Civilizaciones")').last().click(); await pag.waitForTimeout(400); await pag.locator('button:has-text("Pueblos")').first().click(); await pag.waitForTimeout(500); const t = pag.locator('[data-town]').first(); if (await t.count()) await t.click(); await pag.waitForTimeout(500); await pag.locator('text=Noticias').first().click().catch(() => {}); await pag.waitForTimeout(400); await pag.screenshot({ path: path.join(salida, 'pueblo.png') });
   }
   await pag.close();
 }
