@@ -76,7 +76,7 @@ export function ideaOf(w, e, cap, n = 8) {
     parl: 0.16 + 0.2 * m.nervous + 0.2 * m.social + 0.08 * m.curious + (now === 'crown' ? 0.12 * op + (kin ? 0.15 : 0) : 0) + (cap?.polity?.king === e ? 0.4 : 0),
     force: 0.04 + 0.42 * m.bold + 0.3 * (1 - m.social) + (t === 'tirano' ? 0.15 : t === 'generoso' ? -0.12 : 0) + 0.2 * Math.max(0, useOf(w, e, 'arms')) - 0.35 * cast + (now === 'force' ? 0.2 * op + (R === e ? 0.4 : 0) : 0),
   };
-  if (now && FAIR.has(cap.polity.by)) s[now] += 0.22 * Math.exp(-Math.max(0, tickNow() - cap.polity.at) / YEAR);   // lo eligieron hace poco: le dan tiempo antes de querer cambiarlo de nuevo
+  if (now && FAIR.has(cap.polity.by)) s[now] += 0.22 * Math.exp(-Math.max(0, tickNow() - cap.polity.at) / TERM);   // lo eligieron hace poco: le dan tiempo antes de querer cambiarlo de nuevo, a la par de lo que tarda en volver a votarse
   const C = creed(w, e), mine = wealthOf(w, e), fed = leansOn(w, e), ours = cap?.polity?.god;   // el que no cree en nada no quiere que lo guíe un dios, y el que cree en otro, menos
   s.god = 0.02 + 0.5 * C.c + 0.2 * m.nervous + 0.1 * m.social - 0.12 * m.bold + (now === 'god' ? (C.k === ours ? 0.12 + 0.2 * op : -0.6) + (R === e ? 0.3 : 0) : 0);
   s.rich = -0.1 + (mine > 12 ? 0.45 : 0) + (t === 'tirano' ? 0.12 : t === 'generoso' ? -0.2 : 0) + 0.12 * m.nervous + (fed ? -0.15 : 0) + (now === 'rich' ? 0.25 * op + (cap.polity.seats?.includes(e) ? 0.5 : 0) : 0);
