@@ -4,6 +4,9 @@
 
 ## Pedidos del dueño sin hacer
 
+- **El agua entre lagos que se juntan no es igual a la de los lagos (30 dic, sin empezar; pidió anotarlo):** "Cuando se juntan los lagos crean unos caminos pero las aguas no parecen iguales te animas a ponerlo en pendientes".
+  - **Lo que se ve en su captura:** los canales angostos que unen los lagos son celeste claro, con rayitas blancas y sin plantas en el fondo; los lagos son azul oscuro, con plantas. En la unión se nota el corte.
+  - **Causa sin mirar.** Para arrancar: buscar qué dibuja el agua de esos canales y en qué se diferencia de la del lago (`src/render/water.js`), y que el color y el fondo pasen de a poco de uno a otro.
 - **Círculos de la nave como pasto aplastado (30 dic): aprobado por el dueño, para más adelante.** Vio la foto de antes y después y dijo: "Me gusta dejalo en pendientes". No publicarlo hasta que lo pida.
   - **Dónde está:** hecho en la rama `claude/project-thread-hkd88q`, un solo commit encima de `main` («los círculos de la nave como pasto aplastado»). El dibujo, en `render/grass.js` (`laidTile`); la marca, en `world/mothership.js` (`flatten`, `grid.laid`); se guarda con `core/save.js`. Dura dos días y no marca la arena.
   - **Falta:** numerar la versión, `revisar.mjs`, guardar y abrir con una marca puesta, abrir una partida vieja, 2 o 3 días en una isla con la nave de verdad, mirarlo en invierno, medir que el pasto no se dibuje más lento, un celular de verdad, y la línea del README.
