@@ -13,7 +13,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
-import { infect, senescence, hasBody, critterVital } from '../ai/vitality.js';
+import { ILLS, infect, senescence, hasBody, critterVital } from '../ai/vitality.js';
 import { mindOf } from '../ai/mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { nameOf } from './family.js';
@@ -63,6 +63,17 @@ export function sicken(w, grid, o, tick) {
   if (!give(w, grid, e, tick, true, 0.3)) return 'inmune';                 // al animal que enferma quien juega se le nota enseguida
   const p = o.c ?? w.get(e, 'Position'); burst(p.x, p.y - 0.4, 'miasma'); burst(p.x, p.y - 0.2, 'miasma');
   return 'ok';
+}
+
+// El Antídoto (Divinidad) también saca la peste y la gripe, la de la gente y la de las aves. Queda inmune como si se hubiera curado solo.
+// Devuelve cuál tenía, o null.
+export function cureIll(w, grid, o, tick) {
+  const e = o?.e ?? o?.c?.e; if (e == null) return null;
+  const s = w.get(e, 'Sick'), v = o.c?.vt ?? w.get(e, 'Vital'), k = s?.kind ?? v?.ill?.k; if (k !== 'peste' && k !== 'gripe') return null;
+  if (s) { w.remove(e, 'Sick'); w.add(e, 'Immune', { until: 0, ...w.get(e, 'Immune'), ...(k === 'peste' ? { peste: tick + FOREVER } : { until: tick + 8 * TPD }) }); const b = w.get(e, 'Brain'); if (b) b.nextThink = tick; }
+  else { v.ill = null; (v.imm ??= {})[k] = tick + ILLS[k].imm * TPD; }
+  if (k === 'peste' && grid.plague) grid.plague.cured++;
+  return k;
 }
 
 // ---- cada 20 pasos ----

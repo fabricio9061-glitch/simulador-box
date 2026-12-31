@@ -7,15 +7,15 @@
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
-import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=810';
-import { revert, morphTick } from './mutagen.js?v=810';
-import { comeBack } from './person-mutant.js?v=810';
-import { change as krakenChange } from './kraken.js?v=810';
-import { change as batChange } from './camazotz.js?v=810';
-import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=810';
-import { sicken, plagued } from './plague.js?v=810';
-import { deadAt, revive } from './revive.js?v=810';
-import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=810';
+import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=811';
+import { revert, morphTick } from './mutagen.js?v=811';
+import { comeBack } from './person-mutant.js?v=811';
+import { change as krakenChange } from './kraken.js?v=811';
+import { change as batChange } from './camazotz.js?v=811';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=811';
+import { cureIll, sicken, plagued } from './plague.js?v=811';
+import { deadAt, revive } from './revive.js?v=811';
+import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=811';
 
 export const ZOMBIES = 6;                                                  // su lugar en BANDS (arena.js)
 export const ORDERS = { go: 'Andá a un lugar', hit: 'Atacá a ese', brave: '¡Con todo, sin miedo!', hold: 'Quedate donde estás', run: 'Escapate', free: 'Hacé lo que quieras' };
@@ -57,14 +57,15 @@ export function morph(w, grid, f, tick) {
   clear(f); f.morph = true; f.stun = 0; return r;
 }
 export function antidote(w, grid, f, tick, A, T) {
-  const b = holder(w, f), was = f.zed, t = cureTox(w, grid, target(f)), z = cureZ(w, grid, null, target(f), tick), m = f.c && !f.c.kr ? 'nada' : revert(w, grid, target(f), tick);
+  const b = holder(w, f), was = f.zed, i = cureIll(w, grid, target(f), tick), t = cureTox(w, grid, target(f)), z = cureZ(w, grid, null, target(f), tick), m = f.c && !f.c.kr ? 'nada' : revert(w, grid, target(f), tick);
   if (was && z) {
     clear(f); f.zed = false; if (f.side === ZOMBIES) A.tally[ZOMBIES].all--; f.side = f.was; f.was = undefined; if (f.c) f.c.mad = undefined; f.stun = 0; work(w, f); T.fit(w, grid, f);
   }
   if (m === 'vuelve') { clear(f); f.morph = true; }
+  if (i) f.ill = null;
   if (t) { f.tox = null; f.stun = Math.min(f.stun, tick); }
-  if (t || z || m === 'vuelve') { const p = T.at(w, f); for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y + 0.2 - (f.c?.z ?? 0) - n * 0.1, 'antidote'); }
-  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : t ? 't' : m;
+  if (i || t || z || m === 'vuelve') { const p = T.at(w, f); for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y + 0.2 - (f.c?.z ?? 0) - n * 0.1, 'antidote'); }
+  return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : t ? 't' : i ?? m;
 }
 // Creciendo o achicándose. true: este paso fue de eso.
 function changing(ctx, f) {

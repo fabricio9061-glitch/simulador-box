@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2026-12-31, con la v788. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2026-12-31, con la v811. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 ## Pedidos del dueño sin hacer
 
@@ -140,7 +140,7 @@
 
 - **Pie Grande (v661), publicado; lo que falta mirar.** Un celular de verdad. El dueño todavía no dijo si le gusta el carácter, que es propuesta nuestra (docs/REGLAS.md).
 
-- **Antídoto (v659), publicado.** El Antídoto no cura la gripe, la peste ni las demás: que el dueño diga si lo quiere.
+- **Antídoto (v659 y v811), publicado.** Cura también la gripe y la peste. Las demás enfermedades no. Se repite con `node herramientas/antidoto.mjs 11 carpeta`.
 
 - **El Atomosaurio en dos patas y los mutantes que nadan (v666 y v667), publicado.** Medido 3 días en las islas 11 y 2026: cada uno se metió solo al mar una vez. Cada cuánto (`swimAt`) y a qué velocidad nadan (`CALM`, `FAST`) son números nuestros.
 
@@ -398,9 +398,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 - El que queda solo y es de otra raza, ¿se suma al pueblo que haya, como hoy, o vive aparte? Y si ese pueblo está en guerra con el suyo, ¿lo reciben igual?
 - ¿Quiere que en las islas nuevas nazcan hongos solos, o que solo estén cuando los pone quien juega? (v777)
 - ¿Encuentra lo que se le dijo con el Susurro, ahora que está al final de la ficha? (v767)
-- El Antídoto no cura la gripe ni la peste: ¿lo quiere? (v659)
 - Si la isla chica todavía le parece cargada, ¿que no aparezcan todas las especies en todos los mundos? (v564)
-- ¿Quiere camellos en el desierto? (25 dic, preguntado, sin respuesta; los escorpiones y las lagartijas, que pidió después, ya están)
 - Tutorial corto para Steam: propuesto, sin respuesta.
 - Logros y guardado en la nube de Steam, y pasar el repositorio a privado: propuestos, sin respuesta.
 - El programa de Windows: falta que diga si abre bien y conserva los mundos.
@@ -409,6 +407,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Ya decidido, no volver a preguntar
 
+- Sin camellos en el desierto (31 dic: "camellos no aporta nada en el juego").
 - Sin estaciones (v368). Con eso se fue también el límite por estación al soltar ranas, insectos y golondrinas.
 - Los aldeanos pueden irse por su cuenta a fundar otro pueblo, siempre, sin una opción para apagarlo (v311).
 - Nombre: Wildmote. Ícono: la fogata.
