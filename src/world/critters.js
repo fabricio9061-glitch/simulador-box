@@ -1373,6 +1373,7 @@ function nearTree(grid, x, y) {
   return -1;
 }
 function owlStep(grid, rng, o, tick, env) {
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x = (o.x + perchOf(grid, o.home, true)[0]) / 2; o.s = 'roost'; } else o.gone = true; return; }   // el pichón no sale del nido (uno viejo de ramas: los búhos no arman)
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron su árbol: busca otro
     let h = owlHome(grid, rng, o.home % grid.w, (o.home / grid.w) | 0, 12);
@@ -1382,7 +1383,6 @@ function owlStep(grid, rng, o, tick, env) {
     o.home = h;
     if (o.s === 'roost') [o.x, o.y, o.z] = perchOf(grid, h, o.sex === 'F');
   }
-  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
   if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'roost')) return;   // echada sobre los huevos
   if (tick % 100 === 67) nestAway(grid, rng, o, tick);
   const night = owlAwake(o, env.hour); if (o.begs) o.begs = undefined;

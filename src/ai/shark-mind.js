@@ -70,6 +70,7 @@ export function sharkMind(grid, rng, o, tick, env, S) {
   const toward = (x, y, r = 5) => { if (go([x, y])) return true; for (let k = 0; k < 6; k++) if (go(S.water(o.x + (x - o.x) * 0.4, o.y + (y - o.y) * 0.4, r + k))) return true; return false; };
   const wander = r => { for (let k = 0; k < 4; k++) if (go(o.young ? S.shallow(r) : S.water(o.x, o.y, r))) return true; return go(S.water(o.x, o.y, 6)); };
   o.t = 100 + Math.floor(rng() * 90);
+  if (!to && (want === 'Hide' || want === 'Court' || want === 'Social')) { wander(want === 'Hide' ? 14 : 8); return; }   // le quedó miedo de este lugar, o ganas de compañía, sin nadie a la vista
   switch (want) {
     case 'Hunt': {
       if (prey) { S.attack(prey); return; }
