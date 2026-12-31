@@ -60,7 +60,7 @@ import { tornState, tornBy, lyingAt, isDry, idOf as tornId, tornSystem } from '.
 import { treePic, tornPic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=834';
 import { iconURL, iconCanvas } from './ui/icons.js?v=834';
 import { landIcon, landCanvas } from './ui/icons-land.js?v=834';
-import { townIcon } from './ui/icons-town.js?v=834';
+import { altarPic, townIcon } from './ui/icons-town.js?v=834';
 import { ruinPic } from './render/ruins.js?v=834';
 import { HULLS, hullName } from './world/envoy-boat.js?v=834';
 import { umiakPic } from './render/ice-camp.js?v=834';
@@ -2240,9 +2240,9 @@ function showPanel() {
     }
     else if (st.kind === 'shrine') {
       const v = villageById(village, st.village ?? 0), L = flock(world, v, st.fold), up = st.lv < 3 ? nextStep(world, v, selected, clock.tick) : null, G = st.gifts ?? [];
-      setPanel(el, { img: townIcon(st.lv > 2 ? 'temple' : 'shrine'), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : null,
+      setPanel(el, { img: altarPic(st), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : null,
         tiles: [res('pals', 'Creen', L.length / Math.max(1, popByVillage[st.village ?? 0] ?? L.length), '#8fd45f', L.length, 'cuántos del pueblo creen en lo que se reza acá.'), res('food', 'Ofrendas', G.length / 12, '#f2c94c', G.length, 'la comida que dejaron. Es de verdad: sale de lo que lleva cada uno o del almacén, y se come en la fiesta.'), res('happy', 'Fiestas', (st.feasts ?? 0) / 6, '#e0a0d0', st.feasts ?? 0, 'cuántas veces festejaron acá.')],
-        secs: [sec('altar', 'Su historia', `Lo empezó ${st.by}, el día ${st.day}`, row('pals', `${st.by}, el día ${st.day}`, 'Lo empezó:') + (st.last ? row('bread', `${st.last.n} personas, para ${st.last.why}`, 'La última fiesta:') : '') + (st.broke ? row('tense', st.broke.by ?? 'nadie sabe quién fue', 'Lo volteó:') : '') + (up ? row('build', up.lv === 1 ? 'traen piedras sueltas' : up.lv === 2 ? 'le hacen una figura' : 'le hacen un templo', 'Lo que sigue:') : ''))],
+        secs: [sec('historia', 'Su historia', `Lo empezó ${st.by}, el día ${st.day}`, row('pals', `${st.by}, el día ${st.day}`, 'Lo empezó:') + (st.last ? row('bread', `${st.last.n} personas, para ${st.last.why}`, 'La última fiesta:') : '') + (st.broke ? row('tense', st.broke.by ?? 'nadie sabe quién fue', 'Lo volteó:') : '') + (up ? row('build', up.lv === 1 ? 'traen piedras sueltas' : up.lv === 2 ? 'le hacen una figura' : 'le hacen un templo', 'Lo que sigue:') : ''))],
         body: '<p>Acá se juntan a rezar los que quieren, cada uno cuando le nace. Lo hacen ellos, piedra por piedra. Si son varios y tienen con qué, lo agrandan.</p>' });
     }
     else if (st.kind === 'market') {

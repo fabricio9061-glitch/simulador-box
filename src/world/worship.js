@@ -246,4 +246,4 @@ export function worshipThought(w, e, tick) {
   if (j.type === 'Feast') return c.k ? 'Qué lindo cuando estamos todos.' : 'Yo no creo mucho en esto, pero la comida está buena.';
   if (j.type === 'RaiseAltar') return 'Una piedra más. Va a quedar lindo.'; if (j.type === 'Topple') return 'Ese altar no tendría que estar acá.'; return null;
 }
-export const altarTitle = st => (st.god === 'you' ? 'A vos' : cap(godTitle(godById(st.god) ?? { sex: 'M', dom: 'sky' }))), cap = t => t[0].toUpperCase() + t.slice(1);
+export const altarTitle = st => { const g = godById(st.god); return st.god === 'you' || !g ? 'Para vos' : `Para ${g.name}, ${godTitle(g)}`; };

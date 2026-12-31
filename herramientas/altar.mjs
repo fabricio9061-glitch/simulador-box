@@ -1,5 +1,5 @@
 // El altar, las fiestas y los herejes (src/world/worship.js): node herramientas/altar.mjs [semilla] [días] [carpeta]
-// RAZA=orc pone tres pueblos de esa raza. SOLO=1: no les pone ninguna fe al empezar. PARTE=juicio: la misma acusación ante cada clase de líder. PARTE=arte: todos los altares en una lámina.
+// RAZA=orc pone tres pueblos de esa raza. SOLO=1: no les pone ninguna fe al empezar. PARTE=fiesta: una fiesta entera, con fotos, y guardar en el medio. PARTE=juicio: la misma acusación ante cada clase de líder. PARTE=arte: todos los altares en una lámina.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/altar', RAZA = process.env.RAZA ?? 'human', PARTE = process.env.PARTE;
 const { chromium } = createRequire(import.meta.url)('playwright'), T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -35,9 +35,12 @@ if (PARTE === 'fiesta') {                                                   // c
   let antes = '', fotos = 0; for (let i = 0; i < 90; i++) {
     const r = await pag.evaluate(() => { __sb.simulate(15); const { towns, folk, w } = Q, v = towns().find(v => v.feast) ?? towns()[0], P = v.feast, J = {}; for (const e of folk(v)) { const j = w.get(e, 'Brain').job, k = j?.type === 'Feast' ? (j.here ? 'ahí:' + (j.act ?? 'parado') : 'yendo') : j?.type ?? 'nada'; J[k] = (J[k] ?? 0) + 1; } return { v: v.id, ph: P?.phase, G: P ? w.get(P.shrine, 'Structure').gifts?.length + ' regalos, trae ' + folk(v).filter(e => w.get(e, 'Brain').job?.gift).length : '', h: __sb.clock.hour.toFixed(1), J: Object.entries(J).map(x => x.join(' ')).join(', '), D: folk(v).filter(e => w.get(e, 'Brain').job?.type === 'Feast').slice(0, 3).map(e => { const j = w.get(e, 'Brain').job, p = w.get(e, 'Position'), M = w.get(e, 'Mover'); return `${e} en ${p.x.toFixed(1)},${p.y.toFixed(1)} va ${j.seatAt % __sb.grid.w},${j.seatAt / __sb.grid.w | 0} busca ${j.fetch} pasos ${M.path?.length}/${M.i} int ${j.tries}`; }).join(' | ') }; });
     if (r.ph || antes) console.log(r.h, r.ph, r.G, r.J, process.env.VER ? r.D : ''); const nueva = r.ph && r.ph !== antes; antes = r.ph;
-    if (nueva && r.ph !== 'gather') { await pag.evaluate(() => __sb.simulate(30)); await ver(`fiesta-${RAZA}-${r.ph}`, 6, r.v); if (r.ph === 'dance') { await pag.waitForTimeout(700); await foto(`fiesta-${RAZA}-dance2`); } }
+    if (nueva && r.ph === 'rite') await pag.evaluate(() => { window.guardado = __sb.snapshot(); });
+    if (nueva && r.ph !== 'gather') { await pag.evaluate(() => __sb.simulate(30)); await ver(`fiesta-${RAZA}-${r.ph}`, 6, r.v); if (r.ph === 'dance') { await pag.waitForTimeout(700); await foto(`fiesta-${RAZA}-dance2`); await pag.evaluate(v => __sb.select(Q.X.altars(Q.w).find(a => (Q.w.get(a, 'Structure').village ?? 0) === v)), r.v); await pag.waitForTimeout(400); await foto(`fiesta-${RAZA}-ficha`); } }
     if (!r.ph && i > 40) break;
   }
+  // guardar en medio de la fiesta, abrir y seguir
+  console.log('al abrir la partida:', await pag.evaluate(() => { if (!window.guardado) return 'no hubo fiesta'; __sb.load(window.guardado); const w = __sb.world, A = [...w.query('Structure')].filter(e => w.get(e, 'Structure').kind === 'shrine').length, T = () => [__sb.village, ...(__sb.village?.rivals ?? [])].filter(v => v?.feast).map(v => v.feast.phase), a = T(); __sb.simulate(400); return JSON.stringify({ altares: A, antes: a, despues: T(), cuentos: [__sb.village, ...(__sb.village?.rivals ?? [])].flatMap(v => (v?.log ?? []).filter(l => /fueron a la fiesta/.test(l.text)).map(l => l.text)) }); }));
   console.log((await pag.evaluate(() => Q.towns().flatMap(v => (v.log ?? []).slice(-8).map(l => l.text)))).join('\n')); await fin();
 }
 let vistas = 0, rezos = 0, bailes = 0;

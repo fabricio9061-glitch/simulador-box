@@ -1,7 +1,8 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
 import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=834';
-import { altarFrame, templeFrame } from '../render/shrine.js?v=834';
+import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=834';
+import { godById } from '../world/faith.js?v=834';
 import { tombFrame } from '../render/tombs.js?v=834';
 import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=834';
 import { packIcon, riseIcon } from '../render/race-start.js?v=834';
@@ -72,5 +73,11 @@ export function townIcon(id, color) {
   if (!ART[id]) return null;
   const key = id + (color ?? '');
   if (!urls.has(key)) urls.set(key, fitIcon(ART[id](color)));
+  return urls.get(key);
+}
+// El altar tal como está: su etapa, su dios, su raza y lo que le dejaron.
+export function altarPic(st) {
+  const o = shrineView(st, st.god === 'you' ? 'you' : godById(st.god)?.dom ?? 'sky'), key = `altar|${o.lv}|${Math.round(o.parts * 9)}|${o.god}|${o.race}|${o.gifts.slice(0, 5)}|${o.broke}`;
+  if (!urls.has(key)) urls.set(key, fitIcon(o.lv > 2 ? small(templeFrame(o)) : half(altarFrame(o))));
   return urls.get(key);
 }

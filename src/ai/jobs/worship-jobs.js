@@ -63,6 +63,7 @@ export const WORSHIP_JOBS = {
         else { job.act = 'pat'; if (++job.t < 22) return 'RUNNING'; }      // busca una piedra que le guste y la levanta
         job.ph = 'put'; job.t = 0; job.act = null; job.load = job.item ?? 'stone'; job.slab = job.load === 'stone'; if (!goTo(ctx, e, ...tileOf(p), { adjacent: true })) { if (job.item) w.get(v.storage, 'Inventory').items[job.item]++; return 'FAIL'; } job.label = `Lleva ${job.item === 'wood' ? 'madera' : 'una piedra'} al altar ${ofGod(st.god)}`; return 'RUNNING';
       }
+      if (st.lv + 1 !== job.stage) return 'DONE';                          // otro puso la última: su carga vuelve al almacén, no empieza la etapa que sigue
       job.slab = false; look(w, e, p.x); job.act = st.lv ? 'hammer' : 'pat'; job.label = st.lv ? `Arma ${st.lv === 1 ? 'la figura del altar' : 'el templo'}` : 'Acomoda las piedras del altar'; if (tick % 14 === 0) burst(p.x, p.y + 0.3, job.load === 'wood' ? 'wood' : 'stone', rng); if (++job.t < 26) return 'RUNNING';
       const end = lay(w, grid, v, job.on, e, job.item, tick); job.load = null; job.act = null; job.trips++; if (end || job.trips >= 4 || !aim(ctx, e, job)) return 'DONE'; return 'RUNNING';
     },
@@ -107,7 +108,7 @@ export const WORSHIP_JOBS = {
 const mates = (w, a, type) => [...w.query('Person', 'Brain')].filter(o => { const j = w.get(o, 'Brain').job; return j?.type === type && j.on === a && j.here; });
 // La próxima carga: una piedra suelta de por ahí para el primer altar; para lo demás, del almacén.
 function aim(ctx, e, job) {
-  const { w, grid, tick, village: v, rng } = ctx, N = nextStep(w, v, job.on, tick); if (!N) return false; job.ph = 'get'; job.t = 0; job.item = N.item ?? null;
+  const { w, grid, tick, village: v, rng } = ctx, N = nextStep(w, v, job.on, tick); if (!N) return false; job.stage = N.lv; job.ph = 'get'; job.t = 0; job.item = N.item ?? null;
   if (job.item) { [job.tx, job.ty] = tileOf(pos(w, v.storage)); job.label = `Busca ${job.item === 'wood' ? 'madera' : 'piedra'} para el altar`; return goTo(ctx, e, job.tx, job.ty, { adjacent: true }); }
   const [ax, ay] = tileOf(pos(w, job.on)); job.label = 'Busca piedras sueltas para el altar';
   for (let n = 0; n < 16; n++) { const a = rng() * 6.28, r = 4 + rng() * 6, x = Math.floor(ax + Math.cos(a) * r), y = Math.floor(ay + Math.sin(a) * r), i = y * grid.w + x; if (grid.inside(x, y) && grid.passable(x, y) && !grid.farm[i] && !grid.built[i] && !grid.blocked[i] && goTo(ctx, e, x, y, { maxNodes: 2500 })) return true; }
