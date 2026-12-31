@@ -10,19 +10,19 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { wary } from './life.js?v=859';
-import { newsExile } from './tidings.js?v=859';
+import { wary } from './life.js?v=860';
+import { newsExile } from './tidings.js?v=860';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=859';
+import { rankLabel } from './realm.js?v=860';
 import { allVillages, factionOf } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=859';
-import { temperOf } from './society.js?v=859';
-import { freeWay } from './polity.js?v=859';
-import { banish } from './settlers.js?v=859';
-import { refugeSystem } from './refuge.js?v=859';
-import { aloneSystem } from './alone.js?v=859';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=860';
+import { temperOf } from './society.js?v=860';
+import { freeWay } from './polity.js?v=860';
+import { banish } from './settlers.js?v=860';
+import { refugeSystem } from './refuge.js?v=860';
+import { aloneSystem } from './alone.js?v=860';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -112,7 +112,7 @@ function react(ctx, L, e, why) {
 
 // ---- la condena ----
 export function sentence(ctx, L, e, kind, voted = false, why = 'por desobedecer') {
-  const { w, grid, tick, village: v } = ctx, D = humOf(w.get(L, 'Brain')).defied;
+  const { w, grid, tick, village: v } = ctx, D = (humOf(w.get(L, 'Brain')).defied ??= {});
   let doer = null; const refused = [];
   const guards = adultsOf(w, v).filter(o => o !== L && o !== e && w.has(o, 'Soldier') && fit(w, o)).sort((a, b) => gap(w, a, e) - gap(w, b, e));
   for (const s of guards.slice(0, 3)) {                                   // el soldado también es dueño de decir que no

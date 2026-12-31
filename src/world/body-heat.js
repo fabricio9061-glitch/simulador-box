@@ -16,7 +16,7 @@
 import { B, FIRST_LAND } from './biomes.js';
 import { icyTile } from './ice-sea.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=859';
+import { hourOf } from '../core/calendar.js?v=860';
 import { die } from './critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 

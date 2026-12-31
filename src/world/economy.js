@@ -19,18 +19,18 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=859';
+import { share as raceShare } from '../ai/own-way.js?v=860';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=859';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=860';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=859';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=859';
-import { shopRows, shopOfOne } from './shops.js?v=859';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=859';
+import { deciders, headIn } from './polity.js?v=860';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=860';
+import { shopRows, shopOfOne } from './shops.js?v=860';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=860';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -56,7 +56,7 @@ export const eco = (w, e) => ((w.get(e, 'Brain').hum ??= { y: {} }).eco ??= { d:
 export const nudge = (w, e, k, d) => { const D = eco(w, e).d; D[k] = r3(clamp((D[k] ?? 0) + d, -0.6, 0.6)); };
 export const note = (w, e, tick, k, o, what) => { eco(w, e).last = { k, name: o != null ? first(w, o) : '', what, at: tick }; };
 
-// Lo que uno hace para sí (acuñar, abrir su tienda, ir a comprar) no se lo encarga nadie, y el trabajo del pueblo siempre tiene algo más apurado: así no le llegaba nunca el turno (v859).
+// Lo que uno hace para sí (acuñar, abrir su tienda, ir a comprar) no se lo encarga nadie, y el trabajo del pueblo siempre tiene algo más apurado: así no le llegaba nunca el turno (v860).
 // Acá pesa como cualquier trabajo, y el que lo viene dejando para después tiene cada vez más ganas, hasta que un día lo hace. Si pasa un día entero sin querer, se le va de la cabeza.
 // top: hasta dónde llegan esas ganas · wait: cuánto tiene que pasar para que lleguen.
 export function longing(w, e, k, tick, s, top = 1.8, wait = TPD) {
@@ -134,7 +134,7 @@ const goodwill = (w, v, o, e, L) => {                                     // cu�
 };
 function ask(ctx, v, e, order, L, store) {
   const { w, tick } = ctx, form = formOf(v), P = L.filter(o => o !== e && grown(w, o) && order.some(k => mine(v, o, k) > 0)); if (!P.length) return null;
-  const G = P.filter(o => extra(w, v, o, L) > 0).map(o => [goodwill(w, v, o, e, L), o]).sort((a, b) => b[0] - a[0]), kOf = o => order.find(k => mine(v, o, k) > 0), T = view(w, v, L, store);
+  const G = P.filter(o => extra(w, v, o, L) > 0 || (!grown(w, e) && w.get(e, 'Needs').hunger < 0.25)).map(o => [goodwill(w, v, o, e, L), o]).sort((a, b) => b[0] - a[0]), kOf = o => order.find(k => mine(v, o, k) > 0), T = view(w, v, L, store);
   const [will, o] = G[0] ?? [0, null];
   if (will > 0.5) {
     const k = kOf(o), n = Math.min(3, mine(v, o, k)); pass(v, o, e, k, n); bond(w, e, o, 0.08, false); bond(w, o, e, 0.02, false); const O = (eco(w, e).owe ??= {}); O[o] = (O[o] ?? 0) + 1; const back = eco(w, o).owe; if (back?.[e]) { back[e]--; if (!back[e]) delete back[e]; }
@@ -295,10 +295,10 @@ function daily(w, grid, v, tick) {
   const D = deciders(w, v).filter(e => idea.has(e)), J = D.length ? D : L, listen = e => (w.get(e, 'Person').temper === 'tirano' ? 0.3 : w.get(e, 'Person').temper === 'generoso' ? 1.8 : 1.1);   // los que deciden escuchan a los demás, cada uno a su modo
   const V = {}; for (const e of J) { const k = KS.reduce((a, b) => (idea.get(e).s[b] + (J.length < L.length ? listen(e) * pop(b) : 0) > idea.get(e).s[a] + (J.length < L.length ? listen(e) * pop(a) : 0) ? b : a)); V[k] = (V[k] ?? 0) + 1; }
   const top = Object.entries(V).sort((a, b) => b[1] - a[1] || pop(b[0]) - pop(a[0])), [k, n] = top[0], like = L.filter(e => idea.get(e).k === k).length, who = J.length === 1 ? nameOf(w, J[0]) : null;
-  if (!now) { change(w, v, k, who ? 'one' : 'talk', like, L.length, tick); return log(v, tick, who ? `${who} decidió ${FORMS[k].want}: lo prefieren ${like} de ${L.length}` : `Hablaron de quién son las cosas y quedó ${FORMS[k].want}: lo prefieren ${like} de ${L.length}`, true); }
+  if (!now) { change(w, v, k, who ? 'one' : 'talk', like, L.length, tick); return log(v, tick, who ? `${who} decidió ${FORMS[k].want}: lo ${like === 1 ? 'prefiere' : 'prefieren'} ${like} de ${L.length}` : `Hablaron de quién son las cosas y quedó ${FORMS[k].want}: lo ${like === 1 ? 'prefiere' : 'prefieren'} ${like} de ${L.length}`, true); }
   if (k === now) return;
   if (tick - v.econ.at < 3 * TPD || n * 2 <= J.length || !(J.length > 1 || idea.get(J[0]).s[k] + listen(J[0]) * pop(k) > idea.get(J[0]).s[now] + listen(J[0]) * pop(now) + 0.08)) return;
-  change(w, v, k, who ? 'one' : 'vote', like, L.length, tick); log(v, tick, who ? `${who} cambió las reglas: desde hoy quiere ${FORMS[k].want}` : `Cambiaron de quién son las cosas: ahora toca ${FORMS[k].want}, y lo prefieren ${like} de ${L.length}`, true);
+  change(w, v, k, who ? 'one' : 'vote', like, L.length, tick); log(v, tick, who ? `${who} cambió las reglas: desde hoy quiere ${FORMS[k].want}` : `Cambiaron de quién son las cosas: ahora toca ${FORMS[k].want}, y lo ${like === 1 ? 'prefiere' : 'prefieren'} ${like} de ${L.length}`, true);
 }
 // Los que trabajan para todos y no traen nada al almacén: en el mercado les pagan entre todos; con tributo, quien manda les da de lo suyo si quiere.
 function wages(w, v, L, store, tick) {

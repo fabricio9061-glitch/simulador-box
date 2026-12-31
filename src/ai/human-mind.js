@@ -8,70 +8,71 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
-import { aimThought, tellAim } from '../world/aims.js?v=859';
-import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=859';
-import { FORMS, tellEcon } from '../world/economy.js?v=859';
-import { tellIdea, WAYS } from '../world/polity.js?v=859';
-import { itch, newsThought, sayNews, tellNews } from '../world/tidings.js?v=859';
-import { lifeThought } from '../world/life.js?v=859';
-import { ownWayThought } from './own-way.js?v=859';
-import { renownThought } from '../world/renown.js?v=859';
-import { toxThought } from '../world/mutagen-sick.js?v=859';
+import { aimThought, tellAim } from '../world/aims.js?v=860';
+import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=860';
+import { FORMS, tellEcon } from '../world/economy.js?v=860';
+import { tellIdea, WAYS } from '../world/polity.js?v=860';
+import { itch, newsThought, sayNews, tellNews } from '../world/tidings.js?v=860';
+import { lifeThought } from '../world/life.js?v=860';
+import { ownWayThought } from './own-way.js?v=860';
+import { renownThought } from '../world/renown.js?v=860';
+import { toxThought } from '../world/mutagen-sick.js?v=860';
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
-import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=859';
-import { passDoubt } from '../world/whisper.js?v=859';
-import { HOUR } from '../core/calendar.js?v=859';
+import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=860';
+import { passDoubt } from '../world/whisper.js?v=860';
+import { HOUR } from '../core/calendar.js?v=860';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=859';
+import { biterName } from '../data/snake-kinds.js?v=860';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
 import { opinion, bond, FRIEND } from '../world/social.js';
 import { zombieThought } from '../world/zombie.js';
-import { sawMutant } from '../world/person-mutant.js?v=859';
+import { sawMutant } from '../world/person-mutant.js?v=860';
 import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=859';
-import { expelScore } from '../world/claims.js?v=859';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=859';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=859';
-import { mendWish, toMend } from '../world/ruins.js?v=859';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=859';
-import { pleaText, pleaThought } from '../world/plea.js?v=859';
-import { worshipScores, worshipThought } from '../world/worship.js?v=859';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=859';
-import { carryThought } from './jobs/carry-jobs.js?v=859';
-import { captiveThought } from './jobs/captive-jobs.js?v=859';
-import { saveThought } from './jobs/save-kid-jobs.js?v=859';
-import { unbindThought } from './jobs/unbind-jobs.js?v=859';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=859';
+import { basketThought } from '../world/basket.js?v=860';
+import { expelScore } from '../world/claims.js?v=860';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=860';
+import { reach } from '../world/economy.js?v=860';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=860';
+import { mendWish, toMend } from '../world/ruins.js?v=860';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=860';
+import { pleaText, pleaThought } from '../world/plea.js?v=860';
+import { worshipScores, worshipThought } from '../world/worship.js?v=860';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=860';
+import { carryThought } from './jobs/carry-jobs.js?v=860';
+import { captiveThought } from './jobs/captive-jobs.js?v=860';
+import { saveThought } from './jobs/save-kid-jobs.js?v=860';
+import { unbindThought } from './jobs/unbind-jobs.js?v=860';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=860';
 import { settleScore } from './jobs/settle-jobs.js';
-import { forestThought } from './jobs/forest-jobs.js?v=859';
-import { botherThought } from '../world/in-the-way.js?v=859';
+import { forestThought } from './jobs/forest-jobs.js?v=860';
+import { botherThought } from '../world/in-the-way.js?v=860';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=859';
-import { placeThought } from '../world/safe-place.js?v=859';
-import { ownCallThought } from '../world/own-call.js?v=859';
-import { chiefThought } from '../world/war-chief.js?v=859';
-import { disciplineThought } from '../world/discipline.js?v=859';
+import { quitThought } from '../world/give-up.js?v=860';
+import { placeThought } from '../world/safe-place.js?v=860';
+import { ownCallThought } from '../world/own-call.js?v=860';
+import { chiefThought } from '../world/war-chief.js?v=860';
+import { disciplineThought } from '../world/discipline.js?v=860';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=859';
-import { alienThought } from '../world/alien-folk.js?v=859';
-import { orcThought } from '../world/orc-folk.js?v=859';
-import { neanderThought } from '../world/neander-folk.js?v=859';
-import { elfThought } from '../world/elf-folk.js?v=859';
-import { townThought } from './jobs/town-jobs.js?v=859';
-import { dwarfThought } from '../world/dwarf-folk.js?v=859';
-import { iceThought } from '../world/ice-folk.js?v=859';
-import { shipThought } from '../world/ship-defense.js?v=859';
-import { whaleThought } from './jobs/whale-jobs.js?v=859';
-import { petPersonThought } from './jobs/pet-jobs.js?v=859';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=859';
+import { toolThought } from './jobs/tool-trip.js?v=860';
+import { alienThought } from '../world/alien-folk.js?v=860';
+import { orcThought } from '../world/orc-folk.js?v=860';
+import { neanderThought } from '../world/neander-folk.js?v=860';
+import { elfThought } from '../world/elf-folk.js?v=860';
+import { townThought } from './jobs/town-jobs.js?v=860';
+import { dwarfThought } from '../world/dwarf-folk.js?v=860';
+import { iceThought } from '../world/ice-folk.js?v=860';
+import { shipThought } from '../world/ship-defense.js?v=860';
+import { whaleThought } from './jobs/whale-jobs.js?v=860';
+import { petPersonThought } from './jobs/pet-jobs.js?v=860';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=860';
 
 const TPD = TICKS_PER_DAY;
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
@@ -129,12 +130,20 @@ export function humanMindScores(ctx, e, o) {
     if (fine && a && a.ticks > 6 * TPD) worshipScores(ctx, e, o, job);   // a la fiesta van los chicos también
     return;
   }
+  // Con un hijo chico que tiene hambre, primero come él: le lleva de lo que hay, o sale a buscar. En la gente de verdad los chicos no juntan lo que comen hasta casi grandes: se lo
+  // dan los padres y los demás de la casa (Kaplan y otros, 2000, «A theory of human life history evolution»). Hasta la v858 casi todos los hijos de los aldeanos se morían a los cinco días.
+  const kid = n.hunger > 0.12 && n.energy > 0.08 ? hungryKid(ctx, e, H) : null;
+  if (kid) {
+    const s = 1.1 + (0.45 - kid.h) * 1.6 * (0.8 + 0.4 * mindOf(w, e).social);
+    if (kid.food) { if (job === 'BringFood' || tick >= (H.kidNo ?? 0)) o.BringFood = s; }
+    else if (n.hunger > 0.25) for (const k of ['Forage', 'PickFruit', 'FishShore']) if (o[k] > 0) o[k] = Math.max(o[k], s - (k === 'PickFruit' ? 0 : k === 'Forage' ? 0.04 : 0.1));
+  }
   if (!fine) return;
   if (job === 'Mend') o.Mend = 1; else if (tick >= (H.mendAt ?? 0) && hour >= 6.5 && hour < 20) { H.mendAt = tick + 90 + e % 30; const T = toMend(ctx, e); if (T) o.Mend = mendWish(w, e, T); }   // arreglar su casa, una abandonada si no tiene techo, o un edificio que al pueblo le falta
   orderScores(ctx, e, o, job);                                           // el líder pide, y se enoja o no si le dicen que no (world/orders.js)
   worshipScores(ctx, e, o, job);                                         // rezar, el altar y las fiestas (world/worship.js)
   togetherScores(ctx, e, o, job);                                        // dar una mano, ir a la reunión, hacer las paces (world/together.js)
-  if (job === 'BringFood') o.BringFood = 1; else if (tick >= (H.careAt ?? 0)) {
+  if (job === 'BringFood') o.BringFood = Math.max(1, o.BringFood ?? 0); else if (tick >= (H.careAt ?? 0)) {
     H.careAt = tick + 40;
     if (whoNeedsFood(ctx, e) != null) o.BringFood = 0.7;
   }
@@ -158,6 +167,18 @@ export function careFor(w, e, o) {
   const family = f?.partner === o || g?.mother === e || f?.mother === o || (f?.mother != null && f.mother === g?.mother);
   return (family ? 0.7 : 0) + opinion(w, e, o) + (humOf(w.get(e, 'Brain')).thanks?.[o] ? 0.3 : 0);
 }
+// El hijo chico que más hambre tiene, si no lo está atendiendo otro. food: si hay algo para darle.
+function hungryKid(ctx, e, H) {
+  const { w, tick } = ctx; if (tick < (H.kidAt ?? 0)) { const K = H.kid; return K && w.has(K.e, 'Needs') && w.get(K.e, 'Needs').hunger < 0.6 ? K : null; }
+  H.kidAt = tick + 40; H.kid = null; let best = null, bh = 0.45;
+  for (const o of w.query('Person', 'Family', 'Needs')) {
+    const f = w.get(o, 'Family'); if ((f.mother !== e && f.father !== e) || w.has(o, 'Carcass') || lifeStage(w, o) !== 'young' || !same(w, e, o)) continue;
+    const h = w.get(o, 'Needs').hunger, O = w.get(o, 'Brain').hum; if (h >= bh || (O?.helper != null && O.helper !== e && tick < (O.helperUntil ?? 0))) continue; bh = h; best = o;
+  }
+  if (best == null) return null; const st = w.get(e, 'Home')?.storage, S = st != null ? w.get(st, 'Inventory') : null;
+  return H.kid = { e: best, h: bh, food: foodValue(w.get(e, 'Inventory')) >= 0.1 || (S != null && foodValue(S) >= 0.1 && reach(w, ctx.village, best, S, 9, tick) > 0) };
+}
+export const kidToFeed = (ctx, e) => { const K = humOf(ctx.w.get(e, 'Brain')).kid; return K?.food && ctx.w.has(K.e, 'Needs') && ctx.w.get(K.e, 'Needs').hunger < 0.6 ? K.e : null; };
 // ¿Quién necesita que le lleven comida? El que está en cama con hambre, o tan débil que no llega solo.
 export function whoNeedsFood(ctx, e) {
   const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, stock = foodValue(inv) + (st != null ? foodValue(w.get(st, 'Inventory')) : 0);

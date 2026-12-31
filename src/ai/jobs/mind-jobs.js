@@ -8,7 +8,8 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { SKILLS, practice } from '../../world/skills.js';
-import { humOf, whoNeedsFood, whoNeedsMe, parentAtWork, jobSkill, VALUE, tally, gap } from '../human-mind.js';
+import { bite } from '../../world/economy.js?v=860';
+import { humOf, kidToFeed, whoNeedsFood, whoNeedsMe, parentAtWork, jobSkill, VALUE, tally, gap } from '../human-mind.js';
 
 const TPD = TICKS_PER_DAY;
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -27,7 +28,7 @@ export const MIND_JOBS = {
   BringFood: {
     label: 'Le lleva comida a alguien',
     start(ctx, e, job) {
-      const { w, tick } = ctx; job.to = whoNeedsFood(ctx, e); job.t = 0; job.n = 0;
+      const { w, tick } = ctx; job.kid = kidToFeed(ctx, e); job.to = job.kid ?? whoNeedsFood(ctx, e); job.t = 0; job.n = 0;
       if (job.to == null) { job.ok = false; return; }
       const O = humOf(w.get(job.to, 'Brain')); O.helper = e; O.helperUntil = tick + 900;
       const st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
@@ -42,7 +43,8 @@ export const MIND_JOBS = {
       if (job.phase === 'fetch') {
         if (!arrived(ctx, e)) return 'RUNNING';
         const from = w.get(w.get(e, 'Home').storage, 'Inventory'); let k = 0;
-        for (const f of FOOD) while (k < 3 && countOf(from, f) > 0 && put(inv, f, 1)) { take(from, f, 1); k++; }
+        if (job.kid != null) while (k < 3) { const L = FOOD.filter(f => countOf(from, f) > 0), f = L.length ? bite(ctx, ctx.village, o, L, from) : null; if (!f || !put(inv, f, 1)) break; take(from, f, 1); k++; }   // para el hijo: de lo de la casa, o de lo que le den
+        else for (const f of FOOD) while (k < 3 && countOf(from, f) > 0 && put(inv, f, 1)) { take(from, f, 1); k++; }
         if (!k) return 'FAIL';
         job.phase = 'go'; job.label = `Le lleva comida a ${nameOf(w, o)}`;
       }
@@ -60,7 +62,7 @@ export const MIND_JOBS = {
       const { w, tick } = ctx, o = job.to, H = humOf(w.get(e, 'Brain'));
       if (o == null || !w.has(o, 'Brain')) return;
       const O = humOf(w.get(o, 'Brain')); if (O.helper === e) O.helper = null;
-      if (!job.n) { H.careAt = tick + 300; return; }
+      H.kidAt = 0; if (!job.n) { H.careAt = tick + 300; H.kidNo = tick + 150; return; } if (job.kid != null) return;   // darle de comer a un hijo no es un favor
       H.gave = (H.gave ?? 0) + 1; if (H.thanks) delete H.thanks[o];           // devolvió el favor
       (O.thanks ??= {})[e] = tick; bond(w, o, e, 0.18, false); bond(w, e, o, 0.05, false);
     },

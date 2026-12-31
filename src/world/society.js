@@ -1,16 +1,17 @@
-import { wary } from './life.js?v=859';
-import { esteem } from './renown.js?v=859';
+import { wary } from './life.js?v=860';
+import { esteem } from './renown.js?v=860';
 import { opinion } from './social.js';
-import { doubtShare } from './whisper.js?v=859';
+import { doubtOf, doubtShare } from './whisper.js?v=860';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
+import { mindOf, tickNow } from '../ai/mind.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
-import { wantsRule } from './own-call.js?v=859';
-import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=859';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=859';
+import { wantsRule } from './own-call.js?v=860';
+import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=860';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=860';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -91,6 +92,7 @@ function elect(w, village, tick, exclude = null, root = null) {
 export { setLeader as seatLeader };                           // quien guía a los que fundan un pueblo queda al mando (settlers.js)
 function setLeader(w, village, e, rank = 'leader', root = null) {
   if (village.leader != null) w.remove(village.leader, 'Leader');
+  if (e !== village.leader) village.seatAt = tickNow();
   village.leader = e; village.leaderName = e != null ? nameOf(w, e) : null;   // el nombre queda aunque el cuerpo desaparezca
   if (e != null) { w.add(e, 'Leader', { since: 0, rank, pol: wayOf(root, village) ?? 'new' }); const f = w.get(e, 'Family'); village.leaderFamily = f && { mother: f.mother, father: f.father }; }
   village.lowSince = null;
@@ -120,6 +122,15 @@ function targetApproval(w, village, tick) {
 
 // El que hereda desde otro pueblo tiene que poder llegar caminando: del otro lado del mar no se puede.
 const canCome = (w, grid, v, e) => { if (!grid || !v.center || (w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) return true; const p = w.get(e, 'Position'); return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { maxNodes: 20000, adjacent: true }); };
+
+// ¿Este quiere sacar a quien los guía? Lo piensa cada uno: cómo le va, cómo se lleva con él y cuánto hace que está. Al que recién llega no le echan la culpa de lo que ya estaba mal:
+// con los de verdad también pasa, los primeros meses la gente culpa al anterior (ajps.org/2021/03/04/presidential-approval-and-the-inherited-economy). Hasta la v858 lo decidía un número
+// del pueblo, y con hambre cambiaban de guía cada tres días. (Cuánto pesa cada cosa lo decidimos nosotros.)
+function fedUp(w, v, e, tick) {
+  const L = v.leader; if (e === L) return false; const n = w.get(e, 'Needs'), days = (tick - (seated(v.polity?.k) && v.polity.votedAt || v.seatAt || 0)) / TICKS_PER_DAY;
+  return 0.3 + (n.hunger < 0.35 ? 0.35 : n.hunger < 0.55 ? 0.15 : 0) + (w.get(e, 'Home').hut == null ? 0.12 : 0) - 0.55 * opinion(w, e, L) + 0.25 * (mindOf(w, e).bold - 0.5) + 0.4 * doubtOf(w.get(e, 'Brain'), L, tick) + 0.35 * (v.cruel ?? 0) - 0.3 * (v.fear ?? 0)
+    + (temperOf(w, L) === 'tirano' ? 0.08 : 0) - (kin(w, e, L) ? 0.35 : 0) - 0.45 * Math.exp(-Math.max(0, days) / 6) > 0.5;
+}
 
 export function societySystem(w, village, tick, root = null, grid = null) {
   if (!village || tick % 300) return;
@@ -157,11 +168,14 @@ export function societySystem(w, village, tick, root = null, grid = null) {
   village.approval += (targetApproval(w, village, tick) - village.approval) * 0.25;
   if (village.approval < 0.25) {                                      // descontento: si dura 2 días, revuelta
     village.lowSince ??= tick;
-    if (tick - village.lowSince >= 2 * TICKS_PER_DAY && village.leader != null) {
-      const old = village.leader;
-      log(village, tick, `Revuelta: la aldea depuso a ${village.leaderName}`);
+    const people = village.leader != null && tick - village.lowSince >= 2 * TICKS_PER_DAY ? adults(w) : [], out = people.filter(e => fedUp(w, village, e, tick)).length;
+    if (people.length && out * 2 <= people.length) village.lowSince += TICKS_PER_DAY / 2;   // están mal, pero la mayoría no le echa la culpa: al otro rato lo vuelven a pensar
+    else if (people.length) {
+      const old = village.leader, heir = P?.k === 'force' && isCapital(village) ? strongest(w, people.filter(e => e !== old)) : null;
+      log(village, tick, `Revuelta: la aldea depuso a ${village.leaderName} (${out} de ${people.length} no aguantaban más)`);
       setLeader(w, village, null);
-      choose(w, grid, root, village, tick, old);
+      if (heir != null) { setLeader(w, village, heir, rankIn(w, root, village), root); log(village, tick, `${nameOf(w, heir)} se quedó con el mando: nadie se animó a discutirle`); }   // donde manda el más fuerte no se vota
+      else choose(w, grid, root, village, tick, old);
       village.approval = 0.45;
     }
   } else village.lowSince = null;
