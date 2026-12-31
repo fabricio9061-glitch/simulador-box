@@ -14,7 +14,7 @@ import { boaBough, strong } from '../world/boughs.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=766';
+import { isSnake } from '../data/snake-kinds.js?v=767';
 import { B } from '../world/biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { layEgg, rest } from '../systems/reproduction.js';
@@ -30,7 +30,7 @@ import { die, mindOfC, scared } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
 import { goTree } from '../world/monkeys.js';
 import { catchLizard } from '../world/lizards.js';
-import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=766';
+import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=767';
 
 const kindOf = (w, e) => w.get(e, 'Species')?.id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
