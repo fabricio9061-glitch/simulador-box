@@ -25,7 +25,7 @@ import { roomToBuild } from './build-room.js?v=814';
 import { force } from './claims.js?v=814';
 import { GAME, gameAround } from './hunting.js';
 import { clearing, folkOf, storeOf } from './alien-folk.js?v=814';
-import { loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=814';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=814';
 import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=814';
 import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=814';
 
@@ -138,6 +138,10 @@ function crown(w, v, e, tick, text) {
   v.chief = v.head = e; v.chiefAt = v.headAt = tick; (v.heads ??= []).push({ name: nameOf(w, e), day: Math.floor(tick / TPD) + 1 }); if (v.heads.length > 12) v.heads.shift(); say(v, tick, text, true); feel(w, e, 'orgullo', 'ahora lo sigue todo el campamento', tick, TPD / 3);
 }
 function chiefs(w, v, rng, tick, people) {
+  if (v.polity && v.polity.k !== 'force') {                                // eligieron otra forma de gobernarse (polity.js): el círculo queda para medirse, no para mandar
+    v.duel = null; v.head = chiefOf(w, v) ?? undefined; v.headDay ??= Math.floor(tick / TPD); const was = v.head; headSystem(w, v, tick, people, e => might(w, v, e)); if (v.head !== was) { v.chief = v.head; v.chiefAt = tick; } return;
+  }
+  if (v.recall) { const e = v.recall.lead; v.recall = null; if (e != null && e !== chiefOf(w, v) && people.includes(e)) crown(w, v, e, tick, `${nameOf(w, e)} manda ahora en el campamento`); }
   const D = v.duel, hour = hourOf(tick);
   if (D) { if (tick > D.until || (hour > 19 && [D.a, D.b].some(e => w.get(e, 'Brain')?.job?.phase !== 'fight')) || [D.a, D.b].some(e => !w.has(e, 'Health') || w.has(e, 'Carcass'))) v.duel = null; return; }
   const adults = people.filter(e => grown(w, e)); if (!adults.length || v.move) return;

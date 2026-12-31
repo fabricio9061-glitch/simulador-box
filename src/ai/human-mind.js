@@ -9,6 +9,7 @@
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
 import { aimThought, tellAim } from '../world/aims.js?v=814';
+import { tellIdea, WAYS } from '../world/polity.js?v=814';
 import { lifeThought } from '../world/life.js?v=814';
 import { ownWayThought } from './own-way.js?v=814';
 import { renownThought } from '../world/renown.js?v=814';
@@ -194,6 +195,7 @@ export function gossip(ctx, e, o) {
   const dry = lakeNews(ctx, e, o, trust); if (dry) return say({ t: 'lake', k: dry }, 'Quedan pocos peces...');
   const luck = tellLuck(w, e, o, trust, tick); if (luck) return say(luck, luck.v > 0 ? '¡Qué suerte tiene!' : 'Trae mala suerte...');
   const plan = tellAim(w, e, o, trust, tick); if (plan) return say(plan, 'Podríamos fundar un pueblo...');
+  const way = tellIdea(w, e, o, trust, tick); if (way) return say(way, WAYS[way.k].tell);   // cómo cree que tendrían que gobernarse (world/polity.js)
   const best = bestYield(b);
   if (best && (O.y[best.k]?.n ?? 0) < H.y[best.k].n) {                    // el que probó menos escucha al que sabe
     const q = O.y[best.k];
@@ -259,7 +261,7 @@ export function humanMindText(w, e, tick) {
   if (best) out.push(`Por experiencia sabe que lo que más le rinde es ${FOOD_JOBS[best.k]}${best.worst !== best.k ? ` y lo que menos, ${FOOD_JOBS[best.worst]}` : ''}.`);
   if (H.heard && tick - H.heard.at < 2 * TPD && w.has(H.heard.from, 'Person')) {
     const q = H.heard.what;
-    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'luck' ? (w.has(q.who, 'Person') ? (q.v > 0 ? `que a ${nameOf(w, q.who)} todo le sale bien` : `que ${nameOf(w, q.who)} trae mala suerte`) : 'algo de un vecino') : q.t === 'back' ? (w.has(q.who, 'Person') ? `que ${nameOf(w, q.who)} volvió de la muerte` : 'algo de un vecino') : q.t === 'big' ? (q.saw ? 'que vio a Pie Grande' : 'que en el monte anda Pie Grande') : q.t === 'aim' ? 'que quiere fundar un pueblo' : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
+    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'luck' ? (w.has(q.who, 'Person') ? (q.v > 0 ? `que a ${nameOf(w, q.who)} todo le sale bien` : `que ${nameOf(w, q.who)} trae mala suerte`) : 'algo de un vecino') : q.t === 'back' ? (w.has(q.who, 'Person') ? `que ${nameOf(w, q.who)} volvió de la muerte` : 'algo de un vecino') : q.t === 'big' ? (q.saw ? 'que vio a Pie Grande' : 'que en el monte anda Pie Grande') : q.t === 'aim' ? 'que quiere fundar un pueblo' : q.t === 'way' ? `que quiere ${WAYS[q.k].want}` : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
   }
   const ft = fillText(w, e, tick); if (ft) out.push(ft);
   const bt = brawlText(w, e, tick); if (bt) out.push(bt);

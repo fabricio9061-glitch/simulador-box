@@ -14,6 +14,9 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
+import { due, picks, seated, strongest, turnOf } from './polity.js?v=814';
+import { childrenOf } from './family.js';
+import { wantsRule } from './own-call.js?v=814';
 
 // by: haciendo qué se descubre; need: qué hay que saber antes; ease: cuánto cuesta (más alto, más fácil); does: para qué sirve; tip: lo que se le ocurre.
 export const LORE = {
@@ -94,7 +97,8 @@ export const STAGES = {
   ],
 };
 export const LEAD = {
-  orc: { title: ['Jefe del clan', 'Jefa del clan'], how: 'Se gana en el círculo: quien lo desafía y gana, manda. Se pelea a mano limpia y nadie muere ahí' },   // lo lleva orc-folk.js (chiefs)
+  orc: { title: ['Jefe del clan', 'Jefa del clan'], how: 'Se gana en el círculo: quien lo desafía y gana, manda. Se pelea a mano limpia y nadie muere ahí', hours: [19, 22],
+    first: n => `${n} clavó el tótem: por ahora manda`, pick: (n, k, m) => `Alrededor del asador eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },   // lo lleva orc-folk.js (chiefs)
   dwarf: { title: ['Gran maestro', 'Gran maestra'], how: 'Lo eligen de noche, alrededor de la fragua: cada uno sigue a quien mejor trabaja y más sabe', hours: [19, 22],
     first: n => `${n} fue quien los trajo hasta acá: por ahora los guía`, pick: (n, k, m) => `Alrededor de la fragua eligieron a ${n} para guiarlos: lo siguen ${k} de ${m}` },
   elf: { title: ['Guardián del bosque', 'Guardiana del bosque'], how: 'Lo eligen de noche, en el claro de la danza: cada uno sigue a quien más curó, mejor cuida y más sabe', hours: [19, 22],
@@ -169,16 +173,38 @@ function choose(w, v, tick, adults, merit) {
     for (const o of adults) { const m = mindOf(w, e), s = M.get(o) / top * 0.8 + opinion(w, e, o) * 0.55 + 0.3 * esteem(w, e, o) - 0.6 * wary(w, e, o, tick).k + (o === was ? 0.18 : 0) + (o === e ? m.bold * 0.3 - 0.12 : 0); if (s > bs) { bs = s; best = o; } }
     w.get(e, 'Brain').follows = best; votes.set(best, (votes.get(best) ?? 0) + 1);
   }
-  const win = [...votes].sort((a, b) => b[1] - a[1] || M.get(b[0]) - M.get(a[0]))[0]; return { e: win[0], n: win[1], of: adults.length };
+  const rank = [...votes].sort((a, b) => b[1] - a[1] || M.get(b[0]) - M.get(a[0])), win = rank[0], rest = [...M.keys()].filter(e => !votes.has(e)).sort((a, b) => M.get(b) - M.get(a)); return { e: win[0], n: win[1], of: adults.length, rank: [...rank.map(q => q[0]), ...rest] };
 }
 export function headSystem(w, v, tick, people, merit) {
   const L = LEAD[v.race], adults = people.filter(e => grown(w, e)); if (!L || !adults.length) return; const now = headOf(w, v), hour = hourOf(tick), day = Math.floor(tick / TPD);
+  if (v.polity && v.headDay != null) return governed(w, v, tick, adults, merit, now, people);   // ya decidieron cómo gobernarse (polity.js)
   if (v.headDay == null) { const C = choose(w, v, tick, adults, merit); Object.assign(v, { head: C.e, headDay: day, headAt: tick, votes: [C.n, C.of] }); say(v, tick, L.first(nameOf(w, C.e))); }
   else if (now == null ? hour > L.hours[0] - 12 : hour >= L.hours[0] + 1 && hour < L.hours[1] && v.headDay !== day) {
     const C = choose(w, v, tick, adults, merit); v.headDay = day; v.votes = [C.n, C.of];
     if (C.e !== now) { v.head = C.e; v.headAt = tick; (v.heads ??= []).push({ name: nameOf(w, C.e), day: day + 1 }); if (v.heads.length > 12) v.heads.shift(); say(v, tick, L.pick(nameOf(w, C.e), C.n, C.of), true); feel(w, C.e, 'orgullo', 'los suyos lo eligieron para guiarlos', tick, TPD / 3); if (now != null) feel(w, now, 'tristeza', 'los suyos ahora siguen a otro', tick, TPD / 6); }
   }
-  for (const e of people) { const b = w.get(e, 'Brain'); b.head = v.head === e || undefined; if (b.follows != null && !w.has(b.follows, 'Health')) b.follows = undefined; }
+  marks(w, v, people);
+}
+const marks = (w, v, people) => { for (const e of people) { const b = w.get(e, 'Brain'); b.head = v.head === e || undefined; if (b.follows != null && !w.has(b.follows, 'Health')) b.follows = undefined; } };
+// Quién guía según el sistema que eligieron: de por vida y después su familia, por votos cada tanto, por turnos entre los del consejo, el que se impuso, o a quien siguen esa noche.
+function seat(w, v, e, was, tick, text) {
+  if (e == null || e === was) return; v.head = e; v.headAt = tick; (v.heads ??= []).push({ name: nameOf(w, e), day: Math.floor(tick / TPD) + 1 }); if (v.heads.length > 12) v.heads.shift(); if (text) say(v, tick, text, true);
+  feel(w, e, 'orgullo', 'ahora guía a los suyos', tick, TPD / 3); if (was != null && !seated(v.polity.k)) feel(w, was, 'tristeza', 'los suyos ahora siguen a otro', tick, TPD / 6);
+}
+function governed(w, v, tick, adults, merit, now, people) {
+  const P = v.polity, R = v.recall, ok = e => adults.includes(e), hour = hourOf(tick), L = LEAD[v.race]; v.recall = null; if (now != null) v.headKids = childrenOf(w, now);
+  const vote = (out = null) => { const Q = adults.filter(e => e !== out && e !== P.king), C = choose(w, v, tick, Q.length ? Q : adults, merit); P.votedAt = tick; v.votes = [C.n, C.of]; v.headDay = Math.floor(tick / TPD); return C; };
+  const pick = out => {
+    const C = vote(out), up = C.rank.filter(e => wantsRule(w, e)), Q = picks(w, P, up.length ? up : C.rank, up.length > 1 ? up : C.rank, tick); if (Q) { if (Q.seats) P.seats = Q.seats; say(v, tick, Q.text, true); seat(w, v, Q.lead ?? Q.seats[0], now, tick); return; }
+    if (C.e === now) { if (P.k === 'vote' || P.k === 'parl') say(v, tick, `Votaron de nuevo: ${nameOf(w, now)} los sigue guiando, con ${C.n} de ${C.of} votos`, true); } else seat(w, v, C.e, now, tick, L.pick(nameOf(w, C.e), C.n, C.of));
+  };
+  if (R) { if (ok(R.lead)) seat(w, v, R.lead, now, tick); else pick(R.out); }
+  else if (now == null) {
+    const kids = (v.headKids ?? []).filter(ok), heir = P.k === 'crown' ? kids.find(e => wantsRule(w, e)) ?? kids[0] : P.k === 'force' ? strongest(w, adults) : null;
+    if (heir != null) seat(w, v, heir, null, tick, P.k === 'crown' ? `${nameOf(w, heir)} sigue a su familia: ahora guía a los suyos` : `${nameOf(w, heir)} se quedó con el mando: nadie se animó a discutirle`); else pick();
+  } else if (seated(P.k)) { if (!P.seats || due(P, tick) && hour >= L.hours[0]) pick(); else { const e = turnOf(w, P, tick, ok); if (e != null) seat(w, v, e, now, tick); } }
+  else if (P.k !== 'folk' ? due(P, tick) && hour >= L.hours[0] : hour >= L.hours[0] + 1 && hour < L.hours[1] && v.headDay !== Math.floor(tick / TPD)) pick();
+  marks(w, v, people);
 }
 // Cuántas ganas más le pone a la obra que mandó hacer aquel a quien sigue.
 export const heart = (w, v, e) => { const b = w.get(e, 'Brain'); return v.head == null || b.follows == null ? 0 : b.follows === v.head ? 0.08 + Math.max(0, opinion(w, e, v.head)) * 0.08 : -0.04; };

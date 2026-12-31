@@ -1,3 +1,4 @@
+import { voiceOf } from './polity.js?v=814';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { VALUE } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -65,7 +66,7 @@ export function merchantSystem(w, v, rng, tick) {
   if (temper === 'tirano' && rng() < Math.max(0, 0.4 - lesson * 2)) {   // aprieta demasiado
     v.haggleLesson = Math.min(0.15, lesson + 0.08);
     v.merchantTrust = Math.max(-3, trust - 1); v.merchantNext += 3 * TICKS_PER_DAY; v.merchant.until = tick + 200; st.merchantUntil = v.merchant.until;
-    lines.push(`El líder quiso pagar muy poco por ${amount(qty, item)}: el mercader se fue ofendido`);
+    lines.push(`${voiceOf(v)} quiso pagar muy poco por ${amount(qty, item)}: el mercader se fue ofendido`);
     return lines;
   }
   const goods = Object.keys(inv.items).filter(k => VALUE[k] && k !== item && countOf(inv, k) > keepOf(k, people)).sort((a, b) => (countOf(inv, b) - keepOf(b, people)) * VALUE[b] - (countOf(inv, a) - keepOf(a, people)) * VALUE[a]);
@@ -80,6 +81,6 @@ export function merchantSystem(w, v, rng, tick) {
   inv.items[item] = countOf(inv, item) + qty; stock[item] -= qty;
   v.merchantTrust = Math.min(3, trust + (temper === 'tirano' ? 0 : 1));
   const how = temper === 'tirano' ? ' (el líder regateó fuerte)' : temper === 'generoso' ? ' (el líder pagó sin regatear)' : haggle < 1 ? ' (regatearon un poco)' : '';
-  lines.push(`El líder cambió ${offer.map(([k, n]) => amount(n, k)).join(' y ')} por ${amount(qty, item)}${how}`);
+  lines.push(`${voiceOf(v)} cambió ${offer.map(([k, n]) => amount(n, k)).join(' y ')} por ${amount(qty, item)}${how}`);
   return lines;
 }

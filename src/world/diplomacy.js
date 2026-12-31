@@ -3,7 +3,8 @@ import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { temperOf } from './society.js?v=814';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=814';
+import { deciders } from './polity.js?v=814';
+import { capitalsOf, rankLabel, tieRealms, realmId } from './realm.js?v=814';
 import { mixed, regard } from './peoples.js?v=814';
 import { callsRaid, joinsRaid, peaceLine, warLine } from './own-call.js?v=814';
 
@@ -127,7 +128,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv || (mixed(v, tv) && v.ways?.[target]?.land === null)) continue;   // si hay mar de por medio van en botes (race-war.js)
     if (!callsRaid(w, v, relation(v, target), tick)) continue;
-    const raid = { target, until: tick + TICKS_PER_DAY }, go = L.filter(e => joinsRaid(w, v, e, raid, L, tick)), who = v.leader != null && w.has(v.leader, 'Leader') ? { king: ['El rey', 'La reina'], gov: ['El gobernador', 'La gobernadora'], leader: ['El líder', 'La líder'] }[w.get(v.leader, 'Leader').rank ?? 'leader'][w.get(v.leader, 'Sex')?.sex === 'F' ? 1 : 0] : 'El pueblo';
+    const raid = { target, until: tick + TICKS_PER_DAY }, go = L.filter(e => joinsRaid(w, v, e, raid, L, tick)), who = v.leader != null && w.has(v.leader, 'Leader') ? deciders(w, v).length > 1 ? (v.polity?.k === 'folk' ? 'La asamblea' : 'El consejo') : `${w.get(v.leader, 'Sex')?.sex === 'F' ? 'La' : 'El'} ${rankLabel(w, v.leader)}` : 'El pueblo';
     if (go.length < 2) { log(v, tick, `${who} quiso atacar ${factionOf(tv).name}, pero ${go.length ? 'solo un soldado quiso ir' : 'ningún soldado quiso ir'}`); continue; }   // solo no va nadie
     v.raid = { ...raid, n: go.length };
     log(v, tick, `${who} llamó a atacar ${factionOf(tv).name}: ${go.length === L.length ? `van los ${go.length} soldados` : `van ${go.length} soldados de ${L.length}`}`);

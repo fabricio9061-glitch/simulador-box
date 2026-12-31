@@ -18,6 +18,7 @@ import { rankLabel } from './realm.js?v=814';
 import { allVillages, factionOf } from './kingdoms.js';
 import { fit, gap, humOf, kin, tally } from './brawl.js?v=814';
 import { temperOf } from './society.js?v=814';
+import { freeWay } from './polity.js?v=814';
 import { banish } from './settlers.js?v=814';
 import { refugeSystem } from './refuge.js?v=814';
 import { aloneSystem } from './alone.js?v=814';
@@ -46,7 +47,7 @@ const able = (w, L) => { const h = w.get(L, 'Health'), b = w.get(L, 'Brain'); re
 // A quién se lo pide: alguien cerca, despierto, que no lo haya prometido ya. { who, what } o null.
 export function toCommand(ctx, L) {
   const { w, tick, village: v, clock } = ctx, H = humOf(w.get(L, 'Brain'));
-  if (!v || v.leader !== L || !w.has(v.storage, 'Inventory') || v.sentence || v.evac || v.trek || v.council || clock.hour < 7 || clock.hour > 18 || tick < (H.cmdAt ?? 0) || !able(w, L)) return null;
+  if (!v || v.leader !== L || w.get(L, 'Leader')?.pol === 'folk' || !w.has(v.storage, 'Inventory') || v.sentence || v.evac || v.trek || v.council || clock.hour < 7 || clock.hour > 18 || tick < (H.cmdAt ?? 0) || !able(w, L)) return null;
   H.cmdAt = tick + 120;
   const people = adultsOf(w, v); if (people.length < 3) return null;
   const needs = lacking(w, v, L, people); if (!needs.length) return null;
@@ -87,14 +88,15 @@ function react(ctx, L, e, why) {
   const reason = why === 'cansado' || why === 'hambre', people = adultsOf(w, v).length;
   const anger = d.n * 0.3 + { tirano: 0.35, justo: 0, generoso: -0.3 }[t] + (m.bold - 0.5) * 0.4 + (w.get(L, 'Mood')?.stress ?? 0) * 0.3 - opinion(w, L, e) * 0.4 - (reason && t !== 'tirano' ? 0.3 : 0) - (kin(w, L, e) ? 0.4 : 0);
   const sting = (o, s) => { bond(w, L, e, -o, false); bond(w, e, L, -o * 0.8, false); const M = w.get(e, 'Mood'); if (M) M.stress = Math.min(1, M.stress + s); };
-  if (t === 'tirano') {
+  const free = freeWay(w.get(L, 'Leader')?.pol);                          // al que lo pusieron los demás no le alcanza con querer echar a uno: lo tienen que votar
+  if (t === 'tirano' && !free) {
     sting(0.18, 0.1); O.said = 'amenaza'; feel(w, L, 'enojo', `${first(w, e)} le dijo que no`, tick, 400);
     if (d.n < 2) return;
     if (d.n >= 2 && anger > 0.9 && people >= MIN_KILL && !kin(w, L, e) && (m.bold > 0.55 || d.n >= 3) && tick - (v.killAt ?? -1e9) > 4 * TPD) return sentence(ctx, L, e, 'kill');
     if (anger > 0.65 && people >= MIN_EXILE) sentence(ctx, L, e, 'exile');
     return;
   }
-  if (t === 'justo' && anger > 0.55) {
+  if ((t === 'justo' || t === 'tirano') && anger > 0.55) {
     sting(0.07, 0.05); O.said = 'reto';
     if (d.n >= 4 && people >= MIN_EXILE + 1) {                            // no decide solo: lo pone a votación
       const voters = adultsOf(w, v).filter(o => o !== e), out = voters.filter(o => o === L || (!kin(w, o, e) && opinion(w, o, L) - opinion(w, o, e) > 0.25));

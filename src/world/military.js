@@ -1,3 +1,4 @@
+import { voiceOf } from './polity.js?v=814';
 import { custom, guardK } from './customs.js?v=814';
 import { dread, lost } from './renown.js?v=814';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -101,6 +102,6 @@ export function militarySystem(w, grid, village, tick) {
   const planned = grid.planList.some(i => grid.plan[i] === BUILD.BARRACKS && grid.planOwner[i] === (village.id ?? 0));
   if (soldiers.length && village.rooted && !hasBarracks && !planned && village.auto !== false) {                    // el líder ordena levantar un cuartel
     const site = hutSite(grid, village, 'barracks');
-    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) { (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why; log(village, tick, `El líder ordenó construir un cuartel, ${site.why}`); }
+    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) { (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why; log(village, tick, `${voiceOf(village)} ordenó construir un cuartel, ${site.why}`); }
   }
 }

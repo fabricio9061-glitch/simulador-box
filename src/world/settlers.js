@@ -193,7 +193,7 @@ export function callSettlers(w, grid, root, v, cap, item, spots, rng, tick) {
   for (const e of keen.slice(0, 4)) if ((group = party(w, v, e, adults))) { lead = e; break; }
   let to = null; if (group) for (const near of spots) if ((to = chooseSite(w, grid, root, v, lead, rng, near))) break;
   if (!to) { for (const [e, q] of tempt) w.get(e, 'Brain').leave.w = q; return false; }   // nadie quiso, o ahí no se puede vivir
-  log(cap, tick, `${king != null && w.get(king, 'Sex')?.sex === 'F' ? 'La reina' : 'El rey'} pidió gente para fundar un pueblo donde hay ${SOME[item]}, y se ofrecieron`);
+  log(cap, tick, `${king != null ? `${w.get(king, 'Sex')?.sex === 'F' ? 'La' : 'El'} ${rankLabel(w, king)}` : 'La capital'} pidió gente para fundar un pueblo donde hay ${SOME[item]}, y se ofrecieron`);
   depart(w, grid, root, v, lead, group, to, tick, item);
   return true;
 }

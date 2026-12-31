@@ -21,12 +21,13 @@ import { childrenOf, nameOf } from './family.js';
 import { FRIEND, FOE } from './social.js';
 import { canPile } from './stockpile.js';
 import { buildingsOf } from './townplan.js';
+import { rankLabel } from './realm.js?v=814';
 import { buriedSoul } from './soul.js';
 
 const EYES = 6.5, GRIEF_DAYS = 3, FAR = 45, WOOD = 4;
 // El rey o la reina, o quien manda en un pueblo sin corona: lo despide todo el pueblo. El gobernador, no.
 export const heads = W => !!W.rank && W.rank !== 'gov';
-export const titleOf = W => (W.rank === 'king' ? (W.fem ? 'la reina ' : 'el rey ') : '');
+export const titleOf = W => (W.rank === 'king' ? (!W.called ? (W.fem ? 'la reina ' : 'el rey ') : W.called === 'líder' ? '' : `${W.fem || /^cabeza/.test(W.called) ? 'la' : 'el'} ${W.called} `) : '');
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
 // Qué fue de cada uno. scare: cuánto asusta una muerte así; ill: se contagia.
@@ -55,11 +56,11 @@ export function whoWas(w, e, tick) {
     if (rel) ties[o] = [rel, Math.round(like * 100) / 100];
   }
   if (f.partner != null && w.has(f.partner, 'Family')) w.get(f.partner, 'Family').partner = null;
-  const name = nameOf(w, e), rank = w.get(e, 'Leader')?.rank ?? null, fem = w.get(e, 'Sex')?.sex === 'F';
+  const name = nameOf(w, e), rank = w.get(e, 'Leader')?.rank ?? null, called = rank === 'king' ? rankLabel(w, e) : undefined, fem = w.get(e, 'Sex')?.sex === 'F';
   const s = w.get(e, 'Brain')?.struck, by = s && tick - s.at < 400 && w.has(s.by, 'Person') && townOf(w, s.by) !== townOf(w, e) ? s.by : null, why = / (una? .+)$/.exec(/^lo (mató|atacó|agarró|picó) una? /.test(HOW[w.get(e, 'Health')?.cause]?.[1] ?? '') ? HOW[w.get(e, 'Health').cause][1] : '')?.[1];
   const hand = by != null ? { killer: { by, name: nameOf(w, by), town: townOf(w, by), race: w.get(by, 'Person').race ?? null } } : why ? { beast: why } : {};   // quién fue, para el que lo quería (world/life.js)
   for (const [o, [rel, v]] of Object.entries(ties)) { const b = rel !== 'rival' && w.get(+o, 'Brain'); if (b) (b.loss ??= []).push({ e, of: name, rel, v, at: tick, fem, ...hand }); }
-  return { name, rank, fem, town: townOf(w, e), at: tick, ties, fame: fameWord(w, e) ?? undefined, young: lifeStage(w, e) === 'young', ...(w.get(e, 'Person').race && { race: w.get(e, 'Person').race, tone: w.get(e, 'Person').tone }) };
+  return { name, rank, called, fem, town: townOf(w, e), at: tick, ties, fame: fameWord(w, e) ?? undefined, young: lifeStage(w, e) === 'young', ...(w.get(e, 'Person').race && { race: w.get(e, 'Person').race, tone: w.get(e, 'Person').tone }) };
 }
 // Se entera: ahí empieza el duelo.
 function learn(w, e, L, tick, how) {
