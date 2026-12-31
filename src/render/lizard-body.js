@@ -4,8 +4,8 @@
 //   garganta anaranjadas y unas pintas azules al borde de la panza;
 // · al sol se aplasta contra la piedra; en un duelo se para alta, infla la garganta y hace flexiones; en la grieta asoma solo la cabeza;
 // · la cola que soltó (drawTails) queda en el suelo dando coletazos, y la que vuelve a crecer es más gris, más corta y lisa.
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=791';
-import { TILE } from './terrain-render.js?v=791';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=793';
+import { TILE } from './terrain-render.js?v=793';
 import { hash } from '../core/rng.js';
 import { cracksOf } from '../world/lizards.js';
 
