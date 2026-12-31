@@ -12,18 +12,18 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=815';
+import { spite } from '../ai/own-way.js?v=816';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, realmId } from './realm.js?v=815';
+import { capitalOf, realmId } from './realm.js?v=816';
 import { relation } from './diplomacy.js';
-import { rulerOf } from './peoples.js?v=815';
+import { rulerOf } from './peoples.js?v=816';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=815';
-import { exiledOne, lived, tieWord, viewOf, wary } from './life.js?v=815';
-import { learnUse } from './customs.js?v=815';
+import { invaders } from './invaders.js?v=816';
+import { exiledOne, lived, tieWord, viewOf, wary } from './life.js?v=816';
+import { learnUse } from './customs.js?v=816';
 
 const EYES = 13, MAX = 10, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const HEAT = { raid: 1, exile: 1, aid: 0.7, deal: 0.45 };                  // cuánto da que hablar

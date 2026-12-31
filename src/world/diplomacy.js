@@ -1,11 +1,13 @@
-import { custom } from './customs.js?v=815';
+import { custom } from './customs.js?v=816';
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=815';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=815';
-import { mixed, regard } from './peoples.js?v=815';
-import { callsRaid, joinsRaid, peaceLine, warLine } from './own-call.js?v=815';
+import { temperOf } from './society.js?v=816';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=816';
+import { mixed, regard } from './peoples.js?v=816';
+import { callsRaid, peaceLine, warLine } from './own-call.js?v=816';
+import { captainOf, muster } from './discipline.js?v=816';
+import { nameOf } from './family.js';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
@@ -120,17 +122,18 @@ export function diplomacySystem(w, grid, root, rng, tick) {
   for (const v of all) {
     if (v.race) continue;                                                  // las razas no mandan soldados así: juntan a los que quieren ir (race-war.js)
     const foes = enemiesOf(v);
-    if (!foes.length || (v.raid && v.raid.until > tick)) continue;
+    if (!foes.length || (v.raid && v.raid.until > tick) || (v.raidRest ?? 0) > tick) continue;   // (raidRest: están descansando, discipline.js)
     const L = [];
-    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && w.get(e, 'Health').hp >= w.get(e, 'Health').max * 0.5) L.push(e);   // a los heridos no los manda
+    for (const e of w.query('Soldier', 'Health', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && !w.get(e, 'Brain').captive && w.get(e, 'Health').hp >= w.get(e, 'Health').max * 0.5) L.push(e);   // a los heridos y a los presos no los manda
     if (L.length < 2) continue;
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv || (mixed(v, tv) && v.ways?.[target]?.land === null)) continue;   // si hay mar de por medio van en botes (race-war.js)
     if (!callsRaid(w, v, relation(v, target), tick)) continue;
-    const raid = { target, until: tick + TICKS_PER_DAY }, go = L.filter(e => joinsRaid(w, v, e, raid, L, tick)), who = v.leader != null && w.has(v.leader, 'Leader') ? { king: ['El rey', 'La reina'], gov: ['El gobernador', 'La gobernadora'], leader: ['El líder', 'La líder'] }[w.get(v.leader, 'Leader').rank ?? 'leader'][w.get(v.leader, 'Sex')?.sex === 'F' ? 1 : 0] : 'El pueblo';
+    const raid = { target, until: tick + TICKS_PER_DAY }, go = muster(w, grid, v, raid, L, tick, factionOf(tv).name), who = v.leader != null && w.has(v.leader, 'Leader') ? { king: ['El rey', 'La reina'], gov: ['El gobernador', 'La gobernadora'], leader: ['El líder', 'La líder'] }[w.get(v.leader, 'Leader').rank ?? 'leader'][w.get(v.leader, 'Sex')?.sex === 'F' ? 1 : 0] : 'El pueblo';
+    if ((v.raidRest ?? 0) > tick) continue;                                // el jefe dijo que no, o los escuchó y frenó todo
     if (go.length < 2) { log(v, tick, `${who} quiso atacar ${factionOf(tv).name}, pero ${go.length ? 'solo un soldado quiso ir' : 'ningún soldado quiso ir'}`); continue; }   // solo no va nadie
-    v.raid = { ...raid, n: go.length };
-    log(v, tick, `${who} llamó a atacar ${factionOf(tv).name}: ${go.length === L.length ? `van los ${go.length} soldados` : `van ${go.length} soldados de ${L.length}`}`);
+    v.raid = { ...raid, n: go.length }; v.raidWent = { go, until: raid.until }; for (const e of go) w.get(e, 'Brain').raidSay.was.push(tick);
+    const C = captainOf(w, v); log(v, tick, `${who} ${C != null && C !== v.leader ? `le pidió a ${nameOf(w, C)} atacar` : 'llamó a atacar'} ${factionOf(tv).name}: ${go.length === L.length ? `van los ${go.length} soldados` : `van ${go.length} soldados de ${L.length}`}`);
   }
 }
 

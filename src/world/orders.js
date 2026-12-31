@@ -10,18 +10,18 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { wary } from './life.js?v=815';
-import { newsExile } from './tidings.js?v=815';
+import { wary } from './life.js?v=816';
+import { newsExile } from './tidings.js?v=816';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=815';
+import { rankLabel } from './realm.js?v=816';
 import { allVillages, factionOf } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=815';
-import { temperOf } from './society.js?v=815';
-import { banish } from './settlers.js?v=815';
-import { refugeSystem } from './refuge.js?v=815';
-import { aloneSystem } from './alone.js?v=815';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=816';
+import { temperOf } from './society.js?v=816';
+import { banish } from './settlers.js?v=816';
+import { refugeSystem } from './refuge.js?v=816';
+import { aloneSystem } from './alone.js?v=816';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -109,7 +109,7 @@ function react(ctx, L, e, why) {
 }
 
 // ---- la condena ----
-function sentence(ctx, L, e, kind, voted = false) {
+export function sentence(ctx, L, e, kind, voted = false) {
   const { w, grid, tick, village: v } = ctx, D = humOf(w.get(L, 'Brain')).defied;
   let doer = null; const refused = [];
   const guards = adultsOf(w, v).filter(o => o !== L && o !== e && w.has(o, 'Soldier') && fit(w, o)).sort((a, b) => gap(w, a, e) - gap(w, b, e));

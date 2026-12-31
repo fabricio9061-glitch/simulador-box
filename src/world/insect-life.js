@@ -6,7 +6,7 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { being, plain } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=815';
+import { hourOf } from '../core/calendar.js?v=816';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -18,16 +18,17 @@ import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
 import { packCarried } from './carried.js';
+import { farFor } from '../ai/own-hours.js?v=816';
 
 const DAY = TICKS_PER_DAY;
 // Una casilla al azar de la muestra, que no esté en la nieve.
 const warmPick = (grid, list, rng) => { let i = 0; for (let k = 0; k < 8; k++) { i = list[Math.floor(rng() * list.length)]; if (!coldTile(grid, i % grid.w, (i / grid.w) | 0)) break; } return i; };
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 
-// Los padres de una puesta: la madre y el macho más cercano de su especie (lo que hace falta para heredar el carácter).
+// Los padres de una puesta: la madre y el macho que ella elige entre los que tiene cerca (lo que hace falta para heredar el carácter).
 function parents(b, bugs) {
-  let dad = null, bd = 8;
-  for (const o of bugs) if (o.k === b.k && o.sex === 'M' && !o.young && !o.gone && o.mi) { const d = Math.hypot(o.x - b.x, o.y - b.y); if (d < bd) { bd = d; dad = o; } }
+  let dad = null, bd = 1e9;
+  for (const o of bugs) if (o.k === b.k && o.sex === 'M' && !o.young && !o.gone && o.mi) { const r = Math.hypot(o.x - b.x, o.y - b.y), d = farFor(b, o, r); if (r < 8 && d < bd) { bd = d; dad = o; } }
   const snap = o => o?.mi ? { e: o.e, mi: o.mi, gen: o.gen ?? 0 } : null;
   const m = snap(b), f = snap(dad) ?? m;
   return m ? [m, f] : null;
@@ -70,7 +71,7 @@ export function bugLifeStep(grid, rng, tick, h) {
   // poner huevos (una vez en la vida cada hembra adulta)
   for (const b of bugs) {
     if (b.gone || b.sex !== 'F' || b.young || (b.laid ?? 0) >= 2 || tick < (b.layAt ?? 0)) continue;   // cada hembra pone dos veces
-    if (b.net != null) continue;                                         // pegada en una tela
+    if (b.net != null || (b.vf ?? 0.6) < 0.3) continue;                  // pegada en una tela, o demasiado flaca para poner
     if (b.k === 'hopper' && !b.young && rng() < 0.05) {
       b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'hopper', x: b.x, y: b.y, n: 10 + Math.floor(rng() * 8), at: tick + Math.floor((1.5 + rng()) * DAY), par: parents(b, bugs) });
     } else if (b.k === 'cricket' && !b.young && rng() < 0.05) {
