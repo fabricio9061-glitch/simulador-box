@@ -1,8 +1,8 @@
 // El renacuajo de cerca, para la ficha: un dibujo por etapa, de costado, como nada. Los colores son los de tadAbove (from-above.js).
 // tadpole0: recién salido, con las branquias afuera. tadpole1: cabezón con cola. tadpole2: con patas de atrás. tadpole3: con las cuatro y la cola corta.
-import { flesh, voval, limb } from './flesh.js?v=819';
-import { line, px, put } from './rig-kit.js?v=819';
-import { tones } from './pixel-light.js?v=819';
+import { flesh, voval, limb } from './flesh.js?v=820';
+import { line, px, put } from './rig-kit.js?v=820';
+import { tones } from './pixel-light.js?v=820';
 
 // La cola: el músculo en el medio y, arriba y abajo, la aleta finita que deja pasar la luz.
 // x0: dónde nace; n: el largo; h: la media altura de la aleta; m: la del músculo; bend: cuánto se curva.

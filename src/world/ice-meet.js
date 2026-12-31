@@ -6,8 +6,8 @@
 import { burst, floatText } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
-import { bergsOf, bergById, radius, firm, fits } from './icebergs.js?v=819';
-import { strikeIce } from './ice-break.js?v=819';
+import { bergsOf, bergById, radius, firm, fits } from './icebergs.js?v=820';
+import { strikeIce } from './ice-break.js?v=820';
 import { seaWetAt } from './sea.js';
 
 // a: medio largo · up: cuánto sube el cuerpo desde el agua (de este lado del hielo lo taparía) · hit: fuerza contra el hielo (la escala de iceForce: una dinamita, cerca de 2).

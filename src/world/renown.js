@@ -19,7 +19,7 @@ import { mindOf } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, rankLabel, realmId } from './realm.js?v=819';
+import { capitalOf, rankLabel, realmId } from './realm.js?v=820';
 import { relation } from './diplomacy.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
