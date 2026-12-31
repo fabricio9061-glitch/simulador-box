@@ -4,13 +4,13 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
-import { edge } from './mettle.js?v=769';
+import { edge } from './mettle.js?v=770';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { PD, YEAR } from '../core/calendar.js?v=769';
+import { PD, YEAR } from '../core/calendar.js?v=770';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -26,6 +26,7 @@ import { bond } from '../ai/relations.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
 import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 import { sealAshore, isPup } from './seals.js';
+import { holdsC, newSeek, spot, whereNow } from '../ai/seek.js';
 
 const DAY = TICKS_PER_DAY;
 const WALK = 0.018, SNEAK = 0.012, RUSH = 0.085, SWIM = 0.03, ODDS = { seal: 0.28, pup: 0.75, surface: 0.32, penguin: 0.14, chick: 0.4 };
@@ -38,7 +39,7 @@ function prey(grid, o, r, tick) {
   let best = null, bd = r;
   for (const c of grid.critters) {
     if (c.gone || c.aloft || c.under || (c.k !== 'seal' && c.k !== 'penguin')) continue;
-    const d0 = gap(c, o); if (d0 > r) continue;
+    const d0 = gap(c, o); if (d0 > r || !holdsC(null, o, c, null, c.x, c.y, d0, false, r)) continue;   // detrás de una roca o un témpano no la ve
     let kind = null;
     if (c.k === 'seal') kind = isPup(c, tick) ? 'pup' : sealAshore(c) ? 'seal' : null;
     else if (!seaAt(grid, c.x, c.y)) kind = c.young && !c.sea ? 'chick' : 'penguin';
@@ -129,6 +130,12 @@ function hunting(w, grid, rng, o, tick, env) {
   if (o.s === 'stalk') {
     if (d > 26 || (c.k === 'seal' && !sealAshore(c) && d > 3) || (c.k === 'penguin' && seaAt(grid, c.x, c.y))) { quit(o); return; }   // se tiró al agua
     if (d < 2.6) { o.s = 'pounce'; o.t = 45; return; }
+    const S = (p.S ??= newSeek(c.x, c.y, tick));                          // si algo se la tapa, la busca donde la vio (ai/seek.js)
+    if (tick % 4 === 0 && holdsC(w, o, c, null, c.x, c.y, d, env.night, 26)) spot(S, c.x, c.y, tick);
+    else if (!S.on || tick % 4 === 0) {
+      if (!whereNow(grid, S, o, c.e, 'polar', tick, rng, mindOfC(o).bold, (x, y) => canStep(grid, x, y))) { quit(o); return; }
+      if (goTo(grid, o, S.gx, S.gy, WALK, SWIM) === 'lost') { S.gx = o.x; S.gy = o.y; } return;
+    }
     if (goTo(grid, o, c.x, c.y, d > 7 ? WALK : SNEAK, SWIM) === 'lost') quit(o);
     return;
   }

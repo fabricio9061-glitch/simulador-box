@@ -1,11 +1,12 @@
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=769';
-import { SNAKES } from '../data/snake-kinds.js?v=769';
+import { KIND } from './mutant-kinds.js?v=770';
+import { SNAKES } from '../data/snake-kinds.js?v=770';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { perceives, tickNow, remember, dangerAt } from './mind.js';
+import { perceives, tickNow, remember, dangerAt, hearRange, noiseOf } from './mind.js';
+import { coverECS, inView, viewGrid } from '../world/view.js';
 import { coverAt, shelterAt } from '../world/animal-life.js';
 import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
@@ -85,9 +86,8 @@ function personThreat(w, e) {                                           // (sin 
   return nearest(w, e, r, o => {
     if (!alive(w, o) || w.get(o, 'Brain').asleep || !fears(w, e, o)) return false;
     const st = SPECIES[w.get(o, 'Species').id].stealth;               // la serpiente entre el pasto se ve recién de cerca
-    if (!st) return true;
-    const q = w.get(o, 'Position');
-    return Math.hypot(q.x - p.x, q.y - p.y) <= r * st;
+    const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
+    return (!st || d <= r * st) && inView(coverECS(w, e, o, p, q), d, r);
   });
 }
 // Qué está haciendo el cazador que tiene a la vista, por lo que se ve de afuera: si viene derecho hacia él (y si corre), si
@@ -112,6 +112,8 @@ export function intentOf(w, e, o, how = 1) {
 }
 // Qué tan peligroso se ve cada cosa que hace (para fijarse primero en el que más asusta, no en el más cerca).
 const MENACE = { carga: 4, viene: 2.2, acecha: 2, oído: 1.4, quieto: 1.2, pasa: 1, ocupado: 0.7, come: 0.6 };
+// Algo se lo tapó: no sabe dónde está ahora, se cuida de donde lo vio por última vez.
+const lostSight = (a, p, intent) => ({ e: a.e, d: Math.hypot(a.x - p.x, a.y - p.y), seen: false, intent, x: a.x, y: a.y });
 function animalThreat(w, e) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], now = tickNow();
   const a = b.aware, keep = a && now < a.until && alive(w, a.e) && w.has(a.e, 'Position') && !w.get(a.e, 'Brain')?.asleep && !b.asleep;
@@ -120,7 +122,7 @@ function animalThreat(w, e) {
     if (d <= sp.sight * 1.3) {
       const how = perceives(w, e, a.e, d, q), intent = how ? intentOf(w, e, a.e, how) : a.i ?? 'quieto';
       if (how) { a.until = now + 40; a.x = q.x; a.y = q.y; a.i = intent; }
-      return { e: a.e, d, seen: !!how, intent };
+      return how ? { e: a.e, d, seen: true, intent } : lostSight(a, p, intent);
     }
   }
   // Mira alrededor (también cada tanto mientras vigila a uno: puede aparecer otro que asusta más).
@@ -140,7 +142,7 @@ function animalThreat(w, e) {
   if (best == null) {
     if (keep) {                                                         // se le perdió de vista: lo sigue teniendo presente un rato
       const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (d <= sp.sight * 1.3) return { e: a.e, d, seen: false, intent: a.i ?? 'quieto' };
+      if (d <= sp.sight * 1.3) return lostSight(a, p, a.i ?? 'quieto');
     }
     if (a && now >= a.until) b.aware = null;
     return null;
@@ -196,7 +198,7 @@ export function guarded(w, prey) {
 // muchos ojos; solo, tiene que estar atento él. No sabe cuántos quedan de los suyos: sabe lo que le pasó y lo que ve. Por eso, cuando
 // los cazadores abundan, los que quedan son los que más saben esconderse.
 let G = null;
-export const senseGrid = grid => { G = grid; };
+export const senseGrid = grid => { G = grid; viewGrid(grid); };
 const LOW = new Set(['meerkat', 'mouse', 'rabbit', ...SNAKES, 'chicken']);
 export const wary = (w, o, tick) => {
   const b = w.get(o, 'Brain'), p = w.get(o, 'Position');
@@ -255,6 +257,7 @@ export const preyNear = (w, e, r, tick) => {
   let pals = null;                                                       // cuántos de los suyos tiene cerca para una presa que solo cae entre varios
   const few = () => { if (pals == null) { pals = 1; for (const o of w.query('Species', 'Brain', 'Health')) if (o !== e && w.get(o, 'Species').id === me && !foreign(w, e, o) && lifeStage(w, o) !== 'young' && !w.get(o, 'Brain').asleep && Math.hypot(w.get(o, 'Position').x - at.x, w.get(o, 'Position').y - at.y) < 12) pals++; } return pals < 3; };
   const tooBig = o => me === 'lion' && w.get(o, 'Species').id === 'elephant' ? few() : me === 'wolf' && w.get(o, 'Species').id === 'moose' && lifeStage(w, o) === 'adult' && w.get(o, 'Health').hp > w.get(o, 'Health').max * 0.45 && few();   // un lobo solo no se mete con un alce grande y sano; un león solo, tampoco con la cría de un elefante
+  const notices = (o, q) => { const d = Math.hypot(q.x - at.x, q.y - at.y); return d < 1.8 || inView(coverECS(w, e, o, at, q), d, r) || d <= hearRange(w, e, noiseOf(w, o)); };
   return nearest(w, e, r, o => {
     if (!alive(w, o) || !isPredatorOf(w, e, o) || tooBig(o) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen || w.get(o, 'Brain')?.inside || roosting(w, o)) return false;
     if (mine && shunned(b, w.get(o, 'Species').id, t, starving)) { passedBy(b, w.get(o, 'Species').id, t); return false; }   // le tomó miedo: la deja pasar
@@ -262,6 +265,7 @@ export const preyNear = (w, e, r, tick) => {
     const seen = showsUp(w, G, o);
     if (seen < 1 && !starving) { const q = w.get(o, 'Position'); if (Math.hypot(q.x - at.x, q.y - at.y) > r * seen) return false; }   // blanco sobre la nieve: recién de cerca
     const q = w.get(o, 'Position'), rival = me === 'wolf' && w.get(o, 'Species').id === 'fox' && Math.hypot(q.x - at.x, q.y - at.y) < 7 && (atMeat(w, q) || hash(o, e, Math.floor(t / 3600)) < 0.06);   // al zorro que encuentra rondando una presa lo mata aunque no tenga hambre; al que cruza en otro lado casi siempre lo deja pasar, como los de verdad
+    if (!notices(o, q)) return false;                                   // detrás de algo, y sin hacer ruido: no sabe que está ahí
     if (!rival && risky(w.get(o, 'Species').id) && hunger > RISKY_HUNGER) return false;   // otro cazador: solo con mucha hambre
     return starving ? hash(o, e, Math.floor(t / 600)) < 0.35 || !hidden(w, o, tick) : !guarded(w, o) && !hidden(w, o, tick);
   }, like);

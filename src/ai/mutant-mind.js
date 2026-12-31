@@ -4,26 +4,27 @@
 //   y al que entra lo echan o lo matan.
 // · Al andar rompen lo que se cruzan: árboles, cultivos, murallas y casas, y pisan a los más chicos. De vez en cuando salen a destruir.
 // Cada uno a su manera: el coloso a los golpes, el atomosaurio con la boca de cerca y con el aliento de lejos.
-import { forceOf } from '../world/mettle.js?v=769';
+import { cover, tallC, tallOf } from '../world/view.js';
+import { forceOf } from '../world/mettle.js?v=770';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
-import { hourOf } from '../core/calendar.js?v=769';
+import { hourOf } from '../core/calendar.js?v=770';
 import { FARM } from '../world/farm.js';
 import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=769';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=769';
+import { BODY } from './fight.js?v=770';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=770';
 import { tileOf } from './senses.js';
 import { aName, mindOf } from './mind.js';
-import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=769';
-import { foeHitting } from './struck.js?v=769';
+import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=770';
+import { foeHitting } from './struck.js?v=770';
 import { hooks } from '../world/mad.js';
-import { growUp, size, vigor } from '../world/mutant-kid.js?v=769';
-import { KIND } from './mutant-kinds.js?v=769';
+import { growUp, size, vigor } from '../world/mutant-kid.js?v=770';
+import { KIND } from './mutant-kinds.js?v=770';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=769';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=770';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;
@@ -50,6 +51,7 @@ export function quarry(ctx, e, M) {
     const d = dist(p, q), home = L && Math.hypot(q.x - L[0], q.y - L[1]) < LAIR; if (d > (wild ? SIGHT : home ? 24 : PASS) || M.skip?.[o] > tick || blind && d > 2.4 && (q.x - p.x) * (p.face ?? 1) < -0.6) return;
     if (grid.lakeWet?.[Math.floor(q.y) * grid.w + Math.floor(q.x)]) return;
     if (quake && d > 3.5 && w.has(o, 'Mover') && !w.get(o, 'Mover').path.length) return;   // casi no ve: siente los pasos, y ése está quieto
+    if (!quake && d > 3 && !home && cover(p.x, p.y, q.x, q.y, tallOf(w, e, true), w.has(o, 'Species') ? tallOf(w, o) : tallC(q)) >= 1) return;   // algo se lo tapa (por arriba de las matas y las piedras, tan alto, ve)
     const v = d - (person ? 4 : 0) - (big ? 1 : 0) + (KIND[kindOf(w, o)] ? 8 : 0); if (v < bd) { bd = v; best = o; }
   };
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) if (fair(w, e, o)) see(o, at(w, o), true, w.has(o, 'Person'));

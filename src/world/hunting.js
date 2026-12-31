@@ -11,7 +11,8 @@ import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=769';
+import { canShoot } from './bow.js?v=770';
+import { coverECS, inView } from './view.js';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
 export const SMALL_GAME = new Set(['rabbit', 'chicken']);           // se cazan sin lanza (a pedradas o con lazo)
@@ -53,18 +54,19 @@ export const huntingNow = (w, o) => w.has(o, 'Person') && w.get(o, 'Brain')?.job
 // lo vieron por última vez). Con eso cuentan adultos por especie y sexo, y las madres con crías. De lo que nadie vio, no
 // saben nada.
 const SEEN = 2 * TICKS_PER_DAY;
+export const lastSeen = (w, c) => { const b = w.get(c, 'Brain'), p = w.get(c, 'Position'); return b?.seenX != null ? { x: b.seenX, y: b.seenY } : { x: p.x, y: p.y }; };   // dónde la vieron por última vez
 export const knownGame = (w, c, tick) => tick - (w.get(c, 'Brain')?.seenBy ?? -1e9) < SEEN;
 let census = { tick: -1, w: null };
 function censusOf(w, tick) {
   if (census.w === w && tick - census.tick < 150) return census;
   const eyes = [], R = SPECIES.human?.sight ?? 8;
-  for (const p of w.query('Person', 'Position', 'Health')) if (!w.get(p, 'Brain')?.inside) eyes.push(w.get(p, 'Position'));
+  for (const p of w.query('Person', 'Position', 'Health')) if (!w.get(p, 'Brain')?.inside && !w.get(p, 'Brain')?.asleep) eyes.push([p, w.get(p, 'Position')]);
   const adults = {}, total = {}, mothers = new Set();
   for (const c of w.query('Species', 'Health')) {
     const id = w.get(c, 'Species').id;
     if (!GAME.has(id) || w.has(c, 'Livestock')) continue;
     const b = w.get(c, 'Brain'), q = w.get(c, 'Position');
-    if (b && q && !b.inDen && eyes.some(p => Math.abs(p.x - q.x) < R && Math.abs(p.y - q.y) < R && Math.hypot(p.x - q.x, p.y - q.y) < R)) b.seenBy = tick;
+    if (b && q && !b.inDen && eyes.some(([e, p]) => Math.abs(p.x - q.x) < R && Math.abs(p.y - q.y) < R && inView(coverECS(w, e, c, p, q), Math.hypot(p.x - q.x, p.y - q.y), R))) { b.seenBy = tick; b.seenX = q.x; b.seenY = q.y; }   // y dónde estaba
     if (!knownGame(w, c, tick)) continue;
     total[id] = (total[id] ?? 0) + 1;
     if (lifeStage(w, c) === 'young') { const m = w.get(c, 'Family')?.mother; if (m != null) mothers.add(m); continue; }
@@ -94,7 +96,8 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar 
     const b = w.get(c, 'Brain'); if (b?.inDen || b?.inside) continue;
     const sex = w.get(c, 'Sex')?.sex ?? 'F';
     if (!sustainable(cs, id, sex)) continue;
-    const p = w.get(c, 'Position'), d = Math.hypot(p.x - from[0], p.y - from[1]);
+    if ((b?.notHere ?? -1e9) >= (b?.seenBy ?? 0)) continue;              // ya fueron a donde la habían visto y no estaba
+    const p = lastSeen(w, c), d = Math.hypot(p.x - from[0], p.y - from[1]);
     if (d > maxDist || (center && Math.hypot(p.x - center[0], p.y - center[1]) > maxDist + 8)) continue;
     const far = bar ? bar(p.x, p.y) : 0; if (far === Infinity) continue;
     const sp = SPECIES[id], hp = w.get(c, 'Health');
