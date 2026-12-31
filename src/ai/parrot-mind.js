@@ -7,8 +7,9 @@
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=858';
+import { YEAR } from '../core/calendar.js?v=859';
 import { hash } from '../core/rng.js';
+import { favourite, fond } from './kith.js';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, own = (o, k) => hash(o.e ?? 0, 613, k), ageOf = (c, tick) => (tick - (c.born ?? -1e9)) / YEAR;
 export const awake = (o, env) => env.hour >= 5.4 + own(o, 1) * 0.9 && env.hour < 18.5 + own(o, 2) * 0.9;
@@ -27,10 +28,10 @@ export function grow(a, b, dt) {
 }
 // A quién quiere tener cerca: su pareja; el solo, al solo que más le gusta; el joven, a los suyos.
 export function company(o, others, tick) {
-  if (o.mate && !o.mate.gone) return o.mate;
+  if (o.mate && !o.mate.gone) { const F = Math.hypot(o.mate.x - o.x, o.mate.y - o.y) < 2 && !o.eggs && !o.mate.eggs ? favourite(o, others, tick) : null; return F ? F.c : o.mate; }   // con su pareja al lado, puede ir con un amigo (kith.js)
   let best = null, bs = -1e9; const alone = single(o, tick);
   for (const c of others) {
-    const d = Math.hypot(c.x - o.x, c.y - o.y), s = (o.pals?.[c.e ?? 0] ?? 0) + (alone && c.sex !== o.sex && single(c, tick) && !kin(o, c) ? 0.6 + taste(o, c) * 0.5 : 0) + (o.young && c.home === o.home ? 1 : 0) - d * 0.03;
+    const d = Math.hypot(c.x - o.x, c.y - o.y), s = (o.pals?.[c.e ?? 0] ?? 0) + 0.8 * fond(o, c.e, tick) + (alone && c.sex !== o.sex && single(c, tick) && !kin(o, c) ? 0.6 + taste(o, c) * 0.5 : 0) + (o.young && c.home === o.home ? 1 : 0) - d * 0.03;
     if (s > bs) { bs = s; best = c; }
   }
   return best;

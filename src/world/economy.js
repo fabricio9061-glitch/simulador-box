@@ -19,18 +19,18 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=858';
+import { share as raceShare } from '../ai/own-way.js?v=859';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=858';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=859';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=858';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=858';
-import { shopRows, shopOfOne } from './shops.js?v=858';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=858';
+import { deciders, headIn } from './polity.js?v=859';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=859';
+import { shopRows, shopOfOne } from './shops.js?v=859';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=859';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -56,7 +56,7 @@ export const eco = (w, e) => ((w.get(e, 'Brain').hum ??= { y: {} }).eco ??= { d:
 export const nudge = (w, e, k, d) => { const D = eco(w, e).d; D[k] = r3(clamp((D[k] ?? 0) + d, -0.6, 0.6)); };
 export const note = (w, e, tick, k, o, what) => { eco(w, e).last = { k, name: o != null ? first(w, o) : '', what, at: tick }; };
 
-// Lo que uno hace para sí (acuñar, abrir su tienda, ir a comprar) no se lo encarga nadie, y el trabajo del pueblo siempre tiene algo más apurado: así no le llegaba nunca el turno (v853).
+// Lo que uno hace para sí (acuñar, abrir su tienda, ir a comprar) no se lo encarga nadie, y el trabajo del pueblo siempre tiene algo más apurado: así no le llegaba nunca el turno (v859).
 // Acá pesa como cualquier trabajo, y el que lo viene dejando para después tiene cada vez más ganas, hasta que un día lo hace. Si pasa un día entero sin querer, se le va de la cabeza.
 // top: hasta dónde llegan esas ganas · wait: cuánto tiene que pasar para que lleguen.
 export function longing(w, e, k, tick, s, top = 1.8, wait = TPD) {

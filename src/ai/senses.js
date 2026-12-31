@@ -1,6 +1,6 @@
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=858';
-import { SNAKES } from '../data/snake-kinds.js?v=858';
+import { KIND } from './mutant-kinds.js?v=859';
+import { SNAKES } from '../data/snake-kinds.js?v=859';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,7 +12,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
-import { dareHard, isHard } from './big-game.js?v=858';
+import { dareHard, isHard } from './big-game.js?v=859';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
@@ -68,12 +68,12 @@ export function fears(w, e, o) {
   const id = w.get(e, 'Species').id, folk = w.has(o, 'Person'), oB = w.get(o, 'Brain'), now = tickNow();
   if (anyMad(now) && madOf(oB, now)) return dreads(w, e, o, now);          // anda fuera de sí: se le tira a cualquiera, sea lo que sea
   if (folk && w.get(o, 'Person').race === 'elf' && !w.has(e, 'Person') && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && !(oB.struck && now - oB.struck.at < 200)) return false;   // un elfo no caza ni corre a nadie: no le tienen miedo
-  if (!w.has(e, 'Person') && oB?.job?.target !== e && oB?.ire?.foe !== e && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && liking(w.get(e, 'Brain'), o, now) > FOND) return false;   // ese lo ayudó, o es su amigo: no le teme (ai/kith.js)
+  if ((!w.has(e, 'Person') || !folk) && oB?.job?.target !== e && oB?.ire?.foe !== e && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && liking(w.get(e, 'Brain'), o, now) > FOND) return false;   // ese lo ayudó, o es su amigo: no le teme (ai/kith.js)
   if (calmOf(oB, now) && (w.get(o, 'Needs')?.hunger ?? 1) >= FED && oB.job?.type !== 'Hunt') return false;   // está en paz, y se le nota
   if ((w.has(e, 'Person') && menacing(w, o, e)) || (folk && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e)) return true;
   if (folk && GAME.has(id) && !w.has(e, 'Livestock') && huntingNow(w, o)) return true;
   if (SPECIES[id].prey && w.has(o, 'Soldier') && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) return true;
-  if (!w.has(e, 'Person') && knownFoe(w, e, o, now) && fearFor(w, e, o, now, 0) > 0.45) return true;   // ESE ya lo lastimó, y puede más que él
+  if (!folk && knownFoe(w, e, o, now) && fearFor(w, e, o, now, 0) > 0.45) return true;   // ESE ya lo lastimó, y puede más que él
   return !!SPECIES[id].fears?.includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)
 }
 

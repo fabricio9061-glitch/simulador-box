@@ -15,20 +15,20 @@
 //   vive cada especie: envejece con agingSystem y se muere de vieja) y familia (Family: madre, padre, generación y crías).
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
-import { scareK } from '../ai/lived.js?v=858';
+import { scareK } from '../ai/lived.js?v=859';
 import { hooks } from './mad.js';
-import { bornWith, brave, ofMi } from './mettle.js?v=858';
+import { bornWith, brave, ofMi } from './mettle.js?v=859';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { closeCall, earlyC } from '../ai/craft-small.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=858';
+import { YEAR } from '../core/calendar.js?v=859';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=858';
+import { radBorn } from './mutants.js?v=859';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -266,7 +266,7 @@ export function attacked(c, x, y, tick, k) {
   if (c.mi && tick >= (c.survAt ?? 0)) { c.survAt = tick + 200; survivedC(c, tick); closeCall(c, k, tick); }   // salió vivo: más desconfiado
 }
 // Vio cómo atacaban a uno de los suyos: aprende un poco (de lejos se aprende menos).
-export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); }
+export function witnessed(c, k, tick) { learnFear(c, k, 0.1, tick); if (c.calm) delete c.calm[k]; }
 // Lo que le llama la atención (lo que vio u oyó cerca): lo mira un rato. El dibujo lo sigue con la cabeza (render/rig-kit.js).
 export function attend(c, x, y, tick, d = 45) {
   if (!c.look || c.look.until < tick + 10) c.look = { x, y, until: tick + d };

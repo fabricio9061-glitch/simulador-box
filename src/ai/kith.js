@@ -7,12 +7,18 @@
 // Con eso decide: busca a su amigo donde lo vio por última vez, pasta y pasea a su lado, no se pelea con él, sale a defenderlo y lo extraña si muere; al que le hizo un favor no le
 // teme, no lo caza, y puede devolvérselo; al que lo lastimó le escapa desde más lejos o se le planta, según su carácter, y el cazador deja en paz a la presa que lo lastimó.
 //
-// Se guarda en Brain.eth.kith o en c.kith (criaturas): { [quién]: { k: especie, p, f, g, at, x, y, seen, ev: [[qué, x, y, cuándo]...] } }. Lo que pasó, dónde y cuándo quedan en ev.
+// La gente también: a ESE jabalí que la corneó, o a ESE perro que le sacó un lobo de encima, los reconoce (entre personas está Bonds, world/social.js). Al que se la debe no lo
+// caza ni lo corre, y puede salir a defenderlo; al que la lastimó, uno lo va a buscar y otro le escapa, según su carácter.
+//
+// Se guarda en Brain.eth.kith (la gente, en Brain.hum.kith) o en c.kith (criaturas): { [quién]: { k: especie, p, f, g, at, x, y, seen, ev: [[qué, x, y, cuándo]...] } }. Lo que pasó, dónde y cuándo quedan en ev.
 //
 // Lo que se sabe de los de verdad: las vacas y los cerdos tienen compañeros preferidos; los monos, los elefantes y las ballenas eligen a los de edad parecida; en los lobos y las orcas los
 // que tienen amigos aguantan mejor el hambre; las gallinas no hacen amigas (Universidad de Bristol, 2013). Las ratas y los monos capuchinos devuelven favores, y más que llevar la cuenta
-// guardan una impresión del otro. Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
-import { goThrough } from './lived.js?v=858';
+// guardan una impresión del otro. Las orcas de una misma familia también eligen: a las de su sexo y edad parecida, y las jóvenes y las hembras son las que más se tocan
+// (sciencedaily.com/releases/2021/06/210616191525.htm); entre las jorobadas, las hembras de edad parecida que no están criando vuelven a juntarse hasta seis años
+// (link.springer.com/article/10.1007/s00265-010-0970-8); los loros se arriman de a poco, y con los días terminan hombro con hombro (uc.edu/news/articles/2025/11/parakeets-test-waters-of-new-relationships.html).
+// Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
+import { goThrough } from './lived.js?v=859';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FOODWEB } from '../data/foodweb.js';
@@ -20,13 +26,15 @@ import { SPECIES } from '../data/species.js';
 import { kindred } from '../data/cerdoli.js';
 import { lifeStage } from '../entities/spawn.js';
 import { isBeing } from '../world/being.js';
+import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { mindOf, aName, perceives, tickNow } from './mind.js';
 import { foreign } from './pride.js';
 
 // Cuánto se apega cada especie. Las que no están no hacen amigos (la gallina, el ciervo, el alce, el oso, el zorro, los reptiles...), pero sí recuerdan favores y daños.
-export const PAL = { elephant: 1, gorilla: 0.8, lion: 0.9, wolf: 0.8, cow: 0.9, pig: 0.7, cerdoli: 0.55, boar: 0.45, goat: 0.7, sheep: 0.6, meerkat: 0.6, dog: 0.9, cat: 0.5 };
-const LONG = { elephant: 40, gorilla: 20, monkey: 16, dog: 20, parrot: 16 };   // en días, lo que le dura (los demás, 10)
+export const PAL = { elephant: 1, gorilla: 0.8, lion: 0.9, wolf: 0.8, cow: 0.9, pig: 0.7, cerdoli: 0.55, boar: 0.45, goat: 0.7, sheep: 0.6, meerkat: 0.6, dog: 0.9, cat: 0.5, parrot: 0.9, orca: 0.9, whale: 0.4 };
+const FREE = { parrot: 3, orca: 3.6, whale: 9 };                                // los que no tienen Brain: a qué distancia andan juntos
+const LONG = { orca: 40, whale: 40, human: 40, elephant: 40, gorilla: 20, monkey: 16, dog: 20, parrot: 16 };   // en días, lo que le dura (los demás, 10)
 const DAY = TICKS_PER_DAY, MAX = 10, EVERY = 120, CLOSE = 3.2;
 export const FOND = 0.35, SORE = 0.3;                                     // desde cuánto lo quiere, y desde cuánto no se lo perdona
 
@@ -40,7 +48,7 @@ const eats = (hunter, prey) => !!FOODWEB[hunter]?.eats.includes(prey);
 const young = (w, x) => (isE(x) ? lifeStage(w, x) === 'young' : !!x.young);
 let G = null, W = null;                                                             // el terreno, para contar lo que va pasando, y el mundo
 
-const bag = H => (!H ? null : isBeing(H) ? H.kith : H.eth?.kith);
+const bag = H => (!H ? null : isBeing(H) ? H.kith : H.eth?.kith ?? H.hum?.kith);
 const fade = (r, tick) => Math.exp(-Math.max(0, tick - r.at) / ((LONG[r.me] ?? 10) * DAY));
 const lickPal = (H, key) => (isBeing(H) ? 0 : H.eth?.pals?.[key]?.v ?? 0);   // las lamidas de las vacas (ai/ethology.js) también son amistad
 export function grudge(H, key, tick) { const r = bag(H)?.[key]; return r?.g ? r.g * fade(r, tick) : 0; }
@@ -52,7 +60,7 @@ export const hasFoe = (H, tick) => { const B = bag(H); if (B) for (const k in B)
 
 function touch(w, x, o, d, tick, what) {
   const H = holder(w, x), k = keyOf(o); if (!H || k == null) return null;
-  const own = isBeing(H) ? H : (H.eth ??= {}), B = (own.kith ??= {});
+  const own = isBeing(H) ? H : isP(w, x) ? (H.hum ??= { y: {} }) : (H.eth ??= {}), B = (own.kith ??= {});
   const r = (B[k] ??= { k: idOf(w, o), me: idOf(w, x), p: 0, f: 0, g: 0, at: tick }), z = fade(r, tick), q = at(w, o);
   r.p = r2(clamp(r.p * z + (d.p ?? 0))); r.f = r2(clamp(r.f * z + (d.f ?? 0))); r.g = r2(clamp(r.g * z + (d.g ?? 0))); r.at = tick;
   if (q) { r.x = Math.floor(q.x); r.y = Math.floor(q.y); r.seen = tick; }
@@ -64,11 +72,13 @@ const family = (w, a, b) => { if (!isE(a) || !isE(b)) return !isE(a) && !isE(b) 
 
 // Alguien hizo algo por él.
 export function owes(w, x, by, v, tick, what) {
-  if (!alive(w, x) || isP(w, x) || x === by || isE(x) && isE(by) && family(w, x, by) || !isE(x) && x.mom === by) return;
-  if (touch(w, x, by, { f: v, g: -0.5 * v }, tick, what)) tally(G, `favor:${idOf(w, x)}<${idOf(w, by)}`);
+  if (!alive(w, x) || isP(w, x) && isP(w, by) || x === by || isE(x) && isE(by) && family(w, x, by) || !isE(x) && x.mom === by) return;
+  if (touch(w, x, by, { f: v, g: -0.5 * v }, tick, what)) { tally(G, `favor:${idOf(w, x)}<${idOf(w, by)}`); if (isP(w, x)) OWED.add(keyOf(by)); }
 }
 
 // ---- los golpes ---- (lo llaman struck, ai/struck.js, y hurtBeast, ai/temper.js)
+const OWED = new Set();                                                   // los animales a los que alguna persona les debe algo (ai/stand.js: si los atacan, puede salir a defenderlos)
+export const owedByFolk = k => OWED.has(k);
 const HITS = new Map();                                                   // a quién le pegó cada uno recién: { v, at }
 export function harmed(w, tick, x, by, frac) {
   if (x == null || by == null || x === by || keyOf(x) == null || keyOf(by) == null) return;
@@ -76,15 +86,17 @@ export function harmed(w, tick, x, by, frac) {
   if (HITS.size > 400) for (const [k, h] of HITS) if (tick - h.at > 300 || h.at > tick) HITS.delete(k);
   HITS.set(kb, { v: kx, at: tick });
   const id = idOf(w, x), bid = idOf(w, by), same = kindred(id, bid);
-  if (alive(w, x) && !isP(w, x) && !isP(w, by) && !same) { if (touch(w, x, by, { g: Math.min(0.6, 0.25 + frac * 1.5), p: -0.4, f: -0.5 }, tick, 'golpe')) tally(G, `rencor:${id}<${bid}`); }
+  const j = isP(w, x) ? w.get(x, 'Brain').job : null, asked = j && (j.type === 'HuntGame' && j.prey === kb || w.get(x, 'Brain').quarry?.e === kb) ? 0.4 : 1;   // lo estaba cazando él: el otro se defendió
+  if (alive(w, x) && !isP(w, by) && !same) { if (touch(w, x, by, { g: asked * Math.min(0.6, 0.25 + frac * 1.5), p: -0.4, f: -0.5 }, tick, 'golpe')) tally(G, `rencor:${id}<${bid}`); }
   else if (same && !isP(w, x) && bag(holder(w, x))?.[kb]) touch(w, x, by, { p: -0.12 }, tick);
   // ¿Y el que recibió el golpe a quién estaba atacando? Ese se salvó, o al menos no está solo.
   const h = HITS.get(kx); if (!h || h.v === kb || tick - h.at > 240 || tick < h.at) return;
-  const V = byKey(w, h.v); if (!alive(w, V) || isP(w, V) || eats(bid, idOf(w, V)) || gap(at(w, V), at(w, x)) > 12) return;
+  const V = byKey(w, h.v); if (!alive(w, V) || isP(w, V) && isP(w, by) || eats(bid, idOf(w, V)) || gap(at(w, V), at(w, x)) > 12) return;
   const last = bag(holder(w, V))?.[kb]?.ev?.at(-1); if (last?.[0] === 'defensa' && tick - last[3] < 400) return;   // el mismo favor
   owes(w, V, by, 0.45, tick, 'defensa');
   const mom = young(w, V) ? (isE(V) ? w.get(V, 'Family')?.mother : V.mom) : null;
   if (mom != null && mom !== by && alive(w, mom) && gap(at(w, mom), at(w, x)) < 12) owes(w, mom, by, 0.5, tick, 'cría');
+  const dad = mom != null && isP(w, V) ? w.get(V, 'Family')?.father : null; if (dad != null && alive(w, dad) && gap(at(w, dad), at(w, x)) < 12) owes(w, dad, by, 0.5, tick, 'cría');
 }
 
 // ---- lo que pesa en lo que decide ----
@@ -103,9 +115,11 @@ export function paid(w, o, v, tick) {
   touch(w, o, v, { f: -0.25, p: 0.08 }, tick, 'devolvió'); tally(G, `devuelveFavor:${idOf(w, o)}>${idOf(w, v)}`);
 }
 // Uno que ya lo lastimó. Que le escape o se le plante depende de cuánto miedo le da (fear: ai/temper.js).
-export const knownFoe = (w, e, o, tick) => { const b = w.get(e, 'Brain'); return !!b?.eth?.kith?.[o] && !young(w, o) && grudge(b, o, tick) > SORE; };
+export const knownFoe = (w, e, o, tick) => { const b = w.get(e, 'Brain'); return !!bag(b)?.[o] && !young(w, o) && grudge(b, o, tick) > SORE; };
 // El cazador y ESA presa: a la que quiere, o a la que lo lastimó feo, la deja (muerto de hambre, no elige).
 export function spares(H, key, tick, starving) { return !!bag(H)?.[key] && (liking(H, key, tick) > FOND || !starving && grudge(H, key, tick) > 0.55); }
+// La persona que sale a cazar: al que lo lastimó, el valiente lo elige primero; al miedoso no lo tienta.
+export const foeDraw = (H, key, tick, bold) => 5 * grudge(H, key, tick) * (bold - 0.45);
 export const foeCost = (H, key, tick) => 1 + 2.5 * grudge(H, key, tick);
 // Dos amigos no se miden por un lugar en el pasto.
 export const friends = (w, a, b, tick) => liking(w.get(a, 'Brain'), b, tick) > 0.4 && liking(w.get(b, 'Brain'), a, tick) > 0.4;
@@ -127,18 +141,49 @@ export const palPull = (P, x, y) => { if (!P) return 0; const d = Math.hypot(P.x
 // ---- cada tanto: con quién anda ---- (systems/ai.js)
 export function kithTick(w, grid, tick) {
   const opened = W !== w; G = grid; W = w; if (opened || tick % EVERY !== 60) return;   // recién abierta la partida, las criaturas chicas todavía no entraron al mundo: parecerían muertas
-  const by = new Map(), add = (k, e) => { const l = by.get(k); if (l) l.push(e); else by.set(k, [e]); };
+  OWED.clear(); const by = new Map(), add = (k, e) => { const l = by.get(k); if (l) l.push(e); else by.set(k, [e]); };
   for (const e of w.query('Species', 'Position', 'Brain', 'Health')) {
     const id = w.get(e, 'Species').id; if (w.has(e, 'Carcass')) continue; const b = w.get(e, 'Brain');
     if (b.eth?.kith) gone(w, e, b, tick);
+    if (b.hum?.kith) people(w, b);
     if (!PAL[id] || b.mad || b.aware || b.inDen || w.get(e, 'Mover')?.aloft) continue;
     add(w.get(e, 'Livestock')?.penned ? 'corral' : id === 'dog' || id === 'cat' ? 'casa' : id === 'pig' || id === 'boar' || id === 'cerdoli' ? 'chancho' : id, e);
   }
+  for (const k in FREE) small(w, grid, k, tick);
   for (const L of by.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
     const a = L[i], c = L[j], p = w.get(a, 'Position'), q = w.get(c, 'Position'); if (Math.abs(p.x - q.x) > CLOSE || Math.abs(p.y - q.y) > CLOSE || foreign(w, a, c) || family(w, a, c)) continue;
     const s = clicks(w, a, c); if (s > 0) { closer(w, a, c, s, tick); closer(w, c, a, s, tick); }
   }
 }
+// ---- loros, orcas y ballenas ----
+function small(w, grid, k, tick) {
+  const L = onesOf(grid, k).filter(c => c.k === k && !c.gone && !c.away && !c.egg && !c.nest);
+  for (const c of L) if (c.kith) for (const q in c.kith) {
+    const o = byKey(w, +q); if (alive(w, o) || o?.away) continue; const r = c.kith[q], v = fond(c, q, tick);
+    if (v > FOND && r.x != null && Math.hypot(c.x - r.x, c.y - r.y) < 16 && tick - r.seen < 0.35 * DAY) { if (c.vt) c.vt.stress = Math.min(1, (c.vt.stress ?? 0) + 0.4 * v); tally(grid, `extraña:${k}`); goThrough(w, c, 'pal', tick, v); }
+    delete c.kith[q];
+  }
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j]; if (gap(a, b) > FREE[k] || a.mate === b || a.mom === b || b.mom === a || a.court === b || b.court === a || a.s === 'beached' || b.s === 'beached') continue;
+    const s = clicksC(a, b, L); if (s > 0) { nearer(w, grid, a, b, s, tick); nearer(w, grid, b, a, s, tick); }
+  }
+}
+const oldOf = c => (c.agemax ? clamp((c.age ?? 0) / c.agemax) : 0.4);
+function clicksC(a, b, L) {
+  const m = mindOfC(a), n = mindOfC(b), A = oldOf(a), B = oldOf(b), same = a.sex === b.sex, sea = a.k !== 'parrot';
+  if (a.k === 'whale' && (!same || a.young || b.young || L.some(c => c.young && (c.mom === a || c.mom === b)))) return 0;   // el macho y la hembra se separan enseguida; la que cría anda sola con su cría
+  return hash(Math.min(a.e ?? 0, b.e ?? 0), Math.max(a.e ?? 0, b.e ?? 0), 313) - 0.6 * Math.abs(A - B) - 0.35 * (Math.abs(m.bold - n.bold) + Math.abs(m.social - n.social)) + 0.25 * (m.social + n.social - 1) + (sea && same ? 0.15 : 0) - (a.k === 'orca' ? 0.2 * (A + B) : 0) - 0.3;
+}
+function nearer(w, grid, c, o, s, tick) {
+  const now = fond(c, o.e, tick), m = mindOfC(c); let n = 0; for (const q in c.kith) if (+q !== o.e && c.kith[q].p > 0.4) n++;
+  const r = touch(w, c, o, { p: 0.07 * PAL[c.k] * Math.min(0.6, s) * (0.5 + m.social) * (n >= 3 && now < 0.4 ? 0.1 : 1) * (1 - now * 0.6) }, tick); if (!r) return;
+  if (now <= FOND && fond(c, o.e, tick) > FOND && !r.ev?.some(q => q[0] === 'amigos')) { (r.ev ??= []).push(['amigos', r.x, r.y, tick]); tally(grid, `amigos:${c.k}+${o.k}`); }
+  if (now > FOND && c.vt?.stress) c.vt.stress = Math.max(0, c.vt.stress - 0.03 * now);
+}
+// A quién de los suyos prefiere tener al lado: { c, v } o null.
+export function favourite(c, others, tick) { if (!c.kith) return null; let best = null; for (const o of others) { if (o === c || o.gone || !c.kith[o.e]) continue; const v = fond(c, o.e, tick) * (1 - grudge(c, o.e, tick)); if (v > FOND && v > (best?.v ?? 0)) best = { c: o, v }; } return best; }
+// La gente: a los que murieron ya no hace falta reconocerlos.
+function people(w, b) { const B = b.hum.kith; for (const k in B) if (!alive(w, byKey(w, +k))) delete B[k]; else if (B[k].f > 0.2) OWED.add(+k); }
 // Si se caen bien: algo que no se explica, y lo parecidos que son en edad y en carácter.
 export function clicks(w, a, c) {
   const m = mindOf(w, a), n = mindOf(w, c), A = w.get(a, 'Age'), C = w.get(c, 'Age'), old = Math.abs((A?.ticks ?? 0) / (A?.max || 1) - (C?.ticks ?? 0) / (C?.max || 1)), f = w.get(a, 'Family')?.mother;
@@ -209,6 +254,7 @@ export function kithThought(w, x, tick) {
   const a = H.aware; if (a && tick < a.until && grudge(H, a.e, tick) > SORE && alive(w, a.e)) { const f = /^una/.test(aName(a.k)); return `Es ${g(f, 'ese', 'esa')} ${aName(a.k).replace(/^una? /, '')} otra vez. No me olvido de lo que me hizo.`; }
   if (E?.miss && tick - E.miss.at < DAY) return `Me falta ${aName(E.miss.k)} que andaba siempre conmigo.`;
   if (E?.lost && tick - E.lost.at < 500 && w.has(E.lost.e, 'Sex')) return `Mi ${g(femX(w, E.lost.e), 'amigo', 'amiga')} ya no está donde ${g(femX(w, E.lost.e), 'lo', 'la')} dejé. No sé por dónde anda.`;
+  if (isBeing(H) && FREE[H.k] && H.kith && (Math.floor(tick / 240) + (H.e ?? 0)) % 4 === 0) for (const k in H.kith) { const o = byKey(w, +k); if (fond(H, k, tick) > FOND && alive(w, o) && gap(H, o) < FREE[H.k]) return `Al lado de mi ${g(femX(w, o), 'amigo', 'amiga')} ando ${g(fem, 'tranquilo', 'tranquila')}.`; }
   const B = bag(H); if (B) for (const k in B) { const v = B[k].ev?.at(-1); if (v && tick - v[3] < 400 && (v[0] === 'defensa' || v[0] === 'cría' || v[0] === 'soltó' || v[0] === 'curó' || v[0] === 'dio vuelta')) { const o = byKey(w, +k); if (alive(w, o)) return `${low(who(w, o)) === who(w, o) ? who(w, o).replace(/^u/, 'U') : who(w, o)} me ayudó. De eso no me olvido.`; } }
   return null;
 }
@@ -220,7 +266,7 @@ const reason = (r, T, fem, tick) => { const v = [...(r.ev ?? [])].reverse().find
 export function kithText(w, x, tick) {
   const H = holder(w, x), B = { ...bag(H) }, fem = femX(w, x), pals = [], good = [], bad = [], out = []; if (!isBeing(H)) for (const k in H?.eth?.pals ?? {}) B[k] ??= { k: null };
   for (const k in B) {
-    const o = byKey(w, +k); if (!alive(w, o)) continue; const p = fond(H, k, tick), f = favor(H, k, tick), bad1 = grudge(H, k, tick);
+    const o = byKey(w, +k); if (!alive(w, o) || x.mate === o) continue; const p = fond(H, k, tick), f = favor(H, k, tick), bad1 = grudge(H, k, tick);
     if (bad1 > SORE) bad.push([bad1, o, B[k]]); else if (p > FOND) pals.push([p, o, k]); if (f > 0.2 && bad1 <= SORE) good.push([f, o, B[k]]);
   }
   for (const l of [pals, good, bad]) l.sort((a, b) => b[0] - a[0]);

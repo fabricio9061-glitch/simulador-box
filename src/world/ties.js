@@ -1,17 +1,17 @@
 // Cómo se lleva cada reino con los demás, para la ficha «Reinos» (ui/realm-card.js). Solo lee: junta en un lugar lo que ya decidieron
 // la diplomacia (diplomacy.js), los reclamos (claims.js), los reyes (royal-needs.js), las rebeliones (revolt.js) y las caravanas (trade.js).
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
-import { dayText } from '../core/calendar.js?v=858';
+import { dayText } from '../core/calendar.js?v=859';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=858';
-import { temperOf } from './society.js?v=858';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=859';
+import { temperOf } from './society.js?v=859';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=858';
+import { SOME, THE, grudgeText } from './claims.js?v=859';
 import { ITEM_NAMES } from './build.js';
 import { bundle, count, PARTNERS } from './market.js';
-import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=858';
-import { ERRANDS } from './envoy.js?v=858';
+import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=859';
+import { ERRANDS } from './envoy.js?v=859';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
@@ -46,7 +46,13 @@ export function realmTies(w, grid, root, rid, tick) {
   const others = caps.filter(c => c !== cap).map(c => tie(w, grid, root, cap, c, tick));
   const rank = t => (t.state === 'war' ? 0 : t.state === 'ally' ? 1 : 2);
   others.sort((a, b) => rank(a) - rank(b) || Math.abs(b.opinion) - Math.abs(a.opinion));
-  return { cap, king, caps, people: sum(cap, pop), soldiers: sum(cap, army), others, towns: townsOf(root, id(cap)).map(v => ({ v, n: pop[id(v)] ?? 0, houses: v.huts?.length ?? 0 })) };
+  const at = new Set(townsOf(root, id(cap)).map(id)), trips = [];
+  for (const v of allVillages(root)) {
+    const T = v.caravan && w.get(v.caravan.trader, 'Brain')?.trade, to = T && allVillages(root).find(t => id(t) === T.to); if (!to || !(at.has(id(v)) || at.has(id(to)))) continue;
+    const got = count(T.got ?? {}) > 0, bag = count(T.bag ?? {}) > 0, home = got || ['back', 'return', 'sailback'].includes(T.phase);
+    trips.push({ who: v.caravan.trader, from: v, to, home, sea: !!T.sea, start: T.phase === 'load', load: home ? (got ? bundle(T.got) : bag ? bundle(T.bag) : '') : bag ? bundle(T.bag) : '', want: !home && !bag && T.want ? thing(T.want) : '', move: !!T.move });
+  }
+  return { cap, king, caps, trips, people: sum(cap, pop), soldiers: sum(cap, army), others, towns: townsOf(root, id(cap)).map(v => ({ v, n: pop[id(v)] ?? 0, houses: v.huts?.length ?? 0 })) };
 }
 
 function tie(w, grid, root, a, b, tick) {

@@ -1,11 +1,11 @@
 // La ficha quieta: abre dos de cada criatura (y gente y razas), hace pasar medio día y avisa qué cosa de la ficha se corrió de lugar,
-// cambió de alto o quedó cortada. Lo único esperable es la ficha del que se murió.   node herramientas/ficha-quieta.mjs [cel]
+// cambió de alto o quedó cortada. Lo único esperable es la ficha del que se murió.   node herramientas/ficha-quieta.mjs [cel | 360x640]
 import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'); const { chromium } = createRequire(import.meta.url)('playwright');
 const T={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.png':'image/png'};
 const srv=http.createServer(async(q,r)=>{try{const f=path.join(RAIZ,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));r.writeHead(200,{'content-type':T[path.extname(f)]??'application/octet-stream'}).end(await readFile(f))}catch{r.writeHead(404).end()}});
 await new Promise(o=>srv.listen(0,'127.0.0.1',o));
-const cel=process.argv[2]==='cel', nav=await chromium.launch(),p=await nav.newPage(cel?{viewport:{width:390,height:844},locale:'es-UY'}:{viewport:{width:1280,height:900},locale:'es-UY'});
+const [ancho,alto]=(process.argv[2]==='cel'?'390x844':process.argv[2]??'1280x900').split('x').map(Number), nav=await chromium.launch(),p=await nav.newPage({viewport:{width:ancho,height:alto},locale:'es-UY'});
 p.on('pageerror',e=>console.log('ERROR',e.stack));
 await p.addInitScript(()=>{localStorage.setItem('simuladorbox.panelOpen','1');localStorage.setItem('simuladorbox.shaders','0');window.claude={hot:{data:{seed:11}}}});
 await p.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`);await p.waitForFunction(()=>window.__sb?.playing,null,{timeout:90000});

@@ -21,6 +21,7 @@ import { DEFENSE } from './fight.js';
 import { SPECIES } from '../data/species.js';
 import { aliveX, at, cares, dreads, idOf, keyOf, provoke, standsUp, youngX } from './temper.js';
 import { count } from './ethology.js';
+import { careFor } from './stand.js';
 import { stake, resents, paid, mourn } from './kith.js';
 
 const isE = x => typeof x === 'number', holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -57,7 +58,9 @@ export function runAway(w, o, x, tick) {
 hooks.saw = saw;
 export function saw(w, grid, tick, x, v, dead) {
   const q = at(w, v) ?? at(w, x), k = idOf(w, x);
+  const folk = isE(v) && w.has(v, 'Person') && !(isE(x) && w.has(x, 'Person'));
   const one = o => {
+    if (folk && isE(o) && o !== v && w.has(o, 'Person') && gap(at(w, o), q) < FAR && aliveX(w, o) && seesIt(w, o, x, v)) { const c = careFor(w, o, v); if (c > 0.6) resents(w, o, x, c - 0.3, dead, tick); return; }   // vio que le pegaban a alguien que quiere: de ese animal no se olvida
     if (o === x || o === v || isE(o) && w.has(o, 'Person') || Math.abs(at(w, o).x - q.x) > FAR || Math.abs(at(w, o).y - q.y) > FAR || !aliveX(w, o)) return;   // (la gente: ai/stand.js)
     const H = holder(w, o); if (!H || madOf(H, tick) || H.away || H.inside || !seesIt(w, o, x, v)) return;
     const m = isE(o) ? mindOf(w, o) : mindOfC(o), [tie, kid, debt] = tieOf(w, o, v), same = kindred(k, idOf(w, o));
