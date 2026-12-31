@@ -149,6 +149,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | El tiburón: qué quiere hacer (sus lugares, sus horas, la pareja, el compañero) | `ai/shark-mind.js` (la mente) y `sharkStep` en `world/critters.js` (el cuerpo y lo que siente) |
 | La golondrina: qué quiere hacer (barro, huevos, pareja, dónde caza) | `ai/swallow-mind.js` (la mente) y `world/swallows.js` (el cuerpo) |
 | El águila, el búho y el buitre: qué quieren hacer, con quién, cuándo pone y cuándo se va el joven | `ai/raptor-mind.js` (la mente; en `KIN`, lo propio de cada especie), `world/raptors.js` (pareja, ramas, huevos, hijos) y `eagleStep` y `owlStep` en `world/critters.js` (el vuelo y la caza). Trampa: la vida (`raptorLifeStep`) va antes que `broodStep` y antes del pichón quieto en el nido: si no, los huevos no nacen y los pichones no salen nunca |
+| El mono: cuándo se baja del lomo, con quién cría y cuándo se va de la tropa | `ai/monkey-mind.js` (la mente) y `lifeStep` en `world/monkeys.js`. |
 | El murciélago: a qué hora sale, adónde va a cazar, con quién y cuándo vuela la cría | `ai/bat-mind.js` (la mente) y `batStep`, `batWhere`, `batLifeStep` y `batLeaves` en `world/critters.js`. Trampa: la sed también lo tiene que sacar de la cueva (`batHour`): solo toma volando, y lleno de comida se quedaba colgado hasta secarse. |
 | Los lugares donde a cada uno le fue bien cazando (tiburón y golondrina) | `ai/spots.js` |
 | Nidos de búho, águila, buitre, garza y golondrina | `bird-nests.js` (capa de atrás y de adelante; lo llama `critters.js`) |
