@@ -6,15 +6,16 @@
 //   verdad (el Inventory del puesto): si falta comida, se guarda y no se atiende.
 // · El comerciante va al puesto en vez de ir al almacén (ai/jobs/trade-jobs.js), y apoya lo suyo en el mostrador. Si no hay nadie, sale alguien, como
 //   siempre. Lo que acordaron y no está a mano, el que atiende va a buscarlo al almacén y vuelve (Haggle).
-import { hourOf, HOUR } from '../core/calendar.js?v=843';
+import { hourOf, HOUR } from '../core/calendar.js?v=844';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { bundle, count, pack } from './market.js';
-import { LOAD, storeOf, viewOf } from './trade.js?v=843';
+import { LOAD, storeOf, viewOf } from './trade.js?v=844';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
+import { keepsOwn } from './economy.js?v=844';
 
 const OPEN = 8, CLOSE = 18, STEP_IN = 14, BEHIND = 0.11;                   // BEHIND: dónde se para el que atiende, detrás del mostrador (el dibujo: STALL_AT en render/houses.js)
 const at = (w, e) => w.get(e, 'Position'), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), tile = p => [Math.floor(p.x), Math.floor(p.y)];
@@ -114,7 +115,7 @@ export const STALL_JOBS = {
       if (job.phase === 'load') {                                          // elige lo que sobra: de lo que el pueblo necesita no se lleva nada
         if (m.path.length) return 'RUNNING';
         if (gap(p, at(w, v.storage)) > 4.2) return 'FAIL';
-        for (const k of Object.keys(inv.items)) put(store, k, take(inv, k, countOf(inv, k)));
+        for (const k of Object.keys(inv.items)) { const q = take(inv, k, countOf(inv, k)); put(store, k, q); keepsOwn(v, e, k, q); }
         const bag = pack(viewOf(w, v), null, Math.max(4, Math.min(12, inv.cap))); job.bag = {};
         if (count(bag) < 3) { seen.delete(v); return 'DONE'; }
         for (const k in bag) { const q = take(store, k, bag[k]); if (q) { put(inv, k, q); job.bag[k] = q; } }
