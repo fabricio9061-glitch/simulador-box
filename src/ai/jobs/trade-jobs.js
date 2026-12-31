@@ -26,11 +26,8 @@ import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
 import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=845';
-<<<<<<< HEAD
 import { consign, homecoming, lots, sums } from '../../world/ventures.js?v=845';
 import { keepsOwn } from '../../world/economy.js?v=845';
-=======
->>>>>>> origin/main
 import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=845';
 import { arrive } from '../../world/refuge.js?v=845';
 import { asks } from '../../world/alone.js?v=845';
@@ -161,7 +158,7 @@ export const TRADE_JOBS = {
     drop(ctx, e, home = false) {
       const { w } = ctx, br = w.get(e, 'Brain'), T = br.trade; if (!T) return;
       const v = townOf(ctx, T.from), st = storeOf(w, v), near = st && w.has(v.storage, 'Position') && (home || gap(w.get(e, 'Position'), w.get(v.storage, 'Position')) < 3.2), to = near ? st : w.get(e, 'Inventory');
-      for (const bag of [T.bag, T.got, T.food]) for (const k in bag) if (to) put(to, k, bag[k]);
+      for (const bag of [T.bag, T.got, T.food]) for (const k in bag) if (to) { const q = put(to, k, bag[k]); if (near) bag[k] = q; }
       if (near && v) homecoming(w, v, e, T, ctx.tick, townOf(ctx, T.to) ? factionOf(townOf(ctx, T.to)).name : 'otro pueblo');   // lo que trajo se reparte entre los que pusieron algo (world/ventures.js)
       if (v?.caravan?.trader === e) v.caravan = null;
       if (T.sea && w.has(T.sea.ship, 'Boat')) { const bt = w.get(T.sea.ship, 'Boat'); if (bt.out === e) bt.out = null; if (bt.crew === e) bt.crew = null; }

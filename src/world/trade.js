@@ -22,10 +22,7 @@ import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
 import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=845';
 import { canBuild, tendBoats } from './envoy-boat.js?v=845';
 import { stallOf, stockOf } from './stall.js?v=845';
-<<<<<<< HEAD
 import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=845';
-=======
->>>>>>> origin/main
 import { starting } from './race-start.js?v=845';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 

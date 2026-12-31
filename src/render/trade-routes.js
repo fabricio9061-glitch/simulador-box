@@ -1,10 +1,5 @@
-<<<<<<< HEAD
-// Las rutas de comercio (world/routes.js): un camino de pasos en el suelo, con los colores de los dos pueblos.
-// Cuantos más cambios hicieron, más ancho. En guerra, gris. Por el mar, trazos más largos. Quien va de viaje lleva un saco encima, que se ve desde lejos.
-=======
 // Las rutas de comercio (world/routes.js): un camino de puntitos en el suelo, con los colores de los dos pueblos.
 // Cuantos más cambios hicieron, más grandes. En guerra, gris. Por el mar, más separados. Quien va de viaje lleva un saco encima, que se ve desde lejos.
->>>>>>> origin/main
 import { TILE } from './terrain-render.js?v=845';
 
 const SACK = ['...nn....', '..mNNn...', '...mn....', '..mmmn...', '.mmmmnn..', 'mmmmnnnN.', 'mmmnnnnN.', 'mmnnnnNN.', '.nnnNNN..'], DYE = { m: '#d8aa78', n: '#b27e50', N: '#7c5236' };
