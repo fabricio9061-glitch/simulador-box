@@ -302,23 +302,10 @@ function nearPond(grid, from, list) {
   return best;
 }
 
-// Buitres: forman pareja, crían una vez por año si comieron bien, los pichones dejan el nido a los pocos días
-// y más grandes se van a buscar su propio territorio.
-const RAPTOR = {
-  vulture: { lay: 2, fledge: 0.25, leave: 0.5, max: 1, minFood: 0.45 },
-};
-const CHICKS = {
-  vulture: () => 'Nació un pichón de buitre en el risco',
-};
-const LAID = {
-  vulture: () => 'Una pareja de buitres puso su huevo en el risco',
-};
-const YOUNG_LEAVE = {
-  vulture: 'El buitre joven ya vuela solo con la colonia',
-};
+// Búhos y buitres, una vez por día: los que andan sin lugar, y el búho que pasa hambre hace días. La pareja, los huevos y los hijos, cada uno a su tiempo, en raptors.js.
 function raptorDay(grid, rng, list, tick, env, cs, kind) {
   if (kind === 'eagle') return null;                                      // con quién, cuándo pone y cuándo se va el joven, lo decide cada una (raptors.js)
-  const R = RAPTOR[kind], { phase, sd } = env, birds = list.filter(c => c.k === kind && !c.gone);
+  const birds = list.filter(c => c.k === kind && !c.gone);
   if (!birds.length) return null;
   let news = null;
   if (kind === 'owl') for (const b of birds) if (!b.young) b.caught = Math.round((b.caught ?? 0) * 0.75 * 100) / 100;   // lo que cazó estos días (lo de antes se le va olvidando; el que recién llega no trae nada anotado: cuenta lo que caza acá)
@@ -335,44 +322,12 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     }
   }
   for (const b of birds) if (b.mate && (b.mate.gone || b.mate.mate !== b)) b.mate = null;
-  const singles = kind === 'owl' ? [] : birds.filter(b => !b.young && !b.mate);                // los solos buscan pareja del otro sexo
-  for (const a of singles) {
-    if (a.mate) continue;
-    let best = null, bd = kind === 'vulture' ? 90 : 60;
-    for (const b of singles) if (b !== a && !b.mate && b.sex !== a.sex) { const d = homeDist(grid, a.home, b.home); if (d < bd) { bd = d; best = b; } }
-    if (!best) continue;
-    const stay = a.floater && !best.floater ? best : best.floater && !a.floater ? a : a.sex === 'M' ? a : best, go = stay === a ? best : a;
-    a.mate = best; best.mate = a; go.home = stay.home; go.floater = false; stay.floater = false;
-  }
   for (const b of birds) if (b.floater && !b.mate && !b.young) {        // los errantes siguen buscando un lugar libre
     const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, b.home), b) : freeHome(grid, rng, kind, homeXY(grid, b.home));
     if (h >= 0) { b.home = h; b.floater = false; b.seek = undefined; }
     else if (kind === 'owl' && (b.seek = (b.seek ?? 0) + 1) >= 3) {   // el búho joven: tres días buscando y donde va le contesta un dueño o no oye ratones: se va lejos
       b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres noches un árbol libre donde se oyeran ratones; en todos lados le contestaba un dueño o no se oía nada, así que se fue volando a buscar territorio lejos';
     }
-  }
-  if (kind === 'owl') return news;                                         // la pareja, los huevos y los hijos, cada uno a su tiempo (raptors.js)
-  for (const f of birds) if (f.eggs && tick - f.eggs.at >= INCUBATE - 600) {   // nacen (el cuidado del nido, en brood.js)
-    const n = f.eggs.home === f.home ? f.eggs.n : 0;
-    for (let k = 0; k < n; k++) list.push(hatch(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }), tick, k));
-    f.eggs = null; f.sit = false; if (n) news ??= CHICKS[kind](n);
-  }
-  if (phase === 0 && sd === PD[R.lay]) for (const f of birds) {
-    if (f.sex !== 'F' || f.young || !f.mate || f.floater || f.bredYear === env.year || breedBlockC(f)) continue;
-    f.bredYear = env.year;
-    const food = ((f.vf ?? 0.6) + (f.mate.vf ?? 0.6)) / 2;
-    if (food < R.minFood) continue;                                     // con hambre, este año no crían
-    const n = Math.max(1, Math.min(R.max, 1 + (food > 0.65 ? 1 : 0) + (food > 0.85 && rng() < 0.5 ? 1 : 0)));
-    f.eggs = { n, at: tick, home: f.home };
-    news ??= LAID[kind](n);
-  }
-  for (const c of birds) if (c.young && c.nest && tick - (c.born ?? 0) >= R.fledge * YEAR) c.nest = false;   // ya vuelan
-  for (const c of birds) if (c.young && !c.nest && tick - (c.born ?? 0) >= R.leave * YEAR) {
-    c.young = false;
-    const h = freeHome(grid, rng, kind, homeXY(grid, c.home));
-    if (h >= 0) c.home = h;
-    else { c.floater = true; c.seek = 0; }                              // sin lugar libre: anda errante, buscando
-    news ??= YOUNG_LEAVE[kind];
   }
   return news;
 }
