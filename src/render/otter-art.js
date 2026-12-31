@@ -1,7 +1,7 @@
 // La nutria en el agua (desde arriba, from-above.js) con lo que se ve alrededor: el hilo de burbujas cuando bucea, la estela en V cuando asoma.
 // Y el pescado que se come sentada en la orilla.
-import { otterAbove, TOPS } from './from-above.js?v=833';
-import { fishFrame } from './fish.js?v=833';
+import { otterAbove, TOPS } from './from-above.js?v=834';
+import { fishFrame } from './fish.js?v=834';
 
 export function drawOtter(ctx, b, o) {
   const s = b.sw, j = b.job, { x, y, p, ms } = o, q = Math.max(1, Math.ceil(p)), meal = j?.meal, fish = meal && meal.sp >= 0 ? TOPS[meal.sp] ?? TOPS[0] : null;
