@@ -80,7 +80,7 @@ export function bitesBack(w, grid, rng, tick, e, foe) {
 }
 
 // Lo que sirve para defenderse, para escapar o para no morir quemado. Todo lo demás espera.
-const DEF = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Stand', 'Repel', 'Succor', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Contest', 'Frenzy', 'Zombie', 'StandGround', 'FaceOff', 'Mob', 'Hold', 'PlayDead', 'DiveAway', 'TreeHide', 'DenHide',
+const DEF = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Stand', 'Repel', 'Succor', 'Protect', 'Threaten', 'Charge', 'LeadAway', 'Contest', 'Frenzy', 'Zombie', 'StandGround', 'FaceOff', 'Mob', 'Hold', 'Trodden', 'PlayDead', 'DiveAway', 'TreeHide', 'DenHide',
   'HoleUp', 'InHole', 'TakeCover', 'Shoot', 'ShootShip', 'Evacuate', 'Rescue', 'Brawl', 'March', 'Raid', 'Morph', 'PetHiss', 'Heed', 'BfHide', 'BearDuel', 'InArms']);
 export function struckScores(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'); if (!b.foeHit || mutant(w, e)) return;
