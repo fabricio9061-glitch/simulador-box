@@ -10,6 +10,7 @@ import { clamp, fly3 } from './critters.js';
 import { hasNestlings } from './critter-life.js';
 import { broodStep } from './brood.js';
 import { decide } from '../ai/critter-brain.js';
+import { dozing } from './critter-mind.js';
 import { seenFromSky } from '../ai/larder.js';
 import { crowdedBy } from '../ai/spoils.js';
 import { newHomeFlight } from '../ai/moving.js';
@@ -75,7 +76,7 @@ export function vultureStep(grid, rng, o, tick, env) {
   o.sun = o.s === 'nest' && !env.wet && env.hour >= 7 && env.hour < 9.6 && o.z < 0.5;   // al sol de la mañana, con las alas abiertas
   if (o.s === 'nest') {
     if (o.sun && env.hour < 8.9) { if (tick % 40 === 0 && o.vt?.stress) o.vt.stress = Math.max(0, o.vt.stress - 0.01); return; }
-    if (day && (o.vf ?? 0.5) < 0.92 && rng() < 0.006) { o.s = 'climb'; o.cx = o.x; o.cy = o.y; o.t = 150 + Math.floor(rng() * 200); }
+    if (day && (o.vf ?? 0.5) < 0.92 && (!dozing(o) || (o.vf ?? 1) < 0.25) && rng() < 0.006) { o.s = 'climb'; o.cx = o.x; o.cy = o.y; o.t = 150 + Math.floor(rng() * 200); }
     return;
   }
   if (!day && o.s !== 'home') { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); o.carc = null; }

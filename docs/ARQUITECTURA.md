@@ -122,6 +122,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **Para decidir si alguien duerme se mira `sleep`, nunca `energy`.** `dozes(b, n)` sirve para una tarea que lo tiene quieto en su lugar; `sleeps` y `bedC`, para lo demás. El cansado despierto lleva `Brain.resting` (`Loaf` en animales, `Breather` en la gente).
 - Trampa: `resting` dibuja a la gente acostada, salvo que la tarea tenga `job.sit` (`render/entity-render.js`).
 - `c.wk` es una criatura chica en su lugar de dormir, pero despierta: `dozing` ya lo tiene en cuenta.
+- Las que duermen en la misma postura en que descansan van en `LIE` (`world/critter-mind.js`); `LIGHT` queda solo para las que duermen nadando (tiburón, orca, ballena).
 - El cansancio de la presa perseguida es este mismo aliento (antes era aparte, `world/spent.js`).
 - La partida vieja no trae `sleep`: `dueSleep` le pone el que le toca a esa hora.
 

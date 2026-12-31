@@ -8,12 +8,12 @@
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=768';
+import { PD, YEAR } from '../core/calendar.js?v=769';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { frostTile } from './frost.js';
-import { scared, notices, fleeScale, mindOfC } from './critter-mind.js';
+import { scared, notices, fleeScale, mindOfC, dozing } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { dangerAt } from '../ai/mind.js';
@@ -75,6 +75,7 @@ export function sealStep(w, grid, rng, o, tick, env) {
     if (wet) { o.s = 'swim'; o.t = 0; return; }
     if (--o.t > 0) return;
     if (iceOf(grid, o) && lurking(w, grid, o, tick)) { o.t = 160; o.peril = tick; return; }     // las orcas siguen ahí abajo: ni loca se tira
+    if (dozing(o) && (o.vf ?? 1) > 0.25) { o.t = 60; return; }              // dormida no se tira al agua hasta que se le pasa el sueño
     const kid = nursling(grid, o), want = decide(o, tick, rng, { can: ['Rest', 'Sleep', 'Eat', 'Explore'], night: env.night, food: 0.6, extra: kid && (o.vf ?? 1) > 0.25 ? { Rest: 1.4 } : {} });
     if (want === 'Rest' || want === 'Sleep') { o.t = 400 + Math.floor(rng() * 500); return; }
     toSea(grid, o); return;
@@ -83,7 +84,8 @@ export function sealStep(w, grid, rng, o, tick, env) {
   if (!wet) { toSea(grid, o); return; }
   if (o.trip && !o.fish) { if (voyage(grid, rng, o, tick, CRUISE, true)) return; o.t = 0; }
   if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; o.up = tick + 50; }
-  if ((o.nap ?? 0) > tick) return;                                       // flotando dormida, con la nariz afuera
+  if (o.nap && o.nap <= tick) o.nap = dozing(o) && (o.vf ?? 1) > 0.25 ? tick + 60 : 0;
+  if (o.nap) return;                                       // flotando dormida, con la nariz afuera
   if (!amble(grid, o, o.tx, o.ty, CRAWL, CRUISE, 0.06) && --o.t > 0) {
     if (tick % 50 === 0 && (o.vf ?? 1) < 0.9) hunt(grid, o, 5);
     return;
@@ -182,8 +184,9 @@ export function releaseSeal(grid, x, y, rng, tick) {
 export function sealDoing(c, tick) {
   if (c.fish) return 'persiguiendo un pez bajo el agua';
   if (tripLabel(c) && c.s === 'swim') return tripLabel(c);
-  if ((c.nap ?? 0) > tick) return 'flotando dormida, con la nariz afuera';
-  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba del hielo: abajo andan las orcas y no se tira' : 'descansando arriba del hielo') : 'descansando en la orilla', nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
-    pup: c.mom ? 'en la orilla, esperando a su madre' : 'sola en la orilla: vive de la grasa que juntó hasta que le crezca el pelo gris' }[c.s] ?? 'en la costa';
+  if ((c.nap ?? 0) > tick) return dozing(c) ? 'durmiendo a flote, con la nariz afuera' : 'flotando quieta, con la nariz afuera';
+  const zz = dozing(c) ? 'durmiendo' : 'descansando';
+  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba del hielo: abajo andan las orcas y no se tira' : `${zz} arriba del hielo`) : `${zz} en la orilla`, nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
+    pup: dozing(c) ? 'durmiendo en la orilla' : c.mom ? 'en la orilla, esperando a su madre' : 'sola en la orilla: vive de la grasa que juntó hasta que le crezca el pelo gris' }[c.s] ?? 'en la costa';
 }
 export const sealInfo = (grid, c) => `<strong>${isPup(c, grid.tickNow ?? 0) ? 'Foquita blanca' : c.young ? 'Foca joven' : 'Foca'}</strong>${sealDoing(c, grid.tickNow ?? 0)} · Come peces y krill. En el agua es veloz y en tierra se arrastra, así que descansa pegada al mar y se tira ante cualquier peligro. Tiene una cría por año, que nace blanca. La cazan el oso polar, la orca y el tiburón. Para salvarse de los del agua se trepa a un iceberg`;
