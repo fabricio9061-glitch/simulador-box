@@ -8,7 +8,7 @@
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=846';
+import { YEAR } from '../core/calendar.js?v=847';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -192,7 +192,7 @@ export function releaseSeal(grid, x, y, rng, tick) {
   if (!grid.lakes?.some(L => L.sea)) return 'Las focas viven en el mar: en este mapa no hay mar';
   const o = newSeal(sex, x + 0.5, y + 0.5, rng, { vf: 0.8, born: tick - Math.floor(3 * YEAR) }), wet = seaAt(grid, o.x, o.y);
   if (!wet) { o.s = 'rest'; o.t = 40; } grid.critters.push(o);
-  return coldShore(grid).size < ENOUGH ? 'Una foca: le gusta el frío, y en esta isla no hay costa nevada ni mar helado donde salir a descansar' : wet ? 'Una foca en el mar: pesca, y sale a descansar a la costa nevada o al hielo' : 'Una foca: en tierra se arrastra, va a buscar el mar';
+  return coldShore(grid).size < ENOUGH ? 'Una foca: le gusta el frío, y acá no hay costa nevada ni isla de hielo donde salir a descansar' : wet ? 'Una foca en el mar: pesca, y sale a descansar a la costa nevada o al hielo' : 'Una foca: en tierra se arrastra, va a buscar el mar';
 }
 
 // ---- la ficha ----

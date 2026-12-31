@@ -16,7 +16,7 @@ import { windAt } from './scent.js';
 import { seaWetAt, openSpot, tileI } from './sea.js';
 import { farAt } from './plankton.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { icyAt } from './ice-sea.js';
+import { icyAt, seaFrozen } from './ice-sea.js';
 
 const DAY = TICKS_PER_DAY, LIFE = 13 * DAY, FIRM = 0.75;                 // cuánto dura en agua helada; desde qué radio aguanta a alguien encima
 export const ICE_KINDS = new Set(['seal', 'penguin', 'polar']);
@@ -83,8 +83,8 @@ const thawed = (cs, x, y, tick) => !!cs.thaw?.some(o => Math.hypot(o.x - x, o.y 
 const newId = cs => (cs.bergId = (cs.bergId ?? 0) + 1);
 export const make = (cs, x, y, r, m, rng, tick, o = {}) => ({ id: newId(cs), x, y, r, m, q: 0.66 + rng() * 0.14, sd: Math.round(rng() * 6283) / 1000, vx: 0, vy: 0, rock: 0, born: tick, ...o });
 export const bergRoom = grid => { const { land, ice, isle } = coldShore(grid), n = land.length; if (isle.length > 8) return 3; return (n < ENOUGH ? 0 : Math.max(2, Math.min(6, 1 + Math.round(n / 16)))) + Math.min(16, Math.round(ice.length / 70)); };
-// Placas, pocas: lo grande es la isla, no un montón de islitas (pedido del dueño). Sin isla (partidas viejas) hacen falta algunas más, que son el único piso.
-export const floeRoom = grid => { const { ice, isle } = coldShore(grid); return isle.length > 8 ? Math.min(16, Math.round(ice.length / 60)) : Math.min(48, Math.round(ice.length / 28)); };
+// Placas, solo en las partidas viejas que traen mar helado, y pocas: lo grande es la isla, no un montón de islitas (pedido del dueño). Sin isla (partidas viejas) hacen falta algunas más, que son el único piso.
+export const floeRoom = grid => { if (!seaFrozen(grid.map)) return 0; const { ice, isle } = coldShore(grid); return isle.length > 8 ? Math.min(16, Math.round(ice.length / 60)) : Math.min(48, Math.round(ice.length / 28)); };
 export const isBerg = b => !b.flat && firm(b);
 const bergs = cs => cs.bergs.filter(isBerg).length;
 

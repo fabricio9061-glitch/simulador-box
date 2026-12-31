@@ -349,8 +349,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - **La familia de orcas** es `pod` (un número); la guía sale de `guide()`. Las demás se acomodan a su costado y `apart` no las deja encimarse. La ola es `critterState.wash`, con sus etapas (`look`, `line`, `rush`, `catch`). No se guarda: al abrir, la piensan de nuevo.
 - **Trampa:** `logTo` (`steer.js`) sigue derecho cuando no puede doblar, aunque ahí haya tierra. Los que no pueden salir del agua tienen que revisar después del paso (`glide` en `orcas.js`).
 
-### El mar helado (`world/ice-sea.js`, v393)
-- **No está en `map.bio`.** Es mar marcado en `map.painted` con `B.icesea`; `bio` sigue diciendo hondo o bajito. Para saber si una casilla lo es: `icyTile(map, i)` (o `icyAt`, que además descarta los lagos). Un bioma de agua nuevo con número mayor que `FIRST_LAND` se tomaría por tierra en medio juego. Si se levanta tierra ahí, sale nevada (`classify`).
+### El agua helada (`world/ice-sea.js`, v393 y v847)
+- **Desde la v847 las islas nuevas no traen mar helado ni hay pincel.** Solo queda en partidas viejas: `seaFrozen(map)` dice si ese mundo lo trae y `frozenTile` si una casilla lo es (placas y agua gris). `icyTile`/`icyAt` son otra cosa: agua fría y rica, que también vale para el mar común que rodea a la isla de hielo. De eso dependen los cupos, los peces y el krill: **trampa**, sin esa agua focas y pingüinos se quedan sin comida. Lo que sigue sobre placas vale solo para esas partidas.
+- **No está en `map.bio`.** Es mar marcado en `map.painted` con `B.icesea`; `bio` sigue diciendo hondo o bajito. `icyAt` además descarta los lagos. Un bioma de agua nuevo con número mayor que `FIRST_LAND` se tomaría por tierra en medio juego. Si se levanta tierra ahí, sale nevada (`classify`).
 - `coldShore` suma `ice` (sus casillas), `chill` (a cuántas queda cada una) y `size` (cuánto lugar frío hay en total). Los cupos de focas, osos y peces miran `size`; los nidos de pingüino, solo la costa.
 - Las placas son icebergs con `flat`: están en la misma lista, `bergAt` las cuenta como piso, y dan un paso cada 4 ticks. `freezeSea` pone las que faltan, `floeRoom` dice cuántas. Para contar solo icebergs, `isBerg`.
 - `bergAt` busca en pedazos de 8x8 (`nearBy`), porque se lo llama miles de veces por tick.

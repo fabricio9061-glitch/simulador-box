@@ -14,8 +14,9 @@
 // Los que no hacen calor propio pero viven en el agua o en lo húmedo (WATERY: ranas, peces, pulpos, cangrejos...) tienen el cuerpo como el agua o el aire.
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
 import { B, FIRST_LAND } from './biomes.js';
+import { icyTile } from './ice-sea.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=846';
+import { hourOf } from '../core/calendar.js?v=847';
 import { die } from './critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 
@@ -31,7 +32,7 @@ function air(grid) {
   const { map } = grid, v = map.version ?? 0; if (grid._air?.v === v && grid._air.of === map.bio) return grid._air;
   const W = grid.w, H = grid.h, R = 2, N = W * H, out = [new Float32Array(N), new Float32Array(N)], tmp = new Float32Array(N), src = new Float32Array(N);
   for (let c = 0; c < 2; c++) {
-    for (let i = 0; i < N; i++) { const p = map.painted?.[i], b = p === B.iceisle || (p === B.icesea && map.bio[i] < FIRST_LAND) ? p : map.bio[i]; src[i] = (CLIMATE_OF[b] ?? CLIMATE.meadow)[c]; }
+    for (let i = 0; i < N; i++) { const p = map.painted?.[i], b = p === B.iceisle ? p : icyTile(map, i) ? B.icesea : map.bio[i]; src[i] = (CLIMATE_OF[b] ?? CLIMATE.meadow)[c]; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let d = -R; d <= R; d++) if (x + d >= 0 && x + d < W) { s += src[y * W + x + d]; n++; } tmp[y * W + x] = s / n; }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let d = -R; d <= R; d++) if (y + d >= 0 && y + d < H) { s += tmp[(y + d) * W + x]; n++; } out[c][y * W + x] = s / n; }
   }

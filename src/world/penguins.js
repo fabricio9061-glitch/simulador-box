@@ -11,7 +11,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=846';
+import { YEAR } from '../core/calendar.js?v=847';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';
@@ -277,7 +277,7 @@ export function initPenguins(grid, rng, list, tick, cs) {
 export function releasePenguin(grid, x, y, rng, tick) {
   const cs = grid.critterState, C = coldShore(grid).land.length >= ENOUGH ? colony(grid, cs) : null, wet = seaAt(grid, x + 0.5, y + 0.5);
   for (let k = 0; k < 2; k++) grid.critters.push(newPenguin(k ? 'M' : 'F', x + 0.3 + k * 0.4, y + 0.5, rng, { s: wet ? 'swim' : 'stand', t: 30, vf: 0.8, born: tick - Math.floor(3 * YEAR) }));
-  return C ? 'Una pareja de pingüinos: van a la colonia, en la costa nevada' : 'Una pareja de pingüinos... pero no hay costa nevada donde hacer la colonia: con el pincel Nieve o Mar helado, al lado de la costa, tendrían dónde';
+  return C ? 'Una pareja de pingüinos: van a la colonia, en la costa nevada' : 'Una pareja de pingüinos... pero no hay costa nevada donde hacer la colonia: con el pincel Nieve, al lado de la costa, tendrían dónde';
 }
 
 // ---- la ficha ----
