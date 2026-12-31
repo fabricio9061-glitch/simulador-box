@@ -22,11 +22,12 @@ const SCRAP = 320;
 const GULP = { nutria: 2.5, suricata: 2, tejón: 2, boa: 4.2, 'víbora cornuda': 2, cobra: 2, culebra: 2,
   topo: 1, 'cría de libélula': 1, cangrejo: 1, ajolote: 2.5, 'pie grande': 4.5, gato: 1.2, perro: 1.2, león: 1.2 };
 
+const NESTLING = new Set(['owl', 'eagle', 'vulture', 'heron', 'swallow', 'parrot', 'toucan']);
 export function leaveRemains(w, grid, c, tick) {
   const meat = MEAT[c.k], cause = c._H?.cause ?? 'otra';
   if (cause === 'balanza' || cause === 'nave nodriza' || cause === 'orca') return;                                       // se hizo luz (balance.js)
   if (!meat || !grid || c.bodied || c.x == null || c.s === 'away' || c.away || c.s === 'egg') return;
-  const size = (c.sz ?? 1) * (c.young ? 0.45 : 1), look = { k: c.k, sex: c.sex, young: !!c.young, sz: c.sz ?? 1, sp: c.sp ?? 0, seed: ((c.ph ?? 0.5) * 7.13) % 1 };
+  const size = (c.sz ?? 1) * (c.young ? 0.45 : 1), look = { k: c.k, sex: c.sex, young: !!c.young, sz: c.sz ?? 1, sp: c.sp ?? 0, seed: ((c.ph ?? 0.5) * 7.13) % 1, ...(c.young && (c.nest || c.inNest) && NESTLING.has(c.k) && { nest: 1 }) };   // nest: el pichón que no salió del nido tiene otro cuerpo
   const face = (c.face ?? 1) < 0 ? -1 : 1, x = c.x, y = c.y;
   if (!grid.arena && !BIG.has(c.k) && WHOLE.has(cause)) return;            // en el simulador de peleas nadie se come a nadie: queda el cuerpo
   if (!grid.arena && !BIG.has(c.k) && HERE.has(cause)) {

@@ -1,11 +1,11 @@
 // Íconos de Terreno para lo que se pone y se saca con la mano, además de árboles y piedras: plantas chicas, nidos, madrigueras y nenúfares. 40x40; lo que
 // sale del suelo va en su terrón de isla. El termitero, las flores, las matas y los nenúfares son los mismos dibujos del mapa.
 import { vnoise } from '../render/noise.js';
-import { berryBushFrame, termiteFrame } from '../render/plants.js?v=770';
-import { flowerTile } from '../render/flowers.js?v=770';
-import { beeFrame } from '../render/bug-frames.js?v=770';
-import { herbFrame } from '../render/herbs.js?v=770';
-import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=770';
+import { berryBushFrame, termiteFrame } from '../render/plants.js?v=771';
+import { flowerTile } from '../render/flowers.js?v=771';
+import { beeFrame } from '../render/bug-frames.js?v=771';
+import { herbFrame } from '../render/herbs.js?v=771';
+import { lilyLeaf, lilyFlower } from '../render/lilies.js?v=771';
 import { FLOWERS } from '../world/insects.js';
 
 const hx = s => s.split(' ').map(c => '#' + c);

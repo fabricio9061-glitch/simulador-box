@@ -8,6 +8,7 @@ import { burst } from '../core/fx.js';
 import { FARM } from './farm.js';
 import { drownAnthills } from './flood.js';
 import { sweep } from './trees.js';
+import { sweptPlant } from './torn.js';
 
 const G = 8;                                                              // puntos de suelo por casilla, como en render/ground.js
 export const fullness = r => Math.ceil(r.w * 5) / 5;                      // el cauce crece de a quintos
@@ -62,8 +63,8 @@ function wash(grid, w, tick) {
       if (grid.planted[i] || !grid.cleared[i]) sweep(grid, i, tick);     // ahí queda barro limpio: después de la crecida puede volver a brotar (trees.js)
       grid.tree[i] = 0; grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; trees++;
     }
-    if (grid.bush[i]) { grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); burst(x, y, 'leaf'); }
-    if (grid.herb?.[i]) { grid.herb[i] = 0; herbs++; }
+    if (grid.bush[i]) { sweptPlant(grid, i, 0, tick); grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); burst(x, y, 'leaf'); }
+    if (grid.herb?.[i]) { sweptPlant(grid, i, grid.herb[i], tick); grid.herb[i] = 0; herbs++; }
     if (grid.fruit) { grid.fruit[i] = 0; grid.fallen[i] = 0; }
     if (grid.flower?.[i]) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
     if (grid.farm[i]) { grid.farm[i] = FARM.NONE; grid.growth[i] = 0; grid.cropHurt?.delete(i); const k = grid.farmList.indexOf(i); if (k >= 0) grid.farmList.splice(k, 1); }   // también las estacas: lo planean de nuevo en seco
