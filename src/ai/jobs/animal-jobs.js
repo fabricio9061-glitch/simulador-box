@@ -38,7 +38,7 @@ import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
-import { waterFor, rootNear, nearRange } from '../utility.js';
+import { waterFor, spoiled, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -446,7 +446,7 @@ export const JOBS = {
         if (al) { q = { x: al.x, y: al.y }; job.label = fleeLabel(al); job.told = al.saw ? null : al.k ?? '?'; }
       }
       if (!q) { job.ok = false; return; }
-      const p = w.get(e, 'Position');
+      const p = w.get(e, 'Position'); if (!person && (w.get(e, 'Needs').thirst ?? 1) < 0.5) spoiled(b, q, ctx.tick);   // iba a tomar y lo corrieron: que pruebe en otra orilla
       b.fledAt = ctx.tick;                                             // después del susto llama a los suyos (ai/inner.js)
       if (person) warn(ctx, e, t.e, q, false);                         // el aldeano grita y la aldea recuerda el lugar
       else if (t || b.alarm?.saw) raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // avisa a los de cerca el que lo vio, olió u oyó él

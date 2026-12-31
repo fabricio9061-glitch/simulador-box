@@ -60,8 +60,8 @@ export function inBed({ w, tick, rng }, e) {
   rest(w, m, tick, 1); rest(w, f, tick, 0.5);
 }
 
-// Un aldeano solo tiene hijos si vive en una choza (no en el campamento) y en la aldea sobra una cama
-// para cada persona, contando a los niños y a los bebés que vienen en camino.
+// Para tener un hijo hace falta una casa (no el campamento) con lugar: el bebé duerme con su madre, así que en cada una entra uno más que las camas que tiene.
+// Antes pedía una cama de sobra en todo el pueblo, y los pueblos hacen las justas: en un año entero, con 24 parejas por isla, no nació nadie. Lo que frena es la comida.
 let bedCache = { tick: -1, w: null, free: [] };
 export function roomForBaby(w, e, tick) {
   const home = w.get(e, 'Home'), hut = home?.hut;
@@ -72,7 +72,9 @@ export function roomForBaby(w, e, tick) {
     for (const p of w.query('Person', 'Health')) { const k = w.get(p, 'Home')?.village ?? 0; free[k] = (free[k] ?? 0) - (w.has(p, 'Pregnancy') ? 2 : 1); }
     bedCache = { tick, w, free };
   }
-  return (bedCache.free[home.village ?? 0] ?? 0) > 0;
+  if ((bedCache.free[home.village ?? 0] ?? 0) > 0) return true;
+  let n = 0; for (const p of w.query('Person', 'Home', 'Health')) if (w.get(p, 'Home').hut === hut) n += w.has(p, 'Pregnancy') ? 2 : 1;
+  return n <= (w.get(hut, 'Structure').beds ?? 0);
 }
 
 

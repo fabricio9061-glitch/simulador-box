@@ -71,6 +71,7 @@ export function buildKinTree(ui) {
     const old = T?.root; if (old !== fam && (mine.offsetLeft < row.scrollLeft || mine.offsetLeft + mine.offsetWidth > row.scrollLeft + row.clientWidth)) row.scrollLeft = mine.offsetLeft - 20; T = { root: fam, ...layout(K, fam) };
     const way = sel != null && f.all.has(sel) ? pathOf(K, f.all, sel) : new Set();
     view.innerHTML = `<div class="kworld" style="width:${T.w}px;height:${T.h}px"><svg width="${T.w}" height="${T.h}" aria-hidden="true">${[...T.lines].sort((a, b) => way.has(a.to) - way.has(b.to)).map(l => `<path d="${l.d}" class="${l.pair ? 'pair' : way.has(l.to) ? 'way' : ''}"/>`).join('')}</svg>${T.nodes.map(n => { const r = K.p[n.e]; return `<button class="kn${r.x != null || r.u ? ' gone' : ''}${f.all.has(n.e) ? '' : ' wed'}${n.e === sel ? ' on' : ''}${way.has(n.e) ? ' way' : ''}" data-e="${n.e}" style="left:${n.x - W / 2}px;top:${n.y}px">${face(K, n.e)}${r.r === 'king' && ui.was(n.e, r) ? `<img class="kr" src="${cardIcon('crown')}" alt="">` : ''}${name(r)}</button>`; }).join('')}</div>`;
+    box.style.setProperty('--tree', `${Math.round(Math.max(170, ((Math.max(...L.map(q => q.gens)) - 1) * H + BOX) * 1.5 + 24) + FOOT)}px`);   // el alto que pide la familia con más generaciones: con pocas, no queda un hueco vacío
     if (old !== fam) frame(); else place();
     person(K);
   }
