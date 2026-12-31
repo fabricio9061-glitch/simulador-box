@@ -9,7 +9,7 @@
 // · Pez sol: el macho limpia un hoyito en el agua baja, la hembra pone ahí y él cuida los huevos y a los alevines a los empujones.
 // · Bagre: de noche anda y de día descansa. Busca con los bigotes lo que quedó en el fondo, también animales muertos. El macho
 //   cuida la bola amarilla de huevos.
-import { roeBeside } from './axolotls.js?v=830';
+import { roeBeside } from './axolotls.js?v=831';
 import { spot, seaDist, wetIn, swimTo, coastOn, layAt, FISH_SP } from './pond-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
