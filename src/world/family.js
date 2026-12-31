@@ -2,8 +2,8 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=778';
-import { RACES, raceName } from '../data/races.js?v=778';
+import { share } from '../ai/own-way.js?v=779';
+import { RACES, raceName } from '../data/races.js?v=779';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
