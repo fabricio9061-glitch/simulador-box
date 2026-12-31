@@ -11,8 +11,8 @@ import { floatText } from '../core/fx.js';
 import { mindOfC, scared } from './critter-mind.js';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
-import { isAlien } from '../data/races.js?v=777';
-import { bowReady, canShoot } from './bow.js?v=777';
+import { isAlien } from '../data/races.js?v=780';
+import { bowReady, canShoot } from './bow.js?v=780';
 
 const JUMPY = { socavon: 0.1, encono: 0.1, raigon: 0.1, amasijo: 0.1, engendro: 0.1, lobizon: 0.1, aracne: 0.15, cow: 0.35, sheep: 0.75, goat: 0.6, chicken: 0.8, deer: 0.85, rabbit: 0.85, mouse: 0.8, dog: 0.45, cat: 0.7, elephant: 0.35, bear: 0.3, lion: 0.35, gorilla: 0.4, sobek: 0.1, atomo: 0.1, coloso: 0.1, bigfoot: 0.6 };
 const FAR = 7;                                                          // hasta dónde le tiene miedo el que corre

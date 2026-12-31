@@ -3,16 +3,17 @@
 // · Los elfos se fijan en cómo tratan al bosque. · Los aliens tienen curiosidad por todos, y desconfían de quien vive peleando.
 // · Entre la gente depende del carácter de quien manda. (Todo esto lo decidimos nosotros.)
 // Que un regalo abra la puerta y que comerciar seguido haga confiar pasa de verdad: el kula de las islas Trobriand (en.wikipedia.org/wiki/Kula_ring).
+import { sayLife, viewOf } from './life.js?v=780';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
-import { headOf, headTitle } from './race-lore.js?v=777';
-import { rankLabel } from './realm.js?v=777';
-import { temperOf } from './society.js?v=777';
-import { stumpsNear } from './elf-folk.js?v=777';
+import { headOf, headTitle } from './race-lore.js?v=780';
+import { rankLabel } from './realm.js?v=780';
+import { temperOf } from './society.js?v=780';
+import { stumpsNear } from './elf-folk.js?v=780';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const mixed = (a, b) => !!(a?.race || b?.race);                     // entre pueblos de la gente siguen las reglas de siempre (diplomacy.js)
@@ -33,6 +34,7 @@ const takenBy = r => Object.values(r?.taken ?? {}).reduce((a, b) => a + b, 0);
 export function regard(w, grid, a, b, tick) {
   const r = a.relations?.[id(b)] ?? {}, B = name(b), A = name(a), why = [], add = (icon, k, text) => { if (Math.abs(k) >= 0.03) why.push([icon, text, k]); };
   const trades = r.trades ?? 0, took = takenBy(r), R = rulerOf(w, a), m = R != null ? mindOf(w, R) : null, fresh = at => at != null && tick - at < 10 * TPD;
+  if (R != null) { const V = viewOf(w, R, b.race ?? null, id(b), tick); if (V.m) add(V.k < 0 ? 'tense' : 'heart', clamp(V.k * 0.5, -0.4, 0.35), `${nameOf(w, R)}, que decide en ${A}, no se olvida: ${sayLife(V.m)}`); }   // lo que vivió el que decide
   switch (a.race) {
     case 'orc': {
       const q = mightOf(w, b) / Math.max(1, mightOf(w, a)); r.ratio = q;

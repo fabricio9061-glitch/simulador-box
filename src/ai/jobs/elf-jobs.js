@@ -3,26 +3,27 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf, threatNear } from '../senses.js';
 import { mindOf } from '../mind.js';
+import { stands, unmoved } from '../own-way.js?v=780';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { phaseOf } from '../../core/calendar.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
-import { isElf } from '../../data/races.js?v=777';
+import { isElf } from '../../data/races.js?v=780';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { boaBough, strong } from '../../world/boughs.js';
 import { plantSpot, plantTree } from '../../world/trees.js';
-import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=777';
-import { TOWN_LABEL, TOWN_PLANT } from '../../data/race-town.js?v=777';
-import { loreScores } from './lore-jobs.js?v=777';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=780';
+import { TOWN_LABEL, TOWN_PLANT } from '../../data/race-town.js?v=780';
+import { loreScores } from './lore-jobs.js?v=780';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=777';
-import { storeOf } from '../../world/alien-folk.js?v=777';
-import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=777';
+import { SAME } from './alien-jobs.js?v=780';
+import { storeOf } from '../../world/alien-folk.js?v=780';
+import { deed, DRINK, elfTown, FARE, feastNow, foodOf, gladeOf, healed, herbsOf, hurtOf, growAt, knot, springOf, mineOf, resprout, seedIn, SOAK, songOf, sproutOf, treeLives, wantsHands, wantsWater } from '../../world/elf-folk.js?v=780';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -45,9 +46,10 @@ export function elfScores(ctx, e, S) {
   if (!elfTown(v) || w.get(e, 'Mood')?.break) { S.Stand = stand; return; }
   const n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), m = mindOf(w, e), kid = lifeStage(w, e) === 'young', store = storeOf(w, v), st = w.get(v.storage, 'Structure'), hour = ctx.clock.hour, people = ctx.villagers ?? 2; if (!store || !st) return;
   const cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), hungry = n.hunger < 0.35, food = foodOf(store);
-  // algo peligroso cerca: al árbol más próximo, y ahí se queda quieto. Si no hay árbol, se planta como cualquiera.
+  // algo peligroso cerca: al árbol más próximo, y ahí se queda quieto. Si no hay árbol, se planta como cualquiera; el de carácter fuerte, o el que ve en peligro a un hijo, se planta igual (ai/own-way.js).
   const t = b.asleep || S.FleeFire > 0 ? null : job === 'TreeHide' ? 1 : (S.Flee > 0 || can('TreeHide')) && !grid.wave ? threatNear(w, e) : null;
-  if (t) { if (job === 'TreeHide') { S.TreeHide = 3.6; return; } const q = w.get(t.e ?? t, 'Position'), d = t.d ?? (q ? gap(q, w.get(e, 'Position')) : 9); if (!hunting(w, e, t.e ?? t, d)) { if (hp.hp > hp.max * 0.5) S.Flee = 0; } else if (can('TreeHide') && treeBy(ctx, e) >= 0) { S.TreeHide = 3.6; return; } }
+  if (t && job !== 'TreeHide' && !(stand > 0) && hp.hp > hp.max * 0.6 && unmoved(w, e, tick)) S.Flee = 0;   // el de carácter fuerte sigue en lo suyo mientras no lo ataquen
+  else if (t && !stands(w, e, stand)) { if (job === 'TreeHide') { S.TreeHide = 3.6; return; } const q = w.get(t.e ?? t, 'Position'), d = t.d ?? (q ? gap(q, w.get(e, 'Position')) : 9); if (!hunting(w, e, t.e ?? t, d)) { if (hp.hp > hp.max * 0.5) S.Flee = 0; } else if (can('TreeHide') && treeBy(ctx, e) >= 0) { S.TreeHide = 3.6; return; } }
   if (stand > 0) { S.Stand = stand; return; }
   if (food < people * 6 && !kid) for (const k of ['Forage', 'PickFruit']) if (S[k] > 0) S[k] = Math.max(S[k], food < people * 2 ? 0.6 : 0.42);
   if (food > people * 6 && !hungry) for (const k of ['Forage', 'PickFruit', 'Honey']) if (S[k] > 0 && job !== k) S[k] *= 0.55;   // con el tronco lleno no arrancan más: el resto es del monte

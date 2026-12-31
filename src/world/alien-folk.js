@@ -9,11 +9,12 @@
 // · Crecen por etapas (race-lore.js), hasta una ciudad de estrellas, toda apoyada en la tierra (el dueño, 29 dic: "mejor deja todas las construcciones en la tierra").
 //   Construir mirando el cielo es de verdad: las trece torres de Chankillo, en Perú, marcan por dónde sale el sol (en.wikipedia.org/wiki/Chanquillo).
 //   La tierra para lo grande la traen derretida, en una bola que flota, de unos pasos más allá.
+import { viewOf } from './life.js?v=780';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=777';
+import { isAlien } from '../data/races.js?v=780';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -23,10 +24,10 @@ import { canHut, rehome } from './housing.js';
 import { guestsOf } from './indoors.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { stranded } from './ship-crew.js?v=777';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=777';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=777';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=777';
+import { stranded } from './ship-crew.js?v=780';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=780';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=780';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=780';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
@@ -267,13 +268,14 @@ export function flash(w, grid, e, tick) {
 // raza que vio, y b.sawRaces las que ya conoce (las partidas de antes de los enanos solo tienen sawStar, y era un alien).
 const MET = { alien: ['conoció a alguien de otro mundo', 'vio a alguien que no es de este mundo', 'a alguien de otro mundo'], dwarf: ['conoció a un enano', 'vio salir a un enano de abajo de la tierra', 'a un enano'], orc: ['conoció a un orco', 'vio llegar a un orco', 'a un orco'], neander: ['conoció a un neandertal', 'vio a un neandertal por primera vez', 'a un neandertal'], elf: ['conoció a un elfo', 'vio a un elfo entre los árboles', 'a un elfo'] };
 const knows = (b, r) => !!b.sawRaces?.[r] || (r === 'alien' && !!b.sawStar && !b.sawStar.race);
+const townIdOf = (w, o) => w.get(o, 'Home')?.village ?? 0;
 export function firstSights(w, grid, towns, tick) {
   if (tick % 10) return;
   const A = []; for (const e of w.query('Person', 'Position', 'Brain', 'Health')) { const r = w.get(e, 'Person').race; if (r && !w.get(e, 'Brain').inside) A.push([e, r]); } if (!A.length) return;
   for (const e of w.query('Person', 'Position', 'Brain', 'Health')) {
     const b = w.get(e, 'Brain'), own = w.get(e, 'Person').race; if (own === 'alien' || b.asleep || b.inside || b.mad?.z || (b.sawStar && !b.sawStar.over && tick - b.sawStar.at < 420)) continue;
     const p = w.get(e, 'Position'), O = A.find(([a, r]) => { const q = w.get(a, 'Position'); return r !== own && !knows(b, r) && Math.hypot(q.x - p.x, q.y - p.y) < 6; }); if (O == null) continue;
-    const [o, race] = O, m = mindOf(w, e), kid = lifeStage(w, e) === 'young', shy = race === 'alien' ? 0.62 : race === 'orc' ? 0.55 : race === 'neander' ? 0.66 : 0.74, st = m.nervous > shy + 0.25 * (m.bold - 0.5) ? 'run' : m.curious > 0.55 || kid ? 'look' : m.social > 0.55 ? 'greet' : 'nada';
+    const [o, race] = O, m = mindOf(w, e), kid = lifeStage(w, e) === 'young', shy = race === 'alien' ? 0.62 : race === 'orc' ? 0.55 : race === 'neander' ? 0.66 : 0.74, V = viewOf(w, e, race, townIdOf(w, o), tick).k, st = m.nervous - V * 0.5 > shy + 0.25 * (m.bold - 0.5) ? 'run' : V > 0.25 ? 'greet' : m.curious > 0.55 || kid ? 'look' : m.social > 0.55 ? 'greet' : 'nada';
     if (b.sawStar && !b.sawStar.race) (b.sawRaces ??= {}).alien = 1;
     (b.sawRaces ??= {})[race] = 1; b.sawStar = { at: tick, st, race, e: o, x: w.get(o, 'Position').x, y: w.get(o, 'Position').y }; b.nextThink = tick;
     feel(w, e, st === 'run' ? 'miedo' : st === 'nada' ? 'curioso' : st === 'greet' ? 'alegria' : 'curioso', MET[race][st === 'greet' ? 0 : 1], tick, 300);

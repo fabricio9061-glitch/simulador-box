@@ -8,25 +8,27 @@
 // · Con lo que van descubriendo (race-lore.js) bajan: abren un patio hondo con las casas en las paredes, como las casas pozo de Matmata, en Túnez
 //   (en.wikipedia.org/wiki/Matmata,_Tunisia), y después más pisos, con agua y respiraderos, como Derinkuyu, la ciudad subterránea de Turquía donde entraban
 //   miles de personas (en.wikipedia.org/wiki/Derinkuyu_underground_city).
-// · No olvidan: si un animal hiere o mata a uno, queda tallado en una piedra. Cuando se juntan tres con ganas salen a buscarlo; si muere, el agravio se salda.
+// · Les cuesta olvidar: si un animal hiere o mata a uno, queda tallado en una piedra. Cuando se juntan tres con ganas salen a buscarlo; si muere, el agravio se
+//   salda. Cada uno decide cuánto le dura: algunos perdonan, y a ese ya no lo salen a buscar (ai/own-way.js).
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=777';
+import { isDwarf, RACES } from '../data/races.js?v=780';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
+import { letGoOf, owedBy } from '../ai/own-way.js?v=780';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
 import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=777';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=777';
-import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=777';
+import { toolsIn } from './workshops.js?v=780';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=780';
+import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=780';
 import { guestsOf } from './indoors.js';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=777';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=777';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=780';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=780';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68, ...TOWN_COST.dwarf };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
 // Lo que se agranda sin levantarlo de nuevo: qué queda, y qué hay que saber (race-lore.js). La obra va en Structure.up; las demás, en una construcción «work».
@@ -174,14 +176,21 @@ function grudges(w, world, v, tick, people) {
   for (const { x, v: who } of attackers(world, tick)) {
     if (!ids.has(who)) continue; const h = w.get(who, 'Health'), L = (v.grudges ??= []); if (!h || h.hp >= h.max) continue;   // solo si lo lastimó
     const G = L.find(g => g.foe === x && !g.paid); if (G) { if (!G.hurt.includes(nameOf(w, who))) G.hurt.push(nameOf(w, who)); G.at = tick; continue; }
-    const beast = aName(idOf(world, byKey(world, x))), who1 = nameOf(w, who); L.push({ foe: x, beast, hurt: [who1], e: who, at: tick, day: Math.floor(tick / TPD) + 1 }); if (L.length > 24) L.splice(Math.max(0, L.findIndex(g => g.paid)), 1);
+    const beast = aName(idOf(world, byKey(world, x))), who1 = nameOf(w, who); const f = w.get(who, 'Family'); L.push({ foe: x, beast, hurt: [who1], e: who, kin: people.filter(o => o === f?.partner || o === f?.mother || o === f?.father || w.get(o, 'Family')?.mother === who || w.get(o, 'Family')?.father === who), at: tick, day: Math.floor(tick / TPD) + 1 }); if (L.length > 24) L.splice(Math.max(0, L.findIndex(g => g.paid)), 1);
     say(v, tick, `Un agravio más: ${beast} atacó a ${who1}`);
   }
   for (const g of openGrudges(v)) {
-    if (!g.dead && !w.has(g.e, 'Health') && tick - g.at < TPD / 3) { g.dead = 1; for (const o of people) feel(w, o, 'enojo', 'le mataron a uno de los suyos', tick, TPD / 4); }
+    if (!g.dead && !w.has(g.e, 'Health') && tick - g.at < TPD / 3) { g.dead = 1; g.at = tick; for (const o of people) feel(w, o, 'enojo', 'le mataron a uno de los suyos', tick, TPD / 4); }
     const X = byKey(world, g.foe); if (aliveX(world, X)) continue;
     g.paid = Math.floor(tick / TPD) + 1; v.settle = null; say(v, tick, `Agravio saldado: murió ${g.beast} que había atacado a ${g.hurt[0]}`, true);
     for (const o of people) if (grown(w, o)) feel(w, o, 'orgullo', 'un agravio quedó saldado', tick, 400);
+  }
+}
+// Cada enano decide si lo sigue queriendo cobrar (ai/own-way.js). Cuando ya nadie grande lo quiere, el agravio queda tallado y se termina ahí.
+function forgive(w, v, tick, people) {
+  for (const g of openGrudges(v)) {
+    let new1 = null; for (const e of people) if (letGoOf(w, e, g, tick)) new1 = e;
+    if (new1 != null && !people.some(e => grown(w, e) && owedBy(w, e, g))) { g.paid = Math.floor(tick / TPD) + 1; g.let = 1; if (v.settle === g.foe) v.settle = null; say(v, tick, `Nadie le guarda ya rencor a ${g.beast}, que había atacado a ${g.hurt[0]}: el último en perdonar fue ${nameOf(w, new1)}`); }
   }
 }
 // Los que ya no están: su nombre se talla también.
@@ -201,7 +210,7 @@ export function dwarfTownSystem(w, world, grid, v, rng, tick) {
   if (tick % 100 === 0) {
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => (v.hoard ?? []).reduce((n, q) => n + (q.who === e ? 0.3 + q.fine * 0.2 : 0), 0) + ((w.get(e, 'Skills')?.build ?? 0) + (w.get(e, 'Skills')?.mine ?? 0)) * 1.2); v.slab = steleOf(w, v);
-    const D = deepOf(w, v); if (D != null) { const s = w.get(D, 'Structure'); s.lit = guestsOf(w, D).length; v.well = s.deep >= 2 ? D : null; } plan(w, grid, v, tick, people); roll(w, world, v, tick, people); const owed = openGrudges(v).length; for (const e of people) w.get(e, 'Brain').owed = owed || undefined; }
+    const D = deepOf(w, v); if (D != null) { const s = w.get(D, 'Structure'); s.lit = guestsOf(w, D).length; v.well = s.deep >= 2 ? D : null; } plan(w, grid, v, tick, people); roll(w, world, v, tick, people); forgive(w, v, tick, people); for (const e of people) w.get(e, 'Brain').owed = openGrudges(v).filter(g => owedBy(w, e, g)).length || undefined; }
   if (tick % 300 === 0) rehome(w, v);
   for (const c of cellarsOf(w, v)) { const s = w.get(c, 'Structure'); s.wet = (v.well != null) || undefined; growCellar(s, 20 / TPD); }
   const f = forgeOf(w, v); if (f != null) { const F = w.get(f, 'Structure'); F.hot = Math.max(0, (F.hot ?? 0) - 20 / (TPD * 0.25)); F.shown = v.hoard?.length ?? 0; }
@@ -212,7 +221,7 @@ export function gateOpen(st, grid, x, y, rng) { Object.assign(st, { gate: true, 
 // ---- lo que se cuenta de noche alrededor de la fragua: un agravio sin saldar, una obra, o la roca que sacaron ----
 export function songOf(w, v, e, ears = [], tick = 0) {
   if (w.get(e, 'Brain').lastSong !== 'l') { const k = lessonAll(w, v, e, ears, tick); if (k) return { k: 'l', text: `cómo se hace ${LORE.dwarf[k].name}` }; }
-  const n = nameOf(w, e), G = openGrudges(v), mineG = G.find(g => g.hurt.includes(n)) ?? (w.get(e, 'Brain').lastSong !== 'g' ? G.at(-1) : null);
+  const n = nameOf(w, e), G = openGrudges(v).filter(g => owedBy(w, e, g)), mineG = G.find(g => g.hurt.includes(n)) ?? (w.get(e, 'Brain').lastSong !== 'g' ? G.at(-1) : null);
   if (mineG) return { k: 'g', text: `${mineG.beast} atacó a ${mineG.hurt[0]}, y sigue vivo` };
   const it = (v.hoard ?? []).filter(q => q.who === e).at(-1) ?? (w.get(e, 'Brain').lastSong !== 'o' ? (v.hoard ?? []).at(-1) : null);
   if (it) return { k: 'o', text: `${PIECES[it.what]} «${it.name}», de ${it.by}` };
