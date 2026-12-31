@@ -7,7 +7,7 @@
 // 'carroña' = cualquier cuerpo que quedó (también el de una persona).
 
 export const PRODUCERS = {
-  pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', semillas: 'Semillas',
+  pasto: 'Pasto', hojas: 'Hojas y brotes', frutos: 'Frutos de los árboles', bayas: 'Bayas', hongos: 'Hongos', semillas: 'Semillas',
   nectar: 'Néctar de las flores', algas: 'Algas', sol: 'Luz del sol', plancton: 'Plancton (algas microscópicas del mar)', miel: 'Miel de las colmenas', huevos: 'Huevos (de gallina y de pato)', cultivos: 'Cultivos', huevas: 'Huevas (huevos de peces)', alevines: 'Alevines (peces recién nacidos)', sangre: 'Sangre y sudor de los animales', bosta: 'Bosta de los que pastan',
 };
 
@@ -16,12 +16,12 @@ export const FOODWEB = {
   cow: { name: 'Vaca', level: 1, eats: ['pasto', 'hojas', 'frutos', 'bayas'] },
   sheep: { name: 'Oveja', level: 1, eats: ['pasto', 'hojas', 'frutos', 'bayas'] },
   goat: { name: 'Cabra', level: 1, eats: ['hojas', 'pasto', 'frutos', 'bayas'] },
-  deer: { name: 'Ciervo', level: 1, eats: ['pasto', 'hojas', 'frutos', 'bayas'] },
+  deer: { name: 'Ciervo', level: 1, eats: ['pasto', 'hojas', 'frutos', 'bayas', 'hongos'] },
   elephant: { name: 'Elefante', level: 1, eats: ['pasto', 'hojas', 'frutos', 'bayas'] },
-  rabbit: { name: 'Conejo', level: 1, eats: ['pasto', 'cultivos', 'hojas', 'bayas', 'frutos'] },
-  mouse: { name: 'Ratón', level: 1, eats: ['semillas', 'isoca', 'cultivos', 'bayas', 'cricket', 'caterpillar', 'hopper', 'maggot', 'beetle', 'spider', 'worm', 'frutos'] },   // el ratón de campo: semillas, frutos y bichos
-  pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'frutos', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket', 'hopper', 'worm'] },   // come de todo (bichos: casi nunca)
-  boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'frutos', 'bayas', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket', 'hopper', 'worm'] },   // come de todo, como el cerdo (bichos: casi nunca)
+  rabbit: { name: 'Conejo', level: 1, eats: ['pasto', 'cultivos', 'hojas', 'bayas', 'frutos', 'hongos'] },
+  mouse: { name: 'Ratón', level: 1, eats: ['semillas', 'isoca', 'cultivos', 'bayas', 'cricket', 'caterpillar', 'hopper', 'maggot', 'beetle', 'spider', 'worm', 'frutos', 'hongos'] },   // el ratón de campo: semillas, frutos y bichos
+  pig: { name: 'Cerdo', level: 1, eats: ['pasto', 'frutos', 'bayas', 'hongos', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket', 'hopper', 'worm'] },   // come de todo (bichos: casi nunca)
+  boar: { name: 'Jabalí', level: 1, eats: ['pasto', 'frutos', 'bayas', 'hongos', 'cultivos', 'huevos', 'carroña', 'caterpillar', 'cricket', 'hopper', 'worm'] },   // come de todo, como el cerdo (bichos: casi nunca)
   tadpole: { name: 'Renacuajo', level: 1, eats: ['algas', 'wriggler', 'maggot', 'nymph'] },
   carpa: { name: 'Carpa', level: 1, eats: ['algas', 'wriggler', 'maggot', 'nymph', 'tadpole', 'fly', 'mosquito', 'alevines', 'huevas'], kind: 'pfish', sp: 0 },
   sardina: { name: 'Sardina', level: 1, eats: ['algas', 'plancton', 'krill', 'huevas', 'coral'], kind: 'pfish', sp: 2 },   // cuela plancton (y alguna larva de krill, y los huevos que flotan)
@@ -31,7 +31,7 @@ export const FOODWEB = {
   krill: { name: 'Krill', level: 1, eats: ['plancton'] },
   lisa: { name: 'Lisa', level: 1, eats: ['algas'], kind: 'pfish', sp: 4 },
   pezloro: { name: 'Pez loro', level: 1, eats: ['algas', 'coral'], kind: 'pfish', sp: 6 },   // raspa las algas con el pico
-  tortoise: { name: 'Tortuga de tierra', level: 1, eats: ['pasto', 'bayas', 'frutos'] },   // de grande casi nadie le abre el caparazón
+  tortoise: { name: 'Tortuga de tierra', level: 1, eats: ['pasto', 'bayas', 'frutos', 'hongos'] },   // de grande casi nadie le abre el caparazón
   bee: { name: 'Abeja', level: 1, eats: ['nectar'], bug: true },
   butterfly: { name: 'Mariposa', level: 1, eats: ['nectar'], bug: true },
   caterpillar: { name: 'Oruga', level: 1, eats: ['hojas', 'pasto'], bug: true },
@@ -45,7 +45,7 @@ export const FOODWEB = {
   frog: { name: 'Rana', level: 2, eats: ['fly', 'mosquito', 'isoca', 'torito', 'butterfly', 'caterpillar', 'hopper', 'cricket', 'ant', 'termite', 'bee', 'dragonfly', 'nymph', 'maggot', 'beetle', 'spider', 'worm'] },
   swallow: { name: 'Golondrina', level: 2, eats: ['fly', 'mosquito', 'butterfly', 'bee', 'dragonfly', 'hopper', 'spider'] },
   bat: { name: 'Murciélago', level: 2, eats: ['fly', 'mosquito', 'butterfly', 'hopper', 'cricket', 'beetle'] },
-  monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'bayas', 'caterpillar', 'cricket', 'hopper', 'spider'] },
+  monkey: { name: 'Mono', level: 2, eats: ['frutos', 'hojas', 'bayas', 'hongos', 'caterpillar', 'cricket', 'hopper', 'spider'] },
   parrot: { name: 'Loro', level: 1, eats: ['frutos', 'semillas', 'hojas'] },   // con el pico abre nueces y cocos
   sloth: { name: 'Perezoso', level: 1, eats: ['hojas'] },
   toucan: { name: 'Tucán', level: 2, eats: ['frutos', 'semillas', 'bayas', 'huevos', 'caterpillar', 'cricket', 'hopper', 'spider', 'heron', 'parrot'] },   // roba huevos y pichones de los nidos solos
@@ -79,7 +79,7 @@ export const FOODWEB = {
   mero: { name: 'Mero', level: 3, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'octopus', 'alevines'], kind: 'pfish', sp: 9 },
   // 4 · superpredadores
   wolf: { name: 'Lobo', level: 4, eats: ['cow', 'sheep', 'goat', 'deer', 'rabbit', 'boar', 'pig', 'duck', 'crab', 'carroña', 'fox', 'bayas', 'frutos'] },   // al zorro lo mata si lo agarra (le compite la comida)
-  bear: { name: 'Oso', level: 4, eats: ['bayas', 'trucha', 'miel', 'frutos', 'carpa', 'bagre', 'pasto', 'ant', 'caterpillar', 'beetle', 'worm', 'deer', 'boar', 'rabbit', 'cow', 'sheep', 'pig', 'duck', 'crab', 'carroña', 'wolf', 'fox', 'human'] },   // casi todo lo que come son plantas, bichos y pescado (National Park Service); lobos y zorros: rara vez (sobre todo los chicos; los grandes se defienden)
+  bear: { name: 'Oso', level: 4, eats: ['bayas', 'trucha', 'miel', 'frutos', 'hongos', 'carpa', 'bagre', 'pasto', 'ant', 'caterpillar', 'beetle', 'worm', 'deer', 'boar', 'rabbit', 'cow', 'sheep', 'pig', 'duck', 'crab', 'carroña', 'wolf', 'fox', 'human'] },   // casi todo lo que come son plantas, bichos y pescado (National Park Service); lobos y zorros: rara vez (sobre todo los chicos; los grandes se defienden)
   jaguar: { name: 'Jaguar', level: 4, eats: ['deer', 'elephant', 'boar', 'rabbit', 'pig', 'fox', 'monkey', 'sloth', 'parrot', 'toucan', 'turtle', 'tortoise', 'anteater', 'caiman', 'human', 'carroña'] },
   polar: { name: 'Oso polar', level: 4, eats: ['seal', 'penguin', 'carroña'] },   // espera a las focas en el borde del agua
   caiman: { name: 'Cocodrilo', level: 4, eats: ['carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'frog', 'axolotl', 'tadpole', 'cricket', 'hopper', 'caterpillar', 'beetle', 'dragonfly', 'fly', 'duck', 'monkey', 'sloth', 'parrot', 'toucan', 'anteater', 'caiman', 'human', 'rabbit', 'deer', 'elephant', 'pig', 'boar', 'sheep', 'goat', 'mouse', 'fox', 'chicken'] },   // el cocodrilo de verdad come sobre todo peces y bichos; aves, de vez en cuando
@@ -87,7 +87,7 @@ export const FOODWEB = {
   shark: { name: 'Tiburón', level: 4, eats: ['sardina', 'lisa', 'caballa', 'pezloro', 'mero', 'lenguado', 'globo', 'octopus', 'duck', 'turtle', 'seal', 'seaotter', 'penguin', 'whale', 'human', 'deer', 'cow', 'sheep', 'goat', 'pig', 'boar', 'rabbit', 'fox', 'monkey', 'jaguar', 'anteater', 'wolf', 'bear'] },   // todo lo que entra al mar
   eagle: { name: 'Águila', level: 4, eats: ['rabbit', 'mouse', 'chicken', 'snake', 'duck', 'frog', 'crab', 'lizard', 'turtle', 'tortoise', 'monkey', 'sloth', 'parrot', 'toucan', 'penguin', 'seaotter', 'owl', 'caiman', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'carroña'] },
   dragon: { name: 'Dragón', level: 5, eats: ['sheep', 'cow', 'goat', 'pig', 'cerdoli', 'deer', 'boar', 'human', 'carroña'] },   // se lleva el ganado en las garras (world/dragon.js)
-  human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'frutos', 'huevos', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'duck', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'mero', 'whale', 'seal'] },
+  human: { name: 'Persona', level: 5, eats: ['cultivos', 'bayas', 'miel', 'frutos', 'hongos', 'huevos', 'cow', 'sheep', 'goat', 'pig', 'chicken', 'duck', 'deer', 'boar', 'rabbit', 'carpa', 'trucha', 'piranha', 'pezsol', 'bagre', 'sardina', 'lisa', 'caballa', 'pezloro', 'lenguado', 'mero', 'whale', 'seal'] },
   // carroñeros y descomponedores
   beetle: { name: 'Escarabajo', level: 2, eats: ['maggot', 'carroña', 'beetle'], bug: true },   // caza las larvas y los huevos de mosca de los cadáveres; con hambre, a las crías de los suyos
   vulture: { name: 'Buitre', level: 4, eats: ['carroña'], scavenger: true },

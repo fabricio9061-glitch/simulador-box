@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=848';
+import { feat, forceOf } from '../../world/mettle.js?v=849';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=848';
-import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
+import { isSnake } from '../../data/snake-kinds.js?v=849';
+import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=848';
+import { unwelcome, notToSleep } from '../lodgers.js?v=849';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,18 +21,18 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { isHard, weighHard } from '../big-game.js?v=848';
+import { isHard, weighHard } from '../big-game.js?v=849';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=848';
-import { apeBed } from '../gorillas.js?v=848';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=848';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=848';
+import { squeeze } from '../snakes.js?v=849';
+import { apeBed } from '../gorillas.js?v=849';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=849';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=849';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=848';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=849';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -71,7 +71,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=848';
+import { engage, jolt } from '../../world/melee.js?v=849';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -394,7 +394,7 @@ export const JOBS = {
       const what = fruitName(f.item), big = id === 'elephant'; job.fruit = f.item; job.high = f.high && !!grid.tree[job.bush];
       job.label = job.high ? (big ? `Sacude el árbol y se come ${ART(what)}` : id === 'gorilla' ? `Baja la rama con la mano y come ${what}` : id === 'bear' ? `En dos patas, baja la rama y come ${what}` : `Estira el cuello y come ${what} de la rama`)
         : big ? `Junta ${what} con la trompa` : id === 'chicken' ? `Picotea ${what}` : f.from === 'fallen' ? `Come ${what} del suelo` : `Come ${what}`;
-      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, f.item ? 'frutos' : 'bayas'); count(grid, `${id}Fruta`); if (big && f.item === 'baobab') count(grid, 'elefanteBaobab'); if (id === 'bear' && job.high) count(grid, 'osoBajaRama'); }
+      if (!job.noted) { job.noted = true; remember(w.get(e, 'Brain'), 'food', job.bush % grid.w, (job.bush / grid.w) | 0, tick, 0.8, plantFood(f.item)); count(grid, `${id}${f.item === 'shroom' ? 'Hongos' : 'Fruta'}`); if (big && f.item === 'baobab') count(grid, 'elefanteBaobab'); if (id === 'bear' && job.high) count(grid, 'osoBajaRama'); }
       if (tick < job.next) return 'RUNNING';
       if (job.next && big && job.high && rng() < 0.4) { grid.fruit[job.bush] -= 1; grid.fallen[job.bush] = Math.min(6, grid.fallen[job.bush] + 1); burst(F.x, F.y - 2.2, 'leaf'); }   // con el sacudón cae alguna de más, que queda para otro
       job.next = tick + 15;

@@ -9,8 +9,9 @@
 // Los avisos (lo que comió alguien, a quién cazaron y dónde) se juntan durante el tick y se reparten cada medio minuto
 // entre los que estaban cerca de verdad.
 import { TEMPER } from './temper.js';
-import { goThrough, lostKid } from './lived.js?v=848';
+import { goThrough, lostKid } from './lived.js?v=849';
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
+import { plantFood } from './forage.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { idOf, taste } from './diet.js';
@@ -35,7 +36,7 @@ export function killerOf(cause) {
 const EAT = { camazotz: ['drink'], dragon: [], spider: [], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], butterfly: ['sit'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], crab: ['pick', 'eat'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };   // (lo mismo que critter-mind.js)
 const BUG = new Set(['bee', 'ant', 'termite', 'fly', 'mosquito', 'maggot', 'wriggler', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm']);
 const reach = k => BUG.has(k) ? 3 : k === 'pfish' || FOODWEB[k]?.kind === 'pfish' || k === 'tadpole' || k === 'frog' || k === 'crab' || k === 'scorpion' ? 5 : 9;   // hasta dónde se ve bien lo que hace el otro
-const NORM = { araña: 'spider', person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', mosca: 'fly', larva: 'wriggler', gusano: 'maggot', ninfa: 'nymph', roe: 'carpa', sea: 'algas' };
+const NORM = { hongos: 'hongos', frutos: 'frutos', bayas: 'bayas', araña: 'spider', person: 'human', sleeping: 'monkey', hatchling: 'turtle', fish: 'carpa', carrion: 'carroña', mosca: 'fly', larva: 'wriggler', gusano: 'maggot', ninfa: 'nymph', roe: 'carpa', sea: 'algas' };
 const norm = p => typeof p !== 'string' ? null : FOODWEB[p] || p === 'carroña' ? p : NORM[p] ?? null;
 
 // ---- avisos ----
@@ -132,6 +133,7 @@ function critterMeal(c, grid) {
   if (c.k === 'butterfly' && !(c.f >= 0 && grid?.flower?.[c.f])) return null;   // posada en el pasto (o volando) no está comiendo: solo en una flor
   if (c.k === 'fly') return c.s === 'buzz' && c.z < 0.3 ? FLY[c.home?.t] ?? null : null;   // posada en lo que come
   if (c.k === 'mosquito') return c.goal === 'digest' ? 'sangre' : c.goal === 'sweet' && c.z < 0.2 ? 'nectar' : null;
+  if (c.k === 'monkey' && c.fr === 'shroom') return 'hongos';
   if (!EAT[c.k]?.includes(c.s)) return null;
   if (c.s === 'eat' && c.ate) return norm(c.ate) ?? firstFood(idOf(c));
   return c.k === 'duck' && typeof c.caught === 'string' ? norm(c.caught) ?? 'algas' : firstFood(idOf(c));
@@ -140,7 +142,7 @@ function ecsMeal(w, e, b) {
   const j = b.job;
   if (!j || w.get(e, 'Mover')?.path.length) return null;
   if (j.type === 'Graze') return j.scan || j.bug ? null : j.crop ? 'cultivos' : SPECIES[w.get(e, 'Species').id]?.seeds ? 'semillas' : 'pasto';
-  if (j.type === 'EatBerries') return j.fruit ? 'frutos' : 'bayas';
+  if (j.type === 'EatBerries') return plantFood(j.fruit);
   if (j.type === 'Browse' || j.type === 'EatBranch' || j.type === 'Twigs') return 'hojas';
   if (j.type === 'RaidHive') return 'miel';
   if (j.type === 'Hunt' && j.target != null && w.has(j.target, 'Carcass')) return w.get(j.target, 'Carcass').human ? 'human' : w.get(j.target, 'Species')?.id ?? 'carroña';

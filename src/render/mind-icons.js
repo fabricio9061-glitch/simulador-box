@@ -1,7 +1,7 @@
 // Los dibujos de los carteles del animal elegido (render/mind-overlay.js): lo que recuerda, lo que lo asusta, lo que ve, oye y huele.
 // 16x16 puntos, y en el mapa van a un punto por píxel. Los colores y las formas que se repiten: icon-kit.js.
 // Uno nuevo: en ART, una función que dice para el punto (x, y) qué escala y qué tono lleva (o nada).
-import { RED, GOLD, PAPER, BONE, MEAT, LEAF, WOOD, WATER, HONEY, PINK, BERRY, SKIN, NOSE, SMELL, SOUND, BUG, IRON, STRAW, ell, seg, bakeIcon } from './icon-kit.js?v=848';
+import { RED, GOLD, PAPER, BONE, MEAT, LEAF, WOOD, WATER, HONEY, PINK, BERRY, SKIN, NOSE, SMELL, SOUND, BUG, IRON, STRAW, ell, seg, bakeIcon } from './icon-kit.js?v=849';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 // Una gota: la miel y el agua.
@@ -49,6 +49,9 @@ const ART = {
     const l = leafAt(x, y, 8.2, 3.8, 14.4, 2.2, 2.1); if (l) return l;
     for (const [cx, cy, r] of [[5, 10.6, 3.9], [11.3, 11, 3.5]]) { const q = ell(x, y, cx, cy, r); if (q != null) return hypot(x - cx + 1.3, y - cy + 1.4) < 0.95 ? [BERRY, 5] : [BERRY, q]; }
     return seg(x, y, 5.2, 7.5, 8, 2.4)[0] < 0.6 || seg(x, y, 11, 8, 8, 2.4)[0] < 0.6 ? [WOOD, 3] : null; },
+  shroom: (x, y) => {                                                     // una seta, con otra chica al lado
+    for (const [cx, cy, r, h] of [[6.6, 7, 5.4, 14.4], [12.4, 10.6, 2.9, 14.4]]) { const u = x - cx, d = hypot(u / r, (y - cy) / (r * 0.95)); if (y <= cy && d < 1) return hypot(u + r * 0.4, y - cy + r * 0.5) < r * 0.24 ? [WOOD, 5] : [WOOD, 3.6 - u * 0.24 - (y - cy) * 0.12];
+      if (y > cy && y < cy + 1.2 && abs(u) < r - 0.6) return [BONE, 1.4]; if (y > cy && y < h && abs(u) < r * 0.3) return [BONE, u < 0 ? 4.8 : 3]; } return null; },
   grass: (x, y) => {                                                      // una mata de pasto
     let best = null; for (const [b, tx, ty, c] of [[5, 1.4, 6.4, 2], [11, 14.6, 6, 1.6], [6.2, 4.2, 3, 3], [10, 11.6, 2.6, 2.4], [8, 8.2, 1.2, 3.6]]) { const t = (14.4 - y) / (14.4 - ty); if (t < 0 || t > 1) continue; const cx = b + (tx - b) * t * t, w = 1.55 * (1 - t) ** 0.6 + 0.25; if (abs(x - cx) < w) best = [LEAF, c + (x < cx ? 0.9 : -0.5) + t * 0.5]; } return best; },
   wheat: (x, y) => {                                                      // una espiga

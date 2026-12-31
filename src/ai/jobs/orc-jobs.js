@@ -5,26 +5,26 @@ import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { hit } from '../stand.js';
 import { aliveX, at, byKey } from '../temper.js';
-import { holds } from '../own-way.js?v=848';
+import { holds } from '../own-way.js?v=849';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isOrc } from '../../data/races.js?v=848';
+import { isOrc } from '../../data/races.js?v=849';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=848';
-import { SWING, blow, swing } from '../../world/brawl.js?v=848';
+import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=849';
+import { SWING, blow, swing } from '../../world/brawl.js?v=849';
 import { hasSpear, gameAround, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=848';
-import { clearing, storeOf } from '../../world/alien-folk.js?v=848';
-import { TOWN_LABEL } from '../../data/race-town.js?v=848';
-import { loreScores } from './lore-jobs.js?v=848';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=848';
-import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=848';
+import { SAME } from './alien-jobs.js?v=849';
+import { clearing, storeOf } from '../../world/alien-folk.js?v=849';
+import { TOWN_LABEL } from '../../data/race-town.js?v=849';
+import { loreScores } from './lore-jobs.js?v=849';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=849';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=849';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -48,7 +48,7 @@ export function orcScores(ctx, e, S) {
   if (!orcTown(v) || w.get(e, 'Mood')?.break) return;
   const n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), m = mindOf(w, e), kid = lifeStage(w, e) === 'young', store = storeOf(w, v), st = w.get(v.storage, 'Structure'), hour = ctx.clock.hour, people = ctx.villagers ?? 2; if (!store || !st?.totem) return;
   const cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0)), pit = pitOf(w, v), ring = ringOf(w, v), food = foodOf(store), wood = countOf(store, 'wood'), hungry = n.hunger < 0.35, D = v.duel, M = v.move;
-  if (food > 0) { if (S.Forage > 0) S.Forage = food < people ? S.Forage * 0.6 : 0; if (S.PickFruit > 0 && food >= people) S.PickFruit = 0; }
+  if (food > 0) { if (S.Forage > 0) S.Forage = food < people ? S.Forage * 0.6 : 0; if (S.PickFruit > 0 && food >= people && !w.get(e, 'Brain').pickFungi) S.PickFruit = 0; }
   if (D && (D.a === e || D.b === e)) { S.Duel = 1.3; return; }
   if (M && !kid && hour > 5.5 && hour < (job === 'Decamp' ? 22.5 : 20) && can('Decamp') && (job === 'Decamp' || M.planted || mineOf(w, v).some(s => { const q = w.get(s, 'Structure'); return q.drag == null && q.camp !== M.since; }))) S.Decamp = n.hunger < 0.12 || (n.thirst ?? 1) < 0.12 ? 0.4 : 1.05;
   if (M && job !== 'Decamp' && S.Decamp) return;

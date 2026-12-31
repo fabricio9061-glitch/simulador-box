@@ -13,7 +13,7 @@ import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=848';
+import { plantBurn, charStep } from './cactus-fire.js?v=849';
 import { wildCactus, settleDesert } from './desert.js';
 import { awaited } from './torn.js';
 
@@ -117,6 +117,10 @@ export function setHerb(grid, i, h) {
   if (!grid.plantK[i]) grid.plantList.push(i);
   grid.plantK[i] = HERB_K[h];
 }
+// Los hongos salen del suelo: el que los come alcanza tanto los que están parados como los que se cayeron al lado.
+export const isFungus = p => p?.id === 'shroom';
+export const fungiAt = (grid, i) => isFungus(plantOf(grid, i)) ? (grid.fallen[i] ?? 0) + (grid.fruit[i] ?? 0) : 0;
+export function eatFungi(grid, i, k) { const a = eatFallen(grid, i, k), b = Math.min(k - a, grid.fruit[i]); grid.fruit[i] -= b; return a + b; }
 // Fruta madura al pie o a mano, para los animales: saca hasta k y devuelve cuánto había.
 export function eatFallen(grid, i, k) { const n = Math.min(k, grid.fallen?.[i] ?? 0); if (n > 0) grid.fallen[i] -= n; return n; }
 
