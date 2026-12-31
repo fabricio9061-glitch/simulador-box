@@ -38,10 +38,19 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 ## Las tiendas
 
 - **Quién abre:** en un pueblo con mercado, el que tiene de sobra y se da con la gente, si hay al menos una choza. Una cada cuatro grandes, y primero se aprovechan los mostradores vacíos (`openScore`).
-- **El precio** (`askOf`): mitad cuánto falta en el pueblo (`worth`), y casi la otra mitad cuánto lo necesitan los vecinos (`worthTo`); después, cuántas monedas hay y el carácter del que vende. Si algo se agota, un 12 % más; lo que no se vendió, un 8 % menos.
+- **El precio** (`askOf`): mitad cuánto falta en el pueblo (`worth`), y casi la otra mitad cuánto lo necesitan los vecinos (`worthTo`); después, cuántas monedas hay y el carácter del que vende. Si algo se agota, un 12 % más; por cada hora atendida sin vender, un 5 % menos, y lo que quedó al cerrar, un 8 % menos.
 - **El que compra** (`offer`) mira todas las abiertas y va a la que más le conviene, contando el camino. Al amigo le hacen precio, y al que odia no le compra. Paga con monedas y el resto queda a cuenta.
-- **Cierra** si pasan dos días sin vender. Lo que había vuelve a nombre del dueño. Si el dueño muere, sigue alguien de su casa.
+- **El que tiene tienda vive de eso** (v860, tarea `keeper` en `tasks.js`, «Tendero»): atiende de 8 a 18, salvo que el pueblo pase hambre. Lleva lo que a los vecinos les falta (`wanted`) y, si no le sobra nada, le compra a un vecino para revender.
+- **El lugar es suyo** desde que empieza a armarla: el pueblo no lo elige para otra obra (`staked`, en `build-room.js`).
+- **De noche** lo que quedó se tapa en el mostrador; se cambia por otra cosa solo si pasó unas horas atendiendo sin que nadie lo quisiera (`stale`).
+- **Cierra del todo** tras unas diez horas atendidas sin vender (`slow`) o seis días sin ventas. No cuentan los días en que no abrió. Con un cliente en el mostrador, espera. Lo que había vuelve a nombre del dueño. Si el dueño muere, sigue alguien de su casa.
 - Comprar en el almacén (`buy`, `bite`) sigue existiendo: la tienda es una opción más, no una obligación.
+
+## Por qué aparecen solas (v860)
+
+- **Las ganas propias crecen** (`longing`, en `economy.js`): abrir la tienda, atenderla, ir a comprar, buscar metal y hacer monedas pesan como cualquier trabajo del pueblo, y el que lo viene dejando tiene cada vez más ganas. Se le pasan al hacerlo (`eased`) o si en un día no volvió a pensarlo. Nadie está obligado: el hambre, el sueño y el miedo siguen primero.
+- **El metal** (`pickMetal`, `goldFever`): solo una veta a la que se llega caminando; en el hielo, solo el que ya tengan. Sale temprano, y si ya va otro o tiene una tienda que atender, tiene menos apuro.
+- **Pueblo grande, más mercado** (`ideaOf`): cuanta más gente, más práctico parece comprar y vender, y menos vivir de regalos. Es un empujón: los pueblos siguen eligiendo distinto.
 
 ## El comercio entre pueblos
 
@@ -60,5 +69,7 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 - **Tiendas:** en Grecia el artesano vendía lo suyo cerca del taller, otros compraban para revender y el precio se regateaba (ancient-history-sites.com, «Markets and shopping in ancient Greece»).
 - **Comercio entre pueblos:** en Asiria varios juntaban plata para un viaje, se la daban a un comerciante y repartían la ganancia (ancient-history-sites.com, «Assyrian trade»).
 - **Ricos y pobres:** hay más diferencia donde se guarda y se hereda (0,48 en los que cultivan, 0,25 en los que cazan y juntan; pmc.ncbi.nlm.nih.gov/articles/PMC2792081).
+
+- **Pueblos grandes y mercado:** en quince pueblos de todo el mundo, los que más compran y venden y los más grandes tratan distinto al desconocido (Henrich y otros, 2010; pubmed.ncbi.nlm.nih.gov/20299588).
 
 Los números los decidimos nosotros.

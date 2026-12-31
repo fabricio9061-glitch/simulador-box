@@ -9,18 +9,19 @@
 //   Cada ciudad ponía lo suyo: Egina, una tortuga; Atenas, un búho; Metaponto, una espiga. Y las cuentas de deudas son más viejas que las monedas.
 // v.coin (en la capital) = { by, who, of: gold o iron, mark, at, made, law: lo que puso quien gobierna (treasury.js) } · v.coinNo: cuándo lo hablaron y no quisieron
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
+import { hourOf } from '../core/calendar.js?v=860';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
-import { goFront } from '../ai/doorway.js?v=859';
+import { goFront } from '../ai/doorway.js?v=860';
 import { mindOf } from '../ai/mind.js';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { capOf, formOf, freeIn, give, mine } from './economy.js?v=859';
-import { brings, mintShare } from './treasury.js?v=859';
+import { capOf, eased, formOf, freeIn, give, longing, mine } from './economy.js?v=860';
+import { brings, mintShare } from './treasury.js?v=860';
 
 // De qué las hacen: de oro si hay cerca o ya tienen guardado; si no, de hierro (así pagaban en Esparta: en.wikipedia.org/wiki/Obol_(coin)).
 // per: cuántas salen de cada pedazo, lo mismo que vale el metal (market.js). ore: su número en grid.ore. job: la tarea de ir a picarlo.
@@ -28,8 +29,11 @@ export const METAL = { gold: { name: 'oro', per: 6, ore: 3, job: 'MineGold' }, i
 export const metalOf = cap => METAL[cap?.coin?.of ?? 'gold'], kindOf = cap => cap?.coin?.of ?? 'gold';
 const REACH = 45;                                                         // más lejos que esto nadie sale a picar
 export function pickMetal(w, grid, v) {
-  const s = v.storage != null ? w.get(v.storage, 'Inventory') : null, far = { gold: Infinity, iron: Infinity }; if (countOf(s, 'gold') > 1) return 'gold';
-  for (const i of grid?.oreList ?? []) for (const k in METAL) if (grid.ore[i] === METAL[k].ore) far[k] = Math.min(far[k], Math.hypot(i % grid.w - v.center[0], ((i / grid.w) | 0) - v.center[1]));
+  const s = v.storage != null ? w.get(v.storage, 'Inventory') : null, far = { gold: Infinity, iron: Infinity }; if (countOf(s, 'gold') > 1) return 'gold'; if (v.ice) return countOf(s, 'iron') > 3 ? 'iron' : null;   // en el hielo no hay qué picar: solo con metal que hayan traído de otro pueblo
+  for (const k in METAL) {                                                // la veta más cerca a la que se llega caminando: la del otro lado del agua no sirve
+    const L = []; for (const i of grid?.oreList ?? []) if (grid.ore[i] === METAL[k].ore) { const d = Math.hypot(i % grid.w - v.center[0], ((i / grid.w) | 0) - v.center[1]); if (d < REACH) L.push([d, i]); }
+    for (const [d, i] of L.sort((a, b) => a[0] - b[0]).slice(0, 4)) if (findPath(grid, Math.floor(v.center[0]), Math.floor(v.center[1]), i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 9000 })) { far[k] = d; break; }
+  }
   return far.gold < REACH && far.gold < far.iron + 20 ? 'gold' : far.iron < REACH || countOf(s, 'iron') > 3 ? 'iron' : null;
 }
 const MARKS = {
@@ -60,18 +64,26 @@ const shopFor = (w, v) => { const ok = e => e != null && w.has(e, 'Structure') &
   if (v.race) for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'); if ((s.village ?? 0) === (v.id ?? 0) && (s.kind === 'forge' || s.kind === 'shop' || s.of === 'forge') && ok(e)) return e; } return v.storage; };
 const SPARE = { gold: 0, iron: 2 };                                       // del hierro de todos dejan algo para las herramientas
 const freeMetal = (v, store, k) => Math.max(0, freeIn(v, store, k) - SPARE[k]), metalFor = (w, v, e, store, k) => mine(v, e, k) || freeMetal(v, store, k) || (brings(w, v, e, k) != null ? 1 : 0);
-// Las ganas: con oro propio, bastantes; con el del pueblo, el que es de trabajar con las manos. cap: la capital, donde se decidió.
+// Mientras no hay ninguna, todos tienen más ganas de ver la primera. Las ganas: con oro propio, bastantes; con el del pueblo, el que es de trabajar con las manos. cap: la capital, donde se decidió.
 export function mintScore(ctx, e, cap) {
-  const { w, tick, village: v } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'); if (b.job?.type === 'Mint') return 0.62;
+  const { w, tick, village: v } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'); if (b.job?.type === 'Mint') return n.hunger > 0.3 && (n.thirst ?? 1) > 0.3 && n.energy > 0.2 ? longing(w, e, 'Mint', tick, 0.62) : 0.62;
   if (!usesCoins(cap) || formOf(v) !== 'market' || !grown(w, e) || tick < (b.cooldown?.Mint ?? 0) || b.trade || b.envoy || w.has(e, 'Sick') || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.35 || ctx.clock.hour < 7 || ctx.clock.hour > 18.5) return 0;
   const store = v.storage != null ? w.get(v.storage, 'Inventory') : null; const k = kindOf(cap); if (!store || countOf(store, k) < 1 || !metalFor(w, v, e, store, k)) return 0; if (cap.coin.law && v.minter !== e) return 0;
   for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === 'Mint' && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)) return 0;   // hay un solo cuño
-  const m = mindOf(w, e); return (cap.coin.law ? 0.42 : mine(v, e, k) ? 0.4 : 0.26) + 0.12 * m.active + 0.1 * skill(w, e, 'build');
+  const m = mindOf(w, e); return longing(w, e, 'Mint', tick, (cap.coin.law ? 0.42 : mine(v, e, k) ? 0.4 : 0.26) + (cap.coin.made ? 0 : 0.14) + 0.12 * m.active + 0.1 * skill(w, e, 'build'));
 }
 // ¿Falta metal para hacer más? Donde ya hay monedas, el que lo pica se lo queda. people: con unas ocho por persona alcanza.
 export const wantsMetal = (cap, store, k, people = 9) => usesCoins(cap) && kindOf(cap) === k && countOf(store, k) < 3 + SPARE[k] && countOf(store, 'coin') < people * 8;
 
-export const goldFever = (w, e, cap) => { const m = mindOf(w, e), on = w.get(e, 'Brain').job?.type === metalOf(cap).job; return w.get(e, 'Needs').hunger < (on ? 0.35 : 0.5) ? 0 : (on ? 0.12 : 0) + (cap.coin.who === e ? 0.34 : 0.2) + 0.1 * m.curious + 0.08 * m.bold; };
+export function goldFever(w, e, v, cap, tick, people = 9) {
+  const m = mindOf(w, e), N = w.get(e, 'Needs'), J = metalOf(cap).job, on = w.get(e, 'Brain').job?.type === J; if (N.hunger < (on ? 0.35 : 0.5)) return 0;
+  const s = (on ? 0.12 : 0) + (cap.coin.who === e ? 0.34 : 0.2) + (cap.coin.made ? 0 : 0.08) + 0.1 * m.curious + 0.08 * m.bold, store = v.storage != null ? w.get(v.storage, 'Inventory') : null;
+  if (countOf(store, 'coin') >= people * 3 || (N.thirst ?? 1) < 0.35 || N.energy < 0.3 || v.lowFood === 2 || hourOf(tick) < 6.5 || hourOf(tick) > 18.5) return s;   // ya andan bastantes: no hay apuro
+  if (w.get(e, 'Brain').task === 'keeper') return s;                        // tiene una tienda que atender: va si no hay nada mejor que hacer
+  if (!on && hourOf(tick) > 15) return s;                                  // la veta queda lejos: el que sale tarde no llega antes de la noche
+  if (!on) for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === J && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)) return s;   // ya hay uno en eso
+  return longing(w, e, J, tick, s, 1.55) + (on ? 0.3 : 0);                 // ya en camino, no pega la vuelta por cualquier otro trabajo
+}
 
 const walk = (ctx, e, o) => { const path = findPath(ctx.grid, ...tile(at(ctx.w, e)), ...tile(at(ctx.w, o)), { adjacent: true, maxNodes: 8000 }); ctx.w.get(e, 'Mover').path = path ?? []; return !!path; };
 export const COIN_JOBS = {
@@ -94,7 +106,7 @@ export const COIN_JOBS = {
       }
       job.act = 'pat'; if ((job.rest = (job.rest ?? 20) - 1) > 0) return 'RUNNING'; const n = job.done * job.per;
       put(store, 'coin', n); if (job.own) mintShare(w, v, job.src, e, n, job.done, tick); else give(v, e, 'coin', job.done);   // del metal del pueblo, unas pocas son para el que las hizo
-      job.own = job.free = 0; (w.get(e, 'Brain').cooldown ??= {}).Mint = tick + 400;
+      eased(w, e, 'Mint'); job.own = job.free = 0; (w.get(e, 'Brain').cooldown ??= {}).Mint = tick + 400;
       if (cap.coin) { if (!cap.coin.made) (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text: `${nameOf(w, e)} hizo las primeras ${n} monedas de ${METAL[job.k].name}, con la marca de ${cap.coin.mark}`, w: 1 }); cap.coin.made += n; } feel(w, e, 'orgullo', 'hizo monedas nuevas', tick, 400); return 'DONE';
     },
     // Si lo interrumpen, lo que llevaba vuelve al almacén, a nombre de quien era.

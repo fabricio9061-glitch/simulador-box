@@ -19,18 +19,18 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=859';
+import { share as raceShare } from '../ai/own-way.js?v=860';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=859';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=860';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=859';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=859';
-import { shopRows, shopOfOne } from './shops.js?v=859';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=859';
+import { deciders, headIn } from './polity.js?v=860';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=860';
+import { shopRows, shopOfOne } from './shops.js?v=860';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=860';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -55,6 +55,15 @@ export const folkIn = (w, v) => [...w.query('Person', 'Health', 'Home', 'Brain',
 export const eco = (w, e) => ((w.get(e, 'Brain').hum ??= { y: {} }).eco ??= { d: {} });
 export const nudge = (w, e, k, d) => { const D = eco(w, e).d; D[k] = r3(clamp((D[k] ?? 0) + d, -0.6, 0.6)); };
 export const note = (w, e, tick, k, o, what) => { eco(w, e).last = { k, name: o != null ? first(w, o) : '', what, at: tick }; };
+
+// Lo que uno hace para sí (acuñar, abrir su tienda, ir a comprar) no se lo encarga nadie, y el trabajo del pueblo siempre tiene algo más apurado: así no le llegaba nunca el turno (v860).
+// Acá pesa como cualquier trabajo, y el que lo viene dejando para después tiene cada vez más ganas, hasta que un día lo hace. Si pasa un día entero sin querer, se le va de la cabeza.
+// top: hasta dónde llegan esas ganas · wait: cuánto tiene que pasar para que lleguen.
+export function longing(w, e, k, tick, s, top = 1.8, wait = TPD) {
+  if (!(s > 0)) return 0; const M = (eco(w, e).wants ??= {}), q = M[k]; if (!q || tick - q.seen > TPD) { M[k] = { at: tick, seen: tick }; return Math.min(top, s * 1.6 + 0.08); }
+  q.seen = tick; return Math.min(top, s * 1.6 + 0.08 + 0.8 * Math.min(1, (tick - q.at) / wait));
+}
+export const eased = (w, e, k) => { const M = eco(w, e).wants; if (M) delete M[k]; };   // ya lo hizo
 
 // ---- las cuentas ----
 export const acct = (v, e) => ((v.own ??= {})[e] ??= { g: {}, c: 0 });
@@ -188,6 +197,8 @@ export function swap(ctx, e, o) {
   let did = false;
   if (form === 'market') for (const [a, b] of [[e, o], [o, e]]) { const k = goods(v, b).map(q => [worthTo(w, v, a, q, V, L) - worthTo(w, v, b, q, V, L, -1) * 1.1, q]).sort((x, y) => y[0] - x[0])[0]; if (k?.[0] > 0 && buy(w, v, a, b, k[1], 4, V, tick, L)) { did = true; break; } }
   if (!did) { const d = deal(w, v, e, o, V, L); if (d) { close(w, v, e, o, d, tick); did = true; } }
+  // Quería algo del otro, pero lo suyo al otro no le servía: con una venta se arreglaba. Es lo flojo del trueque, y el que lo vive se lo acuerda.
+  if (!did && form === 'barter' && goods(v, o).some(k => worthTo(w, v, e, k, V, L) > worthTo(w, v, o, k, V, L, -1) * 1.3)) nudge(w, e, 'market', 0.004);
   E.dealAt = tick + (did ? 250 : 120); if (!did) return null; O.dealAt = tick + 120; return form === 'market' ? '¿Cuánto pedís?' : '¿Me lo cambiás?';
 }
 // Donde se ayudan: al que tiene poco le da de lo suyo, y al amigo le convida algo que le gusta y no tiene.
@@ -252,6 +263,9 @@ export function ideaOf(w, e, v, L = folkIn(w, v)) {
     market: 0.16 + 0.3 * m.curious + 0.22 * m.active + 0.12 * (1 - m.social) + 0.2 * rich,
     tribute: 0.08 + 0.24 * m.nervous + 0.2 * (1 - m.curious) + (pol === 'crown' || pol === 'force' ? 0.1 : -0.12) + (R === e ? (t === 'tirano' ? 0.4 : t === 'generoso' ? 0.05 : 0.2) : R != null ? 0.2 * opinion(w, e, R) : -0.2),
   };
+  // Entre pocos, cada uno se acuerda de quién dio y quién no. Cuantos más son, menos se conocen, y comprar y vender se hace más práctico: en la vida real pasa lo mismo
+  // (Henrich y otros, 2010, «Markets, religion, community size»: pubmed.ncbi.nlm.nih.gov/20299588).
+  const many = clamp((L.length - 12) / 20, 0, 1); s.market += 0.1 * many; s.gift -= 0.05 * many; s.share -= 0.05 * many;
   for (const k of KS) s[k] += (LEAN[race]?.[k] ?? 0) * raceShare(e) + (hash(e, k.charCodeAt(0) * 5 + k.length, 823) - 0.5) * 0.34 + (D[k] ?? 0) + (k === now ? 0.1 : 0);
   const O = [...KS].sort((a, c) => s[c] - s[a]); return { k: O[0], s, gap: s[O[0]] - s[O[1]] };
 }

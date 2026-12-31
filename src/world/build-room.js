@@ -10,10 +10,14 @@ export const HOUSE_ART = drawnBox({ kind: 'hut' });
 export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut' });
 const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || d.st.kind === 'camp' ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo
 
+// Donde alguien ya está armando su tienda (shops.js): si no, el pueblo elegía ese mismo claro para otra obra y se la cortaba por la mitad.
+const staked = w => { const L = []; for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'OpenShop' && j.ok && j.site && !j.up) L.push(j.site); } return L; };
+
 // Las casillas tomadas. Se guarda mientras no cambie nada: quien busca lugar pregunta por miles de casillas seguidas.
 function taken(grid, w) {
   let sig = (grid.buildVersion ?? 0) * 31 + (grid.tickNow ?? 0), n = 0;
   for (const i of grid.planList) sig = (Math.imul(sig, 33) + i * 32 + grid.plan[i]) | 0;
+  const stakes = staked(w); for (const [x, y] of stakes) sig = (Math.imul(sig, 33) + y * grid.w + x) | 0;
   for (const e of w.query('Structure')) n += e + 1;
   const C = grid.takenAt; if (C && C.w === w && C.sig === sig && C.n === n) return C.set;
   const set = new Set(), add = i => set.add(i);
@@ -22,6 +26,7 @@ function taken(grid, w) {
     const k = grid.plan[i]; if (k === BUILD.DOCK || k === BUILD.ROAD || k === BUILD.BRIDGE) continue;
     if (bigKind(k)) eachTile(grid, { x: i % grid.w, y: (i / grid.w) | 0, box: plannedBox(k) }, add); else set.add(i);
   }
+  for (const [x, y] of stakes) eachTile(grid, { x, y, box: HOUSE_ART }, add);
   grid.takenAt = { w, sig, n, set };
   return set;
 }

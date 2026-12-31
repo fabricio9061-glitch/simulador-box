@@ -44,7 +44,7 @@ function lacks(w, grid, v, T) {
 // En qué anda cada uno. Una persona cae en un solo grupo, el primero que le toca.
 const GROUPS = [['leader', 'crown', 'Quien manda'], ['trader', 'sack', 'De viaje a comerciar'], ['healer', 'leaf', 'Curan a los enfermos'], ['soldier', 'sword', 'Guerreros'],
   ['farmer', 'wheat', 'Granjeros'], ['herder', 'milk', 'Pastores'], ['builder', 'plan', 'Constructores'], ['logger', 'axe', 'Leñadores'], ['miner', 'pick', 'Mineros'], ['fisher', 'fish', 'Pescadores'],
-  ['gatherer', 'berry', 'Recolectores'], ['hunter', 'meat', 'Cazadores'], ['crafter', 'pot', 'Artesanos'], ['none', 'calm', 'Sin tarea por ahora'], ['kid', 'heart', 'Chicos']];
+  ['gatherer', 'berry', 'Recolectores'], ['hunter', 'meat', 'Cazadores'], ['crafter', 'pot', 'Artesanos'], ['keeper', 'chest', 'Tienen tienda'], ['none', 'calm', 'Sin tarea por ahora'], ['kid', 'heart', 'Chicos']];
 export function jobOf(w, e) {
   const b = w.get(e, 'Brain');
   if (lifeStage(w, e) === 'young') return 'kid';
@@ -52,14 +52,14 @@ export function jobOf(w, e) {
 }
 // El oficio de uno, dicho de él o de ella. Quien manda lleva su cargo (rankLabel, en realm.js).
 const ONE = { trader: ['Comerciante', 'Comerciante'], healer: ['Sanador', 'Sanadora'], soldier: ['Guerrero', 'Guerrera'], farmer: ['Granjero', 'Granjera'], herder: ['Pastor', 'Pastora'], builder: ['Constructor', 'Constructora'], logger: ['Leñador', 'Leñadora'], miner: ['Minero', 'Minera'],
-  fisher: ['Pescador', 'Pescadora'], gatherer: ['Recolector', 'Recolectora'], hunter: ['Cazador', 'Cazadora'], crafter: ['Artesano', 'Artesana'], none: ['Sin tarea por ahora', 'Sin tarea por ahora'], kid: ['Chico', 'Chica'], leader: ['Quien manda', 'Quien manda'] };
+  fisher: ['Pescador', 'Pescadora'], gatherer: ['Recolector', 'Recolectora'], hunter: ['Cazador', 'Cazadora'], crafter: ['Artesano', 'Artesana'], keeper: ['Tendero', 'Tendera'], none: ['Sin tarea por ahora', 'Sin tarea por ahora'], kid: ['Chico', 'Chica'], leader: ['Quien manda', 'Quien manda'] };
 export function tradeOf(w, e) { const k = jobOf(w, e), g = GROUPS.find(q => q[0] === k); return { k, icon: g[1], name: w.get(e, 'Brain')?.envoy ? (w.get(e, 'Sex')?.sex === 'F' ? 'Enviada' : 'Enviado') : ONE[k][w.get(e, 'Sex')?.sex === 'F' ? 1 : 0] }; }
 export function jobsOf(w, people) {
   const by = {}; for (const e of people) (by[jobOf(w, e)] ??= []).push(e);
   return GROUPS.filter(([k]) => by[k]).map(([k, icon, name]) => ({ k, icon, name, who: by[k] }));
 }
 // Las tareas que ahora no hace nadie.
-export const idleJobs = jobs => GROUPS.filter(([k]) => TASKS[k] && !jobs.some(j => j.k === k)).map(g => g[2].toLowerCase());
+export const idleJobs = jobs => GROUPS.filter(([k]) => TASKS[k] && k !== 'keeper' && !jobs.some(j => j.k === k)).map(g => g[2].toLowerCase());
 
 export function townLook(w, grid, v, people = folkByTown(w)[id(v)] ?? []) {
   const inv = storeOfTown(w, v), n = people.length, f = factionOf(v), T = { v, id: id(v), name: f.name, color: f.color, people, n, inv, food: inv ? foodIn(inv) : 0, days: daysLeft(inv, n), beds: 0, homeless: 0, hungry: 0, sick: 0, kids: 0, who: { homeless: [], hungry: [], sick: [] } };

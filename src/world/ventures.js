@@ -10,9 +10,10 @@ import { mindOf } from '../ai/mind.js';
 import { bundle, VALUE } from './market.js';
 import { nameOf } from './family.js';
 import { bond, opinion } from './social.js';
-import { stockOf } from './stall.js?v=859';
-import { extras } from './shops.js?v=859';
-import { count, folkIn, formOf, give, live, log, mine, note, nudge, owned } from './economy.js?v=859';
+import { stockOf } from './stall.js?v=860';
+import { extras } from './shops.js?v=860';
+import { kindOf, usesCoins, wantsMetal } from './coinage.js?v=860';
+import { capOf, count, folkIn, formOf, give, live, log, mine, note, nudge, owned } from './economy.js?v=860';
 
 export const FEE = 0.25;                                                   // lo que se queda el que viaja, de lo ajeno
 const ALL = 0;
@@ -25,6 +26,7 @@ export function lots(w, v, e = null, gift = false) {
   const L = folkIn(w, v), P = L.filter(o => o === e || (!gift && lifeStage(w, o) !== 'young' && (e == null || trusts(w, o, e)))).sort((a, b) => (b === e) - (a === e) || (e == null ? 0 : opinion(w, b, e) - opinion(w, a, e)));
   for (const o of P) { const X = extras(w, v, o, L); for (const k in X) add(k, o, X[k]); }
   for (const k in stock) if (VALUE[k] != null) add(k, ALL, stock[k] - (held[k] ?? 0));
+  const cap = capOf(v), m = kindOf(cap); if (usesCoins(cap) && wantsMetal(cap, { items: stock }, m, L.length)) delete out[m];   // el metal que les falta para las monedas no se va a otro pueblo
   return out;
 }
 export const sums = A => (A ? Object.fromEntries(Object.entries(A).map(([k, L]) => [k, L.reduce((n, [, q]) => n + q, 0)])) : null);

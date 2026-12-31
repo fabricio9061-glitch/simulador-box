@@ -3,7 +3,7 @@
 //   load: arma el fardo en su almacén · dock: va al barco · sail: navega · visit: camina al almacén del otro pueblo · deal: habla con alguien de allá y
 //   cambian · return: vuelve al barco · sailback · back: camina a su almacén y guarda lo que trajo
 // A pie no hay dock, sail, return ni sailback. A bordo lleva Brain.canoe (el barco), igual que el del bote de cuero.
-import { believes, learnThere } from '../../world/tidings.js?v=859';
+import { believes, learnThere } from '../../world/tidings.js?v=860';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -13,24 +13,24 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=859';
+import { temperOf } from '../../world/society.js?v=860';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=859';
-import { mendLater } from '../../world/envoy-boat.js?v=859';
-import { riding, fallIn } from '../../world/shark-boat.js?v=859';
+import { settle } from '../../world/umiak.js?v=860';
+import { mendLater } from '../../world/envoy-boat.js?v=860';
+import { riding, fallIn } from '../../world/shark-boat.js?v=860';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=859';
-import { consign, homecoming, lots, sums } from '../../world/ventures.js?v=859';
-import { keepsOwn } from '../../world/economy.js?v=859';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=859';
-import { arrive } from '../../world/refuge.js?v=859';
-import { asks } from '../../world/alone.js?v=859';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=860';
+import { consign, homecoming, lots, sums } from '../../world/ventures.js?v=860';
+import { keepsOwn } from '../../world/economy.js?v=860';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=860';
+import { arrive } from '../../world/refuge.js?v=860';
+import { asks } from '../../world/alone.js?v=860';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -54,6 +54,8 @@ export function tradeScores(ctx, e, S) {
   for (const k in S) if (!ROAD.has(k) && !(HUNGRY.has(k) && !eats && !overseas)) S[k] = 0;   // lo suyo quedó lejos: mientras viaja, no se pone a otra cosa
   if (S.SickBed > S.Caravan && !T.sea && (T.phase === 'visit' || T.phase === 'deal')) T.phase = 'back';   // se enfermó: a casa, y otra vez será
   if (overseas) { if (S.WarmUp) S.WarmUp = 0; if (n.sleep > 0.12 && S.Rest) S.Rest = 0; if (!eats && n.hunger < 0.35) S.Forage = 1; }
+  // Ya llegó: de noche duerme al lado de sus cosas, y si viene molido del viaje descansa de verdad. Antes se dormía y se despertaba a cada rato, y espantaba al que venía a atenderlo (v849).
+  if (T.phase === 'deal' && !aboard(w, e) && !T.pact && b.job?.talk == null) { const night = ctx.clock.isNight; if (n.sleep < (cur === 'Rest' ? (night ? 0.9 : 0.45) : night ? 0.6 : 0.12)) S.Rest = 1.4; }
 }
 const hostGood = (ctx, H) => { const T = ctx.w.get(H.e, 'Brain')?.trade; return !!T && T.phase === 'deal' && ctx.tick < H.until && !ctx.w.has(H.e, 'Carcass'); };
 
@@ -172,7 +174,7 @@ export const TRADE_JOBS = {
       if (n.hunger < 0.5 && tick % 20 === 0) { const k = Object.keys(T.food).find(k => T.food[k] > 0); if (k) { T.food[k]--; ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); } }   // come de lo que llevó
       const v = townOf(ctx, T.from), u = townOf(ctx, T.to), bt = T.sea ? w.get(T.sea.ship, 'Boat') : null, q = T.sea ? w.get(T.sea.ship, 'Position') : null, skin = bt?.kind === 'umiak';
       if (!v || (T.sea && !bt)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }
-      if (!T.sea && (T.phase === 'visit' || T.phase === 'deal') && u && tick - T.left > 2.5 * TPD) {   // entre sustos y desvíos se le fue el tiempo
+      if (!T.sea && (T.phase === 'visit' || T.phase === 'deal') && u && tick - T.left > (T.phase === 'deal' || gap(p, w.get(u.storage, 'Position') ?? p) < gap(p, w.get(v.storage, 'Position') ?? p) ? 4 : 2.5) * TPD) {   // entre sustos y desvíos se le fue el tiempo. Si ya está más cerca de allá que de su casa, sigue un poco más
         log(v, tick, T.move ? `${nameOf(w, e)} pegó la vuelta: no pudo llegar a ${factionOf(u).name}` : `${nameOf(w, e)} pegó la vuelta sin comerciar con ${factionOf(u).name}: el viaje se hizo muy largo`); return this.next(ctx, e, job, 'back');
       }
       // El bote de cuero se empuja hasta el agua, y al llegar se lo sube a la orilla.
@@ -246,7 +248,7 @@ export const TRADE_JOBS = {
       if (T.phase === 'deal') {
         if (!arrived(ctx, e)) return 'RUNNING';
         const away = () => { job.host = null; return this.next(ctx, e, job, T.sea ? 'return' : 'back'); }, alone = !T.pact && job.talk == null;   // la espera corre solo mientras nadie lo atiende: ir y venir del almacén lleva su rato
-        if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + (alone ? 1 : 0)) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
+        if (!u || atWarWith(root, v, u) || (T.wait = (T.wait ?? 0) + (alone && !ctx.clock.isNight ? 1 : 0)) > 2600) { if (u) log(v, tick, `${nameOf(w, e)} volvió de ${factionOf(u).name} con lo que había llevado: nadie salió a comerciar`); return away(); }
         if (alone && !ctx.clock.isNight && (T.idle = (T.idle ?? 0) + 1) > 700) T.direct = true;   // de día y nadie se acerca al puesto. De noche duermen: espera a que abran
         if (job.stall !== boothFor(w, u, T)) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // lo levantaron o se vino abajo mientras esperaba
         const S = job.stall; job.spread = true; if (S != null) p.dir = 'up';   // tiende la manta con lo que trajo (render/yard.js), o lo apoya en el mostrador

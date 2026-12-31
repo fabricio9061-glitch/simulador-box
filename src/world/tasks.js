@@ -13,12 +13,12 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=859';
-import { dutyOf } from './discipline.js?v=859';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=859';
-import { clutterIn } from './clearing.js?v=859';
-import { bothersIn } from './in-the-way.js?v=859';
-import { pensOf } from './ranch.js?v=859';
+import { vowOf } from './together.js?v=860';
+import { dutyOf } from './discipline.js?v=860';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=860';
+import { clutterIn } from './clearing.js?v=860';
+import { bothersIn } from './in-the-way.js?v=860';
+import { pensOf } from './ranch.js?v=860';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -30,6 +30,7 @@ export const TASKS = {
   gatherer: { name: 'Recolector', nameF: 'Recolectora', jobs: ['Forage', 'PickFruit', 'PlantOrchard', 'Honey'] },
   hunter: { name: 'Cazador', nameF: 'Cazadora', jobs: ['HuntGame', 'Craft'] },   // el cazador talla sus lanzas
   crafter: { name: 'Artesano', nameF: 'Artesana', jobs: ['Craft', 'DigClay'] },
+  keeper: { name: 'Tendero', nameF: 'Tendera', jobs: ['ShopKeep'] },   // nadie se lo encarga: es el que abrió su tienda (shops.js)
 };
 export const taskName = (w, e) => { const t = TASKS[w.get(e, 'Brain')?.task]; return t ? (w.get(e, 'Sex').sex === 'F' ? t.nameF : t.name) : null; };
 
@@ -73,6 +74,7 @@ function needs(w, grid, v, tick) {
   };
 }
 
+const hasShop = (w, v, e) => (v.shops ?? []).some(t => { const s = w.get(t, 'Structure'); return s?.shop && s.owner === e && !s.loose; });
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
   v.coreR = coreRadius(w, v); [v.stumps, v.clutterBlock, v.clutterWorks] = clutterIn(w, grid, v);   // lo que hay que despejar (árboles, tocones, arbustos)
@@ -82,6 +84,7 @@ export function tasksSystem(w, grid, v, tick) {
   for (const e of w.query('Person', 'Brain')) {
     const b = w.get(e, 'Brain');
     if (lifeStage(w, e) === 'young' || w.has(e, 'Soldier') || w.has(e, 'Healer') || v.caravan?.trader === e) { b.task = w.has(e, 'Soldier') ? dutyOf(b, tick) : null; continue; }   // (al soldado castigado le tocan tareas: discipline.js)
+    if (v.lowFood !== 2 && hasShop(w, v, e)) { b.task = 'keeper'; continue; }   // vive de su tienda. Si en el pueblo hay hambre, da una mano como todos
     adults.push(e);
   }
   const people = [...w.query('Person')].length;

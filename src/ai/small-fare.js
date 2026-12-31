@@ -12,7 +12,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { bugToPeck, antEaten } from '../world/insects.js';
 import { isTermite } from '../world/savanna.js';
 import { frostTile } from '../world/frost.js';
-import { shores, wetAt } from '../world/otter-swim.js?v=859';
+import { shores, wetAt } from '../world/otter-swim.js?v=860';
 import { pounceOn } from '../world/bite.js';
 import { catchLizard } from '../world/lizards.js';
 import { die } from '../world/critter-mind.js';
