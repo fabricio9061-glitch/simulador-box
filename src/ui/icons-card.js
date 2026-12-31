@@ -1,8 +1,8 @@
 // Los íconos de adentro de la ficha: secciones, renglones, recuerdos y cosas guardadas. 16x16 puntos (v744), la misma familia que las marcas
 // del mapa (render/mind-icons.js) y los estados (render/status-icons.js); los colores y las formas que se repiten, en render/icon-kit.js.
 // Uno nuevo: su función en ART. Si acá no está, se busca entre los de las marcas. En DYE, qué escala se cambia al teñirlo.
-import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=761';
-import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=761';
+import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=762';
+import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=762';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const CLAY = ramp('#b86848'), BREW = ramp('#f4f2ea'), FLUFF = ramp('#dfe3e6'), SACK = ramp('#b98c58'), ORE = ramp('#8d99a8'), CRUST = ramp('#d0904a');

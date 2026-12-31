@@ -16,17 +16,17 @@
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
 import { hooks } from './mad.js';
-import { bornWith, brave, ofMi } from './mettle.js?v=761';
+import { bornWith, brave, ofMi } from './mettle.js?v=762';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=761';
+import { YEAR } from '../core/calendar.js?v=762';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=761';
+import { radBorn } from './mutants.js?v=762';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -151,6 +151,7 @@ function lifeOf(w, c, tick, ps) {
     : [ps?.[0]?.e ?? -1, ps?.[1] && ps[1] !== ps[0] ? ps[1].e ?? -1 : -1, ps ? (ps[0].gen ?? 0) + 1 : 0, 0];
   c.vh ??= 1; c.vf ??= 0.65 + ((c.ph ?? 0.5) % 1) * 0.3; c.ve ??= 0.8; c.vs ??= 0.85 + (c.e * 0.6180339 % 1) * 0.15; c.vw ??= 1;
   c.age ??= c.born != null ? Math.max(0, tick - c.born) : Math.round(hash(c.e, 4, 77) * max * (c.young ? 0.05 : 0.5));   // las del principio, de edades distintas
+  if (!fam && !ps && !c.young && !c.mom && !c.egg && !c.nb && c.dies == null && !(c.sz < 0.9) && base >= 2 && LIFE[c.k] && c.age < 0.8 * YEAR) c.age = Math.round((0.8 + hash(c.e, 4, 77) * 0.7) * YEAR);   // el que ya era grande al empezar, llegar o salir del menú: no puede tener 0 días
   c.agemax ??= c.dies != null && c.born != null ? Math.max(1, c.dies - c.born) + (c.k === 'caterpillar' ? TICKS_PER_DAY : 30) : max;   // la mariposa, el saltamontes: lo que vive su especie (la oruga no muere: se hace mariposa)
   const H = new HealthOf(c);
   w.add(c.e, 'Health', H); w.add(c.e, 'Needs', new NeedsOf(c)); w.add(c.e, 'Age', new AgeOf(c)); w.add(c.e, 'Family', new FamilyOf(c));
