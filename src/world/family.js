@@ -2,9 +2,10 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { picky, seeks } from './aims.js?v=811';
-import { share } from '../ai/own-way.js?v=811';
-import { RACES, raceName } from '../data/races.js?v=811';
+import { picky, seeks } from './aims.js?v=812';
+import { fancies } from './own-call.js?v=812';
+import { share } from '../ai/own-way.js?v=812';
+import { RACES, raceName } from '../data/races.js?v=812';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
@@ -75,7 +76,7 @@ export function familySystem(w, tick) {
     for (const f of women) {
       if (w.get(f, 'Family').partner != null || related(w, m, f)) continue;
       const like = opinion(w, m, f) + opinion(w, f, m);
-      if (like < -0.2 || picky(w, m, like, tick) || picky(w, f, like, tick)) continue;   // con quien se lleva mal, no; y el que tiene la cabeza en otra cosa espera a alguien que le guste (aims.js)
+      if (like < -0.2 || picky(w, m, like, tick) || picky(w, f, like, tick) || !fancies(w, m, f) || !fancies(w, f, m)) continue;   // con quien se lleva mal, no; y el que tiene la cabeza en otra cosa espera a alguien que le guste (aims.js)
       const q = w.get(f, 'Position'), d = Math.hypot(q.x - mp.x, q.y - mp.y) - like * 25 - 10 * (seeks(w, m) + seeks(w, f));   // se elige a quien más quiere
       if (d < bd) { bd = d; best = f; }
     }

@@ -4,11 +4,11 @@
 // Como en el Bosque Rojo de Chernóbil: los pinos se secan de pie y quedan color óxido, casi no crece pasto y no se puede sembrar. Los
 // seres juntan dosis mientras están ahí; con bastante se enferman (tos no: vómitos, debilidad), no crían, y el que se enfermó se
 // acuerda del lugar y no vuelve. Afuera la dosis baja sola. Un pueblo que quedó adentro se muda a tierra sana (exodus).
-import { leaveRuin } from './ruins.js?v=811';
+import { leaveRuin } from './ruins.js?v=812';
 import { factionOf } from './kingdoms.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { RAD_PAINTED } from './terrain.js';
-import { tough } from './mutants.js?v=811';
+import { tough } from './mutants.js?v=812';
 import { valueNoise } from './noise.js';
 import { demolish } from './build.js';
 import { fieldOwner } from './farm.js';
@@ -16,7 +16,8 @@ import { tileAt } from './anywhere.js';
 import { infect } from '../ai/vitality.js';
 import { remember } from '../ai/mind.js';
 import { scared } from './critter-mind.js';
-import { chooseSite } from './settlers.js?v=811';
+import { chooseSite } from './settlers.js?v=812';
+import { goers } from './own-call.js?v=812';
 
 export const RAD_DAYS = 48;
 const STEP = 20, HEAL = 2, ILL_AT = 0.45;                                 // HEAL: cada cuántos días se achica
@@ -100,7 +101,7 @@ export function exodus(w, all, grid, root, v, rng, tick) {
   const ev = v.evac;
   if (!ev.rad) return null;
   const there = folk.filter(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - ev.to[0], p.y - ev.to[1]) < 7; }).length;
-  if (folk.length && there < folk.length * 0.6 && tick - ev.since < TICKS_PER_DAY * 1.5) return null;
+  if (folk.length && there < goers(w, folk, ev).length * 0.6 && tick - ev.since < TICKS_PER_DAY * 1.5) return null;
   v.evac = null;
   if (!there) return null;                                                // no llegó nadie: siguen como puedan
   settleAt(w, grid, v, ev.to, tick);

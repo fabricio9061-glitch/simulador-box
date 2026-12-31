@@ -7,6 +7,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { assignHome } from './village.js';
 import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
+import { mindOf } from '../ai/mind.js';
+import { wantsRule } from './own-call.js?v=812';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);
@@ -120,19 +122,19 @@ const byAge = w => (a, b) => w.get(b, 'Age').ticks - w.get(a, 'Age').ticks;
 export function heirOf(w, root, v, dead) {
   const mine = new Set(townsOf(root, realmId(v)).map(t => t.id ?? 0)), ok = e => grown(w, e) && mine.has(w.get(e, 'Home').village ?? 0);
   const kids = childrenOf(w, dead).filter(ok).sort(byAge(w));
-  if (kids.length) return kids[0];
+  const first = kids.find(e => wantsRule(w, e)); if (first != null) return first;                       // el que no quiere mandar deja pasar al que sigue (own-call.js)
   const f = w.get(dead, 'Family') ?? v.leaderFamily;
-  return f?.mother == null ? null : childrenOf(w, f.mother).filter(e => e !== dead && ok(e)).sort(byAge(w))[0] ?? null;
+  return f?.mother == null ? null : childrenOf(w, f.mother).filter(e => e !== dead && ok(e) && wantsRule(w, e)).sort(byAge(w))[0] ?? null;
 }
 
 // El rey nombra a quien gobierna un pueblo: primero alguien de su familia que viva ahí; si no, un hijo soltero que se anime a mudarse
 // (y pueda llegar caminando); si no, la persona más respetada del pueblo.
 export function appoint(w, grid, root, v, king, best, exclude = null) {
   const here = e => (w.get(e, 'Home')?.village ?? 0) === (v.id ?? 0), f = w.get(king, 'Family') ?? {};
-  const family = [...childrenOf(w, king), ...(f.mother != null ? childrenOf(w, f.mother) : [])].filter(e => e !== king && e !== exclude && grown(w, e));
+  const family = [...childrenOf(w, king), ...(f.mother != null ? childrenOf(w, f.mother) : [])].filter(e => e !== king && e !== exclude && grown(w, e) && wantsRule(w, e));
   const local = family.filter(here).sort(byAge(w))[0];
   if (local != null) return local;
-  const single = family.filter(e => w.get(e, 'Family').partner == null && !w.has(e, 'Leader') && !w.has(e, 'Soldier') && !w.has(e, 'Sick') && !childrenOf(w, e).length && (w.get(e, 'Home').village ?? 0) === realmId(v)).sort(byAge(w))[0];
+  const single = family.filter(e => w.get(e, 'Family').partner == null && !w.has(e, 'Leader') && !w.has(e, 'Soldier') && !w.has(e, 'Sick') && !childrenOf(w, e).length && (w.get(e, 'Home').village ?? 0) === realmId(v) && mindOf(w, e).curious + mindOf(w, e).bold > 0.9).sort(byAge(w))[0];
   if (single != null && v.center) {
     const p = w.get(single, 'Position');
     if (findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { maxNodes: 12000, adjacent: true })) { moveTo(w, v, single); return single; }

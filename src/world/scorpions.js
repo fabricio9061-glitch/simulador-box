@@ -13,12 +13,13 @@ import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
-import { YEAR } from '../core/calendar.js?v=811';
+import { YEAR } from '../core/calendar.js?v=812';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
+import { accepts, farFor, ownHours } from '../ai/own-hours.js?v=812';
 import { hunterName } from './critters.js';
 import { buriedBeetle } from './beetles.js';
 import { pounceOn } from './bite.js';
@@ -37,7 +38,7 @@ const NAME = { cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una
 
 export const newScorpion = (sex, x, y, rng, extra = {}) => (being({ k: 'scorpion', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, site: null, tx: x, ty: y, ...extra }));
 export const tucked = c => c.s === 'hole' || c.s === 'ride';             // adentro de la cueva, o en el lomo de la madre: no se lo ve suelto
-const upAndAbout = env => (env.hour >= 18.3 || env.hour < 6.2) && !env.wet;
+const upAndAbout = (o, env) => ownHours(o, env, 18.3, 6.2) && !env.wet;
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const doorOf = (grid, i) => [i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6];
 const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, false) && !grid.built[i] && !grid.tree[i] && !grid.blocked?.[i] && !grid.farm?.[i] && !grid.road?.[i] && !grid.lakeWet?.[i] && !grid.brook?.[i];
@@ -126,11 +127,12 @@ const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf
 const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && !f.mate2 && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
   let best = null, bd = 26;                                              // la encuentra por el olor
-  for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'dig' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
+  for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'dig' && o.no !== f.e) { const d = farFor(o, f, Math.hypot(f.x - o.x, f.y - o.y)); if (d < bd) { bd = d; best = f; } }
+  if (!best) o.no = null;                                                  // no hay otra: más adelante le insiste a la que no quiso
   return best;
 }
 function meet(grid, rng, o, f, env, tick) {
-  if (!willing(f, env, tick) || rng() > 0.45 + 0.5 * (o.vf ?? 0.5) * (o.vh ?? 1)) { o.no = f.e; f.noT = tick + 300; lie(o, 100); return; }   // no quiso
+  if (!willing(f, env, tick) || !accepts(f, o, tick, f.born)) { o.no = f.e; f.noT = tick + 300; lie(o, 100); return; }   // no quiso
   const side = [1, -1].find(k => grid.passable(Math.floor(o.x + k * 0.5), Math.floor(o.y), false)); if (!side) { lie(o, 60); return; }
   f.x = clamp(f.x, o.x - 0.6, o.x + 0.6); f.y = o.y;
   for (const [a, b] of [[o, f], [f, o]]) { a.s = 'dance'; a.t = 420; a.mate2 = b; a.via = null; a.next = null; a.prey = null; a.dir = side; }
@@ -161,7 +163,7 @@ onBirth('scorpion', (grid, rng, f, tick, k, n) => {
 export function scorpionStep(w, grid, rng, o, tick, env) {
   if (o.mom) {                                                           // en el lomo de la madre: vive de la yema que trae
     const m = o.mom;
-    if (m.gone || tick - (o.born ?? tick) > RIDE + (o.ph % 1) * DAY * 0.5 && upAndAbout(env)) {
+    if (m.gone || tick - (o.born ?? tick) > RIDE + (o.ph % 1) * DAY * 0.5 && upAndAbout(o, env)) {
       o.mom = null; if (!m.gone) m.kids = Math.max(0, (m.kids ?? 1) - 1);
       const p = spot(grid, rng, o, o.x, o.y, 4); if (!p || !goTo(grid, o, p[0], p[1], 'settle')) lie(o, 40);
       return;
@@ -175,7 +177,7 @@ export function scorpionStep(w, grid, rng, o, tick, env) {
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
     else if (!o.kids && restless(o, 100)) { setOff(o, tick, rng); o.home = o.site = null; if (o.s === 'hole') lie(o, 1); tallyMove(grid, 'escorpionSeVa'); }
   }
-  const up = upAndAbout(env);
+  const up = upAndAbout(o, env);
   switch (o.s) {
     case 'hole': {
       if (!up || --o.t > 0) return;

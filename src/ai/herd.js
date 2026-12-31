@@ -14,7 +14,7 @@
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
 import { friends, kithText } from './kith.js';
-import { forceOf } from '../world/mettle.js?v=811';
+import { forceOf } from '../world/mettle.js?v=812';
 import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
@@ -25,22 +25,23 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, strength } from './mind.js';
+import { opinion } from '../world/social.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=811';
-import { gorillaText } from './gorillas.js?v=811';
-import { colosoText } from './coloso.js?v=811';
-import { atomoText } from './atomo.js?v=811';
-import { sobekText } from './sobek.js?v=811';
-import { lobizonText } from './lobizon.js?v=811';
-import { socavonText } from './socavon.js?v=811';
-import { enconoText } from './encono.js?v=811';
-import { raigonText } from './raigon.js?v=811';
-import { amasijoText } from './amasijo.js?v=811';
-import { engendroText } from './engendro.js?v=811';
-import { aracneText } from './aracne.js?v=811';
-import { bigfootText } from './bigfoot.js?v=811';
+import { lionText } from './lions.js?v=812';
+import { gorillaText } from './gorillas.js?v=812';
+import { colosoText } from './coloso.js?v=812';
+import { atomoText } from './atomo.js?v=812';
+import { sobekText } from './sobek.js?v=812';
+import { lobizonText } from './lobizon.js?v=812';
+import { socavonText } from './socavon.js?v=812';
+import { enconoText } from './encono.js?v=812';
+import { raigonText } from './raigon.js?v=812';
+import { amasijoText } from './amasijo.js?v=812';
+import { engendroText } from './engendro.js?v=812';
+import { aracneText } from './aracne.js?v=812';
+import { bigfootText } from './bigfoot.js?v=812';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -201,14 +202,14 @@ export function yieldAt(list, tx, ty) {
 export function disperseSpot(ctx, e, x, y) {
   const { w, tick, grid, rng } = ctx, b = w.get(e, 'Brain'), id = w.get(e, 'Species').id, sp = SPECIES[id], a = w.get(e, 'Age');
   if (b.left || w.has(e, 'Livestock') || lifeStage(w, e) !== 'adult' || a.ticks > sp.adultDays * TICKS_PER_DAY * 2.5) return null;
-  leaderOf(w, e, tick);
+  leaderOf(w, e, tick); const mi = mindOf(w, e), itch = 0.4 + 0.8 * mi.curious + 0.6 * mi.bold - 0.6 * mi.social + 0.3 * mi.active;   // al curioso y valiente le tira irse; al apegado, quedarse
   const L = b.lead;
   if (id === 'lion' || id === 'gorilla') return null;                                         // el león se va de otra manera, con sus hermanos (ai/lions.js), y el gorila también (ai/gorillas.js)
-  if (id === 'meerkat') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.04) return null; b.warren = null; }   // el macho grande se va a buscar otro grupo, donde no sean todos sus parientes
-  else if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
-  else if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04) return null; }
+  if (id === 'meerkat') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.04 * itch) return null; b.warren = null; }   // el macho grande se va a buscar otro grupo, donde no sean todos sus parientes
+  else if (id === 'elephant') { if (w.get(e, 'Sex')?.sex !== 'M' || rng() > 0.08 * itch) return null; }   // el macho siempre se va al hacerse grande; las hembras se quedan con la madre toda la vida
+  else if (sp.pack) { if (!L || L.e == null || !isParent(w, e, L.e) || rng() > 0.04 * itch) return null; }
   else {
-    if (!sp.herd || w.get(e, 'Sex')?.sex !== 'M' || !L?.s || L.s.above < 2 || L.s.below > 0 || rng() > 0.15) return null;   // pierde con todos y no le gana a nadie
+    if (!sp.herd || w.get(e, 'Sex')?.sex !== 'M' || !L?.s || L.s.above < 2 || L.s.below > 0 || rng() > 0.15 * itch) return null;   // pierde con todos y no le gana a nadie
   }
   b.left = tick;
   for (let k = 0; k < 8; k++) {
@@ -261,7 +262,9 @@ export function recruit(ctx, e, t) {
   for (const o of groupOf(w, e, lion ? 15 : 10)) {
     const b = w.get(o, 'Brain'), nd = w.get(o, 'Needs');
     if (b.asleep || lifeStage(w, o) === 'young' || b.job?.type === 'Hunt' || (nd?.hunger ?? 0) > 0.92 || (vitalOf(w, o)?.injury?.sev ?? 0) > 0.4) continue;
-    b.packHunt = { t, by: e, until: tick + 500 };
+    const m = mindOf(w, o), want = (1 - (nd?.hunger ?? 0.5)) * 0.7 + m.bold * 0.25 + m.social * 0.25 - m.nervous * 0.15 + (isParent(w, o, e) || isParent(w, e, o) ? 0.15 : 0) + 0.2 * opinion(w, o, e) - (1 - (nd?.sleep ?? 1)) * 0.25;
+    if (want < 0.3) continue;                                            // no va: está lleno, cansado o no le interesa. Los lobos de verdad también se guardan (doi.org/10.1093/beheco/arr159)
+    b.packHunt = { t, by: e, until: tick + 500, want: Math.min(1, want) };
     n++;
   }
   return n;

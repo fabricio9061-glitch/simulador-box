@@ -1,5 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
+import { HEALS, healWill } from './own-call.js?v=812';
 import { bad, luckOf, noCure, times } from './luck.js';
 
 // Enfermedades: la gripe se contagia entre vecinos y casi siempre se cura sola si el enfermo descansa y come;
@@ -58,7 +59,7 @@ export function diseaseSystem(w, village, rng, tick) {
   }
 }
 
-// Sanadores: uno por casa de sanación (dos si la aldea pasa de 12 personas), elegidos entre los adultos sin otro cargo.
+// Sanadores: uno por casa de sanación (dos si la aldea pasa de 12 personas), y es quien tiene ganas de cuidar a los demás (own-call.js). Si nadie quiere, por ahora no hay.
 export function healerSystem(w, village, tick) {
   if (!village || tick % 300) return;
   const houses = (village.healers ?? []).filter(h => w.has(h, 'Structure'));
@@ -67,10 +68,10 @@ export function healerSystem(w, village, tick) {
   const now = [...w.query('Healer')];
   for (const e of now.slice(want)) w.remove(e, 'Healer');
   for (let k = now.length; k < want; k++) {
-    const pick = [...w.query('Person', 'Health')].find(e => lifeStage(w, e) === 'adult' && !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Healer') && !w.has(e, 'Sick'));
+    let pick = null, best = HEALS; for (const e of w.query('Person', 'Health')) if (lifeStage(w, e) === 'adult' && !w.has(e, 'Soldier') && !w.has(e, 'Leader') && !w.has(e, 'Healer') && !w.has(e, 'Sick')) { const k = healWill(w, e); if (k > best) { best = k; pick = e; } }
     if (pick == null) break;
     w.add(pick, 'Healer', { since: tick });
-    (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${w.get(pick, 'Person').name} es ahora sanador${w.get(pick, 'Sex').sex === 'F' ? 'a' : ''}` });
+    (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${w.get(pick, 'Person').name} quiere cuidar a los enfermos: es ${w.get(pick, 'Sex').sex === 'F' ? 'la sanadora' : 'el sanador'}` });
   }
 }
 // Paciente más urgente sin tratar que no esté atendiendo otro sanador.

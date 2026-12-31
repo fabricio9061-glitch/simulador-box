@@ -19,13 +19,14 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=811';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=812';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=811';
+import { YEAR } from '../core/calendar.js?v=812';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=812';
 import { hunterName } from './critters.js';
 import { trunkAt } from './monkeys.js';
 import { branchy, reachOf } from './boughs.js';
@@ -48,7 +49,7 @@ const NAME = { mosquito: 'un mosquito', fly: 'una mosca', cricket: 'un grillo', 
 export const newChameleon = (sex, x, y, rng, extra = {}) => (being({ k: 'chameleon', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, at: -1, tone: 'calm', tx: x, ty: y, ...extra }));
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const others = (grid, o) => onesOf(grid, 'chameleon').filter(c => c !== o && c.k === 'chameleon' && !c.gone);
-const sunny = env => env.hour >= 6.6 && env.hour < 19;
+const sunny = (o, env) => ownHours(o, env, 6.6, 19);                       // cada uno a su hora (ai/own-hours.js)
 const free = (grid, x, y) => grid.passable(Math.floor(x), Math.floor(y), false);
 
 // ---- dónde se trepa ----
@@ -126,7 +127,7 @@ export function toneFor(o, env, tick) {
   if (o.fearAt != null && tick - o.fearAt < 220) return 'afraid';
   if (o.preg != null) return 'gravid';
   if (o.s === 'sleep') return 'pale';
-  if (o.s === 'bask' || (warmOf(o) < COLD && sunny(env))) return 'dusky';
+  if (o.s === 'bask' || (warmOf(o) < COLD && sunny(o, env))) return 'dusky';
   if (o.s === 'aim' || o.s === 'tongue') return 'keen';
   if (o.young) return 'kid';
   return 'calm';
@@ -168,13 +169,14 @@ function shoot(grid, rng, o, tick) {
 }
 
 // ---- los otros ----
-const season = tick => phaseOf(tick) <= 2, AGAIN = 2.5 * DAY, KEEP = 0.6 * YEAR, FAR = 1.5 * DAY;                 // las de verdad ponen varias veces por año; entre puesta y puesta, se reponen
+const season = (o, tick) => inMood(o, tick, 0.75), AGAIN = 2.5 * DAY, KEEP = 0.6 * YEAR, FAR = 1.5 * DAY;                 // las de verdad ponen varias veces por año; entre puesta y puesta, se reponen
 const ready = (o, env) => !o.young && env.tick > (o.againAt ?? 0) && (o.vf ?? 0) > 0.45 && !breedBlockC(o);
-const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && tick > (f.noT ?? 0);
+const willing = (f, env, tick) => f.sex === 'F' && season(f, tick) && ready(f, env) && f.preg == null && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!season(tick)) return null; let best = null, bd = 60; if (o.cant && tick > o.cant[1]) o.cant = null;
+  if (!season(o, tick)) return null; let best = null, bd = 1e9; if (o.cant && tick > o.cant[1]) o.cant = null;
                  // en celo camina lejos: baja al suelo y cruza el campo hasta dar con una hembra
-  for (const f of others(grid, o)) if (willing(f, env, tick) && o.no !== f.e && o.cant?.[0] !== f.e && f.s !== 'court') { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
+  for (const f of others(grid, o)) if (willing(f, env, tick) && o.no !== f.e && o.cant?.[0] !== f.e && f.s !== 'court') { const r = Math.hypot(f.x - o.x, f.y - o.y), d = farFor(o, f, r); if (r < 60 && d < bd) { bd = d; best = f; } }
+  if (!best) o.no = null;                                                  // no hay otra: más adelante le insiste a la que no quiso
   return best;
 }
 // Va hasta la mata de ella: baja y busca el camino entero por tierra. Lo que no alcanza a andar en el día lo sigue al siguiente.
@@ -194,7 +196,7 @@ function finish(grid, rng, o, env, tick) {                                // ter
     const dx = lose.x - win.x || 1, dy = lose.y - win.y, d = Math.hypot(dx, dy) || 1; leave(grid, lose, pick(grid, rng, lose, lose.x + dx / d * 5, lose.y + dy / d * 5, 5, tick)); return;
   }
   const m = o.sex === 'M' ? o : f, h = m === o ? f : o;
-  if (rng() < 0.4 + 0.5 * (m.vf ?? 0.5)) { m.againAt = tick + 0.6 * DAY; h.againAt = tick + CARRY + AGAIN; h.preg = tick; h.mate = m; h.seed = tick + KEEP; tallyMove(grid, 'camaleonPareja'); } else { m.no = h.e; h.noT = tick + 600; }
+  if (accepts(h, m, tick)) { m.againAt = tick + 0.6 * DAY; h.againAt = tick + CARRY + AGAIN; h.preg = tick; h.mate = m; h.seed = tick + KEEP; tallyMove(grid, 'camaleonPareja'); } else { m.no = h.e; h.noT = tick + 600; }
   halt(m, 60); halt(h, 90);
 }
 function lookAround(grid, rng, o, env, tick) {                            // ¿hay otro camaleón a la vista?
@@ -202,7 +204,7 @@ function lookAround(grid, rng, o, env, tick) {                            // ¿h
   for (const c of others(grid, o)) {
     if (c.young || c.with || warmOf(c) < COLD || c.s === 'sleep' || c.s === 'dig' || c.s === 'up' || c.s === 'down' || Math.hypot(c.x - o.x, c.y - o.y) > 2.6) continue;
     if (o.sex === 'M' && c.sex === 'M' && (o.beatAt == null || tick - o.beatAt > 1.5 * DAY) && (c.beatAt == null || tick - c.beatAt > 1.5 * DAY)) { pairUp(o, c, 'display', 260); return true; }
-    if (o.sex === 'M' && willing(c, env, tick) && ready(o, env) && season(tick) && o.no !== c.e) { pairUp(o, c, 'court', 300); return true; }
+    if (o.sex === 'M' && willing(c, env, tick) && ready(o, env) && season(o, tick) && o.no !== c.e) { pairUp(o, c, 'court', 300); return true; }
   }
   return false;
 }
@@ -223,7 +225,7 @@ export function chameleonStep(w, grid, rng, o, tick, env) {
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 5 * DAY) o.mv = null; }
     else if (o.preg == null && restless(o, 100)) { setOff(o, tick, rng); tallyMove(grid, 'camaleonSeMuda'); }
   }
-  const day = sunny(env), climb = CLIMB * pace(o);
+  const day = sunny(o, env), climb = CLIMB * pace(o);
   switch (o.s) {
     case 'down': { const on = o.tr >= 0 ? perchAt(grid, o.tr) : null; if (on?.[4]) { if (!climbTree(o, on, false, climb, tick)) return; } else { o.z = Math.max(0, o.z - climb); if (o.z > 0) return; o.cl = 0; if (free(grid, o.x, o.y + 0.14)) o.y += 0.14; } } { const p = o.goal != null ? perchAt(grid, o.goal) : null; if (o.stalk) { const [a, b] = o.stalk; o.stalk = null; if (!walkTo(grid, o, a, b, 'on')) halt(o, 30); return; } if (o.next === 'dig') { o.next = null; if (!digSpot(grid, rng, o)) halt(o, 60); return; } if (o.next === 'woo') { o.next = null; const f = findBride(grid, o, env, tick); if (f) woo(grid, o, f, tick); else halt(o, 30); return; } if (!p || !walkTo(grid, o, ...footOf(p), 'up')) { o.goal = null; halt(o, 30); } } return;
     case 'up': { const p = perchAt(grid, o.at); if (!p) { o.at = -1; o.s = 'down'; return; } if (p[4]) { if (!climbTree(o, p, true, climb, tick)) return; } else o.z = Math.min(p[2], o.z + climb); o.x += clamp(p[0] - o.x, -0.01, 0.01); o.y += clamp(p[1] - o.y, -0.01, 0.01); if (o.z < p[2]) return; o.upAt = tick; o.x = p[0]; o.y = p[1]; if (p[4]) o.face = p[4]; halt(o, 60 + Math.floor(rng() * 80)); return; }
@@ -264,7 +266,7 @@ function think(grid, rng, o, tick, env, day) {
   if (way) { if (!leave(grid, o, pick(grid, rng, o, way[0], way[1], 4, tick, true)) && !(up ? (o.s = 'down') : walkTo(grid, o, way[0], way[1], 'on'))) halt(o, 80); return; }
   if (o.mv && !goingHome(o)) { const p = leg(grid, rng, o, o.mv, 7); if (!p || !leave(grid, o, pick(grid, rng, o, p[0], p[1], 5, tick))) { if (up || !p || !walkTo(grid, o, p[0], p[1], 'on')) halt(o, 80); } return; }
   if (o.sex === 'F' && o.preg == null && o.seed != null && ready(o, env) && (o.vf ?? 0) > 0.6) {   // le quedó esperma del último encuentro: hace otra puesta sin volver a juntarse
-    if (tick < o.seed && season(tick)) { o.preg = tick; o.againAt = tick + CARRY + AGAIN; tallyMove(grid, 'camaleonGuarda'); } o.seed = null;
+    if (tick < o.seed && season(o, tick)) { o.preg = tick; o.againAt = tick + CARRY + AGAIN; tallyMove(grid, 'camaleonGuarda'); } o.seed = null;
   }
   if (o.preg != null && tick - o.preg > CARRY) { if (up) { o.s = 'down'; o.at = -1; o.goal = null; o.next = 'dig'; } else if (!digSpot(grid, rng, o)) halt(o, 80); return; }
   if (!up) { if (!leave(grid, o, pick(grid, rng, o, o.x, o.y, 7, tick, true)) && !leave(grid, o, pick(grid, rng, o, o.x, o.y, 14, tick, true))) halt(o, 150); return; }

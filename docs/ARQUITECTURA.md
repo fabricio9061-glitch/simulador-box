@@ -156,6 +156,8 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | `src/ai/duck-mind.js` | La mente del pato: cuándo busca pareja, a quién elige, cuándo hace el nido y cuándo se va el patito |
 | `src/ai/sea-mind.js` | La mente de la orca y la ballena: con quién crían y cuándo nace la cría |
 | `src/ai/croc-mind.js` | La mente del cocodrilo: a quién acepta la hembra, cuándo pone y cuánto aguanta cuidando el nido |
+| `src/ai/own-hours.js` | A qué hora sale, cuándo entra en celo, a quién acepta y cuánto crece cada lagartija, camaleón, erizo, topo, escorpión, pulpo, nutria marina y ajolote |
+| `src/world/own-call.js` | Lo que la gente decide por su cuenta: ser soldado, ir a atacar, irse ante un peligro, curar, mandar y con quién hacer pareja |
 | `src/ai/shore-mind.js` | La mente de la playa: a qué hora sale cada cangrejo, a quién elige la cangreja y cuándo pone la tortuga marina |
 | Perezoso, foca, oso polar y pingüino: cuándo son grandes, cuándo se animan a irse, si están para criar y cuánto les gusta el otro | `ai/growing.js` (lo que comparten); lo propio de cada uno está en su `lifeStep` (`world/sloths.js`, `seals.js`, `polar-bears.js`, `penguins.js`). |
 | El loro y el tucán: a qué hora se despiertan, con quién, cuándo ponen y a quién le dan de comer | `ai/parrot-mind.js` (la mente) y `lifeStep` y `eggsStep` en `world/jungle-birds.js`; `shareOf` lo usa `world/bite.js` al repartir. |

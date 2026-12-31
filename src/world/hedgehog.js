@@ -15,13 +15,15 @@ import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=811';
+import { coldAt } from './frost.js';
+import { YEAR } from '../core/calendar.js?v=812';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { icy } from './ice-isle.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=812';
 import { hunterName } from './critters.js';
 import { tucked } from './scorpions.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
@@ -54,10 +56,10 @@ const soil = (grid, i) => i >= 0 && grid.passable(i % grid.w, (i / grid.w) | 0, 
 const ME = [0.24, 0.32, 0.03];
 const roomy = (grid, i) => soil(grid, i) && !icy(grid, i) && openSpot(grid, ...doorOf(grid, i), ME);
 const others = (grid, o) => onesOf(grid, 'hedgehog').filter(c => c !== o && c.k === 'hedgehog' && !c.gone);
-const outside = env => (env.hour >= 18.6 || env.hour < 6) && !(env.wet && env.hour > 5);
-// ¿Se queda durmiendo varios días? Con frío (invierno) y algo de reservas; el hambre lo despierta.
+const outside = (o, env) => ownHours(o, env, 18.6, 6) && !(env.wet && env.hour > 5);
+// ¿Se queda durmiendo varios días? Con frío de verdad, o si hace días que no encuentra bichos, y algo de reservas; el hambre lo despierta. Lo dice su cuerpo, no el calendario.
 // También el joven que ya vive solo, y el que viene flaco: si espera a estar gordo para dormirse, en un invierno sin bichos se muere buscándolos.
-const torpid = (o, tick) => phaseOf(tick) === 3 && !o.kids && !o.mom && (o.vf ?? 1) > (o.slow ? 0.2 : 0.4);
+const torpid = (grid, o) => (coldAt(grid, o.x, o.y) || (o.cond ?? 1) < 0.42) && !o.kids && !o.mom && (o.vf ?? 1) > (o.slow ? 0.2 : 0.4);
 
 // ---- caminar ----
 function step(grid, o, x, y, v) {
@@ -151,12 +153,13 @@ function seize(w, grid, rng, o, b, tick) {
 }
 
 // ---- pareja y crías ----
-const season = tick => phaseOf(tick) <= 1;
+const season = (o, tick) => inMood(o, tick, 0.5);
 const ready = (o, env) => !o.young && !o.mom && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && (o.cond ?? o.vf ?? 0) > 0.55 && !breedBlockC(o);   // cond: cómo viene comiendo hace un par de días
-const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && tick > (f.noT ?? 0);
+const willing = (f, env, tick) => f.sex === 'F' && season(f, tick) && ready(f, env) && f.preg == null && !f.kids && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!season(tick)) return null; let best = null, bd = 55;
-  for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'court' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
+  if (!season(o, tick)) return null; let best = null, bd = 1e9;
+  for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'court' && o.no !== f.e) { const r = Math.hypot(f.x - o.x, f.y - o.y), d = farFor(o, f, r); if (r < 55 && d < bd) { bd = d; best = f; } }
+  if (!best) o.no = null;                                                  // no hay otra: más adelante le insiste a la que no quiso
   return best;
 }
 // La ronda: él camina en círculos alrededor de ella, que gira para mirarlo y le bufa con las púas de la frente paradas.
@@ -169,7 +172,7 @@ function court(grid, rng, o, env, tick) {
   if (Math.abs(dx) > d * 0.2) o.face = dx > 0 ? 1 : -1; o.tx = o.x; o.ty = o.y;
   if (o.t > 0) return;
   o.bride = f.bride = null;
-  if (rng() < 0.45 + 0.45 * (o.vf ?? 0.5)) { o.bredYear = f.bredYear = env.year; f.mate = o; f.preg = tick; tallyMove(grid, 'erizoPareja'); } else { o.no = f.e; f.noT = tick + 500; }
+  if (accepts(f, o, tick, f.born)) { o.bredYear = f.bredYear = env.year; f.mate = o; f.preg = tick; tallyMove(grid, 'erizoPareja'); } else { o.no = f.e; f.noT = tick + 500; }
   halt(f, 60); const p = spot(grid, rng, o, o.x, o.y, 7); if (!p || !goTo(grid, o, p[0], p[1], 'on')) halt(o, 40);   // y cada uno por su lado
 }
 function giveBirth(grid, rng, f, tick) { f.preg = null; f.kids = 0; labor(f, tick, clamp(1 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.4) * 5 + rng() * 2.4), 1, 5)); }
@@ -214,7 +217,7 @@ export function hedgehogStep(w, grid, rng, o, tick, env) {
     }
   }
   if (o.preg != null && tick - o.preg > CARRY && o.s === 'den') giveBirth(grid, rng, o, tick);
-  const up = outside(env);
+  const up = outside(o, env);
   switch (o.s) {
     case 'eat': if (--o.t > 0) return; { const k = o.ate; fed(o, o.meal ?? 0); o.meal = null;
       if (NEW[k] && !(o.knows ??= []).includes(k)) { o.knows.push(k); o.s = 'froth'; o.t = 190; tallyMove(grid, 'erizoEspuma'); return; }   // un sabor nuevo: a pasárselo por las púas
@@ -234,7 +237,7 @@ export function hedgehogStep(w, grid, rng, o, tick, env) {
       if (!['den', 'nest', 'mate'].includes(o.next) && (tick + Math.floor(o.ph * 10)) % 10 === 0 && !goingHome(o)) {
         const b = sniff(grid, o, tick); if (b) { chase(o, b); return; }
         const near = o.next !== 'apart' && !o.young && others(grid, o).find(c => !c.mom && c.mom !== o && c.s === 'walk' && Math.hypot(c.x - o.x, c.y - o.y) < ALONE);
-        if (near && !(near.sex !== o.sex && season(tick))) { const dx = o.x - near.x, dy = o.y - near.y, d = Math.hypot(dx, dy) || 1, p = spot(grid, rng, o, o.x + dx / d * 5, o.y + dy / d * 5, 2.5); if (p && goTo(grid, o, p[0], p[1], 'apart', WALK * 1.4)) { tallyMove(grid, 'erizoAparte'); return; } }   // otro erizo: cada uno por su lado
+        if (near && !(near.sex !== o.sex && season(o, tick))) { const dx = o.x - near.x, dy = o.y - near.y, d = Math.hypot(dx, dy) || 1, p = spot(grid, rng, o, o.x + dx / d * 5, o.y + dy / d * 5, 2.5); if (p && goTo(grid, o, p[0], p[1], 'apart', WALK * 1.4)) { tallyMove(grid, 'erizoAparte'); return; } }   // otro erizo: cada uno por su lado
       }
       if (o.next === 'mate') {
         const f = o.bride; if (!f || f.gone || !willing(f, env, tick) || f.s === 'court') { o.bride = null; halt(o, 30); return; }
@@ -249,7 +252,7 @@ export function hedgehogStep(w, grid, rng, o, tick, env) {
       return;
     }
     case 'den': {
-      o.slow = torpid(o, tick) && o.preg == null;
+      o.slow = torpid(grid, o) && o.preg == null;
       if (o.slow || (!up && (o.vf ?? 1) > 0.12) || --o.t > 0) return;
       break;
     }

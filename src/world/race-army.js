@@ -1,20 +1,20 @@
 // Los guerreros de las razas: orcos, enanos, elfos y aliens forman los suyos en su pueblo, como la gente forma soldados (military.js). No se sueltan desde el menú.
 // Nadie los alista: cada adulto piensa si es para eso (will), y da el paso el que más ganas tiene, mientras haga falta otro. Usan la misma ficha que el soldado
 // (componente Soldier) con el arma de su raza (data/race-arms.js), que se hacen en su taller o en la fragua (ai/jobs/army-jobs.js).
-import { guardK, useOf } from './customs.js?v=811';
+import { guardK } from './customs.js?v=812';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
-import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=811';
+import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=812';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 import { hostilesNear } from './military.js';
 import { enemiesOf } from './diplomacy.js';
-import { adultsOf, rulerOf } from './peoples.js?v=811';
-import { opinion } from './social.js';
-import { forgeOf } from './dwarf-folk.js?v=811';
-import { shopOf } from './race-town.js?v=811';
-import { settled, storeOf } from './trade.js?v=811';
+import { adultsOf, rulerOf } from './peoples.js?v=812';
+import { forgeOf } from './dwarf-folk.js?v=812';
+import { shopOf } from './race-town.js?v=812';
+import { armsWill, fitForArms as fit, quitsArms, whyArms } from './own-call.js?v=812';
+import { settled, storeOf } from './trade.js?v=812';
 
 const SHARE = { orc: 3, dwarf: 4, elf: 5, alien: 6 }, LOVE = { orc: 0.12, dwarf: 0.05, elf: 0, alien: 0 };   // uno de cada cuántos adultos, en paz
 const WORD = { orc: ['guerrero', 'guerrera'], dwarf: ['guerrero', 'guerrera'], elf: ['centinela', 'centinela'], alien: ['centinela', 'centinela'] };
@@ -27,19 +27,16 @@ export function warriorsWanted(w, grid, v, tick) {
   return Math.max(1, Math.floor(n / Math.max(2, SHARE[v.race] - (war ? 1 : 0)) + n * guardK(v)) + (alert && !war && n >= 8 ? 1 : 0));
 }
 // Las ganas de cada uno: lo valiente que es, lo que quiere a su gente y lo que ve alrededor.
-function will(w, v, e, alert) {
-  const m = mindOf(w, e), R = rulerOf(w, v), b = w.get(e, 'Brain'), hurt = b.struck != null || Object.keys(b.fears ?? {}).length > 3;
-  return 0.6 * m.bold + 0.15 * (1 - m.nervous) + 0.12 * (R != null && R !== e ? opinion(w, e, R) : 0.4) + LOVE[v.race] + (alert ? 0.15 : 0) + (hurt ? 0.05 : 0) + 0.15 * useOf(w, e, 'arms');   // y lo que aprendió en su pueblo (customs.js)
-}
-const fit = (w, e) => { const h = w.get(e, 'Health'), b = w.get(e, 'Brain'); return h.hp > h.max * 0.6 && !w.has(e, 'Pregnancy') && !w.has(e, 'Sick') && !w.has(e, 'Grief') && !w.get(e, 'Mood')?.break && !b.mad && !b.asleep && !b.envoy && !b.trade && !b.march && b.canoe == null; };
+const will = (w, v, e, alert) => armsWill(w, e, rulerOf(w, v), alert, LOVE[v.race]);
 export function armySystem(w, grid, v, tick) {
   if (tick % 300 !== 150 || !SHARE[v.race] || !settled(w, v)) return;
   if (hostilesNear(w, v, tick, grid).length) v.threatUntil = tick + 2 * TPD;
   const L = adultsOf(w, v), S = L.filter(e => w.has(e, 'Soldier')), war = enemiesOf(v).length > 0, alert = war || (v.threatUntil ?? 0) > tick, want = warriorsWanted(w, grid, v, tick);
+  for (const s of S) { const why = quitsArms(w, s, rulerOf(w, v), alert, LOVE[v.race], tick); if (why) { w.remove(s, 'Soldier'); w.get(s, 'Brain').armsNo = tick + 6 * TPD; log(v, tick, `${nameOf(w, s)} dejó de ser ${warriorWord(w, s, v)}: ${why}`); return; } }
   if (S.length < want && tick >= (v.nextWarrior ?? 0)) {
-    let who = null, best = war ? 0.36 : 0.44; for (const e of L) { if (w.has(e, 'Soldier') || !fit(w, e)) continue; const k = will(w, v, e, alert); if (k > best) { best = k; who = e; } }
+    let who = null, best = war ? 0.36 : 0.44; for (const e of L) { if (w.has(e, 'Soldier') || !fit(w, e) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = will(w, v, e, alert); if (k > best) { best = k; who = e; } }
     if (who == null) return;
-    const M = mindOf(w, who), why = war ? 'están en guerra y quiere cuidar a los suyos' : alert ? 'vio fieras cerca de los suyos' : M.social > 0.6 ? 'quiere cuidar a los suyos' : M.bold > 0.7 ? 'no le tiene miedo a nada' : M.curious > 0.6 ? 'quiere saber de qué es capaz' : 'alguien tiene que cuidar a los demás';
+    const why = whyArms(w, who, war, alert);
     w.add(who, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick }); v.nextWarrior = tick + (war ? 300 : TPD / 2);
     log(v, tick, `${nameOf(w, who)} se hizo ${warriorWord(w, who, v)}: ${why}`); feel(w, who, 'orgullo', `decidió ser ${warriorWord(w, who, v)}`, tick, 400); w.get(who, 'Brain').nextThink = tick;
   } else if (S.length > want + (alert ? 1 : 0) && !alert) {              // hay de más: el que menos ganas tiene vuelve a lo suyo
