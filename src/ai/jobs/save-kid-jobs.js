@@ -2,24 +2,24 @@
 // Un chico está en peligro si tiene cerca una fiera, un enemigo, el fuego, la lava o la gran ola. El grande que lo ve o lo oye gritar decide: pesa cuánto lo quiere
 // (un hijo, casi todo), su coraje, lo compañero que es y lo lejos que está, contra el miedo que le da ese peligro. Corre, lo alza y se lo lleva a upa: adentro de su casa
 // si llega antes que el peligro, y si no, lejos. El chico grita y patalea si se lo quiere llevar alguien a quien le tiene miedo.
-import { saved } from '../../world/renown.js?v=825';
+import { saved } from '../../world/renown.js?v=826';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { floatText } from '../../core/fx.js';
-import { heldBy, lift, putDown } from '../../world/carry.js?v=825';
+import { heldBy, lift, putDown } from '../../world/carry.js?v=826';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
 import { fireNear } from '../../world/fire.js';
-import { hostilesNear } from '../../world/military.js?v=825';
+import { hostilesNear } from '../../world/military.js?v=826';
 import { opinion } from '../../world/social.js';
 import { lavaNear } from '../../world/volcano.js';
-import { inPath, waveWay } from '../../world/wave-mind.js?v=825';
+import { inPath, waveWay } from '../../world/wave-mind.js?v=826';
 import { beside, homeOf } from '../bedtime.js';
-import { careFor } from '../human-mind.js?v=825';
+import { careFor } from '../human-mind.js?v=826';
 import { mindOf } from '../mind.js';
 import { escapePath, findPath } from '../pathfinding.js';
 import { threatNear, tileOf } from '../senses.js';
-import { thanks, upTo } from './carry-jobs.js?v=825';
+import { thanks, upTo } from './carry-jobs.js?v=826';
 import { goTo } from './ethology-jobs.js';
 
 const EYES = 11, KIN = 20, GRAB = 7, LOAD = 0.88;                          // desde dónde lo nota cualquiera y desde dónde su familia; lo que tarda en alzarlo; lo que pesa un chico

@@ -1,21 +1,21 @@
 // Los guerreros de las razas: orcos, enanos, elfos y aliens forman los suyos en su pueblo, como la gente forma soldados (military.js). No se sueltan desde el menú.
 // Nadie los alista: cada adulto piensa si es para eso (will), y da el paso el que más ganas tiene, mientras haga falta otro. Usan la misma ficha que el soldado
 // (componente Soldier) con el arma de su raza (data/race-arms.js), que se hacen en su taller o en la fragua (ai/jobs/army-jobs.js).
-import { knowsWar } from './tidings.js?v=825';
-import { guardK } from './customs.js?v=825';
+import { knowsWar } from './tidings.js?v=826';
+import { guardK } from './customs.js?v=826';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
-import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=825';
+import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=826';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 import { hostilesNear } from './military.js';
 import { enemiesOf } from './diplomacy.js';
-import { adultsOf, rulerOf } from './peoples.js?v=825';
-import { forgeOf } from './dwarf-folk.js?v=825';
-import { shopOf } from './race-town.js?v=825';
-import { armsWill, fitForArms as fit, quitsArms, whyArms } from './own-call.js?v=825';
-import { settled, storeOf } from './trade.js?v=825';
+import { adultsOf, rulerOf } from './peoples.js?v=826';
+import { forgeOf } from './dwarf-folk.js?v=826';
+import { shopOf } from './race-town.js?v=826';
+import { armsWill, fitForArms as fit, quitsArms, whyArms } from './own-call.js?v=826';
+import { settled, storeOf } from './trade.js?v=826';
 
 const SHARE = { orc: 3, dwarf: 4, elf: 5, alien: 6 }, LOVE = { orc: 0.12, dwarf: 0.05, elf: 0, alien: 0 };   // uno de cada cuántos adultos, en paz
 const WORD = { orc: ['guerrero', 'guerrera'], dwarf: ['guerrero', 'guerrera'], elf: ['centinela', 'centinela'], alien: ['centinela', 'centinela'] };
