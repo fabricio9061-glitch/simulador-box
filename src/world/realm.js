@@ -8,8 +8,8 @@ import { assignHome } from './village.js';
 import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
-import { wantsRule } from './own-call.js?v=839';
-import { WAYS } from './polity.js?v=839';
+import { wantsRule } from './own-call.js?v=840';
+import { WAYS } from './polity.js?v=840';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);
