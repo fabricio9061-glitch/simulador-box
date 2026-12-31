@@ -325,7 +325,7 @@ export function fightThought(L, tick, fem, venom = 0, calm = false, by = 'serpie
       : `¡${K} se defiende: ${f.did}! Pero no ${/^una /.test(k) ? 'la' : 'lo'} suelto.`;
     case 'def': return f.won ? `¡${K} me quiso cazar y ${f.allies ? 'entre todos lo hicimos huir' : 'lo hice huir'}!` : null;
     case 'stepped': return f.k === 'scorpion' ? `¡Me picó un escorpión que no vi en la arena! Ahora miro dónde piso.` : `¡Me ${VENOMOUS.has(f.k) ? 'picó' : 'mordió'} ${aName(f.k)} que no vi! Ahora, si veo una, me aparto.`;
-    case 'trod': case 'trod-warn': case 'trod-flee': case 'trod-still': return trodSay(f, k);
+    case 'trod': case 'trod-warn': case 'trod-flee': case 'trod-still': case 'quake-flee': case 'quake-still': return trodSay(f, k);
     case 'warn': return `${K} casi me pisa: le piqué para que se fuera.`;
     case 'hit': return `¡${K} me pisó y ${f.did}! Me voy a esconder.`;
     case 'stomp': return `¡Me picó ${k}, pero me di vuelta y ${f.won ? 'la eché' : 'le devolví el golpe'}!`;

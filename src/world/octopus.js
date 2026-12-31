@@ -19,10 +19,11 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=786';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
+import { scared, attacked, notices, fleeScale, mindOfC, die, dozing } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond, contest } from '../ai/relations.js';
+import { NAP } from '../ai/sleep.js';
 import { ate, taste, mealFrac, idOf } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
@@ -116,7 +117,7 @@ function think(w, grid, rng, o, tick, env) {
   let bride = null;
   if (o.sex === 'M' && !o.young && tick - (o.born ?? 0) > ADULT && tick > (o.wooed ?? 0) && vf > 0.35) for (const f of others(grid, o)) if (ready(f, tick) && gap(f, o) < 14 && (!bride || gap(f, o) < gap(bride, o))) bride = f;
   const food = vf < 0.9 ? findPrey(grid, o, vf < 0.45 ? 11 : 7) : null, work = d ? (d.dig < 1 ? 0.75 + (o.due ? 0.5 : 0) : d.st < d.want ? 0.32 : 0) : 0;
-  const can = ['Eat', 'Rest', 'Explore', ...(on ? [] : ['Sleep']), ...(work ? ['Den'] : []), ...(bride ? ['Court'] : [])];
+  const can = ['Eat', 'Rest', 'Explore', ...(on && (o.vs ?? 1) > NAP ? [] : ['Sleep']), ...(work ? ['Den'] : []), ...(bride ? ['Court'] : [])];
   const want = decide(o, tick, rng, { can, night: !on, food: food ? 1 : 0, scale: { Explore: on ? 0.9 : 0.35, Eat: on ? 1.15 : 0.8 }, extra: { ...(work ? { Den: work } : {}), ...(bride ? { Court: 0.45 + m.bold * 0.3 } : {}) } });
   if (want === 'Eat') {
     if (food) { hunt(o, food); return; }
@@ -127,7 +128,8 @@ function think(w, grid, rng, o, tick, env) {
   }
   if (want === 'Den') { build(grid, rng, o, d); return; }
   if (want === 'Court') { o.with = bride; o.s = 'court'; o.t = 1200; o.near = 0; o.wayTo = null; return; }
-  if (want === 'Sleep' || want === 'Rest') { if (d) { home(grid, o, d); if (o.s === 'den') o.t = 300 + Math.floor(rng() * 500); return; } still(o, 250 + Math.floor(rng() * 300)); return; }
+  // Lejos de la cueva y sin dar más, duerme donde está, del color del fondo; el miedoso aguanta un poco más con tal de llegar.
+  if (want === 'Sleep' || want === 'Rest') { if (d && gap(o, d) < (want === 'Sleep' && (o.vs ?? 1) < 0.15 ? 3 + m.nervous * 8 : 99)) { home(grid, o, d); if (o.s === 'den') o.t = 300 + Math.floor(rng() * 500); return; } still(o, 250 + Math.floor(rng() * 300)); return; }
   if (o.mv && march(grid, rng, o, tick)) return;
   const near = d ?? o, p = placeNear(grid, rng, o, 7, (i, x, y) => (icy(grid, x, y) ? -9 : -Math.max(0, Math.hypot(near.x - x, near.y - y) - 8) * 0.4 + rng()));
   if (p) go(o, p[0], p[1], 'poke'); else if (!seekBed(grid, o)) still(o, 160);
@@ -321,7 +323,7 @@ function alarm(w, grid, rng, o, tick, env) {
     const idle = !after && (m.s === 'rest' || tick < (o.calm ?? 0) || (o.vf ?? 1) < 0.5);   // el mero que descansa o pasa de largo no es el que viene por él: se queda duro, no vuelve a la cueva cada vez
     if (after ? d < 2.6 : d < (idle ? 0.5 : (sea ? 1.2 : 0.9) * fleeScale(o, tick))) { octopusScare(grid, rng, o, m, tick); return true; }
     if (o.cam) return sea; if (tick < (o.calm ?? 0) && (!sea || d > (idle ? 0.8 : 2))) continue;   // el que anda cerca sin haberlo visto: después de un rato ve que no pasa nada
-    if (d < (sea ? (idle ? 2.5 : 5) : 2.2) * Math.min(1.3, fleeScale(o, tick))) { still(o, 90); o.cam = true; o.sv = 0; o.menace = sea ? 1 : 0; o.calm = tick + (sea ? 90 + Math.max(0, 0.6 - (o.vf ?? 1)) * 900 : 700);   // con hambre no se puede quedar duro todo el día
+    if (d < (sea ? (idle ? 2.5 : 5) : 2.2) * Math.min(1.3, fleeScale(o, tick))) { still(o, 90); o.cam = true; o.sv = 0; o.menace = sea ? 1 : 0; o.calm = tick + (sea ? 90 + (Math.max(0, 0.6 - (o.vf ?? 1)) + Math.max(0, 0.35 - (o.vs ?? 1))) * 900 : 700);   // con hambre o muerto de sueño no se puede quedar duro: se escurre a comer o a su cueva todo el día
       scared(o, m.x, m.y, tick, hunterName(m), 0.3); return true; }   // se queda duro, del color del fondo
   }
   return false;
@@ -406,7 +408,7 @@ export function octopusDoing(c, tick = 0) {
   if (c.s === 'go') return c.meal ? `llevando ${THING[c.meal]} a su cueva` : c.stone ? 'llevando una piedra para la puerta de su cueva' : c.then === 'stone' ? 'buscando una piedra para su cueva' : c.mv ? 'mudándose: busca otra costa con comida' : c.jet ? 'nadando a chorro' : c.then === 'den' ? 'volviendo a su cueva' : 'gateando por el fondo';
   if (c.s === 'stalk') return c.prey?.k === 'crab' ? 'acechando a un cangrejo de la orilla' : c.prey?.k === 'octopus' ? 'persiguiendo a un pulpo más chico' : c.prey?.k === 'pfish' ? 'arrimándose despacio a un pez' : 'yendo hacia una almeja';
   if (c.s === 'eat') return c.meal === 'clam' ? (c.drill ? 'haciéndole un agujerito a una almeja que no pudo abrir' : 'abriendo una almeja con las ventosas') : `comiéndose ${THING[c.meal] ?? 'lo que cazó'}`;
-  if (c.s === 'still') return c.cam ? 'quieto, del mismo color que el fondo, para que no lo vean' : 'quieto en el fondo';
+  if (c.s === 'still') return dozing(c) ? 'durmiendo en el fondo, del color de la arena' : c.cam ? 'quieto, del mismo color que el fondo, para que no lo vean' : 'quieto en el fondo';
   return { poke: 'metiendo los brazos en los huecos del fondo, a ver qué hay', pull: 'sacando una almeja de la arena', leap: '¡saltando fuera del agua!', dig: 'cavando su cueva en la arena', flee: '¡escapando a chorro!', spar: 'midiéndose con otro pulpo, brazo contra brazo', court: 'cortejando: estira un brazo y no se arrima', brood: 'cuidando sus huevos: los limpia y les tira agua fresca', land: c.meal ? 'volviendo al agua con su presa' : 'fuera del agua, caminando con los brazos hacia el mar' }[c.s] ?? 'en el fondo del mar';
 }
 export function octopusThought(c, tick) {

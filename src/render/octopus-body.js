@@ -25,7 +25,7 @@ const SKIN = { calm: rgb('#b4694c'), dark: rgb('#8c3230'), pale: rgb('#e4d2c4'),
 const FURY = new Set(['stalk', 'pull', 'spar', 'court', 'leap']);
 const DREAM = ['calm', 'pale', 'sand', 'dark'];
 const floorOf = (grid, c) => (grid && weedAt(grid, c.x, c.y) ? 'weed' : grid && bedAt(grid, c.x, c.y) > 2 ? 'rock' : 'sand');
-const asleep = c => c.s === 'den' && (c.want === 'Sleep' || c.want === 'Rest') && !c.spent;
+const asleep = c => (c.s === 'den' && c.want === 'Rest' || (c.s === 'den' || c.s === 'still') && c.want === 'Sleep') && !c.spent;
 function mood(c, t, floor) {
   if (c.s === 'flee') return 'pale';
   if (c.spent) return 'tired';

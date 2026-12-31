@@ -75,13 +75,14 @@ const LIE = {
   caiman: c => c.s === 'bask' || c.s === 'float' && (c.want === 'Rest' || c.want === 'Sleep'), frog: c => c.s === 'sit' && c.want === 'Sleep', turtle: atBottom,
 };
 // wk: está en su lugar de dormir, pero despejado (ai/sleep.js). La que se esconde de noche en su rama no siempre duerme.
-export const dozing = c => c.wooing ? false : LIE[c.k] ? c.wk === false && !c.lab?.[3] && LIE[c.k](c) : !c.wk && !c.lab?.[3] && (SLEEP[c.k]?.includes(c.s) ?? false);
+const onSand = c => c.k === 'octopus' && c.s === 'still' && c.want === 'Sleep';   // sin cueva cerca, el pulpo duerme quieto en el fondo, del color de la arena
+export const dozing = c => c.wooing ? false : LIE[c.k] ? c.wk === false && !c.lab?.[3] && LIE[c.k](c) : !c.wk && !c.lab?.[3] && (SLEEP[c.k]?.includes(c.s) || onSand(c) || false);
 // Las que duermen de a ratos, o con medio cerebro mientras nadan o vuelan: les cuenta estar quietas o andar tranquilas (vitals.js, MODES). null: eso mismo.
 const LIGHT = new Set(['shark', 'orca', 'whale']);
 // Dormita sin moverse de donde tiene que estar: echada sobre los huevos, o la cría encima de la madre.
 const DOZE = { duck: 'brood', penguin: 'sit', octopus: 'brood', seaotter: 'belly', monkey: 'ride' };
 const sunkFrog = c => c.k === 'frog' && (c.s === 'under' || c.s === 'hib');   // escondida en el fondo: despierta, pero casi no se entera de lo de arriba
-export const inBed = c => c.wooing ? false : LIGHT.has(c.k) ? null : c.lab?.[3] ? false : LIE[c.k] ? LIE[c.k](c) : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || DOZE[c.k] === c.s : null;
+export const inBed = c => c.wooing ? false : LIGHT.has(c.k) ? null : c.lab?.[3] ? false : LIE[c.k] ? LIE[c.k](c) : SLEEP[c.k] ? SLEEP[c.k].includes(c.s) || onSand(c) || DOZE[c.k] === c.s : null;
 // Comiendo: así recuerda dónde hay comida. (La mariposa no está acá: posada no quiere decir que coma; anota la flor
 // cuando de verdad le dio néctar, en insects.js.)
 const EAT = { camazotz: ['drink'], dragon: [], kraken: ['feed'], axolotl: ['eat'], octopus: ['eat'], seaotter: ['crack'], urchin: ['graze'], coral: ['feed'], clam: ['feed'], penguin: ['feed'], polar: ['eat'], parrot: ['eat'], toucan: ['eat', 'bush'], sloth: ['eat'], heron: ['eat'], tortoise: ['graze', 'eat'], bee: ['sip'], hopper: ['sit'], cricket: ['sit'], caterpillar: ['crawl'], beetle: ['eat'], duck: ['dabble', 'forage'], owl: ['eat'], eagle: ['eat'], vulture: ['eat'], monkey: ['eat'], anteater: ['dig'], scorpion: ['eat'], chameleon: ['eat'], lizard: ['eat'], hedgehog: ['eat'], mole: ['eat'], crab: ['pick', 'eat', 'dip'], jaguar: ['eat'], caiman: ['eat'], turtle: ['eat'], pfish: ['eat'], tadpole: ['graze'], whale: ['feed'], krill: ['graze'] };

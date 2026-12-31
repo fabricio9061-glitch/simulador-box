@@ -51,6 +51,7 @@ export function rivalOf(w, e) {                                            // el
   let best = null, bs = -1; for (const o of w.query('Person', 'Health', 'Skills')) if (o !== e && townOf(w, o) === townOf(w, e) && lifeStage(w, o) !== 'young') { const s = skill(w, o, 'hunt'); if (s > bs) { bs = s; best = o; } }
   return best;
 }
+const topHunter = (w, e) => { const r = rivalOf(w, e), s = skill(w, e, 'hunt'); return s >= 0.45 && (r == null || s > skill(w, r, 'hunt')); };   // ya lo es: no se lo propone de nuevo hasta que otro lo pase
 function progress(w, root, e, A, tick) {
   if (A.k === 'family') { const kids = childrenOf(w, e).length, n = (alive(w, w.get(e, 'Family')?.partner) ? 1 : 0) + kids * 2; return { n, done: kids >= A.goal && 'formó su familia' }; }
   if (A.k === 'hunter') { const r = rivalOf(w, e), s = skill(w, e, 'hunt'); return { n: hunts(w, e), done: hunts(w, e) - (A.from ?? 0) >= 3 && s >= 0.45 && r != null && s > skill(w, r, 'hunt') && 'es quien mejor caza del pueblo' }; }
@@ -65,7 +66,7 @@ export function aimSystem(w, root, tick) {
     const b = w.get(e, 'Brain'), H = (b.hum ??= { y: {} }), A = H.aim; if (b.mad || w.get(e, 'Mood')?.break) continue;
     if (!A) {
       if (tick < (H.aimAt ?? 0) || w.has(e, 'Grief')) continue;
-      const kids = childrenOf(w, e).length, last = H.aims?.at(-1), L = AIMS.filter(k => !(k === 'family' && kids >= kidsGoal(e))).map(k => [pull(w, e, k, kids) - (last?.k === k && last.how === 'left' ? 0.2 : 0), k]).sort((a, c) => c[0] - a[0]);
+      const kids = childrenOf(w, e).length, last = H.aims?.at(-1), L = AIMS.filter(k => !(k === 'family' && kids >= kidsGoal(e)) && !(k === 'hunter' && topHunter(w, e))).map(k => [pull(w, e, k, kids) - (last?.k === k && last.how === 'left' ? 0.2 : 0), k]).sort((a, c) => c[0] - a[0]);
       if (!(L[0]?.[0] > TAKE)) { H.aimAt = tick + TPD; continue; }
       H.aim = { k: L[0][1], at: tick, v: 0.5, step: tick, n: 0 }; const N = H.aim;
       if (N.k === 'family') N.goal = kidsGoal(e); if (N.k === 'hunter') N.from = hunts(w, e); N.n = progress(w, root, e, N, tick).n; continue;
