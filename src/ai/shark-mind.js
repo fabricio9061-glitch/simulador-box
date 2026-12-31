@@ -17,7 +17,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR, hourOf } from '../core/calendar.js?v=793';
+import { YEAR, hourOf } from '../core/calendar.js?v=794';
 import { hash } from '../core/rng.js';
 
 const need = v => (1 - v) ** 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -70,6 +70,7 @@ export function sharkMind(grid, rng, o, tick, env, S) {
   const toward = (x, y, r = 5) => { if (go([x, y])) return true; for (let k = 0; k < 6; k++) if (go(S.water(o.x + (x - o.x) * 0.4, o.y + (y - o.y) * 0.4, r + k))) return true; return false; };
   const wander = r => { for (let k = 0; k < 4; k++) if (go(o.young ? S.shallow(r) : S.water(o.x, o.y, r))) return true; return go(S.water(o.x, o.y, 6)); };
   o.t = 100 + Math.floor(rng() * 90);
+  if (!to && (want === 'Hide' || want === 'Court' || want === 'Social')) { wander(want === 'Hide' ? 14 : 8); return; }   // le quedó miedo de este lugar, o ganas de compañía, sin nadie a la vista
   switch (want) {
     case 'Hunt': {
       if (prey) { S.attack(prey); return; }
