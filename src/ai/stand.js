@@ -7,6 +7,7 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
+import { careK } from './lived.js?v=785';
 import { SPECIES } from '../data/species.js';
 import { heart } from '../world/renown.js?v=785';
 import { feat, forceOf } from '../world/mettle.js?v=785';
@@ -55,7 +56,7 @@ function careFor(w, e, v) {
   if (v === e) return 1;
   if (!w.has(v, 'Person')) return 0.55 + 0.2 * mindOf(w, e).social;      // una gallina o una cabra del pueblo: es comida de todos
   const f = w.get(e, 'Family'), g = w.get(v, 'Family');
-  const kin = g?.mother === e || g?.father === e ? 1.35 : f?.partner === v ? 1.15 : f?.mother === v || f?.father === v || (f?.mother != null && f.mother === g?.mother) ? 1 : 0;
+  const kin = g?.mother === e || g?.father === e ? 1.35 * careK(w.get(e, 'Brain')) : f?.partner === v ? 1.15 : f?.mother === v || f?.father === v || (f?.mother != null && f.mother === g?.mother) ? 1 : 0;
   return Math.max(kin, 0.5 + 0.5 * opinion(w, e, v) + 0.25 * mindOf(w, e).social + (lifeStage(w, v) === 'young' ? 0.25 : 0));
 }
 const DUTY = 0.8, POST = 24;                                             // el guardia: lo que le pesa cuidar a los suyos, y hasta dónde acude

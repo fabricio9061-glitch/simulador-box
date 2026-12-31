@@ -9,6 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { goThrough, waysThought } from './lived.js?v=785';
 import { wayThought } from './craft.js';
 import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
@@ -421,9 +422,9 @@ function calm(w, e, c, tick, k) {
   const amt = -0.01 * k;
   if (c) driftC(c, 'nervous', amt, null, tick); else driftE(w, e, 'nervous', amt, null, tick);
 }
-// Sobrevivió a un ataque: más desconfiado y un poco más miedoso.
-export function survivedE(w, e, tick) { driftE(w, e, 'nervous', 0.04, 'lo atacaron y sobrevivió', tick); driftE(w, e, 'bold', -0.02, 'lo atacaron y sobrevivió', tick); }
-export function survivedC(c, tick) { driftC(c, 'nervous', 0.04, 'lo atacaron y sobrevivió', tick); driftC(c, 'bold', -0.02, 'lo atacaron y sobrevivió', tick); }
+// Sobrevivió a un ataque. Casi siempre queda más desconfiado; al valiente a veces lo agranda, y otro se pega más al grupo (ai/lived.js).
+export function survivedE(w, e, tick) { goThrough(w, e, 'attacked', tick); }
+export function survivedC(c, tick) { goThrough(null, c, 'attacked', tick); }
 export function huntedWellE(w, e, tick) { driftE(w, e, 'bold', 0.01, 'le fue bien cazando', tick); }
 
 // ---------------- lo que piensa, en primera persona ----------------
@@ -465,6 +466,7 @@ export function thoughtE(w, e, tick) {
   if (tt) return tt;
   const kt = kithThought(w, e, tick);                            // su amigo, el que lo ayudó, el que no perdona (ai/kith.js)
   if (kt) return kt;
+  if (b.ways && (Math.floor(tick / 300) + e) % 6 === 0) { const lv = waysThought(b, tick); if (lv) return lv; }   // lo que le pasó y no se le va (ai/lived.js)
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0, false, w.get(e, 'Health')?.venomBy);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
@@ -681,6 +683,7 @@ export function thoughtC(c, tick, top) {
   if (st) return st;
   const kt = kithThought(null, c, tick);                                // el que la ayudó (ai/kith.js)
   if (kt) return kt;
+  if (c.ways && (Math.floor(tick / 300) + c.uid) % 6 === 0) { const lv = waysThought(c, tick); if (lv) return lv; }
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
   if (tt) return tt;
   if (dozing(c) && ZZZ[c.k]) return `Zzz... ${(c.vs ?? 1) < 0.2 ? `estoy ${g(fem, 'rendido', 'rendida')}` : ZZZ[c.k]}.`;

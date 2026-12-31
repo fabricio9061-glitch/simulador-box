@@ -10,6 +10,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { spite } from '../ai/own-way.js?v=785';
 import { mindOf } from '../ai/mind.js';
+import { goThrough } from '../ai/lived.js?v=785';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
@@ -36,6 +37,7 @@ export function lived(w, e, m, tick) {
   const H = (b.hum ??= { y: {} }), L = (H.life ??= []), young = lifeStage(w, e) === 'young', old = L.find(q => q.k === m.k && q.who === m.who && q.by === m.by && q.town === m.town);
   if (young && !m.told) m.w *= 1.2;
   if (old) { old.at = tick; old.n = (old.n ?? 1) + 1; old.w = clamp(old.w + m.w * 0.3, 0, 1); if (old.told && !m.told) { old.told = undefined; old.w = Math.max(old.w, m.w); } return old; }
+  if (!m.told && (m.k === 'exiled' || m.k === 'saved')) goThrough(w, e, m.k === 'saved' ? 'saved' : 'cast', tick, m.w);
   const q = { ...m, w: Math.round(clamp(m.w, 0.05, 1) * 100) / 100, at: tick, ...(young && { young: 1 }) }; L.push(q);
   if (L.length > MAX) L.splice(L.reduce((k, x, i) => (heavy(w, e, x, tick) < heavy(w, e, L[k], tick) ? i : k), 0), 1);
   return q;
@@ -66,6 +68,7 @@ export function hitBy(w, e, x, tick) {
 // Se enteró de una muerte (world/farewell.js). K: quién lo mató, si fue alguien ({ by, name, town, race }).
 export function bereaved(w, e, L, tick) {
   if (!HEFT[L.rel]) return;
+  goThrough(w, e, { hijo: 'kid', pareja: 'mate', padre: 'parent', hermano: 'kin', amigo: 'pal' }[L.rel], tick);   // y le cambia el carácter, a cada uno a su modo (ai/lived.js)
   if (!L.killer && !L.beast) return;                                      // de viejo o de enfermo no es culpa de nadie
   lived(w, e, { k: 'killed', who: L.of, tie: L.rel, fem: L.fem, ...(L.killer ?? { by: null, beast: L.beast }), w: 0.8 * HEFT[L.rel] }, tick);
 }

@@ -91,6 +91,29 @@ if (parte('memoria')) {                                                    // un
   await foto(pag, 'memoria', r.p.x, r.p.y, 5); await boton(pag, 'Vida'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'memoria-ficha.png') });
   await pag.close();
 }
+if (process.env.PARTE === 'fauna') {                                         // solo animales: cuántos quedan y a cuántos les cambió algo lo que vivieron
+  const pag = await abrir(); for (let f = dias * 3600; f > 0; f -= 300) await pag.evaluate(() => __sb.simulate(300));
+  console.log(JSON.stringify(await pag.evaluate(() => { const { world: w, grid } = __sb, V = {}, W = {}; for (const e of w.query('Species', 'Health')) if (!w.has(e, 'Carcass')) { const k = w.get(e, 'Species').id; V[k] = (V[k] ?? 0) + 1; } for (const c of grid.critters) if (!c.gone && ['duck', 'monkey', 'jaguar', 'caiman', 'owl', 'polar', 'seal', 'penguin', 'turtle', 'heron', 'eagle'].includes(c.k)) V[c.k] = (V[c.k] ?? 0) + 1; for (const q of [...w.query('Brain')].map(e => w.get(e, 'Brain')).concat(grid.critters)) for (const [t, r] of Object.entries(q.drift ?? {})) if (r.why) { const k = r.why + ' ' + t + (r.d > 0 ? '+' : '-'); W[k] = (W[k] ?? 0) + 1; } return { V, W }; })));
+  await pag.close();
+}
+if (parte('madres')) {                                                     // la misma pérdida a muchas madres: que no todas queden igual
+  const pag = await abrir();
+  const r = await pag.evaluate(async () => {
+    const S = __sb, { w } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), L = await mod('ai/lived'), { spawnAnimal } = await mod('entities/spawn'), M = await mod('ai/mind'), D = await mod('systems/death'), rnd = Object.assign(() => Math.random(), { gauss: () => 0 });
+    const out = {}, fotos = [];
+    for (const id of ['deer', 'elephant', 'bear', 'wolf', 'cow', 'boar']) {
+      const N = {}; let huye0 = 0, huye1 = 0, cuida = 0;
+      for (let i = 0; i < 24; i++) { const e = spawnAnimal(w, rnd, id, A.at[0], A.at[1]), k = spawnAnimal(w, rnd, id, A.at[0] + 1, A.at[1]); w.get(k, 'Family') ? w.get(k, 'Family').mother = e : w.add(k, 'Family', { mother: e }); w.get(k, 'Age').ticks = 100; w.get(k, 'Health').hp = 0; w.get(k, 'Health').cause = 'lobo'; w.get(e, 'Genes').mind = null; M.mindOf(w, e); huye0 += M.fleeDistance(w, e); D.deathSystem(w, S.clock.tick, { deaths: {}, deathsOf: {} }); huye1 += M.fleeDistance(w, e); const b = w.get(e, 'Brain'), W = Object.keys(b.ways ?? {}).filter(q => q !== 'n')[0] ?? 'nada'; N[W] = (N[W] ?? 0) + 1; cuida += L.careK(b) / 24; if (id === 'elephant' && i < 1) fotos.push(L.waysText(b, true, S.clock.tick)); w.destroy(e); w.destroy(k); }
+      out[id] = { ...N, huye: [huye0 / 24, huye1 / 24].map(q => +q.toFixed(2)), cuida: +cuida.toFixed(2) };
+    }
+    const c = S.grid.critters.filter(q => ['duck', 'monkey', 'jaguar', 'caiman', 'owl'].includes(q.k) && q.mi && !q.young).slice(0, 12), N = {}; for (const m of c) { const kid = { young: true, mom: m, x: m.x, y: m.y, k: m.k }; globalThis.__sbDeath(kid, 'zorro'); const W = Object.keys(m.ways ?? {}).filter(q => q !== 'n')[0] ?? 'nada'; (N[m.k] ??= []).push(W); }
+    return { out, chicos: N, fotos };
+  });
+  { const e = await pag.evaluate(async () => { const { w } = A, L = await import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/ai/lived.js'))), e = [...w.query('Species', 'Health')].find(e => w.get(e, 'Species').id === 'elephant' && !w.has(e, 'Carcass') && w.get(e, 'Sex').sex === 'F'); Object.assign(w.get(e, 'Genes').mind, { bold: 0.85, nervous: 0.2, social: 0.3, active: 0.7 }); L.goThrough(w, e, 'kid', __sb.clock.tick); __sb.select(e); return w.get(e, 'Position'); });
+    await foto(pag, 'madre', e.x, e.y, 5); await boton(pag, 'Carácter'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'madre-ficha.png') }); }
+  console.log(JSON.stringify(r)); for (const [k, q] of Object.entries(r.out)) ver(['guard', 'wary', 'group', 'low'].filter(t => q[t] > 0).length >= 2, `${k}: no todas quedan igual`);
+  await pag.close();
+}
 if (parte('dias')) {
   const pag = await abrir();
   await pag.evaluate(() => { const S = __sb, { at } = A; let k = 0; for (const r of [null, 'orc', 'elf', 'dwarf', 'alien', 'neander']) { const a = k++ / 6 * 6.283, m = S.grid; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < (r ? 6 : 9); i++) S.summon(x + i % 3, y + (i / 3 | 0), r ?? undefined); } });
@@ -99,7 +122,7 @@ if (parte('dias')) {
   for (let f = dias * 3600; f > 0; f -= 60) { await pag.evaluate(() => __sb.simulate(60)); const q = await pag.evaluate(() => [null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].flatMap(r => A.folk(r).map(e => r + ':' + A.job(e)))); for (const k of q) N[k] = (N[k] ?? 0) + 1; }
   for (const r of Object.keys(t0)) console.log(r, Object.entries(N).filter(([k]) => k.startsWith(r + ':')).sort((a, b) => b[1] - a[1]).map(([k, n]) => k.split(':')[1] + ' ' + n).join(', '));
   console.log('quedan', JSON.stringify(await pag.evaluate(() => Object.fromEntries([null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length])))), JSON.stringify(await pag.evaluate(() => __sb.map.eth?.seAgarran ?? 0)));
-  console.log('recuerdos', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const e of __sb.world.query('Person', 'Brain')) for (const m of __sb.world.get(e, 'Brain').hum?.life ?? []) { const k = m.k + (m.told ? ' contado' : ''); N[k] = (N[k] ?? 0) + 1; } return N; })));
+  console.log('recuerdos', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const q of [...__sb.world.query('Brain')].map(e => __sb.world.get(e, 'Brain')).concat(__sb.grid.critters)) for (const k in q.ways ?? {}) if (k !== 'n') N[k + ' ' + q.ways[k].why] = (N[k + ' ' + q.ways[k].why] ?? 0) + 1; for (const e of __sb.world.query('Person', 'Brain')) for (const m of __sb.world.get(e, 'Brain').hum?.life ?? []) { const k = m.k + (m.told ? ' contado' : ''); N[k] = (N[k] ?? 0) + 1; } return N; })));
   await pag.close();
 }
 await nav.close(); srv.close(); console.log(malo.length ? 'ERRORES ' + malo.slice(0, 5).join('\n') : 'sin errores'); process.exit(malo.length ? 1 : 0);

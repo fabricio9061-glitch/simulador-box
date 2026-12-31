@@ -20,6 +20,7 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
+import { careK } from './lived.js?v=785';
 import { dozes } from './sleep.js';
 import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=785';
 import { halfOf } from '../world/bodies-apart.js';
@@ -208,7 +209,7 @@ function feel(w, grid, x, tick) {
   const rival = T.duel && adultM && isE(x) && lifeStage(w, x) === 'adult' && !w.has(x, 'Livestock');
   const loose = anyMad(tick);                                             // hay alguno fuera de sí: puede venírsele encima a cualquiera
   if (!kids && T.irrit < 0.15 && !H.ire && !H.folk && !loose && !hasFoe(H, tick)) return;
-  const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
+  const m = mindX(w, x), care = (adultM ? T.dad ?? 0 : T.care) * careK(H, tick), tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
   const sap = rival ? (phaseOf(tick) >= 2 ? 1.25 : 1.05) : 1;           // los machos, con más sangre en el ojo en su época
   let best = null, top = 0, why = null, kid = null, love = 0, gone = false; const me = keyOf(x);
   for (const o of V.list) {
@@ -356,7 +357,7 @@ export function cares(w, x, v) {
   const T = TEMPER[idOf(w, x)]; if (!T || !youngX(w, v) || youngX(w, x)) return 0;
   const care = sexX(w, x) === 'M' ? T.dad ?? 0 : T.care, k = keyOf(v);
   if (!care) return 0;
-  return (isE(x) ? w.get(v, 'Family')?.mother === x || w.get(v, 'Family')?.father === x : v.mom === x) || kidsOf(w, x)?.some(q => !q.egg && keyOf(q) === k) ? care : 0;
+  return (isE(x) ? w.get(v, 'Family')?.mother === x || w.get(v, 'Family')?.father === x : v.mom === x) || kidsOf(w, x)?.some(q => !q.egg && keyOf(q) === k) ? care * careK(holder(w, x)) : 0;
 }
 export function temperScores(ctx, e, o) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), I = b.ire;
