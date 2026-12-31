@@ -13,26 +13,27 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { swallowThought, swallowLife } from './swallow-mind.js';
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=790';
+import { forceOf } from '../world/mettle.js?v=791';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=790';
-import { YEAR } from '../core/calendar.js?v=790';
+import { coralThought } from '../world/corals.js?v=791';
+import { YEAR } from '../core/calendar.js?v=791';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=790';
-import { octopusThought } from '../world/octopus.js?v=790';
-import { camazotzThought } from '../world/camazotz.js?v=790';
-import { krakenThought } from '../world/kraken.js?v=790';
+import { axolotlThought } from '../world/axolotls.js?v=791';
+import { octopusThought } from '../world/octopus.js?v=791';
+import { camazotzThought } from '../world/camazotz.js?v=791';
+import { krakenThought } from '../world/kraken.js?v=791';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=790';
+import { freezing } from '../world/cold-blood.js?v=791';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -268,6 +269,7 @@ export function wildThought(c, tick) {
     case 'anteater': return anteaterThought(c, tick);
     case 'heron':
       return heronThought(c, tick);
+    case 'swallow': return swallowThought(c);
     case 'shark': return c.s === 'boat' ? 'Desde abajo parece una foca grande. Tengo tanta hambre que voy a probar.' : tick - (c.scram ?? -1e9) < 0 && (c.boatNo ?? 0) > tick + 3600 * 5 ? 'Eso no era comida. No vuelvo a morder una cosa así.' : c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : c.s === 'swim' ? sharkThought(c, tick) : '';
     case 'frog':
       if (c.sing && c.notes > 0) return c.notes > 2 ? '¡Hay otros cantando! Canto más largo, para que me elijan a mí.' : '¡Croac! Acá estoy.';
@@ -327,6 +329,7 @@ export function wildText(c) {
   if (c.k === 'heron') out.push(...heronLife(c, times));
   if (c.k === 'anteater') out.push(...anteaterLife(c, times));
   if (c.k === 'shark') out.push(...sharkLife(c, times));
+  if (c.k === 'swallow') out.push(...swallowLife(c, times));
   if (c.k === 'frog') {
     if (c.picked) out.push(`Por su canto ${times(c.picked, 'lo eligió una rana', 'ranas lo eligieron')}`);
     else if (c.charm > 2 && c.voice) out.push('Tiene un canto largo, de los que gustan');

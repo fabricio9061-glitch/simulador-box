@@ -1,7 +1,7 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=790';
+import { TILE } from './terrain-render.js?v=791';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { TWIGS } from '../ai/heron-mind.js';
@@ -66,7 +66,8 @@ function twigs(kind, sd, eggs) {
   return { back, front, ax: cx, ay: cy };
 }
 // La copa de barro: pegada por atrás, con las bolitas que trajo de a una en el pico, más secas y claras arriba; el borde es lo más nuevo.
-function mud(sd, eggs) {
+function mud(sd0, eggs) {
+  const sd = sd0 % 10, part = Math.floor(sd0 / 10);                          // part: a medio hacer (de 1 a 3), sube desde abajo
   const w = 28, h = 20, cx = 14, cy = 6, RX = 10.4, RY = 2.7, D = 9.4, r = (i, k) => hash(i, k, sd), [back, B] = sheet(w, h), [front, F] = sheet(w, h);
   const cell = (x, y) => {                                                  // en qué bolita cae el punto y en qué lado de ella
     let best = 9, at = null; const gy = Math.floor(y / 2.3);
@@ -75,6 +76,7 @@ function mud(sd, eggs) {
   };
   for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
     const x = X + 0.5 - cx, y = Y + 0.5 - cy, u = x / RX, q = Math.hypot(u, y / RY), wob = (vnoise(X / 2.2, Y / 2.2, sd + 4) - 0.5) * 0.22;
+    if (part && y < 9.4 - part * 2.6 + wob * 6) continue;
     const shade = Math.hypot(x / (RX + 2), (y - 3) / (D + 0.5)); if (shade < 1 && y > -2) B(X, Y, `rgba(24,18,20,${shade > 0.86 ? 0.14 : 0.3})`);   // la sombra contra la pared
     const [d, i, j, dx, dy] = cell(X, Y), lump = (hash(i, j, sd + 2) - 0.5) * 1.5 - (dx * 0.55 + dy * 0.8) - (d > 1.55 ? 0.7 : 0);
     if (q < 1.06 + wob) {
@@ -85,6 +87,7 @@ function mud(sd, eggs) {
     const low = D * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.1)) * (1 + wob); if (y > low || q < 1) continue;
     const e = y / D; F(X, Y, MUD[clamp(Math.round(4.1 - u * 1.3 - e * 2.1 + lump - (low - y < 1.2 ? 0.9 : 0)), 0, 6)]);
   }
+  if (part) return { back, front, ax: cx, ay: cy };
   for (let i = 0; i < 6; i++) {                                             // pajitas metidas en el barro, y un par de plumas en la boca
     const a = 0.4 + r(i, 5) * 2.3, X = cx + Math.cos(a) * RX * 0.85, Y = cy + 1.5 + r(i, 6) * 5 * Math.sin(a), len = 2 + r(i, 7) * 3, s = r(i, 8) < 0.5 ? -1 : 1;
     for (let k = 0; k < len; k++) F(X + s * k * 0.8, Y + k * 0.6, LINING[clamp(3 - k + (i & 1), 0, 4)]);
@@ -133,7 +136,7 @@ function here(grid, middle) {
 }
 // Todos los nidos de ahora, también los de golondrina: [clase, x, y, número del dibujo, huevos, está en un árbol, en cuál, y el número en la lista si es de golondrina].
 export function nestsNow(grid, middle) {
-  const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => n.built && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0, n.on === 'tree2', n.ti, j]);
+  const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => (n.built || n.mud > 0) && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5) + (n.built ? 0 : 10 * Math.ceil(n.mud / 10 * 3)), n.eggs ?? 0, n.on === 'tree2', n.ti, j]);
   return mud.length ? [...here(grid, middle), ...mud] : here(grid, middle);
 }
 // Las dos capas de un nido sin huevos, y hasta dónde se hunden las patas del pichón (sink): para el retrato del que vive en él (portrait.js).
