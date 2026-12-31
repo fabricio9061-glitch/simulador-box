@@ -97,6 +97,22 @@ if (parte('secretos')) {   // cada uno de veinte tiene algo para esconder: quié
   ver(['miente', 'lo cuenta', 'lo calla'].every(k => r.corrio[k]), 'del que corrió: unos lo cuentan, otros lo callan y otros mienten'); ver(r.robo['lo calla'] > r.robo['acusa a otro'], 'el que robó casi siempre se lo calla'); ver(r.descubre?.cae < -0.1 && r.descubre.leCree < 0.6 && r.descubre.enUnosDias > 0.85, 'si lo descubren pierde la confianza, y la recupera con los días'); ver(r.seCorre.some(n => n > 1), 'y se corre la voz'); ver(!r.deVerdad.robos || r.deVerdad.sale?.length, 'el robo que sale solo se anota'); ver(!r.dormido.victima, 'la víctima que dormía no se entera sola'); ver(r.culpas.some(c => c[0] && c[1]), 'primero le echa la culpa al inocente y después al ladrón');
   await pag.close();
 }
+if (parte('guerra')) {   // empieza una guerra entre dos reinos y después hacen las paces: quién lo sabe en cada momento, y qué cree el que no
+  const pag = await abrir();
+  const r = await pag.evaluate(async dias => {
+    const S = __sb, { w, at } = A, g = S.grid, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), D = await mod('world/diplomacy'), N = await mod('world/tidings'), out = {};
+    for (let i = 0; i < 14; i++) S.summon(at[0] + i % 4, at[1] + (i / 4 | 0)); S.simulate(300); const casa = A.folk(null), v = S.village;
+    let lejos = null; for (let r = 40; r < 70 && !lejos; r += 2) for (let a = 0; a < 6.28 && !lejos; a += 0.2) { const x = Math.floor(at[0] + Math.cos(a) * r), y = Math.floor(at[1] + Math.sin(a) * r); if ([0, 1, 2, 3].every(i => [0, 1].every(j => g.inside(x + i, y + j) && g.passable(x + i, y + j)))) lejos = [x, y]; }
+    for (let i = 0; i < 8; i++) S.summon(lejos[0] + i % 4, lejos[1] + (i / 4 | 0)); S.simulate(300); const ellos = A.folk(null).filter(e => !casa.includes(e)), u = (v.rivals ?? []).find(q => q && (q.id ?? 0) === w.get(ellos[0], 'Home').village);
+    casa.slice(7).forEach((e, i) => { const q = w.get(e, 'Position'); let put = null; for (let r = 26; r < 50 && !put; r += 2) for (let a = i; a < i + 6 && !put; a += 0.3) { const x = Math.floor(at[0] + Math.cos(a) * r), y = Math.floor(at[1] + Math.sin(a) * r); if (g.inside(x, y) && g.passable(x, y)) put = [x, y]; } q.x = put[0] + 0.5; q.y = put[1] + 0.5; w.get(e, 'Mover').path = []; w.get(e, 'Brain').job = null; });
+    const vivos = L => L.filter(e => w.has(e, 'Health') && !w.has(e, 'Carcass') && (w.get(e, 'Home')?.village ?? -1) >= 0), cuenta = (L, a, b) => { const o = {}; for (const e of vivos(L)) { const k = N.believes(w, e, v, a, b, S.clock.tick); o[k] = (o[k] ?? 0) + 1; } return o; };
+    const paso = (st, h) => { D.setState(v, v, u, st, S.clock.tick, 'prueba'); S.simulate(40); const L = [cuenta(casa, v, u)]; for (let i = 0; i < h; i++) { S.simulate(300); L.push(cuenta(casa, v, u)); } return L; };
+    out.guerra = paso('war', dias * 6); out.fichaGuerra = N.talkRows(w, v, vivos(casa), S.clock.tick)?.rows; out.paz = paso('neutral', dias * 6); out.ficha = N.talkRows(w, v, vivos(casa), S.clock.tick)?.rows; out.ellos = cuenta(ellos, u, v); out.uno = vivos(casa).map(e => N.newsRows(w, e, v)).sort((a, b) => b.length - a.length)[0]; out.piensa = [...new Set(vivos(casa).map(e => { const q = N.newsOf(w, e).filter(q => q.k === 'war').at(-1); return q ? N.newsThought(w, e, q.got) || N.newsThought(w, e, q.got + 300) : ''; }))]; return out;
+  }, dias);
+  console.log(JSON.stringify(r, null, 1)); const f = r.guerra[0], q = r.paz[0];
+  ver(f.war > 0 && f.neutral > 0, 'cuando empieza, unos lo saben y otros no'); ver(r.guerra.at(-1).war > f.war, 'la guerra se va sabiendo'); ver(q.war > 0 && q.neutral > 0, 'cuando termina, alguno todavía cree que siguen en guerra'); ver((r.paz.at(-1).war ?? 0) < q.war, 'y la paz se va sabiendo');
+  await pag.close();
+}
 if (parte('dias')) {
   const pag = await abrir();
   await pag.evaluate(() => { const S = __sb, { at } = A, m = S.grid; let k = 0; for (const r of [null, null, 'orc', 'dwarf']) { const a = k++ / 4 * 6.283; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < 9; i++) S.summon(x + i % 3, y + (i / 3 | 0), r ?? undefined); } });

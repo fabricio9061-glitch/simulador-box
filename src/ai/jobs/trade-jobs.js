@@ -3,6 +3,7 @@
 //   load: arma el fardo en su almacén · dock: va al barco · sail: navega · visit: camina al almacén del otro pueblo · deal: habla con alguien de allá y
 //   cambian · return: vuelve al barco · sailback · back: camina a su almacén y guarda lo que trajo
 // A pie no hay dock, sail, return ni sailback. A bordo lleva Brain.canoe (el barco), igual que el del bote de cuero.
+import { believes, learnThere } from '../../world/tidings.js?v=820';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -12,22 +13,22 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=819';
+import { temperOf } from '../../world/society.js?v=820';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=819';
-import { mendLater } from '../../world/envoy-boat.js?v=819';
-import { riding, fallIn } from '../../world/shark-boat.js?v=819';
+import { settle } from '../../world/umiak.js?v=820';
+import { mendLater } from '../../world/envoy-boat.js?v=820';
+import { riding, fallIn } from '../../world/shark-boat.js?v=820';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=819';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=819';
-import { arrive } from '../../world/refuge.js?v=819';
-import { asks } from '../../world/alone.js?v=819';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=820';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=820';
+import { arrive } from '../../world/refuge.js?v=820';
+import { asks } from '../../world/alone.js?v=820';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -186,7 +187,7 @@ export const TRADE_JOBS = {
           T.left = tick; log(v, tick, T.ask ? `${nameOf(w, e)} se quedó ${w.get(e, 'Sex')?.sex === 'F' ? 'sola' : 'solo'} y se va a pedir lugar en ${factionOf(u).name}` : T.sea ? `${nameOf(w, e)} se va de ${factionOf(v).name}: cruza el mar para vivir en ${factionOf(u).name}` : `${nameOf(w, e)} se va de ${factionOf(v).name}, a vivir en ${factionOf(u).name}`); return this.next(ctx, e, job, T.sea ? 'dock' : 'visit');
         }
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
-        if (!u || atWarWith(root, v, u)) { this.drop(ctx, e); return 'DONE'; }
+        if (!u || believes(w, e, root, v, u, tick) === 'war') { this.drop(ctx, e); return 'DONE'; }   // si no se enteró de la guerra, sale igual (world/tidings.js)
         const bag = loadFor(w, root, v, u, T, T.sea ? HOLD : Math.max(4, inv.cap)); if (count(bag) < (T.want ? (T.gift ? 0 : 1) : 3)) { this.drop(ctx, e); return 'DONE'; }   // ya no sobra nada que valga el viaje
         for (const k in bag) { const q = take(st, k, bag[k]); if (q) T.bag[k] = q; }
         for (const k of KEEPS) while (n.hunger < 0.9 && take(st, k, 1)) { ate(w, e, k); n.hunger = Math.min(1, n.hunger + MEALS[k]); }   // come bien antes de salir y lleva para el camino
@@ -235,7 +236,7 @@ export const TRADE_JOBS = {
           this.drop(ctx, e); (grid.apart ??= []).push(e); return 'DONE';
         }
         if (T.move) { const inv = w.get(e, 'Inventory'), sea = T.sea; for (const k in T.food) put(inv, k, T.food[k]); if (sea && w.has(sea.ship, 'Boat') && w.get(sea.ship, 'Boat').out === e) w.get(sea.ship, 'Boat').out = skin ? null : e; arrive(w, root, v, u, e, tick); return 'DONE'; }
-        if (atWarWith(root, v, u)) { log(v, tick, `${nameOf(w, e)} se volvió sin comerciar: ${factionOf(u).name} está en guerra con los suyos`); return this.next(ctx, e, job, T.sea ? 'return' : 'back'); }
+        if (atWarWith(root, v, u)) { learnThere(w, root, e, v, u, tick); log(v, tick, `${nameOf(w, e)} se volvió sin comerciar: ${factionOf(u).name} está en guerra con los suyos`); return this.next(ctx, e, job, T.sea ? 'return' : 'back'); }
         T.wait = 0; u.visits = (u.visits ?? 0) + 1; (u.guests ??= {})[v.id ?? 0] = [...v.center]; (v.guests ??= {})[u.id ?? 0] = [...u.center]; return this.next(ctx, e, job, 'deal');
       }
       if (T.phase === 'deal') {

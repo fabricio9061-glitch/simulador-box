@@ -9,11 +9,12 @@
 // · La fauna también es del lugar donde está: cazar, pescar o llevarse un animal para el corral en tierra ajena es sacarle algo al otro. El animal se
 //   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
-import { forceOf } from './mettle.js?v=819';
+import { believes } from './tidings.js?v=820';
+import { forceOf } from './mettle.js?v=820';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=819';
-import { temperOf } from './society.js?v=819';
+import { realmId, capitalOf } from './realm.js?v=820';
+import { temperOf } from './society.js?v=820';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
@@ -84,7 +85,7 @@ export function daring(ctx, e, item, tv) {
   const t = v.leader != null && w.has(v.leader, 'Person') ? temperOf(w, v.leader) : null;
   if (t === 'tirano') d += 0.1; else if (t === 'generoso') d -= 0.12;
   if (b.chased && tick - b.chased.at < 3 * TPD) d -= 0.45;               // ya lo echaron una vez
-  if (r?.state === 'war') d -= 0.25;                                     // en guerra ir solo es jugarse la vida
+  if (believes(w, e, ctx.root ?? v, v, tv, tick) === 'war') d -= 0.25;                                     // en guerra ir solo es jugarse la vida
   if ((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 && EAT.has(item)) d += 0.4;
   return d;
 }
