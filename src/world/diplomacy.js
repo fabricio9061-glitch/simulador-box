@@ -1,10 +1,10 @@
-import { custom } from './customs.js?v=805';
+import { custom } from './customs.js?v=806';
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=805';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=805';
-import { mixed, regard } from './peoples.js?v=805';
+import { temperOf } from './society.js?v=806';
+import { capitalsOf, tieRealms, realmId } from './realm.js?v=806';
+import { mixed, regard } from './peoples.js?v=806';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
 // (aliado, neutral o guerra). La opinión baja cuando los territorios se tocan y con líderes tiranos,
