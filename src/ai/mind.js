@@ -12,7 +12,7 @@
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
 import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=784';
+import { SNAKES } from '../data/snake-kinds.js?v=785';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
