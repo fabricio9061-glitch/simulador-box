@@ -11,7 +11,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=850';
+import { YEAR } from '../core/calendar.js?v=852';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { frostTile } from './frost.js';

@@ -9,7 +9,7 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=850';
+import { YEAR } from '../core/calendar.js?v=852';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';

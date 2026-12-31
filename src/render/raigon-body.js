@@ -2,11 +2,11 @@
 // abren en el suelo, y el brazo de este lado es una rama larga con dedos de raíz. Del elfo le queda la piel del pecho, el otro brazo, media cara, la oreja larga y los harapos de hojas que
 // llevaba. El pelo se le volvió hojas y de la espalda le salen ramas con su copa. Del Mutágeno, un hueco en el pecho con savia rosada, que se enciende (B.glow, de 0 a 3) cuando chupa o se
 // enfurece. Medidas en puntos; un elfo mide 21 y él, con la copa, unos 70.
-import { R, px } from './rig-kit.js?v=850';
-import { flesh, limb, voval } from './flesh.js?v=850';
-import { mix, shade, rot } from './body.js?v=850';
-import { hurt } from './hurt-now.js?v=850';
-import { folkPoses, lerp } from './folk-acts.js?v=850';
+import { R, px } from './rig-kit.js?v=852';
+import { flesh, limb, voval } from './flesh.js?v=852';
+import { mix, shade, rot } from './body.js?v=852';
+import { hurt } from './hurt-now.js?v=852';
+import { folkPoses, lerp } from './folk-acts.js?v=852';
 
 const BARK = { n: 0.75, e: 0.7, s: 3.4 }, SKIN = { n: 0.2, e: 0.2, s: 3 }, LEAF = { n: 1.1, e: 2.6, s: 1.8 }, MOSS = { n: 0.8, e: 1.4, s: 1.4 };
 const wood = (C, near) => ({ base: near ? C.bark : C.farBark, back: near ? C.barkHi : C.farBark, belly: near ? C.barkLow : C.farBark, backAt: -0.35, bellyAt: 0.4 });

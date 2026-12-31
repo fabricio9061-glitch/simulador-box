@@ -14,21 +14,21 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=850';
+import { isDwarf, RACES } from '../data/races.js?v=852';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
-import { letGoOf, owedBy } from '../ai/own-way.js?v=850';
+import { letGoOf, owedBy } from '../ai/own-way.js?v=852';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
 import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=850';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=850';
-import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=850';
+import { toolsIn } from './workshops.js?v=852';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=852';
+import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=852';
 import { guestsOf } from './indoors.js';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=850';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=850';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=852';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=852';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68, ...TOWN_COST.dwarf };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
 // Lo que se agranda sin levantarlo de nuevo: qué queda, y qué hay que saber (race-lore.js). La obra va en Structure.up; las demás, en una construcción «work».

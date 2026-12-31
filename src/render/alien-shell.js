@@ -1,5 +1,5 @@
 // Con qué se dibuja todo lo de los aliens: la cáscara redonda de tierra derretida, las burbujas de vidrio y sus colores. Lo usan alien-camp.js y alien-city.js.
-import { dye, nz } from './build-kit.js?v=850';
+import { dye, nz } from './build-kit.js?v=852';
 
 const EL = 0.62, L = [-0.52, -0.34, 0.78];
 export const SE = Math.sin(EL), CE = Math.cos(EL), PI = Math.PI;
