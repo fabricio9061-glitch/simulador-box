@@ -10,7 +10,7 @@
 //   juntos cavan un termitero nuevo. Casi todas mueren en el intento: se las come medio mundo.
 // Nadie les dice qué hacer: cada una pesa sola lo que falta en la casa, el sol, su cansancio, su carácter y el miedo (urges), y lo deja en b.why.
 import { being, plain } from './being.js';
-import { hourOf } from '../core/calendar.js?v=755';
+import { hourOf } from '../core/calendar.js?v=756';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { B } from './biomes.js';
 import { bindColony, enter, kill } from './colony-members.js';
@@ -51,7 +51,7 @@ export function bindTermites(grid, a) {
   bindColony(grid, a, 'ants', 'termite', 'a', make);
   if (!old) for (const b of a._m) b.born = tick - Math.round(b.agemax * (b.core ? 0.05 + rnd() * 0.1 : rnd() * 0.7));   // de edades distintas
 }
-const SAVED = ['e', 'role', 'sex', 'core', 'born', 'agemax', 'age', 'mi', 'vf', 'vh', 've', 'vw', 'fam', 'trips', 'mud', 'free', 'from'];
+const SAVED = ['e', 'role', 'sex', 'core', 'born', 'agemax', 'age', 'mi', 'vf', 'vh', 've', 'vw', 'fam', 'trips', 'mud', 'free', 'from', 'toll'];
 const packOne = b => { const o = {}; for (const k of SAVED) if (b[k] != null) o[k] = typeof b[k] === 'number' ? Math.round(b[k] * 1000) / 1000 : b[k]; if (b.mem) o.mem = JSON.parse(JSON.stringify(b.mem)); return packCarried(b, o); };
 // Lo que se guarda: cada termita con lo suyo, y las que andan volando o buscando pareja.
 export const packMounds = grid => grid.anthills?.map(a => (a._m ? { ...a, target: null, folk: folkOf(a).map(packOne) } : a));

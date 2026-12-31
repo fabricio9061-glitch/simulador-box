@@ -22,7 +22,7 @@ import { FEET } from './solid.js';
 import { die, hasMind } from './critter-mind.js';
 import { alive, around, at, begin, GO, halfX, hooks, isBug, keyOf, move, stuck, within } from './frenzy.js';
 import { madAbout } from './mad.js';
-import { dragonYield } from './dragon.js?v=755';
+import { dragonYield } from './dragon.js?v=756';
 import { restBrain } from './soul.js';
 import { wetAt } from './anywhere.js';
 import { tell, whoWas } from './farewell.js';
@@ -30,7 +30,7 @@ import { kinBack } from './revive.js';
 import { nameOf } from './family.js';
 import { luckOf, noCure } from './luck.js';
 import { wound } from './bite-wound.js';
-import { dropTox } from './mutagen-sick.js?v=755';
+import { dropTox } from './mutagen-sick.js?v=756';
 
 // Cómo anda cada uno. El dragón zombie no caza ni vuelve a su guarida: vuela bajo y a los tumbos hasta el vivo más cerca, se le planta al lado y lo muerde.
 const DRAKE = { air: ['home', 0.11] }, wayOf = k => k === 'dragon' ? DRAKE : GO[k];
@@ -68,7 +68,7 @@ export function zombify(w, grid, o, tick) {
 }
 
 // ---- convertirse ----
-const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family', 'Critter', 'Vital']);
+const STAYS = new Set(['Position', 'Species', 'Sex', 'Genes', 'Health', 'Needs', 'Brain', 'Age', 'Mover', 'Family', 'Critter', 'Vital', 'Toll']);
 const busy = (w, e, b) => b.canoe != null || b.over || b.nb || b.job?.aboard || w.get(e, 'Mover')?.aloft || w.get(e, 'Mover')?.washed;
 export function turn(w, grid, x, tick) {
   const b = holder(w, x), k = keyOf(x);

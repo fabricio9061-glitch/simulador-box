@@ -7,20 +7,20 @@
 // patas. Tierra, pasto y ramas (el oso), hojas del monte (el jaguar); lo que enterró el zorro no se ve: queda la tierra removida.
 // El cuadro se pinta una sola vez y se guarda: un muerto no se mueve.
 import { readPixels } from './read-pixels.js';
-import { isSnake } from '../data/snake-kinds.js?v=755';
-import * as KIT from './rig-kit.js?v=755';
-import * as BODY from './body.js?v=755';
-import * as BEASTS from './beasts.js?v=755';
-import * as BIG from './bodies.js?v=755';
-import * as PRI from './primate.js?v=755';
+import { isSnake } from '../data/snake-kinds.js?v=756';
+import * as KIT from './rig-kit.js?v=756';
+import * as BODY from './body.js?v=756';
+import * as BEASTS from './beasts.js?v=756';
+import * as BIG from './bodies.js?v=756';
+import * as PRI from './primate.js?v=756';
 import { FISH_SP } from '../world/pond-life.js';
-import { paintFish } from './fish.js?v=755';
-import * as AVI from './avian.js?v=755';
-import * as SHORE from './shore-bodies.js?v=755';
-import { critterRig } from './critter-rig.js?v=755';
-import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=755';
-import { snakeDead } from './snake-body.js?v=755';
-import { flesh, limb, voval, tuft } from './flesh.js?v=755';
+import { paintFish } from './fish.js?v=756';
+import * as AVI from './avian.js?v=756';
+import * as SHORE from './shore-bodies.js?v=756';
+import { critterRig } from './critter-rig.js?v=756';
+import { charred, flamesBehind, flamesFront, burnSmoke } from './burning.js?v=756';
+import { snakeDead } from './snake-body.js?v=756';
+import { flesh, limb, voval, tuft } from './flesh.js?v=756';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 
@@ -40,7 +40,7 @@ export function stageOf(car) {
 const BURNT = new Set(['lava', 'fuego', 'rayo', 'explosión', 'meteorito']), burntOf = car => BURNT.has(car.cause);
 const giant = o => !!SPECIES[o.species ?? o.k]?.mutant;                   // los del Mutágeno (world/mutagen.js) tienen su propio cuerpo tirado, y quemado también
 const rotOf = (car, tick) => { const d = (car.rotAt - tick) / TICKS_PER_DAY; return d < 0.6 ? 2 : d < 1.4 ? 1 : 0; };
-const CALM = new Set(['explosión', 'meteorito', 'terremoto', 'ola', 'radiación', 'peste', 'mutágeno', 'zombie', 'vejez', 'edad', 'hambre', 'sed', 'frío', 'calor', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'rayo', 'caída', 'fiebre', 'infección', 'sarna', 'tristeza']);
+const CALM = new Set(['explosión', 'meteorito', 'terremoto', 'ola', 'radiación', 'peste', 'mutágeno', 'zombie', 'vejez', 'edad', 'corazón', 'pulmones', 'branquias', 'panza', 'riñones', 'hambre', 'sed', 'frío', 'calor', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'rayo', 'caída', 'fiebre', 'infección', 'sarna', 'tristeza']);
 export const bloody = car => !CALM.has(car.cause) || stageOf(car) > 0;
 
 // El cuadro del muerto. o: { species o k, color, sex, young, shrink, seed, sp, sz, car, tick, pick }

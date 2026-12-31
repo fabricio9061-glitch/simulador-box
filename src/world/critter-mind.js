@@ -16,17 +16,17 @@
 //   Cuando se muere (de hambre, de sed, de vieja o cazada) cuenta en las estadísticas del mundo como cualquier animal,
 //   y cada nacimiento también.
 import { hooks } from './mad.js';
-import { bornWith, brave, ofMi } from './mettle.js?v=755';
+import { bornWith, brave, ofMi } from './mettle.js?v=756';
 import { isBeing } from './being.js';
 import { dareOfC } from '../ai/dare.js';
 import { learnFear, wariness, teach } from '../ai/learning.js';
 import { TRAITS } from '../systems/genetics.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=755';
+import { YEAR } from '../core/calendar.js?v=756';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { remember, dangerAt, strength, tidyMemory, noiseOf } from '../ai/mind.js';
-import { radBorn } from './mutants.js?v=755';
+import { radBorn } from './mutants.js?v=756';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
@@ -117,7 +117,7 @@ function parentsOf(c, list) {
 }
 // ---- vida ----
 // Cuántos años vive cada una (más o menos: cada individuo, lo suyo).
-const LIFE = { camazotz: [20, 5], dragon: [160, 40], seal: [18, 5], kraken: [20, 5], axolotl: [8, 2], octopus: [1.4, 0.5], seaotter: [12, 4], urchin: [6, 2], coral: [120, 80], clam: [5, 2], penguin: [11, 4], polar: [15, 4], parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
+export const LIFE = { camazotz: [20, 5], dragon: [160, 40], seal: [18, 5], kraken: [20, 5], axolotl: [8, 2], octopus: [1.4, 0.5], seaotter: [12, 4], urchin: [6, 2], coral: [120, 80], clam: [5, 2], penguin: [11, 4], polar: [15, 4], parrot: [20, 6], toucan: [9, 3], sloth: [12, 4], heron: [8, 4], tortoise: [40, 15], owl: [4.8, 2.4], eagle: [6.4, 3.2], vulture: [8, 4], shark: [6.4, 3.2], anteater: [4.8, 2.4], swallow: [3.2, 1.6], monkey: [9, 3], jaguar: [10, 3], caiman: [25, 6],
   scorpion: [5, 2], chameleon: [2, 0.6], lizard: [8, 2.5], hedgehog: [5, 1.5], mole: [3, 1], crab: [2.6, 0.8], turtle: [14, 4], duck: [4, 2], frog: [3, 1.5], bat: [4, 2], pfish: [3, 2], tadpole: [1, 0.2],
   bee: [0.9, 0.45], ant: [1.05, 0.6], fly: [0.3, 0.15], mosquito: [0.3, 0.15], whale: [60, 20], orca: [58, 16], krill: [5, 1.5] };   // (el krill vive 5 o 6 años)   // los otros insectos traen su fecha (dies) de cuando nacen
 export const lifeLog = { births: [], deaths: [] };

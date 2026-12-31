@@ -3,19 +3,19 @@
 // paja...), y lo pinta ground.js con los mismos tonos, el mismo grano y la misma luz que el resto del suelo. Por eso el lomo de una
 // osera es el pasto de ahí que se levanta, y en la tierra nevada lo tapa la misma nieve.
 // Un hueco nuevo en el suelo se agrega en gather(): una clave, una firma (si cambia, se repinta) y su forma.
-import { PRINTS as STEPS_LAST } from '../data/bigfoot.js?v=755';
+import { PRINTS as STEPS_LAST } from '../data/bigfoot.js?v=756';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
 import { FALL_DAYS } from '../world/crab-hole.js';
-import { TILE } from './terrain-render.js?v=755';
+import { TILE } from './terrain-render.js?v=756';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=755';
-import { crackAge, canCrack } from '../world/quake.js?v=755';
+import { craterAge } from '../world/bombs.js?v=756';
+import { crackAge, canCrack } from '../world/quake.js?v=756';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,

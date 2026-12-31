@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=755';
-import { cardIcon } from './icons-card.js?v=755';
-import { points } from './card-bits.js?v=755';
-import { showScene } from './card-scene.js?v=755';
+import { iconURL } from './icons.js?v=756';
+import { cardIcon } from './icons-card.js?v=756';
+import { points } from './card-bits.js?v=756';
+import { showScene } from './card-scene.js?v=756';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -65,7 +65,7 @@ const SHAPE = {
 };
 const picture = (k, c, n = 13) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPE[k] ?? SHAPE.star}</svg>`;
 // Una necesidad de un ser vivo: [clave, nombre, valor, color, palabra según el valor]. Se marca en amarillo cuando está baja.
-export const tileOf = ([k, label, v, color, word]) => ({ k, icon: k, label, v: unit(v), color, word: word(unit(v)), warn: k === 'fat' ? v < 0.35 : v < 0.45 });
+export const tileOf = ([k, label, v, color, word]) => ({ k, icon: k, label, v: unit(v), color, word: word(unit(v)), warn: k === 'life' ? v < 0.15 : k === 'fat' ? v < 0.35 : v < 0.45 });
 // Lo que tiene una cosa: ícono, nombre, valor de 0 a 1 (null: sin barra), color, número a mostrar (si no, el por ciento),
 // qué significa al tocarlo y, si hace falta, la palabra de abajo y si está para preocuparse.
 export const res = (icon, label, v, color, num, means, word = label, warn = false) => ({ k: `${icon}:${label}`, icon, label, v: v == null ? null : unit(v), color, num: num ?? pct(unit(v)), means, word, warn });
@@ -89,7 +89,7 @@ try { const o = JSON.parse(localStorage.getItem('simuladorbox.secs') ?? 'null');
 const starts = k => OPEN.has(k) || k.startsWith('of-');                // of-: los grupos de la ficha «Oficios»
 const isOpen = k => starts(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
 // El dibujo de cada sección: con él se la encuentra sin leer.
-const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
+const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', organos: 'heart', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
   viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack', manda: 'star', duelos: 'sword', trofeos: 'skull', cuentan: 'scroll', hacen: 'pals', agravios: 'danger', caidos: 'skull', obras: 'star', arbol: 'life', curo: 'heal', bosque: 'life' };
 const secIcon = ([k, , , , icon]) => (icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info')) ?? cardIcon('info');
 function section(s) {
@@ -103,7 +103,7 @@ function section(s) {
 let stage = null, tab = '';
 export function setStage(s) { if (s?.who !== stage?.who) { tip = null; tab = ''; } stage = s; }
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
-const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'soldado', 'rad']],
+const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
   ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa']], ['vida', 'Su vida', 'Vida', ['vida', 'suerte', 'volvio', 'antes']]];
 const FRONT = ['peste', 'zombie', 'mutageno'], KNOWN = new Set([...FRONT, ...SHEETS.flatMap(d => d[3])]);
 const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {

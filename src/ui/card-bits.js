@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=755';
-import { lifeIcon } from './icons-life.js?v=755';
-import { iconHD } from './icons-hd.js?v=755';
+import { cardIcon } from './icons-card.js?v=756';
+import { lifeIcon } from './icons-life.js?v=756';
+import { iconHD } from './icons-hd.js?v=756';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -47,7 +47,7 @@ export const pole = (left, right, v, color) => `<div class="pole" title="${pct(u
 // Un gen contra el promedio de su especie (la raya del medio es 100%).
 export const gene = (name, v) => `<div class="gene"><span>${name}</span><i><u style="${v >= 1 ? `left:50%;width:${pct(unit(v - 1) / 1.2)}` : `right:50%;width:${pct(unit(1 - v) / 1.2)}`};background:${v >= 1 ? '#8fd45f' : '#e8a45a'}"></u></i><b>${pct(v)}</b></div>`;
 // Lo vivido contra lo que puede vivir.
-export const ageBar = (now, max, text = `${now} ${now === 1 ? 'día' : 'días'}`, end = max) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${text}</b><em>vive hasta ${end}</em></span></div>`;
+export const ageBar = (now, max, text = `${now} ${now === 1 ? 'día' : 'días'}`, end = `llegaría a ${max}`) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${text}</b><em>${end}</em></span></div>`;
 
 // «paseando 40% · comiendo 30%»: una barra por cada gana, la primera es la que gana.
 export function wantBars(text) {

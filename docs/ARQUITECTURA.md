@@ -68,6 +68,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Comida chica de zorro, gato y oso: bichos, hormigueros, pesca y pasto (`NabBug`, `OpenAnts`, `PawFish`, `BearGraze`) | `ai/small-fare.js` (v505). Al pescar, el oso entra al agua bajita con `wade` y `Mover.stroke`: `dryOff` lo saca siempre al terminar |
 | Qué bichos toma cada especie | `data/bug-menu.js`, sacado de `foodweb.js` |
 | Estrés, heridas, enfermedad, vejez | `ai/vitality.js` |
+| Cuánto va a vivir cada uno, y sus órganos | `world/lifespan.js` mueve `Age.max` (y `dies` en los insectos) según cómo vive; `systems/aging.js` decide la muerte |
 | Conductas propias de especies grandes | `ai/ethology.js`, `ai/jobs/ethology-jobs.js` |
 | Conductas propias de las chicas | `ai/critter-ethology.js`, `ai/wild-ethology.js` |
 | Qué come de las plantas cada animal grande (bayas, fruta caída, fruta de la rama, hojas) | `ai/forage.js` (v478): `PLANT_FOOD` es la única tabla. `fruitFor` elige la mata o el árbol, `pickings` dice qué hay para él ahí y `biteFruit` lo descuenta. Las tareas son `EatBerries` (`ai/jobs/animal-jobs.js`) y `Browse` (hojas; `leafBy` en `ai/ethology.js`). Un animal nuevo que coma fruta se agrega solo en esa tabla y en `data/foodweb.js` |
