@@ -23,7 +23,7 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
 import { hasNestlings } from './critter-life.js';
 import { waterDepth, wadeClear, wadeSpot, WADE_MAX } from './wading.js';
-import { heronWant, betterWater, learnWater, learnHour, mateOf, clutchOf, chicksOf, stays, lets, season, TWIGS } from '../ai/heron-mind.js';
+import { heronWant, betterWater, learnWater, learnHour, mateOf, clutchOf, chicksOf, cryOf, stays, lets, season, TWIGS } from '../ai/heron-mind.js';
 import { floatText } from '../core/fx.js';
 import { heronTrick, trickStep, alarmCue } from '../ai/wild-ethology.js';
 
@@ -46,11 +46,11 @@ function roostNear(grid, L, rng) {
   return -1;
 }
 // Un lugar de la orilla, con el agua al lado (donde se para a esperar).
-function shoreSpot(grid, L, rng, near = null) {
+function shoreSpot(grid, L, rng, near = null, within = 7) {
   const ring = ringOf(grid, L).tiles;
-  for (let k = 0; k < 30 && ring.length; k++) {
+  for (let k = 0; k < (within < 7 ? 160 : 30) && ring.length; k++) {
     const i = ring[Math.floor(rng() * ring.length)], x = i % grid.w + 0.5, y = ((i / grid.w) | 0) + 0.5;
-    if (near && Math.hypot(x - near[0], y - near[1]) > 7 && k < 20) continue;
+    if (near && Math.hypot(x - near[0], y - near[1]) > within && k < (within < 7 ? 150 : 20)) continue;
     const w = waterBeside(grid, x, y), p = w && wadeSpot(grid, x, y, w, rng);
     if (p) return [...p, w];                                             // en lo bajito, con las patas en el agua
   }
@@ -94,6 +94,7 @@ function preyAt(grid, list, o, far = 1) {
   }
   return best;
 }
+const spy = (grid, o) => { const p = preyAt(grid, grid.critters, o, 6); return p && [p.c.x, p.c.y]; };   // algo que se mueve en lo bajito, hasta unos doce pasos
 const NECK = 0.62, CREEP = 0.035;                                         // hasta dónde llega el pico, y el paso cuando acecha
 const ODDS = { axolotl: 0.35, frog: 0.3, tadpole: 0.4, carpa: 0.45, pezsol: 0.45, trucha: 0.35, piranha: 0.35 };   // la rana muchas veces la ve venir y se tira al agua
 
@@ -110,8 +111,8 @@ function pickTree(grid, o, rng, tick) {
   return (o.home = best);
 }
 // Baja del árbol, o cruza volando, hasta un lugar de la orilla.
-function toShore(grid, o, rng, near = null) {
-  const L = grid.lakes[o.L], p = L && shoreSpot(grid, L, rng, near); if (!p) return false;
+function toShore(grid, o, rng, near = null, within = 7) {
+  const L = grid.lakes[o.L], p = L && shoreSpot(grid, L, rng, near, within); if (!p) return false;
   o.s = 'fly'; o.tx = p[0]; o.ty = p[1]; o.tz = 0; o.next = 'wade'; return true;
 }
 // Los huevos: mientras alguno de los dos está echado, maduran; si se enfrían mucho rato, se pierden.
@@ -133,6 +134,7 @@ function act(grid, rng, o, tick, env, up) {
   const move = betterWater(o, lakes, at, q => rateLake(grid, 'heron', q) === 'bad', tick);
   const was = o.want, [want, to] = heronWant(grid, rng, o, tick, env, { prey: seen ? 1 : 0, move, up });
   o.t = 50 + Math.floor(rng() * 50);
+  if ((want === 'Sleep' || want === 'Rest' || want === 'Brood') && (o.kidMeal ?? 0) > 0.04 && toNest(grid, o, 'back')) return;   // antes de descansar, lo que tenga en el buche va al nido
   if (want !== 'Brood' && want !== 'Lay' && o.sit) o.sit = undefined;
   if (want !== 'Court') o.wooing = undefined;
   switch (want) {
@@ -178,7 +180,8 @@ function act(grid, rng, o, tick, env, up) {
     }
   }
   if (up) {                                                              // está arriba del árbol
-    if (want === 'Hunt' || want === 'Explore') toShore(grid, o, rng);
+    if (want === 'Hunt') { const s = spy(grid, o); toShore(grid, o, rng, s, s ? 2.5 : 7); }   // desde arriba ve en qué parte de la orilla se mueve algo
+    else if (want === 'Explore') toShore(grid, o, rng);
     return;                                                              // (descansa o se acicala ahí mismo)
   }
   if (want === 'Explore') { const p = shoreSpot(grid, L, rng, rng() < m.curious ? null : [o.x, o.y]); if (p) goSpot(grid, o, p); return; }
@@ -191,7 +194,7 @@ function dull(grid, rng, o, tick, env) {
   const L = grid.lakes[o.L];
   o.miss = (o.miss ?? 0) + 1; learnWater(o, o.L, -0.05, tick); if (o.miss % 3 === 0) learnHour(o, env.hour, false);
   if (heronTrick(grid, rng, o, tick, waterBeside(grid, o.x, o.y) ?? waterBeside(grid, Math.floor(o.x) + 0.5, Math.floor(o.y) + 0.5))) return true;
-  const seen = preyAt(grid, grid.critters, o, 5), p = shoreSpot(grid, L, rng, seen ? [seen.c.x, seen.c.y] : [o.x, o.y]);   // vio algo moverse más allá, o unos pasos por la orilla
+  const s = spy(grid, o), p = shoreSpot(grid, L, rng, s ?? (o.miss % 3 ? [o.x, o.y] : null), s ? 2.5 : 7);   // vio algo moverse más allá; si no, unos pasos por la orilla, y a la tercera otra parte de la laguna
   if (p) goSpot(grid, o, p);
   return !!p;
 }
@@ -272,7 +275,7 @@ export function heronStep(grid, rng, o, tick, env) {
       return news;
     }
     case 'eat':
-      if (--o.t <= 0 && !((o.kidMeal ?? 0) >= 0.3 && toNest(grid, o, 'back'))) { o.s = 'wade'; o.t = 30 + Math.floor(rng() * 50); }   // junta un buche y lo lleva
+      if (--o.t <= 0 && !((o.kidMeal ?? 0) >= 0.3 - cryOf(grid, o) * 0.35 && toNest(grid, o, 'back'))) { o.s = 'wade'; o.t = 30 + Math.floor(rng() * 50); }   // junta un buche y lo lleva: cuanto más hambre pasan, con menos se vuelve
       return news;
     case 'back': o.s = 'roost'; o.on = o.home; o.t = 1; return news;     // ya les dio de comer: arriba, piensa qué hace ahora
   }
@@ -295,10 +298,11 @@ function aim(o, p, tick) { o.trick = o.s === 'bait' || o.s === 'stir' ? o.s : nu
 function strike(grid, rng, o, tick, env) {
   const p = o.prey, id = o.pid; o.prey = null;
   if (!p || p.gone || Math.hypot(p.x - o.x, p.y - o.y) > NECK + 0.3) { o.s = 'wade'; o.t = 20; return; }
+  const E = grid.eth ??= {}; E.garzaTira = (E.garzaTira ?? 0) + 1;
   if (p.k === 'pfish') alarmCue(grid, env.pond?.get(o.L)?.fish, p, o, tick, rng, 'heron');   // los otros peces se enteran
   if (rng() < (ODDS[id] ?? 0.4) * 0.6 + huntSkill(o, id, ODDS[id] ?? 0.4) * 0.4) {   // la práctica ayuda un poco; la suerte, mucho
     if (p.k === 'axolotl' && axoSlips(grid, p, o, tick, rng)) { fed(o, 0.03); o.s = 'eat'; o.t = 20; o.ate = id; return; }   // se le escapó dejándole un pedazo
-    die(p, 'garza'); const mf = mealFrac('heron', id, p.sz ?? 1);
+    die(p, 'garza'); E.garzaPesca = (E.garzaPesca ?? 0) + 1; const mf = mealFrac('heron', id, p.sz ?? 1);
     if (o.trick === 'bait') o.bait = Math.min(1, (o.bait ?? 0.2) + 0.08);   // le salió: la próxima vez se anima más
     fed(o, mf); ate(o, id, true, mf); learnHunt(o, id, true); if (hasNestlings(grid, o)) o.kidMeal = Math.min(0.9, (o.kidMeal ?? 0) + mf * 0.6);
     o.s = 'eat'; o.t = 25 + Math.floor(rng() * 25); o.miss = 0; o.ate = id; o.fedAt = tick; learnWater(o, o.L, 0.12, tick); learnHour(o, env.hour, true);

@@ -38,6 +38,7 @@ const kin = (a, b) => a.fam && b.fam && (a.fam[0] === b.e || a.fam[1] === b.e ||
 export const mateOf = o => o.mate && !o.mate.gone && o.mate.mate === o ? o.mate : null;
 export const clutchOf = o => o.eggs ? o : mateOf(o)?.eggs && o.mate.home === o.home ? o.mate : null;   // quién de los dos lleva la cuenta de los huevos
 export const chicksOf = (grid, o) => o.young || !(o.home >= 0) ? [] : onesOf(grid, 'heron').filter(c => c.k === 'heron' && !c.gone && c.young && c.nest && c.home === o.home);
+export const cryOf = (grid, o) => chicksOf(grid, o).reduce((a, c) => Math.max(a, 1 - (c.vf ?? 1)), 0);   // cuánto pían de hambre los suyos
 export const season = env => env.phase <= 1;                              // crían una vez por año, al empezar
 const ready = (o, env) => !o.young && season(env) && o.bredYear !== env.year && (o.vf ?? 0) > 0.42 && !breedBlockC(o);
 // Cuánto le gusta ese macho que llama: cómo está, si ya criaron juntos, qué tan lejos queda, si la echó, y su propio gusto.
@@ -68,14 +69,14 @@ function rival(grid, o, tick) {
 }
 
 // ---- adónde irse a pescar ----
-// lakes: las lagunas donde se puede. at(L): un punto de su orilla. De la que no conoce no sabe nada: la curiosa se imagina que es buena, la nerviosa que no.
+// lakes: las lagunas donde se puede. at(L): un punto de su orilla. De la que no conoce no sabe nada: la curiosa se imagina que es buena, la nerviosa que no. Con hambre, lejos deja de parecer lejos.
 export function betterWater(o, lakes, at, bad, tick) {
   const m = mindOfC(o), here = worthOf(o, o.L, tick) ?? 0.5; let best = null, bs = 0.06;
   for (const L of lakes) {
     if (L.id === o.L) continue;
     const p = at(L); if (!p) continue;
     const w = worthOf(o, L.id, tick) ?? 0.4 + m.curious * 0.25 - m.nervous * 0.1;
-    const s = w * (bad(L) ? 0.2 : 1) - here - Math.hypot(p[0] - o.x, p[1] - o.y) / 220 - Math.min(0.3, dangerAt(o, p[0], p[1], tick) * 0.4);
+    const s = w * (bad(L) ? 0.2 : 1) - here - Math.hypot(p[0] - o.x, p[1] - o.y) / 220 * (0.25 + 0.75 * (o.vf ?? 1)) - Math.min(0.3, dangerAt(o, p[0], p[1], tick) * 0.4);
     if (s > bs) { bs = s; best = L; }
   }
   return best && { L: best, gain: bs };
@@ -84,11 +85,12 @@ export function betterWater(o, lakes, at, bad, tick) {
 // Lo que quiere ahora. see: { prey: hay algo a tiro (0 a 1), move: lo de betterWater, up: está en el árbol }. Devuelve [ganas, con quién o adónde].
 export function heronWant(grid, rng, o, tick, env, see) {
   const m = mindOfC(o), vf = o.vf ?? 1, luck = hoursOf(o)[slot(env.hour)], here = worthOf(o, o.L, tick) ?? 0.55;
-  const kids = chicksOf(grid, o), cry = kids.reduce((a, c) => Math.max(a, 1 - (c.vf ?? 1)), 0), pal = mateOf(o), nest = clutchOf(o);
+  const kids = chicksOf(grid, o), cry = cryOf(grid, o), pal = mateOf(o), nest = clutchOf(o);
   const care = 0.5 + m.social * 0.3 + (o.sex === 'F' ? 0.1 : 0), with_ = {};
   const fish = vf < 0.97 || kids.length ? (need(vf) * 1.6 + (vf < 0.85 ? 0.12 : 0) + (kids.length ? 0.2 + cry * care : 0) + see.prey * (vf < 0.9 ? 0.2 : 0)) * (0.55 + 0.9 * luck) * (0.25 + 0.95 * here) : 0;
   const S = { Hunt: fish };
   if (see.move && (vf < 0.85 || o.roam)) S.Move = see.move.gain * (0.35 + need(vf) * 1.8 + m.curious * 0.35 + (o.roam ? 0.7 : 0) + cry * care) * (nest ? 0.6 : 1);   // con nido también sale a pescar lejos, y vuelve
+  if (S.Move && o.want === 'Hunt') S.Move += 0.35 * Math.min(1, (o.miss ?? 0) / 5);   // cada espera en vano le va gastando la paciencia de seguir acá
   // El nido: los huevos, o los pichones de pocas horas, que todavía no se tapan solos.
   const tiny = kids.some(c => tick - (c.born ?? 0) < DAY * 0.6), sitting = o.sit, other = pal?.sit ? pal : null;
   if (nest || tiny) {
