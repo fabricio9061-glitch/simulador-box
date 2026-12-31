@@ -3,16 +3,16 @@
 // naranja y puntas rojas que se cortan; el fuego crece al prender, ruge y se apaga dejando brasas.
 // El suelo quemado es una mancha de carbón y ceniza de borde torcido, con un anillo de pasto
 // chamuscado, que se achica de a poco mientras el pasto vuelve a crecer.
-import { TILE } from './terrain-render.js?v=806';
+import { TILE } from './terrain-render.js?v=807';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { vnoise, bilerp } from './noise.js';
 import { FUEL } from '../world/fire.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { blazes, climb, spent } from '../world/burn-up.js?v=806';
+import { blazes, climb, spent } from '../world/burn-up.js?v=807';
 import { treeAt } from '../world/trees.js';
-import { spanOf, treeFrame, VARIANTS as TREE_VARIANTS } from './plants.js?v=806';
-import { faceOf } from './ruins.js?v=806';
+import { spanOf, treeFrame, VARIANTS as TREE_VARIANTS } from './plants.js?v=807';
+import { faceOf } from './ruins.js?v=807';
 
 const TX = 8;                                                   // puntos por casilla (como la lava y la roca)
 

@@ -10,11 +10,11 @@
 // La nave nodriza y los platillos que se caen también chocan acá ('madre' y 'plato', ship-harm.js), y dejan sus restos.
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=806';
+import { blastIce, breakIsle } from './ice-break.js?v=807';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
 import { isRace } from './race-remains.js';
-import { leaveRuin, stub } from './ruins.js?v=806';
+import { leaveRuin, stub } from './ruins.js?v=807';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -29,10 +29,10 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=806';
-import { irradiate, giveDose } from './radiation.js?v=806';
-import { leaveWreck } from './ship-harm.js?v=806';
-import { wreckOctoDens } from './octopus.js?v=806';
+import { fling } from './powers.js?v=807';
+import { irradiate, giveDose } from './radiation.js?v=807';
+import { leaveWreck } from './ship-harm.js?v=807';
+import { wreckOctoDens } from './octopus.js?v=807';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
