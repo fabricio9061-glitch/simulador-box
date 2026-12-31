@@ -79,9 +79,10 @@ function pickHill(grid, o, tick) {
     const known = i >= 0 || raw < nestSmell(a) || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
     if (!known || raw < nestSmell(a) && a.ants < 5) continue;             // de cerca huele que ahí no queda casi nadie
     const ago = i >= 0 ? tick - N[i + 2] : 1e9;                          // el que visitó hace un rato todavía está alborotado; al que encontró casi vacío le da días para reponerse
-    if (i >= 0 && N[i + 3] && ago < (0.2 + 0.8 * Math.min(1, (o.vf ?? 1) * 1.3)) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
+    const poor = i >= 0 && N[i + 3] && !(raw < nestSmell(a) && a.ants >= (a.sp === 'termite' ? 12 : 9));   // lo dejó casi vacío, pero si ahora huele que se repuso, vuelve
+    if (poor && ago < (0.2 + 0.8 * Math.min(1, (o.vf ?? 1) * 1.3)) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
     // Al que huele cerca le nota también cuántas hay. Y el que se va de una zona porque ahí no le alcanzaba no vuelve a los mismos de siempre, salvo que no haya otra.
-    const d = raw + (N?.[i + 3] ? 70 * Math.max(0, 1 - ago / POOR) : 28 * Math.max(0, 1 - ago / (0.7 * TICKS_PER_DAY)) * (1 - 0.6 * hungry)) + (o.skip?.has(a) ? 200 : 0) + (raw < nestSmell(a) ? Math.max(0, 10 - a.ants) * 1.5 : 0)
+    const d = raw + (poor ? 70 * Math.max(0, 1 - ago / POOR) : 28 * Math.max(0, 1 - ago / (0.7 * TICKS_PER_DAY)) * (1 - 0.6 * hungry)) + (o.skip?.has(a) ? 200 : 0) + (raw < nestSmell(a) ? Math.max(0, 10 - a.ants) * 1.5 : 0)
       + (o.mv && i >= 0 && raw >= nestSmell(a) && ago < 2.5 * TICKS_PER_DAY ? 40 : 0) + Math.min(1.5, dangerAt(o, a.x, a.y, tick)) * 20 * (1 - hungry);
     if (d < bd) { bd = d; best = a; }
   }
