@@ -42,9 +42,9 @@ export const chips = list => list.length ? `<div class="chips">${list.map(chip).
 // Cuadros de dato: [dibujo, número o palabra, qué es].
 export const facts = list => { const L = list.filter(Boolean); return `<div class="facts" style="--n:${L.length === 4 ? 2 : Math.min(3, L.length)}">${L.map(([icon, v, name]) => `<div class="fact">${pix(icon)}<b>${v}</b><small>${name}</small></div>`).join('')}</div>`; };
 
-// Una marca entre dos puntas: a la izquierda un extremo y a la derecha el otro (el carácter).
-export const pole = (left, right, v, color) => `<div class="pole" title="${pct(unit(v))}"><span class="${v < 0.38 ? 'on' : ''}">${left}</span><i><u style="--v:${unit(v).toFixed(2)};background:${color}"></u></i><span class="${v > 0.62 ? 'on' : ''}">${right}</span></div>`;
-// Un gen contra el promedio de su especie (la raya del medio es 100%): pintado desde el principio hasta su puntito, cada uno con su color.
+// Una marca entre dos puntas: a la izquierda un extremo y a la derecha el otro (el carácter). Pintado desde el medio hasta el puntito.
+export const pole = (left, right, v, color) => `<div class="pole" title="${pct(unit(v))}"><span class="${v < 0.38 ? 'on' : ''}">${left}</span><i style="--v:${unit(v).toFixed(2)};--c:${color}"><s></s><u></u></i><span class="${v > 0.62 ? 'on' : ''}">${right}</span></div>`;
+// Un gen contra el promedio de su especie (la raya del medio es 100%): pintado desde el medio hasta su puntito, cada uno con su color.
 const GENE = { Fuerza: '#e8a45a', Aguante: '#7ac0d8', Maña: '#c08ae0', Velocidad: '#f2c94c', Resistencia: '#7ac0d8', Tamaño: '#e8a45a' };
 export const gene = (name, v, color = GENE[name] ?? '#8fd45f') => `<div class="gene"><span>${name}</span><i style="--v:${unit(0.5 + (v - 1) / 1.2).toFixed(3)};--c:${color}"><s></s><u></u></i><b>${pct(v)}</b></div>`;
 // Lo vivido contra lo que puede vivir.
