@@ -420,7 +420,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
     const held = far || c.e == null ? null : hanging(c.e, performance.now()); if (held) { const m = tallOf(grid._w, c.e, 6) * t / 64, a = held.a * held.k * (held.face === (c.face ?? 1) ? 1 : -1), F = c.face ?? 1; x += (held.x - F * Math.sin(a) * m - x) * held.k; y += (held.y + held.dy * t / 32 + Math.cos(a) * m - y) * held.k; sear.droop = a; sear.sink = 0; }   // en la boca de otro (embrace.js)
     const room = c.k === 'dragon' || c.k === 'camazotz' ? 3 * t : 40; if (x < -room || x > vw + room || y < -room || (gy > vh + room && y > vh + room)) continue;
     const face = c.face ?? 1, tl = sunk ? 0 : lean(c, grid, face);
-    if ((c.s === 'bring' || (c.s === 'haul' && c.haul?.e == null)) && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.ate, face);   // la presa, entre las garras
+    if ((c.s === 'bring' || c.twig || (c.s === 'haul' && c.haul?.e == null)) && !far && (c.k === 'owl' || c.k === 'eagle')) drawCatch(ctx, x, y + (c.k === 'owl' ? 4 : 5) * S, S, c.twig ? 'twig' : c.ate, face);   // la presa, entre las garras
     if (c.k === 'crab' && c.em) { const st = tinyStage(c, now); if (st) dim = true, ctx.globalAlpha = st[0] === 'in' ? 0 : st[0] === 'out' ? Math.min(1, 0.15 + st[1] * 1.3) : 1; }   // sale del agua
     if (c.egg && !born) {                                                // saliendo del huevo o de abajo de la tierra (hatch-art.js)
       const st = eggStage(c, now), whole = () => { const keep = { ...sear }, s2 = S; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, [c], k, false, true); Object.assign(sear, keep); S = s2; RIG.size = S * 32 / t; };

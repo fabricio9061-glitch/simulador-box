@@ -302,29 +302,26 @@ function nearPond(grid, from, list) {
   return best;
 }
 
-// Búhos, águilas y buitres: forman pareja, crían una vez por año si comieron bien, los pichones dejan el nido a los pocos días
+// Búhos y buitres: forman pareja, crían una vez por año si comieron bien, los pichones dejan el nido a los pocos días
 // y más grandes se van a buscar su propio territorio.
 const RAPTOR = {
   owl: { lay: 3, fledge: 0.13, leave: 0.42, max: 3, minFood: 0.35 },   // la lechuza pone más tarde, según lo que cazaron esas noches
-  eagle: { lay: 2, fledge: 0.2, leave: 0.46, max: 2, minFood: 0.45 },
   vulture: { lay: 2, fledge: 0.25, leave: 0.5, max: 1, minFood: 0.45 },
 };
 const CHICKS = {
   owl: n => `Nacieron ${n === 1 ? 'un pichón' : `${n} pichones`} de búho en un nido viejo de ramas: los padres les traen ratones de noche`,
-  eagle: n => `Nació ${n === 1 ? 'un aguilucho' : `${n} aguiluchos`} en el nido de las águilas`,
   vulture: () => 'Nació un pichón de buitre en el risco',
 };
 const LAID = {
   owl: n => `Una hembra de búho puso ${n === 1 ? 'un huevo' : `${n} huevos`} en un nido viejo que dejó otra ave: ella los empolla y el macho le trae la comida`,
-  eagle: n => `El águila puso ${n === 1 ? 'un huevo' : `${n} huevos`} en su nido y se echó encima`,
   vulture: () => 'Una pareja de buitres puso su huevo en el risco',
 };
 const YOUNG_LEAVE = {
   owl: 'Los búhos jóvenes dejaron a sus padres y salieron a buscar su propio territorio',
-  eagle: 'El águila joven dejó el nido de sus padres: busca su propio territorio',
   vulture: 'El buitre joven ya vuela solo con la colonia',
 };
 function raptorDay(grid, rng, list, tick, env, cs, kind) {
+  if (kind === 'eagle') return null;                                      // con quién, cuándo pone y cuándo se va el joven, lo decide cada una (eagles.js)
   const R = RAPTOR[kind], { phase, sd } = env, birds = list.filter(c => c.k === kind && !c.gone);
   if (!birds.length) return null;
   let news = null;
@@ -350,7 +347,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     if (!best) continue;
     const stay = a.floater && !best.floater ? best : best.floater && !a.floater ? a : a.sex === 'M' ? a : best, go = stay === a ? best : a;
     a.mate = best; best.mate = a; go.home = stay.home; go.floater = false; stay.floater = false;
-    news ??= kind === 'owl' ? 'Dos búhos formaron pareja: van a compartir el árbol' : kind === 'eagle' ? 'Dos águilas formaron pareja y arreglan su nido' : null;
+    news ??= kind === 'owl' ? 'Dos búhos formaron pareja: van a compartir el árbol' : null;
   }
   for (const b of birds) if (b.floater && !b.mate && !b.young) {        // los errantes siguen buscando un lugar libre
     const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, b.home), b) : freeHome(grid, rng, kind, homeXY(grid, b.home));
@@ -385,11 +382,6 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     if (h >= 0) c.home = h;
     else { c.floater = true; c.seek = 0; }                              // sin lugar libre: anda errante, buscando
     news ??= YOUNG_LEAVE[kind];
-  }
-  if (kind === 'owl') for (const c of birds) {                          // el águila a veces se lleva un pichón de búho
-    if (!c.young || !c.nest || rng() > 0.02) continue;
-    if (!list.some(e => e.k === 'eagle' && !e.gone && !e.young && homeDist(grid, e.home, c.home) < 25)) continue;
-    die(c, 'águila'); news ??= 'Un águila se llevó un pichón de búho del nido';
   }
   return news;
 }

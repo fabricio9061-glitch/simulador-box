@@ -50,6 +50,9 @@ import { FIRST_LAND, B } from './biomes.js';
 import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from './swallows.js';
 import { broodStep } from './brood.js';
 import { hushCritters } from './lifeless.js?v=791';
+import { eagleLifeStep, fetchStick, stickHome, sitDown } from './eagles.js';
+import { eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/eagle-mind.js';
+import { learnSpot, bestSpot } from '../ai/spots.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
 import { smallApart } from './bodies-apart.js';
@@ -1338,7 +1341,7 @@ function croaks(grid, rng, list, tick, env) {
 }
 
 // ---- búhos ----
-const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern' && k !== 'bush'; };
+export const owlTree = (grid, i) => { const k = grid.tree[i] && !grid.fire?.[i] ? treeAt(grid, i)?.[0] : null; return !!k && k !== 'palm' && k !== 'date' && k !== 'saguaro' && k !== 'fern' && k !== 'bush'; };
 export function perchOf(grid, i, alt = false) {                    // alt: el lugar de la pareja, del otro lado del tronco
   const x = i % grid.w, y = (i / grid.w) | 0, side = (hash(x, y, 5) < 0.5 ? -0.3 : 0.28) * (alt ? -1 : 1), [z, near] = perchFit(grid, i);
   return [x + 0.5 + treeJitter(x, y) + side * near, y + 0.95, z];
@@ -2044,7 +2047,7 @@ function infoText(grid, best) {
   }
   if (best.k === 'eagle') {
     if (best.young && best.nest) return `<strong>Aguilucho</strong>${dozing(best) ? 'durmiendo en su nido, arriba de un árbol' : 'en su nido, arriba de un árbol, esperando que los padres le traigan comida'} · Es una bola de plumón: todavía no vuela. De joven va a ser todo marrón; la cabeza y la cola blancas le salen de grande`;
-    const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: dozing(best) ? 'durmiendo en su nido, arriba de un árbol' : 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando a la orilla lo que sacó del agua, para comerlo en tierra', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
+    const doing = best.sit ? best.sex === 'M' ? 'echado sobre los huevos: la releva un rato para que ella coma' : 'echada sobre sus huevos: el macho le trae la comida y a veces la releva' : best.twig ? 'llevando una rama para el nido' : best.s === 'soar' && best.want === 'Court' ? 'bailando en el aire: sube y se deja caer, para que la vea otra águila' : { twig: 'yendo a cortar una rama para el nido', nest: best.floater ? 'posada en un árbol: todavía no tiene territorio' : dozing(best) ? 'durmiendo en su nido, arriba de un árbol' : 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando a la orilla lo que sacó del agua, para comerlo en tierra', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
     const own = grid._w ? killText(grid._w, best, best.x, best.y, grid.tickNow ?? 0, true) : '';
     return `<strong>${best.young ? 'Águila joven' : 'Águila'}</strong>${best.s === 'dive' && best.prey?.own ? 'bajando a comer de nuevo de su presa' : doing}${best.fed ? ` · cazó ${best.fed} hoy` : ''}${own ? ` · ${own}` : ''} · Caza patos, conejos, ratones, serpientes y gallinas sueltas; anida en los cerros y las montañas`;
   }
@@ -2398,6 +2401,7 @@ function eaglePrey(grid, env, e) {
     else if (c.k === 'sloth' && !c.mom && (c.s === 'move' || c.s === 'down' || c.s === 'poo' || c.s === 'lost' || Math.hypot(c.x - e.x, c.y - e.y) < 3.5)) out.push({ c, id: 'sloth', x: c.x, y: c.y });   // quieto y verde, solo lo ve de cerca
     else if (c.k === 'caiman' && c.young && (c.s === 'bask' || c.s === 'climb' || c.s === 'trek' || !c.mom)) out.push({ c, id: 'caiman', x: c.x, y: c.y });   // los cocodrilitos: casi todos se los comen
     else if (c.k === 'lizard' && c.s !== 'den' && Math.hypot(c.x - e.x, c.y - e.y) < 9) out.push({ c, id: 'lizard', x: c.x, y: c.y });   // la que está al sol, si pasa cerca
+    else if (c.k === 'owl' && c.young && c.nest) { if (Math.hypot(c.x - e.x, c.y - e.y) < 5 && !grid.critters.some(d => d.k === 'owl' && !d.gone && !d.young && d.home === c.home && Math.hypot(d.x - c.x, d.y - c.y) < 1.5)) out.push({ c, id: 'owl', x: c.x, y: c.y }); }   // un pichón de búho solo en el nido, si pasa justo por ahí
     else if (c.k === 'owl' && !c.young && c.s === 'roost' && Math.hypot(c.x - e.x, c.y - e.y) < 4) out.push({ c, id: 'owl', x: c.x, y: c.y });   // de día, el búho duerme pegado al tronco y del color de la corteza: el águila solo lo descubre de cerca
   }
   const w = env.w;
@@ -2426,12 +2430,12 @@ function eaglePrey(grid, env, e) {
     if (d < bd) { bd = d; best = { q, id: 'carrion', x: p.x, y: p.y }; }
   }
   if (hungry && (!best || best.id !== 'carrion' && (e.slips ?? 0) % 2)) {   // si no hay, o lo último se le escapó, baja a pescar a un lago o al mar
-    const wt = nearestWater(grid, Math.floor(e.x), Math.floor(e.y), 30), L = wt && drinkableNear(grid, wt[0], wt[1]);
+    const wt = nearestWater(grid, Math.floor(e.x), Math.floor(e.y), 22), L = wt && drinkableNear(grid, wt[0], wt[1]);
     let f = null, fd = 6;                                               // un pez de verdad, que nade en el agua baja (de lo hondo no lo ve)
     if (L) for (const c of onesOf(grid, 'pfish')) if (c.k === 'pfish' && !c.gone && c.L === L.id && (c.sz ?? 1) >= 0.4 && !c.hide && grid.lakeRank[Math.floor(c.y) * grid.w + Math.floor(c.x)] <= 2) { const d = Math.hypot(c.x - wt[0], c.y - wt[1]); if (d < fd) { fd = d; f = c; } }
     if (f) best = { c: f, id: 'fish', x: f.x, y: f.y };
     else {                                                              // si no, un pez de verdad del mar, cerca de la costa
-      const sea = grid.lakes.find(l => l.sea); let bd2 = 30;
+      const sea = grid.lakes.find(l => l.sea); let bd2 = 22;
       if (sea) for (const c of onesOf(grid, 'pfish')) if (c.k === 'pfish' && !c.gone && c.L === sea.id && !c.hide) { const d = Math.hypot(c.x - e.x, c.y - e.y); if (d < bd2) { bd2 = d; best = { c, id: 'fish', x: c.x, y: c.y }; } }
     }
   }
@@ -2467,6 +2471,7 @@ function nestAway(grid, rng, o, tick) {
 // espera: después de errar vuelve a buscar enseguida, más la que es valiente. Llena, se toma su tiempo.
 const eagleWait = (o, rng, least, more) => { const h = Math.max(0, Math.min(1, ((o.kidsHungry ? 0.95 : 0.8) - (o.vf ?? 1)) / 0.4)); return Math.round((least + rng() * more) * (1 - h * (0.7 + 0.2 * mindOfC(o).bold))); };
 function eagleStep(grid, rng, o, tick, env) {
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = eagleLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (eagles.js)
   if (o.young && o.nest) { if (owlTree(grid, o.home)) { [o.x, o.y, o.z] = perchOf(grid, o.home); o.x = (o.x + perchOf(grid, o.home, true)[0]) / 2; o.s = 'nest'; } else o.gone = true; return; }   // el aguilucho no sale del nido
   if (!owlTree(grid, o.home)) {                                        // talaron o quemaron el árbol del nido
     let h = eagleHome(grid, rng, new Set());
@@ -2474,24 +2479,24 @@ function eagleStep(grid, rng, o, tick, env) {
     if (h < 0) { o.gone = true; return; }
     o.home = h;
   }
-  if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'nest')) return;   // echada sobre los huevos
   if (bringStep(grid, o, perchOf(grid, o.home), fly3, fed, 0.14)) return;   // lleva la comida al nido
   { const got = haulStep(grid, env.w, o, tick, fly3, 0.14); if (got === 'run') return; if (got) o.s = got === 'there' ? 'eat' : 'climb'; }   // lleva a la orilla lo que sacó del agua (bird-haul.js)
-  if (tick % 100 === 17 && !o.young && !o.eggs && !hungriestChick(grid, o)) {   // días sin cazar casi nada: se muda a otro árbol, lejos (ai/moving.js)
+  if (tick % 100 === 17 && !o.young && !clutchOf(o) && !hungriestChick(grid, o)) {   // días sin cazar casi nada: se muda a otro árbol, lejos (ai/moving.js)
     const taken = new Set(onesOf(grid, 'eagle').filter(c => c.k === 'eagle' && !c.gone && c !== o && c !== o.mate).map(c => c.home));
     newHomeFlight(grid, rng, o, tick, (x, y) => { const h = nearTree(grid, x, y); return taken.has(h) ? -1 : h; }, 48, 'aguilaSeMuda');
   }
   if (tick % 100 === 67) nestAway(grid, rng, o, tick);
-  const day = Math.floor(tick / TICKS_PER_DAY), up = env.hour >= 7 && env.hour < 18.3 && (!env.wet || (o.vf ?? 1) < 0.7);   // con lluvia espera en el nido, pero el hambre la saca igual
+  const day = Math.floor(tick / TICKS_PER_DAY);
   if (o.day !== day) { o.day = day; o.fed = 0; }
   if (o.s === 'nest') {
-    if (up && (!dozing(o) || (o.vf ?? 1) < 0.25) && rng() < 0.01) { o.s = 'soar'; [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F'); o.t = eagleWait(o, rng, 300, 500); }
-    return;
+    if (--o.t > 0 || (dozing(o) && (o.vf ?? 1) > 0.25 && !clutchOf(o)?.eggs.cool)) return;
+    return eagleAct(grid, rng, o, tick, env);
   }
-  if (!up && o.s !== 'home' && o.s !== 'eat' && o.s !== 'lift' && o.s !== 'drop') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); }
+  if (o.s === 'soar' && !flies(o, env)) eagleHomeward(grid, o);             // oscurece, o llueve y no le da para tanto
   if (mobbed(grid, o, tick) && (o.s === 'dive' || o.s === 'soar')) { o.s = 'climb'; o.prey = null; }   // las golondrinas la corren
   switch (o.s) {
-    case 'home': if (flyOver(o, o.tx, o.ty, o.tz, 0.1, fly3)) o.s = 'nest'; return;
+    case 'home': if (flyOver(o, o.tx, o.ty, o.tz, 0.1, fly3)) { o.s = 'nest'; o.t = 1; o.sat = tick; stickHome(o); } return;
+    case 'twig': if (flyOver(o, o.tx, o.ty, o.tz, 0.1, fly3)) { o.twig = true; eagleHomeward(grid, o); } return;   // corta una rama y la lleva
     case 'eat': {                                                        // come a picotazos, parada sobre la presa
       const c = o.meal != null ? env.w?.get(o.meal, 'Carcass') : null;
       if (!o.dk && wetBelow(grid, o.x, o.y) || c && deepAt(grid, meatAt(env.w, o.meal).x, meatAt(env.w, o.meal).y)) {   // en el agua no se queda: a la orilla con lo que tiene
@@ -2559,33 +2564,50 @@ function eagleStep(grid, rng, o, tick, env) {
         else { const h = w.get(p.q, 'Health'); h.hp = 0; h.cause = 'águila'; o.meal = p.q; o.t += 120; }
         if (p.id !== 'carrion') say(grid, 'eagle', tick, 900, o.x, o.y - 1.2, `¡El águila cazó ${EAGLE_ATE[p.id]}!`, '#ffe0a0');
       } else { o.s = 'climb'; if (p?.c) { escaped(grid, rng, p.c, o, tick); if (w && (p.c.k === 'duck' || p.c.k === 'monkey' || isJungleBird(p.c))) shout(w, tick, p.c.x, p.c.y, p.c.k, 'eagle', 8); } else if (p?.q != null) { const b = w?.get(p.q, 'Brain'); if (b) { remember(b, 'danger', Math.floor(o.tx), Math.floor(o.ty), tick, 0.8, 'eagle'); const q = w.get(p.q, 'Position'); if (q) shout(w, tick, q.x, q.y, w.get(p.q, 'Species').id, 'eagle', 9); } } }   // se le escapó: grita el aviso de ave de presa
-      if (p && p.id !== 'carrion') { learnHunt(o, p.id, o.s === 'eat'); if (o.s === 'eat') { o.slip = null; o.slips = 0; o.flops = undefined; } else { o.flops = Math.min(9, (o.flops ?? 0) + 1); o.slips = o.slip === p.id ? (o.slips ?? 0) + 1 : 1; o.slip = p.id; } }
+      if (p && p.id !== 'carrion') { learnHunt(o, p.id, o.s === 'eat'); learnRate(o, o.s === 'eat'); learnSpot(o, o.x, o.y, o.s === 'eat' ? 0.22 : -0.06, tick); if (o.s === 'eat') { o.slip = null; o.slips = 0; o.flops = undefined; } else { o.flops = Math.min(9, (o.flops ?? 0) + 1); o.slips = o.slip === p.id ? (o.slips ?? 0) + 1 : 1; o.slip = p.id; } }
       o.prey = null;
       return;
     }
   }
-  // planeando: círculos anchos y lentos que se corren de a poco
+  // planeando: círculos anchos y lentos que se corren de a poco. La que busca pareja baila: sube y se deja caer, una y otra vez.
+  const dance = o.want === 'Court' || o.want === 'Den' && mateOf(o);
   o.a += 0.012; o.cx += Math.cos(o.a * 0.13) * 0.01; o.cy += Math.sin(o.a * 0.11) * 0.008;
   const tx = o.cx + Math.cos(o.a) * 5, ty = o.cy + Math.sin(o.a) * 3.5;
   o.face = Math.cos(o.a + 1.57) > 0 ? 1 : -1;
-  fly3(o, tx, ty, 3.6, 0.07);
-  if (--o.t > 0) return;
-  const chicks = begging(grid, o); o.kidsHungry = chicks; o.t = eagleWait(o, rng, 300, 400);   // los aguiluchos piden comida: caza para ellos
-  const own = myKill(env.w, o, tick);                                   // lo que dejó de su presa: vuelve a comer antes de cazar otra
-  if (own && ((o.vf ?? 1) < 0.85 || chicks) && canReach(grid, env.w, 'eagle', own.e) && Math.hypot(own.x - o.x, own.y - o.y) < 60) { o.s = 'dive'; o.prey = { q: own.e, id: 'carrion', x: own.x, y: own.y, own: true }; o.tx = own.x; o.ty = own.y; return; }
-  if (o.fed >= 2 && (o.vf ?? 1) > 0.5 && !chicks) return;                                   // dos presas por día le alcanzan
-  const p = eaglePrey(grid, env, o);
-  const want = decide(o, tick, rng, { can: ['Hunt', 'Explore', 'Rest'], prey: p ? 1 : 0, huntBelow: 0.85, extra: chicks && p ? { Hunt: 1.3 } : {} });
-  if (want === 'Rest') { o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F'); return; }   // cansada: al nido
-  if (want === 'Hunt' && p) { o.s = 'dive'; o.prey = p; o.tx = p.x; o.ty = p.y; floatText(o.x, o.y - o.z - 0.6, '¡Kiii!', '#f4e6c8'); }
-  else if (!p && (o.vf ?? 1) < 0.5) {                                      // con hambre y nada abajo: corre los círculos a otro lado, siempre para el mismo rumbo (las de verdad recorren kilómetros)
+  fly3(o, tx, ty, dance ? 3.7 + Math.sin(o.a * 5) * 1.1 : 3.6, dance ? 0.09 : 0.07);
+  if (--o.t <= 0) eagleAct(grid, rng, o, tick, env);
+}
+function eagleHomeward(grid, o) {
+  if (o.floater) { const h = nearTree(grid, o.x, o.y); if (h >= 0) o.home = h; }   // la que no tiene lugar duerme donde la agarra la noche
+  o.s = 'home'; [o.tx, o.ty, o.tz] = perchOf(grid, o.home, o.sex === 'F');
+}
+// Piensa qué quiere y lo hace. Posada también mira: si ve algo, se larga desde la rama.
+function eagleAct(grid, rng, o, tick, env) {
+  const up = o.s === 'nest', busy = o.kidsHungry || clutchOf(o), vf = o.vf ?? 1;
+  o.t = up ? 50 + Math.floor(rng() * 90) : Math.min(busy ? 160 : 1e9, eagleWait(o, rng, 200, 300));
+  const own = myKill(env.w, o, tick), back = own && vf < 0.85 && canReach(grid, env.w, 'eagle', own.e) && Math.hypot(own.x - o.x, own.y - o.y) < 60;   // lo que dejó de su presa
+  const p = !flies(o, env) ? null : back ? { q: own.e, id: 'carrion', x: own.x, y: own.y, own: true } : vf < 0.85 || o.kidsHungry ? eaglePrey(grid, env, o) : null;
+  if (up) o.sat ??= tick; const want = eagleWant(grid, rng, o, env, p);
+  if (want !== 'Brood' && o.sit) o.sit = undefined;
+  if (want === 'Hunt' && p) { o.s = 'dive'; o.prey = p; o.tx = p.x; o.ty = p.y; o.rich = undefined; floatText(o.x, o.y - o.z - 0.6, '¡Kiii!', '#f4e6c8'); return; }
+  if (stays(want)) { if (!up) eagleHomeward(grid, o); else if (want === 'Brood') sitDown(grid, o); else if (clutchOf(o)) [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); return; }
+  if (want === 'Den' && fetchStick(grid, rng, o)) return;
+  if (up) { o.s = 'climb'; return; }
+  o.sat = undefined;
+  const hx = o.home % grid.w, hy = (o.home / grid.w) | 0, seek = o.floater || want === 'Court', lean = vf < 0.55 || o.kidsHungry;
+  if (!p && lean) {                                                        // con hambre y nada abajo: donde ya le fue bien, o corre los círculos siempre para el mismo rumbo
+    learnSpot(o, o.cx, o.cy, -0.05, tick);
+    const s = bestSpot(o, tick); if (s && Math.hypot(s[0] - hx, s[1] - hy) < 60) { [o.cx, o.cy] = s; o.rich = 1; o.t = Math.min(o.t, 200); return; }
+  }
+  o.rich = undefined;
+  if (!p && lean || seek) {
     o.beat ??= rng() * 6.283;
     for (let k = 0; k < 8; k++) {
       const x = o.cx + Math.cos(o.beat) * 14, y = o.cy + Math.sin(o.beat) * 14, X = Math.floor(x), Y = Math.floor(y);
-      if (grid.inside(X, Y) && grid.terrainPassable(X, Y) && Math.hypot(x - o.home % grid.w, y - ((o.home / grid.w) | 0)) < 60) { o.cx = x; o.cy = y; o.t = Math.min(o.t, 200); return; }
+      if (grid.inside(X, Y) && grid.terrainPassable(X, Y) && (o.floater || Math.hypot(x - hx, y - hy) < (clutchOf(o) ? 30 : 60))) { o.cx = x; o.cy = y; o.t = Math.min(o.t, 200); return; }
       o.beat = (o.beat + 0.9 + rng() * 0.6) % 6.283;
     }
-  } else if (Math.hypot(o.cx - (o.home % grid.w), o.cy - ((o.home / grid.w) | 0)) > 30) [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F');
+  } else if (Math.hypot(o.cx - hx, o.cy - hy) > 30) [o.cx, o.cy] = perchOf(grid, o.home, o.sex === 'F');
 }
 
 // ---- golondrinas: en swallows.js ----

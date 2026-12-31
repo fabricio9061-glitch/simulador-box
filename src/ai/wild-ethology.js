@@ -14,6 +14,7 @@
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
 import { swallowThought, swallowLife } from './swallow-mind.js';
+import { eagleThought, eagleLife } from './eagle-mind.js';
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
@@ -270,6 +271,7 @@ export function wildThought(c, tick) {
     case 'heron':
       return heronThought(c, tick);
     case 'swallow': return swallowThought(c);
+    case 'eagle': return eagleThought(c);
     case 'shark': return c.s === 'boat' ? 'Desde abajo parece una foca grande. Tengo tanta hambre que voy a probar.' : tick - (c.scram ?? -1e9) < 0 && (c.boatNo ?? 0) > tick + 3600 * 5 ? 'Eso no era comida. No vuelvo a morder una cosa así.' : c.s === 'scav' && c.waits ? 'Ese es más grande que yo: que coma primero. Doy vueltas y agarro lo que se suelta.' : c.s === 'swim' ? sharkThought(c, tick) : '';
     case 'frog':
       if (c.sing && c.notes > 0) return c.notes > 2 ? '¡Hay otros cantando! Canto más largo, para que me elijan a mí.' : '¡Croac! Acá estoy.';
@@ -330,6 +332,7 @@ export function wildText(c) {
   if (c.k === 'anteater') out.push(...anteaterLife(c, times));
   if (c.k === 'shark') out.push(...sharkLife(c, times));
   if (c.k === 'swallow') out.push(...swallowLife(c, times));
+  if (c.k === 'eagle') out.push(...eagleLife(c, times));
   if (c.k === 'frog') {
     if (c.picked) out.push(`Por su canto ${times(c.picked, 'lo eligió una rana', 'ranas lo eligieron')}`);
     else if (c.charm > 2 && c.voice) out.push('Tiene un canto largo, de los que gustan');

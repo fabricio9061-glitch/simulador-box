@@ -62,7 +62,7 @@ export function bringStep(grid, o, at, fly3, feed, v, all = false) {     // devu
   if (kids.length && !cruise(o, at[0] - 0.22, at[1] + 0.02, at[2], v, fly3)) return true;
   o.face = 1;
   if (all) for (const c of kids) feed(c, o.kidMeal);
-  else if (kids.length) feed(kids.reduce((a, c) => ((c.vf ?? 1) < (a.vf ?? 1) ? c : a)), o.kidMeal);
+  else if (kids.length) { const old = o.k === 'eagle' ? kids.reduce((a, c) => (c.young && c.nest && (!a || c.born < a.born) ? c : a), null) : null, first = c => (c.vf ?? 1) - (c === old && (c.vf ?? 1) < 0.8 ? 0.25 : 0); feed(kids.reduce((a, c) => (first(c) < first(a) ? c : a)), o.kidMeal); }   // al que más hambre tiene; entre aguiluchos, el mayor gana de mano
   if (kids.length) (grid.eth ??= {}).comidaAlNido = (grid.eth.comidaAlNido ?? 0) + 1;
   o.kidMeal = 0; o.s = o.then ?? 'nest'; o.then = null; o.t = 30;
   return kids.length > 0;
