@@ -215,10 +215,7 @@ import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senesc
 import { socialText, rankSystem } from './ai/herd.js';
 import { kithText } from './ai/kith.js';
 import { ownWayText } from './ai/own-way.js?v=784';
-<<<<<<< HEAD
 import { waysText } from './ai/lived.js?v=784';
-=======
->>>>>>> origin/main
 import { lifeRowsOf, lifeSystem } from './world/life.js?v=784';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';

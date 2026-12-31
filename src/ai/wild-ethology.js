@@ -13,10 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
-<<<<<<< HEAD
-=======
 import { heronThought, heronLife } from './heron-mind.js';
->>>>>>> origin/main
 import { forceOf } from '../world/mettle.js?v=784';
 import { onesOf } from '../world/kinds.js';
 import { coralThought } from '../world/corals.js?v=784';
