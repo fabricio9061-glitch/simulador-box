@@ -33,7 +33,7 @@ import { buildKinTree } from './ui/kin-tree.js?v=850';
 import { annalsOf, countSpecies, historySystem, noteDown, openHistory, takeAlert } from './world/history.js?v=850';
 import { buildAnnals } from './ui/annals.js?v=850';
 import { drawClouds } from './render/clouds.js?v=850';
-import { setPanel, setStage, setChase, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=850';
+import { setPanel, setStage, setChase, setStep, cardTap, forgetTip, firstLine, bar, stat, ico, tag, sec, res, tileOf } from './ui/card.js?v=850';
 import { foodGroups, foodNote } from './ui/diet-groups.js?v=850';
 import { trimIcon } from './ui/trim-icon.js?v=850';
 import { cap, points, head, row, rows, split, chips, facts, pole, gene, ageBar, wantBars, planSteps, foodMenu, recallIcon, recalls, few, thingIcon, foodIcon, foodName } from './ui/card-bits.js?v=850';
@@ -253,7 +253,7 @@ import { ALL_TOWNS, renameTown, townName } from './world/town-names.js?v=850';
 import { toolText, workshopSystem, spoilSystem } from './world/workshops.js?v=850';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, titleOf, howText, relText } from './world/farewell.js';
-import { diseaseSystem, healerSystem, sickLabel } from './world/disease.js';
+import { diseaseSystem, healerSystem, sickLabel, DISEASES } from './world/disease.js';
 import { stressSystem, stressText, BREAKS } from './world/stress.js';
 import { initFish, fishSystem, boatSystem, canDock, rescueStranded, BOATS } from './world/fishing.js';
 import { techSystem, isUnlocked, TECH } from './world/tech.js';
@@ -293,7 +293,7 @@ import { routesNow, travelers } from './world/routes.js?v=850';
 import { drawRoutes, drawTravelers } from './render/trade-routes.js?v=850';
 import { keeperIn, onCounter } from './world/stall.js?v=850';
 import { lookoutAt } from './world/lookout.js?v=850';
-import { allTowns, jobsOf, storeOfTown } from './world/census.js?v=850';
+import { allTowns, jobsOf, storeOfTown, tradeOf } from './world/census.js?v=850';
 import { diplomacySystem, playerOrder } from './world/diplomacy.js';
 import { chiefLine, chiefRows, chiefTitle } from './world/war-chief.js?v=850';
 import { armyLine, captainOf, armyRows, disciplineSystem } from './world/discipline.js?v=850';
@@ -673,12 +673,15 @@ function pleaNews(a) {
   if (!a.done && agreed(a.v, 'siembra') && a.v.auto !== false && !startField(grid, a.v, clock.tick)) expandFarms(grid, a.v, allTowns(world, grid, village).find(t => t.v === a.v)?.n ?? 0);   // la mayoría quiere sembrar: marcan más campo ya, sin esperar al mediodía
   lookFeats();
 }
+// Uno del pueblo, para Oficios: su cara, su oficio, qué está haciendo y si está enfermo.
+const workerOf = e => { const j = tradeOf(world, e), S = world.get(e, 'Sick'), T = world.get(e, 'Brain')?.trade, L = T && [T.got, T.bag].find(b => b && amount(b) > 0), top = world.has(e, 'Leader') ? cap(rankLabel(world, e)) : '';
+  return { e, k: j.k, rank: !!top, face: portraitOf(e), name: nameOf(world, e), sub: daysOld(world.get(e, 'Age')?.ticks ?? 0), job: top || j.name, icon: j.icon, now: world.get(e, 'Brain')?.label || 'Descansa', ill: S ? DISEASES[S.kind]?.name ?? '' : '', load: L ? `Lleva ${bundle(L)}.` : '' }; };
 function townThing(t) {
-  const all = allTowns(world, grid, village); if (!all.length) return null;
-  if (t.k === 'towns') return townsCard(all, { img: townIcon('hut'), crowned: v => isCapital(v) && !v.race && v.polity?.k === 'crown' });
+  const all = allTowns(world, grid, village); for (const q of all) q.realm = realmId(q.v); if (!all.length) return null;
+  if (t.k === 'towns') return townsCard(all, { img: landIcon('home'), crowned: v => isCapital(v) && !v.race && v.polity?.k === 'crown' });
   const T = all.find(q => q.id === t.id) ?? all[0], v = T.v, jobs = jobsOf(world, T.people), L = v.leader != null && world.has(v.leader, 'Leader') ? v.leader : null; t.id = T.id;   // si ese pueblo se quedó sin gente, el más grande
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
-  if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
+  if (t.k === 'jobs') return jobsCard(T, all, { img: landIcon('jobs'), jobs, people: T.people.map(workerOf) });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
   return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), econSec(v), faithSec(v), ...raceSecs(v, T.people), customSec(v), talkSec(v, T.people)].filter(Boolean), happy: v.approval ?? 0.6, trade: tradeSec(v),
     sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : '', v.race ? chiefLine(world, v) : armyLine(world, v)].filter(Boolean).join(' · '),
@@ -2171,11 +2174,27 @@ function zombieCard(el, e) {                                              // el 
   setPanel(el, { being: true, img: human ? portraitOf(e) : animalPic(e), whole: wholeOf(e), face: human, title: displayName(world, e), sub: human ? (R => R ? `Era ${/^(alien|orco)/i.test(R.woman) ? 'un' : ga('un', 'una')} ${ga(R.man, R.woman).toLowerCase()}` : ga('Era un hombre', 'Era una mujer'))(RACES[b.mad.was.has.Person?.race]) + ageNow : `${SPECIES[id].name} · ${ga('Macho', 'Hembra')}${ageNow}`,
     tags: stateTags(e, ga, { soul: b }), act: b.label, tiles: livingTiles([LIFE.hp(h.hp / h.max, ga)], Z_MEANS), secs: [zombieSec(e, F), luckSec(e)].filter(Boolean) });
 }
+// Los de la misma especie que lo elegido, en orden, para pasar de uno a otro con las flechas de la ficha. De la gente, los de su pueblo.
+function kindred(all = false) {
+  if (grid.arena) return [];
+  const o = selected == null && (thing?.k === 'critter' || thing?.k === 'bug') ? thing.o : null, out = [], add = x => { out.push(x); return !all && out.length > 1; };   // para saber si hay flechas alcanza con dos
+  if (o) { if (!o.gone) for (const c of thing.k === 'bug' ? grid.bugs : grid.critters) if (c.k === o.k && !c.gone && add(c)) break; return out; }
+  if (selected == null || !world.has(selected, 'Health') || world.has(selected, 'Carcass')) return out;
+  if (world.has(selected, 'Person')) { const v = world.get(selected, 'Home')?.village ?? 0, r = world.get(selected, 'Person').race; for (const e of world.query('Person', 'Health', 'Home')) if (!world.has(e, 'Carcass') && (world.get(e, 'Home').village ?? 0) === v && world.get(e, 'Person').race === r && add(e)) break; return out; }
+  const id = world.get(selected, 'Species')?.id; if (id) for (const e of world.query('Species', 'Health', 'Position')) if (world.get(e, 'Species').id === id && !world.has(e, 'Carcass') && add(e)) break;
+  return out;
+}
+function stepTo(d) {
+  const L = kindred(true), i = L.indexOf(selected ?? thing?.o); if (i < 0 || L.length < 2) return;
+  const o = L[(i + d + L.length) % L.length], was = chase.who != null; if (typeof o === 'object') { selected = null; thing = { k: thing.k, o }; } else { selected = o; thing = null; }
+  forgetTip(); if (was) { chase.stop(); follow(); } else { const [x, y] = seenAt(o), [cx, cy] = clearSpot(true); cam.x = cx - x * TILE * cam.z; cam.y = cy - y * TILE * cam.z; chosen(); }   // la cámara va con él, sin cambiar cuánto se ve
+  showPanel();
+}
 function showPanel() {
   if (naming) { if (stillNaming(naming)) return; endNaming(); return; }
   const el = $('panel'), who = mover();
   showChaser();
-  setChase(who == null ? null : who === chase.who); setStage(stageNow());
+  setChase(who == null ? null : who === chase.who); setStage(stageNow()); setStep(kindred().length > 1);
   if (grid.arena) {
     const f = fighterOf(grid, selected, selected == null && (thing?.k === 'critter' || thing?.k === 'bug') ? thing.o : null);
     if (f) { setPanel(el, { being: true, whole: f.e != null && world.has(f.e, 'Genes') ? wholeOf(f.e, f.dead) : null, dead: f.dead, ...fighterCard(world, f, unitImg(f.unit, f.side), tool.god === 'whisper' ? (order?.f === f ? order.k : 'ask') : null) }); return; }
@@ -3452,7 +3471,7 @@ function thingCard(t) {
   if (t.k === 'realm') {                                            // cómo se lleva un reino con los demás
     const d = village && realmTies(world, grid, village, t.id, clock.tick); if (!d) return null;
     t.id = d.cap.id ?? 0;                                             // si ese reino ya no existe, muestra el de la primera capital
-    return realmCard(d, { root: village.id ?? 0, img: d.king != null ? portraitOf(d.king) : townIcon('camp'), ruler: d.king == null ? '' : d.cap.race ? cap(rulerText(world, d.cap, d.king).replace(/^(el|la) /, '')) : `${cap(rankLabel(world, d.king))} ${nameOf(world, d.king)}`, need: needText(world, village, d.cap) });
+    return realmCard(d, { trips: d.trips.map(q => ({ ...q, face: portraitOf(q.who), name: nameOf(world, q.who), now: (l => l[0].toLowerCase() + l.slice(1))(world.get(q.who, 'Brain').label || 'Descansa') })), root: village.id ?? 0, img: d.king != null ? portraitOf(d.king) : townIcon('camp'), ruler: d.king == null ? '' : d.cap.race ? cap(rulerText(world, d.cap, d.king).replace(/^(el|la) /, '')) : `${cap(rankLabel(world, d.king))} ${nameOf(world, d.king)}`, need: needText(world, village, d.cap) });
   }
   const o = t.o;
   // Sexo y edad, como en la ficha de los animales grandes (las abejas y hormigas que salen son obreras: todas hembras).
@@ -3629,9 +3648,10 @@ $('panel').addEventListener('pointerdown', ev => {                 // elegir a u
     const o = chosenOne(), f = chosenFighter(); if (f) { if (idea === 'no') order = null; else if (idea === 'go' || idea === 'hit') order = { f, k: idea }; else { command(f, idea); return; } } else if (idea === 'no') calling = null; else if (o && idea === 'go') calling = o; else if (o) sayTo(o, idea);
     showPanel(); return;
   }
+  const go = ev.target.closest('[data-step]'); if (go) { turned = true; stepTo(+go.dataset.step); return; }
   if (cardTap(ev.target)) { turned = true; showPanel(); return; }   // al soltar no cuenta: abajo del dedo ya hay otra cosa
   const b = ev.target.closest('[data-id]');
-  if (b && world.has(+b.dataset.id, 'Position')) { selected = +b.dataset.id; forgetTip(); showPanel(); chosen(); }
+  if (b && world.has(+b.dataset.id, 'Position')) { turned = true; selected = +b.dataset.id; forgetTip(); showPanel(); chosen(); }
   const q = ev.target.closest('[data-being]'), id = +q?.dataset.being;   // una criatura chica de un nido
   if (q) { const c = grid.critters.find(o => o.e === id && !o.gone), g = !c && grid.bugs.find(o => o.e === id && !o.gone); if (c || g) { selected = null; thing = { k: c ? 'critter' : 'bug', o: c || g }; forgetTip(); showPanel(); chosen(); } }
 });
@@ -3748,6 +3768,7 @@ const kinTree = buildKinTree({                                  // el árbol gen
   data: () => kinOf(stats), img: kinFace, how: r => (r.c ? howText(r.c, !!r.f) : 'ya no está'), rank: r => RANK[r.r]?.[r.f ? 1 : 0] ?? '',
   was: (e, r) => r.x == null && !world.has(e, 'Leader'),             // los demás ya llevan la corona puesta en el retrato
   go: e => { if (!world.has(e, 'Position')) return; const p = world.get(e, 'Position'); selected = e; thing = null; forgetTip(); lookAt(Math.floor(p.x), Math.floor(p.y)); showPanel(); chosen(); },
+  job: e => (world.has(e, 'Person') && world.has(e, 'Brain') ? tradeOf(world, e).name : ''),
   onOpen: () => { annals.close(); annals.closeRecap(); tools.close(); },
 });
 function toggleKin() {
