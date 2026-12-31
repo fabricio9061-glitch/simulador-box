@@ -20,13 +20,13 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { careK } from './lived.js?v=838';
+import { careK } from './lived.js?v=839';
 import { dozes } from './sleep.js';
-import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=838';
+import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=839';
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=838';
-import { phaseOf, YEAR } from '../core/calendar.js?v=838';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=839';
+import { phaseOf, YEAR } from '../core/calendar.js?v=839';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -46,10 +46,10 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=838';
+import { engage, jolt } from '../world/melee.js?v=839';
 import { count } from './ethology.js';
 import { harmed, grudge as sore, liking, hasFoe } from './kith.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=838';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=839';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -62,7 +62,7 @@ export const TEMPER = {
   socavon: { care: 0.1, irrit: 0.05, bluff: 0.3 }, encono: { care: 0.1, irrit: 0.05, bluff: 0.3 }, raigon: { care: 0.1, irrit: 0.05, bluff: 0.3 }, amasijo: { care: 0.1, irrit: 0.05, bluff: 0.3 }, engendro: { care: 0.1, irrit: 0.05, bluff: 0.3 }, lobizon: { care: 0.2, irrit: 0.05, bluff: 0.5 }, aracne: { care: 0.2, irrit: 0.05, bluff: 0.7 }, sobek: { care: 0.2, irrit: 0.05, bluff: 0.6 }, atomo: { care: 0.2, irrit: 0.05, bluff: 0.6 }, coloso: { care: 1, dad: 1, irrit: 0.04, bluff: 0.6 },                    // tan grande que casi nada le molesta; si lo lastiman es otra cosa (ai/coloso.js)
   bigfoot: { care: 1, irrit: 0.22, bluff: 0.75 },                       // amaga, y casi nunca toca: prefiere irse (ai/bigfoot.js)
   gorilla: { care: 1, dad: 1, irrit: 0.16, bluff: 0.5 },                 // amaga y frena a un metro: casi nunca toca a nadie
-  elephant: { care: 1, irrit: 0.18, bluff: 0.35 }, deer: { care: 0.45, irrit: 0.04 }, moose: { care: 1.15, irrit: 0.3, bluff: 0.25 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
+  elephant: { care: 1, irrit: 0.18, bluff: 0.35 }, deer: { care: 0.45, irrit: 0.04 }, moose: { care: 1.15, irrit: 0.3, bluff: 0.25, brief: 50 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
   jaguar: { care: 1, irrit: 0.2 }, polar: { care: 1, irrit: 0.1 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
   monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
@@ -611,6 +611,7 @@ export const TEMPER_JOBS = {
       if (d > 11 || (!isE(F) && (F.z ?? 0) > 0.9)) return 'DONE';
       if (!isP(w, F) && inWater(grid, q) && !inWater(grid, p) && I.why !== 'caza') { I.v *= 0.6; return 'DONE'; }   // se le metió al agua: ahí no lo sigue
       if (I.off && patient(I) && job.t > 10) { I.v *= 0.5; mv.path.length = 0; return 'DONE'; }   // se fue: no lo persigue, vuelve con su cría
+      if (I.off && !I.wild && I.why !== 'caza' && job.t > (TEMPER[idOf(w, e)]?.brief ?? Infinity)) { I.v *= 0.5; mv.path.length = 0; return 'DONE'; }   // brief: la embestida del alce es corta; al que ya se va, lo deja
       if (++job.t > (patient(I) ? 140 : 320)) { I.v *= 0.5; return 'DONE'; }                    // no lo alcanza: ya lo corrió bastante
       job.label = rival ? 'Pelea a colmillazos con otro macho' : `¡Embiste a ${aName(idOf(w, F))}!`;
       calls(w, e, tick, job);
