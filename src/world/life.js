@@ -2,20 +2,21 @@
 // de un líder nuevo porque otro echó a su padre cuando era chico, y que le caigan bien los de una raza porque uno de ellos lo salvó.
 // Brain.hum.life: [{ k, who, tie, fem, by, name, town, place, race, cause, at, young, w, told, n }]
 //   k: 'exiled' (echaron a alguien suyo, o a él), 'killed' (se lo mataron), 'hit' (le pegó uno de afuera), 'saved' (lo salvaron), 'welcomed' (lo recibieron en otro pueblo)
+//      'raid' (atacaron su pueblo) y 'aid' (les dieron comida): solo si lo tomó así (world/tidings.js)
 //   tie: qué era suyo ('yo' si le pasó a él) · by, name: quién lo hizo · town, place, race: de dónde era · young: le pasó de chico · told: se lo contaron
 // En la gente de verdad lo que se vive de chico pesa en cuánto confía de grande en los demás, y el que la pasó mal con una autoridad tiende a cuidarse de las
 //   siguientes (psychologytoday.com/us/blog/invisible-bruises/202404/fears-of-authority-a-common-result-of-childhood-trauma). Pero cambia: con buen trato se confía de nuevo.
 // Nada de esto decide por nadie: suma o resta en la cuenta que cada uno ya hacía. Lo fuerte se apaga muy despacio y lo leve en unos días; al rencoroso le dura más
 // (ai/own-way.js), y si después conoce a alguien bueno de ese lugar, le pesa menos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { spite } from '../ai/own-way.js?v=814';
+import { spite } from '../ai/own-way.js?v=815';
 import { mindOf } from '../ai/mind.js';
-import { goThrough } from '../ai/lived.js?v=814';
+import { goThrough } from '../ai/lived.js?v=815';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { RACES } from '../data/races.js?v=814';
+import { RACES } from '../data/races.js?v=815';
 
 const MAX = 8, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 export const lifeOf = (w, e) => w.get(e, 'Brain')?.hum?.life ?? [];
@@ -45,19 +46,17 @@ export function lived(w, e, m, tick) {
 // Cuánto le pesa hoy. Lo muy fuerte deja casi la mitad para siempre.
 export function heavy(w, e, m, tick) {
   const d = Math.max(0, tick - m.at) / TPD, own = 0.7 + 0.6 * spite(w, e);
-  return m.w * (m.w >= 0.6 ? 0.45 + 0.55 * Math.exp(-d / (14 * own)) : Math.exp(-d / (6 * own))) * (m.k === 'saved' || m.k === 'welcomed' ? 1 : own);
+  return m.w * (m.w >= 0.6 ? 0.45 + 0.55 * Math.exp(-d / (14 * own)) : Math.exp(-d / (6 * own))) * (m.k === 'saved' || m.k === 'welcomed' || m.k === 'aid' ? 1 : own);
 }
 const from = (w, x, root) => { const t = townOf(w, x), v = root && allVillages(root).find(q => (q.id ?? 0) === t); return { by: x, name: nameOf(w, x), town: t, ...(v && { place: factionOf(v).name }), race: raceIn(w, x) }; };
 
 // Echaron o mataron a uno por orden de quien manda (world/orders.js). Le queda a él y a los que lo querían, también a los chicos.
-export function exiled(w, v, S, how, tick) {
-  const L = S.by; if (!w.has(L, 'Person')) return;
-  const src = { by: L, name: nameOf(w, L), town: v.id ?? 0, place: factionOf(v).name, race: raceIn(w, L), lead: 1 }, soft = S.voted ? 0.5 : 1;
-  for (const o of w.query('Person', 'Brain', 'Home')) {
-    if (o === L || townOf(w, o) !== (v.id ?? 0)) continue;
-    const tie = o === S.who ? 'yo' : w.has(S.who, 'Person') ? tieWord(w, o, S.who) : null; if (!tie) continue;
-    lived(w, o, { k: 'exiled', who: S.name, tie, fem: S.fem ?? (w.has(S.who, 'Sex') && F(w, S.who)), ...src, dead: how === 'dead' || undefined, w: (tie === 'yo' ? 0.9 : 0.75 * HEFT[tie] + (how === 'dead' ? 0.2 : 0)) * soft }, tick);
-  }
+// Le llega a cada uno cuando se entera (world/tidings.js). d: lo que sabe; told: quién se lo contó.
+export function exiledOne(w, o, d, tick, told) {
+  if (o === d.by) return; const tie = o === d.who ? 'yo' : w.has(d.who, 'Person') ? tieWord(w, o, d.who) : null; if (!tie) return;
+  const k = (tie === 'yo' ? 0.9 : 0.75 * HEFT[tie] + (d.how === 'dead' ? 0.2 : 0)) * (d.voted ? 0.5 : 1);
+  lived(w, o, { k: 'exiled', who: d.name, tie, fem: d.F, by: d.by, name: d.byN, town: d.town, place: d.tp, race: d.race, lead: 1, dead: d.how === 'dead' || undefined, w: k, ...(told && { told }) }, tick);
+  if (told) goThrough(w, o, 'cast', tick, k);
 }
 // Le pegó alguien de otro pueblo (world/invaders.js). Entre vecinos eso ya lo lleva la opinión.
 export function hitBy(w, e, x, tick) {
@@ -92,7 +91,7 @@ const near = (w, a, b) => { const f = w.get(a, 'Family') ?? {}, g = w.get(b, 'Fa
 export function viewOf(w, e, race, town, tick) {
   let k = 0, m = null, best = 0; const mine = raceIn(w, e);
   for (const q of lifeOf(w, e)) {
-    const sign = q.k === 'killed' || q.k === 'hit' ? (q.by == null ? 0 : -1) : q.k === 'saved' || q.k === 'welcomed' ? 1 : 0; if (!sign) continue;
+    const sign = q.k === 'raid' ? -1 : q.k === 'killed' || q.k === 'hit' ? (q.by == null ? 0 : -1) : q.k === 'saved' || q.k === 'welcomed' || q.k === 'aid' ? 1 : 0; if (!sign) continue;
     const f = q.town === town ? 0.8 : (q.race ?? null) === (race ?? null) && q.race !== mine ? 0.4 : 0; if (!f || q.town === townOf(w, e)) continue;
     const s = heavy(w, e, q, tick) * f; k += sign * s; if (s > best) { best = s; m = q; }
   }
@@ -125,24 +124,26 @@ export function sayLife(m, first = false) {
     case 'exiled': return m.tie === 'yo' ? `${who} ${first ? 'me echó' : 'lo echó'} del pueblo${at1}` : `${who} ${m.dead ? 'mandó matar' : 'echó del pueblo'} a ${x}${at1}`;
     case 'killed': return m.by != null ? `${m.race ? `un ${kinOf(m.race)}` : m.place ? `gente de ${m.place}` : `${who}`} mató a ${x}${at1}` : `${m.beast} mató a ${x}${at1}`;
     case 'hit': return `${m.race ? `un ${kinOf(m.race)}` : who} ${m.tie === 'yo' ? `${first ? 'me' : 'le'} pegó` : `le pegó a ${x}`}${at1}`;
+    case 'raid': return `gente de ${m.place} atacó el pueblo${at1}`;
+    case 'aid': return `en ${m.place} les dieron comida cuando pasaban hambre${at1}`;
     case 'saved': return `${who}${m.race ? `, un ${kinOf(m.race)},` : ''} ${m.tie === 'yo' ? `${first ? 'me' : 'lo'} salvó` : `salvó a ${x}`}${at1}`;
     case 'welcomed': return m.tie === 'yo' ? `en ${m.place} ${first ? 'me' : 'lo'} recibieron cuando no tenía adónde ir` : `en ${m.place} recibieron a ${x} cuando no tenía adónde ir`;
   }
   return '';
 }
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const after = m => ({ exiled: 'Le cuesta confiar en quien manda', killed: m.by == null ? '' : `Desconfía de ${those(m)}`, hit: `Mira de reojo a ${those(m)}`, saved: m.race ? `Le caen bien ${those(m)}` : 'No se lo olvida', welcomed: `Les tiene cariño a los de ${m.place}` })[m.k];
+const after = m => ({ exiled: 'Le cuesta confiar en quien manda', killed: m.by == null ? '' : `Desconfía de ${those(m)}`, hit: `Mira de reojo a ${those(m)}`, saved: m.race ? `Le caen bien ${those(m)}` : 'No se lo olvida', welcomed: `Les tiene cariño a los de ${m.place}`, raid: `Desconfía de la gente de ${m.place}`, aid: `Les tiene cariño a los de ${m.place}` })[m.k];
 // [[cuándo, qué]] para la ficha, de lo que más pesa a lo que menos.
 export function lifeRowsOf(w, e, tick) {
   const fem = F(w, e);
   return lifeOf(w, e).map(m => [heavy(w, e, m, tick), m]).filter(q => q[0] > 0.12).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([s, m]) => {
     let t = sayLife(m); if (fem) t = t.replace(' lo echó', ' la echó').replace(' lo salvó', ' la salvó').replace(' lo recibieron', ' la recibieron');
-    return [m.told ? `Se lo contó ${m.told}` : `Día ${Math.floor(m.at / TPD) + 1}${m.young ? (fem ? ', de chica' : ', de chico') : ''}`, `${cap(t)}${m.n > 1 ? ` (${m.n} veces)` : ''}. ${s > 0.25 ? after(m) : 'Ya casi no piensa en eso'}`.replace(/\. $/, ''), m.k === 'saved' || m.k === 'welcomed'];
+    return [m.told ? `Se lo contó ${m.told}` : `Día ${Math.floor(m.at / TPD) + 1}${m.young ? (fem ? ', de chica' : ', de chico') : ''}`, `${cap(t)}${m.n > 1 ? ` (${m.n} veces)` : ''}. ${s > 0.25 ? after(m) : 'Ya casi no piensa en eso'}`.replace(/\. $/, ''), m.k === 'saved' || m.k === 'welcomed' || m.k === 'aid'];
   });
 }
 export function lifeThought(w, e, tick) {
   const L = lifeOf(w, e); if (!L.length || (Math.floor(tick / 350) + e) % 5) return '';
   const m = L.map(q => [heavy(w, e, q, tick), q]).sort((a, b) => b[0] - a[0])[0]; if (m[0] < 0.3) return '';
   const q = m[1], t = cap(sayLife(q, true)).replace('yo era chico', F(w, e) ? 'yo era chica' : 'yo era chico');
-  return `${t}. ${{ exiled: 'Desde entonces, al que manda lo miro dos veces.', killed: 'No se me va de la cabeza.', hit: 'Ya no los miro igual.', saved: 'Eso no se paga nunca.', welcomed: 'Eso no me lo olvido.' }[q.k]}`;
+  return `${t}. ${{ exiled: 'Desde entonces, al que manda lo miro dos veces.', killed: 'No se me va de la cabeza.', hit: 'Ya no los miro igual.', saved: 'Eso no se paga nunca.', welcomed: 'Eso no me lo olvido.', raid: 'Que no se les ocurra volver.', aid: 'Eso no me lo olvido.' }[q.k]}`;
 }

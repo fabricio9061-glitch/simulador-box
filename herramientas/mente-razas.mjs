@@ -135,13 +135,13 @@ if (parte('metas')) {                                                      // ca
 if (parte('pueblos')) {                                                    // tres pueblos de orcos iguales: uno comercia, a otro lo atacan, a otro no le pasa nada. Y uno que se muda.
   const pag = await abrir();
   const r = await pag.evaluate(async () => {
-    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), C = await mod('world/customs'), P = await mod('world/peoples'), W = await mod('world/race-army'), M = await mod('ai/mind'), out = {};
+    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), C = await mod('world/customs'), P = await mod('world/peoples'), W = await mod('world/race-army'), N = await mod('world/tidings'), M = await mod('ai/mind'), out = {};
     for (let i = 0; i < 24; i++) S.summon(at[0] + i % 5, at[1] + (i / 5 | 0), 'orc'); S.simulate(200);
     const F = A.folk('orc'), T = [0, 1, 2].map(k => ({ id: 70 + k, center: at, race: 'orc', relations: {}, faction: { name: 'Pueblo ' + k }, log: [] })), root = { id: 60, center: null, rivals: T, relations: {} }, afuera = { id: 99, center: at, faction: { name: 'Afuera' }, relations: {} };
     F.forEach((e, i) => { w.get(e, 'Home').village = 70 + i % 3; }); let t = S.clock.tick - S.clock.tick % 300 + 250;
     C.customSystem(w, root, t); const paso = () => { t += 300; C.customSystem(w, root, t); }, dias = n => { for (let k = 0; k < n * 12; k++) paso(); }, guerra = v => W.warriorsWanted(w, S.grid, v, t), miran = v => +P.regard(w, S.grid, v, afuera, t).k.toFixed(2);
     out.antes = T.map(v => [guerra(v), miran(v)]);
-    for (let d = 0; d < 8; d++) { T[0].relations[99] = { ...T[0].relations[99], state: 'neutral', trades: d + 1 }; T[1].raidedAt = t; dias(1); }
+    for (let d = 0; d < 8; d++) { T[0].relations[99] = { ...T[0].relations[99], state: 'neutral', trades: d + 1 }; T[1].raidedAt = t; F.forEach((e, i) => { if (i % 3 < 2) N.hear(w, root, e, { id: 'n' + d, k: i % 3 ? 'raid' : 'deal', t: 70 + i % 3, at: t }, { tp: 'Pueblo', foe: 99, place: 'Afuera', race: null }, { saw: 1 }, t); }); dias(1); }
     delete T[0].relations[99].trades; T[0].past.s.deals = 0;                // que a la hora de mirar, lo distinto sea la costumbre y no los tratos con ese
     out.costumbres = T.map(v => v.customs); out.guerreros = T.map(guerra); out.enojo = T.map(v => +C.angerK(v).toFixed(2)); out.miran = T.map(miran); out.ficha = T.map(v => C.customRows(v)); out.log = T.map(v => v.log.map(q => q.text));
     const dos = F.filter((e, i) => i % 3 === 1).map(e => C.useOf(w, e, 'arms')); out.cadaUno = [Math.min(...dos), Math.max(...dos)];
