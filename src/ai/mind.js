@@ -10,9 +10,10 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
+import { scareK } from './lived.js?v=784';
 import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=783';
+import { SNAKES } from '../data/snake-kinds.js?v=784';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -126,7 +127,7 @@ export function fleeDistance(w, e) {
   const sp = SPECIES[w.get(e, 'Species').id], mind = mindOf(w, e), hp = w.get(e, 'Health');
   const young = w.has(e, 'Age') && lifeStage(w, e) === 'young';
   const v = w.get(e, 'Vital'), mangy = v?.ill?.k === 'sarna' && v.ill.sev > 0.55;   // nervioso: huye antes; la sarna grave le quita el miedo
-  return Math.max(2.5, sp.sight * (0.5 + 0.45 * (1 - mind.bold)) * (young ? 1.2 : 1) * (hp && hp.hp < hp.max * 0.6 ? 1.25 : 1) * (1 + 0.35 * (v?.stress ?? 0)) * (mangy ? 0.5 : 1));
+  return Math.max(2.5, sp.sight * (0.5 + 0.45 * (1 - mind.bold)) * (young ? 1.2 : 1) * (hp && hp.hp < hp.max * 0.6 ? 1.25 : 1) * (1 + 0.35 * (v?.stress ?? 0)) * (mangy ? 0.5 : 1) * scareK(w.get(e, 'Brain')));
 }
 // ¿Viene a la carrera? (un cazador lanzado o cualquiera que corre hacia él)
 export function charging(w, o, e) {

@@ -13,9 +13,13 @@ import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep, cruise } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
-import { YEAR } from '../core/calendar.js?v=783';
+<<<<<<< HEAD
+import { PD, YEAR } from '../core/calendar.js?v=784';
+=======
+import { YEAR } from '../core/calendar.js?v=784';
+>>>>>>> origin/main
 import { fed } from './vitals.js';
-import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=783';
+import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=784';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked, mindOfC } from './critter-mind.js';
 import { dangerAt } from '../ai/mind.js';

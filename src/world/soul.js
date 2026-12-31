@@ -26,7 +26,7 @@ export function buriedSoul(w, dead) {
 
 // Las criaturas chicas: ella misma, sin lo que estaba haciendo. Los que quería van por su número (refs).
 const REFS = ['mom', 'lead', 'mate', 'mate2', 'bride'];
-const DEEP = ['kr', 'calm', 'mem', 'vt', 'dom', 'rel', 'learn', 'pals', 'kith', 'drift', 'folk', 'taste', 'omen', 'mut', 'reborn'];
+const DEEP = ['kr', 'calm', 'mem', 'vt', 'dom', 'rel', 'learn', 'pals', 'kith', 'drift', 'ways', 'folk', 'taste', 'omen', 'mut', 'reborn'];
 const SKIP = new Set(['gone', 'aloft', 'bodied', 'wrath', 'flock', 'wash', 'cool', 'prey', 'preyE', 'last', 'skip', 'rx', 'ry', 'rz', 'ox', 'oy', 'oz', 'eggs', 'slot', 'look', 'scareAt', 'scareK', 'tow', 'ce']);
 const plain = v => v === null || typeof v === 'string' || typeof v === 'boolean' || Number.isFinite(v);
 export function critSoul(c, tick) {

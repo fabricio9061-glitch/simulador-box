@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=783';
+import { PD, YEAR } from '../core/calendar.js?v=784';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -536,6 +536,7 @@ export function packCritters(grid) {
     if (c.dad?.mi) o.dad = JSON.parse(JSON.stringify(c.dad));            // el padre de los huevos que lleva la tortuga de tierra
     if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
     if (c.kith) o.kith = JSON.parse(JSON.stringify(c.kith));            // a quién le debe un favor y a quién no perdona (ai/kith.js)
+    if (c.ways) o.ways = JSON.parse(JSON.stringify(c.ways));            // cómo lo dejó lo que vivió (ai/lived.js)
     if (c.drift) o.drift = JSON.parse(JSON.stringify(c.drift));         // lo que le fue cambiando el carácter y por qué (ai/inner.js); hasta la v775 se perdía al guardar
     if (c.folk) o.folk = JSON.parse(JSON.stringify(c.folk));            // a quién se acostumbró y a quién no perdona (ai/temper.js)
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza

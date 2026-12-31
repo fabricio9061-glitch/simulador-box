@@ -9,6 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
+import { goThrough, waysThought } from './lived.js?v=784';
 import { wayThought } from './craft.js';
 import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
@@ -32,7 +33,7 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
-import { critterShipThought } from '../world/mothership-mind.js?v=783';
+import { critterShipThought } from '../world/mothership-mind.js?v=784';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -48,7 +49,7 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=783';
+import { phaseOf } from '../core/calendar.js?v=784';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
@@ -56,11 +57,11 @@ import { envoyThought } from './jobs/envoy-jobs.js';
 import { marchThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=783';
-import { dryThought } from '../world/drying.js?v=783';
-import { tendThought } from '../world/stall.js?v=783';
-import { lookoutThought } from '../world/lookout.js?v=783';
-import { watchThought } from '../world/watch.js?v=783';
+import { repelThought } from '../world/invaders.js?v=784';
+import { dryThought } from '../world/drying.js?v=784';
+import { tendThought } from '../world/stall.js?v=784';
+import { lookoutThought } from '../world/lookout.js?v=784';
+import { watchThought } from '../world/watch.js?v=784';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -69,33 +70,33 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=783';
+import { lodgerThought } from './lodgers.js?v=784';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=783';
-import { iceExitThought } from '../world/ice-exit.js?v=783';
-import { fareThought } from './small-fare.js?v=783';
-import { otterThought } from './otters.js?v=783';
-import { mooseThought } from './moose.js?v=783';
-import { lionThought } from './lions.js?v=783';
-import { colosoThought } from './coloso.js?v=783';
-import { atomoThought } from './atomo.js?v=783';
-import { sobekThought } from './sobek.js?v=783';
-import { lobizonThought } from './lobizon.js?v=783';
-import { socavonThought } from './socavon.js?v=783';
-import { enconoThought } from './encono.js?v=783';
-import { raigonThought } from './raigon.js?v=783';
-import { amasijoThought } from './amasijo.js?v=783';
-import { engendroThought } from './engendro.js?v=783';
-import { aracneThought } from './aracne.js?v=783';
-import { bigfootThought } from './bigfoot.js?v=783';
-import { gorillaThought } from './gorillas.js?v=783';
-import { snakeThought } from './snakes.js?v=783';
+import { petThought } from './pets.js?v=784';
+import { iceExitThought } from '../world/ice-exit.js?v=784';
+import { fareThought } from './small-fare.js?v=784';
+import { otterThought } from './otters.js?v=784';
+import { mooseThought } from './moose.js?v=784';
+import { lionThought } from './lions.js?v=784';
+import { colosoThought } from './coloso.js?v=784';
+import { atomoThought } from './atomo.js?v=784';
+import { sobekThought } from './sobek.js?v=784';
+import { lobizonThought } from './lobizon.js?v=784';
+import { socavonThought } from './socavon.js?v=784';
+import { enconoThought } from './encono.js?v=784';
+import { raigonThought } from './raigon.js?v=784';
+import { amasijoThought } from './amasijo.js?v=784';
+import { engendroThought } from './engendro.js?v=784';
+import { aracneThought } from './aracne.js?v=784';
+import { bigfootThought } from './bigfoot.js?v=784';
+import { gorillaThought } from './gorillas.js?v=784';
+import { snakeThought } from './snakes.js?v=784';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=783';
-import { comfortThought, cozyThought } from './comfort.js?v=783';
+import { awayThought } from '../world/body-heat.js?v=784';
+import { comfortThought, cozyThought } from './comfort.js?v=784';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -421,9 +422,9 @@ function calm(w, e, c, tick, k) {
   const amt = -0.01 * k;
   if (c) driftC(c, 'nervous', amt, null, tick); else driftE(w, e, 'nervous', amt, null, tick);
 }
-// Sobrevivió a un ataque: más desconfiado y un poco más miedoso.
-export function survivedE(w, e, tick) { driftE(w, e, 'nervous', 0.04, 'lo atacaron y sobrevivió', tick); driftE(w, e, 'bold', -0.02, 'lo atacaron y sobrevivió', tick); }
-export function survivedC(c, tick) { driftC(c, 'nervous', 0.04, 'lo atacaron y sobrevivió', tick); driftC(c, 'bold', -0.02, 'lo atacaron y sobrevivió', tick); }
+// Sobrevivió a un ataque. Casi siempre queda más desconfiado; al valiente a veces lo agranda, y otro se pega más al grupo (ai/lived.js).
+export function survivedE(w, e, tick) { goThrough(w, e, 'attacked', tick); }
+export function survivedC(c, tick) { goThrough(null, c, 'attacked', tick); }
 export function huntedWellE(w, e, tick) { driftE(w, e, 'bold', 0.01, 'le fue bien cazando', tick); }
 
 // ---------------- lo que piensa, en primera persona ----------------
@@ -465,6 +466,7 @@ export function thoughtE(w, e, tick) {
   if (tt) return tt;
   const kt = kithThought(w, e, tick);                            // su amigo, el que lo ayudó, el que no perdona (ai/kith.js)
   if (kt) return kt;
+  if (b.ways && (Math.floor(tick / 300) + e) % 6 === 0) { const lv = waysThought(b, tick); if (lv) return lv; }   // lo que le pasó y no se le va (ai/lived.js)
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0, false, w.get(e, 'Health')?.venomBy);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
@@ -681,6 +683,7 @@ export function thoughtC(c, tick, top) {
   if (st) return st;
   const kt = kithThought(null, c, tick);                                // el que la ayudó (ai/kith.js)
   if (kt) return kt;
+  if (c.ways && (Math.floor(tick / 300) + c.uid) % 6 === 0) { const lv = waysThought(c, tick); if (lv) return lv; }
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
   if (tt) return tt;
   if (dozing(c) && ZZZ[c.k]) return `Zzz... ${(c.vs ?? 1) < 0.2 ? `estoy ${g(fem, 'rendido', 'rendida')}` : ZZZ[c.k]}.`;

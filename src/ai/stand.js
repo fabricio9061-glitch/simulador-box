@@ -7,9 +7,10 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
+import { careK } from './lived.js?v=784';
 import { SPECIES } from '../data/species.js';
-import { heart } from '../world/renown.js?v=783';
-import { feat, forceOf } from '../world/mettle.js?v=783';
+import { heart } from '../world/renown.js?v=784';
+import { feat, forceOf } from '../world/mettle.js?v=784';
 import { lifeStage } from '../entities/spawn.js';
 import { armedOf } from '../world/armed.js';
 import { attackOf } from '../world/military.js';
@@ -17,14 +18,14 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=783';
+import { blowNow, engage, jolt } from '../world/melee.js?v=784';
 import { hurtF, bodyOf } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
 import { GAME, hasSpear, pierced, spearDamage } from '../world/hunting.js';
-import { staying } from '../world/safe-place.js?v=783';
+import { staying } from '../world/safe-place.js?v=784';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -55,7 +56,7 @@ function careFor(w, e, v) {
   if (v === e) return 1;
   if (!w.has(v, 'Person')) return 0.55 + 0.2 * mindOf(w, e).social;      // una gallina o una cabra del pueblo: es comida de todos
   const f = w.get(e, 'Family'), g = w.get(v, 'Family');
-  const kin = g?.mother === e || g?.father === e ? 1.35 : f?.partner === v ? 1.15 : f?.mother === v || f?.father === v || (f?.mother != null && f.mother === g?.mother) ? 1 : 0;
+  const kin = g?.mother === e || g?.father === e ? 1.35 * careK(w.get(e, 'Brain')) : f?.partner === v ? 1.15 : f?.mother === v || f?.father === v || (f?.mother != null && f.mother === g?.mother) ? 1 : 0;
   return Math.max(kin, 0.5 + 0.5 * opinion(w, e, v) + 0.25 * mindOf(w, e).social + (lifeStage(w, v) === 'young' ? 0.25 : 0));
 }
 const DUTY = 0.8, POST = 24;                                             // el guardia: lo que le pesa cuidar a los suyos, y hasta dónde acude
