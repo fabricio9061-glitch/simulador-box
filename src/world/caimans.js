@@ -8,8 +8,8 @@
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
 import { holdsC } from '../ai/seek.js';
 import { spares } from '../ai/kith.js';
-import { axoHidden } from './axolotls.js?v=779';
-import { edge } from './mettle.js?v=779';
+import { axoHidden } from './axolotls.js?v=783';
+import { edge } from './mettle.js?v=783';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -31,10 +31,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=779';
+import { PD, YEAR } from '../core/calendar.js?v=783';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=779';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=783';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC, dozing } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';

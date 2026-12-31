@@ -8,7 +8,7 @@
 //
 // · treadTick: cada 3 pasos mira si alguien que camina le apoya el cuerpo encima a una serpiente. Lo llama systems/ai.js.
 // · TRODDEN_JOB: lo que se le ve hacer después (se suma en JOBS, systems/ai.js; el puntaje, en ai/snakes.js).
-import { isSnake, VENOMOUS } from '../data/snake-kinds.js?v=779';
+import { isSnake, VENOMOUS } from '../data/snake-kinds.js?v=783';
 import { SPECIES } from '../data/species.js';
 import { halfOf, deep } from '../world/bodies-apart.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -35,12 +35,30 @@ export function treadTick(w, grid, rng, tick) {
     const b = w.get(s, 'Brain'), m = w.get(s, 'Mover'), p = w.get(s, 'Position');
     if (b.inDen || b.perched != null || b.held != null || b.mad || m?.swim || m?.aloft || w.get(s, 'Health').hp <= 0) continue;
     feet ??= walkers(w, grid);
+    if (b.asleep && !b.buried) quake(w, grid, rng, tick, s, b, p, feet);
     for (const o of feet) {
       const q = at(w, o); if (o === s || Math.abs(q.x - p.x) > 2.5 || Math.abs(q.y - p.y) > 1) continue;
       if (!onTop(w, s, p, o, q) || b.job?.type === 'Hunt' && names(b.job, o) || (isE(o) ? names(w.get(o, 'Brain')?.job, s) : o.prey?.e === s)) continue;   // el que la caza, o el que ella caza, está en otra cosa
       const T = TROD.get(b); if (T && (T.foe === o ? tick - T.at < 45 : tick - T.at < 12)) continue;
       trodden(w, grid, rng, tick, s, o, T); break;
     }
+  }
+}
+// Duerme al aire libre y pasa cerca uno enorme: no lo ve, pero el suelo tiembla y las serpientes lo sienten por la mandíbula y el cuerpo (Christensen, 2012, con pitones reales:
+// pubmed.ncbi.nlm.nih.gov/22189777). La enterrada confía en su escondite. La que se despierta decide: la nerviosa se va, la tranquila lo mira pasar quieta. Hasta dónde se siente
+// cada uno (QUAKE, en casillas) es nuestro.
+const QUAKE = { elephant: 4, coloso: 6, atomo: 6, socavon: 5, encono: 4.5, raigon: 4.5, engendro: 4, sobek: 3.5, cow: 1.6, moose: 1.8, bear: 1.6 }, FELT = new WeakMap();
+function quake(w, grid, rng, tick, s, b, p, feet) {
+  const F = FELT.get(b); if (F && tick - F.at < 40) return;
+  for (const o of feet) {
+    if (!isE(o)) continue; const id = w.get(o, 'Species').id, R = (QUAKE[id] ?? 0) * (lifeStage(w, o) === 'young' ? 0.5 : 1), q = R && at(w, o); if (!R) continue;
+    const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > R || F?.foe === o && tick - F.at < 900) continue;
+    FELT.set(b, { foe: o, at: tick });
+    const m = mindOf(w, s); if (rng() > (1.25 - d / R) * (0.45 + 0.6 * m.nervous)) return;   // de lejos, o si duerme profundo, ni se entera
+    const run = rng() < (1 - 0.6 * d / R) * (0.25 + 0.9 * m.nervous) * (1 - 0.5 * m.bold) * (0.4 + 0.6 * (b.warm ?? 0.7));
+    b.asleep = false; b.nextThink = tick; b.fight = { k: id, at: tick, role: run ? 'quake-flee' : 'quake-still' }; count(grid, `tiembla:${run ? 'flee' : 'still'}`);
+    if (run) { b.resting = false; b.retreat = { x: q.x, y: q.y, until: tick + 90 }; }
+    return;
   }
 }
 // Los que andan por el suelo y pesan algo.
@@ -108,6 +126,8 @@ export const TRODDEN_JOB = {
 };
 // Lo que piensa después (ai/fight.js: fightThought). k: "un león".
 export const trodSay = (f, k) => {
+  if (f.role === 'quake-flee') return `Me despertó el suelo temblando: viene ${k}. Me voy antes de que me pise.`;
+  if (f.role === 'quake-still') return `El suelo tiembla: pasa ${k}. Si no me muevo, no me ve.`;
   const K = k.charAt(0).toUpperCase() + k.slice(1), when = f.slept ? `¡Estaba dormida y me pisó ${k}!` : `¡${K} me pisó!`;
   return { trod: `${when} Me di vuelta y le clavé los colmillos.`, 'trod-warn': `${when} Le avisé que acá estoy yo.`, 'trod-flee': `${when} Me voy a otro lado.`, 'trod-still': `${when} No me moví: no se dio cuenta.` }[f.role] ?? null;
 };

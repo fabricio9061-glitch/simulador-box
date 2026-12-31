@@ -4,16 +4,16 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
-import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=779';
+import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=783';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 import { hostilesNear } from './military.js';
 import { enemiesOf } from './diplomacy.js';
-import { adultsOf, rulerOf } from './peoples.js?v=779';
+import { adultsOf, rulerOf } from './peoples.js?v=783';
 import { opinion } from './social.js';
-import { forgeOf } from './dwarf-folk.js?v=779';
-import { shopOf } from './race-town.js?v=779';
-import { settled, storeOf } from './trade.js?v=779';
+import { forgeOf } from './dwarf-folk.js?v=783';
+import { shopOf } from './race-town.js?v=783';
+import { settled, storeOf } from './trade.js?v=783';
 
 const SHARE = { orc: 3, dwarf: 4, elf: 5, alien: 6 }, LOVE = { orc: 0.12, dwarf: 0.05, elf: 0, alien: 0 };   // uno de cada cuántos adultos, en paz
 const WORD = { orc: ['guerrero', 'guerrera'], dwarf: ['guerrero', 'guerrera'], elf: ['centinela', 'centinela'], alien: ['centinela', 'centinela'] };
