@@ -194,15 +194,22 @@ export function gossip(ctx, e, o) {
   if (passDoubt(ctx, e, o, trust)) return say({ t: 'doubt' }, 'Yo no confiaría tanto...');   // le metieron la duda (world/whisper.js)
   const back = tellRisen(w, grid, e, o, tick); if (back) return say(back, '¡Volvió! ¡Lo vi!');
   const big = tellBigfoot(w, grid, e, o, tick); if (big) return say(big, big.k ? '¿De verdad lo viste?' : 'Eso era un oso...');
+  // De lo que piensa (los dioses, cómo gobernarse, de quién son las cosas) habla a veces aunque haya novedades: más el curioso y el sociable. Con guerras cerca siempre
+  // había una noticia nueva, y en un año casi nadie llegaba a contar en qué creía.
+  const ideas = () => {
+    const god = tellFaith(w, e, o, trust, tick); if (god) return say(god, faithSay(god));       // en qué cree (world/faith.js)
+    const way = tellIdea(w, e, o, trust, tick); if (way) return say(way, WAYS[way.k].tell);   // cómo cree que tendrían que gobernarse (world/polity.js)
+    const eco = tellEcon(w, e, o, trust, tick); if (eco) return say(eco, FORMS[eco.k].tell);   // de quién tendrían que ser las cosas (world/economy.js)
+    return null;
+  };
+  const M = mindOf(w, e), deep = rng() < 0.15 + 0.3 * M.curious + 0.25 * M.social; if (deep && ideas()) return;
   const danger = (b.mem?.danger ?? []).filter(d => tick - d.at < 3 * TPD && !(ob.mem?.danger ?? []).some(x => Math.hypot(x.x - d.x, x.y - d.y) < 5)).sort((a, c) => c.at - a.at)[0];
   if (danger) { remember(ob, 'danger', danger.x, danger.y, tick, 0.7 * trust, danger.k); return say({ t: 'danger', k: danger.k ?? null }, '¡Cuidado por allá!'); }
   const dry = lakeNews(ctx, e, o, trust); if (dry) return say({ t: 'lake', k: dry }, 'Quedan pocos peces...');
   const nw = ctx.root && tellNews(w, ctx.root, e, o, tick); if (nw) return say({ t: 'news', s: sayNews(nw, nw.t === (w.get(o, 'Home')?.village ?? 0)) }, '¿Te enteraste?');
   const luck = tellLuck(w, e, o, trust, tick); if (luck) return say(luck, luck.v > 0 ? '¡Qué suerte tiene!' : 'Trae mala suerte...');
   const plan = tellAim(w, e, o, trust, tick); if (plan) return say(plan, 'Podríamos fundar un pueblo...');
-  const god = tellFaith(w, e, o, trust, tick); if (god) return say(god, faithSay(god));       // en qué cree (world/faith.js)
-  const way = tellIdea(w, e, o, trust, tick); if (way) return say(way, WAYS[way.k].tell);   // cómo cree que tendrían que gobernarse (world/polity.js)
-  const eco = tellEcon(w, e, o, trust, tick); if (eco) return say(eco, FORMS[eco.k].tell);   // de quién tendrían que ser las cosas (world/economy.js)
+  if (!deep && ideas()) return;
   const best = bestYield(b);
   if (best && (O.y[best.k]?.n ?? 0) < H.y[best.k].n) {                    // el que probó menos escucha al que sabe
     const q = O.y[best.k];
