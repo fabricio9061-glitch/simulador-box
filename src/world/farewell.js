@@ -7,6 +7,7 @@
 //   cada uno (riteOf): la enfermedad, la tierra helada, la leña que hay y lo que vio hacer antes. Todo queda en Carcass.fare.
 // · La despedida: van los que lo querían, y la del rey junta a todo el pueblo. Después duele un poco menos.
 // Mientras alguien lo tiene envuelto, no es comida para nadie: su carne se guarda en fare.meat y vuelve si lo abandonan.
+import { bereaved } from './life.js?v=778';
 import { fameWord } from './renown.js?v=778';
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
@@ -55,13 +56,15 @@ export function whoWas(w, e, tick) {
   }
   if (f.partner != null && w.has(f.partner, 'Family')) w.get(f.partner, 'Family').partner = null;
   const name = nameOf(w, e), rank = w.get(e, 'Leader')?.rank ?? null, fem = w.get(e, 'Sex')?.sex === 'F';
-  for (const [o, [rel, v]] of Object.entries(ties)) { const b = rel !== 'rival' && w.get(+o, 'Brain'); if (b) (b.loss ??= []).push({ e, of: name, rel, v, at: tick }); }
+  const s = w.get(e, 'Brain')?.struck, by = s && tick - s.at < 400 && w.has(s.by, 'Person') && townOf(w, s.by) !== townOf(w, e) ? s.by : null, why = / (una? .+)$/.exec(/^lo (mató|atacó|agarró|picó) una? /.test(HOW[w.get(e, 'Health')?.cause]?.[1] ?? '') ? HOW[w.get(e, 'Health').cause][1] : '')?.[1];
+  const hand = by != null ? { killer: { by, name: nameOf(w, by), town: townOf(w, by), race: w.get(by, 'Person').race ?? null } } : why ? { beast: why } : {};   // quién fue, para el que lo quería (world/life.js)
+  for (const [o, [rel, v]] of Object.entries(ties)) { const b = rel !== 'rival' && w.get(+o, 'Brain'); if (b) (b.loss ??= []).push({ e, of: name, rel, v, at: tick, fem, ...hand }); }
   return { name, rank, fem, town: townOf(w, e), at: tick, ties, fame: fameWord(w, e) ?? undefined, young: lifeStage(w, e) === 'young', ...(w.get(e, 'Person').race && { race: w.get(e, 'Person').race, tone: w.get(e, 'Person').tone }) };
 }
 // Se entera: ahí empieza el duelo.
 function learn(w, e, L, tick, how) {
   const b = w.get(e, 'Brain'), m = w.get(e, 'Mood');
-  b.loss = b.loss.filter(x => x !== L); if (!b.loss.length) b.loss = undefined;
+  b.loss = b.loss.filter(x => x !== L); if (!b.loss.length) b.loss = undefined; bereaved(w, e, L, tick);
   if (KIN.has(L.rel)) { w.add(e, 'Grief', { of: L.of, rel: L.rel, until: tick + GRIEF_DAYS * TPD, how }); if (m) m.stress = Math.min(0.95, m.stress + 0.12); }
   else if (m) { m.stress = Math.min(0.95, m.stress + 0.25 * (L.v || 0.4)); m.lostFriend = L.e; m.lostName = L.of; m.lostSince = tick; }
 }

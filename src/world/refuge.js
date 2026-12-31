@@ -3,6 +3,7 @@
 // · A pie va cada uno. Por mar va uno remando y los demás sentados en el mismo barco (T.lead: quién lo lleva).
 // · En la isla de hielo, sin bote no se va nadie: sigue viviendo ahí, peleado y todo. Si sabe hacerlo, se pone a armarlo (Brain.exit), y cuando está
 //   listo cruza. El bote queda del otro lado, y a la larga lo devuelve la corriente (umiak.js).
+import { welcomed } from './life.js?v=778';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
@@ -59,7 +60,7 @@ export function arrive(w, root, v, u, e, tick) {
   const T = w.get(e, 'Brain').trade, p = w.get(e, 'Position'), kids = childrenOf(w, e).filter(c => lives(w, c, v) && !grown(w, c) && Math.hypot(w.get(c, 'Position').x - p.x, w.get(c, 'Position').y - p.y) < 6);
   for (const o of [e, ...kids]) {
     for (const k of ['Soldier', 'Healer']) if (w.has(o, k)) w.remove(o, k);
-    const b = w.get(o, 'Brain'); b.trade = null; b.exit = null; b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why: T.move }; b.nextThink = tick;
+    const b = w.get(o, 'Brain'); b.trade = null; b.exit = null; b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why: T.move }; b.nextThink = tick; welcomed(w, o, u, tick);
     moveTo(w, u, o);
   }
   if (grown(w, e)) for (const t of new Set([v, u, root])) log(t, tick, `${factionOf(u).name} recibió a ${nameOf(w, e)}, de ${factionOf(v).name}`);
