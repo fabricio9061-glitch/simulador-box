@@ -14,13 +14,13 @@ import { burst } from '../core/fx.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
-import { goFront } from '../ai/doorway.js?v=849';
+import { goFront } from '../ai/doorway.js?v=850';
 import { mindOf } from '../ai/mind.js';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { capOf, formOf, freeIn, give, mine } from './economy.js?v=849';
-import { brings, mintShare } from './treasury.js?v=849';
+import { capOf, formOf, freeIn, give, mine } from './economy.js?v=850';
+import { brings, mintShare } from './treasury.js?v=850';
 
 // De qué las hacen: de oro si hay cerca o ya tienen guardado; si no, de hierro (así pagaban en Esparta: en.wikipedia.org/wiki/Obol_(coin)).
 // per: cuántas salen de cada pedazo, lo mismo que vale el metal (market.js). ore: su número en grid.ore. job: la tarea de ir a picarlo.
@@ -28,8 +28,11 @@ export const METAL = { gold: { name: 'oro', per: 6, ore: 3, job: 'MineGold' }, i
 export const metalOf = cap => METAL[cap?.coin?.of ?? 'gold'], kindOf = cap => cap?.coin?.of ?? 'gold';
 const REACH = 45;                                                         // más lejos que esto nadie sale a picar
 export function pickMetal(w, grid, v) {
-  const s = v.storage != null ? w.get(v.storage, 'Inventory') : null, far = { gold: Infinity, iron: Infinity }; if (countOf(s, 'gold') > 1) return 'gold';
-  for (const i of grid?.oreList ?? []) for (const k in METAL) if (grid.ore[i] === METAL[k].ore) far[k] = Math.min(far[k], Math.hypot(i % grid.w - v.center[0], ((i / grid.w) | 0) - v.center[1]));
+  const s = v.storage != null ? w.get(v.storage, 'Inventory') : null, far = { gold: Infinity, iron: Infinity }; if (countOf(s, 'gold') > 1) return 'gold'; if (v.ice) return countOf(s, 'iron') > 3 ? 'iron' : null;   // en el hielo no hay qué picar: solo con metal que hayan traído de otro pueblo
+  for (const k in METAL) {                                                // la veta más cerca a la que se llega caminando: la del otro lado del agua no sirve
+    const L = []; for (const i of grid?.oreList ?? []) if (grid.ore[i] === METAL[k].ore) { const d = Math.hypot(i % grid.w - v.center[0], ((i / grid.w) | 0) - v.center[1]); if (d < REACH) L.push([d, i]); }
+    for (const [d, i] of L.sort((a, b) => a[0] - b[0]).slice(0, 4)) if (findPath(grid, Math.floor(v.center[0]), Math.floor(v.center[1]), i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 9000 })) { far[k] = d; break; }
+  }
   return far.gold < REACH && far.gold < far.iron + 20 ? 'gold' : far.iron < REACH || countOf(s, 'iron') > 3 ? 'iron' : null;
 }
 const MARKS = {
@@ -60,18 +63,18 @@ const shopFor = (w, v) => { const ok = e => e != null && w.has(e, 'Structure') &
   if (v.race) for (const e of w.query('Structure')) { const s = w.get(e, 'Structure'); if ((s.village ?? 0) === (v.id ?? 0) && (s.kind === 'forge' || s.kind === 'shop' || s.of === 'forge') && ok(e)) return e; } return v.storage; };
 const SPARE = { gold: 0, iron: 2 };                                       // del hierro de todos dejan algo para las herramientas
 const freeMetal = (v, store, k) => Math.max(0, freeIn(v, store, k) - SPARE[k]), metalFor = (w, v, e, store, k) => mine(v, e, k) || freeMetal(v, store, k) || (brings(w, v, e, k) != null ? 1 : 0);
-// Las ganas: con oro propio, bastantes; con el del pueblo, el que es de trabajar con las manos. cap: la capital, donde se decidió.
+// Mientras no hay ninguna, todos tienen más ganas de ver la primera. Las ganas: con oro propio, bastantes; con el del pueblo, el que es de trabajar con las manos. cap: la capital, donde se decidió.
 export function mintScore(ctx, e, cap) {
   const { w, tick, village: v } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'); if (b.job?.type === 'Mint') return 0.62;
   if (!usesCoins(cap) || formOf(v) !== 'market' || !grown(w, e) || tick < (b.cooldown?.Mint ?? 0) || b.trade || b.envoy || w.has(e, 'Sick') || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.35 || ctx.clock.hour < 7 || ctx.clock.hour > 18.5) return 0;
   const store = v.storage != null ? w.get(v.storage, 'Inventory') : null; const k = kindOf(cap); if (!store || countOf(store, k) < 1 || !metalFor(w, v, e, store, k)) return 0; if (cap.coin.law && v.minter !== e) return 0;
   for (const o of w.query('Person', 'Brain')) if (o !== e && w.get(o, 'Brain').job?.type === 'Mint' && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)) return 0;   // hay un solo cuño
-  const m = mindOf(w, e); return (cap.coin.law ? 0.42 : mine(v, e, k) ? 0.4 : 0.26) + 0.12 * m.active + 0.1 * skill(w, e, 'build');
+  const m = mindOf(w, e); return (cap.coin.law ? 0.42 : mine(v, e, k) ? 0.4 : 0.26) + (cap.coin.made ? 0 : 0.14) + 0.12 * m.active + 0.1 * skill(w, e, 'build');
 }
 // ¿Falta metal para hacer más? Donde ya hay monedas, el que lo pica se lo queda. people: con unas ocho por persona alcanza.
 export const wantsMetal = (cap, store, k, people = 9) => usesCoins(cap) && kindOf(cap) === k && countOf(store, k) < 3 + SPARE[k] && countOf(store, 'coin') < people * 8;
 
-export const goldFever = (w, e, cap) => { const m = mindOf(w, e), on = w.get(e, 'Brain').job?.type === metalOf(cap).job; return w.get(e, 'Needs').hunger < (on ? 0.35 : 0.5) ? 0 : (on ? 0.12 : 0) + (cap.coin.who === e ? 0.34 : 0.2) + 0.1 * m.curious + 0.08 * m.bold; };
+export const goldFever = (w, e, cap) => { const m = mindOf(w, e), on = w.get(e, 'Brain').job?.type === metalOf(cap).job; return w.get(e, 'Needs').hunger < (on ? 0.35 : 0.5) ? 0 : (on ? 0.12 : 0) + (cap.coin.who === e ? 0.34 : 0.2) + (cap.coin.made ? 0 : 0.08) + 0.1 * m.curious + 0.08 * m.bold; };
 
 const walk = (ctx, e, o) => { const path = findPath(ctx.grid, ...tile(at(ctx.w, e)), ...tile(at(ctx.w, o)), { adjacent: true, maxNodes: 8000 }); ctx.w.get(e, 'Mover').path = path ?? []; return !!path; };
 export const COIN_JOBS = {

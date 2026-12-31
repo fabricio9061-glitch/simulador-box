@@ -11,7 +11,7 @@
 //   hambre sigue el rastro de gotita en gotita, de lo viejo a lo fresco, hasta tener la presa a la vista (ai/jobs: Track).
 // · En el cuerpo: levanta el hocico al aire hacia donde viene el olor; siguiendo un rastro, va con la nariz al suelo.
 import { SPECIES } from '../data/species.js';
-import { cada } from '../data/snake-kinds.js?v=849';
+import { cada } from '../data/snake-kinds.js?v=850';
 import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';

@@ -8,27 +8,27 @@
 // · Si en dos días no vende nada, cierra. El mostrador queda en pie, y otro puede abrir ahí. Si el dueño muere, sigue alguien de su casa.
 // De la vida real: en Grecia el artesano vendía lo suyo al lado del taller, y otros compraban para revender (los kapeloi); el precio se regateaba y dependía de cuánto había
 //   (ancient-history-sites.com/greek/daily-life/markets-and-shopping). En los pueblos medievales se compraba fiado (brewminate.com, «Peasant economic agency»). Los números los decidimos nosotros.
-// st (Structure) = { kind: 'market', shop: 1, owner, by: quién la abrió, day, ask: { cosa: precio }, mood: { cosa: cuánto se corrió de lo normal }, sales, took: lo que cobró, lastSale, at }
-import { hourOf, HOUR } from '../core/calendar.js?v=849';
+// st (Structure) = { kind: 'market', shop: 1, owner, by: quién la abrió, day, ask: { cosa: precio }, mood: { cosa: cuánto se corrió de lo normal }, sales, took: lo que cobró, lastSale, slow: cuánto atendió desde la última venta, at }
+import { hourOf, HOUR } from '../core/calendar.js?v=850';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf, put, take, total } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { townDone } from '../data/race-town.js?v=849';
-import { clearing } from './alien-folk.js?v=849';
+import { townDone } from '../data/race-town.js?v=850';
+import { clearing } from './alien-folk.js?v=850';
 import { hutSite } from './housing.js';
 import { allVillages } from './kingdoms.js';
-import { frontOf, keeperIn, keeperOf, onCounter, slipIn, toBooth, walk } from './stall.js?v=849';
+import { frontOf, keeperIn, keeperOf, onCounter, slipIn, toBooth, walk } from './stall.js?v=850';
 import { FOOD, VALUE, bundle, count, townView, worth } from './market.js';
 import { practice, skill } from './skills.js';
 import { nameOf } from './family.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
 import { ITEM_NAMES } from './build.js';
-import { stockIn } from './shop-stock.js?v=849';
-import { acct, cash, coins, count as tick1, eco, foodOf, folkIn, formOf, give, houseOf, live, log, mine, note, pay, worthTo, DEBT, nudge } from './economy.js?v=849';
+import { stockIn } from './shop-stock.js?v=850';
+import { acct, cash, coins, count as tick1, eco, foodOf, folkIn, formOf, give, houseOf, live, log, mine, note, pay, worthTo, DEBT, nudge } from './economy.js?v=850';
 import { ate } from './stress.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 
@@ -89,7 +89,7 @@ export function makeShop(w, grid, v, e, [x, y], tick) {
   w.add(t, 'Inventory', { items: {}, cap: 40 }); grid.blocked[y * grid.w + x] = 1; grid.buildVersion = (grid.buildVersion ?? 0) + 1; (v.shops ??= []).push(t); own(w, v, t, e, tick); return t;
 }
 function own(w, v, t, e, tick) {
-  const st = S(w, t); Object.assign(st, { shop: 1, owner: e, name: `Tienda de ${nameOf(w, e).split(' ')[0]}`, by: st.by ?? nameOf(w, e), day: st.day ?? Math.floor(tick / TPD) + 1, at: tick, lastSale: tick, mood: {}, ask: {} }); forgetShops(v);
+  const st = S(w, t); Object.assign(st, { shop: 1, owner: e, name: `Tienda de ${nameOf(w, e).split(' ')[0]}`, by: st.by ?? nameOf(w, e), day: st.day ?? Math.floor(tick / TPD) + 1, at: tick, lastSale: tick, mood: {}, ask: {}, slow: 0 }); forgetShops(v);
 }
 
 // ---- las ganas ----
@@ -188,7 +188,7 @@ export const SHOP_JOBS = {
       if (job.phase === 'mind') {
         const empty = !count(box.items); if (!(--job.left <= 0 || !isOpen(tick) || grid.storm || empty || n.hunger < 0.3 || (n.thirst ?? 1) < 0.3 || n.energy < 0.16 || (n.warm ?? 1) < 0.25)) {
           if (tick >= (job.look ?? 0)) { job.look = tick + 60 + Math.floor(ctx.rng() * 60); job.gaze = Math.floor(ctx.rng() * 4); { const L = folkIn(w, v); price(w, v, t, view(w, v, L), L); } job.label = `Atendiendo su tienda: vende ${bundle(box.items)}`; if (tick % 3 === 0) practice(ctx, e, 'trade', 0.002); }
-          if (job.gaze > 1) { p.dir = 'side'; p.face = job.gaze > 2 ? 1 : -1; } job.act = null; return 'RUNNING';
+          if (job.gaze > 1) { p.dir = 'side'; p.face = job.gaze > 2 ? 1 : -1; } job.act = null; st.slow = (st.slow ?? 0) + 1; return 'RUNNING';
         }
         if (empty) { job.label = 'Vendió todo'; return 'DONE'; } if (isOpen(tick) && !grid.storm && job.left > 0) return 'DONE';   // va a comer o a tomar agua y vuelve: lo deja ahí
         job.phase = 'pack'; job.t = 0; job.label = 'Cerrando su tienda';
@@ -230,7 +230,7 @@ export const SHOP_JOBS = {
       const box = w.get(t, 'Inventory'), n = take(box, d.k, d.n), put1 = pay(v, e, o, d.cost); if (!countOf(box, d.k)) { delete box.items[d.k]; delete st.ask[d.k]; shift(st, d.k, 1.12); }   // se le terminó: la próxima pide más
       let left = n; const N = w.get(e, 'Needs'); while (left > 0 && MEAL[d.k] && N.hunger < 0.7) { ate(w, e, d.k); N.hunger = Math.min(1, N.hunger + MEAL[d.k]); left--; } if (left) put(w.get(e, 'Inventory'), d.k, left);   // si tiene hambre, lo come ahí; el resto se lo lleva
       const what = `${n} de ${ITEM_NAMES[d.k] ?? d.k} por ${put1 >= d.cost ? coins(put1) : put1 ? `${coins(put1)} y ${coins(d.cost - put1)} a cuenta` : `${coins(d.cost)} a cuenta`}`; note(w, e, tick, 'buy', o, what); note(w, o, tick, 'sell', e, what); bond(w, e, o, 0.03); bond(w, o, e, 0.04);
-      st.sales = (st.sales ?? 0) + 1; st.deals = st.sales; st.took = (st.took ?? 0) + d.cost; st.lastSale = tick; tick1(v, tick); tick1(v, tick, 'shop'); if (put1) { burst(q.x, q.y - 0.6, 'spark', () => hash(tick, e, 843)); tick1(v, tick, 'paid'); } nudge(w, o, 'market', 0.02); nudge(w, e, 'market', 0.01); practice(ctx, o, 'trade', 0.02); rest(ctx, e, 'ShopVisit', 3 * HOUR); return 'DONE';
+      st.sales = (st.sales ?? 0) + 1; st.deals = st.sales; st.took = (st.took ?? 0) + d.cost; st.lastSale = tick; st.slow = 0; tick1(v, tick); tick1(v, tick, 'shop'); if (put1) { burst(q.x, q.y - 0.6, 'spark', () => hash(tick, e, 843)); tick1(v, tick, 'paid'); } nudge(w, o, 'market', 0.02); nudge(w, e, 'market', 0.01); practice(ctx, o, 'trade', 0.02); rest(ctx, e, 'ShopVisit', 3 * HOUR); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; },
   },
@@ -247,11 +247,11 @@ export function shopSystem(w, grid, root, tick) {
     if (!v.shops?.length) continue; v.shops = v.shops.filter(t => isShop(w, t) && S(w, t).kind === 'market'); const L = folkIn(w, v), store = storeOf(w, v);
     for (const t of v.shops) {
       const st = S(w, t), e = st.owner; if (st.felled && store) { put(store, 'wood', st.felled); st.felled = 0; } if (e == null) continue; const gone = !L.includes(e) || !live(w, e), sad = formOf(v) !== 'market';
-      if (!gone && !sad && tick - (st.lastSale ?? tick) < 2 * TPD) continue; if (!gone && keeperOf(w, t) === e) continue;
+      if (!gone && !sad && (st.slow ?? 0) < 10 * HOUR && tick - (st.lastSale ?? tick) < 6 * TPD) continue; if (!gone && keeperOf(w, t) === e) continue;
       const home = (o, k, n) => { if (!store) return; put(store, k, n); if (v.own && o != null) give(v, o, k, n); }, kin = gone ? (st.kin ?? []).find(o => L.includes(o) && grown(w, o) && shopOfOne(w, v, o) == null) : null, I = w.get(t, 'Inventory');
       if (kin != null && !sad) { own(w, v, t, kin, tick); log(v, tick, `${nameOf(w, kin)} siguió con la tienda que tenían en su casa`, true); continue; }
       for (const k in I.items) if (I.items[k] > 0) home(gone ? null : e, k, I.items[k]); I.items = {};   // lo que quedó vuelve al almacén
-      st.owner = null; st.keeper = null; st.ask = {}; st.name = 'Tienda cerrada'; if (!gone) { eco(w, e).noShop = tick + 4 * TPD; log(v, tick, sad ? `${nameOf(w, e)} cerró su tienda: ahora en el pueblo las cosas son de otra manera` : `${nameOf(w, e)} cerró su tienda: hacía dos días que nadie le compraba`); if (!sad) nudge(w, e, 'market', -0.05); } forgetShops(v);
+      st.owner = null; st.keeper = null; st.ask = {}; st.name = 'Tienda cerrada'; if (!gone) { eco(w, e).noShop = tick + 4 * TPD; log(v, tick, sad ? `${nameOf(w, e)} cerró su tienda: ahora en el pueblo las cosas son de otra manera` : `${nameOf(w, e)} cerró su tienda: nadie le compraba`); if (!sad) nudge(w, e, 'market', -0.05); } forgetShops(v);
     }
     for (const t of v.shops) { const st = S(w, t); if (st.owner != null) st.kin = houseOf(w, st.owner, L).filter(o => grown(w, o)); }
   }
