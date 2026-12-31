@@ -14,23 +14,23 @@
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=780';
+import { forceOf } from '../world/mettle.js?v=781';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=780';
-import { YEAR } from '../core/calendar.js?v=780';
+import { coralThought } from '../world/corals.js?v=781';
+import { YEAR } from '../core/calendar.js?v=781';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=780';
-import { octopusThought } from '../world/octopus.js?v=780';
-import { camazotzThought } from '../world/camazotz.js?v=780';
-import { krakenThought } from '../world/kraken.js?v=780';
+import { axolotlThought } from '../world/axolotls.js?v=781';
+import { octopusThought } from '../world/octopus.js?v=781';
+import { camazotzThought } from '../world/camazotz.js?v=781';
+import { krakenThought } from '../world/kraken.js?v=781';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=780';
+import { freezing } from '../world/cold-blood.js?v=781';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';

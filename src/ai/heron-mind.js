@@ -12,6 +12,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
+import { hourOf } from '../core/calendar.js?v=781';
 import { hash } from '../core/rng.js';
 
 const need = v => (1 - v) ** 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -130,7 +131,7 @@ export function heronThought(c, tick) {
     case 'Lay': return 'El nido ya está firme: es hora de poner.';
     case 'Brood': return c.sit ? c.eggs || c.mate?.eggs ? 'Me quedo echada sobre los huevos hasta que me venga a relevar.'.replace('echada', c.sex === 'M' ? 'echado' : 'echada') : 'Son muy chiquitos: les doy calor.' : 'Me toca cuidar el nido.';
     case 'Move': return w != null && w < 0.4 ? 'Acá hace rato que no saco nada. Me acuerdo de otra laguna mejor.' : 'Voy a probar en otra laguna.';
-    case 'Hunt': return w != null && w > 0.7 ? 'En esta laguna siempre sale algo.' : w != null && w < 0.3 ? 'Acá casi no pica nada. Un rato más y me voy.' : H && Math.max(...H) === H[slot((tick % DAY) / DAY * 24)] ? 'Esta es mi mejor hora para pescar.' : '';
+    case 'Hunt': return w != null && w > 0.7 ? 'En esta laguna siempre sale algo.' : w != null && w < 0.3 ? 'Acá casi no pica nada. Un rato más y me voy.' : H && Math.max(...H) === H[slot(hourOf(tick))] ? 'Esta es mi mejor hora para pescar.' : '';
     case 'Rest': return (c.vf ?? 0) > 0.75 ? 'Ya comí. Me quedo quieta un rato.'.replace('quieta', c.sex === 'M' ? 'quieto' : 'quieta') : '';
     default: return '';
   }
