@@ -15,7 +15,7 @@
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
 import { B, FIRST_LAND } from './biomes.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=768';
+import { hourOf } from '../core/calendar.js?v=777';
 import { die } from './critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 
