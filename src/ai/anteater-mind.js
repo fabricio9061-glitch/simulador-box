@@ -72,7 +72,7 @@ export function anteaterWant(grid, rng, o, tick, env, see) {
     can: ['Eat', 'Explore', 'Rest', 'Sleep', 'Groom', 'Hide', 'Court', 'Spar'],
     food: see.hill ? 1 : 0, night: bedHour(o, env), extra: S,
     scale: { Eat: vf < 0.88 || o.want === 'Eat' && vf < 0.96 ? 1 : 0.3, Explore: 0.8 },
-    add: { Eat: vf < 0.88 ? (o.preg != null ? 0.08 : 0) + Math.max(0, 0.5 - vf) * (o.vs ?? 1) : 0, ...(shy > 0 ? { Hide: shy } : {}), ...(o.want === 'Eat' && vf < 0.96 ? { Eat: 0.1 + Math.max(0, 0.5 - vf) * (o.vs ?? 1) } : {}) },
+    add: { Eat: (see.hill && vf < 0.4 ? (0.4 - vf) * 1.8 : 0) + (vf < 0.88 ? (o.preg != null ? 0.08 : 0) + Math.max(0, 0.5 - vf) * (o.vs ?? 1) : 0), ...(shy > 0 ? { Hide: shy } : {}), ...(o.want === 'Eat' && vf < 0.96 ? { Eat: (see.hill && vf < 0.4 ? (0.4 - vf) * 1.8 : 0) + 0.1 + Math.max(0, 0.5 - vf) * (o.vs ?? 1) } : {}) },
   });
   return [want, with_[want] ?? null];
 }
