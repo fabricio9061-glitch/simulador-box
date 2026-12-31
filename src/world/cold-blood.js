@@ -8,9 +8,9 @@
 // · El agua guarda el calor de noche: el cocodrilo la usa para no enfriarse (en la helada de Florida de 2010 se salvaron los que volvieron al agua).
 // · A la tortuga marina el agua helada la deja dura: no puede nadar y flota a la deriva. Si llega a agua templada, se recupera (NOAA).
 // Fuera de la nieve y del mar helado nadie baja de 0,2: una noche común los deja lentos, pero no mata. Debajo de NUMB se están helando (chill).
-import { hourOf } from '../core/calendar.js?v=798';
+import { hourOf } from '../core/calendar.js?v=799';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=798';
+import { isSnake } from '../data/snake-kinds.js?v=799';
 import { B } from './biomes.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';

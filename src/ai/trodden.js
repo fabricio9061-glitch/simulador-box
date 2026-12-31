@@ -8,7 +8,7 @@
 //
 // · treadTick: cada 3 pasos mira si alguien que camina le apoya el cuerpo encima a una serpiente. Lo llama systems/ai.js.
 // · TRODDEN_JOB: lo que se le ve hacer después (se suma en JOBS, systems/ai.js; el puntaje, en ai/snakes.js).
-import { isSnake, VENOMOUS } from '../data/snake-kinds.js?v=798';
+import { isSnake, VENOMOUS } from '../data/snake-kinds.js?v=799';
 import { SPECIES } from '../data/species.js';
 import { halfOf, deep } from '../world/bodies-apart.js';
 import { lifeStage } from '../entities/spawn.js';

@@ -2,9 +2,9 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { picky, seeks } from './aims.js?v=798';
-import { share } from '../ai/own-way.js?v=798';
-import { RACES, raceName } from '../data/races.js?v=798';
+import { picky, seeks } from './aims.js?v=799';
+import { share } from '../ai/own-way.js?v=799';
+import { RACES, raceName } from '../data/races.js?v=799';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
