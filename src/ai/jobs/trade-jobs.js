@@ -130,7 +130,7 @@ export const TRADE_JOBS = {
     // El barco ya no está. Si iba a bordo, se hunde con la carga y él nada hasta la orilla; si estaba en tierra, sigue a pie, si se puede.
     wreck(ctx, e, v) {
       const { w, tick, rng } = ctx, br = w.get(e, 'Brain'), T = br.trade, p = w.get(e, 'Position'), m = w.get(e, 'Mover'), sunk = br.canoe != null || T.phase === 'sail' || T.phase === 'sailback'; br.canoe = null;
-      if (T.phase !== 'load' && T.phase !== 'dock') T.phase = 'back'; T.sea = null;
+      if (T.phase !== 'load' && T.phase !== 'dock') T.phase = 'back'; T.sea = null; T.lost = true;
       if (!sunk) return;
       const load = count(T.got) ? T.got : T.bag, who = nameOf(w, e), text = count(load) ? `${who} perdió el barco en el mar, con todo lo que llevaba: ${bundle(load)}` : `${who} perdió el barco en el mar`; T.bag = {}; T.got = {}; T.food = {}; m.path.length = 0; if (!m.aloft) { m.swim = 1; burst(p.x, p.y, 'splash', rng); }
       log(v, tick, text);
@@ -140,8 +140,15 @@ export const TRADE_JOBS = {
     stuck(ctx, e) {
       const T = ctx.w.get(e, 'Brain').trade; if (!T) return 'FAIL';
       T.fails = (T.fails ?? 0) + 1;
+      if (T.fails === 4 && T.phase === 'back' && T.lost && !T.move && !aboard(ctx.w, e)) return this.castaway(ctx, e);
       if (T.fails >= 3 && !aboard(ctx.w, e)) { if (['load', 'dock'].includes(T.phase) || T.fails > 12) this.drop(ctx, e); else if (T.phase === 'visit' || T.phase === 'deal') T.phase = T.sea ? 'return' : 'back'; }
       return 'FAIL';
+    },
+    // Se quedó sin barco del otro lado y por tierra no se vuelve: se va a vivir al pueblo adonde iba a comerciar, si lo reciben y puede llegar a pie (world/refuge.js).
+    castaway(ctx, e) {
+      const T = ctx.w.get(e, 'Brain').trade, v = townOf(ctx, T.from), u = townOf(ctx, T.to); if (!v || !u?.center || u.race || atWarWith(ctx.root, v, u)) return 'FAIL';
+      for (const bag of [T.bag, T.got]) for (const k in bag) T.food[k] = (T.food[k] ?? 0) + bag[k]; T.bag = {}; T.got = {};
+      if (v.caravan?.trader === e) v.caravan = null; T.move = 'Se quedó sin barco del otro lado del mar'; T.phase = 'visit'; T.left = ctx.tick; return 'FAIL';
     },
     // Se terminó el viaje, bien o mal: lo que tenga pasa a su bolsa (o al almacén, si está al lado).
     drop(ctx, e, home = false) {

@@ -15,7 +15,7 @@ import { treeAt } from './trees.js';
 const LOW = { cotton: [2.6, 0.4], chamomile: [1, 0.8], mint: [1.3, 0.6], aloe: [3.2, 0.5], nopal: [4, 0.4], barrel: [3.6, 0.95] }, BUSH = [5, 0.3];
 // Los árboles: el cactus gigante es pesado y tiene la raíz al ras; el bananero es blando; la palmera se dobla y aguanta; los grandes de la selva no se mueven.
 const TALL = { saguaro: 6.5, banana: 4.5, fern: 6, birch: 9, pine: 10, acacia: 13, mesquite: 15, palm: 18, date: 18, ceiba: 24, mahogany: 24, baobab: 32 }, TREE = 12;
-const BACK = 6 * TICKS_PER_DAY, LIES = 5 * TICKS_PER_DAY, NEW = 14 * TICKS_PER_DAY;
+const BACK = 6 * TICKS_PER_DAY, LIES = 5 * TICKS_PER_DAY, NEW = 14 * TICKS_PER_DAY, MUD = 6 * TICKS_PER_DAY;
 const odds = (d, hold) => Math.max(0, Math.min(0.85, (d / hold - 0.4) * 0.7));
 const size = (grid, i) => 0.75 + hash(i % grid.w, (i / grid.w) | 0, (grid.map.seed ?? 0) + 981) * 0.5;   // hay ejemplares más firmes que otros
 export const idOf = k => PLANTS.find(p => p?.herb === k)?.id ?? 'bush';
@@ -31,6 +31,11 @@ export const isDry = (grid, t) => (grid.tickNow ?? 0) > t.at + LIES * 0.4;
 export const lying = grid => { index(grid); return out; };
 export const awaited = (grid, i) => !!grid.torn?.some(t => t.s === 'seed' && t.i === i);   // ahí va a nacer otra: todavía no
 
+// Lo que se llevó la crecida (brook.js): el barro que deja es buena tierra, y la semilla la traen el agua y las aves. Mientras el cauce siga con agua, la cuenta vuelve a empezar.
+export function sweptPlant(grid, i, k, tick) {
+  if (grid.torn?.some(t => t.s === 'seed' && t.i === i && t.k === k)) return;
+  (grid.torn ??= []).push({ i, k, s: 'seed', at: tick, to: tick + Math.round(MUD * (0.7 + hash(i, tick, 983) * 0.8)), mud: 1 });
+}
 export const treeFalls = (grid, i, d, rng) => rng() < odds(d, (TALL[treeAt(grid, i)?.[0]] ?? TREE) * size(grid, i)) * 0.7;
 // Le pasa la ola por encima a lo bajo de la casilla. d: cuánta agua. dir: para dónde empuja. Devuelve qué planta rompió, o null.
 // Con el tornado, d es cuánto tira el viento en ese momento; con el terremoto, cuánto sacude. w: quién fue, para la ficha.
@@ -59,6 +64,7 @@ export function tornSystem(grid, tick) {
     const gone = t.s === 'cut' && (t.k ? grid.herb[t.i] !== t.k : !grid.bush[t.i]);
     if (!gone && tick < t.to) { if (t.s === 'cut') (t.k ? grid.fruit : grid.berries)[t.i] = 0; keep.push(t); continue; }
     if (t.s !== 'seed') continue;
+    if (t.mud && grid.brook?.[t.i]) { t.to = tick + Math.round(MUD * (0.7 + hash(t.i, tick, 983) * 0.8)); keep.push(t); continue; }
     if (t.k) { if (!grid.herb[t.i] && canHerb(grid, t.i, t.k)) setHerb(grid, t.i, t.k); }
     else if (!grid.bush[t.i] && !grid.herb[t.i] && canHerb(grid, t.i, 1)) { grid.bush[t.i] = 1; grid.berries[t.i] = 0; grid.bushList.push(t.i); }
   }
