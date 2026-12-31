@@ -1,8 +1,8 @@
 // Las raíces del Raigón (world/roots.js) dibujadas: la tierra que se levanta por donde pasan, los nudos que deja enterrados, y las que suben por las piernas del agarrado. Punto por punto, al
 // tamaño fino de los animales, con los tonos de la corteza del cuerpo (raigon-body.js). Lo que va encima de cada uno se ordena con él (entity-render.js).
-import { TILE } from './terrain-render.js?v=833';
+import { TILE } from './terrain-render.js?v=834';
 import { halfLong } from '../world/bodies-apart.js';
-import { STAY } from '../world/roots.js?v=833';
+import { STAY } from '../world/roots.js?v=834';
 import { hash } from '../core/rng.js';
 
 const P = 32, BARK = ['#38281c', '#5c4430', '#7d5f42', '#a3825a'], SOIL = ['#4a3222', '#6a4a30', '#8a6440'];
