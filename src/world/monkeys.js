@@ -5,19 +5,19 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
 // los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
-import { whoK } from '../ai/who-scares.js?v=856';
+import { whoK } from '../ai/who-scares.js?v=857';
 import { bedC } from '../ai/sleep.js';
-import { forceOf } from './mettle.js?v=856';
+import { forceOf } from './mettle.js?v=857';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=856';
+import { SNAKES } from '../data/snake-kinds.js?v=857';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear, fungiAt, eatFungi } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { weaned, canBreed, suitor, itches, joins, newGroup, adult } from '../ai/monkey-mind.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=856';
+import { YEAR } from '../core/calendar.js?v=857';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -367,15 +367,16 @@ export function monkeyStep(w, grid, rng, o, tick, env) {
     else if (o.stuck) reroute(grid, rng, o);
     return;
   }
-  if (env.night && o.s === 'bed' || (env.night || T.sleep >= 0) && bedC(o, env.night)) {                 // a dormir todos juntos (el que no tiene sueño sigue despierto)
-    if (T.sleep == null || T.sleep < 0) return;
-    const bed = bedOf(grid, T, o);
+  if (env.night && o.s === 'bed' || bedC(o, env.night)) {                 // a dormir todos juntos (el que no tiene sueño sigue despierto)
+    // Sin árbol de la tropa (es de día, o no hay ninguno cerca) se arregla solo: siesta donde está o en el árbol más cercano. Antes se quedaba duro hasta morir de sed.
+    const bed = T.sleep != null && T.sleep >= 0 ? bedOf(grid, T, o) : -1;
     if (o.s === 'walk') { if (trek(grid, o, 0.04)) o.s = 'tree'; else if (o.stuck) reroute(grid, rng, o); return; }   // de viaje: llega y después sube a dormir con la tropa
     if (o.s !== 'sleep') {
       if (o.s !== 'bed') {
+        if (bed < 0 && o.z > 0.3 && o.s !== 'jump' && o.s !== 'up' && o.s !== 'down') { o.s = 'sleep'; o.via = null; return; }
         o.s = 'bed';
-        if (!routeBranch(grid, o, bed)) {                                 // la tropa duerme del otro lado del agua: duerme en un árbol de acá
-          const t = treeNear(grid, rng, o.x, o.y, 3);
+        if (bed < 0 || !routeBranch(grid, o, bed)) {                                 // la tropa duerme del otro lado del agua: duerme en un árbol de acá
+          let t = treeNear(grid, rng, o.x, o.y, 3); if (t < 0) t = treeNear(grid, rng, o.x, o.y, 10);
           if (t < 0 || !routeBranch(grid, o, t)) { o.s = 'sleep'; return; }
         }
       }
