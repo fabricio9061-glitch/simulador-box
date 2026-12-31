@@ -3,8 +3,8 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
-import { award, hates, spooked } from '../../world/renown.js?v=762';
-import { forceOf } from '../../world/mettle.js?v=762';
+import { award, hates, spooked } from '../../world/renown.js?v=763';
+import { forceOf } from '../../world/mettle.js?v=763';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -16,20 +16,20 @@ import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
 import { armedOf, lancer } from '../../world/armed.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=762';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=763';
 import { attackOf, defenseOf, giveUp, yielded } from '../../world/military.js';
-import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=762';
-import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=762';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=763';
+import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=763';
 import { guardHit } from '../../world/shield.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
 import { bundle, count, FOOD, refuses } from '../../world/market.js';
 import { relation } from '../../world/diplomacy.js';
-import { storeOf, viewOf } from '../../world/trade.js?v=762';
-import { canFlash } from '../../world/alien-folk.js?v=762';
-import { settle } from '../../world/umiak.js?v=762';
-import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=762';
-import { HANDS, takeSeats } from '../../world/war-fleet.js?v=762';
-import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=762';
+import { storeOf, viewOf } from '../../world/trade.js?v=763';
+import { canFlash } from '../../world/alien-folk.js?v=763';
+import { settle } from '../../world/umiak.js?v=763';
+import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=763';
+import { HANDS, takeSeats } from '../../world/war-fleet.js?v=763';
+import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=763';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v?.id ?? 0, room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
