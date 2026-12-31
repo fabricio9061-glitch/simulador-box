@@ -9,7 +9,7 @@
 // Los avisos (lo que comió alguien, a quién cazaron y dónde) se juntan durante el tick y se reparten cada medio minuto
 // entre los que estaban cerca de verdad.
 import { TEMPER } from './temper.js';
-import { goThrough, lostKid } from './lived.js?v=784';
+import { goThrough, lostKid } from './lived.js?v=785';
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
