@@ -15,7 +15,7 @@ import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { mouthTo, meatAt } from './bite.js';
-import { die, attacked, mindOfC } from './critter-mind.js';
+import { die, attacked, mindOfC, dozing } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { ate, mealFrac, taste } from '../ai/diet.js';
@@ -89,7 +89,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
     if (--o.t > 0) return;
     o.s = 'walk'; o.t = 0; learnHunt(o, 'surface', false); return;
   }
-  if (o.s === 'rest') { if (--o.t > 0 && (o.vf ?? 1) > 0.15) return; o.s = 'walk'; o.t = 0; }
+  if (o.s === 'rest') { if ((--o.t > 0 || dozing(o)) && (o.vf ?? 1) > 0.15) return; o.s = 'walk'; o.t = 0; }
   if (o.trip) { if (voyage(grid, rng, o, tick, SWIM, false)) return; o.t = 0; o.tx = o.x; o.ty = o.y; }
   const r = goTo(grid, o, o.tx, o.ty, WALK, SWIM);
   if (r === false && --o.t > 0) { if (tick % 60 !== 0 || (o.vf ?? 1) > 0.75) return; }
@@ -210,10 +210,10 @@ export function polarDoing(grid, c) {
   const kin = nurseryText(c, grid.tickNow ?? 0); if (kin && c.s !== 'eat' && c.s !== 'stalk' && c.s !== 'pounce') return kin;
   if (c.trip && c.s === 'walk') return tripLabel(c);
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
-  if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
+  if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : dozing(c) ? 'durmiendo al lado de su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
   const f = c.sex === 'F';
-  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${f ? 'echada' : 'echado'} arriba del hielo`;
-  return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
+  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${dozing(c) ? 'durmiendo' : f ? 'echada' : 'echado'} arriba del hielo`;
+  return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: dozing(c) ? `durmiendo ${f ? 'echada' : 'echado'} en el suelo` : `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
 }
 export function polarInfo(grid, c) {
   const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
