@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=776';
+import { feat, forceOf } from '../../world/mettle.js?v=777';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=776';
+import { isSnake } from '../../data/snake-kinds.js?v=777';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=776';
+import { unwelcome, notToSleep } from '../lodgers.js?v=777';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -22,16 +22,16 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=776';
-import { apeBed } from '../gorillas.js?v=776';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=776';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=776';
+import { squeeze } from '../snakes.js?v=777';
+import { apeBed } from '../gorillas.js?v=777';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=777';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=777';
 import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=776';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=777';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
@@ -69,7 +69,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=776';
+import { engage, jolt } from '../../world/melee.js?v=777';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -187,6 +187,14 @@ const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).s
 
 const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 900 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
 const ART = s => `${/^(cocos|dátiles|frutos)/.test(s) ? 'los' : 'las'} ${s}`;
+// ¿Vale la pena seguir? Los lobos de verdad dejan pronto a la presa que se les aleja, y siguen, a veces kilómetros, a la que tienen cerca o van alcanzando
+// (Mech y Korb, 1978: un lobo corrió a un ciervo casi 21 km). Solo mientras le dé el aliento (ai/sleep.js); sin aliento, la paciencia vuelve a contar. Los números son nuestros.
+const HEEL = 6, KEPT = 1200;                                              // a cuántas casillas la siente a mano; y lo más que estira la paciencia
+function gaining(n, job, d, tick) {
+  if (n.puff || (job.kept = (job.kept ?? 0) + 1) > KEPT) return false;
+  if (d < (job.best ?? 99) - 0.4) { job.best = d; job.gainAt = tick; }
+  return d < HEEL || tick - job.gainAt < 60;
+}
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenMove', 'DenCarried', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
@@ -776,6 +784,7 @@ export const JOBS = {
         return 'RUNNING';
       }
       if (!carcass && job.S && !job.S.on && (job.more = (job.more ?? 0) + 1) < 350) job.giveUpAt++;   // mientras la busca no se le pasa la paciencia
+      if (!carcass && !sp0.stealth && job.S?.on && gaining(w.get(e, 'Needs'), job, d, ctx.tick)) job.giveUpAt++;   // la tiene cerca o la va alcanzando: no la larga
       if (!carcass && ctx.tick > job.giveUpAt) { learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); return 'FAIL'; }   // se escapó (y aprende)
       if (!carcass && sp0.sprint && mover.run && ++job.ran > sp0.sprint) {   // el león corre rápido, pero muy poco: se cansa y la deja
         job.tired = true; job.label = 'Se cansó de correr'; mover.path.length = 0; mover.run = false; count(ctx.grid, 'leonSeCansa');
