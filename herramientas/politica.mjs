@@ -52,7 +52,7 @@ if (parte('fotos')) for (const [n, width, height] of [['compu', 1280, 800], ['ce
   const pag = await abrir(); await pag.setViewportSize({ width, height });
   await pag.evaluate(async () => { const S = __sb, { w } = P, url = n => [...performance.getEntriesByType('resource')].map(r => r.name).find(q => q.includes(n)), { hourOf } = await import(url('/core/calendar.js')), { politySystem } = await import(url('/world/polity.js')); P.pon(0, 'human', 8); S.simulate(320); const v = P.towns()[0]; let t = Math.ceil(S.clock.tick / 100) * 100; while (hourOf(t) < 19 || hourOf(t) >= 21) t += 100; politySystem(w, S.village, t); v.polity.k = 'council'; v.recall = {}; S.simulate(620); S.select(P.head(v)); });
   await pag.waitForTimeout(800); await ficha(pag, 'Mente'); await pag.screenshot({ path: path.join(salida, `persona-${n}.png`) }); console.log(await pag.locator('#panel').innerText().then(t => t.slice(0, 1500)));
-  await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(800); await pag.screenshot({ path: path.join(salida, `pueblo-${n}.png`) }); await pag.close();
+  await pag.evaluate(() => __sb.town?.(0)); await pag.waitForTimeout(800); await ficha(pag, 'Cómo se gobiernan'); await pag.screenshot({ path: path.join(salida, `pueblo-${n}.png`) }); await pag.close();
 }
 if (parte('dias')) {
   const pag = await abrir(); await pag.evaluate(() => { P.pon(0, 'human', 8); P.pon(1, 'human', 7); P.pon(2, 'orc', 7); });

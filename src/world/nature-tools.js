@@ -8,7 +8,7 @@ import { ORE_HITS } from './ores.js';
 import { hidesHome, plantable, uprootStump } from './trees.js';
 import { herbFree, oreClear } from './no-overlap.js';
 import { onCave, onRock } from './ground.js';
-import { stepAside, strip } from './raise-works.js?v=818';
+import { stepAside, strip } from './raise-works.js?v=819';
 import { burst } from '../core/fx.js';
 
 const REACH = 2;

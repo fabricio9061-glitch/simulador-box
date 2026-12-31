@@ -1,8 +1,8 @@
 // El perezoso: casi siempre colgado cabeza abajo de los cuatro brazos, con la panza al cielo. Cada garra suelta la rama y se
 // agarra más adelante, de a una, según lo que avanza. Trepa abrazado al tronco, y en el suelo se arrastra tirando con los brazos.
 // La cría va abrazada a su panza: se dibuja acá, junto con la madre (c._kid, que pone critters.js).
-import { flesh, limb, voval } from './flesh.js?v=818';
-import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=818';
+import { flesh, limb, voval } from './flesh.js?v=819';
+import { bake, now, blink, frac, px, R, line } from './rig-kit.js?v=819';
 
 const C = { base: '#a08e70', back: '#84745a', belly: '#bcab8a', far: '#74664e', algae: '#7a9048', face: '#dccba6', faceD: '#5a4634', nose: '#2c2220', claw: '#cdbf9c', bark: '#6e4a2a', barkL: '#94683c', barkD: '#4a301a', rim: '#352818' };
 const FUR = { n: 0.42, e: 0.5, s: 2.4 };
