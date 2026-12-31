@@ -6,11 +6,11 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { nameOf } from './family.js';
-import { newCapsule, storeOf } from './alien-folk.js?v=832';
-import { gateOpen } from './dwarf-folk.js?v=832';
-import { heartUp, seedIn } from './elf-folk.js?v=832';
-import { totemUp } from './orc-folk.js?v=832';
-import { hearthUp } from './neander-folk.js?v=832';
+import { newCapsule, storeOf } from './alien-folk.js?v=833';
+import { gateOpen } from './dwarf-folk.js?v=833';
+import { heartUp, seedIn } from './elf-folk.js?v=833';
+import { totemUp } from './orc-folk.js?v=833';
+import { hearthUp } from './neander-folk.js?v=833';
 
 export const FIRST = {                                                      // parts: en cuántas veces se hace. need(k): qué lleva la parte k
   orc: { name: 'Tótem a medio tallar', parts: 6, need: () => 'wood' }, dwarf: { name: 'Túnel a medio cavar', parts: 9, need: k => (k >= 6 ? 'wood' : null) },
