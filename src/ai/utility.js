@@ -1,3 +1,4 @@
+import { groupK, lowK } from './lived.js?v=780';
 import { kithScores } from './kith.js';
 import { BED, FRESH, SPENT, sleeps } from './sleep.js';
 import { cheerScores } from '../world/renown.js?v=780';
@@ -423,7 +424,7 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   // Compañía: solo, sale a buscar a los suyos; el lobo acude al aullido.
   if (social(sp) && !ls?.penned) {
     const call = b.call && tick < b.call.until;
-    const lonely = (0.3 + 0.3 * mind.social) * (1 - soloWish(w, e));                    // el sociable extraña antes a los suyos
+    const lonely = (0.3 + 0.3 * mind.social) * groupK(b, tick) * (1 - soloWish(w, e));                    // el sociable extraña antes a los suyos
     o.Regroup = call && n.hunger > 0.3 ? 0.55 : (n.social ?? 1) < lonely ? (need(n.social ?? 1) * 1.3 + 0.15) * Math.min(1, Math.max(0.1, (n.hunger - 0.2) / 0.5)) : 0;   // con hambre, primero come
   }
   // Refugio de la lluvia, la nieve o el calor, si no tiene hambre ni sed.
@@ -449,6 +450,7 @@ function animalLife(ctx, e, sp, n, restTime, milk) {
   if (!b.aware && !alarmFresh(b, tick) && (n.energy < SPENT || worn && n.energy < FRESH)) o.Loaf = Math.max(o.Loaf, n.energy < (worn ? 0.35 : 0.06) ? 2 : 1.05);
   // Curiosidad: se acerca a mirar a otro bicho (que no sea ni su cazador ni su presa).
   o.Investigate = !calm || ls?.penned ? 0 : job === 'Investigate' ? 0.3 : curioScore(ctx, e, sp, n, mind);
+  { const lk = lowK(b, tick); if (lk < 0.97) for (const k of ['Play', 'Investigate', 'Greet']) if (o[k] > 0) o[k] *= lk; }   // anda sin ganas por lo que le pasó (ai/lived.js)
   if (broodHas) { o.Regroup = 0; o.Investigate = 0; o.Loaf = 0; }    // la clueca se aparta de la bandada y no se distrae: vive para sus huevos
   return o;
 }

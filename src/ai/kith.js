@@ -12,6 +12,7 @@
 // Lo que se sabe de los de verdad: las vacas y los cerdos tienen compañeros preferidos; los monos, los elefantes y las ballenas eligen a los de edad parecida; en los lobos y las orcas los
 // que tienen amigos aguantan mejor el hambre; las gallinas no hacen amigas (Universidad de Bristol, 2013). Las ratas y los monos capuchinos devuelven favores, y más que llevar la cuenta
 // guardan una impresión del otro. Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
+import { goThrough } from './lived.js?v=780';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FOODWEB } from '../data/foodweb.js';
@@ -163,7 +164,7 @@ export function mourn(w, e, k, tick) {
   const b = w.get(e, 'Brain'), r = b?.eth?.kith?.[k]; if (!r) return; const v = fond(b, k, tick); if (v <= FOND) return;
   const S = w.get(e, 'Vital'); if (S) { S.stress = Math.min(1, (S.stress ?? 0) + 0.4 * v); S.why = 'murió alguien que quería'; }
   const n = w.get(e, 'Needs'); if (n?.social != null) n.social = Math.max(0, n.social - 0.35 * v);
-  b.eth.miss = { k: r.k, x: r.x, y: r.y, at: tick, v: r2(v) }; delete b.eth.kith[k]; tally(G, `extraña:${idOf(w, e)}`);
+  b.eth.miss = { k: r.k, x: r.x, y: r.y, at: tick, v: r2(v) }; delete b.eth.kith[k]; tally(G, `extraña:${idOf(w, e)}`); goThrough(w, e, 'pal', tick, v);
 }
 
 // ---- ir a buscarlo ----

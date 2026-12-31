@@ -17,7 +17,7 @@ class Being {
   fam; vh; vf; ve; vw; age; agemax; mi; ti; born; mem; hx; hy; oz; oy; ox; taste; _mt; _lx; _ly; _lz; tx; ty; sz; f; dies; want; planAt; hitBy; g; why;
   L; learn; home; sv; plan; at; ate; stuck; wet; scareAt; rx; off; scareK; fx; fy; _ox; _oy; _oz; _tilt; look; ry; rz; ateAt; mt; sw; n; d; mm; gut; fs;
   fc; gotAt; dl; molts; moltAt; gravid; rest; sp; to; laid; smelt; fAt; jp; jdx; jdy; eggAt; par; uid; prey; got; alg; weed; heat; sore; arm; tint; cl;
-  tol; chill; lit; dim; perch; seekAt; frzAt; eaten; eatenBy; lone; caught; rainAt; bank; cal; hab; tz; nextLay; leaf; mate; fedAt; drift; seed; pal; p;
+  tol; chill; lit; dim; perch; seekAt; frzAt; eaten; eatenBy; lone; caught; rainAt; bank; cal; hab; tz; nextLay; leaf; mate; fedAt; drift; ways; seed; pal; p;
   v; hz; dur; nib; rel; up; next; strayAt; hesAt; on; airAt; then; land; first; vb; foe; wx; wy; kid; set; ws; wsAt; dom; hitAt; bredYear; hop; nada;
   _foot; site; stone; spawned; sown; fish; z0; _now; tight; sx; sy; survAt; broods; go; scent; bx; layAt; foeAt; wt; sid; fr; warm; safe; dive; brood;
   bz; by0; out1; tired; cold; nid; slide; squawk; goal; coc; trip; calm; hv; extra; froze; wayTo; nabAt; shore; web; hatch; ufo; nap; cam; cross;
@@ -51,7 +51,7 @@ Object.defineProperty(Being.prototype, 'gen', { get() { return this.fam?.[2]; },
 class Brain {
   feat; job; nextThink; asleep; label; why; emo; ti; mem; smelt; planAt; plan; inDen; den; burrow; inside; taste; curio; resting; hold; aware; alarm; call;
   rutFoe; retreat; hibernating; litter; inTavern; protect; ire; stand; duel; playWith; chatWith; lodge; brawl; swing; air; home; eth; fed; lean; iced;
-  cal; hab; ins; soak; comfyAt; hes; hesAt; cooldown; whiff; fledAt; curioAt; planDone; drift; water; loafAt; callAt; alarmAt; heat; warren; dom; unheard; scent; known;
+  cal; hab; ins; soak; comfyAt; hes; hesAt; cooldown; whiff; fledAt; curioAt; planDone; drift; ways; water; loafAt; callAt; alarmAt; heat; warren; dom; unheard; scent; known;
   seenBy; seenX; seenY; notHere; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;
   marks; root; rootAt; playAt; packHunt; carry; packed; fight; kill; lostKill; moveOut; alertUntil; alertAt; playUntil; pickAt; pickHungry; pickWant;
   pickEat; pickMuch; hum; life; place; task; moment; leave; shoutAt; rutUntil; settled; buried; perched; warm; fresh; raidLookAt; raidLook; packedAt;
@@ -101,7 +101,7 @@ const own = (c, o) => {
     || c.prey === o || c.got === o || c.alg === o || c.weed === o || c.heat === o || c.sore === o || c.arm === o || c.tint === o || c.cl === o
     || c.tol === o || c.chill === o || c.lit === o || c.dim === o || c.perch === o || c.seekAt === o || c.frzAt === o || c.eaten === o || c.eatenBy === o
     || c.lone === o || c.caught === o || c.rainAt === o || c.bank === o || c.cal === o || c.hab === o || c.tz === o || c.nextLay === o || c.leaf === o
-    || c.fedAt === o || c.drift === o || c.seed === o || c.pal === o || c.p === o || c.v === o || c.hz === o || c.dur === o || c.nib === o || c.rel === o
+    || c.fedAt === o || c.drift === o || c.ways === o || c.seed === o || c.pal === o || c.p === o || c.v === o || c.hz === o || c.dur === o || c.nib === o || c.rel === o
     || c.up === o || c.next === o || c.strayAt === o || c.hesAt === o || c.on === o || c.airAt === o || c.then === o || c.land === o || c.first === o
     || c.vb === o || c.foe === o || c.wx === o || c.wy === o || c.kid === o || c.set === o || c.ws === o || c.wsAt === o || c.dom === o || c.hitAt === o
     || c.bredYear === o || c.hop === o || c.nada === o || c._foot === o || c.site === o || c.stone === o || c.spawned === o || c.sown === o || c.fish === o

@@ -8,12 +8,14 @@
 //   y se acuerda del lugar. Nadie le dice nada: lo tiene que haber visto (si estaba dormido o lejos, no se entera).
 // Los avisos (lo que comió alguien, a quién cazaron y dónde) se juntan durante el tick y se reparten cada medio minuto
 // entre los que estaban cerca de verdad.
+import { TEMPER } from './temper.js';
+import { goThrough, lostKid } from './lived.js?v=780';
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { idOf, taste } from './diet.js';
 import { learnFear } from './learning.js';
-import { remember } from './mind.js';
+import { remember, tickNow } from './mind.js';
 import { dozing, hasMind } from '../world/critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 
@@ -48,11 +50,23 @@ function sawDeath(sp, cause, x, y, e, momE) {
   if (!k || deaths.length >= 100 || x == null) return;
   deaths.push({ sp, k, x, y, e, momE });
 }
-globalThis.__sbDeath = (c, cause) => sawDeath(idOf(c), cause, c.x, c.y, c.e, c.fam?.[0]);
+globalThis.__sbDeath = (c, cause) => {
+  sawDeath(idOf(c), cause, c.x, c.y, c.e, c.fam?.[0]);
+  const m = c.young && c.mom; if (m && m.mi && !m.gone && !c.egg) lostKid(null, m, TEMPER[m.k]?.care ?? 0, Math.hypot(m.x - c.x, m.y - c.y) < NOTICES, tickNow());   // perdió a una cría (ai/lived.js)
+};
+const NOTICES = 14;                                                      // hasta qué distancia se da cuenta de que le falta
+// A la madre, al padre que cuida, a la pareja y a la cría que queda: a cada uno le deja algo distinto. La gente se entera por su lado (world/farewell.js).
+function leaves(w, e, p, id) {
+  const T = TEMPER[id], f = w.get(e, 'Family'), t = tickNow(); if (!T || !f || w.has(e, 'Person')) return;
+  const near = o => { const q = w.get(o, 'Position'); return !!q && Math.hypot(q.x - p.x, q.y - p.y) < NOTICES; }, live = o => o != null && w.has(o, 'Health') && w.get(o, 'Health').hp > 0 && !w.has(o, 'Carcass');
+  if (w.has(e, 'Age') && lifeStage(w, e) === 'young') { if (live(f.mother)) lostKid(w, f.mother, T.care, near(f.mother), t); if (T.dad && live(f.father)) lostKid(w, f.father, T.dad, near(f.father), t); return; }
+  if (T.dad && live(f.partner) && near(f.partner)) goThrough(w, f.partner, 'mate', t, 0.8);
+  if (T.care >= 0.4) for (const o of w.query('Family', 'Brain', 'Age')) if (w.get(o, 'Family').mother === e && lifeStage(w, o) === 'young' && live(o) && near(o)) goThrough(w, o, 'parent', t);
+}
 // Un animal grande o una persona que se murió (desde systems/death.js).
 export function noteEcsDeath(w, e, cause) {
   const p = w.get(e, 'Position'), id = w.get(e, 'Species')?.id;
-  if (p && id) sawDeath(id, cause, p.x, p.y, e, w.get(e, 'Family')?.mother);
+  if (p && id) { sawDeath(id, cause, p.x, p.y, e, w.get(e, 'Family')?.mother); leaves(w, e, p, id); }
 }
 // Una persona comió algo del depósito (desde world/stress.js).
 export function noteHumanMeal(w, e, item) {

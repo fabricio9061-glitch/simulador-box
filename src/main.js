@@ -215,6 +215,7 @@ import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senesc
 import { socialText, rankSystem } from './ai/herd.js';
 import { kithText } from './ai/kith.js';
 import { ownWayText } from './ai/own-way.js?v=780';
+import { waysText } from './ai/lived.js?v=780';
 import { lifeRowsOf, lifeSystem } from './world/life.js?v=780';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';
@@ -1643,7 +1644,7 @@ function personPanel(el, e) {
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, because = stressText(mood);
   const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
-  const pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = driftText(brain, !male), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
+  const pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = [waysText(brain, !male, tick), driftText(brain, !male)].filter(Boolean).join('; '), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
@@ -2267,7 +2268,7 @@ function showPanel() {
     social2 || warren ? sec('grupo', 'Su grupo', (social2 || warren).split(/[:.]/)[0], `${rows('pals', social2)}${rows('home', warren)}`) : null,
     foodSec(brain, spId, own),
     own ? null : homeSec(spId, brain, world.get(e, 'Position'), e),
-    sec('como', 'Cómo es', traits, poles(mind, ga) + driftRows(driftText(brain, female))),
+    sec('como', 'Cómo es', traits, poles(mind, ga) + driftRows([waysText(brain, female, clock.tick), driftText(brain, female)].filter(Boolean).join('; '))),
     mettleSec(e, female), organSec(spId, e),
     sensesSec({ sight, front: hunter(sp), night: clock.isNight && !sp.nocturnal, ear: Math.round(hearRange(world, e, 7, mind)), nose: NOSE[spId], mem, extra: noseLine(brain, spId, world.get(e, 'Position')), map: mapList(brain, world.get(e, 'Position'), spId) }),
     sec('vida', 'Su vida', `${days(a.ticks)} de ${days(a.max)} días · ${kidsText(fam.children).toLowerCase()}`,
@@ -3439,7 +3440,7 @@ function thingCard(t) {
       rel ? sec('grupo', 'Su grupo', cap(rel.split(/[,;.·]/)[0]), rows('pals', rel)) : null,
       o.k === 'tadpole' && tadFood(o) ? sec('come', 'Qué come', ...tadFood(o).map((t, i) => i ? rows('algae', t) : t), cardIcon('algae')) : foodSec(o, idOf(o)),
       homeSec(o.k, o, o),
-      sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows(driftText(o, fem))),
+      sec('como', 'Cómo es', (words.length ? words : [ga('tranquilo y parejo', 'tranquila y pareja')]).join(', '), poles(m, ga) + driftRows([waysText(o, fem, tick), driftText(o, fem)].filter(Boolean).join('; '))),
       FIXED.has(o.k) ? null : mettleSec(o, fem), FIXED.has(o.k) || o.e == null ? null : organSec(o.k, o.e),
       sensesSec({ sight, front: S.hunter, night: clock.isNight && !S.noct, ear: Math.round(hearC(o)), nose: NOSE[o.k], mem, extra: noseLine(o, o.k, o), map: mapList(o, o, o.k) }),
       o.age != null ? sec('vida', 'Su vida', `${years ? `${ageText(o.age)} de ${spanText(o.agemax, true)}` : `${days(o.age)} de ${days(o.agemax)} días`} · ${kidsText(o.fam?.[3]).toLowerCase()}`,
