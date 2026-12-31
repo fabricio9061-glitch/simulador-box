@@ -9,16 +9,16 @@ import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { floatText, burst } from '../core/fx.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=819';
-import { doubtOf, doubtShare } from './whisper.js?v=819';
+import { temperOf } from './society.js?v=820';
+import { doubtOf, doubtShare } from './whisper.js?v=820';
 import { tickNow } from '../ai/mind.js';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=819';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=820';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
-const SHOUTS = ['¡Basta!', '¡Fuera el rey!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
+const SHOUTS = ['¡Basta!', '¡Que se vayan!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 function tell(root, vs, tick, text) { for (const v of new Set([...vs, root])) log(v, tick, text); }   // la noticia también llega a la capital del jugador
@@ -27,7 +27,8 @@ const headcount = (w, towns) => { const ids = new Set(towns.map(t => t.id ?? 0))
 const kingOf = (w, cap) => (cap.leader != null && w.has(cap.leader, 'Health') ? cap.leader : null);
 const theKing = (w, e) => `${w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${rankLabel(w, e, 'king')} ${nameOf(w, e)}`;
 const toKing = (w, e) => `A ${theKing(w, e)}`.replace(/^A el /, 'Al ');
-const ruler = (w, root, v) => { const k = kingOf(w, capitalOf(root, v)); return k != null && w.get(k, 'Sex')?.sex === 'F' ? 'la reina' : 'el rey'; };
+const kw = (w, e) => `${w.get(e, 'Sex')?.sex === 'F' ? 'la' : 'el'} ${rankLabel(w, e, 'king')}`, ofKw = (w, e) => `de ${kw(w, e)}`.replace(/^de el /, 'del ');   // rey, presidenta, vocero... (polity.js)
+const ruler = (w, root, v) => { const k = kingOf(w, capitalOf(root, v)); return k != null ? kw(w, k) : 'quien manda'; };
 const upper = s => s[0].toUpperCase() + s.slice(1);
 
 // Hacia dónde va la lealtad, con sus motivos (de más a menos peso) para la ficha.
@@ -36,16 +37,16 @@ export function loyaltyGoal(w, root, v, tick) {
   let t = 0.72;
   const d = Math.hypot(v.center[0] - cap.center[0], v.center[1] - cap.center[1]), towns = townsOf(root, realmId(v)).length;
   t += add(-Math.min(0.25, Math.max(0, d - 35) / 180), 'queda lejos de la capital');
-  t += add(-Math.min(0.2, Math.max(0, towns - 2) * 0.05), 'el reino tiene muchos pueblos para un solo rey');
+  t += add(-Math.min(0.2, Math.max(0, towns - 2) * 0.05), 'el reino tiene muchos pueblos para una sola capital');
   const life = ((v.approval ?? 0.6) - 0.55) * 0.7; t += add(life, life < 0 ? 'se vive mal' : 'se vive bien');
-  if (king == null) t += add(-0.1, 'no hay rey');
+  if (king == null) t += add(-0.1, 'no manda nadie');
   else {
     const temper = temperOf(w, king), F = w.get(king, 'Sex')?.sex === 'F';
-    if (temper === 'tirano') t += add(-0.28, F ? 'la reina es una tirana' : 'el rey es un tirano');
-    else if (temper === 'generoso') t += add(0.1, F ? 'la reina es generosa' : 'el rey es generoso');
-    if (v.leader != null && kinWord(w, king, v.leader)) t += add(0.15, `gobierna ${kinWord(w, king, v.leader).replace(/^su/, 'un').replace(/^un (hija|hermana)/, 'una $1')} ${F ? 'de la reina' : 'del rey'}`);
+    if (temper === 'tirano') t += add(-0.28, `${kw(w, king)} es ${F ? 'una tirana' : 'un tirano'}`);
+    else if (temper === 'generoso') t += add(0.1, `${kw(w, king)} es ${F ? 'generosa' : 'generoso'}`);
+    if (v.leader != null && kinWord(w, king, v.leader)) t += add(0.15, `gobierna ${kinWord(w, king, v.leader).replace(/^su/, 'un').replace(/^un (hija|hermana)/, 'una $1')} ${ofKw(w, king)}`);
   }
-  const doubt = doubtShare(w, adultsOf(w, v), king, tick); if (doubt > 0) t += add(-0.95 * doubt, `muchos desconfían ${king != null && w.get(king, 'Sex')?.sex === 'F' ? 'de la reina' : 'del rey'}`);   // de boca en boca (whisper.js)
+  const doubt = doubtShare(w, adultsOf(w, v), king, tick); if (doubt > 0) t += add(-0.95 * doubt, `muchos desconfían ${ofKw(w, king)}`);   // de boca en boca (whisper.js)
   if (v.calmUntil > tick) t += add(0.25, 'llegó ayuda de la capital');
   if (v.incited != null) t += add(-0.7, `corre la voz de que ${ruler(w, root, v)} no los cuida`);
   return { t: Math.max(0, Math.min(1, t)), why: why.sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])) };

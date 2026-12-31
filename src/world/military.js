@@ -1,18 +1,19 @@
-import { custom, guardK } from './customs.js?v=819';
-import { knowsWar } from './tidings.js?v=819';
-import { dread, lost } from './renown.js?v=819';
+import { voiceOf } from './polity.js?v=820';
+import { custom, guardK } from './customs.js?v=820';
+import { knowsWar } from './tidings.js?v=820';
+import { dread, lost } from './renown.js?v=820';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=819';
-import { spotted } from './watch.js?v=819';
+import { invaders, inTown } from './invaders.js?v=820';
+import { spotted } from './watch.js?v=820';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=819';
-import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=819';
+import { RACE_ARMS } from '../data/race-arms.js?v=820';
+import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=820';
 
 // Ejército de la aldea: cuando hay lobos cerca o la aldea crece hacen falta soldados, y se ofrece el que tiene ganas (own-call.js). Nadie va obligado: el líder
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
@@ -103,6 +104,6 @@ export function militarySystem(w, grid, village, tick) {
   const planned = grid.planList.some(i => grid.plan[i] === BUILD.BARRACKS && grid.planOwner[i] === (village.id ?? 0));
   if (soldiers.length && village.rooted && !hasBarracks && !planned && village.auto !== false) {                    // el líder ordena levantar un cuartel
     const site = hutSite(grid, village, 'barracks');
-    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) { (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why; log(village, tick, `El líder ordenó construir un cuartel, ${site.why}`); }
+    if (site && placePlan(grid, site[0], site[1], BUILD.BARRACKS, village.id ?? 0)) { (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why; log(village, tick, `${voiceOf(village)} ordenó construir un cuartel, ${site.why}`); }
   }
 }

@@ -1,14 +1,15 @@
 // Lo que antes se le imponía a la gente y ahora decide cada uno (31 dic: «Cada ser tiene su propia vida y mente. Nada forzado»):
 // ser soldado o dejar de serlo, ir a atacar, irse del pueblo cuando hay peligro, ser sanador, aceptar el mando y con quién hacer pareja.
 // Todo sale de su carácter (ai/mind.js), de lo que siente por los demás (social.js) y de cómo está. Nada se sortea: el mismo, en lo mismo, elige lo mismo.
-import { useOf } from './customs.js?v=819';
+import { useOf } from './customs.js?v=820';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { bond, opinion } from './social.js';
-import { heart } from './renown.js?v=819';
-import { aimV } from './aims.js?v=819';
+import { heart } from './renown.js?v=820';
+import { aimV } from './aims.js?v=820';
+import { deciders } from './polity.js?v=820';
 
 const temper = (w, e) => w.get(e, 'Person')?.temper ?? 'justo';
 const parentOf = (w, a, b) => { const f = w.get(b, 'Family'); return f?.mother === a || f?.father === a; };
@@ -34,7 +35,11 @@ export function quitsArms(w, e, ruler, alert, love, tick) {
 // Quien guía decide si manda a alguien: el tirano y el bravo, enseguida; el que quiere a su gente, casi nunca. Sin nadie que mande, lo hablan entre ellos.
 export function callsRaid(w, v, r, tick) {
   const L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null; if (L == null) return true;
-  const m = mindOf(w, L), n = Object.values(r.taken ?? {}).reduce((a, b) => a + b, 0), t = temper(w, L);
+  const n = Object.values(r.taken ?? {}).reduce((a, b) => a + b, 0), D = deciders(w, v), all = D.length ? D : [L];   // en un consejo o una asamblea hace falta la mayoría (polity.js)
+  return all.filter(e => forRaid(w, e, r, n, tick)).length * 2 > all.length;
+}
+function forRaid(w, L, r, n, tick) {
+  const m = mindOf(w, L), t = temper(w, L);
   return 0.5 + 0.5 * (m.bold - 0.5) - 0.4 * (m.social - 0.5) + (t === 'tirano' ? 0.2 : t === 'generoso' ? -0.15 : 0) + Math.min(0.15, n * 0.03) - (r.lost ?? 0) * 0.8 - Math.min(0.2, (tick - r.since) / TPD * 0.02) > 0.42;
 }
 // ¿Va este soldado? Lo piensa una vez por salida y no cambia de idea. Decirle que no a quien manda se nota: quedan peor los dos.
@@ -87,7 +92,8 @@ export const HEALS = 0.44;
 export function rulesWill(w, e) { const m = mindOf(w, e); return 0.4 * m.bold + 0.25 * m.social + 0.2 * m.active + 0.15 * (1 - m.nervous) + (temper(w, e) === 'tirano' ? 0.15 : 0) - (w.has(e, 'Grief') ? 0.05 : 0); }
 export const wantsRule = (w, e) => rulesWill(w, e) > 0.54;
 // Cuánto aguanta un pueblo antes de declarar la guerra (de -0,85 a -0,45) y desde dónde acepta la paz: depende de quien lo guía.
-const line = (w, v, base, k) => { const L = v.leader; if (L == null || !w.has(L, 'Person') || !w.has(L, 'Brain')) return base; const m = mindOf(w, L), t = temper(w, L); return base + k * (0.3 * (m.bold - 0.5) - 0.3 * (m.social - 0.5) + (t === 'tirano' ? 0.07 : t === 'generoso' ? -0.1 : 0)); };
+const line = (w, v, base, k) => { const D = deciders(w, v); return D.length ? base + k * D.reduce((n, L) => n + lean(w, L), 0) / D.length : base; };
+const lean = (w, L) => { const m = mindOf(w, L), t = temper(w, L); return (0.3 * (m.bold - 0.5) - 0.3 * (m.social - 0.5) + (t === 'tirano' ? 0.07 : t === 'generoso' ? -0.1 : 0)); };
 export const warLine = (w, v) => Math.max(-0.85, Math.min(-0.45, line(w, v, -0.6, 1)));
 export const peaceLine = (w, v) => Math.max(-0.3, Math.min(0.05, line(w, v, -0.15, 0.7)));
 

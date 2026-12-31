@@ -8,7 +8,8 @@ import { assignHome } from './village.js';
 import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
-import { wantsRule } from './own-call.js?v=819';
+import { wantsRule } from './own-call.js?v=820';
+import { WAYS } from './polity.js?v=820';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);
@@ -18,16 +19,20 @@ export const capitalOf = (root, v) => allVillages(root).find(t => (t.id ?? 0) ==
 export const capitalsOf = root => allVillages(root).filter(isCapital);
 // Cómo se llama el reino de cada raza. Van todos en masculino: hay textos que dicen «el» y «del» adelante.
 const REALM = { orc: 'Clan', dwarf: 'Salón', elf: 'Bosque', alien: 'Pueblo', neander: 'Grupo' };
-export const realmName = cap => `${REALM[cap.race] ?? 'Reino'} de ${factionOf(cap).name}`;
+export const realmName = cap => `${REALM[cap.race] ?? WAYS[cap.polity?.k]?.realm ?? (cap.crowned && cap.polity !== undefined ? 'Pueblo' : 'Reino')} de ${factionOf(cap).name}`;
 
 // Qué es quien manda en un pueblo: 'king' en la capital cuando ya hay ayuntamiento u otro pueblo en el mapa; 'gov' en los demás; antes, 'leader'.
 export function rankIn(w, root, v) {
   if (!root) return 'leader';
   if (!isCapital(v)) return 'gov';
-  return v.crowned || allVillages(root).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
+  return v.crowned || v.polity?.k === 'crown' || allVillages(root).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
 }
 export const RANK = { king: ['rey', 'reina'], gov: ['gobernador', 'gobernadora'], leader: ['líder', 'líder'] };
-export const rankLabel = (w, e, rank = w.get(e, 'Leader')?.rank ?? 'leader') => RANK[rank][w.get(e, 'Sex')?.sex === 'F' ? 1 : 0];
+// Con qué nombre se lo llama: depende de cómo se gobiernan (polity.js). Mientras no lo decidieron, es quien los guía y nada más.
+export const rankLabel = (w, e, rank = w.get(e, 'Leader')?.rank ?? 'leader') => {
+  const p = w.get(e, 'Leader')?.pol, F = w.get(e, 'Sex')?.sex === 'F' ? 1 : 0;
+  return (rank === 'gov' || !p || p === 'crown' ? RANK[rank] : p === 'new' ? RANK.leader : WAYS[p].title)[F];
+};
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 
@@ -50,7 +55,8 @@ function freshColor(root, v) {
 }
 // Un pueblo que no le debe nada a nadie es un reino aparte: él es la capital, con un color que nadie usa. A los demás todavía no los conoce.
 export function foundRealm(root, v, tick) {
-  v.realm = v.id ?? 0; v.crowned = true; v.mother = null; v.raid = null;
+  v.realm = v.id ?? 0; v.crowned = true; v.polity = null; v.polDay = null;   // cómo se van a gobernar lo hablan ellos (polity.js)
+  v.mother = null; v.raid = null;
   v.faction = { name: factionOf(v).name, color: freshColor(root, v) };
   v.incited = v.unrest = v.calmUntil = v.kingAt = v.loyalty = null;
   for (const t of allVillages(root)) if (t !== v) for (const [a, b] of [[v, t], [t, v]]) (a.relations ??= {})[b.id ?? 0] = { opinion: 0, state: 'neutral', since: tick };
@@ -77,7 +83,7 @@ export function freeStrangers(w, root, tick) {
 
 // Un pueblo pasa a ser de un reino: toma su color y queda en paz con los demás pueblos de ese reino.
 export function joinRealm(root, v, cap) {
-  v.realm = cap.id ?? 0;
+  v.realm = cap.id ?? 0; v.polity = null;
   v.faction = { name: factionOf(v).name, color: factionOf(cap).color };
   tieRealms(root);
 }
@@ -157,7 +163,7 @@ export function crownSystem(w, root, tick) {
     const rank = rankIn(w, root, v);
     if (rank === L.rank) continue;
     const had = L.rank; L.rank = rank;
-    if (rank === 'king' && !v.crowned) { v.crowned = true; log(v, tick, `${nameOf(w, v.leader)} se coronó ${rankLabel(w, v.leader)}: nace el ${realmName(v)}`); }
+    if (rank === 'king' && !v.crowned) { v.crowned = true; if (L.pol === 'crown') log(v, tick, `${nameOf(w, v.leader)} se coronó ${rankLabel(w, v.leader)}: nace el ${realmName(v)}`); }
     else if (rank === 'gov' && had != null && had !== 'gov') log(v, tick, `${nameOf(w, v.leader)} gobierna ${factionOf(v).name} en nombre del ${realmName(capitalOf(root, v))}`);
   }
 }

@@ -11,7 +11,7 @@
 //   coraje    el que pelea al lado de alguien a quien admira se anima más (heart)
 //   un costo  el envidioso lo desafía a las piñas (brawl.js, 'fama'), y el pueblo del rey muerto no lo perdona (grudgeOf)
 // Para sumar un título: su línea en TITLES, su nombre en NAMES y quién llama a award.
-import { believes } from './tidings.js?v=819';
+import { believes } from './tidings.js?v=820';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
@@ -20,7 +20,7 @@ import { mindOf, tickNow } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, realmId } from './realm.js?v=819';
+import { capitalOf, rankLabel, realmId } from './realm.js?v=820';
 import { relation } from './diplomacy.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
@@ -158,7 +158,7 @@ hooks.slain = (w0, x, cause) => {
   if (e != null && w.has(e, 'Person')) {
     const v = villageOf(townOf(w, e)), his = villageOf(townOf(w, by)); if (!v || !his || realmId(v) === realmId(his)) return;   // al de su propio reino no: eso no es una hazaña
     const F = fem(w, e), head = w.get(e, 'Leader')?.rank === 'king' || (v.race && (v.head === e || w.get(e, 'Brain')?.head));
-    if (head) award(w, by, 'king', { of: v.race ? `${nameOf(w, e)}, que guiaba ${factionOf(v).name}` : `${F ? 'la reina' : 'el rey'} ${nameOf(w, e)}`, realm: realmId(v) }, helpers);
+    if (head) award(w, by, 'king', { of: v.race ? `${nameOf(w, e)}, que guiaba ${factionOf(v).name}` : `${F ? 'la' : 'el'} ${rankLabel(w, e)} ${nameOf(w, e)}`, realm: realmId(v) }, helpers);
     won(w, by); return;
   }
   const id = e != null ? w.get(e, 'Species')?.id : x.k, M = e != null ? w.get(e, 'Brain')?.mutant : null, young = e != null && w.has(e, 'Age') && lifeStage(w, e) === 'young'; if (young && !M) return;

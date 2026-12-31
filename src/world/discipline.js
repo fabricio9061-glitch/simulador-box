@@ -13,11 +13,12 @@ import { mindOf } from '../ai/mind.js';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=819';
-import { rankLabel } from './realm.js?v=819';
-import { humOf, kin } from './brawl.js?v=819';
-import { adultsOf, sentence } from './orders.js?v=819';
-import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=819';
+import { temperOf } from './society.js?v=820';
+import { deciders, freeWay } from './polity.js?v=820';
+import { rankLabel } from './realm.js?v=820';
+import { humOf, kin } from './brawl.js?v=820';
+import { adultsOf, sentence } from './orders.js?v=820';
+import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=820';
 
 const FORGET = 8 * TPD, REST = 3 * TPD, MIN = 3, clip = x => Math.max(0, Math.min(1, x));
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0];
@@ -53,7 +54,7 @@ function choose(w, v, L, tick) {
 // ---- el pedido de quien guía ----
 // Devuelve los que van. Vacío: no va nadie (y ya quedó contado por qué).
 export function muster(w, grid, v, raid, L, tick, foe) {
-  const R = lives(w, v, v.leader) ? v.leader : null, C = captainOf(w, v), boss = C ?? R, who = R != null ? title(w, R) : 'El pueblo';
+  const R = lives(w, v, v.leader) ? v.leader : null, C = captainOf(w, v), boss = C ?? R, who = R == null ? 'El pueblo' : deciders(w, v).length > 1 ? (v.polity?.k === 'folk' ? 'La asamblea' : 'El consejo') : title(w, R);
   if (C != null && L.includes(C) && !joinsRaid(w, v, C, raid, L, tick)) {                // el jefe piensa primero: sin él no sale nadie
     const tired = raidTired(w, C, tick) > 0;
     log(v, tick, `${who} pidió atacar ${foe}, pero ${nameOf(w, C)}, ${chiefWord(w, C)}, le dijo que no${tired ? ': su gente está cansada' : ''}`);
@@ -118,7 +119,7 @@ function example(w, grid, v, boss, e, tick) {
   if (pity && R !== boss) {
     log(v, tick, `${title(w, R)} no lo permitió y perdonó a ${nameOf(w, e)}`); say(w, e, 'perdona', R, tick); bond(w, e, R, 0.2, false); bond(w, boss, R, -0.08, false); return;
   }
-  if (t === 'justo') kind = 'exile';
+  if (t === 'justo' || !freeWay(w.get(R, 'Leader')?.pol)) kind = 'exile';                // al que lo pusieron los demás no se le permite matar (polity.js)
   for (const o of soldiersOf(w, v)) if (o !== e && o !== boss) bond(w, o, boss, -(0.04 + Math.max(0, opinion(w, o, e)) * 0.4), false);   // sus compañeros no se lo perdonan al jefe
   sentence({ w, grid, tick, village: v }, R, e, kind);
 }

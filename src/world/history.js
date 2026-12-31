@@ -8,7 +8,7 @@
 // De dónde sale: de las noticias que ya da cada sistema (note, en main.js, y el diario de cada pueblo), y de lo que se ve al mirar el mundo
 // cada tanto: quién nació, quién murió y de qué, qué especies faltan o volvieron, y cuánta gente hay.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { YEAR, yearOf } from '../core/calendar.js?v=819';
+import { YEAR, yearOf } from '../core/calendar.js?v=820';
 import { allVillages, factionOf } from './kingdoms.js';
 import { heads, howText, titleOf } from './farewell.js';
 import { nameOf } from './family.js';
@@ -22,8 +22,8 @@ const BIG = [
   ['mundo', /^¡Erupción|prendió fuego|^El fuego destruyó|^La lava sepultó|^El tornado volteó|^El terremoto pasó|^La gran ola|quedó radiactiva|^Un meteorito|^La lluvia de meteoritos|^El meteorito|^La balanza/],
 ];
 // Lo de todos los días de un pueblo: metas, charlas y órdenes que todavía no son un hecho. No entra en la historia.
-const NOISE = /^Meta "|la podés ayudar con la Mano|se propuso una meta|abandonó la meta|^El líder ordenó|no encuentra de dónde sacar|^No había nada que la aldea|^No alcanzó lo que sobraba|duermen? sin techo|pasan? frío: no hay leña|^Se juntaron|se calmó después de su crisis|tuvo una crisis nerviosa|mira con ganas la tierra|que queda cerca es de|^Dejaron sin hacer|espantó a|^Llegó un mercader|^Empezó a llover|^La tormenta terminó|calculó|aprendió|^Desbloqueado|^Nace el Reino|dio la alerta|gobierna .* en nombre/;
-const REALM = /guerra|paz|alianza|reino|\brey\b|reina|corona|gobern|\bpueblo\b|ayuntamiento|muralla|empalizada|frontera|atacar|soldado|cuartel|echó|en tierra de|ahora es de/;
+const NOISE = /^Meta "|la podés ayudar con la Mano|se propuso una meta|abandonó la meta|^(El líder|El consejo|La asamblea) ordenó|no encuentra de dónde sacar|^No había nada que la aldea|^No alcanzó lo que sobraba|duermen? sin techo|pasan? frío: no hay leña|^Se juntaron|se calmó después de su crisis|tuvo una crisis nerviosa|mira con ganas la tierra|que queda cerca es de|^Dejaron sin hacer|espantó a|^Llegó un mercader|^Empezó a llover|^La tormenta terminó|calculó|aprendió|^Desbloqueado|^Nace el Reino|dio la alerta|gobierna .* en nombre/;
+const REALM = /guerra|paz|alianza|reino|\brey\b|reina|corona|gobern|\bpueblo\b|votaron|eligieron el consejo|el mando|revuelta|ayuntamiento|muralla|empalizada|frontera|atacar|soldado|cuartel|echó|en tierra de|ahora es de/;
 const LAND = /lluvi|tormenta|rayo|incendio|fuego|volc|lava|Se secó|Volvió el agua|terremoto|tornado|gran ola|radiactiv|meteor|bomba|explot|cayó|El .* retumba|en ruinas/i;
 const FIRE = /fuego|rayo|chispa/;
 // Son una etapa de otro (o gente, que se cuenta aparte): que un día no haya ninguno no quiere decir que la especie se perdió.

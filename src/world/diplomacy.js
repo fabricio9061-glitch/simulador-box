@@ -1,12 +1,13 @@
-import { custom } from './customs.js?v=819';
+import { custom } from './customs.js?v=820';
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=819';
-import { capitalsOf, tieRealms, realmId } from './realm.js?v=819';
-import { mixed, regard } from './peoples.js?v=819';
-import { callsRaid, peaceLine, warLine } from './own-call.js?v=819';
-import { captainOf, muster } from './discipline.js?v=819';
+import { temperOf } from './society.js?v=820';
+import { deciders } from './polity.js?v=820';
+import { capitalsOf, rankLabel, tieRealms, realmId } from './realm.js?v=820';
+import { mixed, regard } from './peoples.js?v=820';
+import { callsRaid, peaceLine, warLine } from './own-call.js?v=820';
+import { captainOf, muster } from './discipline.js?v=820';
 import { nameOf } from './family.js';
 
 // Diplomacia entre reinos. Cada aldea guarda su relación con las demás: opinión de -1 a 1 y estado
@@ -129,7 +130,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     const target = foes[Math.floor(rng() * foes.length)], tv = all.find(x => (x.id ?? 0) === target);
     if (!tv || (mixed(v, tv) && v.ways?.[target]?.land === null)) continue;   // si hay mar de por medio van en botes (race-war.js)
     if (!callsRaid(w, v, relation(v, target), tick)) continue;
-    const raid = { target, until: tick + TICKS_PER_DAY }, go = muster(w, grid, v, raid, L, tick, factionOf(tv).name), who = v.leader != null && w.has(v.leader, 'Leader') ? { king: ['El rey', 'La reina'], gov: ['El gobernador', 'La gobernadora'], leader: ['El líder', 'La líder'] }[w.get(v.leader, 'Leader').rank ?? 'leader'][w.get(v.leader, 'Sex')?.sex === 'F' ? 1 : 0] : 'El pueblo';
+    const raid = { target, until: tick + TICKS_PER_DAY }, go = muster(w, grid, v, raid, L, tick, factionOf(tv).name), who = v.leader != null && w.has(v.leader, 'Leader') ? deciders(w, v).length > 1 ? (v.polity?.k === 'folk' ? 'La asamblea' : 'El consejo') : `${w.get(v.leader, 'Sex')?.sex === 'F' ? 'La' : 'El'} ${rankLabel(w, v.leader)}` : 'El pueblo';
     if ((v.raidRest ?? 0) > tick) continue;                                // el jefe dijo que no, o los escuchó y frenó todo
     if (go.length < 2) { log(v, tick, `${who} quiso atacar ${factionOf(tv).name}, pero ${go.length ? 'solo un soldado quiso ir' : 'ningún soldado quiso ir'}`); continue; }   // solo no va nadie
     v.raid = { ...raid, n: go.length }; v.raidWent = { go, until: raid.until }; for (const e of go) w.get(e, 'Brain').raidSay.was.push(tick);
