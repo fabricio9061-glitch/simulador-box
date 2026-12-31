@@ -6,17 +6,17 @@
 // por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
 // los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
 import { bedC } from '../ai/sleep.js';
-import { forceOf } from './mettle.js?v=824';
+import { forceOf } from './mettle.js?v=825';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=824';
+import { SNAKES } from '../data/snake-kinds.js?v=825';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { weaned, canBreed, suitor, itches, joins, newGroup, adult } from '../ai/monkey-mind.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=824';
+import { YEAR } from '../core/calendar.js?v=825';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
