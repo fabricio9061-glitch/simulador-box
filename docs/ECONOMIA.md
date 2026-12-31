@@ -11,7 +11,8 @@ Nada aparece de la nada y nada se pierde. Una cosa siempre la juntó alguien; un
 3. **Las monedas nacen** del metal (`coinage.js`). Si las hace el pueblo, una parte queda en la caja (`mintShare`).
 4. **Los impuestos** llevan otra parte a la caja, y a veces a la bolsa de quien manda (`levy`, en `treasury.js`).
 5. **La caja paga** a soldados, sanadores y constructores, compra lo que se llevan las obras y ayuda al que no tiene nada (`wages`, `settleTown`, `aid`).
-6. **Ellos compran** lo que producen los demás, y vuelve a empezar.
+6. **El que junta de más pone una tienda** (`shops.js`): lleva lo suyo al mostrador, le compra al vecino para revender y le pone precio.
+7. **Ellos compran** lo que producen los demás, y vuelve a empezar.
 
 ## Las etapas (orden aprobado el 31 dic)
 
@@ -22,7 +23,7 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 | Todo compartido, favores, trueque, tributo o mercado, con cuentas entre vecinos | v824 |
 | Monedas de metal que hace cualquiera | v838 |
 | Las monedas las hace quien gobierna, con impuestos | v839 |
-| Tiendas propias, con precios que suben cuando algo falta | falta |
+| Tiendas propias, con precios que suben cuando algo falta | v843 |
 | Comercio entre pueblos con lo de cada uno | falta |
 
 **Billetes no.** El dueño lo pensó y lo sacó el 31 dic («Quitaría la idea de los billetes»).
@@ -33,6 +34,14 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 - **Rey generoso, consejo o votación:** cobran menos, perdonan al que tiene poco y lo juntado va a la caja, que ayuda.
 - **Los ricos:** la mitad queda para los que gobiernan.
 - **Todo compartido, favores o trueque:** sin monedas ni impuestos.
+
+## Las tiendas
+
+- **Quién abre:** en un pueblo con mercado, el que tiene de sobra y se da con la gente, si hay al menos una choza. Una cada cuatro grandes, y primero se aprovechan los mostradores vacíos (`openScore`).
+- **El precio** (`askOf`): mitad cuánto falta en el pueblo (`worth`), y casi la otra mitad cuánto lo necesitan los vecinos (`worthTo`); después, cuántas monedas hay y el carácter del que vende. Si algo se agota, un 12 % más; lo que no se vendió, un 8 % menos.
+- **El que compra** (`offer`) mira todas las abiertas y va a la que más le conviene, contando el camino. Al amigo le hacen precio, y al que odia no le compra. Paga con monedas y el resto queda a cuenta.
+- **Cierra** si pasan dos días sin vender. Lo que había vuelve a nombre del dueño. Si el dueño muere, sigue alguien de su casa.
+- Comprar en el almacén (`buy`, `bite`) sigue existiendo: la tienda es una opción más, no una obligación.
 
 ## De dónde sale
 

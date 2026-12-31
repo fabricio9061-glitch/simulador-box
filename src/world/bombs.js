@@ -10,11 +10,11 @@
 // La nave nodriza y los platillos que se caen también chocan acá ('madre' y 'plato', ship-harm.js), y dejan sus restos.
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=839';
+import { blastIce, breakIsle } from './ice-break.js?v=842';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
 import { isRace } from './race-remains.js';
-import { leaveRuin, stub } from './ruins.js?v=839';
+import { leaveRuin, stub } from './ruins.js?v=842';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -29,10 +29,10 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=839';
-import { irradiate, giveDose } from './radiation.js?v=839';
-import { leaveWreck } from './ship-harm.js?v=839';
-import { wreckOctoDens } from './octopus.js?v=839';
+import { fling } from './powers.js?v=842';
+import { irradiate, giveDose } from './radiation.js?v=842';
+import { leaveWreck } from './ship-harm.js?v=842';
+import { wreckOctoDens } from './octopus.js?v=842';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -226,7 +226,7 @@ export function topple(w, grid, s, S, big, res, how = 'blast') {
   for (let k = 0; k < 4; k++) { burst(ax + Math.random(), ay - k * 0.5, 'wood'); burst(ax + Math.random(), ay - k * 0.4, 'dust'); }
   leaveRuin(w, grid, s.e, how, grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   res.homes = (res.homes ?? 0) + (st.kind === 'hut' ? 1 : 0); res.fell = (res.fell ?? 0) + 1; res.roofless = (res.roofless ?? 0) + who;
-  if (!big && !S.wreck && !isRace(st) && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
+  if (!big && !S.wreck && !isRace(st) && !st.shop && REBUILD[st.kind] != null) placePlan(grid, ax, ay, REBUILD[st.kind], st.village ?? Math.max(0, grid.terr?.[i] ?? 0));   // la aldea la vuelve a levantar
 }
 function iron(grid, i) {
   if (!grid.ore || grid.ore[i] || grid.blocked[i] || onCave(grid, i % grid.w, (i / grid.w) | 0)) return;

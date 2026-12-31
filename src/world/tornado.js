@@ -5,7 +5,7 @@
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
 import { anOf, isRace } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=839';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=842';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
@@ -88,7 +88,7 @@ function topple(w, grid, s, res) {
   leaveRuin(w, grid, s.e, 'wind', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   if (kind === 'ruin') return;
   if (isRace(s.st)) { res.news.push(`El tornado volteó ${anOf(s.st)}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`); return; }
-  placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);
+  if (!s.st.shop) placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);   // la tienda es de uno: si quiere, abre otra
   res.news.push(`El tornado volteó ${NAME[kind]}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
 }
 
