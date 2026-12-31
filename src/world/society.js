@@ -1,16 +1,16 @@
-import { wary } from './life.js?v=817';
-import { esteem } from './renown.js?v=817';
+import { wary } from './life.js?v=818';
+import { esteem } from './renown.js?v=818';
 import { opinion } from './social.js';
-import { doubtShare } from './whisper.js?v=817';
+import { doubtShare } from './whisper.js?v=818';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
-import { wantsRule } from './own-call.js?v=817';
-import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=817';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=817';
+import { wantsRule } from './own-call.js?v=818';
+import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=818';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=818';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -76,6 +76,9 @@ function elect(w, village, tick, exclude = null, root = null) {
   }
   const P = village.polity, F = w.get(winner, 'Sex').sex === 'F', votes_ = `con ${n} de ${people.length} votos`; if (P) P.votedAt = tick;
   const all = new Map(runs.map(c => [c, people.reduce((s, o) => s + likes(w, o, c, village, tick), 0)])), Q = picks(w, P, runs, [...runs].sort((a, b) => all.get(b) - all.get(a)), tick);
+  if (Q?.seats?.length === 1 && other.length > 1) {                        // uno solo no es un consejo: le piden al que más quieren que lo acompañe
+    const [e] = other.filter(c => c !== Q.seats[0]).sort((a, b) => people.reduce((s, o) => s + likes(w, o, b, village, tick) - likes(w, o, a, village, tick), 0) || a - b); Q.seats.push(e); Q.text += `, y le pidieron a ${nameOf(w, e)} que ${w.get(Q.seats[0], 'Sex').sex === 'F' ? 'la' : 'lo'} acompañe`;
+  }
   if (Q) { const e = Q.lead ?? Q.seats[0]; if (Q.seats) P.seats = Q.seats; log(village, tick, Q.text); if (e !== village.leader) setLeader(w, village, e, rankIn(w, root, village), root); return e; }
   if (P && winner === village.leader) { if (P.k === 'vote' || P.k === 'parl') log(village, tick, `Votaron de nuevo: ${nameOf(w, winner)} sigue al frente ${votes_}`); return winner; }
   const was = village.leader != null && (P?.k === 'vote' || P?.k === 'parl') && w.has(village.leader, 'Person') ? nameOf(w, village.leader) : null;
