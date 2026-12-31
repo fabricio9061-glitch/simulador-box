@@ -19,7 +19,7 @@ import { canHut, rehome } from './housing.js';
 import { drawnBox } from './drawn-room.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=814';
+import { umiakSystem } from './umiak.js?v=817';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
