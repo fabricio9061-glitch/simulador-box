@@ -1,7 +1,7 @@
-import { lifeOf, viewOf } from './life.js?v=825';
+import { lifeOf, viewOf } from './life.js?v=826';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { clash } from './brawl.js?v=825';
+import { clash } from './brawl.js?v=826';
 
 // Relaciones entre vecinos: cada aldeano tiene una opinión (-1 a 1) de cada otro. Sube de a poco por trabajar
 // o descansar cerca, y mucho cuando uno ayuda al otro (acompañarlo en zona de lobos, sacar a su hijo del fuego).
