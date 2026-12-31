@@ -73,15 +73,16 @@ export const WORSHIP_JOBS = {
     start(ctx, e, job) {
       const { w, village: v } = ctx, P = v?.feast; if (!P || !live(w, P.shrine)) return; job.on = P.shrine; job.at = P.at; job.seatAt = stand(ctx, e, job.on); job.ok = job.seatAt != null; job.label = `Va a la fiesta del altar ${ofGod(P.k)}`; if (!job.ok) return;
       if (P.by === e) floatText(pos(w, e).x, pos(w, e).y - 1.2, '¡Hoy hay fiesta!');
-      const S = v.storage != null && w.has(v.storage, 'Inventory') ? v.storage : null, st = w.get(job.on, 'Structure'); if (S != null && (st.gifts?.length ?? 0) < 24 && goTo(ctx, e, ...tileOf(pos(w, S)), { adjacent: true })) { job.fetch = S; job.label = 'Busca algo para llevar a la fiesta'; }
+      const f = fe(w, e), mine = w.get(e, 'Inventory'); if (f.bring?.at === P.at && mine && take(mine, f.bring.k, 1)) job.gift = f.bring.k;   // venía con algo en la mano y paró en el camino
+      const S = v.storage != null && w.has(v.storage, 'Inventory') ? v.storage : null, st = w.get(job.on, 'Structure'); if (S != null && f.fetchAt !== P.at && (st.gifts?.length ?? 0) < 24 && goTo(ctx, e, ...tileOf(pos(w, S)), { adjacent: true })) { job.fetch = S; f.fetchAt = P.at; job.label = 'Busca algo para llevar a la fiesta'; }
     },
     step(ctx, e, job) {
       const { w, grid, tick, village: v, rng } = ctx, P = v?.feast; if (!job.ok || !live(w, job.on)) return 'FAIL'; if (!P || P.at !== job.at) return 'DONE'; const st = w.get(job.on, 'Structure'), x = pos(w, job.on).x;
       if (job.fetch != null) {
-        if (walking(w, e)) return 'RUNNING'; const inv = w.has(job.fetch, 'Inventory') ? w.get(job.fetch, 'Inventory') : null, k = inv && ['bread', 'fish', 'meat', 'honey', ...edible()].find(k => countOf(inv, k) > 1); if (k && take(inv, k, 1)) job.gift = k; job.fetch = null; job.label = job.gift ? 'Lleva comida a la fiesta' : 'Va a la fiesta';
+        if (walking(w, e)) return 'RUNNING'; const inv = w.has(job.fetch, 'Inventory') ? w.get(job.fetch, 'Inventory') : null, k = inv && ['bread', 'fish', 'meat', 'honey', ...edible()].find(k => countOf(inv, k) > 1); if (k && take(inv, k, 1)) { job.gift = k; fe(w, e).bring = { at: P.at, k }; } job.fetch = null; job.label = job.gift ? 'Lleva comida a la fiesta' : 'Va a la fiesta';
       }
       const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) { if (P.phase !== 'dance') job.act = null; return 'RUNNING'; }
-      job.here = true; look(w, e, x); if (job.gift) { (st.gifts ??= []).push({ k: job.gift, at: tick, by: e }); job.gift = null; }
+      job.here = true; look(w, e, x); if (job.gift) { (st.gifts ??= []).push({ k: job.gift, at: tick, by: e }); job.gift = null; fe(w, e).bring = undefined; }
       if (P.phase === 'gather') { job.act = null; job.label = 'Espera a que empiece la fiesta'; }
       else if (P.phase === 'rite') { job.act = P.voice === e ? 'speak' : 'head'; job.label = P.voice === e ? (P.tale ? `Cuenta: «${P.tale}»` : 'Da las gracias en voz alta') : 'Escucha la historia'; }
       else if (P.phase === 'eat') { if (!job.ate && tick - P.since > e % 40) { const k = eatGift(w, e, st); job.ate = k ?? 'nada'; } job.act = job.ate && job.ate !== 'nada' && tick - P.since < 40 + e % 40 ? 'sip' : null; job.label = job.ate && job.ate !== 'nada' ? 'Come con los demás lo que trajeron' : 'Charla con los demás'; }

@@ -58,7 +58,7 @@ export function altarSite(w, grid, v) {
     const d = Math.hypot(dx, dy), x = cx + dx, y = cy + dy; if (d < 5 || d > 20 || onCastle(dx, dy) || !grid.inside(x - 3, y - 3) || !grid.inside(x + 3, y + 4)) continue;
     if ((grid.terr?.[y * W + x] ?? vid(v)) !== vid(v) || !bare(x, y)) continue;
     let s = Math.abs(d - 10); if (s >= bs) continue; let ok = true;
-    for (let b = -2; b <= 1 && ok; b++) for (let a = -1; a <= 1; a++) if (!bare(x + a, y + b)) { ok = false; break; }
+    for (let b = -2; b <= 1 && ok; b++) for (let a = -2; a <= 2; a++) if (!bare(x + a, y + b)) { ok = false; break; }
     if (!ok || waterIn(grid, x, y, [-2, 2, -3, 2])) continue;
     for (let b = 1; b <= 3; b++) for (let a = -2; a <= 2; a++) if (!bare(x + a, y + b)) s += 0.7;
     if (s < bs && roomToBuild(grid, x, y, [-2, 2, -3, 2], w)) { bs = s; best = [x, y]; }
@@ -113,7 +113,7 @@ const REASONS = [
 function callFeast(w, grid, v, tick) {
   const inv = storeOf(w, v), people = [...w.query('Person', 'Home', 'Health')].filter(e => lives(w, e, v)).length; if (v.evac || v.trek || v.sentence || v.council || v.lowFood === 2 || storeFood(inv) < people * 2 || grid.weather === 'rain' || grid.weather === 'snow') return;
   for (const a of altars(w)) {
-    const st = w.get(a, 'Structure'); if ((st.village ?? 0) !== vid(v) || st.lv < 1 || tick - (st.feastAt ?? st.doneAt ?? 0) < (st.feastAt == null ? 0.3 : 3.2) * TPD) continue;
+    const st = w.get(a, 'Structure'); if ((st.village ?? 0) !== vid(v) || st.lv < 1 || Math.hypot(w.get(a, 'Position').x - v.center[0], w.get(a, 'Position').y - v.center[1]) > 28 || tick - (st.feastAt ?? st.doneAt ?? 0) < (st.feastAt == null ? 0.3 : 3.2) * TPD) continue;
     const L = flock(w, v, st.fold).filter(e => !w.get(e, 'Brain').asleep); if (L.length < MIN) continue;
     const by = L.filter(e => creed(w, e).c * 0.6 + mindOf(w, e).social * 0.7 + (hash(e, Math.floor(tick / TPD), 885) - 0.5) * 0.4 > 0.62).sort((x, y) => mindOf(w, y).social - mindOf(w, x).social)[0]; if (by == null) continue;
     const g = godById(st.god), why = REASONS.find(r => r[0](w, v, g, tick, grid))?.[1] ?? (st.feasts ? 'juntarse, que hace días que no lo hacen' : 'estrenar el altar');
@@ -124,7 +124,7 @@ export const guests = (w, v, a) => [...w.query('Person', 'Brain')].filter(e => {
 function runFeast(w, grid, v, tick) {
   const P = v.feast; if (!P) return; const st = w.has(P.shrine, 'Structure') ? w.get(P.shrine, 'Structure') : null, L = st ? guests(w, v, P.shrine) : [], here = L.filter(e => w.get(e, 'Brain').job.here), t = tick - P.since, next = k => { P.phase = k; P.since = tick; };
   if (!st || v.evac || v.raidedAt > P.at) { v.feast = null; return; }
-  if (P.phase === 'gather') { if (t < 1.2 * HOUR || (here.length < L.length && t < 3 * HOUR)) return; if (here.length < MIN) { v.feast = null; st.feastAt = tick - 2 * TPD; tally(grid, 'fiestaSinGente'); log(v, tick, `A la fiesta ${forGod(P.k)} no fue casi nadie`); return; }
+  if (P.phase === 'gather') { if (t < 1.2 * HOUR || (here.length < L.length && t < (here.length < MIN ? 4.5 : 3) * HOUR)) return; if (here.length < MIN) { v.feast = null; st.feastAt = tick - 2 * TPD; tally(grid, 'fiestaSinGente'); log(v, tick, `A la fiesta ${forGod(P.k)} no fue casi nadie`); return; }
     P.voice = voiceAt(w, v, st, here) ?? P.by; P.came = here; const g = godById(P.k); P.tale = g?.tales.length ? g.tales[hash(tick, P.shrine, 886) * g.tales.length | 0].text : null; next('rite'); return; }
   for (const e of here) if (!P.came.includes(e)) P.came.push(e);
   if (P.phase === 'rite') { if (t > 0.8 * HOUR) next('eat'); return; }
@@ -223,7 +223,7 @@ export function worshipSystem(w, grid, root, tick) {
   if (!root || tick % 20 !== 5) return; const h = hourOf(tick), day = Math.floor(tick / TPD);
   for (const v of allVillages(root)) {
     if (!v.center) continue; if (grid.weather === 'rain') v.rainAt = tick; runFeast(w, grid, v, tick);
-    if (!v.feast && h >= 16.8 && h < 18 && v.feastTry !== day) { v.feastTry = day; callFeast(w, grid, v, tick); }
+    if (!v.feast && h >= 15.6 && h < 17 && v.feastTry !== day) { v.feastTry = day; callFeast(w, grid, v, tick); }
     if (h >= 21 && h < 23.5 && v.heresyDay !== day) { v.heresyDay = day; const L = adultsOf(w, v); answer(w, grid, v, L, tick); accuse(w, grid, v, L, tick); }
   }
   if (tick % 200 === 5) for (const a of altars(w)) { const st = w.get(a, 'Structure'); if (st.gifts?.length) st.gifts = st.gifts.filter(g => tick - g.at < 3 * TPD); if (st.god !== 'you' && !godById(st.god)) st.god = 'you'; }   // lo que nadie come se echa a perder
