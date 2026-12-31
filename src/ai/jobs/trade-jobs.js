@@ -12,21 +12,22 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=812';
+import { temperOf } from '../../world/society.js?v=813';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=812';
-import { mendLater } from '../../world/envoy-boat.js?v=812';
-import { riding, fallIn } from '../../world/shark-boat.js?v=812';
+import { settle } from '../../world/umiak.js?v=813';
+import { mendLater } from '../../world/envoy-boat.js?v=813';
+import { riding, fallIn } from '../../world/shark-boat.js?v=813';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=812';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=812';
-import { arrive } from '../../world/refuge.js?v=812';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=813';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf } from '../../world/trade.js?v=813';
+import { arrive } from '../../world/refuge.js?v=813';
+import { asks } from '../../world/alone.js?v=813';
 
 export const MEALS = { fish: 0.35, meat: 0.45, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS };
 export const KEEPS = ['dfish', 'dmeat', 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', 'meat', 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta
@@ -96,7 +97,7 @@ export const TRADE_JOBS = {
       let none = null; if (!count(T.bag) && !count(T.got) && T.phase !== 'load' && T.phase !== 'deal') {   // fue a buscar algo a un pueblo hermano, sin nada para dar
         none = ['dock', 'sail', 'visit'].includes(T.phase) && T.want ? `Yendo a buscar ${ITEM_NAMES[T.want]} a ${name}` : 'Volviendo a casa con las manos vacías';
       }
-      if (T.move) none = { load: `Juntando sus cosas para irse a ${name}`, dock: 'Yendo al barco para irse', sail: `Cruzando el mar hacia ${name}`, visit: `De viaje a ${name}, a vivir allá` }[T.phase] ?? 'Volviendo a casa: no pudo llegar';
+      if (T.move) none = { load: `Juntando sus cosas para irse a ${name}`, dock: 'Yendo al barco para irse', sail: `Cruzando el mar hacia ${name}`, visit: `De viaje a ${name}, a vivir allá` }[T.phase] ?? (T.said ? 'Volviendo a su lugar: no lo recibieron'.replace('lo rec', w.get(e, 'Sex')?.sex === 'F' ? 'la rec' : 'lo rec') : 'Volviendo a casa: no pudo llegar');
       switch (T.phase) {
         case 'load': job.label = none ?? `Armando un fardo para comerciar con ${name}`; return goTo(ctx, e, home);
         case 'dock': job.label = none ?? `Llevando ${has} al barco`; return goTo(ctx, e, bt.kind === 'umiak' ? bt.land : footOf(w, bt), { adjacent: bt.kind === 'umiak' });
@@ -146,9 +147,9 @@ export const TRADE_JOBS = {
     },
     // Se quedó sin barco del otro lado y por tierra no se vuelve: se va a vivir al pueblo adonde iba a comerciar, si lo reciben y puede llegar a pie (world/refuge.js).
     castaway(ctx, e) {
-      const T = ctx.w.get(e, 'Brain').trade, v = townOf(ctx, T.from), u = townOf(ctx, T.to); if (!v || !u?.center || u.race || atWarWith(ctx.root, v, u)) return 'FAIL';
+      const T = ctx.w.get(e, 'Brain').trade, v = townOf(ctx, T.from), u = townOf(ctx, T.to); if (!v || !u?.center || (u.race === 'neander') !== (ctx.w.get(e, 'Person').race === 'neander')) return 'FAIL';
       for (const bag of [T.bag, T.got]) for (const k in bag) T.food[k] = (T.food[k] ?? 0) + bag[k]; T.bag = {}; T.got = {};
-      if (v.caravan?.trader === e) v.caravan = null; T.move = 'Se quedó sin barco del otro lado del mar'; T.phase = 'visit'; T.left = ctx.tick; return 'FAIL';
+      if (v.caravan?.trader === e) v.caravan = null; T.move = 'Se quedó sin barco del otro lado del mar'; T.ask = 1; T.stuck = 1; T.phase = 'visit'; T.left = ctx.tick; return 'FAIL';
     },
     // Se terminó el viaje, bien o mal: lo que tenga pasa a su bolsa (o al almacén, si está al lado).
     drop(ctx, e, home = false) {
@@ -182,7 +183,7 @@ export const TRADE_JOBS = {
         if (T.move) {                                                      // se muda: lo que tiene encima es suyo; del almacén, solo algo para el camino
           if (!u) { this.drop(ctx, e); return 'DONE'; }
           let left = 4; for (const k of KEEPS) { const q = left > 0 ? take(st, k, Math.min(left, Math.floor(countOf(st, k) / 3))) : 0; if (q) { T.food[k] = q; left -= q; } }
-          T.left = tick; log(v, tick, T.sea ? `${nameOf(w, e)} se va de ${factionOf(v).name}: cruza el mar para vivir en ${factionOf(u).name}` : `${nameOf(w, e)} se va de ${factionOf(v).name}, a vivir en ${factionOf(u).name}`); return this.next(ctx, e, job, T.sea ? 'dock' : 'visit');
+          T.left = tick; log(v, tick, T.ask ? `${nameOf(w, e)} se quedó ${w.get(e, 'Sex')?.sex === 'F' ? 'sola' : 'solo'} y se va a pedir lugar en ${factionOf(u).name}` : T.sea ? `${nameOf(w, e)} se va de ${factionOf(v).name}: cruza el mar para vivir en ${factionOf(u).name}` : `${nameOf(w, e)} se va de ${factionOf(v).name}, a vivir en ${factionOf(u).name}`); return this.next(ctx, e, job, T.sea ? 'dock' : 'visit');
         }
         for (const k of Object.keys(inv.items)) put(st, k, take(inv, k, countOf(inv, k)));   // deja lo que traía
         if (!u || atWarWith(root, v, u)) { this.drop(ctx, e); return 'DONE'; }
@@ -229,6 +230,10 @@ export const TRADE_JOBS = {
       if (T.phase === 'visit') {
         if (!arrived(ctx, e)) return 'RUNNING';
         if (!u) { job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : 'FAIL'; }
+        if (T.ask && !asks(w, root, v, u, e, tick)) {                     // le dijeron que no (world/alone.js): se vuelve a lo suyo. El que ya no tiene cómo volver, se arma algo aparte
+          if (!T.stuck) { T.said = 1; return this.next(ctx, e, job, 'back'); }
+          this.drop(ctx, e); (grid.apart ??= []).push(e); return 'DONE';
+        }
         if (T.move) { const inv = w.get(e, 'Inventory'), sea = T.sea; for (const k in T.food) put(inv, k, T.food[k]); if (sea && w.has(sea.ship, 'Boat') && w.get(sea.ship, 'Boat').out === e) w.get(sea.ship, 'Boat').out = skin ? null : e; arrive(w, root, v, u, e, tick); return 'DONE'; }
         if (atWarWith(root, v, u)) { log(v, tick, `${nameOf(w, e)} se volvió sin comerciar: ${factionOf(u).name} está en guerra con los suyos`); return this.next(ctx, e, job, T.sea ? 'return' : 'back'); }
         T.wait = 0; u.visits = (u.visits ?? 0) + 1; (u.guests ??= {})[v.id ?? 0] = [...v.center]; (v.guests ??= {})[u.id ?? 0] = [...u.center]; return this.next(ctx, e, job, 'deal');
@@ -273,7 +278,7 @@ export const TRADE_JOBS = {
       }
       // de vuelta en casa
       if (!arrived(ctx, e)) return 'RUNNING';
-      if (T.move) log(v, tick, `${nameOf(w, e)} no pudo irse y volvió a ${factionOf(v).name}`);
+      if (T.move && !T.said) log(v, tick, `${nameOf(w, e)} no pudo irse y volvió a ${factionOf(v).name}`);
       this.drop(ctx, e, true); return 'DONE';   // el castillo es ancho: ya llegó aunque el centro quede lejos
     },
     end(ctx, e, job) {
