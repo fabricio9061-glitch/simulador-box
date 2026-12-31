@@ -46,7 +46,13 @@ export function realmTies(w, grid, root, rid, tick) {
   const others = caps.filter(c => c !== cap).map(c => tie(w, grid, root, cap, c, tick));
   const rank = t => (t.state === 'war' ? 0 : t.state === 'ally' ? 1 : 2);
   others.sort((a, b) => rank(a) - rank(b) || Math.abs(b.opinion) - Math.abs(a.opinion));
-  return { cap, king, caps, people: sum(cap, pop), soldiers: sum(cap, army), others, towns: townsOf(root, id(cap)).map(v => ({ v, n: pop[id(v)] ?? 0, houses: v.huts?.length ?? 0 })) };
+  const at = new Set(townsOf(root, id(cap)).map(id)), trips = [];
+  for (const v of allVillages(root)) {
+    const T = v.caravan && w.get(v.caravan.trader, 'Brain')?.trade, to = T && allVillages(root).find(t => id(t) === T.to); if (!to || !(at.has(id(v)) || at.has(id(to)))) continue;
+    const got = count(T.got ?? {}) > 0, bag = count(T.bag ?? {}) > 0, home = got || ['back', 'return', 'sailback'].includes(T.phase);
+    trips.push({ who: v.caravan.trader, from: v, to, home, sea: !!T.sea, start: T.phase === 'load', load: home ? (got ? bundle(T.got) : bag ? bundle(T.bag) : '') : bag ? bundle(T.bag) : '', want: !home && !bag && T.want ? thing(T.want) : '', move: !!T.move });
+  }
+  return { cap, king, caps, trips, people: sum(cap, pop), soldiers: sum(cap, army), others, towns: townsOf(root, id(cap)).map(v => ({ v, n: pop[id(v)] ?? 0, houses: v.huts?.length ?? 0 })) };
 }
 
 function tie(w, grid, root, a, b, tick) {
