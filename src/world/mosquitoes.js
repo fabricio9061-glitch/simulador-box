@@ -157,7 +157,7 @@ export function mosquitoStep(w, grid, rng, b, tick, env) {
   if (g === 'lay' && b.lay) { if (move(b, b.lay.x, b.lay.y, 0.35, 0.075)) layHere(grid, rng, b, tick); return; }
   // en la nubecita (o dando vueltas por su orilla): sube y baja sobre el mismo punto
   const h = b.home; if (!h) { move(b, b.tx ?? b.x, b.ty ?? b.y, 0.7, 0.07); return; }
-  if (tick % 9 === (b.e ?? 0) % 9) { const r = danceTime(env.hour) ? 1.3 : 3; b.ox = (rng() - 0.5) * r; b.oy = (rng() - 0.5) * r * 0.6; b.oz = 0.3 + rng() * 0.8; }
+  if (b.ox == null || tick % 9 === (b.e ?? 0) % 9) { const r = danceTime(env.hour) ? 1.3 : 3; b.ox = (rng() - 0.5) * r; b.oy = (rng() - 0.5) * r * 0.6; b.oz = 0.3 + rng() * 0.8; }
   move(b, h.x + b.ox, h.y + b.oy, b.oz, 0.075);
 }
 // Qué quiere ahora: lo que más le pide el cuerpo.
