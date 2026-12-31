@@ -283,6 +283,7 @@ export function wildThought(c, tick) {
       if (c.sing && tick - (c.waited ?? -1e9) < 60) return 'Espero que se calle el de al lado: si cantamos juntos no se nos entiende.';
       return tick - (c.toSong ?? -1e9) < 200 ? 'Escucho a los que cantan y voy hacia el que mejor lo hace.' : '';
     case 'bat': return batThought(c, tick);
+    case 'sloth': return c.want === 'Call' ? '¡Aaay! Que me oigan los machos de por acá.' : c.lure && !c.mom ? 'Una hembra gritó para aquel lado. Voy yendo...' : c.preg ? 'Llevo una cría en la panza.' : '';
     case 'monkey': return monkeyThought(c, tick);
     case 'parrot': case 'toucan': return birdThought(c, tick);
     case 'jaguar':
