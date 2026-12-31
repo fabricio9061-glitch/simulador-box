@@ -13,7 +13,7 @@ import { mindOf, remember } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { scared } from './critter-mind.js';
-import { tooBig } from './snares.js?v=817';
+import { tooBig } from './snares.js?v=818';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 export const SPEED = 0.42, BITE = 1.15, COUNT = 200, KNOT = 0.62;          // casillas por tick bajo tierra; a cuánto agarra al salir; los veinte segundos de la atrapamoscas; cuánto mide un nudo

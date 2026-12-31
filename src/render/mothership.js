@@ -5,7 +5,7 @@
 import { tones } from './pixel-light.js';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
-import { left, wreckAge } from '../world/ship-harm.js?v=817';
+import { left, wreckAge } from '../world/ship-harm.js?v=818';
 
 const METAL = '#8d97b4', DARK = '#4b5476', GLASS = '#5fc4c4', ACCENT = ['#e8b04a', '#e8785a', '#7ac86a', '#b48ae0'];   // cada piloto, su color
 const SIZE = { madre: { W: 180, H: 92, cx: 90, cy: 46, rx: 87, ry: 27, dome: [30, 21, 29, 23] }, plato: { W: 48, H: 32, cx: 24, cy: 18, rx: 22, ry: 7.5, dome: [9, 6.4, 13, 8] } };

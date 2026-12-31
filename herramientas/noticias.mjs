@@ -50,13 +50,32 @@ if (parte('ataque')) {
   }
   await pag.close();
 }
+if (parte('rumores')) {   // una noticia pasa de boca en boca por doce personas, y se mira en qué cambia; después discuten y uno ve vivo al que daban por muerto
+  const pag = await abrir();
+  const r = await pag.evaluate(async () => {
+    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), N = await mod('world/tidings'), out = { n: [], cambios: {}, contaron: 0 };
+    for (let i = 0; i < 12; i++) S.summon(at[0] + i % 4, at[1] + (i / 4 | 0)); S.simulate(300); const P = A.folk(null), v = S.village, t = v.id ?? 0, T = S.clock.tick; const sabe = (e, id) => N.newsOf(w, e).find(q => q.id === id);
+    for (let k = 0; k < 40; k++) {                                         // cuarenta noticias iguales, cada una por su camino
+      const F = { id: 'p' + k, k: 'raid', t, at: T }, d = { tp: 'X', foe: 77, place: 'Otro', race: null, n: 4, hero: P[1], heroN: A.name(P[1]) }; for (const e of P) w.get(e, 'Brain').hum.news = [];
+      N.hear(w, v, P[0], F, d, { saw: 1 }, T); for (let i = 0; i < 11; i++) { N.tellNews(w, v, P[i], P[i + 1], T + k * 13 + i); if (!sabe(P[i + 1], F.id)) break; out.contaron++; }
+      const L = P.map(e => sabe(e, F.id)).filter(Boolean).at(-1); out.n.push(L.d.n ?? 0); for (const c of N.differs(L.d, d)) out.cambios[c] = (out.cambios[c] ?? 0) + 1; if (L.d.hero == null) out.cambios.olvidaHeroe = (out.cambios.olvidaHeroe ?? 0) + 1;
+    }
+    const [a, b, c] = P, F = { id: 'z', k: 'raid', t, at: T }, base = { tp: 'X', foe: 77, place: 'Otro', race: null }; for (const e of P) w.get(e, 'Brain').hum.news = [];
+    N.hear(w, v, a, F, { ...base, n: 3 }, { saw: 1 }, T); N.hear(w, v, b, F, { ...base, n: 12 }, { from: c, c: 0.4 }, T); N.hear(w, v, c, F, { ...base, n: 12 }, { saw: 1 }, T);
+    N.tellNews(w, v, a, b, T); N.tellNews(w, v, a, c, T); out.b = sabe(b, 'z'); out.c = sabe(c, 'z').d.n; out.otra = N.tellNews(w, v, a, c, T); v.talk = [{ ...F, d: { ...base, n: 3, did: [] } }]; out.fila = N.newsRows(w, b, v); out.filaC = N.newsRows(w, c, v); out.pueblo = N.talkRows(w, v, P, T)?.rows;
+    N.hear(w, v, a, { id: 'm', k: 'exile', t, at: T }, { tp: 'X', who: b, name: A.name(b), by: c, byN: A.name(c), how: 'dead', kind: 'exile' }, { from: P[4], c: 0.8 }, T); out.antes = sabe(a, 'm').d.how; S.simulate(120); out.despues = sabe(a, 'm').d.how; out.vio = N.newsRows(w, a, v).at(-1); out.tick = S.clock.tick - T; return out;
+  });
+  console.log(JSON.stringify(r, null, 1));
+  ver(r.n.some(n => n > 4), 'la historia se agranda'); ver(r.n.some(n => n === 4), 'y a veces llega igual'); ver(r.b.d.n === 3 && r.b.was, 'al que se lo contaron mal, el que estuvo lo convence'); ver(r.c === 12 && !r.otra, 'el que estuvo no cambia de idea y no lo discuten dos veces'); ver(r.antes === 'dead' && r.despues === 'gone', 've con vida al que daban por muerto');
+  await pag.close();
+}
 if (parte('dias')) {
   const pag = await abrir();
   await pag.evaluate(() => { const S = __sb, { at } = A, m = S.grid; let k = 0; for (const r of [null, null, 'orc', 'dwarf']) { const a = k++ / 4 * 6.283; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < 9; i++) S.summon(x + i % 3, y + (i / 3 | 0), r ?? undefined); } });
   const t0 = Date.now(); for (let f = dias * 3600; f > 0; f -= 300) await pag.evaluate(() => __sb.simulate(300));
   console.log(((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await pag.evaluate(async () => {
     const { world: w, village: v, grid, clock } = __sb, N = await import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/tidings.js'))), folk = [...w.query('Person', 'Health')].filter(e => !w.has(e, 'Carcass'));
-    return [v, ...(v.rivals ?? []), ...(v.colonies ?? [])].filter(q => q?.center).map(q => { const F = folk.filter(e => (w.get(e, 'Home')?.village ?? 0) === (q.id ?? 0)); return { raza: q.race ?? 'gente', son: F.length, noticias: N.talkRows(w, q, F, clock.tick)?.rows.map(r => r[2] + ' ' + r[1]), costumbres: q.customs, paso: q.past }; }).concat({ cuentan: grid.eth?.cuentaNoticia ?? 0, uno: folk.map(e => N.newsRows(w, e)).sort((a, b) => b.length - a.length)[0] });
+    return [v, ...(v.rivals ?? []), ...(v.colonies ?? [])].filter(q => q?.center).map(q => { const F = folk.filter(e => (w.get(e, 'Home')?.village ?? 0) === (q.id ?? 0)); return { raza: q.race ?? 'gente', son: F.length, noticias: N.talkRows(w, q, F, clock.tick)?.rows.map(r => r[2] + ' ' + r[1]), costumbres: q.customs, paso: q.past }; }).concat({ cuentan: grid.eth?.cuentaNoticia ?? 0, uno: folk.map(e => N.newsRows(w, e, v)).sort((a, b) => b.length - a.length)[0] });
   }), null, 1));
   await pag.close();
 }

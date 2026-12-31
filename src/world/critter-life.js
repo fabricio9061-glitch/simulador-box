@@ -15,7 +15,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { frogGrown } from '../ai/frog-mind.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=817';
+import { YEAR } from '../core/calendar.js?v=818';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
