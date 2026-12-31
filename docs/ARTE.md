@@ -557,6 +557,10 @@ Cuatro patas con riostras, piso con baranda y techo de paja, en el lienzo de 64x
 
 Mostrador de tablas con un paño, cuatro postes y un toldo a rayas del color del pueblo, en el lienzo de 64x64 de las casas. `STALL_AT` dice dónde va el que atiende: `x` el centro, `foot` los pies y `rail` el borde de atrás del mostrador (lo de abajo no se dibuja: se lo ve de la cintura para arriba). Encima van hasta cuatro montones (`stallWares`, `src/render/yard.js`), con los mismos dibujos que la manta del comerciante: son lo que hay de verdad en el puesto y, durante un trato, uno de lo que trajo el otro.
 
+### Altar y templo (v834, `src/render/shrine.js`)
+
+Cuadro de 64x72 apoyado en y = 68, sin borde negro. Cuatro momentos: piedras sueltas que se van juntando (se cuentan de a nueve), mesa de piedra, mesa con la figura del dios, y templo abierto adelante para que se vea la figura. Cada raza cambia el material (`KIT`: madera, piedra gris del enano, ramas verdes del elfo, piedra lisa con brillo del alien) y cada dios su color (`GOD_COLOR`) y su figura. Lo que llevan se ve arriba de la mesa. La figura de quien juega es un sol con cara, nunca una cruz ni otro símbolo de verdad. Los gestos nuevos son `pray` (manos juntas, cabeza baja) y `dance`, en `rig-human.js`.
+
 ### Puente (v601, `src/render/bridge.js`)
 
 Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibujado entero una sola vez por largo y dirección. Pisa seis puntos de cada orilla para que no quede un hueco. El piso va corrido hacia el sur porque los pies caen más abajo que el lugar de la persona. Adelante lleva solo un tope bajo, para no tapar al que cruza. Lo que falta hacer se ve transparente. Orden: primero el que nada (pasa por abajo), después el puente, después el que camina. El ícono lleva agua y dos orillas atrás (`brook` en `src/ui/icons-town.js`): sin eso, de costado parecía una cerca.
