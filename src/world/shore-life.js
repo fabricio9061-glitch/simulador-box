@@ -20,7 +20,7 @@ import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=794';
+import { YEAR } from '../core/calendar.js?v=794';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -37,6 +37,7 @@ import { bedC } from '../ai/sleep.js';
 import { algaeOf, eatAlgae } from './algae.js';
 import { seaAt } from './cold-shore.js';
 import { dangerAt } from '../ai/mind.js';
+import { crabHour, crabDue, crabGrown, fatten, layNight, layPlace } from '../ai/shore-mind.js';
 import { FISH_ID, eats } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { higher, holeWater, mendStep, tendHole } from './crab-hole.js';
@@ -113,7 +114,6 @@ export function newCrab(grid, i, rng, extra = {}) {
   const [x, y] = tileXY(grid, i);
   return being({ k: 'crab', x: x + 0.5, y: y + 0.6, z: 0, s: 'hole', home: i, t: Math.floor(rng() * 300), face: 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', tx: x + 0.5, ty: y + 0.6, ...extra });
 }
-const crabActive = env => (env.hour >= 17.5 || env.hour < 8.5 || env.wet);
 // Cada cangrejo grande quiere su pedazo de playa: con otro viviendo pegado se miden las pinzas, y el más flojo se tiene que ir a cavar a otra parte.
 const ELBOW = 1.9;                                                        // a cuántas casillas de su cueva no banca a otro
 const homeDist = (grid, i, j) => Math.hypot(i % grid.w - j % grid.w, ((i / grid.w) | 0) - ((j / grid.w) | 0));
@@ -170,15 +170,16 @@ function crabMoveOut(grid, rng, o, b) {
 }
 export function crabStep(w, grid, rng, o, tick, env) {
   const b = beachOf(grid);
+  if (o.young && tick % 100 === 41 && crabGrown(o, tick)) o.young = false;
   if (!b.set.has(o.home)) { crabMoveOut(grid, rng, o, b); return; }      // le taparon la cueva, se la llevó el mar o la reventó una bomba: cava otra
   const [hx0, hy0] = tileXY(grid, o.home), hx = hx0 + 0.5, hy = hy0 + 0.6;
   if (holeWater(grid, rng, o, tick, b, env)) return;                      // el agua que le entra a la cueva (crab-hole.js)
-  if (tick % 100 === 41 && !o.young && crabOut(o) && crabActive(env)) { crabElbow(grid, rng, o, tick); if (o.home == null) return; }
+  if (tick % 100 === 41 && !o.young && crabOut(o) && crabHour(o, env)) { crabElbow(grid, rng, o, tick); if (o.home == null) return; }
   if (o.s === 'hib') { o.s = 'hole'; o.plug = false; }                   // partidas de cuando pasaban el invierno enterrados
   if (o.s === 'hib') { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 200); }
   if (tick % 100 === 41 && !o.young) {                                    // muchos días con hambre: cava su cueva en otra parte de la playa (ai/moving.js)
     if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 3 * DAY) o.mv = null; }
-    else if (restless(o, 100) && crabActive(env)) {
+    else if (restless(o, 100) && crabHour(o, env)) {
       const taken = new Set(onesOf(grid, 'crab').filter(c => c.k === 'crab' && c !== o && !c.gone).map(c => c.site ?? c.home));
       for (let k = 0; k < 150 && b.tiles.length; k++) {
         const i = b.tiles[Math.floor(rng() * b.tiles.length)], [x, y] = tileXY(grid, i), d = Math.hypot(x - o.x, y - o.y);
@@ -190,15 +191,15 @@ export function crabStep(w, grid, rng, o, tick, env) {
       o.lean = 0;
     }
   }
-  if (o.s === 'hole') { if (o.seal) return; const on = crabActive(env); if (!on && !o.plug) { o.plug = true; tally(grid, 'cangrejoTapa'); } if (on && --o.t <= 0) {
+  if (o.s === 'hole') { if (o.seal) return; const on = crabHour(o, env); if (!on && !o.plug) { o.plug = true; tally(grid, 'cangrejoTapa'); } if (on && --o.t <= 0) {
     o.plug = false; const way = tendHole(rng, o, b);
     if (way === 'move') { Object.assign(o, { home: null, site: null, dug: 0, flood: 0, dmg: 0, s: 'walk' }); o.washed ??= 1; tallyMove(grid, 'cangrejoSubeSuCueva'); return; }   // antes de que se le caiga, cava más arriba
     if (way) { o.s = 'mend'; return; }
     o.s = 'walk'; crabThink(grid, rng, o, tick, env);
   } return; }
-  if (o.s === 'mend') { if (!mendStep(grid, o, tick) || !crabActive(env)) { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 120); } return; }
+  if (o.s === 'mend') { if (!mendStep(grid, o, tick) || !crabHour(o, env)) { o.s = 'hole'; o.t = 60 + Math.floor(rng() * 120); } return; }
   if (o.s === 'home') { const r = crabMove(grid, o, hx, hy, o.v ?? 0.035); if (r === 'wall') { const i = beachNear(grid, rng, o.x, o.y, 4); if (i >= 0) o.home = i; return; } if (r) { o.s = 'hole'; o.v = null; o.t = 120 + Math.floor(rng() * 300); } return; }
-  if (!crabActive(env)) { o.s = 'home'; return; }
+  if (!crabHour(o, env)) { o.s = 'home'; return; }
   if (o.s === 'eat') {                                                   // comiendo carroña
     const c = env.w?.get(o.meal, 'Carcass'), f = c?.meat > 0 ? meatAt(env.w, o.meal) : null, dry = (x, y) => grid.terrainPassable(Math.floor(x), Math.floor(y));
     if (f && Math.hypot(f.x - o.x, f.y - o.y) < 2 + f.r && !mouthTo(o, f, 0.028, dry)) return;   // con las pinzas en la carne
@@ -256,6 +257,12 @@ function wadeIn(grid, rng, o) {
   }
   return false;
 }
+// Sacude la panza en el agua y suelta las larvas: se las lleva la corriente, y las que vuelven lo hacen a los tres o cuatro días.
+function spawn(grid, o, tick) {
+  const cs = grid.critterState, L = Array.isArray(cs.crabLarvae) ? cs.crabLarvae : (cs.crabLarvae = cs.crabLarvae > 0 ? [[cs.crabLarvae, tick + 2 * DAY]] : []);
+  L.push([4 + Math.round((o.vf ?? 0.6) * 4), tick + Math.round(DAY * (2.6 + Math.random() * 1.6))]); o.preg = undefined; cloud(grid, o.x, o.y, 24, tick); tally(grid, 'cangrejaSuelta');
+  cs.turtleNews ??= 'Una cangreja soltó sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa';
+}
 function dipStep(grid, rng, o, tick, b) {
   if (o.back || !o.land) {                                                // vuelve por donde entró
     if (!o.land || move(o, o.land[0], o.land[1], 0.022)) { o.land = null; o.back = 0; o.wetAt = tick; o.s = 'pick'; o.t = 40 + Math.floor(rng() * 60); }
@@ -263,6 +270,7 @@ function dipStep(grid, rng, o, tick, b) {
   }
   if (--o.t <= 0) { o.back = 1; return; }
   if (!move(o, o.tx, o.ty, 0.018)) return;
+  if (o.preg != null && crabDue(o, { hour: tick % DAY / DAY * 24 }, tick) && seaAt(grid, o.x, o.y)) { spawn(grid, o, tick); return; }
   if ((tick + (o.e ?? 0)) % 90 === 0 && b.sea && seaAt(grid, o.x, o.y) && eatAlgae(grid, b.sea, 0.01)) fed(o, 0.05);
   if (rng() < 0.012) { const x = o.x + (rng() - 0.5) * 0.7, y = o.y + (rng() - 0.5) * 0.3; if (seaAt(grid, x, y) && Math.hypot(x - o.land[0], y - o.land[1]) < 1.8) { o.tx = x; o.ty = y; } }   // unos pasos de costado por el fondo
 }
@@ -280,6 +288,11 @@ function crabThink(grid, rng, o, tick, env, opp = false) {
   if (opp && !hatch && meal == null) return false;
   if (!opp && !hatch && meal == null && waveWant(grid, rng, o, tick, env)) { const [x, y] = tileXY(grid, o.home); o.s = 'walk'; o.toWave = true; o.tx = x + 0.85; o.ty = y + 0.65; return true; }
   o.toWave = false; o.toWet = false; o.lured = null;
+  if (!opp && crabDue(o, env, tick)) {                                    // le pesan los huevos: baja al agua
+    if (wadeIn(grid, rng, o)) return true; const b = beachOf(grid); let i = -1, bd = 14;
+    for (const j of b.wet) { const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng(); if (d < bd && d > 0.6) { bd = d; i = j; } }
+    if (i >= 0) { o.s = 'walk'; o.tx = i % grid.w + 0.25 + rng() * 0.5; o.ty = ((i / grid.w) | 0) + 0.3 + rng() * 0.5; return true; }
+  }
   const want = decide(o, tick, rng, {
     can: [...(hatch ? ['Hunt'] : []), ...(meal != null ? ['Eat'] : []), 'Forage', 'Explore', 'Hide', 'Rest'],
     prey: hatch ? 1 - hd / 3.5 : 0, huntBelow: 0.9, food: meal != null ? 1 : 0, share: { Forage: 0.7 },
@@ -337,15 +350,12 @@ export function turtleStep(w, grid, rng, o, tick, env) {
   }
   switch (o.s) {
     case 'swim': {
-      // De noche, en su época, la hembra sale a poner (no todos los años: cada dos o tres)
-      if (o.sex === 'F' && env.phase === 1 && turtleNight(env) && tick % 50 === 0 && o.nestYear !== env.year && env.year - (o.lastNest ?? -9) >= 2
-        && onesOf(grid, 'turtle').some(c => c.k === 'turtle' && c.sex === 'M' && !c.young && !c.gone) && rng() < 0.12) {
-        let i = -1, bd = 30;                                               // la playa seca más cercana (arriba de donde moja el agua)
-        for (const j of b.tiles) { if (b.wet.has(j)) continue; const d = Math.hypot(j % grid.w + 0.5 - o.x, ((j / grid.w) | 0) + 0.5 - o.y) + rng() * 4; if (d < bd) { bd = d; i = j; } }
-        if (i >= 0) {
-          const [x, y] = tileXY(grid, i);
-          const p = seaNear(grid, x + 0.5, y + 0.5, 8);
-          if (p) { o.s = 'out'; o.tx = p[0]; o.ty = p[1]; o.nx = x + 0.5; o.ny = y + 0.55; o.nestYear = env.year; return; }
+      if (o.sex === 'F' && (tick + (o.e ?? 0)) % 50 === 0) {               // juntó grasa: una noche sale a poner (ai/shore-mind.js)
+        fatten(o, 50);
+        if (layNight(o, env, tick) && !o.flee && !coldAt(grid, Math.floor(o.x), Math.floor(o.y)) && rng() < 0.06 && onesOf(grid, 'turtle').some(c => c.k === 'turtle' && c.sex === 'M' && !c.young && !c.gone)) {
+          const i = layPlace(grid, rng, o, b, cs.turtleNests ?? [], tick), [x, y] = i >= 0 ? tileXY(grid, i) : [0, 0], p = i >= 0 && seaNear(grid, x + 0.5, y + 0.5, 8);
+          if (p) { Object.assign(o, { s: 'out', sun: false, nap: 0, fish: null, tx: p[0], ty: p[1], nx: x + 0.5, ny: y + 0.55 }); return; }
+          o.layNo = tick + 0.5 * DAY;
         }
       }
       if (tick % 100 === 0 && icyAt(grid, o.x, o.y)) {                      // agua helada: nada hacia la templada más cercana, mientras le respondan las aletas
@@ -406,7 +416,7 @@ export function turtleStep(w, grid, rng, o, tick, env) {
       {
         const n = 80 + Math.floor(rng() * 40);
         (cs.turtleNests ??= []).push({ x: o.x, y: o.y + 0.05, n, laid: n, at: tick + NEST_DAYS * DAY, hot: 0.55 });
-        o.lastNest = env.year;
+        o.lastNest = o.nestYear = env.year; o.fat = 0; o.nestAt2 = [Math.round(o.x), Math.round(o.y)]; tally(grid, 'tortugaPone');
         cs.turtleNews = `Una tortuga marina salió del mar y enterró ${n} huevos en la playa`;
         const p = seaNear(grid, o.x, o.y, 8); o.s = 'back'; o.tx = p?.[0] ?? o.x; o.ty = p?.[1] ?? o.y + 2;
       }
@@ -449,42 +459,18 @@ function nestStep(w, grid, rng, tick, env, cs) {
 
 // ---- una vez por día ----
 export function shoreDay(w, grid, rng, list, tick, env, cs) {
-  const { phase, sd, year } = env;
+  const { year } = env;
   let news = null;
   for (const n of cs.turtleNests ?? []) n.hot = clamp((n.hot ?? 0.5) + (grid.weather === 'clear' ? 0.05 : grid.weather === 'rain' ? -0.12 : -0.03), 0.1, 0.9);   // el sol calienta la arena y la lluvia la enfría: eso decide el sexo
-  // cangrejos
-  const crabs = list.filter(c => c.k === 'crab' && !c.gone);
-  if (phase === 1 && sd === PD[0]) for (const c of crabs) if (c.young && tick - (c.born ?? 0) > YEAR * 0.6) c.young = false;
-  if (phase === 1 && sd === PD[3] && !cs.bred.crab) {
-    cs.bred.crab = true;
-    const moms = crabs.filter(c => c.sex === 'F' && !c.young && (c.vf ?? 0.6) > 0.35), F = moms.length;
-    if (F && crabs.some(c => c.sex === 'M' && !c.young)) { for (const m of moms) { const q = seaNear(grid, m.x, m.y, 6); if (q) cloud(grid, q[0], q[1], 24, tick); } cs.crabLarvae = (cs.crabLarvae ?? 0) + moms.reduce((a, c) => a + (c.mateY === year ? 7 : 5), 0); news = `Las cangrejas soltaron sus huevos en el mar: las larvas viajan con la corriente y en unos días vuelven a la playa`; }
-  }
-  if (phase === 2 && sd === PD[1] && (cs.crabLarvae ?? 0) > 0) {
-    const n = Math.round(cs.crabLarvae * 0.3);                          // las que el mar devolvió: casi todas se las comieron los peces
-    cs.crabLarvae = 0;
-    const grown = crabs.filter(c => !c.young && c.home != null), S = (grid.eth ??= {});
-    let made = 0;
-    for (let k = 0; k < n; k++) {
-      const b = beachOf(grid), src = b.wet.size ? [...b.wet] : b.tiles; if (!src.length) break;
-      const i = src[Math.floor(rng() * src.length)];
-      const big = grown.find(c => homeDist(grid, c.home, i) < 3.5);          // salió del mar justo en la puerta de uno grande: casi siempre se lo come
-      if (big && rng() < 0.7) { fed(big, 0.12); S.cangrejoComeCria = (S.cangrejoComeCria ?? 0) + 1; continue; }
-      const kid = newCrab(grid, i, rng, { young: true, born: tick, s: 'pick', t: 60 }), sea = seaNear(grid, kid.x, kid.y, 5);
-      list.push(sea ? fromSea(kid, tick, sea, made) : kid); made++;
-    }
-    if (made >= 2) news = `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa`;
-  }
   // tortugas: las que nacieron acá vuelven de grandes a los cuatro años
-  if (phase === 0 && sd === PD[0] && !cs.bred.turtle) {
-    cs.bred.turtle = true;
+  {
     const youth = cs.turtleYouth ??= [];
-    for (const q of youth) q.n *= 0.7;                                   // en el mar abierto casi todas mueren
+    for (const q of youth) q.n *= 0.9564;                                // en el mar abierto casi todas mueren (siete de cada diez llegan a otro año)
     const adults = list.filter(c => c.k === 'turtle' && !c.young && !c.gone);
     let back = 0;
     for (const q of youth) {
       if (year - q.y < 4) continue;
-      let k = q.n * 0.04; q.n = 0;
+      let k = q.n * 0.006; q.n *= 0.86;                                  // cada una vuelve cuando le toca
       let n = Math.floor(k) + (rng() < k % 1 ? 1 : 0);
       for (; n > 0 && adults.length + back < turtleRoom(grid); n--) {
         const c = coastOf(grid, beachOf(grid).sea ?? { tiles: [] }).tiles; if (!c.length) break;
@@ -497,9 +483,24 @@ export function shoreDay(w, grid, rng, list, tick, env, cs) {
   }
   return news;
 }
+// Las larvas que el mar devuelve: casi todas se las comieron los peces.
+function larvaeBack(grid, rng, tick, cs) {
+  const L = cs.crabLarvae; if (!Array.isArray(L) || !L.length || tick % 100) return null; let made = 0; const S = (grid.eth ??= {});
+  for (const q of L) if (tick >= q[1]) {
+    const b = beachOf(grid), src = b.wet.size ? [...b.wet] : b.tiles, grown = onesOf(grid, 'crab').filter(c => c.k === 'crab' && !c.gone && !c.young && c.home != null);
+    for (let k = 0; k < q[0] && src.length; k++) {
+      if (rng() > 0.3) continue; const i = src[Math.floor(rng() * src.length)], big = grown.find(c => homeDist(grid, c.home, i) < 3.5);   // salió del mar justo en la puerta de uno grande: casi siempre se lo come
+      if (big && rng() < 0.7) { fed(big, 0.12); S.cangrejoComeCria = (S.cangrejoComeCria ?? 0) + 1; continue; }
+      const kid = newCrab(grid, i, rng, { young: true, born: tick, s: 'pick', t: 60 }), sea = seaNear(grid, kid.x, kid.y, 5); grid.critters.push(sea ? fromSea(kid, tick, sea, made) : kid); made++;
+    }
+    q[0] = 0;
+  }
+  if (L.some(q => !q[0])) cs.crabLarvae = L.filter(q => q[0]);
+  return made >= 2 ? `Salieron del mar ${made} cangrejitos: son las crías de las cangrejas de la playa` : null;
+}
 // Cada pocos ticks: nidos y avisos.
 export function shoreTick(w, grid, rng, tick, env, cs) {
-  let news = nestStep(w, grid, rng, tick, env, cs);
+  let news = nestStep(w, grid, rng, tick, env, cs) ?? larvaeBack(grid, rng, tick, cs);
   if (cs.turtleNews) { news ??= cs.turtleNews; cs.turtleNews = null; }
   return news;
 }
@@ -541,10 +542,11 @@ export function shoreReact(w, grid, rng, list, tick, env, closest, seen) {
       scared(c, s.o.x, s.o.y, tick, s.o.id, 0.5);
       c.s = 'home'; c.v = 0.06; c.prey = null;
       say(grid, 'crabrun', tick, 400, c.x, c.y - 0.6, 'Los cangrejos corren de costado a sus cuevas', '#f4d8b0');
-    } else if (c.k === 'turtle' && c.s === 'bask') {                     // tomando sol: si ve a alguien que le da miedo, al agua
+    } else if (c.k === 'turtle' && !c.young && (c.s === 'bask' || c.s === 'crawl')) {   // tomando sol o yendo a poner: si ve a alguien que le da miedo, al agua. (Cuando ya está cavando no larga)
       const s = seen(c, 3.2, o => (o.kind === 'person' || o.kind === 'hunter') && !o.asleep);
       if (!s) continue;
       scared(c, s.o.x, s.o.y, tick, s.o.id, 0.5);
+      if (c.s === 'crawl' && !c.sun) { c.layNo = tick + Math.round(DAY * (0.6 + rng())); tally(grid, 'tortugaSeArrepiente'); }
       const p = seaNear(grid, c.x, c.y, 8); c.s = 'back'; c.sun = false; c.v = 0.012; c.tx = p?.[0] ?? c.x; c.ty = p?.[1] ?? c.y + 2;
     } else if (c.k === 'turtle' && c.young && c.s === 'run') {
       const t = closest(c.x, c.y, 1, o => o.kind === 'hunter' && !o.asleep && eats(o.id, 'turtle'));
