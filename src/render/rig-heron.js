@@ -2,10 +2,10 @@
 // movida por lo que hace: parada en la orilla con el cuello en S, mira alrededor y parpadea; al ver una presa se queda dura
 // y estira el cuello de golpe; camina despacio levantando bien las patas; traga con la cabeza para arriba; vuela con
 // aletazos lentos, el cuello recogido y las patas estiradas para atrás; duerme encogida arriba del árbol.
-import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=782';
-import { flesh, voval, limb } from './flesh.js?v=782';
-import { wingFold, wingOpen } from './feathers.js?v=782';
-import { birdWeather } from './avian.js?v=782';
+import { R, px, line, bake, now, blink, flap, stepOn, foot } from './rig-kit.js?v=783';
+import { flesh, voval, limb } from './flesh.js?v=783';
+import { wingFold, wingOpen } from './feathers.js?v=783';
+import { birdWeather } from './avian.js?v=783';
 
 const GL = '#b9c1cb', W = '#f2f1ea', K = '#2a2c36', Y = '#e8b640', YD = '#b9862a', L = '#8a7a58', LD = '#5e5444';
 const BODY = { base: '#a3adb9', back: '#8b96a4', belly: '#dfe2e4', bellyAt: 0.45 }, NECK = { base: W, back: '#d9dad6', belly: '#ffffff', backAt: -0.55 };
@@ -43,19 +43,27 @@ export function heronDraw(c, s, t) {
   const closed = blink(s, t, 2, 7);
   if (fly) {
     const w = flap(s, 1.6, 6), up = Math.round(w * 4);
-    const key = `f${up}${young ? 1 : 0}`;
+    const key = `f${up}${young ? 1 : 0}${c.twig ? 't' : ''}`;
     const img = bake(s, key, 34, 28, () => {
       const by = 14, a = -w * 1.05, wx = 15 - Math.abs(w), wy = by - 1 + Math.sin(a) * 5, tx = wx - 3.4, ty = wy + Math.sin(a * 1.25) * 6.4;
       wingOpen([19, by], [wx + 2, wy], [tx + 2, ty], [-5.2, 1.2], OPEN, { n: 6, slot: 0.6 }, -1);   // el ala de atrás
       line(9, by + 2, 1, by + 3, LD); line(9, by + 3, 2, by + 4, L); R(0, by + 3, 2, 1, L);   // las patas estiradas para atrás
       flesh([[8, by + 1.4, 1], [13, by + 1, 2.4], [18, by + 0.6, 2.3], [21, by, 1.6]], BODY, { fur: { n: 0.25, e: 0, s: 2 } });
       flesh([[21, by + 0.6, 1.6], [23, by + 1.2, 1.5], [24, by - 0.6, 1.4]], NECK, {});   // el cuello recogido
-      head(23, by - 3, false, young, true, 1, 0);
+      head(23, by - 3, false, young, true, 1, 0); if (c.twig) { line(27, by - 3, 31, by + 3, '#80603f'); px(30, by - 1, '#b89866'); px(29, by + 2, '#644832'); }   // la ramita para el nido
       wingOpen([18, by - 0.5], [wx, wy], [tx, ty], [-5.6, 1.4], OPEN, { n: 6, slot: 0.7 });
     });
     return { img, ax: 16, ay: 18 };
   }
   const air = birdWeather(c, s, t), f = air.puff * 0.3, gap = air.pant > 0.6 ? 2 : air.pant ? 1 : 0;   // esponjada de frío, o jadeando (avian.js)
+  if (c.wooing && c.s === 'roost') {                                            // llama a una hembra: estira el cuello para arriba, lo baja y lo sacude
+    const u = (t * 0.28 + s.q) % 1, h = u < 0.3 ? Math.round(u / 0.3 * 5) : u < 0.55 ? 5 : u < 0.8 ? Math.round((0.8 - u) / 0.25 * 5) : 0, open = h === 5;
+    const img = bake(s, `s${h}${closed ? 1 : 0}`, 22, 26, () => {
+      legs(8, 20, 0, 0, 5); body(4, 14, false);
+      neck([[12.6, 16], [14.4, 13.4 - h * 0.4], [13.8, 11 - h], [14.2, 8.6 - h]], !open); head(13, 5 - h, closed, false, true, 1, open ? -3 : 0, open ? 1 : 0);
+    });
+    return { img, ax: 9, ay: 24 };
+  }
   if (c.s === 'roost' || c.s === 'nest') {                                     // encogida arriba del árbol
     const key = `r${closed ? 1 : 0}${young ? 1 : 0}${c.s === 'nest' ? 1 : 0}${air.puff}${air.hot}${gap}`;
     const img = bake(s, key, 20, 16, () => {
@@ -74,8 +82,8 @@ export function heronDraw(c, s, t) {
     stepOn(s, cyc, 6);
     const f1 = foot(s.ph, 0, duty, 4, 2), f2 = foot(s.ph, 0.5, duty, 4, 2); la = Math.round(f1[0]); lb = Math.round(f2[0]); lift = Math.round(Math.max(f1[1], f2[1]));
   }
-  const watch = stir || bait;
-  const look = !strike && !eat && !watch && now(s, 'look', t, 3, 9, 1.2) >= 0, preen = !strike && !eat && !walk && !watch && now(s, 'preen', t, 10, 24, 1.6) >= 0;
+  const watch = stir || bait, tidy = c.want === 'Groom' && c.s === 'wade';   // acicalándose
+  const look = !strike && !eat && !watch && now(s, 'look', t, 3, 9, 1.2) >= 0, preen = !strike && !eat && !walk && !watch && (tidy ? Math.sin(t * 0.9 + s.q * 6) > -0.4 : now(s, 'preen', t, 10, 24, 1.6) >= 0);
   const idle = !strike && !eat && !walk && !watch, cosy = idle && !preen && !s.att && air.puff, G = idle || walk ? gap : 0;
   const gulp = eat && Math.sin(t * 7 + s.q * 5) > 0.2 ? 1 : 0;
   const key = `w${watch ? 1 : 0}${strike ? 1 : 0}${eat ? 1 : 0}${gulp}${look && !cosy ? 1 : 0}${preen ? 1 : 0}${closed ? 1 : 0}${la},${lb},${lift}${young ? 1 : 0}${cosy ? 'c' : ''}${air.puff}${air.hot}${G}`;
