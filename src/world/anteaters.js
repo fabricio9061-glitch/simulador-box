@@ -67,6 +67,9 @@ export function newAnteater(grid, rng, x, y, extra = {}) {
   return being({ k: 'anteater', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, tx: x, ty: y, hill: null, last: null, ate: 0, sex: rng() < 0.5 ? 'M' : 'F', ...extra });
 }
 const free = (o, t = 0) => { o.s = 'walk'; o.hill = null; o.via = null; o.t = t; o.tx = o.x; o.ty = o.y; };
+const far = (o, a) => Math.hypot(a.x - o.x, a.y - o.y);
+// Con hambre y comida a mano no espera a dormir todo: se levanta en cuanto le da el cuerpo para llegar (caminar cansa unos 0,016 por casilla).
+const canReach = (grid, o, tick) => { const vf = o.vf ?? 1, vs = o.vs ?? 1; if (vf > 0.4 || vs < 0.2) return false; const [a] = pickHill(grid, o, tick); return !!a && !o.skip?.has(a) && vs > 0.15 + far(o, a) * 0.016 + vf * 0.2; };
 // Lo que tiene al alcance de la nariz o de la memoria: el hormiguero que más le conviene, o de dónde viene el olor.
 function pickHill(grid, o, tick) {
   let best = null, bd = 90; const hungry = Math.max(0, 0.5 - (o.vf ?? 0.5)) * 2, N = o.nests;
@@ -76,8 +79,11 @@ function pickHill(grid, o, tick) {
     const known = i >= 0 || raw < nestSmell(a) || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
     if (!known || raw < nestSmell(a) && a.ants < 5) continue;             // de cerca huele que ahí no queda casi nadie
     const ago = i >= 0 ? tick - N[i + 2] : 1e9;                          // el que visitó hace un rato todavía está alborotado; al que encontró casi vacío le da días para reponerse
-    if (i >= 0 && N[i + 3] && ago < (0.2 + 0.8 * Math.min(1, (o.vf ?? 1) * 1.3)) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
-    const d = raw + (N?.[i + 3] ? 70 * Math.max(0, 1 - ago / POOR) : 28 * Math.max(0, 1 - ago / (0.7 * TICKS_PER_DAY)) * (1 - 0.6 * hungry)) + (o.skip?.has(a) ? 200 : 0) + Math.min(1.5, dangerAt(o, a.x, a.y, tick)) * 20 * (1 - hungry);
+    const poor = i >= 0 && N[i + 3] && !(raw < nestSmell(a) && a.ants >= (a.sp === 'termite' ? 12 : 9));   // lo dejó casi vacío, pero si ahora huele que se repuso, vuelve
+    if (poor && ago < (0.2 + 0.8 * Math.min(1, (o.vf ?? 1) * 1.3)) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
+    // Al que huele cerca le nota también cuántas hay. Y el que se va de una zona porque ahí no le alcanzaba no vuelve a los mismos de siempre, salvo que no haya otra.
+    const d = raw + (poor ? 70 * Math.max(0, 1 - ago / POOR) : 28 * Math.max(0, 1 - ago / (0.7 * TICKS_PER_DAY)) * (1 - 0.6 * hungry)) + (o.skip?.has(a) ? 200 : 0) + (raw < nestSmell(a) ? Math.max(0, 10 - a.ants) * 1.5 : 0)
+      + (o.mv && i >= 0 && raw >= nestSmell(a) && ago < 2.5 * TICKS_PER_DAY ? 40 : 0) + Math.min(1.5, dangerAt(o, a.x, a.y, tick)) * 20 * (1 - hungry);
     if (d < bd) { bd = d; best = a; }
   }
   return [best, sc];
@@ -117,7 +123,7 @@ function act(grid, rng, o, tick, env) {
   if (want !== 'Eat') o.hill = null;
   switch (want) {
     case 'Eat': {
-      if (o.hill && !o.hill.dead && was === 'Eat') return;                // ya iba para uno
+      if (o.hill && !o.hill.dead && was === 'Eat' && !(hill && hill !== o.hill && far(o, hill) < nestSmell(hill) && far(o, hill) < far(o, o.hill) * 0.6)) return;   // ya iba para uno, y en el camino no huele otro bastante más cerca
       const way = hill && wayToHill(grid, o, hill);
       if (way) { o.hill = hill; o.tx = way.x; o.ty = way.y; o.via = way.via.length ? way.via : null; return; }
       if (hill) (o.skip ??= new Set()).add(hill);                          // no hay por dónde llegar
@@ -175,7 +181,7 @@ export function anteaterStep(grid, rng, o, tick, env) {
     else if (restless(o, 100)) { setOff(o, tick, rng); o.skip = null; tallyMove(grid, 'hormigueroSeVa'); }
   }
   if (o.s === 'sleep') {                                                 // duerme hasta que se le pasa el sueño; echado sin dormir, hasta que se le pasa el cansancio
-    if (o.want === 'Rest' ? (o.ve ?? 1) >= FRESH || (o.vf ?? 1) < 0.2 : !bedC(o, bedHour(o, env)) || (o.vf ?? 1) < 0.5 && (o.vs ?? 1) > 0.45 + (o.vf ?? 1) * 0.5) free(o);   // con hambre se levanta antes, aunque no sea su hora
+    if (o.want === 'Rest' ? (o.ve ?? 1) >= FRESH || (o.vf ?? 1) < 0.2 : !bedC(o, bedHour(o, env)) || (o.vf ?? 1) < 0.5 && (o.vs ?? 1) > 0.45 + (o.vf ?? 1) * 0.5 || (tick + o.e) % 60 === 0 && canReach(grid, o, tick)) { free(o); o.skip = null; }   // con hambre se levanta antes, aunque no sea su hora
     return null;
   }
   if (o.s === 'rear') {
@@ -214,6 +220,9 @@ export function anteaterStep(grid, rng, o, tick, env) {
   const gx = o.via?.length ? o.via[0][0] : o.tx, gy = o.via?.length ? o.via[0][1] : o.ty;   // el camino que rodea el agua, de punto en punto
   const dd = Math.hypot(gx - o.x, gy - o.y) || 1, len = Math.min(0.5, dd), nx = o.x + (gx - o.x) / dd * len, ny = o.y + (gy - o.y) / dd * len;   // mira medio paso adelante
   if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) {           // agua en el camino: rodea o prueba otro hormiguero
+    if (o.hill && !(tick - (o.redo ?? -1e9) < 200)) {                      // se corrió del camino (fue a tomar agua, lo empujaron): lo busca de nuevo desde acá antes de darse por vencido
+      o.redo = tick; const w = wayToHill(grid, o, o.hill); if (w) { o.tx = w.x; o.ty = w.y; o.via = w.via.length ? w.via : null; return null; }
+    }
     if (o.hill) (o.skip ??= new Set()).add(o.hill);
     const tired = o.want === 'Sleep' || o.want === 'Rest'; free(o); if (tired) o.s = 'sleep';   // no llega a donde quería: se echa acá
     return null;
