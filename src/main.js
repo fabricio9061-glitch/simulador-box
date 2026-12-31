@@ -214,6 +214,7 @@ import { plagueRows } from './world/sick-ways.js';
 import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senescence } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
 import { kithText } from './ai/kith.js';
+import { ownWayText } from './ai/own-way.js?v=777';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';
 import { LARVA, lifespanSystem, meanDays, organsOf, tollOf, tollRows } from './world/lifespan.js?v=777';
@@ -1668,7 +1669,7 @@ function personPanel(el, e) {
       brain.was ? sec('antes', 'Lo que era antes', brain.was.from === 'monkey' ? 'Un mono' : 'Una persona', row('star', brain.was.from === 'monkey' ? 'Vivía en los árboles, con su tropa. Con el Reloj vuelve a ser ese mono' : 'Tenía otra vida en otro pueblo. Con el Reloj vuelve a ser quien era')) : null,
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
-      sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
+      sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${ownWayText(world, e) ? row('star', ownWayText(world, e)) : ''}${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
       fameSec(e, ga), mettleSec(e, !male), organSec('human', e),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
@@ -1812,9 +1813,9 @@ function dwarfCard(el, e, st) {
   } else if (st.kind === 'stele') {
     const G = [...(v?.grudges ?? [])].reverse(), F = [...(v?.fallen ?? [])].reverse(), open = v ? openGrudges(v).length : 0, T = loreOf(v), wise = Object.entries(v?.lore ?? {}).filter(([, L]) => L.carved);
     setPanel(el, { img: townIcon('stele'), title: st.name, act: open ? `${open} sin saldar` : 'Todo saldado',
-      secs: [wise.length ? sec('tallado', 'Saberes tallados', few(wise.map(([k]) => T[k].name)), wise.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo lea`, `${cap(T[k].name)}:`)).join('')) : null, sec('agravios', 'Agravios', G.length ? few(G.slice(0, 3).map(g => g.beast)) : 'Ninguno', G.slice(0, 8).map(g => row('danger', g.paid ? `atacó a ${g.hurt.join(', ')}. Saldado` : `atacó a ${g.hurt.join(', ')}. Sin saldar`, `${cap(g.beast)}:`)).join('') || row('calm', 'Nadie les debe nada')),
+      secs: [wise.length ? sec('tallado', 'Saberes tallados', few(wise.map(([k]) => T[k].name)), wise.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo lea`, `${cap(T[k].name)}:`)).join('')) : null, sec('agravios', 'Agravios', G.length ? few(G.slice(0, 3).map(g => g.beast)) : 'Ninguno', G.slice(0, 8).map(g => row('danger', g.paid ? `atacó a ${g.hurt.join(', ')}. ${g.let ? 'Lo perdonaron' : 'Saldado'}` : `atacó a ${g.hurt.join(', ')}. Sin saldar`, `${cap(g.beast)}:`)).join('') || row('calm', 'Nadie les debe nada')),
         F.length ? sec('caidos', 'Los que ya no están', few(F.slice(0, 3).map(q => q.name)), F.slice(0, 12).map(q => row('skull', `día ${q.day}`, `${q.name}:`)).join('')) : null],
-      body: '<p>Acá tallan quién les hizo daño, a quién perdieron y lo que descubrieron, para que no se olvide. Un agravio se salda recién cuando ese animal muere.</p>' });
+      body: '<p>Acá tallan quién les hizo daño, a quién perdieron y lo que descubrieron, para que no se olvide. Un agravio se salda cuando ese animal muere, o cuando ya nadie le guarda rencor.</p>' });
   } else {
     const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), left = leftIn(st), size = 63 + 14 * (st.depth ?? 1);
     const down = [...world.query('Person', 'Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inside && b.job?.type === 'Delve' && (world.get(o, 'Home')?.village ?? 0) === (st.village ?? 0); });
