@@ -244,7 +244,7 @@ function flatten(grid, M, tick) {
   if (Math.hypot(M.x - (M.gx ?? -99), M.y - (M.gy ?? -99)) > 1) { M.gx = M.x; M.gy = M.y; M.gt = tick; return; }
   if (tick - M.gt < 120 || M.pressed === M.gt) return;
   M.pressed = M.gt;
-  const x = Math.floor(M.gx) + 0.5, y = Math.floor(M.gy) + 0.5, L = (grid.laid ?? []).filter(o => tick - o.at < LAID && Math.hypot(o.x - x, o.y - y) > 7);   // si cae encima de otra marca, queda la nueva
+  const x = Math.floor(M.gx) + 0.5, y = Math.floor(M.gy) + 0.5, L = (grid.laid ?? []).filter(o => tick - o.at < LAID && Math.hypot(o.x - x, o.y - y) > 7.3);   // si cae encima de otra marca, queda la nueva
   L.push({ x, y, at: tick }); grid.laid = L;
 }
 

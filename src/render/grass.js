@@ -119,11 +119,12 @@ function bare(bio, a, v) {
 // mismo lado, más claros porque la luz les da de costado, y el borde en sombra contra el pasto parado. Es redondo de verdad: se corta por píxel, no por casilla.
 const REACH = 4, STAGES = 4;
 function laidAt(grid, tx, ty) {
+  let best = null, near = REACH + 0.4;                                    // más lejos que eso no hay nada dibujado; entre dos marcas vecinas, la de centro más cercano
   for (const o of grid.laid ?? []) {
-    const dx = tx - Math.floor(o.x), dy = ty - Math.floor(o.y); if (Math.abs(dx) > REACH || Math.abs(dy) > REACH) continue;
-    const old = Math.floor(((grid.tickNow ?? o.at) - o.at) / LAID * STAGES); if (old >= 0 && old < STAGES) return { dx, dy, old };
+    const dx = tx - Math.floor(o.x), dy = ty - Math.floor(o.y), r = Math.hypot(dx, dy); if (Math.abs(dx) > REACH || Math.abs(dy) > REACH || r >= near) continue;
+    const old = Math.floor(((grid.tickNow ?? o.at) - o.at) / LAID * STAGES); if (old >= 0 && old < STAGES) { best = { dx, dy, old }; near = r; }
   }
-  return null;
+  return best;
 }
 // De 0 a 1 cuán adentro de lo acostado está un punto (r: lejos del centro, en casillas); 0, afuera.
 const inLaid = r => Math.max(0, Math.min(1, (1.3 - r) * 4), Math.min(1, Math.min(r - 2.35, 3.65 - r) * 4));

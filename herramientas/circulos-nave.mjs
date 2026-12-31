@@ -46,6 +46,7 @@ console.log('ms por rehecha entera del pasto a la vista', JSON.stringify(ms));
 }
 if (PARTE === 'biomas') {
   await paso(1300 - await pag.evaluate(() => __sb.clock.tick % 3600));         // de día
+  { const q = lugar[5] ?? P; await pag.evaluate(([x, y]) => { __sb.grid.laid = [[0, 0], [5, 6], [-8, 1]].map(([a, b]) => ({ x: x + a + 0.5, y: y + b + 0.5, at: __sb.clock.tick })); }, [q.x, q.y]); await foto('vecinas', q.x, q.y, 6); }   // tres marcas pegadas: ninguna corta a la otra
   for (const [b, q] of Object.entries(lugar)) for (const edad of [0, 0.6, 1.1]) {
     await pag.evaluate(([x, y, a]) => { __sb.grid.laid = [{ x: x + 0.5, y: y + 0.5, at: __sb.clock.tick - Math.round(a * 3600) }]; }, [q.x, q.y, edad]); await foto(`bioma-${b}-${edad}`, q.x, q.y, 6);
   }
