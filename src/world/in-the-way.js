@@ -7,7 +7,7 @@
 // · Las madrigueras van por den-trouble.js, que suma lo que estorban (nag) a lo que se comen.
 import { fieldOwner } from './farm.js';
 import { treeAt, inOrchard } from './trees.js';
-import { structBox } from './clearing.js?v=797';
+import { structBox } from './clearing.js?v=798';
 import { nestsInTree } from './dwellers.js';
 import { isFruit } from '../data/harvest.js';
 import { bushClash } from './plant-room.js';
