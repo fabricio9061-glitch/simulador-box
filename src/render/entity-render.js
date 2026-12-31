@@ -122,7 +122,7 @@ import { RACK_AT, pieceFrame } from './rack.js?v=844';
 import { boothed, keeperIn, onCounter } from '../world/stall.js?v=844';
 import { lookoutAt } from '../world/lookout.js?v=844';
 import { hasTorch, drawTorch, towerLit } from './torch.js?v=844';
-import { drawBanner } from './banner.js';
+import { drawBanner } from './banner.js?v=844';
 import { crownArt } from '../world/polity.js?v=844';
 import { treeGuests, drawGuests } from './in-trees.js?v=844';
 import { spriteFrame, outlined, SPRITE_W, SPRITE_H } from './sprites.js';
@@ -554,7 +554,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       dw = 16 * shrink * scale; dh = 12 * shrink * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else if (species === 'human') {                                     // de lejos: el mismo aldeano, a la mitad
       const sat = ride && ride.how !== 'stand' ? { ride: { ...ride, u: Math.round((ride.u ?? 0) * 12) / 12 } } : null;   // sentado en un bote
-      const some = crowded && !sat && !ride && e !== selected && !wear.load && !wear.hold && !wear.bag && !wear.tied && !wear.crown && !wear.shroud;   // de a miles, los que no llevan nada raro comparten dibujos
+      const some = crowded && !sat && !ride && e !== selected && !wear.flag && !wear.load && !wear.hold && !wear.bag && !wear.tied && !wear.crown && !wear.shroud;   // de a miles, los que no llevan nada raro comparten dibujos
       img = some ? humanCrowd(p0, look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), ...wear }) : humanFar(look, sex, { young, old: lifeStage(w, e) === 'old', seed: (e * 0.6180339) % 1, pose, dir: pose === 'stand' || !mover?.path.length ? 'down' : farDir(p0, mover), pick: e === selected, ...wear, ...sat, ...(ride ? { dir: 'side', pose: 'stand' } : null) }); grip = img.grip;
       dw = 16 * scale; dh = 13 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
     } else {
@@ -563,6 +563,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       dw = iw = im.width * scale; dh = ih = im.height * scale;
       img = outlined(im, e === selected ? PICK : INK);
     }
+    const pole = img.pole;                                                    // dónde agarra el estandarte
     const fore = !carcass && !sunk ? img.front : null;                        // el brazo que pasa por delante del que tiene agarrado (embrace.js)
     p.face = p0.face;
     const u = hd ? scale * 2 : scale, headTop = hd ? by - dh + 3 * scale : by - dh;   // medida para casco y corona
@@ -595,6 +596,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (!rot && !carcass && species !== 'human' && (g?.mut || H?.scar || H?.dose > 0 || tox?.k === 'peste' || tox?.k === 'mutageno')) { const mk = markOf(species, g?.mut, H?.scar, tox); if (mk) img = marked(img, mk, H, (e * 0.6180339) % 1); }   // secuelas de la radiación
     if (damp > 0) img = wetCoat(img, damp);
     if (burnt) img = charred(img, burnt, (e * 0.6180339) % 1);
+    const banner = (x, pole, H) => drawBanner(ctx, e, { face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, x, by, scale, hd ? 1 : 0.5, timeMs, grid?.terrColors?.[home?.village ?? 0] ?? '#d23a4a', !!mover?.path.length, pole, H);
+    if (wear?.flag && !carcass && !air && !sunk) banner(cx, pole);   // el estandarte del enviado: detrás del cuerpo, en su mano
     if (lit) { flamesBehind(ctx, cx, by, fw, fh, scale, timeMs, e % 97); burnSmoke(H ?? carcass, p.x, p.y, fw * scale / (TILE * cam.z), timeMs); }
     if (brain?.captive && !carcass) drawBonds(ctx, w, cam, p, brain.captive, cx, by, scale);
     if (species === 'human' && brain?.job?.type === 'SealHunt' && (brain.job.phase === 'drag' || brain.job.reel) && w.has(brain.job.body, 'Position')) { const q = w.get(brain.job.body, 'Position'); drawTow(ctx, cx, by - 0.42 * TILE * cam.z, cam.x + q.x * TILE * cam.z, cam.y + q.y * TILE * cam.z, scale); }   // la soga con que arrastra la foca
@@ -626,7 +629,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (sunk && blow != null && hd) { const k = species === 'human' ? 0.8 : Math.max(0.6, Math.min(1.8, dw / scale / 30)); strikeWash(ctx, cx + p.face * dw * (species === 'human' ? 0.24 : 0.4), floor, p.face, scale, blow, (e * 7 + (brain?.job?.next ?? 0)) % 97, k); }
     if (eg != null) openShell(ctx, nb.egg, eg, cx, by, eS, e * 0.618);
     if ((species === 'otter' || species === 'bear') && !carcass) otterCatch(ctx, brain, cx, by, p.face, dw, scale);   // el pescado que está comiendo
-    if (species === 'human' && !carcass && !air && !sunk && brain?.envoy && brain.envoy.phase !== 'load' && brain.envoy.phase !== 'build' && !brain.asleep && !brain.inside) drawBanner(ctx, e, { face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, ride && brain.canoe != null ? cx - (p.face ?? 1) * 24 * scale * (hd ? 1 : 0.5) : cx, by, scale, hd ? 1 : 0.5, timeMs, grid?.terrColors?.[home?.village ?? 0] ?? '#d23a4a', !!mover?.path.length);
+    if (species === 'human' && !carcass && !air && !sunk && brain?.envoy && brain.canoe != null && !brain.asleep && !brain.inside) banner(ride ? cx - (p.face ?? 1) * 24 * scale * (hd ? 1 : 0.5) : cx, null, 31);   // en el barco, clavado en la popa
     if (species === 'human' && !carcass && !air && w.has(e, 'Soldier') && hasTorch(w, e, grid?.tickNow ?? 0)) drawTorch(ctx, e, { x: rx, y: ry, face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, cx, by, scale, hd ? 1 : 0.5, timeMs, brain?.job?.act === 'shake');
     if (lit) flamesFront(ctx, cx, by, fw, fh, scale, timeMs, e % 97);
     if (carcass?.hid > 0.05 && carcass.how !== 'water') {                 // tapado con tierra, ramas u hojas (ai/larder.js): el montón, por el medio del cuerpo
@@ -864,8 +867,8 @@ function outfit(w, e, brain, grid) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, who = job?.arms ? heldBy(w, e) : null, hold = who != null ? heldLook(w, who, dressed(w, who, w.get(who, 'Genes') ?? { color: '#999999' }, grid), (who * 0.6180339) % 1) : null, load = hold ? 'person' : lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : (job?.type === 'Caravan' && job.phase !== 'load' && !job.spread) || (job?.type === 'Envoy' && brain.envoy && Object.keys(brain.envoy.gift).length) ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
   const RA = RACE_ARMS[sol?.weapon], away = brain?.asleep || brain?.inside || job?.type === 'HuntGame' || job?.type === 'Sleep' || job?.type === 'Rest';   // el arma de su raza: la deja para dormir, y caza con lanza
-  if (brain?.captive) return { arms: null, hold: null, bag: null, helm: false, crown: 0, sword: false, lance: false, shield: 0, load: null, bones: false, feather: false, shroud: null, tied: !brain.asleep };   // preso: sin armas y con las manos atadas
-  return { arms: w.get(e, 'Arms')?.kind ?? (away ? null : RA?.kind ?? null), hold, bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol && !w.get(e, 'Person')?.race, crown: crownArt(w, e), sword: !!sol?.weapon && sol.weapon !== 'lanza' && !RA, lance: sol?.weapon === 'lanza' || (sol?.weapon === 'lanzaorca' && !away), shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
+  if (brain?.captive) return { flag: false, arms: null, hold: null, bag: null, helm: false, crown: 0, sword: false, lance: false, shield: 0, load: null, bones: false, feather: false, shroud: null, tied: !brain.asleep };   // preso: sin armas y con las manos atadas
+  return { flag: !!brain?.envoy && brain.canoe == null && brain.envoy.phase !== 'load' && brain.envoy.phase !== 'build' && !brain.asleep && !brain.inside, arms: w.get(e, 'Arms')?.kind ?? (away ? null : RA?.kind ?? null), hold, bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol && !w.get(e, 'Person')?.race, crown: crownArt(w, e), sword: !!sol?.weapon && sol.weapon !== 'lanza' && !RA, lance: sol?.weapon === 'lanza' || (sol?.weapon === 'lanzaorca' && !away), shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
 const GATHERED = ['berries', ...Object.keys(GOOD_COLOR).filter(k => k !== 'oil')];

@@ -317,8 +317,11 @@ export function humanRig(key, o) {
   const s = motion(key, o.x, o.y, 0, o.t), ride = o.zombie || o.lie || o.held ? null : o.ride, sat = ride && ride.how !== 'stand' ? ride : null;
   if (ride) { s.v = s.step = 0; if (sat) o = { ...o, act: null, gesture: null, sneak: false, crawl: null }; }   // a bordo lo lleva el bote: no da pasos (rowing.js)
   s.pick = o.pick; s.fps = o.fps ?? 30;
+  // El estandarte del enviado: lo lleva en la mano derecha; discutiendo o dando el regalo, en la otra. El paño y la vara los pone banner.js, donde quedó la mano (canvas.pole).
+  const flag = o.flag && !sat && !o.lie && !o.crawl && !o.zombie && !o.gesture && !o.held && !o.hold && !o.tied && (!o.act || FLAG_ACTS.has(o.act)) && (!o.load || o.load === 'pack' || o.load === 'game') ? (o.act ? 2 : 1) : 0; s.pole = null; s.flag = flag;
+  if (flag) o = { ...o, arms: null, spear: false }; o = { ...o, flag };   // viene en paz: el arma, guardada
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F' || o.look?.race === 'alien', o.look?.race), long = o.sex === 'F' && st.hair !== 'bun', ouch = o.hurt && !o.lie && !o.crawl && !sat ? folkHurt(folkBody(B), o.hurt, o.hurt.own, s.v > 0.12) : null, side = !!ride || o.dir === 'side' || !!o.act || !!o.zombie || !!o.gesture || !!ouch && s.v <= 0.12; if (o.gesture && !o.zombie) o = { ...o, act: null, lookAt: null, sneak: false }; if (o.zombie) o = { ...o, act: null, lookAt: null, sneak: false, ate: o.zombie.ate };
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
   if (o.crawl && side) {                                              // cuerpo a tierra: se arrastra sobre los codos hacia la foca (ai/jobs/ice-jobs.js)
     const f = Math.floor(stepOn(s, 9, 1.4) * 4) % 4, up = o.crawl === 'peek' ? 0 : 1, bl = blinkOf(s, o.t, 2.5, 6);
     return bake(s, ['crawl', f, up, bl ? 1 : 0, o.spear ? 1 : 0, who].join('|'), 48, 32, () => { origin(8, 0); proneView(P, B, st, o, f, up, bl); });
@@ -340,7 +343,7 @@ export function humanRig(key, o) {
   const lk = o.lookAt, behind = glance(s, o.t, side && !o.act && !!lk && lk.dx < -0.4, moving), lookUp = lk ? clamp(-lk.dy, -1, 1) : 0;
   const ph2 = side ? physics(s, B, o, { moving, run, act: o.act, sneak: o.sneak && !o.act, long, tired: o.tired ?? 0, slope }) : null;
   const k2 = ph2 ? ph2.key : '';
-  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall, G) : ouch && !o.act && !o.load && !o.spear && !o.arms && !o.shield ? ouch : null, fl = ouch && zp !== ouch && G?.way !== 'caught' ? ouch : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round), zp.seat ?? 0, zp.arm ? zp.arm + Math.round(zp.aim * 8) + '/' + Math.round(Math.min(20, zp.tip)) : ''].join() : fl ? 'f' + [fl.step, fl.lean, fl.crouch, fl.hx, fl.hy].join() : '';
+  const G = o.zombie ? null : o.gesture, zp = o.zombie ? undeadPose(B, o) : G ? folkGesture(G.way, folkBody(B), G.u, G.pre, G.end, G.gap, G.tall, G) : ouch && !o.act && !o.load && !o.spear && !o.arms && !o.shield && !o.flag ? ouch : null, fl = ouch && zp !== ouch && G?.way !== 'caught' ? ouch : null, zkey = zp ? 'z' + [zp.step, zp.lean, zp.crouch, zp.lift, zp.hx, zp.hy, zp.jaw, zp.chunk, zp.glow, zp.flick, o.ate ? 1 : 0, ...zp.far.map(Math.round), ...zp.near.map(Math.round), ...(zp.kick ?? []).map(Math.round), zp.seat ?? 0, zp.arm ? zp.arm + Math.round(zp.aim * 8) + '/' + Math.round(Math.min(20, zp.tip)) : ''].join() : fl ? 'f' + [fl.step, fl.lean, fl.crouch, fl.hx, fl.hy].join() : '';
   const k = [side ? 's' : o.dir, Math.round(frac(ph) * 16), moving ? (run ? 2 : 1) : 0, breathe, bl ? 1 : 0, o.act ?? '', Math.round(work * 24), Math.round((o.tired ?? 0) * 3), behind ? 1 : 0, Math.round(lookUp * 2), zkey,
     lk && !side ? Math.sign(Math.round(lk.dx * 2)) : 0, Math.round(slope * 10), o.spear ? 1 : 0, o.sneak ? 1 : 0, held, rideKey(sat), who, gear].join('|') + k2;
   const big = !!zp || !!o.hold || !!o.spear || !!o.arms || o.act === 'thrust' || o.act === 'slash' || o.act === 'stab' || !!o.act?.startsWith('hoe');                       // con lanza: lienzo más grande (la lanza es más larga que la persona)
@@ -348,13 +351,13 @@ export function humanRig(key, o) {
   if (o.dry) return null;                                                // solo toma impulso: el cuadro que se guarda viene después (humanFrame)
   hugs(side && G && zp && !fl ? G.of : null);                             // lo tiene agarrado: queda entre los dos brazos (embrace.js)
   const out = bake(s, k, 32 + ox * 2, 32 + oy, () => (ox && origin(ox, oy), side) ? sideView(P, B, st, o, { ph, moving, run, breathe, bl, work, act: o.act, tired: o.tired ?? 0, tense: o.tense ?? 0, behind, lookUp, slope, spear: o.spear, sneak: o.sneak && !o.act, phys: ph2, zp, fl, sat, s })
-    : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, held, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear }));
-  out.grip = sat && sat.how !== 'sit' ? s.grip : null; return out;
+    : frontView(P, B, st, o, o.dir === 'up', { ph, moving, run, breathe, bl, held, tired: o.tired ?? 0, lookX: lk ? Math.sign(Math.round(lk.dx * 2)) : 0, lookUp, spear: o.spear, s }));
+  out.grip = sat && sat.how !== 'sit' ? s.grip : null; if (!flag) out.pole = null; else if (s.pole) out.pole = s.pole; return out;
 }
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}, keep = true) {
-  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? ''].join('|');
+  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag ? 1 : 0].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
@@ -363,7 +366,7 @@ export function humanFrame(look, sex, o = {}, keep = true) {
   if (keep) STILLS.set(key, c);
   return c;
 }
-export const humanFar = (look, sex, o) => { const c = humanFrame(look, sex, o), h = half(c); h.grip = c.grip; return h; };
+export const humanFar = (look, sex, o) => { const c = humanFrame(look, sex, o), h = half(c); h.grip = c.grip; h.pole = c.pole; return h; };
 // De lejos y de a miles (una pelea de 10.000): cada uno mide unos pocos puntos y no hay lugar ni tiempo para un dibujo propio de cada uno. Se comparten
 // entre los que se ven casi iguales: mismo pelo, piel y sexo, la ropa redondeada a un tono vecino y uno de ocho peinados. Son unos mil por postura.
 // Los que faltan se pintan de a poco (room, en ms por dibujo); hasta entonces se muestra uno parecido.
@@ -600,6 +603,7 @@ function sideView(P, B, st, o, q) {
   if (zp) { background(() => armTo(P, B, shX, shY + 1, shX + zp.far[0], shY + zp.far[1], -1)); if (!zp.living) claws(P, o, shX + zp.far[0], shY + zp.far[1], zp.claw, 1); }
   else if (sat) { if (sat.how === 'sit') armTo(P, B, shX, shY + 1, shX + (sat.rod ? 5 : 3), shY + (sat.rod ? 5 : 6), -1); else { q.s.grip = { ...gripAt(sat, shX, shY), skin: [P.skin[3], P.skin[4]], pick: o.pick }; armTo(P, B, shX, shY + 1, ...q.s.grip.top, -1); } }
   else if (o.tied) armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1);
+  else if (o.flag === 2) { /* sostiene el estandarte: va más abajo, sobre lo que hace la otra mano */ }
   else if (!act) { const [ax, ay] = arm(true); armTo(P, B, shX, shY + 1, ax, ay, -1); }
   if (zp?.seat) { legs[0] = [hipX + 4 * zp.seat, B.ank]; legs[1] = [hipX + 6 * zp.seat, B.ank]; }   // lo sentaron de un golpe, o cayó de manos
   if (zp?.kick) legs[1] = [hipX + 0.5 + zp.kick[0], hipY + zp.kick[1]];     // la patada
@@ -624,8 +628,9 @@ function sideView(P, B, st, o, q) {
   else if (o.tied) { armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm); R(shX + 1, shY + B.arm - 2, 3, 2, ROPE[1]); R(shX + 1, shY + B.arm - 2, 3, 1, ROPE[0]); }   // las manos atadas adelante (world/captive.js)
   else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
-  else if (act === 'punch' || act === 'guard' || act === 'shake' || act === 'dance') fists(P, B, shX, shY, act, work);
-  else if (act === 'pat') { armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)
+  else if (act === 'punch' || act === 'guard' || act === 'shake' || act === 'dance') fists(P, B, shX, shY, act, work, q);
+  else if (o.flag === 1) { const x = Math.round(shX + B.arm * 0.95), y = shY + 4; q.s.pole = { x: x - 1, dy: bob }; armTo(P, B, shX, shY + 1, x, y); }
+  else if (act === 'pat') { if (o.flag) farPole(P, B, shX, shY, q); else armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)
   else if (act === 'beam') beamOut(P, B, shX, shY, work, o.look.lamp);
   else if (act === 'repose') armTo(P, B, shX, shY + 1, shX + 4, shY + B.arm);
   else if (act === 'flute') flute(P, B, shX, shY, hx, hy, work);
@@ -967,8 +972,11 @@ function knife(P, B, shX, shY, work) {
 }
 
 // A las piñas: los dos puños en guardia, delante de la cara; el de adelante sale derecho y vuelve. 'shake': discute con el puño en alto.
-function fists(P, B, shX, shY, act, work) {
+const FLAG_ACTS = new Set(['shake', 'pat']);
+function farPole(P, B, shX, shY, q) { const x = Math.round(shX + B.arm); q.s.pole = { x: x - 1, dy: 0 }; armTo(P, B, shX, shY + 1, x, shY + 5, -1); }
+function fists(P, B, shX, shY, act, work, q) {
   if (act === 'dance') { const k = Math.round(Math.sin(work * 2 * PI) * 3); armTo(P, B, shX, shY + 1, shX - 5, shY - 3 + k, -1); armTo(P, B, shX, shY + 1, shX + 6, shY - 3 - k); return; }   // los brazos en alto, uno sube y el otro baja
+  if (act === 'shake' && q?.s.flag) { const k = Math.round(Math.sin(work * 4 * PI)); farPole(P, B, shX, shY, q); armTo(P, B, shX, shY + 1, shX + 3, shY - 2 + k); return; }   // con el estandarte en la otra
   if (act === 'shake') { const k = Math.round(Math.sin(work * 4 * PI)); armTo(P, B, shX, shY + 1, shX + 1, shY + B.arm, -1); armTo(P, B, shX, shY + 1, shX + 6, shY - 4 + k); return; }
   const u = act !== 'punch' ? 0 : work < 0.3 ? -(work / 0.3) * 3 : work < 0.45 ? -3 + (work - 0.3) / 0.15 * 7 : work < 0.6 ? 4 : 4 * (1 - (work - 0.6) / 0.4), up = u > 0 ? -u * 0.3 : 0;
   const by = act === 'guard' ? Math.round(Math.sin(work * 2 * PI) * 0.7) : 0;
@@ -1027,6 +1035,7 @@ function frontView(P, B, st, o, back, q) {
     if (!kid) R(x, y - 1, lw, 1, K[4 + d]);
     R(x - (i ? 0 : 1) * (kid ? 0 : 0), y, lw, 2, K[3 + d]); R(x, y + 1, lw, 1, K[1]); if (!back) R(x + (i ? 0 : lw - 2), y, 1, 1, K[4]);
   }
+  if (o.flag) q.s.pole = { x: back ? cx + Math.ceil(tw / 2) + 5 : cx - Math.ceil(tw / 2) - 6, dy: bob };
   const top = B.sh - 1 + bob - q.breathe + tired, waist = hipY - 1, hem = F ? B.ank - (kid ? 1 : 2) + bob : hipY + 1, sk = moving ? sw * 0.8 : 0;
   const aL = moving ? Math.round(-sw * (run ? 2 : 1)) : 0;
   if (F && st.hair !== 'bun' && !back) lock(P, st, kid, cx, B.headY + bob + tired + B.stoop, true);
@@ -1040,6 +1049,7 @@ function frontView(P, B, st, o, back, q) {
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
+    if (o.flag && !i === !back) { const d = back ? 1 : -1, X = cx + d * Math.ceil(tw / 2); armTo(P, B, X, top + 2, q.s.pole.x + 1, top + 4); continue; }   // la mano derecha, abierta al costado, con la vara
     if (o.tied) { R(x, top + 1, aw, sl + 1, S[3]); R(x, top + 1, aw, 1, S[4]); if (!back) for (let k = 0; k <= 3; k++) R(Math.round(x + (cx - 1 + i - x) * k / 3), top + 1 + sl + Math.round((waist - 2 - top - sl) * k / 3), aw, 2, P.skin[i ? 2 : 3]); continue; }
     if (kick) {                                                            // la manga para arriba y la mano abierta, una más alta que la otra
       const X = x + (i ? 1 : -1), Y = y + 1 - (((kick + i) & 1) ? 1 : 0);

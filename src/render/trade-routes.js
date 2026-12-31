@@ -38,7 +38,7 @@ export function drawRoutes(ctx, routes, cam, vw, vh) {
   }
   ctx.globalAlpha = 1;
 }
-// El saco, arriba de quien viaja. alpha: cuánto falta para el próximo paso del mundo.
+// El saco, arriba de quien viaja. Solo de lejos: de cerca se le ve el fardo a la espalda, y el saco parecía flotar (v845). alpha: cuánto falta para el próximo paso del mundo.
 export function drawTravelers(ctx, w, list, cam, vw, vh, alpha) {
   const t = TILE * cam.z, S = Math.max(1, Math.round(Math.min(2.5, t / 16 * 0.75) * 2) / 2) * 11;
   for (const e of list) {

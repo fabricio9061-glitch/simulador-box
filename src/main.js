@@ -1355,7 +1355,7 @@ function* worldParts(ctx, cam, vw, vh, now) {
   drawArrows(ctx, grid, cam, vw, vh, clock.now, false);      // las que quedaron clavadas en el suelo
   meter.part('otros'); yield* entityParts(ctx, world, cam, selected, now, grid, clock.alpha); meter.part('grandes, árboles y casas');
   if (above) drawRoutes(ctx, roads, cam, vw, vh);
-  if (settings.routes && village) drawTravelers(ctx, world, travelers(world, village), cam, vw, vh, clock.alpha);
+  if (settings.routes && village && cam.z < HD_Z) drawTravelers(ctx, world, travelers(world, village, true), cam, vw, vh, clock.alpha);
   drawArrows(ctx, grid, cam, vw, vh, clock.now, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
