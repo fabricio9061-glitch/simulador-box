@@ -10,7 +10,7 @@
 //   'war' (guerra, paz o alianza con otro reino; d.st: 'war', 'peace', 'ally' o 'broke'). El que no se enteró sigue creyendo lo de antes: ver believes.
 //   'theft' (alguien le sacó comida a otro) y 'liar' (descubrieron a uno que mintió) son noticias de personas: d.who es de quién se habla.
 // · hum.liars = { quién: { at, k } }: a quién ya no le cree tanto.
-// · Lo de todos los días (v839): 'beast' (alguien se cruzó con una fiera; d.end: 'ran' corrió, 'stood' le hizo frente, 'killed' la mató, 'hunt' volvió de cazar algo grande),
+// · Lo de todos los días (v840): 'beast' (alguien se cruzó con una fiera; d.end: 'ran' corrió, 'stood' le hizo frente, 'killed' la mató, 'hunt' volvió de cazar algo grande),
 //   'brawl' (dos se fueron a las manos; d.who empezó, d.won ganó) y 'pair' (dos formaron pareja, o alguien los vio siempre juntos y sacó su conclusión: d.sure). Antes solo eran
 //   noticia las guerras, los ataques, los tratos y los castigos: en un pueblo tranquilo no había de qué hablar, ni qué agrandar, ni por qué mentir. De día la gente de verdad
 //   habla sobre todo de los demás y de quién hizo qué (Wiessner, 2014, doi.org/10.1073/pnas.1404212111), y la mayoría de las mentiras son para quedar mejor (DePaulo, 1996).
@@ -24,18 +24,18 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=839';
+import { spite } from '../ai/own-way.js?v=840';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=839';
-import { rulerOf } from './peoples.js?v=839';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=840';
+import { rulerOf } from './peoples.js?v=840';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=839';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=839';
-import { WHY, kin, wrong } from './brawl.js?v=839';
-import { learnUse } from './customs.js?v=839';
+import { invaders } from './invaders.js?v=840';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=840';
+import { WHY, kin, wrong } from './brawl.js?v=840';
+import { learnUse } from './customs.js?v=840';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
