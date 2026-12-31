@@ -60,6 +60,7 @@ import { standThought } from './stand.js';
 import { repelThought } from '../world/invaders.js?v=833';
 import { dryThought } from '../world/drying.js?v=833';
 import { tendThought } from '../world/stall.js?v=833';
+import { mintThought } from '../world/coinage.js?v=833';
 import { lookoutThought } from '../world/lookout.js?v=833';
 import { watchThought } from '../world/watch.js?v=833';
 import { temperThought, soloWish, LONER } from './temper.js';
@@ -627,6 +628,7 @@ export function thoughtP(w, e, tick) {
     case 'Dry': return dryThought(w, e);
     case 'Lookout': return lookoutThought(w, e);
     case 'Tend': return tendThought(w, e);
+    case 'Mint': return mintThought(w, e);
     case 'Watch': return watchThought(w, e);
     case 'Repel': return repelThought(w, e);
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
