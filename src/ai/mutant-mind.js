@@ -5,26 +5,26 @@
 // · Al andar rompen lo que se cruzan: árboles, cultivos, murallas y casas, y pisan a los más chicos. De vez en cuando salen a destruir.
 // Cada uno a su manera: el coloso a los golpes, el atomosaurio con la boca de cerca y con el aliento de lejos.
 import { cover, tallC, tallOf } from '../world/view.js';
-import { forceOf } from '../world/mettle.js?v=844';
+import { forceOf } from '../world/mettle.js?v=846';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
-import { hourOf } from '../core/calendar.js?v=844';
+import { hourOf } from '../core/calendar.js?v=846';
 import { FARM } from '../world/farm.js';
 import { die } from '../world/critter-mind.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { provoke } from './temper.js';
-import { BODY } from './fight.js?v=844';
-import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=844';
+import { BODY } from './fight.js?v=846';
+import { flatten, thud, scare, prey, breakWall, WALLS } from './coloso.js?v=846';
 import { tileOf } from './senses.js';
 import { aName, mindOf } from './mind.js';
-import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=844';
-import { foeHitting } from './struck.js?v=844';
+import { crave, giveUp, raids, seekSpot, NEVER, URGE, EVERY } from './mutant-itch.js?v=846';
+import { foeHitting } from './struck.js?v=846';
 import { hooks } from '../world/mad.js';
-import { growUp, size, vigor } from '../world/mutant-kid.js?v=844';
-import { KIND } from './mutant-kinds.js?v=844';
+import { growUp, size, vigor } from '../world/mutant-kid.js?v=846';
+import { KIND } from './mutant-kinds.js?v=846';
 import { crushHomes } from '../world/trampled.js';
-import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=844';
+import { SWIM_JOBS, swimScores, reachWet } from './mutant-swim.js?v=846';
 
 const LAIR = 10, SIGHT = 18, PASS = 8, WILD = 0.7 * TPD;                   // cuánto mide su lugar; hasta dónde ve al que ataca cuando está furioso y cuando va de paso; cuánto le dura la furia del principio
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), kindOf = (w, e) => w.get(e, 'Species')?.id;

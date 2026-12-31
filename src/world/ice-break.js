@@ -9,17 +9,18 @@ import { burst } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 import { isleTile } from './ice-isle.js';
-import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=844';
+import { seaFrozen } from './ice-sea.js';
+import { bergsOf, radius, rim, firm, fits, make, depthIn } from './icebergs.js?v=846';
 
 const MAX_BITS = 90;
 // La isla de hielo (ice-isle.js) también se rompe: donde pega se abre un boquete de mar, con el borde quebrado, y el hielo que estaba ahí sale
 // flotando. No se vuelve a cerrar: es hielo viejo. Devuelve si le sacó algo (hay que rehacer el terreno).
 const cracked = grid => { (grid.eth ??= {}).hieloRoto = (grid.eth.hieloRoto ?? 0) + 1; };
 export function breakIsle(grid, rng, tick, x, y, S) {
-  const { map, w } = grid, R = S.hole * 1.15; let n = 0;
+  const { map, w } = grid, left = seaFrozen(map) ? B.icesea : 0, R = S.hole * 1.15; let n = 0;
   for (let ty = Math.floor(y - R - 1); ty <= y + R + 1; ty++) for (let tx = Math.floor(x - R - 1); tx <= x + R + 1; tx++) {
     const i = ty * w + tx; if (!grid.inside(tx, ty) || !isleTile(map, i) || Math.hypot(tx + 0.5 - x, ty + 0.5 - y) > R + (hash(tx, ty, 77) - 0.5) * 1.2) continue;
-    map.painted[i] = B.icesea; map.elev[i] *= 0.5; n++;
+    map.painted[i] = left; map.elev[i] *= 0.5; n++;
   }
   if (n) { cracked(grid); shed(grid, rng, tick, x, y, R, Math.min(24, 4 + n), x, y); for (let k = 0; k < Math.min(8, 2 + n); k++) burst(x + (rng() - 0.5) * R * 1.5, y + (rng() - 0.5) * R, 'ice'); }
   return n > 0;
@@ -28,9 +29,9 @@ export function breakIsle(grid, rng, tick, x, y, S) {
 // derretida la bordea, se enfría mucho más rápido que en la tierra y termina hundiéndose por el agujero que abrió: no deja roca encima.
 export const ICE_COOL = 4, SINK = 120;                                    // cuántas veces más rápido se enfría ahí, y cada cuántos ticks se abren los agujeros (de a varios: rehacer el terreno es caro)
 export function meltIsle(grid, cells, tick) {
-  const { map, w } = grid; let x = 0, y = 0;
+  const { map, w } = grid, left = seaFrozen(map) ? B.icesea : 0; let x = 0, y = 0;
   for (const i of cells) {
-    map.painted[i] = B.icesea; map.elev[i] = Math.min(map.elev[i] * 0.5, 0.25); map.bio[i] = B.shallow; if (grid.basalt) grid.basalt[i] = 0; if (grid.ash) grid.ash[i] = 0;
+    map.painted[i] = left; map.elev[i] = Math.min(map.elev[i] * 0.5, 0.25); map.bio[i] = B.shallow; if (grid.basalt) grid.basalt[i] = 0; if (grid.ash) grid.ash[i] = 0;
     const X = i % w + 0.5, Y = ((i / w) | 0) + 0.5; x += X; y += Y; burst(X, Y, 'steam'); if (hash(i, tick, 7) < 0.4) burst(X, Y, 'splash');
   }
   const n = cells.length, cs = grid.critterState; (grid.eth ??= {}).hieloDerretido = (grid.eth.hieloDerretido ?? 0) + n;

@@ -1,7 +1,7 @@
 // Lo que levanta la gente en la isla de hielo (world/ice-folk.js): el iglú bloque por bloque, el depósito de nieve y los troncos que trae el mar.
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
-import { Art, M, framed, nz } from './build-kit.js?v=844';
+import { Art, M, framed, nz } from './build-kit.js?v=846';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda

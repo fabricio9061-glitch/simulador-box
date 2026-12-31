@@ -7,7 +7,7 @@
 // test(f) recibe lo que hizo quien juega (world/feats.js: did, freed y la cuenta eth del mundo) y contesta sí o no, o un número si el logro
 // lleva cuenta (`goal`). Lo que hace falta mirar con más cuidado (a quién salvó, qué juntó) lo mira world/deeds.js y lo anota con did().
 export const GROUPS = [['rescue', 'Al rescate'], ['god', 'Tu mano'], ['power', 'Tus poderes'], ['world', 'Hacer mundo'], ['secret', 'Secretos']];
-export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost', 'icesea'];   // los pinceles que ponen un bioma
+export const LANDS = ['cherry', 'jungle', 'savanna', 'desert', 'frost'];   // los pinceles que ponen un bioma
 // tier: 1 bronce, 2 plata, 3 oro.
 export const LIST = [
   { id: 'tortuga', group: 'rescue', tier: 2, name: 'Dale, arriba', text: 'Con tu mano, ayudá a girarse a una tortuga que quedó patas arriba', test: f => f.did.tortuga > 0 },
@@ -16,7 +16,7 @@ export const LIST = [
   { id: 'zafo', group: 'rescue', tier: 1, name: 'Hoy no', text: 'Levantá a alguien justo cuando lo están cazando y soltalo lejos del cazador', test: f => f.did.zafo > 0 },
   { id: 'salvavidas', group: 'rescue', tier: 1, name: 'Salvavidas', text: 'Sacá a una persona del agua y dejala en tierra firme', test: f => f.did.salvavidas > 0 },
   { id: 'sed', group: 'rescue', tier: 2, name: 'El último trago', text: 'Llevá a un animal muerto de sed hasta la orilla y que llegue a tomar', test: f => f.did.sed > 0 },
-  { id: 'hielito', group: 'rescue', tier: 2, name: 'Sangre fría', text: 'Sacá de la nieve o del mar helado a un reptil que se estaba helando', test: f => f.did.hielito > 0 },
+  { id: 'hielito', group: 'rescue', tier: 2, name: 'Sangre fría', text: 'Sacá de la nieve o del agua helada a un reptil que se estaba helando', test: f => f.did.hielito > 0 },
   { id: 'varados', group: 'rescue', tier: 2, name: 'De vuelta al mar', text: 'Devolvé al mar a un tiburón, una orca o una ballena que quedó en seco', test: f => f.did.varados > 0 },
   { id: 'llamas', group: 'rescue', tier: 2, name: 'Al agua, rápido', text: 'Meté en el agua a alguien que se está prendiendo fuego', test: f => f.did.llamas > 0 },
   { id: 'mojado', group: 'rescue', tier: 1, name: 'Balde de agua', text: 'Con el poder Agua, apagá a alguien que se está quemando', test: f => f.did.mojado > 0 },
@@ -82,7 +82,7 @@ export const LIST = [
   { id: 'puente', group: 'world', tier: 2, name: 'A pie', text: 'Uní con tierra dos islas que estaban separadas', test: f => f.did.puente > 0 },
   { id: 'lavatierra', group: 'world', tier: 2, name: 'Así nacen las islas', text: 'Echá lava en el mar hasta que asome tierra', test: f => f.did.lavatierra > 0 },
   { id: 'oasis', group: 'world', tier: 2, name: 'Oasis', text: 'Hundí el desierto hasta hacerle una laguna', test: f => f.did.oasis > 0 },
-  { id: 'pinceles', group: 'world', tier: 2, name: 'Pintor de mundos', text: 'Pintá cerezos, selva, sabana, desierto, nieve y mar helado', goal: 6, test: f => LANDS.filter(k => f.did['pinta_' + k] > 0).length },
+  { id: 'pinceles', group: 'world', tier: 2, name: 'Pintor de mundos', text: 'Pintá cerezos, selva, sabana, desierto y nieve', goal: 5, test: f => LANDS.filter(k => f.did['pinta_' + k] > 0).length },
   { id: 'ajolote', group: 'world', tier: 1, name: 'De vuelta a casa', text: 'Soltaste un ajolote. En libertad casi no quedan', test: f => (f.eth.ajoloteSuelto ?? 0) > 0 },
   { id: 'ajolotecria', group: 'world', tier: 2, name: 'Pegados en las plantas', text: 'Soltá ajolotes en un lago y que nazcan crías de sus huevos', test: f => (f.eth.ajoloteNace ?? 0) > 0 },
   { id: 'ajolotepata', group: 'world', tier: 3, name: 'Como nueva', text: 'Que a un ajolote que soltaste le vuelva a crecer lo que perdió', test: f => (f.eth.ajoloteRecupera ?? 0) > 0 },

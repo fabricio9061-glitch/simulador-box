@@ -6,7 +6,6 @@ import { placeDesert, layDesert } from './desert.js';
 import { placeJungle } from './jungle.js';
 import { placeFrost } from './frost.js';
 import { placeSavanna } from './savanna.js';
-import { placeIceSea } from './ice-sea.js';
 import { widen, placeIceIsle, isleTop, raisePeaks } from './ice-isle.js';
 import { mapArea } from './area.js';
 
@@ -43,7 +42,6 @@ export function generateTerrain({ seed, sea, shape, size }) {
   placeSavanna(map, sea);
   widen(map, sea);                                                     // más mar de un lado, para que la isla de hielo quede lejos
   placeIceIsle(map, sea);
-  placeIceSea(map);
   classify(map, sea);
   map.groves = placeGroves(map);                                       // el cerezal va sobre la pradera y el bosque que ya hay
   classify(map, sea);
@@ -101,10 +99,10 @@ export function classify(map, sea) {
 }
 
 // map.painted: por casilla, el bioma que se puso con el pincel (0: ninguno; PLAIN: el que toque por altura y humedad, sin cerezal).
-// El desierto, la selva, la nieve y la sabana con que nace la isla también están acá (desert.js, jungle.js, frost.js, savanna.js, ice-sea.js). No tapa la playa, la montaña ni el agua. Se guarda con la partida.
+// El desierto, la selva, la nieve y la sabana con que nace la isla también están acá (desert.js, jungle.js, frost.js, savanna.js). No tapa la playa, la montaña ni el agua. Se guarda con la partida.
 export const RAD_PAINTED = 255;                                           // en map.rad: la pintó quien juega, dura hasta que la saque
 const PLAIN = 255, PAINTABLE = new Set([B.savanna, B.meadow, B.forest, B.hills]);
-// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'jungle', 'frost', 'savanna', 'desert', 'waste', 'icesea', 'iceisle'). sea: el nivel del mar.
+// Pincel circular: kind = 'raise' | 'lower' | 'wet' | 'dry', o el id de un bioma que se pinta ('cherry', 'jungle', 'frost', 'savanna', 'desert', 'waste', 'iceisle'). sea: el nivel del mar.
 export function brush(map, tx, ty, radius, kind, sea = 0) {
   const amt = { raise: 0.035, lower: -0.035 }[kind], sick = kind === 'waste', paint = sick ? 0 : B[kind];
   if (sick) { map.rad ??= new Uint8Array(map.W * map.H); map.radDays ??= new Uint8Array(map.W * map.H); }
@@ -118,7 +116,7 @@ export function brush(map, tx, ty, radius, kind, sea = 0) {
       if (d < 0.8 + hash(x, y, 63) * 0.2 && map.bio[i] >= FIRST_LAND && map.rad[i] !== RAD_PAINTED) { if (!map.rad[i]) map.radDays[i] = 4; map.rad[i] = RAD_PAINTED; }
       continue;
     }
-    if ((kind === 'icesea' || kind === 'iceisle') && map.bio[i] >= FIRST_LAND) continue;   // el hielo va en el agua
+    if (kind === 'iceisle' && map.bio[i] >= FIRST_LAND) continue;   // el hielo va en el agua
     if (kind === 'iceisle' && d < 0.8 + hash(x, y, 63) * 0.2) map.elev[i] = Math.max(map.elev[i], isleTop(sea));
     if ((kind === 'wet' || paint) && map.rad) map.rad[i] = 0;            // Bosque, y cualquier bioma que se pinte encima, limpian la radiación
     if (!amt && map.painted) {

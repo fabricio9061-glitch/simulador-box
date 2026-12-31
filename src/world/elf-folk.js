@@ -15,17 +15,17 @@ import { hourOf, phaseOf } from '../core/calendar.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, displayName } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
-import { isElf } from '../data/races.js?v=844';
+import { isElf } from '../data/races.js?v=846';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
 import { orchardPlan } from './harvest.js';
 import { mindOf } from '../ai/mind.js';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=844';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=846';
 import { REGROW_DAYS, SAPLING_TICKS, treeAt } from './trees.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=844';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=844';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=844';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=846';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=846';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=846';
 
 export const DAYS = { home: 0.26, herbs: 0.14, glade: 0.15, home2: 0.3, spring: 0.2, grove1: 0.5, grove2: 0.55, grove3: 0.6, bighome: 0.6, sacred: 1.5, ...TOWN_COST.elf }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
 export const DRINK = 0.28, SOAK = 0.56;                                     // lo que le dura un viaje de agua, y lo más que guarda la tierra (en días)

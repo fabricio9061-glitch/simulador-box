@@ -4,13 +4,13 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
-import { edge } from './mettle.js?v=844';
+import { edge } from './mettle.js?v=846';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mothering, pupStep, cradle, expect, nurseryText } from './nursery.js';
-import { YEAR } from '../core/calendar.js?v=844';
+import { YEAR } from '../core/calendar.js?v=846';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -223,14 +223,14 @@ export function initPolars(grid, rng, list, tick) {
 export function releasePolar(grid, x, y, rng, tick) {
   const near = onesOf(grid, 'polar').filter(c => c.k === 'polar' && !c.gone && !c.young), sex = near.filter(c => c.sex === 'F').length <= near.filter(c => c.sex === 'M').length ? 'F' : 'M';
   grid.critters.push(newPolar(sex, x + 0.5, y + 0.55, rng, { vf: 0.75, born: tick - Math.floor(3 * YEAR) }));
-  return coldShore(grid).size < ENOUGH ? 'Un oso polar: caza focas en la costa nevada y en el mar helado, y en esta isla no hay. Va a comer lo que encuentre muerto' : `${sex === 'F' ? 'Una osa' : 'Un oso'} polar: espera quieto al borde del agua a que se asome una foca`.replace('osa polar: espera quieto', 'osa polar: espera quieta');
+  return coldShore(grid).size < ENOUGH ? 'Un oso polar: caza focas en la costa nevada y en la isla de hielo, y acá no hay. Va a comer lo que encuentre muerto' : `${sex === 'F' ? 'Una osa' : 'Un oso'} polar: espera quieto al borde del agua a que se asome una foca`.replace('osa polar: espera quieto', 'osa polar: espera quieta');
 }
 
 // ---- la ficha ----
 export function polarDoing(grid, c) {
   const kin = nurseryText(c, grid.tickNow ?? 0); if (kin && c.s !== 'eat' && c.s !== 'stalk' && c.s !== 'pounce') return kin;
   if (c.trip && c.s === 'walk') return tripLabel(c);
-  if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
+  if (seaAt(grid, c.x, c.y)) return 'nadando por el mar';
   if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : dozing(c) ? 'durmiendo al lado de su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
   const f = c.sex === 'F';
   if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${dozing(c) ? 'durmiendo' : f ? 'echada' : 'echado'} arriba del hielo`;
