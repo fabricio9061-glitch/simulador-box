@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=792';
+import { PD, YEAR } from '../core/calendar.js?v=791';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
@@ -302,22 +302,18 @@ function nearPond(grid, from, list) {
   return best;
 }
 
-// Búhos y buitres: forman pareja, crían una vez por año si comieron bien, los pichones dejan el nido a los pocos días
+// Buitres: forman pareja, crían una vez por año si comieron bien, los pichones dejan el nido a los pocos días
 // y más grandes se van a buscar su propio territorio.
 const RAPTOR = {
-  owl: { lay: 3, fledge: 0.13, leave: 0.42, max: 3, minFood: 0.35 },   // la lechuza pone más tarde, según lo que cazaron esas noches
   vulture: { lay: 2, fledge: 0.25, leave: 0.5, max: 1, minFood: 0.45 },
 };
 const CHICKS = {
-  owl: n => `Nacieron ${n === 1 ? 'un pichón' : `${n} pichones`} de búho en un nido viejo de ramas: los padres les traen ratones de noche`,
   vulture: () => 'Nació un pichón de buitre en el risco',
 };
 const LAID = {
-  owl: n => `Una hembra de búho puso ${n === 1 ? 'un huevo' : `${n} huevos`} en un nido viejo que dejó otra ave: ella los empolla y el macho le trae la comida`,
   vulture: () => 'Una pareja de buitres puso su huevo en el risco',
 };
 const YOUNG_LEAVE = {
-  owl: 'Los búhos jóvenes dejaron a sus padres y salieron a buscar su propio territorio',
   vulture: 'El buitre joven ya vuela solo con la colonia',
 };
 function raptorDay(grid, rng, list, tick, env, cs, kind) {
@@ -339,7 +335,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     }
   }
   for (const b of birds) if (b.mate && (b.mate.gone || b.mate.mate !== b)) b.mate = null;
-  const singles = birds.filter(b => !b.young && !b.mate);                // los solos buscan pareja del otro sexo
+  const singles = kind === 'owl' ? [] : birds.filter(b => !b.young && !b.mate);                // los solos buscan pareja del otro sexo
   for (const a of singles) {
     if (a.mate) continue;
     let best = null, bd = kind === 'vulture' ? 90 : 60;
@@ -347,7 +343,6 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     if (!best) continue;
     const stay = a.floater && !best.floater ? best : best.floater && !a.floater ? a : a.sex === 'M' ? a : best, go = stay === a ? best : a;
     a.mate = best; best.mate = a; go.home = stay.home; go.floater = false; stay.floater = false;
-    news ??= kind === 'owl' ? 'Dos búhos formaron pareja: van a compartir el árbol' : null;
   }
   for (const b of birds) if (b.floater && !b.mate && !b.young) {        // los errantes siguen buscando un lugar libre
     const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, b.home), b) : freeHome(grid, rng, kind, homeXY(grid, b.home));
@@ -356,6 +351,7 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
       b.gone = true; b.left = true; news ??= 'Un búho joven buscó tres noches un árbol libre donde se oyeran ratones; en todos lados le contestaba un dueño o no se oía nada, así que se fue volando a buscar territorio lejos';
     }
   }
+  if (kind === 'owl') return news;                                         // la pareja, los huevos y los hijos, cada uno a su tiempo (raptors.js)
   for (const f of birds) if (f.eggs && tick - f.eggs.at >= INCUBATE - 600) {   // nacen (el cuidado del nido, en brood.js)
     const n = f.eggs.home === f.home ? f.eggs.n : 0;
     for (let k = 0; k < n; k++) list.push(hatch(raptor(kind, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }), tick, k));
@@ -366,19 +362,14 @@ function raptorDay(grid, rng, list, tick, env, cs, kind) {
     f.bredYear = env.year;
     const food = ((f.vf ?? 0.6) + (f.mate.vf ?? 0.6)) / 2;
     if (food < R.minFood) continue;                                     // con hambre, este año no crían
-    let n = Math.max(1, Math.min(R.max, 1 + (food > 0.65 ? 1 : 0) + (food > 0.85 && rng() < 0.5 ? 1 : 0)));
-    if (kind === 'owl') {                                                // el búho pone según cómo le viene yendo de caza a la pareja (como la lechuza de verdad):
-      const got = (f.caught ?? 0) + (f.mate.caught ?? 0);                // si casi no encuentran ratones, ponen uno o ninguno
-      n = Math.min(n, got < 1.3 ? 0 : got < 2.2 ? 1 : got < 3.2 ? 2 : 3);   // (una pareja que come lo justo caza unos 0,7 por noche)
-    }
-    if (!n) { news ??= 'Una pareja de búhos no puso huevos este año: casi no encuentran ratones para cazar'; continue; }
+    const n = Math.max(1, Math.min(R.max, 1 + (food > 0.65 ? 1 : 0) + (food > 0.85 && rng() < 0.5 ? 1 : 0)));
     f.eggs = { n, at: tick, home: f.home };
     news ??= LAID[kind](n);
   }
   for (const c of birds) if (c.young && c.nest && tick - (c.born ?? 0) >= R.fledge * YEAR) c.nest = false;   // ya vuelan
   for (const c of birds) if (c.young && !c.nest && tick - (c.born ?? 0) >= R.leave * YEAR) {
     c.young = false;
-    const h = kind === 'owl' ? owlSpot(grid, rng, homeXY(grid, c.home), c) : freeHome(grid, rng, kind, homeXY(grid, c.home));
+    const h = freeHome(grid, rng, kind, homeXY(grid, c.home));
     if (h >= 0) c.home = h;
     else { c.floater = true; c.seek = 0; }                              // sin lugar libre: anda errante, buscando
     news ??= YOUNG_LEAVE[kind];

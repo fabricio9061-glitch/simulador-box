@@ -51,7 +51,7 @@ import { keepSwallows, swallowStep, releaseSwallows, swallowText, swNests } from
 import { broodStep } from './brood.js';
 import { hushCritters } from './lifeless.js?v=792';
 import { raptorLifeStep, fetchStick, stickHome, sitDown } from './raptors.js';
-import { eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/raptor-mind.js';
+import { owlAwake, owlWant, eagleWant, stays, flies, learnRate, clutchOf, mateOf } from '../ai/raptor-mind.js';
 import { learnSpot, bestSpot } from '../ai/spots.js';
 import { newCritterState, countTrees, initCritters, lifeDay, batDay, batsOf, feedYoung, hungriestChick, newFrog, newShark, freeHome, raptor, frogRoom } from './critter-life.js';
 import { walker, critterSolid } from './solid.js';
@@ -275,7 +275,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     centers: cs.centers ?? new Map(),
   };
   env.w = w;
-  if (env.owlNight && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w, tick);
+  if ((hour >= 17 || hour < 8) && (tick % 10 === 0 || !cs.small)) cs.small = smallPrey(w, tick);
   env.small = cs.small ?? [];
   let news = null;
   countTrees(grid, tick, cs);
@@ -1385,7 +1385,8 @@ function owlStep(grid, rng, o, tick, env) {
   }
   if (broodStep(o, perchOf(grid, o.home), perchOf(grid, o.home, true), fly3, 'roost')) return;   // echada sobre los huevos
   if (tick % 100 === 67) nestAway(grid, rng, o, tick);
-  const night = env.owlNight && (env.hour < 12 || env.hour >= 19.3 + o.lag);
+  if ((tick + (o.e ?? 0)) % 20 === 0) { const n = raptorLifeStep(grid, rng, o, tick, env, 20); if (n) env.news?.(n); }   // pareja, huevos e hijos (raptors.js)
+  const night = owlAwake(o, env.hour); if (o.begs) o.begs = undefined;
   if (o.s === 'roost') {                                               // de día, escondido en el árbol
     if (night) { [o.x, o.y, o.z] = perchOf(grid, o.home, o.sex === 'F'); o.s = 'perch'; o.fed = 0; o.t = 80 + Math.floor(rng() * 200); if (myKill(env.w, o, tick) && (o.vf ?? 1) < 0.9) o.s = 'cache'; }   // primero, lo que guardó
     return;
@@ -1459,6 +1460,7 @@ function owlStep(grid, rng, o, tick, env) {
         else { o.s = 'eat'; o.t = 8; learnHunt(o, id, false); owlOver(grid, o, id, !!o.wing, false, tick, rng); if (b && !b.inDen) { remember(b, 'danger', Math.floor(o.x), Math.floor(o.y), tick, 0.8, 'owl'); sensedRaptor(w, E, o.x, o.y, tick, 'owl', 'loom', 0); } }   // se salvó: no se olvida (y sale disparado)
       } else if (o.prey ? !o.prey.gone && (o.prey.k === 'bat' ? rng() < 0.45 : o.prey.k === 'frog' ? o.prey.s === 'sit' && rng() < (o.prey.pad != null ? 0.15 : waterBeside(grid, o.prey.x, o.prey.y) ? 0.3 : 0.55) : o.prey.k === 'scorpion' ? !tucked(o.prey) && rng() < 0.5 : o.prey.k === 'hedgehog' ? rng() < (balled(o.prey) ? 0.12 : 0.4) : o.prey.k === 'mole' ? !inEarth(o.prey) && rng() < 0.45 : o.prey.k === 'swallow' ? rng() < (swNests(grid)[o.prey.nest]?.on === 'tree2' ? 0.25 : 0.1) : o.prey.k === 'worm' ? !wormIn(o.prey) && rng() < 0.7 : true) : false) { die(o.prey, 'búho'); o.ate = o.prey.k; learnHunt(o, o.prey.k, true); const bug = o.prey?.k === 'cricket' || o.prey?.k === 'hopper' || o.prey?.k === 'worm'; o.fed = (o.fed ?? 0) + (bug ? 0.3 : 1); o.caught = (o.caught ?? 0) + (bug ? 0.1 : 0.5); { const kid = hungriestChick(grid, o); if (kid && (o.vf ?? 1) > 0.35) o.kidMeal = bug ? 0.22 : 0.45; else fed(o, bug ? 0.15 : 0.3); } o.s = 'eat'; o.t = 30 + Math.floor(rng() * 40); }
       else { o.s = 'eat'; o.t = 8; if (o.prey) { learnHunt(o, o.prey.k, false); if (!o.prey.gone) attacked(o.prey, o.x, o.y, tick, 'owl'); } }   // se le escapó (y aprende)
+      if (o.s === 'eat') { const got = o.t > 8; learnRate(o, got); learnSpot(o, o.x, o.y, got ? 0.22 : -0.05, tick); }
       o.prey = null; o.preyE = null; o.loomed = undefined; o.wing = undefined;
       return;
     }
@@ -1473,15 +1475,18 @@ function owlStep(grid, rng, o, tick, env) {
   }
   if (--o.t > 0) return;
   {                                                                    // posado, decide con su propia cabeza: cazar, seguir quieto o cambiar de rama
-    const chicks = begging(grid, o); o.kidsHungry = chicks;
-    const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore'], prey: 1, huntBelow: 0.97, extra: chicks ? { Hunt: 1.3 } : {} });   // si los pichones piden comida, caza aunque esté lleno
+    const [want, to] = owlWant(grid, rng, o, env);
+    if (want === 'Beg') { const [x, y, z] = perchOf(grid, o.home); if (Math.hypot(x - o.x, y - o.y) > 1.5) { o.tx = x; o.ty = y; o.tz = z; o.s = 'fly'; } else { o.begs = true; o.t = 60 + Math.floor(rng() * 60); } return; }
+    if (want === 'Call') { o.callAt = tick; o.t = 100 + Math.floor(rng() * 150); if (tick >= o.hootAt) { o.hootAt = tick + 250; floatText(o.x, o.y - o.z - 0.6, '¡Uh-uuh!', '#cdd6ff'); owlSensed(env, rng, o, tick, 'hoot', 10); } return; }
+    if (want === 'Court' && to) { for (let k = 0; k < 20; k++) { const x = to.x + (rng() - 0.5) * 10, y = to.y + (rng() - 0.5) * 10, i = tileI(grid, x, y); if (i >= 0 && owlTree(grid, i)) { [o.tx, o.ty, o.tz] = perchOf(grid, i); o.s = 'fly'; return; } } o.t = 60; return; }
+    if (want === 'Groom') { o.t = 60 + Math.floor(rng() * 80); return; }
     if (want === 'Rest') { o.t = 80 + Math.floor(rng() * 120); return; }
     if (want === 'Explore') { toPerch(grid, rng, o, env.small); return; }
   }
   // Qué caza: lo que oye o ve desde la rama. No sabe cuántos ratones hay en la isla: sabe lo que oye y lo que le viene
   // pasando. Con hambre (o con pichones que alimentar) se larga por un ratón o un conejo; lleno, apenas algún bicho al
   // pasar. Si últimamente se le escapan (los ratones de su zona andan atentos y se esconden), prueba con otra cosa.
-  const vf = o.vf ?? 1, keen = vf < 0.8 || begging(grid, o);
+  const vf = o.vf ?? 1, keen = vf < 0.8 || begging(grid, o) || !!o.kidsHungry;
   let preyE = null, bE = 18;
   // Las lombrices que asoman de noche: el cárabo de verdad las junta del suelo, más cuando está húmedo. Si no está muerto de hambre y tiene una a mano, no se complica con un ratón.
   const worm = keen ? smellWorm(grid, o.x, o.y, grid.weather === 'rain' ? 12 : 9, tick) : null, easy = worm && vf > 0.4 && rng() < 0.65;
@@ -1516,7 +1521,7 @@ function owlStep(grid, rng, o, tick, env) {
   if (prey) { tx = prey.x; ty = prey.y; }
   if (tx == null) {                                                    // nada a la vista: con hambre, se va a cazar a otro lado
     if ((o.vf ?? 1) < 0.6) {
-      if (o.ground && inTerritory(grid, o, o.ground[0], o.ground[1]) && Math.hypot(o.ground[0] - o.x, o.ground[1] - o.y) > 8 && flyNear(grid, rng, o, o.ground[0], o.ground[1])) return;   // a donde cazó la última vez
+      { learnSpot(o, o.x, o.y, -0.03, tick); const g = bestSpot(o, tick, 80); if (g && inTerritory(grid, o, g[0], g[1]) && flyNear(grid, rng, o, g[0], g[1])) return; }   // a donde le fue bien otras veces
       if (rng() < 0.45 * wingy(o) && quarterTo(grid, rng, o, env.small, 18, 3 + Math.floor(rng() * 3))) return;   // o sale a recorrer el campo volando bajo
       let pick = -1, ps = -1;                                            // a otra parte de su territorio: a un árbol que da a campo abierto,
       const far = (o.lean ?? 0) >= 1 ? 80 : 40;                          // que es donde andan los ratones (con hambre de días, más lejos)

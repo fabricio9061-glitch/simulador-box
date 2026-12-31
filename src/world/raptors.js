@@ -1,4 +1,4 @@
-// La vida de las aves de presa fuera de la caza (por ahora el águila): la pareja, las ramas, los huevos y los hijos. Lo que quiere sale de ai/raptor-mind.js; la caza está en critters.js (eagleStep).
+// La vida de las aves de presa fuera de la caza (águila y búho): la pareja, las ramas, los huevos y los hijos. Lo que quiere sale de ai/raptor-mind.js; la caza está en critters.js (eagleStep).
 import { hatch } from './hatching.js';
 import { YEAR } from '../core/calendar.js?v=792';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -9,8 +9,9 @@ import { KIN, allOf, mateOf, clutchOf, suitor, clutch, fledges, goesAway } from 
 
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const DAY = TICKS_PER_DAY;
-const NAME = { eagle: 'aguila' }, SAYS = {
+const NAME = { eagle: 'aguila', owl: 'buho' }, SAYS = {
   eagle: { pair: 'Dos águilas formaron pareja y arreglan su nido', lay: 'El águila puso un huevo en su nido y se echó encima', born: 'Nació un aguilucho en el nido de las águilas', off: 'El águila joven dejó el nido de sus padres: busca su propio territorio' },
+  owl: { pair: 'Dos búhos formaron pareja: van a compartir el árbol', lay: 'Una hembra de búho puso un huevo en un nido viejo que dejó otra ave: ella empolla y el macho le trae la comida', born: 'Nació un pichón de búho en un nido viejo de ramas: los padres le traen ratones de noche', off: 'Un búho joven dejó a sus padres y salió a buscar su propio territorio' },
 };
 const tell = (grid, o, k) => count(grid, NAME[o.k] + k);
 const gap = (grid, i, x, y) => Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y);
@@ -43,15 +44,16 @@ export function raptorLifeStep(grid, rng, o, tick, env, dt) {
   const pal = mateOf(o);
   if (o.eggs) return eggs(grid, rng, o, tick, dt);
   if (o.sit && !clutchOf(o)) o.sit = undefined;
-  if (o.floater && !pal && o.s === 'soar') settle(grid, o, tick);
-  if (!pal && o.sex === 'F' && o.s !== 'eat' && env.hour > 7 && env.hour < 18) {
-    const m = suitor(grid, o, tick); if (!m) return null;
+  const bird = o.k === 'eagle';
+  if (bird && o.floater && !pal && o.s === 'soar') settle(grid, o, tick);
+  if (!pal && o.sex === 'F' && o.s !== 'eat' && (!bird || env.hour > 7 && env.hour < 18)) {
+    const m = suitor(grid, o, tick); if (!m || !bird && Math.hypot(m.x - o.x, m.y - o.y) > 9) return null;   // (la del búho, cuando ya lo fue a ver)
     const stay = m.floater && !o.floater ? o : m, go = stay === m ? o : m;
     o.mate = m; m.mate = o; o.exE = m.e; m.exE = o.e; o.looks = undefined; o.twigs = 0; go.home = stay.home; go.floater = stay.floater; tell(grid, o, 'Pareja'); touch(grid);
     return SAYS[o.k].pair;
   }
-  if (pal && o.floater && pal.floater && o.sex === 'M' && o.s === 'soar' && settle(grid, o, tick)) { pal.home = o.home; pal.floater = false; }
-  if (o.sex === 'F' && pal && o.s === 'nest' && pal.home === o.home && !o.floater) {
+  if (bird && pal && o.floater && pal.floater && o.sex === 'M' && o.s === 'soar' && settle(grid, o, tick)) { pal.home = o.home; pal.floater = false; }
+  if (o.sex === 'F' && pal && o.s === (bird ? 'nest' : 'roost') && pal.home === o.home && !o.floater) {
     const n = clutch(o, pal, env, (tick % YEAR) / YEAR); if (!n) return null;
     o.eggs = { n: 1, at: tick, home: o.home, w: [0], cool: 0, more: n - 1 }; o.sib = 0; o.bredYear = env.year; o.twigs = 0; o.t = 1; tell(grid, o, 'Pone'); touch(grid);
     return SAYS[o.k].lay;
