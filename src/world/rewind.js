@@ -4,19 +4,19 @@
 // · Mientras cambia no hace nada (Brain.turn, tarea ClockTurn): se marea, y el cuerpo le va y viene entre los dos (render/realm-cloth.js). El mono espera quieto (c.rw).
 // · A las otras razas, a los mutantes, a los zombies y al que nació neandertal no les hace nada.
 import { SPECIES } from '../data/species.js';
-import { RACES } from '../data/races.js?v=803';
-import { traitsOf } from '../data/atomo.js?v=803';
+import { RACES } from '../data/races.js?v=804';
+import { traitsOf } from '../data/atomo.js?v=804';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { lifeStage, spawnAnimal } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { being } from './being.js';
 import { critSoul } from './soul.js';
-import { lifeFor } from './mettle.js?v=803';
+import { lifeFor } from './mettle.js?v=804';
 import { feel } from './feelings.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
-import { afloatNow, leaveTown } from './person-mutant.js?v=803';
+import { afloatNow, leaveTown } from './person-mutant.js?v=804';
 import { kinBack } from './revive.js';
 
 export const TURN = 90, APE = 50;                                         // cuánto tarda, en ticks (10 por segundo)

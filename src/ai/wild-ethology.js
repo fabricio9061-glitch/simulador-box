@@ -13,6 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { crocThought } from './croc-mind.js';
 import { crabReady, likesHim } from './shore-mind.js';
 import { swallowThought, swallowLife } from './swallow-mind.js';
 import { birdThought } from './parrot-mind.js';
@@ -22,23 +23,23 @@ import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-m
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=803';
+import { forceOf } from '../world/mettle.js?v=804';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=803';
-import { YEAR } from '../core/calendar.js?v=803';
+import { coralThought } from '../world/corals.js?v=804';
+import { YEAR } from '../core/calendar.js?v=804';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=803';
-import { octopusThought } from '../world/octopus.js?v=803';
-import { camazotzThought } from '../world/camazotz.js?v=803';
-import { krakenThought } from '../world/kraken.js?v=803';
+import { axolotlThought } from '../world/axolotls.js?v=804';
+import { octopusThought } from '../world/octopus.js?v=804';
+import { camazotzThought } from '../world/camazotz.js?v=804';
+import { krakenThought } from '../world/kraken.js?v=804';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=803';
+import { freezing } from '../world/cold-blood.js?v=804';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -267,6 +268,7 @@ export function wildThought(c, tick) {
       if (c.lured && c.s === 'walk') return 'Aquel me saluda con la pinza: voy a mirar su cueva.';
       if (c.s === 'hole' && c.plug) return 'Tapé la entrada con arena: acá abajo está fresco y nadie me encuentra.';
       return '';
+    case 'caiman': return crocThought(c, tick);
     case 'turtle':
       if (c.young) return '';
       if (c.flee) return freezing(c) ? 'No siento las aletas. Floto y espero que la corriente me saque de acá.' : 'Esta agua está helada: nado para donde se siente más tibia.';
