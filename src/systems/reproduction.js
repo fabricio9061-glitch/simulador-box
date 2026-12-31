@@ -8,15 +8,15 @@ import { opinion } from '../world/social.js';
 import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=825';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=826';
 import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=825';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=826';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { isAlien } from '../data/races.js?v=825';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=825';
+import { isAlien } from '../data/races.js?v=826';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=826';
 import { laborTick, birthOf } from '../world/birth.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
