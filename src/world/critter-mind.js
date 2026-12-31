@@ -70,7 +70,7 @@ const atBottom = c => c.s === 'swim' && !c.young && !!c.nap;
 // el murciélago, colgado de día; la foca, en la orilla o flotando (pmc.ncbi.nlm.nih.gov/articles/PMC8665646); el oso polar, 7 u 8 horas y siestas después de comer
 // (polarbearsinternational.org); el cocodrilo, al sol o flotando, con un ojo abierto (phys.org/news/2015-10-scientists-crocodiles-eye.pdf); la rana, agachada en la orilla, de día.
 const LIE = {
-  eagle: c => c.s === 'nest', vulture: c => c.s === 'nest', bat: c => c.s === 'roost', seal: c => c.s === 'rest' || c.s === 'pup' || c.s === 'swim' && c.nap > 0,
+  eagle: c => c.s === 'nest', vulture: c => c.s === 'nest', bat: c => c.s === 'roost', seal: c => c.s === 'rest' || c.s === 'nurse' || c.s === 'pup' || c.s === 'swim' && c.nap > 0,
   polar: c => c.s === 'rest' && (!c.young || !c.mom || c.mom.s === 'rest'),   // el cachorro que mira cazar a la madre no se duerme
   caiman: c => c.s === 'bask' || c.s === 'float' && (c.want === 'Rest' || c.want === 'Sleep'), frog: c => c.s === 'sit' && c.want === 'Sleep', turtle: atBottom,
 };

@@ -101,7 +101,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
 function think(w, grid, rng, o, tick, env, idle) {
   const hungry = (o.vf ?? 1) < 0.72, dead = (o.vf ?? 1) < 0.85 ? carrion(w, grid, o, tick) : null, p = hungry ? prey(grid, o, (o.vf ?? 1) < 0.35 ? 24 : 13, tick) : null, { land, ice } = coldShore(grid);
   const her = (o.vf ?? 1) > 0.45 ? lady(grid, o, tick, env.year) : null;
-  const want = decide(o, tick, rng, { extra: her ? { Court: 0.5 + mindOfC(o).bold * 0.2 } : {}, can: ['Rest', 'Sleep', 'Explore', ...(her ? ['Court'] : []), ...(dead != null ? ['Eat'] : []), ...(hungry && (p || land.length || ice.length) ? ['Hunt'] : [])], prey: p ? 1 : 0.45, food: dead != null ? 1 : 0, huntBelow: 0.72, night: env.night, add: { Rest: env.night ? 0.15 : 0.02, Explore: env.night ? -0.1 : 0.12 } });
+  const want = decide(o, tick, rng, { extra: her ? { Court: 0.75 + mindOfC(o).bold * 0.25 - Math.max(0, 0.6 - (o.vf ?? 1)) } : {}, can: ['Rest', 'Sleep', 'Explore', ...(her ? ['Court'] : []), ...(dead != null ? ['Eat'] : []), ...(hungry && (p || land.length || ice.length) ? ['Hunt'] : [])], prey: p ? 1 : 0.45, food: dead != null ? 1 : 0, huntBelow: 0.72, night: env.night, add: { Rest: env.night ? 0.15 : 0.02, Explore: env.night ? -0.1 : 0.12 } });
   if (want === 'Eat') { o.meal = dead; o.s = 'scav'; o.t = 2600; return; }
   if (want === 'Hunt') {
     if (p) { o.prey = p; o.s = 'stalk'; o.t = 1100; return; }
@@ -113,10 +113,10 @@ function think(w, grid, rng, o, tick, env, idle) {
   }
   if (!idle) return;
   o.go = null;
-  if (want === 'Court') { const a = rng() * 6.283, d = gap(her, o); if (d < 2.6) { o.tx = o.x; o.ty = o.y; o.t = 150; o.face = her.x >= o.x ? 1 : -1; } else { o.tx = her.x + Math.cos(a) * 1.4; o.ty = her.y + Math.sin(a); if (!canStep(grid, o.tx, o.ty)) { o.tx = her.x; o.ty = her.y; } o.t = 400; } return; }   // la sigue, sin apurarla
+  if (want === 'Court') { o.wooAt = tick; const a = rng() * 6.283, d = gap(her, o); if (d < 2.6) { o.tx = o.x; o.ty = o.y; o.t = 150; o.face = her.x >= o.x ? 1 : -1; } else { o.tx = her.x + Math.cos(a) * 1.4; o.ty = her.y + Math.sin(a); if (!canStep(grid, o.tx, o.ty)) { o.tx = her.x; o.ty = her.y; } o.t = 400; } return; }   // la sigue, sin apurarla
   if (want !== 'Rest' && want !== 'Sleep' && !grid.critters.some(c => c.mom === o && !c.gone && tick - (c.born ?? 0) < YEAR * 0.5) && setOut(grid, rng, o, tick, 0.03 + mindOfC(o).curious * 0.1)) return;   // a nado hasta la otra costa; con cachorros chicos, no: no aguantan tanto en el agua
   if ((want === 'Rest' || want === 'Sleep') && !seaAt(grid, o.x, o.y)) { o.s = 'rest'; o.t = 800 + Math.floor(rng() * 1400); return; }
-  const other = onesOf(grid, 'polar').find(c => c !== o && c.k === 'polar' && !c.gone && !c.young && c.mom !== o && gap(c, o) < 9 && !(o.sex === 'F' && c.want === 'Court' && (o.pals?.[c.e ?? 0] ?? 0) > 0));   // los grandes se evitan
+  const other = onesOf(grid, 'polar').find(c => c !== o && c.k === 'polar' && !c.gone && !c.young && c.mom !== o && gap(c, o) < 9 && !(o.sex === 'F' && wooing(c, tick) && (o.pals?.[c.e ?? 0] ?? 0) > 0));   // los grandes se evitan
   const floe = ice.length && rng() < (land.length ? 0.5 : 1) ? iceNear(grid, rng, o, land.length ? 14 : 40, b => rng() * 9 - Math.max(0, 14 - (other ? gap(b, other) : 14))) : null;
   if (floe) { o.tx = floe.x; o.ty = floe.y; o.t = 1500; return; }        // de placa en placa, por el mar helado
   const from = land.length ? land : null; let best = null, bs = 1e9;
@@ -185,6 +185,7 @@ onBirth('polar', (grid, rng, f, tick, k) => { const { x, y, ...at } = cradle(f, 
 // (ielc.libguides.com/sdzg/factsheets/polarbear/reproduction). El cachorro se va cuando se anima, y recién entonces ella vuelve a criar.
 const LIFE = 40, bears = grid => onesOf(grid, 'polar').filter(c => c.k === 'polar' && !c.gone), tell = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const willing = (grid, f, tick, year) => f.toBear == null && !f.lair && ready(f, tick, year, bears(grid).filter(c => !c.young).length / (polarRoom(grid) + 2), { years: 1.9, from: 0.2, to: 0.95 }) && !bears(grid).some(c => c.mom === f);
+const wooing = (m, tick) => tick - (m.wooAt ?? -1e9) < DAY * 0.3;           // anda detrás de una: aunque se eche a dormir un rato, no se le olvidó
 function lifeStep(grid, o, tick, env) {
   if (o.young) {
     if (o.mom && !letsGo(o, tick, 1.6)) return;
@@ -192,13 +193,13 @@ function lifeStep(grid, o, tick, env) {
     Object.assign(o, { mom: null, young: false, sz: 1, s: 'walk', t: 0, tx: o.x, ty: o.y }); return;
   }
   if (o.sex !== 'F' || !willing(grid, o, tick, env.year)) return;
-  for (const m of bears(grid)) if (m.sex === 'M' && m.want === 'Court' && gap(m, o) < 3.5) {   // lo tiene al lado: le va cayendo bien, o no
+  for (const m of bears(grid)) if (m.sex === 'M' && wooing(m, tick) && gap(m, o) < 5) {   // lo tiene al lado: le va cayendo bien, o no
     const P = (o.pals ??= {}), k = m.e ?? 0; P[k] = Math.round(Math.max(0, Math.min(1, (P[k] ?? 0) + (taste1(o, m) - 0.35) * LIFE / DAY * 4)) * 1000) / 1000;
     if (P[k] > 0.5) { o.mate = m; m.want = null; o.bredYear = env.year; delete P[k]; bond(o, m, tick); expect(o, tick); tell(grid, 'osaPolarElige'); return; }   // le toca parir: se va a buscar dónde (nursery.js)
   }
 }
 function lady(grid, o, tick, year) {                                     // la que dejó un rastro más fresco
-  if (o.sex !== 'M' || !adultAt(o, tick, 2)) return null; let best = null, bd = 45;
+  if (o.sex !== 'M' || !adultAt(o, tick, 2)) return null; let best = null, bd = 80;
   for (const f of bears(grid)) if (f.sex === 'F' && !kin(o, f)) { const d = gap(f, o); if (d < bd && willing(grid, f, tick, year)) { bd = d; best = f; } }
   return best;
 }
