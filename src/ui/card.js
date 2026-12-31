@@ -104,7 +104,7 @@ let stage = null, tab = '';
 export function setStage(s) { if (s && stage && s.who === stage.who) s.seen = stage.seen; else { tip = null; tab = ''; } stage = s; }
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
 const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'novedades', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
-  ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa']], ['vida', 'Su vida', 'Vida', ['meta', 'vida', 'recuerda', 'suerte', 'volvio', 'antes']]];
+  ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa', 'suyo']], ['vida', 'Su vida', 'Vida', ['meta', 'vida', 'recuerda', 'suerte', 'volvio', 'antes']]];
 const FRONT = ['peste', 'zombie', 'mutageno'], KNOWN = new Set([...FRONT, ...SHEETS.flatMap(d => d[3])]);
 const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {
   const l = [...L.flatMap(q => S.filter(s => s[0] === q)), ...(k === 'vida' ? S.filter(s => !KNOWN.has(s[0])) : [])];

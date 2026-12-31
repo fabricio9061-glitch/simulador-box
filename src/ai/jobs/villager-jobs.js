@@ -76,6 +76,7 @@ import { goForTool, toolStep } from './tool-trip.js?v=820';
 import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=820';
 import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
 import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
+import { bite, deposit, doorDeal, reach as foodAt } from '../../world/economy.js?v=820';
 import { hotNow } from '../../world/climate.js';
 import { pickUp, toss, tossLands, pelt } from '../../world/spear.js?v=820';
 import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=820';
@@ -96,9 +97,10 @@ const tieUp = (inv, k, n) => { const cap = inv.cap; inv.cap = cap + BUNDLE; cons
 const granaryOf = (w, v) => (v?.granary != null && w.get(v.granary, 'Structure')?.kind === 'granary' ? v.granary : null);
 const isFood = k => FOODS[k] != null || k === 'wheat' || k === 'seeds';
 const mostlyFood = inv => { let n = 0; for (const [k, q] of Object.entries(inv?.items ?? {})) if (q > 0) n += isFood(k) ? q : -q; return n > 0; };
-function unload({ w, grid }, e, st) {
-  const inv = w.get(e, 'Inventory'), store = w.get(st, 'Inventory'), n = total(inv);
-  for (const item of Object.keys(inv.items)) put(store, item, take(inv, item, countOf(inv, item)));
+function unload(ctx, e, st) {
+  const { w, grid } = ctx, inv = w.get(e, 'Inventory'), store = w.get(st, 'Inventory'), n = total(inv), left = {};
+  for (const item of Object.keys(inv.items)) left[item] = put(store, item, take(inv, item, countOf(inv, item)));
+  if (ctx.village?.storage === st) { deposit(w, ctx.village, e, left, ctx.tick); doorDeal(ctx, e); }   // queda a su nombre, y si hay alguien cerca se cambian algo (world/economy.js)
   unloaded(w, e, n, store, grid);                                              // se gasta la cesta, o agarra una si la necesita
 }
 const EARS = 0.45, EAR_COST = 0.05, HANDFUL = 6;                                  // pasto espigado; lo que baja con cada puñado; cuántas semillas junta por vez
@@ -160,7 +162,7 @@ export function findBush(ctx, x, y, maxDist = 40, bar = null) {
 
 // Con hambre y sin nada encima ni en el almacén: camina más lejos por algo de comer.
 const FAR_FOOD = 60;                                                    // hasta dónde camina por comida el que no tiene nada (lo normal son 34 a 40 casillas; también en utility.js)
-const starved = (ctx, e) => { const { w } = ctx, st = w.get(e, 'Home')?.storage; return w.get(e, 'Needs').hunger < 0.35 && !foodIn(w.get(e, 'Inventory')) && !(st != null && foodIn(w.get(st, 'Inventory'))); };
+const starved = (ctx, e) => { const { w } = ctx, st = w.get(e, 'Home')?.storage; return w.get(e, 'Needs').hunger < 0.35 && !foodIn(w.get(e, 'Inventory')) && !(st != null && foodAt(w, ctx.village, e, w.get(st, 'Inventory'), foodIn(w.get(st, 'Inventory')), ctx.tick)); };
 export const foodIn = inv => (inv ? Object.keys(FOODS).reduce((a, f) => a + countOf(inv, f), 0) : 0);
 
 // Casilla de granja con trabajo pendiente más cercana que nadie tenga tomada.
@@ -675,9 +677,10 @@ export const VILLAGER_JOBS = {
       if (job.phase === 'home') {
         if (!arrived(ctx, e)) return 'RUNNING';
         const inv = w.get(e, 'Inventory'), dest = w.has(job.to, 'Inventory') ? job.to : w.get(e, 'Home')?.storage;
-        const brought = [];
+        const brought = [], owns = { ...inv.items };
         if (job.hum) job.hum.gave = foodValue(inv);                      // lo que trajo (para que aprenda si le conviene cazar)
         if (dest != null && w.has(dest, 'Inventory')) for (const item of Object.keys(inv.items)) { const n = take(inv, item, countOf(inv, item)); if (n > 0) { put(w.get(dest, 'Inventory'), item, n); if (item === 'meat' || PART_ORDER.includes(item)) brought.push(nItem(n, item)); } }
+        if (dest != null && dest === ctx.village?.storage) deposit(w, ctx.village, e, owns, ctx.tick);
         if (dest != null && brought.length) { const [dx, dy] = posF(w, dest); floatText(dx, dy - 1.2, `+ ${brought.join(' · ')}`, '#f2c94c'); }
         const v = ctx.village;
         if (v && brought.length) {
@@ -1224,7 +1227,7 @@ export const VILLAGER_JOBS = {
     label: 'Juntando fruta',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, [x, y] = posOf(w, e), n = w.get(e, 'Needs'), st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
-      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !foodIn(store), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined });
+      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined });
       job.tile = f?.i ?? -1;
       if (!f) { job.ok = false; return; }
       (grid.pickReserved ??= new Map()).set(f.i, e);
@@ -1372,7 +1375,7 @@ export const VILLAGER_JOBS = {
       if (job.from === ctx.w.get(ctx.w.get(e, 'Home')?.storage, 'Inventory')) grabBasket(ctx.w, e, job.from, ctx.grid);   // ya que está en el almacén
       const n = ctx.w.get(e, 'Needs');
       const b = ctx.w.get(e, 'Brain');                                       // lo que se echa a perder primero, pero cada uno con sus gustos
-      const item = EAT_ORDER.filter(f => countOf(job.from, f) > 0).map((f, i) => [f, i * 0.15 - (HUMAN_FOODS[f] && b ? taste(b, f, 'human') - 1 : 0) * 0.6]).sort((a, c) => a[1] - c[1])[0]?.[0];
+      const order = EAT_ORDER.filter(f => countOf(job.from, f) > 0).map((f, i) => [f, i * 0.15 - (HUMAN_FOODS[f] && b ? taste(b, f, 'human') - 1 : 0) * 0.6]).sort((a, c) => a[1] - c[1]).map(q => q[0]), item = job.from === ctx.w.get(ctx.village?.storage, 'Inventory') ? bite(ctx, ctx.village, e, order, job.from) : order[0];   // lo suyo, lo de su casa, lo de todos, o lo que le den
       if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
       ate(ctx.w, e, item); dropScrap(ctx, e, item);                       // si hay un perro o un gato cerca, a veces le tira lo que le queda
       n.hunger = Math.min(1, n.hunger + FOODS[item]);

@@ -241,6 +241,7 @@ import { armySystem, warriorWord } from './world/race-army.js?v=820';
 import { raySystem } from './world/race-strike.js?v=820';
 import { drawArrows } from './render/arrows.js?v=820';
 import { bruiseSystem } from './world/brawl.js?v=820';
+import { econRows, econSystem, ownRows } from './world/economy.js?v=820';
 import { crownArt, ideaText, polityRows, politySystem } from './world/polity.js?v=820';
 import { societySystem, temperLabel } from './world/society.js?v=820';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=820';
@@ -673,13 +674,14 @@ function townThing(t) {
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
-  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), ...raceSecs(v, T.people), customSec(v), talkSec(v, T.people)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
+  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), econSec(v), ...raceSecs(v, T.people), customSec(v), talkSec(v, T.people)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
     sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : '', armyLine(world, v)].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
 const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
 const politySec = v => { const P = polityRows(world, village, v, clock.tick); return P && sec('gobierno', 'Cómo se gobiernan', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'crown'); };   // world/polity.js
+const econSec = v => { const P = econRows(world, v); return P && sec('economia', 'De quién son las cosas', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'sack'); };   // world/economy.js
 const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'pals'); };   // lo que le quedó de su historia (world/customs.js)
 const talkSec = (v, people) => { const C = talkRows(world, v, people ?? [], clock.tick); return C && sec('noticias', 'De qué se habla', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think'); };   // quién se enteró de qué (world/tidings.js)
 const newsSec = e => { const L = newsRows(world, e, village); return L.length ? sec('novedades', 'Lo que sabe', L[0][1].replace(/, el día.*/, ''), L.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think') : null; };
@@ -1070,6 +1072,7 @@ function villageSystems(tick, towns) {
   claimSystem(world, grid, village, rng, tick);                    // de quién es cada veta, y quién saca en lo ajeno
   if (tick % 600 === 0) paintFactions(world, village);
   marooned(tick);
+  econSystem(world, village, tick);                                // de quién son las cosas y cómo se las cambian (world/economy.js)
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
   diplomacySystem(world, grid, village, rng, tick); disciplineSystem(world, grid, village, tick);
@@ -1656,7 +1659,7 @@ function personPanel(el, e) {
   const stress = mood?.stress ?? 0, because = stressText(mood);
   const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const aim = aimRows(world, e, tick), pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = [waysText(brain, !male, tick), driftText(brain, !male)].filter(Boolean).join('; '), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
-  const gov = ideaText(world, e);
+  const gov = ideaText(world, e), stuff = ownRows(world, e, tick);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
@@ -1683,6 +1686,7 @@ function personPanel(el, e) {
       leaf ? sec('curo', 'A quién curó', brain.cured?.length ? few(brain.cured.slice(-4).reverse().map(q => q.n)) : 'Todavía a nadie', (brain.cured ?? []).slice(-8).reverse().map(q => row('heal', q.n, `Día ${q.day}`)).join('') || row('heal', 'Sale a buscar al que está lastimado, con hierbas del huerto')) : null,
       aim ? sec('meta', 'Lo que quiere lograr', aim.sum, aim.rows.map(([ic, t, d]) => row(ic, t, d)).join('')) : null,
       gov ? sec('gobierno', 'Cómo cree que hay que gobernarse', gov.sum, row(gov.icon, gov.text), 'crown') : null,
+      stuff ? sec('suyo', 'Lo suyo', stuff.sum, stuff.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'sack') : null,
       pasts.length ? sec('recuerda', 'Lo que no se olvida', cap(pasts[0][1].split('. ')[0]), pasts.map(([d, t, good]) => row(good ? 'heart' : 'book', t, `${d}:`)).join('')) : null,
       brain.was ? sec('antes', 'Lo que era antes', brain.was.from === 'monkey' ? 'Un mono' : 'Una persona', row('star', brain.was.from === 'monkey' ? 'Vivía en los árboles, con su tropa. Con el Reloj vuelve a ser ese mono' : 'Tenía otra vida en otro pueblo. Con el Reloj vuelve a ser quien era')) : null,
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,

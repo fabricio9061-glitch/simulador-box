@@ -159,6 +159,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | `src/ai/croc-mind.js` | La mente del cocodrilo: a quién acepta la hembra, cuándo pone y cuánto aguanta cuidando el nido |
 | `src/ai/own-hours.js` | A qué hora sale, cuándo entra en celo, a quién acepta y cuánto crece cada lagartija, camaleón, erizo, topo, escorpión, pulpo, nutria marina y ajolote |
 | `src/world/polity.js` | Cómo se gobierna cada pueblo: los nueve sistemas (`WAYS`), qué prefiere cada uno (`ideaOf`), cómo lo deciden y lo cambian. Se guarda en `polity` de la capital; `Leader.pol` dice por cuál está ahí el que manda. Para saber quiénes deciden algo, usá `deciders`, no `v.leader`, y para nombrarlo `voiceOf` o `rankLabel` |
+| `src/world/economy.js` | De quién son las cosas: `v.econ` (en la capital) y `v.own`, lo que tiene cada uno dentro del almacén, que sigue siendo uno solo. Lo que no está anotado es de todos. Si algo nuevo **guarda** lo que juntó una persona, que llame a `deposit`; si alguien **come** del almacén, a `bite`; y para saber si tiene qué comer, `reach`, no `foodIn` |
 | `src/world/own-call.js` | Lo que la gente decide por su cuenta: ser soldado, ir a atacar, irse ante un peligro, curar, mandar y con quién hacer pareja |
 | `src/world/discipline.js` | El jefe de los soldados: cómo lo eligen, quién va a atacar (`muster`) y qué pasa con los que dicen que no. Se guarda en `village.captain` |
 | `src/ai/shore-mind.js` | La mente de la playa: a qué hora sale cada cangrejo, a quién elige la cangreja y cuándo pone la tortuga marina |

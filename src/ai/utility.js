@@ -120,6 +120,7 @@ import { myBother } from '../world/in-the-way.js?v=820';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { cutOff } from '../world/safe-place.js?v=820';
+import { reach, short } from '../world/economy.js?v=820';
 import { joinsRaid, leavesTown } from '../world/own-call.js?v=820';
 import { dutyOf } from '../world/discipline.js?v=820';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
@@ -604,13 +605,13 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const inv = w.get(e, 'Inventory'), home = w.get(e, 'Home');
   const carried = foodIn(inv), carriedAll = inv ? total(inv) : 0;
   const store = home?.storage != null ? w.get(home.storage, 'Inventory') : null;
-  const stored = foodIn(store);
+  const stock = foodIn(store), stored = reach(w, ctx.village, e, store, stock, ctx.tick);   // donde cada cosa tiene dueño, lo que él puede comer (world/economy.js)
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
-  const supper = ctx.clock.hour >= 17 && ctx.clock.hour < 21.5 && stored > people * 2 && n.hunger < 0.8;   // cenan antes de dormir, si alcanza: el que se acostaba a medio comer amanecía con hambre y sin ganas de nada
+  const supper = ctx.clock.hour >= 17 && ctx.clock.hour < 21.5 && stock > people * 2 && stored > 1 && n.hunger < 0.8;   // cenan antes de dormir, si alcanza: el que se acostaba a medio comer amanecía con hambre y sin ganas de nada
   const hungry = n.hunger < (job === 'EatStored' ? 0.95 : supper ? 0.8 : 0.55);
   const vow = adult ? pledged(w.get(e, 'Brain'), ctx.tick) : null;   // lo que le prometió a la voz que se lo pidió al pueblo (world/plea.js)
-  const lowStock = stored < people * 12 || vow === 'comida' || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
+  const lowStock = stock < people * 12 || (adult && short(w, ctx.village, e, store)) || vow === 'comida' || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
   const vid = ctx.village?.id ?? 0, tile = adult && carriedAll < (inv?.cap ?? 8) && job !== 'Farm' ? findFarmWork(ctx, e, Math.floor(p.x), Math.floor(p.y), countOf(store, 'seeds') + countOf(inv, 'seeds') > 0) : -1;
   const ripe = adult && ((tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) || ctx.grid.farmList.some(i => ctx.grid.farm[i] === FARM.RIPE && Math.max(0, ctx.grid.terr?.[i] ?? 0) === vid));   // lo maduro del vecino no cuenta, salvo que se anime a ir por eso
