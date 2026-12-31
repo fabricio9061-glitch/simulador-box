@@ -1,9 +1,9 @@
 // Clima en pantalla: la lluvia y, sobre la tierra nevada, los copos que caen (el manto de nieve está en ground.js).
 import { coldAt } from '../world/frost.js';
 import { icyAt } from '../world/ice-sea.js';
-import { lampLit } from '../world/lamps.js?v=843';
-import { torchLights } from './torch.js?v=843';
-import { TILE } from './terrain-render.js?v=843';
+import { lampLit } from '../world/lamps.js?v=844';
+import { torchLights } from './torch.js?v=844';
+import { TILE } from './terrain-render.js?v=844';
 import { hash } from '../core/rng.js';
 import { outlined } from './sprites.js';
 import { burst } from '../core/fx.js';

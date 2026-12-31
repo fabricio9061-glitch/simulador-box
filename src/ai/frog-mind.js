@@ -5,7 +5,7 @@ import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { taste, ageOf, kin } from './growing.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=843';
+import { YEAR } from '../core/calendar.js?v=844';
 
 const own = (f, k) => hash(f.e ?? 0, 419, k);
 // ¿Está con huevos para poner? Cada una tarda lo suyo en volver a juntarlos, y la que come bien, menos.
