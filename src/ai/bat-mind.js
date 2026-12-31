@@ -8,7 +8,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=792';
+import { YEAR } from '../core/calendar.js?v=793';
 import { hash } from '../core/rng.js';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, own = (o, k) => hash(o.e ?? 0, 431, k);
@@ -19,13 +19,14 @@ export const pupOf = (grid, b) => b.sex === 'F' ? onesOf(grid, 'bat').find(c => 
 
 // ¿Es su hora? Con hambre se apura. Con lluvia el eco no sirve bien: sale solo el que no da más.
 export function batHour(b, env, pup) {
-  const push = clamp((0.5 - (b.vf ?? 1)) / 0.5), late = clamp(1 - (ageOf(b, env.tick) - 1.5) / 3) * 0.5;
-  if (env.wet && (b.vf ?? 1) > 0.25 + mindOfC(b).bold * 0.15) return false;
+  const push = Math.max(clamp((0.5 - (b.vf ?? 1)) / 0.5), clamp((0.45 - (b.vw ?? 1)) / 0.35)), late = clamp(1 - (ageOf(b, env.tick) - 1.5) / 3) * 0.5;
+  if (env.wet && Math.min(b.vf ?? 1, (b.vw ?? 1) + 0.05) > 0.25 + mindOfC(b).bold * 0.15) return false;
   return env.hour >= 19.4 + own(b, 1) * 0.9 - (pup ? 0.35 : 0) - push * 0.4 + late || env.hour < 4.5 + own(b, 2) * 0.8 + push * 0.4 - late;
 }
 export function batWant(grid, rng, b, env, bug) {
   const m = mindOfC(b), vf = b.vf ?? 1, pup = pupOf(grid, b), out = batHour(b, env, pup), S = {}, add = { Rest: 0.1 + vf * 0.12 };
   if (out && vf < 0.95) { const k = bug ? 'Hunt' : 'Explore'; add[k] = (0.95 - vf) * 1.5 + (pup || b.preg ? 0.12 : 0); }
+  const dry = clamp((0.7 - (b.vw ?? 1)) / 0.5); if (out && dry) add[bug ? 'Hunt' : 'Explore'] = (add[bug ? 'Hunt' : 'Explore'] ?? 0) + dry;   // con sed sale a rozar el agua con la boca, aunque no tenga hambre
   if (pup && b.s === 'out') add.Rest += clamp((env.tick - (b.outAt ?? env.tick)) / (DAY * 0.2)) * (0.3 + m.social * 0.4) * vf;   // hace rato que la cría está sola
   if (b.s === 'roost' && b.sex === 'M' && !b.young && vf > 0.45 && env.hour > 12) S.Call = 0.24 + m.social * 0.2 + m.bold * 0.08;
   return decide(b, env.tick, rng, {
@@ -46,7 +47,7 @@ export const weaned = (c, tick) => { const d = ageOf(c, tick), m = mindOfC(c); r
 export function batThought(c, tick) {
   if (c.s === 'out' && tick - (c.heard ?? -1e9) < 200) return 'Oí a otro atrapando bichos por allá: voy yo también.';
   if (c.young) return '';
-  if (c.s === 'out') return c.prey ? '' : c.rich ? 'Vuelvo adonde la otra noche había de sobra.' : '';
+  if (c.s === 'out') return c.prey ? '' : c.rich === 2 ? 'Ese de mi cueva anda gordo. Lo sigo, a ver adónde va.' : c.rich ? 'Vuelvo adonde la otra noche había de sobra.' : '';
   if (c.want === 'Call') return 'Canto bajito, colgado de mi piedra. Alguna de acá me escucha.';
   if (c.preg) return 'Llevo una cría en la panza: necesito comer por las dos.';
   return '';
