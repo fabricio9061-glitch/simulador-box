@@ -6,6 +6,7 @@
 //   ai/jobs/trade-jobs.js. village.caravan es solo el aviso de que hay uno afuera.
 // · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
 // · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
+import { custom } from './customs.js?v=787';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
@@ -128,7 +129,7 @@ export const viewOf = (w, v) => townView(w, v, folk(w, v).length, stockOf(w, v))
 
 // ---- quién va ----
 export function volunteer(w, v, people, sea, rng, tick) {
-  let who = null, bw = 0.5;
+  let who = null, bw = 0.5 - 0.12 * custom(v, 'trade');
   for (const e of people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
     if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.march || b.captive || b.walk || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
@@ -159,7 +160,7 @@ function plan(w, grid, root, towns, v, rng, tick) {
     const kin = sameRealm(v, u), r = tieOf(root, v, u), M = kin ? { at: tick, p: folk(w, u).length, items: storeOf(w, u).items } : v.market?.[id(u)];   // entre pueblos del mismo reino se mandan avisar
     const known = M && tick - M.at < STALE, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : null, cap = sea ? HOLD : LOAD;
     const B = known ? townView(w, u, M.p, M.items) : null; let bag = pack(A, B, cap); if (want && count(bag) < 3) bag = pack(A, null, cap); if (count(bag) < 3 && !want) continue;
-    let s = -time / TPD * 2 + rng();
+    let s = -time / TPD * 2 + rng() + custom(v, 'trade');
     if (B) { const d = bargain(A, B, bag, cap, { want, gift: kin }); s += (d.gain + (kin ? d.gainB * 0.6 : 0)) * (1 - (tick - M.at) / STALE * 0.5) * 0.5; }
     else s += 2 + (r?.trades ? 0 : 1);                                    // ir a conocerlos, o a ver cómo andan
     if (want) s += 4;

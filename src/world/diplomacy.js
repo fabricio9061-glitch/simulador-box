@@ -1,3 +1,4 @@
+import { custom } from './customs.js?v=787';
 import { PARTNERS } from './market.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
@@ -91,6 +92,7 @@ export function diplomacySystem(w, grid, root, rng, tick) {
     }
     const kin = a.brokeFrom !== (b.id ?? 0) && b.brokeFrom !== (a.id ?? 0) && (a.mother === (b.id ?? 0) || b.mother === (a.id ?? 0));   // una colonia y su madre: lazos de sangre, nunca se pelean
     if (kin) d += 0.04;
+    d += 0.012 * (Math.max(0, custom(a, 'trade')) + Math.max(0, custom(b, 'trade'))) - (ra.state === 'war' ? 0 : 0.008 * (Math.max(0, custom(a, 'arms')) + Math.max(0, custom(b, 'arms'))));   // la costumbre de cada uno (customs.js)
     let lost = 0;
     if (ra.state === 'war') {
       d += 0.025 + 0.01 * Math.min(4, (tick - ra.since) / TICKS_PER_DAY);   // cansancio de guerra

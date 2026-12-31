@@ -216,6 +216,7 @@ import { socialText, rankSystem } from './ai/herd.js';
 import { kithText } from './ai/kith.js';
 import { ownWayText } from './ai/own-way.js?v=787';
 import { waysText } from './ai/lived.js?v=787';
+import { customRows, customSystem } from './world/customs.js?v=787';
 import { aimRows, aimSystem } from './world/aims.js?v=787';
 import { lifeRowsOf, lifeSystem } from './world/life.js?v=787';
 import { movingSystem } from './ai/moving.js';
@@ -668,12 +669,13 @@ function townThing(t) {
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
-  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: raceSecs(v, T.people), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
+  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [...raceSecs(v, T.people), customSec(v)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
     sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : ''].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
 const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
+const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join('')); };   // lo que le quedó de su historia (world/customs.js)
 const peopleOf = id => [...world.query('Person', 'Health')].filter(e => !world.has(e, 'Carcass') && (world.get(e, 'Home')?.village ?? 0) === (id ?? 0));
 function orders(el) {                                           // órdenes de diplomacia
   const W = el?.closest('[data-town]'), J = el?.closest('[data-jobs]');
@@ -881,7 +883,7 @@ function* worldStep() {
   if (fire?.out) { note(grid.fireKills ? `Se apagó el incendio: murieron quemados ${grid.fireKills} animales e insectos` : 'Se apagó el incendio'); grid.fireKills = 0; }
   dangerSystem(grid, tick);
   teachSystem(world, tick);
-  socialSystem(world, tick); lifeSystem(world, tick); aimSystem(world, village, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
+  socialSystem(world, tick); lifeSystem(world, tick); aimSystem(world, village, tick); customSystem(world, village, tick);                                   // amistades y rencores entre vecinos                                    // los chicos aprenden el oficio de sus padres                                    // los lugares peligrosos se olvidan con los días
   yield;
   vegetationSystem(grid, tick);
   yield;

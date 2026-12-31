@@ -3,6 +3,7 @@
 // · Los elfos se fijan en cómo tratan al bosque. · Los aliens tienen curiosidad por todos, y desconfían de quien vive peleando.
 // · Entre la gente depende del carácter de quien manda. (Todo esto lo decidimos nosotros.)
 // Que un regalo abra la puerta y que comerciar seguido haga confiar pasa de verdad: el kula de las islas Trobriand (en.wikipedia.org/wiki/Kula_ring).
+import { custom } from './customs.js?v=787';
 import { sayLife, viewOf } from './life.js?v=787';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -64,6 +65,9 @@ export function regard(w, grid, a, b, tick) {
     }
   }
   if (a.race !== 'dwarf') { add('chest', Math.min(0.2, trades * 0.05), `a ${A} le sirve comerciar con ${B}`); add('danger', -Math.min(0.35, took * 0.045), `en ${A} se ofendieron: gente de ${B} sacó cosas en su tierra`); }
+  { const T = custom(a, 'trade'), G = custom(a, 'arms'), H = custom(a, 'host');   // lo que le quedó de costumbre al pueblo (customs.js)
+    add('chest', 0.28 * Math.max(0, T), `en ${A} ya es costumbre tratar con los de afuera`); if (!(trades >= 3) && r.state !== 'ally') add('sword', -0.25 * Math.max(0, G), `en ${A} viven en guardia, y a ${B} casi no lo conocen`);
+    add(H > 0 ? 'heart' : 'tense', 0.18 * H, H > 0 ? `en ${A} reciben bien al que llega` : `en ${A} miran mal a los de afuera`); }
   if (fresh(r.aidAt)) add('heart', 0.25, `${B} les dio comida cuando pasaban hambre`);
   if (fresh(r.foughtAt)) add('pals', a.race === 'orc' ? 0.4 : 0.25, `${B} peleó al lado de ${A}`);
   if (fresh(r.deafAt)) add('tense', -0.15, `${B} no quiso escuchar lo que le pidieron desde ${A}`);
