@@ -14,13 +14,13 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=785';
+import { PD, YEAR } from '../core/calendar.js?v=786';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import {
   clamp, coastOf, duckLake, frogLake, duckCap, waterNear, ringOf, waterBeside, pointIn, perchOf, owlHome, eagleHome,
-  spawnDucks, liveHills, newAnteater, colony, newBat, OWL_RANGE,
+  spawnDucks, liveHills, newAnteater, knowsArea, colony, newBat, OWL_RANGE,
 } from './critters.js';
 import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
@@ -173,7 +173,7 @@ export function initCritters(grid, rng, list, tick, env, cs) {
     const a = hills[Math.floor(rng() * hills.length)];
     for (const sex of ['M', 'F']) for (let k = 0; k < 20; k++) {
       const x = a.x + Math.round((rng() - 0.5) * 16), y = a.y + Math.round((rng() - 0.5) * 16);
-      if (grid.inside(x, y) && grid.passable(x, y) && !grid.built[y * grid.w + x] && (k > 14 || rateAt(grid, 'anteater', x, y) === 'home')) { list.push(newAnteater(grid, rng, x + 0.5, y + 0.6, { sex, born: adult() })); break; }
+      if (grid.inside(x, y) && grid.passable(x, y) && !grid.built[y * grid.w + x] && (k > 14 || rateAt(grid, 'anteater', x, y) === 'home')) { list.push(knowsArea(grid, newAnteater(grid, rng, x + 0.5, y + 0.6, { sex, born: adult() }))); break; }
     }
   }
   (grid.caves ?? []).forEach((c, k) => batsOf(c, k));

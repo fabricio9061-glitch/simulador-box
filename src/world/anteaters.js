@@ -32,7 +32,7 @@ function noteNest(o, a, tick, poor) {
 }
 // Las hormigas que andan alrededor de uno donde ya estuvo hoy: ese rastro no lleva a nada nuevo.
 const been = (o, x, y, tick) => { const N = o.nests; if (N) for (let i = 0; i < N.length; i += 4) if (Math.abs(N[i] - x) < 7 && Math.abs(N[i + 1] - y) < 7 && tick - N[i + 2] < 0.6 * POOR) return true; return false; };
-const nestSmell = a => 7 + Math.min(9, a.ants * 0.3);                    // cuantas más hormigas, de más lejos lo huele
+const nestSmell = a => 10 + Math.min(14, a.ants * 0.45);                    // cuantas más hormigas, de más lejos lo huele
 // De qué lado se para a escarbar: el más cercano al que se pueda llegar caminando, y por dónde. null: no hay forma.
 function wayToHill(grid, o, a) {
   const k = a.x + 0.5 > o.x ? -1 : 1;
@@ -60,6 +60,8 @@ function newGround(grid, rng, o) {
   }
   o.bent = rng() * 6.283; return false;
 }
+// Los que ya vivían acá cuando empieza la isla conocen los hormigueros de su zona.
+export const knowsArea = (grid, o, r = 34) => { for (const a of liveHills(grid)) if (Math.hypot(a.x - o.x, a.y - o.y) < r) noteNest(o, a, -TICKS_PER_DAY, false); return o; };
 export const liveHills = grid => (grid.anthills ?? []).filter(a => !a.dead);
 export function newAnteater(grid, rng, x, y, extra = {}) {
   return being({ k: 'anteater', x, y, z: 0, s: 'walk', t: 0, face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, tx: x, ty: y, hill: null, last: null, ate: 0, sex: rng() < 0.5 ? 'M' : 'F', ...extra });
@@ -72,9 +74,9 @@ function pickHill(grid, o, tick) {
   for (const a of liveHills(grid)) {
     const raw = Math.hypot(a.x - o.x, a.y - o.y), i = nestAt(o, a);
     const known = i >= 0 || raw < nestSmell(a) || (sc && Math.hypot(sc.x - a.x, sc.y - a.y) < 3) || mem.some(m => Math.abs(m.x - a.x) <= 2 && Math.abs(m.y - a.y) <= 2);
-    if (!known) continue;
+    if (!known || raw < nestSmell(a) && a.ants < 5) continue;             // de cerca huele que ahí no queda casi nadie
     const ago = i >= 0 ? tick - N[i + 2] : 1e9;                          // el que visitó hace un rato todavía está alborotado; al que encontró casi vacío le da días para reponerse
-    if (i >= 0 && N[i + 3] && ago < ((o.vf ?? 1) < 0.3 ? 0.3 : 1) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
+    if (i >= 0 && N[i + 3] && ago < (0.2 + 0.8 * Math.min(1, (o.vf ?? 1) * 1.3)) * POOR) continue;               // ahí no queda casi nada: mejor buscar uno nuevo que ir y venir por un lengüetazo
     const d = raw + (N?.[i + 3] ? 70 * Math.max(0, 1 - ago / POOR) : 28 * Math.max(0, 1 - ago / (0.7 * TICKS_PER_DAY)) * (1 - 0.6 * hungry)) + (o.skip?.has(a) ? 200 : 0) + Math.min(1.5, dangerAt(o, a.x, a.y, tick)) * 20 * (1 - hungry);
     if (d < bd) { bd = d; best = a; }
   }
@@ -128,7 +130,8 @@ function act(grid, rng, o, tick, env) {
       return;
     }
     case 'Sleep': case 'Rest': {
-      const p = pickBed(grid, o, tick); if (!goTo(grid, o, p[0], p[1], 600)) { o.via = null; o.tx = o.x; o.ty = o.y; }
+      if (was === want && dryBody(grid, o.x, o.y, 0.4)) { o.via = null; o.tx = o.x; o.ty = o.y; o.s = 'sleep'; return; }   // ya caminó bastante buscando: se echa acá
+      const p = (o.vs ?? 1) < 0.08 && dryBody(grid, o.x, o.y, 0.4) ? [o.x, o.y] : pickBed(grid, o, tick); if (!goTo(grid, o, p[0], p[1], 600)) { o.via = null; o.tx = o.x; o.ty = o.y; }
       o.t = 500; return;
     }
     case 'Court': {
@@ -172,7 +175,7 @@ export function anteaterStep(grid, rng, o, tick, env) {
     else if (restless(o, 100)) { setOff(o, tick, rng); o.skip = null; tallyMove(grid, 'hormigueroSeVa'); }
   }
   if (o.s === 'sleep') {                                                 // duerme hasta que se le pasa el sueño; echado sin dormir, hasta que se le pasa el cansancio
-    if (o.want === 'Rest' ? (o.ve ?? 1) >= FRESH || (o.vf ?? 1) < 0.2 : !bedC(o, bedHour(o, env))) free(o);
+    if (o.want === 'Rest' ? (o.ve ?? 1) >= FRESH || (o.vf ?? 1) < 0.2 : !bedC(o, bedHour(o, env)) || (o.vf ?? 1) < 0.5 && (o.vs ?? 1) > 0.45 + (o.vf ?? 1) * 0.5) free(o);   // con hambre se levanta antes, aunque no sea su hora
     return null;
   }
   if (o.s === 'rear') {
@@ -187,11 +190,11 @@ export function anteaterStep(grid, rng, o, tick, env) {
     const a = o.hill; if (!a || a.dead) { free(o); return null; }
     a.alarm = tick + 120;                                               // salen todas a defender el nido
     if (tick % 20 === 0) {
-      fed(o, 0.04); feedYoung(grid, o, 0.04); o.ate++; o.sting = (o.sting ?? 0) + sting(o, a);
+      fed(o, 0.05); feedYoung(grid, o, 0.05); o.ate++; o.sting = (o.sting ?? 0) + sting(o, a);
       for (const b of grid.bugs ?? []) if ((b.k === 'ant' || b.k === 'termite') && b.a === a && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.6 && rng() < 0.5) die(b, 'oso hormiguero');
       const T = a.sp === 'termite';
-      if (a.ants < (T ? 12 : 8) * Math.min(1, 0.3 + (o.vf ?? 1))) { noteNest(o, a, tick, true); o.last = a; free(o); return null; }   // casi no salen: por tan poco no vale la pena (con hambre, insiste más)
-      if (antEaten(a, T ? rng() < 0.4 ? 1 : 0 : rng() < 0.5 ? 1 : 2)) {   // en el termitero saca menos: los soldados tapan las bocas y muerden
+      if (a.ants < (T ? 9 : 6) * Math.min(1, 0.3 + (o.vf ?? 1))) { noteNest(o, a, tick, true); o.last = a; free(o); return null; }   // casi no salen: por tan poco no vale la pena (con hambre, insiste más)
+      if (antEaten(a, rng() < (T ? 0.35 : 0.7) ? 1 : 0)) {   // una lamida son miles de verdad: acá, menos de una; en el termitero saca menos: los soldados tapan las bocas y muerden
         o.last = a; free(o); return `El oso hormiguero se comió todas las hormigas del ${a.name}: el hormiguero quedó vacío`;
       }
       if (tick % 60 === 0) burst(a.x + 0.5, a.y + 0.6, 'dust');
@@ -206,13 +209,14 @@ export function anteaterStep(grid, rng, o, tick, env) {
   if (!o.hill && (goingHome(o) || tick % 50 === 7)) {                     // en un bioma que no es el suyo: se va (habitat.js)
     const p = homeward(grid, o, mindOfC(o), tick, (x, y) => lineDry(grid, o.x, o.y, x, y)); if (p) { [o.tx, o.ty] = p; o.via = null; }
   }
-  const eager = o.want === 'Eat' ? 0.009 * Math.min(1, Math.max(0, 0.65 - (o.vf ?? 1)) * 4) : 0;
-  const v = o.hill || goingHome(o) || o.want === 'Court' || o.want === 'Hide' || o.want === 'Spar' ? 0.022 : 0.012 + eager;   // el que pasea va despacio; el que busca con hambre, a paso de viaje, con la nariz al piso
+  const eager = o.want === 'Eat' ? 0.015 * Math.min(1, Math.max(0, 0.7 - (o.vf ?? 1)) * 4) : o.want === 'Sleep' ? 0.006 : 0;
+  const v = o.hill || goingHome(o) || o.want === 'Court' || o.want === 'Hide' || o.want === 'Spar' ? 0.027 : 0.012 + eager;   // el que pasea va despacio; el que busca con hambre, a paso de viaje, con la nariz al piso
   const gx = o.via?.length ? o.via[0][0] : o.tx, gy = o.via?.length ? o.via[0][1] : o.ty;   // el camino que rodea el agua, de punto en punto
   const dd = Math.hypot(gx - o.x, gy - o.y) || 1, len = Math.min(0.5, dd), nx = o.x + (gx - o.x) / dd * len, ny = o.y + (gy - o.y) / dd * len;   // mira medio paso adelante
   if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) {           // agua en el camino: rodea o prueba otro hormiguero
     if (o.hill) (o.skip ??= new Set()).add(o.hill);
-    free(o); return null;
+    const tired = o.want === 'Sleep' || o.want === 'Rest'; free(o); if (tired) o.s = 'sleep';   // no llega a donde quería: se echa acá
+    return null;
   }
   if (!move(o, gx, gy, v)) return null;
   if (o.via?.length) { o.via.shift(); if (!o.via.length) o.via = null; return null; }
