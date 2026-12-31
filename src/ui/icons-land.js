@@ -3,11 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=845';
-import { houseFrame } from '../render/houses.js?v=845';
-import { GOD_ART } from './icons-god.js?v=845';
-import { NATURE } from '../data/nature-kinds.js?v=845';
-import { NATURE_ART } from './icons-nature.js?v=845';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=846';
+import { houseFrame } from '../render/houses.js?v=846';
+import { GOD_ART } from './icons-god.js?v=846';
+import { NATURE } from '../data/nature-kinds.js?v=846';
+import { NATURE_ART } from './icons-nature.js?v=846';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
