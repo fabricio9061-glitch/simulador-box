@@ -241,6 +241,7 @@ import { armySystem, warriorWord } from './world/race-army.js?v=824';
 import { raySystem } from './world/race-strike.js?v=824';
 import { drawArrows } from './render/arrows.js?v=824';
 import { bruiseSystem } from './world/brawl.js?v=824';
+import { creedRows, deed, faithRows, faithSystem } from './world/faith.js?v=824';
 import { econRows, econSystem, ownRows } from './world/economy.js?v=824';
 import { crownArt, ideaText, polityRows, politySystem } from './world/polity.js?v=824';
 import { societySystem, temperLabel } from './world/society.js?v=824';
@@ -675,13 +676,14 @@ function townThing(t) {
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: townIcon('hut'), jobs, kin, name: e => nameOf(world, e), doing: e => world.get(e, 'Brain').label ?? '' });
   const inv = storeOfTown(world, v), have = Object.keys(inv?.items ?? {}).filter(k => countOf(inv, k) > 0 && ITEM_NAMES[k]).sort((a, b) => countOf(inv, b) - countOf(inv, a));
-  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), econSec(v), ...raceSecs(v, T.people), customSec(v), talkSec(v, T.people)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
+  return townCard(T, all, { img: L != null ? portraitOf(L) : townIcon('hut'), face: L != null, race: [politySec(v), econSec(v), faithSec(v), ...raceSecs(v, T.people), customSec(v), talkSec(v, T.people)].filter(Boolean), happy: v.approval ?? 0.6, jobs, plea: pleaStatus(v), trade: tradeSec(v),
     sub: [v.race === 'orc' ? (chiefOf(world, v) != null ? `Manda ${nameOf(world, chiefOf(world, v))}, que ganó en el círculo` : 'Sin jefe: se decide en el círculo') : v.race === 'dwarf' || v.race === 'elf' || v.race === 'alien' || v.race === 'neander' ? (headOf(world, v) != null ? `Los guía ${nameOf(world, headOf(world, v))}` : 'Todavía no eligieron quién los guíe') : v.race ? 'No tienen rey: se cuentan todo en la ronda' : isCapital(v) ? `Capital del ${realmName(v)}` : `Pueblo del ${realmName(capitalsOf(village).find(c => (c.id ?? 0) === realmId(v)) ?? v)}`, L != null ? `${cap(rankLabel(world, L))} ${nameOf(world, L)}` : '', armyLine(world, v)].filter(Boolean).join(' · '),
     store: have.length ? sec('guarda', 'Qué tienen guardado', few(have.map(k => `${countOf(inv, k)} ${ITEM_NAMES[k]}`)), thingChips(have, k => countOf(inv, k))) : null });
 }
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
 const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
 const politySec = v => { const P = polityRows(world, village, v, clock.tick); return P && sec('gobierno', 'Cómo se gobiernan', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'crown'); };   // world/polity.js
+const faithSec = v => { const P = faithRows(world, v); return P && sec('religion', 'En qué creen', P.sum, P.who.map(([ic, t, d]) => row(ic, t, d)).join('') + P.gods.map(g => head(g.head) + g.rows.map(([ic, t, d]) => row(ic, t, d)).join('')).join(''), 'star'); };   // world/faith.js
 const econSec = v => { const P = econRows(world, v); return P && sec('economia', 'De quién son las cosas', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'sack'); };   // world/economy.js
 const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'pals'); };   // lo que le quedó de su historia (world/customs.js)
 const talkSec = (v, people) => { const C = talkRows(world, v, people ?? [], clock.tick); return C && sec('noticias', 'De qué se habla', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think'); };   // quién se enteró de qué (world/tidings.js)
@@ -1074,6 +1076,7 @@ function villageSystems(tick, towns) {
   if (tick % 600 === 0) paintFactions(world, village);
   marooned(tick);
   econSystem(world, village, tick);                                // de quién son las cosas y cómo se las cambian (world/economy.js)
+  faithSystem(world, grid, village, tick);                         // en qué cree cada uno (world/faith.js)
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
   diplomacySystem(world, grid, village, rng, tick); disciplineSystem(world, grid, village, tick);
@@ -1660,7 +1663,7 @@ function personPanel(el, e) {
   const stress = mood?.stress ?? 0, because = stressText(mood);
   const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const aim = aimRows(world, e, tick), pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = [waysText(brain, !male, tick), driftText(brain, !male)].filter(Boolean).join('; '), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
-  const gov = ideaText(world, e), stuff = ownRows(world, e, tick);
+  const gov = ideaText(world, e), stuff = ownRows(world, e, tick), creed = creedRows(world, e, tick);
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
@@ -1686,6 +1689,7 @@ function personPanel(el, e) {
       leaf ? sec('arbol', 'Su árbol', brain.myTree != null && treeLives(grid, brain.myTree, clock.tick) ? (grid.tree[brain.myTree] ? 'De pie' : 'Todavía es un brote') : brain.lostTree ? 'Lo perdió' : 'Todavía no lo plantó', row('life', brain.myTree != null ? `Lo plantó el día ${brain.treeDay}. Va a sentarse al lado cuando necesita calma` : brain.lostTree ? 'Va a plantar otro cuando junte una semilla' : 'Cada elfo planta uno, y es el suyo para toda la vida')) : null,
       leaf ? sec('curo', 'A quién curó', brain.cured?.length ? few(brain.cured.slice(-4).reverse().map(q => q.n)) : 'Todavía a nadie', (brain.cured ?? []).slice(-8).reverse().map(q => row('heal', q.n, `Día ${q.day}`)).join('') || row('heal', 'Sale a buscar al que está lastimado, con hierbas del huerto')) : null,
       aim ? sec('meta', 'Lo que quiere lograr', aim.sum, aim.rows.map(([ic, t, d]) => row(ic, t, d)).join('')) : null,
+      creed ? sec('fe', 'En qué cree', creed.sum, creed.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'star') : null,
       gov ? sec('gobierno', 'Cómo cree que hay que gobernarse', gov.sum, row(gov.icon, gov.text), 'crown') : null,
       stuff ? sec('suyo', 'Lo suyo', stuff.sum, stuff.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'sack') : null,
       pasts.length ? sec('recuerda', 'Lo que no se olvida', cap(pasts[0][1].split('. ')[0]), pasts.map(([d, t, good]) => row(good ? 'heart' : 'book', t, `${d}:`)).join('')) : null,
@@ -2092,7 +2096,7 @@ function drawOrders(ctx, vw, vh, now) {
 }
 function sayTo(o, k, at = null) {
   if (!whisper(world, grid, village, o, k, clock.tick, at)) return;
-  told.add(o); calling = null;
+  told.add(o); calling = null; omenOn(o, 'voice');
   if (!clock.speed) toast('Te escuchó, pero con el juego en pausa no puede pensarlo');
   showPanel();
 }
@@ -2488,6 +2492,8 @@ function closeSheets() {
 // Modo Dios: levantar un volcán o hacer que el más cercano entre en erupción.
 const POUR_TOOLS = new Set(['fire', 'lava', 'water']);
 const BOMB_TOOLS = new Set(['dynamite', 'bomb', 'nuke', 'meteor', 'shower']);
+const omenOn = (o, what) => { const p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; if (p) omen(what, p.x, p.y, o.e ?? null); };
+const omen = (what, x, y, e = null) => { if (village && !grid.arena) deed(world, village, what, x, y, e, clock.tick); };   // lo que hacés, a los ojos de los que están cerca (world/faith.js)
 function useGod(sx, sy, touch) {
   const [tx, ty] = tileAt(sx, sy), [wx, wy] = worldAt(sx, sy);
   godAt = clock.tick;
@@ -2523,31 +2529,32 @@ function useGod(sx, sy, touch) {
     if (n) { feats.did('navesuelta'); lookFeats(); } return;
   }
   if (tool.god === 'bolt') {
-    const aim = boltAim(deedWorld(), wx, wy), hit = strike(world, grid, rng, clock.tick, wx, wy);
+    const aim = boltAim(deedWorld(), wx, wy), hit = strike(world, grid, rng, clock.tick, wx, wy); if (grid.bolt) grid.bolt.told = 1; omen('bolt', wx, wy);
     if (hit?.kind === 'tree') feats.did('rayo');
     boltFell(deedWorld(), aim); lookFeats();
-  } else if (tool.god === 'tornado') newTornado(grid, wx, wy, clock.tick, rng);
+  } else if (tool.god === 'tornado') { newTornado(grid, wx, wy, clock.tick, rng); omen('tornado', wx, wy); }
   else if (BOMB_TOOLS.has(tool.god)) {
     if (over && over.s !== 'fall') { const n = grid.falling?.length ?? 0; drop(grid, tool.god, over.x, over.y, clock.tick, rng); if (tool.god !== 'nuke' && grid.falling[n]) grid.falling[n].on = over; }   // encima de la nave: explota ahí arriba (la gigante, debajo)
     else drop(grid, tool.god, wx, wy, clock.tick, rng);
+    omen(tool.god, wx, wy);
     if (tool.god === 'meteor' || tool.god === 'shower') { feats.did('meteoro'); lookFeats(); } }
-  else if (POUR_TOOLS.has(tool.god)) pour(grid, tool.god, wx, wy, clock.tick, rng);
-  else if (tool.god === 'quake') startQuake(world, grid, wx, wy, clock.tick, rng);
+  else if (POUR_TOOLS.has(tool.god)) { pour(grid, tool.god, wx, wy, clock.tick, rng); omen(tool.god, wx, wy); }
+  else if (tool.god === 'quake') { startQuake(world, grid, wx, wy, clock.tick, rng); omen('quake', wx, wy); }
   else if (tool.god === 'wave') {
     slices.finish(); if (grid.arena && !grid.lakes) initLakes(grid);      // en una pelea no hace falta saber qué es mar hasta ahora
     const V = startWave(grid, wx, wy, clock.tick, rng);
     if (!V || V === 'ya') { toast(V ? 'El mar todavía no se calmó: esperá a que pase esta ola' : grid.arena ? 'La gran ola rompe contra una costa, y acá es todo mar abierto' : 'La gran ola sale del mar: tocá cerca de una costa', 3500); return; }
-    feats.did('ola'); lookFeats(); if (!clock.speed) toast('Sacá la pausa para ver venir la gran ola', 3500); else toast('El mar se está retirando…', 3500);
+    omen('wave', wx, wy); feats.did('ola'); lookFeats(); if (!clock.speed) toast('Sacá la pausa para ver venir la gran ola', 3500); else toast('El mar se está retirando…', 3500);
   }
   else if (tool.god === 'volcano') {
     const v = addVolcano(grid, map, params.sea, tx, ty);
     if (!v) { toast('Ahí no entra un volcán: muy cerca del borde o de otro volcán'); return; }
-    terrainDirty = true; burst(tx + 0.5, ty, 'bigsmoke');
+    terrainDirty = true; burst(tx + 0.5, ty, 'bigsmoke'); omen('volcano', wx, wy);
     toast(`Se levantó el ${v.name}: un volcán dormido. Con Erupción lo despertás`, 3500);
   } else {
     const v = nearestVolcano(grid, tx, ty, 30);
     if (!v) { toast('No hay ningún volcán cerca: levantá uno con la herramienta Volcán'); return; }
-    if (!triggerEruption(v, clock.tick)) toast(`El ${v.name} ya está en erupción`); else { feats.did('erupcion'); lookFeats(); }
+    if (!triggerEruption(v, clock.tick)) toast(`El ${v.name} ya está en erupción`); else { omen('erupt', v.x, v.y); feats.did('erupcion'); lookFeats(); }
   }
 }
 // La bendición y la maldición: hay que tocar a alguien. Vale para todos, también los insectos.
@@ -2556,7 +2563,7 @@ function markAt(sx, sy, touch, v) {
   if (!o) { toast(v > 0 ? 'Tocá a alguien para bendecirlo: una persona, un animal o un insecto' : 'Tocá a alguien para maldecirlo: una persona, un animal o un insecto'); return; }
   const name = touchedName(o);
   const r = bless(world, grid, o, v, clock.tick), H = o.e != null ? world.get(o.e, 'Brain') : o.c ?? o.b, z = H?.mad?.z || H?.zv;
-  if (r === 'ok' && !grid.arena) feats.did(v > 0 ? 'bendice' : 'maldice');
+  if (r === 'ok' && !grid.arena) { feats.did(v > 0 ? 'bendice' : 'maldice'); omenOn(o, v > 0 ? 'bless' : 'curse'); }
   toast(r === 'nada' ? 'Ese no tiene mente propia: la suerte no le cambia nada' : r === 'libre' ? (v > 0 ? `${name}: se le fue la maldición` : `${name}: se le fue la bendición`) : r === 'ya' ? (v > 0 ? `${name}: ya tiene la bendición` : `${name}: ya tiene la maldición`)
     : v > 0 && z ? `${name}: con la bendición, pero no le cura el virus zombie. Para eso está el Antídoto`
     : v > 0 ? `${name}: con la bendición. Va a vivir más sano y con más suerte` : `${name}: con la maldición. Va a vivir enfermizo y con mala suerte`, 3500);
@@ -2573,7 +2580,7 @@ function reviveAt(sx, sy, touch) {
   }
   const last = d.soul.e != null && lastOfLine(stats, d.soul.e);            // no quedaba nadie vivo de su familia
   const o = revive(world, grid, village, d, clock.tick); resettle(); const person = o.e != null && world.has(o.e, 'Person'), name = touchedName(o);
-  feats.did('revive'); if (person && last) feats.did('ultimorama'); if (person && titlesOf(world, o.e).length) feats.did('leyenda'); lookFeats();
+  omenOn(o, 'revive'); feats.did('revive'); if (person && last) feats.did('ultimorama'); if (person && titlesOf(world, o.e).length) feats.did('leyenda'); lookFeats();
   if (person) note1(`${name} volvió de la muerte`);
   toast(person ? `${name} volvió de la muerte. Se acuerda de todo` : `${name}: respira otra vez. Se acuerda de todo`, 4000);
   selected = o.e ?? null; thing = o.c ? { k: 'critter', o: o.c } : null; showPanel(); chosen();
@@ -2647,6 +2654,7 @@ function antidoteAt(sx, sy, touch) {
 }
 function antidote(o) {
   const i = cureIll(world, grid, o, clock.tick), t = cureTox(world, grid, o), z = cureZ(world, grid, village, o, clock.tick), m = revert(world, grid, o, clock.tick), did = i || t || z || m === 'vuelve', p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; resettle();
+  if (did) omenOn(o, 'cure');
   if (did) for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.3, p.y - (p.z ?? 0) - 0.1 - n * 0.1, 'antidote');
   return z ? (m === 'vuelve' ? 'zm' : 'z') : m === 'vuelve' ? 'm' : t ? 't' : i ? i : m === 'nada' && stained(world, o) ? 'marca' : m;
 }
@@ -2655,7 +2663,8 @@ function infectAt(sx, sy, touch) {
   const o = touched(sx, sy, touch);
   if (!o) { toast('Tocá a una persona o a un animal para enfermarlo'); return; }
   slices.finish(); const name = touchedName(o), f = grid.arena && fighterAt(o);
-  toast({ ok: `${name}: tiene la peste, y se la va a pasar a los que tenga cerca`, ya: `${name}: ya tiene la peste`, inmune: `${name}: ya se salvó de la peste y no se la agarra más`, nada: 'A los insectos y a los corales la peste no les hace nada' }[f ? arenaGod.giveIll(world, grid, f, clock.tick) : sicken(world, grid, o, clock.tick)], 3500);
+  const r = f ? arenaGod.giveIll(world, grid, f, clock.tick) : sicken(world, grid, o, clock.tick); if (r === 'ok') omenOn(o, 'plague');
+  toast({ ok: `${name}: tiene la peste, y se la va a pasar a los que tenga cerca`, ya: `${name}: ya tiene la peste`, inmune: `${name}: ya se salvó de la peste y no se la agarra más`, nada: 'A los insectos y a los corales la peste no les hace nada' }[r], 3500);
 }
 stage.addEventListener('pointermove', e => {
   if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)

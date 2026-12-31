@@ -90,7 +90,7 @@ function hearing(w, grid) {
 export const faithOf = (w, o) => {
   const b = holder(w, o); if (b.faith != null) return b.faith;
   const m = mindFor(w, o);
-  return clamp(0.42 + (m.curious - 0.5) * 0.4 + (m.social - 0.5) * 0.2 - (m.bold - 0.5) * 0.1 + own(idOf(o), 'fe') * 0.2, 0.05, 0.9);
+  return clamp(0.42 + (m.curious - 0.5) * 0.4 + (m.social - 0.5) * 0.2 - (m.bold - 0.5) * 0.1 + own(idOf(o), 'fe') * 0.2 + (b.hum?.fe ? 0.25 * (b.hum.fe.d.you ?? 0) + 0.15 * (b.hum.fe.view ?? 0) : 0), 0.05, 0.9);
 };
 const trust = (w, o, d) => { holder(w, o).faith = Math.round(clamp(faithOf(w, o) + d, 0.03, 0.95) * 100) / 100; };
 // Le susurra. at: el lugar, para «Andá a un lugar». Lo escucha un momento.
