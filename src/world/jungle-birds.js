@@ -13,7 +13,7 @@ import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
 import { SNAKES } from '../data/snake-kinds.js?v=792';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=792';
+import { YEAR } from '../core/calendar.js?v=792';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -29,17 +29,17 @@ import { bushNear, browseTree, EAT_TREE } from './monkeys.js';
 import { holeOf, holeHidden } from './trunk-hole.js';
 import { die, scared, mindOfC, fleeScale } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
-import { breedBlockC } from '../ai/vitality.js';
+import { awake, single, kin, grow, company, canLay, fledges, goesAway } from '../ai/parrot-mind.js';
 import { bestMemory, dangerAt, remember, forget } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
 
 const DAY = TICKS_PER_DAY;
 export const isJungleBird = c => c.k === 'parrot' || c.k === 'toucan';
-// v: velocidad de vuelo · r: cuánto se aleja a buscar fruta · hatch: días de empollar · fledge/leave: a qué edad (en años) los
+// v: velocidad de vuelo · r: cuánto se aleja a buscar fruta · fledge/leave: más o menos a qué edad (en años) los
 // pichones salen del hueco y se van a vivir por su cuenta (el loro, casi al año).
 const KINDS = {
-  parrot: { v: 0.075, r: 26, clutch: [2, 1], hatch: 3, fledge: 0.2, leave: 0.8, in: 'parrotIn', one: 'un loro', f: 'una lora' },
-  toucan: { v: 0.055, r: 14, clutch: [2, 2], hatch: 2, fledge: 0.2, leave: 0.45, in: 'toucanIn', one: 'un tucán', f: 'una tucana' },
+  parrot: { v: 0.075, r: 26, clutch: [2, 1], fledge: 0.2, leave: 0.8, in: 'parrotIn', one: 'un loro', f: 'una lora' },
+  toucan: { v: 0.055, r: 14, clutch: [2, 2], fledge: 0.2, leave: 0.45, in: 'toucanIn', one: 'un tucán', f: 'una tucana' },
 };
 const HARD = new Set(['walnut', 'coconut', 'baobab']);
 const FULL = 0.97, BITE = 0.2;
@@ -173,7 +173,6 @@ function raid(grid, o, tick) {
   return true;
 }
 
-const awake = env => env.hour >= 5.8 && env.hour < 19;
 export function jungleBirdStep(w, grid, rng, o, tick, env) {
   const S = KINDS[o.k], v = S.v, m = o.mate;
   if (m && (m.gone || m.mate !== o)) o.mate = null;                       // se quedó sin pareja
@@ -181,6 +180,7 @@ export function jungleBirdStep(w, grid, rng, o, tick, env) {
     if (o.eggs) o.eggs = null;
     o.home = -1; if (o.young && o.nest) { o.nest = false; o.s = 'fly'; o.on = null; }
   }
+  if ((tick + (o.e ?? 0)) % LIFE === 0) { const n = lifeStep(grid, rng, o, tick, env); if (n) env.news?.(n); }
   if (o.young && o.nest) {                                               // el pichón, asomado al hueco
     const [x, y, z] = holeOf(grid, o.home), n = birds(grid).filter(c => c.young && c.nest && c.home === o.home), k = n.indexOf(o);
     o.x = x + (k - (n.length - 1) / 2) * 0.13; o.y = y; o.z = z; o.s = 'nest'; o.face = k % 2 ? -1 : 1; return;
@@ -190,6 +190,9 @@ export function jungleBirdStep(w, grid, rng, o, tick, env) {
     if (bringStep(grid, o, h, fly3, fed, v, true)) { o.on = null; return; }
     if (o.s === 'bring') { o.s = 'fly'; o.on = null; o.kidMeal = 0; }
     if (o.sex === 'F' && o.eggs && o.s !== 'flee' && !o.dk) { if (broodStep(o, h, h, fly3, 'roost')) { o.on = null; return; } }
+    else if (o.k === 'toucan' && o.sex === 'M' && m?.eggs && m.off && !m.sit && (o.vf ?? 1) > 0.4 && o.s !== 'flee' && !o.dk) {   // ella salió a comer: el tucán se echa él
+      o.sit = !!fly3(o, h[0], h[1], h[2], v); o.s = o.sit ? 'roost' : 'home'; o.on = null; return;
+    }
     else if (o.sit) { o.sit = false; o.s = 'fly'; o.on = null; }
   }
   if (o.s === 'bring') o.s = 'perch';
@@ -201,7 +204,7 @@ export function jungleBirdStep(w, grid, rng, o, tick, env) {
     if (o.s === 'raid') { o.s = raid(grid, o, tick) ? 'eat' : 'perch'; o.t = o.s === 'eat' ? 60 : 1; o.on = null; o.away = undefined; }
     return;
   }
-  if (!awake(env)) {                                                     // de noche: cerca del hueco, con los suyos
+  if (!awake(o, env)) {                                                     // de noche: cerca del hueco, con los suyos
     if (o.s === 'roost') return;
     const near = m && m.s === 'roost' && m.on != null && !m.sit ? m.on : -1, hx = o.home >= 0 ? o.home % grid.w : o.x, hy = o.home >= 0 ? (o.home / grid.w) | 0 : o.y;
     const ok = o.on != null && o.z > 0.3 && Math.hypot(o.x - hx, o.y - hy) < 4;
@@ -267,11 +270,11 @@ function choose(w, grid, rng, o, tick, env) {
   const bush = o.k === 'toucan' && keen ? bushNear(grid, o.x, o.y, 6) : -1, bug = o.k === 'toucan' && vf < 0.85 ? bugNear(grid, o, 5) : null;
   const nest = o.k === 'toucan' && vf < 0.7 && env.phase <= 1 ? openNest(grid, o, tick) : null;
   const own = birds(grid).filter(c => c !== o && c.k === o.k && !c.nest && !c.sit);
-  const pal = own.filter(c => c === o.mate || (o.young && c.home === o.home)).concat(own).reduce((a, c) => a ?? c, null), pd = pal ? Math.hypot(pal.x - o.x, pal.y - o.y) : 0;
+  const pal = company(o, own, tick), pd = pal ? Math.hypot(pal.x - o.x, pal.y - o.y) : 0;
   const base = EAT_TREE;
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 || bug ? ['Forage'] : []), ...(nest ? ['Hunt'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
-    food: fruit >= 0 ? 1 : base, prey: nest ? 1 : 0, huntBelow: 0.7, alone: Math.min(1, pd / (o.k === 'parrot' ? 5 : 8)),
+    food: fruit >= 0 ? 1 : base, prey: nest ? 1 : 0, huntBelow: 0.7, alone: Math.min(1, pd / (o.k === 'parrot' ? 5 : 8) + (single(o, tick) && pd > 2 ? 0.25 : 0)),
     scale: { Eat: fruit >= 0 ? 1.8 : 0.4 + base, Groom: 1.5 + mindOfC(o).social }, extra: kids ? { Eat: 0.9 } : {},
   });
   if (want === 'Hunt' && nest) { o.raid = nest; [o.tx, o.ty, o.tz] = nest.at; o.on = null; o.s = 'fly'; o.next = 'raid'; o.on = -1; return; }
@@ -336,7 +339,50 @@ export function jungleBirdReact(w, grid, rng, list, tick, env, seen) {
   }
 }
 
-// ---- una vez por día: parejas, huevos, pichones, jóvenes que se van y los que llegan ----
+// ---- lo suyo, cada uno a su tiempo (ai/parrot-mind.js): pareja, huevos, pichones, y el joven que se va ----
+const NAME = { parrot: 'loro', toucan: 'tucan' }, tell = (grid, o, k) => { const n = NAME[o.k] + k; (grid.eth ??= {})[n] = (grid.eth[n] ?? 0) + 1; };
+const WARM = { parrot: 2.3, toucan: 1.5 }, CHILL = 0.6, LIFE = 20;       // días de calor que pide un huevo, y cuánto frío aguanta
+function eggsStep(grid, rng, f, tick) {                                  // cada huevo, por su cuenta: con calor crece, y si se enfría mucho rato se pierde
+  const E = f.eggs, m = f.mate, off = () => { f.eggs = null; f.sit = false; if (m) m.sit = false; }, W = WARM[f.k] * DAY;
+  if (E.home !== f.home || f.home < 0) { off(); return null; }
+  E.w ??= Array(E.n).fill(tick - E.at);                                  // (de una partida vieja)
+  if (f.sit || m?.sit) { E.cool = Math.max(0, (E.cool ?? 0) - LIFE * 2); E.w = E.w.map(v => v + LIFE); } else E.cool = (E.cool ?? 0) + LIFE;
+  if (E.cool > CHILL * DAY) { off(); tell(grid, f, 'HuevoFrio'); return null; }
+  if (E.more > 0 && tick - E.at > 0.3 * DAY * E.w.length) { if ((f.vf ?? 0) > 0.4) { E.more--; E.w.push(0); } else E.more = 0; }
+  E.n = E.w.length; if (E.w[0] < W) return null;
+  const [x, y, z] = holeOf(grid, f.home), q = f.sib = (f.sib ?? 0) + 1, snap = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
+  grid.critters.push(hatch(newJungleBird(f.k, rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, born: tick, s: 'nest', vf: 0.75, dadU: m?.uid, par: [snap(f), snap(m?.mi ? m : f)] }), tick, q)); tell(grid, f, 'Nace');
+  E.w.shift(); E.n = E.w.length; if (!E.n) off();
+  return q > 1 ? null : `Nació un pichón de ${f.k === 'parrot' ? 'loro' : 'tucán'} en el hueco de un árbol`;
+}
+function lifeStep(grid, rng, o, tick, env) {
+  const S = KINDS[o.k], parrot = o.k === 'parrot';
+  if (o.young) {
+    if (o.nest) { if (!fledges(o, tick, S.fledge)) return null; o.nest = false; o.s = 'fly'; o.on = null; tell(grid, o, 'Vuela'); return parrot ? 'Un pichón de loro salió del hueco del árbol: vuela con sus padres' : 'Un pichón de tucán salió del hueco del árbol y ya vuela'; }
+    if (goesAway(o, tick, S.leave)) { o.young = false; o.home = -1; tell(grid, o, 'SeVa'); }
+    return null;
+  }
+  if (o.sex !== 'F') return null;
+  if (o.eggs) return eggsStep(grid, rng, o, tick);
+  const m = o.mate && !o.mate.gone && o.mate.mate === o ? o.mate : null, all = birds(grid);
+  if (!m) {                                                              // sola: se fija en los que andan solos por acá
+    if (!single(o, tick)) return null;
+    for (const c of all) if (c.k === o.k && c.sex === 'M' && !c.gone && single(c, tick) && !kin(o, c) && Math.hypot(c.x - o.x, c.y - o.y) < 5 && grow(o, c, LIFE)) {
+      o.mate = c; c.mate = o; if (o.home < 0) o.home = c.home; c.home = o.home; tell(grid, o, 'Pareja'); return parrot ? 'Dos loros se eligieron: van a andar juntos toda la vida' : 'Dos tucanes hicieron pareja';
+    }
+    return null;
+  }
+  if (m.home !== o.home) m.home = o.home;
+  const near = (tick + (o.e ?? 0) * 20) % 1200 === 0 || o.home < 0 && tick % 200 < LIFE;
+  if (near && (o.home < 0 || !grid.tree[o.home] || holeHidden(grid, o.home)) && !all.some(c => c.nest && c.home === o.home && o.home >= 0)) {   // no tiene hueco, o algo se lo tapó: busca por donde anda
+    const h = holeTree(grid, rng, o.x, o.y, 9); if (h >= 0 && (o.home < 0 || !grid.tree[o.home] || !holeHidden(grid, h))) o.home = m.home = h;
+  }
+  if (o.home < 0 || o.s !== 'perch' && o.s !== 'roost' || Math.hypot(o.x - o.home % grid.w, o.y - ((o.home / grid.w) | 0)) > 6 || all.some(c => c.nest && c.home === o.home)) return null;
+  if (!canLay(o, env.year, (tick % YEAR) / YEAR, all.filter(c => c.k === o.k).length / birdRoom(grid), tick)) return null;
+  o.eggs = { n: 1, at: tick, home: o.home, w: [0], cool: 0, more: S.clutch[0] - 1 + Math.floor(rng() * (S.clutch[1] + 0.5)) }; o.sib = 0; o.bredYear = env.year; tell(grid, o, 'Pone');
+  return parrot ? 'Una pareja de loros puso un huevo en el hueco de un árbol' : 'Una pareja de tucanes puso un huevo en el hueco de un árbol';
+}
+// Una vez por día: los que llegan de lejos cuando falta uno de los dos.
 let roomC = new WeakMap();
 export function jungleTrees(grid) {                                      // los árboles de selva que hay (una cuenta por día)
   const d = Math.floor((grid.tickNow ?? 0) / DAY), c = roomC.get(grid); if (c?.d === d && c.v === grid.treeVersion) return c.list;
@@ -349,28 +395,6 @@ export function jungleBirdDay(grid, rng, list, tick, env, cs) {
   let news = null;
   for (const k of ['parrot', 'toucan']) {
     const S = KINDS[k], all = list.filter(c => c.k === k && !c.gone), grown = all.filter(c => !c.young);
-    for (const c of all) if (c.young && c.nest && tick - (c.born ?? 0) >= S.fledge * YEAR) { c.nest = false; c.s = 'fly'; c.on = null; news ??= k === 'parrot' ? 'Los pichones de loro salieron del hueco del árbol: vuelan con sus padres' : 'Los pichones de tucán salieron del hueco del árbol y ya vuelan'; }
-    for (const c of all) if (c.young && !c.nest && tick - (c.born ?? 0) >= S.leave * YEAR) { c.young = false; c.home = -1; }
-    for (const a of grown) if (!a.mate && a.sex === 'M') {                // busca pareja: la que tiene más cerca
-      const f = grown.filter(c => c.sex === 'F' && !c.mate && !related(a, c)).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0];
-      if (f) { a.mate = f; f.mate = a; if (f.home < 0) f.home = a.home; a.home = f.home; }
-    }
-    for (const f of grown) if (f.sex === 'F' && f.mate && (f.home < 0 || !grid.tree[f.home])) { f.home = f.mate.home = holeTree(grid, rng, f.x, f.y, 9); }
-    for (const f of grown) if (f.sex === 'F' && f.mate && f.home >= 0 && !f.eggs && holeHidden(grid, f.home) && !all.some(c => c.nest && c.home === f.home)) {   // algo les tapó el hueco: buscan otro que esté a la vista
-      const h = holeTree(grid, rng, f.x, f.y, 9); if (h >= 0 && !holeHidden(grid, h)) f.home = f.mate.home = h;
-    }
-    if (env.phase === 0 && env.sd >= PD[1] && env.sd <= PD[3]) for (const f of grown) {
-      if (f.sex !== 'F' || !f.mate || f.eggs || f.bredYear === env.year || f.home < 0 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 1.5) continue;
-      f.bredYear = env.year;
-      if (all.length >= birdRoom(grid) || rng() < all.length / birdRoom(grid) * 0.6) continue;   // no sobran huecos ni fruta
-      f.eggs = { n: S.clutch[0] + Math.floor(rng() * (S.clutch[1] + 0.5)), at: tick, home: f.home };
-      news ??= k === 'parrot' ? 'Una pareja de loros puso huevos en el hueco de un árbol' : 'Una pareja de tucanes puso huevos en el hueco de un árbol';
-    }
-    for (const f of grown) if (f.eggs && tick - f.eggs.at >= S.hatch * DAY - 600) {
-      const n = f.eggs.home === f.home && f.home >= 0 ? f.eggs.n : 0, [x, y, z] = n ? holeOf(grid, f.home) : [];
-      for (let q = 0; q < n; q++) list.push(hatch(newJungleBird(k, rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, born: tick, s: 'nest', vf: 0.75, dadU: f.mate?.uid }), tick, q));
-      f.eggs = null; f.sit = false; if (n) news ??= `Nacieron ${n} pichones de ${k === 'parrot' ? 'loro' : 'tucán'} en el hueco de un árbol`;
-    }
     // falta uno de los dos (o no hay ninguno y ya creció una selva): llega volando
     const wood = jungleTrees(grid), lone = !grown.some(c => c.sex === 'M') || !grown.some(c => c.sex === 'F');
     if (lone && wood.length >= ENOUGH && tick - (cs[S.in] ?? -1e9) > 4 * DAY) {
@@ -384,7 +408,6 @@ export function jungleBirdDay(grid, rng, list, tick, env, cs) {
   }
   return news;
 }
-const related = (a, b) => a.gen > 0 && b.gen > 0 && a.home >= 0 && a.home === b.home;
 // Una isla nueva con selva arranca con dos parejas de cada uno.
 export function initJungleBirds(grid, rng, list, tick) {
   const wood = jungleTrees(grid); if (wood.length < ENOUGH) return;
