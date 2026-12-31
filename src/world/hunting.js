@@ -6,13 +6,14 @@
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { lancer } from './armed.js';
 import { SPECIES } from '../data/species.js';
-import { isNeander } from '../data/races.js?v=853';
+import { isNeander } from '../data/races.js?v=854';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=853';
+import { canShoot } from './bow.js?v=854';
+import { foeDraw, spares } from '../ai/kith.js';
 import { coverECS, inView } from './view.js';
 
 export const GAME = new Set(['rabbit', 'chicken', 'sheep', 'cow', 'deer', 'moose', 'boar', 'goat', 'pig', 'cerdoli']);
@@ -101,9 +102,11 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar 
     const p = lastSeen(w, c), d = Math.hypot(p.x - from[0], p.y - from[1]);
     if (d > maxDist || (center && Math.hypot(p.x - center[0], p.y - center[1]) > maxDist + 8)) continue;
     const far = bar ? bar(p.x, p.y) : 0; if (far === Infinity) continue;
+    if (who != null && spares(w.get(who, 'Brain'), c, tick, true)) continue;   // ese lo ayudó: no lo caza
     const sp = SPECIES[id], hp = w.get(c, 'Health');
     // vale más la presa grande, cercana, débil (vieja o herida) y el macho (así la manada sigue criando)
     const s = Math.log(1 + sp.meat) * 2 - (d + far) * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0)
+      + (who != null ? foeDraw(w.get(who, 'Brain'), c, tick, mind.bold) : 0)   // a ese ya lo conoce (ai/kith.js)
       + (join ? 1 + mind.social : who != null ? -(PERIL[id] ?? 0) * 3 * (1 - mind.bold) * (1 - 0.7 * gut) : 0);   // al miedoso solo no lo tienta un alce; con otros sí
     if (s > bs) { bs = s; best = c; }
   }

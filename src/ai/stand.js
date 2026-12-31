@@ -7,10 +7,10 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
-import { careK } from './lived.js?v=853';
+import { careK } from './lived.js?v=854';
 import { SPECIES } from '../data/species.js';
-import { heart } from '../world/renown.js?v=853';
-import { feat, forceOf } from '../world/mettle.js?v=853';
+import { heart } from '../world/renown.js?v=854';
+import { feat, forceOf } from '../world/mettle.js?v=854';
 import { lifeStage } from '../entities/spawn.js';
 import { armedOf } from '../world/armed.js';
 import { attackOf } from '../world/military.js';
@@ -18,14 +18,15 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=853';
+import { blowNow, engage, jolt } from '../world/melee.js?v=854';
 import { hurtF, bodyOf } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
 import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
 import { GAME, hasSpear, pierced, spearDamage } from '../world/hunting.js';
-import { staying } from '../world/safe-place.js?v=853';
+import { grudge, liking, owedByFolk, paid, stake } from './kith.js';
+import { staying } from '../world/safe-place.js?v=854';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -33,7 +34,7 @@ const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.
 // Los que están atacando ahora a una persona o a un animal del pueblo, sean del tamaño que sean (se junta una vez para todos).
 // x: quién ataca; v: a quién; p: dónde. Una especie nueva no necesita nada: alcanza con que ataque.
 let L = { at: -1, w: null, list: [] };
-const ours = (w, v) => typeof v === 'number' && w.has(v, 'Position') && (w.has(v, 'Person') || w.has(v, 'Livestock'));
+const ours = (w, v) => typeof v === 'number' && w.has(v, 'Position') && (w.has(v, 'Person') || w.has(v, 'Livestock') || owedByFolk(v));   // (o el animal al que alguien le debe un favor: ai/kith.js)
 export function attackers(w, tick) {
   if (L.w === w && tick >= L.at && tick - L.at < 5) return L.list;
   const list = [], add = (x, v) => { if (ours(w, v) && far(at(w, x), w.get(v, 'Position')) < 9) list.push({ x: keyOf(x), v }); };
@@ -45,15 +46,16 @@ export function attackers(w, tick) {
     else if (b.job?.type === 'Hunt' && b.job.target != null && !w.has(b.job.target, 'Carcass')) add(o, b.job.target);
   }
   for (const o of w.query('Critter')) {
-    const c = w.get(o, 'Critter'); if (!c || !aliveX(w, c) || (c.z ?? 0) > 1.6) continue;
+    const c = w.get(o, 'Critter'); if (!c || c.k === 'mosquito' || !aliveX(w, c) || (c.z ?? 0) > 1.6) continue;   // (a un mosquito nadie le hace frente: sale volando antes)
     if (madOf(c, tick)) { if (c.mad.foe != null) add(c, c.mad.foe); }
     else if (c.wrath?.st === 'charge') add(c, c.ire?.foe); else if (c.prey?.e != null && !w.has(c.prey.e, 'Carcass')) add(c, c.prey.e);
   }
   return (L = { at: tick, w, list }).list;
 }
 // Cuánto le importa el atacado.
-function careFor(w, e, v) {
+export function careFor(w, e, v) {
   if (v === e) return 1;
+  const owed = w.has(v, 'Person') ? 0 : stake(w, e, v)[0]; if (owed || !w.has(v, 'Person') && !w.has(v, 'Livestock')) return owed && 0.4 + 1.2 * owed;   // ese lo ayudó una vez: le importa casi como un amigo; si no, no es asunto suyo
   if (!w.has(v, 'Person')) return 0.55 + 0.2 * mindOf(w, e).social;      // una gallina o una cabra del pueblo: es comida de todos
   const f = w.get(e, 'Family'), g = w.get(v, 'Family');
   const kin = g?.mother === e || g?.father === e ? 1.35 * careK(w.get(e, 'Brain')) : f?.partner === v ? 1.15 : f?.mother === v || f?.father === v || (f?.mother != null && f.mother === g?.mother) ? 1 : 0;
@@ -72,7 +74,9 @@ export function standScore(ctx, e, o) {
     const q = at(w, X), d = far(p, q), mine = now && b.job.foe === x;
     if (guard && c ? d > POST || (Math.hypot(q.x - c[0], q.y - c[1]) > POST && d > HELP) : d > HELP) continue;   // el guardia acude desde la otra punta del pueblo
     if (v !== e && !mine && !guard && far(p, q) > 5 && !(typeof X === 'number' && perceives(w, e, X, d, q)) && tick >= (b.alertUntil ?? 0)) continue;   // ni lo vio ni oyó el grito
-    const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard && v !== e ? DUTY : 0) + (alone ? 0 : firm) + brave - 1.1 * fearFor(w, e, X, tick, 0) - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) - d * 0.01;
+    const dread = fearFor(w, e, X, tick, 0), old = 0.7 * grudge(b, x, tick) * (m.bold - 0.35);   // el rencor anima solo contra el que puede: a un oso que ya lo lastimó no se le planta por eso
+    const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard && v !== e ? DUTY : 0) + (alone ? 0 : firm) + brave - 1.1 * dread - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) + old * (old > 0 ? Math.max(0, 1 - 2 * dread) : 1) - 0.6 * liking(b, x, tick) - d * 0.01;
+    // (a ese ya lo conoce: el valiente que se la tiene jurada se le planta con más ganas, al miedoso le tiemblan las piernas)
     if (want > best) { best = want; pick = { foe: x, who: v }; }
   }
   if (best < 0.5) return 0;
@@ -90,6 +94,7 @@ export const STAND_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, s = w.get(e, 'Brain').stand; if (!s) return;
       job.foe = s.foe; job.who = s.who; job.t = 0; job.next = 0; job.seen = ctx.tick; job.a = armedOf(w, e);
+      if (s.who !== e && !w.has(s.who, 'Person') && stake(w, e, s.who)[1]) paid(w, e, s.who, ctx.tick);   // le devuelve el favor (ai/kith.js)
       count(ctx.grid, `${s.who === e ? 'sePlanta' : w.has(e, 'Soldier') ? 'guardia' : 'ayuda'}:${idOf(w, byKey(w, s.foe))}`);
     },
     step(ctx, e, job) {
@@ -128,7 +133,7 @@ export function hit(w, grid, rng, tick, e, X, job) {
   driftE(w, e, 'bold', 0.02, `${dead ? 'venció' : 'corrió'} a ${aName(id)}`, tick);
 }
 // A cuál de los que atacan se le puede tirar con el arco: a cualquiera que esté en la tierra (ai/jobs/bow-jobs.js).
-export const shootable = (w, tick) => attackers(w, tick).filter(a => typeof byKey(w, a.x) === 'number' || ['dragon', 'camazotz'].includes(w.get(a.x, 'Critter')?.k)).map(a => a.x);   // (y al dragón, mientras tenga a su presa cerca del suelo)
+export const shootable = (w, tick) => attackers(w, tick).filter(a => (w.has(a.v, 'Person') || w.has(a.v, 'Livestock')) && (typeof byKey(w, a.x) === 'number' || ['dragon', 'camazotz'].includes(w.get(a.x, 'Critter')?.k))).map(a => a.x);   // (y al dragón, mientras tenga a su presa cerca del suelo)
 export function arrowed(w, grid, rng, e, x, dmg, tick) {
   const c = w.get(x, 'Critter'); if (c) return !hurtF(w, c, dmg, 'cazado') && handled(w, grid, rng, c, e, dmg / bodyOf(c), tick);
   return handled(w, grid, rng, x, e, dmg / w.get(x, 'Health').max, tick);
@@ -136,5 +141,5 @@ export function arrowed(w, grid, rng, e, x, dmg, tick) {
 export function standThought(w, e) {
   const j = w.get(e, 'Brain')?.job, X = j?.foe != null ? byKey(w, j.foe) : null; if (j?.type !== 'Stand' || !aliveX(w, X)) return null;
   const it = aName(idOf(w, X)).replace(/^una? /, '');
-  return j.who === e ? `¡Atrás, ${it}! ¡No me voy a dejar!` : w.has(j.who, 'Person') ? `¡Aguantá, ${nameOf(w, j.who)}! ¡Ya voy!` : `¡Fuera, ${it}! ¡Ese animal es del pueblo!`;
+  return j.who === e ? `¡Atrás, ${it}! ¡No me voy a dejar!` : w.has(j.who, 'Person') ? `¡Aguantá, ${nameOf(w, j.who)}! ¡Ya voy!` : w.has(j.who, 'Livestock') ? `¡Fuera, ${it}! ¡Ese animal es del pueblo!` : `¡Fuera, ${it}! Ese animal me ayudó una vez: ahora me toca a mí.`;
 }

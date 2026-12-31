@@ -1,14 +1,14 @@
 // El árbol genealógico (Civilizaciones → Árbol genealógico): las familias de la isla, con los vivos y los que ya murieron. Los parentescos los anota world/lineage.js.
-// A la izquierda se busca y se elige la familia (en el celular, con el botón «Familias»); al lado va el árbol, tan alto como pide esa familia (se arrastra y se acerca como el mapa), y abajo quién es el que se tocó (v853).
+// A la izquierda se busca y se elige la familia (en el celular, con el botón «Familias»); al lado va el árbol, tan alto como pide esa familia (se arrastra y se acerca como el mapa), y abajo quién es el que se tocó (v854).
 //
 // buildKinTree(ui): ui = { data(), img(id, renglón), how(renglón), rank(renglón), was(id, renglón): mandó y ya no, go(id), job(id): su oficio de ahora, onOpen() }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { yearDay } from '../core/calendar.js?v=853';
-import { cap } from './card-bits.js?v=853';
-import { chev } from './card.js?v=853';
-import { cardIcon } from './icons-card.js?v=853';
-import { landIcon } from './icons-land.js?v=853';
-import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=853';
+import { yearDay } from '../core/calendar.js?v=854';
+import { cap } from './card-bits.js?v=854';
+import { chev } from './card.js?v=854';
+import { cardIcon } from './icons-card.js?v=854';
+import { landIcon } from './icons-land.js?v=854';
+import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=854';
 
 const $ = id => document.getElementById(id), W = 98, H = 122, BOX = 80, HALF = 28, GAP = 26, AIR = 34, BIG = 1.16;   // ancho de cada uno, alto de una generación, alto de su cuadro, medio retrato, aire entre dos ramas que no son hermanas, margen del dibujo, lo más grande que se ve sola
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
