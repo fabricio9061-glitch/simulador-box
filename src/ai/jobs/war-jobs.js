@@ -3,6 +3,7 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
+import { CRY } from '../../world/war-chief.js?v=829';
 import { award, hates, spooked } from '../../world/renown.js?v=829';
 import { forceOf } from '../../world/mettle.js?v=829';
 import { findPath } from '../pathfinding.js';
@@ -128,7 +129,7 @@ export const WAR_JOBS = {
       if (M.phase === 'muster') {
         const B = v.band; if (!B) { b.march = null; return 'DONE'; } const sail = B.sea, next = sail ? 'dock' : 'go'; if (B.left) { if (sail && M.ship == null) { b.march = null; return 'DONE'; } return this.to(ctx, e, job, next); }
         if (!arrived(ctx, e)) return 'RUNNING'; M.ready ??= tick; const c = w.get(sail?.spots[M.k]?.ship ?? v.storage, 'Position') ?? w.get(v.storage, 'Position'); p.dir = 'side'; p.face = Math.sign(c.x - p.x) || p.face; job.act = (tick + e * 37) % 160 < 50 ? 'shake' : null;
-        job.label = B.by === e ? 'Dándoles ánimo a los que van a pelear' : 'Esperando la orden de salir'; if (B.by === e && job.act && tick % 40 === 0) floatText(p.x, p.y - 1, '¡Por los nuestros!', '#ffcf7a', 'people');
+        job.label = B.by === e ? 'Dándoles ánimo a los que van a pelear' : 'Esperando la orden de salir'; if (B.by === e && job.act && tick % 40 === 0) floatText(p.x, p.y - 1, CRY[v.race] ?? '¡Por los nuestros!', '#ffcf7a', 'people');
         const L = marchers(w, v), ready = L.filter(o => w.get(o, 'Brain').march.ready != null); if (tick % 10 || (ready.length < L.length && tick - M.ready < (sail ? 1200 : WAIT)) || tick - B.at < 250 || ready.length < 2) return tick - M.ready > (sail ? 3000 : 900) ? (b.march = null, 'DONE') : 'RUNNING';
         B.left = tick; B.n = ready.length; if (sail) { takeSeats(w, B, ready); B.n = ready.filter(o => w.get(o, 'Brain').march.ship != null).length; } warLog(v, tick, `${ready.length} ${sail ? 'salieron al mar para' : 'salieron a'} pelear contra ${factionOf(u).name}: ${ready.slice(0, 4).map(o => nameOf(w, o)).join(', ')}${ready.length > 4 ? ' y otros' : ''}`, true);
         for (const o of ready) { const ob = w.get(o, 'Brain'); ob.nextThink = tick; } if (sail && M.ship == null) { b.march = null; return 'DONE'; } return this.to(ctx, e, job, next);

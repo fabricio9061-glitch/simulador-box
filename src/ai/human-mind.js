@@ -55,6 +55,7 @@ import { farewellThought } from '../world/farewell.js';
 import { quitThought } from '../world/give-up.js?v=829';
 import { placeThought } from '../world/safe-place.js?v=829';
 import { ownCallThought } from '../world/own-call.js?v=829';
+import { chiefThought } from '../world/war-chief.js?v=829';
 import { disciplineThought } from '../world/discipline.js?v=829';
 import { coalThought } from './jobs/coal-jobs.js';
 import { toolThought } from './jobs/tool-trip.js?v=829';
@@ -246,7 +247,7 @@ export function humanThought(w, e, tick, fem) {
   const pet = petPersonThought(w, e, tick); if (pet) return pet;
   const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;
   const sh = shelterThought(w, e); if (sh) return sh;
-  const dt = disciplineThought(w, e, tick); if (dt) return dt;   // lo que le dijo el jefe de los soldados (world/discipline.js)
+  const dt = disciplineThought(w, e, tick) || chiefThought(w, e, tick); if (dt) return dt;   // lo que le dijo el jefe de los soldados (world/discipline.js)
   const oc = ownCallThought(w, e, tick); if (oc) return oc;   // lo que decidió por su cuenta (world/own-call.js)
   const od = ordersThought(w, e, tick); if (od) return od;
   const pd = pleaThought(w, e, tick); if (pd) return pd;

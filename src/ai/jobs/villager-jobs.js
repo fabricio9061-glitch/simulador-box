@@ -607,7 +607,7 @@ export const VILLAGER_JOBS = {
               practice(ctx, e, 'hunt', 0.05); hunted(w, e);
               if (ctx.village) (ctx.village.kills ??= []).push(P);
               job.phase = 'butcher'; job.repathAt = 0; job.killed = true;
-              trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; }
+              trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; N.hunts = (N.hunts ?? 0) + 1; }
               const big = SPECIES[w.get(P, 'Species').id].meat >= 40;
               if (big && ctx.village) (ctx.village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} cazó ${aName(w, P)}` });
             } else {
