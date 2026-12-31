@@ -3,13 +3,14 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
-import { edge } from './mettle.js?v=761';
+import { edge } from './mettle.js?v=762';
 import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { tagAlong } from '../ai/tag-along.js';
 import { homeward, dislike } from './habitat.js';
-import { mindOfC } from './critter-mind.js';
+import { mindOfC, dozing } from './critter-mind.js';
+import { bedC } from '../ai/sleep.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { mouthTo, meatAt } from './bite.js';
 import { crackOdds, hide } from './tortoises.js';
@@ -21,7 +22,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { PD, YEAR } from '../core/calendar.js?v=761';
+import { PD, YEAR } from '../core/calendar.js?v=762';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -43,7 +44,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { rivalOf, bond } from '../ai/relations.js';
 import { FEET } from './solid.js';
-import { startDuel, duelStep } from './jaguar-duel.js?v=761';
+import { startDuel, duelStep } from './jaguar-duel.js?v=762';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 
@@ -335,7 +336,9 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
       o.s = 'eat'; o.t = Math.max(o.t, 250); return;
     }
     case 'rest':                                                         // estirado en una rama
-      if ((active && --o.t <= 0) || parched(o)) startDown(grid, o);        // con mucha sed baja a tomar, aunque sea de día
+      if ((active && --o.t <= 0 && (!dozing(o) || (o.vf ?? 1) < 0.3)) || parched(o)) {   // dormido no se levanta hasta que se le pasa el sueño; con mucha sed baja a tomar, aunque sea de día
+        if (o.z > 0.3) startDown(grid, o); else { o.s = 'walk'; o.t = 0; o.want = null; }
+      }
       return;
     case 'rake': {                                                       // parado contra el tronco, lo rasguña
       if (!grid.tree[o.rk]) { o.s = 'walk'; o.t = 0; return; }
@@ -442,7 +445,8 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     const hungry = ((o.vf ?? 1) < 0.7 || kids) && active && !sore;
     const p = hungry ? findPrey(w, grid, o, tick, env) : null;
     const t = !active ? (own ? restTree(grid, rng, own.x, own.y, 5) : -1) : -1;
-    const t2 = t >= 0 ? t : !active ? restTree(grid, rng, o.x, o.y, 6) : -1;
+    const sleepy = active && bedC(o, false);                              // a deshora, solo si no da más (ai/sleep.js)
+    const t2 = t >= 0 ? t : !active || sleepy ? restTree(grid, rng, o.x, o.y, 6) : -1;
     if (active && rivals(grid, rng, o, tick, env)) return;
     readClaws(grid, o, tick);                                            // las marcas de otros jaguares
     if (active && !p && clawWant(grid, rng, o, tick)) {
@@ -451,10 +455,11 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
     }
     const want = decide(o, tick, rng, {
       can: ['Explore', 'Hunt', 'Sleep', 'Rest'], prey: p ? 1 : 0, night: !active, huntBelow: kids ? 1 : 0.7, add: kids && p ? { Hunt: 0.5 } : {},
-      extra: active ? { Sleep: 0, Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
+      extra: active ? { ...(sleepy ? {} : { Sleep: 0 }), Rest: (o.ve ?? 1) < 0.15 ? 1 : 0 } : {},     // es nocturno: de día duerme en una rama
     });
     if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 900; return; }
     if ((want === 'Sleep' || want === 'Rest') && t2 >= 0) { if (startClimb(grid, o, t2)) return; }   // (si tiene presa guardada, en un árbol al lado)
+    if (want === 'Sleep' && !o.young && !grid.lakeWet?.[Math.floor(o.y) * grid.w + Math.floor(o.x)]) { o.s = 'rest'; o.t = 200 + Math.floor(rng() * 300); return; }   // sin una rama cerca, se echa ahí mismo
     const tr = hungry && !p && want !== 'Sleep' && want !== 'Rest' ? scentTrail(o, tick) : null;   // huele una presa que no ve: sigue el rastro
     if (tr && (arrived || !o.trk)) {
       const nx = nextScent(grid, o.x, o.y, tr, NOSE.jaguar, tick, grid.wind ?? { x: 0, y: 0, s: 0 }), g = nx ?? tr, side = (o.zig = -(o.zig ?? 1));
@@ -547,7 +552,7 @@ export function initJaguars(grid, rng, list, tick, env, cs) {
 export function jaguarInfo(grid, c) {
   const kin = nurseryText(c, grid.tickNow ?? 0);
   if (c.young) return `<strong>Cachorro de jaguar</strong>${kin ?? (c.mom ? 'siguiendo a su madre' : 'solo')} · Aprende a cazar mirando a su madre; cuando cumple casi un año se va a buscar su propia zona`;
-  const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: 'descansando estirado en una rama', climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: c.clash ? c.clash.stage === 'fight' ? 'peleando con otro macho por la zona' : 'gruñéndole a otro macho que entró en su zona' : 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
+  const doing = { rake: c.t > 150 ? 'yendo a un árbol a dejar su marca' : 'rasguñando un árbol: marca su zona', rest: `${dozing(c) ? 'durmiendo' : 'descansando'} ${c.z > 0.3 ? 'estirado en una rama' : 'echado en el suelo'}`, climb: c.cp === 'go' ? 'yendo a un árbol para trepar' : 'trepando a un árbol, abrazado al tronco', down: 'bajando del árbol de cola, agarrado al tronco', walk: c.clash ? c.clash.stage === 'fight' ? 'peleando con otro macho por la zona' : 'gruñéndole a otro macho que entró en su zona' : 'recorriendo su zona, en silencio', stalk: '¡acechando una presa, agachado!', pounce: '¡saltando sobre la presa!', eat: 'comiendo lo que cazó' }[c.s] ?? 'en el bosque';
   const ATE = { monkey: 'un mono', sleeping: 'un mono', sloth: 'un perezoso', hanging: 'un perezoso', parrot: 'un loro', toucan: 'un tucán', turtle: 'una tortuga', tortoise: 'una tortuga de tierra', deer: 'un ciervo', boar: 'un jabalí', pig: 'un cerdo', cerdoli: 'un cerdolí', rabbit: 'un conejo', carrion: 'los restos de un animal muerto' };
   const w = grid._w, own = w ? killText(w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';
   const back = c.s === 'stalk' && c.prey?.own ? 'volviendo a comer de su presa escondida' : c.s === 'drag' ? 'arrastrando la presa hasta lo tupido del monte, para que no la vean los buitres' : null;
