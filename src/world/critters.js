@@ -2035,9 +2035,10 @@ function infoText(grid, best) {
     return `<strong>Murciélago</strong>De la ${c?.name ?? 'cueva'} · ${best.s === 'home' ? 'volviendo a la cueva' : best.prey ? '¡persiguiendo un bicho que oyó!' : 'volando en la oscuridad: oye el eco de sus chillidos para encontrar moscas, mariposas, grillos y saltamontes'}${best.ate ? ` (atrapó ${best.ate} esta noche)` : ''} · Salen al anochecer; de día duermen colgados en la cueva`;
   }
   if (best.k === 'eagle') {
+    if (best.young && best.nest) return '<strong>Aguilucho</strong>en su nido, arriba de un árbol, esperando que los padres le traigan comida · Es una bola de plumón: todavía no vuela. De joven va a ser todo marrón; la cabeza y la cola blancas le salen de grande';
     const doing = best.sit ? `echada sobre sus huevos (${best.eggs.n}): el macho le trae la comida` : { nest: 'en su nido, arriba de un árbol', bring: 'llevando comida al nido', grab: 'bajando a sacar del agua lo que flota', haul: 'llevando a la orilla lo que sacó del agua, para comerlo en tierra', soar: 'planeando en círculos, mirando el suelo', dive: '¡bajando en picada sobre una presa!', eat: 'comiendo lo que cazó', climb: 'subiendo', lift: 'subiendo con una tortuga en las garras, para soltarla sobre las piedras', drop: 'mirando si se partió el caparazón', home: 'volviendo al nido' }[best.s] ?? 'planeando';
     const own = grid._w ? killText(grid._w, best, best.x, best.y, grid.tickNow ?? 0, true) : '';
-    return `<strong>Águila</strong>${best.s === 'dive' && best.prey?.own ? 'bajando a comer de nuevo de su presa' : doing}${best.fed ? ` · cazó ${best.fed} hoy` : ''}${own ? ` · ${own}` : ''} · Caza patos, conejos, ratones, serpientes y gallinas sueltas; anida en los cerros y las montañas`;
+    return `<strong>${best.young ? 'Águila joven' : 'Águila'}</strong>${best.s === 'dive' && best.prey?.own ? 'bajando a comer de nuevo de su presa' : doing}${best.fed ? ` · cazó ${best.fed} hoy` : ''}${own ? ` · ${own}` : ''} · Caza patos, conejos, ratones, serpientes y gallinas sueltas; anida en los cerros y las montañas`;
   }
   if (best.k === 'anteater') {
     const doing = best.s === 'dig' ? `escarbando el ${best.hill?.name ?? 'hormiguero'} y lamiendo hormigas` : best.s === 'sleep' ? 'durmiendo hecho un ovillo, tapado con la cola' : best.hill ? `yendo al ${best.hill.name}` : 'paseando con la nariz pegada al suelo';

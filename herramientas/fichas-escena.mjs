@@ -23,7 +23,7 @@ await p.evaluate(() => { const S = __sb, W = S.world; window.__extra = () => {
   S.simulate(260); return L; }; });
 const lista = await p.evaluate(() => {
   const X = window.__extra(), { world: W, grid: G } = __sb, L = {}; for (const e of W.query('Species', 'Position')) { const id = W.get(e, 'Species').id; if (!W.has(e, 'Carcass')) L[id] ??= { e }; else L['muerto-' + id] ??= { e }; }
-  G.critters.forEach((c, i) => { if (!c.gone) L[c.k + (c.f ?? '')] ??= { k: 'critter', i }; }); G.bugs.forEach((c, i) => { if (!c.gone) L[c.k] ??= { k: 'bug', i }; });
+  G.critters.forEach((c, i) => { if (!c.gone) L[(c.young ? 'cria-' : '') + c.k + (c.f ?? '')] ??= { k: 'critter', i }; }); G.bugs.forEach((c, i) => { if (!c.gone) L[c.k] ??= { k: 'bug', i }; });
   for (const e of W.query('Structure', 'Position')) L['casa-' + W.get(e, 'Structure').kind] ??= { e };
   for (const [k, l] of [['hive', G.hives], ['anthill', G.anthills], ['burrow', G.burrows], ['volcano', G.volcanoes], ['web', G.webs]]) if (l?.length) L[k] = { k, l: k === 'volcano' ? 'volcanoes' : k + 's', i: 0 };
   const t = G.tree?.findIndex?.(v => v); if (t > 0) L.tree = { k: 'tree', t }; const b = G.berries?.findIndex?.(v => v > 1); if (b > 0) L.bush = { k: 'bush', t: b }; return { ...X, ...L };

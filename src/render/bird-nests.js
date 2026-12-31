@@ -131,6 +131,8 @@ export function nestsNow(grid, middle) {
   const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => n.built && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0, n.on === 'tree2', n.ti, j]);
   return mud.length ? [...here(grid, middle), ...mud] : here(grid, middle);
 }
+// Las dos capas de un nido sin huevos, y hasta dónde se hunden las patas del pichón (sink): para el retrato del que vive en él (portrait.js).
+export const nestLayers = (kind, sd) => { const a = art(kind, sd, 0), K = KIND[kind]; return { back: a.back, front: a.front, ax: a.ax, ay: a.ay, deep: K?.deep ?? 0, sink: K ? K.ry + 1.5 : kind === 'swallow' ? 4.2 : 1 }; };
 // El dibujo entero de un nido (las dos capas juntas), para marcarlo cuando se lo elige.
 const whole = new Map();
 export function nestPic([kind, , , sd, eggs]) {
