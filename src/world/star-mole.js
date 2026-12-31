@@ -15,12 +15,13 @@ import { being, plain } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=812';
+import { YEAR } from '../core/calendar.js?v=813';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, scared } from './critter-mind.js';
+import { accepts, farFor, inMood } from '../ai/own-hours.js?v=813';
 import { smellIsoca, isocaMeal } from './toritos.js';
 import { smellWorm, wormMeal } from './worms.js';
 import { steer } from './steer.js';
@@ -182,18 +183,19 @@ function paddle(grid, rng, o, tick) {
 }
 
 // ---- pareja y crías ----
-const spring = tick => phaseOf(tick) === 0;
+const spring = (o, tick) => inMood(o, tick, 0.4);                          // cada uno entra en celo a su tiempo (ai/own-hours.js)
 // cond: cómo vino comiendo los últimos dos días. La que viene flaca no entra en celo, y la que comió justo tiene menos crías.
 const ready = (o, env) => !o.young && o.bredYear !== env.year && (o.vf ?? 0) > 0.45 && (o.cond ?? o.vf ?? 0) > 0.55 && !breedBlockC(o);
-const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && !f.kids && (!f.mate || f.mate.gone) && tick > (f.noT ?? 0);
+const willing = (f, env, tick) => f.sex === 'F' && spring(f, tick) && ready(f, env) && f.preg == null && !f.kids && (!f.mate || f.mate.gone) && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!spring(tick)) return null; if (o.mate && !o.mate.gone) return willing({ ...plain(o.mate), mate: null }, env, tick) ? o.mate : null;
-  let best = null, bd = 34;
-  for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'paddle' && o.no !== f.e) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
+  if (!spring(o, tick)) return null; if (o.mate && !o.mate.gone) return willing({ ...plain(o.mate), mate: null }, env, tick) ? o.mate : null;
+  let best = null, bd = 1e9;
+  for (const f of others(grid, o)) if (willing(f, env, tick) && f.s !== 'paddle' && o.no !== f.e) { const r = Math.hypot(f.x - o.x, f.y - o.y), d = farFor(o, f, r); if (r < 34 && d < bd) { bd = d; best = f; } }
+  if (!best) o.no = null;                                                  // no hay otra: más adelante le insiste a la que no quiso
   return best;
 }
 function meet(grid, rng, o, f, env, tick) {
-  if (rng() > 0.5 + 0.4 * (o.vf ?? 0.5)) { o.no = f.e; f.noT = tick + 300; rest(o, 60); return; }
+  if (!accepts(f, o, tick, f.born)) { o.no = f.e; f.noT = tick + 300; rest(o, 60); return; }
   o.mate = f; f.mate = o; o.bredYear = f.bredYear = env.year; f.preg = tick; tallyMove(grid, 'topoPareja'); rest(o, 120); rest(f, 140);
 }
 function giveBirth(grid, rng, f, tick) { f.preg = null; f.kids = 0; labor(f, tick, clamp(2 + Math.floor(((f.cond ?? f.vf ?? 0.6) - 0.55) * 4 + rng() * 1.4), 2, 5)); }
@@ -234,7 +236,7 @@ export function moleStep(w, grid, rng, o, tick, env) {
     }
   }
   if (o.preg != null && tick - o.preg > CARRY) { if (o.s === 'nest') giveBirth(grid, rng, o, tick); else if (o.s === 'still' && o.home != null) goNest(grid, o); }
-  if (o.mate && (o.mate.gone || !spring(tick))) o.mate = null;             // la pareja dura una temporada
+  if (o.mate && (o.mate.gone || (o.vf ?? 1) < 0.2 || !spring(o, tick) && !spring(o.mate, tick) && o.preg == null && !o.kids && o.mate.preg == null && !o.mate.kids)) o.mate = null;             // la pareja dura una temporada
   switch (o.s) {
     case 'eat': if (--o.t > 0) return; fed(o, o.meal ?? 0); o.meal = null; rest(o, 15 + Math.floor(rng() * 30)); return;
     case 'up': if (--o.t <= 0) rest(o, 20); return;                       // asomado, tanteando el aire con la estrella

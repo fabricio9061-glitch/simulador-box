@@ -18,11 +18,12 @@ import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=812';
+import { YEAR } from '../core/calendar.js?v=813';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
+import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=813';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
@@ -40,7 +41,7 @@ import { startFew } from './start-count.js';
 const DAY = TICKS_PER_DAY;
 const PREGNANT = YEAR / 3, CLING = YEAR / 6, WEAN = 0.46 * YEAR, GROWN = 0.8 * YEAR;   // cuánto lleva la panza, cuándo empieza a bucear con ella, cuándo se arregla sola, cuándo es grande
 const WALK = 0.009, CRUISE = 0.021, HASTE = 0.034, DIVE = 0.042, FLEE = 0.058;
-const bedTime = env => env.night || env.hour > 10 && env.hour < 15;       // las de verdad duermen de noche y además al mediodía
+const bedTime = (o, env) => ownHours(o, env, 20, 5.8) && !(env.hour > 7 && env.hour < 18) || ownHours(o, env, 10.4, 14.6);       // las de verdad duermen de noche y además al mediodía
 const UP = new Set(['float', 'sleep', 'groom', 'crack', 'swim']);         // panza arriba, con lugar para la cría
 const FAR = 3;                                                            // a partir de acá se da vuelta y nada panza abajo
 export const prone = o => !!o.prone && (o.s === 'swim' || o.s === 'steal' || o.s === 'court');     // panza abajo
@@ -90,10 +91,11 @@ function think(w, grid, rng, o, tick, env) {
   let bride = null, rich = null;
   if (o.sex === 'M' && !o.young) for (const f of mates) {
     if (f.sex !== 'F' || f.young) continue; const d = gap(f, o);
-    if (d < 14 && ready(grid, f, tick) && (f.vf ?? 0) > 0.4 && (!bride || d < gap(bride, o))) bride = f;
+    if (d < 14 && ready(grid, f, tick) && (f.vf ?? 0) > 0.4 && o.no !== f.e && (!bride || farFor(o, f, d) < farFor(o, bride, gap(bride, o)))) bride = f;
     if (d < 5 && f.s === 'crack' && f.meal) rich = f;
   }
-  const nap = bedTime(env), can = ['Eat', 'Rest', 'Groom', 'Explore', 'Social', ...(bedC(o, nap) ? ['Sleep'] : []), ...(bride ? ['Court'] : []), ...(rich ? ['Steal'] : [])];
+  if (!bride && tick > (o.wooed ?? 0)) o.no = null;
+  const nap = bedTime(o, env), can = ['Eat', 'Rest', 'Groom', 'Explore', 'Social', ...(bedC(o, nap) ? ['Sleep'] : []), ...(bride ? ['Court'] : []), ...(rich ? ['Steal'] : [])];
   const want = decide(o, tick, rng, {
     can, night: nap, food: food ? 1 : 0, alone: Math.min(1, near / 12), scale: { Explore: 0.8 },
     extra: { ...(bride && tick > (o.wooed ?? 0) ? { Court: 0.5 + mindOfC(o).social * 0.3 } : {}), ...(rich ? { Steal: (1 - (o.vf ?? 1)) * (0.4 + mindOfC(o).bold * 0.7) } : {}) },
@@ -166,7 +168,7 @@ export function seaOtterStep(w, grid, rng, o, tick, env) {
   }
   coast(o, (x, y) => seaAt(grid, x, y));                                   // float, sleep, groom
   if (o.due && tick >= o.due && !o.young) { o.due = null; labor(o, tick); return; }
-  if (o.s === 'sleep' && bedC(o, bedTime(env)) && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
+  if (o.s === 'sleep' && bedC(o, bedTime(o, env)) && (o.vf ?? 1) > 0.2 && o.t <= 1) o.t = 300;
   if (--o.t <= 0) think(w, grid, rng, o, tick, env);
 }
 const stillThere = (grid, c) => !!c && !c.gone && !c.aloft && (c.k === 'crab' ? crabIn(grid, c) : seaAt(grid, c.x, c.y));
@@ -218,6 +220,7 @@ function court(grid, rng, o, tick) {
   if (!UP.has(f.s) && f.s !== 'court') return;
   if (f.s !== 'court') { f.s = 'court'; f.prone = false; f.t = 260; f.meal = null; f.prey = null; }
   o.near = (o.near ?? 0) + 1; if (o.near < 220) return;
+  if (!accepts(f, o, tick, Math.max((f.born ?? 0) + YEAR, (f.bred ?? -1e9) + 0.6 * YEAR))) { o.near = 0; o.no = f.e; o.wooed = tick + 0.3 * DAY; floatNow(o, 100); floatNow(f, 60); count(grid, 'marinaNoQuiso'); return; }   // no le gustó: sigue en lo suyo
   o.near = 0; f.due = tick + PREGNANT; f.bred = tick; f.nose = 1; f.sire = o.e ?? -1; f.sireMi = o.mi ? [...o.mi] : null; bond(f, o, tick); o.wooed = tick + 2 * DAY; floatNow(o, 200); floatNow(f, 200); count(grid, 'marinaPareja');
 }
 onBirth('seaotter', (grid, rng, o, tick) => {
@@ -278,7 +281,7 @@ export function seaOtterScare(grid, rng, o, from, tick) {
 // ---- una vez por día ----
 export function seaOtterDay(grid, rng, list, tick, cs) {
   const all = list.filter(c => c.k === 'seaotter' && !c.gone); let news = cs.marinaNews ?? null; cs.marinaNews = null;
-  for (const c of all) if (c.young) { const a = tick - (c.born ?? 0); c.sz = Math.min(1, 0.4 + a / GROWN * 0.6); if (a > GROWN) { c.young = false; c.sz = 1; } }
+  for (const c of all) if (c.young) { c.sz = Math.min(1, (c.sz ?? 0.4) + grew(c, 0.4, GROWN)); if (c.sz >= 0.99) { c.young = false; c.sz = 1; } }
   const b = seaBed(grid), F = all.some(c => c.sex === 'F' && !c.due), M = all.some(c => c.sex === 'M');
   if (b && b.open.length > 60 && (!F || !M) && !all.some(c => c.due) && tick - (cs.marinaIn ?? -1e9) > 6 * DAY) {
     cs.marinaIn = tick; putIn(grid, rng, list, tick, !F && !M ? 4 : 1, !F && !M ? null : F ? 'M' : 'F'); news ??= 'Llegaron nutrias marinas nadando por la costa';

@@ -16,10 +16,11 @@ import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=812';
+import { YEAR } from '../core/calendar.js?v=813';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die, dozing } from './critter-mind.js';
+import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=813';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond, contest } from '../ai/relations.js';
@@ -44,7 +45,7 @@ const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const icy = (grid, x, y) => { const C = coldShore(grid), i = tileOf(grid, x, y); return C.far?.[i] <= 9 || C.chill?.[i] <= 9; };
 const wet = grid => (x, y) => seaAt(grid, x, y);
-export const octoActive = env => env.hour >= 18.5 || env.hour < 6.5;      // sus horas de andar
+export const octoActive = (o, env) => ownHours(o, env, 18.5, 6.5);      // sus horas de andar
 export const newOctopus = (sex, x, y, rng, extra = {}) => (being({ k: 'octopus', x, y, z: 0, s: 'still', t: Math.floor(rng() * 120), face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, sex, ph: rng() * 6, tx: x, ty: y, sz: 1, ink: 1, ...extra }));
 const warm = grid => { const b = seaBed(grid); return b ? (b.warmFor === grid._cold && b.warm) || (b.warmFor = grid._cold, b.warm = b.tiles.filter(i => b.far[i] <= 3 && !icy(grid, i % grid.w, (i / grid.w) | 0))) : []; };
 export const octoRoom = grid => { const n = warm(grid).length; return n < 25 ? 0 : Math.max(4, Math.min(12, Math.round(n / 45))); };
@@ -107,7 +108,7 @@ const home = (grid, o, d) => { if (gap(o, d) < 0.25) { o.s = 'den'; tuck(o, d); 
 const ripeAge = f => (0.5 + 0.45 * ((f.ph ?? 0) / 6)) * YEAR;
 const ready = (f, tick) => f.sex === 'F' && !f.young && !f.due && !f.spent && f.s !== 'brood' && tick - (f.born ?? 0) > ripeAge(f) && (f.vf ?? 0) > 0.4 && !breedBlockC(f);
 function think(w, grid, rng, o, tick, env) {
-  const on = octoActive(env), vf = o.vf ?? 1, d = denOf(grid, o), m = mindOfC(o);
+  const on = octoActive(o, env), vf = o.vf ?? 1, d = denOf(grid, o), m = mindOfC(o);
   if (o.meal) { bring(grid, o); return; }                                  // lo asustaron con la comida encima: no la soltó
   if (o.spent && d) { home(grid, o, d); o.t = 400; return; }                // ya nacieron: no come más y se queda ahí
   if (o.den != null && !d) o.den = null;                                   // se la llevó una bomba, o quedó en seco
@@ -115,7 +116,8 @@ function think(w, grid, rng, o, tick, env) {
   if (!d && !o.mv && vf > 0.3) { const n = pickDen(grid, rng, o, o.noDen ? 22 : 10); if (n) { o.den = n.id; o.noDen = 0; go(o, n.x, n.y, 'den'); return; } o.noDen = 1; }
   if (o.due && tick >= o.due && d && d.dig >= 1 && !(d.eggs > 0)) { if (gap(o, d) < 0.25) lay(grid, rng, o, d, tick); else home(grid, o, d); return; }
   let bride = null;
-  if (o.sex === 'M' && !o.young && tick - (o.born ?? 0) > ADULT && tick > (o.wooed ?? 0) && vf > 0.35) for (const f of others(grid, o)) if (ready(f, tick) && gap(f, o) < 14 && (!bride || gap(f, o) < gap(bride, o))) bride = f;
+  if (o.sex === 'M' && !o.young && tick - (o.born ?? 0) > ADULT && tick > (o.wooed ?? 0) && vf > 0.35) for (const f of others(grid, o)) if (ready(f, tick) && gap(f, o) < 14 && o.no !== f.e && (!bride || farFor(o, f, gap(f, o)) < farFor(o, bride, gap(bride, o)))) bride = f;
+  if (!bride && tick > (o.wooed ?? 0)) o.no = null;
   const food = vf < 0.9 ? findPrey(grid, o, vf < 0.45 ? 11 : 7) : null, work = d ? (d.dig < 1 ? 0.75 + (o.due ? 0.5 : 0) : d.st < d.want ? 0.32 : 0) : 0;
   const can = ['Eat', 'Rest', 'Explore', ...(on && (o.vs ?? 1) > NAP ? [] : ['Sleep']), ...(work ? ['Den'] : []), ...(bride ? ['Court'] : [])];
   const want = decide(o, tick, rng, { can, night: !on, food: food ? 1 : 0, scale: { Explore: on ? 0.9 : 0.35, Eat: on ? 1.15 : 0.8 }, extra: { ...(work ? { Den: work } : {}), ...(bride ? { Court: 0.45 + m.bold * 0.3 } : {}) } });
@@ -201,7 +203,7 @@ function travel(grid, rng, o, tick, env) {
   const left = Math.hypot(o.tx - o.x, o.ty - o.y); if (o.jet && left < 1.2) o.jet = false;
   const r = swimTo(grid, o, o.tx, o.ty, o.jet ? SWIM : CRAWL, o.jet ? 0.09 : 0.14); if (!r && --o.t > 0) return;
   const then = r === true ? o.then : null, d = denOf(grid, o); o.then = null; o.jet = false;
-  if (then === 'den' && d) { o.s = 'den'; o.x = d.x; o.y = d.y; o.sv = 0; o.t = octoActive(env) ? 60 : 400 + Math.floor(rng() * 500); return; }
+  if (then === 'den' && d) { o.s = 'den'; o.x = d.x; o.y = d.y; o.sv = 0; o.t = octoActive(o, env) ? 60 : 400 + Math.floor(rng() * 500); return; }
   if (then === 'eat' && o.meal) { if (d && gap(d, o) < 0.5) { o.x = d.x; o.y = d.y; o.sv = 0; } startMeal(o, rng); return; }
   if (then === 'dig' && d) { o.s = 'dig'; o.t = 240; return; }
   if (then === 'stone') { o.stone = 1 + Math.floor(rng() * 3); if (d) go(o, d.x, d.y, 'drop'); return; }
@@ -295,6 +297,7 @@ function court(grid, rng, o, tick) {
   if (d > 1.15) { o.near = 0; o.jet = d > 6; swimTo(grid, o, f.x, f.y, o.jet ? SWIM : CRAWL * 1.3, 0.14); return; }   // a un brazo de distancia: más cerca es peligroso
   coast(o, wet(grid)); o.hx = (f.x - o.x) / d; o.hy = (f.y - o.y) / d; if (!inDen(f)) { f.s = 'still'; f.t = 40; f.halt = 0; }
   if ((o.near = (o.near ?? 0) + 1) < 260) return;
+  if (!accepts(f, o, tick, (f.born ?? 0) + ripeAge(f))) { o.near = 0; o.no = f.e; o.wooed = tick + 0.2 * DAY; count(grid, 'pulpaNoQuiso'); bolt(grid, rng, f, o, false); still(o, 60); return; }   // no le gustó: se va y lo deja plantado
   o.near = 0; o.wooed = tick + DAY; f.due = tick + YEAR / 16; f.sireSnap = JSON.stringify(parSnap(o) ?? null); bond(f, o, tick); count(grid, 'pulpoPareja');
   if ((f.vf ?? 1) < 0.5 && (f.sz ?? 1) >= (o.sz ?? 1) && rng() < 0.35 * (1.3 - (f.vf ?? 1))) { die(o, 'pulpo'); f.prey = null; take(grid, f, o, tick); return; }   // ella tenía hambre
   still(o, 60);
@@ -362,7 +365,7 @@ function ashore(grid, o, tick) {
 // ---- una vez por día ----
 export function octopusDay(grid, rng, list, tick, cs) {
   const all = list.filter(c => c.k === 'octopus' && !c.gone); let news = cs.octoNews ?? null; cs.octoNews = null;
-  for (const c of all) if (c.young) { const a = tick - (c.born ?? 0); c.sz = Math.min(1, 0.25 + a / GROWN * 0.75); if (a > GROWN) { c.young = false; c.sz = 1; } }
+  for (const c of all) if (c.young) { c.sz = Math.min(1, (c.sz ?? 0.25) + grew(c, 0.25, GROWN)); if (c.sz >= 0.99) { c.young = false; c.sz = 1; } }
   cs.octoDens = (cs.octoDens ?? []).filter(d => {                         // la que nadie usa se llena de arena; los huevos sin madre se pierden
     if (!seaAt(grid, d.x, d.y)) return false; const own = ownerOfDen(grid, d); if (own) { d.old = 0; return true; }
     if (d.eggs > 0) d.eggs = Math.max(0, d.eggs - 6); return (d.old = (d.old ?? 0) + 1) < 5;

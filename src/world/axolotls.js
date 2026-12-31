@@ -13,10 +13,11 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyStage } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=812';
+import { YEAR } from '../core/calendar.js?v=813';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
+import { grew, ownHours } from '../ai/own-hours.js?v=813';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
@@ -115,7 +116,7 @@ export const axoRoom = (grid, L) => Math.max(wetN(grid, L) < 6 ? 3 : 4, Math.min
 const crowdOf = (grid, L, others) => others.reduce((n, c) => n + (c.young ? 0.35 : 1), 1) / axoRoom(grid, L);
 const ready = (c, tick) => !c.young && !c.due && tick > (c.wooed ?? 0) && (c.vf ?? 0) > 0.45 && (c.vh ?? 1) > 0.6 && !breedBlockC(c) && !['flee', 'land', 'ford', 'lay', 'dance'].includes(c.s);
 function think(grid, rng, o, L, P, tick, env) {
-  const night = dark(env), vf = o.vf ?? 1, m = mindOfC(o), all = mates(grid, o);
+  const night = ownHours(o, env, 19, 6), vf = o.vf ?? 1, m = mindOfC(o), all = mates(grid, o);
   if (o.due && tick >= o.due) { const p = leafSpot(grid, L, rng, o, 5) ?? spot(grid, L, rng, o.x, o.y, 2, true); if (go(o, p, 'lay')) return; }
   if (leaves(grid, rng, o, tick, L, P)) { o.cam = false; return; }        // se abrió un paso con la crecida (fish-cross.js)
   let mate = null; const crowd = crowdOf(grid, L, all);
@@ -287,7 +288,7 @@ function ashore(grid, rng, o, tick, env) {
 
 // ---- una vez por día ----
 export function axolotlDay(grid, list, tick, cs) {
-  for (const c of list) if (c.k === 'axolotl' && c.young && !c.gone) { const a = tick - (c.born ?? 0); c.sz = Math.min(1, 0.22 + a / GROWN * 0.78); if (a >= GROWN) { c.young = false; c.sz = 1; count(grid, 'ajoloteCrece'); } }
+  for (const c of list) if (c.k === 'axolotl' && c.young && !c.gone) { c.sz = Math.min(1, (c.sz ?? 0.22) + grew(c, 0.22, GROWN)); if (c.sz >= 0.99) { c.young = false; c.sz = 1; count(grid, 'ajoloteCrece'); } }
   const n = cs.axoNews ?? null; cs.axoNews = null; return n;
 }
 // Lo pone quien juega. Es la única manera de que haya ajolotes.

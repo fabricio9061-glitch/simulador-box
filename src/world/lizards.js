@@ -15,13 +15,14 @@ import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { coldAt } from './frost.js';
-import { COLD, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=812';
+import { COLD, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=813';
 import { burst } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=812';
+import { YEAR } from '../core/calendar.js?v=813';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=813';
 import { hunterName } from './critters.js';
 import { openSpot, openRoute } from './open-spot.js';
 import { onWall } from './height.js';
@@ -47,12 +48,12 @@ const ME = [0.2, 0.2, 0.03];
 export const newLizard = (sex, x, y, rng, extra = {}) => (being({ k: 'lizard', x, y, z: 0, s: 'still', t: 20, face: rng() < 0.5 ? -1 : 1, sex, ph: rng() * 6, sz: 0.9 + rng() * 0.2, home: null, tail: 1, tx: x, ty: y, ...extra }));
 const tileOf = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 const others = (grid, o) => onesOf(grid, 'lizard').filter(c => c !== o && c.k === 'lizard' && !c.gone);
-const sunny = env => env.hour >= 6.8 && env.hour < 18.3;
+const sunny = (o, env) => ownHours(o, env, 6.8, 18.3);                     // cada una a su hora (ai/own-hours.js)
 const CLOSE = 0.75;                                                        // a cuánto se miden o se cortejan, sin encimarse
 const free = (grid, x, y) => grid.passable(Math.floor(x), Math.floor(y), false);
 export const inCrack = c => c.s === 'den';
 const HOT = 0.72;                                                        // ya entró en calor y sale a cazar
-const doze = (o, tick) => phaseOf(tick) === 3 && (o.vf ?? 1) > 0.4 && o.preg == null;   // el invierno, casi todo adentro
+const doze = (grid, o) => coldAt(grid, o.x, o.y) && (o.vf ?? 1) > 0.4 && o.preg == null;   // con frío de verdad, casi todo adentro
 
 // ---- caminar: un tramo rápido, un frenazo y otro tramo ----
 function step(grid, o, x, y, v) {
@@ -127,12 +128,13 @@ function snap(grid, rng, o, tick) {
 }
 
 // ---- las otras lagartijas ----
-const season = tick => phaseOf(tick) <= 1;
+const season = (o, tick) => inMood(o, tick, 0.5);
 const ready = (o, env) => !o.young && env.tick > (o.againAt ?? 0) && (o.vf ?? 0) > 0.45 && (o.tail ?? 1) > 0.3 && !breedBlockC(o);   // sin cola no le quedan reservas para criar
-const willing = (f, env, tick) => f.sex === 'F' && ready(f, env) && f.preg == null && tick > (f.noT ?? 0);
+const willing = (f, env, tick) => f.sex === 'F' && season(f, tick) && ready(f, env) && f.preg == null && tick > (f.noT ?? 0);
 function findBride(grid, o, env, tick) {
-  if (!season(tick)) return null; let best = null, bd = 45; if (o.cant && tick > o.cant[1]) o.cant = null;
-  for (const f of others(grid, o)) if (willing(f, env, tick) && o.no !== f.e && o.cant?.[0] !== f.e && f.s !== 'court') { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd) { bd = d; best = f; } }
+  if (!season(o, tick)) return null; let best = null, bd = 1e9; if (o.cant && tick > o.cant[1]) o.cant = null;
+  for (const f of others(grid, o)) if (willing(f, env, tick) && o.no !== f.e && o.cant?.[0] !== f.e && f.s !== 'court') { const r = Math.hypot(f.x - o.x, f.y - o.y), d = farFor(o, f, r); if (r < 45 && d < bd) { bd = d; best = f; } }
+  if (!best) o.no = null;                                                  // no hay otra: más adelante le insiste a la que no quiso
   return best;
 }
 const busy = c => c.young || c.with || c.z > 0.03 || ['den', 'dig', 'nest', 'eat', 'up', 'down'].includes(c.s) || (c.s === 'walk' && c.v === FLEE);
@@ -142,7 +144,7 @@ function lookAround(grid, o, env, tick) {
   for (const c of others(grid, o)) {
     if (busy(c) || warmOf(c) < COLD || Math.hypot(c.x - o.x, c.y - o.y) > 1.7 || Math.hypot(c.x - o.x, c.y - o.y) < 0.3) continue;
     if (c.sex === 'M' && tick - (o.beatAt ?? -1e9) > DAY && tick - (c.beatAt ?? -1e9) > DAY) { pairUp(o, c, 'duel', 240); return true; }
-    if (c.sex === 'F' && season(tick) && ready(o, env) && willing(c, env, tick) && o.no !== c.e) { pairUp(o, c, 'court', 260); return true; }
+    if (c.sex === 'F' && season(o, tick) && ready(o, env) && willing(c, env, tick) && o.no !== c.e) { pairUp(o, c, 'court', 260); return true; }
   }
   return false;
 }
@@ -156,7 +158,7 @@ function finish(grid, rng, o, env, tick) {                                // lo 
     if (!p || !goTo(grid, lose, p[0], p[1], 'on', FLEE)) halt(lose, 30); return;
   }
   const m = o.sex === 'M' ? o : f, h = m === o ? f : o;
-  if (rng() < 0.45 + 0.45 * (m.vf ?? 0.5)) { m.againAt = tick + 0.4 * DAY; h.againAt = tick + CARRY + 0.8 * DAY; h.preg = tick; h.mate = m; tallyMove(grid, 'lagartijaPareja'); } else { m.no = h.e; h.noT = tick + 500; }
+  if (accepts(h, m, tick)) { m.againAt = tick + 0.4 * DAY; h.againAt = tick + CARRY + 0.8 * DAY; h.preg = tick; h.mate = m; tallyMove(grid, 'lagartijaPareja'); } else { m.no = h.e; h.noT = tick + 500; }
   halt(m, 50); halt(h, 60);
 }
 // Los huevos enterrados: [{ x, y, at, n, par }], en critterState.lizNests (se guardan con las criaturas).
@@ -178,11 +180,11 @@ export function lizardStep(w, grid, rng, o, tick, env) {
     if (o.home != null && !roomy(grid, o.home)) { o.home = null; if (o.s === 'den') halt(o, 1); }
     if (!goingHome(o)) {
       if (o.mv) { if ((o.vf ?? 1) > 0.65) { settle(o, tick); o.home = null; } else if (tick - o.mv.at > 5 * DAY) o.mv = null; }
-      else if (o.preg == null && !doze(o, tick) && restless(o, 100)) { setOff(o, tick, rng); if (o.z > 0.03) o.s = 'down'; else if (o.s === 'den') halt(o, 1); tallyMove(grid, 'lagartijaSeMuda'); }
+      else if (o.preg == null && !doze(grid, o) && restless(o, 100)) { setOff(o, tick, rng); if (o.z > 0.03) o.s = 'down'; else if (o.s === 'den') halt(o, 1); tallyMove(grid, 'lagartijaSeMuda'); }
     }
   }
   if (o.z > 0.03 && !['up', 'down'].includes(o.s) && !(o.home != null && perchOf(grid, o.home))) { o.s = 'down'; o.next = null; }   // le sacaron la piedra o le talaron el árbol
-  const day = sunny(env), v = SCALE * pace(o);
+  const day = sunny(o, env), v = SCALE * pace(o);
   switch (o.s) {
     case 'up': if (!scale(grid, o, true, v)) return; o.s = 'bask'; o.t = 120 + Math.floor(rng() * 160); return;
     case 'down': if (!scale(grid, o, false, o.next === 'den' ? v * 3 : v)) return; if (o.next === 'den' && o.home != null) { o.next = null; o.s = 'den'; o.t = o.hide ?? 200; o.hide = null; return; } halt(o, 8); return;
@@ -214,7 +216,7 @@ export function lizardStep(w, grid, rng, o, tick, env) {
       return;
     }
     case 'den': {
-      o.slow = doze(o, tick);
+      o.slow = doze(grid, o);
       if (--o.t > 0) return;
       if (!day || env.wet || coldAt(grid, o.x, o.y) && !o.mv && (o.vf ?? 1) > 0.3 || (o.slow && rng() < 0.9)) { o.t = 150 + Math.floor(rng() * 150); return; }
       o.slow = false; break;

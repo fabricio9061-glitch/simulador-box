@@ -5,14 +5,15 @@
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // Si no hay adónde ir, o si salieron y no pudieron llegar, cambian de idea: se quedan y se defienden unos a otros (v.stay; lo pesa standScore, en ai/stand.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=812';
+import { hourOf } from '../core/calendar.js?v=813';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=812';
-import { settleAt } from './radiation.js?v=812';
+import { chooseSite } from './settlers.js?v=813';
+import { goers } from './own-call.js?v=813';
+import { settleAt } from './radiation.js?v=813';
 import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
@@ -151,8 +152,10 @@ function onTheWay(w, all, grid, root, v, folk, adults, rng, tick) {
     return null;
   }
   const there = folk.filter(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - ev.to[0], p.y - ev.to[1]) < 7; }).length;
+  const going = goers(w, folk, ev).length;
+  if (tick - ev.since > 300 && goers(w, adults, ev).length * 2 < adults.length) { v.evac = null; return holdOn(w, v, adults.includes(v.leader) ? v.leader : adults[0], adults, 'casi nadie quiso irse', tick); }   // cada uno decide, y ganó quedarse
   const lost = adults.filter(e => cutOff(w, e, ev)).length * 2 > adults.length;                // la mayoría no encuentra por dónde ir
-  if (there < folk.length * 0.6 && tick - ev.since < TPD * 1.5 && !(lost && !there)) return null;
+  if (there < going * 0.6 && tick - ev.since < TPD * 1.5 && !(lost && !there)) return null;
   v.evac = null;
   if (!there) return holdOn(w, v, adults.includes(v.leader) ? v.leader : adults[0], adults, 'no encontraron cómo irse', tick);   // no llegó nadie: siguen donde estaban
   settleAt(w, grid, v, campNear(grid, ev.to[0], ev.to[1], 8, () => true) ?? ev.to, tick, w.get(v.storage, 'Structure').kind === 'stash' ? 1 : 0.6);
