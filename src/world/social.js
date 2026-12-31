@@ -1,3 +1,4 @@
+import { lifeOf, viewOf } from './life.js?v=780';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { clash } from './brawl.js?v=780';
@@ -28,6 +29,7 @@ export function socialSystem(w, tick) {
       if (Math.hypot(p.x - q.x, p.y - q.y) > 2.5) continue;
       const fight = w.get(a, 'Mood')?.break?.kind === 'furia' || w.get(b, 'Mood')?.break?.kind === 'furia';
       if (!fight && clash(w, a, b)) bond(w, a, b, -0.06);
+      else if (!fight && (w.get(a, 'Home')?.village ?? 0) !== (w.get(b, 'Home')?.village ?? 0) && (lifeOf(w, a).length || lifeOf(w, b).length)) for (const [x, y] of [[a, b], [b, a]]) bond(w, x, y, 0.02 + 0.05 * viewOf(w, x, w.get(y, 'Person').race ?? null, w.get(y, 'Home')?.village ?? 0, tick).k, false);   // lo que vivió con los de ese pueblo
       else if (!fight) bond(w, a, b, lifeStage(w, a) === 'young' && lifeStage(w, b) === 'young' ? 0.03 : 0.02);   // los chicos se hacen amigos jugando
     }
   }

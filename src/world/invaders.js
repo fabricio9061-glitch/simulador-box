@@ -9,6 +9,7 @@
 //   · Los demás adultos lo piensa cada uno (repelScore): cuánto quiere al que están lastimando y lo valiente que es, contra lo fuerte que ve al otro
 //     y cuántos lo acompañan. Uno solo y sin nada casi nunca va; tres vecinos con hacha detrás de un guardia, sí. El resto se encierra.
 //   · El primero que los ve pega el grito (alarm), y lo oyen los que están cerca.
+import { hitBy } from './life.js?v=780';
 import { dread, hates, heart } from './renown.js?v=780';
 import { HOUR } from '../core/calendar.js?v=780';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -52,7 +53,7 @@ export function inTown(grid, village, p, pad = 0) {
 export function struckBy(w, by, to, tick) {
   const b = w.get(to, 'Brain'), j = b?.job;
   if (!b || by == null || j?.type === 'Raid' || (j?.type === 'March' && b.march?.what === 'raid') || j?.type === 'Breakdown' || j?.type === 'Frenzy' || (j?.type === 'Brawl' && j.lead)) return;
-  b.struck = { by, at: tick };
+  b.struck = { by, at: tick }; hitBy(w, to, by, tick);
 }
 
 export const homing = M => !!M && /^(back|return|sailback|salvage)$/.test(M.phase);     // ya se vuelve
