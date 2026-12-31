@@ -10,7 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
-import { KIN, kinOf } from './arena-kin.js?v=757';
+import { KIN, kinOf } from './arena-kin.js?v=758';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -133,7 +133,7 @@ function flyStep(ctx, f, t, p, q0, foes, T) {
   }
   if (f.tired > 0.85 && f.mode !== 'in') { f.mode = 'perch'; return; }
   if (f.mode !== 'in') {                                                    // da vueltas arriba, eligiendo el momento
-    if (tick >= f.next && c.z > K.high * 0.7) f.mode = 'in'; else { circle(f, p, q, 1.9 + (f.luck % 5) * 0.25, false); return; }
+    if (tick >= f.next && c.z > K.high * 0.7) f.mode = 'in'; else { circle(f, p, q, Math.max(1.9, big ? 0 : touch(f, t) + 1.1) + (f.luck % 5) * 0.25, false); return; }   // entre dos grandes, más lejos: si da vueltas a la distancia de un mordisco, nunca tiene lugar para bajar
   }
   const [x, y] = lead(f, p, q, t); f.up = Math.max(tz, d > 1.6 ? K.high * Math.min(1, d / 3) : 0.2); go(f, x, y, true);
   if (d > (big ? f.a + 0.14 : touch(f, t) + 0.05)) { if (d < 0.8 && facing(f, p, q) < 0) { f.mode = 'off'; f.next = tick + 14; } return; }

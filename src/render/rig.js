@@ -9,23 +9,23 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=757';
-import { lobizonAct } from './lobizon-acts.js?v=757';
-import { socavonAct } from './socavon-acts.js?v=757';
-import { enconoAct } from './encono-acts.js?v=757';
-import { raigonAct } from './raigon-acts.js?v=757';
-import { amasijoAct } from './amasijo-acts.js?v=757';
-import { engendroAct } from './engendro-acts.js?v=757';
-import { aracneAct } from './aracne-acts.js?v=757';
-import { atomoAct } from './atomo-acts.js?v=757';
+import { sobekAct } from './sobek-acts.js?v=758';
+import { lobizonAct } from './lobizon-acts.js?v=758';
+import { socavonAct } from './socavon-acts.js?v=758';
+import { enconoAct } from './encono-acts.js?v=758';
+import { raigonAct } from './raigon-acts.js?v=758';
+import { amasijoAct } from './amasijo-acts.js?v=758';
+import { engendroAct } from './engendro-acts.js?v=758';
+import { aracneAct } from './aracne-acts.js?v=758';
+import { atomoAct } from './atomo-acts.js?v=758';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=757';
+import { isSnake } from '../data/snake-kinds.js?v=758';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=757';
-import { gorillaAct } from './gorilla-acts.js?v=757';
-import { bigfootAct } from './bigfoot-acts.js?v=757';
-import { FIGHTS, fightAct } from './fight-acts.js?v=757';
+import { lionAct } from './lion-acts.js?v=758';
+import { gorillaAct } from './gorilla-acts.js?v=758';
+import { bigfootAct } from './bigfoot-acts.js?v=758';
+import { FIGHTS, fightAct } from './fight-acts.js?v=758';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -140,7 +140,7 @@ const OWN = {
   OustCub: (sp, j, mv) => mv ? null : blowPose(sp, j),
   HoodUp: () => 'hood',                                                  // las serpientes (ai/snakes.js)
   BurySand: (sp, j, mv, b) => mv ? null : b.buried ? 'buried' : 'wriggle',
-  Perch: (sp, j, mv, b) => mv ? null : b.perched != null ? 'coil' : 'climb',
+  Perch: (sp, j, mv, b) => mv ? null : j.squeeze ? 'squeeze' : b.perched != null ? 'coil' : 'climb',
   PlayDead: () => 'belly',
   FrogHunt: (sp, j, mv) => mv ? 'stalk' : 'alert',
   PeekOut: (sp, j, mv) => mv ? null : 'alert',

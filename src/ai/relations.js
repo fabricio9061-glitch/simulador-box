@@ -4,7 +4,7 @@
 // · Rivales: dos machos de la misma especie que se cruzan en su zona se miden; el que pierde se acuerda de ESE rival y
 //   le escapa cuando lo ve, y el que gana lo corre. Un rival viejo que vuelve a perder, pierde las ganas de pelear.
 // Se guarda en c.rel (por c.uid, un número propio de cada uno que no cambia al guardar y cargar), con la partida.
-import { forceOf } from '../world/mettle.js?v=757';
+import { forceOf } from '../world/mettle.js?v=758';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOfC } from '../world/critter-mind.js';
 

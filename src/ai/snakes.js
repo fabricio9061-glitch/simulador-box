@@ -14,7 +14,7 @@ import { boaBough, strong } from '../world/boughs.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=757';
+import { isSnake } from '../data/snake-kinds.js?v=758';
 import { B } from '../world/biomes.js';
 import { lifeStage } from '../entities/spawn.js';
 import { layEgg, rest } from '../systems/reproduction.js';
@@ -25,10 +25,11 @@ import { mindOf, dangerAt, raiseAlarm, remember } from './mind.js';
 import { fightBack } from './fight.js';
 import { hooks } from '../world/mad.js';
 import { memoOf, count } from './ethology.js';
-import { die, mindOfC } from '../world/critter-mind.js';
+import { die, mindOfC, scared } from '../world/critter-mind.js';
 import { goTo, walking } from './meerkats.js';
+import { goTree } from '../world/monkeys.js';
 import { catchLizard } from '../world/lizards.js';
-import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=757';
+import { freezing, heatSay, isCold, pace } from '../world/cold-blood.js?v=758';
 
 const kindOf = (w, e) => w.get(e, 'Species')?.id;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -132,7 +133,7 @@ export function snakeScores(ctx, e, o) {
     if (b.perched != null) { o.Flee = 0; o.Alert = 0; o.Sleep = 0; if (!(b.job?.near > tick)) o.Hunt = 0; }
     if (o.Flee > 0) return;
     const need = n.hunger < 0.06 || thirst < 0.15;
-    o.Perch = need || tick < (M.perchAt ?? 0) || w.has(e, 'Pregnancy') && w.get(e, 'Pregnancy').dueAt - tick < 0.2 * TPD ? 0 : !night || full ? 0.98 : job === 'Perch' ? 0.8 : 0.5;
+    o.Perch = b.job?.catch ? 1.4 : need || tick < (M.perchAt ?? 0) || w.has(e, 'Pregnancy') && w.get(e, 'Pregnancy').dueAt - tick < 0.2 * TPD ? 0 : !night || full ? 0.98 : job === 'Perch' ? 0.8 : 0.5;
     if (full && o.Perch) o.Larder = 0;                                   // digiere arriba, donde nadie la molesta
   }
 }
@@ -233,19 +234,21 @@ export const SNAKE_JOBS = {
         p.x = job.from.x + (x + 0.5 - job.from.x) * Math.min(1, u * 1.6) + (bx - x - 0.5) * Math.max(0, u * 4 - 3); p.y = job.from.y + (by - job.from.y) * u; job.label = 'Trepa por el tronco'; return 'RUNNING';
       }
       if (b.perched == null) { b.perched = i; count(grid, 'boaEnArbol'); }
+      if (job.catch) { pressUp(ctx, e, job); return 'RUNNING'; }
       b.resting = true; n.energy = Math.min(1, n.energy + 0.0007);
       job.label = (b.digest ?? 0) > tick ? 'Enroscada en una rama, haciendo la digestión' : night ? 'Quieta en la rama, esperando que pase una presa' : 'Enroscada en una rama';
       if (night || n.hunger < 0.4) {
         lurk(ctx, e, job, 1.7);
         if ((tick + e) % 10 === 0 && n.hunger < 0.8 && !((b.digest ?? 0) > tick)) for (const c of grid.critters ?? []) {   // lo que se le posa en el árbol
           if (c.gone || !(c.k === 'parrot' || c.k === 'toucan' || (c.k === 'monkey' && c.young) || c.k === 'frog') || dist(c, p) > 1.3 || rng() > 0.02 * (1.3 - mindOfC(c).nervous)) continue;
-          die(c, 'boa'); burst(c.x, c.y - (c.z ?? 0), c.k === 'monkey' || c.k === 'frog' ? 'dust' : 'feather'); feed(n, c.k === 'frog' ? 0.06 : c.k === 'monkey' ? 0.8 : 0.4); if (c.k !== 'frog') b.digest = tick + Math.round(TPD * 1.2); count(grid, 'boaAtrapaEnArbol'); break;
+          seizeUp(ctx, e, job, c); break;
         }
       }
       return ++job.t > job.long && night ? 'DONE' : 'RUNNING';
     },
     end(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, b = w.get(e, 'Brain'), p = w.get(e, 'Position');
+      if (job.catch) { job.catch.coil = 0; job.catch = null; job.squeeze = false; }   // la bajaron de golpe: la presa queda libre
       if (job.pz) { const x = job.tree % grid.w, y = ((job.tree / grid.w) | 0) + 1; p.x = x + 0.5; p.y = grid.passable(x, y) ? y + 0.4 : job.from.y; }   // se descuelga al pie
       job.pz = 0; b.perched = null; b.resting = false; memoOf(b).perchAt = Math.max(memoOf(b).perchAt ?? 0, tick + 150 + rng() * 300);
     },
@@ -324,6 +327,36 @@ export const SNAKE_JOBS = {
 // La boa ya agarró a la presa: se enrosca y aprieta (lo llama Hunt, en jobs/animal-jobs.js).
 // La presa no se queda quieta: patalea, muerde y grita, cada vez con menos fuerza, y los suyos que la ven pueden venir a sacársela de encima. Pasa de verdad: los monos
 // capuchinos le sacaron una cría a una boa a mordiscos y tirones, en 18 segundos (Jack et al., Scientific Reports, 2020). Si a la boa le duele mucho, larga.
+// ---- la que agarra arriba del árbol ----
+// Muerde, enrosca y aprieta: la sangre deja de llegarle enseguida, pero no muere al instante. Mientras tanto aletea o patalea, y se puede zafar. A una cría de mono la
+// tropa la puede venir a rescatar, como se vio en los monos capuchinos: cada grande decide si va, y le pegan y la muerden hasta que la suelta.
+export function seizeUp(ctx, e, job, c) {
+  const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), monkey = c.k === 'monkey';
+  job.catch = c; job.squeeze = true; job.n = 0; job.saves = []; job.from2 = { x: c.x, y: c.y, z: c.z ?? 0 }; c.coil = tick + 3; w.get(e, 'Brain').resting = false; count(grid, 'boaAgarraEnArbol');
+  burst(c.x, c.y - (c.z ?? 0), monkey || c.k === 'frog' ? 'dust' : 'feather'); if (monkey) floatText(c.x, c.y - (c.z ?? 0) - 0.5, '¡IIIIH!');
+  for (const o of grid.critters ?? []) {
+    if (o === c || o.gone || o.young || o.coil > tick || o.k !== c.k || dist(o, p) > 6 || (monkey && o.troop !== c.troop)) continue;
+    const m = mindOfC(o); scared(o, p.x, p.y, tick, 'boa', 0.7);
+    if (monkey && !['sleep', 'flee', 'bed'].includes(o.s) && m.bold + (c.mom === o ? 0.6 : 0) - m.nervous * 0.3 > 0.25 + rng() * 0.4 && goTree(grid, o, job.tree)) job.saves.push(o);
+  }
+}
+function pressUp(ctx, e, job) {
+  const { w, grid, tick, rng } = ctx, c = job.catch, p = w.get(e, 'Position'), b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), k = ++job.n, F = job.from2, monkey = c.k === 'monkey', need = c.k === 'frog' ? 30 : monkey ? 130 : 70;
+  const free = quit => { job.catch = null; job.squeeze = false; c.coil = 0; b.digest = Math.max(b.digest ?? 0, quit ? tick + 400 : 0); scared(c, p.x, p.y, tick, 'boa', 0.9); if (c.vh != null) c.vh = Math.max(0.1, c.vh - 0.25 * k / need); hooks.bolt?.(c, p, tick); count(grid, quit ? 'laBoaLargaEnArbol' : 'seZafaEnArbol'); };
+  if (c.gone || c.aloft) { job.catch = null; job.squeeze = false; return; }
+  const u = Math.min(1, k / 8), live = 1 - k / need, sh = k % 6 < 3 ? 0.03 * live : -0.03 * live; b.resting = false; c.coil = tick + 3;
+  c.x = F.x + (p.x - F.x) * u + sh; c.y = F.y + (p.y + 0.02 - F.y) * u; c.z = F.z + ((job.pz ?? 0.6) + 0.12 - F.z) * u; if (live > 0.3 && k % 11 === 0) c.face = -(c.face ?? 1);
+  job.label = job.saves.length && k > 20 ? 'La tropa vino a sacarle la presa' : 'Aprieta lo que agarró, arriba del árbol';
+  if (live > 0.3 && k % 16 === 8) { burst(c.x, c.y - c.z, monkey || c.k === 'frog' ? 'dust' : 'feather'); if (rng() < (monkey ? 0.02 : 0.04) * (1 + live)) return free(false); }
+  if (k % 12 === 6) for (const o of job.saves) if (!o.gone && dist(o, p) < 1.4 && rng() < 0.35) {   // le pegan y la muerden
+    const H = w.get(e, 'Health'); o.face = p.x > o.x ? 1 : -1; H.hp -= Math.min(H.hp * 0.5, H.max * 0.035); H.cause = 'pelea'; burst(p.x, p.y - (job.pz ?? 0), 'dust'); job.hits = (job.hits ?? 0) + 1;
+    if (rng() < 0.07 * job.hits) { count(grid, 'rescatadoDeLaBoa'); return free(true); }
+  }
+  if (k < need) return;
+  job.catch = null; job.squeeze = false; die(c, 'boa'); if (!c.gone) return;
+  feed(n, c.k === 'frog' ? 0.06 : monkey ? 0.8 : 0.4); if (c.k !== 'frog') b.digest = tick + Math.round(TPD * 1.2); count(grid, 'boaAtrapaEnArbol');
+}
+
 export function squeeze(ctx, e, job) {
   const { w, tick, rng, grid } = ctx, t = job.held, h = w.get(t, 'Health'), p = w.get(e, 'Position'), b = w.get(e, 'Brain');
   if (!h || h.hp <= 0 || w.has(t, 'Carcass')) { job.held = null; job.squeeze = false; return 'RUNNING'; }
