@@ -121,7 +121,7 @@ import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
 import { cutOff } from '../world/safe-place.js?v=833';
 import { capOf, reach, short } from '../world/economy.js?v=833';
-import { mintScore, wantsGold } from '../world/coinage.js?v=833';
+import { goldFever, metalOf, mintScore, wantsMetal } from '../world/coinage.js?v=833';
 import { joinsRaid, leavesTown } from '../world/own-call.js?v=833';
 import { dutyOf } from '../world/discipline.js?v=833';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
@@ -621,7 +621,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const room = inv ? inv.cap - carriedAll : 0, busy = job === 'Chop' || job === 'Mine' || job === 'MineIron' || job === 'MineGold' || job === 'MineObsidian' || job === 'MineCoal';
   const want = item => demand(ctx.grid, item, ctx.village) - countOf(store, item) - countOf(inv, item);
   const rich = ctx.village?.huts?.length >= 4;
-  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan?.woodNeed ?? 0) + (gt === 'logger' ? 6 : 0), stone: stoneStock(ctx.village) + (gt === 'miner' ? 10 : 0), iron: ironStock(ctx.village), gold: rich ? 10 : wantsGold(capOf(ctx.village), store) ? 3 : 0, obsidian: 6 };
+  const plan = ctx.village?.plan, gt = goalTask(ctx.village), reserve = { wood: 10 + (plan?.woodNeed ?? 0) + (gt === 'logger' ? 6 : 0), stone: stoneStock(ctx.village) + (gt === 'miner' ? 10 : 0), iron: ironStock(ctx.village) + (wantsMetal(capOf(ctx.village), store, 'iron') ? 5 : 0), gold: rich ? 10 : wantsMetal(capOf(ctx.village), store, 'gold') ? 3 : 0, obsidian: 6 };
   if (ctx.village?.wantWhaler) for (const k in WHALER_COST) if (reserve[k] != null) reserve[k] = Math.max(reserve[k], WHALER_COST[k] + 4);   // juntan para el barco ballenero
   const order = ctx.village?.order; if (order && reserve[order.item] != null && order.until > ctx.tick) reserve[order.item] += 9; if (vow === 'lena') reserve.wood += 14; else if (vow === 'piedra') reserve.stone += 12;   // un encargo: otro pueblo lo pidió (world/royal-needs.js)   // obsidiana para tallar hachas y picos   // hierro para la herrería, oro como tesoro
   const urged = item => (item === 'wood' && vow === 'lena') || (item === 'stone' && vow === 'piedra') || (order?.item === item && order.until > ctx.tick) || (ctx.village?.urge?.item === item && ctx.village.urge.until > ctx.tick);
@@ -723,10 +723,10 @@ function peaceful(ctx, e, o) {
   if (w.get(e, 'Needs').hunger >= FED) for (const k of KILLS) if (o[k] && !(k === 'Hunt' && eating)) o[k] = 0;
   for (const k of ['Leisure', 'Groom', 'ApeGroom', 'Rub', 'Lick', 'Regroup', 'Greet']) if (o[k] > 0) o[k] *= 1.3;   // y busca más la compañía de los suyos
 }
-// Hacer monedas y salir a buscar oro para eso (world/coinage.js): vale para todas las razas que las usen.
-function coinScores(ctx, e, S, gold) {
+// Hacer monedas y salir a buscar metal para eso (world/coinage.js): vale para todas las razas que las usen.
+function coinScores(ctx, e, S, ores) {
   const v = ctx.village; if (!v || v.storage == null || v.evac || v.move || S.Flee > 0 || S.FleeFire > 0 || S.Hide > 0 || S.Defend > 0) return; const cap = capOf(v), s = mintScore(ctx, e, cap); if (s) S.Mint = s;
-  if (gold && wantsGold(cap, ctx.w.get(v.storage, 'Inventory'))) S.MineGold = Math.max(S.MineGold ?? 0, gold, 0.27);
+  const k = metalOf(cap).job, raw = ores[k]; if (raw && wantsMetal(cap, ctx.w.get(v.storage, 'Inventory'), k === 'MineGold' ? 'gold' : 'iron', ctx.villagers)) S[k] = Math.max(S[k] ?? 0, raw, goldFever(ctx.w, e, cap));   // el de la idea es el que más ganas tiene
 }
 // Las tres ganas más fuertes, de mayor a menor (si empatan, la que está antes en la lista).
 function topThree(scores) {
@@ -763,7 +763,7 @@ export function think(ctx, e) {
     if (brain.mem && (ctx.tick + e) % 5 === 0) tidyMemory(brain, ctx.tick);
   }
   const rawRepel = scores.Repel ?? 0, rawArmy = { Defend: scores.Defend ?? 0, Watch: scores.Watch ?? 0, Patrol: scores.Patrol ?? 0 };
-  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }, gold = scores.MineGold ?? 0; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); neanderScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); coinScores(ctx, e, scores, gold); armyScores(ctx, e, scores, rawArmy); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
+  if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { const chop = scores.Chop ?? 0, raw = { Lookout: scores.Lookout ?? 0, Tend: scores.Tend ?? 0 }, ores = { MineGold: scores.MineGold ?? 0, MineIron: scores.MineIron ?? 0 }; iceScores(ctx, e, scores); alienScores(ctx, e, scores); dwarfScores(ctx, e, scores); orcScores(ctx, e, scores); neanderScores(ctx, e, scores); elfScores(ctx, e, scores); townScores(ctx, e, scores, raw); startScores(ctx, e, scores, chop); coinScores(ctx, e, scores, ores); armyScores(ctx, e, scores, rawArmy); }   // la vida en la isla de hielo (ai/jobs/ice-jobs.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { sparingScores(ctx, scores); tradeScores(ctx, e, scores); envoyScores(ctx, e, scores); warScores(ctx, e, scores, { Repel: rawRepel }); }   // el que salió a comerciar o a llevar un recado, y el que lo atiende (ai/jobs/trade-jobs.js y envoy-jobs.js)
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) { aimScores(ctx, e, scores); useScores(ctx, e, scores); }   // lo que aprendió en su pueblo (world/customs.js) y lo que quiere lograr (world/aims.js)
   planScores(ctx, e, scores);                                     // su plan de varios pasos (ai/inner.js)
