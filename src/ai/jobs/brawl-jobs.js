@@ -1,4 +1,5 @@
 // Encarar a otro y pelearse a golpes, separar a los que se pelean y robar comida por hambre. Por qué y cuándo: world/brawl.js.
+import { newsTheft } from '../../world/tidings.js?v=819';
 import { lost } from '../../world/renown.js?v=819';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -180,7 +181,8 @@ export const BRAWL_JOBS = {
       if (++job.k < 8) return 'RUNNING';
       const n = Math.min(2, countOf(w.get(o, 'Inventory'), item)); take(w.get(o, 'Inventory'), item, n); put(w.get(e, 'Inventory'), item, n);
       const ob = w.get(o, 'Brain'); tally(grid, 'robaComida');
-      if (!ob.asleep && rng() < 0.6 + mindOf(w, o).curious * 0.35) { wrong(w, o, e, 'robo', tick, 0.55); bond(w, o, e, -0.2, false); ob.nextThink = tick; humOf(ob).beefAt = 0; }
+      const saw = !ob.asleep && rng() < 0.6 + mindOf(w, o).curious * 0.35, root = ctx.root ?? ctx.village; if (root) newsTheft(w, root, e, o, saw, tick);   // y quién se entera (world/tidings.js)
+      if (saw) { wrong(w, o, e, 'robo', tick, 0.55); bond(w, o, e, -0.2, false); ob.nextThink = tick; humOf(ob).beefAt = 0; }
       return 'DONE';
     },
     end(ctx, e) { humOf(ctx.w.get(e, 'Brain')).filchAt = ctx.tick + Math.round(0.7 * TPD); },
