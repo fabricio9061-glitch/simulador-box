@@ -101,7 +101,7 @@ export function vultureStep(grid, rng, o, tick, env) {
     }
     case 'eat': case 'wait': {
       const c = carcassOf(w, o.carc);
-      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
+      if (!c || c.car.meat <= 0.3 || !seenFromSky(c.car)) { if (!o.ate) learnRate(o, false); o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; return; }   // (la taparon: no llegan a la carne)
       const f = meatAt(w, o.carc);
       if (carried(grid, c.car)) { o.s = 'down'; return; }
       if (o.s === 'eat' && wetAt(grid, f.x, f.y)) {
@@ -125,6 +125,7 @@ export function vultureStep(grid, rng, o, tick, env) {
         return;
       }
       if (o.s === 'wait') { o.shore = null; o.s = wetAt(grid, f.x, f.y) || Math.hypot(f.x - o.x, f.y - o.y) > 4 ? 'down' : 'eat'; return; }
+      if (!o.ate) { o.ate = 1; learnRate(o, true); learnSpot(o, c.x, c.y, 0.15, tick); }   // recién cuando come aprende que ahí le fue bien
       c.car.meat = Math.max(0, c.car.meat - 0.25); fed(o, 0.07); if (hasNestlings(grid, o)) o.kidMeal = Math.min(0.8, (o.kidMeal ?? 0) + 0.05);
       if ((o.vf ?? 0) >= 0.97) { o.carc = null; if (!toNest(grid, o, 'climb')) o.s = 'climb'; }
       return;
@@ -143,7 +144,7 @@ function vultureAct(grid, rng, o, tick, env) {
   if (up) o.sat ??= tick;
   const c = vultureFlies(o, env) && (vf < 0.95 || o.kidsHungry) ? findCarcass(w, grid, o) : null, want = vultureWant(grid, rng, o, env, c != null, tick);
   if (want !== 'Brood' && o.sit) o.sit = undefined;
-  if (want === 'Hunt' && c != null) { learnRate(o, true); const at = carcassOf(w, c); if (at) learnSpot(o, at.x, at.y, 0.15, tick); o.rich = undefined; o.sat = undefined; o.carc = c; o.s = up ? 'climb' : 'down'; o.side = rng() < 0.5 ? -1 : 1; o.t = 1; return; }
+  if (want === 'Hunt' && c != null) { o.ate = 0; o.rich = undefined; o.sat = undefined; o.carc = c; o.s = up ? 'climb' : 'down'; o.side = rng() < 0.5 ? -1 : 1; o.t = 1; return; }
   if (stays(want)) { if (!up) { o.s = 'home'; [o.tx, o.ty, o.tz] = cliffPerch(grid, o.home, o.sex === 'F'); } else if (want === 'Brood') sitDown(grid, o); else [o.x, o.y, o.z] = cliffPerch(grid, o.home, o.sex === 'F'); return; }
   if (up) { o.s = 'climb'; return; }
   o.sat = undefined;
