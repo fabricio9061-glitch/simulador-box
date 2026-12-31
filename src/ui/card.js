@@ -6,10 +6,10 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=832';
-import { cardIcon } from './icons-card.js?v=832';
-import { points } from './card-bits.js?v=832';
-import { showScene } from './card-scene.js?v=832';
+import { iconURL } from './icons.js?v=833';
+import { cardIcon } from './icons-card.js?v=833';
+import { points } from './card-bits.js?v=833';
+import { showScene } from './card-scene.js?v=833';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -63,6 +63,14 @@ const SHAPE = {
   flower: '<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5c-4-7 4-7 0 0zM12 14.5c-4 7 4 7 0 0zM9.5 12c-7-4-7 4 0 0zM14.5 12c7-4 7 4 0 0z"/>',
   shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v8M8 12h8"/>',
   sword: '<path d="M20 4 9 15M20 4v4L11 17M20 4h-4L7 13M5 13l6 6M8 16l-5 5"/>',
+  human: '<circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',
+  danger: '<path d="M12 3 2 20h20zM12 10v4M12 17v.5"/>',
+  sack: '<path d="M9 7c-5 4-6 8-5 12 1 3 15 3 16 0 1-4 0-8-5-12zM9 7 7 3h10l-2 4M9 7h6"/>',
+  watch: '<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>',
+  drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+  rock: '<path d="M3 18l3-9 6-4 6 4 3 9zM6 9l6 3 6-3M12 12v6"/>',
+  heart: '<path d="M12 21C4 15 3 11 3 8a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1c0 3-1 7-9 13z"/>',
+  heal: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
   fire: '<path d="M12 22c-4 0-7-3-7-7 0-3 2-4 3-7 1 1 2 2 2 3 1-3 1-6 4-9 0 5 5 7 5 13 0 4-3 7-7 7z"/>',
 };
 const picture = (k, c, n = 13) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPE[k] ?? SHAPE.star}</svg>`;
@@ -103,7 +111,7 @@ function section(s) {
 // ---- la escena (v738) ----
 // Dónde está y qué es lo elegido: { who, look, float }. Al cambiar de quién es la ficha, vuelve a la portada.
 let stage = null, tab = '';
-export function setStage(s) { if (s && stage && s.who === stage.who) s.seen = stage.seen; else if (s) { tip = null; tab = ''; } stage = s; }   // sin escena (Civilizaciones) no se borra lo que se tocó: eso lo hace forgetTip al abrir otra
+export function setStage(s) { if (s && stage && s.who === stage.who) { s.seen = stage.seen; s.doors = stage.doors; } else if (s) { tip = null; tab = ''; } stage = s; }   // sin escena (Civilizaciones) no se borra lo que se tocó: eso lo hace forgetTip al abrir otra
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
 const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'novedades', 'fe', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
   ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa', 'suyo']], ['vida', 'Su vida', 'Vida', ['meta', 'vida', 'recuerda', 'suerte', 'volvio', 'antes']]];
@@ -112,7 +120,18 @@ const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {
   const l = [...L.flatMap(q => S.filter(s => s[0] === q)), ...(k === 'vida' ? S.filter(s => !KNOWN.has(s[0])) : [])];
   return { k, name, title: l.length === 1 ? l[0][1] : title, l };
 }).filter(d => d.l.length);
-const sheet = d => d.l.map((s, i) => { const t = plain(s[2]); return `<div class="nsec open"><div class="nb">${d.l.length > 1 && (i || s[1] !== d.title) ? `<h4 class="bh">${s[1]}</h4>` : ''}${t && !plain(s[3]).includes(t.slice(0, 30)) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div></div>`; }).join('');
+// El resumen no se repite si cada dato suyo ya se lee abajo (con su dibujo o su cuadro).
+const said = (t, html) => { const h = plain(html).toLowerCase(); return h.includes(t.slice(0, 30).toLowerCase()) || t.toLowerCase().split(/, | · | y /).every(q => h.includes(q.trim())); };
+const sheet = d => d.l.map((s, i) => { const t = plain(s[2]); return `<div class="nsec open"><div class="nb">${d.l.length > 1 && (i || s[1] !== d.title) ? `<h4 class="bh">${s[1]}</h4>` : ''}${t && !said(t, s[3]) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div></div>`; }).join('');
+const sheetOf = (s, name) => `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(s)}" alt="">${name}</button><div class="csheet">${sheet({ l: [s], title: s[1] })}</div>`;
+// Lo de una cosa (v834): lo que entra en un par de renglones se lee ahí mismo; lo largo es un botón con su dato, que abre su hoja. Lo que ya fue botón lo sigue siendo mientras la ficha esté abierta.
+function things(S) {
+  const was = (stage ?? {}).doors ??= new Set(), long = S.filter(s => !OPEN.has(s[0]) && s[3] && (was.has(s[0]) || plain(s[3]).length > 110));
+  const D = long.length > 1 || (long.length && S.length > 2) ? long : [], flats = S.filter(s => !D.includes(s)); D.forEach(s => was.add(s[0]));
+  const flat = s => { const t = plain(s[2]); return `<div class="cfeel"><h4 class="bh">${s[1]}</h4>${t && !said(t, s[3]) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div>`; };
+  const door = s => { const t = plain(s[2]); return `<button data-tab="${s[0]}"><img class="pix" src="${secIcon(s)}" alt=""><span>${s[1]}${t && t.length < 45 ? `<small>${t[0].toUpperCase() + t.slice(1)}</small>` : ''}</span></button>`; };
+  return (D.length ? `<div class="cdoors wide">${D.map(door).join('')}</div>` : '') + flats.map(flat).join('');
+}
 // Un estado: solo su dibujo. Al tocarlo dice cuál es y por qué: el renglón que ya lo cuenta en alguna sección o, si no, el resumen de la suya.
 const ABOUT = [[/^Bendecid|^Maldit/, 'suerte'], [/^Volvió de/, 'volvio'], [/radiación/, 'rad'], [/^Zombie|^Infectad|^Inmune a la infección/, 'zombie'], [/Mutágeno/, 'mutageno'], [/peste/i, 'peste']];
 const readTag = t => ({ k: 'tag' + plain(t), name: plain(t), color: /class="tag (\w*)/.exec(t)?.[1] ?? '', style: /class="tag[^"]*" style="([^"]*)"/.exec(t)?.[1] ?? '', img: /src="([^"]+)"/.exec(t)?.[1] });
@@ -126,6 +145,7 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
   const mind = being && T.some(t => t.k === 'calma');                    // el que piensa lleva siempre el lugar del globo y la hoja de los suyos
   if (mind) { const has = SHEETS.filter(([k, , , L]) => k === 'suyos' || stage.seen?.has(k) ? !S.some(s => L.includes(s[0])) : false); S = [...S, ...has.map(([k, t, , L]) => [L[L.length - 1], t, k === 'suyos' ? 'Ahora no anda con nadie de los suyos' : 'Por ahora, nada', ''])]; }
   const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab);
+  if (!being) { const s = S.find(s => s[0] === tab); if (s) return sheetOf(s, s[1]); }
   if (at) return `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(at.l[0])}" alt="">${at.title}</button><div class="csheet">${sheet(at)}</div>`;
   if (stage) stage.seen = new Set(D.map(d => d.k));                      // un botón que ya estaba no se va: correría a los demás
   const say = being && /<p class="say">(.*?)<\/p>/.exec(S.find(s => s[0] === 'piensa')?.[3] ?? '')?.[1].replace(/[«»]/g, '');
@@ -141,7 +161,7 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
     + (about ? `<div class="ccap about">${about}</div>` : '')
     + (n ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
     + (being ? top ?? '' : '') + front   // lo que aparece y desaparece va al final: no corre nada
-    + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cfolds">${S.map(section).join('')}</div>` : '') + '</div>';
+    + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button>${things(S)}` : '') + '</div>';
 }
 // ---- las fichas de Civilizaciones (v830) ----
 // Un botón por tema, como en un ser vivo; el nombre corto de cada uno. Los de «of-» (oficios, quién contestó) quedan plegables ahí mismo.
@@ -149,7 +169,7 @@ const DOOR = { gobierno: 'Gobierno', economia: 'Economía', religion: 'Creencias
 const HIDE = '<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>';
 function civCard({ img, face, title, pen, sub, top, act, T, S, front, links, body, full }) {
   const at = S.find(s => s[0] === tab);
-  if (at) return `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(at)}" alt="">${DOOR[at[0]] ?? at[1]}</button><div class="csheet">${sheet({ l: [at], title: at[1] })}</div>`;
+  if (at) return sheetOf(at, DOOR[at[0]] ?? at[1]);
   const folds = S.filter(s => s[0].startsWith('of-') || full), D = S.filter(s => !folds.includes(s) && !s[0].startsWith('reino')), n = D.length, t = T.find(t => t.k === tip);
   const rest = (links ?? '') + (n ? `<div class="cdoors">${D.map((s, i) => `<button ${s[5] ?? `data-tab="${s[0]}"`} style="flex-basis:${n === 4 || n === 8 || ((n === 7 || n === 10) && i < 4) || (n === 11 && i < 8) ? 22 : 30}%"><img class="pix" src="${s[0] === 'religion' ? cardIcon('want') : secIcon(s)}" alt="">${DOOR[s[0]] ?? s[1]}</button>`).join('')}</div>` : '') + (folds.length ? `<div class="cfolds">${folds.map(section).join('')}</div>` : '');
   return `<div class="civh">${img ? `<img class="pic${face ? ' face' : ''}" src="${img}" alt="">` : ''}<div class="pt"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>${HIDE}</div>`
