@@ -7,7 +7,8 @@ import { LOOK, WHERE, boxOf } from './menu-scenes.js?v=779';
 const W = 240, H = 70, F = H - 18, FEET = H - 9, K = 3, FLY = 146;   // FLY: a qué altura va el medio del que flota, para que no lo tapen los botones
 const LOOKS = { ...LOOK,
   meadow: ['#9fc6cf', '#c5dccb', '#7ea765', '#6f9a4c', '#8bb35f', '#55803d'], cherry: ['#a9c4d4', '#e6d3dc', '#7ea765', '#7fa356', '#9abb6b', '#5f8344'],
-  rock: ['#93aebd', '#c3cfd2', '#74808a', '#83868c', '#9da1a6', '#666a72'], waste: ['#8f9a78', '#b9b88c', '#6d6b56', '#8d8672', '#a39c84', '#6e6956'], bay: LOOK.pond };
+  rock: ['#93aebd', '#c3cfd2', '#74808a', '#83868c', '#9da1a6', '#666a72'], waste: ['#8f9a78', '#b9b88c', '#6d6b56', '#8d8672', '#a39c84', '#6e6956'], bay: LOOK.pond,
+  ice: ['#a4c4d6', '#cfe0e8', '#3d7d9b', '#dbeaf2', '#f7fbfd', '#aecbdb'] };   // arriba de un témpano: el mar atrás y el hielo abajo
 // Qué paisaje le toca a cada bioma (world/biomes.js).
 const LAND = { beach: 'shore', savanna: 'savanna', meadow: 'meadow', forest: 'wood', hills: 'meadow', mountain: 'rock', snow: 'snow', cherry: 'cherry', desert: 'desert', waste: 'waste', jungle: 'jungle', frost: 'snow', iceisle: 'snow', icesea: 'snow' };
 // Los que viven abajo del agua, en el aire o entre el pasto se ven ahí, estén donde estén; los demás, en la tierra que pisan (o en el agua que cruzan).
@@ -39,7 +40,10 @@ function landscape(k) {
   px(0, 0, W, H, s1); px(0, 33, W, H, s2); for (let x = 0; x < W; x += 2) px(x, 32, 1, 1, s2);
   if (!['wood', 'jungle', 'close', 'cherry'].includes(k)) for (let i = 0; i < 7; i++) { const x = i * 36 + r() * 12, y = k === 'sky' ? 8 + r() * 46 : 13 + r() * 14; px(x, y, 14, 2, '#edf5f2'); px(x + 4, y - 2, 7, 2, '#edf5f2'); px(x + 1, y + 2, 12, 1, '#cfe2e4'); }
   if (k === 'sky') return c;
-  for (let x = 0; x < W; x++) { const h = 5 + Math.sin(x / 11 + 1) * 3 + Math.sin(x / 4.3) * 1.2 + (k === 'rock' ? 8 + Math.abs((x % 34) - 17) * -0.7 : 0); px(x, F - h, 1, h + 1, hill); }
+  if (k === 'ice') {
+    px(0, F - 9, W, 10, hill); px(0, F - 9, W, 1, '#5d9ab4'); for (let i = 0; i < 26; i++) px(r() * W, F - 7 + r() * 6, 3 + r() * 5, 1, i % 2 ? '#5d9ab4' : '#326c89');
+    for (const [x, w, h] of [[M - 104, 26, 12], [M - 34, 12, 5], [M + 46, 22, 10], [M + 92, 16, 7]]) for (let y = 0; y < h; y++) { const n = Math.max(2, w * (1 - (y / h) ** 1.4)) | 0, a = x + (w - n) * 0.4; px(a, F - 6 - y, n, 1, '#eef6fa'); px(a + n * 0.6, F - 6 - y, n * 0.4 + 1, 1, '#b9d5e4'); }
+  } else for (let x = 0; x < W; x++) { const h = 5 + Math.sin(x / 11 + 1) * 3 + Math.sin(x / 4.3) * 1.2 + (k === 'rock' ? 8 + Math.abs((x % 34) - 17) * -0.7 : 0); px(x, F - h, 1, h + 1, hill); }
   if (['wood', 'snow', 'jungle', 'cherry'].includes(k)) for (let i = 0; i < 28; i++) {
     const x = i * 9 - 4 + r() * 4 | 0, h = 13 + r() * 13 | 0, q = k === 'snow' ? '#5f8296' : k === 'jungle' ? '#2f6147' : k === 'cherry' ? i % 3 ? '#e3a5bb' : '#d58fa9' : '#47745a';
     if (k === 'jungle' || k === 'cherry') { px(x + 2, F - h, 2, h, k === 'cherry' ? '#6d5148' : '#3b4a37'); px(x - 2, F - h - 3, 10, 5, q); px(x, F - h - 5, 6, 2, q); }

@@ -858,8 +858,14 @@ export function deadDef(sp, o) {
 export const swimCut = (sp, k = 1) => (isSnake(sp) ? 1 : Math.max(1, Math.round((B[sp].hipH ?? 8) * 0.92 * k - 0.5)));
 export const hipOf = (sp, k = 1) => (isSnake(sp) ? 0 : (B[sp].hipH ?? 8) * k);
 
+// Echado, sentado o dormido (null si no): con qué postura se lo ve ahora en el mapa, para que la ficha muestre la misma.
+const STILL_MODES = new Set(['lie', 'sleep', 'doze', 'sit', 'gsit', 'flat']);
+export function restPose(sp, brain, mover, sex, young) {
+  if (isSnake(sp)) return brain?.asleep ? 'lie' : null; if (mover?.path.length) return null; const m = MODE[activity(sp, brain, mover, sex)];
+  return !STILL_MODES.has(m) ? null : sp === 'elephant' && m === 'sleep' && !young ? 'doze' : m;
+}
 // Un cuadro quieto del mismo cuerpo: para verlo de lejos (a la mitad), para los íconos del menú y para el retrato de la ficha.
-// o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'lie', q (sus manchas), pick }. Guardado: se pinta una vez.
+// o: { color, sex, young, shrink, pose: 'stand' | 'stepA' | 'stepB' | 'swim' o una de STILL_MODES, q (sus manchas), pick }. Guardado: se pinta una vez.
 const TALL = new Set(['beat', 'swing', 'slam', 'guard', 'reel']);          // el gorila parado (gorilla-acts.js)
 const STILLS = new Map(), SPOTTED = new Set(['cow', 'deer', 'boar', 'cerdoli', 'dog', 'cat', 'lion']);
 export function beastFrame(sp, o = {}) {
@@ -871,8 +877,8 @@ export function beastFrame(sp, o = {}) {
   try { if (isSnake(sp)) {
     c = snakeBody({}, { species: sp, color: o.color, shrink: k, x: 0, y: 0, t: 0, pick: o.pick, act: pose === 'lie' ? 'sleep' : pose === 'pose' ? 'pose' : 'stand' });
   } else {
-    const D = deadDef(sp, { color: o.color, sex: o.sex, young: o.young, shrink: k, seed: q }), D0 = B[sp], P = { ...D, src: D }, Bd = newBody(P), step = pose === 'stepA' ? 0.1 : pose === 'stepB' ? 0.6 : 0, mode = pose === 'lie' || pose === 'swim' ? pose : step ? 'walk' : 'stand';
-    Bd.ph = Bd.br = 0;
+    const D = deadDef(sp, { color: o.color, sex: o.sex, young: o.young, shrink: k, seed: q }), D0 = B[sp], P = { ...D, src: D }, Bd = newBody(P), step = pose === 'stepA' ? 0.1 : pose === 'stepB' ? 0.6 : 0, mode = pose === 'swim' || STILL_MODES.has(pose) ? pose : step ? 'walk' : 'stand';
+    Bd.ph = Bd.br = 0; Bd.shut = pose === 'sleep' || pose === 'doze';
     for (let i = 0; i < 90; i++) { stepBody(Bd, P, { mode, step: step ? 0.4 : 0, v: step ? 12 : 0, look: [0, 0, 0] }, 1 / 30); if (step && i > 30 && Math.abs(((Bd.ph - step) % 1 + 1) % 1) < 0.08) break; }
     const W = Math.ceil(D0.W * Math.max(k, 0.5) / 2) * 2, H = Math.ceil(D0.H * Math.max(k, 0.5));
     c = bake({ pick: o.pick, t: 0, zoom: o.zoom }, key, W, H, () => paintBody(Bd, P, W / 2, H, P.over || D0.under ? { under: () => D0.under?.(Bd, P), over: () => P.over?.(Bd, P) } : null));

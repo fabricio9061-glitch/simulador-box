@@ -70,7 +70,7 @@ import { relationsText } from './ai/relations.js';
 import { humanMindText } from './ai/human-mind.js';
 import { critterEthText } from './ai/critter-ethology.js';
 import { bodyText } from './ai/body.js';
-import { bergAt, bergInfo, bergsOf, freezeSea } from './world/icebergs.js?v=779';
+import { bergAt, bergInfo, bergsOf, freezeSea, onIce } from './world/icebergs.js?v=779';
 import { startPairs, startFew } from './world/start-count.js';
 import { icyTile } from './world/ice-sea.js';
 import { isleTile } from './world/ice-isle.js';
@@ -214,6 +214,7 @@ import { plagueRows } from './world/sick-ways.js';
 import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senescence } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
 import { kithText } from './ai/kith.js';
+import { ownWayText } from './ai/own-way.js?v=779';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';
 import { LARVA, lifespanSystem, meanDays, organsOf, tollOf, tollRows } from './world/lifespan.js?v=779';
@@ -359,7 +360,7 @@ import { beam, burst, floatText } from './core/fx.js';
 import { HD_Z } from './render/hd.js';
 import { humanFrame } from './render/rig-human.js?v=779';
 import { dressed } from './render/realm-cloth.js?v=779';
-import { beastFrame } from './render/beasts.js?v=779';
+import { beastFrame, restPose } from './render/beasts.js?v=779';
 import { Camera } from './render/camera.js';
 import { Follow } from './render/follow.js?v=779';
 import { Shaders } from './render/shaders.js?v=779';
@@ -1590,15 +1591,15 @@ function animalPic(e) {
 // El cuerpo entero para la escena de la ficha: el mismo dibujo del mapa, echado si duerme o si murió.
 const wholes = new Map(), tiny = new WeakMap();
 const smallOne = c => { if (!tiny.has(c)) { const b = boxOf(c, readPixels(c.getContext('2d'), c.width, c.height).data); tiny.set(c, Math.max(b.w, b.h) <= 20); } return tiny.get(c); };
-function wholeOf(e, lie = false) {
+function wholeOf(e, lie = false) {                                       // lie: muerto, o la gente acostada
   if (wholes.size > 80) wholes.clear();
   const g0 = world.get(e, 'Genes') ?? {}, sex = world.get(e, 'Sex')?.sex ?? 'F', id = world.get(e, 'Species').id, young = lifeStage(world, e) === 'young', q = (e * 0.6180339) % 1;
   try {
-    if (world.has(e, 'Person') || world.get(e, 'Brain')?.mad?.was?.human) return humanFrame(dressed(world, e, g0, grid), sex, { young, old: lifeStage(world, e) === 'old', crown: world.has(e, 'Leader') ? (world.get(e, 'Leader').rank === 'gov' ? 2 : 1) : world.get(e, 'Brain')?.head ? 2 : 0, helm: !!world.get(e, 'Soldier'), seed: q, pose: lie ? 'lie' : 'stand' });
+    if (world.has(e, 'Person') || world.get(e, 'Brain')?.mad?.was?.human) return humanFrame(dressed(world, e, g0, grid), sex, { young, old: lifeStage(world, e) === 'old', crown: world.has(e, 'Leader') ? (world.get(e, 'Leader').rank === 'gov' ? 2 : 1) : world.get(e, 'Brain')?.head ? 2 : 0, helm: !!world.get(e, 'Soldier'), seed: q, pose: lie ? 'lie' : 'stand', ...(!lie && world.get(e, 'Brain')?.job?.sit && world.get(e, 'Brain').job.act === 'repose' ? { act: 'repose' } : null) });
     const mark = markOf(id, g0.mut, world.get(e, 'Health')?.scar, illLook(world.get(e, 'Brain'))), color = (MOLTS.has(id) ? coatColor(world, e, g0.color) : g0.color) ?? SPECIES[id].colors?.[0];
-    const key = [id, sex, color, young, lie, Math.floor(q * 64), mark ? `${mark.m}${mark.tuft}${mark.rot}${mark.tox}${e}` : ''].join('|');
+    const how = lie === true ? 'lie' : restPose(id, world.get(e, 'Brain'), world.get(e, 'Mover'), sex, young) ?? 'stand', key = [id, sex, color, young, how, Math.floor(q * 64), mark ? `${mark.m}${mark.tuft}${mark.rot}${mark.tox}${e}` : ''].join('|');
     if (!wholes.has(key)) {
-      const draw = zoom => beastFrame(id, { sex, color, young, q, zoom, zed: mark?.rot === 1, pose: lie ? 'lie' : isSnake(id) ? 'pose' : 'stand', shrink: (young ? 0.65 : sex === 'F' ? SPECIES[id].fem ?? 1 : 1) * (SPECIES[id].heft ?? SPECIES[id].scale ?? 1) });
+      const draw = zoom => beastFrame(id, { sex, color, young, q, zoom, zed: mark?.rot === 1, pose: isSnake(id) && how === 'stand' ? 'pose' : how, shrink: (young ? 0.65 : sex === 'F' ? SPECIES[id].fem ?? 1 : 1) * (SPECIES[id].heft ?? SPECIES[id].scale ?? 1) });
       let src = draw(1); if (smallOne(src) && !isSnake(id)) src = draw(id === 'otter' ? 3 : 2);     // los chicos, con su dibujo de más cerca
       wholes.set(key, mark ? marked(src, mark, {}, q) : src);
     }
@@ -1613,6 +1614,7 @@ function stageNow() {
   if (!p) return { who, look: t?.k === 'puente' || boat ? 'bay' : 'meadow', float: false };
   const i = Math.floor(p.y) * grid.w + Math.floor(p.x), lk = lakeAt(grid, i), wet = lk && (lk.sea || grid.lakeWet[i]), bio = BIOMES[grid.map?.bio[i] ?? map.bio[i]]?.id;
   let look = boat || t?.k === 'puente' || t?.k === 'berg' ? 'bay' : landOf(wet && !lk.sea ? 'lake' : bio, id, selected != null && world.has(selected, 'Structure') || world.has(selected, 'Person') || world.has(selected, 'Livestock'));
+  if (!boat && t?.k !== 'puente' && look !== 'sky' && !o?.under && onIce(grid, p.x, p.y)) look = 'ice';
   if (look === 'sea' && lk && !lk.sea) look = 'lake'; else if (look === 'lake' && lk?.sea) look = 'sea';
   return { who, look, float: floatsIn(look, id) || (o?.k === 'tadpole' && !changing(o)) || !!o?.k && inItsNest(o) };
 }
@@ -1645,7 +1647,7 @@ function personPanel(el, e) {
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
   setPanel(el, {
-    being: true, face: true, top: voiceTop({ e }), img: portraitOf(e), whole: wholeOf(e, brain.asleep), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${daysOld(a.ticks)} · generación ${fam.generation}`, tags,
+    being: true, face: true, top: voiceTop({ e }), img: portraitOf(e), whole: wholeOf(e, brain.asleep || ['Loaf', 'Convalesce'].includes(brain.job?.type) || !!brain.resting && !brain.job?.sit && !world.get(e, 'Mover')?.path.length), title: `<span data-nolang>${displayName(world, e)}</span>`, pen: 'Cambiarle el nombre', sub: `${who} · ${daysOld(a.ticks)} · generación ${fam.generation}`, tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${brain.label}`,
     tiles: livingTiles([LIFE.hp(h.hp / h.max, ga), LIFE.food(n.hunger, ga), LIFE.nrg(n.energy, ga), LIFE.sleep(n.sleep ?? 1, ga, brain.asleep), LIFE.wind(n), LIFE.water(n.thirst ?? 1, ga),
       ['clean', 'Higiene', n.clean ?? 1, '#8ad0c8', v => v >= 0.7 ? ga('Limpio', 'Limpia') : v >= 0.45 ? 'Con polvo' : ga('Sucio', 'Sucia')],
@@ -1668,7 +1670,7 @@ function personPanel(el, e) {
       brain.was ? sec('antes', 'Lo que era antes', brain.was.from === 'monkey' ? 'Un mono' : 'Una persona', row('star', brain.was.from === 'monkey' ? 'Vivía en los árboles, con su tropa. Con el Reloj vuelve a ser ese mono' : 'Tenía otra vida en otro pueblo. Con el Reloj vuelve a ser quien era')) : null,
       tusk ? sec('trofeos', 'Sus trofeos', few(orcWon(e).slice(-4).reverse().map(t => t.beast)) || 'Todavía ninguno', orcWon(e).slice(-8).reverse().map(t => row('skull', `día ${t.day}`, `${cap(t.beast)}:`)).join('') + row('sword', honor(orcCamp(e), e) > 12 ? 'Todo el campamento le tiene respeto' : 'Cada trofeo le suma respeto para el día que pelee por mandar')) : null,
       foods.list.length ? sec('come', 'Qué come', foods.fav ? `Lo que más le gusta: ${ITEM_NAMES[foods.fav]}` : few(foods.list.map(f => f[1])), foodGroups(foods.list) + row('chest', 'Come lo que hay en el almacén, y busca primero lo que le gusta'), foods.fav ? thingIcon(foods.fav) : undefined) : null,
-      sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
+      sec('como', 'Cómo es', `${cap(temperLabel(world, e))}`, `${ownWayText(world, e) ? row('star', ownWayText(world, e)) : ''}${poles(mindOf(world, e), ga)}${dream ? head('Lo que quiere') + rows('star', dream) : ''}${driftRows(drift)}`, 'star'),
       fameSec(e, ga), mettleSec(e, !male), organSec('human', e),
       sec('sabe', 'Qué sabe hacer', skills ? few(split(skills).map((t, i) => { const q = t.replace(/ \(\d+%\)/, ''); return i ? q.toLowerCase() : q; })) : known && split(known)[0], `${skillBars(skills)}${rows('book', known)}`),
       sol ? sec('soldado', clan ? cap(warriorWord(world, e, clan)) : 'Soldado', `${rankOf(sol)} · ${sol.weapon ? WEAPONS[sol.weapon].name : 'sin arma'}${sol.shield > 0 || (clan && brain.gear?.k === 'escudo') ? ' y escudo' : ''}`, (sol.why ? row('heart', sol.why, 'Se decidió porque') : '') + facts([['sword', cap(sol.weapon ? WEAPONS[sol.weapon].name : 'ninguna'), 'arma'], ['danger', attackOf(sol), 'ataque'], ['shield', clan && brain.gear?.k === 'escudo' ? `${Math.max(1, Math.round(brain.gear.left / 110 * 100))}%` : shieldLeft(sol), 'escudo'], ...(sol.weapon === 'ballesta' ? [['axe', sol.bolts ?? 0, 'virotes']] : []), ['star', sol.xp, 'experiencia'], ['meat', sol.kills, 'fieras']])) : null,
@@ -1812,9 +1814,9 @@ function dwarfCard(el, e, st) {
   } else if (st.kind === 'stele') {
     const G = [...(v?.grudges ?? [])].reverse(), F = [...(v?.fallen ?? [])].reverse(), open = v ? openGrudges(v).length : 0, T = loreOf(v), wise = Object.entries(v?.lore ?? {}).filter(([, L]) => L.carved);
     setPanel(el, { img: townIcon('stele'), title: st.name, act: open ? `${open} sin saldar` : 'Todo saldado',
-      secs: [wise.length ? sec('tallado', 'Saberes tallados', few(wise.map(([k]) => T[k].name)), wise.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo lea`, `${cap(T[k].name)}:`)).join('')) : null, sec('agravios', 'Agravios', G.length ? few(G.slice(0, 3).map(g => g.beast)) : 'Ninguno', G.slice(0, 8).map(g => row('danger', g.paid ? `atacó a ${g.hurt.join(', ')}. Saldado` : `atacó a ${g.hurt.join(', ')}. Sin saldar`, `${cap(g.beast)}:`)).join('') || row('calm', 'Nadie les debe nada')),
+      secs: [wise.length ? sec('tallado', 'Saberes tallados', few(wise.map(([k]) => T[k].name)), wise.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo lea`, `${cap(T[k].name)}:`)).join('')) : null, sec('agravios', 'Agravios', G.length ? few(G.slice(0, 3).map(g => g.beast)) : 'Ninguno', G.slice(0, 8).map(g => row('danger', g.paid ? `atacó a ${g.hurt.join(', ')}. ${g.let ? 'Lo perdonaron' : 'Saldado'}` : `atacó a ${g.hurt.join(', ')}. Sin saldar`, `${cap(g.beast)}:`)).join('') || row('calm', 'Nadie les debe nada')),
         F.length ? sec('caidos', 'Los que ya no están', few(F.slice(0, 3).map(q => q.name)), F.slice(0, 12).map(q => row('skull', `día ${q.day}`, `${q.name}:`)).join('')) : null],
-      body: '<p>Acá tallan quién les hizo daño, a quién perdieron y lo que descubrieron, para que no se olvide. Un agravio se salda recién cuando ese animal muere.</p>' });
+      body: '<p>Acá tallan quién les hizo daño, a quién perdieron y lo que descubrieron, para que no se olvide. Un agravio se salda cuando ese animal muere, o cuando ya nadie le guarda rencor.</p>' });
   } else {
     const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), left = leftIn(st), size = 63 + 14 * (st.depth ?? 1);
     const down = [...world.query('Person', 'Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inside && b.job?.type === 'Delve' && (world.get(o, 'Home')?.village ?? 0) === (st.village ?? 0); });
@@ -2271,7 +2273,7 @@ function showPanel() {
       ${head('Lo que heredó de sus padres')}${gene('Velocidad', g.speed)}${gene('Resistencia', g.stamina)}${gene('Tamaño', g.size)}${gene('Fertilidad', g.fertility)}<p class="note">La raya del medio es lo normal en su especie.</p>${rows('gene', bloodText(spId, g, fam))}`),
   ].filter(Boolean);
   setPanel(el, {
-    being: true, img: animalPic(e), whole: wholeOf(e, brain.asleep), top: voiceTop({ e }), title: displayName(world, e), sub: brain.mutant?.who ? `Era ${brain.mutant.who.name} · ${kinWord({ ...brain.mutant.who, fem: sex !== 'Macho' }).replace(/^una? /, '')} · ${daysOld(a.ticks)}` : `${sex} · ${stage} · ${daysOld(a.ticks)} · generación ${fam.generation}`,
+    being: true, img: animalPic(e), whole: wholeOf(e), top: voiceTop({ e }), title: displayName(world, e), sub: brain.mutant?.who ? `Era ${brain.mutant.who.name} · ${kinWord({ ...brain.mutant.who, fem: sex !== 'Macho' }).replace(/^una? /, '')} · ${daysOld(a.ticks)}` : `${sex} · ${stage} · ${daysOld(a.ticks)} · generación ${fam.generation}`,
     tags,
     act: `${taskName(world, e) ? `<b>${taskName(world, e)}</b> · ` : ''}${world.get(e, 'Brain').label}${stateLine ? `<small>${stateLine}</small>` : ''}`,
     tiles, secs,
