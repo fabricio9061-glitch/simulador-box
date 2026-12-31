@@ -1,7 +1,9 @@
-import { lifeOf, viewOf } from './life.js?v=858';
+import { lifeOf, viewOf } from './life.js?v=859';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { clash } from './brawl.js?v=858';
+import { clash } from './brawl.js?v=859';
+import { mindOf } from '../ai/mind.js';
+import { spite } from '../ai/own-way.js?v=859';
 
 // Relaciones entre vecinos: cada aldeano tiene una opinión (-1 a 1) de cada otro. Sube de a poco por trabajar
 // o descansar cerca, y mucho cuando uno ayuda al otro (acompañarlo en zona de lobos, sacar a su hijo del fuego).
@@ -19,16 +21,29 @@ export function bond(w, a, b, d, both = true) {
 export const friendsOf = (w, e) => Object.entries(w.get(e, 'Bonds')?.of ?? {}).filter(([o, v]) => v >= FRIEND && w.has(+o, 'Health')).map(([o]) => +o);
 export const foesOf = (w, e) => Object.entries(w.get(e, 'Bonds')?.of ?? {}).filter(([o, v]) => v <= FOE && w.has(+o, 'Health')).map(([o]) => +o);
 
+// El roce de todos los días cansa, pero no llega a odio: se caen mal hasta ahí, y para no soportarse tiene que haber pasado algo. Hasta la v858 bajaba sin fondo en cada cruce, y en
+// un pueblo de treinta al que chocaba con muchos no lo aguantaba nadie. En 176 pueblos de verdad cada uno nombra 4,3 amigos y 0,7 personas con las que se lleva mal (Isakov y otros, 2019,
+// pmc.ncbi.nlm.nih.gov/articles/PMC7340493). k: cuánto chocan. El rencoroso aguanta menos. (Los números los decidimos nosotros.)
+const floorOf = (w, e, k) => -Math.min(0.27, 0.06 + 0.75 * k + 0.16 * spite(w, e));
+// Lo que es normal entre los suyos no ofende: donde casi todos son bravos, como los orcos y los enanos, que otro se plante no alcanza para odiarlo (chocan y se pelean igual).
+// Devuelve cuánto se chocan dos cualquiera de cada raza solo por lo bravos que son todos.
+function usual(w, ppl) {
+  const S = {}; for (const e of ppl) { const s = S[w.get(e, 'Person').race ?? 'human'] ??= [0, 0]; s[0] += mindOf(w, e).bold; s[1]++; }
+  for (const r in S) S[r] = 7 * Math.max(0, S[r][0] / S[r][1] - 0.5) ** 2; return S;
+}
+function rub(w, a, b, k) { for (const [x, y] of [[a, b], [b, a]]) { const o = opinion(w, x, y), f = floorOf(w, x, k); if (o > f) bond(w, x, y, -Math.min(0.06, o - f), false); } }
+
 export function socialSystem(w, tick) {
   if (tick % 300) return;
-  const ppl = [...w.query('Person', 'Health', 'Position')];
+  const ppl = [...w.query('Person', 'Health', 'Position')], same = usual(w, ppl), raceOf = e => w.get(e, 'Person').race ?? 'human';
   for (let i = 0; i < ppl.length; i++) {
     const a = ppl[i], p = w.get(a, 'Position');
     for (let j = i + 1; j < ppl.length; j++) {
       const b = ppl[j], q = w.get(b, 'Position');
       if (Math.hypot(p.x - q.x, p.y - q.y) > 2.5) continue;
       const fight = w.get(a, 'Mood')?.break?.kind === 'furia' || w.get(b, 'Mood')?.break?.kind === 'furia';
-      if (!fight && clash(w, a, b)) bond(w, a, b, -0.06);
+      const k = fight ? 0 : clash(w, a, b);
+      if (k > 0) rub(w, a, b, raceOf(a) === raceOf(b) ? Math.max(0, k - same[raceOf(a)]) : k);
       else if (!fight && (w.get(a, 'Home')?.village ?? 0) !== (w.get(b, 'Home')?.village ?? 0) && (lifeOf(w, a).length || lifeOf(w, b).length)) for (const [x, y] of [[a, b], [b, a]]) bond(w, x, y, 0.02 + 0.05 * viewOf(w, x, w.get(y, 'Person').race ?? null, w.get(y, 'Home')?.village ?? 0, tick).k, false);   // lo que vivió con los de ese pueblo
       else if (!fight) bond(w, a, b, lifeStage(w, a) === 'young' && lifeStage(w, b) === 'young' ? 0.03 : 0.02);   // los chicos se hacen amigos jugando
     }

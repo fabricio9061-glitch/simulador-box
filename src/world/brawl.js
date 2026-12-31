@@ -5,19 +5,19 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
-import { forceOf } from './mettle.js?v=858';
+import { forceOf } from './mettle.js?v=859';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=858';
-import { force } from './claims.js?v=858';
-import { struckBy } from './invaders.js?v=858';
+import { temperOf } from './society.js?v=859';
+import { force } from './claims.js?v=859';
+import { struckBy } from './invaders.js?v=859';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
-import { heat, keepK } from '../ai/own-way.js?v=858';
+import { heat, keepK } from '../ai/own-way.js?v=859';
 
 const TPD = TICKS_PER_DAY, BRUISE = 1.5 * TPD, KEEP = 3 * TPD;          // cuánto dura un moretón y cuánto dura la bronca, de media
 const keep = (w, e) => KEEP * keepK(w, e);                                // a cada uno le dura distinto (ai/own-way.js)
@@ -39,10 +39,11 @@ export function fit(w, o) {
 
 // Dos caracteres que chocan: dos mandones, uno de mecha corta, uno que no para con otro que se toma todo con calma. Se conocen en el trato: cada rato
 // que pasan juntos se caen un poco peor, en vez de hacerse amigos (world/social.js). La familia se aguanta.
+// Devuelve cuánto chocan (0: nada; casi nunca pasa de 0,5).
 export function clash(w, a, b) {
-  if (lifeStage(w, a) === 'young' || lifeStage(w, b) === 'young' || kin(w, a, b)) return false;
+  if (lifeStage(w, a) === 'young' || lifeStage(w, b) === 'young' || kin(w, a, b)) return 0;
   const p = mindOf(w, a), q = mindOf(w, b), hi = x => Math.max(0, x - 0.5);
-  return hi(p.bold) * hi(q.bold) * 7 + (hi(p.nervous) + hi(q.nervous)) * 0.8 + Math.abs(p.active - q.active) * 0.6 - (p.social + q.social - 1) * 0.3 > 0.36;
+  return Math.max(0, hi(p.bold) * hi(q.bold) * 7 + (hi(p.nervous) + hi(q.nervous)) * 0.8 + Math.abs(p.active - q.active) * 0.6 - (p.social + q.social - 1) * 0.3 - 0.36);
 }
 
 // ---- lo que le hicieron ----

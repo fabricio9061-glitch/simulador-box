@@ -24,18 +24,18 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=858';
+import { spite } from '../ai/own-way.js?v=859';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=858';
-import { rulerOf } from './peoples.js?v=858';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=859';
+import { rulerOf } from './peoples.js?v=859';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=858';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=858';
-import { WHY, kin, wrong } from './brawl.js?v=858';
-import { learnUse } from './customs.js?v=858';
+import { invaders } from './invaders.js?v=859';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=859';
+import { WHY, kin, wrong } from './brawl.js?v=859';
+import { learnUse } from './customs.js?v=859';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -46,6 +46,7 @@ const HEAT = { war: 1.2, raid: 1, exile: 1, theft: 0.8, brawl: 0.75, pair: 0.65,
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100, id = v => v?.id ?? 0, cap = s => s[0].toUpperCase() + s.slice(1);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0, fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', at = (w, e) => w.get(e, 'Position');
 const gap = (w, a, b) => { const p = at(w, a), q = at(w, b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };
+const GRUDGE = new Set(['theft', 'liar', 'brawl', 'beast']);
 const DAILY = new Set(['beast', 'brawl', 'pair', 'theft', 'liar']);
 const ABOUT = new Set(['exile', 'theft', 'liar', 'brawl', 'pair', 'beast']);                         // se habla de alguien: no se lo cuentan a esa persona
 const byId = (root, t) => allVillages(root).find(v => id(v) === t) ?? null;
@@ -110,7 +111,8 @@ function takeOf(w, e, N, root) {
 }
 // Lo que le deja. c: el que lo vio, entero; al que se lo contaron, según cuánto lo creyó.
 const ARMS = { proud: 1.3, foe: 1.35, fear: 1.2, hero: 1, blame: 0.85, calm: 0.45 }, HOST = { foe: 1.6, fear: 1.2, proud: 0.7, hero: 0.7, blame: 0.7, calm: 0.3 };
-const love = (w, e, N, o, k) => { bond(w, e, o, k, false); N.did = [o, r2(k)]; };
+// Lo malo que solo se oyó pesa cada vez menos: del que ya se piensa mal, un cuento más casi no cambia nada. Para odiar a alguien hay que haber visto o vivido algo.
+const love = (w, e, N, o, k) => { if (k < 0 && N.saw !== 1) k *= clamp(1 + 2.2 * opinion(w, e, o), 0, 1); bond(w, e, o, k, false); N.did = [o, r2(k)]; };
 const distrust = (w, e, o, k, tick) => { const L = ((w.get(e, 'Brain').hum ??= { y: {} }).liars ??= {}); L[o] = { at: tick, k: r2(clamp((L[o]?.k ?? 0) * 0.6 + k, 0, 1)) }; };
 // Cuánto le cree a alguien, por las veces que lo agarró mintiendo (1: como a cualquiera). Con los días se lo vuelve a ganar.
 export const faithIn = (w, e, o, tick) => { const q = w.get(e, 'Brain')?.hum?.liars?.[o]; return q ? 1 - 0.65 * q.k * Math.exp(-(tick - q.at) / (6 * TPD)) : 1; };
@@ -327,6 +329,7 @@ function slander(w, root, a, o, tick) {
   const t = townOf(w, a), v = byId(root, t); if (!v || townOf(w, o) !== t) return null;
   const x = foesOf(w, a).filter(x => x !== o && alive(w, x) && townOf(w, x) === t && lifeStage(w, x) !== 'young' && !kin(w, a, x)).sort((p, q) => opinion(w, a, p) - opinion(w, a, q))[0]; if (x == null) return null;
   if (newsOf(w, a).some(q => q.k === 'theft' && q.d.who === x)) return null;   // de esa persona ya se dice algo: no le hace falta inventar
+  if (opinion(w, o, x) < -0.2) return null;                                // el que escucha ya lo tiene entre ojos: no hace falta inventarle nada
   H.venom = tick + TPD / 3; const m = mindOf(w, a), hate = -opinion(w, a, x), X = H.wrong?.who === x ? 0.15 * H.wrong.k : 0;   // lo piensa cada tanto, no en cada charla
   if (0.7 * hate + 0.45 * spite(w, a) + 0.15 * m.social + 0.3 * (w.get(a, 'Mood')?.stress ?? 0) + X - 0.3 * Math.max(0, opinion(w, a, o)) - 0.3 * Math.max(0, opinion(w, o, x)) - 0.25 * hash(a, x, 57) < 0.63) return null;
   H.venom = tick + 4 * TPD;
@@ -349,9 +352,10 @@ export function tellNews(w, root, a, o, tick) {
   if (!N) return null;
   const K = find(w, o, N.id), c = N.c * faithIn(w, o, a, tick) * clamp(0.62 + 0.6 * opinion(w, o, a) - 0.12 * mindOf(w, o).nervous + (tieWord(w, o, a) ? 0.15 : 0), 0.1, 0.95);
   if (K && K.take !== 'doubt') N.arg = [...(N.arg ?? []), o].slice(-6);
+  const sour = GRUDGE.has(N.k) && w.has(N.d.who, 'Person') && N.d.who !== a ? Math.max(0, -opinion(w, a, N.d.who)) * (0.4 + 0.5 * mindOf(w, o).curious) : 0;   // «ese no lo puede ni ver»: a quien habla de alguien que no soporta se le cree menos
   if (says?.lie) { tally(HERE?.grid, `miente:${N.k}`); N.lied = { why: says.lie, n: (N.lied?.n ?? 0) + 1, ...(N.lied?.made && { made: 1 }), ...(says.who != null && { who: says.who, name: nameOf(w, says.who) }) }; }
   const d = says?.d ?? (K && K.take !== 'doubt' ? plain(w, a, N) : retell(w, root, a, o, N, tick));
-  return hear(w, root, o, N, d, { from: a, c, ...(says?.secret && { hush: a }) }, tick) ? { k: N.k, t: N.t, at: N.at, d } : null;
+  return hear(w, root, o, N, d, { from: a, c: c * (1 - sour), ...(says?.secret && { hush: a }) }, tick) ? { k: N.k, t: N.t, at: N.at, d } : null;
 }
 // Discutiendo, cada uno dice lo que sabe tal cual.
 const plain = (w, a, N) => { const { me, ran, ...d } = N.d; if (me && d.hero == null) Object.assign(d, { hero: a, heroN: nameOf(w, a), heroF: fem(w, a) }); return d; };

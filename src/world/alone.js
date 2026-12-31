@@ -5,20 +5,20 @@
 // · El viaje es el del que se muda (Brain.trade con move, world/refuge.js) y además `ask`: al llegar pregunta. Si le dicen que no, se vuelve a lo suyo.
 // · Brain.hum.solo = { at: desde cuándo está solo, next: cuándo lo vuelve a pensar, no: { pueblo: cuándo le dijeron que no }, stay: ya eligió quedarse }
 // · Los neandertales, por ahora, solo con neandertales: el trato con los demás el dueño lo quiere charlar antes.
-import { believes } from './tidings.js?v=858';
+import { believes } from './tidings.js?v=859';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
-import { share, spite } from '../ai/own-way.js?v=858';
+import { share, spite } from '../ai/own-way.js?v=859';
 import { lifeStage } from '../entities/spawn.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { custom } from './customs.js?v=858';
+import { custom } from './customs.js?v=859';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
-import { lifeOf, heavy, viewOf } from './life.js?v=858';
+import { lifeOf, heavy, viewOf } from './life.js?v=859';
 import { bond, opinion } from './social.js';
-import { log, waysTo } from './trade.js?v=858';
+import { log, waysTo } from './trade.js?v=859';
 
 const id = v => v.id ?? 0, FAR = 90, AGAIN = 6 * TPD, SEES = 16;
 const raceIn = (w, e) => w.get(e, 'Person')?.race ?? null, own = (e, k) => hash(e, k, 733) - 0.5;

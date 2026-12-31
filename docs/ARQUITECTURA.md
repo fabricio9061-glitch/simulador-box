@@ -1201,6 +1201,8 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Lo que se suma en cada cruce no tiene fondo** (v859). `socialSystem` corre cada 300 pasos: un −0,06 por cruce, sin límite, llegó a que 28 de 29 odiaran a uno en cuatro días, y en pruebas de 2 o 3 días con diez personas no se notaba. Lo cotidiano va con un tope (`floorOf`); para el odio (`FOE`) tiene que haber pasado algo. `clash` devuelve cuánto chocan, no sí o no.
+- **`humOf(b).defied` puede no existir** (v859), igual que el resto de `hum`: se crea al usarlo.
 - **Una tarea nueva que valga para toda la gente va también en `SAME`** (`src/ai/jobs/alien-jobs.js`; v842). Orcos, elfos, enanos, aliens y neandertales ponen en cero todo lo que no esté en esa lista: faltaba `Hold` y ninguna de esas parejas podía esperarse.
 - **El embarazo de la gente dura 6 días y el año 8:** en una prueba de un año casi no se ven nacer. Lo que dice si un pueblo va a crecer son los embarazos por día contra las muertes (`herramientas/nacimientos.mjs`).
 - **Un ser sin lugar (`x: NaN`) contagia a los demás** (v817). `packBugs` no guarda los números de vuelo (`ox`, `oy`), y la cuenta del rumbo sin ellos dejaba a la mosca en `NaN`: la golondrina que la cazaba quedaba igual, y también los recuerdos de comida. Lo que se usa al volar y no se guarda tiene que armarse solo cuando falta. `node herramientas/partida-larga.mjs SEMILLA DIAS carpeta` lo busca, junto con encimados, trabados y hambre, con pueblos de varias razas y guardando y abriendo cada 4 días.
