@@ -6,7 +6,7 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { being, plain } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=816';
+import { hourOf } from '../core/calendar.js?v=817';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -18,7 +18,7 @@ import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
 import { packCarried } from './carried.js';
-import { farFor } from '../ai/own-hours.js?v=816';
+import { farFor } from '../ai/own-hours.js?v=817';
 
 const DAY = TICKS_PER_DAY;
 // Una casilla al azar de la muestra, que no esté en la nieve.
@@ -127,7 +127,7 @@ export function packBugs(grid) {
       mi: b.mi, mem: b.mem && JSON.parse(JSON.stringify(b.mem)), age: b.age, agemax: b.agemax, toll: b.toll, vf: b.vf, vh: b.vh, home: b.k === 'fly' ? packFlyHome(b.home) : undefined, cross: b.cross ? { ...b.cross } : undefined, wt: b.s === 'float' ? b.wt : undefined, drying: b.drying, cold: b.cold ? Math.round(b.cold * 1000) / 1000 : undefined, sp: b.k === 'fly' && b.sp ? { ...b.sp } : undefined, ...(b.k === 'mosquito' || b.k === 'wriggler' ? packMosquito(b) : b.k === 'maggot' ? packMaggot(b) : b.k === 'beetle' ? packBeetle(b) : b.k === 'spider' ? packSpider(b) : b.k === 'dragonfly' || b.k === 'nymph' ? packDragon(b) : b.k === 'isoca' || b.k === 'torito' ? packTorito(b) : b.k === 'worm' ? packWorm(b) : null) })),   // sp: el esperma que guarda la hembra   // su carácter, lo que recuerda y su edad
   };
 }
-// Las partidas guardadas hasta la v815 traen moscas y mosquitos sin lugar (se les perdía al abrirlas): vuelven donde se acuerdan de haber comido, o a su casa.
+// Las partidas guardadas hasta la v816 traen moscas y mosquitos sin lugar (se les perdía al abrirlas): vuelven donde se acuerdan de haber comido, o a su casa.
 function placed(b) {
   if (Number.isFinite(b.x) && Number.isFinite(b.y)) return b;
   const at = [...(b.mem?.food ?? []), b.home].find(o => Number.isFinite(o?.x) && Number.isFinite(o?.y));

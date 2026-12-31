@@ -10,17 +10,18 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { exiled, wary } from './life.js?v=816';
+import { wary } from './life.js?v=817';
+import { newsExile } from './tidings.js?v=817';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=816';
+import { rankLabel } from './realm.js?v=817';
 import { allVillages, factionOf } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=816';
-import { temperOf } from './society.js?v=816';
-import { banish } from './settlers.js?v=816';
-import { refugeSystem } from './refuge.js?v=816';
-import { aloneSystem } from './alone.js?v=816';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=817';
+import { temperOf } from './society.js?v=817';
+import { banish } from './settlers.js?v=817';
+import { refugeSystem } from './refuge.js?v=817';
+import { aloneSystem } from './alone.js?v=817';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -148,16 +149,10 @@ export function settled(ctx, S, how, extra = []) {
   if (how === 'beaten') log(v, tick, `${S.name} no se dejó ${S.kind === 'kill' ? 'matar' : 'echar'} y ${ruler[0].toLowerCase()}${ruler.slice(1)} tuvo que aguantárselo`);
   const D = w.get(L, 'Brain')?.hum?.defied; if (D?.[S.who]) D[S.who].n = how === 'spared' ? 1 : 2;
   if (out && alive) (v.banish ??= []).push({ who: S.who, fled: how === 'fled', by: L });
-  if (out || how === 'dead') exiled(w, v, S, how, tick);                  // a los suyos no se les va (life.js)
+  newsExile(w, ctx.root ?? v, v, S, how, extra, tick);                    // cada uno lo toma a su modo cuando se entera (tidings.js)
   if (S.voted) return;                                                    // lo decidió el pueblo: nadie le echa la culpa al líder
   const k = how === 'dead' ? 1 : S.kind === 'kill' ? 0.6 : 0.4, weak = how === 'stopped' || how === 'beaten';
   v.fear = clip((v.fear ?? 0) + (weak ? -0.3 : k * 0.55)); v.cruel = clip((v.cruel ?? 0) + k * 0.6);
-  for (const o of adultsOf(w, v)) if (o !== L && o !== S.who) {
-    const love = opinion(w, o, S.who) + (kin(w, o, S.who) ? 0.5 : 0);
-    bond(w, o, L, love < -0.2 ? 0.02 : -(0.06 + Math.max(0, love) * 0.5) * k, false);
-    const M = w.get(o, 'Mood'); if (M) M.stress = clip(M.stress + 0.12 * k);
-    humOf(w.get(o, 'Brain')).tyranny = { who: S.name, by: L, how, at: tick, F };
-  }
 }
 
 // Una vez cada tanto: el miedo y la bronca se pasan, las condenas viejas caducan y los echados se van (settlers.js).
