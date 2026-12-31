@@ -52,7 +52,7 @@ class Brain {
   feat; job; nextThink; asleep; label; why; emo; ti; mem; smelt; planAt; plan; inDen; den; burrow; inside; taste; curio; resting; hold; aware; alarm; call;
   rutFoe; retreat; hibernating; litter; inTavern; protect; ire; stand; duel; playWith; chatWith; lodge; brawl; swing; air; home; eth; fed; lean; iced;
   cal; hab; ins; soak; comfyAt; hes; hesAt; cooldown; whiff; fledAt; curioAt; planDone; drift; water; loafAt; callAt; alarmAt; heat; warren; dom; unheard; scent; known;
-  seenBy; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;
+  seenBy; seenX; seenY; notHere; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;
   marks; root; rootAt; playAt; packHunt; carry; packed; fight; kill; lostKill; moveOut; alertUntil; alertAt; playUntil; pickAt; pickHungry; pickWant;
   pickEat; pickMuch; hum; life; place; task; moment; leave; shoutAt; rutUntil; settled; buried; perched; warm; fresh; raidLookAt; raidLook; packedAt;
   waitWhy; noFruit; noBug; hoardWhy; wallowAt; chatUntil; reel; noSun; likes; moveWhy; give; beatenUntil; hungryWinter; roveAt; full; lure; rutWonAt;

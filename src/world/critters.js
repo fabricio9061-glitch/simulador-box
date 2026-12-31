@@ -11,6 +11,7 @@
 // Búhos: de día duermen escondidos en su árbol; al anochecer se posan en una rama, ululan y bajan en picada a cazar.
 // Murciélagos: cada cueva tiene su colonia (que crece, pasa hambre y muere); salen al anochecer a cazar insectos.
 // Peces: saltan en los lagos con peces, más a la mañana temprano y al atardecer.
+import { underCanopy } from './view.js';
 import { bedC } from '../ai/sleep.js';
 import { silkCrit } from './snares.js?v=768';
 import { rootCrit } from './roots.js?v=768';
@@ -2537,6 +2538,7 @@ function eaglePrey(grid, env, e) {
   let best = null, bd = hungry ? 32 : 22;
   for (const p of out) {
     const tid = p.id === 'hatchling' ? 'turtle' : p.id, like = taste(e, tid); if (like <= 0) continue;
+    if (p.id !== 'owl' && (p.c?.z ?? 0) < 0.5 && underCanopy(p.x, p.y)) continue;   // debajo de la copa de un árbol, desde el cielo no se lo ve (world/view.js)
     const r = e.learn?.hunt?.[p.id];
     if (r && r[0] >= 4 && r[1] === 0 && !hungry) continue;              // se le escapó cada vez: lleno, ni lo intenta
     if (shunned(e, tid, env.tick, (e.vf ?? 1) < 0.15)) { passedBy(e, tid, env.tick); continue; }   // lo lastimó uno de esos (el búho con las garras, la víbora)

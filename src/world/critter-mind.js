@@ -30,6 +30,7 @@ import { radBorn } from './mutants.js?v=768';
 import { survivedC } from '../ai/inner.js';
 import { escapes } from './luck.js';
 import { carries } from './carried.js';
+import { cover, inView, tallC, tallOf } from './view.js';
 
 // Sentidos de cada una: vista (casillas), oído (cuánto más lejos que lo normal), medio ángulo de vista, y si vive de noche.
 // Los cazadores miran al frente (los ojos adelante); las presas, casi todo alrededor.
@@ -230,7 +231,8 @@ export function notices(w, c, o, d, night) {
   if (d < 1.2) return 1;
   let diff = Math.abs(Math.atan2(o.y - c.y, o.x - c.x) - headingC(c)) % (2 * Math.PI);
   if (diff > Math.PI) diff = 2 * Math.PI - diff;
-  return diff <= sensesOf(c).fov ? 1 : 0;
+  if (diff > sensesOf(c).fov) return 0;
+  return inView(cover(c.x, c.y, o.x, o.y, tallC(c), o.e != null && w.has(o.e, 'Species') ? tallOf(w, o.e) : tallC(o)), d, sightC(c, night)) ? 1 : 0;   // y que nada se lo tape (world/view.js)
 }
 // A qué distancia sale corriendo (por la distancia normal de su especie): el miedoso antes, el valiente después,
 // y antes todavía donde ya lo asustaron.

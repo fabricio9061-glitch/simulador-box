@@ -1,3 +1,5 @@
+import { holds, newSeek, spot, whereNow } from '../seek.js';
+import { count } from '../ethology.js';
 import { RESTED } from '../sleep.js';
 import { sleepy } from '../bedtime.js';
 import { award, spooked } from '../../world/renown.js?v=768';
@@ -39,7 +41,7 @@ import { dropScrap } from '../pets.js?v=768';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
-import { bandOf, canJoin, leftOn, pickPrey, quarryOf, hasSpear, sparesFor, pierced, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
+import { bandOf, canJoin, lastSeen, leftOn, pickPrey, quarryOf, hasSpear, sparesFor, pierced, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
 import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
@@ -456,6 +458,39 @@ const GEAR = new Set(['gear', 'branch', 'twine']);
 // El que pesca y todavía no tiene caña se queda con la que hizo.
 const keepRod = (w, e) => { if (w.get(e, 'Brain')?.task !== 'fisher' || hasTackle(w, e)) return false; w.add(e, 'Rod', { uses: ROD_USES }); return true; };
 
+// ¿El cazador tiene a la vista (o al oído) a la presa? Lo que ve uno de la partida se lo marca con la mano a los otros.
+function inSight(ctx, e, job, P, d) {
+  const { w, tick } = ctx, [px, py] = posF(w, P), b = w.get(e, 'Brain');
+  if (!job.S) {                                                          // sale a buscarla a donde la vieron, no a donde está
+    const p = b.quarry?.e === P && b.quarry.x != null ? b.quarry : lastSeen(w, P); job.S = newSeek(p.x, p.y, w.get(P, 'Brain')?.seenBy ?? tick); job.S.at = Math.min(tick, job.S.at); job.lookAt = 0;
+    job.S.on = false; job.S.gx = p.x; job.S.gy = p.y; job.S.till = tick + 60 + d * 60; job.S.moved = true; job.S.first = true;
+  }
+  const S = job.S;
+  if (tick >= (job.lookAt ?? 0)) {
+    job.lookAt = tick + 4;
+    let got = holds(w, e, P, d, SPECIES.human.sight * 1.5);
+    if (!got && tick >= (job.palsAt ?? 0)) { job.palsAt = tick + 12; got = bandOf(w, P, e).some(o => { const j = w.get(o, 'Brain').job; return j.S?.on && dist(w, o, posF(w, e)) < 14; }); }
+    if (got) { if (!S.on) { job.repathAt = 0; if (!S.first) count(ctx.grid, 'laVolvioAVer'); S.first = false; } spot(S, px, py, tick); if (b.quarry?.e === P) { b.quarry.x = px; b.quarry.y = py; } }
+    else if (S.on) { const [x, y] = posF(w, e); whereNow(ctx.grid, S, { x, y }, P, 'human', tick, ctx.rng, 0.5, () => true); }
+  }
+  return !S.on;
+}
+// No la ve: va a donde la vio, sigue las huellas o la busca alrededor.
+function huntBlind(ctx, e, job, P) {
+  const { w, grid, tick } = ctx, S = job.S, m = w.get(e, 'Mover'), [x, y] = posF(w, e), ok = (a, b) => grid.passable(Math.floor(a), Math.floor(b), false);
+  if (!whereNow(grid, S, { x, y }, P, 'human', tick, ctx.rng, 0.5 + mindOf(w, e).bold, ok)) {
+    const b = w.get(P, 'Brain'); if (b) b.notHere = tick;                // no la encontró: por ahora nadie sabe dónde anda
+    w.get(e, 'Brain').quarry = null; practice(ctx, e, 'hunt', 0.008); return 'FAIL';
+  }
+  if (S.moved || !m.path.length && tick >= (job.repathAt ?? 0)) {
+    S.moved = false; job.repathAt = tick + 20;
+    if (!goTo(ctx, e, Math.floor(S.gx), Math.floor(S.gy), { adjacent: !ok(S.gx, S.gy), maxNodes: 3000 })) S.till = tick;
+  }
+  m.run = job.phase === 'chase' && !S.first; m.sneak = job.phase === 'stalk';
+  job.label = (S.first && !S.how ? `Va a donde vieron ${aName(w, P)}` : S.how === 'rastro' ? `Siguiendo las huellas de ${THE(w, P)}` : S.how === 'busca' ? `Buscando ${aName(w, P)} que perdió de vista` : `Perdió de vista ${THE(w, P).replace(/^el /, 'al ').replace(/^la /, 'a la ')}: va a donde se metió`) + abroadText(ctx, job);
+  return 'RUNNING';
+}
+
 export const VILLAGER_JOBS = {
   // Cazar (world/hunting.js): busca una presa que convenga, se arma con una lanza del almacén si hay, la acecha
   // despacio y en silencio, le tira la lanza (o la persigue si se da cuenta), la carnea ahí mismo y trae la carne.
@@ -487,10 +522,10 @@ export const VILLAGER_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, m = w.get(e, 'Mover');
       if (!job.ok || ++job.t > 3400) return 'FAIL';
-      const P = job.prey;
+      const P = job.prey; let lost = false;
       if (job.abroad?.held > tick) { m.path.length = 0; return 'RUNNING'; }   // le están reclamando (ai/jobs/claim-jobs.js)
       if (job.phase !== 'arm' && job.phase !== 'home' && P != null && w.has(P, 'Position')) {
-        const [qx, qy] = posF(w, P);
+        const [qx, qy] = job.S && !job.S.on ? [job.S.x, job.S.y] : posF(w, P);
         if (!trackAbroad(ctx, e, job, Math.floor(qy) * grid.w + Math.floor(qx), 'game')) return 'FAIL';   // se metió en tierra ajena y no la sigue
       }
       if (job.phase === 'arm') {                                     // pasa por el almacén a buscar con qué cazar: lanza, arco y flechas, cuchillo
@@ -509,9 +544,10 @@ export const VILLAGER_JOBS = {
         }
         const [px, py] = posF(w, P), [ex, ey] = posF(w, e), d = Math.hypot(px - ex, py - ey);
         const spear = hasSpear(w, e) || lancer(w, e), reach = spear && armKind(w, e) === 'thrust' && w.get(e, 'Person')?.race !== 'neander' ? THROW.spear : THROW.hands;
+        lost = !inSight(ctx, e, job, P, d);                             // ¿la ve o la oye? (ai/seek.js)
         const pb = w.get(P, 'Brain'), fleeing = pb?.job?.type === 'Flee' || pb?.aware?.e === e;
-        if (job.phase !== 'chase' && fleeing && d < 10) { job.phase = 'chase'; job.chaseT = 0; }
-        if (job.phase === 'track' && d <= 9) job.phase = 'stalk';
+        if (!lost && job.phase !== 'chase' && fleeing && d < 10) { job.phase = 'chase'; job.chaseT = 0; }
+        if (!lost && job.phase === 'track' && d <= 9) job.phase = 'stalk';
         if (job.phase === 'chase') {
           job.chaseT++; const mine = w.get(e, 'Brain'); mine.quarry = { e: P, at: mine.quarry?.e === P ? mine.quarry.at : tick };
         }
@@ -521,7 +557,8 @@ export const VILLAGER_JOBS = {
           w.get(e, 'Brain').quarry = null; floatText(ex, ey - 1, 'Le perdió el rastro', '#e8d9b0');
           return 'FAIL';
         }
-        if (d > 48) return 'FAIL';
+        if (d > 60) return 'FAIL';
+        if (lost && !job.shot && !job.toss && !job.lance && !job.lands) return huntBlind(ctx, e, job, P);
         const name = KILL_NAME(w, P), band = bandOf(w, P, e);
         m.run = job.phase === 'chase'; m.sneak = job.phase === 'stalk';
         job.label = job.phase === 'track' ? `Buscando ${aName(w, P)} para cazar` : job.phase === 'stalk' ? `Acechando ${aName(w, P)}` : d > 11 ? `Siguiendo el rastro de ${THE(w, P)}` : `Persiguiendo ${THE(w, P)}`;

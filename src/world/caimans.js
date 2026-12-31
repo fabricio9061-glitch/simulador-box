@@ -6,6 +6,7 @@
 // queda echado en la orilla con la boca abierta (así se refresca) y al menor peligro se tira al agua. Una vez por año la hembra hace un nido de pasto en la
 // orilla, lo cuida y a los días nacen los cocodrilitos, que se quedan cerca de ella. Cada uno decide con su propia cabeza
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
+import { holdsC } from '../ai/seek.js';
 import { axoHidden } from './axolotls.js?v=768';
 import { edge } from './mettle.js?v=768';
 import { nestCovered } from './drawn-room.js';
@@ -111,6 +112,7 @@ export function newCaiman(L, x, y, sex, rng, extra = {}) {
 function findPrey(w, grid, o, L, env, tick) {
   const R = (o.vf ?? 1) < 0.35 ? 10 : 7;
   let best = null, bd = R;
+  const sees = (o, c, e, q) => holdsC(w, o, c, e, q.x, q.y, Math.hypot(q.x - o.x, q.y - o.y), env.night, R);
   for (const c of env.near(o, R)) {
     if (c.gone || c === o || c.mom === o) continue;
     let id = null;
@@ -121,7 +123,7 @@ function findPrey(w, grid, o, L, env, tick) {
     else if (c.k === 'sloth' && c.swim > 1) id = 'sloth';                // cruzando a nado
     else if ((c.k === 'monkey' || c.k === 'anteater' || c.k === 'parrot' || c.k === 'toucan') && c.dk?.ph === 'sip' && !c.mom) id = c.k;   // tomando agua en la orilla
     else if (c.k === 'caiman' && c.young && c.L === L.id && (o.vf ?? 1) < 0.35 && !o.young && c.mom !== o.mate && c.mom !== o) id = 'caiman';   // con hambre, a las crías ajenas (no a las de su pareja)
-    if (!id) continue;
+    if (!id || (c.k !== 'pfish' && !sees(o, c, null, c))) continue;     // algo se lo tapa y no lo oye
     const tid = id === 'pfish' ? FISH_ID[c.sp ?? 0] : id, like = taste(o, tid); if (like <= 0) continue;
     if (shunned(o, id, tick, (o.vf ?? 1) < 0.15)) { passedBy(o, id, tick); continue; }   // ya lo lastimó uno de esos
     const d = fearCost(o, id, tick) * Math.hypot(c.x - o.x, c.y - o.y) * (1.3 - huntSkill(o, id, ODDS[id])) / like;   // lo que mejor le sale y lo que más le gusta (cada uno el suyo): los peces son su comida de todos los días
@@ -132,7 +134,7 @@ function findPrey(w, grid, o, L, env, tick) {
     if (!ECS_PREY.has(id) || (ONLY_YOUNG.caiman?.[id] && lifeStage(w, e) !== 'young') || w.has(e, 'Carcass') || w.has(e, 'Livestock') && w.get(e, 'Livestock').penned) continue;
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
     const d = Math.hypot(p.x - o.x, p.y - o.y);
-    if (d > R) continue;
+    if (d > R || !sees(o, null, e, p)) continue;
     const drinking = b?.job?.type === 'Drink';
     if (!drinking && d > 2.5) continue;                                  // los que pasan por la orilla, solo si están muy cerca
     if (hidden(w, e, tick) && !drinking) continue;
