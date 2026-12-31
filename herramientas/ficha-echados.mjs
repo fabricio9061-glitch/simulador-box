@@ -3,7 +3,7 @@ import http from 'node:http';import path from 'node:path';import {readFile,mkdir
 async function abrir(RAIZ,seed,vp={width:1100,height:800}){const {chromium}=createRequire('/opt/node22/lib/node_modules/')('playwright');
 const T={'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2','.png':'image/png'};
 const s=http.createServer(async(q,r)=>{const f=path.join(RAIZ,decodeURIComponent(new URL(q.url,'http://x').pathname).replace(/\/$/,'/index.html'));try{let d=await readFile(f);r.writeHead(200,{'content-type':T[path.extname(f)]??'application/octet-stream'}).end(d)}catch{r.writeHead(404).end()}});
-await new Promise(o=>s.listen(0,'127.0.0.1',o));const nav=await chromium.launch(),p=await nav.newPage({viewport:vp});const malo=[];p.on('pageerror',x=>{malo.push(x.stack);console.log(x.stack)});
+await new Promise(o=>s.listen(0,'127.0.0.1',o));const nav=await chromium.launch(),p=await nav.newPage({viewport:vp,locale:'es-UY'});const malo=[];p.on('pageerror',x=>{malo.push(x.stack);console.log(x.stack)});
 await p.addInitScript(d=>{window.claude={hot:{data:d}}},{seed:+seed,size:1,fauna:1});await p.goto(`http://127.0.0.1:${s.address().port}/?jugar&sprites=2d`);await p.waitForFunction(()=>window.__sb?.playing&&__sb.grid?.critters,null,{timeout:120000});
 await p.evaluate(()=>{__sb.clock.speed=0;
  const urls=performance.getEntriesByType('resource').map(r=>r.name);window.mod=n=>import(urls.find(u=>u.includes('/src/'+n+'.js'))??('/src/'+n+'.js'));});
