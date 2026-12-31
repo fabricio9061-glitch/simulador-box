@@ -6,6 +6,7 @@
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { lancer } from './armed.js';
 import { SPECIES } from '../data/species.js';
+import { isNeander } from '../data/races.js?v=781';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -85,7 +86,7 @@ function sustainable(cs, id, sex) {
 }
 // Presa individual que le conviene: cerca, que valga la pena y que se pueda cazar con lo que tiene.
 export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar = null, who = null) {      // bar: cuánto respeta lo que está en tierra de otro reino (claims.js)
-  const cs = censusOf(w, tick), mind = who != null ? mindOf(w, who) : null;
+  const cs = censusOf(w, tick), mind = who != null ? mindOf(w, who) : null, gut = who != null && isNeander(w, who) ? Math.max(0, 0.6 - (w.get(who, 'Needs')?.hunger ?? 1)) / 0.6 : 0;   // con hambre se anima a más
   let best = null, bs = -Infinity;
   for (const c of w.query('Species', 'Health', 'Position')) {
     const id = w.get(c, 'Species').id;
@@ -103,7 +104,7 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar 
     const sp = SPECIES[id], hp = w.get(c, 'Health');
     // vale más la presa grande, cercana, débil (vieja o herida) y el macho (así la manada sigue criando)
     const s = Math.log(1 + sp.meat) * 2 - (d + far) * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0)
-      + (join ? 1 + mind.social : who != null ? -(PERIL[id] ?? 0) * 3 * (1 - mind.bold) : 0);   // al miedoso solo no lo tienta un alce; con otros sí
+      + (join ? 1 + mind.social : who != null ? -(PERIL[id] ?? 0) * 3 * (1 - mind.bold) * (1 - 0.7 * gut) : 0);   // al miedoso solo no lo tienta un alce; con otros sí
     if (s > bs) { bs = s; best = c; }
   }
   return best;
@@ -137,6 +138,16 @@ export function quarryOf(w, e, tick) {
   const c = w.has(q.e, 'Position') && w.has(q.e, 'Species') && !w.has(q.e, 'Livestock') && (w.get(q.e, 'Health')?.hp ?? 0) > 0, p = c && w.get(q.e, 'Position'), m = w.get(e, 'Position');
   if (!c || tick - q.at > TICKS_PER_DAY || Math.hypot(p.x - m.x, p.y - m.y) > 60) { w.get(e, 'Brain').quarry = null; return null; }
   return q.e;
+}
+// El que tuvo que dejar una presa herida se lo cuenta al que tiene al lado. El que lo oye sabe dónde quedó; si va, lo decide según su hambre y su coraje.
+export function hearsOf(w, e, tick) {
+  const p = w.get(e, 'Position'), v = w.get(e, 'Home')?.village ?? 0;
+  for (const o of w.query('Person', 'Brain')) {
+    const B = w.get(o, 'Brain'), c = B.quarry; if (o === e || !c || c.by != null || B.asleep || (w.get(o, 'Home')?.village ?? 0) !== v) continue;
+    const m = w.get(o, 'Position'); if (Math.hypot(m.x - p.x, m.y - p.y) > 6 || quarryOf(w, o, tick) == null || !hurtPrey(w, c.e)) continue;
+    w.get(e, 'Brain').quarry = { e: c.e, at: c.at, by: o }; return quarryOf(w, e, tick);
+  }
+  return null;
 }
 // Herida no la deja: la sigue aunque esté cansado, y apenas junta fuerzas vuelve.
 export const hurtPrey = (w, c) => { const h = c != null && w.get(c, 'Health'); return !!h && h.hp > 0 && h.hp < h.max * 0.75; };

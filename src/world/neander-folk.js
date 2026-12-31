@@ -29,6 +29,13 @@ export const mineOf = (w, v) => [...w.query('Structure', 'Position')].filter(e =
 export const workOf = (w, v) => (v?.workAt != null && w.get(v.workAt, 'Structure')?.kind === 'work' ? v.workAt : null);
 export const hearthOf = (w, v) => { const s = v?.storage != null ? w.get(v.storage, 'Structure') : null; return s?.hearth ? s : null; };
 export const foodOf = s => countOf(s, 'meat') + countOf(s, 'dmeat');
+// Cuánta falta le hace la carne a este, ahora: pesan su panza, lo que viene comiendo (los de verdad vivían de animales grandes, y a pura fruta se le antoja) y lo que
+// queda para cada uno. Con el fuego lleno no le dan ganas de jugarse el cuerpo contra un alce; con hambre y el grupo sin nada, muchas.
+export function meatWant(w, e, food, people) {
+  const n = w.get(e, 'Needs'), last = w.get(e, 'Mood')?.meals ?? [], crave = last.length ? last.filter(k => !MEATY.has(k)).length / last.length : 0.5;
+  return 0.04 + (1 - Math.min(1, food / (people * 5))) * (0.42 + 0.22 * crave + 0.75 * (1 - n.hunger));
+}
+const MEATY = new Set(['meat', 'dmeat', 'fat', 'fish', 'dfish']);
 export const lacks = st => Object.entries(COST[st.of] ?? {}).filter(([k, n]) => (st.got?.[k] ?? 0) < n);
 export const waiting = st => Object.values(st.got ?? {}).reduce((a, b) => a + b, 0) - st.parts;   // lo que ya trajeron y todavía no está puesto
 export function hearthUp(st, grid) { Object.assign(st, { hearth: true, folk: 'neander', name: 'Hogar', meat: 0, heat: 1, lit: true }); grid.buildVersion++; }
