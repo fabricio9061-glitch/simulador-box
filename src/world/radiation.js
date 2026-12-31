@@ -112,7 +112,7 @@ export function settleAt(w, grid, v, [x, y], tick, keep = 0.4) {          // kee
   for (const e of [...w.query('Structure', 'Position')]) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
     const near = Math.hypot(p.x - ox, p.y - oy) < 26;                     // (las zonas de acopio no dicen de quién son: cuentan las de cerca)
-    if (e === v.storage || st.hall || st.kind === 'memorial' || ['storage', 'camp', 'stash'].includes(st.kind) || (st.village ?? (near ? id : -1)) !== id) continue;
+    if (e === v.storage || st.hall || st.kind === 'memorial' || st.kind === 'shrine' || ['storage', 'camp', 'stash'].includes(st.kind) || (st.village ?? (near ? id : -1)) !== id) continue;
     grid.blocked[Math.floor(p.y) * W + Math.floor(p.x)] = 0; const r = leaveRuin(w, grid, e, 'old', tick, factionOf(v).name); if (r != null) w.get(r, 'Structure').left = id; w.destroy(e);
     for (const k of Object.keys(v)) if (v[k] === e) v[k] = null; else if (Array.isArray(v[k]) && v[k].includes(e)) v[k] = v[k].filter(q => q !== e);
   }

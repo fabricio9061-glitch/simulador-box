@@ -111,7 +111,7 @@ function react(ctx, L, e, why) {
 }
 
 // ---- la condena ----
-export function sentence(ctx, L, e, kind, voted = false) {
+export function sentence(ctx, L, e, kind, voted = false, why = 'por desobedecer') {
   const { w, grid, tick, village: v } = ctx, D = humOf(w.get(L, 'Brain')).defied;
   let doer = null; const refused = [];
   const guards = adultsOf(w, v).filter(o => o !== L && o !== e && w.has(o, 'Soldier') && fit(w, o)).sort((a, b) => gap(w, a, e) - gap(w, b, e));
@@ -124,7 +124,7 @@ export function sentence(ctx, L, e, kind, voted = false) {
   if (doer == null) { if (kind === 'kill' && mindOf(w, L).bold < 0.45) kind = 'exile'; doer = L; }
   v.sentence = { who: e, by: L, doer, kind, at: tick, voted, name: nameOf(w, e) }; if (kind === 'kill') v.killAt = tick;
   tally(grid, kind === 'kill' ? 'condenaMuerte' : 'condenaDestierro');
-  if (!voted) log(v, tick, kind === 'kill' ? `${title(w, L)} condenó a muerte a ${nameOf(w, e)} por desobedecer` : `${title(w, L)} echó del pueblo a ${nameOf(w, e)} por desobedecer`);
+  if (!voted) log(v, tick, kind === 'kill' ? `${title(w, L)} condenó a muerte a ${nameOf(w, e)} ${why}` : `${title(w, L)} echó del pueblo a ${nameOf(w, e)} ${why}`);
 }
 // El condenado los ve venir y decide qué hacer: 'beg' (ruega), 'run' (se escapa), 'stand' (pelea) o 'go' (agacha la cabeza y se va).
 export function plead(w, S) {

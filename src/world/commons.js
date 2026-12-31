@@ -104,7 +104,7 @@ function plazaFits(grid, x, y, structs) {
 }
 // Para la herramienta Plaza: las 25 casillas libres (sin mirar los dibujos de los edificios).
 export const canPlaza = (grid, x, y) => plazaFits(grid, x, y, []);
-const SMALL = new Set(['pile', 'memorial', 'stash', 'well', 'dock']);
+const SMALL = new Set(['pile', 'shrine', 'memorial', 'stash', 'well', 'dock']);
 // Lugar para la plaza: cerca del centro, mejor delante (al sur) del almacén o del castillo, y que se llegue caminando.
 export function plazaSite(w, grid, center) {
   const [cx, cy] = center, structs = [];

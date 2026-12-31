@@ -20,7 +20,7 @@ import { blastIce } from './ice-break.js?v=830';
 import { topple } from './bombs.js?v=830';
 
 export const QUAKE_R = 15, SHAKE = 130;                                   // hasta dónde se siente fuerte, y cuánto dura (ticks)
-const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'memorial', 'pile', 'dock', 'ruin']);
+const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'shrine', 'memorial', 'pile', 'dock', 'ruin']);
 const S = { the: 'El terremoto', r: QUAKE_R, hole: 0 }, ICE = { r: 2.6, hole: 0.8 };
 const MAX_CRACKS = 24, CRACK_DAYS = 9;
 

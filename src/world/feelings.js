@@ -70,7 +70,7 @@ export function emotionOf(w, e, tick) {
   if (b.yielded && tick - b.yielded.at < 400) add('miedo', 0.6 * (1.3 - 0.5 * m.bold), 'lo hirieron en la guerra y se rindió');
   const X = b.hum?.wrong, F = b.hum?.fight;                               // peleas entre vecinos (world/brawl.js)
   if (j === 'Brawl') add(b.job.phase === 'off' ? 'tristeza' : 'enojo', 0.9, b.job.phase === 'off' ? 'le quedó mal sabor de la pelea' : `se está peleando con ${nameOf(w, b.job.foe)}`);
-  else if (X && w.has(X.who, 'Person') && tick - X.at < TPD) add('enojo', 0.35 + 0.35 * X.k, { robo: `${nameOf(w, X.who)} le robó comida`, celos: `tiene celos de ${nameOf(w, X.who)}`, golpe: `${nameOf(w, X.who)} le pegó`, fama: `todos hablan de ${nameOf(w, X.who)}` }[X.why] ?? 'tiene bronca');
+  else if (X && w.has(X.who, 'Person') && tick - X.at < TPD) add('enojo', 0.35 + 0.35 * X.k, { robo: `${nameOf(w, X.who)} le robó comida`, celos: `tiene celos de ${nameOf(w, X.who)}`, golpe: `${nameOf(w, X.who)} le pegó`, fama: `todos hablan de ${nameOf(w, X.who)}`, fe: `${nameOf(w, X.who)} volteó su altar` }[X.why] ?? 'tiene bronca');
   if (F?.end === 'lost' && tick - F.at < TPD / 2) add('tristeza', 0.5, 'perdió una pelea');
   if (j === 'PartFight') add('miedo', 0.4, 'teme que se lastimen');
   if (j === 'Expel') add('enojo', 0.8, 'alguien vino a sacar lo que es de su pueblo');

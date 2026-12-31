@@ -42,6 +42,7 @@ import { shelterScore, shelterThought } from '../world/shelter.js?v=830';
 import { mendWish, toMend } from '../world/ruins.js?v=830';
 import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=830';
 import { pleaText, pleaThought } from '../world/plea.js?v=830';
+import { worshipScores, worshipThought } from '../world/worship.js?v=830';
 import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=830';
 import { carryThought } from './jobs/carry-jobs.js?v=830';
 import { captiveThought } from './jobs/captive-jobs.js?v=830';
@@ -124,11 +125,13 @@ export function humanMindScores(ctx, e, o) {
     if (fine && a && a.ticks > 6 * TPD && hour >= 7.5 && hour < 17 && (tick >= (H.watchAt ?? 0) || job === 'Watch')) {
       const p = parentAtWork(w, e); if (p != null) o.Watch = job === 'Watch' ? 0.5 : 0.24 + 0.2 * mindOf(w, e).curious;
     }
+    if (fine && a && a.ticks > 6 * TPD) worshipScores(ctx, e, o, job);   // a la fiesta van los chicos también
     return;
   }
   if (!fine) return;
   if (job === 'Mend') o.Mend = 1; else if (tick >= (H.mendAt ?? 0) && hour >= 6.5 && hour < 20) { H.mendAt = tick + 90 + e % 30; const T = toMend(ctx, e); if (T) o.Mend = mendWish(w, e, T); }   // arreglar su casa, una abandonada si no tiene techo, o un edificio que al pueblo le falta
   orderScores(ctx, e, o, job);                                           // el líder pide, y se enoja o no si le dicen que no (world/orders.js)
+  worshipScores(ctx, e, o, job);                                         // rezar, el altar y las fiestas (world/worship.js)
   togetherScores(ctx, e, o, job);                                        // dar una mano, ir a la reunión, hacer las paces (world/together.js)
   if (job === 'BringFood') o.BringFood = 1; else if (tick >= (H.careAt ?? 0)) {
     H.careAt = tick + 40;
@@ -251,6 +254,7 @@ export function humanThought(w, e, tick, fem) {
   const oc = ownCallThought(w, e, tick); if (oc) return oc;   // lo que decidió por su cuenta (world/own-call.js)
   const od = ordersThought(w, e, tick); if (od) return od;
   const pd = pleaThought(w, e, tick); if (pd) return pd;
+  const wt = worshipThought(w, e, tick); if (wt) return wt;
   const tg = togetherThought(w, e, tick); if (tg) return tg;
   const y = b.yielded;
   if (y && tick - y.at < 1200) return y.to != null && w.has(y.to, 'Person') ? `Bajé las armas y ${who(y.to)} me dejó ir. Quiero volver a casa.` : 'Bajé las armas: no quiero morir acá.';

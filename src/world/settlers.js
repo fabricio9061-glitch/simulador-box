@@ -3,6 +3,7 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
+import { outcast } from './worship.js?v=830';
 import { hourOf } from '../core/calendar.js?v=830';
 import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=830';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -58,6 +59,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
   push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
   if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
   { const Q = w.get(e, 'Brain').pest; if (Q && tick - Q.at < TPD && Q.k > 0.4) push(Q.k * 0.3, 'hay peste en el pueblo', true); }   // (plague.js)
+  push(outcast(w, e, tick), F ? 'la tratan de hereje' : 'lo tratan de hereje', true);   // (worship.js)
   if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
   { const P = w.get(e, 'Brain').place; if (P?.fear > 0.5) push(Math.min(0.25, (P.fear - 0.3) * 0.3), `hay ${P.why} cerca`, true); }   // (safe-place.js)
   const L = v.leader != null && w.has(v.leader, 'Health') ? v.leader : null;

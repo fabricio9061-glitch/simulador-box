@@ -241,6 +241,7 @@ import { armySystem, warriorWord } from './world/race-army.js?v=830';
 import { raySystem } from './world/race-strike.js?v=830';
 import { drawArrows } from './render/arrows.js?v=830';
 import { bruiseSystem } from './world/brawl.js?v=830';
+import { altarTitle, flock, LEVELS as ALTAR_LEVELS, nextStep, worshipPerson, worshipRows, worshipSystem } from './world/worship.js?v=830';
 import { creedRows, deed, faithRows, faithSystem } from './world/faith.js?v=830';
 import { econRows, econSystem, ownRows } from './world/economy.js?v=830';
 import { crownArt, ideaText, polityRows, politySystem } from './world/polity.js?v=830';
@@ -685,7 +686,7 @@ function townThing(t) {
 // Quién guía a esa raza, en qué etapa está y qué sabe (ui/race-card.js).
 const raceSecs = (v, people) => (v?.race && people?.length ? [headSec(world, v, people, kin, v.aim ? (v.race === 'elf' ? elfOrder : v.race === 'alien' ? alienOrder : v.race === 'orc' ? orcOrder : orderText)(v) : ''), stageSec(v), loreSec(v, people.length)] : []);
 const politySec = v => { const P = polityRows(world, village, v, clock.tick); return P && sec('gobierno', 'Cómo se gobiernan', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'crown'); };   // world/polity.js
-const faithSec = v => { const P = faithRows(world, v); return P && sec('religion', 'En qué creen', P.sum, P.who.map(([ic, t, d]) => row(ic, t, d)).join('') + P.gods.map(g => head(g.head) + g.rows.map(([ic, t, d]) => row(ic, t, d)).join('')).join(''), 'star'); };   // world/faith.js
+const faithSec = v => { const P = faithRows(world, v); return P && sec('religion', 'En qué creen', P.sum, [...P.who, ...worshipRows(world, v)].map(([ic, t, d]) => row(ic, t, d)).join('') + P.gods.map(g => head(g.head) + g.rows.map(([ic, t, d]) => row(ic, t, d)).join('')).join(''), 'star'); };   // world/faith.js
 const econSec = v => { const P = econRows(world, v); return P && sec('economia', 'De quién son las cosas', P.sum, P.rows.map(([ic, t, d]) => row(ic, t, d)).join('') + head('Qué quiere cada uno') + P.want.map(([ic, t, d]) => row(ic, t, d)).join('') + (P.past.length ? head('Antes de ahora') + P.past.map(([ic, t, d]) => row(ic, t, d)).join('') : ''), 'sack'); };   // world/economy.js
 const customSec = v => { const C = customRows(v); return C && sec('costumbres', 'Sus costumbres', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'pals'); };   // lo que le quedó de su historia (world/customs.js)
 const talkSec = (v, people) => { const C = talkRows(world, v, people ?? [], clock.tick); return C && sec('noticias', 'De qué se habla', C.sum, C.rows.map(([ic, t, d]) => row(ic, t, d)).join(''), 'think'); };   // quién se enteró de qué (world/tidings.js)
@@ -1079,6 +1080,7 @@ function villageSystems(tick, towns) {
   marooned(tick);
   econSystem(world, village, tick);                                // de quién son las cosas y cómo se las cambian (world/economy.js)
   faithSystem(world, grid, village, tick);                         // en qué cree cada uno (world/faith.js)
+  worshipSystem(world, grid, village, tick);                       // los altares, las fiestas y los herejes (world/worship.js)
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
   diplomacySystem(world, grid, village, rng, tick); disciplineSystem(world, grid, village, tick);
@@ -1665,7 +1667,7 @@ function personPanel(el, e) {
   const stress = mood?.stress ?? 0, because = stressText(mood);
   const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const aim = aimRows(world, e, tick), pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = [waysText(brain, !male, tick), driftText(brain, !male)].filter(Boolean).join('; '), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
-  const gov = ideaText(world, e), stuff = ownRows(world, e, tick), creed = creedRows(world, e, tick);
+  const gov = ideaText(world, e), stuff = ownRows(world, e, tick), creed = creedRows(world, e, tick); creed.rows.push(...worshipPerson(world, e, tick));
   humanTasteText(brain);                                               // le arma los gustos la primera vez
   const foods = foodMenu([], brain?.taste, {}, k => cap(ITEM_NAMES[k] ?? k), k => !!ITEM_NAMES[k]);
   const gear = [world.has(e, 'Coat') ? 'Lleva un abrigo hecho con cuero, plumas o lana de los animales' : '', world.has(e, 'Spear') ? `Tiene una lanza de caza (${world.get(e, 'Spear').uses} usos)` : '', basketText(world, e), ...gearText(world, e), hoeText(world, e), toolText(world, e), brain.gear?.k === 'escudo' ? 'Lleva un escudo de cuero que se hizo en el taller' : brain.gear?.k === 'esfera' ? `Tiene una esfera grande de vidrio: trae el doble de agua (${brain.gear.left} ${brain.gear.left === 1 ? 'viaje' : 'viajes'} más)` : ''].filter(Boolean).join('. ');
@@ -2235,6 +2237,13 @@ function showPanel() {
         tiles: [res('water', 'Secándose', (H.length - ready) / RACK_ROOM, '#f2c94c', H.length - ready, 'las piezas que todavía tienen agua. Tardan un día o un poco más.'), res('star', 'Listas', ready / RACK_ROOM, '#c88a48', ready, 'las que ya están secas y alguien va a descolgar.'), res('food', 'Salvadas', (st.made ?? 0) / 60, '#8fd45f', st.made ?? 0, 'cuántas piezas secaron acá desde que lo hicieron.')],
         secs: [groups.length ? sec('cuelga', 'Cuelga', few(['fish', 'meat'].map(k => [k, H.filter(p => p.k === k).length]).filter(g => g[1]).map(([k, n]) => `${n} de ${names[k]}`)), groups.map(([k, s, n]) => row(thingIcon(s === 2 ? (k === 'fish' ? 'dfish' : 'dmeat') : k), `${n} de ${names[k]}`, how[s])).join(''), thingIcon('fish')) : null],
         body: `<p>El sol y el viento les sacan el agua, y secos no se echan a perder. Cuelgan lo que sobra: lo de comer hoy queda en el almacén. Si llueve no se seca, y si llueve mucho se pudre.</p>${st.why ? `<p>Lo pusieron acá: ${st.why}.</p>` : ''}` });
+    }
+    else if (st.kind === 'shrine') {
+      const v = villageById(village, st.village ?? 0), L = flock(world, v, st.fold), up = st.lv < 3 ? nextStep(world, v, selected, clock.tick) : null, G = st.gifts ?? [];
+      setPanel(el, { img: townIcon(st.lv > 2 ? 'temple' : 'shrine'), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : null,
+        tiles: [res('pals', 'Creen', L.length / Math.max(1, popByVillage[st.village ?? 0] ?? L.length), '#8fd45f', L.length, 'cuántos del pueblo creen en lo que se reza acá.'), res('food', 'Ofrendas', G.length / 12, '#f2c94c', G.length, 'la comida que dejaron. Es de verdad: sale de lo que lleva cada uno o del almacén, y se come en la fiesta.'), res('happy', 'Fiestas', (st.feasts ?? 0) / 6, '#e0a0d0', st.feasts ?? 0, 'cuántas veces festejaron acá.')],
+        secs: [sec('altar', 'Su historia', `Lo empezó ${st.by}, el día ${st.day}`, row('pals', `${st.by}, el día ${st.day}`, 'Lo empezó:') + (st.last ? row('bread', `${st.last.n} personas, para ${st.last.why}`, 'La última fiesta:') : '') + (st.broke ? row('tense', st.broke.by ?? 'nadie sabe quién fue', 'Lo volteó:') : '') + (up ? row('build', up.lv === 1 ? 'traen piedras sueltas' : up.lv === 2 ? 'le hacen una figura' : 'le hacen un templo', 'Lo que sigue:') : ''))],
+        body: '<p>Acá se juntan a rezar los que quieren, cada uno cuando le nace. Lo hacen ellos, piedra por piedra. Si son varios y tienen con qué, lo agrandan.</p>' });
     }
     else if (st.kind === 'market') {
       const items = onCounter(world, selected), L = Object.keys(items).filter(k => items[k] > 0).sort((a, b) => items[b] - items[a]), n = L.reduce((a, k) => a + items[k], 0), who = keeperIn(world, selected), v = villageById(village, st.village ?? 0);

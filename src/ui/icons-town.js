@@ -1,6 +1,7 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
 import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=830';
+import { altarFrame, templeFrame } from '../render/shrine.js?v=830';
 import { tombFrame } from '../render/tombs.js?v=830';
 import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=830';
 import { packIcon, riseIcon } from '../render/race-start.js?v=830';
@@ -42,7 +43,7 @@ const small = c => half(framed(c));
 const bridgePic = race => { const p = bridgeFrame(true, 2, race), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); };
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
-  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
+  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), shrine: () => half(altarFrame({ lv: 2, parts: 0, god: 'harvest', race: 'human', gifts: ['bread'] })), temple: () => small(templeFrame({ lv: 3, god: 'harvest', race: 'human', gifts: [] })), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })),
   dwarfTower: () => townPic('dwarf', 'lookout'), dwarfGuard: () => townPic('dwarf', 'guard'), dwarfMarket: () => townPic('dwarf', 'market'), dwarfBridge: () => bridgePic('dwarf'),
   orcTower: () => townPic('orc', 'lookout'), orcGuard: () => townPic('orc', 'guard'), orcShop: () => townPic('orc', 'shop'), orcMarket: () => townPic('orc', 'market'), orcBridge: () => bridgePic('orc'),
   elfTower: () => townPic('elf', 'lookout'), elfGuard: () => townPic('elf', 'guard'), elfShop: () => townPic('elf', 'shop'), elfMarket: () => townPic('elf', 'market'), elfBridge: () => bridgePic('elf'),

@@ -87,6 +87,7 @@ function bigShapes(grid, w) {
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
     else if (st.igloo || st.kind === 'igloo') add(ell('igloo', p.x, p.y + 0.3, 1.25, 0.72));
+    else if (st.kind === 'shrine') add(st.lv > 2 ? box('house', p.x - 1.2, p.y - 0.5, p.x + 1.2, p.y + 0.45, e) : ell('memorial', p.x, p.y + 0.3, 0.75, 0.26));
     else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.4, st.rank && st.rank !== 'gov' ? 0.45 : 0.25, 0.14));
     else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
     else if (st.kind === 'market') add(box('house', p.x - 1.35, p.y + 0.58, p.x + 1.35, p.y + 0.84, e));   // solo el mostrador: atrás se para el que atiende

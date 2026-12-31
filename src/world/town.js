@@ -24,7 +24,7 @@ const covered = (w, grid, village) => {
   const [cx, cy] = village.center, out = [];
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), k = st.kind;
-    if (k === 'memorial' || k === 'dock' || k === 'pile') continue;
+    if (k === 'memorial' || k === 'shrine' || k === 'dock' || k === 'pile') continue;
     const [x, y] = posOf(w, e);
     if ((st.village ?? Math.max(0, grid.terr?.[y * grid.w + x] ?? 0)) !== (village.id ?? 0)) continue;   // solo lo de esta aldea
     if (Math.hypot(x - cx, y - cy) <= REACH) out.push(e);

@@ -130,7 +130,7 @@ export function wellSystem(w, grid, villages, tick) {
   }
 }
 // Edificios grandes (casas, almacén, talleres): su dibujo ocupa unas 4 casillas de ancho y 4 de alto.
-const SMALL = new Set(['pile', 'memorial', 'stash', 'well', 'dock']);
+const SMALL = new Set(['pile', 'shrine', 'memorial', 'stash', 'well', 'dock']);
 function bigStructures(w) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); out.push([p.x - 0.5, p.y - 0.5, !SMALL.has(st.kind) || st.hall]); }

@@ -28,7 +28,7 @@ const ASH_R = 13;
 const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 0.7], [-1, 1, 0.7], [1, -1, 0.7], [-1, -1, 0.7]];
 const NAMES = ['Monte Ceniza', 'Cerro Brasa', 'Volcán Tizón', 'Pico Humeante', 'Monte Ascua', 'Cerro Negro', 'Volcán Rescoldo'];
 const OBSTACLE = new Set(['storage', 'stash', 'camp']);      // el almacén es de piedra y la lava lo rodea (se pierde parte de lo guardado)
-const ART = { hut: 'una casa', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', smithy: 'la herrería', press: 'la prensa de aceite', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado', memorial: 'el memorial', pile: 'una zona de acopio' };
+const ART = { hut: 'una casa', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', smithy: 'la herrería', press: 'la prensa de aceite', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado', memorial: 'el memorial', shrine: 'un altar', pile: 'una zona de acopio' };
 
 // ---- generación ----
 // Sube el terreno en forma de cono con un cráter hundido arriba. Devuelve el volcán.

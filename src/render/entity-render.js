@@ -85,6 +85,8 @@ import { framed, skin } from './build-kit.js?v=830';
 import { layFlat } from '../world/race-remains.js';
 import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_CHIMNEY, LOOKOUT_AT, STALL_AT } from './houses.js?v=830';
 import { heads } from '../world/farewell.js';
+import { altarFrame, shrineView, templeFrame } from './shrine.js?v=830';
+import { godById } from '../world/faith.js?v=830';
 import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=830';
 
 import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=830';
@@ -451,6 +453,12 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       continue;
     }
     if (st?.kind === 'dock') continue;                                       // el muelle ya se dibujó al ras del agua
+    if (st?.kind === 'shrine') {                                              // el altar (world/worship.js)
+      const o = shrineView(st, st.god === 'you' ? 'you' : godById(st.god)?.dom ?? 'sky'), f = (timeMs / 260 | 0) & 1, big = st.lv > 2, S = TILE * cam.z / (big ? 16 : 32), cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;
+      ctx.fillStyle = 'rgba(0,0,0,0.2)'; pxOval(ctx, cx + 2 * S, by - S, (big ? 23 : st.lv ? 27 : 8 + 18 * (st.parts ?? 0)) * S, (big ? 3 : 4) * S, S);
+      ctx.drawImage(build(big ? templeFrame(o, f, snowy) : altarFrame(o, f, snowy), cam.z, e === selected), cx - (big ? 27 : 33) * S, by - (big ? 54 : 69) * S, (big ? 54 : 66) * S, (big ? 58 : 74) * S);
+      continue;
+    }
     if (st) {                                                                 // el memorial de alguien
       const S = TILE * cam.z / 32, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;   // con el punto fino de la gente (medio punto de los edificios): la lápida le llega al pecho a quien la visita (v428)
       const king = heads(st), n = king ? 42 : 26, img = tombFrame({ rite: st.rite ?? 'bury', rank: king ? 'king' : null, color: grid?.terrColors?.[st.village ?? 0], seed: e % 10, fresh: st.day != null && (grid?.tickNow ?? 0) / TICKS_PER_DAY < st.day + 3 }, snowy);
@@ -1042,7 +1050,7 @@ function workAct(w, e, job) {
   if (job.type === 'Lookout') return job.up >= 1 ? job.act ?? null : null;   // hace señas desde la torre
   if (job.type === 'Watch') return job.act ?? null;                       // le grita y le hace señas al animal que quiere entrar (world/watch.js)
   if (job.type === 'Mourn') return 'grieve';
-  if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
+  if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Pray' || job.type === 'Feast' || job.type === 'RaiseAltar' || job.type === 'Topple' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (FOUGHT.has(job.type)) { const RA = RACE_ARMS[w.get(e, 'Soldier')?.weapon]; if (RA) return job.act === 'bow' || job.act === 'crank' || job.act === 'beam' ? job.act : job.a === 0 ? 'guard' : job.act === true || job.act === 'fight' || (job.act && job.type !== 'March') ? (RA.beam ? 'guard' : RA.act) : job.act || null; }   // un guerrero de otra raza, con su arma
