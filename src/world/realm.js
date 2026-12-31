@@ -8,8 +8,8 @@ import { assignHome } from './village.js';
 import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
-import { wantsRule } from './own-call.js?v=822';
-import { WAYS } from './polity.js?v=822';
+import { wantsRule } from './own-call.js?v=823';
+import { WAYS } from './polity.js?v=823';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);
@@ -36,9 +36,6 @@ export const rankLabel = (w, e, rank = w.get(e, 'Leader')?.rank ?? 'leader') => 
 
 function log(v, tick, text) { (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); if (v.log.length > 30) v.log.shift(); }
 
-// Nombres de los pueblos que se fundan (el primero es Valdoro).
-export const TOWN_NAMES = ['Brisaclara', 'Sauceda', 'Altamira', 'Robledal', 'Fuentesol', 'Lomaverde', 'Villacorza', 'Peñaroja', 'Valleluz', 'Arroyuelo', 'Montenegro', 'Riosanto',
-  'Campoalegre', 'Piedralba', 'Vallehondo', 'Aguamansa', 'Trigales', 'Nogalera', 'Cerroviejo', 'Marisma', 'Dosríos', 'Espinar', 'Lunaria', 'Zarzal', 'Olmeda', 'Calderas', 'Ventisca', 'Juncal'];
 // 24 colores que no se confunden ni en la ropa ni en la frontera (con el rojo de Valdoro). El reino nuevo toma, de los libres, el más distinto a los
 // que ya están; si no queda ninguno libre, repite el del reino que le queda más lejos en el mapa.
 export const COLORS = ['#c4473d', '#3d7bd9', '#8a4fd0', '#3f9a5a', '#e08a2e', '#2fa6a0', '#d65fa0', '#7a5a3a', '#e6c53c', '#5a6b86', '#a8c94a', '#27348b',

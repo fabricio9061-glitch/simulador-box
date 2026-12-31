@@ -1,10 +1,10 @@
 // Las fichas «Pueblos» y «Oficios» (botones de Civilizaciones). Los datos los junta world/census.js; acá solo se arma el HTML, con las piezas de siempre.
 // Tres vistas: la lista de todos los pueblos, un pueblo por dentro y quién hace qué en ese pueblo.
-import { res, sec } from './card.js?v=822';
-import { cap, row } from './card-bits.js?v=822';
-import { cardIcon } from './icons-card.js?v=822';
-import { daysText, idleJobs } from '../world/census.js?v=822';
-import { ownWay } from '../world/plea.js?v=822';
+import { res, sec } from './card.js?v=823';
+import { cap, row } from './card-bits.js?v=823';
+import { cardIcon } from './icons-card.js?v=823';
+import { daysText, idleJobs } from '../world/census.js?v=823';
+import { ownWay } from '../world/plea.js?v=823';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 // Las banderas para pasar de un pueblo a otro sin volver a la lista. what: 'town' o 'jobs'.
@@ -17,7 +17,7 @@ export function townsCard(all, { img, crowned }) {
 }
 // sub: de qué reino es y quién manda; happy: cuánto les gusta cómo se vive (0 a 1); trade, store: secciones que ya sabe armar main.js.
 export function townCard(t, all, { img, face, sub, happy, race = [], trade, store, jobs, plea }) {
-  return { img, face, title: t.name, sub, top: flags(all, t, 'town'), act: t.lacks[0] ? cap(t.lacks[0][1]) : 'No les falta nada',
+  return { img, face, title: t.name, pen: 'Cambiarle el nombre al pueblo', sub, top: flags(all, t, 'town'), act: t.lacks[0] ? cap(t.lacks[0][1]) : 'No les falta nada',
     tiles: [res('pals', 'Gente', null, '#9fd7ff', t.n, t.kids ? `los que viven acá. ${t.kids} todavía ${t.kids === 1 ? 'es chico' : 'son chicos'}.` : 'los que viven acá.'),
       res('food', 'Comida', t.days / 6, '#f2c94c', t.days >= 10 ? '+10 d' : t.days < 1 ? '<1 d' : `${Math.floor(t.days)} d`, `los días que aguantan con lo guardado (${t.food} cosas para comer), si nadie trae más.`, 'Comida', t.days < 2),
       res('bed', 'Camas', t.beds / Math.max(1, t.n), '#e7b35a', t.beds, t.homeless ? `${folk(t.homeless)} sin casa.` : 'todos tienen dónde dormir.', 'Camas', t.homeless > 0),

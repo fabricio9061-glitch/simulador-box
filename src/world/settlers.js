@@ -3,8 +3,8 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { hourOf } from '../core/calendar.js?v=822';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=822';
+import { hourOf } from '../core/calendar.js?v=823';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=823';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -18,13 +18,14 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=822';
-import { TOWN_NAMES, capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=822';
+import { temperOf, seatLeader } from './society.js?v=823';
+import { townName } from './town-names.js?v=823';
+import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=823';
 import { relation } from './diplomacy.js';
-import { urgeOf } from './whisper.js?v=822';
-import { SOME } from './claims.js?v=822';
-import { aimV, founded } from './aims.js?v=822';
-import { seekRefuge } from './refuge.js?v=822';
+import { urgeOf } from './whisper.js?v=823';
+import { SOME } from './claims.js?v=823';
+import { aimV, founded } from './aims.js?v=823';
+import { seekRefuge } from './refuge.js?v=823';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -215,9 +216,9 @@ const there = factionOf(first).name;
   if (!adults.length) return null;
   const c = foundVillage(w, grid, rng, true, { at: T.to, settlers: [], bare: true, id });
   if (!c) return null;
-  const used = new Set(towns.map(t => factionOf(t).name)), cap = capitalOf(root, v);
+  const cap = capitalOf(root, v);
   const old = reviveGhost(w, grid, root, T.to) ?? reviveGhost(w, grid, root, c.center), did = old ? ['volvieron a levantar', 'volvió a levantar'] : ['fundaron', 'fundó'];
-  c.faction = { name: old ?? TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}`, color: factionOf(cap).color };
+  c.faction = { name: old ?? townName(grid, root, null, c.center), color: factionOf(cap).color };
   c.auto = true; c.founded = tick; c.cameFrom = v.id ?? 0;
   root.rivals.push(c);
   if (T.free) foundRealm(root, c, tick); else { c.mother = v.id ?? 0; joinRealm(root, c, cap); }
