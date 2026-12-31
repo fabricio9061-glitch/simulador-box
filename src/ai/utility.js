@@ -28,7 +28,7 @@ import { shunScore } from '../world/plague.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
 import { heeding, heedScores } from '../world/whisper.js?v=823';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
-import { canBreed, eggsOf } from '../systems/reproduction.js';
+import { canBreed, eggsOf, longing } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { GOOD_FOODS } from '../data/harvest.js';
@@ -331,14 +331,14 @@ function fruitScore(ctx, e, sp, n, smell) {
   if (n.hunger >= (at ? 0.95 : id === 'bear' ? 0.75 : id === 'wolf' || sp.diet === 'dig' ? 0.45 : 0.6) || !at && fruitFor(ctx, e) < 0) return 0;
   return v + (sp.diet !== 'dig' && preyNear(w, e, smell, tick) ? 0.12 : 0.25);                    // con una presa a la vista, primero la caza; si se le escapa, no se queda con hambre al lado de un frutal
 }
-// Los chicos caminan poco y afuera del pasto los cazan: con comida al lado, no cruzan medio campo por una fruta. Cuanta más hambre, menos se arriesgan:
+// Con pasto al lado, nadie cruza medio campo por una fruta; los chicos menos, que caminan poco y afuera del pasto los cazan. Cuanta más hambre, menos se arriesgan:
 // medido en una isla chica, el hambriento que iba atrás de las bayas gastaba más de lo que comía, con pasto de sobra alrededor.
 // Y si llegó y ya se las habían comido, por un rato come lo que tiene cerca (b.fruitless, lo anota EatBerries).
 function farFruit(ctx, e, sp) {
-  if (sp.diet !== 'grass' || (sp.scale ?? 1) > 0.5) return 0;
+  if (sp.diet !== 'grass') return 0;
   const { w, grid, tick } = ctx, i = fruitFor(ctx, e), p = w.get(e, 'Position'); if (i < 0 || !grassBy(grid, Math.floor(p.x), Math.floor(p.y))) return 0;
   const d = Math.hypot(i % grid.w + 0.5 - p.x, ((i / grid.w) | 0) + 0.5 - p.y) - 3; if (d <= 0) return 0;
-  return tick < (w.get(e, 'Brain').fruitless ?? 0) ? 1 : d * (0.02 + 0.03 * need(w.get(e, 'Needs').hunger));
+  return tick < (w.get(e, 'Brain').fruitless ?? 0) ? 1 : d * (0.02 + 0.03 * need(w.get(e, 'Needs').hunger)) * ((sp.scale ?? 1) > 0.5 ? 0.7 : 1);   // al grande no lo cazan tanto y se anima a ir más lejos, pero tampoco cruza media isla por unas bayas con el pasto a los pies (v821: los elefantes de la isla 5)
 }
 function grassBy(grid, x, y) {                                           // ¿hay un buen bocado de pasto a tres pasos?
   for (let b = Math.max(0, y - 3); b <= Math.min(grid.h - 1, y + 3); b++) for (let a = Math.max(0, x - 3); a <= Math.min(grid.w - 1, x + 3); a++) if (grid.grass[b * grid.w + a] > 0.3 && grid.passable(a, b)) return true;
@@ -519,7 +519,7 @@ function common(ctx, e, sp) {
   }
   const male = w.get(e, 'Sex').sex === 'M', hp = w.get(e, 'Health'), hurt = hp && hp.hp < hp.max * 0.65;
   const beaten = (w.get(e, 'Brain').beatenUntil ?? 0) > ctx.tick;        // perdió la pelea de celo: no se aparea por un día
-  const urge = w.has(e, 'Person') ? (ctx.clock?.isNight ? 0.7 : 0.35) : sp.urge ?? 0.35;   // las personas, sobre todo de noche en su casa, antes de dormirse: el trabajo les ganaba siempre (v454)
+  const urge = w.has(e, 'Person') ? (ctx.clock?.isNight ? 0.7 : 0.35) + longing(w, e, ctx.tick) : sp.urge ?? 0.35;   // las personas, sobre todo de noche en su casa, antes de dormirse: el trabajo les ganaba siempre (v454)
   // (el ratón y el conejo en celo insisten más: su especie trae su propio número)
   const mate = male && w.get(e, 'Brain').job?.type !== 'Mate' ? (!beaten && canBreed(w, e, ctx.tick) && mateNear(w, e, ctx.tick) ? urge : 0)
     : w.get(e, 'Brain').job?.type === 'Mate' ? urge : 0;

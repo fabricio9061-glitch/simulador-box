@@ -5,6 +5,7 @@ import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
 import { HOUSE_ART, roomToBuild } from './build-room.js?v=823';
 import { chooseSite } from './townplan.js';
+import { opinion } from './social.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { landSite, startGrab } from './encroach.js?v=823';
@@ -108,10 +109,30 @@ export function rehome(w, village) {
     const movable = s.owners.filter(o => isAdult(w, o)).sort((a, b) => partnered(a) - partnered(b));
     for (const o of movable) { if (extra-- <= 0) break; homeless.push(o); }
   }
+  const free = h => { const s = w.get(h, 'Structure'); return s.beds - adultsIn(w, s); };
   for (const e of homeless) {
-    const h = roomy();
+    const p = w.get(e, 'Family')?.partner, ph = p != null && w.has(p, 'Home') ? w.get(p, 'Home').hut : null;
+    const h = huts.includes(ph) && ph !== w.get(e, 'Home').hut && free(ph) > 0 ? ph : (p != null ? huts.find(q => free(q) > 1) : null) ?? roomy();   // con su pareja; si no, donde entren los dos
     if (h == null) break;
     setHut(w, e, h);
+  }
+  reunite(w, huts);
+}
+// La pareja que quedó en casas distintas (las primeras casas se llenan de a uno, a medida que se levantan) se muda junta si se lleva bien:
+// a la que tenga una cama libre o cambiándose con alguien que tampoco vive ahí con su pareja. Sin esto, dos de cada tres parejas dormían separadas (v821).
+function reunite(w, huts) {
+  const hutOf = e => { const h = w.has(e, 'Home') ? w.get(e, 'Home').hut : null; return huts.includes(h) ? h : null; };
+  for (const h of huts) for (const m of [...w.get(h, 'Structure').owners]) {
+    const f = w.get(m, 'Family')?.partner;
+    if (w.get(m, 'Sex')?.sex !== 'M' || f == null || w.get(f, 'Family')?.partner !== m || !isAdult(w, m) || !isAdult(w, f)) continue;
+    const a = hutOf(m), b = hutOf(f);
+    if (a == null || b == null || a === b || opinion(w, m, f) + opinion(w, f, m) < -0.2) continue;
+    const s = [[f, a, b], [m, b, a]], go = s.find(([, to]) => { const S = w.get(to, 'Structure'); return adultsIn(w, S) < S.beds; });
+    if (go) { setHut(w, go[0], go[1]); continue; }
+    for (const [who, to, from] of s) {
+      const o = w.get(to, 'Structure').owners.find(x => x !== m && x !== f && isAdult(w, x) && hutOf(w.get(x, 'Family')?.partner) !== to);
+      if (o != null) { setHut(w, o, from); setHut(w, who, to); break; }
+    }
   }
 }
 

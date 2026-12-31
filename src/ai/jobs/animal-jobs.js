@@ -26,7 +26,7 @@ import { squeeze } from '../snakes.js?v=823';
 import { apeBed } from '../gorillas.js?v=823';
 import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=823';
 import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=823';
-import { canBreed, conceive, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
+import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
@@ -869,7 +869,16 @@ export const JOBS = {
         }
       }
       const [ax, ay] = tileOf(p), [bx, by] = tileOf(q);
+      if (w.has(e, 'Person')) {
+        const fb = w.get(f, 'Brain');
+        if (fb.asleep || fb.inside && fb.inside !== w.get(e, 'Brain').inside) return 'FAIL';   // se durmió o se metió en otro lado: será otro día
+        if (Math.hypot(q.x - p.x, q.y - p.y) < 8 && tick % 10 === 0 && !(fb.hold && !fb.hold.love && tick < fb.hold.until)) {   // lo ve venir: si también tiene ganas y nada más urgente, lo espera (lo decide su cabeza, como todo)
+          if (!fb.hold) fb.nextThink = Math.min(fb.nextThink ?? tick, tick);
+          fb.hold = { until: tick + 30, score: (ctx.clock?.isNight ? 0.7 : 0.35) + longing(w, f, tick), label: 'Con su pareja', face: e, love: true };
+        }
+      }
       if (Math.max(Math.abs(ax - bx), Math.abs(ay - by)) <= 1) {
+        if (w.has(e, 'Person') && w.get(f, 'Brain').job?.type !== 'Hold') return (job.shy = (job.shy ?? 0) + 1) > 60 ? 'FAIL' : 'RUNNING';   // ella está en otra cosa: no la interrumpe
         if (job.together === 0 && !w.has(e, 'Person') && !w.has(e, 'Livestock')) {   // ella elige (ai/herd.js): ¿lo acepta?
           const no = refuses(w, f, e, tick);
           if (no) {

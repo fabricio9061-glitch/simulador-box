@@ -9,6 +9,7 @@
 //   · Los demás adultos lo piensa cada uno (repelScore): cuánto quiere al que están lastimando y lo valiente que es, contra lo fuerte que ve al otro
 //     y cuántos lo acompañan. Uno solo y sin nada casi nunca va; tres vecinos con hacha detrás de un guardia, sí. El resto se encierra.
 //   · El primero que los ve pega el grito (alarm), y lo oyen los que están cerca.
+import { believes } from './tidings.js?v=823';
 import { hitBy } from './life.js?v=823';
 import { dread, hates, heart } from './renown.js?v=823';
 import { HOUR } from '../core/calendar.js?v=823';
@@ -83,9 +84,14 @@ export function invaders(w0, grid, village, tick) {
 }
 // ¿Todavía es un enemigo? Si en el medio firmaron la paz, o el que pegaba se calmó, se deja de pelear.
 export const stillFoe = (ctx, x) => warWith(ctx.village, townOf(ctx.w, x)) || invaders(ctx.w, ctx.grid, ctx.village, ctx.tick).includes(x);
+// De los que entraron, contra quién se levanta este. El que no se enteró de la guerra no le hace nada al que pasa tranquilo; al que ataca, o si oyó el grito, sí.
+function foesOf(ctx, e, L) {
+  const { w, tick, village: v } = ctx, b = w.get(e, 'Brain'); if (!L.length || (b.alertUntil ?? 0) > tick) return L;
+  return L.filter(x => armedForWar(w, x, w.get(x, 'Brain')) || w.has(x, 'Soldier') || b.struck?.by === x || believes(w, e, ctx.root ?? v, v, ctx.byId?.[townOf(w, x)], tick) === 'war' || !warWith(v, townOf(w, x)));
+}
 export function invaderNear(ctx, e, r) {
   const p = at(ctx.w, e); let best = null, bd = r;
-  for (const x of invaders(ctx.w, ctx.grid, ctx.village, ctx.tick)) { const d = far(p, at(ctx.w, x)); if (d < bd) { bd = d; best = x; } }
+  for (const x of foesOf(ctx, e, invaders(ctx.w, ctx.grid, ctx.village, ctx.tick))) { const d = far(p, at(ctx.w, x)); if (d < bd) { bd = d; best = x; } }
   return best;
 }
 
@@ -120,7 +126,7 @@ function daresBeast(ctx, e, b) {
 }
 // Cuántas ganas tiene de salir a defender (tarea Defend). beasts: hay lobos u osos rondando.
 export function guardScore(ctx, e, beasts) {
-  const { w, grid, tick, village } = ctx, h = w.get(e, 'Health'), b = w.get(e, 'Brain'), L = invaders(w, grid, village, tick);
+  const { w, grid, tick, village } = ctx, h = w.get(e, 'Health'), b = w.get(e, 'Brain'), L = foesOf(ctx, e, invaders(w, grid, village, tick));
   if (h.hp < h.max * 0.3 || (b.asleep && !roused(ctx, e, b, L))) return 0;
   if (!L.length) {                                                       // por un lobo no vuelve el que está lejos, marchando a la guerra
     if (b.job?.type === 'Watch' && (b.alertUntil ?? 0) < tick && !hostilesNear(w, village, tick, grid).some(x => spotted(village, x, tick))) return 0;   // está de ronda: si la ve, primero la espanta (watch.js)
@@ -148,7 +154,7 @@ function care(w, e, v) {
 export function repelScore(ctx, e, o) {
   const { w, grid, tick, village } = ctx, b = w.get(e, 'Brain');
   if (w.has(e, 'Soldier') || lifeStage(w, e) === 'young') return 0;
-  const L = invaders(w, grid, village, tick); if (!L.length) return 0;
+  const L = foesOf(ctx, e, invaders(w, grid, village, tick)); if (!L.length) return 0;
   alarm(ctx, e, L);
   const h = w.get(e, 'Health'), m = mindOf(w, e), up = hitNow(b, tick) || ((b.alertUntil ?? 0) > tick && m.bold > 0.55);   // en la cama o adentro de su casa: sale si le pegan, o si oyó el grito y es valiente
   if (h.hp < h.max * 0.5 || o.FleeFire > 0 || w.has(e, 'Pregnancy') || yielded(w, e, tick) || (w.get(e, 'Sick')?.severity ?? 0) > 0.4 || ((b.asleep || b.inside) && !up)) return 0;

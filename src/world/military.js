@@ -1,5 +1,6 @@
 import { voiceOf } from './polity.js?v=823';
 import { custom, guardK } from './customs.js?v=823';
+import { knowsWar } from './tidings.js?v=823';
 import { dread, lost } from './renown.js?v=823';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -86,10 +87,11 @@ export function militarySystem(w, grid, village, tick) {
   const L = village.leader, word = e => (w.get(e, 'Sex').sex === 'F' ? 'soldada' : 'soldado');
   for (const s of soldiers) { const why = quitsArms(w, s, L, alert, 0, tick); if (why) { w.remove(s, 'Soldier'); w.get(s, 'Brain').armsNo = tick + 6 * TICKS_PER_DAY; log(village, tick, `${nameOf(w, s)} dejó de ser ${word(s)}: ${why}`); return; } }   // nadie es soldado a la fuerza
   if (soldiers.length < want) {                                          // hace falta otro: se ofrece el que más ganas tiene. Si nadie quiere, no hay
+    const sees = e => (village.threatUntil ?? 0) > tick || (foes.length > 0 && knowsWar(w, e, tick));   // el que no se enteró de la guerra no se ofrece por ella (tidings.js)
     let pick = null, best = war ? 0.5 : 0.46;
-    for (const e of adults) { if (w.has(e, 'Soldier') || w.has(e, 'Leader') || !fitForArms(w, e) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = armsWill(w, e, L, alert); if (k > best) { best = k; pick = e; } }
+    for (const e of adults) { if (w.has(e, 'Soldier') || w.has(e, 'Leader') || !fitForArms(w, e) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = armsWill(w, e, L, sees(e)); if (k > best) { best = k; pick = e; } }
     if (pick != null) {
-      const why = whyArms(w, pick, war, alert); w.add(pick, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick });
+      const why = whyArms(w, pick, war && knowsWar(w, pick, tick), sees(pick)); w.add(pick, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick });
       log(village, tick, `${nameOf(w, pick)} se ofreció como ${word(pick)}: ${why}`);
     }
   } else if (soldiers.length > want && (!alert || adults.length < 6)) {     // sobra uno (o la aldea es muy chica): vuelve a su trabajo

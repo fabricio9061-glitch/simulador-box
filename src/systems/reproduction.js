@@ -4,10 +4,12 @@ import { leads } from '../ai/meerkats.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { spawnAnimal, lifeStage } from '../entities/spawn.js';
+import { opinion } from '../world/social.js';
+import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
 import { radGenes, lost, sterile } from '../world/mutants.js?v=823';
-import { teachYoung } from '../ai/mind.js';
+import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
 import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=823';
@@ -37,6 +39,25 @@ export function canBreed(w, e, tick) {
   if (w.has(e, 'Person') && !roomForBaby(w, e, tick)) return false;      // aldeanos: sin casa ni cama libre, no hay bebé
   const sp = SPECIES[w.get(e, 'Species').id];
   return !sp.condNeeded || wellFed(n, sp);                             // los cazadores crían si vienen comiendo bien (si escasea la presa, no)
+}
+
+// Las ganas de estar con su pareja crecen con los días que pasan sin un rato juntos, más en el cariñoso y según lo que siente por ella o por él.
+// Sin esto el trabajo les ganaba siempre de día y el sueño de noche (v754): en 12 días, seis pueblos no tuvieron ni un chico.
+export function longing(w, e, tick) {
+  const b = w.get(e, 'Breeding') ?? w.add(e, 'Breeding', { restUntil: 0 }), o = w.get(e, 'Family')?.partner;
+  const since = Math.max(b.restUntil, b.alone ??= tick), kind = mindOf(w, e).social ?? 0.5;
+  return Math.max(0, Math.min(1, (tick - since) / TICKS_PER_DAY)) * Math.max(0, 0.25 + 0.5 * kind + (o != null ? 0.25 * opinion(w, e, o) : 0));
+}
+
+// La pareja que se acuesta más o menos a la misma hora en la misma casa: si los dos pueden y a los dos les dan ganas, esa noche buscan un hijo.
+export function inBed({ w, tick, rng }, e) {
+  const o = w.get(e, 'Family')?.partner; if (o == null || !w.has(o, 'Health') || w.get(o, 'Family')?.partner !== e) return;
+  const j = w.get(o, 'Brain')?.job, mine = w.get(e, 'Home')?.hut;
+  if (j?.type !== 'Rest' || !w.get(o, 'Brain').inside || mine == null || w.get(o, 'Home')?.hut !== mine || !(tick - (j.bedAt ?? -1e9) < TICKS_PER_DAY / 16)) return;   // el otro no está, o hace rato que duerme
+  if (!canBreed(w, e, tick) || !canBreed(w, o, tick) || rng() > longing(w, e, tick) || rng() > longing(w, o, tick)) return;
+  const [f, m] = w.get(e, 'Sex').sex === 'F' ? [e, o] : [o, e]; if (w.get(m, 'Sex').sex !== 'M') return;
+  if (rng() < good(luckOf(w, f) || luckOf(w, m), (w.get(e, 'Genes').fertility + w.get(o, 'Genes').fertility) / 2)) conceive(w, f, m, tick);
+  rest(w, m, tick, 1); rest(w, f, tick, 0.5);
 }
 
 // Un aldeano solo tiene hijos si vive en una choza (no en el campamento) y en la aldea sobra una cama

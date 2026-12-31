@@ -17,7 +17,7 @@ export function townsCard(all, { img, crowned }) {
 }
 // sub: de qué reino es y quién manda; happy: cuánto les gusta cómo se vive (0 a 1); trade, store: secciones que ya sabe armar main.js.
 export function townCard(t, all, { img, face, sub, happy, race = [], trade, store, jobs, plea }) {
-  return { img, face, title: t.name, sub, top: flags(all, t, 'town'), act: t.lacks[0] ? cap(t.lacks[0][1]) : 'No les falta nada',
+  return { img, face, title: t.name, pen: 'Cambiarle el nombre al pueblo', sub, top: flags(all, t, 'town'), act: t.lacks[0] ? cap(t.lacks[0][1]) : 'No les falta nada',
     tiles: [res('pals', 'Gente', null, '#9fd7ff', t.n, t.kids ? `los que viven acá. ${t.kids} todavía ${t.kids === 1 ? 'es chico' : 'son chicos'}.` : 'los que viven acá.'),
       res('food', 'Comida', t.days / 6, '#f2c94c', t.days >= 10 ? '+10 d' : t.days < 1 ? '<1 d' : `${Math.floor(t.days)} d`, `los días que aguantan con lo guardado (${t.food} cosas para comer), si nadie trae más.`, 'Comida', t.days < 2),
       res('bed', 'Camas', t.beds / Math.max(1, t.n), '#e7b35a', t.beds, t.homeless ? `${folk(t.homeless)} sin casa.` : 'todos tienen dónde dormir.', 'Camas', t.homeless > 0),

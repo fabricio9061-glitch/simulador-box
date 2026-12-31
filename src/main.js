@@ -245,7 +245,8 @@ import { econRows, econSystem, ownRows } from './world/economy.js?v=823';
 import { crownArt, ideaText, polityRows, politySystem } from './world/polity.js?v=823';
 import { societySystem, temperLabel } from './world/society.js?v=823';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=823';
-import { TOWN_NAMES, setRealms, freeStrangers, foundRealm, capitalsOf, isCapital, realmId, realmName, RANK, rankLabel, crownSystem, moveTo } from './world/realm.js?v=823';
+import { setRealms, freeStrangers, foundRealm, capitalsOf, isCapital, realmId, realmName, RANK, rankLabel, crownSystem, moveTo } from './world/realm.js?v=823';
+import { ALL_TOWNS, renameTown, townName } from './world/town-names.js?v=823';
 import { toolText, workshopSystem, spoilSystem } from './world/workshops.js?v=823';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, titleOf, howText, relText } from './world/farewell.js';
@@ -417,7 +418,7 @@ function regenerate() {
   world = new World(); grid = new Grid(map); grid.lifeless = !!params.lifeless; grid.fauna = params.fauna ?? 1; initFish(grid); initOres(grid); for (const v of grid.volcanoes) clearCone(grid, v.x, v.y); initCaves(grid); tidyGround(grid, world); plantTrees(grid, false); spaceBushes(grid); raiseHeights(grid, params.sea); layCoal(grid); syncGround(map, params.sea, grid); initFlowers(grid); bareRock(grid); initHarvest(grid, true); spaceFlowers(grid, canFlower); sowSunflowers(grid); if (grid.lifeless) { grid.hives = []; grid.anthills = []; } else { initHives(grid); initAnthills(grid); } rng = makeRng(params.seed * 7919 + 1);
   stats = { deaths: {}, births: {}, history: [] }; selected = null; buildFor = {};
   village = params.start === 'god' ? null : foundVillage(world, grid, rng, params.start !== 'village');   // modo Dios: nadie, hasta que invoques
-  if (village) { foundRivals(world, grid, rng, village, 2); territorySystem(grid, village, 0, true); paintFactions(world, village); }
+  if (village) { foundRivals(world, grid, rng, village, 2); for (const v of allVillages(village)) v.faction = { ...factionOf(v), name: townName(grid, village, null, v.center) }; territorySystem(grid, village, 0, true); paintFactions(world, village); }
   if (village) clearRoofs(grid, world);                              // los primeros campos no pisan casas ni hogueras
   noOverlap(grid, world);                                             // y nada encimado con nada (no-overlap.js)
   seenLog = null; openHistory(stats, world, grid, village, clock.tick); openLineage(stats, world, village, clock.tick);
@@ -2131,18 +2132,27 @@ function drawVoices(ctx, vw, vh, now) {
   }
   if (L.length || spots.length) drawWhispers(ctx, cam, TILE, vw, vh, now, L, spots);
 }
-// Cambiarle el nombre a una persona, desde el lápiz de su ficha. Mientras se escribe, la ficha no se vuelve a dibujar: si no, se perdería el cursor.
-let naming = null;                                                         // { e, input }; sin input, recién apretó el lápiz
+// Cambiarle el nombre a una persona o a un pueblo, desde el lápiz de su ficha. Mientras se escribe, la ficha no se vuelve a dibujar: si no, se perdería el cursor.
+let naming = null;                                                         // { e, input }, o { town, input } si es un pueblo; sin input, recién apretó el lápiz
+const toName = () => (selected == null && thing?.k === 'town' ? { town: thing.id } : { e: selected });
+const stillNaming = N => (N.town != null ? selected == null && thing?.k === 'town' && thing.id === N.town : N.e === selected && world.has(selected, 'Health'));
+function nameTown(id, text) {
+  const v = allVillages(village).find(t => (t.id ?? 0) === id), old = v && renameTown(world, grid, village, v, text); if (!old) return;
+  if (old === 'taken') { toast('Ya hay un pueblo que se llama así: probá con otro nombre', 3500); return; }
+  const f = factionOf(v); givenNames([f.name]); kinOf(stats).towns[id] = [f.name, f.color];
+  (v.log ??= []).push({ day: clock.day, text: `${old} ahora se llama ${f.name}` }); if (v === village) seenLog = v.log.at(-1);
+}
 function endNaming(keep = true) {
   const N = naming; naming = null; if (!N) return;
-  if (keep && N.input && world.has(N.e, 'Health') && renamePerson(world, N.e, N.input.value)) givenNames([world.get(N.e, 'Person').name]);
+  if (N.town != null) { if (keep && N.input) nameTown(N.town, N.input.value); }
+  else if (keep && N.input && world.has(N.e, 'Health') && renamePerson(world, N.e, N.input.value)) givenNames([world.get(N.e, 'Person').name]);
   $('panel')._html = null; showPanel();
 }
 function startNaming() {
-  const h = $('panel').querySelector('.plate h2, .pt h2'); if (selected == null || !h) return;
-  const input = Object.assign(document.createElement('input'), { value: world.get(selected, 'Person').name, maxLength: NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done', className: 'rename' });
+  const h = $('panel').querySelector('.plate h2, .pt h2'), N = toName(), v = N.town != null && allVillages(village).find(t => (t.id ?? 0) === N.town); if (!h || (!v && selected == null)) return;
+  const input = Object.assign(document.createElement('input'), { value: v ? factionOf(v).name : world.get(selected, 'Person').name, maxLength: NAME, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done', className: 'rename' });
   input.setAttribute('aria-label', 'Nombre'); input.setAttribute('data-nolang', '');
-  naming = { e: selected, input }; h.replaceChildren(input); input.focus(); input.select();
+  naming = { ...N, input }; h.replaceChildren(input); input.focus(); input.select();
   input.onkeydown = ev => { ev.stopPropagation(); if (ev.isComposing) return; if (ev.key === 'Enter') endNaming(); else if (ev.key === 'Escape') endNaming(false); };
   input.onblur = () => { if (naming?.input === input) endNaming(); };
 }
@@ -2153,7 +2163,7 @@ function zombieCard(el, e) {                                              // el 
     tags: stateTags(e, ga, { soul: b }), act: b.label, tiles: livingTiles([LIFE.hp(h.hp / h.max, ga)], Z_MEANS), secs: [zombieSec(e, F), luckSec(e)].filter(Boolean) });
 }
 function showPanel() {
-  if (naming) { if (naming.e === selected && world.has(selected, 'Health')) return; endNaming(); return; }
+  if (naming) { if (stillNaming(naming)) return; endNaming(); return; }
   const el = $('panel'), who = mover();
   showChaser();
   setChase(who == null ? null : who === chase.who); setStage(stageNow());
@@ -2933,7 +2943,6 @@ function marooned(tick) {
     paintFactions(world, village);
   }
 }
-const raceTownName = (race, used) => RACES[race].towns.find(n => !used.has(n)) ?? `${RACES[race].towns[0]} ${used.size + 1}`;
 function newTown(tx, ty, race = null) {
   const called = [tx, ty];                                                // donde tocó quien juega: los que ponga ahí después son de este pueblo, aunque el centro haya quedado más lejos (townFor)
   const towns = allVillages(village), id = nextTownId(grid, village), kin = t => (t.race ?? null) === race;
@@ -2943,10 +2952,9 @@ function newTown(tx, ty, race = null) {
   if (!far(tx, ty)) for (const k of [1, 0.7, 0.5]) { far = apart(k); let tries = 12; const at = nearestLand(grid, tx, ty, (x, y) => grid.passable(x, y) && far(x, y) && tries > 0 && (tries--, !!findPath(grid, tx, ty, x, y, { maxNodes: 9000 })), 40); if (at) { [tx, ty] = at; break; } }
   const v = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true, id, free: far });
   if (!v) return null;
-  const used = new Set(towns.map(t => factionOf(t).name));
   v.called = called;
   if (race) v.race = race;
-  v.faction = { name: race ? raceTownName(race, used) : reviveGhost(world, grid, village, v.center) ?? TOWN_NAMES.find(n => !used.has(n)) ?? `Aldea ${id + 1}` };
+  v.faction = { name: (race ? null : reviveGhost(world, grid, village, v.center)) ?? townName(grid, village, race, v.center) };
   v.auto = true; v.founded = clock.tick;
   village.rivals.push(v);
   foundRealm(village, v, clock.tick);
@@ -2959,8 +2967,8 @@ function newTown(tx, ty, race = null) {
 // El primer pueblo de la isla.
 function firstTown(tx, ty, race) {
   village = foundVillage(world, grid, rng, true, { at: [tx, ty], settlers: [], bare: true, id: grid.lastTown != null ? nextTownId(grid, null) : 0 }); if (!village) return null;   // si ya hubo otros, con número nuevo: con el 0 de siempre, el que volvía de un pueblo que ya no existe se creía de este
-  if (race) { village.race = race; village.faction = { ...factionOf(village), name: raceTownName(race, new Set()) }; }
-  else { const old = reviveGhost(world, grid, null, village.center); if (old) village.faction = { ...factionOf(village), name: old }; }   // lo pusieron donde hubo una aldea: recupera su nombre
+  if (race) village.race = race;
+  village.faction = { ...factionOf(village), name: (race ? null : reviveGhost(world, grid, null, village.center)) ?? townName(grid, null, race, village.center) };   // si ahí hubo una aldea, recupera su nombre
   village.rivals = []; village.godStart = clock.tick; village.auto = true;   // en modo Dios el pueblo crece solo: traza casas, granjas y talleres
   territorySystem(grid, village, clock.tick, true);
   return village;
@@ -3585,7 +3593,7 @@ function focusVillage(to = null, quiet = false) {                   // to: a esa
 }
 $('panel').addEventListener('pointerdown', ev => {                 // elegir a un pariente desde el árbol familiar
   if (ev.target.closest('[data-close]')) { selected = null; thing = null; showPanel(); return; }
-  if (ev.target.closest('[data-rename]')) { naming ??= { e: selected }; return; }   // la ficha se queda quieta hasta que suelte: el toque cuenta al soltar
+  if (ev.target.closest('[data-rename]')) { naming ??= toName(); return; }   // la ficha se queda quieta hasta que suelte: el toque cuenta al soltar
   if (naming?.input?.contains(ev.target)) return;
   if (ev.target.closest('[data-chase]')) { if (chase.who === mover()) unfollow(); else follow(); return; }
   const idea = ev.target.closest('[data-whisper]')?.dataset.whisper;     // la idea que le susurra (world/whisper.js)
@@ -3785,7 +3793,7 @@ function loadGame(data, quiet = false) {
     params.id ??= worlds.newId(); params.name ||= worlds.nameFor(params.seed);
     map = s.map; classify(map, params.sea);
     grid = new Grid(map); s.applyGrid(grid); grid.lifeless = !!params.lifeless;
-    world = s.world; givenNames(ownNames(world)); clock.tick = s.tick; stats = s.stats; stats.history = []; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
+    world = s.world; givenNames([...ownNames(world), ...allVillages(s.village).map(v => factionOf(v).name)]); clock.tick = s.tick; stats = s.stats; stats.history = []; village = s.village;  selected = null; thing = null; chase.stop(); treesDrawn = -1;
     grid._cw = world;                                                         // para saber dónde están las casas: antes de la frontera, o al abrir quedan todas afuera de la zona
     if (village) { setRealms(village); freeStrangers(world, village, clock.tick); roundPens(world, grid, [village, ...(village.rivals ?? [])]); territorySystem(grid, village, clock.tick, true); paintFactions(world, village); }
     if (!grid.fish) initFish(grid);
@@ -4098,6 +4106,7 @@ ro.observe(stage);
 window.claude?.hot?.snapshot?.(() => ({ ...params }));
 async function start(saved) {
   Object.assign(params, saved || {});
+  givenNames(ALL_TOWNS);                                                     // los nombres de pueblo sin traducción quedan como están
   properNames([PEOPLE, ...Object.values(PET_NAMES)].flatMap(l => [...l.M, ...l.F]).concat(Object.values(RACES).filter(r => r !== RACES.orc && r !== RACES.elf).flatMap(r => r.towns)));
   await setLang(settings.lang);
   resize();

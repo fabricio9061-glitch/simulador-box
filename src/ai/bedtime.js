@@ -42,7 +42,7 @@ export function bedtime(ctx, e, S) {
   const spent = n.sleep < (underAttack(ctx) ? 0.08 : asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros. Con el enemigo adentro del pueblo se levanta igual, salvo que no dé más
   for (const k of Object.keys(S)) {
     if ((URGENT.has(k) && !(k === 'Defend' && spent)) || S[k] < S.Rest || (AWAY.has(k) && k === job)) continue;
-    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || (k === 'Mate' && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
+    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || ((k === 'Mate' || (k === 'Hold' && b.hold?.love)) && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
     S[k] = S.Rest - 0.01;
   }
 }
