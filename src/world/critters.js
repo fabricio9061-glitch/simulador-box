@@ -438,7 +438,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % 100 === 40) news = bareStep(grid, rng, tick) ?? news;       // nidos vacíos: quién los encuentra (bird-homes.js)
   if (tick % TICKS_PER_DAY === 1095) news = heronDay(grid, rng, list, tick, env, cs) ?? news;   // nidos de garza, pichones, llegadas
   if (tick % TICKS_PER_DAY === 1085) news = tortoiseDay(grid, rng, list, tick, env, cs) ?? news;   // crecen; el calor de los nidos
-  if (tick % TICKS_PER_DAY === 1090) news = caimanDay(grid, rng, list, tick, env, cs) ?? news;   // nidos y cocodrilitos   // cachorros de jaguar                  // las colonias de murciélagos al amanecer
+  if (tick % 200 === 90) news = caimanDay(grid, rng, list, tick, env, cs) ?? news;   // nidos y cocodrilitos   // cachorros de jaguar                  // las colonias de murciélagos al amanecer
   if (tick % TICKS_PER_DAY === 1100 && (grid.cropLost ?? 0) - (cs.lostSeen ?? 0) >= 2) {   // aviso de plagas en los campos, una vez por día
     const n = grid.cropLost - (cs.lostSeen ?? 0); cs.lostSeen = grid.cropLost;
     news = `Las plagas (ratones, conejos, gallinas sueltas, saltamontes y orugas) arruinaron ${n} casillas de trigo: hay que volver a sembrarlas`;

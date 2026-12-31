@@ -13,6 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { crocThought } from './croc-mind.js';
 import { crabReady, likesHim } from './shore-mind.js';
 import { swallowThought, swallowLife } from './swallow-mind.js';
 import { birdThought } from './parrot-mind.js';
@@ -267,6 +268,7 @@ export function wildThought(c, tick) {
       if (c.lured && c.s === 'walk') return 'Aquel me saluda con la pinza: voy a mirar su cueva.';
       if (c.s === 'hole' && c.plug) return 'Tapé la entrada con arena: acá abajo está fresco y nadie me encuentra.';
       return '';
+    case 'caiman': return crocThought(c, tick);
     case 'turtle':
       if (c.young) return '';
       if (c.flee) return freezing(c) ? 'No siento las aletas. Floto y espero que la corriente me saque de acá.' : 'Esta agua está helada: nado para donde se siente más tibia.';
