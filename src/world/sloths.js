@@ -9,16 +9,16 @@ import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { farFrom, rateAt, trail } from './habitat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=792';
+import { YEAR } from '../core/calendar.js?v=792';
 import { B } from './biomes.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { EAT_TREE, monkeyTree, treeNear, trunkAt, routeBranch, trek, browseTree } from './monkeys.js';
 import { jungleTrees, ENOUGH } from './jungle-birds.js';
-import { die, scared } from './critter-mind.js';
+import { die, scared, mindOfC } from './critter-mind.js';
 import { treeAt } from './trees.js';
 import { decide } from '../ai/critter-brain.js';
-import { breedBlockC } from '../ai/vitality.js';
+import { ready, letsGo, adultAt, kin, taste, snap } from '../ai/growing.js';
 import { dangerAt } from '../ai/mind.js';
 
 const DAY = TICKS_PER_DAY;
@@ -35,7 +35,7 @@ function nextTree(grid, rng, o, r, tick) {
     const x = cx + dx, y = cy + dy, i = y * grid.w + x;
     if (!grid.inside(x, y) || i === o.tree || !slothTree(grid, i) || taken(grid, i, o) || (away && farFrom(grid, 'sloth', x, y + 1) > left - 1)) continue;
     const [tx, ty] = trunkAt(grid, i), d = Math.hypot(tx - o.x, ty - o.y), used = grid.browse?.m.get(i) ?? 0;
-    const s = d + (d > NEXT ? 4 : 0) + used * 6 + dangerAt(o, x, y, tick) * 5 + (grid.map.bio[i] === B.jungle ? 0 : 3) + rng() + (away ? Math.min(400, farFrom(grid, 'sloth', x, y + 1)) * 3 : 0);
+    const s = d + (d > NEXT ? 4 : 0) + used * 6 + dangerAt(o, x, y, tick) * 5 + (grid.map.bio[i] === B.jungle ? 0 : 3) + rng() + (o.lure ? Math.hypot(tx - o.lure.x, ty - o.lure.y) * 1.5 : 0) + (away ? Math.min(400, farFrom(grid, 'sloth', x, y + 1)) * 3 : 0);
     if (s < bs) { bs = s; best = i; }
   }
   return best;
@@ -54,6 +54,7 @@ function goTo(grid, o, i) {
   o.goal = i; o.s = 'move'; return true;
 }
 export function slothStep(w, grid, rng, o, tick, env) {
+  if ((tick + (o.e ?? 0)) % LIFE === 0) lifeStep(grid, rng, o, tick, env);
   if (o.young && o.mom) {                                                // la cría, abrazada a la panza de la madre
     const m = o.mom;
     if (m.gone) { o.mom = null; if (tick - (o.born ?? tick) < YEAR * 0.5) { die(o, 'huérfano'); return; } o.young = false; o.s = 'hang'; o.tree = m.tree; }
@@ -107,10 +108,12 @@ export function slothStep(w, grid, rng, o, tick, env) {
     const at = [[side * 0.3, 0.16], [-side * 0.3, 0.16], [0, 0.12]].find(([dx, dy]) => grid.passable(Math.floor(x + dx), Math.floor(y + dy), false));
     if (at) { o.via = [[x, y + 0.04, o.z], [x, y + 0.04, 0]]; o.tx = x + at[0]; o.ty = y + at[1]; o.tz = 0; o.s = 'down'; o.goal = null; return; }
   }
-  const bare = tick < (o.bare ?? 0), move = bare || (away && (o.ve ?? 1) > 0.3) || (o.vf ?? 1) < 0.35;
-  const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom'], food: bare ? 0 : EAT_TREE, extra: { Sleep: sleeps(o.s === 'sleep', o.vs ?? 1, true) ? 0.42 + (1 - (o.vs ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0) : 0, ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) } : {}) } });
+  const bare = tick < (o.bare ?? 0), lure = o.lure && Math.hypot(o.lure.x - o.x, o.lure.y - o.y) > 1.5, move = bare || lure || (away && (o.ve ?? 1) > 0.3) || (o.vf ?? 1) < 0.35;
+  const calls = o.sex === 'F' && (env.night || env.hour < 9) && willing(grid, o, tick, env);
+  const want = decide(o, tick, rng, { can: [...(bare ? [] : ['Eat']), 'Rest', 'Sleep', ...(move ? ['Explore'] : []), 'Groom', ...(calls ? ['Call'] : [])], food: bare ? 0 : EAT_TREE, extra: { ...(calls ? { Call: 0.35 + mindOfC(o).bold * 0.2 } : {}), Sleep: sleeps(o.s === 'sleep', o.vs ?? 1, true) ? 0.42 + (1 - (o.vs ?? 1)) * 0.6 + (env.hour > 9 && env.hour < 16 ? 0.12 : 0) : 0, ...(move ? { Explore: 0.5 + (1 - (o.vf ?? 1)) + (lure ? 0.15 : 0) } : {}) } });
   if (want === 'Eat') { o.s = 'eat'; o.t = 200 + Math.floor(rng() * 300); return; }
   if (want === 'Sleep') { o.s = 'sleep'; o.t = 500 + Math.floor(rng() * 700); return; }
+  if (want === 'Call') { scream(grid, o, tick); o.s = 'hang'; o.t = 200; return; }
   if (want === 'Explore') for (const r of away ? [6] : [5]) if (goTo(grid, o, nextTree(grid, rng, o, r, tick))) return;
   o.s = 'hang'; o.t = 150 + Math.floor(rng() * 250); o.groomAt = want === 'Groom' ? tick + o.t : 0;   // se rasca, despacito
 }
@@ -122,23 +125,39 @@ export function slothScare(grid, rng, o, from, tick) {
   else if (o.z > 0.3 && o.s !== 'move' && o.s !== 'down') { o.s = 'hang'; o.t = 300; }
 }
 
-// ---- una vez por día ----
+// ---- lo suyo, cada uno a su tiempo (ai/growing.js) ----
+// La hembra que está lista grita desde su árbol, de noche o al amanecer; el macho que la oye va, árbol por árbol, y ella se queda con el primero que
+// llega y no le disgusta (en.wikipedia.org/wiki/Bradypus_variegatus). Cuando la cría ya se arregla, la que se va es la madre: le deja el árbol.
+const LIFE = 40, EAR = 45, tell = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
+const willing = (grid, f, tick, env) => ready(f, tick, env.year, sloths(grid).length / slothRoom(grid), { years: 1.8, from: 0.1, to: 0.85 }) && !sloths(grid).some(c => c.mom === f);
+const sloths = grid => onesOf(grid, 'sloth').filter(c => c.k === 'sloth' && !c.gone);
+function lifeStep(grid, rng, o, tick, env) {
+  if (o.mom) {
+    const m = o.mom; if (m.s !== 'hang' || m.z < 0.3 || !slothTree(grid, m.tree) || !letsGo(o, tick, 0.8)) return;
+    const i = nextTree(grid, rng, m, 5, tick); if (i < 0 || !goTo(grid, m, i)) return;
+    Object.assign(o, { mom: null, young: false, x: m.x, y: m.y, z: m.z, tree: m.tree, s: 'hang', t: 100 }); tell(grid, 'perezosoSuelto');
+    env.news?.('Una perezosa le dejó su árbol a la cría, que ya se arregla sola, y se mudó a otro'); return;
+  }
+  if (o.young) { if (letsGo(o, tick, 0.8)) o.young = false; return; }
+  if (o.lure && tick - o.lure.at > 1.5 * DAY) o.lure = null;
+  if (o.sex !== 'F') return;
+  if (o.preg) { if (tick - o.preg > 1.2 * DAY && o.s === 'hang' && o.z > 0.3) { o.preg = undefined; labor(o, tick); tell(grid, 'perezosaPare'); } return; }
+  if (o.z < 0.3 || !willing(grid, o, tick, env)) return;
+  for (const m of sloths(grid)) if (m.sex === 'M' && adultAt(m, tick, 1.5) && !kin(o, m) && m.z > 0.3 && Math.hypot(m.x - o.x, m.y - o.y) < 2.6 && taste(o, m) > 0.45 - (tick - (o.callAt ?? tick)) / DAY * 0.15) {
+    o.mate = m; o.preg = tick; o.bredYear = env.year; o.callAt = undefined; m.lure = null; tell(grid, 'perezosaElige'); return;
+  }
+}
+// Un grito desde la rama: lo oyen los machos que anden a menos de unas cuadras.
+function scream(grid, o, tick) {
+  o.callAt ??= tick; tell(grid, 'perezosaGrita');
+  for (const m of sloths(grid)) if (m.sex === 'M' && !m.mom && adultAt(m, tick, 1.5) && Math.hypot(m.x - o.x, m.y - o.y) < EAR && (m.vf ?? 1) > 0.35 && !kin(o, m)) m.lure = { x: Math.round(o.x), y: Math.round(o.y), at: tick };
+}
+// Una vez por día: si falta uno de los dos, llega otro.
 export const slothRoom = grid => Math.max(4, Math.min(12, Math.round(jungleTrees(grid).length / 20)));
-onBirth('sloth', (grid, rng, f, tick) => { const c = newSloth(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { z: f.z, young: true, mom: f, born: tick, vf: 0.8, s: 'ride', tree: f.tree }); grid.critters.push(c); return c; },
-  (grid, rng, f, tick, env) => env.news?.('Nació un perezoso: viaja abrazado a la panza de su madre'));
+onBirth('sloth', (grid, rng, f, tick) => { const c = newSloth(rng() < 0.5 ? 'M' : 'F', f.x, f.y, rng, { z: f.z, young: true, mom: f, born: tick, vf: 0.8, s: 'ride', tree: f.tree, par: [snap(f), snap(f.mate?.mi ? f.mate : f)] }); grid.critters.push(c); return c; },
+  (grid, rng, f, tick, env) => { f.mate = null; env.news?.('Nació un perezoso: viaja abrazado a la panza de su madre'); });
 export function slothDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'sloth' && !c.gone); let news = null;
-  for (const c of all) if (c.young && c.mom && tick - (c.born ?? tick) > YEAR * 0.8) {
-    const m = c.mom, i = nextTree(grid, rng, m, 5, tick); if (i < 0) continue;
-    c.mom = null; c.young = false; c.x = m.x; c.y = m.y; c.z = m.z; c.tree = m.tree;
-    if (!goTo(grid, c, i)) { c.s = 'hang'; c.t = 100; } news ??= 'Un perezoso joven se soltó de su madre y se fue a otro árbol';
-  }
-  if (env.phase === 0 && env.sd === PD[3]) for (const f of all) {
-    if (f.sex !== 'F' || f.young || f.bredYear === env.year || f.z < 0.3 || (f.vf ?? 0) < 0.45 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 2 || all.some(c => c.mom === f)) continue;
-    f.bredYear = env.year;
-    if (!all.some(m => m.sex === 'M' && !m.young) || all.length >= slothRoom(grid)) continue;
-    labor(f, tick);
-  }
   // falta uno de los dos: llega otro, despacito, por entre los árboles del borde de la selva
   const wood = jungleTrees(grid), grown = all.filter(c => !c.young), F = grown.some(c => c.sex === 'F'), M = grown.some(c => c.sex === 'M');
   if ((!F || !M) && wood.length >= ENOUGH && tick - (cs.slothIn ?? -1e9) > 5 * DAY) {
