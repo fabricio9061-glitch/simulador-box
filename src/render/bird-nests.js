@@ -1,7 +1,7 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=761';
+import { TILE } from './terrain-render.js?v=762';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { holeOf } from '../world/trunk-hole.js';
@@ -131,6 +131,8 @@ export function nestsNow(grid, middle) {
   const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => n.built && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5), n.eggs ?? 0, n.on === 'tree2', n.ti, j]);
   return mud.length ? [...here(grid, middle), ...mud] : here(grid, middle);
 }
+// Las dos capas de un nido sin huevos, y hasta dónde se hunden las patas del pichón (sink): para el retrato del que vive en él (portrait.js).
+export const nestLayers = (kind, sd) => { const a = art(kind, sd, 0), K = KIND[kind]; return { back: a.back, front: a.front, ax: a.ax, ay: a.ay, deep: K?.deep ?? 0, sink: K ? K.ry + 1.5 : kind === 'swallow' ? 4.2 : 1 }; };
 // El dibujo entero de un nido (las dos capas juntas), para marcarlo cuando se lo elige.
 const whole = new Map();
 export function nestPic([kind, , , sd, eggs]) {
