@@ -3,24 +3,23 @@
 // paja...), y lo pinta ground.js con los mismos tonos, el mismo grano y la misma luz que el resto del suelo. Por eso el lomo de una
 // osera es el pasto de ahí que se levanta, y en la tierra nevada lo tapa la misma nieve.
 // Un hueco nuevo en el suelo se agrega en gather(): una clave, una firma (si cambia, se repinta) y su forma.
-import { PRINTS as STEPS_LAST } from '../data/bigfoot.js?v=759';
+import { PRINTS as STEPS_LAST } from '../data/bigfoot.js?v=760';
 import { hash } from '../core/rng.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { onRock } from '../world/ground.js';
 import { burrowLook } from '../world/warren.js';
 import { FALL_DAYS } from '../world/crab-hole.js';
-import { TILE } from './terrain-render.js?v=759';
+import { TILE } from './terrain-render.js?v=760';
 import { vnoise, lerpArr } from './noise.js';
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { ORE, ORE_HITS } from '../world/ores.js';
 import { isTermite } from '../world/savanna.js';
-import { craterAge } from '../world/bombs.js?v=759';
-import { crackAge, canCrack } from '../world/quake.js?v=759';
+import { craterAge } from '../world/bombs.js?v=760';
+import { crackAge, canCrack } from '../world/quake.js?v=760';
 
 const G = 8;                                               // puntos por casilla (GX de ground.js)
 export const M = { NONE: 0, EARTH: 1, WET: 2, HOLE: 3, STRAW: 4, ROOT: 5, BONE: 6, DIRT: 7, TRAIL: 8, STONE: 9, PEBBLE: 10, TURF: 11,
-  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15, COAL: 16,      // de RUST a COAL: minerales
-  BROOK: 17 };                                            // agua que corre por el pasto
+  RUST: 12, QUARTZ: 13, GOLD: 14, GLASS: 15, COAL: 16 };    // de RUST a COAL: minerales
 export const UP = 32;                                     // se suma al material de lo que está levantado: el pasto de alrededor no le cuelga encima
 // Lo que contesta cada forma en un punto: m, el material; t, el tono (2,5 es el del medio); lift, cuánta luz gana o pierde el suelo de
 // siempre porque ahí se levanta; body, si es parte de la cosa (para el borde amarillo).
@@ -169,14 +168,13 @@ function crack({ line, old, sd, shut }) {
     if (d < w + 3.4 && h + 0.5 < (w + 3.4 - d) * 0.2 * (1 - old)) return say(M.EARTH, 2.6 + h * 2, false);
   };
 }
-// El agua que desborda entre dos lagos (world/fish-cross.js): una lámina finita que busca lo bajo, con el pasto asomando y un borde de barro.
+// Por donde desborda el agua entre dos lagos (world/fish-cross.js): el barro del cauce y de su borde. El agua la pinta water.js, igual que la de los lagos.
 function brook({ line, w, sd }) {
   const at = {}, bed = bedOf(line, w, sd, at);
   return (X, Y) => {
     if (!bed(X, Y)) return;
     const h = hash(X, Y, sd + 3), { d, k } = at;
-    if (d < k) return h > 0.93 && d > k * 0.45 ? undefined : say(M.BROOK, d > k - 1 ? 1 : vnoise(X / 5, Y / 1.4, sd + 5) > 0.7 ? 4 : 2 + (d < k * 0.5 ? 0 : 1));   // alguna mata de pasto queda afuera
-    if (d < k + 1.2) return say(M.WET, 1.8 + h, false);
+    if (d < k + 1.2) return say(M.WET, 1.8 + h, d < k);
     if (h < (k + 3 - d) * 0.12) return say(M.WET, 2.4 + h, false);
   };
 }
