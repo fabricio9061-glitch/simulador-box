@@ -85,6 +85,7 @@ export function lessonsText(c, tick) {
   if (best && best[1][1] > 0) out.push(`sabe que cazar ${preyName(best[0])} le sale bien (${best[1][1]} de ${best[1][0]})`);
   const worst = hunts.find(([k, r]) => r[0] >= 3 && r[1] / r[0] < 0.2 && k !== best?.[0]);
   if (worst) { const n = preyName(worst[0]); out.push(`aprendió que ${/as$/.test(n) ? 'las' : 'los'} ${n} se le escapan`); };
+  const solo = c.learn?.alone; if (solo && solo.v * Math.exp(-Math.max(0, tick - solo.at) / (8 * TICKS_PER_DAY)) > 0.25) out.push('que no siempre puede contar con los suyos para un alce');   // (ai/big-game.js)
   out.push(...waysText(c));                                             // sus mañas: cómo caza y cómo escapa ahora (ai/craft.js)
   return out.join(' · ');
 }
