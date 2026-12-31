@@ -238,15 +238,14 @@ export function shipHit(w, grid, C, tick) {
   return freed;
 }
 
-// El pasto de abajo queda acostado en círculos, como en los trigales de las fotos. Vuelve a crecer solo.
+// El pasto de abajo queda acostado en círculos, como en los trigales de las fotos. Se vuelve a parar solo: grid.laid guarda el centro de cada marca y la dibuja render/grass.js.
+export const LAID = 2 * 3600;                                            // lo que tarda en pararse del todo (pasos)
 function flatten(grid, M, tick) {
   if (Math.hypot(M.x - (M.gx ?? -99), M.y - (M.gy ?? -99)) > 1) { M.gx = M.x; M.gy = M.y; M.gt = tick; return; }
   if (tick - M.gt < 120 || M.pressed === M.gt) return;
   M.pressed = M.gt;
-  for (let y = Math.floor(M.gy) - 4; y <= M.gy + 4; y++) for (let x = Math.floor(M.gx) - 4; x <= M.gx + 4; x++) {
-    if (!grid.inside(x, y)) continue; const d = Math.hypot(x + 0.5 - M.gx, y + 0.5 - M.gy), i = y * grid.w + x;
-    if (grid.grass[i] > 0 && !grid.built[i] && (d < 1.1 || (d > 2.3 && d < 3.4))) grid.grass[i] *= 0.12;
-  }
+  const x = Math.floor(M.gx) + 0.5, y = Math.floor(M.gy) + 0.5, L = (grid.laid ?? []).filter(o => tick - o.at < LAID && Math.hypot(o.x - x, o.y - y) > 7);   // si cae encima de otra marca, queda la nueva
+  L.push({ x, y, at: tick }); grid.laid = L;
 }
 
 // ---- la ficha ----

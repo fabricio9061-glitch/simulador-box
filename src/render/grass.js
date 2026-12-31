@@ -11,6 +11,7 @@ import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js?v=759';
 import { dugAt } from './ground.js?v=759';
 import { onCrag, onCliff } from './mountain.js?v=759';
+import { LAID } from '../world/mothership.js?v=759';
 import { late } from '../core/budget.js?v=759';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
@@ -114,6 +115,35 @@ function bare(bio, a, v) {
   return c;
 }
 
+// El pasto que acostó la nave nodriza (grid.laid, world/mothership.js): un disco en el medio y un anillo alrededor, con los tallos tumbados girando para el
+// mismo lado, más claros porque la luz les da de costado, y el borde en sombra contra el pasto parado. Es redondo de verdad: se corta por píxel, no por casilla.
+const REACH = 4, STAGES = 4;
+function laidAt(grid, tx, ty) {
+  for (const o of grid.laid ?? []) {
+    const dx = tx - Math.floor(o.x), dy = ty - Math.floor(o.y); if (Math.abs(dx) > REACH || Math.abs(dy) > REACH) continue;
+    const old = Math.floor(((grid.tickNow ?? o.at) - o.at) / LAID * STAGES); if (old >= 0 && old < STAGES) return { dx, dy, old };
+  }
+  return null;
+}
+// De 0 a 1 cuán adentro de lo acostado está un punto (r: lejos del centro, en casillas); 0, afuera.
+const inLaid = r => Math.max(0, Math.min(1, (1.3 - r) * 4), Math.min(1, Math.min(r - 2.35, 3.65 - r) * 4));
+const laidLevel = (dx, dy) => inLaid(Math.hypot(dx, dy)) > 0.4;
+function laidTone(X, Y, old, k) {                                           // X, Y: desde el centro, en casillas. Devuelve 0-4 (tono) o -1 (nada)
+  const r = Math.hypot(X, Y), deep = inLaid(r + (hash(Math.round(X * 16), Math.round(Y * 16), 971) - 0.5) * 0.12);
+  if (deep <= 0 || hash(Math.round(X * 8), Math.round(Y * 8), 972) < old / STAGES * 0.9) return -1;   // al pararse, se va llenando de huecos
+  if (deep < 0.3) return 0;
+  const a = Math.atan2(Y, X) + r * 0.35, n = vnoise(r * 7 + 40, a * Math.max(1, Math.round(r)) * 1.6 + 40, 973);   // tallos largos a lo largo del círculo
+  return n < 0.3 ? 1 : n < 0.5 ? 2 : n < 0.72 ? 3 : 4;
+}
+const laidMemo = new Map(), laidCols = new Map();
+function laidCol(b) { let c = laidCols.get(b); if (!c) { const k = KIND[b], base = mix(mix(RGB[b], k.tint, k.mix), [232, 220, 140], b === B.savanna ? 0.45 : 0.36); laidCols.set(b, c = [0.6, 0.84, 0.97, 1.08, 1.2].map(f => mix(base, base, 0).map(v => Math.min(255, Math.round(v * f))))); } return c; }
+function laidTile(b, { dx, dy, old }) {
+  const key = `${b}|${dx}|${dy}|${old}`; let c = laidMemo.get(key); if (c) return c;
+  const px = new Uint32Array(256), C = laidCol(b).map(v => css(v));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const k = laidTone(dx + (x + 0.5) / 16 - 0.5, dy + (y + 0.5) / 16 - 0.5, old); if (k >= 0) px[y * 16 + x] = C[k]; }
+  laidMemo.set(key, c = points(px, 16)); return c;
+}
+
 // ¿Esta casilla muestra pasto? (tierra con pasto que no es camino, sembrado ni construcción)
 function grassy(grid, i) {
   const b = grid.map.bio[i];
@@ -145,15 +175,21 @@ function farSeen(grid, i, tx, ty, seed) {
   const q = level(grid, i), b = grid.map.bio[i];
   if ((q < 0 && grid.grassMax(i) < 0.2) || onCrag(grid.map, i)) return 0;
   if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) return 0;   // en la arena, pasto solo de a ratos
-  return b * 5 + q + 2;
+  const flat = b !== B.desert && b !== B.beach && laidAt(grid, tx, ty); return b * 5 + q + 2 + (flat ? 256 * (1 + (flat.dy + REACH) * 9 + flat.dx + REACH + flat.old * 81) : 0);
 }
-function farTile(p, wide, X, Y, tx, ty, what, seed) {                       // X, Y: su esquina en la imagen; tx, ty: la casilla del mapa
+function farTile(p, wide, X, Y, tx, ty, code, seed) {
+  const what = code & 255, f = (code >> 8) - 1;                             // X, Y: su esquina en la imagen; tx, ty: la casilla del mapa
   const b = Math.floor((what - 1) / 5), q = (what - 1) % 5 - 1, pal = farPal(b), X0 = tx * TILE, Y0 = ty * TILE;
   const put = (a, c, col) => { const o = ((Y + c) * wide + X + a) * 4; p[o] = col[0]; p[o + 1] = col[1]; p[o + 2] = col[2]; p[o + 3] = col[3]; };
   if (q <= 1 && b !== B.frost) {                                                      // comido: la tierra asoma (más cuanto más al ras)
     const dens = q < 0 ? 0.85 : q === 0 ? 0.6 : 0.22;
     for (let yy = 0; yy < TILE; yy++) for (let a = 0; a < TILE; a++) if (hash(X0 + a, Y0 + yy, seed + 940) < dens) put(a, yy, (a + yy) & 1 ? pal.dirt : pal.dirt2);
-    if (q <= 0) return;
+    if (q <= 0 && f < 0) return;
+  }
+  if (f >= 0) {
+    const dx = f % 9 - REACH, dy = Math.floor(f % 81 / 9) - REACH, C = laidCol(b);
+    for (let yy = 0; yy < TILE; yy++) for (let a = 0; a < TILE; a++) { const k = laidTone(dx + (a + 0.5) / TILE - 0.5, dy + (yy + 0.5) / TILE - 0.5, Math.floor(f / 81)); if (k >= 0) put(a, yy, [...C[k], 255]); }
+    if (laidLevel(dx, dy)) return;
   }
   const tufts = q + (KIND[b].n > 2 ? 1 : 0);
   for (let n = 0; n < tufts; n++) {                                    // matitas de 2 píxeles: raíz oscura y punta con luz
@@ -167,7 +203,7 @@ function farLayer(grid, now) {
   const { w: W, h: H, map } = grid, seed = map.seed ?? 0;
   if (!far || far.w !== W || far.h !== H || far.map !== map) {              // otro mundo: toda de una vez
     const c = far?.w === W && far.h === H ? far.c : Object.assign(document.createElement('canvas'), { width: W * TILE, height: H * TILE });
-    const x = c.getContext('2d'), img = x.createImageData(W * TILE, H * TILE), seen = new Uint8Array(W * H);
+    const x = c.getContext('2d'), img = x.createImageData(W * TILE, H * TILE), seen = new Uint32Array(W * H);
     for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) { const i = ty * W + tx, what = seen[i] = farSeen(grid, i, tx, ty, seed); if (what) farTile(img.data, W * TILE, tx * TILE, ty * TILE, tx, ty, what, seed); }
     x.putImageData(img, 0, 0);
     far = { c, x, w: W, h: H, map, v: map.version, seen, next: 0, due: 0, at: now };
@@ -231,6 +267,7 @@ function list(grid, c, cx, cy) {
     if (!grassy(grid, i)) continue;
     const q = level(grid, i), b = grid.map.bio[i], crag = onCrag(grid.map, i), X = (tx - cx * CHUNK) * 16 + SIDE, Y = (ty - cy * CHUNK) * 16 + UP;
     if (q <= 1 && b !== B.frost && !crag && grid.grassMax(i) >= 0.2) out.push({ img: bare(b, q < 0 ? 3 : q === 0 ? 2 : 1, Math.floor(hash(tx, ty, seed + 948) * 4)), x: X - M, y: Y - M });
+    const flat = !crag && b !== B.desert && b !== B.beach && laidAt(grid, tx, ty); if (flat) { out.push({ img: laidTile(b, flat), x: X, y: Y }); if (laidLevel(flat.dx, flat.dy) && hash(tx, ty, seed + 974) >= flat.old / STAGES) continue; }
     if (q < 0 || onCliff(grid.map, i)) continue;
     if (crag && hash(tx, ty, seed + 949) > 0.2) continue;                               // roca de una cueva: solo en las grietas
     if ((b === B.beach || b === B.desert || (b === B.waste && (grid.map.radDays?.[i] ?? 0) < 6 + hash(ty, tx, seed + 946) * 16) || coast(grid, i)) && hash(tx, ty, seed + 945) > 0.3) continue;   // en la arena, pasto solo de a ratos
