@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=762';
-import { lifeIcon } from './icons-life.js?v=762';
-import { iconHD } from './icons-hd.js?v=762';
+import { cardIcon } from './icons-card.js?v=764';
+import { lifeIcon } from './icons-life.js?v=764';
+import { iconHD } from './icons-hd.js?v=764';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -44,8 +44,9 @@ export const facts = list => { const L = list.filter(Boolean); return `<div clas
 
 // Una marca entre dos puntas: a la izquierda un extremo y a la derecha el otro (el carácter).
 export const pole = (left, right, v, color) => `<div class="pole" title="${pct(unit(v))}"><span class="${v < 0.38 ? 'on' : ''}">${left}</span><i><u style="--v:${unit(v).toFixed(2)};background:${color}"></u></i><span class="${v > 0.62 ? 'on' : ''}">${right}</span></div>`;
-// Un gen contra el promedio de su especie (la raya del medio es 100%).
-export const gene = (name, v) => `<div class="gene"><span>${name}</span><i><u style="${v >= 1 ? `left:50%;width:${pct(unit(v - 1) / 1.2)}` : `right:50%;width:${pct(unit(1 - v) / 1.2)}`};background:${v >= 1 ? '#8fd45f' : '#e8a45a'}"></u></i><b>${pct(v)}</b></div>`;
+// Un gen contra el promedio de su especie (la raya del medio es 100%): pintado desde el principio hasta su puntito, cada uno con su color.
+const GENE = { Fuerza: '#e8a45a', Aguante: '#7ac0d8', Maña: '#c08ae0', Velocidad: '#f2c94c', Resistencia: '#7ac0d8', Tamaño: '#e8a45a' };
+export const gene = (name, v, color = GENE[name] ?? '#8fd45f') => `<div class="gene"><span>${name}</span><i style="--v:${unit(0.5 + (v - 1) / 1.2).toFixed(3)};--c:${color}"><s></s><u></u></i><b>${pct(v)}</b></div>`;
 // Lo vivido contra lo que puede vivir.
 export const ageBar = (now, max, text = `${now} ${now === 1 ? 'día' : 'días'}`, end = `llegaría a ${max}`) => `<div class="agebar"><i><u style="width:${pct(unit(now / Math.max(1, max)))}"></u></i><span><b>${text}</b><em>${end}</em></span></div>`;
 

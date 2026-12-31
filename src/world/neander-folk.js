@@ -11,12 +11,12 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isNeander } from '../data/races.js?v=762';
+import { isNeander } from '../data/races.js?v=764';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { rehome } from './housing.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=762';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=762';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=764';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=764';
 
 export const COST = { shelter: { wood: 6, hide: 2 } };
 export const HALF = { shelter: 'Refugio a medio armar' };

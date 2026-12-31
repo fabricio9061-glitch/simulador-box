@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=762';
-import { cardIcon } from './icons-card.js?v=762';
-import { points } from './card-bits.js?v=762';
-import { showScene } from './card-scene.js?v=762';
+import { iconURL } from './icons.js?v=764';
+import { cardIcon } from './icons-card.js?v=764';
+import { points } from './card-bits.js?v=764';
+import { showScene } from './card-scene.js?v=764';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -101,7 +101,7 @@ function section(s) {
 // ---- la escena (v738) ----
 // Dónde está y qué es lo elegido: { who, look, float }. Al cambiar de quién es la ficha, vuelve a la portada.
 let stage = null, tab = '';
-export function setStage(s) { if (s?.who !== stage?.who) { tip = null; tab = ''; } stage = s; }
+export function setStage(s) { if (s && stage && s.who === stage.who) s.seen = stage.seen; else { tip = null; tab = ''; } stage = s; }
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
 const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
   ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa']], ['vida', 'Su vida', 'Vida', ['vida', 'suerte', 'volvio', 'antes']]];
@@ -113,7 +113,7 @@ const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {
 const sheet = d => d.l.map((s, i) => { const t = plain(s[2]); return `<div class="nsec open"><div class="nb">${d.l.length > 1 && (i || s[1] !== d.title) ? `<h4 class="bh">${s[1]}</h4>` : ''}${t && !plain(s[3]).includes(t.slice(0, 30)) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div></div>`; }).join('');
 // Un estado: solo su dibujo. Al tocarlo dice cuál es y por qué: el renglón que ya lo cuenta en alguna sección o, si no, el resumen de la suya.
 const ABOUT = [[/^Bendecid|^Maldit/, 'suerte'], [/^Volvió de/, 'volvio'], [/radiación/, 'rad'], [/^Zombie|^Infectad|^Inmune a la infección/, 'zombie'], [/Mutágeno/, 'mutageno'], [/peste/i, 'peste']];
-const readTag = (t, i) => ({ k: 'tag' + i, name: plain(t), color: /class="tag (\w*)/.exec(t)?.[1] ?? '', style: /class="tag[^"]*" style="([^"]*)"/.exec(t)?.[1] ?? '', img: /src="([^"]+)"/.exec(t)?.[1] });
+const readTag = t => ({ k: 'tag' + plain(t), name: plain(t), color: /class="tag (\w*)/.exec(t)?.[1] ?? '', style: /class="tag[^"]*" style="([^"]*)"/.exec(t)?.[1] ?? '', img: /src="([^"]+)"/.exec(t)?.[1] });
 function aboutTag(q, S, T) {
   for (const s of S) for (const r of s[3].split(/(?=<div class="brow">)/)) if (plain(r).startsWith(q.name + ':')) return /^<div class="brow">.*?<\/span><\/div>/s.exec(r)?.[0] ?? r;
   const s = S.find(s => s[0] === ABOUT.find(a => a[0].test(q.name))?.[1]), t = T.find(t => t.word === q.name) ?? T.find(t => t.k === 'warm' && /calor|frío|hela/.test(q.name)), more = s ? plain(s[2]) : t?.means;
@@ -121,20 +121,24 @@ function aboutTag(q, S, T) {
 }
 const jar = (t, on, word) => `<button class="jar${t.warn ? ' warn' : ''}${on ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${t.word}"><i>${t.v == null ? '' : `<u style="height:${pct(t.v)};background:${t.color}"></u>`}${picture(t.icon, t.v == null ? t.color : '#fff8e8', 19)}</i><b>${number(t)}</b>${word ? `<small>${t.word}</small>` : ''}</button>`;
 function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
+  const mind = being && T.some(t => t.k === 'calma');                    // el que piensa lleva siempre el lugar del globo y la hoja de los suyos
+  if (mind) { const has = SHEETS.filter(([k, , , L]) => k === 'suyos' || stage.seen?.has(k) ? !S.some(s => L.includes(s[0])) : false); S = [...S, ...has.map(([k, t, , L]) => [L[L.length - 1], t, k === 'suyos' ? 'Ahora no anda con nadie de los suyos' : 'Por ahora, nada', ''])]; }
   const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab);
   if (at) return `<button class="cback" data-tab=""><small>‹ Volver</small><span></span><img class="pix" src="${secIcon(at.l[0])}" alt="">${at.title}</button><div class="csheet">${sheet(at)}</div>`;
+  if (stage) stage.seen = new Set(D.map(d => d.k));                      // un botón que ya estaba no se va: correría a los demás
   const say = being && /<p class="say">(.*?)<\/p>/.exec(S.find(s => s[0] === 'piensa')?.[3] ?? '')?.[1].replace(/[«»]/g, '');
-  const Q = [tags].flat().filter(Boolean).map(readTag).filter(q => !(T.some(t => t.k === 'calma') && /^Tranquil[oa]$/.test(q.name)));   // la calma ya la dice su cuadrito
+  const Q = [tags].flat().filter(Boolean).map(readTag).filter((q, i, L) => being || !/^Tranquil[oa]$/.test(q.name));
   const picked = T.find(t => t.k === tip), mark = Q.find(q => q.k === tip), few = T.length < 5, n = D.length;
   const about = picked ? `<b>${picked.label} ${picked.num ?? pct(picked.v)}${picked.word !== picked.label ? ` · ${picked.word}` : ''}:</b> ${picked.means}` : mark ? aboutTag(mark, S, T) : '';
   const front = being ? S.filter(s => FRONT.includes(s[0])).map(s => `<div class="cfeel"><h4 class="bh">${s[1]}</h4>${s[3]}</div>`).join('') : '';
-  return `<div class="cscene${say ? ' says' : ''}"><i data-scene></i>${say ? `<p class="bub">${say}</p>` : ''}<div class="cbt">${chase == null ? '' : `<button data-chase aria-pressed="${chase}" aria-label="${chase ? 'Dejar de seguirlo' : 'Seguir de cerca'}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}</button>`}<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>`
+  return `<div class="cscene${being ? ' fixed' : ''}${say || mind ? ' says' : ''}"><i data-scene></i>${say ? `<p class="bub${say.length > 118 ? ' long xl' : say.length > 80 ? ' long' : ''}"><span>${say}</span></p>` : ''}<div class="cbt">${chase == null ? '' : `<button data-chase aria-pressed="${chase}" aria-label="${chase ? 'Dejar de seguirlo' : 'Seguir de cerca'}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}</button>`}<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>`
     + `<div class="plate"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>`
-    + `<div class="cin">${top ?? ''}${act ? `<p class="act">${act}</p>` : ''}`
-    + (Q.length ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '')
+    + `<div class="cin${being ? ' fixed' : ''}">${being ? '' : top ?? ''}${act || being ? `<p class="act${plain(act).length > 84 || plain(String(act ?? '').split('<small')[0]).length > 44 ? ' long' : ''}"><span>${act ?? ''}</span></p>` : ''}`
+    + (Q.length || being ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '')
     + (T.length ? `<div class="jars${few ? ' few' : ''}">${T.map(t => jar(t, t === picked, few && (!being || t.word === t.label))).join('')}</div>` : '')
-    + (about ? `<div class="ccap about">${about}</div>` : '') + front
+    + (about ? `<div class="ccap about">${about}</div>` : '')
     + (n ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
+    + (being ? top ?? '' : '') + front   // lo que aparece y desaparece va al final: no corre nada
     + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cfolds">${S.map(section).join('')}</div>` : '') + '</div>';
 }
 const tie = s => s.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;');
