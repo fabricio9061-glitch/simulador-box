@@ -18,6 +18,7 @@ import { freeRoot } from '../../world/roots.js?v=777';
 import { careFor } from '../human-mind.js?v=777';
 import { groupOf, kin } from '../herd.js';
 import { mindOf } from '../mind.js';
+import { owes, stake } from '../kith.js';
 import { tileOf } from '../senses.js';
 import { thanks } from './carry-jobs.js?v=777';
 import { goTo } from './ethology-jobs.js';
@@ -43,6 +44,7 @@ function love(w, e, o) {
     if (!w.has(o, 'Person')) return 0; const c = Math.max(careFor(w, e, o), mum(w, e, o) ? 0.8 + 0.4 * Math.max(0, opinion(w, e, o)) : 0);
     return (w.get(o, 'Home')?.village ?? -1) === (w.get(e, 'Home')?.village ?? -2) ? Math.max(0.05, c) : c > 0.6 ? c : 0;
   }
+  const own = stake(w, e, o)[0]; if (own > 0.3) return Math.max(own, mum(w, e, o) || kin(w, e, o) ? 0.95 : 0);   // su amigo, o el que le hizo un favor (ai/kith.js)
   if (w.get(o, 'Species').id !== w.get(e, 'Species').id) return 0; if (mum(w, e, o) || kin(w, e, o)) return 0.95;
   return groupOf(w, e, EYES).includes(o) ? 0.45 : 0;
 }
@@ -115,6 +117,7 @@ export const UNBIND_JOBS = {
 };
 function done(ctx, e, job) {
   const { w, tick, grid, village: v } = ctx, o = job.who, man = w.has(e, 'Person'); job.done = true; tally(grid, man ? 'sueltaAUno' : `suelta:${w.get(e, 'Species').id}`); const q = at(w, o); floatText(q.x, q.y - 1.3, '¡Libre!', '#dff0c0');
+  if (!w.has(o, 'Person')) owes(w, o, e, 0.7, tick, 'soltó');              // no se lo olvida (ai/kith.js)
   if (!man || !w.has(o, 'Person')) return 'DONE'; const f = fem(w, o); saved(w, e); thanks(ctx, o, e, `soltó a ${first(w, o)}`); feel(w, o, 'alegria', `${first(w, e)} l${f ? 'a' : 'o'} soltó`, tick, 500);
   if (v && !((w.get(o, 'Brain').loosed ?? -1e9) > tick - 200)) { w.get(o, 'Brain').loosed = tick; (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} soltó a ${nameOf(w, o)}, que había quedado atrapad${f ? 'a' : 'o'}` }); if (v.log.length > 30) v.log.shift(); }
   return 'DONE';

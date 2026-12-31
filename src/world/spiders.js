@@ -458,7 +458,8 @@ export function spiderLife(grid, rng, tick) {
     if (rain) q.tear = Math.min(1, q.tear + 0.012);
     else if (q.built > 0.8 && tick % 500 === 0) { let f = 0; const X = Math.floor(q.x), Y = Math.floor(q.y); for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (grid.inside(X + dx, Y + dy) && grid.flower?.[(Y + dy) * grid.w + X + dx]) f++; q.dust = Math.min(0.12, q.dust + 0.0025 + f * 0.0016); }   // el polen que trae el aire
     const o = ownerOf(grid, q); if (!o) q.own = null;
-    if (q.own == null) { q.tear = Math.min(1, q.tear + 0.012); if (q.tear >= 1 && !q.sac && !grid.bugs.some(b => b.s === 'ball' && b.web === q.id && !b.gone)) drown(grid, q, tick); }   // abandonada: se deshace sola
+    if (q.own != null) q.hand = undefined;
+    if (q.own == null) { q.tear = Math.min(1, q.tear + (q.hand ? 0.0035 : 0.012)); if (q.tear >= 1 && !q.sac && !grid.bugs.some(b => b.s === 'ball' && b.web === q.id && !b.gone)) drown(grid, q, tick); }   // abandonada: se deshace sola
     if (q.sac && tick >= q.sac.hatch) hatch(grid, rng, q, tick);
   }
   if (webs.some(q => q.gone)) grid.webs = webs.filter(q => !q.gone);
@@ -471,6 +472,27 @@ export function spiderLife(grid, rng, tick) {
 function drown(grid, q, tick) {                                          // la tela se cae: cortaron la planta, se quemó o hicieron algo ahí
   q.gone = true; for (const o of stuckIn(grid, q)) free(o);
   for (const b of grid.bugs) if (b.k === 'spider' && b.web === q.id && b.s !== 'ball') { b.web = null; b.guard = undefined; if (!b.gone) drop(b, tick, 40); }
+}
+// Desde Terreno (nature-small.js). Poner: una tela entera y sin dueña donde haya de qué colgarla; dura unos cuatro días si no la encuentra ninguna. Devuelve la casilla, o -1.
+export function putWeb(grid, tx, ty, reach, tick) {
+  let best = null, bd = reach + 0.01;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+    const d = Math.hypot(dx, dy); if (d >= bd) continue; const s = siteAt(grid, tx + dx, ty + dy); if (!s || webClose(grid, s)) continue; bd = d; best = s;
+  }
+  if (!best) return -1;
+  (grid.webs ??= []).push({ id: nextId(grid), ...best, own: null, built: 1, tear: 0, dust: 0, caught: 0, woven: tick, got: tick, prey: [], hand: 1 }); grid._webAt = undefined;
+  return best.ty * grid.w + best.tx;
+}
+const webClose = (grid, s) => (grid.webs ?? []).some(o => !o.gone && Math.hypot(o.x - s.x, o.y - s.y) < NEAR);
+export const whyNoWeb = (grid, x, y) => { const s = siteAt(grid, x, y); return s && webClose(grid, s) ? 'Muy cerca de otra tela: las arañas no quieren vecinas' : 'Ahí no hay de dónde colgarla: va entre dos plantas o contra el tronco de un árbol, con el claro libre adelante'; };
+export const websSeen = grid => (grid.webs ?? []).filter(q => !q.gone && q.built > 0.1).map(o => ({ o, at: [[o.x, o.y - o.z]], r: 0.65 }));
+// Sacar: la dueña baja por un hilo y lo que estaba pegado se suelta. Si hay huevos, la bolsa queda colgada de unas hebras y la madre la sigue cuidando.
+export function cutWeb(grid, q, tick) {
+  const o = ownerOf(grid, q), free1 = stuckIn(grid, q).length; grid._webAt = undefined;
+  if (q.sac) { for (const b of stuckIn(grid, q)) free(b); q.built = 0; q.tear = 0; q.prey = []; q.dust = 0; return 'La bolsa de huevos quedó colgada de unos hilos' + (o ? ', y la madre la cuida' : ''); }
+  for (const b of grid.bugs) if (b.k === 'spider' && b.s === 'ball' && b.web === q.id && !b.gone) { b.web = null; drop(b, tick, 40); }
+  drown(grid, q, tick); grid.webs = grid.webs.filter(p => p !== q);
+  return o ? 'La araña bajó por un hilo: ahora decide dónde tejer otra' : free1 ? 'Se soltó lo que estaba pegado' : '';
 }
 // Mundo nuevo (o partida de antes): unas cuantas ya instaladas, de edades distintas, donde hay de qué colgarse y algo que cazar.
 function seed(grid, rng, tick) {

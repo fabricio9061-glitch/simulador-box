@@ -13,6 +13,7 @@
 // · Frío y calor: al mediodía de un día de calor todos buscan sombra; los lobos, los zorros y los osos jadean con la boca abierta;
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
+import { friends, kithText } from './kith.js';
 import { forceOf } from '../world/mettle.js?v=777';
 import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
@@ -100,7 +101,7 @@ export function rankSystem(w, tick, floatText) {
     for (let j = i + 1; j < list.length; j++) {
       const b = list[j], pb = w.get(b, 'Position');
       if (Math.abs(pa.x - pb.x) > 1.3 || Math.abs(pa.y - pb.y) > 1.3) continue;
-      if (metRecently(ba.dom, b, tick) || foreign(w, a, b)) continue;
+      if (metRecently(ba.dom, b, tick) || foreign(w, a, b) || friends(w, a, b, tick)) continue;   // dos amigos no se miden (ai/kith.js)
       const A = ME(w, a), B = ME(w, b), ya = lifeStage(w, a) === 'young', yb = lifeStage(w, b) === 'young';
       A.submits = ya || (id === 'wolf' && isParent(w, a, b)); B.submits = yb || (id === 'wolf' && isParent(w, b, a));
       if (ya && yb) continue;
@@ -162,6 +163,7 @@ export function socialText(w, e, tick) {
   const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), raigonText(w, e), amasijoText(w, e), enconoText(w, e), socavonText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
+  const kt = kithText(w, e, tick); if (kt) out.push(kt);
   const tp = temperText(w, e, tick); if (tp) out.push(`${tp}.`);
   if (b?.rutWins) out.push(`Ganó ${b.rutWins === 1 ? 'una pelea' : b.rutWins + ' peleas'} por las hembras.`);
   if (b?.rejected && tick - b.rejected.at < TICKS_PER_DAY * 2)

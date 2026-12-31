@@ -4,6 +4,7 @@
 //   y al que entra lo echan o lo matan.
 // · Al andar rompen lo que se cruzan: árboles, cultivos, murallas y casas, y pisan a los más chicos. De vez en cuando salen a destruir.
 // Cada uno a su manera: el coloso a los golpes, el atomosaurio con la boca de cerca y con el aliento de lejos.
+import { cover, tallC, tallOf } from '../world/view.js';
 import { forceOf } from '../world/mettle.js?v=777';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
@@ -50,6 +51,7 @@ export function quarry(ctx, e, M) {
     const d = dist(p, q), home = L && Math.hypot(q.x - L[0], q.y - L[1]) < LAIR; if (d > (wild ? SIGHT : home ? 24 : PASS) || M.skip?.[o] > tick || blind && d > 2.4 && (q.x - p.x) * (p.face ?? 1) < -0.6) return;
     if (grid.lakeWet?.[Math.floor(q.y) * grid.w + Math.floor(q.x)]) return;
     if (quake && d > 3.5 && w.has(o, 'Mover') && !w.get(o, 'Mover').path.length) return;   // casi no ve: siente los pasos, y ése está quieto
+    if (!quake && d > 3 && !home && cover(p.x, p.y, q.x, q.y, tallOf(w, e, true), w.has(o, 'Species') ? tallOf(w, o) : tallC(q)) >= 1) return;   // algo se lo tapa (por arriba de las matas y las piedras, tan alto, ve)
     const v = d - (person ? 4 : 0) - (big ? 1 : 0) + (KIND[kindOf(w, o)] ? 8 : 0); if (v < bd) { bd = v; best = o; }
   };
   for (const o of w.query('Position', 'Health', 'Brain', 'Species')) if (fair(w, e, o)) see(o, at(w, o), true, w.has(o, 'Person'));

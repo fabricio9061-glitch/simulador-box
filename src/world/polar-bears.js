@@ -15,7 +15,7 @@ import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { mouthTo, meatAt } from './bite.js';
-import { die, attacked, mindOfC } from './critter-mind.js';
+import { die, attacked, mindOfC, dozing } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { ate, mealFrac, taste } from '../ai/diet.js';
@@ -27,6 +27,7 @@ import { bond } from '../ai/relations.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
 import { coldShore, seaAt, amble, goTo, seaBy, canStep, iceNear, iceOf, hopStep, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
 import { sealAshore, isPup } from './seals.js';
+import { holdsC, newSeek, spot, whereNow } from '../ai/seek.js';
 
 const DAY = TICKS_PER_DAY;
 const WALK = 0.018, SNEAK = 0.012, RUSH = 0.085, SWIM = 0.03, ODDS = { seal: 0.28, pup: 0.75, surface: 0.32, penguin: 0.14, chick: 0.4 };
@@ -39,7 +40,7 @@ function prey(grid, o, r, tick) {
   let best = null, bd = r;
   for (const c of grid.critters) {
     if (c.gone || c.aloft || c.under || (c.k !== 'seal' && c.k !== 'penguin')) continue;
-    const d0 = gap(c, o); if (d0 > r) continue;
+    const d0 = gap(c, o); if (d0 > r || !holdsC(null, o, c, null, c.x, c.y, d0, false, r)) continue;   // detrás de una roca o un témpano no la ve
     let kind = null;
     if (c.k === 'seal') kind = isPup(c, tick) ? 'pup' : sealAshore(c) ? 'seal' : null;
     else if (!seaAt(grid, c.x, c.y)) kind = c.young && !c.sea ? 'chick' : 'penguin';
@@ -89,7 +90,7 @@ export function polarStep(w, grid, rng, o, tick, env) {
     if (--o.t > 0) return;
     o.s = 'walk'; o.t = 0; learnHunt(o, 'surface', false); return;
   }
-  if (o.s === 'rest') { if (--o.t > 0 && (o.vf ?? 1) > 0.15) return; o.s = 'walk'; o.t = 0; }
+  if (o.s === 'rest') { if ((--o.t > 0 || dozing(o)) && (o.vf ?? 1) > 0.15) return; o.s = 'walk'; o.t = 0; }
   if (o.trip) { if (voyage(grid, rng, o, tick, SWIM, false)) return; o.t = 0; o.tx = o.x; o.ty = o.y; }
   const r = goTo(grid, o, o.tx, o.ty, WALK, SWIM);
   if (r === false && --o.t > 0) { if (tick % 60 !== 0 || (o.vf ?? 1) > 0.75) return; }
@@ -130,6 +131,12 @@ function hunting(w, grid, rng, o, tick, env) {
   if (o.s === 'stalk') {
     if (d > 26 || (c.k === 'seal' && !sealAshore(c) && d > 3) || (c.k === 'penguin' && seaAt(grid, c.x, c.y))) { if (d < 9) leapOver(grid, o, p.kind, false, 'seen', tick, rng); quit(o); return; }   // se tiró al agua
     if (d < leapAt(o, p.kind, 2.6)) { o.s = 'pounce'; o.t = 45; return; }
+    const S = (p.S ??= newSeek(c.x, c.y, tick));                          // si algo se la tapa, la busca donde la vio (ai/seek.js)
+    if (tick % 4 === 0 && holdsC(w, o, c, null, c.x, c.y, d, env.night, 26)) spot(S, c.x, c.y, tick);
+    else if (!S.on || tick % 4 === 0) {
+      if (!whereNow(grid, S, o, c.e, 'polar', tick, rng, mindOfC(o).bold, (x, y) => canStep(grid, x, y))) { quit(o); return; }
+      if (goTo(grid, o, S.gx, S.gy, WALK, SWIM) === 'lost') { S.gx = o.x; S.gy = o.y; } return;
+    }
     if (goTo(grid, o, c.x, c.y, d > 7 ? WALK : SNEAK, SWIM) === 'lost') quit(o);
     return;
   }
@@ -204,10 +211,10 @@ export function polarDoing(grid, c) {
   const kin = nurseryText(c, grid.tickNow ?? 0); if (kin && c.s !== 'eat' && c.s !== 'stalk' && c.s !== 'pounce') return kin;
   if (c.trip && c.s === 'walk') return tripLabel(c);
   if (seaAt(grid, c.x, c.y)) return 'nadando por el mar helado';
-  if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
+  if (c.young && c.mom) return c.s === 'eat' ? 'comiendo de lo que cazó su madre' : dozing(c) ? 'durmiendo al lado de su madre' : c.s === 'rest' ? 'mirando lo que hace su madre' : c.dawdle > (grid.tickNow ?? 0) ? 'mirando algo que le llamó la atención' : 'siguiendo a su madre';
   const f = c.sex === 'F';
-  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${f ? 'echada' : 'echado'} arriba del hielo`;
-  return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
+  if (iceOf(grid, c) && (c.s === 'wait' || c.s === 'rest')) return c.s === 'wait' ? `${f ? 'quieta' : 'quieto'} en el borde del hielo, esperando que se asome una foca` : `${dozing(c) ? 'durmiendo' : f ? 'echada' : 'echado'} arriba del hielo`;
+  return { wait: `${f ? 'quieta' : 'quieto'} al borde del agua, esperando que se asome una foca`, stalk: `${f ? 'agachada' : 'agachado'}, arrimándose despacio`, pounce: '¡saltando sobre su presa!', eat: 'comiendo', took: 'con una foca que acaba de cazar', scav: 'siguiendo el olor de un animal muerto', rest: dozing(c) ? `durmiendo ${f ? 'echada' : 'echado'} en el suelo` : `${f ? 'echada' : 'echado'}: descansa mucho para no gastar energía` }[c.s] ?? (c.go === 'edge' ? 'yendo al borde del agua a esperar focas' : 'caminando por la costa');
 }
 export function polarInfo(grid, c) {
   const own = grid._w ? killText(grid._w, c, c.x, c.y, grid.tickNow ?? 0, c.sex === 'F') : '';

@@ -881,7 +881,7 @@ function drawPots(ctx, cam, inv, x, y, S, snowy) {
   ctx.drawImage(build(potsFrame(I.pot ?? 0, I.rawpot ?? 0, I.brick ?? 0, snowy), cam.z), x, y, 26 * S, 14 * S);
 }
 // Cómo se junta cada cosa: estirándose hasta la rama, a la altura de las manos, agachado, con una vara, o cortando el tallo.
-const HOW = { coconut: 'pole', baobab: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop' };
+const HOW = { coconut: 'pole', baobab: 'pole', date: 'pole', pitaya: 'pole', banana: 'hack', sunseed: 'pluck', tuna: 'pluck', cotton: 'stoop', chamomile: 'stoop', mint: 'stoop', aloe: 'stoop', biznaga: 'stoop', shroom: 'stoop' };
 function pluckAct(job) {
   if (job?.type === 'PickFruit') return job.next ? HOW[job.item] ?? 'reach' : null;
   if (job?.type === 'Dry') return job.phase === 'work' ? 'reach' : null;
@@ -1311,5 +1311,5 @@ function deadCritter(ctx, cam, it, selected, timeMs, grid, vw, vh) {
   const t = TILE * cam.z, x = cam.x + it.x * t, y = cam.y + it.y * t, L = it.dead;
   if (x < -80 || x > vw + 80 || y < -60 || y > vh + 80) return;
   const S = t / 16 * BODY * (cam.z < HD_Z * 0.8 ? 1.4 : 1) * (CRITTERS.SIZE?.[L.k] ?? 1);
-  drawDead(ctx, { k: L.k, shrink: deadFrame.shrink?.(L), sex: L.sex, young: L.young, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y - (it.up ?? 0) * t, S * (deadFrame.size?.(L) ?? 1), it.face, !it.up && wetAt(grid, it.x, it.y), timeMs, pxOval);
+  drawDead(ctx, { k: L.k, shrink: deadFrame.shrink?.(L), sex: L.sex, young: L.young, nest: L.nest, sz: L.sz, sp: L.sp, seed: L.seed ?? 0.5, car: it.car, tick: grid?.tickNow ?? 0, pick: it.e != null && it.e === selected, at: it }, x, y - (it.up ?? 0) * t, S * (deadFrame.size?.(L) ?? 1), it.face, !it.up && wetAt(grid, it.x, it.y), timeMs, pxOval);
 }

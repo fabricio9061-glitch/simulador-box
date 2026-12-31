@@ -15,7 +15,7 @@ await pag.evaluate(s => { __sb.load(s); __sb.clock.speed = 0; window.requestAnim
 await pag.evaluate(() => {
   const S = __sb, day = () => (S.clock.tick / 3600).toFixed(2);
   window.__who = () => { const w = S.world; for (const e of w.query('Person', 'Brain')) { const T = w.get(e, 'Brain').trade; if (T?.sea) return e; } return null; };
-  window.__see = e => { const w = S.world, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), T = b?.trade; return `${day()} #${e} ${w.has(e, 'Carcass') ? 'MUERTO' : ''} ${T?.phase ?? 'sin viaje'} | ${b?.label} | en ${p?.x.toFixed(0)},${p?.y.toFixed(0)}${w.get(e, 'Mover')?.swim ? ' nadando' : ''}${b?.canoe != null ? ' a bordo' : ''} hambre ${w.get(e, 'Needs')?.hunger.toFixed(2)} lleva ${JSON.stringify(T ? { ...T.bag, ...T.got } : w.get(e, 'Inventory')?.items)}`; };
+  window.__see = e => { const w = S.world, b = w.get(e, 'Brain'), p = w.get(e, 'Position'), T = b?.trade; return `${day()} #${e} [${w.get(e, 'Home')?.village ?? 0}] ${w.has(e, 'Carcass') ? 'MUERTO' : ''} ${T?.phase ?? 'sin viaje'} | ${b?.label} | en ${p?.x.toFixed(0)},${p?.y.toFixed(0)}${w.get(e, 'Mover')?.swim ? ' nadando' : ''}${b?.canoe != null ? ' a bordo' : ''} hambre ${w.get(e, 'Needs')?.hunger.toFixed(2)} lleva ${JSON.stringify(T ? { ...T.bag, ...T.got } : w.get(e, 'Inventory')?.items)}`; };
   window.__ship = b => { const w = S.world, t = w.has(b, 'Boat') && w.get(b, 'Boat'), p = t && w.get(b, 'Position'); return t ? `barco ${b} en ${p.x.toFixed(0)},${p.y.toFixed(0)} (casa ${t.home}) sale:${t.out} timón:${t.crew} camino:${t.path.length}` : `barco ${b} ya no está`; };
 });
 if (que === 'armar') {

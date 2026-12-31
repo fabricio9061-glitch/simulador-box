@@ -9,6 +9,7 @@
 //   (downtoearth.org.in/news/nature-s-timeless-abode-59409). Las secuoyas toman agua de la niebla (fs.usda.gov, psw_gtr238_273): de ahí el manantial. Y un tocón
 //   de kauri sigue vivo porque los vecinos le pasan savia por las raíces (Bader y Leuzinger, 2019, sciencedaily.com/releases/2019/07/190725150952.htm).
 // · Cada uno planta su árbol, y ese es su árbol toda la vida. Eso, el árbol madre y que curen a los tocones es decisión nuestra.
+import { owes } from '../ai/kith.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf, phaseOf } from '../core/calendar.js';
 import { countOf } from '../entities/inventory.js';
@@ -180,7 +181,7 @@ export function someoneHurt(w, v, tick) {
 const whoIs = (w, o) => (w.has(o, 'Person') ? nameOf(w, o) : displayName(w, o));
 export function healed(w, v, e, o, tick) {
   const h = w.get(o, 'Health'), b = w.get(o, 'Brain'), s = w.get(o, 'Sick'), n = whoIs(w, o); h.hp = Math.min(h.max, h.hp + h.max * (townKnows(v, 'balm') ? 0.7 : 0.45)); h.venom = 0; if (s) s.treatedUntil = tick + TPD * 0.8; b.elfAt = tick + TPD * 0.4;
-  if (!w.has(o, 'Person')) { (b.owes ??= []).push(e); if (b.owes.length > 6) b.owes.shift(); } else feel(w, o, 'alegria', 'un elfo lo curó', tick, 400);
+  if (!w.has(o, 'Person')) { owes(w, o, e, 0.6, tick, 'curó'); (b.owes ??= []).push(e); if (b.owes.length > 6) b.owes.shift(); } else feel(w, o, 'alegria', 'un elfo lo curó', tick, 400);
   const M = w.get(e, 'Brain'); (M.cured ??= []).push({ n, day: Math.floor(tick / TPD) + 1 }); if (M.cured.length > 12) M.cured.shift(); feel(w, e, 'alegria', 'alguien ya no sufre', tick, 400);
   v.cures = (v.cures ?? 0) + 1; deed(v, tick, 'heal', nameOf(w, e), n); if (v.cureDay !== Math.floor(tick / TPD)) { v.cureDay = Math.floor(tick / TPD); say(v, tick, `${nameOf(w, e)} curó a ${n} con hierbas del huerto`); }
 }

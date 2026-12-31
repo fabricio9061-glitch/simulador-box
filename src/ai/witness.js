@@ -21,14 +21,19 @@ import { DEFENSE } from './fight.js';
 import { SPECIES } from '../data/species.js';
 import { aliveX, at, cares, dreads, idOf, keyOf, provoke, standsUp, youngX } from './temper.js';
 import { count } from './ethology.js';
+import { stake, resents, paid, mourn } from './kith.js';
 
 const isE = x => typeof x === 'number', holder = (w, x) => (isE(x) ? w.get(x, 'Brain') : x), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const FAR = 10;                                                           // hasta dónde se entera uno de una pelea
 // Cuánto le importa el atacado, de 0 a 1, y si es su cría.
 export function tieOf(w, o, v) {
-  if (isE(o) !== isE(v)) return [0, false];
-  const kid = cares(w, o, v); if (kid) return [kid, true];
-  const id = idOf(w, o); if (!kindred(idOf(w, v), id)) return [0, false];
+  const kid = isE(o) === isE(v) ? cares(w, o, v) : 0; if (kid) return [kid, true, false];
+  const [own, debt] = stake(w, o, v), kin = tieKin(w, o, v);              // su amigo, o uno que le hizo un favor, sea de la especie que sea (ai/kith.js)
+  return own > kin ? [own, false, debt] : [kin, false, false];
+}
+function tieKin(w, o, v) {
+  if (isE(o) !== isE(v)) return 0;
+  const id = idOf(w, o); if (!kindred(idOf(w, v), id)) return 0;
   const m = isE(o) ? mindOf(w, o) : mindOfC(o); let near = 0;
   if (isE(o)) {
     const f = w.get(o, 'Family'), g = w.get(v, 'Family');
@@ -36,7 +41,7 @@ export function tieOf(w, o, v) {
     else if (f?.mother != null && f.mother === g?.mother) near = 0.5;
   } else if (o.mate === v || v.mate === o || o.mom === v) near = 0.7;
   const pack = DEFENSE[id]?.ally ?? (SPECIES[id]?.herd ? 0.2 : 0);         // los que viven en grupo se ayudan; el solitario, casi nunca
-  return [Math.max(near * (0.6 + 0.6 * m.social), pack * (0.35 + 0.9 * m.social) * (youngX(w, v) ? 1.25 : 1)), false];
+  return Math.max(near * (0.6 + 0.6 * m.social), pack * (0.35 + 0.9 * m.social) * (youngX(w, v) ? 1.25 : 1));
 }
 const seesIt = (w, o, x, v) => {                                          // ¿se enteró? viendo u oyendo al agresor, o al que atacan
   const p = at(w, o), q = at(w, x), d = gap(p, q);
@@ -55,13 +60,14 @@ export function saw(w, grid, tick, x, v, dead) {
   const one = o => {
     if (o === x || o === v || isE(o) && w.has(o, 'Person') || Math.abs(at(w, o).x - q.x) > FAR || Math.abs(at(w, o).y - q.y) > FAR || !aliveX(w, o)) return;   // (la gente: ai/stand.js)
     const H = holder(w, o); if (!H || madOf(H, tick) || H.away || H.inside || !seesIt(w, o, x, v)) return;
-    const m = isE(o) ? mindOf(w, o) : mindOfC(o), [tie, kid] = tieOf(w, o, v), same = kindred(k, idOf(w, o));
+    const m = isE(o) ? mindOf(w, o) : mindOfC(o), [tie, kid, debt] = tieOf(w, o, v), same = kindred(k, idOf(w, o));
     remember(H, 'danger', Math.floor(q.x), Math.floor(q.y), tick, dead ? 0.8 : 0.4, k);
     if (!same && fearOf(H, k, tick) < 0.6) learnFear(H, k, (dead ? 0.12 : 0.05) * (1 + tie), tick, true);   // lo aprende mirando
+    resents(w, o, x, tie, dead, tick); if (dead && isE(o)) mourn(w, o, keyOf(v), tick);
     const S = isE(o) ? w.get(o, 'Vital') : null; if (S) S.stress = Math.min(1, (S.stress ?? 0) + (dead ? 0.16 : 0.07) * (0.4 + tie + m.nervous));
     if (tie > 0.08 && !youngX(w, o) && !calmOf(H, tick)) provoke(w, o, x, tie * (kid ? 1.1 : dead ? 0.9 : 0.65), tick, kid && !dead ? 'caza' : dead ? 'venganza' : 'suyos', kid && !dead ? keyOf(v) : null);
     const up = standsUp(w, o, x, tick);
-    if (up) { if (isE(o)) { H.retreat = null; H.nextThink = Math.min(H.nextThink, tick); } count(grid, `sale:${idOf(w, o)}>${k}`); }
+    if (up) { if (debt) paid(w, o, v, tick); if (isE(o)) { H.retreat = null; H.nextThink = Math.min(H.nextThink, tick); } count(grid, `sale:${idOf(w, o)}>${k}`); }
     else if (gap(at(w, o), at(w, x)) < 8 * (0.6 + 0.6 * m.nervous + 0.2 * (1 - m.bold)) && canReach(w, grid, x, o) && dreads(w, o, x, tick)) { runAway(w, o, x, tick); count(grid, `escapa:${idOf(w, o)}>${k}`); }
   };
   for (const o of w.query('Species', 'Position', 'Brain', 'Health')) if (!w.has(o, 'Carcass')) one(o);

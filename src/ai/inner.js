@@ -10,6 +10,7 @@
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
 import { wayThought } from './craft.js';
+import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
 import { tinyThought } from '../world/tiny-birth.js';
 import { hatchThought } from '../world/hatching.js';
@@ -36,7 +37,7 @@ import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
 const SAW_STILL = { loom: (k, f) => `¡${aName(k)[0].toUpperCase() + aName(k).slice(1)} encima! Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.`, land: (k, f) => `Hay ${aName(k)} en ese árbol. Me quedo ${f ? 'quieta' : 'quieto'} mirándolo.`, hoot: k => `Oí ulular ${aName(k)}. Me agacho y escucho.`, pass: (k, f) => `Pasó ${aName(k)} volando bajo. Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.` };
-import { mindOfC } from '../world/critter-mind.js';
+import { mindOfC, dozing } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
 import { waterFor } from './utility.js';
 import { fruitName } from './forage.js';
@@ -212,7 +213,7 @@ const PL_OF = { socavon: 'los suyos', encono: 'los suyos', raigon: 'los suyos', 
 const STEP = {
   PickFruit: 'cosechar los frutales',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', EatStored: 'comer algo',
-  GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', Alert: 'quedarse atento',
+  GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', SeekPal: 'ir con su amigo', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
   FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén',
 };
@@ -462,6 +463,8 @@ export function thoughtE(w, e, tick) {
   if (st) return st;
   const tt = temperThought(w, e, tick);                          // enojado con alguien que se arrimó (ai/temper.js)
   if (tt) return tt;
+  const kt = kithThought(w, e, tick);                            // su amigo, el que lo ayudó, el que no perdona (ai/kith.js)
+  if (kt) return kt;
   const ft = fightThought(b, tick, fem, w.get(e, 'Health')?.venom ?? 0, false, w.get(e, 'Health')?.venomBy);   // una pelea de hace un rato (ai/fight.js)
   if (ft) return ft;
   const vt = cur !== 'Flee' && cur !== 'FleeFire' && cur !== 'Protect' ? vitalThought(w, e, tick, fem) : '';   // enfermo, rengo, viejo, con los nervios de punta
@@ -658,6 +661,11 @@ function nestlingThought(c, tick, top) {
   if (top === 'Hide') return 'Acá me asustaron una vez: me quedo quietito en el fondo del nido.';
   return hole ? 'Me asomo por el hueco a mirar. Todavía no sé volar.' : 'Miro todo desde el nido. Todavía no sé volar.';
 }
+// Dormida (world/critter-mind.js, dozing): cada una duerme a su manera.
+const ZZZ = {
+  eagle: 'desde acá arriba no me alcanza nadie', vulture: 'hasta que caliente el aire no hay apuro', bat: 'cabeza abajo se duerme mejor', seal: 'con una oreja atenta, por si viene el oso',
+  polar: 'así no gasto energía', caiman: 'pero este ojo queda abierto', frog: 'cuando baje el sol salen los bichos', jaguar: 'con una oreja atenta',
+};
 export function thoughtC(c, tick, top) {
   const fem = c.sex === 'F';
   if (c.aloft || c.ufo) { const s = critterShipThought(c, tick); if (s) return s; }   // la nave nodriza
@@ -671,8 +679,11 @@ export function thoughtC(c, tick, top) {
   if (ty) return ty;
   const st = spoilsThought(c);                                          // frente a otro por la comida (ai/spoils.js)
   if (st) return st;
+  const kt = kithThought(null, c, tick);                                // el que la ayudó (ai/kith.js)
+  if (kt) return kt;
   const tt = temperThought(null, c, tick);                              // haciéndole frente a uno que se arrimó (ai/temper.js)
   if (tt) return tt;
+  if (dozing(c) && ZZZ[c.k]) return `Zzz... ${(c.vs ?? 1) < 0.2 ? `estoy ${g(fem, 'rendido', 'rendida')}` : ZZZ[c.k]}.`;
   const hz = cozyThought(c); if (hz) return hz;                         // el calor o el frío que tiene (ai/comfort.js)
   if (c.young && (NESTLING.has(c.k) && c.nest || c.k === 'swallow' && c.inNest)) return nestlingThought(c, tick, top);   // el pichón: todavía no sale del nido
   const et = critterEthThought(c, tick);                                // lo propio de su especie (ai/critter-ethology.js)

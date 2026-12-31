@@ -11,6 +11,7 @@
 // · Después la hembra busca tierra pelada al sol, cava un pozo, entierra de 3 a 6 huevos y no vuelve. El
 //   calor de la tierra decide si nacen hembras o machos. Los zorros, los jabalíes y las serpientes desentierran nidos,
 //   sobre todo las primeras noches, cuando todavía se huelen.
+import { owes, liking } from '../ai/kith.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
@@ -227,9 +228,9 @@ function meet(grid, rng, o, tick, env) {
     if (c === o || c.k !== 'tortoise' || c.gone || Math.abs(c.x - o.x) > 4 || Math.abs(c.y - o.y) > 4) continue;
     if (c.s === 'flip' && tick > (o.helpAt ?? 0) && gap(c, o) < 4) {
       o.helpAt = tick + 900;
-      if (rng() < 0.25 + mindOfC(o).social * 0.5 && rivalOf(o, c, tick) == null) { o.s = 'help'; o.mt = c; o.t = 700; return; }
+      if (rng() < 0.25 + mindOfC(o).social * 0.5 + 0.5 * liking(o, c.e, tick) && rivalOf(o, c, tick) == null) { o.s = 'help'; o.mt = c; o.t = 700; return; }
     }
-    if (o.sex === 'M' && c.sex === 'M' && !c.young && env.phase <= 1 && c.s === 'walk' && gap(c, o) < 1.6 && tick > (o.duelAt ?? 0) && tick > (c.duelAt ?? 0)) {
+    if (o.sex === 'M' && c.sex === 'M' && !c.young && env.phase <= 1 && c.s === 'walk' && gap(c, o) < 1.6 && tick > (o.duelAt ?? 0) && tick > (c.duelAt ?? 0) && liking(o, c.e, tick) < 0.3) {   // al que lo dio vuelta no lo choca
       if (rivalOf(o, c, tick)?.won === false) { o.via = null; const a = Math.atan2(o.y - c.y, o.x - c.x); if (!goTo(grid, o, o.x + Math.cos(a) * 5, o.y + Math.sin(a) * 5)) o.t = 0; o.duelAt = tick + 600; return; }   // ya le ganó una vez: lo esquiva
       for (const [a, b] of [[o, c], [c, o]]) { a.s = 'ram'; a.mt = b; a.t = 180; a.via = null; a.next = null; a.duelAt = tick + DAY; a.face = b.x >= a.x ? 1 : -1; }
       say(grid, 'tortram', tick, 1500, o.x, o.y - 0.8, '¡Toc! ¡Toc! (dos machos se chocan los caparazones)');
@@ -264,7 +265,7 @@ function help(grid, rng, o, tick) {
   if (!c || c.gone || c.s !== 'flip' || --o.t <= 0) { o.s = 'walk'; o.t = 0; o.mt = null; o.tx = o.x; o.ty = o.y; return; }
   o.face = c.x >= o.x ? 1 : -1; o.via = null; o.tx = c.x - o.face * 0.5; o.ty = c.y + 0.02;
   if (gap(o, c) > 0.75) { stride(grid, o, HURRY, tick); return; }
-  if (o.t % 25 === 0) { burst(c.x, c.y, 'dust'); if (rng() < 0.25) { upright(c); c.helped = (c.helped ?? 0) + 1; o.helps = (o.helps ?? 0) + 1; tally(grid, 'tortugaAyuda'); say(grid, 'torthelp', tick, 300, c.x, c.y - 0.8, 'La empujó hasta darla vuelta', '#c8f0b0'); } }
+  if (o.t % 25 === 0) { burst(c.x, c.y, 'dust'); if (rng() < 0.25) { upright(c); owes(null, c, o, 0.5, tick, 'dio vuelta'); c.helped = (c.helped ?? 0) + 1; o.helps = (o.helps ?? 0) + 1; tally(grid, 'tortugaAyuda'); say(grid, 'torthelp', tick, 300, c.x, c.y - 0.8, 'La empujó hasta darla vuelta', '#c8f0b0'); } }
 }
 // El macho la sigue, le cierra el paso y le da topetazos hasta que ella se queda quieta.
 function court(grid, rng, o, tick, env) {

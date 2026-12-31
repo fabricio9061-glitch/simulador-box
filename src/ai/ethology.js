@@ -316,10 +316,6 @@ export function ethologyText(w, e, tick) {
   const b = w.get(e, 'Brain'), M = b?.eth, id = w.get(e, 'Species').id, fem = w.get(e, 'Sex')?.sex === 'F', out = [];
   if (hidingYoung(w, e)) out.push('Es de recién nacid' + (fem ? 'a' : 'o') + ' que se esconde: la madre anda aparte y vuelve a darle de mamar.');
   if (!M) return out.join(' ');
-  if (id === 'cow') {
-    const [k, v] = Object.entries(M.pals ?? {}).filter(([o]) => w.has(+o, 'Health')).sort((x, y) => y[1].v - x[1].v)[0] ?? [];
-    if (k != null) out.push(`Su compañera preferida es ${w.get(+k, 'Sex')?.sex === 'M' ? 'un toro' : 'una vaca'} de la manada: se lamieron ${v.n === 1 ? 'una vez' : `${v.n} veces`}.`);
-  }
   for (const [k, f] of Object.entries(M.faces ?? {})) {
     if (Math.abs(f.v) < 0.3 || !w.has(+k, 'Person') || !w.has(+k, 'Health')) continue;
     out.push(f.v < 0 ? `Reconoce la cara de ${w.get(+k, 'Person').name}: vio que cazaba y le escapa.` : `Reconoce a ${w.get(+k, 'Person').name}, que la cuida: a su lado está tranquila.`);

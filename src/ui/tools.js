@@ -128,7 +128,6 @@ export const TOOLS = [
   { id: 'seaotter', label: 'Nutria marina', color: '#5a4032', cat: 'life', role: 'water', bug: 'seaotter' },
   { id: 'urchin', label: 'Erizos de mar', color: '#6a3f86', cat: 'life', role: 'water', bug: 'urchin' },
   { id: 'clam', label: 'Almejas', color: '#cdbb98', cat: 'life', role: 'water', bug: 'clam' },
-  { id: 'coral', label: 'Corales', color: '#e0705a', cat: 'life', role: 'water', bug: 'coral' },
   { id: 'krill', label: 'Krill', color: '#e88a7a', cat: 'life', role: 'water', bug: 'krill' },
   { id: 'crab', label: 'Cangrejos', color: '#d04a3a', cat: 'life', role: 'water', bug: 'crab' },
   { id: 'duck', label: 'Patos', color: '#2f7a46', cat: 'life', role: 'birds', bug: 'duck' },
@@ -162,7 +161,7 @@ export const TOOLS = [
   { id: 'anthill', label: 'Hormiguero', color: '#b08a5a', cat: 'terrain', bug: 'anthill' },
   { id: 'mound', label: 'Termitero', color: '#a8583a', cat: 'terrain', bug: 'mound' },
   { id: 'hive', label: 'Panal', color: '#d9a03a', cat: 'terrain', bug: 'hive' },
-  { id: 'flowers', label: 'Flores', color: '#e070b8', cat: 'terrain', bug: 'flowers' },
+  { id: 'flowers', label: 'Flores variadas', color: '#e070b8', cat: 'terrain', bug: 'flowers' },
 ];
 // Grupos de la pestaña Vida: por qué clase de animal es, no por bioma. En «Todas» van uno al lado del otro con un separador, en el orden de esta
 // lista; adentro, en el orden de TOOLS. Las fichas se acomodan de a dos (arriba y abajo): los parecidos van seguidos.
@@ -179,7 +178,7 @@ export const ROLES = [
 ];
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
-  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores y plantas', 'plant', 'flowers '], ['Poner nidos y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
+  terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost icesea iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
@@ -275,7 +274,7 @@ const TIPS = {
   boar: 'Jabalíes: hozan en el bosque y comen bayas y fruta caída; las crías tienen rayas',
   pig: 'Cerdos: comen de todo, hozan y se revuelcan en el barro; se doman y viven en el corral',
   cerdoli: 'Cerdolíes: la cruza de jabalí y cerdo. Nacen solos si un jabalí y un cerdo se encuentran; andan más cerca de los pueblos y hozan los campos',
-  flowers: 'Flores silvestres: dan néctar a las abejas y las mariposas, que las polinizan',
+  flowers: 'Flores silvestres mezcladas, las que van en cada tierra: dan néctar a las abejas y las mariposas, que las polinizan',
   hive: 'Panal en un árbol de hoja: sus abejas juntan néctar y hacen miel. Los osos la roban y los aldeanos la cosechan',
   spider: 'Arañas: cada una teje su tela entre dos plantas y no deja que otra se arrime; comen lo que queda pegado',
   dragonfly: 'Libélulas: cazan moscas, mariposas y abejas en el aire. Cada macho defiende un pedazo de orilla, y ponen sus huevos en el agua',
@@ -315,7 +314,6 @@ const TIPS = {
   octopus: 'Pulpo: vive solo en el fondo de la costa, en la cueva que cava y tapa con piedras. Sale de noche a cazar cangrejos y almejas, se pone del color del fondo y, si lo atacan, larga tinta',
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',
-  coral: 'Corales: de día viven del sol y de noche atrapan plancton. Quieren agua de mar bajita y tibia. Cada toque suelta una colonia de otra clase',
   clam: 'Almejas: viven enterradas en la arena, cerca de la playa, y cuelan el plancton del agua',
   seal: 'Focas: pescan en el mar helado y salen a descansar a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
   penguin: 'Pingüinos: hacen la colonia en la costa nevada, con nidos de piedritas; la pareja empolla y pesca por turnos',

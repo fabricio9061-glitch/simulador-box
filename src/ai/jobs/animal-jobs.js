@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
 import { feat, forceOf } from '../../world/mettle.js?v=777';
 import { hooks } from '../../world/mad.js';
@@ -64,6 +65,7 @@ import { dryFor } from '../dry-bed.js';
 import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
+import { palPlace, palPull } from '../kith.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
@@ -186,6 +188,14 @@ const BJ = k => ({ get label() { return bj(k).label; }, start: (...a) => bj(k).s
 
 const noFruit = (ctx, e, i) => { ctx.w.get(e, 'Brain').noFruit = { i, until: ctx.tick + 900 }; };   // no llega (un cerco, un barranco): por un rato prueba con otra
 const ART = s => `${/^(cocos|dátiles|frutos)/.test(s) ? 'los' : 'las'} ${s}`;
+// ¿Vale la pena seguir? Los lobos de verdad dejan pronto a la presa que se les aleja, y siguen, a veces kilómetros, a la que tienen cerca o van alcanzando
+// (Mech y Korb, 1978: un lobo corrió a un ciervo casi 21 km). Solo mientras le dé el aliento (ai/sleep.js); sin aliento, la paciencia vuelve a contar. Los números son nuestros.
+const HEEL = 6, KEPT = 1200;                                              // a cuántas casillas la siente a mano; y lo más que estira la paciencia
+function gaining(n, job, d, tick) {
+  if (n.puff || (job.kept = (job.kept ?? 0) + 1) > KEPT) return false;
+  if (d < (job.best ?? 99) - 0.4) { job.best = d; job.gainAt = tick; }
+  return d < HEEL || tick - job.gainAt < 60;
+}
 export const JOBS = {
   ...Object.fromEntries(['DenDig', 'DenMove', 'DenCarried', 'DenNest', 'DenTend', 'DenFood', 'DenStay', 'DenRoam', 'DenEat', 'DenHide'].map(k => [k, DJ(k)])),
   ...Object.fromEntries(['BearDig', 'BearBed', 'BearNurse', 'BearCub', 'BearCave', 'BearDuel'].map(k => [k, BJ(k)])),
@@ -430,7 +440,7 @@ export const JOBS = {
     label: 'Huyendo',
     start(ctx, e, job) {
       const { w } = ctx, t = threatNear(w, e), person = w.has(e, 'Person'), b = w.get(e, 'Brain');
-      let q = t ? w.get(t.e, 'Position') : null;
+      let q = t ? t.x == null ? w.get(t.e, 'Position') : { x: t.x, y: t.y } : null;   // si algo se lo tapó, huye de donde lo vio
       if (!q && !person) {                                             // no lo vio: huye de donde vino la alarma
         const al = alarmFresh(b, ctx.tick);
         if (al) { q = { x: al.x, y: al.y }; job.label = fleeLabel(al); job.told = al.saw ? null : al.k ?? '?'; }
@@ -582,13 +592,14 @@ export const JOBS = {
       const cover = (tx, ty) => (small ? shelterAt(grid, tx, ty) * (0.08 + 0.3 * risk) : 0);
       let br = 0;
       const free = !w.has(e, 'Livestock'), snowed = free && frostTile(grid, here) && (NORTHERN.has(sid) || sid === 'moose');   // el que vive en la nieve busca ahí mismo: escarba líquenes, roe ramitas
+      const pal = palPlace(w, e, ctx.tick);                              // si puede, come al lado de su amigo (ai/kith.js)
       const yl = yielders(w, e);                                        // los de más rango que comen al lado: les deja el lugar (ai/herd.js)
       if (yl.length && yieldAt(yl, x, y) > 0.1) job.label = 'Le deja el mejor pasto a quien manda';
       if (grid.grass[here] > 0.3 && yieldAt(yl, x, y) < 0.1 && dangerAt(b, x, y) * fear < 0.4 && !(risk > 0.3 && shelterAt(grid, x, y) < 0.5)) best = [x, y];
       else for (let k = 0; k < (reach > 9 ? 80 : 50); k++) {
         const r = 1 + rng() * reach, a = rng() * 6.283, tx = Math.round(x + Math.cos(a) * r), ty = Math.round(y + Math.sin(a) * r);
         if (!grid.passable(tx, ty)) continue;
-        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0) + (snowed && frostTile(grid, ty * grid.w + tx) ? 0.4 : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
+        const s = grid.grass[ty * grid.w + tx] - r * 0.27 / reach - dangerAt(b, tx, ty) * 0.25 * fear + cover(tx, ty) - yieldAt(yl, tx, ty) + palPull(pal, tx, ty) - (free ? dislike(grid, sid, x, y, tx, ty, b.likes) : 0) + (snowed && frostTile(grid, ty * grid.w + tx) ? 0.4 : 0);   // ni por un buen pasto se mete en la nieve (world/habitat.js)
         if (s > bs) { bs = s; best = [tx, ty]; br = r; }
       }
       job.cover = !!best && risk > 0.3 && shelterAt(grid, best[0], best[1]) >= 0.5;
@@ -777,6 +788,8 @@ export const JOBS = {
         }
         return 'RUNNING';
       }
+      if (!carcass && job.S && !job.S.on && (job.more = (job.more ?? 0) + 1) < 350) job.giveUpAt++;   // mientras la busca no se le pasa la paciencia
+      if (!carcass && !sp0.stealth && job.S?.on && gaining(w.get(e, 'Needs'), job, d, ctx.tick)) job.giveUpAt++;   // la tiene cerca o la va alcanzando: no la larga
       if (!carcass && ctx.tick > job.giveUpAt) { learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); huntOver(ctx, e, t, job, false, 'ran'); return 'FAIL'; }   // se escapó (y aprende)
       if (!carcass && sp0.sprint && mover.run && ++job.ran > sp0.sprint) {   // el león corre rápido, pero muy poco: se cansa y la deja
         job.tired = true; job.label = 'Se cansó de correr'; mover.path.length = 0; mover.run = false; count(ctx.grid, 'leonSeCansa');
@@ -788,6 +801,7 @@ export const JOBS = {
         const r = bunched(ctx, e, t, job);
         if (r) return r;
       }
+      if (!carcass) { const r = lostSight(ctx, e, t, job, d, q, sp0); if (r) return r; }   // algo se la tapó: la busca (ai/seek.js)
       // En manada cada uno tiene su lugar: el primero corre detrás de la presa, los que siguen se abren por los costados
       // para cortarle el paso y los que sobran (más de cuatro) se quedan atrás, esperando (ai/herd.js).
       let role = null;
@@ -1326,6 +1340,34 @@ export const JOBS = {
   },
 };
 
+// ¿Todavía la tiene? Se fija cada pocos pasos; si algo se la tapa, va a buscarla (ai/seek.js). Los de su manada que la ven le muestran para dónde fue.
+function lostSight(ctx, e, t, job, d, q, sp) {
+  const { w, grid, tick } = ctx, S = (job.S ??= newSeek(q.x, q.y, tick)), m = w.get(e, 'Mover');
+  if (tick >= (job.lookAt ?? 0)) {
+    job.lookAt = tick + 4;
+    let got = holds(w, e, t, d, Math.max(sp.sight * 1.3, nearRange(sp, w.get(e, 'Needs'))));
+    if (!got && job.pack && tick >= (job.palsAt ?? 0)) { job.palsAt = tick + 12; got = packSees(w, e, t); }
+    if (got) { if (!S.on) { job.repathAt = 0; count(grid, 'laVolvioAVer'); } spot(S, q.x, q.y, tick); }
+    else if (S.on) { if (whereNow(grid, S, w.get(e, 'Position'), t, w.get(e, 'Species').id, tick, ctx.rng, 0.5, () => true)) m.path.length = 0; }
+  }
+  if (S.on) return null;
+  const ok = (x, y) => grid.passable(Math.floor(x), Math.floor(y), false);
+  if (!whereNow(grid, S, w.get(e, 'Position'), t, w.get(e, 'Species').id, tick, ctx.rng, mindOf(w, e).bold, ok)) {
+    learnHunt(w.get(e, 'Brain'), w.get(t, 'Species')?.id, false); huntOver(ctx, e, t, job, false, 'ran'); return 'FAIL';   // no la encontró
+  }
+  if (S.moved || !m.path.length && tick >= job.repathAt) {
+    S.moved = false; job.repathAt = tick + 15;
+    if (!goTo(ctx, e, Math.floor(S.gx), Math.floor(S.gy), { adjacent: !ok(S.gx, S.gy), maxNodes: 1200 })) S.till = tick;
+  }
+  m.run = !S.how && !sp.stealth && Math.hypot(S.gx - w.get(e, 'Position').x, S.gy - w.get(e, 'Position').y) > 1.5 && S.vx * S.vx + S.vy * S.vy > 0.002;   // si iba corriendo atrás, llega corriendo a la esquina
+  job.label = seekText(S);
+  return 'RUNNING';
+}
+function packSees(w, e, t) {
+  const p = w.get(e, 'Position');
+  for (const o of w.query('Brain', 'Position')) { const j = o !== e && w.get(o, 'Brain').job; if (j && j.type === 'Hunt' && j.target === t && j.S?.on) { const q = w.get(o, 'Position'); if (Math.hypot(q.x - p.x, q.y - p.y) < 14) return true; } }
+  return false;
+}
 // Hacia una gotita de olor, un poco corrido a un lado y al otro cada vez (el zigzag del que rastrea).
 function trackTo(ctx, e, job, x, y) {
   const p = ctx.w.get(e, 'Position'), a = Math.atan2(y - p.y, x - p.x), z = job.side * (0.6 + ctx.rng() * 0.8);
@@ -1492,7 +1534,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   if ((sp.herd || sp.pack) && !hungry && !w.has(e, 'Livestock') && soloWish(w, e) < LONER) {
     const f = followSpot(w, e, ctx.tick, rng);
     if (f) { c = f; job.label = sp.pack ? 'Va detrás del que manda en la manada' : MATRIARCH_LABEL(w, e); }
-    else if (sp.herd) { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; }
+    else if (sp.herd) { const P = palPlace(w, e, ctx.tick); if (P?.now) { c = [P.x, P.y]; job.label = `Pasea al lado de su ${w.get(P.e, 'Sex')?.sex === 'F' ? 'amiga' : 'amigo'}`; } else { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; } }
     else c = null;
   }
   const [bx, by] = c ? [Math.round(c[0]), Math.round(c[1])] : [x, y];

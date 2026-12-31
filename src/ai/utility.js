@@ -1,3 +1,4 @@
+import { kithScores } from './kith.js';
 import { BED, FRESH, SPENT, sleeps } from './sleep.js';
 import { cheerScores } from '../world/renown.js?v=777';
 import { onesOf } from '../world/kinds.js';
@@ -218,7 +219,8 @@ function options(ctx, e) {
   const milk = suckling(w, e);                                  // cría que todavía mama: los cachorros no cazan
   const smell = nearRange(sp, n);                               // lo que tiene a la vista; más lejos, solo si lo huele (Track)
   const kill = KEEP[w.get(e, 'Species').id] && !milk ? nearKill(w, e, ctx.tick) : null;   // se acuerda de su presa (ai/larder.js)
-  const foodVisible = sp.diet === 'grass' || (sp.diet === 'dig' && !milk) || sp.diet !== 'dig' && (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
+  const job0 = w.get(e, 'Brain').job, seeking = job0?.type === 'Hunt' && job0.S?.on === false;   // se le escondió hace un momento: sabe que está por ahí y la sigue buscando (ai/seek.js)
+  const foodVisible = seeking || sp.diet === 'grass' || (sp.diet === 'dig' && !milk) || sp.diet !== 'dig' && (!milk && (!!kill || carcassNear(w, e, smell) || preyNear(w, e, smell, ctx.tick) || (sp.eatsEggs && eggNear(w, e, smell))));
   const napAt = (sp.napAt ?? 0.3) - 0.05 + (0.5 - mindOf(w, e).active) * 0.1;   // el perezoso se echa a dormir antes
   // Se anota todo en la misma lista que devuelve common: copiarla entera a una nueva, cada vez que alguien piensa, era de lo más caro de pensar.
   const o = common(ctx, e, sp), own = animalLife(ctx, e, sp, n, restTime, milk);
@@ -255,6 +257,7 @@ function options(ctx, e) {
   else if (ph && ctx.tick >= ph.until) w.get(e, 'Brain').packHunt = null;
   warrenOptions(ctx, e, sp, n, restTime, milk, o);              // madriguera y despensa (conejos, ratones) y quien las asalta (world/warren.js)
   vitalScores(ctx, e, o);                                       // enfermo, rengo, viejo o con los nervios de punta (ai/vitality.js)
+  kithScores(ctx, e, o);                                          // extraña a su amigo y va a buscarlo (ai/kith.js)
   ethologyScores(ctx, e, o);                                     // lo propio de cada especie (ai/ethology.js)
   nightClock(ctx, e, o, n);                                      // el jabalí, más de noche que de día (ai/temper.js)
   if (w.get(e, 'Species').id === 'fox') denScores(ctx, e, o);    // la madriguera y los cachorros (world/fox-den.js)

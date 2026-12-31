@@ -330,7 +330,7 @@ function cross(p) {                                                         // u
   const R = hx('4e1418 8a2424 c43a30 e8604a ffa88a');
   p.each((x, y) => { const a = x + 0.5 - 30, b = y + 0.5 - 30, m = Math.max(Math.abs(a + b), Math.abs(a - b)) / 1.42, n = Math.min(Math.abs(a + b), Math.abs(a - b)) / 1.42; return m > 9.2 || n > 3.2 ? null : [R, m > 8 || n > 2.1 ? 0 : 3.2 - (a + b) * 0.1]; });
 }
-const SAME = { flower: 'flowers', ant: 'anthill' };
+const SAME = { flower: 'flowers', ant: 'anthill', coral: 'staghorn', nest: 'twig' };
 for (const n of NATURE) ART[n.id] = p => {
   const small = NATURE_ART[SAME[n.what] ?? n.what ?? n.put];
   if (small) { small(p, { clod }); if (n.nature === 'cut') cross(p); return; }

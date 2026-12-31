@@ -22,6 +22,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { alarmClass, callFor } from './inner.js';
 import { senseMul, stressOf } from './vitality.js';
 import { kindred } from '../data/cerdoli.js';
+import { coverECS, inView } from '../world/view.js';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -117,7 +118,7 @@ export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
   const p = w.get(e, 'Position');
   let diff = Math.abs(Math.atan2(q.y - p.y, q.x - p.x) - heading(w, e)) % (2 * Math.PI);
   if (diff > Math.PI) diff = 2 * Math.PI - diff;
-  return diff <= fovOf(sp, b.job) ? 1 : 0;
+  return diff <= fovOf(sp, b.job) && inView(coverECS(w, e, o, p, q), d, r) ? 1 : 0;   // y que no haya nada en el medio (world/view.js)
 }
 
 // A qué distancia sale corriendo de un peligro que ve: el valiente lo deja acercarse más (lo mira, listo para huir).

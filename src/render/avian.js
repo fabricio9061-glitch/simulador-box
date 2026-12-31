@@ -11,6 +11,7 @@ import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } 
 import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=777';
 import { flesh } from './flesh.js?v=777';
 import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=777';
+import { dozing } from '../world/critter-mind.js';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 export const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -197,12 +198,13 @@ export function perched(c, s, t, o, P0, COL, mode, extra) {
   const P = s.P, B = s.body, face = c.face ?? 1;
   if (s.face !== face) { s.face = face; B.legs.forEach((L, i) => { L.plant = B.trk + P.legs[i].x; L.air = false; }); }
   const air = birdWeather(c, s, t), idle = !['eat', 'feed', 'toss', 'peck', 'walk', 'preen', 'sleep'].includes(mode) && s.v < 0.03, tuckUp = idle && air.puff > 0 && !s.att;
-  let pose; if (tuckUp) { const S0 = P.pose.stand, hide = air.puff > 1 && now(s, 'peek', t, 3, 9, 1.6) < 0; mode = hide ? 'cold' : mode; pose = hide ? P.pose.sleep ?? { ...S0, h: 0.9, f: S0.f * 0.95, head: [-1.4, 0.4], snout: 2.7 } : { ...S0, h: 1 - air.puff * 0.04, head: [S0.head[0] * 0.7, S0.head[1] + air.puff * 0.55] }; }   // la cabeza hundida entre las plumas; con mucho frío, el pico en el lomo
-  stepBody(B, P, { mode, pose, step: s.step, v: s.v * 32, slope: 0, look: tuckUp ? [0, 0, 0] : extra?.look ?? [0, 0, 0], tear: extra?.tear ?? 0, gape: idle ? air.pant : 0, perch: (extra?.low ?? 2) > 2 }, s.dt);
+  const nod = dozing(c) && idle && !tuckUp;                              // dormida: la cabeza hundida entre los hombros y los ojos cerrados
+  let pose; if (nod) { const S0 = P.pose.stand; pose = { ...S0, h: 0.95, head: [S0.head[0] * 0.5, S0.head[1] + 1] }; } else if (tuckUp) { const S0 = P.pose.stand, hide = air.puff > 1 && now(s, 'peek', t, 3, 9, 1.6) < 0; mode = hide ? 'cold' : mode; pose = hide ? P.pose.sleep ?? { ...S0, h: 0.9, f: S0.f * 0.95, head: [-1.4, 0.4], snout: 2.7 } : { ...S0, h: 1 - air.puff * 0.04, head: [S0.head[0] * 0.7, S0.head[1] + air.puff * 0.55] }; }   // la cabeza hundida entre las plumas; con mucho frío, el pico en el lomo
+  stepBody(B, P, { mode, pose, step: s.step, v: s.v * 32, slope: 0, look: tuckUp || nod ? [0, 0, 0] : extra?.look ?? [0, 0, 0], tear: extra?.tear ?? 0, gape: idle ? air.pant : 0, perch: (extra?.low ?? 2) > 2 }, s.dt);
   B.tuck = tuckUp ? 0 : null; B.droop = idle ? air.hot * 0.6 : 0; B.warm = air.hot; const PF = fatOf(P, s, air.puff);
-  B.shut = mode === 'cold' && frac(t * 0.11 + s.q) < 0.6 || blink(s, t, 2, 6); B.rouse = !!extra?.rouse;
+  B.shut = mode === 'cold' && frac(t * 0.11 + s.q) < 0.6 || blink(s, t, 2, 6) || dozing(c); B.rouse = !!extra?.rouse;
   const W = extra?.W ?? 30, H = extra?.H ?? 26, ox = W / 2, oy = H - (extra?.low ?? 2);                 // low: lo que cuelga por debajo de las patas (la cola larga)
-  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.rouse ? 1 : 0) + mode + (tuckUp ? 'u' : '') + air.puff + ',' + air.hot + (extra?.key ?? '');
+  const key = bodyKey(B) + (B.shut ? 1 : 0) + (B.rouse ? 1 : 0) + mode + (tuckUp ? 'u' : nod ? 'z' : '') + air.puff + ',' + air.hot + (extra?.key ?? '');
   const img = bake(s, key, W, H, () => paintBody(B, PF, ox, oy, { over: () => { if (mode === 'eat') carrion(B, ox, oy); P.over?.(B, PF); extra?.over?.(B, P); } }), COL.rim);
   return { img, ax: ox, ay: oy };
 }

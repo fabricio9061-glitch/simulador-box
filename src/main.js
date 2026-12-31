@@ -101,7 +101,7 @@ import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './wo
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=777';
 import { drawLava } from './render/lava.js?v=777';
-import { clearSmall, putSmall, whyNotSmall } from './world/nature-small.js?v=777';
+import { budding, clearSmall, putSmall, whyNotSmall } from './world/nature-small.js?v=777';
 import { clearNature, coalStranded, natureAt, putOre, putTree, whyNot } from './world/nature-tools.js?v=777';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=777';
@@ -213,6 +213,7 @@ import { needsSystem } from './systems/needs.js';
 import { plagueRows } from './world/sick-ways.js';
 import { ILLS, vitalitySystem, vitalText, vitalOf, vitalThought, hasBody, senescence } from './ai/vitality.js';
 import { socialText, rankSystem } from './ai/herd.js';
+import { kithText } from './ai/kith.js';
 import { movingSystem } from './ai/moving.js';
 import { agingSystem } from './systems/aging.js';
 import { LARVA, lifespanSystem, meanDays, organsOf, tollOf, tollRows } from './world/lifespan.js?v=777';
@@ -2252,7 +2253,7 @@ function showPanel() {
     social(sp) ? ['pals', 'Compañía', n.social ?? 1, (n.social ?? 1) < 0.45 ? '#e08a5d' : '#7ac08a', v => v >= 0.7 ? ga('Acompañado', 'Acompañada') : v >= 0.45 ? ga('Medio solo', 'Medio sola') : ga('Solo', 'Sola')] : null, LIFE.fat(n.fat ?? 0, ga), coldBlooded(spId) ? heatTile(brain, ga) : feelsHeat(spId) ? heatCell(grid, spId, brain, world.get(e, 'Position'), clock.hour, ga) : null, lifeTile(spId, e, a.ticks, a.max, ga, { young: !grown }), calmTile(vitalOf(world, e)?.stress ?? 0, ga, whyTense(vitalOf(world, e), female))],
   { ...MEANS, warm: HEAT_MEANS });
   // Las secciones: una línea de resumen siempre a la vista; se abren al tocarlas (y se recuerda cuáles quedaron abiertas).
-  const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) || socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
+  const say = voiceThought(world, { e }, clock.tick) || waveThought(world, grid, e, clock.tick) || shipThought(world, grid, e, clock.tick, female) || risenThought(world, e, clock.tick, female) || luckThought(world, e, clock.tick, female) || thoughtE(world, e, clock.tick), plan = planText(brain, clock.tick), wants = brainWants(brain), social2 = petText(world, e) ? [petText(world, e), kithText(world, e, clock.tick)].filter(Boolean).join(' ') : socialText(world, e, clock.tick), warren = warrenText(world, e, clock.tick) || denText(world, grid, e, clock.tick) || bearDenText(world, grid, e), own = killText(world, brain, world.get(e, 'Position').x, world.get(e, 'Position').y, clock.tick, female);
   const cue = brain.hes && !brain.hes.cower && clock.tick < brain.hes.until ? 'duda entre dos cosas' : brain.air ? world.get(selected, 'Brain')?.mutant?.human ? 'levanta la nariz y huele el viento' : 'levanta el hocico y huele el viento' : brain.job?.type === 'Track' ? 'va con la nariz al suelo, siguiendo el rastro' : '';
   const sight = Math.round(sightOf(world, e, mind));
   const secs = [
@@ -2727,10 +2728,10 @@ function natureTool(sx, sy, first) {
     const x = Math.round(fx + (tx - fx) * (n ? s / n : 0)), y = Math.round(fy + (ty - fy) * (n ? s / n : 0)); if (!grid.inside(x, y)) continue;
     if (small) { const o = clearSmall(world, grid, x === tx && y === ty ? wx : x + 0.5, x === tx && y === ty ? wy : y + 0.5, brushSize, tool.what, clock.tick); did += o.n; if (o.say) toast(o.say, 4500); continue; }
     if (cut) { did += clearNature(grid, x, y, brushSize, tool.what, clock.tick); continue; }
-    if (tool.nature === 'plant' || tool.nature === 'home') {
-      if (!first && naturePut && Math.hypot(x - naturePut[0], y - naturePut[1]) < (tool.put === 'mint' || tool.put === 'chamomile' ? 1 : 2)) continue;
+    if (tool.nature === 'plant' || tool.nature === 'flower' || tool.nature === 'sea' || tool.nature === 'home') {
+      if (!first && naturePut && Math.hypot(x - naturePut[0], y - naturePut[1]) < (tool.put === 'mint' || tool.put === 'chamomile' || tool.put === 'weed' || (tool.nature === 'flower' && tool.put !== 'sunflower') ? 1 : 2)) continue;
       const i = putSmall(world, grid, x, y, tool.put, clock.tick, !first);
-      if (i >= 0) { did++; naturePut = [i % grid.w, (i / grid.w) | 0]; if (tool.nature === 'home' && Math.hypot(naturePut[0] - x, naturePut[1] - y) > 2.5) toast('Ahí no entraba: quedó en el claro más cercano', 4000); } else if (first) toast(whyNotSmall(grid, y * grid.w + x, tool.put), 4500);
+      if (i >= 0) { did++; naturePut = [i % grid.w, (i / grid.w) | 0]; if (tool.nature === 'home' && Math.hypot(naturePut[0] - x, naturePut[1] - y) > 2.5) toast(tool.put === 'burrow' || tool.put === 'den' ? 'Ahí no entraba: quedó en el claro más cercano' : 'Ahí no entraba: quedó en el lugar más cercano', 4000); else if (first && tool.nature === 'flower' && budding(grid, tool.put)) toast('Todavía están cerradas: cada flor se abre cuando llega su tiempo', 4000); } else if (first) toast(whyNotSmall(grid, y * grid.w + x, tool.put), 4500);
       continue;
     }
     if (!first && naturePut && Math.hypot(x - naturePut[0], y - naturePut[1]) < 2) continue;
@@ -2739,7 +2740,7 @@ function natureTool(sx, sy, first) {
     else if (first) toast(grid.tree[y * grid.w + x] && tool.nature === 'tree' ? 'Ahí ya hay un árbol' : whyNot(grid, y * grid.w + x, tool.nature === 'tree'));
   }
   if (!did) return;
-  sound.brush((cut ? ['tree', 'flower', 'herb', 'bush', 'lily', 'hive'].includes(tool.what) : tool.nature === 'tree' || tool.nature === 'plant') ? 'wet' : 'dry');
+  sound.brush((cut ? ['tree', 'flower', 'herb', 'shroom', 'weed', 'coral', 'bush', 'lily', 'hive'].includes(tool.what) : tool.nature === 'tree' || tool.nature === 'sea' || tool.nature === 'plant' || tool.nature === 'flower') ? 'wet' : 'dry');
   natureDirty = true; hoverAgain?.(); showPanel();
 }
 // Marca casillas de granja con el tamaño del pincel; los aldeanos las aran, siembran y cosechan.
@@ -3082,10 +3083,11 @@ const NEST_CARD = {
   vulture: ['Nido de buitre', 'Unas ramas sobre una repisa de la roca. Los padres traen la comida en el buche.'],
   parrot: ['Hueco de loro', 'Un agujero en el tronco. Adentro van los huevos y los pichones.'],
   toucan: ['Hueco de tucán', 'Un agujero en el tronco. Adentro van los huevos y los pichones.'],
+  bare: ['Nido de ramas', 'Está vacío. Se lo puede quedar un búho, que no arma nido propio, una garza o un águila. Si nadie lo usa, con los días el viento lo deshace.'],
   swallow: ['Nido de golondrina', 'Una taza de barro, hecha bolita por bolita, pegada bajo un alero, a la roca o a un árbol.'],
   penguin: ['Nido de pingüino', 'Un redondel de piedritas. Los padres se turnan para darles calor a los huevos: si quedan solos mucho rato, se enfrían.'],
 };
-const birdPic = k => lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
+const birdPic = k => k === 'bare' ? landIcon('put_twig') : lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
 function nestCard(t) {
   const F = nestFolk(grid, t.s), k = t.s.kind; if (!F) return null;
   return withTiles({ img: birdPic(k), title: NEST_CARD[k][0], act: homeCount(F, k === 'penguin' ? ['pingüino', 'pingüinos'] : ['ave', 'aves']) || 'Vacío ahora', body: `<p>${NEST_CARD[k][1]}</p>` },
@@ -3278,6 +3280,7 @@ const woodTile = () => res('wood', 'Madera', null, '#b07a45', RESOURCES.wood.amo
 const nestTile = i => { const l = nestsInTree(grid, i), n = l.reduce((t, q) => t + q.F.n, 0); return l.length ? [res('home', l.length === 1 ? 'Nido' : 'Nidos', null, '#8fd45f', n, `cuántas aves tienen acá su nido, también las que salieron.`, n === 1 ? 'Ave en el nido' : 'Aves del nido')] : []; };
 const regrow = (left, all) => res('life', 'Días que faltan', 1 - left / all, '#8fd45f', Math.max(1, Math.round(left / TICKS_PER_DAY)), 'hasta que vuelva a haber un árbol grande.');
 const BURNT_TEXT = { cotton: 'El fuego le quemó las hojas y los capullos y dejó las ramas negras. Rebrota desde abajo en unos días.', mint: 'Ardió todo lo que asomaba. Las raíces siguen vivas bajo la tierra: en unos días salen hojas nuevas.',
+  shroom: 'Se quemó lo que asomaba. El hongo sigue vivo bajo la tierra: con la próxima lluvia vuelve a brotar.',
   chamomile: 'Se quemó entera. En el suelo quedaron sus semillas: en unos días nacen plantas nuevas.', aloe: 'Las hojas de afuera se quemaron. Las secas del pie protegen el tallo del calor: casi siempre se salva el corazón y de ahí salen hojas nuevas.' };
 const SNAPPED = { wave: 'La quebró la gran ola', wind: 'La quebró el tornado', quake: 'La quebró el terremoto' };
 const PULLED = { wave: ['La arrancó la gran ola', 'El agua la sacó con raíz y la dejó tirada acá.'], wind: ['La arrancó el tornado', 'El viento la sacó con raíz y la tiró acá.'], quake: ['La arrancó el terremoto', 'El suelo se abrió debajo, le soltó la raíz y quedó tirada acá.'] };
@@ -3294,7 +3297,7 @@ function herbCard(i) {
     body: BURNT_TEXT[p.id] ? `<p>${BURNT_TEXT[p.id]}</p>` : p.id === 'nopal' ? '<p>El fuego le quemó las espinas y le cocinó las pencas. La raíz sigue viva: en unos días saca pencas nuevas.</p>' : '<p>El fuego le quemó las espinas y le tostó la piel. Si no se le quemó el corazón, que está arriba, se recupera. Si no, se seca.</p>' }, plantBar(i));
   const torn = tornState(grid, i);
   if (torn) return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: torn === 'mend' ? 'Rebrotando de la raíz' : SNAPPED[tornBy(grid, i)], body: '<p>La raíz aguantó y sigue viva: en unos días vuelve a crecer. Hasta entonces no da nada para juntar.</p>' }, plantBar(i));
-  return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : frostTile(grid, i) ? 'Con este frío no crece' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
+  return withTiles({ img: plantPic(grid, i, clock.tick), title: p.name, act: GOT(i) ? `Tiene ${GOT(i)}` : frostTile(grid, i) ? 'Con este frío no crece' : 'Nada para juntar ahora: está creciendo', body: `${plantText(p)}<p>${p.id === 'shroom' ? 'Al juntar las setas el hongo no se muere: vuelve a brotar del mismo lugar.' : grid.herb[i] ? 'Se cosecha sin arrancarla y vuelve a crecer de la raíz. Los aldeanos también la plantan cerca del pueblo.' : 'Crece solo en la pradera. Con las semillas, los aldeanos también lo siembran en el campo.'}</p>` }, plantBar(i));
 }
 const REGROW = 8 * TICKS_PER_DAY;                                       // lo que tarda un árbol talado (world/trees.js)
 function treeCard(i) {
@@ -3423,7 +3426,7 @@ function thingCard(t) {
       hasBody(o) ? calmTile(vitalOf(world, o.e)?.stress ?? 0, ga, whyTense(vitalOf(world, o.e), fem)) : null],
     { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
     const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = voiceThought(world, { c: o }, tick) || risenThought(world, o, tick, fem) || luckThought(world, o, tick, fem) || (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
-    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : ''].filter(Boolean).join(' · ');
+    const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : '', o.k ? kithText(world, o, tick) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';
     c.secs = [
       zombieSec(o, fem), toxSec(o, fem), hasBody(o) ? plagueSec(o.e, fem) : null, hasBody(o) || felt ? moodSec(hasBody(o) ? o.e : null, fem, '', felt) : null,

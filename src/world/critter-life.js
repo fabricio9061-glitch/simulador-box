@@ -62,6 +62,7 @@ const homeDist = (grid, a, b) => Math.hypot(a % grid.w - b % grid.w, ((a / grid.
 const SPACE = { owl: 15, eagle: 42, vulture: 2 };   // el águila necesita un territorio grande (superpredador)
 export function freeHome(grid, rng, kind, near = null) {
   const homes = onesOf(grid, kind).filter(c => c.k === kind && !c.gone && !c.floater && !c.young && c.home != null).map(c => c.home);
+  for (const n of grid.bareNests ?? []) if (kind !== 'vulture' && near && n.by == null && homeDist(grid, near[1] * grid.w + near[0], n.i) < 40 && !homes.some(h => homeDist(grid, h, n.i) < SPACE[kind])) return n.i;   // un nido vacío cerca (bird-homes.js)
   for (let k = 0; k < 24; k++) {
     let i;
     if (kind === 'owl') i = near && k < 16 ? owlHome(grid, rng, near[0], near[1], 26) : owlHome(grid, rng, grid.w / 2, grid.h / 2, Math.max(grid.w, grid.h) / 2);
@@ -534,6 +535,9 @@ export function packCritters(grid) {
     if (c.learn) o.learn = JSON.parse(JSON.stringify(c.learn));
     if (c.dad?.mi) o.dad = JSON.parse(JSON.stringify(c.dad));            // el padre de los huevos que lleva la tortuga de tierra
     if (c.pals) o.pals = { ...c.pals };                                  // a quién espulga más el mono (ai/critter-ethology.js)
+    if (c.kith) o.kith = JSON.parse(JSON.stringify(c.kith));            // a quién le debe un favor y a quién no perdona (ai/kith.js)
+    if (c.drift) o.drift = JSON.parse(JSON.stringify(c.drift));         // lo que le fue cambiando el carácter y por qué (ai/inner.js); hasta la v775 se perdía al guardar
+    if (c.folk) o.folk = JSON.parse(JSON.stringify(c.folk));            // a quién se acostumbró y a quién no perdona (ai/temper.js)
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
     if (c.lost) o.lost = plain(c.lost);                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)

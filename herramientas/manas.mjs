@@ -13,12 +13,13 @@ if (process.env.ESCENA) {
     S.simulate(1); for (const e of [...w.query('Species')]) w.destroy(e); g.critters.length = 0; const sum = {}, usos = {}; g.eth = {};
     const sitios = []; for (let i = 0; i < 4000 && sitios.length < 10; i++) { const x = 12 + rng() * (g.w - 24) | 0, y = 12 + rng() * (g.h - 24) | 0; let n = 0; for (let b = -6; b <= 6; b++) for (let a = -6; a <= 6; a++) if (g.passable(x + a, y + b)) n++; if (n > 130 && !sitios.some(q => Math.hypot(q[0] - x, q[1] - y) < 22)) sitios.push([x, y]); }
     const fuerza = (e, t, k, way) => { const W = ((w.get(e, 'Brain').learn ??= { fear: {}, hunt: {} }).way ??= {}), q = (W[t] ??= {})[k] ??= { now: way, t: {}, h: {} }; q.now = way; for (const u in q.t) { (usos[t] ??= {})[u] = [(usos[t][u]?.[0] ?? 0) + q.t[u][0], (usos[t][u]?.[1] ?? 0) + q.t[u][1]]; } q.t = {}; };
-    const cz = []; for (let v = 0; v < dias * 6; v++) {
+    let sueltas = 0, vivas = 0; const cz = []; for (let v = 0; v < dias * 6; v++) {
       for (const e of [...w.query('Species')]) w.destroy(e); cz.length = 0; const pr = [];
       for (const [x, y] of sitios) { cz.push(spawnAnimal(w, rng, H, x, y, { sex: 'M', ageFrac: 0.4 })); for (let i = 0; i < 4; i++) { const a = rng() * 6.28, X = Math.round(x + Math.cos(a) * 9), Y = Math.round(y + Math.sin(a) * 9); if (g.passable(X, Y)) pr.push(spawnAnimal(w, rng, P, X, Y, { sex: i % 2 ? 'M' : 'F', ageFrac: 0.4 })); } }
       for (let i = 0; i < 60; i++) { for (const e of cz) if (w.has(e, 'Needs')) { w.get(e, 'Needs').hunger = 0.25; w.get(e, 'Needs').thirst = 1; w.get(e, 'Needs').energy = 1; (w.get(e, 'Brain').cooldown ??= {}).Hunt = 0; fuerza(e, 'hunt', P, mana); } for (const e of pr) if (w.has(e, 'Brain') && w.has(e, 'Needs')) { fuerza(e, 'run', H, huye); } S.simulate(10); }
+      sueltas += pr.length; vivas += pr.filter(e => w.has(e, 'Health') && w.get(e, 'Health').hp > 0 && !w.has(e, 'Carcass')).length;
     }
-    return { sitios: sitios.length, usos, eth: Object.fromEntries(Object.entries(g.eth).filter(([k]) => /^(caza:|escapa:(cover|dodge)|cambia)/.test(k))) };
+    return { sitios: sitios.length, sueltas, vivas, usos, eth: Object.fromEntries(Object.entries(g.eth).filter(([k]) => /^(caza:|escapa:(cover|dodge)|cambia)/.test(k))) };
   }, [process.env.ESCENA, process.env.MANA ?? 'own', process.env.HUYE ?? 'own', +dias]);
   console.log(process.env.ESCENA, 'caza', process.env.MANA ?? 'own', 'huye', process.env.HUYE ?? 'own', JSON.stringify(r)); if (malo.length) console.log(malo[0]); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0);
 }

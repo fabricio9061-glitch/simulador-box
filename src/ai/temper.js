@@ -47,6 +47,7 @@ import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
 import { engage, jolt } from '../world/melee.js?v=777';
 import { count } from './ethology.js';
+import { harmed, grudge as sore, liking, hasFoe } from './kith.js';
 import { dragonStruck, dragonYield } from '../world/dragon.js?v=777';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
@@ -206,7 +207,7 @@ function feel(w, grid, x, tick) {
   const T = temperOf(w, x), id = idOf(w, x), kids = kidsOf(w, x), p = at(w, x), adultM = sexX(w, x) === 'M';
   const rival = T.duel && adultM && isE(x) && lifeStage(w, x) === 'adult' && !w.has(x, 'Livestock');
   const loose = anyMad(tick);                                             // hay alguno fuera de sí: puede venírsele encima a cualquiera
-  if (!kids && T.irrit < 0.15 && !H.ire && !H.folk && !loose) return;
+  if (!kids && T.irrit < 0.15 && !H.ire && !H.folk && !loose && !hasFoe(H, tick)) return;
   const m = mindX(w, x), care = adultM ? T.dad ?? 0 : T.care, tame = isE(x) && w.has(x, 'Livestock'), asleep = isE(x) ? H.asleep : dozing(x);
   const sap = rival ? (phaseOf(tick) >= 2 ? 1.25 : 1.05) : 1;           // los machos, con más sangre en el ojo en su época
   let best = null, top = 0, why = null, kid = null, love = 0, gone = false; const me = keyOf(x);
@@ -222,9 +223,10 @@ function feel(w, grid, x, tick) {
     if (same && !wild) { v = rivalry(w, x, o.x, d, m, tick) * (0.5 + 0.7 * T.irrit) * sap; y = 'rival'; }
     else {
       const danger = wild ? 1 : o.person ? (o.child ? 0.5 : 0.8) : eats(o.id, id) ? 1 : tame ? 0 : FOODWEB[o.id]?.level >= 3 && HEFT[o.id] > HEFT[id] * 0.15 ? 0.6 : HEFT[o.id] > HEFT[id] * 1.1 ? 0.28 : 0;   // un cazador cualquiera cerca de los míos, mala espina
-      if (!danger) continue;
+      const gr = o.person ? 0 : sore(H, o.k, tick);                      // ese mismo ya lo lastimó (ai/kith.js)
+      if (!danger && gr < 0.1) continue;
       const way = closing(w, x, o), come = Math.max(0, way), out = isE(o.x) ? !!w.get(o.x, 'Brain')?.asleep : dozing(o.x), high = !isE(o.x) && (o.x.z ?? 0) > 1.6 && o.x.s !== 'dive' && o.x.s !== 'swoop';
-      const [used, grudge] = o.person ? folk(H, o.k, tick) : [0, folk(H, o.k, tick)[1]];
+      const [used, grudge] = o.person ? folk(H, o.k, tick) : [0, Math.max(gr, folk(H, o.k, tick)[1])];
       if (kids && care) {                                                // ¿qué tan cerca está de los míos?
         const prey = huntsKid(w, o, kids), R = 2.5 + 3.2 * care;
         for (const k of kids) {
@@ -250,6 +252,7 @@ function feel(w, grid, x, tick) {
         if (d < 6 && !come && v < 0.5) note(H, o.k, 0.004 * (1 - used), 0, tick);                 // otra vez este, y no pasó nada: se va acostumbrando
       }
     }
+    if (y !== 'caza' && !wild) v *= 1 - 0.8 * liking(H, o.k, tick);       // un amigo, o uno que lo ayudó, no le molesta
     if (calmOf(holder(w, o.x), tick)) v *= 0.3;                          // se lo ve en paz: no inquieta
     if (how === 2) v *= 0.8;                                             // lo oye y no lo ve: no sabe bien qué es
     if (v > top) { top = v; best = o; why = y; kid = k0; love = lv; gone = off; }
@@ -457,6 +460,7 @@ export function strike(w, grid, rng, tick, x, foe, I) {
   I.v -= duel ? 0.05 : (patient(I) ? 0.5 : I.wild ? 0.08 : 0.26) + 0.1 * (1 - mindX(w, x).bold);   // se descarga (al que solo quería que se fuera, un golpe le alcanza)
   if (patient(I)) I.told = 0;                                             // y vuelve a darle tiempo a irse
   if (!duel) hooks.saw?.(w, grid, tick, x, foe, dead);                     // los que lo vieron (ai/witness.js)
+  if (!duel) harmed(w, tick, foe, x, frac);                               // también si lo mató: al que ese estaba atacando le hizo un favor (ai/kith.js)
   if (dead) { H.ire = null; return; }
   if (isP(w, foe)) { hooks.struck?.(w, tick, foe, x, frac); hurtPerson(w, grid, tick, x, foe, I); }
   else hurtBeast(w, grid, rng, tick, x, foe, I, frac, duel);
