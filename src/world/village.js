@@ -11,7 +11,7 @@ export function foundVillage(w, grid, rng, fromZero = false, opts = {}) {
   const far = c => (opts.avoid ?? []).every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) >= (opts.minDist ?? 0))
     && (!opts.near || Math.hypot(opts.near[0] - c[0], opts.near[1] - c[1]) <= opts.near[2]);
   let center = null;
-  if (opts.at) { if (!grid.passable(opts.at[0], opts.at[1])) return null; center = campNear(grid, ...opts.at); }   // modo Dios: donde el jugador invocó al primero, o el claro más cercano si es roca
+  if (opts.at) { if (!grid.passable(opts.at[0], opts.at[1])) return null; center = (opts.free && campNear(grid, ...opts.at, 24, opts.free)) || campNear(grid, ...opts.at); }   // modo Dios: donde el jugador invocó al primero, o el claro más cercano si es roca (free: que además cumpla eso, si lo hay)
   for (let k = 0; k < (opts.tries ?? 300) && !center; k++) {
     const c = grid.randomTile(rng, [B.meadow, B.savanna]);
     if (!c) break;

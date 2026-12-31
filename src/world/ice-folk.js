@@ -19,7 +19,7 @@ import { canHut, rehome } from './housing.js';
 import { drawnBox } from './drawn-room.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=758';
+import { umiakSystem } from './umiak.js?v=759';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -195,7 +195,7 @@ export function castaways(w, grid, villages, tick) {
   const by = new Map(villages.map(v => [v.id ?? 0, v])), out = [];
   for (const e of w.query('Person', 'Position', 'Home', 'Brain')) {
     const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), v = by.get(w.get(e, 'Home').village ?? 0);
-    if (w.has(e, 'Carcass') || !isleAt(grid, p.x, p.y) || !v?.center || iceTown(grid, v) || w.get(e, 'Mover')?.aloft || b.trade || b.envoy) { if (b.marooned) b.marooned = undefined; continue; }
+    if (w.has(e, 'Carcass') || !isleAt(grid, p.x, p.y) || !v?.center || isleAt(grid, v.center[0], v.center[1]) || w.get(e, 'Mover')?.aloft || b.trade || b.envoy) { if (b.marooned) b.marooned = undefined; continue; }
     b.marooned ??= tick; if (tick - b.marooned > 450) out.push(e);
   }
   return out.length ? out : null;
