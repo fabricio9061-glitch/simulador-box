@@ -8,14 +8,14 @@
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=794';
+import { YEAR } from '../core/calendar.js?v=794';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { frostTile } from './frost.js';
 import { scared, notices, fleeScale, mindOfC, dozing } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
-import { breedBlockC } from '../ai/vitality.js';
+import { ready, letsGo, adultAt, kin, taste, snap } from '../ai/growing.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, canStep, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
@@ -41,17 +41,18 @@ function pupStep(grid, o, tick) {                                        // la c
     goTo(grid, o, o.up2.x, o.up2.y, CRAWL, CRUISE * 0.6);
   } else o.up2 = null;
   const m = o.mom, age = tick - (o.born ?? tick);
-  if (m && (m.gone || age > NURSE)) o.mom = null;                        // la madre se va: ya no vuelve
+  if (m && (m.gone || age > NURSE * (0.75 + Math.min(1, m.vf ?? 1) * 0.35 + mindOfC(m).social * 0.25))) o.mom = null;   // la madre se va y ya no vuelve: la flaca, antes
   o.sz = Math.min(0.62, 0.36 + age / MOLT * 0.26);
   if (m?.s === 'nurse' && !m.gone) fed(o, 0.004);
   else if (!o.mom) o.vf = Math.max(o.vf ?? 0, 0.3);                      // vive de la grasa que juntó
-  if (age < MOLT) return;
+  if (age < MOLT * (0.85 + mindOfC(o).nervous * 0.3) || o.mom) return;
   toSea(grid, o); o.t = 0;                                               // mudó el pelo: al agua
 }
 export function sealStep(w, grid, rng, o, tick, env) {
   hopStep(grid, o, 0.22); if (surfacing(grid, o, CRUISE)) return;
   const wet = !!o.under || seaAt(grid, o.x, o.y), pup = o.s === 'pup';
   if ((tick + (o.e ?? 0)) % 10 === 0 && o.s !== 'flee' && alarm(w, grid, rng, o, tick, env, wet)) return;
+  if ((tick + (o.e ?? 0)) % LIFE === 0) lifeStep(grid, o, tick, env);
   if (pup) { pupStep(grid, o, tick); return; }
   if (o.s === 'flee') {                                                  // al agua, y después un rato lejos de la orilla
     if (goTo(grid, o, o.tx, o.ty, RUSH, HUNT) || --o.t <= 0) {
@@ -92,7 +93,9 @@ export function sealStep(w, grid, rng, o, tick, env) {
   }
   const kid = nursling(grid, o), hungry = (o.vf ?? 1) < 0.75, tired = tick > (o.dryAt ?? 0);
   if (!kid && setOut(grid, rng, o, tick, 0.02 + mindOfC(o).curious * 0.08)) return;   // a la isla de hielo, o de vuelta a la costa
-  const want = decide(o, tick, rng, { can: ['Eat', 'Explore', ...(tired ? ['Rest', 'Sleep', 'Social'] : [])], night: env.night, food: 0.5, alone: 0.6, add: kid && tick - (o.fedKid ?? 0) > DAY * 0.25 ? { Rest: 0.9 } : { Rest: 0.12 } });
+  const her = !kid && (o.vf ?? 1) > 0.4 ? lady(grid, o, tick, env.year) : null;
+  const want = decide(o, tick, rng, { extra: her ? { Court: 0.45 + mindOfC(o).bold * 0.25 } : {}, can: ['Eat', 'Explore', ...(her ? ['Court'] : []), ...(tired ? ['Rest', 'Sleep', 'Social'] : [])], night: env.night, food: 0.5, alone: 0.6, add: o.preg && tick - o.preg > DAY ? { Rest: 0.6 } : kid && tick - (o.fedKid ?? 0) > DAY * 0.25 ? { Rest: 0.9 } : { Rest: 0.12 } });
+  if (want === 'Court') { const a = rng() * 6.283; o.tx = her.x + Math.cos(a) * 1.2; o.ty = her.y + Math.sin(a) * 0.8; if (!seaAt(grid, o.tx, o.ty)) { o.tx = her.x; o.ty = her.y; } o.t = 120; o.up = tick + 40; return; }   // da vueltas alrededor, a las burbujas
   if (want === 'Eat' && hunt(grid, o, hungry ? 16 : 9)) return;
   if (want === 'Rest' || want === 'Sleep' || want === 'Social') {
     if (haulOut(grid, rng, o, kid, tick)) return;
@@ -137,23 +140,35 @@ export function sealScare(grid, rng, o, from, tick) {
   } else { toSea(grid, o, 'flee'); o.t = 400; for (const c of onesOf(grid, 'seal')) if (c.k === 'seal' && c !== o && !c.gone && (c.s === 'rest' || c.s === 'nurse') && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) c.t = Math.min(c.t, 5 + Math.floor(rng() * 30)); }   // las de al lado levantan la cabeza
 }
 
-// ---- una vez por día ----
+// ---- lo suyo, cada una a su tiempo (ai/growing.js) ----
+// Los machos bucean, largan burbujas y llaman bajo el agua; la hembra que está lista mira a los que tiene cerca y elige, o no elige a ninguno. Pare después,
+// cuando sale a la orilla. La deja de golpe, a los pocos días: antes la que quedó flaca (en.wikipedia.org/wiki/Harp_seal).
+const LIFE = 40, tell = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; }, herd = grid => onesOf(grid, 'seal').filter(c => c.k === 'seal' && !c.gone);
+const willing = (grid, f, tick, year) => ready(f, tick, year, herd(grid).length / (sealRoom(grid) + 3), { years: 1.5, to: 0.8 }) && !nursling(grid, f);
+function lifeStep(grid, o, tick, env) {
+  if (o.young) { if (o.s === 'pup') return; const a = tick - (o.born ?? 0); o.sz = Math.min(1, 0.62 + a / GROWN * 0.38); if (o.sz > 0.95 && letsGo(o, tick, GROWN / YEAR)) { o.young = false; o.sz = 1; } return; }
+  if (o.sex !== 'F') return;
+  if (o.preg) { if (tick - o.preg > 1.2 * DAY && !o.lab && o.s === 'rest' && !seaAt(grid, o.x, o.y)) { o.preg = undefined; bond(o, o.mate ?? o, tick); labor(o, tick); tell(grid, 'focaPare'); } return; }
+  if (!seaAt(grid, o.x, o.y) || !willing(grid, o, tick, env.year)) return;
+  let best = null, bs = 0.62 - (tick % YEAR) / YEAR * 0.3;
+  for (const m of herd(grid)) if (m.sex === 'M' && m.want === 'Court' && !kin(o, m) && Math.hypot(m.x - o.x, m.y - o.y) < 3.5) { const q = taste(o, m); if (q > bs) { bs = q; best = m; } }
+  if (best) { o.mate = best; o.preg = tick; o.bredYear = env.year; best.want = null; tell(grid, 'focaElige'); }
+}
+// La hembra lista que tiene más cerca, para ir a mostrarse.
+function lady(grid, o, tick, year) {
+  if (o.sex !== 'M' || !adultAt(o, tick, 1.7)) return null; let best = null, bd = 14;
+  for (const f of herd(grid)) if (f.sex === 'F' && !kin(o, f)) { const d = Math.hypot(f.x - o.x, f.y - o.y); if (d < bd && seaAt(grid, f.x, f.y) && willing(grid, f, tick, year)) { bd = d; best = f; } }
+  return best;
+}
+// Una vez por día: si falta uno de los dos, llegan otras.
 onBirth('seal', (grid, rng, f, tick) => {
   const side = [-0.7, 0.7, -0.45, 0.45, 0].find(q => canStep(grid, f.x + q * (f.face ?? 1), f.y + 0.06) && !seaAt(grid, f.x + q * (f.face ?? 1), f.y + 0.06)) ?? 0; if (side > 0) f.face = -(f.face ?? 1);   // en lo seco: la blanca todavía no sabe nadar
-  const c = newSeal(rng() < 0.5 ? 'M' : 'F', f.x - Math.abs(side) * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.36, face: f.face });
+  const c = newSeal(rng() < 0.5 ? 'M' : 'F', f.x - Math.abs(side) * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.36, face: f.face, par: [snap(f), snap(f.mate?.mi ? f.mate : f)] });
   grid.critters.push(c); return c;
-}, (grid, rng, f, tick, env) => { f.s = 'nurse'; f.t = 900; f.face = -(f.face ?? 1); env.news?.('Nació una foquita blanca en la orilla helada'); });   // se da vuelta y se huelen: así se van a reconocer
+}, (grid, rng, f, tick, env) => { f.mate = null; f.s = 'nurse'; f.t = 900; f.face = -(f.face ?? 1); env.news?.('Nació una foquita blanca en la orilla helada'); });   // se da vuelta y se huelen: así se van a reconocer
 export function sealDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'seal' && !c.gone); let news = null;
-  for (const c of all) if (c.young && c.s !== 'pup') { const a = tick - (c.born ?? 0); c.sz = Math.min(1, 0.62 + a / GROWN * 0.38); if (a > GROWN) { c.young = false; c.sz = 1; } }
   const grown = all.filter(c => !c.young), males = grown.filter(c => c.sex === 'M');
-  if (env.phase === 0 && env.sd >= PD[1] && env.sd <= PD[4]) for (const f of grown) {
-    if (f.sex !== 'F' || f.bredYear === env.year || !males.length || (f.vf ?? 0) < 0.4 || breedBlockC(f) || tick - (f.born ?? 0) < YEAR * 1.5) continue;
-    if (all.length >= sealRoom(grid) + 3) break;
-    if (f.s !== 'rest') continue;                                        // nace en la orilla: si está nadando, otro día
-    f.bredYear = env.year; const dad = males[Math.floor(rng() * males.length)]; bond(f, dad, tick);
-    labor(f, tick);
-  }
   const { size } = coldShore(grid), F = grown.some(c => c.sex === 'F');
   if (size >= ENOUGH && (!F || !males.length) && tick - (cs.sealIn ?? -1e9) > 5 * DAY) {
     cs.sealIn = tick; putIn(grid, rng, list, tick, !F && !males.length ? 4 : 2, F ? 'M' : males.length ? 'F' : null);

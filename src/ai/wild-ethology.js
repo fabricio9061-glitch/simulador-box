@@ -320,6 +320,8 @@ export function wildThought(c, tick) {
     case 'seal': case 'penguin':
       if (c.s === 'flee' && c.safe) return '¡Al hielo, rápido! Ahí arriba no me alcanzan.';
       if (c.ice && tick - (c.peril ?? -1e9) < 240) return 'Siguen ahí abajo. Yo de acá no me muevo.';
+      if (c.k === 'seal' && c.want === 'Court') return 'Doy vueltas, largo burbujas y canto bajo el agua. ¿Me estará mirando?';
+      if (c.k === 'seal' && c.preg && !c.ice) return 'Falta poco: busco una orilla tranquila para mi cría.';
       return c.ice ? (c.k === 'seal' ? 'Acá arriba estoy tranquila: en el agua hay cosas con dientes.' : 'Miro bien el agua antes de tirarme.') : '';
     case 'whale':
       if (c.s === 'belly') return 'Me pongo panza arriba para descansar: así mi cría no mama por un rato.';
