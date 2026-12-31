@@ -12,9 +12,9 @@ import { decide } from './critter-brain.js';
 import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
-import { feltOf } from '../world/body-heat.js?v=850';
+import { feltOf } from '../world/body-heat.js?v=851';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=850';
+import { YEAR } from '../core/calendar.js?v=851';
 import { hash } from '../core/rng.js';
 
 const need = v => (1 - v) ** 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

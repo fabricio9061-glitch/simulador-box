@@ -5,29 +5,29 @@
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=850';
-import { forceOf } from '../world/mettle.js?v=850';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=851';
+import { forceOf } from '../world/mettle.js?v=851';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=850';
-import { stub } from '../world/ruins.js?v=850';
+import { topple } from '../world/bombs.js?v=851';
+import { stub } from '../world/ruins.js?v=851';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=850';
+import { morphTick } from '../world/mutagen.js?v=851';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=850';
-import { foeHitting } from './struck.js?v=850';
+import { afloat } from './mutant-swim.js?v=851';
+import { foeHitting } from './struck.js?v=851';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=850';
-import { KIND } from './mutant-kinds.js?v=850';
-import { spend } from './mutant-itch.js?v=850';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=851';
+import { KIND } from './mutant-kinds.js?v=851';
+import { spend } from './mutant-itch.js?v=851';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -133,7 +133,7 @@ export const COLOSO_JOBS = {
         if (tick < job.next) return 'RUNNING';
         job.hitAt = tick; job.pulls = (job.pulls ?? 0) + 1; job.next = tick + 26; thud(grid, f.x, f.y, 2); burst(f.x, f.y - 1.2, 'leaf', rng); burst(f.x, f.y, 'dust', rng);
         if (job.pulls < 2) return 'RUNNING';
-        cutTree(grid, job.tree, tick, 9);
+        cutTree(grid, job.tree, tick);
         floatText(f.x, f.y - 1.6, '¡Crac!', '#f0d8a0'); burst(f.x, f.y - 0.6, 'wood', rng); job.sat = job.seat = true; job.t = 0; job.label = 'Sentado, se come el árbol que arrancó'; count(grid, 'colosoArbol'); return 'RUNNING';
       }
       if (++job.t % 10 === 0) { n.hunger = Math.min(1, n.hunger + 0.025); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.006); }

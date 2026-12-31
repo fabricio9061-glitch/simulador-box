@@ -8,12 +8,12 @@ import { hash } from '../core/rng.js';
 import { B, FIRST_LAND } from '../world/biomes.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
-import { treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
+import { growStage, treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { readPixels } from './read-pixels.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=850';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, youngFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=851';
 
 import { tornState } from '../world/torn.js';
-import { burntStage, stumpLook } from '../world/cactus-fire.js?v=850';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=851';
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Rehacer la capa entera son miles de dibujos y copiar el mapa a la placa: trababa un cuadro cada vez que alguien talaba un árbol o maduraba una
@@ -63,7 +63,7 @@ function* look(map, grid) {
     const x = i % W, y = (i / W) | 0, shape = kind[0], leaves = foliage(kind[1], lookOf(bio[i]), hash(x, y, seed + 5)), left = until - now;
     let img, tiny = false;
     if (grid.tree[i]) img = treeFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS), false, false, fruitLevel(grid, i));
-    else if (left <= SAPLING_TICKS) img = saplingFrame(shape, leaves, left < SAPLING_TICKS / 2 ? 1 : 0);
+    else if (left <= SAPLING_TICKS) img = left <= SAPLING_TICKS / 2 ? youngFrame(shape, leaves, Math.floor(hash(x, y, 91) * VARIANTS)) : saplingFrame(shape, leaves, growStage(left));
     else if (shape === 'saguaro' && grid.snag?.[i]) {                      // cactus quemado: de pie, caído o ya deshecho
       const st = burntStage(grid, i, left); if (st === 'gone') continue;
       img = st === 'up' ? treeFrame(shape, 'char', Math.floor(hash(x, y, 91) * VARIANTS)) : fallenCactusFrame(Math.floor(hash(x, y, 61) * 5) % 2);

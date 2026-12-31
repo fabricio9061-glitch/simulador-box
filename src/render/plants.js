@@ -10,11 +10,11 @@
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=850';
+import { hueShade } from './pixel-light.js?v=851';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
-import { stumpArt } from './stumps.js?v=850';
+import { stumpArt } from './stumps.js?v=851';
 
 const PICK = '#f2c94c';
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });   // 'rrggbb' a píxel de 32 bits
@@ -591,6 +591,14 @@ export const saplingFrame = (shape = 'oak', leaves = 'green0', stage = 0, pick =
   else for (const [x, y, s] of [[14, 24, -1], [18, 23, 1], [15, 21, -1], [17, 20, 1], [16, 18, 0]]) { p.put(x, y, pal[4]); p.put(x + s, y, pal[s < 0 ? 5 : 3]); p.put(x + (s < 0 ? 0 : -0) + 0, y + 1, pal[2]); }
   return p;
 });
+// Ya con la forma de su especie, a dos tercios de la altura (growStage 2, trees.js).
+const YOUNG = 0.68, youngs = new WeakMap();
+export function youngFrame(shape, leaves, v = 0, pick = false) {
+  const img = treeFrame(shape, leaves, v, false, pick); let c = youngs.get(img); if (c) return c;
+  const w = Math.round(img.width * YOUNG), h = Math.round(img.height * YOUNG), s = new Uint32Array(readPixels(img.getContext('2d')).data.buffer), p = pic(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) p.px[y * w + x] = s[Math.min(img.height - 1, Math.floor((y + 0.5) / YOUNG)) * img.width + Math.min(img.width - 1, Math.floor((x + 0.5) / YOUNG))];
+  youngs.set(img, c = p.done()); return c;
+}
 const CUT = P('a87848 c89a60 e0ba80 f0d6a2');
 // Cactus gigante roto: el pie quebrado y el pedazo que cayó al lado. Por dentro es pulpa clara y mojada, con un anillo de varas de madera, sin
 // anillos de árbol ni raíces. dry: pasaron los días, la pulpa se secó y asoman las varas. v: de qué lado quedó el pedazo.

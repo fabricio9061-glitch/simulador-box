@@ -51,6 +51,10 @@ const livingTree = (map, i, bio) => map.painted?.[i] === B.iceisle ? null : map.
 
 // Árboles que plantan los aldeanos (fuera del pueblo): forma y follaje fijos por tipo. Del 5 al 13, los frutales del monte; después, los de la selva.
 export const PLANTED = [null, ['oak', 'green'], ['birch', 'birch'], ['pine', 'pine'], ['oak', 'autumn'], KIND.apple, KIND.cherry, KIND.orange, KIND.walnut, KIND.olive, KIND.banana, KIND.palm, KIND.saguaro, KIND.date, KIND.mahogany, KIND.ceiba, ['acacia', 'acacia'], KIND.baobab, KIND.mesquite, KIND.fern];
+// Los que nacieron solos de la semilla de otro (reseed) llevan el mismo número más SOWN: son silvestres, no de nadie.
+export const SOWN = 32;
+const codeOf = k => (k ? Math.max(0, PLANTED.findIndex(q => q && q[0] === k[0] && q[1] === k[1])) : 0);
+export const byHand = (grid, i) => grid.planted?.[i] > 0 && grid.planted[i] < SOWN;
 export const inOrchard = (grid, i) => grid.planted?.[i] >= 5 && grid.planted[i] <= 13;              // frutal plantado a propósito: no se tala para limpiar
 // Sobre la roca pelada no hay tierra para las raíces: cuenta la roca que se ve, también la de los peñascos de cuevas y volcanes.
 const bareRock = (grid, i) => !!grid.caves && onRock(grid, i % grid.w, (i / grid.w) | 0);
@@ -60,15 +64,21 @@ const onStone = (grid, i) => !!grid.ore && [1, -1, grid.w].some(d => grid.ore[i 
 const WET = BIOMES.map(b => !!b.water);
 export const onShore = (grid, i) => { const b = grid.map.bio, W = grid.w; return !!(WET[b[i + W]] || WET[b[i + 1]] || WET[b[i - 1]] || (WET[b[i + W - 1]] && WET[b[i + W + 1]])); };
 // Qué árbol crece en la casilla: el plantado, o el silvestre si no arrancaron el tocón.
-export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? (grid.map.rad?.[i] ? AFTER[grid.map.wild?.[i]] ?? dry(PLANTED[grid.planted[i]]) : PLANTED[grid.planted[i]]) : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
+export const treeAt = (grid, i) => bareRock(grid, i) ? null : grid.planted?.[i] ? (grid.map.rad?.[i] ? AFTER[grid.map.wild?.[i]] ?? dry(PLANTED[grid.planted[i] % SOWN]) : PLANTED[grid.planted[i] % SOWN]) : grid.cleared?.[i] ? null : wildTreeKind(grid.map, i);
 export const treeKind = (map, i) => wildTreeKind(map, i);
 
-export const REGROW_DAYS = 8;
+// Un tocón no vuelve a ser árbol (lo pidió el dueño, 31 dic): se pudre y deja el lugar libre, y ahí o al lado nace uno nuevo si cae una semilla
+// de un árbol en pie (reseed). Talado todo alrededor, el monte vuelve de a poco y desde los bordes. En la vida real el pino no rebrota del tocón, y al roble o al abedul viejos
+// les cuesta cada vez más (extension.psu.edu/what-makes-some-tree-species-prolific-stump-sprouters). Solo rebrotan el bananero, que es una hierba de raíz viva,
+// y los tocones que cuidan los elfos (resprout, elf-folk.js).
+// treeCutUntil: con más de ROT_TICKS por delante es un tocón; con SAPLING_TICKS o menos, uno nuevo que crece.
+export const REGROW_DAYS = 10;
 const CACTUS_DAYS = 48;                              // el cactus gigante crece lentísimo: talado, tarda dos años del juego
 export const isCactus = (grid, i) => treeAt(grid, i)?.[0] === 'saguaro';
 const HALF_DAY = TICKS_PER_DAY / 2, DRY = (CACTUS_DAYS - 6) * TICKS_PER_DAY;   // DRY: el cactus roto ya se secó (driedOut, cactus-fire.js)
-export const SAPLING_TICKS = 2 * TICKS_PER_DAY;   // los últimos 2 días el tocón ya muestra un brote
-export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre y queda tierra hasta que brota
+export const SAPLING_TICKS = 4 * TICKS_PER_DAY;   // de recién nacido a árbol grande
+export const growStage = left => (left > 3 * TICKS_PER_DAY ? 0 : left > 2 * TICKS_PER_DAY ? 1 : 2);   // brote, arbolito, y árbol joven a dos tercios de la altura
+export const ROT_TICKS = (REGROW_DAYS - 3) * TICKS_PER_DAY;   // a los 3 días el tocón se pudre
 
 // Marca los árboles según el bioma; los talados siguen talados hasta que les toque crecer. Con grow en false no agrega ninguno:
 // solo saca lo que quedó sobre la roca, en la orilla o pegado a una piedra (árboles, tocones y matas de bayas) cuando aparecen las cuevas o un volcán, o al cargar.
@@ -103,7 +113,9 @@ export function treeSystem(grid, tick) {
   for (let i = 0; i < grid.tree.length; i++) {
     const t = grid.treeCutUntil[i];
     if (!t) continue;
-    if (t > tick) { const r = t - tick; if ((r <= SAPLING_TICKS && r > SAPLING_TICKS - HALF_DAY) || (r <= ROT_TICKS && r > ROT_TICKS - HALF_DAY) || (r <= DRY && r > DRY - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / se pudre el tocón / se seca el cactus roto
+    if (t > tick) { const r = t - tick;
+      if (r > SAPLING_TICKS && r <= (grid.snag?.[i] || isCactus(grid, i) ? SAPLING_TICKS + HALF_DAY : ROT_TICKS)) { leaveGap(grid, i, tick); continue; }   // se terminó de pudrir: queda la tierra
+      if ((r <= SAPLING_TICKS / 2 && r > SAPLING_TICKS / 2 - HALF_DAY) || (r <= 3 * TICKS_PER_DAY && r > 3 * TICKS_PER_DAY - HALF_DAY) || (r <= DRY && r > DRY - HALF_DAY)) grid.treeVersion++; continue; }   // asoma el brote / crece / se seca el cactus roto
     if (grid.pen?.[i] >= 0) { grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; continue; }   // dentro de un corral no vuelve a crecer
     if (grid.farm[i] || grid.built[i] || grid.plan[i] || hidesHome(grid, i)) continue;
     if ((grid.map.rad?.[i] && !(grid.map.wild?.[i] >= WILD.birch)) || grid.craterAt?.[i]) { grid.treeCutUntil[i] = tick + SAPLING_TICKS + HALF_DAY; continue; }   // en tierra envenenada o en un cráter no brota nada: espera
@@ -116,6 +128,35 @@ export function treeSystem(grid, tick) {
 // El agua deja barro pelado y húmedo, que es donde mejor germinan los árboles de la orilla (USGS, «managed flood to restore riparian forests»): si hay un
 // árbol en pie cerca que tire semillas, brota uno del mismo tipo; si no hay ninguno, depende de las que haya traído el agua, y tarda mucho más.
 // Donde el agua pasa seguido, cada crecida se lleva el brote y vuelve a empezar: queda más despejado, como un cauce de verdad.
+// ---- Lo que dejó un tocón ---- La misma lista, con un 1 al final. SPREAD: hasta dónde llegan las semillas de cada uno y qué tan seguido prende una (por medio día).
+// Las del abedul, el pino, la ceiba y la caoba vuelan; las bellotas y las nueces caen cerca o las lleva un animal; las de fruta, los pájaros.
+const SPREAD = { birch: [12, 0.3], pine: [10, 0.25], oak: [7, 0.22], walnut: [6, 0.18], bush: [6, 0.25], acacia: [6, 0.2], mesquite: [7, 0.15], baobab: [6, 0.08], saguaro: [8, 0.03], ceiba: [12, 0.35], mahogany: [10, 0.35], fern: [12, 0.4], palm: [6, 0.15], date: [6, 0.15], banana: [3, 0.25] }, FRUIT = [8, 0.2];
+const LOST = 0.001;                                  // sin ninguno cerca, casi nunca: una que trajo un pájaro de lejos
+export function leaveGap(grid, i, tick) {
+  const kind = codeOf(treeAt(grid, i)); grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; if (grid.snag) grid.snag[i] = 0; grid.treeVersion++;
+  if (grid.pen?.[i] >= 0) return;
+  const S = grid.swept ??= [], q = S.find(o => o[0] === i); if (q) { q[2] = tick; return; }
+  S.push([i, kind, tick, 1]);
+}
+// ¿Prendió una semilla? Nace al lado de donde estaba el tocón, del mismo tipo que el árbol que la soltó.
+function sprout(grid, o, tick, gaps) {
+  const [i, was] = o, W = grid.w, x = i % W, y = (i / W) | 0, bio = grid.map.bio, turn = Math.floor(tick / HALF_DAY);
+  if (grid.tree[i] || grid.treeCutUntil[i]) return true;                   // ya plantaron otro
+  if (grid.built[i] || grid.farm[i] || grid.pen?.[i] >= 0) return false;
+  const luck = hash(i, turn, 948); if (luck > 0.4) return false;
+  const near = []; for (let b = -12; b <= 12; b++) for (let a = -12; a <= 12; a++) {
+    if (!grid.inside(x + a, y + b)) continue; const j = i + a + b * W; if (!grid.tree[j]) continue;
+    const k = treeAt(grid, j); if (!k || (bio[j] !== bio[i] && codeOf(k) !== was)) continue; const [far, p] = SPREAD[k[0]] ?? FRUIT; if (Math.hypot(a, b) <= far) near.push([codeOf(k), p]);
+  }
+  const [code, p] = near.length ? near[Math.floor(hash(i, turn, 949) * near.length)] : [was, LOST]; if (luck > p) return false;
+  const from = Math.floor(hash(i, turn, 950) * 24), spots = [];
+  if (code) for (let k = 0; k < 25; k++) { const c = (k + from) % 25, a = c % 5 - 2, b = ((c / 5) | 0) - 2; if ((a || b) && grid.inside(x + a, y + b)) spots.push(i + a + b * W); }
+  const at = [...spots.filter(j => bio[j] === bio[i] && (!grid.cleared[j] || gaps.has(j)) && !grid.street?.[j] && !grid.bush?.[j]).slice(0, 8), i].find(j => seedling(grid, j)); if (at == null) return false;   // lo que alguien despejó a propósito queda despejado
+  grid.planted[at] = code ? code + SOWN : 0; grid.cleared[at] = 0;
+  if (!treeAt(grid, at)) { grid.cleared[at] = 1; grid.planted[at] = 0; return true; }
+  if (grid.flower?.[at]) { grid.flower[at] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
+  grid.treeCutUntil[at] = tick + SAPLING_TICKS; grid.treeVersion++; const E = grid.eth ??= {}; E.naceDeSemilla = (E.naceDeSemilla ?? 0) + 1; return true;
+}
 const MUD = 1.5 * TICKS_PER_DAY, SEEDS = 7;
 export function sweep(grid, i, tick) {
   const S = grid.swept ??= [], q = S.find(o => o[0] === i); if (q) { q[2] = tick; return; }
@@ -124,7 +165,9 @@ export function sweep(grid, i, tick) {
 const seedling = (grid, i) => { const W = grid.w, x = i % W, y = (i / W) | 0; return plantable(grid, x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.built?.[i] && !grid.farm?.[i] && !grid.plan?.[i] && !grid.road?.[i] && !grid.blocked?.[i] && !grid.ore?.[i] && !grid.herb?.[i] && !grid.herb?.[i - W] && !(grid.pen?.[i] >= 0) && !hidesHome(grid, i); };
 function reseed(grid, tick) {
   const S = grid.swept; if (!S?.length) return; const W = grid.w;
+  let gaps = null;
   grid.swept = S.filter(o => {
+    if (o[3]) return !sprout(grid, o, tick, gaps ??= new Set(S.filter(q => q[3]).map(q => q[0])));
     const [i, kind, dry] = o; if (grid.brook?.[i]) { o[2] = tick; return true; }
     if (grid.tree[i] || grid.treeCutUntil[i] || grid.built?.[i] || grid.road?.[i]) return false;   // ya hay otra cosa: no espera más
     if (tick - dry < MUD) return true;
@@ -173,7 +216,7 @@ export function plantSpot(grid, v, rng) {
 export function plantTree(grid, i, tick, rng) {
   const opts = PLANT_FOR[grid.map.bio[i]] ?? [1];
   grid.planted[i] = opts[Math.floor(rng() * opts.length)]; grid.cleared[i] = 0;
-  grid.treeCutUntil[i] = tick + SAPLING_TICKS; grid.treeVersion++;           // brota enseguida y en dos días es un árbol
+  grid.treeCutUntil[i] = tick + SAPLING_TICKS; grid.treeVersion++;           // brota enseguida y en cuatro días es un árbol
 }
 export function uprootStump(grid, i) {
   grid.treeCutUntil[i] = 0; grid.cleared[i] = 1; grid.planted[i] = 0; grid.treeVersion++;

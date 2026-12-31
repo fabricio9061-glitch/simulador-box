@@ -5,7 +5,7 @@
 // · El de barro es uno más de los de golondrina (swallowNests): el primero que busca nido se queda con el que está libre.
 // · Sacar: se va el nido, no la familia. Si hay huevos o pichones, los padres los pasan a otro lugar cercano, y si no hay dónde, el nido se queda.
 import { onesOf } from './kinds.js';
-import { YEAR } from '../core/calendar.js?v=850';
+import { YEAR } from '../core/calendar.js?v=851';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { branchy, strong } from './boughs.js';
 import { perchOf } from './critters.js';
