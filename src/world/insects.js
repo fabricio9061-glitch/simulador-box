@@ -5,10 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { writheStep } from './mutagen-sick.js?v=814';
+import { writheStep } from './mutagen-sick.js?v=815';
 import { being, gnat } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=814';
+import { hourOf } from '../core/calendar.js?v=815';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -29,8 +29,8 @@ import { along, stepDry, trailOf, waterAt } from './dry-steps.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=814';
-import { arrivedAt } from './whisper.js?v=814';
+import { heedDoing, heedStep } from './heed-small.js?v=815';
+import { arrivedAt } from './whisper.js?v=815';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -41,7 +41,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=814';
+import { hushBugs } from './lifeless.js?v=815';
 import { flyStep, flyLife } from './flies.js';
 import { mosquitoStep, wrigglerStep, wrigglerLife, mosquitoLife, mosquitoText } from './mosquitoes.js';
 import { tiredRest } from './tired.js';
@@ -49,6 +49,7 @@ import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
 import { bugExit } from './bug-exit.js';
 import { fallIn, floatStep, driftStep, soak, dries, inWater } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
+import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=815';
 import { flowerClash, isTall } from './flower-room.js';
 import { plantTall, crowded } from './sunflowers.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
@@ -366,7 +367,7 @@ function beeStep(grid, rng, b, tick, active) {
   if (h.dead) { die(b, 'sin colmena'); return; }
   const [ex, ey, ez] = entrance(grid, h);
   if (b.s === 'in') {                                                  // adentro del panal: no se ve
-    if (h.angry > tick && !calmOf(b, tick)) { b.s = 'angry'; b.t = 0; b.x = ex; b.y = ey; b.z = ez; return; }   // salen todas a defenderlo
+    if (h.angry > tick && !calmOf(b, tick) && willDefend(b)) { b.s = 'angry'; b.t = 0; b.x = ex; b.y = ey; b.z = ez; return; }   // salen a defenderlo las que se animan
     if (--b.t > 0 || !active) { if (!active) b.t = Math.max(b.t, 60); return; }
     const f = favorite(grid, rng, b, ex, ey, 16, 15, tick) ?? flowerNear(grid, rng, ex, ey, 10, 15);   // vuelve a la flor que recuerda, o busca otra
     if (f < 0) { b.t = 300; return; }
@@ -390,7 +391,7 @@ function beeStep(grid, rng, b, tick, active) {
     const got = visit(grid, rng, b.f, 25, 0.07);
     b.load += got / 25; b.visits++;
     if (got > 5) remember(b, 'food', b.f % grid.w + 0.4, ((b.f / grid.w) | 0) + 0.4, tick, got / 50);   // esta flor da néctar: la anota
-    const next = b.visits < 3 && active ? flowerNear(grid, rng, b.x, b.y, 3, 15) : -1;
+    const next = b.visits < 1 + Math.round(mindOfC(b).active * 4) && active ? flowerNear(grid, rng, b.x, b.y, 3, 15) : -1;
     if (next >= 0 && next !== b.f) { b.f = next; [b.tx, b.ty] = flowerPoint(grid, next, rng); b.s = 'go'; }
     else b.s = 'back';
     return;
@@ -540,8 +541,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
   if (!grid.anthills) initAnthills(grid);
   const bugs = grid.bugs ??= [];
   const hour = hourOf(tick), wet = grid.weather === 'rain' || grid.weather === 'snow';
-  const beeTime = !wet && hour >= 7 && hour < 19.5;
-  const butterTime = !wet && hour >= 8 && hour < 18.5;
+  const at = { hour }, beeTime = b => !wet && ownHours(b, at, 7, 19.5), butterTime = b => !wet && ownHours(b, at, 8, 18.5), jumpy = b => !wet && ownHours(b, at, 6, 20), sings = b => !wet && ownHours(b, at, 20, 6);   // cada una a su hora (ai/own-hours.js)
   const flyEnv = { hour, wet, rain: grid.weather === 'rain' };
   const spiderEnv = { hour, wet, night: hour < 6 || hour >= 20 };
   const hopDay = hour >= 6 && hour < 20 && !wet;
@@ -578,9 +578,9 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     if (bugChill(grid, b, tick)) { if (gnat(b) && !b.gone) fallIn(grid, b); else if (isNumb(b)) soak(grid, b, false, rng, true); continue; }   // en la nieve se entumece (bug-cold.js)
     if (b.k === 'spider') { spiderStep(w, grid, rng, b, tick, spiderEnv); continue; }   // descansa quieta en su tela (spiders.js)
     if (!(b.k === 'dragonfly' && b.s === 'dry') && tiredRest(b, grid)) { if (gnat(b)) fallIn(grid, b); else soak(grid, b, false, rng, true); continue; }   // sin energía: posado en el suelo, descansando (tired.js)
-    if (b.sw) swarmStep(grid, rng, b, tick, b.k === 'bee' ? beeTime : !wet && hour >= 6 && hour < 21);   // sin nido todavía (swarms.js)
-    else if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime && !coldTile(grid, b.hv.x, b.hv.y));   // con el panal en la nieve no salen: se dan calor adentro
-    else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime);
+    if (b.sw) swarmStep(grid, rng, b, tick, b.k === 'bee' ? beeTime(b) : !wet && hour >= 6 && hour < 21);   // sin nido todavía (swarms.js)
+    else if (b.k === 'bee') beeStep(grid, rng, b, tick, beeTime(b) && !coldTile(grid, b.hv.x, b.hv.y));   // con el panal en la nieve no salen: se dan calor adentro
+    else if (b.k === 'butterfly') butterflyStep(grid, rng, b, tick, butterTime(b));
     else if (b.k === 'dragonfly') dragonStep(w, grid, rng, b, tick, flyEnv);
     else if (b.k === 'fly') { flyStep(w, grid, rng, b, tick, flyEnv); if (!b.gone) fallIn(grid, b); }
     else if (b.k === 'mosquito') { mosquitoStep(w, grid, rng, b, tick, flyEnv); if (!b.gone) fallIn(grid, b); }
@@ -588,8 +588,8 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     else if (b.k === 'ant') antStep(w, grid, rng, b, tick);
     else if (b.k === 'termite') termiteStep(w, grid, rng, b, tick);
     else if (b.k === 'caterpillar') caterpillarStep(grid, rng, b, tick);
-    else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, !hopDay && !wet);   // el grillo come y salta de noche
-    else hopperStep(grid, rng, b, tick, hopDay);
+    else if (b.k === 'cricket') hopperStep(grid, rng, b, tick, sings(b));   // el grillo come y salta de noche
+    else hopperStep(grid, rng, b, tick, jumpy(b));
     soak(grid, b, flyEnv.rain, rng);
   }
   if (!hopDay && !wet && tick % 40 === 0) chirp(grid, rng, bugs, tick);
@@ -610,7 +610,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     dragonLife(grid, rng, tick);
     toritoLife(grid, rng, tick);
     wormLife(grid, rng, tick);
-    keepAnts(w, grid, rng, bugs, tick, !wet && hour >= 6 && hour < 21);
+    keepAnts(w, grid, rng, bugs, tick, !wet && hour >= 5 && hour < 22);
     keepTermites(w, grid, tick);
   }
   if (tick % 20 === 7 && grid.farm) for (const b of bugs) {                    // saltamontes y orugas se comen los cultivos
@@ -695,7 +695,7 @@ function colonyDay(grid, rng, tick) {
       const ap = emptySkep(grid, h.x, h.y, h.kept ? 2 : 22);             // el apicultor lo junta en un canasto vacío del colmenar
       if (ap) {
         const n = keepColony(grid, ap, 0, 1), [sx, sy, sz] = entrance(grid, h);
-        bindHive(grid, n); transfer(grid, h, n, Math.floor(h.bees / 2)); h.honey -= 1;   // las mismas abejas se van con la reina vieja
+        bindHive(grid, n); transfer(grid, h, n, Math.floor(h.bees / 2), false, scoutish); h.honey -= 1;   // las mismas abejas se van con la reina vieja
         for (let k = 0; k < 12; k++) if (!leave(n, grid.bugs ??= [], () => ({ s: 'back', x: sx + rng() * 0.6 - 0.3, y: sy + rng() * 0.4, z: sz + 0.4, extra: true }))) break;   // la nube del enjambre
         news = h.kept ? `Las abejas del colmenar enjambraron y el apicultor las guardó en ${the(n.name)}` : `El apicultor atrapó un enjambre ${the(h.name, 'de')} y lo llevó al colmenar`;
         continue;
@@ -703,7 +703,7 @@ function colonyDay(grid, rng, tick) {
       const to = hiveSpot(grid, rng, h.x, h.y, 8, 24);
       if (to) {
         const n = newHive(grid, to[0], to[1], rng, 0, 1);
-        bindHive(grid, n); transfer(grid, h, n, Math.floor(h.bees / 2)); h.honey -= 1;
+        bindHive(grid, n); transfer(grid, h, n, Math.floor(h.bees / 2), false, scoutish); h.honey -= 1;
         for (let k = 0; k < 14; k++) if (!leave(n, grid.bugs ??= [], () => ({ s: 'back', x: h.x + 0.8 + rng() * 0.4, y: h.y + 1, z: 0.8, extra: true }))) break;
         news = `Un enjambre dejó ${the(h.name)} y armó ${the(n.name)}`;
       }
@@ -728,11 +728,11 @@ function keepBees(grid, bugs, tick) {
     if (h.dead) { disband(grid, h, 'sin colmena'); continue; }
     bindHive(grid, h); crown(h);
     const l = by.get(h) ?? [], want = Math.max(1, Math.min(6, Math.round(h.bees / 5)));
-    for (let k = l.length; k < want; k++) if (!leave(h, bugs, () => ({ s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, extra: false }))) break;   // sale una de las de adentro
+    for (let k = l.length; k < want; k++) if (!leave(h, bugs, () => ({ s: 'in', t: Math.floor(Math.random() * 200), x: h.x, y: h.y, z: 0, extra: false }), forager)) break;   // sale la que más ganas tiene
     for (let k = want; k < l.length; k++) if (l[k].s === 'in') enter(h, l[k]);
     if (h.angry > tick) {
       const guards = bugs.filter(b => b.hv === h && b.s === 'angry').length;
-      for (let k = guards; k < Math.min(10, 3 + Math.round(h.bees / 4)); k++) { const [ex, ey, ez] = entrance(grid, h); if (!leave(h, bugs, () => ({ s: 'angry', extra: true, t: 0, x: ex, y: ey, z: ez }))) break; }   // las guardianas, de las de adentro
+      for (let k = guards; k < Math.min(10, 3 + Math.round(h.bees / 4)); k++) { const [ex, ey, ez] = entrance(grid, h); if (!leave(h, bugs, () => ({ s: 'angry', extra: true, t: 0, x: ex, y: ey, z: ez }), b => defender(b) - 0.12)) break; }   // las guardianas: solo las que se animan
     }
   }
 }
@@ -832,8 +832,8 @@ export function bugNear(grid, x, y, r = 0.7) {
 function butterflyDoing(grid, b) {
   const k = b.f >= 0 ? grid.flower[b.f] : 0, fl = k ? `${/^(dientes|girasoles|brezos)/.test(FLOWERS[k].name) ? 'los' : 'las'} ${FLOWERS[k].name}` : '';
   const h = hourOf(grid.tickNow ?? 0), wet = grid.weather === 'rain' || grid.weather === 'snow';
-  const why = wet ? 'con la lluvia no vuela' : h >= 18.5 || h < 5 ? 'de noche no vuela'
-    : h < 8 ? 'espera que el sol la caliente para volar' : '';
+  const why = wet ? 'con la lluvia no vuela' : h >= 20 || h < 5 ? 'de noche no vuela'
+    : h < 9 && b.idle ? 'espera que el sol la caliente para volar' : b.idle ? 'por hoy ya voló bastante' : '';
   if (coldBug(b)) return coldBug(b);
   if (b.tired) return 'rendida: descansa en el suelo hasta recuperarse';
   if (b.s === 'sit') return why ? `posada${fl ? ` en ${fl}` : ''} con las alas cerradas: ${why}` : fl ? `tomando néctar en ${fl}` : b.srch ? 'descansando al sol: por acá no encontró flores' : 'posada, tomando sol';
@@ -992,6 +992,7 @@ function antHunt(grid, b, a, mx, my, tick) {
   const o = looseGrub(grid, b.x, b.y, 1.8); S.found = o ? { kind: 'grub', b: o, x: o.x, y: o.y } : null;
   return true;
 }
+const antHour = (b, tick) => ownHours(b, { hour: hourOf(tick) }, 6, 21);
 function antStep(w, grid, rng, b, tick) {
   const a = b.a;
   if (a.dead) { die(b, 'sin hormiguero'); return; }
@@ -1022,6 +1023,7 @@ function antStep(w, grid, rng, b, tick) {
     } else if (b.p <= 0 && b.dir < 0) {                                  // de vuelta en el nido
       b.p = 0; b.dir = 1;
       if (b.carry) { a.food = Math.min(30, a.food + (b.grub ? 0.05 : t.kind === 'seeds' ? 0.004 : 0.012)); b.carry = b.grub = false; a.trail = Math.min(1, (a.trail ?? 0) + 0.035); }   // la que vuelve cargada refuerza el rastro
+      if (!antHour(b, tick) || forager(b) < 0.3) { enter(a, b); return; }   // por hoy tuvo bastante: se queda adentro y sale otra
     }
   }
   if (!way) { b.x = mx; b.y = my; b.z = 0; return; }
@@ -1044,10 +1046,10 @@ function keepAnts(w, grid, rng, bugs, tick, active) {
     a.trail = Math.max(0, (a.trail ?? 0) - 0.02);                        // el rastro se evapora si nadie lo refuerza
     const full = Math.max(4, Math.min(18, Math.round(a.ants / 2))), want = Math.max(Math.min(6, full), Math.round(full * (a.target.kind === 'seeds' ? 0.6 : 0.45 + 0.55 * a.trail)));   // con mucho rastro salen muchas más
     let sc = l.filter(b => b.sc).length;
-    for (const b of l) if (sc < Math.min(3, 1 + (a.ants / 15 | 0)) && !b.sc && b.s === 'walk' && b.p <= 0.05 && !b.carry) { b.sc = { legs: 14 + Math.floor(rng() * 14) }; b.x = a.x + 0.5; b.y = a.y + 0.6; sc++; }   // un par salen a explorar
-    for (let k = l.length; k < Math.min(want, l.length + 3); k++) if (!leave(a, bugs, () => ({ s: 'walk', p: -0.05 * (k - l.length), dir: 1, off: (rng() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }))) break;   // salen por la boca, de a pocas
+    for (const b of l.toSorted((p, q) => scoutish(q) - scoutish(p))) if (sc < Math.min(3, 1 + (a.ants / 15 | 0)) && !b.sc && b.s === 'walk' && b.p <= 0.05 && !b.carry) { b.sc = { legs: 14 + Math.floor(rng() * 14) }; b.x = a.x + 0.5; b.y = a.y + 0.6; sc++; }   // las más curiosas salen a explorar
+    for (let k = l.length; k < Math.min(want, l.length + 3); k++) if (!leave(a, bugs, () => ({ s: 'walk', p: -0.05 * (k - l.length), dir: 1, off: (rng() - 0.5) * 0.1, carry: false, x: a.x + 0.5, y: a.y + 0.5, z: 0 }), b => (antHour(b, tick) && forager(b) > 0.3 ? forager(b) : 0))) break;   // salen por la boca, de a pocas, las que más ganas tienen
     for (let k = want; k < l.length; k++) if (l[k].s === 'walk' && !l[k].sc && Math.hypot(l[k].x - a.x - 0.5, l[k].y - a.y - 0.55) < 0.6) enter(a, l[k]);   // sobran: entran las que ya están en la puerta
-    if (a.alarm > tick && !bugs.some(b => b.a === a && b.s === 'swarm')) for (let k = 0; k < 10; k++) { const [mx, my] = mound(a); if (!leave(a, bugs, () => ({ s: 'swarm', x: mx, y: my, z: 0, t: 0 }))) break; }   // salen a defender las de adentro
+    if (a.alarm > tick && !bugs.some(b => b.a === a && b.s === 'swarm')) for (let k = 0; k < 10; k++) { const [mx, my] = mound(a); if (!leave(a, bugs, () => ({ s: 'swarm', x: mx, y: my, z: 0, t: 0 }), b => defender(b) - 0.12)) break; }   // salen a defender las que se animan
   }
   for (const b of bugs) if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && (b.sc ? Math.hypot(b.x - b.a.x - 0.5, b.y - b.a.y - 0.55) < 0.6 : b.p <= 0)) enter(b.a, b); else if (b.k === 'ant' && b.s === 'walk' && !b.gone && !b.a.target && b.sc && !b.sc.back) { b.sc.back = true; b.sc.found = null; }   // las que llegaron al nido entran
 }
@@ -1088,7 +1090,7 @@ function antDay(grid, rng, tick) {
       for (let k = 0; k < 6; k++) {
         const ang = rng() * 6.283, r = 4 + rng() * 10, x = Math.round(a.x + Math.cos(ang) * r), y = Math.round(a.y + Math.sin(ang) * r);
         if (!antSpot(grid, x, y) || !clearing(grid, x, y) || !offTrunk(grid, x, y) || grid.anthills.some(o => Math.hypot(o.x - x, o.y - y) < 5)) continue;
-        const n = newAnthill(grid, x, y, 0, 1, 'ant'); bindAnthill(grid, n); transfer(grid, a, n, 6, true); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
+        const n = newAnthill(grid, x, y, 0, 1, 'ant'); bindAnthill(grid, n); transfer(grid, a, n, 6, true, scoutish); a.food -= 2;   // la reina nueva y sus primeras obreras (de las de acá)
         for (let q = 0; q < 8; q++) if (!leave(a, grid.bugs ??= [], () => ({ s: 'wing', x: a.x + 0.3 + rng() * 0.4, y: a.y + 0.5, z: 0.1, vx: (rng() - 0.5) * 0.04, t: 80 + Math.floor(rng() * 60) }))) break;   // machos y reinas aladas del vuelo
         news = `Vuelo nupcial: una reina alada del ${a.name} fundó el ${n.name}`;
         break;

@@ -21,9 +21,10 @@ import { onesOf } from './kinds.js';
 import { frenzyStep } from './frenzy.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=814';
+import { PD, YEAR } from '../core/calendar.js?v=815';
 import { fed } from './vitals.js';
-import { die } from './critter-mind.js';
+import { die, mindOfC } from './critter-mind.js';
+import { ownHours } from '../ai/own-hours.js?v=815';
 import { ate } from '../ai/diet.js';
 import { farAt, planktonAt, eatPlankton, richerNear } from './plankton.js';
 import { parSnap } from './pond-life.js';
@@ -134,10 +135,10 @@ function krillStep(grid, rng, c, tick, env, bySw) {
   if ((tick + (c.e ?? 0)) % 600 === 0) { thin(c, rng, stage, 600 / DAY); if (c.gone) return; }
   if (!feeding) c.vf = Math.max(c.vf ?? 0.8, 0.8);                       // todavía vive de la yema del huevo
   else if (tick >= (c.mt ?? 0)) { if (c.mt == null) c.mt = tick + moltGap(c, rng); else molt(c, tick, rng, env); }
-  const night = env.hour >= 19 || env.hour < 6;
+  const night = ownHours(c, env, 19, 6);                                 // cada uno sube y baja a su hora: el que tiene hambre, antes (ai/own-hours.js)
   // A qué profundidad va: el huevo se hunde; la larva que nace sube despacio hacia la luz; la larva que come, a media
   // agua; los jóvenes y los grandes suben de noche y bajan de día.
-  let wantD = stage === 'egg' ? 0.97 : stage === 'nauplius' ? 0.97 - 0.37 * Math.min(1, (tick - (c.hatch ?? tick)) / Math.max(1, (c.up ?? tick) - (c.hatch ?? tick))) : stage === 'larva' ? 0.6 : night ? 0.08 : 0.8;
+  let wantD = stage === 'egg' ? 0.97 : stage === 'nauplius' ? 0.97 - 0.37 * Math.min(1, (tick - (c.hatch ?? tick)) / Math.max(1, (c.up ?? tick) - (c.hatch ?? tick))) : stage === 'larva' ? 0.6 : night ? 0.08 : 0.8 - 0.35 * Math.max(0, 0.5 - (c.vf ?? 1)) * (0.5 + mindOfC(c).bold);
   if (stage !== 'egg' && stage !== 'nauplius' && night && (c.vf ?? 1) > 0.85) wantD = 0.35;   // lleno ya no sube tanto
   // Descanso: el krill es más pesado que el agua y para no hundirse tiene que nadar todo el tiempo. Cuando se llena (o
   // no le dan más las patas) deja de nadar, abre las patas como un paracaídas y se hunde despacio con el enjambre;

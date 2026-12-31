@@ -8,16 +8,16 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
-import { share, spite } from '../ai/own-way.js?v=814';
+import { share, spite } from '../ai/own-way.js?v=815';
 import { lifeStage } from '../entities/spawn.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { custom } from './customs.js?v=814';
+import { custom } from './customs.js?v=815';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
-import { lifeOf, heavy, viewOf } from './life.js?v=814';
+import { lifeOf, heavy, viewOf } from './life.js?v=815';
 import { bond, opinion } from './social.js';
-import { log, tieOf, waysTo } from './trade.js?v=814';
+import { log, tieOf, waysTo } from './trade.js?v=815';
 
 const id = v => v.id ?? 0, FAR = 90, AGAIN = 6 * TPD, SEES = 16;
 const raceIn = (w, e) => w.get(e, 'Person')?.race ?? null, own = (e, k) => hash(e, k, 733) - 0.5;
