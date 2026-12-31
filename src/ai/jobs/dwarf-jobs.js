@@ -3,25 +3,26 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
+import { owedBy } from '../own-way.js?v=780';
 import { hit } from '../stand.js';
 import { aliveX, at, byKey } from '../temper.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isDwarf } from '../../data/races.js?v=779';
+import { isDwarf } from '../../data/races.js?v=780';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=779';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=780';
 import { pace, practice } from '../../world/skills.js';
-import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=779';
-import { SAME } from './alien-jobs.js?v=779';
-import { folkOf, storeOf } from '../../world/alien-folk.js?v=779';
-import { noneLeft } from '../../world/quarry.js?v=779';
-import { heart, tryLore, townKnows, uncarved } from '../../world/race-lore.js?v=779';
-import { TOWN_LABEL } from '../../data/race-town.js?v=779';
-import { loreScores } from './lore-jobs.js?v=779';
-import { propsOf, jobAt, GROW, cellarsOf, COST, CROP, deepen, dwarfTown, forgeOf, hew, hewTime, layStone, leftIn, LOG_MAX, nextSmith, openGrudges, pieceDone, ripeCaps, songOf, steleOf, workOf } from '../../world/dwarf-folk.js?v=779';
+import { takeTool, toolSpeed, wearTool } from '../../world/workshops.js?v=780';
+import { SAME } from './alien-jobs.js?v=780';
+import { folkOf, storeOf } from '../../world/alien-folk.js?v=780';
+import { noneLeft } from '../../world/quarry.js?v=780';
+import { heart, tryLore, townKnows, uncarved } from '../../world/race-lore.js?v=780';
+import { TOWN_LABEL } from '../../data/race-town.js?v=780';
+import { loreScores } from './lore-jobs.js?v=780';
+import { propsOf, jobAt, GROW, cellarsOf, COST, CROP, deepen, dwarfTown, forgeOf, hew, hewTime, layStone, leftIn, LOG_MAX, nextSmith, openGrudges, pieceDone, ripeCaps, songOf, steleOf, workOf } from '../../world/dwarf-folk.js?v=780';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 5000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -47,7 +48,7 @@ export function dwarfScores(ctx, e, S) {
   if (food > 0 || cellars.length) { if (S.Forage > 0) S.Forage = food < people ? (hungry && !food ? S.Forage : 0.28) : 0; if (S.PickFruit > 0 && food >= people) S.PickFruit = 0; }
   if (forge != null && hour >= 19 && hour < 22 && can('Forgesong') && n.hunger > 0.15) S.Forgesong = 0.85;
   if (kid) return;
-  const G = openGrudges(v).find(g => { const X = byKey(ctx.w, g.foe); if (!aliveX(w, X)) return false; const q = at(w, X); return (g.outs ?? 0) < 2 || Math.hypot(q.x - v.center[0], q.y - v.center[1]) < 14; });   // dos salidas sin suerte y lo dejan tallado: vuelven a salir solo si se arrima
+  const G = openGrudges(v).find(g => { if (!owedBy(w, e, g)) return false; const X = byKey(ctx.w, g.foe); if (!aliveX(w, X)) return false; const q = at(w, X); return (g.outs ?? 0) < 2 || Math.hypot(q.x - v.center[0], q.y - v.center[1]) < 14; });   // dos salidas sin suerte y lo dejan tallado: vuelven a salir solo si se arrima
   if (job === 'GrudgeHunt') S.GrudgeHunt = 0.95;
   else if (G && can('GrudgeHunt') && hour > 6 && hour < 19 && hp.hp > hp.max * 0.75 && n.hunger > 0.45 && n.energy > 0.35 && (mindOf(w, e).bold > 0.5 || (v.settle != null && mindOf(w, e).bold > 0.3)) && people >= 3 && doing(w, 'GrudgeHunt', e) < 4) S.GrudgeHunt = v.settle === G.foe ? 0.8 : 0.42;
   const PROPS = propsOf(v), site = workOf(w, v), st = site != null ? jobAt(w.get(site, 'Structure')) : null, stone = countOf(store, 'stone'), roofless = w.get(e, 'Home')?.hut == null;
@@ -206,7 +207,7 @@ export const DWARF_JOBS = {
   GrudgeHunt: {
     label: 'Saliendo a saldar un agravio',
     start(ctx, e, job) {
-      const { w, village: v } = ctx, L = openGrudges(v).filter(q => aliveX(w, byKey(w, q.foe))), g = L.find(q => q.foe === v.settle) ?? L.sort((a, b) => (a.outs ?? 0) - (b.outs ?? 0))[0], c = v.center, q = g ? at(w, byKey(w, g.foe)) : null; job.t = 0; job.next = 0; job.a = armedOf(w, e);
+      const { w, village: v } = ctx, L = openGrudges(v).filter(q => owedBy(w, e, q) && aliveX(w, byKey(w, q.foe))), g = L.find(q => q.foe === v.settle) ?? L.sort((a, b) => (a.outs ?? 0) - (b.outs ?? 0))[0], c = v.center, q = g ? at(w, byKey(w, g.foe)) : null; job.t = 0; job.next = 0; job.a = armedOf(w, e);
       job.ok = !!q && Math.hypot(q.x - c[0], q.y - c[1]) < 40; if (!job.ok) { rest(ctx, e, 'GrudgeHunt', Math.round(TPD / 4)); return; }
       job.foe = g.foe; job.beast = g.beast; job.label = `Va a saldar un agravio: busca ${g.beast}`; v.settle = g.foe;
     },
