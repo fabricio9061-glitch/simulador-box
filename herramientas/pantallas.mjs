@@ -38,6 +38,7 @@ const juego = async donde => {
 };
 const pelea = async donde => {
   const [p, foto, toca] = await abrir(donde, '?sprites=2d'); await p.waitForSelector('[data-go=new]', { timeout: 90000 }); await toca('[data-go=new]'); await toca('[data-go=arena]'); await p.waitForTimeout(200);
+  for (const k of ['beasts', 'mutants', 'folk']) { await toca(`[data-ar=pack][data-i=${k}]`); if (k !== 'folk') await foto('peleas-' + k); if (await p.evaluate(() => document.querySelectorAll('.aready button').length) < 6) malo.push(`${donde}: faltan peleas en ${k}`); }
   await toca('.aready button'); await p.waitForTimeout(200); await foto('peleas-lista'); await toca('.menu footer .mbtn'); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 90000 }); await p.waitForTimeout(1500); await foto('pelea');
   await p.evaluate(() => { __sb.clock.speed = 10; }); await p.waitForSelector('#verdict:not([hidden])', { timeout: 20000 }).catch(() => malo.push(`${donde}: no salió el resultado`)); await foto('pelea-fin'); await p.close();
 };

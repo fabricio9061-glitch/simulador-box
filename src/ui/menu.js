@@ -1,16 +1,17 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=831';
-import { LANGS, langNow } from '../core/lang.js?v=831';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=831';
-import { ON_BIG } from './annals.js?v=831';
-import { dayText } from '../core/calendar.js?v=831';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=831';
-import { medal } from './medals.js?v=831';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=831';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=831';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=831';
-import { arenaScreen } from './arena-menu.js?v=831';
+import { iconURL } from './icons.js?v=832';
+import { cardIcon } from './icons-card.js?v=832';
+import { LANGS, langNow } from '../core/lang.js?v=832';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=832';
+import { ON_BIG } from './annals.js?v=832';
+import { dayText } from '../core/calendar.js?v=832';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=832';
+import { medal } from './medals.js?v=832';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=832';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=832';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=832';
+import { arenaScreen } from './arena-menu.js?v=832';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -29,6 +30,8 @@ export function ago(iso) {
   if (m < 60 * 24) return `hace ${Math.round(m / 60)} h`;
   const d = Math.round(m / 1440); return d === 1 ? 'ayer' : `hace ${d} días`;
 }
+// El dibujo de cada botón grande, por lo que hace. Sin dibujo, el botón queda solo con su texto.
+const BIG_ICON = { continue: 'flag', new: 'leaf', worlds: 'book', import: 'chest', feats: 'crown', quit: 'home', resume: 'flag', save: 'chest', 'sure:restore': 'scroll', export: 'sack', exit: 'home', leave: 'home', again: 'sword', edit: 'pals' };
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const facts = s => [dayText(s.day), s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
 
@@ -38,7 +41,7 @@ export function buildMenu(el, ui) {
   const sw = (key, on) => `<button class="msw" role="switch" data-sw="${key}" aria-checked="${!!on}"><i></i></button>`;
   const line = (title, note, ctl, wide) => `<div class="mline${wide ? ' wide' : ''}"><span><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span>${ctl}</div>`;
   const card = (title, body, foot = '', cls = '') => `<section class="mcard ${cls}" role="dialog" aria-label="${title}"><header><button class="mback" data-go="back" aria-label="Volver" title="Volver (Esc)">‹</button><h2>${title}</h2></header><div class="mbody">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}</section>`;
-  const big = (go, label, sub = '', main = false) => `<button class="mbtn${main ? ' main' : ''}" data-go="${go}"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  const big = (go, label, sub = '', main = false) => `<button class="mbtn${main ? ' main' : ''}" data-go="${go}">${go === 'options' || BIG_ICON[go] ? `<img class="bi" src="${go === 'options' ? iconURL('gear') : cardIcon(BIG_ICON[go])}" alt="">` : ''}<b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 
   const arena = arenaScreen({ img: ui.unitImg }, { card, seg });
   const SCREENS = {
@@ -46,7 +49,7 @@ export function buildMenu(el, ui) {
     home() {
       const all = list(), last = all[0];
       return `<div class="mhome"><div class="mtitle"><h1>Wild<em>mote</em></h1></div><nav>
-        ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${facts(last[newest(last)])}`, true) : ''}
+        ${last ? big('continue', 'Continuar', `${esc(last.name)} · ${dayText(last[newest(last)].day).toLowerCase()}`, true) : ''}
         ${big('new', 'Mundo nuevo', '', !last)}
         ${all.length ? big('worlds', 'Mis mundos', plural(all.length, 'guardado', 'guardados')) : big('import', 'Abrir archivo')}
         ${big('feats', 'Logros', `${count()} de ${total}`)}
