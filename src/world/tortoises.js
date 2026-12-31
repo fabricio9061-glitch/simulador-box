@@ -15,21 +15,22 @@ import { owes, liking } from '../ai/kith.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=807';
+import { tipOver } from './turtle-hand.js?v=808';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=807';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=808';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=807';
+import { YEAR } from '../core/calendar.js?v=808';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=807';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=808';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
+import { open, wooed, picky, keenMale, laysNow, tortGrown } from '../ai/tortoise-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { contest, rivalOf } from '../ai/relations.js';
@@ -44,7 +45,6 @@ import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
 export const TORT_NEST_DAYS = 7;                                         // días que tardan los huevos en nacer
-const GROWN = 2 * YEAR;                                                 // edad en que ya puede criar
 const WALK = 0.011, HURRY = 0.017;
 const RAIDERS = { fox: 'Un zorro', boar: 'Un jabalí', cerdoli: 'Un cerdolí', cobra: 'Una cobra', bear: 'Un oso' };   // los que desentierran nidos
 const HARMLESS = new Set(['lion', 'fox', 'wolf', ...SNAKES, 'bear']);             // a una grande adentro del caparazón no le pueden hacer nada
@@ -160,13 +160,13 @@ function arrive(grid, rng, o, n, tick, env) {
 const female = (o, tick) => o.sex === 'F' && !o.young && !o.gone;
 // Qué hace ahora: el mismo cerebro que todos (ai/critter-brain.js), con lo que puede hacer una tortuga.
 function think(grid, rng, o, tick, env) {
-  const { phase, hour } = env, i = tile(grid, o.x, o.y);
+  const { hour } = env, i = tile(grid, o.x, o.y);
   const dt = Math.min(600, tick - (o.leanAt ?? tick)); o.leanAt = tick;
   if (!o.young || !o.mv) { const p = homeward(grid, o, mindOfC(o), tick, (x, y) => goTo(grid, o, x, y), 6); if (p && (o.vf ?? 1) > 0.2) { o.hx = p[0]; o.hy = p[1]; o.t = 5; o.next = null; return; } }   // en un bioma que no es el suyo: se va, despacio (habitat.js)
   if (goingHome(o)) { /* sigue viaje cuando pueda */ }
   else if (o.mv) { if ((o.vf ?? 1) > 0.65) settle(o, tick); else if (tick - o.mv.at > 6 * DAY) o.mv = null; }
   else if (!o.young && dt && restless(o, dt)) { setOff(o, tick, rng); tallyMove(grid, 'tortugaSeVa'); }
-  if (o.sex === 'F' && o.mated === env.year && o.laidY !== env.year && phase === 1 && hour > 8 && hour < 17 && !env.wet) {   // con huevos: busca tierra pelada al sol
+  if (o.sex === 'F' && laysNow(o, tick, env.year) && !isCold(o) && hour > 8 && hour < 17 && !env.wet) {   // con huevos: busca tierra pelada al sol
     const p = pick(grid, rng, o.x, o.y, 9, 50, (j, x, y) => (grid.built?.[j] || grid.farm?.[j] || grid.road?.[j] || shelterAt(grid, x, y) >= 0.6 ? 0 : 1.2 - (grid.grass[j] ?? 0)));
     if (p && goTo(grid, o, p[0], p[1])) { o.next = 'dig'; return; }
   }
@@ -182,9 +182,9 @@ function think(grid, rng, o, tick, env) {
     const d = Math.hypot(dx, dy); if (d < bd) { bd = d; bush = j; }
   }
   let mate = null, md = 12;
-  if (o.sex === 'M' && !o.young && phase === 0 && (o.vf ?? 1) > 0.35 && tick > (o.courtAt ?? 0)) for (const f of onesOf(grid, 'tortoise')) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && f.mated !== env.year) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
+  if (keenMale(o, tick)) for (const f of onesOf(grid, 'tortoise')) if (f.k === 'tortoise' && female(f) && awake(f) && f.s !== 'flip' && open(f, tick) && !(o.shunE === f.e && tick - (o.shunAt ?? 0) < DAY)) { const d = gap(f, o); if (d < md) { md = d; mate = f; } }
   const grass = grid.grass[i] ?? 0, full = (o.vf ?? 1) > 0.95;
-  const want = decide(o, tick, rng, { can: [...(full ? [] : ['Graze', ...(bush >= 0 ? ['Eat'] : [])]), 'Explore', 'Rest', ...(mate ? ['Court'] : [])], food: grass > 0.3 ? 1 : 0.4, share: { Graze: 0.9 }, night: false, extra: mate ? { Court: 0.55 } : {} });
+  const want = decide(o, tick, rng, { can: [...(full ? [] : ['Graze', ...(bush >= 0 ? ['Eat'] : [])]), 'Explore', 'Rest', ...(mate ? ['Court'] : [])], food: grass > 0.3 ? 1 : 0.4, share: { Graze: 0.9 }, night: false, extra: mate ? { Court: 0.4 + mindOfC(o).bold * 0.3 } : {} });
   if (want === 'Court') { o.s = 'court'; o.mt = mate; o.t = 900; return; }
   if (want === 'Eat') {
     const p = besideOf(grid, bush, o); if (p && goTo(grid, o, p[0], p[1])) { o.bush = bush; o.next = 'eat'; return; }
@@ -230,7 +230,7 @@ function meet(grid, rng, o, tick, env) {
       o.helpAt = tick + 900;
       if (rng() < 0.25 + mindOfC(o).social * 0.5 + 0.5 * liking(o, c.e, tick) && rivalOf(o, c, tick) == null) { o.s = 'help'; o.mt = c; o.t = 700; return; }
     }
-    if (o.sex === 'M' && c.sex === 'M' && !c.young && env.phase <= 1 && c.s === 'walk' && gap(c, o) < 1.6 && tick > (o.duelAt ?? 0) && tick > (c.duelAt ?? 0) && liking(o, c.e, tick) < 0.3) {   // al que lo dio vuelta no lo choca
+    if (o.sex === 'M' && c.sex === 'M' && !c.young && c.s === 'walk' && gap(c, o) < 1.6 && tick > (o.duelAt ?? 0) && tick > (c.duelAt ?? 0) && liking(o, c.e, tick) < 0.3) {   // al que lo dio vuelta no lo choca
       if (rivalOf(o, c, tick)?.won === false) { o.via = null; const a = Math.atan2(o.y - c.y, o.x - c.x); if (!goTo(grid, o, o.x + Math.cos(a) * 5, o.y + Math.sin(a) * 5)) o.t = 0; o.duelAt = tick + 600; return; }   // ya le ganó una vez: lo esquiva
       for (const [a, b] of [[o, c], [c, o]]) { a.s = 'ram'; a.mt = b; a.t = 180; a.via = null; a.next = null; a.duelAt = tick + DAY; a.face = b.x >= a.x ? 1 : -1; }
       say(grid, 'tortram', tick, 1500, o.x, o.y - 0.8, '¡Toc! ¡Toc! (dos machos se chocan los caparazones)');
@@ -270,15 +270,16 @@ function help(grid, rng, o, tick) {
 // El macho la sigue, le cierra el paso y le da topetazos hasta que ella se queda quieta.
 function court(grid, rng, o, tick, env) {
   const f = o.mt;
-  if (!f || f.gone || !awake(f) || f.s === 'flip' || f.mated === env.year || --o.t <= 0 || env.phase !== 0) { o.s = 'walk'; o.t = 0; o.mt = null; o.courtAt = tick + 700; o.tx = o.x; o.ty = o.y; return; }
+  if (!f || f.gone || !awake(f) || f.s === 'flip' || !open(f, tick) || --o.t <= 0) { o.s = 'walk'; o.t = 0; o.mt = null; o.courtAt = tick + 700; o.tx = o.x; o.ty = o.y; return; }
   o.face = f.x >= o.x ? 1 : -1;
   if (gap(o, f) > 0.8) { o.via = null; o.tx = f.x - o.face * 0.6; o.ty = f.y + 0.05; if (stride(grid, o, HURRY, tick) && gap(o, f) > 0.9) o.t = 0; return; }
   o.knock = tick;
   if (o.t % 40) return;
   say(grid, 'tortcourt', tick, 1500, f.x, f.y - 0.8, '¡Toc, toc! (el macho la corteja a topetazos)', '#f4c8d8');
-  const like = 0.05 + 0.07 * (o.vh ?? 1) * (o.sz ?? 1) + 0.04 * mindOfC(o).bold;
+  const like = wooed(f, o);
+  if (like < picky(f)) { if (rng() < 0.15) { o.shunE = f.e; o.shunAt = tick; o.t = 1; f.t = 0; f.s = 'walk'; tally(grid, 'tortugaRechaza'); } else if (f.s === 'walk' && rng() < 0.3) f.t = 0; return; }   // no le gusta: sigue de largo hasta que él se cansa
   if (breedBlockC(f) || breedBlockC(o) || (f.vf ?? 1) < 0.35) { if (rng() < 0.1) o.t = 1; return; }
-  if (rng() < like) { f.mated = env.year; f.dad = parSnap(o); f.s = 'rest'; f.t = 200; f.via = null; f.next = null; o.courts = (o.courts ?? 0) + 1; o.t = 1; tally(grid, 'tortugaPareja'); burst(f.x, f.y - 0.5, 'heart'); }
+  if (rng() < like * 0.16) { f.wed = tick; f.dad = parSnap(o); f.s = 'rest'; f.t = 200; f.via = null; f.next = null; o.courts = (o.courts ?? 0) + 1; o.t = 1; tally(grid, 'tortugaPareja'); burst(f.x, f.y - 0.5, 'heart'); }
   else if (f.s === 'walk' && rng() < 0.3) f.t = 0;
 }
 function lay(grid, rng, o, tick, env) {
@@ -389,7 +390,7 @@ export function tortoiseDay(grid, rng, list, tick, env, cs) {
   for (const c of all) {                                                // crece despacio: a los dos años ya puede criar y a los tres deja de crecer
     const age = c.age ?? tick - (c.born ?? 0);
     c.sz = Math.round((0.2 + (c.big - 0.2) * clamp(age / (3 * YEAR), 0, 1) ** 0.8) * 1000) / 1000;
-    if (c.young && age >= GROWN) c.young = false;
+    if (c.young && tortGrown(c, tick)) c.young = false;
   }
   // Falta un sexo y no hay crías que lo vayan a cubrir: llega una flotando con la corriente (pasa de verdad: flotan y aguantan semanas en el mar).
   const has = s => all.some(c => c.sex === s);
