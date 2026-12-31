@@ -9,16 +9,16 @@
 // · Si le arrancan una pata, la punta de la cola o una branquia, le vuelve a crecer.
 // · Se cortejan con una danza: dan vueltas uno alrededor del otro. El macho deja en el fondo un conito, y ella lo levanta si quiere. Después pega los
 //   huevos de a uno en las plantas. Nadie los cuida: los peces se los comen. Las crías crecen solas, y nunca pierden las branquias.
-import { whoK } from '../ai/who-scares.js?v=857';
+import { whoK } from '../ai/who-scares.js?v=858';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyStage } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=857';
+import { YEAR } from '../core/calendar.js?v=858';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
-import { grew, ownHours } from '../ai/own-hours.js?v=857';
+import { grew, ownHours } from '../ai/own-hours.js?v=858';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
