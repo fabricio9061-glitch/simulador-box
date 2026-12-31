@@ -15,7 +15,7 @@ import { crown } from './swarms.js';
 import { isTermite } from './savanna.js';
 import { setHerb } from './harvest.js';
 import { canHerb } from './no-overlap.js';
-import { plantBush } from './in-the-way.js?v=775';
+import { plantBush } from './in-the-way.js?v=776';
 import { foundWarren, homeFits, nextBurrow, note, NAMES, residents } from './warren.js';
 import { digScore, insideDen } from './bear-den.js';
 import { lilyPads } from './lilies.js';
@@ -26,7 +26,7 @@ import { B } from './biomes.js';
 import { isTall } from './flower-room.js';
 import { FLOWERS, bloomOf, canFlower, initFlowers } from './insects.js';
 import { crowded, plantTall } from './sunflowers.js';
-import { stepAside, strip } from './raise-works.js?v=775';
+import { stepAside, strip } from './raise-works.js?v=776';
 
 const REACH = 2, HOME_REACH = { burrow: 12, den: 16 }, rnd = Math.random;
 const herbOf = id => PLANTS.find(p => p?.herb && p.id === id);
