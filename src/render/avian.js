@@ -6,11 +6,11 @@
 // · el águila, el buitre, el búho, la golondrina y el murciélago, en vuelo, vistos de frente: cada ala es un brazo con
 //   hombro, muñeca y punta; la mano va atrasada respecto del brazo (un resorte), así al aletear el ala se curva como una
 //   de verdad, al planear las puntas se flexionan con el aire, al girar se ladean y en picada se pliegan.
-import { eyeInk } from './hurt-now.js?v=759';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=759';
-import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=759';
-import { flesh } from './flesh.js?v=759';
-import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=759';
+import { eyeInk } from './hurt-now.js?v=760';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, voval } from './body.js?v=760';
+import { wingFold, wingOpen, wingSkin, tailFan } from './feathers.js?v=760';
+import { flesh } from './flesh.js?v=760';
+import { motion, bake, now, blink, clamp, frac, PI, R, px, line, oval, tri } from './rig-kit.js?v=760';
 
 // ------------------------------------------------------------- de costado (body.js, dos patas)
 export const leg2 = (x, o) => [{ x, front: false, near: false, dx: 0.6, dy: o.dy, a: o.a, b: o.b, c: o.c ?? 0.4, w: o.w ?? 1, w2: 1, paw: o.paw ?? 3 },
@@ -169,6 +169,8 @@ const EAGLE_P = {
   over: (B, P) => { foldWing(B, P); if (B.rouse) rouse(B, P); },
 };
 const EAGLE_COL = { base: '#6b4526', back: '#4c3019', belly: '#8a5f38', head: '#f6f3ec', crown: '#ffffff', cheek: '#e2e0dc', headD: '#cfd2d6', beak: '#eab040', far: '#4a2e18', near: '#6b4526', sock: '#e8a83a', farSock: '#c88a2a', limb: '#7a5230', paw: '#e8a83a', farPaw: '#c88a2a', cov: '#7a5230', wing: '#583a20', wingTip: '#33211a', rim: '#2e1c10', tailC: '#eceae4' };
+// El águila joven ya vuela, pero es toda marrón y con el pico oscuro: la cabeza y la cola blancas le salen de grande (allaboutbirds.org/guide/Bald_Eagle/id).
+const EAGLET_COL = { ...EAGLE_COL, head: '#5a3a22', crown: '#6b4526', cheek: '#7a5230', headD: '#4c3019', beak: '#4a4038', tailC: '#6e5a44' };
 const VULT_P = { ...EAGLE_P, shH: 8, neck: [1.5, -0.5], neckR: 1.4, headR: 1.8,
   pose: { ...EAGLE_P.pose, stand: { h: 1, f: 1, head: [2.5, 0.5], snout: 0.4 }, walk: { h: 1, f: 0.95, head: [3, 1], snout: 0.5 }, eat: { h: 0.9, f: 0.65, head: [3, 7], snout: 1.2, ground: true, fast: true },
     wait: { h: 1, f: 1, head: [2.5, 0.5], snout: 0.4 } },
@@ -211,6 +213,8 @@ function carrion(B, ox, oy) { const x = B.head[0] + 1; voval(x, -1.4, 3.6, 1.6, 
 export const FLY = {
   eagle: { body: [2.3, 3.6], arm: 5, hand: 6.6, chord: 4.4, n: 6, slot: 0.8, col: { body: '#6b4526', back: '#7a5230', belly: '#7e5632', cov: '#7a5230', wing: '#583a20', fly: '#49301c', tip: '#33211a', tail: '#f2f0ea', tailTip: '#dcdcda' }, tail: [4.4, 1.8],
     head: (x, y) => { voval(x + 0.5, y - 0.6, 2.1, 2, { base: '#f6f3ec', belly: '#dedcd8' }); px(x - 1, y - 1, '#241a14'); px(x + 1, y - 1, '#241a14'); px(x, y, '#eab040'); px(x, y + 1, '#c07e22'); } },
+  eaglet: { body: [2.3, 3.6], arm: 5, hand: 6.6, chord: 4.4, n: 6, slot: 0.8, col: { body: '#5e3c22', back: '#6b4526', belly: '#8a6a4a', cov: '#6b4526', wing: '#583a20', fly: '#5c4430', tip: '#33211a', tail: '#6e5a44', tailTip: '#4c3a2a' }, tail: [4.4, 1.8],
+    head: (x, y) => { voval(x + 0.5, y - 0.6, 2.1, 2, { base: '#5a3a22', belly: '#7a5230' }); px(x - 1, y - 1, '#140e0a'); px(x + 1, y - 1, '#140e0a'); px(x, y, '#4a4038'); px(x, y + 1, '#2a2420'); } },
   vulture: { body: [2.4, 3.4], arm: 5.5, hand: 7, chord: 4.8, n: 7, slot: 1, col: { body: '#302a2e', back: '#3e363a', belly: '#3a3236', cov: '#3e363a', wing: '#2c262a', fly: '#d8d2c8', tip: '#1b171b', tail: '#2c262a' }, tail: [3, 1.8],
     head: (x, y) => { R(x - 2, y + 1, 5, 1, '#efeadf'); R(x - 1, y + 2, 3, 1, '#d8d0c2'); voval(x + 0.5, y, 1.5, 1.5, '#d99a8c'); px(x, y + 1, '#ece6da'); px(x - 1, y - 0, '#3a2020'); px(x + 1, y, '#3a2020'); } },
   owl: { body: [2.6, 3.2], arm: 4.5, hand: 5.4, chord: 4.4, n: 6, slot: 0.35, col: { body: '#9a6a3c', back: '#9a6a3c', belly: '#ead6ac', cov: '#a47444', wing: '#83562e', fly: '#c39a66', tip: '#6a4426', tail: '#83562e', tailTip: '#c39a66' }, tail: [3, 1.6], streak: '#a8794a',
@@ -272,19 +276,20 @@ export function turning(s) {
   return s.turn;
 }
 export function raptorBody(c, s, t) {
-  const vul = c.k === 'vulture', perch = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
+  const vul = c.k === 'vulture', kid = !vul && !!c.young, sp = vul ? 'vulture' : kid ? 'eaglet' : 'eagle', perch = vul ? c.s === 'nest' || c.s === 'eat' || c.s === 'wait' || (c.s === 'home' && s.z < 0.5) || (c.s === 'down' && s.z < 0.5) : c.s === 'nest' || c.s === 'eat';
   if (vul && c.sun && c.s === 'nest') return flyBody(c, s, t, 'vulture', { hz: 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // al sol de la mañana, con las alas abiertas de par en par
-  if (c.spo && s.z < 0.5) return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: c.spo.hit ? 3 : 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // tapa la comida con las alas abiertas (ai/spoils.js)
+  if (c.spo && s.z < 0.5) return flyBody(c, s, t, sp, { hz: c.spo.hit ? 3 : 0, amp: 0.8, dive: false, turn: 0, glide: 0.5 });   // tapa la comida con las alas abiertas (ai/spoils.js)
   if (!perch) {
     const climbing = c.s === 'climb' || c.s === 'grab' || c.s === 'haul' || (c.s === 'home' && s.vz > 0.05) || (!vul && c.s === 'home');
-    return flyBody(c, s, t, vul ? 'vulture' : 'eagle', { hz: climbing ? (vul ? 1.6 : 2.2) : 0, amp: 0.8, dive: !vul && c.s === 'dive', turn: turning(s), glide: 1.2 });
+    return flyBody(c, s, t, sp, { hz: climbing ? (vul ? 1.6 : 2.2) : 0, amp: 0.8, dive: !vul && c.s === 'dive', turn: turning(s), glide: 1.2 });
   }
+  if (s.kid !== kid) { s.kid = kid; s.P = null; }                         // creció: cambia las plumas
   let mode = c.s === 'eat' ? 'eat' : c.s === 'wait' ? 'wait' : 'stand';
   if (mode === 'stand' && now(s, 'back', t, 3, 9, 1.4) >= 0) mode = 'back';
   else if (mode === 'stand' && now(s, 'down', t, 4, 11, 1.2) >= 0) mode = 'down';
   const tear = mode === 'eat' ? Math.max(0, Math.sin(t * (vul ? 9 : 6) + s.q * 4)) : 0;
   const rouse = c.s === 'wait' || now(s, 'rouse', t, 14, 30, 0.6) >= 0;
-  return perched(c, s, t, null, vul ? VULT_P : EAGLE_P, vul ? VULT_COL : EAGLE_COL, mode, { tear, rouse, W: 32, H: 26 });
+  return perched(c, s, t, null, vul ? VULT_P : EAGLE_P, vul ? VULT_COL : kid ? EAGLET_COL : EAGLE_COL, mode, { tear, rouse, W: 32, H: 26, key: kid ? 'j' : '' });
 }
 export function owlFly(c, s, t) {
   const swoop = c.s === 'swoop', glide = !swoop && now(s, 'glide', t, 1.2, 3, 1.4) >= 0;
