@@ -14,17 +14,17 @@
 // · Una sola cría por vez. Va sobre la panza de la madre; cuando ella bucea la deja flotando envuelta en algas. Si hay peligro la agarra y se
 //   zambulle con ella. Más grande, la sigue y aprende a bucear.
 // · Las cazan la orca y el tiburón, y el águila a la cría que quedó sola. Se salvan metiéndose en lo bajito, entre las algas.
-import { whoK } from '../ai/who-scares.js?v=854';
+import { whoK } from '../ai/who-scares.js?v=855';
 import { bedC } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=854';
+import { YEAR } from '../core/calendar.js?v=855';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
-import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=854';
+import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=855';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
