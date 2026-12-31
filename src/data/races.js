@@ -10,7 +10,7 @@ export const RACES = {
     a: ['Zi', 'Lu', 'Oo', 'Ae', 'Vi', 'Yu', 'No', 'Ke', 'Mi', 'Xa', 'Ru', 'Ili', 'Sua', 'Tae', 'Ulo'], b: ['lu', 'mei', 'ra', 'thi', 'von', 'nu', 'ri', 'lae', 'xo', 'mu', 'sil', 'wen'], c: ['', '', '', 'a', 'o', 'im', 'un', 'el'],
   },
   dwarf: {
-    life: 115, name: 'Enano', kid: 'Cría de enano', plural: 'enanos', man: 'Enano', woman: 'Enana', bold: 0.2,   // bold: más valientes que la gente
+    life: 115, name: 'Enano', kid: 'Cría de enano', plural: 'enanos', man: 'Enano', woman: 'Enana', bold: 0.2,   // bold: más valientes que la gente, de media; a cada uno le toca más o menos (ai/own-way.js)
     skins: ['#d99a78', '#c98a68', '#e0a88c', '#b47a5c', '#cf8f74'],
     towns: ['Yunquehondo', 'Piedramadre', 'Vetarroja', 'Hondafragua', 'Rocaviva', 'Picohondo', 'Martillar', 'Peñabrava', 'Cuevamansa', 'Hierrofirme', 'Granitera', 'Bajopiedra'],
     a: ['Bor', 'Kar', 'Hul', 'Gar', 'Tok', 'Bruk', 'Mag', 'Hod', 'Grum', 'Rag', 'Vok', 'Dol', 'Yor', 'Tur', 'Gun'], b: ['dak', 'run', 'mir', 'gan', 'bek', 'rok', 'hild', 'nar', 'vig', 'mund', 'tor', 'grim'], c: ['', '', '', '', 'a', 'o'],

@@ -8,6 +8,7 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
+import { ownWayThought } from './own-way.js?v=778';
 import { renownThought } from '../world/renown.js?v=778';
 import { toxThought } from '../world/mutagen-sick.js?v=778';
 import { tellLuck } from '../world/bless.js';
@@ -227,6 +228,7 @@ export function humanThought(w, e, tick, fem) {
   const zt = zombieThought(w, e, tick) || sawMutant(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
   const tx = toxThought(b, tick, true); if (tx) return tx;
   const pl = plagueThought(w, e, tick); if (pl) return pl;
+  const ow = ownWayThought(w, e, tick); if (ow) return ow;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || renownThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const pet = petPersonThought(w, e, tick); if (pet) return pet;
   const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;

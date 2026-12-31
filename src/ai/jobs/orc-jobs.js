@@ -4,8 +4,8 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { hit } from '../stand.js';
-import { aliveX, at, byKey, fearFor } from '../temper.js';
-import { SPECIES } from '../../data/species.js';
+import { aliveX, at, byKey } from '../temper.js';
+import { holds } from '../own-way.js?v=778';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
@@ -40,7 +40,6 @@ const totem = ctx => ctx.village.storage;
 const mates = (w, e) => { const p = w.get(e, 'Position'); let n = 0; for (const o of w.query('Person', 'Position')) if (o !== e && isOrc(w, o) && lifeStage(w, o) !== 'young' && !w.has(o, 'Carcass') && gap(p, w.get(o, 'Position')) < 8) n++; return n; };
 const costNeed = st => lacks(st).reduce((n, [k, q]) => n + (k === 'wood' ? q - (jobAt(st).got?.wood ?? 0) : 0), 0);   // la madera que todavía le falta a la obra
 const short0 = W => (W ? costNeed(W) : 0);
-const giant = (w, x) => x != null && !!SPECIES[w.get(x, 'Species')?.id]?.mutant;
 export function orcScores(ctx, e, S) {
   const { w, tick, village: v } = ctx; if (!isOrc(w, e)) return;
   const b = w.get(e, 'Brain'), job = b.job?.type, stand = S.Stand ?? 0, chop = S.Chop ?? 0;
@@ -59,10 +58,10 @@ export function orcScores(ctx, e, S) {
     if (hour >= 18.5 && hour < 22 && n.hunger > 0.1 && n.energy > 0.12) { S.WarDrum = 0.95; if (P.lit && S.WarmUp > 0) S.WarmUp = 0; }   // el fuego también calienta
     else if (roast && n.hunger < 0.6 && !(S.Flee > 0)) S.WarDrum = 1.1 - n.hunger;                        // quedó carne asada: se come antes que la seca
   }
-  if (kid) return;
-  if (S.Flee > 0 && hp.hp > hp.max * 0.6 && !ctx.grid.wave && !ctx.grid.nave && mates(w, e) >= 2 && !(giant(w, b.aware?.e) && fearFor(w, e, b.aware.e, tick, 0) > 0.35 + 0.6 * m.bold)) S.Flee = 0;   // con dos o más de los suyos al lado, un orco sano no corre: si lo atacan, pelea (ai/stand.js). A un mutante sí le puede tener miedo, según su coraje
+  if (kid) return; let pal = 0;
+  if (S.Flee > 0 && hp.hp > hp.max * 0.6 && !ctx.grid.wave && !ctx.grid.nave && (pal = mates(w, e)) >= 2 && holds(w, e, tick, pal)) S.Flee = 0;   // con dos o más de los suyos al lado un orco se agranda, pero cada uno compara su coraje con su miedo: el muy cobarde corre igual (ai/own-way.js)
   const B = v.beast, mate = B?.band?.includes(e), K = v.skull;
-  if (job === 'TrophyHunt') { S.TrophyHunt = 0.95; if (hp.hp > hp.max * 0.45 && !ctx.grid.wave && !ctx.grid.nave) S.Flee = S.Hide = 0; }   // salió a buscarla: verla cerca no lo hace correr, lastimado sí
+  if (job === 'TrophyHunt') { S.TrophyHunt = 0.95; if (S.Flee > 0 && hp.hp > hp.max * 0.45 && !ctx.grid.wave && !ctx.grid.nave && holds(w, e, tick, mates(w, e), 0.35)) S.Flee = S.Hide = 0; }   // salió a buscarla: verla cerca casi nunca lo hace correr; lastimado, o si le gana el miedo, sí
   else if (K?.who === e) S.TrophyHunt = 0.9;                              // la fiera ya cayó: va a buscar el trofeo
   else if (mate && tick >= (cd.noTrophyHunt ?? 0) && hour < 20 && hp.hp > hp.max * 0.55 && n.hunger > 0.2) S.TrophyHunt = 0.85;   // la que ya pelearon no la dejan a medias
   else if (B && can('TrophyHunt') && hour > 6 && hour < 19 && hp.hp > hp.max * 0.8 && !hungry && n.energy > 0.35 && !w.has(e, 'Pregnancy') && (m.bold > 0.72 || (B.on && m.bold > 0.45)) && doing(w, 'TrophyHunt', e) < 4) S.TrophyHunt = B.on ? 0.8 : 0.5;
