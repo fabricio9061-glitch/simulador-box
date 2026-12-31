@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=834';
+import { plannedBox } from './build-room.js?v=835';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -117,7 +117,7 @@ const freeForNest = (grid, k) => { const x = k % grid.w, y = (k / grid.w) | 0; r
 function moveNests(grid) {
   for (const n of buried(grid)) {
     if (!nestCovered(grid, n.x, n.y)) continue; const i = Math.floor(n.y) * grid.w + Math.floor(n.x), bio = grid.map.bio;
-    const j = nearest(grid, i, 12, k => bio[k] === bio[i] && freeForNest(grid, k)); if (j < 0) continue;   // la de mar, siempre en la arena
+    let j = nearest(grid, i, 12, k => bio[k] === bio[i] && freeForNest(grid, k)); if (j < 0 && !grid.critterState?.turtleNests?.includes(n)) j = nearest(grid, i, 12, k => freeForNest(grid, k)); if (j < 0) continue;   // la de mar, siempre en la arena; las demás, si no hay lugar en el mismo suelo, en el que haya
     n.x = j % grid.w + 0.5; n.y = ((j / grid.w) | 0) + 0.55;
   }
   for (const c of grid.critters ?? []) {

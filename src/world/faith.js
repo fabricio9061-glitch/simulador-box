@@ -15,12 +15,12 @@ import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=834';
+import { share } from '../ai/own-way.js?v=835';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf, tieWord } from './life.js?v=834';
+import { lifeOf, tieWord } from './life.js?v=835';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
@@ -188,7 +188,7 @@ export const kinText = g => { const o = g.kin && godById(g.kin.of); return o ? `
 export function imagine(w, e, v, tick) {
   const q = fe(w, e), m = mindOf(w, e), town = v.id ?? 0, own = godsOf(town), D = q.d, W = q.w ?? {}; let best = null;
   for (const d of DS) if (W[d] && !own.some(g => g.dom === d) && !Object.keys(D).some(k => D[k] > 0.3 && godById(k)?.dom === d) && (!best || W[d] > W[best])) best = d; if (!best) return null;
-  const bent = 0.3 * m.curious + 0.3 * m.social + 0.2 * m.nervous + (hash(e, 9, 862) - 0.5) * 0.4 - 0.4 * (D.you ?? 0); if (bent + W[best] * 0.8 < 0.62 + own.length * 0.08) return null;
+  const bent = 0.3 * m.curious + 0.3 * m.social + 0.2 * m.nervous + (hash(e, 9, 862) - 0.5) * 0.4 - 0.4 * (D.you ?? 0); if (bent + W[best] * 0.8 - 0.35 * creed(w, e).c < 0.62 + own.length * 0.15) return null;   // donde ya hay dioses, y al que ya cree en uno, le hace menos falta otro
   const G = gods(), id = ++G.n, N = newName([...nameOf(w, e) + (v.faction?.name ?? '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 1e6, hash(e, tick, 863) * 1e6 | 0)), g = { id, ...N, dom: best, trait: hash(id, e, 864) * TRAITS.length | 0, town, by: nameOf(w, e), day: Math.floor(tick / TPD) + 1, why: DOMS[best].why, tales: [] };
   const o = own.length ? own[hash(id, e, 865) * own.length | 0] : null, R = o && hash(id, e, 866);
   if (o) g.kin = { k: R < 0.4 ? 'hijo' : R < 0.65 ? 'hermano' : R < 0.85 && o.sex !== g.sex && !own.some(x => x.kin?.k === 'pareja' && (x.kin.of === o.id || x === o)) ? 'pareja' : 'rival', of: o.id };

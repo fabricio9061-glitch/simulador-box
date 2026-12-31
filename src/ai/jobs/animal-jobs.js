@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=834';
+import { feat, forceOf } from '../../world/mettle.js?v=835';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=834';
+import { isSnake } from '../../data/snake-kinds.js?v=835';
 import { fruitFor, pickings, biteFruit, fruitName, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=834';
+import { unwelcome, notToSleep } from '../lodgers.js?v=835';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -22,23 +22,23 @@ import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=834';
-import { apeBed } from '../gorillas.js?v=834';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=834';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=834';
+import { squeeze } from '../snakes.js?v=835';
+import { apeBed } from '../gorillas.js?v=835';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=835';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=835';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=834';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=835';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
-import { waterFor, rootNear, nearRange } from '../utility.js';
+import { waterFor, spoiled, rootNear, nearRange } from '../utility.js';
 import { scentTrail, nextScent, NOSE } from '../smell.js';
 import { hiveNear, stirHive, grazeFlower } from '../../world/insects.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -70,7 +70,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=834';
+import { engage, jolt } from '../../world/melee.js?v=835';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -446,7 +446,7 @@ export const JOBS = {
         if (al) { q = { x: al.x, y: al.y }; job.label = fleeLabel(al); job.told = al.saw ? null : al.k ?? '?'; }
       }
       if (!q) { job.ok = false; return; }
-      const p = w.get(e, 'Position');
+      const p = w.get(e, 'Position'); if (!person && (w.get(e, 'Needs').thirst ?? 1) < 0.5) spoiled(b, q, ctx.tick);   // iba a tomar y lo corrieron: que pruebe en otra orilla
       b.fledAt = ctx.tick;                                             // después del susto llama a los suyos (ai/inner.js)
       if (person) warn(ctx, e, t.e, q, false);                         // el aldeano grita y la aldea recuerda el lugar
       else if (t || b.alarm?.saw) raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // avisa a los de cerca el que lo vio, olió u oyó él

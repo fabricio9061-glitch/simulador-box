@@ -1,6 +1,6 @@
 // Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse.
-import { swap } from '../../world/economy.js?v=834';
-import { goFront } from '../doorway.js?v=834';
+import { swap } from '../../world/economy.js?v=835';
+import { goFront } from '../doorway.js?v=835';
 import { coldFor } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -15,7 +15,7 @@ import { waterFor } from '../utility.js';
 import { nearTown } from '../../world/on-road.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
-import { byTheFire, tellerNear } from '../../world/together.js?v=834';
+import { byTheFire, tellerNear } from '../../world/together.js?v=835';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -202,7 +202,7 @@ export const HUMAN_JOBS = {
             if (rng() < 0.5) floatText(q.x + (rng() - 0.5) * 1.5, q.y - 2.6, '¡Salud!', '#f2c94c');
           } else job.label = 'Charlando en la taberna (no queda nada para tomar)';
         }
-        if (tick % 40 === 0) { const m = patronOf(w, e, tav, rng); if (m != null) bond(w, e, m, 0.004, false); }
+        if (tick % 40 === 0) { const m = patronOf(w, e, tav, rng); if (m != null) { bond(w, e, m, 0.004, false); if (tick % 80 === 0) gossip(ctx, e, m); } }
         if (tick % 90 === 0 && rng() < 0.3) floatText(q.x + (rng() - 0.5) * 1.6, q.y - 3, '♪', '#f4e6c8');   // música que se oye desde afuera
       } else if (job.kind === 'dance') {                                       // la ronda: de un lugar al siguiente alrededor del fogón
         if (!job.ok) return 'FAIL';
@@ -219,7 +219,7 @@ export const HUMAN_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         if (job.fire) { const p = w.get(e, 'Position'); p.face = job.fire[0] > p.x ? 1 : -1; }   // mirando al fuego
         if (job.sing && tick % 60 === 0 && rng() < 0.35) { const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.4, '♪', '#f4e6c8'); }
-        byTheFire(ctx, e, job);                                                 // contar o escuchar historias (world/together.js)
+        if (!byTheFire(ctx, e, job) && tick % 60 === e * 7 % 60 && tellerNear(w, e) == null) { const m = besideFire(w, e, rng); if (m != null) gossip(ctx, e, m); }   // contar o escuchar historias (world/together.js), y si nadie cuenta nada, hablar con el de al lado
         gain = job.fire && job.seatAt != null ? (company(w, e) ? 0.003 : 0.002) : company(w, e) ? 0.006 : 0.004;   // la ronda del fogón dura más
       } else if (job.kind === 'walk') {
         if (!job.ok) return 'FAIL';
@@ -285,6 +285,12 @@ function patronOf(w, e, tav, rng) {
   const list = [];
   for (const o of w.query('Person', 'Brain')) { if (o === e) continue; const b = w.get(o, 'Brain'); if (b.inTavern && b.job?.tav === tav) list.push(o); }
   return list.length ? list[Math.floor(rng() * list.length)] : null;
+}
+// Con quién habla el que está junto al fuego: alguien despierto que también está ahí. De noche, junto al fuego, es cuando la gente de verdad habla de los otros, de lo que
+// pasó y de lo que cree (Wiessner 2014); antes se sentaban «charlando» y nadie decía nada: en un día entero, seis pueblos juntos tenían ocho charlas.
+function besideFire(w, e, rng) {
+  const p = w.get(e, 'Position'), L = []; for (const o of w.query('Person', 'Brain')) { if (o === e) continue; const q = w.get(o, 'Position'), b = w.get(o, 'Brain'); if (Math.abs(q.x - p.x) < 5 && Math.abs(q.y - p.y) < 5 && !b.asleep && !b.inside && (b.job?.type === 'WarmUp' || b.job?.type === 'Leisure' && b.job.kind === 'fire')) L.push(o); }
+  return L.length ? L[Math.floor(rng() * L.length)] : null;
 }
 // Otra persona cerca que cumpla el filtro (despierta, sin crisis).
 function nearPerson(w, e, r, filter) {

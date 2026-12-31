@@ -8,15 +8,15 @@ import { opinion } from '../world/social.js';
 import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=834';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=835';
 import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=834';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=835';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { isAlien } from '../data/races.js?v=834';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=834';
+import { isAlien } from '../data/races.js?v=835';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=835';
 import { laborTick, birthOf } from '../world/birth.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
@@ -60,8 +60,8 @@ export function inBed({ w, tick, rng }, e) {
   rest(w, m, tick, 1); rest(w, f, tick, 0.5);
 }
 
-// Un aldeano solo tiene hijos si vive en una choza (no en el campamento) y en la aldea sobra una cama
-// para cada persona, contando a los niños y a los bebés que vienen en camino.
+// Para tener un hijo hace falta una casa (no el campamento) con lugar: el bebé duerme con su madre, así que en cada una entra uno más que las camas que tiene.
+// Antes pedía una cama de sobra en todo el pueblo, y los pueblos hacen las justas: en un año entero, con 24 parejas por isla, no nació nadie. Lo que frena es la comida.
 let bedCache = { tick: -1, w: null, free: [] };
 export function roomForBaby(w, e, tick) {
   const home = w.get(e, 'Home'), hut = home?.hut;
@@ -72,7 +72,9 @@ export function roomForBaby(w, e, tick) {
     for (const p of w.query('Person', 'Health')) { const k = w.get(p, 'Home')?.village ?? 0; free[k] = (free[k] ?? 0) - (w.has(p, 'Pregnancy') ? 2 : 1); }
     bedCache = { tick, w, free };
   }
-  return (bedCache.free[home.village ?? 0] ?? 0) > 0;
+  if ((bedCache.free[home.village ?? 0] ?? 0) > 0) return true;
+  let n = 0; for (const p of w.query('Person', 'Home', 'Health')) if (w.get(p, 'Home').hut === hut) n += w.has(p, 'Pregnancy') ? 2 : 1;
+  return n <= (w.get(hut, 'Structure').beds ?? 0);
 }
 
 
