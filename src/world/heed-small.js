@@ -9,8 +9,8 @@
 // · el dragón va alto y da vueltas grandes sobre el lugar, y después vuelve a su guarida. Con una presa en las garras, primero la lleva.
 import { begin, GO, stuck } from './frenzy.js';
 import { hooks } from './mad.js';
-import { wetAt } from './otter-swim.js?v=767';
-import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=767';
+import { wetAt } from './otter-swim.js?v=768';
+import { ashore, swimSpeed, swimStep, voyage, wetTile } from './voyage.js?v=768';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 

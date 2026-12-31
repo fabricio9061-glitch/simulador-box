@@ -1,7 +1,7 @@
 // Con qué se hacen todos los íconos chicos: las marcas del mapa (mind-icons.js), los estados (status-icons.js) y los de la ficha (ui/icons-card.js).
 // 16x16 puntos. Luz arriba a la izquierda, cada material con su escala de seis tonos, y el borde es el color que toca, oscurecido (nunca
 // negro): se pone solo. Se ven a un punto por píxel o al doble, nunca a medias.
-import { hueShadeHex } from './pixel-light.js?v=767';
+import { hueShadeHex } from './pixel-light.js?v=768';
 
 export const N = 16;
 const hx = s => s.split(' ').map(c => '#' + c);
