@@ -1,12 +1,12 @@
 // El retrato de las criaturas chicas para el menú, la ficha y los contadores: es su mismo cuerpo del mapa, quieto.
 // Así un ícono nunca queda distinto del animal que se ve en la isla. (Los animales grandes: beastFrame de beasts.js.)
-import { critterRig } from './critter-rig.js?v=777';
-import { drawWhale } from './whale.js?v=777';
-import { half } from './plants.js?v=777';
-import { BUGS, bugPortrait } from './bug-portraits.js?v=777';
-import { marked, markOf } from './marks.js?v=777';
+import { critterRig } from './critter-rig.js?v=778';
+import { drawWhale } from './whale.js?v=778';
+import { half } from './plants.js?v=778';
+import { BUGS, bugPortrait } from './bug-portraits.js?v=778';
+import { marked, markOf } from './marks.js?v=778';
 import { illLook } from '../world/mad.js';
-import { nestLayers } from './bird-nests.js?v=777';
+import { nestLayers } from './bird-nests.js?v=778';
 import { FISH_ID } from '../data/foodweb.js';
 import { dozing } from '../world/critter-mind.js';
 
@@ -23,11 +23,19 @@ const POSE = {
 // Las crías que en el mapa tienen su propio dibujo: 'duckKid' es el patito y 'eagleNest' el aguilucho en el nido. Las que son el adulto más chico usan el del adulto.
 const KIDS = { duck: {}, penguin: {}, polar: { sz: 0.5 }, jaguar: {}, seal: { sz: 0.6 }, eagle: {}, heron: {}, monkey: { mom: 1 } }, NESTED = /^(owl|eagle|vulture|heron|swallow|parrot|toucan)$/;
 export const inItsNest = c => !!c.young && NESTED.test(c.k) && !!(c.k === 'swallow' ? c.inNest : c.nest);   // el pichón que todavía no salió del nido
-// Dormida se la ve dormida también en la ficha (id + 'Zz'). Las crías, el búho y las que duermen metidas en un hueco siguen con su pose.
-const LYING = { polar: { s: 'rest' }, seal: { s: 'rest' }, caiman: { s: 'bask' }, jaguar: { s: 'rest' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, frog: { s: 'sit', want: 'Sleep' } };
-export const kidPic = c => (!c.young && LYING[c.k] && dozing(c) ? c.k + 'Zz' : inItsNest(c) ? c.k + 'Nest' : c.young && (KIDS[c.k] || BUGS[c.k + 'Kid']) ? c.k + 'Kid' : c.k);
+// Dormida se la ve dormida también en la ficha (id + 'Zz'), y la que está echada con los ojos abiertos, echada (id + 'Ec'). El pichón sigue en su nido.
+const LYING = { polar: { s: 'rest' }, seal: { s: 'rest' }, caiman: { s: 'bask' }, jaguar: { s: 'rest' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, frog: { s: 'sit', want: 'Sleep' },
+  duck: { s: 'sleep' }, anteater: { s: 'sleep' }, penguin: { s: 'sleep' }, seaotter: { s: 'sleep' }, sloth: { s: 'sleep' }, monkey: { s: 'sleep' }, tortoise: { s: 'sleep' }, chameleon: { s: 'sleep' }, parrot: { s: 'roost' }, toucan: { s: 'roost' }, owl: { s: 'roost' }, heron: { s: 'roost' } };
+const DOWN = { polar: ['rest'], jaguar: ['rest'], seal: ['rest', 'pup', 'nurse'], caiman: ['bask'], duck: ['rest'] };
+export const kidPic = c => {
+  if (inItsNest(c)) return c.k + 'Nest';
+  const own = c.young && (KIDS[c.k] || BUGS[c.k + 'Kid']) ? c.k + 'Kid' : c.k;
+  return !LYING[c.k] || c.mi == null ? own : dozing(c) ? own + 'Zz' : DOWN[c.k]?.includes(c.s) ? own + 'Ec' : own;
+};
 function poseOf(id) {
-  if (id.endsWith('Zz')) { const k = id.slice(0, -2); return LYING[k] && { k, ...POSE[k], ...LYING[k], wk: false }; }
+  if (/(Zz|Ec)$/.test(id)) {
+    const own = id.slice(0, -2), P = poseOf(own), k = own.replace(/Kid$/, ''); return P && LYING[k] && { ...P, k, ...LYING[k], wk: id.endsWith('Ec') };
+  }
   const m = /^(.*)(Kid|Nest)$/.exec(id); if (!m || !POSE[m[1]]) return POSE[id];
   return m[2] === 'Kid' ? { k: m[1], ...POSE[m[1]], young: true, ...KIDS[m[1]] } : { k: m[1], s: m[1] === 'swallow' ? 'roost' : 'nest', young: true, nest: true, inNest: true, vf: 0.95 };
 }
