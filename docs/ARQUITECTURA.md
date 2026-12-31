@@ -625,6 +625,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - La culebra conserva el id `snake` (por las partidas viejas). Las otras son `viper`, `cobra` y `boa`. **No preguntes `id === 'snake'`:** usá `isSnake(id)`, y `VENOMOUS` para el veneno. `cada(v)` llena una tabla para las tres nuevas.
 - Marcas en `Brain`: `buried` (víbora bajo la arena), `perched` (árbol donde está la boa), `toLay` (huevos por poner). `Mover.stroke` es que nada por gusto: `flood.js` no la saca del agua.
 - `BurySand` y `Perch` esperan quietas; `lurk` avisa a `Hunt` cuando algo pasa cerca. La boa agarra en `Hunt` y sigue en `squeeze`. `eggLayer` en la especie hace que la preñez termine en `LayEggs`, en un lugar despejado (`openSpot`).
+- **La boa en la rama** (v758): `seizeUp` empieza y `pressUp` sigue, dentro de `Perch` (`job.catch`). La presa es un bicho de `grid.critters` y lleva `coil`, el paso hasta el que está sujeta: la boa lo renueva en cada paso, así que se suelta sola si la boa se va, muere o se abre una partida. Mientras dura, `critters.js` no la mueve y la madre no la dibuja en su lomo. Para verlo: `herramientas/boa-arbol.mjs` (`SOLO=monkey`).
+- **Trampa:** importar un módulo con `?v=` cuando los demás lo importan sin él (`world/monkeys.js`) lo carga dos veces, con dos memorias distintas. Copiá la forma que ya se usa.
 - `ai/wants.js` saca los nombres de `JOBS`, en `systems/ai.js`: una tabla de tareas nueva se suma solo ahí. **Trampa:** dos tareas con el mismo nombre en tablas distintas se tapan. Pasó con `Shelter` (animales) y la de la gente, que desde la v395 es `TakeCover`.
 - **Trampa:** importar un módulo una vez con `?v=N` y otra sin nada lo carga dos veces, cada copia con su memoria. Todos los que lo importan van igual.
 

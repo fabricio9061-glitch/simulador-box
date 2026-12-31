@@ -13,16 +13,16 @@ import { mindOf } from '../ai/mind.js';
 import { bestYield } from '../ai/human-mind.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { demand } from './build.js';
-import { stoneStock } from './quarry.js?v=757';
+import { stoneStock } from './quarry.js?v=758';
 import { likedTask } from './dreams.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
-import { adultsOf } from './orders.js?v=757';
-import { humOf, tally } from './brawl.js?v=757';
-import { temperOf } from './society.js?v=757';
+import { adultsOf } from './orders.js?v=758';
+import { humOf, tally } from './brawl.js?v=758';
+import { temperOf } from './society.js?v=758';
 import { madOf } from './mad.js';
-import { faithOf } from './whisper.js?v=757';
+import { faithOf } from './whisper.js?v=758';
 
 const TPD = TICKS_PER_DAY, DECIDE = 0.7 * TPD, TIRED = 2 * TPD, KEPT = 200;   // KEPT: cuánto tiene que trabajar en eso para que cuente como cumplido (un par de viajes)
 // say: el botón; to: en una frase; task: la tarea que toma; or: la otra, si en esa no hay nada; jobs: lo que cuenta como cumplir
