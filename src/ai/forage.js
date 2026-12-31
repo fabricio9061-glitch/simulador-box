@@ -6,6 +6,7 @@
 // · Oso: bayas, frutas y nueces; se para en dos patas y baja las ramas. · Lobo: en verano, bayas; a los lobitos también se las llevan (wildlife.org).
 // · Cabra: hojas y arbustos antes que pasto (Merck). · Vaca: pasto y, cuando escasea, hasta un tercio de hojas y arbustos (az1273).
 // · Alce: ramitas (ai/moose.js) y bayas. · Suricata: bichos; la fruta, por el agua que tiene y cuando falta lo demás.
+// · Setas: las comen el ciervo, el alce, el jabalí, el oso y los ratones, y así llevan las esporas a otro lado (OSU Extension, «Who ate my mushroom?»).
 // Nada sale de la nada: cada bocado se descuenta de la mata o del árbol, los mismos de los monos y los aldeanos (world/harvest.js).
 import { plantOf } from '../world/harvest.js';
 import { GOOD_NAMES } from '../data/harvest.js';
@@ -14,7 +15,7 @@ import { SPECIES } from '../data/species.js';
 import { dangerAt, bestMemory, forget } from './mind.js';
 import { tileOf } from './senses.js';
 
-const SOFT = ['apple', 'cherry', 'orange', 'banana', 'date', 'pitaya'], CACTUS = ['tuna', 'biznaga'];
+const SOFT = ['apple', 'cherry', 'orange', 'banana', 'date', 'pitaya'], CACTUS = ['tuna', 'biznaga'], FUNGI = ['shroom'];
 const set = (...a) => new Set(a.flat());
 const LOW = ['apple', 'cherry', 'orange'];                               // frutales de ramas bajas; la palmera, el bananero y el cactus gigante quedan muy arriba
 // bush: come bayas de la mata · fall: la fruta del suelo · high: la que cuelga, si llega (left: qué parte deja, porque está más arriba) ·
@@ -23,18 +24,18 @@ export const PLANT_FOOD = {
   bigfoot: { bush: true, fall: set(SOFT, 'walnut'), high: set(LOW), left: 0.2, give: 0.05, extra: 0.1 },
   gorilla: { bush: true, fall: set(SOFT, 'coconut'), high: set(LOW), left: 0.3, give: 0.05, extra: 0.12 },
   elephant: { bush: true, fall: set(SOFT, CACTUS, 'walnut', 'coconut', 'baobab'), high: set(SOFT, CACTUS, 'walnut', 'coconut', 'baobab'), left: 0, give: 0.04, extra: 0.1 },
-  moose: { bush: true, fall: set(LOW), high: set(LOW), left: 0.3, give: 0.05 },
+  moose: { bush: true, fall: set(LOW, FUNGI), high: set(LOW), left: 0.3, give: 0.05 },
   cow: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.5, give: 0.05, leaf: 'both' },
   sheep: { bush: true, fall: set(SOFT), give: 0.07, leaf: 'bush' },
   goat: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.35, give: 0.07, leaf: 'both' },
-  deer: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.5, give: 0.08, leaf: 'both' },
-  boar: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08 },
-  pig: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08 },
+  deer: { bush: true, fall: set(SOFT, CACTUS, FUNGI), high: set(LOW, CACTUS, FUNGI), left: 0.5, give: 0.08, leaf: 'both' },
+  boar: { bush: true, fall: set(SOFT, CACTUS, 'walnut', FUNGI), high: set(FUNGI), give: 0.08 },
+  pig: { bush: true, fall: set(SOFT, CACTUS, 'walnut', FUNGI), high: set(FUNGI), give: 0.08 },
   cerdoli: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08 },
   rabbit: { bush: true, fall: set(SOFT, CACTUS), give: 0.08, take: 0.5, leaf: 'bush' },
-  mouse: { bush: true, fall: set(SOFT, CACTUS, 'walnut'), give: 0.08, take: 0.25 },
+  mouse: { bush: true, fall: set(SOFT, CACTUS, 'walnut', FUNGI), high: set(FUNGI), give: 0.08, take: 0.25 },
   chicken: { bush: true, fall: set(SOFT, CACTUS), give: 0.08, take: 0.5 },
-  bear: { bush: true, fall: set(SOFT, 'walnut'), high: set(LOW, 'walnut'), left: 0, give: 0.08 },
+  bear: { bush: true, fall: set(SOFT, 'walnut', FUNGI), high: set(LOW, 'walnut', FUNGI), left: 0, give: 0.08 },
   fox: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
   wolf: { bush: true, fall: set(LOW), give: 0.05 },
   ratel: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },

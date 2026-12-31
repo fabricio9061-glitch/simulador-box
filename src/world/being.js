@@ -33,7 +33,7 @@ const RARE = (
   'clutch cn combed cool court courtAt courts crack creep crossAt cryAt ct cue cw cx cy cz dad danced dawdle day decoyAt decoys den di dig dir dispA ' +
   'dispDry dispFrom dispFull dispTry dispU dkBad dn dozing dp dragged drill dry dry1 dryAt dt due duelAt duels dug dugX dugY dust eggs end ex ey eyes far ' +
   'fat fearAt feast fed fedKid feedAt ferry fight fightAt flee floor foiled folk forage found frGo fright from fromL frozen fruit fruitName full gd gift ' +
-  'grip groom groomAt ground grub guard gulp gz halt haul hd heard heards hill hills hm homx homy hootAt host huff hunt hurry ice idle inNest ink inked ' +
+  'kith grip groom groomAt ground grub guard gulp gz halt haul hd heard heards hill hills hm homx homy hootAt host huff hunt hurry ice idle inNest ink inked ' +
   'inland jet keep kgDay kgYest kidMeal kids kidsHungry kill kills knock knows ku kx ky labor lag laidAt laidY lair lakeAt last lastNest lavaRun lavaWay ' +
   'lay layWhy lead leadAt leanAt leave left legs lick lie life likes litter load lost lostAt lostWay lp lured lx ly markAt mate2 mateY mated meal mealSz ' +
   'meat0 menace met miss mob mobAt mobN mobX mobY mobbing mobs moho mouth moved mud near nestL nestYear netAt no noAt noDen noFly noGlobo noT noWay ' +
@@ -53,7 +53,7 @@ class Brain {
   feat; job; nextThink; asleep; label; why; emo; ti; mem; smelt; planAt; plan; inDen; den; burrow; inside; taste; curio; resting; hold; aware; alarm; call;
   rutFoe; retreat; hibernating; litter; inTavern; protect; ire; stand; duel; playWith; chatWith; lodge; brawl; swing; air; home; eth; fed; lean; iced;
   cal; hab; ins; soak; comfyAt; hes; hesAt; cooldown; whiff; fledAt; curioAt; planDone; drift; water; loafAt; callAt; alarmAt; heat; warren; dom; unheard; scent; known;
-  seenBy; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;
+  seenBy; seenX; seenY; notHere; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;
   marks; root; rootAt; playAt; packHunt; carry; packed; fight; kill; lostKill; moveOut; alertUntil; alertAt; playUntil; pickAt; pickHungry; pickWant;
   pickEat; pickMuch; hum; life; place; task; moment; leave; shoutAt; rutUntil; settled; buried; perched; warm; fresh; raidLookAt; raidLook; packedAt;
   waitWhy; noFruit; noBug; hoardWhy; wallowAt; chatUntil; reel; noSun; likes; moveWhy; give; beatenUntil; hungryWinter; roveAt; full; lure; rutWonAt;

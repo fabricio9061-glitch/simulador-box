@@ -1,16 +1,17 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { birdWeather } from './avian.js?v=768';
-import { newBody, stepBody, paintBody, bodyKey, mix as blend } from './body.js?v=768';
-import { babyScaled } from './young.js?v=768';
-import { deadDef } from './beasts.js?v=768';
-import { lookOf } from './bodies.js?v=768';
+import { birdWeather } from './avian.js?v=777';
+import { newBody, stepBody, paintBody, bodyKey, mix as blend } from './body.js?v=777';
+import { babyScaled } from './young.js?v=777';
+import { deadDef } from './beasts.js?v=777';
+import { lookOf } from './bodies.js?v=777';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=768';
-import { foePoints, nowTick } from './jaguar-acts.js?v=768';
-import { flesh, limb, voval } from './flesh.js?v=768';
-import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=768';
-import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=768';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=777';
+import { foePoints, nowTick } from './jaguar-acts.js?v=777';
+import { flesh, limb, voval } from './flesh.js?v=777';
+import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=777';
+import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=777';
+import { dozing } from '../world/critter-mind.js';
 
 // ---------------------------------------------------------------- oso polar
 const plans = new Map();
@@ -29,7 +30,7 @@ export function polarBody(c, s, t, o) {
   if (!s.body || s.k !== k) { s.body = newBody(P); s.k = k; }
   const B = s.body, face = c.face ?? 1, spo = c.spo;
   let mode = o?.wet ? 'swim' : POLAR[c.s] ?? 'stand';
-  if (mode === 'lie') mode = moving ? 'walk' : now(s, 'doze', t, 8, 18, 14) >= 0 ? 'sleep' : 'lie';
+  if (mode === 'lie') mode = moving ? 'walk' : dozing(c) ? 'sleep' : 'lie';
   else if (mode === 'stalk' && c.s === 'wait') mode = now(s, 'up', t, 6, 14, 3) >= 0 ? 'alert' : 'low';                      // echado contra el borde; cada tanto levanta la cabeza
   else if (mode === 'stand' && moving) mode = s.v > 1.6 ? 'run' : 'walk';
   else if (mode === 'eat' && moving) mode = 'stalk';
@@ -76,7 +77,7 @@ function sealHurt(h, G) {
 }
 export function sealBody(c, s, t, o) {
   const pup = isPup(c, o?.tick ?? 0), col = pup ? S_PUP : c.young ? S_KID : S_COL, F = c.sex === 'F', moving = s.v > 0.02;
-  const up = moving || s.att || s.mood === 'freeze' || c.s === 'flee' || (pup ? now(s, 'call', t, 4, 10, 2.4) >= 0 : now(s, 'up', t, 7, 18, 4) >= 0), sleep = !up && (c.nap > 0 || c.s === 'rest' || c.s === 'pup' || c.s === 'nurse') && !(now(s, 'awake', t, 9, 20, 5) >= 0);
+  const up = moving || s.att || s.mood === 'freeze' || c.s === 'flee' || (pup ? now(s, 'call', t, 4, 10, 2.4) >= 0 : now(s, 'up', t, 7, 18, 4) >= 0), sleep = !up && dozing(c);
   s.nk = (s.nk ?? 0) + ((up ? 1 : 0) - (s.nk ?? 0)) * Math.min(1, s.dt * 5);
   const banana = !moving && !pup && now(s, 'ban', t, 14, 34, 5) >= 0; s.bn = (s.bn ?? 0) + ((banana ? 1 : 0) - (s.bn ?? 0)) * Math.min(1, s.dt * 3);   // cabeza y cola arriba, como una banana
   const p = s.dist * 32 / 7, w = moving ? Math.sin(p * Math.PI * 2) : 0, br = Math.round(Math.sin(t * 1.5 + s.q * 6)) * 0.3, shut = sleep || blink(s, t, 2, 6), call = pup && up && Math.sin(t * 5) > 0.2;

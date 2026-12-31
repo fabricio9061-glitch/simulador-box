@@ -13,7 +13,7 @@ import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=768';
+import { plantBurn, charStep } from './cactus-fire.js?v=777';
 import { wildCactus, settleDesert } from './desert.js';
 import { awaited } from './torn.js';
 
@@ -76,20 +76,20 @@ export function growCacti(grid, fresh = false) {
 export function harvestSystem(grid, rng, tick) {
   if (tick % STEP || !grid.fruit) return;
   if (grid.plantV !== grid.treeVersion || tick - (grid.plantAt ?? 0) >= TICKS_PER_DAY / 4) index(grid);
-  const dt = STEP / TICKS_PER_DAY;
+  const dt = STEP / TICKS_PER_DAY, rain = grid.weather === 'rain';
   for (const i of grid.plantList) {
     const p = plantOf(grid, i); if (!p) continue;
     const charred = p.herb && plantBurn(grid, i);                            // un cactus quemado se queda, negro
     if (p.herb && (!herbFree(grid, i, !!charred) || (charred && charStep(grid, i)))) { grid.herb[i] = 0; grid.plantK[i] = 0; grid.fruit[i] = 0; continue; }   // le pusieron algo encima, se quemó o quedó bajo el agua
     if (charred) continue;
     const own = 0.75 + hash(i % grid.w, (i / grid.w) | 0, 954) * 0.5;                       // cada planta a su ritmo
-    if (!(grid.ash?.[i] > 25) && !(grid.burnt?.[i] > 30)) grid.fruit[i] = Math.min(p.max, grid.fruit[i] + p.grow * own * dt);
+    if (!(grid.ash?.[i] > 25) && !(grid.burnt?.[i] > 30)) grid.fruit[i] = Math.min(p.max, grid.fruit[i] + p.grow * own * dt * (p.wet ? (rain ? 6 : 0.7) : 1));
     if (grid.fruit[i] > 0 && p.fall) {
       if ((p.tree && p.item !== 'olive') || p.drops) { if (rng() < grid.fruit[i] * p.fall * dt) { grid.fruit[i] = Math.max(0, grid.fruit[i] - 1); grid.fallen[i] = Math.min(FALLEN_MAX, grid.fallen[i] + 1); } }   // se cae de a una, entera
       else grid.fruit[i] = Math.max(0, grid.fruit[i] * (1 - p.fall * dt));
     }
     if (grid.fallen[i] > 0) grid.fallen[i] = Math.max(0, grid.fallen[i] - 0.35 * dt);       // al pie se pudre
-    if (p.herb && grid.fruit[i] > 1 && rng() < 0.015 * dt) {                       // echa semilla cerca
+    if (p.herb && grid.fruit[i] > 1 && rng() < (p.wet && rain ? 0.12 : 0.015) * dt) {                       // echa semilla cerca
       const x = i % grid.w + Math.round(rng() * 4 - 2), y = ((i / grid.w) | 0) + Math.round(rng() * 4 - 2), j = y * grid.w + x;
       if (grid.inside(x, y) && !grid.herb[j] && p.land.includes(grid.map.bio[j]) && canHerb(grid, j, p.herb) && grid.plantList.length < grid.w * grid.h * 0.12) setHerb(grid, j, p.herb);
     }
@@ -112,7 +112,7 @@ export function fallenNear(grid, x, y, r, min = 1) {
 }
 
 // ---- lo que decide un aldeano ----
-const FOOD_GOAL = { pitaya: 1.5, tuna: 1.5, biznaga: 0.5, date: 2.5, cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5, baobab: 2 };
+const FOOD_GOAL = { pitaya: 1.5, tuna: 1.5, biznaga: 0.5, date: 2.5, cherry: 1, banana: 1.5, apple: 2.5, orange: 2, coconut: 1.5, walnut: 2.5, baobab: 2, shroom: 1 };
 // Cuánto le falta de esto a la aldea (0 a 1): fruta según cuánta gente hay, y un poco de lo demás para el aceite, la ropa y los remedios.
 export function wantOf(store, item, people) {
   const goal = FOOD_GOAL[item] ? 4 + FOOD_GOAL[item] * people : item === 'olive' || item === 'sunseed' ? 12 + people : item === 'cotton' ? 6 + people * 0.5 : 4 + people * 0.25;

@@ -8,12 +8,14 @@ import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { HARDY, coldAt } from './frost.js';
-import { feltOf } from './body-heat.js?v=768';
+import { feltOf } from './body-heat.js?v=777';
 import { NORTHERN } from './habitat.js';
 import { MOLTS, molt } from './winter-coat.js';
 import { hotNow } from './climate.js';
 import { kindred } from '../data/cerdoli.js';
 import { foreign } from '../ai/pride.js';
+import { liking } from '../ai/kith.js';
+import { tickNow } from '../ai/mind.js';
 import { TEMPER, provoke, soloWish } from '../ai/temper.js';
 import { rollOf } from '../core/roll.js';
 
@@ -128,13 +130,13 @@ export function nearestGroup(w, e) {
   for (const o of w.query('Species', 'Position', 'Health')) {
     if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-    if (d < R) mates.push([q.x, q.y, d]);
+    if (d < R) mates.push([q.x, q.y, d, liking(w.get(e, 'Brain'), o, tickNow())]);
   }
   let best = null, bs = -Infinity;
-  for (const [x, y, d] of mates) {
+  for (const [x, y, d, fond] of mates) {
     let k = 0;
     for (const [x2, y2] of mates) if (Math.abs(x2 - x) <= 5 && Math.abs(y2 - y) <= 5) k++;
-    const s = k * 6 - d;
+    const s = k * 6 - d + 14 * fond;                                      // mejor donde está su amigo (ai/kith.js)
     if (s > bs) { bs = s; best = [Math.floor(x), Math.floor(y)]; }
   }
   return best;

@@ -4,12 +4,13 @@
 // · La rana: sentada con las ancas plegadas en Z. Para saltar, las patas de atrás se quedan pisando y el cuerpo se
 //   levanta: las patas se estiran solas (eso es el empujón); en el aire va estirada, las manos adelante; al caer apoya
 //   las manos primero y recoge las patas de golpe. Respira con la garganta y al croar infla el buche.
-import { eyeInk } from './hurt-now.js?v=768';
+import { eyeInk } from './hurt-now.js?v=777';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=768';
-import { tones } from './pixel-light.js?v=768';
-import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=768';
-import { lookOf } from './bodies.js?v=768';
+import { newBody, stepBody, paintBody, bodyKey, mix, shade, px, R, line, voval, flesh, limb } from './body.js?v=777';
+import { tones } from './pixel-light.js?v=777';
+import { put, bake, now, blink, frac, clamp } from './rig-kit.js?v=777';
+import { dozing } from '../world/critter-mind.js';
+import { lookOf } from './bodies.js?v=777';
 
 // ---------------------------------------------------------------- rana
 const F_COL = { base: '#6bb544', back: '#478f34', belly: '#eee0a8', far: '#3c7a2e', near: '#5ba53c', paw: '#86c456', farPaw: '#4a8a38', limb: '#5ba53c', limb2: '#6bb544',
@@ -48,7 +49,7 @@ export function frogBody(c, s, t) {
   if (!s.spots) { let r = Math.floor(s.q * 1e6) || 7; const n = () => (r = (r * 16807) % 2147483647) / 2147483647; s.spots = Array.from({ length: 4 }, () => [n() * 6, -0.9 + n() * 0.6, 0.6 + n() * 0.5, null]); s.P = { ...FROG, col: F_COL, spots: s.spots }; }
   let mode = 'stand';
   if (air) mode = p < 0.2 ? 'push' : p > 0.7 ? 'land' : 'fly';
-  else if (c.s === 'hib' || c.s === 'under') mode = 'hib';
+  else if (c.s === 'hib' || c.s === 'under' || dozing(c)) mode = 'hib';
   else if (c.s === 'eat' || c.lick) mode = 'eat';
   else if (c.sing) mode = 'sing';
   if (s.mood === 'freeze' || s.mood === 'hes') mode = air ? mode : 'stand';
@@ -59,7 +60,7 @@ export function frogBody(c, s, t) {
   }
   const look = air ? [0, 0] : lookOf(s, t, 'stand').map(v => v * 0.3);
   stepBody(B, s.P, { mode, step: air ? 0 : s.step, v: 0, look }, s.dt);
-  B.shut = mode === 'hib' || (!air && blink(s, t, 2, 7));
+  B.shut = mode === 'hib' || dozing(c) || (!air && blink(s, t, 2, 7));
   const W = 22, H = 16, ox = 11, oy = 14;
   const key = bodyKey(B) + (B.shut ? 1 : 0) + B.throat + B.sac;
   const stub = c.young && (c.born == null || (c.age ?? 0) < 3 * TICKS_PER_DAY);    // la ranita recién salida del agua: con el muñón de la cola

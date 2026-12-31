@@ -20,7 +20,7 @@ const UP = CACTUS_BACK - 7 * TICKS_PER_DAY, DOWN = UP - 6 * TICKS_PER_DAY;
 
 export const lowPlant = (grid, i) => !grid.tree[i] && grid.herb?.[i] > 0;
 // Qué clase de fuego hace cada una (FUEL, fire.js).
-export const herbFuel = (grid, i) => ({ cotton: 'cotton', aloe: 'aloe', mint: 'herb', chamomile: 'herb' })[PLANTS.find(p => p?.herb === grid.herb[i])?.id] ?? 'pads';
+export const herbFuel = (grid, i) => ({ cotton: 'cotton', aloe: 'aloe', mint: 'herb', chamomile: 'herb', shroom: 'herb' })[PLANTS.find(p => p?.herb === grid.herb[i])?.id] ?? 'pads';
 // Cómo está una mata o un cactus bajo: null (sano), 'burn' (recién prendido), 'char' (negro) o 'sprout' (rebrotando).
 export function plantBurn(grid, i) {
   if (!lowPlant(grid, i)) return null;

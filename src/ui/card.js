@@ -5,10 +5,10 @@
 //   { img, whole, being, title, sub, top, tags, act, tiles, secs }   (whole: el cuerpo entero para la escena, si no es img; being: es un ser vivo; top: una fila propia debajo del nombre)
 // Las fichas que se abren desde el menú (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena, con el retrato chico (setStage(null)).
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=768';
-import { cardIcon } from './icons-card.js?v=768';
-import { points } from './card-bits.js?v=768';
-import { showScene } from './card-scene.js?v=768';
+import { iconURL } from './icons.js?v=777';
+import { cardIcon } from './icons-card.js?v=777';
+import { points } from './card-bits.js?v=777';
+import { showScene } from './card-scene.js?v=777';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -133,13 +133,19 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
   const front = being ? S.filter(s => FRONT.includes(s[0])).map(s => `<div class="cfeel"><h4 class="bh">${s[1]}</h4>${s[3]}</div>`).join('') : '';
   return `<div class="cscene${being ? ' fixed' : ''}${say || mind ? ' says' : ''}"><i data-scene></i>${say ? `<p class="bub${say.length > 118 ? ' long xl' : say.length > 80 ? ' long' : ''}"><span>${say}</span></p>` : ''}<div class="cbt">${chase == null ? '' : `<button data-chase aria-pressed="${chase}" aria-label="${chase ? 'Dejar de seguirlo' : 'Seguir de cerca'}" title="${chase ? 'Dejar de seguirlo con la cámara (G)' : 'Seguirlo con la cámara (G)'}">${AIM}</button>`}<button data-close aria-label="Cerrar ficha" title="Cerrar (Esc)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></div>`
     + `<div class="plate"><h2>${title}${pen ? `<button class="pen" data-rename aria-label="${pen}" title="${pen}">${PEN}</button>` : ''}</h2>${sub ? `<p class="psub">${tie(sub)}</p>` : ''}</div>`
-    + `<div class="cin${being ? ' fixed' : ''}">${being ? '' : top ?? ''}${act || being ? `<p class="act${plain(act).length > 84 || plain(String(act ?? '').split('<small')[0]).length > 44 ? ' long' : ''}"><span>${act ?? ''}</span></p>` : ''}`
-    + (Q.length || being ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '')
+    + `<div class="cin${being ? ' fixed' : ''}">${being ? '' : top ?? ''}${act || being || Q.length ? '<div class="now">' : ''}${act || being ? `<p class="act${snug(act, Q.length)}"><span>${act ?? ''}</span></p>` : ''}`   // qué hace y sus estados, en el mismo renglón (v772)
+    + (Q.length || being ? `<div class="states">${Q.map(q => `<button class="st ${q.color}${tip === q.k ? ' on' : ''}" data-tip="${q.k}" title="${q.name}" aria-label="${q.name}"${q.style ? ` style="${q.style}"` : ''}>${q.img ? `<img src="${q.img}" alt="">` : `<img src="${cardIcon(q.style ? 'flag' : 'info')}" alt="">`}</button>`).join('')}</div>` : '') + (act || being || Q.length ? '</div>' : '')
     + (T.length ? `<div class="jars${few ? ' few' : ''}">${T.map(t => jar(t, t === picked, few && (!being || t.word === t.label))).join('')}</div>` : '')
     + (about ? `<div class="ccap about">${about}</div>` : '')
     + (n ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
     + (being ? top ?? '' : '') + front   // lo que aparece y desaparece va al final: no corre nada
     + (!being && S.length ? `<button class="cmore" data-more aria-expanded="${more}">${more ? 'Ver menos ▾' : 'Ver más ▴'}</button><div class="cfolds">${S.map(section).join('')}</div>` : '') + '</div>';
+}
+// Qué hace va al lado de sus estados y en un alto fijo: según cuántos renglones pediría, la letra se achica un poco.
+function snug(act, states) {
+  const [a, b = ''] = String(act ?? '').split('<small').map((t, i) => plain(i ? '<small' + t : t)), w = 318 - (states ? 4 + states * 40 : 0);
+  const rows = (big, thin) => Math.ceil(a.length * big / w) + Math.ceil(b.length * thin / w);
+  return rows(7.3, 6.2) <= 2 ? '' : rows(6.5, 6.2) <= 3 ? ' long' : ' long xl';
 }
 const tie = s => s.replace(/ (?=\d)|(?<=\d) /g, '&nbsp;');
 export const firstLine = html => plain(html).split(/(?<=[.!?:]) /)[0].replace(/[.:]$/, '');

@@ -5,6 +5,7 @@ import { B } from './biomes.js';
 import { icyTile } from './ice-sea.js';
 import { seaOf } from './plankton.js';
 import { algaeOf } from './algae.js';
+import { weedMark } from './weeds.js';
 import { vnoise } from '../render/noise.js';
 
 export const DEPTH = 5;                                                   // hasta cuántas casillas de la costa llega
@@ -38,7 +39,9 @@ export function seaBed(grid) {
 const at = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) ? Y * grid.w + X : -1; };
 // ¿Hay algas en ese lugar? (cuantas menos quedan en el mar, más chicas las praderas)
 export function weedAt(grid, x, y) {
-  const b = seaBed(grid), i = at(grid, x, y); if (!b || i < 0 || !(b.far[i] >= 1 && b.far[i] <= 2)) return false;
+  const b = seaBed(grid), i = at(grid, x, y); if (!b || i < 0) return false;
+  const hand = weedMark(grid, i); if (hand) return hand > 0 && b.far[i] >= 1 && algaeOf(grid, b.sea) > 0.05;   // las que puso o sacó quien juega (weeds.js)
+  if (!(b.far[i] >= 1 && b.far[i] <= 2)) return false;
   return b.weed[i] - (1 - algaeOf(grid, b.sea)) * 0.8 > 0;
 }
 export const bedAt = (grid, x, y) => { const b = seaBed(grid), i = at(grid, x, y); return b && i >= 0 ? b.far[i] : 0; };

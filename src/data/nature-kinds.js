@@ -29,15 +29,20 @@ const STONES = [
   ['obsidian', 'Obsidiana', 4, 'Vidrio negro de volcán, con mucho filo para herramientas', '#8f80c0', 'Obsidiana', 'Saca solo la obsidiana'],
 ];
 const cut = (id, what, label, tip, color) => ({ id: 'cut_' + id, label: 'Quitar ' + label, name: label, tip, color, nature: 'cut', what });
-// Lo que no es árbol ni piedra (world/nature-small.js). Hormiguero, Termitero, Panal y Flores se ponen con su propia herramienta (TOOLS, en ui/tools.js).
+// Lo que no es árbol ni piedra (world/nature-small.js). Hormiguero, Termitero, Panal y Flores variadas se ponen con su propia herramienta (TOOLS, en ui/tools.js).
 const SMALL = [
   ['flower', 'flores', 'Saca las flores que toques. Si quedan otras cerca, con los días pueden volver a nacer de sus semillas', '#e070b8'],
   ['herb', 'plantas chicas', 'Saca nopales, biznagas, aloe, algodón, manzanilla y menta. Se van con raíz', '#5f9a5a'],
+  ['shroom', 'hongos', 'Saca los hongos que toques, con lo que tienen bajo la tierra', '#b87848'],
   ['bush', 'matas de bayas', 'Saca las matas de bayas que toques, con raíz', '#c04a5a'],
   ['lily', 'nenúfares', 'Saca la mata entera de nenúfares, con todas sus hojas. La rana que esté encima cae al agua', '#4a8a58'],
+  ['weed', 'algas', 'Saca las algas del fondo, en los lagos y en el mar. Es comida de peces, patos y tortugas: si sacás muchas, les va a faltar', '#4e9670'],
+  ['coral', 'corales', 'Saca la colonia de coral que toques, o su esqueleto si ya murió. Los peces que se escondían ahí buscan otro lugar', '#e0705a'],
   ['ant', 'hormigueros', 'Saca el hormiguero, no las hormigas: salen con su reina y buscan otro lugar para cavar', '#b08a5a'],
   ['mound', 'termiteros', 'Saca la torre. La reina y el rey salen y pueden cavar otra; las demás termitas no viven sin termitero', '#a8583a'],
   ['hive', 'panales', 'Saca el panal, no las abejas: salen con su reina y buscan otro árbol. Los del colmenar no: esos son del pueblo', '#d9a03a'],
+  ['web', 'telarañas', 'Saca la tela, no la araña: baja por un hilo y decide dónde tejer otra. Si hay una bolsa de huevos, queda colgada', '#c8d4dc'],
+  ['nest', 'nidos de aves', 'Saca el nido de águila, búho, garza, buitre o golondrina. Si hay huevos o pichones, los padres los pasan a otro lugar cercano', '#9c7a50'],
   ['burrow', 'madrigueras', 'Saca la madriguera de cualquier animal. Los que están adentro salen sin lastimarse, y cada uno decide adónde va', '#8a6a46'],
   ['den', 'oseras', 'Saca la osera. Si hay un oso adentro, sale sin lastimarse y decide adónde va. Las cuevas de piedra no se sacan', '#6a5a4a'],
 ];
@@ -48,18 +53,44 @@ const PLANT = [
   ['cotton', 'Algodón', 'Con él los aldeanos hacen ropa. Va en la sabana y la pradera', '#e8e4d8'],
   ['chamomile', 'Manzanilla', 'Una flor que cura. Va en la pradera, la sabana y el cerezal', '#f4d870'],
   ['mint', 'Menta', 'Hojas que curan. Va en el bosque, la pradera, las colinas y el cerezal', '#6cc07a'],
+  ['shroom', 'Hongos', 'Setas que se comen. Brotan con la lluvia. Van en el bosque, el cerezal y la selva', '#b87848'],
   ['bush', 'Mata de bayas', 'Da bayas para la gente y para muchos animales. Va en el bosque, la pradera, el cerezal y la selva', '#c04a5a'],
   ['lily', 'Nenúfares', 'Flotan en los lagos y lagunas, cerca de la orilla. Las ranas se les paran encima', '#4a8a58'],
+];
+// Cada flor por separado: el id es el de FLOWERS (world/insects.js), y crece en los biomas que dice ahí. «Flores variadas» (flowers, en ui/tools.js) las mezcla.
+const FLOWER = [
+  ['poppy', 'Amapola', 'Roja, de pétalos finos. Va en la pradera y la sabana', '#e0483c'],
+  ['daisy', 'Margarita', 'Blanca con el centro amarillo. Va en la pradera, las colinas, el bosque y el cerezal', '#f4f1e6'],
+  ['dandelion', 'Diente de león', 'Amarillo, y después un pompón de semillas que lleva el viento. Va en la pradera, la sabana y las colinas', '#f5cc34'],
+  ['lavender', 'Lavanda', 'Espigas violetas. Va en la sabana y las colinas', '#9a78d8'],
+  ['sunflower', 'Girasol', 'Alto y de cabeza grande: necesita lugar alrededor. Va en la pradera y la sabana', '#fbd84c'],
+  ['bluebell', 'Campanilla', 'Campanitas azules que cuelgan del tallo. Va en el bosque y el cerezal', '#6a78e0'],
+  ['heather', 'Brezo', 'Una mata baja cubierta de florcitas rosadas. Va en las colinas', '#c65aa8'],
+  ['marigold', 'Flor del desierto', 'Espera la lluvia para abrirse. Va en el desierto', '#f2a92e'],
+  ['heliconia', 'Heliconia', 'Roja y amarilla, de la selva. Va solo en la selva', '#d8323e'],
+];
+// Lo que va bajo el agua (world/weeds.js y world/corals.js).
+const SEA = [
+  ['weed', 'Algas', 'Comida para peces, patos y tortugas, y cama de las nutrias marinas. Van en lo bajito de los lagos y del mar', '#4e9670'],
+  ['staghorn', 'Coral cuerno de ciervo', 'Crece rápido y entre sus ramas se esconden los peces chicos, pero las tormentas lo quiebran', '#dc9048'],
+  ['tablecoral', 'Coral mesa', 'Crece a lo ancho para juntar sol, y abajo se esconden los peces chicos', '#93b85a'],
+  ['braincoral', 'Coral cerebro', 'Redondo y con surcos. Crece muy lento, y de noche quema al vecino que se le arrima', '#b8a448'],
+  ['starcoral', 'Coral estrella', 'Cada estrellita es una boca. Aguanta bien el calor', '#62a890'],
 ];
 const HOME = [
   ['burrow', 'Madriguera', 'Una madriguera vacía, ya cavada. Se la queda el que la encuentre: conejos, suricatas, zorros, tejones o cerdos hormigueros. Si nadie la usa, con los días se derrumba', '#8a6a46'],
   ['den', 'Osera', 'Una osera vacía, ya cavada. Un oso que ande buscando dónde dormir se la puede quedar. Si nadie la usa, con los días se hunde', '#6a5a4a'],
+  ['twig', 'Nido de ramas', 'Un nido vacío arriba de un árbol. Se lo queda el búho, la garza o el águila que lo encuentre y lo quiera. Si nadie lo usa, el viento lo deshace', '#9c7a50'],
+  ['mud', 'Nido de barro', 'Un nido vacío de golondrina: va bajo el techo de una casa, en un árbol grande o en un peñasco. Se lo queda la pareja que ande buscando', '#a38464'],
+  ['web', 'Telaraña', 'Una tela vacía, entre dos plantas o contra un tronco. Atrapa bichos, y se la queda la araña que la encuentre. Si no, en unos días se deshace', '#c8d4dc'],
 ];
 export const NATURE = [
   cut('tree', 'tree', 'árboles', 'Saca los árboles que toques, de cualquier clase, y también los tocones y los cactus gigantes. Se van con raíz: ahí no vuelven a crecer solos', '#45863d'),
   ...STONES.map(([id, , k, , color, many, tip]) => cut(id, k, many[0].toLowerCase() + many.slice(1), tip, color)),
   ...SMALL.map(([id, label, tip, color]) => cut(id, id, label, tip, color)),
   ...PLANT.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'plant', put: id })),
+  ...FLOWER.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip: `${tip}. Da néctar a las abejas y las mariposas`, color, nature: 'flower', put: id })),
+  ...SEA.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip: id === 'weed' ? tip : `${tip}. Va en el mar, en agua bajita y tibia`, color, nature: 'sea', put: id })),
   ...HOME.map(([id, label, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'home', put: id })),
   ...TREES.map(([id, label, put, tip, color, look]) => ({ id: 'put_' + id, label, tip: `${tip}. Aparece ya grande donde toques; arrastrando se plantan varios`, color, nature: 'tree', put, look })),
   ...STONES.map(([id, label, put, tip, color]) => ({ id: 'put_' + id, label, tip, color, nature: 'ore', put })),
