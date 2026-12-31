@@ -516,10 +516,11 @@ body:has(#verdict:not([hidden])) #info{display:none}
 .mall{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}.mall b{font:400 18px/1 var(--px);color:var(--acc)}
 .mbar{display:block;height:6px;border-radius:3px;background:var(--soft2);overflow:hidden}.mbar i{display:block;height:100%;border-radius:3px;background:var(--acc)}
 .msub small{margin-left:6px;font:500 12.5px Inter,sans-serif;color:var(--mute)}
-.mfeats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
-.mfeats li{display:flex;align-items:center;gap:12px;min-height:66px;padding:6px 0}
+.mfeats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.mfeats li{display:flex;align-items:center;gap:12px;min-height:66px;box-sizing:border-box;padding:8px 12px 8px 9px;border:1px solid var(--line);border-radius:var(--r2);background:var(--soft)}.mfeats .won{border-color:var(--acc);background:var(--acc-soft)}
+.fgs{display:flex;gap:6px;margin:12px 0;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain}.fgs button{flex:1 0 auto;display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 12px 4px 7px;border:1px solid var(--line);border-radius:var(--r2);background:var(--soft);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation}.fgs button:hover{background:var(--soft2)}.fgs [aria-selected=true]{background:var(--acc-soft);border-color:var(--acc)}.fgs img{width:36px;height:36px;image-rendering:pixelated}.fgs b{display:block;font:600 13.5px/1.2 Inter,sans-serif;white-space:nowrap}.fgs small{font:500 12px Inter,sans-serif;color:var(--mute)}
 .mfeats img{flex:none;width:48px;height:48px;image-rendering:pixelated}
-.mfeats li>div{flex:1}.mfeats b{font:600 14.5px/1.3 Inter,sans-serif;color:var(--mute)}.mfeats .won b{color:var(--ink)}
+.mfeats li>div{flex:1}.mfeats b{font:600 14.5px/1.3 Inter,sans-serif;color:var(--ink)}.mfeats .won b{color:var(--ink)}
 .mfeats p{margin:1px 0 0;font-size:12.5px;line-height:1.35;color:var(--mute)}
 .mfoot{display:flex;align-items:center;gap:8px;margin-top:4px}.mfoot .mbar{flex:1;max-width:130px;height:5px}
 .mfoot em{font:500 12px Inter,sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}.won .mfoot em{color:var(--acc)}
@@ -732,16 +733,16 @@ button.sbox{cursor:pointer}button.sbox:hover{border-color:var(--gold-lit);backgr
   .drawer.tall{--rw:78px;--rh:62px}.tall .tile img{width:30px;height:30px}
   .sbox:is(.bsz){height:44px}.hand>img{width:32px;height:32px}.hx{height:32px}
 }
-@media (max-height:520px){body:has(.summary:not([hidden])) .feat{right:auto;left:var(--sl)}body:has(.summary:not([hidden])) .toast{left:var(--sl);transform:none;max-width:calc(56% - 24px)}}
+@media (max-height:520px){body:has(.summary:not([hidden])) .feat{right:auto;left:var(--sl)}body:has(.summary:not([hidden])) .toast{left:var(--sl);right:auto;margin:0;transform:none;max-width:calc(100% - var(--sl) - var(--sr) - min(330px,44%) - 10px)}}
 /* El Historial y el resumen al salir de la velocidad rápida (ui/annals.js) */
 .abig{display:grid;gap:5px}.abig>span{font-size:12px;color:var(--mute)}
 .abig .seg{grid-template-columns:repeat(3,1fr)}
-#annals .chart-chips button{min-height:30px}
+#annals{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}#annals>*{flex:none}#annals #annalList{flex:0 1 auto;min-height:0;overflow:auto;align-content:start;gap:4px;margin-right:-10px;padding-right:10px;overscroll-behavior:contain}#annals .abig{grid-template-columns:86px minmax(0,1fr);align-items:center;padding-top:10px;border-top:1px solid var(--line)}
+#annals .chart-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#annals .chart-chips button{display:flex;align-items:center;gap:6px;min-height:36px;padding:3px 7px;background:var(--soft);color:var(--ink)}#annals .chart-chips [aria-pressed=true]{background:var(--acc-soft)}#annals .chart-chips img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated}
+#annalList h3{position:sticky;top:0;z-index:1;padding:5px 0;background:var(--glass-solid)}#annalList li>*{align-items:center;padding:6px 7px}#annalList li img{width:34px;height:34px;padding:3px;margin:0}#annalList li span{flex:1}#annalList li b{color:var(--ink)}#annalList li.big>*{background:var(--acc-soft);box-shadow:inset 0 0 0 1px var(--acc)}
 .alist{display:grid;gap:2px;margin:0;padding:0;list-style:none}
 .alist ul,.rstop ul{display:grid;gap:2px;margin:0;padding:0;list-style:none}
-.alist h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:8px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
-.alist h3:first-child{margin-top:0;padding-top:0;border:0}
-.alist h3 b{font:400 16px/1.1 var(--px);color:var(--acc)}.alist h3 small{font:500 11.5px Inter,sans-serif;color:var(--mute)}
+.alist h3{margin:0;font:400 16px/1.1 var(--px);color:var(--acc)}.ysum{font:500 11.5px Inter,sans-serif;color:var(--mute)}
 :is(.alist,.rstop) li>*{all:unset;box-sizing:border-box;width:100%;display:flex;gap:9px;align-items:flex-start;padding:6px;border-radius:var(--r2)}
 :is(.alist,.rstop) li>button{cursor:pointer;touch-action:manipulation}
 :is(.alist,.rstop) li>button:hover{background:var(--soft)}:is(.alist,.rstop) li>button:focus-visible{outline:2px solid var(--acc)}
@@ -768,16 +769,17 @@ button.sbox{cursor:pointer}button.sbox:hover{border-color:var(--gold-lit);backgr
   body:has(#annals:not([hidden])) .feat{top:auto;bottom:calc(var(--dockH) + 14px)}   /* un logro no tapa el título ni la cruz */
   .rbtns{bottom:-12px;margin:0 -12px -12px;padding:8px 12px 12px}
 }
+@media (max-height:520px){#annals{overflow:auto}#annals #annalList{flex:none;overflow:visible}#annals .chart-chips{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#annals .chart-chips button{flex:none}#annals #annalList h3{top:-12px}body:has(#kin:not([hidden])) .feat{right:auto;left:var(--sl)}}   /* con poca altura se desliza todo junto */
 /* El árbol genealógico (ui/kin-tree.js): a lo ancho del mapa, entre los relojes y la barra de abajo */
-.kintree{left:16px;right:16px;top:84px;bottom:calc(var(--barh,58px)/var(--ui,1) + 12px);z-index:5;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;padding:10px 14px 12px;background:var(--glass)}.kintree[hidden]{display:none}
-body:has(#kin:not([hidden])) .tip{display:none}.khead{display:flex;align-items:center;justify-content:space-between}.khead h2{margin:0;font:400 20px/1.1 var(--px)}#kinFams{display:grid;gap:6px;min-width:0}#kinFams .chart-chips button{min-height:30px}
+.kintree{left:16px;right:16px;top:84px;max-height:calc(100% - 96px - var(--barh,58px)/var(--ui,1));z-index:5;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;padding:10px 14px 12px;background:var(--glass)}.kintree[hidden]{display:none}
+body:has(#kin:not([hidden])) .tip{display:none}body:has(#kin:not([hidden])) .feat{top:auto;bottom:calc(var(--sb,0px) + 14px)}.khead{display:flex;align-items:center;justify-content:space-between}.khead h2{margin:0;font:400 20px/1.1 var(--px)}#kinFams{display:grid;gap:6px;min-width:0}#kinFams .chart-chips button{min-height:30px}
 .kfams{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:4px;overscroll-behavior:contain}
 .kfams button{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 12px 4px 6px;border-radius:var(--r2);border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 12.5px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
 .kfams button:hover{background:var(--soft2)}.kfams [aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc)}
 .kfams b{display:block;font-weight:600;white-space:nowrap}.kfams small{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--mute);white-space:nowrap}.kfams small .pix{width:16px;height:16px}
 .two{display:flex}.two>*+*{margin-left:-8px}.two>*,.kin>.nobody{width:28px;height:28px;border-radius:50%;background:var(--raise2);border:1px solid var(--line);image-rendering:pixelated;box-sizing:border-box}
 .nobody{display:grid;place-items:center;font:600 14px Inter,sans-serif;font-style:normal;color:var(--mute)}.kin>.nobody{width:20px;height:20px;font-size:11px}
-.kbox{position:relative;flex:1;min-height:0}.kview{position:absolute;inset:0;overflow:hidden;border-radius:var(--r2);border:1px solid var(--line);background:rgba(0,0,0,.24);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.kview:active{cursor:grabbing}
+.kbox{position:relative;flex:0 1 var(--tree,300px);min-height:120px}.kview{position:absolute;inset:0;overflow:hidden;border-radius:var(--r2);border:1px solid var(--line);background:rgba(0,0,0,.24);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}.kview:active{cursor:grabbing}
 .kworld{position:absolute;left:0;top:0;transform-origin:0 0}.kworld svg{position:absolute;left:0;top:0;overflow:visible}
 .kworld path{fill:none;stroke:#666b80;stroke-width:2;shape-rendering:crispEdges}.kworld .pair{stroke:#d88a94}.kworld .way{stroke:var(--acc);stroke-width:3}
 .kn{all:unset;box-sizing:border-box;position:absolute;width:70px;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11.5px/1.15 Inter,sans-serif;color:var(--ink);text-align:center;cursor:pointer}
@@ -792,8 +794,8 @@ body:has(#kin:not([hidden])) .tip{display:none}.khead{display:flex;align-items:c
 .kwho h3{margin:0;font:400 17px/1.1 var(--px)}.kwho p{margin:3px 0 0;font-size:12.5px;line-height:1.4;color:var(--mute)}.kwho .btn{flex:none;min-height:36px;border-color:var(--line)}
 .kkin{display:flex;flex-wrap:wrap;gap:6px 16px}.kkin .gen .lbl{width:auto;margin-right:2px}.kkin .kin{min-height:28px}
 .panel .dip[data-kin]{min-height:32px;padding:3px 10px;font-size:12px}
-@media (max-width:700px),(max-height:520px){.kintree{left:var(--sl);right:var(--sr);top:var(--st);bottom:calc(var(--dockH) + 8px);padding:8px 10px 10px;gap:6px}.kinfo{max-height:38%}.kwho{flex-wrap:nowrap}}
-@media (max-height:520px){.kintree{bottom:var(--sb)}.kinfo{max-height:30%}}
+@media (max-width:700px),(max-height:520px){body:has(#kin:not([hidden])) .feat{bottom:calc(var(--dockH) + 14px)}.kintree{left:var(--sl);right:var(--sr);top:var(--st);max-height:calc(100% - var(--st) - var(--dockH) - 8px);padding:8px 10px 10px;gap:6px}.kinfo{max-height:38%}.kwho{flex-wrap:nowrap}}
+@media (max-height:520px){.kintree{max-height:calc(100% - var(--st) - var(--sb))}.kinfo{max-height:30%}}
 /* v553: a quién sigue la cámara cuando su ficha no está abierta (showChaser en main.js). Va donde empieza la ficha; si hay una de otro, la baja un escalón */
 /* La ficha «Escena» (v738, ui/card.js): el paisaje arriba, el nombre en una tabla, los estados como dibujos, las necesidades en cuadritos que se llenan y un botón por tema. */
 .panel.scened{width:342px;padding:0;scrollbar-width:thin;scrollbar-color:var(--split) transparent}
@@ -867,9 +869,9 @@ body:has(#kin:not([hidden])) .tip{display:none}.khead{display:flex;align-items:c
 
   <aside class="glass summary" id="annals" hidden>
     <div class="sumhead"><h2>Historial</h2><button class="sclose" data-close aria-label="Cerrar Historial" title="Cerrar (Esc)">×</button></div>
-    <div class="abig"><span>Si pasa algo grande</span><div class="seg" id="annalBig" role="group" aria-label="Si pasa algo grande"></div></div>
     <div class="chart-chips" id="annalChips" role="group" aria-label="Qué sucesos ver"></div>
     <div class="alist" id="annalList"></div>
+    <div class="abig"><span>Cuando pasa algo grande</span><div class="seg" id="annalBig" role="group" aria-label="Cuando pasa algo grande"></div></div>
   </aside>
   <aside class="glass kintree" id="kin" hidden>
     <div class="khead"><h2>Árbol genealógico</h2><button class="sclose" data-close aria-label="Cerrar el árbol genealógico" title="Cerrar (Esc)">×</button></div>
@@ -914,11 +916,11 @@ const MODULOS = {
   'world/': 'aims algae alien-folk alone animal-life anteaters anywhere area arena-free arena-god arena-kin arena armed arrival-kit axolotls balance bare-rock basket bear-cave bear-den beds beetles being bigfoot-sight bigfoot-visit biomes bird-haul bird-homes birth bite-wound bite bless bodies-apart body-heat bombs boughs bow brawl bridge brood brook bug-cold bug-exit build-room build burn-up burrows by-hand cactus-fire caimans camazotz camp-fire captive carried carry castaways cat-climb caves census chameleons claims clan-move clear-dens clearing climate clinch coal-mine cold-blood cold-shore colony-members commons corals crab-hole crevice critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids customs danger deeds den-trouble desert diplomacy discipline disease dragon dragonflies drawn-room dreams drinking dry-land dry-steps drying duck-food duck-nest dwarf-folk dwellers economy elements elf-folk encroach envoy-boat envoy faith family farewell farm feats feelings felt fire-life fire fish-cross fish-ways fishing flies flood flower-room fly-water fox-den fox-move frenzy frog-eggs frog-pool frost gates give-up goals grid ground-path ground habitat harmless harvest hatching hearth hedgehog heed-small height herons history hoe housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-meet ice-sea icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kinds kingdoms kraken krill lakes lamps lava-life life lifeless lifespan lilies lineage lizards lookout luck mad maggots market melee memorial merchant mettle military mine-fall monkeys mosquitoes mothership-mind mothership mutagen-sick mutagen mutant-kid mutants nature-small nature-tools neander-folk no-overlap noise nursery octopus on-den on-road open-spot orc-folk orcas orders ores otter-swim own-call own-name pen-shape pen-yard penguins peoples person-mutant piranhas plague plankton plant-room plea polar-bears polity pond-life pottery powers puddle quake quarry race-army race-lore race-remains race-start race-strike race-town race-war race-works radiation raise-works ranch raptors realm refuge release-more remains renown revive revolt rewind risen roads roots rot routes royal-needs ruins safe-place savanna scent scorpions sea-bed sea-giant sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield ship-crew ship-defense ship-harm shore-life shunned sick-ways skills sloths snares social society solid soul spacing spear spiders stall star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms swim-blows tadpoles take-down tasks tech termite-tower termites terrain tidings ties tiny-birth tired together toritos torn tornado tortoises town-names town townplan trade trampled trees trunk-hole turtle-hand umiak view village vitals volcano voyage vultures wading war-chief war-fleet warren waste-grass waste-life watch waterline wave-hits wave-mind wave weeds whales whaling whisper winter-coat workshops worms zombie',
 };
 {
-  const V = '?v=835', imports = {};
+  const V = '?v=836', imports = {};
   for (const d in MODULOS) for (const m of MODULOS[d].split(' ')) if (m) imports[new URL(`src/${d}${m}.js`, document.baseURI).href] = new URL(`src/${d}${m}.js${V}`, document.baseURI).href;
   const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports }); document.head.append(s);
 }
 </script>
-<script type="module" src="src/main.js?v=835" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=836" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>
