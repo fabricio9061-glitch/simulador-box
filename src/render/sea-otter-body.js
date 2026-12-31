@@ -3,19 +3,19 @@
 // cortas sobre el pecho, la panza y los pies grandes; lo de abajo se ve apagado por el agua. Cuando viaja, panza abajo, y cuando bucea se la ve desde arriba, como a la otra
 // nutria (from-above.js), más oscura y más gorda. En tierra camina arqueada.
 import { illLook } from '../world/mad.js';
-import { drawSettler } from './tiny-art.js?v=807';
+import { drawSettler } from './tiny-art.js?v=808';
 import { tinyStage } from '../world/tiny-birth.js';
-import { flesh, limb, voval } from './flesh.js?v=807';
-import { bake, now, blink, px, R, line } from './rig-kit.js?v=807';
-import { critterRig, putRig, putSunk } from './critter-rig.js?v=807';
-import { otterAbove, wet } from './from-above.js?v=807';
-import { drawOtter } from './otter-art.js?v=807';
-import { pestOf } from './blight.js?v=807';
+import { flesh, limb, voval } from './flesh.js?v=808';
+import { bake, now, blink, px, R, line } from './rig-kit.js?v=808';
+import { critterRig, putRig, putSunk } from './critter-rig.js?v=808';
+import { otterAbove, wet } from './from-above.js?v=808';
+import { drawOtter } from './otter-art.js?v=808';
+import { pestOf } from './blight.js?v=808';
 import { seaAt } from '../world/cold-shore.js';
 import { usesStone, prone } from '../world/sea-otters.js';
 import { isShell } from '../world/shellfish.js';
-import { TILE } from './terrain-render.js?v=807';
-import { owns } from './pointed.js?v=807';
+import { TILE } from './terrain-render.js?v=808';
+import { owns } from './pointed.js?v=808';
 
 const OLD = { base: '#5b4030', back: '#6e5040', belly: '#4a3326', head: '#d9c4a0', headT: '#c3aa84', muz: '#efe2c8', paw: '#483226', foot: '#33241c', nose: '#1b1412', rim: '#241812' };
 const KID = { base: '#b8935f', back: '#d0ad78', belly: '#96754a', head: '#dfc799', headT: '#cbb07c', muz: '#f3e6c9', paw: '#7d5f3d', foot: '#6a5036', nose: '#1b1412', rim: '#4d3a25' };

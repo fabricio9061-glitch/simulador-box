@@ -5,7 +5,7 @@
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
 import { anOf, isRace } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=807';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=808';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';

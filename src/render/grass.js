@@ -3,16 +3,16 @@
 // De cerca (16 píxeles por casilla, la escala de los sprites) cada mata tiene sus briznas, oscuras en la raíz y con luz
 // en la punta, y se mecen con ráfagas de viento que pasan por el campo. De lejos, una capa del tamaño del mapa con
 // puntitos de pasto y el suelo pelado donde se comió. Sin contornos negros: los colores salen del suelo de cada bioma.
-import { TILE } from './terrain-render.js?v=807';
+import { TILE } from './terrain-render.js?v=808';
 import { hash } from '../core/rng.js';
 import { B, RGB, FIRST_LAND } from '../world/biomes.js';
 import { HD_Z } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=807';
-import { dugAt } from './ground.js?v=807';
-import { onCrag, onCliff } from './mountain.js?v=807';
-import { LAID } from '../world/mothership.js?v=807';
-import { late } from '../core/budget.js?v=807';
+import { hueShade } from './pixel-light.js?v=808';
+import { dugAt } from './ground.js?v=808';
+import { onCrag, onCliff } from './mountain.js?v=808';
+import { LAID } from '../world/mothership.js?v=808';
+import { late } from '../core/budget.js?v=808';
 
 // Cómo es el pasto de cada bioma: matas por casilla, alto máximo (píxeles de arte), color propio mezclado con el del suelo.
 const KIND = {
