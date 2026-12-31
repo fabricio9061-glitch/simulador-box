@@ -21,11 +21,11 @@
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
 import { dozes } from './sleep.js';
-import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=783';
+import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=784';
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=783';
-import { phaseOf, YEAR } from '../core/calendar.js?v=783';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=784';
+import { phaseOf, YEAR } from '../core/calendar.js?v=784';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -45,10 +45,10 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=783';
+import { engage, jolt } from '../world/melee.js?v=784';
 import { count } from './ethology.js';
 import { harmed, grudge as sore, liking, hasFoe } from './kith.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=783';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=784';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
