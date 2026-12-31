@@ -1,4 +1,5 @@
 // Prueba que cada uno de una raza sea distinto: node herramientas/mente-razas.mjs [semilla] [días] [carpeta]    Con PARTE=raza (o dias) hace solo esa parte.
+// memoria: un líder echa al padre de un chico, y se mira qué piensa de grande del que manda (world/life.js). enano: a quién perdona. foto: un orco cobarde.
 // raza: pone la misma fiera delante de un cobarde y de uno de carácter fuerte, con los suyos al lado, y cuenta qué hace cada uno (ai/own-way.js).
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/mente-razas', parte = q => !process.env.PARTE || process.env.PARTE.split(',').includes(q);
@@ -10,7 +11,7 @@ const ver = (bien, que, dato = '') => { console.log(bien ? 'bien ' : 'MAL  ', qu
 async function abrir() {
   const pag = await nav.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es' });
   pag.on('pageerror', e => malo.push(e.stack ?? String(e))); pag.on('console', m => m.type() === 'error' && !/favicon/.test(m.location().url) && malo.push(m.text()));
-  await pag.addInitScript(([seed]) => { localStorage.setItem('simuladorbox.shaders', '1'); window.claude = { hot: { data: { seed } } }; }, [semilla]);
+  await pag.addInitScript(([seed]) => { performance.setResourceTimingBufferSize(5000); localStorage.setItem('simuladorbox.shaders', '1'); window.claude = { hot: { data: { seed } } }; }, [semilla]);
   await pag.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`); await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
   await pag.evaluate(() => {
     const S = __sb, w = S.world, m = S.grid, W = m.w ?? m.W, H = m.h ?? m.H; S.clock.speed = 0; let at = null, bd = 1e9;
@@ -19,6 +20,7 @@ async function abrir() {
   });
   return pag;
 }
+const boton = async (pag, t) => { for (const b of await pag.locator(`button:has-text("${t}")`).all()) { const q = await b.boundingBox(); if (q && q.x < 360) { await b.click(); return; } } };   // un botón de la ficha, no del menú de abajo
 const foto = async (pag, n, x, y, z = 5) => { await pag.evaluate(([x, y, z]) => { const s = document.querySelector('.stage'), c = __sb.cam; c.z = z; c.x = s.clientWidth / 2 - x * 6 * z; c.y = s.clientHeight / 2 - y * 6 * z; }, [x, y, z]); await pag.waitForTimeout(1200); await pag.screenshot({ path: path.join(salida, n + '.png') }); };
 
 if (parte('raza')) {
@@ -69,14 +71,35 @@ if (parte('enano')) {
   const e = await pag.evaluate(() => { const e = A.folk('dwarf')[0]; __sb.select(e); return A.w.get(e, 'Position'); }); await foto(pag, 'enano', e.x, e.y); await pag.locator('text=Cómo es').first().click().catch(() => {}); await pag.waitForTimeout(400); await pag.screenshot({ path: path.join(salida, 'enano-ficha.png') });
   console.log('enano', JSON.stringify(r)); ver(r.dejan.slice(0, 3).some(n => n) || r.paid > 0, 'los que perdonan fácil lo dejan ir'); ver(!r.dejan[4], 'el herido rencoroso no'); await pag.close();
 }
+if (parte('memoria')) {                                                    // un líder echa al padre de un chico; años después manda otro
+  const pag = await abrir();
+  const r = await pag.evaluate(async () => {
+    const S = __sb, { w, at } = A, mod = n => import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/' + n + '.js'))), O = await mod('world/orders'), L = await mod('world/life'), K = await mod('world/kingdoms');
+    for (let i = 0; i < 9; i++) S.summon(at[0] + i % 3, at[1] + (i / 3 | 0)); for (let i = 0; i < 12; i++) S.simulate(100);
+    const F = A.folk(null), v = S.village, out = {}; v.leader ??= F[0]; const jefe = v.leader, [papa, hijo, otro, nuevo, tio] = F.filter(e => e !== jefe);
+    w.get(hijo, 'Family').father = papa; w.get(hijo, 'Family').mother = null; w.get(papa, 'Family').partner = null; w.get(jefe, 'Person').temper = 'tirano'; w.get(nuevo, 'Person').temper = 'justo';
+    const edad = w.get(hijo, 'Age'), era = edad.ticks; edad.ticks = 5 * 3600; for (const e of [hijo, otro]) { const M = w.get(e, 'Genes').mind; Object.assign(M, { bold: 0.5, nervous: 0.5, social: 0.5, active: 0.5, curious: 0.5 }); w.get(e, 'Bonds') && (w.get(e, 'Bonds').of = {}); }
+    const C = { w, grid: S.grid, tick: S.clock.tick, village: v }, X = { who: papa, by: jefe, doer: jefe, kind: 'exile', name: A.name(papa) }; v.sentence = X; O.settled(C, X, 'gone'); v.banish = []; edad.ticks = era;
+    const t = S.clock.tick, f = (e, l, d) => +L.wary(w, e, l, t + d * 3600).k.toFixed(2);
+    out.recuerda = L.lifeRowsOf(w, hijo, t); out.jefe = [0, 8, 24].map(d => f(hijo, jefe, d)); out.nuevo = [0, 8, 24].map(d => f(hijo, nuevo, d)); out.otroAlNuevo = f(otro, nuevo, 0);
+    for (const e of [hijo, otro]) Object.assign(w.get(e, 'Needs'), { hunger: 0.9, energy: 0.9 }); v.fear = 0; out.obedece = [O.answer(w, hijo, nuevo, v, 'lena'), O.answer(w, otro, nuevo, v, 'lena')];
+    L.lived(w, otro, { k: 'killed', who: A.name(tio), tie: 'hermano', by: 99999, name: 'Gorm', town: 77, race: 'orc', w: 0.8 }, t); L.lived(w, tio, { k: 'saved', who: null, tie: 'yo', by: 99999, name: 'Gorm', town: 77, race: 'orc', w: 0.7 }, t);
+    out.orcos = [otro, tio, nuevo].map(e => +L.viewOf(w, e, 'orc', 77, t).k.toFixed(2)); out.otrosOrcos = +L.viewOf(w, otro, 'orc', 78, t).k.toFixed(2); out.piensa = [hijo, otro, tio].map(e => { for (let k = 0; k < 6; k++) { const s = L.lifeThought(w, e, t + k * 350); if (s) return s; } return ''; });
+    S.select(hijo); return { ...out, p: w.get(hijo, 'Position'), hijo, n: w.get(hijo, 'Brain').hum.life.length };
+  });
+  console.log(JSON.stringify(r, null, 1)); ver(r.nuevo[0] > 0.1 && r.otroAlNuevo === 0, 'desconfía del líder nuevo solo el que lo vivió'); ver(r.jefe[0] > r.nuevo[0], 'más del que lo echó'); ver(r.orcos[0] < 0 && r.orcos[1] > 0 && r.orcos[2] === 0, 'cada uno ve distinto a los orcos');
+  await foto(pag, 'memoria', r.p.x, r.p.y, 5); await boton(pag, 'Vida'); await pag.waitForTimeout(500); await pag.screenshot({ path: path.join(salida, 'memoria-ficha.png') });
+  await pag.close();
+}
 if (parte('dias')) {
   const pag = await abrir();
-  await pag.evaluate(() => { const S = __sb, { at } = A; let k = 0; for (const r of ['orc', 'elf', 'dwarf', 'alien', 'neander']) { const a = k++ / 5 * 6.283, m = S.grid; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < 6; i++) S.summon(x + i % 3, y + (i / 3 | 0), r); } });
-  const t0 = await pag.evaluate(() => Object.fromEntries(['orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length]))); console.log('llegan', JSON.stringify(t0));
+  await pag.evaluate(() => { const S = __sb, { at } = A; let k = 0; for (const r of [null, 'orc', 'elf', 'dwarf', 'alien', 'neander']) { const a = k++ / 6 * 6.283, m = S.grid; let x = at[0] + Math.round(Math.cos(a) * 34), y = at[1] + Math.round(Math.sin(a) * 26); for (let t = 0; t < 40 && !(m.inside(x, y) && m.passable(x, y)); t++) { x += Math.sign(at[0] - x); y += Math.sign(at[1] - y); } for (let i = 0; i < (r ? 6 : 9); i++) S.summon(x + i % 3, y + (i / 3 | 0), r ?? undefined); } });
+  const t0 = await pag.evaluate(() => Object.fromEntries([null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length]))); console.log('llegan', JSON.stringify(t0));
   const N = {};
-  for (let f = dias * 3600; f > 0; f -= 60) { await pag.evaluate(() => __sb.simulate(60)); const q = await pag.evaluate(() => ['orc', 'elf', 'dwarf', 'alien', 'neander'].flatMap(r => A.folk(r).map(e => r + ':' + A.job(e)))); for (const k of q) N[k] = (N[k] ?? 0) + 1; }
+  for (let f = dias * 3600; f > 0; f -= 60) { await pag.evaluate(() => __sb.simulate(60)); const q = await pag.evaluate(() => [null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].flatMap(r => A.folk(r).map(e => r + ':' + A.job(e)))); for (const k of q) N[k] = (N[k] ?? 0) + 1; }
   for (const r of Object.keys(t0)) console.log(r, Object.entries(N).filter(([k]) => k.startsWith(r + ':')).sort((a, b) => b[1] - a[1]).map(([k, n]) => k.split(':')[1] + ' ' + n).join(', '));
-  console.log('quedan', JSON.stringify(await pag.evaluate(() => Object.fromEntries(['orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length])))), JSON.stringify(await pag.evaluate(() => __sb.map.eth?.seAgarran ?? 0)));
+  console.log('quedan', JSON.stringify(await pag.evaluate(() => Object.fromEntries([null, 'orc', 'elf', 'dwarf', 'alien', 'neander'].map(r => [r, A.folk(r).length])))), JSON.stringify(await pag.evaluate(() => __sb.map.eth?.seAgarran ?? 0)));
+  console.log('recuerdos', JSON.stringify(await pag.evaluate(() => { const N = {}; for (const e of __sb.world.query('Person', 'Brain')) for (const m of __sb.world.get(e, 'Brain').hum?.life ?? []) { const k = m.k + (m.told ? ' contado' : ''); N[k] = (N[k] ?? 0) + 1; } return N; })));
   await pag.close();
 }
 await nav.close(); srv.close(); console.log(malo.length ? 'ERRORES ' + malo.slice(0, 5).join('\n') : 'sin errores'); process.exit(malo.length ? 1 : 0);
