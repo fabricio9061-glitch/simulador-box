@@ -8,8 +8,8 @@
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
 import { holdsC } from '../ai/seek.js';
 import { spares } from '../ai/kith.js';
-import { axoHidden } from './axolotls.js?v=803';
-import { edge } from './mettle.js?v=803';
+import { axoHidden } from './axolotls.js?v=804';
+import { edge } from './mettle.js?v=804';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -23,7 +23,8 @@ import { haulStart, haulStep, fetchStart, fetchStep } from './croc-haul.js';
 import { crocKid, crocKidTrek, brood, kidDoing } from './croc-kids.js';
 import { ferryStep, hatchlingCry } from '../ai/critter-ethology.js';
 import { tally } from '../ai/wild-ethology.js';
-import { breedBlockC } from '../ai/vitality.js';
+import { lady, courting, accepts, holdOut, CARRY } from '../ai/croc-mind.js';
+import { letsGo } from '../ai/growing.js';
 import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn, FISH_ID } from '../data/foodweb.js';
@@ -31,10 +32,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=803';
+import { YEAR } from '../core/calendar.js?v=804';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=803';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=804';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC, dozing } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -208,7 +209,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   switch (o.s) {
     case 'nest': {                                                       // la hembra cuida el nido en la orilla
       if (!o.nest || tick > o.nest.hatch + DAY) { o.s = 'float'; o.t = 0; o.nest = null; return; }
-      if ((o.vf ?? 1) < 0.3 && rng() < 0.01) { o.s = 'float'; o.t = 0; return; }   // con mucha hambre lo deja un rato
+      if ((o.vf ?? 1) < holdOut(o) && rng() < 0.01) { o.s = 'float'; o.t = 0; return; }   // con mucha hambre lo deja un rato
       if (o.nest.open > tick && Math.hypot(o.x - o.nest.x, o.y - o.nest.y) <= 1.1) { const by = o.nest.y - 0.5; if (Math.abs(o.y - by) > 0.02 && landAt(grid, o.x, by)) o.y += Math.sign(by - o.y) * 0.015; o.face = o.nest.x >= o.x ? 1 : -1; if (o.nest.open - tick > 200 && tick % 14 === 0) burst(o.nest.x, o.nest.y, 'soil'); return; }   // escarba y espera a que salgan
       if (Math.hypot(o.x - o.nest.x, o.y - o.nest.y) > 0.8) { move(o, o.nest.x + 0.6, o.nest.y + 0.2, 0.02); return; }
       return;
@@ -326,11 +327,21 @@ export function caimanStep(w, grid, rng, o, tick, env) {
   }
   const below = isCold(o) ? 0.35 : 0.65, hungry = (o.vf ?? 1) < below;   // con frío digiere mal: caza solo si tiene mucha hambre
   const p = hungry ? findPrey(w, grid, o, L, env, tick) : null;
+  if (o.preg != null && tick - o.preg > CARRY && layNest(grid, L, o, rng, tick, env)) return;
+  const her = !own && lady(grid, o, tick, env.year, caimanRoom(L));
   const want = decide(o, tick, rng, {
-    can: ['Hunt', 'Rest', 'Sleep', 'Explore'], prey: p ? 1 : 0, huntBelow: below, night: !sunny && (env.hour >= 21 || env.hour < 5),
-    extra: { Rest: sunny ? 0.35 + (1 - mindOfC(o).active) * 0.2 + Math.max(0, 0.65 - warmOf(o)) * 1.2 : 0.08 },   // con sol, salir a calentarse
+    can: ['Hunt', 'Rest', 'Sleep', 'Explore', ...(her ? ['Court'] : [])], prey: p ? 1 : 0, huntBelow: below, night: !sunny && (env.hour >= 21 || env.hour < 5),
+    extra: { ...(her ? { Court: courting(o, tick) } : {}), Rest: sunny ? 0.35 + (1 - mindOfC(o).active) * 0.2 + Math.max(0, 0.65 - warmOf(o)) * 1.2 : 0.08 },   // con sol, salir a calentarse
   });
   if (want === 'Hunt' && p) { o.prey = p; o.s = 'stalk'; o.t = 600; return; }
+  if (want === 'Court') {
+    if (Math.hypot(her.x - o.x, her.y - o.y) > 2.6) { o.tx = her.x; o.ty = her.y; o.t = 160; if (wetIn(grid, L, her.x, her.y)) return; const s = waterSpot(grid, L, her.x, her.y, 2.2, rng); if (s) { o.tx = s[0]; o.ty = s[1]; } return; }
+    burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y); o.calls = (o.calls ?? 0) + 1; o.t = 120;
+    if (o.calls < 3) return; o.calls = 0;
+    if (accepts(her, o, tick)) { her.preg = tick; her.bredYear = env.year; her.mate = o; o.mate = her; bond(her, o, tick); o.want = null; tally(grid, 'cocodrilaElige'); }
+    else { o.shunE = her.e; o.shunAt = tick; tally(grid, 'cocodrilaNo'); const s = waterSpot(grid, L, her.x, her.y, 8, rng); if (s && her.s === 'float') { her.tx = s[0]; her.ty = s[1]; her.t = 400; } }
+    return;
+  }
   if ((want === 'Rest' || isCold(o)) && sunny && !o.young) {
     const b = bankSpot(grid, L, o.x, o.y, rng);
     if (b && !scaryBank(w, b, env)) { if (isCold(o)) tally(grid, 'cocodriloBuscaSol'); o.s = 'climb'; o.tx = b.x; o.ty = b.y; o.wx = b.wx; o.wy = b.wy; return; }
@@ -395,26 +406,23 @@ function scaryBank(w, b, env) {                                         // gente
 }
 // Los cocodrilitos: cada uno en lo suyo, cerca de la madre (croc-kids.js).
 function youngStep(grid, rng, o, m, L, tick, env) {
-  if (tick - (o.born ?? tick) > YEAR * 0.75) { o.mom = null; return; }  // ya se las arregla solo
+  if (!o.inMouth && tick % 40 === 0 && letsGo(o, tick, 0.75)) { o.mom = null; tally(grid, 'cocodrilitoSeVa'); return; }   // ya se las arregla solo: antes el atrevido y bien comido
   if (hatchlingCry(grid, o, m, tick)) { o.s = o.inMouth ? 'float' : 'bask'; return; }   // en la boca de la madre, o esperándola en el nido
   crocKid(grid, rng, o, m, L, tick, env, move);
 }
 
-// Una vez por día: nidos (una vez por año), nacimientos, crecer.
+// Busca dónde y hace el nido. Si no hay un lugar a mano, sigue buscando.
+function layNest(grid, L, f, rng, tick, env) {
+  const b = bankSpot(grid, L, f.x, f.y, rng); if (!b) return false;
+  f.preg = undefined; f.nest = { x: b.x, y: b.y, eggs: 3 + Math.floor(rng() * 2 + (f.vf ?? 0.6) * 2), hatch: tick + Math.round(4.1 * DAY) }; f.s = 'nest';
+  env.news?.('Una hembra de cocodrilo armó su nido de pasto en la orilla: lo va a cuidar hasta que nazcan'); return true;
+}
+// Los nidos: el sol los apura, nacen y se deshacen. Y los que ya son grandes.
 export function caimanDay(grid, rng, list, tick, env, cs) {
   const all = list.filter(c => c.k === 'caiman' && !c.gone);
   let news = null;
-  for (const c of all) if (c.young && !c.mom && tick - (c.born ?? tick) > YEAR * 1.5) c.young = false;   // a los dos años ya es grande
-  if (env.phase === 1 && env.sd >= PD[1] && env.sd <= PD[3]) for (const f of all) {   // una vez por año: la hembra hace el nido (si un día no puede, lo intenta otro)
-    if (f.sex !== 'F' || f.young || f.nest || f.bredYear === env.year || tick - (f.born ?? 0) < YEAR * 2) continue;
-    const L = grid.lakes[f.L];
-    if (!L || (f.vf ?? 0.6) < 0.5 || breedBlockC(f) || !all.some(m => m.sex === 'M' && !m.young && m.L === f.L)) continue;
-    if (all.filter(c => c.L === f.L).length >= caimanRoom(L) + 1) continue;
-    if (all.length >= 3) continue;                                      // superpredador: pocos en toda la isla (con la nidada llegan a 6-8)                                      // superpredador: pocos en toda la isla
-    const b = bankSpot(grid, L, f.x, f.y, rng); if (!b) continue;
-    f.bredYear = env.year; f.nest = { x: b.x, y: b.y, eggs: 3 + Math.floor(rng() * 4), hatch: tick + 4 * DAY };
-    f.s = 'nest'; news ??= 'Una hembra de cocodrilo armó su nido de pasto en la orilla: lo va a cuidar hasta que nazcan';
-  }
+  for (const c of all) if (c.young && !c.mom && letsGo(c, tick, 1.5)) c.young = false;   // a los dos años, más o menos, ya es grande
+  for (const f of all) if (f.nest && !f.nest.done && tick < f.nest.hatch - DAY && grid.weather === 'clear') f.nest.hatch -= 24;
   for (const f of all) if (f.nest?.done && tick > f.nest.hatch + DAY && !(f.nest.open > tick)) f.nest = null;   // el nido viejo se deshace, esté la madre donde esté (antes quedaba para siempre, y ella no volvía a criar)
   for (const f of all) if (f.nest && tick >= f.nest.hatch && !f.nest.done) {
     f.nest.done = true;

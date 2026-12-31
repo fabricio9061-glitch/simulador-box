@@ -14,7 +14,7 @@ import { INCUBATE, atNest, waitsFood } from './brood.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=803';
+import { YEAR } from '../core/calendar.js?v=804';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
@@ -417,6 +417,7 @@ export function packCritters(grid) {
     if (c.drift) o.drift = JSON.parse(JSON.stringify(c.drift));         // lo que le fue cambiando el carácter y por qué (ai/inner.js); hasta la v775 se perdía al guardar
     if (c.folk) o.folk = JSON.parse(JSON.stringify(c.folk));            // a quién se acostumbró y a quién no perdona (ai/temper.js)
     if (c.eggs?.n) o.eggs = { ...c.eggs };                               // los del búho, el águila, el buitre y la garza
+    if (c.k === 'caiman' && c.nest) o.nest = { ...c.nest };              // el nido de la cocodrila: hasta la v803 se perdía al guardar
     if (c.lost) o.lost = plain(c.lost);                                  // la pata a la que le comieron el nido (va a poner de nuevo)
     if (c.taste) o.taste = JSON.parse(JSON.stringify(c.taste));         // sus gustos (y lo que copió de la madre y de los demás)         // lo que aprendió viviendo                // lo que recuerda (peligros, comida, agua)
     if (c.grudge) o.grudge = { ...c.grudge };                            // el dragón: qué pueblo lo lastimó (dragon.js)
