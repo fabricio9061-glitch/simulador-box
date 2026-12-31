@@ -3,14 +3,14 @@
 // · A pie va cada uno. Por mar va uno remando y los demás sentados en el mismo barco (T.lead: quién lo lleva).
 // · En la isla de hielo, sin bote no se va nadie: sigue viviendo ahí, peleado y todo. Si sabe hacerlo, se pone a armarlo (Brain.exit), y cuando está
 //   listo cruza. El bote queda del otro lado, y a la larga lo devuelve la corriente (umiak.js).
-import { custom } from './customs.js?v=813';
-import { welcomed } from './life.js?v=813';
+import { custom } from './customs.js?v=814';
+import { welcomed } from './life.js?v=814';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { childrenOf, nameOf } from './family.js';
-import { moveTo } from './realm.js?v=813';
-import { harbor, idleShip, log, waysTo } from './trade.js?v=813';
+import { moveTo } from './realm.js?v=814';
+import { harbor, idleShip, log, waysTo } from './trade.js?v=814';
 
 const id = v => v.id ?? 0, NEAR = 70, OVERSEAS = 110, GIVE_UP = 8 * TPD;
 const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.has(e, 'Home') && (w.get(e, 'Home').village ?? 0) === id(v);
@@ -60,7 +60,7 @@ export function refugeSystem(w, grid, root, tick) {
 export function arrive(w, root, v, u, e, tick) {
   const T = w.get(e, 'Brain').trade, p = w.get(e, 'Position'), kids = childrenOf(w, e).filter(c => lives(w, c, v) && !grown(w, c) && Math.hypot(w.get(c, 'Position').x - p.x, w.get(c, 'Position').y - p.y) < 6);
   for (const o of [e, ...kids]) {
-    for (const k of ['Soldier', 'Healer']) if (w.has(o, k)) w.remove(o, k);
+    for (const k of ['Soldier', 'Healer', ...(T.ask ? ['Leader'] : [])]) if (w.has(o, k)) w.remove(o, k);
     const b = w.get(o, 'Brain'); b.trade = null; b.exit = null; b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why: T.move }; b.nextThink = tick; welcomed(w, o, u, tick);
     moveTo(w, u, o);
   }
@@ -69,7 +69,7 @@ export function arrive(w, root, v, u, e, tick) {
 
 // Para la ficha.
 export function refugeText(w, e, root) {
-  const b = w.get(e, 'Brain'), X = b?.exit, T = b?.trade?.move ? b.trade : null, u = (X || T) && allVillages(root).find(t => id(t) === (X ?? T).to); if (!u) return '';
+  const b = w.get(e, 'Brain'), X = b?.exit, T = b?.trade?.move && !b.trade.ask ? b.trade : null, u = (X || T) && allVillages(root).find(t => id(t) === (X ?? T).to); if (!u) return '';
   const why = (X?.why ?? T.move).replace(/^./, c => c.toUpperCase());
   return X ? `${why}. Quiere irse a ${factionOf(u).name}, pero hasta que haya un bote en el que cruzar el mar sigue viviendo acá.` : `${why}. Va camino a ${factionOf(u).name}.`;
 }
