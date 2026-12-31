@@ -10,18 +10,20 @@
 //   grasa de la madre (ella casi no come esos días) y la sigue pegada a un costado. Los tiburones, con mucha
 //   hambre, pueden atacar a una ballenita: la madre la defiende a coletazos. Fuera del mar (en tierra o en agua dulce)
 //   una ballena queda varada: es la misma ballena, se muere aplastada por su peso si no vuelve al agua.
-import { writheStep } from './mutagen-sick.js?v=804';
+import { writheStep } from './mutagen-sick.js?v=805';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=804';
+import { YEAR } from '../core/calendar.js?v=805';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
 import { die, attacked } from './critter-mind.js';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { ate } from '../ai/diet.js';
+import { letsGo, taste } from '../ai/growing.js';
+import { whaleCarry, whaleKeen } from '../ai/sea-mind.js';
 import { tally } from '../ai/wild-ethology.js';
 import { remember } from '../ai/mind.js';
 import { seaOf, farAt, richerNear, planktonTick, CELL } from './plankton.js';
@@ -30,8 +32,8 @@ import { parSnap } from './pond-life.js';
 import { critSoul } from './soul.js';
 import { frenzyStep } from './frenzy.js';
 import { awayStep } from './sea-giant.js';
-import { heedStep } from './heed-small.js?v=804';
-import { arrivedAt } from './whisper.js?v=804';
+import { heedStep } from './heed-small.js?v=805';
+import { arrivedAt } from './whisper.js?v=805';
 import { krillTick, krillDay, initKrill, krillInfo, krillNear, biteOf, scatter, kgOf, mmOf, seedSwarm, kgText, howMany } from './krill.js';
 
 const DAY = TICKS_PER_DAY;
@@ -242,7 +244,7 @@ export function whaleStep(grid, rng, o, tick, env) {
 
 function think(grid, rng, o, tick, env) {
   const adult = !o.young, sw = swarmFor(grid, env, o, tick);
-  const due = env.phase === 3 || (env.phase === 2 && env.sd >= PD[4]);     // le falta poco para parir
+  const due = o.preg && tick - o.preg > whaleCarry(o) * 0.85;     // le falta poco para parir
   const mother = onesOf(grid, 'whale').some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone);
   const calfHungry = mother && onesOf(grid, 'whale').some(c => c.k === 'whale' && c.young && c.mom === o && !c.gone && (c.vf ?? 1) < 0.75);
   const kin = onesOf(grid, 'whale').filter(c => c.k === 'whale' && c !== o && !c.gone && !c.away);
@@ -250,8 +252,8 @@ function think(grid, rng, o, tick, env) {
   // La madre con cría evita a los machos que andan cortejando (la cría se cansa y la pueden separar): agua baja y tranquila.
   const wary = mother && kin.some(c => !c.young && c.sex === 'M' && c.court && Math.hypot(c.x - o.x, c.y - o.y) < 12);
   o.wary = wary;
-  const mate = adult && env.phase <= 1 && !o.preg && !mother && (o.vf ?? 1) > 0.5 && (o.restUntil ?? 0) < tick
-    ? kin.find(c => !c.young && c.sex !== o.sex && !c.preg && (c.restUntil ?? 0) < tick && !grid.critters.some(k => k.mom === c && !k.gone) && Math.hypot(c.x - o.x, c.y - o.y) < 30) : null;
+  const mate = adult && !o.preg && !mother && (o.vf ?? 1) > 0.5 && (o.sex === 'M' || whaleKeen(o, tick))
+    ? kin.find(c => !c.young && c.sex !== o.sex && (c.sex === 'M' || whaleKeen(c, tick)) && !grid.critters.some(k => k.mom === c && !k.gone) && Math.hypot(c.x - o.x, c.y - o.y) < 30) : null;
   const extra = {
     Breathe: o.air < 0.6 ? (1 - o.air) ** 2 * 4 + (o.air < 0.25 ? 3 : 0) : 0,
     Court: mate ? 0.55 + (o.sex === 'M' ? 0.2 : 0) : 0,
@@ -398,12 +400,12 @@ function calfStep(grid, rng, o, mom, tick, env) {
 function courtship(grid, rng, o, f, tick, env) {
   if (o.sex !== 'M' || Math.hypot(f.x - o.x, f.y - o.y) > 3) return;
   if (tick % 120 === 0) splash(env, o, false);
-  if (f.preg || breedBlockC(f)) return;
+  if (!whaleKeen(f, tick) || breedBlockC(f)) return;
   // Ella elige (Kraus & Hatch; ballena franca austral): varios machos la rodean a la vez, sin pelear entre ellos.
   // Ella mira a los que tiene al lado y se queda con el que ve más gordo y sano; a los otros los esquiva rodando.
   const suit = onesOf(grid, 'whale').filter(c => c.k === 'whale' && !c.gone && !c.young && c.sex === 'M' && c.court === f && Math.hypot(c.x - f.x, c.y - f.y) < 3.5);
   f.suitors = suit.length; f.suitAt = tick;
-  const worth = c => (c.fat ?? 0.5) * (c.vh ?? 1) * (1 - 0.4 * (c.vt?.injury?.sev ?? 0)) + (f.likes?.[c.uid] ?? 0);
+  const worth = c => (c.fat ?? 0.5) * (c.vh ?? 1) * (1 - 0.4 * (c.vt?.injury?.sev ?? 0)) + (f.likes?.[c.uid] ?? 0) + taste(f, c) * 0.3;
   const best = suit.reduce((b, c) => !b || worth(c) > worth(b) ? c : b, null);
   if (best !== o) { if (tick % 400 === 0 && suit.length > 2) env.say?.('whalesag', f.x, f.y - 1.4, `${suit.length} machos rodean a una hembra; ella elige, ellos no se pelean`, '#cfe8ff'); return; }
   f.likes ??= {}; f.likes[o.uid] = Math.min(0.3, (f.likes[o.uid] ?? 0) + 0.002);   // lo va conociendo
@@ -535,10 +537,10 @@ export function seaLifeDay(grid, rng, list, tick, env) {
   for (const c of whales) {
     c.kgYest = Math.round(c.kgDay ?? 0); c.kgDay = 0;                    // lo que comió en el día (para la ficha)
     if (c.young && (c.sz ?? 1) < 1) c.sz = r2(Math.min(1, (c.sz ?? 1) + 0.03 * Math.max(0.3, c.vf ?? 0.5)));
-    if (c.young && c.born != null && tick - c.born > YEAR) { c.young = false; c.mom = null; c.s = 'swim'; c.t = 0; news ??= 'Una ballenita ya es grande: deja a su madre y se va sola por el mar'; }
+    if (c.young && c.born != null && letsGo(c, tick, 1)) { c.young = false; c.mom = null; c.s = 'swim'; c.t = 0; news ??= 'Una ballenita ya es grande: deja a su madre y se va sola por el mar'; }
   }
-  for (const f of whales) if (f.preg && !f.away && (env.phase === 3 || tick - f.preg > YEAR * 0.85)) {   // nace la ballenita
-    f.preg = null; f.restUntil = tick + YEAR * 2; labor(f, tick);
+  for (const f of whales) if (f.preg && !f.away && tick - f.preg > whaleCarry(f)) {   // nace la ballenita
+    f.preg = null; f.restUntil = tick + YEAR * 1.6; labor(f, tick);
   }
   for (const c of whales) if (c.away && rng() < 0.6) {                   // vuelven las que se habían ido (partidas viejas)
     const e = edgeOf(grid, rng() * grid.w, rng() * grid.h); if (!e) continue;

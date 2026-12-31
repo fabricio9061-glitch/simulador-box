@@ -7,18 +7,20 @@
 //   nadan juntas y rápido hacia el hielo. La ola que levantan lo sacude y lo barre. Hacen falta unas cuatro olas para que salga bien, y muchas
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
-import { writheStep } from './mutagen-sick.js?v=804';
+import { writheStep } from './mutagen-sick.js?v=805';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=804';
+import { YEAR } from '../core/calendar.js?v=805';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
 import { onBirth, labor, laborStep, bornStep } from './critter-birth.js';
 import { die, attacked } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
+import { letsGo } from '../ai/growing.js';
+import { podKeen, orcaMate } from '../ai/sea-mind.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { ate, taste, KG } from '../ai/diet.js';
 import { learnHunt, huntSkill } from '../ai/learning.js';
@@ -27,14 +29,14 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=804';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=805';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
 import { frenzyStep } from './frenzy.js';
 import { awayStep } from './sea-giant.js';
-import { heedStep } from './heed-small.js?v=804';
-import { arrivedAt } from './whisper.js?v=804';
+import { heedStep } from './heed-small.js?v=805';
+import { arrivedAt } from './whisper.js?v=805';
 import { calmOf, FED } from './mad.js';
 
 const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
@@ -73,7 +75,7 @@ function go(grid, o, tx, ty, v, tick, R = v > 0.05 ? 0.7 : 1.4) {
 const near = (grid, rng, x, y, r) => openSpot(grid, rng, 2, [x, y], r);
 
 onBirth('orca', (grid, rng, f, tick) => {
-  const k = newOrca(rng() < 0.5 ? 'M' : 'F', f.x - f.hx * 0.8, f.y - f.hy * 0.8, rng, { young: true, mom: f, pod: f.pod, L: f.L, born: tick, sz: 0.45, vf: 0.8, air: 0.28, dp: f.dp ?? 0.2, par: [mind(f), { mi: Array.from({ length: 5 }, () => Math.round(rng() * 100) / 100), gen: f.gen ?? 0 }] });
+  const k = newOrca(rng() < 0.5 ? 'M' : 'F', f.x - f.hx * 0.8, f.y - f.hy * 0.8, rng, { young: true, mom: f, pod: f.pod, L: f.L, born: tick, sz: 0.45, vf: 0.8, air: 0.28, dp: f.dp ?? 0.2, par: f._par ?? [mind(f), { mi: Array.from({ length: 5 }, () => Math.round(rng() * 100) / 100), gen: f.gen ?? 0 }] });
   grid.critters.push(k); return k;
 }, (grid, rng, f, tick, env) => env.news?.('Nació una orca: toda la familia la cuida'));
 
@@ -136,7 +138,8 @@ function guideStep(grid, rng, o, pod, tick, env) {
   const slow = pod.some(c => c !== o && c.s === 'swim' && gap(c, o) > 6 && gap(c, o) < 25) ? 0.6 : 1;   // espera a las que se atrasaron
   if (!go(grid, o, o.tx, o.ty, CRUISE * slow, tick) && --o.t > 0) { if (tick % 60 || (o.vf ?? 1) > 0.75) return; }
   const thin = Math.min(...pod.map(c => c.vf ?? 1)), prey = thin < 0.8 ? target(grid, o, thin < 0.4 ? 26 : 16, env, true) : null;
-  const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore', 'Play'], prey: prey ? 1 : 0.5, huntBelow: 0.85, night: env.night, add: { Hunt: thin < 0.6 ? (0.7 - thin) * 0.9 : 0, Rest: -0.02 }, extra: { Play: 0.1 + (o.mi?.[4] ?? 0.5) * 0.12 } });
+  const keen = thin > 0.5 && tick > (o.metAt ?? 0) ? podKeen(pod, tick, env.year) : null;   // alguna de la familia anda con ganas de encontrar a uno de afuera
+  const want = decide(o, tick, rng, { can: ['Hunt', 'Rest', 'Explore', 'Play', ...(keen ? ['Social'] : [])], prey: prey ? 1 : 0.5, huntBelow: 0.85, night: env.night, add: { Hunt: thin < 0.6 ? (0.7 - thin) * 0.9 : 0, Rest: -0.02 }, extra: { Play: 0.1 + (o.mi?.[4] ?? 0.5) * 0.12, ...(keen ? { Social: 0.34 + (o.mi?.[3] ?? 0.5) * 0.25 } : {}) } });
   if (want === 'Hunt' && prey) {
     if (prey.berg) { callWash(grid, o, prey.c, prey.berg, pod, tick, env.cs); return; }
     chase(o, prey, 300); return;
@@ -145,10 +148,28 @@ function guideStep(grid, rng, o, pod, tick, env) {
   if (want === 'Play' && rng() < 0.6) { o.jp = 0; const r = rng(); o.s = r < 0.4 ? 'spy' : r < 0.75 ? 'breach' : 'slap'; o.t = 90; return; }
   o.t = 420 + Math.floor(rng() * 300);
   let p = null;
+  if (want === 'Social' && keen) p = seekOthers(grid, rng, o, keen, tick, env);
   if (want === 'Hunt') { const f = scout(grid, rng, o); if (f) p = near(grid, rng, f.x, f.y, 4); }        // las oye de lejos: va para donde hay
   p ??= near(grid, rng, o.x + o.hx * 9, o.y + o.hy * 9, 9) ?? openSpot(grid, rng, 4);
   if (p) [o.tx, o.ty] = p;
 }
+// Va hacia otra familia, si la oye; si no, mar afuera, donde pasan las que andan de viaje. Ahí ella puede encontrarse con uno de otra familia o no.
+function seekOthers(grid, rng, o, f, tick, env) {
+  let other = null, bd = 1e9;
+  for (const c of grid.critters) if (c.k === 'orca' && !c.gone && c.pod !== o.pod && !c.young) { const d = gap(c, o); if (d < bd) { bd = d; other = c; } }
+  if (other) {
+    if (bd > 9) return near(grid, rng, other.x, other.y, 5);
+    const m = orcaMate(grid, f, tick); o.metAt = tick + 0.4 * DAY;
+    if (m) conceive(grid, f, tick, env, m);
+    return null;
+  }
+  const e = edgeOf(grid, o.x, o.y); if (!e) return null;
+  if (Math.hypot(e[0] - o.x, e[1] - o.y) > 7) return near(grid, rng, e[0], e[1], 4) ?? e;
+  o.metAt = tick + (0.6 + rng() * 0.8) * DAY;                            // escucharon un buen rato; si no pasó nadie, otro día
+  if (rng() < 0.4) conceive(grid, f, tick, env, null);
+  return null;
+}
+function conceive(grid, f, tick, env, m) { f.preg = tick; f.bredYear = env.year; if (m) f._par = [mind(f), mind(m)]; tallyE(grid, 'orcaPareja'); }
 // De lejos: a dónde vale la pena ir. Donde pescaron la última vez, o la costa fría, o un cardumen.
 function scout(grid, rng, o) {
   let best = null, bs = -1e9;
@@ -321,7 +342,7 @@ export function orcaDay(grid, rng, list, tick, env, cs) {
   const all = orcasOf(list); let news = null;
   for (const c of all) {
     if (c.born != null) c.sz = Math.round(Math.min(1, 0.45 + (tick - c.born) / GROWN * 0.55) * 100) / 100;
-    if (c.young && tick - c.born > 1.5 * YEAR) { c.young = false; c.mom = null; }   // ya no mama, pero sigue con la familia toda la vida
+    if (c.young && letsGo(c, tick, 1.5)) { c.young = false; c.mom = null; }   // ya no mama, pero sigue con la familia toda la vida
   }
   for (const f of all) {
     if (f.sex !== 'F' || f.young || f.s === 'beached') continue;
@@ -330,8 +351,6 @@ export function orcaDay(grid, rng, list, tick, env, cs) {
       f.preg = null; f.calved = tick; labor(f, tick);
       continue;
     }
-    const pod = all.filter(c => c.pod === f.pod), age = tick - (f.born ?? 0);
-    if (age > 14 * YEAR && age < 42 * YEAR && tick - (f.calved ?? -1e9) > 3 * YEAR && pod.length < 7 && (f.vf ?? 0) > 0.5 && !breedBlockC(f) && rng() < 0.08) f.preg = tick;   // de un macho de otra familia, que andaba de paso
   }
   const grown = all.filter(c => !c.young), n = s => grown.filter(c => c.sex === s).length;
   if ((n('F') < 1 || n('M') < 1 || grown.length < 3) && tick - (cs.orcaIn ?? -1e9) > 7 * DAY && seaOf(grid).L.tiles.length > 900) {
