@@ -81,7 +81,7 @@ import { LUCK_JOBS } from '../ai/jobs/luck-jobs.js';
 import { RISEN_JOBS } from '../ai/jobs/risen-jobs.js';
 import { WAVE_JOBS } from '../ai/jobs/wave-jobs.js';
 import { SHIP_JOBS } from '../ai/jobs/mothership-jobs.js?v=835';
-import { jobStarted, jobEnded } from '../ai/human-mind.js';
+import { jobStarted, jobEnded, smallTalk } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
 import { rallyTick, driftTick } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
@@ -183,6 +183,7 @@ aiSystem.parts = function* (ctx) {
     const store = brain.visit || job.shown || mv?.path.length || !w.has(e, 'Person') ? null : w.get(e, 'Home')?.storage, near = store != null && w.has(store, 'Inventory') && nearTo(w, e, store) ? w.get(store, 'Inventory') : null, had = near ? total(near) : 0, out = !brain.inside;
     const r = cut ? 'FAIL' : def.step(ctx, e, job);
     brain.label = job.label ?? def.label;
+    if (r === 'RUNNING' && (tick + e * 7) % 80 === 0 && w.has(e, 'Person')) smallTalk(ctx, e);   // al lado de otro, a veces le cuenta algo
     if (near && total(near) !== had && !mv.path.length && !brain.inside) { job.shown = 1; startVisit(ctx, e, store); }   // dejó o agarró algo del depósito: que se vea
     if (r === 'RUNNING' && out && brain.inside && ENTERS.has(job.type) && !job.sill) { const h = roofOver(w, e); if (h != null && doorTile(w, h) && beside(w, e, h)) { job.enter = { h, asleep: brain.asleep, run: job.type === 'TakeCover' }; brain.inside = brain.asleep = false; } }
     if (r === 'RUNNING' && leaveWetBed(ctx, e, brain, job)) brain.label = 'Se corre de la orilla: se estaba mojando';

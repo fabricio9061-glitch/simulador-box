@@ -217,6 +217,7 @@ function options(ctx, e) {
     shipScores(ctx, e, o);                                         // la nave nodriza: el curioso mira, el que volvió no entiende nada (world/mothership-mind.js)
     bigfootPeopleScores(ctx, e, o);                                // vio a Pie Grande, o sus huellas (world/bigfoot-sight.js)
     risenScores(ctx, e, o);                                        // ve a uno que había muerto (world/risen.js)
+    { const h = w.get(e, 'Brain').hold; o.Hold = h && ctx.tick < h.until && !(o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0) ? h.score : 0; }   // su pareja viene a estar con él o con ella: lo espera, si le tira más que lo que hacía. Faltaba, y de día nadie esperaba a nadie
     o.ShunSick = shunScore(ctx, e, o);                              // ve a alguien con peste y no se anima a estar cerca (world/plague.js)
     if (ctx.village?.evac && !(ctx.village.evac.safe && cutOff(w, e, ctx.village.evac)) && leavesTown(w, e, ctx.village, ctx.tick)) evacuating(ctx, e, o, n);                // volcán: al refugio el que decide irse (world/own-call.js)
     return o;
@@ -370,13 +371,21 @@ function uprootScore(ctx, e, job) {
   if (job === 'Uproot' && ctx.w.get(e, 'Brain').job.phase === 'plant') return 0.6;   // ya la tiene en la mano: la planta antes de ponerse con otra cosa
   return s || (job === 'Uproot' ? 0.2 : 0);
 }
+// La orilla de la que ya lo corrieron cuando iba a tomar. Los animales de verdad cambian de aguada, o van a otra hora, si en la suya hay gente: antes volvía siempre a la
+// misma, lo corrían otra vez, y los lobos y las ovejas que tenían un pueblo entre ellos y su agua se morían de sed. Se le pasa en más o menos medio día.
+export function spoiled(b, q, tick) {
+  const t = b.water?.t; if (!t || Math.hypot(t[0] - q.x, t[1] - q.y) > 16) return;
+  b.dryNo = [...(b.dryNo ?? []).filter(s => s.until > tick), { x: t[0], y: t[1], until: tick + TICKS_PER_DAY * 0.6 }].slice(-5); b.water = null;
+}
+function shunned(w, e, tick) { const L = w.has(e, 'Person') ? null : w.get(e, 'Brain').dryNo?.filter(s => s.until > tick); return L?.length ? L : null; }
 export function waterFor(ctx, e) {
   const { w, grid, tick } = ctx, brain = w.get(e, 'Brain'), p = w.get(e, 'Position'), c = brain.water;
   if (!c || tick - c.at > 300 || (c.t && !shoreOk(grid, c.t))) {
     const px = Math.floor(p.x), py = Math.floor(p.y), id = w.get(e, 'Species')?.id;
     const cold = w.has(e, 'Person') || w.has(e, 'Livestock') ? null : i => 25 * dislike(grid, id, px, py, i % grid.w, (i / grid.w) | 0, brain.likes);   // no cruza la nieve por agua si hay otra (world/habitat.js)
-    let t = nearestWater(grid, px, py, 80, null, cold) ?? (cold && nearestWater(grid, px, py)), mem = false;
-    const m = !w.has(e, 'Person') && bestMemory(brain, 'water', p.x, p.y, 80);
+    const no = shunned(w, e, tick);
+    let t = (no && nearestWater(grid, px, py, 80, no, cold)) ?? nearestWater(grid, px, py, 80, null, cold) ?? (cold && nearestWater(grid, px, py)), mem = false;
+    let m = !w.has(e, 'Person') && bestMemory(brain, 'water', p.x, p.y, 80); if (m && no?.some(s => Math.hypot(s.x - m.x, s.y - m.y) < 8)) m = null;
     if (m && !shoreOk(grid, [m.x, m.y])) {
       const s = nearestWater(grid, m.x, m.y, 8);
       if (s) { m.x = s[0]; m.y = s[1]; } else forget(brain, 'water', m.x, m.y);

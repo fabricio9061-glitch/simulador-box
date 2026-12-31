@@ -80,15 +80,29 @@ const sitios = await pag.evaluate(([gs, sep, old]) => {
       if (F?.partner != null && w.has(F.partner, 'Family') && w.get(F.partner, 'Family').partner !== e) odd('pareja que no es de los dos', `${e} ${F.partner} ${w.get(F.partner, 'Family').partner}`);
       for (const [k, n] of Object.entries(w.get(e, 'Inventory')?.items ?? {})) if (!(n >= 0)) odd('cantidad rota encima', `${e} ${k}=${n}`);
     }
+    const gods = new Set((S.village?.gods?.list ?? []).map(q => String(q.id)));
+    for (const v of all) {
+      const P = v.polity, it = w.get(v.storage, 'Inventory')?.items ?? {}, held = {}; for (const [e, A] of Object.entries(v.own ?? {})) { if (!w.has(+e, 'Person')) odd('cuenta de alguien que ya no está', `${nm(v)} ${e} ${JSON.stringify(A)}`); for (const k in A.g) held[k] = (held[k] ?? 0) + A.g[k]; if (!Number.isFinite(A.c)) odd('monedas rotas', `${nm(v)} ${e}`); }
+      for (const k in held) if (held[k] > (it[k] ?? 0) + 0.01) odd('tienen anotado más de lo que hay', `${nm(v)} ${k} ${held[k]} de ${it[k] ?? 0}`);
+      for (const e of P?.seats ?? []) if (!w.has(e, 'Person')) odd('en el consejo hay alguien que ya no está', nm(v)); if (P?.k === 'god' && P.god !== 'you' && !gods.has(String(P.god))) odd('guía en nombre de un dios que no existe', nm(v));
+    }
+    for (const e of w.query('Person')) { for (const k in w.get(e, 'Brain')?.hum?.fe?.d ?? {}) if (k !== 'you' && !gods.has(k)) odd('cree en un dios que no existe', `${e} ${k}`); for (const q of w.get(e, 'Brain')?.hum?.news ?? []) if (S.clock.tick - q.at > 16 * 3600) odd('noticia viejísima', `${e} ${q.k}`); }
     for (const [k, l] of Object.entries(S.overlaps() ?? {})) odd(`encimado: ${k}`, JSON.stringify(l).slice(0, 220));
+  };
+  // cómo anda la sociedad de cada pueblo: gobierno, economía (cuánto tiene cada uno), en qué creen, qué noticias corren y cuántos mienten o callan
+  M.social = v => {
+    const w = S.world, id = v.id ?? 0, L = [...w.query('Person', 'Home', 'Brain')].filter(e => (w.get(e, 'Home').village ?? 0) === id && !w.has(e, 'Carcass')), faith = {}, news = {}, liar = [], mum = {}; let her = 0, rum = 0;
+    for (const e of L) { const h = w.get(e, 'Brain').hum ?? {}, [k, c] = Object.entries(h.fe?.d ?? {}).sort((a, b) => b[1] - a[1])[0] ?? [null, 0], q = c >= 0.32 ? k : 'nada'; faith[q] = (faith[q] ?? 0) + 1; if (h.fe?.called) her++;
+      for (const n of h.news ?? []) { news[n.k + (n.saw === 1 ? '*' : '')] = (news[n.k + (n.saw === 1 ? '*' : '')] ?? 0) + 1; if (n.was) rum++; if (n.lied) liar.push(n.lied.why); if (n.mum) mum[n.mum.split(' ')[0]] = (mum[n.mum.split(' ')[0]] ?? 0) + 1; } }
+    return { way: v.polity?.k ?? null, by: v.polity?.by, ways: (v.polities ?? []).map(q => `${q.day}${q.k}:${q.by}`), econ: v.econ?.k ?? null, econBy: v.econ?.by, econAt: v.econ?.at, coins: Object.values(v.own ?? {}).map(a => a.c).sort((a, b) => b - a), goods: Object.values(v.own ?? {}).map(a => Math.round(Object.values(a.g).reduce((x, y) => x + y, 0))).sort((a, b) => b - a), faith, her, news, rum, liar, mum, uses: v.customs ? { ...v.customs } : null };
   };
   M.day = () => {
     const w = S.world, g = S.grid, pop = {}, hun = {}, add = (k, h) => { pop[k] = (pop[k] ?? 0) + 1; if (h != null) (hun[k] ??= []).push(h); };
     for (const e of w.query('Position', 'Needs')) if (!w.has(e, 'Carcass')) add(kind(e), w.get(e, 'Needs').hunger);
     for (const c of g.critters) if (!c.gone) add(c.k, c.vf); for (const b of g.bugs) add('bicho ' + (b.k ?? '?'));
     const v = towns().map(v => { const id = v.id ?? 0, L = [...w.query('Person', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === id && !w.has(e, 'Carcass')), ks = {}; for (const e of w.query('Structure')) { const st = w.get(e, 'Structure'); if ((st.village ?? 0) === id) ks[st.kind] = (ks[st.kind] ?? 0) + 1; }
-      return { id, race: v.race ?? 'human', n: L.length, kids: L.filter(e => w.get(e, 'Age').ticks < 20 * 3600).length, hun: +(L.reduce((s, e) => s + w.get(e, 'Needs').hunger, 0) / Math.max(1, L.length)).toFixed(2), ks, it: { ...w.get(v.storage, 'Inventory')?.items }, rel: Object.entries(v.relations ?? {}).map(([a, r]) => `${a}${r.state?.[0]}${r.opinion?.toFixed(1)}`).join(' '), aims: L.map(e => w.get(e, 'Brain')?.aim?.k).filter(Boolean).join(','), stage: v.stage ?? null }; });
-    return { day: day(), pop, hun: Object.fromEntries(Object.entries(hun).map(([k, l]) => [k, [+(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2), +Math.min(...l).toFixed(2)]])), v, sizes: Object.fromEntries(Object.entries(g).filter(([, a]) => Array.isArray(a) && a.length > 300).map(([k, a]) => [k, a.length])) };
+      return { id, race: v.race ?? 'human', n: L.length, kids: L.filter(e => w.get(e, 'Age').ticks < 20 * 3600).length, hun: +(L.reduce((s, e) => s + w.get(e, 'Needs').hunger, 0) / Math.max(1, L.length)).toFixed(2), ks, it: { ...w.get(v.storage, 'Inventory')?.items }, rel: Object.entries(v.relations ?? {}).map(([a, r]) => `${a}${r.state?.[0]}${r.opinion?.toFixed(1)}`).join(' '), aims: L.map(e => w.get(e, 'Brain')?.aim?.k).filter(Boolean).join(','), stage: v.stage ?? null, soc: M.social(v) }; });
+    return { day: day(), gods: (S.village?.gods?.list ?? []).map(q => `${q.name}(${q.dom},${q.town},d${q.day})`), eth: { ...g.eth }, deaths: JSON.parse(JSON.stringify(g.stats?.deathsOf ?? S.stats?.deathsOf ?? {})), pop, hun: Object.fromEntries(Object.entries(hun).map(([k, l]) => [k, [+(l.reduce((a, b) => a + b, 0) / l.length).toFixed(2), +Math.min(...l).toFixed(2)]])), v, sizes: Object.fromEntries(Object.entries(g).filter(([, a]) => Array.isArray(a) && a.length > 300).map(([k, a]) => [k, a.length])) };
   };
   return out;
 }, [grupos.split(','), +sep, !!desde]);
@@ -105,6 +119,6 @@ for (let d = 1; d <= +dias; d++) {
   }
   const f = await pag.evaluate(() => ({ raro: __m.odd, errores: __m.errs, muertos: __m.dead, nacidos: __m.born, log: __m.log }));
   fs.writeFileSync(path.join(sale, `${semilla}.json`), JSON.stringify({ semilla, sitios, D, ...f, consola: errs }));
-  console.log(`${semilla} d${r.day} ${(Date.now() - t0) / 1000 | 0}s`, r.v.map(v => `${v.race}#${v.id}:${v.n}(${v.kids}) h${v.hun}`).join(' '), '| errores', Object.keys(f.errores).length + Object.keys(errs).length, 'raros', Object.keys(f.raro).length, tam ? `| guardada ${(tam / 1e6).toFixed(1)}MB ${JSON.stringify(r.vuelve).slice(0, 300)}` : '');
+  console.log(`${semilla} d${r.day} ${(Date.now() - t0) / 1000 | 0}s`, r.v.map(v => `${v.race}#${v.id}:${v.n}(${v.kids}) h${v.hun} ${v.soc.way}/${v.soc.econ}`).join(' '), '| errores', Object.keys(f.errores).length + Object.keys(errs).length, 'raros', Object.keys(f.raro).length, tam ? `| guardada ${(tam / 1e6).toFixed(1)}MB ${JSON.stringify(r.vuelve).slice(0, 300)}` : '');
 }
 await nav.close(); srv.close();
