@@ -1,17 +1,17 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=836';
-import { cardIcon } from './icons-card.js?v=836';
-import { LANGS, langNow } from '../core/lang.js?v=836';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=836';
-import { ON_BIG } from './annals.js?v=836';
-import { dayText } from '../core/calendar.js?v=836';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=836';
-import { medal } from './medals.js?v=836';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=836';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=836';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=836';
-import { arenaScreen } from './arena-menu.js?v=836';
+import { iconURL } from './icons.js?v=837';
+import { cardIcon } from './icons-card.js?v=837';
+import { LANGS, langNow } from '../core/lang.js?v=837';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=837';
+import { ON_BIG } from './annals.js?v=837';
+import { dayText } from '../core/calendar.js?v=837';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=837';
+import { medal } from './medals.js?v=837';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=837';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=837';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=837';
+import { arenaScreen } from './arena-menu.js?v=837';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -36,7 +36,7 @@ const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 const facts = s => [dayText(s.day), s.people ? plural(s.people, 'aldeano', 'aldeanos') : '', s.animals != null ? plural(s.animals, 'animal', 'animales') : ''].filter(Boolean).join(' · ');
 
 export function buildMenu(el, ui) {
-  let screen = null, base = null, tab = 'gfx', draft = null, sure = null, drawT = 0;
+  let screen = null, base = null, tab = 'gfx', feat = null, draft = null, sure = null, drawT = 0;
   const seg = (key, val, opts) => `<div class="mseg" role="group">${opts.map(([v, l]) => `<button data-set="${key}" data-val="${v}" aria-pressed="${String(v) === String(val)}">${l}</button>`).join('')}</div>`;
   const sw = (key, on) => `<button class="msw" role="switch" data-sw="${key}" aria-checked="${!!on}"><i></i></button>`;
   const line = (title, note, ctl, wide) => `<div class="mline${wide ? ' wide' : ''}"><span><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span>${ctl}</div>`;
@@ -103,10 +103,9 @@ export function buildMenu(el, ui) {
         const foot = g ? `<em>${esc(g.world)}${g.world ? ' · ' : ''}${dayText(g.day).toLowerCase()}</em>` : a.goal ? `${bar(n, a.goal)}<em>${n} de ${a.goal}</em>` : '';
         return `<li class="${g ? 'won' : ''}"><img src="${medal(a, !!g)}" alt=""><div><b>${hidden ? 'Secreto' : a.name}</b><p>${hidden ? 'Se descubre cuando lo hacés' : a.text}</p>${foot ? `<div class="mfoot">${foot}</div>` : ''}</div></li>`;
       };
-      return card('Logros', `<div class="mall"><b>${count()} de ${total}</b>${bar(count(), total)}</div>${FEAT_GROUPS.map(([id, name]) => {
-        const all = FEATS.filter(a => a.group === id);
-        return `<h3 class="msub">${name} <small>${all.filter(a => has(a.id)).length} de ${all.length}</small></h3><ul class="mfeats">${all.map(one).join('')}</ul>`;
-      }).join('')}${was.length ? `<h3 class="msub">Los de antes <small>${was.length}</small></h3><p class="mnote">Se ganaban solos con el tiempo. Ya no se pueden ganar, pero estos son tuyos</p><ul class="mfeats">${was.map(one).join('')}</ul>` : ''}`, '', 'wide');
+      const T = [...FEAT_GROUPS.map(([id, name]) => { const L = FEATS.filter(a => a.group === id); return { id, name, L, n: L.filter(a => has(a.id)).length }; }), ...(was.length ? [{ id: 'old', name: 'Los de antes', L: was, n: was.length, note: 'Se ganaban solos con el tiempo. Ya no se pueden ganar, pero estos son tuyos' }] : [])];
+      const on = T.find(t => t.id === feat) ?? T[0], face = t => medal(t.L.find(a => has(a.id)) ?? t.L[0], t.n > 0);   // una pestaña por grupo, con la primera medalla que se ganó
+      return card('Logros', `<div class="mall"><b>${count()} de ${total}</b>${bar(count(), total)}</div><div class="fgs" role="tablist">${T.map(t => `<button role="tab" data-fg="${t.id}" aria-selected="${t === on}"><img src="${face(t)}" alt=""><span><b>${t.name}</b><small>${t.id === 'old' ? t.n : `${t.n} de ${t.L.length}`}</small></span></button>`).join('')}</div>${on.note ? `<p class="mnote">${on.note}</p>` : ''}<ul class="mfeats">${on.L.map(one).join('')}</ul>`, '', 'wide');
     },
     options() {
       const s = settings, inGame = base === 'pause', w = ui.current();
@@ -225,6 +224,7 @@ export function buildMenu(el, ui) {
     if (!b) return;
     if (b.dataset.go) go(b.dataset.go);
     else if (b.dataset.ar || b.dataset.unit) { if (arena.tap(b)) { const q = b.dataset.unit ? `[data-unit="${b.dataset.unit}"]` : `[data-ar="${b.dataset.ar}"]${b.dataset.s ? `[data-s="${b.dataset.s}"]` : ''}${b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''}`; show('arena', false); el.querySelector(q)?.focus({ preventScroll: true, focusVisible: false }); if (b.dataset.ar === 'names') el.querySelector('.callnames input')?.focus(); } }
+    else if (b.dataset.fg) { const x = el.querySelector('.fgs').scrollLeft; feat = b.dataset.fg; show('feats', false); const R = el.querySelector('.fgs'), q = R.querySelector('[aria-selected=true]'); R.scrollLeft = x; if (q.offsetLeft < x || q.offsetLeft + q.offsetWidth > x + R.clientWidth) R.scrollLeft = q.offsetLeft - 20; q.focus({ preventScroll: true }); }
     else if (b.dataset.tab) { tab = b.dataset.tab; show('options', false); el.querySelector('.mopts').scrollTop = 0; }
     else if (b.dataset.sw) {
       const k = b.dataset.sw;

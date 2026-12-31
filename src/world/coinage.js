@@ -13,12 +13,12 @@ import { burst } from '../core/fx.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
-import { goFront } from '../ai/doorway.js?v=836';
+import { goFront } from '../ai/doorway.js?v=837';
 import { mindOf } from '../ai/mind.js';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { capOf, formOf, freeIn, give, mine } from './economy.js?v=836';
+import { capOf, formOf, freeIn, give, mine } from './economy.js?v=837';
 
 // De qué las hacen: de oro si hay cerca o ya tienen guardado; si no, de hierro (así pagaban en Esparta: en.wikipedia.org/wiki/Obol_(coin)).
 // per: cuántas salen de cada pedazo, lo mismo que vale el metal (market.js). ore: su número en grid.ore. job: la tarea de ir a picarlo.
