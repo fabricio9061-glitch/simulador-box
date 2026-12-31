@@ -203,7 +203,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Fuego** (`fire.js`): lenguas finas, seis tonos, lo de afuera rojo y transparente, y el pie desparejo. La luz naranja sobre el pasto da verde flúo: por eso lleva poco verde.
 - **Íconos de Terreno y Ver** (`ui/icons-land.js`): 40x40, un terrón cortado de la isla con los tonos del suelo, y los árboles y la casa de verdad a la mitad. El de «Oficios» (v586) es un hacha y un pico cruzados sobre el mismo terrón, y el de «Rutas» (v593) un saco con el camino de pasos.
-- **Rutas de comercio** (`render/trade-routes.js`, v593; puntitos desde la v844): puntitos redondos con borde oscuro, alternando el color de los dos pueblos; de 3 a 4 píxeles de arte según cuántos cambios hicieron (nunca menos de 4 de pantalla), más separados en el mar, grises en guerra y apagados si hace 20 días que nadie va. Quien viaja lleva un saco arriba, sin texto.
+- **Rutas de comercio** (`render/trade-routes.js`, v593; puntitos desde la v844): puntitos redondos con borde oscuro, alternando el color de los dos pueblos; de 3 a 4 píxeles de arte según cuántos cambios hicieron (nunca menos de 4 de pantalla), más separados en el mar, grises en guerra y apagados si hace 20 días que nadie va. De lejos, quien va a comerciar lleva un saco arriba, sin texto; de cerca no (parecía flotar): se le ve el fardo a la espalda (v846).
+- **Estandarte del enviado** (`render/banner.js`, v846): 40 puntos de alto, para que el paño pase por encima de la cabeza. Va siempre en la mano: el cuerpo (`rig-human.js`) avisa dónde quedó (`canvas.pole`) y la vara se dibuja detrás, así los dedos la tapan. En el barco va clavado en la popa. Cualquier cosa nueva que se lleve en la mano sale de la mano, no se apoya al lado.
 
 - **Íconos chicos** (`ui/icons.js`, v270): 16x16 (engranaje, pantalla y dado, 20x20), luz de arriba a la izquierda y sin contorno negro. Un edificio en su ficha es su propio dibujo a la mitad (`townIcon`), nunca un ícono aparte.
 
@@ -524,6 +525,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - La lava es un río, no una mancha: el centro corre rápido y claro, los costados se enfrían en rojo, la costra flota y al final queda roca oscura con grietas encendidas (`render/lava.js`).
 - El agua tiene cuerpo, igual que la lava (`render/water.js`). La orilla es redondeada y despareja; cerca se ve el fondo y hacia lo hondo cambia por manchas de color, no por puntitos. La cresta de una ola es una línea finita con la cara en sombra, nunca una mancha. Las olas del mar rompen y mojan la arena; en los lagos el agua solo lame la orilla.
 - Humo y vapor son bocanadas redondas, no cuadrados.
+- **La luz de la luna** (v845; el dueño, 31 dic: "Agrega luz de la luna para que las noches no sean tan oscuras"): hay todas las noches y alcanza para distinguir todo, sin que parezca de día. El color de la noche cerrada (`night`) y el de la noche con luna (`lunar`) están en `render/shaders.js`; `moonlight` (`render/weather.js`) dice cuánta hay: la lluvia deja la mitad y la tormenta un tercio, de a poco. El relieve usa el mismo cálculo que el sol, a algo más de la mitad de fuerza; el sol y la luna se cruzan a las 20 y a las 6, con fuerza cero, para que las sombras no salten.
 - La noche es azul. Casas, fuegos y lava devuelven el color a lo que tienen cerca (`render/shaders.js`). Los efectos van clavados al píxel del dibujo. Una luz nueva se agrega en `#collect` **y** en la versión sin shaders (`drawNightLights`).
 
 ## Edificios

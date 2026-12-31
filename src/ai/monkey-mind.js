@@ -8,7 +8,7 @@ import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { standing } from './rank.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=846';
+import { YEAR } from '../core/calendar.js?v=847';
 import { hash } from '../core/rng.js';
 
 const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, own = (o, k) => hash(o.e ?? 0, 557, k);
