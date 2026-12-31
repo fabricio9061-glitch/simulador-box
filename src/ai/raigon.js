@@ -10,22 +10,22 @@
 // · Le tiene miedo al fuego: la madera arde. No persigue a nadie adentro de las llamas, y si se prende se tapa con tierra.
 // · Le queda el árbol que plantó y el claro de la danza: cuando extraña mucho vuelve, se hamaca como si hubiera música y deja plantado un árbol.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=781';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=782';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=781';
-import { spend } from './mutant-itch.js?v=781';
+import { topple } from '../world/bombs.js?v=782';
+import { spend } from './mutant-itch.js?v=782';
 import { plantable, plantTree } from '../world/trees.js';
-import { freeAll, freeRoot, knotSpot, plantKnot, rooted, sendRoot, SPEED } from '../world/roots.js?v=781';
-import { tooBig } from '../world/snares.js?v=781';
+import { freeAll, freeRoot, knotSpot, plantKnot, rooted, sendRoot, SPEED } from '../world/roots.js?v=782';
+import { tooBig } from '../world/snares.js?v=782';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, prey } from './coloso.js?v=781';
-import { foeHitting } from './struck.js?v=781';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=781';
-import { inWater } from './mutant-swim.js?v=781';
-import { FOLK, around, at, dist, face, harm, keyOf, lifeOf, memo, nameOf, near, wasText } from './folk-kit.js?v=781';
+import { scare, thud, prey } from './coloso.js?v=782';
+import { foeHitting } from './struck.js?v=782';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=782';
+import { inWater } from './mutant-swim.js?v=782';
+import { FOLK, around, at, dist, face, harm, keyOf, lifeOf, memo, nameOf, near, wasText } from './folk-kit.js?v=782';
 
 export const isRaigon = (w, e) => w.get(e, 'Species')?.id === 'raigon';
 const PLANT = 12, REACH = [2.3, 9], PULL = 0.075, NEAR = 1.75, KNOTS = 7, SWAY = 190, AXE = 22;   // cuánto tarda en hundir las manos; de cuánto a cuánto le llegan las raíces; qué tan rápido arrastra; a cuánto abraza; cuántos nudos deja; cuánto se hamaca; de cuán lejos siente un hacha

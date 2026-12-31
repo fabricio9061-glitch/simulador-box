@@ -22,6 +22,7 @@ export function spot(S, x, y, tick) {
 export function holds(w, e, t, d, r) {
   if (d < CLOSE || d <= hearRange(w, e, noiseOf(w, t))) return true;
   if (d > r) return false;
+  const j = w.get(t, 'Brain')?.job; if (j?.type === 'Flee' && j.bush === 'in') return false;   // quieta entre las matas (ai/craft-moves.js): hay que ir a buscarla
   const p = w.get(e, 'Position'), q = w.get(t, 'Position');
   return inView(cover(p.x, p.y, q.x, q.y, tallOf(w, e, true), tallOf(w, t)), d, r);
 }

@@ -8,8 +8,8 @@
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
 import { holdsC } from '../ai/seek.js';
 import { spares } from '../ai/kith.js';
-import { axoHidden } from './axolotls.js?v=781';
-import { edge } from './mettle.js?v=781';
+import { axoHidden } from './axolotls.js?v=782';
+import { edge } from './mettle.js?v=782';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -31,10 +31,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { PD, YEAR } from '../core/calendar.js?v=781';
+import { PD, YEAR } from '../core/calendar.js?v=782';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=781';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=782';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC, dozing } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -42,6 +42,7 @@ import { remember } from '../ai/mind.js';
 import { decide } from '../ai/critter-brain.js';
 import { parSnap } from './pond-life.js';
 import { learnHunt, huntSkill, fearOf } from '../ai/learning.js';
+import { leapAt, leapOdds, leapOver } from '../ai/craft-small.js';
 import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 import { crocLeaves, crocTrek, settle } from '../ai/moving.js';
@@ -243,14 +244,14 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       const d = Math.hypot(pos[0] - o.x, pos[1] - o.y);
       if (o.s === 'stalk') {
         if (d > 12 || --o.t <= 0) { o.prey = null; o.s = 'float'; o.t = 60; return; }
-        if (d < 1.4) { o.s = 'lunge'; o.t = 25; o.lx = pos[0]; o.ly = pos[1]; return; }
+        if (d < leapAt(o, p.id, 1.4)) { o.s = 'lunge'; o.t = 25; o.lx = pos[0]; o.ly = pos[1]; return; }
         if (p.c?.k === 'duck' && d < 3 && (tick + (o.ph ?? 0) * 100 | 0) % 10 === 0) {
           // El pato puede ver los ojos y la nariz que asoman: con la cabeza fuera del agua lo ve mucho antes que metido a
           // comer o dormido; el nervioso y el que ya se salvó de un cocodrilo, antes todavía. Si lo ve, se va volando y se acuerda
           // del lugar; el cocodrilo se queda sin esa presa.
           const c = p.c, m = mindOfC(c), head = c.s === 'dabble' ? 0.35 : c.s === 'sleep' || c.s === 'rest' ? 0.25 : 1;
           if (rng() < (0.03 + 0.06 * m.nervous + 0.3 * fearOf(c, 'caiman', tick)) * head * (1 + (3 - d) / 3)) {
-            env.notice?.(c, o.x, o.y); o.prey = null; o.s = 'float'; o.t = 90; return;
+            env.notice?.(c, o.x, o.y); leapOver(grid, o, p.id, false, 'seen', tick, rng); o.prey = null; o.s = 'float'; o.t = 90; return;
           }
         }
         const step = 0.012 + ((o.vf ?? 1) < 0.3 ? 0.004 : 0);             // se acerca sumergido, muy despacio
@@ -265,7 +266,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         swimAim(o, p.c ?? p.e, { x: pos[0], y: pos[1] }, tick, 'bite');
         move(o, pos[0], pos[1], Math.min(0.11, d - 0.55));
         if (--o.t > 0) return;
-        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); o.prey = null; o.s = 'float'; o.t = 120;   // se le escapó: mordió el aire
+        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); leapOver(grid, o, p.id, false, 'ran', tick, rng); o.prey = null; o.s = 'float'; o.t = 120;   // se le escapó: mordió el aire
         burst(o.x, o.y, 'splash'); return;
       }
       burst(o.x, o.y, 'splash'); env.splash?.(o.x, o.y, true);
@@ -281,9 +282,9 @@ export function caimanStep(w, grid, rng, o, tick, env) {
       const arm = p.id === 'human' ? armedOf(w, p.e) : 0, asleep = p.id === 'human' && w.get(p.e, 'Brain')?.asleep;
       const fb = p.id !== 'human' ? fightBack(w, rng, tick, o, p.c ?? p.e, { surprise: true }) : null;   // la presa pelea (un jabalí, un ciervo, otro cocodrilo)
       if (o.gone) return;                                                // murió peleando
-      if (!fb?.quit && rng() < edge(w, o, p.c ?? p.e) * (fb ? 0.7 : 1) * (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
+      if (!fb?.quit && rng() < leapOdds(p.id, o, 1.4) * edge(w, o, p.c ?? p.e) * (fb ? 0.7 : 1) * (ODDS[p.id] ?? 0.3) * ((o.vf ?? 1) < 0.25 ? 1.2 : 1) * (asleep ? 1.6 : 1) / (1 + arm * 2)) {
         (grid.caimanKills ??= {})[p.id] = (grid.caimanKills[p.id] ?? 0) + 1;
-        o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
+        o.ate = p.id; o.fedAt = tick; learnHunt(o, p.id, true); leapOver(grid, o, p.id, true, null, tick, rng); remember(o, 'food', o.x, o.y, tick, p.c ? 0.4 : 0.8);   // acá se come bien: vuelve a esperar
         const tid = p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, mf = mealFrac('caiman', tid, p.c?.sz ?? 1);   // un pato no lo llena como un ciervo
         ate(o, tid, true, mf);
         if (p.c) { die(p.c, 'cocodrilo'); fed(o, mf); o.s = 'eat'; o.t = p.id === 'frog' || p.id === 'axolotl' || p.id === 'pfish' ? 60 : 300; }
@@ -292,7 +293,7 @@ export function caimanStep(w, grid, rng, o, tick, env) {
         }
         say(grid, 'caiman', tick, 1200, o.x, o.y - 0.8, `¡Un cocodrilo atrapó ${CAIMAN_ATE[p.id]}!`);
       } else {
-        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); ate(o, p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, false);
+        warnVictim(w, p, o.x, o.y, tick, env.scare); learnHunt(o, p.id, false); leapOver(grid, o, p.id, false, fb?.quit ? 'hurt' : 'ran', tick, rng); ate(o, p.id === 'pfish' ? FISH_ID[p.c?.sp ?? 0] : p.id, false);
         if (p.id === 'human' && !asleep) {                              // la persona se defiende (armada, lo lastima en serio)
           o.vh = Math.max(0, (o.vh ?? 1) - strikeBack(arm) * 2); o.hitBy = 'una persona';
           floatText(o.x, o.y - 1, arm >= 1 ? '¡Le dieron con la lanza!' : '¡Se soltó a los golpes!', '#ffd890');

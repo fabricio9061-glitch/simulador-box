@@ -12,12 +12,13 @@ import { mindOf, dangerAt, remember } from '../mind.js';
 import { coverAt, shelterAt } from '../../world/animal-life.js';
 import { plantByMouth } from '../../world/on-den.js';
 import { coldAt } from '../../world/frost.js';
-import { warmOf } from '../../world/cold-blood.js?v=781';
+import { warmOf } from '../../world/cold-blood.js?v=782';
 import { groupOf, rankOf, kin } from '../herd.js';
 import { vitalOf } from '../vitality.js';
 import { noteMark } from '../territory.js';
 import { trunkAt } from '../../world/monkeys.js';
 import { learnHunt } from '../learning.js';
+import { huntOver } from '../craft-moves.js';
 import { memoOf, count, hiddenKids, straggler, bondPal, treeBy, rubAt, takeLeaves, leafBy, findBite } from '../ethology.js';
 
 const TPD = TICKS_PER_DAY;
@@ -453,7 +454,7 @@ export function mousing(ctx, e, t, d, job) {
     const hit = job.leap.hit; job.leap = null; job.pz = 0; job.jumpAt = tick + 90;
     const M = mem(ctx, e); M.jumps = (M.jumps ?? 0) + 1;
     burst(p.x, p.y + 0.1, 'dust', rng);
-    if (hit) { M.hits = (M.hits ?? 0) + 1; const h = w.get(t, 'Health'); if (h) { h.hp = 0; h.cause = w.get(e, 'Species').id === 'cat' ? 'gato' : 'zorro'; } count(grid, 'saltoZorroSi'); learnHunt(w.get(e, 'Brain'), 'mouse', true); }
+    if (hit) { M.hits = (M.hits ?? 0) + 1; const h = w.get(t, 'Health'); if (h) { h.hp = 0; h.cause = w.get(e, 'Species').id === 'cat' ? 'gato' : 'zorro'; } count(grid, 'saltoZorroSi'); learnHunt(w.get(e, 'Brain'), 'mouse', true); huntOver(ctx, e, t, job, true); }
     else { count(grid, 'saltoZorroNo'); const b = w.get(t, 'Brain'); if (b) { b.alarm = { x: p.x, y: p.y, at: tick, k: w.get(e, 'Species').id, by: 'mouse', cls: 'ground', panic: true }; b.nextThink = tick; } }
     return 'RUNNING';
   }
