@@ -31,7 +31,7 @@ const lookBed = (p, q, st, side) => facing(p, q.x + (st.spire ? (side ? 2.6 : -2
 const busy = (w, type, not, on) => { let n = 0; for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== not && j?.type === type && (on == null || j.on === on)) n++; } return n; };
 
 // Lo que siguen haciendo igual que cualquiera. Discutir, pelearse con un vecino o separar a dos también es de cualquiera. Todo lo demás (talar, cazar, domar, comerciar) no es de ellos.
-export const SAME = new Set(['EatDead', 'DarkDeed', 'RunForHelp', 'EatStored', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'Hold', 'SickBed',
+export const SAME = new Set(['EatDead', 'DarkDeed', 'RunForHelp', 'EatStored', 'StockHome', 'Forage', 'PickFruit', 'Haul', 'Rest', 'Sleep', 'DrinkWater', 'Bathe', 'Leisure', 'WarmUp', 'Flee', 'FleeFire', 'Hide', 'Evacuate', 'Rescue', 'Retreat', 'Wander', 'Follow', 'Mate', 'Hold', 'SickBed',
   'TreatPatient', 'Breakdown', 'Mourn', 'Bury', 'Farewell', 'SeeDead', 'SeekKin', 'MeetRisen', 'GazeRisen', 'Comfort', 'BringFood', 'MakeUp', 'Pray', 'Offer', 'Rite', 'RaiseAltar', 'Feast', 'Topple', 'Dazed', 'ShipDazed', 'WatchShip', 'PetPat', 'Extinguish', 'Mend', 'FollowLuck', 'Heed', 'Carried', 'Brawl', 'PartFight', 'Filch']);
 export function alienScores(ctx, e, S) {
   const { w, grid, tick, village: v } = ctx, b = w.get(e, 'Brain'), job = b.job?.type;

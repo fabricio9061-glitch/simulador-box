@@ -1,6 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { townFood } from './pantry.js?v=899';
 import { FARM } from './farm.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coldFor } from './frost.js';
@@ -30,7 +30,7 @@ export function storePlan(w, grid, v) {
   let crops = 0;
   for (const i of grid.farmList) if ((grid.farm[i] === FARM.SOWN || grid.farm[i] === FARM.RIPE) && Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy) < 40) crops++;
   const foodNeed = people * PER_DAY * FOOD_DAYS, woodNeed = homes * WOOD_DAYS;
-  const food = foodIn(store), wood = countOf(store, 'wood') + countOf(store, 'coal') * COAL_WARM;   // el carbón cuenta como leña
+  const food = townFood(w, v, store), wood = countOf(store, 'wood') + countOf(store, 'coal') * COAL_WARM;   // el carbón cuenta como leña
   const foodGap = Math.max(0, Math.round(foodNeed - food - crops * HARVEST * 0.5)), woodGap = Math.max(0, woodNeed - wood);
   return v.plan = { cold: homes > 0, foodNeed, woodNeed, food, wood, foodGap, woodGap, urgency: foodNeed ? foodGap / foodNeed : 0, people, homes };
 }

@@ -123,8 +123,10 @@ function beamOut(P, B, shX, shY, work, lamp) {
 }
 const slab = (x, y) => { R(x - 4, y - 3, 8, 6, IRON[2]); R(x - 4, y - 3, 8, 1, IRON[5]); R(x - 4, y - 2, 7, 3, IRON[3]); R(x + 3, y - 2, 1, 5, IRON[1]); R(x - 4, y + 2, 8, 1, IRON[1]); };   // una piedra cortada
 // Uno de los suyos, envuelto, en brazos (ai/jobs/farewell-jobs.js): la cabeza a la derecha, las piernas que cuelgan. n: el largo; en Q, el color del reino si era quien mandaba, y si era chico.
-const CLOTH = ['#7d7466', '#a1968a', '#c0b39e', '#dccfae', '#ece2c6', '#f8f2de'];
+const SHEET = ['#7d7466', '#a1968a', '#c0b39e', '#dccfae', '#ece2c6', '#f8f2de'];
+const SKINS = ['#4a3426', '#6a4a32', '#8a6242', '#a67c56', '#b8946a', '#d0b088'];   // el neandertal va en un cuero, no en una tela
 const fallen = (x, y, n, Q) => {
+  const CLOTH = Q?.[2] ? SKINS : SHEET;
   for (let i = 0; i < n; i++) {
     const u = i / (n - 1), h = u < 0.08 ? 3 : u < 0.4 ? 4 : u < 0.74 ? 6 : u < 0.8 ? 4 : u < 0.96 ? 5 : 3, sag = u < 0.24 ? Math.round((0.24 - u) * 11) : u > 0.82 ? 1 : 0, top = Math.round(y - h / 2) + sag, tie = i === Math.round(n * 0.14) || i === Math.round(n * 0.42) || i === Math.round(n * 0.7);
     for (let j = 0; j < h; j++) R(x + i, top + j, 1, 1, tie ? (Q?.[0] ?? '#a68a5c') : CLOTH[j === 0 ? 5 : j === h - 1 ? 1 : j === h - 2 ? 2 : (i * 3 + j) % 7 === 0 ? 3 : 4]);

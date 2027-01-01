@@ -193,6 +193,7 @@ export function campSpot(grid, x, y) { let best = null, bd = 1e9; for (let dy = 
 export function pack(w, grid, v, e) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)] = 0; st.loose = true; st.cart = townKnows(v, 'wheel') || undefined; st.lit = false; if (st.kind === 'pit') { st.meat = 0; st.cuts = undefined; } if (st.kind === 'smoker') { const s = storeOf(w, v); putAll(s, smoked(st, st.ready ?? 0)); const raw = st.cuts ?? {}; putAll(s, raw); put(s, 'meat', Math.max(0, (st.hung ?? 0) - amount(raw))); st.hung = st.ready = 0; st.cuts = undefined; }
   civicPack(w, v, e);
+  if (st.kind === 'hut') { const I = w.get(e, 'Inventory'), s = storeOf(w, v); if (I && s) { putAll(s, I.items); I.items = {}; } }   // lo que guardaban en la casa va con lo de todos en la mudanza
   if (st.kind === 'hut') { for (const o of st.owners) if (w.has(o, 'Home')) w.get(o, 'Home').hut = null; st.owners = []; v.huts = v.huts.filter(h => h !== e); } grid.buildVersion++;
 }
 // ¿Entra acá sin tocar el dibujo de nada de lo que ya está armado?
