@@ -9,10 +9,10 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
-import { peaceWith } from './whisper.js?v=900';
-import { hourOf } from '../core/calendar.js?v=900';
+import { peaceWith } from './whisper.js?v=901';
+import { hourOf } from '../core/calendar.js?v=901';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=900';
+import { SNAKES } from '../data/snake-kinds.js?v=901';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
@@ -24,8 +24,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=900';
-import { temperOf } from './society.js?v=900';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=901';
+import { temperOf } from './society.js?v=901';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -123,7 +123,7 @@ export function councilSystem(w, grid, v, tick) {
   if (v.evac || grid.weather === 'rain' || tick - C.at > 1700) { v.council = null; return; }
   if (C.phase === 'gather') {
     const going = [...w.query('Person', 'Brain')].filter(e => w.get(e, 'Brain').job?.type === 'Council').length;
-    if (tick - C.at < GATHER && (tick - C.at < 80 || here.length < going)) return;
+    if (tick - C.at < GATHER && (tick - C.at < 80 || here.length < going * (tick - C.at < 240 ? 1 : 0.6))) return;   // al rato empiezan con los que llegaron: el que viene tarde escucha lo que queda (v900)
     if (here.length < 3) { v.council = null; tally(grid, 'reunionSinGente'); const b = w.get(C.by, 'Brain'); if (b) humOf(b).alone = tick; return; }
     C.phase = 'talk'; C.queue = [C.by, ...here.filter(e => e !== C.by)].filter(e => here.includes(e)).slice(0, 7); C.said = {}; C.next = tick;
   }
