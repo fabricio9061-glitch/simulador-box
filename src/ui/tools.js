@@ -182,7 +182,7 @@ export const ROLES = [
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
-  civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith news chief'], ['Reinos', 'realms goods'], ['Familias', 'kin'], ['En el mapa', 'borders routes plans']],
+  civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith pray news chief'], ['Reinos', 'realms goods'], ['Familias', 'kin'], ['En el mapa', 'borders routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };

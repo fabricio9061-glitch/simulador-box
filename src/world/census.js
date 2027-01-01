@@ -37,7 +37,7 @@ function lacks(w, grid, v, T) {
   for (const [k, icon, name] of [['wood', 'log', 'madera'], ['stone', 'rock', 'piedra']]) { const n = Math.ceil(demand(grid, k, v) - at(k)); if (n > 0) add(icon, `faltan ${n} de ${name} para terminar las obras`, 0.35); }
   if (v.plan?.woodGap > 0) add('fire', `faltan ${Math.ceil(v.plan.woodGap)} de leña para no pasar frío`, 0.65);
   if (v.toTill && !hoesIn(inv) && !T.people.some(e => w.has(e, 'Hoe'))) add('axe', 'falta una azada para arar el campo', 0.5);
-  if (v.toSow && !at('seeds')) add('seed', 'faltan semillas para sembrar lo que ya araron', 0.5);
+  if (v.toSow && !at('seeds') && !at('vseeds')) add('seed', 'faltan semillas para sembrar lo que ya araron', 0.5);
   return out.sort((a, b) => b[2] - a[2]);
 }
 

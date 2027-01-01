@@ -62,7 +62,7 @@ function needs(w, grid, v, tick) {
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
-    farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 : 0)) * (1 + urg * 0.3),
+    farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 + 4 * Math.max(0, v.sowGap - 40) / (people * 4) : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),

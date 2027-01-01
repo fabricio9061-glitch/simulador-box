@@ -111,6 +111,7 @@ import { pondTick, pondStep, pondDay, initPond, initSea, pondInfo, isPond, takeP
 import { leaveRemains } from './remains.js';
 import { smellWorm, wormIn } from './worms.js';
 import { MOST_K, getsUsed, whoK } from '../ai/who-scares.js?v=876';
+import { noiseWakes } from '../ai/noise-wake.js';
 import { mindTick, release, notices, fleeScale, scared, attacked, witnessed, hasMind, attend, dozing, sightC, die, mindOfC } from './critter-mind.js';
 import { alarms, alertAnimals, remember, sensedRaptor, dangerAt } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
@@ -1835,6 +1836,7 @@ function reactions(w, grid, rng, list, tick, env) {
   // Cada una mira lo que vio u oyó cerca (una persona, un animal, un bote): el cuerpo sigue a la mente, cada cual a su
   // tiempo y según sus propios sentidos.
   for (const c of list) {
+    if (!c.gone && c.e != null && !((tick / 10 + c.e) & 1) && hasMind(c) && dozing(c)) noiseWakes(w, grid, c, tick, rng);   // el ruido la puede despertar (ai/noise-wake.js)
     if (c.gone || c.e == null || ((tick / 10 + c.e) & 1) || !hasMind(c) || dozing(c) || (c.look && c.look.until > tick + 20)) continue;
     const t = closest(c.x, c.y, Math.min(6, sightC(c, env.night)), o => !o.asleep);
     if (t && notices(w, c, t.o, t.d, env.night)) {

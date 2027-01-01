@@ -18,7 +18,7 @@ const some = items => Object.entries(items ?? {}).filter(([, n]) => n > 0);
 // En qué grupo va cada cosa. Lo que llena la panza (FOODS) cae solo en «Comida». Una cosa nueva que no esté acá sale en «Otras cosas»;
 // para elegirle grupo alcanza con ponerle `group` en GOODS (data/harvest.js): group: 'farm'.
 export const GROUPS = [['food', 'Comida', 'bread'], ['drink', 'Bebidas', 'milk'], ['farm', 'Para sembrar', 'seed'], ['build', 'Para construir', 'log'], ['metal', 'Minerales y monedas', 'rock'], ['cloth', 'Para vestirse y atar', 'tuft'], ['cure', 'Para curar', 'leaf'], ['tool', 'Herramientas y armas', 'axe'], ['other', 'Otras cosas', 'sack']];
-const IN = { drink: 'mead beer', farm: 'seeds sunseed', build: 'wood stone clay rawbrick brick', metal: 'iron coal gold obsidian coin', cloth: 'hide wool feather cotton cord coat', cure: 'chamomile mint aloe', tool: 'axe pick saxe spick hoe bhoe whoe ihoe knife spear bow arrow net rod basket' };
+const IN = { drink: 'mead beer', farm: 'seeds vseeds sunseed', build: 'wood stone clay rawbrick brick', metal: 'iron coal gold obsidian coin', cloth: 'hide wool feather cotton cord coat', cure: 'chamomile mint aloe', tool: 'axe pick saxe spick hoe bhoe whoe ihoe knife spear bow arrow net rod basket' };
 const OF = Object.fromEntries(Object.entries(IN).flatMap(([g, L]) => L.split(' ').map(k => [k, g])));
 export const groupOf = k => GOODS[k]?.group ?? OF[k] ?? (FOODS[k] != null ? 'food' : 'other');
 // Su nombre según cuántas son: «3 hachas de piedra», «1 hacha de piedra».

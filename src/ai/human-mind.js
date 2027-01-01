@@ -8,7 +8,9 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
+import { swatThought } from '../world/swat.js';
 import { aimThought, tellAim } from '../world/aims.js?v=876';
+import { tellFame } from '../world/prayers.js?v=876';
 import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=876';
 import { FORMS, tellEcon } from '../world/economy.js?v=876';
 import { tellIdea, WAYS } from '../world/polity.js?v=876';
@@ -242,6 +244,7 @@ export function gossip(ctx, e, o) {
     const god = tellFaith(w, e, o, trust, tick); if (god) return say(god, faithSay(god));       // en qué cree (world/faith.js)
     const way = tellIdea(w, e, o, trust, tick); if (way) return say(way, WAYS[way.k].tell);   // cómo cree que tendrían que gobernarse (world/polity.js)
     const eco = tellEcon(w, e, o, trust, tick); if (eco) return say(eco, FORMS[eco.k].tell);   // de quién tendrían que ser las cosas (world/economy.js)
+    const fame = tellFame(w, e, o, trust, tick); if (fame) return say(fame, fame.v > 0 ? 'Alguien nos cuida desde arriba...' : 'Al de arriba hay que tenerle miedo...');   // cómo sos vos (world/prayers.js)
     return null;
   };
   const M = mindOf(w, e), deep = rng() < 0.2 + 0.4 * M.curious + 0.35 * M.social; if (deep && ideas()) return;
@@ -295,6 +298,7 @@ export function humanThought(w, e, tick, fem) {
   const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ow = ownWayThought(w, e, tick) || lifeThought(w, e, tick) || newsThought(w, e, tick) || aimThought(w, e, tick); if (ow) return ow;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || renownThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
+  const sw = swatThought(w, e, tick); if (sw) return sw;                 // una mosca o un mosquito (world/swat.js)
   const pet = petPersonThought(w, e, tick); if (pet) return pet;
   const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;
   const sh = shelterThought(w, e); if (sh) return sh;
@@ -322,7 +326,7 @@ export function humanMindText(w, e, tick) {
   if (best) out.push(`Por experiencia sabe que lo que más le rinde es ${FOOD_JOBS[best.k]}${best.worst !== best.k ? ` y lo que menos, ${FOOD_JOBS[best.worst]}` : ''}.`);
   if (H.heard && tick - H.heard.at < 2 * TPD && w.has(H.heard.from, 'Person')) {
     const q = H.heard.what;
-    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'news' ? `una novedad: ${q.s.replace(/^(El|Los|Gente|Hicieron|En) /, c => c.toLowerCase())}` : q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'luck' ? (w.has(q.who, 'Person') ? (q.v > 0 ? `que a ${nameOf(w, q.who)} todo le sale bien` : `que ${nameOf(w, q.who)} trae mala suerte`) : 'algo de un vecino') : q.t === 'back' ? (w.has(q.who, 'Person') ? `que ${nameOf(w, q.who)} volvió de la muerte` : 'algo de un vecino') : q.t === 'big' ? (q.saw ? 'que vio a Pie Grande' : 'que en el monte anda Pie Grande') : q.t === 'aim' ? 'que quiere fundar un pueblo' : q.t === 'way' ? `que quiere ${WAYS[q.k].want}` : q.t === 'faith' ? heardFaith(q) : q.t === 'econ' ? `que prefiere ${FORMS[q.k].want}` : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
+    out.push(`${nameOf(w, H.heard.from)} le contó ${q.t === 'news' ? `una novedad: ${q.s.replace(/^(El|Los|Gente|Hicieron|En) /, c => c.toLowerCase())}` : q.t === 'danger' ? 'de un lugar peligroso' : q.t === 'luck' ? (w.has(q.who, 'Person') ? (q.v > 0 ? `que a ${nameOf(w, q.who)} todo le sale bien` : `que ${nameOf(w, q.who)} trae mala suerte`) : 'algo de un vecino') : q.t === 'back' ? (w.has(q.who, 'Person') ? `que ${nameOf(w, q.who)} volvió de la muerte` : 'algo de un vecino') : q.t === 'big' ? (q.saw ? 'que vio a Pie Grande' : 'que en el monte anda Pie Grande') : q.t === 'aim' ? 'que quiere fundar un pueblo' : q.t === 'way' ? `que quiere ${WAYS[q.k].want}` : q.t === 'faith' ? heardFaith(q) : q.t === 'fame' ? `que quien los mira desde arriba es ${q.v > 0 ? 'bueno' : 'cruel'}` : q.t === 'econ' ? `que prefiere ${FORMS[q.k].want}` : q.t === 'doubt' ? 'que no confía en quien manda' : q.t === 'lake' ? `que en el ${q.k} quedan pocos peces` : q.t === 'food' ? `que conviene ${FOOD_JOBS[q.k]}` : `cómo se hace mejor lo de ${SKILLS[q.k].name}`}.`);
   }
   const ft = fillText(w, e, tick); if (ft) out.push(ft);
   const bt = brawlText(w, e, tick); if (bt) out.push(bt);

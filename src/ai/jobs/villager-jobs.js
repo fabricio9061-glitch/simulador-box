@@ -29,7 +29,7 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { tileOf } from '../senses.js';
 import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
-import { fieldOwner, FARM, farmWork, zoneFarm } from '../../world/farm.js';
+import { fieldOwner, FARM, farmWork, yieldOf, zoneFarm } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
 import { dirty, planClear } from '../../world/clearing.js?v=876';
 import { bushSpot, plantBush } from '../../world/in-the-way.js?v=876';
@@ -57,6 +57,7 @@ import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=876';
 import { mindOf } from '../mind.js';
+import { wokenBy } from '../noise-wake.js';
 import { liking } from '../kith.js';
 import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=876';
 import { nearestFire } from '../../world/fire.js';
@@ -89,7 +90,7 @@ import { offHours } from '../../world/watch.js?v=876';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
-const EAT_ORDER = ['glow', 'shroom', 'fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'apple', 'coconut', 'biznaga', 'baobab', 'walnut', 'date', 'dfish', 'dmeat', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
+const EAT_ORDER = ['glow', 'shroom', 'fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'cabbage', 'apple', 'squash', 'carrot', 'coconut', 'biznaga', 'baobab', 'walnut', 'date', 'pea', 'dfish', 'dmeat', 'bean', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
 const SHEAF = 7;                                                                 // lo que da una casilla de trigo: 5 de grano y 2 semillas
 // Lo segado se ata en gavillas y se lleva abrazado: al que cosecha le entran tres casillas más que en la bolsa. Antes cada casilla era un viaje entero
@@ -99,7 +100,8 @@ const tieUp = (inv, k, n) => { const cap = inv.cap; inv.cap = cap + BUNDLE; cons
 // Vacía la bolsa en el almacén.
 // El granero del pueblo, si lo hay y está en pie. La cuenta de lo guardado es una sola (la del almacén): acá se decide por qué puerta entra y sale la comida.
 const granaryOf = (w, v) => (v?.granary != null && w.get(v.granary, 'Structure')?.kind === 'granary' ? v.granary : null);
-const isFood = k => FOODS[k] != null || k === 'wheat' || k === 'seeds';
+const isFood = k => FOODS[k] != null || k === 'wheat' || k === 'seeds' || k === 'vseeds';
+export const seedsIn = inv => countOf(inv, 'seeds') + countOf(inv, 'vseeds');   // de trigo y de huerta
 const mostlyFood = inv => { let n = 0; for (const [k, q] of Object.entries(inv?.items ?? {})) if (q > 0) n += isFood(k) ? q : -q; return n > 0; };
 function unload(ctx, e, st) {
   const { w, grid } = ctx, inv = w.get(e, 'Inventory'), store = w.get(st, 'Inventory'), n = total(inv), left = {};
@@ -111,7 +113,7 @@ const EARS = 0.45, EAR_COST = 0.05, HANDFUL = 6;                                
 // ¿Hay tierra arada y ni una semilla? Se juntan del pasto alto, como hizo la gente antes de tener trigo propio. Devuelve la casilla o -1.
 export function gleanSpot(ctx, e, x, y) {
   const { grid, w, village } = ctx, st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
-  if (!((village?.toSow ?? 0) > 0) || !inv || countOf(inv, 'seeds') > 0 || total(inv) + 3 > inv.cap || (st != null && countOf(w.get(st, 'Inventory'), 'seeds') > 0)) return -1;
+  if (!((village?.toSow ?? 0) > 0) || !inv || seedsIn(inv) > 0 || total(inv) + 3 > inv.cap || (st != null && seedsIn(w.get(st, 'Inventory')) >= Math.min(60, village.toSow))) return -1;   // cada casilla arada pide la suya: con una sola guardada nadie más iba a juntar, y un pueblo grande sembraba de a seis
   const b = w.get(e, 'Brain'); if ((b.noEars ?? 0) > ctx.tick) return -1;
   for (let r = 1; r <= 26; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {   // con el campo comido y ni una semilla, vale la pena caminar
     const tx = x + dx, ty = y + dy, i = ty * grid.w + tx;
@@ -1082,11 +1084,11 @@ export const VILLAGER_JOBS = {
     },
     start(ctx, e, job) {
       const { w, grid } = ctx, [x, y] = posOf(w, e), st = w.get(e, 'Home')?.storage;
-      const seeds = countOf(w.get(e, 'Inventory'), 'seeds') + (st != null ? countOf(w.get(st, 'Inventory'), 'seeds') : 0);
+      const seeds = seedsIn(w.get(e, 'Inventory')) + (st != null ? seedsIn(w.get(st, 'Inventory')) : 0);
       job.tile = findFarmWork(ctx, e, x, y, seeds > 0);
       const ears = job.tile >= 0 && (farmWork(grid, job.tile) !== 'till' || (ctx.village?.toSow ?? 0) < 4) ? -1 : gleanSpot(ctx, e, x, y);
       if (ears >= 0) {
-        job.tile = ears; job.work = 'glean'; job.left = 0; job.label = 'Juntando semillas del pasto alto'; grid.farmReserved.set(ears, e);
+        job.tile = ears; job.work = 'glean'; job.left = 0; job.label = 'Juntando semillas silvestres'; grid.farmReserved.set(ears, e);
         job.ok = goTo(ctx, e, ears % grid.w, (ears / grid.w) | 0, { maxNodes: 2000 });
         return;
       }
@@ -1116,9 +1118,9 @@ export const VILLAGER_JOBS = {
         if (!arrived(ctx, e)) return 'RUNNING';
         if (++job.left % 14) return 'RUNNING';
         const inv = w.get(e, 'Inventory');
-        if (!(grid.grass[i] > 0.2) || !put(inv, 'seeds', 1)) return job.left > 14 ? 'DONE' : 'FAIL';
+        if (!(grid.grass[i] > 0.2) || !put(inv, ctx.rng() < 0.4 ? 'vseeds' : 'seeds', 1)) return job.left > 14 ? 'DONE' : 'FAIL';
         grid.grass[i] -= EAR_COST;
-        return countOf(inv, 'seeds') >= HANDFUL || total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
+        return seedsIn(inv) >= HANDFUL || total(inv) >= inv.cap ? 'DONE' : 'RUNNING';
       }
       if (farmWork(grid, i) !== job.work) return 'FAIL';               // alguien la cambió
       if (job.phase === 'drop') {
@@ -1141,6 +1143,7 @@ export const VILLAGER_JOBS = {
       if (job.work === 'till' && !hoeOf(w, e)) return 'FAIL';
       if (!job.abroad) job.label = WORK_LABEL[job.work] + (job.work === 'harvest' && grid.crop[i] ? ` ${CROPS[grid.crop[i]].name}` : '') + (arrived(ctx, e) ? '' : ' (yendo)');
       if (!arrived(ctx, e)) return 'RUNNING';
+      if (job.work === 'sow') { job.crop ??= this.choose(ctx, e, i); if (!job.abroad && job.crop) job.label = `Sembrando ${CROPS[job.crop].name}`; }
       // Trabajando mira las plantas: al bicho que ve comiéndolas lo saca con la mano. La oruga no se escapa; el saltamontes, casi siempre.
       if (job.pick > 0) { if (--job.pick) return 'RUNNING'; job.label = WORK_LABEL[job.work]; }
       if (job.left % 10 === 5 && !job.abroad) {
@@ -1156,29 +1159,31 @@ export const VILLAGER_JOBS = {
         grid.farm[i] = FARM.TILLED; if (cutTree(grid, i, ctx.tick)) put(w.get(e, 'Inventory'), 'wood', 1); }   // arar despeja el árbol
       else if (job.work === 'sow') {
         const st = w.get(e, 'Home')?.storage;
-        const store = st != null ? w.get(st, 'Inventory') : null, k = store ? cropFor(grid, i, store, ctx.villagers ?? 6) : 0;   // trigo, girasoles o algodón (world/harvest.js)
+        const store = st != null ? w.get(st, 'Inventory') : null, has = q => countOf(w.get(e, 'Inventory'), CROPS[q].seed) + countOf(store, CROPS[q].seed) > 0, k = has(job.crop ?? 0) ? job.crop ?? 0 : this.choose(ctx, e, i);   // si otro gastó la semilla mientras tanto, elige de nuevo
         if (!take(w.get(e, 'Inventory'), CROPS[k].seed, 1) && !(store && take(store, CROPS[k].seed, 1))) return 'FAIL';   // primero, las que lleva encima
-        grid.crop[i] = k; grid.farm[i] = FARM.SOWN; grid.growth[i] = 0;
+        grid.crop[i] = k; grid.farm[i] = FARM.SOWN; grid.growth[i] = 0; if (grid.pollen) grid.pollen[i] = 0;
       } else {                                                          // cosechar: lo que se sembró y sus semillas
-        const inv = w.get(e, 'Inventory'), out = Object.entries(CROPS[grid.crop[i]].out);
+        const inv = w.get(e, 'Inventory'), out = Object.entries(yieldOf(grid, i));
         for (const [k, n] of [...out].reverse()) tieUp(inv, k, n);      // primero las semillas: con la bolsa casi llena eran lo que se perdía, y sin ellas no hay otra siembra
         plus(...tileMid(grid, i, 0), out[0][1], out[0][0]);
+        if (CROPS[grid.crop[i]].soil && grid.fertile) grid.fertile[i] = Math.max(grid.fertile[i], CROPS[grid.crop[i]].soil);
         grid.farm[i] = FARM.TILLED; grid.growth[i] = 0;
         tookAbroad(ctx, e, job);
       }
       practice(ctx, e, 'farm', 0.02);
       return this.another(ctx, e, job) ? 'RUNNING' : 'DONE';
     },
+    choose(ctx, e, i) { const st = ctx.w.get(e, 'Home')?.storage; return cropFor(ctx.grid, i, st != null ? ctx.w.get(st, 'Inventory') : null, ctx.villagers ?? 6, ctx.w.get(e, 'Inventory')); },   // trigo, verduras, girasoles o algodón (world/harvest.js)
     // Ya que está en el campo, sigue con la casilla de al lado: antes cada una era un viaje entero, y los campos quedaban sin sembrar.
     another(ctx, e, job) {
       const { w, grid } = ctx, n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, [x, y] = posOf(w, e);
       if (job.abroad || (job.rows = (job.rows ?? 0) + 1) >= 12 || n.hunger < 0.3 || n.energy < 0.25 || (n.thirst ?? 1) < 0.25 || (st != null && reach(inv) < SHEAF)) return false;
-      const seeds = countOf(inv, 'seeds') + (st != null ? countOf(w.get(st, 'Inventory'), 'seeds') : 0), t = findFarmWork(ctx, e, x, y, seeds > 0);
+      const seeds = seedsIn(inv) + (st != null ? seedsIn(w.get(st, 'Inventory')) : 0), t = findFarmWork(ctx, e, x, y, seeds > 0);
       if (t < 0 || grabAt(ctx.village, t) || foreignAt(grid, ctx.village, t) >= 0 || Math.hypot(t % grid.w - x, ((t / grid.w) | 0) - y) > 6) return false;
       const work = farmWork(grid, t);
       if ((work === 'till' && !hoeOf(w, e)) || (work !== 'harvest' && total(inv) >= inv.cap) || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { maxNodes: 1500 })) return false;
       if (grid.farmReserved.get(job.tile) === e) grid.farmReserved.delete(job.tile);
-      grid.farmReserved.set(t, e); job.tile = t; job.work = work;
+      grid.farmReserved.set(t, e); job.tile = t; job.work = work; job.crop = undefined;
       job.left = Math.round(WORK_TICKS[work] * pace(w, e, 'farm') * (work === 'till' ? HOES[hoeOf(w, e)?.kind]?.slow ?? 1 : 1));
       return true;
     },
@@ -2007,16 +2012,22 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) { job.going = headHome(ctx, e); },
     step(ctx, e, job) {
       const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-      if (!brain.asleep) {
+      if (!brain.asleep && job.up == null) {
         if (job.going) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; job.going = r === 'in'; }
         brain.asleep = true; brain.inside = job.going; job.hut = job.going ? homeOf(w, e) : null; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
         job.bedAt = tick; if (brain.inside) inBed(ctx, e);                 // recién acostados los dos, un rato para ellos
       }
       if (brain.inside && !beside(w, e, job.hut)) brain.inside = false;     // la casa ya no está (la borraron, se derrumbó o la corrieron)
       if (job.going && !brain.inside) { job.going = false; job.label = 'Durmiendo al aire libre'; }   // se quedó sin casa (un incendio, una bomba)
-      if (!job.going && n.sleep > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
+      if (!job.going && job.up == null && n.sleep > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
         brain.asleep = false; job.going = true; job.tries = 0; job.seen = null; job.label = 'Volviendo a su casa a dormir';
         return 'RUNNING';
+      }
+      if (job.up != null) { if (tick < job.up) return 'RUNNING'; job.up = null; brain.asleep = true; job.label = job.was; }   // no era nada: sigue durmiendo
+      const noisy = wokenBy(ctx, e, brain.inside);                         // alguien pasó haciendo ruido (ai/noise-wake.js)
+      if (noisy) {
+        job.was = job.label; job.up = tick + 30; brain.asleep = false; brain.nextThink = tick + 1; const P = w.get(e, 'Position'); P.face = noisy.x >= P.x ? 1 : -1;
+        job.label = `${w.get(e, 'Sex')?.sex === 'F' ? 'La' : 'Lo'} despertó el ruido de ${aName(w, noisy.e)}`; return 'RUNNING';
       }
       const restTime = offHours(w, e, clock);
       if (sleepy(n, restTime)) return 'RUNNING';

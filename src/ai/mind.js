@@ -24,6 +24,7 @@ import { alarmClass, callFor } from './inner.js';
 import { senseMul, stressOf } from './vitality.js';
 import { kindred } from '../data/cerdoli.js';
 import { coverECS, inView } from '../world/view.js';
+import { shookAt } from './shook.js?v=876';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -228,7 +229,7 @@ export function tidyMemory(b, t = now) {
 }
 // Cuánto miedo le da un lugar (lo que recuerda de peligros cerca).
 export function dangerAt(b, x, y, t = now) {
-  let s = 0;
+  let s = b.shook ? shookAt(b, x, y, t) : 0;                            // y más todavía donde acaba de dejar a uno (ai/shook.js)
   for (const m of b.mem?.danger ?? []) {
     const d = Math.hypot(m.x - x, m.y - y);
     if (d < 7) s += strength(m, 'danger', t) * (1 - d / 7);
