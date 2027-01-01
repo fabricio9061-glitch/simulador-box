@@ -3,6 +3,7 @@
 // Brain.hum.life: [{ k, who, tie, fem, by, name, town, place, race, cause, at, young, w, told, n }]
 //   k: 'exiled' (echaron a alguien suyo, o a él), 'killed' (se lo mataron), 'hit' (le pegó uno de afuera), 'saved' (lo salvaron), 'welcomed' (lo recibieron en otro pueblo)
 //      'marvel' (vio algo que no se ve: by dice qué; how, lo que le dejó; world/unicorn-folk.js, dragon-folk.js, fairy-folk.js, bigfoot-sight.js)
+//      'flesh' (comió de un muerto para no morirse; no se lo cuenta a los hijos) y 'preyed' (alguien lo quiso matar): world/cannibal.js
 //      'raid' (atacaron su pueblo) y 'aid' (les dieron comida): solo si lo tomó así (world/tidings.js)
 //   tie: qué era suyo ('yo' si le pasó a él) · by, name: quién lo hizo · town, place, race: de dónde era · young: le pasó de chico · told: se lo contaron
 // En la gente de verdad lo que se vive de chico pesa en cuánto confía de grande en los demás, y el que la pasó mal con una autoridad tiende a cuidarse de las
@@ -10,14 +11,14 @@
 // Nada de esto decide por nadie: suma o resta en la cuenta que cada uno ya hacía. Lo fuerte se apaga muy despacio y lo leve en unos días; al rencoroso le dura más
 // (ai/own-way.js), y si después conoce a alguien bueno de ese lugar, le pesa menos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { spite } from '../ai/own-way.js?v=900';
+import { spite } from '../ai/own-way.js?v=901';
 import { mindOf } from '../ai/mind.js';
-import { goThrough } from '../ai/lived.js?v=900';
+import { goThrough } from '../ai/lived.js?v=901';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { RACES } from '../data/races.js?v=900';
+import { RACES } from '../data/races.js?v=901';
 
 const MAX = 8, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 export const lifeOf = (w, e) => w.get(e, 'Brain')?.hum?.life ?? [];
@@ -108,7 +109,7 @@ export function lifeSystem(w, tick) {
     for (const q of [f.mother, f.father]) {
       if (q == null || !w.has(q, 'Brain') || !w.has(q, 'Position') || w.get(q, 'Brain').asleep || !lifeOf(w, q).length) continue;
       const r = w.get(q, 'Position'); if (Math.hypot(r.x - p.x, r.y - p.y) > 5 || (Math.imul(c + tick, 2654435761) >>> 0) % 100 > 12 + 25 * mindOf(w, q).social) continue;
-      const m = lifeOf(w, q).filter(x => !x.told && heavy(w, q, x, tick) > 0.4 && !lifeOf(w, c).some(y => y.k === x.k && y.who === x.who && y.by === x.by)).sort((a, b) => b.w - a.w)[0]; if (!m) continue;
+      const m = lifeOf(w, q).filter(x => !x.told && x.k !== 'flesh' && heavy(w, q, x, tick) > 0.4 && !lifeOf(w, c).some(y => y.k === x.k && y.who === x.who && y.by === x.by)).sort((a, b) => b.w - a.w)[0]; if (!m) continue;
       const tie = m.tie === 'yo' ? 'padre' : m.tie === 'pareja' ? 'padre' : m.tie === 'hijo' ? 'hermano' : 'suyo'; lived(w, c, { ...m, tie, who: m.who ?? nameOf(w, q), fem: m.tie === 'yo' ? F(w, q) : m.fem, w: m.w * 0.5, told: nameOf(w, q).split(' ')[0], n: undefined, young: undefined, teller: F(w, q) ? 1 : 0 }, tick);
       break;
     }
@@ -131,17 +132,19 @@ export function sayLife(m, first = false) {
     case 'aid': return `en ${m.place} les dieron comida cuando pasaban hambre${at1}`;
     case 'saved': return `${who}${m.race ? `, un ${kinOf(m.race)},` : ''} ${m.tie === 'yo' ? `${first ? 'me' : 'lo'} salvó` : `salvó a ${x}`}${at1}`;
     case 'marvel': return `${m.tie === 'yo' ? (first ? 'vi' : 'vio') : `${x} vio`} ${WONDER[m.by]}${at1}`;
+    case 'flesh': return `${first ? 'comí' : 'comió'} del cuerpo de ${m.who} para no morir${first ? 'me' : 'se'}${at1}`;
+    case 'preyed': return m.tie === 'yo' ? `${who} ${first ? 'me' : 'lo'} quiso matar${at1}` : `${who} quiso matar a ${x}${at1}`;
     case 'welcomed': return m.tie === 'yo' ? `en ${m.place} ${first ? 'me' : 'lo'} recibieron cuando no tenía adónde ir` : `en ${m.place} recibieron a ${x} cuando no tenía adónde ir`;
   }
   return '';
 }
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
-const after = m => ({ marvel: m.told ? 'Le gustaría verlo' : { hope: 'Le devolvió la esperanza', brave: 'Desde ese día se anima a más', kind: 'Desde ese día trata mejor a los demás', sign: 'Cree que fue una señal', luck: 'Cree que le trajo suerte', fear: 'Todavía le da miedo', scar: 'Desde entonces mira al cielo', small: 'Desde ese día cuida más a los suyos', glory: 'Quiere volver a tenerlo adelante', awe: 'No se lo olvida más', omen: 'Cree que fue un mal presagio', wrath: 'Cree que fue un castigo', long: 'Las extraña, y a veces vuelve a buscarlas', secret: 'No se lo cuenta a nadie', play: 'Desde ese día mira todo con otros ojos', wary: 'Desde entonces va con cuidado por el monte', friend: 'Cree que no le hace mal a nadie', obsess: 'Quiere volver a encontrarlo' }[m.how] ?? 'No se lo olvida', exiled: 'Le cuesta confiar en quien manda', killed: m.by == null ? '' : `Desconfía de ${those(m)}`, hit: `Mira de reojo a ${those(m)}`, saved: m.race ? `Le caen bien ${those(m)}` : 'No se lo olvida', welcomed: `Les tiene cariño a los de ${m.place}`, raid: `Desconfía de la gente de ${m.place}`, aid: `Les tiene cariño a los de ${m.place}` })[m.k];
+const after = m => ({ flesh: 'No se lo perdona', preyed: 'Desde entonces mira para atrás cuando camina', marvel: m.told ? 'Le gustaría verlo' : { hope: 'Le devolvió la esperanza', brave: 'Desde ese día se anima a más', kind: 'Desde ese día trata mejor a los demás', sign: 'Cree que fue una señal', luck: 'Cree que le trajo suerte', fear: 'Todavía le da miedo', scar: 'Desde entonces mira al cielo', small: 'Desde ese día cuida más a los suyos', glory: 'Quiere volver a tenerlo adelante', awe: 'No se lo olvida más', omen: 'Cree que fue un mal presagio', wrath: 'Cree que fue un castigo', long: 'Las extraña, y a veces vuelve a buscarlas', secret: 'No se lo cuenta a nadie', play: 'Desde ese día mira todo con otros ojos', wary: 'Desde entonces va con cuidado por el monte', friend: 'Cree que no le hace mal a nadie', obsess: 'Quiere volver a encontrarlo' }[m.how] ?? 'No se lo olvida', exiled: 'Le cuesta confiar en quien manda', killed: m.by == null ? '' : `Desconfía de ${those(m)}`, hit: `Mira de reojo a ${those(m)}`, saved: m.race ? `Le caen bien ${those(m)}` : 'No se lo olvida', welcomed: `Les tiene cariño a los de ${m.place}`, raid: `Desconfía de la gente de ${m.place}`, aid: `Les tiene cariño a los de ${m.place}` })[m.k];
 // [[cuándo, qué]] para la ficha, de lo que más pesa a lo que menos.
 export function lifeRowsOf(w, e, tick) {
   const fem = F(w, e);
   return lifeOf(w, e).map(m => [heavy(w, e, m, tick), m]).filter(q => q[0] > 0.12).sort((a, b) => b[0] - a[0]).slice(0, 5).map(([s, m]) => {
-    let t = sayLife(m); if (fem) t = t.replace(' lo echó', ' la echó').replace(' lo salvó', ' la salvó').replace(' lo recibieron', ' la recibieron');
+    let t = sayLife(m); if (fem) t = t.replace(' lo echó', ' la echó').replace(' lo quiso', ' la quiso').replace(' lo salvó', ' la salvó').replace(' lo recibieron', ' la recibieron');
     return [m.told ? `Se lo contó ${m.told}` : `Día ${Math.floor(m.at / TPD) + 1}${m.young ? (fem ? ', de chica' : ', de chico') : ''}`, `${cap(t)}${m.n > 1 ? ` (${m.n} veces)` : ''}. ${s > 0.25 ? after(m) : 'Ya casi no piensa en eso'}`.replace(/\. $/, ''), m.k === 'saved' || m.k === 'welcomed' || m.k === 'aid' || m.k === 'marvel' && !DREAD.has(m.how)];
   });
 }
@@ -149,5 +152,5 @@ export function lifeThought(w, e, tick) {
   const L = lifeOf(w, e); if (!L.length || (Math.floor(tick / 350) + e) % 5) return '';
   const m = L.map(q => [heavy(w, e, q, tick), q]).sort((a, b) => b[0] - a[0])[0]; if (m[0] < 0.3) return '';
   const q = m[1], t = cap(sayLife(q, true)).replace('yo era chico', F(w, e) ? 'yo era chica' : 'yo era chico');
-  return `${t}. ${{ marvel: m[1].told ? 'Ojalá lo viera yo.' : DREAD.has(m[1].how) ? 'Ojalá no hubiera mirado.' : 'Eso no me lo saca nadie.', exiled: 'Desde entonces, al que manda lo miro dos veces.', killed: 'No se me va de la cabeza.', hit: 'Ya no los miro igual.', saved: 'Eso no se paga nunca.', welcomed: 'Eso no me lo olvido.', raid: 'Que no se les ocurra volver.', aid: 'Eso no me lo olvido.' }[q.k]}`;
+  return `${t}. ${{ marvel: m[1].told ? 'Ojalá lo viera yo.' : DREAD.has(m[1].how) ? 'Ojalá no hubiera mirado.' : 'Eso no me lo saca nadie.', flesh: 'Que nadie se entere nunca.', preyed: 'Ya no camino sin mirar para atrás.', exiled: 'Desde entonces, al que manda lo miro dos veces.', killed: 'No se me va de la cabeza.', hit: 'Ya no los miro igual.', saved: 'Eso no se paga nunca.', welcomed: 'Eso no me lo olvido.', raid: 'Que no se les ocurra volver.', aid: 'Eso no me lo olvido.' }[q.k]}`;
 }
