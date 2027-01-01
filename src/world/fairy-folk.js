@@ -16,9 +16,9 @@ import { lifeStage } from '../entities/spawn.js';
 import { cover, inView, tallC, tallOf } from './view.js';
 import { feel } from './feelings.js';
 import { opinion } from './social.js';
-import { pick, marked, laughedAt, legendOf } from './wonder.js?v=873';
+import { pick, marked, laughedAt, legendOf } from './wonder.js?v=876';
 import { nameOf } from './family.js';
-import { fairies, favorOf, veiled, openRing, dancersAt, lentBy, tell, GIFT_KEEPS } from './fairies.js?v=873';
+import { fairies, favorOf, veiled, openRing, dancersAt, lentBy, tell, GIFT_KEEPS } from './fairies.js?v=876';
 
 const AGAIN = 0.2 * TPD, LAST = 8 * TPD;
 export const OFFER = ['milk', 'honey', 'bread', 'berries'];                // lo que se les dejaba, de lo que más les gusta a lo que menos
@@ -79,8 +79,8 @@ export function fairyPeopleScores(ctx, e, o) {
     const r = openRing(grid, at(w, e), 14, tick); if (r) { const L = dancersAt(grid, r), v = m.curious * 0.5 + m.social * 0.5 + (lifeStage(w, e) === 'young' ? 0.15 : 0) + (K.st === 'awe' ? 0.15 : -0.5) + (hash(e, Math.floor(tick / TPD), 6205) - 0.5) * 0.3; if (L.length > 1 && v > 0.72 && !L.some(c => favorOf(c, e) < -0.3)) { o.RingDance = 1.5; return; } }
   }
   if (saw(K) && !K.done && tick - K.at < 200) { o.WatchFairy = 1.35; return; }
-  if (cur === 'LongFairy') { o.LongFairy = 1.1; return; }
-  if (K.left === 'long' && clock.hour >= 18 && clock.hour < 20.5 && tick >= (K.longAt ?? 0) && (K.miss ?? 0) < 4 && n.hunger > 0.45 && (n.thirst ?? 1) > 0.35 && n.energy > 0.3 && !w.has(e, 'Pregnancy') && Math.hypot(at(w, e).x - K.x, at(w, e).y - K.y) < 50) { o.LongFairy = 1; return; }   // vuelve a ver si están
+  if (cur === 'LongFairy') { o.LongFairy = 1.5; return; }
+  if (K.left === 'long' && clock.hour >= 18 && clock.hour < 20.5 && tick >= (K.longAt ?? 0) && (K.miss ?? 0) < 4 && n.hunger > 0.45 && (n.thirst ?? 1) > 0.35 && n.energy > 0.3 && !w.has(e, 'Pregnancy') && Math.hypot(at(w, e).x - K.x, at(w, e).y - K.y) < 50) { o.LongFairy = 1.15; return; }   // vuelve a ver si están
   if (cur === 'GiftFairy' || clock.isNight || !K.believe || tick < (K.giftAt ?? 0) || n.hunger < 0.45 || (n.thirst ?? 1) < 0.3 || lifeStage(w, e) === 'young') return;
   if (tick < (K.askAt ?? 0)) return; K.askAt = tick + 90;
   const v = 0.3 * m.social + 0.35 * m.curious + 0.25 * m.nervous + (K.st === 'healed' ? 0.5 : K.n ? 0.15 : 0) + (b.luck < 0 || K.knots ? 0.15 : 0) + (hash(e, Math.floor(tick / TPD), 6206) - 0.5) * 0.3; if (v < 0.5) return;

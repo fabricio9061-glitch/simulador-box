@@ -15,12 +15,12 @@
 // · Bicho torito: mete el cuerno abajo del otro, lo levanta y lo tira (nationalgeographic.com, rhino beetle weapons). · Grillo: se traban con las mandíbulas y el que gana canta.
 // · Tortuga de tierra: choca con el caparazón y busca meterse abajo para dar vuelta al otro (enviroliteracy.org). · Libélula: caza en el aire y sujeta con las patas.
 import { burst, floatText } from '../core/fx.js';
-import { rise } from './powers.js?v=873';
-import { RANGE } from './bow.js?v=873';
-import { thud } from '../ai/coloso.js?v=873';
-import { scorch } from '../ai/atomo.js?v=873';
-import { RACES } from '../data/races.js?v=873';
-import { hang, throwIt } from '../ai/amasijo.js?v=873';
+import { rise } from './powers.js?v=876';
+import { RANGE } from './bow.js?v=876';
+import { thud } from '../ai/coloso.js?v=876';
+import { scorch } from '../ai/atomo.js?v=876';
+import { RACES } from '../data/races.js?v=876';
+import { hang, throwIt } from '../ai/amasijo.js?v=876';
 
 const roll = (ctx, p) => ctx.rng() < p;
 const later = (o, t) => { if (!o.dead) o.next = Math.max(o.next, t); };

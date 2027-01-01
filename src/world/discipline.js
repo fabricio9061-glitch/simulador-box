@@ -13,12 +13,12 @@ import { mindOf } from '../ai/mind.js';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=873';
-import { deciders, freeWay } from './polity.js?v=873';
-import { rankLabel } from './realm.js?v=873';
-import { humOf, kin } from './brawl.js?v=873';
-import { adultsOf, sentence } from './orders.js?v=873';
-import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=873';
+import { temperOf } from './society.js?v=876';
+import { deciders, freeWay } from './polity.js?v=876';
+import { rankLabel } from './realm.js?v=876';
+import { humOf, kin } from './brawl.js?v=876';
+import { adultsOf, sentence } from './orders.js?v=876';
+import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=876';
 
 const FORGET = 8 * TPD, REST = 3 * TPD, MIN = 3, clip = x => Math.max(0, Math.min(1, x));
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0];

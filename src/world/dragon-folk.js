@@ -17,9 +17,9 @@ import { onesOf } from './kinds.js';
 import { feel } from './feelings.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
-import { creed, nudge, godById } from './faith.js?v=873';
-import { flaming } from './dragon.js?v=873';
-import { pick, marked, laughedAt, legendOf } from './wonder.js?v=873';
+import { creed, nudge, godById } from './faith.js?v=876';
+import { flaming } from './dragon.js?v=876';
+import { pick, marked, laughedAt, legendOf } from './wonder.js?v=876';
 
 const AGAIN = 0.2 * TPD, TALK = 8 * TPD;
 export const GIFT = 4, SPARE = 10, GIFT_KEEPS = 1.5 * TPD;                 // cuánta carne le dejan, cuánta tiene que sobrar en el almacén, y cuánto dura en el pasto
@@ -47,7 +47,7 @@ function met(w, grid, e, c, d, tick) {
   const b = w.get(e, 'Brain'), K = b.dragon, den = atHome(c) || c.s === 'home' || c.s === 'haul' ? denAt(grid, c) : K?.den;   // lo vio en la guarida, o volviendo a ella
   if (K?.n && (tick - K.at < AGAIN || BUSY.has(b.job?.type))) { K.x = c.x; K.y = c.y; K.den = den; K.o = c.e; return; }
   const m = mindOf(w, e), kid = lifeStage(w, e) === 'young', n = (K?.n ?? 0) + 1, h = k => 0.3 * hash(e, n, 6400 + k), wild = flaming(c, tick) || (c.s === 'dive' || c.s === 'grip' || c.s === 'raid') && d < 8 ? 1 : 0, still = c.s === 'sleep' ? 0.2 : 0;
-  const S = { home: 0.12 + 0.6 * m.nervous - 0.25 * m.bold + (kid ? 0.3 : 0) + 0.3 * wild - still + h(1), freeze: 0.2 + 0.45 * m.nervous - 0.06 * (n - 1) + h(2), awe: 0.08 + 0.5 * m.curious + still - 0.4 * wild + h(3), dare: -0.05 + 0.75 * m.bold - 0.4 * m.nervous - (kid ? 1 : 0) + h(4) };
+  const S = { home: 0.16 + 0.6 * m.nervous - 0.25 * m.bold + (kid ? 0.3 : 0) + 0.3 * wild - still + h(1), freeze: 0.1 + 0.45 * m.nervous - 0.06 * (n - 1) + h(2), awe: 0.08 + 0.5 * m.curious + still - 0.4 * wild + h(3), dare: 0.04 + 0.75 * m.bold - 0.4 * m.nervous - (kid ? 1 : 0) + h(4) };
   if (K?.n && S[K.st] != null) S[K.st] += 0.2;
   const st = pick(S), N = b.dragon = { ...K, st, at: tick, x: c.x, y: c.y, o: c.e, den, n, believe: true, done: n > 3 ? 1 : 0 };
   if (!w.get(e, 'Pregnancy')) b.nextThink = Math.min(b.nextThink ?? tick, tick + 3 + (e % 6)); if (den) remember(b, 'danger', den[0], den[1], tick, st === 'dare' ? 0.3 : 0.6, 'dragon');

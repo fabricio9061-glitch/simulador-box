@@ -10,7 +10,7 @@
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
 import { being, gnat } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf, HOUR } from '../core/calendar.js?v=873';
+import { hourOf, HOUR } from '../core/calendar.js?v=876';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
