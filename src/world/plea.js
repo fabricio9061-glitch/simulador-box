@@ -30,7 +30,7 @@ export const OWN_WAY = 'Los aliens no siembran, no talan ni pican piedra: decide
 export const ownWay = v => v.race === 'elf' ? 'Los elfos no toman pedidos de afuera: siguen a quien eligieron, y a lo que el bosque necesita' : v.race === 'neander' ? 'Los neandertales no toman pedidos: hacen lo que le hace falta al grupo ese día' : v.race === 'orc' ? 'Los orcos no toman pedidos: siguen a quien gana en el círculo, y a la caza' : v.race === 'dwarf' ? 'Los enanos no toman pedidos de afuera: siguen a quien eligieron, y a su piedra' : OWN_WAY;
 export const PLEAS = {
   comida: { say: 'Junten comida', to: 'juntar comida', task: 'gatherer', or: 'fisher', jobs: ['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey', 'CollectEgg', 'Milk', 'Haul'] },
-  siembra: { say: 'Siembren', to: 'sembrar', task: 'farmer', or: null, jobs: ['Farm', 'PlantOrchard'] },
+  siembra: { say: 'Siembren', to: 'sembrar', task: 'farmer', or: null, jobs: ['Farm', 'Manure', 'PlantOrchard'] },
   lena: { say: 'Junten leña', to: 'juntar leña', task: 'logger', or: null, jobs: ['Chop', 'Uproot', 'Haul'] },
   casa: { say: 'Levanten casas', to: 'levantar casas', task: 'builder', or: 'logger', jobs: ['Build', 'Upgrade', 'Chop', 'Mine', 'Uproot'] },
   piedra: { say: 'Piquen piedra', to: 'picar piedra', task: 'miner', or: null, jobs: ['Mine', 'MineCoal', 'Haul'] },

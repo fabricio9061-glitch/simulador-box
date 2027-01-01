@@ -986,7 +986,7 @@ function* worldStep() {
   yield;
   if (village) { villageSystems(tick, towns); if (grid.buildVersion !== grid.apartVersion) noOverlap(grid, world, tick, false); }   // si alguien empezó una obra, su lugar queda limpio antes de que se vea
   yield;
-  ranchSystem(world, grid, tick);
+  ranchSystem(world, grid, tick, towns);
   roadSystem(grid, tick);
   yield;
   needsSystem(world, grid.weather === 'rain', grid, clock.isNight);

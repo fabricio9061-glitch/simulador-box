@@ -33,6 +33,7 @@ import { fieldOwner, FARM, farmWork, yieldOf, zoneFarm } from '../../world/farm.
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
 import { dirty, planClear } from '../../world/clearing.js?v=878';
 import { bushSpot, plantBush } from '../../world/in-the-way.js?v=878';
+import { dungOf } from '../../world/rot.js';
 import { penWithRoom, penOf } from '../../world/ranch.js?v=878';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
@@ -121,6 +122,23 @@ export function gleanSpot(ctx, e, x, y) {
   }
   b.noEars = ctx.tick + 150;                                                       // no hay por acá: vuelve a mirar en un rato
   return -1;
+}
+// La bosta que hay cerca y el pedazo de campo del pueblo que la aprovecharía: lo arado o recién sembrado que todavía no está abonado.
+// Abonar con bosta es de los primeros agricultores: hace falta tener animales, o que anden cerca. Devuelve { id, tile } o null.
+const MUCK_DAYS = 9, MUCK_TILES = 5;
+export function manureSpot(ctx, e, x, y) {
+  const { grid, village, tick } = ctx; if (!village || !grid.fertile || village.ice) return null;
+  const vid = village.id ?? 0;
+  if (!(village.muckAt > tick - 150 && village.muckAt <= tick)) { village.muckAt = tick; village.muck = grid.farmList.filter(i => (grid.farm[i] === FARM.TILLED || (grid.farm[i] === FARM.SOWN && grid.growth[i] < 0.5)) && grid.fertile[i] < 2 && fieldOwner(grid, i) === vid); }
+  if (!village.muck.length) return null;
+  let best = null, bd = 30;
+  for (const d of dungOf(grid)) {
+    if (d.m < 0.2 || grid.muckTaken?.get(d.id) > tick) continue;
+    const a = Math.hypot(d.x - x, d.y - y); if (a >= bd) continue;
+    let near = 16, tile = -1; for (const i of village.muck) { const q = Math.hypot(i % grid.w - d.x, ((i / grid.w) | 0) - d.y); if (q < near) { near = q; tile = i; } }
+    if (tile >= 0 && a + near < bd) { bd = a + near; best = { id: d.id, tile }; }
+  }
+  return best;
 }
 // Al ratón que está royendo el trigo al lado suyo le tira un azadazo. Casi siempre erra, pero los que andan cerca disparan.
 function chaseMouse(ctx, e, job, x, y) {
@@ -1188,6 +1206,38 @@ export const VILLAGER_JOBS = {
       return true;
     },
     end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.farmReserved.get(job.tile) === e) ctx.grid.farmReserved.delete(job.tile); },
+  },
+
+  // Abonar: junta una bosta y la desparrama en el campo. La tierra queda mejor unos días y lo sembrado crece más rápido (ashMul, world/volcano.js).
+  Manure: {
+    label: 'Juntando bosta para abonar el campo',
+    start(ctx, e, job) {
+      const { grid } = ctx, [x, y] = posF(ctx.w, e), s = manureSpot(ctx, e, x, y), d = s && dungOf(grid).find(q => q.id === s.id);
+      if (!d) { job.ok = false; return; }
+      (grid.muckTaken ??= new Map()).set(d.id, ctx.tick + 400); job.id = d.id; job.tile = s.tile; job.phase = 'pick'; job.left = 25;
+      job.ok = goTo(ctx, e, Math.floor(d.x), Math.floor(d.y), { maxNodes: 3000 });
+    },
+    step(ctx, e, job) {
+      if (!job.ok) return 'FAIL';
+      const { w, grid } = ctx;
+      if (!arrived(ctx, e)) return 'RUNNING';
+      if (--job.left > 0) return 'RUNNING';
+      if (job.phase === 'pick') {
+        const d = dungOf(grid).find(q => q.id === job.id); if (!d) return 'FAIL';   // se la comieron las larvas o la deshizo la lluvia
+        job.load = Math.max(1, Math.round(MUCK_TILES * Math.min(1, d.m))); d.m = 0; grid.bugLife.dung = grid.bugLife.dung.filter(q => q !== d);
+        job.phase = 'spread'; job.left = 30; job.label = 'Llevando bosta al campo';
+        job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
+        return job.ok ? 'RUNNING' : 'FAIL';
+      }
+      const vid = ctx.village?.id ?? 0, tx = job.tile % grid.w, ty = (job.tile / grid.w) | 0;
+      const L = grid.farmList.filter(i => Math.hypot(i % grid.w - tx, ((i / grid.w) | 0) - ty) < 3.2 && grid.fertile[i] < 2 && (grid.farm[i] === FARM.TILLED || grid.farm[i] === FARM.SOWN) && fieldOwner(grid, i) === vid)
+        .sort((a, b) => Math.hypot(a % grid.w - tx, ((a / grid.w) | 0) - ty) - Math.hypot(b % grid.w - tx, ((b / grid.w) | 0) - ty)).slice(0, job.load);
+      for (const i of L) grid.fertile[i] = MUCK_DAYS;
+      if (L.length) { burst(...tileMid(grid, L[0], 0.7), 'soil', ctx.rng); const T = (grid.eth ??= {}); T.abona = (T.abona ?? 0) + L.length; }
+      practice(ctx, e, 'farm', 0.02);
+      return 'DONE';
+    },
+    end(ctx, e, job) { ctx.grid.muckTaken?.delete(job.id); },
   },
 
   Forage: {
