@@ -259,7 +259,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
     if (!planClear(grid, i)) continue;                              // primero hay que despejar el lugar
     if (grid.planFar?.get(i) > ctx.tick) continue;                  // recién probaron y no había por dónde llegar: mientras, otra obra
     const k = KINDS[grid.plan[i]], missing = k.need - grid.planHave[i];
-    if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) - (k.item === 'wood' ? (ctx.village?.hoeWood ?? 0) + (grid.plan[i] === BUILD.HUT || (grid.plan[i] === BUILD.RACK && early) || (housed && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE)) ? 0 : roof) : 0) < 1) continue;
+    if (missing > 0 && countOf(carry, k.item) + countOf(store, k.item) - (k.item === 'wood' ? (ctx.village?.hoeWood ?? 0) + (grid.plan[i] === BUILD.HUT || (grid.plan[i] === BUILD.RACK && early) || (housed && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE || grid.plan[i] === BUILD.MILL)) ? 0 : roof) : 0) < 1) continue;
     const d = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y) * (grid.plan[i] === BUILD.HUT || (grid.plan[i] === BUILD.RACK && early) ? 0.35 : grid.plan[i] === BUILD.FENCE ? 0.5 : grid.plan[i] === BUILD.BRIDGE ? (begunSpan(grid, i) ? 0.15 : 0.5) : 1) + (grid.plan[i] === BUILD.PALISADE || grid.plan[i] === BUILD.WALL ? (begun && !joins(i) ? 30 : 12) : 0);   // la muralla crece de corrido, sin tramos sueltos; primero las casas (sin cama no nacen chicos), después el corral, y la muralla al final
     if (d < bd) { bd = d; best = i; }
   }

@@ -1,4 +1,5 @@
 import { voiceOf } from './polity.js?v=869';
+import { FARM, fieldOwner } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -239,7 +240,7 @@ export function workshopSystem(w, grid, village, tick) {
   }
   if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
-  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
+  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && grainComing(grid, village, store, own) ? BUILD.MILL
     : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET   // barato, y los que comercian ya lo están necesitando
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
@@ -251,6 +252,14 @@ export function workshopSystem(w, grid, village, tick) {
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
   (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${voiceOf(village)} ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna', [BUILD.RACK]: 'un secadero para que duren el pescado y la carne' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+}
+
+// ¿Vale la pena un molino? Con trigo guardado, o con el trigal por madurar: si esperan a tener veinte juntos en el almacén, un pueblo grande se lo come en grano antes
+// y el molino no llega nunca. Molido y horneado rinde una cuarta parte más.
+function grainComing(grid, village, store, people) {
+  if (countOf(store, 'wheat') >= 20) return true;
+  let n = 0; for (const i of grid.farmList) if (!grid.crop[i] && (grid.farm[i] === FARM.RIPE || (grid.farm[i] === FARM.SOWN && grid.growth[i] > 0.45)) && fieldOwner(grid, i) === (village.id ?? 0)) n++;
+  return n >= Math.max(20, people);
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.
