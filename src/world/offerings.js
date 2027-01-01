@@ -12,16 +12,17 @@ import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { lifeStage, displayName } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
+import { RAW_MEATS } from '../data/meats.js';
 import { mindOf } from '../ai/mind.js';
 import { ITEM_NAMES } from './build.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { adultsOf } from './orders.js?v=882';
-import { tally } from './brawl.js?v=882';
-import { creed, fe, feOf, nudge } from './faith.js?v=882';
-import { altarFor, edible, storeFood } from './worship.js?v=882';
+import { adultsOf } from './orders.js?v=883';
+import { tally } from './brawl.js?v=883';
+import { creed, fe, feOf, nudge } from './faith.js?v=883';
+import { altarFor, edible, storeFood } from './worship.js?v=883';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3, first = (w, e) => nameOf(w, e).split(' ')[0], cap = s => s[0].toUpperCase() + s.slice(1);
 const see = (w, e, x) => { const q = fe(w, e); q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; };
@@ -35,7 +36,7 @@ export const WANTS = {
   animal: { icon: 'life:sheep', say: 'Un animal', of: 'un animal', what: 'Eligen uno del corral y lo llevan al altar. La carne la comen entre todos. Si no crían animales, llevan carne de lo que cazaron.' },
 };
 const WORTH = ['uhorn', 'gold', 'obsidian', 'pot', 'iron', 'hide', 'wool', 'feather'];   // de más a menos valioso
-const BEST = ['honey', 'bread', 'mead', 'milk', 'fish', 'meat', 'egg'];
+const BEST = ['honey', 'bread', 'mead', 'milk', 'fish', ...RAW_MEATS, 'egg'];
 const NO = { need: 'necesitan la comida', poor: 'no tiene nada para dar', tired: 'dice que ya pediste mucho', anger: 'está con bronca con vos', belief: 'no cree en vos', own: 'no quiere dar lo suyo' };
 const lately = (v, tick) => (v.wants ?? []).filter(t => tick - t < 6 * TPD).length;
 const wantsNow = (w, e, v) => { const g = feOf(w, e)?.give; return v?.want && g?.at === v.want.at ? g : null; };
@@ -81,7 +82,7 @@ export function pickGift(w, grid, v, e, g) {
   }
   const H = penned(w, v).filter(c => !grid.cowReserved?.has(c)), same = c => H.filter(o => w.get(o, 'Species').id === w.get(c, 'Species').id && w.get(o, 'Sex')?.sex === w.get(c, 'Sex')?.sex).length;   // nunca la última hembra ni el último macho
   const val = c => (w.get(c, 'Genes')?.size ?? 1) + w.get(c, 'Needs').hunger * 0.5 - (lifeStage(w, c) === 'old' ? 0.8 : 0), L = H.filter(c => same(c) > 1).sort((a, b) => (good ? val(b) - val(a) : val(a) - val(b)) || a - b); if (L.length) return { from: 'pen', e: L[0] };
-  return from(['meat', 'fish']);
+  return from([...RAW_MEATS, 'fish']);
 }
 // El animal es uno solo para todo el pueblo: lo lleva el que más convencido está, y los demás lo acompañan o no.
 const leads = (w, v, e) => { const L = adultsOf(w, v).filter(o => { const g = wantsNow(w, o, v); return g && g.how !== 'no' && !g.cant; }).sort((a, b) => (feOf(w, b).d.you ?? 0) + mindOf(w, b).bold * 0.4 - (feOf(w, a).d.you ?? 0) - mindOf(w, a).bold * 0.4 || a - b); return L[0] === e; };

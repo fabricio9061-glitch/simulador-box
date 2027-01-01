@@ -3,12 +3,12 @@
 //
 // buildKinTree(ui): ui = { data(), img(id, renglón), how(renglón), rank(renglón), was(id, renglón): mandó y ya no, go(id), job(id): su oficio de ahora, onOpen() }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { yearDay } from '../core/calendar.js?v=882';
-import { cap } from './card-bits.js?v=882';
-import { chev } from './card.js?v=882';
-import { cardIcon } from './icons-card.js?v=882';
-import { landIcon } from './icons-land.js?v=882';
-import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=882';
+import { yearDay } from '../core/calendar.js?v=883';
+import { cap } from './card-bits.js?v=883';
+import { chev } from './card.js?v=883';
+import { cardIcon } from './icons-card.js?v=883';
+import { landIcon } from './icons-land.js?v=883';
+import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=883';
 
 const $ = id => document.getElementById(id), W = 98, H = 122, BOX = 80, HALF = 28, GAP = 26, AIR = 34, BIG = 1.16;   // ancho de cada uno, alto de una generación, alto de su cuadro, medio retrato, aire entre dos ramas que no son hermanas, margen del dibujo, lo más grande que se ve sola
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();

@@ -36,7 +36,7 @@ function tastes(c, id = idOf(c)) {
   return c.taste ?? born(c, id);
 }
 // A cada persona unas carnes le gustan más que otras. Lo que trae de nacimiento sale de su número (t.ms) y no se guarda; en t.like queda la que prefiere y las que fue
-// probando. Fresca o seca es la misma. Las partidas de antes de la v881, con «carne» a secas, eligen la suya la primera vez.
+// probando. Fresca o seca es la misma. Las partidas de antes de la v883, con «carne» a secas, eligen la suya la primera vez.
 const inborn = (t, k) => 0.75 + 0.45 * hash(t.ms, 31 + NAMED_MEATS.indexOf(k));
 function meatTaste(t) {
   t.ms = Math.floor(Math.random() * 1e6); const k = COMMON_MEATS[Math.floor(hash(t.ms, 17) * COMMON_MEATS.length)], much = isMeat(t.fav); if (!(t.like[k] >= 1.3)) t.like[k] = much ? 1.6 : 1.3; if (much) t.fav = k;
