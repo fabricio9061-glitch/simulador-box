@@ -1,19 +1,19 @@
-import { voiceOf } from './polity.js?v=870';
-import { custom, guardK } from './customs.js?v=870';
-import { knowsWar } from './tidings.js?v=870';
-import { dread, lost } from './renown.js?v=870';
+import { voiceOf } from './polity.js?v=871';
+import { custom, guardK } from './customs.js?v=871';
+import { knowsWar } from './tidings.js?v=871';
+import { dread, lost } from './renown.js?v=871';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=870';
-import { spotted } from './watch.js?v=870';
+import { invaders, inTown } from './invaders.js?v=871';
+import { spotted } from './watch.js?v=871';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=870';
-import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=870';
+import { RACE_ARMS } from '../data/race-arms.js?v=871';
+import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=871';
 
 // Ejército de la aldea: cuando hay lobos cerca o la aldea crece hacen falta soldados, y se ofrece el que tiene ganas (own-call.js). Nadie va obligado: el líder
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.

@@ -58,6 +58,7 @@ await ev(cerca => {
 }, +(E.CERCA ?? 5));
 for (let d = 1; d <= (E.ESCENAS ? 0 : dias); d++) { const t0 = Date.now(), r = await ev(() => { for (let i = 0; i < 720; i++) { __sb.simulate(5); mirar(); }
   const W = __sb.world, n = {}, f = {}; for (const e of W.query('Brain', 'Needs', 'Species', 'Health')) { if (W.has(e, 'Person') || W.has(e, 'Critter')) continue; const k = W.get(e, 'Species').id; n[k] = (n[k] ?? 0) + 1; f[k] = (f[k] ?? 0) + W.get(e, 'Needs').hunger; }
-  return { ...R, corre, media: +(Object.values(f).reduce((a, b) => a + b, 0) / Object.values(n).reduce((a, b) => a + b, 0)).toFixed(3), quedan: n, comida: Object.fromEntries(Object.keys(n).map(k => [k, +(f[k] / n[k]).toFixed(2)])), muertes: __sb.stats.deathsOf, cuenta: Object.fromEntries(Object.entries(__sb.grid.eth ?? {}).filter(([k]) => /^(noVuelve|seCorre|despiertaY)/.test(k))) }; });
+  const zz = [...__sb.world.query('Needs', 'Species')].map(e => __sb.world.get(e, 'Needs').sleep ?? 1);
+  return { ...R, corre, sueño: +(zz.reduce((a, b) => a + b, 0) / zz.length).toFixed(3), rendidos: zz.filter(v => v < 0.15).length, media: +(Object.values(f).reduce((a, b) => a + b, 0) / Object.values(n).reduce((a, b) => a + b, 0)).toFixed(3), quedan: n, comida: Object.fromEntries(Object.keys(n).map(k => [k, +(f[k] / n[k]).toFixed(2)])), muertes: __sb.stats.deathsOf, cuenta: Object.fromEntries(Object.entries(__sb.grid.eth ?? {}).filter(([k]) => /^(noVuelve|seCorre|despiertaY|ruido)/.test(k))) }; });
   console.log(`día ${d} (${Math.round((Date.now() - t0) / 1000)} s)`); for (const k in r) console.log('  ' + k, JSON.stringify(r[k])); }
 console.log(malo.length ? 'ERRORES\n' + [...new Set(malo)].join('\n').slice(0, 2000) : 'sin errores'); await nav.close(); srv.close();

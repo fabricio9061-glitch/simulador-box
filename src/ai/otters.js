@@ -9,7 +9,7 @@
 // · Si la asustan, se tira al agua y sale lejos.
 // · Pesca también en el mar, pero la sal se le queda en el pelo, que así abriga menos. Las de la costa van a lagunas y charcos dulces a enjuagarse
 //   (MarLIN; «Factors influencing use of freshwater pools by otters», Universidad de Aberdeen). memoOf(b).salt: cuánta lleva, de 0 a 1.
-import { axoHidden } from '../world/axolotls.js?v=870';
+import { axoHidden } from '../world/axolotls.js?v=871';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -21,7 +21,7 @@ import { die } from '../world/critter-mind.js';
 import { leaveHalf } from '../world/remains.js';
 import { dislike } from '../world/habitat.js';
 import { burrowById, kitDen } from '../world/warren.js';
-import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=870';
+import { shores, waterWay, clearWater, wetAt, dipIn, dipOut, paddle, along, cross } from '../world/otter-swim.js?v=871';
 import { isleAt } from '../world/ice-isle.js';
 import { threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
@@ -489,11 +489,14 @@ function drop({ w, grid, tick }, e, job) {
 // Come en tierra, agarrando el pescado con las manos. Si tiene crías con hambre cerca, se lo deja a la que más lo necesita.
 function bankMeal(ctx, e, job) {
   const { w, tick, grid } = ctx, n = w.get(e, 'Needs'), k = hungryKid(ctx, e), p = w.get(e, 'Position');
+  job.call = false;
   if (k != null && n.hunger > 0.35) {
+    job.call = true;                                                       // parada, con el pez en la boca (render/mouthful.js)
     job.label = 'Llama a su cría para darle el pescado'; const kb = w.get(k, 'Brain'), q = w.get(k, 'Position'); if (job.t % 60 === 0) floatText(p.x, p.y - 0.8, '¡Fiii!', '#d8e8f0');
-    if (dist(p, q) < 1.6) { const kn = w.get(k, 'Needs'); kn.hunger = Math.min(1, kn.hunger + job.meal.v * job.meal.left * 1.3); kb.hold = { until: tick + 70, label: 'Come lo que le trajeron', score: 4 }; kb.nextThink = tick; job.meal = null; count(grid, 'nutriaConvida'); return more(ctx, e, job); }
+    if (dist(p, q) < 1.6) { const kn = w.get(k, 'Needs'); kn.hunger = Math.min(1, kn.hunger + job.meal.v * job.meal.left * 1.3); kb.hold = { until: tick + 70, label: 'Come lo que le trajeron', score: 4, fare: { k: job.meal.k, sp: job.meal.sp, L: job.meal.L, left: job.meal.left } }; kb.nextThink = tick; job.meal = null; count(grid, 'nutriaConvida'); return more(ctx, e, job); }
     if (!kb.sw && job.t % 40 === 0 && !w.get(k, 'Mover').path.length) { kb.asleep = false; kb.hold = null; goTo(ctx, k, Math.floor(p.x), Math.floor(p.y), { adjacent: true, maxNodes: 600 }); }
     if (++job.t < 200) return 'RUNNING';
+    job.call = false;
   }
   const long = 60 + job.meal.L * 70; job.label = `Come ${job.name} en la orilla`; if (chew(ctx, job, n, long)) return 'RUNNING';
   count(grid, 'nutriaComeEnTierra'); return more(ctx, e, job);

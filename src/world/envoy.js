@@ -4,22 +4,22 @@
 //   Con los orcos, a pedir una alianza va el jefe en persona. · El otro lo escucha y contesta según lo que piensa de ellos (answer), y puede decir que no.
 // · El recado va en la cabeza del enviado (Brain.envoy) y se guarda con la partida. village.envoy es solo el aviso de que hay uno afuera.
 // Cómo se ven unos a otros está en peoples.js. Si a pie no se llega, van en barco: el del pueblo, o uno que se arman en la orilla (envoy-boat.js).
-import { custom } from './customs.js?v=870';
-import { newsAid } from './tidings.js?v=870';
+import { custom } from './customs.js?v=871';
+import { newsAid } from './tidings.js?v=871';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=870';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=871';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=870';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=870';
-import { makePeace, weary } from './race-war.js?v=870';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=871';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=871';
+import { makePeace, weary } from './race-war.js?v=871';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
