@@ -5,15 +5,15 @@
 // varias casas ya no se muda el pueblo entero (lo defienden), pero el que tiene miedo lo suma a sus ganas de irse (settlers.js).
 // Si no hay adónde ir, o si salieron y no pudieron llegar, cambian de idea: se quedan y se defienden unos a otros (v.stay; lo pesa standScore, en ai/stand.js).
 // El viaje y la mudanza son los de la radiación (Evacuate en villager-jobs.js y settleAt en radiation.js).
-import { hourOf } from '../core/calendar.js?v=893';
+import { hourOf } from '../core/calendar.js?v=894';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
-import { chooseSite } from './settlers.js?v=893';
-import { goers } from './own-call.js?v=893';
-import { settleAt } from './radiation.js?v=893';
+import { chooseSite } from './settlers.js?v=894';
+import { goers } from './own-call.js?v=894';
+import { settleAt } from './radiation.js?v=894';
 import { allVillages, territoryRadius } from './kingdoms.js';
 import { campNear } from './ground.js';
 import { lavaNear } from './volcano.js';
@@ -145,17 +145,18 @@ export function safePlaceSystem(w, all, grid, root, v, rng, tick) {
 function onTheWay(w, all, grid, root, v, folk, adults, rng, tick) {
   const ev = v.evac, seen = pool(w, adults);
   const full = townAt(root, v, ev.to);                                                         // mientras viajaban, otros se instalaron ahí
-  if (ev.turns < 3 && (full || dreadAt(seen, ev.to[0], ev.to[1], tick, adults.length) > 0.5)) {   // de cerca, tampoco era seguro
-    ev.turns++;
-    const to = saferSite(all, grid, root, v, adults.includes(v.leader) ? v.leader : adults[0], seen, rng, tick, adults.length, 0.35);
-    if (to) { ev.to = to; for (const e of folk) if (w.get(e, 'Brain').job?.type === 'Evacuate') w.get(e, 'Brain').job.turn = true; }
+  if (ev.turns < 3 && !((tick - ev.since) % 100) && (full || dreadAt(seen, ev.to[0], ev.to[1], tick, adults.length) > 0.5)) {   // de cerca, tampoco era seguro
+    // Busca desde donde está quien los guía, y otro lugar: antes volvía a salir el mismo, gastaban los tres cambios en un rato y terminaban entre los leones (v894)
+    const lead = adults.includes(v.leader) ? v.leader : adults[0], p = w.get(lead, 'Position');
+    const to = saferSite(all, grid, root, { ...v, center: [Math.floor(p.x), Math.floor(p.y)] }, lead, seen, rng, tick, adults.length, 0.35);
+    if (to) { ev.turns++; ev.to = to; for (const e of folk) if (w.get(e, 'Brain').job?.type === 'Evacuate') w.get(e, 'Brain').job.turn = true; }
     return null;
   }
-  const there = folk.filter(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - ev.to[0], p.y - ev.to[1]) < 7; }).length;
+  const there = folk.filter(e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - ev.to[0], p.y - ev.to[1]) < 10; }).length;
   const going = goers(w, folk, ev).length;
   if (tick - ev.since > 300 && goers(w, adults, ev).length * 2 < adults.length) { v.evac = null; return holdOn(w, v, adults.includes(v.leader) ? v.leader : adults[0], adults, 'casi nadie quiso irse', tick); }   // cada uno decide, y ganó quedarse
   const lost = adults.filter(e => cutOff(w, e, ev)).length * 2 > adults.length;                // la mayoría no encuentra por dónde ir
-  if (there < going * 0.6 && tick - ev.since < TPD * 1.5 && !(lost && !there)) return null;
+  if (there < going * 0.5 && tick - ev.since < TPD * 1.5 && !(lost && !there)) return null;
   v.evac = null;
   if (!there) return holdOn(w, v, adults.includes(v.leader) ? v.leader : adults[0], adults, 'no encontraron cómo irse', tick);   // no llegó nadie: siguen donde estaban
   settleAt(w, grid, v, campNear(grid, ev.to[0], ev.to[1], 8, () => true) ?? ev.to, tick, w.get(v.storage, 'Structure').kind === 'stash' ? 1 : 0.6);

@@ -3,10 +3,10 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { flees } from './devotion.js?v=893';
-import { outcast } from './worship.js?v=893';
-import { hourOf } from '../core/calendar.js?v=893';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=893';
+import { flees } from './devotion.js?v=894';
+import { outcast } from './worship.js?v=894';
+import { hourOf } from '../core/calendar.js?v=894';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=894';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -21,14 +21,14 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=893';
-import { townName } from './town-names.js?v=893';
-import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=893';
+import { temperOf, seatLeader } from './society.js?v=894';
+import { townName } from './town-names.js?v=894';
+import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=894';
 import { relation } from './diplomacy.js';
-import { urgeOf } from './whisper.js?v=893';
-import { SOME } from './claims.js?v=893';
-import { aimV, founded } from './aims.js?v=893';
-import { seekRefuge } from './refuge.js?v=893';
+import { urgeOf } from './whisper.js?v=894';
+import { SOME } from './claims.js?v=894';
+import { aimV, founded } from './aims.js?v=894';
+import { seekRefuge } from './refuge.js?v=894';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -148,9 +148,10 @@ export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {
     const water = nearestWater(grid, x, y, 26);
     if (!water) continue;                                             // sin agua dulce a mano no hay pueblo
     const danger = mem.filter(q => Math.hypot(q.x - x, q.y - y) < 10).length, vol = nearestVolcano(grid, x, y, 20);
-    found.push([Math.min(1, trees / 25) + Math.min(1, food / 5) * 0.8 + free / 169 - Math.hypot(water[0] - x, water[1] - y) / 26 - danger * 0.5 - (vol ? 0.8 : 0) - dread * 2 - Math.abs(d - (safe ? 32 : 35 + m.curious * 35)) / 60, x, y]);
+    found.push([Math.min(1, trees / 25) + Math.min(1, food / 5) * 0.8 + free / 169 - Math.hypot(water[0] - x, water[1] - y) / 26 - danger * 0.5 - (vol ? 0.8 : 0) - dread * 2 - (safe ? d / 24 : Math.abs(d - 35 - m.curious * 35) / 60), x, y]);
   }
   found.sort((a, b) => b[0] - a[0]);
+  // (el que escapa, con su gente a cuestas, prefiere el claro más cercano donde ya no hay peligro: antes buscaban a 32 pasos y el viaje les llevaba un día, v894)
   for (const [, x, y] of found.slice(0, 12)) if (findPath(grid, v.center[0], v.center[1], x, y, { adjacent: true, wade: AFOOT, maxNodes: 20000 })) return [x, y];
   return null;
 }
