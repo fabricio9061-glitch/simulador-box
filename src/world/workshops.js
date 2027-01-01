@@ -5,7 +5,7 @@ import { isRaw } from '../data/meats.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { canHut, hutSite } from './housing.js';
-import { KEPT } from './kept.js?v=897';
+import { KEPT } from './kept.js?v=899';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
