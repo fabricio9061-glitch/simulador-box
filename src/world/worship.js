@@ -34,7 +34,7 @@ import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tal
 
 export const ALTAR_BOX = [-1, 1, -2, 0], HOUR = TPD / 24;
 export const LEVELS = [null, { name: 'Altar de piedras' }, { name: 'Altar', followers: 4, cost: { stone: 4, wood: 4 }, age: 1.5 }, { name: 'Templo', followers: 7, cost: { stone: 8, wood: 8 }, age: 3 }];
-const LOADS = 9, MIN = 3, KEEP = 8;                                       // piedras sueltas del primer altar; creyentes para empezar; lo que dejan en el almacén
+const LOADS = 6, MIN = 3, KEEP = 8;                                       // piedras sueltas del primer altar; creyentes para empezar; lo que dejan en el almacén
 const vid = v => v?.id ?? 0, F = (w, e) => w.get(e, 'Sex')?.sex === 'F', lives = (w, e, v) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass') && (w.get(e, 'Home')?.village ?? 0) === vid(v);
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 export const toGod = k => (k === 'you' ? 'a vos' : `a ${godById(k)?.name ?? 'un dios'}`), forGod = k => (k === 'you' ? 'para vos' : `para ${godById(k)?.name ?? 'un dios'}`), ofGod = k => (k === 'you' ? 'tuyo' : `de ${godById(k)?.name ?? 'un dios'}`), inGod = k => (k === 'you' ? 'en vos' : k ? `en ${godById(k)?.name ?? 'un dios'}` : 'en ningún dios');
@@ -54,7 +54,7 @@ export function nextStep(w, v, e, tick) {
 }
 export const loadsOf = lv => (lv === 1 ? LOADS : Object.values(LEVELS[lv].cost).reduce((a, b) => a + b, 0));
 // Dónde: cerca de las casas pero con lugar adelante para juntarse, y sin nada encima.
-export function altarSite(w, grid, v) { return siteIn(w, grid, v, 0) ?? siteIn(w, grid, v, 7); }   // un claro; si no hay, donde alcance con sacar unas pocas matas, árboles o tocones
+export function altarSite(w, grid, v) { return siteIn(w, grid, v, 0) ?? siteIn(w, grid, v, 7) ?? siteIn(w, grid, v, 15); }   // un claro; si no hay, donde alcance con sacar unas pocas matas, árboles o tocones
 function siteIn(w, grid, v, mess) {
   const W = grid.w, [cx, cy] = v.center, messy = i => mess > 0 && dirty(grid, i) && (v.race !== 'elf' || !(grid.tree[i] || grid.treeCutUntil[i])), bare = (x, y) => { const i = y * W + x; return grid.inside(x, y) && (messy(i) ? grid.terrainPassable(x, y) : grid.passable(x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush?.[i] && !solidAt(grid, i)) && !grid.herb?.[i] && !grid.road?.[i] && !grid.street?.[i] && !grid.farm[i] && !grid.plan[i] && !grid.built[i] && !onCave(grid, i) && !onRock(grid, x, y); };
   let best = null, bs = 1e9;

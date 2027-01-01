@@ -123,7 +123,7 @@ export const WORSHIP_JOBS = {
       job.slab = false; look(w, e, p.x); job.act = st.lv ? 'hammer' : 'pat'; job.label = st.lv ? `Arma ${st.lv === 1 ? 'la figura del altar' : 'el templo'}` : 'Acomoda las piedras del altar'; if (tick % 14 === 0) burst(p.x, p.y + 0.3, job.load === 'wood' ? 'wood' : 'stone', rng); if (++job.t < 26) return 'RUNNING';
       const end = lay(w, grid, v, job.on, e, job.item, tick); job.load = null; job.act = null; job.trips++; if (end || job.trips >= 4 || !aim(ctx, e, job)) return 'DONE'; return 'RUNNING';
     },
-    end(ctx, e, job) { const { w, village: v } = ctx; if (job.load && job.item && v?.storage != null && w.has(v.storage, 'Inventory')) { const I = w.get(v.storage, 'Inventory').items; I[job.item] = (I[job.item] ?? 0) + 1; } done(ctx, e, job); fe(w, e).altarAt = ctx.tick + 260; },
+    end(ctx, e, job) { const { w, village: v } = ctx; if (job.load && job.item && v?.storage != null && w.has(v.storage, 'Inventory')) { const I = w.get(v.storage, 'Inventory').items; I[job.item] = (I[job.item] ?? 0) + 1; } done(ctx, e, job); fe(w, e).altarAt = ctx.tick + (v?.want ? 80 : 260); },
   },
   Feast: {
     label: 'Va a la fiesta',
@@ -169,6 +169,6 @@ function aim(ctx, e, job) {
   job.ph = 'get'; job.t = 0; job.item = N.item ?? null;
   if (job.item) { [job.tx, job.ty] = tileOf(pos(w, v.storage)); job.label = `Busca ${job.item === 'wood' ? 'madera' : 'piedra'} para el altar`; return goTo(ctx, e, job.tx, job.ty, { adjacent: true }); }
   const [ax, ay] = tileOf(pos(w, job.on)); job.label = 'Busca piedras sueltas para el altar';
-  for (let n = 0; n < 16; n++) { const a = rng() * 6.28, r = 4 + rng() * 6, x = Math.floor(ax + Math.cos(a) * r), y = Math.floor(ay + Math.sin(a) * r), i = y * grid.w + x; if (grid.inside(x, y) && grid.passable(x, y) && !grid.farm[i] && !grid.built[i] && !grid.blocked[i] && goTo(ctx, e, x, y, { maxNodes: 2500 })) return true; }
+  for (let n = 0; n < 16; n++) { const a = rng() * 6.28, r = 3 + rng() * 4, x = Math.floor(ax + Math.cos(a) * r), y = Math.floor(ay + Math.sin(a) * r), i = y * grid.w + x; if (grid.inside(x, y) && grid.passable(x, y) && !grid.farm[i] && !grid.built[i] && !grid.blocked[i] && goTo(ctx, e, x, y, { maxNodes: 2500 })) return true; }
   return false;
 }
