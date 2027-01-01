@@ -2,19 +2,19 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=901';
+import { jolt, squareUp, toeToToe } from '../../world/melee.js?v=902';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { nameOf } from '../../world/family.js';
-import { force } from '../../world/claims.js?v=901';
-import { blow, gap, humOf, swing } from '../../world/brawl.js?v=901';
-import { temperOf } from '../../world/society.js?v=901';
-import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=901';
+import { force } from '../../world/claims.js?v=902';
+import { blow, gap, humOf, swing } from '../../world/brawl.js?v=902';
+import { temperOf } from '../../world/society.js?v=902';
+import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../../world/orders.js?v=902';
 
 const at = (w, e) => w.get(e, 'Position');
 const face = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };
 // Se le acerca. true si ya está al lado, null si no hay cómo.
-function reach(ctx, e, o, job, run) {
+export function reach(ctx, e, o, job, run) {
   const { w, grid, tick } = ctx, m = w.get(e, 'Mover');
   if (gap(w, e, o) <= (job.beside ? 2.4 : 1.5)) { m.path.length = 0; m.run = false; return true; }
   if (!m.path.length || tick >= (job.repathAt ?? 0)) {

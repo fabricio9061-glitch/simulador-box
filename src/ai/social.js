@@ -9,7 +9,7 @@
 // Los avisos (lo que comió alguien, a quién cazaron y dónde) se juntan durante el tick y se reparten cada medio minuto
 // entre los que estaban cerca de verdad.
 import { TEMPER } from './temper.js';
-import { goThrough, lostKid } from './lived.js?v=901';
+import { goThrough, lostKid } from './lived.js?v=902';
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { plantFood } from './forage.js';
 import { FOODWEB } from '../data/foodweb.js';
@@ -26,7 +26,7 @@ const meals = [], deaths = [];
 let now = 0;
 // Quién lo cazó, por el nombre de la causa ('búho', 'lobo', 'cazado'...).
 const KILLER = Object.fromEntries(Object.entries(FOODWEB).map(([id, f]) => [f.name.toLowerCase(), id]));
-Object.assign(KILLER, { cazado: 'human', cazada: 'human', soldados: 'human', ejecución: 'human', aldeanos: 'human', pescado: 'human', 'un cazador': 'human' });
+Object.assign(KILLER, { cazado: 'human', cazada: 'human', soldados: 'human', ejecución: 'human', asesinato: 'human', aldeanos: 'human', pescado: 'human', 'un cazador': 'human' });
 export function killerOf(cause) {
   if (typeof cause !== 'string') return null;
   const c = cause.toLowerCase();

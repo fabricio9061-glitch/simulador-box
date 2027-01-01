@@ -15,6 +15,7 @@
 //   noticia las guerras, los ataques, los tratos y los castigos: en un pueblo tranquilo no había de qué hablar, ni qué agrandar, ni por qué mentir. De día la gente de verdad
 //   habla sobre todo de los demás y de quién hizo qué (Wiessner, 2014, doi.org/10.1073/pnas.1404212111), y la mayoría de las mentiras son para quedar mejor (DePaulo, 1996).
 //   Un invento (slander) es un 'theft' que no pasó: en v.talk lleva d.made, quién lo inventó.
+// · 'flesh' (v898): alguien comió del cuerpo de un muerto, o mató para eso (world/cannibal.js). d.vict: el muerto; kill, tried: 1 o 0; poor: por hambre; near: { quién: qué era el muerto para él }.
 //   d es suyo: el que oyó el grito no sabe quién salió a pelear hasta que alguien se lo dice. Nunca leas la noticia de otro para decidir por este.
 // · v.brew: el ataque que está pasando y quién ve qué. v.talk: lo que pasó de verdad, solo para la ficha y para el que extraña a alguien que echaron.
 // Lo que cambia, siempre a través de esa persona: lo que quiere a quien guía o al que los defendió (social.js), cómo ve a los otros (life.js) y su costumbre (customs.js).
@@ -24,33 +25,33 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=901';
+import { spite } from '../ai/own-way.js?v=902';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=901';
-import { rulerOf } from './peoples.js?v=901';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=902';
+import { rulerOf } from './peoples.js?v=902';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=901';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=901';
-import { WHY, kin, wrong } from './brawl.js?v=901';
-import { learnUse } from './customs.js?v=901';
-import { mourns } from './unicorn-folk.js?v=901';
-import { toldSlain } from './unicorn-curse.js?v=901';
+import { invaders } from './invaders.js?v=902';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=902';
+import { WHY, kin, wrong } from './brawl.js?v=902';
+import { learnUse } from './customs.js?v=902';
+import { mourns } from './unicorn-folk.js?v=902';
+import { toldSlain } from './unicorn-curse.js?v=902';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
 const CLOSE = 0.12;                                                       // desde cuánto cariño se les nota
 // De qué bicho vale la pena contar que uno se lo cruzó: de los que le hacen algo a una persona. Un pato que se enoja, no.
 const FEARED = new Set(['wolf', 'bear', 'polar', 'lion', 'jaguar', 'caiman', 'boar', 'cerdoli', 'moose', 'elephant', 'gorilla', 'viper', 'cobra', 'boa', 'hyena', 'shark', 'orca', 'dragon', 'kraken', 'camazotz', 'bigfoot']);
-const HEAT = { war: 1.2, raid: 1, exile: 1, theft: 0.8, brawl: 0.75, pair: 0.65, liar: 0.6, beast: 0.6, aid: 0.7, deal: 0.45 };                  // cuánto da que hablar
+const HEAT = { flesh: 1.3, war: 1.2, raid: 1, exile: 1, theft: 0.8, brawl: 0.75, pair: 0.65, liar: 0.6, beast: 0.6, aid: 0.7, deal: 0.45 };                  // cuánto da que hablar
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 100) / 100, id = v => v?.id ?? 0, cap = s => s[0].toUpperCase() + s.slice(1);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0, fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', at = (w, e) => w.get(e, 'Position');
 const gap = (w, a, b) => { const p = at(w, a), q = at(w, b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };
-const GRUDGE = new Set(['theft', 'liar', 'brawl', 'beast']);
+const GRUDGE = new Set(['flesh', 'theft', 'liar', 'brawl', 'beast']);
 const DAILY = new Set(['beast', 'brawl', 'pair', 'theft', 'liar']);
-const ABOUT = new Set(['exile', 'theft', 'liar', 'brawl', 'pair', 'beast']);                         // se habla de alguien: no se lo cuentan a esa persona
+const ABOUT = new Set(['flesh', 'exile', 'theft', 'liar', 'brawl', 'pair', 'beast']);                         // se habla de alguien: no se lo cuentan a esa persona
 const byId = (root, t) => allVillages(root).find(v => id(v) === t) ?? null;
 const tally = (grid, k) => { if (grid) { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; } };
 const up = b => b && !b.asleep && !b.mad?.z;                                // despierto y en sus cabales
@@ -99,6 +100,10 @@ function takeOf(w, e, N, root) {
   } else if (N.k === 'pair') {
     if (d.who === e || d.wth === e) return 'own'; if (mates(w, e, d)) return m.nervous + 0.4 * (1 - m.social) + 0.3 * N.c > 0.6 ? 'jealous' : 'trust';
     S.glad = 0.2 + 0.35 * m.social + 0.3 * (op(d.who) + op(d.wth)) - (taken(w, d) ? 0.5 : 0); S.scold = taken(w, d) ? 0.35 + 0.2 * m.nervous + 0.2 * spite(w, e) : 0; S.calm = 0.3 + 0.25 * (1 - m.curious);
+  } else if (N.k === 'flesh') {
+    if (d.who === e) return 'own'; if (d.vict === e) return 'mad'; const o = op(d.who), R = d.near?.[e] ?? (d.vict != null && w.has(d.vict, 'Person') ? tieWord(w, e, d.vict) : null), dear = R === 'amigo' ? 0.6 : R ? 1 : 0, mine = tieWord(w, e, d.who) ? 0.45 : 0;
+    if (d.kill || d.tried) { S.mad = 0.35 + 0.3 * m.bold + 0.15 * m.social + dear - 0.4 * o; S.fear = 0.3 + 0.5 * m.nervous + 0.2 * (1 - m.bold) - 0.2 * o; S.horror = 0.35 + 0.25 * m.social + 0.1 * m.nervous - 0.2 * o; S.pity = -0.5 + o + mine; }
+    else { S.horror = 0.22 + 0.4 * m.nervous + 0.15 * (1 - m.social) - 0.4 * o; S.mad = 0.1 + 0.1 * m.bold + 0.9 * dear - 0.5 * o; S.pity = 0.15 + 0.45 * m.social + 0.5 * o + mine + ((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 ? 0.3 : 0) + (w.get(e, 'Brain').flesh?.n ? 0.4 : 0) - 0.4 * dear; S.calm = 0.05 + 0.2 * (1 - m.active); }   // el que también pasa hambre lo entiende más
   } else if (N.k === 'theft' || N.k === 'liar') {
     if (d.who === e || d.vict === e) return 'own'; if (N.k === 'liar' && N.saw === 1) return 'mad'; const o = op(d.who);
     S.mad = 0.28 + 0.2 * m.bold + 0.5 * op(d.vict) - 0.7 * o; S.pity = 0.12 + 0.35 * m.social + 0.6 * o + (d.poor ? 0.2 : 0); S.calm = 0.2 + 0.3 * (1 - m.active);
@@ -146,6 +151,13 @@ function settle(w, e, N, tick, again = 0) {                               // aga
     if (d.who === e && N.saw !== 1 && !again) { feel(w, e, 'enojo', 'dicen que robó comida, y no es cierto', tick, 400); expose(w, HERE?.root, e, d.vict, 'made', N, tick); return; }   // él sabe que no fue: se enoja con el que dice que le robaron
     if (take === 'mad') love(w, e, N, d.who, -0.16 * c);
     else if (d.vict === e && N.saw !== 1 && w.has(d.who, 'Person')) { love(w, e, N, d.who, -0.2 * c); wrong(w, e, d.who, 'robo', tick, 0.5 * c); }   // recién ahora se entera de quién fue
+  } else if (N.k === 'flesh') {
+    if (take === 'own') { if (N.saw !== 1 && !again) feel(w, e, 'miedo', 'saben lo que hizo', tick, 600); return; }
+    const bad = d.kill || d.tried ? 1 : 0, R = d.near?.[e]; if (w.has(d.who, 'Person')) love(w, e, N, d.who, -({ mad: 0.45, horror: 0.3, fear: 0.25, pity: 0.04, calm: 0.08 }[take] ?? 0.1) * (bad ? 1.8 : 1) * c);
+    if (M) M.stress = Math.min(0.95, M.stress + ({ fear: 0.16, horror: 0.14, mad: 0.1 }[take] ?? 0.05) * (bad ? 1.4 : 1) * c);
+    feel(w, e, take === 'mad' ? 'enojo' : take === 'pity' ? 'tristeza' : 'miedo', bad ? `${d.name} ${d.kill ? 'mató' : 'quiso matar'} a ${d.victN}` : `${d.name} comió del cuerpo de ${d.victN}`, tick, TPD / 5);
+    if (take === 'mad' && (R || d.vict === e) && w.has(d.who, 'Person')) wrong(w, e, d.who, bad ? 'muerte' : 'cuerpo', tick, (bad ? 0.9 : 0.55) * c);
+    if (R && d.kill) lived(w, e, { k: 'killed', who: d.victN, tie: R, fem: d.victF, by: d.who, name: d.name, town: N.t, w: 0.9 * c, ...told }, tick);
   } else if (N.k === 'liar') {
     if (N.saw !== 1) { if (take === 'mad') love(w, e, N, d.who, -0.12 * c); if (take !== 'pity') distrust(w, e, d.who, 0.5 * c, tick); }
   } else {
@@ -164,7 +176,7 @@ export function differs(p, q) {
   if (p.n && q.n && Math.max(p.n, q.n) >= Math.min(p.n, q.n) * 1.5 && Math.abs(p.n - q.n) > 1) out.push('n');
   if (p.pals && q.solo || q.pals && p.solo) out.push('solo');
   if (p.runs?.includes(q.hero) || q.runs?.includes(p.hero)) out.push('ran');
-  for (const k of ['foe', 'hero', 'boss', 'how', 'who', 'end', 'won', 'beast']) if (no(k)) out.push(k);
+  for (const k of ['foe', 'hero', 'boss', 'how', 'who', 'end', 'won', 'beast', 'kill']) if (no(k)) out.push(k);
   return out;
 }
 // Cambia de idea. Lo que ya había sentido se le va, pero no del todo: en la gente de verdad lo primero que se creyó sigue pesando aunque después se aclare.
@@ -175,7 +187,7 @@ function undo(w, e, N) {
 }
 function change(w, root, e, N, d, from, c, tick) {
   const was = differs(N.d, d), old = N.d, take = N.take, had = N.did, liar = N.from, lie = liar != null && liar !== from ? caught(w, e, d, old, liar) : null; undo(w, e, N);
-  N.was = { k: was[0], d: { n: old.n, place: old.place, heroN: old.heroN, boss: old.boss, how: old.how, name: old.name, end: old.end, wonN: old.wonN, beast: old.beast }, from, at: tick };
+  N.was = { k: was[0], d: { n: old.n, place: old.place, heroN: old.heroN, boss: old.boss, how: old.how, name: old.name, end: old.end, kill: old.kill, wonN: old.wonN, beast: old.beast }, from, at: tick };
   N.d = { ...old, ...d }; if (N.d.pals && N.d.solo) { if (d.solo) delete N.d.pals; else delete N.d.solo; } if (N.d.runs?.includes(N.d.hero)) { if (d.runs?.includes(N.d.hero)) { delete N.d.hero; delete N.d.heroN; delete N.d.heroF; } else N.d.runs = N.d.runs.filter(x => x !== d.hero); }   // o peleó o corrió: se queda con lo último
   N.c = c; if (from != null) { N.from = from; N.fromN = nameOf(w, from); } N.got = tick;
   N.take = takeOf(w, e, N, root); if (N.take !== take || had || was.includes('foe') || was.includes('who')) settle(w, e, N, tick, 0.7);
@@ -258,10 +270,11 @@ function retell(w, root, a, o, N, tick) {
     if (w.has(d.who, 'Person') && w.has(d.vict, 'Person') && opinion(w, a, d.who) - opinion(w, a, d.vict) > 0.2 && h(1) < wild * 1.3) Object.assign(d, swap(d));
   }
   if (N.k === 'pair' && !eye && !d.sure && h(1) < wild) d.sure = 1;        // «para mí que andan juntos», y a la tercera boca ya son pareja
-  if (N.k !== 'exile' && N.k !== 'war' && !['beast', 'brawl', 'pair'].includes(N.k) && (N.k === 'raid' || !eye) && h(5) < (d.foe == null ? 0.6 : eye ? 0 : wild * 0.3)) {   // «seguro que fueron los de siempre»
+  if (N.k !== 'exile' && N.k !== 'war' && !['beast', 'brawl', 'pair', 'flesh'].includes(N.k) && (N.k === 'raid' || !eye) && h(5) < (d.foe == null ? 0.6 : eye ? 0 : wild * 0.3)) {   // «seguro que fueron los de siempre»
     const bad = N.k === 'raid', q = lifeOf(w, a).filter(q => q.place && q.town != null && q.town !== N.t && q.town !== d.foe && (bad ? ['raid', 'hit', 'killed'] : ['aid', 'welcomed', 'saved']).includes(q.k)).sort((x, y) => y.w - x.w)[0];
     if (q) Object.assign(d, { foe: q.town, place: q.place, race: q.race ?? null });
   }
+  if (N.k === 'flesh' && !eye && !d.kill && !d.tried && h(6) < wild * 0.6 && N.take !== 'pity' && N.take !== 'calm') d.kill = 1;   // comió de un muerto, y a la tercera boca ya lo mató
   if (N.k === 'exile' && !eye && d.how === 'gone' && h(6) < wild * 0.5 && (N.take === 'unfair' || N.take === 'fear')) d.how = 'dead';   // lo echaron, y a la tercera boca ya lo mataron
   return d;
 }
@@ -285,6 +298,11 @@ function mouth(w, root, a, o, N, tick) {
       const x = N.lied?.who ?? foeIn(w, a, N.t, [a, d.vict]); if (x != null && x !== o && w.has(x, 'Person')) return { d: { ...plain(w, a, N), who: x, name: nameOf(w, x), F: fem(w, x), poor: undefined }, lie: 'por miedo a que lo descubran', who: x };
     }
     return { hush: 'miedo a que lo descubran' };
+  }
+  if (N.k === 'flesh') {                                                  // el que lo hizo por hambre, a alguien muy querido se lo puede confiar; el que mató, a nadie
+    if (d.who === a) return !d.kill && !d.tried && dear > 0.5 && tick - N.at > TPD / 3 && !d.near?.[o] && 0.5 * m.social + h(45) > 0.75 ? { secret: 1, d: plain(w, a, N) } : { hush: d.kill || d.tried ? 'miedo a que lo descubran' : 'vergüenza' };
+    if (d.vict === a || d.near?.[a]) return null; if (op(d.who) + (tieWord(w, a, d.who) ? 0.4 : 0) > 0.4 + 0.3 * h(47) + (d.kill ? 0.25 : 0)) return { hush: `cuida a ${d.name?.split(' ')[0]}` };
+    return N.take === 'fear' && m.nervous - m.bold + 0.5 * h(48) > 0.5 ? { hush: `le tiene miedo a ${d.name?.split(' ')[0]}` } : null;
   }
   if (N.k === 'beast') {
     if (d.who !== a) return d.end === 'ran' && op(d.who) > 0.4 + 0.3 * h(52) ? { hush: `cuida a ${d.name?.split(' ')[0]}` } : null;
@@ -391,6 +409,12 @@ export function newsTheft(w, root, e, o, noticed, tick) {
   const v = byId(root, townOf(w, o)); if (!v) return;
   const F = { id: `h${e}-${tick}`, k: 'theft', t: id(v), at: tick }, d = { tp: factionOf(v).name, who: e, name: nameOf(w, e), F: fem(w, e), vict: o, victN: nameOf(w, o), ...((w.get(e, 'Needs')?.hunger ?? 1) < 0.25 && { poor: 1 }) };
   note(v, F, d); for (const x of near(w, [at(w, e)].filter(Boolean), 7, [e, o])) if (x === e || (x === o ? noticed : hash(x, tick, 61) < 0.25 + 0.5 * mindOf(w, x).curious)) hear(w, root, x, F, d, { saw: 1 }, tick);
+}
+// Alguien comió de un muerto, o mató o quiso matar para eso (world/cannibal.js). W: quién era el muerto (Carcass.who). Lo saben él y los que lo vieron (see); nadie más.
+export function newsFlesh(w, root, e, W, x, see, tick) {
+  const v = byId(root, townOf(w, e)); if (!v) return;
+  const F = { id: `a${e}-${tick}`, k: 'flesh', t: id(v), at: tick }, near = Object.fromEntries(Object.entries(W.ties ?? {}).filter(([, q]) => q[0] !== 'rival').map(([o, q]) => [o, q[0]])), d = { tp: factionOf(v).name, who: e, name: nameOf(w, e), F: fem(w, e), vict: x.vict, victN: W.name, victF: W.fem, kill: x.kill ? 1 : 0, ...(x.tried && { tried: 1 }), ...(x.poor && { poor: 1 }), near };
+  note(v, F, d); for (const o of new Set([e, ...see])) if (alive(w, o)) hear(w, root, o, F, d, { saw: 1 }, tick);
 }
 // Dos se agarraron a golpes (jobs/brawl-jobs.js). a: el que fue a buscarlo; loser: quien aflojó, o null si los separaron. Lo saben ellos, el que los separó y los que miraban.
 export function newsBrawl(w, root, a, b, why, loser, by, tick) {
@@ -533,8 +557,8 @@ export function tidingsSystem(w, grid, root, rng, tick) {
 const TAKE = {
   proud: () => 'Está orgulloso de haber salido a pelear', blame: (N, w) => (N.k === 'war' ? `Cree que ${w.has(N.b, 'Person') ? nameOf(w, N.b) : 'quien manda'} los metió en esto` : w.has(N.b, 'Person') ? `Cree que ${nameOf(w, N.b)} no los cuidó` : 'Cree que quien mandaba no los cuidó'), foe: N => `Les tomó bronca a los de ${N.d.place}`, hero: N => `Admira a ${N.d.heroN}, que les hizo frente`,
   ready: () => 'Quiere salir a pelear', relief: () => 'Siente alivio',
-  fear: N => (N.k === 'beast' ? 'Le da miedo salir' : N.k === 'war' ? 'Tiene miedo de lo que viene' : N.k === 'raid' ? 'Tiene miedo de que vuelvan' : 'Piensa que mañana le puede tocar'), calm: N => (N.k === 'deal' ? 'Le da lo mismo' : 'Dice que ya pasó'), gain: () => 'Le parece que conviene tratar con ellos', wary: N => (N.k === 'war' && N.d.st === 'peace' ? 'No les cree' : N.k === 'war' && N.d.st === 'broke' ? 'Ya no se fía de ellos' : 'Cree que algo quieren'), thanks: () => 'Está agradecido', shame: () => 'No le gusta deberle nada a nadie',
-  mad: N => `Le tomó bronca a ${N.d.name}`, pity: N => (N.k === 'theft' ? `Cree que ${N.d.name?.split(' ')[0]} no tenía otra` : `Cree que ${N.d.name?.split(' ')[0]} habrá tenido sus motivos`),
+  horror: () => 'No lo puede ni mirar', fear: N => (N.k === 'flesh' ? 'Tiene miedo de cruzárselo' : N.k === 'beast' ? 'Le da miedo salir' : N.k === 'war' ? 'Tiene miedo de lo que viene' : N.k === 'raid' ? 'Tiene miedo de que vuelvan' : 'Piensa que mañana le puede tocar'), calm: N => (N.k === 'deal' ? 'Le da lo mismo' : 'Dice que ya pasó'), gain: () => 'Le parece que conviene tratar con ellos', wary: N => (N.k === 'war' && N.d.st === 'peace' ? 'No les cree' : N.k === 'war' && N.d.st === 'broke' ? 'Ya no se fía de ellos' : 'Cree que algo quieren'), thanks: () => 'Está agradecido', shame: () => 'No le gusta deberle nada a nadie',
+  mad: N => `Le tomó bronca a ${N.d.name}`, pity: N => (N.k === 'flesh' && N.d.poor ? 'Piensa que con esa hambre cualquiera' : N.k === 'theft' ? `Cree que ${N.d.name?.split(' ')[0]} no tenía otra` : `Cree que ${N.d.name?.split(' ')[0]} habrá tenido sus motivos`),
   awe: N => (N.d.end === 'hunt' ? `Le parece que ${N.d.name?.split(' ')[0]} caza como nadie` : `Admira el coraje de ${N.d.name?.split(' ')[0]}`), mock: N => `Se ríe de ${N.d.name?.split(' ')[0]}`, glad: () => 'Se alegra por los dos', scold: () => 'Le parece mal', jealous: () => 'Se muere de celos', trust: () => 'No le da importancia: confía en su pareja',
   unfair: () => 'Le parece injusto', fair: N => (N.d.how === 'spared' ? 'Le parece bien' : 'Cree que se lo buscó'), doubt: () => 'No termina de creerlo', far: () => 'Le suena lejos', own: () => '',
 };
@@ -550,20 +574,21 @@ export function sayNews(N, mine = true) {
   }
   if (N.k === 'brawl') return `${d.name} y ${d.victN} se fueron a las manos ${WHY[d.why] ?? ''}: empezó ${d.name.split(' ')[0]}${d.wonN ? ` y ganó ${d.wonN.split(' ')[0]}` : ''}`;
   if (N.k === 'pair') return `${d.name} y ${d.wthN} ${d.sure ? 'formaron pareja' : 'andan siempre juntos, y algo hay'}`;
+  if (N.k === 'flesh') return d.tried ? `${d.name} quiso matar a ${d.victN}` : d.kill ? `${d.name} mató a ${d.victN}` : `${d.name}, muriéndose de hambre, comió del cuerpo de ${d.victN}`;
   if (N.k === 'theft') return `${d.name} le sacó comida a ${d.victN}`;
   if (N.k === 'liar') return `${d.name} mintió: ${{ ran: 'decía que había peleado, y salió corriendo', theft: 'le echó a otro la culpa de un robo suyo', brag: 'decía que le había hecho frente a la fiera, y salió corriendo', solo: 'decía que había cazado solo, y lo ayudaron', brawl: 'la pelea la empezó él y le echó la culpa al otro', won: 'decía que había ganado la pelea, y la perdió', made: 'inventó que le habían robado' }[d.what] ?? 'no contó lo que hizo de verdad'}`;
   return { dead: `${d.byN} mandó matar a ${d.name}`, gone: `${d.voted ? 'El pueblo votó echar' : `${d.byN} echó`} a ${d.name}`, fled: `${d.name} se escapó antes de que ${him} agarraran`, spared: `${d.byN} perdonó a ${d.name}`, stopped: `Los vecinos no dejaron que ${d.byN} tocara a ${d.name}`, beaten: `${d.name} no se dejó ${d.kind === 'kill' ? 'matar' : 'echar'} por ${d.byN}` }[d.how] ?? `${d.byN} castigó a ${d.name}`;
 }
-const ICON = { beast: 'skull', brawl: 'tense', pair: 'pals', war: 'sword', raid: 'sword', deal: 'chest', aid: 'berry', exile: 'tense', theft: 'berry', liar: 'tense' };
+const ICON = { flesh: 'skull', beast: 'skull', brawl: 'tense', pair: 'pals', war: 'sword', raid: 'sword', deal: 'chest', aid: 'berry', exile: 'tense', theft: 'berry', liar: 'tense' };
 const takeText = (w, e, N) => { const t = N.take === 'far' && N.saw === 1 ? '' : TAKE[N.take]?.(N, w) ?? ''; return fem(w, e) ? t.replace('orgulloso', 'orgullosa').replace('agradecido', 'agradecida') : t; };
 // Lo que cree y no fue así, para quien juega (que sí sabe la verdad). Nadie más lo lee. T: lo que pasó de verdad (v.talk).
 function errors(N, T) {
   const d = N.d, t = T?.d; if (!t) return []; const out = differs(d, { ...t, hero: null, boss: null });
   if (d.hero != null && t.did && !t.did.includes(d.hero)) out.push('hero'); if (t.made) out.push('made'); if (t.no) out.push('no'); return out;
 }
-const TRUTH = { n: t => (t.n === 1 ? 'era uno solo' : `eran ${t.n}`), foe: t => `fue gente de ${t.place}`, who: t => (t.why ? `empezó ${t.name.split(' ')[0]}` : `fue ${t.name}`), hero: (t, d) => `${d.heroN?.split(' ')[0]} no peleó`, end: (t, d) => (t.end === 'ran' ? 'salió corriendo' : 'no terminó así'), won: t => `ganó ${t.wonN?.split(' ')[0]}`, beast: t => `era ${aName(t.beast)}`, solo: t => `fue con ${t.pals?.map(s => s.split(' ')[0]).join(' y ')}`, made: t => `lo inventó ${t.victN.split(' ')[0]}`, no: () => 'son amigos, nada más', how: t => ({ gone: 'sigue con vida: lo echaron', fled: 'se escapó' }[t.how] ?? 'no terminó así') };
+const TRUTH = { kill: t => (t.kill ? 'lo mató' : 'ya había muerto'), n: t => (t.n === 1 ? 'era uno solo' : `eran ${t.n}`), foe: t => `fue gente de ${t.place}`, who: t => (t.why ? `empezó ${t.name.split(' ')[0]}` : `fue ${t.name}`), hero: (t, d) => `${d.heroN?.split(' ')[0]} no peleó`, end: (t, d) => (t.end === 'ran' ? 'salió corriendo' : 'no terminó así'), won: t => `ganó ${t.wonN?.split(' ')[0]}`, beast: t => `era ${aName(t.beast)}`, solo: t => `fue con ${t.pals?.map(s => s.split(' ')[0]).join(' y ')}`, made: t => `lo inventó ${t.victN.split(' ')[0]}`, no: () => 'son amigos, nada más', how: t => ({ gone: 'sigue con vida: lo echaron', fled: 'se escapó' }[t.how] ?? 'no terminó así') };
 const truly = (N, T) => { const L = errors(N, T).filter(k => TRUTH[k]).map(k => TRUTH[k](T.d, N.d)); return L.length ? ` (En realidad ${L.join(' y ')}.)` : ''; };
-const WAS = { n: q => (q.n === 1 ? 'que era uno solo' : `que eran ${q.n}`), foe: q => `que fue gente de ${q.place}`, hero: q => `que había peleado ${q.heroN?.split(' ')[0]}`, who: q => `que había sido ${q.name}`, end: q => (q.end === 'ran' ? 'que había salido corriendo' : 'que le había hecho frente'), won: q => `que había ganado ${q.wonN?.split(' ')[0]}`, beast: q => `que era ${aName(q.beast)}`, boss: q => (q.boss === 'hid' ? 'que quien manda se había escondido' : 'que quien manda había peleado'), how: q => (q.how === 'dead' ? 'que había muerto' : 'que había terminado de otra manera') };
+const WAS = { kill: q => (q.kill ? 'que lo había matado' : 'que ya había muerto'), n: q => (q.n === 1 ? 'que era uno solo' : `que eran ${q.n}`), foe: q => `que fue gente de ${q.place}`, hero: q => `que había peleado ${q.heroN?.split(' ')[0]}`, who: q => `que había sido ${q.name}`, end: q => (q.end === 'ran' ? 'que había salido corriendo' : 'que le había hecho frente'), won: q => `que había ganado ${q.wonN?.split(' ')[0]}`, beast: q => `que era ${aName(q.beast)}`, boss: q => (q.boss === 'hid' ? 'que quien manda se había escondido' : 'que quien manda había peleado'), how: q => (q.how === 'dead' ? 'que había muerto' : 'que había terminado de otra manera') };
 // Lo que calla o en qué miente, también solo para quien juega.
 const CLAIM = N => (N.lied.made ? `inventó lo de ${N.lied.name?.split(' ')[0]}` : N.k === 'beast' ? (N.d.end === 'ran' ? 'dice que le hizo frente' : N.d.pals ? 'dice que nadie lo ayudó' : 'cuenta más de lo que fue') : N.k === 'brawl' ? (N.lied.why === 'por orgullo' ? 'dice que ganó la pelea' : 'dice que empezó el otro') : N.k === 'raid' ? 'dice que salió a pelear' : N.k === 'theft' ? `dice que fue ${N.lied.name}` : N.lied.why === 'porque le conviene' ? 'no cuenta lo que hizo' : 'no dice que murió');
 const hides = N => (N.lied ? ` Miente ${N.lied.why}: ${CLAIM(N)}.` : N.d.ran ? ` Salió corriendo${N.mum ? ', y se lo calla por vergüenza' : ''}.` : N.mum ? ` A algunos no se lo cuenta: ${N.mum === 'miedo a que lo descubran' ? 'tiene miedo de que lo descubran' : N.mum}.` : '');
@@ -579,12 +604,14 @@ export function newsThought(w, e, tick) {
   if (N.k === 'brawl' && (N.d.who === e || N.d.vict === e)) return '';
   if (N.d.ran && N.mum) return 'Salí corriendo. Que nadie se entere.'; if (N.k === 'theft' && N.d.who === e) return 'Tenía hambre. Que nadie sepa que fui yo.';
   const who = o => (w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : 'quien manda');
-  const nm = N.d.name?.split(' ')[0]; if (N.k === 'theft' && N.d.who === e) return '¿Que yo robé? ¡Mentira!';
+  const nm = N.d.name?.split(' ')[0]; if (N.k === 'flesh') return N.d.who === e ? '' : { horror: `No puedo dejar de pensar en lo que hizo ${nm}.`, mad: `${nm} no tiene perdón.`, fear: `Con ${nm} no me quedo a solas ni loc${fem(w, e) ? 'a' : 'o'}.`, pity: `Lo de ${nm}... ¿y yo qué hubiera hecho?`, doubt: `¿${nm} hizo eso? No lo creo.` }[N.take] ?? '';
+  if (N.k === 'theft' && N.d.who === e) return '¿Que yo robé? ¡Mentira!';
   if (N.k === 'beast' && N.take === 'fear') return `Lo que le pasó a ${nm} me puede pasar a mí.`; if (N.k === 'brawl') return { mad: `${nm} siempre buscando pelea.`, pity: `${nm} no pelea porque sí.` }[N.take] ?? '';
   return { awe: `¡Qué coraje el de ${nm}!`, mock: `${nm} salió corriendo. ¡Me hubiera gustado verlo!`, glad: `${nm} y ${N.d.wthN?.split(' ')[0]}... Me alegro por los dos.`, scold: `${nm} y ${N.d.wthN?.split(' ')[0]}. Eso no está bien.`, jealous: '¿Con mi pareja? Ya van a ver.', trust: 'La gente habla por hablar.', proud: 'Salí a pelear por los míos. Lo haría de nuevo.', blame: N.k === 'war' ? `${who(N.b)} nos metió en una guerra. ¿Y quién la pelea?` : `¿Y ${who(N.b)} dónde estaba cuando nos atacaron?`, foe: `Los de ${N.d.place} me las van a pagar.`, hero: `Si no fuera por ${N.d.heroN?.split(' ')[0]}, no sé qué pasaba.`, ready: `Que vengan los de ${N.d.place}. Los espero.`, relief: fem(w, e) ? 'Se terminó. Hoy duermo tranquila.' : 'Se terminó. Hoy duermo tranquilo.', fear: N.k === 'war' ? 'Una guerra... ¿Qué va a ser de los míos?' : N.k === 'raid' ? '¿Y si vuelven esta noche?' : 'Mejor no llamar la atención.', gain: `Nos conviene llevarnos bien con ${N.d.place}.`, wary: N.k === 'war' ? `De los de ${N.d.place} no me fío.` : `Los de ${N.d.place} algo quieren. Nadie da nada porque sí.`, thanks: `Lo de ${N.d.place} no me lo olvido.`, shame: 'No necesitamos que nadie nos dé de comer.', mad: N.k === 'liar' ? `A ${N.d.name?.split(' ')[0]} no le creo más nada.` : `Así que ${N.d.name?.split(' ')[0]} anda sacando comida...`, pity: `Pobre ${N.d.name?.split(' ')[0]}. Algo le habrá pasado.`, unfair: `Lo que le hicieron a ${N.d.name?.split(' ')[0]} no está bien.`, fair: `${N.d.name?.split(' ')[0]} se lo buscó.`, doubt: `${N.fromN?.split(' ')[0]} cuenta cada cosa... No sé si creerle.` }[N.take] ?? '';
 }
 // Para la ficha del pueblo: de lo que pasó, cuántos se enteraron y qué piensan. folk: su gente.
 const MANY = {
+  horror: ['con espanto', 'con espanto'],
   proud: ['con orgullo de haber peleado', 'con orgullo de haber peleado'], blame: ['le echa la culpa a quien manda', 'le echan la culpa a quien manda'], foe: ['con bronca contra ellos', 'con bronca contra ellos'], hero: ['admira a quien los defendió', 'admiran a quien los defendió'],
   ready: ['quiere pelear', 'quieren pelear'], relief: ['con alivio', 'con alivio'], fear: ['con miedo', 'con miedo'], calm: ['no le da importancia', 'no le dan importancia'], gain: ['cree que conviene', 'creen que conviene'], wary: ['desconfía', 'desconfían'], thanks: ['agradece', 'agradecen'], shame: ['no quiere deberle nada a nadie', 'no quieren deberle nada a nadie'],
   awe: ['admira', 'admiran'], mock: ['se ríe', 'se ríen'], glad: ['se alegra', 'se alegran'], scold: ['cree que está mal', 'creen que está mal'], jealous: ['con celos', 'con celos'],
