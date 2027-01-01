@@ -18,17 +18,17 @@ import { YEAR, YEAR_DAYS, hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=862';
+import { share } from '../ai/own-way.js?v=863';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=862';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=863';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=862';
-import { rulesWill, wantsRule } from './own-call.js?v=862';
-import { useOf } from './customs.js?v=862';
-import { creed, godById, godTitle } from './faith.js?v=862';
-import { leansOn, wealthOf } from './economy.js?v=862';
+import { lifeOf } from './life.js?v=863';
+import { rulesWill, wantsRule } from './own-call.js?v=863';
+import { useOf } from './customs.js?v=863';
+import { creed, godById, godTitle } from './faith.js?v=863';
+import { leansOn, wealthOf } from './economy.js?v=863';
 
 export const TERM = 2 * YEAR, TURN = YEAR;                                // cada cuánto se vota (dos años: 16 días, lo pidió el dueño el 31 dic; hasta la v851 eran 4 días) y cuánto le toca a cada uno del consejo. El consejo se renueva cada 2 * TERM
 const every = y => `cada ${y > 1 ? `${y} años` : 'año'} (${y * YEAR_DAYS} días)`;
@@ -86,6 +86,8 @@ export function ideaOf(w, e, cap, n = 8) {
   const L = [...KS].sort((a, c) => s[c] - s[a]); return { k: L[0], s, gap: s[L[0]] - s[L[1]] };
 }
 const nudge = (w, e, k, d) => { const P = ((w.get(e, 'Brain').hum ??= { y: {} }).pol ??= { d: {} }); P.d[k] = r3(clamp((P.d[k] ?? 0) + d, -0.6, 0.6)); };
+// Le gustó lo que le propusieron (proposals.js): le quedan un poco más de ganas, y se le van yendo. No cambia el sistema: para eso está `daily`.
+export const leanTo = (w, e, k) => { if ((w.get(e, 'Brain').hum?.pol?.d?.[k] ?? 0) < 0.2) nudge(w, e, k, 0.08); };
 // Lo que le hizo pensar el día: con hambre, con nervios o viendo que echan a uno, el sistema que hay le gusta menos.
 function dayFelt(w, e, cap, v, tick) {
   const H = (w.get(e, 'Brain').hum ??= { y: {} }), D = (H.pol ??= { d: {} }).d, now = cap.polity?.k, m = mindOf(w, e), n = w.get(e, 'Needs'), st = w.get(e, 'Mood')?.stress ?? 0;

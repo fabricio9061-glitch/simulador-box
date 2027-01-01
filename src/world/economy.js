@@ -19,18 +19,18 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=862';
+import { share as raceShare } from '../ai/own-way.js?v=863';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=862';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=863';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=862';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=862';
-import { shopRows, shopOfOne } from './shops.js?v=862';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=862';
+import { deciders, headIn } from './polity.js?v=863';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=863';
+import { shopRows, shopOfOne } from './shops.js?v=863';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=863';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -53,6 +53,7 @@ export const owned = v => !!v && formOf(v) !== 'share';                   // ¿c
 export const live = (w, e) => w.has(e, 'Person') && w.has(e, 'Brain') && w.has(e, 'Health') && !w.has(e, 'Carcass');
 export const folkIn = (w, v) => [...w.query('Person', 'Health', 'Home', 'Brain', 'Needs')].filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && !w.has(e, 'Carcass') && !w.get(e, 'Brain').mad?.z);
 export const eco = (w, e) => ((w.get(e, 'Brain').hum ??= { y: {} }).eco ??= { d: {} });
+export const leanTo = (w, e, k) => { const D = eco(w, e).d; if ((D[k] ?? 0) < 0.2) D[k] = r3((D[k] ?? 0) + 0.08); };   // le gustó lo que le propusieron (proposals.js)
 export const nudge = (w, e, k, d) => { const D = eco(w, e).d; D[k] = r3(clamp((D[k] ?? 0) + d, -0.6, 0.6)); };
 export const note = (w, e, tick, k, o, what) => { eco(w, e).last = { k, name: o != null ? first(w, o) : '', what, at: tick }; };
 

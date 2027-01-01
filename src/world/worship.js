@@ -10,7 +10,7 @@
 // Structure 'shrine': { god: 'you' o id, fold, lv: 0 a 3, parts: 0 a 1 (lo que lleva de la etapa que sigue), by, day, gifts: [{ k, at, by }], feastAt, feasts, broke }
 // village.feast = { shrine, by, k, why, at, phase: gather | rite | eat | dance, since, tale, came: [] }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=862';
+import { hourOf } from '../core/calendar.js?v=863';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
@@ -19,15 +19,15 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { roomToBuild } from './build-room.js?v=862';
+import { roomToBuild } from './build-room.js?v=863';
 import { onCastle } from './townplan.js';
 import { onCave, onRock } from './ground.js';
 import { solidAt } from './drawn-room.js';
 import { waterIn } from './dry-land.js';
-import { temperOf } from './society.js?v=862';
-import { FOOD, humOf, wrong, tally } from './brawl.js?v=862';
-import { adultsOf, sentence } from './orders.js?v=862';
-import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=862';
+import { temperOf } from './society.js?v=863';
+import { FOOD, humOf, wrong, tally } from './brawl.js?v=863';
+import { adultsOf, sentence } from './orders.js?v=863';
+import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=863';
 
 export const ALTAR_BOX = [-1, 1, -2, 0], HOUR = TPD / 24;
 export const LEVELS = [null, { name: 'Altar de piedras' }, { name: 'Altar', followers: 4, cost: { stone: 4, wood: 4 }, age: 1.5 }, { name: 'Templo', followers: 7, cost: { stone: 8, wood: 8 }, age: 3 }];
@@ -119,6 +119,10 @@ function callFeast(w, grid, v, tick) {
     const g = godById(st.god), why = REASONS.find(r => r[0](w, v, g, tick, grid))?.[1] ?? (st.feasts ? 'juntarse, que hace días que no lo hacen' : 'estrenar el altar');
     v.feast = { shrine: a, by, k: st.god, why, at: tick, phase: 'gather', since: tick, came: [] }; tally(grid, 'fiesta'); log(v, tick, `${nameOf(w, by)} invitó a todos a una fiesta ${forGod(st.god)}, para ${why}`); return;
   }
+}
+// La mayoría quiere una fiesta (proposals.js): no esperan los días de siempre, pero alguien la tiene que organizar y tiene que haber comida.
+export function feastSoon(w, v, tick) {
+  let ok = false; for (const a of altars(w)) { const st = w.get(a, 'Structure'); if ((st.village ?? 0) !== vid(v) || st.lv < 1 || flock(w, v, st.fold).length < MIN) continue; ok = true; if (!v.feast) st.feastAt = Math.min(st.feastAt ?? tick, tick - 3.3 * TPD); } return ok;
 }
 export const guests = (w, v, a) => [...w.query('Person', 'Brain')].filter(e => { const j = w.get(e, 'Brain').job; return j?.type === 'Feast' && j.on === a; });
 function runFeast(w, grid, v, tick) {
