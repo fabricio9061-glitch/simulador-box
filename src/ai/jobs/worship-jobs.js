@@ -4,9 +4,9 @@ import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take } from '../../entities/inventory.js';
-import { foodOn, tally } from '../../world/brawl.js?v=860';
-import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=860';
-import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=860';
+import { foodOn, tally } from '../../world/brawl.js?v=861';
+import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=861';
+import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=861';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(pos(ctx.w, e)), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 7000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };

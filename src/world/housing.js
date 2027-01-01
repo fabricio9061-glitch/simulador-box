@@ -3,14 +3,14 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, roomToBuild } from './build-room.js?v=860';
+import { HOUSE_ART, roomToBuild } from './build-room.js?v=861';
 import { chooseSite } from './townplan.js';
 import { opinion } from './social.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=860';
-import { raiseWorks } from './raise-works.js?v=860';
-import { agreed } from './plea.js?v=860';
+import { landSite, startGrab } from './encroach.js?v=861';
+import { raiseWorks } from './raise-works.js?v=861';
+import { agreed } from './plea.js?v=861';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;

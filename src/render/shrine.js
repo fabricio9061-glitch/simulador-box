@@ -1,7 +1,7 @@
 // El altar donde se juntan a rezar (world/worship.js): piedras apiladas que crecen carga por carga, después una mesa de piedra con su figura, y al final un templo chico y abierto.
 // Cada raza con lo suyo: la gente y los neandertales, piedra de campo y paja; los enanos, sillares y pizarra; los orcos, troncos y cuero; los elfos, piedra con musgo y hojas; los aliens, metal y vidrio.
 // La tela y la vela llevan el color de lo que cuida su dios. Hasta la figura va con el punto fino de la gente, como las tumbas; el templo, con el de los edificios.
-import { Art, M, dye, made, nz, boulder, thatch, shakes, tiles } from './build-kit.js?v=860';
+import { Art, M, dye, made, nz, boulder, thatch, shakes, tiles } from './build-kit.js?v=861';
 import { vnoise } from './noise.js';
 
 export const GOD_COLOR = { you: '#f2c94c', storm: '#5a86c8', harvest: '#d8a83a', hunt: '#7a9a4a', sea: '#3f9aa8', war: '#b83a3a', death: '#7a6a9a', birth: '#e08a9a', love: '#d85a84', forge: '#d8703a', heal: '#5aa870', trick: '#a060b0', night: '#4a4a96', wise: '#4a7ab0', sky: '#8ab8e0' };

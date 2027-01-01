@@ -1,19 +1,19 @@
 // Las construcciones de las razas puestas por quien juega (Construir). En Modo Dios aparecen terminadas; en los demás modos quedan pedidas y las
 // levanta su gente, con sus manos y sus materiales, como las que deciden ellos.
 // Terminar una obra lo hace siempre la función de su raza (layStone, tiePart, knot, meltPart): acá solo se le deja puesta la última parte.
-import { RACE_WORKS } from '../data/race-works.js?v=860';
+import { RACE_WORKS } from '../data/race-works.js?v=861';
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { canHut } from './housing.js';
-import { clearRuinAt } from './ruins.js?v=860';
+import { clearRuinAt } from './ruins.js?v=861';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { stepAside, strip } from './raise-works.js?v=860';
-import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=860';
-import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=860';
-import { COST as NEEDS, HALF as NEA_HALF, costOf as neaCost, tiePart as neaPart, workOf as neaWork } from './neander-folk.js?v=860';
-import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=860';
-import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=860';
+import { stepAside, strip } from './raise-works.js?v=861';
+import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=861';
+import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=861';
+import { COST as NEEDS, HALF as NEA_HALF, costOf as neaCost, tiePart as neaPart, workOf as neaWork } from './neander-folk.js?v=861';
+import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=861';
+import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=861';
 
 // at: dónde guarda el pueblo la obra en curso; open: la obra en curso; site: cómo empieza una; last: la deja a un paso de terminar; part: ese paso;
 // ready: si ya tienen con qué empezarla (si no, primero siguen con lo suyo).
