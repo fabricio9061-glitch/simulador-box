@@ -132,6 +132,7 @@ export function makeWorkshop(w, grid, village, x, y, buildKind) {
 }
 
 const has = (w, e) => e != null && w.has(e, 'Structure');
+export const breadGoal = people => people * 3;                                // hasta cuánto pan guardan: unos tres días de comida; más, el trigo aguanta mejor en grano
 
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
@@ -142,7 +143,7 @@ export function wantedRecipe(w, village, store, adults) {
   if (O && countOf(store, O.item) > 0) store = { ...store, items: { ...store.items, [O.item]: Math.max(0, countOf(store, O.item) - 8) } };
   const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara
   if (hoe) return hoe;
-  if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < adults * 3) return 'bread';
+  if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < breadGoal(adults)) return 'bread';
   if (has(w, village.press) && countOf(store, 'oil') < 6 + adults * 2) {   // siempre queda algo sin prensar, para plantar y sembrar
     if (countOf(store, 'olive') >= 7) return 'oil';
     if (countOf(store, 'sunseed') >= 9) return 'sunoil';
@@ -241,7 +242,7 @@ export function workshopSystem(w, grid, village, tick) {
   }
   if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
-  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && grainComing(grid, village, store, own) ? BUILD.MILL
+  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && grainComing(grid, village, store) ? BUILD.MILL
     : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET   // barato, y los que comercian ya lo están necesitando
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
@@ -273,10 +274,10 @@ function freeMill(grid, village) {
 
 // ¿Vale la pena un molino? Con trigo guardado, o con el trigal por madurar: si esperan a tener veinte juntos en el almacén, un pueblo grande se lo come en grano antes
 // y el molino no llega nunca. Molido y horneado rinde una cuarta parte más.
-function grainComing(grid, village, store, people) {
+function grainComing(grid, village, store) {
   if (countOf(store, 'wheat') >= 20) return true;
-  let n = 0; for (const i of grid.farmList) if (!grid.crop[i] && (grid.farm[i] === FARM.RIPE || (grid.farm[i] === FARM.SOWN && grid.growth[i] > 0.45)) && fieldOwner(grid, i) === (village.id ?? 0)) n++;
-  return n >= Math.max(20, people);
+  let n = 0; for (const i of grid.farmList) if (!grid.crop[i] && (grid.farm[i] === FARM.RIPE || (grid.farm[i] === FARM.SOWN && grid.growth[i] > 0.3)) && fieldOwner(grid, i) === (village.id ?? 0)) n++;
+  return n >= 20;                                                        // pedía uno por persona, y a un pueblo de cincuenta con huerta no le llegaba nunca (v898)
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.
