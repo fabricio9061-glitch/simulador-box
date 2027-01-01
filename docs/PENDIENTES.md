@@ -2,6 +2,8 @@
 
 Última revisión: 2027-01-01, con la v885. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
+**Rama de revisión `codex/arreglos-simulacion`** · El dueño pidió dejar estos cambios fuera de `main` para que Claude pueda revisarlos. Ver [soluciones, resultados y límites de las pruebas](REVISION-SIMULACION.md). El arreglo de ampliaciones independientes es distinto del caso de las primeras casas en la isla 777, que sigue pendiente.
+
 ## Pedidos del dueño sin hacer
 
 - **Que crezcan los pueblos chicos (1 ene):** «dia 7 esto es lo unico que han hecho cuanto tardan en crecer el pueblo ?», «la idea es que puedas ver una civilización crecer pero no estar 5 horas reales esperando» y «En la vida real la gente pone casas una al lado de otra». **Casas en hilera y lo que trababa: hecho** (v885). Lo que sigue, en orden:
