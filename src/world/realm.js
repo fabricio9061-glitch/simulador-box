@@ -7,9 +7,10 @@ import { lifeStage } from '../entities/spawn.js';
 import { assignHome } from './village.js';
 import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
-import { wantsRule } from './own-call.js?v=865';
-import { WAYS } from './polity.js?v=865';
+import { wantsRule } from './own-call.js?v=866';
+import { WAYS } from './polity.js?v=866';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);
@@ -140,7 +141,7 @@ export function appoint(w, grid, root, v, king, best, exclude = null) {
   const single = family.filter(e => w.get(e, 'Family').partner == null && !w.has(e, 'Leader') && !w.has(e, 'Soldier') && !w.has(e, 'Sick') && !childrenOf(w, e).length && (w.get(e, 'Home').village ?? 0) === realmId(v) && mindOf(w, e).curious + mindOf(w, e).bold > 0.9).sort(byAge(w))[0];
   if (single != null && v.center) {
     const p = w.get(single, 'Position');
-    if (findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { maxNodes: 12000, adjacent: true })) { moveTo(w, v, single); return single; }
+    if (findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { wade: AFOOT, maxNodes: 12000, adjacent: true })) { moveTo(w, v, single); return single; }
   }
   return best;
 }

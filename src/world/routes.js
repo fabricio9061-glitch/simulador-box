@@ -2,15 +2,16 @@
 // o que tiene a alguien viajando ahora (village.caravan). El camino es el que hacen de verdad: a pie lo busca pathfinding.js y por mar, seaRoute (fishing.js).
 import { TICKS_PER_DAY } from '../core/time.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { BOATS, seaRoute } from './fishing.js';
 import { asAnyone } from './height.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { atWarWith, harbor } from './trade.js?v=865';
+import { atWarWith, harbor } from './trade.js?v=866';
 
 const id = v => v.id ?? 0, OLD = 20 * TICKS_PER_DAY;                       // si hace más que esto que nadie va, la ruta se ve apagada
 const spot = (w, e) => { const p = e != null && w.get(e, 'Position'); return p ? [Math.floor(p.x), Math.floor(p.y)] : null; };
 const feet = (grid, [x, y]) => [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1], [0, 0]].map(([a, b]) => [x + a, y + b]).find(t => grid.passable(...t)) ?? [x, y];
-const walk = (grid, a, b) => { const f = feet(grid, a), p = findPath(grid, f[0], f[1], b[0], b[1], { adjacent: true, maxNodes: 20000 }); return p && [a, f, ...p, b]; };
+const walk = (grid, a, b) => { const f = feet(grid, a), p = findPath(grid, f[0], f[1], b[0], b[1], { adjacent: true, maxNodes: 20000, wade: AFOOT }); return p && [a, f, ...p, b]; };
 
 // Tramos de la ruta: [[puntos], por mar]. null si hoy no hay cómo ir.
 function trace(w, grid, v, u, sea) {

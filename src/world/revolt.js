@@ -7,15 +7,16 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { floatText, burst } from '../core/fx.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=865';
-import { doubtOf, doubtShare } from './whisper.js?v=865';
+import { temperOf } from './society.js?v=866';
+import { doubtOf, doubtShare } from './whisper.js?v=866';
 import { tickNow } from '../ai/mind.js';
 import { relation, setState } from './diplomacy.js';
 import { countOf } from '../entities/inventory.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
-import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=865';
+import { capitalOf, foundRealm, isCapital, joinRealm, kinWord, moveTo, rankLabel, realmId, realmName, tieRealms, townsOf } from './realm.js?v=866';
 
 const STEP = 300, YOUNG = 6 * TICKS_PER_DAY, REST = 5 * TICKS_PER_DAY, MIN_ADULTS = 4;
 const SHOUTS = ['¡Basta!', '¡Que se vayan!', '¡Queremos ser libres!', '¡Acá mandamos nosotros!'];
@@ -86,7 +87,7 @@ function answer(w, root, v, cap, king, tick) {
 
 function canWalk(w, grid, e, to) {
   const p = w.get(e, 'Position');
-  return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), to[0], to[1], { maxNodes: 12000, adjacent: true });
+  return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), to[0], to[1], { wade: AFOOT, maxNodes: 12000, adjacent: true });
 }
 
 // El pueblo se separa del reino.

@@ -13,13 +13,14 @@ import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 import { icy } from './ice-isle.js';
-import { YEAR } from '../core/calendar.js?v=865';
+import { YEAR } from '../core/calendar.js?v=866';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
+import { treads } from './ford.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
-import { accepts, farFor, ownHours } from '../ai/own-hours.js?v=865';
+import { accepts, farFor, ownHours } from '../ai/own-hours.js?v=866';
 import { hunterName } from './critters.js';
 import { buriedBeetle } from './beetles.js';
 import { pounceOn } from './bite.js';
@@ -55,7 +56,7 @@ function step(grid, o, x, y, v) {
   const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = x; o.y = y; if (p) { o.via.shift(); if (o.via.length) return false; o.via = null; return false; } return true; }
   const nx = o.x + dx / d * v, ny = o.y + dy / d * v;
-  if (!grid.passable(Math.floor(nx), Math.floor(ny), false) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.via = null; return 'wall'; }
+  if (!treads(grid, o, nx, ny) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.via = null; return 'wall'; }
   o.x = nx; o.y = ny; o.hx = dx / d; o.hy = dy / d;
   if (Math.abs(dx) > d * 0.15) o.face = dx > 0 ? 1 : -1;
   return false;
@@ -63,7 +64,7 @@ function step(grid, o, x, y, v) {
 function goTo(grid, o, x, y, next, v = WALK) {
   o.via = null;
   const round = openRoute(grid, o.x, o.y, x, y, ME, (a, b) => grid.passable(Math.floor(a), Math.floor(b), false));   // rodea piedras y cactus
-  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
+  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500, o); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
   o.s = 'walk'; o.tx = x; o.ty = y; o.next = next; o.v = v; o.t = 1500; return true;
 }
 // Un lugar suelto a menos de r casillas de (cx, cy).

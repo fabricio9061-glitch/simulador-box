@@ -6,7 +6,7 @@
 import { bedOf, fullness, lineOf, seedOf } from '../world/brook.js';
 import { isleTile } from '../world/ice-isle.js';
 import { depthOf, shoreOf } from '../world/wave.js';
-import { depthAt } from './water.js?v=865';
+import { depthAt } from './water.js?v=866';
 
 const G = 8, DEEP = 8;                                                      // lo más hondo que se camina
 const rowsOf = d => (d > 0 ? Math.min(DEEP, 1.5 + d * 8.5) : 0);
@@ -31,11 +31,11 @@ export function brookDepth(grid, x, y) {
   return best;
 }
 // Los puntos que se hunde quien pisa ahí con los pies en (x, y). i: su casilla. En una casilla de agua, el que no nada está parado sobre algo (un muelle,
-// un bote, el hielo).
-export function wadeRows(grid, x, y, i, lake = true) {
+// un bote, el hielo), salvo que vaya cruzando a pie (ford: world/ford.js).
+export function wadeRows(grid, x, y, i, lake = true, ford = false) {
   if (grid.built?.[i] === 18) return 0;                                      // sobre un puente va en seco (world/bridge.js)
   const b = rowsOf(brookDepth(grid, x, y)); if (!lake || b >= DEEP) return b;
-  const wet = grid.lakeWet; if (!wet || wet[i] || isleTile(grid.map, i)) return b;
+  const wet = grid.lakeWet; if (!wet || (wet[i] && !ford) || isleTile(grid.map, i)) return b;
   return Math.max(b, rowsOf(depthAt(x, y)));
 }
 // Entra y sale de a poco. m: la memoria de ese cuerpo.
@@ -73,7 +73,7 @@ export function critterSink(grid, c, size, ms) {
   let want = 0;
   if (!own && !c.aloft && !(c.rz > 0.1) && !c.climb && c.cp == null) {
     const i = Math.floor(c.y) * grid.w + Math.floor(c.x), walks = WALKS.has(c.k), g = c.young ? 0.55 : 0.4 + 0.6 * (c.sz ?? 1);
-    want = Math.min(top * g, walks && c.swim ? top : wadeRows(grid, c.rx, c.ry, i, walks) / size);
+    want = Math.min(top * g, walks && c.swim ? top : wadeRows(grid, c.rx, c.ry, i, walks, walks && !!c.ford) / size);
   }
   if (!want && !c._wade?.sink) return 0;
   return Math.round(ease(c._wade ??= {}, want, ms));

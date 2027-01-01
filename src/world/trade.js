@@ -6,24 +6,25 @@
 //   ai/jobs/trade-jobs.js. village.caravan es solo el aviso de que hay uno afuera.
 // · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
 // · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
-import { custom } from './customs.js?v=865';
-import { newsDeal } from './tidings.js?v=865';
+import { custom } from './customs.js?v=866';
+import { newsDeal } from './tidings.js?v=866';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=865';
+import { capitalOf, sameRealm } from './realm.js?v=866';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=865';
-import { canBuild, tendBoats } from './envoy-boat.js?v=865';
-import { stallOf, stockOf } from './stall.js?v=865';
-import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=865';
-import { starting } from './race-start.js?v=865';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=866';
+import { canBuild, tendBoats } from './envoy-boat.js?v=866';
+import { stallOf, stockOf } from './stall.js?v=866';
+import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=866';
+import { starting } from './race-start.js?v=866';
 import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -102,7 +103,7 @@ export function waysTo(w, grid, v, u, tick, budget) {
   if (W && W.key === key && tick - W.at < 2 * TPD) return W;
   if (budget.n-- <= 0) return W?.key === key ? W : null;
   const [x, y] = tileOf(w, v.storage), [a, b] = tileOf(w, u.storage), near = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(t => grid.passable(...t)) ?? [x, y];
-  const path = !!v.ice === !!u.ice ? findPath(grid, near[0], near[1], a, b, { adjacent: true, maxNodes: 20000 }) : null;   // a la isla de hielo no se llega caminando: ni se busca
+  const path = !!v.ice === !!u.ice ? findPath(grid, near[0], near[1], a, b, { adjacent: true, maxNodes: 20000, wade: AFOOT }) : null;   // a la isla de hielo no se llega caminando: ni se busca
   const sea = H ? landing(w, grid, u, H.kind, H.from) : null;
   return (memo[id(u)] = { key, at: tick, land: path?.length ?? null, sea, canoe: !path && !v.ice && H?.kind !== 'umiak' && cargoOf(w, v) == null && (v.race || u.race) ? mooring(w, grid, v, u) : null });   // canoe: si no hay en qué cruzar, dónde se podría armar un bote
 }
