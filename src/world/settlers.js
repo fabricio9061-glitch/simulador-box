@@ -3,9 +3,10 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { outcast } from './worship.js?v=888';
-import { hourOf } from '../core/calendar.js?v=888';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=888';
+import { flees } from './devotion.js?v=889';
+import { outcast } from './worship.js?v=889';
+import { hourOf } from '../core/calendar.js?v=889';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=889';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -20,14 +21,14 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=888';
-import { townName } from './town-names.js?v=888';
-import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=888';
+import { temperOf, seatLeader } from './society.js?v=889';
+import { townName } from './town-names.js?v=889';
+import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=889';
 import { relation } from './diplomacy.js';
-import { urgeOf } from './whisper.js?v=888';
-import { SOME } from './claims.js?v=888';
-import { aimV, founded } from './aims.js?v=888';
-import { seekRefuge } from './refuge.js?v=888';
+import { urgeOf } from './whisper.js?v=889';
+import { SOME } from './claims.js?v=889';
+import { aimV, founded } from './aims.js?v=889';
+import { seekRefuge } from './refuge.js?v=889';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido
@@ -60,6 +61,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
   push(((v.approval ?? 0.6) - 0.5) * -0.9, 'acá se vive mal', true);
   if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
   { const Q = w.get(e, 'Brain').pest; if (Q && tick - Q.at < TPD && Q.k > 0.4) push(Q.k * 0.3, 'hay peste en el pueblo', true); }   // (plague.js)
+  push(flees(w, e, tick), 'le tiene miedo a su dios', true);   // (devotion.js)
   push(outcast(w, e, tick), F ? 'la tratan de hereje' : 'lo tratan de hereje', true);   // (worship.js)
   if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
   { const P = w.get(e, 'Brain').place; if (P?.fear > 0.5) push(Math.min(0.25, (P.fear - 0.3) * 0.3), `hay ${P.why} cerca`, true); }   // (safe-place.js)
