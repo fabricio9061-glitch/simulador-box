@@ -45,8 +45,8 @@ export function wornBy(w, e) {
   if (at('Spear')) L.push(['spear', 'Lanza de caza', uses(at('Spear').uses)]);
   if (at('Bow')) L.push(['bow', 'Arco', `${at('Bow').arrows} ${at('Bow').arrows === 1 ? 'flecha' : 'flechas'}`]);
   if (at('Knife')) L.push(['knife', 'Cuchillo', uses(at('Knife').uses)]);
-  if (t) L.push([t.kind === 'axe' ? 'axe' : 'pick', `${t.kind === 'axe' ? 'Hacha' : 'Pico'}${t.stone ? ' de piedra' : ''}`, uses(t.uses)]);
-  if (h) L.push(['hoe', cap(HOES[h.kind].name), `le alcanza para ${h.uses} ${h.uses === 1 ? 'casilla' : 'casillas'}`]);
+  if (t) L.push([`${t.stone ? 's' : ''}${t.kind === 'axe' ? 'axe' : 'pick'}`, `${t.kind === 'axe' ? 'Hacha' : 'Pico'}${t.stone ? ' de piedra' : ''}`, uses(t.uses)]);
+  if (h) L.push([h.kind, cap(HOES[h.kind].name), `le alcanza para ${h.uses} ${h.uses === 1 ? 'casilla' : 'casillas'}`]);
   if (at('Rod')) L.push(['rod', 'Caña de pescar', uses(at('Rod').uses)]);
   if (at('Net')) L.push(['net', 'Red de pescar', '']);
   if (s?.shield > 0 || g?.k === 'escudo') L.push(['shield', 'Escudo', '']);

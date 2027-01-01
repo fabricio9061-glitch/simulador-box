@@ -91,6 +91,7 @@ import { laborStep, bornStep, laborText } from './critter-birth.js';
 import { initSquirrels, squirrelStep, squirrelDay, squirrelReact, squirrelScare, squirrelInfo, releaseSquirrel, tucked as squirrelIn } from './squirrels.js';
 import { fairyStep, fairyReact, fairyScare, fairyTick, fairyInfo, releaseFairy } from './fairies.js?v=880';
 import { fairySights } from './fairy-folk.js?v=880';
+import { dragonSights } from './dragon-folk.js?v=880';
 import { hedgehogStep, hedgehogDay, hedgehogReact, hedgehogScare, initHedgehogs, releaseHedgehog, hedgehogInfo, balled } from './hedgehog.js';
 import { moleStep, moleDay, moleReact, moleScare, initMoles, releaseMole, moleInfo, inEarth } from './star-mole.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
@@ -435,6 +436,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 1267) news = chameleonDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1289) news = lizardDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1201) news = squirrelDay(grid, rng, list, tick, env, cs) ?? news;
+  if (tick % 10 === 8) { dragonSights(w, grid, tick); if (grid.dragonGifts?.length) grid.dragonGifts = grid.dragonGifts.filter(g => g.n > 0 && tick - g.at < 1.5 * TICKS_PER_DAY); }   // quién lo ve (dragon-folk.js)
   if (tick % 10 === 6) { if (tick % 50 === 6) fairyTick(w, grid, tick); fairySights(w, grid, tick, env); }   // quién las ve, y lo que ellas dejan (fairy-folk.js)
   if (tick % TICKS_PER_DAY === 1167) news = hedgehogDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1067) news = moleDay(grid, rng, list, tick, env, cs) ?? news;

@@ -105,6 +105,6 @@ export function mindIcon(name) {
   return canvases.get(name);
 }
 // El mismo dibujo con su color cambiado (carne ahumada, pescado seco, una fruta cualquiera).
-const DYE = { fruit: RED, meat: MEAT, fish: WATER };
+const DYE = { fruit: RED, shroom: WOOD, meat: MEAT, fish: WATER };
 export const tintedIcon = (name, to) => bakeIcon(ART[name], DYE[name], to);
 export const MIND_ICONS = Object.keys(ART);

@@ -23,6 +23,7 @@ import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
 import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=880';
 import { tellFairy, fairyMindText } from '../world/fairy-folk.js?v=880';
+import { tellDragon, dragonMindText } from '../world/dragon-folk.js?v=880';
 import { tellUni, uniMindText } from '../world/unicorn-folk.js?v=880';
 import { passDoubt } from '../world/whisper.js?v=880';
 import { HOUR } from '../core/calendar.js?v=880';
@@ -235,6 +236,7 @@ export function gossip(ctx, e, o) {
   const say = (what, txt) => { H.toldAt = tick + 150; O.heard = { from: e, what, at: tick }; const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.3, txt, '#f4e6c8', 'people'); tally(grid, 'cuenta'); return true; };
   if (passDoubt(ctx, e, o, trust)) return say({ t: 'doubt' }, 'Yo no confiaría tanto...');   // le metieron la duda (world/whisper.js)
   const back = tellRisen(w, grid, e, o, tick); if (back) return say(back, '¡Volvió! ¡Lo vi!');
+  const wyrm = tellDragon(w, grid, e, o, tick); if (wyrm) return say(wyrm, wyrm.hero ? '¿Y no te comió?' : wyrm.k ? '¿Un dragón? ¿Dónde?' : 'Sería un pájaro grande...');
   const big = tellBigfoot(w, grid, e, o, tick); if (big) return say(big, big.k ? '¿De verdad lo viste?' : 'Eso era un oso...');
   // De lo que piensa (los dioses, cómo gobernarse, de quién son las cosas) habla a veces aunque haya novedades: más el curioso y el sociable. Con guerras cerca siempre
   const uni = tellUni(w, grid, e, o, tick); if (uni) return say(uni, uni.k ? '¿Un unicornio? ¡Contame!' : 'Ja, ja. Un unicornio...');
@@ -338,6 +340,7 @@ export function humanMindText(w, e, tick) {
   const pd = pleaText(w, e, tick); if (pd) out.push(pd); const of = offerText(w, e, tick); if (of) out.push(of);
   const tt = togetherText(w, e, tick); if (tt) out.push(tt);
   const bf = bigfootMindText(w, e, tick); if (bf) out.push(bf);
+  const dr = dragonMindText(w, e, tick); if (dr) out.push(dr);
   const fy = fairyMindText(w, e, tick); if (fy) out.push(fy);
   const un = uniMindText(w, e, tick); if (un) out.push(un);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
