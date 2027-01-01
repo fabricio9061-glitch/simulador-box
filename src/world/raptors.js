@@ -1,6 +1,6 @@
 // La vida de las aves de presa fuera de la caza (águila, búho y buitre): la pareja, las ramas, los huevos y los hijos. Lo que quiere sale de ai/raptor-mind.js; la caza está en critters.js (eagleStep).
 import { hatch } from './hatching.js';
-import { YEAR } from '../core/calendar.js?v=892';
+import { YEAR } from '../core/calendar.js?v=893';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { perchOf, owlTree } from './critters.js';
 import { raptor } from './critter-life.js';

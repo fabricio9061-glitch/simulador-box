@@ -19,19 +19,19 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=892';
+import { share as raceShare } from '../ai/own-way.js?v=893';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=892';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=893';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { DRY_MEATS, isRaw } from '../data/meats.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=892';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=892';
-import { shopRows, shopOfOne } from './shops.js?v=892';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=892';
+import { deciders, headIn } from './polity.js?v=893';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=893';
+import { shopRows, shopOfOne } from './shops.js?v=893';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=893';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },

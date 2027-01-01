@@ -2,17 +2,17 @@
 // árboles. A la escala de los demás sprites: 16 píxeles por casilla, con luz de arriba a la izquierda y sombra al pie. Lo que se ve en
 // cada mata es lo que tiene de verdad (grid.fruit): los capullos abiertos, las flores o las hojas que todavía no juntaron.
 import { frostTile } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=892';
+import { TILE } from './terrain-render.js?v=893';
 import { HD_Z } from './hd.js';
-import { half, berryBushFrame } from './plants.js?v=892';
+import { half, berryBushFrame } from './plants.js?v=893';
 import { idOf, isDry, lying, lyingAt, tornState } from '../world/torn.js';
-import { windAt } from './grass.js?v=892';
+import { windAt } from './grass.js?v=893';
 import { FARM } from '../world/farm.js';
 import { hash } from '../core/rng.js';
 import { plantOf, fruitLevel } from '../world/harvest.js';
 import { rimOf } from './pick-rim.js';
 import { nudge } from './apart.js';
-import { plantBurn } from '../world/cactus-fire.js?v=892';
+import { plantBurn } from '../world/cactus-fire.js?v=893';
 import { CACTUS } from '../world/solid.js';
 
 import { CROPS } from '../data/harvest.js';
