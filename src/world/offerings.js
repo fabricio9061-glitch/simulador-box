@@ -19,13 +19,13 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { adultsOf } from './orders.js?v=890';
-import { tally } from './brawl.js?v=890';
-import { creed, fe, feOf, nudge } from './faith.js?v=890';
-import { altarFor, edible, storeFood } from './worship.js?v=890';
+import { adultsOf } from './orders.js?v=891';
+import { tally } from './brawl.js?v=891';
+import { blind, creed, fe, feOf, nudge } from './faith.js?v=891';
+import { altarFor, edible, storeFood } from './worship.js?v=891';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3, first = (w, e) => nameOf(w, e).split(' ')[0], cap = s => s[0].toUpperCase() + s.slice(1);
-const see = (w, e, x) => { const q = fe(w, e); q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; };
+const see = (w, e, x) => { const q = fe(w, e); if (x < 0 && blind(w, e, 'you')) return; q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; };
 const storeOf = (w, v) => (v?.storage != null && w.has(v.storage, 'Inventory') ? w.get(v.storage, 'Inventory') : null);
 
 // Lo que se puede pedir. say: el botón · of: «pediste...» · what: qué hacen ellos
@@ -57,7 +57,7 @@ export function decideGive(w, grid, v, e, tick) {
   const poor = { food: storeFood(S) < mouths ? 0.45 : storeFood(S) < mouths * 2.5 ? 0.15 : 0, flowers: -0.12, worth: 0.16, animal: penned(w, v).length < 3 ? 0.2 : 0.1 }[W.k] + (W.k !== 'flowers' && n.hunger < 0.35 ? 0.25 : 0);
   const love = 0.75 * c + 0.45 * Math.max(0, view) + 0.1 * m.social, fear = 0.3 * c + 0.8 * Math.max(0, -view) + 0.3 * m.nervous - 0.25 * m.bold;
   const no = 0.33 + 0.18 * m.bold + 0.12 * m.curious + poor + 0.1 * ask + 0.25 * Math.max(0, -view) * m.bold, yes = Math.max(love, fear) + luck(e, W.at, 961);
-  const g = q.give = { at: W.at, k: W.k, how: yes > no ? (fear > love ? 'fear' : 'love') : 'no' }; tally(grid, 'ofrenda:' + g.how);
+  const g = q.give = { at: W.at, k: W.k, how: blind(w, e, 'you') ? 'love' : yes > no ? (fear > love ? 'fear' : 'love') : 'no' }; tally(grid, 'ofrenda:' + g.how);
   if (g.how === 'no') {
     const X = { need: poor > 0.3 ? poor + 0.1 : 0, tired: ask * 0.14, anger: view < -0.15 ? 0.1 - view * 0.5 : 0, belief: c < 0.3 ? 0.3 : 0, own: 0.12 + (W.k === 'worth' ? 0.1 : 0) }; g.why = Object.keys(X).reduce((a, b) => (X[b] > X[a] ? b : a));
     if (g.why === 'need') { see(w, e, -0.1); feel(w, e, 'enojo', 'le piden comida cuando no alcanza', tick, 500); } else if (g.why === 'tired') see(w, e, -0.06);

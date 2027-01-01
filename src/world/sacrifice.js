@@ -10,7 +10,7 @@
 // village.rited = lo último: { at, end, how: 'refused' | 'nobody' | 'fled' | 'hidden' | 'stopped' | 'spared' | 'done' | 'off', name, kid, self, yes, no }     village.rites = [cuándo murió alguien]
 // fe.life = { at, how: 'faith' | 'fear' | 'no' }     fe.lost = { at, name, kid, k: cuánto le pesa }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=890';
+import { hourOf } from '../core/calendar.js?v=891';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -20,16 +20,16 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { tieWord } from './life.js?v=890';
-import { adultsOf } from './orders.js?v=890';
-import { tally } from './brawl.js?v=890';
-import { witnessed } from './prayers.js?v=890';
-import { fe, feOf, nudge } from './faith.js?v=890';
-import { altarFor } from './worship.js?v=890';
+import { tieWord } from './life.js?v=891';
+import { adultsOf } from './orders.js?v=891';
+import { tally } from './brawl.js?v=891';
+import { witnessed } from './prayers.js?v=891';
+import { blind, fe, feOf, nudge } from './faith.js?v=891';
+import { altarFor } from './worship.js?v=891';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0], vid = v => v?.id ?? 0, luck = (e, t, k, x = 0.3) => (hash(e, t, k) - 0.5) * x;
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']), kin = (w, e, o) => KIN.has(tieWord(w, e, o)), here = (w, e, v) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0 && (w.get(e, 'Home')?.village ?? 0) === vid(v);
-const see = (w, e, x) => { const q = fe(w, e); q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; }, strain = (w, e, x) => { const M = w.get(e, 'Mood'); if (M) M.stress = clamp(M.stress + x, 0, 1); };
+const see = (w, e, x) => { const q = fe(w, e); if (x < 0 && blind(w, e, 'you')) return; q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; }, strain = (w, e, x) => { const M = w.get(e, 'Mood'); if (M) M.stress = clamp(M.stress + x, 0, 1); };
 const mine = (w, e, v) => { const l = feOf(w, e)?.life; return v?.rite && l?.at === v.rite.at ? l : null; }, hears = (w, e) => { const q = feOf(w, e); return !!q && ((q.d.you ?? 0) >= 0.3 || ((q.view ?? 0) < -0.3 && (q.d.you ?? 0) > 0.08)); };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 export const altarOf = (w, v) => { const a = altarFor(w, v, 'you'); return a != null && w.get(a, 'Structure').lv > 0 ? a : null; };
@@ -47,7 +47,7 @@ export function weigh(w, grid, v, e, tick) {
   const R = v.rite, q = fe(w, e), m = mindOf(w, e), c = q.d.you ?? 0, view = q.view ?? 0, past = (v.rites ?? []).filter(t => tick - t < 8 * TPD).length;
   const faith = 0.85 * c + 0.3 * Math.max(0, view) + 0.1 * m.nervous, fear = 0.3 * c + 0.75 * Math.max(0, -view) + 0.35 * m.nervous - 0.3 * m.bold + 0.2 * (v.fear ?? 0);
   const no = 0.42 + 0.2 * m.bold + 0.18 * m.social + 0.1 * m.curious + 0.12 * past + (w.get(e, 'Person')?.temper === 'generoso' ? 0.1 : 0), yes = Math.max(faith, fear) + luck(e, R.at, 971);
-  const l = q.life = { at: R.at, how: yes > no ? (fear > faith ? 'fear' : 'faith') : 'no' }; tally(grid, 'vida:' + l.how); strain(w, e, l.how === 'faith' ? 0.04 : 0.12);
+  const l = q.life = { at: R.at, how: blind(w, e, 'you') ? 'faith' : yes > no ? (fear > faith ? 'fear' : 'faith') : 'no' }; tally(grid, 'vida:' + l.how); strain(w, e, l.how === 'faith' ? 0.04 : 0.12);
   if (l.how === 'no') { see(w, e, -0.12); if (c > 0) nudge(w, e, 'you', -0.05); feel(w, e, m.bold > m.nervous ? 'enojo' : 'miedo', 'su dios pidió una vida', tick, 600); } return l;
 }
 // A quién nombra uno: al que menos quiere. null: no se anima a nombrar a nadie.
@@ -59,7 +59,7 @@ function names(w, v, e, all, tick) {
 }
 function choose(w, grid, v, yes, tick) {
   const R = v.rite, all = [...w.query('Person', 'Health', 'Home', 'Age')].filter(o => here(w, o, v) && (lifeStage(w, o) !== 'young' || w.get(o, 'Age').ticks > KID * TPD)), soul = yes.filter(e => mine(w, e, v).how === 'faith' && !w.has(e, 'Pregnancy') && !all.some(o => lifeStage(w, o) === 'young' && tieWord(w, e, o) === 'hijo'))
-    .map(e => [e, 0.9 * (feOf(w, e).d.you ?? 0) + 0.3 * Math.max(0, feOf(w, e).view ?? 0) + 0.15 * mindOf(w, e).bold + (lifeStage(w, e) === 'old' ? 0.2 : 0) + luck(e, tick, 973, 0.4)]).sort((a, b) => b[1] - a[1])[0];
+    .map(e => [e, 0.9 * (feOf(w, e).d.you ?? 0) + 0.3 * Math.max(0, feOf(w, e).view ?? 0) + 0.15 * mindOf(w, e).bold + (lifeStage(w, e) === 'old' ? 0.2 : 0) + (blind(w, e, 'you') ? 0.15 : 0) + luck(e, tick, 973, 0.4)]).sort((a, b) => b[1] - a[1])[0];
   if (soul && soul[1] > 1.02) { R.who = soul[0]; R.self = true; }
   else { const N = {}; R.votes = {}; for (const e of yes) { const o = names(w, v, e, all, tick); if (o != null) { R.votes[e] = o; N[o] = (N[o] ?? 0) + 1; } } const top = Object.keys(N).sort((a, b) => N[b] - N[a] || a - b)[0]; if (top == null) return false; R.who = +top; }
   R.name = nameOf(w, R.who); R.kid = lifeStage(w, R.who) === 'young'; tally(grid, R.self ? 'vida:seOfrece' : R.kid ? 'vida:chico' : 'vida:elegido'); return true;
