@@ -4,13 +4,13 @@ import { GOODS } from '../data/harvest.js';
 import { countOf, total } from '../entities/inventory.js';
 import { FOODS } from '../ai/jobs/villager-jobs.js';
 import { ITEM_NAMES } from './build.js';
-import { allTowns } from './census.js?v=881';
-import { DRY_OF, hungOn } from './drying.js?v=881';
-import { cash, freeIn, owned } from './economy.js?v=881';
+import { allTowns } from './census.js?v=882';
+import { DRY_OF, hungOn } from './drying.js?v=882';
+import { cash, freeIn, owned } from './economy.js?v=882';
 import { HOES } from './hoe.js';
 import { factionOf } from './kingdoms.js';
 import { WEAPONS } from './military.js';
-import { capitalsOf, realmId, realmName } from './realm.js?v=881';
+import { capitalsOf, realmId, realmName } from './realm.js?v=882';
 
 const id = v => v.id ?? 0, add = (o, k, n) => { if (n > 0) o[k] = (o[k] ?? 0) + n; }, cap = t => t[0].toUpperCase() + t.slice(1);
 const some = items => Object.entries(items ?? {}).filter(([, n]) => n > 0);
@@ -73,4 +73,20 @@ export function realmGoods(w, grid, root, rid) {
   const lacks = towns.flatMap(t => t.lacks.filter(q => SHORT.test(q[1])).map(q => [q[0], q[1], q[2], t])).sort((a, b) => b[2] - a[2]);
   const common = k => { const T = towns.filter(t => owned(t.v) && countOf(t.inv, k)); return T.length ? { free: T.reduce((a, t) => a + freeIn(t.v, t.inv, k), 0), all: T.reduce((a, t) => a + countOf(t.inv, k), 0) } : null; };
   return { me, caps: caps.map(c => ({ id: id(c), name: factionOf(c).name, color: factionOf(c).color })), id: id(me), name: realmName(me), color: factionOf(me).color, towns, n, days: n ? towns.reduce((a, t) => a + t.days * t.n, 0) / n : 0, items, held, spots, lacks, common };
+}
+
+// Una casa: { kept, work, have, yours, coins, folk, all }. kept: lo guardado en la casa misma (hoy ninguna guarda; el día que tenga despensa, un `Inventory`, aparece solo);
+// work: lo que ya trajeron para agrandarla; have: lo que llevan encima los que viven ahí; yours: lo suyo del almacén, donde cada uno tiene lo suyo; folk: cada uno con lo que lleva.
+export function houseGoods(w, h, v) {
+  const st = w.get(h, 'Structure'), kept = {}, work = {}, have = {}, yours = {}, folk = []; let coins = 0, tools = 0;
+  for (const [k, n] of some(w.get(h, 'Inventory')?.items)) add(kept, k, n);
+  for (const [k, n] of some(st.upgrade?.have)) if (ITEM_NAMES[k]) add(work, k, n);
+  for (const e of st.owners ?? []) {
+    if (!w.has(e, 'Person') || !w.has(e, 'Health')) continue;
+    const B = carriedBy(w, e), W = wornBy(w, e); folk.push({ e, B, W }); tools += W.length; coins += purse(w, v, e);
+    for (const [k, n] of some(B.items)) add(have, k, n);
+    if (v && owned(v)) for (const [k, n] of some(v.own?.[e]?.g)) if (k !== 'coin' && ITEM_NAMES[k]) add(yours, k, n);
+  }
+  const sum = o => Object.values(o).reduce((a, n) => a + n, 0);
+  return { kept, work, have, yours, coins, folk, shared: !v || !owned(v), all: sum(kept) + sum(work) + sum(have) + sum(yours) + tools };
 }
