@@ -3,15 +3,15 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=899';
+import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=900';
 import { chooseSite } from './townplan.js';
 import { opinion } from './social.js';
 import { factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=899';
-import { raiseWorks } from './raise-works.js?v=899';
-import { agreed } from './plea.js?v=899';
+import { landSite, startGrab } from './encroach.js?v=900';
+import { raiseWorks } from './raise-works.js?v=900';
+import { agreed } from './plea.js?v=900';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -214,7 +214,7 @@ export function housingSystem(w, grid, village, tick) {
   settleDown(grid, village, people, beds, tick);
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
   // Si se pusieron de acuerdo en levantar casas (plea.js), planean una más; un pueblo grande levanta varias a la vez; desde cero las traza el jugador.
-  // Recién llegados y casi todos afuera: eligen de a dos lugares por vez (v898). Marcando una sola cada rato, la tercera casa se empezaba al otro día.
+  // Recién llegados y casi todos afuera: eligen de a dos lugares por vez (v900). Marcando una sola cada rato, la tercera casa se empezaba al otro día.
   const room = n => people + (agreed(village, 'casa') ? 4 : 2) > beds + n * BEDS_PER_HUT && n < 1 + Math.floor(people / 12) + (people - beds >= 3 ? 1 : 0) + (people - beds >= 8 ? 1 : 0);
   if (camped && village.auto !== false && room(pending)) {
     for (let n = pending; n < pending + (people - beds >= 6 ? 2 : 1) && room(n); n++) {
