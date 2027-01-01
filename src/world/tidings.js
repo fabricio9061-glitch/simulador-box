@@ -54,7 +54,7 @@ const byId = (root, t) => allVillages(root).find(v => id(v) === t) ?? null;
 const tally = (grid, k) => { if (grid) { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; } };
 const up = b => b && !b.asleep && !b.mad?.z;                                // despierto y en sus cabales
 const alive = (w, e) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass');
-const talks = (w, e) => { const a = w.get(e, 'Age'); return !a || a.ticks > 3 * TPD; };   // el bebé no cuenta ni entiende
+const talks = (w, e) => { const a = w.get(e, 'Age'); return !a || a.ticks > 0.15 * SPECIES.human.adultDays * TPD; };   // el bebé no cuenta ni entiende
 export const newsOf = (w, e) => w.get(e, 'Brain')?.hum?.news ?? [];
 const find = (w, e, n) => newsOf(w, e).find(q => q.id === n) ?? null;
 // Cuánto le interesa todavía: lo de su pueblo más, y cada día que pasa menos.

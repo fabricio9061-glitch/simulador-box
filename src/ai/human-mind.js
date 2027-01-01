@@ -80,9 +80,10 @@ import { iceThought } from '../world/ice-folk.js?v=887';
 import { shipThought } from '../world/ship-defense.js?v=887';
 import { whaleThought } from './jobs/whale-jobs.js?v=887';
 import { petPersonThought } from './jobs/pet-jobs.js?v=887';
+import { SPECIES } from '../data/species.js';
 import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=887';
 
-const TPD = TICKS_PER_DAY;
+const TPD = TICKS_PER_DAY, BIG_KID = 0.3 * SPECIES.human.adultDays * TPD;   // desde qué edad el chico acompaña al padre al trabajo y va a la fiesta
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
 export const FOOD_JOBS = { Forage: 'juntar bayas', PickFruit: 'cosechar los frutales', FishShore: 'pescar desde la orilla', FishBoat: 'pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel' };
 const JOB_SKILL = { Forage: 'gather', PickFruit: 'gather', PlantOrchard: 'farm', Manure: 'farm', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Dry: 'gather', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', MineCoal: 'mine', DigClay: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Fodder: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
@@ -132,10 +133,10 @@ export function humanMindScores(ctx, e, o) {
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
   if (stage === 'young') {                                               // con su madre o su padre al trabajo
     const a = w.get(e, 'Age');
-    if (fine && a && a.ticks > 6 * TPD && hour >= 7.5 && hour < 17 && (tick >= (H.watchAt ?? 0) || job === 'Watch')) {
+    if (fine && a && a.ticks > BIG_KID && hour >= 7.5 && hour < 17 && (tick >= (H.watchAt ?? 0) || job === 'Watch')) {
       const p = parentAtWork(w, e); if (p != null) o.Watch = job === 'Watch' ? 0.5 : 0.24 + 0.2 * mindOf(w, e).curious;
     }
-    if (fine && a && a.ticks > 6 * TPD) worshipScores(ctx, e, o, job);   // a la fiesta van los chicos también
+    if (fine && a && a.ticks > BIG_KID) worshipScores(ctx, e, o, job);   // a la fiesta van los chicos también
     return;
   }
   // Con un hijo chico que tiene hambre, primero come él: le lleva de lo que hay, o sale a buscar. En la gente de verdad los chicos no juntan lo que comen hasta casi grandes: se lo
