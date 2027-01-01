@@ -198,7 +198,7 @@ aiSystem.parts = function* (ctx) {
     if (r === 'RUNNING' && out && brain.inside && ENTERS.has(job.type) && !job.sill) { const h = roofOver(w, e); if (h != null && doorTile(w, h) && beside(w, e, h)) { job.enter = { h, asleep: brain.asleep, run: job.type === 'TakeCover' }; brain.inside = brain.asleep = false; } }
     if (r === 'RUNNING' && leaveWetBed(ctx, e, brain, job)) brain.label = 'Se corre de la orilla: se estaba mojando';
     if (r !== 'RUNNING') { def.end?.(ctx, e, job); jobEnded(ctx, e, job, r);
-      if (r === 'FAIL' && job.type !== 'FleeFire') (brain.cooldown ??= {})[job.type] = tick + 60;   // no reintentar enseguida (escapar del fuego, siempre)
+      if (r === 'FAIL' && job.type !== 'FleeFire' && job.type !== 'Flee') (brain.cooldown ??= {})[job.type] = tick + 60;   // si le cortaron la huida, que pueda volver a elegirla
       if (was != null && !brain.inside) stepOut(w, e, was, tick);
       brain.job = null; brain.nextThink = tick;
     }

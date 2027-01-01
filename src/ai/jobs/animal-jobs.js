@@ -492,16 +492,25 @@ export const JOBS = {
         vx = ux + 0.9 * hx; vy = uy + 0.9 * hy; const vd = Math.hypot(vx, vy) || 1; vx /= vd; vy /= vd;
         job.label = person ? 'Corriendo hacia los suyos' : 'Huyendo al medio de la manada';
       }
-      let target = null;
+      const mv = w.get(e, 'Mover'), gates = mv.gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
         const c = Math.cos(ang), s = Math.sin(ang);
         const tx = Math.round(p.x + (vx * c - vy * s) * far), ty = Math.round(p.y + (vx * s + vy * c) * far);
-        if (ctx.grid.passable(tx, ty)) { target = [tx, ty]; break; }
+        if (!ctx.grid.passable(tx, ty, gates)) continue;
+        if (goTo(ctx, e, tx, ty, { maxNodes: 480 }) && mv.path.length && !intoJaws(ctx, e)) { job.ok = true; return; }
+        break;
       }
-      job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 600 });
-      ctx.w.get(e, 'Mover').run = true;
+      // La otra orilla puede ser transitable pero inalcanzable. Con el resto del presupuesto busca una salida local,
+      // incluso de costado, entre las casillas que sí alcanza desde acá. Solo cuenta el peligro que percibió.
+      const [x, y] = tileOf(p), gap = (X, Y) => Math.hypot(X + 0.5 - q.x, Y + 0.5 - q.y), here = gap(x, y);
+      const path = escapePath(ctx.grid, x, y, gap, { gates, maxNodes: 120, want: here + 4 });
+      if (path?.length && gap(...path.at(-1)) > here && gap(...path[0]) >= here - 0.5) {
+        mv.path = path; job.ok = true; if (herd) job.label = 'Huyendo por otro lado'; return;
+      }
+      mv.path = []; mv.run = false; job.retryAt = ctx.tick + 5; job.label = 'Buscando por dónde escapar';
     },
     step(ctx, e, job) {
+      if (job.retryAt != null && ctx.tick < job.retryAt) return 'RUNNING';   // acorralado: no recalcular cada paso
       if (!job.ok) return 'FAIL';
       const there = arrived(ctx, e), own = job.bush || job.way ? runStep(ctx, e, job, () => threatNear(ctx.w, e), there) : null;   // sus mañas: quebrar, o quedarse quieto entre las matas
       if (own) return own;
