@@ -41,5 +41,5 @@ function shot(key, size, x, y, paint) {
   paint(g, { z, x: size / 2 - x * 16, y: size * 0.7 - y * 16 });
   const u = fitIcon(size > 60 ? half(c) : c); kept.set(key, u); return u;
 }
-export const cavePic = (grid, k) => { const c = grid.caves[k]; return shot(`c${grid.map.seed}|${k}|${c.x},${c.y}|${coldAt(grid, c.x, c.y + 1)}`, 112, c.x + 0.5, c.y + 1, (g, cam) => drawCave(g, cam, grid, { cave: k })); };
+export const cavePic = (grid, k) => { const c = grid.caves[k]; return shot(`c${grid.map.seed}|${k}|${c.x},${c.y}|${coldAt(grid, c.x, c.y + 1)}|${c.art?.length ?? 0}`, 112, c.x + 0.5, c.y + 1, (g, cam) => drawCave(g, cam, grid, { cave: k, card: true })); };
 export const markPic = (color, snowy) => shot(`m${color}|${snowy}`, 24, 0.5, 0.6, (g, cam) => drawMark(g, cam, { x: 0.5, y: 0.6, mojon: {} }, color, snowy, false, 0));

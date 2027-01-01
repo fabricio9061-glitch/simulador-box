@@ -35,7 +35,7 @@ function castleAshore(w, grid, v) {
   for (const e of w.query('Structure', 'Position')) {
     if (e === v.storage) continue;
     const q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
-    if (MOVABLE.has(w.get(e, 'Structure').kind)) homes.push([e, x, y]); else fixed.add(y * W + x);
+    if (MOVABLE.has(w.get(e, 'Structure').kind) && w.get(e, 'Structure').cave == null) homes.push([e, x, y]); else fixed.add(y * W + x);
   }
   const busy = new Set(homes.map(h => h[2] * W + h[1])), free = (x, y) => {
     for (let dy = -4; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++) {
@@ -99,7 +99,7 @@ export function clearDens(w, grid, villages) {
       grid.blocked[y * W + x] = 0; w.destroy(e); v[st.kind] = null; grid.buildVersion++; n++;
       continue;
     }
-    if (!MOVABLE.has(st.kind) || !(rock || (grid.caves ?? []).some(c => covers(c, x, y)))) continue;
+    if (!MOVABLE.has(st.kind) || st.cave != null || !(rock || (grid.caves ?? []).some(c => covers(c, x, y)))) continue;
     if (moveHome(grid, w, v, e, x, y)) n++;
   }
   if (walls) for (const v of villages) if (v.walled && v.center) planWalls(w, grid, v, villages[0]);   // la muralla se cierra por el borde de la montaña

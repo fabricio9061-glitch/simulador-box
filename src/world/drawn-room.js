@@ -22,7 +22,7 @@ export function drawings(grid, w) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
-    if (st.loose || st.kind === 'dock' || (st.kind === 'ruin' && (st.was === 'dock' || st.wear > 0.72))) continue;                                        // va sobre el agua
+    if (st.loose || st.cave != null || st.kind === 'dock' || (st.kind === 'ruin' && (st.was === 'dock' || st.wear > 0.72))) continue;                                        // va sobre el agua
     out.push({ e, st, x, y, box: drawnBox(st) });
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); out.push({ e, st, fire: true, x: Math.floor(fx), y: Math.floor(fy), box: [Math.floor(fx - 0.9) - Math.floor(fx), Math.floor(fx + 0.9) - Math.floor(fx), -1, 0] }); }
   }

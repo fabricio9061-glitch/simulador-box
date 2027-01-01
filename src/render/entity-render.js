@@ -360,6 +360,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (boat) { drawBoat(ctx, cam, p, boat, timeMs, e === selected, grid?.terrColors?.[boat.village ?? 0] ?? '#d23a4a'); if (boat.trip && grid) drawRope(ctx, grid, cam, p, boat, e); if (boat.trip?.fire > (grid?.tickNow ?? 0) - 60) drawHeat(ctx, cam.x + (p.x - 0.55 * p.face) * TILE * cam.z, cam.y + (p.y - 1.1) * TILE * cam.z, TILE * cam.z / 16, timeMs); continue; }
     skin.on = (st?.folk || st?.alien) && st.char > 0.03 && !st.loose ? raceSoot(st, ablaze(w, grid, st)) : null;   // chamuscada (ruins.js)
     if ((st?.folk || st?.alien) && !st.loose && isCivic(st)) { drawTown(ctx, w, e, st, grid, cam, p, timeMs, selected); skin.on = null; continue; }
+    if (st?.cave != null) { skin.on = null; continue; }                     // viven en una cueva: la dibuja caves.js
     if (st?.folk === 'neander') { drawNeander(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); skin.on = null; continue; }
     if (st?.folk === 'orc') { if (st.loose || (st.kind !== 'ring' && st.of !== 'ring')) drawOrc(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs, st.drag != null ? w.get(st.drag, 'Position') : null, p); skin.on = null; continue; }
     if (st?.folk === 'elf') { if (st.kind !== 'glade' && st.of !== 'glade') drawElf(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, w.get(e, 'Inventory'), e === selected, timeMs); skin.on = null; continue; }
@@ -1039,7 +1040,7 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
 const toolAct = (w, e, act) => { const k = w.get(e, 'Tool')?.kind; return act === 'chop' ? (k === 'axe' ? 'chop' : 'rock') : k === 'pick' ? 'pick' : 'rock'; };
 const AT = ['mill', 'press', 'tavern'], CARVED = /knife|spear|rod|lamp|oaxe|opick|arrow|bow|hoe/;   // lo que se talla, se hace con el cuchillo
 const CLAY_ACT = { rawpot: 'mold', rawbrick: 'moldbrick', pot: 'kiln', brick: 'kiln' };   // barro cocido (world/pottery.js)
-const ORC_ACTS = new Set(['ClockTurn', 'Unbind', 'BuildShelter', 'Knap', 'HearthCook', 'FireNight', 'NeaCare', 'FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
+const ORC_ACTS = new Set(['ClockTurn', 'Unbind', 'BuildShelter', 'PaintCave', 'Knap', 'HearthCook', 'FireNight', 'NeaCare', 'FirstWork', 'Unpack', 'GuideBranch', 'Nurture', 'HealBeast', 'Resprout', 'OwnTree', 'MoonDance', 'Pitch', 'Whittle', 'Roast', 'SmokeMeat', 'WarDrum', 'Duel', 'WatchDuel', 'Decamp']);
 // Contra una persona o un animal, sin arma de soldado: el que tiene cuchillo y no lleva un hacha, con el cuchillo.
 const closeAct = (w, e) => (bladeOf(w, e) === 'knife' && w.get(e, 'Tool')?.kind !== 'axe' ? 'stab' : toolAct(w, e, 'chop'));
 // Qué tiene en la mano el que está sujetado: pelea con eso igual. En una discusión a golpes, nada. null: las manos vacías.

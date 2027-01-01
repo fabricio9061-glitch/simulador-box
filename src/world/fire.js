@@ -45,7 +45,8 @@ export function structures(w, grid) {
   const m = new Map();
   if (!w) return m;
   for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
+    const st = w.get(e, 'Structure'); if (st.cave != null) continue;   // una cueva habitada: es roca
+    const p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
     const fireproof = isRace(st) ? !raceBurns(st) || (st.kind === 'hut' && !!(st.horde > 1 || st.grove > 1)) : FIREPROOF.has(st.kind) || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || (st.look && !raceBurns(st.look)) || FIREPROOF.has(st.was) || st.was === 'hall')), stone = st.folk === 'dwarf' || st.look?.folk === 'dwarf' || STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
     const s = { e, st, fireproof, stone, store: STORE.has(st.kind) || raceStore(st), ax, ay };
     const r = SMALL.has(st.kind) && !isRace(st) ? 0 : 1;

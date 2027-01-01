@@ -74,7 +74,7 @@ function bigShapes(grid, w) {
   };
   if (w) for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
-    if (st.loose) continue;                                                // va a la rastra (orc-folk.js)
+    if (st.loose || st.cave != null) continue;                                                // va a la rastra (orc-folk.js)
     if (st.kind === 'ruin') { if (grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) add(st.look ? remains(st.look, p, e) : st.was === 'well' ? ell('well', p.x, p.y + 0.05, 0.55, 0.42) : st.was === 'hall' ? box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e) : box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e)); }   // los escombros se pisan
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
     else if ((st.folk || st.alien) && isCivic(st)) { const k = civicOf(st); add(k === 'market' ? box('house', p.x - 1.3, p.y + 0.5, p.x + 1.3, p.y + 0.8, e) : k === 'lookout' ? box('house', p.x - 0.85, p.y - 0.3, p.x + 0.85, p.y + 0.6, e) : k === 'guard' ? ell('pile', p.x, p.y + 0.3, 1.15, 0.36) : box('house', p.x - 1.2, p.y - 0.4, p.x + 1.2, p.y + 0.55, e)); }   // torre, defensa, taller y mercado de cada raza; del mercado, solo el mostrador

@@ -1,3 +1,4 @@
+import { gameMark } from '../../world/cave-art.js?v=902';
 import { inBed } from '../../systems/reproduction.js';
 import { holds, newSeek, spot, whereNow } from '../seek.js';
 import { hunted } from '../../world/aims.js?v=902';
@@ -643,7 +644,7 @@ export const VILLAGER_JOBS = {
               practice(ctx, e, 'hunt', 0.05); hunted(w, e);
               if (ctx.village) (ctx.village.kills ??= []).push(P);
               job.phase = 'butcher'; job.repathAt = 0; job.killed = true;
-              trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; N.hunts = (N.hunts ?? 0) + 1; }
+              trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; N.hunts = (N.hunts ?? 0) + 1; gameMark(w, e, tick); }
               if (w.get(P, 'Species').id === 'unicorn') uniSlain(w, grid, e, tick);   // y el cuerno (world/unicorn-folk.js)
               const big = SPECIES[w.get(P, 'Species').id].meat >= 40;
               if (big && ctx.village) newsHunt(w, ctx.root ?? ctx.village, e, w.get(P, 'Species').id, band, tick);

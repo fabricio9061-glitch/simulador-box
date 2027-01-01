@@ -18,6 +18,7 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { rehome } from './housing.js';
 import { clearing, folkOf, storeOf } from './alien-folk.js?v=902';
+import { caveThought } from '../ai/jobs/cave-jobs.js?v=902';
 import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=902';
 
 export const COST = { shelter: { wood: 6, hide: 2 } };
@@ -99,6 +100,7 @@ export function neanderThought(w, e, tick) {
   if (t === 'FireNight') return b.job.act === 'speak' ? 'Que lo escuchen los chicos, así no se pierde.' : 'Fuego adelante, los míos al lado.';
   if (t === 'NeaCare') return 'Hoy no puede solo. Mañana me cuida a mí.';
   if (t === 'HuntGame') return 'Contra el viento, bien cerca. Y todos juntos.';
+  const cave = caveThought(w, e); if (cave) return cave;
   const lore = loreThought(w, e, tick); if (lore) return lore; if (Math.floor(tick / 400 + e) % 3) return '';
   return b.was?.from === 'human' && Math.floor(tick / 900 + e) % 2 ? 'A veces sueño con casas de madera y no sé de quién son.' : b.was?.from === 'monkey' && Math.floor(tick / 900 + e) % 2 ? 'Miro los árboles altos y me pican las manos.' : 'Leña seca, carne y los míos cerca. Está bien así.';
 }

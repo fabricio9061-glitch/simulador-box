@@ -282,6 +282,7 @@ import { streetSystem } from './world/townplan.js';
 import { troubleSystem } from './world/den-trouble.js';
 import { settlerSystem, leaveText } from './world/settlers.js?v=902';
 import { refugeText } from './world/refuge.js?v=902';
+import { artSum, lowName, markText, peopleIn } from './world/cave-art.js?v=902';
 import { mixWord, tieText } from './world/neander-ties.js?v=902';
 import { aloneText, joins } from './world/alone.js?v=902';
 import { encroachSystem, startField } from './world/encroach.js?v=902';
@@ -2282,6 +2283,7 @@ function showPanel() {
     if (f) { setPanel(el, { being: true, whole: f.e != null && world.has(f.e, 'Genes') ? wholeOf(f.e, f.dead) : null, dead: f.dead, ...fighterCard(world, f, unitImg(f.unit, f.side), tool.god === 'whisper' ? (order?.f === f ? order.k : 'ask') : null) }); return; }
     selected = null; thing = null; el.hidden = true; el._html = null; return;
   }
+  { const k = selected != null && world.has(selected, 'Structure') ? world.get(selected, 'Structure').cave : null; if (k != null && grid.caves?.[k]) { selected = null; thing = { k: 'cave', o: grid.caves[k], i: k }; } }   // un grupo que vive en una cueva: se abre la de la cueva
   if (selected == null && thing) {                                  // algo que no es entidad: un bicho, un panal, una cueva, un volcán
     const card = thingCard(thing);
     if (card) { setPanel(el, thing.k === 'critter' || thing.k === 'bug' || thing.k === 'nave' ? { being: true, ...card } : card); return; }
@@ -3688,8 +3690,8 @@ function thingCard(t) {
     return { img: minePic(o), title: c.title, act: c.act, tiles: c.bars.map(([l, q, color, num]) => l === 'Obra' ? res('build', l, q, color, null, 'cuánto llevan abierto de la entrada.') : res('stone', l, q, color, num, 'el que queda en la veta. Lo que se saca no vuelve.')), secs: [sec('historia', 'Historia', log[0], log.map(t => row('scroll', t)).join(''))], body: c.body };
   }
   if (t.k === 'cave') {
-    const bear = caveBears(world, grid, t.i, clock.tick), F = caveFolk(world, grid, t.i), bats = caveBats(grid, t.i), many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
-    return { img: cavePic(grid, t.i, clock.tick), tiles: [res('bat', 'Murciélagos', null, '#b49ad8', bats, 'los que viven colgados del techo.'), F.bears ? res('pals', F.bears === 1 ? 'Oso' : 'Osos', null, '#c89a5a', F.bears, 'los que eligieron esta cueva para dormir y criar.') : null, bear.bed != null ? res('bed', 'Cama', bear.bed, '#d8b860', null, 'el pasto y las hojas que juntó el oso para dormir.') : null], secs: [livesSec(F, ['animal', 'animales']), ...denSecs(bear.body)], title: o.name, act: [bear.act, bats ? `${bear.act ? '' : bats === 1 ? 'Vive ' : 'Viven '}${many}` : ''].filter(Boolean).join(' · ') || 'Vacía',
+    const bear = caveBears(world, grid, t.i, clock.tick), F = caveFolk(world, grid, t.i), bats = caveBats(grid, t.i), hut = peopleIn(world, t.i), home = hut != null ? world.get(hut, 'Structure') : null, art = o.art ?? [], many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
+    return { img: cavePic(grid, t.i, clock.tick), tiles: [res('bat', 'Murciélagos', null, '#b49ad8', bats, 'los que viven colgados del techo.'), F.bears ? res('pals', F.bears === 1 ? 'Oso' : 'Osos', null, '#c89a5a', F.bears, 'los que eligieron esta cueva para dormir y criar.') : null, bear.bed != null ? res('bed', 'Cama', bear.bed, '#d8b860', null, 'el pasto y las hojas que juntó el oso para dormir.') : null], secs: [home ? sec('gente', 'Su gente', home.owners.map(q => nameOf(world, q)).join(', ') || 'Todavía nadie', home.owners.length ? `<div class="gen">${home.owners.map(q => kin(q)).join('')}</div>` : row('home', 'Todavía no vive nadie')) : null, art.length ? sec('marcas', 'En la pared', artSum(art), art.map(a => row('scroll', markText(a), `${a.by}:`)).join('')) : null, livesSec(F, ['animal', 'animales']), ...denSecs(bear.body)], title: o.name, act: [home?.owners.length ? 'Casa de neandertales' : '', bear.act, bats ? `${bear.act ? '' : bats === 1 ? 'Vive ' : 'Viven '}${many}` : ''].filter(Boolean).join(' · ') || 'Vacía',
       body: `<p>Una cueva honda en la roca. ${!bats ? 'Todavía no se instaló ningún murciélago.' : 'De día sus murciélagos duermen colgados del techo; al anochecer salen a cazar moscas, mariposas, grillos y saltamontes, y vuelven antes del alba.'}</p>` };
   }
   if (t.k === 'ore') return oreCard(t.i);

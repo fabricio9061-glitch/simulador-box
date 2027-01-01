@@ -53,6 +53,7 @@ export function caveWorth(ctx, e, k) {
   if (d > REACH) return null;
   const no = b.caveNo?.[k];
   if (no && (no.why === 'angosta' || tick - no.at < YEAR * 0.7)) return null;
+  for (const f of w.query('Structure')) if (w.get(f, 'Structure').cave === k) return null;   // ahí vive gente (cave-art.js)
   const known = b.caves?.includes(k), m = mindOf(w, e);
   let s = 0.7 + 1.4 * (known ? caveForm(grid, k).warm : 0.7) - d * 0.035 + (hash(e, 23, 11) - 0.5) * 1.1;
   s += b.born === 'cueva' ? 0.5 : b.born === 'cavada' ? -0.3 : 0;

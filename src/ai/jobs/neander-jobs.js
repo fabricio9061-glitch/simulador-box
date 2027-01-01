@@ -20,6 +20,7 @@ import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
 import { SAME } from './alien-jobs.js?v=902';
+import { caveScores } from './cave-jobs.js?v=902';
 import { loreScores } from './lore-jobs.js?v=902';
 import { storeOf } from '../../world/alien-folk.js?v=902';
 import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=902';
@@ -59,7 +60,7 @@ export function neanderScores(ctx, e, S) {
   const site = workOf(w, v), W = site != null ? w.get(site, 'Structure') : null, inv = w.get(e, 'Inventory'), has = W && lacks(W).some(([k]) => countOf(inv, k) > 0);
   if (has && can('BuildShelter')) S.Haul = 0;
   if (W && can('BuildShelter') && (has || waiting(W) > 0 || job === 'BuildShelter' || lacks(W).some(([k]) => countOf(store, k) > 0) && doing(w, 'BuildShelter', e, v) < 2)) S.BuildShelter = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.75 : 0.5;
-  loreScores(ctx, e, S);
+  loreScores(ctx, e, S); if (safe) caveScores(ctx, e, S);
   const short = W ? Math.max(0, COST[W.of].wood - (W.got?.wood ?? 0)) : 0, noHide = countOf(store, 'hide') < COST.shelter.hide;
   // cazar: uno se decide, y a los que lo ven salir les dan ganas de ir (de cerca y entre varios es como se animan a lo grande)
   const armed = hasSpear(w, e) || sparesFor(w, e, store) > 0, out = doing(w, 'HuntGame', e, v);
