@@ -1,11 +1,12 @@
 // Los íconos de adentro de la ficha: secciones, renglones, recuerdos y cosas guardadas. 16x16 puntos (v744), la misma familia que las marcas
 // del mapa (render/mind-icons.js) y los estados (render/status-icons.js); los colores y las formas que se repiten, en render/icon-kit.js.
 // Uno nuevo: su función en ART. Si acá no está, se busca entre los de las marcas. En DYE, qué escala se cambia al teñirlo.
-import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=875';
-import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=875';
+import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=876';
+import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=876';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const CLAY = ramp('#b86848'), BREW = ramp('#f4f2ea'), FLUFF = ramp('#dfe3e6'), SACK = ramp('#b98c58'), ORE = ramp('#8d99a8'), CRUST = ramp('#d0904a');
+const CARROT = ramp('#ee8a34'), SQUASH = ramp('#e07a2c'), HEAD = ramp('#a4d08a'), PODS = ramp('#8fc44e');
 const arrow = (x, y, pal) => { const u = abs(x - 8); return (y > 1.4 && y < 8.4 && u < (y - 1) * 0.92) || (y >= 8.4 && y < 14 && u < 2.1) ? [pal, 3.6 - (x - 8) * 0.24] : null; };
 const curl = (x, y, cy, a, b, r, up) => (x > a && x < b && abs(y - cy) < 0.75) || (x >= b && abs(hypot(x - b, y - cy + r * up) - r) < 0.75);
 
@@ -40,6 +41,11 @@ const ART = {
     const s = starAt(x, y, GOLD, 10.4, 5.6, 5.2, 2.5); if (s) return s; for (const [a, b, c, d] of [[7, 7, 1.6, 12.4], [9, 9.4, 5, 14.4], [5.6, 4.6, 2, 8]]) { const [q, t] = seg(x, y, a, b, c, d); if (q < 0.85 - t * 0.3) return [WATER, 4.8 - t * 1.6]; } return null; },
   bone: (x, y) => { for (const [a, b] of [[2.9, 10.9], [5.1, 13.1], [10.9, 2.9], [13.1, 5.1]]) if (hypot(x - a, y - b) < 1.75) return [BONE, 4.2 - ((x - a) + (y - b)) * 0.5]; const [d, , s] = seg(x, y, 4, 12, 12, 4); return d < 1.35 ? [BONE, s > 0.3 ? 4.6 : 2.6] : null; },
   seed: (x, y) => { for (const [a, b] of [[5, 5], [11.2, 6.4], [6.6, 11.8]]) { const u = (x - a) * 0.8 + (y - b) * 0.6, v = -(x - a) * 0.6 + (y - b) * 0.8, w = 2 * (1 - max(0, -v) / 5); if (hypot(u / w, v / 3) < 1) return [GOLD, u < -0.5 ? 4.8 : u > 0.8 ? 1.6 : 3]; } return null; },
+  carrot: (x, y) => {                                                     // en diagonal, con el plumerito arriba
+    for (const [a, b] of [[13, 1.6], [14.6, 4], [10.4, 2]]) { const [q] = seg(x, y, 10.6, 5.6, a, b); if (q < 0.9) return [LEAF, a < 12 ? 4 : 2.8]; } const [d, t, s] = seg(x, y, 10.2, 5.8, 2.4, 13.8); return d < 3.1 - t * 2.3 ? [CARROT, floor(t * 5) % 2 && abs(s) > 0.7 ? 1.8 : s > 0 ? 4.2 : 2.6] : null; },
+  cabbage: (x, y) => { const e = ell(x, y, 8, 7.4, 4.9, 5); if (e != null) return abs(x - 8) < 0.5 && y < 10 ? [PAPER, 4] : abs(hypot(x - 8, y - 12) - 5.4) < 0.5 ? [HEAD, 1.4] : [HEAD, e + 0.8]; const u = hypot((x - 8) / 7, (y - 9.6) / 5); return u < 1 ? [LEAF, u > 0.9 ? 1.4 : y < 8 ? 3.8 : 2.6] : null; },
+  squash: (x, y) => { if (box(x, y, 7.2, 1.4, 9.2, 4.6)) return [LEAF, x < 8 ? 3.4 : 1.8]; const u = x - 8, e = hypot(u / 6.8, (y - 9.2) / 5); return e > 1 ? null : [SQUASH, abs(abs(u) - 2.2) < 0.5 || abs(abs(u) - 5) < 0.4 ? 1.4 : 3.8 - u * 0.2 - (y - 9) * 0.25]; },
+  pod: (x, y) => { const r = hypot(x - 2, y - 1), c = abs(r - 9.6); if (x + y < 9 || x < 2 || y < 2.6 || c > 2.3) return null; for (const a of [0.36, 0.64, 0.92, 1.2]) if (hypot(x - 2 - cos(a) * 9.6, y - 1 - sin(a) * 9.6) < 1.25) return [PODS, 5]; return [PODS, r > 10.8 ? 1.4 : 3]; },
   algae: (x, y) => { for (const [b, h, p] of [[4, 4.6, 0], [8, 1.4, 1.6], [12, 5, 3]]) { const c = b + sin(y * 0.8 + p) * 1.05; if (y > h && y < 14.6 && abs(x - c) < min(1.35, 0.5 + (y - h) * 0.4)) return [LEAF, x < c ? 3.8 : 1.8]; } return null; },
   blood: (x, y) => { const u = x - 8, w = y < 9.6 ? max(0, (y - 1) / 8.6) ** 1.2 * 4.9 : sqrt(max(0, 24 - (y - 9.6) ** 2)); if (y < 1 || abs(u) > w || w < 0.5) return null; return hypot((u + 2) * 1.2, (y - 9.4) * 0.62) < 1.1 ? [RED, 5] : [RED, 2.8 - u * 0.32 - (y - 9) * 0.12]; },
   bread: (x, y) => { const e = hypot((x - 8) / 7, (y - 8.6) / 4.6); if (e > 1 || y > 12.6) return null; for (const k of [4.6, 8, 11.4]) if (abs(x - k + (y - 7) * 0.45) < 0.65 && y > 5.4 && y < 9.4) return [STRAW, 5]; return [CRUST, 3.7 - (x - 8) * 0.12 - (y - 7) * 0.32]; },
@@ -60,7 +66,7 @@ const ART = {
   wind: (x, y) => curl(x, y, 6, 1.6, 9.6, 2, 1) || curl(x, y, 11, 3.4, 9, 1.7, -1) ? [PAPER, 4.6 - (y - 4) * 0.12] : curl(x, y, 8.5, 4, 14, 0, 0) ? [PAPER, 2.6] : null,
   heal: (x, y) => { const u = abs(x - 8), v = abs(y - 8), d = hypot(u, v); return min(u, v) < 1.5 && max(u, v) < 4.4 ? [LEAF, 3.2 - (x + y - 16) * 0.2] : d < 7 ? [PAPER, d > 6 ? (x + y < 16 ? 5 : 1.4) : 3.9 - (x + y - 16) * 0.1] : null; },
 };
-const DYE = { flag: RED, rock: ORE, pot: CLAY, brick: CLAY, sack: SACK, tuft: FLUFF, milk: BREW };
+const DYE = { flag: RED, rock: ORE, pot: CLAY, brick: CLAY, sack: SACK, tuft: FLUFF, milk: BREW, pod: PODS, seed: GOLD };
 const urls = new Map();
 // La dirección del dibujo. tint: de qué color va lo que se tiñe (una bandera, una fruta, una piedra, una bolsa).
 export function cardIcon(name, tint = '') {

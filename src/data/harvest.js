@@ -27,6 +27,12 @@ export const GOODS = {
   olive: { name: 'aceitunas', one: 'aceituna', spoil: 0.04, value: 0.7, color: '#8a9a44' },
   sunseed: { name: 'semillas de girasol', one: 'semilla de girasol', spoil: 0, value: 0.6, color: '#e8c890' },
   cotton: { name: 'algodón', one: 'algodón', spoil: 0, value: 1.3, color: '#f4f1ea' },
+  pea: { name: 'arvejas', one: 'vaina de arvejas', food: 0.1, spoil: 0.01, value: 0.7, color: '#8fc44e' },       // secas, las arvejas y las habas aguantan casi todo
+  bean: { name: 'habas', one: 'vaina de habas', food: 0.16, spoil: 0.002, value: 0.9, color: '#a8b060' },
+  carrot: { name: 'zanahorias', one: 'zanahoria', food: 0.13, spoil: 0.015, value: 0.8, color: '#ee8a34' },
+  cabbage: { name: 'repollos', one: 'repollo', food: 0.22, spoil: 0.025, value: 0.9, color: '#a4d08a' },
+  squash: { name: 'zapallos', one: 'zapallo', food: 0.28, spoil: 0.02, value: 1.1, color: '#e07a2c' },
+  vseeds: { name: 'semillas de huerta', one: 'semilla de huerta', spoil: 0, value: 0.6, color: '#b89a6a' },       // de todas las verduras: no se comen, se guardan para la próxima siembra
   chamomile: { name: 'manzanilla', one: 'manzanilla', spoil: 0, value: 1.4, color: '#f8e08a' },
   mint: { name: 'menta', one: 'menta', spoil: 0, value: 1.2, color: '#8fd48a' },
   aloe: { name: 'hojas de aloe', one: 'hoja de aloe', spoil: 0.03, value: 1.4, color: '#8ec8a0' },
@@ -80,11 +86,17 @@ export const HERB_K = [0, ...PLANTS.filter(p => p?.herb).map(p => PLANT_OF[p.id]
 export const FROM_ITEM = Object.fromEntries(PLANTS.map((p, k) => [p?.item, k]).slice(1));        // de qué planta sale cada cosa
 export const FRUIT_SHAPES = new Set(PLANTS.filter(p => p?.tree).map(p => p.id));
 export const isFruit = kind => !!kind && FRUIT_SHAPES.has(kind[0]);
-// Qué se siembra en los campos además de trigo (grid.crop). seed: lo que se gasta al sembrar · out: lo que da cada casilla.
+// Qué se siembra en los campos (grid.crop). seed: lo que se gasta al sembrar · out: lo que da cada casilla · days: de semilla a cosecha (si no dice, GROW_DAYS, world/farm.js) ·
+// veg: verdura de la huerta · soil: días que deja la tierra mejor (las legumbres le devuelven nitrógeno) · bloom: de cuánto a cuánto de su crecimiento está en flor (las flores dan néctar) · bees: lo que da de más si la visitaron las abejas · top: cuánto levanta la planta madura, para el borde del campo elegido.
 export const CROPS = [
   { id: 'wheat', name: 'trigo', seed: 'seeds', out: { wheat: 5, seeds: 2 } },
-  { id: 'sunflower', name: 'girasoles', seed: 'sunseed', out: { sunseed: 5 } },
-  { id: 'cotton', name: 'algodón', seed: 'cotton', out: { cotton: 4 } },          // el capullo ya trae las semillas entre la fibra
+  { id: 'sunflower', name: 'girasoles', seed: 'sunseed', out: { sunseed: 5 }, bloom: [0.78, 1], bees: 1 },
+  { id: 'cotton', name: 'algodón', seed: 'cotton', out: { cotton: 4 }, bloom: [0.55, 0.8], top: 3 },          // el capullo ya trae las semillas entre la fibra
+  { id: 'pea', name: 'arvejas', seed: 'vseeds', out: { pea: 5, vseeds: 2 }, days: 4, veg: true, bloom: [0.66, 0.95], soil: 8, top: 5, about: 'Son de lo primero que se puede cosechar. Las secas se guardan mucho tiempo, y la tierra queda mejor para lo que se siembre después.' },
+  { id: 'bean', name: 'habas', seed: 'vseeds', out: { bean: 5, vseeds: 2 }, days: 7, veg: true, bloom: [0.66, 1], bees: 1, soil: 8, top: 5, about: 'Llenan mucho y secas casi no se echan a perder. También dejan mejor la tierra.' },
+  { id: 'carrot', name: 'zanahorias', seed: 'vseeds', out: { carrot: 4, vseeds: 2 }, days: 4.5, veg: true, top: 3, about: 'Crecen rápido y, guardadas en un lugar fresco, aguantan mucho.' },
+  { id: 'cabbage', name: 'repollos', seed: 'vseeds', out: { cabbage: 3, vseeds: 2 }, days: 6, veg: true, top: 3, about: 'Cada repollo llena bastante, pero dura menos que las legumbres.' },
+  { id: 'squash', name: 'zapallos', seed: 'vseeds', out: { squash: 2, vseeds: 2 }, days: 7, veg: true, bloom: [0.66, 1], bees: 2, top: 3, about: 'La planta se arrastra por el suelo, con hojas grandes y flores amarillas. Es de lo que más llena.' },
 ];
 // Qué remedio sirve para cada enfermedad, del mejor al que ayuda menos.
 export const REMEDIES = { gripe: ['chamomile', 'mint'], infeccion: ['aloe', 'cotton'] };
