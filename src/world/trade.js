@@ -6,8 +6,8 @@
 //   ai/jobs/trade-jobs.js. village.caravan es solo el aviso de que hay uno afuera.
 // · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
 // · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
-import { custom } from './customs.js?v=897';
-import { newsDeal } from './tidings.js?v=897';
+import { custom } from './customs.js?v=898';
+import { newsDeal } from './tidings.js?v=898';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
@@ -15,17 +15,17 @@ import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=897';
+import { capitalOf, sameRealm } from './realm.js?v=898';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=897';
-import { canBuild, tendBoats } from './envoy-boat.js?v=897';
-import { stallOf, stockOf } from './stall.js?v=897';
-import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=897';
-import { starting } from './race-start.js?v=897';
-import { herdWorth, pickHerd } from './drive.js?v=897';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=898';
+import { canBuild, tendBoats } from './envoy-boat.js?v=898';
+import { stallOf, stockOf } from './stall.js?v=898';
+import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=898';
+import { starting } from './race-start.js?v=898';
+import { herdWorth, pickHerd } from './drive.js?v=898';
 import { bargain, bundle, count, FOOD, pack, PARTNERS, refuses, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
