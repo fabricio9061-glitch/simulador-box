@@ -5,10 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { writheStep } from './mutagen-sick.js?v=892';
+import { writheStep } from './mutagen-sick.js?v=893';
 import { being, gnat } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=892';
+import { hourOf } from '../core/calendar.js?v=893';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -30,8 +30,8 @@ import { CROPS } from '../data/harvest.js';
 import { cropBite, inBloom, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=892';
-import { arrivedAt } from './whisper.js?v=892';
+import { heedDoing, heedStep } from './heed-small.js?v=893';
+import { arrivedAt } from './whisper.js?v=893';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -42,7 +42,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=892';
+import { hushBugs } from './lifeless.js?v=893';
 import { flyStep, flyLife } from './flies.js';
 import { swatTick } from './swat.js';
 import { mosquitoStep, wrigglerStep, wrigglerLife, mosquitoLife, mosquitoText } from './mosquitoes.js';
@@ -51,7 +51,7 @@ import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
 import { bugExit } from './bug-exit.js';
 import { fallIn, floatStep, driftStep, soak, dries, inWater } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
-import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=892';
+import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=893';
 import { flowerClash, isTall } from './flower-room.js';
 import { plantTall, crowded } from './sunflowers.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';

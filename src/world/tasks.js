@@ -13,12 +13,12 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=892';
-import { dutyOf } from './discipline.js?v=892';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=892';
-import { clutterIn } from './clearing.js?v=892';
-import { bothersIn } from './in-the-way.js?v=892';
-import { pensOf } from './ranch.js?v=892';
+import { vowOf } from './together.js?v=893';
+import { dutyOf } from './discipline.js?v=893';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=893';
+import { clutterIn } from './clearing.js?v=893';
+import { bothersIn } from './in-the-way.js?v=893';
+import { pensOf } from './ranch.js?v=893';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
@@ -71,7 +71,7 @@ function needs(w, grid, v, tick) {
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
-    crafter: v.smithy != null || v.mill != null || v.press != null ? 0.5 : 0,
+    crafter: v.smithy != null || v.mill != null || v.press != null ? v.mill != null && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < people ? 2.5 : 0.5 : 0,   // con trigo guardado y sin pan, hacen falta manos en el molino
   };
 }
 
@@ -120,7 +120,7 @@ export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore'
 const FED = 0.55;
 export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0) {
   const t = TASKS[task];
-  const herd = task === 'herder' || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan
+  const herd = task === 'herder' || (task === 'crafter' && o.Craft >= 0.42) || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan
   const fed = hunger > FED && (task === 'builder' || task === 'logger');   // con la panza llena, el que tala o construye sigue con lo suyo: si salían todos a juntar comida, la madera quedaba en cero y no hacían una casa en días (v890)
   if (lowFood === 2 && !herd && !fed && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar
     for (const k of FOOD_JOBS) if (o[k] && o[k] < 0.9) o[k] = o[k] * 1.3 + 0.06;

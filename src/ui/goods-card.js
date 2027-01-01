@@ -1,11 +1,11 @@
 // La ficha «Recursos» (botón en Civilizaciones): todo lo que tiene un reino, por grupos; al tocar una cosa dice en qué pueblo está, en qué lugar y quién la lleva.
 // Y la bolsa de cada persona: la fila de casilleros de su ficha y su hoja. Los datos los junta world/goods.js.
-import { chev, link, pair, res } from './card.js?v=892';
-import { cap, head, pix, row, thingIcon } from './card-bits.js?v=892';
-import { cardIcon } from './icons-card.js?v=892';
+import { chev, link, pair, res } from './card.js?v=893';
+import { cap, head, pix, row, thingIcon } from './card-bits.js?v=893';
+import { cardIcon } from './icons-card.js?v=893';
 import { ITEM_NAMES } from '../world/build.js';
-import { called, grouped } from '../world/goods.js?v=892';
-import { flags } from './town-card.js?v=892';
+import { called, grouped } from '../world/goods.js?v=893';
+import { flags } from './town-card.js?v=893';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`, big = n => (n >= 10000 ? `${Math.floor(n / 1000)} mil` : n);
 // Lo guardado, por grupos y en casilleros parejos: dibujo, cuántas y qué es. tap: cada uno abre su página.
