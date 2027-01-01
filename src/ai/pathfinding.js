@@ -29,7 +29,13 @@ function heatMap(grid) {
 
 // A* sobre la cuadrícula con 8 direcciones. Devuelve [[x,y], ...] sin la casilla de origen, o null.
 // gates: puede cruzar puertas. adjacent: basta con llegar al lado del destino (para alcanzar a otro animal).
-export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000, gates = true } = {}) {
+// wade: lo que cuesta cruzar por el agua bajita (world/ford.js). Sin decirlo, lo que le cueste al que está pensando; fuera de una cabeza, no se cruza. El destino siempre es en seco.
+export function findPath(grid, fx, fy, tx, ty, opts = {}) {
+  if (!opts.adjacent && !grid.passable(tx, ty, opts.gates ?? true)) return null;
+  const was = who.wade; who.wade = opts.wade ?? who.canWade;
+  try { return search(grid, fx, fy, tx, ty, opts); } finally { who.wade = was; }
+}
+function search(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000, gates = true }) {
   const W = grid.w, N = grid.w * grid.h;
   if (!g || g.length !== N) { g = new Float32Array(N); done = new Float32Array(N); shut = new Uint32Array(N); came = new Int32Array(N); stamp = new Uint32Array(N); price = new Float64Array(N); bulk = new Float64Array(N); asked = new Uint32Array(N); gen = 0; }
   gen++;
@@ -37,7 +43,6 @@ export function findPath(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 30
   const h = (x, y) => { const dx = Math.abs(x - tx), dy = Math.abs(y - ty); return dx + dy - 0.586 * Math.min(dx, dy); };
   const T = grid.height && adjacent && !who.climb && grid.inside(tx, ty) && !grid.height.cliff[ty * W + tx] ? grid.height : null, at = T && idx(tx, ty);   // al lado, pero no con un paredón en el medio
   const reached = (x, y) => (adjacent ? Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= 1 && (!T || openWay(grid, T.sx[idx(x, y)], T.sy[idx(x, y)], T.sx[at], T.sy[at])) : x === tx && y === ty);
-  if (!adjacent && !grid.passable(tx, ty, gates)) return null;
   open.clear();
   const s = idx(fx, fy);
   stamp[s] = gen; g[s] = 0; came[s] = -1;
