@@ -10,8 +10,8 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=893';
-import { KEPT, keptAt } from './kept.js?v=893';
+import { dirty } from './clearing.js?v=894';
+import { KEPT, keptAt } from './kept.js?v=894';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -118,6 +118,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     return !((!snug && [-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2))) || byWall(grid, x, y) || !fits(x, y));   // ni tapando un sendero
   };
   const R = 34;
+  const rough = (village.huts?.length ?? 0) < 4;                          // recién llegados y durmiendo afuera: el lugar más limpio, aunque quede unos pasos más lejos (se pasaban medio día despejando antes de la primera casa, v894)
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
     if (!open(x, y)) continue;
     const i = y * W + x, d = D[i];
@@ -137,7 +138,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     s += dangerAt(grid, x, y, tick) * 0.6;
     for (const v of grid.volcanoes ?? []) s += Math.max(0, 15 - Math.hypot(v.x - x, v.y - y)) * 1.5;
     let trees = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (dirty(grid, (y + dy) * W + x + dx)) trees++;
-    s += Math.max(0, trees - 2) * (kind === 'hut' ? 2.6 : 1.4);                                      // buscan un claro: talar un lugar entero lleva más que caminar unos pasos (dos o tres árboles sirven de madera)
+    s += Math.max(0, trees - 2) * (kind !== 'hut' ? 1.4 : rough ? 6 : 2.6);                                      // buscan un claro: talar un lugar entero lleva más que caminar unos pasos (dos o tres árboles sirven de madera)
     const crop = near(farms, x, y), plot = near(fields, x, y);
     if (kind === 'mill') s = s * 0.35 + Math.abs(Math.min(crop, plot) - 4) * 2.5 + trees * 2.5;   // mejor despejado: con árboles encima, el molino pasaba días marcado sin que nadie lo empezara (v879)
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
