@@ -8,6 +8,7 @@
 //   moverse, a veces horas (d.umn.edu, Netsilik; historymuseum.ca). La carne se reparte; el cuero, los huesos y la grasa se usan enteros.
 // · Donde no hay árboles, la madera es la que trae el mar.
 // Nadie nace sabiéndolo: a uno que pasa frío o hambre se le ocurre, prueba, y los que lo ven aprenden (Brain.ice = lo que sabe cada uno).
+import { meatIn } from '../entities/meat.js';
 import { onesOf } from './kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
@@ -19,7 +20,7 @@ import { canHut, rehome } from './housing.js';
 import { drawnBox } from './drawn-room.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=883';
+import { umiakSystem } from './umiak.js?v=884';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -97,7 +98,7 @@ export function iglooDone(w, grid, v, e, tick, by) {
 const FED = 3;                                                           // comidas guardadas por persona para animarse
 function crowdedHomes(w, v, people, beds) {
   if (people.length + 2 <= beds || !people.some(e => w.get(e, 'Sex')?.sex === 'F' && lifeStage(w, e) === 'adult')) return false;
-  const store = storeOf(w, v); return countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries') >= people.length * FED;
+  const store = storeOf(w, v); return countOf(store, 'fish') + meatIn(store) + countOf(store, 'berries') >= people.length * FED;
 }
 function planIgloo(w, grid, v, tick, people) {
   if (!v.lore?.iglu || openIgloo(w, v) != null) return;

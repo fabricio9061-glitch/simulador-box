@@ -3,18 +3,18 @@
 // · Los elfos se fijan en cómo tratan al bosque. · Los aliens tienen curiosidad por todos, y desconfían de quien vive peleando.
 // · Entre la gente depende del carácter de quien manda. (Todo esto lo decidimos nosotros.)
 // Que un regalo abra la puerta y que comerciar seguido haga confiar pasa de verdad: el kula de las islas Trobriand (en.wikipedia.org/wiki/Kula_ring).
-import { custom } from './customs.js?v=883';
-import { sayLife, viewOf } from './life.js?v=883';
+import { custom } from './customs.js?v=884';
+import { sayLife, viewOf } from './life.js?v=884';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
-import { headOf, headTitle } from './race-lore.js?v=883';
-import { rankLabel } from './realm.js?v=883';
-import { temperOf } from './society.js?v=883';
-import { stumpsNear } from './elf-folk.js?v=883';
+import { headOf, headTitle } from './race-lore.js?v=884';
+import { rankLabel } from './realm.js?v=884';
+import { temperOf } from './society.js?v=884';
+import { stumpsNear } from './elf-folk.js?v=884';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const mixed = (a, b) => !!(a?.race || b?.race);                     // entre pueblos de la gente siguen las reglas de siempre (diplomacy.js)

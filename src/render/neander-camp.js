@@ -1,7 +1,8 @@
 // Lo que arman los neandertales (world/neander-folk.js): el hogar, con sus piedras en ronda, la leña y lo que guardan al lado, y el refugio de ramas y cueros, sujeto con piedras y
 // huesos. A 32 puntos por casilla, con los mismos materiales que lo demás (build-kit.js). A medio hacer se ven primero las ramas y después los cueros.
-import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=883';
-import { costOf } from '../world/neander-folk.js?v=883';
+import { dryIn, meatIn } from '../entities/meat.js';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=884';
+import { costOf } from '../world/neander-folk.js?v=884';
 
 const PI = Math.PI, W = 120, H = 96, CX = 59, CY = 66, HIDE = dye('#8a6242'), DARK = dye('#5f4634'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0'), RAW = dye('#b04a40'), DONE = dye('#8a4e2e');
 const keep = keeper(80);
@@ -46,7 +47,7 @@ function hearthArt(lit, roast, raw, wood, hides, food) {
 }
 export function neanderArt(st, inv = null) {
   if (st.kind === 'work' || st.kind === 'hut') { const d = st.kind === 'work' ? Math.max(0.16, st.parts / costOf(st.of) * 0.97) : 1; return keep('s' + d.toFixed(2), () => shelterArt(d)); }
-  const g = q => inv?.items?.[q] ?? 0, n = [st.lit ? 1 : 0, Math.min(4, Math.floor(st.meat ?? 0)), st.raw ? Math.min(3, st.raw) : 0, Math.min(8, Math.ceil(g('wood') / 3)), Math.min(4, Math.ceil(g('hide') / 2)), Math.min(5, Math.ceil((g('meat') + g('dmeat')) / 4))];
+  const g = q => inv?.items?.[q] ?? 0, n = [st.lit ? 1 : 0, Math.min(4, Math.floor(st.meat ?? 0)), st.raw ? Math.min(3, st.raw) : 0, Math.min(8, Math.ceil(g('wood') / 3)), Math.min(4, Math.ceil(g('hide') / 2)), Math.min(5, Math.ceil((meatIn(inv) + dryIn(inv)) / 4))];
   return keep('h' + n.join('.'), () => hearthArt(...n));
 }
 export const neanderIcon = k => framed(neanderArt(k === 'half' ? { kind: 'work', of: 'shelter', parts: 5 } : k === 'shelter' ? { kind: 'hut' } : { hearth: true, lit: true, meat: 2 }, { items: { wood: 9, hide: 4, dmeat: 8 } }));

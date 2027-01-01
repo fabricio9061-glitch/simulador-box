@@ -1,5 +1,6 @@
 // Lo que hace el que tiene un arco, además de salir a cazar (HuntGame, villager-jobs.js): tirarle de lejos al lobo o al enemigo que se mete
 // en el pueblo, cazar un pato en la orilla y volver a buscar las flechas que erró. El tiro en sí está en world/bow.js.
+import { meatIn } from '../../entities/meat.js';
 import { felt } from '../../world/felt.js';
 import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
@@ -15,9 +16,9 @@ import { guardHit } from '../../world/shield.js';
 import { die, scared } from '../../world/critter-mind.js';
 import { mindOf, aName } from '../mind.js';
 import { shootable, arrowed } from '../stand.js';
-import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=883';
-import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=883';
-import { humOf, tally } from '../../world/brawl.js?v=883';
+import { QUIVER, RANGE, aim, arrowDamage, bowOdds, bowReady, shotLands, stuckNear, wearKnife } from '../../world/bow.js?v=884';
+import { abroadText, tookAbroad, trackAbroad } from '../../world/claims.js?v=884';
+import { humOf, tally } from '../../world/brawl.js?v=884';
 
 const SAFE = 2.6;                                                         // más cerca que esto ya no tira: corre
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
@@ -93,7 +94,7 @@ export function bowScores(ctx, e, o, job) {
   if (!bowReady(w, e) || hour < 6 || hour > 17.5 || tick < (H.birdAt ?? 0)) return;
   H.birdAt = tick + 120;
   const st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null; if (!store) return;
-  const inv = w.get(e, 'Inventory'), want = countOf(store, 'feather') < 3 ? 0.34 : countOf(store, 'meat') < (ctx.villagers ?? 6) ? 0.3 : 0;
+  const inv = w.get(e, 'Inventory'), want = countOf(store, 'feather') < 3 ? 0.34 : meatIn(store) < (ctx.villagers ?? 6) ? 0.3 : 0;
   if (!want || (inv.cap ?? 8) - total(inv) < 4 || !duckFor(ctx, e)) return;
   o.ShootBird = want + 0.08 * skill(w, e, 'hunt'); H.birdAt = 0;
 }
@@ -169,7 +170,7 @@ export const BOW_JOBS = {
       if (body == null || far(p, at(w, body)) > 2.8) return ++job.wait > 15 ? 'FAIL' : 'RUNNING';
       p.face = at(w, body).x > p.x ? 1 : -1; p.dir = 'side'; job.act = 'knife';
       if (++job.wait < 40) return 'RUNNING';                              // lo despluma ahí mismo
-      const inv = w.get(e, 'Inventory'); put(inv, 'meat', 1); put(inv, 'feather', w.has(e, 'Knife') ? 4 : 3); wearKnife(w, e);
+      const inv = w.get(e, 'Inventory'); put(inv, 'duckMeat', 1); put(inv, 'feather', w.has(e, 'Knife') ? 4 : 3); wearKnife(w, e);
       w.destroy(body);
       return 'DONE';
     },

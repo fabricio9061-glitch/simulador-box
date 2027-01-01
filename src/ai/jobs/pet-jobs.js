@@ -2,6 +2,7 @@
 // los quieren cerca) y se va encariñando o cansando con cada animal (b.hum.pets): lo acaricia, le da de comer si sobra, lo echa si
 // está de malas o falta comida. Si se encariña, un adulto con casa puede querer adoptarlo: se lo pregunta a su pareja, que puede
 // decir que no, y el animal también tiene que confiar. La familia decide si entra a la casa, y puede cambiar de idea.
+import { RAW_MEATS, meatTable } from '../../data/meats.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { countOf, put, take } from '../../entities/inventory.js';
@@ -9,10 +10,10 @@ import { floatText } from '../../core/fx.js';
 import { hash } from '../../core/rng.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { PET_NAMES, COLLARS } from '../../data/pets.js?v=883';
+import { PET_NAMES, COLLARS } from '../../data/pets.js?v=884';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { around, goTo, learnPerson, nearTo, outNow, petMem, stop, trust } from '../pets.js?v=883';
+import { around, goTo, learnPerson, nearTo, outNow, petMem, stop, trust } from '../pets.js?v=884';
 
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), round = v => Math.round(v * 1000) / 1000;
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -34,7 +35,7 @@ function warm(w, e, o, dv, tick) {
 const hutOf = (w, e) => { const h = w.get(e, 'Home')?.hut; return h != null && w.has(h, 'Structure') ? h : null; };
 const petsIn = (w, hut) => [...w.query('Pet')].filter(o => w.get(o, 'Pet').hut === hut && w.has(o, 'Health'));
 const adultsIn = (w, hut) => (w.get(hut, 'Structure')?.owners ?? []).filter(o => w.has(o, 'Person') && w.has(o, 'Health') && lifeStage(w, o) !== 'young');
-const FEED = { dog: ['meat', 'fish', 'tuna', 'bread', 'egg', 'milk'], cat: ['fish', 'tuna', 'meat', 'milk', 'egg'] }, WORTH = { meat: 0.34, tuna: 0.4, fish: 0.3, bread: 0.28, egg: 0.2, milk: 0.2 };
+const FEED = { dog: [...RAW_MEATS, 'fish', 'bread', 'egg', 'milk'], cat: ['fish', ...RAW_MEATS, 'milk', 'egg'] }, WORTH = { ...meatTable(0.34), fish: 0.3, bread: 0.28, egg: 0.2, milk: 0.2 };
 const foodFor = (inv, id, spare = 0) => (inv ? FEED[id].find(k => countOf(inv, k) > spare) ?? null : null);
 // Lo que puede darle: algo que lleva, o del almacén si hay de sobra.
 function offer(ctx, e, id) {

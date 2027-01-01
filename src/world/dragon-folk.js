@@ -10,16 +10,16 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf, sightOf, fovOf, heading, remember } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
-import { countOf } from '../entities/inventory.js';
+import { meatIn } from '../entities/meat.js';
 import { lifeStage } from '../entities/spawn.js';
 import { cover, inView, tallC, tallOf } from './view.js';
 import { onesOf } from './kinds.js';
 import { feel } from './feelings.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
-import { creed, nudge, godById } from './faith.js?v=883';
-import { flaming } from './dragon.js?v=883';
-import { pick, marked, laughedAt, legendOf } from './wonder.js?v=883';
+import { creed, nudge, godById } from './faith.js?v=884';
+import { flaming } from './dragon.js?v=884';
+import { pick, marked, laughedAt, legendOf } from './wonder.js?v=884';
 
 const AGAIN = 0.2 * TPD, TALK = 8 * TPD;
 export const GIFT = 4, SPARE = 10, GIFT_KEEPS = 1.5 * TPD;                 // cuánta carne le dejan, cuánta tiene que sobrar en el almacén, y cuánto dura en el pasto
@@ -91,7 +91,7 @@ export function dragonPeopleScores(ctx, e, o) {
   K.askAt = tick + 90; const m = mindOf(w, e);
   if (K.left === 'glory' && !K.stood && (K.balked ?? 0) < 2 && K.den && tick >= (K.dareAt ?? 0)) { o.DareDragon = 0.95; return; }
   // Le deja carne para que no baje: el asustado y el que piensa en los demás. Solo de lo que sobra
-  if (K.den && tick >= (K.giftAt ?? 0) && K.left !== 'glory' && 0.35 * m.nervous + 0.45 * m.social + (K.left === 'scar' || K.left === 'small' ? 0.1 : 0) + (K.take === 'wrath' ? 0.12 : 0) + 0.2 * hash(e, Math.floor(tick / TPD), 6430) > 0.52 && !giftsOut(grid, tick).length && countOf(meatOf(w, v), 'meat') >= SPARE) o.GiftDragon = 0.9;
+  if (K.den && tick >= (K.giftAt ?? 0) && K.left !== 'glory' && 0.35 * m.nervous + 0.45 * m.social + (K.left === 'scar' || K.left === 'small' ? 0.1 : 0) + (K.take === 'wrath' ? 0.12 : 0) + 0.2 * hash(e, Math.floor(tick / TPD), 6430) > 0.52 && !giftsOut(grid, tick).length && meatIn(meatOf(w, v)) >= SPARE) o.GiftDragon = 0.9;
 }
 
 // ---- en palabras ----

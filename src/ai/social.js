@@ -9,12 +9,13 @@
 // Los avisos (lo que comió alguien, a quién cazaron y dónde) se juntan durante el tick y se reparten cada medio minuto
 // entre los que estaban cerca de verdad.
 import { TEMPER } from './temper.js';
-import { goThrough, lostKid } from './lived.js?v=883';
+import { goThrough, lostKid } from './lived.js?v=884';
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { plantFood } from './forage.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
 import { idOf, taste } from './diet.js';
+import { isMeat, rawOf } from '../data/meats.js';
 import { learnFear } from './learning.js';
 import { remember, tickNow } from './mind.js';
 import { dozing, hasMind } from '../world/critter-mind.js';
@@ -90,8 +91,8 @@ export function inheritTaste(child, mom, id) {
   if (!m) return;
   const learned = (t.mom ??= {});
   for (const [b, v] of Object.entries(m.like)) {
-    if (!(b in t.like) && !m.tried?.[b]) continue;
-    t.like[b] = Math.round(((t.like[b] ?? 0.6) * 0.35 + v * 0.65) * 100) / 100;
+    if (!(b in t.like) && !m.tried?.[b] && !isMeat(b)) continue;
+    t.like[b] = Math.round(((t.like[b] ?? (isMeat(b) ? taste(child, b, id) : 0.6)) * 0.35 + v * 0.65) * 100) / 100;
   }
   for (const b of Object.keys(m.tried ?? {})) { t.tried[b] = 1; learned[b] = (learned[b] ?? 0) + 1; }
   const s = child.uid ?? child.e ?? 1;
@@ -101,7 +102,8 @@ export function inheritTaste(child, mom, id) {
 // Lo que no come su especie pero el otro sí aprendió a comer: el curioso también se anima.
 export function learnTaste(c, prey, fromMom, id) {
   if (typeof prey !== 'string') return false;
-  const t = tastes(c, id), inDiet = prey in t.like;
+  const t = tastes(c, id); if (id === 'human' && isMeat(prey)) { prey = rawOf(prey); t.like[prey] ??= Math.round(taste(c, prey, id) * 100) / 100; }
+  const inDiet = prey in t.like;
   if (!inDiet) {
     const mi = c.mi ?? [], curious = mi[1] ?? 0.5;
     if (!fromMom && curious < 0.6) return false;

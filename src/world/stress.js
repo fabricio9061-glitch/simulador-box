@@ -1,11 +1,12 @@
+import { isMeat, rawOf } from '../data/meats.js';
 import { likedTask } from './dreams.js';
-import { ate as tasteAte } from '../ai/diet.js';
+import { ate as tasteAte, favMeat } from '../ai/diet.js';
 import { noteHumanMeal } from '../ai/social.js';
 import { friendsOf, foesOf } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { coldFor } from './frost.js';
 import { lifeStage } from '../entities/spawn.js';
-import { temperOf } from './society.js?v=883';
+import { temperOf } from './society.js?v=884';
 import { nameOf } from './family.js';
 
 // Estrés: sube si comen siempre lo mismo, duermen en el suelo, pasan hambre, están enfermos o de duelo;
@@ -30,6 +31,7 @@ export function ate(w, e, item) {
   m.meals.push(item);
   if (m.meals.length > MEALS) m.meals.shift();
   const b = w.get(e, 'Brain');
+  if (b && isMeat(item) && favMeat(b) === rawOf(item)) m.stress = Math.max(0, m.stress - 0.015);   // comió la carne que más le gusta
   if (b) { tasteAte(b, item, true, 0.3, 'human'); noteHumanMeal(w, e, item); }   // se le hace costumbre; y los de al lado lo ven comer
 }
 

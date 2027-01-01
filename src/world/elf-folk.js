@@ -9,23 +9,24 @@
 //   (downtoearth.org.in/news/nature-s-timeless-abode-59409). Las secuoyas toman agua de la niebla (fs.usda.gov, psw_gtr238_273): de ahí el manantial. Y un tocón
 //   de kauri sigue vivo porque los vecinos le pasan savia por las raíces (Bader y Leuzinger, 2019, sciencedaily.com/releases/2019/07/190725150952.htm).
 // · Cada uno planta su árbol, y ese es su árbol toda la vida. Eso, el árbol madre y que curen a los tocones es decisión nuestra.
+import { isMeat } from '../data/meats.js';
 import { owes } from '../ai/kith.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf, phaseOf } from '../core/calendar.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, displayName } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
-import { isElf } from '../data/races.js?v=883';
+import { isElf } from '../data/races.js?v=884';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
 import { orchardPlan } from './harvest.js';
 import { mindOf } from '../ai/mind.js';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=883';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=884';
 import { REGROW_DAYS, SAPLING_TICKS, treeAt } from './trees.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=883';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=883';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=883';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=884';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=884';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=884';
 
 export const DAYS = { home: 0.26, herbs: 0.14, glade: 0.15, home2: 0.3, spring: 0.2, grove1: 0.5, grove2: 0.55, grove3: 0.6, bighome: 0.6, sacred: 1.5, ...TOWN_COST.elf }, KNOTS = 3;    // días con agua que tarda en crecer cada cosa, y cuántas veces hay que guiarle las ramas
 export const DRINK = 0.28, SOAK = 0.56;                                     // lo que le dura un viaje de agua, y lo más que guarda la tierra (en días)
@@ -57,7 +58,7 @@ export const gladeOf = (w, v) => oneOf(w, v, 'glade');
 export const springOf = (w, v) => oneOf(w, v, 'spring');
 export const groveOf = (w, v) => mineOf(w, v).find(e => w.get(e, 'Structure').grove) ?? null;
 export const sproutOf = (w, v) => (v?.workAt != null && w.has(v.workAt, 'Structure') && growAt(w.get(v.workAt, 'Structure')) ? v.workAt : null);
-export const FARE = ['berries', 'honey', 'egg', 'milk', 'bread', ...GOOD_FOOD_LIST];
+export const FARE = ['berries', 'honey', 'egg', 'milk', 'bread', ...GOOD_FOOD_LIST.filter(k => !isMeat(k) && k !== 'dfish')];   // nada de un animal muerto
 export const foodOf = s => FARE.reduce((n, k) => n + countOf(s, k), 0);
 export const seedIn = s => SEEDS.find(k => countOf(s, k) > 0) ?? null;
 
