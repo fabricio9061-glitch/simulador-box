@@ -3,11 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=878';
-import { houseFrame } from '../render/houses.js?v=878';
-import { GOD_ART } from './icons-god.js?v=878';
-import { NATURE } from '../data/nature-kinds.js?v=878';
-import { NATURE_ART } from './icons-nature.js?v=878';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=879';
+import { houseFrame } from '../render/houses.js?v=879';
+import { GOD_ART } from './icons-god.js?v=879';
+import { NATURE } from '../data/nature-kinds.js?v=879';
+import { NATURE_ART } from './icons-nature.js?v=879';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -254,6 +254,13 @@ const ART = {
       if (Y > 2 && Y < 8 && ((X > 8 && X < 17) || (X > 18 && X < 28)) && (Y !== 5 || X % 3) && hash(X >> 1, Y, 91) > 0.28) return [PAPER, 4];
       return [ROCK, Y === 0 ? 1.4 : 0];
     });
+  },
+  goods(p) {                                                                // troncos apilados, una bolsa de trigo y una piedra
+    clod(p);
+    for (const [cx, cy] of [[24, 27], [33, 27], [28.5, 20]]) p.each((x, y) => { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); return d > 4.7 ? null : d > 3.6 ? [WOOD, 1.4 + (y < cy ? 0.8 : 0)] : [WOOD, Math.abs(d - 1.9) < 0.5 ? 3 : 4.6]; });
+    for (let k = -2; k <= 2; k++) for (let j = 0; j < 10; j++) { const X = Math.round(13 + k * (1.5 + (10 - j) * 0.16)); p.dot(X, 5 + j + Math.abs(k), GOLD, j < 6 ? 4.4 - (j % 2) * 1.6 : 2); if (j < 6) p.dot(X + 1, 5 + j + Math.abs(k), GOLD, 2.6 + (j % 2)); }
+    const S = hx('6a4630 8c6240 b08458 caa274 e2c498 f4e2c0'); p.each((x, y) => { const u = (x + 0.5 - 13) / 8.6, v = (y + 0.5 - 25) / 8.6; if (y > 32 || y < 14) return null; if (y < 17) return Math.abs(u) < 0.62 ? [S, 4 - u * 1.2] : null; if (y < 19) return Math.abs(u) < 0.5 ? [S, 0.6] : null; return Math.abs(u) ** 2.4 + Math.abs(v) ** 2.6 < 1 ? [S, 3 - u * 1.5 - v * 0.6] : null; });
+    stone(p, 0, 28, 36, 5);
   },
   realms(p) {                                                               // las banderas de dos reinos, frente a frente
     clod(p);

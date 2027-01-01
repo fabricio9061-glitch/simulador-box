@@ -10,7 +10,7 @@
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
 import { being, gnat } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf, HOUR } from '../core/calendar.js?v=878';
+import { hourOf, HOUR } from '../core/calendar.js?v=879';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -24,6 +24,7 @@ import { padsNear } from './lilies.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
 import { tallyMove } from '../ai/moving.js';
 import { burst } from '../core/fx.js';
+import { hatchable } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 const REACH = 0.55, SENSES = 2.4;                                         // hasta dónde llega la mandíbula, y hasta dónde siente la cría algo que se mueve
@@ -351,7 +352,7 @@ export function dragonLife(grid, rng, tick) {
       if (!L || !grid.lakeWet?.[i]) { e.dry = (e.dry ?? 0) + 1; if (e.dry > 12) e.done = true; continue; }   // el agua se retiró: se secan
       if (e.at > tick) continue;
       e.done = true; if (coldTile(grid, e.x, e.y)) continue;
-      for (let k = 0; k < e.n; k++) { const p = spot(grid, L, rng, e.x, e.y, 0.6, true); if (!p) break; const b = hatchTiny(newNymph(p[0], p[1], e.L, tick, rng), tick, k); if (e.par?.length) b.par = [e.par[0], e.par[1] ?? e.par[0]]; bugs.push(b); }
+      for (let k = 0, n = hatchable(rng, 'dragonfly', e.n); k < n; k++) { const p = spot(grid, L, rng, e.x, e.y, 0.6, true); if (!p) break; const b = hatchTiny(newNymph(p[0], p[1], e.L, tick, rng), tick, k); if (e.par?.length) b.par = [e.par[0], e.par[1] ?? e.par[0]]; bugs.push(b); }
     }
     bl.dfEggs = bl.dfEggs.filter(e => !e.done);
   }

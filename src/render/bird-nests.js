@@ -1,12 +1,13 @@
 // Nidos de las aves (y la presa que los padres les llevan), con el grano de sus cuerpos (32 puntos por casilla): el de ramas del águila, el del buitre y el de la garza, palito
 // por palito, y la copa de barro de la golondrina, bolita por bolita. Cada uno son dos dibujos: el de atrás (el hueco y el borde del
 // fondo) va antes que las aves y el de adelante después, así quedan metidas adentro. Sin contorno negro: el borde es su propia sombra.
-import { TILE } from './terrain-render.js?v=878';
+import { TILE } from './terrain-render.js?v=879';
 import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { TWIGS } from '../ai/heron-mind.js';
 import { holeOf } from '../world/trunk-hole.js';
 import { LOADS } from '../world/squirrels.js';
+import { badMark, mudId } from '../world/egg-fate.js';
 
 const TWIG = ['#33241e', '#4a3428', '#644832', '#80603f', '#9c7a50', '#b89866', '#d2b888'], GREY = ['#3a3432', '#524a44', '#6e645a', '#8a7f72', '#a69a8a', '#c0b6a4', '#d8d0c0'];
 const OLD = ['#2e2622', '#443830', '#5c4e42', '#766656', '#92806a', '#ac9a80', '#c4b498'];
@@ -23,8 +24,12 @@ export const KIND = {                                                           
 };
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); return [c, (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); }, x]; };
 
+// Los que no nacieron (world/egg-fate.js). bad: una letra por cada uno, 'r' el podrido (gris verdoso, con manchas) y 'x' el roto (media cáscara y la yema).
+const fits = (eggs, bad, max) => bad.slice(0, Math.max(1, max - eggs));
+const ROT = ['#4c5240', '#6c7258', '#8a8f70', '#343a30'];
+const spoilt = (b, i, j, w, h, E) => (b === 'r' ? (i * 5 + j * 3) % 7 === 1 ? ROT[3] : ROT[clamp(2 - Math.round((i / w + j / h) * 1.3), 0, 2)] : j < h * 0.4 + (i & 1) ? (i + j & 1 ? '#f2bc3a' : '#d8922a') : j === h - 1 || !i || i === w - 1 ? E[2] : E[1]);
 // sd de 10 para arriba: el nido a medio hacer (las decenas dicen en qué cuarto va).
-function twigs(kind, sd, eggs) {
+function twigs(kind, sd, eggs, bad) {
   const K = KIND[kind], q = sd >= 10 ? Math.floor(sd / 10) / 4 : 1; sd %= 10;
   const { rx, ry, pal, old } = K, deep = K.deep * (0.35 + 0.65 * q), n = Math.round(K.n * q), lining = q < 1 ? 0 : K.lining, w = Math.ceil(rx * 2 + 14), h = Math.ceil(ry * 2 + deep + 12), cx = w / 2, cy = ry + 6, r = (i, k) => hash(i, k, sd);
   const [back, B] = sheet(w, h), [front, F] = sheet(w, h);
@@ -50,8 +55,9 @@ function twigs(kind, sd, eggs) {
     for (let k = 0; k < len; k++) { const b = a + k / (rx * q); B(cx + Math.cos(b) * rx * q, cy + 0.4 + Math.sin(b) * ry * q, LINING[clamp(Math.round(1.2 + r(i, 14) * 2 + (Math.sin(b) > 0 ? 0.7 : -0.7)), 0, 4)]); }
   }
   const ew = kind === 'eagle' || kind === 'vulture' ? 6 : 4, eh = ew > 4 ? 5 : 4;
-  if (eggs) for (let j = -1; j <= eh; j++) for (let i = -1; i < eggs * (ew + 0.7) + 1; i++) B(cx - eggs * (ew + 0.7) / 2 + i, cy - 2 + j, pal[j < 1 ? 0 : 1]);   // el huequito donde se juntan
-  for (let e = 0; e < eggs; e++) for (let j = 0; j < eh; j++) for (let i = 0; i < ew; i++) if (!((i === 0 || i === ew - 1) && (j === 0 || j === eh - 1))) B(cx - ew / 2 + (e - (eggs - 1) / 2) * (ew + 0.7) + i, cy - 2 + (e & 1) + j, EGG[kind][3] && r(i + j * 6, 60 + e) < 0.14 ? EGG[kind][3] : EGG[kind][clamp(2 - Math.round((i / ew + j / eh) * 1.3), 0, 2)]);
+  bad = fits(eggs, bad, Math.floor(rx * 1.75 / (ew + 0.7))); const all0 = eggs + bad.length;
+  if (all0) for (let j = -1; j <= eh; j++) for (let i = -1; i < all0 * (ew + 0.7) + 1; i++) B(cx - all0 * (ew + 0.7) / 2 + i, cy - 2 + j, pal[j < 1 ? 0 : 1]);   // el huequito donde se juntan
+  for (let e = 0; e < all0; e++) for (let j = 0; j < eh; j++) for (let i = 0; i < ew; i++) if (!((i === 0 || i === ew - 1) && (j === 0 || j === eh - 1))) B(cx - ew / 2 + (e - (all0 - 1) / 2) * (ew + 0.7) + i, cy - 2 + (e & 1) + j, e >= eggs ? spoilt(bad[e - eggs], i, j, ew, eh, EGG[kind]) : EGG[kind][3] && r(i + j * 6, 60 + e) < 0.14 ? EGG[kind][3] : EGG[kind][clamp(2 - Math.round((i / ew + j / eh) * 1.3), 0, 2)]);
   // la panza: de abajo para arriba, los de arriba tapan a los de abajo
   const all = Array.from({ length: Math.round(n * 0.75) }, (_, i) => [r(i, 21), i]).sort((a, b) => b[0] - a[0]);
   for (let Y = Math.floor(cy); Y < h; Y++) for (let X = 0; X < w; X++) { const u = Math.abs(X + 0.5 - cx) / rx; if (u >= 0.95) continue; const top = cy + ry * Math.sqrt(1 - u * u), low = top + deep * (1 - u ** 2.4) * 0.86 + (vnoise(X / 2, 3, sd) - 0.5) * 2; if (Y > top - 1 && Y < low) F(X, Y, pal[Y > low - 2 ? 0 : 1]); }
@@ -68,7 +74,7 @@ function twigs(kind, sd, eggs) {
   return { back, front, ax: cx, ay: cy };
 }
 // La copa de barro: pegada por atrás, con las bolitas que trajo de a una en el pico, más secas y claras arriba; el borde es lo más nuevo.
-function mud(sd0, eggs) {
+function mud(sd0, eggs, bad) {
   const sd = sd0 % 10, part = Math.floor(sd0 / 10);                          // part: a medio hacer (de 1 a 3), sube desde abajo
   const w = 28, h = 20, cx = 14, cy = 6, RX = 10.4, RY = 2.7, D = 9.4, r = (i, k) => hash(i, k, sd), [back, B] = sheet(w, h), [front, F] = sheet(w, h);
   const cell = (x, y) => {                                                  // en qué bolita cae el punto y en qué lado de ella
@@ -94,14 +100,15 @@ function mud(sd0, eggs) {
     const a = 0.4 + r(i, 5) * 2.3, X = cx + Math.cos(a) * RX * 0.85, Y = cy + 1.5 + r(i, 6) * 5 * Math.sin(a), len = 2 + r(i, 7) * 3, s = r(i, 8) < 0.5 ? -1 : 1;
     for (let k = 0; k < len; k++) F(X + s * k * 0.8, Y + k * 0.6, LINING[clamp(3 - k + (i & 1), 0, 4)]);
   }
-  for (let e = 0; e < eggs; e++) { const X = cx - 1 + (e - (eggs - 1) / 2) * 3.2; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (j || i < 2) B(X + i, cy - 1.6 + (e & 1) * 0.6 + j, EGG.swallow[r(i + j * 3, 60 + e) < 0.2 ? 3 : clamp(2 - ((i + j) >> 1), 0, 2)]); }
+  bad = fits(eggs, bad, 6); const all = eggs + bad.length;
+  for (let e = 0; e < all; e++) { const X = cx - 1 + (e - (all - 1) / 2) * 3.2; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (j || i < 2) B(X + i, cy - 1.6 + (e & 1) * 0.6 + j, e >= eggs ? spoilt(bad[e - eggs], i, j, 3, 3, EGG.swallow) : EGG.swallow[r(i + j * 3, 60 + e) < 0.2 ? 3 : clamp(2 - ((i + j) >> 1), 0, 2)]); }
   B(cx - 5, cy - 1, DOWN); B(cx - 4, cy - 2, DOWN); B(cx - 6, cy - 2, DOWN); B(cx + 4, cy - 1, LINING[3]); B(cx + 5, cy - 2, LINING[3]); B(cx + 6, cy - 2, LINING[4]);
   return { back, front, ax: cx, ay: cy };
 }
 
 // El hueco del loro y del tucán: un agujero viejo en el tronco, con el borde de corteza hinchado. Adelante, el labio de abajo, que
 // tapa a los que se asoman. Los huevos se ven al fondo cuando la madre salió.
-function hollow(sd, eggs) {
+function hollow(sd, eggs, bad) {
   const w = 18, h = 18, cx = 9, cy = 9, [back, B] = sheet(w, h), [front, F] = sheet(w, h), BARK = ['#3a281c', '#54392a', '#74523a', '#93694a', '#b08860'];
   for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
     const x = X + 0.5 - cx, y = Y + 0.5 - cy, q = Math.hypot(x / 4.6, y / 5) + (vnoise(X / 2, Y / 2, sd) - 0.5) * 0.12;
@@ -109,7 +116,8 @@ function hollow(sd, eggs) {
     const lip = q > 1, col = lip ? BARK[clamp(Math.round(2.4 - y * 0.12 - x * 0.12 + (hash(X, Y, sd) - 0.5) * 1.4 + (y > 0 ? 1 : 0)), 0, 4)] : y < -2.5 ? '#120c0e' : y > 2.6 ? '#33221a' : '#1e1414';
     B(X, Y, col); if (lip && y > 1.5) F(X, Y, col); else if (!lip && y > 3.4) F(X, Y, '#33221a');
   }
-  for (let e = 0; e < Math.min(3, eggs); e++) { const X = cx - 1 + Math.round((e - (Math.min(3, eggs) - 1) / 2) * 3); B(X, cy + 1, '#fffdf6'); B(X + 1, cy + 1, '#ece4d6'); B(X, cy + 2, '#e2d8c8'); B(X + 1, cy + 2, '#c8bcaa'); }
+  bad = bad.slice(0, Math.max(eggs ? 1 : 2, 3 - eggs)); const good = Math.min(3 - bad.length, eggs), all = good + bad.length;   // entran tres
+  for (let e = 0; e < all; e++) { const X = cx - 1 + Math.round((e - (all - 1) / 2) * 3); if (e >= good) { for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) B(X + i, cy + 1 + j, spoilt(bad[e - good], i + 1, j + 1, 4, 4, EGG.owl)); continue; } B(X, cy + 1, '#fffdf6'); B(X + 1, cy + 1, '#ece4d6'); B(X, cy + 2, '#e2d8c8'); B(X + 1, cy + 2, '#c8bcaa'); }
   return { back, front, ax: cx, ay: cy };
 }
 // La bola de ramitas de la ardilla: redonda y cerrada, con hojas secas y musgo, y un agujero al frente. Adelante va el borde de abajo: la que se asoma queda adentro.
@@ -131,7 +139,7 @@ function ball(sd0) {
 export const HOLE = new Set(['parrot', 'toucan']);
 
 const kept = new Map();
-const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs) : kind === 'squirrel' ? ball(sd) : HOLE.has(kind) ? hollow(sd, eggs) : twigs(kind, sd, eggs)); return kept.get(key); };
+const art = (kind, sd, eggs, bad = '') => { const key = `${kind}${sd},${eggs}${bad}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs, bad) : kind === 'squirrel' ? ball(sd) : HOLE.has(kind) ? hollow(sd, eggs, bad) : twigs(kind, sd, eggs, bad)); return kept.get(key); };
 
 // Los nidos que hay ahora: [clase, x, y (en casillas, ya con la altura), número del dibujo, huevos]. El águila y el buitre vuelven siempre
 // al mismo; la garza lo arma para criar. Se rehace cada tanto: no cambia de un cuadro al otro.
@@ -150,26 +158,28 @@ function here(grid, middle) {
     by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5 + (c.twigs > 0 && c.twigs < TWIGS && !c.eggs ? 10 * Math.ceil(c.twigs / TWIGS * 3) : 0) + (c.k === 'squirrel' && c.drey < LOADS ? 10 * Math.ceil(c.drey / LOADS * 3) : 0), c.eggs?.n ?? 0, true, c.home]);
   }
   for (const n of grid.bareNests ?? []) if (grid.tree[n.i] && !by.has('heron' + n.i)) by.set('bare' + n.i, ['bare', ...middle(grid, 'bare', n.i), n.i % 5, 0, true, n.i]);
+  for (const b of grid.critterState?.badEggs ?? []) if (b.nest?.startsWith('heron') && !by.has(b.nest)) { const i = +b.nest.slice(5); if (grid.tree[i]) by.set(b.nest, ['heron', ...middle(grid, 'heron', i), i % 5, 0, true, i]); }   // la garza deja el nido, y los huevos perdidos quedan
+  for (const [key, n] of by) n[8] = badMark(grid, key);
   listOf = grid; listAt = now; listV = grid.nestV; return (list = [...by.values()]);
 }
 // Todos los nidos de ahora, también los de golondrina: [clase, x, y, número del dibujo, huevos, está en un árbol, en cuál, y el número en la lista si es de golondrina].
 export function nestsNow(grid, middle) {
-  const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => (n.built || n.mud > 0) && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5) + (n.built ? 0 : 10 * Math.ceil(n.mud / 10 * 3)), n.eggs ?? 0, n.on === 'tree2', n.ti, j]);
+  const mud = (grid.swallowNests ?? []).map((n, j) => [n, j]).filter(([n]) => (n.built || n.mud > 0) && !n.gone).map(([n, j]) => ['swallow', n.x, n.y - n.z - 1 / 32, Math.floor(hash(Math.floor(n.x * 7), Math.floor(n.y * 7), 3) * 5) + (n.built ? 0 : 10 * Math.ceil(n.mud / 10 * 3)), n.eggs ?? 0, n.on === 'tree2', n.ti, j, badMark(grid, mudId(n))]);
   return mud.length ? [...here(grid, middle), ...mud] : here(grid, middle);
 }
 // Las dos capas de un nido sin huevos, y hasta dónde se hunden las patas del pichón (sink): para el retrato del que vive en él (portrait.js).
 export const nestLayers = (kind, sd) => { const a = art(kind, sd, 0), K = KIND[kind]; return { back: a.back, front: a.front, ax: a.ax, ay: a.ay, deep: K?.deep ?? 0, sink: K ? K.ry + 1.5 : kind === 'swallow' ? 4.2 : 1 }; };
 // El dibujo entero de un nido (las dos capas juntas), para marcarlo cuando se lo elige.
 const whole = new Map();
-export function nestPic([kind, , , sd, eggs]) {
-  const key = `${kind}${sd}${eggs}`; let c = whole.get(key);
-  if (!c) { const a = art(kind, sd, eggs), img = document.createElement('canvas'); img.width = a.back.width; img.height = a.back.height; const x = img.getContext('2d'); x.drawImage(a.back, 0, 0); x.drawImage(a.front, 0, 0); whole.set(key, c = { img, ax: a.ax, ay: a.ay }); }
+export function nestPic([kind, , , sd, eggs, , , , bad = '']) {
+  const key = `${kind}${sd},${eggs}${bad}`; let c = whole.get(key);
+  if (!c) { const a = art(kind, sd, eggs, bad), img = document.createElement('canvas'); img.width = a.back.width; img.height = a.back.height; const x = img.getContext('2d'); x.drawImage(a.back, 0, 0); x.drawImage(a.front, 0, 0); whole.set(key, c = { img, ax: a.ax, ay: a.ay }); }
   return c;
 }
 export const nestKey = n => `${n[0]}${n[1]},${n[2]}`;
-export function drawNest(ctx, cam, vw, vh, [kind, X, Y, sd, eggs], front) {
+export function drawNest(ctx, cam, vw, vh, [kind, X, Y, sd, eggs, , , , bad], front) {
   const t = TILE * cam.z, s = t / 32, x = cam.x + X * t, y = cam.y + Y * t; if (x < -60 * s || y < -60 * s || x > vw + 60 * s || y > vh + 60 * s) return;
-  const a = art(kind, sd, eggs), img = front ? a.front : a.back; ctx.drawImage(img, Math.round(x - a.ax * s), Math.round(y - a.ay * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
+  const a = art(kind, sd, eggs, bad), img = front ? a.front : a.back; ctx.drawImage(img, Math.round(x - a.ax * s), Math.round(y - a.ay * s), Math.ceil(img.width * s), Math.ceil(img.height * s));
 }
 // front: el borde de adelante, que se dibuja después de las aves. middle(grid, clase, casilla) dice dónde se posan. skip: los que ya se
 // dibujaron con su árbol (in-trees.js).

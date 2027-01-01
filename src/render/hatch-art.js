@@ -48,6 +48,20 @@ export function openShell(ctx, kind, u, x, y, S, seed) {
   put(ctx, shell(kind, 'low', 0), x, y, S);
   put(ctx, shell(kind, 'cap', 0), x + side * (w * 0.9 * k) * S, y + (h * 0.5 * k * k - h * 0.12 * Math.sin(k * Math.PI) * 4) * S, S, side * k * 1.9);
 }
+// Uno que no va a nacer (world/egg-fate.js): el roto, media cáscara con la yema derramada; el podrido, entero, gris verdoso y con manchas.
+export function drawBadEgg(ctx, kind, why, x, y, S) {
+  if (!EGG[kind]) return; const [w, h] = EGG[kind], R = (a, b, c, d, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a * S), Math.round(y + b * S), Math.ceil(c * S), Math.ceil(d * S)); };
+  R(-w * 0.45, 0, w, 1, 'rgba(0,0,0,0.18)');
+  if (why !== 'broken') { put(ctx, moldy(kind), x, y, S, kind === 'snake' ? 0 : 0.35); return; }
+  R(-w * 0.75, -0.4, w * 1.5, 1.6, 'rgba(232,236,214,0.5)'); R(-w * 0.1, -0.8, w * 0.75, 2, '#d8922a'); R(0, -0.8, w * 0.5, 1, '#f6c648');
+  put(ctx, shell(kind, 'low', 0), x - w * 0.4 * S, y + S * 0.5, S, -0.6);
+}
+function moldy(kind) {
+  const key = kind + 'moldy'; let c = kept.get(key); if (c) return c; const a = shell(kind, 'whole', 0), m = ['#343a30', '#4c5240', '#6c7258', '#8a8f70'], C = EGG[kind].slice(2);
+  c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const x = c.getContext('2d'), A = a.getContext('2d').getImageData(0, 0, a.width, a.height).data;
+  for (let j = 0; j < a.height; j++) for (let i = 0; i < a.width; i++) { const q = (j * a.width + i) * 4; if (!A[q + 3]) continue; const k = C.indexOf('#' + [A[q], A[q + 1], A[q + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); x.fillStyle = m[k < 0 || k > 3 ? 2 : k > 0 && hash(i, j, 31) > 0.84 ? 0 : k]; x.fillRect(i, j, 1, 1); }
+  kept.set(key, c); return c;
+}
 // Lo que queda en el suelo.
 export function drawShellBits(ctx, kind, x, y, S, seed, k) {
   if (!EGG[kind]) return; const w = EGG[kind][0]; ctx.globalAlpha = Math.min(1, k * 4);

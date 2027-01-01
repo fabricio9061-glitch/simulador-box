@@ -13,9 +13,9 @@ import { rateLake, lakesFor } from './habitat.js';
 import { toNest, bringStep, cruise } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { treeAt } from './trees.js';
-import { YEAR } from '../core/calendar.js?v=878';
+import { YEAR } from '../core/calendar.js?v=879';
 import { fed } from './vitals.js';
-import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=878';
+import { axoHidden, axoSlips, axolotlScare } from './axolotls.js?v=879';
 import { frogLake, ringOf, waterBeside, fly3, perchOf } from './critters.js';
 import { die, attacked, mindOfC } from './critter-mind.js';
 import { dangerAt } from '../ai/mind.js';
@@ -26,6 +26,7 @@ import { waterDepth, wadeClear, wadeSpot, WADE_MAX } from './wading.js';
 import { heronWant, betterWater, learnWater, learnHour, mateOf, clutchOf, chicksOf, cryOf, stays, lets, season, TWIGS } from '../ai/heron-mind.js';
 import { floatText } from '../core/fx.js';
 import { heronTrick, trickStep, alarmCue } from '../ai/wild-ethology.js';
+import { spoil, cracks, leaveEgg, nestId } from './egg-fate.js';
 
 const STEP_V = 0.012, FLY_V = 0.07;
 // Cada una con sus gustos: la mayoría prefiere los peces, que son casi todo lo que come una garza de verdad (biokids.umich.edu, Ardea cinerea); otras, las ranas o los renacuajos.
@@ -119,12 +120,16 @@ function toShore(grid, o, rng, near = null, within = 7) {
 function eggStep(grid, rng, o, tick) {
   const E = o.eggs, m = mateOf(o);
   if (o.sit || m?.sit && m.home === o.home) E.cold = Math.max(0, (E.cold ?? 0) - 10);
-  else { E.cold = (E.cold ?? 0) + 20; if (E.cold > 300) E.at += 20; }
-  if (E.cold > TICKS_PER_DAY * 0.6 || !holdsHeron(grid, o.home)) { o.eggs = null; o.sit = undefined; if (m) m.sit = undefined; return null; }
+  else { E.cold = (E.cold ?? 0) + 20; E.cc = (E.cc ?? 0) + 20; if (E.cold > 300) E.at += 20; }
+  if (E.cold > TICKS_PER_DAY * 0.6 || !holdsHeron(grid, o.home)) { if (holdsHeron(grid, o.home)) for (let q = 0; q < E.n; q++) leaveEgg(grid, 'heron', 'rot', tick, { nest: nestId('heron', o.home), cold: 1 }); o.eggs = null; o.sit = undefined; if (m) m.sit = undefined; return null; }
+  const at = { nest: nestId('heron', o.home) };
+  if ((o.sit || m?.sit) && cracks(rng, 'heron', o.sit ? o : m, 20 / (4 * TICKS_PER_DAY) * E.n)) { leaveEgg(grid, 'heron', 'broken', tick, at); if (--E.n <= 0) { o.eggs = null; o.sit = undefined; if (m) m.sit = undefined; return null; } }
   if (tick - E.at < 4 * TICKS_PER_DAY) return null;
   const [x, y, z] = perchOf(grid, o.home);
-  for (let k = 0; k < E.n; k++) grid.critters.push(hatch(newHeron(rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: o.home, L: o.L, born: tick, mom: null, s: 'nest', vf: 0.7, par: null }), tick, k));
-  o.eggs = null; return 'Nacieron pichones de garza en el nido: los padres les traen ranitas y renacuajos';
+  const bad = (E.cc ?? 0) / (4 * TICKS_PER_DAY); let born = 0;
+  for (let k = 0; k < E.n; k++) { const why = spoil(rng, 'heron', bad); if (why) { leaveEgg(grid, 'heron', why, tick, { ...at, ...(why === 'rot' && bad > 0.2 ? { cold: 1 } : {}) }); continue; } grid.critters.push(hatch(newHeron(rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: o.home, L: o.L, born: tick, mom: null, s: 'nest', vf: 0.7, par: null }), tick, born++)); }
+  o.eggs = null; if (!born) { o.sit = undefined; if (m) m.sit = undefined; return null; }
+  return 'Nacieron pichones de garza en el nido: los padres les traen ranitas y renacuajos';
 }
 const patience = (o, rng) => Math.round((90 + rng() * 100) * (1.4 - mindOfC(o).active * 0.8) * (o.young ? 0.7 : 1));   // cuánto espera quieta antes de probar otra cosa
 // Hace lo que quiere hacer.

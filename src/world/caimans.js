@@ -8,8 +8,8 @@
 // (el mismo cerebro de utilidad que el resto): con hambre caza, lleno toma sol o flota tranquilo.
 import { holdsC } from '../ai/seek.js';
 import { spares } from '../ai/kith.js';
-import { axoHidden } from './axolotls.js?v=878';
-import { edge } from './mettle.js?v=878';
+import { axoHidden } from './axolotls.js?v=879';
+import { edge } from './mettle.js?v=879';
 import { nestCovered } from './drawn-room.js';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
@@ -32,10 +32,10 @@ import { taste, ate, mealFrac } from '../ai/diet.js';
 import { armedOf, strikeBack } from './armed.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=878';
+import { YEAR } from '../core/calendar.js?v=879';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
-import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=878';
+import { freezing, isCold, pace, warmOf } from './cold-blood.js?v=879';
 import { FIRST_LAND } from './biomes.js';
 import { die, mindOfC, dozing } from './critter-mind.js';
 import { hidden, guarded } from '../ai/senses.js';
@@ -48,6 +48,7 @@ import { fightBack, shunned, fearCost, passedBy } from '../ai/fight.js';
 import { contest, rivalOf, bond, defend } from '../ai/relations.js';
 import { crocLeaves, crocTrek, settle } from '../ai/moving.js';
 import { claim, myKill, biteC, fillOf, cover, killText } from '../ai/larder.js';
+import { spoil, cracks, leaveEgg, besides } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 const ECS_PREY = new Set(preyIn('caiman', Object.keys(SPECIES)).filter(b => b !== 'human'));   // (a una persona, aparte: más abajo)   // de la cadena alimentaria (foodweb.js)
@@ -427,14 +428,15 @@ export function caimanDay(grid, rng, list, tick, env, cs) {
   for (const f of all) if (f.nest && tick >= f.nest.hatch && !f.nest.done) {
     f.nest.done = true;
     const L = grid.lakes[f.L]; if (!L) continue;
-    const n = Math.max(1, Math.round(f.nest.eggs * ((f.vf ?? 0.6) > 0.5 ? 0.7 : 0.4)));
+    const bad = (f.vf ?? 0.6) > 0.5 ? 0 : 0.5; let n = 0;                 // la que pasa hambre deja el nido solo para ir a cazar: se moja, se enfría o se recalienta
+    for (let k = 0, j = 0; k < f.nest.eggs; k++) { const why = cracks(rng, 'caiman', f, 1) ? 'broken' : spoil(rng, 'caiman', bad); if (why) leaveEgg(grid, 'caiman', why, tick, besides(f.nest.x, f.nest.y + 0.1, j++)); else n++; }   // los de abajo se aplastan con el peso
     const males = all.filter(m => m.sex === 'M' && !m.young && m.L === f.L);   // el padre: su pareja de antes, o el macho que manda en la laguna
     const dad = males.includes(f.mate) ? f.mate : males.sort((a, b) => (b.wins ?? 0) - (a.wins ?? 0))[0];
     if (dad) bond(f, dad, tick);
     const par = [parSnap(f), parSnap(dad) ?? parSnap(f)];   // hijos de los dos: heredan su carácter
     const kids = []; for (let k = 0; k < n; k++) kids.push(hatch(newCaiman(L, f.nest.x + (k - (n - 1) / 2) * 0.13, f.nest.y - 0.16 + (k % 2) * 0.1, rng() < 0.5 ? 'M' : 'F', rng, { young: true, mom: f, born: tick, vf: 0.8, par }), tick, k));
-    list.push(...kids); f.nest.open = lastDry(kids);                    // los oye llamar desde adentro de los huevos, y abre el nido (su paso, más arriba)
-    news ??= `Nacieron ${n} cocodrilitos en la orilla del ${L.name}: se quedan cerca de su madre`;
+    list.push(...kids); f.nest.open = n ? lastDry(kids) : undefined;                    // los oye llamar desde adentro de los huevos, y abre el nido (su paso, más arriba)
+    if (n) news ??= `${n === 1 ? 'Nació un cocodrilito' : `Nacieron ${n} cocodrilitos`} en la orilla del ${L.name}: ${n === 1 ? 'se queda' : 'se quedan'} cerca de su madre`;
   }
   return news;
 }

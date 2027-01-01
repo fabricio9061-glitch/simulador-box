@@ -5,17 +5,18 @@
 // · La parte que perdió se ve cortada, y le crece de a poco, más pálida hasta que termina.
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { drawFry } from './tiny-art.js?v=878';
+import { drawFry } from './tiny-art.js?v=879';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=878';
-import { tones } from './pixel-light.js?v=878';
-import { critterRig, putRig, sear } from './critter-rig.js?v=878';
-import { glide, wet } from './from-above.js?v=878';
-import { markOf } from './marks.js?v=878';
-import { biteOfC, smallBite } from './zombie-acts.js?v=878';
-import { axoUnder, dryness, coatOf, regrown, eggsOf, conesOf, axoEggAt, axoEggAge, GULP } from '../world/axolotls.js?v=878';
-import { TILE } from './terrain-render.js?v=878';
-import { owns } from './pointed.js?v=878';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=879';
+import { tones } from './pixel-light.js?v=879';
+import { critterRig, putRig, sear } from './critter-rig.js?v=879';
+import { glide, wet } from './from-above.js?v=879';
+import { markOf } from './marks.js?v=879';
+import { biteOfC, smallBite } from './zombie-acts.js?v=879';
+import { axoUnder, dryness, coatOf, regrown, eggsOf, conesOf, axoEggAt, axoEggAge, GULP } from '../world/axolotls.js?v=879';
+import { TILE } from './terrain-render.js?v=879';
+import { owns } from './pointed.js?v=879';
+import { deadEgg, PALE } from '../world/egg-fate.js';
 
 const SKIN = { w: '#6a6444', b: '#3e3a46', d: '#e6b752', r: '#f4c8c6' }, SPOT = { w: '#39351f', b: '#2a2732', d: '#f6d98a', r: '#fbe0dc' }, GILL = { w: '#a8525a', b: '#6a4258', d: '#ee7a62', r: '#e4506c' }, NEW = '#f2d6cc';
 const D = 57, turn = d => d - Math.round(d / TAU) * TAU, lerp = (a, b, k) => a + (b - a) * k;
@@ -72,6 +73,7 @@ function drawEggs(ctx, e, at, P, tick, picked) {
   for (let k = 0; k < e.n; k++) {                                         // uno por cada huevo que hay
     const [x, y] = at(...axoEggAt(e, k)), jig = age > 0.7 && Math.sin(tick / 9 + k * 2) > 0.8 ? P : 0;
     dot(x - 2 * P, y - P, 4, 2, 'rgba(150,196,208,0.42)'); dot(x - P, y - 2 * P, 2, 4, 'rgba(150,196,208,0.42)'); dot(x - P, y - 2 * P, 1, 1, 'rgba(206,230,236,0.7)');
+    if (age > PALE && deadEgg(e, k)) { dot(x - P, y - P, 2, 2, '#f0f0e6'); dot(x, y, 1, 1, '#b4b6a6'); continue; }   // se murió: blanco, con moho
     dot(x - P + jig, y - (age > 0.5 ? 1 : 0) * P, age > 0.35 ? 2 : 1, age > 0.7 ? 2 : 1, age > 0.7 ? '#38484c' : '#22343c');
   }
 }

@@ -109,6 +109,7 @@ export function ranchSystem(w, grid, tick) {
   for (const egg of w.query('Egg', 'Position')) {
     const g = w.get(egg, 'Egg');
     if (penOf(grid, w.get(egg, 'Position')) < 0) continue;
+    if (g.bad) continue;                                                 // podrido o roto: no sirve para comer
     if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
   }
   grid.ranch = { hungry, hay, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };

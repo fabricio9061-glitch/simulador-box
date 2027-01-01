@@ -16,7 +16,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { YEAR } from '../core/calendar.js?v=878';
+import { YEAR } from '../core/calendar.js?v=879';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -27,18 +27,19 @@ import { decide } from '../ai/critter-brain.js';
 import { lakeRipe, seaRipe, mateFor, inSeason } from '../ai/fish-mind.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=878';
+import { reefBite, reefHides } from './corals.js?v=879';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
 import { steer, coast } from './steer.js';
 import { afloat, inWater, SOAKS } from './fly-water.js';
 import { squirm } from './mosquitoes.js';
-import { axoHidden, axoSlips } from './axolotls.js?v=878';
+import { axoHidden, axoSlips } from './axolotls.js?v=879';
 import { tadStep, tadInfo } from './tadpoles.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
 import { fishWays, preyOk, eatRoe, roam, bornSex, nests, nestSpot, leaveNest, turnMale, waysText, aboutWays, NEST, LORO, LENGUADO, MERO, GLOBO, SOL, BAGRE } from './fish-ways.js';
+import { deadEgg, layOdds, count as badCount } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 export const FISH_SP = [
@@ -314,6 +315,7 @@ export function pondDay(grid, rng, list, tick, env, cs) {
       cs.spawn[L.id] = spots.filter((s, si) => {
         if (s.out || tick - s.at < 2 * DAY) return true;
         for (let k = 0, m = frogEggs(s); k < m; k++) {
+          if (deadEgg(s, k)) { badCount(grid, 'rot'); continue; }             // el blanco, con moho: ese no nace
           const q = frogEggAt(s, si, L.id, k), p = wetIn(grid, L, q[0], q[1]) ? q : spot(grid, L, rng, s.x, s.y, 0.6, true); if (!p) continue;
           list.push(hatchTiny(newTadpole(L, p[0], p[1], rng() < 0.5 ? 'M' : 'F', rng, { born: tick, par: s.par ?? undefined }), tick, k));   // cada uno sale de su bolita
           n++;
@@ -336,9 +338,11 @@ function hatch(grid, rng, list, cs, L, tick) {
   if (!roe[L.id]?.length) return 0;
   roe[L.id] = roe[L.id].filter(r => {
     if (!(r.n > 0)) return false;
+    if (NEST[r.sp] && !r.left && tick - r.at > 0.2 * DAY && !list.some(c => nests(c) && !c.gone && (c.gd ?? 0) > tick && Math.hypot(c.bx - r.x, c.by - r.y) < 1)) { r.left = true; r.dud = Math.min(0.9, (r.dud ?? 0.1) + 0.35); }   // se quedaron sin el padre que los abanicaba: les agarra moho
     if (tick - r.at < HATCH) return true;
     const kept = r.sp === SOL || r.sp === BAGRE ? { kx: r.x, ky: r.y, ku: tick + 2 * DAY } : {};
     for (let k = 0; k < r.n; k++) {
+      if (deadEgg(r, k)) { badCount(grid, 'rot'); continue; }
       const q = roeAt(r, L.id, k, L.sea), p = wetIn(grid, L, q[0], q[1]) ? q : spot(grid, L, rng, r.x, r.y, 0.6, !L.sea); if (!p) continue;
       list.push(hatchTiny(newPondFish(L, p[0], p[1], r.sp, bornSex(r.sp, rng), rng, { sz: 0.15, young: true, born: tick, par: r.par ?? undefined, ...kept }), tick, k));
       n++;
@@ -370,7 +374,7 @@ export function layAt(grid, rng, L, m, dad, x, y, tick) {
   m.laid = tick; m.eggAt = tick + (FISH_SP[m.sp ?? 0].gap ?? 4) * DAY;
   if (n < 2) return false;
   room[key] -= n;
-  ((cs.roe ??= {})[L.id] ??= []).push({ x, y, at: tick, sp: m.sp ?? 0, n, n0: n, par: [snap(m), snap(dad)] });
+  ((cs.roe ??= {})[L.id] ??= []).push({ x, y, at: tick, sp: m.sp ?? 0, n, n0: n, dud: layOdds('fish', m), par: [snap(m), snap(dad)] });
   return true;
 }
 // Los machos que hacen nido (globo, pez sol, bagre) empiezan uno si hay una hembra con quien criar y lugar para más.

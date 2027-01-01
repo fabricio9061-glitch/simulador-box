@@ -6,7 +6,7 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { being, plain } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=878';
+import { hourOf } from '../core/calendar.js?v=879';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -18,7 +18,8 @@ import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
 import { packCarried } from './carried.js';
-import { farFor } from '../ai/own-hours.js?v=878';
+import { farFor } from '../ai/own-hours.js?v=879';
+import { hatchable } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 // Una casilla al azar de la muestra, que no esté en la nieve.
@@ -86,7 +87,7 @@ export function bugLifeStep(grid, rng, tick, h) {
     e.done = true;
     if (coldTile(grid, e.x, e.y)) continue;                              // enterrados en la nieve, se helaron
     const k = e.k === 'butterfly' ? 'caterpillar' : e.k, crowd = have[k] / Math.max(1, room[k]);
-    const n = Math.round(e.n * (crowd >= 1 ? 0.1 : 1 - crowd * 0.7));      // cuanto más lleno, menos sobreviven
+    const n = Math.round(hatchable(rng, k, e.n) * (crowd >= 1 ? 0.1 : 1 - crowd * 0.7));      // cuanto más lleno, menos sobreviven
     for (let q = 0; q < n; q++) {
       const near = k === 'caterpillar' ? 0.35 : 0.5, x = e.x + (rng() - 0.5) * near, y = e.y + (rng() - 0.5) * near * 0.7;   // salen todos de la misma puesta, y después se reparten solos
       if (!grid.inside(Math.floor(x), Math.floor(y))) continue;

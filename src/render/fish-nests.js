@@ -8,9 +8,10 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { NEST, nests, GLOBO, BAGRE } from '../world/fish-ways.js';
-import { tuft } from './flesh.js?v=878';
-import { TILE } from './terrain-render.js?v=878';
-import { inWater } from './water.js?v=878';
+import { tuft } from './flesh.js?v=879';
+import { TILE } from './terrain-render.js?v=879';
+import { inWater } from './water.js?v=879';
+import { deadEgg, PALE } from '../world/egg-fate.js';
 
 const PELAGIC = new Set([2, 3, 4, 6, 8, 9]), TX = 16;
 const EGG = { 0: ['#e8c878', '#fff0c0', '#b8904a'], 1: ['#f0964a', '#ffd49a', '#b85e2c'], 5: ['#e0b060', '#fbe2a4', '#a87a38'], 7: ['#e6dcc0', '#ffffff', '#b4a684'], 10: ['#ecd890', '#fff8d0', '#b89c50'], 11: ['#ecc63a', '#fff09a', '#b48a1e'] };
@@ -44,6 +45,7 @@ function nestImg(sp, q, U, seed) {
   return c;
 }
 
+const WHITE = ['#dcdcd0', '#ffffff', '#a8a898'];
 export function drawFishNests(ctx, grid, cam, t, vw, vh, ms) {
   const cs = grid.critterState, tick = grid.tickNow ?? 0, U = 64, p = t / U, seen = (x, y) => x > -t && x < vw + t && y > -t && y < vh + t;
   ctx.imageSmoothingEnabled = false;
@@ -62,7 +64,8 @@ export function drawFishNests(ctx, grid, cam, t, vw, vh, ms) {
       let dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.8;
       if (sea) { dx += Math.sin(ms / 1700 + k * 1.3) * 1.2; dy += Math.sin(ms / 1300 + k * 0.7) * 0.8; }   // se mecen con el agua
       if (!wetAt(r.x + dx / U, r.y + dy / U)) { dx *= 0.4; dy *= 0.4; }
-      egg(ctx, Math.round(x0 + dx * q), Math.round(y0 + dy * q), q, sea ? null : E, eyes, one, (ms / 900 + k * 0.7) % 6 < 0.4);
+      const pale = age > PALE && deadEgg(r, k);                             // se murió: blanco, sin ojitos
+      egg(ctx, Math.round(x0 + dx * q), Math.round(y0 + dy * q), q, pale ? WHITE : sea ? null : E, eyes && !pale, one, (ms / 900 + k * 0.7) % 6 < 0.4);
     }
   }
 }
