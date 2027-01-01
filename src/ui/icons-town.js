@@ -1,23 +1,23 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=881';
-import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=881';
-import { godById } from '../world/faith.js?v=881';
-import { tombFrame } from '../render/tombs.js?v=881';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=881';
-import { packIcon, riseIcon } from '../render/race-start.js?v=881';
-import { townPic } from '../render/race-town.js?v=881';
-import { alienIcon } from '../render/alien-camp.js?v=881';
-import { elfIcon } from '../render/elf-grove.js?v=881';
-import { neanderIcon } from '../render/neander-camp.js?v=881';
-import { orcIcon } from '../render/orc-camp.js?v=881';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=881';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=881';
-import { bridgeFrame } from '../render/bridge.js?v=881';
-import { wallArt } from '../render/walls.js?v=881';
-import { framed } from '../render/build-kit.js?v=881';
-import { half } from '../render/plants.js?v=881';
-import { fitIcon } from './icons-hd.js?v=881';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=882';
+import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=882';
+import { godById } from '../world/faith.js?v=882';
+import { tombFrame } from '../render/tombs.js?v=882';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=882';
+import { packIcon, riseIcon } from '../render/race-start.js?v=882';
+import { townPic } from '../render/race-town.js?v=882';
+import { alienIcon } from '../render/alien-camp.js?v=882';
+import { elfIcon } from '../render/elf-grove.js?v=882';
+import { neanderIcon } from '../render/neander-camp.js?v=882';
+import { orcIcon } from '../render/orc-camp.js?v=882';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=882';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=882';
+import { bridgeFrame } from '../render/bridge.js?v=882';
+import { wallArt } from '../render/walls.js?v=882';
+import { framed } from '../render/build-kit.js?v=882';
+import { half } from '../render/plants.js?v=882';
+import { fitIcon } from './icons-hd.js?v=882';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
