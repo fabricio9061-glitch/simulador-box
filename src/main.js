@@ -232,7 +232,7 @@ import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { hoeText } from './world/hoe.js';
 import { clearDens, clearRoofs } from './world/clear-dens.js';
-import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
+import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, daysOf, inBloom, yieldOf, VISITS, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
 import { treeSystem, plantTrees, treeAt, byHand, growStage, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { NAMES as PEOPLE, familySystem, childrenOf, nameOf } from './world/family.js';
@@ -1186,7 +1186,7 @@ function villageSystems(tick, towns) {
     if (v.ice || v.race) continue;                                           // sin calles, sin campos: es hielo
     townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
-    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
+    if ((tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 || ((v.sowGap ?? 0) > 20 && tick % (TICKS_PER_DAY / 4) === 0)) && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
 }
 // Unos aldeanos llegaron adonde querían vivir: hay un pueblo nuevo en el mapa.
@@ -1402,7 +1402,7 @@ function* worldParts(ctx, cam, vw, vh, now) {
   drawArrows(ctx, grid, cam, vw, vh, clock.now, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
-    const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up},${grid.terrVersion}`;
+    const top = CROPS[grid.crop?.[thing.i] ?? 0].top ?? 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up},${grid.terrVersion}`;
     if (thing.sig !== sig) { thing.sig = sig; thing.w = fieldPatch(grid, fieldTiles(thing.i), up); }
     drawDigPick(ctx, cam, thing.w);
   }
@@ -2789,7 +2789,7 @@ function showInfo(sx, sy, touch = false) {
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
-      + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil (ceniza)' : '');
+      + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil' : '');
     const lk = lakeAt(grid, i);
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
@@ -3458,15 +3458,16 @@ function farmCard(i) {
   const crop = CROPS[grid.crop?.[i] ?? 0], other = st >= FARM.SOWN && crop.id !== 'wheat';
   const mul = growMul(grid), days = d => d < 1 ? 'menos de un día' : `unos ${Math.round(d)} días`;
   const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
-    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? (other ? 'Creciendo' : 'Trigo verde') : other ? 'Por madurar' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * GROW_DAYS / mul)}` : 'con este frío no crece'}`
+    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? (other ? 'Creciendo' : 'Trigo verde') : other ? 'Por madurar' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * daysOf(grid.crop?.[i]) / mul)}` : 'con este frío no crece'}`
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
   const named = o => factionOf(villageById(village, o)).name, mine = fieldOwner(grid, i), ground = grid.terr?.[i] ?? -1;
   const whose = !village || !grid.terr ? '' : `<p>Es de <b>${named(mine)}</b>${ground >= 0 && ground !== mine ? `, en suelo de ${named(ground)}. Si lo terminan de arar, ese pedazo pasa a ser de ${named(mine)}` : ''}.${st < FARM.SOWN && village ? ` ${worksText(grid, villageById(village, mine), i)}` : ''}</p>`;
-  const eaten = hurt / Math.max(1, n);
+  const eaten = hurt / Math.max(1, n), seen3 = Math.min(1, (grid.pollen?.[i] ?? 0) / VISITS), bloom = inBloom(grid, i);
+  const bees = !crop.bloom || st < FARM.SOWN ? '' : `<p>${!crop.bees ? (bloom ? 'Está en flor y las abejas vienen a tomar néctar, aunque esta planta no las necesita para dar.' : '') : `Las abejas que visitan sus flores hacen que dé más: hasta ${Object.values(crop.out)[0] + crop.bees} por casilla en vez de ${Object.values(crop.out)[0]}. ${st === FARM.RIPE ? (seen3 >= 1 ? 'A esta la polinizaron bien.' : seen3 ? 'A esta la visitaron poco.' : 'A esta no llegó ninguna.') : bloom ? (seen3 ? 'Está en flor y ya pasaron abejas.' : 'Está en flor, pero todavía no pasó ninguna abeja.') : ''}`}</p>`.replace('<p></p>', '');
   return { img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
-    body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
+    body: whose + bees + (crop.veg && other ? `<p>${crop.about} Cada casilla da ${Object.values(yieldOf(grid, i))[0]} y ${crop.out.vseeds} semillas para volver a sembrar. Tarda unos ${String(crop.days).replace(".", ",")} días en crecer. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.

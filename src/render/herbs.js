@@ -15,6 +15,7 @@ import { nudge } from './apart.js';
 import { plantBurn } from '../world/cactus-fire.js?v=875';
 import { CACTUS } from '../world/solid.js';
 
+import { CROPS } from '../data/harvest.js';
 const UP = 14, GREEN = ['#22503a', '#35703c', '#52963f', '#84bc50', '#b6d870'], DRY = ['#4c3a30', '#6e5238', '#957444', '#b8985a', '#d6bc7c'];
 const memo = new Map(), kept = (k, f) => { let c = memo.get(k); if (!c) memo.set(k, c = f()); return c; };
 function sheet(draw) {
@@ -163,11 +164,51 @@ function drawLying(ctx, grid, cam, vw, vh, hd, picked) {
   }
 }
 
-// ---- los campos de girasol y de algodón: hileras derechas ----
+// ---- la huerta ----
+// Cada verdura con el pie en (x, y). s: 0 recién brotada a 6 madura · v: variante · lean: cuánto la dobla el viento a esa altura.
+const VEGGIE = {
+  pea(R, x, y, s, v, lean) {                                                // trepan por una ramita clavada, con flores blancas y las vainas colgando
+    const h = [2, 4, 6, 8, 9, 10, 10][s]; R(x - 2, y, SHADE, 6); if (s > 0) for (let q = 0; q < h + 1; q++) R(x + lean(q), y - q, q % 3 ? '#8a6a48' : '#6b4e36');
+    for (let q = 1; q < h; q += 2) { const k = (q >> 1) + v & 1 ? 1 : -1, l = x + lean(q); R(l + (k < 0 ? -2 : 1), y - q - 1, GREEN[3], 2); R(l + (k < 0 ? -2 : 1), y - q, GREEN[2], 2); R(l - k, y - q, GREEN[2]); if (q > 2) R(l + k * 2, y - q + 1, GREEN[1]); }
+    R(x + lean(h), y - h, GREEN[4]);
+    if (s === 5) for (const [a, q] of [[-2, 4], [2, 6], [-1, 9]]) { R(x + a + lean(q), y - q, '#fffdf6', 2); R(x + a + lean(q), y - q + 1, '#dcd8ea'); }
+    if (s === 6) for (const [a, q] of [[-3, 5], [2, 4], [-2, 9], [2, 8]]) { const l = x + a + lean(q); R(l, y - q, '#d2ec86', 1); R(l, y - q + 1, '#a8d458', 1, 2); R(l + 1, y - q + 1, '#6c9c38', 1, 2); }
+  },
+  bean(R, x, y, s, v, lean) {                                               // mata derecha y tupida, flor blanca con una mancha oscura, vainas gruesas hacia arriba
+    const h = [2, 4, 6, 7, 8, 9, 9][s]; R(x - 2, y, SHADE, 6);
+    for (const a of s < 2 ? [0] : [-1, 1]) for (let q = 0; q < h; q++) { const l = x + a + lean(q); R(l, y - q, '#4f7a40'); if (q % 2) { R(l + (a < 0 ? -2 : 1), y - q, '#7fa862', 2); R(l + (a < 0 ? -1 : 1), y - q + 1, '#446c40', 1); } }
+    R(x - 1 + lean(h), y - h, '#a4c884', 3);
+    if (s === 5) for (const [a, q] of [[-2, 4], [1, 6], [-1, 8]]) { R(x + a + lean(q), y - q, '#fffdf6', 2); R(x + a + lean(q), y - q + 1, '#3a3040'); }
+    if (s === 6) for (const [a, q] of [[-3, 6], [3, 5], [-2, 8], [1, 9]]) { const l = x + a + lean(q); R(l, y - q, '#c8d07a', 1, 3); R(l + 1, y - q + 1, '#7c8a3c', 1, 2); }
+  },
+  carrot(R, x, y, s, v, lean) {                                             // plumerito de hojas finas; madura, asoma el hombro naranja
+    const h = [1, 2, 3, 4, 5, 6, 6][s]; R(x - 1, y, SHADE, 4);
+    if (s > 5) { R(x - 1, y - 1, '#f6a04a', 3); R(x - 1, y, '#d86a24', 3); R(x, y + 1, '#a84c1c'); }
+    const b = s > 5 ? y - 2 : y;
+    for (const a of s < 2 ? [0, 1] : [-3, -1, 1, 3]) for (let q = 0; q < h - (Math.abs(a) > 2 ? 1 : 0); q++) { const l = x + Math.round(a * q / 5) + lean(q * 1.4); R(l, b - q, GREEN[q > h * 0.6 ? 4 : q > h * 0.3 ? 3 : 2]); if (q > 1 && (q + v) % 2) R(l + (a < 0 ? -1 : 1), b - q, GREEN[2]); }
+  },
+  cabbage(R, x, y, s) {                                                     // hojas abiertas en redondel y la cabeza apretada en el medio
+    if (s < 2) { R(x - 1, y - 1, '#8cb880', 3); R(x, y, '#56885c', 1 + s); return; }
+    const r = s < 4 ? 2 : 3; R(x - r, y + 1, SHADE, r * 2 + 2);
+    R(x - r, y - 2, '#5c9064', r * 2 + 1, 3); R(x - r + 1, y - 3, '#78aa74', r * 2 - 1); R(x - r + 1, y, '#3e6c4c', r * 2 - 1); R(x - r, y - 2, '#8cbc84'); R(x + r, y - 2, '#8cbc84'); R(x - r - 1, y - 1, '#78aa74'); R(x + r + 1, y - 1, '#4c8058');
+    if (s > 3) { const k = s > 4 ? 1 : 0; R(x - 1, y - 3 - k, '#dcf0b8', 3); R(x - 2, y - 2 - k, '#bcdc98', 4, 2 + k); R(x + 2, y - 2 - k, '#8cbc80', 1, 1 + k); R(x - 1, y - 2 - k, '#f0facc', 2); R(x - 1, y - 1, '#94c486', 3); }
+  },
+  squash(R, x, y, s, v, lean) {                                             // se arrastra: hojas anchas sobre la guía, flor amarilla y el fruto apoyado en la tierra
+    if (s < 1) { R(x - 1, y - 1, GREEN[3], 3); R(x, y, GREEN[2]); return; }
+    const n = Math.min(4, s + 1), L = [[0, 2], [-4, 1], [4, 1], [1, 4]].slice(0, n); R(x - 4, y + 1, SHADE, 9);
+    if (s > 2) R(x - 4, y, '#5e8a40', 9);
+    for (const [a, q] of L) { const l = x + a + lean(q); R(l - 1, y - q - 1, GREEN[3], 3); R(l - 2, y - q, GREEN[2], 5); R(l - 1, y - q + 1, GREEN[1], 3); R(l, y - q, GREEN[4]); }
+    if (s === 5) for (const [a, q] of [[-3, 3], [3, 4]]) { R(x + a, y - q - 1, '#ffe05a', 2); R(x + a - 1, y - q, '#f6b830', 3); R(x + a, y - q + 1, '#d88a20'); }
+    if (s === 6) { const a = v & 1 ? -3 : 0; R(x + a, y - 4, '#5c7a34'); R(x + a - 1, y - 3, '#f8a848', 4); R(x + a - 2, y - 2, '#e87c2a', 6, 2); R(x + a - 2, y - 2, '#f8a848', 1); R(x + a, y - 2, '#c45c1c', 1, 2); R(x + a + 3, y - 2, '#b8501c', 1, 2); R(x + a - 1, y, '#a0441a', 4); }
+  },
+};
+const ROWS = { pea: [3, 8, 13], bean: [3, 8, 13], carrot: [2, 6, 10, 14], cabbage: [4, 12], squash: [8] };
+// ---- los campos de girasol, de algodón y de verduras: hileras derechas ----
 // g: 0 a 1 mientras crece; 1 en adelante, maduro. row: 0 la hilera de atrás, 1 la de adelante.
 function rowTile(crop, stage, v, row, fr) {
   return kept(`R${crop}|${stage}|${v}|${row}|${fr}`, () => sheet(R => {
     const y = row ? 14 : 6, lean = q => Math.round((fr - 0.5) * (q / 12) ** 2 * 1.6);
+    const id = CROPS[crop].id; if (VEGGIE[id]) { for (const x of ROWS[id]) VEGGIE[id](R, x + Math.round((hash(x, v, 66) - 0.5) * 1.4), y, stage, v + x, lean); return; }
     if (crop === 2) { for (const x of [4, 12]) { const j = Math.round((hash(x, v, 61) - 0.5) * 2); if (stage === 0) { R(x + j, y, GREEN[2]); R(x + j - 1, y - 1, GREEN[3]); R(x + j + 1, y - 1, GREEN[3]); } else cottonBush(R, x + j, y, [0, 3, 5, 7, 9, 9, 9][stage], stage < 5 ? 0 : stage === 5 ? 4 : 7, stage === 6, v + x, q => lean(q * 0.7)); } return; }
     for (const x0 of [2, 7, 13]) {
       const x = x0 + Math.round((hash(x0, v, 62) - 0.5) * 2), h = [1, 3, 6, 9, 11, 12, 11][stage] + (hash(x0, v, 63) < 0.4 ? -1 : 0), X = x + lean(h), ripe = stage === 6, C = ripe ? DRY : GREEN;

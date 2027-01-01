@@ -165,7 +165,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Girasoles, v322](img/girasoles.jpg)
 
-- **Las matas útiles** (`src/render/herbs.js`) son bajas, del alto del pasto: motas blancas el algodón, flor blanca con centro amarillo la manzanilla, hojas en espiga la menta, roseta de puntas el aloe. En el campo, girasoles y algodón van en hileras y se ordenan con quien camina, como el trigo.
+- **Las matas útiles** (`src/render/herbs.js`) son bajas, del alto del pasto: motas blancas el algodón, flor blanca con centro amarillo la manzanilla, hojas en espiga la menta, roseta de puntas el aloe. En el campo, girasoles y algodón van en hileras y se ordenan con quien camina, como el trigo. Las verduras (v875, `VEGGIE` y `ROWS`) también, y se distinguen por la forma además del color: arvejas y habas trepan en una vara, la zanahoria es un penacho fino con el hombro naranja cuando está lista, el repollo una bola de hojas y el zapallo una guía baja con flor amarilla y fruto naranja.
 - **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
 ### Piedras y minerales (`cropOf` y `seamAt` en `src/render/diggings.js`)
