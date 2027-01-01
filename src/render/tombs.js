@@ -1,9 +1,10 @@
 // Lo de despedir a los muertos (world/farewell.js): el cuerpo envuelto, la tumba abierta, la pira y las tumbas.
 // Cada tumba es distinta: la de tierra tiene una lápida o una estela de madera con su nombre y flores; la de la pira, un redondel de
 // piedras con las cenizas; la del rey, una losa alta con su corona, escalones y el paño de su reino.
-import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=897';
+import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=898';
 import { vnoise } from './noise.js';
 
+const HIDE = dye('#8a6242'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0');
 const mound = (a, cx, cy, rx, ry, k = 3) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, e = u * u + v * v + (vnoise(x / 2.2, y / 1.7, 8) - 0.5) * 0.45; if (e < 1) a.put(x, y, M.soil, k - v * 1.1 - u * 0.4 + (vnoise(x / 1.6, y / 1.4, 21) > 0.62 ? 0.8 : 0)); } };
 
 // El cuerpo envuelto, de costado (la cabeza a la derecha), sobre dos palos con ramas atravesadas. En el punto fino de los aldeanos.
@@ -16,6 +17,16 @@ export const shroudFrame = (color = null, young = false, litter = true) => made(
   }
   for (const u of [0.12, 0.42, 0.72]) { const x = x0 + Math.round(u * n); for (let y = 3; y < 12; y++) if (a.has(x, y)) a.put(x, y, band, y < 6 ? 4 : y > 9 ? 1.8 : 3); }
   if (color) for (let i = Math.round(n * 0.44); i < Math.round(n * 0.7); i++) for (let y = 3; y < 9; y++) if (a.has(x0 + i, y)) a.put(x0 + i, y, y === 8 ? M.gold : band, y === 8 ? 4 : y < 5 ? 4.2 : 3);
+  return a.done();
+});
+
+// El neandertal, acostado de lado sobre un cuero, con las piernas encogidas y la mano bajo la cabeza (world/neander-rites.js). La cabeza a la derecha.
+export const curledFrame = (look, young = false) => made(`CURLED|${look.skin}|${look.hair}|${young ? 1 : 0}`, () => {
+  const a = new Art(38, 15), S = dye(look.skin ?? '#cf9270'), H = dye(look.hair ?? '#5a3a24'), k = young ? 0.72 : 1, cx = 19, oval = (x, y, rx, ry, m, t) => { for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) if ((i / (rx + 0.3)) ** 2 + (j / (ry + 0.3)) ** 2 <= 1) a.put(Math.round(cx + x * k + i * k), Math.round(13 + (y + j) * k), m, t - j * 0.45 - i * 0.05); };
+  for (let i = -15; i <= 15; i++) for (let j = 0; j < 3; j++) if (Math.abs(i) < 15 - (j === 2 ? 2 : 0)) a.put(Math.round(cx + i * k), 12 + j, PALE, 3.4 - j * 0.7 + (nz(i, j, 3) > 0.8 ? -0.6 : 0));   // el cuero de abajo
+  oval(-1, -5, 8, 4, HIDE, 3.2); oval(-8, -4, 4, 3, HIDE, 2.8);                // la espalda y la cadera, con su ropa
+  oval(-3, -2, 6, 1, S, 3.4); oval(3, -1, 3, 1, S, 2.8);                        // los muslos hacia el pecho y las piernas dobladas
+  oval(10, -5, 3, 3, S, 3.8); oval(11, -7, 3, 2, H, 3); oval(8, -6, 1, 3, H, 2.4); oval(11, -2, 2, 0, S, 3);   // la cabeza, el pelo y la mano debajo
   return a.done();
 });
 
@@ -44,7 +55,7 @@ export const pyreFire = f => made(`PYREF|${f}`, () => { const a = new Art(38, 38
 const FLOWERS = [dye('#e06a94'), M.gold, M.white, dye('#8a7ae0'), dye('#e08a4a')];
 const bunch = (a, x, y, k) => { a.box(x, y, 3, 2, M.leaf, 2.4 + (k & 1)); a.put(x + (k & 1), y - 1, FLOWERS[k % 5], 4); a.put(x + 2, y, FLOWERS[(k + 2) % 5], 3.4); a.put(x + 1, y, FLOWERS[k % 5], 3); };
 // o: { rite, rank, color, seed (0..9), fresh (la tierra recién movida) }
-export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}`, () => {
+export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}${o.nea ? `|N${o.gifts ?? ''}` : ''}`, () => {
   const s = o.seed;
   if (o.rank === 'king') {                                                 // 40x40, apoyada en y=38
     const a = new Art(40, 40), C = dye(o.color ?? '#d23a4a');
@@ -59,6 +70,16 @@ export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'kin
     return a.done(snow, 2);
   }
   const a = new Art(24, 24);                                               // 24x24, apoyada en y=22
+  if (o.nea) {                                                             // la de los neandertales: un montículo bajo, piedras alrededor y una laja encima
+    const st = ring(12, 17, 9, 3.8, 9, s); for (const [x, y, d, k] of st) if (d <= 0) boulder(a, x, y, 4, 3, k);
+    mound(a, 12, 17.5, 8, 3.2, 3.2);
+    for (let y = 12; y < 18; y++) for (let x = 6; x < 18; x++) { const u = (x + 0.5 - 12) / (5.4 + (s & 1)), v = (y + 0.5 - 15) / 2.6; if (u * u + Math.abs(v) ** 3 + (nz(x, y, s) - 0.5) * 0.25 < 1) a.put(x, y, M.stone, y > 15.6 ? 1.9 : 4.1 - u * 0.5 - (nz(x >> 1, y, s) > 0.7 ? 0.7 : 0)); }
+    for (const [x, y, d, k] of st) if (d > 0) boulder(a, x, y, 4, 3, k);
+    const G = o.gifts ?? ''; if (G.includes('b')) { a.line(4, 20, 9, 17, BONE, 4, 1, 1); a.box(3, 20, 2, 2, BONE, 4.6); a.box(9, 16, 2, 2, BONE, 4.4); }
+    if (G.includes('s')) { a.put(17, 17, M.coal, 4.4); a.box(16, 18, 3, 1, M.coal, 4); a.box(16, 19, 3, 1, M.coal, 3); a.put(17, 20, M.coal, 2.4); }
+    if (G.includes('f')) { a.line(13, 15, 17, 9, M.beam, 2.4, 1, 1); a.line(14, 13, 17, 9, M.white, 3.4, 2, 1); }
+    return a.done(snow, 2);
+  }
   if (o.rite === 'burn') {                                                 // las cenizas, en su redondel de piedras
     const st = ring(12, 16, 9, 4.4, 11, 4);
     for (const [x, y, d, k] of st) if (d <= 0) boulder(a, x, y, 4, 3, k);
