@@ -17,11 +17,11 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { foodIn, FOODS } from '../ai/jobs/villager-jobs.js';
 import { ITEM_NAMES } from './build.js';
-import { count, eco, formOf, freeIn, give, homeTax, live, log, longing, mine, note, owned } from './economy.js?v=898';
+import { count, eco, formOf, freeIn, give, homeTax, live, log, longing, mine, note, owned } from './economy.js?v=899';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { bond, opinion } from './social.js';
-import { SPOIL } from './workshops.js?v=898';
+import { SPOIL } from './workshops.js?v=899';
 
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const COMMON = new Set(['wheat', 'fat', 'oil']);                           // de todos: el trigo va al molino, a los corrales y a la siembra; la grasa y el aceite, a las lámparas
@@ -134,7 +134,7 @@ export function knock(ctx, e, h) {
   const n = w.get(e, 'Needs').hunger, m = mindOf(w, e);
   if (grown(w, e) && n < 0.22 && m.bold * 0.6 + (1 - m.social) * 0.35 + (0.22 - n) * 2 - Math.max(0, opinion(w, e, o)) * 0.4 > (there ? 0.8 : 0.58)) {   // se muere de hambre y nadie le da: se lo lleva, y más si no hay nadie
     const g = grab(2); if (!g) return no(TPD / 12); count(v, tick, 'thefts'); note(w, e, tick, 'stole', o, nm(g[1])); const E = (ctx.grid.eth ??= {}); E.robaCasa = (E.robaCasa ?? 0) + 1;
-    if (hash(e, tick, 898) < (there ? 0.75 : 0.3)) { for (const d of H) { bond(w, d, e, -0.25, false); feel(w, d, 'enojo', 'le robaron en su casa', tick, TPD / 4); note(w, d, tick, 'robbed', e, nm(g[1])); } log(v, tick, `${nameOf(w, e)} entró a la casa de ${nameOf(w, o)} y se llevó comida, por hambre`); } return 'stole';
+    if (hash(e, tick, 899) < (there ? 0.75 : 0.3)) { for (const d of H) { bond(w, d, e, -0.25, false); feel(w, d, 'enojo', 'le robaron en su casa', tick, TPD / 4); note(w, d, tick, 'robbed', e, nm(g[1])); } log(v, tick, `${nameOf(w, e)} entró a la casa de ${nameOf(w, o)} y se llevó comida, por hambre`); } return 'stole';
   }
   note(w, e, tick, 'no', o); bond(w, e, o, -0.05, false); if (there) floatText(q.x, q.y - 1.2, mindOf(w, o).social < 0.5 ? 'Dicen que no les queda nada' : 'Hoy no les alcanza', '#f0c0a0'); return no(TPD / 8);   // el arisco esconde lo que tiene
 }

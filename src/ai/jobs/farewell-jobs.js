@@ -8,11 +8,12 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
-import { countOf, take } from '../../entities/inventory.js';
+import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { mindOf } from '../mind.js';
 import { HOES, hoeOf, takeHoe } from '../../world/hoe.js';
 import { wantsHoe } from '../../world/den-trouble.js';
+import { GRAVE, gift, keepsake, theirWay } from '../../world/neander-rites.js?v=899';
 import { heads, riteOf, graveSite, callAll, comforted, makeTomb, PYRE_WOOD } from '../../world/farewell.js';
 
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 8000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -75,12 +76,12 @@ export const FAREWELL_JOBS = {
       if (f.by != null && f.by !== e) { f.help.push(e); job.helper = true; job.label = `Ayuda a llevar a ${c.who.name}`; return; }
       if (c.wrap && f.meat == null) { f.meat = c.meat; c.meat = 0.01; }
       f.by = e; f.lead = nameOf(w, e); f.last = tick; f.open = false;
-      const mind = f.kind ? null : riteOf(ctx, e, c); if (mind) { f.kind = mind.kind; f.why = mind.why; }
+      const mind = f.kind ? null : riteOf(ctx, e, c); if (mind) { f.kind = mind.kind; f.why = mind.why; if (mind.nea) f.nea = 1; }
       if (f.phase !== 'go' && f.phase !== 'wrap') f.phase = f.dug >= 1 ? 'call' : 'carry';
       job.label = `Va a buscar el cuerpo de ${c.who.name}`;
       const st = v?.storage != null && w.has(v.storage, 'Position') ? v.storage : null, inv = st != null ? w.get(st, 'Inventory') : null;   // el almacén pudo romperse recién
       const p = w.get(dead, 'Position'), afar = st != null && Math.hypot(p.x - w.get(st, 'Position').x, p.y - w.get(st, 'Position').y) > 15 && far(w, e, p.x, p.y) < far(w, e, w.get(st, 'Position').x, w.get(st, 'Position').y) + 15;
-      job.fetch = !inv || (afar && f.kind === 'bury') ? null : f.kind === 'burn' && !f.wood ? 'wood' : f.kind === 'bury' && !(f.dug > 0.5) && wantsHoe(w, e, inv) ? 'hoe' : null;
+      job.fetch = !inv || f.nea || (afar && f.kind === 'bury') ? null : f.kind === 'burn' && !f.wood ? 'wood' : f.kind === 'bury' && !(f.dug > 0.5) && wantsHoe(w, e, inv) ? 'hoe' : null;
       if (job.fetch && goTo(ctx, e, ...tileOf(w.get(st, 'Position')), { adjacent: true })) job.label = job.fetch === 'wood' ? 'Busca leña para la pira' : 'Busca una azada para cavar'; else job.fetch = null;
     },
     step(ctx, e, job) {
@@ -103,7 +104,7 @@ export const FAREWELL_JOBS = {
         M.path.length = 0; if (f.phase === 'go') { f.phase = 'wrap'; f.t = 0; }
       }
       if (f.phase === 'wrap') {
-        job.label = `Envuelve a ${W.name} en una tela`; job.act = 'grieve'; face(w, e, q.x);
+        job.label = f.nea ? `Acomoda a ${W.name} de lado, sobre un cuero` : `Envuelve a ${W.name} en una tela`; job.act = 'grieve'; face(w, e, q.x);
         if (f.meat == null) { f.meat = c.meat; c.meat = 0.01; }            // desde ahora no lo toca ningún animal
         if (++f.t < 70) return 'RUNNING';
         c.wrap = 1; c.hid = 0; f.phase = 'carry';
@@ -131,9 +132,9 @@ export const FAREWELL_JOBS = {
       if (f.phase === 'dig') {
         if (far(w, e, sx + 0.5, sy + 0.5) > 2.3 || far(w, e, sx + 0.5, sy + 0.5) < 0.8) { if (walking(ctx, e)) return 'RUNNING'; if ((job.lost = (job.lost ?? 0) + 1) > 4 || !goTo(ctx, e, sx, sy, { adjacent: true })) return quit(b, tick); return 'RUNNING'; }
         if (walking(ctx, e)) return 'RUNNING';
-        const hoe = hoeOf(w, e), hard = f.kind === 'burn' ? 120 : 190 * (hoe ? HOES[hoe.kind].slow : 1.8) * (coldAt(grid, sx, sy) ? 1.5 : 1) * (heads(W) ? 1.4 : 1);
+        const hoe = f.nea ? null : hoeOf(w, e), hard = f.nea ? GRAVE.dig * (coldAt(grid, sx, sy) ? 1.5 : 1) : f.kind === 'burn' ? 120 : 190 * (hoe ? HOES[hoe.kind].slow : 1.8) * (coldAt(grid, sx, sy) ? 1.5 : 1) * (heads(W) ? 1.4 : 1);
         f.dug = Math.min(1, f.dug + 1 / hard); job.act = f.kind === 'burn' ? 'rock' : hoe ? 'hoe-' + hoe.kind : 'rock';
-        job.label = f.kind === 'burn' ? `Arma la pira de ${W.name}` : `Cava la tumba de ${W.name} (${Math.round(f.dug * 100)}%)`;
+        job.label = f.kind === 'burn' ? `Arma la pira de ${W.name}` : f.nea ? `Cava con las manos la tumba de ${W.name} (${Math.round(f.dug * 100)}%)` : `Cava la tumba de ${W.name} (${Math.round(f.dug * 100)}%)`;
         if (tick % 16 === e % 16) burst(sx + 0.3 + rng() * 0.4, sy + 0.8, f.kind === 'burn' ? 'dust' : 'soil', rng);
         if (f.dug < 1) return 'RUNNING';
         f.phase = 'call'; f.t = 0; f.need = callAll(ctx, job.dead); f.open = true;
@@ -143,22 +144,22 @@ export const FAREWELL_JOBS = {
         job.stand ??= standAt(ctx, e, job.dead, [sx, sy]);
         if (!settle(ctx, e, job, sx)) return 'RUNNING';
         job.act = 'head';
-        const here = present(ctx, job.dead, e).filter(o => w.get(o, 'Brain').job.here).length;
-        if (++f.t < 60 || (here < f.need && f.t < (heads(W) ? 420 : 300))) return 'RUNNING';
+        const all = present(ctx, job.dead, e), here = all.filter(o => w.get(o, 'Brain').job.here).length, late = f.nea && all.some(o => { const j = w.get(o, 'Brain').job; return !j.here && (j.fetch || j.gift); });
+        if (++f.t < 60 || (here < f.need && f.t < (heads(W) ? 420 : 300)) || (late && f.t < 800)) return 'RUNNING';   // al que fue a buscar algo para dejarle, lo esperan
         f.phase = 'bye'; f.t = 0;
       }
       if (f.phase === 'bye') {                                              // un rato callados y después la tierra o el fuego
         job.stand ??= standAt(ctx, e, job.dead, [sx, sy]);
         if (!settle(ctx, e, job, sx)) return 'RUNNING';
         const T = ++f.t, calm = heads(W) ? 200 : 110, long = f.kind === 'burn' ? 320 : 100;
-        job.label = `Despide a ${W.name}`; job.act = T > calm && f.kind === 'bury' && T < calm + long ? (hoeOf(w, e) ? 'hoe-' + hoeOf(w, e).kind : 'rock') : 'head';
+        job.label = `Despide a ${W.name}`; job.act = T > calm && f.kind === 'bury' && T < calm + long ? (!f.nea && hoeOf(w, e) ? 'hoe-' + hoeOf(w, e).kind : 'rock') : 'head';
         if (T === calm) { if (f.kind === 'burn') { c.aflame = tick + long; f.lit = true; } else { q.x = sx + 0.5; q.y = sy + 0.5; } }
         if (T > calm && f.kind === 'bury') { f.fill = (T - calm) / long; if (tick % 14 === 0) burst(sx + 0.5, sy + 0.8, 'soil', rng); }
         if (T < calm + long) return 'RUNNING';
-        const all = [e, ...present(ctx, job.dead, e)]; f.went = all.length; f.over = true; f.open = false;
+        const all = [e, ...present(ctx, job.dead, e)]; f.went = all.length; f.over = true; f.open = false; if (f.nea) for (const o of all) { const j = w.get(o, 'Brain').job; if (j.gift && j.here) { (f.gifts ??= []).push(gift(w, o, j.gift)); j.gift = null; } }
         for (const o of all) { comforted(w, o, c, tick); const j = w.get(o, 'Brain').job; if (o !== e) { j.over = tick; j.name = W.name; } }
         makeTomb(ctx, job.dead); job.done = true;
-        const hoe = hoeOf(w, e); if (f.kind === 'bury' && hoe && --hoe.uses <= 0) w.remove(e, 'Hoe');
+        const hoe = hoeOf(w, e); if (f.kind === 'bury' && !f.nea && hoe && --hoe.uses <= 0) w.remove(e, 'Hoe');
         return 'DONE';
       }
       return 'RUNNING';
@@ -175,6 +176,8 @@ export const FAREWELL_JOBS = {
       const { w } = ctx, dead = job.dead = w.get(e, 'Brain').farewell, c = dead != null ? w.get(dead, 'Carcass') : null, f = c?.fare;
       job.ok = !!f?.site; if (!job.ok) return;
       job.rel = c.who.ties[e]?.[0] ?? null; job.name = c.who.name; job.site = f.site; job.stand = standAt(ctx, e, dead, f.site); job.ok = job.stand != null; job.label = `Va a despedir a ${c.who.name}`;
+      const home = ctx.village?.storage, q = f.nea && theirWay(w, e) && home != null && w.has(home, 'Position') ? w.get(home, 'Position') : null, bring = q && Math.hypot(q.x - f.site[0], q.y - f.site[1]) < 16 ? keepsake(w, e, w.get(home, 'Inventory'), c.who) : null;
+      if (job.ok && bring && goTo(ctx, e, ...tileOf(q), { adjacent: true })) { job.fetch = bring; job.label = `Busca algo para dejarle a ${c.who.name}`; }   // (world/neander-rites.js)
     },
     step(ctx, e, job) {
       const { w, tick } = ctx;
@@ -184,11 +187,12 @@ export const FAREWELL_JOBS = {
         return tick - job.over < (isKin(job.rel) ? 160 : 30) ? 'RUNNING' : 'DONE';
       }
       const f = w.get(job.dead, 'Carcass')?.fare; if (!f?.open) return 'FAIL';
+      if (job.fetch) { if (walking(ctx, e)) return 'RUNNING'; const inv = w.get(ctx.village?.storage ?? -1, 'Inventory'); if (inv && take(inv, job.fetch, 1)) job.gift = job.fetch; job.fetch = null; job.label = `Va a despedir a ${job.name}`; }
       if (!settle(ctx, e, job, job.site[0])) return 'RUNNING';
       job.here = true; job.label = `Despide a ${job.name}`; job.act = isKin(job.rel) && mindOf(w, e).bold < 0.7 ? 'grieve' : 'head';
       return 'RUNNING';
     },
-    end(ctx, e, job) { ctx.w.get(e, 'Mover').run = false; job.act = null; },
+    end(ctx, e, job) { ctx.w.get(e, 'Mover').run = false; job.act = null; if (job.gift) { const inv = ctx.w.get(e, 'Inventory'); if (inv) put(inv, job.gift, 1); job.gift = null; } },   // no llegó a dejarlo: lo guarda
   },
 };
 const present = (ctx, dead, me) => [...ctx.w.query('Person', 'Brain')].filter(o => o !== me && ctx.w.get(o, 'Brain').job?.type === 'Farewell' && ctx.w.get(o, 'Brain').job.dead === dead);
