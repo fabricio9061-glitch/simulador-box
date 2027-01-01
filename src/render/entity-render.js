@@ -1000,6 +1000,10 @@ function villagerRig(w, e, p, rx, ry, look, sex, young, mover, brain, timeMs, gr
     if (job.hv) p.face = Math.sign(job.hv.x + 0.5 - p.x) || p.face;
     if (job.per && picks !== 'hack' && (grid?.speed ?? 1) <= 3) workAt = Math.min(0.999, Math.max(0, 1 - (job.next - tk) / job.per));
   }
+  const slap = brain?.swat, su = slap ? tk - slap.at : -1;                // una mosca o un mosquito (world/swat.js)
+  if (su >= 0 && su < 10 && hold == null && !ride && !(sw != null && tk >= sw && tk - sw < SWING) && !(tk - (brain.strike ?? -99) < STRIKE) && !(wear.load && wear.load !== 'pack' && wear.load !== 'game') && !wear.flag && !wear.tied) {
+    doing = slap.how; workAt = su / 10; if (!next) { p.dir = 'side'; if (slap.side) p.face = slap.side; }
+  }
   const G1 = gripBy(e), G2 = G1 ? null : gripOn(e); if ((G1 || G2) && !ride && !brain?.asleep) {   // sujeta a uno con una mano, o lo tienen sujetado (world/clinch.js)
     const O = otherOf(w, G1 ? G1.who : G2.by, e, rx), q = w.get(G1 ? G1.who : G2.by, 'Critter') ?? w.get(G1 ? G1.who : G2.by, 'Position'), arm = G1 ? G1.blade : weaponIn(w, e, job, wear), hits = tk - (brain?.strike ?? -99), late = arm && hits >= 0 && hits < 12 && !(sw > brain.strike), u = late ? hits - 7 : sw != null && tk >= sw && tk - sw < SWING ? tk - sw - SWING / 2 : 99, half = late ? 7 : SWING / 2;
     if (O && q) { p.dir = 'side'; if (G1 && !next && Math.abs(q.x - rx) > 0.05) p.face = q.x > rx ? 1 : -1; doing = null; hold = { way: G1 ? 'clinch' : 'caught', back: G2?.back, u, arm, blade: G2?.blade, pre: half, end: late ? 5 : SWING / 2, gap: O.d - O.half, tall: O.tall, half: O.half, of: G1 ? G1.who : null, t: tk, n: late ? brain.strike : sw ?? 0, front: (q.x - rx) * (p.face ?? 1) >= 0 ? 1 : -1 }; }

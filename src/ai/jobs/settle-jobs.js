@@ -60,6 +60,6 @@ function pack(w, e, T) {
   for (const k of ['wood', 'stone', 'iron', 'gold', 'clay', ...FOOD]) { const n = countOf(inv, k); if (n > 0) st.items[k] = countOf(st, k) + take(inv, k, n); }
   const adults = Math.max(1, T.members.filter(o => lifeStage(w, o) !== 'young').length), wood = Math.min(5, Math.ceil(8 / adults) + 1);
   put(inv, 'wood', take(st, 'wood', Math.min(wood, inv.cap - total(inv))));
-  put(inv, 'seeds', take(st, 'seeds', Math.min(1, inv.cap - total(inv))));
+  put(inv, 'seeds', take(st, 'seeds', Math.min(1, inv.cap - total(inv)))); put(inv, 'vseeds', take(st, 'vseeds', Math.min(1, inv.cap - total(inv))));
   for (const k of FOOD) { const n = Math.min(inv.cap - total(inv), Math.floor(countOf(st, k) / 3)); if (n > 0) put(inv, k, take(st, k, n)); }
 }

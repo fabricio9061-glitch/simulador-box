@@ -69,6 +69,9 @@ export const LIST = [
   { id: 'rebelion', group: 'power', tier: 2, name: 'Mal consejero', text: 'Convencé a un pueblo de rebelarse contra su corona', test: f => f.did.rebelion > 0 },
   { id: 'envos', group: 'power', tier: 3, name: 'Volvé en vos', text: 'Con un susurro de paz, calmá a alguien que estaba fuera de sí', test: f => f.did.envos > 0 },
   { id: 'cumplido', group: 'power', tier: 1, name: 'Palabra cumplida', text: 'Pedile algo a un pueblo y que alguien lo cumpla', test: f => f.did.pedidocumplido > 0 },
+  { id: 'rezo', group: 'power', tier: 1, name: 'Alguien escucha', text: 'Respondé el rezo de alguien', test: f => f.did.rezo > 0 },
+  { id: 'diosquerido', group: 'power', tier: 3, name: 'Dios querido', text: 'Ganate con lo que hacés el cariño de un pueblo de seis o más', test: f => f.did.diosquerido > 0 },
+  { id: 'diostemido', group: 'power', tier: 3, name: 'Dios perverso', text: 'Que un pueblo de seis o más te tenga miedo por lo que le hiciste', test: f => f.did.diostemido > 0 },
   { id: 'todosuna', group: 'power', tier: 3, name: 'Todos a una', text: 'Pedile algo a un pueblo de cinco o más y que todos digan que sí', test: f => f.did.pedidotodos > 0 },
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 

@@ -233,7 +233,7 @@ import { vegetationSystem, berrySystem } from './systems/vegetation.js';
 import { foundVillage, assignHome } from './world/village.js';
 import { hoeText } from './world/hoe.js';
 import { clearDens, clearRoofs } from './world/clear-dens.js';
-import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
+import { farmSystem, zoneFarm, fieldOwner, FARM, expandFarms, daysOf, inBloom, yieldOf, VISITS, GROW_DAYS, ROT_DAYS, cropHurt } from './world/farm.js';
 import { treeSystem, plantTrees, treeAt, byHand, growStage, SAPLING_TICKS, ROT_TICKS } from './world/trees.js';
 import { housingSystem, canHut, LEVELS } from './world/housing.js';
 import { NAMES as PEOPLE, familySystem, childrenOf, nameOf } from './world/family.js';
@@ -249,6 +249,7 @@ import { drawArrows } from './render/arrows.js?v=876';
 import { bruiseSystem } from './world/brawl.js?v=876';
 import { altarTitle, flock, LEVELS as ALTAR_LEVELS, nextStep, worshipPerson, worshipRows, worshipSystem } from './world/worship.js?v=876';
 import { creedRows, deed, faithRows, faithSystem } from './world/faith.js?v=876';
+import { answerPrayer, fameOf, pleading, prayerSystem } from './world/prayers.js?v=876';
 import { shopSystem } from './world/shops.js?v=876';
 import { explain, TOPICS } from './world/explain.js?v=876';
 import { offersFor, offerSystem, offerView, propose } from './world/proposals.js?v=876';
@@ -673,7 +674,8 @@ function toggleAsks() {
 // Qué pasa en un pueblo y por qué (world/explain.js): un botón por tema.
 function toggleTopic(t) {
   if (thing?.k === 'topic' && thing.t === t) { thing = null; showPanel(); return; }
-  if (noTowns()) return; const id = townHere(); closeSides(); openTown({ k: 'topic', t, id });
+  if (noTowns()) return; let id = townHere(); if (t === 'pray' && id == null) id = allVillages(village).filter(v => v.center).sort((a, b) => pleading(world, b).length - pleading(world, a).length)[0]?.id ?? null;   // los rezos: el pueblo que más pide
+  closeSides(); openTown({ k: 'topic', t, id });
 }
 // Los pedidos a un pueblo (world/plea.js): cada uno lo piensa y contesta; al final se cuenta quién cumplió.
 function ask(id, what) {
@@ -686,6 +688,15 @@ function offer(id, [t, k, ...q]) {
   const r = propose(world, grid, village, villageById(village, id), t, k, x === '' ? null : t === 'chief' ? +x : x, clock.tick, peopleOf(id)); if (r.ok) godAt = clock.tick;
   toast(r.text || (clock.speed ? 'Te escucharon: lo van a pensar' : 'Te escucharon, pero con el juego en pausa no pueden pensarlo'), 3500); openTown({ k: 'topic', t, id });
 }
+// Responder un rezo desde su ficha (world/prayers.js): se usa el poder de verdad, y lo ven los que están cerca.
+function hearPrayer(e, id) {
+  slices.finish(); const v = villageById(village, id), r = answerPrayer(world, grid, village, v, e, clock.tick, { rain: () => toggleRain(grid), cure: o => { antidote({ e: o }); const s = world.get(o, 'Sick'); if (s && s.kind !== 'mutageno') { world.remove(o, 'Sick'); world.add(o, 'Immune', { ...world.get(o, 'Immune'), until: clock.tick + 8 * TICKS_PER_DAY }); omenOn({ e: o }, 'cure'); } } });
+  if (r.ok) { godAt = clock.tick; if (r.omen) { omen(r.omen, r.x, r.y, r.who ?? null); burst(r.x, r.y - 0.3, 'divine'); } feats.did('rezo'); famed(); }
+  toast(r.text + (r.ok && !clock.speed ? '. Sacá la pausa para ver cómo lo toma' : ''), 4500); openTown({ k: 'topic', t: 'pray', id });
+}
+// Qué fama tenés después de hacer algo, para los logros.
+function famed() { for (const v of allVillages(village)) { const A = v.center && fameOf(world, v); if (A && A.all >= 6) { if (A.k === 'loved') feats.did('diosquerido'); if (A.k === 'cruel') feats.did('diostemido'); } } lookFeats(); }
+const prayerNews = a => { if (!a) return; (a.v.log ??= []).push({ day: clock.day, text: a.text }); if (a.v === village) seenLog = a.v.log.at(-1); toast(`${factionOf(a.v).name}: ${a.text}`, 4500); };
 const offerNews = a => { (a.v.log ??= []).push({ day: clock.day, text: a.text }); if (a.v === village) seenLog = a.v.log.at(-1); toast(`${factionOf(a.v).name}: ${a.text}`, 5500); };
 function pleaNews(a) {
   (a.v.log ??= []).push({ day: clock.day, text: a.text }); if (a.v === village) seenLog = a.v.log.at(-1);
@@ -700,7 +711,7 @@ const workerOf = e => { const j = tradeOf(world, e), S = world.get(e, 'Sick'), T
 function townThing(t) {
   const all = allTowns(world, grid, village); for (const q of all) q.realm = realmId(q.v); if (!all.length) return null;
   if (t.k === 'towns') return townsCard(all, { img: landIcon('home'), crowned: v => isCapital(v) && !v.race && v.polity?.k === 'crown' });
-  if (t.k === 'topic') { const T = all.find(q => q.id === t.id) ?? all[0], X = explain(world, grid, village, T.v, t.t, clock.tick, T.people); t.id = T.id; return topicCard(T, all, t.t, X, { img: X?.face != null ? portraitOf(X.face) : landIcon(t.t), face: X?.face != null, O: offerView(world, village, T.v, t.t), offers: x => offersFor(world, village, T.v, t.t, x, T.people) }); }
+  if (t.k === 'topic') { const T = all.find(q => q.id === t.id) ?? all[0], X = explain(world, grid, village, T.v, t.t, clock.tick, T.people); t.id = T.id; return topicCard(T, all, t.t, X, { img: X?.face != null ? portraitOf(X.face) : landIcon(t.t), face: X?.face != null, O: { ...offerView(world, village, T.v, t.t), faceOf: portraitOf }, offers: x => offersFor(world, village, T.v, t.t, x, T.people) }); }
   const T = all.find(q => q.id === t.id) ?? all[0], v = T.v, jobs = jobsOf(world, T.people), L = v.leader != null && world.has(v.leader, 'Leader') ? v.leader : null; t.id = T.id;   // si ese pueblo se quedó sin gente, el más grande
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: landIcon('jobs'), jobs, people: T.people.map(workerOf) });
@@ -725,6 +736,8 @@ function orders(el) {                                           // órdenes de d
   const N = el?.closest('[data-kin]'); if (N) { kinTree.open(+N.dataset.kin); return; }
   const K = el?.closest('[data-asks]'), A = el?.closest('[data-ask]');
   const X = el?.closest('[data-offer]'); if (X) { offer(+X.dataset.of, X.dataset.offer.split(':')); return; }
+  const Z = el?.closest('[data-hear]'); if (Z) { hearPrayer(+Z.dataset.hear, +Z.dataset.of); return; }
+  const E = el?.closest('[data-see]'); if (E) { const e = +E.dataset.see; if (!world.has(e, 'Position')) return; const p = world.get(e, 'Position'); selected = e; thing = null; forgetTip(); lookAt(Math.floor(p.x), Math.floor(p.y)); showPanel(); chosen(); return; }
   const Y = el?.closest('[data-topic]');
   if (Y) { openTown({ k: 'topic', t: Y.dataset.topic, id: +Y.dataset.of }); return; }
   if (K) { openTown({ k: 'asks', id: +K.dataset.asks }); return; }
@@ -1110,6 +1123,7 @@ function villageSystems(tick, towns) {
   marooned(tick);
   shopSystem(world, grid, village, tick); econSystem(world, village, tick, grid);                                // de quién son las cosas y cómo se las cambian (world/economy.js)
   faithSystem(world, grid, village, tick);                         // en qué cree cada uno (world/faith.js)
+  for (const a of prayerSystem(world, grid, village, tick)) prayerNews(a);   // lo que te piden, y cómo toman tu respuesta (world/prayers.js)
   worshipSystem(world, grid, village, tick);                       // los altares, las fiestas y los herejes (world/worship.js)
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
@@ -1173,7 +1187,7 @@ function villageSystems(tick, towns) {
     if (v.ice || v.race) continue;                                           // sin calles, sin campos: es hielo
     townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
-    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
+    if ((tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 || ((v.sowGap ?? 0) > 20 && tick % (TICKS_PER_DAY / 4) === 0)) && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
 }
 // Unos aldeanos llegaron adonde querían vivir: hay un pueblo nuevo en el mapa.
@@ -1389,7 +1403,7 @@ function* worldParts(ctx, cam, vw, vh, now) {
   drawArrows(ctx, grid, cam, vw, vh, clock.now, true);       // las que van volando
   drawMarksFar(ctx, grid, cam, vw, vh);                          // de lejos, un punto de color en cada veta marcada
   if (thing?.k === 'farm' && grid.farm[thing.i]) {                     // el borde del campo elegido, por encima de las plantas
-    const top = CROPS[grid.crop?.[thing.i] ?? 0].id === 'cotton' ? 3 : 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up},${grid.terrVersion}`;
+    const top = CROPS[grid.crop?.[thing.i] ?? 0].top ?? 6, st = grid.farm[thing.i], up = st === FARM.RIPE ? top : st === FARM.SOWN ? Math.round(grid.growth[thing.i] * top) : 0, sig = `${grid.farmList.length},${up},${grid.terrVersion}`;
     if (thing.sig !== sig) { thing.sig = sig; thing.w = fieldPatch(grid, fieldTiles(thing.i), up); }
     drawDigPick(ctx, cam, thing.w);
   }
@@ -2560,7 +2574,7 @@ function closeSheets() {
 const POUR_TOOLS = new Set(['fire', 'lava', 'water']);
 const BOMB_TOOLS = new Set(['dynamite', 'bomb', 'nuke', 'meteor', 'shower']);
 const omenOn = (o, what) => { const p = o.e != null ? world.get(o.e, 'Position') : o.c ?? o.b; if (p) omen(what, p.x, p.y, o.e ?? null); };
-const omen = (what, x, y, e = null) => { if (village && !grid.arena) deed(world, village, what, x, y, e, clock.tick); };   // lo que hacés, a los ojos de los que están cerca (world/faith.js)
+const omen = (what, x, y, e = null) => { if (village && !grid.arena) { deed(world, village, what, x, y, e, clock.tick); famed(); } };   // lo que hacés, a los ojos de los que están cerca (world/faith.js)
 function useGod(sx, sy, touch) {
   const [tx, ty] = tileAt(sx, sy), [wx, wy] = worldAt(sx, sy);
   godAt = clock.tick;
@@ -2776,7 +2790,7 @@ function showInfo(sx, sy, touch = false) {
     if (bug) { $('info').innerHTML = bug; flashInfo(); return; }
     const vn = nearestVolcano(grid, tx, ty, CONE_R), VST = { dormant: 'dormido', rumbling: 'retumba', erupting: '¡en erupción!' };
     const volcText = (vn ? ` · ${vn.name} (${VST[vn.state]})` : '') + (lavaAt(grid, i) ? ' · <b style="color:#ff8c1a">lava ardiente</b>' : grid.basalt?.[i] ? ' · roca volcánica' : '')
-      + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil (ceniza)' : '');
+      + (grid.ash?.[i] ? ` · ceniza ${grid.ash[i]}%` : grid.fertile?.[i] ? ' · tierra fértil' : '');
     const lk = lakeAt(grid, i);
     if (lk) {                                                       // lagos: nombre, tipo de agua y nivel
       const st = lakeState(lk), dry = !grid.lakeWet[i];
@@ -3445,15 +3459,16 @@ function farmCard(i) {
   const crop = CROPS[grid.crop?.[i] ?? 0], other = st >= FARM.SOWN && crop.id !== 'wheat';
   const mul = growMul(grid), days = d => d < 1 ? 'menos de un día' : `unos ${Math.round(d)} días`;
   const act = st === FARM.ZONED ? 'Marcado: falta ararlo' : st === FARM.TILLED ? 'Arado: falta sembrarlo'
-    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? (other ? 'Creciendo' : 'Trigo verde') : other ? 'Por madurar' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * GROW_DAYS / mul)}` : 'con este frío no crece'}`
+    : st === FARM.SOWN ? `${g < 0.1 ? 'Recién sembrado' : g < 0.3 ? 'Brotando' : g < 0.55 ? 'Matas chicas' : g < 0.8 ? (other ? 'Creciendo' : 'Trigo verde') : other ? 'Por madurar' : 'Espigando'} · ${Math.round(g * 100)}% · ${mul > 0 ? `cosecha en ${days((1 - g) * daysOf(grid.crop?.[i]) / mul)}` : 'con este frío no crece'}`
     : g > ROT_DAYS * 0.6 ? `¡Se está pasando! Se pierde en ${days(ROT_DAYS - g)}` : 'Maduro: listo para cosechar';
   let hurt = 0; for (const j of seen) hurt += cropHurt(grid, j);
   const pests = hurt / Math.max(1, n) > 0.02 ? ` · comido por plagas ${Math.round(cropHurt(grid, i) * 100)}%` : '';
   const named = o => factionOf(villageById(village, o)).name, mine = fieldOwner(grid, i), ground = grid.terr?.[i] ?? -1;
   const whose = !village || !grid.terr ? '' : `<p>Es de <b>${named(mine)}</b>${ground >= 0 && ground !== mine ? `, en suelo de ${named(ground)}. Si lo terminan de arar, ese pedazo pasa a ser de ${named(mine)}` : ''}.${st < FARM.SOWN && village ? ` ${worksText(grid, villageById(village, mine), i)}` : ''}</p>`;
-  const eaten = hurt / Math.max(1, n);
+  const eaten = hurt / Math.max(1, n), seen3 = Math.min(1, (grid.pollen?.[i] ?? 0) / VISITS), bloom = inBloom(grid, i);
+  const bees = !crop.bloom || st < FARM.SOWN ? '' : `<p>${!crop.bees ? (bloom ? 'Está en flor y las abejas vienen a tomar néctar, aunque esta planta no las necesita para dar.' : '') : `Las abejas que visitan sus flores hacen que dé más: hasta ${Object.values(crop.out)[0] + crop.bees} por casilla en vez de ${Object.values(crop.out)[0]}. ${st === FARM.RIPE ? (seen3 >= 1 ? 'A esta la polinizaron bien.' : seen3 ? 'A esta la visitaron poco.' : 'A esta no llegó ninguna.') : bloom ? (seen3 ? 'Está en flor y ya pasaron abejas.' : 'Está en flor, pero todavía no pasó ninguna abeja.') : ''}`}</p>`.replace('<p></p>', '');
   return { img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
-    body: whose + (other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
+    body: whose + bees + (crop.veg && other ? `<p>${crop.about} Cada casilla da ${Object.values(yieldOf(grid, i))[0]} y ${crop.out.vseeds} semillas para volver a sembrar. Tarda unos ${String(crop.days).replace(".", ",")} días en crecer. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.
@@ -3783,7 +3798,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'home', label: 'Pueblos', cat: 'civ', icon: 'home', tip: 'Todos los pueblos: su gente, su comida y lo que les falta. Tocá uno para ir a verlo; con el lápiz le cambiás el nombre. Con la tecla V la cámara va pasando de uno a otro', on: () => thing?.k === 'towns' || thing?.k === 'town', onClick: () => toggleTowns() },
     { id: 'jobs', label: 'Oficios', cat: 'civ', icon: 'jobs', tip: 'Quién trabaja de qué en cada pueblo, y qué está haciendo ahora', on: () => thing?.k === 'jobs', onClick: () => toggleJobs() },
     { id: 'asks', label: 'Pedidos', cat: 'civ', icon: 'asks', tip: 'Pedile algo a un pueblo: que junten comida, que siembren, que levanten casas. Cada uno decide si cumple', on: () => thing?.k === 'asks', onClick: () => toggleAsks() },
-    ...Object.entries(TOPICS).map(([t, label]) => ({ id: t, label, cat: 'civ', icon: t, on: () => thing?.k === 'topic' && thing.t === t, onClick: () => toggleTopic(t), tip: { gov: 'Cómo se gobierna cada pueblo, por qué es así y qué haría falta para que cambie', econ: 'De quién son las cosas, si usan monedas, quién tiene tienda y por qué', faith: 'En qué cree cada uno, de dónde salieron sus dioses y qué piensan de vos', news: 'De qué se habla: quién lo vio, quién lo contó, quién no se enteró y quién miente', chief: 'Quién manda a los soldados, por qué lo eligieron y quién lo quiere' }[t] })),
+    ...Object.entries(TOPICS).map(([t, label]) => ({ id: t, label, cat: 'civ', icon: t, on: () => thing?.k === 'topic' && thing.t === t, onClick: () => toggleTopic(t), tip: { gov: 'Cómo se gobierna cada pueblo, por qué es así y qué haría falta para que cambie', econ: 'De quién son las cosas, si usan monedas, quién tiene tienda y por qué', faith: 'En qué cree cada uno, de dónde salieron sus dioses y qué piensan de vos', pray: 'Qué te piden cuando rezan, para responder o no, y qué fama tenés en cada pueblo', news: 'De qué se habla: quién lo vio, quién lo contó, quién no se enteró y quién miente', chief: 'Quién manda a los soldados, por qué lo eligieron y quién lo quiere' }[t] })),
     { id: 'realms', label: 'Reinos', cat: 'civ', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
     { id: 'kin', label: 'Árbol genealógico', cat: 'civ', icon: 'kin', tip: 'Las familias de la isla: quién es hijo de quién, con quién hizo pareja, quién mandó y los que ya murieron (B)', on: () => kinTree.isOpen, onClick: () => toggleKin() },
     { id: 'borders', label: 'Fronteras', cat: 'civ', icon: 'borders', tip: 'Muestra o esconde las fronteras de los reinos. Es solo el dibujo: la tierra sigue siendo de cada uno (K)', on: () => settings.borders, onClick: () => toggleBorders() },

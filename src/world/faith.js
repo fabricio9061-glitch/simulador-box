@@ -21,6 +21,7 @@ import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { lifeOf, tieWord } from './life.js?v=876';
+import { askText, prayedText, witnessed } from './prayers.js?v=876';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
@@ -79,14 +80,14 @@ const DEEDS = {
   fire: ['forge', -1, 0.45, 12, 'el fuego que cayó de la nada'], lava: ['forge', -1, 0.5, 14, 'la lava que cayó de la nada'], water: ['sea', 0, 0.35, 12, 'el agua que apareció de la nada'],
   dynamite: ['sky', -1, 0.4, 16, 'la explosión'], bomb: ['sky', -1, 0.5, 20, 'la explosión'], nuke: ['sky', -1, 0.7, 60, 'la luz que quemó todo'], meteor: ['sky', -1, 0.5, 34, 'la piedra de fuego'], shower: ['sky', -1, 0.55, 60, 'las piedras de fuego'],
   volcano: ['forge', 0, 0.5, 40, 'la montaña que salió del suelo'], erupt: ['forge', -1, 0.35, 40, 'la erupción'], bless: ['heal', 1, 0.6, 7, 'la luz que bajó del cielo'], curse: ['death', -1, 0.6, 7, 'la sombra que bajó del cielo'],
-  revive: ['death', 1, 0.9, 12, 'la vuelta de un muerto'], cure: ['heal', 1, 0.6, 7, 'esa cura de golpe'], plague: ['heal', -1, 0.3, 5, 'la peste'], voice: ['wise', 0, 0.55, 0, 'la voz'],
+  revive: ['death', 1, 0.9, 12, 'la vuelta de un muerto'], cure: ['heal', 1, 0.6, 7, 'esa cura de golpe'], ripe: ['harvest', 1, 0.55, 14, 'la comida que maduró de golpe'], shoo: ['hunt', 1, 0.3, 14, 'la fiera que se fue sola'], hush: ['heal', 1, 0.5, 0, 'la calma que le llegó de golpe'], plague: ['heal', -1, 0.3, 5, 'la peste'], voice: ['wise', 0, 0.55, 0, 'la voz'],
 };
 const gap = (w, e, x, y) => { const p = w.get(e, 'Position'); return p ? Math.hypot(p.x - x, p.y - y) : 1e9; }, near = (w, e, x, y, r) => gap(w, e, x, y) <= r;
 // A quién se lo atribuye uno: 'you', el id de un dios suyo, o null (así es la naturaleza).
 export function blame(w, e, what, mine, tick) {
   const [dom, , awe] = DEEDS[what], m = mindOf(w, e), D = feOf(w, e)?.d ?? {}, luck = k => (hash(e, tick, k) - 0.5) * 0.3;
   let k = null, s = 0.42 + 0.3 * m.curious + 0.12 * m.bold - 0.25 * m.nervous - awe * 0.55 + luck(841);   // «son cosas que pasan»
-  const you = 0.14 + 0.85 * (D.you ?? 0) + 0.18 * m.nervous + awe * 0.3 + (mine ? 0.16 : 0) + luck(842); if (you > s) { k = 'you'; s = you; }
+  const ask = feOf(w, e)?.pray, you = 0.14 + 0.85 * (D.you ?? 0) + 0.18 * m.nervous + awe * 0.3 + (mine ? 0.16 : 0) + (ask?.k === 'you' && DEEDS[what][1] > 0 ? 0.25 : 0) + luck(842); if (you > s) { k = 'you'; s = you; }
   for (const id in D) { if (id === 'you') continue; const g = godById(id); if (!g) continue; const x = 0.85 * D[id] + (g.dom === dom ? 0.35 : D[id] > 0.5 ? 0.05 : -0.2) + luck(843 + g.id); if (x > s) { k = id; s = x; } }
   return k;
 }
@@ -94,7 +95,7 @@ export function blame(w, e, what, mine, tick) {
 export function deed(w, root, what, x, y, o, tick) {
   if (!root || !DEEDS[what]) return; ROOT = root;
   const [dom, good, awe, r] = DEEDS[what]; if (o == null && good < 0) o = folkOf(w).filter(e => near(w, e, x, y, 2)).sort((a, b) => gap(w, a, x, y) - gap(w, b, x, y))[0] ?? null;   // le cayó encima a alguien
-  const P = o != null && w.has(o, 'Person') ? o : null, faith0 = P != null ? creed(w, P).k : null;
+  const P = o != null && w.has(o, 'Person') ? o : null, faith0 = P != null ? creed(w, P).k : null, seen = {};
   for (const e of folkOf(w)) {
     const mine = e === P; if (w.get(e, 'Health').hp <= 0) continue; if (!mine && (w.get(e, 'Brain').asleep || !near(w, e, x, y, r))) continue;
     const m = mindOf(w, e), k = blame(w, e, what, mine, tick), q = fe(w, e), close = mine || near(w, e, x, y, Math.max(3, r * 0.3)), gain = (0.12 + awe * 0.4) * (close ? 1 : 0.6), before = creed(w, e).k; let how = null;
@@ -104,8 +105,9 @@ export function deed(w, root, what, x, y, o, tick) {
     else how = mine ? struck(w, e, gain, tick) : watched(w, e, P, faith0, gain, tick);
     if (how || k !== null) q.last = { k: how ?? (good < 0 ? 'saw' : 'sawgood'), by: k, what, at: tick, who: P !== e ? P : null };
     if (how === 'gift') feel(w, e, 'alegria', k === 'you' ? 'siente que alguien lo cuida desde arriba' : `cree que ${godById(k)?.name} lo cuida`, tick, 500);
-    const now = creed(w, e).k; if (now !== before) q.turn = { from: before, to: now, at: tick };
+    if (k === 'you') seen[townId(w, e)] = (seen[townId(w, e)] ?? 0) + 1; const now = creed(w, e).k; if (now !== before) q.turn = { from: before, to: now, at: tick };
   }
+  for (const v of allVillages(root)) if (seen[v.id ?? 0]) witnessed(v, DEEDS[what][4], good, seen[v.id ?? 0], tick);   // tu fama (prayers.js)
 }
 // Lo castigaste a él, y sabe que fuiste vos. Según cómo es: se asusta y te sigue, se enoja, o se aferra más a lo suyo.
 function struck(w, e, gain, tick) {
@@ -178,11 +180,6 @@ function dayLived(w, e, grid, v, tick) {
   let top = null; for (const k in S) if (typeof S[k] === 'number' && S[k] > (top ? S[top] : 0.12)) top = k;   // de lo que más sabe
   const by = { farm: 'harvest', gather: 'harvest', herd: 'birth', hunt: 'hunt', fish: 'sea', build: 'forge', mine: 'forge', wood: 'storm', trade: 'trick' }[top]; if (by) wonder(w, e, by, 0.13);
   wonder(w, e, 'night', 0.1 * m.nervous); wonder(w, e, 'wise', 0.11 * m.curious); for (const k in LEAN[race]) wonder(w, e, k, LEAN[race][k] * share(e));
-  const P = q.pray; if (P) {                                              // ¿le hicieron caso?
-    const ok = P.for === 'food' ? n.hunger > 0.55 : P.for === 'sick' ? !w.has(e, 'Sick') : (w.get(e, 'Mood')?.stress ?? 0) < 0.4; if (q.d[P.k] != null) add(w, e, P.k, ok ? 0.12 : -0.09); if (P.k === 'you') see(w, e, ok ? 0.08 : -0.05);
-    q.prayed = { k: P.k, for: P.for, ok, at: tick }; q.pray = null;
-  }
-  const c = creed(w, e), need = w.has(e, 'Sick') ? 'sick' : n.hunger < 0.4 ? 'food' : (w.get(e, 'Mood')?.stress ?? 0) > 0.55 ? 'peace' : null; if (c.k && need && c.c + 0.3 * m.nervous > 0.45) q.pray = { k: c.k, for: need, at: tick };
 }
 
 // ---- inventar ----
@@ -252,7 +249,7 @@ export function creedRows(w, e, tick) {
   const also = q ? Object.entries(q.d).filter(([k, x]) => k !== c.k && x >= SURE && (k === 'you' || godById(k))).map(([k]) => creedText(k).slice(3)) : []; if (also.length) rows.push(['star', also.join(', '), 'También cree en:']);
   if (q && Math.abs(q.view ?? 0) > 0.12) rows.push([q.view > 0 ? 'heart' : 'tense', q.view > 0.4 ? 'que sos bueno y lo cuidás' : q.view > 0 ? 'que sos bueno' : q.view < -0.4 ? 'que sos cruel' : 'que hay que tenerte cuidado', 'Piensa de vos:']);
   if (fresh(q?.last) && LAST[q.last.k]) rows.push(['book', LAST[q.last.k](q.last, nm(q.last.who)), 'Lo último:']);
-  if (q?.pray) rows.push(['think', `${q.pray.for === 'food' ? 'comida' : q.pray.for === 'sick' ? 'curarse' : 'un poco de paz'}, y se lo pidió ${q.pray.k === 'you' ? 'a vos' : `a ${godById(q.pray.k)?.name}`}`, 'Pidió:']); else if (fresh(q?.prayed)) rows.push(['think', q.prayed.ok ? 'siente que lo escucharon' : 'siente que nadie lo escuchó', 'De lo que pidió:']);
+  if (q?.pray) rows.push(['think', `${askText(w, q.pray)}, y se lo pidió ${q.pray.k === 'you' ? q.pray.air ? 'a quien quiera escuchar' : 'a vos' : `a ${godById(q.pray.k)?.name}`}`, 'Pidió:']); else if (fresh(q?.prayed)) rows.push(['think', prayedText(w, e, q.prayed), `Pidió ${askText(w, q.prayed)}:`]);
   if (fresh(q?.clash)) rows.push(['tense', `trató de hereje a ${q.clash.name}`, 'Discusión:']); if (fresh(q?.called)) rows.push(['tense', `${q.called.name} ${f ? 'la' : 'lo'} trató de hereje`, 'Discusión:']);
   if (c.k && grown(w, e)) rows.push(['pals', tolerance(w, e) < HARSH ? 'le parecen herejes' : tolerance(w, e) < 0.4 ? 'no le gustan mucho' : 'cada uno con lo suyo', 'Los que creen otra cosa:']);
   const fix = t => (f ? t.replace(/\blo (ayud|castig|cuid|puso|escuch|trat|vio)/g, 'la $1') : t); return { icon: icon(c.k), sum: rows[0][1], rows: rows.map(([a, b, d]) => [a, fix(b), d]) };

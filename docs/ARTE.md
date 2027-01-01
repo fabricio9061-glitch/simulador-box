@@ -165,7 +165,7 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 ![Girasoles, v322](img/girasoles.jpg)
 
-- **Las matas útiles** (`src/render/herbs.js`) son bajas, del alto del pasto: motas blancas el algodón, flor blanca con centro amarillo la manzanilla, hojas en espiga la menta, roseta de puntas el aloe. En el campo, girasoles y algodón van en hileras y se ordenan con quien camina, como el trigo.
+- **Las matas útiles** (`src/render/herbs.js`) son bajas, del alto del pasto: motas blancas el algodón, flor blanca con centro amarillo la manzanilla, hojas en espiga la menta, roseta de puntas el aloe. En el campo, girasoles y algodón van en hileras y se ordenan con quien camina, como el trigo. Las verduras (v875, `VEGGIE` y `ROWS`) también, y se distinguen por la forma además del color: arvejas y habas trepan en una vara, la zanahoria es un penacho fino con el hombro naranja cuando está lista, el repollo una bola de hojas y el zapallo una guía baja con flor amarilla y fruto naranja.
 - **No estirar un cuadro:** si algo es más ancho, el cuadro es más ancho.
 
 ### Piedras y minerales (`cropOf` y `seamAt` en `src/render/diggings.js`)
@@ -464,6 +464,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 - **Las libélulas** (v418, `dragonFrame` y `nymphFrame` en `bug-frames.js`): el macho azul y la hembra verdosa, con cuatro alas de vidrio que titilan al volar y quedan abiertas al posarse. La cría es barro oliva, con tres puntas en la cola, y crece de tamaño. La piel vacía queda pegada al tallo. En el menú, el retrato de `bug-portraits.js`.
 - **Las larvas de mosca** (v412, `grubFrame` y `grubPupaFrame` en `bug-frames.js`): blancas y gorditas, con la onda que les corre por el lomo; en la carne se dibujan encima del cuerpo, no antes. Crecen de tamaño según lo que comieron. La pupa es un barrilito marrón con anillos.
 - **Las crías que viven en el agua van hundidas** (v751, larva y pupa de mosquito y cría de libélula): nunca con sus colores de tierra encima del agua. `deepFrame(img, hondo)` en `bug-frames.js` las tiñe hacia `[38,104,138]` entre 0,5 y 0,7 y las deja con opacidad de 0,68 a 0,5; `ripple` en `insects.js` les pasa rayitas de agua por arriba. `offBank` corre el dibujo hacia el agua si el barro de la orilla le entra a su casilla. En tierra, o trepando al tallo, van con su color de siempre.
+- **Los manotazos** (v874, `swatting` en `rig-human.js`): `slap`, `clap` y `shoo` duran 10 ticks y la mano llega en la mitad. Van siempre de costado. Con un arma en la mano, pega con la otra.
 - **Los mosquitos** (v749, `mosquitoFrame`, `wrigglerFrame`, `wrigglerPupaFrame` y `mosquitoRaftFrame`): jorobados, de trompa larga y patas finitas con puntas claras, separadas para que no se hagan una mancha; posados levantan las de atrás; la que picó lleva la panza roja. La larva cuelga cabeza abajo del tubito, color barro y algo transparente; la pupa, una coma gorda con dos trompetitas; los huevos, una balsita oscura. En la ficha cada etapa tiene su retrato, también las dos pupas (`wrigglerPupa` y `maggotPupa` en `bug-portraits.js`).
 - **La bosta** (v749, `dungFrame`): una torta con pliegues la de los grandes, bolitas la de oveja, cabra o ciervo; al secarse se aclara, se achica y se deshace en el suelo.
 
