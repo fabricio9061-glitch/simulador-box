@@ -71,7 +71,7 @@ export function fears(w, e, o) {
   if ((!w.has(e, 'Person') || !folk) && oB?.job?.target !== e && oB?.ire?.foe !== e && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && liking(w.get(e, 'Brain'), o, now) > FOND) return false;   // ese lo ayudó, o es su amigo: no le teme (ai/kith.js)
   if (calmOf(oB, now) && (w.get(o, 'Needs')?.hunger ?? 1) >= FED && oB.job?.type !== 'Hunt') return false;   // está en paz, y se le nota
   if ((w.has(e, 'Person') && menacing(w, o, e)) || (folk && faceOf(w.get(e, 'Brain'), o) <= -0.5) || isPredatorOf(w, o, e)) return true;
-  if (folk && GAME.has(id) && !w.has(e, 'Livestock') && huntingNow(w, o)) return true;
+  if (folk && (GAME.has(id) || id === 'unicorn' && oB.job?.prey === e) && !w.has(e, 'Livestock') && huntingNow(w, o)) return true;
   if (SPECIES[id].prey && w.has(o, 'Soldier') && w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.65) return true;
   if (!folk && knownFoe(w, e, o, now) && fearFor(w, e, o, now, 0) > 0.45) return true;   // ESE ya lo lastimó, y puede más que él
   return !!SPECIES[id].fears?.includes(w.get(o, 'Species').id) || learnedThreat(w, e, o, tickNow());   // (o uno que ya lo lastimó: una víbora, un jabalí)

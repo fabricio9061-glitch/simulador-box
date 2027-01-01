@@ -22,7 +22,7 @@ const IN = { drink: 'mead beer', farm: 'seeds sunseed', build: 'wood stone clay 
 const OF = Object.fromEntries(Object.entries(IN).flatMap(([g, L]) => L.split(' ').map(k => [k, g])));
 export const groupOf = k => GOODS[k]?.group ?? OF[k] ?? (FOODS[k] != null ? 'food' : 'other');
 // Su nombre según cuántas son: «3 hachas de piedra», «1 hacha de piedra».
-const ONE = { seeds: 'semilla', egg: 'huevo', bones: 'hueso', coin: 'moneda', rawpot: 'vasija secándose', pot: 'vasija', rawbrick: 'ladrillo secándose', brick: 'ladrillo', berries: 'baya', feather: 'pluma', net: 'red', axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico de piedra', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', rod: 'caña de pescar', basket: 'cesta', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', coat: 'abrigo', lamp: 'lámpara de grasa' };
+const ONE = { uhorn: 'cuerno de unicornio', seeds: 'semilla', egg: 'huevo', bones: 'hueso', coin: 'moneda', rawpot: 'vasija secándose', pot: 'vasija', rawbrick: 'ladrillo secándose', brick: 'ladrillo', berries: 'baya', feather: 'pluma', net: 'red', axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico de piedra', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', rod: 'caña de pescar', basket: 'cesta', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', coat: 'abrigo', lamp: 'lámpara de grasa' };
 export const called = (k, n) => (n === 1 ? ONE[k] ?? GOODS[k]?.one : null) ?? ITEM_NAMES[k] ?? k;
 // { cosa: cuántas } → los grupos que tienen algo, cada uno con lo que más hay primero.
 export function grouped(items) {

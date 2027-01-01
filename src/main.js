@@ -172,6 +172,7 @@ import { bigfootSystem } from './ai/bigfoot.js?v=872';
 import { metBigfoot, visitOf, visitSystem } from './world/bigfoot-visit.js?v=872';
 import { bigfootMindThought } from './world/bigfoot-sight.js?v=872';
 import { fairyMindThought } from './world/fairy-folk.js?v=872';
+import { uniMindThought, uniLegend } from './world/unicorn-folk.js?v=872';
 import { fairyLights } from './render/fairy-body.js?v=872';
 import { revert, mutantNames } from './world/mutagen.js?v=872';
 import { cureTox, mutagen, stained, toxRows, toxSystem } from './world/mutagen-sick.js?v=872';
@@ -924,7 +925,7 @@ function* worldStep() {
   for (const q of folkSystem(world, grid, tick, rng, village) ?? []) note(`${q.name} volvió a ser ${q.what}`);   // la gente que mutó, de cualquier raza (ai/folk-kit.js)
   lobizonSystem(world, grid, tick, rng);                         // el lobo que mutó (ai/lobizon.js)
   for (const n of bigfootSystem(world, grid, tick, clock.isNight, grid.weather === 'rain')?.news ?? []) note(n);   // Pie Grande (ai/bigfoot.js)
-  unicornSystem(world, grid, tick, rng); for (const n of grid.uniNews?.splice(0) ?? []) note(n);   // el agua que limpió un unicornio (ai/unicorn.js)
+  unicornSystem(world, grid, tick, rng); uniLegend(world, grid, village, tick); for (const n of grid.uniNews?.splice(0) ?? []) note(n);   // el agua que limpió un unicornio (ai/unicorn.js)
   visitSystem(world, grid, tick, rng, { hour: clock.hour, rain: grid.weather === 'rain' }, LOOKS);   // y el que aparece solo (world/bigfoot-visit.js)
   if (blast?.land || rad?.land || volc?.land || giant?.land) terrainDirty = true;
   if (fire?.destroyed || volc?.destroyed || gust?.destroyed || blast?.destroyed || spill?.destroyed || shake?.destroyed || surf?.destroyed || giant?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
@@ -1703,7 +1704,7 @@ function personPanel(el, e) {
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, because = stressText(mood);
-  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || fairyMindThought(world, e, tick) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
+  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || uniMindThought(world, e, tick) || fairyMindThought(world, e, tick) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const beasts = kithText(world, e, tick), aim = aimRows(world, e, tick), pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = [waysText(brain, !male, tick), driftText(brain, !male)].filter(Boolean).join('; '), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   const gov = ideaText(world, e), stuff = ownRows(world, e, tick), creed = creedRows(world, e, tick); creed.rows.push(...worshipPerson(world, e, tick));
   humanTasteText(brain);                                               // le arma los gustos la primera vez
@@ -2270,7 +2271,7 @@ function showPanel() {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
       const have = k => countOf(inv, k), held = ks => ks.filter(have).sort((a, b) => have(b) - have(a)), list = ks => thingChips(held(ks), have), sum = ks => few(held(ks).map(k => `${have(k)} ${ITEM_NAMES[k]}`)), food = foodIn(inv), meals = Math.max(8, (people || 1) * 8), hunt = village?.huntStats;
-      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'saxe', 'spick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'pot', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'clay', 'rawpot', 'rawbrick', 'brick', 'hide', 'bones', 'feather', 'wool', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
+      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'saxe', 'spick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'pot', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'clay', 'rawpot', 'rawbrick', 'brick', 'hide', 'bones', 'feather', 'wool', 'uhorn', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
       setPanel(el, { img, title: st.name, sub: people ? `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}` : null, act: `${have('berries')} bayas · ${have('wheat')} trigo · ${have('milk')} leche · ${have('meat')} carne`,
         tiles: [res('food', 'Comida', food / meals, '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.', 'Comida', food < meals * 0.25), res('wood', 'Madera', have('wood') / 40, '#b07a45', have('wood'), 'para casas, herramientas y leña.'), res('stone', 'Piedra', have('stone') / 30, '#9aa0a8', have('stone'), 'para casas de piedra, caminos y murallas.')],
         secs: [
@@ -3725,6 +3726,7 @@ window.addEventListener('keydown', e => {
   else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) toggleRealms();
   else if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey) toggleKin();
   else if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) toggleAnnals();
+  else if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey) toggleBorders();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
   else if (e.key === 'm' || e.key === 'M') { setSetting('mute', !settings.mute); sound.volumes(); toast(settings.mute ? 'Sonido apagado (M)' : 'Sonido prendido'); }
   else if (e.key === '+' || e.key === '=') cam.zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
@@ -3798,6 +3800,7 @@ const tools = buildPanel($('toolbar'), {
     { id: 'realms', label: 'Reinos', cat: 'civ', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
     { id: 'goods', label: 'Recursos', cat: 'civ', icon: 'goods', tip: 'Todo lo que tiene guardado cada reino: comida, madera, piedra, minerales, herramientas. Tocá una cosa para ver en qué pueblo está y quién la lleva', on: () => thing?.k === 'goods', onClick: () => toggleGoods() },
     { id: 'kin', label: 'Árbol genealógico', cat: 'civ', icon: 'kin', tip: 'Las familias de la isla: quién es hijo de quién, con quién hizo pareja, quién mandó y los que ya murieron (B)', on: () => kinTree.isOpen, onClick: () => toggleKin() },
+    { id: 'borders', label: 'Fronteras', cat: 'civ', icon: 'borders', tip: 'Muestra o esconde las fronteras de los reinos. Es solo el dibujo: la tierra sigue siendo de cada uno (K)', on: () => settings.borders, onClick: () => toggleBorders() },
     { id: 'routes', label: 'Rutas', cat: 'civ', icon: 'routes', tip: 'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje', on: () => settings.routes, onClick: () => toggleRoutes() },
     { id: 'plans', label: 'Planos', cat: 'civ', icon: 'plans', tip: 'Muestra o esconde los planos: obras sin terminar y campos sin arar. Los aldeanos siguen construyendo igual (P)', on: () => settings.plans, onClick: () => togglePlans() }],
 });
@@ -4084,6 +4087,12 @@ function togglePlans() {
   setSetting('plans', !settings.plans);
   document.querySelector('[data-v="plans"]')?.setAttribute('aria-pressed', settings.plans);
   toast(settings.plans ? 'Planos a la vista' : 'Planos escondidos: los aldeanos siguen construyendo');
+}
+// Fronteras de los reinos (render/borders.js): solo cambia el dibujo (tecla K).
+function toggleBorders() {
+  setSetting('borders', !settings.borders);
+  document.querySelector('[data-v="borders"]')?.setAttribute('aria-pressed', settings.borders);
+  toast(!settings.borders ? 'Fronteras escondidas: la tierra sigue siendo de cada reino' : village ? 'Fronteras a la vista' : 'Fronteras a la vista: van a aparecer cuando haya un pueblo');
 }
 // Rutas de comercio: solo cambia el dibujo, los comerciantes siguen viajando.
 function toggleRoutes() {
