@@ -18,17 +18,17 @@ import { YEAR, YEAR_DAYS, hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=879';
+import { share } from '../ai/own-way.js?v=880';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=879';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=880';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=879';
-import { rulesWill, wantsRule } from './own-call.js?v=879';
-import { useOf } from './customs.js?v=879';
-import { creed, godById, godTitle } from './faith.js?v=879';
-import { leansOn, wealthOf } from './economy.js?v=879';
+import { lifeOf } from './life.js?v=880';
+import { rulesWill, wantsRule } from './own-call.js?v=880';
+import { useOf } from './customs.js?v=880';
+import { creed, godById, godTitle } from './faith.js?v=880';
+import { leansOn, wealthOf } from './economy.js?v=880';
 
 export const TERM = 2 * YEAR, TURN = YEAR;                                // cada cuánto se vota (dos años: 16 días, lo pidió el dueño el 31 dic; hasta la v851 eran 4 días) y cuánto le toca a cada uno del consejo. El consejo se renueva cada 2 * TERM
 const every = y => `cada ${y > 1 ? `${y} años` : 'año'} (${y * YEAR_DAYS} días)`;

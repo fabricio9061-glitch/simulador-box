@@ -1,8 +1,8 @@
 // Las piezas con que se arman las secciones de la ficha (v342): lo que antes era un párrafo acá es un dibujo, un dato corto o una barra.
 // Todas devuelven HTML; ninguna mira el mundo. Cómo se pliegan las secciones: ui/card.js. Los dibujos: ui/icons-card.js.
-import { cardIcon } from './icons-card.js?v=879';
-import { lifeIcon } from './icons-life.js?v=879';
-import { iconHD } from './icons-hd.js?v=879';
+import { cardIcon } from './icons-card.js?v=880';
+import { lifeIcon } from './icons-life.js?v=880';
+import { iconHD } from './icons-hd.js?v=880';
 import { FOODWEB, PRODUCERS } from '../data/foodweb.js';
 import { ONLY_YOUNG, preyLabel } from '../data/prey-age.js';
 import { GOODS } from '../data/harvest.js';
@@ -67,8 +67,9 @@ export function planSteps(text) {
 const FOOD = { pasto: 'grass', sol: 'flower', hojas: 'leaf', frutos: 'fruit', bayas: 'berry', hongos: 'shroom', semillas: 'seed', nectar: 'flower', algas: 'algae', plancton: 'algae', miel: 'honey', huevos: 'egg', huevas: 'egg', alevines: 'fish', cultivos: 'wheat', sangre: 'blood', carroña: 'bone', bosta: 'leaf' };
 const SHORT = { sol: 'Luz del sol', frutos: 'Frutos', nectar: 'Néctar', plancton: 'Plancton', miel: 'Miel', huevos: 'Huevos', huevas: 'Huevos de peces', alevines: 'Alevines', sangre: 'Sangre', hojas: 'Hojas', carroña: 'Carroña', bosta: 'Bosta' };
 const THINGS = { pea: ['pod'], bean: ['pod', '#a8b060'], carrot: ['carrot'], cabbage: ['cabbage'], squash: ['squash'], vseeds: ['seed', '#b89a6a'], berries: ['berry'], bread: ['bread'], wheat: ['wheat'], meat: ['meat'], fish: ['fish'], dmeat: ['meat', '#8c4a36'], dfish: ['fish', '#c88a48'], milk: ['milk'], egg: ['egg'], honey: ['honey'], fat: ['sack', '#e8d8a0'], mead: ['milk', '#e8a83a'], beer: ['milk', '#d8b04a'], oil: ['milk', '#d8c23c'],
-  wood: ['log'], stone: ['rock'], iron: ['rock', '#c08a6a'], coal: ['rock', '#4c4c5a'], gold: ['rock', '#f0c040'], coin: ['coin'], obsidian: ['rock', '#6a4c9a'], clay: ['rock', '#8a5a40'], rawpot: ['pot', '#8a6048'], pot: ['pot', '#b86848'], rawbrick: ['brick', '#8a6048'], brick: ['brick', '#a85440'], hide: ['hide'], blubber: ['sack', '#f0d9c4'], bones: ['bone'], uhorn: ['bone', '#f2e2a8'], feather: ['tuft', '#a8c8dc'], wool: ['tuft'], cotton: ['tuft'], seeds: ['seed'], sunseed: ['seed'],
-  axe: ['axe'], pick: ['pick'], saxe: ['axe'], spick: ['pick'], ihoe: ['hoe'], hoe: ['hoe'], bhoe: ['hoe'], whoe: ['hoe'], spear: ['spear'], knife: ['knife'], bow: ['bow'], arrow: ['arrow'], net: ['net'], rod: ['rod'], cord: ['cord'], coat: ['coat', '#a8604a'], lamp: ['fire'], basket: ['basket'], chamomile: ['flower'], mint: ['leaf'], aloe: ['leaf'], walnut: ['seed'], coconut: ['fruit', '#b98a5a'], baobab: ['fruit', '#a89a5c'] };
+  wood: ['log'], stone: ['rock'], iron: ['rock', '#c08a6a'], coal: ['rock', '#4c4c5a'], gold: ['rock', '#f0c040'], coin: ['coin'], obsidian: ['rock', '#6a4c9a'], clay: ['rock', '#8a5a40'], rawpot: ['pot', '#8a6048'], pot: ['pot', '#b86848'], rawbrick: ['brick', '#8a6048'], brick: ['brick', '#a85440'], hide: ['hide'], blubber: ['sack', '#f0d9c4'], bones: ['bone'], uhorn: ['horn'], feather: ['feather'], wool: ['tuft'], cotton: ['tuft'], seeds: ['seed'], sunseed: ['seed'],
+  axe: ['axe'], pick: ['pick'], saxe: ['axe', '#8f867a'], spick: ['pick', '#8f867a'], ihoe: ['hoe'], hoe: ['hoe', '#8f867a'], bhoe: ['hoe', '#e6d6ae'], whoe: ['hoe', '#a8743e'], spear: ['spear'], knife: ['knife'], bow: ['bow'], arrow: ['arrow'], net: ['net'], rod: ['rod'], cord: ['cord'], coat: ['coat', '#a8604a'], lamp: ['fire'], basket: ['basket'], chamomile: ['daisy'], mint: ['leaf'], aloe: ['aloe'], walnut: ['walnut'], coconut: ['coconut'], baobab: ['baobab'],
+  cherry: ['cherry'], banana: ['banana'], orange: ['orange'], pitaya: ['pitaya'], tuna: ['tuna'], biznaga: ['biznaga'], date: ['date'], olive: ['olive'], shroom: ['shroom'], glow: ['shroom', '#66e0c0'] };
 export const thingIcon = k => cardIcon(...(THINGS[k] ?? (GOODS[k] ? ['fruit', GOODS[k].color] : ['sack'])));
 // El dibujo de lo que come: la planta, o el retrato del animal (pics: los de los animales grandes, que arma main.js).
 const PIC = { pfish: 'fish', 'piraña': 'piranha' };

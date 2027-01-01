@@ -1,12 +1,13 @@
 // Los íconos de adentro de la ficha: secciones, renglones, recuerdos y cosas guardadas. 16x16 puntos (v744), la misma familia que las marcas
 // del mapa (render/mind-icons.js) y los estados (render/status-icons.js); los colores y las formas que se repiten, en render/icon-kit.js.
 // Uno nuevo: su función en ART. Si acá no está, se busca entre los de las marcas. En DYE, qué escala se cambia al teñirlo.
-import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=879';
-import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=879';
+import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=880';
+import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=880';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const CLAY = ramp('#b86848'), BREW = ramp('#f4f2ea'), FLUFF = ramp('#dfe3e6'), SACK = ramp('#b98c58'), ORE = ramp('#8d99a8'), CRUST = ramp('#d0904a');
 const CARROT = ramp('#ee8a34'), SQUASH = ramp('#e07a2c'), HEAD = ramp('#a4d08a'), PODS = ramp('#8fc44e');
+const CHERRY = ramp('#d8304a'), BANANA = ramp('#f0c838'), CITRUS = ramp('#f2952e'), COCO = ramp('#8a5a38'), NUT = ramp('#b8854e'), PITAYA = ramp('#d8407a'), TUNA = ramp('#c83868'), DATE = ramp('#9a5628'), OLIVE = ramp('#8a9a44'), POD = ramp('#9a8f5a'), PLUME = ramp('#a8c8dc'), ALOE = ramp('#6cae82');
 const arrow = (x, y, pal) => { const u = abs(x - 8); return (y > 1.4 && y < 8.4 && u < (y - 1) * 0.92) || (y >= 8.4 && y < 14 && u < 2.1) ? [pal, 3.6 - (x - 8) * 0.24] : null; };
 const curl = (x, y, cy, a, b, r, up) => (x > a && x < b && abs(y - cy) < 0.75) || (x >= b && abs(hypot(x - b, y - cy + r * up) - r) < 0.75);
 
@@ -58,6 +59,23 @@ const ART = {
   cabbage: (x, y) => { const e = ell(x, y, 8, 7.4, 4.9, 5); if (e != null) return abs(x - 8) < 0.5 && y < 10 ? [PAPER, 4] : abs(hypot(x - 8, y - 12) - 5.4) < 0.5 ? [HEAD, 1.4] : [HEAD, e + 0.8]; const u = hypot((x - 8) / 7, (y - 9.6) / 5); return u < 1 ? [LEAF, u > 0.9 ? 1.4 : y < 8 ? 3.8 : 2.6] : null; },
   squash: (x, y) => { if (box(x, y, 7.2, 1.4, 9.2, 4.6)) return [LEAF, x < 8 ? 3.4 : 1.8]; const u = x - 8, e = hypot(u / 6.8, (y - 9.2) / 5); return e > 1 ? null : [SQUASH, abs(abs(u) - 2.2) < 0.5 || abs(abs(u) - 5) < 0.4 ? 1.4 : 3.8 - u * 0.2 - (y - 9) * 0.25]; },
   pod: (x, y) => { const r = hypot(x - 2, y - 1), c = abs(r - 9.6); if (x + y < 9 || x < 2 || y < 2.6 || c > 2.3) return null; for (const a of [0.36, 0.64, 0.92, 1.2]) if (hypot(x - 2 - cos(a) * 9.6, y - 1 - sin(a) * 9.6) < 1.25) return [PODS, 5]; return [PODS, r > 10.8 ? 1.4 : 3]; },
+  // las frutas, cada una con su forma: hasta la v879 eran la misma manzana teñida
+  cherry: (x, y) => { for (const [a, b] of [[4.6, 11], [11.4, 11.8]]) { const e = ell(x, y, a, b, 3); if (e != null) return hypot(x - a + 1, y - b + 1.1) < 0.8 ? [CHERRY, 5] : [CHERRY, e]; } for (const [a, b] of [[4.8, 8.4], [11.2, 9.2]]) if (seg(x, y, 9.4, 1.8, a, b)[0] < 0.6) return [LEAF, 2.4]; const u = (x - 12) * 0.9 + (y - 3) * 0.44, v = (y - 3) * 0.9 - (x - 12) * 0.44; return hypot(u / 2.8, v / 1.4) < 1 ? [LEAF, v < 0 ? 4 : 2.6] : null; },
+  banana: (x, y) => { const r = hypot(x - 12.4, y - 2.2), t = atan2(y - 2.2, x - 12.4), k = (t - 1.25) / 1.85, w = 2.5 * sqrt(max(0, 1 - (2 * k - 1) ** 2 * 0.72)); if (k < 0 || k > 1 || abs(r - 9.2) > w) return null; if (k > 0.94 || k < 0.07) return [WOOD, 1.4]; return [BANANA, abs(r - 9.4) < 0.5 ? 2.2 : r < 9.4 ? 4.2 : 3]; },
+  orange: (x, y) => { const u = (x - 10.6) * 0.9 - (y - 2.6) * 0.3; if (hypot(u / 2.7, (y - 2.8) / 1.3) < 1) return [LEAF, y < 2.8 ? 4 : 2.4]; if (box(x, y, 7.4, 2, 8.6, 4)) return [WOOD, 2]; const e = ell(x, y, 8, 9, 5.8, 5.5); if (e == null) return null; return hypot(x - 5.8, y - 6.8) < 1.1 ? [CITRUS, 5] : [CITRUS, e + 0.3 - (floor(x) % 3 === 1 && floor(y) % 3 === 0 ? 0.9 : 0)]; },
+  coconut: (x, y) => {                                                    // partido: la cáscara, la pulpa blanca y el hueco
+    const d = hypot((x - 8) / 6.6, (y - 7) / 4.2); if (d < 0.5) return [PAPER, 2 - (y - 7) * 0.3]; if (d < 0.8) return [PAPER, 4.8]; if (d < 1) return [COCO, 4]; const e = hypot((x - 8) / 6.6, (y - 7) / 7.4); return y > 7 && e < 1 ? [COCO, 3.2 - (x - 8) * 0.22 - (floor(x * 1.2 + y * 0.5) % 3 === 0 ? 1.1 : 0)] : null; },
+  walnut: (x, y) => { const e = ell(x, y, 8, 8.2, 5.4, 6.2); if (e == null) return null; if (abs(x - 8 - sin(y * 0.9) * 0.4) < 0.6) return [NUT, 0.6]; return [NUT, e + 0.4 - (abs(sin(y * 1.15 + abs(x - 8) * 0.9)) < 0.32 ? 1.5 : 0)]; },
+  pitaya: (x, y) => { const e = ell(x, y, 8, 9.2, 4.9, 5.4); for (const [a, b, c, d] of [[8, 4.6, 8, 0.8], [6, 5.2, 3.8, 1.8], [10, 5.2, 12.4, 1.8], [4.2, 8, 1.2, 6], [11.8, 8, 14.8, 6], [5, 11.6, 2, 10.6], [11, 11.6, 14, 10.6]]) { const [q, t] = seg(x, y, a, b, c, d); if (q < 1.15 - t * 0.7) return [LEAF, t > 0.5 ? 4.4 : 3]; } return e == null ? null : [PITAYA, e + 0.4 - ((floor(x) + floor(y) * 2) % 5 === 0 ? 0.9 : 0)]; },
+  tuna: (x, y) => { const k = (y - 2.4) / 12, w = k < 0 || k > 1 ? 0 : 4.6 * sqrt(sin(min(1, k * 0.86 + 0.14) * PI)); if (abs(x - 8) > w || !w) return null; if (k < 0.12) return [TUNA, 1]; return (floor(x) + floor(y / 3) * 2) % 4 === 0 && floor(y) % 3 === 1 ? [STRAW, 4.6] : [TUNA, 3.4 - (x - 8) * 0.34 - (y - 8) * 0.08]; },
+  date: (x, y) => { for (const [a, b] of [[4.2, 9.6], [8.2, 11.4], [12, 9]]) { const e = ell(x, y, a, b, 2, 3.4); if (e != null) return hypot(x - a + 0.7, (y - b + 1.2) * 0.6) < 0.7 ? [DATE, 5] : [DATE, e]; } for (const [a, b] of [[4.2, 6.6], [8.2, 8.2], [12, 6]]) if (seg(x, y, 9, 1.4, a, b)[0] < 0.65) return [STRAW, 2.6]; return null; },
+  baobab: (x, y) => { if (seg(x, y, 8, 0.8, 8, 4)[0] < 0.7) return [WOOD, 2.4]; const e = ell(x, y, 8, 9.2, 4.2, 5.6); return e == null ? null : [POD, e + 0.4 - (abs(abs(x - 8) - 1.8) < 0.5 ? 0.8 : 0)]; },
+  olive: (x, y) => { for (const [a, b] of [[5, 10.6], [11, 11]]) { const e = ell(x, y, a, b, 2.5, 3.2); if (e != null) return hypot(x - a + 0.8, y - b + 1.3) < 0.75 ? [OLIVE, 5] : [OLIVE, e]; } const [d] = seg(x, y, 2, 5.6, 14, 3.4); if (d < 0.6) return [WOOD, 2.4]; for (const [a, b, c, e] of [[5, 5, 3.4, 1.4], [8.4, 4.4, 8, 0.8], [11.4, 4, 13.2, 0.8], [8, 4.8, 8.2, 8.4]]) { const [q, t] = seg(x, y, a, b, c, e); if (q < 1.15 * sqrt(max(0, 1 - (2 * t - 1) ** 2)) + 0.15) return [LEAF, 4]; } return null; },
+  horn: (x, y) => { const [d, t, s] = seg(x, y, 3.6, 13, 13.8, 1.6); return d < 2.5 * (1 - t) + 0.45 ? [STRAW, floor(t * 7 + s * 0.16 + 9) % 2 ? 2.4 : s > 0 ? 5 : 4] : null; },
+  feather: (x, y) => { const [d, t, s] = seg(x, y, 2, 14.4, 13.6, 1.8); if (d < 0.5 && t < 0.92) return [PLUME, t < 0.25 ? 3 : 5]; if (t < 0.24 || t >= 1) return null; const w = 3.3 * sqrt(sin(min(1, (t - 0.18) / 0.84) * PI)); return d < w && !(floor(t * 20) % 6 === 0 && d > w * 0.5) ? [PLUME, s > 0 ? 3.8 : 2.2] : null; },
+  aloe: (x, y) => { for (const [a, b, h] of [[8, 0.8, 2], [4.4, 2.4, 1.9], [11.8, 2.4, 1.9], [1, 6.4, 1.8], [15, 6.4, 1.8]]) { const [d, t, s] = seg(x, y, 8, 14, a, b); if (d < h * (1 - t) + 0.3) return [ALOE, floor(t * 12) % 4 === 1 && abs(s) < 0.6 ? 5 : s > 0 ? 3.8 : 2]; } return null; },
+  daisy: (x, y) => { const u = x - 8, v = y - 5.8, d = hypot(u, v); if (d < 2) return [GOLD, 3.8 - (u + v) * 0.4]; const k = abs((((atan2(v, u) + PI * 2) % (PI / 4)) - PI / 8)); if (d < 5.4 && k * d < 1.35) return [PAPER, 4.4 - (u + v) * 0.16]; if (abs(x - 8) < 0.7 && y > 10 && y < 15.2) return [LEAF, 3]; return hypot((x - 10.6) / 2.4, (y - 12.4) / 1.1) < 1 ? [LEAF, 4] : null; },
+  biznaga: (x, y) => { for (const [a, b] of [[5, 2], [6.8, 0.8], [9.2, 0.8], [11, 2]]) if (seg(x, y, 8, 5.4, a, b)[0] < 0.6) return [WOOD, 3.4]; const e = ell(x, y, 8, 9.6, 4.4, 5.2); return e == null ? null : floor(y / 2) % 2 && floor(x + floor(y / 4)) % 3 === 0 ? [GOLD, 1.8] : [GOLD, e]; },
   algae: (x, y) => { for (const [b, h, p] of [[4, 4.6, 0], [8, 1.4, 1.6], [12, 5, 3]]) { const c = b + sin(y * 0.8 + p) * 1.05; if (y > h && y < 14.6 && abs(x - c) < min(1.35, 0.5 + (y - h) * 0.4)) return [LEAF, x < c ? 3.8 : 1.8]; } return null; },
   blood: (x, y) => { const u = x - 8, w = y < 9.6 ? max(0, (y - 1) / 8.6) ** 1.2 * 4.9 : sqrt(max(0, 24 - (y - 9.6) ** 2)); if (y < 1 || abs(u) > w || w < 0.5) return null; return hypot((u + 2) * 1.2, (y - 9.4) * 0.62) < 1.1 ? [RED, 5] : [RED, 2.8 - u * 0.32 - (y - 9) * 0.12]; },
   bread: (x, y) => { const e = hypot((x - 8) / 7, (y - 8.6) / 4.6); if (e > 1 || y > 12.6) return null; for (const k of [4.6, 8, 11.4]) if (abs(x - k + (y - 7) * 0.45) < 0.65 && y > 5.4 && y < 9.4) return [STRAW, 5]; return [CRUST, 3.7 - (x - 8) * 0.12 - (y - 7) * 0.32]; },
@@ -78,7 +96,7 @@ const ART = {
   wind: (x, y) => curl(x, y, 6, 1.6, 9.6, 2, 1) || curl(x, y, 11, 3.4, 9, 1.7, -1) ? [PAPER, 4.6 - (y - 4) * 0.12] : curl(x, y, 8.5, 4, 14, 0, 0) ? [PAPER, 2.6] : null,
   heal: (x, y) => { const u = abs(x - 8), v = abs(y - 8), d = hypot(u, v); return min(u, v) < 1.5 && max(u, v) < 4.4 ? [LEAF, 3.2 - (x + y - 16) * 0.2] : d < 7 ? [PAPER, d > 6 ? (x + y < 16 ? 5 : 1.4) : 3.9 - (x + y - 16) * 0.1] : null; },
 };
-const DYE = { flag: RED, rock: ORE, pot: CLAY, brick: CLAY, sack: SACK, tuft: FLUFF, milk: BREW, pod: PODS, seed: GOLD, coat: SACK };
+const DYE = { axe: IRON, pick: IRON, hoe: IRON, flag: RED, rock: ORE, pot: CLAY, brick: CLAY, sack: SACK, tuft: FLUFF, milk: BREW, pod: PODS, seed: GOLD, coat: SACK };
 const urls = new Map();
 // La dirección del dibujo. tint: de qué color va lo que se tiñe (una bandera, una fruta, una piedra, una bolsa).
 export function cardIcon(name, tint = '') {
