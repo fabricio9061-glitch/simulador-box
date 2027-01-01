@@ -2,11 +2,11 @@
 // palos, cueros y hueso los orcos, árboles vivos los elfos, tierra derretida y vidrio los aliens. Todo sale del suelo: nada flota.
 // Medidas que comparten las cuatro, porque ahí se para alguien de verdad (entity-render.js, drawTown): en la torre, el piso está a FLOOR del pie y la baranda llega
 // hasta RAIL; en el mercado, el borde de atrás del mostrador está a DESK. De ahí para arriba se ve al que está atrás.
-import { Art, M, ashlar, dye, framed, nz, rubble, keeper } from './build-kit.js?v=884';
-import { BONE, HIDE, PALE, RED, pole, skull } from './orc-horde.js?v=884';
-import { PALE as BARK, clump, curve, lamp, limb, root, tuft } from './elf-grove.js?v=884';
-import { CAP, EARTH, GLOW, HULL, SE, SHELL, bubble, shell } from './alien-shell.js?v=884';
-import { LOADS, TOWN_COST, civicOf, raceOf } from '../data/race-town.js?v=884';
+import { Art, M, ashlar, dye, framed, nz, rubble, keeper } from './build-kit.js?v=885';
+import { BONE, HIDE, PALE, RED, pole, skull } from './orc-horde.js?v=885';
+import { PALE as BARK, clump, curve, lamp, limb, root, tuft } from './elf-grove.js?v=885';
+import { CAP, EARTH, GLOW, HULL, SE, SHELL, bubble, shell } from './alien-shell.js?v=885';
+import { LOADS, TOWN_COST, civicOf, raceOf } from '../data/race-town.js?v=885';
 
 const PI = Math.PI, W = 128, H = 172, CX = 63, CY = 140, ROCK = M.stone, FRESH = dye('#7fb35a'), DEEP = dye('#4a7a4c'), PINK = dye('#e6a2c0'), GLASS = dye('#4fa8b4'), RUNE = dye('#e8a24a');
 export const FLOOR = 62, RAIL = 75, DESK = 13, STAND = 7;

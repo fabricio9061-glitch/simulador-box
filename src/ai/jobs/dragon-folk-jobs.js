@@ -5,7 +5,7 @@
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { hash } from '../../core/rng.js';
 import { floatText } from '../../core/fx.js';
-import { take, countOf } from '../../entities/inventory.js';
+import { amount, meatIn, putAll, takeMeat } from '../../entities/meat.js';
 import { goTo, walking } from '../meerkats.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -13,8 +13,8 @@ import { driftE } from '../inner.js';
 import { clearSpot } from './plague-jobs.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { flaming, dragonScare } from '../../world/dragon.js?v=884';
-import { dragons, atHome, GIFT } from '../../world/dragon-folk.js?v=884';
+import { flaming, dragonScare } from '../../world/dragon.js?v=885';
+import { dragons, atHome, GIFT } from '../../world/dragon-folk.js?v=885';
 
 const at = (w, e) => w.get(e, 'Position'), look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; }, gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; }, calm = (ctx, e, job) => { const m = ctx.w.get(e, 'Mover'); job.act = null; m.run = m.sneak = false; };
@@ -66,10 +66,10 @@ export const DRAGON_FOLK_JOBS = {
     start(ctx, e, job) { const { w, village: v } = ctx, K = w.get(e, 'Brain').dragon; job.t = 0; job.ok = !!K?.den && v?.storage != null && goTo(ctx, e, ...tileOf(at(w, v.storage)), { adjacent: true, gates: true, maxNodes: 6000 }); },
     step(ctx, e, job) {
       const { w, grid, tick, village: v } = ctx, K = w.get(e, 'Brain').dragon; if (!job.ok || !K || ++job.t > 2400) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
-      if (!job.load) { const S = v?.storage != null && w.has(v.storage, 'Inventory') ? w.get(v.storage, 'Inventory') : null; if (!S || countOf(S, 'meat') < GIFT) return 'FAIL'; job.to = nearDen(ctx, e, K.den, 5); if (!job.to || !take(S, 'meat', GIFT)) return 'FAIL'; job.load = GIFT; job.label = 'Le lleva carne al dragón para que no baje'; return 'RUNNING'; }
+      if (!job.load) { const S = v?.storage != null && w.has(v.storage, 'Inventory') ? w.get(v.storage, 'Inventory') : null; if (!S || meatIn(S) < GIFT) return 'FAIL'; job.to = nearDen(ctx, e, K.den, 5); if (!job.to) return 'FAIL'; job.cuts = takeMeat(S, GIFT); job.load = amount(job.cuts); if (!job.load) return 'FAIL'; job.label = 'Le lleva carne al dragón para que no baje'; return 'RUNNING'; }
       const q = { x: job.to[0] + 0.5, y: job.to[1] + 0.6 }; if (gap(q, at(w, e)) > 2) return 'FAIL'; job.act = 'pat'; job.stay = (job.stay ?? 0) + 1; if (job.stay < 40) return 'RUNNING';
       (grid.dragonGifts ??= []).push({ x: q.x, y: q.y, n: job.load, by: e, at: tick }); job.load = 0; job.done = 1; K.gave = (K.gave ?? 0) + 1; feel(w, e, 'orgullo', 'le dejó carne al dragón para que no baje', tick, 300); tally(grid, 'dragonLeDejan'); return 'DONE';
     },
-    end(ctx, e, job) { const { w, tick } = ctx, K = w.get(e, 'Brain').dragon, I = w.get(e, 'Inventory'); if (job.load && I) I.items.meat = (I.items.meat ?? 0) + job.load; job.load = 0; if (K) K.giftAt = tick + TPD * (job.done ? 1.5 + hash(e, K.gave ?? 0, 6451) : 0.4); calm(ctx, e, job); },
+    end(ctx, e, job) { const { w, tick } = ctx, K = w.get(e, 'Brain').dragon, I = w.get(e, 'Inventory'); if (job.load && I) putAll(I, job.cuts); job.load = 0; if (K) K.giftAt = tick + TPD * (job.done ? 1.5 + hash(e, K.gave ?? 0, 6451) : 0.4); calm(ctx, e, job); },
   },
 };

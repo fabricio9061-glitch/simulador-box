@@ -3,9 +3,9 @@
 import { put } from '../entities/inventory.js';
 
 export const KIT = {
-  human: { berries: 12, bread: 4, vseeds: 14, wood: 3, axe: 1 }, orc: { dmeat: 14, hide: 6, wood: 10, spear: 2, bones: 2 }, dwarf: { shroom: 16, pick: 2, axe: 1, stone: 6, wood: 5 },
+  human: { berries: 12, bread: 4, vseeds: 14, wood: 3, axe: 1 }, orc: { boarDry: 14, hide: 6, wood: 10, spear: 2, bones: 2 }, dwarf: { shroom: 16, pick: 2, axe: 1, stone: 6, wood: 5 },
   elf: { walnut: 10, apple: 6, berries: 8, mint: 2, chamomile: 2 }, alien: { glow: 14 },
-  neander: { dmeat: 10, hide: 4, wood: 6, stone: 4, spear: 2 },
+  neander: { deerDry: 10, hide: 4, wood: 6, stone: 4, spear: 2 },
 };
 const WATER = { elf: 2, alien: 1 };                                         // riegos que traen: los elfos en un odre, para la semilla; los aliens en una esfera, para la primera cúpula
 export function giveKit(w, v, e, tick) { v.kit = { who: e, until: tick + 700 }; w.get(e, 'Brain').loaded = 1; w.get(e, 'Brain').nextThink = tick; }

@@ -9,17 +9,18 @@
 // · La fauna también es del lugar donde está: cazar, pescar o llevarse un animal para el corral en tierra ajena es sacarle algo al otro. El animal se
 //   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
-import { believes } from './tidings.js?v=884';
-import { forceOf } from './mettle.js?v=884';
+import { mainMeat, meatIn } from '../entities/meat.js';
+import { believes } from './tidings.js?v=885';
+import { forceOf } from './mettle.js?v=885';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=884';
-import { temperOf } from './society.js?v=884';
+import { realmId, capitalOf } from './realm.js?v=885';
+import { temperOf } from './society.js?v=885';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
 import { lifeStage } from '../entities/spawn.js';
-import { fairyGlade } from './fairy-folk.js?v=884';
+import { fairyGlade } from './fairy-folk.js?v=885';
 import { countOf, take, put } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { floatText, burst } from '../core/fx.js';
@@ -82,7 +83,7 @@ export function respect(ctx, e, item) {
 }
 export function daring(ctx, e, item, tv) {
   const { w, tick, village: v } = ctx, m = mindOf(w, e), b = w.get(e, 'Brain'), st = v.storage != null ? w.get(v.storage, 'Inventory') : null, king = capitalOf(ctx.root ?? v, v), r = v.relations?.[tv.id ?? 0];
-  const have = LIVING.has(item) ? (v.lowFood ? 0 : item === 'game' ? countOf(st, 'meat') : item === 'fish' ? countOf(st, 'fish') : 9) : countOf(st, item);
+  const have = LIVING.has(item) ? (v.lowFood ? 0 : item === 'game' ? meatIn(st) : item === 'fish' ? countOf(st, 'fish') : 9) : countOf(st, item);
   let d = 0.15 + m.bold * 0.5 + (have < 3 ? 0.25 : 0) + (king.need?.item === item ? 0.15 : 0) - Math.max(0, r?.opinion ?? 0) * 0.3;
   const t = v.leader != null && w.has(v.leader, 'Person') ? temperOf(w, v.leader) : null;
   if (t === 'tirano') d += 0.1; else if (t === 'generoso') d -= 0.12;
@@ -257,7 +258,7 @@ export const force = (w, e) => { const h = w.get(e, 'Health'), s = w.get(e, 'Sol
 export function sentAway(ctx, e, o) {
   const { w, tick, grid } = ctx, b = w.get(o, 'Brain'), A = b.job?.abroad, inv = w.get(o, 'Inventory'), mine = w.get(e, 'Inventory');
   if (!A) return;
-  const what = A.item === 'game' ? 'meat' : A.item, J = b.job;
+  const what = A.item === 'game' ? mainMeat(inv?.items) : A.item, J = b.job;
   if (BEAST.has(A.item) && J.prey != null && w.has(J.prey, 'Carcass')) {      // la presa queda para los del lugar
     const ov = ctx.byId?.[w.get(o, 'Home')?.village ?? 0]; if (ov?.kills) ov.kills = ov.kills.filter(k => k !== J.prey);
     if (ctx.village && !(ctx.village.kills ??= []).includes(J.prey)) ctx.village.kills.push(J.prey);

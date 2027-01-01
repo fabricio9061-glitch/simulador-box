@@ -6,13 +6,14 @@
 // · El gato duerme más de la mitad del día, caza ratones por su cuenta y al perro que no conoce le bufa.
 // · Si una familia lo adoptó (componente Pet) vuelve a dormir a su casa: adentro si lo dejan entrar, o en la puerta.
 // La gente decide por su lado: ai/jobs/pet-jobs.js.
+import { isMeat } from '../data/meats.js';
 import { BED, NAP, RESTED } from './sleep.js';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { isPet } from '../data/pets.js?v=884';
+import { isPet } from '../data/pets.js?v=885';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { mindOf, remember } from './mind.js';
@@ -79,9 +80,9 @@ export const homeHut = (w, e) => { const h = w.get(e, 'Pet')?.hut; return h != n
 
 // ---- las sobras ----
 // El que está comiendo carne, pescado o pan con un perro o un gato cerca le tira lo que le queda (jobs/villager-jobs.js: EatStored).
-const LEFT = { meat: 0.24, fish: 0.2, tuna: 0.24, bread: 0.16 }, LIKES = { dog: ['meat', 'fish', 'tuna', 'bread'], cat: ['meat', 'fish', 'tuna'] }, ROT = 0.6 * TPD;
+const LEFT = { meat: 0.24, fish: 0.2, bread: 0.16 }, LIKES = { dog: ['meat', 'fish', 'bread'], cat: ['meat', 'fish'] }, ROT = 0.6 * TPD;
 export function dropScrap(ctx, e, item) {
-  const { w, grid, tick } = ctx; if (!LEFT[item]) return;
+  const { w, grid, tick } = ctx; if (isMeat(item)) item = 'meat'; if (!LEFT[item]) return;
   const p = at(w, e), H = w.get(e, 'Brain')?.hum;
   if (!around(w, tick).pets.some(o => w.has(o, 'Health') && outNow(w, o) && !w.get(o, 'Brain').asleep && dist(at(w, o), p) < 8 && LIKES[w.get(o, 'Species').id].includes(item) && (H?.pets?.[o]?.v ?? 0.1) > 0)) return;
   if (hash(e, tick, 7) < 0.35) return;                                    // no siempre le queda algo
