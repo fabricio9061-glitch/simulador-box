@@ -1,10 +1,10 @@
 // Las fichas que explican un pueblo (botones Gobierno, Economía, Creencias, Noticias y Jefe de Civilizaciones): qué pasa ahora, por qué y qué puede pasar.
 // Los datos los junta world/explain.js; acá solo se arma el HTML. Y la lista para cambiarle el nombre a un pueblo (botón Nombre).
-import { chev } from './card.js?v=862';
-import { cap, head, pix, row } from './card-bits.js?v=862';
-import { cardIcon } from './icons-card.js?v=862';
-import { flags, flag, folk, up } from './town-card.js?v=862';
-import { TOPICS } from '../world/explain.js?v=862';
+import { chev } from './card.js?v=863';
+import { cap, head, pix, row } from './card-bits.js?v=863';
+import { cardIcon } from './icons-card.js?v=863';
+import { flags, flag, folk, up } from './town-card.js?v=863';
+import { TOPICS } from '../world/explain.js?v=863';
 
 const lines = L => L.map(([ic, t, d]) => row(ic, d ? t : cap(t), d)).join('');
 const block = (name, L) => (L?.length ? `<div class="cfeel"><h4 class="bh">${name}</h4>${lines(L)}</div>` : '');

@@ -15,14 +15,14 @@ import { being } from './being.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst, floatText } from '../core/fx.js';
-import { YEAR, phaseOf } from '../core/calendar.js?v=862';
+import { YEAR, phaseOf } from '../core/calendar.js?v=863';
 import { coldAt } from './frost.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
-import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=862';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=863';
 import { hunterName } from './critters.js';
 import { branchy, perchFit } from './boughs.js';
 import { browseTree, trunkAt } from './monkeys.js';
@@ -39,7 +39,7 @@ import { eats } from '../data/foodweb.js';
 import { startPairs } from './start-count.js';
 
 const GROUND = 0, CLIMB = 1, BOUGH = 2, LEAP = 3, SPEED = [0.055, 0.045, 0.05, 0.15], HURRY = [0.1, 0.09, 0.08, 0.18];
-const CARRY = 1.4 * DAY, NURSE = 1.9 * DAY, LEAVE = 3.6 * DAY, AGAIN = 3.4 * DAY;   // preñez, hasta cuándo no sale del nido, cuándo se va, y cuánto pasa entre camadas
+const CARRY = 1.4 * DAY, NURSE = 1.9 * DAY, LEAVE = 3.6 * DAY, AGAIN = 4.6 * DAY;   // preñez, hasta cuándo no sale del nido, cuándo se va, y cuánto pasa entre camadas
 export const LOADS = 6, HALF = 3;                                         // viajes de ramitas que lleva el nido, y desde cuándo ya se puede dormir adentro
 const KEEPS = 11 * DAY, MOUND = DAY, DRIED = 0.6 * DAY, HANG = 9 * DAY;   // cuánto aguanta una semilla enterrada, cuánto se ve la tierra removida, en cuánto se seca un hongo y cuánto dura
 // Lo que lleva en la boca: [cuánto la llena, qué come (foodweb.js), cómo se llama, ¿se entierra?, el árbol que nace (PLANTED, trees.js)]
@@ -267,7 +267,7 @@ function fetchTwig(grid, rng, o) {                                       // una 
 const ready = (o, tick) => !o.young && !o.mom && tick - (o.bredAt ?? -1e9) > AGAIN && (o.vf ?? 0) > 0.45 && (o.cond ?? o.vf ?? 0) > 0.58 && inMood(o, tick, 0.55) && !breedBlockC(o);
 // Para criar, la hembra necesita un pedazo de bosque propio: si otra más vieja ya tiene su nido cerca, espera o se muda (Wauters y Dhondt, 1992).
 const apart = (grid, a, b) => Math.hypot(a.home % grid.w - b.home % grid.w, ((a.home / grid.w) | 0) - ((b.home / grid.w) | 0));
-const ownWood = (grid, f) => !others(grid, f).some(c => c.sex === 'F' && !c.mom && !c.young && housed(c) && (c.born ?? 0) < (f.born ?? 0) && apart(grid, c, f) < 9);
+const ownWood = (grid, f) => !others(grid, f).some(c => c.sex === 'F' && !c.mom && !c.young && housed(c) && (c.born ?? 0) < (f.born ?? 0) && apart(grid, c, f) < 11);
 const willing = (grid, f, tick) => f.sex === 'F' && f.preg == null && !f.kids && housed(f) && ownWood(grid, f) && tick > (f.noT ?? 0) && ready(f, tick);
 function findBride(grid, o, tick) {
   let best = null, bd = 1e9; for (const f of others(grid, o)) if (willing(grid, f, tick) && o.no !== f.e && f.s !== 'sleep' && f.s !== 'pup') { const r = Math.hypot(f.x - o.x, f.y - o.y), d = farFor(o, f, r); if (r < 60 && d < bd) { bd = d; best = f; } }
@@ -336,7 +336,7 @@ export function squirrelStep(w, grid, rng, o, tick, env) {
     if (o.z > 0.3 && !(o.on >= 0) && o.s !== 'go') o.s = 'fall';
   }
   if (o.mom && pupStep(grid, rng, o, tick, env)) return;
-  if (o.preg != null && tick - o.preg > CARRY && o.s === 'drey') { o.preg = null; o.kids = 0; labor(o, tick, clamp(1 + Math.floor(((o.cond ?? 0.6) - 0.4) * 4 + rng() * 2), 1, 5)); }
+  if (o.preg != null && tick - o.preg > CARRY && o.s === 'drey') { o.preg = null; o.kids = 0; labor(o, tick, clamp(1 + Math.floor(((o.cond ?? 0.6) - 0.45) * 3 + rng() * 1.4), 1, 4)); }
   switch (o.s) {
     case 'pup': return;
     case 'fall': o.z = Math.max(0, o.z - 0.12); if (o.z <= 0) { o.on = -1; o.y += 0.25; burst(o.x, o.y, 'dust', rng); halt(o, 30); } return;
@@ -430,7 +430,7 @@ export function squirrelReact(w, grid, rng, list, tick, env, closest) {
     const { o, d, k } = t, foe = eats(o.id, 'squirrel');
     if (foe && !high && d < 0.75) {
       const eager = w.get(o.e, 'Needs')?.hunger ?? 1;
-      if (eager < 0.8 && !shunned(w.get(o.e, 'Brain'), 'squirrel', tick, eager < 0.15) && rng() < (c.fast ? 0.05 : 0.16) && pounceOn(w, grid, o.e, c.x, c.y, tick, 60)) { die(c, hunterName(w, o.e)); burst(c.x, c.y, 'dust'); const n = w.get(o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12); continue; }
+      if (eager < 0.8 && !shunned(w.get(o.e, 'Brain'), 'squirrel', tick, eager < 0.15) && rng() < (c.fast ? 0.12 : 0.35) && pounceOn(w, grid, o.e, c.x, c.y, tick, 60)) { die(c, hunterName(w, o.e)); burst(c.x, c.y, 'dust'); const n = w.get(o.e, 'Needs'); if (n) n.hunger = Math.min(1, n.hunger + 0.12); continue; }
     }
     if (high) {                                                            // desde arriba le grita al que le da miedo
       if (foe && d < 2.6 && (c.s === 'sit' || c.s === 'eat') && tick > (c.yellAt ?? 0) && rng() < 0.1) { c.yellAt = tick + 900; c.face = o.x >= c.x ? 1 : -1; if (rng() < 0.35 + mindOfC(c).bold * 0.5) { if (c.s === 'eat') continue; c.s = 'scold'; c.t = 110; tallyMove(grid, 'ardillaReta'); } else squirrelScare(grid, c, o); }

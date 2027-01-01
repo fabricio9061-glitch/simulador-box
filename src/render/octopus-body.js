@@ -5,20 +5,20 @@
 // · En la cueva asoman la cabeza y la punta de dos brazos. Cada piedra, cada resto y cada huevo que se ve existe de verdad (octoDens).
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { sinking } from './tiny-art.js?v=862';
+import { sinking } from './tiny-art.js?v=863';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=862';
-import { tones } from './pixel-light.js?v=862';
-import { critterRig, putRig, sear } from './critter-rig.js?v=862';
-import { glide, wet } from './from-above.js?v=862';
-import { markOf } from './marks.js?v=862';
-import { biteOfC, smallBite } from './zombie-acts.js?v=862';
-import { pestOf } from './blight.js?v=862';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=863';
+import { tones } from './pixel-light.js?v=863';
+import { critterRig, putRig, sear } from './critter-rig.js?v=863';
+import { glide, wet } from './from-above.js?v=863';
+import { markOf } from './marks.js?v=863';
+import { biteOfC, smallBite } from './zombie-acts.js?v=863';
+import { pestOf } from './blight.js?v=863';
 import { seaAt } from '../world/cold-shore.js';
 import { weedAt, bedAt } from '../world/sea-bed.js';
-import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=862';
-import { TILE } from './terrain-render.js?v=862';
-import { owns, pointing } from './pointed.js?v=862';
+import { densOf, inDen, inkNow, INK } from '../world/octopus.js?v=863';
+import { TILE } from './terrain-render.js?v=863';
+import { owns, pointing } from './pointed.js?v=863';
 
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = c => '#' + c.map(v => clamp(Math.round(v / 12) * 12, 0, 255).toString(16).padStart(2, '0')).join('');
 const SKIN = { calm: rgb('#b4694c'), dark: rgb('#8c3230'), pale: rgb('#e4d2c4'), sand: rgb('#c0aa80'), weed: rgb('#66733f'), rock: rgb('#8e8a76'), tired: rgb('#b9a296') };
