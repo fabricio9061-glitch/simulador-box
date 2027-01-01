@@ -9,10 +9,10 @@
 // · Hacer las paces (sorryFor, MakeUp): después de una pelea, el que lo siente va a buscar al otro. El otro perdona o no.
 // De dónde sale: los «bees» de los colonos (Canadian Encyclopedia), la charla junto al fuego de los ju/'hoansi (Wiessner 2014), los cuentos y la
 // cooperación entre los agta (Smith 2017) y cómo aflojan las tensiones los pueblos que crecen (Dunbar 2022).
-import { peaceWith } from './whisper.js?v=894';
-import { hourOf } from '../core/calendar.js?v=894';
+import { peaceWith } from './whisper.js?v=895';
+import { hourOf } from '../core/calendar.js?v=895';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=894';
+import { SNAKES } from '../data/snake-kinds.js?v=895';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
@@ -24,8 +24,8 @@ import { SKILLS, skill, practice } from './skills.js';
 import { fireOf } from './human-needs.js';
 import { bigKind, KINDS } from './build.js';
 import { feel } from './feelings.js';
-import { humOf, kin, gap, fit, tally } from './brawl.js?v=894';
-import { temperOf } from './society.js?v=894';
+import { humOf, kin, gap, fit, tally } from './brawl.js?v=895';
+import { temperOf } from './society.js?v=895';
 
 const TPD = TICKS_PER_DAY;
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -65,6 +65,16 @@ export function lendTo(ctx, e) {
     if (busy.filter(j => j.to === o).length < MAX_HANDS) return o;
   }
   return null;
+}
+// El que ya está sacando un árbol donde va una casa, si a este le nace sacarlo con él (como mucho tres por árbol). O null.
+const DIGGERS = 3;
+export const diggers = (w, i, but) => [...w.query('Person', 'Brain')].filter(o => { const j = o !== but && w.has(o, 'Health') && w.get(o, 'Brain').job; return j && j.type === 'Uproot' && j.tile === i && j.phase !== 'plant'; });
+export function digWith(ctx, e, i) {
+  const { w, grid, tick } = ctx, L = diggers(w, i, e), o = L.find(x => w.get(x, 'Brain').job.phase === 'dig');
+  if (o == null || L.length >= DIGGERS) return null;
+  const A = (humOf(w.get(e, 'Brain')).asked ??= {}), k = `t${i}:${o}`;
+  if (!A[k] || tick - A[k].at > TPD) { for (const q of Object.keys(A)) if (tick - A[q].at > TPD) delete A[q]; A[k] = { at: tick, yes: willLend(w, e, o, w.get(e, 'Home')?.hut == null) > 0.42 }; tally(grid, A[k].yes ? 'despejarSi' : 'despejarNo'); }
+  return A[k].yes ? o : null;
 }
 // Quedó terminada: el dueño de la obra y los que ayudaron no se lo olvidan.
 const thank = (w, e, h) => {
@@ -282,6 +292,7 @@ export function togetherScores(ctx, e, o, job) {
 export function togetherThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, H = b.hum, who = o => (o != null && w.has(o, 'Person') ? first(w, o) : 'alguien');
   if (j?.type === 'LendHand') return (H.hands?.[j.to] ?? 0) > 0 ? `${who(j.to)} me ayudó a mí: hoy me toca devolverle la mano.` : w.get(e, 'Home')?.hut == null ? 'Si ayudo a levantarla, después me van a ayudar con la mía.' : `Entre todos se termina antes. Le doy una mano a ${who(j.to)}.`;
+  if (j?.type === 'Uproot' && j.to != null && j.phase !== 'plant') return `Con ${who(j.to)} lo sacamos en la mitad del tiempo.`;
   if (j?.type === 'Council') return j.act === 'speak' ? (j.topic ? `Les digo lo que pienso: ${NEED[j.topic]}.` : 'La verdad, a mí no me falta nada.') : 'Quiero escuchar qué piensan los demás. Después decido yo.';
   if (j?.type === 'MakeUp') return `Me quedé mal por lo de ${who(j.to)}. Voy a hablarle.`;
   if (j?.type === 'Leisure' && j.tell) return 'Mirá cómo me escuchan...';
