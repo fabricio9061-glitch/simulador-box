@@ -20,6 +20,7 @@ import { burst } from '../core/fx.js';
 import { YEAR } from '../core/calendar.js?v=864';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
+import { treads } from './ford.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=864';
@@ -60,13 +61,13 @@ function step(grid, o, x, y, v) {
   v *= pace(o) * (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1)); const p = o.via?.[0]; if (p) { x = p[0]; y = p[1]; }
   const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = x; o.y = y; if (!p) return true; o.via.shift(); if (!o.via.length) o.via = null; return false; }
-  const nx = o.x + dx / d * v, ny = o.y + dy / d * v; if (!free(grid, nx, ny) && free(grid, o.x, o.y)) { o.via = null; return 'wall'; }
+  const nx = o.x + dx / d * v, ny = o.y + dy / d * v; if (!treads(grid, o, nx, ny) && free(grid, o.x, o.y)) { o.via = null; return 'wall'; }
   o.x = nx; o.y = ny; o.hx = dx / d; o.hy = dy / d; if (Math.abs(dx) > d * 0.15) o.face = dx > 0 ? 1 : -1; return false;
 }
 function goTo(grid, o, x, y, next, v = STEP) {
   o.via = null;
   const round = v === FLEE ? null : openRoute(grid, o.x, o.y, x, y, ME, (a, b) => free(grid, a, b));
-  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
+  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500, o); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
   o.s = 'walk'; o.tx = x; o.ty = y; o.next = next; o.v = v; o.t = 1400; return true;
 }
 function spot(grid, rng, o, cx, cy, r) {

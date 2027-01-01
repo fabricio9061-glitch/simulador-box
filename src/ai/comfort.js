@@ -151,7 +151,7 @@ function trip(grid, c, tick, env, T) {
     list.push({ how: 'shade', at: coverBy(grid, x, y, 9), v: 0.7 });
   } else if (sunUp(env.hour, grid.weather === 'rain')) list.push({ how: 'sun', at: sunnyBy(grid, x, y, 6), v: 0.7 });
   const q = pick(c, x, y, list); if (!q) return null;
-  const via = groundVia(grid, c.x, c.y, q.at[0] + 0.5, q.at[1] + 0.6, 1500); return via && { how: q.how, via: [...via, [q.at[0] + 0.5, q.at[1] + 0.6]], t: 0, on: false, n: 500 + Math.floor((c.ph ?? 0.5) * 300) };
+  const via = groundVia(grid, c.x, c.y, q.at[0] + 0.5, q.at[1] + 0.6, 1500, c); return via && { how: q.how, via: [...via, [q.at[0] + 0.5, q.at[1] + 0.6]], t: 0, on: false, n: 500 + Math.floor((c.ph ?? 0.5) * 300) };
 }
 // Cada tick, antes de lo suyo. true: está en eso.
 export function cozyStep(grid, c, tick, env) {

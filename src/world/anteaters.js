@@ -38,7 +38,7 @@ function wayToHill(grid, o, a) {
   const k = a.x + 0.5 > o.x ? -1 : 1;
   for (const [dx, dy] of [[0.7 * k, 0.7], [-0.7 * k, 0.7], [0, 1.2], [0.9 * k, 0.3]]) {
     const x = a.x + 0.5 + dx, y = a.y + dy; if (!grid.terrainPassable(Math.floor(x), Math.floor(y))) continue;
-    const via = groundVia(grid, o.x, o.y, x, y, 4000); if (via) return { x, y, via };
+    const via = groundVia(grid, o.x, o.y, x, y, 4000, o); if (via) return { x, y, via };
   }
   return null;
 }
@@ -55,7 +55,7 @@ function newGround(grid, rng, o) {
     all.push([s, x + 0.5, y + 0.6]);
   }
   for (const [, x, y] of all.sort((p, q) => q[0] - p[0]).slice(0, 4)) {
-    const via = groundVia(grid, o.x, o.y, x, y, 4000); if (!via) continue;
+    const via = groundVia(grid, o.x, o.y, x, y, 4000, o); if (!via) continue;
     o.bent = Math.atan2(y - o.y, x - o.x); o.via = via.length ? via : null; o.tx = x; o.ty = y; return true;
   }
   o.bent = rng() * 6.283; return false;
@@ -100,7 +100,7 @@ function pickBed(grid, o, tick) {
   if (!best) { const p = dryNear(grid, o.x, o.y, 0.45, (x, y) => grid.terrainPassable(x, y), 6, 0); return p ? [p[0] + 0.5, p[1] + 0.5] : [o.x, o.y]; }
   return best;
 }
-function goTo(grid, o, x, y, nodes = 4000) { const via = groundVia(grid, o.x, o.y, x, y, nodes); if (!via) return false; o.via = via.length ? via : null; o.tx = x; o.ty = y; return true; }
+function goTo(grid, o, x, y, nodes = 4000) { const via = groundVia(grid, o.x, o.y, x, y, nodes, o); if (!via) return false; o.via = via.length ? via : null; o.tx = x; o.ty = y; return true; }
 function stroll(grid, rng, o, far) {
   for (let k = 0; k < 8; k++) {
     const x = Math.floor(o.x + (rng() - 0.5) * far), y = Math.floor(o.y + (rng() - 0.5) * far);

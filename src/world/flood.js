@@ -11,6 +11,7 @@ import { floatText, burst } from '../core/fx.js';
 import { die } from './critter-mind.js';
 import { canGo } from './heed-small.js?v=864';
 import { dropQuarry } from './quarry.js?v=864';
+import { canFord, fordAt, fording } from './ford.js';
 import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=864';
 
 const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'squirrel', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
@@ -99,6 +100,7 @@ export function critterSwim(grid, c, tick, w = null) {
   const i = Math.floor(c.y) * grid.w + Math.floor(c.x);
   if (!c.swim && grid.built[i] === 18) return false;                       // va por el puente
   if (!inWater(grid, i)) { if (c.swim) { c.swim = 0; burst(c.x, c.y, 'splash'); } return false; }
+  if (fording(grid, c, i, tick)) return false;                            // va cruzando a pie por donde hace pie (ford.js)
   if (c.k === 'crab' && c.s === 'dip') return false;                      // se metió solo (shore-life.js)
   if (!c.swim) c.swim = 1;
   if (c.swim === 25 && c.k !== 'crab' && tick - (c.swimSaid ?? -1e9) > 2400) { c.swimSaid = tick; floatText(c.x, c.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }   // solo si de verdad quedó nadando (no al mojarse las patas tomando agua), y no a cada rato
@@ -117,13 +119,15 @@ export function ecsSwim(w, grid, tick, rng = Math.random) {
     const p = w.get(e, 'Position'), i = Math.floor(p.y) * grid.w + Math.floor(p.x);
     if (i < 0 || i >= bio.length) continue;
     if (!m.swim) continue;                                              // (solo los que el agua agarró en tierra: los botes navegan solos)
-    if (!inWater(grid, i)) { m.swim = 0; m.out = 1; burst(p.x, p.y, 'splash'); continue; }
-    if (m.swim === 25 && tick - (m.swimSaid ?? -1e9) > 2400) { m.swimSaid = tick; floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
+    if (!m.ashore && !m.washed && m.swim > 2 && fordAt(grid, i) && canFord(w, e) && !w.get(e, 'Brain')?.foeHit) { m.swim = 0; m.ford = 1; m.path.length = 0; const b = w.get(e, 'Brain'); if (b) b.nextThink = tick; continue; }   // ya hace pie: sigue caminando
+    if (!inWater(grid, i)) { m.swim = 0; m.ashore = 0; m.out = 1; burst(p.x, p.y, 'splash'); continue; }
+    if (m.swim === 25 && !m.ashore && tick - (m.swimSaid ?? -1e9) > 2400) { m.swimSaid = tick; floatText(p.x, p.y - 0.6, '¡Al agua! Nada hasta la orilla', '#cfe8ff'); }
+    if (m.ashore && !fordAt(grid, i)) m.ashore = 0;
     m.swim++; m.path.length = 0; m.vx = m.vy = 0;
     if (m.swim % 30 === 1 || m.swim === 2) m.shore = shoreDir(grid, p.x, p.y);
     const b = w.get(e, 'Brain'), foe = b?.foeHit ? foeHitting(w, e, tick) : null;
     if (foe) bitesBack(w, grid, rng, tick, e, foe);                         // si lo tiene encima y se le anima, le contesta ahí mismo
-    if (b) { b.asleep = false; b.nextThink = Math.max(b.nextThink, tick + 2); b.label = m.shore ? 'Nada hacia la orilla' : 'Nada, pero no ve la orilla'; }
+    if (b) { b.asleep = false; b.nextThink = Math.max(b.nextThink, tick + 2); b.label = m.ashore && fordAt(grid, i) ? 'Sale del agua' : m.shore ? 'Nada hacia la orilla' : 'Nada, pero no ve la orilla'; }
     if (b && foe) b.label = 'Nada para escaparse del que lo ataca';
     const s = foe ? wayOut(w, grid, p, foe, m.shore) : m.shore, v = foe ? 0.05 : 0.03;
     if (s) { const dx = s[0] - p.x, dy = s[1] - p.y, d = Math.hypot(dx, dy) || 1; m.lx = p.x; m.ly = p.y; p.x += dx / d * v; p.y += dy / d * v; if (foe && Math.abs(dx) > 0.2) p.face = dx > 0 ? 1 : -1; }

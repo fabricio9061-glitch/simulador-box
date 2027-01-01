@@ -38,6 +38,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { contest, rivalOf } from '../ai/relations.js';
 import { ate } from '../ai/diet.js';
 import { groundVia } from './ground-path.js';
+import { treads } from './ford.js';
 import { shelterAt } from './animal-life.js';
 import { dryBody, dryNear, dryTile } from './waterline.js';
 import { parSnap } from './pond-life.js';
@@ -68,7 +69,7 @@ const armor = o => clamp(((o.sz ?? 1) - 0.2) / 0.45, 0, 1);
 
 // ---- caminar ----
 function goTo(grid, o, x, y) {
-  const via = groundVia(grid, o.x, o.y, x, y, 1500);
+  const via = groundVia(grid, o.x, o.y, x, y, 1500, o);
   if (!via) return false;
   o.tx = x; o.ty = y; o.via = via; return true;
 }
@@ -79,7 +80,7 @@ function stride(grid, o, v, tick) {
   const dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = tx; o.y = ty; if (p) { o.via.shift(); return false; } return true; }
   const nx = o.x + dx / d * v, ny = o.y + dy / d * v;
-  if (tile(grid, nx, ny) !== tile(grid, o.x, o.y) && !grid.passable(Math.floor(nx), Math.floor(ny), false) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.via = null; o.tx = o.x; o.ty = o.y; return true; }
+  if (tile(grid, nx, ny) !== tile(grid, o.x, o.y) && !treads(grid, o, nx, ny) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.via = null; o.tx = o.x; o.ty = o.y; return true; }
   o.x = nx; o.y = ny;
   if (Math.abs(dx) > d * 0.2) o.face = dx > 0 ? 1 : -1;
   return false;

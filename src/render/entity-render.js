@@ -516,14 +516,14 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
       pose = f === 0 ? 'stepA' : f === 2 ? 'stepB' : 'stand';
       bob = hd && species === 'human' ? 0 : f % 2 ? 0 : -1; frame = f === 0 ? 1 : f === 2 ? 3 : 0;
     } else blink = (timeMs + phase) % 3200 < 140;                             // parpadeo
-    const washed = !!mover?.washed && !!grid?.wave && !carcass && !air; let swims = !carcass && !air && (species === 'human' ? washed || (mover?.swim > 1 || brain?.over != null) && brain?.canoe == null && !brain?.job?.aboard : !!mover?.swim && hasBody(species));   // lo agarró el agua, o ya no hace pie: nada con el lomo y la cabeza afuera
+    const washed = !!mover?.washed && !!grid?.wave && !carcass && !air; let swims = !carcass && !air && !mover?.ashore && (species === 'human' ? washed || (mover?.swim > 1 || brain?.over != null) && brain?.canoe == null && !brain?.job?.aboard : !!mover?.swim && hasBody(species));   // lo agarró el agua, o ya no hace pie: nada con el lomo y la cabeza afuera
     if (brain?.sw && swims) { drawOtter(ctx, brain, { x: cx, y: floor, rx, ry, U: TILE * cam.z, p: PIXEL * cam.z * 0.5 * BODY * shrink * 0.95, ms: timeMs, color: look.color, pick: e === selected, run: brain.job?.phase === 'chase', ill: w.get(e, 'Vital')?.ill }); continue; }   // la nutria nadando, desde arriba
     const blow = swims ? blowTime(brain, species, (grid?.tickNow ?? 0) + (grid?.tickAlpha ?? 0)) : null;   // pegando mientras nada (wade.js)
     let sunk = 0;                                                         // cuántos puntos del cuerpo quedan bajo el agua (wade.js)
     if (!carcass && !air && !bo && grid) {
       const human = species === 'human'; let full = human ? (young ? 9 : 13) : hasBody(species) ? swimCut(species, shrink) : 0; const dry = brain?.perched != null || brain?.held != null || brain?.buried || brain?.nb?.egg || brain?.canoe != null || brain?.over != null || brain?.job?.aboard || brain?.job?.pz > 0;
       if (full && brain?.eth?.dive) full = Math.round(full * (1 + 0.68 * brain.eth.dive));   // hundido, con solo los ojos afuera (ai/sobek.js)
-      let want = swims ? full : dry ? 0 : wadeRows(grid, rx, ry + 0.35, Math.floor(p.y) * grid.w + Math.floor(p.x));
+      let want = swims ? full : dry ? 0 : wadeRows(grid, rx, ry + 0.35, Math.floor(p.y) * grid.w + Math.floor(p.x), true, !!(mover?.ford || mover?.ashore));
       if (!swims && !human && full && want > hipOf(species, shrink) * 0.85) swims = true;   // el chico no hace pie: flota y nada
       want = Math.min(want, full, pose === 'lie' ? 3 : 99);
       let m = WADE.get(e); if (want && !m) WADE.set(e, m = {});

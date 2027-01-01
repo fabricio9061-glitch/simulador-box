@@ -8,6 +8,7 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { tileOf } from '../ai/senses.js';
 import { mindOf } from '../ai/mind.js';
 import { invaders } from './invaders.js?v=864';
@@ -68,7 +69,7 @@ export const SUCCOR_JOBS = defend => ({
     label: 'Yendo a ayudar a un pueblo hermano',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, b = w.get(e, 'Brain'), t = ctx.byId?.[b.succor?.town]; job.ok = false; job.t = 0; if (!t?.center) return;
-      const [a, c] = tileOf(at(w, e)), path = findPath(grid, a, c, Math.round(t.center[0]), Math.round(t.center[1]), { adjacent: true, gates: true, maxNodes: 14000 });
+      const [a, c] = tileOf(at(w, e)), path = findPath(grid, a, c, Math.round(t.center[0]), Math.round(t.center[1]), { adjacent: true, gates: true, wade: AFOOT, maxNodes: 14000 });
       if (!path) { b.succor.go = false; b.succor.until = tick + TPD / 2; return; }                 // no hay por dónde llegar a pie
       job.town = id(t); job.ok = true; job.next = 0; w.get(e, 'Mover').path = path; w.get(e, 'Mover').run = true;
       job.label = `Corre a ayudar a ${factionOf(t).name}: vio el humo`;

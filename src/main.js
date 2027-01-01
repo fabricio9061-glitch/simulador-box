@@ -311,6 +311,7 @@ import { keepApart } from './world/bodies-apart.js';
 import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { overboard } from './world/shark-boat.js?v=864';
+import { fordStep } from './world/ford.js';
 import { terrainChanged, ecsSwim } from './world/flood.js';
 import { giveHand, onItsFeet } from './world/turtle-hand.js?v=864';
 import { ecsOut, landedOn } from './world/anywhere.js';
@@ -996,7 +997,7 @@ function* worldStep() {
   yield;
   yield* parts(aiSystem, sim);
   yield LAST;
-  movementSystem(world, grid, tick); keepApart(world, grid, tick); clinchTick(world, grid, rng, tick); overboard(world, grid, tick); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick);
+  movementSystem(world, grid, tick); keepApart(world, grid, tick); clinchTick(world, grid, rng, tick); overboard(world, grid, tick); fordStep(world, grid); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick);
   if (grid.naveLog?.aboard) shipGone(world, grid);
   if (grid.nave) { const n = shipTick(world, grid, rng, tick); for (const t of n?.news ?? []) note(t); for (const d of n?.downs ?? []) { feats.did(d.kind === 'madre' ? 'navecae' : 'platocae'); if (d.by != null) feats.did('naveflecha'); lookFeats(); } if (n?.crew) crewDown(n.crew, tick, n.more); }   // la nave nodriza (world/mothership.js)
   rotWrecks(grid, tick);
@@ -1041,7 +1042,7 @@ function* arenaStep(tick) {
   fightGrid(grid); vegetationSystem(grid, tick);
   yield* arenaParts(world, grid, rng, tick);                             // el LAST lo da adentro
   clinchTick(world, grid, rng, tick); arrowSystem(world, grid, tick);
-  overboard(world, grid, tick); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick); if (grid.nave) { shipTick(world, grid, rng, tick); rotWrecks(grid, tick); }
+  overboard(world, grid, tick); fordStep(world, grid); ecsSwim(world, grid, tick, rng); ecsOut(world, grid, tick); if (grid.nave) { shipTick(world, grid, rng, tick); rotWrecks(grid, tick); }
   airTick(world, grid, rng, tick, held?.up ? held.o : null);
   { const n = balanceTick(world, grid); if (n) toast(`La balanza se llevó a la mitad: ${takenText(n)}`, 3500); }
   deathSystem(world, tick, stats);

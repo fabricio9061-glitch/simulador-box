@@ -27,6 +27,7 @@ import { clamp, perchOf } from './critters.js';
 import { treeAt } from './trees.js';
 import { treeJitter } from './insects.js';
 import { lineDry, groundVia } from './ground-path.js';
+import { treads } from './ford.js';
 import { wantsDrink } from './drinking.js';
 import { scared, fleeScale, notices, die, mindOfC } from './critter-mind.js';
 import { decide } from '../ai/critter-brain.js';
@@ -158,7 +159,7 @@ function trunkUnder(grid, o) {                                           // el t
 function climbDown(grid, o, x = null, y = null) {
   const t = o.z > 0.3 ? trunkUnder(grid, o) : null, down = t ? [[t[0], t[1], o.z], [t[0], t[1], 0]] : [];
   let walk = [];
-  if (x != null) { const [fx, fy] = t ?? [o.x, o.y]; walk = groundVia(grid, fx, fy, x, y); if (!walk) return false; }
+  if (x != null) { const [fx, fy] = t ?? [o.x, o.y]; walk = groundVia(grid, fx, fy, x, y, 8000, o); if (!walk) return false; }
   o.via = down.length || walk.length ? [...down, ...walk] : null;
   return true;
 }
@@ -169,7 +170,7 @@ export function routeBranch(grid, o, t, minZ = 0, hop = 8) {
   const [bx, by, b0] = branch(grid, t, o), bz = Math.max(b0, minZ);
   if (o.z > 0.3 && Math.hypot(bx - o.x, by - o.y) < hop && lineDry(grid, o.x, o.y, bx, by)) { o.via = null; o.tx = bx; o.ty = by; o.tz = bz; return 'jump'; }
   const tr = trunkAt(grid, t), top = o.z > 0.3 ? trunkUnder(grid, o) : null, [fx, fy] = top ?? [o.x, o.y];
-  const walk = groundVia(grid, fx, fy, tr[0], tr[1] + 0.04);
+  const walk = groundVia(grid, fx, fy, tr[0], tr[1] + 0.04, 8000, o);
   if (!walk) return null;
   o.via = [...(top ? [[top[0], top[1], o.z], [top[0], top[1], 0]] : []), ...walk, [tr[0], tr[1] + 0.04, 0], [tr[0], tr[1], bz]];
   o.tx = bx; o.ty = by; o.tz = bz;
@@ -184,7 +185,7 @@ export function trek(grid, o, v) {
   if (o.force > 0) o.force--;                                              // recién buscó otro camino: sigue sin mirar
   else if (!vertical && o.z < 0.05 && z < 0.05) {
     const d = Math.hypot(x - o.x, y - o.y), nx = o.x + (x - o.x) / (d || 1) * Math.min(d, 0.4), ny = o.y + (y - o.y) / (d || 1) * Math.min(d, 0.4);
-    if (d > 0.05 && !grid.passable(Math.floor(nx), Math.floor(ny), false) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.stuck = true; return false; }
+    if (d > 0.05 && !treads(grid, o, nx, ny) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.stuck = true; return false; }
   }
   if (o.via?.length) {
     if (vertical) { o.climb = true; o.climbSide = o.climbSide ?? (o.face ?? 1); }

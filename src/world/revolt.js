@@ -7,6 +7,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { floatText, burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { temperOf } from './society.js?v=864';
@@ -86,7 +87,7 @@ function answer(w, root, v, cap, king, tick) {
 
 function canWalk(w, grid, e, to) {
   const p = w.get(e, 'Position');
-  return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), to[0], to[1], { maxNodes: 12000, adjacent: true });
+  return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), to[0], to[1], { wade: AFOOT, maxNodes: 12000, adjacent: true });
 }
 
 // El pueblo se separa del reino.

@@ -20,6 +20,7 @@ import { coldAt } from './frost.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
+import { treads } from './ford.js';
 import { bornAt, goingHome, homeward } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
 import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=864';
@@ -105,7 +106,7 @@ function legsAcross(grid, L, from, x0, way) {                             // sal
 }
 function legsDown(grid, L, i, side) { const f = foot(grid, i); if (!f) return null; const z = seat(grid, i, side)[2], y = trunkAt(grid, i)[1]; L.push([hug(grid, i, side), y, z, BOUGH, i], [hug(grid, i, side), y, 0, CLIMB, i], [f[0], f[1], 0, GROUND, -1, 1]); return f; }
 function legsUp(grid, L, i, side) { const y = trunkAt(grid, i)[1], s = seat(grid, i, side); L.push([hug(grid, i, side), y, 0, GROUND, -1, 1], [hug(grid, i, side), y, s[2], CLIMB, i], [...s, BOUGH, i]); }
-function groundLegs(grid, L, x0, y0, x1, y1, max = 1800) { const w = groundVia(grid, x0, y0, x1, y1, max); if (!w) return false; for (const p of w) L.push([p[0], p[1], 0, GROUND, -1]); L.push([x1, y1, 0, GROUND, -1]); return true; }
+function groundLegs(grid, L, x0, y0, x1, y1, max = 1800, o = null) { const w = groundVia(grid, x0, y0, x1, y1, max, o); if (!w) return false; for (const p of w) L.push([p[0], p[1], 0, GROUND, -1]); L.push([x1, y1, 0, GROUND, -1]); return true; }
 // Si quedó a mitad del tronco, primero termina de subir: nunca va por el aire de ahí a una rama.
 function rise(grid, L, o) { const [x, y] = trunkAt(grid, o.on), z = perchFit(grid, o.on)[0]; if (o.z < z - 0.08 && Math.abs(o.x - x) < 0.25) L.push([hug(grid, o.on, sideOn(grid, o)), y, z, CLIMB, o.on]); }
 const start = (o, L, next, run) => { if (!L.length) return false; o.s = 'go'; o.via = L; o.next = next; o.fast = !!run; o.t = 2400; o.wait = 0; o.lp = null; o.hug = false; o.act = null; return true; };
@@ -116,8 +117,8 @@ function goTree(grid, o, i, next, { side = 0, run = false, near = 99 } = {}) {
   if (aloftT(o)) {
     rise(grid, L, o); if (o.on === i) { L.push([...seat(grid, i, side), BOUGH, i]); return start(o, L, next, run); }
     const way = canopy(grid, o.on, i); if (way && way.length <= near) { const [at] = legsAcross(grid, L, o.on, o.x, way); L.push([...seat(grid, at, side), BOUGH, at]); return start(o, L, next, run); }
-    const f = legsDown(grid, L, o.on, sideOn(grid, o)), g = foot(grid, i); if (!f || !g || !groundLegs(grid, L, f[0], f[1], g[0], g[1])) return false;
-  } else { const g = foot(grid, i); if (!g || !groundLegs(grid, L, o.x, o.y, g[0], g[1], run ? 400 : 1800)) return false; }
+    const f = legsDown(grid, L, o.on, sideOn(grid, o)), g = foot(grid, i); if (!f || !g || !groundLegs(grid, L, f[0], f[1], g[0], g[1], 1800, o)) return false;
+  } else { const g = foot(grid, i); if (!g || !groundLegs(grid, L, o.x, o.y, g[0], g[1], run ? 400 : 1800, o)) return false; }
   legsUp(grid, L, i, side); return start(o, L, next, run);
 }
 // A un punto del suelo: se acerca por arriba todo lo que puede y recién ahí baja.
@@ -127,7 +128,7 @@ function goSpot(grid, o, x, y, next, run = false) {
     rise(grid, L, o); const way = nearestAbove(grid, o.on, x, y); while (way.length && !foot(grid, way[way.length - 1])) way.pop();
     const [at, ax] = legsAcross(grid, L, o.on, o.x, way), f = legsDown(grid, L, at, ax < trunkAt(grid, at)[0] ? -1 : 1); if (!f) return false; [x0, y0] = f;
   }
-  return groundLegs(grid, L, x0, y0, x, y) && start(o, L, next, run);
+  return groundLegs(grid, L, x0, y0, x, y, 1800, o) && start(o, L, next, run);
 }
 const halt = (o, t = 20) => { o.s = 'sit'; o.t = t; o.next = null; o.via = null; o.wait = 0; o.lp = null; o.hug = o.climb = false; o.mode = 0; o.fast = false; o.tx = o.x; o.ty = o.y; };
 // Un paso por el tramo que toca. true: llegó al final; 'wall': no se puede pasar.
@@ -150,7 +151,7 @@ function advance(grid, rng, o) {
   } else {
     if (d > v) {
       const nx = o.x + dx / d * v, ny = o.y + dy / d * v;
-      if (mode === GROUND && o.on < 0 && !grid.passable(Math.floor(nx), Math.floor(ny), false) && grid.passable(Math.floor(o.x), Math.floor(o.y), false) && !p[5]) { o.via = null; return 'wall'; }
+      if (mode === GROUND && o.on < 0 && !treads(grid, o, nx, ny) && grid.passable(Math.floor(o.x), Math.floor(o.y), false) && !p[5]) { o.via = null; return 'wall'; }
       o.x = nx; o.y = ny; o.z += dz / d * v;
       if (mode === CLIMB) { const left = o.x < trunkAt(grid, p[4])[0]; o.down = dz < 0; o.face = left === o.down ? -1 : 1; } else if (Math.abs(dx) > d * 0.15) o.face = dx > 0 ? 1 : -1;
       return false;

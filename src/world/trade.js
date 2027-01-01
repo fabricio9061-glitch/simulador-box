@@ -12,6 +12,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { capitalOf, sameRealm } from './realm.js?v=864';
@@ -102,7 +103,7 @@ export function waysTo(w, grid, v, u, tick, budget) {
   if (W && W.key === key && tick - W.at < 2 * TPD) return W;
   if (budget.n-- <= 0) return W?.key === key ? W : null;
   const [x, y] = tileOf(w, v.storage), [a, b] = tileOf(w, u.storage), near = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).find(t => grid.passable(...t)) ?? [x, y];
-  const path = !!v.ice === !!u.ice ? findPath(grid, near[0], near[1], a, b, { adjacent: true, maxNodes: 20000 }) : null;   // a la isla de hielo no se llega caminando: ni se busca
+  const path = !!v.ice === !!u.ice ? findPath(grid, near[0], near[1], a, b, { adjacent: true, maxNodes: 20000, wade: AFOOT }) : null;   // a la isla de hielo no se llega caminando: ni se busca
   const sea = H ? landing(w, grid, u, H.kind, H.from) : null;
   return (memo[id(u)] = { key, at: tick, land: path?.length ?? null, sea, canoe: !path && !v.ice && H?.kind !== 'umiak' && cargoOf(w, v) == null && (v.race || u.race) ? mooring(w, grid, v, u) : null });   // canoe: si no hay en qué cruzar, dónde se podría armar un bote
 }
