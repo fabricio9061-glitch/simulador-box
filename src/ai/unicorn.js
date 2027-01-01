@@ -22,6 +22,7 @@ import { mindOf, remember } from './mind.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { waterFor } from './utility.js';
 import { goTo, walking } from './meerkats.js';
+import { uniSights, afterUni } from '../world/unicorn-folk.js?v=872';
 
 const isU = (w, e) => w.get(e, 'Species')?.id === 'unicorn';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (w, e) => w.get(e, 'Position');
@@ -60,6 +61,7 @@ export function pureScores(ctx, e, o) {
 }
 // Cada tanto: el agua que se vuelve a ensuciar, y lo que mejora a las criaturas chicas que andan por esa orilla.
 export function unicornSystem(w, grid, tick, rng = Math.random) {
+  if (tick % 10 === 3) uniSights(w, grid, tick);                          // la gente que lo ve (world/unicorn-folk.js)
   if (!grid.pure?.length || tick % 20) return;
   grid.pure = grid.pure.filter(q => tick < q.until);
   for (const q of grid.pure) {
@@ -109,7 +111,7 @@ export function unicornScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), M = memoOf(b), job = b.job?.type, adult = grown(w, e), p = at(w, e);
   if (o.FleeFire > 0 || w.has(e, 'Livestock')) return;
   const t = o.Flee > 0 || job === 'HornCharge' ? threatNear(w, e) : null, who = t && w.get(t.e, 'Species')?.id;
-  if (adult && (job === 'HornCharge' && b.job.stuck > 0 || t && !w.has(t.e, 'Person') && (t.d < 7 || job === 'HornCharge') && stands(ctx, e, M, who))) { for (const k in o) o[k] = 0; o.HornCharge = 4; return; }
+  if (adult && (job === 'HornCharge' && b.job.stuck > 0 || t && (!w.has(t.e, 'Person') || afterUni(w, t.e, e) && w.get(e, 'Health').hp < w.get(e, 'Health').max) && (t.d < 7 || job === 'HornCharge') && stands(ctx, e, M, who))) { for (const k in o) o[k] = 0; o.HornCharge = 4; return; }
   if (o.Flee > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9) return;
   // Antes de tomar limpia el agua con el cuerno. Si esa orilla ya está limpia, toma y listo.
   if (adult && o.Drink > 0) { const q = waterFor(ctx, e); if (q && !pureAt(grid, q[0], q[1], tick)) { o.DipHorn = o.Drink + 0.05; o.Drink = 0; } } else if (job === 'DipHorn') o.DipHorn = 0.9;
@@ -227,7 +229,7 @@ export const UNICORN_JOBS = {
     step(ctx, e, job) { return !job.ok ? 'FAIL' : walking(ctx, e) ? 'RUNNING' : 'DONE'; },
     end(ctx, e) { memoOf(ctx.w.get(e, 'Brain')).apartAt = ctx.tick + 400; },
   },
-  // Embiste con el cuerno al que lo quiere cazar. El león, si tiene un árbol al lado, a veces se pone detrás, y el cuerno queda clavado.
+  // Embiste con el cuerno al que lo quiere cazar (a una persona, recién cuando ya lo hirió). El león, si tiene un árbol al lado, a veces se pone detrás, y el cuerno queda clavado.
   HornCharge: {
     label: '¡Baja el cuerno y embiste!',
     start(ctx, e, job) { const { w, grid } = ctx, p = at(w, e); job.t = 0; job.far = 0; job.stuck = 0; job.next = ctx.tick + 12; job.move = 'hook'; w.get(e, 'Mover').path.length = 0; count(grid, 'unicornioEmbiste'); floatText(p.x, p.y - 1.8, '¡Hiiooonk!'); },

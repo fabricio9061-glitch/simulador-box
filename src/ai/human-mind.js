@@ -22,6 +22,7 @@ import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
 import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=872';
 import { tellFairy, fairyMindText } from '../world/fairy-folk.js?v=872';
+import { tellUni, uniMindText } from '../world/unicorn-folk.js?v=872';
 import { passDoubt } from '../world/whisper.js?v=872';
 import { HOUR } from '../core/calendar.js?v=872';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -235,6 +236,7 @@ export function gossip(ctx, e, o) {
   const back = tellRisen(w, grid, e, o, tick); if (back) return say(back, '¡Volvió! ¡Lo vi!');
   const big = tellBigfoot(w, grid, e, o, tick); if (big) return say(big, big.k ? '¿De verdad lo viste?' : 'Eso era un oso...');
   // De lo que piensa (los dioses, cómo gobernarse, de quién son las cosas) habla a veces aunque haya novedades: más el curioso y el sociable. Con guerras cerca siempre
+  const uni = tellUni(w, grid, e, o, tick); if (uni) return say(uni, uni.k ? '¿Un unicornio? ¡Contame!' : 'Ja, ja. Un unicornio...');
   const fay = tellFairy(w, grid, e, o, tick); if (fay) return say(fay, fay.k ? '¿Y qué hacían?' : 'Las hadas no existen...');
   // había una noticia nueva, y en un año casi nadie llegaba a contar en qué creía.
   const ideas = () => {
@@ -335,6 +337,7 @@ export function humanMindText(w, e, tick) {
   const tt = togetherText(w, e, tick); if (tt) out.push(tt);
   const bf = bigfootMindText(w, e, tick); if (bf) out.push(bf);
   const fy = fairyMindText(w, e, tick); if (fy) out.push(fy);
+  const un = uniMindText(w, e, tick); if (un) out.push(un);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
   return out.join(' ');
 }
