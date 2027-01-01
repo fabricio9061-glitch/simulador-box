@@ -6,13 +6,13 @@
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { lancer } from './armed.js';
 import { SPECIES } from '../data/species.js';
-import { isNeander } from '../data/races.js?v=870';
+import { isNeander } from '../data/races.js?v=871';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=870';
+import { canShoot } from './bow.js?v=871';
 import { foeDraw, spares } from '../ai/kith.js';
 import { coverECS, inView } from './view.js';
 
@@ -146,7 +146,7 @@ export function quarryOf(w, e, tick) {
 export function hearsOf(w, e, tick) {
   const p = w.get(e, 'Position'), v = w.get(e, 'Home')?.village ?? 0;
   for (const o of w.query('Person', 'Brain')) {
-    const B = w.get(o, 'Brain'), c = B.quarry; if (o === e || !c || c.by != null || B.asleep || (w.get(o, 'Home')?.village ?? 0) !== v) continue;
+    const B = w.get(o, 'Brain'), c = B.quarry; if (o === e || !c || c.by != null || w.get(c.e, 'Species')?.id === 'unicorn' || B.asleep || (w.get(o, 'Home')?.village ?? 0) !== v) continue;
     const m = w.get(o, 'Position'); if (Math.hypot(m.x - p.x, m.y - p.y) > 6 || quarryOf(w, o, tick) == null || !hurtPrey(w, c.e)) continue;
     w.get(e, 'Brain').quarry = { e: c.e, at: c.at, by: o }; return quarryOf(w, e, tick);
   }
@@ -199,6 +199,7 @@ export const YIELD = {
   sheep: { hide: 1, bones: 1, fat: 1, wool: 2, horn: 1 },
   goat: { hide: 1, bones: 1, fat: 1, horn: 1 },
   rabbit: { hide: 1, bones: 1 },
+  unicorn: { hide: 2, bones: 2, uhorn: 1 },                            // el que lo mata es por el cuerno (world/unicorn-folk.js)
   chicken: { feather: 4, bones: 1 },
   bear: { hide: 3, bones: 3, fat: 3 }, lion: { hide: 2, bones: 2 }, wolf: { hide: 1, bones: 1 },   // los que vencen los orcos por un trofeo (world/orc-folk.js)
 };
@@ -212,6 +213,6 @@ export function partsOf(w, c) {
   }
   return out;
 }
-export const PART_ORDER = ['hide', 'fat', 'wool', 'feather', 'bones'];
+export const PART_ORDER = ['uhorn', 'hide', 'fat', 'wool', 'feather', 'bones'];
 // ¿Quedó algo para ir a buscar en una presa ya cazada? (carne o cuero, huesos, grasa...)
 export const leftOn = (w, k) => { const c = w.get(k, 'Carcass'); return !!c && (c.meat > 6 || Object.values(c.parts ?? {}).some(n => n > 0)); };

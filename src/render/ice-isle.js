@@ -1,11 +1,11 @@
 // La isla de hielo en pantalla (world/ice-isle.js): el mismo hielo que los icebergs, a 32 puntos por casilla, pero del tamaño de una isla. Se pinta
 // entera una vez y se guarda; se rehace solo si cambió su forma. De arriba para abajo: la nieve de la tapa, con ondas de viento, grietas y
 // charcos celestes; los picos del borde norte; la pared azul que da al sur; y lo que sigue bajo el agua.
-import { TILE } from './terrain-render.js?v=870';
-import { tuft } from './flesh.js?v=870';
+import { TILE } from './terrain-render.js?v=871';
+import { tuft } from './flesh.js?v=871';
 import { isleTile } from '../world/ice-isle.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { SNOW, WALL, DEEP, FOAM, Q } from './icebergs.js?v=870';
+import { SNOW, WALL, DEEP, FOAM, Q } from './icebergs.js?v=871';
 
 const PAD = 2, OVER = 4, CLIFF = 15, M = 8;                                     // casillas de margen, las de arriba para los picos, y el alto de la pared
 let seen = null, version = -1, isles = [];

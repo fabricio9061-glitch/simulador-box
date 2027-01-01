@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=870';
-import { NATURE } from '../data/nature-kinds.js?v=870';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=870';
+import { RACES } from '../data/races.js?v=871';
+import { NATURE } from '../data/nature-kinds.js?v=871';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=871';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -197,13 +197,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=870';
-import { iconURL } from './icons.js?v=870';
-import { townIcon } from './icons-town.js?v=870';
-import { landIcon } from './icons-land.js?v=870';
-import { iconHD } from './icons-hd.js?v=870';
-import { lifeIcon } from './icons-life.js?v=870';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=870';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=871';
+import { iconURL } from './icons.js?v=871';
+import { townIcon } from './icons-town.js?v=871';
+import { landIcon } from './icons-land.js?v=871';
+import { iconHD } from './icons-hd.js?v=871';
+import { lifeIcon } from './icons-life.js?v=871';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=871';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -261,7 +261,7 @@ const TIPS = {
   cobra: 'Cobra: vive en la sabana. Caza ratones y otras serpientes. Si alguien se le arrima, se para y abre el capuchón: es venenosa',
   boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   gorilla: 'Gorilas: viven en familia en la selva, con un macho de lomo plateado que los guía. Comen hojas y tallos, y cada noche se arman un nido nuevo. Para avisar, el macho se golpea el pecho',
-  unicorn: 'Unicornios: solo están si los ponés vos. Andan solos y son mansos con los demás animales. Con el cuerno limpian el agua antes de tomar, y el enfermo que toma ahí mejora. Su enemigo es el león: lo embisten con el cuerno. A veces uno apoya la cabeza en la falda de una muchacha tranquila y se duerme',
+  unicorn: 'Unicornios: solo están si los ponés vos. Andan solos y son mansos con los demás animales. Con el cuerno limpian el agua antes de tomar, y el enfermo que toma ahí mejora. Su enemigo es el león: lo embisten con el cuerno. A veces uno apoya la cabeza en la falda de una muchacha tranquila y se duerme. El que lo ve no se lo olvida: cada uno lo toma a su manera y lo cuenta. Y alguno puede querer el cuerno',
   bigfoot: 'Pie Grande: el que soltás desde acá se queda en la isla. Dicen que a veces anda otro, de paso, por lo más cerrado del bosque. Es tímido: de día se esconde en el monte y sale de noche. Golpea los troncos, tira piedras y deja huellas enormes. No todos los que lo ven reaccionan igual',
   lion: 'Leones: viven en manada en la sabana. Duermen casi todo el día a la sombra, cazan juntos cuando baja el sol y rugen para que se sepa dónde viven',
   moose: 'Alces: viven en la tierra nevada, cada uno por su lado. Comen ramitas y corteza; frente a los lobos muchas veces se plantan y patean',

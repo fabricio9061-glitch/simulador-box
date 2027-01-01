@@ -7,11 +7,11 @@
 import { GOOD_ONE, GOOD_VALUE, GOOD_FOOD_LIST } from '../data/harvest.js';
 import { ITEM_NAMES } from './build.js';
 
-export const VALUE = { honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, knife: 3, cord: 1.2, bow: 6, arrow: 0.6, net: 5, rod: 2.5, basket: 3.5, pot: 2.5, brick: 1, iron: 4, gold: 6, obsidian: 3.5, coal: 1.8, axe: 9, pick: 9, ihoe: 9, hoe: 3, bhoe: 2.5, whoe: 1.5, saxe: 3, spick: 3, seeds: 0.5, spear: 3, ...GOOD_VALUE };
+export const VALUE = { uhorn: 30, honey: 2.2, wood: 1, stone: 1.2, berries: 0.6, wheat: 0.8, bread: 1.6, fish: 1, meat: 1.5, wool: 2, milk: 1, egg: 0.8, hide: 2, fat: 1.2, feather: 0.4, bones: 0.5, coat: 7, knife: 3, cord: 1.2, bow: 6, arrow: 0.6, net: 5, rod: 2.5, basket: 3.5, pot: 2.5, brick: 1, iron: 4, gold: 6, obsidian: 3.5, coal: 1.8, axe: 9, pick: 9, ihoe: 9, hoe: 3, bhoe: 2.5, whoe: 1.5, saxe: 3, spick: 3, seeds: 0.5, spear: 3, ...GOOD_VALUE };
 export const FOOD = ['bread', 'wheat', 'berries', 'fish', 'meat', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST];
 const IS_FOOD = new Set(FOOD), GOODS = Object.keys(VALUE);
 // Lo que cada raza no acepta ni regalado, y lo que quiere tener guardado además de comida. Lo que no está en su lista le sobra. (Decidido por nosotros.)
-const FLESH = ['meat', 'dmeat', 'fish', 'dfish', 'fat', 'blubber', 'hide', 'bones', 'coat'];
+const FLESH = ['meat', 'dmeat', 'fish', 'dfish', 'fat', 'blubber', 'hide', 'bones', 'coat', 'uhorn'];
 const NEVER = { elf: new Set([...FLESH, 'axe', 'saxe', 'coal']), alien: new Set([...FLESH, 'axe', 'saxe', 'spear', 'bow', 'arrow']) };   // los elfos no usan nada de un animal muerto ni un hacha; los aliens no matan ni cargan armas
 export const refuses = (T, k) => !!NEVER[T.race]?.has(k);
 const KEEP = {
@@ -34,6 +34,7 @@ export function wish(T, k) {
   const p = T.people, one = Math.max(1, Math.ceil(p / 5));
   if (refuses(T, k)) return 0;
   if (IS_FOOD.has(k)) return p * 4;
+  if (k === 'uhorn') return 1;                                             // raro y valioso: todos quieren uno
   if (T.race) return KEEP[T.race]?.(one, T)[k] ?? 0;
   if (T.ice) return { wood: 14, stone: 5, hide: 4, bones: 4, blubber: 4 + T.homes * 5, coat: 2, cord: 2, knife: one, spear: one, basket: 2, axe: 1, saxe: 1, rod: 1, chamomile: 3, mint: 3, aloe: 2, cotton: 2, wool: 2, feather: 2 }[k] ?? 0;   // allá no hay qué arar, ni vetas, ni herrería
   return { wood: 24, stone: 20, iron: T.smithy ? 8 : 3, gold: T.homes >= 4 ? 4 : 1, obsidian: 3, coal: T.smithy ? 6 : 2, hide: 6, bones: 5, feather: 5, wool: 5, cotton: 5, coat: Math.ceil(p / 3), cord: 3, pot: 4, brick: 6, axe: one, pick: one, saxe: 1, spick: 1, knife: one,
@@ -87,7 +88,7 @@ export function bargain(A, B, bag, room, { want = null, gift = false, tilt = 1 }
   return { give, get, gain, gainB };
 }
 // «6 de madera, 3 lanzas y un hacha»
-const ONE = { axe: 'un hacha', pick: 'un pico', saxe: 'un hacha de piedra', spick: 'un pico de piedra', hoe: 'una azada de piedra', bhoe: 'una azada de hueso', whoe: 'una azada de madera', ihoe: 'una azada de hierro', spear: 'una lanza', knife: 'un cuchillo', bow: 'un arco', net: 'una red', rod: 'una caña de pescar', basket: 'una cesta', coat: 'un abrigo', pot: 'una vasija', egg: 'un huevo' };
+const ONE = { uhorn: 'un cuerno de unicornio', axe: 'un hacha', pick: 'un pico', saxe: 'un hacha de piedra', spick: 'un pico de piedra', hoe: 'una azada de piedra', bhoe: 'una azada de hueso', whoe: 'una azada de madera', ihoe: 'una azada de hierro', spear: 'una lanza', knife: 'un cuchillo', bow: 'un arco', net: 'una red', rod: 'una caña de pescar', basket: 'una cesta', coat: 'un abrigo', pot: 'una vasija', egg: 'un huevo' };
 const MASS = new Set(['oil', 'blubber', 'cotton', 'chamomile', 'mint', 'honey', 'wheat', 'wood', 'stone', 'milk', 'meat', 'hide', 'wool', 'bread', 'fish', 'iron', 'gold', 'obsidian', 'coal', 'cord', 'fat']);   // lo que no se cuenta por unidad: «6 de madera», pero «6 lanzas»
 export const some = (k, q) => (q === 1 && ONE[k] ? ONE[k] : MASS.has(k) ? `${q} de ${k === 'blubber' ? 'grasa de foca o ballena' : ITEM_NAMES[k]}` : `${q} ${q === 1 && GOOD_ONE[k] ? GOOD_ONE[k] : ITEM_NAMES[k] ?? k}`);
 export const bundle = bag => { const L = Object.entries(bag).filter(([, q]) => q > 0).map(([k, q]) => some(k, q)); return L.length > 1 ? `${L.slice(0, -1).join(', ')} y ${L.at(-1)}` : L[0] ?? 'nada'; };
