@@ -30,7 +30,7 @@ const INERTIA = { Hunt: 0.35, Hide: 0.4, Brood: 0.6, Sleep: 0.4, Rest: 0.2, Eat:
 // c: la criatura. tick, rng: los del mundo. o: lo que su especie le ofrece y le permite.
 //   o.can: lista de lo que puede hacer (lo demás no se puntúa).
 //   o.food: hay comida a mano (0..1). o.prey: hay presa a la vista (0..1). o.fear: algo que da miedo a la vista (0..1).
-//   o.night: es su hora de dormir. o.alone: cuán lejos está de los suyos (0..1). o.extra: puntajes propios de la especie.
+//   o.night: es su hora de dormir. o.alone: cuán lejos está de los suyos (0..1, sin dato si los perdió de vista). o.extra: puntajes propios de la especie.
 export function decide(c, tick, rng, o) {
   const m = mindOfC(c), hunger = c.vf ?? 1, energy = c.ve ?? 1, thirst = c.vw ?? 1, drowsy = bedC(c, !!o.night);
   const fearHere = c.mem ? Math.min(1.5, dangerAt(c, c.x, c.y, tick)) : 0;   // acá la asustaron: se siente inseguro
@@ -57,7 +57,7 @@ export function decide(c, tick, rng, o) {
   vitalScoresC(c, S);                                                      // enfermo, rengo, estresado o viejo: lo que le pide el cuerpo
   for (const k of Object.keys(S)) if (!o.can.includes(k) || !(S[k] > 0)) delete S[k];
   if (c.cd) for (const [k, until] of Object.entries(c.cd)) if (tick < until) delete S[k];
-  critterPlan(c, tick, S, o);                                              // su plan de varios pasos (ai/inner.js)
+  critterPlan(c, tick, S, o, m, fear);                                     // su plan de varios pasos (ai/inner.js)
   applyWhims(S, c.e ?? 0, tick, rng);                                      // sus ganas del momento (cada uno las suyas)
   if (c.want && S[c.want] > 0) S[c.want] += INERTIA[c.want] ?? 0.1;        // no larga a la mitad lo que estaba haciendo
   let best = o.can[0], top = -1;

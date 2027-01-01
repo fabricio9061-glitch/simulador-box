@@ -5,8 +5,8 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=895';
-import { changeYear } from './year-change.js?v=895';
+import { YEAR_DAYS } from './calendar.js?v=896';
+import { changeYear } from './year-change.js?v=896';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -35,6 +35,8 @@ const WEATHER = ['weather', 'hot', 'sun', 'dryDays', 'storm'];
 // revivir o mutar, conserva el susto, la alarma, la bronca y lo que acababa de ver u oír.
 function saveBrain(b) {
   const out = restBrain(b);
+  // Al abrir vuelve a elegir su tarea. Conserva el objetivo, sin dar por hecho lo que estaba intentando.
+  if (b.plan) out.plan = { ...b.plan, steps: [...b.plan.steps], on: false, base: undefined };
   for (const k of ['shook', 'alarm', 'ire', 'aware', 'retreat', 'call']) if (b[k] != null) out[k] = b[k];
   return out;
 }

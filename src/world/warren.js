@@ -16,7 +16,7 @@
 import { dozes } from '../ai/sleep.js';
 import { dislike } from './habitat.js';
 import { icy } from './ice-isle.js';
-import { isSnake } from '../data/snake-kinds.js?v=895';
+import { isSnake } from '../data/snake-kinds.js?v=896';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
@@ -33,7 +33,7 @@ import { floatText, burst } from '../core/fx.js';
 import { clamp } from '../core/math.js';
 import { denCard } from './fox-den.js';
 import { ateCrop, troubleText } from './den-trouble.js';
-import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=895';
+import { unwelcome, lodgerLine, lodgerGrid } from '../ai/lodgers.js?v=896';
 import { NEST_ZONE, nestTaken, marksNear, firstBreeder } from '../ai/territory.js';
 
 // Cómo cava, guarda y cría cada especie. days: días de trabajo para terminar el túnel. carry: bocados que lleva en la
@@ -396,7 +396,7 @@ export function warrenPlan(ctx, e, S, mk) {
   const { w, grid, tick } = ctx, id = w.get(e, 'Species').id;
   if (!KIND[id] || lifeStage(w, e) === 'young') return null;
   const b = w.get(e, 'Brain'), own = burrowById(grid, b.warren), n = w.get(e, 'Needs');
-  if (!own && S.Dig > 0) return mk(['Dig', 'Dig', n.hunger < 0.85 && 'Graze'], 'Cavar mi propia madriguera', 0.4);
+  if (!own && S.Dig > 0) return mk(['Dig', n.hunger < 0.85 && 'Graze'], 'Cavar mi propia madriguera', 0.4);
   if (own && w.has(e, 'Pregnancy') && done(own)) return mk(['Hoard', 'Nest'], 'Juntar comida y preparar el nido para las crías', 0.3);
   if (own && done(own) && S.Hoard > 0 && foresight(w, e) > 0.55) return mk(['Hoard', 'Hoard'], 'Ir guardando algo para cuando falte', 0.25);
   return null;
@@ -562,6 +562,7 @@ export const WARREN_JOBS = {
           own.larder[c.k] = (own.larder[c.k] ?? 0) + put;
           if (put) floatText(own.x + 0.5, own.y - 0.1, `+${put} ${put === 1 ? FOOD[c.k].one : FOOD[c.k].many}`, '#e8d8a8');
           own.used = tick; own.stored = (own.stored ?? 0) + put;
+          job.stored = put;
         }
         b.carry = null;
         b.inDen = true; b.burrow = own.id;                               // entra a dejarlo

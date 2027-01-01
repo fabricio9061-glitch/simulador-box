@@ -6,15 +6,15 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
-import { whoK } from '../ai/who-scares.js?v=895';
+import { whoK } from '../ai/who-scares.js?v=896';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=895';
+import { SNAKES } from '../data/snake-kinds.js?v=896';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=895';
+import { YEAR } from '../core/calendar.js?v=896';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -276,7 +276,7 @@ function choose(w, grid, rng, o, tick, env) {
   const base = EAT_TREE;
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 || bug ? ['Forage'] : []), ...(nest ? ['Hunt'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
-    food: fruit >= 0 ? 1 : base, prey: nest ? 1 : 0, huntBelow: 0.7, alone: Math.min(1, pd / (o.k === 'parrot' ? 5 : 8) + (single(o, tick) && pd > 2 ? 0.25 : 0)),
+    food: fruit >= 0 ? 1 : base, prey: nest ? 1 : 0, huntBelow: 0.7, alone: pal ? Math.min(1, pd / (o.k === 'parrot' ? 5 : 8) + (single(o, tick) && pd > 2 ? 0.25 : 0)) : undefined,
     scale: { Eat: fruit >= 0 ? 1.8 : 0.4 + base, Groom: 1.5 + mindOfC(o).social }, extra: kids ? { Eat: 0.9 } : {},
   });
   if (want === 'Hunt' && nest) { o.raid = nest; [o.tx, o.ty, o.tz] = nest.at; o.on = null; o.s = 'fly'; o.next = 'raid'; o.on = -1; return; }

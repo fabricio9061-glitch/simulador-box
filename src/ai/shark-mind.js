@@ -17,7 +17,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR, hourOf } from '../core/calendar.js?v=895';
+import { YEAR, hourOf } from '../core/calendar.js?v=896';
 import { hash } from '../core/rng.js';
 
 const need = v => (1 - v) ** 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, r2 = v => Math.round(v * 100) / 100, gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -58,7 +58,7 @@ export function sharkWant(grid, rng, o, tick, env, see) {
   const P = palOf(grid, o), H = hours(o), h = hour >= 5 && hour < 8.5 ? 0 : hour >= 8.5 && hour < 16.5 ? 1 : hour >= 16.5 && hour < 20.5 ? 2 : 3; if (P) who.Social = P;
   const want = decide(o, tick, rng, {
     can: ['Hunt', 'Explore', 'Rest', 'Sleep', 'Hide', 'Court', 'Social', 'Play'], prey: see.prey ? 1 : 0.3, huntBelow: appetite(o), night: restHour(o, hour),
-    alone: P ? clamp((gap(o, P) - 2) / 8) : 0, extra: S, add: vf < appetite(o) ? { Hunt: (H[h] - 0.45) * 0.4 } : {},
+    alone: P ? clamp((gap(o, P) - 2) / 8) : undefined, extra: S, add: vf < appetite(o) ? { Hunt: (H[h] - 0.45) * 0.4 } : {},
   });
   return [want, who[want] ?? null];
 }

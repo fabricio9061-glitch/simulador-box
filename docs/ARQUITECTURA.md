@@ -56,6 +56,9 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Dónde está cada parte de la mente
 
+- **Planes individuales (v896).** `planScores` favorece el paso posible. En `systems/ai.js`, `planChose` registra con qué empieza y `finish` le pasa el resultado a `planEnded`. Un `DONE` puede significar que terminó de pescar sin sacar nada. Comprobá la comida, la entrega, la posición o la necesidad que corresponda. Si cambia de tarea, queda pendiente lo que no consiguió. Las criaturas chicas comparan sus propias medidas entre decisiones en `critterPlan`. Para medir un reencuentro, `alone` en cero significa que está junto al grupo y `undefined` que no lo ve.
+- **Recuerdos de lugares (v896).** En `ai/mind.js`, los avisos cercanos de una misma causa separados por menos de 120 pasos refrescan el recuerdo de comida, agua o peligro. Otra visita después de esa pausa lo refuerza. Los olores conservan su cálculo anterior.
+
 | Tema | Archivo |
 |---|---|
 | Carácter, sentidos, memoria | `ai/mind.js`, `ai/smell.js` |
@@ -1021,7 +1024,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 ### La suerte: bendición y maldición (v536)
 - **La muralla y las cuevas** (`clearMouths`, en `src/world/town.js`): `placePlan` no deja levantar nada donde `onCave` da verdadero, así que ninguna casilla del contorno puede caer ahí. Si agregás otro lugar donde no se construye, el contorno lo tiene que esquivar o la muralla queda con un hueco que nadie cierra.
-- **Lo que un ser chico lleva encima al guardar** (`src/world/carried.js`): `packCarried(c, o)` copia la suerte, la fe, el susurro, el carácter prestado y las sospechas. La usan los cuatro lugares que guardan criaturas e insectos (`critter-life.js`, `insect-life.js`, `termites.js`, `swarms.js`); un campo nuevo de ese tipo va ahí una sola vez. **Trampa:** las que duermen adentro del nido entran al mundo un rato después de abrir la partida, cuando las listas de marcados ya están armadas; `adopt` las anota y cada sistema las recoge con `arrivals()`.
+- **Lo que un ser chico lleva encima al guardar** (`src/world/carried.js`): `packCarried(c, o)` copia el plan personal, su progreso, la suerte, la fe, el susurro, el carácter prestado y las sospechas. La usan los cuatro lugares que guardan criaturas e insectos (`critter-life.js`, `insect-life.js`, `termites.js`, `swarms.js`); un campo nuevo de ese tipo va ahí una sola vez. **Trampa:** las que duermen adentro del nido entran al mundo un rato después de abrir la partida, cuando las listas de marcados ya están armadas; `adopt` las anota y cada sistema las recoge con `arrivals()`.
 - `src/world/luck.js` no importa nada, así se usa desde cualquier lado: `luckOf(w, quién)` da 1, -1 o 0, y `good(suerte, p)`, `bad(suerte, p)` y `times(suerte, siBien, siMal)` corren una probabilidad o un número. **Todo azar nuevo que le toque a un ser vivo (enfermarse, acertar) pasa por ahí.** Para sanar de una enfermedad va `noCure(suerte)`: la bendición no ayuda y la maldición sí complica (v659). Una enfermedad nueva va también en `ILL`. `escapes()` decide si se salva de milagro; `NEVER` son las causas de las que nadie se salva.
 - La marca es `luck` en el `Brain` o en la criatura. `world/bless.js`: `bless` marca, `luckSystem` corre justo antes de `deathSystem` (compara la vida con la del paso anterior y corrige el golpe), y `omen` es lo que cada uno sospecha de otro. Las tareas `FollowLuck` y `ShunLuck`, en `ai/jobs/luck-jobs.js`.
 
