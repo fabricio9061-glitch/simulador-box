@@ -5,7 +5,7 @@
 import { filled, plain as whole } from './being.js';
 export const LOSES = ['Health', 'Needs', 'Brain', 'Age', 'Home', 'Inventory', 'Vital', 'Person', 'Soldier', 'Mood', 'Toll'];
 // Lo que la mente tenía entre manos: no sirve al abrir una partida (core/save.js) ni al volver de la muerte. Los recuerdos quedan.
-export const restBrain = b => ({ ...filled(b), job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, resting: false, borne: null, down: undefined, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, alarm: null, curio: null, lodge: null, brawl: null, swing: null });
+export const restBrain = b => ({ ...filled(b), job: null, nextThink: 0, asleep: false, hibernating: false, inDen: false, den: null, litter: 0, burrow: null, label: 'Pensando', inside: false, inTavern: false, hold: null, resting: false, borne: null, down: undefined, protect: null, ire: null, stand: null, retreat: null, call: null, rutFoe: null, duel: null, playWith: null, chatWith: null, aware: null, shook: null, near: null, alarm: null, curio: null, lodge: null, brawl: null, swing: null });
 // Lo que hacía por su pueblo (la guerra, el recado, el viaje de comercio): se olvida al mutar, hacerse zombie o morir. Si vuelve días después, eso ya pasó. No va en restBrain: con esa se guarda la partida, y ahí todo sigue.
 export const NO_ERRANDS = { march: null, envoy: null, trade: null, host: null, guest: null, succor: null, captive: undefined };
 

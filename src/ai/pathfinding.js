@@ -1,6 +1,7 @@
 import { MinHeap } from '../core/heap.js';
 import { solidCost } from '../world/solid.js';
 import { openWay, who } from '../world/height.js';
+import { shun } from './shook.js?v=873';
 
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 // El relieve: lo que cuesta ir de la casilla i a su vecina número k. Un paredón no se cruza (salvo quien trepa, despacio); una
@@ -53,7 +54,9 @@ function search(grid, fx, fy, tx, ty, { adjacent = false, maxNodes = 3000, gates
   const ask = n => {
     if (asked[n] === gen) return price[n];
     asked[n] = gen; const c = price[n] = grid.cost(n % W, (n / W) | 0, gates);
-    bulk[n] = solid && c !== Infinity && n !== goal ? solid(n) : 0; return c;
+    bulk[n] = solid && c !== Infinity && n !== goal ? solid(n) : 0;
+    if (shun.on) { const d = Math.hypot(n % W + 0.5 - shun.x, ((n / W) | 0) + 0.5 - shun.y); if (d < shun.r) bulk[n] += shun.k * (1 - d / shun.r) + 1; }   // por ahí anda de quien se escapó: rodea
+    return c;
   };
   while (open.size && seen < maxNodes) {
     const cur = open.pop(), cx = cur % W, cy = (cur / W) | 0;

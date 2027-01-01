@@ -3713,6 +3713,7 @@ window.addEventListener('keydown', e => {
   else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) toggleRealms();
   else if ((e.key === 'b' || e.key === 'B') && !e.ctrlKey && !e.metaKey) toggleKin();
   else if ((e.key === 'j' || e.key === 'J') && !e.ctrlKey && !e.metaKey) toggleAnnals();
+  else if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey) toggleBorders();
   else if (e.key === 'l' || e.key === 'L') toggleShaders();
   else if (e.key === 'm' || e.key === 'M') { setSetting('mute', !settings.mute); sound.volumes(); toast(settings.mute ? 'Sonido apagado (M)' : 'Sonido prendido'); }
   else if (e.key === '+' || e.key === '=') cam.zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
@@ -3785,6 +3786,7 @@ const tools = buildPanel($('toolbar'), {
     ...Object.entries(TOPICS).map(([t, label]) => ({ id: t, label, cat: 'civ', icon: t, on: () => thing?.k === 'topic' && thing.t === t, onClick: () => toggleTopic(t), tip: { gov: 'Cómo se gobierna cada pueblo, por qué es así y qué haría falta para que cambie', econ: 'De quién son las cosas, si usan monedas, quién tiene tienda y por qué', faith: 'En qué cree cada uno, de dónde salieron sus dioses y qué piensan de vos', news: 'De qué se habla: quién lo vio, quién lo contó, quién no se enteró y quién miente', chief: 'Quién manda a los soldados, por qué lo eligieron y quién lo quiere' }[t] })),
     { id: 'realms', label: 'Reinos', cat: 'civ', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
     { id: 'kin', label: 'Árbol genealógico', cat: 'civ', icon: 'kin', tip: 'Las familias de la isla: quién es hijo de quién, con quién hizo pareja, quién mandó y los que ya murieron (B)', on: () => kinTree.isOpen, onClick: () => toggleKin() },
+    { id: 'borders', label: 'Fronteras', cat: 'civ', icon: 'borders', tip: 'Muestra o esconde las fronteras de los reinos. Es solo el dibujo: la tierra sigue siendo de cada uno (K)', on: () => settings.borders, onClick: () => toggleBorders() },
     { id: 'routes', label: 'Rutas', cat: 'civ', icon: 'routes', tip: 'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje', on: () => settings.routes, onClick: () => toggleRoutes() },
     { id: 'plans', label: 'Planos', cat: 'civ', icon: 'plans', tip: 'Muestra o esconde los planos: obras sin terminar y campos sin arar. Los aldeanos siguen construyendo igual (P)', on: () => settings.plans, onClick: () => togglePlans() }],
 });
@@ -4071,6 +4073,12 @@ function togglePlans() {
   setSetting('plans', !settings.plans);
   document.querySelector('[data-v="plans"]')?.setAttribute('aria-pressed', settings.plans);
   toast(settings.plans ? 'Planos a la vista' : 'Planos escondidos: los aldeanos siguen construyendo');
+}
+// Fronteras de los reinos (render/borders.js): solo cambia el dibujo (tecla K).
+function toggleBorders() {
+  setSetting('borders', !settings.borders);
+  document.querySelector('[data-v="borders"]')?.setAttribute('aria-pressed', settings.borders);
+  toast(!settings.borders ? 'Fronteras escondidas: la tierra sigue siendo de cada reino' : village ? 'Fronteras a la vista' : 'Fronteras a la vista: van a aparecer cuando haya un pueblo');
 }
 // Rutas de comercio: solo cambia el dibujo, los comerciantes siguen viajando.
 function toggleRoutes() {
