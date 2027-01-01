@@ -1,23 +1,24 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=880';
-import { humanFrame } from '../render/rig-human.js?v=880';
-import { portrait } from '../render/portrait.js?v=880';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=880';
-import { herbFrame } from '../render/herbs.js?v=880';
-import { boatArt } from '../render/yard.js?v=880';
+import { beastFrame } from '../render/beasts.js?v=881';
+import { humanFrame } from '../render/rig-human.js?v=881';
+import { portrait } from '../render/portrait.js?v=881';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=881';
+import { herbFrame } from '../render/herbs.js?v=881';
+import { boatArt } from '../render/yard.js?v=881';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=880';
+import { potsFrame } from '../render/pots.js?v=881';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=880';
-import { iconCanvas } from './icons.js?v=880';
-import { tombFrame } from '../render/tombs.js?v=880';
-import { mineCanvas } from '../render/mine.js?v=880';
-import { ruinFrame } from '../render/ruins.js?v=880';
-import { lifeCanvas } from './icons-life.js?v=880';
-import { landCanvas } from './icons-land.js?v=880';
-import { townCanvas } from './icons-town.js?v=880';
+import { shipPic, wreckPic } from '../render/mothership.js?v=881';
+import { iconCanvas } from './icons.js?v=881';
+import { altarFrame } from '../render/shrine.js?v=881';
+import { tombFrame } from '../render/tombs.js?v=881';
+import { mineCanvas } from '../render/mine.js?v=881';
+import { ruinFrame } from '../render/ruins.js?v=881';
+import { lifeCanvas } from './icons-life.js?v=881';
+import { landCanvas } from './icons-land.js?v=881';
+import { townCanvas } from './icons-town.js?v=881';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -131,6 +132,7 @@ const ART = {
   choque: () => [[half(landCanvas('lava')), 24, 43], [drops(), 24, 22]], vaca: () => [[twister(), 27, 43, 0, 1], [half(beast('cow', 'F')), 17, 26]], calesita: () => [[twister(), 24, 43, 0, 1], [half(beast('sheep', 'F')), 12, 20], [half(beast('fox')), 36, 28, 1], [portrait('frog'), 14, 37]],
   rayocaza: () => [[beast('wolf'), 17, 41], [bolt(), 17, 28], [half(beast('rabbit')), 36, 40]], rebelion: () => [[who(RED, 'M', { crown: 1 }), 24, 33], [who(GREEN, 'F'), 12, 42], [who(OCHRE), 36, 42], [iconCanvas('sword'), 24, 44]],
   rezo: () => [[landCanvas('pray'), 24, 42]], diosquerido: () => [[half(landCanvas('faith')), 24, 24], [who(OCHRE, 'F'), 12, 42], [who(GREEN), 24, 43], [who(BLUE, 'F'), 36, 42]], diostemido: () => [[half(landCanvas('bolt')), 24, 24], [who(RED), 12, 42], [who(BLUE, 'F'), 36, 42]],
+  ofrenda: () => [[half(altarFrame({ lv: 2, parts: 0, god: 'you', race: 'human', gifts: ['bread', 'flowers'] })), 24, 42]], porcarino: () => [[half(altarFrame({ lv: 2, parts: 0, god: 'you', race: 'human', gifts: ['flowers', 'flowers', 'honey'] })), 24, 37], [who(OCHRE, 'F'), 10, 42], [who(GREEN), 38, 42], [iconCanvas('heart'), 24, 15]],
   cumplido: () => [[townCanvas('hut'), 32, 37], [who(OCHRE, 'F'), 14, 41]], todosuna: () => [[townCanvas('hut2'), 24, 32], [who(RED), 10, 39], [who(BLUE, 'F'), 19, 42], [who(GREEN), 29, 42], [who(OCHRE, 'F'), 38, 39]],
   nave: () => [[half(landCanvas('ship')), 24, 30]], navesuelta: () => [[ufo(), 24, 20], [bolt(), 14, 26], [half(beast('cow', 'F')), 28, 41]], navemano: () => [[ufo(), 24, 17], [half(beast('sheep', 'F')), 17, 34], [hand(), 32, 36]],
   platocae: () => [[wreckPic({ k: 'plato', n: 1, sd: 0 }), 24, 38]], naveflecha: () => [[ufo(), 24, 16], [who(OCHRE), 15, 42], [who(GREEN, 'F'), 33, 42]], navecae: () => [[half(wreckPic({ k: 'madre', n: 0, sd: 0 })), 24, 38]],

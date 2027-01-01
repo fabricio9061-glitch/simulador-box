@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=880';
-import { hueShadeHex } from './pixel-light.js?v=880';
-import { half } from './plants.js?v=880';
-import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=880';
+import { limb as taper } from './flesh.js?v=881';
+import { hueShadeHex } from './pixel-light.js?v=881';
+import { half } from './plants.js?v=881';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=881';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=880';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=880';
-import { rideKey, stroke, gripAt } from './rowing.js?v=880';
-import { raceArms } from './race-arms.js?v=880';
-import { heldBody } from './in-arms.js?v=880';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=881';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=881';
+import { rideKey, stroke, gripAt } from './rowing.js?v=881';
+import { raceArms } from './race-arms.js?v=881';
+import { heldBody } from './in-arms.js?v=881';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -657,6 +657,8 @@ function sideView(P, B, st, o, q) {
   else if (o.load === 'orb') { (o.look?.race === 'elf' ? dew : orb)(shX + 8, shY + 3); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (o.load === 'snow') { snowBlock(shX + 6, shY + 2); armTo(P, B, shX, shY + 1, shX + 4, shY + 6); }
   else if (o.load === 'sheaf') { sheaf(shX + 4, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 4); }
+  else if (o.load === 'posy') { posy(shX + 5, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 6); }
+  else if (o.load?.startsWith('alms')) { alms(shX + 7, shY + 4, o.load.slice(5)); armTo(P, B, shX, shY + 1, shX + 5, shY + 6); }
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (o.arms) ARMS.hold(o.arms, P, B, shX, shY, Ph.sw);
   else if (q.spear) { const [ax, ay] = arm(false), sx = sneak ? ax + 1 : ax, sy = sneak ? shY + 3 : ay; if (sneak) { spearAt(sx, sy, 0.12, 11, 7); armTo(P, B, shX, shY + 1, sx, sy); } else { spearAt(shX + 4, shY + 4, -PI / 2 + 0.1, 15, 9); armTo(P, B, shX, shY + 1, shX + 4, shY + 4); } }
@@ -727,6 +729,13 @@ function sheaf(x, y) {                                                    // la 
 function grass(x, y, w = 9) {                                              // un brazado de pasto recién cortado, atado con paja
   for (let i = 0; i < w; i++) { const k = i - (w - 1) / 2, up = 5 - Math.round(Math.abs(k) * 0.6) + (i * 5 % 3), a = Math.round(x + k), c = HAY[[3, 4, 2, 5, 3][i * 3 % 5]]; line(x + k * 0.6, y, a + Math.sign(k) * 0.5, y - up, c); line(x + k * 0.6, y, a, y + 3, HAY[2]); }
   R(x - 3, y, 6, 1, '#d8b45a');
+}
+function posy(x, y) {                                                     // un ramo de flores del campo
+  for (let i = 0; i < 5; i++) line(x, y + 4, x - 4 + i * 2, y - (i & 1 ? 3 : 1), '#4f8a3c'); R(x - 1, y + 2, 3, 2, '#d8b45a');
+  [[-4, -2, '#e05a6a'], [-2, -4, '#f4f1ea'], [0, -2, '#f2c94c'], [2, -4, '#b07ae0'], [4, -2, '#f08ab0']].forEach(([a, b, c]) => { R(x + a - 1, y + b, 3, 1, c); R(x + a, y + b - 1, 1, 3, c); R(x + a, y + b, 1, 1, c === '#f2c94c' ? '#a8642c' : '#f8e07a'); });
+}
+function alms(x, y, k) {                                                   // lo que lleva de ofrenda, en una bandeja de madera
+  const C = tint(k); R(x - 5, y + 2, 11, 1, '#b07a3c'); R(x - 4, y + 3, 9, 1, '#7a4e28'); R(x - 3, y - 1, 7, 3, C[3]); R(x - 2, y - 2, 5, 1, C[4]); R(x + 2, y - 1, 2, 3, C[2]);
 }
 // ---- lo que juntan de los árboles, las matas y los panales ----
 const FRUIT = {}, BIG = { coconut: 4, baobab: 3, apple: 3, orange: 3, pitaya: 3, tuna: 3, honey: 3 }, LONG = new Set(['mint', 'aloe', 'chamomile']);
@@ -1060,7 +1069,7 @@ function frontView(P, B, st, o, back, q) {
   R(x0 + 1, waist, tw - 2, 1, P.belt[3]); if (!back) R(cx - 1, waist, 2, 1, GOLD[4]);
   if (!back) { R(cx - 1, top, 2, 1, P.skin[2]); R(cx - 2, top, 1, 1, P.linen[4]); R(cx + 1, top, 1, 1, P.linen[4]); R(cx - 1, top + 1, 2, 1, F ? P.linen[3] : P.skin[2]); if (!kid && !F) R(cx - 1, top + 2, 1, 1, P.linen[2]); }
   // brazos: manga hasta el codo, antebrazo y mano
-  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'grass' || o.load === 'sheaf' || o.load === 'snow' || o.load === 'orb' || o.load === 'melt' || o.load === 'slab' || o.load === 'dead' || o.hold) && !back;
+  const aH = Math.round(B.arm), aw = kid ? 1 : 2, carry = (o.load === 'posy' || o.load?.startsWith('alms') || o.load === 'grass' || o.load === 'sheaf' || o.load === 'snow' || o.load === 'orb' || o.load === 'melt' || o.load === 'slab' || o.load === 'dead' || o.hold) && !back;
   for (const i of [0, 1]) {
     const x = i ? cx + Math.ceil(tw / 2) - (F && !kid ? 0 : 0) : cx - Math.ceil(tw / 2) - aw, y = top + 1 + (i ? -aL : aL), sl = Math.round(aH * 0.5);
     if (carry) { R(x, y, aw, sl, S[2]); continue; }
@@ -1076,7 +1085,7 @@ function frontView(P, B, st, o, back, q) {
   }
   if (o.tied && !back) { R(cx - 2, waist - 1, 4, 2, P.skin[3]); R(cx - 2, waist - 2, 4, 2, ROPE[1]); R(cx - 2, waist - 2, 4, 1, ROPE[0]); }
   if (carry && o.hold) HELD.front(o.hold, P, B, cx, top, false);
-  else if (carry) { o.load === 'dead' ? fallen(cx - (o.shroud?.[1] ? 8 : 13), top + 5, o.shroud?.[1] ? 16 : 26, o.shroud) : o.load === 'slab' ? slab(cx, top + 5) : o.load === 'melt' ? molten(cx, top + 3) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
+  else if (carry) { o.load === 'dead' ? fallen(cx - (o.shroud?.[1] ? 8 : 13), top + 5, o.shroud?.[1] ? 16 : 26, o.shroud) : o.load === 'slab' ? slab(cx, top + 5) : o.load === 'melt' ? molten(cx, top + 3) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'posy' ? posy(cx, top + 5) : o.load?.startsWith('alms') ? alms(cx, top + 5, o.load.slice(5)) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
   if (st.nea && !kid) fur(cx - tw / 2 - 1, top - 1, tw + 2, st.id);
   if (st.orc && !kid) { fur(cx - tw / 2 - 2, top - 1, tw + 4, st.id); if (!back && !F) { R(cx - 1, top + 2, 1, 1, '#efe6cc'); R(cx + 1, top + 2, 1, 1, '#efe6cc'); } }
   if (o.shield && back && !o.load) shieldFace(cx, top + 6, o.shield);
