@@ -88,7 +88,8 @@ import { hallFrame, buildingFrame, houseFrame, CHIMNEY, SMITHY_CHIMNEY, TAVERN_C
 import { heads } from '../world/farewell.js';
 import { altarFrame, shrineView, templeFrame } from './shrine.js?v=898';
 import { godById } from '../world/faith.js?v=898';
-import { shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=898';
+import { leftKeys } from '../world/neander-rites.js?v=898';
+import { curledFrame, shroudFrame, graveFrame, pyreFrame, pyreFire, tombFrame } from './tombs.js?v=898';
 
 import { drawPot, drawSkiff, drawRope, drawHeat } from './whaling-art.js?v=898';
 import { pierFrame, boatArt, campFrame, cartFrame, wareFrame, stallWares, plazaFrame, firePitFrame, wellFrame, bonfire, pileFrame, pileGround } from './yard.js?v=898';
@@ -462,7 +463,11 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     if (st) {                                                                 // el memorial de alguien
       const S = TILE * cam.z / 32, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;   // con el punto fino de la gente (medio punto de los edificios): la lápida le llega al pecho a quien la visita (v428)
+<<<<<<< HEAD
       const king = heads(st), n = king ? 42 : 26, img = tombFrame({ rite: st.rite ?? 'bury', rank: king ? 'king' : null, color: grid?.terrColors?.[st.village ?? 0], seed: e % 10, beast: st.beast ? 1 : 0, flowers: st.beast ? st.flowers ?? 0 : 1, horn: st.horn, fresh: st.day != null && (grid?.tickNow ?? 0) / TICKS_PER_DAY < st.day + 3 }, snowy);
+=======
+      const king = heads(st) && !st.nea, n = king ? 42 : 26, img = tombFrame({ rite: st.rite ?? 'bury', rank: king && !st.nea ? 'king' : null, nea: st.nea, gifts: st.nea ? leftKeys(st) : '', color: grid?.terrColors?.[st.village ?? 0], seed: e % 10, fresh: st.day != null && (grid?.tickNow ?? 0) / TICKS_PER_DAY < st.day + 3 }, snowy);
+>>>>>>> origin/main
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; pxOval(ctx, cx + 2 * S, by - S, (king ? 19 : 10) * S, (king ? 3 : 2) * S, S);
       ctx.drawImage(build(img, cam.z, e === selected), cx - n / 2 * S, by - (king ? 38 : 24) * S, n * S, n * S);
       continue;
@@ -494,7 +499,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (carcass?.wrap) {                                                       // envuelto, sobre unas ramas o en la pira
       const S = TILE * cam.z / 16, f = carcass.fare, lit = carcass.aflame > (grid?.tickNow ?? 0), burn = f?.kind === 'burn' && (f.phase === 'dig' || f.phase === 'call' || f.phase === 'bye'), up = burn ? 7 * S * Math.min(1, (f.dug ?? 0) * 1.4) : 0;
       if (burn) ctx.drawImage(build(pyreFrame(f.dug ?? 0), cam.z), cx - 20 * S, by - 30 * S, 40 * S, 36 * S);
-      const king = !!carcass.who && heads(carcass.who), img = framed(shroudFrame(king ? grid?.terrColors?.[carcass.town ?? 0] ?? '#d23a4a' : null, !!carcass.who?.young, !burn && !(f?.phase === 'bye' && f.kind === 'bury')), e === selected);
+      const king = !!carcass.who && heads(carcass.who), img = framed(f?.nea || carcass.nea ? curledFrame(dressed(w, e, g ?? { color: '#999999' }, grid), !!carcass.who?.young) : shroudFrame(king ? grid?.terrColors?.[carcass.town ?? 0] ?? '#d23a4a' : null, !!carcass.who?.young, !burn && !(f?.phase === 'bye' && f.kind === 'bury')), e === selected);
       if (!(f?.fill > 0.35)) { ctx.save(); ctx.translate(cx, by - up); if ((w.get(e, 'Position').face ?? 1) < 0) ctx.scale(-1, 1); ctx.drawImage(img, -20 * scale, -15 * scale, 40 * scale, 17 * scale); ctx.restore(); }
       if (lit) { ctx.drawImage(pyreFire(Math.floor(timeMs / 120) % 4), cx - 19 * S, by - 34 * S, 38 * S, 38 * S); if (timeMs - (fireAt.get(e) ?? 0) > 160) { fireAt.set(e, timeMs); burst(p.x + Math.random() - 0.5, p.y - 1.2, Math.random() < 0.5 ? 'ember' : 'smoke'); } }
       continue;
@@ -870,7 +875,7 @@ function outfit(w, e, brain, grid) {
   const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, who = job?.arms ? heldBy(w, e) : null, hold = who != null ? heldLook(w, who, dressed(w, who, w.get(who, 'Genes') ?? { color: '#999999' }, grid), (who * 0.6180339) % 1) : null, load = hold ? 'person' : job?.type === 'Offer' && job.load ? (job.load === 'flowers' ? 'posy' : 'alms:' + job.load) : lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : (job?.type === 'Caravan' && job.phase !== 'load' && !job.spread) || (job?.type === 'Envoy' && brain.envoy && Object.keys(brain.envoy.gift).length) ? 'pack' : job?.type === 'Fodder' && job.phase === 'carry' ? 'grass' : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
   const RA = RACE_ARMS[sol?.weapon], away = brain?.asleep || brain?.inside || job?.type === 'HuntGame' || job?.type === 'Sleep' || job?.type === 'Rest';   // el arma de su raza: la deja para dormir, y caza con lanza
   if (brain?.captive) return { flag: false, arms: null, hold: null, bag: null, helm: false, crown: 0, sword: false, lance: false, shield: 0, load: null, bones: false, feather: false, shroud: null, tied: !brain.asleep };   // preso: sin armas y con las manos atadas
-  return { flag: !!brain?.envoy && brain.canoe == null && brain.envoy.phase !== 'load' && brain.envoy.phase !== 'build' && !brain.asleep && !brain.inside, arms: w.get(e, 'Arms')?.kind ?? (away ? null : RA?.kind ?? null), hold, bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol && !w.get(e, 'Person')?.race, crown: crownArt(w, e), sword: !!sol?.weapon && sol.weapon !== 'lanza' && !RA, lance: sol?.weapon === 'lanza' || (sol?.weapon === 'lanzaorca' && !away), shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0] : null };
+  return { flag: !!brain?.envoy && brain.canoe == null && brain.envoy.phase !== 'load' && brain.envoy.phase !== 'build' && !brain.asleep && !brain.inside, arms: w.get(e, 'Arms')?.kind ?? (away ? null : RA?.kind ?? null), hold, bag: load ? null : bagOf(job, inv, w.has(e, 'Basket')), helm: !!sol && !w.get(e, 'Person')?.race, crown: crownArt(w, e), sword: !!sol?.weapon && sol.weapon !== 'lanza' && !RA, lance: sol?.weapon === 'lanza' || (sol?.weapon === 'lanzaorca' && !away), shield: sol?.shield > 0 ? (sol.shield > SHIELD.lasts * 0.35 ? 1 : 2) : brain?.gear?.k === 'escudo' && !brain.asleep ? (brain.gear.left > 38 ? 1 : 2) : 0, load, bones: load === 'game' && (inv?.bones ?? 0) > 0, feather: load === 'game' && (inv?.feather ?? 0) > 0, shroud: lain ? [heads(lain.who) ? grid?.terrColors?.[lain.town ?? 0] ?? '#d23a4a' : '#a68a5c', lain.who.young ? 1 : 0, ...(lain.fare?.nea ? ['hide'] : [])] : null };
 }
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
 const GATHERED = ['berries', ...Object.keys(GOOD_COLOR).filter(k => k !== 'oil')];

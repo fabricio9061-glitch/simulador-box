@@ -264,6 +264,7 @@ import { setRealms, freeStrangers, foundRealm, capitalsOf, isCapital, realmId, r
 import { ALL_TOWNS, renameTown, townName } from './world/town-names.js?v=898';
 import { keepMill, workshopSystem, spoilSystem } from './world/workshops.js?v=898';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
+import { leftKeys } from './world/neander-rites.js?v=898';
 import { farewellSystem, tombText, titleOf, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel, DISEASES } from './world/disease.js';
 import { stressSystem, stressText, BREAKS } from './world/stress.js';
@@ -2291,7 +2292,7 @@ function showPanel() {
     return;
   }
   if (st) {
-    const img = townIcon(st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + houseLook(st) : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : undefined);
+    const img = townIcon(st.nea ? 'neaTomb' : st.hall ? 'hall' : st.kind === 'hut' && st.level > 1 ? 'hut' + houseLook(st) : st.kind, st.hall || st.kind === 'barracks' ? st.color ?? grid.terrColors?.[st.village ?? 0] : st.nea ? leftKeys(st) : undefined);
     const newborn = st.kind === 'stash' ? villageById(village, st.village ?? 0) : null; if (newborn && !iceTown(grid, newborn) && (!newborn.race || starting(world, newborn))) { startCard(el, selected, st, newborn); return; }
     if ((st.folk || st.alien) && CIVIC.has(st.kind) && !st.loose) { raceTownCard(el, selected, st); return; }
     if (st.folk === 'elf') { elfCard(el, selected, st); return; }
