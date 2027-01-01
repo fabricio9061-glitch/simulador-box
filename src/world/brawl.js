@@ -5,19 +5,19 @@
 // Primero discuten. El otro puede disculparse; si no, se van a las manos hasta que uno afloja, o hasta que los separa alguien que los quiere bien.
 // No se mata nadie. Quedan moretones (Bruise), rencor y, el que pegó, más tranquilo. Las tareas están en ai/jobs/brawl-jobs.js.
 // No se pelea con chicos, embarazadas, enfermos ni malheridos, y tampoco con la pareja, los hijos, los padres o los hermanos.
-import { forceOf } from './mettle.js?v=864';
+import { forceOf } from './mettle.js?v=865';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { opinion, bond, foesOf, FRIEND } from './social.js';
 import { nameOf } from './family.js';
-import { temperOf } from './society.js?v=864';
-import { force } from './claims.js?v=864';
-import { struckBy } from './invaders.js?v=864';
+import { temperOf } from './society.js?v=865';
+import { force } from './claims.js?v=865';
+import { struckBy } from './invaders.js?v=865';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { calmOf, madOf } from './mad.js';
-import { heat, keepK } from '../ai/own-way.js?v=864';
+import { heat, keepK } from '../ai/own-way.js?v=865';
 
 const TPD = TICKS_PER_DAY, BRUISE = 1.5 * TPD, KEEP = 3 * TPD;          // cuánto dura un moretón y cuánto dura la bronca, de media
 const keep = (w, e) => KEEP * keepK(w, e);                                // a cada uno le dura distinto (ai/own-way.js)
