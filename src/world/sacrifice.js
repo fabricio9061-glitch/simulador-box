@@ -10,7 +10,7 @@
 // village.rited = lo último: { at, end, how: 'refused' | 'nobody' | 'fled' | 'hidden' | 'stopped' | 'spared' | 'done' | 'off', name, kid, self, yes, no }     village.rites = [cuándo murió alguien]
 // fe.life = { at, how: 'faith' | 'fear' | 'no' }     fe.lost = { at, name, kid, k: cuánto le pesa }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=886';
+import { hourOf } from '../core/calendar.js?v=887';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -19,12 +19,12 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { tieWord } from './life.js?v=886';
-import { adultsOf } from './orders.js?v=886';
-import { tally } from './brawl.js?v=886';
-import { witnessed } from './prayers.js?v=886';
-import { fe, feOf, nudge } from './faith.js?v=886';
-import { altarFor } from './worship.js?v=886';
+import { tieWord } from './life.js?v=887';
+import { adultsOf } from './orders.js?v=887';
+import { tally } from './brawl.js?v=887';
+import { witnessed } from './prayers.js?v=887';
+import { fe, feOf, nudge } from './faith.js?v=887';
+import { altarFor } from './worship.js?v=887';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0], vid = v => v?.id ?? 0, luck = (e, t, k, x = 0.3) => (hash(e, t, k) - 0.5) * x;
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']), kin = (w, e, o) => KIN.has(tieWord(w, e, o)), here = (w, e, v) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0 && (w.get(e, 'Home')?.village ?? 0) === vid(v);
@@ -64,14 +64,14 @@ function choose(w, grid, v, yes, tick) {
   R.name = nameOf(w, R.who); R.kid = lifeStage(w, R.who) === 'young'; tally(grid, R.self ? 'vida:seOfrece' : R.kid ? 'vida:chico' : 'vida:elegido'); return true;
 }
 // El elegido y los suyos hacen lo que les sale. Devuelve cómo terminó, si ya terminó.
-function react(w, grid, v, tick) {
+export function react(w, grid, v, tick) {
   const R = v.rite, e = R.who, L = adultsOf(w, v), m = mindOf(w, e), c = feOf(w, e)?.d.you ?? 0;
   if (R.self) { R.mood = 'accept'; feel(w, e, 'orgullo', 'se ofreció a su dios', tick, 900); }
   else { feel(w, e, 'miedo', 'lo eligieron para el sacrificio'.replace(/^lo/, F(w, e) ? 'la' : 'lo'), tick, 900); strain(w, e, 0.35); for (const [a, b] of Object.entries(R.votes)) if (b === e && w.has(+a, 'Person')) bond(w, e, +a, -0.35, false); }
   const near = L.filter(o => o !== e && (kin(w, o, e) || opinion(w, o, e) > 0.3)), stands = near.filter(o => { const z = mindOf(w, o), l = mine(w, o, v)?.how; return z.bold * 0.7 + (kin(w, o, e) ? 0.4 : 0) + opinion(w, o, e) * 0.35 + (R.kid ? 0.25 : 0) - (l === 'fear' ? 0.3 : l === 'faith' ? 0.45 : 0) - (R.self ? 0.35 : 0) + luck(o, tick, 974) > 0.72; });
   const yes = L.filter(o => o !== e && mine(w, o, v) && mine(w, o, v).how !== 'no');
   if (!R.self) {
-    if (R.kid) { const P = L.filter(o => tieWord(w, o, e) === 'hijo').sort((a, b) => (F(w, b) ? 1 : 0) - (F(w, a) ? 1 : 0))[0]; if (P != null && !v.trek) { (v.banish ??= []).push({ who: P, fled: true, by: null }); R.by = [P]; return 'fled'; } }
+    if (R.kid) { const mom = w.get(e, 'Family')?.mother, P = L.filter(o => tieWord(w, o, e) === 'hijo' && (o === mom || !L.includes(mom)) && (mine(w, o, v)?.how !== 'faith' || (feOf(w, o)?.d.you ?? 0) * 0.8 + luck(o, tick, 978) < 0.75)).sort((a, b) => (F(w, b) ? 1 : 0) - (F(w, a) ? 1 : 0))[0]; if (P != null && !v.trek) { (v.banish ??= []).push({ who: P, fled: true, by: null }); R.by = [P]; return 'fled'; } }
     else if (0.6 * m.bold + 0.35 * m.active - 0.35 * c + luck(e, tick, 975) > 0.36 && !v.trek) { (v.banish ??= []).push({ who: e, fled: true, by: null }); return 'fled'; }
   }
   if (stands.length >= 2 && stands.length * 2 >= yes.length) { R.by = stands; return 'stopped'; }

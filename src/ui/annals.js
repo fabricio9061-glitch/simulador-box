@@ -2,11 +2,11 @@
 //
 // buildAnnals(ui): ui = { annals(), tick(), sample(), species, animals(row), icon(id), go(x, y), speed(), setSpeed(s), onOpen(), onOption(v) }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { HOUR, YEAR_DAYS, dayParts, hourText, yearDay } from '../core/calendar.js?v=886';
-import { MAX_SPEED, paceName } from '../core/pace.js?v=886';
-import { settings } from '../core/settings.js?v=886';
-import { cardIcon } from './icons-card.js?v=886';
-import { speciesIn } from './news-icon.js?v=886';
+import { HOUR, YEAR_DAYS, dayParts, hourText, yearDay } from '../core/calendar.js?v=887';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=887';
+import { settings } from '../core/settings.js?v=887';
+import { cardIcon } from './icons-card.js?v=887';
+import { speciesIn } from './news-icon.js?v=887';
 
 export const FAST = 10;                                                   // desde esta velocidad se escapa lo que pasa: al bajar, se cuenta
 export const ON_BIG = [['go', 'Seguir'], ['slow', 'Ir a x1'], ['pause', 'Pausar']];

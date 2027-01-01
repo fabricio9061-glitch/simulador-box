@@ -3,12 +3,12 @@
 // las etapas (hojas, pimpollos, en flor, semillas) y se mecen con las mismas ráfagas que el pasto. Cada flor que se ve es una
 // casilla con flores de verdad (grid.flower): de ahí sacan néctar las abejas y las mariposas.
 import { frostTile } from '../world/frost.js';
-import { TILE } from './terrain-render.js?v=886';
+import { TILE } from './terrain-render.js?v=887';
 import { HD_Z } from './hd.js';
-import { half } from './plants.js?v=886';
-import { windAt } from './grass.js?v=886';
-import { dugAt } from './ground.js?v=886';
-import { onCliff } from './mountain.js?v=886';
+import { half } from './plants.js?v=887';
+import { windAt } from './grass.js?v=887';
+import { dugAt } from './ground.js?v=887';
+import { onCliff } from './mountain.js?v=887';
 import { hash } from '../core/rng.js';
 import { FLOWERS, bloomOf } from '../world/insects.js';
 import { isTall } from '../world/flower-room.js';
