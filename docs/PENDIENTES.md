@@ -1,6 +1,12 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-01, con la v886. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-01, con la v896. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Mentes individuales, v896.** Cada cual comprueba los resultados de su plan y puede retomar lo pendiente o cambiar de comida. El carácter influye en cuándo vuelve a intentarlo. Para contar experiencias de comida, agua o peligro elegimos una pausa de 120 pasos desde el último aviso de la misma causa y del mismo lugar. Queda por medir cómo afecta a largo plazo a los animales que vuelven a la misma aguada.
+
+- Pasaron las 36 pruebas de `prueba-*-auditoria.mjs`, `prueba-*mente*.mjs` y `prueba-guardar-plan.mjs`. Incluyen tres vecinos despejando el mismo árbol, la salida de uno sin perder el avance y el límite de tres de la v895. En `mente-razas.mjs` se probó la parte de reacciones al peligro de orcos, elfos, alienígenas, enanos y neandertales.
+- Isla 2026 con 12 aldeanos durante dos días. Al empezar el tercero seguían las 12 personas y los 6 ciervos. En otra partida de esa isla guardada en v895, las dos aldeas conservaron a las 12 personas. Se abrió en la nueva versión, pasó medio día, se guardó y volvió a abrir con el mismo formato 489. Los recuentos por especie coincidieron en las dos cargas.
+- La memoria de lugares es compartida como mecanismo, cada individuo guarda sus experiencias. Los planes de varios pasos siguen dependiendo de lo que hace cada especie. Falta observar en partida larga a cada especie con conducta propia y probar más combinaciones de pueblos.
 
 **Arreglos de simulación de la v886.** [Resultados y alcance](REVISION-SIMULACION.md). Los pueblos ya deciden por separado cuándo ampliar sus viviendas.
 
