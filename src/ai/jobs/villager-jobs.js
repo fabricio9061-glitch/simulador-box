@@ -69,11 +69,12 @@ import { hiveForHarvest, honeyToTake, pestAt, stirHive } from '../../world/insec
 import { die } from '../../world/critter-mind.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
 const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '#e2b77a', stone: '#d5d9e0', wheat: '#f2d27a', milk: '#f4f1ea', wool: '#f4f1ea', fish: '#9fd7ff', bread: '#f2c94c', ...GOOD_COLOR };
-const ONE = { axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico de piedra', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', rod: 'caña de pescar', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
+const ONE = { uhorn: 'cuerno de unicornio', axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico de piedra', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', rod: 'caña de pescar', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const PLURAL = { hueso: 'huesos', pluma: 'plumas', abrigo: 'abrigos' };
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { grabAt } from '../../world/encroach.js?v=872';
+import { uniSlain } from '../../world/unicorn-folk.js?v=872';
 import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=872';
 import { goForTool, toolStep } from './tool-trip.js?v=872';
 import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=872';
@@ -612,6 +613,7 @@ export const VILLAGER_JOBS = {
               if (ctx.village) (ctx.village.kills ??= []).push(P);
               job.phase = 'butcher'; job.repathAt = 0; job.killed = true;
               trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; N.hunts = (N.hunts ?? 0) + 1; }
+              if (w.get(P, 'Species').id === 'unicorn') uniSlain(w, grid, e, tick);   // y el cuerno (world/unicorn-folk.js)
               const big = SPECIES[w.get(P, 'Species').id].meat >= 40;
               if (big && ctx.village) newsHunt(w, ctx.root ?? ctx.village, e, w.get(P, 'Species').id, band, tick);
               if (big && ctx.village) (ctx.village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${nameOf(w, e)} cazó ${aName(w, P)}` });

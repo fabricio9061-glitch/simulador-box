@@ -36,6 +36,7 @@ import { invaders } from './invaders.js?v=872';
 import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=872';
 import { WHY, kin, wrong } from './brawl.js?v=872';
 import { learnUse } from './customs.js?v=872';
+import { mourns } from './unicorn-folk.js?v=872';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -88,7 +89,8 @@ function takeOf(w, e, N, root) {
     else { S.gain = d.st === 'ally' ? 0.3 + 0.4 * m.social + 0.4 * V : 0; S.wary = 0.15 + 0.35 * m.nervous + 0.2 * (1 - m.social) - 0.3 * V; }
   } else if (N.k === 'beast') {
     if (d.who === e) return 'own'; const o = op(d.who), big = 0.05 * clamp((d.n ?? 1) - 1, 0, 4) + (d.big ? 0.12 : 0), fled = d.end === 'ran';
-    if (!fled) S.awe = 0.18 + 0.3 * m.social + 0.2 * m.curious + 0.35 * o + big; else S.mock = 0.12 + 0.35 * m.bold + 0.2 * spite(w, e) - 0.6 * o;
+    const ache = d.beast === 'unicorn' && d.end === 'hunt' ? mourns(w, e) : 0; if (d.beast === 'unicorn' && d.end === 'hunt') S.mad = 0.15 + 0.2 * m.social + 1.1 * ache - 0.5 * o;   // mató al unicornio (world/unicorn-folk.js)
+    if (!fled) S.awe = -ache + 0.18 + 0.3 * m.social + 0.2 * m.curious + 0.35 * o + big; else S.mock = 0.12 + 0.35 * m.bold + 0.2 * spite(w, e) - 0.6 * o;
     if (d.end !== 'hunt') S.fear = 0.08 + 0.5 * m.nervous + 0.2 * (1 - m.bold) + big; S.calm = 0.25 + 0.25 * (1 - m.active);
   } else if (N.k === 'brawl') {
     if (d.who === e || d.vict === e) return 'own'; const a = op(d.who), b = op(d.vict);
@@ -134,7 +136,7 @@ function settle(w, e, N, tick, again = 0) {                               // aga
     else if (take === 'fear' && M) { M.stress = Math.min(0.9, M.stress + 0.1 * c); feel(w, e, 'miedo', `empezó la guerra con ${d.place}`, tick, 400); }
     else if (take === 'relief' && M) { M.stress = Math.max(0, M.stress - 0.15 * c); feel(w, e, 'alegria', `terminó la guerra con ${d.place}`, tick, 400); }
   } else if (N.k === 'beast') {
-    if (take === 'awe') love(w, e, N, d.who, 0.09 * c); else if (take === 'mock') love(w, e, N, d.who, -0.05 * c); else if (take === 'fear' && M) M.stress = Math.min(0.9, M.stress + 0.05 * c);
+    if (take === 'mad') { love(w, e, N, d.who, -0.25 * c); feel(w, e, 'tristeza', `${d.name} mató al unicornio`, tick, TPD / 4); } else if (take === 'awe') love(w, e, N, d.who, 0.09 * c); else if (take === 'mock') love(w, e, N, d.who, -0.05 * c); else if (take === 'fear' && M) M.stress = Math.min(0.9, M.stress + 0.05 * c);
   } else if (N.k === 'brawl') { if (take === 'mad') love(w, e, N, d.who, -0.1 * c); }
   else if (N.k === 'pair') {
     const x = d.who === w.get(e, 'Family')?.partner ? d.wth : d.who;
