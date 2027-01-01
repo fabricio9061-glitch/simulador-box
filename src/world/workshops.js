@@ -1,20 +1,21 @@
-import { voiceOf } from './polity.js?v=883';
+import { voiceOf } from './polity.js?v=884';
+import { FARM, fieldOwner } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hutSite } from './housing.js';
+import { canHut, hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=883';
+import { iceRecipe } from './ice-folk.js?v=884';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=883';
-import { wantedGear, wantedRod } from './bow.js?v=883';
+import { wantsBasket } from './basket.js?v=884';
+import { wantedGear, wantedRod } from './bow.js?v=884';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=883';
-import { wantsMarket, stallOf } from './stall.js?v=883';
-import { bridgePlan } from './bridge.js?v=883';
-import { wantsTower } from './lookout.js?v=883';
+import { wantsRack } from './drying.js?v=884';
+import { wantsMarket, stallOf } from './stall.js?v=884';
+import { bridgePlan } from './bridge.js?v=884';
+import { wantsTower } from './lookout.js?v=884';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -239,18 +240,42 @@ export function workshopSystem(w, grid, village, tick) {
   }
   if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
-  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && countOf(store, 'wheat') >= 20 ? BUILD.MILL
+  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && grainComing(grid, village, store, own) ? BUILD.MILL
     : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET   // barato, y los que comercian ya lo están necesitando
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
     : !has(w, village.granary) && !pending(BUILD.GRANARY) && village.huts.length >= 5 && (village.spoiled ?? 0) >= 10 ? BUILD.GRANARY
     : !has(w, village.press) && !pending(BUILD.PRESS) && village.huts.length >= 3 && countOf(store, 'olive') + countOf(store, 'sunseed') >= 6 && countOf(store, 'stone') >= 6 ? BUILD.PRESS : tower ? BUILD.LOOKOUT : 0;   // granero cuando ya se perdió comida
-  if (want !== BUILD.RACK && grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan; al secadero, que es chico, no lo frena nada: una torre sin madera lo tuvo un día y medio esperando)
-  const common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
-  const site = common ? common[1] : want ? hutSite(grid, village, WORKSHOPS[want].kind) : null, kind = common ? common[0] : want;
+  if (want !== BUILD.RACK && want !== BUILD.MILL && grid.planList.some(i => WORKSHOPS[grid.plan[i]] && grid.planOwner[i] === (village.id ?? 0))) return;   // un taller a la vez (las chozas pendientes no lo frenan; al secadero, que es chico, y al molino, que es el pan de todos, no los frena nada: una torre sin madera lo tuvo un día y medio esperando)
+  const kept = want === BUILD.MILL ? freeMill(grid, village) : null, common = want ? null : commonsWant(w, grid, village, store, adults, pending);   // plaza con fogón, colmenar y taberna
+  const site = common ? common[1] : kept ?? (want ? hutSite(grid, village, WORKSHOPS[want].kind) : null), kind = common ? common[0] : want;
   if (!site || !placePlan(grid, site[0], site[1], kind, village.id ?? 0)) return;
   if (site.why) (village.whys ??= {})[site[1] * grid.w + site[0]] = site.why;
   (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `${voiceOf(village)} ordenó construir ${{ [BUILD.MILL]: 'un molino', [BUILD.SMITHY]: 'una herrería', [BUILD.HEALER]: 'una casa de sanación', [BUILD.GRANARY]: 'un granero para que no se eche a perder la comida', [BUILD.PRESS]: 'una prensa para hacer aceite', [BUILD.LOOKOUT]: 'una torre de vigía', [BUILD.MARKET]: 'un puesto de mercado para los que vienen a comerciar', [BUILD.PLAZA]: 'una plaza con un fogón para juntarse a la noche', [BUILD.APIARY]: 'un colmenar para tener miel', [BUILD.TAVERN]: 'una taberna', [BUILD.RACK]: 'un secadero para que duren el pescado y la carne' }[kind]}${site.why ? `, ${site.why}` : ''}` });
+}
+
+// El lugar del molino, guardado desde que hay campo (kept.js). Se busca de nuevo si algo lo arruinó, y se suelta cuando la obra empieza o si el pueblo ya tiene uno.
+const MILL_TOWN = 20;
+export function keepMill(w, grid, village, tick, people) {
+  const id = village.id ?? 0, L = (grid.kept ?? []).filter(k => k.v !== id); let at = village.millAt ?? null; grid.kept = L;   // suelto el mío para poder mirar si todavía entra
+  if (has(w, village.mill) || grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) at = null;
+  else if (at && tick % 600 === 0 && !canHut(grid, ...at)) at = null;
+  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) { const s = hutSite(grid, village, 'mill'); if (s) at = [s[0], s[1]]; }
+  village.millAt = at; if (at) grid.kept = [...L, { v: id, x: at[0], y: at[1] }];
+}
+function freeMill(grid, village) {
+  const at = village.millAt; if (!at) return null;
+  grid.kept = (grid.kept ?? []).filter(k => k.v !== (village.id ?? 0)); village.millAt = null;
+  if (!canHut(grid, ...at) || [-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[(at[1] + a) * grid.w + at[0] + b] === 2))) return null;   // le pasó un sendero por encima: buscan otro
+  const s = [...at]; s.why = 'al lado del campo, donde ya le habían guardado el lugar'; return s;
+}
+
+// ¿Vale la pena un molino? Con trigo guardado, o con el trigal por madurar: si esperan a tener veinte juntos en el almacén, un pueblo grande se lo come en grano antes
+// y el molino no llega nunca. Molido y horneado rinde una cuarta parte más.
+function grainComing(grid, village, store, people) {
+  if (countOf(store, 'wheat') >= 20) return true;
+  let n = 0; for (const i of grid.farmList) if (!grid.crop[i] && (grid.farm[i] === FARM.RIPE || (grid.farm[i] === FARM.SOWN && grid.growth[i] > 0.45)) && fieldOwner(grid, i) === (village.id ?? 0)) n++;
+  return n >= Math.max(20, people);
 }
 
 // Comida que se echa a perder: una vez por día se pierde una parte de lo guardado en el almacén.

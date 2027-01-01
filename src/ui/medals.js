@@ -1,24 +1,24 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=883';
-import { humanFrame } from '../render/rig-human.js?v=883';
-import { portrait } from '../render/portrait.js?v=883';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=883';
-import { herbFrame } from '../render/herbs.js?v=883';
-import { boatArt } from '../render/yard.js?v=883';
+import { beastFrame } from '../render/beasts.js?v=884';
+import { humanFrame } from '../render/rig-human.js?v=884';
+import { portrait } from '../render/portrait.js?v=884';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=884';
+import { herbFrame } from '../render/herbs.js?v=884';
+import { boatArt } from '../render/yard.js?v=884';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=883';
+import { potsFrame } from '../render/pots.js?v=884';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=883';
-import { iconCanvas } from './icons.js?v=883';
-import { altarFrame } from '../render/shrine.js?v=883';
-import { tombFrame } from '../render/tombs.js?v=883';
-import { mineCanvas } from '../render/mine.js?v=883';
-import { ruinFrame } from '../render/ruins.js?v=883';
-import { lifeCanvas } from './icons-life.js?v=883';
-import { landCanvas } from './icons-land.js?v=883';
-import { townCanvas } from './icons-town.js?v=883';
+import { shipPic, wreckPic } from '../render/mothership.js?v=884';
+import { iconCanvas } from './icons.js?v=884';
+import { altarFrame } from '../render/shrine.js?v=884';
+import { tombFrame } from '../render/tombs.js?v=884';
+import { mineCanvas } from '../render/mine.js?v=884';
+import { ruinFrame } from '../render/ruins.js?v=884';
+import { lifeCanvas } from './icons-life.js?v=884';
+import { landCanvas } from './icons-land.js?v=884';
+import { townCanvas } from './icons-town.js?v=884';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;

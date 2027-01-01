@@ -10,7 +10,8 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=883';
+import { dirty } from './clearing.js?v=884';
+import { KEPT, keptAt } from './kept.js?v=884';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -138,7 +139,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     let trees = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (dirty(grid, (y + dy) * W + x + dx)) trees++;
     s += Math.max(0, trees - 2) * (kind === 'hut' ? 2.6 : 1.4);                                      // buscan un claro: talar un lugar entero lleva más que caminar unos pasos (dos o tres árboles sirven de madera)
     const crop = near(farms, x, y), plot = near(fields, x, y);
-    if (kind === 'mill') s = s * 0.35 + Math.abs(Math.min(crop, plot) - 4) * 2.5;
+    if (kind === 'mill') s = s * 0.35 + Math.abs(Math.min(crop, plot) - 4) * 2.5 + trees * 2.5;   // mejor despejado: con árboles encima, el molino pasaba días marcado sin que nadie lo empezara (v879)
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
     if (kind === 'smithy') s += Math.max(0, 8 - near(huts, x, y)) * 2.5;
     if (kind === 'barracks') s = s * 0.5 + Math.abs(d - edge) * 0.8;
@@ -175,7 +176,7 @@ const lake = (grid, i) => (grid.lakeId?.[i] ?? -1) >= 0 && !!grid.lakeWet?.[i];
 export function fieldFree(grid, x, y) {
   if (!grid.inside(x, y) || !grid.passable(x, y) || !canPlow(grid, x, y)) return false;
   const i = y * grid.w + x;
-  if (grid.street?.[i] === 2 || grid.road?.[i] > 1 || (grid.pen?.[i] ?? -1) >= 0) return false;
+  if (grid.street?.[i] === 2 || grid.road?.[i] > 1 || (grid.pen?.[i] ?? -1) >= 0 || keptAt(grid, x, y, 1)) return false;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {       // una casilla de aire alrededor de casas, cercas y obras
     if (!grid.inside(x + dx, y + dy)) return false;
     const j = i + dy * grid.w + dx;
@@ -297,6 +298,7 @@ export function streetSystem(w, grid, village, tick) {
   // Delante de las casas el sendero va por la vereda, una casilla más afuera, y no por donde entraría otra casa al costado: así la hilera puede seguir.
   for (const [x, y, kind] of homes) if (kind === 'hut') { doors.add((y + 1) * W + x); for (let dy = -3; dy <= 1; dy++) for (let dx = -6; dx <= 6; dx++) if (dx || dy < 1) houses.add((y + dy) * W + x + dx); }
   for (const i of doors) houses.delete(i);
+  for (const k of grid.kept ?? []) for (let dy = KEPT[2]; dy <= KEPT[3]; dy++) for (let dx = KEPT[0]; dx <= KEPT[1]; dx++) houses.add((k.y + dy) * W + k.x + dx);   // ni por donde va a ir el molino
   const goals = [];
   for (const [x, y, kind, e] of homes) if (e != null && e !== village.storage) goals.push([kind === 'plaza' ? [x, y + 3] : [x, y + 1], `e${e}`]);
   for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.kind === 'dock' && (st.village ?? 0) === vid) goals.push([dockFoot(grid, p), `e${e}`]); }
