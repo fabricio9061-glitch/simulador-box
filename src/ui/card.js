@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=895';
-import { landIcon } from './icons-land.js?v=895';
-import { cardIcon } from './icons-card.js?v=895';
-import { points } from './card-bits.js?v=895';
-import { showScene } from './card-scene.js?v=895';
+import { iconURL } from './icons.js?v=896';
+import { landIcon } from './icons-land.js?v=896';
+import { cardIcon } from './icons-card.js?v=896';
+import { points } from './card-bits.js?v=896';
+import { showScene } from './card-scene.js?v=896';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));

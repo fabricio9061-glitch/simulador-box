@@ -1,22 +1,22 @@
 // Dibujo de panales e insectos (las flores, en flowers.js; los hormigueros son parte del suelo, en diggings.js), a la misma escala de píxel que el resto del arte (16 píxeles por casilla).
 // Los insectos se ven solo de cerca.
 import { DUNG_LOW, dungScale } from '../world/dung-room.js';
-import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=895';
+import { applyWrithe, blush, fitOf, writheAt } from './writhe.js?v=896';
 import { toxLook, zombieLook } from '../world/mad.js';
-import { marked, markOf } from './marks.js?v=895';
-import { biteOfC, smallBite } from './zombie-acts.js?v=895';
-import { drawBugBirth } from './tiny-art.js?v=895';
+import { marked, markOf } from './marks.js?v=896';
+import { biteOfC, smallBite } from './zombie-acts.js?v=896';
+import { drawBugBirth } from './tiny-art.js?v=896';
 import { tinyStage } from '../world/tiny-birth.js';
 import { isTall } from '../world/flower-room.js';
-import { owns } from './pointed.js?v=895';
-import { TILE } from './terrain-render.js?v=895';
+import { owns } from './pointed.js?v=896';
+import { TILE } from './terrain-render.js?v=896';
 import { HD_Z } from './hd.js';
 import { outlined } from './sprites.js';
 import { mound, buried } from '../world/toritos.js';
 import { wormIn, casts } from '../world/worms.js';
-import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, wrigglerPupaFrame, deepFrame, mosquitoFrame, mosquitoRaftFrame, dungFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=895';
-import { depthAt } from './water.js?v=895';
-import { withWeb, spiderBody } from './spiders.js?v=895';
+import { beeFrame, flyFrame, wetFlyFrame, wetAntFrame, wetTermiteFrame, queenFrame, butterflyFrame, hopperFrame, cricketFrame, sunkFrame, wetBeeFrame, wetCaterpillarFrame, grubFrame, wrigglerFrame, wrigglerPupaFrame, deepFrame, mosquitoFrame, mosquitoRaftFrame, dungFrame, grubPupaFrame, flyEggFrame, beetleFrame, beetleFlyFrame, beetleGrubFrame, beetleHoleFrame, dragonFrame, nymphFrame, isocaFrame, toritoFrame } from './bug-frames.js?v=896';
+import { depthAt } from './water.js?v=896';
+import { withWeb, spiderBody } from './spiders.js?v=896';
 import { termiteBody } from './termites.js';
 import { onWall } from '../world/termites.js';
 import { FLOWERS, BUTTERFLIES, HIVE_AT, bloomOf } from '../world/insects.js';
