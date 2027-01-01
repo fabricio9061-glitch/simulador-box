@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=865';
-import { humanFrame } from '../render/rig-human.js?v=865';
-import { portrait } from '../render/portrait.js?v=865';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=865';
-import { boatArt } from '../render/yard.js?v=865';
+import { beastFrame } from '../render/beasts.js?v=866';
+import { humanFrame } from '../render/rig-human.js?v=866';
+import { portrait } from '../render/portrait.js?v=866';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=866';
+import { boatArt } from '../render/yard.js?v=866';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=865';
+import { potsFrame } from '../render/pots.js?v=866';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=865';
-import { iconCanvas } from './icons.js?v=865';
-import { tombFrame } from '../render/tombs.js?v=865';
-import { mineCanvas } from '../render/mine.js?v=865';
-import { ruinFrame } from '../render/ruins.js?v=865';
-import { lifeCanvas } from './icons-life.js?v=865';
-import { landCanvas } from './icons-land.js?v=865';
-import { townCanvas } from './icons-town.js?v=865';
+import { shipPic, wreckPic } from '../render/mothership.js?v=866';
+import { iconCanvas } from './icons.js?v=866';
+import { tombFrame } from '../render/tombs.js?v=866';
+import { mineCanvas } from '../render/mine.js?v=866';
+import { ruinFrame } from '../render/ruins.js?v=866';
+import { lifeCanvas } from './icons-life.js?v=866';
+import { landCanvas } from './icons-land.js?v=866';
+import { townCanvas } from './icons-town.js?v=866';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -99,7 +99,7 @@ const ART = {
   enjambre: () => [[landCanvas('hive'), 24, 42]], rompehielos: () => [[lifeCanvas('iceberg'), 24, 41, 0, 1], [crack(), 24, 37]], cena: () => [[portrait('spider'), 19, 35], [half(portrait('spider')), 36, 41, 1], [iconCanvas('heart'), 34, 22]], espuma: () => [[portrait('hedgehog'), 22, 39], [foam(), 35, 38]],
   martillo: () => [[portrait('seaotter'), 27, 40, 0, 1], [pebble(), 22, 28]], cunamar: () => [[portrait('seaotter'), 24, 40, 0, 1], [half(portrait('seaotter')), 25, 29]], balsa: () => [[portrait('seaotter'), 21, 37], [portrait('seaotter'), 27, 43, 1], [kelp(), 9, 44], [kelp(), 40, 44, 1]],
   pradera: () => [[kelp(), 11, 36], [kelp(), 38, 35, 1], [portrait('seaotter'), 24, 22], [portrait('urchin'), 16, 42], [portrait('urchin'), 32, 41]], corriente: () => [[half(portrait('urchin')), 11, 18], [half(portrait('clam')), 23, 22], [half(portrait('urchin')), 33, 28], [portrait('urchin'), 24, 42]], hondo: () => [[portrait('seaotter'), 24, 22], [portrait('clam'), 24, 42]],
-  agualimpia: () => [[beast('unicorn'), 21, 42], [iconCanvas('drop'), 38, 40]], falda: () => [[who(GREEN, 'F'), 11, 41], [beast('unicorn'), 31, 41, 1]],
+  agualimpia: () => [[beast('unicorn'), 21, 42], [half(landCanvas('water')), 38, 41]], falda: () => [[who(GREEN, 'F'), 11, 41], [beast('unicorn'), 31, 41, 1]],
   olvido: () => [[portrait('squirrel'), 16, 41], [saplingFrame('oak', 'green0', 1), 35, 41]], truco: () => [[portrait('squirrel'), 16, 41], [half(portrait('squirrel')), 37, 40, 1]],
   ajolote: () => [[portrait('axolotl'), 24, 38]], ajolotepata: () => [[kelp(), 8, 42], [portrait('axolotl'), 26, 38]], ajolotecria: () => [[half(portrait('axolotl')), 24, 30], [half(half(portrait('axolotl'))), 11, 43], [half(half(portrait('axolotl'))), 24, 45], [half(half(portrait('axolotl'))), 37, 43]],
   pulpocangrejo: () => [[half(portrait('octopus')), 17, 28], [portrait('crab'), 31, 42]], puertapiedra: () => [[half(portrait('octopus')), 24, 32], [pebble(), 13, 42], [pebble(), 24, 44, 1], [pebble(), 35, 42]],
