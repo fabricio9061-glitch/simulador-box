@@ -1,6 +1,7 @@
 // Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse.
-import { swap } from '../../world/economy.js?v=867';
-import { goFront } from '../doorway.js?v=867';
+import { drankAt } from '../unicorn.js?v=868';
+import { swap } from '../../world/economy.js?v=868';
+import { goFront } from '../doorway.js?v=868';
 import { coldFor } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -15,7 +16,7 @@ import { waterFor } from '../utility.js';
 import { nearTown } from '../../world/on-road.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
-import { byTheFire, tellerNear } from '../../world/together.js?v=867';
+import { byTheFire, tellerNear } from '../../world/together.js?v=868';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {
@@ -71,7 +72,8 @@ export const HUMAN_JOBS = {
       if (!where) return 'FAIL';
       job.label = `Tomando agua en ${where}`; atWell(ctx, e, job, 'sip');
       n.thirst = Math.min(1, (n.thirst ?? 1) + 0.02);
-      return n.thirst >= 0.98 ? 'DONE' : 'RUNNING';
+      if (n.thirst >= 0.98) { if (job.src?.kind === 'lake') drankAt(ctx, e); return 'DONE'; }
+      return 'RUNNING';
     },
   },
 

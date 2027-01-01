@@ -11,10 +11,10 @@ import { floatText } from '../core/fx.js';
 import { mindOfC, scared } from './critter-mind.js';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
-import { isAlien } from '../data/races.js?v=867';
-import { bowReady, canShoot } from './bow.js?v=867';
+import { isAlien } from '../data/races.js?v=868';
+import { bowReady, canShoot } from './bow.js?v=868';
 
-const JUMPY = { socavon: 0.1, encono: 0.1, raigon: 0.1, amasijo: 0.1, engendro: 0.1, lobizon: 0.1, aracne: 0.15, cow: 0.35, sheep: 0.75, goat: 0.6, chicken: 0.8, deer: 0.85, rabbit: 0.85, mouse: 0.8, dog: 0.45, cat: 0.7, elephant: 0.35, bear: 0.3, lion: 0.35, gorilla: 0.4, sobek: 0.1, atomo: 0.1, coloso: 0.1, bigfoot: 0.6 };
+const JUMPY = { socavon: 0.1, encono: 0.1, raigon: 0.1, amasijo: 0.1, engendro: 0.1, lobizon: 0.1, aracne: 0.15, cow: 0.35, unicorn: 0.45, sheep: 0.75, goat: 0.6, chicken: 0.8, deer: 0.85, rabbit: 0.85, mouse: 0.8, dog: 0.45, cat: 0.7, elephant: 0.35, bear: 0.3, lion: 0.35, gorilla: 0.4, sobek: 0.1, atomo: 0.1, coloso: 0.1, bigfoot: 0.6 };
 const FAR = 7;                                                          // hasta dónde le tiene miedo el que corre
 const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 // La nave que tiene más cerca (la que está guardada adentro de la madre no cuenta).

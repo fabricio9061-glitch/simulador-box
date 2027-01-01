@@ -14,7 +14,7 @@
 //   el jabalí y el chancho, que no transpiran, se revuelcan en el barro de la orilla (y el barro además les saca los
 //   bichos). En la tierra nevada los de manada duermen apiñados (gastan menos) y el que queda solo con la nieve tiembla.
 import { friends, kithText } from './kith.js';
-import { forceOf } from '../world/mettle.js?v=867';
+import { forceOf } from '../world/mettle.js?v=868';
 import { luckOf, times } from '../world/luck.js';
 import { dislike } from '../world/habitat.js';
 import { hotNow } from '../world/climate.js';
@@ -29,19 +29,20 @@ import { opinion } from '../world/social.js';
 import { senescence, vitalOf } from './vitality.js';
 import { ethologyText } from './ethology.js';
 import { meerkatText } from './meerkats.js';
-import { lionText } from './lions.js?v=867';
-import { gorillaText } from './gorillas.js?v=867';
-import { colosoText } from './coloso.js?v=867';
-import { atomoText } from './atomo.js?v=867';
-import { sobekText } from './sobek.js?v=867';
-import { lobizonText } from './lobizon.js?v=867';
-import { socavonText } from './socavon.js?v=867';
-import { enconoText } from './encono.js?v=867';
-import { raigonText } from './raigon.js?v=867';
-import { amasijoText } from './amasijo.js?v=867';
-import { engendroText } from './engendro.js?v=867';
-import { aracneText } from './aracne.js?v=867';
-import { bigfootText } from './bigfoot.js?v=867';
+import { lionText } from './lions.js?v=868';
+import { gorillaText } from './gorillas.js?v=868';
+import { colosoText } from './coloso.js?v=868';
+import { atomoText } from './atomo.js?v=868';
+import { sobekText } from './sobek.js?v=868';
+import { lobizonText } from './lobizon.js?v=868';
+import { socavonText } from './socavon.js?v=868';
+import { enconoText } from './encono.js?v=868';
+import { raigonText } from './raigon.js?v=868';
+import { amasijoText } from './amasijo.js?v=868';
+import { engendroText } from './engendro.js?v=868';
+import { aracneText } from './aracne.js?v=868';
+import { unicornText } from './unicorn.js?v=868';
+import { bigfootText } from './bigfoot.js?v=868';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
 import { kindred } from '../data/cerdoli.js';
@@ -61,7 +62,7 @@ export function rankOf(w, e) {
   let r = (g?.size ?? 1) * forceOf(w, e) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
-  if (male && (id === 'deer' || id === 'moose' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;
+  if (male && (id === 'deer' || id === 'moose' || id === 'unicorn' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;
   if (male && id === 'gorilla') r *= 1.8;                                 // pesa el doble que ella   // astas, cuernos y colmillos
   return r;
 }
@@ -81,7 +82,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { gorilla: '¡Uogh!', lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { gorilla: '¡Uogh!', lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', unicorn: '¡Choque de cuernos!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -161,7 +162,7 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), raigonText(w, e), amasijoText(w, e), enconoText(w, e), socavonText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), raigonText(w, e), amasijoText(w, e), enconoText(w, e), socavonText(w, e), aracneText(w, e), bigfootText(w, e), unicornText(w, e)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const kt = kithText(w, e, tick); if (kt) out.push(kt);
@@ -289,7 +290,7 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
-const PANTS = new Set(['cow', 'sheep', 'goat', 'deer', 'moose', 'ratel', 'lobizon']);   // estos, solo cuando la pasan mal de verdad
+const PANTS = new Set(['cow', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'ratel', 'lobizon']);   // estos, solo cuando la pasan mal de verdad
 const PANT = new Set(['lion', 'dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {

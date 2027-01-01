@@ -13,8 +13,8 @@ import { B, FIRST_LAND } from './biomes.js';
 import { MinHeap } from '../core/heap.js';
 import { isleTile } from './ice-isle.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=867';
-import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=867';
+import { hourOf } from '../core/calendar.js?v=868';
+import { feltOf, longing, suits, worseThere, easeText } from './body-heat.js?v=868';
 
 const W = names => names.split(' ').map(n => B[n]);
 // [los suyos, del que más le gusta al que menos] · [donde también vive bien]
@@ -23,7 +23,7 @@ const LIVES = {
   chicken: ['meadow savanna', 'forest cherry jungle hills'],               // la gallina silvestre vive en el borde del monte
   pig: ['forest meadow cherry', 'jungle savanna hills'], boar: ['forest jungle', 'cherry meadow hills'], cerdoli: ['forest cherry meadow', 'jungle hills savanna'],
   rabbit: ['meadow savanna cherry frost', 'forest hills'], mouse: ['meadow savanna forest cherry', 'desert jungle hills'],
-  moose: ['frost', ''], deer: ['forest cherry meadow', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
+  moose: ['frost', ''], unicorn: ['forest meadow', 'cherry hills savanna jungle'], deer: ['forest cherry meadow', 'hills jungle savanna'], wolf: ['forest hills frost', 'cherry meadow savanna mountain'],
   fox: ['forest cherry meadow frost', 'hills savanna mountain'], bear: ['forest hills', 'mountain cherry meadow'],
   otter: ['meadow forest cherry jungle', 'savanna hills'], aardvark: ['savanna', 'desert meadow hills'], meerkat: ['savanna desert', 'meadow hills'], ratel: ['savanna desert', 'meadow hills forest cherry jungle'],
   socavon: ['hills', 'forest savanna meadow cherry jungle snow'], encono: ['forest', 'savanna meadow hills cherry jungle snow'], raigon: ['forest', 'jungle cherry meadow savanna hills snow'], amasijo: ['jungle', 'forest meadow hills cherry savanna'], engendro: ['forest', 'jungle cherry meadow hills savanna snow'], lobizon: ['forest', 'jungle cherry meadow hills snow'], aracne: ['forest', 'jungle cherry meadow savanna'], sobek: ['jungle meadow', 'savanna forest cherry beach desert hills'], atomo: ['savanna meadow hills', 'forest cherry beach jungle desert'], bigfoot: ['forest', 'cherry frost hills jungle meadow mountain'], coloso: ['jungle', 'forest cherry meadow'], gorilla: ['jungle', 'forest cherry'], lion: ['savanna', 'meadow desert hills'], elephant: ['savanna', 'meadow forest cherry jungle desert hills'],

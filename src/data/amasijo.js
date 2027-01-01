@@ -10,7 +10,7 @@ SPECIES.amasijo = {
   sight: 14, meat: 120, attack: 80, meal: 40, rush: 5, prey: [], hungryPrey: [],
   gestationDays: 6, restAfterBirth: 3, litter: [1, 1], twinChance: 0, wean: 0.6, colors: ['#8fcf9c', '#74c6c0', '#a797da'], spot: '#c05a9c',
 };
-const GAME = ['cow', 'sheep', 'goat', 'pig', 'cerdoli', 'boar', 'deer', 'moose', 'elephant', 'lion', 'gorilla', 'bear', 'wolf', 'dog', 'fox', 'chicken', 'rabbit'];
+const GAME = ['cow', 'sheep', 'goat', 'pig', 'cerdoli', 'boar', 'deer', 'moose', 'unicorn', 'elephant', 'lion', 'gorilla', 'bear', 'wolf', 'dog', 'fox', 'chicken', 'rabbit'];
 FOODWEB.amasijo = { name: 'Amasijo', level: 5, eats: [...GAME, 'human', 'carroña'] };
 CAUSE.amasijo = 'amasijo';
 // Le escapan todos, también los que lo querían; los otros mutantes lo miran de frente.

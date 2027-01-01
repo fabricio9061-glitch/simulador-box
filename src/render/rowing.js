@@ -4,8 +4,8 @@
 // · rest: sentado, con el remo cruzado; · sit: sentado sin remo (pesca, o va a vela); · jab: a golpes de remo contra un tiburón;
 // · stand: parado en la cubierta, o de pie en el bote con lo que esté haciendo (el arpón, la lanza).
 // El remo sale de las manos del cuerpo pintado (canvas.grip): así nunca se mueve por su cuenta. Un bote nuevo a remo: sumalo acá.
-import { R, line, bake } from './rig-kit.js?v=867';
-import { half } from './plants.js?v=867';
+import { R, line, bake } from './rig-kit.js?v=868';
+import { half } from './plants.js?v=868';
 
 // Medidas en puntos del dibujo de la persona (32 por casilla, los pies en 29): seat, a qué altura va la cadera; water, dónde está el agua; dx, cuánto más atrás del medio se sienta.
 const SEATS = { umiak: { seat: 25, water: 34, dx: 0 }, skiff: { seat: 28, water: 37, dx: 0 }, boat: { seat: 25, water: 35, dx: -12 }, raft: { seat: 26, water: 35, dx: -16 } };
@@ -13,7 +13,8 @@ const beat = (ms, per, e) => { const u = ms / per + e * 0.618; return u - Math.f
 
 export function rideOf(w, e, brain, ms) {
   if (brain?.march && brain.canoe != null) e = brain.canoe;                 // en el bote de guerra reman todos a la vez
-  const j = brain?.job; if (!brain || brain.over != null || brain.mad?.z) return null;
+  const j = brain?.job; if (j?.type === 'SitLap' && j.sit && !(brain.mad?.z)) return { how: 'sit', seat: 27, lap: true, dx: 0 };   // en el suelo, con las piernas estiradas (ai/unicorn.js)
+  if (!brain || brain.over != null || brain.mad?.z) return null;
   if (j?.type === 'WhaleHunt' && j.aboard) return j.row ? { how: 'row', u: beat(ms, 1500, e), ...SEATS.skiff } : { how: 'stand' };
   const b = brain.canoe ?? (j?.type === 'FishBoat' && j.aboard ? j.boat : null), bt = b != null ? w.get(b, 'Boat') : null; if (!bt) return null;
   const S = SEATS[bt.kind]; if (!S) return { how: 'stand' };
@@ -23,7 +24,7 @@ export function rideOf(w, e, brain, ms) {
   if (bt.kind !== 'umiak' || j?.phase === 'fish') return { how: 'sit', rod: j?.phase === 'fish', ...S };
   return bt.moving && !brain.march?.turn ? { how: 'row', u: beat(ms, bt.shark ? 950 : 1500, e), ...S } : { how: 'rest', ...S };
 }
-export const rideKey = r => (r ? r.how + (r.rod ? 'r' : '') + Math.round((r.u ?? 0) * 24) + ',' + (r.seat ?? '') : '');
+export const rideKey = r => (r ? r.how + (r.rod ? 'r' : r.lap ? 'l' : '') + Math.round((r.u ?? 0) * 24) + ',' + (r.seat ?? '') : '');
 
 // El cuerpo en cada momento de la remada: inclinación, y desde el hombro, la mano de arriba (top) y hacia dónde apunta el remo (a). La de abajo agarra a LOW puntos.
 const LOW = 5.5, ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;

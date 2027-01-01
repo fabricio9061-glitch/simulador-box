@@ -6,12 +6,12 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { SPECIES } from '../data/species.js';
 import { spawnAnimal } from '../entities/spawn.js';
-import { coastOf } from './critters.js?v=867';
+import { coastOf } from './critters.js?v=868';
 import { isleAt } from './ice-isle.js';
 import { kin } from '../ai/herd.js';
 
 const DAY = TICKS_PER_DAY, WAIT = 4 * DAY;                                 // con cuántos días de ausencia, y cada cuánto prueba otro
-const HOUSE = new Set(['human', 'dog', 'cat', 'cerdoli']);                // no son de la isla, o salen de un cruce
+const HOUSE = new Set(['human', 'dog', 'cat', 'cerdoli', 'unicorn']);                // no son de la isla, o salen de un cruce
 
 // Un lugar del mar pegado a la costa, si se puede cerca de los que quedan (huele a los suyos en el viento).
 function landing(grid, rng, near) {

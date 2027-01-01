@@ -9,7 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
-import { goThrough, waysThought } from './lived.js?v=867';
+import { goThrough, waysThought } from './lived.js?v=868';
 import { wayThought } from './craft.js';
 import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
@@ -33,7 +33,7 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
-import { critterShipThought } from '../world/mothership-mind.js?v=867';
+import { critterShipThought } from '../world/mothership-mind.js?v=868';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -49,7 +49,7 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=867';
+import { phaseOf } from '../core/calendar.js?v=868';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
@@ -57,13 +57,13 @@ import { envoyThought } from './jobs/envoy-jobs.js';
 import { marchThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=867';
-import { dryThought } from '../world/drying.js?v=867';
-import { tendThought } from '../world/stall.js?v=867';
-import { shopThought } from '../world/shops.js?v=867';
-import { mintThought } from '../world/coinage.js?v=867';
-import { lookoutThought } from '../world/lookout.js?v=867';
-import { watchThought } from '../world/watch.js?v=867';
+import { repelThought } from '../world/invaders.js?v=868';
+import { dryThought } from '../world/drying.js?v=868';
+import { tendThought } from '../world/stall.js?v=868';
+import { shopThought } from '../world/shops.js?v=868';
+import { mintThought } from '../world/coinage.js?v=868';
+import { lookoutThought } from '../world/lookout.js?v=868';
+import { watchThought } from '../world/watch.js?v=868';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -72,34 +72,35 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=867';
+import { lodgerThought } from './lodgers.js?v=868';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=867';
-import { iceExitThought } from '../world/ice-exit.js?v=867';
-import { fareThought } from './small-fare.js?v=867';
-import { otterThought } from './otters.js?v=867';
-import { bigThought } from './big-game.js?v=867';
-import { mooseThought } from './moose.js?v=867';
-import { lionThought } from './lions.js?v=867';
-import { colosoThought } from './coloso.js?v=867';
-import { atomoThought } from './atomo.js?v=867';
-import { sobekThought } from './sobek.js?v=867';
-import { lobizonThought } from './lobizon.js?v=867';
-import { socavonThought } from './socavon.js?v=867';
-import { enconoThought } from './encono.js?v=867';
-import { raigonThought } from './raigon.js?v=867';
-import { amasijoThought } from './amasijo.js?v=867';
-import { engendroThought } from './engendro.js?v=867';
-import { aracneThought } from './aracne.js?v=867';
-import { bigfootThought } from './bigfoot.js?v=867';
-import { gorillaThought } from './gorillas.js?v=867';
-import { snakeThought } from './snakes.js?v=867';
+import { petThought } from './pets.js?v=868';
+import { iceExitThought } from '../world/ice-exit.js?v=868';
+import { fareThought } from './small-fare.js?v=868';
+import { otterThought } from './otters.js?v=868';
+import { bigThought } from './big-game.js?v=868';
+import { lapThought, unicornThought } from './unicorn.js?v=868';
+import { mooseThought } from './moose.js?v=868';
+import { lionThought } from './lions.js?v=868';
+import { colosoThought } from './coloso.js?v=868';
+import { atomoThought } from './atomo.js?v=868';
+import { sobekThought } from './sobek.js?v=868';
+import { lobizonThought } from './lobizon.js?v=868';
+import { socavonThought } from './socavon.js?v=868';
+import { enconoThought } from './encono.js?v=868';
+import { raigonThought } from './raigon.js?v=868';
+import { amasijoThought } from './amasijo.js?v=868';
+import { engendroThought } from './engendro.js?v=868';
+import { aracneThought } from './aracne.js?v=868';
+import { bigfootThought } from './bigfoot.js?v=868';
+import { gorillaThought } from './gorillas.js?v=868';
+import { snakeThought } from './snakes.js?v=868';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=867';
-import { comfortThought, cozyThought } from './comfort.js?v=867';
+import { awayThought } from '../world/body-heat.js?v=868';
+import { comfortThought, cozyThought } from './comfort.js?v=868';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -151,6 +152,7 @@ const CALLS = {
   socavon: { air: ['¡Brrrum!', 12], ground: ['¡BRRRUM!', 16], water: ['¡Brrrum!', 12] }, encono: { air: ['¡Grrr!', 12], ground: ['¡MUUAAARGH!', 16], water: ['¡Grrr!', 12] }, raigon: { air: ['¡Krooo!', 12], ground: ['¡KROOOAK!', 16], water: ['¡Krooo!', 12] }, amasijo: { air: ['¡Uuomm!', 12], ground: ['¡UUUOOOOMM!', 16], water: ['¡Uuomm!', 12] }, engendro: { air: ['¡Graaah!', 12], ground: ['¡GRAAAH!', 16], water: ['¡Graaah!', 12] }, lobizon: { air: ['¡Grrrauu!', 12], ground: ['¡GRRRAAU!', 16], water: ['¡Grrrauu!', 12] }, aracne: { air: ['¡KRRRSSS!', 12], ground: ['¡KRRRSSS!', 16], water: ['¡KRRRSSS!', 12] }, sobek: { air: ['¡GRRROOOM!', 14], ground: ['¡GRRROOOM!', 20], water: ['¡GRRROOOM!', 14] }, atomo: { air: ['¡SKRAAARK!', 14], ground: ['¡SKRAAARK!', 20], water: ['¡SKRAAARK!', 14] }, bigfoot: { air: ['¡GRUAAA!', 10], ground: ['¡GRUAAA!', 12], water: ['¡GRUAAA!', 10] },
   coloso: { air: ['¡GRUOOOGH!', 14], ground: ['¡GRUOOOGH!', 20], water: ['¡GRUOOOGH!', 14] },
   gorilla: { air: ['¡Uogh!', 8], ground: ['¡Uogh! ¡Uogh!', 14], water: ['¡Uogh!', 9] },
+  unicorn: { air: ['¡Hrronk!', 10], ground: ['¡Hrronk!', 11], water: ['¡Hrronk!', 10] },
   moose: { air: ['¡Bruuf!', 9], ground: ['¡Bruuf! ¡Bruuf!', 10], water: ['¡Bruuuf!', 10] },
   goat: { air: ['¡Meé!', 7], ground: ['¡Beee!', 8], water: ['¡Me-eé!', 8] },
   sheep: { air: ['¡Bé!', 6], ground: ['¡Beee!', 7], water: ['¡Be-eé!', 7] },
@@ -184,7 +186,7 @@ export function shout(w, tick, x, y, by, kind, R = 8) {
 }
 
 // ---------------- llamados para juntarse ----------------
-const RALLY = { gorilla: 'Mmmh...', meerkat: 'Prrr... prrr...', elephant: 'Rrrmm...', cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', moose: '¡Unnh... unnh!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
+const RALLY = { gorilla: 'Mmmh...', meerkat: 'Prrr... prrr...', elephant: 'Rrrmm...', cow: '¡Muuu-uu!', sheep: '¡Beee-ee!', goat: '¡Meee!', deer: '¡Mmh-mmh!', moose: '¡Unnh... unnh!', unicorn: '¡Hiiooonk!', chicken: '¡Cloc, cloc!', pig: '¡Oinc-oinc!', cerdoli: '¡Oinc-oinc!', boar: '¡Groinc!', rabbit: null };
 // Cada 40 ticks: el que quedó solo, o el que acaba de pasar un susto, llama a los suyos; los que lo oyen se acercan.
 export function rallyTick(ctx) {
   const { w, tick, rng } = ctx;
@@ -213,7 +215,7 @@ export function rallyTick(ctx) {
 
 // ---------------- planes de varios pasos ----------------
 const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Unbind', 'Evacuate', 'Hold']);
-const PL_OF = { socavon: 'los suyos', encono: 'los suyos', raigon: 'los suyos', amasijo: 'los suyos', engendro: 'los suyos', lobizon: 'los suyos', aracne: 'las suyas', sobek: 'los suyos', atomo: 'los atomosaurios', bigfoot: 'los suyos', coloso: 'los colosos', meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', lion: 'los leones', gorilla: 'los gorilas', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
+const PL_OF = { socavon: 'los suyos', encono: 'los suyos', raigon: 'los suyos', amasijo: 'los suyos', engendro: 'los suyos', lobizon: 'los suyos', aracne: 'las suyas', sobek: 'los suyos', atomo: 'los atomosaurios', bigfoot: 'los suyos', coloso: 'los colosos', meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', unicorn: 'los unicornios', lion: 'los leones', gorilla: 'los gorilas', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales', Woodland: 'cuidar el monte',
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', EatStored: 'comer algo',
@@ -483,7 +485,7 @@ export function thoughtE(w, e, tick) {
   const out = G && at && !w.has(e, 'Livestock') && !b.mv ? awayThought(b, rateAt(G, w.get(e, 'Species').id, at.x, at.y, b.likes), cur, n.hunger ?? 1) : '';
   if (out) return out;
   const cz = comfortThought(b, cur); if (cz) return cz;                  // el calor o el frío que tiene (ai/comfort.js)
-  const et = iceExitThought(w, e) || fareThought(w, e) || petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || lionThought(w, e) || gorillaThought(w, e) || colosoThought(w, e) || atomoThought(w, e) || sobekThought(w, e) || aracneThought(w, e) || lobizonThought(w, e) || engendroThought(w, e) || raigonThought(w, e) || amasijoThought(w, e) || enconoThought(w, e) || socavonThought(w, e) || bigfootThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
+  const et = iceExitThought(w, e) || fareThought(w, e) || petThought(w, e, tick) || ethologyThought(w, e, tick, fem) || elephantThought(w, e) || meerkatThought(w, e) || ratelThought(w, e) || aardvarkThought(w, e) || otterThought(w, e, tick) || mooseThought(w, e) || unicornThought(w, e) || lapThought(w, e) || lionThought(w, e) || gorillaThought(w, e) || colosoThought(w, e) || atomoThought(w, e) || sobekThought(w, e) || aracneThought(w, e) || lobizonThought(w, e) || engendroThought(w, e) || raigonThought(w, e) || amasijoThought(w, e) || enconoThought(w, e) || socavonThought(w, e) || bigfootThought(w, e) || snakeThought(w, e, tick);                           // lo propio de su especie (ai/ethology.js)
   if (et) return et;
   if (cur === 'Wander' || b.settled2 != null && tick - b.settled2 < 900 && cur !== 'Flee' && cur !== 'FleeFire') { const mt = moveThought(b, tick, fem); if (mt) return mt; }   // se muda, o recién encontró lugar
   const ht = herdThought(b, cur, tick, fem);                             // manada, caza en equipo, pareja, barro (ai/herd.js)

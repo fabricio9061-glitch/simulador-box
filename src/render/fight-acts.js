@@ -10,7 +10,7 @@
 //   Con colmillos: mastica y eriza la crin (champ), tajo de costado para arriba (slash), se empujan paleta con paleta (lock).
 import { tickNow } from '../ai/mind.js';
 
-const IDS = ['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli'];
+const IDS = ['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'boar', 'pig', 'cerdoli'];
 export const FIGHTS = new Set(IDS);
 const NAMES = ['bristle', 'nip', 'grip', 'spring', 'haunch', 'nose', 'gullet', 'loom', 'maul', 'wrestle', 'gnaw', 'pin', 'tower', 'gore', 'square', 'ram', 'lock', 'hook', 'crash', 'stomp', 'champ', 'slash', 'slam', 'drive', 'lunge', 'press'];
 export const FIGHT_MODE = Object.fromEntries(NAMES.map(k => [k, k]));
@@ -23,7 +23,7 @@ export const menaceOf = sp => MENACE[sp] ?? 'square';
 
 // 'kick' es el gesto general de patear (gestures.js): la vaca tira la coz.
 // Con qué pega cuando nadie se lo anotó: el que se da vuelta y se defiende, y los del simulador de peleas. n: distinto en cada golpe.
-const WAYS = { wolf: ['nip', 'nip', 'grip'], bear: ['maul', 'maul', 'gnaw'], elephant: ['gore', 'ram', 'gore'], cow: ['hook', 'ram', 'kick'], sheep: ['ram'], goat: ['crash', 'ram', 'hook'], deer: ['hook', 'ram', 'hook'], moose: ['stomp', 'hook', 'stomp'], boar: ['slash', 'slash', 'nip'], pig: ['nip', 'slash', 'nip'], cerdoli: ['slash', 'nip', 'slash'] };
+const WAYS = { wolf: ['nip', 'nip', 'grip'], bear: ['maul', 'maul', 'gnaw'], elephant: ['gore', 'ram', 'gore'], cow: ['hook', 'ram', 'kick'], sheep: ['ram'], goat: ['crash', 'ram', 'hook'], deer: ['hook', 'ram', 'hook'], moose: ['stomp', 'hook', 'stomp'], unicorn: ['hook', 'ram', 'hook', 'kick', 'nip'], boar: ['slash', 'slash', 'nip'], pig: ['nip', 'slash', 'nip'], cerdoli: ['slash', 'nip', 'slash'] };
 export function wayOf(sp, sex, n) {
   if (sp === 'deer' && sex !== 'M') return 'stomp';                       // sin astas, a manotazos
   if (sp === 'moose' && sex !== 'M') return 'stomp';
@@ -65,6 +65,7 @@ export function fightAct(sp, j, moving, brain, sex) {
     case 'Arena': return moving ? null : blowAt(sp, j, T, sex)?.[0] ?? (T - (j.hitAt ?? -99) < 50 ? menaceOf(sp) : null);
     case 'Charge': case 'Frenzy': case 'Zombie': if (!moving && T - (j.grip ?? -99) < 4) return blowAt(sp, j, T, sex)?.[0] ?? 'lock'; return blow();   // los jabalíes, trabados paleta con paleta entre tajo y tajo
     case 'Protect': return blow();
+    case 'HornCharge': return moving ? null : j.stuck > 0 ? 'lock' : blow();   // (ai/unicorn.js)
     case 'StandGround': return j.kick > 26 || (j.close && j.kick < 7) ? 'stomp' : 'square';
   }
   return undefined;
@@ -73,7 +74,7 @@ export function fightAct(sp, j, moving, brain, sex) {
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1);
 function along(K, u) { let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], k = (u - a[0]) / (b[0] - a[0]); return a.slice(1).map((v, n) => mix(v, b[n + 1], k)); }
 // Qué parte de la cabeza toca al otro: a cuántos puntos del centro de la cabeza está.
-const TIP = { wolf: 5, bear: 4.6, polar: 4.8, cow: 3.6, sheep: 3.4, goat: 3.6, deer: 6.4, moose: 7.4, boar: 5, pig: 4.6, cerdoli: 4.8, elephant: 3.8 };
+const TIP = { wolf: 5, bear: 4.6, polar: 4.8, cow: 3.6, sheep: 3.4, goat: 3.6, deer: 6.4, moose: 7.4, unicorn: 10, boar: 5, pig: 4.6, cerdoli: 4.8, elephant: 3.8 };
 // La mano del oso, desde el hombro: [cuándo, adelante, abajo].
 const PAW = [[-9, 4, 3], [-5.5, 1.5, -7], [-2.4, 6, -10], [0, 10.5, -1], [1.4, 10, 3], [3.5, 6, 7], [6, 3, 7]];
 const PAW_LONG = [[-9, 4, 3], [-5.5, 0, -6], [-2.4, 0.5, -10], [0, 10.5, -1], [1.4, 10, 3], [3.5, 6, 7], [6, 3, 7]];   // el oso polar, de cuello largo, la levanta por atrás de la nuca: si no, le tapa la cara

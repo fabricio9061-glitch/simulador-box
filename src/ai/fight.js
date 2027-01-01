@@ -11,15 +11,15 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=867';
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=867';
+import { vigor } from '../world/mutant-kid.js?v=868';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=868';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=867';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=868';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { trodSay } from './trodden.js';
@@ -45,6 +45,7 @@ export const DEFENSE = {
   elephant: { hit: 60, did: 'me tiró al suelo de un trompazo', ally: 0.7 },
   deer: { hit: 6, did: 'me pateó', male: 11, maleDid: 'me embistió con las astas' },
   moose: { hit: 24, did: 'me dio una patada con la pata de adelante', male: 28, maleDid: 'me levantó con las astas' },
+  unicorn: { hit: 24, did: 'me clavó el cuerno', male: 27 },
   goat: { hit: 4, did: 'me dio con los cuernos', male: 6 },
   sheep: { hit: 2.5, did: 'me topó', male: 4 },
   rabbit: { hit: 0.6, did: 'me pateó' },
@@ -235,7 +236,7 @@ export function learnedThreat(w, e, o, tick) {
 }
 
 // ---- la víbora pica al que la pisa o la molesta (cada 10 ticks, desde systems/ai.js) ----
-export const HUGE = new Set(['sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'raigon', 'amasijo', 'atomo', 'coloso', 'bigfoot', 'elephant', 'gorilla', 'cow', 'moose', 'bear', 'lion']);
+export const HUGE = new Set(['sobek', 'aracne', 'lobizon', 'engendro', 'socavon', 'encono', 'raigon', 'amasijo', 'atomo', 'coloso', 'bigfoot', 'elephant', 'gorilla', 'cow', 'moose', 'unicorn', 'bear', 'lion']);
 // Al chico que le pasa al lado y no la molesta casi nunca lo muerde: el veneno le cuesta días juntarlo y lo guarda para cazar o para el que la puede
 // aplastar. La víbora cornuda se refriega las escamas, que suenan como una sierra, y el otro se aparta. A la suricata que la rodea sí le tira.
 export const SLIGHT = new Set(['chicken', 'rabbit', 'mouse', 'meerkat']);
