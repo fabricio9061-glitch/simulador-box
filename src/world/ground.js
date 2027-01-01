@@ -86,10 +86,12 @@ const ARABLE = new Set([B.savanna, B.meadow, B.forest, B.hills, B.cherry, B.jung
 // Una piedra o una veta se dibuja más ancha y alta que su casilla: al costado o justo atrás taparía el cultivo.
 export const byStone = (grid, i) => !!grid.ore && [0, 1, -1, grid.w, -grid.w, grid.w + 1, grid.w - 1].some(d => grid.ore[i + d]);
 // ¿Se puede arar esta casilla? Tampoco debajo de una casa, la hoguera o la plaza, ni pegado a una piedra.
-export function canPlow(grid, x, y, crop = true) {           // crop: false para un corral, que sí puede tener una piedra al lado
+export function canPlow(grid, x, y, crop = true, dry = false) {           // crop: false para un corral, que sí puede tener una piedra al lado
   const i = y * grid.w + x;
-  return !underBuildings(grid, i) && ARABLE.has(grid.map.bio[i]) && !(crop ? byStone(grid, i) : grid.ore?.[i]) && !grid.basalt?.[i] && !grid.brook?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !homes(grid).has(i);
+  return !underBuildings(grid, i) && (dry || ARABLE.has(grid.map.bio[i])) && !(crop ? byStone(grid, i) : grid.ore?.[i]) && !grid.basalt?.[i] && !grid.brook?.[i] && !dryLake(grid, i) && !onCave(grid, x, y, 1) && !onRock(grid, x, y) && !homes(grid).has(i);
 }
+// Un corral no pide tierra de sembrar: también va en el desierto. En la arena de la playa, no.
+export const canPasture = (grid, x, y) => canPlow(grid, x, y, false, grid.map.bio[y * grid.w + x] === B.desert);
 // ¿Entra un edificio con el pie en (x, y)? Su dibujo tapa 5 casillas de ancho y 4 de alto.
 export function canSettle(grid, x, y) {
   if (nearDen(grid, x, y) || rockIn(grid, x, y, HOUSE_BOX) || waterIn(grid, x, y, HOUSE)) return false;
