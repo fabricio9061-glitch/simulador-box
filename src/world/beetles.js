@@ -8,7 +8,7 @@
 // Cada uno decide con lo que siente (hambre, sueño, miedo, ganas de pareja), su carácter y lo que recuerda: think(), más abajo.
 import { being } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=876';
+import { hourOf } from '../core/calendar.js?v=877';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -19,6 +19,7 @@ import { tileAt, wetAt } from './anywhere.js';
 import { BODY, eachOrganic, keyOf, organicAt } from './rot.js';
 import { nearWater, dryBody } from './waterline.js';
 import { tallyMove } from '../ai/moving.js';
+import { hatchable } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, EVERY = 20, THINK = 40;
 const SMELL = 26, SEE = 1.7;                                             // a cuántas casillas huele la carroña, y a cuántas siente una larva
@@ -250,7 +251,7 @@ export function beetleLife(w, grid, rng, tick) {
   for (const e of eggs) {
     if (e.at > tick) continue;
     e.done = true; if (!good(grid, e.x, e.y)) continue;                   // se inundó o se heló
-    for (let q = 0; q < e.n; q++) grid.bugs.push(hatchTiny(newBeetle(e.x + (rng() - 0.5) * 0.3, e.y + (rng() - 0.5) * 0.2, tick, rng, { young: true, g: 0, s: 'rest', t: 20, par: e.par }), tick, q));
+    for (let q = 0, n = hatchable(rng, 'beetle', e.n); q < n; q++) grid.bugs.push(hatchTiny(newBeetle(e.x + (rng() - 0.5) * 0.3, e.y + (rng() - 0.5) * 0.2, tick, rng, { young: true, g: 0, s: 'rest', t: 20, par: e.par }), tick, q));
   }
   if (eggs.some(e => e.done)) bl.beetleEggs = eggs.filter(e => !e.done);
 }

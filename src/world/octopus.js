@@ -12,16 +12,16 @@
 // · El macho la toca con un brazo estirado, sin arrimarse. Ella cuelga los huevos del techo de su cueva, los limpia y les tira agua limpia, no
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
-import { whoK } from '../ai/who-scares.js?v=876';
+import { whoK } from '../ai/who-scares.js?v=877';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=876';
+import { YEAR } from '../core/calendar.js?v=877';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die, dozing } from './critter-mind.js';
-import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=876';
+import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=877';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond, contest } from '../ai/relations.js';
@@ -36,6 +36,7 @@ import { seaBed, weedAt, seaPath } from './sea-bed.js';
 import { swimTo, clear, placeNear } from './sea-swim.js';
 import { crabOut } from './shore-life.js';
 import { startFew } from './start-count.js';
+import { hatchable, count as badCount } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, GROWN = 0.45 * YEAR, ADULT = 0.55 * YEAR, BROOD = YEAR / 7, DRIFT = YEAR / 12, SETTLES = 0.3;
 const CRAWL = 0.013, CREEP = 0.008, SWIM = 0.03, JET = 0.085, SHORE = 0.0075;
@@ -310,7 +311,7 @@ function lay(grid, rng, o, d, tick) {
 function brood(grid, rng, o, tick) {
   const d = denOf(grid, o); if (!d || !(d.eggs > 0)) { still(o, 30); return; }
   if (tick - d.at < BROOD) return;
-  const cs = grid.critterState; (cs.octoLarvae ??= []); for (let n = 0; n < d.eggs; n++) cs.octoLarvae.push({ x: d.x, y: d.y, at: tick + DRIFT * (0.8 + rng() * 0.5), par: d.par });
+  const cs = grid.critterState; (cs.octoLarvae ??= []); const live = hatchable(rng, 'octopus', d.eggs); badCount(grid, 'rot', d.eggs - live); d.eggs = live; for (let n = 0; n < d.eggs; n++) cs.octoLarvae.push({ x: d.x, y: d.y, at: tick + DRIFT * (0.8 + rng() * 0.5), par: d.par });
   cloud(grid, d.x, d.y, d.eggs, tick); d.eggs = 0; d.par = null; o.spent = tick; o.agemax = Math.min(o.agemax ?? 1e9, (o.age ?? 0) + 0.5 * DAY); o.s = 'den'; o.t = 300; count(grid, 'pulpoNacen'); cs.octoNews = 'Nacieron los pulpitos: se los llevó la corriente. La madre los cuidó sin comer y ya no le queda mucho';
 }
 

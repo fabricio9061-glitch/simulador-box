@@ -8,16 +8,18 @@ import { opinion } from '../world/social.js';
 import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=876';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=877';
 import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=876';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=877';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { isAlien } from '../data/races.js?v=876';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=876';
+import { isAlien } from '../data/races.js?v=877';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=877';
 import { laborTick, birthOf } from '../world/birth.js';
+import { spoil, count } from '../world/egg-fate.js';
+import { coldTile } from '../world/bug-cold.js';
 
 // No hay topes por especie ni cuentas de la isla: ningún animal sabe cuántos hay. Los frena lo que viven ellos: la
 // comida que encuentran (con hambre no entran en celo), el lugar en su madriguera, las marcas de otros en su zona y los
@@ -184,19 +186,23 @@ export function layEgg(w, mom, tick, fertile, genes = null, father = null, k = 0
   return egg;
 }
 
+// No va a nacer: queda un tiempo en el nido, a la vista, y después se deshace.
+function badEgg(g, why, tick, grid) { g.fertile = false; g.bad = why; g.laidAt = tick; if (grid) count(grid, why); }
 // Eclosión: del huevo fecundado sale un pollito junto al nido (si estaba en el corral, ya es de la aldea).
 export function hatchSystem(ctx, stats) {
   const { w, rng, tick } = ctx;
   if (tick % 20) return;
   for (const egg of [...w.query('Egg')]) {
     const g = w.get(egg, 'Egg');
-    if (!g.fertile) { if (tick - g.laidAt > 4 * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
+    if (!g.fertile) { if (tick - g.laidAt > (g.bad ? g.bad === 'broken' ? 0.6 : 1.5 : 4) * TICKS_PER_DAY) w.destroy(egg); continue; }     // se echa a perder
     if (g.brood) {                                                       // en el nido de una gallina silvestre: crece solo con el calor de la madre encima
       const m = g.mother, mp = w.has(m, 'Health') ? w.get(m, 'Position') : null, ep = w.get(egg, 'Position');
-      if (mp && Math.hypot(mp.x - ep.x, mp.y - ep.y) < 1) { g.dev = (g.dev ?? 0) + 20; g.cold = 0; }
-      else if ((g.cold = (g.cold ?? 0) + 20) > TICKS_PER_DAY * 0.5) { g.fertile = false; g.laidAt = tick; continue; }   // abandonado medio día: se enfrió y ya no nace
-      if (g.dev < SPECIES[g.species].hatchDays * TICKS_PER_DAY * 0.8) continue;
+      if (mp && Math.hypot(mp.x - ep.x, mp.y - ep.y) < 1) { g.dev = (g.dev ?? 0) + 20; g.cold = 0; if (rng() < 0.04 * 20 / (SPECIES[g.species].hatchDays * TICKS_PER_DAY * 0.8) * (0.5 + mindOf(w, m).nervous)) { badEgg(g, 'broken', tick, ctx.grid); continue; } }   // pisó uno al acomodarse
+      else if ((g.cold = (g.cold ?? 0) + 20) > TICKS_PER_DAY * 0.5) { badEgg(g, 'rot', tick, ctx.grid); g.chill = true; continue; }   // abandonado medio día: se enfrió y ya no nace
+      if (g.cold > 300) g.cc = (g.cc ?? 0) + 20;
+      if ((g.dev ?? 0) < SPECIES[g.species].hatchDays * TICKS_PER_DAY * 0.8) continue;
     } else if (tick < g.hatchAt) continue;
+    if (g.pip == null) { const bad = g.brood ? (g.cc ?? 0) / ((g.dev ?? 0) + (g.cc ?? 0) + 1) : ctx.grid && coldTile(ctx.grid, w.get(egg, 'Position').x, w.get(egg, 'Position').y) ? 0.9 : 0, why = spoil(rng, isSnake(g.species) ? 'snake' : 'chicken', bad); if (why) { badEgg(g, why, tick, ctx.grid); g.chill = why === 'rot' && bad > 0.2; continue; } }   // no todos nacen (world/egg-fate.js)
     g.pip ??= tick + egg * 37 % 7 * 40;                                                       // se raja: la cría la rompe desde adentro
     if (tick - g.pip < PIP) continue;
     const p = w.get(egg, 'Position');

@@ -11,7 +11,7 @@
 // · Los frenan el hambre, un hongo que se contagia de una a otra, y los que cavan: en el Uruguay, zorrillos y peludos.
 // Decisiones del juego: la vida entera va en unos doce días; y los machos se empujan con el cuerno en la boca de la galería.
 import { being, plain } from './being.js';
-import { hourOf } from '../core/calendar.js?v=876';
+import { hourOf } from '../core/calendar.js?v=877';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -22,6 +22,7 @@ import { tallyMove } from '../ai/moving.js';
 import { burst } from '../core/fx.js';
 import { B } from './biomes.js';
 import { startFew } from './start-count.js';
+import { spoil } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, DEEP = 0.45;                                   // a partir de cuánto creció vive en su galería, con el montoncito afuera
 const GROW = 5.5, ROOM = 0.8, STRAW = 0.018;                               // días para crecer comiendo bien; a qué distancia se molestan; lo que come del nido cada vez
@@ -86,7 +87,7 @@ export function isocaStep(grid, rng, b, tick) {
   if (b.hx == null) { b.hx = b.x; b.hy = b.y; }
   if (b.s === 'out' || b.s === 'back') return outside(grid, rng, b, tick);
   if (b.s === 'egg') {
-    if (tick >= b.at) { b.s = 'under'; b.t = 40; b.vf = 0.7; }
+    if (tick >= b.at) { if (spoil(rng, 'isoca')) { b.gone = true; return; } b.s = 'under'; b.t = 40; b.vf = 0.7; }   // alguno no nace
     return;
   }
   if (b.s === 'dig') {                                                    // cava de costado hasta otro lugar, sin salir

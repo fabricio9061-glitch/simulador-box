@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=876';
-import { landIcon } from './icons-land.js?v=876';
-import { cardIcon } from './icons-card.js?v=876';
-import { points } from './card-bits.js?v=876';
-import { showScene } from './card-scene.js?v=876';
+import { iconURL } from './icons.js?v=877';
+import { landIcon } from './icons-land.js?v=877';
+import { cardIcon } from './icons-card.js?v=877';
+import { points } from './card-bits.js?v=877';
+import { showScene } from './card-scene.js?v=877';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -216,7 +216,7 @@ function keep(el, who) {
     const css = getComputedStyle(box), low = parseFloat(css.minHeight), rest = parseFloat(css.rowGap) + Math.max(st.offsetHeight, 32) + parseFloat(getComputedStyle(st).marginBottom), stack = css.getPropertyValue('--stack').trim() === '1';
     for (const c of ['long', 'xl']) if (!stack && bub.offsetTop + bub.offsetHeight + rest > low + 0.5) bub.classList.add(c);
   }
-  const w = el.clientWidth, K = el._keep?.who === who && el._keep.w === w ? el._keep : (el._keep = { who, w });
+  const w = el.clientWidth, K = el._keep && el._keep.who === who && el._keep.w === w ? el._keep : (el._keep = { who, w });
   for (const [k, q] of [['scene', '.cscene'], ['act', '.fixed .cact']]) { const n = el.querySelector(q); if (!n) continue; const h = n.offsetHeight; if (h > (K[k] ?? 0) && !n.classList.contains('about')) K[k] = h; if (K[k] > h) n.style.minHeight = `${K[k]}px`; }
 }
 

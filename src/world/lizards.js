@@ -15,15 +15,15 @@ import { hatch } from './hatching.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { coldAt } from './frost.js';
-import { COLD, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=876';
+import { COLD, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=877';
 import { burst } from '../core/fx.js';
-import { YEAR } from '../core/calendar.js?v=876';
+import { YEAR } from '../core/calendar.js?v=877';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
 import { treads } from './ford.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
-import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=876';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=877';
 import { hunterName } from './critters.js';
 import { openSpot, openRoute } from './open-spot.js';
 import { onWall } from './height.js';
@@ -39,6 +39,8 @@ import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 import { startFew } from './start-count.js';
 import { afloatNow } from './flood.js';
+import { hatchable, count } from './egg-fate.js';
+import { coldTile } from './bug-cold.js';
 
 const DAY = TICKS_PER_DAY;
 const STEP = 0.03, DART = 0.085, FLEE = 0.12, SCALE = 0.022, CARRY = 1.2 * DAY, HATCH = 0.2 * YEAR, GROW = 0.375 * YEAR, REGROW = 4.5 * DAY, SNAP = 0.17;   // SNAP: a qué distancia llega la boca
@@ -318,7 +320,8 @@ export function lizardDay(grid, rng, list, tick, env, cs) {
   if (cs.lizTails) { cs.lizTails = cs.lizTails.filter(q => tick - q.at < 0.4 * DAY); if (!cs.lizTails.length) delete cs.lizTails; }
   const N = cs.lizNests ?? [];
   for (const q of N) if (tick - q.at > HATCH) {
-    q.gone = true; const live = 1 + Math.floor(rng() * 1.6 + (q.n ?? 5) / 9);   // las que pasan los primeros días
+    q.gone = true; const n0 = q.n ?? 5, ok = hatchable(rng, 'lizard', n0, coldTile(grid, q.x, q.y) ? 0.9 : 0); count(grid, 'rot', n0 - ok); if (!ok) continue;
+    const live = Math.min(ok, 1 + Math.floor(rng() * 1.6 + ok / 8));   // las que pasan los primeros días
     for (let k = 0; k < live; k++) list.push(hatch(newLizard(rng() < 0.5 ? 'M' : 'F', q.x + (k - 1) * 0.12, q.y, rng, { sz: 0.35, young: true, vf: 0.75, born: tick, ...(q.par ? { par: q.par } : {}) }), tick, k));
     tallyMove(grid, 'lagartijaNace'); news ??= 'Salieron lagartijas chiquitas de abajo de la tierra';
   }
