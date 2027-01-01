@@ -10,10 +10,10 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
-import { scareK } from './lived.js?v=896';
+import { scareK } from './lived.js?v=897';
 import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=896';
+import { SNAKES } from '../data/snake-kinds.js?v=897';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -24,7 +24,7 @@ import { alarmClass, callFor } from './inner.js';
 import { senseMul, stressOf } from './vitality.js';
 import { kindred } from '../data/cerdoli.js';
 import { coverECS, inView } from '../world/view.js';
-import { shookAt } from './shook.js?v=896';
+import { shookAt } from './shook.js?v=897';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -213,11 +213,19 @@ const KEEP = { danger: 4, food: 5, water: 3, smell: 4 }, FADE = { danger: 3 * TI
 export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / (FADE[kind] * Math.min(4, m.n ?? 1)));   // lo que le pasó varias veces en el mismo lugar no se le olvida
 // Ver al mismo cazador mientras pasa o seguir comiendo ahí cuenta una vez. La pausa se mide desde el último aviso.
 const EPISODE_GAP = 120;
-export function remember(b, kind, x, y, at, w = 1, k = null) {
+// seen reúne sólo a los que pudo distinguir en este encuentro. Alternar la mirada
+// entre dos lobos suma dos peligros. Un ruido o una alarma no identifica a un tercero.
+export function remember(b, kind, x, y, at, w = 1, k = null, source = null) {
   const list = ((b.mem ??= {})[kind] ??= []), xi = Math.round(x), yi = Math.round(y);
   const old = list.find(m => Math.abs(m.x - xi) <= 3 && Math.abs(m.y - yi) <= 3);
   if (old) {
-    const same = kind !== 'smell' && at - old.at < EPISODE_GAP && (!k || !old.k || k === old.k);
+    const recent = kind !== 'smell' && at - old.at < EPISODE_GAP;
+    let same = recent && (!k || !old.k || k === old.k);
+    if (!recent && old.seen) delete old.seen;
+    if (source != null && kind === 'danger') {
+      if (old.seen) same = old.seen.includes(source);
+      if (!old.seen || !same) (old.seen ??= []).push(source);
+    }
     const s = strength(old, kind, at);
     old.w = Math.round(Math.min(3, same ? Math.max(s, w) : s + w) * 100) / 100;
     old.at = at; old.x = xi; old.y = yi;
@@ -225,7 +233,7 @@ export function remember(b, kind, x, y, at, w = 1, k = null) {
     if (!same && w >= 0.3) old.n = Math.min(9, (old.n ?? 1) + 1);
     return;
   }
-  list.push({ x: xi, y: yi, at, w: Math.round(w * 100) / 100, ...(k ? { k } : {}) });
+  list.push({ x: xi, y: yi, at, w: Math.round(w * 100) / 100, ...(k ? { k } : {}), ...(kind === 'danger' && source != null ? { seen: [source] } : {}) });
   if (list.length > KEEP[kind]) { let wi = 0; list.forEach((m, i) => { if (strength(m, kind, at) < strength(list[wi], kind, at)) wi = i; }); list.splice(wi, 1); }
 }
 export function forget(b, kind, x, y) {

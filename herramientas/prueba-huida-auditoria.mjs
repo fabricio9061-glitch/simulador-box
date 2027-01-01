@@ -25,7 +25,7 @@ function pradera(rio) {
     aiSystem({ w, tick, grid, rng, clock: { isNight: false } });
     movementSystem(w, grid, tick);
   };
-  return { grid, step, p, b: w.get(e, 'Brain'), m: w.get(e, 'Mover'), hunter: w.get(wolf, 'Brain') };
+  return { grid, step, p, b: w.get(e, 'Brain'), m: w.get(e, 'Mover'), hunter: w.get(wolf, 'Brain'), q: w.get(wolf, 'Position') };
 }
 
 // En campo abierto mantiene su primera elección. Si entre ambos puntos hay agua profunda, elige tierra alcanzable.
@@ -59,4 +59,36 @@ for (const rio of [null, 20, 11]) {
   assert.ok(m.run && m.path.length);
   assert.deepEqual(m.path[0], [10, 15]);
 }
-console.log('Huida correcta en campo abierto, con agua profunda, junto a la orilla y al abrirse una salida.');
+// Sólo queda una salida hacia el lobo. Detrás del ciervo hay un río que no se puede cruzar.
+function cerco() {
+  const ctx = pradera(20), { grid, hunter } = ctx;
+  hunter.nextThink = Infinity;
+  grid.map.peak = new Uint8Array(grid.w * grid.h);
+  for (let x = 9; x <= 11; x++) for (let y = 13; y <= 15; y++) if (y !== 14 || x === 11) grid.map.peak[y * grid.w + x] = 1;
+  return ctx;
+}
+{
+  const { grid, step, b, m } = cerco();
+  let anterior, intentos = 0;
+  for (let t = 100; t < 220; t++) {
+    step(t);
+    assert.equal(b.job?.type ?? anterior?.type, 'Flee');
+    if (b.job && anterior !== b.job) { intentos++; anterior = b.job; }
+    assert.ok(!m.run && !m.path.length);
+  }
+  assert.ok(intentos >= 2 && intentos <= 6, `hizo ${intentos} búsquedas completas en 120 pasos sin cambios`);
+  grid.map.peak[15 * grid.w + 10] = 0;
+  for (let t = 220; t <= 223; t++) step(t);
+  assert.ok(m.run && m.path.length);
+  assert.deepEqual(m.path[0], [10, 15]);
+}
+{
+  const { step, b, q } = cerco();
+  step(100);
+  const antes = b.job;
+  assert.equal(antes?.type, 'Flee');
+  q.x += 1;
+  for (let t = 101; t <= 104; t++) step(t);
+  assert.notEqual(b.job, antes, 'si el lobo se acerca, reconsidera la huida enseguida');
+}
+console.log('Huida correcta en campo abierto, con agua profunda, acorralado, al moverse el lobo y al abrirse una salida.');

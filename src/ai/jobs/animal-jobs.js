@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=896';
+import { feat, forceOf } from '../../world/mettle.js?v=897';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=896';
+import { isSnake } from '../../data/snake-kinds.js?v=897';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=896';
+import { unwelcome, notToSleep } from '../lodgers.js?v=897';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,23 +21,23 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { drankAt } from '../unicorn.js?v=896';
-import { isHard, weighHard } from '../big-game.js?v=896';
+import { drankAt } from '../unicorn.js?v=897';
+import { isHard, weighHard } from '../big-game.js?v=897';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=896';
-import { apeBed } from '../gorillas.js?v=896';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=896';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=896';
+import { squeeze } from '../snakes.js?v=897';
+import { apeBed } from '../gorillas.js?v=897';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=897';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=897';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=896';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=897';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=896';
+import { shake } from '../shook.js?v=897';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -74,7 +74,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=896';
+import { engage, jolt } from '../../world/melee.js?v=897';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -157,6 +157,25 @@ const goTo = (ctx, e, tx, ty, opts) => {
   ctx.w.get(e, 'Mover').path = path ?? [];
   return path != null;
 };
+// Basta un bit por vecino para notar que se abrió o se cerró un paso.
+function exits(grid, x, y, gates) {
+  let mask = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (dx || dy) mask = (mask << 1) | Number(grid.passable(x + dx, y + dy, gates));
+  }
+  return mask;
+}
+function stillTrapped({ w, grid, tick }, e, last) {
+  if (tick >= last.retryAt) return false;   // puede haber cambiado algo más lejos
+  if ((tick + e) % 3 !== 0) return true;
+  const [x, y] = tileOf(w.get(e, 'Position'));
+  if (x !== last.x || y !== last.y || exits(grid, x, y, last.gates) !== last.exits) return false;
+  const t = threatNear(w, e);
+  if (t?.e !== last.foe) return false;
+  // Si lo perdió de vista sólo conoce la última posición que percibió.
+  const q = t ? (t.x == null ? w.get(t.e, 'Position') : t) : alarmFresh(w.get(e, 'Brain'), tick);
+  return q && Math.hypot(q.x - last.sx, q.y - last.sy) < 1;
+}
 // ¿El camino por donde escapa lo lleva hacia el que lo corre?
 function intoJaws(ctx, e) {
   const a = ctx.w.get(e, 'Brain').aware, path = ctx.w.get(e, 'Mover').path; if (!a || ctx.tick - (a.seenAt ?? 0) > 20 || path.length < 2) return false;
@@ -507,10 +526,12 @@ export const JOBS = {
       if (path?.length && gap(...path.at(-1)) > here && gap(...path[0]) >= here - 0.5) {
         mv.path = path; job.ok = true; if (herd) job.label = 'Huyendo por otro lado'; return;
       }
-      mv.path = []; mv.run = false; job.retryAt = ctx.tick + 5; job.label = 'Buscando por dónde escapar';
+      mv.path = []; mv.run = false; job.label = 'Buscando por dónde escapar';
+      // Sin salida, reparte los reintentos entre individuos sin gastar azar de la partida.
+      job.trapped = { x, y, gates, exits: exits(ctx.grid, x, y, gates), foe: t?.e, sx: q.x, sy: q.y, retryAt: ctx.tick + 24 + (e * 7) % 17 };
     },
     step(ctx, e, job) {
-      if (job.retryAt != null && ctx.tick < job.retryAt) return 'RUNNING';   // acorralado: no recalcular cada paso
+      if (job.trapped && stillTrapped(ctx, e, job.trapped)) return 'RUNNING';
       if (!job.ok) return 'FAIL';
       const there = arrived(ctx, e), own = job.bush || job.way ? runStep(ctx, e, job, () => threatNear(ctx.w, e), there) : null;   // sus mañas: quebrar, o quedarse quieto entre las matas
       if (own) return own;

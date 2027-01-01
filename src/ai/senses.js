@@ -1,6 +1,6 @@
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=896';
-import { SNAKES } from '../data/snake-kinds.js?v=896';
+import { KIND } from './mutant-kinds.js?v=897';
+import { SNAKES } from '../data/snake-kinds.js?v=897';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,7 +12,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
-import { dareHard, isHard } from './big-game.js?v=896';
+import { dareHard, isHard } from './big-game.js?v=897';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
@@ -27,7 +27,7 @@ import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
 import { roll, rollOf } from '../core/roll.js';
-import { freshness, track } from './shook.js?v=896';
+import { freshness, track } from './shook.js?v=897';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -128,6 +128,15 @@ function emptySpot(w, e, a, p, now) {
   let off = Math.abs(Math.atan2(a.y - p.y, a.x - p.x) - heading(w, e)) % (2 * Math.PI); if (off > Math.PI) off = 2 * Math.PI - off;
   return off <= fovOf(SPECIES[w.get(e, 'Species').id], w.get(e, 'Brain').job) && inView(cover(p.x, p.y, a.x, a.y, tallOf(w, e), tallOf(w, a.e)), d, sightOf(w, e));
 }
+// El oído se comprueba antes que la vista. Si lo oye correr, puede verlo también.
+function noteThreat(w, e, o, q, d, intent, now) {
+  const b = w.get(e, 'Brain'), same = b.aware?.e === o;
+  if (same && b.aware.identified) return true;
+  if (intent === 'oído' && perceives(w, e, o, d, q, true)) intent = intentOf(w, e, o);
+  const visible = intent !== 'oído';
+  if (!same || visible) remember(b, 'danger', q.x, q.y, now, MENACE[intent] >= 2 ? 0.5 : 0.25, w.get(o, 'Species').id, visible ? o : null);
+  return visible;
+}
 function animalThreat(w, e) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], now = tickNow();
   const a = b.aware, keep = a && now < a.until && alive(w, a.e) && w.has(a.e, 'Position') && !w.get(a.e, 'Brain')?.asleep && !b.asleep;
@@ -135,6 +144,7 @@ function animalThreat(w, e) {
     const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d <= sp.sight * 1.3) {
       const how = perceives(w, e, a.e, d, q), intent = how ? intentOf(w, e, a.e, how) : a.i ?? 'quieto';
+      if (how && !a.identified) a.identified = noteThreat(w, e, a.e, q, d, intent, now);
       if (how) { a.until = now + inMind(w, e, b, a.e, now); a.seenAt = now; a.x = q.x; a.y = q.y; a.i = intent; track(b, mindOf(w, e), a.e, q.x, q.y, now); }
       return how ? { e: a.e, d, seen: true, intent } : lostSight(a, p, intent);
     }
@@ -164,8 +174,8 @@ function animalThreat(w, e) {
     return null;
   }
   const q = w.get(best, 'Position'), kind = w.get(best, 'Species').id; track(b, mindOf(w, e), best, q.x, q.y, now);
-  if (a?.e !== best) remember(b, 'danger', q.x, q.y, now, MENACE[bi] >= 2 ? 0.5 : 0.25, kind);   // un peligro nuevo: se acuerda del lugar (más si venía por él)
-  b.aware = { e: best, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + inMind(w, e, b, best, now), seenAt: now, k: kind, i: bi, scan: now + (MENACE[bi] >= 2 ? 40 : 12) };
+  const identified = noteThreat(w, e, best, q, bd, bi, now);
+  b.aware = { e: best, identified, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + inMind(w, e, b, best, now), seenAt: now, k: kind, i: bi, scan: now + (MENACE[bi] >= 2 ? 40 : 12) };
   return { e: best, d: bd, seen: true, intent: bi };
 }
 // Cuánto deja acercarse a un cazador según lo que lo ve hacer, como fracción de su distancia de huida: [huye, se pone
