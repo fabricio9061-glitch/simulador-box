@@ -10,6 +10,7 @@ import { bedC, FRESH } from '../ai/sleep.js';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { dislike, homeward, goingHome } from './habitat.js';
 import { lineDry, groundVia } from './ground-path.js';
+import { fordXY } from './ford.js';
 import { dryBody, dryNear } from './waterline.js';
 import { antEaten } from './insects.js';
 import { fed } from './vitals.js';
@@ -219,7 +220,7 @@ export function anteaterStep(grid, rng, o, tick, env) {
   const v = o.hill || goingHome(o) || o.want === 'Court' || o.want === 'Hide' || o.want === 'Spar' ? 0.027 : 0.012 + eager;   // el que pasea va despacio; el que busca con hambre, a paso de viaje, con la nariz al piso
   const gx = o.via?.length ? o.via[0][0] : o.tx, gy = o.via?.length ? o.via[0][1] : o.ty;   // el camino que rodea el agua, de punto en punto
   const dd = Math.hypot(gx - o.x, gy - o.y) || 1, len = Math.min(0.5, dd), nx = o.x + (gx - o.x) / dd * len, ny = o.y + (gy - o.y) / dd * len;   // mira medio paso adelante
-  if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny))) {           // agua en el camino: rodea o prueba otro hormiguero
+  if (!grid.terrainPassable(Math.floor(nx), Math.floor(ny)) && !(o.ford && fordXY(grid, nx, ny))) {           // agua en el camino: rodea o prueba otro hormiguero
     if (o.hill && !(tick - (o.redo ?? -1e9) < 200)) {                      // se corrió del camino (fue a tomar agua, lo empujaron): lo busca de nuevo desde acá antes de darse por vencido
       o.redo = tick; const w = wayToHill(grid, o, o.hill); if (w) { o.tx = w.x; o.ty = w.y; o.via = w.via.length ? w.via : null; return null; }
     }

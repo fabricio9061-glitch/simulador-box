@@ -1,4 +1,4 @@
-// El agua donde se hace pie: por dónde cruzan caminando la gente, las razas y los animales de tierra (v865). Hasta la v864 toda el agua era una pared para ellos.
+// El agua donde se hace pie: por dónde cruzan caminando la gente, las razas y los animales de tierra (v866). Hasta la v865 toda el agua era una pared para ellos.
 // · fordAt dice qué casillas son: las que se ven claras. Es la misma cuenta que pinta el agua (paintBody, en render/water.js): la distancia a la orilla y lo hondo del fondo.
 //   Lo oscuro, lo que está bajo el hielo y el borde del mapa no se caminan.
 // · wadeCost: cuánto le cuesta a cada uno meterse. Nadie está obligado: el camino (ai/pathfinding.js) rodea por tierra si el rodeo es corto y cruza si le conviene. El elefante, el alce y

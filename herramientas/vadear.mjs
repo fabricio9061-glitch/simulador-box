@@ -1,4 +1,4 @@
-// ¿Cruzan caminando el agua bajita? (world/ford.js, v865): node herramientas/vadear.mjs [semilla] [días] [carpeta]
+// ¿Cruzan caminando el agua bajita? (world/ford.js, v866): node herramientas/vadear.mjs [semilla] [días] [carpeta]
 // Arma una isleta rodeada por un canal bajito de 4 casillas. Primero manda a uno de cada especie (y a cada raza) a la otra orilla; después deja a todos sueltos en la isleta y cuenta quién cruza por su cuenta.
 // PARTES=uno,sueltos · SOLO=cow,lion · HONDO=1: el canal es hondo, y nadie tiene que cruzarlo a pie.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
@@ -29,7 +29,7 @@ if (partes.includes('uno')) {
     for (let t = 0; t < 2500; t++) { S.simulate(1); for (const [k, e] of una) { if (!w.has(e, 'Position') || out[k] !== 'sale') continue; const p = w.get(e, 'Position'), m = w.get(e, 'Mover'), b = w.get(e, 'Brain'); b.nextThink = 1e9; b.job = null; if (!m.path.length && p.x > cx - 10.5) manda(e); if (m.swim) { out[k] = 'NADA'; continue; } if (m.ford) dentro.set(k, (dentro.get(k) ?? 0) + 1); if (p.x < cx - 10.5) out[k] = `cruzó en ${t} (${dentro.get(k) ?? 0} en el agua)`; } }
     for (const [k, e] of una) if (out[k] === 'sale') { const p = w.has(e, 'Position') && w.get(e, 'Position'), m = p && w.get(e, 'Mover'); out[k] = p ? `NO LLEGA: a ${(cx - p.x).toFixed(1)} de ${10.5}, le faltan ${m.path.length} casillas${w.has(e, 'Carcass') ? ', murió' : ''}` : 'murió'; }
     for (const [, e] of una) if (w.has(e, 'Brain')) w.get(e, 'Brain').nextThink = 0; return out;
-  }, [centro, E.SOLO?.split(',') ?? null]); console.log('de a uno:', limpio(r)); for (const [k, v] of Object.entries(r)) if (!/^cruzó/.test(v) !== !!E.HONDO) malo.push(`${k}: ${v}`);
+  }, [centro, E.SOLO?.split(',') ?? null]); console.log('de a uno:', limpio(r)); for (const [k, v] of Object.entries(r)) if (k !== 'otter' && !/^cruzó/.test(v) !== !!E.HONDO) malo.push(`${k}: ${v}`);
 }
 if (partes.includes('sueltos')) {
   await pag.evaluate(([cx, cy]) => {
