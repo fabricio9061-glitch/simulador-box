@@ -24,18 +24,18 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=862';
+import { spite } from '../ai/own-way.js?v=863';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=862';
-import { rulerOf } from './peoples.js?v=862';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=863';
+import { rulerOf } from './peoples.js?v=863';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=862';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=862';
-import { WHY, kin, wrong } from './brawl.js?v=862';
-import { learnUse } from './customs.js?v=862';
+import { invaders } from './invaders.js?v=863';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=863';
+import { WHY, kin, wrong } from './brawl.js?v=863';
+import { learnUse } from './customs.js?v=863';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -338,13 +338,13 @@ function slander(w, root, a, o, tick) {
   return N;
 }
 // Lo que más ganas tiene de contarle, para saber si le gana a un aviso de peligro (ai/human-mind.js).
-export const itch = (w, a, o, tick) => newsOf(w, a).reduce((k, q) => (q.take === 'doubt' || q.d.who === o || find(w, o, q.id) ? k : Math.max(k, heat(w, a, q, tick))), 0);
+export const itch = (w, a, o, tick) => newsOf(w, a).reduce((k, q) => (q.take === 'doubt' || q.quiet || q.d.who === o || find(w, o, q.id) ? k : Math.max(k, heat(w, a, q, tick))), 0);
 // a le cuenta a o lo que más le interesa de lo que el otro no sabe. Devuelve lo que le dijo, o null si no tenía nada para decirle.
 export function tellNews(w, root, a, o, tick) {
   if (!alive(w, o) || !talks(w, a) || !talks(w, o)) return null;
   slander(w, root, a, o, tick);
   let N = null, best = 0.06, says = null; for (const q of newsOf(w, a)) {
-    if (q.take === 'doubt' || (ABOUT.has(q.k) && (q.d.who === o || q.d.wth === o) && !warns(w, a, o, q))) continue; let s = heat(w, a, q, tick); if (s <= best) continue;
+    if (q.take === 'doubt' || q.quiet || (ABOUT.has(q.k) && (q.d.who === o || q.d.wth === o) && !warns(w, a, o, q))) continue; let s = heat(w, a, q, tick); if (s <= best) continue;
     const M = mouth(w, root, a, o, q, tick); if (M?.hush) { q.mum = M.hush; continue; } if (M?.lie) s *= 0.7; const K = find(w, o, q.id);
     if (K && (K.take !== 'doubt' || K.from === a)) { if (K.take === 'doubt' || (K.arg ?? []).includes(a) || (q.arg ?? []).includes(o) || !differs(M?.d ?? q.d, K.d).length) continue; s *= 0.6; }   // «no, no fue así»
     if (s > best) { best = s; N = q; says = M; }
@@ -603,4 +603,12 @@ export function newsView(w, F, folk) {
   const by = {}; for (const [, N] of K) if (N.from != null) by[N.from] = (by[N.from] ?? 0) + 1; const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
   return { icon: ICON[F.k], title: cap(sayNews(F)), made: F.d.made, knows: K.length, saw: K.filter(([, N]) => N.saw === 1).map(q => q[0]), top: top ? [+top[0], top[1]] : null, out, doubt: K.filter(([, N]) => N.take === 'doubt').map(q => q[0]),
     think: K.map(([e, N]) => [e, takeText(w, e, N), hides(N).trim()]), wrong: K.filter(([, N]) => errors(N, F).length).length };
+}
+// Lo que quien juega les pide sobre una noticia (proposals.js), al que le hizo caso. Aceptó no contarla más:
+export const askHush = (w, id, e) => { const N = find(w, e, id); if (N) N.quiet = 1; };
+// Le creyó a la voz, que dijo lo que pasó de verdad. Un invento lo deja de creer, y se enoja con quien lo inventó; lo que sabía mal lo corrige; y el que no sabía nada se entera.
+export function tellTruth(w, root, v, id, e, tick) {
+  const F = (v.talk ?? []).find(q => q.id === id), N = find(w, e, id); if (!F || F.d.no || F.d.made === e || N?.lied) return; const { made, ...d } = F.d;
+  if (made != null) { if (!N || N.take === 'doubt') return; undo(w, e, N); N.c = 0.1; N.take = 'doubt'; if (w.has(made, 'Person')) expose(w, root, e, made, 'made', N, tick); return; }
+  if (!N) hear(w, root, e, F, d, { c: 0.9 }, tick); else if (errors(N, F).length) change(w, root, e, N, d, null, 1, tick);
 }

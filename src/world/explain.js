@@ -5,25 +5,25 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
-import { isCapital } from './realm.js?v=862';
-import { rulerOf } from './peoples.js?v=862';
-import { temperOf } from './society.js?v=862';
-import { polityRows, polityView, WAYS } from './polity.js?v=862';
-import { capOf, econRows, FORMS, formOf, ideaOf as econIdea } from './economy.js?v=862';
-import { usesCoins } from './coinage.js?v=862';
-import { creed, DOMS, faithRows, feOf, lastFaith } from './faith.js?v=862';
-import { altars, LEVELS, worshipRows } from './worship.js?v=862';
-import { newsView } from './tidings.js?v=862';
-import { captainOf, couldLead, likedBy, soldiersOf } from './discipline.js?v=862';
-import { chiefTitle, HOW } from './war-chief.js?v=862';
-import { adultsOf } from './orders.js?v=862';
+import { isCapital } from './realm.js?v=863';
+import { rulerOf } from './peoples.js?v=863';
+import { temperOf } from './society.js?v=863';
+import { polityRows, polityView, WAYS } from './polity.js?v=863';
+import { capOf, econRows, FORMS, formOf, ideaOf as econIdea } from './economy.js?v=863';
+import { usesCoins } from './coinage.js?v=863';
+import { creed, DOMS, faithRows, feOf, lastFaith } from './faith.js?v=863';
+import { altars, LEVELS, worshipRows } from './worship.js?v=863';
+import { newsView } from './tidings.js?v=863';
+import { captainOf, couldLead, likedBy, soldiersOf } from './discipline.js?v=863';
+import { chiefTitle, HOW } from './war-chief.js?v=863';
+import { adultsOf } from './orders.js?v=863';
 
 export const TOPICS = { gov: 'Gobierno', econ: 'Economía', faith: 'Creencias', news: 'Noticias', chief: 'Jefe' };
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s), dayOf = t => Math.floor(t / TPD) + 1, fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', days = n => (n <= 1 ? 'muy pronto' : `en ${n} días`);
-const join = L => L.join(', ').replace(/, ([^,]*)$/, ' y $1');
+const join = L => L.join(', ').replace(/, ([^,]*)$/, (q, z) => ` ${/^h?[ií]/i.test(z) ? 'e' : 'y'} ${z}`);
 // «Ana, Bruno y 3 más»: siempre con nombres, hasta tres.
 const who = (w, L) => (L.length > 4 ? `${L.slice(0, 3).map(e => nameOf(w, e)).join(', ')} y ${L.length - 3} más` : join(L.map(e => nameOf(w, e))));
-const TEMPER = { justo: 'es de escuchar, pero pone límites', generoso: 'escucha a los suyos y perdona', tirano: 'no le gusta que le lleven la contra' };
+const TEMPER = { justo: 'es de escuchar, pero pone límites', generoso: 'escucha a los suyos y perdona', tirano: 'no soporta que le lleven la contra' };
 // Quién prefiere qué: lo que hay, primero; después, lo que más piden.
 const wants = (w, by, now, N, n) => Object.entries(by).sort((a, b) => (b[0] === now) - (a[0] === now) || b[1].length - a[1].length).map(([k, L]) => [N[k].icon, L.length === n ? 'todos' : `${L.length} de ${n}. ${who(w, L)}`, `${k === now ? 'Quieren seguir así' : `Prefieren ${N[k].want}`}:`]);
 

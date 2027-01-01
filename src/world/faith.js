@@ -14,13 +14,13 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
-import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=862';
+import { mindOf, tickNow } from '../ai/mind.js';
+import { share } from '../ai/own-way.js?v=863';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf, tieWord } from './life.js?v=862';
+import { lifeOf, tieWord } from './life.js?v=863';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
@@ -135,7 +135,7 @@ export const tolerance = (w, e) => { const m = mindOf(w, e), t = w.get(e, 'Perso
 export function believesHeretic(w, e, o) {
   const a = creed(w, e), b = shown(w, o); if (!a.k || a.k === b.k) return false;
   if (a.k !== 'you' && b.k && b.k !== 'you' && godById(a.k)?.town === godById(b.k)?.town) return false;
-  return tolerance(w, e) + clamp(opinion(w, e, o), -0.5, 1) * 0.3 + (b.k ? 0 : 0.1) < HARSH;
+  return tolerance(w, e) + clamp(opinion(w, e, o), -0.5, 1) * 0.3 + (b.k ? 0 : 0.1) + (feOf(w, e)?.calm > tickNow() ? 0.25 : 0) < HARSH;   // calm: aceptó respetar a todos (proposals.js)
 }
 const SAY = { you: 'Alguien nos mira desde arriba...', god: 'Te voy a contar de mi dios...', none: 'Yo nunca vi a ningún dios...', heretic: '¡Hereje!', ok: 'Cada uno con lo suyo...' };
 export const faithSay = q => SAY[q.r === 'heretic' ? 'heretic' : q.r === 'ok' ? 'ok' : q.k === 'you' ? 'you' : q.k ? 'god' : 'none'];
