@@ -3,8 +3,8 @@
 // plantar un manzano hace falta una manzana, y para sembrar girasoles, semillas de girasol.
 // · Los datos de cada especie están en data/harvest.js. Qué árbol crece en cada lugar lo decide world/trees.js.
 // · grid.herb: matas silvestres (algodón, manzanilla, menta, aloe). Se cosechan sin arrancarlas y vuelven a crecer de la raíz.
-// · grid.crop: qué hay sembrado en cada casilla de campo (0 trigo, 1 girasol, 2 algodón).
-import { PLANTS, PLANT_OF, HERB_K, FROM_ITEM, CROPS, REMEDIES } from '../data/harvest.js';
+// · grid.crop: qué hay sembrado en cada casilla de campo (su número en CROPS, data/harvest.js: 0 trigo, 1 girasol, 2 algodón, 3 en adelante las verduras).
+import { PLANTS, PLANT_OF, HERB_K, FROM_ITEM, CROPS, REMEDIES, GOOD_FOOD_LIST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { valueNoise } from './noise.js';
@@ -13,8 +13,9 @@ import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=874';
+import { plantBurn, charStep } from './cactus-fire.js?v=875';
 import { wildCactus, settleDesert } from './desert.js';
+import { FARM, fieldOwner } from './farm.js';
 import { awaited } from './torn.js';
 
 const STEP = 50;
@@ -195,10 +196,25 @@ export function plantIt(grid, v, i, k, tick) {
   v.orchardAt = tick + TICKS_PER_DAY / 6; v.plantedCount = (v.plantedCount ?? 0) + 1;
   return true;
 }
-// Lo que conviene sembrar en esta casilla: casi todo trigo; con el pan asegurado, algunos cuadros de girasol y de algodón.
-export function cropFor(grid, i, store, people) {
-  const r = hash(Math.floor(i % grid.w / 4), Math.floor(((i / grid.w) | 0) / 3), (grid.map.seed ?? 0) + 955), k = r < 0.16 ? 1 : r < 0.28 ? 2 : 0;
+// Lo que conviene sembrar en esta casilla. Cada cuadro de 4 por 3 lleva una sola cosa. Siempre hay un pedazo de huerta: con la despensa vacía es más grande y
+// va lo que se cosecha antes (arvejas y zanahorias), porque el trigo tarda ocho días; con reservas, lo que menos tengan sembrado. Así, si una cosa falla, queda el resto.
+// Con el pan asegurado, además, algunos cuadros de girasol y de algodón. bag: la bolsa del que siembra.
+const VEG = CROPS.map((c, k) => (c.veg ? k : 0)).filter(Boolean), QUICK = VEG.filter(k => CROPS[k].days <= 5);
+export function cropFor(grid, i, store, people, bag) {
+  const has = k => countOf(store, CROPS[k].seed) + countOf(bag, CROPS[k].seed) > 0, W = grid.w, x = i % W, y = (i / W) | 0, bx = x >> 2, by = Math.floor(y / 3);
+  if (has(VEG[0])) {
+    const own = fieldOwner(grid, i), n = new Array(CROPS.length).fill(0); let all = 0, here = -1;
+    for (const j of grid.farmList) {
+      if (grid.farm[j] !== FARM.SOWN && grid.farm[j] !== FARM.RIPE || fieldOwner(grid, j) !== own) continue;
+      all++; n[grid.crop[j]]++; if ((j % W) >> 2 === bx && Math.floor(((j / W) | 0) / 3) === by) here = grid.crop[j];
+    }
+    if (here >= 0 && has(here)) return here;                            // el cuadro ya tiene dueño: sigue con lo mismo
+    const veg = VEG.reduce((s, k) => s + n[k], 0), bare = foodStock(store) < people * 4;
+    if (!has(0) || veg < (all + 1) * (bare ? 0.55 : 0.35)) { const L = bare ? QUICK : VEG; return L.reduce((a, k) => (n[k] < n[a] ? k : a), L[0]); }
+  }
+  const r = hash(bx, by, (grid.map.seed ?? 0) + 955), k = r < 0.16 ? 1 : r < 0.28 ? 2 : 0;
   if (!k || countOf(store, CROPS[k].seed) < 2 || countOf(store, 'wheat') + countOf(store, 'bread') * 1.5 < people * 1.5 || wantOf(store, CROPS[k].seed, people) < 0.15) return 0;
   return k;
 }
+const foodStock = store => { let s = countOf(store, 'wheat') + countOf(store, 'bread') * 2 + countOf(store, 'berries') + countOf(store, 'meat') + countOf(store, 'fish'); for (const k of GOOD_FOOD_LIST) s += countOf(store, k); return s; };
 export const remedyFor = (store, kind) => REMEDIES[kind]?.find(it => countOf(store, it) >= 1) ?? null;

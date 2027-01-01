@@ -13,12 +13,12 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=874';
-import { dutyOf } from './discipline.js?v=874';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=874';
-import { clutterIn } from './clearing.js?v=874';
-import { bothersIn } from './in-the-way.js?v=874';
-import { pensOf } from './ranch.js?v=874';
+import { vowOf } from './together.js?v=875';
+import { dutyOf } from './discipline.js?v=875';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=875';
+import { clutterIn } from './clearing.js?v=875';
+import { bothersIn } from './in-the-way.js?v=875';
+import { pensOf } from './ranch.js?v=875';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
@@ -62,7 +62,7 @@ function needs(w, grid, v, tick) {
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
-    farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 : 0)) * (1 + urg * 0.3),
+    farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 + 4 * Math.max(0, v.sowGap - 40) / (people * 4) : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6),
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
