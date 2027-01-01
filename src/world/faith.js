@@ -22,6 +22,7 @@ import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { lifeOf, tieWord } from './life.js?v=876';
 import { askText, prayedText, witnessed } from './prayers.js?v=876';
+import { giveRow } from './offerings.js?v=876';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
@@ -87,7 +88,7 @@ const gap = (w, e, x, y) => { const p = w.get(e, 'Position'); return p ? Math.hy
 export function blame(w, e, what, mine, tick) {
   const [dom, , awe] = DEEDS[what], m = mindOf(w, e), D = feOf(w, e)?.d ?? {}, luck = k => (hash(e, tick, k) - 0.5) * 0.3;
   let k = null, s = 0.42 + 0.3 * m.curious + 0.12 * m.bold - 0.25 * m.nervous - awe * 0.55 + luck(841);   // «son cosas que pasan»
-  const ask = feOf(w, e)?.pray, you = 0.14 + 0.85 * (D.you ?? 0) + 0.18 * m.nervous + awe * 0.3 + (mine ? 0.16 : 0) + (ask?.k === 'you' && DEEDS[what][1] > 0 ? 0.25 : 0) + luck(842); if (you > s) { k = 'you'; s = you; }
+  const ask = feOf(w, e)?.pray, you = 0.14 + 0.85 * (D.you ?? 0) + 0.18 * m.nervous + awe * 0.3 + (mine ? 0.16 : 0) + (ask?.k === 'you' && DEEDS[what][1] > 0 ? 0.25 : 0) + (DEEDS[what][1] > 0 && feOf(w, e)?.give?.done && tick - feOf(w, e).give.done < TPD ? 0.2 : 0) + luck(842); if (you > s) { k = 'you'; s = you; }
   for (const id in D) { if (id === 'you') continue; const g = godById(id); if (!g) continue; const x = 0.85 * D[id] + (g.dom === dom ? 0.35 : D[id] > 0.5 ? 0.05 : -0.2) + luck(843 + g.id); if (x > s) { k = id; s = x; } }
   return k;
 }
@@ -250,6 +251,7 @@ export function creedRows(w, e, tick) {
   if (q && Math.abs(q.view ?? 0) > 0.12) rows.push([q.view > 0 ? 'heart' : 'tense', q.view > 0.4 ? 'que sos bueno y lo cuidás' : q.view > 0 ? 'que sos bueno' : q.view < -0.4 ? 'que sos cruel' : 'que hay que tenerte cuidado', 'Piensa de vos:']);
   if (fresh(q?.last) && LAST[q.last.k]) rows.push(['book', LAST[q.last.k](q.last, nm(q.last.who)), 'Lo último:']);
   if (q?.pray) rows.push(['think', `${askText(w, q.pray)}, y se lo pidió ${q.pray.k === 'you' ? q.pray.air ? 'a quien quiera escuchar' : 'a vos' : `a ${godById(q.pray.k)?.name}`}`, 'Pidió:']); else if (fresh(q?.prayed)) rows.push(['think', prayedText(w, e, q.prayed), `Pidió ${askText(w, q.prayed)}:`]);
+  const gr = giveRow(w, e, tick); if (gr) rows.push(gr);
   if (fresh(q?.clash)) rows.push(['tense', `trató de hereje a ${q.clash.name}`, 'Discusión:']); if (fresh(q?.called)) rows.push(['tense', `${q.called.name} ${f ? 'la' : 'lo'} trató de hereje`, 'Discusión:']);
   if (c.k && grown(w, e)) rows.push(['pals', tolerance(w, e) < HARSH ? 'le parecen herejes' : tolerance(w, e) < 0.4 ? 'no le gustan mucho' : 'cada uno con lo suyo', 'Los que creen otra cosa:']);
   const fix = t => (f ? t.replace(/\blo (ayud|castig|cuid|puso|escuch|trat|vio)/g, 'la $1') : t); return { icon: icon(c.k), sum: rows[0][1], rows: rows.map(([a, b, d]) => [a, fix(b), d]) };
