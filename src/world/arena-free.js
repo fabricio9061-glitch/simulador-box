@@ -10,7 +10,7 @@
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { swimBlow, swimAim } from './swim-blows.js';
-import { KIN, kinOf } from './arena-kin.js?v=868';
+import { KIN, kinOf } from './arena-kin.js?v=869';
 
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
@@ -21,7 +21,7 @@ const SWIM = {
 // high: a qué altura da vueltas · pace: lo que cansa cada bajada
 const FLY = {
   eagle: { a: 0.2, run: 0.15, turn: 0.17, every: 40, high: 2, puff: 0.05 }, owl: { a: 0.17, run: 0.12, turn: 0.2, every: 38, high: 1.6, puff: 0.05 }, vulture: { a: 0.22, run: 0.11, turn: 0.14, every: 48, high: 2, puff: 0.06 },
-  heron: { a: 0.2, run: 0.09, turn: 0.15, every: 42, high: 1.4, puff: 0.08 }, parrot: { a: 0.13, run: 0.12, turn: 0.24, every: 34, high: 1.5, puff: 0.06 }, toucan: { a: 0.12, run: 0.1, turn: 0.22, every: 36, high: 1.4, puff: 0.07 },
+  heron: { a: 0.2, run: 0.09, turn: 0.15, every: 42, high: 1.4, puff: 0.08 }, parrot: { a: 0.13, run: 0.12, turn: 0.24, every: 34, high: 1.5, puff: 0.06 }, fairy: { a: 0.1, run: 0.1, turn: 0.26, every: 34, high: 1.2, puff: 0.03 }, toucan: { a: 0.12, run: 0.1, turn: 0.22, every: 36, high: 1.4, puff: 0.07 },
 };
 const ASHORE = { shark: 0.004, orca: 0.004, whale: 0.002, axolotl: 0.006, octopus: 0.012, seaotter: 0.035 };   // lo que se mueven en tierra
 const STUCK = new Set(['shark', 'orca', 'whale']), CLINGS = new Set(['eagle', 'owl', 'caiman', 'octopus']);
@@ -191,7 +191,7 @@ function dress(ctx, f, out, want) {
   const low = c.z < 0.1, dive = near && c.z > 0.5, wet = low && !grid.passable(Math.floor(c.x), Math.floor(c.y)); c.swim = wet ? 1 : 0;
   const S = SHOW[f.kind] ?? kinOf(f).s; c.s = low ? S[0] : dive || f.grip ? S[1] : f.sp > f.run * 0.5 && c.z < (f.up ?? 0) - 0.15 ? S[2] : S[3];
 }
-const SHOW = { eagle: ['nest', 'dive', 'climb', 'soar'], owl: ['perch', 'swoop', 'fly', 'fly'], vulture: ['wait', 'climb', 'climb', 'soar'], heron: ['walk', 'fly', 'fly', 'fly'], parrot: ['walk', 'fly', 'fly', 'fly'], toucan: ['walk', 'fly', 'fly', 'fly'] };
+const SHOW = { eagle: ['nest', 'dive', 'climb', 'soar'], owl: ['perch', 'swoop', 'fly', 'fly'], vulture: ['wait', 'climb', 'climb', 'soar'], heron: ['walk', 'fly', 'fly', 'fly'], parrot: ['walk', 'fly', 'fly', 'fly'], fairy: ['hover', 'fly', 'fly', 'fly'], toucan: ['walk', 'fly', 'fly', 'fly'] };
 // Dos que se cruzan, ¿se estorban? El que pasa por arriba no, y el que ataca o agarra tampoco.
 export const apart = (f, o) => f.grip || o.grip || (f.foe === o && f.mode === 'in' && free(f)) || (o.foe === f && o.mode === 'in' && free(o)) || Math.abs((f.how === 'fly' ? f.c.z : 0) - (o.how === 'fly' ? o.c.z : 0)) > 0.5;
 export const startHead = (f, dir) => { const a = (dir > 0 ? 0 : PI) + (hash(f.luck, 8, 2) - 0.5) * 0.2; f.c.hx = Math.cos(a); f.c.hy = Math.sin(a); if (f.how === 'fly') f.c.z = f.K.high * (0.7 + hash(f.luck, 4, 4) * 0.3); };

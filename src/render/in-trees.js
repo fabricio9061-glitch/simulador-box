@@ -5,17 +5,17 @@
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=868';
-import { owns, COVER } from './pointed.js?v=868';
+import { TILE } from './terrain-render.js?v=869';
+import { owns, COVER } from './pointed.js?v=869';
 import { hash } from '../core/rng.js';
 import { branchy } from '../world/boughs.js';
 import { perchAt } from '../world/chameleons.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=868';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=868';
-import { drawHung } from './squirrel-body.js?v=868';
-import { nestsNow, drawNest, nestKey, KIND, HOLE } from './bird-nests.js?v=868';
-import * as CRITTERS from './critters.js?v=868';
+import { hueShade } from './pixel-light.js?v=869';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=869';
+import { drawHung } from './squirrel-body.js?v=869';
+import { nestsNow, drawNest, nestKey, KIND, HOLE } from './bird-nests.js?v=869';
+import * as CRITTERS from './critters.js?v=869';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };
@@ -108,10 +108,10 @@ function limbIn(img, bark, X, Y, W, ext, drop, bare) {
   return canvasOf(o, w + 2, h + 2);
 }
 // Qué rama le toca: [grosor, cuánto pasa de largo, de cuánto más abajo nace].
-const LIMB = { boa: [4, 10, 5], jaguar: [4.6, 15, 6], chameleon: [2, 7, 3], owl: [2.6, 5, 4], eagle: [3, 6, 5], heron: [2.6, 6, 5], parrot: [2, 5, 4], toucan: [2, 5, 4], monkey: [2.6, 6, 4], squirrel: [2, 5, 4] };
+const LIMB = { boa: [4, 10, 5], jaguar: [4.6, 15, 6], chameleon: [2, 7, 3], owl: [2.6, 5, 4], eagle: [3, 6, 5], heron: [2.6, 6, 5], parrot: [2, 5, 4], toucan: [2, 5, 4], monkey: [2.6, 6, 4], fairy: [2, 5, 4], squirrel: [2, 5, 4] };
 
 // Lugar que ocupa cada uno: medio ancho, alto para arriba y para abajo de donde se agarra (en puntos del árbol).
-const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: [2, 2.5, 0], parrot: [2.6, 4, 2], toucan: [3, 4, 1], monkey: [3, 5, 1], sloth: [5.2, 0, 8.5], jaguar: [7, 5, 0], boa: [6.5, 7, 1], squirrel: [3.8, 6, 1] };
+const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: [2, 2.5, 0], parrot: [2.6, 4, 2], toucan: [3, 4, 1], monkey: [3, 5, 1], sloth: [5.2, 0, 8.5], jaguar: [7, 5, 0], boa: [6.5, 7, 1], fairy: [3.4, 8, 3], squirrel: [3.8, 6, 1] };
 // Busca quién va en cada árbol y suma a la lista de dibujo un grupo por árbol, justo después de él.
 // boas: las que están en su rama o llegando, [quién, x, y, altura, ya acomodada]. Las dibuja entity-render.js entre la rama y las hojas:
 // devuelve, de cada una, en qué orden va y con qué árbol se mece.

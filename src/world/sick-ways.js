@@ -8,7 +8,7 @@ import { burrowOf } from './warren.js';
 import { senescence } from '../ai/vitality.js';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC } from './critter-mind.js';
-import { isSnake } from '../data/snake-kinds.js?v=868';
+import { isSnake } from '../data/snake-kinds.js?v=869';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 
 // aparte: se aleja de los suyos · mata: se esconde entre las matas · cueva: no se despega de su madriguera · junto: se queda con los suyos ·
@@ -17,6 +17,7 @@ const WAY = {};
 const put = (way, ids) => { for (const id of ids.split(' ')) WAY[id] = way; };
 put('mata', 'chicken cat jaguar bear polar duck tortoise frog');
 put('rama', 'squirrel'); put('cueva', 'rabbit mouse meerkat fox ratel aardvark hedgehog mole crab octopus scorpion');
+put('rama', 'fairy');
 put('junto', 'elephant gorilla dog wolf lion pig cerdoli monkey penguin seal seaotter otter');
 put('agua', 'axolotl');
 put('sol', 'caiman turtle chameleon lizard');

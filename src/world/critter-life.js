@@ -15,7 +15,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { frogGrown } from '../ai/frog-mind.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=868';
+import { YEAR } from '../core/calendar.js?v=869';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
@@ -27,6 +27,7 @@ import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 import { packCarried } from './carried.js';
+import { restFairy } from './fairies.js?v=869';
 import { restSquirrel } from './squirrels.js';
 
 export { YEAR };
@@ -375,6 +376,7 @@ export function packCritters(grid) {
     if (c.k === 'chameleon') { for (const k of ['with', 'lost', 'got', 'keep', 'goal', 'mate', 'stalk']) delete o[k]; if (!['sleep', 'bask'].includes(c.s) || !(c.at >= 0)) { o.s = c.at >= 0 && c.s !== 'up' ? 'still' : c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'lizard') { for (const k of ['with', 'lost', 'mate', 'cant']) delete o[k]; if (!['den', 'bask'].includes(c.s)) { o.s = c.z > 0.03 ? 'down' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'squirrel') restSquirrel(c, o);
+    if (c.k === 'fairy') restFairy(c, o);
     if (c.k === 'hedgehog') { delete o.bride; delete o.lost; delete o.huff; if (!['den', 'pup'].includes(c.s)) { o.s = c.mom ? 'pup' : 'still'; o.t = 20; o.next = null; } }
     if (c.k === 'mole') { delete o.stroke; delete o.goal; if (!['nest', 'pup'].includes(c.s)) { o.s = 'still'; o.t = 20; o.next = null; o.deep = true; if (c.shore && (c.s === 'paddle' || c.s === 'dive')) { o.x = c.shore[0]; o.y = c.shore[1]; } } }   // de vuelta en su galería
     if (c.k === 'shark' && (c.s === 'hunt' || c.s === 'boat')) { o.s = 'swim'; o.bt = null; }

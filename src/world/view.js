@@ -30,7 +30,7 @@ export function tallOf(w, e, look = false) {
   if (b?.perched != null) h += 1.5;
   return h + (j?.type === 'Sentinel' ? j.pz ?? 0 : 0);
 }
-const SIZE = { jaguar: 0.75, polar: 1.1, monkey: 0.5, anteater: 0.6, dragon: 2.5, camazotz: 1.2, caiman: 0.3, seal: 0.45, penguin: 0.55, heron: 0.7, vulture: 0.5, eagle: 0.5, sloth: 0.4 };
+const SIZE = { fairy: 0.5, jaguar: 0.75, polar: 1.1, monkey: 0.5, anteater: 0.6, dragon: 2.5, camazotz: 1.2, caiman: 0.3, seal: 0.45, penguin: 0.55, heron: 0.7, vulture: 0.5, eagle: 0.5, sloth: 0.4 };
 export const tallC = c => (SIZE[c.k ?? c.id] ?? 0.25) * (c.s === 'stalk' ? 0.6 : 1) + Math.max(0, c.z ?? 0);
 
 function blockAt(i) {

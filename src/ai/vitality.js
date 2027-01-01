@@ -37,9 +37,9 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
-import { COR, PUL, wearOf } from '../world/lifespan.js?v=868';
-import { rush } from './unicorn.js?v=868';
-import { toxThought } from '../world/mutagen-sick.js?v=868';
+import { COR, PUL, wearOf } from '../world/lifespan.js?v=869';
+import { rush } from './unicorn.js?v=869';
+import { toxThought } from '../world/mutagen-sick.js?v=869';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -287,10 +287,10 @@ export function vitalitySystem(ctx) {
 // Quiénes lo tienen: todos los que tienen mente y vida propia menos el krill (un superindividuo: cada uno vale por miles,
 // sin cabeza para el estrés) y los insectos (viven días).
 const NO_BODY = new Set(['krill', 'ring', 'fish', 'stranded', 'coral']);
-const WINGS = new Set(['camazotz', 'dragon', 'parrot', 'toucan', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
+const WINGS = new Set(['camazotz', 'dragon', 'parrot', 'fairy', 'toucan', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
 const FINS = new Set(['pfish', 'shark', 'whale', 'orca', 'tadpole', 'turtle']);
 // De sangre caliente y sin cueva ni sur: sienten el frío de una nevada a la intemperie.
-const WARM = new Set(['camazotz', 'dragon', 'seal', 'seaotter', 'penguin', 'polar', 'parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'squirrel', 'jaguar', 'anteater']);
+const WARM = new Set(['camazotz', 'dragon', 'seal', 'seaotter', 'penguin', 'polar', 'parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'fairy', 'squirrel', 'jaguar', 'anteater']);
 export const hasBody = c => !!c && !c.gone && c.e != null && !!c._H && !NO_BODY.has(c.k);
 export function critterVital(w, c, tick) {
   let v = c.vt;

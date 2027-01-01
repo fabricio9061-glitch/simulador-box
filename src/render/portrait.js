@@ -1,12 +1,12 @@
 // El retrato de las criaturas chicas para el menú, la ficha y los contadores: es su mismo cuerpo del mapa, quieto.
 // Así un ícono nunca queda distinto del animal que se ve en la isla. (Los animales grandes: beastFrame de beasts.js.)
-import { critterRig } from './critter-rig.js?v=868';
-import { drawWhale } from './whale.js?v=868';
-import { half } from './plants.js?v=868';
-import { BUGS, bugPortrait } from './bug-portraits.js?v=868';
-import { marked, markOf } from './marks.js?v=868';
+import { critterRig } from './critter-rig.js?v=869';
+import { drawWhale } from './whale.js?v=869';
+import { half } from './plants.js?v=869';
+import { BUGS, bugPortrait } from './bug-portraits.js?v=869';
+import { marked, markOf } from './marks.js?v=869';
 import { illLook } from '../world/mad.js';
-import { nestLayers } from './bird-nests.js?v=868';
+import { nestLayers } from './bird-nests.js?v=869';
 import { FISH_ID } from '../data/foodweb.js';
 import { dozing } from '../world/critter-mind.js';
 
@@ -18,14 +18,14 @@ const POSE = {
   dragon: { s: 'lie' }, jaguar: { s: 'idle' }, anteater: { s: 'idle' }, monkey: { s: 'idle' }, caiman: { s: 'idle' }, tortoise: { s: 'idle' },
   duck: { s: 'idle', land: 1 }, owl: { s: 'perch' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, heron: { s: 'stand' }, swallow: { s: 'fly', z: 1 }, bat: { s: 'fly', z: 1 },
   parrot: { s: 'perch' }, toucan: { s: 'perch' }, sloth: { s: 'hang', z: 1 },
-  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, chameleon: { s: 'still', tone: 'calm' }, lizard: { s: 'still', ph: 0.23, sex: 'M', tail: 1, sz: 1 }, squirrel: { s: 'sit', got: 'walnut', coat: 0 }, hedgehog: { s: 'walk' }, mole: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
+  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, chameleon: { s: 'still', tone: 'calm' }, lizard: { s: 'still', ph: 0.23, sex: 'M', tail: 1, sz: 1 }, fairy: { s: 'hover', sex: 'F', tint: 0, coat: 1 }, squirrel: { s: 'sit', got: 'walnut', coat: 0 }, hedgehog: { s: 'walk' }, mole: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
 };
 // Las crías que en el mapa tienen su propio dibujo: 'duckKid' es el patito y 'eagleNest' el aguilucho en el nido. Las que son el adulto más chico usan el del adulto.
 const KIDS = { duck: {}, penguin: {}, polar: { sz: 0.5 }, jaguar: {}, seal: { sz: 0.6 }, eagle: {}, heron: {}, monkey: { mom: 1 } }, NESTED = /^(owl|eagle|vulture|heron|swallow|parrot|toucan)$/;
 export const inItsNest = c => !!c.young && NESTED.test(c.k) && !!(c.k === 'swallow' ? c.inNest : c.nest);   // el pichón que todavía no salió del nido
 // Dormida se la ve dormida también en la ficha (id + 'Zz'), y la que está echada con los ojos abiertos, echada (id + 'Ec'). El pichón sigue en su nido.
 const LYING = { polar: { s: 'rest' }, seal: { s: 'rest' }, caiman: { s: 'bask' }, jaguar: { s: 'rest' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, frog: { s: 'sit', want: 'Sleep' },
-  duck: { s: 'sleep' }, anteater: { s: 'sleep' }, penguin: { s: 'sleep' }, seaotter: { s: 'sleep' }, sloth: { s: 'sleep' }, monkey: { s: 'sleep' }, tortoise: { s: 'sleep' }, chameleon: { s: 'sleep' }, parrot: { s: 'roost' }, toucan: { s: 'roost' }, owl: { s: 'roost' }, heron: { s: 'roost' } };
+  duck: { s: 'sleep' }, anteater: { s: 'sleep' }, penguin: { s: 'sleep' }, seaotter: { s: 'sleep' }, sloth: { s: 'sleep' }, monkey: { s: 'sleep' }, tortoise: { s: 'sleep' }, chameleon: { s: 'sleep' }, parrot: { s: 'roost' }, fairy: { s: 'sleep' }, toucan: { s: 'roost' }, owl: { s: 'roost' }, heron: { s: 'roost' } };
 const DOWN = { polar: ['rest'], jaguar: ['rest'], seal: ['rest', 'pup', 'nurse'], caiman: ['bask'], duck: ['rest'] };
 export const kidPic = c => {
   if (inItsNest(c)) return c.k + 'Nest';

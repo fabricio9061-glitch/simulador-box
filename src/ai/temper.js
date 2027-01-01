@@ -20,13 +20,13 @@
 // que lo dejen en paz; al que anda en lo suyo y no se le viene encima lo aguanta más cerca. Y la que sabe que no puede con el otro no se tira a pegarle.
 // No están los que en la vida real no cuidan a la cría o la esconden y se van: conejos, ratones, serpientes, tortugas,
 // ranas, cangrejos y peces.
-import { careK } from './lived.js?v=868';
+import { careK } from './lived.js?v=869';
 import { dozes } from './sleep.js';
-import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=868';
+import { feat, forceOf, keen, skillOf } from '../world/mettle.js?v=869';
 import { halfOf } from '../world/bodies-apart.js';
 import { FEET } from '../world/solid.js';
-import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=868';
-import { phaseOf, YEAR } from '../core/calendar.js?v=868';
+import { fighter, pickMove, spareFor, tuskers, shoulder, bout } from './fight-moves.js?v=869';
+import { phaseOf, YEAR } from '../core/calendar.js?v=869';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -46,10 +46,10 @@ import { remember1v1, view } from './rank.js';
 import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
-import { engage, jolt } from '../world/melee.js?v=868';
+import { engage, jolt } from '../world/melee.js?v=869';
 import { count } from './ethology.js';
 import { harmed, grudge as sore, liking, hasFoe } from './kith.js';
-import { dragonStruck, dragonYield } from '../world/dragon.js?v=868';
+import { dragonStruck, dragonYield } from '../world/dragon.js?v=869';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
 
 // Cómo viene de fábrica cada especie (después, cada uno con su carácter). care: cuánto le importa la cría; dad: lo que
@@ -65,14 +65,14 @@ export const TEMPER = {
   unicorn: { care: 1.2, dad: 0.4, irrit: 0.03, bluff: 0.2 },             // manso con los otros animales; a la cría no la deja nunca (ai/unicorn.js)
   elephant: { care: 1, irrit: 0.18, bluff: 0.35 }, deer: { care: 0.45, irrit: 0.04 }, moose: { care: 1.15, irrit: 0.3, bluff: 0.25, brief: 50 }, goat: { care: 0.55, irrit: 0.1 }, sheep: { care: 0.4, irrit: 0.03 }, chicken: { care: 0.85, dad: 0.45, irrit: 0.1 },
   jaguar: { care: 1, irrit: 0.2 }, polar: { care: 1, irrit: 0.1 }, caiman: { care: 0.95, irrit: 0.2 }, anteater: { care: 0.7, irrit: 0.1 }, duck: { care: 0.75, irrit: 0.03 },
-  monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
+  monkey: { care: 0.6, irrit: 0.05 }, owl: { care: 0.75, dad: 0.5, irrit: 0.05 }, eagle: { care: 0.8, dad: 0.6, irrit: 0.05 }, vulture: { care: 0.4, dad: 0.3, irrit: 0 }, heron: { care: 0.5, dad: 0.4, irrit: 0.05 }, parrot: { care: 0.6, dad: 0.5, irrit: 0.05 }, fairy: { irrit: 0.1 }, toucan: { care: 0.45, dad: 0.4, irrit: 0.05 },
 };
 // Lo que pesa cada uno en una pelea (la misma vara que ai/spoils.js).
-const HEFT = { camazotz: 260, socavon: 620, encono: 700, raigon: 640, amasijo: 480, engendro: 310, lobizon: 140, aracne: 130, sobek: 620, atomo: 640, bigfoot: 130, coloso: 700, dragon: 420, lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, kraken: 900, axolotl: 0.1, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, unicorn: 105, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
+const HEFT = { camazotz: 260, socavon: 620, encono: 700, raigon: 640, amasijo: 480, engendro: 310, lobizon: 140, aracne: 130, sobek: 620, atomo: 640, bigfoot: 130, coloso: 700, dragon: 420, lion: 88, gorilla: 95, dog: 15, cat: 2.5, ratel: 26, otter: 9, aardvark: 34, meerkat: 0.8, elephant: 450, polar: 125, seal: 30, seaotter: 12, kraken: 900, axolotl: 0.1, octopus: 2, penguin: 4, cow: 110, bear: 100, jaguar: 75, caiman: 75, boar: 40, wolf: 38, human: 36, deer: 36, moose: 115, unicorn: 105, cerdoli: 34, anteater: 30, pig: 28, goat: 18, sheep: 17, eagle: 11, fox: 10, vulture: 8, monkey: 7, snake: 6, viper: 4, cobra: 9, boa: 14, owl: 4, heron: 4, parrot: 2, fairy: 0.8, toucan: 1.5, sloth: 6, duck: 1.6, chicken: 1.5 };
 const VOICE = { camazotz: '¡SKRIII!', socavon: '¡BRRRUM!', encono: '¡MUUAAARGH!', raigon: '¡KROOOAK!', amasijo: '¡UUUOOOOMM!', engendro: '¡GRAAAH!', lobizon: '¡GRRRAAU!', aracne: '¡KRRRSSS!', sobek: '¡GRRROOOM!', atomo: '¡SKRAAARK!', bigfoot: '¡GRUAAA!', coloso: '¡GRUOOOGH!', dragon: '¡GROAAAR!', lion: '¡Rroaar!', gorilla: '¡Uogh! ¡Uogh!', dog: '¡Grrr!', cat: '¡Jssss!', ratel: '¡Jrrrrak!', otter: '¡Fsss!', aardvark: '¡Mmmrrr!', meerkat: '¡Jjj! ¡Jjj!', boar: '¡Grrr-oinc!', cerdoli: '¡Grrr-oinc!', pig: '¡Grrr-oinc!', bear: '¡GRAAA!', cow: '¡Muuu!', elephant: '¡Pruuuh!', wolf: '¡Grrr!', fox: '¡Grrr!', deer: '¡Fff!', moose: '¡Bruuf!', unicorn: '¡Hrronk!', goat: '¡Beee!', sheep: '¡Beee!', chicken: '¡Cooo-co-co!',
-  polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', toucan: '¡Croc!' };
+  polar: '¡GRAAA!', jaguar: '¡Rrraaar!', caiman: '¡Jjjsss!', anteater: '¡Fff!', duck: '¡Cuac! ¡Cuac!', monkey: '¡Uh-uh-ah!', owl: '¡Craaa!', eagle: '¡Kiii!', vulture: '¡Craaa!', heron: '¡Craaa!', parrot: '¡Raaac!', fairy: '¡Fiú!', toucan: '¡Croc!' };
 const SWINE = { pig: 0, cerdoli: 0.5, boar: 1 };
-const BIRDS = new Set(['parrot', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
+const BIRDS = new Set(['parrot', 'fairy', 'toucan', 'owl', 'eagle', 'vulture', 'heron']);
 const SENSE_EVERY = 10, FORGET = 7 * TICKS_PER_DAY;
 
 // ---- cada uno, sea animal grande (número de entidad) o criatura (objeto) ----
@@ -651,9 +651,9 @@ export const TEMPER_JOBS = {
 // En qué puede dejar lo que hace para ocuparse del que se arrimó. Lo que tenía entre manos lo retoma después: se acuerda de
 // dónde estaba y vuelve ahí.
 const FREE = { duck: ['idle', 'dabble', 'swim', 'forage', 'rest', 'brood', 'go'], jaguar: ['walk', 'rest', 'sit', 'lie'], polar: ['walk', 'rest'], caiman: ['bask', 'nest', 'float', 'trek', 'climb'], anteater: ['walk', 'dig', 'idle'], monkey: ['sit', 'idle', 'walk', 'eat', 'rest'],
-  owl: ['perch', 'roost'], parrot: ['perch', 'roost', 'eat'], toucan: ['perch', 'roost', 'eat'], eagle: ['nest', 'soar'], vulture: ['nest', 'roost'], heron: ['nest', 'roost', 'wade', 'walk'] };
-const PACE = { polar: 0.08, duck: 0.05, jaguar: 0.09, caiman: 0.06, anteater: 0.032, owl: 0.13, eagle: 0.15, vulture: 0.12, heron: 0.1, parrot: 0.12, toucan: 0.1 };
-const WING = { parrot: 'fly', toucan: 'fly', owl: 'fly', eagle: 'climb', vulture: 'climb', heron: 'fly' };
+  owl: ['perch', 'roost'], parrot: ['perch', 'roost', 'eat'], fairy: ['sit', 'sleep', 'hover', 'stand'], toucan: ['perch', 'roost', 'eat'], eagle: ['nest', 'soar'], vulture: ['nest', 'roost'], heron: ['nest', 'roost', 'wade', 'walk'] };
+const PACE = { polar: 0.08, duck: 0.05, jaguar: 0.09, caiman: 0.06, anteater: 0.032, owl: 0.13, eagle: 0.15, vulture: 0.12, heron: 0.1, parrot: 0.12, fairy: 0.1, toucan: 0.1 };
+const WING = { parrot: 'fly', fairy: 'fly', toucan: 'fly', owl: 'fly', eagle: 'climb', vulture: 'climb', heron: 'fly' };
 const LEASH = { caiman: 3.5, duck: 4, anteater: 2.5 };
 const hot = I => !!I && (I.wild || I.why === 'dolor' || HOT.has(I.why));   // lo atacan de verdad: no hay tiempo para avisos
 export const raging = c => !!c.wrath;

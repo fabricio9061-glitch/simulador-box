@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=868';
-import { NATURE } from '../data/nature-kinds.js?v=868';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=868';
+import { RACES } from '../data/races.js?v=869';
+import { NATURE } from '../data/nature-kinds.js?v=869';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=869';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -104,6 +104,7 @@ export const TOOLS = [
   { id: 'fox',   label: 'Zorro',    color: '#d9772b', cat: 'life', role: 'hunt', spawn: 'fox' },
   { id: 'bear',  label: 'Oso',      color: '#6b4a2e', cat: 'life', role: 'hunt', spawn: 'bear' },
   { id: 'dragon', label: 'Dragón', color: '#a63a2e', cat: 'life', role: 'myth', bug: 'dragon' },
+  { id: 'fairy', label: 'Hadas', color: '#e6a6dc', cat: 'life', role: 'myth', bug: 'fairy' },
   { id: 'polar', label: 'Oso polar', color: '#f0ead8', cat: 'life', role: 'hunt', bug: 'polar' },
   { id: 'jaguar', label: 'Jaguar', color: '#e8a83a', cat: 'life', role: 'hunt', bug: 'jaguar' },
   { id: 'ratel', label: 'Tejón de la miel', color: '#cfc8ba', cat: 'life', role: 'hunt', spawn: 'ratel' },
@@ -196,13 +197,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=868';
-import { iconURL } from './icons.js?v=868';
-import { townIcon } from './icons-town.js?v=868';
-import { landIcon } from './icons-land.js?v=868';
-import { iconHD } from './icons-hd.js?v=868';
-import { lifeIcon } from './icons-life.js?v=868';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=868';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=869';
+import { iconURL } from './icons.js?v=869';
+import { townIcon } from './icons-town.js?v=869';
+import { landIcon } from './icons-land.js?v=869';
+import { iconHD } from './icons-hd.js?v=869';
+import { lifeIcon } from './icons-life.js?v=869';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=869';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -320,6 +321,7 @@ const TIPS = {
   seal: 'Focas: pescan en el mar frío y salen a descansar a la isla de hielo o a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
   penguin: 'Pingüinos: hacen la colonia en la costa nevada, con nidos de piedritas; la pareja empolla y pesca por turnos',
   dragon: 'Dragón: vive en la roca de la montaña y duerme casi todo el día. Al atardecer baja en picada sobre las ovejas y las vacas, se las lleva en las garras y las come en su guarida. Larga fuego si lo molestan, y se acuerda de quién lo lastimó',
+  fairy: 'Hadas: como en las leyendas, chiquitas, orgullosas y difíciles de ver. Solo aparecen si las ponés vos. Viven en un árbol y duermen de día; de noche, si son varias, bailan en ronda y ahí sale un círculo de hongos. Curan, hacen travesuras y se ofenden. Al que les deja comida le traen suerte',
   polar: 'Oso polar: espera quieto al borde del agua a que se asome una foca, y casi siempre se le escapa; nada muy bien y vive solo',
   jaguar: 'Jaguar: el gran felino del bosque; vive solo, descansa en las ramas y al atardecer caza monos, ciervos, jabalíes y conejos',
   parrot: 'Loro: vive en bandada y en pareja para toda la vida; come frutas y parte semillas duras con el pico, y cría en el hueco de un árbol viejo',
