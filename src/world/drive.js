@@ -1,4 +1,4 @@
-// Animales vivos para otro pueblo (v882). Nadie los aparece ni los borra: el que sale a comerciar los busca en su corral, los lleva caminando atrás suyo, y si hay trato los deja en el corral del otro.
+// Animales vivos para otro pueblo (v883). Nadie los aparece ni los borra: el que sale a comerciar los busca en su corral, los lleva caminando atrás suyo, y si hay trato los deja en el corral del otro.
 // · Se llevan solo los que sobran: en casa queda siempre con qué criar (spareHerd, ranch.js). Y solo van adonde hay corral con lugar.
 // · Allá vale más el que falta: la pareja del que está solo, o una clase que no tienen. Pagan con lo que les sobra, lo que al otro más le sirve.
 // · Si no hay trato, vuelven a su corral. Si al que los lleva le pasa algo, quedan sueltos: son animales, se van (ranchSystem).
@@ -6,7 +6,7 @@
 // T (Brain.trade).herd = [animales que lleva o va a buscar]; los que ya van atrás tienen Livestock.led con leader.
 import { displayName } from '../entities/spawn.js';
 import { count, spare, VALUE, worth } from './market.js';
-import { pensOf, penOf, spareHerd } from './ranch.js?v=882';
+import { pensOf, penOf, spareHerd } from './ranch.js?v=883';
 
 export const BEAST = { cow: 18, sheep: 9, goat: 9, pig: 9, chicken: 3 };      // en lo mismo que VALUE
 const DROVE = 2;                                                            // cuántos se animan a llevar de una vez

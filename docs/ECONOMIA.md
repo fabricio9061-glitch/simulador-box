@@ -55,7 +55,7 @@ Cada pueblo pasa a la siguiente solo si a más de la mitad le conviene, y puede 
 ## El comercio entre pueblos
 
 - **Qué lleva el comerciante** (`lots`, `consign` en `ventures.js`): primero lo suyo que le sobra, después lo que otros le confían y al final lo que es de todos. Confía el que tiene de sobra y le tiene aprecio (`trusts`); el nervioso, menos.
-- **Animales vivos** (`drive.js`, v882): `pickHerd` elige entre los que sobran en el corral (queda siempre con qué criar) si allá hay corral con lugar. `beastWorth` dice cuánto lo quieren: más si les falta la pareja o la clase. `payFor` paga con lo que les sobra; el que los trajo acepta si gana contra tenerlos en casa.
+- **Animales vivos** (`drive.js`, v883): `pickHerd` elige entre los que sobran en el corral (queda siempre con qué criar) si allá hay corral con lugar. `beastWorth` dice cuánto lo quieren: más si les falta la pareja o la clase. `payFor` paga con lo que les sobra; el que los trajo acepta si gana contra tenerlos en casa.
 - **El trato** (`bargain`): solo entra lo que alguien quiere vender, y si uno de los dos sale perdiendo no hay trato.
 - **Allá cobra el dueño de cada cosa** (`closeSide`): lo que quedó a cambio se reparte según lo que puso cada uno.
 - **A la vuelta** (`homecoming`): lo que no se vendió vuelve a su dueño. De lo que trajo, cada uno recibe según el valor de lo suyo, y el que viajó se queda con un cuarto de lo ajeno. Si no vuelve, se pierde para todos.
