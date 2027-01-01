@@ -1,24 +1,24 @@
 // Cómo se lleva cada reino con los demás, para la ficha «Reinos» (ui/realm-card.js). Solo lee: junta en un lugar lo que ya decidieron
 // la diplomacia (diplomacy.js), los reclamos (claims.js), los reyes (royal-needs.js), las rebeliones (revolt.js) y las caravanas (trade.js).
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
-import { dayText } from '../core/calendar.js?v=882';
+import { dayText } from '../core/calendar.js?v=883';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=882';
-import { temperOf } from './society.js?v=882';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=883';
+import { temperOf } from './society.js?v=883';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=882';
+import { SOME, THE, grudgeText } from './claims.js?v=883';
 import { ITEM_NAMES } from './build.js';
 import { bundle, count, PARTNERS } from './market.js';
-import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=882';
-import { ERRANDS } from './envoy.js?v=882';
+import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=883';
+import { ERRANDS } from './envoy.js?v=883';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
 const since = (tick, at) => { const n = Math.floor((tick - at) / TPD); return n < 1 ? 'desde hace menos de un día' : `desde hace ${n} ${n === 1 ? 'día' : 'días'}`; };
 
 // Un cambio ya hecho. D.give y D.get son lo que dio cada uno; en las partidas viejas, una sola cosa y la cantidad aparte.
-export const dealText = D => (typeof D.give === 'string' ? `${D.by} dio ${D.given} de ${thing(D.give)} y ${D.with} dio ${D.got} de ${thing(D.get)}` : !count(D.get) ? `${D.by} dio ${bundle(D.give)}` : !count(D.give) ? `${D.with} dio ${bundle(D.get)}` : `${D.by} dio ${bundle(D.give)}, y ${D.with} dio ${bundle(D.get)}`);
+export const dealText = D => (D.beasts ? `${D.by} dio ${D.beasts}${count(D.get) ? `, y ${D.with} dio ${bundle(D.get)}` : ''}` : typeof D.give === 'string' ? `${D.by} dio ${D.given} de ${thing(D.give)} y ${D.with} dio ${D.got} de ${thing(D.get)}` : !count(D.get) ? `${D.by} dio ${bundle(D.give)}` : !count(D.give) ? `${D.with} dio ${bundle(D.get)}` : `${D.by} dio ${bundle(D.give)}, y ${D.with} dio ${bundle(D.get)}`);
 
 // Qué reinos se tocan en el mapa («1:4»). Solo se rehace cuando cambia la frontera.
 let near = { key: null, set: new Set() };
