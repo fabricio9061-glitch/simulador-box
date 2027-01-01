@@ -2,10 +2,11 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { picky, seeks } from './aims.js?v=902';
-import { fancies } from './own-call.js?v=902';
-import { share } from '../ai/own-way.js?v=902';
-import { RACES, raceName } from '../data/races.js?v=902';
+import { picky, seeks } from './aims.js?v=903';
+import { promised } from './neander-ties.js?v=903';
+import { fancies } from './own-call.js?v=903';
+import { share } from '../ai/own-way.js?v=903';
+import { RACES, raceName } from '../data/races.js?v=903';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
@@ -28,7 +29,7 @@ export const nameOf = (w, e) => w.get(e, 'Person')?.name ?? w.get(e, 'Brain')?.m
 const alive = (w, e) => e != null && w.has(e, 'Health');
 
 // Parientes cercanos: no forman pareja entre sí.
-function related(w, a, b) {
+export function related(w, a, b) {
   const fa = w.get(a, 'Family'), fb = w.get(b, 'Family');
   if (fa.mother === b || fa.father === b || fb.mother === a || fb.father === a) return true;
   return (fa.mother != null && fa.mother === fb.mother) || (fa.father != null && fa.father === fb.father);
@@ -42,7 +43,7 @@ export function childrenOf(w, e) {
 }
 
 // Mudanza: quien forma pareja se va a la choza del otro, cambiando cama con quien sobre ahí.
-function moveIn(w, e, hut) {
+export function moveIn(w, e, hut) {
   const home = w.get(e, 'Home');
   if (!home || hut == null || home.hut === hut || !w.has(hut, 'Structure')) return;
   const dst = w.get(hut, 'Structure'), src = home.hut != null && w.has(home.hut, 'Structure') ? w.get(home.hut, 'Structure') : null;
@@ -68,7 +69,7 @@ export function familySystem(w, tick) {
   if (tick % 200) return;
   for (const e of [...w.query('Grief')]) if (tick >= w.get(e, 'Grief').until) w.remove(e, 'Grief');
   const single = s => [...w.query('Person', 'Family', 'Health')].filter(e => w.get(e, 'Sex').sex === s
-    && w.get(e, 'Family').partner == null && !w.has(e, 'Grief') && lifeStage(w, e) === 'adult');
+    && w.get(e, 'Family').partner == null && !w.has(e, 'Grief') && lifeStage(w, e) === 'adult' && !promised(w, e, tick));
   const women = single('F');
   for (const m of single('M')) {
     const mp = w.get(m, 'Position');

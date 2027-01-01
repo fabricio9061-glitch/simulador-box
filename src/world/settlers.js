@@ -3,10 +3,10 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { flees } from './devotion.js?v=902';
-import { outcast } from './worship.js?v=902';
-import { hourOf } from '../core/calendar.js?v=902';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=902';
+import { flees } from './devotion.js?v=903';
+import { outcast } from './worship.js?v=903';
+import { hourOf } from '../core/calendar.js?v=903';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=903';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -21,15 +21,15 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=902';
-import { townName } from './town-names.js?v=902';
-import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=902';
+import { temperOf, seatLeader } from './society.js?v=903';
+import { townName } from './town-names.js?v=903';
+import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=903';
 import { relation } from './diplomacy.js';
-import { urgeOf } from './whisper.js?v=902';
-import { SOME } from './claims.js?v=902';
-import { aimV, founded } from './aims.js?v=902';
-import { fleeUrge } from './unicorn-curse.js?v=902';
-import { seekRefuge } from './refuge.js?v=902';
+import { urgeOf } from './whisper.js?v=903';
+import { SOME } from './claims.js?v=903';
+import { aimV, founded } from './aims.js?v=903';
+import { fleeUrge } from './unicorn-curse.js?v=903';
+import { seekRefuge } from './refuge.js?v=903';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido

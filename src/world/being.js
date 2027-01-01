@@ -59,7 +59,7 @@ class Brain {
   pickEat; pickMuch; hum; life; place; task; moment; leave; shoutAt; rutUntil; settled; buried; perched; warm; fresh; raidLookAt; raidLook; raidSay; evacSay; armsNo; shyRaid; packedAt;
   waitWhy; noFruit; noBug; hoardWhy; wallowAt; chatUntil; reel; noSun; likes; moveWhy; give; beatenUntil; hungryWinter; roveAt; full; lure; rutWonAt;
   rutWins; digest; quit; convAt; denPlan; osera; denYear; heatX; sw; wetAt; antAt; heardOut; hole; passed; howlAt; howled; spotted; gaveUp; denSkip;
-  caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; attend; caves; lastCave; turnedDown; rejected; digNest;
+  caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; tie; tieHost; attend; caves; lastCave; turnedDown; rejected; digNest;
   left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
   shook; wokeAt; near; lookTo; reborn; washed; whims; peri; ufo; tried; noBush;
   zv; zimm; zbit; sawZ; sawM; tox; stain;

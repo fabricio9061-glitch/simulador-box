@@ -12,23 +12,23 @@
 // brain.umeat: { n, at }: la carne que guardó para sí. Nunca va al almacén, así nadie la come sin saber.   brain.uniBody: el cuerpo que vio.   brain.cleansed: cuándo lo perdonaron.
 // Las tareas: ai/jobs/unicorn-curse-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=902';
+import { hourOf } from '../core/calendar.js?v=903';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=902';
-import { sentence } from './orders.js?v=902';
+import { spite } from '../ai/own-way.js?v=903';
+import { sentence } from './orders.js?v=903';
 import { allVillages } from './kingdoms.js';
 import { canPile } from './stockpile.js';
 import { childrenOf, nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
-import { creed } from './faith.js?v=902';
+import { creed } from './faith.js?v=903';
 import { feel } from './feelings.js';
-import { award } from './renown.js?v=902';
-import { wrong } from './brawl.js?v=902';
-import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=902';
+import { award } from './renown.js?v=903';
+import { wrong } from './brawl.js?v=903';
+import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=903';
 
 export const LASTS = 4 * TPD, HORN_USES = 8;
 const KEEPS = 4 * TPD, HARD = new Set(['mutageno', 'zombie']), EYES = 7.5;
