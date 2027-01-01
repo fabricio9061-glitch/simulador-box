@@ -1,7 +1,7 @@
 // Los guerreros de las razas (world/race-army.js) hacen lo mismo que los soldados de la gente: se arman (ArmUp), entrenan (Train), hacen guardia (Watch), patrullan (Patrol) y
 // defienden (Defend). Las tablas de cada raza dejan en cero lo que no es suyo, así que acá se les devuelve, a la medida de una vida que tiene también lo demás.
 import { mindOf } from '../mind.js';
-import { alongside } from '../../world/war-chief.js?v=872';
+import { alongside } from '../../world/war-chief.js?v=873';
 import { nextArm } from '../../world/shield.js';
 
 // raw: lo que sentía antes de que su raza ordenara las ganas.
