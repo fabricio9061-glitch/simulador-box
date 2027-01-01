@@ -33,7 +33,10 @@ export function planClear(grid, i) {
 export function clutterIn(w, grid, v) {
   const vid = v.id ?? 0, [cx, cy] = v.center, R = v.coreR ?? 10, block = new Set(), rest = new Set(), till = [], hedge = new Set();
   // Lo que tapa un tramo de muralla no frena la muralla: crece por el tramo de al lado. Contado como obra trabada, los constructores arrancaban tocones días enteros sin levantar un palo.
-  for (const i of grid.planList) if (grid.planOwner[i] === vid) { const to = WALLS.has(grid.plan[i]) ? hedge : block; eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) to.add(j); }); }
+  // De a una obra cada cuatro personas, primero la que menos les falta limpiar: cuatro vecinos repartidos entre dos casas marcadas pasaban cinco días sin terminar de despejar ninguna (v885).
+  const jobs = [], later = []; for (const i of grid.planList) if (grid.planOwner[i] === vid) { const wall = WALLS.has(grid.plan[i]), l = []; eachIn(grid, i, planBox(grid.plan[i]), j => { if (dirty(grid, j)) wall ? hedge.add(j) : l.push(j); }); if (l.length) jobs.push(l); }
+  let hands = 0; if (jobs.length > 1) for (const e of w.query('Person', 'Home', 'Health')) if ((w.get(e, 'Home').village ?? 0) === vid) hands++;
+  jobs.sort((a, b) => a.length - b.length).forEach((l, k) => { for (const j of l) if (k < Math.max(1, hands / 4)) block.add(j); else later.push(j); });
   for (const k of grid.kept ?? []) if (k.v === vid) eachIn(grid, k.y * grid.w + k.x, BOX.big, j => { if (dirty(grid, j) && !block.has(j)) rest.add(j); });   // donde va a ir el molino, sin apuro (kept.js)
   for (const i of v.streets ?? []) if (dirty(grid, i)) rest.add(i);                  // un sendero trazado entre los árboles
   for (const i of grid.farmList) {
@@ -43,7 +46,7 @@ export function clutterIn(w, grid, v) {
   }
   // Del campo, solo lo que van a arar pronto: despejar los cuarenta árboles de una vez dejaba las casas sin hacer (v454).
   const far = i => Math.hypot(i % grid.w - cx, ((i / grid.w) | 0) - cy);
-  const works = block.size; for (const i of hedge) block.add(i);
+  const works = block.size; for (const j of later) block.add(j); for (const i of hedge) block.add(i);
   till.sort((a, b) => far(a) - far(b)).slice(0, SOON).forEach(i => block.add(i));
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure');

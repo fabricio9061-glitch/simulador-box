@@ -10,8 +10,8 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=884';
-import { KEPT, keptAt } from './kept.js?v=884';
+import { dirty } from './clearing.js?v=885';
+import { KEPT, keptAt } from './kept.js?v=885';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -95,7 +95,7 @@ export function wallMask(grid, village) {
 // lejos del agua que crece, del volcán y de donde atacaron, sin comerse el campo. Después, lo propio de cada uno.
 const near = (list, x, y) => list.reduce((d, b) => Math.min(d, Math.hypot(b[0] - x, b[1] - y)), Infinity);
 const WHY = {
-  hut: v => (v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
+  hut: v => (v.beside ? 'al lado de otra casa, pared con pared' : v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
   rack: () => 'en un claro cerca del almacén, al sol y al viento',
   lookout: v => (v.high ? 'en un alto, desde donde se ve venir a cualquiera' : 'en el borde del pueblo, del lado por donde vino el peligro'),
   market: v => (v.far ? (v.guests ? 'en el claro libre más cerca del almacén, del lado por donde llegan los comerciantes' : 'en el claro libre más cerca del almacén') : v.guests ? 'a un paso del almacén, del lado por donde llegan los comerciantes' : 'a un paso del almacén'),
@@ -105,33 +105,39 @@ const WHY = {
 // lugar (7 de ancho por 6 de alto, y la fogata al oeste) queda guardado desde el primer día.
 export const onCastle = (dx, dy) => { const hit = (a, b, c, d) => dx + 2 >= a && dx - 2 <= b && dy + 1 >= c && dy - 3 <= d; return hit(-3, 3, -4, 1) || hit(-6, -4, -1, 2); };
 const byCastle = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) < 5 || onCastle(dx, dy);
-export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1 }) {
+export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1, snug = false }) {   // snug: isla muy chica, ya no queda otro lugar: usan también el que se guardaba para el castillo y corren un sendero (housing.js)
   const [cx, cy] = village.center, W = grid.w, { D } = land ?? landField(grid, village.center, 46, village.id ?? 0), towns = [...buildingsOf(grid, village), ...extra];
   const mask = wallMask(grid, village), wall = toBarrier(grid, 5), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
   const huts = towns.filter(b => b[2] === 'hut'), mills = towns.filter(b => b[2] === 'mill'), plaza = towns.filter(b => b[2] === 'plaza');
   const scare = kind === 'lookout' ? (grid.dangers ?? []).filter(o => Math.hypot(o.x - cx, o.y - cy) < 40).at(-1) : null, farms = grid.farmList.filter(i => fieldOwner(grid, i) === vid).map(i => [i % W, (i / W) | 0]);
   const guests = kind === 'market' ? Object.values(village.guests ?? {}) : [];
   const edge = huts.reduce((r, b) => Math.max(r, D[b[1] * W + b[0]] === Infinity ? 0 : D[b[1] * W + b[0]]), 8), out = [];
+  const open = (x, y) => {
+    const i = y * W + x;
+    if (!(D[i] < Infinity) || shunned(village, x, y, 6, tick) || (snug ? Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5 : byCastle(x - cx, y - cy)) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) return false;   // la puerta da al sur
+    return !((!snug && [-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2))) || byWall(grid, x, y) || !fits(x, y));   // ni tapando un sendero
+  };
   const R = 34;
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
+    if (!open(x, y)) continue;
     const i = y * W + x, d = D[i];
-    if (d === Infinity || shunned(village, x, y, 6, tick) || byCastle(x - cx, y - cy) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
-    if ([-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2)) || byWall(grid, x, y) || !fits(x, y)) continue;   // ni tapando un sendero
-    let s = d + Math.max(0, d - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 0.8, row = false, col = false, close = Infinity;
+    let s = d + Math.max(0, d - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 0.8, row = false, col = false, beside = false, front = false, close = Infinity;
     for (const b of towns) {
       const dx = Math.abs(b[0] - x), dy = Math.abs(b[1] - y);
       close = Math.min(close, Math.max(dx, dy));
+      if (dy === 0 && dx === 4 && b[2] === 'hut') beside = row = true;       // pared con pared (build-room.js)
       if (dy === 0 && dx >= 5 && dx <= 7) row = true;
+      if (dy === 5 && dx < 4) front = true;
       if (dx === 0 && dy >= 5 && dy <= 7) col = true;
     }
-    s -= (row ? 5 : 0) + (col ? 3 : 0) + ((x - cx) % 5 === 0 && (y - cy) % 5 === 0 ? 2 : 0);
+    s -= (kind === 'hut' && beside ? 9 : row ? 5 : 0) + (col ? 3 : 0) - (kind === 'hut' && front ? 2 : 0) + (!beside && (x - cx) % 5 === 0 && (y - cy) % 5 === 0 ? 2 : 0);
     if (close > 9) s += (close - 9) * 2;                                    // solo en el medio del campo: peligroso y lejos de todos
     if (wall[i] < 3) s += (3 - wall[i]) * 2.5;
     const bio = grid.map.bio[i]; s += bio === B.waste ? 40 : bio === B.beach || bio === B.desert ? 5 : bio === B.jungle ? 3 : bio === B.frost ? 6 : bio === B.hills ? 1.5 : 0;
     s += dangerAt(grid, x, y, tick) * 0.6;
     for (const v of grid.volcanoes ?? []) s += Math.max(0, 15 - Math.hypot(v.x - x, v.y - y)) * 1.5;
     let trees = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (dirty(grid, (y + dy) * W + x + dx)) trees++;
-    s += Math.max(0, trees - 2) * 1.4;                                      // buscan un claro: talar un lugar entero lleva más que caminar unos pasos (dos o tres árboles sirven de madera)
+    s += Math.max(0, trees - 2) * (kind === 'hut' ? 2.6 : 1.4);                                      // buscan un claro: talar un lugar entero lleva más que caminar unos pasos (dos o tres árboles sirven de madera)
     const crop = near(farms, x, y), plot = near(fields, x, y);
     if (kind === 'mill') s = s * 0.35 + Math.abs(Math.min(crop, plot) - 4) * 2.5 + trees * 2.5;   // mejor despejado: con árboles encima, el molino pasaba días marcado sin que nadie lo empezara (v879)
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
@@ -146,17 +152,21 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     if (kind === 'press' && village.orchard?.length) s = s * 0.8 + Math.min(20, Math.min(...village.orchard.map(j => Math.hypot(j % W - x, ((j / W) | 0) - y)))) * 0.7;
     s += behindDen(grid, village.center, x, y);
     if (mask && !mask[i]) s += 14;                                          // primero se llena lo que ya está dentro de la muralla
-    out.push([s, x, y, row, wall[i] <= 5, bio === B.hills]);
+    out.push([s, x, y, row, wall[i] <= 5, bio === B.hills, beside]);
   }
   if (!out.length) return count > 1 ? [] : null;
   out.sort((a, b) => a[0] - b[0]);
+  if (kind === 'hut') {                                                    // miran que al costado entren otras: donde la hilera puede seguir
+    for (const o of out.slice(0, 60)) for (const k of [-4, 4]) if (open(o[1] + k, o[2])) o[0] -= 4;
+    out.sort((a, b) => a[0] - b[0]);
+  }
   if (count > 1) {                                                          // las próximas casas que van a hacer falta: la muralla les deja lugar
     const next = [];
     for (const [, x, y] of out) { if (next.length >= count) break; if (next.every(n => Math.max(Math.abs(n[0] - x), Math.abs(n[1] - y)) >= 5)) next.push([x, y]); }
     return next;
   }
-  const [, x, y, row, wet, high] = out[0], at = [x, y];
-  at.why = WHY[kind]?.({ row, wet, high, guests: guests.length > 0, far: Math.hypot(x - cx, y - cy) > 9, grove: !!village.orchard?.length }) ?? null;
+  const [, x, y, row, wet, high, beside] = out[0], at = [x, y];
+  at.why = WHY[kind]?.({ row, beside, wet, high, guests: guests.length > 0, far: Math.hypot(x - cx, y - cy) > 9, grove: !!village.orchard?.length }) ?? null;
   return at;
 }
 
@@ -283,8 +293,11 @@ export function streetSystem(w, grid, village, tick) {
   steps.set(q[0], 0);
   for (let k = 0; k < q.length; k++) for (const d of [1, -1, W, -W]) { const j = q[k] + d; if (all.has(j) && !steps.has(j)) { steps.set(j, steps.get(q[k]) + 1); q.push(j); } }
   if (steps.size < all.size) { for (const i of all) if (!steps.has(i)) grid.street[i] = 1; village.streets = [...steps.keys()]; }   // un tramo cortado (por la muralla, una casa) se abandona
-  const homes = buildingsOf(grid, village), houses = new Set();
+  const homes = buildingsOf(grid, village), houses = new Set(), doors = new Set();
   for (const [x, y, kind] of homes) if (kind !== 'well' && kind !== 'plaza') for (let dy = -3; dy <= 0; dy++) for (let dx = -2; dx <= 2; dx++) houses.add((y + dy) * W + x + dx);
+  // Delante de las casas el sendero va por la vereda, una casilla más afuera, y no por donde entraría otra casa al costado: así la hilera puede seguir.
+  for (const [x, y, kind] of homes) if (kind === 'hut') { doors.add((y + 1) * W + x); for (let dy = -3; dy <= 1; dy++) for (let dx = -6; dx <= 6; dx++) if (dx || dy < 1) houses.add((y + dy) * W + x + dx); }
+  for (const i of doors) houses.delete(i);
   for (const k of grid.kept ?? []) for (let dy = KEPT[2]; dy <= KEPT[3]; dy++) for (let dx = KEPT[0]; dx <= KEPT[1]; dx++) houses.add((k.y + dy) * W + k.x + dx);   // ni por donde va a ir el molino
   const goals = [];
   for (const [x, y, kind, e] of homes) if (e != null && e !== village.storage) goals.push([kind === 'plaza' ? [x, y + 3] : [x, y + 1], `e${e}`]);

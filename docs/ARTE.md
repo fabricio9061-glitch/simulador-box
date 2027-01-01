@@ -552,7 +552,7 @@ Cómo se dibujan (v252, `render/build-kit.js`):
 
 ![Construcciones antes y ahora](img/construcciones-antes-y-ahora.jpg)
 
-El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón y aire entre las casas.
+El pueblo ideal: amurallado, con caminos de tierra, cultivos adentro, plaza redonda con fogón, las casas en hileras de hasta cuatro y aire entre una hilera y otra (v885).
 
 - **La manta del comerciante** (`wareFrame` en `src/render/yard.js`): 40 × 18 puntos, con el tamaño de punto de las personas (`BODY`), no el de los edificios. Tela tejida del color de su reino, con dos franjas y flecos claros, y encima hasta tres montones: madera, herramientas, cueros, lana, piedra, vasijas, pescado, carne o comida. Una cosa nueva que se comercie va en `DISH`, o sale como comida.
 

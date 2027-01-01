@@ -2,12 +2,12 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
-import { handMarks } from './by-hand.js?v=884';
-import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
+import { handMarks } from './by-hand.js?v=885';
+import { landField, chooseSite, onCastle, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=884';
+import { sameRealm } from './realm.js?v=885';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
@@ -170,7 +170,7 @@ export function townMask(w, grid, village, root = village) {
   for (const [x, y, , built] of buildingsOf(grid, village)) if (built == null && D[y * W + x] < 55) { box(x, y, -4, 4, -5, 4); hold(x, y, 3); hold(x, y - 1, 3); }   // lo que está en obra también cuenta
   for (const i of fieldTiles(grid, village, root)) { const x = i % W, y = (i / W) | 0; if (D[i] < 55 || pens.has(i)) { box(x, y, -2, 2, -2, 2); hold(x, y, 1); } }
   for (const [x, y] of village.fields ?? []) for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) if (Math.hypot(dx, dy) < 7 && D[(y + dy) * W + x + dx] < 55) box(x + dx, y + dy, 0, 0, 0, 0);
-  for (const [x, y] of chooseSite(grid, village, 'hut', { land, count: Math.max(2, Math.ceil(village.huts.length / 4)), fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) })) box(x, y, -3, 3, -4, 3);
+  for (const [x, y] of chooseSite(grid, village, 'hut', { land, count: Math.max(2, Math.ceil(village.huts.length / 4)), fits: (x, y) => canHut(grid, x, y, undefined, true) && spacious(grid, x, y, true) })) box(x, y, -3, 3, -4, 3);
   // La mina pegada al pueblo queda adentro, con la muralla apoyada en la montaña: delante de la boca no se puede levantar nada, y pasando por ahí quedaba abierta.
   for (const m of grid.coalMines ?? []) if (m.v === (village.id ?? 0) && !m.closed) { let near = false; for (let dy = -8; dy <= 8 && !near; dy++) for (let dx = -8; dx <= 8; dx++) if (grid.inside(m.x + dx, m.y + dy) && want[(m.y + dy) * W + m.x + dx]) { near = true; break; } if (near) { box(m.x, m.y + 1, -4, 4, -1, 4); hold(m.x, m.y + 3, 2); } }
   const terr = grid.terr, vid = village.id ?? 0;
@@ -333,7 +333,7 @@ export function townSystem(w, grid, village, tick, root = village) {
   const huts = village.huts.length;
   let people = 0, adults = 0;
   for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }
-  if (st && !st.hall && huts >= 4 && people >= HALL_PEOPLE) {
+  if (st && !st.hall && huts >= 4 && people >= HALL_PEOPLE && !(st.snug && buildingsOf(grid, village).some(b => b[3] !== village.storage && onCastle(b[0] - village.center[0], b[1] - village.center[1])))) {   // en una isla muy chica puede haber una casa donde iría el castillo (housing.js)
     st.hall = true; st.name = 'Ayuntamiento'; grid.buildVersion++;   // crece el dibujo: que se limpie su lugar en este mismo paso
     log(village, tick, 'La aldea levantó su ayuntamiento en el centro');
   }

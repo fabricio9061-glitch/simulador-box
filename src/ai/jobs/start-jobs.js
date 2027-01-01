@@ -7,9 +7,9 @@ import { lifeStage } from '../../entities/spawn.js';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { pace, practice } from '../../world/skills.js';
-import { storeOf } from '../../world/alien-folk.js?v=884';
-import { dropKit } from '../../world/arrival-kit.js?v=884';
-import { FIRST, doneOf, newRise, nextNeed, riseOne, seedOf, starting, woodShort } from '../../world/race-start.js?v=884';
+import { storeOf } from '../../world/alien-folk.js?v=885';
+import { dropKit } from '../../world/arrival-kit.js?v=885';
+import { FIRST, doneOf, newRise, nextNeed, riseOne, seedOf, starting, woodShort } from '../../world/race-start.js?v=885';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const back = (ctx, e) => goTo(ctx, e, ...tileOf(ctx.w.get(ctx.village.storage, 'Position')), { adjacent: true, maxNodes: 8000 });

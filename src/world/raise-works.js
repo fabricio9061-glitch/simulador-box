@@ -4,15 +4,15 @@ import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeMarket } from './stall.js?v=884';
-import { makeWorkshop } from './workshops.js?v=884';
+import { makeMarket } from './stall.js?v=885';
+import { makeWorkshop } from './workshops.js?v=885';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
 import { covered, drawings, eachTile } from './drawn-room.js';
-import { plannedBox, roomToBuild } from './build-room.js?v=884';
+import { plannedBox, roomToBuild } from './build-room.js?v=885';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=884';
+import { clearRuinAt } from './ruins.js?v=885';
 import { burst } from '../core/fx.js';
 
 const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket };
@@ -36,8 +36,8 @@ export function raiseWorks(w, grid, village) {
 // ---- dónde entra lo que se pone a mano ----
 const cross = (ax, ay, a, bx, by, b) => ax + a[0] <= bx + b[1] && bx + b[0] <= ax + a[1] && ay + a[2] <= by + b[3] && by + b[2] <= ay + a[3];
 // ¿El dibujo de un edificio nuevo quedaría encimado con otro, con una obra marcada o con una cerca? El muelle va sobre el agua: no cuenta.
-export const crowded = (w, grid, x, y, kind) => kind !== BUILD.DOCK && crowdedBox(w, grid, x, y, plannedBox(kind));
-export const crowdedBox = (w, grid, x, y, box) => !roomToBuild(grid, x, y, box, w.real ?? w);   // box: las casillas que tapa el dibujo (drawn-room.js)
+export const crowded = (w, grid, x, y, kind) => kind !== BUILD.DOCK && crowdedBox(w, grid, x, y, plannedBox(kind), kind === BUILD.HUT);
+export const crowdedBox = (w, grid, x, y, box, row = false) => !roomToBuild(grid, x, y, box, w.real ?? w, row);   // box: las casillas que tapa el dibujo (drawn-room.js)
 // Una cerca o un muro no va debajo del dibujo de una casa ni arriba de una piedra. El camino sí llega hasta la puerta.
 export const lineFits = (grid, i, kind) => !grid.ore?.[i] && (kind === BUILD.ROAD || !covered(grid, i));
 

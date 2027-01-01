@@ -67,7 +67,7 @@ export const FOREST_JOBS = {
       if (job.phase === 'dig') {
         if (grid.tree[i] || !(grid.treeCutUntil[i] - tick > ROT_TICKS)) return 'FAIL';   // ya no está
         job.label = 'Arrancando un tocón'; if (job.left % 18 === 0) burst(x, y, job.left % 36 ? 'soil' : 'wood', rng); if (--job.left > 0) return 'RUNNING';
-        leaveGap(grid, i, tick); put(w.get(e, 'Inventory'), 'wood', 1); if (v.woods) v.woods.stumps = v.woods.stumps.filter(j => j !== i); const E = grid.eth ??= {}; E.arrancaTocon = (E.arrancaTocon ?? 0) + 1; v.rooted = (v.rooted ?? 0) + 1;
+        leaveGap(grid, i, tick); put(w.get(e, 'Inventory'), 'wood', 1); if (v.woods) v.woods.stumps = v.woods.stumps.filter(j => j !== i); const E = grid.eth ??= {}; E.arrancaTocon = (E.arrancaTocon ?? 0) + 1; v.stumpsOut = (v.stumpsOut ?? 0) + 1;
         if (k > 0.35 && toPlant(ctx, e, job)) return 'RUNNING'; b.woodAt = tick + Math.round(TPD * (raceOf(w, e) === 'dwarf' ? 0.12 : 0.9 - 0.5 * k)); return 'DONE';
       }
       if (grid.tree[i] || grid.treeCutUntil[i] || grid.built[i] || grid.plan[i] || grid.farm[i] || grid.blocked[i]) return 'FAIL';
