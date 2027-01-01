@@ -213,10 +213,16 @@ export function housingSystem(w, grid, village, tick) {
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
   settleDown(grid, village, people, beds, tick);
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas
-  if (camped && village.auto !== false && people + (agreed(village, 'casa') ? 4 : 2) > beds + pending * BEDS_PER_HUT && pending < 1 + Math.floor(people / 12) + (people - beds >= 3 ? 1 : 0)) {   // si se pusieron de acuerdo en levantar casas (plea.js), planean una más; un pueblo grande levanta varias a la vez; desde cero las traza el jugador
-    const over = landSite(grid, village, tick), site = over ?? hutSite(grid, village) ?? snugSite(w, grid, village);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
-    if (site && placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0) && over) startGrab(grid, village, site[1] * grid.w + site[0], tick);
-    village.cramped = !site && !pending && people > beds;
-    if (village.cramped) noRoom(village, tick);
+  // Si se pusieron de acuerdo en levantar casas (plea.js), planean una más; un pueblo grande levanta varias a la vez; desde cero las traza el jugador.
+  // Recién llegados y casi todos afuera: eligen de a dos lugares por vez (v898). Marcando una sola cada rato, la tercera casa se empezaba al otro día.
+  const room = n => people + (agreed(village, 'casa') ? 4 : 2) > beds + n * BEDS_PER_HUT && n < 1 + Math.floor(people / 12) + (people - beds >= 3 ? 1 : 0) + (people - beds >= 8 ? 1 : 0);
+  if (camped && village.auto !== false && room(pending)) {
+    for (let n = pending; n < pending + (people - beds >= 6 ? 2 : 1) && room(n); n++) {
+      const over = landSite(grid, village, tick), site = over ?? hutSite(grid, village) ?? snugSite(w, grid, village);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
+      if (site && placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0) && over) startGrab(grid, village, site[1] * grid.w + site[0], tick);
+      village.cramped = !site && !n && people > beds;
+      if (village.cramped) noRoom(village, tick);
+      if (!site) break;
+    }
   } else if (people <= beds) village.cramped = false;
 }
