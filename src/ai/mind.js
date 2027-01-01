@@ -211,11 +211,20 @@ export function sensedRaptor(w, e, x, y, tick, kind, how, roll) {
 // ---- memoria ----
 const KEEP = { danger: 4, food: 5, water: 3, smell: 4 }, FADE = { danger: 3 * TICKS_PER_DAY, food: 4 * TICKS_PER_DAY, water: 10 * TICKS_PER_DAY, smell: TICKS_PER_DAY };   // smell: lo que olió (ai/smell.js)
 export const strength = (m, kind, t = now) => m.w * Math.exp(-(t - m.at) / (FADE[kind] * Math.min(4, m.n ?? 1)));   // lo que le pasó varias veces en el mismo lugar no se le olvida
-// Anota un lugar (si ya tenía uno al lado, lo refresca y lo refuerza).
+// Ver al mismo cazador mientras pasa o seguir comiendo ahí cuenta una vez. La pausa se mide desde el último aviso.
+const EPISODE_GAP = 120;
 export function remember(b, kind, x, y, at, w = 1, k = null) {
   const list = ((b.mem ??= {})[kind] ??= []), xi = Math.round(x), yi = Math.round(y);
   const old = list.find(m => Math.abs(m.x - xi) <= 3 && Math.abs(m.y - yi) <= 3);
-  if (old) { old.w = Math.round(Math.min(3, strength(old, kind, at) + w) * 100) / 100; old.at = at; old.x = xi; old.y = yi; if (k) old.k = k; if (w >= 0.3) old.n = Math.min(9, (old.n ?? 1) + 1); return; }
+  if (old) {
+    const same = kind !== 'smell' && at - old.at < EPISODE_GAP && (!k || !old.k || k === old.k);
+    const s = strength(old, kind, at);
+    old.w = Math.round(Math.min(3, same ? Math.max(s, w) : s + w) * 100) / 100;
+    old.at = at; old.x = xi; old.y = yi;
+    if (k) old.k = k;
+    if (!same && w >= 0.3) old.n = Math.min(9, (old.n ?? 1) + 1);
+    return;
+  }
   list.push({ x: xi, y: yi, at, w: Math.round(w * 100) / 100, ...(k ? { k } : {}) });
   if (list.length > KEEP[kind]) { let wi = 0; list.forEach((m, i) => { if (strength(m, kind, at) < strength(list[wi], kind, at)) wi = i; }); list.splice(wi, 1); }
 }
