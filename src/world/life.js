@@ -10,14 +10,14 @@
 // Nada de esto decide por nadie: suma o resta en la cuenta que cada uno ya hacía. Lo fuerte se apaga muy despacio y lo leve en unos días; al rencoroso le dura más
 // (ai/own-way.js), y si después conoce a alguien bueno de ese lugar, le pesa menos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { spite } from '../ai/own-way.js?v=889';
+import { spite } from '../ai/own-way.js?v=890';
 import { mindOf } from '../ai/mind.js';
-import { goThrough } from '../ai/lived.js?v=889';
+import { goThrough } from '../ai/lived.js?v=890';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { RACES } from '../data/races.js?v=889';
+import { RACES } from '../data/races.js?v=890';
 
 const MAX = 8, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 export const lifeOf = (w, e) => w.get(e, 'Brain')?.hum?.life ?? [];
