@@ -6,8 +6,9 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { reactTo, threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
-import { bigfootScare } from './bigfoot-sight.js?v=871';
-import { invaderNear } from './invaders.js?v=871';
+import { bigfootScare } from './bigfoot-sight.js?v=873';
+import { dragonHide } from './dragon-folk.js?v=873';
+import { invaderNear } from './invaders.js?v=873';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.
@@ -30,6 +31,7 @@ function scare(ctx, e, b, m) {
   if (scaredOf(w, e, t, tick)) { const q = at(w, t.e); return { why: 'peligro', x: q.x, y: q.y }; }
   const foe = invaderNear(ctx, e, 9); if (foe != null) { const q = at(w, foe); return { why: 'peligro', x: q.x, y: q.y }; }   // gente de otro reino que vino a atacar
   const big = bigfootScare(b, tick); if (big) return { why: 'grande', x: big.x, y: big.y };   // vio a Pie Grande (world/bigfoot-sight.js)
+  const wyrm = dragonHide(b, tick); if (wyrm) return { why: 'grande', x: wyrm.x, y: wyrm.y };   // vio un dragón (world/dragon-folk.js)
   if ((b.alertUntil ?? 0) > tick && b.alertAt && (m.nervous - m.bold > 0 || w.has(e, 'Pregnancy'))) return { why: 'grito', x: b.alertAt[0], y: b.alertAt[1] };
   const T = (grid.tornados ?? []).find(o => Math.hypot(o.x - p.x, o.y - p.y) < 16); if (T) return { why: 'tornado', x: T.x, y: T.y };
   const s = grid.storm; if (s && tick >= s.from && tick < s.until && m.bold < 0.62) return { why: 'tormenta', x: null };

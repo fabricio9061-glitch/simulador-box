@@ -9,16 +9,17 @@
 // · La fauna también es del lugar donde está: cazar, pescar o llevarse un animal para el corral en tierra ajena es sacarle algo al otro. El animal se
 //   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
-import { believes } from './tidings.js?v=871';
-import { forceOf } from './mettle.js?v=871';
+import { believes } from './tidings.js?v=873';
+import { forceOf } from './mettle.js?v=873';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=871';
-import { temperOf } from './society.js?v=871';
+import { realmId, capitalOf } from './realm.js?v=873';
+import { temperOf } from './society.js?v=873';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
 import { lifeStage } from '../entities/spawn.js';
+import { fairyGlade } from './fairy-folk.js?v=873';
 import { countOf, take, put } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { floatText, burst } from '../core/fx.js';
@@ -67,10 +68,11 @@ const allowed = (v, tv, item, tick) => { const r = tv.relations?.[v.id ?? 0]; re
 // Cuánto más lejos le parece lo ajeno (Infinity: no lo toca). null si no hay otro reino: así no cuesta nada.
 export function respect(ctx, e, item) {
   const { grid, w, tick, village: v } = ctx;
-  if (!grid.claim || !v || !w.has(e, 'Person') || new Set(grid.terrRealm ?? []).size < 2) return null;
+  const glade = item === 'wood' ? fairyGlade(w, grid, e) : null;         // el que vio hadas ahí no hacha esos árboles si hay otros (fairy-folk.js)
+  if (!grid.claim || !v || !w.has(e, 'Person') || new Set(grid.terrRealm ?? []).size < 2) { if (glade) glade.kept = -1; return glade; }
   const memo = new Map(), bar = i => {
     const o = foreignAt(grid, v, i);
-    if (o < 0) return 0;
+    if (o < 0) return glade?.(i) ?? 0;
     if (!memo.has(o)) memo.set(o, price(ctx, e, item, ctx.byId?.[o]));
     const d = memo.get(o); if (d === Infinity) bar.kept = o;
     return d;
