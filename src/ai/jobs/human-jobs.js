@@ -1,7 +1,7 @@
 // Tareas de las necesidades de los aldeanos: tomar agua, lavarse o bañarse, divertirse y calentarse.
-import { drankAt } from '../unicorn.js?v=874';
-import { swap } from '../../world/economy.js?v=874';
-import { goFront } from '../doorway.js?v=874';
+import { drankAt } from '../unicorn.js?v=875';
+import { swap } from '../../world/economy.js?v=875';
+import { goFront } from '../doorway.js?v=875';
 import { coldFor } from '../../world/frost.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -16,7 +16,7 @@ import { waterFor } from '../utility.js';
 import { nearTown } from '../../world/on-road.js';
 import { wellOf, fireOf } from '../../world/human-needs.js';
 import { plazaFire, plazaSeat, seatTile, tavernOf } from '../../world/commons.js';
-import { byTheFire, tellerNear } from '../../world/together.js?v=874';
+import { byTheFire, tellerNear } from '../../world/together.js?v=875';
 import { countOf, take } from '../../entities/inventory.js';
 
 const goTo = (ctx, e, tx, ty, opts) => {

@@ -11,7 +11,7 @@ import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
 import { makerOf, inBed } from './beds.js';
-import { ownerOfDen, inDen } from './octopus.js?v=874';
+import { ownerOfDen, inDen } from './octopus.js?v=875';
 import { badIn, mudId, nestId, whyBad, WHY } from './egg-fate.js';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
