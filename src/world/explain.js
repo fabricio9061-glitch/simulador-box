@@ -5,20 +5,21 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
-import { isCapital } from './realm.js?v=870';
-import { rulerOf } from './peoples.js?v=870';
-import { temperOf } from './society.js?v=870';
-import { polityRows, polityView, WAYS } from './polity.js?v=870';
-import { capOf, econRows, FORMS, formOf, ideaOf as econIdea } from './economy.js?v=870';
-import { usesCoins } from './coinage.js?v=870';
-import { creed, DOMS, faithRows, feOf, lastFaith } from './faith.js?v=870';
-import { altars, LEVELS, worshipRows } from './worship.js?v=870';
-import { newsView } from './tidings.js?v=870';
-import { captainOf, couldLead, likedBy, soldiersOf } from './discipline.js?v=870';
-import { chiefTitle, HOW } from './war-chief.js?v=870';
-import { adultsOf } from './orders.js?v=870';
+import { isCapital } from './realm.js?v=872';
+import { rulerOf } from './peoples.js?v=872';
+import { temperOf } from './society.js?v=872';
+import { polityRows, polityView, WAYS } from './polity.js?v=872';
+import { capOf, econRows, FORMS, formOf, ideaOf as econIdea } from './economy.js?v=872';
+import { usesCoins } from './coinage.js?v=872';
+import { prayerTopic } from './prayers.js?v=872';
+import { creed, DOMS, faithRows, feOf, lastFaith } from './faith.js?v=872';
+import { altars, LEVELS, worshipRows } from './worship.js?v=872';
+import { newsView } from './tidings.js?v=872';
+import { captainOf, couldLead, likedBy, soldiersOf } from './discipline.js?v=872';
+import { chiefTitle, HOW } from './war-chief.js?v=872';
+import { adultsOf } from './orders.js?v=872';
 
-export const TOPICS = { gov: 'Gobierno', econ: 'Economía', faith: 'Creencias', news: 'Noticias', chief: 'Jefe' };
+export const TOPICS = { gov: 'Gobierno', econ: 'Economía', faith: 'Creencias', pray: 'Rezos', news: 'Noticias', chief: 'Jefe' };
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s), dayOf = t => Math.floor(t / TPD) + 1, fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', days = n => (n <= 1 ? 'muy pronto' : `en ${n} días`);
 const join = L => L.join(', ').replace(/, ([^,]*)$/, (q, z) => ` ${/^h?[ií]/i.test(z) ? 'e' : 'y'} ${z}`);
 // «Ana, Bruno y 3 más»: siempre con nombres, hasta tres.
@@ -106,6 +107,6 @@ function chief(w, grid, root, v, tick) {
   const f = C != null && fem(w, C), fix = L => (f ? L.map(([i, t, d]) => [i, t.replace('dejan de quererlo, buscan a otro', 'dejan de quererla, buscan a otra persona').replace('y el jefe', 'y la jefa'), d.replace(/\blo (apreci|quier)/gi, (m, q) => `${m[0] === 'L' ? 'La' : 'la'} ${q}`)]) : L);
   return { sum, now: fix(now), why: fix(why), next: fix(next), face: C };
 }
-const ALL = { gov, econ, faith, news, chief };
+const ALL = { gov, econ, faith, news, chief, pray: prayerTopic };
 // folk: toda la gente del pueblo (los chicos también se enteran de las noticias).
 export const explain = (w, grid, root, v, topic, tick, folk) => ALL[topic](w, grid, root, v, tick, folk);

@@ -3,11 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=870';
-import { houseFrame } from '../render/houses.js?v=870';
-import { GOD_ART } from './icons-god.js?v=870';
-import { NATURE } from '../data/nature-kinds.js?v=870';
-import { NATURE_ART } from './icons-nature.js?v=870';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=872';
+import { houseFrame } from '../render/houses.js?v=872';
+import { GOD_ART } from './icons-god.js?v=872';
+import { NATURE } from '../data/nature-kinds.js?v=872';
+import { NATURE_ART } from './icons-nature.js?v=872';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -186,6 +186,16 @@ const ART = {
       const u = x + 0.5 - 20, v = y + 0.5, a = Math.abs(u), s = Math.hypot(u, v - 9), k = Math.atan2(v - 9, u); if (s < 3.4) return [GOLD, 5 - s * 0.3]; if (s < 8.5 && Math.abs(Math.cos(k * 4)) > 0.9 && s > 4.6) return [GOLD, 3.6 - (s - 5) * 0.3];
       if (v > 18 && v < 22 && a < 12) return [ROCK, 5.6 - (v - 18) * 0.7 - u * 0.05]; if (v >= 22 && v < 31 && a < 8.5) return [ROCK, 3.6 - u * 0.12 - ((Math.floor(v) === 26) || Math.abs(u - (v < 26 ? 1 : -3)) < 0.6 ? 1.8 : 0)];
       return v >= 31 && v < 34 && a < 11 ? [ROCK, 4.4 - (v - 31) * 0.9 - u * 0.06] : null;
+    });
+  },
+  pray(p) {                                                                 // alguien de rodillas con las manos juntas, bajo una luz que baja
+    clod(p); const SKIN = hx('7a4630 a8664a cf8c66 e6ab84 f4c8a4'), CLOTH = hx('24355e 31497e 4062a0 5680c0 7ea4da'), HAIR = hx('2e1c14 4a2e20 6a4430');
+    p.each((x, y) => { const u = Math.abs(x + 0.5 - 21), r = 4 + y * 0.34; return y < 30 && u < r && (x + y) % 2 === 0 ? [GOLD, 4.6 - y * 0.05 - u / r] : null; });
+    p.each((x, y) => {
+      const X = x + 0.5, Y = y + 0.5, h = Math.hypot(X - 18, Y - 11.5); if (h < 5) return X < 17.2 - (Y - 10) * 0.25 || Y < 9 ? [HAIR, 2 - (X - 14) * 0.15] : [SKIN, 3.6 - (Y - 9) * 0.25];
+      if (Y > 16 && Y < 28 && X > 12.5 - (Y - 16) * 0.12 && X < 21.5 + (Y - 16) * 0.1) { if (Math.abs(Y - 19.5 + (X - 16) * 0.35) < 1.7 && X > 15) return [CLOTH, 4]; return [CLOTH, 2.9 - (X - 17) * 0.2]; }
+      if (Math.abs(X - 24.3) < 1.5 && Y > 12.5 && Y < 18.6) return [SKIN, 3.7 - (X - 23) * 0.5]; if (X > 21 && X < 25.5 && Y > 16 && Y < 19) return [CLOTH, 3.4];
+      return Y >= 28 && Y < 32 && X > 9.5 && X < 26 ? [CLOTH, 1.8 - (Y - 28) * 0.4 + (X > 22 ? 0.8 : 0)] : null;
     });
   },
   news(p) {                                                                 // dos globos de charla

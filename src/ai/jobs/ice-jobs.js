@@ -1,6 +1,6 @@
 // Lo que hace la gente de la isla de hielo (world/ice-folk.js): levantar el iglú bloque por bloque, cazar focas arrastrándose o esperándolas en el
 // borde, juntar los troncos que trae el mar y cuidar la lámpara de grasa.
-import { deposit } from '../../world/economy.js?v=870';
+import { deposit } from '../../world/economy.js?v=872';
 import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -10,17 +10,17 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
-import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=870';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=870';
+import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=872';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=872';
 import { nameOf } from '../../world/family.js';
 import { die, mindOfC } from '../../world/critter-mind.js';
 import { isleAt, isleTile } from '../../world/ice-isle.js';
 import { dangerAt } from '../mind.js';
 import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
-import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=870';
+import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=872';
 
-import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=870';
+import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=872';
 
 const REACH = 4.2;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
