@@ -19,14 +19,15 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { BIOMES, FIRST_LAND } from './biomes.js';
 import { coldAt } from './frost.js';
-import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=866';
+import { COLD, canopy, freezing, heatSay, pace, warmOf } from './cold-blood.js?v=867';
 import { burst } from '../core/fx.js';
-import { YEAR } from '../core/calendar.js?v=866';
+import { YEAR } from '../core/calendar.js?v=867';
 import { fed } from './vitals.js';
 import { groundVia, lineDry } from './ground-path.js';
+import { treads } from './ford.js';
 import { goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
-import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=866';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=867';
 import { hunterName } from './critters.js';
 import { trunkAt } from './monkeys.js';
 import { branchy, reachOf } from './boughs.js';
@@ -80,7 +81,7 @@ function pick(grid, rng, o, cx, cy, r, tick, any = false) {
 }
 function walkTo(grid, o, x, y, next) {
   o.via = null;
-  if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1600); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
+  if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1600, o); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
   o.s = 'walk'; o.tx = x; o.ty = y; o.next = next; o.t = 2600; return true;
 }
 // Sale para otra mata: primero baja, después cruza y al final trepa.
@@ -110,7 +111,7 @@ function step(grid, o, x, y, v) {
   v *= pace(o) * (o.sk ?? 1) * (0.6 + 0.4 * (o.sz ?? 1)); const p = o.via?.[0]; if (p) { x = p[0]; y = p[1]; }
   const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = x; o.y = y; if (!p) return true; o.via.shift(); if (!o.via.length) o.via = null; return false; }
-  const nx = o.x + dx / d * v, ny = o.y + dy / d * v; if (!free(grid, nx, ny) && free(grid, o.x, o.y)) { o.via = null; return 'wall'; }
+  const nx = o.x + dx / d * v, ny = o.y + dy / d * v; if (!treads(grid, o, nx, ny) && free(grid, o.x, o.y)) { o.via = null; return 'wall'; }
   o.x = nx; o.y = ny; if (Math.abs(dx) > d * 0.15) o.face = dx > 0 ? 1 : -1; return false;
 }
 const halt = (o, t) => { o.s = 'still'; o.t = t; o.next = null; o.via = null; o.prey = null; };
@@ -182,7 +183,7 @@ function findBride(grid, o, env, tick) {
 // Va hasta la mata de ella: baja y busca el camino entero por tierra. Lo que no alcanza a andar en el día lo sigue al siguiente.
 function woo(grid, o, f, tick) {
   if (o.z > 0.03) { o.was = o.at; o.s = 'down'; o.at = -1; o.goal = null; o.next = 'woo'; return; }
-  const [x, y] = holds(grid, f) ? footOf(perchAt(grid, f.at)) : [f.x, f.y], way = groundVia(grid, o.x, o.y, x, y);
+  const [x, y] = holds(grid, f) ? footOf(perchAt(grid, f.at)) : [f.x, f.y], way = groundVia(grid, o.x, o.y, x, y, 8000, o);
   if (!way) { o.cant = [f.e, tick + FAR]; halt(o, 30); return; }           // hay agua o un barranco en el medio: prueba con otra
   o.via = way.length ? way.map(p => [p[0], p[1]]) : null; o.s = 'walk'; o.tx = x; o.ty = y; o.next = 'on'; o.t = 0.5 * DAY; tallyMove(grid, 'camaleonVaPorElla');
 }

@@ -16,14 +16,15 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
 import { coldAt } from './frost.js';
-import { YEAR } from '../core/calendar.js?v=866';
+import { YEAR } from '../core/calendar.js?v=867';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { lineDry, groundVia } from './ground-path.js';
+import { treads } from './ford.js';
 import { icy } from './ice-isle.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, notices, scared } from './critter-mind.js';
-import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=866';
+import { accepts, farFor, inMood, ownHours } from '../ai/own-hours.js?v=867';
 import { hunterName } from './critters.js';
 import { tucked } from './scorpions.js';
 import { smellIsoca, isocaMeal } from './toritos.js';
@@ -68,14 +69,14 @@ function step(grid, o, x, y, v) {
   const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
   if (d <= v) { o.x = x; o.y = y; if (!p) return true; o.via.shift(); if (!o.via.length) o.via = null; return false; }
   const nx = o.x + dx / d * v, ny = o.y + dy / d * v;
-  if (!grid.passable(Math.floor(nx), Math.floor(ny), false) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.via = null; return 'wall'; }
+  if (!treads(grid, o, nx, ny) && grid.passable(Math.floor(o.x), Math.floor(o.y), false)) { o.via = null; return 'wall'; }
   o.x = nx; o.y = ny; o.hx = dx / d; o.hy = dy / d; if (Math.abs(dx) > d * 0.15) o.face = dx > 0 ? 1 : -1;
   return false;
 }
 function goTo(grid, o, x, y, next, v = WALK) {
   o.via = null;
   const round = openRoute(grid, o.x, o.y, x, y, ME, (a, b) => grid.passable(Math.floor(a), Math.floor(b), false));
-  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
+  if (round) { if (round.length > 1) o.via = round; } else if (!lineDry(grid, o.x, o.y, x, y)) { const way = groundVia(grid, o.x, o.y, x, y, 1500, o); if (!way?.length) return false; o.via = way.map(p => [p[0], p[1]]); }
   o.s = 'walk'; o.tx = x; o.ty = y; o.next = next; o.v = v; o.t = 1500; return true;
 }
 function spot(grid, rng, o, cx, cy, r) {
@@ -197,7 +198,7 @@ function pupStep(grid, rng, o, tick, env) {
   if (o.s === 'eat' || o.s === 'curl' || o.s === 'chase') return false;
   const b = (tick + Math.floor(o.ph * 10)) % 10 === 0 && (o.vf ?? 1) < 0.85 ? sniff(grid, o, tick) : null; if (b && Math.hypot(b.x - o.x, b.y - o.y) < 1.4) { chase(o, b); return true; }
   const lead = others(grid, o).find(c => c.mom === m && c.slot === (o.slot ?? 0) - 1 && c.s !== 'curl') ?? m, d = Math.hypot(lead.x - o.x, lead.y - o.y);
-  if (d > 0.42) { o.s = 'walk'; o.next = 'mom'; if (step(grid, o, lead.x, lead.y, d > 1.2 ? TROT * 1.5 : WALK * 1.8) === 'wall') { const p = groundVia(grid, o.x, o.y, lead.x, lead.y, 800); if (p?.length) o.via = p.map(q => [q[0], q[1]]); } } else { o.s = 'still'; o.via = null; o.next = null; }
+  if (d > 0.42) { o.s = 'walk'; o.next = 'mom'; if (step(grid, o, lead.x, lead.y, d > 1.2 ? TROT * 1.5 : WALK * 1.8) === 'wall') { const p = groundVia(grid, o.x, o.y, lead.x, lead.y, 800, o); if (p?.length) o.via = p.map(q => [q[0], q[1]]); } } else { o.s = 'still'; o.via = null; o.next = null; }
   return true;
 }
 

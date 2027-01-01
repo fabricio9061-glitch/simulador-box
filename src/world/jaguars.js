@@ -4,7 +4,7 @@
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
 import { spares } from '../ai/kith.js';
-import { edge } from './mettle.js?v=866';
+import { edge } from './mettle.js?v=867';
 import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -22,7 +22,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { YEAR } from '../core/calendar.js?v=866';
+import { YEAR } from '../core/calendar.js?v=867';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -47,7 +47,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { rivalOf, bond } from '../ai/relations.js';
 import { FEET } from './solid.js';
-import { startDuel, duelStep } from './jaguar-duel.js?v=866';
+import { startDuel, duelStep } from './jaguar-duel.js?v=867';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 import { holdsC, newSeek, seekText, spot, whereNow } from '../ai/seek.js';
@@ -118,7 +118,7 @@ function giveUp(o, p, tick) {
 }
 // Algo le corta el paso: busca por dónde rodear. p.via: los puntos por los que tiene que pasar. Devuelve false si no hay camino, o queda lejísimos.
 function goRound(grid, o, p, x, y) {
-  const via = groundVia(grid, o.x, o.y, x, y, 2500);
+  const via = groundVia(grid, o.x, o.y, x, y, 2500, o);
   if (!via?.length) return false;
   let len = 0, a = o.x, b = o.y; for (const [vx, vy] of [...via, [x, y]]) { len += Math.hypot(vx - a, vy - b); a = vx; b = vy; }
   if (len > 45) return false;
@@ -516,7 +516,7 @@ export function jaguarStep(w, grid, rng, o, tick, env) {
 // Va hacia donde la oyó; cuando la encuentra, anda a su lado hasta que ella se decide.
 function court(grid, o, her, tick, env) {
   const f = her.f, d = Math.hypot(her.x - o.x, her.y - o.y), a = Math.atan2(o.y - her.y, o.x - her.x), r = f ? 0.9 : 0, x = her.x + Math.cos(a) * r, y = her.y + Math.sin(a) * r;
-  const via = d < 0.5 ? [] : groundVia(grid, o.x, o.y, x, y, 9000);
+  const via = d < 0.5 ? [] : groundVia(grid, o.x, o.y, x, y, 9000, o);
   if (!via) { o.shunE = o.lure.e; o.shunAt = tick; o.lure = null; o.t = 0; return; }   // está del otro lado del agua: no hay por dónde ir
   [o.tx, o.ty] = via[0] ?? [x, y]; o.t = 200 + Math.ceil(Math.hypot(o.tx - o.x, o.ty - o.y) / 0.02); o.hx = o.tx; o.hy = o.ty;
   if (o.sex === 'F') { if (d < 2.5) { o.tx = o.x; o.ty = o.y; o.t = 90; } else if (!f && d < 4) o.lure = null; return; }   // ella le sale al encuentro y lo espera

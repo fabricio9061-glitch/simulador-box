@@ -9,6 +9,7 @@ import { lurch } from '../world/zombie.js';
 import { warmth } from '../ai/ethology.js';
 import { asWalker, asAnyone, grade, onWall, openWay, who } from '../world/height.js';
 import { FEET, crushes, nestOk, slide, solidCost, spotBeside } from '../world/solid.js';
+import { fordAt } from '../world/ford.js';
 import { Cells } from '../core/cells.js';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
@@ -75,6 +76,7 @@ export function movementSystem(w, grid, tick = 0) {
     asWalker(w, e);
     const sp = SPECIES[w.get(e, 'Species').id], g = w.get(e, 'Genes'), gates = m.gates ?? !!sp.opensGates;
     let [nx, ny] = m.path[0];
+    if (who.canWade) { const N = m.path[1]; who.wade = fordAt(grid, Math.floor(p.y) * grid.w + Math.floor(p.x)) || fordAt(grid, ny * grid.w + nx) || (N && fordAt(grid, N[1] * grid.w + N[0])) ? Math.min(5, who.canWade) : 0; }   // su camino pasa por el agua bajita
     const cost = grid.cost(nx, ny, gates);
     if (cost === Infinity) { m.path.length = 0; m.blocked = true; m.vx = m.vy = 0; continue; }   // alguien pintó agua en el camino
     const stage = lifeStage(w, e), ageMul = stage === 'young' ? 0.85 : stage === 'old' && !w.has(e, 'Vital') ? 0.85 : 1;   // las crías son más lentas (los viejos, según cuánto se gastaron: ai/vitality.js)
@@ -195,6 +197,8 @@ function stepped(w, grid, e, m, p) {
   const i = Math.floor(p.y) * grid.w + Math.floor(p.x);
   if (m.tile === i) return;
   m.tile = i;
+  if (fordAt(grid, i)) { if (!m.ford) burst(p.x, p.y + 0.3, 'splash'); m.ford = 1; return; }
+  m.ford = 0;
   if (grid.road && w.has(e, 'Person')) {
     const r = stepOn(grid, i);
     if (r === ROAD.DIRT && Math.random() < (m.run ? 0.5 : 0.15)) burst(p.x, p.y + 0.3, 'dust');

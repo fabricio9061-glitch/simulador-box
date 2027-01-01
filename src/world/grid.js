@@ -8,6 +8,7 @@ import { who } from './height.js';
 import { crittersOf, putCritters } from './critter-view.js';
 import { wasteGrass } from './waste-grass.js';
 import { isleTile } from './ice-isle.js';
+import { fordAt } from './ford.js';
 import { initVolcano, basaltGrass } from './volcano.js';
 
 // Costo de paso por bioma (Infinity = bloqueado). Lo leen A* y el movimiento.
@@ -81,6 +82,7 @@ export class Grid {
     const c = COST[this.map.bio[i]];
     if (c === Infinity && this.built[i] === BUILD.BRIDGE) return who.heavy ? Infinity : 0.7;       // por el puente se camina (bridge.js); para lo demás sigue siendo agua
     if (c === Infinity && this.lakeWet && this.lakeId[i] >= 0 && !this.lakeWet[i]) return 2;   // lecho de lago seco: barro
+    if (c === Infinity && who.wade && fordAt(this, i)) return who.wade;       // agua bajita, para el que va caminando (ford.js)
     return c * (this.street?.[i] === 2 ? Math.min(0.6, ROAD_MUL[this.road[i]]) : ROAD_MUL[this.road[i]]);   // por un camino se va más rápido
   }
   passable(x, y, gates = true) { return this.cost(x, y, gates) !== Infinity; }
