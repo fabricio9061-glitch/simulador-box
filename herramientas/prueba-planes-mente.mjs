@@ -117,3 +117,35 @@ test('Al cargar sigue pendiente lo que estaba haciendo, sin tocar el plan vivo',
   planScores({ ...ctx, w: world }, e, { Drink: 0, Graze: 0 });
   assert.equal(saved.plan.i, 0); assert.ok(!saved.planDone);
 });
+
+test('Al dejar su plan en pausa cada vecino aporta al mismo árbol y el avance queda si uno se va', async () => {
+  const { digWith, diggers } = await import('../src/world/together.js');
+  const { VILLAGER_JOBS: { Uproot } } = await import('../src/ai/jobs/villager-jobs.js');
+  const { w, ctx, e, b, think } = individual(true);
+  const tile = 6, grid = ctx.grid = { w: 4, tree: { [tile]: 1 }, stumpReserved: new Set([tile]) };
+  const dig = () => ({ type: 'Uproot', ok: true, tile, phase: 'dig', what: 'tree', full: 100, left: 100 });
+  const helper = () => {
+    const id = w.create();
+    w.add(id, 'Person', {}); w.add(id, 'Health', { hp: 1 }); w.add(id, 'Mover', { path: [] });
+    w.add(id, 'Genes', { mind: { social: 0.97 } }); w.add(id, 'Brain', newBrain({}));
+    return id;
+  };
+  w.add(e, 'Health', { hp: 1 }); w.add(e, 'Mover', { path: [] });
+  think({ Forage: 0.5, Uproot: 0.8 });
+  planChose(ctx, e, b, 'Uproot');
+  b.job = dig();
+  const second = helper(), third = helper(), fourth = helper();
+  for (const id of [second, third]) {
+    assert.equal(digWith(ctx, id, tile), e);
+    w.get(id, 'Brain').job = dig();
+  }
+  assert.equal(digWith(ctx, fourth, tile), null);
+  for (const id of [e, second, third]) assert.equal(Uproot.step(ctx, id, w.get(id, 'Brain').job), 'RUNNING');
+  assert.equal(grid.halfDone.get(tile).part.toFixed(2), '0.97');
+  Uproot.end(ctx, e, b.job); planEnded(ctx, e, b.job, 'RUNNING'); b.job = null;
+  assert.equal(b.plan.i, 0);
+  assert.equal(grid.stumpReserved.has(tile), true);
+  assert.equal(diggers(w, tile, e).length, 2);
+  Uproot.step(ctx, second, w.get(second, 'Brain').job);
+  assert.equal(grid.halfDone.get(tile).part.toFixed(2), '0.96');
+});
