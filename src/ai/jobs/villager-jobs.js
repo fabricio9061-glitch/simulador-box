@@ -1,24 +1,24 @@
 import { inBed } from '../../systems/reproduction.js';
 import { holds, newSeek, spot, whereNow } from '../seek.js';
-import { hunted } from '../../world/aims.js?v=894';
+import { hunted } from '../../world/aims.js?v=895';
 import { count } from '../ethology.js';
 import { RESTED } from '../sleep.js';
 import { sleepy } from '../bedtime.js';
-import { award, spooked } from '../../world/renown.js?v=894';
+import { award, spooked } from '../../world/renown.js?v=895';
 // Tareas de los aldeanos: recolectar bayas, llevarlas al almacén, comer y dormir en su choza.
-import { forceOf } from '../../world/mettle.js?v=894';
+import { forceOf } from '../../world/mettle.js?v=895';
 import { feel } from '../../world/feelings.js';
-import { RACE_ARMS } from '../../data/race-arms.js?v=894';
-import { armoryOf } from '../../world/race-army.js?v=894';
-import { holdsLine } from '../../world/own-call.js?v=894';
-import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=894';
+import { RACE_ARMS } from '../../data/race-arms.js?v=895';
+import { armoryOf } from '../../world/race-army.js?v=895';
+import { holdsLine } from '../../world/own-call.js?v=895';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=895';
 import { lancer } from '../../world/armed.js';
-import { goFront, startVisit } from '../doorway.js?v=894';
-import { trophy } from '../../world/orc-folk.js?v=894';
-import { townKnows, tryLore } from '../../world/race-lore.js?v=894';
-import { riding } from '../../world/shark-boat.js?v=894';
+import { goFront, startVisit } from '../doorway.js?v=895';
+import { trophy } from '../../world/orc-folk.js?v=895';
+import { townKnows, tryLore } from '../../world/race-lore.js?v=895';
+import { riding } from '../../world/shark-boat.js?v=895';
 import { good, luckOf } from '../../world/luck.js';
-import { raised } from '../../world/together.js?v=894';
+import { raised, diggers, digWith, gaveHand } from '../../world/together.js?v=895';
 import { GOOD_FOODS, GOOD_ONE, GOOD_COLOR, PLANTS, CROPS, REMEDY_TEXT } from '../../data/harvest.js';
 import { findHarvest, plantOf, plantIt, cropFor, remedyFor } from '../../world/harvest.js';
 import { closeIn, besideLive, bodyFood, bushFood, treeFood, spotFood } from '../reach.js';
@@ -32,17 +32,17 @@ import { SPECIES } from '../../data/species.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { fieldOwner, FARM, farmWork, yieldOf, zoneFarm } from '../../world/farm.js';
 import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js';
-import { dirty, planClear } from '../../world/clearing.js?v=894';
-import { bushSpot, plantBush } from '../../world/in-the-way.js?v=894';
+import { dirty, planClear } from '../../world/clearing.js?v=895';
+import { bushSpot, plantBush } from '../../world/in-the-way.js?v=895';
 import { dungOf } from '../../world/rot.js';
-import { penWithRoom, penOf } from '../../world/ranch.js?v=894';
+import { penWithRoom, penOf } from '../../world/ranch.js?v=895';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { potteryOut, upgradeOf } from '../../world/pottery.js';
 import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, takeFish } from '../../world/fishing.js';
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
-import { dropScrap } from '../pets.js?v=894';
+import { dropScrap } from '../pets.js?v=895';
 import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
@@ -51,23 +51,23 @@ import { opinion, bond, FOE } from '../../world/social.js';
 import { dropPoint } from '../../world/stockpile.js';
 import { memorialOf } from '../../world/memorial.js';
 import { nameOf } from '../../world/family.js';
-import { newsHunt } from '../../world/tidings.js?v=894';
+import { newsHunt } from '../../world/tidings.js?v=895';
 import { patientFor, DISEASES } from '../../world/disease.js';
 import { goesApart, plagued } from '../../world/plague.js';
 import { clearSpot } from './plague-jobs.js';
 import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
-import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=894';
+import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=895';
 import { mindOf, stillHot } from '../mind.js';
 import { wokenBy } from '../noise-wake.js';
 import { liking } from '../kith.js';
-import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=894';
+import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=895';
 import { nearestFire } from '../../world/fire.js';
 import { mineOre } from '../../world/ores.js';
 import { coalForge } from '../../world/coal-mine.js';
-import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=894';
+import { digQuarry, foundNone, tookSome, stoneStock } from '../../world/quarry.js?v=895';
 import { HOES, hoeOf, canTill, takeHoe, returnHoe, keepMadeHoe } from '../../world/hoe.js';
-import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=894';
+import { grabBasket, unloaded, keepBasket } from '../../world/basket.js?v=895';
 import { hiveForHarvest, honeyToTake, pestAt, stirHive } from '../../world/insects.js';
 import { die } from '../../world/critter-mind.js';
 const tileMid = (grid, i, dy = 0.4) => [i % grid.w + 0.5, ((i / grid.w) | 0) + dy];
@@ -75,19 +75,19 @@ const ITEM_COLOR = { mead: '#f2b632', beer: '#e8c070', honey: '#f2b632', wood: '
 const ONE = { uhorn: 'cuerno de unicornio', axe: 'hacha', pick: 'pico', saxe: 'hacha de piedra', spick: 'pico de piedra', hoe: 'azada de piedra', bhoe: 'azada de hueso', whoe: 'azada de madera', ihoe: 'azada de hierro', egg: 'huevo', spear: 'lanza', knife: 'cuchillo', bow: 'arco', arrow: 'flecha', net: 'red', rod: 'caña de pescar', basket: 'cesta', bones: 'hueso', feather: 'pluma', coat: 'abrigo', ...GOOD_ONE };
 const nItem = (n, k) => `${n} ${isMeat(k) ? 'de ' : ''}${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
-import { grabAt } from '../../world/encroach.js?v=894';
-import { uniSlain } from '../../world/unicorn-folk.js?v=894';
-import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=894';
-import { goForTool, toolStep } from './tool-trip.js?v=894';
-import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=894';
+import { grabAt } from '../../world/encroach.js?v=895';
+import { uniSlain } from '../../world/unicorn-folk.js?v=895';
+import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=895';
+import { goForTool, toolStep } from './tool-trip.js?v=895';
+import { RECIPES, TOOL_FOR, toolSpeed, wearTool, wantedRecipe } from '../../world/workshops.js?v=895';
 import { guardHit, nextArm, SHIELD } from '../../world/shield.js';
 import { attackOf, defenseOf, hostilesNear, GUARD_RADIUS, giveUp, yielded } from '../../world/military.js';
-import { bite, deposit, doorDeal, eased, reach as foodAt } from '../../world/economy.js?v=894';
+import { bite, deposit, doorDeal, eased, reach as foodAt } from '../../world/economy.js?v=895';
 import { hotNow } from '../../world/climate.js';
-import { pickUp, toss, tossLands, pelt } from '../../world/spear.js?v=894';
-import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=894';
-import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=894';
-import { offHours } from '../../world/watch.js?v=894';
+import { pickUp, toss, tossLands, pelt } from '../../world/spear.js?v=895';
+import { armKind, armReach, blowNow, engage, jolt } from '../../world/melee.js?v=895';
+import { inTown, sendOff, stillFoe, struckBy, warWith } from '../../world/invaders.js?v=895';
+import { offHours } from '../../world/watch.js?v=895';
 import { KINDS, ITEM_NAMES, RESOURCES, findResource, finishPlan, bigKind, demand, BUILD } from '../../world/build.js';
 
 export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // grasa: llena mucho y no se echa a perder
@@ -457,7 +457,7 @@ import { wounded, chasedMe, handled } from '../temper.js';
 import { foodValue } from '../human-mind.js';
 import { lakeAt } from '../../world/lakes.js';
 import { treeAt } from '../../world/trees.js';
-import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=894';
+import { REACH, sparing, willFish, catchPlan, noBite } from '../fisher-mind.js?v=895';
 const HAY_LOAD = 4.5;                                                    // cuánto pasto carga de una vez (en casillas de pasto)
 const tallGrass = (grid, x, y) => { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (grid.inside(x + dx, y + dy)) s += grid.grass[(y + dy) * grid.w + x + dx]; return Math.min(3.5, s); };
 // Para pescar hace falta una caña (o una red). true si ya la tiene. Si no: la que haya en el almacén; y si no hay, se la hace él
@@ -931,9 +931,13 @@ export const VILLAGER_JOBS = {
       for (let k = 0; k < want.length; k++) {
         const i = want[k];
         if (k >= nb && way.has(i) && !(mine?.go && mine.i === i)) continue;       // no frena nada: solo si a él le molesta
-        if (res.has(i) || !dirty(grid, i) || stillHot(B, M, i % grid.w, (i / grid.w) | 0, ctx.tick) || (grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
-        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nw ? 0.07 : k < nb ? 0.5 : 1);   // lo que frena una obra, primero, aunque quede en la otra punta (con 0,2 siempre había un tocón más a mano y un secadero esperó dos días por un árbol); después, lo que frena un campo
-        if (d < bd) { bd = d; best = i; }
+        const shared = res.has(i);                                                // ya lo está sacando otro: un árbol donde va una casa se puede sacar entre varios, si quiere (v895)
+        if (shared && !(k < nw && grid.tree[i] && (half(grid).get(i)?.part ?? 1) > 0.35)) continue;
+        if (!dirty(grid, i) || stillHot(B, M, i % grid.w, (i / grid.w) | 0, ctx.tick) || (!shared && grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
+        const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nw ? 0.07 : k < nb ? 0.5 : 1) + (shared ? 0.6 : 0);   // lo que frena una obra, primero, aunque quede en la otra punta (con 0,2 siempre había un tocón más a mano y un secadero esperó dos días por un árbol); después, lo que frena un campo
+        if (d >= bd) continue;
+        const o = shared ? digWith(ctx, e, i) : null; if (shared && o == null) continue;
+        bd = d; best = i; job.to = o;
       }
       job.tile = best;
       if (best < 0) { job.ok = false; return; }
@@ -949,6 +953,15 @@ export const VILLAGER_JOBS = {
       job.left = job.what === 'tree' ? Math.round(90 * pace(w, e, 'wood') * toolSpeed(w, e, 'axe')) : job.what === 'bush' ? 35 : 45;
       job.full = job.left; job.left = resume(grid, best, job.what, job.full);
       job.label = job.what === 'tree' ? 'Talando un árbol para despejar el terreno' : job.what === 'bush' ? 'Sacando un arbusto para despejar el terreno' : treeAt(grid, best)?.[0] === 'saguaro' ? 'Sacando un cactus roto' : 'Arrancando un tocón';
+      const mates = diggers(w, best, e);
+      if (mates.length) {                                                         // cada uno de un lado del tronco
+        const took = new Set(mates.map(o => { const q = w.get(o, 'Mover').path.at(-1), p = posOf(w, o); return q ? q[1] * grid.w + q[0] : p[1] * grid.w + p[0]; })), [x, y] = posOf(w, e), bx = best % grid.w, by = (best / grid.w) | 0;
+        const S = []; for (const [a, b] of [[-1, 0], [1, 0], [0, 1], [-1, 1], [1, 1], [-1, -1], [1, -1]]) if (grid.inside(bx + a, by + b) && grid.passable(bx + a, by + b) && !took.has((by + b) * grid.w + bx + a)) S.push([bx + a, by + b]);
+        S.sort((p, q) => Math.hypot(p[0] - x, p[1] - y) - Math.hypot(q[0] - x, q[1] - y));
+        job.ok = S.slice(0, 3).some(([a, b]) => (a === x && b === y ? !(w.get(e, 'Mover').path = []).length : goTo(ctx, e, a, b, { maxNodes: 4000 })));
+        if (job.to != null && w.has(job.to, 'Person')) job.label = `Sacando un árbol con ${nameOf(w, job.to)}`;
+        return;
+      }
       job.ok = goTo(ctx, e, best % grid.w, (best / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
       if (!job.ok) (grid.noWay ??= new Map()).set(best, ctx.tick + TICKS_PER_DAY / 8);   // desde acá no se llega: por un rato prueban con otra, y no con la misma una y otra vez
     },
@@ -957,16 +970,22 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (job.phase === 'tool') {
         const r = toolStep(ctx, e, job); if (r !== 'READY') return r;
-        if (!grid.tree[job.tile]) return 'FAIL';                         // lo sacó otro, o se quemó
+        if (!grid.tree[job.tile]) return job.to != null ? 'DONE' : 'FAIL';   // lo sacó otro, o se quemó
         this.toWork(ctx, e, job);
         return job.ok ? 'RUNNING' : 'FAIL';
       }
       if (!arrived(ctx, e)) return 'RUNNING';
       const [mx, my] = tileMid(grid, job.tile), inv = ctx.w.get(e, 'Inventory');
       if (job.phase === 'dig') {
-        if (job.left % 15 === 0) burst(mx, my, job.what === 'bush' ? 'leaf' : 'wood', ctx.rng);
-        if (--job.left > 0) return 'RUNNING';
         const i = job.tile;
+        if (job.over || !dirty(grid, i)) return 'DONE';                            // lo terminó el que lo sacaba con él
+        if (job.left % 15 === 0) burst(mx, my, job.what === 'bush' ? 'leaf' : 'wood', ctx.rng);
+        if (job.what === 'tree') {                                                // lo hecho queda en el árbol: todos los que lo sacan avanzan sobre lo mismo
+          const h = half(grid), q = h.get(i), part = (q?.kind === 'tree' ? q.part : job.left / job.full) - 1 / job.full;
+          job.k = (job.k ?? 0) + 1; h.set(i, { kind: 'tree', part }); job.left = Math.ceil(part * job.full - 1e-6);
+        } else job.left--;
+        if (job.left > 0) return 'RUNNING';
+        const mates = job.what === 'tree' ? diggers(ctx.w, i, e).filter(o => ctx.w.get(o, 'Brain').job.k >= 10) : [];
         grid.stumpReserved?.delete(i); half(grid).delete(i);
         const done = () => { if (job.way === 'field') zoneFarm(grid, i % grid.w, (i / grid.w) | 0, ctx.village?.id ?? 0); if (job.way) { const E = (grid.eth ??= {}), k = `despeja_${job.what}`; E[k] = (E[k] ?? 0) + 1; ctx.w.get(e, 'Brain').bother = null; } };   // el hueco pasa a ser campo
         if (job.what === 'bush') {
@@ -984,7 +1003,10 @@ export const VILLAGER_JOBS = {
         const wood = job.what === 'tree' ? 3 : 1;
         if (grid.tree[i]) { cutTree(grid, i, ctx.tick); burst(mx, my - 0.6, 'leaf', ctx.rng); practice(ctx, e, 'wood'); wearTool(ctx.w, e, 'axe'); }
         uprootStump(grid, i); done();
-        put(inv, 'wood', wood); plus(mx, my - 0.5, wood, 'wood');
+        for (const o of mates) { ctx.w.get(o, 'Brain').job.over = true; put(ctx.w.get(o, 'Inventory'), 'wood', 1); }   // la madera se reparte
+        for (const o of [e, ...mates]) { const j = ctx.w.get(o, 'Brain').job, to = o === e ? job.to : j.to; if (to != null && to !== o && (to === e || mates.includes(to))) gaveHand(ctx.w, o, to); }
+        if (mates.length) { const E = (grid.eth ??= {}); E.despejanJuntos = (E.despejanJuntos ?? 0) + 1; }
+        put(inv, 'wood', wood - mates.length); plus(mx, my - 0.5, wood, 'wood');
         const spot = ctx.village?.center ? plantSpot(grid, ctx.village, ctx.rng) : -1;
         if (spot < 0 || (!(job.way && job.what === 'tree') && (ctx.village.clutterBlock > 1 || ctx.rng() < 0.5))) return 'DONE';   // a veces lo replanta afuera, si no hay una obra esperando el lugar
         job.phase = 'plant'; job.tile = spot; job.left = 25; job.label = 'Plantando un árbol fuera del pueblo';
@@ -996,7 +1018,11 @@ export const VILLAGER_JOBS = {
       if (!grid.tree[job.tile] && !grid.treeCutUntil[job.tile] && !grid.built[job.tile] && !grid.plan[job.tile] && !grid.farm[job.tile]) { plantTree(grid, job.tile, ctx.tick, ctx.rng); burst(mx, my, 'leaf', ctx.rng); }
       return 'DONE';
     },
-    end(ctx, e, job) { if (job.phase === 'tool') ctx.grid.stumpReserved?.delete(job.tile); else if (job.phase === 'dig' && job.tile >= 0) { ctx.grid.stumpReserved?.delete(job.tile); if (dirty(ctx.grid, job.tile)) leaveOff(ctx.grid, job.tile, job.what, job.left, job.full); } },
+    end(ctx, e, job) {
+      if (!(job.tile >= 0) || (job.phase !== 'tool' && job.phase !== 'dig')) return;
+      if (!diggers(ctx.w, job.tile, e).length) ctx.grid.stumpReserved?.delete(job.tile);   // si queda otro sacándolo, sigue siendo suyo
+      if (job.phase === 'dig' && job.what !== 'tree' && dirty(ctx.grid, job.tile)) leaveOff(ctx.grid, job.tile, job.what, job.left, job.full);
+    },
   },
   Mine: gather('stone'),
   MineIron: gather('iron'),
