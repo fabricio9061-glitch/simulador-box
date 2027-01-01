@@ -64,7 +64,7 @@ function pasture(grid, p) {
   return sum > 1;
 }
 // Cada medio día de juego: corrales al día, leche, y listas de trabajo para los aldeanos.
-export function ranchSystem(w, grid, tick) {
+export function ranchSystem(w, grid, tick, towns = []) {
   if (tick % 50) return;
   if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; fellYard(grid, penYard(grid)); }
   for (const pen of grid.pens) pen.cows = 0;
@@ -92,17 +92,23 @@ export function ranchSystem(w, grid, tick) {
     if (w.get(e, 'Needs').hunger < 0.45) hungry.push(e);
     if (id !== 'chicken' && w.get(e, 'Needs').hunger < 0.55 && !pasture(grid, p)) hay.push(e);   // el corral quedó pelado: hay que traerle pasto de afuera
   }
-  // Carnear: los viejos, y si el corral se llena, primero los toros sobrantes y luego los mayores.
+  // Carnear: los viejos; si el corral se llena, primero los machos de sobra y después los de más edad; y si el pueblo pasa hambre, también lo que sobra.
+  // De cada especie queda siempre con qué criar: un macho y dos hembras (o una, si no hay más). Comerse a los últimos es quedarse sin rebaño.
   const cull = [];
   for (const [pen, cows] of byPen) {
     for (const e of cows) if (lifeStage(w, e) === 'old') cull.push(e);
-    let extra = cows.length - grid.pens[pen].cap;
+    const own = (grid.maker?.[grid.pens[pen].gate] || 1) - 1, lean = towns.find(v => (v.id ?? 0) === own)?.lowFood === 2;
+    let extra = lean ? Infinity : cows.length - grid.pens[pen].cap;
     if (extra <= 0) continue;
-    const adults = cows.filter(e => lifeStage(w, e) === 'adult' && !cull.includes(e));
-    const bulls = adults.filter(e => w.get(e, 'Sex').sex === 'M');
-    adults.sort((a, b) => (bulls.length > 1 && bulls.includes(b) ? 1 : 0) - (bulls.length > 1 && bulls.includes(a) ? 1 : 0)
-      || w.get(b, 'Age').ticks - w.get(a, 'Age').ticks);
-    for (const e of adults) { if (extra-- <= 0) break; if (!(bulls.length <= 1 && bulls.includes(e))) cull.push(e); }
+    const kin = {}, spare = [];
+    for (const e of cows) if (lifeStage(w, e) === 'adult' && !cull.includes(e)) (kin[w.get(e, 'Species').id] ??= []).push(e);
+    for (const L of Object.values(kin)) {
+      L.sort((a, b) => w.get(a, 'Age').ticks - w.get(b, 'Age').ticks);    // los más jóvenes se quedan
+      const M = L.filter(e => w.get(e, 'Sex').sex === 'M'), F = L.filter(e => w.get(e, 'Sex').sex !== 'M');
+      spare.push(...M.slice(1).map(e => [0, e]), ...F.slice(2).filter(e => !w.has(e, 'Pregnancy')).map(e => [1, e]));
+    }
+    spare.sort((a, b) => a[0] - b[0] || w.get(b[1], 'Age').ticks - w.get(a[1], 'Age').ticks);
+    for (const [, e] of spare) { if (extra-- <= 0) break; cull.push(e); }
   }
   // Huevos del corral: los sin fecundar se recogen siempre; los fecundados, solo si ya hay gallinas de sobra.
   const eggs = [];

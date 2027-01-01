@@ -32,7 +32,7 @@ const log = (ctx, text) => { const v = ctx.village; if (v) (v.log ??= []).push({
 const doing = (w, type, not) => { let n = 0; for (const e of w.query('Person', 'Brain')) if (e !== not && w.get(e, 'Brain').job?.type === type) n++; return n; };
 
 // ---- las ganas ----
-const BARE = ['PlantOrchard', 'Forage', 'PickFruit', 'Farm', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Uproot', 'Honey'];
+const BARE = ['PlantOrchard', 'Forage', 'PickFruit', 'Farm', 'Manure', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Uproot', 'Honey'];
 export function iceScores(ctx, e, S) {
   const { w, grid, village: v, tick } = ctx; if (!iceTown(grid, v) || lifeStage(w, e) === 'young') return;
   if (ashoreScores(ctx, e, S)) return;                                     // cruzó en el bote y está juntando cosas en la costa

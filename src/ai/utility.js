@@ -33,7 +33,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 import { findHarvest, plantOf, isFungus } from '../world/harvest.js';
-import { foodIn, seedsIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
+import { foodIn, seedsIn, findFarmWork, gleanSpot, manureSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { hasTackle } from '../world/bow.js';
 import { demand } from '../world/build.js';
@@ -50,6 +50,7 @@ import { nextArm } from '../world/shield.js';
 import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=869';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
 import { scaredOf } from '../world/shelter.js?v=869';
+import { pensOf } from '../world/ranch.js?v=869';
 import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -136,7 +137,7 @@ import { waveFlee, waveScores } from '../world/wave-mind.js';
 import { shipFlee, shipScores } from '../world/mothership-mind.js?v=869';
 import { pledged } from '../world/plea.js?v=869';
 
-const WORK = ['Honey', 'Uproot', 'Woodland', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
+const WORK = ['Honey', 'Uproot', 'Woodland', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Manure', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
 const anglerCount = (w, tick) => {
@@ -189,7 +190,7 @@ function options(ctx, e) {
       const raid = ctx.village?.raid;
       o.Raid = raid && raid.until > ctx.tick && w.get(e, 'Brain').shyRaid !== raid.until && joinsRaid(w, ctx.village, e, raid, raidMates(ctx), ctx.tick) && hp.hp >= hp.max * 0.5 && !(o.Defend > 0) && !yielded(w, e, ctx.tick) ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
     }
-    applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood);                      // reparto de tareas de la aldea
+    applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood, ctx.village?.penWork);                      // reparto de tareas de la aldea
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
     for (const k of WORK) if (o[k]) o[k] *= wf;
     if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar
@@ -644,19 +645,20 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const camping = !ctx.village?.ice && !ctx.village?.race && home?.storage != null && w.get(home.storage, 'Structure')?.kind === 'stash' && countOf(store, 'wood') + countOf(inv, 'wood') < 8;   // sin campamento no hay casas: esa madera es lo primero
   const roofless = home?.hut == null && home?.storage != null && countOf(store, 'wood') + countOf(inv, 'wood') < 6 && ctx.grid.planList.some(i => ctx.grid.plan[i] === 4 && ctx.grid.planOwner[i] === vid);   // la casa marcada y ni un tronco para levantarla
   const gatherScore = (item, me) => !adult || (room < 3 && job !== me) || (job !== me && noneLeft(ctx.village, item, ctx.tick)) ? 0
-    : (camping || roofless) && item === 'wood' ? 0.5 : want(item) > 0 || (item === 'stone' && ctx.village?.wantStone && countOf(store, item) < reserve[item]) || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (TOOL_FOR[item] === 'pick' && (hasTool(w, e, 'pick') || toolsIn(store, 'pick') > 0) ? 0.2 : item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;   // con un pico a mano dan más ganas
+    : (camping || roofless) && item === 'wood' ? 0.5 : item === 'wood' && ctx.village?.penWork && want(item) > 0 ? 0.4 : want(item) > 0 || (item === 'stone' && ctx.village?.wantStone && countOf(store, item) < reserve[item]) || (urged(item) && countOf(store, item) < reserve[item]) ? 0.31 : countOf(store, item) < reserve[item] ? (TOOL_FOR[item] === 'pick' && (hasTool(w, e, 'pick') || toolsIn(store, 'pick') > 0) ? 0.2 : item === 'iron' || item === 'obsidian' ? 0.15 : 0.1) : 0;   // con un pico a mano dan más ganas
   const planAt = adult && job !== 'Build' && ctx.grid.planList.length > 0 ? findPlan(ctx, e, Math.floor(p.x), Math.floor(p.y), inv, store) : -1, buildJob = adult && (job === 'Build' || planAt >= 0);
   const rackNow = job === 'Build' ? w.get(e, 'Brain').job.kind === 20 : planAt >= 0 && ctx.grid.plan[planAt] === 20;   // el secadero con lugar y madera: se levanta en un rato, así que va antes que despejar para otras obras
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.
+  const pens = ctx.village?.center ? pensOf(ctx.grid, ctx.village) : [], herd = pens.reduce((s, q) => s + q.cows, 0), half = herd < pens.reduce((s, q) => s + q.cap, 0) / 2;   // un corral a medio llenar apura
   const r = ctx.grid.ranch, free = list => list.some(c => !ctx.grid.cowReserved?.has(c));
   const tamers = ctx.grid.tamers ?? 0;
-  const tame = job === 'Tame' || (adult && r.room && tamers < 2 && home?.storage != null && wildCowNear(ctx, home.storage, e) != null);
+  const tame = job === 'Tame' || (adult && r.room && tamers < Math.max(2, Math.round(people / 10)) && home?.storage != null && wildCowNear(ctx, home.storage, e) != null);
   return {
     // ¡fuego cerca de la aldea! Van los necesarios (más cuanto más grande el incendio), no todo el pueblo; los demás siguen o se alejan.
     Extinguish: adult && w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.5 && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center, 26) >= 0
       && firefighters(ctx) < Math.min(10, 3 + Math.ceil(ctx.grid.fireList.length / 3)))) ? 0.9 : 0,
     Escort: adult && (job === 'Escort' || ((ctx.villagers ?? 0) >= 6 && ctx.grid.escortReq?.size && openEscort(ctx, e) != null)) ? (w.has(e, 'Soldier') ? 0.6 : 0.4) : 0,   // acompañar a quien va a zona de lobos   // a buscar a los hijos que quedaron cerca del fuego
-    Tame: tame ? (ctx.grid.ranch?.count ? 0.3 : 0.5) : 0,             // el primer animal del corral es prioridad
+    Tame: tame ? (!herd ? 0.5 : half ? 0.42 : 0.3) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     Fodder: adult && (job === 'Fodder' || (r.hay?.length && free(r.hay))) ? 0.4 : 0,   // cortar pasto afuera para los del corral pelado (así no se gasta el trigo)
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
@@ -666,7 +668,8 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
-    Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? 0.3 : 0,
+    Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? (ctx.village?.lowFood === 2 ? 0.55 : 0.3) : 0,
+    Manure: adult && inv && (job === 'Manure' || (stock > people && manureSpot(ctx, e, p.x, p.y))) ? 0.3 : 0,   // juntar bosta y abonar el campo
     Chop: gatherScore('wood', 'Chop'),
     Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) * (rackNow ? 0.5 : 1) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
     Mine: gatherScore('stone', 'Mine'),
@@ -756,7 +759,7 @@ function topThree(scores) {
   return out;
 }
 const ON_PREY = new Set(['stalk', 'chase', 'butcher', 'home']), ON_HOLD = [...WORK, 'Leisure', 'Command', 'Council', 'Socialize', 'Patrol'];
-const INERTIA = { HornCharge: 0.5, DipHorn: 0.4, LapRest: 0.5, SitLap: 0.5, PureDrink: 0.3, SeekLap: 0.2, March: 0.4, Mint: 0.35, OpenShop: 0.35, ShopKeep: 0.3, ShopVisit: 0.35, Ward: 0.35, Workbench: 0.4, Barter: 0.3, Span: 0.4, Unpack: 1, FirstWork: 0.35, GuideBranch: 0.4, Nurture: 0.35, HealBeast: 0.5, Resprout: 0.35, Woodland: 0.15, OwnTree: 0.4, TreeHide: 1, MoonDance: 0.3, SmokeMeat: 0.4, Pitch: 0.3, Whittle: 0.35, Roast: 0.4, WarDrum: 0.3, WatchDuel: 0.3, TrophyHunt: 0.5, Scout: 0.6, Decamp: 0.6, Delve: 0.4, Mason: 0.3, TeachLore: 0.35, ReadLore: 0.35, Cellar: 0.35, Smith: 0.4, Forgesong: 0.3, Carve: 0.3, GrudgeHunt: 0.5, Dry: 0.3, Meld: 0.3, TendDome: 0.35, Observe: 0.25, Ring: 0.3, Scan: 0.35, CradleCare: 0.4, Flash: 1, GazeAlien: 0.4, Attend: 0.3, Haggle: 0.3, Envoy: 0.4, Receive: 0.5, Lookout: 0.35, Tend: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, CoolOff: 0.2, GetWarm: 0.2, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
+const INERTIA = { Manure: 0.35, HornCharge: 0.5, DipHorn: 0.4, LapRest: 0.5, SitLap: 0.5, PureDrink: 0.3, SeekLap: 0.2, March: 0.4, Mint: 0.35, OpenShop: 0.35, ShopKeep: 0.3, ShopVisit: 0.35, Ward: 0.35, Workbench: 0.4, Barter: 0.3, Span: 0.4, Unpack: 1, FirstWork: 0.35, GuideBranch: 0.4, Nurture: 0.35, HealBeast: 0.5, Resprout: 0.35, Woodland: 0.15, OwnTree: 0.4, TreeHide: 1, MoonDance: 0.3, SmokeMeat: 0.4, Pitch: 0.3, Whittle: 0.35, Roast: 0.4, WarDrum: 0.3, WatchDuel: 0.3, TrophyHunt: 0.5, Scout: 0.6, Decamp: 0.6, Delve: 0.4, Mason: 0.3, TeachLore: 0.35, ReadLore: 0.35, Cellar: 0.35, Smith: 0.4, Forgesong: 0.3, Carve: 0.3, GrudgeHunt: 0.5, Dry: 0.3, Meld: 0.3, TendDome: 0.35, Observe: 0.25, Ring: 0.3, Scan: 0.35, CradleCare: 0.4, Flash: 1, GazeAlien: 0.4, Attend: 0.3, Haggle: 0.3, Envoy: 0.4, Receive: 0.5, Lookout: 0.35, Tend: 0.35, ApeNest: 0.6, ApeDuel: 0.5, Stand: 0.3, Repel: 0.3, Fodder: 0.3, Escort: 0.3, Hide: 0.5, FleeFire: 0.5, Rescue: 0.6, Extinguish: 0.4, Sleep: 0.3, Rest: 0.3, Hunt: 0.4, Larder: 0.3, Scraps: 0.25, Iglu: 0.3, SealHunt: 0.35, SkinBoat: 0.3, Umiak: 0.4, Driftwood: 0.3, TendLamp: 0.4, Flee: 0.4, EatStored: 0.4, Forage: 0.2, PickFruit: 0.3, PlantOrchard: 0.4, Haul: 0.3, Farm: 0.25, Build: 0.25, Chop: 0.25, Uproot: 0.3, Mine: 0.25, MineIron: 0.25, MineGold: 0.25, MineObsidian: 0.25, MineCoal: 0.35, Evacuate: 0.5, Tame: 0.5, Feed: 0.3, Milk: 0.3, FishShore: 0.3, FishBoat: 2, Flense: 0.35, WhaleHunt: 0.6, UnloadShip: 0.35, SickBed: 0.5, TreatPatient: 0.5, Craft: 0.3, Honey: 0.3, RaidHive: 0.4, Track: 0.3, Shear: 0.3, CollectEgg: 0.3, Butcher: 0.3, HuntGame: 0.4, Upgrade: 0.3, Dig: 0.25, DenDig: 0.25, DenTend: 0.35, DenFood: 0.4, DenEat: 0.3, DenHide: 0.4, Hoard: 0.3, EatLarder: 0.4, Nest: 1, VisitKits: 0.4, RaidBurrow: 0.4, StayIn: 1, Convalesce: 0.4, Wallow: 0.3, CoolOff: 0.2, GetWarm: 0.2, HoleUp: 0.2, Watch: 0.15, Defend: 0.5, Train: 0.2, ArmUp: 0.3, Nurse: 0.3, Regroup: 0.2, Alert: 0.2, Loaf: 0.25, Investigate: 0.2, Protect: 0.5, Threaten: 0.25, Charge: 0.5, LeadAway: 0.3, Rut: 0.3, Retreat: 0.5, DrinkWater: 0.4, Bathe: 0.3, Leisure: 0.2, WarmUp: 0.4, BringFood: 0.4, Comfort: 0.25, FillDen: 0.4, LendHand: 0.35, Council: 0.35, MakeUp: 0.35, PrideRest: 0.2, LionBack: 0.3, LionRoam: 0.3, Roar: 0.4, HeadRub: 0.4, LionLair: 0.4, NurseAunt: 0.4, TailPlay: 0.3, LionDuel: 0.5, OustCub: 0.4 };           // no abandonar una persecución a medias
 export function think(ctx, e) {
   const brain = ctx.w.get(e, 'Brain'); if (brain.job?.type === 'WhaleHunt' && brain.job.aboard) return 'WhaleHunt';   // en alta mar no se baja nadie: decide de nuevo al volver
   if (brain.canoe != null) return brain.march?.ship === brain.canoe ? 'March' : !aboard(ctx.w, e) ? 'Umiak' : brain.trade ? 'Caravan' : 'Envoy';   // ni del bote de cuero o del barco de carga
