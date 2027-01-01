@@ -15,12 +15,12 @@ import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=861';
+import { share } from '../ai/own-way.js?v=862';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf, tieWord } from './life.js?v=861';
+import { lifeOf, tieWord } from './life.js?v=862';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
@@ -239,6 +239,11 @@ const LAST = {
   fear: (q, n) => (n ? `vio cómo castigabas a ${n} y te tiene miedo` : 'lo castigaste y desde ahí te tiene miedo'), firm: () => 'lo castigaste y ahora cree más que antes en lo suyo', defy: () => 'lo castigaste y no piensa seguirte', cruel: (q, n) => `vio cómo castigabas a ${n ?? 'un vecino'} y le pareció cruel`, deserved: (q, n) => `vio cómo castigabas a ${n ?? 'un vecino'} y cree que lo merecía por hereje`,
   saw: q => `cree que ${DEEDS[q.what][4]} fue cosa ${q.by === 'you' ? 'tuya' : `de ${godById(q.by)?.name}`}`, sawgood: q => `cree que ${DEEDS[q.what][4]} fue cosa ${q.by === 'you' ? 'tuya' : `de ${godById(q.by)?.name}`}`, hide: () => 'lo trataron de hereje y ahora cree a escondidas', recant: q => `lo trataron de hereje y empezó a creer ${creedText(q.by)}`, stands: () => 'lo trataron de hereje y no piensa cambiar', open: () => 'dejó de esconder en qué cree', caught: (q, n) => `${n ?? 'un vecino'} lo vio rezar a escondidas`, toppled: q => `volteó el altar ${q.by === 'you' ? 'tuyo' : `de ${godById(q.by)?.name}`}`, made: q => `imaginó a ${godById(q.by)?.name} y se lo cuenta a todos`,
 };
+// Lo último que le pasó con lo que cree, para explicar en qué cree el pueblo (explain.js). null si ya quedó viejo.
+export function lastFaith(w, e, tick) {
+  const q = feOf(w, e)?.last; if (!q || tick - q.at > 3 * TPD || !LAST[q.k]) return null; const t = LAST[q.k](q, q.who != null && w.has(q.who, 'Person') ? nameOf(w, q.who) : null);
+  return { at: q.at, text: F(w, e) ? t.replace(/\blo (ayud|castig|cuid|puso|escuch|trat|vio)/g, 'la $1') : t };
+}
 export const heardFaith = q => (q.r === 'heretic' ? 'que creer distinto es de herejes' : q.k === 'you' ? 'que alguien los mira desde arriba' : q.k ? `la historia de ${godById(q.k)?.name ?? 'un dios'}` : 'que no cree en ningún dios');
 // Para la ficha de cada uno.
 export function creedRows(w, e, tick) {

@@ -24,18 +24,18 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=861';
+import { spite } from '../ai/own-way.js?v=862';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=861';
-import { rulerOf } from './peoples.js?v=861';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=862';
+import { rulerOf } from './peoples.js?v=862';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=861';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=861';
-import { WHY, kin, wrong } from './brawl.js?v=861';
-import { learnUse } from './customs.js?v=861';
+import { invaders } from './invaders.js?v=862';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=862';
+import { WHY, kin, wrong } from './brawl.js?v=862';
+import { learnUse } from './customs.js?v=862';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -596,4 +596,11 @@ export function talkRows(w, v, folk, tick) {
     return [ICON[F.k], `${!n ? 'No se enteró nadie' : n >= folk.length ? 'Lo saben todos' : `Lo ${n === 1 ? 'sabe 1' : `saben ${n}`} de ${folk.length}`}${say ? `: ${say}` : ''}${odd}`, `${cap(sayNews(F))}${F.d.made ? ' (es un invento)' : F.d.no ? ' (es lo que creen algunos)' : ''}, el día ${Math.floor(F.at / TPD) + 1}:`];
   });
   return out.length ? { sum: out[0][2].replace(/, el día.*/, ''), rows: out } : null;
+}
+// Una noticia por dentro, para explicarla (explain.js): quién la vio, quién la contó más, quién no sabe, quién se la calla o miente, y qué le pareció a cada uno.
+export function newsView(w, F, folk) {
+  const K = [], out = []; for (const e of folk) { const N = find(w, e, F.id); if (N) K.push([e, N]); else out.push(e); }
+  const by = {}; for (const [, N] of K) if (N.from != null) by[N.from] = (by[N.from] ?? 0) + 1; const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return { icon: ICON[F.k], title: cap(sayNews(F)), made: F.d.made, knows: K.length, saw: K.filter(([, N]) => N.saw === 1).map(q => q[0]), top: top ? [+top[0], top[1]] : null, out, doubt: K.filter(([, N]) => N.take === 'doubt').map(q => q[0]),
+    think: K.map(([e, N]) => [e, takeText(w, e, N), hides(N).trim()]), wrong: K.filter(([, N]) => errors(N, F).length).length };
 }
