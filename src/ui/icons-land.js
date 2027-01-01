@@ -3,11 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=873';
-import { houseFrame } from '../render/houses.js?v=873';
-import { GOD_ART } from './icons-god.js?v=873';
-import { NATURE } from '../data/nature-kinds.js?v=873';
-import { NATURE_ART } from './icons-nature.js?v=873';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=874';
+import { houseFrame } from '../render/houses.js?v=874';
+import { GOD_ART } from './icons-god.js?v=874';
+import { NATURE } from '../data/nature-kinds.js?v=874';
+import { NATURE_ART } from './icons-nature.js?v=874';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -202,6 +202,12 @@ const ART = {
       const u = x + 0.5 - 16, v = y + 0.5, a = Math.abs(u), d = Math.hypot(u / 11, (v - 19) / 11.5); if (Math.hypot(u / 7, (v - 7) / 5.5) < 1 && v < 10) return [RED, 3.6 - u * 0.2 - (v > 8 ? 1 : 0)];
       if (v > 17 && v < 20 && a < 11.6) return [GOLD, 3.8 - u * 0.12]; if (v < 19 ? d < 1 : a < 11 && v < 32 && !(a > 9 && v > 29)) { if (v > 21 && v < 25 && a > 2 && a < 8 || v >= 25 && a < 1.6) return [ROCK, 0]; return [IRON, 3.2 - u * 0.17 + (a < 1 ? 1 : 0)]; } return null;
     });
+  },
+  borders(p) {                                                              // dos reinos en el mismo terrón, cada uno con su borde de color, y un mojón en el medio
+    const A = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c'), B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');
+    clod(p, GRASS, { top: (x, y, u, v) => { const m = u - 0.02 + Math.sin(y / 2.4) * 0.07, edge = Math.min(Math.abs(m), (1 - Math.hypot(u, v)) * 0.9); return edge < 0.05 ? null : edge < 0.2 ? [m < 0 ? A : B, 4.2] : edge < 0.3 ? [m < 0 ? A : B, 2.2] : null; } });
+    for (let j = 0; j < 20; j++) { p.dot(20, 5 + j, WOOD, 3); p.dot(21, 5 + j, WOOD, 1); }
+    for (const [d, pal, y] of [[-1, A, 5], [1, B, 7]]) for (let i = 0; i < 11; i++) { const wave = Math.round(Math.sin(i * 0.62) * 1.2); for (let j = 0; j < 8; j++) if (i < 9 || Math.abs(j - 3.5) > (i - 8) * 1.3) p.dot(d > 0 ? 22 + i : 19 - i, y + j + wave, pal, 3.2 + Math.cos(i * 0.62) * 1.1 + (j === 0 ? 1 : j === 7 ? -1.4 : 0)); }
   },
   routes(p) {                                                               // un camino de puntitos con los colores de dos pueblos, y el saco del comerciante
     clod(p); const A = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c'), B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');

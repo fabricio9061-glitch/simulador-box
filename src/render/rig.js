@@ -9,23 +9,23 @@
 // · las orejas se mueven solas y van para atrás al correr; parpadea a su ritmo.
 // · la cola es una cadena con física de resorte: se queda atrás al arrancar, se balancea con el paso y espanta las moscas.
 // Cada animal tiene sus propios tiempos al azar, así que nunca hay dos que se muevan igual ni uno que repita lo mismo.
-import { sobekAct } from './sobek-acts.js?v=873';
-import { lobizonAct } from './lobizon-acts.js?v=873';
-import { socavonAct } from './socavon-acts.js?v=873';
-import { enconoAct } from './encono-acts.js?v=873';
-import { raigonAct } from './raigon-acts.js?v=873';
-import { amasijoAct } from './amasijo-acts.js?v=873';
-import { engendroAct } from './engendro-acts.js?v=873';
-import { aracneAct } from './aracne-acts.js?v=873';
-import { atomoAct } from './atomo-acts.js?v=873';
+import { sobekAct } from './sobek-acts.js?v=874';
+import { lobizonAct } from './lobizon-acts.js?v=874';
+import { socavonAct } from './socavon-acts.js?v=874';
+import { enconoAct } from './encono-acts.js?v=874';
+import { raigonAct } from './raigon-acts.js?v=874';
+import { amasijoAct } from './amasijo-acts.js?v=874';
+import { engendroAct } from './engendro-acts.js?v=874';
+import { aracneAct } from './aracne-acts.js?v=874';
+import { atomoAct } from './atomo-acts.js?v=874';
 import { paintRig, restPose, HEAD_DOWN, RIG_W, RIG_H, RIG_OX, RIG_OY, SHUT, GLINT } from './hd-animals.js';
-import { isSnake } from '../data/snake-kinds.js?v=873';
+import { isSnake } from '../data/snake-kinds.js?v=874';
 import { paintSmall, hasSmall } from './small-animals.js';
 import { tickNow } from '../ai/mind.js';
-import { lionAct } from './lion-acts.js?v=873';
-import { gorillaAct } from './gorilla-acts.js?v=873';
-import { bigfootAct } from './bigfoot-acts.js?v=873';
-import { FIGHTS, fightAct } from './fight-acts.js?v=873';
+import { lionAct } from './lion-acts.js?v=874';
+import { gorillaAct } from './gorilla-acts.js?v=874';
+import { bigfootAct } from './bigfoot-acts.js?v=874';
+import { FIGHTS, fightAct } from './fight-acts.js?v=874';
 
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -121,7 +121,7 @@ const OWN = {
   StandGround: (sp, j) => j.kick > 14 ? 'butt' : 'snarl',
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
-  Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
+  Fish: (sp, j, mv) => mv ? null : j.meal ? j.phase === 'bank' && !j.call ? 'tear' : 'idle' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
   NabBug: (sp, j, mv) => j.got ? 'tear' : mv ? 'stalk' : 'sniff',           // la comida chica (ai/small-fare.js)
   OpenAnts: (sp, j, mv) => mv ? null : j.eat ? 'lap' : 'dig',
   BearGraze: (sp, j, mv) => mv ? null : 'graze',

@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=873';
-import { NATURE } from '../data/nature-kinds.js?v=873';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=873';
+import { RACES } from '../data/races.js?v=874';
+import { NATURE } from '../data/nature-kinds.js?v=874';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=874';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -182,7 +182,7 @@ export const ROLES = [
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
-  civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith news chief'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
+  civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith news chief'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'borders routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
@@ -197,13 +197,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=873';
-import { iconURL } from './icons.js?v=873';
-import { townIcon } from './icons-town.js?v=873';
-import { landIcon } from './icons-land.js?v=873';
-import { iconHD } from './icons-hd.js?v=873';
-import { lifeIcon } from './icons-life.js?v=873';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=873';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=874';
+import { iconURL } from './icons.js?v=874';
+import { townIcon } from './icons-town.js?v=874';
+import { landIcon } from './icons-land.js?v=874';
+import { iconHD } from './icons-hd.js?v=874';
+import { lifeIcon } from './icons-life.js?v=874';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=874';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -261,7 +261,7 @@ const TIPS = {
   cobra: 'Cobra: vive en la sabana. Caza ratones y otras serpientes. Si alguien se le arrima, se para y abre el capuchón: es venenosa',
   boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   gorilla: 'Gorilas: viven en familia en la selva, con un macho de lomo plateado que los guía. Comen hojas y tallos, y cada noche se arman un nido nuevo. Para avisar, el macho se golpea el pecho',
-  unicorn: 'Unicornios: solo están si los ponés vos. Andan solos y son mansos con los demás animales. Con el cuerno limpian el agua antes de tomar, y el enfermo que toma ahí mejora. Su enemigo es el león: lo embisten con el cuerno. A veces uno apoya la cabeza en la falda de una muchacha tranquila y se duerme',
+  unicorn: 'Unicornios: solo están si los ponés vos. Andan solos y son mansos con los demás animales. Con el cuerno limpian el agua antes de tomar, y el enfermo que toma ahí mejora. Su enemigo es el león: lo embisten con el cuerno. A veces uno apoya la cabeza en la falda de una muchacha tranquila y se duerme. El que lo ve no se lo olvida: cada uno lo toma a su manera y lo cuenta. Y alguno puede querer el cuerno',
   bigfoot: 'Pie Grande: el que soltás desde acá se queda en la isla. Dicen que a veces anda otro, de paso, por lo más cerrado del bosque. Es tímido: de día se esconde en el monte y sale de noche. Golpea los troncos, tira piedras y deja huellas enormes. No todos los que lo ven reaccionan igual',
   lion: 'Leones: viven en manada en la sabana. Duermen casi todo el día a la sombra, cazan juntos cuando baja el sol y rugen para que se sepa dónde viven',
   moose: 'Alces: viven en la tierra nevada, cada uno por su lado. Comen ramitas y corteza; frente a los lobos muchas veces se plantan y patean',

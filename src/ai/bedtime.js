@@ -6,9 +6,9 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=873';
+import { underAttack } from '../world/invaders.js?v=874';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=873';
+import { bedHour, offHours } from '../world/watch.js?v=874';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -35,7 +35,7 @@ export function roused(ctx, e, S) { if (justHit(ctx.w.get(e, 'Brain'), ctx.tick)
 // Desde think(), con todas las ganas ya puestas: si le toca dormir, lo que puede esperar queda por debajo de Rest.
 export function bedtime(ctx, e, S) {
   if (!(S.Rest > 0)) return;
-  const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && b.asleep, thirst = n.thirst ?? 1;
+  const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && (b.asleep || b.job.up != null), thirst = n.thirst ?? 1;
   if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {
     const hut = homeOf(w, e), h = hut != null && onRoad(w, e) && gapTo(w, e, hut) > 15 ? null : hut, late = bedHour(w, e, clock);                 // el que vela de noche duerme de mañana (world/watch.js)
