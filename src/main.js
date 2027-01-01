@@ -1171,7 +1171,7 @@ function villageSystems(tick, towns) {
     if (v.ice || v.race) continue;                                           // sin calles, sin campos: es hielo
     townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
-    if (tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
+    if ((tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 || ((v.sowGap ?? 0) > 20 && tick % (TICKS_PER_DAY / 4) === 0)) && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
   }
 }
 // Unos aldeanos llegaron adonde querían vivir: hay un pueblo nuevo en el mapa.

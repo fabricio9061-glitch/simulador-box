@@ -117,13 +117,13 @@ export function planStartingFarm(grid, center, taken) {
 }
 
 // Los pueblos que crecen solos eligen un buen lugar para sembrar y lo agrandan de a 20 casillas por día, todo junto (townplan.js),
-// hasta tener campo de sobra para cuando falte.
+// hasta tener campo de sobra para cuando falte. En un pueblo grande marcan más por vez: de a 20, uno de cincuenta tardaba nueve días en marcar lo que come.
 export function expandFarms(grid, village, people) {
   const vid = village.id ?? 0;
   let have = 0, raw = 0;
   for (const i of grid.farmList) if (fieldOwner(grid, i) === vid) { have++; if (farmWork(grid, i) === 'till') raw++; }
-  if (have >= Math.min(260, 12 + people * 4) || raw >= 10) return false;   // primero aran lo que ya marcaron (v454); lo que está debajo de un árbol no cuenta, o el campo no crece más
-  const cells = growField(grid, village, 20);
+  if (have >= Math.min(420, 12 + people * 4) || raw >= Math.max(10, people * 0.6)) return false;   // primero aran lo que ya marcaron (v454); lo que está debajo de un árbol no cuenta, o el campo no crece más
+  const cells = growField(grid, village, Math.max(20, Math.min(60, Math.round(people * 0.8))));
   for (const [x, y] of cells) zoneFarm(grid, x, y, vid);
   return cells.length > 0;
 }

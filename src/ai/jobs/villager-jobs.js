@@ -110,7 +110,7 @@ const EARS = 0.45, EAR_COST = 0.05, HANDFUL = 6;                                
 // ¿Hay tierra arada y ni una semilla? Se juntan del pasto alto, como hizo la gente antes de tener trigo propio. Devuelve la casilla o -1.
 export function gleanSpot(ctx, e, x, y) {
   const { grid, w, village } = ctx, st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
-  if (!((village?.toSow ?? 0) > 0) || !inv || countOf(inv, 'seeds') > 0 || total(inv) + 3 > inv.cap || (st != null && countOf(w.get(st, 'Inventory'), 'seeds') > 0)) return -1;
+  if (!((village?.toSow ?? 0) > 0) || !inv || countOf(inv, 'seeds') > 0 || total(inv) + 3 > inv.cap || (st != null && countOf(w.get(st, 'Inventory'), 'seeds') >= Math.min(60, village.toSow))) return -1;   // cada casilla arada pide la suya: con una sola guardada nadie más iba a juntar, y un pueblo grande sembraba de a seis
   const b = w.get(e, 'Brain'); if ((b.noEars ?? 0) > ctx.tick) return -1;
   for (let r = 1; r <= 26; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {   // con el campo comido y ni una semilla, vale la pena caminar
     const tx = x + dx, ty = y + dy, i = ty * grid.w + tx;
