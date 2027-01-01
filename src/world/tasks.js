@@ -10,15 +10,15 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
-import { townFood } from './pantry.js?v=899';
+import { townFood } from './pantry.js?v=900';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=899';
-import { dutyOf } from './discipline.js?v=899';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=899';
-import { clutterIn } from './clearing.js?v=899';
-import { bothersIn } from './in-the-way.js?v=899';
-import { pensOf } from './ranch.js?v=899';
+import { vowOf } from './together.js?v=900';
+import { dutyOf } from './discipline.js?v=900';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=900';
+import { clutterIn } from './clearing.js?v=900';
+import { bothersIn } from './in-the-way.js?v=900';
+import { pensOf } from './ranch.js?v=900';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
@@ -60,12 +60,13 @@ function needs(w, grid, v, tick) {
   v.sowGap = till + sow ? Math.max(0, people * 4 - sown) : 0;   // sin trigo para todos (unas cuatro casillas por persona: cada uno come una espiga y media por día, y una casilla da media), sembrar va antes que el resto
   v.bare = till + sow > 0 && sown < people * 1.5;               // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo
   v.penWork = grid.planList.some(i => grid.planOwner[i] === vid && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE));   // un corral a medio hacer: la cerca espera madera
+  let outside = 0; for (const e of w.query('Person', 'Home')) { const h = w.get(e, 'Home').hut; if (h == null || !w.has(h, 'Structure')) outside++; }
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
     farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 + 4 * Math.max(0, v.sowGap - 40) / (people * 4) : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
-    builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6),
+    builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6) + (homes ? 4 * outside / people : 0),   // con medio pueblo durmiendo afuera, más manos para las casas (v900)
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
     miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
@@ -118,7 +119,7 @@ export function tasksSystem(w, grid, v, tick) {
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
 export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
 const FED = 0.55;
-export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0) {
+export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0, roofless = false) {
   const t = TASKS[task];
   const herd = task === 'herder' || (task === 'crafter' && o.Craft >= 0.42) || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan
   const fed = hunger > FED && (task === 'builder' || task === 'logger');   // con la panza llena, el que tala o construye sigue con lo suyo: si salían todos a juntar comida, la madera quedaba en cero y no hacían una casa en días (v890)
@@ -129,6 +130,6 @@ export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0)
   if (!t || !t.jobs.some(k => o[k] > 0)) return;
   for (const k of Object.keys(TASKS).flatMap(x => TASKS[x].jobs)) {
     if (!o[k] || o[k] >= 0.9) continue;                         // urgencias (hambruna) no se tocan
-    o[k] = t.jobs.includes(k) ? o[k] * 1.6 + 0.08 : lowFood && FOOD_JOBS.has(k) ? o[k] : o[k] * 0.6;
+    o[k] = t.jobs.includes(k) ? o[k] * 1.6 + 0.08 : (lowFood && FOOD_JOBS.has(k)) || (roofless && k === 'Build') ? o[k] : o[k] * 0.6;   // el que duerme afuera no deja su casa para el constructor, tenga la tarea que tenga (v900)
   }
 }
