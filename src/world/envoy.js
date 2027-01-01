@@ -4,22 +4,22 @@
 //   Con los orcos, a pedir una alianza va el jefe en persona. · El otro lo escucha y contesta según lo que piensa de ellos (answer), y puede decir que no.
 // · El recado va en la cabeza del enviado (Brain.envoy) y se guarda con la partida. village.envoy es solo el aviso de que hay uno afuera.
 // Cómo se ven unos a otros está en peoples.js. Si a pie no se llega, van en barco: el del pueblo, o uno que se arman en la orilla (envoy-boat.js).
-import { custom } from './customs.js?v=901';
-import { newsAid } from './tidings.js?v=901';
+import { custom } from './customs.js?v=902';
+import { newsAid } from './tidings.js?v=902';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { bundle, count, foodOf, pack, spare, townView, FOOD, refuses } from './market.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=901';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=902';
 import { relation, setState } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { feel } from './feelings.js';
-import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=901';
-import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=901';
-import { makePeace, weary } from './race-war.js?v=901';
+import { folk, learn, passage, settled, viewOf, volunteer, waysTo } from './trade.js?v=902';
+import { mixed, regard, rulerOf, rulerText, worstOf } from './peoples.js?v=902';
+import { makePeace, weary } from './race-war.js?v=902';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const DAWN = TPD * 0.375, NOON = TPD * 0.21, FAR = 170, HUNGRY = 1.6;                         // a qué hora lo piensa (las 9, y a las 14 si a la mañana no salió nadie); hasta cuántas casillas mandan a alguien; con cuánta comida por persona se considera que pasan hambre
@@ -74,7 +74,7 @@ export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
   const no = (what, days) => { ra.askAt = { ...ra.askAt, [what]: tick + days * TPD }; yes = false; };
   if (T.what === 'greet') {
     yes = G.k > -0.4; warm(yes ? 0.08 + 0.12 * Math.max(0, G.k) : -0.04); say = yes ? (G.k > 0.2 ? '¡Qué bueno que vinieron!' : 'Bienvenidos') : '¿Qué buscan acá?';
-    for (const t of [v, u]) log(t, tick, yes ? `${there} y ${here} se conocieron: ${low(from)} recibió a ${who}${gift}` : `${from} recibió de mala gana a ${who}, de ${there}`, true);
+    for (const t of [v, u]) log(t, tick, yes ? `${there} y ${here} se conocieron: ${rulerText(w, u, host)} recibió a ${who}${gift}` : `${from} recibió de mala gana a ${who}, de ${there}`, true);
   } else if (T.what === 'ally') {
     const foe = Object.entries(v.relations ?? {}).some(([k, q]) => q.state === 'war' && u.relations?.[k]?.state === 'ally'), ours = Object.values(u.relations ?? {}).some(q => q.state === 'war');
     const k = ra.opinion * 0.6 + G.k * 0.6 + charm + Math.min(0.08, n * 0.015) + (ours ? 0.15 : 0) - (foe ? 0.5 : 0) + (rng() - 0.5) * 0.08; ra.lastAsk = +k.toFixed(2);

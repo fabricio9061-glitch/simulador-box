@@ -6,7 +6,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { mindOf, remember } from '../ai/mind.js';
 import { burst, floatText } from '../core/fx.js';
 import { feel } from './feelings.js';
-import { holder, placeOf, rise } from './powers.js?v=901';
+import { holder, placeOf, rise } from './powers.js?v=902';
 
 const HANDS = { madre: 3, plato: 1 }, BLAST = { madre: 5.8, plato: 2.6 };   // cuántos van en cada una, y hasta dónde llega el choque (bombs.js)
 const SINK = 0.14, G = 0.05;                                            // cómo baja el que está en el aire con soft (powers.js)

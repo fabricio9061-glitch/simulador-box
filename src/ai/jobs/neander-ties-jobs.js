@@ -17,8 +17,8 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, log, storeOf } from '../../world/trade.js?v=901';
-import { courting, elope, hostWish, memo, PACE, present, SHOWN, warmth } from '../../world/neander-ties.js?v=901';
+import { atWarWith, log, storeOf } from '../../world/trade.js?v=902';
+import { courting, elope, hostWish, memo, PACE, present, SHOWN, warmth } from '../../world/neander-ties.js?v=902';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v.id ?? 0;
@@ -30,7 +30,7 @@ const good = (ctx, H) => { const T = ctx.w.has(H.e, 'Health') && !ctx.w.has(H.e,
 
 export function tieScores(ctx, e, S) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), T = b.tie, cur = b.job?.type, may = k => cur === k || tick >= (b.cooldown?.[k] ?? 0);
-  if (b.tieHost) { if (!good(ctx, b.tieHost)) b.tieHost = null; else if (may('TieHost') && !b.asleep) S.TieHost = 1.2; }
+  if (b.tieHost) { if (!good(ctx, b.tieHost)) b.tieHost = null; else if (may('TieHost') && !b.asleep && !(S.Flee > 0 || S.FleeFire > 0 || S.Hide > 0)) S.TieHost = 1.9; }
   if (T?.phase === 'load' && tick - T.left > TPD / 5) { TIE_JOBS.TieVisit.drop(ctx, e); return; }   // se le fue la mañana en otra cosa: hoy no va
   if (!T) return; const n = w.get(e, 'Needs'), out = T.phase !== 'load', eats = count(T.food) > 0;
   if (may('TieVisit')) S.TieVisit = cur === 'TieVisit' ? 1.3 : out ? 1.25 : 1.05; if (!out) return;
@@ -38,7 +38,7 @@ export function tieScores(ctx, e, S) {
   if (T.phase === 'stay' && (ctx.clock.isNight || n.sleep < 0.4)) S.Rest = S.TieVisit + 0.4; if (n.hunger < 0.35 && !eats && !(S.Forage > 0)) S.Forage = 1.35;
 }
 
-const IDLE = /^(Rest|Flee|FleeFire|Hide|Defend|Succor|Repel|Rescue|Extinguish|Evacuate|Raid|Stand|Labor|Nurse|Farewell|Bury|Mourn|HuntGame|Mate|Hold|SickBed|TreatPatient)$/;
+const IDLE = /^(Rest|Flee|FleeFire|Hide|Defend|Succor|Repel|Rescue|Extinguish|Evacuate|Raid|Stand|Labor|Nurse|Farewell|Bury|Mourn|HuntGame|Mate|Hold|SickBed|TreatPatient|Command)$/;
 function pick(ctx, e, u, no) {
   const { w, tick } = ctx, p = w.get(e, 'Position'); let best = null, bs = 0.34;
   for (const o of w.query('Person', 'Health', 'Home', 'Brain')) {
@@ -89,7 +89,8 @@ export const TIE_JOBS = {
       if (n.hunger < 0.5 && tick % 20 === 0) { const k = Object.keys(T.food).find(k => T.food[k] > 0); if (k) { T.food[k]--; ate(w, e, k); n.hunger = Math.min(1, n.hunger + (MEALS[k] ?? 0.2)); } }
       const v = townOf(ctx, T.from), u = townOf(ctx, T.to); if (!v) { this.drop(ctx, e); return 'DONE'; } if (!u && T.phase !== 'back') return this.next(ctx, e, job, 'back');
       if (T.phase !== 'back' && atWarWith(root, v, u)) return T.phase === 'load' ? (this.drop(ctx, e), 'DONE') : this.next(ctx, e, job, 'back');
-      if (!arrived(ctx, e)) { if (T.phase === 'go' && tick - T.left > 1.5 * TPD) return this.next(ctx, e, job, 'back'); return 'RUNNING'; }
+      if ((T.phase === 'go' || T.phase === 'meet') && job.talk == null && tick - T.left > 1.3 * TPD) return this.next(ctx, e, job, 'back');   // entre sustos y desvíos se le fue el tiempo
+      if (!arrived(ctx, e)) return 'RUNNING';
       if (T.phase === 'load') {
         const st = storeOf(w, v), G = present(w, v, e, tick, ctx.villagers ?? 4) ?? {}; for (const k in G) { const q = take(st, k, G[k]); if (q) T.gift[k] = q; }
         let left = 3; for (const k of KEEPS) { const q = left > 0 && countOf(st, k) > 3 ? take(st, k, left) : 0; if (q) { T.food[k] = q; left -= q; } } T.left = tick; return this.next(ctx, e, job, 'go');
