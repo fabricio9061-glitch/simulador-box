@@ -21,6 +21,7 @@ import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { roomToBuild } from './build-room.js?v=882';
+import { dirty } from './clearing.js?v=882';
 import { onCastle } from './townplan.js';
 import { onCave, onRock } from './ground.js';
 import { solidAt } from './drawn-room.js';
@@ -29,11 +30,12 @@ import { temperOf } from './society.js?v=882';
 import { FOOD, humOf, wrong, tally } from './brawl.js?v=882';
 import { adultsOf, sentence } from './orders.js?v=882';
 import { prayerThought } from './prayers.js?v=882';
+import { giftName, giveThought, offerNow } from './offerings.js?v=882';
 import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=882';
 
 export const ALTAR_BOX = [-1, 1, -2, 0], HOUR = TPD / 24;
 export const LEVELS = [null, { name: 'Altar de piedras' }, { name: 'Altar', followers: 4, cost: { stone: 4, wood: 4 }, age: 1.5 }, { name: 'Templo', followers: 7, cost: { stone: 8, wood: 8 }, age: 3 }];
-const LOADS = 9, MIN = 3, KEEP = 8;                                       // piedras sueltas del primer altar; creyentes para empezar; lo que dejan en el almacén
+const LOADS = 6, MIN = 3, KEEP = 8;                                       // piedras sueltas del primer altar; creyentes para empezar; lo que dejan en el almacén
 const vid = v => v?.id ?? 0, F = (w, e) => w.get(e, 'Sex')?.sex === 'F', lives = (w, e, v) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass') && (w.get(e, 'Home')?.village ?? 0) === vid(v);
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 export const toGod = k => (k === 'you' ? 'a vos' : `a ${godById(k)?.name ?? 'un dios'}`), forGod = k => (k === 'you' ? 'para vos' : `para ${godById(k)?.name ?? 'un dios'}`), ofGod = k => (k === 'you' ? 'tuyo' : `de ${godById(k)?.name ?? 'un dios'}`), inGod = k => (k === 'you' ? 'en vos' : k ? `en ${godById(k)?.name ?? 'un dios'}` : 'en ningún dios');
@@ -53,20 +55,23 @@ export function nextStep(w, v, e, tick) {
 }
 export const loadsOf = lv => (lv === 1 ? LOADS : Object.values(LEVELS[lv].cost).reduce((a, b) => a + b, 0));
 // Dónde: cerca de las casas pero con lugar adelante para juntarse, y sin nada encima.
-export function altarSite(w, grid, v) {
-  const W = grid.w, [cx, cy] = v.center, bare = (x, y) => { const i = y * W + x; return grid.inside(x, y) && grid.passable(x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush?.[i] && !grid.herb?.[i] && !grid.road?.[i] && !grid.street?.[i] && !grid.farm[i] && !grid.plan[i] && !grid.built[i] && !solidAt(grid, i) && !onCave(grid, i) && !onRock(grid, x, y); };
+export function altarSite(w, grid, v) { return siteIn(w, grid, v, 0) ?? siteIn(w, grid, v, 7) ?? siteIn(w, grid, v, 15); }   // un claro; si no hay, donde alcance con sacar unas pocas matas, árboles o tocones
+function siteIn(w, grid, v, mess) {
+  const W = grid.w, [cx, cy] = v.center, messy = i => mess > 0 && dirty(grid, i) && (v.race !== 'elf' || !(grid.tree[i] || grid.treeCutUntil[i])), bare = (x, y) => { const i = y * W + x; return grid.inside(x, y) && (messy(i) ? grid.terrainPassable(x, y) : grid.passable(x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush?.[i] && !solidAt(grid, i)) && !grid.herb?.[i] && !grid.road?.[i] && !grid.street?.[i] && !grid.farm[i] && !grid.plan[i] && !grid.built[i] && !onCave(grid, i) && !onRock(grid, x, y); };
   let best = null, bs = 1e9;
-  for (let dy = -20; dy <= 20; dy++) for (let dx = -20; dx <= 20; dx++) {
-    const d = Math.hypot(dx, dy), x = cx + dx, y = cy + dy; if (d < 5 || d > 20 || onCastle(dx, dy) || !grid.inside(x - 3, y - 3) || !grid.inside(x + 3, y + 4)) continue;
-    if ((grid.terr?.[y * W + x] ?? vid(v)) !== vid(v) || !bare(x, y)) continue;
-    let s = Math.abs(d - 10); if (s >= bs) continue; let ok = true;
-    for (let b = -2; b <= 1 && ok; b++) for (let a = -2; a <= 2; a++) if (!bare(x + a, y + b)) { ok = false; break; }
-    if (!ok || waterIn(grid, x, y, [-2, 2, -3, 2])) continue;
+  for (let dy = -26; dy <= 26; dy++) for (let dx = -26; dx <= 26; dx++) {                 // hasta 26 casillas: a la fiesta van hasta los 28
+    const d = Math.hypot(dx, dy), x = cx + dx, y = cy + dy; if (d < 5 || d > 26 || onCastle(dx, dy) || !grid.inside(x - 3, y - 3) || !grid.inside(x + 3, y + 4)) continue;
+    const own = grid.terr?.[y * W + x] ?? vid(v); if ((own >= 0 && own !== vid(v)) || !bare(x, y) || messy(y * W + x)) continue;   // en lo suyo o en tierra de nadie: un pueblo recién llegado casi no tiene tierra
+    let s = Math.abs(d - 10) + (own < 0 ? 2 : 0); if (s >= bs) continue; let n = 0;
+    for (let b = -2; b <= 1 && n <= mess; b++) for (let a = -2; a <= 2; a++) { if (!bare(x + a, y + b)) { n = 99; break; } if (messy((y + b) * W + x + a)) n++; }
+    if (n > mess || (s += n * 2) >= bs || waterIn(grid, x, y, [-2, 2, -3, 2])) continue;
     for (let b = 1; b <= 3; b++) for (let a = -2; a <= 2; a++) if (!bare(x + a, y + b)) s += 0.7;
     if (s < bs && roomToBuild(grid, x, y, [-2, 2, -3, 2], w)) { bs = s; best = [x, y]; }
   }
   return best;
 }
+// Lo que todavía tapa el lugar del altar: lo saca el mismo que lo está levantando (worship-jobs.js).
+export function altarMess(grid, x, y) { const L = []; for (let b = -2; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.inside(x + a, y + b) && dirty(grid, i)) L.push(i); } return L; }
 export function startAltar(w, grid, v, e, tick) {
   const c = creed(w, e), at = altarSite(w, grid, v); if (!at) { v.altarNo = tick + TPD; return null; }
   const N = {}; for (const o of flock(w, v, foldOf(c.k))) { const k = creed(w, o).k; N[k] = (N[k] ?? 0) + 1; }
@@ -89,7 +94,7 @@ export function lay(w, grid, v, a, e, item, tick) {
 const eats = (w, e) => w.get(e, 'Needs');
 export const VALUE = { berries: 0.12, wheat: 0.1, milk: 0.14, ...meatTable(0.22), egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2 };
 // Come una de las cosas que dejaron en el altar: primero la más vieja.
-export function eatGift(w, e, st) { const g = st.gifts?.shift(); if (!g) return null; const n = eats(w, e); n.hunger = Math.min(1, n.hunger + (VALUE[g.k] ?? 0.14)); return g.k; }
+export function eatGift(w, e, st) { const F = edible(), i = (st.gifts ?? []).findIndex(g => VALUE[g.k] || F.includes(g.k)); if (i < 0) return null; const g = st.gifts.splice(i, 1)[0]; const n = eats(w, e); n.hunger = Math.min(1, n.hunger + (VALUE[g.k] ?? 0.14)); return g.k; }
 
 // ---- rezar ----
 // A qué hora va cada uno: la mayoría, cuando va el resto; el solitario, cuando no hay nadie.
@@ -151,10 +156,12 @@ const altarReady = (w, v, k) => { const a = k && altarFor(w, v, k); return a != 
 // ---- las ganas ---- (desde ai/human-mind.js, con las urgencias ya descartadas)
 export function worshipScores(ctx, e, o, job) {
   const { w, grid, tick, village: v } = ctx; if (!v?.center) return; const h = ctx.clock.hour, P = v.feast, kid = lifeStage(w, e) === 'young';
+  if (job === 'Offer' && !feOf(w, e)?.hide && w.get(e, 'Brain').job.ph !== 'get') { o.Offer = 1.2; return; }   // ya lo lleva en la mano, o al animal con él: primero lo deja
   if (P && w.has(P.shrine, 'Structure')) { if (job === 'Feast') { o.Feast = 1.15; return; } if (P.phase === 'gather' && goesTo(w, e, P, w.get(P.shrine, 'Structure'))) { o.Feast = 1.1; return; } }
   if (kid) return;
   if (job === 'Pray') { o.Pray = 0.95; return; } if (job === 'Topple') { o.Topple = 1; return; } if (job === 'RaiseAltar') { o.RaiseAltar = 0.9; }
   const q = feOf(w, e); if (!q) return; const c = creed(w, e), P0 = q.pray; if (P0?.k === 'you' && !P0.said && !q.hide && (P0.air || !altarReady(w, v, c.k))) { o.Pray = 0.84; return; }   // se arrodilla ahí donde está (prayers.js)
+  if (!q.hide && h >= 6.5 && h < 20.5) { if (job === 'Offer') { o.Offer = 0.97; return; } const g = offerNow(w, v, e, tick); if (g === 'go') { o.Offer = 0.88; return; } if (g === 'altar' && h < 18.5 && (job === 'RaiseAltar' || (tick >= (q.altarAt ?? 0) && !(tick < v.altarNo)))) { o.RaiseAltar = 0.9; return; } }   // lo que le pediste (offerings.js)
   if (!c.k || tick < (q.nextAt ?? 0)) return; q.nextAt = tick + 25 + e % 9;
   const day = Math.floor(tick / TPD), H = h, m = mindOf(w, e), a = altarFor(w, v, c.k), st = a != null ? w.get(a, 'Structure') : null;
   if (q.prayDay !== day && wantsPray(w, e, day)) {
@@ -234,7 +241,7 @@ export function worshipSystem(w, grid, root, tick) {
     if (!v.feast && h >= 15.6 && h < 17 && v.feastTry !== day) { v.feastTry = day; callFeast(w, grid, v, tick); }
     if (h >= 21 && h < 23.5 && v.heresyDay !== day) { v.heresyDay = day; const L = adultsOf(w, v); answer(w, grid, v, L, tick); accuse(w, grid, v, L, tick); }
   }
-  if (tick % 200 === 5) for (const a of altars(w)) { const st = w.get(a, 'Structure'); if (st.gifts?.length) st.gifts = st.gifts.filter(g => tick - g.at < 3 * TPD); if (st.god !== 'you' && !godById(st.god)) st.god = 'you'; }   // lo que nadie come se echa a perder
+  if (tick % 200 === 5) for (const a of altars(w)) { const st = w.get(a, 'Structure'); if (st.gifts?.length) { const F = edible(); for (const g of st.gifts) if (tick - g.at >= 3 * TPD && g.k !== 'flowers' && !VALUE[g.k] && !F.includes(g.k)) (st.kept ??= {})[g.k] = (st.kept[g.k] ?? 0) + 1; st.gifts = st.gifts.filter(g => tick - g.at < 3 * TPD); } if (st.god !== 'you' && !godById(st.god)) st.god = 'you'; }   // lo que nadie come se echa a perder, las flores se secan y lo valioso lo entierran al pie (offerings.js)
 }
 
 // ---- en palabras ----
@@ -249,7 +256,7 @@ export function worshipPerson(w, e, tick) {
   if (q.was && tick - q.was.at < 2 * TPD) out.push(['calm', q.was.hid ? 'a solas, donde nadie lo viera'.replace('lo', f ? 'la' : 'lo') : q.was.n > 1 ? `en el altar, con ${q.was.n - 1} más` : 'en el altar, a solas', 'Rezó:']); if (q.party && tick - q.party.at < 3 * TPD) out.push(['happy', `en la fiesta ${forGod(q.party.k)}`, 'Estuvo:']); return out;
 }
 export function worshipThought(w, e, tick) {
-  const pt = prayerThought(w, e, tick); if (pt) return pt; const j = w.get(e, 'Brain').job, q = feOf(w, e); if (!j || !q) return null; const c = creed(w, e);
+  const pt = prayerThought(w, e, tick) ?? giveThought(w, e, tick); if (pt) return pt; const j = w.get(e, 'Brain').job, q = feOf(w, e); if (!j || !q) return null; const c = creed(w, e);
   if (j.type === 'Pray') return j.hid ? 'Que no me vea nadie.' : q.pray ? `Ojalá me escuche: ${q.pray.for === 'food' ? 'falta comida.' : q.pray.for === 'sick' ? 'me quiero curar.' : q.pray.for === 'kin' ? `que se cure ${q.pray.name}.` : q.pray.for === 'rain' ? 'que llueva.' : q.pray.for === 'beast' ? 'que no vuelva esa fiera.' : 'no doy más.'}` : 'Acá se me aquieta la cabeza.';
   if (j.type === 'Feast') return c.k ? 'Qué lindo cuando estamos todos.' : 'Yo no creo mucho en esto, pero la comida está buena.';
   if (j.type === 'RaiseAltar') return 'Una piedra más. Va a quedar lindo.'; if (j.type === 'Topple') return 'Ese altar no tendría que estar acá.'; return null;

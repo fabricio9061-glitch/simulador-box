@@ -54,3 +54,20 @@ export function bagSheet(B, W, coins, own) {
     + `<section class="ggroup"><h4 class="bh">Puesto y en la mano</h4>${W.length ? `<div class="glist">${W.map(([k, name, left]) => `<div class="gline">${pix(wornIcon(k))}<span><b>${name}</b></span>${left ? `<small>${left}</small>` : ''}</div>`).join('')}</div>` : row('axe', 'Ninguna herramienta ni abrigo')}</section>`
     + (coins || own?.length ? `<section class="ggroup"><h4 class="bh">Suyo, guardado en el almacén</h4>${coins ? row('coin', `${coins} ${coins === 1 ? 'moneda' : 'monedas'}`) : ''}${(own ?? []).map(([ic, t]) => row(ic, cap(t))).join('')}</section>` : '');
 }
+
+// ---- el inventario de una casa ----
+// H: houseGoods; who(e): { face, name }. Lo de la casa, lo suyo del almacén y qué lleva cada uno de los que viven ahí.
+const cellsOf = o => `<div class="ggrid">${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="gcell">${pix(thingIcon(k))}<span><b>${big(n)}</b><small>${called(k, n)}</small></span></div>`).join('')}</div>`;
+const any = o => Object.keys(o).length > 0, part = (name, html) => `<section class="ggroup"><h4 class="bh">${name}</h4>${html}</section>`;
+export function houseSheet(H, who) {
+  const line = ({ e, B, W }) => { const q = who(e), t = [...Object.entries(B.items).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${called(k, n)}${n > 1 ? ` ×${big(n)}` : ''}`), ...W.map(w => w[1].toLowerCase())]; return `<button class="crow" data-id="${e}"><img class="cface" src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small>${t.length ? `${t.slice(0, 4).join(', ')}${t.length > 4 ? ` y ${t.length - 4} más` : ''}` : 'No lleva nada encima'}</small></span>${chev}</button>`; };
+  return '<div style="display:grid;gap:13px">' + part('En la casa', any(H.kept) ? cellsOf(H.kept) : row('home', 'Nada: lo que juntan va al almacén de todos'))
+    + (any(H.work) ? part('Traído para agrandarla', cellsOf(H.work)) : '')
+    + (H.folk.length ? (H.shared ? '' : part('Suyo, en el almacén', (any(H.yours) ? cellsOf(H.yours) : row('chest', 'Nada guardado')) + (H.coins ? row('coin', `${big(H.coins)} ${H.coins === 1 ? 'moneda' : 'monedas'}`) : '')))
+      + part('Lo que lleva cada uno', `<div class="cfolk">${H.folk.map(line).join('')}</div>`) : '') + '</div>';
+}
+// Lo primero que se lee, sin abrirla.
+export function houseLine(H) {
+  const t = {}; for (const o of [H.kept, H.work, H.have, H.yours]) for (const k in o) t[k] = (t[k] ?? 0) + o[k];
+  const L = Object.entries(t).sort((a, b) => b[1] - a[1]); return L.length ? L.slice(0, 2).map(([k, n]) => `${called(k, n)}${n > 1 ? ` ×${big(n)}` : ''}`).join(', ') : H.all ? 'Solo sus herramientas' : 'Nada';
+}
