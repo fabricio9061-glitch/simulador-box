@@ -12,6 +12,7 @@ import { potsFrame } from '../render/pots.js?v=881';
 import { hash } from '../core/rng.js';
 import { shipPic, wreckPic } from '../render/mothership.js?v=881';
 import { iconCanvas } from './icons.js?v=881';
+import { altarFrame } from '../render/shrine.js?v=881';
 import { tombFrame } from '../render/tombs.js?v=881';
 import { mineCanvas } from '../render/mine.js?v=881';
 import { ruinFrame } from '../render/ruins.js?v=881';
@@ -131,6 +132,7 @@ const ART = {
   choque: () => [[half(landCanvas('lava')), 24, 43], [drops(), 24, 22]], vaca: () => [[twister(), 27, 43, 0, 1], [half(beast('cow', 'F')), 17, 26]], calesita: () => [[twister(), 24, 43, 0, 1], [half(beast('sheep', 'F')), 12, 20], [half(beast('fox')), 36, 28, 1], [portrait('frog'), 14, 37]],
   rayocaza: () => [[beast('wolf'), 17, 41], [bolt(), 17, 28], [half(beast('rabbit')), 36, 40]], rebelion: () => [[who(RED, 'M', { crown: 1 }), 24, 33], [who(GREEN, 'F'), 12, 42], [who(OCHRE), 36, 42], [iconCanvas('sword'), 24, 44]],
   rezo: () => [[landCanvas('pray'), 24, 42]], diosquerido: () => [[half(landCanvas('faith')), 24, 24], [who(OCHRE, 'F'), 12, 42], [who(GREEN), 24, 43], [who(BLUE, 'F'), 36, 42]], diostemido: () => [[half(landCanvas('bolt')), 24, 24], [who(RED), 12, 42], [who(BLUE, 'F'), 36, 42]],
+  ofrenda: () => [[half(altarFrame({ lv: 2, parts: 0, god: 'you', race: 'human', gifts: ['bread', 'flowers'] })), 24, 42]], porcarino: () => [[half(altarFrame({ lv: 2, parts: 0, god: 'you', race: 'human', gifts: ['flowers', 'flowers', 'honey'] })), 24, 37], [who(OCHRE, 'F'), 10, 42], [who(GREEN), 38, 42], [iconCanvas('heart'), 24, 15]],
   cumplido: () => [[townCanvas('hut'), 32, 37], [who(OCHRE, 'F'), 14, 41]], todosuna: () => [[townCanvas('hut2'), 24, 32], [who(RED), 10, 39], [who(BLUE, 'F'), 19, 42], [who(GREEN), 29, 42], [who(OCHRE, 'F'), 38, 39]],
   nave: () => [[half(landCanvas('ship')), 24, 30]], navesuelta: () => [[ufo(), 24, 20], [bolt(), 14, 26], [half(beast('cow', 'F')), 28, 41]], navemano: () => [[ufo(), 24, 17], [half(beast('sheep', 'F')), 17, 34], [hand(), 32, 36]],
   platocae: () => [[wreckPic({ k: 'plato', n: 1, sd: 0 }), 24, 38]], naveflecha: () => [[ufo(), 24, 16], [who(OCHRE), 15, 42], [who(GREEN, 'F'), 33, 42]], navecae: () => [[half(wreckPic({ k: 'madre', n: 0, sd: 0 })), 24, 38]],
