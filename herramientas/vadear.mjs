@@ -21,7 +21,7 @@ if (partes.includes('uno')) {
   const r = await pag.evaluate(async ([[cx, cy], solo]) => {
     const g = S.grid, V = document.querySelector('script[src*="main.js"]').src.match(/\?v=\d+/)[0]; void V;
     const { findPath } = await import('/src/ai/pathfinding.js'), { asWalker, asAnyone } = await import('/src/world/height.js');
-    for (const r of [undefined, 'dwarf', 'orc', 'elf', 'alien', 'neander']) try { S.summon(cx, cy, r); } catch { /* esa no */ } S.simulate(2);
+    for (const r of [undefined, 'dwarf', 'orc', 'elf', 'alien', 'neander']) try { S.summon(cx, cy, r); } catch { /* esa no */ } { const { spawnAnimal } = await import('/src/entities/spawn.js'); spawnAnimal(w, Object.assign(() => Math.random(), { gauss: () => 0 }), 'unicorn', cx, cy, { sex: 'M', ageFrac: 0.35 }); } S.simulate(2);
     const manda = e => { const p = w.get(e, 'Position'), m = w.get(e, 'Mover'); w.get(e, 'Brain').asleep = false; asWalker(w, e); m.path = findPath(g, Math.floor(p.x), Math.floor(p.y), cx - 12, cy, { gates: true, maxNodes: 4000 }) ?? []; asAnyone(); return m.path.length > 0; };
     const una = new Map(); for (const e of w.query('Species', 'Mover', 'Position', 'Brain', 'Health')) { if (w.has(e, 'Carcass')) continue; const id = w.get(e, 'Species').id, r = w.get(e, 'Person')?.race, k = r ?? id; if (!una.has(k)) una.set(k, e); }
     window.una = una; if (solo) for (const k of [...una.keys()]) if (!solo.includes(k)) una.delete(k); const out = {}, dentro = new Map();
