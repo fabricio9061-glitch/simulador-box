@@ -1,11 +1,11 @@
 // La ficha «Recursos» (botón en Civilizaciones): todo lo que tiene un reino, por grupos; al tocar una cosa dice en qué pueblo está, en qué lugar y quién la lleva.
 // Y la bolsa de cada persona: la fila de casilleros de su ficha y su hoja. Los datos los junta world/goods.js.
-import { chev, link, pair, res } from './card.js?v=872';
-import { cap, head, pix, row, thingIcon } from './card-bits.js?v=872';
-import { cardIcon } from './icons-card.js?v=872';
+import { chev, link, pair, res } from './card.js?v=876';
+import { cap, head, pix, row, thingIcon } from './card-bits.js?v=876';
+import { cardIcon } from './icons-card.js?v=876';
 import { ITEM_NAMES } from '../world/build.js';
-import { called, grouped } from '../world/goods.js?v=872';
-import { flags } from './town-card.js?v=872';
+import { called, grouped } from '../world/goods.js?v=876';
+import { flags } from './town-card.js?v=876';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`, big = n => (n >= 10000 ? `${Math.floor(n / 1000)} mil` : n);
 // Lo guardado, por grupos y en casilleros parejos: dibujo, cuántas y qué es. tap: cada uno abre su página.
@@ -32,7 +32,7 @@ function itemPage(G, k, who, several) {
     html: `<h3 class="ctask">Guardado: ${big(G.items[k] ?? 0)}${G.held[k] ? ` · La gente lleva ${big(G.held[k])}` : ''}</h3>`
       + need.map(([icon, text, , t]) => row(icon, several ? text : cap(text), several ? `${t.name}:` : '')).join('')
       + `<div class="cfeel">${head('Dónde está')}${kept.map(place).join('') || row('chest', 'No queda nada guardado')}</div>`
-      + (C ? `<div class="cfeel">${head('De quién es')}${row('pals', C.free ? `${big(C.free)}` : 'nada', 'De todos:')}${row('sack', big(C.all - C.free), 'Con dueño:')}</div>` : '')
+      + (C ? `<div class="cfeel">${head('De quién es')}${row('pals', C.free ? `${big(C.free)}` : 'nada', 'De todos:')}${row('sack', C.all > C.free ? `${big(C.all - C.free)}` : 'nada', 'Con dueño:')}</div>` : '')
       + (by.length ? `<div class="cfolk">${by.slice(0, 8).map(s => { const q = who(s.who); return `<button class="crow" data-id="${s.who}"><img class="cface" src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small>${several ? s.t.name : 'Lo lleva encima'}</small></span><em>${big(s.n)}</em>${chev}</button>`; }).join('')}</div>${by.length > 8 ? `<p class="cnone">Y ${by.length - 8} más lo llevan encima</p>` : ''}` : '') };
 }
 

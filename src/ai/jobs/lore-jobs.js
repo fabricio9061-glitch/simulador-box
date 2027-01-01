@@ -5,9 +5,9 @@ import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { carvedLost, headOf, keptIn, lessonFor, loreOf, pupilOf, studied } from '../../world/race-lore.js?v=872';
+import { carvedLost, headOf, keptIn, lessonFor, loreOf, pupilOf, studied } from '../../world/race-lore.js?v=876';
 import { nameOf } from '../../world/family.js';
-import { folkOf } from '../../world/alien-folk.js?v=872';
+import { folkOf } from '../../world/alien-folk.js?v=876';
 
 const goTo = (ctx, e, tx, ty) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 4000 }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
