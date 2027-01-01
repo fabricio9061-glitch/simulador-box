@@ -134,6 +134,7 @@ import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { earlier } from './craft-moves.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
+import { clearScores } from './keep-clear.js?v=873';
 import { shipFlee, shipScores } from '../world/mothership-mind.js?v=873';
 import { pledged } from '../world/plea.js?v=873';
 
@@ -293,6 +294,7 @@ function options(ctx, e) {
   luckScores(ctx, e, o);                                          // uno de los suyos con mucha suerte, o con ninguna (world/bless.js)
   shipScores(ctx, e, o);                                          // la nave nodriza (world/mothership-mind.js)
   risenScores(ctx, e, o);                                         // uno de los suyos que había muerto (world/risen.js)
+  clearScores(ctx, e, o);                                         // algo peligroso demasiado cerca: se corre (ai/keep-clear.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.sleep < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
@@ -589,6 +591,9 @@ function common(ctx, e, sp) {
   // Escondido en la cueva después de un susto: se queda el rato que decidió antes de asomarse a mirar si el cazador sigue
   // ahí (ver Flee). Lo saca antes solo el hambre o la sed de verdad, el parto o las crías que lloran de hambre.
   const hid = w.get(e, 'Brain').job, nn = w.get(e, 'Needs');
+  // El que salió corriendo llega hasta donde decidió: no se frena a los dos pasos porque el otro miró para otro lado. Después se da vuelta a ver si lo siguen.
+  if (!person && hid?.type === 'Flee' && hid.ok && hid.burrow == null && w.get(e, 'Mover').path.length && dareOf(w, e) < 0.5) flee = Math.max(flee, 1.9);
+  if (!person && !flee && !tough && ctx.tick < (w.get(e, 'Brain').lookTo ?? 0)) alert = Math.max(alert, 1.25 * (1 - dareOf(w, e)));
   if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (w.has(e, 'Person') || dareOf(w, e) < 0.35)) flee = Math.max(flee, 1.1);
   return {
     Follow: follow,
@@ -729,7 +734,7 @@ function humanNeeds(ctx, e, n, job, adult) {
 }
 
 const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish']);
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'Unbind', 'CarryHome', 'Capture', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
+const HURRY = new Set(['StepAside', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'Unbind', 'CarryHome', 'Capture', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));
 // En paz (world/whisper.js): no ataca ni se pelea con nadie. Si lo atacan se va, y el cazador sale a cazar solo cuando el hambre aprieta.

@@ -57,6 +57,7 @@ import { BREAKS, ate, moodOf } from '../../world/stress.js';
 import { factionOf } from '../../world/kingdoms.js';
 import { blow, swing, wrong, rageArm, rampage } from '../../world/brawl.js?v=873';
 import { mindOf } from '../mind.js';
+import { wokenBy } from '../noise-wake.js';
 import { liking } from '../kith.js';
 import { RANGE, bowReady, canShoot, wantsGear, gearUp, takeNet, castNet, hasTackle, takeTackle, ROD_USES, hasKnife, wearKnife, aim, shotLands, bowOdds, arrowDamage, pullArrows } from '../../world/bow.js?v=873';
 import { nearestFire } from '../../world/fire.js';
@@ -2007,16 +2008,22 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) { job.going = headHome(ctx, e); },
     step(ctx, e, job) {
       const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-      if (!brain.asleep) {
+      if (!brain.asleep && job.up == null) {
         if (job.going) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; job.going = r === 'in'; }
         brain.asleep = true; brain.inside = job.going; job.hut = job.going ? homeOf(w, e) : null; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
         job.bedAt = tick; if (brain.inside) inBed(ctx, e);                 // recién acostados los dos, un rato para ellos
       }
       if (brain.inside && !beside(w, e, job.hut)) brain.inside = false;     // la casa ya no está (la borraron, se derrumbó o la corrieron)
       if (job.going && !brain.inside) { job.going = false; job.label = 'Durmiendo al aire libre'; }   // se quedó sin casa (un incendio, una bomba)
-      if (!job.going && n.sleep > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
+      if (!job.going && job.up == null && n.sleep > 0.2 && (tick + e) % 60 === 0 && headHome(ctx, e, -0.05)) {   // tiene casa y ya le dan las piernas: se levanta y termina de llegar
         brain.asleep = false; job.going = true; job.tries = 0; job.seen = null; job.label = 'Volviendo a su casa a dormir';
         return 'RUNNING';
+      }
+      if (job.up != null) { if (tick < job.up) return 'RUNNING'; job.up = null; brain.asleep = true; job.label = job.was; }   // no era nada: sigue durmiendo
+      const noisy = wokenBy(ctx, e, brain.inside);                         // alguien pasó haciendo ruido (ai/noise-wake.js)
+      if (noisy) {
+        job.was = job.label; job.up = tick + 30; brain.asleep = false; brain.nextThink = tick + 1; const P = w.get(e, 'Position'); P.face = noisy.x >= P.x ? 1 : -1;
+        job.label = `${w.get(e, 'Sex')?.sex === 'F' ? 'La' : 'Lo'} despertó el ruido de ${aName(w, noisy.e)}`; return 'RUNNING';
       }
       const restTime = offHours(w, e, clock);
       if (sleepy(n, restTime)) return 'RUNNING';

@@ -34,6 +34,7 @@ import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
 import { critterShipThought } from '../world/mothership-mind.js?v=873';
+import { clearThought } from './keep-clear.js?v=873';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -162,6 +163,7 @@ const CALLS = {
   cerdoli: { ground: ['¡Grrr-oinc!', 7], water: ['¡Groinc!', 7], air: ['¡Oinc!', 5] },
 };
 export const callFor = (id, cls) => CALLS[id]?.[cls] ?? CALLS[id]?.ground ?? null;
+const aw0 = (b, tick) => b.aware && tick - (b.aware.seenAt ?? 0) < 20;
 const CLS_WORD = { air: 'de ave de presa', water: 'de peligro en el agua', ground: 'de cazador' };
 export const alarmWord = cls => CLS_WORD[cls] ?? CLS_WORD.ground;
 // Qué hace un animal grande que oyó una alarma (ver ai/utility.js): 'flee' (huye o se esconde), 'alert' o null (no le importa).
@@ -502,6 +504,8 @@ export function thoughtE(w, e, tick) {
   if (cur === 'FleeFire') { const l = b.job?.label ?? ''; return /tierra adentro/.test(l) ? '¡Viene el mar! ¡Lejos de la orilla!' : /luz del cielo/.test(l) ? '¡Eso no es un pájaro! ¡Corro!' : /tornado/.test(l) ? '¡Un tornado! Corro para el otro lado.' : /cae del cielo/.test(l) ? '¡Algo cae del cielo! ¡Corro!' : /Tiembla/.test(l) ? '¡Se mueve el suelo! ¡Lejos de las paredes!' : /rayo|explosión|meteorito/.test(l) ? '¡Qué estruendo! Me voy de acá.' : '¡Fuego! Me alejo de las llamas.'; }
   if (cur === 'Unbind') return b.job.phase === 'free' ? 'Tiro y muerdo hasta que afloje.' : 'Uno de los míos no puede salir. Voy.';
   if (cur === 'Protect') return '¡Nadie toca a mi cría!';
+  if (cur === 'StepAside') return clearThought(b);
+  if (cur === 'Alert' && !aw0(b, tick) && b.shook && tick < (b.lookTo ?? 0)) return `¿Me sigue? Me doy vuelta a mirar.`;
   if (cur === 'Retreat') return 'Perdí. Mejor me voy.';
   if (b.waitWhy && tick - b.waitWhy.at < 120 && cur !== 'Drink') return `${(n.thirst ?? 1) >= FULL ? 'Iba a tomar agua' : thirstSay(n.thirst ?? 1)}, pero vi ${b.waitWhy.k ? aName(b.waitWhy.k) : 'peligro'} en el agua y espero.`;
   if (al?.saw && cur === 'Alert' && SAW_STILL[al.saw]) return SAW_STILL[al.saw](al.k, fem);

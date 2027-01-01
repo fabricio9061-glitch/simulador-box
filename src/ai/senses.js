@@ -5,8 +5,8 @@ import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
-import { perceives, tickNow, remember, dangerAt, hearRange, noiseOf } from './mind.js';
-import { coverECS, inView, viewGrid } from '../world/view.js';
+import { fovOf, heading, sightOf, perceives, tickNow, remember, dangerAt, hearRange, noiseOf } from './mind.js';
+import { cover, coverECS, inView, tallOf, viewGrid } from '../world/view.js';
 import { coverAt, shelterAt } from '../world/animal-life.js';
 import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
@@ -27,6 +27,7 @@ import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
 import { roll, rollOf } from '../core/roll.js';
+import { freshness, track } from './shook.js?v=873';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -119,6 +120,14 @@ export function intentOf(w, e, o, how = 1) {
 const MENACE = { carga: 4, viene: 2.2, acecha: 2, oído: 1.4, quieto: 1.2, pasa: 1, ocupado: 0.7, come: 0.6 };
 // Algo se lo tapó: no sabe dónde está ahora, se cuida de donde lo vio por última vez.
 const lostSight = (a, p, intent) => ({ e: a.e, d: Math.hypot(a.x - p.x, a.y - p.y), seen: false, intent, x: a.x, y: a.y });
+// Cuánto lo sigue teniendo presente después de perderlo de vista. Del que se acaba de escapar, bastante más: correr es darle la espalda, y no por eso se olvida de que está ahí.
+const inMind = (w, e, b, o, now) => 40 + (b.shook?.e === o && !w.has(e, 'Person') && freshness(b, now) ? 50 + 110 * mindOf(w, e).nervous : 0);
+// Mira para donde lo vio y ahí no hay nadie: se fue.
+function emptySpot(w, e, a, p, now) {
+  const d = Math.hypot(a.x - p.x, a.y - p.y), q = w.get(a.e, 'Position'); if (Math.hypot(q.x - a.x, q.y - a.y) < 2 || d > sightOf(w, e) || d < 0.5) return false;
+  let off = Math.abs(Math.atan2(a.y - p.y, a.x - p.x) - heading(w, e)) % (2 * Math.PI); if (off > Math.PI) off = 2 * Math.PI - off;
+  return off <= fovOf(SPECIES[w.get(e, 'Species').id], w.get(e, 'Brain').job) && inView(cover(p.x, p.y, a.x, a.y, tallOf(w, e), tallOf(w, a.e)), d, sightOf(w, e));
+}
 function animalThreat(w, e) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sp = SPECIES[w.get(e, 'Species').id], now = tickNow();
   const a = b.aware, keep = a && now < a.until && alive(w, a.e) && w.has(a.e, 'Position') && !w.get(a.e, 'Brain')?.asleep && !b.asleep;
@@ -126,7 +135,7 @@ function animalThreat(w, e) {
     const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d <= sp.sight * 1.3) {
       const how = perceives(w, e, a.e, d, q), intent = how ? intentOf(w, e, a.e, how) : a.i ?? 'quieto';
-      if (how) { a.until = now + 40; a.x = q.x; a.y = q.y; a.i = intent; }
+      if (how) { a.until = now + inMind(w, e, b, a.e, now); a.seenAt = now; a.x = q.x; a.y = q.y; a.i = intent; track(b, mindOf(w, e), a.e, q.x, q.y, now); }
       return how ? { e: a.e, d, seen: true, intent } : lostSight(a, p, intent);
     }
   }
@@ -147,14 +156,16 @@ function animalThreat(w, e) {
   if (best == null) {
     if (keep) {                                                         // se le perdió de vista: lo sigue teniendo presente un rato
       const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (d <= sp.sight * 1.3) return lostSight(a, p, a.i ?? 'quieto');
+      const late = now - (a.seenAt ?? now) > 40;                          // hace rato que no lo ve: ya no sabe si viene
+      if (late && emptySpot(w, e, a, p, now)) { b.aware = null; return null; }
+      if (d <= sp.sight * 1.3 || late) return lostSight(a, p, late ? 'quieto' : a.i ?? 'quieto');
     }
     if (a && now >= a.until) b.aware = null;
     return null;
   }
-  const q = w.get(best, 'Position'), kind = w.get(best, 'Species').id;
+  const q = w.get(best, 'Position'), kind = w.get(best, 'Species').id; track(b, mindOf(w, e), best, q.x, q.y, now);
   if (a?.e !== best) remember(b, 'danger', q.x, q.y, now, MENACE[bi] >= 2 ? 0.5 : 0.25, kind);   // un peligro nuevo: se acuerda del lugar (más si venía por él)
-  b.aware = { e: best, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + 40, k: kind, i: bi, scan: now + (MENACE[bi] >= 2 ? 40 : 12) };
+  b.aware = { e: best, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + inMind(w, e, b, best, now), seenAt: now, k: kind, i: bi, scan: now + (MENACE[bi] >= 2 ? 40 : 12) };
   return { e: best, d: bd, seen: true, intent: bi };
 }
 // Cuánto deja acercarse a un cazador según lo que lo ve hacer, como fracción de su distancia de huida: [huye, se pone
@@ -163,7 +174,7 @@ function animalThreat(w, e) {
 const REACT = { carga: [99, 99], viene: [1, 99], acecha: [0.85, 99], oído: [0.7, 99], quieto: [0.6, 1.4], pasa: [0.5, 1.05], ocupado: [0.4, 0.8], come: [0.35, 0.65] };
 export function reactTo(w, e, t, fd, tick) {
   const [f, a] = REACT[t.intent ?? 'viene'], m = w.get(e, 'Brain'), kind = w.get(t.e, 'Species')?.id;
-  const jumpy = 1 + (m ? 0.8 * fearOf(m, kind, tick) + 0.7 * grudge(m, t.e, tick) : 0);   // y más si es justo el que lo atacó
+  const jumpy = 1 + (m ? 0.8 * fearOf(m, kind, tick) + 0.7 * grudge(m, t.e, tick) + (m.shook?.e === t.e ? 0.5 * freshness(m, tick) : 0) : 0);   // y más si es justo el que lo atacó
   return t.d <= fd * f * jumpy ? 'flee' : t.d <= fd * a * jumpy ? 'alert' : 'watch';
 }
 // Un cadáver a la vista o al olfato. El tapado o enterrado (ai/larder.js) solo se encuentra de cerca, salvo el propio: el
