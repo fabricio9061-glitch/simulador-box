@@ -5,6 +5,7 @@ import { isRaw } from '../data/meats.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { canHut, hutSite } from './housing.js';
+import { KEPT } from './kept.js?v=897';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
@@ -242,7 +243,7 @@ export function workshopSystem(w, grid, village, tick) {
   }
   if (!rack && bridgePlan(w, grid, village, tick, store)) return;   // el puente se lleva la misma madera, y puede esperar a que cuelguen la pesca
   const tower = !has(w, village.lookout) && !pending(BUILD.LOOKOUT) && wantsTower(village, tick) && countOf(store, 'wood') >= 10;   // con el susto fresco va antes que nada; si no, cuando no hay otra cosa que hacer
-  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && grainComing(grid, village, store) ? BUILD.MILL
+  const want = tower && village.threatUntil > tick ? BUILD.LOOKOUT : rack ? BUILD.RACK : !has(w, village.mill) && !pending(BUILD.MILL) && village.huts.length >= 3 && !(village.millAt && stillCrops(grid, village.millAt)) && grainComing(grid, village, store) ? BUILD.MILL
     : stallOf(w, village) == null && !pending(BUILD.MARKET) && countOf(store, 'wood') >= 12 && wantsMarket(village) ? BUILD.MARKET   // barato, y los que comercian ya lo están necesitando
     : !has(w, village.smithy) && !pending(BUILD.SMITHY) && adults >= 8 && countOf(store, 'stone') >= 15 ? BUILD.SMITHY
     : !has(w, village.healer) && !pending(BUILD.HEALER) && (village.huts.length >= 4 || (village.huts.length >= 2 && [...w.query('Sick')].length > 0)) ? BUILD.HEALER
@@ -261,10 +262,24 @@ const MILL_TOWN = 20;
 export function keepMill(w, grid, village, tick, people) {
   const id = village.id ?? 0, L = (grid.kept ?? []).filter(k => k.v !== id); let at = village.millAt ?? null; grid.kept = L;   // suelto el mío para poder mirar si todavía entra
   if (has(w, village.mill) || grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) at = null;
-  else if (at && tick % 600 === 0 && !canHut(grid, ...at)) at = null;
-  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) { const s = hutSite(grid, village, 'mill'); if (s) at = [s[0], s[1]]; }
+  else if (at && tick % 600 === 0 && !unplowed(grid, id, at, () => canHut(grid, ...at))) at = null;
+  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) { const s = hutSite(grid, village, 'mill') ?? (tick % 900 === 0 ? unplowed(grid, id, null, () => hutSite(grid, village, 'mill')) : null); if (s) at = [s[0], s[1]]; }
+  if (at) clearPlot(grid, id, at);
   village.millAt = at; if (at) grid.kept = [...L, { v: id, x: at[0], y: at[1] }];
 }
+// El pueblo creció y no queda un claro: le ceden al molino un pedazo de su propio campo. Ahí no se siembra más; lo que recién brotó se saca, y lo que está por madurar se espera
+// y se cosecha. Había pueblos con 130 de trigo guardado y sin molino hasta el final (v898).
+const inPlot = (grid, at, i) => { const x = i % grid.w, y = (i / grid.w) | 0; return x >= at[0] + KEPT[0] - 1 && x <= at[0] + KEPT[1] + 1 && y >= at[1] + KEPT[2] - 1 && y <= at[1] + KEPT[3] + 1; };
+function unplowed(grid, id, near, look) {                                // mira el terreno como si el campo del pueblo no estuviera (near: solo el que está ahí)
+  const own = grid.farmList.filter(i => grid.farm[i] && fieldOwner(grid, i) === id && (!near || inPlot(grid, near, i))), was = own.map(i => grid.farm[i]);
+  for (const i of own) grid.farm[i] = FARM.NONE; grid.takenAt = null;
+  const out = look(); own.forEach((i, k) => { grid.farm[i] = was[k]; }); grid.takenAt = null; return out;
+}
+function clearPlot(grid, id, at) {
+  const gone = new Set(grid.farmList.filter(i => inPlot(grid, at, i) && fieldOwner(grid, i) === id && (grid.farm[i] === FARM.ZONED || grid.farm[i] === FARM.TILLED || (grid.farm[i] === FARM.SOWN && grid.growth[i] < 0.5))));
+  if (!gone.size) return; for (const i of gone) { grid.farm[i] = FARM.NONE; grid.growth[i] = 0; grid.maker[i] = 0; } grid.farmList = grid.farmList.filter(i => !gone.has(i));
+}
+const stillCrops = (grid, at) => grid.farmList.some(i => grid.farm[i] >= FARM.SOWN && inPlot(grid, at, i));
 function freeMill(grid, village) {
   const at = village.millAt; if (!at) return null;
   grid.kept = (grid.kept ?? []).filter(k => k.v !== (village.id ?? 0)); village.millAt = null;
