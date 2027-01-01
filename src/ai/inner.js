@@ -630,6 +630,7 @@ export function thoughtP(w, e, tick) {
     case 'Bathe': return 'Me voy a lavar.';
     case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto bayas para el almacén.';
     case 'Farm': if (n.hunger < 0.55 && ['till', 'sow', 'glean'].includes(b.job.work)) return 'Tengo hambre, pero si hoy no trabajo la tierra, mañana va a faltar más.'; break;
+    case 'Manure': return 'Huele feo, pero la tierra abonada da antes.';
     case 'PlantOrchard': return 'Planto uno nuevo: en unos días va a dar para todos.';
     case 'HuntGame': return 'Salgo a cazar para la aldea.';
     case 'Extinguish': return '¡Fuego! Hay que apagarlo.';

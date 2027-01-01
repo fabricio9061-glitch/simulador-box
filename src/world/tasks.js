@@ -21,7 +21,7 @@ import { bothersIn } from './in-the-way.js?v=883';
 import { pensOf } from './ranch.js?v=883';
 
 export const TASKS = {
-  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Craft', 'PlantOrchard'] },
+  farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
   herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot', 'Chop'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot', 'Woodland'] },
@@ -59,6 +59,7 @@ function needs(w, grid, v, tick) {
   const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
   v.sowGap = till + sow ? Math.max(0, people * 4 - sown) : 0;   // sin trigo para todos (unas cuatro casillas por persona: cada uno come una espiga y media por día, y una casilla da media), sembrar va antes que el resto
   v.bare = till + sow > 0 && sown < people * 1.5;               // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo
+  v.penWork = grid.planList.some(i => grid.planOwner[i] === vid && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE));   // un corral a medio hacer: la cerca espera madera
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
@@ -115,9 +116,10 @@ export function tasksSystem(w, grid, v, tick) {
 
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
 export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
-export function applyTask(o, task, lowFood = false) {
+export function applyTask(o, task, lowFood = false, penWork = false) {
   const t = TASKS[task];
-  if (lowFood === 2 && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar
+  const herd = task === 'herder' || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan
+  if (lowFood === 2 && !herd && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar
     for (const k of FOOD_JOBS) if (o[k] && o[k] < 0.9) o[k] = o[k] * 1.3 + 0.06;
     return;
   }

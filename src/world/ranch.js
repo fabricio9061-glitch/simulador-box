@@ -6,6 +6,7 @@ import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
 import { shunned } from './shunned.js';
+import { dropLost } from './drive.js?v=883';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -64,10 +65,11 @@ function pasture(grid, p) {
   return sum > 1;
 }
 // Cada medio día de juego: corrales al día, leche, y listas de trabajo para los aldeanos.
-export function ranchSystem(w, grid, tick) {
+export function ranchSystem(w, grid, tick, towns = []) {
   if (tick % 50) return;
   if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; fellYard(grid, penYard(grid)); }
   for (const pen of grid.pens) pen.cows = 0;
+  dropLost(w);
   const hungry = [], hay = [], milkable = [], shearable = [], byPen = new Map();
   let chickens = 0;
   for (const e of [...w.query('Livestock', 'Health')]) {
@@ -92,17 +94,15 @@ export function ranchSystem(w, grid, tick) {
     if (w.get(e, 'Needs').hunger < 0.45) hungry.push(e);
     if (id !== 'chicken' && w.get(e, 'Needs').hunger < 0.55 && !pasture(grid, p)) hay.push(e);   // el corral quedó pelado: hay que traerle pasto de afuera
   }
-  // Carnear: los viejos, y si el corral se llena, primero los toros sobrantes y luego los mayores.
+  // Carnear: los viejos; si el corral se llena, primero los machos de sobra y después los de más edad; y si el pueblo pasa hambre, también lo que sobra.
+  // De cada especie queda siempre con qué criar (spareHerd): comerse a los últimos es quedarse sin rebaño.
   const cull = [];
   for (const [pen, cows] of byPen) {
     for (const e of cows) if (lifeStage(w, e) === 'old') cull.push(e);
-    let extra = cows.length - grid.pens[pen].cap;
+    const own = (grid.maker?.[grid.pens[pen].gate] || 1) - 1, lean = towns.find(v => (v.id ?? 0) === own)?.lowFood === 2;
+    let extra = lean ? Infinity : cows.length - grid.pens[pen].cap;
     if (extra <= 0) continue;
-    const adults = cows.filter(e => lifeStage(w, e) === 'adult' && !cull.includes(e));
-    const bulls = adults.filter(e => w.get(e, 'Sex').sex === 'M');
-    adults.sort((a, b) => (bulls.length > 1 && bulls.includes(b) ? 1 : 0) - (bulls.length > 1 && bulls.includes(a) ? 1 : 0)
-      || w.get(b, 'Age').ticks - w.get(a, 'Age').ticks);
-    for (const e of adults) { if (extra-- <= 0) break; if (!(bulls.length <= 1 && bulls.includes(e))) cull.push(e); }
+    for (const e of spareHerd(w, cows.filter(e => !cull.includes(e)))) { if (extra-- <= 0) break; cull.push(e); }
   }
   // Huevos del corral: los sin fecundar se recogen siempre; los fecundados, solo si ya hay gallinas de sobra.
   const eggs = [];
@@ -113,6 +113,18 @@ export function ranchSystem(w, grid, tick) {
     if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
   }
   grid.ranch = { hungry, hay, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
+}
+
+// Los que sobran: de cada especie queda un macho y dos hembras, los más jóvenes. Primero los machos de sobra y después los de más edad; las preñadas, nunca.
+export function spareHerd(w, cows) {
+  const kin = {}, spare = [];
+  for (const e of cows) if (lifeStage(w, e) === 'adult') (kin[w.get(e, 'Species').id] ??= []).push(e);
+  for (const L of Object.values(kin)) {
+    L.sort((a, b) => w.get(a, 'Age').ticks - w.get(b, 'Age').ticks);
+    const M = L.filter(e => w.get(e, 'Sex').sex === 'M'), F = L.filter(e => w.get(e, 'Sex').sex !== 'M');
+    spare.push(...M.slice(1).map(e => [0, e]), ...F.slice(2).filter(e => !w.has(e, 'Pregnancy')).map(e => [1, e]));
+  }
+  return spare.sort((a, b) => a[0] - b[0] || w.get(b[1], 'Age').ticks - w.get(a[1], 'Age').ticks).map(s => s[1]);
 }
 
 // Los corrales de un pueblo: los que tiene cerca del centro.
@@ -132,14 +144,14 @@ export function penWithRoom(grid, x, y) {
 // La aldea traza sola un corral (cerca con una puerta) cuando ya tiene gente para cuidarlo, y otro más cuando se llena.
 // El sitio: un claro cerca del pueblo, si se puede en su territorio, y lejos de las camas, con la puerta mirando al centro. La forma, en pen-shape.js.
 export function planPens(w, grid, village, tick, adults) {
-  if (tick % 300 || village.auto === false || !village.center || adults < 4 || !village.rooted) return null;
+  if (tick % 300 || village.auto === false || !village.center || adults < 4 || (!village.rooted && adults < 20) || tick < (village.penAt ?? 0)) return null;   // un pueblo grande deja el lugar marcado apenas llega: después las casas y los campos ocupan todo lo que hay cerca
   const vid = village.id ?? 0, [cx, cy] = village.center;
   if (grid.planList.some(i => (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE) && grid.planOwner[i] === vid)) return null;   // ya hay uno en obra
   const mine = pensOf(grid, village);
   const want = 1 + (adults >= 14 ? 1 : 0) + (adults >= 26 ? 1 : 0);
   if (mine.length >= want || (mine.length && mine.some(p => p.cows < p.cap))) return null;   // el que hay todavía tiene lugar
-  const { D } = landField(grid, village.center, 40, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];
-  for (let oy = cy - 30; oy <= cy + 30; oy++) for (let ox = cx - 30; ox <= cx + 30; ox++) {   // cerca caminando, con pasto, sin comerse el campo ni la calle
+  const { D } = landField(grid, village.center, 48, village.id ?? 0), mask = wallMask(grid, village), homes = buildingsOf(grid, village), G = grid.w, spots = [];
+  for (let oy = cy - 36; oy <= cy + 36; oy++) for (let ox = cx - 36; ox <= cx + 36; ox++) {   // cerca caminando, con pasto, sin comerse el campo ni la calle
     const mx = ox, my = oy, d = grid.inside(mx, my) ? D[my * G + mx] : Infinity;
     if (d === Infinity || d < 7 || shunned(village, mx, my, 9, tick)) continue;
     let s = d + (mask && !mask[my * G + mx] ? 8 : 0) + (grid.terr && grid.terr[my * G + mx] !== vid ? 10 : 0) + behindDen(grid, village.center, mx, my), home = Infinity;
@@ -150,7 +162,7 @@ export function planPens(w, grid, village, tick, adults) {
     spots.push([s - (grid.grassMax(my * G + mx) > 0.8 ? 3 : 0), ox, oy]);
   }
   spots.sort((a, b) => a[0] - b[0]);
-  for (const small of [false, true]) for (const [, ox, oy] of spots) {       // sin un claro grande, uno más chico
+  for (const small of [false, true, 'tiny']) for (const [, ox, oy] of spots) {       // sin un claro grande, uno más chico
     const f = fitPen(grid, ox, oy, undefined, small ? 40 : 6, small);                                         // una forma despareja que entre ahí, con una casilla de aire alrededor
     if (!f) continue;
     const g = penGate(f, ox, oy, [cx, cy]), t = penTiles(grid, f, ox, oy), gate = (oy + g[1]) * G + ox + g[0];
@@ -158,5 +170,6 @@ export function planPens(w, grid, village, tick, adults) {
     for (const i of t.ring) placePlan(grid, i % G, (i / G) | 0, i === gate ? BUILD.GATE : BUILD.FENCE, vid);
     return 'La aldea trazó un corral para criar animales';
   }
+  village.penAt = tick + 1800;                                               // no hay lugar: miran otra vez más tarde
   return null;
 }

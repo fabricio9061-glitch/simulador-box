@@ -261,7 +261,7 @@ export function reconcile(ctx, e, o) {
   bond(w, e, o, 0.3); tally(grid, 'hacenLasPaces'); log(village, tick, `${nameOf(w, e)} y ${nameOf(w, o)} hicieron las paces`);
 }
 
-const DAYWORK = ['Build', 'Upgrade', 'Uproot', 'Woodland', 'Craft', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Dry', 'Farm', 'PlantOrchard', 'Haul'];
+const DAYWORK = ['Build', 'Upgrade', 'Uproot', 'Woodland', 'Craft', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Dry', 'Farm', 'Manure', 'PlantOrchard', 'Haul'];
 // ---- las ganas ---- (desde ai/human-mind.js, con las urgencias ya descartadas)
 export function togetherScores(ctx, e, o, job) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), H = humOf(b);
