@@ -18,17 +18,17 @@ import { YEAR, YEAR_DAYS, hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=861';
+import { share } from '../ai/own-way.js?v=862';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=861';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=862';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=861';
-import { rulesWill, wantsRule } from './own-call.js?v=861';
-import { useOf } from './customs.js?v=861';
-import { creed, godById, godTitle } from './faith.js?v=861';
-import { leansOn, wealthOf } from './economy.js?v=861';
+import { lifeOf } from './life.js?v=862';
+import { rulesWill, wantsRule } from './own-call.js?v=862';
+import { useOf } from './customs.js?v=862';
+import { creed, godById, godTitle } from './faith.js?v=862';
+import { leansOn, wealthOf } from './economy.js?v=862';
 
 export const TERM = 2 * YEAR, TURN = YEAR;                                // cada cuánto se vota (dos años: 16 días, lo pidió el dueño el 31 dic; hasta la v851 eran 4 días) y cuánto le toca a cada uno del consejo. El consejo se renueva cada 2 * TERM
 const every = y => `cada ${y > 1 ? `${y} años` : 'año'} (${y * YEAR_DAYS} días)`;
@@ -290,6 +290,12 @@ export function polityRows(w, root, v, tick) {
   if (seated(P?.k) && P.seats) { const S = P.seats.filter(e => w.has(e, 'Person')); if (S.length) rows.push(['pals', S.map(e => nameOf(w, e)).join(', '), 'Están en el consejo:']); }
   const want = Object.entries(votes).sort((a, b) => b[1] - a[1]).map(([k, n]) => [WAYS[k].icon, `${n} de ${L.length}`, `${WAYS[k].want[0].toUpperCase()}${WAYS[k].want.slice(1)}:`]);
   return { sum: P ? WAYS[P.k].name : 'Todavía no lo decidieron', rows, want, past: (cap.polities ?? []).slice(0, -1).slice(-4).reverse().map(q => ['book', WAYS[q.k].name, `Día ${q.day}:`]) };
+}
+// Para explicar por qué se gobiernan así (explain.js): qué prefiere cada uno, qué los tiene mal y cuánto hace que hablan de cambiar.
+export function polityView(w, root, v) {
+  const cap = capitalOf(root, v), P = cap.polity ?? null, L = folkIn(w, townsOf(root, cap.id ?? 0)), ideas = new Map(L.map(e => [e, ideaOf(w, e, cap, L.length)])); oneGod(ideas, w, P);
+  const by = {}; for (const [e, I] of ideas) (by[I.k] ??= []).push(e); const k = causeOf(cap), best = Object.keys(by).filter(q => q !== P?.k).sort((a, b) => by[b].length - by[a].length)[0] ?? null;
+  return { cap, P, L, by, best, want: P && best ? L.filter(e => ideas.get(e).s[best] > ideas.get(e).s[P.k] + 0.04).length : 0, cause: k && WHY[k], mull: P?.mull?.n ?? 0, nights: k ? SOON : LONG, free: freeWay(P?.k), vote: P && (P.k === 'vote' || P.k === 'parl') ? Math.max(0, Math.ceil((P.votedAt + TERM - tickNow()) / TPD)) : null };
 }
 // Lo que piensa uno, para su ficha.
 export function ideaText(w, e) {
