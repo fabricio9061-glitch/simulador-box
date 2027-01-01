@@ -6,11 +6,18 @@ import { treeAt } from './trees.js';
 import { canPlow, byStone } from './ground.js';
 import { growField } from './townplan.js';
 import { covered } from './drawn-room.js';
+import { CROPS } from '../data/harvest.js';
 
 // Estados de una casilla de granja.
 export const FARM = { NONE: 0, ZONED: 1, TILLED: 2, SOWN: 3, RIPE: 4 };
 const HEAL = 0.12;                                                       // cuánto rebrota por día una casilla mordida que todavía crece
 export const GROW_DAYS = 8;           // de semilla a cosecha
+export const daysOf = crop => CROPS[crop]?.days ?? GROW_DAYS;      // las verduras tardan menos que el trigo
+// ¿Está en flor? El trigo lo poliniza el viento y de la zanahoria y el repollo se come la planta antes de que florezca: ahí las abejas no cuentan.
+export const inBloom = (grid, i) => { const b = grid.farm[i] === FARM.SOWN && CROPS[grid.crop[i]]?.bloom; return !!b && grid.growth[i] >= b[0] && grid.growth[i] <= b[1]; };
+export const VISITS = 2;                                                // con dos visitas la casilla quedó bien polinizada
+// Lo que da una casilla madura: lo suyo, y lo de más si la polinizaron.
+export function yieldOf(grid, i) { const c = CROPS[grid.crop[i]], out = { ...c.out }; if (c.bees) out[Object.keys(out)[0]] += Math.round(c.bees * Math.min(1, (grid.pollen?.[i] ?? 0) / VISITS)); return out; }
 export const ROT_DAYS = 3;            // maduro sin cosechar, se pierde
 const GROW_SPEED = { [B.meadow]: 1.15, [B.savanna]: 0.8, [B.beach]: 0.5, [B.hills]: 0.85, [B.forest]: 0.9, [B.cherry]: 1, [B.jungle]: 0.6 };
 
@@ -19,7 +26,8 @@ export function initFarms(grid) {
   const n = grid.w * grid.h;
   grid.farm = new Uint8Array(n);          // estado
   grid.growth = new Float32Array(n);      // 0..1 mientras crece; tras madurar, cuenta días hasta pudrirse
-  grid.crop = new Uint8Array(n);          // qué se sembró: 0 trigo, 1 girasol, 2 algodón (data/harvest.js)
+  grid.crop = new Uint8Array(n);          // qué se sembró: su número en CROPS (data/harvest.js); 0, trigo
+  grid.pollen = new Uint8Array(n);        // visitas de abejas y mariposas mientras estuvo en flor (inBloom)
   grid.farmList = [];                     // índices con zona de granja
   grid.maker = new Uint8Array(n);         // qué pueblo hizo lo que hay en la casilla (campo, cerca, muro, camino): su número más uno; 0, no se sabe
   grid.farmReserved = new Map();          // casilla -> aldeano que está trabajando en ella
@@ -93,7 +101,7 @@ export function farmSystem(grid, tick) {
     if (grid.cropHurt?.has(i) && grid.farm[i] !== FARM.SOWN && grid.farm[i] !== FARM.RIPE) grid.cropHurt.delete(i);   // cosechado o perdido: arranca de cero
     if (grid.farm[i] === FARM.SOWN) {
       const bit = grid.cropHurt?.get(i); if (bit > 0) { const v = bit - HEAL * 20 / TICKS_PER_DAY; if (v > 0) grid.cropHurt.set(i, v); else grid.cropHurt.delete(i); }   // el brote mordido rebrota
-      grid.growth[i] += step * (GROW_SPEED[grid.map.bio[i]] ?? 1) * ashMul(grid, i);   // ceniza: casi no crece; después, tierra fértil
+      grid.growth[i] += step * (GROW_DAYS / daysOf(grid.crop[i])) * (GROW_SPEED[grid.map.bio[i]] ?? 1) * ashMul(grid, i);   // ceniza: casi no crece; después, tierra fértil
       if (grid.growth[i] >= 1) { grid.farm[i] = FARM.RIPE; grid.growth[i] = 0; }
     } else if (grid.farm[i] === FARM.RIPE) {
       grid.growth[i] += 20 / TICKS_PER_DAY;
