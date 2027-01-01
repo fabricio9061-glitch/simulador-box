@@ -5,8 +5,8 @@
 //   caminando va floja, en guardia sube y se tensa, y al picar pega el latigazo hacia adelante;
 // · las pinzas van adelante, tanteando; se abren al correr a un bicho o en guardia, y al comer se turnan para llevarse el bocado.
 // El lomo oscuro y las patas claras son los del escorpión gigante del desierto. En el lomo de la madre se ven las crías, blancas.
-import { voval } from './flesh.js?v=902';
-import { bake, blink, clamp, frac, line, now, px, R } from './rig-kit.js?v=902';
+import { voval } from './flesh.js?v=904';
+import { bake, blink, clamp, frac, line, now, px, R } from './rig-kit.js?v=904';
 
 const ADULT = { back: '#6a5230', body: '#8a6c3a', belly: '#c79c50', leg: '#dcae52', legD: '#a67c38', claw: '#e0b358', clawL: '#f4d58c', tip: '#6e4420', tail: '#d0a048', tailL: '#efcc7c', sting: '#4a2616', eye: '#17120e', rim: '#46301a' };
 const KID = { ...ADULT, back: '#a98d58', body: '#c4a566', belly: '#e2c788', leg: '#ecd08a', legD: '#bf9d5c', claw: '#efd490', tail: '#e2c37c', rim: '#6a5030' };
