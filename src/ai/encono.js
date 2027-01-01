@@ -9,19 +9,19 @@
 // · Herido, y sin nadie a la vista, da la vuelta y espera agachado entre los árboles al que lo persiga.
 // · Come lo que mata. Le queda el círculo de los duelos: cuando extraña mucho vuelve, se golpea el pecho y espera a que alguien entre.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=899';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=901';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { cutTree } from '../world/trees.js';
-import { rise } from '../world/powers.js?v=899';
+import { rise } from '../world/powers.js?v=901';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, flatten, breakWall, WALLS } from './coloso.js?v=899';
-import { foeHitting } from './struck.js?v=899';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=899';
+import { scare, thud, flatten, breakWall, WALLS } from './coloso.js?v=901';
+import { foeHitting } from './struck.js?v=901';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=901';
 import { mindOf } from './mind.js';
-import { inWater } from './mutant-swim.js?v=899';
-import { FOLK, around, at, dist, face, feeding, harm, kindOf, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=899';
+import { inWater } from './mutant-swim.js?v=901';
+import { FOLK, around, at, dist, face, feeding, harm, kindOf, lifeOf, meatNear, memo, nameOf, near, wasText } from './folk-kit.js?v=901';
 
 export const isEncono = (w, e) => w.get(e, 'Species')?.id === 'encono';
 const PAW = 15, RUSH = [3.2, 13], HOLD = 17, LURK = 260, CHEST = 150, GRAV = 0.032;   // cuánto escarba antes de salir; de cuánto a cuánto embiste; cuánto lo tiene en el aire; cuánto espera escondido; cuánto se golpea el pecho

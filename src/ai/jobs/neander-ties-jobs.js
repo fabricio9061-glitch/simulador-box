@@ -17,8 +17,8 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, log, storeOf } from '../../world/trade.js?v=899';
-import { courting, elope, hostWish, memo, PACE, present, SHOWN, warmth } from '../../world/neander-ties.js?v=899';
+import { atWarWith, log, storeOf } from '../../world/trade.js?v=901';
+import { courting, elope, hostWish, memo, PACE, present, SHOWN, warmth } from '../../world/neander-ties.js?v=901';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v.id ?? 0;
