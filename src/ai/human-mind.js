@@ -9,80 +9,81 @@
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
 import { swatThought } from '../world/swat.js';
-import { aimThought, tellAim } from '../world/aims.js?v=886';
-import { tellFame } from '../world/prayers.js?v=886';
-import { tellWant } from '../world/offerings.js?v=886';
-import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=886';
-import { FORMS, tellEcon } from '../world/economy.js?v=886';
-import { tellIdea, WAYS } from '../world/polity.js?v=886';
-import { itch, newsThought, sayNews, tellNews } from '../world/tidings.js?v=886';
-import { lifeThought } from '../world/life.js?v=886';
-import { ownWayThought } from './own-way.js?v=886';
-import { renownThought } from '../world/renown.js?v=886';
-import { toxThought } from '../world/mutagen-sick.js?v=886';
+import { aimThought, tellAim } from '../world/aims.js?v=887';
+import { tellFame } from '../world/prayers.js?v=887';
+import { tellWant } from '../world/offerings.js?v=887';
+import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=887';
+import { FORMS, tellEcon } from '../world/economy.js?v=887';
+import { tellIdea, WAYS } from '../world/polity.js?v=887';
+import { itch, newsThought, sayNews, tellNews } from '../world/tidings.js?v=887';
+import { lifeThought } from '../world/life.js?v=887';
+import { ownWayThought } from './own-way.js?v=887';
+import { renownThought } from '../world/renown.js?v=887';
+import { toxThought } from '../world/mutagen-sick.js?v=887';
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
-import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=886';
-import { tellFairy, fairyMindText } from '../world/fairy-folk.js?v=886';
-import { tellDragon, dragonMindText } from '../world/dragon-folk.js?v=886';
-import { tellUni, uniMindText } from '../world/unicorn-folk.js?v=886';
-import { passDoubt } from '../world/whisper.js?v=886';
-import { HOUR } from '../core/calendar.js?v=886';
+import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=887';
+import { tellFairy, fairyMindText } from '../world/fairy-folk.js?v=887';
+import { tellDragon, dragonMindText } from '../world/dragon-folk.js?v=887';
+import { tellUni, uniMindText } from '../world/unicorn-folk.js?v=887';
+import { passDoubt } from '../world/whisper.js?v=887';
+import { HOUR } from '../core/calendar.js?v=887';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { biterName } from '../data/snake-kinds.js?v=886';
+import { biterName } from '../data/snake-kinds.js?v=887';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { floatText } from '../core/fx.js';
 import { opinion, bond, FRIEND } from '../world/social.js';
 import { zombieThought } from '../world/zombie.js';
-import { sawMutant } from '../world/person-mutant.js?v=886';
+import { sawMutant } from '../world/person-mutant.js?v=887';
 import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
 import { GOOD_FOODS } from '../data/harvest.js';
-import { basketThought } from '../world/basket.js?v=886';
-import { expelScore } from '../world/claims.js?v=886';
-import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=886';
-import { reach } from '../world/economy.js?v=886';
-import { shelterScore, shelterThought } from '../world/shelter.js?v=886';
-import { mendWish, toMend } from '../world/ruins.js?v=886';
-import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=886';
-import { pleaText, pleaThought } from '../world/plea.js?v=886';
-import { offerText, offerThought } from '../world/proposals.js?v=886';
-import { worshipScores, worshipThought } from '../world/worship.js?v=886';
-import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=886';
-import { carryThought } from './jobs/carry-jobs.js?v=886';
-import { captiveThought } from './jobs/captive-jobs.js?v=886';
-import { saveThought } from './jobs/save-kid-jobs.js?v=886';
-import { unbindThought } from './jobs/unbind-jobs.js?v=886';
-import { bowScores, bowThought } from './jobs/bow-jobs.js?v=886';
+import { basketThought } from '../world/basket.js?v=887';
+import { expelScore } from '../world/claims.js?v=887';
+import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=887';
+import { reach } from '../world/economy.js?v=887';
+import { shelterScore, shelterThought } from '../world/shelter.js?v=887';
+import { mendWish, toMend } from '../world/ruins.js?v=887';
+import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=887';
+import { pleaText, pleaThought } from '../world/plea.js?v=887';
+import { offerText, offerThought } from '../world/proposals.js?v=887';
+import { worshipScores, worshipThought } from '../world/worship.js?v=887';
+import { togetherScores, togetherThought, togetherText } from '../world/together.js?v=887';
+import { carryThought } from './jobs/carry-jobs.js?v=887';
+import { captiveThought } from './jobs/captive-jobs.js?v=887';
+import { saveThought } from './jobs/save-kid-jobs.js?v=887';
+import { unbindThought } from './jobs/unbind-jobs.js?v=887';
+import { bowScores, bowThought } from './jobs/bow-jobs.js?v=887';
 import { settleScore } from './jobs/settle-jobs.js';
-import { lapThought } from './unicorn.js?v=886';
-import { forestThought } from './jobs/forest-jobs.js?v=886';
-import { botherThought } from '../world/in-the-way.js?v=886';
+import { lapThought } from './unicorn.js?v=887';
+import { forestThought } from './jobs/forest-jobs.js?v=887';
+import { botherThought } from '../world/in-the-way.js?v=887';
 import { fillThought, fillText } from './jobs/fill-jobs.js';
 import { farewellThought } from '../world/farewell.js';
-import { quitThought } from '../world/give-up.js?v=886';
-import { placeThought } from '../world/safe-place.js?v=886';
-import { ownCallThought } from '../world/own-call.js?v=886';
-import { chiefThought } from '../world/war-chief.js?v=886';
-import { disciplineThought } from '../world/discipline.js?v=886';
+import { quitThought } from '../world/give-up.js?v=887';
+import { placeThought } from '../world/safe-place.js?v=887';
+import { ownCallThought } from '../world/own-call.js?v=887';
+import { chiefThought } from '../world/war-chief.js?v=887';
+import { disciplineThought } from '../world/discipline.js?v=887';
 import { coalThought } from './jobs/coal-jobs.js';
-import { toolThought } from './jobs/tool-trip.js?v=886';
-import { alienThought } from '../world/alien-folk.js?v=886';
-import { orcThought } from '../world/orc-folk.js?v=886';
-import { neanderThought } from '../world/neander-folk.js?v=886';
-import { elfThought } from '../world/elf-folk.js?v=886';
-import { townThought } from './jobs/town-jobs.js?v=886';
-import { dwarfThought } from '../world/dwarf-folk.js?v=886';
-import { iceThought } from '../world/ice-folk.js?v=886';
-import { shipThought } from '../world/ship-defense.js?v=886';
-import { whaleThought } from './jobs/whale-jobs.js?v=886';
-import { petPersonThought } from './jobs/pet-jobs.js?v=886';
-import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=886';
+import { toolThought } from './jobs/tool-trip.js?v=887';
+import { alienThought } from '../world/alien-folk.js?v=887';
+import { orcThought } from '../world/orc-folk.js?v=887';
+import { neanderThought } from '../world/neander-folk.js?v=887';
+import { elfThought } from '../world/elf-folk.js?v=887';
+import { townThought } from './jobs/town-jobs.js?v=887';
+import { dwarfThought } from '../world/dwarf-folk.js?v=887';
+import { iceThought } from '../world/ice-folk.js?v=887';
+import { shipThought } from '../world/ship-defense.js?v=887';
+import { whaleThought } from './jobs/whale-jobs.js?v=887';
+import { petPersonThought } from './jobs/pet-jobs.js?v=887';
+import { SPECIES } from '../data/species.js';
+import { glanceAtWater, lakeNews, fishThought, fishText } from './fisher-mind.js?v=887';
 
-const TPD = TICKS_PER_DAY;
+const TPD = TICKS_PER_DAY, BIG_KID = 0.3 * SPECIES.human.adultDays * TPD;   // desde qué edad el chico acompaña al padre al trabajo y va a la fiesta
 const VALUE = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 0.12, bread: 0.3, fish: 0.18, honey: 0.2, fat: 0.28, ...GOOD_FOODS };   // cuánto llena cada cosa (como FOODS)
 export const FOOD_JOBS = { Forage: 'juntar bayas', PickFruit: 'cosechar los frutales', FishShore: 'pescar desde la orilla', FishBoat: 'pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel' };
 const JOB_SKILL = { Forage: 'gather', PickFruit: 'gather', PlantOrchard: 'farm', Manure: 'farm', FishShore: 'fish', FishBoat: 'fish', HuntGame: 'hunt', Dry: 'gather', Farm: 'farm', Honey: 'gather', Chop: 'wood', Mine: 'mine', MineIron: 'mine', MineCoal: 'mine', DigClay: 'mine', Build: 'build', Upgrade: 'build', Feed: 'herd', Fodder: 'herd', Milk: 'herd', Shear: 'herd', Tame: 'herd' };
@@ -132,10 +133,10 @@ export function humanMindScores(ctx, e, o) {
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
   if (stage === 'young') {                                               // con su madre o su padre al trabajo
     const a = w.get(e, 'Age');
-    if (fine && a && a.ticks > 6 * TPD && hour >= 7.5 && hour < 17 && (tick >= (H.watchAt ?? 0) || job === 'Watch')) {
+    if (fine && a && a.ticks > BIG_KID && hour >= 7.5 && hour < 17 && (tick >= (H.watchAt ?? 0) || job === 'Watch')) {
       const p = parentAtWork(w, e); if (p != null) o.Watch = job === 'Watch' ? 0.5 : 0.24 + 0.2 * mindOf(w, e).curious;
     }
-    if (fine && a && a.ticks > 6 * TPD) worshipScores(ctx, e, o, job);   // a la fiesta van los chicos también
+    if (fine && a && a.ticks > BIG_KID) worshipScores(ctx, e, o, job);   // a la fiesta van los chicos también
     return;
   }
   // Con un hijo chico que tiene hambre, primero come él: le lleva de lo que hay, o sale a buscar. En la gente de verdad los chicos no juntan lo que comen hasta casi grandes: se lo
