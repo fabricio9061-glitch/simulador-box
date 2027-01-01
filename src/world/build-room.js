@@ -8,7 +8,7 @@ import { onDen } from './on-den.js';
 
 export const HOUSE_ART = drawnBox({ kind: 'hut' });
 export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut' });
-const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || d.st.kind === 'camp' ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo
+const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || (d.st.kind === 'camp' && !d.st.snug) ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo, salvo donde ya no entra otra casa (snug, housing.js)
 
 // Donde alguien ya está armando su tienda (shops.js): si no, el pueblo elegía ese mismo claro para otra obra y se la cortaba por la mitad.
 const staked = w => { const L = []; for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'OpenShop' && j.ok && j.site && !j.up) L.push(j.site); } return L; };

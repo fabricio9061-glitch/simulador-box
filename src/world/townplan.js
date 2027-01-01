@@ -10,7 +10,7 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=877';
+import { dirty } from './clearing.js?v=878';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -104,7 +104,7 @@ const WHY = {
 // lugar (7 de ancho por 6 de alto, y la fogata al oeste) queda guardado desde el primer día.
 export const onCastle = (dx, dy) => { const hit = (a, b, c, d) => dx + 2 >= a && dx - 2 <= b && dy + 1 >= c && dy - 3 <= d; return hit(-3, 3, -4, 1) || hit(-6, -4, -1, 2); };
 const byCastle = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) < 5 || onCastle(dx, dy);
-export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1 }) {
+export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1, snug = false }) {   // snug: isla muy chica, ya no queda otro lugar: usan también el que se guardaba para el castillo y corren un sendero (housing.js)
   const [cx, cy] = village.center, W = grid.w, { D } = land ?? landField(grid, village.center, 46, village.id ?? 0), towns = [...buildingsOf(grid, village), ...extra];
   const mask = wallMask(grid, village), wall = toBarrier(grid, 5), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
   const huts = towns.filter(b => b[2] === 'hut'), mills = towns.filter(b => b[2] === 'mill'), plaza = towns.filter(b => b[2] === 'plaza');
@@ -114,8 +114,8 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
   const R = 34;
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
     const i = y * W + x, d = D[i];
-    if (d === Infinity || shunned(village, x, y, 6, tick) || byCastle(x - cx, y - cy) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
-    if ([-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2)) || byWall(grid, x, y) || !fits(x, y)) continue;   // ni tapando un sendero
+    if (d === Infinity || shunned(village, x, y, 6, tick) || (snug ? Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5 : byCastle(x - cx, y - cy)) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) continue;   // la puerta da al sur
+    if ((!snug && [-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2))) || byWall(grid, x, y) || !fits(x, y)) continue;   // ni tapando un sendero
     let s = d + Math.max(0, d - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 0.8, row = false, col = false, close = Infinity;
     for (const b of towns) {
       const dx = Math.abs(b[0] - x), dy = Math.abs(b[1] - y);

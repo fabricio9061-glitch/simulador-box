@@ -2,12 +2,12 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
-import { handMarks } from './by-hand.js?v=877';
-import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
+import { handMarks } from './by-hand.js?v=878';
+import { landField, chooseSite, onCastle, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=877';
+import { sameRealm } from './realm.js?v=878';
 import { openWays } from './gates.js';
 
 // El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
@@ -333,7 +333,7 @@ export function townSystem(w, grid, village, tick, root = village) {
   const huts = village.huts.length;
   let people = 0, adults = 0;
   for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }
-  if (st && !st.hall && huts >= 4 && people >= HALL_PEOPLE) {
+  if (st && !st.hall && huts >= 4 && people >= HALL_PEOPLE && !(st.snug && buildingsOf(grid, village).some(b => b[3] !== village.storage && onCastle(b[0] - village.center[0], b[1] - village.center[1])))) {   // en una isla muy chica puede haber una casa donde iría el castillo (housing.js)
     st.hall = true; st.name = 'Ayuntamiento'; grid.buildVersion++;   // crece el dibujo: que se limpie su lugar en este mismo paso
     log(village, tick, 'La aldea levantó su ayuntamiento en el centro');
   }
