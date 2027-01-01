@@ -80,6 +80,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 | Lo que se pudre (carroña, bosta y fruta caída): dónde comen y crían las moscas | `world/rot.js` (`organicAt`, `eachOrganic`, `dungLife`) |
 | La larva de mosca, en lo podrido | `world/maggots.js` |
 | El mosquito, y su larva y pupa en el agua (`wriggler`) | `world/mosquitoes.js` |
+| La gente que espanta o mata moscas y mosquitos con las manos (`brain.swat`) | `world/swat.js` |
 | El escarabajo que caza larvas y huevos de mosca | `world/beetles.js` |
 | Las arañas, sus telas y lo que queda pegado | `world/spiders.js`, `render/spiders.js` |
 | La libélula y su cría | `world/dragonflies.js` |

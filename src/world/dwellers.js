@@ -11,7 +11,7 @@ import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
 import { makerOf, inBed } from './beds.js';
-import { ownerOfDen, inDen } from './octopus.js?v=873';
+import { ownerOfDen, inDen } from './octopus.js?v=874';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');

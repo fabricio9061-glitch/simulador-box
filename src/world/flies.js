@@ -13,6 +13,7 @@ import { die } from './critter-mind.js';
 import { newMaggot, rehome } from './maggots.js';
 import { organicAt, eachOrganic, keyOf, dungLife } from './rot.js';
 import { coldTile } from './bug-cold.js';
+import { visits, shuns } from './swat.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 
 const DAY = TICKS_PER_DAY, NOSE = 30;                                   // de cuán lejos huele lo podrido
@@ -27,7 +28,7 @@ const homeKey = h => (h?.t === 'herd' ? 'h' + h.e : keyOf(h));
 // Dónde está ahora su lugar (o null si ya no existe). En la nieve no se queda: ni en un cadáver ni atrás del ganado.
 function homePos(w, grid, h) {
   let p = null;
-  if (h?.t === 'herd') { if (w.has(h.e, 'Position') && !w.has(h.e, 'Carcass')) { const q = w.get(h.e, 'Position'); p = [q.x, q.y - 0.6]; } }
+  if (h?.t === 'herd') { if (w.has(h.e, 'Position') && !w.has(h.e, 'Carcass') && !(w.has(h.e, 'Person') && w.get(h.e, 'Brain')?.inside)) { const q = w.get(h.e, 'Position'); p = [q.x, q.y - 0.6]; } }
   else if (h) { const o = organicAt(w, grid, h); if (o) p = [o.x, o.y]; }
   return p && !coldTile(grid, p[0], p[1]) ? p : null;
 }
@@ -38,11 +39,11 @@ function sniff(w, grid, b, rng, far = NOSE, full = null) {
   return best;
 }
 // Busca un lugar nuevo: algo podrido y, si no huele nada, el ganado (que tarde o temprano deja algo).
-function findHome(w, grid, b, rng, far = NOSE) {
+function findHome(w, grid, b, rng, far = NOSE, tick = 0) {
   const rot = sniff(w, grid, b, rng, far); if (rot) return rot;
   let best = null, bd = far;
   for (const e of w.query('Species', 'Position')) {
-    if (!GRAZERS.has(w.get(e, 'Species').id) || w.has(e, 'Carcass')) continue;
+    if (!(GRAZERS.has(w.get(e, 'Species').id) || w.has(e, 'Person') && !w.get(e, 'Brain')?.inside && !shuns(b, e, tick)) || w.has(e, 'Carcass')) continue;   // y la gente, que también transpira (menos la que ya la corrió: swat.js)
     const p = w.get(e, 'Position'), d = Math.hypot(p.x - b.x, p.y - b.y) * (0.8 + rng() * 0.4); if (d < bd && !coldTile(grid, p.x, p.y)) { bd = d; best = { t: 'herd', e }; }
   }
   return best;
@@ -71,7 +72,7 @@ export function flyStep(w, grid, rng, b, tick, env) {
   if (b.dryAt > tick) { b.s = 'rest'; b.z = 0.02; return; }               // salió del agua: se seca y se limpia las alas antes de volar
   const awake = !(env.wet && takesCover(b, tick)) && env.hour >= 6 && env.hour < 20.5;
   if (!awake && b.s === 'rest' && b.perch) { settle(grid, b, tick, rng, null, move); return; }
-  if ((tick + Math.floor(b.ph * 100)) % 30 === 0 || b._at === undefined || (b._at && !b.home)) { let p = homePos(w, grid, b.home); if (!p) { b.home = findHome(w, grid, b, rng); p = homePos(w, grid, b.home); } b._at = p; }   // se fija cada tanto: su comida se termina, y el ganado camina. Si el frío o un susto la sacó de su lugar (bug-cold.js, bug-exit.js), busca otro enseguida
+  if ((tick + Math.floor(b.ph * 100)) % 30 === 0 || b._at === undefined || (b._at && !b.home)) { let p = homePos(w, grid, b.home); if (!p) { b.home = findHome(w, grid, b, rng, NOSE, tick); p = homePos(w, grid, b.home); } b._at = p; }   // se fija cada tanto: su comida se termina, y el ganado camina. Si el frío o un susto la sacó de su lugar (bug-cold.js, bug-exit.js), busca otro enseguida
   const pos = b._at;
   if (!awake) {                                                          // posada quieta (de noche o con lluvia)
     settle(grid, b, tick, rng, overWater(grid, b) ? null : pos, move);   // si la agarra sobre el agua, al reparo más cercano; si no, cerca de su lugar (fly-water.js)
@@ -85,6 +86,7 @@ export function flyStep(w, grid, rng, b, tick, env) {
     if (!b.bank || tick % 40 === 0) b.bank = shelter(grid, b, b.x, b.y, tick, rng, 10);
     if (b.bank) { move(b, b.bank[0], b.bank[1], 0.35, 0.09); return; }
   } else b.bank = null;
+  if (visits(w, rng, b, tick, move)) return;                             // le da vueltas a alguien, por el sudor (swat.js)
   if (!pos) {                                                            // no huele nada: vaga buscando
     if (--b.t <= 0) { b.ox = (rng() - 0.5) * 9; b.oy = (rng() - 0.5) * 9; b.t = 50 + Math.floor(rng() * 60); b.tx = b.x + b.ox; b.ty = b.y + b.oy; }
     move(b, Math.max(1, Math.min(grid.w - 1, b.tx ?? b.x)), Math.max(1, Math.min(grid.h - 1, b.ty ?? b.y)), 0.8, 0.08);

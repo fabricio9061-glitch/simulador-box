@@ -9,8 +9,8 @@ import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { clearSpot } from './plague-jobs.js';
 import { feel } from '../../world/feelings.js';
-import { fairies, openRing, dancersAt, tell } from '../../world/fairies.js?v=873';
-import { offerFrom } from '../../world/fairy-folk.js?v=873';
+import { fairies, openRing, dancersAt, tell } from '../../world/fairies.js?v=874';
+import { offerFrom } from '../../world/fairy-folk.js?v=874';
 
 const at = (w, e) => w.get(e, 'Position'), look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };
 const gone = (ctx, e, job) => { const K = ctx.w.get(e, 'Brain').fairy, m = ctx.w.get(e, 'Mover'); job.act = null; m.run = m.sneak = false; if (K) K.done = 1; };

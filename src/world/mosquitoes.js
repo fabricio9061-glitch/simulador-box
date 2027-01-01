@@ -21,12 +21,13 @@ import { coldTile } from './bug-cold.js';
 import { tileAt } from './anywhere.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 import { move, snap } from './flies.js';
+import { settles, shuns, bother } from './swat.js';
 
 const DAY = TICKS_PER_DAY, EVERY = 20;
 const BITES = 75, ALGA = 0.0003;                                        // bocados hasta terminar de crecer, y lo que gasta cada uno
 const TILE_ROOM = 6, SHARE = 0.45;                                      // larvas que comen tranquilas en una casilla llena de algas; con el doble ya no alcanza (como las de mosca: maggots.js)
 const PUPA = 0.35 * DAY, RIPEN = 0.5 * DAY;                             // lo que tarda la pupa, y los huevos adentro de la hembra
-const SMELL = 11;                                                       // de cuán lejos siente el aliento de un animal
+const SMELL = 11, FOLK = 18;                                                       // de cuán lejos siente el aliento de un animal
 const sexOf = rng => (rng() < 0.5 ? 'M' : 'F');
 const good = L => !!L && !L.sea && L.level > 8;
 const inLake = (grid, b, x, y) => { const i = tileAt(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === b.L; };
@@ -101,18 +102,19 @@ function emerge(grid, rng, b, tick) {
 // ---- en el aire ----
 // A quién picar: el que respira más cerca. Los grandes largan más aliento. En los fríos, los que están bajo el agua y los de cuero duro no se fija.
 const SKIN = { duck: 0.7, monkey: 1.2, fairy: 0.4, squirrel: 0.5, frog: 0.5, sloth: 1, parrot: 0.6, toucan: 0.6, jaguar: 1.5, tortoise: 0.4, caiman: 0.5, heron: 0.8, eagle: 0.6, owl: 0.6, vulture: 0.6 };
-function host(w, grid, b, rng) {
+function host(w, grid, b, rng, tick) {
   let best = null, bs = 0;
-  const see = (o, x, y, big) => { const d = Math.hypot(x - b.x, y - b.y); if (d > SMELL) return; const s = big / (1.5 + d) * (0.6 + rng() * 0.8); if (s > bs) { bs = s; best = o; } };
-  for (const e of w.query('Species', 'Health', 'Position')) { if (w.has(e, 'Carcass')) continue; const p = w.get(e, 'Position'), br = w.get(e, 'Brain'); if (Math.abs(p.x - b.x) > SMELL || br?.inDen || br?.inside || br?.under) continue; see({ e }, p.x, p.y, Math.min(4, 1 + w.get(e, 'Health').max / 60)); }
+  const see = (o, x, y, big, far = SMELL) => { const d = Math.hypot(x - b.x, y - b.y); if (d > far) return; const s = big / (1.5 + d) * (0.6 + rng() * 0.8); if (s > bs) { bs = s; best = o; } };
+  for (const e of w.query('Species', 'Health', 'Position')) { if (w.has(e, 'Carcass')) continue; const p = w.get(e, 'Position'), br = w.get(e, 'Brain'); if (Math.abs(p.x - b.x) > FOLK || br?.inDen || br?.inside || br?.under || shuns(b, e, tick)) continue; see({ e }, p.x, p.y, w.has(e, 'Person') ? 4 : Math.min(4, 1 + w.get(e, 'Health').max / 60), w.has(e, 'Person') ? FOLK : SMELL); }   // la gente le llama tanto como los más grandes: casi sin pelo, y huele fuerte
   for (const c of grid.critters ?? []) if (SKIN[c.k] && !c.gone && Math.abs(c.x - b.x) < SMELL && (c.z ?? 0) < 1 && c.s !== 'under') see({ c }, c.x, c.y, SKIN[c.k]);
   return best;
 }
 const whereIs = (w, h) => (h?.c ? (h.c.gone ? null : [h.c.x, h.c.y]) : h?.e != null && w.has(h.e, 'Position') && !w.has(h.e, 'Carcass') ? [w.get(h.e, 'Position').x, w.get(h.e, 'Position').y] : null);
 const dozes = (w, h) => (h.c ? ['sleep', 'roost', 'rest', 'under'].includes(h.c.s) : !!w.get(h.e, 'Brain')?.asleep);
-// Llegó a la piel. Al dormido lo pica tranquila; el despierto se sacude y, si es rápido, la aplasta.
+// Llegó a la piel. Al dormido lo pica tranquila; el animal despierto se sacude y, si es rápido, la aplasta. La gente decide qué hace con ella (swat.js).
 function bite(w, b, h, rng, tick) {
-  if (!dozes(w, h)) {
+  if (h.e != null && w.has(h.e, 'Person')) { if (!dozes(w, h)) bother(h.e, tick, 0.3); }   // ya picó: le arde
+  else if (!dozes(w, h)) {
     const r = rng();
     if (r < 0.12) { die(b, 'manotazo'); return; }
     if (r < 0.6) { b.prey = null; b.shy = tick + 120 + Math.floor(rng() * 200); b.t = 0; return; }   // la espantaron: prueba más tarde
@@ -150,7 +152,7 @@ export function mosquitoStep(w, grid, rng, b, tick, env) {
   if (g === 'perch') { settle(grid, b, tick, rng, null, move); return; }
   if (g === 'blood') {
     const p = whereIs(w, b.prey); if (!p) { b.t = 0; b.goal = null; return; }
-    if (move(b, p[0] + Math.sin(tick * 0.09 + b.ph) * 0.15, p[1] - 0.25, 0.3, 0.075)) { bite(w, b, b.prey, rng, tick); if (!b.gone) { b.t = 0; b.goal = null; } }
+    if (move(b, p[0] + Math.sin(tick * 0.09 + b.ph) * 0.15, p[1] - 0.25, 0.3 + (b.prey.e != null && w.has(b.prey.e, 'Person') ? 0.35 : 0), 0.075)) { if (b.prey.e != null && !dozes(w, b.prey) && !settles(w, b, b.prey.e)) return; bite(w, b, b.prey, rng, tick); if (!b.gone) { b.t = 0; b.goal = null; } }
     return;
   }
   if (g === 'sweet') { if (move(b, b.tx, b.ty, 0.15, 0.065)) { sip(grid, b); if ((b.vf ?? 1) > 0.85) b.t = 0; else if (rng() < 0.02) b.t = 0; } return; }
@@ -162,10 +164,10 @@ export function mosquitoStep(w, grid, rng, b, tick, env) {
 }
 // Qué quiere ahora: lo que más le pide el cuerpo.
 function think(w, grid, rng, b, tick, env) {
-  const vf = b.vf ?? 0.7, m = mindOfC(b); b.t = 80 + Math.floor(rng() * 120); b.prey = b.lay = null;
+  const vf = b.vf ?? 0.7, m = mindOfC(b); b.t = 80 + Math.floor(rng() * 120); b.prey = b.lay = null; b.sit = undefined;
   if (ripe(b, tick) && tick >= (b.layAt ?? 0)) { const at = shoreNear(grid, rng, b.x, b.y, 60, (x, y, L) => !(b.no && Math.hypot(b.no[0] - x, b.no[1] - y) < 3)); if (at) { b.lay = at; b.goal = 'lay'; b.t = 900; return; } }
   if (vf < 0.55) { const p = sweet(grid, b, rng); if (p) { [b.tx, b.ty] = p; b.goal = 'sweet'; b.t = 260; return; } }
-  if (b.sex === 'F' && b.sp && b.blood == null && tick - b.born > DAY * 0.3 && tick >= (b.shy ?? 0)) { const h = host(w, grid, b, rng); if (h) { b.prey = h; b.goal = 'blood'; b.t = 400; return; } if (rng() < 0.4) { const a = rng() * 6.283; b.home = shoreNear(grid, rng, b.x + Math.cos(a) * 8, b.y + Math.sin(a) * 8, 30) ?? b.home; } }   // no siente a nadie: prueba más allá
+  if (b.sex === 'F' && b.sp && b.blood == null && tick - b.born > DAY * 0.3 && tick >= (b.shy ?? 0)) { const h = host(w, grid, b, rng, tick); if (h) { b.prey = h; b.goal = 'blood'; b.t = 400; return; } if (rng() < 0.4) { const a = rng() * 6.283; b.home = shoreNear(grid, rng, b.x + Math.cos(a) * 8, b.y + Math.sin(a) * 8, 30) ?? b.home; } }   // no siente a nadie: prueba más allá
   if (!b.home || !good(grid.lakes?.[b.home.L])) { b.home = shoreNear(grid, rng, b.x, b.y, 45); if (!b.home) { b.tx = b.x + (rng() - 0.5) * 10; b.ty = b.y + (rng() - 0.5) * 10; } }
   b.goal = danceTime(env.hour) && !(b.sex === 'F' && b.sp) ? 'dance' : b.lone || rng() < 0.45 - m.active * 0.2 ? 'perch' : 'dance';   // si no hay fiesta, casi siempre posado entre el pasto
 }
@@ -239,7 +241,7 @@ export function mosquitoText(grid, b, tick) {
   const f = b.sex === 'F', doing = b.s === 'float' ? '¡cayó al agua! Tiene las alas pegadas a la superficie y patalea para llegar a la orilla' : b.dryAt > tick ? 'salió del agua: se está secando las alas'
     : b.goal === 'digest' ? 'llena de sangre: descansa mientras maduran sus huevos' : b.goal === 'sleep' ? (grid.weather === 'rain' ? 'escondido de la lluvia' : b.s === 'rest' ? 'descansando a la sombra hasta que baje el sol' : 'buscando sombra donde pasar el día') : b.goal === 'blood' ? 'siguiendo el aliento de alguien para picarlo'
       : b.goal === 'sweet' ? 'tomando néctar y jugo de las plantas' : b.goal === 'lay' ? 'buscando agua quieta para poner sus huevos' : b.goal === 'perch' ? 'posado entre las plantas' : f ? 'zumbando por la orilla' : 'bailando en la nubecita, esperando a las hembras';
-  return `<strong>Mosquito ${f ? 'hembra' : 'macho'}</strong>${f ? doing.replace('escondido', 'escondida').replace('posado', 'posada') : doing} · ${f ? 'Solo pican las hembras: la sangre es para sus huevos' : 'Los machos no pican: viven de néctar'}. Los cazan los murciélagos, las golondrinas, las ranas, las libélulas y las arañas`;
+  return `<strong>Mosquito ${f ? 'hembra' : 'macho'}</strong>${f ? doing.replace('escondido', 'escondida').replace('posado', 'posada') : doing} · ${f ? 'Solo pican las hembras: la sangre es para sus huevos' : 'Los machos no pican: viven de néctar'}. Los cazan los murciélagos, las golondrinas, las ranas, las libélulas y las arañas, y la gente los espanta o los mata con las manos`;
 }
 export function mosquitoThought(b, tick) {
   if (b.k === 'wriggler') return b.s === 'pupa' ? 'Estoy cambiando entero. Cuando salga, voy a volar.' : (b.off ?? 0) > 0 ? '¡Me quedé sin agua!' : b.s === 'dive' ? '¡Una sombra! Me retuerzo para el fondo.' : (b.vf ?? 1) < 0.4 ? 'Somos demasiadas y no alcanzan las algas.' : 'Junto algas y respiro por la cola.';
