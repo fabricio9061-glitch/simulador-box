@@ -1,9 +1,9 @@
 // Las fichas que explican un pueblo (botones Gobierno, Economía, Creencias, Noticias y Jefe de Civilizaciones): qué pasa ahora, por qué y qué puede pasar.
 // Los datos los junta world/explain.js; acá solo se arma el HTML.
-import { chev, link, pair } from './card.js?v=876';
-import { cap, head, pix, row } from './card-bits.js?v=876';
-import { flags, up } from './town-card.js?v=876';
-import { TOPICS } from '../world/explain.js?v=876';
+import { chev, link, pair } from './card.js?v=877';
+import { cap, head, pix, row } from './card-bits.js?v=877';
+import { flags, up } from './town-card.js?v=877';
+import { TOPICS } from '../world/explain.js?v=877';
 
 const lines = L => L.map(([ic, t, d]) => row(ic, d ? t : cap(t), d)).join('');
 const block = (name, L) => (L?.length ? `<div class="cfeel"><h4 class="bh">${name}</h4>${lines(L)}</div>` : '');
