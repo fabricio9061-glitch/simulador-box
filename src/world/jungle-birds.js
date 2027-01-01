@@ -6,15 +6,15 @@
 //   pichones de otros nidos cuando los padres no están.
 // · Ninguno de los dos arma nido: usan un hueco en el tronco de un árbol grande. Ahí la hembra empolla y el macho le trae comida.
 // Cada uno es un individuo: su carácter, su memoria (dónde comió, dónde lo asustaron) y lo que decide (ai/critter-brain.js).
-import { whoK } from '../ai/who-scares.js?v=869';
+import { whoK } from '../ai/who-scares.js?v=872';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
 import { rateAt, dislike, outOfPlace, nearestHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=869';
+import { SNAKES } from '../data/snake-kinds.js?v=872';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=869';
+import { YEAR } from '../core/calendar.js?v=872';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
@@ -33,6 +33,7 @@ import { decide } from '../ai/critter-brain.js';
 import { awake, single, kin, grow, company, canLay, fledges, goesAway } from '../ai/parrot-mind.js';
 import { bestMemory, dangerAt, remember, forget } from '../ai/mind.js';
 import { shout } from '../ai/inner.js';
+import { spoil, cracks, leaveEgg, nestId } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 export const isJungleBird = c => c.k === 'parrot' || c.k === 'toucan';
@@ -347,10 +348,14 @@ function eggsStep(grid, rng, f, tick) {                                  // cada
   const E = f.eggs, m = f.mate, off = () => { f.eggs = null; f.sit = false; if (m) m.sit = false; }, W = WARM[f.k] * DAY;
   if (E.home !== f.home || f.home < 0) { off(); return null; }
   E.w ??= Array(E.n).fill(tick - E.at);                                  // (de una partida vieja)
-  if (f.sit || m?.sit) { E.cool = Math.max(0, (E.cool ?? 0) - LIFE * 2); E.w = E.w.map(v => v + LIFE); } else E.cool = (E.cool ?? 0) + LIFE;
-  if (E.cool > CHILL * DAY) { off(); tell(grid, f, 'HuevoFrio'); return null; }
+  if (f.sit || m?.sit) { E.cool = Math.max(0, (E.cool ?? 0) - LIFE * 2); E.w = E.w.map(v => v + LIFE); } else { E.cool = (E.cool ?? 0) + LIFE; E.cc = (E.cc ?? 0) + LIFE; }   // cc: todo el rato que estuvieron destapados
+  if (E.cool > CHILL * DAY) { for (let q = 0; q < E.w.length; q++) leaveEgg(grid, f.k, 'rot', tick, { nest: nestId(f.k, f.home), cold: 1 }); off(); tell(grid, f, 'HuevoFrio'); return null; }
   if (E.more > 0 && tick - E.at > 0.3 * DAY * E.w.length) { if ((f.vf ?? 0) > 0.4) { E.more--; E.w.push(0); } else E.more = 0; }
+  const at = { nest: nestId(f.k, f.home) };
+  if ((f.sit || m?.sit) && E.w.length && cracks(rng, f.k, f.sit ? f : m, LIFE / W * E.w.length)) { E.w.pop(); leaveEgg(grid, f.k, 'broken', tick, at); if (!E.w.length) { if (E.more > 0 && (f.vf ?? 0) > 0.4) { E.more--; E.w.push(0); } else { off(); return null; } } }
   E.n = E.w.length; if (E.w[0] < W) return null;
+  const bad = (E.cc ?? 0) / (W + (E.cc ?? 0)), why = spoil(rng, f.k, bad);
+  if (why) { leaveEgg(grid, f.k, why, tick, { ...at, ...(why === 'rot' && bad > 0.2 ? { cold: 1 } : {}) }); E.w.shift(); E.n = E.w.length; if (!E.n) off(); return null; }
   const [x, y, z] = holeOf(grid, f.home), q = f.sib = (f.sib ?? 0) + 1, snap = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
   grid.critters.push(hatch(newJungleBird(f.k, rng() < 0.5 ? 'M' : 'F', x, y, rng, { z, young: true, nest: true, home: f.home, born: tick, s: 'nest', vf: 0.75, dadU: m?.uid, par: [snap(f), snap(m?.mi ? m : f)] }), tick, q)); tell(grid, f, 'Nace');
   E.w.shift(); E.n = E.w.length; if (!E.n) off();

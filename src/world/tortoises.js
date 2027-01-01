@@ -15,21 +15,21 @@ import { owes, liking } from '../ai/kith.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatch } from './hatching.js';
-import { tipOver } from './turtle-hand.js?v=869';
+import { tipOver } from './turtle-hand.js?v=872';
 import { homeward, goingHome, dislike, rate, WORTH } from './habitat.js';
 import { plantOf, fungiAt, eatFungi } from './harvest.js';
 import { plantFood } from '../ai/forage.js';
-import { SNAKES, isSnake } from '../data/snake-kinds.js?v=869';
+import { SNAKES, isSnake } from '../data/snake-kinds.js?v=872';
 import { restless, setOff, settle, leg, tallyMove } from '../ai/moving.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=869';
+import { YEAR } from '../core/calendar.js?v=872';
 import { floatText, burst } from '../core/fx.js';
 import { B, isWood } from './biomes.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
-import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=869';
+import { freezing, heatSay, isCold, offSnow, pace } from './cold-blood.js?v=872';
 import { clamp, hunterName, nearestLand } from './critters.js';
 import { scared, attacked, die, notices, fleeScale, mindOfC } from './critter-mind.js';
 import { open, wooed, picky, keenMale, laysNow, tortGrown } from '../ai/tortoise-mind.js';
@@ -45,6 +45,7 @@ import { parSnap } from './pond-life.js';
 import { beachOf } from './shore-life.js';
 import { tally } from '../ai/wild-ethology.js';
 import { startFew } from './start-count.js';
+import { spoil, count } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 export const TORT_NEST_DAYS = 7;                                         // días que tardan los huevos en nacer
@@ -375,15 +376,15 @@ export function tortoiseNests(w, grid, rng, tick, env, cs) {
       }
     }
     if (n.n > 0 && tick >= n.at && env.hour > 7 && env.hour < 17 && !env.wet) {   // nacen de día, escarbando hacia arriba
-      let born = 0;
+      let born = 0; const laid = n.n, bad = 0.2 + Math.max(0, n.hot - 0.75) * 2 + Math.max(0, 0.25 - n.hot) * 2;   // la tierra muy caliente los cocina, y la fría no los deja crecer
       for (let k = 0; k < n.n; k++) {
-        if (rng() > 0.85) continue;
+        const why = spoil(rng, 'tortoise', bad); if (why) { count(grid, why); continue; }
         const sex = rng() < n.hot ? 'F' : 'M', a = rng() * 6.28;
         grid.critters.push(hatch(newTortoise(rng, n.x + Math.cos(a) * 0.3, n.y + Math.sin(a) * 0.2, sex, { young: true, born: tick, sz: 0.2, par: n.par?.[0] ? n.par : null, vf: 0.8, hx: n.x, hy: n.y }), tick, born));
         born++;
       }
       n.n = 0; burst(n.x, n.y, 'dust');
-      if (born) news = born === 1 ? 'Nació una tortuguita de tierra: salió sola del pozo' : `Nacieron ${born} tortuguitas de tierra: salieron solas del pozo (${n.hot > 0.62 ? 'la tierra caliente hizo más hembras' : n.hot < 0.38 ? 'la tierra fresca hizo más machos' : 'machos y hembras por igual'})`;
+      if (born) news = born === 1 ? 'Nació una tortuguita de tierra: salió sola del pozo' : `${born < laid ? `De ${laid} huevos nacieron` : 'Nacieron'} ${born} tortuguitas de tierra: salieron solas del pozo (${n.hot > 0.62 ? 'la tierra caliente hizo más hembras' : n.hot < 0.38 ? 'la tierra fresca hizo más machos' : 'machos y hembras por igual'})`;
     }
   }
   if (nests.some(n => n.n <= 0)) cs.tortNests = nests.filter(n => n.n > 0);

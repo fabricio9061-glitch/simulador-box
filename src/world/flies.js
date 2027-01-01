@@ -14,6 +14,7 @@ import { newMaggot, rehome } from './maggots.js';
 import { organicAt, eachOrganic, keyOf, dungLife } from './rot.js';
 import { coldTile } from './bug-cold.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
+import { hatchable } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, NOSE = 30;                                   // de cuán lejos huele lo podrido
 const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'boar', 'pig', 'cerdoli']);
@@ -157,7 +158,7 @@ export function flyLife(w, grid, rng, tick, env) {
     if (e.done || e.at > tick) continue;
     e.done = true;
     if (coldTile(grid, e.x, e.y)) continue;                              // en la nieve los huevos se hielan
-    for (let q = 0; q < e.n; q++) {
+    for (let q = 0, n = hatchable(rng, 'fly', e.n); q < n; q++) {
       const m = hatchTiny(newMaggot(e.x + (rng() - 0.5) * 0.3, e.y + (rng() - 0.5) * 0.15, tick, rng, { ...e.home }), tick, q);
       if (e.par?.length) m.par = e.par;
       bugs.push(m);

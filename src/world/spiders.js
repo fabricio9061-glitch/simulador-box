@@ -30,6 +30,7 @@ import { tileAt, wetAt, lavaOn } from './anywhere.js';
 import { B } from './biomes.js';
 import { windAt } from './scent.js';
 import { SPECIES } from '../data/species.js';
+import { hatchable } from './egg-fate.js';
 
 const WALK = 0.016, SILK = 0.028, NEAR = 3;                             // cuánto camina por tick en el suelo y por la seda; a cuánto quiere tener a otra
 const FOOD = { mosquito: 0.14, fly: 0.24, butterfly: 0.36, bee: 0.34, dragonfly: 0.45, hopper: 0.42, cricket: 0.4, termite: 0.12, ant: 0.06, spider: 0.35 };
@@ -413,7 +414,7 @@ function lay(grid, rng, b, q, tick) {
 }
 function hatch(grid, rng, q, tick) {
   const s = q.sac, brood = nextId(grid); q.sac = null; q.shed = tick;
-  for (let k = 0; k < s.n; k++) {
+  for (let k = 0, n = hatchable(rng, 'spider', s.n, 0.2 + Math.max(0, 0.4 - s.rich) * 0.5); k < n; k++) {   // con la madre mal comida, menos
     const x = q.x + s.dx, z = q.z + s.dz, b = makeSpider(grid, x + (rng() - 0.5) * 0.12, q.y, tick, rng, { z: z + (rng() - 0.5) * 0.1, s: 'ball', c: rng() < 0.75 ? s.c : Math.floor(rng() * 4), par: s.par, brood, bx: r2(x), bz: r2(z), by0: q.y, out1: tick + Math.round((0.7 + rng() * 0.3) * DAY), vf: clamp(0.32 + s.rich * 0.35 + rng() * 0.3, 0.32, 0.95) });   // lo que trae de yema depende de lo que comió la madre
     grid.bugs.push(b);
   }

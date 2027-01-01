@@ -21,6 +21,7 @@ import { coldTile } from './bug-cold.js';
 import { tileAt } from './anywhere.js';
 import { settle, takesCover, rainHit, shelter, overWater } from './fly-water.js';
 import { move, snap } from './flies.js';
+import { hatchable } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, EVERY = 20;
 const BITES = 75, ALGA = 0.0003;                                        // bocados hasta terminar de crecer, y lo que gasta cada uno
@@ -197,7 +198,7 @@ export function mosquitoLife(w, grid, rng, tick, env) {
   for (const e of eggs) {
     if (e.at > tick) continue; e.done = true;
     const L = grid.lakes?.[e.L]; if (!good(L) || coldTile(grid, e.x, e.y)) continue;
-    for (let q = 0; q < e.n; q++) { const p = spot(grid, L, rng, e.x, e.y, 0.7, true); if (!p) break; const m = hatchTiny(newWriggler(p[0], p[1], tick, rng, { t: 'shore', L: e.L, x: e.x, y: e.y }), tick, q); if (e.par?.length) m.par = e.par; bugs.push(m); }   // (si el agua se retiró, se secaron)
+    for (let q = 0, n = hatchable(rng, 'mosquito', e.n); q < n; q++) { const p = spot(grid, L, rng, e.x, e.y, 0.7, true); if (!p) break; const m = hatchTiny(newWriggler(p[0], p[1], tick, rng, { t: 'shore', L: e.L, x: e.x, y: e.y }), tick, q); if (e.par?.length) m.par = e.par; bugs.push(m); }   // (si el agua se retiró, se secaron)
   }
   if (eggs.some(e => e.done)) bl.mosqEggs = eggs.filter(e => !e.done);
 }

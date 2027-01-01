@@ -20,13 +20,13 @@ import { glideTo } from './steer.js';
 import { smellsNest } from '../ai/jobs/dig-nest.js';
 import { mouthTo, meatAt, pounceOn } from './bite.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=869';
+import { YEAR } from '../core/calendar.js?v=872';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { coldAt } from './frost.js';
 import { icyAt } from './ice-sea.js';
-import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=869';
+import { NUMB, freezing, isCold, pace, warmOf } from './cold-blood.js?v=872';
 import { B } from './biomes.js';
 import { clamp, coastOf, waterNear, hunterName } from './critters.js';
 import { fightBack } from '../ai/fight.js';
@@ -42,6 +42,7 @@ import { FISH_ID, eats } from '../data/foodweb.js';
 import { ate, mealFrac } from '../ai/diet.js';
 import { higher, holeWater, mendStep, tendHole } from './crab-hole.js';
 import { might, waveWant, waveStep, sandBall, baskWant, tally } from '../ai/wild-ethology.js';
+import { count as badCount } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 const NEST_DAYS = 8;                                                    // días que tardan los huevos en nacer
@@ -460,14 +461,14 @@ function nestStep(w, grid, rng, tick, env, cs) {
     }
     if (!n.done && tick >= n.at && (env.hour >= 20 || env.hour < 4)) {   // nacen todas juntas, de noche
       n.done = true;
-      const born = Math.round(n.n * (0.75 + rng() * 0.15));
+      const hot = n.hot ?? 0.5, born = Math.round(n.n * (0.78 + rng() * 0.12 - Math.max(0, hot - 0.75) * 2 - Math.max(0, 0.25 - hot) * 2)); badCount(grid, 'rot', n.n - born);   // la arena muy caliente los cocina, y la empapada los enfría
       if (born <= 0) continue;
       const shown = Math.min(born, 14);
       for (let k = 0; k < shown; k++) {
         const t = newTurtle(grid, n.x + (rng() - 0.5) * 0.8, n.y + (rng() - 0.5) * 0.4, rng() < n.hot ? 'F' : 'M', rng, { young: true, s: 'run', w: born / shown, born: tick });
         grid.critters.push(hatch(t, tick, k));
       }
-      news = `Nacieron ${born} tortuguitas en la playa: corren de noche hacia el mar (${n.hot > 0.6 ? 'la arena caliente hizo más hembras que machos' : n.hot < 0.4 ? 'la arena estuvo fresca: hay más machos que hembras' : 'hay machos y hembras por igual'})`;
+      news = `De ${n.n} huevos nacieron ${born} tortuguitas en la playa: corren de noche hacia el mar (${n.hot > 0.6 ? 'la arena caliente hizo más hembras que machos' : n.hot < 0.4 ? 'la arena estuvo fresca: hay más machos que hembras' : 'hay machos y hembras por igual'})`;
     }
   }
   if (nests.some(n => n.done)) cs.turtleNests = nests.filter(n => !n.done);

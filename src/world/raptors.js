@@ -1,12 +1,13 @@
 // La vida de las aves de presa fuera de la caza (águila, búho y buitre): la pareja, las ramas, los huevos y los hijos. Lo que quiere sale de ai/raptor-mind.js; la caza está en critters.js (eagleStep).
 import { hatch } from './hatching.js';
-import { YEAR } from '../core/calendar.js?v=869';
+import { YEAR } from '../core/calendar.js?v=872';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { perchOf, owlTree } from './critters.js';
 import { raptor } from './critter-life.js';
 import { cliffPerch } from './vultures.js';
 import { rate } from './habitat.js';
 import { KIN, allOf, mateOf, clutchOf, suitor, clutch, fledges, goesAway } from '../ai/raptor-mind.js';
+import { spoil, cracks, leaveEgg, nestId } from './egg-fate.js';
 
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };
 const DAY = TICKS_PER_DAY;
@@ -25,11 +26,15 @@ function eggs(grid, rng, f, tick, dt) {
   const E = f.eggs, m = mateOf(f), K = KIN[f.k], warm = f.sit || m?.sit && m.home === f.home, off = () => { f.eggs = null; f.sit = undefined; if (m) m.sit = undefined; };
   if (E.home !== f.home) { off(); return null; }
   E.w ??= Array(E.n).fill(tick - E.at);                                    // (de una partida vieja)
-  if (warm) { E.cool = Math.max(0, (E.cool ?? 0) - dt * 2); E.w = E.w.map(v => v + dt); } else E.cool = (E.cool ?? 0) + dt;
-  if (E.cool > K.chill * DAY) { off(); tell(grid, f, 'HuevoFrio'); return null; }
+  if (warm) { E.cool = Math.max(0, (E.cool ?? 0) - dt * 2); E.w = E.w.map(v => v + dt); } else { E.cool = (E.cool ?? 0) + dt; E.cc = (E.cc ?? 0) + dt; }   // cc: todo el rato que estuvieron destapados
+  if (E.cool > K.chill * DAY) { for (let q = 0; q < E.w.length; q++) leaveEgg(grid, f.k, 'rot', tick, { nest: nestId(f.k, f.home), cold: 1 }); off(); tell(grid, f, 'HuevoFrio'); return null; }
   if (E.more > 0 && tick - E.at > K.gap * DAY * E.w.length && E.w[0] < K.warm * DAY * 0.8) { E.more = (f.vf ?? 0) > 0.5 ? E.more - 1 : 0; if ((f.vf ?? 0) > 0.5) E.w.push(0); }   // el que sigue, si está para ponerlo
+  const W = K.warm * DAY, at = { nest: nestId(f.k, f.home) };
+  if (warm && E.w.length && cracks(rng, f.k, f.sit ? f : m, dt / W * E.w.length)) { E.w.pop(); leaveEgg(grid, f.k, 'broken', tick, at); if (!E.w.length) { if (E.more > 0 && (f.vf ?? 0) > 0.5) { E.more--; E.w.push(0); } else { off(); return null; } } }
   E.n = E.w.length;
-  if (E.w[0] < K.warm * DAY) return null;
+  if (E.w[0] < W) return null;
+  const bad = (E.cc ?? 0) / (W + (E.cc ?? 0)), why = spoil(rng, f.k, bad);
+  if (why) { leaveEgg(grid, f.k, why, tick, { ...at, ...(why === 'rot' && bad > 0.2 ? { cold: 1 } : {}) }); E.w.shift(); E.n = E.w.length; if (!E.n) off(); return null; }
   const k = f.sib = (f.sib ?? 0) + 1;
   grid.critters.push(hatch(raptor(f.k, f.home, rng() < 0.5 ? 'M' : 'F', grid, rng, tick, { young: true, nest: true, vf: 0.85 }), tick, k)); tell(grid, f, 'Nace');
   E.w.shift(); E.n = E.w.length; if (!E.n) off();
