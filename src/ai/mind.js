@@ -105,10 +105,10 @@ export function sightOf(w, e, mind = mindOf(w, e)) {
   return w.has(e, 'Vital') ? r * senseMul(w, e) : r;                  // el viejo ve menos; el conejo con mixomatosis, casi nada
 }
 // ¿e se da cuenta de o (a distancia d)? 0: no; 1: lo ve; 2: lo oye.
-export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
+export function perceives(w, e, o, d, q = w.get(o, 'Position'), sightOnly = false) {
   const sp = SPECIES[w.get(e, 'Species').id], b = w.get(e, 'Brain'), mind = mindOf(w, e);
-  if (b.asleep) return d <= hearRange(w, e, noiseOf(w, o), mind) ? 2 : 0;   // dormido: solo oye, y de cerca
-  if (d <= hearRange(w, e, noiseOf(w, o), mind)) return 2;
+  if (b.asleep) return !sightOnly && d <= hearRange(w, e, noiseOf(w, o), mind) ? 2 : 0;   // dormido: solo oye, y de cerca
+  if (!sightOnly && d <= hearRange(w, e, noiseOf(w, o), mind)) return 2;
   const osp = SPECIES[w.get(o, 'Species').id], oj = w.get(o, 'Brain')?.job;
   // la serpiente entre el pasto se ve recién de cerca (pero con la cabeza gacha, mirando el suelo, se la ve igual)
   let r = osp.stealth ? sp.sight * (0.85 + 0.3 * mind.nervous) * osp.stealth * (night && !sp.nocturnal ? 0.7 : 1) : sightOf(w, e, mind);
