@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=863';
-import { NATURE } from '../data/nature-kinds.js?v=863';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=863';
+import { RACES } from '../data/races.js?v=864';
+import { NATURE } from '../data/nature-kinds.js?v=864';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=864';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -87,6 +87,7 @@ export const TOOLS = [
   { id: 'boar',  label: 'Jabalí',   color: '#5a4434', cat: 'life', role: 'wild', spawn: 'boar' },
   { id: 'cerdoli', label: 'Cerdolí', color: '#7a5d4c', cat: 'life', role: 'wild', spawn: 'cerdoli' },
   { id: 'meerkat', label: 'Suricata', color: '#b89a6e', cat: 'life', role: 'wild', spawn: 'meerkat' },
+  { id: 'squirrel', label: 'Ardillas', color: '#b4582c', cat: 'life', role: 'wild', bug: 'squirrel' },
   { id: 'hedgehog', label: 'Erizos africanos', color: '#c7ab84', cat: 'life', role: 'wild', bug: 'hedgehog' },
   { id: 'mole', label: 'Topos nariz de estrella', color: '#4a3c3a', cat: 'life', role: 'wild', bug: 'mole' },
   { id: 'monkey', label: 'Monos', color: '#8a5a32', cat: 'life', role: 'wild', bug: 'monkey' },
@@ -194,13 +195,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=863';
-import { iconURL } from './icons.js?v=863';
-import { townIcon } from './icons-town.js?v=863';
-import { landIcon } from './icons-land.js?v=863';
-import { iconHD } from './icons-hd.js?v=863';
-import { lifeIcon } from './icons-life.js?v=863';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=863';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=864';
+import { iconURL } from './icons.js?v=864';
+import { townIcon } from './icons-town.js?v=864';
+import { landIcon } from './icons-land.js?v=864';
+import { iconHD } from './icons-hd.js?v=864';
+import { lifeIcon } from './icons-life.js?v=864';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=864';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -304,6 +305,7 @@ const TIPS = {
   scorpion: 'Escorpiones: de día se esconden en la cueva que cavan en la arena; de noche salen a cazar bichos y pican al que los pisa. La madre lleva a las crías en el lomo',
   chameleon: 'Camaleones: viven en las matas y los árboles, cazan insectos con la lengua y toman el color del suelo, la mata o el árbol donde están',
   lizard: 'Lagartijas: toman sol en las piedras, corren atrás de los bichos y viven en una grieta. Si algo las agarra, sueltan la cola y se escapan',
+  squirrel: 'Ardillas: viven en los árboles y saltan de copa en copa. Entierran semillas para después, y de las que se olvidan nacen árboles',
   hedgehog: 'Erizos africanos: de día duermen hechos una bola y de noche caminan olfateando bichos y escorpiones. Si se asustan se cierran en una bola de púas',
   mole: 'Topos de nariz estrellada: cavan galerías cerca del agua, tocan todo con los dedos rosados de la nariz y comen lombrices, isocas y otras larvas. También nadan',
   crab: 'Cangrejos: cavan su cueva en la playa; salen al atardecer y de noche a comer lo que deja el mar',

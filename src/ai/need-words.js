@@ -18,7 +18,7 @@ export const windWord = (v, puff) => puff || v < 0.2 ? 'Sin aliento' : v < 0.7 ?
 
 // Las mismas ganas, dichas como las hace cada especie: el mono baja a una mata, no a la orilla; el buitre no caza.
 export const WANT_OF = {
-  Eat: { anteater: 'buscar hormigas' }, Hide: { anteater: 'alejarse del otro' }, Spar: { anteater: 'plantarse frente al otro' }, Den: { heron: 'juntar ramitas para el nido' }, Brood: { heron: 'cuidar el nido' }, Move: { heron: 'probar en otra laguna' },
+  Eat: { anteater: 'buscar hormigas' }, Hide: { anteater: 'alejarse del otro' }, Spar: { anteater: 'plantarse frente al otro' }, Den: { heron: 'juntar ramitas para el nido', squirrel: 'armar su nido' }, Brood: { heron: 'cuidar el nido' }, Move: { heron: 'probar en otra laguna' },
   Rest: { spider: 'esperar en el centro de su tela' }, Call: { spider: 'encontrar una hembra' },
   Forage: { penguin: 'juntar piedritas para el nido', monkey: 'bajar por bayas o fruta caída', toucan: 'bajar por bichos y bayas', crab: 'escarbar la arena mojada' },
   Graze: { tortoise: 'comer pasto', turtle: 'comer algas', tadpole: 'comer algas' },

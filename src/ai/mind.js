@@ -10,10 +10,10 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
-import { scareK } from './lived.js?v=863';
+import { scareK } from './lived.js?v=864';
 import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=863';
+import { SNAKES } from '../data/snake-kinds.js?v=864';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -293,6 +293,6 @@ export function applyWhims(scores, e, tick, rng) {
 // Artículo y nombre de una especie ("un lobo", "una serpiente").
 const FEM = new Set(['isoca', 'worm', 'meerkat', 'otter', 'fly', 'dragonfly', 'nymph', 'butterfly', 'bee', 'ant', 'termite', 'spider', 'maggot', 'wriggler', 'caterpillar', 'seal', 'seaotter', 'clam', ...SNAKES, 'cow', 'sheep', 'chicken', 'goat', 'frog', 'turtle', 'tortoise', 'swallow', 'whale', 'orca', 'heron', 'piranha']);   // vaca, oveja, gallina, cabra, serpiente, rana...
 // Las criaturas chicas (patos, monos, ranas...) no están en SPECIES: sus nombres.
-export const OTHER = { camazotz: 'Camazotz', dragon: 'dragón', orca: 'orca', seal: 'foca', seaotter: 'nutria marina', kraken: 'Kraken', axolotl: 'ajolote', octopus: 'pulpo', urchin: 'erizo de mar', coral: 'coral', clam: 'almeja', penguin: 'pingüino', polar: 'oso polar', parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', piranha: 'piraña', heron: 'garza', caiman: 'cocodrilo', duck: 'pato', frog: 'rana', scorpion: 'escorpión', chameleon: 'camaleón', lizard: 'lagartija', hedgehog: 'erizo africano', mole: 'topo de nariz estrellada', crab: 'cangrejo', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'jaguar', shark: 'tiburón', whale: 'ballena', krill: 'krill', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote', fly: 'mosca', butterfly: 'mariposa', bee: 'abeja', hopper: 'saltamontes', cricket: 'grillo', ant: 'hormiga', termite: 'termita', spider: 'araña', maggot: 'larva', caterpillar: 'oruga', dragonfly: 'libélula', nymph: 'cría de libélula', isoca: 'isoca', worm: 'lombriz', torito: 'bicho torito' };
+export const OTHER = { camazotz: 'Camazotz', dragon: 'dragón', orca: 'orca', seal: 'foca', seaotter: 'nutria marina', kraken: 'Kraken', axolotl: 'ajolote', octopus: 'pulpo', urchin: 'erizo de mar', coral: 'coral', clam: 'almeja', penguin: 'pingüino', polar: 'oso polar', parrot: 'loro', toucan: 'tucán', sloth: 'perezoso', piranha: 'piraña', heron: 'garza', caiman: 'cocodrilo', duck: 'pato', frog: 'rana', scorpion: 'escorpión', chameleon: 'camaleón', lizard: 'lagartija', squirrel: 'ardilla', hedgehog: 'erizo africano', mole: 'topo de nariz estrellada', crab: 'cangrejo', turtle: 'tortuga marina', tortoise: 'tortuga de tierra', monkey: 'mono', swallow: 'golondrina', owl: 'búho', eagle: 'águila', vulture: 'buitre', jaguar: 'jaguar', shark: 'tiburón', whale: 'ballena', krill: 'krill', bat: 'murciélago', anteater: 'oso hormiguero', boat: 'bote', fly: 'mosca', butterfly: 'mariposa', bee: 'abeja', hopper: 'saltamontes', cricket: 'grillo', ant: 'hormiga', termite: 'termita', spider: 'araña', maggot: 'larva', caterpillar: 'oruga', dragonfly: 'libélula', nymph: 'cría de libélula', isoca: 'isoca', worm: 'lombriz', torito: 'bicho torito' };
 export const aName = id => id === 'human' ? 'un aldeano' : id === 'bigfoot' ? 'Pie Grande' : `${FEM.has(id) ? 'una' : 'un'} ${SPECIES[id]?.name.toLowerCase() ?? OTHER[id] ?? 'animal'}`;
 export const RUMINANT = new Set(['cow', 'sheep', 'goat', 'deer', 'moose']);

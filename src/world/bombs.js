@@ -10,11 +10,11 @@
 // La nave nodriza y los platillos que se caen también chocan acá ('madre' y 'plato', ship-harm.js), y dejan sus restos.
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=863';
+import { blastIce, breakIsle } from './ice-break.js?v=864';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
 import { isRace } from './race-remains.js';
-import { leaveRuin, stub } from './ruins.js?v=863';
+import { leaveRuin, stub } from './ruins.js?v=864';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -29,10 +29,10 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=863';
-import { irradiate, giveDose } from './radiation.js?v=863';
-import { leaveWreck } from './ship-harm.js?v=863';
-import { wreckOctoDens } from './octopus.js?v=863';
+import { fling } from './powers.js?v=864';
+import { irradiate, giveDose } from './radiation.js?v=864';
+import { leaveWreck } from './ship-harm.js?v=864';
+import { wreckOctoDens } from './octopus.js?v=864';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -177,7 +177,7 @@ function wreckNests(w, grid, tick, x, y, S, wet) {
   const near = (X, Y, r) => Math.hypot(X - x, Y - y) < r, open = S.r * 0.6, sand = Math.max(S.hole * 1.3, S.r * 0.5), cs = grid.critterState;
   for (const c of grid.critters ?? []) {
     if (c.gone) continue;
-    if (c.k === 'crab' || ((c.k === 'scorpion' || c.k === 'mole' || c.k === 'hedgehog' || c.k === 'chameleon' || c.k === 'lizard') && !c.mom)) {
+    if (c.k === 'crab' || ((c.k === 'scorpion' || c.k === 'mole' || c.k === 'squirrel' || c.k === 'hedgehog' || c.k === 'chameleon' || c.k === 'lizard') && !c.mom)) {
       if (c.home == null || !near(c.home % grid.w + 0.5, ((c.home / grid.w) | 0) + 0.6, sand)) continue;
       c.home = c.site = null; c.plug = false; c.next = null; if (!c.aloft) c.s = 'walk';   // el que estaba adentro queda al aire; cava otra en shore-life.js
     } else if (c.k === 'duck') {

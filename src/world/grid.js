@@ -35,7 +35,7 @@ export class Grid {
   planOwner; usedUntil; buildVersion; pens; ranch; tree; treeCutUntil; cleared; planted; treeVersion; dugAt; wear; road; lava; lavaHeat; basalt; ash;
   fertile; quench; lavaList; volcanoes; lavaDelta; lavaVX; lavaVY; cone; coneDirty; fish; ore; oreLeft; flower; nectar; burnt; fruit; fallen; herb;
   oreList; caves; hives; anthills; burrows; bearDens; swallowNests; rubs; claws; apeNests; sunned; tidied; coalMines; coalLaid; bushRoom; rills; swept;
-  looseTermites; weedHand; bareNests; nestV; webs; looseSwarms; lakes; lakeId; lakeRank; lakesFor; lakeWet; lakeFlooded; lakeVersion; critterState; bugLife; bugs; tamers; lifeless;
+  looseTermites; weedHand; bareNests; nutCaches; hungFungi; nestV; webs; looseSwarms; lakes; lakeId; lakeRank; lakesFor; lakeWet; lakeFlooded; lakeVersion; critterState; bugLife; bugs; tamers; lifeless;
   pen; laid; pensVersion; terrPens; terrUp; terrKey; madeAt; terr; terrVersion; terrColors; terrRealm; rocky; hadDesert; plantV; plantK; plantList; plantAt;
   sunRoofs; lore; densSeen; apartSum; roofs; drawnOver; drawnFront; tickNow; fire; fireList; wind; _cold; _monkeys; _beach; _cayoung; _menace;
   streetsOf; street; moveNews; spoils; browse; eth; pickReserved; halfDone; stumpReserved; bushReserved; cowReserved; aloft; shipsOut; dead; dangers;

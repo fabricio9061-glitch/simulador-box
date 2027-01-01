@@ -3,10 +3,10 @@
 // grid.lifeless lo pone main.js al crear o abrir el mundo (viaja en params). Si agregás una especie: la marca de que ya se sembró va en SEEDED
 // (o BUGS_SEEDED) y la de cuándo llegó la última de afuera, en CAME (o BUGS_CAME). Lo que llega sin una marca así pregunta grid.lifeless en su
 // archivo. herramientas/revisar.mjs crea un mundo así, deja pasar los días y avisa si aparece alguien.
-import { yearOf } from '../core/calendar.js?v=863';
+import { yearOf } from '../core/calendar.js?v=864';
 
-const SEEDED = ['init', 'pondInit', 'seaInit', 'shoreInit', 'jaguarInit', 'caimanInit', 'heronInit', 'tortoiseInit', 'jungleInit', 'coldInit', 'marinaInit', 'octoInit', 'coralInit', 'scorpionInit', 'chamInit', 'lizInit', 'hedgeInit', 'moleInit', 'piranhaInit', 'whaleInit', 'swInit'];
-const CAME = ['chamIn', 'lizIn', 'marinaIn', 'moleIn', 'hedgeIn', 'heronIn', 'slothIn', 'polarIn', 'tortIn', 'sharkIn', 'penguinIn', 'octoIn', 'parrotIn', 'toucanIn', 'scorpionIn', 'sealIn', 'orcaIn', 'whaleIn'];
+const SEEDED = ['init', 'pondInit', 'seaInit', 'shoreInit', 'jaguarInit', 'caimanInit', 'heronInit', 'tortoiseInit', 'jungleInit', 'coldInit', 'marinaInit', 'octoInit', 'coralInit', 'scorpionInit', 'chamInit', 'lizInit', 'squirrelInit', 'hedgeInit', 'moleInit', 'piranhaInit', 'whaleInit', 'swInit'];
+const CAME = ['chamIn', 'lizIn', 'marinaIn', 'moleIn', 'squirrelIn', 'hedgeIn', 'heronIn', 'slothIn', 'polarIn', 'tortIn', 'sharkIn', 'penguinIn', 'octoIn', 'parrotIn', 'toucanIn', 'scorpionIn', 'sealIn', 'orcaIn', 'whaleIn'];
 const FLOWN = ['owl', 'eagle', 'anteater', 'swallow', 'bat', 'frog'];
 const BUGS_SEEDED = ['init', 'flyInit', 'mosqInit', 'dungInit', 'torInit', 'torFew', 'wormInit', 'dfInit', 'beetleInit', 'spiderInit'], BUGS_CAME = ['flyCame', 'mosqCame', 'torCame', 'wormCame', 'dfCame', 'beetleCame', 'spiderCame'];
 const mark = (o, keys, v) => { for (const k of keys) o[k] = v; };

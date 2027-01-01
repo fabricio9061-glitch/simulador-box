@@ -287,6 +287,11 @@ const V = {
   scorpion: { call: (I, r) => series(5 + Math.floor(r() * 4), () => r.in(0.03, 0.06), () => [hiss({ dur: 0.03, amp: env(0.03, 0.004, 0.018), bands: [[5600, 1.4, 1], [8600, 2, 0.4]] }, r), r.in(0.4, 1)]) },   // se frota las pinzas: un raspido seco
   lizard: { call: (I, r) => hiss({ dur: 0.16, amp: env(0.16, 0.02, 0.1), bands: [[4600 * r.in(0.9, 1.1), 1, 1]] }, r) },   // casi muda: un chistido finito
   chameleon: { call: (I, r) => hiss({ dur: 0.5, amp: env(0.5, 0.06, 0.3), bands: [[3200 * r.in(0.9, 1.1), 0.8, 1], [1500, 1, 0.3]] }, r) },   // bufa, muy bajito
+  squirrel: {                                                            // chasquidos secos y seguidos; el reto termina en un quejido
+    call: (I, r) => series(3 + Math.floor(r() * 3), () => r.in(0.09, 0.16), () => [strike({ dur: 0.05, modes: [[1500 * r.in(0.92, 1.08), 0.012, 0.6], [2600, 0.008, 0.35]], click: [2200, 1.2, 0.01, 0.7] }, r), r.in(0.5, 0.9)]),
+    alarm: (I, r) => mix([[0, series(5, 0.07, () => [strike({ dur: 0.05, modes: [[1700, 0.014, 0.7], [2900, 0.009, 0.4]], click: [2500, 1.1, 0.01, 0.8] }, r)]), 0.9], [0.6, peep(r, 1900 * who(I).p, 0.4, 0.75), 0.5]]),
+    baby: (I, r) => chirps(I, r, 3, 3900, 0.08, 0.09),
+  },
   hedgehog: { call: (I, r) => series(5 + Math.floor(r() * 5), () => r.in(0.07, 0.13), () => [hiss({ dur: 0.07, amp: env(0.07, 0.012, 0.045), bands: [[2600 * r.in(0.85, 1.15), 0.9, 1], [1200, 1, 0.4]] }, r), r.in(0.35, 0.8)]) },   // resopla mientras olfatea
   mole: { call: (I, r) => series(4 + Math.floor(r() * 4), () => r.in(0.05, 0.11), () => [hiss({ dur: 0.05, amp: env(0.05, 0.008, 0.03), bands: [[1900 * r.in(0.8, 1.2), 1.1, 1], [700, 0.9, 0.5]] }, r), r.in(0.3, 0.8)]) },   // resopla y remueve la tierra
   turtle: { call: (I, r) => breathOf(I, r, 1.7, 640) },

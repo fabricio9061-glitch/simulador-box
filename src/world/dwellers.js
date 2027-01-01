@@ -11,7 +11,7 @@ import { caveDen } from './bear-cave.js';
 import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
 import { makerOf, inBed } from './beds.js';
-import { ownerOfDen, inDen } from './octopus.js?v=863';
+import { ownerOfDen, inDen } from './octopus.js?v=864';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');
@@ -67,14 +67,20 @@ const belongs = (c, s) => c.k === s.kind && !c.gone && !c.away && !c.floater && 
 const ALOFT = new Set(['fly', 'out', 'soar', 'dive', 'chase', 'hunt']);     // pasa por arriba: no está en el nido
 export function nestFolk(grid, s) {
   const N = nestAt(grid, s); if (!N || N.gone) return null;
+  if (s.kind === 'squirrel') return dreyFolk(grid, s);
   const all = (grid.critters ?? []).filter(c => belongs(c, s)), [x, y] = s.kind === 'swallow' || s.kind === 'penguin' ? [N.x, N.y] : [s.home % grid.w + 0.5, ((s.home / grid.w) | 0) + 0.5];
   const inNest = c => (c.young && (c.inNest || (c.nest === true) || c.s === 'nest')) || !!c.sit || (Math.hypot(c.x - x, c.y - y) < 0.9 && !ALOFT.has(c.s));
   const big = all.filter(c => !c.young), kids = all.filter(c => c.young), egg = N.eggs > 0 ? N.eggs : big.reduce((n, c) => n + (c.eggs?.n > 0 && (c.eggs.home == null || c.eggs.home === s.home) ? c.eggs.n : 0), 0);
   const split = l => { const a = l.filter(inNest).length, b = l.length - a; return [a ? `${a} acá` : '', b ? `${b} afuera` : ''].filter(Boolean).join(' y '); };
   return pack(all, all.filter(inNest).length, [big.length ? ['pals', many(big.length, 'adulto', 'adultos'), split(big)] : null, kids.length ? ['heart', many(kids.length, 'pichón', 'pichones'), split(kids)] : null, egg ? ['egg', many(egg, 'huevo', 'huevos'), 'Todavía sin nacer'] : null], { eggs: egg, who: [...big, ...kids], here: 'acá' });
 }
+// La bola de ramitas de la ardilla: la dueña (o el dueño) y las crías.
+function dreyFolk(grid, s) {
+  const all = onesOf(grid, 'squirrel').filter(c => belongs(c, s)), inn = c => c.s === 'drey' || c.s === 'pup', o = all.find(c => !c.mom), kids = all.filter(c => c.mom), k = kids.filter(inn).length; if (!o || !(o.drey > 0)) return null;
+  return pack([o, ...kids], all.filter(inn).length, [['crown', o.sex === 'F' ? 'La dueña' : 'El dueño', inn(o) ? 'Está adentro' : 'Salió, y vuelve a dormir acá'], kids.length ? ['heart', many(kids.length, 'cría', 'crías'), k === kids.length ? 'Adentro' : 'Jugando por las ramas'] : null], { who: [o, ...kids], built: o.drey });
+}
 // Los nidos que hay en un árbol.
-const TREE_BIRDS = ['eagle', 'owl', 'heron', 'parrot', 'toucan'];
+const TREE_BIRDS = ['squirrel', 'eagle', 'owl', 'heron', 'parrot', 'toucan'];
 export function nestsInTree(grid, i) {
   const out = [];
   for (const kind of TREE_BIRDS) { const s = { kind, home: i }, F = nestFolk(grid, s); if (F && (F.n || F.eggs)) out.push({ s, F }); }

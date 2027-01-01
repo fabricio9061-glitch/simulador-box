@@ -100,7 +100,7 @@ function emerge(grid, rng, b, tick) {
 
 // ---- en el aire ----
 // A quién picar: el que respira más cerca. Los grandes largan más aliento. En los fríos, los que están bajo el agua y los de cuero duro no se fija.
-const SKIN = { duck: 0.7, monkey: 1.2, frog: 0.5, sloth: 1, parrot: 0.6, toucan: 0.6, jaguar: 1.5, tortoise: 0.4, caiman: 0.5, heron: 0.8, eagle: 0.6, owl: 0.6, vulture: 0.6 };
+const SKIN = { duck: 0.7, monkey: 1.2, squirrel: 0.5, frog: 0.5, sloth: 1, parrot: 0.6, toucan: 0.6, jaguar: 1.5, tortoise: 0.4, caiman: 0.5, heron: 0.8, eagle: 0.6, owl: 0.6, vulture: 0.6 };
 function host(w, grid, b, rng) {
   let best = null, bs = 0;
   const see = (o, x, y, big) => { const d = Math.hypot(x - b.x, y - b.y); if (d > SMELL) return; const s = big / (1.5 + d) * (0.6 + rng() * 0.8); if (s > bs) { bs = s; best = o; } };

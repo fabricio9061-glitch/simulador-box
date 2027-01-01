@@ -11,7 +11,7 @@ import { MinHeap } from '../core/heap.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { isleTile } from './ice-isle.js';
-import { bergAt } from './icebergs.js?v=863';
+import { bergAt } from './icebergs.js?v=864';
 import { mindOf } from '../ai/mind.js';
 import { mindOfC, die } from './critter-mind.js';
 import { goTo, walking } from '../ai/meerkats.js';
@@ -21,9 +21,9 @@ import { lifeStage } from '../entities/spawn.js';
 export const V = 0.032, SWIM = {
   moose: 0.05, deer: 0.045, bear: 0.045, wolf: 0.042, dog: 0.04, boar: 0.042, pig: 0.038, cerdoli: 0.04, elephant: 0.036, lion: 0.036, gorilla: 0.016, sobek: 0.045, socavon: 0.04, encono: 0.04, raigon: 0.04, amasijo: 0.04, engendro: 0.04, lobizon: 0.05, aracne: 0.04, atomo: 0.04, coloso: 0.04, bigfoot: 0.042, cow: 0.036, fox: 0.035, goat: 0.03, sheep: 0.027, cat: 0.028,
   rabbit: 0.028, mouse: 0.02, chicken: 0.018, meerkat: 0.022, ratel: 0.034, aardvark: 0.034, snake: 0.036, viper: 0.024, cobra: 0.032, boa: 0.036,
-  jaguar: 0.045, anteater: 0.036, monkey: 0.028, sloth: 0.024, mole: 0.03, hedgehog: 0.02, tortoise: 0.018, chameleon: 0.018, lizard: 0.03, scorpion: 0.016, crab: 0.022,
+  jaguar: 0.045, anteater: 0.036, monkey: 0.028, sloth: 0.024, mole: 0.03, squirrel: 0.03, hedgehog: 0.02, tortoise: 0.018, chameleon: 0.018, lizard: 0.03, scorpion: 0.016, crab: 0.022,
 };
-const SMALL = new Set(['anteater', 'tortoise', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'monkey', 'sloth', 'jaguar']);
+const SMALL = new Set(['anteater', 'tortoise', 'crab', 'scorpion', 'mole', 'squirrel', 'hedgehog', 'chameleon', 'lizard', 'monkey', 'sloth', 'jaguar']);
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 const ISLET = 60;                                                         // un pedacito de tierra más chico que esto no es adonde volver
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
@@ -202,7 +202,7 @@ export function iceExitStep(grid, rng, o, tick) {
   if (X.ph === 'go') {
     const j = down(grid, D, i, 2, q => !isleTile(grid.map, q)), tx = j % grid.w + 0.5, ty = ((j / grid.w) | 0) + 0.5, dx = tx - o.x, dy = ty - o.y, d = Math.hypot(dx, dy);
     if (!isle || (j === i && d < 0.2)) { X.ph = 'look'; X.t = hesitates(mindOfC(o)); return true; }
-    const k = Math.min(d, v * 0.7); o.x += dx / d * k; o.y += dy / d * k; if (Math.abs(dx) > 0.1) o.face = dx > 0 ? 1 : -1; if (['mole', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab'].includes(o.k)) { o.hx = dx / d; o.hy = dy / d; } return true;
+    const k = Math.min(d, v * 0.7); o.x += dx / d * k; o.y += dy / d * k; if (Math.abs(dx) > 0.1) o.face = dx > 0 ? 1 : -1; if (['mole', 'squirrel', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab'].includes(o.k)) { o.hx = dx / d; o.hy = dy / d; } return true;
   }
   if (X.ph === 'look') { if (--X.t > 0) return true; X.ph = 'swim'; burst(o.x, o.y, 'splash', rng); }
   const r = stroke(grid, D, o, X.s, v, 1 - (o.ve ?? 1), tick), wet = r === 'swim'; X.on = r;
@@ -211,7 +211,7 @@ export function iceExitStep(grid, rng, o, tick) {
     if (['jaguar', 'tortoise', 'monkey'].includes(o.k)) { o.hx = o.x; o.hy = o.y; }   // su territorio empieza acá
     return true;
   }
-  if (['mole', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab'].includes(o.k)) { o.hx = X.s.hx ?? 1; o.hy = X.s.hy ?? 0; }
+  if (['mole', 'squirrel', 'hedgehog', 'scorpion', 'chameleon', 'lizard', 'crab'].includes(o.k)) { o.hx = X.s.hx ?? 1; o.hy = X.s.hy ?? 0; }
   o.swim = wet ? 2 : 0; if (o.k === 'mole') o.stroke = wet;
   if (r === 'rest') o.ve = Math.min(1, (o.ve ?? 0.8) + 0.0012); else if (wet) o.ve = Math.max(0, (o.ve ?? 0.8) - 0.00016);
   if (wet && o.ve <= 0 && (X.weak = (X.weak ?? 0) + 1) > 2500) die(o, 'ahogado');

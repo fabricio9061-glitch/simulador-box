@@ -1,12 +1,12 @@
 // El retrato de las criaturas chicas para el menú, la ficha y los contadores: es su mismo cuerpo del mapa, quieto.
 // Así un ícono nunca queda distinto del animal que se ve en la isla. (Los animales grandes: beastFrame de beasts.js.)
-import { critterRig } from './critter-rig.js?v=863';
-import { drawWhale } from './whale.js?v=863';
-import { half } from './plants.js?v=863';
-import { BUGS, bugPortrait } from './bug-portraits.js?v=863';
-import { marked, markOf } from './marks.js?v=863';
+import { critterRig } from './critter-rig.js?v=864';
+import { drawWhale } from './whale.js?v=864';
+import { half } from './plants.js?v=864';
+import { BUGS, bugPortrait } from './bug-portraits.js?v=864';
+import { marked, markOf } from './marks.js?v=864';
 import { illLook } from '../world/mad.js';
-import { nestLayers } from './bird-nests.js?v=863';
+import { nestLayers } from './bird-nests.js?v=864';
 import { FISH_ID } from '../data/foodweb.js';
 import { dozing } from '../world/critter-mind.js';
 
@@ -18,7 +18,7 @@ const POSE = {
   dragon: { s: 'lie' }, jaguar: { s: 'idle' }, anteater: { s: 'idle' }, monkey: { s: 'idle' }, caiman: { s: 'idle' }, tortoise: { s: 'idle' },
   duck: { s: 'idle', land: 1 }, owl: { s: 'perch' }, eagle: { s: 'nest' }, vulture: { s: 'nest' }, heron: { s: 'stand' }, swallow: { s: 'fly', z: 1 }, bat: { s: 'fly', z: 1 },
   parrot: { s: 'perch' }, toucan: { s: 'perch' }, sloth: { s: 'hang', z: 1 },
-  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, chameleon: { s: 'still', tone: 'calm' }, lizard: { s: 'still', ph: 0.23, sex: 'M', tail: 1, sz: 1 }, hedgehog: { s: 'walk' }, mole: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
+  fish: { p: 0.5 }, ...Object.fromEntries(FISH_ID.map((id, sp) => [id, { k: 'fish', p: 0.5, sp }])), frog: { s: 'idle' }, turtle: { s: 'walk' }, scorpion: { s: 'wait' }, chameleon: { s: 'still', tone: 'calm' }, lizard: { s: 'still', ph: 0.23, sex: 'M', tail: 1, sz: 1 }, squirrel: { s: 'sit', got: 'walnut', coat: 0 }, hedgehog: { s: 'walk' }, mole: { s: 'walk' }, crab: { s: 'chase' }, shark: { s: 'swim' }, orca: { s: 'swim' },
 };
 // Las crías que en el mapa tienen su propio dibujo: 'duckKid' es el patito y 'eagleNest' el aguilucho en el nido. Las que son el adulto más chico usan el del adulto.
 const KIDS = { duck: {}, penguin: {}, polar: { sz: 0.5 }, jaguar: {}, seal: { sz: 0.6 }, eagle: {}, heron: {}, monkey: { mom: 1 } }, NESTED = /^(owl|eagle|vulture|heron|swallow|parrot|toucan)$/;

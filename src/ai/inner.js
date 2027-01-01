@@ -9,7 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
-import { goThrough, waysThought } from './lived.js?v=863';
+import { goThrough, waysThought } from './lived.js?v=864';
 import { wayThought } from './craft.js';
 import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
@@ -33,7 +33,7 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
-import { critterShipThought } from '../world/mothership-mind.js?v=863';
+import { critterShipThought } from '../world/mothership-mind.js?v=864';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -49,7 +49,7 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=863';
+import { phaseOf } from '../core/calendar.js?v=864';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
@@ -57,13 +57,13 @@ import { envoyThought } from './jobs/envoy-jobs.js';
 import { marchThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=863';
-import { dryThought } from '../world/drying.js?v=863';
-import { tendThought } from '../world/stall.js?v=863';
-import { shopThought } from '../world/shops.js?v=863';
-import { mintThought } from '../world/coinage.js?v=863';
-import { lookoutThought } from '../world/lookout.js?v=863';
-import { watchThought } from '../world/watch.js?v=863';
+import { repelThought } from '../world/invaders.js?v=864';
+import { dryThought } from '../world/drying.js?v=864';
+import { tendThought } from '../world/stall.js?v=864';
+import { shopThought } from '../world/shops.js?v=864';
+import { mintThought } from '../world/coinage.js?v=864';
+import { lookoutThought } from '../world/lookout.js?v=864';
+import { watchThought } from '../world/watch.js?v=864';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, humanThought } from './human-mind.js';
@@ -72,34 +72,34 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=863';
+import { lodgerThought } from './lodgers.js?v=864';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=863';
-import { iceExitThought } from '../world/ice-exit.js?v=863';
-import { fareThought } from './small-fare.js?v=863';
-import { otterThought } from './otters.js?v=863';
-import { bigThought } from './big-game.js?v=863';
-import { mooseThought } from './moose.js?v=863';
-import { lionThought } from './lions.js?v=863';
-import { colosoThought } from './coloso.js?v=863';
-import { atomoThought } from './atomo.js?v=863';
-import { sobekThought } from './sobek.js?v=863';
-import { lobizonThought } from './lobizon.js?v=863';
-import { socavonThought } from './socavon.js?v=863';
-import { enconoThought } from './encono.js?v=863';
-import { raigonThought } from './raigon.js?v=863';
-import { amasijoThought } from './amasijo.js?v=863';
-import { engendroThought } from './engendro.js?v=863';
-import { aracneThought } from './aracne.js?v=863';
-import { bigfootThought } from './bigfoot.js?v=863';
-import { gorillaThought } from './gorillas.js?v=863';
-import { snakeThought } from './snakes.js?v=863';
+import { petThought } from './pets.js?v=864';
+import { iceExitThought } from '../world/ice-exit.js?v=864';
+import { fareThought } from './small-fare.js?v=864';
+import { otterThought } from './otters.js?v=864';
+import { bigThought } from './big-game.js?v=864';
+import { mooseThought } from './moose.js?v=864';
+import { lionThought } from './lions.js?v=864';
+import { colosoThought } from './coloso.js?v=864';
+import { atomoThought } from './atomo.js?v=864';
+import { sobekThought } from './sobek.js?v=864';
+import { lobizonThought } from './lobizon.js?v=864';
+import { socavonThought } from './socavon.js?v=864';
+import { enconoThought } from './encono.js?v=864';
+import { raigonThought } from './raigon.js?v=864';
+import { amasijoThought } from './amasijo.js?v=864';
+import { engendroThought } from './engendro.js?v=864';
+import { aracneThought } from './aracne.js?v=864';
+import { bigfootThought } from './bigfoot.js?v=864';
+import { gorillaThought } from './gorillas.js?v=864';
+import { snakeThought } from './snakes.js?v=864';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=863';
-import { comfortThought, cozyThought } from './comfort.js?v=863';
+import { awayThought } from '../world/body-heat.js?v=864';
+import { comfortThought, cozyThought } from './comfort.js?v=864';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -649,7 +649,7 @@ export function thoughtP(w, e, tick) {
 }
 // Criatura chica. Cómo busca su comida cada especie (default: las demás): cuánta hambre tiene lo dice hungerSay, con las marcas de la ficha.
 const SEEK = {
-  Eat: { default: 'busco comida', seal: 'busco peces', seaotter: 'busco erizos y almejas', camazotz: 'busco sangre', kraken: 'busco algo grande', axolotl: 'busco larvas y renacuajos', octopus: 'busco cangrejos y almejas', urchin: 'busco algas', coral: 'espero que pase plancton', clam: 'cuelo plancton', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', beetle: 'busco larvas de mosca', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', chameleon: 'espero que se acerque un bicho', lizard: 'corro atrás de los bichos', hedgehog: 'busco bichos olfateando', mole: 'busco larvas bajo tierra', crab: 'busco qué comer en la playa' },
+  Eat: { default: 'busco comida', seal: 'busco peces', seaotter: 'busco erizos y almejas', camazotz: 'busco sangre', kraken: 'busco algo grande', axolotl: 'busco larvas y renacuajos', octopus: 'busco cangrejos y almejas', urchin: 'busco algas', coral: 'espero que pase plancton', clam: 'cuelo plancton', penguin: 'busco peces y krill', polar: 'busco un animal muerto', parrot: 'busco fruta y semillas', toucan: 'busco fruta', monkey: 'busco fruta y brotes', sloth: 'busco hojas tiernas', tortoise: 'busco bayas', whale: 'busco krill', krill: 'busco plancton', bee: 'busco flores', butterfly: 'busco flores', anteater: 'busco hormigas', caterpillar: 'busco hojas tiernas', hopper: 'busco pasto tierno', cricket: 'busco pasto tierno', beetle: 'busco larvas de mosca', bat: 'busco bichos en el aire', swallow: 'busco bichos en el aire', scorpion: 'busco algún bicho', chameleon: 'espero que se acerque un bicho', lizard: 'corro atrás de los bichos', squirrel: 'busco semillas y nueces', hedgehog: 'busco bichos olfateando', mole: 'busco larvas bajo tierra', crab: 'busco qué comer en la playa' },
   Graze: { default: 'busco en el fondo', tortoise: 'busco pasto tierno', turtle: 'busco algas' },
   Forage: { default: 'busco en la orilla', penguin: 'junto piedritas para el nido', monkey: 'bajo por bayas o fruta caída', toucan: 'bajo por bichos y bayas', crab: 'escarbo la arena mojada', frog: 'busco bichos en la orilla' },
   Hunt: { default: 'busco qué cazar', dragon: 'salgo a buscar un rebaño', orca: 'busco focas y peces', scorpion: 'busco dónde esperar a que pase un bicho', chameleon: 'busco una mata con más bichos', lizard: 'salgo a cazar bichos', hedgehog: 'camino olfateando bichos', mole: 'busco isocas bajo tierra', polar: 'busco focas', vulture: 'busco un animal muerto', toucan: 'vi un nido sin nadie que lo cuide', frog: 'espero que pase un bicho', bat: 'cazo bichos en el aire', swallow: 'cazo bichos en el aire' },
@@ -658,7 +658,7 @@ const CW = {
   Sleep: 'Tengo sueño: me voy a dormir', Hide: 'Acá me asustaron una vez: mejor me escondo',
   Bask: 'Aprovecho el sol', Clean: 'Me saco las algas de encima', Spar: 'Defiendo mi lugar', Spawn: 'Es la noche de largar los huevos',
   Explore: 'Tengo curiosidad: salgo a ver qué hay', Social: 'Quiero estar con los míos', Brood: 'Cuido mis huevos', Play: '¡A jugar!',
-  Groom: 'Me arreglo un poco', Call: 'Canto para que me oigan las hembras',
+  Store: 'Ya comí. Guardo un poco para después', Groom: 'Me arreglo un poco', Call: 'Canto para que me oigan las hembras',
 };
 // El pichón en el nido no caza ni se va a esconder: pide comida, mira, duerme y se aplasta si algo lo asusta.
 const NESTLING = new Set(['owl', 'eagle', 'vulture', 'heron', 'parrot', 'toucan']);

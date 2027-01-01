@@ -1,6 +1,6 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { HEALS, healWill } from './own-call.js?v=863';
+import { HEALS, healWill } from './own-call.js?v=864';
 import { bad, luckOf, noCure, times } from './luck.js';
 
 // Enfermedades: la gripe se contagia entre vecinos y casi siempre se cura sola si el enfermo descansa y come;

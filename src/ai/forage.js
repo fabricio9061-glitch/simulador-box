@@ -44,6 +44,7 @@ export const PLANT_FOOD = {
   wolf: { bush: true, fall: set(LOW), give: 0.05 },
   ratel: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
   meerkat: { bush: true, fall: set(SOFT, CACTUS), give: 0.1, take: 0.5 },   // pesa menos de un kilo: media tuna le llena bastante
+  squirrel: { fungi: 2, bush: true, fall: set(LOW, 'walnut', FUNGI), high: set('walnut', LOW), left: 0.1, give: 0.08, take: 0.34 },
   hedgehog: { bush: true, fall: set(SOFT), give: 0.06, take: 0.25 },
   dog: { bush: true, fall: set(LOW, 'banana'), give: 0.06 },
 };
@@ -101,7 +102,7 @@ export function biteFruit(grid, id, i) {
   return F.give;
 }
 // Para la ficha de los hongos: todos los que los comen, sacados de la misma tabla que «Qué come».
-const EATERS = { tortoise: 'las tortugas de tierra', monkey: 'los monos', cerdoli: 'los cerdolíes' };
+const EATERS = { tortoise: 'las tortugas de tierra', monkey: 'los monos', squirrel: 'las ardillas', cerdoli: 'los cerdolíes' };
 export const fungiText = () => `Las setas se comen: las juntan los aldeanos, los orcos, los elfos, los aliens y los neandertales, y los enanos además las cultivan. De los animales, las comen ${list(Object.keys(FOODWEB).filter(id => id !== 'human' && FOODWEB[id].eats.includes('hongos')).map(id => MANY[id] ?? EATERS[id] ?? FOODWEB[id].name.toLowerCase()))}.`;
 // Para la ficha del árbol: quiénes comen su fruta.
 const MANY = { socavon: 'los socavones', encono: 'los enconos', raigon: 'los raigones', amasijo: 'los amasijos', engendro: 'los engendros', lobizon: 'los lobizones', aracne: 'las arañas mutadas', sobek: 'los cocodrilos mutados', atomo: 'los atomosaurios', bigfoot: 'los pie grandes', coloso: 'los colosos', gorilla: 'los gorilas', elephant: 'los elefantes', moose: 'los alces', cow: 'las vacas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', boar: 'los jabalíes', pig: 'los cerdos', rabbit: 'los conejos', mouse: 'los ratones', chicken: 'las gallinas', bear: 'los osos', fox: 'los zorros' };

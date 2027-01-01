@@ -157,6 +157,13 @@ function sprout(grid, o, tick, gaps) {
   if (grid.flower?.[at]) { grid.flower[at] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
   grid.treeCutUntil[at] = tick + SAPLING_TICKS; grid.treeVersion++; const E = grid.eth ??= {}; E.naceDeSemilla = (E.naceDeSemilla ?? 0) + 1; return true;
 }
+// Una semilla enterrada que nadie fue a buscar (squirrels.js): si el lugar sirve, brota ahí. Lo que alguien despejó a propósito queda despejado.
+export function growFrom(grid, i, code, tick) {
+  if (!code || (grid.cleared[i] && !grid.planted[i]) || grid.street?.[i] || grid.bush?.[i] || !seedling(grid, i) || grid.map.bio[i] === B.desert || grid.map.bio[i] === B.beach) return false;
+  const was = [grid.planted[i], grid.cleared[i]]; grid.planted[i] = code + SOWN; grid.cleared[i] = 0; if (!treeAt(grid, i)) { [grid.planted[i], grid.cleared[i]] = was; return false; }
+  if (grid.flower?.[i]) { grid.flower[i] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); }
+  grid.treeCutUntil[i] = tick + SAPLING_TICKS; grid.treeVersion++; const E = grid.eth ??= {}; E.naceDeSemilla = (E.naceDeSemilla ?? 0) + 1; return true;
+}
 const MUD = 1.5 * TICKS_PER_DAY, SEEDS = 7;
 export function sweep(grid, i, tick) {
   const S = grid.swept ??= [], q = S.find(o => o[0] === i); if (q) { q[2] = tick; return; }
