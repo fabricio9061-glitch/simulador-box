@@ -887,15 +887,16 @@ export const VILLAGER_JOBS = {
     label: 'Juntando huevos',
     start(ctx, e, job) {
       const { w, grid } = ctx;
-      job.egg = (grid.ranch.eggs ?? []).find(g => w.has(g, 'Egg') && !reserved(grid).has(g));
+      job.egg = (grid.ranch.eggs ?? []).find(g => w.has(g, 'Egg') && !w.get(g, 'Egg').bad && !reserved(grid).has(g));
       if (job.egg == null) { job.ok = false; return; }
       reserved(grid).add(job.egg);
       job.ok = goTo(ctx, e, ...posOf(w, job.egg), { maxNodes: 4000 });
     },
     step(ctx, e, job) {
-      if (!job.ok || !ctx.w.has(job.egg, 'Egg')) return 'FAIL';
+      const egg = ctx.w.get(job.egg, 'Egg');
+      if (!job.ok || !egg || egg.bad) return 'FAIL';   // puede echarse a perder en el camino
       if (!arrived(ctx, e)) return 'RUNNING';
-      put(ctx.w.get(e, 'Inventory'), 'egg', 1);
+      if (!put(ctx.w.get(e, 'Inventory'), 'egg', 1)) return 'FAIL';
       ctx.w.destroy(job.egg);
       return 'DONE';
     },

@@ -32,8 +32,9 @@ export const cracks = (rng, k, mom, part) => rng() < ODDS[k][2] * part * (0.5 + 
 export const layOdds = (k, mom, bad = 0) => { const [d, r] = ODDS[k]; return Math.round(Math.min(0.9, d + r * (1.6 - (mom?.vf ?? 0.6)) + bad) * 100) / 100; };
 export const deadEgg = (o, k) => hash((o.at ?? 0) + k * 131, 77, 5) < (o.dud ?? 0);
 export const deadIn = (o, n) => { let d = 0; for (let k = 0; k < n; k++) if (deadEgg(o, k)) d++; return d; };
-export const paleEggs = (o, n, tick) => (tick - o.at > PALE * DAY ? deadIn(o, n) : 0);
-export const PALE = 0.6;                                                    // a los cuántos días se nota que está blanco
+// Como en el dibujo, la edad se mide en días para peces y ranas, y en fracción de la incubación para el ajolote.
+export const PALE = 0.6;
+export const paleEggs = (o, n, tick, unit = DAY) => ((tick - o.at) / unit > PALE ? deadIn(o, n) : 0);
 
 // ---- los que quedaron: { k, why: 'dud' | 'rot' | 'broken', at, until, nest } o, en el suelo, { ..., x, y }; en critterState.badEggs ----
 const LASTS = { broken: 0.6, dud: 1.5, rot: 1.5 };                          // el roto lo sacan o se lo comen enseguida; el otro tardan en darse cuenta

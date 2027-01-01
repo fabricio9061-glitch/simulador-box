@@ -76,6 +76,7 @@ export function axoEggsTick(grid, rng, list, tick) {
   const cs = grid.critterState; if (!cs) return;
   if (cs.axoCones?.length) cs.axoCones = cs.axoCones.filter(q => tick - q.at < 600);
   if (!cs.axoEggs?.length) return;
+  const before = list.length;
   cs.axoEggs = cs.axoEggs.filter(e => {
     const L = grid.lakes[e.L]; if (!(e.n > 0) || !L) return false;
     if (!wetIn(grid, L, e.x, e.y)) return (e.dry = (e.dry ?? 0) + 20) < 400;   // bajó el agua: se secan
@@ -85,8 +86,10 @@ export function axoEggsTick(grid, rng, list, tick) {
       const q = axoEggAt(e, k), p = wetIn(grid, L, q[0], q[1]) ? q : [e.x, e.y], g = e.tones ?? ['ww', 'ww'], tone = g[0][rng() < 0.5 ? 0 : 1] + g[1][rng() < 0.5 ? 0 : 1];
       list.push(hatchTiny(newAxolotl(L, rng() < 0.5 ? 'M' : 'F', p[0], p[1], rng, { young: true, sz: 0.22, vf: 0.8, born: tick, tone, ...(e.par ? { par: e.par } : {}) }), tick, k)); count(grid, 'ajoloteNace');
     }
-    cs.axoNews = 'Nacieron ajolotes: salieron de los huevos pegados en las plantas y se arreglan solos'; return false;
+    return false;
   });
+  const born = list.length - before;
+  if (born) cs.axoNews = born === 1 ? 'Nació un ajolote del huevo pegado a una planta' : 'Nacieron ajolotes: salieron de los huevos pegados en las plantas y se arreglan solos';
 }
 
 // ---- qué hay para comer ----
