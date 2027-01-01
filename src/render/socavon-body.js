@@ -2,12 +2,12 @@
 // que terminan en manos de topo, anchas y con uñas como picos. Del enano le queda la cara, la nariz grande, la barba, que ahora son hilos de piedra como los de una cueva, y el cinturón.
 // Del Mutágeno, los cristales rosados que le crecieron en el lomo. Le crece musgo arriba. B.glow: cuántas piedras más le salieron de las heridas (eth.crust, ai/socavon.js).
 // Medidas en puntos del dibujo; un enano mide 17.
-import { R, px } from './rig-kit.js?v=889';
-import { flesh, limb, voval } from './flesh.js?v=889';
-import { mix, shade, rot } from './body.js?v=889';
-import { hurt } from './hurt-now.js?v=889';
-import { crystal, rock, slab } from './stone-art.js?v=889';
-import { folkPoses } from './folk-acts.js?v=889';
+import { R, px } from './rig-kit.js?v=890';
+import { flesh, limb, voval } from './flesh.js?v=890';
+import { mix, shade, rot } from './body.js?v=890';
+import { hurt } from './hurt-now.js?v=890';
+import { crystal, rock, slab } from './stone-art.js?v=890';
+import { folkPoses } from './folk-acts.js?v=890';
 
 const ROCKY = { n: 0.34, e: 0.3, s: 3.6 }, lerp = (a, b, k) => a + (b - a) * k;
 

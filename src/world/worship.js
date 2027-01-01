@@ -11,7 +11,7 @@
 // village.feast = { shrine, by, k, why, at, phase: gather | rite | eat | dance, since, tale, came: [] }
 import { meatTable } from '../data/meats.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=889';
+import { hourOf } from '../core/calendar.js?v=890';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
@@ -20,20 +20,21 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { roomToBuild } from './build-room.js?v=889';
-import { dirty } from './clearing.js?v=889';
+import { roomToBuild } from './build-room.js?v=890';
+import { dirty } from './clearing.js?v=890';
 import { onCastle } from './townplan.js';
 import { onCave, onRock } from './ground.js';
 import { solidAt } from './drawn-room.js';
 import { waterIn } from './dry-land.js';
-import { temperOf } from './society.js?v=889';
-import { FOOD, humOf, wrong, tally } from './brawl.js?v=889';
-import { adultsOf, sentence } from './orders.js?v=889';
-import { prayerThought } from './prayers.js?v=889';
-import { giftName, giveThought, offerNow } from './offerings.js?v=889';
-import { devotionSystem, dreadThought, dreads, feastPull, feastReason } from './devotion.js?v=889';
-import { riteJob, riteThought, scarred } from './sacrifice.js?v=889';
-import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=889';
+import { temperOf } from './society.js?v=890';
+import { FOOD, humOf, wrong, tally } from './brawl.js?v=890';
+import { adultsOf, sentence } from './orders.js?v=890';
+import { prayerThought } from './prayers.js?v=890';
+import { giftName, giveThought, offerNow } from './offerings.js?v=890';
+import { zealotSystem, zealThought } from './zealot.js?v=890';
+import { devotionSystem, dreadThought, dreads, feastPull, feastReason } from './devotion.js?v=890';
+import { riteJob, riteThought, scarred } from './sacrifice.js?v=890';
+import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=890';
 
 export const ALTAR_BOX = [-1, 1, -2, 0], HOUR = TPD / 24;
 export const LEVELS = [null, { name: 'Altar de piedras' }, { name: 'Altar', followers: 4, cost: { stone: 4, wood: 4 }, age: 1.5 }, { name: 'Templo', followers: 7, cost: { stone: 8, wood: 8 }, age: 3 }];
@@ -101,7 +102,7 @@ export function eatGift(w, e, st) { const F = edible(), i = (st.gifts ?? []).fin
 // ---- rezar ----
 // A qué hora va cada uno: la mayoría, cuando va el resto; el solitario, cuando no hay nadie.
 export const prayHour = (w, e, a) => { const s = hash(a, 3, 881) < 0.5 ? 7 : 17; return mindOf(w, e).social > 0.36 ? s + hash(e, a, 882) * 0.8 : 9 + hash(e, a, 883) * 6; };
-const wantsPray = (w, e, day) => { const c = creed(w, e), q = feOf(w, e), m = mindOf(w, e); return c.c * 0.8 + 0.2 * m.social + (q?.pray ? 0.25 : 0) + (w.has(e, 'Grief') ? 0.15 : 0) - 0.15 * m.active + (hash(e, day, 884) - 0.5) * 0.4 > 0.42; };
+const wantsPray = (w, e, day) => { const c = creed(w, e), q = feOf(w, e), m = mindOf(w, e); return c.c * 0.8 + 0.2 * m.social + (q?.pray ? 0.25 : 0) + (q?.zeal ? 0.4 : 0) + (w.has(e, 'Grief') ? 0.15 : 0) - 0.15 * m.active + (hash(e, day, 884) - 0.5) * 0.4 > 0.42; };
 export function prayed(w, grid, e, st, mates, tick) {
   const q = fe(w, e), c = creed(w, e), M = w.get(e, 'Mood'); q.prayDay = Math.floor(tick / TPD); q.was = { at: tick, n: mates.length + 1, hid: !st || undefined };
   if (c.k) nudge(w, e, c.k, 0.035 + 0.01 * Math.min(4, mates.length)); if (M) M.stress = Math.max(0, M.stress - 0.08); for (const o of mates) bond(w, e, o, 0.02, false);
@@ -124,7 +125,7 @@ function callFeast(w, grid, v, tick) {
   for (const a of altars(w)) {
     const st = w.get(a, 'Structure'); if ((st.village ?? 0) !== vid(v) || st.lv < 1 || Math.hypot(w.get(a, 'Position').x - v.center[0], w.get(a, 'Position').y - v.center[1]) > 28 || tick - (st.feastAt ?? st.doneAt ?? 0) < (st.feastAt == null ? 0.3 : 2) * TPD) continue;
     const L = flock(w, v, st.fold).filter(e => !w.get(e, 'Brain').asleep); if (L.length < MIN) continue; const T = st.god === 'you' ? feastReason(w, v, L, tick) : null; if (st.feastAt != null && !T?.love && tick - st.feastAt < 3.2 * TPD) continue;   // por cariño se juntan más seguido
-    const by = L.filter(e => creed(w, e).c * 0.6 + mindOf(w, e).social * 0.7 + (hash(e, Math.floor(tick / TPD), 885) - 0.5) * 0.4 + feastPull(w, e, st.god) > 0.62).sort((x, y) => mindOf(w, y).social - mindOf(w, x).social)[0]; if (by == null) continue;
+    const by = L.filter(e => creed(w, e).c * 0.6 + mindOf(w, e).social * 0.7 + (hash(e, Math.floor(tick / TPD), 885) - 0.5) * 0.4 + feastPull(w, e, st.god) + (feOf(w, e)?.zeal ? 0.2 : 0) > 0.62).sort((x, y) => mindOf(w, y).social - mindOf(w, x).social)[0]; if (by == null) continue;
     const g = godById(st.god), why = T?.why ?? REASONS.find(r => r[0](w, v, g, tick, grid))?.[1] ?? (st.feasts ? 'juntarse, que hace días que no lo hacen' : 'estrenar el altar');
     v.feast = { shrine: a, by, k: st.god, why, at: tick, phase: 'gather', since: tick, came: [] }; tally(grid, 'fiesta'); log(v, tick, `${nameOf(w, by)} invitó a todos a una fiesta ${forGod(st.god)}, para ${why}`); return;
   }
@@ -239,7 +240,7 @@ export const outcast = (w, e, tick) => { const q = feOf(w, e); return !q ? 0 : s
 
 let ROOT = null;
 export function worshipSystem(w, grid, root, tick) {
-  ROOT = root; if (!root || tick % 20 !== 5) return; if (tick % 100 === 65) devotionSystem(w, grid, root, tick); const h = hourOf(tick), day = Math.floor(tick / TPD);
+  ROOT = root; if (!root || tick % 20 !== 5) return; if (tick % 100 === 65) { devotionSystem(w, grid, root, tick); zealotSystem(w, grid, root, tick); } const h = hourOf(tick), day = Math.floor(tick / TPD);
   for (const v of allVillages(root)) {
     if (!v.center) continue; if (grid.weather === 'rain') v.rainAt = tick; runFeast(w, grid, v, tick);
     if (!v.feast && h >= 15.6 && h < 17 && v.feastTry !== day) { v.feastTry = day; callFeast(w, grid, v, tick); }
@@ -260,7 +261,7 @@ export function worshipPerson(w, e, tick) {
   if (q.was && tick - q.was.at < 2 * TPD) out.push(['calm', q.was.hid ? 'a solas, donde nadie lo viera'.replace('lo', f ? 'la' : 'lo') : q.was.n > 1 ? `en el altar, con ${q.was.n - 1} más` : 'en el altar, a solas', 'Rezó:']); if (q.party && tick - q.party.at < 3 * TPD) out.push(['happy', `en la fiesta ${forGod(q.party.k)}`, 'Estuvo:']); return out;
 }
 export function worshipThought(w, e, tick) {
-  const pt = prayerThought(w, e, tick) ?? riteThought(w, allVillages(ROOT).find(v => vid(v) === (w.get(e, 'Home')?.village ?? 0)), e, tick) ?? giveThought(w, e, tick) ?? dreadThought(w, e, tick); if (pt) return pt; const j = w.get(e, 'Brain').job, q = feOf(w, e); if (!j || !q) return null; const c = creed(w, e);
+  const pt = prayerThought(w, e, tick) ?? riteThought(w, allVillages(ROOT).find(v => vid(v) === (w.get(e, 'Home')?.village ?? 0)), e, tick) ?? giveThought(w, e, tick) ?? dreadThought(w, e, tick) ?? zealThought(w, e, tick); if (pt) return pt; const j = w.get(e, 'Brain').job, q = feOf(w, e); if (!j || !q) return null; const c = creed(w, e);
   if (j.type === 'Pray') return j.hid ? 'Que no me vea nadie.' : q.pray ? `Ojalá me escuche: ${q.pray.for === 'food' ? 'falta comida.' : q.pray.for === 'sick' ? 'me quiero curar.' : q.pray.for === 'kin' ? `que se cure ${q.pray.name}.` : q.pray.for === 'rain' ? 'que llueva.' : q.pray.for === 'beast' ? 'que no vuelva esa fiera.' : 'no doy más.'}` : 'Acá se me aquieta la cabeza.';
   if (j.type === 'Feast') return c.k ? 'Qué lindo cuando estamos todos.' : 'Yo no creo mucho en esto, pero la comida está buena.';
   if (j.type === 'RaiseAltar') return 'Una piedra más. Va a quedar lindo.'; if (j.type === 'Topple') return 'Ese altar no tendría que estar acá.'; return null;
