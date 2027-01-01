@@ -53,8 +53,8 @@ export function canHut(grid, x, y, box = HOUSE_ART) {
 // La aldea deja aire entre sus edificios: ningún otro edificio ni obra grande a menos de 4 casillas,
 // así queda lugar para caminos y el pueblo no se ve amontonado.
 const SPREAD = 4;
-export function spacious(grid, x, y) {
-  for (let dy = -SPREAD; dy <= SPREAD; dy++) for (let dx = -SPREAD; dx <= SPREAD; dx++) {
+export function spacious(grid, x, y, r = SPREAD) {
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
     const i = (y + dy) * grid.w + x + dx;
     if (grid.blocked[i] || bigKind(grid.plan[i]) || (grid.pen?.[i] ?? -1) >= 0 || grid.plan[i] === BUILD.FENCE || grid.built[i] === BUILD.FENCE) return false;   // tampoco dentro de un corral
@@ -63,7 +63,7 @@ export function spacious(grid, x, y) {
 }
 // Dónde va un edificio nuevo: lo piensa townplan.js según para qué es. Devuelve [x, y] (con .why, el motivo) o null.
 export const overRuin = (grid, x, y, r = 3) => (grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < r && Math.abs(q[1] - y) < r);   // ahí hay algo que se puede arreglar (ruins.js)
-export const hutSite = (grid, village, kind = 'hut') => chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y) && !overRuin(grid, x, y) });
+export const hutSite = (grid, village, kind = 'hut') => [SPREAD, SPREAD - 1].reduce((s, r) => s ?? chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y) && spacious(grid, x, y, r) && !overRuin(grid, x, y) }), null);   // un pueblo grande que ya no tiene claros arma más apretado, sin encimar: si no, se quedaba sin molino y sin más casas
 
 export function makeHut(w, grid, village, x, y) {
   const hut = w.create();
