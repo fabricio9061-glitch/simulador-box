@@ -10,22 +10,22 @@ import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=880';
+import { YEAR } from '../core/calendar.js?v=881';
 import { SPECIES } from '../data/species.js';
 import { burst, floatText } from '../core/fx.js';
-import { did } from '../core/achievements.js?v=880';
+import { did } from '../core/achievements.js?v=881';
 import { lifeStage } from '../entities/spawn.js';
 import { clamp, fly3 } from './critters.js';
 import { cliffHome } from './vultures.js';
 import { mindOfC, scared } from './critter-mind.js';
-import { ownHours } from '../ai/own-hours.js?v=880';
+import { ownHours } from '../ai/own-hours.js?v=881';
 import { decide, foodMemory } from '../ai/critter-brain.js';
 import { remember, aName } from '../ai/mind.js';
 import { fightBack } from '../ai/fight.js';
 import { spook } from '../ai/temper.js';
 import { taste, ate } from '../ai/diet.js';
 import { claim, myKill, biteC, killText } from '../ai/larder.js';
-import { seize, unhand } from './powers.js?v=880';
+import { seize, unhand } from './powers.js?v=881';
 import { structures, fuelAt, ignite } from './fire.js';
 import { singe } from './sear.js';
 import { noteDanger } from './danger.js';
@@ -83,7 +83,7 @@ function terror(w, grid, o, tick, r, hurt = false) {
   for (const e of w.query('Species', 'Position', 'Brain', 'Health')) {
     const p = w.get(e, 'Position'); if (e === o.hold || Math.abs(p.x - o.x) > r || Math.abs(p.y - o.y) > r || gap(p, o) > r) continue;
     const b = w.get(e, 'Brain'); if (b.inside || b.inDen || w.get(e, 'Mover')?.aloft) continue;
-    if (person(w, e)) { b.asleep = false; if (!w.has(e, 'Soldier') && !w.has(e, 'Bow') && b.job?.type !== 'Stand') spook(w, grid, e, o, tick, hurt); remember(b, 'danger', o.x, o.y, tick, 0.6, 'dragon'); continue; }
+    if (person(w, e)) { b.asleep = false; if (!w.has(e, 'Soldier') && !w.has(e, 'Bow') && b.job?.type !== 'Stand' && !(b.job?.type === 'DareDragon' && b.job.face)) spook(w, grid, e, o, tick, hurt); remember(b, 'danger', o.x, o.y, tick, 0.6, 'dragon'); continue; }
     if ((SPECIES[w.get(e, 'Species').id].scale ?? 1) > 1.9 && !HERD.has(w.get(e, 'Species').id)) continue;                                   // el elefante no corre
     b.asleep = false; b.retreat = { x: o.x, y: o.y, until: tick + 160 }; b.nextThink = tick; remember(b, 'danger', o.x, o.y, tick, 0.7, 'dragon');
   }
@@ -158,6 +158,7 @@ export function dragonStep(w, grid, rng, o, tick, env) {
       return null;
     }
     case 'eat': eat(w, grid, o, tick); return null;
+    case 'gift': return eatGift(grid, o, tick);
     case 'up': {
       if (fly3(o, clamp(o.x + (o.face ?? 1) * 3, 1, grid.w - 1), clamp(o.y - 0.4, 1, grid.h - 1), HIGH, 0.05) || o.z >= HIGH - 0.1) { o.s = 'soar'; o.t = 1500; if (o.wx == null) aimSoar(w, grid, rng, o, tick); }
       return null;
@@ -218,6 +219,7 @@ function atDen(w, grid, rng, o, tick, env, dx, dy) {
   }
   if (--o.t > 0) return null;
   o.t = 80 + Math.floor(rng() * 60);
+  const gift = (o.vf ?? 1) < 0.85 ? giftBy(grid, o, tick) : null; if (gift) { o.gift = gift.at; o.ate = 0; o.s = 'gift'; o.t = 900; return null; }   // le dejaron carne (world/dragon-folk.js)
   const left = myKill(w, o, tick), vf = o.vf ?? 1, dark = ownHours(o, env, 17, 6.5);
   if (left && vf < 0.75 && gap(left, o) < 4) { o.meal = left.e; o.s = 'eat'; o.t = 900; return null; }
   const raidy = o.grudge && vengeful(o) > 0.3 && dark && env.hour !== 0 && (o.vh ?? 1) > 0.55 && (env.hour >= 20 || env.hour < 4);
@@ -235,6 +237,14 @@ function eat(w, grid, o, tick) {
   if (gap(q, o) > 5) { o.meal = null; o.s = 'home'; return; }
   o.face = s; if (d > 0.05) { const k = Math.min(1, 0.03 / d); o.x += (tx - o.x) * k; o.y += (q.y - 0.05 - o.y) * k; if (d > 0.4) return; }
   if (tick % 14 === 0) { biteC(o, c, 0.9); if (tick % 28 === 0) burst(q.x, q.y, 'dust'); }
+}
+// La carne que le dejó la gente del pueblo. Con la panza llena no sale a cazar, y el enojo se le pasa antes.
+const MORSEL = 0.08, giftBy = (grid, o, tick) => (grid.dragonGifts ?? []).filter(g => g.n > 0 && tick - g.at < 1.5 * DAY && gap(g, o) < 10).sort((a, b) => gap(a, o) - gap(b, o))[0] ?? null;
+function eatGift(grid, o, tick) {
+  const g = (grid.dragonGifts ?? []).find(q => q.at === o.gift && gap(q, o) < 12); if (!g || --o.t <= 0) { leave(o, 'home'); return null; }
+  const s = o.x <= g.x ? 1 : -1; if (!o.ate && !wingTo(o, g.x - s * NECK, g.y - 0.05, 0, CRUISE * 0.35)) return null; if (!o.ate) { o.face = s; o.ate = 1; }
+  if (tick % 20) return null; g.n--; o.vf = Math.min(1, (o.vf ?? 1) + MORSEL); burst(g.x, g.y, 'dust'); if (g.n > 0) return null;
+  tally(grid, 'dragonOfrenda'); if (o.grudge) o.grudge.until -= DAY; leave(o, 'home'); return (o.vf ?? 1) > HUNGRY ? 'El dragón se comió la carne que le dejaron y se quedó tranquilo en su guarida' : 'El dragón se comió la carne que le dejaron, pero se quedó con hambre';
 }
 // Hacia dónde va: a un lugar donde ya comió, a los campos de un pueblo, o a dar una vuelta por la isla.
 function aimSoar(w, grid, rng, o, tick) {
@@ -291,7 +301,7 @@ export function dragonDoing(grid, o) {
   const f = o.sex === 'F', w = grid._w, id = o.hold != null && w?.has(o.hold, 'Species') ? (w.has(o.hold, 'Person') ? nameOf(w, o.hold) : aName(w.get(o.hold, 'Species').id)) : null;
   if (flaming(o, grid.tickNow ?? 0)) return '¡echando fuego!';
   if (o.s === 'soar' || o.s === 'up') return o.goal === 'hunt' ? 'volando alto, buscando un rebaño' : o.goal === 'raid' ? 'volando hacia el pueblo que lo lastimó' : 'dando una vuelta por la isla';
-  return { sleep: f ? 'dormida en su guarida' : 'dormido en su guarida', lie: f ? 'echada en la puerta de su guarida' : 'echado en la puerta de su guarida', dive: '¡en picada sobre su presa!', grip: `apretando contra el suelo a ${id ?? 'su presa'}`, haul: `llevándose por el aire a ${id ?? 'su presa'}`, took: 'en su guarida, con lo que cazó', eat: 'comiendo en su guarida', raid: '¡atacando el pueblo que lo lastimó!' }[o.s] ?? 'volviendo a su guarida';
+  return { sleep: f ? 'dormida en su guarida' : 'dormido en su guarida', lie: f ? 'echada en la puerta de su guarida' : 'echado en la puerta de su guarida', dive: '¡en picada sobre su presa!', grip: `apretando contra el suelo a ${id ?? 'su presa'}`, haul: `llevándose por el aire a ${id ?? 'su presa'}`, took: 'en su guarida, con lo que cazó', eat: 'comiendo en su guarida', gift: 'comiendo la carne que le dejaron', raid: '¡atacando el pueblo que lo lastimó!' }[o.s] ?? 'volviendo a su guarida';
 }
 export function dragonInfo(grid, o) {
   const own = grid._w ? killText(grid._w, o, o.x, o.y, grid.tickNow ?? 0, o.sex === 'F') : '', G = o.grudge ? `Se acuerda del pueblo que lo lastimó${vengeful(o) > 0.3 ? ' y va a volver de noche' : ', pero no quiere volver a acercarse'}` : '';
