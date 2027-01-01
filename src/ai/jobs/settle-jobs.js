@@ -2,11 +2,13 @@
 // viaja caminando. Lo que lleva encima es todo lo que va a tener al llegar.
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
-import { put, take, countOf, total } from '../../entities/inventory.js';
+import { put, take, countOf } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { GOOD_FOOD_LIST } from '../../data/harvest.js';
+import { CROPS, GOOD_FOOD_LIST } from '../../data/harvest.js';
 
 const FOOD = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
+// También deja las gavillas que llevaba en brazos, aunque sean de algodón o de semillas.
+const UNLOAD = new Set(['wood', 'stone', 'iron', 'gold', 'clay', ...FOOD, ...CROPS.flatMap(c => Object.keys(c.out))]);
 const goTo = (ctx, e, tx, ty) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, { adjacent: true, maxNodes: 20000 }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 
@@ -57,9 +59,13 @@ export const SETTLE_JOBS = {
 function pack(w, e, T) {
   const inv = w.get(e, 'Inventory'), st = w.get(w.get(e, 'Home').storage, 'Inventory');
   if (!inv || !st) return;
-  for (const k of ['wood', 'stone', 'iron', 'gold', 'clay', ...FOOD]) { const n = countOf(inv, k); if (n > 0) st.items[k] = countOf(st, k) + take(inv, k, n); }
+  // Descuenta de un lado solo lo que entró en el otro.
+  const move = (from, to, k, limit = Infinity) => {
+    const n = Math.min(limit, countOf(from, k));
+    if (n > 0) take(from, k, put(to, k, n));
+  };
+  for (const k of Object.keys(inv.items)) if (UNLOAD.has(k)) move(inv, st, k);
   const adults = Math.max(1, T.members.filter(o => lifeStage(w, o) !== 'young').length), wood = Math.min(5, Math.ceil(8 / adults) + 1);
-  put(inv, 'wood', take(st, 'wood', Math.min(wood, inv.cap - total(inv))));
-  put(inv, 'seeds', take(st, 'seeds', Math.min(1, inv.cap - total(inv)))); put(inv, 'vseeds', take(st, 'vseeds', Math.min(1, inv.cap - total(inv))));
-  for (const k of FOOD) { const n = Math.min(inv.cap - total(inv), Math.floor(countOf(st, k) / 3)); if (n > 0) put(inv, k, take(st, k, n)); }
+  move(st, inv, 'wood', wood); move(st, inv, 'seeds', 1); move(st, inv, 'vseeds', 1);
+  for (const k of FOOD) move(st, inv, k, Math.floor(countOf(st, k) / 3));
 }

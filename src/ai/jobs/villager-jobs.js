@@ -1104,6 +1104,8 @@ export const VILLAGER_JOBS = {
   // Arar, sembrar o cosechar una casilla de granja.
   Farm: {
     label: 'Trabajando en la granja',
+    // La gavilla va en brazos, además de la bolsa. Las habas polinizadas dan más que el trigo.
+    fits(inv, out) { return reach(inv) >= Object.values(out).reduce((a, b) => a + b, 0); },
     across(ctx, job) {                                                 // un campo que se animaron a hacer del otro lado de la frontera
       if (!grabAt(ctx.village, job.tile)) return;
       goAbroad(ctx, job, job.tile, 'land');
@@ -1129,7 +1131,7 @@ export const VILLAGER_JOBS = {
         return;
       }
       const inv = w.get(e, 'Inventory');                                 // lo que trae cada casilla no le entra: primero deja lo que lleva en el almacén (pedido del dueño)
-      if (job.work === 'harvest' && st != null && total(inv) > 0 && reach(inv) < SHEAF && foreignAt(grid, ctx.village, job.tile) < 0) {
+      if (job.work === 'harvest' && st != null && !this.fits(inv, yieldOf(grid, job.tile)) && foreignAt(grid, ctx.village, job.tile) < 0) {
         const to = dropPoint(w, ctx.village, st, ...posF(w, e));
         if (goTo(ctx, e, ...posOf(w, to), { adjacent: true, maxNodes: 4000 })) { job.phase = 'drop'; job.ok = true; job.label = 'Dejando lo que lleva en el almacén para poder cosechar'; return; }
       }
@@ -1190,7 +1192,9 @@ export const VILLAGER_JOBS = {
         if (!take(w.get(e, 'Inventory'), CROPS[k].seed, 1) && !(store && take(store, CROPS[k].seed, 1))) return 'FAIL';   // primero, las que lleva encima
         grid.crop[i] = k; grid.farm[i] = FARM.SOWN; grid.growth[i] = 0; if (grid.pollen) grid.pollen[i] = 0;
       } else {                                                          // cosechar: lo que se sembró y sus semillas
-        const inv = w.get(e, 'Inventory'), out = Object.entries(yieldOf(grid, i));
+        const inv = w.get(e, 'Inventory'), crop = yieldOf(grid, i);
+        if (!this.fits(inv, crop)) return 'FAIL';                      // si no pudo descargar, deja la casilla madura
+        const out = Object.entries(crop);
         for (const [k, n] of [...out].reverse()) tieUp(inv, k, n);      // primero las semillas: con la bolsa casi llena eran lo que se perdía, y sin ellas no hay otra siembra
         plus(...tileMid(grid, i, 0), out[0][1], out[0][0]);
         if (CROPS[grid.crop[i]].soil && grid.fertile) grid.fertile[i] = Math.max(grid.fertile[i], CROPS[grid.crop[i]].soil);
@@ -1204,11 +1208,12 @@ export const VILLAGER_JOBS = {
     // Ya que está en el campo, sigue con la casilla de al lado: antes cada una era un viaje entero, y los campos quedaban sin sembrar.
     another(ctx, e, job) {
       const { w, grid } = ctx, n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, [x, y] = posOf(w, e);
-      if (job.abroad || (job.rows = (job.rows ?? 0) + 1) >= 12 || n.hunger < 0.3 || n.energy < 0.25 || (n.thirst ?? 1) < 0.25 || (st != null && reach(inv) < SHEAF)) return false;
+      if (job.abroad || (job.rows = (job.rows ?? 0) + 1) >= 12 || n.hunger < 0.3 || n.energy < 0.25 || (n.thirst ?? 1) < 0.25) return false;
       const seeds = seedsIn(inv) + (st != null ? seedsIn(w.get(st, 'Inventory')) : 0), t = findFarmWork(ctx, e, x, y, seeds > 0);
       if (t < 0 || grabAt(ctx.village, t) || foreignAt(grid, ctx.village, t) >= 0 || Math.hypot(t % grid.w - x, ((t / grid.w) | 0) - y) > 6) return false;
       const work = farmWork(grid, t);
-      if ((work === 'till' && !hoeOf(w, e)) || (work !== 'harvest' && total(inv) >= inv.cap) || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { maxNodes: 1500 })) return false;
+      if (work === 'harvest' ? !this.fits(inv, yieldOf(grid, t)) : total(inv) >= inv.cap) return false;
+      if ((work === 'till' && !hoeOf(w, e)) || !goTo(ctx, e, t % grid.w, (t / grid.w) | 0, { maxNodes: 1500 })) return false;
       if (grid.farmReserved.get(job.tile) === e) grid.farmReserved.delete(job.tile);
       grid.farmReserved.set(t, e); job.tile = t; job.work = work; job.crop = undefined;
       job.left = Math.round(WORK_TICKS[work] * pace(w, e, 'farm') * (work === 'till' ? HOES[hoeOf(w, e)?.kind]?.slow ?? 1 : 1));
