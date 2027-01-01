@@ -43,6 +43,7 @@ import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
 import { hushBugs } from './lifeless.js?v=874';
 import { flyStep, flyLife } from './flies.js';
+import { swatTick } from './swat.js';
 import { mosquitoStep, wrigglerStep, wrigglerLife, mosquitoLife, mosquitoText } from './mosquitoes.js';
 import { tiredRest } from './tired.js';
 import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
@@ -592,6 +593,7 @@ insectSystem.parts = function* (w, grid, rng, tick) {
     else hopperStep(grid, rng, b, tick, jumpy(b));
     soak(grid, b, flyEnv.rain, rng);
   }
+  swatTick(w, grid, rng, tick);                                         // la gente las espanta o las mata con las manos (swat.js)
   if (!hopDay && !wet && tick % 40 === 0) chirp(grid, rng, bugs, tick);
   maggotLife(w, grid, rng, tick); wrigglerLife(grid, rng, tick);
   yield;

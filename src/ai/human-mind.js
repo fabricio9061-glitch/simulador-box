@@ -8,6 +8,7 @@
 // · Consuelan al que está de duelo o al borde de una crisis.
 // · Los chicos grandes acompañan a su madre o a su padre al trabajo y aprenden el oficio mirando.
 // Todo queda en b.hum (con la partida).
+import { swatThought } from '../world/swat.js';
 import { aimThought, tellAim } from '../world/aims.js?v=874';
 import { tellFame } from '../world/prayers.js?v=874';
 import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=874';
@@ -297,6 +298,7 @@ export function humanThought(w, e, tick, fem) {
   const pl = plagueThought(w, e, tick); if (pl) return pl;
   const ow = ownWayThought(w, e, tick) || lifeThought(w, e, tick) || newsThought(w, e, tick) || aimThought(w, e, tick); if (ow) return ow;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || renownThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
+  const sw = swatThought(w, e, tick); if (sw) return sw;                 // una mosca o un mosquito (world/swat.js)
   const pet = petPersonThought(w, e, tick); if (pet) return pet;
   const pt = placeThought(w, e, tick) || quitThought(w, e, tick); if (pt) return pt;
   const sh = shelterThought(w, e); if (sh) return sh;

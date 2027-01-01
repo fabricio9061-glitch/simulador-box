@@ -629,6 +629,7 @@ function sideView(P, B, st, o, q) {
   else if (SORROW.has(act)) sorrow(P, B, shX, shY, hx, hy, act, work, false);
   else if (HARVEST.has(act)) harvest(P, B, shX, shY, hipX, hipY, hx, hy, act, work, o.pluck);
   else if (act === 'punch' || act === 'guard' || act === 'shake' || act === 'dance') fists(P, B, shX, shY, act, work, q);
+  else if (SWAT.has(act)) { if (o.arms) ARMS.hold(o.arms, P, B, shX, shY, Ph.sw); else if (q.spear) { spearAt(shX + 4, shY + 4, -PI / 2 + 0.1, 15, 9); armTo(P, B, shX, shY + 1, shX + 4, shY + 4); } swatting(P, B, shX, shY, act, work, !o.arms && !q.spear); }
   else if (o.flag === 1) { const x = Math.round(shX + B.arm * 0.95), y = shY + 4; q.s.pole = { x: x - 1, dy: bob }; armTo(P, B, shX, shY + 1, x, y); }
   else if (act === 'pat') { if (o.flag) farPole(P, B, shX, shY, q); else armTo(P, B, shX, shY + 1, shX + 2, shY + B.arm, -1); const u = Math.sin(work * 2 * PI) * 1.6; armTo(P, B, shX, shY + 1, shX + B.arm * 0.75 + u, shY + B.arm * 0.7 - Math.abs(u) * 0.3); }   // en cuclillas, le pasa la mano por el lomo (ai/jobs/pet-jobs.js)
   else if (act === 'beam') beamOut(P, B, shX, shY, work, o.look.lamp);
@@ -693,7 +694,7 @@ function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1,
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
 const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['repose', 'pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick', 'pray']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'pray', 'dance', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover', 'pray']);
+const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'pray', 'dance', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', 'slap', 'clap', 'shoo', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover', 'pray']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'pray') armTo(P, B, shX, shY + 1, shX + 6, shY + 2 + Math.round(Math.sin(work * 2 * PI) * 0.6), back ? -1 : 0);   // las manos juntas delante del pecho
@@ -983,6 +984,20 @@ function fists(P, B, shX, shY, act, work, q) {
   armTo(P, B, shX, shY + 1, shX + 4, shY - 1 - by, -1);
   const x = Math.min(4.5 + u, B.arm * 1.2);                                 // hasta donde le da el brazo: el de un chico o un enano es más corto
   armTo(P, B, shX, shY + 1, shX + x, shY + 1 + up + by); hand(P, shX + x + 0.5, shY + 1 + up + by);
+}
+// Una mosca o un mosquito (world/swat.js). 'slap': la mano sube abierta y cae en el cuello o el hombro. 'clap': abre los brazos y los junta delante de la cara.
+// 'shoo': la mano va y viene al lado de la cara. El golpe llega en la mitad. free: sin nada en las manos.
+const SWAT = new Set(['slap', 'clap', 'shoo']);
+function swatting(P, B, shX, shY, act, work, free) {
+  const A = B.arm, k = work < 0.4 ? smooth(work / 0.4) : work < 0.5 ? 1 - (work - 0.4) / 0.1 : 0, back = work > 0.7 ? smooth((work - 0.7) / 0.3) : 0;   // k: lo levantada que está la mano; back: la vuelta a su lugar
+  const rest = [shX + 1, shY + A], go = (x, y) => [x + (rest[0] - x) * back, y + (rest[1] - y) * back];
+  if (act === 'clap') {
+    const mx = shX + A * 0.85, my = shY - 2, far = go(mx - k * A * 0.25, my - k * A * 0.55), near = go(mx + k * A * 0.05, my + k * A * 0.75);
+    armTo(P, B, shX, shY + 1, far[0], far[1], -1); armTo(P, B, shX, shY + 1, near[0], near[1]); return;
+  }
+  if (free) armTo(P, B, shX, shY + 1, shX - 1, shY + A, -1);
+  const [x, y] = act === 'slap' ? go(shX + 2.5 + k * A * 0.6, shY - 1 - k * A * 0.5) : go(shX + A * 0.75 + Math.sin(work * 5 * PI) * A * 0.42, shY - A * 0.55);
+  armTo(P, B, shX, shY + 1, x, y); if (act === 'slap') hand(P, x + 1, y);
 }
 // Habla para que lo escuchen: una mano abierta que sube y baja acompañando lo que dice; de a ratos, las dos.
 function speaking(P, B, shX, shY, work) {
