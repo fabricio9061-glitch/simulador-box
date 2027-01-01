@@ -28,6 +28,7 @@ import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 import { packCarried } from './carried.js';
 import { restFairy } from './fairies.js?v=865';
+import { restSquirrel } from './squirrels.js';
 
 export { YEAR };
 export const newCritterState = () => ({
