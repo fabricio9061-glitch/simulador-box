@@ -75,6 +75,7 @@ export function stressSystem(w, grid, village, rng, tick) {
     }
     const grief = w.get(e, 'Grief');
     if (grief) { rate += grief.rel === 'pareja' || grief.rel === 'padre' ? 0.5 : 0.3; why.push(`perdió a ${grief.of}`); }
+    const FL = brain?.flesh; if (FL?.n && tick - FL.at < 10 * TICKS_PER_DAY) { rate += 0.3 * (1 - (tick - FL.at) / (10 * TICKS_PER_DAY)); why.push(`no se perdona lo que hizo con ${FL.name}`); }   // world/cannibal.js
     if (n.hunger < 0.25) { rate += 0.4; why.push('pasa hambre'); }
     if ((n.thirst ?? 1) < 0.2) { rate += 0.35; why.push('tiene sed'); }                     // sed, suciedad, aburrimiento y frío
     if ((n.clean ?? 1) < 0.12) { rate += 0.06; why.push('está sucio'); }

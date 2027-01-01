@@ -13,7 +13,7 @@ import { bedHour, offHours } from '../world/watch.js?v=901';
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
 // Lo que no espera a que duerma.
-const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Unbind', 'CarryHome', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead', 'MeetRisen', 'Dazed', 'ShipDazed', 'SeekKin']);
+const URGENT = new Set(['EatDead', 'DarkDeed', 'RunForHelp', 'Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Unbind', 'CarryHome', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead', 'MeetRisen', 'Dazed', 'ShipDazed', 'SeekKin']);
 const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'TieVisit', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
 const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
 

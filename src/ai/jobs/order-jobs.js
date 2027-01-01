@@ -14,7 +14,7 @@ import { ASKS, commanded, mercy, plead, settled, shields, toCommand } from '../.
 const at = (w, e) => w.get(e, 'Position');
 const face = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };
 // Se le acerca. true si ya está al lado, null si no hay cómo.
-function reach(ctx, e, o, job, run) {
+export function reach(ctx, e, o, job, run) {
   const { w, grid, tick } = ctx, m = w.get(e, 'Mover');
   if (gap(w, e, o) <= (job.beside ? 2.4 : 1.5)) { m.path.length = 0; m.run = false; return true; }
   if (!m.path.length || tick >= (job.repathAt ?? 0)) {

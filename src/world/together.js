@@ -123,7 +123,7 @@ export function councilSystem(w, grid, v, tick) {
   if (v.evac || grid.weather === 'rain' || tick - C.at > 1700) { v.council = null; return; }
   if (C.phase === 'gather') {
     const going = [...w.query('Person', 'Brain')].filter(e => w.get(e, 'Brain').job?.type === 'Council').length;
-    if (tick - C.at < GATHER && (tick - C.at < 80 || here.length < going)) return;
+    if (tick - C.at < GATHER && (tick - C.at < 80 || here.length < going * (tick - C.at < 240 ? 1 : 0.6))) return;   // al rato empiezan con los que llegaron: el que viene tarde escucha lo que queda (v900)
     if (here.length < 3) { v.council = null; tally(grid, 'reunionSinGente'); const b = w.get(C.by, 'Brain'); if (b) humOf(b).alone = tick; return; }
     C.phase = 'talk'; C.queue = [C.by, ...here.filter(e => e !== C.by)].filter(e => here.includes(e)).slice(0, 7); C.said = {}; C.next = tick;
   }
