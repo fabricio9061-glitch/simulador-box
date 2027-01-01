@@ -69,8 +69,8 @@ export function fairySeen(c, tick, ms) {
   const want = (c.hush ?? 0) > tick && !c.dead ? 0.26 : 1, E = eased.get(c) ?? { v: want, ms }, d = clamp((ms - E.ms) / 500, 0, 1); E.v += clamp(want - E.v, -d, d); E.ms = ms; eased.set(c, E); return E.v;
 }
 // De noche brillan: un resplandor chico del color de cada una; las que bailan, más.
-export function fairyLights(grid, ms) {
-  const L = []; for (const c of grid.critters ?? []) { if (c.k !== 'fairy' || c.gone || c.s === 'sleep') continue; const u = fairySeen(c, grid.tickNow ?? 0, ms), k = (c.s === 'dance' ? 0.5 : 0.4) * (u - 0.2) * (1 + Math.sin(ms / 260 + (c.ph ?? 0) * 5) * 0.12); if (k > 0.02) L.push([c.rx ?? c.x, (c.ry ?? c.y) - (c.rz ?? c.z ?? 0) - 0.25, 1.2, k, GLOW[clamp(c.tint ?? 0, 0, 4)]]); }
+export function fairyLights(grid, ms, f = 1) {
+  const L = []; for (const c of grid.critters ?? []) { if (c.k !== 'fairy' || c.gone || c.s === 'sleep') continue; const u = fairySeen(c, grid.tickNow ?? 0, ms), k = f * (c.s === 'dance' ? 1 : 0.85) * (u - 0.2) * (1 + Math.sin(ms / 260 + (c.ph ?? 0) * 5) * 0.12); if (k > 0.02) L.push([c.rx ?? c.x, (c.ry ?? c.y) - (c.rz ?? c.z ?? 0) - 0.25, 1.2, k, GLOW[clamp(c.tint ?? 0, 0, 4)]]); }
   return L;
 }
 // Lo que les dejó la gente, en el pasto: un cuenco de leche, un pan, un tarro de miel o bayas en una hoja. Comido, queda el cuenco vacío o las migas.

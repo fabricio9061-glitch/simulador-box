@@ -235,7 +235,7 @@ export class Shaders {
       if (m) this.#light(m.x + 0.5, m.y + 0.7, 2.2, 0.4, 0.25, 0.11, 0, v);
     }
     if (dark > 0.02) for (const [x, y, r, k] of shipLights(grid)) this.#light(x, y, r, 0.42 * k, 0.55 * k, 0.6 * k, 0, v);   // la nave nodriza y su luz
-    if (dark > 0.02) for (const [x, y, r, k, c] of [...alienLights(world, grid.tickNow ?? 0), ...dwarfLights(world), ...orcLights(world), ...neanderLights(world), ...elfLights(world), ...fairyLights(grid, now)]) this.#light(x, y, r, c[0] * k, c[1] * k, c[2] * k, 0, v);   // lo de los aliens y sus antenas
+    if (dark > 0.02) for (const [x, y, r, k, c] of [...alienLights(world, grid.tickNow ?? 0), ...dwarfLights(world), ...orcLights(world), ...neanderLights(world), ...elfLights(world), ...fairyLights(grid, now, 0.24)]) this.#light(x, y, r, c[0] * k, c[1] * k, c[2] * k, 0, v);   // lo de los aliens y sus antenas
     for (const i of grid.fireList ?? []) { const f = 0.85 + 0.15 * Math.sin(now / 70 + i * 1.7); this.#light(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.2, 3.6 * f, 0.5 * f, 0.17 * f, 0.07 * f, 0.5, v); }
     const seen = new Set();                                          // lava: una luz cada 2x2 casillas
     for (const i of grid.lavaList ?? []) {
