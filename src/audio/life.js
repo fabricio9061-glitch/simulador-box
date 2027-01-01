@@ -10,16 +10,17 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=870';
+import { settings } from '../core/settings.js?v=872';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=870';
+import { phaseOf } from '../core/calendar.js?v=872';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
+import { noises } from '../world/swat.js';
 
 // [cada cuántos segundos llama, tranquilo y de cerca; a cuántas casillas se lo oye bien]
 const HABIT = { camazotz: [60, 14], socavon: [66, 14], encono: [66, 14], raigon: [66, 14], amasijo: [66, 14], engendro: [66, 14], lobizon: [60, 14], aracne: [70, 12], dragon: [60, 16], coloso: [70, 14], atomo: [75, 14], sobek: [78, 14], kraken: [80, 13],
@@ -199,6 +200,7 @@ export function createSound(tilePx) {
   }
   // El golpe suena justo cuando baja la herramienta (misma cuenta que render/rig-human.js).
   function strikes(t) {
+    for (const n of noises.splice(0)) foley('slap', n.x, n.y, n.how === 'clap' ? 6 : 4.5, { wait: 0.08, gain: n.how === 'clap' ? 0.7 : 0.5, rate: 0.92 + Math.random() * 0.16 });   // a una mosca o un mosquito (world/swat.js)
     for (const [e, was] of swing) {
       const b = S.world.get(e, 'Brain'), k = b && b.job?.recipe !== 'basket' && TOOL[b.job?.type]; if (!k) { swing.delete(e); continue; }
       const p = S.world.get(e, 'Position'), tool = S.world.get(e, 'Tool')?.kind, hammer = k[0] === 'hammer', ph = (t / (hammer ? 0.55 : 0.9) + (e * 0.6180339) % 1) % 1; swing.set(e, ph);
