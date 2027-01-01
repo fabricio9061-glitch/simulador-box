@@ -647,6 +647,7 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Los neandertales son una raza más (`Person.race = 'neander'`), pero no están en el menú de Vida: solo salen del Reloj. El primero funda el grupo (`settleTurned` en `main.js`) y los que cambian a menos de 70 casillas, si pueden llegar caminando, se suman.
 - Mientras cambia, la persona tiene `Brain.turn` y hace `ClockTurn`; el mono tiene `c.rw`. **Es un número y no un objeto a propósito: al guardar, los objetos sueltos de una criatura chica se pierden.** `flips` dice de qué lado se lo ve en cada momento.
 - Lo que era queda en `Brain.was`: de la persona, sus componentes (con `leaveTown`, el mismo de los mutantes) y su pareja; del mono, su alma. El que nació neandertal no tiene `was` y el Reloj no le hace nada.
+- Sus entierros pasan por `world/farewell.js`, como los de todos: `riteOf` marca `fare.nea` y lo propio está en `world/neander-rites.js`. La tumba lleva `st.nea` y `st.gifts`.
 - El hogar es el depósito del pueblo (`st.hearth`): si agregás algo que rompe edificios, no lo rompas, igual que al tótem.
 - Cazan con `HuntGame`, como la gente, pero siempre de cerca. `neanderScores` sube las ganas cuando ya hay otro cazando. No tienen guerreros ni obras de ciudad: las tablas de esas cosas no los nombran.
 - Se prueba con `node herramientas/reloj.mjs [semilla] [días] [carpeta]`.
