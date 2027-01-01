@@ -42,6 +42,7 @@ import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
 import { freezing } from '../world/cold-blood.js?v=864';
 import { squirrelThought } from '../world/squirrels.js';
+import { fairyThought } from '../world/fairies.js?v=864';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -256,6 +257,7 @@ export function wildThought(c, tick) {
     case 'scorpion': return scorpionThought(c);
     case 'mole': return moleThought(c);
     case 'squirrel': return squirrelThought(c);
+    case 'fairy': return fairyThought(c, tick);                            // world/fairies.js
     case 'hedgehog': return hedgehogThought(c);
     case 'chameleon': return chameleonThought(c);
     case 'lizard': return lizardThought(c);

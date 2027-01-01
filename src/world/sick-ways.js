@@ -17,6 +17,7 @@ const WAY = {};
 const put = (way, ids) => { for (const id of ids.split(' ')) WAY[id] = way; };
 put('mata', 'chicken cat jaguar bear polar duck tortoise frog');
 put('rama', 'squirrel'); put('cueva', 'rabbit mouse meerkat fox ratel aardvark hedgehog mole crab octopus scorpion');
+put('rama', 'fairy');
 put('junto', 'elephant gorilla dog wolf lion pig cerdoli monkey penguin seal seaotter otter');
 put('agua', 'axolotl');
 put('sol', 'caiman turtle chameleon lizard');

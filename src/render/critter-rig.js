@@ -43,13 +43,14 @@ import { axolotlBody } from './axolotl-body.js?v=864';
 import { octopusBody } from './octopus-body.js?v=864';
 import { camazotzBody } from './camazotz-body.js?v=864';
 import { krakenBody } from './kraken-body.js?v=864';
+import { fairyBody } from './fairy-body.js?v=864';
 import { dragonBody } from './dragon-body.js?v=864';
 import { sealBody, penguinBody, polarBody } from './cold-bodies.js?v=864';
 import { duckBody, raptorBody, owlFly, owlPerch, swallowBody, batBody } from './avian.js?v=864';
 import { overlay } from './embrace.js?v=864';
 
 const DRAW = { camazotz: camazotzBody, dragon: dragonBody, octopus: octopusBody, axolotl: axolotlBody, kraken: krakenBody, seaotter: seaOtterBody, urchin: urchinBody, coral: coralBody, clam: clamBody, seal: sealBody, penguin: penguinBody, polar: polarBody, parrot: parrotBody, toucan: toucanBody, sloth: slothBody, monkey: (c, s, t, o) => (c.young && c.mom ? monkeyBaby : monkeyBody)(c, s, t, o), duck: duckBody, owl: (c, s, t, o) => c.young && c.nest ? nestling(c, s, t) : (c.s === 'perch' || c.s === 'eat' || c.s === 'roost' ? owlPerch(c, s, t, o) : owlFly(c, s, t)), eagle: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), vulture: (c, s, t, o) => (c.young && c.nest ? nestling : raptorBody)(c, s, t, o), heron: (c, s, t, o) => (c.young && c.nest ? nestling : heronDraw)(c, s, t, o),
-  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, squirrel: (c, s, t, o) => (c.peek ? squirrelPeek : squirrelBody)(c, s, t, o), hedgehog: hedgehogBody, chameleon: chameleonBody, lizard: lizardBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
+  swallow: (c, s, t, o) => (c.young && c.inNest && c.s === 'roost' ? nestling : swallowBody)(c, s, t, o), fish: fishDraw, shark: sharkDraw, orca: orcaDraw, bat: batBody, jaguar: jaguarBody, anteater: (c, s, t, o) => (c.young && c.mom && c.mom.carry ? anteaterBaby : anteaterBody)(c, s, t, o), frog: frogBody, crab: crabBody, scorpion: scorpionBody, mole: moleBody, fairy: fairyBody, squirrel: (c, s, t, o) => (c.peek ? squirrelPeek : squirrelBody)(c, s, t, o), hedgehog: hedgehogBody, chameleon: chameleonBody, lizard: lizardBody, turtle: turtleBody, tortoise: tortoiseBody, caiman: caimanBody };
 // Cuánto más chica se dibuja la cría que el adulto, cuando camina sola.
 export const KID = { anteater: 0.7, monkey: 0.75, caiman: 0.42, turtle: 0.45, crab: 0.6 };
 const PACED = new Set(['polar', 'anteater', 'monkey', 'jaguar', 'caiman', 'duck', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'squirrel', 'hedgehog', 'chameleon', 'lizard', 'frog']);   // los que pisan con patas de verdad y cuentan los pasos en puntos de su dibujo

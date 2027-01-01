@@ -102,6 +102,7 @@ import { engendroScores } from './engendro.js?v=864';
 import { aracneScores } from './aracne.js?v=864';
 import { bigfootScores } from './bigfoot.js?v=864';
 import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=864';
+import { fairyPeopleScores } from '../world/fairy-folk.js?v=864';
 import { forestScores } from './jobs/forest-jobs.js?v=864';
 import { elfScores } from './jobs/elf-jobs.js?v=864';
 import { townScores } from './jobs/town-jobs.js?v=864';
@@ -218,6 +219,7 @@ function options(ctx, e) {
     waveScores(ctx, e, o);                                         // el mar se retiró: baja a mirar (world/wave-mind.js)
     shipScores(ctx, e, o);                                         // la nave nodriza: el curioso mira, el que volvió no entiende nada (world/mothership-mind.js)
     bigfootPeopleScores(ctx, e, o);                                // vio a Pie Grande, o sus huellas (world/bigfoot-sight.js)
+    fairyPeopleScores(ctx, e, o);                                  // vio un hada, o le contaron (world/fairy-folk.js)
     risenScores(ctx, e, o);                                        // ve a uno que había muerto (world/risen.js)
     { const h = w.get(e, 'Brain').hold; o.Hold = h && ctx.tick < h.until && !(o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0) ? h.score : 0; }   // su pareja viene a estar con él o con ella: lo espera, si le tira más que lo que hacía. Faltaba, y de día nadie esperaba a nadie
     o.ShunSick = shunScore(ctx, e, o);                              // ve a alguien con peste y no se anima a estar cerca (world/plague.js)

@@ -22,7 +22,7 @@ const WAY = {
   heron: (c, h) => (h.k > 0.6 && c.s !== 'roost' ? { s: 'fly' } : null),
   owl: (c, h) => (h.k > 0.4 && (c.s === 'perch' || c.s === 'eat' || c.s === 'roost') ? { s: 'swoop' } : null),   // las garras para adelante
   eagle: (c, h) => (c.s === 'eat' ? { spo: { hit: 1 } } : null), vulture: c => (c.s === 'eat' || c.s === 'wait' || c.s === 'down' ? { spo: { hit: 1 } } : null),
-  parrot: (c, h) => (h.k > 0.4 ? { s: 'flee' } : null), toucan: (c, h) => (h.k > 0.4 ? { s: 'flee' } : null),
+  parrot: (c, h) => (h.k > 0.4 ? { s: 'flee' } : null), fairy: (c, h) => (h.k > 0.4 ? { s: 'fly' } : null), toucan: (c, h) => (h.k > 0.4 ? { s: 'flee' } : null),
 };
 // Le presta la postura y devuelve cómo sacársela. null: nada que prestar.
 export function flinch(c, hurt, tick) {

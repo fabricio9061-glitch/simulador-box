@@ -45,6 +45,7 @@ export const PLANT_FOOD = {
   ratel: { bush: true, fall: set(SOFT, CACTUS), give: 0.08 },
   meerkat: { bush: true, fall: set(SOFT, CACTUS), give: 0.1, take: 0.5 },   // pesa menos de un kilo: media tuna le llena bastante
   squirrel: { fungi: 2, bush: true, fall: set(LOW, 'walnut', FUNGI), high: set('walnut', LOW), left: 0.1, give: 0.08, take: 0.34 },
+  fairy: { bush: true, fall: set(SOFT), high: set(LOW), left: 0.2, give: 0.12, take: 0.5 },   // un bocado le alcanza (world/fairies.js)
   hedgehog: { bush: true, fall: set(SOFT), give: 0.06, take: 0.25 },
   dog: { bush: true, fall: set(LOW, 'banana'), give: 0.06 },
 };

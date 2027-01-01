@@ -8,7 +8,7 @@ import { feltOf } from '../world/felt.js';
 import { forceOf } from './gestures.js?v=864';
 
 // El alto de cada criatura, en casillas.
-export const TALL = { camazotz: 2.6, dragon: 1.4, kraken: 3.2, octopus: 0.5, axolotl: 0.15, seaotter: 0.28, seal: 0.29, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.33, sloth: 0.46, heron: 0.51, monkey: 0.42, owl: 0.3, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.19, swallow: 0.15, scorpion: 0.15, chameleon: 0.22, lizard: 0.12, squirrel: 0.26, hedgehog: 0.2, mole: 0.16, crab: 0.22, turtle: 0.26, tortoise: 0.2, jaguar: 0.57, anteater: 0.42, stranded: 0.2, bat: 0.17, caiman: 0.36 };
+export const TALL = { camazotz: 2.6, dragon: 1.4, kraken: 3.2, octopus: 0.5, axolotl: 0.15, seaotter: 0.28, seal: 0.29, penguin: 0.5, polar: 0.6, parrot: 0.5, toucan: 0.33, sloth: 0.46, heron: 0.51, monkey: 0.42, owl: 0.3, eagle: 0.42, vulture: 0.42, duck: 0.28, frog: 0.19, swallow: 0.15, scorpion: 0.15, chameleon: 0.22, lizard: 0.12, fairy: 0.5, squirrel: 0.26, hedgehog: 0.2, mole: 0.16, crab: 0.22, turtle: 0.26, tortoise: 0.2, jaguar: 0.57, anteater: 0.42, stranded: 0.2, bat: 0.17, caiman: 0.36 };
 // En puntos del mundo (32 por casilla). id: el número de cualquiera, grande, chico o persona · half: su medio largo, en los mismos puntos.
 export function tallOf(w, id, half) {
   const c = w.get(id, 'Critter'); if (c) return (TALL[c.k] ? TALL[c.k] * 29 * (c.young ? 0.6 : 1) : half * 0.9) + (c.z ?? 0) * 32;

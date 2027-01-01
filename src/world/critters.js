@@ -89,6 +89,8 @@ import { chameleonStep, chameleonDay, chameleonReact, chameleonScare, initChamel
 import { lizardStep, lizardDay, lizardReact, lizardScare, initLizards, releaseLizard, lizardInfo, catchLizard } from './lizards.js';
 import { laborStep, bornStep, laborText } from './critter-birth.js';
 import { initSquirrels, squirrelStep, squirrelDay, squirrelReact, squirrelScare, squirrelInfo, releaseSquirrel, tucked as squirrelIn } from './squirrels.js';
+import { fairyStep, fairyReact, fairyScare, fairyTick, fairyInfo, releaseFairy } from './fairies.js?v=864';
+import { fairySights } from './fairy-folk.js?v=864';
 import { hedgehogStep, hedgehogDay, hedgehogReact, hedgehogScare, initHedgehogs, releaseHedgehog, hedgehogInfo, balled } from './hedgehog.js';
 import { moleStep, moleDay, moleReact, moleScare, initMoles, releaseMole, moleInfo, inEarth } from './star-mole.js';
 import { scorpionStep, scorpionDay, scorpionReact, scorpionScare, initScorpions, releaseScorpion, scorpionInfo, tucked } from './scorpions.js';
@@ -384,6 +386,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
     else if (c.k === 'scorpion') scorpionStep(w, grid, rng, c, tick, env);
     else if (c.k === 'mole') moleStep(w, grid, rng, c, tick, env);
     else if (c.k === 'squirrel') squirrelStep(w, grid, rng, c, tick, env);
+    else if (c.k === 'fairy') fairyStep(w, grid, rng, c, tick, env);
     else if (c.k === 'hedgehog') hedgehogStep(w, grid, rng, c, tick, env);
     else if (c.k === 'chameleon') chameleonStep(w, grid, rng, c, tick, env);
     else if (c.k === 'lizard') lizardStep(w, grid, rng, c, tick, env);
@@ -429,6 +432,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % TICKS_PER_DAY === 1267) news = chameleonDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1289) news = lizardDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1201) news = squirrelDay(grid, rng, list, tick, env, cs) ?? news;
+  if (tick % 10 === 6) { if (tick % 50 === 6) fairyTick(w, grid, tick); fairySights(w, grid, tick, env); }   // quién las ve, y lo que ellas dejan (fairy-folk.js)
   if (tick % TICKS_PER_DAY === 1167) news = hedgehogDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1067) news = moleDay(grid, rng, list, tick, env, cs) ?? news;
   if (tick % 20 === 0) news = penguinNestTick(grid, rng, list, tick, cs) ?? news;
@@ -1911,6 +1915,7 @@ function reactions(w, grid, rng, list, tick, env) {
   lizardReact(w, grid, rng, list, tick, env, closest);                  // corre a su grieta, o suelta la cola
   chameleonReact(w, grid, rng, list, tick, env, closest);               // se queda duro y oscuro
   squirrelReact(w, grid, rng, list, tick, env, closest);                // al tronco más cercano, y desde arriba le grita
+  fairyReact(w, grid, rng, list, tick, env, closest);                   // se hace invisible, y si igual la alcanzan se va volando
   hedgehogReact(w, grid, rng, list, tick, env, closest);                // se cierra en una bola, y al que insiste lo pincha
   moleReact(w, grid, rng, list, tick, env, closest);                    // el que lo agarra afuera de la galería
   jungleBirdReact(w, grid, rng, list, tick, env, seen);
@@ -1966,6 +1971,7 @@ function escaped(grid, rng, c, from, tick, fright = 0.6) {
   else if (c.k === 'scorpion') scorpionScare(grid, c, from);
   else if (c.k === 'mole') moleScare(grid, c);
   else if (c.k === 'squirrel') squirrelScare(grid, c);
+  else if (c.k === 'fairy') fairyScare(grid, rng, c, from, tick);
   else if (c.k === 'hedgehog') hedgehogScare(grid, c);
   else if (c.k === 'chameleon') chameleonScare(grid, c);
   else if (c.k === 'lizard') lizardScare(grid, c);
@@ -2098,6 +2104,7 @@ function infoText(grid, best) {
   if (best.k === 'scorpion') return scorpionInfo(grid, best);
   if (best.k === 'mole') return moleInfo(grid, best);
   if (best.k === 'squirrel') return squirrelInfo(grid, best);
+  if (best.k === 'fairy') return fairyInfo(grid, best);
   if (best.k === 'hedgehog') return hedgehogInfo(grid, best);
   if (best.k === 'chameleon') return chameleonInfo(grid, best);
   if (best.k === 'lizard') return lizardInfo(grid, best);
@@ -2116,7 +2123,7 @@ function infoText(grid, best) {
 }
 export const caveBats = (grid, k) => { const c = grid.caves?.[k]; if (!c) return 0; if (!grid.critterState?.batInit?.[k]) return batsOf(c, k); let n = 0; for (const b of onesOf(grid, 'bat')) if (b.k === 'bat' && !b.gone && b.cave === k) n++; return n; };   // los que viven ahí, uno por uno
 export function critterCounts(grid) {
-  const c = { dragon: 0, duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, chameleon: 0, lizard: 0, squirrel: 0, hedgehog: 0, mole: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, seaotter: 0, octopus: 0, axolotl: 0, kraken: 0, camazotz: 0, urchin: 0, clam: 0, coral: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
+  const c = { dragon: 0, duck: 0, duckling: 0, frog: 0, owl: 0, bat: 0, colonies: 0, eagle: 0, vulture: 0, heron: 0, swallow: 0, shark: 0, anteater: 0, scorpion: 0, chameleon: 0, lizard: 0, fairy: 0, squirrel: 0, hedgehog: 0, mole: 0, crab: 0, turtle: 0, tortoise: 0, hatchling: 0, monkey: 0, parrot: 0, toucan: 0, sloth: 0, seal: 0, seaotter: 0, octopus: 0, axolotl: 0, kraken: 0, camazotz: 0, urchin: 0, clam: 0, coral: 0, penguin: 0, polar: 0, piranha: 0, jaguar: 0, caiman: 0, young: 0, whale: 0, calf: 0, orca: 0, krill: 0 };
   for (const x of grid.critters ?? []) {
     if (x.gone) continue;
     if (x.k === 'duck') x.young ? c.duckling++ : c.duck++;
@@ -2163,6 +2170,7 @@ export function releaseHunter(grid, kind, x, y, rng = Math.random, w = null) {
   if (kind === 'chameleon') return releaseChameleon(grid, x, y, rng, grid.tickNow ?? 0, swam);
   if (kind === 'lizard') return releaseLizard(grid, x, y, rng, grid.tickNow ?? 0, swam);
   if (kind === 'squirrel') return releaseSquirrel(grid, x, y, rng, grid.tickNow ?? 0, swam);
+  if (kind === 'fairy') return releaseFairy(grid, x, y, rng, grid.tickNow ?? 0, swam);
   if (kind === 'hedgehog') return releaseHedgehog(grid, x, y, rng, grid.tickNow ?? 0, swam);
   if (kind === 'mole') return releaseMole(grid, x, y, rng, grid.tickNow ?? 0, swam);
   if (kind === 'scorpion') return releaseScorpion(grid, x, y, rng, grid.tickNow ?? 0, swam);

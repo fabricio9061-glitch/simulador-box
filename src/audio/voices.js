@@ -321,6 +321,11 @@ const FALL = { howl: 'call', love: 'call', angry: 'alarm', alarm: 'call', hurt: 
 V.cobra = V.boa = V.snake;
 V.viper = { call: (I, r) => hiss({ dur: 0.7, amp: spread(0.7, [0, 1, 0.3, 1, 0.3, 0.9, 0]), bands: [[3200, 1, 1], [6400, 1, 0.7]] }, r), angry: (I, r) => hiss({ dur: 1.3, amp: spread(1.3, [0, 1, 0.2, 1, 0.2, 1, 0.2, 1, 0]), bands: [[3000, 1, 1], [6200, 1, 0.8]] }, r) };   // raspa las escamas entre sí
 V.otter = { call: (I, r) => series(2, () => r.in(0.12, 0.2), () => [squeal(I, r, 2600, 0.13)]), alarm: (I, r) => squeal(I, r, 3100, 0.2), angry: (I, r) => hiss({ dur: 0.6, amp: spread(0.6, [0, 1, 0.6, 0]), bands: [[3600, 1, 1], [6400, 1, 0.7]] }, r) };   // silbidos cortos y agudos; enojada, un bufido
+V.fairy = {   // casi no se las oye: unas campanitas; las que bailan, una melodía corta que nunca es la misma
+  call: (I, r) => series(2 + Math.floor(r() * 2), () => r.in(0.08, 0.2), () => [strike({ dur: 0.5, modes: [[1760 * r.in(0.94, 1.06), 0.16, 0.5], [3520, 0.09, 0.25], [5270, 0.05, 0.12]], click: [5200, 2, 0.004, 0.15] }, r), r.in(0.35, 0.7)]),
+  happy: (I, r) => series(6 + Math.floor(r() * 4), () => r.in(0.1, 0.22), () => { const f = [880, 990, 1175, 1320, 1480, 1760][Math.floor(r() * 6)]; return [strike({ dur: 0.6, modes: [[f, 0.2, 0.5], [f * 2, 0.11, 0.24], [f * 3.01, 0.06, 0.1]], click: [4600, 2, 0.004, 0.1] }, r), r.in(0.4, 0.8)]; }),
+  alarm: (I, r) => peep(r, 3300, 0.22, 1.5),
+};
 V.axolotl = {   // no tiene voz: se oye la burbuja al tragar aire, y el coletazo
   call: (I, r) => series(1 + Math.floor(r() * 2), () => r.in(0.08, 0.2), () => [tone({ dur: 0.06, f0: [[0, r.in(420, 560)], [0.06, r.in(900, 1200)]], amp: env(0.06, 0.004, 0.035), harm: [1, 0.15] }, r)]),
   alarm: (I, r) => hiss({ dur: 0.18, amp: spread(0.18, [0, 1, 0.3, 0]), bands: [[700, 1.2, 1], [1500, 1.4, 0.4]] }, r),

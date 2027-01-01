@@ -177,7 +177,7 @@ export function cozyStep(grid, c, tick, env) {
   return true;
 }
 export const cozyDoing = c => { const z = c.cozy, f = c.sex === 'F'; return !z ? null : !z.on ? z.how === 'sun' ? 'yendo a echarse al sol, porque tiene frío' : z.how === 'water' ? 'yendo al agua a refrescarse' : 'yendo a la sombra, porque tiene calor' : z.how === 'sun' ? `${f ? 'echada' : 'echado'} al sol para entrar en calor` : z.how === 'water' ? 'refrescándose en la orilla' : `${f ? 'echada' : 'echado'} a la sombra: tiene calor`; };
-const BIRD = new Set(['owl', 'eagle', 'vulture', 'heron', 'swallow', 'duck', 'parrot', 'toucan', 'penguin']);
+const BIRD = new Set(['fairy', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'duck', 'parrot', 'toucan', 'penguin']);
 const DAMP = new Set(['frog', 'tadpole', 'axolotl', 'pfish', 'shark', 'octopus', 'crab', 'urchin', 'clam']);
 export function cozyThought(c) {
   const v = feltOf(c), z = c.cozy;

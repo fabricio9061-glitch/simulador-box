@@ -20,6 +20,7 @@ import { toxThought } from '../world/mutagen-sick.js?v=864';
 import { tellLuck } from '../world/bless.js';
 import { tellRisen } from '../world/risen.js';
 import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=864';
+import { tellFairy, fairyMindText } from '../world/fairy-folk.js?v=864';
 import { passDoubt } from '../world/whisper.js?v=864';
 import { HOUR } from '../core/calendar.js?v=864';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -232,6 +233,7 @@ export function gossip(ctx, e, o) {
   const back = tellRisen(w, grid, e, o, tick); if (back) return say(back, '¡Volvió! ¡Lo vi!');
   const big = tellBigfoot(w, grid, e, o, tick); if (big) return say(big, big.k ? '¿De verdad lo viste?' : 'Eso era un oso...');
   // De lo que piensa (los dioses, cómo gobernarse, de quién son las cosas) habla a veces aunque haya novedades: más el curioso y el sociable. Con guerras cerca siempre
+  const fay = tellFairy(w, grid, e, o, tick); if (fay) return say(fay, fay.k ? '¿Y qué hacían?' : 'Las hadas no existen...');
   // había una noticia nueva, y en un año casi nadie llegaba a contar en qué creía.
   const ideas = () => {
     const god = tellFaith(w, e, o, trust, tick); if (god) return say(god, faithSay(god));       // en qué cree (world/faith.js)
@@ -329,6 +331,7 @@ export function humanMindText(w, e, tick) {
   const pd = pleaText(w, e, tick); if (pd) out.push(pd); const of = offerText(w, e, tick); if (of) out.push(of);
   const tt = togetherText(w, e, tick); if (tt) out.push(tt);
   const bf = bigfootMindText(w, e, tick); if (bf) out.push(bf);
+  const fy = fairyMindText(w, e, tick); if (fy) out.push(fy);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
   return out.join(' ');
 }
