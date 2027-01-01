@@ -5,10 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { writheStep } from './mutagen-sick.js?v=874';
+import { writheStep } from './mutagen-sick.js?v=875';
 import { being, gnat } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=874';
+import { hourOf } from '../core/calendar.js?v=875';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -26,11 +26,12 @@ import { bindColony, transfer, leave, enter, disband } from './colony-members.js
 import { tallyMove } from '../ai/moving.js';
 import { lineDry } from './ground-path.js';
 import { along, stepDry, trailOf, waterAt } from './dry-steps.js';
-import { cropBite, nibbleCrop } from './farm.js';
+import { CROPS } from '../data/harvest.js';
+import { cropBite, inBloom, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=874';
-import { arrivedAt } from './whisper.js?v=874';
+import { heedDoing, heedStep } from './heed-small.js?v=875';
+import { arrivedAt } from './whisper.js?v=875';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -41,7 +42,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=874';
+import { hushBugs } from './lifeless.js?v=875';
 import { flyStep, flyLife } from './flies.js';
 import { swatTick } from './swat.js';
 import { mosquitoStep, wrigglerStep, wrigglerLife, mosquitoLife, mosquitoText } from './mosquitoes.js';
@@ -50,7 +51,7 @@ import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
 import { bugExit } from './bug-exit.js';
 import { fallIn, floatStep, driftStep, soak, dries, inWater } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
-import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=874';
+import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=875';
 import { flowerClash, isTall } from './flower-room.js';
 import { plantTall, crowded } from './sunflowers.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
@@ -302,6 +303,8 @@ const fly = (b, tx, ty, tz, v) => {
 const tileOfB = (grid, b) => Math.min(grid.h - 1, Math.max(0, Math.floor(b.y))) * grid.w + Math.min(grid.w - 1, Math.max(0, Math.floor(b.x)));
 const grassy = (grid, i) => grid.map.bio[i] >= FIRST_LAND && grid.map.bio[i] !== B.frost && grid.grass[i] > 0.25 && !grid.tree[i] && !grid.built[i] && !(grid.lakeId?.[i] >= 0) && !(grid.lava?.[i] > 0.02) && !grid.cone?.[i];
 
+// ¿Hay algo abierto en la casilla? Una flor silvestre, o un cultivo en flor (world/farm.js).
+const openAt = (grid, i) => (grid.flower[i] ? bloomOf(grid, grid.flower[i]) > 0.15 : inBloom(grid, i));
 // Flor con néctar cerca de (x, y) para una abeja o mariposa: al azar entre las mejores.
 function flowerNear(grid, rng, x, y, r, minNectar) {
   x = Math.floor(x); y = Math.floor(y);
@@ -309,8 +312,8 @@ function flowerNear(grid, rng, x, y, r, minNectar) {
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const tx = x + dx, ty = y + dy;
     if (!grid.inside(tx, ty)) continue;
-    const i = ty * grid.w + tx, k = grid.flower[i];
-    if (k && grid.nectar[i] >= minNectar && bloomOf(grid, k) > 0.15) c.push(i);
+    const i = ty * grid.w + tx;
+    if (grid.nectar[i] >= minNectar && openAt(grid, i)) c.push(i);
   }
   return c.length ? c[Math.floor(rng() * c.length)] : -1;
 }
@@ -320,7 +323,7 @@ function favorite(grid, rng, b, x, y, r, minNectar, tick, skip = -1) {
   const m = bestMemory(b, 'food', x, y, r, tick);
   if (!m || !grid.inside(m.x, m.y)) return null;
   const i = m.y * grid.w + m.x;
-  if (i === skip || !grid.flower[i] || grid.nectar[i] < minNectar || bloomOf(grid, grid.flower[i]) <= 0.15) return null;
+  if (i === skip || grid.nectar[i] < minNectar || !openAt(grid, i)) return null;
   return i;
 }
 // Dónde se puede posar una mariposa: en tierra firme (pasto, hojas, piedras, el barro de un lago bajo); nunca sobre el
@@ -356,7 +359,12 @@ const flowerPoint = (grid, i, rng) => [i % grid.w + 0.2 + rng() * 0.6, ((i / gri
 // Visita a una flor: toma néctar y, a veces, la poliniza (brota otra flor de la misma especie al lado).
 function visit(grid, rng, i, sip, pollinate) {
   const k = grid.flower[i];
-  if (!k) return 0;
+  if (!k) {                                                            // un cultivo: lo poliniza (world/farm.js: yieldOf)
+    if (!inBloom(grid, i)) return 0;
+    const got = Math.min(grid.nectar[i], sip); grid.nectar[i] -= got;
+    if (grid.pollen && (sip > 20 || rng() < 0.3) && grid.pollen[i] < 250) { grid.pollen[i]++; const T = (grid.eth ??= {}); T.poliniza = (T.poliniza ?? 0) + 1; }   // la mariposa junta menos polen que la abeja
+    return got;
+  }
   const got = Math.min(grid.nectar[i], sip);
   grid.nectar[i] -= got;
   if (rng() < pollinate) seedFlower(grid, rng, i % grid.w, (i / grid.w) | 0, k);
@@ -638,7 +646,7 @@ function flowerPass(grid, rng, tick) {
   for (let i = from; i < to; i++) {
     if (grassy(grid, i)) { acc.grassy++; if (acc.gs.length < 300) acc.gs.push(i); else if (rng() < 0.05) acc.gs[Math.floor(rng() * 300)] = i; }
     const k = grid.flower[i];
-    if (!k) continue;
+    if (!k) { if (grid.farm[i]) grid.nectar[i] = inBloom(grid, i) ? Math.min(100, grid.nectar[i] + Math.round(12 * sun)) : 0; continue; }   // los cultivos en flor también dan
     if (!canFlower(grid, i, k)) { grid.flower[i] = 0; grid.nectar[i] = 0; continue; }
     acc.n++;
     const bl = bloomOf(grid, k);
@@ -832,7 +840,7 @@ export function bugNear(grid, x, y, r = 0.7) {
 }
 // Qué hace la mariposa, tal cual: solo «tomando néctar» si está posada en una flor y es su hora de volar.
 function butterflyDoing(grid, b) {
-  const k = b.f >= 0 ? grid.flower[b.f] : 0, fl = k ? `${/^(dientes|girasoles|brezos)/.test(FLOWERS[k].name) ? 'los' : 'las'} ${FLOWERS[k].name}` : '';
+  const k = b.f >= 0 ? grid.flower[b.f] : 0, fl = b.f >= 0 && !k && inBloom(grid, b.f) ? `las flores de ${CROPS[grid.crop[b.f]].name}` : k ? `${/^(dientes|girasoles|brezos)/.test(FLOWERS[k].name) ? 'los' : 'las'} ${FLOWERS[k].name}` : '';
   const h = hourOf(grid.tickNow ?? 0), wet = grid.weather === 'rain' || grid.weather === 'snow';
   const why = wet ? 'con la lluvia no vuela' : h >= 20 || h < 5 ? 'de noche no vuela'
     : h < 9 && b.idle ? 'espera que el sol la caliente para volar' : b.idle ? 'por hoy ya voló bastante' : '';
