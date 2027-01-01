@@ -24,6 +24,7 @@ import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
 import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, ENOUGH } from './cold-shore.js';
 import { startFew } from './start-count.js';
+import { spoil, cracks, leaveEgg } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
 const HATCH = 2.1 * DAY, GUARD = 1.4 * DAY, FLEDGE = 5 * DAY, CHILL = 0.35 * DAY;   // los huevos nacen, los dejan en la guardería, van al mar; cuánto aguantan sin nadie encima
@@ -227,7 +228,7 @@ function lifeStep(grid, rng, o, N, tick, env, cs) {
       return;
     }
     if (!N || N.eggs || N.st < 3 || gap(o, N) > 1.3 || o.s !== 'stand' || kidsOf(grid, N).length || !ready(o, tick, env.year, all.length / (penguinRoom(grid) + 4), { years: 1.4, to: 0.45 })) return;
-    o.bredYear = env.year; Object.assign(N, { eggs: 1, at: tick, w: [0], more: 1, cool: 0 }); o.go = null; sit(o, N); tell(grid, 'pinguinoPone'); env.news?.('Una pingüina puso un huevo: con el padre lo van a empollar por turnos'); return;
+    o.bredYear = env.year; Object.assign(N, { eggs: 1, at: tick, w: [0], more: 1, cool: 0, cc: 0 }); o.go = null; sit(o, N); tell(grid, 'pinguinoPone'); env.news?.('Una pingüina puso un huevo: con el padre lo van a empollar por turnos'); return;
   }
   if (!nesting(o, tick) && y > 0.5) return;                              // sola: mira a los que llaman
   let best = null, bs = 0.72 - (y > 0.5 ? 0 : y) * 0.8;
@@ -251,14 +252,16 @@ export function penguinNestTick(grid, rng, list, tick, cs) {
     const by = list.filter(c => c.k === 'penguin' && !c.gone && c.nid === N.id && !c.young);
     N.w ??= Array(N.eggs).fill(tick - N.at); const f = by.find(c => c.sex === 'F') ?? by[0], lost = () => { N.eggs = 0; N.cool = 0; N.w = null; N.more = 0; if (f) f.lostEggs = f.bredYear; tell(grid, 'pinguinoHuevoFrio'); };
     if (!f) { N.eggs = 0; N.w = null; continue; }
-    if (by.some(c => c.s === 'sit')) { N.w = N.w.map(v => v + 20); N.cool = Math.max(0, (N.cool ?? 0) - 20); } else N.cool = (N.cool ?? 0) + 20;
-    if (N.cool > CHILL) { lost(); continue; }
+    if (by.some(c => c.s === 'sit')) { N.w = N.w.map(v => v + 20); N.cool = Math.max(0, (N.cool ?? 0) - 20); } else { N.cool = (N.cool ?? 0) + 20; N.cc = (N.cc ?? 0) + 20; }   // cc: todo el rato que estuvieron destapados
+    if (N.cool > CHILL) { for (let q = 0; q < N.w.length; q++) leaveEgg(grid, 'penguin', 'rot', tick, { nest: 'p' + N.id, cold: 1 }); lost(); continue; }
     if (N.more > 0 && tick - N.at > 0.3 * DAY) { N.more = 0; if ((f.vf ?? 0) > 0.35 && gap(f, N) < 1.2) N.w.push(0); }   // el segundo, unos días después
+    { const o = by.find(c => c.s === 'sit'); if (o && N.w.length && cracks(rng, 'penguin', o, 20 / HATCH * N.w.length)) { N.w.pop(); leaveEgg(grid, 'penguin', 'broken', tick, { nest: 'p' + N.id }); if (!N.w.length) { lost(); continue; } } }
     N.eggs = N.w.length; if (N.w[0] < HATCH) continue;
     const m = by.find(c => c !== f) ?? f, k = N.kid = (N.kid ?? 0) + 1;
-    N.w.shift(); if (rng() < 0.85) { list.push(hatch(newPenguin(rng() < 0.5 ? 'M' : 'F', N.x + (k % 2 ? 0.22 : -0.22), N.y + 0.12, rng, { young: true, born: tick, nid: N.id, s: 'nest', vf: 0.75, sz: 0.4, par: [snap(f), snap(m)] }), tick, k % 2)); tell(grid, 'pinguinoNace'); }
+    const bad = (N.cc ?? 0) / (HATCH + (N.cc ?? 0)), why = spoil(rng, 'penguin', bad); N.w.shift(); if (why) leaveEgg(grid, 'penguin', why, tick, { nest: 'p' + N.id, ...(why === 'rot' && bad > 0.2 ? { cold: 1 } : {}) }); else { list.push(hatch(newPenguin(rng() < 0.5 ? 'M' : 'F', N.x + (k % 2 ? 0.22 : -0.22), N.y + 0.12, rng, { young: true, born: tick, nid: N.id, s: 'nest', vf: 0.75, sz: 0.4, par: [snap(f), snap(m)] }), tick, k % 2)); tell(grid, 'pinguinoNace'); }
     N.eggs = N.w.length; if (N.eggs) continue;
-    N.w = null; news ??= 'Nacieron pichones de pingüino en la colonia';
+    N.w = null; if (!list.some(c => c.k === 'penguin' && c.young && c.nid === N.id && !c.gone)) { f.lostEggs = f.bredYear; continue; }   // no nació ninguno
+    news ??= 'Nacieron pichones de pingüino en la colonia';
   }
   return news;
 }

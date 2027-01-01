@@ -725,6 +725,13 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Todo panal y hormiguero tiene reina (`role: 'queen'`, `core: 1`), que no sale (`crown`). **Las de adentro se guardan una por una** en `folk` (`packHives`, `packMounds`, `unfold`); las partidas viejas, que solo traen la cantidad, se completan al abrir.
 - **Trampa:** quien esté adentro sin haber salido nunca no tiene carácter hasta que `nature` se lo da. Sin eso, al abrir la partida nacía otro distinto.
 
+### Los huevos que no nacen (`world/egg-fate.js`, v877)
+- `ODDS` dice, por especie, cuántos no están fecundados, cuántos se pudren aunque los cuiden y cuántos se rompen. `spoil` decide uno al final de la empollada; `cracks`, si el que está echado pisó uno; `hatchable`, cuántos nacen de una puesta que nadie mira de a uno.
+- Lo bien que los cuidaron es `cc`, el tiempo total sin nadie encima (en `o.eggs`, en el nido o en la pata). No es `cool`, que baja cuando vuelven y solo sirve para perder el nido entero. En la pata y la gallina las salidas cortas no suman.
+- Los perdidos quedan en `critterState.badEggs` hasta `until`: con `nest` (la clave de `nestId` o `mudId`) los dibuja el nido, y con `x`, `y` se dibujan en el suelo. Los de gallina y serpiente siguen siendo entidades, con `Egg.bad`.
+- Los de rana, pez y ajolote no guardan cuál se murió: `deadEgg(puesta, k)` da siempre lo mismo, para el dibujo, la ficha y el nacimiento.
+- **Trampa:** el hielo de la isla se pinta después de la orilla. Lo que va apoyado en él (los nidos de pingüino) se dibuja después de `drawIsles`, en `critterParts`.
+
 ### Las libélulas (`world/dragonflies.js`, v418)
 
 - La cría (`k: 'nymph'`, bajo el agua, en la laguna `L`) y la adulta (`k: 'dragonfly'`) son el mismo objeto de `grid.bugs`: al salir del agua cambia de `k` y conserva carácter, memoria y familia. `post` es la orilla del macho y `POST` su radio.

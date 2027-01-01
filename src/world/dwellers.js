@@ -12,6 +12,7 @@ import { folkOf, moundFolk } from './termites.js';
 import { ownerOf } from './spiders.js';
 import { makerOf, inBed } from './beds.js';
 import { ownerOfDen, inDen } from './octopus.js?v=877';
+import { badIn, mudId, nestId, whyBad, WHY } from './egg-fate.js';
 
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const live = (w, e) => e != null && w.has(e, 'Health') && w.has(e, 'Species');
@@ -64,6 +65,8 @@ export function caveFolk(w, grid, k) {
 // Un nido es { kind, home } (la casilla del árbol o de la roca), { kind: 'swallow', j } (el número en grid.swallowNests) o { kind: 'penguin', id }.
 const nestAt = (grid, s) => (s.kind === 'swallow' ? grid.swallowNests?.[s.j] : s.kind === 'penguin' ? grid.critterState?.penguinNests?.find(n => n.id === s.id) : s.kind === 'bare' ? (grid.bareNests?.some(n => n.i === s.home) ? s : null) : s.home >= 0 ? s : null);
 const belongs = (c, s) => c.k === s.kind && !c.gone && !c.away && !c.floater && (s.kind === 'swallow' ? c.nest === s.j : s.kind === 'penguin' ? c.nid === s.id : c.home === s.home);
+// Los que no van a nacer, juntos los que se perdieron por lo mismo: 2 huevos podridos, y por qué.
+const badRows = bad => { const by = new Map(); for (const b of bad) { const y = whyBad(b), q = by.get(y); if (q) q[1]++; else by.set(y, [b, 1]); } return [...by].map(([y, [b, n]]) => ['egg', `${many(n, 'huevo', 'huevos')} ${n > 1 && b.why !== 'dud' ? WHY[b.why][0] + 's' : WHY[b.why][0]}`, y]); };
 const ALOFT = new Set(['fly', 'out', 'soar', 'dive', 'chase', 'hunt']);     // pasa por arriba: no está en el nido
 export function nestFolk(grid, s) {
   const N = nestAt(grid, s); if (!N || N.gone) return null;
@@ -71,8 +74,9 @@ export function nestFolk(grid, s) {
   const all = (grid.critters ?? []).filter(c => belongs(c, s)), [x, y] = s.kind === 'swallow' || s.kind === 'penguin' ? [N.x, N.y] : [s.home % grid.w + 0.5, ((s.home / grid.w) | 0) + 0.5];
   const inNest = c => (c.young && (c.inNest || (c.nest === true) || c.s === 'nest')) || !!c.sit || (Math.hypot(c.x - x, c.y - y) < 0.9 && !ALOFT.has(c.s));
   const big = all.filter(c => !c.young), kids = all.filter(c => c.young), egg = N.eggs > 0 ? N.eggs : big.reduce((n, c) => n + (c.eggs?.n > 0 && (c.eggs.home == null || c.eggs.home === s.home) ? c.eggs.n : 0), 0);
+  const bad = badIn(grid, s.kind === 'swallow' ? mudId(N) : s.kind === 'penguin' ? 'p' + s.id : nestId(s.kind, s.home));
   const split = l => { const a = l.filter(inNest).length, b = l.length - a; return [a ? `${a} acá` : '', b ? `${b} afuera` : ''].filter(Boolean).join(' y '); };
-  return pack(all, all.filter(inNest).length, [big.length ? ['pals', many(big.length, 'adulto', 'adultos'), split(big)] : null, kids.length ? ['heart', many(kids.length, 'pichón', 'pichones'), split(kids)] : null, egg ? ['egg', many(egg, 'huevo', 'huevos'), 'Todavía sin nacer'] : null], { eggs: egg, who: [...big, ...kids], here: 'acá' });
+  return pack(all, all.filter(inNest).length, [big.length ? ['pals', many(big.length, 'adulto', 'adultos'), split(big)] : null, kids.length ? ['heart', many(kids.length, 'pichón', 'pichones'), split(kids)] : null, egg ? ['egg', many(egg, 'huevo', 'huevos'), 'Todavía sin nacer'] : null, ...badRows(bad)], { eggs: egg, lost: bad.length, who: [...big, ...kids], here: 'acá' });
 }
 // La bola de ramitas de la ardilla: la dueña (o el dueño) y las crías.
 function dreyFolk(grid, s) {

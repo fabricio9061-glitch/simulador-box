@@ -216,7 +216,7 @@ function keep(el, who) {
     const css = getComputedStyle(box), low = parseFloat(css.minHeight), rest = parseFloat(css.rowGap) + Math.max(st.offsetHeight, 32) + parseFloat(getComputedStyle(st).marginBottom), stack = css.getPropertyValue('--stack').trim() === '1';
     for (const c of ['long', 'xl']) if (!stack && bub.offsetTop + bub.offsetHeight + rest > low + 0.5) bub.classList.add(c);
   }
-  const w = el.clientWidth, K = el._keep?.who === who && el._keep.w === w ? el._keep : (el._keep = { who, w });
+  const w = el.clientWidth, K = el._keep && el._keep.who === who && el._keep.w === w ? el._keep : (el._keep = { who, w });
   for (const [k, q] of [['scene', '.cscene'], ['act', '.fixed .cact']]) { const n = el.querySelector(q); if (!n) continue; const h = n.offsetHeight; if (h > (K[k] ?? 0) && !n.classList.contains('about')) K[k] = h; if (K[k] > h) n.style.minHeight = `${K[k]}px`; }
 }
 

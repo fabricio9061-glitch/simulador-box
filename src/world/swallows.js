@@ -20,6 +20,7 @@ import { mobStep } from '../ai/critter-ethology.js';
 import { B, isWood } from './biomes.js';
 import { solidAt } from './drawn-room.js';
 import { strong } from './boughs.js';
+import { spoil, cracks, leaveEgg, mudId } from './egg-fate.js';
 // El nido de barro necesita una pared: el alero de una casa o la cara de un peñasco (en un árbol no se sostiene).
 const rockNest = (x, y) => ({ x: x + 0.5, y: y + 0.7, z: ROCK_Z, on: 'rock' });
 const ROCK_Z = 0.9;
@@ -191,13 +192,15 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
   for (let j = 0; j < nests.length; j++) {
     const n = nests[j]; if (!n.eggs) { continue; }
     const pa = birds.filter(b => b.nest === j && !b.young); if (n.warm == null) n.warm = Math.min(WARM, Math.max(0, (tick - (n.laid ?? tick)) * 0.7));
-    if (pa.some(b => b.s === 'roost' && (b.want === 'Brood' || b.want === 'Sleep' || b.want === 'Rest'))) { n.warm += 50; n.cool = Math.max(0, (n.cool ?? 0) - 100); } else n.cool = (n.cool ?? 0) + 50;
-    if (n.gone || n.cool > CHILL) { n.eggs = 0; n.warm = n.cool = undefined; if (!n.gone) count(grid, 'golondrinaFrio'); continue; }
+    if (pa.some(b => b.s === 'roost' && (b.want === 'Brood' || b.want === 'Sleep' || b.want === 'Rest'))) { n.warm += 50; n.cool = Math.max(0, (n.cool ?? 0) - 100); if (cracks(rng, 'swallow', pa[0], 50 / WARM * n.eggs)) { n.eggs--; leaveEgg(grid, 'swallow', 'broken', tick, { nest: mudId(n) }); if (!n.eggs) { n.warm = n.cool = n.cc = undefined; continue; } } } else { n.cool = (n.cool ?? 0) + 50; n.cc = (n.cc ?? 0) + 50; }
+    if (n.gone || n.cool > CHILL) { if (!n.gone) for (let q = 0; q < n.eggs; q++) leaveEgg(grid, 'swallow', 'rot', tick, { nest: mudId(n), cold: 1 }); n.eggs = 0; n.warm = n.cool = undefined; if (!n.gone) count(grid, 'golondrinaFrio'); continue; }
     if (n.warm < WARM) continue;
-    const chicks = n.eggs; n.eggs = 0; n.warm = n.cool = undefined;
+    const bad = (n.cc ?? 0) / (WARM + (n.cc ?? 0)); let chicks = 0;
+    for (let k = 0; k < n.eggs; k++) { const why = spoil(rng, 'swallow', bad); if (why) leaveEgg(grid, 'swallow', why, tick, { nest: mudId(n), ...(why === 'rot' && bad > 0.2 ? { cold: 1 } : {}) }); else chicks++; }
+    n.eggs = 0; n.warm = n.cool = n.cc = undefined; if (!chicks) continue;
     for (let k = 0; k < chicks; k++) { const c = hatch(being({ k: 'swallow', nest: j, sex: rng() < 0.5 ? 'M' : 'F', young: true, inNest: true, x: n.x, y: n.y, z: n.z, s: 'roost', t: 0, face: 1, ph: (k % 3) * 0.1 + 0.05 + Math.floor(rng() * 19) * 0.3, born: tick, vf: 0.7 }), tick, k); [c.x, c.y, c.z] = seat(n, c); list.push(c); }
     count(grid, 'golondrinaNacen', chicks);
-    news ??= `Nacieron ${chicks} pichones de golondrina en un nido de barro: asoman el pico pidiendo comida`;
+    news ??= `${chicks === 1 ? 'Nació un pichón' : `Nacieron ${chicks} pichones`} de golondrina en un nido de barro: ${chicks === 1 ? 'asoma' : 'asoman'} el pico pidiendo comida`;
   }
   for (const b of birds) if (b.young && !b.inNest && tick - (b.born ?? 0) > 3 * TICKS_PER_DAY) b.young = false;   // los del año ya son grandes
   if (hour >= 6.5 && hour < 19) ownNest(grid, w, rng, birds);
@@ -207,7 +210,7 @@ export function keepSwallows(grid, w, rng, list, env, cs) {
     const pa = birds.filter(b => b.nest === j && b.s !== 'leave'), f = pa.find(b => b.sex === 'F' && !b.young), m = pa.find(b => b.sex === 'M' && !b.young);
     if (!f || !m || pa.some(b => b.young && b.inNest)) continue;
     const eggs = clutch(f, m, n, env, (tick % YEAR) / YEAR); if (!eggs) continue;
-    if (n.bredYear === env.year) n.twice = env.year; n.bredYear = env.year; n.eggs = eggs; n.laid = tick; n.warm = 0; n.cool = 0; count(grid, 'golondrinaPone');
+    if (n.bredYear === env.year) n.twice = env.year; n.bredYear = env.year; n.eggs = eggs; n.laid = tick; n.warm = 0; n.cool = 0; n.cc = 0; count(grid, 'golondrinaPone');
     news ??= `Una golondrina puso ${eggs === 1 ? 'un huevo' : `${eggs} huevos`} en su nido de barro`;
   }
   for (const b of birds) if (b.young && b.inNest && leavesNest(b, (tick - (b.born ?? tick)) / TICKS_PER_DAY) && awakeAt(b, hour) && !env.wet) { b.inNest = false; b.s = 'fly'; b.t = 0; b.tx = b.x; b.ty = b.y + 2; b.tz = 1.2; }   // ya vuelan

@@ -150,6 +150,8 @@ import { lineDry, groundVia } from './ground-path.js';
 import { initLilies, lilyDay, padsNear, padStands } from './lilies.js';
 import { crowdedOut, hasRoom, scentOfWater, divePoint } from './frog-pool.js';
 import { Cells } from '../core/cells.js';
+import { spoil, cracks, leaveEgg, besides, badEggsTick, layOdds } from './egg-fate.js';
+import { coldTile } from './bug-cold.js';
 const DRINK_NAME = { parrot: 'Loro', toucan: 'Tucán', monkey: 'Mono', tortoise: 'Tortuga de tierra', jaguar: 'Jaguar', anteater: 'Oso hormiguero', owl: 'Búho', eagle: 'Águila', vulture: 'Buitre', swallow: 'Golondrina', bat: 'Murciélago' };
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -439,7 +441,7 @@ critterSystem.parts = function* (w, grid, rng, tick) {
   if (tick % 20 === 0) news = penguinNestTick(grid, rng, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1068) { const a = sealDay(grid, rng, list, tick, env, cs), b = penguinDay(grid, rng, list, tick, env, cs), p = polarDay(grid, rng, list, tick, env, cs); news = a ?? b ?? p ?? news; }   // crías, nidos y los que llegan a la costa nevada
   if (tick % TICKS_PER_DAY === 1071) { shellDay(grid, rng, list, tick, cs); news = seaOtterDay(grid, rng, list, tick, cs) ?? news; }
-  if (tick % 20 === 0) axoEggsTick(grid, rng, list, tick);
+  if (tick % 20 === 0) { axoEggsTick(grid, rng, list, tick); badEggsTick(grid, tick); }
   if (tick % TICKS_PER_DAY === 1077) news = axolotlDay(grid, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1074) news = octopusDay(grid, rng, list, tick, cs) ?? news;
   if (tick % TICKS_PER_DAY === 1073) news = coralDay(grid, rng, list, tick, cs) ?? news;
@@ -516,6 +518,7 @@ function duckStep(grid, rng, d, tick, env) {
   const here = duckWater(grid, d.x, d.y);
   d.land = !here && d.z < 0.05;
   if (here) { d.L = here.id; dropRoe(grid, d, here, tick); }
+  if (d.eggs > 0 && d.nx != null && (tick + (d.e ?? 0)) % 20 === 0) nestTime(grid, rng, d, tick);
   if (d.s === 'under') { underStep(grid, rng, d); return; }            // zambullido: escapando del águila bajo el agua
   if (d.young) { duckling(grid, d, env); return; }
   const L = grid.lakes[d.L];
@@ -726,7 +729,7 @@ function underStep(grid, rng, d) {
 // ---- el nido de la pata ----
 // Dónde lo hace, lo elige ella: duck-nest.js.
 function layNest(m, spot, dad, tick, eggs) {
-  m.nestL = m.L; m.nx = spot[0]; m.ny = spot[1]; m.eggs = eggs; m.laid = tick; m.hatch = tick + 3 * TICKS_PER_DAY;
+  m.nestL = m.L; m.nx = spot[0]; m.ny = spot[1]; m.eggs = eggs; m.laid = tick; m.hatch = tick + 3 * TICKS_PER_DAY; m.cc = m.cool = 0;
   m.dad = dad?.e ?? -1;
   m.s = 'go'; m.tx = m.nx; m.ty = m.ny; m.v = 0.015; m.then = 'brood';
 }
@@ -764,18 +767,27 @@ function bedtime(grid, rng, d, L, env) {
   }
   d.s = 'sleep';
 }
+// Cada 20 pasos: cuánto llevan destapados los huevos (d.cc), y si al acomodarse pisó uno.
+function nestTime(grid, rng, d, tick) {
+  if (d.s !== 'brood') { if ((d.cool = (d.cool ?? 0) + 20) > 300) d.cc = (d.cc ?? 0) + 20; return; }   // los deja tapados con plumón: una salida corta a comer no los enfría
+  d.cool = 0;
+  if (!cracks(rng, 'duck', d, 20 / (3 * TICKS_PER_DAY) * d.eggs)) return;
+  leaveEgg(grid, 'duck', 'broken', tick, besides(d.nx, d.ny, 0));
+  if (--d.eggs <= 0) { d.lost = { at: tick, x: Math.round(d.nx * 10) / 10, y: Math.round(d.ny * 10) / 10, stage: 0.5, by: 'roto' }; d.eggs = 0; d.hatch = d.laid = d.cc = undefined; }
+}
 // Rompen los huevos: los patitos salen del nido detrás de la madre, que los lleva al agua.
 function hatchDucks(grid, rng, m, L, tick) {
   const list = grid.critters, par = [parSnap(m), parSnap(grid.critters.find(o => o.e === m.dad)) ?? parSnap(m)];
-  let lead = m; const kids = [];
-  for (let k = 0; k < m.eggs; k++) {
+  let lead = m; const kids = [], bad = (m.cc ?? 0) / (3 * TICKS_PER_DAY);
+  for (let j = 0, rotten = 1; j < m.eggs; j++) {
+    const why = spoil(rng, 'duck', bad), k = kids.length; if (why) { leaveEgg(grid, 'duck', why, tick, { ...besides(m.nx, m.ny, rotten++), ...(why === 'rot' && bad > 0.2 ? { cold: 1 } : {}) }); continue; }   // ese se queda en el nido
     const c = newDuck(L, m.nx + ((k % 4) - 1.5) * 0.17 + (k >> 2) * 0.06, m.ny - 0.3 + 0.09 * (k >> 2), rng() < 0.5 ? 'M' : 'F', rng, { land: true, s: 'rest', young: true, mom: m, lead, born: tick, par: par[0] ? par : undefined });
     list.push(hatch(c, tick, k)); kids.push(c); lead = c;
   }
-  say(grid, `q${m.L}`, tick, 300, m.x, m.y - 0.8, `¡Nacieron ${m.eggs} patitos!`, '#eaf2d0');
+  if (kids.length) say(grid, `q${m.L}`, tick, 300, m.x, m.y - 0.8, kids.length === 1 ? '¡Nació un patito!' : `¡Nacieron ${kids.length} patitos!`, '#eaf2d0');
   // Se corre a un costado del nido y espera a que estén secos; recién ahí los lleva al agua.
   m.x = m.nx - (m.face ?? 1) * 0.62; m.y = m.ny - 0.2; m.s = 'rest'; m.land = true; m.tend = kids.length ? lastDry(kids) : tick + 1;
-  m.eggs = 0; m.hatch = m.laid = undefined;
+  m.eggs = 0; m.hatch = m.laid = m.cc = undefined;
 }
 onTended('duck', (grid, rng, m) => {
   m.nx = m.ny = undefined;
@@ -1058,7 +1070,7 @@ function frogLay(grid, rng, f, dad, tick, env, cs) {
   for (let k = 0; !at && k < 6 && ring.length; k++) { const [x, y] = pointIn(grid, ring[Math.floor(rng() * ring.length)], rng); if (Math.hypot(x - f.x, y - f.y) < 8) at = waterBeside(grid, x, y); }
   if (!at) return;
   f.laidAt = tick; f.vf = Math.max(0.1, (f.vf ?? 0.6) - 0.15);            // los huevos le salen del cuerpo: queda con hambre
-  ((cs.spawn ??= {})[L.id] ??= []).push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick, par: [parSnap(f), parSnap(dad) ?? parSnap(f)] });
+  ((cs.spawn ??= {})[L.id] ??= []).push({ x: at[0] + (rng() - 0.5) * 0.4, y: at[1] + (rng() - 0.5) * 0.3, at: tick, dud: layOdds('frog', f, coldTile(grid, at[0], at[1]) ? 0.5 : 0), par: [parSnap(f), parSnap(dad) ?? parSnap(f)] });
   tally(grid, 'ranaPone');
   if (!cs.bred['r' + L.id]) { cs.bred['r' + L.id] = true; env.news?.(`Una rana del ${L.name} puso sus huevos en el agua: en dos días salen los renacuajos`); }
 }

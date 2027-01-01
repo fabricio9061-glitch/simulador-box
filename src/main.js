@@ -198,6 +198,7 @@ import { releaseSwarm } from './world/swarms.js';
 import { releaseTermites } from './world/termites.js';
 import { bedNear, bedNow, BED_DAYS } from './world/beds.js';
 import { inEgg } from './world/hatching.js';
+import { paleEggs, whyBad } from './world/egg-fate.js';
 import { drawBedPick } from './render/hedgehog-body.js?v=877';
 import { drawCrackPick } from './render/lizard-body.js?v=877';
 import { lizardDot } from './render/critters.js?v=877';
@@ -3166,7 +3167,7 @@ function selectAt(sx, sy, touch) {
 // Los huevos de las criaturas, donde están: el nido del pato o de la hembra de cocodrilo (con su madre), la nidada de la tortuga
 // enterrada en la playa, la puesta de las ranas y los huevos de los peces en el agua.
 // r: cuánto se perdona alrededor; con 0, solo encima del dibujo. CLUTCH: hasta dónde llega el de cada uno, y cuánto sube su medio.
-const CLUTCH = { caiman: [0.85, 0.66, 0.2], duck: [0.62, 0.46, 0.12], turtle: [0.6, 0.38, 0], tortoise: [0.45, 0.3, 0] };
+const CLUTCH = { bad: [0.16, 0.16, 0], caiman: [0.85, 0.66, 0.2], duck: [0.62, 0.46, 0.12], turtle: [0.6, 0.38, 0], tortoise: [0.45, 0.3, 0] };
 const nestUnder = (wx, wy) => { const b = bedNear(grid, clock.tick, wx, wy, 0); return b ? { ...b, k: 'cama' } : groundNest(wx, wy); };
 const groundNest = (wx, wy) => { const c = clutchAt(wx, wy, 0); return c && CLUTCH[c.kind] ? c : null; };
 const openNest = c => (c.k === 'caiman' ? !!c.nest?.done && !!c.nest.open : !c.eggs && !!c.tend);   // los huevos ya se abrieron y el nido todavía se ve
@@ -3179,6 +3180,7 @@ function clutchAt(wx, wy, r) {
     if (c.k === 'caiman' && c.nest && (!c.nest.done || c.nest.open)) take(c.nest.x, c.nest.y, { k: 'clutch', kind: 'caiman', o: c });
   }
   const cs = grid.critterState ?? {};
+  for (const b of cs.badEggs ?? []) if (b.x != null) take(b.x, b.y - 0.05, { k: 'clutch', kind: 'bad', o: b });
   for (const n of cs.tortNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'tortoise', o: n });
   for (const n of cs.turtleNests ?? []) if (n.n > 0) take(n.x, n.y, { k: 'clutch', kind: 'turtle', o: n });
   for (const [L, list] of Object.entries(cs.spawn ?? {})) for (const s2 of list ?? []) take(s2.x, s2.y, { k: 'clutch', kind: 'frog', o: s2, L: +L });
@@ -3221,7 +3223,7 @@ const nestWhat = k => (k === 'penguin' ? ['pingüino', 'pingüinos'] : k === 'sq
 function nestCard(t) {
   const F = nestFolk(grid, t.s), k = t.s.kind; if (!F) return null;
   return withTiles({ img: birdPic(k), title: NEST_CARD[k][0], act: F.built < 6 ? 'Lo está armando' : homeCount(F, nestWhat(k)) || 'Vacío ahora', body: `<p>${NEST_CARD[k][1]}</p>` },
-    [res('pals', 'Viven acá', null, '#8fd45f', F.n, k === 'squirrel' ? 'los que duermen en este nido, también los que salieron.' : 'los padres y los pichones de este nido, también los que salieron.'), F.eggs ? res('egg', 'Huevos', null, '#f0e4c4', F.eggs, 'los que todavía no nacieron.') : null], [livesSec(F, nestWhat(k))]);
+    [res('pals', 'Viven acá', null, '#8fd45f', F.n, k === 'squirrel' ? 'los que duermen en este nido, también los que salieron.' : 'los padres y los pichones de este nido, también los que salieron.'), F.eggs ? res('egg', 'Huevos', null, '#f0e4c4', F.eggs, 'los que todavía no nacieron.') : null, F.lost ? res('egg', 'Perdidos', null, '#8a8f70', F.lost, 'los que no van a nacer: se rompieron, se pudrieron o no tenían cría.') : null], [livesSec(F, nestWhat(k))]);
 }
 // Los nidos y el panal que hay en un árbol, para la ficha del árbol.
 function treeHomes(i, hive) {
@@ -3284,19 +3286,21 @@ function clutchCard(t) {
     return withTiles({ img: pic2('caiman'), title: 'Nido de cocodrilo', act: `${many(o.nest.eggs, 'huevo', 'huevos')} · ${days(o.nest.hatch)}`,
       body: '<p>Un montículo de pasto y barro en la orilla: el pasto al pudrirse da calor y empolla los huevos. La madre no se aleja y ataca a cualquiera que se acerque. Cuando nacen, los cocodrilitos chillan y ella los lleva al agua.</p>' }, eggs(o.nest.eggs, o.nest.hatch - 4 * TICKS_PER_DAY, o.nest.hatch), [livesSec(clutchFolk(o, Math.hypot(o.x - o.nest.x, o.y - o.nest.y) < 1.5, o.nest.eggs, 'La madre'), ['cocodrilo', 'cocodrilos'])]);
   }
+  if (t.kind === 'bad') return !grid.critterState?.badEggs?.includes(o) ? null : withTiles({ img: pic2(o.k), title: `Huevo de ${o.k === 'duck' ? 'pato' : 'cocodrilo'}`, act: o.why === 'broken' ? 'Roto: no va a nacer' : o.why === 'dud' ? 'Sin cría adentro: no va a nacer' : 'Podrido: no va a nacer', body: `<p>${whyBad(o)}. No todos los huevos de un nido llegan a nacer.</p>` }, []);
+  const pale = n => { const d = paleEggs(o, n, now); return d ? res('egg', 'Perdidos', null, '#dcdcd0', d, 'los que se pusieron blancos, con moho: esos no nacen.') : null; };
   if (t.kind === 'turtle') return withTiles({ img: pic2('turtle'), title: 'Nido de tortuga marina', act: `${o.n} huevos enterrados en la arena · ${days(o.at)}`,
     body: `<p>La tortuga salió del mar de noche, cavó un pozo en la arena seca y enterró los huevos. No vuelve: los empolla el calor de la arena${o.hot > 0.6 ? ' (esta playa está caliente: van a salir más hembras)' : ''}. Las tortuguitas salen todas juntas y corren al mar; en el camino las esperan los cangrejos y las águilas.</p>` }, eggs(o.n, o.at - 8 * TICKS_PER_DAY, o.at));
   if (t.kind === 'tortoise') return withTiles({ img: pic2('tortoise'), title: 'Nido de tortuga de tierra', act: `${o.n} ${o.n === 1 ? 'huevo enterrado' : 'huevos enterrados'} · ${days(o.at)}`,
     body: `<p>La hembra cavó el pozo con las patas de atrás, enterró los huevos, tapó todo y se fue. Los empolla el calor de la tierra${o.hot > 0.62 ? ' (está caliente: van a salir más hembras)' : o.hot < 0.38 ? ' (está fresca: van a salir más machos)' : ''}. Las primeras noches se huele y lo buscan los zorros, los jabalíes y las serpientes.</p>` }, eggs(o.n, o.laid, o.at));
   if (t.kind === 'frog') return withTiles({ img: pic2('frog'), title: 'Huevos de rana', act: `${frogEggs(o)} huevos en el agua${lake ? ` del ${lake}` : ''} · en unos dos días salen los renacuajos`,
-    body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada huevo sale un renacuajo; los patos y los peces se comen buena parte.</p>' }, eggs(frogEggs(o), o.at, o.at + 2 * TICKS_PER_DAY));
+    body: '<p>Una masa de huevitos transparentes con un punto negro, pegada a las plantas de la orilla. Los padres no los cuidan. De cada huevo sale un renacuajo; los patos y los peces se comen buena parte.</p>' }, [...eggs(frogEggs(o), o.at, o.at + 2 * TICKS_PER_DAY), pale(frogEggs(o))]);
   if (t.kind === 'axolotl') return grid.critterState?.axoEggs?.includes(o) && o.n > 0 ? withTiles({ img: pic2('axolotl'), title: 'Huevos de ajolote', act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`}${lake ? ` en el ${lake}` : ''} · ${days(o.at + AXO_HATCH)}`,
-    body: '<p>La hembra los pegó de a uno en las plantas y siguió su camino: nadie los cuida. Cada huevo que se ve es un ajolote que puede nacer, si antes no se lo come un pez.</p>' }, eggs(o.n, o.at, o.at + 1.5 * TICKS_PER_DAY)) : null;
+    body: '<p>La hembra los pegó de a uno en las plantas y siguió su camino: nadie los cuida. Cada huevo que se ve es un ajolote que puede nacer, si antes no se lo come un pez.</p>' }, [...eggs(o.n, o.at, o.at + 1.5 * TICKS_PER_DAY), pale(o.n)]) : null;
   if (t.kind === 'roe') {
     const S = FISH_SP[o.sp ?? 0], L = grid.lakes?.[t.L], id = FISH_ID[o.sp ?? 0], T = fishTally(grid, L).by[o.sp ?? 0], hatch = o.at + 2 * TICKS_PER_DAY, dad = NEST[o.sp] && (grid.critters ?? []).find(c => nests(c) && (c.gd ?? 0) > now && Math.hypot(c.bx - o.x, c.by - o.y) < 1);
     const how = o.sp === 7 ? 'La hembra los puso en el medio del círculo que el macho dibujó en la arena.' : NEST[o.sp] ? 'La hembra los puso en el nido que el macho limpió en el fondo.' : S.sea ? 'Son transparentes y flotan en el agua, sin nadie que los cuide.' : o.sp === 5 ? 'Están pegados al fondo, y el macho no deja que nadie se acerque.' : 'Están pegados al fondo, en el agua baja, sin nadie que los cuide.';
     return withTiles({ img: pic2(id), title: `Huevos de ${S.name.toLowerCase()}`, act: `${o.n === 1 ? 'Queda 1 huevo' : `${o.n} huevos`} · ${days(hatch)}`,
-      body: `<p>${how}${dad ? ' El macho los está cuidando: los abanica con las aletas y echa al que se arrima.' : ''} Cada huevo que se ve es un pez que puede nacer; muchos se los comen antes otros peces${S.sea ? '' : ' y los patos'}. ${S.sea ? 'En el mar' : `En el ${L.name}`} hay ${tallyText(T)} de esta especie.</p>` }, eggs(o.n, o.at, hatch), dad ? [livesSec(clutchFolk(dad, Math.hypot(dad.x - o.x, dad.y - o.y) < 1.5, o.n, 'El padre'), ['pez', 'peces'])] : null);
+      body: `<p>${how}${dad ? ' El macho los está cuidando: los abanica con las aletas y echa al que se arrima.' : ''} Cada huevo que se ve es un pez que puede nacer; muchos se los comen antes otros peces${S.sea ? '' : ' y los patos'}. ${S.sea ? 'En el mar' : `En el ${L.name}`} hay ${tallyText(T)} de esta especie.</p>` }, [...eggs(o.n, o.at, hatch), pale(o.n)], dad ? [livesSec(clutchFolk(dad, Math.hypot(dad.x - o.x, dad.y - o.y) < 1.5, o.n, 'El padre'), ['pez', 'peces'])] : null);
   }
   return null;
 }
@@ -3609,6 +3613,7 @@ function thingCard(t) {
   if (t.k === 'egg') {
     if (!world.has(t.e, 'Egg')) return null;
     const g = world.get(t.e, 'Egg'), left = g.hatchAt - clock.tick, wild = !g.penned;
+    if (g.bad) { const snake = isSnake(g.species); return withTiles({ img: icons[g.species], title: snake ? `Huevo de ${SPECIES[g.species].name.toLowerCase()}` : wild ? 'Huevo de gallina salvaje' : 'Huevo del gallinero', act: g.bad === 'broken' ? 'Roto: no va a nacer' : g.bad === 'dud' ? 'Sin cría adentro: no va a nacer' : 'Podrido: no va a nacer', body: `<p>${g.bad === 'broken' ? 'La gallina lo pisó al acomodarse en el nido' : g.chill ? snake ? 'Pasó frío: la cría no llegó a formarse' : 'Pasó mucho rato sin la madre encima: se enfrió y se pudrió' : whyBad({ why: g.bad })}. No todos los huevos de un nido llegan a nacer.</p>` }, []); }
     if (isSnake(g.species)) {
       const sp = SPECIES[g.species], when = left < TICKS_PER_DAY ? 'menos de un día' : `unos ${Math.round(left / TICKS_PER_DAY)} días`;
       return withTiles({ img: icons[g.species], title: `Huevo de ${sp.name.toLowerCase()}`, act: !g.fertile ? 'No va a nacer' : left < TICKS_PER_DAY / 2 ? '¡Se está rompiendo: ya sale la serpiente!' : `Tiene una serpiente adentro: nace en ${when}`,

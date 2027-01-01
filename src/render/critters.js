@@ -8,8 +8,10 @@ import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
 import { drawFry, drawClouds } from './tiny-art.js?v=877';
 import { tinyStage } from '../world/tiny-birth.js';
-import { drawHatch, drawShellBits } from './hatch-art.js?v=877';
+import { drawHatch, drawShellBits, drawBadEgg } from './hatch-art.js?v=877';
 import { eggStage, eggDamp, fromSoil, shellsOf } from '../world/hatching.js';
+import { badOnGround, badMark, deadEgg, PALE } from '../world/egg-fate.js';
+import { frogEggs } from '../world/frog-eggs.js';
 import { isPup } from '../world/seals.js';
 import { seaAt } from '../world/cold-shore.js';
 import { tucked } from '../world/scorpions.js';
@@ -252,11 +254,11 @@ export function* critterParts(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'gro
   yield; if (layer === 'ground' && !far) drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt);   // huevos y renacuajos de las ranas   // cuevas de cangrejo y nidos de tortuga
   yield; lily();                                                                 // los nenúfares: arriba de los peces y debajo de los patos y las ranas
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
-  if (ice) {           // primero los que nadan por abajo, después el hielo, y arriba los que están parados en él o nadan con el lomo afuera
+  if (ice) {           // primero los que nadan por abajo, después el hielo, los nidos de pingüino (antes el hielo los tapaba), y arriba los que están parados en él o nadan con el lomo afuera
     const top = [], low = []; for (const c of shown) (!c.gone && ((STANDS.has(c.k) && !c.aloft && !c.under) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
     top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
-    drawIsles(ctx, grid, cam, vw, vh); drawLavaOnIce(ctx, grid, cam); drawLogs(ctx, grid, cam, TILE, vw, vh, timeMs); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
-  } else for (let i = 0, all = shown; i < all.length; i += 6) { yield; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, all.slice(i, i + 6), k, true); }
+    drawIsles(ctx, grid, cam, vw, vh); drawLavaOnIce(ctx, grid, cam); drawLogs(ctx, grid, cam, TILE, vw, vh, timeMs); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (!far) drawPebbles(ctx, grid, cam, t, S, vw, vh); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
+  } else for (let i = (far || drawPebbles(ctx, grid, cam, t, S, vw, vh), 0), all = shown; i < all.length; i += 6) { yield; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, all.slice(i, i + 6), k, true); }
   drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
 }
 // Las que están quietas o andando por un árbol, que se dibujan entre sus hojas (in-trees.js). Volando, no.
@@ -820,6 +822,7 @@ function drawPebbles(ctx, grid, cam, t, S, vw, vh) {
       ctx.fillStyle = ['#5a6068', '#6c727a', '#4e545c'][g]; ctx.fillRect(px, py, P * 2, P + 1); ctx.fillStyle = ['#8d949b', '#a5abb0', '#7c838b'][g]; ctx.fillRect(px, py, P * 2 - (g ? 1 : P), P);
     }
     for (let j = 0; j < (n.eggs ?? 0); j++) { const ex = Math.round(x + (j ? 0.6 : -3.6) * k), ey = Math.round(y - 4.4 * k); ctx.fillStyle = '#c9cfc8'; ctx.fillRect(ex, ey + P, P * 2, P * 2); ctx.fillStyle = '#eef2ea'; ctx.fillRect(ex, ey, P * 2, P * 2); }
+    [...badMark(grid, 'p' + n.id)].forEach((b, j) => { const ex = Math.round(x + [4.4, -7.4, -1.5][j] * k), ey = Math.round(y - (j > 1 ? 1.6 : 4.4) * k); ctx.fillStyle = b === 'r' ? '#4c5240' : '#c9cfc8'; ctx.fillRect(ex, ey + P, P * 2, P * 2); ctx.fillStyle = b === 'r' ? '#8a8f70' : '#f2bc3a'; ctx.fillRect(ex, ey, P * 2, P * (b === 'r' ? 2 : 1)); if (b === 'r') { ctx.fillStyle = '#343a30'; ctx.fillRect(ex + P, ey + P, P, P); } });   // el podrido y el roto
   }
 }
 // Cocodrilo. En tierra, de costado, con su sombra. En el agua, desde arriba (from-above.js): el cuerpo teñido, y secos los ojos, la
@@ -858,8 +861,8 @@ const along = (P, u) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor
 // Lo que se mueve en la orilla: los ojitos del cangrejo en su cueva, sus bolitas de arena. Las cuevas y los nidos son parte del suelo (diggings.js).
 function drawShoreMarks(ctx, grid, cam, t, S, vw, vh, t2 = 0) {
   const now = grid.tickNow ?? 0; for (const s of shellsOf(grid)) { const x = cam.x + s.x * t, y = cam.y + s.y * t; if (s.until > now && x > -20 && x < vw + 20 && y > -20 && y < vh + 20) drawShellBits(ctx, s.k, x, y, S * (SIZE[s.k] ?? 1), s.at * 0.37, (s.until - now) / 1500); }
+  for (const b of badOnGround(grid)) { const x = cam.x + b.x * t, y = cam.y + b.y * t; if (x > -20 && x < vw + 20 && y > -20 && y < vh + 20) drawBadEgg(ctx, b.k, b.why, x, y, S * (SIZE[b.k] ?? 1) * (b.k === 'duck' ? 0.62 : 1)); }   // los que no nacieron
   const P = Math.max(1, Math.round(S));
-  drawPebbles(ctx, grid, cam, t, S, vw, vh);
   for (const m of grid.spraints ?? []) {                                 // las marcas de las nutrias: unos montoncitos oscuros con escamas de pescado
     const x = Math.round(cam.x + m.x * t), y = Math.round(cam.y + (m.y + 0.3) * t); if (x < -20 || x > vw + 20 || y < -20 || y > vh + 20) continue;
     ctx.fillStyle = '#4a4438'; ctx.fillRect(x - P, y - P, 3 * P, 2 * P); ctx.fillRect(x + P, y, 2 * P, P); ctx.fillStyle = '#6e6650'; ctx.fillRect(x - P, y - P, 2 * P, P); ctx.fillStyle = '#c4ccc8'; ctx.fillRect(x + P, y, P, P);
@@ -932,10 +935,11 @@ function drawSpawn(ctx, grid, cam, t, vw, vh, timeMs, dt = 16) {
     const x0 = cam.x + sp.x * t, y0 = cam.y + sp.y * t;
     if (!inView(x0, y0)) return;
     const age = (tick - sp.at) / TICKS_PER_DAY;
-    for (let k = 0; k < 18; k++) {
-      const a = hash(si + id * 7, k, 41) * 6.28, r = Math.sqrt(hash(si + id * 7, k, 42)) * 4;
+    for (let k = 0, n = frogEggs(sp); k < n; k++) {
+      const pale = age > PALE && deadEgg(sp, k), a = hash(si + id * 7, k, 41) * 6.28, r = Math.sqrt(hash(si + id * 7, k, 42)) * 4;
       const ex = snap(x0 + Math.cos(a) * r * P * 1.6), ey = snap(y0 + Math.sin(a) * r * P);
       ctx.fillStyle = 'rgba(236,242,226,0.85)'; ctx.fillRect(ex - P, ey - P, 2 * P, 2 * P);
+      if (pale) { ctx.fillStyle = '#f4f2e4'; ctx.fillRect(ex - P, ey - P, 2 * P, 2 * P); ctx.fillStyle = '#b9b7a0'; ctx.fillRect(ex, ey, P, P); continue; }   // se murió: blanco, con moho
       ctx.fillStyle = age > 1.2 ? '#3a3524' : '#1c1a14'; ctx.fillRect(ex, ey, P, P);
       if (age > 1.2) ctx.fillRect(ex + (k % 2 ? P : -P), ey, P, P);       // ya se le ve la colita
     }

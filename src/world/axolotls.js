@@ -29,6 +29,7 @@ import { goTo } from './cold-shore.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { lilyPads } from './lilies.js';
 import { dryAir, blazing } from './desert.js';
+import { deadEgg, layOdds, count as badCount } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, GROWN = 0.5 * YEAR, REGROW = 1.5 * DAY;
 export const HATCH = 0.5 * DAY;                                           // de verdad son dos o tres semanas; un año del juego dura ocho días
@@ -80,6 +81,7 @@ export function axoEggsTick(grid, rng, list, tick) {
     if (!wetIn(grid, L, e.x, e.y)) return (e.dry = (e.dry ?? 0) + 20) < 400;   // bajó el agua: se secan
     if (tick - e.at < HATCH) return true;
     for (let k = 0; k < e.n; k++) {
+      if (deadEgg(e, k)) { badCount(grid, 'rot'); continue; }                 // el blanco, con moho: ese no nace
       const q = axoEggAt(e, k), p = wetIn(grid, L, q[0], q[1]) ? q : [e.x, e.y], g = e.tones ?? ['ww', 'ww'], tone = g[0][rng() < 0.5 ? 0 : 1] + g[1][rng() < 0.5 ? 0 : 1];
       list.push(hatchTiny(newAxolotl(L, rng() < 0.5 ? 'M' : 'F', p[0], p[1], rng, { young: true, sz: 0.22, vf: 0.8, born: tick, tone, ...(e.par ? { par: e.par } : {}) }), tick, k)); count(grid, 'ajoloteNace');
     }
@@ -219,7 +221,7 @@ function taken(grid, rng, f, m, cone, tick) {                             // lev
 function lay(grid, rng, o, L, tick) {
   if (--o.t > 0) { coastOn(grid, L, o); return; }
   const cs = grid.critterState; let e = o.eggs != null ? (cs.axoEggs ?? []).find(q => q.id === o.eggs) : null;
-  if (!e) { const mom = parSnap(o), dad = o.sireSnap ? JSON.parse(o.sireSnap) : null; e = { id: cs.axoEggId = (cs.axoEggId ?? 0) + 1, x: o.x + (o.hx ?? 1) * 0.12, y: o.y + (o.hy ?? 0) * 0.12, L: L.id, at: tick, n: 0, par: mom ? [mom, dad ?? mom] : null, tones: [o.tone ?? 'ww', o.fruit ?? o.tone ?? 'ww'] }; if (!wetIn(grid, L, e.x, e.y)) { e.x = o.x; e.y = o.y; } (cs.axoEggs ??= []).push(e); o.eggs = e.id; // Cuántos junta su cuerpo: menos si viene flaca o si el lago ya está lleno.
+  if (!e) { const mom = parSnap(o), dad = o.sireSnap ? JSON.parse(o.sireSnap) : null; e = { id: cs.axoEggId = (cs.axoEggId ?? 0) + 1, x: o.x + (o.hx ?? 1) * 0.12, y: o.y + (o.hy ?? 0) * 0.12, L: L.id, at: tick, n: 0, dud: layOdds('axolotl', o), par: mom ? [mom, dad ?? mom] : null, tones: [o.tone ?? 'ww', o.fruit ?? o.tone ?? 'ww'] }; if (!wetIn(grid, L, e.x, e.y)) { e.x = o.x; e.y = o.y; } (cs.axoEggs ??= []).push(e); o.eggs = e.id; // Cuántos junta su cuerpo: menos si viene flaca o si el lago ya está lleno.
     o.clutch = Math.max(3, Math.round((4 + rng() * 3) * (0.6 + 0.4 * (o.vf ?? 1)) * (1.15 - 0.5 * Math.min(1, crowdOf(grid, L, mates(grid, o)))))); }
   e.n++; o.clutch--; o.t = 28; o.vf = Math.max(0.1, (o.vf ?? 1) - 0.008);   // de a uno
   if (o.clutch > 0) return;

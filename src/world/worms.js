@@ -20,6 +20,7 @@ import { dangerAt } from '../ai/mind.js';
 import { tallyMove } from '../ai/moving.js';
 import { B } from './biomes.js';
 import { startFew } from './start-count.js';
+import { spoil } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY, GROW = 1.6;                                    // días para hacerse grande comiendo bien
 const START = 170, MANY = 5, NEAR = 5;                                    // cuántas al empezar una isla mediana (start-count.js); con cuántas vecinas (a NEAR casillas) ya no ponen
@@ -78,7 +79,7 @@ const free = b => (b.s === 'under' || b.s === 'out') && b.g >= 1 && !b.pal;
 export function wormStep(grid, rng, b, tick) {
   if (tick > b.dies) { die(b, 'vejez'); return; }
   b.hx ??= b.x; b.hy ??= b.y;
-  if (b.s === 'egg') { if (tick >= b.at) { b.s = 'under'; b.t = 40; b.vf = 0.75; } return; }
+  if (b.s === 'egg') { if (tick >= b.at) { if (spoil(rng, 'worm')) { b.gone = true; return; } b.s = 'under'; b.t = 40; b.vf = 0.75; } return; }
   if (b.s === 'duck') { if (walkTo(b, b.hx, b.hy, GO.duck)) home(b, 260 + Math.floor(rng() * 200)); return; }   // de un tirón, para adentro
   if (b.s === 'mate') return mating(grid, rng, b, tick);
   if (b.s === 'out' || b.s === 'drag' || b.s === 'back') return above(grid, rng, b, tick);

@@ -242,7 +242,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 20) continue;
     const cracked = g.fertile && grid?.tickNow && g.hatchAt - grid.tickNow < TICKS_HALF_DAY;   // a punto de nacer: grieta
     if (g.pip <= grid.tickNow) { const now = grid.tickNow + (alpha < 1 ? alpha : 0), soft = isSnake(g.species); if (!soft) ctx.drawImage(eggSprite(cracked, false), 0, 3, 7, 2, Math.round(sx - 3.5 * S), Math.round(sy), Math.ceil(7 * S), Math.ceil(2 * S)); drawHatch(ctx, soft ? 'snake' : 'chicken', ['crack', Math.min(1, (now - g.pip) / PIP)], sx, sy + (soft ? 1 : 0.5) * S, S, timeMs, egg * 0.618, null); continue; }   // se está rajando (hatch-art.js)
-    ctx.drawImage(eggSprite(cracked, isSnake(g.species)), Math.round(sx - 3.5 * S), Math.round(sy - 3 * S), Math.ceil(7 * S), Math.ceil(5 * S));
+    ctx.drawImage(eggSprite(cracked, isSnake(g.species), g.bad), Math.round(sx - 3.5 * S), Math.round(sy - 3 * S), Math.ceil(7 * S), Math.ceil(5 * S));
   }
   if (grid?.rootRuns?.length || grid?.rootKnots?.length) drawRootGround(ctx, grid, cam, vw, vh, alpha);   // las raíces del Raigón (roots.js)
   if (grid?.furrows) drawFurrows(ctx, grid, cam, vw, vh);                     // lo que levanta el que viaja por abajo de la tierra (burrow-art.js)
@@ -690,10 +690,11 @@ function drawScrap(ctx, kind) {
   (SCRAP[kind] ?? SCRAP.meat).forEach((r, y) => { for (let x = 0; x < r.length; x++) if (SCRAP_C[r[x]]) { ctx.fillStyle = SCRAP_C[r[x]]; ctx.fillRect(x - 3, y - 2, 1, 1); } });
 }
 const eggMemo = new Map();
-function eggSprite(cracked, soft = false) {                                // soft: los de serpiente, alargados, de cáscara blanda y sin nido, medio tapados de tierra
-  const key = `${cracked}${soft}`; if (eggMemo.has(key)) return eggMemo.get(key);
+function eggSprite(cracked, soft = false, bad = null) {                                // soft: los de serpiente, alargados, de cáscara blanda y sin nido, medio tapados de tierra
+  const key = `${cracked}${soft}${bad}`; if (eggMemo.has(key)) return eggMemo.get(key);
   const rows = soft ? ['.......', '.wwwww.', 'kwwwwhk', '.khhhk.', '..kkk..'] : ['..kkk..', '.kwwhk.', '.kwwhk.', 'bbkkkbb', '.BbBbB.'], C = { k: '#3a2a1a', w: '#f4ecd8', h: '#d2c4a4', b: '#d8b060', B: '#a07a30', c: '#6e5a48' };
   if (cracked) { if (soft) rows[2] = 'kwwcwhk'; else rows[1] = '.kwchk.'; }
+  if (bad) { Object.assign(C, bad === 'broken' ? { y: '#f2bc3a', Y: '#d8922a' } : { w: '#8a8f70', h: '#5c624a', c: '#343a30' }); if (soft) rows[bad === 'broken' ? 1 : 2] = bad === 'broken' ? '.wyYyw.' : 'kwcwwhk'; else if (bad === 'broken') { rows[0] = '.......'; rows[1] = '.kyYyk.'; } else rows[1] = '.kcwhk.'; }   // no va a nacer (world/egg-fate.js)
   const c = document.createElement('canvas'); c.width = 7; c.height = 5; const x = c.getContext('2d');
   rows.forEach((r, j) => [...r].forEach((ch, i) => { if (C[ch]) { x.fillStyle = C[ch]; x.fillRect(i, j, 1, 1); } }));
   eggMemo.set(key, c);

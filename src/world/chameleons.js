@@ -41,6 +41,8 @@ import { dangerAt, remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 import { eats } from '../data/foodweb.js';
 import { startFew } from './start-count.js';
+import { hatchable, count } from './egg-fate.js';
+import { coldTile } from './bug-cold.js';
 
 const DAY = TICKS_PER_DAY;
 const CREEP = 0.011, CLIMB = 0.008, REACH = 1.4, CARRY = 2 * DAY, HATCH = 0.3 * YEAR, GROW = 0.375 * YEAR;   // REACH: hasta dónde llega la lengua
@@ -329,7 +331,8 @@ export function chameleonDay(grid, rng, list, tick, env, cs) {
   for (const c of all) if (c.young) { if ((c.vf ?? 0) > 0.3) c.sz = Math.min(1, Math.round(((c.sz ?? 0.35) + 0.65 * DAY / GROW) * 100) / 100); if (c.sz >= 0.95) c.young = false; }
   const N = cs.chamNests ?? [];
   for (const q of N) if (tick - q.at > HATCH) {
-    q.gone = true; const live = 1 + Math.floor(rng() * 2 + Math.min(1, (q.n ?? 20) / 30));   // de todos los huevos, las pocas crías que pasan los primeros días
+    q.gone = true; const n0 = q.n ?? 20, ok = hatchable(rng, 'chameleon', n0, coldTile(grid, q.x, q.y) ? 0.9 : 0); count(grid, 'rot', n0 - ok); if (!ok) continue;
+    const live = Math.min(ok, 1 + Math.floor(rng() * 2 + Math.min(1, ok / 25)));   // de todos los huevos, las pocas crías que pasan los primeros días
     for (let k = 0; k < live; k++) list.push(hatch(newChameleon(rng() < 0.5 ? 'M' : 'F', q.x + (k - 1) * 0.14, q.y, rng, { sz: 0.35, young: true, tone: 'kid', vf: 0.75, born: tick, ...(q.par ? { par: q.par } : {}) }), tick, k));
     burst(q.x, q.y, 'soil', rng); tallyMove(grid, 'camaleonNace'); news ??= 'Salieron camaleones chiquitos de un pozo en la tierra';
   }
