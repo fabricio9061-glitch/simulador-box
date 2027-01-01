@@ -1,6 +1,6 @@
-# Arreglos de simulación para revisar con Claude
+# Arreglos de simulación de la v886
 
-Rama `codex/arreglos-simulacion` sobre la v885 (`761d16f03`). El dueño pidió revisar los cambios antes de integrarlos. La rama conserva el número y las importaciones de la base para que el cambio de versión de cientos de módulos quede fuera de la comparación. Al preparar una publicación, revisar la versión vigente y seguir las instrucciones de caché de [AGENTS.md](../AGENTS.md). El formato de guardado sigue siendo 489.
+Revisión original en `codex/arreglos-simulacion`, sobre la v885 (`761d16f03`). Los cinco cambios se integraron en la v886. El formato de guardado sigue siendo 489.
 
 ## Cómo revisarlos por separado
 

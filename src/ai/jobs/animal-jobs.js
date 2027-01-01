@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=885';
+import { feat, forceOf } from '../../world/mettle.js?v=886';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=885';
+import { isSnake } from '../../data/snake-kinds.js?v=886';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=885';
+import { unwelcome, notToSleep } from '../lodgers.js?v=886';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,23 +21,23 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { drankAt } from '../unicorn.js?v=885';
-import { isHard, weighHard } from '../big-game.js?v=885';
+import { drankAt } from '../unicorn.js?v=886';
+import { isHard, weighHard } from '../big-game.js?v=886';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=885';
-import { apeBed } from '../gorillas.js?v=885';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=885';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=885';
+import { squeeze } from '../snakes.js?v=886';
+import { apeBed } from '../gorillas.js?v=886';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=886';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=886';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=885';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=886';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=885';
+import { shake } from '../shook.js?v=886';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -74,7 +74,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=885';
+import { engage, jolt } from '../../world/melee.js?v=886';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
