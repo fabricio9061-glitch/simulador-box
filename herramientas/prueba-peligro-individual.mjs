@@ -3,6 +3,7 @@ import '../src/world/vitals.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../src/core/ecs.js';
+import { serialize, deserialize, toText } from '../src/core/save.js';
 import { makeRng } from '../src/core/rng.js';
 import { Grid } from '../src/world/grid.js';
 import { B } from '../src/world/biomes.js';
@@ -69,9 +70,7 @@ test('Los avisos anónimos no inventan individuos y cada ser aprende de lo que v
   assert.equal(b.mem.danger[0].n ?? 1, 1);
   ver(40, 22);
   assert.equal(b.mem.danger[0].n, 2);
-  const saved = JSON.parse(JSON.stringify(b)), child = {};
-  remember(saved, 'danger', 7, 8, 50, 0.5, 'wolf', 21);
-  assert.equal(saved.mem.danger[0].n, 2);
+  const child = {};
   teachYoung(b, child, 55);
   remember(child, 'danger', 7, 8, 60, 0.5, 'wolf', 23);
   assert.equal(child.mem.danger[0].n ?? 1, 1);
@@ -102,4 +101,17 @@ test('Puede reconocer al lobo que corre cuando se da vuelta para mirar', () => {
   setNow(102, false);
   assert.equal(threatNear(w, e).e, lobos[1]);
   assert.equal(b.mem.danger[0].n, 2);
+
+  // Guardar y volver a mirar al primero en el mismo encuentro tampoco suma un tercero.
+  const map = { W: 44, H: 30, seed: 2026, elev: new Float32Array(44 * 30), moist: new Float32Array(44 * 30) };
+  const data = serialize({ world: w, map, clock: { tick: 102 }, grid: { critterState: {} } });
+  const { world } = deserialize(JSON.parse(toText(data)), World);
+  const cargado = world.get(e, 'Brain');
+  assert.deepEqual(cargado.mem.danger[0].seen, lobos);
+  assert.equal(cargado.aware.identified, true);
+  world.get(lobos[0], 'Position').x = 8.5;
+  world.get(lobos[1], 'Position').x = 38.5;
+  setNow(103, false);
+  assert.equal(threatNear(world, e).e, lobos[0]);
+  assert.equal(cargado.mem.danger[0].n, 2);
 });
