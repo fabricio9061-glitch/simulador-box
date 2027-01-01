@@ -247,6 +247,7 @@ import { drawArrows } from './render/arrows.js?v=878';
 import { bruiseSystem } from './world/brawl.js?v=878';
 import { altarTitle, flock, LEVELS as ALTAR_LEVELS, nextStep, worshipPerson, worshipRows, worshipSystem } from './world/worship.js?v=878';
 import { creedRows, deed, faithRows, faithSystem } from './world/faith.js?v=878';
+import { askOffering, giftName, offeringSystem } from './world/offerings.js?v=878';
 import { answerPrayer, fameOf, pleading, prayerSystem } from './world/prayers.js?v=878';
 import { shopSystem } from './world/shops.js?v=878';
 import { explain, TOPICS } from './world/explain.js?v=878';
@@ -701,6 +702,8 @@ function hearPrayer(e, id) {
   if (r.ok) { godAt = clock.tick; if (r.omen) { omen(r.omen, r.x, r.y, r.who ?? null); burst(r.x, r.y - 0.3, 'divine'); } feats.did('rezo'); famed(); }
   toast(r.text + (r.ok && !clock.speed ? '. Sacá la pausa para ver cómo lo toma' : ''), 4500); openTown({ k: 'topic', t: 'pray', id });
 }
+// Pedirles una ofrenda (world/offerings.js).
+function wantOf(id, k) { slices.finish(); const r = askOffering(world, grid, villageById(village, id), k, clock.tick); if (r.ok) godAt = clock.tick; if (r.text) toast(r.text + (r.ok && !clock.speed ? '. Sacá la pausa para ver qué hacen' : ''), 4500); openTown({ k: 'topic', t: 'pray', id }); }
 // Qué fama tenés después de hacer algo, para los logros.
 function famed() { for (const v of allVillages(village)) { const A = v.center && fameOf(world, v); if (A && A.all >= 6) { if (A.k === 'loved') feats.did('diosquerido'); if (A.k === 'cruel') feats.did('diostemido'); } } lookFeats(); }
 const prayerNews = a => { if (!a) return; (a.v.log ??= []).push({ day: clock.day, text: a.text }); if (a.v === village) seenLog = a.v.log.at(-1); toast(`${factionOf(a.v).name}: ${a.text}`, 4500); };
@@ -743,6 +746,7 @@ function orders(el) {                                           // órdenes de d
   const N = el?.closest('[data-kin]'); if (N) { kinTree.open(+N.dataset.kin); return; }
   const K = el?.closest('[data-asks]'), A = el?.closest('[data-ask]');
   const X = el?.closest('[data-offer]'); if (X) { offer(+X.dataset.of, X.dataset.offer.split(':')); return; }
+  const Wa = el?.closest('[data-want]'); if (Wa) { wantOf(+Wa.dataset.of, Wa.dataset.want); return; }
   const Z = el?.closest('[data-hear]'); if (Z) { hearPrayer(+Z.dataset.hear, +Z.dataset.of); return; }
   const E = el?.closest('[data-see]'); if (E) { const e = +E.dataset.see; if (!world.has(e, 'Position')) return; const p = world.get(e, 'Position'); selected = e; thing = null; forgetTip(); lookAt(Math.floor(p.x), Math.floor(p.y)); showPanel(); chosen(); return; }
   const Y = el?.closest('[data-topic]');
@@ -1132,7 +1136,8 @@ function villageSystems(tick, towns) {
   marooned(tick);
   shopSystem(world, grid, village, tick); econSystem(world, village, tick, grid);                                // de quién son las cosas y cómo se las cambian (world/economy.js)
   faithSystem(world, grid, village, tick);                         // en qué cree cada uno (world/faith.js)
-  for (const a of prayerSystem(world, grid, village, tick)) prayerNews(a);   // lo que te piden, y cómo toman tu respuesta (world/prayers.js)
+  for (const a of prayerSystem(world, grid, village, tick)) prayerNews(a);
+  for (const a of offeringSystem(world, grid, village, tick)) { prayerNews(a); if (a.first) feats.did('ofrenda'); if (a.end?.love >= 5) feats.did('porcarino'); }   // lo que les pediste (world/offerings.js); arriba, lo que te piden, y cómo toman tu respuesta (world/prayers.js)
   worshipSystem(world, grid, village, tick);                       // los altares, las fiestas y los herejes (world/worship.js)
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)
   if (tick % 300 === 0) { crownSystem(world, village, tick); revolts(revoltSystem(world, grid, village, rng, tick), tick); }
@@ -2312,8 +2317,8 @@ function showPanel() {
     else if (st.kind === 'shrine') {
       const v = villageById(village, st.village ?? 0), L = flock(world, v, st.fold), up = st.lv < 3 ? nextStep(world, v, selected, clock.tick) : null, G = st.gifts ?? [];
       setPanel(el, { img: altarPic(st), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : null,
-        tiles: [res('pals', 'Creen', L.length / Math.max(1, popByVillage[st.village ?? 0] ?? L.length), '#8fd45f', L.length, 'cuántos del pueblo creen en lo que se reza acá.'), res('food', 'Ofrendas', G.length / 12, '#f2c94c', G.length, 'la comida que dejaron. Es de verdad: sale de lo que lleva cada uno o del almacén, y se come en la fiesta.'), res('happy', 'Fiestas', (st.feasts ?? 0) / 6, '#e0a0d0', st.feasts ?? 0, 'cuántas veces festejaron acá.')],
-        secs: [sec('historia', 'Su historia', `Lo empezó ${st.by}, el día ${st.day}`, row('pals', `${st.by}, el día ${st.day}`, 'Lo empezó:') + (st.last ? row('bread', `${st.last.n} personas, para ${st.last.why}`, 'La última fiesta:') : '') + (st.broke ? row('tense', st.broke.by ?? 'nadie sabe quién fue', 'Lo volteó:') : '') + (up ? row('build', up.lv === 1 ? 'traen piedras sueltas' : up.lv === 2 ? 'le hacen una figura' : 'le hacen un templo', 'Lo que sigue:') : ''))],
+        tiles: [res('pals', 'Creen', L.length / Math.max(1, popByVillage[st.village ?? 0] ?? L.length), '#8fd45f', L.length, 'cuántos del pueblo creen en lo que se reza acá.'), res('food', 'Ofrendas', G.length / 12, '#f2c94c', G.length, 'lo que dejaron. Es de verdad: sale de lo que lleva cada uno, del almacén o del campo. La comida se come en la fiesta.'), res('happy', 'Fiestas', (st.feasts ?? 0) / 6, '#e0a0d0', st.feasts ?? 0, 'cuántas veces festejaron acá.')],
+        secs: [sec('historia', 'Su historia', `Lo empezó ${st.by}, el día ${st.day}`, row('pals', `${st.by}, el día ${st.day}`, 'Lo empezó:') + (st.last ? row('bread', `${st.last.n} personas, para ${st.last.why}`, 'La última fiesta:') : '') + (st.broke ? row('tense', st.broke.by ?? 'nadie sabe quién fue', 'Lo volteó:') : '') + (st.kept ? row('sack', Object.entries(st.kept).map(([k, n]) => (n > 1 ? `${n} de ${ITEM_NAMES[k]}` : giftName(k))).join(', '), 'Enterrado al pie:') : '') + (up ? row('build', up.lv === 1 ? 'traen piedras sueltas' : up.lv === 2 ? 'le hacen una figura' : 'le hacen un templo', 'Lo que sigue:') : ''))],
         body: '<p>Acá se juntan a rezar los que quieren, cada uno cuando le nace. Lo hacen ellos, piedra por piedra. Si son varios y tienen con qué, lo agrandan.</p>' });
     }
     else if (st.kind === 'market' && st.shop) {                      // la tienda de alguien (world/shops.js)

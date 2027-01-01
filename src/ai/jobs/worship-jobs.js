@@ -3,10 +3,14 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
-import { countOf, take } from '../../entities/inventory.js';
+import { countOf, put, take } from '../../entities/inventory.js';
 import { foodOn, tally } from '../../world/brawl.js?v=878';
 import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=878';
 import { askText } from '../../world/prayers.js?v=878';
+import { beastText, couldNot, gave, giftName, pickGift } from '../../world/offerings.js?v=878';
+import { displayName } from '../../entities/spawn.js';
+import { SPECIES } from '../../data/species.js';
+import { partsOf } from '../../world/hunting.js';
 import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=878';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
@@ -53,6 +57,44 @@ export const WORSHIP_JOBS = {
       if (++job.t < job.long) return 'RUNNING'; prayed(w, grid, e, job.hid ? null : w.get(job.on, 'Structure'), job.hid ? [] : mates(w, job.on, 'Pray').filter(o => o !== e), tick); return 'DONE';
     },
     end: done,
+  },
+  // Lo que le pediste (world/offerings.js): busca lo que eligió, lo lleva al altar y lo deja.
+  Offer: {
+    label: 'Busca algo para dejarte',
+    start(ctx, e, job) {
+      const { w, grid, village: v } = ctx, g = feOf(w, e)?.give, a = altarFor(w, v, 'you'); if (!g || !live(w, a)) return; job.on = a; job.t = 0; const G = pickGift(w, grid, v, e, g); if (!G) return; job.g = G; job.ph = 'get';
+      if (G.from === 'mine') { job.ok = true; job.ph = 'took'; return; }
+      if (G.from === 'store') { job.label = 'Busca en el almacén algo para dejarte'; job.ok = goTo(ctx, e, ...tileOf(pos(w, v.storage)), { adjacent: true }); return; }
+      if (G.from === 'field') { job.label = 'Sale a buscar flores para tu altar'; job.ok = goTo(ctx, e, G.i % grid.w, (G.i / grid.w) | 0); if (!job.ok) (g.no ??= []).push(G.i); return; }
+      (grid.cowReserved ??= new Set()).add(G.e); job.cow = G.e; job.label = `Va a buscar ${beastText(w, G.e)} para tu altar`; job.ok = goTo(ctx, e, ...tileOf(pos(w, G.e)), { adjacent: true });
+    },
+    step(ctx, e, job) {
+      const { w, grid, tick, village: v } = ctx, G = job.g; if (!job.ok || !live(w, job.on) || ++job.t > 2600) return 'FAIL';
+      if (job.ph === 'get') {
+        if (walking(w, e)) return 'RUNNING';
+        if (G.from === 'pen') {
+          if (!w.has(G.e, 'Livestock') || w.get(G.e, 'Health').hp <= 0) return 'FAIL'; const q = pos(w, G.e); if (far(w, e, q.x, q.y) > 2.2) return (job.chase = (job.chase ?? 0) + 1) < 12 && goTo(ctx, e, ...tileOf(q), { adjacent: true }) ? 'RUNNING' : 'FAIL';
+          look(w, e, q.x); job.act = 'pat'; if ((job.calm = (job.calm ?? 0) + 1) < 30) return 'RUNNING'; job.act = null; Object.assign(w.get(G.e, 'Livestock'), { led: true, leader: e }); w.get(G.e, 'Brain').nextThink = tick; job.label = `Lleva ${beastText(w, G.e)} a tu altar`;
+        } else if (G.from === 'field') {
+          if (!grid.flower?.[G.i]) return 'FAIL'; job.act = 'pat'; if ((job.cut = (job.cut ?? 0) + 1) < 40) return 'RUNNING'; job.act = null; grid.flower[G.i] = 0; if (grid.nectar) grid.nectar[G.i] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); job.load = 'flowers';
+        } else if (far(w, e, pos(w, v.storage).x, pos(w, v.storage).y) > 3.4 || !take(w.get(v.storage, 'Inventory'), G.k, 1)) return 'FAIL'; else job.load = G.k;
+        job.ph = 'took';
+      }
+      if (job.ph === 'took') { if (G.from === 'mine') { if (!take(w.get(e, 'Inventory'), G.k, 1)) return 'FAIL'; job.load = G.k; } job.seatAt = stand(ctx, e, job.on); if (job.seatAt == null) return 'FAIL'; if (job.load) job.label = `Lleva ${giftName(job.load)} a tu altar`; job.ph = 'go'; }
+      const pen = G.from === 'pen', q = pen && w.has(G.e, 'Health') ? pos(w, G.e) : null; if (pen && (!q || w.get(G.e, 'Health').hp <= 0)) return 'FAIL';
+      if (job.ph === 'go') { if (pen && far(w, e, q.x, q.y) > 3.5) { w.get(e, 'Mover').path = []; return 'RUNNING'; } const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) return 'RUNNING'; job.ph = 'put'; job.s = 0; }
+      look(w, e, pos(w, job.on).x); job.here = true; job.act = pen ? 'pray' : 'pat'; if (pen) { w.get(G.e, 'Mover').path = []; job.label = 'Da las gracias antes de la ofrenda'; } if (++job.s < (pen ? 90 : 36)) return 'RUNNING';
+      const st = w.get(job.on, 'Structure');
+      if (pen) {                                                            // sin mostrarlo: el animal ya no está, y queda la carne para todos
+        const name = beastText(w, G.e), I = w.get(e, 'Inventory'), n = Math.max(1, Math.round(4 * (w.get(G.e, 'Genes')?.size ?? 1) * SPECIES[w.get(G.e, 'Species').id].meat / 60)), h = w.get(G.e, 'Health'); for (const [k, x] of Object.entries(partsOf(w, G.e))) put(I, k, x);
+        h.hp = 0; h.cause = 'carneada'; gave(w, grid, v, e, st, 'meat', tick, name); for (let k = 1; k < n && st.gifts.length < 16; k++) st.gifts.push({ k: 'meat', at: tick, by: e }); grid.cowReserved?.delete(G.e); job.cow = null;
+      } else { const k = job.load; job.load = null; gave(w, grid, v, e, st, k, tick); }
+      job.ok2 = true; return 'DONE';
+    },
+    end(ctx, e, job) {
+      const { w, grid, tick, village: v } = ctx, I = w.get(e, 'Inventory'); if (job.load && job.load !== 'flowers' && I) I.items[job.load] = (I.items[job.load] ?? 0) + 1; job.load = null;
+      if (job.cow != null) { grid.cowReserved?.delete(job.cow); const l = w.has(job.cow, 'Livestock') ? w.get(job.cow, 'Livestock') : null; if (l?.led) { l.led = false; l.leader = null; } } if (!job.ok2) couldNot(w, e, v, tick); done(ctx, e, job);
+    },
   },
   RaiseAltar: {
     label: 'Junta piedras para un altar',

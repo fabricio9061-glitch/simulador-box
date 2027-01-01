@@ -11,6 +11,7 @@
 import { swatThought } from '../world/swat.js';
 import { aimThought, tellAim } from '../world/aims.js?v=878';
 import { tellFame } from '../world/prayers.js?v=878';
+import { tellWant } from '../world/offerings.js?v=878';
 import { faithSay, heardFaith, tellFaith } from '../world/faith.js?v=878';
 import { FORMS, tellEcon } from '../world/economy.js?v=878';
 import { tellIdea, WAYS } from '../world/polity.js?v=878';
@@ -235,6 +236,7 @@ export function gossip(ctx, e, o) {
   const say = (what, txt) => { H.toldAt = tick + 150; O.heard = { from: e, what, at: tick }; const p = w.get(e, 'Position'); floatText(p.x, p.y - 1.3, txt, '#f4e6c8', 'people'); tally(grid, 'cuenta'); return true; };
   if (passDoubt(ctx, e, o, trust)) return say({ t: 'doubt' }, 'Yo no confiaría tanto...');   // le metieron la duda (world/whisper.js)
   const back = tellRisen(w, grid, e, o, tick); if (back) return say(back, '¡Volvió! ¡Lo vi!');
+  const want = tellWant(w, grid, e, o, tick); if (want) return say(want, 'Pide algo el de arriba...');   // lo que les pediste (world/offerings.js)
   const big = tellBigfoot(w, grid, e, o, tick); if (big) return say(big, big.k ? '¿De verdad lo viste?' : 'Eso era un oso...');
   // De lo que piensa (los dioses, cómo gobernarse, de quién son las cosas) habla a veces aunque haya novedades: más el curioso y el sociable. Con guerras cerca siempre
   const uni = tellUni(w, grid, e, o, tick); if (uni) return say(uni, uni.k ? '¿Un unicornio? ¡Contame!' : 'Ja, ja. Un unicornio...');
