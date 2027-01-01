@@ -1,6 +1,6 @@
 // Encarar a otro y pelearse a golpes, separar a los que se pelean y robar comida por hambre. Por qué y cuándo: world/brawl.js.
-import { newsBrawl, newsTheft } from '../../world/tidings.js?v=863';
-import { lost } from '../../world/renown.js?v=863';
+import { newsBrawl, newsTheft } from '../../world/tidings.js?v=864';
+import { lost } from '../../world/renown.js?v=864';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY } from '../../core/time.js';
@@ -9,10 +9,10 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { mindOf } from '../mind.js';
-import { force } from '../../world/claims.js?v=863';
-import { NEAR, jolt, squareUp } from '../../world/melee.js?v=863';
-import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=863';
-import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=863';
+import { force } from '../../world/claims.js?v=864';
+import { NEAR, jolt, squareUp } from '../../world/melee.js?v=864';
+import { gripBy, gripOn, letGo } from '../../world/clinch.js?v=864';
+import { SWING, WHY, blow, fit, foodOn, filchFrom, gap, humOf, rage, swing, tally, toPart, wrong } from '../../world/brawl.js?v=864';
 
 const TPD = TICKS_PER_DAY;
 const posOf = (w, e) => w.get(e, 'Position');

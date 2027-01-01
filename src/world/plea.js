@@ -13,16 +13,16 @@ import { mindOf } from '../ai/mind.js';
 import { bestYield } from '../ai/human-mind.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { demand } from './build.js';
-import { stoneStock } from './quarry.js?v=863';
+import { stoneStock } from './quarry.js?v=864';
 import { likedTask } from './dreams.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
-import { adultsOf } from './orders.js?v=863';
-import { humOf, tally } from './brawl.js?v=863';
-import { temperOf } from './society.js?v=863';
+import { adultsOf } from './orders.js?v=864';
+import { humOf, tally } from './brawl.js?v=864';
+import { temperOf } from './society.js?v=864';
 import { madOf } from './mad.js';
-import { faithOf } from './whisper.js?v=863';
+import { faithOf } from './whisper.js?v=864';
 
 const TPD = TICKS_PER_DAY, DECIDE = 0.7 * TPD, TIRED = 2 * TPD, KEPT = 200;   // KEPT: cuánto tiene que trabajar en eso para que cuente como cumplido (un par de viajes)
 // say: el botón; to: en una frase; task: la tarea que toma; or: la otra, si en esa no hay nada; jobs: lo que cuenta como cumplir
@@ -102,7 +102,7 @@ export function weigh(w, v, P, e, tick) {
   if (s > 0.5) return { yes: true, s, why: mine?.[0] > 0.04 ? mine[1] : 'le pareció bien' };
   return { yes: false, s, why: top(no)?.[0] > 0.06 ? top(no)[1] : faith < 0.42 ? 'desconfía de las voces que no sabe de dónde vienen' : 'prefiere seguir con lo suyo' };
 }
-const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'March', 'Breakdown', 'Evacuate']);
+export const BUSY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Rescue', 'Extinguish', 'FishBoat', 'WhaleHunt', 'Umiak', 'Raid', 'March', 'Breakdown', 'Evacuate']);
 function answer(w, grid, v, P, e, q, tick) {
   const A = weigh(w, v, P, e, tick), b = w.get(e, 'Brain'), H = humOf(b), D = PLEAS[P.what]; q.yes = A.yes; q.why = A.why; delete q.wait;
   H.plea = { what: P.what, at: tick, yes: A.yes, why: A.why }; tally(grid, A.yes ? 'pedidoSi' : 'pedidoNo');

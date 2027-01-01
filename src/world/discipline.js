@@ -13,12 +13,12 @@ import { mindOf } from '../ai/mind.js';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { temperOf } from './society.js?v=863';
-import { deciders, freeWay } from './polity.js?v=863';
-import { rankLabel } from './realm.js?v=863';
-import { humOf, kin } from './brawl.js?v=863';
-import { adultsOf, sentence } from './orders.js?v=863';
-import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=863';
+import { temperOf } from './society.js?v=864';
+import { deciders, freeWay } from './polity.js?v=864';
+import { rankLabel } from './realm.js?v=864';
+import { humOf, kin } from './brawl.js?v=864';
+import { adultsOf, sentence } from './orders.js?v=864';
+import { joinsRaid, raidTired, rulesWill } from './own-call.js?v=864';
 
 const FORGET = 8 * TPD, REST = 3 * TPD, MIN = 3, clip = x => Math.max(0, Math.min(1, x));
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0];
@@ -51,6 +51,8 @@ function choose(w, v, L, tick) {
   log(v, tick, `Los soldados eligieron a ${nameOf(w, v.captain)} para que los mande`);
 }
 
+// Lo propuso quien juega y lo votaron los soldados (proposals.js).
+export function nameCaptain(w, v, e, tick) { const C = captainOf(w, v); v.captain = e; v.capAt = tick; if (C != null && C !== e) bond(w, C, e, -0.12, false); }
 // Para explicar quién los manda (explain.js): cuánto lo quieren los soldados y quién más podría.
 export const likedBy = (w, L, c) => L.filter(o => o !== c && opinion(w, o, c) > 0.1);
 export const couldLead = (w, v, L, tick) => L.filter(e => e !== v.leader && e !== v.captain && rulesWill(w, e) > 0.42 && !(tick < v.capNo?.[e]));
