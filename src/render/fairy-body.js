@@ -1,4 +1,4 @@
-// Las hadas (world/fairies.js): una persona del alto de la pierna de un aldeano, descalza, con vestido de hojas o de pétalos.
+// Las hadas (world/fairies.js): una persona de la mitad del alto de un aldeano, descalza, con vestido de hojas o de pétalos.
 // · Como en las leyendas viejas, paradas, bailando o dormidas no tienen alas. Cuando vuelan les salen cuatro alas de luz, que se abren de a poco y se apagan al posarse.
 // · Cada una tiene su color de vestido (tint) y de pelo (coat). Los varones llevan gorro rojo y túnica, como los de los cuentos irlandeses.
 // · La que se hizo invisible se ve apenas (fairySeen), para que quien juega no la pierda.
@@ -36,7 +36,7 @@ export function fairyBody(c, s, t) {
   const img = bake(s, [Q.join(), c.tint, c.coat, sk, man, op, flap, shut, sway, breath, lit, c.dead ? 1 : 0].join('|'), W, H, () => {
     const X = v => ox + v, Y = v => oy + v, [hx, hy, cx, cy, kx, ky, ax, ay, bx, by, fx, fy, gx, gy] = Q, lying = S === 'sleep' && Math.abs(cy - hy) < 1.5 && cy > -5;
     if (op > 0) {                                                          // las alas: dos grandes para arriba y atrás, dos chicas abajo
-      const wing = (dx, up, L, w, a, b) => { const px0 = X(cx - 1.2), py0 = Y(cy + 0.6), tx = px0 + dx * op, ty = py0 - up * op; flesh([[px0, py0, 0.7], [(px0 + tx) / 2, (py0 + ty) / 2 - 0.6, w * op], [tx, ty, w * 0.7 * op]], a, { plain: true, bias: 0.3 }); line(px0, py0, tx, ty, b); };
+      const wing = (dx, up, L, w, a, b) => { const px0 = X(cx - 1.2), py0 = Y(cy + 0.6), tx = px0 + dx * op, ty = py0 - up * op; flesh([[px0, py0, 0.7], [(px0 + tx) / 2, (py0 + ty) / 2 - 0.6, w * op], [tx, ty, w * 0.7 * op]], { base: a }, { plain: true, bias: 0.3 }); line(px0, py0, tx, ty, b); };
       wing(-3.4 + flap * 0.6, 7.6 + flap, 0, 1.9, WING[2], WING[1]); wing(-5.2, -2.2 + flap * 0.6, 0, 1.4, WING[3], WING[2]); wing(-7.2, 5.6 - flap, 0, 2.3, WING[1], WING[0]);
     }
     const leg = (x, y, n) => { const a = X(hx + (n ? 0.5 : -0.5)), b = Y(hy + 0.5); line(a, b, X(x), Y(y) - 1, n ? sk : '#b88862', 1); R(X(x), Y(y) - 1, 2, 1, n ? sk : '#b88862'); };
@@ -44,7 +44,7 @@ export function fairyBody(c, s, t) {
     limb(X(cx - 0.6), Y(cy), X(bx), Y(by), 1.2, 1, '#c89870');
     if (!man) { const n = 5; for (let k = 0; k < n; k++) { const u = k / (n - 1), x = kx - 1.8 - u * (lying ? 2.4 : 1.1) - (air ? u * 1.8 : 0) + sway * u * 0.5, y = ky + (lying ? 0.6 + u * 1.6 : 0.4 + u * 5); voval(X(x), Y(y), 1.5 - u * 0.5, 1.5, { base: K[0], back: K[1], backAt: -0.1 }); } }
     // el vestido: angosto en el pecho y abierto abajo, con el borde en puntas de hoja
-    const wide = man ? 2.1 : 3, ex = hx + (lying ? 2.4 : air && S === 'fly' ? -1.6 : sway * 0.3), ey = hy + (lying ? 0.3 : man ? 1 : 1.8);
+    const wide = man ? 2.1 : 2.8, ex = hx + (lying ? 2.4 : air && S === 'fly' ? -1.6 : sway * 0.3), ey = hy + (lying ? 0.3 : man ? 0.4 : 0.9);
     flesh([[X(cx), Y(cy - breath), 1.7], [X((cx + hx) / 2), Y((cy + hy) / 2), 1.8], [X(ex), Y(ey), wide]], { base: D[0], back: D[2], belly: D[1], backAt: -0.55, bellyAt: 0.45 });
     for (let k = -1; k <= 1; k++) { const x = lying ? X(ex + wide) : X(ex + k * 2), y = lying ? Y(ey + k * 1.6) : Y(ey + wide - 0.6); px(Math.round(x), Math.round(y), k ? D[0] : D[2]); }
     line(X(cx - 1.2), Y((cy * 1.2 + hy) / 2.2), X(cx + 1.4), Y((cy * 1.2 + hy) / 2.2), man ? '#6a4428' : D[2]);   // el lazo de la cintura
@@ -70,7 +70,7 @@ export function fairySeen(c, tick, ms) {
 }
 // De noche brillan: un resplandor chico del color de cada una; las que bailan, más.
 export function fairyLights(grid, ms) {
-  const L = []; for (const c of grid.critters ?? []) { if (c.k !== 'fairy' || c.gone || c.s === 'sleep') continue; const u = fairySeen(c, grid.tickNow ?? 0, ms), k = (c.s === 'dance' ? 0.85 : 0.6) * (u - 0.2) * (1 + Math.sin(ms / 260 + (c.ph ?? 0) * 5) * 0.12); if (k > 0.02) L.push([c.rx ?? c.x, (c.ry ?? c.y) - (c.rz ?? c.z ?? 0) - 0.25, 1.1, k, GLOW[clamp(c.tint ?? 0, 0, 4)]]); }
+  const L = []; for (const c of grid.critters ?? []) { if (c.k !== 'fairy' || c.gone || c.s === 'sleep') continue; const u = fairySeen(c, grid.tickNow ?? 0, ms), k = (c.s === 'dance' ? 0.5 : 0.4) * (u - 0.2) * (1 + Math.sin(ms / 260 + (c.ph ?? 0) * 5) * 0.12); if (k > 0.02) L.push([c.rx ?? c.x, (c.ry ?? c.y) - (c.rz ?? c.z ?? 0) - 0.25, 1.2, k, GLOW[clamp(c.tint ?? 0, 0, 4)]]); }
   return L;
 }
 // Lo que les dejó la gente, en el pasto: un cuenco de leche, un pan, un tarro de miel o bayas en una hoja. Comido, queda el cuenco vacío o las migas.

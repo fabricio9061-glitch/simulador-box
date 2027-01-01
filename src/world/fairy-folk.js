@@ -55,7 +55,7 @@ export function offerFrom(ctx, e) { const { w, village: v } = ctx, I = w.get(e, 
 export function fairyPeopleScores(ctx, e, o) {
   const { w, grid, tick, clock } = ctx, b = w.get(e, 'Brain'), K = b.fairy, cur = b.job?.type; if (!K) return; if (tick - K.at > LAST * 2) { b.fairy = null; return; }
   if (b.asleep || b.inside || o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0 || o.TakeCover > 0 || o.Rescue > 0) return;
-  if (cur === 'WatchFairy') { o.WatchFairy = 1.4; return; } if (cur === 'RingDance') { o.RingDance = 1.7; return; } if (cur === 'GiftFairy') o.GiftFairy = 0.95;
+  if (cur === 'WatchFairy') { o.WatchFairy = 1.4; return; } if (cur === 'RingDance') { o.RingDance = 1.7; return; } if (cur === 'GiftFairy') o.GiftFairy = 1.5;
   const m = mindOf(w, e), n = w.get(e, 'Needs');
   if (K.ring && saw(K) && tick - K.at < 500 && K.danceAt !== Math.floor(tick / TPD)) {
     const r = openRing(grid, at(w, e), 14, tick); if (r) { const L = dancersAt(grid, r), v = m.curious * 0.5 + m.social * 0.5 + (lifeStage(w, e) === 'young' ? 0.15 : 0) + (K.st === 'awe' ? 0.15 : -0.5) + (hash(e, Math.floor(tick / TPD), 6205) - 0.5) * 0.3; if (L.length > 1 && v > 0.72 && !L.some(c => favorOf(c, e) < -0.3)) { o.RingDance = 1.5; return; } }
@@ -64,7 +64,7 @@ export function fairyPeopleScores(ctx, e, o) {
   if (cur === 'GiftFairy' || clock.isNight || !K.believe || tick < (K.giftAt ?? 0) || n.hunger < 0.45 || (n.thirst ?? 1) < 0.3 || lifeStage(w, e) === 'young') return;
   if (tick < (K.askAt ?? 0)) return; K.askAt = tick + 90;
   const v = 0.3 * m.social + 0.35 * m.curious + 0.25 * m.nervous + (K.st === 'healed' ? 0.5 : K.n ? 0.15 : 0) + (b.luck < 0 || K.knots ? 0.15 : 0) + (hash(e, Math.floor(tick / TPD), 6206) - 0.5) * 0.3; if (v < 0.5) return;
-  if ((grid.fairyGifts ?? []).filter(g => tick - g.at < GIFT_KEEPS).length < 6 && offerFrom(ctx, e)) o.GiftFairy = 0.85;
+  if ((grid.fairyGifts ?? []).filter(g => tick - g.at < GIFT_KEEPS).length < 6 && offerFrom(ctx, e)) o.GiftFairy = 0.75 + 0.65 * Math.min(1, v);
 }
 
 // ---- en palabras ----

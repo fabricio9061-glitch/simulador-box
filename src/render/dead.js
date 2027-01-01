@@ -352,7 +352,7 @@ export function drawDead(ctx, o, x, y, S, face, wet, timeMs, pxOval) {
 }
 // Cuánto mide el cuerpo de una criatura chica respecto del de un grande: lo mismo que medía viva (critters.js). Los que ya tienen
 // su cuerpo de cría dibujado aparte (jaguar, pato) van en 1; el osito polar se achica con sus proporciones (shrink).
-const BY_SZ = { axolotl: [0.16, 0.84], octopus: [0.36, 0.64], chameleon: [0.4, 0.6], lizard: [0.4, 0.6], squirrel: [0.42, 0.58], hedgehog: [0.42, 0.58], mole: [0.5, 0.5], tortoise: [0.4, 0.6], scorpion: [0.5, 0.5], orca: [0, 1] };
+const BY_SZ = { fairy: [0, 0.8], axolotl: [0.16, 0.84], octopus: [0.36, 0.64], chameleon: [0.4, 0.6], lizard: [0.4, 0.6], squirrel: [0.42, 0.58], hedgehog: [0.42, 0.58], mole: [0.5, 0.5], tortoise: [0.4, 0.6], scorpion: [0.5, 0.5], orca: [0, 1] };
 const YOUNG = { crab: 0.6, heron: 0.75, anteater: 0.7, monkey: 0.75, caiman: 0.42, turtle: 0.45, shark: 0.5, sloth: 0.55, bat: 0.6, owl: 0.65, eagle: 0.65, vulture: 0.65, parrot: 0.65, toucan: 0.65, swallow: 0.7, penguin: 0.75 };
 deadFrame.size = o => { const z = o.sz ?? 1, q = BY_SZ[o.k]; return q ? q[0] + q[1] * z : !o.young || o.nest ? 1 : o.k === 'seal' || o.k === 'seaotter' ? Math.min(1, Math.max(0.6, z)) : YOUNG[o.k] ?? 1; };
 deadFrame.shrink = o => (o.k === 'polar' && o.young ? Math.round(Math.min(0.85, Math.max(0.35, o.sz ?? 0.5)) * 20) / 20 : undefined);

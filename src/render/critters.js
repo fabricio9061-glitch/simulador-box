@@ -488,7 +488,7 @@ function drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, list, k, whole = 
       if (!hid) shadow(ctx, x, c.rz > 0.1 ? y : gy, 9 * s2, 1.5 * s2, c.rz > 0.1 ? 0.12 : 0.2);   // trepada, la sombra va pegada a la piedra
       const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG); putRig(ctx, r, x, y, s2, face, 0, r.tilt || (c.rz < 0.1 && !hid ? tl : 0));
     } else if (c.k === 'fairy') {
-      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), s2 = S * (c.sz ?? 1); shadow(ctx, x, gy, (c.rz > 0.3 ? 4 : 5) * s2, 1.4 * s2, c.rz > 0.3 ? 0.1 : 0.2);
+      const r = critterRig(c, c.rx, c.ry, c.rz, timeMs, RIG), s2 = S * 0.8 * (c.sz ?? 1); shadow(ctx, x, gy, (c.rz > 0.3 ? 4 : 5) * s2, 1.4 * s2, c.rz > 0.3 ? 0.1 : 0.2);
       const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * fairySeen(c, grid.tickNow ?? 0, timeMs); putRig(ctx, r, x, y, s2, face, 0, r.tilt); ctx.globalAlpha = a0;   // la que se hizo invisible se ve apenas: la gente, ni eso
     } else if (c.k === 'squirrel') {
       const s2 = S * (0.42 + 0.58 * (c.sz ?? 1)), now = grid.tickNow ?? 0, born = arriving(c, now); c._now = now; RIG.size = s2 * 32 / t;

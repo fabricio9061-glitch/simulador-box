@@ -1,6 +1,6 @@
 // Las hadas de cerca: node herramientas/hadas.mjs SEMILLA CARPETA
 // MUNDO=archivo: el pueblo armado se guarda ahí y la próxima vez se abre (tarda mucho menos). PUEBLO=1.5: días que vive el pueblo antes de soltar las hadas
-// PARTE=solas (DIAS=1: que no aparezca ninguna si nadie las pone) · ver (varias sueltas: cada cosa que hacen, con captura) · dias (DIAS=2 CUANTAS=5: qué hicieron ellas y la gente) · guardar (guarda y abre: siguen igual) · ficha (menú, tarjeta y logros; CEL=1 de celular)
+// PARTE=solas (DIAS=1: que no aparezca ninguna si nadie las pone) · ver (varias sueltas: cada cosa que hacen, con captura) · ronda y ofrenda (arma la escena: gente al lado de la ronda, y uno curado con leche en la mano; qué hacen) · dias (DIAS=2 CUANTAS=5: qué hicieron ellas y la gente) · guardar (guarda y abre: siguen igual) · ficha (menú, tarjeta y logros; CEL=1 de celular)
 import http from 'node:http'; import path from 'node:path'; import { readFile, writeFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const E = process.env, RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), dir = process.argv[3] ?? '/tmp/hadas', partes = (E.PARTE ?? 'solas,ver').split(','), { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
@@ -30,6 +30,7 @@ for (const parte of partes) {
     for (let k = 0; k < 72 * +(E.DIAS ?? 1); k++) await ev(() => __sb.simulate(50)); di('sin poner ninguna hay', await ev(() => hadas().length));
   } else if (parte === 'ver') {
     di(await ev(() => soltar(5, true).join('\n')));
+    if (E.DESDE) for (let k = 0; k < 24; k++) await ev(h => { for (let n = 0; n < 15 && Math.abs(__sb.clock.hour - h) > 0.2; n++) __sb.simulate(10); }, +E.DESDE);
     const quiero = (E.VER ?? 'fly,stand,hover,sit,sleep,sip,bite,dance,gift,mend,tangle,hush,RingDance,GiftFairy,WatchFairy').split(','), vistos = {};
     for (let k = 0; k < +(E.PASOS ?? 2400) && quiero.some(q => !vistos[q]); k++) {
       const q = await ev(([quiero, vistos]) => { for (let n = 0; n < 12; n++) { __sb.simulate(3); for (const e of gente()) { const j = W.get(e, 'Brain').job, t = j?.type; if (quiero.includes(t) && !vistos[t] && (t !== 'RingDance' || j.in && j.t > 30) && (t !== 'GiftFairy' || j.stay > 20)) { const p = W.get(e, 'Position'); window.O = { x: p.x, y: p.y }; return [t, j.label, ((__sb.clock.tick % 3600) / 150).toFixed(1)]; } }
@@ -37,6 +38,17 @@ for (const parte of partes) {
       if (q) { vistos[q[0]] = 1; di(...q); await foto(q[0], +(E.ZOOM ?? 20)); }
     }
     di('no se vio', quiero.filter(q => !vistos[q]).join()); di('hizo', await ev(() => JSON.stringify(hizo())));
+  } else if (parte === 'ronda') {
+    await ev(async () => { soltar(6, true); window.M = await import('/src/ai/mind.js'); }); for (let k = 0; k < 24; k++) await ev(() => { for (let n = 0; n < 15 && Math.abs(__sb.clock.hour - 20.6) > 0.2; n++) __sb.simulate(10); });
+    let ok = false; for (let k = 0; k < 30 && !ok; k++) ok = await ev(() => { g.weather = 'clear'; __sb.simulate(40); window.R0 = (g.fairyRings ?? []).find(r => H.dancersAt(g, r).length > 2); if (R0) window.O = { x: R0.x, y: R0.y }; return !!R0; });
+    di('bailan tres', ok, await ev(() => __sb.clock.hour.toFixed(1))); if (!ok) { di(await ev(() => JSON.stringify([g.weather, hadas().map(c => [c.s, c.next, c.want]), g.fairyRings, hizo()]))); await pag.close(); continue; } await ev(() => __sb.simulate(60)); await foto('ronda', 16);
+    di('les pongo gente al lado', await ev(() => { const L = gente().filter(e => { const m = M.mindOf(W, e); return !W.has(e, 'Soldier') && m.curious + m.social > 0.9; }).slice(0, 4); L.forEach((e, k) => { const p = W.get(e, 'Position'), b = W.get(e, 'Brain'); b.asleep = false; b.inside = undefined; b.job = null; W.get(e, 'Needs').energy = 1; W.get(e, 'Mover').path = []; p.x = R0.x + (k % 2 ? 5 : -5); p.y = R0.y + (k > 1 ? 2 : 0); b.fairy = null; }); return L.length; }));
+    const J = {}; let sacada = false; for (let k = 0; k < 40; k++) { const q = await ev(() => { __sb.simulate(8); return gente().map(e => [W.get(e, 'Brain').job?.type, W.get(e, 'Brain').job?.in]).filter(q => /Fairy|RingDance/.test(q[0])); }); for (const [t, i] of q) { J[t + (i ? ' adentro' : '')] = 1; if (i && !sacada && k > 5) { sacada = true; await foto('ronda-con-gente', 16); } } } di(Object.keys(J).join(', '), await ev(() => JSON.stringify([gente().map(e => W.get(e, 'Brain').fairy?.st), hizo(), g.fairyRings]))); await foto('ronda-despues', 16);
+  } else if (parte === 'ofrenda') {
+    await ev(() => { soltar(5, true); }); for (let k = 0; k < 12; k++) await ev(() => { for (let n = 0; n < 15 && Math.abs(__sb.clock.hour - 8) > 0.2; n++) __sb.simulate(10); });
+    di(await ev(() => { window.P0 = gente().filter(e => !W.has(e, 'Soldier') && W.get(e, 'Needs').hunger > 0.3).slice(0, 4); const c = hadas()[0]; for (const [k, e] of P0.entries()) { W.get(e, 'Inventory').items[['milk', 'honey', 'bread', 'berries'][k]] = 2; W.get(e, 'Needs').hunger = 0.9; W.get(e, 'Brain').job = null; W.get(e, 'Brain').fairy = { st: 'healed', at: __sb.clock.tick, x: c.x, y: c.y, n: 1, believe: true, giftAt: 0 }; } return P0.length + ' con algo en la mano'; }));
+    let sacada = false, comida = false; for (let k = 0; k < 80 && !comida; k++) { const q = await ev(() => { __sb.simulate(25); for (const e of gente()) { const j = W.get(e, 'Brain').job; if (j?.type === 'GiftFairy' && j.stay) { const p = W.get(e, 'Position'); window.O = { x: p.x, y: p.y }; return 'deja'; } } const c = hadas().find(c => c.s === 'gift'); if (c) { window.O = c; return 'come'; } }); if (q === 'deja' && !sacada) { sacada = true; await foto('ofrenda', 20); } if (q === 'come') { comida = true; await foto('ofrenda-comen', 20); } }
+    di(await ev(() => JSON.stringify([(g.fairyGifts ?? []).map(q => [q.k, q.n]), hizo(), gente().filter(e => W.get(e, 'Brain').luck).length, hadas().map(c => c.favor ?? 0)])));
   } else if (parte === 'dias') {
     await ev(n => soltar(n, true), +(E.CUANTAS ?? 5));
     for (let d = 1; d <= +(E.DIAS ?? 2); d++) {

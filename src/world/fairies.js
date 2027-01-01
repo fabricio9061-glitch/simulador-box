@@ -34,7 +34,7 @@ import { findFruit, pickings, biteFruit } from '../ai/forage.js';
 import { remember } from '../ai/mind.js';
 import { ate } from '../ai/diet.js';
 
-const SHROOM = PLANTS[PLANT_OF.shroom].herb, CRUISE = 1.35, WING = 0.07, FLIT = 0.14, VEIL = 260;
+const SHROOM = PLANTS[PLANT_OF.shroom].herb, CRUISE = 1.35, WING = 0.12, FLIT = 0.16, VEIL = 260;
 const RING = [[0, -2], [1, -2], [2, -1], [2, 0], [2, 1], [1, 2], [0, 2], [-1, 2], [-2, 1], [-2, 0], [-2, -1], [-1, -2]];   // dónde salen los hongos, en orden, alrededor del centro
 const LIKED = 0.45, CROSS = -0.35, LUCKY = 2 * DAY, DULL = 2.5 * DAY;      // desde cuándo quiere (o no) a alguien, y cuánto duran la buena y la mala suerte que da
 export const GIFT_KEEPS = 2 * DAY;
@@ -76,14 +76,15 @@ function findHome(grid, rng, o) {
 }
 // Un claro para la ronda: cinco casillas de lado con pasto, sin copas que lo tapen.
 function glade(grid, x, y) {
-  let green = 0;
-  for (let b = -2; b <= 4; b++) for (let a = -2; a <= 2; a++) { const i = idxOf(grid, x + a, y + b); if (i < 0) return -1; if (b > 2) { if (grid.tree[i]) return -1; continue; } if (!clearAt(grid, i)) return -1; green += grid.grass[i]; }
-  return green / 25;
+  let green = 0; if ((grid.anthills ?? []).some(a => Math.abs(a.x - x) < 5 && Math.abs(a.y - y) < 5)) return -1;
+  for (let b = -2; b <= 3; b++) for (let a = -2; a <= 2; a++) { if (b > 2 && Math.abs(a) > 1) continue; const i = idxOf(grid, x + a, y + b); if (i < 0) return -1; if (Math.abs(a) === 2 && Math.abs(b) === 2) continue; if (b > 2) { if (grid.tree[i]) return -1; continue; } if (!clearAt(grid, i) || grid.herb[i] && grid.herb[i] !== SHROOM) return -1; green += grid.grass[i]; }
+  return green / 21;
 }
+const homesBy = (grid, x, y) => { for (let b = -9; b <= 9; b += 2) for (let a = -9; a <= 9; a += 2) { const i = idxOf(grid, x + a, y + b); if (i >= 0 && (grid.built[i] || grid.farm?.[i])) return true; } return false; };   // cerca de las casas no bailan, salvo que no haya otro lado
 function findGlade(grid, rng, o) {
-  const old = (grid.fairyRings ?? []).filter(r => gap(r, o) < 26 && glade(grid, Math.floor(r.x), Math.floor(r.y)) >= 0).sort((a, b) => gap(a, o) - gap(b, o))[0]; if (old) return old;   // vuelven al mismo
-  let best = null, bs = 0.05;
-  for (let n = 0; n < 60; n++) { const x = Math.floor(o.x + (rng() - 0.5) * 26), y = Math.floor(o.y + (rng() - 0.5) * 26), g = glade(grid, x, y); if (g < 0) continue; const s = g - Math.hypot(x - o.x, y - o.y) * 0.015; if (s > bs) { bs = s; best = [x, y]; } }
+  const old = (grid.fairyRings ?? []).filter(r => gap(r, o) < 34 && glade(grid, Math.floor(r.x), Math.floor(r.y)) >= 0).sort((a, b) => gap(a, o) - gap(b, o))[0]; if (old) return old;   // vuelven al mismo
+  let best = null, bs = -2;
+  for (let n = 0; n < 260; n++) { const R = n < 90 ? 26 : 60, x = Math.floor(o.x + (rng() - 0.5) * R), y = Math.floor(o.y + (rng() - 0.5) * R), g = glade(grid, x, y); if (g < 0.2) continue; const s = g - (homesBy(grid, x, y) ? 0.6 : 0) - Math.hypot(x - o.x, y - o.y) * 0.015; if (s > bs) { bs = s; best = [x, y]; } }
   return best && { x: best[0] + 0.5, y: best[1] + 0.5, id: (grid.fairyRingN = (grid.fairyRingN ?? 0) + 1), d: 0, n: 0, until: 0 };
 }
 function flowerNear(grid, rng, o, r) {
@@ -126,10 +127,10 @@ function sleeper(w, o, r) {                                                // un
 function think(w, grid, rng, o, tick, env) {
   const m = mindOfC(o), awake = up(o, env), night = dark(env), hunger = 1 - (o.vf ?? 1);
   if (env.wet && o.z > 1 && o.s !== 'fly' && hunger < 0.6) { land(o, awake ? 'sit' : 'sleep', 120); return; }   // llueve: espera entre las hojas
-  const gift = giftNear(grid, o, 22, tick), ring = openRing(grid, o, 34, tick), pals = night && !env.wet ? fairies(grid).filter(c => c !== o && c.s !== 'sleep' && gap(c, o) < 34 && up(c, env)).length : 0;
+  const gift = giftNear(grid, o, 22, tick), ring = openRing(grid, o, 60, tick), pals = night && !env.wet ? fairies(grid).filter(c => c !== o && c.s !== 'sleep' && gap(c, o) < 60 && up(c, env)).length : 0;
   const hurt = tick >= (o.healAt ?? 0) && (o.ve ?? 1) > 0.25 ? hurtOne(w, grid, o, 13) : null, prey = night && tick >= (o.prankAt ?? 0) && !env.wet ? sleeper(w, o, 30) : null;
   const want = decide(o, tick, rng, { can: ['Eat', 'Rest', 'Sleep', 'Explore', 'Groom', 'Social', 'Ring', 'Mend', 'Prank'], night: !awake, food: gift ? 1 : 0.4, alone: pals ? 0.5 : 0,
-    extra: { Ring: night && !env.wet && (o.ve ?? 1) > 0.2 && tick >= (o.ringAt ?? 0) ? ring ? 0.55 + m.social * 0.6 : pals ? 0.3 + m.social * 0.5 + m.active * 0.25 : 0 : 0, Mend: hurt ? m.social * 0.9 + m.curious * 0.3 - m.nervous * 0.3 + favorOf(o, hurt.e) : 0, Prank: prey != null ? mischief(o, prey) : 0 },
+    extra: { Ring: night && !env.wet && (o.ve ?? 1) > 0.2 && tick >= (o.ringAt ?? 0) ? ring ? 0.8 + m.social * 0.6 : pals ? 0.5 + m.social * 0.5 + m.active * 0.3 : 0 : 0, Mend: hurt ? m.social * 0.9 + m.curious * 0.3 - m.nervous * 0.3 + favorOf(o, hurt.e) : 0, Prank: prey != null ? mischief(o, prey) : 0 },
     scale: { Explore: awake ? 1.3 : 0.2 } });
   if (want === 'Sleep' || want === 'Rest') { if (homely(grid, o.home)) { home(grid, o, want === 'Sleep' ? 'sleep' : 'sit'); return; } land(o, want === 'Sleep' ? 'sleep' : 'sit', 200); return; }
   if (want === 'Mend') { o.who = hurt.e; go(o, hurt.p.x - 0.45, hurt.p.y + 0.02, 0.55, 'mend'); return; }
@@ -139,7 +140,7 @@ function think(w, grid, rng, o, tick, env) {
     if (gift && favorOf(o, gift.by) > -0.8) { o.giftAt = gift.at; go(o, gift.x + 0.28, gift.y + 0.02, 0, 'gift'); return; }
     const r = Math.round(9 + hunger * 14), f = flowerNear(grid, rng, o, r), b = findFruit(grid, 'fairy', o, o.x, o.y, r, tick);
     if (f >= 0 && (b < 0 || rng() < 0.7)) { o.site = f; go(o, f % grid.w + 0.5 + (rng() < 0.5 ? -0.2 : 0.2), ((f / grid.w) | 0) + 0.62, 0.3, 'sip'); return; }
-    if (b >= 0) { o.site = b; const high = pickings(grid, 'fairy', b)?.high; if (high && homely(grid, b)) go(o, ...perch(grid, b), 'bite'); else go(o, b % grid.w + 0.5, ((b / grid.w) | 0) + 0.95, 0.2, 'bite'); return; }
+    if (b >= 0) { o.site = b; const high = pickings(grid, 'fairy', b)?.high; if (high && homely(grid, b)) go(o, ...perch(grid, b), 'bite'); else go(o, b % grid.w + 0.5, ((b / grid.w) | 0) + 1.06, 0.2, 'bite'); return; }
     o.cd = { ...o.cd, Eat: tick + 260 };                                   // por acá no hay nada: a otro lado
   }
   if (want === 'Social' || want === 'Explore' || want === 'Eat') {
@@ -151,7 +152,7 @@ function think(w, grid, rng, o, tick, env) {
 
 // ---- la ronda ----
 function joinRing(grid, rng, o, tick, ring) {
-  if (!ring) { ring = findGlade(grid, rng, o); if (!ring) { o.ringAt = tick + 700; land(o, 'hover', 30); return; } const L = (grid.fairyRings ??= []); if (!L.includes(ring)) L.push(ring); ring.until = tick + 700 + Math.floor(rng() * 500); tell(grid, 'hadaRonda'); }   // la que tuvo la idea: las demás la ven y deciden si van
+  if (!ring) { ring = findGlade(grid, rng, o); if (!ring) { o.ringAt = tick + 700; land(o, 'hover', 30); return; } const L = (grid.fairyRings ??= []); if (!L.includes(ring)) L.push(ring); ring.until = tick + 1300; tell(grid, 'hadaRonda'); }   // la que tuvo la idea: las demás la ven y deciden si van
   o.ringId = ring.id; const a = rng() * 6.283; go(o, ring.x + Math.cos(a) * 1.1, ring.y + Math.sin(a) * 0.8, 0, 'dance');
 }
 function danceStep(w, grid, o, tick, env) {
@@ -220,22 +221,22 @@ function lostTree(w, grid, rng, o, tick) {
 // Cada 10 pasos: quién se le acerca. De lejos, se hace invisible; si igual lo tiene encima, se va volando.
 export function fairyReact(w, grid, rng, list, tick, env, closest) {
   for (const o of fairies(grid)) {
-    if (o.aloft || o.s === 'mend' || o.s === 'tangle' || o.s === 'fly' && o.v > WING) continue;
-    const m = mindOfC(o), t = closest(o.x, o.y, 4.2 * fleeScale(o, tick), q => q.kind !== 'boat' && q.kind !== 'graze' && (q.kind === 'person' ? feared(w, o, q.e, m) : o.z < 1), o); if (!t || o.s === 'sleep' && t.d > 1.4) continue;
+    if (o.aloft || o.s === 'mend' || o.s === 'tangle' || o.s === 'fly' && o.v > WING) continue; const aid = o.s === 'fly' && (o.next === 'mend' || o.next === 'tangle');   // al que va a curar no le tiene miedo
+    const m = mindOfC(o), t = closest(o.x, o.y, 4.2 * fleeScale(o, tick), q => q.kind !== 'boat' && q.kind !== 'graze' && (q.kind === 'person' ? !(aid && q.e === o.who) && feared(w, o, q.e, m) : o.z < 1), o); if (!t || o.s === 'sleep' && t.d > 1.4) continue;
     const iron = t.o.kind === 'person' && armed(w, t.o.e), near = t.d / (iron ? 1.6 : 1); if (near > (o.s === 'dance' ? 2.9 : 3.4) || !notices(w, o, t.o, t.d, false)) continue;
     o.look = { x: t.o.x, y: t.o.y, until: tick + 60 }; if (!veiled(o, tick)) { tell(grid, 'hadaSeEsconde'); burst(o.x, o.y - o.z - 0.2, 'grace'); } o.hush = tick + VEIL;
-    if (near < 1.5 && o.z < 1.2 || iron && near < 2.2) { if (iron) { scared(o, t.o.x, t.o.y, tick, 'human', 0.4); tell(grid, 'hadaHierro'); } flit(grid, rng, o, t.o); }
+    if (near < (o.s === 'dance' ? 0.7 : 1.5) && o.z < 1.2 || iron && near < 2.2) { if (iron) { scared(o, t.o.x, t.o.y, tick, 'human', 0.4); tell(grid, 'hadaHierro'); } flit(grid, rng, o, t.o, tick); }
   }
 }
 const IRON = ['axe', 'pick', 'ihoe', 'saxe', 'spick'], armed = (w, e) => w.has(e, 'Soldier') || ((I => I && (countOf(I, 'axe') || countOf(I, 'pick') || countOf(I, 'ihoe')))(w.get(e, 'Inventory')) ?? 0) > 0;
-const feared = (w, o, e, m) => { const f = favorOf(o, e); return w.get(e, 'Brain')?.job?.type === 'RingDance' ? f < CROSS : f < 0.25 + 0.4 * m.nervous - 0.3 * m.curious; };   // a la que le dejaron de comer varias veces ya no se le esconde
-function flit(grid, rng, o, from) {
-  const a0 = Math.atan2(o.y - from.y, o.x - from.x); o.who = null; o.ringId = undefined;
+const feared = (w, o, e, m) => { const f = favorOf(o, e); if (w.get(e, 'Brain')?.asleep) return false; return w.get(e, 'Brain')?.job?.type === 'RingDance' ? f < CROSS : f < 0.25 + 0.4 * m.nervous - 0.3 * m.curious; };   // a la que le dejaron de comer varias veces ya no se le esconde
+function flit(grid, rng, o, from, tick) {
+  const a0 = Math.atan2(o.y - from.y, o.x - from.x); if (o.next === 'mend') o.healAt = Math.max(o.healAt ?? 0, tick + 500); o.who = null; o.ringId = undefined;
   for (let n = 0; n < 14; n++) { const a = a0 + (rng() - 0.5) * 2, r = 5 + rng() * 5, x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r, i = idxOf(grid, x, y); if (clearAt(grid, i)) { go(o, x, y, 0, 'stand', FLIT); return; } }
   if (homely(grid, o.home)) home(grid, o, 'sit', FLIT);
 }
 // Le pegaron, o algo la asustó de golpe (critters.js, escaped).
-export function fairyScare(grid, rng, o, from, tick) { o.hush = tick + VEIL * 2; flit(grid, rng, o, from); }
+export function fairyScare(grid, rng, o, from, tick) { o.hush = tick + VEIL * 2; flit(grid, rng, o, from, tick); }
 // Una vez cada tanto: lo que se echa a perder, la suerte que se termina, las rondas que nadie usa.
 export function fairyTick(w, grid, tick) {
   const L = grid.fairyLuck;
@@ -265,12 +266,13 @@ export function fairyInfo(grid, o) {
 }
 export function fairyThought(o, tick = 0) {
   if (o.s === 'fly' && o.v > WING) return '¡Hierro! ¡Lejos, lejos!'.replace('¡Hierro! ', o.scareK ? '¡Hierro! ' : '¡Me vio! ');
+  if (o.s === 'sleep') return '';
   if (veiled(o, tick)) return 'Si no me muevo, mira a través de mí.';
   if (o.s === 'dance') return 'Una vuelta más. Hasta que cante el gallo.';
   if (o.s === 'tangle' || o.next === 'tangle') return 'Un nudo acá, otro acá… mañana que se peine.';
   if (o.s === 'mend' || o.next === 'mend') return 'Quieto. Esto no duele.';
   if (o.s === 'gift' || o.next === 'gift') return 'Alguien se acordó de mí. Yo también me voy a acordar.';
-  if (o.s === 'sip') return 'Esta flor la guardé para hoy.'; if (o.s === 'sleep') return '';
+  if (o.s === 'sip') return 'Esta flor la guardé para hoy.';
   if (o.home < 0) return 'No tengo árbol. Un hada sin árbol no es de ningún lado.';
   if (o.lostBy != null && hash(o.e, Math.floor(tick / 600), 7) < 0.4) return 'Cortó mi árbol. Eso no se olvida.';
   return ['¿Quién anda ahí abajo?', 'Huele a pan. Viene de las casas.', 'Hoy hay luna para bailar.', 'La gente mira, pero no ve.'][Math.floor(hash(o.e, Math.floor(tick / 400), 9) * 4)];
