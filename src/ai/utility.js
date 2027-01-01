@@ -148,7 +148,7 @@ const anglerCount = (w, tick) => {
 };
 const freeBoat = (w, vid) => { for (const b of w.query('Boat')) { const bt = w.get(b, 'Boat'); if (bt.crew == null && fishes(bt.kind) && (bt.village ?? 0) === vid) return true; } return false; };
 const craftWish = (r, vow) => (vow === 'siembra' && /hoe$/.test(r ?? '') ? 0.55 : craftScore(r));   // prometió sembrar y falta la azada: es lo primero
-const craftScore = r => !r ? 0 : /(spear|hoe)$/.test(r) ? 0.4 : /^s(pick|axe)$/.test(r) ? 0.36 : /^[obw]?(knife|arrows)$|^[hb]?cord$|^bow$|^net$|^rod$|^basket$/.test(r) ? 0.32 : /coat$/.test(r) ? 0.34 : 0.3;   // abrigos: antes de que llegue el frío   // sin lanzas no se caza: tallarlas va primero
+const craftScore = r => !r ? 0 : /(spear|hoe)$/.test(r) ? 0.4 : r === 'bread' ? 0.42 : /^s(pick|axe)$/.test(r) ? 0.36 : /^[obw]?(knife|arrows)$|^[hb]?cord$|^bow$|^net$|^rod$|^basket$/.test(r) ? 0.32 : /coat$/.test(r) ? 0.34 : 0.3;   // abrigos: antes de que llegue el frío   // sin lanzas no se caza: tallarlas va primero
 const need = v => (1 - v) ** 2;           // 0 si está lleno, 1 si está vacío
 
 // Evacuación por el volcán: nada de trabajar ni volver a casa; al refugio y quedarse ahí. Solo salen a buscar comida
