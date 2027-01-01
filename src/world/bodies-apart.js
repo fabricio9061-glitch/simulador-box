@@ -6,7 +6,7 @@
 // · Un quieto nunca sale de su casilla (sus trabajos cuentan con eso), y nadie empuja a nadie al agua ni contra un cerco.
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=897';
+import { isSnake } from '../data/snake-kinds.js?v=899';
 import { lifeStage } from '../entities/spawn.js';
 import { Cells } from '../core/cells.js';
 import { refersTo } from './being.js';

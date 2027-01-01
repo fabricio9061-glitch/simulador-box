@@ -1,15 +1,15 @@
 // Lo que antes se le imponía a la gente y ahora decide cada uno (31 dic: «Cada ser tiene su propia vida y mente. Nada forzado»):
 // ser soldado o dejar de serlo, ir a atacar, irse del pueblo cuando hay peligro, ser sanador, aceptar el mando y con quién hacer pareja.
 // Todo sale de su carácter (ai/mind.js), de lo que siente por los demás (social.js) y de cómo está. Nada se sortea: el mismo, en lo mismo, elige lo mismo.
-import { useOf } from './customs.js?v=897';
+import { useOf } from './customs.js?v=899';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { bond, opinion } from './social.js';
-import { heart } from './renown.js?v=897';
-import { aimV } from './aims.js?v=897';
-import { deciders } from './polity.js?v=897';
+import { heart } from './renown.js?v=899';
+import { aimV } from './aims.js?v=899';
+import { deciders } from './polity.js?v=899';
 
 const temper = (w, e) => w.get(e, 'Person')?.temper ?? 'justo';
 const parentOf = (w, a, b) => { const f = w.get(b, 'Family'); return f?.mother === a || f?.father === a; };
