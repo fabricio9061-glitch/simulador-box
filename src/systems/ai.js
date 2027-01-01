@@ -89,7 +89,7 @@ import { WAVE_JOBS } from '../ai/jobs/wave-jobs.js';
 import { SHIP_JOBS } from '../ai/jobs/mothership-jobs.js?v=895';
 import { jobStarted, jobEnded, smallTalk } from '../ai/human-mind.js';
 import { setNow } from '../ai/mind.js';
-import { rallyTick, driftTick } from '../ai/inner.js';
+import { rallyTick, driftTick, planChose, planEnded } from '../ai/inner.js';
 import { senseGrid } from '../ai/senses.js';
 import { fightGrid, snakeGuard } from '../ai/fight.js';
 import { treadTick, TRODDEN_JOB } from '../ai/trodden.js';
@@ -120,6 +120,14 @@ function freeReserved(w, grid) {
   const live = new Set();
   for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'Uproot' && w.has(e, 'Health')) live.add(j.tile); }
   for (const i of grid.stumpReserved) if (!live.has(i)) grid.stumpReserved.delete(i);
+}
+
+// También se avisa cuando lo interrumpen, por ejemplo si lo levantan en el aire.
+function finish(ctx, e, brain, result) {
+  const job = brain.job;
+  JOBS[job.type].end?.(ctx, e, job);
+  jobEnded(ctx, e, job, result);
+  if (brain.plan) planEnded(ctx, e, job, result);
 }
 
 // Cada animal piensa cada ~1-2 s de juego y avanza un paso de su tarea cada tick.
@@ -153,7 +161,7 @@ aiSystem.parts = function* (ctx) {
     if (M?.aloft || M?.dropped) {                                 // en el aire, en la mano del jugador, en un tornado o en la luz de la nave (world/powers.js): larga lo que hacía
       if (brain.job) {
         const p = w.get(e, 'Position'), { x, y } = p;
-        JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null;
+        finish(ctx, e, brain, 'RUNNING'); brain.job = null;
         p.x = x; p.y = y; M.path.length = 0;
       }
       M.dropped = 0;
@@ -161,11 +169,11 @@ aiSystem.parts = function* (ctx) {
     }
     if (M?.washed && ctx.grid.wave) continue;                     // lo lleva la gran ola (world/wave-hits.js)
     if (brain.over) {                                             // lo tiró del bote un tiburón: hasta subirse no piensa en otra cosa (world/shark-boat.js)
-      if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
+      if (brain.job) { finish(ctx, e, brain, 'RUNNING'); brain.job = null; }
       continue;
     }
     if (brain.silk) {                                             // pegado en una tela de Aracne, o envuelto (world/snares.js)
-      if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); brain.job = null; }
+      if (brain.job) { finish(ctx, e, brain, 'RUNNING'); brain.job = null; }
       if ((brain.silk.root ? rootStep : silkStep)(w, ctx.grid, e, tick, rng)) continue;   // root: lo agarraron las raíces del Raigón (world/roots.js)
     }
     let mid = false;
@@ -174,11 +182,13 @@ aiSystem.parts = function* (ctx) {
     if (!mid && tick >= brain.nextThink) {
       brain.nextThink = tick + 10 + Math.floor(rng() * 10);
       const choice = think(ctx, e);
-      if (choice !== brain.job?.type) {
-        if (brain.job) { JOBS[brain.job.type].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'RUNNING'); }
+      const change = choice !== brain.job?.type;
+      if (change && brain.job) finish(ctx, e, brain, 'RUNNING');
+      if (brain.plan) planChose(ctx, e, brain, choice);
+      if (change) {
         brain.job = { type: choice }; jobStarted(ctx, e, brain.job);
         beforePath(w, e, choice, tick); JOBS[choice].start?.(ctx, e, brain.job);
-        if (afterPath(ctx, e, choice)) { mv0(w, e); JOBS[choice].end?.(ctx, e, brain.job); jobEnded(ctx, e, brain.job, 'FAIL'); (brain.cooldown ??= {})[choice] = tick + 90; brain.job = null; brain.nextThink = tick + 2; continue; }   // eso queda al lado de quien lo asustó: más tarde
+        if (afterPath(ctx, e, choice)) { mv0(w, e); finish(ctx, e, brain, 'FAIL'); (brain.cooldown ??= {})[choice] = tick + 90; brain.job = null; brain.nextThink = tick + 2; continue; }   // eso queda al lado de quien lo asustó: más tarde
         if (was != null && !brain.inside) stepOut(w, e, was, tick);
       }
     }
@@ -197,7 +207,7 @@ aiSystem.parts = function* (ctx) {
     if (near && total(near) !== had && !mv.path.length && !brain.inside) { job.shown = 1; startVisit(ctx, e, store); }   // dejó o agarró algo del depósito: que se vea
     if (r === 'RUNNING' && out && brain.inside && ENTERS.has(job.type) && !job.sill) { const h = roofOver(w, e); if (h != null && doorTile(w, h) && beside(w, e, h)) { job.enter = { h, asleep: brain.asleep, run: job.type === 'TakeCover' }; brain.inside = brain.asleep = false; } }
     if (r === 'RUNNING' && leaveWetBed(ctx, e, brain, job)) brain.label = 'Se corre de la orilla: se estaba mojando';
-    if (r !== 'RUNNING') { def.end?.(ctx, e, job); jobEnded(ctx, e, job, r);
+    if (r !== 'RUNNING') { finish(ctx, e, brain, r);
       if (r === 'FAIL' && job.type !== 'FleeFire' && job.type !== 'Flee') (brain.cooldown ??= {})[job.type] = tick + 60;   // si le cortaron la huida, que pueda volver a elegirla
       if (was != null && !brain.inside) stepOut(w, e, was, tick);
       brain.job = null; brain.nextThink = tick;

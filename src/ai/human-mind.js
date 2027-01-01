@@ -276,14 +276,18 @@ export function gossip(ctx, e, o) {
 
 // ---- planes del día ----
 // Desde ai/inner.js (makePlan): con poca comida guardada, elige qué le rinde más y arma el día alrededor de eso.
-export function dayPlan(ctx, e, S, mk, h) {
-  const { w } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
+export function foodPlan(ctx, e, S, h, skip) {
+  const { w } = ctx, b = w.get(e, 'Brain');
   if (h < 7.5 || h > 15 || w.has(e, 'Soldier') || w.has(e, 'Sick')) return null;
-  const opt = Object.keys(FOOD_JOBS).filter(k => S[k] >= 0.25 && S[k] < 1).sort((a, c) => (b.hum?.y[c]?.v ?? 0.05) - (b.hum?.y[a]?.v ?? 0.05) || S[c] - S[a]);
+  const opt = Object.keys(FOOD_JOBS).filter(k => k !== skip && !(ctx.tick < b.cooldown?.[k]) && S[k] >= 0.25 && S[k] < 1)
+    .sort((a, c) => (b.hum?.y[c]?.v ?? 0.05) - (b.hum?.y[a]?.v ?? 0.05) || S[c] - S[a]);
   if (!opt.length) return null;
   const k = opt[0], known = (b.hum?.y[k]?.n ?? 0) >= 2;
-  return mk([(n.thirst ?? 1) < 0.6 && 'DrinkWater', k, 'Haul', n.hunger < 0.7 && 'EatStored'],
-    `Queda poca comida guardada: ${FOOD_JOBS[k]}${known ? ', que es lo que mejor le rinde,' : ''} y llevarlo al almacén`, 0.2);
+  return { k, text: `Queda poca comida guardada: ${FOOD_JOBS[k]}${known ? ', que es lo que mejor le rinde,' : ''} y llevarlo al almacén` };
+}
+export function dayPlan(ctx, e, S, mk, h) {
+  const opt = foodPlan(ctx, e, S, h), n = ctx.w.get(e, 'Needs');
+  return opt && mk([(n.thirst ?? 1) < 0.6 && 'DrinkWater', opt.k, 'Haul', n.hunger < 0.7 && 'EatStored'], opt.text, 0.2);
 }
 
 // ---- en palabras ----

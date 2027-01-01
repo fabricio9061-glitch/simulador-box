@@ -627,7 +627,7 @@ function duckStep(grid, rng, d, tick, env) {
   uidD(d); duckPairing(grid, rng, d, tick, env);
   const want = decide(d, tick, rng, {
     can: [...(d.eggs ? ['Brood'] : []), 'Graze', ...(env.wet ? [] : ['Forage']), 'Sleep', 'Rest', 'Groom', 'Social', ...(kids ? [] : ['Explore'])],
-    night: env.night, food: isBare(d, L.id, tick) ? 0 : 1, alone: ctr ? Math.min(1, far / 6) : 0,
+    night: env.night, food: isBare(d, L.id, tick) ? 0 : 1, alone: ctr ? Math.min(1, far / 6) : undefined,
     share: { Graze: 1, Forage: 0.8 },
     extra: d.eggs ? { Brood: tick >= d.hatch || env.night ? 3 : 0.55 + (away > 500 ? 0.5 : 0) + ((d.vf ?? 1) > 0.7 ? 0.4 : 0) } : {},
     add: kidsHungry && !env.night ? { Graze: 0.3 + 0.5 * kidsHungry / kids } : {},

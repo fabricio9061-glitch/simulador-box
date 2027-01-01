@@ -54,7 +54,7 @@ import { pensOf } from '../world/ranch.js?v=895';
 import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
-import { alarmReaction, planScores, planChose, dangerNear, alarmClass } from './inner.js';
+import { alarmReaction, planScores, plannedStep, dangerNear, alarmClass } from './inner.js';
 import { social, suckling, shelterReason, rivalNear, playmateNear, shelterAt } from '../world/animal-life.js';
 import { warrenOptions, safeInside, refuge, isBurrower } from '../world/warren.js';
 import { scentTrail } from './smell.js';
@@ -361,7 +361,7 @@ function grassBy(grid, x, y) {                                           // ¿ha
 }
 function drinkScore(ctx, e, t) {
   const brain = ctx.w.get(e, 'Brain'), drinking = brain.job?.type === 'Drink';
-  if (t >= (drinking ? 0.98 : 0.6)) return 0;
+  if (t >= (drinking ? 0.98 : plannedStep(brain, ctx.tick) === 'Drink' ? 0.85 : 0.6)) return 0;
   const wt = drinking ? null : waterFor(ctx, e);
   if (!drinking && wt == null) return 0;                               // no sabe de agua: sigue paseando (más lejos) a ver si encuentra
   if (wt && t >= 0.22 && !ctx.w.has(e, 'Person')) {                    // ahí vio un cocodrilo (o un lobo): con sed, pero espera
@@ -636,7 +636,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   const people = home?.storage != null ? (ctx.villagers ?? 6) : 1;
   const adult = lifeStage(w, e) !== 'young';
   const supper = ctx.clock.hour >= 17 && ctx.clock.hour < 21.5 && stock > people * 2 && stored > 1 && n.hunger < 0.8;   // cenan antes de dormir, si alcanza: el que se acostaba a medio comer amanecía con hambre y sin ganas de nada
-  const hungry = n.hunger < (job === 'EatStored' ? 0.95 : supper ? 0.8 : 0.55);
+  const hungry = n.hunger < (job === 'EatStored' ? 0.95 : plannedStep(w.get(e, 'Brain'), ctx.tick) === 'EatStored' ? 0.85 : supper ? 0.8 : 0.55);
   const vow = adult ? pledged(w.get(e, 'Brain'), ctx.tick) : null;   // lo que le prometió a la voz que se lo pidió al pueblo (world/plea.js)
   const lowStock = stock < people * 12 || (adult && short(w, ctx.village, e, store)) || vow === 'comida' || (ctx.village?.plan?.urgency ?? 0) > 0.3;   // reserva: 12 comidas por aldeano (la primera cosecha tarda más de una semana), y lo que pide la cuenta del líder
   const p = w.get(e, 'Position');
@@ -730,7 +730,7 @@ function humanNeeds(ctx, e, n, job, adult) {
   const evening = hour >= 17.5 && hour < (ctx.village?.plaza != null || ctx.village?.tavern != null ? 21.5 : 20.5);   // con plaza o taberna, la noche se estira
   const lit = ctx.village?.plaza != null && w.get(ctx.village.plaza, 'Structure')?.lit;   // el fogón prendido llama a la ronda
   return {
-    DrinkWater: thirst < (job === 'DrinkWater' ? 0.98 : 0.45) ? (thirst < 0.15 ? 2.4 : need(thirst) * 1.8 + 0.3) : 0,
+    DrinkWater: thirst < (job === 'DrinkWater' ? 0.98 : plannedStep(b, tick) === 'DrinkWater' ? 0.85 : 0.45) ? (thirst < 0.15 ? 2.4 : need(thirst) * 1.8 + 0.3) : 0,
     Bathe: clean < (job === 'Bathe' ? 0.98 : 0.3) && n.hunger > 0.3 ? need(clean) * 0.9 + 0.22 : 0,
     Leisure: job === 'Leisure' ? (fun < 0.97 || b.job.kind === 'fire' ? 0.5 : 0) : invited && fun < 0.9 ? 0.55
       : fun < 0.3 ? (need(fun) * 1.2 + 0.25) * (busy && n.hunger < 0.45 ? 0.6 : 1) : evening && fun < (lit ? 0.95 : 0.8) ? (busy ? 0.15 : 0.62) : !adult && fun < 0.7 ? 0.32 : 0,
@@ -836,7 +836,6 @@ export function think(ctx, e) {
     }
   }
   if (tower && best !== 'Lookout') { comeDown(brain.job, best); return 'Lookout'; }   // primero baja la escalera, y recién abajo hace lo otro
-  planChose(brain, best);
   return best;
 }
 

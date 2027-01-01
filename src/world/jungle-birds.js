@@ -276,7 +276,7 @@ function choose(w, grid, rng, o, tick, env) {
   const base = EAT_TREE;
   const want = decide(o, tick, rng, {
     can: ['Eat', ...(bush >= 0 || bug ? ['Forage'] : []), ...(nest ? ['Hunt'] : []), 'Rest', 'Groom', 'Social', 'Explore', ...(o.young ? ['Play'] : [])],
-    food: fruit >= 0 ? 1 : base, prey: nest ? 1 : 0, huntBelow: 0.7, alone: Math.min(1, pd / (o.k === 'parrot' ? 5 : 8) + (single(o, tick) && pd > 2 ? 0.25 : 0)),
+    food: fruit >= 0 ? 1 : base, prey: nest ? 1 : 0, huntBelow: 0.7, alone: pal ? Math.min(1, pd / (o.k === 'parrot' ? 5 : 8) + (single(o, tick) && pd > 2 ? 0.25 : 0)) : undefined,
     scale: { Eat: fruit >= 0 ? 1.8 : 0.4 + base, Groom: 1.5 + mindOfC(o).social }, extra: kids ? { Eat: 0.9 } : {},
   });
   if (want === 'Hunt' && nest) { o.raid = nest; [o.tx, o.ty, o.tz] = nest.at; o.on = null; o.s = 'fly'; o.next = 'raid'; o.on = -1; return; }

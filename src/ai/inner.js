@@ -1,7 +1,7 @@
 // La vida interior de cada uno (animales grandes, criaturas chicas y aldeanos), lo que hace que cada individuo piense
 // por su cuenta y no sea una máquina de reflejos:
 // · Planes de varios pasos: "bajo a tomar agua, como algo y vuelvo a la querencia antes de que oscurezca". El plan le da
-//   ganas extra al paso que toca; si algo urgente lo interrumpe (un lobo), lo retoma después; si ya no hace falta, lo salta.
+//   ganas extra al paso que toca; si algo urgente lo interrumpe (un lobo), lo retoma después; sólo lo marca cuando comprueba el resultado.
 // · Su mapa mental: los lugares que recuerda (el mejor pasto, el agua segura y la que no, dónde casi lo cazan) con lo que
 //   pasó ahí y hace cuánto. Si no vuelve, se le borra (ai/mind.js: strength).
 // · Un carácter que cambia con la vida: el que sobrevive a muchos ataques se vuelve desconfiado; el que se cría entre
@@ -41,7 +41,7 @@ const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A
 const SAW_STILL = { loom: (k, f) => `¡${aName(k)[0].toUpperCase() + aName(k).slice(1)} encima! Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.`, land: (k, f) => `Hay ${aName(k)} en ese árbol. Me quedo ${f ? 'quieta' : 'quieto'} mirándolo.`, hoot: k => `Oí ulular ${aName(k)}. Me agacho y escucho.`, pass: (k, f) => `Pasó ${aName(k)} volando bajo. Me quedo ${f ? 'quieta' : 'quieto'}: si no me muevo, no me oye.` };
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { JOBS as ANIMAL_JOBS } from './jobs/animal-jobs.js';
-import { waterFor } from './utility.js';
+import { herdCenter } from '../world/animal-life.js';
 import { fruitName } from './forage.js';
 import { eats, FOODWEB } from '../data/foodweb.js';
 import { FULL, LOW, hungerSay, thirstSay, tiredSay, sleepySay } from './need-words.js';
@@ -67,7 +67,7 @@ import { lookoutThought } from '../world/lookout.js?v=895';
 import { watchThought } from '../world/watch.js?v=895';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
-import { dayPlan, humanThought } from './human-mind.js';
+import { dayPlan, foodPlan, FOOD_JOBS, foodValue, humanThought } from './human-mind.js';
 import { ethologyThought } from './ethology.js';
 import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
@@ -216,16 +216,16 @@ export function rallyTick(ctx) {
 }
 
 // ---------------- planes de varios pasos ----------------
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Unbind', 'Evacuate', 'Hold']);
+const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Defend', 'Stand', 'Rescue', 'Unbind', 'Evacuate', 'Hold', 'TakeCover', 'Extinguish', 'CarryHome', 'StepAside']);
 const PL_OF = { socavon: 'los suyos', encono: 'los suyos', raigon: 'los suyos', amasijo: 'los suyos', engendro: 'los suyos', lobizon: 'los suyos', aracne: 'las suyas', sobek: 'los suyos', atomo: 'los atomosaurios', bigfoot: 'los suyos', coloso: 'los colosos', meerkat: 'las suricatas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', moose: 'los alces', unicorn: 'los unicornios', lion: 'los leones', gorilla: 'los gorilas', cow: 'las vacas', elephant: 'los elefantes', boar: 'los jabalíes', pig: 'los cerdos', cerdoli: 'los cerdolíes', chicken: 'las gallinas' };
 const STEP = {
   PickFruit: 'cosechar los frutales', Woodland: 'cuidar el monte',
-  Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', EatStored: 'comer algo',
+  Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', Grub: 'escarbar para comer', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', SeekPal: 'ir con su amigo', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
   FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén',
 };
-const EAT = ['Graze', 'EatBerries', 'Root'];
+const EAT = ['Graze', 'EatBerries', 'Root', 'Grub'];
 function makePlan(ctx, e, S) {
   const { w, tick } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), h = ctx.clock?.hour ?? hourOf(tick);
   if (tick < (b.planAt ?? 0)) return null;
@@ -234,14 +234,14 @@ function makePlan(ctx, e, S) {
   const mk = (steps, text, life = 0.3) => (steps = steps.filter(Boolean)).length >= 2 ? { steps, i: 0, on: false, text, at: tick, until: tick + Math.round(life * TICKS_PER_DAY), ...(w.has(e, 'Person') ? { p: 1 } : {}) } : null;
   if (w.has(e, 'Person')) {
     if (lifeStage(w, e) === 'young') return null;
-    if (h >= 18.5 && h < 21) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored', 'Rest'], 'Antes de dormir: tomar agua, comer algo y volver a casa');
+    if (h >= 18.5 && h < 21) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored', 'Rest'], 'Prepararse para dormir');
     if (h >= 6 && h < 7.5) return mk([thirst < 0.85 && 'DrinkWater', hunger < 0.85 && 'EatStored'], 'A la mañana: tomar agua y desayunar antes de salir a trabajar', 0.1);
     return dayPlan(ctx, e, S, mk, h);
   }
   if (b.asleep || w.get(e, 'Livestock')?.penned || b.nest || b.clutch) return null;   // la clueca no hace planes: vive para sus huevos
   const wp = warrenPlan(ctx, e, S, mk);                                   // conejos y ratones: cavar, llenar la despensa, el nido
   if (wp) return wp;
-  const eat = EAT.find(k => k in S), social = !!(sp.herd || sp.pack), hunter = !!sp.prey;
+  const eat = EAT.find(k => S[k] > 0) ?? EAT.find(k => k in S), social = !!(sp.herd || sp.pack), hunter = !!sp.prey;
   if (social && b.fledAt != null && tick - b.fledAt < 400 && 'Alert' in S)
     return mk(['Alert', 'Regroup', !hunter && eat], hunter ? 'Mirar bien qué pasó y volver con la manada' : 'Quedarse atento, juntarse con los suyos y volver a comer', 0.15);
   if (hunter) {
@@ -249,80 +249,179 @@ function makePlan(ctx, e, S) {
     return null;
   }
   if (!sp.nocturnal && sp.thirstDays && h >= 15.5 && h < 18 && thirst < 0.85 && n.energy > 0.3 && b.home && !b.mv && ANIMAL_JOBS.GoHome)
-    return mk(['Drink', hunger < 0.85 && eat, 'GoHome'], 'Bajar a tomar agua, comer algo y volver a la querencia antes de que oscurezca', 0.15);
+    return mk(['Drink', hunger < 0.85 && eat, 'GoHome'], hunger < 0.85 && eat ? 'Bajar a tomar agua, comer algo y volver a la querencia antes de que oscurezca' : 'Tomar agua y volver a la querencia antes de que oscurezca', 0.15);
   if (social && (n.social ?? 1) < 0.5 && hunger < 0.75 && eat) return mk(['Regroup', eat], 'Volver con su manada y comer junto a los suyos', 0.2);
   return null;
 }
-// ¿Ese paso todavía hace falta? (si no, lo salta) y ganas mínimas para hacerlo aunque todavía no apriete la necesidad.
-function stepFloor(ctx, e, st, S) {
-  const { w } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), p = w.get(e, 'Position');
-  if (!(st in S) && st !== 'GoHome') return false;
-  switch (st) {
-    case 'Drink': if ((n.thirst ?? 1) >= 0.9) return false; if (!(S.Drink > 0) && !b.waitWhy && waterFor(ctx, e)) S.Drink = 0.45; return S.Drink > 0;
-    case 'DrinkWater': if ((n.thirst ?? 1) >= 0.9) return false; S.DrinkWater = Math.max(S.DrinkWater, 0.45); return true;
-    case 'EatStored': if (n.hunger >= 0.9) return false; S.EatStored = Math.max(S.EatStored, 0.45); return true;
-    case 'GoHome': return !!b.home && !b.mv && Math.hypot(b.home[0] - p.x, b.home[1] - p.y) > 6 && (S.GoHome = Math.max(S.GoHome ?? 0, 0.5)) > 0;
-    case 'Regroup': if ((n.social ?? 1) > 0.85 && !b.call) return false; S.Regroup = Math.max(S.Regroup, 0.42); return true;
-    case 'Alert': S.Alert = Math.max(S.Alert, 0.5); return true;
-    case 'Rest': return true;                                            // espera a que sea la hora
-    default: return S[st] > 0;
+// Anticipa una necesidad en el cálculo normal de ganas. Así comprueba que haya comida,
+// que pueda acceder a ella y que el agua sea segura igual que cuando se decide por hambre o sed.
+export function plannedStep(b, tick) {
+  const P = b.plan;
+  return P && tick <= P.until && !(tick < P.retry) ? P.steps[P.i] : null;
+}
+function advance(b, tick, count = 1) {
+  const P = b.plan;
+  P.i += count; P.on = false; delete P.base; delete P.retry;
+  if (P.i >= P.steps.length) {
+    b.planDone = { text: P.text, at: tick };
+    b.plan = null;
   }
 }
-// Desde think() (ai/utility.js), con los puntajes ya hechos: arma o sigue su plan y le suma ganas al paso que toca.
-export function planScores(ctx, e, S) {
-  const b = ctx.w.get(e, 'Brain'), cur = b.job?.type;
-  if (b.trade) { b.plan = null; return; }                                // de viaje para comerciar: su plan es ese (ai/jobs/trade-jobs.js)
-  let P = b.plan;
-  if (P && P.on && cur !== P.steps[P.i]) { P.i++; P.on = false; }        // terminó ese paso
-  if (P && (ctx.tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) b.planDone = { text: P.text, at: ctx.tick }; P = b.plan = null; }
-  if (!P) P = b.plan = makePlan(ctx, e, S);
-  if (!P) return;
-  while (P.i < P.steps.length && !stepFloor(ctx, e, P.steps[P.i], S)) P.i++;   // ya no hace falta (o no se puede): sigue con el próximo
-  if (P.i >= P.steps.length) { b.planDone = { text: P.text, at: ctx.tick }; b.plan = null; return; }
-  const st = P.steps[P.i];
-  if (S[st] > 0) S[st] += 0.4;
+// Una necesidad puede quedar resuelta por otro camino. Por ejemplo, si le dieron de comer
+// mientras esperaba, no necesita ir al almacén. No tener cómo ir es otra cosa.
+function satisfied(ctx, e, st, b, n) {
+  if (st === 'Drink' || st === 'DrinkWater') return n.thirst >= 0.9;
+  if (st === 'EatStored' || EAT.includes(st)) return n.hunger >= 0.9;
+  if (st === 'Rest') return b.asleep && b.job?.type === 'Rest' && b.job.bedAt != null;
+  if (st === 'Regroup') return !(ctx.tick < b.call?.until) && !!herdCenter(ctx.w, e, 5);
+  if (st === 'GoHome' && b.home && !b.mv) {
+    const p = ctx.w.get(e, 'Position');
+    return Math.hypot(b.home[0] - p.x, b.home[1] - p.y) <= 6;
+  }
+  return false;
 }
-// Desde think(), con lo que eligió: si es el paso del plan, lo está haciendo; si lo dejó por algo urgente, lo retoma después.
-export function planChose(b, best) {
-  const P = b.plan;
+// Si no le salió, puede cambiar de medio para el mismo fin. Sólo compara lo que
+// percibe y puede hacer. Al curioso le cuesta menos cambiar lo conocido por otra opción.
+function reconsider(ctx, e, b, P, st, S, m) {
+  const food = EAT.includes(st), work = P.p && FOOD_JOBS[st];
+  if ((!food && !work) || b.job?.type === st) return st;
+  const open = k => S[k] > 0 && !(ctx.tick < b.cooldown?.[k]) && !(k === st && ctx.tick < P.retry);
+  let next = st;
+  if (food) {
+    let top = open(st) ? S[st] + 0.3 * (1 - m.curious) : 0;
+    for (const k of EAT) if (open(k) && S[k] > top) { top = S[k]; next = k; }
+  } else if (!open(st)) {
+    const other = foodPlan(ctx, e, S, ctx.clock?.hour ?? hourOf(ctx.tick), st);
+    if (other) { next = other.k; P.text = other.text; }
+  }
+  if (next !== st) {
+    P.steps[P.i] = next; P.on = false; delete P.base; delete P.retry;
+  }
+  return next;
+}
+// Desde think(), una vez que ya se sabe qué puede hacer. El plan es una preferencia.
+// No le devuelve acciones que descartó por peligro, falta de recursos o por un fracaso reciente.
+export function planScores(ctx, e, S) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain');
+  if (b.trade) { b.plan = null; return; }
+  if (b.plan && tick > b.plan.until) b.plan = null;
+  const P = b.plan ??= makePlan(ctx, e, S);
   if (!P) return;
-  const st = P.steps[P.i];
-  if (best === st) P.on = true;
-  else if (P.on) { P.on = false; if (!HURRY.has(best)) P.i++; }
+  const n = w.get(e, 'Needs');
+  while (b.plan && satisfied(ctx, e, P.steps[P.i], b, n)) advance(b, tick);
+  if (!b.plan || b.asleep || b.clutch || b.nest || w.get(e, 'Livestock')?.penned || w.get(e, 'Mood')?.break) return;
+  for (const k of HURRY) if (S[k] > 0) return;
+  const m = mindOf(w, e), st = reconsider(ctx, e, b, P, P.steps[P.i], S, m);
+  if (tick < b.cooldown?.[st] || tick < P.retry || (st === 'Drink' && b.waitWhy)) return;
+  // Estos dos sólo existen por el plan. El resto ya tiene su propio cálculo de disponibilidad.
+  if (st === 'GoHome' && b.home && !b.mv && 'Wander' in S) S.GoHome = 0.5;
+  if (st === 'Alert' && st in S) S.Alert = Math.max(S.Alert, 0.5);
+  if (S[st] > 0) S[st] += 0.3 + 0.2 * (st === 'Regroup' ? m.social : m.active);
+}
+// Al decidir de verdad, después de las dudas, anota con qué empieza el intento.
+export function planChose(ctx, e, b, choice) {
+  const P = b.plan;
+  if (choice !== P.steps[P.i]) { P.on = false; return; }
+  if (P.on && b.job?.type === choice) return;
+  P.on = true;
+  const n = ctx.w.get(e, 'Needs');
+  if (choice === 'Drink' || choice === 'DrinkWater') P.base = n.thirst;
+  else if (EAT.includes(choice) || choice === 'Hunt' || choice === 'EatStored') P.base = n.hunger;
+  else if (choice === 'Haul') P.base = foodValue(ctx.w.get(e, 'Inventory'));
+}
+// Un trabajo puede terminar sin haber dado nada (la pesca, un almacén vacío, una
+// caminata que tardó demasiado). Una interrupción ni siquiera cuenta como intento fallido.
+export function planEnded(ctx, e, job, result) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), P = b.plan, st = job.type;
+  if (!P || P.steps[P.i] !== st) return;
+  P.on = false;
+  if (tick > P.until) { b.plan = null; return; }
+  if (result === 'RUNNING') {
+    // Puede dejar la mata antes de vaciarla porque ya lleva comida para guardar.
+    if (P.p && job.hum && foodValue(w.get(e, 'Inventory')) > job.hum.food) advance(b, tick);
+    return;
+  }
+  const n = w.get(e, 'Needs');
+  let ok = result === 'DONE', count = 1;
+  if (ok) {
+    if (st === 'Drink' || st === 'DrinkWater') ok = n.thirst > P.base;
+    else if (EAT.includes(st) || st === 'Hunt' || st === 'EatStored') ok = n.hunger > P.base;
+    else if (st === 'GoHome' || st === 'Regroup') ok = satisfied(ctx, e, st, b, n);
+    else if (st === 'Rest') ok = job.bedAt != null;
+    else if (st === 'Hoard') ok = job.stored > 0;
+    else if (st === 'Haul') ok = foodValue(w.get(e, 'Inventory')) < P.base;
+    else if (P.p && FOOD_JOBS[st]) {
+      const now = foodValue(w.get(e, 'Inventory')), brought = job.hum?.gave ?? 0;
+      ok = Math.max(now, brought) > job.hum?.food;
+      if (ok && brought > now && P.steps[P.i + 1] === 'Haul') count++;   // el cazador ya descargó la presa
+    }
+  }
+  if (ok) advance(b, tick, count);
+  else P.retry = tick + Math.round(60 + 120 * (1 - mindOf(w, e).bold));
 }
 // El plan, en palabras ("tomar agua ✓ → comer → volver a la querencia").
 export function planText(b, tick) {
   const P = b?.plan;
-  if (P) return `${P.text}: ${P.steps.map((s, i) => `${(P.p && s === 'Rest' ? 'irse a dormir a casa' : STEP[s] ?? STEP_WORDS[s]) ?? s}${i < P.i ? ' ✓' : i === P.i ? ' (ahora)' : ''}`).join(' → ')}.`;
+  if (P && tick <= P.until) return `${P.text}: ${P.steps.map((s, i) => `${(P.p && s === 'Rest' ? 'irse a dormir' : STEP[s] ?? STEP_WORDS[s]) ?? s}${i < P.i ? ' ✓' : i === P.i && P.on ? ' (ahora)' : ''}`).join(' → ')}.`;
   if (b?.planDone && tick - b.planDone.at < 400) return `Cumplió su plan: ${b.planDone.text.toLowerCase()}.`;
   return '';
 }
 
-// Criaturas chicas (ai/critter-brain.js decide): el mismo tipo de plan con sus ganas.
-const DONE_IF_GONE = new Set(['Eat', 'Graze', 'Forage', 'Drink', 'Social', 'Hunt']);
-export function critterPlan(c, tick, S, o) {
-  let P = c.plan;
-  if (P && (tick > P.until || P.i >= P.steps.length)) { if (P.i >= P.steps.length) c.planDone = { text: P.text, at: tick }; P = c.plan = null; }
-  if (!P && tick >= (c.planAt ?? 0)) {
-    c.planAt = tick + 300;
-    const h = hourOf(tick), eat = ['Graze', 'Forage', 'Eat', 'Hunt'].find(k => o.can.includes(k) && S[k] > 0), sleep = o.can.includes('Sleep') ? 'Sleep' : o.can.includes('Rest') ? 'Rest' : null;
-    const mk = (steps, text, life = 0.25) => (steps = steps.filter(Boolean)).length >= 2 ? (c.plan = { steps, i: 0, on: false, text, until: tick + Math.round(life * TICKS_PER_DAY) }) : null;
-    const dayTime = !o.night && h >= 6 && h < 20, nightOwl = o.night && (h >= 6 && h < 20);   // o.night: es su hora de dormir
-    if (dayTime && h >= 16.5 && eat && sleep && (c.vf ?? 1) < 0.85) P = mk([eat, sleep], 'Comer bien antes de que oscurezca y después dormir');
-    else if (nightOwl && h >= 4 && h < 6.5 && eat && sleep) P = mk([eat, sleep], 'Comer algo antes de que aclare y volver a dormir');
-    else if ((o.alone ?? 0) > 0.5 && o.can.includes('Social') && eat) P = mk(['Social', eat], 'Volver con los suyos y después buscar comida', 0.15);
+// Criaturas chicas (ai/critter-brain.js decide). Puede cambiar de comida si aparece algo mejor.
+const MEALS = ['Eat', 'Graze', 'Forage', 'Hunt'];
+function mealC(c, S, o, tick) {
+  let best = null;
+  for (const k of MEALS) {
+    if (k === 'Forage' && c.k === 'penguin') continue;                   // junta piedras para el nido
+    if (S[k] > (best ? S[best] : 0) && o.can.includes(k) && !(tick < c.cd?.[k])) best = k;
   }
+  return best;
+}
+function makePlanC(c, tick, S, o, m) {
+  c.planAt = tick + 300;
+  const eat = mealC(c, S, o, tick), vf = c.vf ?? 1;
+  if (!eat || vf >= 0.85) return null;
+  const mk = (steps, text) => ({ steps, i: 0, on: false, text, at: tick, until: tick + TICKS_PER_DAY / 4 });
+  // El sueño se le va juntando, aunque todavía no sea su hora. Cada especie dice cuándo puede dormir.
+  if (o.can.includes('Sleep') && (o.night ? S.Sleep > 0 : (c.vs ?? 1) < 0.5 - 0.15 * m.active))
+    return mk([eat, 'Sleep'], 'Comer algo antes de dormir');
+  if (S.Social > 0 && o.alone > 0.85 - 0.25 * m.social && vf > 0.4 - 0.2 * m.social)
+    return mk(['Social', eat], 'Volver con los suyos y después buscar comida');
+  if (S.Rest > 0 && (c.ve ?? 1) < 0.5 - 0.15 * m.active)
+    return mk([eat, 'Rest'], 'Comer algo y recuperar fuerzas');
+  return null;
+}
+// Lo que cambió desde que lo eligió. Solo durmiendo recupera sueño, aunque descanse en la misma postura.
+const measureC = (c, st, o) => st === 'Social' ? o.alone : st === 'Sleep' ? c.vs : st === 'Rest' ? c.ve : st === 'Drink' ? c.vw : MEALS.includes(st) ? c.vf : undefined;
+export function critterPlan(c, tick, S, o, m = mindOfC(c), fear = 0) {
+  let P = c.plan;
+  if (P && (tick > P.until || P.i >= P.steps.length)) { c.plan = null; return; }
+  if (o.fear > 0 || fear > 0.3 || S.Hide > 0.3 || c.panic || tick - c.scareAt < 90) {
+    if (P) { P.on = false; P.base = undefined; }
+    return;
+  }
+  if (!P && tick >= (c.planAt ?? 0) && !dozing(c)) P = c.plan = makePlanC(c, tick, S, o, m);
   if (!P) return;
-  while (P.i < P.steps.length && (!o.can.includes(P.steps[P.i]) || (DONE_IF_GONE.has(P.steps[P.i]) && !(S[P.steps[P.i]] > 0)))) P.i++;
-  if (P.i >= P.steps.length) { c.planDone = { text: P.text, at: tick }; c.plan = null; return; }
-  const st = P.steps[P.i];
-  if (S[st] > 0) S[st] += 0.4;
+  let st = P.steps[P.i];
+  const was = P.base, now = measureC(c, st, o);
+  const tried = P.on && was != null && !(tick < c.cd?.[st]) && (!c.want || c.want === st);
+  P.on = false; P.base = undefined;
+  if (tried && now != null && (st === 'Social' ? now <= 0.3 && now < was : now > was)) {
+    if (++P.i === P.steps.length) { c.planDone = { text: P.text, at: tick }; c.plan = null; return; }
+    st = P.steps[P.i];
+    if (st === 'Sleep') P.until = tick + 0.75 * TICKS_PER_DAY;           // puede no decidir otra vez hasta que se despierte
+  }
+  if (MEALS.includes(st)) st = P.steps[P.i] = mealC(c, S, o, tick) ?? st;
+  if (tick < c.cd?.[st]) return;
+  if (!(S[st] > 0) || !o.can.includes(st)) return;
+  P.base = measureC(c, st, o);
+  S[st] += st === 'Social' ? 0.1 + 0.3 * m.social : 0.3;
 }
 export function critterPlanChose(c, best) {
   const P = c.plan;
   if (!P) return;
-  if (best === P.steps[P.i]) P.on = true;
-  else if (P.on) { P.on = false; if (best !== 'Hide') P.i++; }
+  P.on = P.base != null && best === P.steps[P.i];
+  if (!P.on) P.base = undefined;                                         // interrumpió el intento, no el plan
 }
 
 // ---------------- mapa mental ----------------
