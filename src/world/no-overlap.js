@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { plannedBox } from './build-room.js?v=878';
+import { inRow, plannedBox } from './build-room.js?v=878';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -136,7 +136,7 @@ function moveNests(grid) {
 function dropPlans(grid, w, list) {
   const D = list.filter(d => d.st.kind !== 'ruin'), hit = (x, y, b, d) => x + b[0] <= d.x + d.box[1] && d.x + d.box[0] <= x + b[1] && y + b[2] <= d.y + d.box[3] && d.y + d.box[2] <= y + b[3];
   for (const i of [...grid.planList]) {
-    const k = grid.plan[i], x = i % grid.w, y = (i / grid.w) | 0; if (!bigKind(k) || k === BUILD.DOCK) continue; const b = plannedBox(k); if (!D.some(d => hit(x, y, b, d))) continue;
+    const k = grid.plan[i], x = i % grid.w, y = (i / grid.w) | 0; if (!bigKind(k) || k === BUILD.DOCK) continue; const b = plannedBox(k); if (!D.some(d => hit(x, y, b, d) && !(k === BUILD.HUT && inRow(d, x, y)))) continue;
     const n = grid.planHave[i], id = grid.planOwner[i]; demolish(grid, x, y); grid.planHave[i] = 0;
     if (n) for (const e of w.query('Structure', 'Inventory')) { const s = w.get(e, 'Structure'); if (!['camp', 'storage', 'stash'].includes(s.kind) || (s.village ?? 0) !== id) continue; const I = w.get(e, 'Inventory').items, it = KINDS[k].item; I[it] = (I[it] ?? 0) + n; break; }
   }
@@ -163,7 +163,7 @@ export function noOverlap(grid, w, tick = 0, now = true) {
 export function overlaps(grid, w) {
   const out = {}, add = (k, i) => (out[k] ??= []).push([i % grid.w, (i / grid.w) | 0]), list = drawings(grid, w), over = new Map();
   for (const d of list) eachTile(grid, d, (i, row) => {
-    const me = d.fire ? 'fogata' : d.st.kind, was = over.get(i); if (was && was.d.e !== d.e) add([was.me, me].sort().join(' y '), i);
+    const me = d.fire ? 'fogata' : d.st.kind, was = over.get(i); if (was && was.d.e !== d.e && !(inRow(was.d, d.x, d.y) && inRow(d, was.d.x, was.d.y))) add([was.me, me].sort().join(' y '), i);
     over.set(i, { d, me, back: !row && treeBehind(d) });
   });
   for (const i of grid.oreList ?? []) if (grid.ore[i] && !over.has(i) && oreHides(grid, i)) add('piedra tapando un edificio', i);

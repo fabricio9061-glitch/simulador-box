@@ -17,6 +17,7 @@ import { RUBBLE, leaveRuin, stub } from './ruins.js?v=878';
 // y los aldeanos de la aldea más cercana van a apagarlo si está a menos de 22 casillas de su centro.
 export const FIRE_LIFE = 320;                 // ticks que arde un árbol
 const STEP = 10, SPREAD = 0.04;
+const WALL = 0.1;                             // de una casa a la de al lado: la pared y el pasillo lo frenan. Con las casas pegadas, sin esto siempre ardía la hilera entera; así pasa más o menos una de cada tres
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const NEAR = [];
 for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= 3) NEAR.push([dx, dy]);
@@ -97,7 +98,7 @@ function lightning(grid, rng, tick) {
 // Chispa del fogón: los días de calor, a veces se prende una casa de madera (más fácil cuantas más casas haya).
 function hearth(w, grid, rng, tick) {
   if (!w || tick % TICKS_PER_DAY !== Math.floor(TICKS_PER_DAY * 0.75) || !grid.hot || grid.weather !== 'clear') return null;
-  const huts = [...structures(w, grid)].filter(([, s]) => s.st.kind === 'hut' && !s.fireproof && !isRace(s.st));
+  const huts = [...structures(w, grid)].filter(([i, s]) => s.st.kind === 'hut' && !s.fireproof && !isRace(s.st) && i === s.ay * grid.w + s.ax);   // una por casa: contando las casillas de cada una (son nueve), un pueblo de una sola casa ya pasaba por uno de nueve (v878)
   const many = {}; for (const [, s] of huts) many[s.st.village ?? 0] = (many[s.st.village ?? 0] ?? 0) + 1;
   const packed = huts.filter(([, s]) => many[s.st.village ?? 0] >= 6);            // en un pueblo recién armado cada uno cuida su fuego: antes una chispa al tercer día se llevaba todas las casas
   if (!packed.length || rng() > 0.025 * Math.min(6, packed.length / 2)) return null;
@@ -192,7 +193,7 @@ export function fireSystem(grid, rng, tick, w = null) {
     for (const [dx, dy] of NEAR) {                                   // salta a lo que arde al lado (y a veces a dos casillas)
       const x = i % grid.w + dx, y = ((i / grid.w) | 0) + dy, j = y * grid.w + x;
       if (!grid.inside(x, y) || grid.fire[j]) continue;
-      const f = fuelAt(grid, j, tick, sAt), weak = f === 'grass' && grid.fireMax?.[i] === FUEL.grass ? 0.5 : 1;   // de pasto a pasto cuesta más: el fuego del pasto hace de puente, no arrasa la isla
+      const f = fuelAt(grid, j, tick, sAt), wall = s && (f === 'house' || f === 'stone') && sAt?.get(j) !== s, weak = wall ? WALL : f === 'grass' && grid.fireMax?.[i] === FUEL.grass ? 0.5 : 1;   // de pasto a pasto cuesta más: el fuego del pasto hace de puente, no arrasa la isla
       if (f && rng() < SPREAD * CATCH[f] * dry * weak * (grid.map.bio[j] === B.jungle ? DAMP : grid.map.bio[j] === B.frost ? SNOW_DAMP : 1) / (Math.abs(dx) + Math.abs(dy))) { setFire(grid, j, f); next.push(j); }
     }
   }

@@ -8,7 +8,21 @@ import { onDen } from './on-den.js';
 
 export const HOUSE_ART = drawnBox({ kind: 'hut' });
 export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut' });
-const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || d.st.kind === 'camp' ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo
+const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || (d.st.kind === 'camp' && !d.st.snug) ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo, salvo donde ya no entra otra casa (snug, housing.js)
+
+// Las casas de la gente van una al lado de la otra, en hilera: de costado comparten la casilla del medio, que de ancho la casa dibuja 3,4 y no 5. Queda un pasillo por donde se pasa
+// (las paredes llegan a 1,62 del centro, solid.js) y la puerta, que da al sur, queda libre. Solo derechas y a 4 justas, y cada ROW casas se corta la hilera: por ahí pasa la gente y cuesta más que pase el fuego.
+export const PITCH = 4, ROW = 4;
+const rowHouse = st => st.kind === 'hut' && !st.folk && !st.alien && !st.igloo && !st.pod;
+const houseAt = (grid, w, x, y) => { if (!grid.inside(x, y)) return false; taken(grid, w); return grid.takenAt.huts.has(y * grid.w + x); };
+// ¿Con qué casas quedaría pegada una puesta acá? null: con ninguna, o la hilera ya es larga.
+export function besides(grid, x, y, w = grid._cw) {
+  if (!w) return null;
+  const run = s => { let n = 0; while (n < ROW && houseAt(grid, w, x + s * PITCH * (n + 1), y)) n++; return n; }, l = run(-1), r = run(1);
+  return (l || r) && l + r < ROW ? { l, r } : null;
+}
+// Dos casas de la misma hilera, a la distancia justa: se tocan a propósito, no están encimadas.
+export const inRow = (d, x, y) => rowHouse(d.st) && d.y === y && Math.abs(d.x - x) === PITCH;
 
 // Donde alguien ya está armando su tienda (shops.js): si no, el pueblo elegía ese mismo claro para otra obra y se la cortaba por la mitad.
 const staked = w => { const L = []; for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'OpenShop' && j.ok && j.site && !j.up) L.push(j.site); } return L; };
@@ -20,20 +34,22 @@ function taken(grid, w) {
   const stakes = staked(w); for (const [x, y] of stakes) sig = (Math.imul(sig, 33) + y * grid.w + x) | 0;
   for (const e of w.query('Structure')) n += e + 1;
   const C = grid.takenAt; if (C && C.w === w && C.sig === sig && C.n === n) return C.set;
-  const set = new Set(), add = i => set.add(i);
-  for (const d of drawings(grid, w)) if (d.st.kind !== 'ruin') eachTile(grid, { ...d, box: siteBox(d) }, add);   // sobre los restos se construye de nuevo
+  const set = new Set(), huts = new Set(), add = i => set.add(i);
+  for (const d of drawings(grid, w)) if (d.st.kind !== 'ruin') { eachTile(grid, { ...d, box: siteBox(d) }, add); if (!d.fire && rowHouse(d.st)) huts.add(d.y * grid.w + d.x); }   // sobre los restos se construye de nuevo
   for (const i of grid.planList) {
-    const k = grid.plan[i]; if (k === BUILD.DOCK || k === BUILD.ROAD || k === BUILD.BRIDGE) continue;
+    const k = grid.plan[i]; if (k === BUILD.HUT) huts.add(i); if (k === BUILD.DOCK || k === BUILD.ROAD || k === BUILD.BRIDGE) continue;
     if (bigKind(k)) eachTile(grid, { x: i % grid.w, y: (i / grid.w) | 0, box: plannedBox(k) }, add); else set.add(i);
   }
   for (const [x, y] of stakes) eachTile(grid, { x, y, box: HOUSE_ART }, add);
-  grid.takenAt = { w, sig, n, set };
+  grid.takenAt = { w, sig, n, set, huts };
   return set;
 }
+// row: es una casa de la gente, que puede ir pegada a otra.
 // box: las casillas que tapa el dibujo alrededor del pie (drawn-room.js). Si ahí mismo ya hay una obra marcada, es esa: entra.
-export function roomToBuild(grid, x, y, box = HOUSE_ART, w = grid._cw) {
+export function roomToBuild(grid, x, y, box = HOUSE_ART, w = grid._cw, row = false) {
   if (!w || (bigKind(grid.plan[y * grid.w + x]) && grid.plan[y * grid.w + x] !== BUILD.DOCK)) return true;
   const set = taken(grid, w); let ok = true;
+  const at = row ? besides(grid, x, y, w) : null; if (at) box = [box[0] + (at.l ? 1 : 0), box[1] - (at.r ? 1 : 0), box[2], box[3]];
   eachTile(grid, { x, y, box }, i => { if (ok && (set.has(i) || grid.farm[i] || (grid.built[i] && !bigKind(grid.built[i])) || onDen(grid, i))) ok = false; });
   return ok;
 }

@@ -36,8 +36,8 @@ export function raiseWorks(w, grid, village) {
 // ---- dónde entra lo que se pone a mano ----
 const cross = (ax, ay, a, bx, by, b) => ax + a[0] <= bx + b[1] && bx + b[0] <= ax + a[1] && ay + a[2] <= by + b[3] && by + b[2] <= ay + a[3];
 // ¿El dibujo de un edificio nuevo quedaría encimado con otro, con una obra marcada o con una cerca? El muelle va sobre el agua: no cuenta.
-export const crowded = (w, grid, x, y, kind) => kind !== BUILD.DOCK && crowdedBox(w, grid, x, y, plannedBox(kind));
-export const crowdedBox = (w, grid, x, y, box) => !roomToBuild(grid, x, y, box, w.real ?? w);   // box: las casillas que tapa el dibujo (drawn-room.js)
+export const crowded = (w, grid, x, y, kind) => kind !== BUILD.DOCK && crowdedBox(w, grid, x, y, plannedBox(kind), kind === BUILD.HUT);
+export const crowdedBox = (w, grid, x, y, box, row = false) => !roomToBuild(grid, x, y, box, w.real ?? w, row);   // box: las casillas que tapa el dibujo (drawn-room.js)
 // Una cerca o un muro no va debajo del dibujo de una casa ni arriba de una piedra. El camino sí llega hasta la puerta.
 export const lineFits = (grid, i, kind) => !grid.ore?.[i] && (kind === BUILD.ROAD || !covered(grid, i));
 

@@ -2936,7 +2936,7 @@ function buildAt(sx, sy) {
     if (lastTile || !townToBuild()) return;
     lastTile = [hx, hy];
     const k = instant() && grid.planList.find(i => grid.plan[i] === tool.build && Math.abs(i % grid.w - hx) < 2 && Math.abs(((i / grid.w) | 0) - hy) < 2);   // una que ya marcó la gente, justo ahí
-    const at = k ? [k % grid.w, (k / grid.w) | 0] : [hx, hy], fits = k || ((dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy)) && !crowded(world, grid, hx, hy, tool.build));
+    const at = k ? [k % grid.w, (k / grid.w) | 0] : [hx, hy], fits = k || ((dock ? canDock(grid, hx, hy) : plaza ? canPlaza(grid, hx, hy) : canHut(grid, hx, hy, undefined, tool.build === BUILD.HUT)) && !crowded(world, grid, hx, hy, tool.build));
     const v = fits && placeWork(...at);
     if (!v) { toast(dock ? 'El muelle va en la orilla: tierra libre junto a aguas bajas' : plaza ? 'La plaza no entra ahí: hace falta un claro de 5x5 sin agua, roca, casas, cercas ni cultivos' : 'No entra ahí: hace falta un claro sin agua, roca, casas, cercas ni cultivos'); return; }
     if (instant()) { clearRoofs(grid, world); territorySystem(grid, village, clock.tick, true); showPanel(); }
