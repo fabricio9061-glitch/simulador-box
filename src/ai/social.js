@@ -26,7 +26,7 @@ const meals = [], deaths = [];
 let now = 0;
 // Quién lo cazó, por el nombre de la causa ('búho', 'lobo', 'cazado'...).
 const KILLER = Object.fromEntries(Object.entries(FOODWEB).map(([id, f]) => [f.name.toLowerCase(), id]));
-Object.assign(KILLER, { cazado: 'human', cazada: 'human', soldados: 'human', ejecución: 'human', aldeanos: 'human', pescado: 'human', 'un cazador': 'human' });
+Object.assign(KILLER, { cazado: 'human', cazada: 'human', soldados: 'human', ejecución: 'human', asesinato: 'human', aldeanos: 'human', pescado: 'human', 'un cazador': 'human' });
 export function killerOf(cause) {
   if (typeof cause !== 'string') return null;
   const c = cause.toLowerCase();

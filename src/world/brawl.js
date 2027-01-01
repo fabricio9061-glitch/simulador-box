@@ -161,7 +161,7 @@ export function bruiseSystem(w, grid, tick) {
 
 // ---- en palabras ----
 const G = (w, o, m, f) => (w.get(o, 'Sex')?.sex === 'F' ? f : m);
-export const WHY = { robo: 'por comida robada', celos: 'por celos', golpe: 'por una pelea vieja', enojo: 'porque no se soportan', fama: 'para ver quién es más', fe: 'por el altar que volteó', cuerno: 'por el unicornio' };
+export const WHY = { robo: 'por comida robada', celos: 'por celos', golpe: 'por una pelea vieja', enojo: 'porque no se soportan', fama: 'para ver quién es más', fe: 'por el altar que volteó', cuerno: 'por el unicornio', cuerpo: 'por lo que hizo con un muerto', muerte: 'por una muerte' };
 export function brawlThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, H = b.hum, who = o => (w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : 'alguien');
   if (j?.type === 'Brawl') {
