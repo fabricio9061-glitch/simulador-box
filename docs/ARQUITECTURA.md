@@ -285,7 +285,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 - Trampa: el toque que da vuelta la ficha no puede contar también para lo que queda abajo del dedo al soltar (`turned`, en `main.js`): abrir «Los suyos» abría el árbol genealógico.
 - **Lo de adentro de cada sección** (v342) se arma con las piezas de `ui/card-bits.js`. Las secciones que comparten todos los seres vivos están una sola vez en `main.js`: `moodSec`, `thinkSec`, `foodSec`, `sensesSec`, `poles`. Los estados, en `stateTags`: uno nuevo se suma ahí, con su dibujo de `status-icons.js`.
 - Trampa: las fichas se redibujan solas, y un `click` se pierde si el botón cambia entre apretar y soltar. Los botones `data-dip` se atienden al soltar, buscando qué hay debajo del dedo.
-- `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`.
+- `render/borders.js` pinta la frontera: de lejos, un solo lienzo sobre los árboles; de cerca, por trozos de 12 casillas. Solo se rehace si cambia `grid.terrVersion`. `isles` dice de qué isla es cada casilla y qué reino tiene más de la mitad: a ese se le cierra la línea por la costa (v872). Se esconde con `settings.borders` (botón «Fronteras»).
 
 ### Biomas (v309)
 
