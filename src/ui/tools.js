@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=864';
-import { NATURE } from '../data/nature-kinds.js?v=864';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=864';
+import { RACES } from '../data/races.js?v=865';
+import { NATURE } from '../data/nature-kinds.js?v=865';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=865';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -180,7 +180,7 @@ export const ROLES = [
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
   build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
-  civ: [['Pueblos', 'home jobs asks nameit'], ['Qué pasa en cada uno', 'gov econ faith news chief'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
+  civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith news chief'], ['Reinos', 'realms'], ['Familias', 'kin'], ['En el mapa', 'routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
 };
@@ -195,13 +195,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=864';
-import { iconURL } from './icons.js?v=864';
-import { townIcon } from './icons-town.js?v=864';
-import { landIcon } from './icons-land.js?v=864';
-import { iconHD } from './icons-hd.js?v=864';
-import { lifeIcon } from './icons-life.js?v=864';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=864';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=865';
+import { iconURL } from './icons.js?v=865';
+import { townIcon } from './icons-town.js?v=865';
+import { landIcon } from './icons-land.js?v=865';
+import { iconHD } from './icons-hd.js?v=865';
+import { lifeIcon } from './icons-life.js?v=865';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=865';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
