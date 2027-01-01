@@ -10,7 +10,7 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
-import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { townFood } from './pantry.js?v=897';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
 import { vowOf } from './together.js?v=897';
@@ -56,7 +56,7 @@ function needs(w, grid, v, tick) {
   const plans = grid.planList.filter(i => grid.planOwner[i] === vid).length + (v.upgrading != null ? 3 : 0);
   const want = (item, reserve) => Math.max(0, demand(grid, item, v) + reserve - countOf(store, item));
   const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
-  const people = Math.max(1, [...w.query('Person')].length), food = foodIn(store);
+  const people = Math.max(1, [...w.query('Person')].length), food = townFood(w, v, store);
   v.sowGap = till + sow ? Math.max(0, people * 4 - sown) : 0;   // sin trigo para todos (unas cuatro casillas por persona: cada uno come una espiga y media por día, y una casilla da media), sembrar va antes que el resto
   v.bare = till + sow > 0 && sown < people * 1.5;               // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo
   v.penWork = grid.planList.some(i => grid.planOwner[i] === vid && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE));   // un corral a medio hacer: la cerca espera madera
@@ -90,7 +90,7 @@ export function tasksSystem(w, grid, v, tick) {
     adults.push(e);
   }
   const people = [...w.query('Person')].length;
-  const food = foodIn(v.storage != null ? w.get(v.storage, 'Inventory') : null);
+  const food = townFood(w, v, v.storage != null ? w.get(v.storage, 'Inventory') : null);
   v.lowFood = food < people * 4 ? (food < people * 2 ? 2 : 1) : 0;   // 1: poca comida (juntar no se descuida), 2: hambre (todos a juntar)
   if (!adults.length) return;
   const need = needs(w, grid, v, tick), gt = goalTask(v);

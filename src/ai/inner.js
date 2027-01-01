@@ -223,7 +223,7 @@ const STEP = {
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', Grub: 'escarbar para comer', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', SeekPal: 'ir con su amigo', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
-  FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén',
+  FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén', StockHome: 'llevar comida a casa',
 };
 const EAT = ['Graze', 'EatBerries', 'Root', 'Grub'];
 function makePlan(ctx, e, S) {
@@ -720,6 +720,7 @@ export function thoughtP(w, e, tick) {
   if (ht) return ht;
   switch (cur) {
     case 'DrinkWater': return `${thirstSay(n.thirst ?? 1)}: voy a buscar agua.`;
+    case 'StockHome': return 'En casa casi no queda comida: voy a buscar.';
     case 'EatStored': return `${hungerSay(n.hunger ?? 1)}: voy a comer algo de lo que guardamos.`;
     case 'Rest': return `${sleepySay(n.sleep ?? 1, fem)}: me voy a dormir.`;
     case 'Breather': return `Estoy ${g(fem, 'cansado', 'cansada')}, pero no tengo sueño: me siento un rato y sigo.`;

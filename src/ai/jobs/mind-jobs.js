@@ -9,6 +9,7 @@ import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { SKILLS, practice } from '../../world/skills.js';
 import { bite } from '../../world/economy.js?v=897';
+import { homeOfOne, pantryOf } from '../../world/pantry.js?v=897';
 import { humOf, kidToFeed, whoNeedsFood, whoNeedsMe, parentAtWork, jobSkill, VALUE, tally, gap } from '../human-mind.js';
 
 const TPD = TICKS_PER_DAY;
@@ -31,7 +32,7 @@ export const MIND_JOBS = {
       const { w, tick } = ctx; job.kid = kidToFeed(ctx, e); job.to = job.kid ?? whoNeedsFood(ctx, e); job.t = 0; job.n = 0;
       if (job.to == null) { job.ok = false; return; }
       const O = humOf(w.get(job.to, 'Brain')); O.helper = e; O.helperUntil = tick + 900;
-      const st = w.get(e, 'Home')?.storage, inv = w.get(e, 'Inventory');
+      const inv = w.get(e, 'Inventory'), h = homeOfOne(w, e), own = FOOD.some(f => countOf(pantryOf(w, h), f) > 0), st = own ? h : w.get(e, 'Home')?.storage; job.own = own ? h : null;   // primero, de lo de su casa
       job.phase = FOOD.some(f => countOf(inv, f) > 0) ? 'go' : 'fetch';
       job.label = job.phase === 'fetch' ? `Busca comida para ${nameOf(w, job.to)}` : `Le lleva comida a ${nameOf(w, job.to)}`;
       job.ok = job.phase === 'go' || (st != null && w.has(st, 'Inventory') && goTo(ctx, e, ...tileOf(w.get(st, 'Position')), { adjacent: true, maxNodes: 5000 }));
@@ -42,8 +43,8 @@ export const MIND_JOBS = {
       const inv = w.get(e, 'Inventory');
       if (job.phase === 'fetch') {
         if (!arrived(ctx, e)) return 'RUNNING';
-        const from = w.get(w.get(e, 'Home').storage, 'Inventory'); let k = 0;
-        if (job.kid != null) while (k < 3) { const L = FOOD.filter(f => countOf(from, f) > 0), f = L.length ? bite(ctx, ctx.village, o, L, from) : null; if (!f || !put(inv, f, 1)) break; take(from, f, 1); k++; }   // para el hijo: de lo de la casa, o de lo que le den
+        const from = w.get(job.own ?? w.get(e, 'Home').storage, 'Inventory'); let k = 0; if (!from) return 'FAIL';
+        if (job.kid != null && job.own == null) while (k < 3) { const L = FOOD.filter(f => countOf(from, f) > 0), f = L.length ? bite(ctx, ctx.village, o, L, from) : null; if (!f || !put(inv, f, 1)) break; take(from, f, 1); k++; }   // para el hijo: de lo de la casa, o de lo que le den
         else for (const f of FOOD) while (k < 3 && countOf(from, f) > 0 && put(inv, f, 1)) { take(from, f, 1); k++; }
         if (!k) return 'FAIL';
         job.phase = 'go'; job.label = `Le lleva comida a ${nameOf(w, o)}`;

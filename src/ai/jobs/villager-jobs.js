@@ -14,6 +14,7 @@ import { holdsLine } from '../../world/own-call.js?v=897';
 import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=897';
 import { lancer } from '../../world/armed.js';
 import { goFront, startVisit } from '../doorway.js?v=897';
+import { doorFor, homeFood, homeOfOne, keep, knock, loadUp, stopAt, supplyFor } from '../../world/pantry.js?v=897';
 import { trophy } from '../../world/orc-folk.js?v=897';
 import { townKnows, tryLore } from '../../world/race-lore.js?v=897';
 import { riding } from '../../world/shark-boat.js?v=897';
@@ -187,7 +188,7 @@ export function findBush(ctx, x, y, maxDist = 40, bar = null) {
 
 // Con hambre y sin nada encima ni en el almacén: camina más lejos por algo de comer.
 const FAR_FOOD = 60;                                                    // hasta dónde camina por comida el que no tiene nada (lo normal son 34 a 40 casillas; también en utility.js)
-const starved = (ctx, e) => { const { w } = ctx, st = w.get(e, 'Home')?.storage; return w.get(e, 'Needs').hunger < 0.35 && !foodIn(w.get(e, 'Inventory')) && !(st != null && foodAt(w, ctx.village, e, w.get(st, 'Inventory'), foodIn(w.get(st, 'Inventory')), ctx.tick)); };
+const starved = (ctx, e) => { const { w } = ctx, st = w.get(e, 'Home')?.storage; return w.get(e, 'Needs').hunger < 0.35 && !foodIn(w.get(e, 'Inventory')) && !homeFood(w, e) && !(st != null && foodAt(w, ctx.village, e, w.get(st, 'Inventory'), foodIn(w.get(st, 'Inventory')), ctx.tick)); };
 export const foodIn = inv => { let n = 0; if (inv) for (const k in inv.items) if (FOODS[k] != null) n += inv.items[k]; return n; };
 
 // Casilla de granja con trabajo pendiente más cercana que nadie tenga tomada.
@@ -1340,7 +1341,7 @@ export const VILLAGER_JOBS = {
     label: 'Juntando fruta',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, [x, y] = posOf(w, e), n = w.get(e, 'Needs'), st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
-      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined });
+      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !homeFood(w, e) && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined });
       job.tile = f?.i ?? -1;
       if (!f) { job.ok = false; return; }
       (grid.pickReserved ??= new Map()).set(f.i, e);
@@ -1444,6 +1445,12 @@ export const VILLAGER_JOBS = {
     start(ctx, e, job) {
       const st = ctx.w.get(e, 'Home')?.storage;
       if (st == null || !ctx.w.has(st, 'Inventory')) { job.ok = false; return; }
+      const H = stopAt(ctx, e, st);                                      // primero deja en su casa lo que quiere guardar para los suyos (world/pantry.js)
+      if (H != null && goFront(ctx, e, H)) { job.to = H; job.home = true; job.label = 'Guardando comida en su casa'; job.ok = true; return; }
+      this.toStore(ctx, e, job, st);
+    },
+    toStore(ctx, e, job, st) {
+      job.home = false; job.shown = 0; job.label = undefined;
       const [x, y] = posF(ctx.w, e), to = dropPoint(ctx.w, ctx.village, st, x, y);   // almacén o zona de acopio más cerca
       if (to !== st) job.label = 'Llevando cosas a la zona de acopio';
       const G = mostlyFood(ctx.w.get(e, 'Inventory')) ? granaryOf(ctx.w, ctx.village) : null;   // la comida va al granero
@@ -1456,6 +1463,7 @@ export const VILLAGER_JOBS = {
       if (!arrived(ctx, e)) return 'RUNNING';
       if (!job.shown) { job.shown = 1; if (startVisit(ctx, e, job.to, true)) return 'RUNNING'; }   // entra con la carga y la deja adentro
       const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home').storage;
+      if (job.home) { keep(ctx, e, job.to); if (total(inv) <= 0 || st == null || !w.has(st, 'Inventory')) return 'DONE'; this.toStore(ctx, e, job, st); return job.ok ? 'RUNNING' : 'FAIL'; }   // y con el resto sigue al almacén
       unload(ctx, e, st);
       takeNet(w, e, w.get(st, 'Inventory'));                               // el que pesca se lleva la red
       if (hoeOf(w, e) && w.get(e, 'Brain').task !== 'farmer') returnHoe(w, e, w.get(st, 'Inventory'), ctx.village);   // ya no trabaja el campo: deja la azada para otro
@@ -1463,17 +1471,33 @@ export const VILLAGER_JOBS = {
     },
   },
 
-  // Come lo que lleva encima; si no, va al almacén y come allí.
+  // En su casa casi no queda comida: va a buscar al almacén, o a la casa vacía de un pariente, y la trae (world/pantry.js).
+  StockHome: {
+    label: 'Buscando comida para su casa',
+    start(ctx, e, job) { const S = supplyFor(ctx, e); job.ok = !!S && goFront(ctx, e, S.from); if (job.ok) Object.assign(job, S, { phase: 'fetch' }); else ctx.w.get(e, 'Brain').stockGo = false; },
+    step(ctx, e, job) {
+      const { w } = ctx; if (!job.ok || !w.has(job.h, 'Structure') || !w.has(job.from, 'Structure')) return 'FAIL';
+      if (!arrived(ctx, e)) return 'RUNNING';
+      if (!job.shown) { job.shown = 1; if (startVisit(ctx, e, job.phase === 'fetch' ? job.from : job.h, true)) return 'RUNNING'; }
+      if (job.phase === 'fetch') { job.got = loadUp(ctx, e, job.from, job.h); if (!job.got) { w.get(e, 'Brain').stockGo = false; return 'FAIL'; } job.phase = 'home'; job.shown = 0; job.label = 'Llevando comida a su casa'; return goFront(ctx, e, job.h) ? 'RUNNING' : 'FAIL'; }
+      keep(ctx, e, job.h, job.got); eased(w, e, 'larder'); return 'DONE';
+    },
+  },
+
+  // Come lo que lleva encima; si no, lo de su casa, lo del almacén, o lo que le convide un vecino.
   EatStored: {
     label: 'Comiendo',
     start(ctx, e, job) {
       const { w } = ctx, inv = w.get(e, 'Inventory');
       job.next = 0;
       if (foodIn(inv) > 0) { job.from = inv; job.ok = true; w.get(e, 'Mover').path.length = 0; return; }
-      const st = w.get(e, 'Home')?.storage;
-      if (st == null) { job.ok = false; return; }
-      job.from = w.get(st, 'Inventory'); job.at = st;
-      const G = granaryOf(w, ctx.village), here = w.get(e, 'Position'), far = q => { const p = w.get(q, 'Position'); return Math.hypot(p.x - here.x, p.y - here.y); };
+      const st = w.get(e, 'Home')?.storage, here = w.get(e, 'Position'), far = q => { const p = w.get(q, 'Position'); return Math.hypot(p.x - here.x, p.y - here.y); };
+      const H = homeOfOne(w, e), atHome = homeFood(w, e), S = st != null && w.has(st, 'Inventory') ? w.get(st, 'Inventory') : null, common = S ? foodAt(w, ctx.village, e, S, foodIn(S), ctx.tick) : 0;
+      if (atHome && !ctx.village?.evac && (!common || far(H) < far(st) + 16) && goFront(ctx, e, H)) { job.from = w.get(H, 'Inventory'); job.at = H; job.label = 'Yendo a comer a su casa'; job.ok = true; return; }   // lo de su casa va primero
+      if (!common) { const D = doorFor(ctx, e); if (D != null && goFront(ctx, e, D)) { job.door = job.at = D; job.label = 'Va a pedir comida a la casa de un vecino'; job.ok = true; return; } }
+      if (!S) { job.ok = false; return; }
+      job.from = S; job.at = st;
+      const G = granaryOf(w, ctx.village);
       if (G != null && far(G) < far(st)) { const [gx, gy] = posOf(w, G); if (goTo(ctx, e, gx, gy, { adjacent: true, maxNodes: 4000 })) { job.at = G; job.label = 'Buscando comida en el granero'; job.ok = true; return; } }   // si le queda más cerca
       const [sx, sy] = posOf(w, st);
       job.ok = goTo(ctx, e, sx, sy, { adjacent: true, maxNodes: 4000 });
@@ -1482,7 +1506,8 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       if (!arrived(ctx, e)) return 'RUNNING';
       const st = ctx.w.get(e, 'Home')?.storage;
-      if (!job.shown) { job.shown = 1; if (st != null && job.from === ctx.w.get(st, 'Inventory') && startVisit(ctx, e, job.at ?? st, true)) return 'RUNNING'; job.label = undefined; }   // entra a buscar la comida y la come afuera
+      if (job.door != null) { const r = knock(ctx, e, job.door); job.door = null; if (r === 'no') return 'FAIL'; job.shown = 1; job.label = r === 'got' ? 'Comiendo lo que le convidaron' : 'Comiendo a escondidas'; job.from = ctx.w.get(e, 'Inventory'); }
+      if (!job.shown) { job.shown = 1; if ((job.at !== st && job.at != null && ctx.w.has(job.at, 'Structure') || st != null && job.from === ctx.w.get(st, 'Inventory')) && startVisit(ctx, e, job.at ?? st, true)) return 'RUNNING'; job.label = undefined; }   // entra a buscar la comida y la come afuera
       if (ctx.tick < job.next) return 'RUNNING';
       job.next = ctx.tick + 15;
       if (job.from === ctx.w.get(ctx.w.get(e, 'Home')?.storage, 'Inventory')) grabBasket(ctx.w, e, job.from, ctx.grid);   // ya que está en el almacén
@@ -1490,7 +1515,7 @@ export const VILLAGER_JOBS = {
       const b = ctx.w.get(e, 'Brain');                                       // lo que se echa a perder primero, pero cada uno con sus gustos
       const had = EAT_TURN.filter(q => countOf(job.from, q[0]) > 0), turns = [...new Set(had.map(q => q[1]))];
       const order = had.map(([f, t]) => [f, turns.indexOf(t) * 0.15 - (HUMAN_FOODS[f] && b ? taste(b, f, 'human') - 1 : 0) * 0.6]).sort((a, c) => a[1] - c[1]).map(q => q[0]), item = job.from === ctx.w.get(ctx.village?.storage, 'Inventory') ? bite(ctx, ctx.village, e, order, job.from) : order[0];   // lo suyo, lo de su casa, lo de todos, o lo que le den
-      if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 ? 'DONE' : 'FAIL';
+      if (!item || !take(job.from, item, 1)) return n.hunger > 0.5 || job.at != null && job.at !== st ? 'DONE' : 'FAIL';   // (se terminó lo de su casa: vuelve a pensar dónde seguir)
       ate(ctx.w, e, item); dropScrap(ctx, e, item);                       // si hay un perro o un gato cerca, a veces le tira lo que le queda
       n.hunger = Math.min(1, n.hunger + FOODS[item]);
       return n.hunger >= 0.95 ? 'DONE' : 'RUNNING';

@@ -6,7 +6,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { childrenOf, nameOf } from './family.js';
-import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { townFood } from './pantry.js?v=897';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
@@ -104,7 +104,7 @@ function targetApproval(w, village, tick) {
   const people = adults(w);
   if (!people.length) return 0.5;
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
-  const food = foodIn(store) / people.length;
+  const food = townFood(w, village, store) / people.length;
   let t = 0.55 + (food >= 6 ? 0.15 : food >= 2 ? 0.05 : -0.2);
   let hungry = 0, homeless = 0, grieving = 0;
   for (const e of people) {

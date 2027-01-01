@@ -11,7 +11,7 @@ import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
 import { share, spite } from '../ai/own-way.js?v=897';
 import { lifeStage } from '../entities/spawn.js';
-import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { townFood } from './pantry.js?v=897';
 import { allVillages, factionOf } from './kingdoms.js';
 import { custom } from './customs.js?v=897';
 import { feel } from './feelings.js';
@@ -57,7 +57,7 @@ function voice(w, root, v, u, e, o, tick, food) {
 export function hears(w, root, v, u, e, tick) {
   const all = folkOf(w, u).filter(o => o !== e && grown(w, o)); if (!all.length) return { ok: true, who: null, why: '' };
   const p = at(w, e), near = all.filter(o => o === (u.leader ?? u.head) || (!w.get(o, 'Brain').asleep && Math.hypot(at(w, o).x - p.x, at(w, o).y - p.y) < SEES)), L = near.length ? near : all;
-  const st = u.storage != null && w.get(u.storage, 'Inventory'), food = st ? foodIn(st) / all.length : 0; let sum = 0, best = null;
+  const st = u.storage != null && w.get(u.storage, 'Inventory'), food = st ? townFood(w, u, st) / all.length : 0; let sum = 0, best = null;
   const said = L.map(o => { const q = voice(w, root, v, u, e, o, tick, food), k = o === (u.leader ?? u.head) ? 2 : 1; sum += Math.max(-0.6, Math.min(0.6, q.s)) * k; return { o, ...q, k }; });
   for (const q of said) if (q.s * sum > 0 && (!best || Math.abs(q.s) * q.k > Math.abs(best.s) * best.k)) best = q;
   for (const q of said) bond(w, q.o, e, q.s > 0 ? 0.05 : -0.03, false);
