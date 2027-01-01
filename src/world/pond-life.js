@@ -16,7 +16,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { YEAR } from '../core/calendar.js?v=878';
+import { YEAR } from '../core/calendar.js?v=879';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -27,14 +27,14 @@ import { decide } from '../ai/critter-brain.js';
 import { lakeRipe, seaRipe, mateFor, inSeason } from '../ai/fish-mind.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=878';
+import { reefBite, reefHides } from './corals.js?v=879';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
 import { steer, coast } from './steer.js';
 import { afloat, inWater, SOAKS } from './fly-water.js';
 import { squirm } from './mosquitoes.js';
-import { axoHidden, axoSlips } from './axolotls.js?v=878';
+import { axoHidden, axoSlips } from './axolotls.js?v=879';
 import { tadStep, tadInfo } from './tadpoles.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
@@ -130,7 +130,7 @@ function riser(P, c, L) {
 // mueven: la que cuelga quieta pasa casi siempre de largo. Entre las plantas de la orilla los grandes no entran.
 // Cuando quedan pocas en la laguna los peces pierden la costumbre de buscarlas y solo notan las que tienen encima.
 export const isGrub = p => p.k === 'wriggler' || p.k === 'maggot' || p.k === 'nymph';
-const GRUB = new Set([0, PIRANHA, SOL, BAGRE]);
+const GRUB = { has: q => q === 0 || q === PIRANHA || q === SOL || q === BAGRE };   // sin armar la lista al cargar: fish-ways.js y este se importan en ronda, y a veces SOL todavía no existe
 export function wriggler(grid, P, c, L, r = 1.6) {
   if (!P?.grubs || L.sea || (c.vf ?? 1) >= 0.97 || (c.k === 'pfish' && len(c) >= 0.45 && !GRUB.has(c.sp ?? 0))) return null;
   let best = null, n = 0; const big = c.k === 'pfish' && len(c) >= 0.45;
