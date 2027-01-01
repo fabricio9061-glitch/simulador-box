@@ -1,6 +1,7 @@
+import { slayer } from '../world/unicorn-curse.js?v=904';
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=903';
-import { SNAKES } from '../data/snake-kinds.js?v=903';
+import { KIND } from './mutant-kinds.js?v=904';
+import { SNAKES } from '../data/snake-kinds.js?v=904';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -12,7 +13,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
-import { dareHard, isHard } from './big-game.js?v=903';
+import { dareHard, isHard } from './big-game.js?v=904';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
@@ -27,7 +28,7 @@ import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
 import { roll, rollOf } from '../core/roll.js';
-import { freshness, track } from './shook.js?v=903';
+import { freshness, track } from './shook.js?v=904';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -68,6 +69,7 @@ const learned = (b, id, now) => { for (const k in b.learn?.fear) if (SPECIES[k] 
 export function fears(w, e, o) {
   const id = w.get(e, 'Species').id, folk = w.has(o, 'Person'), oB = w.get(o, 'Brain'), now = tickNow();
   if (anyMad(now) && madOf(oB, now)) return dreads(w, e, o, now);          // anda fuera de sí: se le tira a cualquiera, sea lo que sea
+  if (folk && id === 'unicorn' && slayer(w, o)) return true;               // mató a uno: no se le olvida a ninguno, ni aunque sea un elfo o lo haya ayudado (world/unicorn-curse.js)
   if (folk && w.get(o, 'Person').race === 'elf' && !w.has(e, 'Person') && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && !(oB.struck && now - oB.struck.at < 200)) return false;   // un elfo no caza ni corre a nadie: no le tienen miedo
   if ((!w.has(e, 'Person') || !folk) && oB?.job?.target !== e && oB?.ire?.foe !== e && !(faceOf(w.get(e, 'Brain'), o) <= -0.5) && liking(w.get(e, 'Brain'), o, now) > FOND) return false;   // ese lo ayudó, o es su amigo: no le teme (ai/kith.js)
   if (calmOf(oB, now) && (w.get(o, 'Needs')?.hunger ?? 1) >= FED && oB.job?.type !== 'Hunt') return false;   // está en paz, y se le nota

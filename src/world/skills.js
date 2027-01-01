@@ -1,3 +1,4 @@
+import { frail } from './unicorn-curse.js?v=904';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 
@@ -19,7 +20,7 @@ export const TASK_SKILL = { farmer: 'farm', logger: 'wood', builder: 'build', fi
 
 export const skill = (w, e, k) => w.get(e, 'Skills')?.[k] ?? 0;
 // Tiempo que lleva un trabajo: 1 sin práctica, 0.55 con mucha.
-export const pace = (w, e, k) => 1 - 0.45 * skill(w, e, k);
+export const pace = (w, e, k) => (1 - 0.45 * skill(w, e, k)) / frail(w.get(e, 'Brain'));   // (con media vida, tarda más en todo: world/unicorn-curse.js)
 
 export function practice(ctx, e, k, amt = 0.03) {
   const { w } = ctx;

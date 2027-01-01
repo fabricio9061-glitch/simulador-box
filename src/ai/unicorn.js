@@ -6,8 +6,8 @@
 // · El Fisiólogo y los bestiarios de la Edad Media: los animales esperan en la orilla hasta que mete el cuerno y limpia el agua. Se acerca a una
 //   muchacha sentada, le apoya la cabeza en la falda y se duerme. Su enemigo es el león, que se pone detrás de un árbol para que se le clave el cuerno.
 // Acá nada lo obliga: cada unicornio decide si se arrima, si se planta o si corre; la muchacha decide si se sienta o sigue con lo suyo.
-import { armsLength, slide } from './fight-moves.js?v=903';
-import { phaseOf } from '../core/calendar.js?v=903';
+import { armsLength, slide } from './fight-moves.js?v=904';
+import { phaseOf } from '../core/calendar.js?v=904';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -22,7 +22,9 @@ import { mindOf, remember } from './mind.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { waterFor } from './utility.js';
 import { goTo, walking } from './meerkats.js';
-import { uniSights, afterUni } from '../world/unicorn-folk.js?v=903';
+import { uniSights, afterUni } from '../world/unicorn-folk.js?v=904';
+import { slayer } from '../world/unicorn-curse.js?v=904';
+import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=904';
 
 const isU = (w, e) => w.get(e, 'Species')?.id === 'unicorn';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (w, e) => w.get(e, 'Position');
@@ -37,7 +39,7 @@ const season = tick => SPECIES.unicorn.mateSeasons.includes(phaseOf(tick));
 const WIDE = 6, LASTS = 0.8 * TPD, HARD = new Set(['peste', 'mutageno', 'zombie']);   // hasta dónde queda limpia y cuánto dura. La peste, el Mutágeno y el virus zombie no se van así: para eso está el Antídoto
 export const pureAt = (grid, x, y, tick) => (grid.pure ?? []).find(q => tick < q.until && Math.hypot(q.x - x, q.y - y) < WIDE) ?? null;
 // Lo que el agua limpia le saca a ese: el veneno entero, y la mitad de la enfermedad por vez. Devuelve si tenía algo.
-function wash(w, e, tick) {
+export function wash(w, e, tick) {
   const h = w.get(e, 'Health'), v = w.get(e, 'Vital'), s = w.get(e, 'Sick'); let did = null;
   if (h?.venom > 0.5) { h.venom = 0; did = 'veneno'; }
   if (v?.ill && !HARD.has(v.ill.k)) { did ??= 'mal'; v.ill.sev -= 0.5; if (v.ill.sev <= 0) { (v.imm ??= {})[v.ill.k] = tick + 10 * TPD; v.ill = null; } }
@@ -76,7 +78,7 @@ const BUSY = new Set(['HuntGame', 'Hunt', 'Defend', 'Flee', 'FleeFire', 'Hide', 
 function gentle(ctx, e) {
   const { w, tick } = ctx, p = at(w, e), M = memoOf(w.get(e, 'Brain')); let best = null, top = 0;
   for (const o of w.query('Person', 'Brain', 'Health')) {
-    if (!fem(w, o) || lifeStage(w, o) !== 'adult' || w.has(o, 'Carcass') || w.has(o, 'Soldier')) continue;
+    if (!fem(w, o) || lifeStage(w, o) !== 'adult' || w.has(o, 'Carcass') || w.has(o, 'Soldier') || slayer(w, o)) continue;
     const q = at(w, o), d = dist(p, q), b = w.get(o, 'Brain'); if (d > 18 || b.asleep || b.inside || b.mad || b.canoe != null || b.aware || BUSY.has(b.job?.type) || w.get(o, 'Mover')?.swim || b.lapNo > tick) continue;
     let crowd = 0; for (const x of w.query('Person', 'Brain')) if (x !== o && dist(at(w, x), q) < 3.5) crowd++;
     const m = mindOf(w, o), v = 0.5 + 0.4 * (1 - m.nervous) + (M.girl === o ? 0.8 : 0) - crowd * 0.3 - d * 0.02; if (v > top) { top = v; best = o; }
@@ -116,6 +118,7 @@ export function unicornScores(ctx, e, o) {
   // Antes de tomar limpia el agua con el cuerno. Si esa orilla ya está limpia, toma y listo.
   if (adult && o.Drink > 0) { const q = waterFor(ctx, e); if (q && !pureAt(grid, q[0], q[1], tick)) { o.DipHorn = o.Drink + 0.05; o.Drink = 0; } } else if (job === 'DipHorn') o.DipHorn = 0.9;
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.3 && n.energy > 0.2 && !b.aware && !clock.isNight; if (!adult) return;
+  if (fine && pardonScore(ctx, e, o, M)) return;                         // le están pidiendo perdón (world/unicorn-curse.js)
   if (job === 'LapRest') { o.LapRest = Math.min(n.hunger, n.thirst ?? 1) < 0.15 ? 0 : 1.6; o.Sleep = 0; return; }
   if (M.lap != null) { o.LapRest = 1.6; return; }
   if (job === 'SeekLap') o.SeekLap = fine ? 1.1 : 0;

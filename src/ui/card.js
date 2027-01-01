@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=903';
-import { landIcon } from './icons-land.js?v=903';
-import { cardIcon } from './icons-card.js?v=903';
-import { points } from './card-bits.js?v=903';
-import { showScene } from './card-scene.js?v=903';
+import { iconURL } from './icons.js?v=904';
+import { landIcon } from './icons-land.js?v=904';
+import { cardIcon } from './icons-card.js?v=904';
+import { points } from './card-bits.js?v=904';
+import { showScene } from './card-scene.js?v=904';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -114,7 +114,7 @@ function section(s) {
 let stage = null, tab = '';
 export function setStage(s) { if (s && stage && s.who === stage.who) { s.seen = stage.seen; s.doors = stage.doors; } else if (s) { tip = null; tab = ''; } stage = s; }   // sin escena (Civilizaciones) no se borra lo que se tocó: eso lo hace forgetTip al abrir otra
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
-const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'novedades', 'fe', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
+const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'mediavida', 'novedades', 'fe', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
   ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa', 'suyo']], ['vida', 'Su vida', 'Vida', ['meta', 'vida', 'recuerda', 'suerte', 'volvio', 'antes']]];
 const FRONT = ['peste', 'zombie', 'mutageno'], KNOWN = new Set([...FRONT, 'bolsa', ...SHEETS.flatMap(d => d[3])]);
 const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {
