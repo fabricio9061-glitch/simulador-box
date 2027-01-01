@@ -1,8 +1,8 @@
 // Los íconos de adentro de la ficha: secciones, renglones, recuerdos y cosas guardadas. 16x16 puntos (v744), la misma familia que las marcas
 // del mapa (render/mind-icons.js) y los estados (render/status-icons.js); los colores y las formas que se repiten, en render/icon-kit.js.
 // Uno nuevo: su función en ART. Si acá no está, se busca entre los de las marcas. En DYE, qué escala se cambia al teñirlo.
-import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=877';
-import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=877';
+import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=878';
+import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=878';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const CLAY = ramp('#b86848'), BREW = ramp('#f4f2ea'), FLUFF = ramp('#dfe3e6'), SACK = ramp('#b98c58'), ORE = ramp('#8d99a8'), CRUST = ramp('#d0904a');
@@ -29,6 +29,18 @@ const ART = {
   scroll: (x, y) => {                                                     // lo que se cuenta: un pergamino
     for (const [cy, a, b] of [[2.9, 2.4, 13.6], [13, 2.4, 13.6]]) if (box(x, y, a, cy - 1.4, b, cy + 1.4)) return x < a + 1.2 || x > b - 1.2 ? [WOOD, 2.6] : [STRAW, y < cy ? 4.8 : 2]; if (!box(x, y, 3.8, 4, 12.2, 12)) return null; return [6, 8, 10].some(k => abs(y - k + 0.5) < 0.5) && x > 5 && x < (y > 9 ? 9 : 11) ? [STRAW, 0.4] : [STRAW, 4.2 - (x - 8) * 0.1]; },
   skull: (x, y) => skullAt(x, y, BONE, NOSE),
+  // lo que usa la gente (la bolsa y «Recursos»)
+  spear: (x, y) => { const [d, t, s] = seg(x, y, 2, 14, 14.6, 1.4); if (t > 0.7) return d < 2.1 * (1 - (t - 0.7) / 0.3) + 0.3 ? [IRON, s > 0 ? 4.8 : 2.8] : null; return d < 0.95 ? [t > 0.62 ? STRAW : WOOD, s > 0 ? 3.8 : 2.2] : null; },
+  knife: (x, y) => { const [d, t, s] = seg(x, y, 2.4, 13.6, 13.6, 2.4); if (t < 0.36) return d < 1.35 ? [WOOD, s > 0 ? 3.8 : 2.2] : null; return t < 0.44 ? d < 2.1 ? [GOLD, 3] : null : d < 2.1 - max(0, t - 0.72) * 7 && s < 1.2 ? [IRON, s < -0.9 ? 2.6 : 4.6] : null; },
+  bow: (x, y) => { const r = hypot(x - 3, y - 8), q = x > 5.4; if (q && abs(r - 9.2) < 0.95 && abs(y - 8) < 7) return [abs(y - 8) < 1.6 ? STRAW : WOOD, r > 9.2 ? 2.4 : 4]; return abs(x - 5.6) < 0.5 && abs(y - 8) < 6.8 ? [PAPER, 3.6] : null; },
+  arrow: (x, y) => { const [d, t, s] = seg(x, y, 2, 14, 14, 2); if (t > 0.78) return d < 2.3 * (1 - (t - 0.78) / 0.22) + 0.2 ? [IRON, s > 0 ? 4.8 : 2.8] : null; if (t < 0.26) return d < 2.2 && d > 0.3 ? [RED, s > 0 ? 4 : 2.4] : d < 0.6 ? [WOOD, 3] : null; return d < 0.75 ? [WOOD, 3.4] : null; },
+  net: (x, y) => { const u = x - 8, w = 6.6 * sqrt(max(0, 1 - ((y - 4) / 10.4) ** 2)); if (y < 2 || y > 14.4 || abs(u) > w) return null; if (y < 3.6) return [WOOD, 3.6]; return abs(abs(u) - w) < 1 || (floor(x + y) % 4 === 0) || (floor(x - y + 32) % 4 === 0) ? [STRAW, 3.4 - u * 0.15] : null; },
+  rod: (x, y) => { const [d, t, s] = seg(x, y, 1.6, 14.4, 12.6, 1.8); if (d < 0.9 - t * 0.25) return [WOOD, t < 0.25 ? 2 : s > 0 ? 4 : 2.8]; if (abs(x - 12.8) < 0.5 && y > 2 && y < 10.4) return [PAPER, 4]; return hypot(x - 12.8, y - 11.4) < 1.5 ? [RED, y < 11.4 ? 4 : 2] : null; },
+  basket: (x, y) => { const u = x - 8, h = hypot(u / 5.2, (y - 7.4) / 5.8); if (y < 7.4) return abs(h - 0.9) < 0.11 ? [WOOD, 3.8 - u * 0.1] : null; const w = 6.6 - (y - 7.4) * 0.28; if (abs(u) > w || y > 14.2) return null; return y < 8.8 ? [CRUST, 4.6] : [CRUST, (floor(x / 2) + floor(y / 2)) % 2 ? 3.6 - u * 0.1 : 1.8]; },
+  cord: (x, y) => { const r = hypot((x - 7.6) / 1.15, y - 7.6); if (r < 5.9 && r > 1.9) return [STRAW, floor(r * 1.4 + 0.3) % 2 ? 4 : 1.8]; return box(x, y, 11.4, 9, 13.2, 15) ? [STRAW, x < 12.3 ? 3.8 : 2] : null; },
+  hoe: (x, y) => { const [d, , s] = seg(x, y, 3.4, 14.6, 10.6, 2.8); if (box(x, y, 9.4, 1.6, 14.6, 4.2) || (box(x, y, 12, 4, 14.8, 7.4) && x - 11 > (y - 4) * 0.4)) return [IRON, y < 2.8 ? 5 : x > 13.6 ? 2 : 3.4]; return d < 1.05 ? [WOOD, s > 0 ? 3.8 : 2] : null; },
+  hide: (x, y) => { const u = abs(x - 8), v = y - 8, w = 4.4 + cos(v * 0.95) * -1.1 + (abs(v) > 4 ? 1.5 : 0); if (y < 1.8 || y > 14.2 || u > w) return null; if (abs(v) > 5 && u < 1.6) return null; return [SACK, u > w - 1.1 ? 1.8 : 3.4 - (x - 8) * 0.18 - v * 0.08 + (hypot(x - 9.4, y - 6.4) < 1.5 ? -1.2 : 0)]; },
+  coat: (x, y) => { const u = abs(x - 8), low = 13.8; if (y < 2 || y > low) return null; if (u < 1.8 && y < 4.4) return y > 2.6 || u > 1 ? [FLUFF, 4] : null; const body = u < 4.1 + (y > 10 ? 0.5 : 0) && y > 2.6, arm = u >= 3.6 && u < 4.2 + (y - 2.6) * 0.55 && u > (y - 2.6) * 0.52 + 1 && y > 3 && y < 10.6 && u < 7.4; if (!body && !arm) return null; if (y > 12.4 && body) return [FLUFF, 3.4]; return u < 0.5 ? [SACK, 0.8] : [SACK, 3.4 - (x - 8) * 0.25 - (arm && !body ? 0.6 : 0)]; },
   drake: (x, y) => {                                                      // la cabeza de un dragón, de perfil
     if (hypot(x - 8, y - 6.4) < 0.95) return x < 8 ? [GOLD, 5] : [NOSE, 0]; for (const [a, b, c, d] of [[9.4, 4.4, 14.4, 1.2], [11.4, 6.4, 15, 4.6]]) { const [q, t] = seg(x, y, a, b, c, d); if (q < 1.2 - t * 0.7) return [BONE, 3.4]; } if (hypot(x - 2.6, y - 7.6) < 0.6) return [NOSE, 0];
     if (y > 9.2 && y < 10.2 && x < 7) return [NOSE, 1]; if (y > 9.9 && y < 11.2 && (abs(x - 3) < 0.6 || abs(x - 5) < 0.6)) return [PAPER, 5]; const m = max(ell(x, y, 9, 7, 3.7, 3.9) ?? -9, ell(x, y, 5, 8, 4, 2.2) ?? -9, ell(x, y, 6.4, 11, 3.6, 1.5) ?? -9, ell(x, y, 11.6, 12, 3.2, 4) ?? -9); return m > -9 && y < 15 ? [RED, m] : null; },
@@ -66,7 +78,7 @@ const ART = {
   wind: (x, y) => curl(x, y, 6, 1.6, 9.6, 2, 1) || curl(x, y, 11, 3.4, 9, 1.7, -1) ? [PAPER, 4.6 - (y - 4) * 0.12] : curl(x, y, 8.5, 4, 14, 0, 0) ? [PAPER, 2.6] : null,
   heal: (x, y) => { const u = abs(x - 8), v = abs(y - 8), d = hypot(u, v); return min(u, v) < 1.5 && max(u, v) < 4.4 ? [LEAF, 3.2 - (x + y - 16) * 0.2] : d < 7 ? [PAPER, d > 6 ? (x + y < 16 ? 5 : 1.4) : 3.9 - (x + y - 16) * 0.1] : null; },
 };
-const DYE = { flag: RED, rock: ORE, pot: CLAY, brick: CLAY, sack: SACK, tuft: FLUFF, milk: BREW, pod: PODS, seed: GOLD };
+const DYE = { flag: RED, rock: ORE, pot: CLAY, brick: CLAY, sack: SACK, tuft: FLUFF, milk: BREW, pod: PODS, seed: GOLD, coat: SACK };
 const urls = new Map();
 // La dirección del dibujo. tint: de qué color va lo que se tiñe (una bandera, una fruta, una piedra, una bolsa).
 export function cardIcon(name, tint = '') {

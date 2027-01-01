@@ -8,7 +8,7 @@
 // Las distancias son nuestras.
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
-import { VENOMOUS, isSnake } from '../data/snake-kinds.js?v=877';
+import { VENOMOUS, isSnake } from '../data/snake-kinds.js?v=878';
 import { rollOf } from '../core/roll.js';
 import { lifeStage } from '../entities/spawn.js';
 import { onesOf } from '../world/kinds.js';
