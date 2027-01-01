@@ -38,6 +38,7 @@ import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
 import { COR, PUL, wearOf } from '../world/lifespan.js?v=864';
+import { rush } from './unicorn.js?v=864';
 import { toxThought } from '../world/mutagen-sick.js?v=864';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
@@ -50,7 +51,7 @@ const DT = STEP / TICKS_PER_DAY;                          // en días
 export const ILLS = {
   sarna: { name: 'sarna', sp: ['lion', 'dog', 'cat', 'ratel', 'aardvark', 'otter', 'fox', 'wolf', 'bear', 'boar', 'cerdoli'], r: 1.4, touch: 0.03, wild: 0.004, grow: 0.07, heal: 0.1, dmg: 0.06, imm: 25, itch: true, hunger: 1.25,
     sev: { fox: 1.4, wolf: 1, bear: 0.7, boar: 0.8, cerdoli: 0.8} },
-  fiebre: { name: 'tos y fiebre', sp: ['cow', 'gorilla', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'pig', 'cerdoli', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
+  fiebre: { name: 'tos y fiebre', sp: ['cow', 'gorilla', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'pig', 'cerdoli', 'boar', 'chicken'], r: 2.2, touch: 0.005, wild: 0.0015, grow: 0.22, heal: 0.3, dmg: 0.22, imm: 20, cough: true, hunger: 1.1 },
   mixo: { name: 'mixomatosis', sp: ['rabbit'], r: 1.2, touch: 0.015, wild: 0.0008, grow: 0.16, heal: 0.12, dmg: 0.3, imm: 60, blind: true, hunger: 1.1,
     bite: { r: 7, odds: 0.0012 } },   // además la llevan de un conejo a otro los mosquitos y las pulgas, que pican al enfermo y después al sano (Fenner, Day y Woodroofe, 1956): donde hay muchos juntos corre sola, y donde hay pocos se apaga. Con frío no pican
   infeccion: { name: 'infección', sp: null, r: 0, touch: 0, wild: 0, grow: 0.22, heal: 0.26, dmg: 0.35, imm: 6, hunger: 1.15 },
@@ -111,6 +112,7 @@ export function speedMul(w, e, run) {
   if (run) k *= 1 - 0.25 * wearOf(w, e, COR);
   if (v?.injury) k *= 1 - (run ? 0.55 : 0.42) * v.injury.sev;
   if (v?.ill) k *= 1 - 0.35 * Math.max(0, v.ill.sev - 0.2);
+  if (w.get(e, 'Species')?.id === 'unicorn') { const m = w.get(e, 'Mover'); if (m) k *= rush(m, run); }   // arranca despacio y cada vez corre más (ai/unicorn.js)
   return k;
 }
 // Cuánto ven y oyen (los viejos y el conejo con mixomatosis, menos).

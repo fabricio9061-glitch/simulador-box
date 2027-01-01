@@ -588,7 +588,7 @@ function sideView(P, B, st, o, q) {
   const hipX = 16 + (zp?.step ?? 0) + (q.fl?.step ?? 0), hipY = B.hip + bob + crouch;
   const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
   // cada pie donde quedó clavado (o en el aire, pisando adelante); en la cuesta, el pie de arriba apoya más alto
-  const legs = sat ? [[hipX + 4, hipY + 4], [hipX + 6, hipY + 4]] : zp ? Ph.feet.map(([fx, fy], i) => [16 + fx + zp.step * (zp.lift ? 1 : i ? 1.3 : 0.5), B.ank - fy - zp.lift - Math.round(fx * q.slope)]) : Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
+  const legs = sat?.lap ? [[hipX + 6, B.ank], [hipX + 8, B.ank]] : sat ? [[hipX + 4, hipY + 4], [hipX + 6, hipY + 4]] : zp ? Ph.feet.map(([fx, fy], i) => [16 + fx + zp.step * (zp.lift ? 1 : i ? 1.3 : 0.5), B.ank - fy - zp.lift - Math.round(fx * q.slope)]) : Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
   const arm = (far) => {                                                    // brazos (péndulos) que se balancean al revés que las piernas
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];

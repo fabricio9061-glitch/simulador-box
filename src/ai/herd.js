@@ -41,6 +41,7 @@ import { raigonText } from './raigon.js?v=864';
 import { amasijoText } from './amasijo.js?v=864';
 import { engendroText } from './engendro.js?v=864';
 import { aracneText } from './aracne.js?v=864';
+import { unicornText } from './unicorn.js?v=864';
 import { bigfootText } from './bigfoot.js?v=864';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
@@ -61,7 +62,7 @@ export function rankOf(w, e) {
   let r = (g?.size ?? 1) * forceOf(w, e) * (0.6 + 0.4 * h.hp / h.max) * (1 - 0.5 * sen) * (1 - 0.45 * (v?.injury?.sev ?? 0)) * (1 - 0.35 * (v?.ill?.sev ?? 0));
   if (MATRIARCH.has(id)) r *= 1 + 0.8 * Math.min(1, a.ticks / a.max / 0.6);
   if (id === 'chicken' && male) r *= 1.6;
-  if (male && (id === 'deer' || id === 'moose' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;
+  if (male && (id === 'deer' || id === 'moose' || id === 'unicorn' || id === 'goat' || id === 'boar' || id === 'cerdoli' || id === 'elephant')) r *= 1.25;
   if (male && id === 'gorilla') r *= 1.8;                                 // pesa el doble que ella   // astas, cuernos y colmillos
   return r;
 }
@@ -81,7 +82,7 @@ export function groupOf(w, e, r = 10) {
 }
 // Dos del mismo grupo se cruzan comiendo o en el mismo lugar: cada uno decide si cede o se mide (ai/rank.js).
 // Cada 20 ticks, de a pares. Devuelve una noticia si el de abajo le ganó el lugar al que mandaba.
-const STYLE = { gorilla: '¡Uogh!', lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
+const STYLE = { gorilla: '¡Uogh!', lion: '¡Rroaar!', meerkat: '¡Empujón!', chicken: '¡Pic!', cow: '¡Cabezazo!', elephant: '¡Empujón!', goat: '¡Topetazo!', sheep: '¡Topetazo!', deer: '¡Choque de astas!', moose: '¡Choque de astas!', unicorn: '¡Choque de cuernos!', boar: '¡Empujón!', pig: '¡Empujón!', cerdoli: '¡Empujón!', wolf: '¡Grrr!', rabbit: '¡Pum!', mouse: '¡Iii!' };
 const BUSY = new Set(['Graze', 'Root', 'EatBerries', 'Drink', 'Loaf', 'Wander', 'Regroup']);
 export function rankSystem(w, tick, floatText) {
   if (tick % 20 !== 7) return null;
@@ -161,7 +162,7 @@ export function rankText(w, e, tick) {
 }
 // Para la ficha: su lugar en la manada, y cómo le fue buscando pareja.
 export function socialText(w, e, tick) {
-  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), raigonText(w, e), amasijoText(w, e), enconoText(w, e), socavonText(w, e), aracneText(w, e), bigfootText(w, e)].filter(Boolean).join(' ');
+  const b = w.get(e, 'Brain'), out = [], r = rankText(w, e, tick), et = [ethologyText(w, e, tick), meerkatText(w, e), lionText(w, e, tick), gorillaText(w, e, tick), colosoText(w, e, tick), atomoText(w, e), sobekText(w, e), lobizonText(w, e), engendroText(w, e), raigonText(w, e), amasijoText(w, e), enconoText(w, e), socavonText(w, e), aracneText(w, e), bigfootText(w, e), unicornText(w, e)].filter(Boolean).join(' ');
   if (r) out.push(r);
   if (et) out.push(et);
   const kt = kithText(w, e, tick); if (kt) out.push(kt);
@@ -289,7 +290,7 @@ export function flankTarget(w, e, t, side) {
 export { PACK_HELP };
 
 // ---- frío y calor ----
-const PANTS = new Set(['cow', 'sheep', 'goat', 'deer', 'moose', 'ratel', 'lobizon']);   // estos, solo cuando la pasan mal de verdad
+const PANTS = new Set(['cow', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'ratel', 'lobizon']);   // estos, solo cuando la pasan mal de verdad
 const PANT = new Set(['lion', 'dog', 'wolf', 'fox', 'bear', 'boar', 'pig', 'cerdoli', 'chicken']);
 // ¿Jadea? Con calor y al sol (o después de correr con calor). Para dibujar.
 export function panting(w, e, grid, hour) {

@@ -15,7 +15,7 @@ import { FEET } from '../ai/reach.js';
 const HOOF = { lead: 420, push: 170, out: 90, gap: 90, up: 260, how: 'lie', dry: true }, CUB = { lead: 360, push: 130, out: 45, gap: 60, up: 0, how: 'lie', dry: true };
 const FARROW = { ...HOOF, push: 110, out: 34, gap: 40, up: 70, dry: false }, TINY = { ...CUB, lead: 200, push: 70, out: 26, gap: 24 };
 export const BIRTH = {
-  cow: HOOF, moose: { ...HOOF, up: 300 }, deer: { ...HOOF, push: 140, out: 70, up: 210 }, sheep: { ...HOOF, push: 140, out: 65, up: 190 }, goat: { ...HOOF, push: 140, out: 60, up: 170 },
+  cow: HOOF, moose: { ...HOOF, up: 300 }, unicorn: { ...HOOF, up: 260 }, deer: { ...HOOF, push: 140, out: 70, up: 210 }, sheep: { ...HOOF, push: 140, out: 65, up: 190 }, goat: { ...HOOF, push: 140, out: 60, up: 170 },
   elephant: { ...HOOF, lead: 480, push: 230, out: 56, up: 330, how: 'stand' }, gorilla: { ...CUB, push: 150, out: 60, how: 'sit' },
   human: { ...CUB, lead: 520, push: 260, out: 0, gap: 60 }, pig: FARROW, boar: FARROW, cerdoli: FARROW,
   lion: CUB, wolf: CUB, dog: CUB, cat: { ...CUB, out: 34, gap: 46 }, bear: CUB, fox: { ...CUB, out: 34, gap: 46 }, otter: TINY, ratel: TINY, meerkat: TINY, aardvark: { ...CUB, up: 0 }, rabbit: TINY, mouse: TINY,

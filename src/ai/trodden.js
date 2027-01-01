@@ -47,7 +47,7 @@ export function treadTick(w, grid, rng, tick) {
 // Duerme al aire libre y pasa cerca uno enorme: no lo ve, pero el suelo tiembla y las serpientes lo sienten por la mandíbula y el cuerpo (Christensen, 2012, con pitones reales:
 // pubmed.ncbi.nlm.nih.gov/22189777). La enterrada confía en su escondite. La que se despierta decide: la nerviosa se va, la tranquila lo mira pasar quieta. Hasta dónde se siente
 // cada uno (QUAKE, en casillas) es nuestro.
-const QUAKE = { elephant: 4, coloso: 6, atomo: 6, socavon: 5, encono: 4.5, raigon: 4.5, engendro: 4, sobek: 3.5, cow: 1.6, moose: 1.8, bear: 1.6 }, FELT = new WeakMap();
+const QUAKE = { elephant: 4, coloso: 6, atomo: 6, socavon: 5, encono: 4.5, raigon: 4.5, engendro: 4, sobek: 3.5, cow: 1.6, moose: 1.8, unicorn: 1.5, bear: 1.6 }, FELT = new WeakMap();
 function quake(w, grid, rng, tick, s, b, p, feet) {
   const F = FELT.get(b); if (F && tick - F.at < 40) return;
   for (const o of feet) {

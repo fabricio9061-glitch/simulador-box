@@ -53,6 +53,7 @@ const SP = {
   mouse: { walk: [PAWS, 3, 1], run: [PAWS, 4, 1], breath: 0.7, nerv: 1, tail: 'chain', a0: Math.PI, ears: true },
   snake: { breath: 3.5, nerv: 0.3 }, viper: { breath: 4, nerv: 0.2 }, cobra: { breath: 3, nerv: 0.4 }, boa: { breath: 5, nerv: 0.1 },
   deer: { walk: [WALK, 6, 1], run: [GALLOP, 9, 3], breath: 2.4, nerv: 0.9, tail: 'flag', ears: true },
+  unicorn: { walk: [WALK, 6, 1], run: [GALLOP, 10, 3], breath: 2.6, nerv: 0.4, tail: 'chain', a0: 2.2, ears: true },
   moose: { walk: [WALK, 6, 1], run: [TROT, 8, 3], breath: 2.8, nerv: 0.4, tail: 'flag', ears: true },
   goat: { walk: [WALK, 4, 1], run: [TROT, 6, 2], breath: 2.4, nerv: 0.6, tail: 'wag', ears: true },
   boar: { walk: [TROT, 4, 1], run: [GALLOP, 6, 2], breath: 2.6, nerv: 0.5, tail: 'chain', a0: Math.PI, wiggle: true },
@@ -73,7 +74,7 @@ const SP = {
 };
 
 // Lo propio de cada especie (ai/ethology.js), hecho postura. Mientras camina hacia el lugar, camina.
-const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'moose', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
+const HOOVED = new Set(['elephant', 'boar', 'pig', 'cerdoli', 'cow', 'deer', 'moose', 'unicorn', 'goat', 'sheep']);   // los que rascan el suelo y embisten con la cabeza
 // Peleando de cerca: el golpe se ve en el momento en que llega (job.hitAt); entre uno y otro muestra los dientes, y el oso se levanta en dos patas para tirar el zarpazo.
 const blowPose = (sp, j) => { if (sp === 'lion') return lionAct(j, false); const u = tickNow() - (j.hitAt ?? -99); return u >= 0 && u < 5 ? (HOOVED.has(sp) ? 'butt' : 'bite') : sp === 'bear' && (j.next ?? 0) > tickNow() && j.next - tickNow() < 9 ? 'rear' : HOOVED.has(sp) ? 'scrape' : 'snarl'; };
 const OWN = {
@@ -109,6 +110,9 @@ const OWN = {
   DustBath: (sp, j, mv) => mv ? null : 'dust',
   EatBranch: (sp, j, mv) => mv ? null : j.push ? 'butt' : j.down ? 'graze' : 'reach',   // el elefante (ai/elephants.js)
   Twigs: (sp, j, mv) => mv ? null : 'reach',                             // el alce (ai/moose.js)
+  DipHorn: (sp, j, mv) => mv ? null : 'dip',                            // el unicornio (ai/unicorn.js)
+  PureDrink: (sp, j, mv) => mv ? null : 'drink',
+  LapRest: (sp, j, mv) => mv || !j.lie ? null : 'inlap',
   WaterPlants: (sp, j) => j.up ? 'idle' : 'drink',
   EatSnow: () => 'graze',
   Shade: (sp, j, mv) => mv ? null : 'lie',

@@ -8,13 +8,13 @@ import { TICKS_PER_DAY } from '../core/time.js';
 
 // Horas que duerme por día. Las de verdad: faculty.washington.edu/chudler/chasleep.html; el que no está ahí, como su pariente más parecido.
 const HOURS = {
-  human: 8, cow: 3.9, sheep: 5.9, goat: 5.3, deer: 4.5, moose: 4.5, elephant: 3.5, pig: 7.8, boar: 8, cerdoli: 8, rabbit: 8.4, mouse: 12.1, chicken: 11, fox: 9.8, wolf: 10.5, dog: 10.6,
+  human: 8, cow: 3.9, sheep: 5.9, goat: 5.3, deer: 4.5, moose: 4.5, unicorn: 3.5, elephant: 3.5, pig: 7.8, boar: 8, cerdoli: 8, rabbit: 8.4, mouse: 12.1, chicken: 11, fox: 9.8, wolf: 10.5, dog: 10.6,
   cat: 12.1, lion: 13, bear: 9, gorilla: 11, meerkat: 10, ratel: 11, aardvark: 12, otter: 11, snake: 12, viper: 11, cobra: 11, boa: 11, bigfoot: 10,
   duck: 10.8, owl: 12, bat: 13, monkey: 9.9, jaguar: 10.8, squirrel: 13, hedgehog: 10.1, mole: 10.3, sloth: 14, penguin: 10, seal: 6.2, polar: 8, eagle: 10, vulture: 11, caiman: 11, seaotter: 10, dragon: 12, frog: 12, anteater: 13, whale: 3, orca: 5, shark: 6, pfish: 7,
 };
 // Cuántos pasos corre a fondo antes de quedarse sin aliento: el león y el gato, un pique; el lobo, el perro y la persona aguantan mucho más.
 const WIND = {
-  lion: 170, cat: 160, bear: 260, fox: 330, wolf: 800, dog: 700, human: 1600, cow: 300, sheep: 280, goat: 340, pig: 220, boar: 300, cerdoli: 260, deer: 520, moose: 560, elephant: 320, rabbit: 260, mouse: 200, chicken: 160,
+  lion: 170, cat: 160, bear: 260, fox: 330, wolf: 800, dog: 700, human: 1600, cow: 300, sheep: 280, goat: 340, pig: 220, boar: 300, cerdoli: 260, deer: 520, moose: 560, unicorn: 420, elephant: 320, rabbit: 260, mouse: 200, chicken: 160,
   gorilla: 220, meerkat: 220, ratel: 360, aardvark: 220, otter: 220, snake: 90, viper: 60, cobra: 110, boa: 50, bigfoot: 520,
 };
 const BACK = 2.5;                                                        // recuperar todo el aliento lleva esto por lo que duró

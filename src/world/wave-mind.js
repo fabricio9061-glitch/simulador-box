@@ -11,7 +11,7 @@ import { floatText } from '../core/fx.js';
 import { mindOfC } from './critter-mind.js';
 import { REACH, OUT, FRONT, LONG, crestAt, mostAt, shoreOf, inland, tapOf, levelAt } from './wave.js';
 
-const EARLY = { elephant: 1, dog: 0.85, cat: 0.8, cow: 0.6, goat: 0.8, deer: 0.8, moose: 0.7, rabbit: 0.8, mouse: 0.8, wolf: 0.7 };   // cuántos se van antes de verla
+const EARLY = { elephant: 1, dog: 0.85, cat: 0.8, cow: 0.6, goat: 0.8, deer: 0.8, moose: 0.7, unicorn: 0.9, rabbit: 0.8, mouse: 0.8, wolf: 0.7 };   // cuántos se van antes de verla
 const h = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const near = (V, p) => p.x > V.x0 && p.y > V.y0 && p.x < V.x0 + V.w && p.y < V.y0 + V.h;
 export const knows = (grid, k) => grid.wave?.know.get(k) ?? null;

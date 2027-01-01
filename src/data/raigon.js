@@ -10,7 +10,7 @@ SPECIES.raigon = {
   sight: 13, meat: 40, attack: 90, meal: 30, rush: 6, prey: [], hungryPrey: [],
   gestationDays: 6, restAfterBirth: 3, litter: [1, 1], twinChance: 0, wean: 0.6, colors: ['#f0d3b8', '#c08d66'], spot: '#c05a9c',
 };
-const GAME = ['cow', 'sheep', 'goat', 'pig', 'cerdoli', 'boar', 'deer', 'moose', 'elephant', 'lion', 'gorilla', 'bear', 'wolf', 'dog', 'fox', 'chicken', 'rabbit'];
+const GAME = ['cow', 'sheep', 'goat', 'pig', 'cerdoli', 'boar', 'deer', 'moose', 'unicorn', 'elephant', 'lion', 'gorilla', 'bear', 'wolf', 'dog', 'fox', 'chicken', 'rabbit'];
 FOODWEB.raigon = { name: 'Raigón', level: 5, eats: [...GAME, 'human', 'sol'] };
 CAUSE.raigon = 'raigón';
 // Le escapan todos, también los que lo querían; los otros mutantes lo miran de frente.
