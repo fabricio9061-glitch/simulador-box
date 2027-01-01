@@ -18,7 +18,7 @@ export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor
 const since = (tick, at) => { const n = Math.floor((tick - at) / TPD); return n < 1 ? 'desde hace menos de un día' : `desde hace ${n} ${n === 1 ? 'día' : 'días'}`; };
 
 // Un cambio ya hecho. D.give y D.get son lo que dio cada uno; en las partidas viejas, una sola cosa y la cantidad aparte.
-export const dealText = D => (typeof D.give === 'string' ? `${D.by} dio ${D.given} de ${thing(D.give)} y ${D.with} dio ${D.got} de ${thing(D.get)}` : !count(D.get) ? `${D.by} dio ${bundle(D.give)}` : !count(D.give) ? `${D.with} dio ${bundle(D.get)}` : `${D.by} dio ${bundle(D.give)}, y ${D.with} dio ${bundle(D.get)}`);
+export const dealText = D => (D.beasts ? `${D.by} dio ${D.beasts}${count(D.get) ? `, y ${D.with} dio ${bundle(D.get)}` : ''}` : typeof D.give === 'string' ? `${D.by} dio ${D.given} de ${thing(D.give)} y ${D.with} dio ${D.got} de ${thing(D.get)}` : !count(D.get) ? `${D.by} dio ${bundle(D.give)}` : !count(D.give) ? `${D.with} dio ${bundle(D.get)}` : `${D.by} dio ${bundle(D.give)}, y ${D.with} dio ${bundle(D.get)}`);
 
 // Qué reinos se tocan en el mapa («1:4»). Solo se rehace cuando cambia la frontera.
 let near = { key: null, set: new Set() };

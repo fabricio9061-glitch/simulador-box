@@ -6,6 +6,7 @@ import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
 import { shunned } from './shunned.js';
+import { dropLost } from './drive.js?v=878';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -68,6 +69,7 @@ export function ranchSystem(w, grid, tick, towns = []) {
   if (tick % 50) return;
   if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; fellYard(grid, penYard(grid)); }
   for (const pen of grid.pens) pen.cows = 0;
+  dropLost(w);
   const hungry = [], hay = [], milkable = [], shearable = [], byPen = new Map();
   let chickens = 0;
   for (const e of [...w.query('Livestock', 'Health')]) {
@@ -93,22 +95,14 @@ export function ranchSystem(w, grid, tick, towns = []) {
     if (id !== 'chicken' && w.get(e, 'Needs').hunger < 0.55 && !pasture(grid, p)) hay.push(e);   // el corral quedó pelado: hay que traerle pasto de afuera
   }
   // Carnear: los viejos; si el corral se llena, primero los machos de sobra y después los de más edad; y si el pueblo pasa hambre, también lo que sobra.
-  // De cada especie queda siempre con qué criar: un macho y dos hembras (o una, si no hay más). Comerse a los últimos es quedarse sin rebaño.
+  // De cada especie queda siempre con qué criar (spareHerd): comerse a los últimos es quedarse sin rebaño.
   const cull = [];
   for (const [pen, cows] of byPen) {
     for (const e of cows) if (lifeStage(w, e) === 'old') cull.push(e);
     const own = (grid.maker?.[grid.pens[pen].gate] || 1) - 1, lean = towns.find(v => (v.id ?? 0) === own)?.lowFood === 2;
     let extra = lean ? Infinity : cows.length - grid.pens[pen].cap;
     if (extra <= 0) continue;
-    const kin = {}, spare = [];
-    for (const e of cows) if (lifeStage(w, e) === 'adult' && !cull.includes(e)) (kin[w.get(e, 'Species').id] ??= []).push(e);
-    for (const L of Object.values(kin)) {
-      L.sort((a, b) => w.get(a, 'Age').ticks - w.get(b, 'Age').ticks);    // los más jóvenes se quedan
-      const M = L.filter(e => w.get(e, 'Sex').sex === 'M'), F = L.filter(e => w.get(e, 'Sex').sex !== 'M');
-      spare.push(...M.slice(1).map(e => [0, e]), ...F.slice(2).filter(e => !w.has(e, 'Pregnancy')).map(e => [1, e]));
-    }
-    spare.sort((a, b) => a[0] - b[0] || w.get(b[1], 'Age').ticks - w.get(a[1], 'Age').ticks);
-    for (const [, e] of spare) { if (extra-- <= 0) break; cull.push(e); }
+    for (const e of spareHerd(w, cows.filter(e => !cull.includes(e)))) { if (extra-- <= 0) break; cull.push(e); }
   }
   // Huevos del corral: los sin fecundar se recogen siempre; los fecundados, solo si ya hay gallinas de sobra.
   const eggs = [];
@@ -119,6 +113,18 @@ export function ranchSystem(w, grid, tick, towns = []) {
     if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
   }
   grid.ranch = { hungry, hay, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
+}
+
+// Los que sobran: de cada especie queda un macho y dos hembras, los más jóvenes. Primero los machos de sobra y después los de más edad; las preñadas, nunca.
+export function spareHerd(w, cows) {
+  const kin = {}, spare = [];
+  for (const e of cows) if (lifeStage(w, e) === 'adult') (kin[w.get(e, 'Species').id] ??= []).push(e);
+  for (const L of Object.values(kin)) {
+    L.sort((a, b) => w.get(a, 'Age').ticks - w.get(b, 'Age').ticks);
+    const M = L.filter(e => w.get(e, 'Sex').sex === 'M'), F = L.filter(e => w.get(e, 'Sex').sex !== 'M');
+    spare.push(...M.slice(1).map(e => [0, e]), ...F.slice(2).filter(e => !w.has(e, 'Pregnancy')).map(e => [1, e]));
+  }
+  return spare.sort((a, b) => a[0] - b[0] || w.get(b[1], 'Age').ticks - w.get(a[1], 'Age').ticks).map(s => s[1]);
 }
 
 // Los corrales de un pueblo: los que tiene cerca del centro.

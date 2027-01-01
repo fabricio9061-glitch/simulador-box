@@ -258,7 +258,7 @@ import { societySystem, temperLabel } from './world/society.js?v=878';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=878';
 import { setRealms, freeStrangers, foundRealm, capitalsOf, isCapital, realmId, realmName, RANK, rankLabel, crownSystem, moveTo } from './world/realm.js?v=878';
 import { ALL_TOWNS, renameTown, townName } from './world/town-names.js?v=878';
-import { workshopSystem, spoilSystem } from './world/workshops.js?v=878';
+import { keepMill, workshopSystem, spoilSystem } from './world/workshops.js?v=878';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { farewellSystem, tombText, titleOf, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel, DISEASES } from './world/disease.js';
@@ -1161,6 +1161,7 @@ function villageSystems(tick, towns) {
     societySystem(sw, v, tick, village, grid);
     militarySystem(sw, grid, v, tick);
     smokeSystem(world, grid, towns, v, tick);                     // el pueblo atacado pide ayuda con humo (succor.js)
+    if (tick % 50 === 0) keepMill(sw, grid, v, tick, popByVillage[v.id ?? 0] ?? 0);   // el lugar del molino, antes de que lo ocupen las casas
     workshopSystem(sw, grid, v, tick);
     mineSystem(sw, grid, v, tick);                                // la mina de carbón
     dryingSystem(sw, grid, v, tick, clock.isNight);

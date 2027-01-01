@@ -388,7 +388,7 @@ function approach(ctx, e, job, cow) {
 const reserved = grid => (grid.cowReserved ??= new Set());
 const BY_HAND = new Set(['cazado', 'los aldeanos', 'soldados']);   // la mataron ellos, cazando o porque se les vino encima
 // Una casilla libre del corral, preferentemente cerca de la puerta.
-function penSpot(ctx, pen) {
+export function penSpot(ctx, pen) {
   const { grid } = ctx, free = pen.tiles.filter(i => grid.passable(i % grid.w, (i / grid.w) | 0));
   if (!free.length) return null;
   const t = free[Math.floor(ctx.rng() * free.length)];
@@ -398,11 +398,15 @@ const alive = (w, c) => c != null && w.has(c, 'Health');
 
 // Animal salvaje domable (vaca, oveja, gallina) adulto más cercano al almacén, que nadie esté domando.
 // Prefiere la especie que menos hay en los corrales, para tener de todo.
-export function wildCowNear(ctx, st, e, maxDist = 35) {
+export function wildCowNear(ctx, st, e, maxDist = (ctx.grid.ranch?.count ?? 0) ? 45 : 60) {   // con el corral vacío, se van más lejos a buscar
   const bar = respect(ctx, e, 'tame');
   const { w, grid } = ctx, [sx, sy] = posOf(w, st);
   const have = {};
-  for (const c of w.query('Livestock', 'Species')) { const id = w.get(c, 'Species').id; have[id] = (have[id] ?? 0) + 1; }
+  const vid = ctx.village?.id ?? 0, mate = {};                       // mate: los que están solos en el corral, sin nadie con quien criar
+  for (const c of w.query('Livestock', 'Species')) {
+    const id = w.get(c, 'Species').id, p = penOf(grid, w.get(c, 'Position')); if (p >= 0 && (grid.maker?.[grid.pens[p].gate] || vid + 1) - 1 !== vid) continue;   // los del vecino no cuentan
+    have[id] = (have[id] ?? 0) + 1; if (lifeStage(w, c) !== 'young') (mate[id] ??= {})[w.get(c, 'Sex').sex] = 1;
+  }
   let best = null, bd = Infinity;
   for (const c of w.query('Species', 'Health')) {
     const sp = SPECIES[w.get(c, 'Species').id];
@@ -410,7 +414,8 @@ export function wildCowNear(ctx, st, e, maxDist = 35) {
     const [x, y] = posOf(w, c), d = Math.hypot(x - sx, y - sy);
     if (d > maxDist) continue;
     const far = bar ? bar(y * grid.w + x) : 0; if (far === Infinity) continue;   // está en tierra de otro reino y no se anima
-    const score = d + far + (have[w.get(c, 'Species').id] ?? 0) * 4;
+    const id = w.get(c, 'Species').id, m = mate[id], pair = m && !m[w.get(c, 'Sex').sex];   // primero, la pareja del que está solo: uno de cada clase no cría nunca (v879)
+    const score = d + far + (pair ? -25 : (have[id] ?? 0) * 4);
     if (score < bd) { bd = score; best = c; }
   }
   return best;
@@ -743,7 +748,7 @@ export const VILLAGER_JOBS = {
       reserved(grid).add(job.cow);
       job.pen.coming = (job.pen.coming ?? 0) + 1;
       grid.tamers = (grid.tamers ?? 0) + 1; job.counted = true;
-      job.ok = true; job.phase = 'reach'; job.left = 40; job.giveUpAt = ctx.tick + 1800;
+      job.ok = true; job.phase = 'reach'; job.left = 40; { const [a, b] = posOf(w, job.cow); job.giveUpAt = ctx.tick + 1200 + Math.round(Math.hypot(a - x, b - y) * 60); }
     },
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, cow = job.cow;
@@ -1222,7 +1227,9 @@ export const VILLAGER_JOBS = {
       if (!job.ok) return 'FAIL';
       const { w, grid } = ctx;
       if (!arrived(ctx, e)) return 'RUNNING';
+      job.act = 'pat'; if (job.phase === 'spread' && job.left % 10 === 5) burst(...tileMid(grid, job.tile, 0.7), 'soil', ctx.rng);
       if (--job.left > 0) return 'RUNNING';
+      job.act = null;
       if (job.phase === 'pick') {
         const d = dungOf(grid).find(q => q.id === job.id); if (!d) return 'FAIL';   // se la comieron las larvas o la deshizo la lluvia
         job.load = Math.max(1, Math.round(MUCK_TILES * Math.min(1, d.m))); d.m = 0; grid.bugLife.dung = grid.bugLife.dung.filter(q => q !== d);

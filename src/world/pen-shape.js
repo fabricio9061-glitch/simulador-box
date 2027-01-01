@@ -6,6 +6,7 @@ import { hash } from '../core/rng.js';
 import { canPasture, nearDen } from './ground.js';
 import { detectPens } from './ranch.js?v=878';
 import { fellYard, yardOf } from './pen-yard.js';
+import { keptAt } from './kept.js?v=878';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], ROUND = [...SIDES, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const K = (x, y) => (y + 50) * 100 + x + 50, XY = k => [k % 100 - 50, ((k / 100) | 0) - 50];
@@ -29,7 +30,7 @@ function shapeOf(inside) {
 const shapes = {};
 export function penShapes(small = false) {                                     // small: para cuando no hay un claro grande
   if (shapes[small]) return shapes[small];
-  const seen = new Set(), out = shapes[small] = [], [from, to] = small === 'tiny' ? [9, 14] : small ? [15, 20] : [21, 28];   // tiny: entre la playa, el campo y las casas casi nunca queda un claro grande, y el pueblo se quedaba sin animales
+  const seen = new Set(), out = shapes[small] = [], [from, to] = small === 'tiny' ? [11, 14] : small ? [15, 20] : [21, 28];   // tiny: entre la playa, el campo y las casas casi nunca queda un claro grande, y el pueblo se quedaba sin animales
   if (small === true) out.push(shapeOf(new Set([-1, 0, 1, 2].flatMap(y => [-2, -1, 0, 1, 2].filter(x => Math.abs(x) < 2 || y === 0 || y === 1).map(x => K(x, y))))));   // la que siempre entra donde entraba el rectángulo de antes
   for (let s = 0; s < 600 && out.length < 40; s++) {
     const r = k => hash(s, k, 377), a = 0.1 + r(1) * 0.14, b = 0.05 + r(2) * 0.12, fa = r(3) * 6.28, fb = r(4) * 6.28, R = (small === 'tiny' ? 1.7 : small ? 2.2 : 2.75) + r(5) * 0.4, ox = r(6) - 0.5, oy = r(7) - 0.5, set = new Set();
@@ -43,7 +44,7 @@ export function penShapes(small = false) {                                     /
 export function penFree(grid, x, y) {
   if (!grid.inside(x, y) || !grid.terrainPassable(x, y)) return false;
   const i = y * grid.w + x;
-  return canPasture(grid, x, y) && !nearDen(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !(grid.road?.[i] > 1) && grid.street?.[i] !== 2;
+  return canPasture(grid, x, y) && !nearDen(grid, x, y) && !keptAt(grid, x, y) && !grid.blocked[i] && !grid.built[i] && !grid.plan[i] && grid.farm[i] === 0 && !(grid.road?.[i] > 1) && grid.street?.[i] !== 2;
 }
 // El aire de alrededor de la cerca: ahí sí puede pasar un camino.
 const airFree = (grid, x, y) => { const i = y * grid.w + x; return grid.road?.[i] > 1 && grid.street?.[i] !== 2 ? grid.passable(x, y) && !grid.plan[i] && !grid.farm[i] : penFree(grid, x, y); };

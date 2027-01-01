@@ -38,7 +38,7 @@ export function wish(T, k) {
   if (T.race) return KEEP[T.race]?.(one, T)[k] ?? 0;
   if (T.ice) return { wood: 14, stone: 5, hide: 4, bones: 4, blubber: 4 + T.homes * 5, coat: 2, cord: 2, knife: one, spear: one, basket: 2, axe: 1, saxe: 1, rod: 1, chamomile: 3, mint: 3, aloe: 2, cotton: 2, wool: 2, feather: 2 }[k] ?? 0;   // allá no hay qué arar, ni vetas, ni herrería
   return { wood: 24, stone: 20, iron: T.smithy ? 8 : 3, gold: T.homes >= 4 ? 4 : 1, obsidian: 3, coal: T.smithy ? 6 : 2, hide: 6, bones: 5, feather: 5, wool: 5, cotton: 5, coat: Math.ceil(p / 3), cord: 3, pot: 4, brick: 6, axe: one, pick: one, saxe: 1, spick: 1, knife: one,
-    spear: one, basket: 2, bow: 2, arrow: 6, net: 1, rod: 2, ihoe: 1, hoe: 1, seeds: 12, oil: 6, blubber: 6, olive: T.press ? 8 : 2, sunseed: T.press ? 9 : 3, chamomile: 4, mint: 4, aloe: 3 }[k] ?? 0;
+    spear: one, basket: 2, bow: 2, arrow: 6, net: 1, rod: 2, ihoe: 1, hoe: 1, seeds: 12, vseeds: 10, oil: 6, blubber: 6, olive: T.press ? 8 : 2, sunseed: T.press ? 9 : 3, chamomile: 4, mint: 4, aloe: 3 }[k] ?? 0;
 }
 const LEAST = 0.3;                                                         // por mucho que sobre, algo vale: costó juntarlo
 // Lo que vale una más de esa cosa en este pueblo, ahora.

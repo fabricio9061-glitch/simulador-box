@@ -676,7 +676,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
     CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? (ctx.village?.lowFood === 2 ? 0.55 : 0.3) : 0,
-    Manure: adult && inv && (job === 'Manure' || (stock > people && manureSpot(ctx, e, p.x, p.y))) ? 0.3 : 0,   // juntar bosta y abonar el campo
+    Manure: adult && inv && (job === 'Manure' || ((stock > people || w.get(e, 'Brain').task === 'farmer') && !hungry && manureSpot(ctx, e, p.x, p.y))) ? (w.get(e, 'Brain').task === 'farmer' ? 0.36 : 0.3) : 0,   // juntar bosta y abonar el campo
     Chop: gatherScore('wood', 'Chop'),
     Uproot: adult && room >= 1 ? uprootScore(ctx, e, job) * (rackNow ? 0.5 : 1) : 0,   // despejar: lo que frena una obra o un campo va primero; lo que estorba, según cada uno
     Mine: gatherScore('stone', 'Mine'),

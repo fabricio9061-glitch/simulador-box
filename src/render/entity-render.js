@@ -875,6 +875,7 @@ function outfit(w, e, brain, grid) {
 // La bolsa de juntar: se ve mientras cosecha y mientras lleve fruta, bayas u hojas encima, llena según cuánto tenga.
 const GATHERED = ['berries', ...Object.keys(GOOD_COLOR).filter(k => k !== 'oil')];
 function bagOf(job, inv, basket) {
+  if (job?.type === 'Manure') return job.phase === 'spread' ? { item: 'walnut', n: 3 } : null;   // la bolsa con bosta: del color de las nueces
   if (basket) {                                                            // la cesta (world/basket.js) se ve siempre, con lo que más tenga adentro
     let item = '', most = 0, all = 0;
     for (const k in inv ?? {}) if (inv[k] > 0) { all += inv[k]; if (inv[k] > most) { most = inv[k]; item = k; } }
@@ -1053,6 +1054,7 @@ function workAct(w, e, job) {
   if (job.type === 'Craft') return job.phase === 'fetch' ? null : job.recipe === 'whaleoil' || (AT.includes(RECIPES[job.recipe]?.at)) ? RECIPES[job.recipe].at === 'mill' ? 'sift' : 'stir' : /cord|net|coat/.test(job.recipe) ? 'twine' : CARVED.test(job.recipe) ? 'knife' : 'hammer';
   if (job.type === 'Train' || job.type === 'ArmUp' || job.type === 'TreatPatient' || job.type === 'Honey' || job.type === 'DrinkWater' || job.type === 'Bathe') return job.act ?? null;
   if (job.type === 'Mint' || job.type === 'OpenShop' || job.type === 'ShopKeep' || job.type === 'ShopVisit' || job.type === 'Flense' || job.type === 'WhaleHunt' || job.type === 'Meld' || job.type === 'Scan' || job.type === 'TendDome' || job.type === 'Ring' || job.type === 'CradleCare' || job.type === 'GazeAlien' || ORC_ACTS.has(job.type) || job.type === 'TeachLore' || job.type === 'Caravan' || job.type === 'Envoy' || job.type === 'Receive' || job.type === 'Mason' || job.type === 'Cellar' || job.type === 'Smith' || job.type === 'Forgesong' || job.type === 'Carve' || job.type === 'Iglu' || job.type === 'SealHunt' || job.type === 'Driftwood' || job.type === 'SkinBoat' || job.type === 'Umiak' || job.type === 'FishBoat') return job.act ?? null;
+  if (job.type === 'Manure') return job.act ?? null;                       // se agacha a juntar la bosta y a desparramarla
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
   if (job.type === 'PetPat' || job.type === 'PetAdopt' || job.type === 'PetFeed') return job.pat || job.food ? 'pat' : null;   // con un perro o un gato (ai/jobs/pet-jobs.js)
   if (job.type === 'PetShoo') return job.wave ? 'shake' : null;

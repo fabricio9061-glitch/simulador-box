@@ -25,7 +25,8 @@ import { canBuild, tendBoats } from './envoy-boat.js?v=878';
 import { stallOf, stockOf } from './stall.js?v=878';
 import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=878';
 import { starting } from './race-start.js?v=878';
-import { bargain, bundle, count, pack, PARTNERS, spare, townView, VALUE } from './market.js';
+import { herdWorth, pickHerd } from './drive.js?v=878';
+import { bargain, bundle, count, FOOD, pack, PARTNERS, refuses, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
 const TPD = TICKS_PER_DAY, WALK = 0.045, STALE = 8 * TPD;                  // lo que se vio hace más que esto ya no sirve de mucho
@@ -148,8 +149,8 @@ export function volunteer(w, v, people, sea, rng, tick) {
 export function tradeSystem(w, root, rng, tick, grid = null) {
   if (!root || !grid) return;
   if (tick % 50 === 0) upkeep(w, root, tick, grid);
-  const t = tick % TPD - TPD / 4, towns = allVillages(root), v = t >= 0 && t % 20 === 0 ? towns[t / 20] : null;   // a media mañana, un pueblo a la vez
-  if (!v || !settled(w, v)) return;
+  const day = tick % TPD, late = day >= TPD / 2, t = day - (late ? TPD / 2 : TPD / 4), towns = allVillages(root), v = t >= 0 && t % 20 === 0 && (late || t < TPD / 4) ? towns[t / 20] : null;   // a media mañana, un pueblo a la vez. El que pasa hambre vuelve a pensarlo al mediodía
+  if (!v || (late && !v.lowFood) || !settled(w, v)) return;
   if (!v.caravan) plan(w, grid, root, towns, v, rng, tick);
 }
 
@@ -163,25 +164,28 @@ function plan(w, grid, root, towns, v, rng, tick) {
     const time = Math.min(byFoot, sea ? bySea : Infinity); if (time > 1.2 * TPD) continue;
     const bad = v.lostWay?.[id(u)]; if (bad != null && tick - bad < 4 * TPD) continue;   // hace poco uno no volvió: por un tiempo nadie quiere ir para allá
     const kin = sameRealm(v, u), r = tieOf(root, v, u), M = kin ? { at: tick, p: folk(w, u).length, items: storeOf(w, u).items } : v.market?.[id(u)];   // entre pueblos del mismo reino se mandan avisar
-    const known = M && tick - M.at < STALE, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : null, cap = sea ? HOLD : LOAD;
-    const B = known ? townView(w, u, M.p, M.items) : null; let bag = pack(A, B, cap); if (want && count(bag) < 3) bag = pack(A, null, cap); if (count(bag) < 3 && !want) continue;
+    const known = M && tick - M.at < STALE, cap = sea ? HOLD : LOAD, want = v.wish && v.wish.from === id(u) && v.wish.until > tick ? v.wish.item : known && v.lowFood ? foodFor(A, townView(w, u, M.p, M.items)) : null, hunger = want && v.wish?.item !== want;   // con hambre, sale a cambiar lo que le sobra por comida del que la tiene (v879)
+    const B = known ? townView(w, u, M.p, M.items) : null; let bag = pack(A, B, cap); if (want && count(bag) < 3) bag = pack(A, null, cap); const herd = sea || u.race ? [] : pickHerd(w, grid, v, u); if (count(bag) < 3 && !want && !herd.length) continue; if (hunger && !count(bag) && !herd.length && !kin) continue;   // sin nada para dar no le van a dar nada
     let s = -time / TPD * 2 + rng() + custom(v, 'trade');
     if (B) { const d = bargain(A, B, bag, cap, { want, gift: kin && asGift(v) }); s += (d.gain + (kin ? d.gainB * 0.6 : 0)) * (1 - (tick - M.at) / STALE * 0.5) * 0.5; }
     else s += 2 + (r?.trades ? 0 : 1);                                    // ir a conocerlos, o a ver cómo andan
-    if (want) s += 4;
+    if (want) s += hunger ? 1.5 * v.lowFood : 4;
+    if (herd.length) s += Math.min(3, herdWorth(w, grid, u, herd) * 0.08);   // allá hay corral con lugar y acá sobran animales
     if (M?.stall) s += 0.5;                                                // allá hay un puesto: se sabe adónde ir y suele haber alguien atendiendo
     if (r) s += r.opinion + (r.state === 'ally' ? 0.5 : 0);
-    if (s > (best?.s ?? 1.5)) best = { u, s, sea, W, want, kin, known: !!known, bag };
+    if (s > (best?.s ?? 1.5)) best = { u, s, sea, W, herd: herd.length, want, kin, known: !!known, bag };
   }
   if (!best) return;
   if (people.length < (v.ice ? 3 : 4)) return;                             // en un pueblo de tres o cuatro, que uno falte dos días lo frena todo (v454)
   const e = volunteer(w, v, people, best.sea, rng, tick); if (e == null) return;   // nadie tuvo ganas: otro día será
   const { u } = best;
   w.get(e, 'Brain').plan = null;                                            // lo que pensaba hacer hoy queda para otro día
-  w.get(e, 'Brain').trade = { from: id(v), to: id(u), phase: 'load', bag: {}, got: {}, food: {}, at: tick, want: best.want, gift: best.kin && asGift(v), sea: best.sea ? { ship, ...best.W.sea } : null };
+  w.get(e, 'Brain').trade = { from: id(v), to: id(u), phase: 'load', bag: {}, got: {}, food: {}, at: tick, want: best.want, gift: best.kin && asGift(v), ...(best.herd && { beasts: 1 }), sea: best.sea ? { ship, ...best.W.sea } : null };
   if (best.sea) w.get(ship, 'Boat').out = e;
   v.caravan = { trader: e, to: id(u), sea: best.sea, want: best.want, at: tick };
 }
+// La comida que más le sobra al otro, para el que pasa hambre.
+function foodFor(A, B) { let k = null, s = 2; for (const q of FOOD) { const n = refuses(A, q) ? 0 : spare(B, q) * VALUE[q]; if (n > s) { s = n; k = q; } } return k; }
 export const poor = (w, v) => { const T = viewOf(w, v); return !Object.keys(VALUE).some(k => spare(T, k) > 0); };   // no tiene nada que le sobre
 // Lo que carga se decide recién frente al almacén, con lo que hay en ese momento.
 export function loadFor(w, root, v, u, T, cap, sell = null) {              // sell: lo que se puede llevar, si cada cosa tiene dueño (ventures.js)

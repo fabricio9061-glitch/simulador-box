@@ -5,6 +5,7 @@
 import { BUILD, bigKind } from './build.js';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { onDen } from './on-den.js';
+import { KEPT } from './kept.js?v=878';
 
 export const HOUSE_ART = drawnBox({ kind: 'hut' });
 export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut' });
@@ -18,6 +19,7 @@ function taken(grid, w) {
   let sig = (grid.buildVersion ?? 0) * 31 + (grid.tickNow ?? 0), n = 0;
   for (const i of grid.planList) sig = (Math.imul(sig, 33) + i * 32 + grid.plan[i]) | 0;
   const stakes = staked(w); for (const [x, y] of stakes) sig = (Math.imul(sig, 33) + y * grid.w + x) | 0;
+  for (const k of grid.kept ?? []) sig = (Math.imul(sig, 33) + k.y * grid.w + k.x) | 0;
   for (const e of w.query('Structure')) n += e + 1;
   const C = grid.takenAt; if (C && C.w === w && C.sig === sig && C.n === n) return C.set;
   const set = new Set(), add = i => set.add(i);
@@ -27,6 +29,7 @@ function taken(grid, w) {
     if (bigKind(k)) eachTile(grid, { x: i % grid.w, y: (i / grid.w) | 0, box: plannedBox(k) }, add); else set.add(i);
   }
   for (const [x, y] of stakes) eachTile(grid, { x, y, box: HOUSE_ART }, add);
+  for (const { x, y } of grid.kept ?? []) eachTile(grid, { x, y, box: KEPT }, add);
   grid.takenAt = { w, sig, n, set };
   return set;
 }
