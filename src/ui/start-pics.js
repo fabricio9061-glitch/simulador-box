@@ -1,10 +1,10 @@
 // Los dibujos de «Cómo empieza» y del simulador de peleas (Mundo nuevo): una escena chica hecha con los mismos dibujos del juego, como las medallas. Si un
 // animal, una casa o un aldeano se redibuja, la escena cambia sola.
-import { beastFrame } from '../render/beasts.js?v=898';
-import { humanFrame } from '../render/rig-human.js?v=898';
-import { berryBushFrame, half, treeFrame } from '../render/plants.js?v=898';
-import { campFrame, wellFrame } from '../render/yard.js?v=898';
-import { houseFrame } from '../render/houses.js?v=898';
+import { beastFrame } from '../render/beasts.js?v=899';
+import { humanFrame } from '../render/rig-human.js?v=899';
+import { berryBushFrame, half, treeFrame } from '../render/plants.js?v=899';
+import { campFrame, wellFrame } from '../render/yard.js?v=899';
+import { houseFrame } from '../render/houses.js?v=899';
 import { SPECIES } from '../data/species.js';
 import { vnoise, bayer } from '../render/noise.js';
 

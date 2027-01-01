@@ -7,13 +7,13 @@
 //   cada uno (riteOf): la enfermedad, la tierra helada, la leña que hay y lo que vio hacer antes. Todo queda en Carcass.fare.
 // · La despedida: van los que lo querían, y la del rey junta a todo el pueblo. Después duele un poco menos.
 // Mientras alguien lo tiene envuelto, no es comida para nadie: su carne se guarda en fare.meat y vuelve si lo abandonan.
-import { bereaved } from './life.js?v=898';
-import { marksOf, uniTombText } from './unicorn-curse.js?v=898';
-import { fameWord } from './renown.js?v=898';
+import { bereaved } from './life.js?v=899';
+import { marksOf, uniTombText } from './unicorn-curse.js?v=899';
+import { fameWord } from './renown.js?v=899';
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { dayParts } from '../core/calendar.js?v=898';
+import { dayParts } from '../core/calendar.js?v=899';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, remember } from '../ai/mind.js';
@@ -22,9 +22,9 @@ import { childrenOf, nameOf } from './family.js';
 import { FRIEND, FOE } from './social.js';
 import { canPile } from './stockpile.js';
 import { buildingsOf } from './townplan.js';
-import { rankLabel } from './realm.js?v=898';
+import { rankLabel } from './realm.js?v=899';
 import { buriedSoul } from './soul.js';
-import { GRAVE, giftText, theirWay } from './neander-rites.js?v=898';
+import { GRAVE, giftText, theirWay } from './neander-rites.js?v=899';
 
 const EYES = 6.5, GRIEF_DAYS = 3, FAR = 45, WOOD = 4;
 // El rey o la reina, o quien manda en un pueblo sin corona: lo despide todo el pueblo. El gobernador, no.
@@ -259,11 +259,7 @@ export function makeTomb(ctx, dead) {
   const E = (grid.eth ??= {}); E['tumba_' + f.kind] = (E['tumba_' + f.kind] ?? 0) + 1;
   return m;
 }
-<<<<<<< HEAD
-export const tombText = st => { if (st.beast) return uniTombText(st); const fem = st.fem, how = howText(st.cause, fem); return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}${st.who?.fame ? `, ${st.who.fame}` : ''}: ${how} el día ${dayParts(st.day).day} del año ${dayParts(st.day).year}. ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
-=======
-export const tombText = st => { const fem = st.fem, how = howText(st.cause, fem), nea = st.nea ? ` Está acostad${fem ? 'a' : 'o'} de lado, con las piernas encogidas, como quien duerme.${st.gifts?.length ? ` ${giftText(st.gifts)}.` : ''}` : ''; return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}${st.who?.fame ? `, ${st.who.fame}` : ''}: ${how} el día ${dayParts(st.day).day} del año ${dayParts(st.day).year}.${nea} ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
->>>>>>> origin/main
+export const tombText = st => { if (st.beast) return uniTombText(st); const fem = st.fem, how = howText(st.cause, fem), nea = st.nea ? ` Está acostad${fem ? 'a' : 'o'} de lado, con las piernas encogidas, como quien duerme.${st.gifts?.length ? ` ${giftText(st.gifts)}.` : ''}` : ''; return `Acá ${st.rite === 'burn' ? 'están las cenizas de' : 'descansa'} ${titleOf(st)}${st.of}${st.who?.fame ? `, ${st.who.fame}` : ''}: ${how} el día ${dayParts(st.day).day} del año ${dayParts(st.day).year}.${nea} ${st.went > 1 ? `Vinieron ${st.went} a despedirl${fem ? 'a' : 'o'}` : st.by ? `L${fem ? 'a' : 'o'} despidió ${st.by}` : `L${fem ? 'a' : 'o'} recuerda su pueblo`}, y los suyos vuelven a visitarl${fem ? 'a' : 'o'}.`; };
 
 // ---- en palabras ----
 export function farewellThought(w, e, tick) {

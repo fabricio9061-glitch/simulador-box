@@ -1,7 +1,7 @@
 // Lo de despedir a los muertos (world/farewell.js): el cuerpo envuelto, la tumba abierta, la pira y las tumbas.
 // Cada tumba es distinta: la de tierra tiene una lápida o una estela de madera con su nombre y flores; la de la pira, un redondel de
 // piedras con las cenizas; la del rey, una losa alta con su corona, escalones y el paño de su reino.
-import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=898';
+import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=899';
 import { vnoise } from './noise.js';
 
 const HIDE = dye('#8a6242'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0');
@@ -55,11 +55,7 @@ export const pyreFire = f => made(`PYREF|${f}`, () => { const a = new Art(38, 38
 const FLOWERS = [dye('#e06a94'), M.gold, M.white, dye('#8a7ae0'), dye('#e08a4a')];
 const bunch = (a, x, y, k) => { a.box(x, y, 3, 2, M.leaf, 2.4 + (k & 1)); a.put(x + (k & 1), y - 1, FLOWERS[k % 5], 4); a.put(x + 2, y, FLOWERS[(k + 2) % 5], 3.4); a.put(x + 1, y, FLOWERS[k % 5], 3); };
 // o: { rite, rank, color, seed (0..9), fresh (la tierra recién movida) }
-<<<<<<< HEAD
-export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}|${o.beast ? 1 : 0}${o.flowers ? 1 : 0}${o.horn ? 1 : 0}`, () => {
-=======
-export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}${o.nea ? `|N${o.gifts ?? ''}` : ''}`, () => {
->>>>>>> origin/main
+export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}|${o.beast ? 1 : 0}${o.flowers ? 1 : 0}${o.horn ? 1 : 0}${o.nea ? `|N${o.gifts ?? ''}` : ''}`, () => {
   const s = o.seed;
   if (o.rank === 'king') {                                                 // 40x40, apoyada en y=38
     const a = new Art(40, 40), C = dye(o.color ?? '#d23a4a');
