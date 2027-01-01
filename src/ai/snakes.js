@@ -242,7 +242,7 @@ export const SNAKE_JOBS = {
       if (night || n.hunger < 0.4) {
         lurk(ctx, e, job, 1.7);
         if ((tick + e) % 10 === 0 && n.hunger < 0.8 && !((b.digest ?? 0) > tick)) for (const c of grid.critters ?? []) {   // lo que se le posa en el árbol
-          if (c.gone || !(c.k === 'parrot' || c.k === 'toucan' || (c.k === 'monkey' && c.young) || c.k === 'frog') || dist(c, p) > 1.3 || rng() > 0.02 * (1.3 - mindOfC(c).nervous)) continue;
+          if (c.gone || !(c.k === 'parrot' || c.k === 'toucan' || (c.k === 'monkey' && c.young) || c.k === 'squirrel' || c.k === 'frog') || dist(c, p) > 1.3 || rng() > 0.02 * (1.3 - mindOfC(c).nervous)) continue;
           seizeUp(ctx, e, job, c); break;
         }
       }
@@ -335,7 +335,7 @@ export const SNAKE_JOBS = {
 export function seizeUp(ctx, e, job, c) {
   const { w, grid, tick, rng } = ctx, p = w.get(e, 'Position'), monkey = c.k === 'monkey';
   job.catch = c; job.squeeze = true; job.n = 0; job.saves = []; job.from2 = { x: c.x, y: c.y, z: c.z ?? 0 }; c.coil = tick + 3; w.get(e, 'Brain').resting = false; count(grid, 'boaAgarraEnArbol');
-  burst(c.x, c.y - (c.z ?? 0), monkey || c.k === 'frog' ? 'dust' : 'feather'); if (monkey) floatText(c.x, c.y - (c.z ?? 0) - 0.5, '¡IIIIH!');
+  burst(c.x, c.y - (c.z ?? 0), monkey || c.k === 'squirrel' || c.k === 'frog' ? 'dust' : 'feather'); if (monkey) floatText(c.x, c.y - (c.z ?? 0) - 0.5, '¡IIIIH!');
   for (const o of grid.critters ?? []) {
     if (o === c || o.gone || o.young || o.coil > tick || o.k !== c.k || dist(o, p) > 6 || (monkey && o.troop !== c.troop)) continue;
     const m = mindOfC(o); scared(o, p.x, p.y, tick, 'boa', 0.7);
@@ -349,14 +349,14 @@ function pressUp(ctx, e, job) {
   const u = Math.min(1, k / 8), live = 1 - k / need, sh = k % 6 < 3 ? 0.03 * live : -0.03 * live; b.resting = false; c.coil = tick + 3;
   c.x = F.x + (p.x - F.x) * u + sh; c.y = F.y + (p.y + 0.02 - F.y) * u; c.z = F.z + ((job.pz ?? 0.6) + 0.12 - F.z) * u; if (live > 0.3 && k % 11 === 0) c.face = -(c.face ?? 1);
   job.label = job.saves.length && k > 20 ? 'La tropa vino a sacarle la presa' : 'Aprieta lo que agarró, arriba del árbol';
-  if (live > 0.3 && k % 16 === 8) { burst(c.x, c.y - c.z, monkey || c.k === 'frog' ? 'dust' : 'feather'); if (rng() < (monkey ? 0.02 : 0.04) * (1 + live)) return free(false); }
+  if (live > 0.3 && k % 16 === 8) { burst(c.x, c.y - c.z, monkey || c.k === 'squirrel' || c.k === 'frog' ? 'dust' : 'feather'); if (rng() < (monkey ? 0.02 : 0.04) * (1 + live)) return free(false); }
   if (k % 12 === 6) for (const o of job.saves) if (!o.gone && dist(o, p) < 1.4 && rng() < 0.35) {   // le pegan y la muerden
     const H = w.get(e, 'Health'); o.face = p.x > o.x ? 1 : -1; H.hp -= Math.min(H.hp * 0.5, H.max * 0.035); H.cause = 'pelea'; burst(p.x, p.y - (job.pz ?? 0), 'dust'); job.hits = (job.hits ?? 0) + 1;
     if (rng() < 0.07 * job.hits) { count(grid, 'rescatadoDeLaBoa'); return free(true); }
   }
   if (k < need) return;
   job.catch = null; job.squeeze = false; die(c, 'boa'); if (!c.gone) return;
-  feed(n, c.k === 'frog' ? 0.06 : monkey ? 0.8 : 0.4); if (c.k !== 'frog') b.digest = tick + Math.round(TPD * 1.2); count(grid, 'boaAtrapaEnArbol');
+  feed(n, c.k === 'frog' ? 0.06 : c.k === 'squirrel' ? 0.15 : monkey ? 0.8 : 0.4); if (c.k !== 'frog') b.digest = tick + Math.round(TPD * 1.2); count(grid, 'boaAtrapaEnArbol');
 }
 
 export function squeeze(ctx, e, job) {

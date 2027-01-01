@@ -41,6 +41,7 @@ import { frogRipe, accepts, goodWater, kidsHere } from './frog-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
 import { freezing } from '../world/cold-blood.js?v=861';
+import { squirrelThought } from '../world/squirrels.js';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -254,6 +255,7 @@ export function wildThought(c, tick) {
   switch (c.k) {
     case 'scorpion': return scorpionThought(c);
     case 'mole': return moleThought(c);
+    case 'squirrel': return squirrelThought(c);
     case 'hedgehog': return hedgehogThought(c);
     case 'chameleon': return chameleonThought(c);
     case 'lizard': return lizardThought(c);

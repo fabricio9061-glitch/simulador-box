@@ -98,7 +98,7 @@ export function back(w, grid, o, far, tick, freed = false) {
 }
 
 // ---- las criaturas chicas ----
-const PACE = { jaguar: 0.13, monkey: 0.1, tortoise: 0.012, anteater: 0.06, frog: 0.07, scorpion: 0.045, chameleon: 0.02, lizard: 0.06, hedgehog: 0.05, crab: 0.05, caiman: 0.05, polar: 0.1, penguin: 0.03, seal: 0.025 };
+const PACE = { jaguar: 0.13, monkey: 0.1, tortoise: 0.012, anteater: 0.06, frog: 0.07, scorpion: 0.045, chameleon: 0.02, lizard: 0.06, squirrel: 0.09, hedgehog: 0.05, crab: 0.05, caiman: 0.05, polar: 0.1, penguin: 0.03, seal: 0.025 };
 export function shipRun(grid, c, tick) {
   if (c.ufo && tick - c.ufo < 60 && tick >= c.ufo) return true;           // recién bajada: se queda quieta un momento
   if (!grid.nave || !PACE[c.k] || !spooked(grid, c.e ?? c)) return false;

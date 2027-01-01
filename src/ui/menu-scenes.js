@@ -4,7 +4,7 @@
 import { readPixels } from '../render/read-pixels.js?v=861';
 const S = 42;
 const PLACE = {
-  farm: 'human dwarf cow sheep goat pig chicken dog cat', wood: 'elf orc rabbit mouse deer boar cerdoli hedgehog mole bear wolf fox ratel bigfoot owl snake',
+  farm: 'human dwarf cow sheep goat pig chicken dog cat', wood: 'elf orc rabbit mouse deer boar cerdoli squirrel hedgehog mole bear wolf fox ratel bigfoot owl snake',
   snow: 'moose polar seal penguin', savanna: 'meerkat elephant lion aardvark cobra vulture mound termite', jungle: 'monkey sloth anteater gorilla jaguar boa parrot toucan chameleon caiman torito isoca',
   desert: 'viper lizard tortoise scorpion', night: 'bat alien dragon', sea: 'turtle fish piranha shark orca whale octopus urchin clam coral krill', lake: 'axolotl piranha nymph wriggler', shore: 'crab seaotter',
   pond: 'frog otter duck heron', sky: 'eagle swallow dragonfly mosquito', close: 'bee ant beetle butterfly caterpillar fly maggot hopper cricket spider worm anthill hive flowers',

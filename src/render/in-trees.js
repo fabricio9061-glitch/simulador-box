@@ -13,6 +13,7 @@ import { perchAt } from '../world/chameleons.js';
 import { vnoise } from './noise.js';
 import { hueShade } from './pixel-light.js?v=861';
 import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=861';
+import { drawHung } from './squirrel-body.js?v=861';
 import { nestsNow, drawNest, nestKey, KIND, HOLE } from './bird-nests.js?v=861';
 import * as CRITTERS from './critters.js?v=861';
 
@@ -107,10 +108,10 @@ function limbIn(img, bark, X, Y, W, ext, drop, bare) {
   return canvasOf(o, w + 2, h + 2);
 }
 // Qué rama le toca: [grosor, cuánto pasa de largo, de cuánto más abajo nace].
-const LIMB = { boa: [4, 10, 5], jaguar: [4.6, 15, 6], chameleon: [2, 7, 3], owl: [2.6, 5, 4], eagle: [3, 6, 5], heron: [2.6, 6, 5], parrot: [2, 5, 4], toucan: [2, 5, 4], monkey: [2.6, 6, 4] };
+const LIMB = { boa: [4, 10, 5], jaguar: [4.6, 15, 6], chameleon: [2, 7, 3], owl: [2.6, 5, 4], eagle: [3, 6, 5], heron: [2.6, 6, 5], parrot: [2, 5, 4], toucan: [2, 5, 4], monkey: [2.6, 6, 4], squirrel: [2, 5, 4] };
 
 // Lugar que ocupa cada uno: medio ancho, alto para arriba y para abajo de donde se agarra (en puntos del árbol).
-const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: [2, 2.5, 0], parrot: [2.6, 4, 2], toucan: [3, 4, 1], monkey: [3, 5, 1], sloth: [5.2, 0, 8.5], jaguar: [7, 5, 0], boa: [6.5, 7, 1] };
+const BODY = { owl: [3, 6, 0], eagle: [4, 6.5, 0], heron: [3.5, 7, 0], swallow: [2, 2.5, 0], parrot: [2.6, 4, 2], toucan: [3, 4, 1], monkey: [3, 5, 1], sloth: [5.2, 0, 8.5], jaguar: [7, 5, 0], boa: [6.5, 7, 1], squirrel: [3.8, 6, 1] };
 // Busca quién va en cada árbol y suma a la lista de dibujo un grupo por árbol, justo después de él.
 // boas: las que están en su rama o llegando, [quién, x, y, altura, ya acomodada]. Las dibuja entity-render.js entre la rama y las hojas:
 // devuelve, de cada una, en qué orden va y con qué árbol se mece.
@@ -160,6 +161,9 @@ export function treeGuests(grid, cam, vw, vh, fixed, list, boas = []) {
     const it = nest ? nest.host : hostOf([-0.7, 0, 0.7].flatMap(a => [[a * hw / 16, -up / 16], [a * hw / 16, (down - up) / 32], [a * hw / 16, down / 16]]), X, Y) ?? nearOne(c); if (!it) continue;
     join(it).who.push(c); CRITTERS.hosted.add(c);
   }
+  for (const h of grid.hungFungi ?? []) {                                  // los hongos que colgó la ardilla
+    const it = seen(h.x, h.y - h.z) && own(h.i); if (!it) continue; let g = groups.get(h.i); if (!g) { groups.set(h.i, g = { host: it, hung: [], x: it.x, y: it.y + 0.0007, nests: [] }); list.push(g); } g.hung.push(h);
+  }
   for (const c of grid.critters ?? []) {                                   // las ramas de los que se dibujan por su cuenta
     if (c.gone || c.aloft || !((c.z ?? 0) > 0.2)) continue;
     const it = c.k === 'chameleon' ? (c.at >= 0 || c.tr >= 0) && own(c.at >= 0 ? c.at : c.tr) : c.k === 'jaguar' && c.ct != null && !CRITTERS.hosted.has(c) && own(c.ct); if (!it) continue;
@@ -182,6 +186,7 @@ export function drawGuests(ctx, grid, cam, vw, vh, g, timeMs, put, lean) {
     const [a, b] = spot(it, ...g.over.boa).map(v => Math.round(v - 1)), [hw, up, down] = BODY.boa;
     owns(COVER); leaves(memo(img, `s${a},${b}`, () => leavesOver(img, [], [[a, b + (down - up) / 2, hw - 0.5, (up + down) / 2]], [[a - hw, b, 2.8], [a + hw + 0.5, b - 1, 2.6], [a + 1, b + 2, 2], [a - 3, b - up - 0.5, 1.8]], bare))); owns(null); return;
   }
+  if (g.hung) { const now = grid.tickNow ?? 0; for (const h of g.hung) drawHung(ctx, cam.x + h.x * t + lean(spot(it, h.x, h.y - h.z)[1]), cam.y + (h.y - h.z) * t, t / 32, now - h.at, h.at); return; }
   if (g.hole) {
     const c0 = moved(spot(it, g.hole[1], g.hole[2])[1]); drawNest(ctx, c0, vw, vh, g.hole, false);
     for (const c of g.who) CRITTERS.drawCritters(ctx, grid, c0, vw, vh, timeMs, 0, 'air', null, c);

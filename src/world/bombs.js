@@ -177,7 +177,7 @@ function wreckNests(w, grid, tick, x, y, S, wet) {
   const near = (X, Y, r) => Math.hypot(X - x, Y - y) < r, open = S.r * 0.6, sand = Math.max(S.hole * 1.3, S.r * 0.5), cs = grid.critterState;
   for (const c of grid.critters ?? []) {
     if (c.gone) continue;
-    if (c.k === 'crab' || ((c.k === 'scorpion' || c.k === 'mole' || c.k === 'hedgehog' || c.k === 'chameleon' || c.k === 'lizard') && !c.mom)) {
+    if (c.k === 'crab' || ((c.k === 'scorpion' || c.k === 'mole' || c.k === 'squirrel' || c.k === 'hedgehog' || c.k === 'chameleon' || c.k === 'lizard') && !c.mom)) {
       if (c.home == null || !near(c.home % grid.w + 0.5, ((c.home / grid.w) | 0) + 0.6, sand)) continue;
       c.home = c.site = null; c.plug = false; c.next = null; if (!c.aloft) c.s = 'walk';   // el que estaba adentro queda al aire; cava otra en shore-life.js
     } else if (c.k === 'duck') {

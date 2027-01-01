@@ -6,6 +6,7 @@ import { hash } from '../core/rng.js';
 import { vnoise } from './noise.js';
 import { TWIGS } from '../ai/heron-mind.js';
 import { holeOf } from '../world/trunk-hole.js';
+import { LOADS } from '../world/squirrels.js';
 
 const TWIG = ['#33241e', '#4a3428', '#644832', '#80603f', '#9c7a50', '#b89866', '#d2b888'], GREY = ['#3a3432', '#524a44', '#6e645a', '#8a7f72', '#a69a8a', '#c0b6a4', '#d8d0c0'];
 const OLD = ['#2e2622', '#443830', '#5c4e42', '#766656', '#92806a', '#ac9a80', '#c4b498'];
@@ -18,6 +19,7 @@ export const KIND = {                                                           
   heron: { rx: 13, ry: 3.6, deep: 5.5, n: 105, pal: TWIG, lining: 20 },
   owl: { rx: 17, ry: 4.8, deep: 8, n: 150, pal: OLD, lining: 16, old: true },   // el que dejó otra ave hace años: gris, chato, flojo y con musgo
   vulture: { rx: 16, ry: 4.4, deep: 3.4, n: 90, pal: GREY, lining: 16 },
+  squirrel: { rx: 8, ry: 6, deep: 8, n: 0, pal: TWIG, lining: 0 },         // la bola de la ardilla (ball)
 };
 const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); return [c, (X, Y, col) => { x.fillStyle = col; x.fillRect(Math.round(X), Math.round(Y), 1, 1); }, x]; };
 
@@ -110,10 +112,26 @@ function hollow(sd, eggs) {
   for (let e = 0; e < Math.min(3, eggs); e++) { const X = cx - 1 + Math.round((e - (Math.min(3, eggs) - 1) / 2) * 3); B(X, cy + 1, '#fffdf6'); B(X + 1, cy + 1, '#ece4d6'); B(X, cy + 2, '#e2d8c8'); B(X + 1, cy + 2, '#c8bcaa'); }
   return { back, front, ax: cx, ay: cy };
 }
+// La bola de ramitas de la ardilla: redonda y cerrada, con hojas secas y musgo, y un agujero al frente. Adelante va el borde de abajo: la que se asoma queda adentro.
+function ball(sd0) {
+  const q = sd0 >= 10 ? Math.floor(sd0 / 10) / 4 : 1, sd = sd0 % 10, w = 26, h = 24, cx = 13, cy = 12, RX = 8.6 * (0.7 + 0.3 * q), RY = 7.8 * (0.62 + 0.38 * q), r = (i, k) => hash(i, k, sd + 31), [back, B] = sheet(w, h), [front, F] = sheet(w, h), top = q < 0.8 ? cy + 3 - q * 7 : -9, col = new Map();
+  const put = (X, Y, c) => { X = Math.round(X); Y = Math.round(Y); if (Y >= top) col.set(Y * w + X, c); };
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) { const u = (X + 0.5 - cx) / RX, v = (Y + 0.5 - cy) / RY, d = Math.hypot(u, v) + (vnoise(X / 2, Y / 2, sd) - 0.5) * 0.2; if (d < 1) put(X, Y, TWIG[clamp(Math.round(2.1 - v * 1.5 - u * 0.5), 0, 4)]); }
+  for (let i = 0; i < 74 * q; i++) {                                      // los palitos, siguiendo la vuelta
+    const a = r(i, 1) * 6.283, e = 0.3 + Math.sqrt(r(i, 2)) * 0.72, len = 3 + r(i, 3) * 5, bend = (r(i, 4) - 0.5) * 0.9, k0 = 3.2 - Math.sin(a) * e * 2.2 - Math.cos(a) * e * 0.8 + (r(i, 5) - 0.5) * 1.6;
+    for (let k = 0; k < len; k++) { const b = a + (k - len / 2) / (RX * Math.max(0.5, e)), z = e + bend * (k - len / 2) / 14; if (z > 1.16) continue; put(cx + Math.cos(b) * RX * z, cy + Math.sin(b) * RY * z, TWIG[clamp(Math.round(k0 + (k === 0 ? 0.8 : 0)), 0, 6)]); }
+  }
+  for (let i = 0; i < 12 * q; i++) { const a = r(i, 11) * 6.283, e = 0.4 + r(i, 12) * 0.55, X = cx + Math.cos(a) * RX * e, Y = cy + Math.sin(a) * RY * e, leaf = r(i, 13) < 0.55; put(X, Y, leaf ? '#a8703a' : MOSS[1]); put(X + 1, Y, leaf ? '#c48c4c' : MOSS[2]); if (leaf) put(X, Y + 1, '#7c4e2a'); }
+  for (const [k, c] of col) {
+    const X = k % w, Y = (k / w) | 0, u = (X + 0.5 - cx) / 3.5, v = (Y + 0.5 - cy) / 3.1, d = Math.hypot(u, v), hole = q >= 0.5 && d < 1;
+    B(X, Y, hole ? v < -0.3 ? '#1a1210' : '#2a1c16' : c); if (d >= 1 && v > 0.15 || hole && v > 0.72) F(X, Y, hole ? MOSS[1] : c);
+  }
+  return { back, front, ax: cx, ay: cy };
+}
 export const HOLE = new Set(['parrot', 'toucan']);
 
 const kept = new Map();
-const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs) : HOLE.has(kind) ? hollow(sd, eggs) : twigs(kind, sd, eggs)); return kept.get(key); };
+const art = (kind, sd, eggs) => { const key = `${kind}${sd}${eggs}`; if (!kept.has(key)) kept.set(key, kind === 'swallow' ? mud(sd, eggs) : kind === 'squirrel' ? ball(sd) : HOLE.has(kind) ? hollow(sd, eggs) : twigs(kind, sd, eggs)); return kept.get(key); };
 
 // Los nidos que hay ahora: [clase, x, y (en casillas, ya con la altura), número del dibujo, huevos]. El águila y el buitre vuelven siempre
 // al mismo; la garza lo arma para criar. Se rehace cada tanto: no cambia de un cuadro al otro.
@@ -126,10 +144,10 @@ function here(grid, middle) {
       const key = 'h' + c.home, n = c.eggs?.n && c.eggs.home === c.home && !c.sit ? c.eggs.n : 0, o = by.get(key); if (o) { o[4] ||= n; continue; }
       const [x, y, z] = holeOf(grid, c.home); by.set(key, [c.k, x, y - z, c.home % 5, n, true, c.home]); continue;
     }
-    if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'heron' && !c.eggs && !(c.twigs > 0) && !(c.young && c.nest)) || ((c.k === 'owl' || c.k === 'eagle') && (c.floater || (c.young && !c.nest)))) continue;
+    if (c.gone || !KIND[c.k] || c.home == null || c.home < 0 || (c.k === 'squirrel' && (c.mom || !(c.drey > 0))) || (c.k === 'heron' && !c.eggs && !(c.twigs > 0) && !(c.young && c.nest)) || ((c.k === 'owl' || c.k === 'eagle') && (c.floater || (c.young && !c.nest)))) continue;
     if (c.k !== 'vulture' && !grid.tree[c.home]) continue;
     const key = c.k + c.home, o = by.get(key); if (o) { o[4] ||= c.eggs?.n ?? 0; continue; }
-    by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5 + (c.twigs > 0 && c.twigs < TWIGS && !c.eggs ? 10 * Math.ceil(c.twigs / TWIGS * 3) : 0), c.eggs?.n ?? 0, true, c.home]);
+    by.set(key, [c.k, ...middle(grid, c.k, c.home), c.home % 5 + (c.twigs > 0 && c.twigs < TWIGS && !c.eggs ? 10 * Math.ceil(c.twigs / TWIGS * 3) : 0) + (c.k === 'squirrel' && c.drey < LOADS ? 10 * Math.ceil(c.drey / LOADS * 3) : 0), c.eggs?.n ?? 0, true, c.home]);
   }
   for (const n of grid.bareNests ?? []) if (grid.tree[n.i] && !by.has('heron' + n.i)) by.set('bare' + n.i, ['bare', ...middle(grid, 'bare', n.i), n.i % 5, 0, true, n.i]);
   listOf = grid; listAt = now; listV = grid.nestV; return (list = [...by.values()]);

@@ -27,7 +27,7 @@ import { goTo, walking } from './meerkats.js';
 const BUGS = { fox: new Set(['worm', 'beetle', 'cricket', 'hopper', 'caterpillar']), cat: new Set(['cricket', 'hopper']), bear: new Set(['caterpillar', 'beetle', 'worm']) };
 const EATER = { fox: 'zorro', cat: 'gato', bear: 'oso' };
 const REACH = { fox: 7, cat: 6, bear: 3.5 };                              // hasta dónde va por un bicho
-const NAME = { lizard: 'una lagartija', worm: 'una lombriz', beetle: 'un escarabajo', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga' };
+const NAME = { squirrel: 'una ardilla', lizard: 'una lagartija', worm: 'una lombriz', beetle: 'un escarabajo', cricket: 'un grillo', hopper: 'un saltamontes', caterpillar: 'una oruga' };
 const need = v => (1 - v) ** 2;
 const idOf = (w, e) => w.get(e, 'Species').id;
 const feed = (n, k) => { n.hunger = Math.min(1, n.hunger + k); };
@@ -35,6 +35,7 @@ const feed = (n, k) => { n.hunger = Math.min(1, n.hunger + k); };
 // Un bicho o, si está más a mano, una lagartija que ande afuera de su grieta (el gato y el zorro).
 function morsel(grid, x, y, r, id) {
   const b = bugToPeck(grid, x, y, r, BUGS[id]); if (id === 'bear') return b; let best = b, bd = b ? Math.hypot(b.x - x, b.y - y) : r;
+  for (const c of onesOf(grid, 'squirrel')) if (c.k === 'squirrel' && !c.gone && !c.aloft && !c.swim && !(c.z > 0.3) && !c.fast) { const d = Math.hypot(c.x - x, c.y - y) * 0.8; if (d < bd) { bd = d; best = c; } }   // la que bajó al suelo
   for (const c of onesOf(grid, 'lizard')) if (c.k === 'lizard' && !c.gone && !c.aloft && !c.swim && c.s !== 'den' && !(c.z > 0.3)) { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; best = c; } }
   return best;
 }
@@ -100,13 +101,13 @@ export const FARE_JOBS = {
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, id = idOf(w, e), p = w.get(e, 'Position'), M = memoOf(w.get(e, 'Brain')), g = job.bug;
       if (job.got) return ++job.t > 14 ? 'DONE' : 'RUNNING';               // lo mastica
-      if (!g || g.gone || (g.k === 'lizard' && (g.s === 'den' || g.z > 0.3)) || ++job.t > 260 || job.miss > 2) { M.nabAt = tick + 90; return 'FAIL'; }
+      if (!g || g.gone || ((g.k === 'lizard' || g.k === 'squirrel') && (g.s === 'den' || g.z > 0.3)) || ++job.t > 260 || job.miss > 2) { M.nabAt = tick + 90; return 'FAIL'; }
       const d = Math.hypot(g.x - p.x, g.y - p.y - FEET * 0.5), near = muzzleOf(w, e) + 0.55;
       if (d < near && tick >= (job.hitAt ?? 0)) {
         job.hitAt = tick + 14;
-        if (rng() < (g.tired || g.k === 'caterpillar' || g.k === 'worm' ? 0.85 : g.k === 'beetle' ? 0.7 : 0.45) && pounceOn(w, grid, e, g.x, g.y, tick)) {
+        if (rng() < (g.tired || g.k === 'caterpillar' || g.k === 'worm' ? 0.85 : g.k === 'beetle' ? 0.7 : g.k === 'squirrel' ? g.fast ? 0.12 : 0.35 : 0.45) && pounceOn(w, grid, e, g.x, g.y, tick)) {
           if (g.k === 'lizard') { const got = catchLizard(grid, rng, g, EATER[id], tick, p); feed(w.get(e, 'Needs'), 0.1 * got); ate(w.get(e, 'Brain'), 'lizard', true, 0.1 * got, id); count(grid, `${EATER[id]}Lagartija`); job.got = true; job.t = 0; job.label = got < 1 ? 'Se come la cola que soltó una lagartija' : 'Se come una lagartija'; return 'RUNNING'; }
-          die(g, EATER[id]); feed(w.get(e, 'Needs'), id === 'bear' ? 0.02 : g.k === 'worm' ? 0.07 : 0.05); ate(w.get(e, 'Brain'), g.k, true, 0.1, id);
+          die(g, EATER[id]); feed(w.get(e, 'Needs'), id === 'bear' ? 0.02 : g.k === 'squirrel' ? id === 'cat' ? 0.45 : 0.25 : g.k === 'worm' ? 0.07 : 0.05); ate(w.get(e, 'Brain'), g.k, true, 0.1, id);
           count(grid, `${EATER[id]}Bicho`); if (g.k === 'worm') burst(g.x, g.y, 'soil', rng);
           job.got = true; job.t = 0; job.label = `Se come ${NAME[g.k]}`; return 'RUNNING';
         }

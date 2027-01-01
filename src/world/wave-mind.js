@@ -69,7 +69,7 @@ export function waveScores(ctx, e, o) {
 
 // ---- las criaturas chicas ----
 const SWIMS = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'orca', 'whale', 'krill', 'coral', 'urchin', 'clam', 'axolotl', 'octopus', 'seaotter', 'seal', 'turtle', 'penguin', 'stranded', 'ring', 'fish']);
-const PACE = { jaguar: 0.13, monkey: 0.11, tortoise: 0.012, anteater: 0.07, frog: 0.07, scorpion: 0.045, chameleon: 0.02, lizard: 0.08, hedgehog: 0.055, mole: 0.04, crab: 0.06, sloth: 0.012, caiman: 0.05, polar: 0.1 };
+const PACE = { jaguar: 0.13, monkey: 0.11, tortoise: 0.012, anteater: 0.07, frog: 0.07, scorpion: 0.045, chameleon: 0.02, lizard: 0.08, squirrel: 0.09, hedgehog: 0.055, mole: 0.04, crab: 0.06, sloth: 0.012, caiman: 0.05, polar: 0.1 };
 export function waveRun(grid, c, tick) {
   const V = grid.wave; if (!V || !PACE[c.k] || V.know.get(c.e ?? c)?.st !== 'run' || !inPath(grid, c.x, c.y)) return false;
   if (c.s === 'hib' || c.s === 'hole' || c.s === 'under' || c.s === 'carried' || (c.young && c.mom && !c.mom.gone && c.k !== 'jaguar') || ((c.z ?? 0) > 0.6 && (c.k === 'monkey' || c.k === 'sloth' || c.k === 'chameleon'))) return false;   // el que está arriba de un árbol se queda arriba

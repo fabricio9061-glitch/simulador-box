@@ -6,7 +6,7 @@ const RAIZ = process.env.ROOT ?? path.resolve(path.dirname(new URL(import.meta.u
 const [out = '/tmp/fila', solo = ''] = process.argv.slice(2).filter(a => !a.startsWith('--')), crias = process.argv.includes('--crias'), P = 3;   // P: píxeles por punto
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
 // Cómo posa cada criatura para que se vea entera (si no, sale volando o hecha un bollo).
-const POSE = { hedgehog: { s: 'walk', z: 0 }, eagle: { s: 'eat', z: 0 }, owl: { s: 'roost', z: 0 }, heron: { s: 'wait', z: 0 }, vulture: { s: 'wait', z: 0 }, swallow: { s: 'roost', z: 0 }, duck: { s: 'rest', land: 1, z: 0 }, parrot: { s: 'rest', z: 0 }, toucan: { s: 'rest', z: 0 }, crab: { s: 'walk', z: 0 }, bee: { z: 0.1 }, butterfly: { z: 0.1 }, fly: { z: 0.1 }, dragonfly: { z: 0.1 }, turtle: { s: 'up' } };
+const POSE = { squirrel: { s: 'sit', z: 0 }, hedgehog: { s: 'walk', z: 0 }, eagle: { s: 'eat', z: 0 }, owl: { s: 'roost', z: 0 }, heron: { s: 'wait', z: 0 }, vulture: { s: 'wait', z: 0 }, swallow: { s: 'roost', z: 0 }, duck: { s: 'rest', land: 1, z: 0 }, parrot: { s: 'rest', z: 0 }, toucan: { s: 'rest', z: 0 }, crab: { s: 'walk', z: 0 }, bee: { z: 0.1 }, butterfly: { z: 0.1 }, fly: { z: 0.1 }, dragonfly: { z: 0.1 }, turtle: { s: 'up' } };
 const EXTRA = `
 window.__put = (id, sx, sy) => { slices.finish(); const t = TOOLS.find(q => q.id === id), was = tool; tool = t; lastTile = null; try { t.spawn ? spawnAt(sx, sy) : bugTool(sx, sy, true); } finally { tool = was; } };
 window.POSE = ${JSON.stringify(JSON.stringify(POSE))};

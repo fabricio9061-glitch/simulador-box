@@ -1035,7 +1035,7 @@ function popSample(tick) {
   return { d: Math.floor(tick / TICKS_PER_DAY), b: tot(stats.births), x: tot(stats.deaths), ...n, duck: k.duck + k.duckling, frog: k.frog, owl: k.owl, eagle: k.eagle, vulture: k.vulture, heron: k.heron, shark: k.shark, swallow: k.swallow,
     bat: k.bat, anteater: k.anteater, hopper: b.hopper, cricket: b.cricket, butterfly: b.butterfly, caterpillar: b.caterpillar, fly: b.fly, mosquito: b.mosquito, wriggler: b.wriggler, maggot: b.maggot, beetle: b.beetle, spider: b.spider, dragonfly: b.dragonfly, nymph: b.nymph, torito: b.torito, isoca: b.isoca, worm: b.worm,
     hives: (grid.hives ?? []).length, anthills: (grid.anthills ?? []).length,
-    turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, hedgehog: k.hedgehog, chameleon: k.chameleon, lizard: k.lizard, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, octopus: k.octopus, axolotl: k.axolotl, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, dragon: k.dragon, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
+    turtle: k.turtle, tortoise: k.tortoise, scorpion: k.scorpion, mole: k.mole, squirrel: k.squirrel, hedgehog: k.hedgehog, chameleon: k.chameleon, lizard: k.lizard, crab: k.crab, monkey: k.monkey, parrot: k.parrot, toucan: k.toucan, sloth: k.sloth, seal: k.seal, seaotter: k.seaotter, octopus: k.octopus, axolotl: k.axolotl, urchin: k.urchin, clam: k.clam, coral: k.coral, penguin: k.penguin, polar: k.polar, dragon: k.dragon, piranha: k.piranha, jaguar: k.jaguar, caiman: k.caiman, whale: k.whale, orca: k.orca, krill: Math.round(k.krill * 10) / 10, plankton: Math.round(planktonMean(grid) * 100),
     fish: Math.round((grid.lakes ?? []).reduce((t, L) => t + (L.sea ? 0 : L.fish ?? 0), 0)), seapez: ft.big + ft.kid, fry: fts.reduce((n, q) => n + q.kid, 0), roe: fts.reduce((n, q) => n + q.egg, 0) };
 }
 // Los animales que hay, para la tarjeta del mundo y el Historial. El krill va en toneladas y no se suma.
@@ -1493,7 +1493,7 @@ function insideSec(h, skip = []) {
 const inOut = F => [F.inn ? `${F.inn} ${F.here ?? 'adentro'}` : '', F.out ? `${F.out} afuera` : ''].filter(Boolean).join(' y ');
 const homeCount = (F, what) => [F.n ? `${many(F.n, ...what)}: ${inOut(F)}` : '', F.eggs ? many(F.eggs, 'huevo', 'huevos') : ''].filter(Boolean).join(' · ');
 const beingBtn = c => { if (typeof c === 'number') return `<button class="kin" data-id="${c}"><img src="${animalPic(c)}" alt="">${displayName(world, c)}</button>`;
-  const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, name = c.k === 'pfish' ? FISH_SP[c.sp ?? 0].name : c.k === 'spider' ? 'Ver la araña' : c.young ? ({ octopus: 'Pulpito', axolotl: 'Ajolotito', crab: 'Cangrejito', hedgehog: 'Cría', scorpion: 'Cría', lizard: 'Cría' }[c.k] ?? 'Pichón') : c.sex === 'M' ? 'Macho' : 'Hembra'; return c.e == null ? '' : `<button class="kin" data-being="${c.e}"><img src="${lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? ''}" alt="">${name}</button>`; };
+  const id = c.k === 'pfish' ? FISH_ID[c.sp ?? 0] : c.k, name = c.k === 'pfish' ? FISH_SP[c.sp ?? 0].name : c.k === 'spider' ? 'Ver la araña' : c.young ? ({ octopus: 'Pulpito', axolotl: 'Ajolotito', crab: 'Cangrejito', squirrel: 'Ardillita', hedgehog: 'Cría', scorpion: 'Cría', lizard: 'Cría' }[c.k] ?? 'Pichón') : c.sex === 'M' ? 'Macho' : 'Hembra'; return c.e == null ? '' : `<button class="kin" data-being="${c.e}"><img src="${lifeIcon(id) ?? iconHD(id) ?? iconURL(id) ?? ''}" alt="">${name}</button>`; };
 function livesSec(F, what, extra = '') {
   if (!F || !(F.n || F.eggs || F.guests.length)) return null;
   const btns = l => (l.length ? `<div class="gen">${l.slice(0, 24).map(beingBtn).join('')}</div>` : '');
@@ -2938,7 +2938,7 @@ function bugTool(sx, sy, first) {
   if (tool.bug === 'duck' || tool.bug === 'frog') { toast(releaseCritters(grid, tool.bug, tx, ty)); return; }
   const burns = { shark: '¡Un tiburón en la lava!', whale: '¡Una ballena en la lava!', orca: '¡Una orca en la lava!', krill: '¡Krill en la lava!' }[tool.bug];   // no caminan: no tienen cómo salir
   if (burns && landedOn(grid, tx, ty) === 'lava') { releaseHunter(grid, tool.bug, tx, ty, Math.random, world); toast(`${burns} No tiene cómo salir`); return; }
-  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'monkey', 'parrot', 'toucan', 'sloth', 'seal', 'seaotter', 'octopus', 'axolotl', 'urchin', 'clam', 'coral', 'penguin', 'polar', 'dragon', 'jaguar', 'caiman', 'whale', 'orca', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
+  if (['owl', 'eagle', 'vulture', 'heron', 'swallow', 'shark', 'anteater', 'tortoise', 'turtle', 'crab', 'scorpion', 'mole', 'squirrel', 'hedgehog', 'chameleon', 'lizard', 'monkey', 'parrot', 'toucan', 'sloth', 'seal', 'seaotter', 'octopus', 'axolotl', 'urchin', 'clam', 'coral', 'penguin', 'polar', 'dragon', 'jaguar', 'caiman', 'whale', 'orca', 'krill'].includes(tool.bug)) { toast(releaseHunter(grid, tool.bug, tx, ty, Math.random, world)); return; }
   if (tool.bug === 'hive') {
     const h = placeHive(grid, tx, ty);
     toast(h?.flew ? `El enjambre vuela hasta el árbol de hoja más cercano y arma ahí el ${h.name}` : h ? `Nuevo panal: el ${h.name}. De día sus abejas salen a buscar flores` : 'Los panales cuelgan de árboles de hoja (robles, abedules, acacias): en este mapa no queda ninguno libre');
@@ -3161,19 +3161,21 @@ const NEST_CARD = {
   vulture: ['Nido de buitre', 'Unas ramas sobre una repisa de la roca. Los padres traen la comida en el buche.'],
   parrot: ['Hueco de loro', 'Un agujero en el tronco. Adentro van los huevos y los pichones.'],
   toucan: ['Hueco de tucán', 'Un agujero en el tronco. Adentro van los huevos y los pichones.'],
+  squirrel: ['Nido de ardilla', 'Una bola de ramitas, con musgo adentro, en una horqueta alta. La ardilla la lleva de a una ramita en la boca. Ahí duerme y ahí nacen sus crías.'],
   bare: ['Nido de ramas', 'Está vacío. Se lo puede quedar un búho, que no arma nido propio, una garza o un águila. Si nadie lo usa, con los días el viento lo deshace.'],
   swallow: ['Nido de golondrina', 'Una taza de barro, hecha bolita por bolita, pegada bajo un alero, a la roca o a un árbol.'],
   penguin: ['Nido de pingüino', 'Un redondel de piedritas. Los padres se turnan para darles calor a los huevos: si quedan solos mucho rato, se enfrían.'],
 };
 const birdPic = k => k === 'bare' ? landIcon('put_twig') : lifeIcon(k) ?? iconHD(k) ?? iconURL(k) ?? null;
+const nestWhat = k => (k === 'penguin' ? ['pingüino', 'pingüinos'] : k === 'squirrel' ? ['ardilla', 'ardillas'] : ['ave', 'aves']);
 function nestCard(t) {
   const F = nestFolk(grid, t.s), k = t.s.kind; if (!F) return null;
-  return withTiles({ img: birdPic(k), title: NEST_CARD[k][0], act: homeCount(F, k === 'penguin' ? ['pingüino', 'pingüinos'] : ['ave', 'aves']) || 'Vacío ahora', body: `<p>${NEST_CARD[k][1]}</p>` },
-    [res('pals', 'Viven acá', null, '#8fd45f', F.n, 'los padres y los pichones de este nido, también los que salieron.'), F.eggs ? res('egg', 'Huevos', null, '#f0e4c4', F.eggs, 'los que todavía no nacieron.') : null], [livesSec(F, k === 'penguin' ? ['pingüino', 'pingüinos'] : ['ave', 'aves'])]);
+  return withTiles({ img: birdPic(k), title: NEST_CARD[k][0], act: F.built < 6 ? 'Lo está armando' : homeCount(F, nestWhat(k)) || 'Vacío ahora', body: `<p>${NEST_CARD[k][1]}</p>` },
+    [res('pals', 'Viven acá', null, '#8fd45f', F.n, k === 'squirrel' ? 'los que duermen en este nido, también los que salieron.' : 'los padres y los pichones de este nido, también los que salieron.'), F.eggs ? res('egg', 'Huevos', null, '#f0e4c4', F.eggs, 'los que todavía no nacieron.') : null], [livesSec(F, nestWhat(k))]);
 }
 // Los nidos y el panal que hay en un árbol, para la ficha del árbol.
 function treeHomes(i, hive) {
-  return [...nestsInTree(grid, i).map(({ s, F }, n) => { const r = livesSec(F, ['ave', 'aves']); if (!r) return null; r[0] = 'viven' + n; r[1] = NEST_CARD[s.kind][0]; r[4] = birdPic(s.kind); return r; }), hive ? (r => { if (r) { r[0] = 'vivenpanal'; r[1] = hive.name; r[4] = birdPic('hive'); } return r; })(livesSec(hiveFolk(hive, clock.tick), ['abeja', 'abejas'])) : null];
+  return [...nestsInTree(grid, i).map(({ s, F }, n) => { const r = livesSec(F, nestWhat(s.kind)); if (!r) return null; r[0] = 'viven' + n; r[1] = NEST_CARD[s.kind][0]; r[4] = birdPic(s.kind); return r; }), hive ? (r => { if (r) { r[0] = 'vivenpanal'; r[1] = hive.name; r[4] = birdPic('hive'); } return r; })(livesSec(hiveFolk(hive, clock.tick), ['abeja', 'abejas'])) : null];
 }
 // La cueva de un pulpo, en el fondo de la costa.
 function octoDenCard(d) {

@@ -21,7 +21,7 @@ const K = {
   seal: { push: 160, out: 45, gap: 0, R: 0.42, r: 0.22, fit: c => c.s === 'rest' || c.s === 'nurse' },
   seaotter: { push: 140, out: 55, gap: 0, R: 0.36, r: 0.16, as: 'float', then: 'belly', fit: c => c.s === 'float' || c.s === 'sleep' || c.s === 'groom' },
   polar: { push: 0, out: 60, gap: 100, R: 0.46, r: 0.2, fit: c => c.s === 'rest' }, jaguar: { push: 0, out: 60, gap: 100, R: 0.42, r: 0.18, fit: c => c.s === 'rest' },
-  hedgehog: { push: 100, out: 34, gap: 50, R: 0.13, r: 0.06, fit: c => c.s === 'den' }, mole: { push: 100, out: 34, gap: 45, R: 0.1, r: 0.05, fit: c => c.s === 'nest' },
+  squirrel: { push: 90, out: 34, gap: 45, R: 0.09, r: 0.05, fit: c => c.s === 'drey' }, hedgehog: { push: 100, out: 34, gap: 50, R: 0.13, r: 0.06, fit: c => c.s === 'den' }, mole: { push: 100, out: 34, gap: 45, R: 0.1, r: 0.05, fit: c => c.s === 'nest' },
   scorpion: { push: 110, out: 30, gap: 26, R: 0.09, r: 0.04, fit: c => c.s === 'hole' || c.s === 'wait' },
   bat: { push: 120, out: 60, gap: 0, R: 0.1, r: 0.05, fit: c => c.s === 'roost' },
 };

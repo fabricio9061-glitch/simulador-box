@@ -28,7 +28,7 @@ SPECIES.boa = {
 FOODWEB.snake = { name: 'Culebra', level: 3, eats: ['lizard', 'chameleon', 'frog', 'mouse', 'rabbit', 'chicken', 'tortoise', 'carroña'] };
 FOODWEB.viper = { name: 'Víbora cornuda', level: 3, eats: ['mouse', 'lizard', 'scorpion', 'cricket', 'hopper', 'rabbit', 'meerkat', 'carroña'] };
 FOODWEB.cobra = { name: 'Cobra', level: 3, eats: ['chameleon', 'lizard', 'mouse', 'snake', 'viper', 'frog', 'chicken', 'meerkat', 'rabbit', 'tortoise', 'huevos', 'carroña'] };
-FOODWEB.boa = { name: 'Boa', level: 3, eats: ['chameleon', 'mouse', 'rabbit', 'chicken', 'pig', 'boar', 'cerdoli', 'monkey', 'parrot', 'toucan', 'frog', 'carroña'] };
+FOODWEB.boa = { name: 'Boa', level: 3, eats: ['squirrel', 'chameleon', 'mouse', 'rabbit', 'chicken', 'pig', 'boar', 'cerdoli', 'monkey', 'parrot', 'toucan', 'frog', 'carroña'] };
 CAUSE.culebra = 'snake'; CAUSE['víbora cornuda'] = 'viper'; CAUSE.cobra = 'cobra'; CAUSE.boa = 'boa';
 // Quién las come: el tejón de la miel, a las venenosas sobre todo; el águila las levanta del suelo; el jaguar, a la boa.
 SPECIES.ratel.prey.push('viper', 'cobra'); FOODWEB.ratel.eats.push('viper', 'cobra');

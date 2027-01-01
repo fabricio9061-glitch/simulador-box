@@ -57,7 +57,7 @@ export const DEFENSE = {
   owl: { hit: 4, did: 'me clavó las garras' },
   monkey: { hit: 2, did: 'me mordió', ally: 0.7, allyDid: 'la tropa me corrió a los gritos y a los mordiscos' },
   chameleon: { hit: 0.6, did: 'me mordió' }, lizard: { hit: 0.2, did: 'me mordió' },
-  hedgehog: { hit: 5, did: 'me clavó las púas' },
+  squirrel: { hit: 1.2, did: 'me mordió' }, hedgehog: { hit: 5, did: 'me clavó las púas' },
   scorpion: { hit: 0.4, did: 'me picó con la cola', venom: 6 }, crab: { hit: 0.6, did: 'me apretó con la pinza' },
   heron: { hit: 2, did: 'me tiró picotazos' },
   parrot: { hit: 2, did: 'me mordió con el pico' },
@@ -73,7 +73,7 @@ export const DEFENSE = {
   shark: { hit: 40, did: 'me mordió' },
 };
 // La vida de las criaturas, con la misma vara.
-export const BODY = { camazotz: 900, dragon: 700, seal: 90, seaotter: 28, kraken: 1500, axolotl: 1, octopus: 3, urchin: 0.5, coral: 3, clam: 0.4, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, chameleon: 2, lizard: 0.3, hedgehog: 5, mole: 0.5, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
+export const BODY = { camazotz: 900, dragon: 700, seal: 90, seaotter: 28, kraken: 1500, axolotl: 1, octopus: 3, urchin: 0.5, coral: 3, clam: 0.4, penguin: 9, polar: 240, jaguar: 140, caiman: 140, anteater: 70, eagle: 26, owl: 14, monkey: 18, scorpion: 1.2, chameleon: 2, lizard: 0.3, squirrel: 2, hedgehog: 5, mole: 0.5, crab: 2, parrot: 6, toucan: 5, sloth: 22, heron: 12, whale: 3000, duck: 6, vulture: 26, shark: 300, orca: 1600, turtle: 90, tortoise: 40, frog: 1.5, bat: 0.6, swallow: 0.6 };
 const ALLIED = { gorilla: 'su familia', lion: 'la manada', wolf: 'la manada', boar: 'la piara', chicken: 'el gallo', pig: 'los otros cerdos', cerdoli: 'la piara', cow: 'las otras vacas', elephant: 'la familia', monkey: 'la tropa', penguin: 'los otros pingüinos', whale: 'las otras ballenas', orca: 'la familia' };
 
 let G = null;

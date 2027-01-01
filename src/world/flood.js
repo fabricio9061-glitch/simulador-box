@@ -13,7 +13,7 @@ import { canGo } from './heed-small.js?v=861';
 import { dropQuarry } from './quarry.js?v=861';
 import { foeHitting, bitesBack, wayOut } from '../ai/struck.js?v=861';
 
-const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
+const LAND = new Set(['sloth', 'jaguar', 'monkey', 'anteater', 'crab', 'scorpion', 'mole', 'squirrel', 'hedgehog', 'chameleon', 'lizard', 'tortoise']);      // se mojan y nadan hasta la orilla
 const WATER = new Set(['pfish', 'tadpole', 'shark', 'orca', 'duck', 'caiman', 'turtle', 'frog']);   // tienen lago (o mar) propio
 
 // Los hormigueros y termiteros que tapa el agua: se pierden, con las que estaban adentro.

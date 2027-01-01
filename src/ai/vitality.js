@@ -288,7 +288,7 @@ const NO_BODY = new Set(['krill', 'ring', 'fish', 'stranded', 'coral']);
 const WINGS = new Set(['camazotz', 'dragon', 'parrot', 'toucan', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'bat']);
 const FINS = new Set(['pfish', 'shark', 'whale', 'orca', 'tadpole', 'turtle']);
 // De sangre caliente y sin cueva ni sur: sienten el frío de una nevada a la intemperie.
-const WARM = new Set(['camazotz', 'dragon', 'seal', 'seaotter', 'penguin', 'polar', 'parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'jaguar', 'anteater']);
+const WARM = new Set(['camazotz', 'dragon', 'seal', 'seaotter', 'penguin', 'polar', 'parrot', 'toucan', 'sloth', 'duck', 'owl', 'eagle', 'vulture', 'heron', 'swallow', 'monkey', 'squirrel', 'jaguar', 'anteater']);
 export const hasBody = c => !!c && !c.gone && c.e != null && !!c._H && !NO_BODY.has(c.k);
 export function critterVital(w, c, tick) {
   let v = c.vt;
