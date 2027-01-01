@@ -15,6 +15,7 @@ import { childrenOf, nameOf } from './family.js';
 import { opinion, foesOf, friendsOf, bond, FRIEND } from './social.js';
 import { mindOf } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
@@ -148,7 +149,7 @@ export function chooseSite(w, grid, root, v, e, rng, near = null, safe = null) {
     found.push([Math.min(1, trees / 25) + Math.min(1, food / 5) * 0.8 + free / 169 - Math.hypot(water[0] - x, water[1] - y) / 26 - danger * 0.5 - (vol ? 0.8 : 0) - dread * 2 - Math.abs(d - (safe ? 32 : 35 + m.curious * 35)) / 60, x, y]);
   }
   found.sort((a, b) => b[0] - a[0]);
-  for (const [, x, y] of found.slice(0, 12)) if (findPath(grid, v.center[0], v.center[1], x, y, { adjacent: true, maxNodes: 20000 })) return [x, y];
+  for (const [, x, y] of found.slice(0, 12)) if (findPath(grid, v.center[0], v.center[1], x, y, { adjacent: true, wade: AFOOT, maxNodes: 20000 })) return [x, y];
   return null;
 }
 

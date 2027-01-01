@@ -13,7 +13,8 @@ const beat = (ms, per, e) => { const u = ms / per + e * 0.618; return u - Math.f
 
 export function rideOf(w, e, brain, ms) {
   if (brain?.march && brain.canoe != null) e = brain.canoe;                 // en el bote de guerra reman todos a la vez
-  const j = brain?.job; if (!brain || brain.over != null || brain.mad?.z) return null;
+  const j = brain?.job; if (j?.type === 'SitLap' && j.sit && !(brain.mad?.z)) return { how: 'sit', seat: 27, lap: true, dx: 0 };   // en el suelo, con las piernas estiradas (ai/unicorn.js)
+  if (!brain || brain.over != null || brain.mad?.z) return null;
   if (j?.type === 'WhaleHunt' && j.aboard) return j.row ? { how: 'row', u: beat(ms, 1500, e), ...SEATS.skiff } : { how: 'stand' };
   const b = brain.canoe ?? (j?.type === 'FishBoat' && j.aboard ? j.boat : null), bt = b != null ? w.get(b, 'Boat') : null; if (!bt) return null;
   const S = SEATS[bt.kind]; if (!S) return { how: 'stand' };
@@ -23,7 +24,7 @@ export function rideOf(w, e, brain, ms) {
   if (bt.kind !== 'umiak' || j?.phase === 'fish') return { how: 'sit', rod: j?.phase === 'fish', ...S };
   return bt.moving && !brain.march?.turn ? { how: 'row', u: beat(ms, bt.shark ? 950 : 1500, e), ...S } : { how: 'rest', ...S };
 }
-export const rideKey = r => (r ? r.how + (r.rod ? 'r' : '') + Math.round((r.u ?? 0) * 24) + ',' + (r.seat ?? '') : '');
+export const rideKey = r => (r ? r.how + (r.rod ? 'r' : r.lap ? 'l' : '') + Math.round((r.u ?? 0) * 24) + ',' + (r.seat ?? '') : '');
 
 // El cuerpo en cada momento de la remada: inclinación, y desde el hombro, la mano de arriba (top) y hacia dónde apunta el remo (a). La de abajo agarra a LOW puntos.
 const LOW = 5.5, ease = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * k;

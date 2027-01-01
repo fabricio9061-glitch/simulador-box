@@ -9,6 +9,7 @@
 // Todo va en coordenadas de los pies. Los que trepan (la cabra) cruzan los paredones, más despacio.
 import { SPECIES } from '../data/species.js';
 import { MinHeap } from '../core/heap.js';
+import { wadeCost } from './ford.js';
 import { hash } from '../core/rng.js';
 import { B } from './biomes.js';
 import { GX, nearRock, rockMass, rockHeight, stepOf, tallAt, dropChips, caveWalls } from '../render/mountain.js?v=867';
@@ -19,13 +20,14 @@ const DETOUR = 34, SMALL = 5;                             // el rodeo más largo
 export const RAMP_R = 4.2;                                 // medio ancho de una cuesta, en puntos
 
 // Quién está buscando camino ahora: si trepa y cuánto le pesa una cuesta (el cansado, el viejo y el rengo prefieren rodear).
-export const who = { climb: false, steep: 1, heavy: false, crush: false };                 // heavy: no pisa un puente de tablas (el elefante de verdad prueba el piso con la pata y no sube a lo que cede)
+export const who = { climb: false, steep: 1, heavy: false, crush: false, canWade: 0, wade: 0 };                 // heavy: no pisa un puente de tablas (el elefante de verdad prueba el piso con la pata y no sube a lo que cede)
 export function asWalker(w, e) {
   who.climb = CLIMBERS.has(w.get(e, 'Species')?.id); who.heavy = w.get(e, 'Species')?.id === 'elephant'; who.crush = !!SPECIES[w.get(e, 'Species')?.id]?.mutant;   // el mutante no rodea un hormiguero ni una madriguera: los pisa (trampled.js)
+  who.canWade = wadeCost(w.get(e, 'Species')?.id, SPECIES[w.get(e, 'Species')?.id]); who.wade = 0;   // canWade: lo que le cuesta el agua bajita; wade: lo que vale ahora (solo mientras busca camino y camina)
   const n = w.get(e, 'Needs'), v = w.get(e, 'Vital');
   who.steep = who.climb ? 0.2 : 1 + (1 - (n?.energy ?? 1)) * 2 + (v?.injury?.sev ?? 0) * 3;
 }
-export function asAnyone() { who.climb = who.heavy = who.crush = false; who.steep = 1; }
+export function asAnyone() { who.climb = who.heavy = who.crush = false; who.steep = 1; who.canWade = who.wade = 0; }
 
 let A = null;                                             // los escalones por punto, guardados entre una pincelada y otra
 function levels(map, sea) {
@@ -57,7 +59,7 @@ const ONES = new Proxy({}, { get: () => 1 });              // (la orilla no cuen
 
 // Rehace todo. Se llama al crear o cargar un mundo y cuando cambia el terreno, antes de pintar el suelo. Deja map.ramps y grid.height.
 export function raiseHeights(grid, sea) {
-  const { map } = grid, W = grid.w, H = grid.h, N = W * H, bw = W * GX, bh = H * GX, s = map.seed ?? 1, { level, cave } = levels(map, sea);
+  const { map } = grid; map.seaLvl = sea; const W = grid.w, H = grid.h, N = W * H, bw = W * GX, bh = H * GX, s = map.seed ?? 1, { level, cave } = levels(map, sea);
   const wall = new Uint8Array(bw * bh), rocky = new Uint8Array(N), near = new Uint8Array(N);
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
     if (!nearRock(map, tx, ty)) continue;

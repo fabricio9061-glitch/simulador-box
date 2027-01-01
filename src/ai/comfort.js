@@ -26,7 +26,7 @@ import { FIRST_LAND } from '../world/biomes.js';
 import { goingHome } from '../world/habitat.js';
 import { social } from '../world/animal-life.js';
 
-const WADES = new Set(['cow', 'deer', 'moose', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
+const WADES = new Set(['cow', 'deer', 'moose', 'unicorn', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
 const MUTANT = new Set(['coloso', 'socavon', 'engendro', 'encono', 'raigon', 'amasijo', 'lobizon']);   // sienten el calor y el frío, pero su mente rota no para a cuidarse
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 // Desde cuánto le molesta.
@@ -151,7 +151,7 @@ function trip(grid, c, tick, env, T) {
     list.push({ how: 'shade', at: coverBy(grid, x, y, 9), v: 0.7 });
   } else if (sunUp(env.hour, grid.weather === 'rain')) list.push({ how: 'sun', at: sunnyBy(grid, x, y, 6), v: 0.7 });
   const q = pick(c, x, y, list); if (!q) return null;
-  const via = groundVia(grid, c.x, c.y, q.at[0] + 0.5, q.at[1] + 0.6, 1500); return via && { how: q.how, via: [...via, [q.at[0] + 0.5, q.at[1] + 0.6]], t: 0, on: false, n: 500 + Math.floor((c.ph ?? 0.5) * 300) };
+  const via = groundVia(grid, c.x, c.y, q.at[0] + 0.5, q.at[1] + 0.6, 1500, c); return via && { how: q.how, via: [...via, [q.at[0] + 0.5, q.at[1] + 0.6]], t: 0, on: false, n: 500 + Math.floor((c.ph ?? 0.5) * 300) };
 }
 // Cada tick, antes de lo suyo. true: está en eso.
 export function cozyStep(grid, c, tick, env) {

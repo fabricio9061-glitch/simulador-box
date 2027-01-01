@@ -13,7 +13,7 @@ import { mindOf } from './mind.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { muzzleOf } from './reach.js';
 
-const FIGHTERS = new Set(['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli']);
+const FIGHTERS = new Set(['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'boar', 'pig', 'cerdoli']);
 const CLAWS = new Set(['jaguar', 'polar']);                                // criaturas (world/critters.js) que pelean con golpes propios
 const idOf = (w, e) => typeof e === 'number' ? w.get(e, 'Species')?.id : e?.k, male = (w, e) => w.get(e, 'Sex')?.sex === 'M';
 export const fighter = (w, e) => typeof e === 'number' ? FIGHTERS.has(idOf(w, e)) : CLAWS.has(e?.k);
@@ -32,6 +32,7 @@ export function pickMove(ctx, e, foe) {
     case 'goat': return r < 0.6 ? 'crash' : 'hook';
     case 'deer': return !male(w, e) ? 'stomp' : r < 0.4 ? 'ram' : 'hook';
     case 'moose': return !male(w, e) || r < 0.6 ? 'stomp' : 'hook';
+    case 'unicorn': return r < 0.5 ? 'hook' : r < 0.8 && !tiny ? 'ram' : 'stomp';   // primero el cuerno; también patea y muerde (Ctesias)
     case 'pig': return r < (male(w, e) ? 0.5 : 0.2) ? 'slash' : 'nip';
     case 'boar': case 'cerdoli': return r < (male(w, e) ? 0.85 : 0.5) ? 'slash' : 'nip';
   }

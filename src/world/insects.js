@@ -521,7 +521,7 @@ function hop(grid, rng, b, from) {
   b.t = 60;
 }
 
-const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli']);
+const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'boar', 'pig', 'cerdoli']);
 // Cómo nace cada bicho (de un huevo, o la mariposa del capullo), con su sexo: las hembras después ponen huevos.
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 const MAKE = {

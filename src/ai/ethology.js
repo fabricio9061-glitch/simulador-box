@@ -42,7 +42,7 @@ export const hidingYoung = (w, e) => {
 // ---- la que anda al lado de su madre desde que nace (elefante, vaca, alce, oveja) ----
 // El recién nacido duerme mucho: si la madre se fue a comer lejos, vuelve por él (hacen lo mismo las que escondían a la
 // suya, cuando ya la sacaron del escondite).
-const WALKERS = new Set(['gorilla', 'elephant', 'cow', 'moose', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']), CLOSE_DAYS = 2.5;
+const WALKERS = new Set(['gorilla', 'elephant', 'cow', 'moose', 'unicorn', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']), CLOSE_DAYS = 2.5;
 export function straggler(w, e, r = 0) {
   let best = null, bd = r;
   for (const o of w.query('Family', 'Species', 'Health', 'Age')) {

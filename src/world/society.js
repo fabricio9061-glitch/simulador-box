@@ -9,6 +9,7 @@ import { childrenOf, nameOf } from './family.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
+import { AFOOT } from './ford.js';
 import { wantsRule } from './own-call.js?v=867';
 import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=867';
 import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=867';
@@ -121,7 +122,7 @@ function targetApproval(w, village, tick) {
 }
 
 // El que hereda desde otro pueblo tiene que poder llegar caminando: del otro lado del mar no se puede.
-const canCome = (w, grid, v, e) => { if (!grid || !v.center || (w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) return true; const p = w.get(e, 'Position'); return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { maxNodes: 20000, adjacent: true }); };
+const canCome = (w, grid, v, e) => { if (!grid || !v.center || (w.get(e, 'Home').village ?? 0) === (v.id ?? 0)) return true; const p = w.get(e, 'Position'); return !!findPath(grid, Math.floor(p.x), Math.floor(p.y), v.center[0], v.center[1], { wade: AFOOT, maxNodes: 20000, adjacent: true }); };
 
 // ¿Este quiere sacar a quien los guía? Lo piensa cada uno: cómo le va, cómo se lleva con él y cuánto hace que está. Al que recién llega no le echan la culpa de lo que ya estaba mal:
 // con los de verdad también pasa, los primeros meses la gente culpa al anterior (ajps.org/2021/03/04/presidential-approval-and-the-inherited-economy). Hasta la v858 lo decidía un número

@@ -88,7 +88,7 @@ export function drinkStep(grid, rng, o, tick, env) {
     if (wet && treeOver(grid, p[0], p[1])) { p = clearShore(grid, wet, p); wet = wetBeside(grid, p[0], p[1]); }   // que no quede tapado por un árbol de la orilla
     if (!p || !wet) { o.dkNo = tick + 250; return false; }                 // no hay agua cerca: más tarde vuelve a probar
     const [px, py] = T.skim ? [wet[0] + 0.5, wet[1] + 0.5] : [p[0] + 0.5 + (wet[0] - p[0]) * 0.42, p[1] + (wet[1] < p[1] ? 0.08 : wet[1] > p[1] ? 0.96 : 0.6)];   // en la orilla, al borde del agua (no adentro)
-    const via = T.fly ? [] : groundVia(grid, o.x, o.y, p[0] + 0.5, p[1] + 0.5);   // caminando: rodea los lagos (no cruza el agua)
+    const via = T.fly ? [] : groundVia(grid, o.x, o.y, p[0] + 0.5, p[1] + 0.5, 8000, o);   // caminando: rodea los lagos (no cruza el agua)
     if (!via) { cutOff.set(o, [...no, { x: p[0], y: p[1], until: tick + LATER }]); o.dkNo = tick + (no.length < 8 ? 20 : 250); return false; }
     o.dk = { x: px, y: py, wx: wet[0], wy: wet[1], ph: 'go', ss: o.s, st: o.t, sx: o.x, sy: o.y, sz: o.z ?? 0, t: 0, via };
     o.s = T.go; o.via = null;
