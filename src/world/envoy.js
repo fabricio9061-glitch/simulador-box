@@ -99,7 +99,7 @@ export function answer(w, grid, root, v, u, T, e, host, tick, rng) {
   }
   return { yes, say };
 }
-const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s), low = s => (s ? s[0].toLowerCase() + s.slice(1) : s);
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 export const headline = (root, title, text) => { root.headline = { title, text }; };   // main.js lo muestra en grande
 
 // El barco que tenía apartado queda libre para otro.
