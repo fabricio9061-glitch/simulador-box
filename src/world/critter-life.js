@@ -345,7 +345,7 @@ const snapP = o => ({ e: o.e, mi: o.mi, gen: o.gen ?? 0 });
 // Lo que apunta a otra criatura (la madre, el de adelante en la fila, la pareja) se guarda como índice; lo que apunta a
 // cosas que cambian (la presa, el hormiguero) no se guarda y la criatura vuelve a decidir. Las bandadas en vuelo
 // se guardan ya llegadas (o ya en el sur), y los murciélagos que andan afuera vuelven a su colonia.
-const DROP = new Set(['_ridge', 'wash', 'cool', 'flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt', '_cx', '_cy', '_fish']);
+const DROP = new Set(['_ridge', 'wash', 'cool', 'flock', 'prey', 'preyE', 'hill', 'last', 'skip', 'lick', 'rx', 'ry', 'rz', 'eyes', 'meal', 'slot', 'ox', 'oy', 'oz', '_lx', '_ly', '_lz', '_mt', '_cx', '_cy', '_fish', 'plan', 'planDone', 'planAt']);
 const REFS = ['mom', 'lead', 'mate', 'mate2', 'bride'];
 export function packCritters(grid) {
   const cs = grid.critterState;
@@ -411,7 +411,7 @@ export function packCritters(grid) {
     if (c.aim) o.aim = { ...c.aim };                                     // y adónde echaba fuego
     if (c.reborn) o.reborn = { ...c.reborn };                            // volvió de la muerte (risen.js)
     if (c.soul) o.soul = c.soul;                                         // la ballena muerta: quién era (soul.js)
-    packCarried(c, o);                                                   // la suerte y lo que le susurraron
+    packCarried(c, o);                                                   // su plan, la suerte y lo que le susurraron
     packDrink(c, o);
     return o;
   });

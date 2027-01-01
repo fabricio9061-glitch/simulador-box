@@ -1,5 +1,5 @@
-// Lo que la bendición y el susurro le dejaron a una criatura chica o a un insecto (world/bless.js y world/whisper.js), para guardarlo con la partida:
-// la suerte, cuánto cree en la voz, la idea que está pensando, el carácter prestado por un día y lo que sospecha de los demás.
+// Lo que lleva consigo cada criatura chica o insecto al guardar la partida: su plan, la suerte, cuánto cree en la voz,
+// la idea que está pensando, el carácter prestado por un día y lo que sospecha de los demás.
 // Los animales grandes y la gente no pasan por acá: su Brain se guarda entero.
 // Además avisa cuando entra al mundo uno que ya traía algo: las abejas, hormigas y termitas que dormían adentro del nido, y las de un enjambre suelto,
 // aparecen un rato después de abrir la partida, cuando las listas de marcados ya están armadas. Un sistema que lleve una lista así usa arrivals().
@@ -7,6 +7,16 @@ const PLAIN = ['luck', 'luckAt', 'luckSaves', 'luckSeen', 'luckNext', 'faith'];
 const flat = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v == null || typeof v !== 'object'));
 export function packCarried(c, o) {
   for (const k of PLAIN) if (c[k] != null) o[k] = c[k];
+  // Su plan (ai/inner.js) puede seguir avanzando después de guardar. Copiamos los pasos, sin referencias al mundo.
+  const p = c.plan, done = c.planDone;
+  if (Number.isFinite(c.planAt)) o.planAt = c.planAt;
+  if (p && Array.isArray(p.steps) && p.steps.every(s => typeof s === 'string') &&
+      Number.isInteger(p.i) && p.i >= 0 && p.i < p.steps.length && typeof p.text === 'string' && Number.isFinite(p.until)) {
+    o.plan = { steps: p.steps.slice(), i: p.i, text: p.text, on: !!p.on, until: p.until };
+    if (Number.isFinite(p.at)) o.plan.at = p.at;
+    if (Number.isFinite(p.base)) o.plan.base = p.base;
+  }
+  if (done && Number.isFinite(done.at) && typeof done.text === 'string') o.planDone = { at: done.at, text: done.text };
   if (c.sway) o.sway = [...c.sway];
   if (c.whispN) o.whispN = [...c.whispN];
   if (c.whisp) o.whisp = { ...c.whisp };

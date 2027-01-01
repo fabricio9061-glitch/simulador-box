@@ -35,6 +35,8 @@ const WEATHER = ['weather', 'hot', 'sun', 'dryDays', 'storm'];
 // revivir o mutar, conserva el susto, la alarma, la bronca y lo que acababa de ver u oír.
 function saveBrain(b) {
   const out = restBrain(b);
+  // Al abrir vuelve a elegir su tarea. Conserva el objetivo, sin dar por hecho lo que estaba intentando.
+  if (b.plan) out.plan = { ...b.plan, steps: [...b.plan.steps], on: false, base: undefined };
   for (const k of ['shook', 'alarm', 'ire', 'aware', 'retreat', 'call']) if (b[k] != null) out[k] = b[k];
   return out;
 }
