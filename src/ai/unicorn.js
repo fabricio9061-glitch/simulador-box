@@ -6,8 +6,8 @@
 // · El Fisiólogo y los bestiarios de la Edad Media: los animales esperan en la orilla hasta que mete el cuerno y limpia el agua. Se acerca a una
 //   muchacha sentada, le apoya la cabeza en la falda y se duerme. Su enemigo es el león, que se pone detrás de un árbol para que se le clave el cuerno.
 // Acá nada lo obliga: cada unicornio decide si se arrima, si se planta o si corre; la muchacha decide si se sienta o sigue con lo suyo.
-import { armsLength, slide } from './fight-moves.js?v=887';
-import { phaseOf } from '../core/calendar.js?v=887';
+import { armsLength, slide } from './fight-moves.js?v=888';
+import { phaseOf } from '../core/calendar.js?v=888';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -22,7 +22,7 @@ import { mindOf, remember } from './mind.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { waterFor } from './utility.js';
 import { goTo, walking } from './meerkats.js';
-import { uniSights, afterUni } from '../world/unicorn-folk.js?v=887';
+import { uniSights, afterUni } from '../world/unicorn-folk.js?v=888';
 
 const isU = (w, e) => w.get(e, 'Species')?.id === 'unicorn';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (w, e) => w.get(e, 'Position');

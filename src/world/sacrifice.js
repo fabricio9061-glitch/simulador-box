@@ -10,21 +10,22 @@
 // village.rited = lo último: { at, end, how: 'refused' | 'nobody' | 'fled' | 'hidden' | 'stopped' | 'spared' | 'done' | 'off', name, kid, self, yes, no }     village.rites = [cuándo murió alguien]
 // fe.life = { at, how: 'faith' | 'fear' | 'no' }     fe.lost = { at, name, kid, k: cuánto le pesa }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=887';
+import { hourOf } from '../core/calendar.js?v=888';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
+import { SPECIES } from '../data/species.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { tieWord } from './life.js?v=887';
-import { adultsOf } from './orders.js?v=887';
-import { tally } from './brawl.js?v=887';
-import { witnessed } from './prayers.js?v=887';
-import { fe, feOf, nudge } from './faith.js?v=887';
-import { altarFor } from './worship.js?v=887';
+import { tieWord } from './life.js?v=888';
+import { adultsOf } from './orders.js?v=888';
+import { tally } from './brawl.js?v=888';
+import { witnessed } from './prayers.js?v=888';
+import { fe, feOf, nudge } from './faith.js?v=888';
+import { altarFor } from './worship.js?v=888';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0], vid = v => v?.id ?? 0, luck = (e, t, k, x = 0.3) => (hash(e, t, k) - 0.5) * x;
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']), kin = (w, e, o) => KIN.has(tieWord(w, e, o)), here = (w, e, v) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0 && (w.get(e, 'Home')?.village ?? 0) === vid(v);
@@ -32,7 +33,7 @@ const see = (w, e, x) => { const q = fe(w, e); q.view = Math.round(clamp((q.view
 const mine = (w, e, v) => { const l = feOf(w, e)?.life; return v?.rite && l?.at === v.rite.at ? l : null; }, hears = (w, e) => { const q = feOf(w, e); return !!q && ((q.d.you ?? 0) >= 0.3 || ((q.view ?? 0) < -0.3 && (q.d.you ?? 0) > 0.08)); };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 export const altarOf = (w, v) => { const a = altarFor(w, v, 'you'); return a != null && w.get(a, 'Structure').lv > 0 ? a : null; };
-export const KID = 7;                                                      // con menos días que esto es un bebé: no lo nombra nadie
+export const KID = SPECIES.human.adultDays * 0.35;   // con menos días que esto es un bebé: no lo nombra nadie
 
 // ---- pedir ----
 export function askLife(w, grid, v, tick) {
