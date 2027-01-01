@@ -13,12 +13,12 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=891';
-import { dutyOf } from './discipline.js?v=891';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=891';
-import { clutterIn } from './clearing.js?v=891';
-import { bothersIn } from './in-the-way.js?v=891';
-import { pensOf } from './ranch.js?v=891';
+import { vowOf } from './together.js?v=892';
+import { dutyOf } from './discipline.js?v=892';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=892';
+import { clutterIn } from './clearing.js?v=892';
+import { bothersIn } from './in-the-way.js?v=892';
+import { pensOf } from './ranch.js?v=892';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
@@ -86,6 +86,7 @@ export function tasksSystem(w, grid, v, tick) {
     const b = w.get(e, 'Brain');
     if (lifeStage(w, e) === 'young' || w.has(e, 'Soldier') || w.has(e, 'Healer') || v.caravan?.trader === e) { b.task = w.has(e, 'Soldier') ? dutyOf(b, tick) : null; continue; }   // (al soldado castigado le tocan tareas: discipline.js)
     if (v.lowFood !== 2 && hasShop(w, v, e)) { b.task = 'keeper'; continue; }   // vive de su tienda. Si en el pueblo hay hambre, da una mano como todos
+    if ((w.get(e, 'Sick')?.severity ?? 0) > 0.3 && b.job?.type === 'SickBed') continue;   // en cama no trabaja: su parte la toma otro. Contaba igual, y un pueblo con gripe tenía de constructores a ocho enfermos
     adults.push(e);
   }
   const people = [...w.query('Person')].length;
@@ -116,7 +117,7 @@ export function tasksSystem(w, grid, v, tick) {
 
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
 export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
-const FED = 0.65;
+const FED = 0.55;
 export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0) {
   const t = TASKS[task];
   const herd = task === 'herder' || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan

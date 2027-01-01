@@ -24,19 +24,19 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=891';
+import { spite } from '../ai/own-way.js?v=892';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=891';
-import { rulerOf } from './peoples.js?v=891';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=892';
+import { rulerOf } from './peoples.js?v=892';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=891';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=891';
-import { WHY, kin, wrong } from './brawl.js?v=891';
-import { learnUse } from './customs.js?v=891';
-import { mourns } from './unicorn-folk.js?v=891';
+import { invaders } from './invaders.js?v=892';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=892';
+import { WHY, kin, wrong } from './brawl.js?v=892';
+import { learnUse } from './customs.js?v=892';
+import { mourns } from './unicorn-folk.js?v=892';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera

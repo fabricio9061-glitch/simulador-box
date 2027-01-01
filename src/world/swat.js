@@ -8,7 +8,7 @@
 // El gesto lo dibuja render/rig-human.js ('slap', 'clap' y 'shoo') con lo que queda en brain.swat: { at, how, k, hit, got, miss }.
 import { mindOf } from '../ai/mind.js';
 import { share } from '../ai/own-way.js';
-import { raceOf } from '../data/races.js?v=891';
+import { raceOf } from '../data/races.js?v=892';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
 import { die, scared } from './critter-mind.js';

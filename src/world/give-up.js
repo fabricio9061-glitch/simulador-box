@@ -14,11 +14,11 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { dirty } from './clearing.js?v=891';
+import { dirty } from './clearing.js?v=892';
 import { dangerAt } from './danger.js';
 import { FIELD_R, chooseField, landField } from './townplan.js';
-import { grabAt } from './encroach.js?v=891';
-import { dreadAt } from './safe-place.js?v=891';
+import { grabAt } from './encroach.js?v=892';
+import { dreadAt } from './safe-place.js?v=892';
 
 const TPD = TICKS_PER_DAY, EVERY = 300, IDLE = 1.5 * TPD, FORGET = 12 * TPD, REST = TPD / 2, NO = 0.6;
 const PEN = new Set([BUILD.FENCE, BUILD.GATE]);
@@ -108,6 +108,7 @@ export function giveUpSystem(w, grid, v, tick) {
     const q = { done: o.done, dirt: o.dirt, at: tick, ...old[o.key], no: 0, why: null };
     q.dirt = Math.max(q.dirt, o.dirt); q.done = Math.min(q.done, o.done);      // volvió a crecer monte, o la bajaron: se cuenta desde ahí
     if (o.done - q.done + q.dirt - o.dirt >= (o.kind === 'field' ? Math.max(3, o.tiles.length * 0.1) : 1)) Object.assign(q, { done: o.done, dirt: o.dirt, at: tick });   // la adelantaron; un surco cada tantos días no cuenta
+    if (v.lowFood === 2) q.at = Math.min(tick, q.at + EVERY);                   // con hambre todos juntan comida: está parada por eso, no porque nadie la quiera
     works[o.key] = q;
   }
   const idle = list.filter(o => tick - works[o.key].at >= IDLE);
