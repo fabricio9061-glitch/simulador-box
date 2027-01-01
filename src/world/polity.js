@@ -18,17 +18,17 @@ import { YEAR, YEAR_DAYS, hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=860';
+import { share } from '../ai/own-way.js?v=861';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=860';
+import { capitalOf, isCapital, kinWord, townsOf } from './realm.js?v=861';
 import { childrenOf, nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf } from './life.js?v=860';
-import { rulesWill, wantsRule } from './own-call.js?v=860';
-import { useOf } from './customs.js?v=860';
-import { creed, godById, godTitle } from './faith.js?v=860';
-import { leansOn, wealthOf } from './economy.js?v=860';
+import { lifeOf } from './life.js?v=861';
+import { rulesWill, wantsRule } from './own-call.js?v=861';
+import { useOf } from './customs.js?v=861';
+import { creed, godById, godTitle } from './faith.js?v=861';
+import { leansOn, wealthOf } from './economy.js?v=861';
 
 export const TERM = 2 * YEAR, TURN = YEAR;                                // cada cuánto se vota (dos años: 16 días, lo pidió el dueño el 31 dic; hasta la v851 eran 4 días) y cuánto le toca a cada uno del consejo. El consejo se renueva cada 2 * TERM
 const every = y => `cada ${y > 1 ? `${y} años` : 'año'} (${y * YEAR_DAYS} días)`;
@@ -45,7 +45,8 @@ export const WAYS = {
   rich: { name: 'Gobierno de los ricos', icon: 'chest', how: 'Deciden los pocos que más tienen, y se turnan para hablar por todos', want: 'que decidan los que más tienen', title: ['gran señor', 'gran señora'], realm: 'República', tell: 'El que más tiene sabe manejar las cosas...' },
   force: { name: 'Mando por la fuerza', icon: 'sword', how: 'Manda quien se impuso, hasta que otro pueda más', want: 'que mande el más fuerte', title: ['caudillo', 'caudilla'], realm: 'Dominio', tell: 'Que mande el más fuerte...' },
 };
-const FAIR = new Set(['talk', 'vote', 'yield', 'revolt']);                 // los sistemas que quiso la mayoría
+const FAIR = new Set(['talk', 'vote', 'yield', 'revolt', 'back']);                 // los sistemas que quiso la mayoría
+const BLAMES = new Set(['vote', 'parl', 'council', 'lot', 'folk', 'wise', 'elders']);   // si les va mal, cambian a quien guía
 const KS = Object.keys(WAYS), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000;
 // Lo que tira cada raza. Es un empujón: el carácter de cada uno pesa más. (Lo decidimos nosotros, mirando cómo elegía guía cada una hasta la v814.)
 // Los sistemas en que deciden varios y se turnan, y cada cuánto se renueva cada uno.
@@ -76,7 +77,7 @@ export function ideaOf(w, e, cap, n = 8) {
     parl: 0.16 + 0.2 * m.nervous + 0.2 * m.social + 0.08 * m.curious + (now === 'crown' ? 0.12 * op + (kin ? 0.15 : 0) : 0) + (cap?.polity?.king === e ? 0.4 : 0),
     force: 0.04 + 0.42 * m.bold + 0.3 * (1 - m.social) + (t === 'tirano' ? 0.15 : t === 'generoso' ? -0.12 : 0) + 0.2 * Math.max(0, useOf(w, e, 'arms')) - 0.35 * cast + (now === 'force' ? 0.2 * op + (R === e ? 0.4 : 0) : 0),
   };
-  if (now && FAIR.has(cap.polity.by)) s[now] += 0.22 * Math.exp(-Math.max(0, tickNow() - cap.polity.at) / TERM);   // lo eligieron hace poco: le dan tiempo antes de querer cambiarlo de nuevo, a la par de lo que tarda en volver a votarse
+  if (now) { const age = Math.max(0, tickNow() - cap.polity.at); s[now] += (FAIR.has(cap.polity.by) ? 0.22 * Math.exp(-age / TERM) : 0) + 0.22 * Math.min(1, age / (3 * TERM)); }   // a lo recién elegido le dan tiempo, y lo que lleva años es lo suyo
   const C = creed(w, e), mine = wealthOf(w, e), fed = leansOn(w, e), ours = cap?.polity?.god;   // el que no cree en nada no quiere que lo guíe un dios, y el que cree en otro, menos
   s.god = 0.02 + 0.5 * C.c + 0.2 * m.nervous + 0.1 * m.social - 0.12 * m.bold + (now === 'god' ? (C.k === ours ? 0.12 + 0.2 * op : -0.6) + (R === e ? 0.3 : 0) : 0);
   s.rich = -0.1 + (mine > 12 ? 0.45 : 0) + (t === 'tirano' ? 0.12 : t === 'generoso' ? -0.2 : 0) + 0.12 * m.nervous + (fed ? -0.15 : 0) + (now === 'rich' ? 0.25 * op + (cap.polity.seats?.includes(e) ? 0.5 : 0) : 0);
@@ -95,6 +96,7 @@ function dayFelt(w, e, cap, v, tick) {
   const H0 = headIn(cap);
   if (now === 'god' && H0 != null && creed(w, e).k !== cap.polity.god && w.has(H0, 'Person')) { d -= 0.05 + 0.05 * m.bold; bond(w, e, H0, -0.05, false); }   // no es su dios, y le toca obedecer igual
   if (now === 'rich' && H0 != null && leansOn(w, e) && !cap.polity.seats?.includes(e)) { d -= 0.04 + 0.05 * m.bold; for (const o of cap.polity.seats ?? []) if (w.has(o, 'Person')) bond(w, e, o, -0.03, false); }
+  if (d < 0 && BLAMES.has(now) && !(H.tyranny && tick - H.tyranny.at < TPD)) { if (H0 != null && w.has(H0, 'Person')) bond(w, e, H0, d * 0.4, false); d *= 0.2; }   // donde eligen a quien guía, los días malos se los cobran a esa persona, no a la manera de elegirla
   if (d) nudge(w, e, now, d);
   if (v.raidedAt != null && tick - v.raidedAt < TPD) { nudge(w, e, 'force', 0.07 * m.bold); nudge(w, e, 'crown', 0.05 * m.nervous); }   // con miedo se busca a uno fuerte
 }
@@ -124,11 +126,11 @@ const sum = (w, L) => L.reduce((n, e) => n + strong(w, e), 0);
 export const strongest = (w, L) => { const Q = L.filter(e => wantsRule(w, e)), P = Q.length ? Q : L; return P.length ? P.reduce((a, b) => (strong(w, b) > strong(w, a) ? b : a)) : null; };
 // Queda el sistema nuevo. Quién guía lo resuelve cada pueblo apenas puede (v.recall: society.js y race-lore.js).
 let NEXT = null;                                                          // en nombre de quién, si queda un gobierno religioso
-function settle(w, root, v, k, by, n, of, tick, lead = null, out = null) {
+function settle(w, root, v, k, by, n, of, tick, lead = null, out = null, why = null) {
   const old = v.polity, was = headIn(v), head = k === 'crown' && old?.king != null && w.has(old.king, 'Health') ? old.king : was; if (head !== was && lead == null) lead = head;   // el rey que no gobernaba vuelve a mandar
   if (old?.king != null && w.has(old.king, 'Brain')) w.get(old.king, 'Brain').crest = undefined;
   if (k === 'parl' && old?.k === 'crown' && by !== 'revolt') out = was;
-  v.polity = { k, at: tick, by, n, of, votedAt: tick, ...(k === 'god' && { god: NEXT, votedAt: null }), ...(k === 'parl' && old?.k === 'crown' && by !== 'revolt' && { king: was }) }; (v.polities ??= []).push({ k, by, day: Math.floor(tick / TPD) + 1 }); if (v.polities.length > 10) v.polities.shift();
+  v.polity = { k, at: tick, by, n, of, votedAt: tick, ...(why && { why }), ...(k === 'god' && { god: NEXT, votedAt: null }), ...(k === 'parl' && old?.k === 'crown' && by !== 'revolt' && { king: was }) }; (v.polities ??= []).push({ k, by, day: Math.floor(tick / TPD) + 1 }); if (v.polities.length > 10) v.polities.shift();
   const keep = k === 'crown' && by !== 'force' && head != null && head !== out && w.has(head, 'Health');   // si ya los guiaba alguien, es quien se corona
   if (keep && !v.race) { v.crowned = false; const Q = w.get(head, 'Leader'); if (Q) Q.rank = 'leader'; }   // se corona: lo anuncia realm.js
   if (lead != null || !keep) for (const t of townsOf(root, v.id ?? 0)) if (t === v || freeWay(k)) t.recall = { lead: t === v ? lead : null, out };
@@ -146,8 +148,9 @@ const godWord = k => (k === 'you' ? 'quien los mira desde arriba' : godById(k)?.
 function buyIn(w, root, v, L, tick) {
   if (tick - (v.boughtAt ?? -1e9) < 3 * TPD || v.polity.k === 'rich' || L.length < 5) return false;
   const all = L.reduce((n, e) => n + wealthOf(w, e), 0), R = [...L].sort((a, b) => wealthOf(w, b) - wealthOf(w, a)).slice(0, L.length < 9 ? 2 : 3), W = R.filter(e => rulesWill(w, e) > 0.45 && w.get(e, 'Person').temper !== 'generoso');
-  if (all < 30 || !W.length || R.reduce((n, e) => n + wealthOf(w, e), 0) < all * 0.6) return false;
-  const yes = L.filter(e => W.includes(e) || !R.includes(e) && e !== headIn(v) && leansOn(w, e) && 0.35 + Math.max(...W.map(o => opinion(w, e, o))) * 0.5 + 0.3 * mindOf(w, e).nervous - 0.45 * mindOf(w, e).bold > 0.25); if (yes.length * 2 <= L.length) return false;
+  if (all < 30 || !W.length || R.reduce((n, e) => n + wealthOf(w, e), 0) < all * 0.6) { v.polity.purse = 0; return false; }
+  const held = v.polity.purse = (v.polity.purse ?? 0) + 1, free = freeWay(v.polity.k); if (held < LONG || (free && !causeOf(v))) return false;   // no alcanza con una buena semana: un año juntando casi todo, y donde eligen a quien guía, además que el pueblo la esté pasando mal
+  const yes = L.filter(e => W.includes(e) || !R.includes(e) && e !== headIn(v) && leansOn(w, e) && 0.35 + Math.max(...W.map(o => opinion(w, e, o))) * 0.5 + 0.3 * mindOf(w, e).nervous - 0.45 * mindOf(w, e).bold > 0.25); if (free ? yes.length * 3 < L.length * 2 : yes.length * 2 <= L.length) return false;
   v.boughtAt = tick; const names = list(w, W), one = W.length < 2; log(v, tick, `${names} ${one ? 'tiene' : 'tienen'} casi todo, y ahora también ${one ? 'decide' : 'deciden'}: ${yes.length - W.length} de ${L.length} les deben o comen de lo suyo y no dijeron que no`.replace('les deben', one ? 'le deben' : 'les deben'), true);
   for (const e of L) if (!yes.includes(e)) { for (const o of W) bond(w, e, o, -0.1, false); feel(w, e, 'enojo', 'ahora mandan los que más tienen', tick, TPD / 4); }
   settle(w, root, v, 'rich', 'rich', yes.length, L.length, tick, null, W.includes(headIn(v)) ? null : headIn(v)); return true;
@@ -161,12 +164,12 @@ function grab(w, root, v, L, ideas, tick) {
   if (who == null) return false;
   const with_ = L.filter(e => e === who || (e !== H && (ideas.get(e).k === 'force' ? 0.15 : 0) + opinion(w, e, who) * 0.7 + (kinWord(w, who, e) ? 0.3 : 0) - (H != null && H !== who ? opinion(w, e, H) * 0.5 : 0) > 0.22));
   const against = L.filter(e => !with_.includes(e) && mindOf(w, e).bold > 0.4 && (e === H || ideas.get(e).k === now || (H != null && opinion(w, e, H) > 0.3) || opinion(w, e, who) < -0.1));
-  const mine = sum(w, with_), theirs = sum(w, against); if (with_.length < 2 || mine * (0.85 + 0.5 * mindOf(w, who).bold) < theirs * 1.15) return false;
-  v.grabbedAt = tick;
+  const mine = sum(w, with_), theirs = sum(w, against); if (with_.length < 2 || (freeWay(now) && with_.length * (causeOf(v) ? 3 : 2) < L.length) || mine * (0.85 + 0.5 * mindOf(w, who).bold) < theirs * 1.15) return false;
+  v.grabbedAt = tick; const why = causeOf(v);   // donde eligen a quien guía, sin una crisis nadie acompaña a unos pocos
   if (mine > theirs) {
     log(v, tick, `${nameOf(w, who)} se quedó con el mando por la fuerza${H === who ? '' : ` en lugar de ${rulerWord(w, v)}`}: ${with_.length} de ${L.length} estaban de su lado`, true);
     v.fear = clamp((v.fear ?? 0) + 0.25, 0, 1); for (const e of against) bond(w, e, who, -0.2, false);
-    settle(w, root, v, 'force', 'force', with_.length, L.length, tick, who); return true;
+    settle(w, root, v, 'force', 'force', with_.length, L.length, tick, who, null, why); return true;
   }
   log(v, tick, `${nameOf(w, who)} quiso quedarse con el mando por la fuerza y no lo dejaron`, true); feel(w, who, 'enojo', 'no lo dejaron mandar', tick, TPD / 3);
   for (const e of against) bond(w, e, who, -0.15, false); return true;
@@ -178,10 +181,23 @@ function sour(w, v, L, tick) {
   const n = L.filter(e => e !== H && opinion(w, e, H) < -0.15).length; if (n * 2 <= L.length) return false;
   log(v, tick, `${n} de ${L.length} ya no quieren que ${nameOf(w, H)} los guíe: adelantan ${EARLY[P.k]}`, true); P.votedAt = tick - 2 * TERM; return true;
 }
+// ---- cuándo un pueblo cambia su manera de gobernarse ----
+// Nunca de la nada. En los países de verdad el sistema casi no cambia sin una crisis: desde 1980 hubo seis reformas electorales grandes en democracias asentadas (Renwick, 2010,
+// assets.cambridge.org/97805217/65305/excerpt/9780521765305_excerpt.pdf); las que todavía no echaron raíces caen sobre todo en las crisis económicas (Svolik, 2008,
+// econpapers.repec.org/RePEc:cup:apsrev:v:102:y:2008:i:02:p:153-168_08), y las constituciones se reemplazan por guerras, crisis y cambios de poder (law.uchicago.edu/node/1213).
+// Hace falta: un motivo que dure (`strain`), que lo quieran dos de cada tres, y que lo sigan queriendo varias noches seguidas (`P.mull`). Sin motivo, casi todos y durante un año.
+// (Las cantidades las decidimos nosotros.)
+const WHY = { hunger: 'días de hambre', war: 'los ataques', cruel: 'los castigos de quien manda' }, LONG = YEAR_DAYS, SOON = 3;
+function strain(w, v, towns, L, tick) {
+  const S = v.woes ??= { hunger: 0, war: 0, cruel: 0 }, add = (k, on) => { S[k] = on ? Math.min(5, S[k] + 1) : r3(S[k] * 0.6); };
+  add('hunger', L.filter(e => w.get(e, 'Needs').hunger < 0.3).length * 3 > L.length); add('war', towns.some(t => t.raidedAt != null && tick - t.raidedAt < TPD));
+  add('cruel', L.filter(e => { const T = w.get(e, 'Brain').hum?.tyranny; return T && tick - T.at < 2 * TPD; }).length * 3 > L.length);
+}
+const causeOf = v => { const k = Object.entries(v.woes ?? {}).sort((a, b) => b[1] - a[1])[0]; return k && k[1] >= 2 ? k[0] : null; };   // dos días malos casi seguidos
 // Una vez por día, al anochecer: lo que piensa cada uno y, si hace falta, el cambio.
 function daily(w, root, v, tick) {
   const towns = townsOf(root, v.id ?? 0), L = folkIn(w, towns); for (const e of L) dayFelt(w, e, v, towns.find(t => (t.id ?? 0) === (w.get(e, 'Home').village ?? 0)) ?? v, tick);
-  if (L.length < 3) return;
+  if (L.length < 3) return; strain(w, v, towns, L, tick);
   const ideas = new Map(L.map(e => [e, ideaOf(w, e, v, L.length)])), P = v.polity, votes = new Map(), top1 = oneGod(ideas, w, v.polity); for (const I of ideas.values()) votes.set(I.k, (votes.get(I.k) ?? 0) + 1);
   NEXT = top1; const top = [...votes].sort((a, b) => b[1] - a[1] || KS.indexOf(a[0]) - KS.indexOf(b[0])), for_ = (a, b) => L.filter(e => ideas.get(e).s[a] >= ideas.get(e).s[b]).length;
   if (!P) {                                                               // recién llegados: lo hablan esta noche. Si ninguno junta a la mitad, eligen entre los dos que más gustan
@@ -191,18 +207,19 @@ function daily(w, root, v, tick) {
   }
   if (tick - P.at < 2 * TPD || grab(w, root, v, L, ideas, tick) || buyIn(w, root, v, L, tick)) return;
   if (sour(w, v, L, tick)) return;
-  const best = top.find(q => q[0] !== P.k)?.[0]; if (!best || tick - (v.askedAt ?? -1e9) < 2 * TPD) return;
-  const want = L.filter(e => ideas.get(e).s[best] > ideas.get(e).s[P.k] + 0.04), H = headIn(v); if (want.length * 2 <= L.length) return;
-  v.askedAt = tick; const lead = best === 'force' && v.race !== 'orc' ? strongest(w, want) : null, what = best === 'god' ? `que guíe quien habla en nombre de ${godWord(top1)}` : WAYS[best].want;
-  if (freeWay(P.k)) { log(v, tick, `Votaron cambiar la forma de gobernarse: ${want.length} de ${L.length} prefieren ${what}`, true); return settle(w, root, v, best, 'vote', want.length, L.length, tick, lead); }
+  const best = top.find(q => q[0] !== P.k)?.[0], H = headIn(v), want = best ? L.filter(e => ideas.get(e).s[best] > ideas.get(e).s[P.k] + 0.04) : [], why = causeOf(v), W = P.mull ??= { n: 0 };
+  if (want.length * 3 < L.length * 2) { W.n = Math.max(0, W.n - 2); return; }               // no son tantos: se va enfriando
+  if (++W.n < (why ? SOON : LONG) || (!why && want.length * 5 < L.length * 4) || tick - (v.askedAt ?? -1e9) < 2 * TPD) { if (W.n === 1 && L.length > 5) log(v, tick, `${want.length} de ${L.length} quisieran ${WAYS[best].want}${why ? `, después de ${WHY[why]}` : ''}: lo están hablando`); return; }
+  v.askedAt = tick; const past = why ? `Después de ${WHY[why]}, ` : 'Después de hablarlo un año, '; const lead = best === 'force' && v.race !== 'orc' ? strongest(w, want) : null, what = best === 'god' ? `que guíe quien habla en nombre de ${godWord(top1)}` : WAYS[best].want;
+  if (freeWay(P.k)) { log(v, tick, `${past}votaron cambiar la forma de gobernarse: ${want.length} de ${L.length} prefieren ${what}`, true); return settle(w, root, v, best, 'vote', want.length, L.length, tick, lead, null, why); }
   const t = H != null && w.has(H, 'Person') ? w.get(H, 'Person').temper : null, m = H != null && w.has(H, 'Brain') ? mindOf(w, H) : null;   // el que manda lo piensa: cómo es, cuánto le gusta mandar y cuántos se lo piden
   if (m == null || want.includes(H) || 0.35 * m.social + 0.5 * (want.length / L.length) + (t === 'generoso' ? 0.25 : t === 'tirano' ? -0.35 : 0.05) - 0.4 * (rulesWill(w, H) - 0.5) - (P.k === 'force' ? 0.15 : 0) > 0.52) {
-    log(v, tick, `${rulerWord(w, v)} escuchó a los suyos y dejó el mando: ${want.length} de ${L.length} prefieren ${what}`, true); return settle(w, root, v, best, 'yield', want.length, L.length, tick, lead);
+    log(v, tick, `${rulerWord(w, v)} escuchó a los suyos y dejó el mando: ${want.length} de ${L.length} prefieren ${what}`, true); return settle(w, root, v, best, 'yield', want.length, L.length, tick, lead, null, why);
   }
   const brave = want.filter(e => mindOf(w, e).bold + (0.3 - opinion(w, e, H)) * 0.4 - (v.fear ?? 0) * 0.3 > 0.45), loyal = L.filter(e => !want.includes(e) && (e === H || opinion(w, e, H) > 0.1 || ideas.get(e).k === P.k));
   if (brave.length > 1 && sum(w, brave) > sum(w, loyal)) {
     log(v, tick, `¡Revuelta! ${rulerWord(w, v)} no quiso escuchar y lo sacaron del mando: ${want.length} de ${L.length} prefieren ${what}`.replace('lo sacaron', F(w, H) ? 'la sacaron' : 'lo sacaron'), true); for (const e of brave) feel(w, e, 'orgullo', 'cambiaron las cosas en su pueblo', tick, TPD / 3);
-    return settle(w, root, v, best, 'revolt', want.length, L.length, tick, lead, H);
+    return settle(w, root, v, best, 'revolt', want.length, L.length, tick, lead, H, why);
   }
   log(v, tick, `${want.length} de ${L.length} prefieren ${what}, pero ${rulerWord(w, v)} no quiso dejar el mando`); for (const e of want) bond(w, e, H, -0.06, false);
 }
@@ -215,7 +232,10 @@ export function politySystem(w, root, tick) {
   for (const v of allVillages(root)) {
     if (!v.race && v.leader != null) { const L = w.get(v.leader, 'Leader'); if (L) L.pol = wayOf(root, v) ?? 'new'; }
     if (v.polity?.k === 'god' && isCapital(v)) oracle(w, root, v, tick);
-    if (v.polity?.k === 'rich' && isCapital(v) && !(v.econ && v.econ.k !== 'share')) { log(v, tick, 'Todo volvió a ser de todos: ya no hay ricos que decidan, y lo hablan de nuevo', true); v.polity = null; continue; }
+    if (v.polity?.k === 'rich' && isCapital(v) && !(v.econ && v.econ.k !== 'share')) {   // sin ricos, vuelven a lo que tenían
+      const was = [...(v.polities ?? [])].reverse().find(q => q.k !== 'rich' && q.k !== 'god' && q.k !== 'force')?.k, n = folkIn(w, townsOf(root, v.id ?? 0)).length;
+      log(v, tick, `Todo volvió a ser de todos: ya no hay ricos que decidan, y ${was ? 'vuelven a gobernarse como antes' : 'lo hablan de nuevo'}`, true); if (was && n > 2) settle(w, root, v, was, 'back', 0, n, tick); else v.polity = null; continue;
+    }
     if (v.polity?.k === 'parl') figure(w, root, v, tick);
     if (!isCapital(v) || !v.center || hourOf(tick) < 19 || hourOf(tick) >= 21 || v.polDay === day) continue;
     v.polDay = day; daily(w, root, v, tick);
@@ -259,11 +279,11 @@ export function turnOf(w, P, tick, ok) {
 }
 
 // ---- en palabras ----
-const BY = { talk: 'Lo hablaron y lo eligieron', vote: 'Votaron cambiar', yield: 'Quien mandaba aceptó el cambio', revolt: 'Después de una revuelta', force: 'Alguien se quedó con el mando', rich: 'Los que más tenían se quedaron con el mando', old: 'Desde siempre' };
+const BY = { talk: 'Lo hablaron y lo eligieron', vote: 'Votaron cambiar', yield: 'Quien mandaba aceptó el cambio', revolt: 'Después de una revuelta', force: 'Alguien se quedó con el mando', rich: 'Los que más tenían se quedaron con el mando', back: 'Volvieron a lo de antes', old: 'Desde siempre' };
 export function polityRows(w, root, v, tick) {
   const cap = capitalOf(root, v), P = cap.polity, L = folkIn(w, townsOf(root, cap.id ?? 0)); if (!L.length) return null;
   const votes = {}; for (const e of L) { const k = ideaOf(w, e, cap, L.length).k; votes[k] = (votes[k] ?? 0) + 1; }
-  const rows = P ? [[WAYS[P.k].icon, WAYS[P.k].how, ''], ['book', `${BY[P.by]}${P.n ? ` (${P.n} de ${P.of})` : ''}`, P.by === 'old' ? '' : `Día ${Math.floor(P.at / TPD) + 1}:`]] : [['think', L.length < 3 ? 'Son muy pocos: cuando sean tres grandes lo van a hablar' : 'Todavía no lo hablaron: se juntan al anochecer', '']];
+  const rows = P ? [[WAYS[P.k].icon, WAYS[P.k].how, ''], ['book', `${BY[P.by]}${P.n ? ` (${P.n} de ${P.of})` : ''}${P.why ? `, después de ${WHY[P.why]}` : ''}`, P.by === 'old' ? '' : `Día ${Math.floor(P.at / TPD) + 1}:`]] : [['think', L.length < 3 ? 'Son muy pocos: cuando sean tres grandes lo van a hablar' : 'Todavía no lo hablaron: se juntan al anochecer', '']];
   if (P?.k === 'vote' || P?.k === 'parl') { const d = Math.max(0, Math.ceil((P.votedAt + TERM - tick) / TPD)); rows.push(['plan', d > 1 ? `en ${d} días` : 'muy pronto', 'Vuelven a votar:']); }
   if (P?.k === 'god') rows.push(['star', P.god === 'you' ? 'vos' : `${godWord(P.god)}, ${godById(P.god) ? godTitle(godById(P.god)) : 'su dios'}`, 'En nombre de:']);
   if (P?.king != null && w.has(P.king, 'Person')) rows.push(['crown', nameOf(w, P.king), 'Reina, pero no gobierna:']);

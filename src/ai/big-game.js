@@ -5,7 +5,7 @@
 // Acá nada lo prohíbe. Cada lobo mira cuántos son, cómo está él y cómo está el alce, y se acuerda de cómo le fue y de si lo
 // dejaron solo. Con eso y su carácter decide si va, si espera a los suyos o si lo deja. Lo vuelve a pensar mientras caza.
 import { lifeStage } from '../entities/spawn.js';
-import { forceOf } from '../world/mettle.js?v=860';
+import { forceOf } from '../world/mettle.js?v=861';
 import { fearOf, huntSkill } from './learning.js';
 import { mindOf, remember } from './mind.js';
 import { foreign } from './pride.js';

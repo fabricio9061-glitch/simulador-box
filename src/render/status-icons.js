@@ -3,7 +3,7 @@
 // Una sola familia para todos. El ánimo es siempre una nube (gris con rayo, azul con lluvia, roja que chispea) o el remolino del que
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, calavera, cruz, venda).
 // Redibujados en 16x16 en la v744 (icon-kit.js). Un estado nuevo: su función en ART y quién lo lleva, en statesOf o en stateTags (main.js).
-import { RED, GOLD, PAPER, LEAF, WATER, PINK, NOSE, SMELL, STRAW, MEAT, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, bakeIcon } from './icon-kit.js?v=860';
+import { RED, GOLD, PAPER, LEAF, WATER, PINK, NOSE, SMELL, STRAW, MEAT, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, bakeIcon } from './icon-kit.js?v=861';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI } = Math;
 const GREY = ['#4a5674', '#66749a', '#8c9abc', '#b4c0d8', '#d8e0ee', '#f4f8fc'], BLUE = ['#26365e', '#3c5488', '#587ab0', '#7e9ed0', '#aec6e8', '#dcecfa'], STORM = ['#561a2c', '#7e2636', '#ae3a3e', '#d85c4a', '#f49068', '#ffcaa0'];
