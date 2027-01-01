@@ -15,7 +15,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { frogGrown } from '../ai/frog-mind.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=885';
+import { YEAR } from '../core/calendar.js?v=886';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
@@ -27,7 +27,7 @@ import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 import { packCarried } from './carried.js';
-import { restFairy } from './fairies.js?v=885';
+import { restFairy } from './fairies.js?v=886';
 import { restSquirrel } from './squirrels.js';
 
 export { YEAR };
@@ -390,6 +390,9 @@ export function packCritters(grid) {
     if (c.kr) o.kr = JSON.parse(JSON.stringify(c.kr));                    // el Kraken: qué era, cómo está cambiando y qué estaba haciendo (kraken.js)
     if (c.calm) o.calm = { ...c.calm };                                  // qué vecinos no le hacen nada (harmless.js)
     if (c.mem) o.mem = JSON.parse(JSON.stringify(c.mem));
+    if (c.knows) o.knows = c.knows.slice();                             // sabores que ya probó el erizo (son textos)
+    // Recuerdos con números de entidad y lugares, sin guardar una persecución ni referencias al cuerpo del otro.
+    for (const k of ['ire', 'smellFear', 'smelt', 'lure']) if (c[k]) o[k] = JSON.parse(JSON.stringify(c[k]));
     if (c.vt) o.vt = JSON.parse(JSON.stringify(c.vt));
     if (c.dom) o.dom = JSON.parse(JSON.stringify(c.dom));                // con quién se midió en su grupo (ai/rank.js)                  // su cuerpo: estrés, heridas y enfermedades (ai/vitality.js)
     if (c.rel) o.rel = JSON.parse(JSON.stringify(c.rel));               // a quién conoce (pareja, rivales)

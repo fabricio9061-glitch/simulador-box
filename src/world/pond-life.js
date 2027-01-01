@@ -16,7 +16,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { YEAR } from '../core/calendar.js?v=885';
+import { YEAR } from '../core/calendar.js?v=886';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -27,18 +27,18 @@ import { decide } from '../ai/critter-brain.js';
 import { lakeRipe, seaRipe, mateFor, inSeason } from '../ai/fish-mind.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=885';
+import { reefBite, reefHides } from './corals.js?v=886';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
 import { steer, coast } from './steer.js';
 import { afloat, inWater, SOAKS } from './fly-water.js';
 import { squirm } from './mosquitoes.js';
-import { axoHidden, axoSlips } from './axolotls.js?v=885';
+import { axoHidden, axoSlips } from './axolotls.js?v=886';
 import { tadStep, tadInfo } from './tadpoles.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
-import { fishWays, preyOk, eatRoe, roam, bornSex, nests, nestSpot, leaveNest, turnMale, waysText, aboutWays, NEST, LORO, LENGUADO, MERO, GLOBO, SOL, BAGRE } from './fish-ways.js';
+import { fishWays, preyOk, eatRoe, roam, bornSex, nests, guardsRoe, nestSpot, leaveNest, turnMale, waysText, aboutWays, NEST, LORO, LENGUADO, MERO, GLOBO, SOL, BAGRE } from './fish-ways.js';
 import { deadEgg, layOdds, count as badCount } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
@@ -338,7 +338,9 @@ function hatch(grid, rng, list, cs, L, tick) {
   if (!roe[L.id]?.length) return 0;
   roe[L.id] = roe[L.id].filter(r => {
     if (!(r.n > 0)) return false;
-    if (NEST[r.sp] && !r.left && tick - r.at > 0.2 * DAY && !list.some(c => nests(c) && !c.gone && (c.gd ?? 0) > tick && Math.hypot(c.bx - r.x, c.by - r.y) < 1)) { r.left = true; r.dud = Math.min(0.9, (r.dud ?? 0.1) + 0.35); }   // se quedaron sin el padre que los abanicaba: les agarra moho
+    if (NEST[r.sp] && !r.left && !r.tended && tick - r.at > 0.2 * DAY && !list.some(c => guardsRoe(c, r, L))) {
+      r.left = true; r.dud = Math.min(0.9, (r.dud ?? 0.1) + 0.35);   // se quedaron sin el padre que los abanicaba: les agarra moho
+    }
     if (tick - r.at < HATCH) return true;
     const kept = r.sp === SOL || r.sp === BAGRE ? { kx: r.x, ky: r.y, ku: tick + 2 * DAY } : {};
     for (let k = 0; k < r.n; k++) {

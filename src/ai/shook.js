@@ -2,7 +2,7 @@
 // Antes lo tenía presente unos segundos y, si al correr le daba la espalda, se lo olvidaba: dejaba de correr a los dos pasos y seguía pastando al lado del león (1 ene).
 // Ahora se acuerda de una a tres horas de juego, el nervioso más, y mientras tanto esa vuelta no le gusta: no elige ir ahí y, si tiene que pasar, rodea. Sabe dónde lo VIO:
 // si el otro se fue sin que él lo viera, se cuida igual de ese lugar. Cuánto dura y cuánto pesa lo pusimos nosotros.
-//   b.shook: { e: quién, k: qué era, x, y: dónde lo vio por última vez, at, until, r: a cuántas casillas no quiere estar }. No se guarda con la partida.
+//   b.shook: { e: quién, k: qué era, x, y: dónde lo vio por última vez, at, until, r: a cuántas casillas no quiere estar }. Al cargar conserva su vencimiento.
 export const keepFor = m => Math.round(150 + 330 * (m?.nervous ?? 0.5));
 export function shake(b, m, e, k, x, y, tick, r) {
   const S = b.shook; if (S && S.e !== e && S.r > r && freshness(b, tick) > 0.4) return;   // todavía le pesa otro peor

@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-01, con la v885. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-01, con la v886. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Arreglos de simulación de la v886.** [Resultados y alcance](REVISION-SIMULACION.md). El caso de las primeras casas en la isla 777 sigue pendiente. Los pueblos ya deciden por separado cuándo ampliar sus viviendas.
 
 ## Pedidos del dueño sin hacer
 

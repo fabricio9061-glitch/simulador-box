@@ -9,7 +9,7 @@
 // · Pez sol: el macho limpia un hoyito en el agua baja, la hembra pone ahí y él cuida los huevos y a los alevines a los empujones.
 // · Bagre: de noche anda y de día descansa. Busca con los bigotes lo que quedó en el fondo, también animales muertos. El macho
 //   cuida la bola amarilla de huevos.
-import { roeBeside } from './axolotls.js?v=885';
+import { roeBeside } from './axolotls.js?v=886';
 import { spot, seaDist, wetIn, swimTo, coastOn, layAt, FISH_SP } from './pond-life.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -25,6 +25,11 @@ export const NEST = {
   [BAGRE]: { r: 0.45, build: 0.3, guard: 4 },
 };
 export const nests = c => c.k === 'pfish' && c.bx != null && !!NEST[c.sp];
+export function guardsRoe(c, r, L) {
+  if (!nests(c) || c.gone || c.L !== L.id || c.sp !== r.sp || Math.hypot(c.bx - r.x, c.by - r.y) >= 1) return false;
+  const dad = r.par?.[1]?.e;
+  return (dad == null || dad === c.e) && c.gd >= r.at + NEST[r.sp].guard * DAY;
+}
 const TURNS = new Set([LORO, MERO]);                                      // nacen hembras y la más grande cambia a macho
 export const bornSex = (sp, rng) => (TURNS.has(sp) ? 'F' : rng() < 0.5 ? 'M' : 'F');
 const free = c => c.s === 'swim' || c.s === 'rest' || c.s === 'eat';
@@ -133,7 +138,11 @@ function nestStep(grid, rng, c, tick, L, P, night, beat) {
     return true;
   }
   const guard = (c.gd ?? 0) > tick;
-  if (c.gd && !guard) { leaveNest(c); return false; }                      // ya nacieron y se fueron: deja el nido
+  if (c.gd && !guard) {
+    // El globo termina la guardia a los dos días. El recuento diario puede hacerlos nacer unas horas después.
+    for (const r of grid.critterState.roe?.[L.id] ?? []) if (guardsRoe(c, r, L)) r.tended = true;
+    leaveNest(c); return false;
+  }
   if (!free(c) && c.s !== 'dig' && c.s !== 'fan') return false;
   if (guard) {
     if (beat && P) {

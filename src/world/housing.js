@@ -3,15 +3,15 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=885';
+import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=886';
 import { chooseSite } from './townplan.js';
 import { opinion } from './social.js';
 import { factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=885';
-import { raiseWorks } from './raise-works.js?v=885';
-import { agreed } from './plea.js?v=885';
+import { landSite, startGrab } from './encroach.js?v=886';
+import { raiseWorks } from './raise-works.js?v=886';
+import { agreed } from './plea.js?v=886';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -156,7 +156,7 @@ function reunite(w, huts) {
 }
 
 // Si sobra comida, la aldea mejora la vivienda de una familia que ya no entra (contando a los niños).
-// Una mejora cada 2 días como mucho; la casa de piedra llega cuando la aldea tiene 8 adultos.
+// Cada aldea mejora una casa cada 2 días como mucho, salvo si no tiene lugar para otra. La de piedra llega con 8 adultos.
 function planUpgrade(w, grid, village, tick) {
   const cur = village.upgrading;
   if (cur != null && w.has(cur, 'Structure') && w.get(cur, 'Structure').upgrade) {
@@ -174,7 +174,7 @@ function planUpgrade(w, grid, village, tick) {
   for (const k of ['berries', 'wheat', 'milk', 'meat', ...GOOD_FOOD_LIST]) food += store?.items[k] ?? 0;
   for (const e of w.query('Home')) if (isAdult(w, e)) adults++;
   const tight = !!village.cramped;                                    // no entra otra casa y hay gente durmiendo afuera: agrandan las que hay, sin esperar a que sobre comida (v885)
-  if ((!tight && food < adults * 6) || (!tight && (grid.nextUpgradeAt ?? 0) > tick)) return;
+  if (!tight && (food < adults * 6 || (village.nextUpgradeAt ?? 0) > tick)) return;
   let best = null, score = -1;
   for (const h of village.huts) {
     const st = w.get(h, 'Structure'), lv = st.level ?? 1;
@@ -186,7 +186,7 @@ function planUpgrade(w, grid, village, tick) {
   const st = w.get(best, 'Structure');
   st.upgrade = { to: (st.level ?? 1) + 1, have: {}, work: 0 };
   if (st.upgrade.to === 3 && ((store?.items.brick ?? 0) >= BRICK_HOUSE.cost.brick || (village.clay?.near?.length && (store?.items.stone ?? 0) < LEVELS[3].cost.stone))) st.upgrade.brick = 1;   // con ladrillos, si ya los tienen o si les falta piedra
-  grid.nextUpgradeAt = tick + 2 * TICKS_PER_DAY;
+  village.nextUpgradeAt = tick + 2 * TICKS_PER_DAY;
   village.upgrading = best; village.upgradeNeed = upgradeMissing(st);
 }
 

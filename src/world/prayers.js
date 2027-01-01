@@ -13,18 +13,19 @@ import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
-import { aName, mindOf } from '../ai/mind.js';
+import { roofOver } from './indoors.js';
+import { aName, mindOf, perceives } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { tieWord } from './life.js?v=885';
-import { adultsOf } from './orders.js?v=885';
-import { tally } from './brawl.js?v=885';
+import { tieWord } from './life.js?v=886';
+import { adultsOf } from './orders.js?v=886';
+import { tally } from './brawl.js?v=886';
 import { FARM, fieldOwner } from './farm.js';
-import { BERRY_MAX } from './grid.js?v=885';
-import { whisper } from './whisper.js?v=885';
-import { offeringView } from './offerings.js?v=885';
-import { creed, fe, feOf, foldOf, godById, godsOf, nudge } from './faith.js?v=885';
+import { BERRY_MAX } from './grid.js?v=886';
+import { whisper } from './whisper.js?v=886';
+import { offeringView } from './offerings.js?v=886';
+import { creed, fe, feOf, foldOf, godById, godsOf, nudge } from './faith.js?v=886';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', vid = v => v?.id ?? 0, r3 = v => Math.round(v * 1000) / 1000, luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3;
 const first = (w, e) => nameOf(w, e).split(' ')[0], stress = (w, e) => w.get(e, 'Mood')?.stress ?? 0, live = (w, e) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0;
@@ -50,10 +51,22 @@ const beastName = k => (k ? aName(k).replace(/^un /, 'el ').replace(/^una /, 'la
 const scares = (w, e, k, from) => (w.get(e, 'Brain').mem?.danger ?? []).filter(d => d.at > from && (k ? d.k === k : FIERCE.has(d.k))).sort((a, b) => b.at - a.at)[0] ?? null;
 function beastNear(w, e, k, r) { const p = w.get(e, 'Position'); let best = null, d = r; for (const o of w.query('Species', 'Mover', 'Position', 'Health')) { if (w.get(o, 'Species').id !== k || w.has(o, 'Carcass')) continue; const q = w.get(o, 'Position'), x = Math.hypot(q.x - p.x, q.y - p.y); if (x < d) { d = x; best = o; } } return best; }
 
+// Oír pasos no alcanza para saber si alguien está enfermo. Adentro se ven solo bajo el mismo techo.
+function seesKin(w, e, o) {
+  const b = w.get(e, 'Brain'), other = w.get(o, 'Brain');
+  if (b.asleep || !other) return false;
+  if (b.inside || other.inside) {
+    const h = roofOver(w, e);
+    return h != null && h === roofOver(w, o);
+  }
+  const p = w.get(e, 'Position'), q = w.get(o, 'Position');
+  return !!p && !!q && perceives(w, e, o, Math.hypot(q.x - p.x, q.y - p.y), q, true) === 1;
+}
+
 // ---- pedir ----
 const need = (w, grid, v, e, ill, tick) => {
   const n = w.get(e, 'Needs'), S = w.get(e, 'Sick'), D = scares(w, e, null, tick - 0.3 * TPD); let kin = null, far = 0;
-  for (const o of ill) { if (o === e) continue; const t = tieWord(w, e, o), x = TIE[t] ? w.get(o, 'Sick').severity + (t === 'hijo' ? 0.3 : 0) : 0; if (x > far) { far = x; kin = { for: 'kin', who: o, tie: t, x: Math.min(1, 0.3 + x) }; } }
+  for (const o of ill) { if (o === e) continue; const t = tieWord(w, e, o), x = TIE[t] ? w.get(o, 'Sick').severity + (t === 'hijo' ? 0.3 : 0) : 0; if (x > far && seesKin(w, e, o)) { far = x; kin = { for: 'kin', who: o, tie: t, x: Math.min(1, 0.3 + x) }; } }
   const L = [kin, S && { for: 'sick', x: 0.25 + S.severity }, n.hunger < 0.4 && { for: 'food', x: 1 - n.hunger * 1.6 }, stress(w, e) > 0.55 && { for: 'peace', x: stress(w, e) * 0.8 }, D && { for: 'beast', beast: D.k, x: 0.25 + 0.3 * mindOf(w, e).nervous + 0.2 * D.w },
     (grid.dryDays ?? 0) >= 2 && grid.weather !== 'rain' && v.thirstyLand && ((w.get(e, 'Skills')?.farm ?? 0) > 0.05 || grid.dryDays > 5) && { for: 'rain', x: 0.3 + 0.08 * grid.dryDays }].filter(Boolean);
   return L.sort((a, b) => b.x - a.x)[0] ?? null;
@@ -68,9 +81,16 @@ function asks(w, grid, v, e, ill, tick) {
 
 // ---- lo que pasó con lo que pidió ----
 export function settlePrayer(w, grid, v, e, tick) {
-  const q = feOf(w, e), P = q?.pray; if (!P) return; P.until ??= P.at + TPD; const dead = P.for === 'kin' && !live(w, P.who), ok = !dead && met(w, grid, e, P, tick); if (!ok && !dead && tick < P.until) return;
+  const q = feOf(w, e), P = q?.pray; if (!P) return; P.until ??= P.at + TPD;
+  // La noticia de una muerte la trae farewell.js. Si no volvió a ver al familiar ni le avisaron,
+  // se cumple el plazo sin inventar una respuesta ni cambiar la fe o la fama.
+  const dead = P.for === 'kin' && w.get(e, 'Brain').dead?.includes(P.who) && !live(w, P.who);
+  const unknown = P.for === 'kin' && !dead && !seesKin(w, e, P.who);
+  const ok = !unknown && !dead && met(w, grid, e, P, tick);
+  if (!ok && !dead && tick < P.until) return;
   const m = mindOf(w, e), you = P.k === 'you', c = q.d[P.k] ?? 0, view = q.view ?? 0; let how;
-  if (ok) {
+  if (unknown) how = 'unknown';
+  else if (ok) {
     const quick = tick - P.at < 0.35 * TPD || (P.hand != null && tick - P.hand < 0.35 * TPD);   // de golpe, apenas lo pidió: cuesta más creer que fue de casualidad
     how = 0.5 * m.curious - 0.45 * c - (quick ? 0.3 : 0) + luck(e, tick, 953) > 0.12 ? 'chance' : 'heard';
     if (how === 'heard') { nudge(w, e, P.k, (quick ? 0.26 : 0.13) + (P.for === 'kin' ? 0.1 : 0)); if (you) see(w, e, quick ? 0.18 : 0.09); feel(w, e, 'alegria', you ? 'siente que alguien escuchó lo que pidió' : `cree que ${godById(P.k)?.name ?? 'su dios'} escuchó lo que pidió`, tick, 600); q.cold = 0; }
@@ -85,7 +105,7 @@ export function settlePrayer(w, grid, v, e, tick) {
     else { nudge(w, e, 'you', -0.15); nudge(w, e, other.id, 0.22); q.toGod = other.id; }
   }
   q.prayed = { k: P.k, for: P.for, who: P.who, tie: P.tie, name: P.name, beast: P.beast, ok, how, at: tick }; if (dead) q.prayed.dead = true; q.pray = null; q.askAt = tick + Math.round((0.5 + hash(e, tick, 959)) * TPD); tally(grid, `rezo:${how}`);
-  if (you) { const H = (v.heard ??= { yes: 0, no: 0 }); if (how === 'heard') H.yes++; else if (!ok) H.no++; }
+  if (you && !unknown) { const H = (v.heard ??= { yes: 0, no: 0 }); if (how === 'heard') H.yes++; else if (!ok) H.no++; }
 }
 
 // ---- responder ----
@@ -95,9 +115,14 @@ export function answerPrayer(w, grid, root, v, e, tick, { cure, rain }) {
   if (P.for === 'rain') { if (grid.weather !== 'rain') rain(); P.hand = tick; for (const o of adultsOf(w, v)) { const q = feOf(w, o)?.pray; if (q?.k === 'you' && q.for === 'rain') q.hand = tick; } return { ok: true, text: `Empieza a llover: lo que pidió ${n}` }; }
   if (P.for === 'food') { const c = ripen(grid, v, p); if (!c) return { ok: false, text: `Cerca de ${n} no hay matas ni nada sembrado que pueda madurar. Desde Terreno podés poner arbustos de bayas` }; P.hand = tick; return { ok: true, text: `Cerca de ${n} maduró la comida de golpe`, omen: 'ripe', x: c.x, y: c.y }; }
   if (P.for === 'beast') {
-    P.hand = tick; const o = beastNear(w, e, P.beast, 40); if (o == null) return { ok: true, text: `Cerca de ${n} ya no anda ${beastName(P.beast)}` }; const q = w.get(o, 'Position'), [cx, cy] = v.center; let at = null, far = 0;
+    const o = beastNear(w, e, P.beast, 40);
+    if (o == null) { P.hand = tick; return { ok: true, text: `Cerca de ${n} ya no anda ${beastName(P.beast)}` }; }
+    const q = w.get(o, 'Position'), [cx, cy] = v.center; let at = null, far = 0;
     for (let a = 0; a < 24; a++) for (const r of [26, 36]) { const x = Math.floor(q.x + Math.cos(a * 0.262) * r), y = Math.floor(q.y + Math.sin(a * 0.262) * r), d = Math.hypot(x - cx, y - cy); if (d > far && grid.inside(x, y) && grid.passable(x, y)) { far = d; at = [x, y]; } }
-    if (!at) return { ok: false, text: `${beastName(P.beast)} no tiene adónde irse` }; whisper(w, grid, root, { e: o }, 'go', tick, at); return { ok: true, text: `${beastName(P.beast)[0].toUpperCase()}${beastName(P.beast).slice(1)} se va lejos: lo que pidió ${n}`, omen: 'shoo', x: q.x, y: q.y };
+    if (!at) return { ok: false, text: `${beastName(P.beast)} no tiene adónde irse` };
+    if (!whisper(w, grid, root, { e: o }, 'go', tick, at)) return { ok: false, text: 'No pudo oírte. Podés volver a intentarlo' };
+    P.hand = tick;
+    return { ok: true, text: `${beastName(P.beast)[0].toUpperCase()}${beastName(P.beast).slice(1)} se va lejos: lo que pidió ${n}`, omen: 'shoo', x: q.x, y: q.y };
   }
   if (P.for === 'peace') { const M = w.get(e, 'Mood'); if (M) { M.stress = Math.min(M.stress, 0.25); M.break = null; } P.hand = tick; return { ok: true, text: `${n} respira hondo: se le pasó la angustia`, omen: 'hush', x: p.x, y: p.y, who: e }; }
   const o = P.for === 'kin' ? P.who : e; if (!live(w, o) || !w.has(o, 'Sick')) return { ok: false, text: 'Ya no está enfermo' }; cure(o); if (w.has(o, 'Sick')) return { ok: false, text: 'A esa enfermedad no le hace nada' }; P.hand = tick;
@@ -144,7 +169,7 @@ export function prayerSystem(w, grid, root, tick) {
 // ---- en palabras ----
 const ago = (tick, at) => { const d = (tick - at) / TPD; return d < 0.15 ? 'recién' : d < 0.8 ? 'hace un rato' : d < 1.6 ? 'hace un día' : `hace ${Math.round(d)} días`; };
 const left = (tick, P) => { const d = (P.until - tick) / TPD; return d < 0.35 ? 'ya casi no espera' : d < 0.9 ? 'espera una señal hoy' : 'todavía tiene paciencia'; };
-const HOW = { heard: 'siente que lo escucharon', chance: 'se le dio, pero cree que fue casualidad', keep: 'no pasó nada, y sigue confiando', guilt: 'no pasó nada, y cree que hizo algo mal', doubt: 'no pasó nada, y ahora duda', anger: 'no pasó nada, y está con bronca', other: 'no pasó nada, y le empezó a rezar a otro dios', nobody: 'no pasó nada: cree que no hay nadie' };
+const HOW = { unknown: 'todavía no tuvo noticias', heard: 'siente que lo escucharon', chance: 'se le dio, pero cree que fue casualidad', keep: 'no pasó nada, y sigue confiando', guilt: 'no pasó nada, y cree que hizo algo mal', doubt: 'no pasó nada, y ahora duda', anger: 'no pasó nada, y está con bronca', other: 'no pasó nada, y le empezó a rezar a otro dios', nobody: 'no pasó nada: cree que no hay nadie' };
 const fix = (f, t) => (f ? t.replace(/\blo escuch/g, 'la escuch') : t);
 export const prayedText = (w, e, q) => fix(F(w, e), HOW[q.how] ?? (q.ok ? HOW.heard : 'siente que nadie lo escuchó'));
 // Los que te están pidiendo algo, primero el que menos puede esperar.
@@ -167,5 +192,5 @@ export function prayerTopic(w, grid, root, v, tick) {
 export function prayerThought(w, e, tick) {
   const q = feOf(w, e); if (!q) return null; const P = q.pray, Z = q.prayed;
   if (P && tick - P.at < 500) return P.air ? `Si hay alguien ahí arriba... ${P.for === 'kin' ? `que se cure ${P.name}` : P.for === 'food' ? 'necesito comida' : P.for === 'rain' ? 'que llueva' : P.for === 'sick' ? 'me quiero curar' : P.for === 'beast' ? `que no vuelva ${beastName(P.beast)}` : 'no doy más'}.` : null;
-  if (!Z?.how || tick - Z.at > 600) return null; return { heard: '¡Me escuchó!', chance: 'Qué suerte, justo cuando lo pedí.', keep: 'Por algo será. Yo sigo confiando.', guilt: '¿Qué habré hecho mal?', doubt: 'Pedí y no pasó nada. ¿Habrá alguien?', anger: 'Pedí ayuda y no le importó a nadie.', other: `Le voy a pedir a ${godById(q.toGod)?.name ?? 'otro dios'}.`, nobody: 'Lo sabía: ahí arriba no hay nadie.' }[Z.how];
+  if (!Z?.how || tick - Z.at > 600) return null; return { unknown: '¿Cómo estará?', heard: '¡Me escuchó!', chance: 'Qué suerte, justo cuando lo pedí.', keep: 'Por algo será. Yo sigo confiando.', guilt: '¿Qué habré hecho mal?', doubt: 'Pedí y no pasó nada. ¿Habrá alguien?', anger: 'Pedí ayuda y no le importó a nadie.', other: `Le voy a pedir a ${godById(q.toGod)?.name ?? 'otro dios'}.`, nobody: 'Lo sabía: ahí arriba no hay nadie.' }[Z.how];
 }

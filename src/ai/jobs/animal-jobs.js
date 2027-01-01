@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=885';
+import { feat, forceOf } from '../../world/mettle.js?v=886';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=885';
+import { isSnake } from '../../data/snake-kinds.js?v=886';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=885';
+import { unwelcome, notToSleep } from '../lodgers.js?v=886';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,23 +21,23 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { drankAt } from '../unicorn.js?v=885';
-import { isHard, weighHard } from '../big-game.js?v=885';
+import { drankAt } from '../unicorn.js?v=886';
+import { isHard, weighHard } from '../big-game.js?v=886';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=885';
-import { apeBed } from '../gorillas.js?v=885';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=885';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=885';
+import { squeeze } from '../snakes.js?v=886';
+import { apeBed } from '../gorillas.js?v=886';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=886';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=886';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=885';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=886';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=885';
+import { shake } from '../shook.js?v=886';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -74,7 +74,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=885';
+import { engage, jolt } from '../../world/melee.js?v=886';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -492,16 +492,25 @@ export const JOBS = {
         vx = ux + 0.9 * hx; vy = uy + 0.9 * hy; const vd = Math.hypot(vx, vy) || 1; vx /= vd; vy /= vd;
         job.label = person ? 'Corriendo hacia los suyos' : 'Huyendo al medio de la manada';
       }
-      let target = null;
+      const mv = w.get(e, 'Mover'), gates = mv.gates ?? !!SPECIES[w.get(e, 'Species').id].opensGates;
       for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {     // probar direcciones cerca de "lejos del lobo"
         const c = Math.cos(ang), s = Math.sin(ang);
         const tx = Math.round(p.x + (vx * c - vy * s) * far), ty = Math.round(p.y + (vx * s + vy * c) * far);
-        if (ctx.grid.passable(tx, ty)) { target = [tx, ty]; break; }
+        if (!ctx.grid.passable(tx, ty, gates)) continue;
+        if (goTo(ctx, e, tx, ty, { maxNodes: 480 }) && mv.path.length && !intoJaws(ctx, e)) { job.ok = true; return; }
+        break;
       }
-      job.ok = target && goTo(ctx, e, target[0], target[1], { maxNodes: 600 });
-      ctx.w.get(e, 'Mover').run = true;
+      // La otra orilla puede ser transitable pero inalcanzable. Con el resto del presupuesto busca una salida local,
+      // incluso de costado, entre las casillas que sí alcanza desde acá. Solo cuenta el peligro que percibió.
+      const [x, y] = tileOf(p), gap = (X, Y) => Math.hypot(X + 0.5 - q.x, Y + 0.5 - q.y), here = gap(x, y);
+      const path = escapePath(ctx.grid, x, y, gap, { gates, maxNodes: 120, want: here + 4 });
+      if (path?.length && gap(...path.at(-1)) > here && gap(...path[0]) >= here - 0.5) {
+        mv.path = path; job.ok = true; if (herd) job.label = 'Huyendo por otro lado'; return;
+      }
+      mv.path = []; mv.run = false; job.retryAt = ctx.tick + 5; job.label = 'Buscando por dónde escapar';
     },
     step(ctx, e, job) {
+      if (job.retryAt != null && ctx.tick < job.retryAt) return 'RUNNING';   // acorralado: no recalcular cada paso
       if (!job.ok) return 'FAIL';
       const there = arrived(ctx, e), own = job.bush || job.way ? runStep(ctx, e, job, () => threatNear(ctx.w, e), there) : null;   // sus mañas: quebrar, o quedarse quieto entre las matas
       if (own) return own;

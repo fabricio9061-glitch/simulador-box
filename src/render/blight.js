@@ -2,7 +2,7 @@
 // gira y se dobla quedarían quietas mientras el animal pasa por debajo: acá cada mancha está pegada a su lugar del cuerpo y va con él.
 // Copiado de los de verdad: el pez enfermo pierde el color, le salen manchas y llagas, nada flojo y se ladea (Merck Veterinary Manual, «Common
 // signs of illness in fish»); a ballenas y delfines la viruela les deja redondeles claros con el borde oscuro («Viral diseases of marine mammals»).
-import { PICK_INK } from './rig-kit.js?v=885';
+import { PICK_INK } from './rig-kit.js?v=886';
 
 // Cuánto se le nota, de 0 a 1 y en los mismos pasos que en tierra (markOf, en marks.js).
 export const pestOf = ill => (ill?.k === 'zombie' ? (ill.sev > 0.12 ? Math.min(1, Math.ceil(ill.sev * 8) / 8) : 0) : (ill?.k === 'peste' || ill?.k === 'mutageno') && ill.sev > 0.18 ? Math.min(1, Math.ceil((ill.sev - 0.1) * 8) / 4) : 0);

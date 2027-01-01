@@ -10,10 +10,10 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
-import { scareK } from './lived.js?v=885';
+import { scareK } from './lived.js?v=886';
 import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=885';
+import { SNAKES } from '../data/snake-kinds.js?v=886';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -24,7 +24,7 @@ import { alarmClass, callFor } from './inner.js';
 import { senseMul, stressOf } from './vitality.js';
 import { kindred } from '../data/cerdoli.js';
 import { coverECS, inView } from '../world/view.js';
-import { shookAt } from './shook.js?v=885';
+import { shookAt } from './shook.js?v=886';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
@@ -105,10 +105,10 @@ export function sightOf(w, e, mind = mindOf(w, e)) {
   return w.has(e, 'Vital') ? r * senseMul(w, e) : r;                  // el viejo ve menos; el conejo con mixomatosis, casi nada
 }
 // ¿e se da cuenta de o (a distancia d)? 0: no; 1: lo ve; 2: lo oye.
-export function perceives(w, e, o, d, q = w.get(o, 'Position')) {
+export function perceives(w, e, o, d, q = w.get(o, 'Position'), sightOnly = false) {
   const sp = SPECIES[w.get(e, 'Species').id], b = w.get(e, 'Brain'), mind = mindOf(w, e);
-  if (b.asleep) return d <= hearRange(w, e, noiseOf(w, o), mind) ? 2 : 0;   // dormido: solo oye, y de cerca
-  if (d <= hearRange(w, e, noiseOf(w, o), mind)) return 2;
+  if (b.asleep) return !sightOnly && d <= hearRange(w, e, noiseOf(w, o), mind) ? 2 : 0;   // dormido: solo oye, y de cerca
+  if (!sightOnly && d <= hearRange(w, e, noiseOf(w, o), mind)) return 2;
   const osp = SPECIES[w.get(o, 'Species').id], oj = w.get(o, 'Brain')?.job;
   // la serpiente entre el pasto se ve recién de cerca (pero con la cabeza gacha, mirando el suelo, se la ve igual)
   let r = osp.stealth ? sp.sight * (0.85 + 0.3 * mind.nervous) * osp.stealth * (night && !sp.nocturnal ? 0.7 : 1) : sightOf(w, e, mind);

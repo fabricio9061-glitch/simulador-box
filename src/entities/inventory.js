@@ -9,6 +9,7 @@ export function put(inv, item, n) {
 }
 export function take(inv, item, n) {
   const k = Math.min(n, countOf(inv, item));
+  if (!(k > 0)) return 0;   // con una gavilla en brazos el lugar libre puede ser negativo
   inv.items[item] = countOf(inv, item) - k;
   return k;
 }

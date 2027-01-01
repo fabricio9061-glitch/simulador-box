@@ -9,16 +9,16 @@
 // · Si le arrancan una pata, la punta de la cola o una branquia, le vuelve a crecer.
 // · Se cortejan con una danza: dan vueltas uno alrededor del otro. El macho deja en el fondo un conito, y ella lo levanta si quiere. Después pega los
 //   huevos de a uno en las plantas. Nadie los cuida: los peces se los comen. Las crías crecen solas, y nunca pierden las branquias.
-import { whoK } from '../ai/who-scares.js?v=885';
+import { whoK } from '../ai/who-scares.js?v=886';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { hatchTiny, tinyStep, tinyStage } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=885';
+import { YEAR } from '../core/calendar.js?v=886';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die } from './critter-mind.js';
-import { grew, ownHours } from '../ai/own-hours.js?v=885';
+import { grew, ownHours } from '../ai/own-hours.js?v=886';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond } from '../ai/relations.js';
@@ -76,6 +76,7 @@ export function axoEggsTick(grid, rng, list, tick) {
   const cs = grid.critterState; if (!cs) return;
   if (cs.axoCones?.length) cs.axoCones = cs.axoCones.filter(q => tick - q.at < 600);
   if (!cs.axoEggs?.length) return;
+  const before = list.length;
   cs.axoEggs = cs.axoEggs.filter(e => {
     const L = grid.lakes[e.L]; if (!(e.n > 0) || !L) return false;
     if (!wetIn(grid, L, e.x, e.y)) return (e.dry = (e.dry ?? 0) + 20) < 400;   // bajó el agua: se secan
@@ -85,8 +86,10 @@ export function axoEggsTick(grid, rng, list, tick) {
       const q = axoEggAt(e, k), p = wetIn(grid, L, q[0], q[1]) ? q : [e.x, e.y], g = e.tones ?? ['ww', 'ww'], tone = g[0][rng() < 0.5 ? 0 : 1] + g[1][rng() < 0.5 ? 0 : 1];
       list.push(hatchTiny(newAxolotl(L, rng() < 0.5 ? 'M' : 'F', p[0], p[1], rng, { young: true, sz: 0.22, vf: 0.8, born: tick, tone, ...(e.par ? { par: e.par } : {}) }), tick, k)); count(grid, 'ajoloteNace');
     }
-    cs.axoNews = 'Nacieron ajolotes: salieron de los huevos pegados en las plantas y se arreglan solos'; return false;
+    return false;
   });
+  const born = list.length - before;
+  if (born) cs.axoNews = born === 1 ? 'Nació un ajolote del huevo pegado a una planta' : 'Nacieron ajolotes: salieron de los huevos pegados en las plantas y se arreglan solos';
 }
 
 // ---- qué hay para comer ----
