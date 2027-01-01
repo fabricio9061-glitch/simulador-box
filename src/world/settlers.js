@@ -3,9 +3,9 @@
 // amigos, sus padres, un cargo o que el pueblo quede con muy pocos. El que lo tiene decidido habla con su pareja y con los que quiere, y cada
 // uno contesta según lo suyo. Si se juntan, eligen un lugar, cargan provisiones de verdad, viajan caminando (job Settle, ai/jobs/settle-jobs.js)
 // y arrancan de cero, como la gente que pone quien juega: un lugar de reunión y lo que llevan encima.
-import { outcast } from './worship.js?v=881';
-import { hourOf } from '../core/calendar.js?v=881';
-import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=881';
+import { outcast } from './worship.js?v=882';
+import { hourOf } from '../core/calendar.js?v=882';
+import { ghostTowns, nextTownId, reviveGhost } from './ruins.js?v=882';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { B } from './biomes.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -20,14 +20,14 @@ import { nearDen, rockIn } from './ground.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 import { nearestWater } from './lakes.js';
 import { eruptingNear, lavaNear, nearestVolcano } from './volcano.js';
-import { temperOf, seatLeader } from './society.js?v=881';
-import { townName } from './town-names.js?v=881';
-import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=881';
+import { temperOf, seatLeader } from './society.js?v=882';
+import { townName } from './town-names.js?v=882';
+import { capitalOf, foundRealm, joinRealm, kinWord, moveTo, rankLabel, realmName } from './realm.js?v=882';
 import { relation } from './diplomacy.js';
-import { urgeOf } from './whisper.js?v=881';
-import { SOME } from './claims.js?v=881';
-import { aimV, founded } from './aims.js?v=881';
-import { seekRefuge } from './refuge.js?v=881';
+import { urgeOf } from './whisper.js?v=882';
+import { SOME } from './claims.js?v=882';
+import { aimV, founded } from './aims.js?v=882';
+import { seekRefuge } from './refuge.js?v=882';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
 export const DECIDED = 0.4;                                    // con estas ganas ya lo tiene decidido

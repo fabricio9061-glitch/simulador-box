@@ -1,7 +1,7 @@
 // Lo que se mueve del agua: el oleaje, la red de luz del fondo y la rompiente, punto por punto. Es pura cuenta (no usa lienzos ni nada de la página), así
 // que corre en un hilo aparte (water-worker.js) y no le saca tiempo al dibujo. Si el navegador no deja abrir el hilo, water.js la hace acá mismo de a pedazos.
 import { hash } from '../core/rng.js';
-import { noiseAt } from './lava-texture.js?v=881';
+import { noiseAt } from './lava-texture.js?v=882';
 
 export const TX = 8, P = 256, FRAMES = 24, STEP = 140;    // puntos por casilla, lado de los dibujos que se repiten, cuadros y ms por cuadro
 export const BAND = 22, WASH = 7;                         // hasta dónde llega la rompiente: puntos mar adentro y tierra adentro

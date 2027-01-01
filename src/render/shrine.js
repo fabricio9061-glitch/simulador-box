@@ -1,7 +1,7 @@
 // El altar donde se juntan a rezar (world/worship.js): piedras apiladas que crecen carga por carga, después una mesa de piedra con su figura, y al final un templo chico y abierto.
 // Cada raza con lo suyo: la gente y los neandertales, piedra de campo y paja; los enanos, sillares y pizarra; los orcos, troncos y cuero; los elfos, piedra con musgo y hojas; los aliens, metal y vidrio.
 // La tela y la vela llevan el color de lo que cuida su dios. Hasta la figura va con el punto fino de la gente, como las tumbas; el templo, con el de los edificios.
-import { Art, M, dye, made, nz, boulder, thatch, shakes, tiles } from './build-kit.js?v=881';
+import { Art, M, dye, made, nz, boulder, thatch, shakes, tiles } from './build-kit.js?v=882';
 import { vnoise } from './noise.js';
 
 export const GOD_COLOR = { you: '#f2c94c', storm: '#5a86c8', harvest: '#d8a83a', hunt: '#7a9a4a', sea: '#3f9aa8', war: '#b83a3a', death: '#7a6a9a', birth: '#e08a9a', love: '#d85a84', forge: '#d8703a', heal: '#5aa870', trick: '#a060b0', night: '#4a4a96', wise: '#4a7ab0', sky: '#8ab8e0' };
@@ -10,7 +10,8 @@ const KIT = { human: { st: M.stone, wood: M.beam, roof: thatch, r: M.straw }, ne
 // La mesa: una losa sobre piedras. y: dónde apoya.
 const slabAt = (a, x, y, w, st) => { for (let j = 0; j < 5; j++) for (let i = 0; i < w; i++) if (!((j === 0 || j === 4) && (i === 0 || i === w - 1))) a.put(x + i, y + j, st, (j < 2 ? 4.4 : 2.6) - i / w * 0.9 + (vnoise((x + i) / 3, j, 7) > 0.65 ? -0.5 : 0)); a.sky(x, y, w, 2); };
 const candle = (a, x, y, f) => { a.box(x, y - 4, 2, 4, M.white, 3.6); a.put(x + 1, y - 2, M.white, 2.4); a.put(x, y - 5 - (f & 1), M.fire, 4.6); a.put(x, y - 5, M.fire, 3.6); a.put(x + 1, y - 5, M.fire, 3); };
-const DISH = { bread: M.wood, meat: dye('#b8473c'), fish: M.slate, berries: dye('#8a3a6a'), honey: M.gold, milk: M.white, egg: M.white };
+const DISH = { bread: M.wood, meat: dye('#b8473c'), fish: M.slate, berries: dye('#8a3a6a'), honey: M.gold, milk: M.white, egg: M.white, gold: M.gold, pot: dye('#a8623c'), hide: dye('#a5744a'), obsidian: dye('#54407c'), iron: dye('#b0785a'), wool: M.white, feather: M.white, uhorn: M.white };
+const BLOOM = [dye('#e05a6a'), M.white, M.gold, dye('#b07ae0')];
 // La figura: un poste tallado con cara y su paño. No es un animal: es alguien. Para vos, una estrella dorada con sus rayos.
 function figure(a, cx, y, K, C, you) {
   if (you) {                                                              // un sol: redondo y con rayos alrededor, sobre su pie
@@ -31,7 +32,7 @@ export const altarFrame = (o, f = 0, snow = 0) => { const n = Math.round(o.parts
     slabAt(a, 11, Y - 25, 42, K.st); if (o.lv > 1 || n > 4) figure(a, 32, Y - 25, K, C, o.god === 'you');
     for (let i = 0; i < 10; i++) for (let j = 0; j < 7 - (i & 1); j++) a.put(o.lv > 1 ? 27 + i : 27 + i, Y - 24 + j, C, 4 - j * 0.2 - i * 0.1);
     candle(a, 14, Y - 24, f); candle(a, 48, Y - 24, f + 1);
-    G.forEach((k, i) => { const x = [20, 41, 24, 38, 17][i], y = Y - 25 + (i > 2 ? 1 : 0), D = DISH[k] ?? M.leaf; a.box(x - 1, y, 7, 1, M.wood, 2.4); a.box(x, y - 2, 5, 2, D, 3.4); a.box(x + 1, y - 3, 3, 1, D, 4.4); });
+    G.forEach((k, i) => { const x = [20, 41, 24, 38, 17][i], y = Y - 25 + (i > 2 ? 1 : 0), D = DISH[k] ?? M.leaf; if (k === 'flowers') { a.box(x, y - 1, 5, 2, M.leaf, 3); for (let j = 0; j < 4; j++) { a.box(x + j + (j > 1 ? 1 : 0), y - 3 - (j & 1), 1, 2, M.leaf, 2.6); a.box(x - 1 + j * 2, y - 4 - (j & 1), 2, 2, BLOOM[(j + i) % 4], 4.2); } return; } a.box(x - 1, y, 7, 1, M.wood, 2.4); a.box(x, y - 2, 5, 2, D, 3.4); a.box(x + 1, y - 3, 3, 1, D, 4.4); });
     for (const [x, k] of [[8, 0], [53, 1], [44, 2]]) { a.box(x, Y - 1, 3, 2, M.leaf, 2.6); a.put(x + 1, Y - 2, k === 1 ? M.white : C, 4.4); a.put(x + 2, Y - 1, M.gold, 4); }
   }
   return a.done(snow, 2);

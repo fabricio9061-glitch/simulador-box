@@ -17,13 +17,14 @@ import { aName, mindOf } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { tieWord } from './life.js?v=881';
-import { adultsOf } from './orders.js?v=881';
-import { tally } from './brawl.js?v=881';
+import { tieWord } from './life.js?v=882';
+import { adultsOf } from './orders.js?v=882';
+import { tally } from './brawl.js?v=882';
 import { FARM, fieldOwner } from './farm.js';
-import { BERRY_MAX } from './grid.js?v=881';
-import { whisper } from './whisper.js?v=881';
-import { creed, fe, feOf, foldOf, godById, godsOf, nudge } from './faith.js?v=881';
+import { BERRY_MAX } from './grid.js?v=882';
+import { whisper } from './whisper.js?v=882';
+import { offeringView } from './offerings.js?v=882';
+import { creed, fe, feOf, foldOf, godById, godsOf, nudge } from './faith.js?v=882';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', vid = v => v?.id ?? 0, r3 = v => Math.round(v * 1000) / 1000, luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3;
 const first = (w, e) => nameOf(w, e).split(' ')[0], stress = (w, e) => w.get(e, 'Mood')?.stress ?? 0, live = (w, e) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0;
@@ -36,7 +37,7 @@ export const ASKS = {
   food: { icon: 'fruit', days: 1.2, btn: 'Que madure la comida', does: 'Las matas de bayas y lo sembrado que tenga cerca maduran de golpe. La comida la tiene que juntar igual.' },
   sick: { icon: 'heal', days: 1.5, btn: 'Curar', does: 'Se le va la enfermedad de golpe.' },
   kin: { icon: 'heart', days: 1.5, btn: 'Curar', does: 'Se le va la enfermedad de golpe.' },
-  beast: { icon: 'paw', days: 0.7, btn: 'Espantarlo', does: 'El animal se va lejos del pueblo. No se lastima, y más adelante puede volver.' },
+  beast: { icon: 'life:wolf', days: 0.7, btn: 'Espantarlo', does: 'El animal se va lejos del pueblo. No se lastima, y más adelante puede volver.' },
   peace: { icon: 'calm', days: 1, btn: 'Darle calma', does: 'Se le pasa la angustia. Lo que la causó sigue ahí.' },
 };
 // Qué pidió, en una frase: «que se cure su hijo Bruno».
@@ -152,7 +153,7 @@ export const pleading = (w, v) => adultsOf(w, v).filter(e => feOf(w, e)?.pray?.k
 export function prayerTopic(w, grid, root, v, tick) {
   const G = adultsOf(w, v); if (!G.length) return null; const A = fameOf(w, v), L = pleading(w, v), now = [], why = [], next = [], gods = {}; let other = 0;
   for (const e of G) { const q = feOf(w, e)?.pray; if (q && q.k !== 'you') { other++; const g = godById(q.k)?.name; if (g) gods[g] = 1; } }
-  const asks = L.map(e => { const P = feOf(w, e).pray, K = ASKS[P.for]; return { e, id: e, icon: K.icon, title: `${nameOf(w, e)} pide ${askText(w, P)}`, sub: P.hand != null ? 'Ya respondiste: falta que lo note' : `Te lo pidió ${ago(tick, P.at)} · ${left(tick, P)}`, done: P.hand != null, btn: K.btn, does: K.does, kin: P.for === 'kin' ? P.who : null,
+  const asks = L.map(e => { const P = feOf(w, e).pray, K = ASKS[P.for]; return { e, id: e, icon: P.for === 'beast' && P.beast ? `life:${P.beast}` : K.icon, title: `${nameOf(w, e)} pide ${askText(w, P)}`, sub: P.hand != null ? 'Ya respondiste: falta que lo note' : `Te lo pidió ${ago(tick, P.at)} · ${left(tick, P)}`, done: P.hand != null, btn: K.btn, does: K.does, kin: P.for === 'kin' ? P.who : null,
     note: P.air ? 'No cree en ningún dios. No sabe qué más hacer, y prueba por si alguien escucha.' : 'Cree en vos.', if: P.air ? 'Si se cumple, puede empezar a creer. Si no pasa nada, va a pensar que no hay nadie.' : 'Si se cumple, puede creer más en vos. Si no pasa nada, puede dudar, enojarse, culparse o seguir confiando: depende de cómo es.' }; });
   if (!asks.length) now.push(['calm', 'Ahora nadie te pide nada', '']); if (other) now.push(['star', `${other} ${other > 1 ? 'le piden' : 'le pide'} algo a ${Object.keys(gods).slice(0, 2).join(' y ') || 'otro dios'}`, 'A otros dioses:']);
   now.push([FAME[A.k][0], A.good || A.bad ? [A.good && `${A.good} de ${A.all} ${A.good > 1 ? 'te ven' : 'te ve'} con buenos ojos`, A.bad && `${A.bad} de ${A.all} ${A.bad > 1 ? 'te tienen' : 'te tiene'} miedo o bronca`].filter(Boolean).join(', y ') : 'nadie se hizo una idea', 'Tu fama:']);
@@ -160,7 +161,7 @@ export function prayerTopic(w, grid, root, v, tick) {
   const was = G.filter(e => feOf(w, e)?.prayed?.k === 'you' && tick - feOf(w, e).prayed.at < 3 * TPD).sort((a, b) => feOf(w, b).prayed.at - feOf(w, a).prayed.at).slice(0, 4); for (const e of was) { const q = feOf(w, e).prayed; why.push([ASKS[q.for]?.icon ?? 'think', `${prayedText(w, e, q)}`, `${nameOf(w, e)} pidió ${askText(w, q)}:`]); }
   if (v.heard?.yes || v.heard?.no) why.push(['book', `${v.heard.yes} se ${v.heard.yes === 1 ? 'sintió escuchado' : 'sintieron escuchados'} y ${v.heard.no} no`, 'Desde el principio:']); if (!why.length) why.push(['think', 'Todavía no te vieron hacer nada', '']);
   next.push(['star', 'Bueno o malo no se elige: sale de lo que hacés. Cada uno lo ve a su manera y se lo cuenta a los demás', ''], ['think', 'También podés cumplir un pedido con los poderes de Divinidad, o no hacer nada', '']);
-  return { sum: FAME[A.k][1], asks, now, why, next };
+  return { sum: FAME[A.k][1], asks, now, why, next, want: offeringView(w, v, tick) };
 }
 // Lo que piensa el que acaba de pedir, o de recibir.
 export function prayerThought(w, e, tick) {

@@ -9,17 +9,17 @@
 // · La fauna también es del lugar donde está: cazar, pescar o llevarse un animal para el corral en tierra ajena es sacarle algo al otro. El animal se
 //   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
-import { believes } from './tidings.js?v=881';
-import { forceOf } from './mettle.js?v=881';
+import { believes } from './tidings.js?v=882';
+import { forceOf } from './mettle.js?v=882';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=881';
-import { temperOf } from './society.js?v=881';
+import { realmId, capitalOf } from './realm.js?v=882';
+import { temperOf } from './society.js?v=882';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
 import { lifeStage } from '../entities/spawn.js';
-import { fairyGlade } from './fairy-folk.js?v=881';
+import { fairyGlade } from './fairy-folk.js?v=882';
 import { countOf, take, put } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { floatText, burst } from '../core/fx.js';
