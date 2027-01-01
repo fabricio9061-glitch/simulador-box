@@ -12,17 +12,17 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf, sightOf, fovOf, heading } from '../ai/mind.js';
 import { driftE } from '../ai/inner.js';
-import { spite } from '../ai/own-way.js?v=870';
+import { spite } from '../ai/own-way.js?v=871';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coverECS, inView } from './view.js';
 import { feel } from './feelings.js';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
-import { lived } from './life.js?v=870';
-import { creed, nudge, godById } from './faith.js?v=870';
+import { lived } from './life.js?v=871';
+import { creed, nudge, godById } from './faith.js?v=871';
 import { hasSpear, sparesFor, quarryOf } from './hunting.js';
-import { canShoot } from './bow.js?v=870';
+import { canShoot } from './bow.js?v=871';
 import { allVillages, factionOf } from './kingdoms.js';
 
 const AGAIN = 0.15 * TPD, TALK = 8 * TPD, LEGEND = 3;
@@ -56,7 +56,7 @@ function met(w, grid, e, u, d, tick) {
   const st = Object.keys(S).reduce((a, k) => (S[k] > S[a] ? k : a), 'awe'), n = (K?.n ?? 0) + 1, seek = b.job?.type === 'SeekUni' || K?.seek > tick;
   const N = b.uni = { ...K, st, at: tick, seen: tick, x: q.x, y: q.y, u, n, believe: st !== 'doubt' || !!K?.believe, done: n > 3 ? 1 : 0, seek: 0 };
   if (!(w.get(e, 'Pregnancy')) && !afterUni(w, e)) b.nextThink = Math.min(b.nextThink ?? tick, tick + 4);
-  if (fresh || K.st === 'doubt') first(w, grid, e, N, m, tick); else if (st !== 'fear') feel(w, e, 'alegria', 'volvió a ver al unicornio', tick, 300);
+  if (!N.felt) first(w, grid, e, N, m, tick); else if (st !== 'fear') feel(w, e, 'alegria', 'volvió a ver al unicornio', tick, 300);
   if (seek) tally(grid, 'unicornioLoEncuentra');
   tally(grid, `unicornioVe_${st}`);
   if (fresh && tick >= (grid.uniToldAt ?? 0)) { grid.uniToldAt = tick + TPD / 2; (grid.uniNews ??= []).push(`${nameOf(w, e)} ${{ awe: 'se quedó mirando a un unicornio', near: 'se acercó despacio a un unicornio', fear: 'se asustó de un unicornio', doubt: 'vio un unicornio y cree que se lo imaginó' }[st]}`); }
@@ -65,6 +65,7 @@ function met(w, grid, e, u, d, tick) {
 function first(w, grid, e, K, m, tick) {
   const M = w.get(e, 'Mood'), G = w.get(e, 'Grief'), low = (M?.stress ?? 0) + (G ? 0.5 : 0), h = k => 0.25 * hash(e, k, 6311), c = creed(w, e);
   if (K.st === 'doubt') { feel(w, e, 'curioso', 'vio algo que no puede ser', tick, 300); return; }
+  K.felt = 1;
   if (K.st === 'fear') { feel(w, e, 'miedo', 'vio un animal que no tendría que existir', tick, 400); if (M) M.stress = Math.min(0.95, M.stress + 0.08); }
   else {
     const S = { hope: low > 0.35 ? 0.4 + low : 0, brave: 0.15 + 0.5 * m.bold + h(1), kind: 0.15 + 0.5 * m.social + h(2), none: 0.4 + h(3) }; K.left = Object.keys(S).reduce((a, k) => (S[k] > S[a] ? k : a), 'none');
@@ -77,7 +78,7 @@ function first(w, grid, e, K, m, tick) {
   // ¿Qué quiso decir? Al que cree en algún dios le parece una señal suya; otro lo toma como suerte; otro no le busca vueltas
   const T = { sign: 0.1 + 0.55 * c.c + 0.3 * m.nervous + h(4), luck: 0.2 + 0.3 * m.curious + 0.15 * m.social + h(5), none: 0.3 + 0.2 * m.active + h(6) }; K.take = Object.keys(T).reduce((a, k) => (T[k] > T[a] ? k : a), 'none');
   if (K.take === 'sign') { nudge(w, e, c.k ?? 'you', 0.14); tally(grid, 'unicornioSenal'); }
-  K.greed = lifeStage(w, e) === 'adult' && greedOf(w, e, m) > 0.8 ? 1 : 0;
+  K.greed = lifeStage(w, e) === 'adult' && !K.sorry && !K.shamed && !K.gaveUp && greedOf(w, e, m) > 0.8 ? 1 : 0;
   lived(w, e, { k: 'marvel', who: null, tie: 'yo', by: 'unicorn', how: K.st === 'fear' ? 'fear' : K.left === 'none' ? K.take : K.left, w: 0.7 }, tick);
 }
 // Cuánto le tienta quedarse con un cuerno que no tiene nadie: el mandón, el que piensa primero en sí mismo, el audaz. A la que se le durmió en la falda, jamás.

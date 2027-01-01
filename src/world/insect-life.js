@@ -6,7 +6,7 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { being, plain } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=870';
+import { hourOf } from '../core/calendar.js?v=871';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -18,7 +18,7 @@ import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
 import { packCarried } from './carried.js';
-import { farFor } from '../ai/own-hours.js?v=870';
+import { farFor } from '../ai/own-hours.js?v=871';
 
 const DAY = TICKS_PER_DAY;
 // Una casilla al azar de la muestra, que no esté en la nieve.

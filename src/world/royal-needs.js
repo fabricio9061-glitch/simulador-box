@@ -4,22 +4,22 @@
 // · fundar: manda gente que se anime a vivir al lado de una veta de nadie (callSettlers, settlers.js);
 // · pelear: declara la guerra por ese recurso. Los soldados se lo llevan del almacén y, si gana, el vencido lo deja sacar en su tierra (rights).
 // Todo sale de lo que hay en los almacenes y en el mapa: no se inventa ni un gramo.
-import { slainBy } from './renown.js?v=870';
+import { slainBy } from './renown.js?v=871';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { allVillages, factionOf, territoryRadius } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=870';
-import { temperOf } from './society.js?v=870';
+import { capitalsOf, realmId, realmName, rankLabel, tieRealms, townsOf } from './realm.js?v=871';
+import { temperOf } from './society.js?v=871';
 import { relation, setState, enemiesOf } from './diplomacy.js';
 import { PARTNERS } from './market.js';
 import { nameOf } from './family.js';
 import { demand } from './build.js';
 import { GAME, knownGame } from './hunting.js';
-import { canQuarry } from './quarry.js?v=870';
-import { callSettlers } from './settlers.js?v=870';
-import { SOME, THE, claimAt, log, tell } from './claims.js?v=870';
+import { canQuarry } from './quarry.js?v=871';
+import { callSettlers } from './settlers.js?v=871';
+import { SOME, THE, claimAt, log, tell } from './claims.js?v=871';
 
 const TPD = TICKS_PER_DAY, HOST = 8, KIND = { stone: 1, iron: 2, gold: 3, obsidian: 4 }, FOODS = ['bread', 'wheat', 'berries', 'fish', 'meat', ...GOOD_FOOD_LIST];
 const inv = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') : null);
