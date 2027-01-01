@@ -16,6 +16,7 @@ for (const parte of partes) {
     window.foco = (p, z) => { const s = document.querySelector('.stage'), c = S.cam; document.querySelector('#toast').hidden = true; c.z = z; c.x = s.clientWidth / 2 - p.x * 6 * z; c.y = s.clientHeight / 2 - (p.y - 0.5) * 6 * z; };
     window.llano = (near = null, r = 3) => { let b = null, bd = 1e9; const c = near ?? { x: g.w / 2, y: g.h / 2 }; for (let y = 6; y < g.h - 6; y++) for (let x = 6; x < g.w - 6; x++) { let ok = 1; for (let j = -r; j <= r && ok; j++) for (let i = -r; i <= r; i++) { const k = (y + j) * g.w + x + i; if (!g.passable(x + i, y + j, false) || g.tree[k] || g.lakeWet?.[k] || g.built[k] || g.bush[k] || g.blocked[k]) { ok = 0; break; } } if (r > 1 && S.map.bio[y * g.w + x] !== 5) ok = 0; const d = Math.hypot(x - c.x, y - c.y); if (ok && d < bd) { bd = d; b = [x, y]; } } return b; };
     window.orilla = () => { let b = null, bd = 1e9; for (let y = 8; y < g.h - 8; y++) for (let x = 8; x < g.w - 8; x++) { const k = y * g.w + x; if (!g.passable(x, y, false) || g.lakeWet[k] || !g.lakeWet[k + 1] || !g.lakeWet[k + 3]) continue; const d = Math.hypot(x - g.w / 2, y - g.h / 2); if (d < bd) { bd = d; b = [x, y]; } } return b; };
+    window.guarda = async () => { const S = await import('/src/core/save.js'); return Object.keys(S); };
     window.hizo = () => Object.fromEntries(Object.entries(g.eth ?? {}).filter(([k]) => /^unicornio/.test(k)).map(([k, v]) => [k.slice(9), v]));
     window.solo = ids => { for (const e of [...W.query('Species')]) if (ids.includes(W.get(e, 'Species').id)) W.destroy(e); }; window.dia = h => { for (let k = 0; k < 120 && Math.abs(S.clock.hour - h) > 0.6; k++) S.simulate(40); };
   });
@@ -42,10 +43,10 @@ for (const parte of partes) {
       return JSON.stringify(R); }, [+(E.VECES ?? 5), (E.ESC ?? '0,4').split(',').map(Number)]));
     di(await ev(() => { dia(10); const z = llano(null, 2), u = pone('unicorn', z[0], z[1]), l = pone('lion', z[0] + 3, z[1], { sex: 'F' }); W.get(l, 'Needs').hunger = 0.1; window.O = pos(u); let k = 0; for (; k < 400 && !(hace(u) === 'HornCharge' && __sb.clock.tick - (W.get(u, 'Brain').job.hitAt ?? -99) < 2); k++) __sb.simulate(1); return [k, hace(u)]; })); await foto('cuernazo', 16);
   } else if (parte === 'dias') {
-    await ev(() => { const a = llano(null, 2); for (let i = 0; i < 4; i++) { const q = llano({ x: a[0] + (i % 2 ? 30 : -30), y: a[1] + (i > 1 ? 25 : -25) }, 1); pone('unicorn', q[0], q[1], { sex: i % 2 ? 'F' : 'M' }); } window.quien = uni(); });
+    await ev(() => { const a = llano(null, 2); for (let i = 0; i < 6; i++) __sb.summon(a[0] + (i % 3) * 2, a[1] + (i / 3 | 0) * 2); for (let i = 0; i < 4; i++) { const q = llano({ x: a[0] + (i % 2 ? 30 : -30), y: a[1] + (i > 1 ? 25 : -25) }, 1); pone('unicorn', q[0], q[1], { sex: i % 2 ? 'F' : 'M' }); } window.quien = uni(); });
     for (let d = 1; d <= +(E.DIAS ?? 2); d++) { await ev(() => { window.tiempo = {}; }); for (let h = 0; h < 6; h++) await ev(() => { for (let i = 0; i < 30; i++) { __sb.simulate(20); for (const e of uni()) { const k = W.get(e, 'Brain')?.asleep ? 'duerme' : hace(e) ?? 'nada'; tiempo[k] = (tiempo[k] ?? 0) + 1; } } });
       di(`día ${d}`, await ev(() => JSON.stringify({ n: uni().length, gente: [...W.query('Person')].length, todos: uni().map(e => W.has(e, 'Carcass') ? ['muerto', W.get(e, 'Carcass')?.cause] : [W.get(e, 'Sex').sex, +W.get(e, 'Needs').hunger.toFixed(2), +W.get(e, 'Needs').thirst.toFixed(2), +W.get(e, 'Needs').energy.toFixed(2), Math.round(W.get(e, 'Health').hp)]), tiempo, hizo: hizo() }))); }
-    await ev(() => { window.O = pos(uni()[0]); }); await foto('fin', 8);
+    await ev(() => { window.O = pos(uni()[0]); }); await foto('fin', 8); await ev(() => { window.O = { x: g.w / 2, y: g.h / 2 }; }); await foto('isla', 1.2);
   } else if (parte === 'solos') { for (let d = 1; d <= +(E.DIAS ?? 1); d++) for (let h = 0; h < 6; h++) await ev(() => __sb.simulate(600)); di(await ev(() => [uni().length, JSON.stringify(hizo())])); }
   await pag.close();
 }
