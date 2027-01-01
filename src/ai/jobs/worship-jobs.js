@@ -4,9 +4,10 @@ import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, take } from '../../entities/inventory.js';
-import { foodOn, tally } from '../../world/brawl.js?v=875';
-import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=875';
-import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=875';
+import { foodOn, tally } from '../../world/brawl.js?v=876';
+import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=876';
+import { askText } from '../../world/prayers.js?v=876';
+import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=876';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(pos(ctx.w, e)), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 7000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -29,7 +30,9 @@ export const WORSHIP_JOBS = {
   Pray: {
     label: 'Va a rezar',
     start(ctx, e, job) {
-      const { w, grid, village: v, rng } = ctx, c = creed(w, e), q = feOf(w, e); job.k = c.k; job.t = 0; job.long = 55 + (e % 5) * 12; if (!c.k || !v?.center) return;
+      const { w, grid, village: v, rng } = ctx, c = creed(w, e), q = feOf(w, e); job.k = c.k; job.t = 0; job.long = 55 + (e % 5) * 12;
+      const P = q?.pray, near = c.k ? altarFor(w, v, c.k) : null; if (P?.k === 'you' && !P.said && !q.hide && (P.air || near == null || !(w.get(near, 'Structure').lv > 0))) { job.solo = job.ok = true; job.k = 'you'; w.get(e, 'Mover').path = []; job.label = `Pide ${askText(w, P)}`; return; }   // sin altar: se arrodilla donde está
+      if (!c.k || !v?.center) return;
       if (q.hide) {                                                        // un rincón apartado, detrás de algo
         job.hid = true; const [px, py] = tileOf(pos(w, e)); for (let n = 0; n < 14; n++) { const a = rng() * 6.28, r = 7 + rng() * 6, x = Math.floor(px + Math.cos(a) * r), y = Math.floor(py + Math.sin(a) * r); if (grid.inside(x, y) && grid.passable(x, y) && goTo(ctx, e, x, y, { maxNodes: 2500 })) { job.seatAt = y * grid.w + x; job.ok = true; job.label = 'Se aleja sin que lo vean'; return; } } return;
       }
@@ -37,6 +40,7 @@ export const WORSHIP_JOBS = {
       const st = w.get(job.on, 'Structure'), need = feOf(w, e).pray, f = foodOn(w, e); if (need && need.for !== 'food' && f && (st.gifts?.length ?? 0) < 12) job.gift = f; job.label = `Va a rezarle ${toGod(c.k)}`;
     },
     step(ctx, e, job) {
+      if (job.solo) { const P = feOf(ctx.w, e)?.pray; if (!P) return 'DONE'; job.act = 'pray'; job.here = true; if (++job.t > 20) P.said = true; return job.t < job.long ? 'RUNNING' : 'DONE'; }
       const { w, grid, tick, village: v } = ctx; if (!job.ok || (!job.hid && !live(w, job.on))) return 'FAIL'; const r = reach(ctx, e, job); if (r === null) { fe(w, e).prayDay = Math.floor(tick / TPD); return 'FAIL'; } if (!r) return 'RUNNING';
       job.here = true;
       if (job.hid) {
