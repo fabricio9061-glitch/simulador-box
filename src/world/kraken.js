@@ -7,31 +7,31 @@
 // Cómo piensa: sale furioso (kr.wild) y va contra lo que tenga más cerca: barcos, animales, gente de la orilla, casas y muelles. Cuando se le pasa busca el pedazo de mar más
 // tranquilo (kr.lair), se hunde ahí y no deja entrar a nadie. De vez en cuando sale a buscar barcos y casas. Muy lastimado, larga tinta y se va al fondo a curarse.
 // Todo lo suyo está en c.kr y se guarda con la partida (critter-life.js): qué era, si está cambiando (morph), qué hace ahora (act) y adónde estira los brazos.
-import { isKid, kidText, vigor } from './mutant-kid.js?v=886';
+import { isKid, kidText, vigor } from './mutant-kid.js?v=887';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=886';
+import { topple } from './bombs.js?v=887';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
 import { glideTo } from './steer.js';
-import { krakenIce } from './ice-meet.js?v=886';
+import { krakenIce } from './ice-meet.js?v=887';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=886';
+import { foeHitting } from '../ai/struck.js?v=887';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { manned, hadEnough } from './ship-defense.js?v=886';
+import { manned, hadEnough } from './ship-defense.js?v=887';
 import { mindOfC } from './critter-mind.js';
-import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=886';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=887';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=886';
-import { GROW, SHRINK } from './mutagen.js?v=886';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=887';
+import { GROW, SHRINK } from './mutagen.js?v=887';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia

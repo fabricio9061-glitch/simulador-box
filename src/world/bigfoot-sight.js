@@ -8,14 +8,14 @@
 // Nadie lo probó nunca: por eso parte al pueblo entre los que creen y los que se ríen. El que se reía y un día lo ve va y le da la razón al otro.
 // Las tareas: ai/jobs/bigfoot-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { PRINTS } from '../data/bigfoot.js?v=886';
+import { PRINTS } from '../data/bigfoot.js?v=887';
 import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { mindOf, perceives, remember } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { pick, marked, laughedAt, legendOf } from './wonder.js?v=886';
+import { pick, marked, laughedAt, legendOf } from './wonder.js?v=887';
 import { nameOf } from './family.js';
 
 const EYES = 5, AGAIN = 0.25 * TPD, LAST = 12 * TPD, KEEN = 0.6 * TPD;    // cada cuántos ticks se miran; cuándo un encuentro ya es otro; cuánto dura el tema; cuánto le duran las ganas de seguir las huellas

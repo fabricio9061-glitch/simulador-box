@@ -1,6 +1,6 @@
 // Por qué nacen o no nacen chicos en los pueblos, y de qué muere la gente: para cada pareja, qué se lo impide; y de cada muerto, si tenía comida.
 //   node herramientas/nacimientos.mjs SEMILLA DIAS carpeta [human:12,orc:10,elf:10,dwarf:10,alien:10,neander:10] [partida guardada para seguir]
-// Deja SEMILLA.json (se reescribe cada día) y la última partida (SEMILLA-guardada.json). RAIZ=otra carpeta prueba otra versión. El embarazo dura 6 días:
+// Deja SEMILLA.json (se reescribe cada día) y la última partida (SEMILLA-guardada.json). RAIZ=otra carpeta prueba otra versión. El embarazo dura 3 días:
 // lo que dice si un pueblo va a crecer son los embarazos por día contra las muertes, no los nacidos de la primera semana.
 import http from 'node:http'; import path from 'node:path'; import fs from 'node:fs'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = process.env.RAIZ ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [semilla = '777', dias = '5', sale = '/tmp/nacen', grupos = 'human:12,orc:10,elf:10,dwarf:10,alien:10,neander:10', desde] = process.argv.slice(2);
