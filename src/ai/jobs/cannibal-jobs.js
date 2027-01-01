@@ -79,7 +79,7 @@ export const CANNIBAL_JOBS = {
         if (tick < job.lands) return 'RUNNING'; const mine = job.mine; job.mine = null; job.next = tick + 14; job.hits = (job.hits ?? 0) + 1; job.label = `Ataca a ${job.name}`; const p = at(w, mine ? o : e); jolt(ctx, mine ? o : e, mine ? e : o); burst(p.x, p.y - 0.5, 'dust', rng);
         if (!mine) { blow(w, o, e, tick, 0.14); if (w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.5) { away(ctx, e, job); return 'FAIL'; } return 'RUNNING'; }
         blow(w, e, o, tick, job.hits === 1 ? 0.35 : 0.22, 0); h.cause = 'asesinato'; if (h.hp <= 0) return 'RUNNING';
-        const m = mindOf(w, o); if ((m.bold < 0.62 || h.hp < h.max * 0.5) && rng() < 0.22 + 0.25 * m.active) { away(ctx, e, job); return 'FAIL'; } return 'RUNNING';   // se le zafa y sale corriendo
+        const m = mindOf(w, o); if (job.hits > 1 && (m.bold < 0.62 || h.hp < h.max * 0.5) && rng() < 0.1 + 0.2 * m.active) { away(ctx, e, job); return 'FAIL'; } return 'RUNNING';   // se le zafa y sale corriendo; del primer golpe, que no lo esperaba, no
       }
       const end = feed(ctx, e, job, true); spot(ctx, e, job); if (job.saw.length && !job.fled) { job.fled = 1; tally(ctx.grid, 'canibalSorprendido'); return 'FAIL'; } return end ? 'DONE' : 'RUNNING';
     },
@@ -109,7 +109,7 @@ export const CANNIBAL_JOBS = {
   },
 };
 // Queda anotado ahí mismo, haga lo que haga después.
-function slew(ctx, e, job) { const K = flesh(ctx.w, e); K.kills = (K.kills ?? 0) + 1; K.killN = job.name; K.next = ctx.tick + Math.round(TPD * (10 + 12 * hash(e, ctx.tick, 6440))); }
+function slew(ctx, e, job) { const K = flesh(ctx.w, e); if (K.triedN === job.name) K.tried = K.told = undefined; K.kills = (K.kills ?? 0) + 1; K.killN = job.name; K.next = ctx.tick + Math.round(TPD * (10 + 12 * hash(e, ctx.tick, 6440))); }
 // El otro se le escapó, o se defendió bien.
 function away(ctx, e, job) {
   const { w, tick, grid } = ctx, o = job.to; if (job.gone) return; job.gone = 1; const K = flesh(w, e); K.tried = (K.tried ?? 0) + 1; K.triedN = job.name; tally(grid, 'canibalSeEscapa'); (grid.uniNews ??= []).push(`${nameOf(w, e)} quiso matar a ${job.name} y no pudo`);

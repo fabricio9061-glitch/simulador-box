@@ -5,7 +5,7 @@
 // · Es lo último: la expedición Donner comió antes los bueyes, los cueros hervidos y los perros (nationalgeographic.com). Algunos prefirieron morirse, y a uno lo acusaron
 //   de haber matado sin que nadie lo pudiera probar (thecollector.com, «5 Tragic Stories of Cannibalism»). Por eso acá el cuento de boca en boca también puede agrandarlo.
 // Brain.flesh: { n, at, name, fem, why } lo que hizo · no: { name, at } a quién no quiso tocar · ask: { cuerpo: cuándo lo pensó } · want: el cuerpo que eligió
-//   kills, killN: a cuántos mató, y al último · next: cuándo lo vuelve a tentar · prey: a quién sigue · hunted: { by, name, until } lo quisieron matar y corre a avisar
+//   told: el que se le escapó y lo contó · kills, killN: a cuántos mató, y al último · next: cuándo lo vuelve a tentar · prey: a quién sigue · hunted: { by, name, until } lo quisieron matar y corre a avisar
 // Carcass.flesh: { by, seen } alguien comió de ese cuerpo, y quiénes ya lo notaron.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -120,7 +120,8 @@ export const takeFrom = (w, e, dead) => { const c = w.get(dead, 'Carcass'); c.me
 // Lo vieron, o salió todo bien: la noticia nace acá, y de ahí en más va de boca en boca. Devuelve cuántos lo vieron.
 export function known(ctx, e, W, x, see) {
   const { w, tick } = ctx, K = state(w.get(e, 'Brain')); newsFlesh(w, ctx.root ?? ctx.village, e, W, x, see, tick);
-  if (see.length) { K.caught = [...new Set([...(K.caught ?? []), ...see.map(o => nameOf(w, o))])].slice(-4); tally(ctx.grid, 'canibalLoVen'); } return see.length;
+  if (x.tried) { K.told = W.name; K.toldF = W.fem; } else if (see.length) K.caught = [...new Set([...(K.caught ?? []), ...see.map(o => nameOf(w, o))])].slice(-4);
+  if (see.length) tally(ctx.grid, 'canibalLoVen'); return see.length;
 }
 
 // ---- cada paso ---- (main.js)
@@ -166,13 +167,13 @@ export function cannibalThought(w, e, tick) {
   const H = b.horror; if (H && tick - H.at < TPD && slot(0.35, 6431)) return `Alguien le hizo eso a ${one(H.name)}. Alguien de acá.`;
   if (!K) return ''; if (K.no && tick - K.no.at < TPD / 2 && w.get(e, 'Needs').hunger < 0.05 && slot(0.6, 6432)) return `Con ${one(K.no.name)}, no. Antes me muero.`;
   if (K.n) { const d = (tick - K.at) / TPD; if (slot(d < 1 ? 0.6 : d < 8 ? 0.3 : 0.08, 6433)) return K.caught?.length && slot(0.4, 6434) ? 'Me miran distinto. Saben lo que hice.' : ['Cierro los ojos y lo veo.'.replace('lo', K.fem ? 'la' : 'lo'), `Estoy ${F(w, e) ? 'viva' : 'vivo'} gracias a ${one(K.name)}. Y no se lo puedo contar a nadie.`, 'No tenía otra. ¿O sí tenía?'][Math.floor(hash(e, Math.floor(tick / 400), 6435) * 3)]; }
-  if (K.kills && slot(0.12, 6436)) return K.caught?.length ? 'Que digan lo que quieran.' : `Todos preguntan por ${one(K.killN)}. Yo también pregunto.`;
+  if (K.kills && slot(0.12, 6436)) return K.caught?.length || K.told ? 'Que digan lo que quieran.' : `Todos preguntan por ${one(K.killN)}. Yo también pregunto.`;
   return '';
 }
 export function cannibalText(w, e, tick) {
   const K = w.get(e, 'Brain')?.flesh; if (!K) return ''; const f = F(w, e), L = [], seen = K.caught?.length ? ` ${K.caught.length > 1 ? 'Lo vieron' : 'Lo vio'} ${K.caught.map(one).join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : ' Nadie lo vio.';
   if (K.n) L.push(`Se moría de hambre y comió del cuerpo de ${K.name}${K.n > 1 ? `; ya lo hizo ${K.n} veces` : ''}. No se lo perdona.${seen}`);
-  if (K.kills) L.push(`Mató a ${K.kills > 1 ? `${K.kills} personas` : K.killN}, y no le pesa.${seen}`); else if (K.tried) L.push(`Quiso matar a ${K.triedN} y no pudo.`);
+  if (K.kills) L.push(`Mató a ${K.kills > 1 ? `${K.kills} personas` : K.killN}, y no le pesa.${seen}`); if (K.tried) L.push(`Quiso matar a ${K.triedN} y no pudo.${K.told === K.triedN ? ` ${K.toldF ? 'Ella' : 'Él'} lo contó.` : ''}`);
   if (K.no && tick - K.no.at < 5 * TPD) L.push(`Se moría de hambre y no quiso tocar el cuerpo de ${K.no.name}.`);
   if (K.escaped && tick - K.escaped.at < 12 * TPD) L.push(`${K.escaped.name} ${f ? 'la' : 'lo'} quiso matar y se escapó.`);
   return L.join(' ');
