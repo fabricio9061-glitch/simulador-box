@@ -128,11 +128,13 @@ function emptySpot(w, e, a, p, now) {
   let off = Math.abs(Math.atan2(a.y - p.y, a.x - p.x) - heading(w, e)) % (2 * Math.PI); if (off > Math.PI) off = 2 * Math.PI - off;
   return off <= fovOf(SPECIES[w.get(e, 'Species').id], w.get(e, 'Brain').job) && inView(cover(p.x, p.y, a.x, a.y, tallOf(w, e), tallOf(w, a.e)), d, sightOf(w, e));
 }
-// Si primero lo oyó, espera a verlo para distinguirlo de otro de su especie.
-function noteThreat(b, a, o, k, q, intent, now) {
-  const same = a?.e === o, visible = intent !== 'oído';
-  if (same && a.identified) return true;
-  if (!same || visible) remember(b, 'danger', q.x, q.y, now, MENACE[intent] >= 2 ? 0.5 : 0.25, k, visible ? o : null);
+// El oído se comprueba antes que la vista. Si lo oye correr, puede verlo también.
+function noteThreat(w, e, o, q, d, intent, now) {
+  const b = w.get(e, 'Brain'), same = b.aware?.e === o;
+  if (same && b.aware.identified) return true;
+  if (intent === 'oído' && perceives(w, e, o, d, q, true)) intent = intentOf(w, e, o);
+  const visible = intent !== 'oído';
+  if (!same || visible) remember(b, 'danger', q.x, q.y, now, MENACE[intent] >= 2 ? 0.5 : 0.25, w.get(o, 'Species').id, visible ? o : null);
   return visible;
 }
 function animalThreat(w, e) {
@@ -142,7 +144,7 @@ function animalThreat(w, e) {
     const q = w.get(a.e, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d <= sp.sight * 1.3) {
       const how = perceives(w, e, a.e, d, q), intent = how ? intentOf(w, e, a.e, how) : a.i ?? 'quieto';
-      if (how === 1 && !a.identified) a.identified = noteThreat(b, a, a.e, a.k, q, intent, now);
+      if (how && !a.identified) a.identified = noteThreat(w, e, a.e, q, d, intent, now);
       if (how) { a.until = now + inMind(w, e, b, a.e, now); a.seenAt = now; a.x = q.x; a.y = q.y; a.i = intent; track(b, mindOf(w, e), a.e, q.x, q.y, now); }
       return how ? { e: a.e, d, seen: true, intent } : lostSight(a, p, intent);
     }
@@ -172,7 +174,7 @@ function animalThreat(w, e) {
     return null;
   }
   const q = w.get(best, 'Position'), kind = w.get(best, 'Species').id; track(b, mindOf(w, e), best, q.x, q.y, now);
-  const identified = noteThreat(b, a, best, kind, q, bi, now);
+  const identified = noteThreat(w, e, best, q, bd, bi, now);
   b.aware = { e: best, identified, x: Math.round(q.x * 10) / 10, y: Math.round(q.y * 10) / 10, until: now + inMind(w, e, b, best, now), seenAt: now, k: kind, i: bi, scan: now + (MENACE[bi] >= 2 ? 40 : 12) };
   return { e: best, d: bd, seen: true, intent: bi };
 }

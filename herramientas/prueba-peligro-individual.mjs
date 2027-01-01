@@ -78,3 +78,28 @@ test('Los avisos anónimos no inventan individuos y cada ser aprende de lo que v
   ver(160, 21); ver(170, 22);
   assert.equal(b.mem.danger[0].n, 4);
 });
+
+test('Puede reconocer al lobo que corre cuando se da vuelta para mirar', () => {
+  const w = new World(), rng = makeRng(2026), e = spawnAnimal(w, rng, 'deer', 10, 14);
+  const b = w.get(e, 'Brain'), p = w.get(e, 'Position');
+  const lobos = [8, 38].map(x => spawnAnimal(w, rng, 'wolf', x, 14));
+  for (const o of lobos) {
+    w.get(o, 'Needs').hunger = 0.15;
+    w.get(o, 'Brain').job = { type: 'Hunt', target: e };
+    Object.assign(w.get(o, 'Mover'), { run: true, path: [[10, 14]], vx: 0.1, vy: 0 });
+  }
+  p.face = 1;
+  setNow(100, false);
+  assert.equal(threatNear(w, e).intent, 'oído');
+  assert.equal(b.mem.danger[0].seen, undefined);
+  p.face = -1;
+  setNow(101, false);
+  assert.equal(threatNear(w, e).e, lobos[0]);
+  assert.deepEqual(b.mem.danger[0].seen, [lobos[0]]);
+  assert.equal(b.mem.danger[0].n ?? 1, 1);
+  w.get(lobos[0], 'Position').x = 38.5;
+  w.get(lobos[1], 'Position').x = 8.5;
+  setNow(102, false);
+  assert.equal(threatNear(w, e).e, lobos[1]);
+  assert.equal(b.mem.danger[0].n, 2);
+});
