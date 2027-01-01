@@ -2,15 +2,15 @@
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=869';
+import { feat, forceOf } from '../../world/mettle.js?v=870';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=869';
+import { isSnake } from '../../data/snake-kinds.js?v=870';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=869';
+import { unwelcome, notToSleep } from '../lodgers.js?v=870';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -21,22 +21,23 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { drankAt } from '../unicorn.js?v=869';
-import { isHard, weighHard } from '../big-game.js?v=869';
+import { drankAt } from '../unicorn.js?v=870';
+import { isHard, weighHard } from '../big-game.js?v=870';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=869';
-import { apeBed } from '../gorillas.js?v=869';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=869';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=869';
+import { squeeze } from '../snakes.js?v=870';
+import { apeBed } from '../gorillas.js?v=870';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=870';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=870';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=869';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=870';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
+import { shake } from '../shook.js?v=870';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -68,11 +69,12 @@ import { mousing } from './ethology-jobs.js';
 import { closeIn, closeTo, bodyFood, spotFood, bushFood, treeFood, biteReach, lunge, FEET } from '../reach.js';
 import { remember1v1 } from '../rank.js';
 import { palPlace, palPull } from '../kith.js';
+import { wokenBy } from '../noise-wake.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=869';
+import { engage, jolt } from '../../world/melee.js?v=870';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -155,6 +157,12 @@ const goTo = (ctx, e, tx, ty, opts) => {
   ctx.w.get(e, 'Mover').path = path ?? [];
   return path != null;
 };
+// ¿El camino por donde escapa lo lleva hacia el que lo corre?
+function intoJaws(ctx, e) {
+  const a = ctx.w.get(e, 'Brain').aware, path = ctx.w.get(e, 'Mover').path; if (!a || ctx.tick - (a.seenAt ?? 0) > 20 || path.length < 2) return false;
+  const p = ctx.w.get(e, 'Position'), d = Math.hypot(a.x - p.x, a.y - p.y), [x, y] = path[Math.min(3, path.length - 1)];
+  return d < 6 && Math.hypot(a.x - x - 0.5, a.y - y - 0.5) < d - 1;
+}
 const flames = (grid, path) => (path ?? []).reduce((n, [x, y]) => n + (grid.fire?.[y * grid.w + x] ? 1 : 0), 0);
 const arrived = (ctx, e) => ctx.w.get(e, 'Mover').path.length === 0;
 const rng01 = ctx => (ctx.rng ?? Math.random)();
@@ -287,9 +295,11 @@ export const JOBS = {
       const under = safeInside(ctx.grid, brain, ctx.tick);                // bajo tierra no le llegan los ruidos de afuera
       if (!under && threatNear(w, e)) { job.wakeAt = ctx.tick + (sp.deep ? 30 : 18); job.label = 'Despertando sobresaltado'; return 'RUNNING'; }   // tarda en levantarse
       if (!under && alarmFresh(brain, ctx.tick, 15)) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); job.label = 'Lo despertó una alarma'; return 'RUNNING'; }
+      const noisy = !under && wokenBy(ctx, e);                            // alguien pasó haciendo ruido (ai/noise-wake.js)
+      if (noisy) { job.wakeAt = ctx.tick + (sp.deep ? 24 : 12); const P = w.get(e, 'Position'); P.face = noisy.x >= P.x ? 1 : -1; job.label = `Lo despertó el ruido de ${aName(w.get(noisy.e, 'Species').id)}`; return 'RUNNING'; }
       return perch || sleeps(true, n.sleep, sp.nocturnal ? !ctx.clock?.isNight : ctx.clock?.isNight) ? 'RUNNING' : 'DONE';
     },
-    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); b.asleep = b.resting = false; b.inDen = false; b.den = null; b.burrow = null; },
+    end(ctx, e) { const b = ctx.w.get(e, 'Brain'); if (b.asleep) b.wokeAt = ctx.tick; b.asleep = b.resting = false; b.inDen = false; b.den = null; b.burrow = null; },   // wokeAt: al abrir los ojos mira alrededor (ai/keep-clear.js)
   },
 
   // Beber: ir a la orilla con agua más cercana (aunque quede lejos: así se mueven las manadas cuando un lago se seca).
@@ -450,6 +460,7 @@ export const JOBS = {
       }
       if (!q) { job.ok = false; return; }
       const p = w.get(e, 'Position'); if (!person && (w.get(e, 'Needs').thirst ?? 1) < 0.5) spoiled(b, q, ctx.tick);   // iba a tomar y lo corrieron: que pruebe en otra orilla
+      if (!person) shake(b, mindOf(w, e), t?.e ?? null, t ? w.get(t.e, 'Species').id : b.alarm?.k, q.x, q.y, ctx.tick, t ? 5 : 3.5);   // no se olvida de dónde quedó (ai/shook.js)
       b.fledAt = ctx.tick;                                             // después del susto llama a los suyos (ai/inner.js)
       if (person) { warn(ctx, e, t.e, q, false); b.scare = { k: t.e, at: ctx.tick }; }                         // el aldeano grita y la aldea recuerda el lugar
       else if (t || b.alarm?.saw) raiseAlarm(ctx, e, q.x, q.y, t ? w.get(t.e, 'Species').id : b.alarm?.k);   // avisa a los de cerca el que lo vio, olió u oyó él
@@ -494,8 +505,9 @@ export const JOBS = {
       if (!job.ok) return 'FAIL';
       const there = arrived(ctx, e), own = job.bush || job.way ? runStep(ctx, e, job, () => threatNear(ctx.w, e), there) : null;   // sus mañas: quebrar, o quedarse quieto entre las matas
       if (own) return own;
-      if (!there) return 'RUNNING';
       const b = ctx.w.get(e, 'Brain');
+      if (!there) return job.burrow == null && !ctx.w.has(e, 'Person') && (ctx.tick + e) % 12 === 0 && intoJaws(ctx, e) ? 'DONE' : 'RUNNING';   // el otro le cortó el paso: para otro lado
+      if (job.burrow == null && !ctx.w.has(e, 'Person')) b.lookTo = ctx.tick + 8 + Math.round(30 * mindOf(ctx.w, e).nervous);   // ya corrió bastante: se da vuelta a ver si lo siguen
       if (job.burrow == null) { if (job.told != null && !threatNear(ctx.w, e)) b.looked = { k: job.told, until: ctx.tick + 900 }; return 'DONE'; }
       if (job.hideUntil == null) {                                      // adentro: nadie lo alcanza; espera un rato y se asoma
         if (!enterBurrow(ctx, e, job)) return 'DONE';
@@ -1244,6 +1256,7 @@ export const JOBS = {
         // presas de verdad: después de un aviso se paran a mirar, y si no ven al cazador siguen comiendo.
         if (!al.saw && !al.panic && (job.look = (job.look ?? 0) + 1) > 16 + 30 * mindOf(w, e).nervous) { al.checked = tick; return 'DONE'; }
       }
+      else if (b.shook && tick < (b.lookTo ?? 0)) { fx = b.shook.x; fy = b.shook.y; job.label = `Se da vuelta a ver si ${b.shook.k ? `lo sigue ${aName(b.shook.k)}` : 'lo siguen'}`; }
       else if (b.plan?.steps[b.plan.i] === 'Alert' && job.t < 45) { job.t++; m.path.length = 0; job.label = 'Mira bien alrededor después del susto'; if (job.t % 15 === 0) p.face = -(p.face ?? 1); return 'RUNNING'; }   // su plan: quedarse atento un momento
       else return 'DONE';
       m.path.length = 0;
