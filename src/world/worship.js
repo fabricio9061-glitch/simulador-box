@@ -10,7 +10,7 @@
 // Structure 'shrine': { god: 'you' o id, fold, lv: 0 a 3, parts: 0 a 1 (lo que lleva de la etapa que sigue), by, day, gifts: [{ k, at, by }], feastAt, feasts, broke }
 // village.feast = { shrine, by, k, why, at, phase: gather | rite | eat | dance, since, tale, came: [] }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=873';
+import { hourOf } from '../core/calendar.js?v=874';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
@@ -19,16 +19,16 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { roomToBuild } from './build-room.js?v=873';
+import { roomToBuild } from './build-room.js?v=874';
 import { onCastle } from './townplan.js';
 import { onCave, onRock } from './ground.js';
 import { solidAt } from './drawn-room.js';
 import { waterIn } from './dry-land.js';
-import { temperOf } from './society.js?v=873';
-import { FOOD, humOf, wrong, tally } from './brawl.js?v=873';
-import { adultsOf, sentence } from './orders.js?v=873';
-import { prayerThought } from './prayers.js?v=873';
-import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=873';
+import { temperOf } from './society.js?v=874';
+import { FOOD, humOf, wrong, tally } from './brawl.js?v=874';
+import { adultsOf, sentence } from './orders.js?v=874';
+import { prayerThought } from './prayers.js?v=874';
+import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=874';
 
 export const ALTAR_BOX = [-1, 1, -2, 0], HOUR = TPD / 24;
 export const LEVELS = [null, { name: 'Altar de piedras' }, { name: 'Altar', followers: 4, cost: { stone: 4, wood: 4 }, age: 1.5 }, { name: 'Templo', followers: 7, cost: { stone: 8, wood: 8 }, age: 3 }];

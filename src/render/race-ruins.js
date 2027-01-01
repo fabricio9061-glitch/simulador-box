@@ -1,13 +1,13 @@
 // De dónde sale el dibujo de lo que construye cada raza, para romperlo (ruins.js): sus puntos con el material puesto, recortados a lo que ocupan,
 // y en qué punto pisa. Una raza nueva suma acá su línea y ya tiene sus ruinas; si además se quema, no hay que dibujar nada más.
-import { Art, bare } from './build-kit.js?v=873';
-import { isCivic } from '../data/race-town.js?v=873';
-import { dwarfArt } from './dwarf-camp.js?v=873';
-import { orcArt } from './orc-camp.js?v=873';
-import { elfArt } from './elf-grove.js?v=873';
-import { alienArt } from './alien-camp.js?v=873';
-import { neanderArt } from './neander-camp.js?v=873';
-import { townArt } from './race-town.js?v=873';
+import { Art, bare } from './build-kit.js?v=874';
+import { isCivic } from '../data/race-town.js?v=874';
+import { dwarfArt } from './dwarf-camp.js?v=874';
+import { orcArt } from './orc-camp.js?v=874';
+import { elfArt } from './elf-grove.js?v=874';
+import { alienArt } from './alien-camp.js?v=874';
+import { neanderArt } from './neander-camp.js?v=874';
+import { townArt } from './race-town.js?v=874';
 
 const is = (L, ...of) => of.includes(L.of);
 const deep = L => L.deep || is(L, 'deep1', 'city');
