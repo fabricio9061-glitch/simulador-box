@@ -291,6 +291,12 @@ export function polityRows(w, root, v, tick) {
   const want = Object.entries(votes).sort((a, b) => b[1] - a[1]).map(([k, n]) => [WAYS[k].icon, `${n} de ${L.length}`, `${WAYS[k].want[0].toUpperCase()}${WAYS[k].want.slice(1)}:`]);
   return { sum: P ? WAYS[P.k].name : 'Todavía no lo decidieron', rows, want, past: (cap.polities ?? []).slice(0, -1).slice(-4).reverse().map(q => ['book', WAYS[q.k].name, `Día ${q.day}:`]) };
 }
+// Para explicar por qué se gobiernan así (explain.js): qué prefiere cada uno, qué los tiene mal y cuánto hace que hablan de cambiar.
+export function polityView(w, root, v) {
+  const cap = capitalOf(root, v), P = cap.polity ?? null, L = folkIn(w, townsOf(root, cap.id ?? 0)), ideas = new Map(L.map(e => [e, ideaOf(w, e, cap, L.length)])); oneGod(ideas, w, P);
+  const by = {}; for (const [e, I] of ideas) (by[I.k] ??= []).push(e); const k = causeOf(cap), best = Object.keys(by).filter(q => q !== P?.k).sort((a, b) => by[b].length - by[a].length)[0] ?? null;
+  return { cap, P, L, by, best, want: P && best ? L.filter(e => ideas.get(e).s[best] > ideas.get(e).s[P.k] + 0.04).length : 0, cause: k && WHY[k], mull: P?.mull?.n ?? 0, nights: k ? SOON : LONG, free: freeWay(P?.k), vote: P && (P.k === 'vote' || P.k === 'parl') ? Math.max(0, Math.ceil((P.votedAt + TERM - tickNow()) / TPD)) : null };
+}
 // Lo que piensa uno, para su ficha.
 export function ideaText(w, e) {
   const v = grown(w, e) ? capOf(w, e) : null; if (!v) return null; const I = ideaOf(w, e, v), now = v.polity?.k, d = w.get(e, 'Brain').hum?.pol?.d?.[now] ?? 0;

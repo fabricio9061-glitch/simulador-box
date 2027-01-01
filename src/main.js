@@ -244,6 +244,8 @@ import { bruiseSystem } from './world/brawl.js?v=862';
 import { altarTitle, flock, LEVELS as ALTAR_LEVELS, nextStep, worshipPerson, worshipRows, worshipSystem } from './world/worship.js?v=862';
 import { creedRows, deed, faithRows, faithSystem } from './world/faith.js?v=862';
 import { shopSystem } from './world/shops.js?v=862';
+import { explain, TOPICS } from './world/explain.js?v=862';
+import { namesCard, topicCard } from './ui/topic-card.js?v=862';
 import { econRows, econSystem, ownRows } from './world/economy.js?v=862';
 import { crownArt, ideaText, polityRows, politySystem } from './world/polity.js?v=862';
 import { societySystem, temperLabel } from './world/society.js?v=862';
@@ -643,7 +645,7 @@ function toggleRealms() {
 }
 // Las fichas «Pueblos» y «Oficios»: la lista, un pueblo y quién hace qué (ui/town-card.js). Con un solo pueblo se abre ese directamente.
 const noTowns = () => { if (village) return false; toast('Todavía no hay ninguna aldea: soltá aldeanos desde Vida y van a fundar la primera', 3500); return true; };
-const townHere = () => { const at = selected != null ? world.get(selected, 'Home')?.village ?? world.get(selected, 'Structure')?.village : thing?.k === 'town' || thing?.k === 'jobs' || thing?.k === 'asks' ? thing.id : null; return at ?? null; };
+const townHere = () => { const at = selected != null ? world.get(selected, 'Home')?.village ?? world.get(selected, 'Structure')?.village : thing?.k === 'town' || thing?.k === 'jobs' || thing?.k === 'asks' || thing?.k === 'topic' ? thing.id : null; return at ?? null; };
 function openTown(t) { selected = null; thing = t; forgetTip(); showPanel(); $('panel').scrollTop = 0; }
 function toggleTowns() {
   if (thing?.k === 'towns' || thing?.k === 'town') { thing = null; showPanel(); return; }
@@ -659,6 +661,17 @@ function toggleAsks() {
   if (thing?.k === 'asks') { thing = null; showPanel(); return; }
   if (noTowns()) return;
   closeSides(); openTown({ k: 'asks', id: townHere() });
+}
+// Qué pasa en un pueblo y por qué (world/explain.js): un botón por tema. Y cambiarle el nombre.
+function toggleTopic(t) {
+  if (thing?.k === 'topic' && thing.t === t) { thing = null; showPanel(); return; }
+  if (noTowns()) return; const id = townHere(); closeSides(); openTown({ k: 'topic', t, id });
+}
+function renameOf(id) { openTown({ k: 'town', id }); startNaming(); }
+function toggleNaming() {
+  if (thing?.k === 'names') { thing = null; showPanel(); return; }
+  if (noTowns()) return;
+  const L = allTowns(world, grid, village); closeSides(); if (L.length === 1) renameOf(L[0].id); else openTown({ k: 'names' });
 }
 // Los pedidos a un pueblo (world/plea.js): cada uno lo piensa y contesta; al final se cuenta quién cumplió.
 function ask(id, what) {
@@ -679,6 +692,8 @@ const workerOf = e => { const j = tradeOf(world, e), S = world.get(e, 'Sick'), T
 function townThing(t) {
   const all = allTowns(world, grid, village); for (const q of all) q.realm = realmId(q.v); if (!all.length) return null;
   if (t.k === 'towns') return townsCard(all, { img: landIcon('home'), crowned: v => isCapital(v) && !v.race && v.polity?.k === 'crown' });
+  if (t.k === 'names') return namesCard(all, landIcon('nameit'));
+  if (t.k === 'topic') { const T = all.find(q => q.id === t.id) ?? all[0], X = explain(world, grid, village, T.v, t.t, clock.tick, T.people); t.id = T.id; return topicCard(T, all, t.t, X, { img: X?.face != null ? portraitOf(X.face) : landIcon(t.t), face: X?.face != null }); }
   const T = all.find(q => q.id === t.id) ?? all[0], v = T.v, jobs = jobsOf(world, T.people), L = v.leader != null && world.has(v.leader, 'Leader') ? v.leader : null; t.id = T.id;   // si ese pueblo se quedó sin gente, el más grande
   if (t.k === 'asks') return asksCard(T, all, { img: townIcon('hut'), kinds: Object.entries(PLEAS).map(([k, p]) => [k, p.say]), S: pleaStatus(v), P: v.plea, past: (v.pleas ?? []).slice(v.plea?.over ? 0 : -6, v.plea?.over ? -1 : undefined).reverse().map(p => [dayText(Math.floor(p.at / TICKS_PER_DAY) + 1), PLEAS[p.what]?.say ?? '', p]), kin });
   if (t.k === 'jobs') return jobsCard(T, all, { img: landIcon('jobs'), jobs, people: T.people.map(workerOf) });
@@ -702,6 +717,9 @@ function orders(el) {                                           // órdenes de d
   if (J) { openTown({ k: 'jobs', id: +J.dataset.jobs }); return; }
   const N = el?.closest('[data-kin]'); if (N) { kinTree.open(+N.dataset.kin); return; }
   const K = el?.closest('[data-asks]'), A = el?.closest('[data-ask]');
+  const Y = el?.closest('[data-topic]'), Q = el?.closest('[data-nametown]');
+  if (Y) { openTown({ k: 'topic', t: Y.dataset.topic, id: +Y.dataset.of }); return; }
+  if (Q) { renameOf(+Q.dataset.nametown); return; }
   if (K) { openTown({ k: 'asks', id: +K.dataset.asks }); return; }
   if (A) { ask(+A.dataset.town2, A.dataset.ask); return; }
   const R = el?.closest('[data-realm]'), G = el?.closest('[data-goto]');
@@ -1636,7 +1654,7 @@ function wholeOf(e, lie = false) {                                       // lie:
 }
 // Qué paisaje va en la ficha de lo elegido (ui/card-scene.js). null: una ficha del menú, que no está en ningún lugar.
 function stageNow() {
-  const t = selected != null ? null : thing, o = t?.o; if (t && ['towns', 'town', 'jobs', 'asks', 'realm'].includes(t.k)) return null;
+  const t = selected != null ? null : thing, o = t?.o; if (t && ['towns', 'town', 'jobs', 'asks', 'realm', 'topic', 'names'].includes(t.k)) return null;
   const e = selected ?? t?.e, p = e != null && world.has(e, 'Position') ? world.get(e, 'Position') : o?.x != null ? o : t?.x != null ? t : t?.i != null ? { x: t.i % grid.w, y: Math.floor(t.i / grid.w) } : null, who = selected ?? o ?? t?.i ?? t?.e;
   const boat = selected != null && world.has(selected, 'Boat'), id = boat || t && t.k !== 'critter' && t.k !== 'bug' ? { octoden: 'octopus', nave: 'eagle' }[t?.k] ?? null : o ? { pfish: 'fish', tadpole: 'nymph' }[o.k] ?? o.k : world.get(selected, 'Species')?.id;
   if (!p) return { who, look: t?.k === 'puente' || boat ? 'bay' : 'meadow', float: false };
@@ -3472,7 +3490,7 @@ function thingCard(t) {
     const three = parts.length > 2, rest = parts.slice(three ? 2 : 1);   // dónde está (debajo del nombre), qué hace y, en el detalle, qué es
     return { img, title: m[1], sub: three ? parts[0] : null, act: three ? parts[1] : parts[0], body: rest.length ? `<p>${rest.join(' · ')}</p>` : null };
   };
-  if (t.k === 'towns' || t.k === 'town' || t.k === 'jobs' || t.k === 'asks') return village && townThing(t);
+  if (t.k === 'towns' || t.k === 'town' || t.k === 'jobs' || t.k === 'asks' || t.k === 'topic' || t.k === 'names') return village && townThing(t);
   if (t.k === 'realm') {                                            // cómo se lleva un reino con los demás
     const d = village && realmTies(world, grid, village, t.id, clock.tick); if (!d) return null;
     t.id = d.cap.id ?? 0;                                             // si ese reino ya no existe, muestra el de la primera capital
@@ -3755,6 +3773,8 @@ const tools = buildPanel($('toolbar'), {
     { id: 'home', label: 'Pueblos', cat: 'civ', icon: 'home', tip: 'Todos los pueblos: su gente, su comida y lo que les falta. Tocá uno para ir a verlo. Con la tecla V la cámara va pasando de uno a otro', on: () => thing?.k === 'towns' || thing?.k === 'town', onClick: () => toggleTowns() },
     { id: 'jobs', label: 'Oficios', cat: 'civ', icon: 'jobs', tip: 'Quién trabaja de qué en cada pueblo, y qué está haciendo ahora', on: () => thing?.k === 'jobs', onClick: () => toggleJobs() },
     { id: 'asks', label: 'Pedidos', cat: 'civ', icon: 'asks', tip: 'Pedile algo a un pueblo: que junten comida, que siembren, que levanten casas. Cada uno decide si cumple', on: () => thing?.k === 'asks', onClick: () => toggleAsks() },
+    { id: 'nameit', label: 'Nombre', cat: 'civ', icon: 'nameit', tip: 'Cambiale el nombre a un pueblo', on: () => thing?.k === 'names', onClick: () => toggleNaming() },
+    ...Object.entries(TOPICS).map(([t, label]) => ({ id: t, label, cat: 'civ', icon: t, on: () => thing?.k === 'topic' && thing.t === t, onClick: () => toggleTopic(t), tip: { gov: 'Cómo se gobierna cada pueblo, por qué es así y qué haría falta para que cambie', econ: 'De quién son las cosas, si usan monedas, quién tiene tienda y por qué', faith: 'En qué cree cada uno, de dónde salieron sus dioses y qué piensan de vos', news: 'De qué se habla: quién lo vio, quién lo contó, quién no se enteró y quién miente', chief: 'Quién manda a los soldados, por qué lo eligieron y quién lo quiere' }[t] })),
     { id: 'realms', label: 'Reinos', cat: 'civ', icon: 'realms', tip: 'Cómo se lleva cada reino con los demás: guerras, aliados y tratos (R)', on: () => thing?.k === 'realm', onClick: () => toggleRealms() },
     { id: 'kin', label: 'Árbol genealógico', cat: 'civ', icon: 'kin', tip: 'Las familias de la isla: quién es hijo de quién, con quién hizo pareja, quién mandó y los que ya murieron (B)', on: () => kinTree.isOpen, onClick: () => toggleKin() },
     { id: 'routes', label: 'Rutas', cat: 'civ', icon: 'routes', tip: 'Los caminos por donde comercian los pueblos, por tierra y por mar. Cuanto más anchos, más cambios hicieron; en gris, los que están en guerra. El saco marca a quien va de viaje', on: () => settings.routes, onClick: () => toggleRoutes() },

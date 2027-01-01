@@ -6,12 +6,12 @@ import { cardIcon } from './icons-card.js?v=862';
 import { daysText, idleJobs } from '../world/census.js?v=862';
 import { ownWay } from '../world/plea.js?v=862';
 
-const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
+export const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 // Las banderas para pasar de un pueblo a otro sin volver a la lista. what: 'town' o 'jobs'.
-const flags = (all, me, what) => (all.length > 1 ? `<div class="flags${all.length === 2 ? ' two' : ''}" role="group" aria-label="Elegir un pueblo">${all.map(t => `<button data-${what}="${t.id}" aria-pressed="${t.id === me.id}"><img class="pix" src="${flag(t.color)}" alt=""><span>${t.name}</span></button>`).join('')}</div>` : '');
+export const flags = (all, me, what) => (all.length > 1 ? `<div class="flags${all.length === 2 ? ' two' : ''}" role="group" aria-label="Elegir un pueblo">${all.map(t => `<button data-${what}="${t.id}" aria-pressed="${t.id === me.id}"><img class="pix" src="${flag(t.color)}" alt=""><span>${t.name}</span></button>`).join('')}</div>` : '');
 
 // En Oficios y Pedidos, el nombre del pueblo vuelve a su ficha.
-const up = t => `<button class="up" data-town="${t.id}">‹ ${t.name}</button> · ${folk(t.n)}`;
+export const up = t => `<button class="up" data-town="${t.id}">‹ ${t.name}</button> · ${folk(t.n)}`;
 
 // Lo más urgente, en un renglón que se toca para ver todo lo demás (la página «Lo que hace falta»).
 const alert = (t, key) => (t.lacks[0] ? `<button class="calert${t.lacks[0][2] >= 0.6 ? ' bad' : ''}" data-tab="${key}" aria-label="Ver todo lo que hace falta en ${t.name}">${pix(t.lacks[0][0])}<span>${cap(t.lacks[0][1])}</span>${t.lacks.length > 1 ? `<b>+${t.lacks.length - 1}</b>` : chev}</button>` : `<p class="calert good">${pix('heart')}<span>No les falta nada</span></p>`);

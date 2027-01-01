@@ -597,3 +597,10 @@ export function talkRows(w, v, folk, tick) {
   });
   return out.length ? { sum: out[0][2].replace(/, el día.*/, ''), rows: out } : null;
 }
+// Una noticia por dentro, para explicarla (explain.js): quién la vio, quién la contó más, quién no sabe, quién se la calla o miente, y qué le pareció a cada uno.
+export function newsView(w, F, folk) {
+  const K = [], out = []; for (const e of folk) { const N = find(w, e, F.id); if (N) K.push([e, N]); else out.push(e); }
+  const by = {}; for (const [, N] of K) if (N.from != null) by[N.from] = (by[N.from] ?? 0) + 1; const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return { icon: ICON[F.k], title: cap(sayNews(F)), made: F.d.made, knows: K.length, saw: K.filter(([, N]) => N.saw === 1).map(q => q[0]), top: top ? [+top[0], top[1]] : null, out, doubt: K.filter(([, N]) => N.take === 'doubt').map(q => q[0]),
+    think: K.map(([e, N]) => [e, takeText(w, e, N), hides(N).trim()]), wrong: K.filter(([, N]) => errors(N, F).length).length };
+}

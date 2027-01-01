@@ -168,6 +168,45 @@ const ART = {
     for (let k = 0; k < 4; k++) for (const s of [-1, 1]) for (const [a, b, t] of [[1, 0, 3], [2, -1, 4], [2, 0, 2], [3, -1, 3], [3, -2, 4]]) p.dot(26 + s * a, 7 + k * 3 + b, WHEAT, t - (s > 0 ? 1 : 0));
     for (const [a, b] of [[0, 3], [0, 4], [1, 4], [0, 5]]) p.dot(26 + a, b, WHEAT, 4);
   },
+  gov(p) {                                                                  // una corona grande sobre el pasto
+    clod(p); p.each((x, y) => {
+      const u = x + 0.5 - 20, a = Math.abs(u), v = y + 0.5; if (v > 21 && v < 28 && a < 13) return Math.hypot(a - (a > 5 ? 9 : 0), v - 24.5) < 1.9 ? [a > 5 ? hx('1c2f5e 3262b4 66a0ea') : hx('8a2c32 c4473d f09a7c'), 2.6 - (v - 23.5) * 0.7] : [GOLD, 3.6 - u * 0.09 - (v > 26.5 ? 1.5 : 0) + (v < 22 ? 1 : 0)];
+      for (const [c, t] of [[0, 4], [-10.5, 8], [10.5, 8]]) if (Math.hypot(u - c, v - t) < 2.3) return [GOLD, 4.8 - (u - c + v - t) * 0.4];
+      if (v <= 21 && v > 5 && a < 13) { const peak = Math.max(1 - a / 5.6, 1 - Math.abs(a - 10.8) / 5.4) * 15; if (v > 21.5 - Math.max(2, peak)) return [GOLD, 3.9 - u * 0.1 - (21 - v) * 0.02]; } return null;
+    });
+  },
+  econ(p) {                                                                 // tres pilas de monedas
+    clod(p); for (const [cx, n, base] of [[11, 4, 29], [29, 3, 29], [20, 7, 33]]) for (let k = 0; k < n; k++) p.each((x, y) => {
+      const u = (x + 0.5 - cx) / 7.2, t = base - k * 3.4, e = 1 - u * u; if (e <= 0) return null; const r = 2.7 * Math.sqrt(e), v = y + 0.5 - t;
+      if (Math.abs(v) < r) return [GOLD, k === n - 1 ? (Math.hypot(u, v / 2.7) > 0.72 ? 4.8 : 3.4) : 4]; return v >= r && v < r + 3 ? [GOLD, 2.3 - u * 1.3 - (v > r + 2 ? 1 : 0)] : null;
+    });
+  },
+  faith(p) {                                                                // un altar de piedra con una luz arriba
+    clod(p); p.each((x, y) => {
+      const u = x + 0.5 - 20, v = y + 0.5, a = Math.abs(u), s = Math.hypot(u, v - 9), k = Math.atan2(v - 9, u); if (s < 3.4) return [GOLD, 5 - s * 0.3]; if (s < 8.5 && Math.abs(Math.cos(k * 4)) > 0.9 && s > 4.6) return [GOLD, 3.6 - (s - 5) * 0.3];
+      if (v > 18 && v < 22 && a < 12) return [ROCK, 5.6 - (v - 18) * 0.7 - u * 0.05]; if (v >= 22 && v < 31 && a < 8.5) return [ROCK, 3.6 - u * 0.12 - ((Math.floor(v) === 26) || Math.abs(u - (v < 26 ? 1 : -3)) < 0.6 ? 1.8 : 0)];
+      return v >= 31 && v < 34 && a < 11 ? [ROCK, 4.4 - (v - 31) * 0.9 - u * 0.06] : null;
+    });
+  },
+  news(p) {                                                                 // dos globos de charla
+    clod(p); const B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');
+    for (const [cx, cy, rx, ry, dir, pal, ink] of [[25, 11, 13, 9, 1, B, PAPER], [15, 20, 13, 9, -1, PAPER, ROCK]]) p.each((x, y) => {
+      const u = (x + 0.5 - cx) / rx, v = (y + 0.5 - cy) / ry, d = Math.abs(u) ** 2.8 + Math.abs(v) ** 2.8; if (d < 1) { const X = x - cx, Y = y - cy; if (d < 0.6 && (Y === -3 || Y === 0 && X < 6 || Y === 3 && X < 2)) return [ink, ink === PAPER ? 4 : 1]; return [pal, 3.9 - v * 0.8 - (d > 0.76 ? 1.5 : 0)]; }
+      const t = y - (cy + ry - 2); return t >= 0 && t < 7 && Math.abs(x + 0.5 - cx - dir * (5 + t * 0.5)) < 3.4 - t * 0.5 ? [pal, 2.6] : null;
+    });
+  },
+  chief(p) {                                                                // un casco con penacho rojo y una espada clavada
+    clod(p); const IRON = hx('4e5870 6c778e 929db0 c2cad4 eef2f4'), RED = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c');
+    p.each((x, y) => { const u = x + 0.5 - 33, v = y + 0.5; if (v > 2 && v < 9 && Math.abs(u) < 1.3) return [WOOD, 3]; if (v >= 9 && v < 11.5 && Math.abs(u) < 4.5) return [GOLD, 3.6 - u * 0.3]; return v >= 11.5 && v < 31 && Math.abs(u) < 1.9 ? [IRON, u < 0 ? 4 : 2] : null; });
+    p.each((x, y) => {
+      const u = x + 0.5 - 16, v = y + 0.5, a = Math.abs(u), d = Math.hypot(u / 11, (v - 19) / 11.5); if (Math.hypot(u / 7, (v - 7) / 5.5) < 1 && v < 10) return [RED, 3.6 - u * 0.2 - (v > 8 ? 1 : 0)];
+      if (v > 17 && v < 20 && a < 11.6) return [GOLD, 3.8 - u * 0.12]; if (v < 19 ? d < 1 : a < 11 && v < 32 && !(a > 9 && v > 29)) { if (v > 21 && v < 25 && a > 2 && a < 8 || v >= 25 && a < 1.6) return [ROCK, 0]; return [IRON, 3.2 - u * 0.17 + (a < 1 ? 1 : 0)]; } return null;
+    });
+  },
+  nameit(p) {                                                               // un cartel de madera y una pluma que le escribe el nombre
+    clod(p); p.each((x, y) => { const X = x - 4, Y = y - 9; if (x >= 15 && x < 19 && y >= 22 && y < 34) return [WOOD, x < 17 ? 3 : 1.4]; if (X < 0 || Y < 0 || X > 27 || Y > 13) return null; if ((Y === 5 && X > 3 && X < 21) || (Y === 9 && X > 3 && X < 14)) return [WOOD, 0]; return [WOOD, X === 0 || Y === 13 || X === 27 ? 1.2 : Y === 0 ? 4 : 3 - (Y === 7 ? 1 : 0)]; });
+    p.each((x, y) => { const k = ((x - 19) * 0.62 + (22 - y) * 0.78), q = (x - 19) * 0.78 - (22 - y) * 0.62; if (k < 0 || k > 23) return null; if (k < 5) return Math.abs(q) < 0.9 ? [GOLD, 3] : null; const wide = 4.2 * Math.sin(Math.min(1, (k - 5) / 18) * 2.7 + 0.25); return Math.abs(q) < 0.6 ? [PAPER, 1.6] : Math.abs(q) < wide ? [PAPER, q < 0 ? 4 : 2.8] : null; });
+  },
   routes(p) {                                                               // un camino de puntitos con los colores de dos pueblos, y el saco del comerciante
     clod(p); const A = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c'), B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');
     [[4, 25], [10, 28], [16, 26], [22, 28], [28, 25], [32, 20], [31, 14]].forEach(([x, y], k) => { for (let j = -1; j < 4; j++) for (let i = -1; i < 4; i++) { const rim = i < 0 || j < 0 || i > 2 || j > 2; if ((i < 0 || i > 2) && (j < 0 || j > 2)) continue; p.dot(x + i, y + j, rim ? EARTH : k & 1 ? B : A, rim ? 0 : 4.4 - j); } });

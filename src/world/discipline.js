@@ -51,6 +51,10 @@ function choose(w, v, L, tick) {
   log(v, tick, `Los soldados eligieron a ${nameOf(w, v.captain)} para que los mande`);
 }
 
+// Para explicar quién los manda (explain.js): cuánto lo quieren los soldados y quién más podría.
+export const likedBy = (w, L, c) => L.filter(o => o !== c && opinion(w, o, c) > 0.1);
+export const couldLead = (w, v, L, tick) => L.filter(e => e !== v.leader && e !== v.captain && rulesWill(w, e) > 0.42 && !(tick < v.capNo?.[e]));
+
 // ---- el pedido de quien guía ----
 // Devuelve los que van. Vacío: no va nadie (y ya quedó contado por qué).
 export function muster(w, grid, v, raid, L, tick, foe) {
