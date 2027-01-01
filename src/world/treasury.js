@@ -18,9 +18,9 @@ import { skill } from './skills.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { deciders, freeWay, headIn, voiceOf } from './polity.js?v=899';
-import { usesCoins } from './coinage.js?v=899';
-import { acct, capOf, cash, coins, foodOf, freeIn, give, live, log, mine, note, nudge } from './economy.js?v=899';
+import { deciders, freeWay, headIn, voiceOf } from './polity.js?v=900';
+import { usesCoins } from './coinage.js?v=900';
+import { acct, capOf, cash, coins, foodOf, freeIn, give, live, log, mine, note, nudge } from './economy.js?v=900';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), grown = (w, e) => lifeStage(w, e) !== 'young', temper = (w, e) => w.get(e, 'Person')?.temper;
 const works = (w, L) => L.filter(e => w.has(e, 'Soldier') || w.has(e, 'Healer') || w.get(e, 'Brain').task === 'builder').length;
