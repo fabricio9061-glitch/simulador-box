@@ -157,6 +157,25 @@ const goTo = (ctx, e, tx, ty, opts) => {
   ctx.w.get(e, 'Mover').path = path ?? [];
   return path != null;
 };
+// Basta un bit por vecino para notar que se abrió o se cerró un paso.
+function exits(grid, x, y, gates) {
+  let mask = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (dx || dy) mask = (mask << 1) | Number(grid.passable(x + dx, y + dy, gates));
+  }
+  return mask;
+}
+function stillTrapped({ w, grid, tick }, e, last) {
+  if (tick >= last.retryAt) return false;   // puede haber cambiado algo más lejos
+  if ((tick + e) % 3 !== 0) return true;
+  const [x, y] = tileOf(w.get(e, 'Position'));
+  if (x !== last.x || y !== last.y || exits(grid, x, y, last.gates) !== last.exits) return false;
+  const t = threatNear(w, e);
+  if (t?.e !== last.foe) return false;
+  // Si lo perdió de vista sólo conoce la última posición que percibió.
+  const q = t ? (t.x == null ? w.get(t.e, 'Position') : t) : alarmFresh(w.get(e, 'Brain'), tick);
+  return q && Math.hypot(q.x - last.sx, q.y - last.sy) < 1;
+}
 // ¿El camino por donde escapa lo lleva hacia el que lo corre?
 function intoJaws(ctx, e) {
   const a = ctx.w.get(e, 'Brain').aware, path = ctx.w.get(e, 'Mover').path; if (!a || ctx.tick - (a.seenAt ?? 0) > 20 || path.length < 2) return false;
@@ -507,10 +526,12 @@ export const JOBS = {
       if (path?.length && gap(...path.at(-1)) > here && gap(...path[0]) >= here - 0.5) {
         mv.path = path; job.ok = true; if (herd) job.label = 'Huyendo por otro lado'; return;
       }
-      mv.path = []; mv.run = false; job.retryAt = ctx.tick + 5; job.label = 'Buscando por dónde escapar';
+      mv.path = []; mv.run = false; job.label = 'Buscando por dónde escapar';
+      // Sin salida, reparte los reintentos entre individuos sin gastar azar de la partida.
+      job.trapped = { x, y, gates, exits: exits(ctx.grid, x, y, gates), foe: t?.e, sx: q.x, sy: q.y, retryAt: ctx.tick + 24 + (e * 7) % 17 };
     },
     step(ctx, e, job) {
-      if (job.retryAt != null && ctx.tick < job.retryAt) return 'RUNNING';   // acorralado: no recalcular cada paso
+      if (job.trapped && stillTrapped(ctx, e, job.trapped)) return 'RUNNING';
       if (!job.ok) return 'FAIL';
       const there = arrived(ctx, e), own = job.bush || job.way ? runStep(ctx, e, job, () => threatNear(ctx.w, e), there) : null;   // sus mañas: quebrar, o quedarse quieto entre las matas
       if (own) return own;
