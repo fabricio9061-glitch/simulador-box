@@ -12,6 +12,7 @@ import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
 import { temperFelt } from '../ai/temper.js';
 import { calmOf, madOf } from './mad.js';
+import { dulled } from './unicorn-curse.js?v=897';
 import { toxFelt } from './mutagen-sick.js?v=897';
 
 const EVERY = 10, FIRST = 90;
@@ -31,7 +32,7 @@ const CROSS = { BearDuel: 'pelea con otro oso', Contest: 'no deja que le saquen 
 const HAPPY = { Play: 'está jugando', Binky: 'salta de contento', DustBath: 'se da un baño de tierra', Wallow: 'se revuelca en el barro' };
 
 // Un momento: se le queda un rato aunque ya haya pasado.
-export function feel(w, e, k, why, tick, lasts = 300) { const b = w.get(e, 'Brain'); if (b) { b.moment = { k, why, until: tick + lasts }; b.emo = { k, why, at: tick }; } }
+export function feel(w, e, k, why, tick, lasts = 300) { const b = w.get(e, 'Brain'); if (b) { if (dulled(b, k)) lasts = Math.min(40, lasts * 0.1); b.moment = { k, why, until: tick + lasts }; b.emo = { k, why, at: tick }; } }
 
 function fearIn(b, tick) {
   const a = b.alarm, j = b.job?.type;
@@ -42,7 +43,7 @@ function fearIn(b, tick) {
 export function emotionOf(w, e, tick) {
   const b = w.get(e, 'Brain'), m = mindOf(w, e), j = b.job?.type, person = w.has(e, 'Person'), out = [];
   if (b.asleep) return null;
-  const add = (k, s, why) => { if (s > 0.2) out.push({ k, s, why }); };
+  const add = (k, s, why) => { if (dulled(b, k)) s *= 0.4; if (s > 0.2) out.push({ k, s, why }); };
   if (b.mad?.z) return null;                                              // un zombie no siente nada
   if (b.tox) { const f = toxFelt(b, tick); return { k: f[0], s: 2, why: f[1] }; }   // envenenado por el Mutágeno
   if (madOf(b, tick)) return { k: 'enojo', s: 2, why: 'está fuera de sí' };   // lo que le dijo una voz (world/whisper.js)

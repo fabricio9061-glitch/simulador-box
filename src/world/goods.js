@@ -35,6 +35,7 @@ export function carriedBy(w, e) {
   const inv = w.get(e, 'Inventory'), T = w.get(e, 'Brain')?.trade, out = {}, pack = {};
   for (const [k, n] of some(inv?.items)) add(out, k, n);
   for (const b of [T?.bag, T?.got]) for (const [k, n] of some(b)) { add(out, k, n); add(pack, k, n); }
+  const U = w.get(e, 'Brain')?.umeat?.n; if (U > 0) add(out, 'unicornMeat', U);   // la guarda aparte: nunca va al almacén (unicorn-curse.js)
   return { items: out, pack, n: inv ? total(inv) : 0, cap: inv?.cap ?? 0 };
 }
 // Lo que tiene puesto o en la mano: [la cosa o su dibujo, cómo se llama, cuánto le queda].

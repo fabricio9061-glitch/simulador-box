@@ -8,6 +8,7 @@
 // · Se hacen invisibles. Son orgullosas: se ofenden fácil y se acuerdan, para bien y para mal. Al que les deja leche, pan o miel lo ayudan; al otro, lo embrujan.
 // · Hacen travesuras: le enredan el pelo al que duerme. Le tienen miedo al hierro. Curan y salvan vidas, cuando quieren.
 // Cada una decide sola si baila, si cura, si perdona o si molesta. Come de verdad: néctar de las flores, fruta, bayas y lo que le dejan. La gente: fairy-folk.js.
+import { slayer } from './unicorn-curse.js?v=897';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
@@ -229,7 +230,7 @@ export function fairyReact(w, grid, rng, list, tick, env, closest) {
   }
 }
 const IRON = ['axe', 'pick', 'ihoe', 'saxe', 'spick'], armed = (w, e) => w.has(e, 'Soldier') || ((I => I && (countOf(I, 'axe') || countOf(I, 'pick') || countOf(I, 'ihoe')))(w.get(e, 'Inventory')) ?? 0) > 0;
-const feared = (w, o, e, m) => { const f = favorOf(o, e); if (w.get(e, 'Brain')?.asleep) return false; return w.get(e, 'Brain')?.job?.type === 'RingDance' ? f < CROSS : f < 0.25 + 0.4 * m.nervous - 0.3 * m.curious; };   // a la que le dejaron de comer varias veces ya no se le esconde
+const feared = (w, o, e, m) => { const f = favorOf(o, e); if (w.get(e, 'Brain')?.asleep) return false; if (slayer(w, e)) return true; return w.get(e, 'Brain')?.job?.type === 'RingDance' ? f < CROSS : f < 0.25 + 0.4 * m.nervous - 0.3 * m.curious; };   // a la que le dejaron de comer varias veces ya no se le esconde
 function flit(grid, rng, o, from, tick) {
   const a0 = Math.atan2(o.y - from.y, o.x - from.x); if (o.next === 'mend') o.healAt = Math.max(o.healAt ?? 0, tick + 500); o.who = null; o.ringId = undefined;
   for (let n = 0; n < 14; n++) { const a = a0 + (rng() - 0.5) * 2, r = 5 + rng() * 5, x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r, i = idxOf(grid, x, y); if (clearAt(grid, i)) { go(o, x, y, 0, 'stand', FLIT); return; } }

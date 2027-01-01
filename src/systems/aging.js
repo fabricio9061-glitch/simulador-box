@@ -1,5 +1,6 @@
 import { hash } from '../core/rng.js';
 import { luckOf, times } from '../world/luck.js';
+import { sustained } from '../world/unicorn-curse.js?v=897';
 import { endCause } from '../world/lifespan.js?v=897';
 
 // Suma edad. La vejez no llega de golpe: desde el 80% de los años que suele vivir su especie, cada día es un poco más
@@ -14,7 +15,7 @@ export function agingSystem(w) {
   for (const [e, a] of ages) {
     if (!healths.has(e)) continue;
     const f = ++a.ticks / a.max;
-    if (f < 0.8) continue;
+    if (f < 0.8 || sustained(w.get(e, 'Brain'))) continue;
     if (f > 1.25 || hash(e, a.ticks, 9137) < GC * GB * Math.exp(GB * (f - 1)) / a.max * times(luckOf(w, e), 0.45, 1.8)) { const h = w.get(e, 'Health'); h.hp = 0; h.cause = endCause(w, e); }
   }
 }

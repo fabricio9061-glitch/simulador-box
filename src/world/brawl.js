@@ -161,14 +161,14 @@ export function bruiseSystem(w, grid, tick) {
 
 // ---- en palabras ----
 const G = (w, o, m, f) => (w.get(o, 'Sex')?.sex === 'F' ? f : m);
-export const WHY = { robo: 'por comida robada', celos: 'por celos', golpe: 'por una pelea vieja', enojo: 'porque no se soportan', fama: 'para ver quién es más', fe: 'por el altar que volteó', cuerno: 'por el unicornio' };
+export const WHY = { robo: 'por comida robada', celos: 'por celos', golpe: 'por una pelea vieja', enojo: 'porque no se soportan', fama: 'para ver quién es más', fe: 'por el altar que volteó', cuerno: 'por el unicornio', voz: 'sin que nadie entienda por qué' };
 export function brawlThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, H = b.hum, who = o => (w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : 'alguien');
   if (j?.type === 'Brawl') {
     if (j.phase === 'off') return `Ya está, ya está... me voy.`;
     if (j.phase === 'fight') return j.lead ? '¡Te lo buscaste!' : '¡Conmigo no te metas!';
     if (!j.lead) return `¿Qué le pasa a ${who(j.foe)}? A mí no me grita.`;
-    return { robo: `${who(j.foe)} me sacó la comida. Me va a escuchar.`, celos: `¿Qué tanto se ríe ${who(j.foe)} con mi pareja?`, golpe: `${who(j.foe)} me pegó la otra vez. No me lo olvido.`, fama: `¿Tanto hablan de ${who(j.foe)}? A ver si es para tanto.`, fe: `${who(j.foe)} volteó nuestro altar. Eso no se hace.`, cuerno: `${who(j.foe)} quiere matar al unicornio. Sobre mi cadáver.` }[j.why] ?? `No soporto más a ${who(j.foe)}.`;
+    return { robo: `${who(j.foe)} me sacó la comida. Me va a escuchar.`, celos: `¿Qué tanto se ríe ${who(j.foe)} con mi pareja?`, golpe: `${who(j.foe)} me pegó la otra vez. No me lo olvido.`, fama: `¿Tanto hablan de ${who(j.foe)}? A ver si es para tanto.`, fe: `${who(j.foe)} volteó nuestro altar. Eso no se hace.`, cuerno: `${who(j.foe)} quiere matar al unicornio. Sobre mi cadáver.`, voz: `${who(j.foe)} se ríe de mí. Lo escuché. Lo escuché.` }[j.why] ?? `No soporto más a ${who(j.foe)}.`;
   }
   if (j?.type === 'PartFight') return '¡Basta los dos! Se van a lastimar.';
   if (j?.type === 'Filch') return `Me muero de hambre y ${who(j.to)} tiene comida. Que no me vea...`;

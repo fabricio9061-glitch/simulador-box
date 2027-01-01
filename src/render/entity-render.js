@@ -462,7 +462,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     if (st) {                                                                 // el memorial de alguien
       const S = TILE * cam.z / 32, cx = cam.x + p.x * TILE * cam.z, by = cam.y + (p.y + 0.5) * TILE * cam.z;   // con el punto fino de la gente (medio punto de los edificios): la lápida le llega al pecho a quien la visita (v428)
-      const king = heads(st), n = king ? 42 : 26, img = tombFrame({ rite: st.rite ?? 'bury', rank: king ? 'king' : null, color: grid?.terrColors?.[st.village ?? 0], seed: e % 10, fresh: st.day != null && (grid?.tickNow ?? 0) / TICKS_PER_DAY < st.day + 3 }, snowy);
+      const king = heads(st), n = king ? 42 : 26, img = tombFrame({ rite: st.rite ?? 'bury', rank: king ? 'king' : null, color: grid?.terrColors?.[st.village ?? 0], seed: e % 10, beast: st.beast ? 1 : 0, flowers: st.beast ? st.flowers ?? 0 : 1, horn: st.horn, fresh: st.day != null && (grid?.tickNow ?? 0) / TICKS_PER_DAY < st.day + 3 }, snowy);
       ctx.fillStyle = 'rgba(0,0,0,0.2)'; pxOval(ctx, cx + 2 * S, by - S, (king ? 19 : 10) * S, (king ? 3 : 2) * S, S);
       ctx.drawImage(build(img, cam.z, e === selected), cx - n / 2 * S, by - (king ? 38 : 24) * S, n * S, n * S);
       continue;

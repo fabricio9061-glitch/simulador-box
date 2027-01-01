@@ -28,6 +28,7 @@ import { relation } from './diplomacy.js';
 import { urgeOf } from './whisper.js?v=897';
 import { SOME } from './claims.js?v=897';
 import { aimV, founded } from './aims.js?v=897';
+import { fleeUrge } from './unicorn-curse.js?v=897';
 import { seekRefuge } from './refuge.js?v=897';
 
 const TPD = TICKS_PER_DAY, STEP = 300;
@@ -62,6 +63,7 @@ export function leaveGoal(w, root, v, e, tick, people, adults, ghosts = []) {
   if (w.get(e, 'Sick')?.kind === 'radiacion') push(0.3, 'la tierra está envenenada', true);
   { const Q = w.get(e, 'Brain').pest; if (Q && tick - Q.at < TPD && Q.k > 0.4) push(Q.k * 0.3, 'hay peste en el pueblo', true); }   // (plague.js)
   push(flees(w, e, tick), 'le tiene miedo a su dios', true);   // (devotion.js)
+  push(fleeUrge(w.get(e, 'Brain'), tick), F ? 'una voz le dice que la van a echar' : 'una voz le dice que lo van a echar', true);   // (unicorn-curse.js)
   push(outcast(w, e, tick), F ? 'la tratan de hereje' : 'lo tratan de hereje', true);   // (worship.js)
   if ((n.hunger ?? 1) < 0.3) push(0.12, 'pasa hambre', true);
   { const P = w.get(e, 'Brain').place; if (P?.fear > 0.5) push(Math.min(0.25, (P.fear - 0.3) * 0.3), `hay ${P.why} cerca`, true); }   // (safe-place.js)

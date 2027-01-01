@@ -76,6 +76,7 @@ const ONE = { uhorn: 'cuerno de unicornio', axe: 'hacha', pick: 'pico', saxe: 'h
 const nItem = (n, k) => `${n} ${isMeat(k) ? 'de ' : ''}${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { grabAt } from '../../world/encroach.js?v=897';
+import { keepFlesh } from '../../world/unicorn-curse.js?v=897';
 import { uniSlain } from '../../world/unicorn-folk.js?v=897';
 import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=897';
 import { goForTool, toolStep } from './tool-trip.js?v=897';
@@ -640,7 +641,7 @@ export const VILLAGER_JOBS = {
             if (h.hp <= 0) {
               floatText(px, py - 1, `¡Cazó ${aName(w, P)}!`, '#f2c94c');
               practice(ctx, e, 'hunt', 0.05); hunted(w, e);
-              if (ctx.village) (ctx.village.kills ??= []).push(P);
+              if (ctx.village && w.get(P, 'Species').id !== 'unicorn') (ctx.village.kills ??= []).push(P);   // (al unicornio nadie vuelve a buscarle el resto: world/unicorn-curse.js)
               job.phase = 'butcher'; job.repathAt = 0; job.killed = true;
               trophy(w, ctx.village, e, w.get(P, 'Species').id, tick); if (ctx.village?.race === 'orc') tryLore(ctx, e, 'HuntGame'); if (ctx.village?.race === 'neander') { const N = w.get(e, 'Brain'); N.cared = (N.cared ?? 0) + 1; N.hunts = (N.hunts ?? 0) + 1; }
               if (w.get(P, 'Species').id === 'unicorn') uniSlain(w, grid, e, tick);   // y el cuerno (world/unicorn-folk.js)
@@ -691,10 +692,11 @@ export const VILLAGER_JOBS = {
         if (!c.parts) { c.parts = partsOf(w, P); if (knife && c.parts.hide) c.parts.hide++; }   // con filo el cuero sale entero
         // cuero, huesos, grasa, plumas, lana: lo que no entra queda para el próximo viaje
         const room = Math.max(0, (inv.cap ?? 8) - total(inv)), partsN = Object.values(c.parts).reduce((x, y) => x + y, 0);
-        const units = Math.min(Math.max(1, room - Math.min(partsN, Math.floor(room / 2))), room, Math.max(c.meat >= 3 ? 1 : 0, Math.floor(c.meat * (knife ? 0.95 : 0.85) / 3)));   // lo de adentro queda para los carroñeros
+        const uni = w.get(P, 'Species')?.id === 'unicorn', kept = uni ? keepFlesh(w, e, c, tick) : 0;   // esa carne no va al almacén: se la guarda él, o queda ahí
+        const units = uni ? 0 : Math.min(Math.max(1, room - Math.min(partsN, Math.floor(room / 2))), room, Math.max(c.meat >= 3 ? 1 : 0, Math.floor(c.meat * (knife ? 0.95 : 0.85) / 3)));   // lo de adentro queda para los carroñeros
         const flesh = meatOf(w.get(P, 'Species')?.id);
         if (units > 0) { put(inv, flesh, units); c.meat -= units * 3; }
-        const got = units > 0 ? [nItem(units, flesh)] : [];
+        const got = units > 0 ? [nItem(units, flesh)] : kept > 0 ? [nItem(kept, flesh)] : [];
         for (const k of PART_ORDER) {
           const n = put(inv, k, c.parts[k] ?? 0);
           if (n > 0) { c.parts[k] -= n; got.push(nItem(n, k)); }

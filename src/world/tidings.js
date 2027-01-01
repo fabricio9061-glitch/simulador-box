@@ -37,6 +37,7 @@ import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=897
 import { WHY, kin, wrong } from './brawl.js?v=897';
 import { learnUse } from './customs.js?v=897';
 import { mourns } from './unicorn-folk.js?v=897';
+import { toldSlain } from './unicorn-curse.js?v=897';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -136,7 +137,7 @@ function settle(w, e, N, tick, again = 0) {                               // aga
     else if (take === 'fear' && M) { M.stress = Math.min(0.9, M.stress + 0.1 * c); feel(w, e, 'miedo', `empezó la guerra con ${d.place}`, tick, 400); }
     else if (take === 'relief' && M) { M.stress = Math.max(0, M.stress - 0.15 * c); feel(w, e, 'alegria', `terminó la guerra con ${d.place}`, tick, 400); }
   } else if (N.k === 'beast') {
-    if (take === 'mad') { love(w, e, N, d.who, -0.25 * c); feel(w, e, 'tristeza', `${d.name} mató al unicornio`, tick, TPD / 4); } else if (take === 'awe') love(w, e, N, d.who, 0.09 * c); else if (take === 'mock') love(w, e, N, d.who, -0.05 * c); else if (take === 'fear' && M) M.stress = Math.min(0.9, M.stress + 0.05 * c);
+    if (take === 'mad') { love(w, e, N, d.who, -0.25 * c); feel(w, e, 'tristeza', `${d.name} mató al unicornio`, tick, TPD / 4); toldSlain(w, e, tick); } else if (take === 'awe') love(w, e, N, d.who, 0.09 * c); else if (take === 'mock') love(w, e, N, d.who, -0.05 * c); else if (take === 'fear' && M) M.stress = Math.min(0.9, M.stress + 0.05 * c);
   } else if (N.k === 'brawl') { if (take === 'mad') love(w, e, N, d.who, -0.1 * c); }
   else if (N.k === 'pair') {
     const x = d.who === w.get(e, 'Family')?.partner ? d.wth : d.who;
