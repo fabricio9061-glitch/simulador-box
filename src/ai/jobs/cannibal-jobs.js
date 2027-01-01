@@ -34,8 +34,8 @@ function feed(ctx, e, job, kill) {
 }
 // Comió, lo hayan interrumpido o no; y se entera el que lo estaba viendo.
 function done(ctx, e, job, kill) {
-  if (job.out) return; job.out = 1; const { w, tick } = ctx, K = flesh(w, e); if (job.got) ateFlesh(ctx, e, job.dead, job.W, kill); if (!job.got && !kill) return;
-  if (kill) { K.kills = (K.kills ?? 0) + 1; K.killN = job.name; K.next = tick + Math.round(TPD * (10 + 12 * hash(e, tick, 6440))); } known(ctx, e, job.W, { vict: job.dead, kill: kill ? 1 : 0, poor: kill ? undefined : 1 }, job.saw.filter(o => w.has(o, 'Person')));
+  if (job.out) return; job.out = 1; const { w } = ctx; if (job.got) ateFlesh(ctx, e, job.dead, job.W, kill); if (!job.got && !kill) return;
+  known(ctx, e, job.W, { vict: job.dead, kill: kill ? 1 : 0, poor: kill ? undefined : 1 }, job.saw.filter(o => w.has(o, 'Person')));
 }
 const add = (job, o) => { if (!job.saw.includes(o)) job.saw.push(o); };
 const spot = (ctx, e, job) => { if (job.k % 10 === 0) for (const o of watchers(ctx.w, e, job.to)) add(job, o); };
@@ -66,7 +66,7 @@ export const CANNIBAL_JOBS = {
     step(ctx, e, job) {
       const { w, tick, rng } = ctx, o = job.to; if (!job.ok || ++job.t > 1500) return 'FAIL';
       if (job.phase === 'stalk' || job.phase === 'fight') {
-        if (w.has(o, 'Carcass')) { const c = w.get(o, 'Carcass'); if (!job.hits || !c.who) return 'FAIL'; Object.assign(job, { phase: 'kneel', dead: o, W: c.who, k: 0, act: null, killed: 1, to: null }); stop(w, e); return 'RUNNING'; }
+        if (w.has(o, 'Carcass')) { const c = w.get(o, 'Carcass'); if (!job.hits || !c.who) return 'FAIL'; Object.assign(job, { phase: 'kneel', dead: o, W: c.who, k: 0, act: null, killed: 1, to: null }); slew(ctx, e, job); stop(w, e); return 'RUNNING'; }
         if (!w.has(o, 'Health')) return 'FAIL'; const ob = w.get(o, 'Brain'), h = w.get(o, 'Health');
         if (job.t % 8 === 0 && (watchers(w, e, o).length || watchers(w, o, e).length)) { for (const x of [...watchers(w, e, o), ...watchers(w, o, e)]) add(job, x); if (job.hits) away(ctx, e, job); return 'FAIL'; }   // viene alguien
         if (job.phase === 'stalk') {
@@ -85,7 +85,7 @@ export const CANNIBAL_JOBS = {
     },
     end(ctx, e, job) {
       const { w, tick } = ctx, K = flesh(w, e); job.act = null; stop(w, e); K.prey = undefined; if (!job.ok) { job.saw = []; return; }
-      if (!w.has(e, 'Person')) return; if (!job.killed && job.hits && w.has(job.to, 'Carcass')) { job.killed = 1; job.dead = job.to; job.W = w.get(job.to, 'Carcass').who ?? job.W; }
+      if (!w.has(e, 'Person')) return; if (!job.killed && job.hits && w.has(job.to, 'Carcass')) { job.killed = 1; slew(ctx, e, job); job.dead = job.to; job.W = w.get(job.to, 'Carcass').who ?? job.W; }
       if (job.killed) { done(ctx, e, job, true); (ctx.grid.uniNews ??= []).push(`${nameOf(w, e)} mató a ${job.name}${job.saw.length ? '' : ' y nadie lo vio'}`); } else K.next = tick + Math.round(TPD * (job.hits ? 5 : 0.4 + hash(e, tick, 6441)));
       job.saw = [];
     },
@@ -108,6 +108,8 @@ export const CANNIBAL_JOBS = {
     },
   },
 };
+// Queda anotado ahí mismo, haga lo que haga después.
+function slew(ctx, e, job) { const K = flesh(ctx.w, e); K.kills = (K.kills ?? 0) + 1; K.killN = job.name; K.next = ctx.tick + Math.round(TPD * (10 + 12 * hash(e, ctx.tick, 6440))); }
 // El otro se le escapó, o se defendió bien.
 function away(ctx, e, job) {
   const { w, tick, grid } = ctx, o = job.to; if (job.gone) return; job.gone = 1; const K = flesh(w, e); K.tried = (K.tried ?? 0) + 1; K.triedN = job.name; tally(grid, 'canibalSeEscapa'); (grid.uniNews ??= []).push(`${nameOf(w, e)} quiso matar a ${job.name} y no pudo`);
