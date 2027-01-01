@@ -5,7 +5,7 @@
 // Si a pie no se llega (T.sea), va en barco: build: se arma un bote en la orilla, si el pueblo no tiene en qué cruzar (world/envoy-boat.js) · dock: va al barco ·
 //   sail: rema hasta la otra costa y ahí sigue con go · return y sailback: el regreso. T.over: está del otro lado. A bordo lleva Brain.canoe, como todos.
 // El que recibe (Receive) deja lo que hace, se acerca y escucha.
-import { believes, learnThere } from '../../world/tidings.js?v=883';
+import { believes, learnThere } from '../../world/tidings.js?v=884';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -19,12 +19,12 @@ import { bond } from '../../world/social.js';
 import { practice } from '../../world/skills.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { bundle, count } from '../../world/market.js';
-import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=883';
-import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=883';
-import { rulerOf, rulerText } from '../../world/peoples.js?v=883';
-import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=883';
-import { seaworthy, settle } from '../../world/umiak.js?v=883';
-import { riding, fallIn } from '../../world/shark-boat.js?v=883';
+import { atWarWith, reberth, storeOf } from '../../world/trade.js?v=884';
+import { answer, ERRANDS, freeShip, giftFor, log } from '../../world/envoy.js?v=884';
+import { rulerOf, rulerText } from '../../world/peoples.js?v=884';
+import { addPart, HULLS, hullFor, layKeel, mendLater, woodFor } from '../../world/envoy-boat.js?v=884';
+import { seaworthy, settle } from '../../world/umiak.js?v=884';
+import { riding, fallIn } from '../../world/shark-boat.js?v=884';
 import { seaAt } from '../../world/cold-shore.js';
 import { aboard, footOf, KEEPS, MEALS, ROAD, sail, step1 } from './trade-jobs.js';
 

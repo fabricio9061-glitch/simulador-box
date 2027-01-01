@@ -9,8 +9,8 @@ import { burst } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
 import { wetAt } from '../world/anywhere.js';
 import { seaMeet, seaHunt } from '../world/sea-giant.js';
-import { bodyOf, iceMeet, iceMask, iceOn, iceWay } from '../world/ice-meet.js?v=883';
-import { foeHitting } from './struck.js?v=883';
+import { bodyOf, iceMeet, iceMask, iceOn, iceWay } from '../world/ice-meet.js?v=884';
+import { foeHitting } from './struck.js?v=884';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 

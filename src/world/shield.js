@@ -4,8 +4,8 @@
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { WEAPONS } from './military.js';
-import { raceArm } from './race-army.js?v=883';
-import { gripBy } from './clinch.js?v=883';
+import { raceArm } from './race-army.js?v=884';
+import { gripBy } from './clinch.js?v=884';
 
 export const SHIELD = { cost: { wood: 2, hide: 1 }, lasts: 130 };          // lasts: cuánto daño para antes de partirse
 const THROUGH = 0.15;                                                      // lo que igual le llega al brazo
