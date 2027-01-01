@@ -26,8 +26,12 @@ const nearTo = (ctx, e, q, opts) => goTo(ctx, e, ...tile(q), { adjacent: true, g
 // Se arrima a algo que se puede mover. 'there' | 'going' | 'no'
 function reach(ctx, e, job, q, d = 1.6) {
   if (gap(at(ctx.w, e), q) <= d) { ctx.w.get(e, 'Mover').path = []; return 'there'; }
-  if (!walking(ctx, e) || ctx.tick >= (job.again ?? 0)) { job.again = ctx.tick + 25; if (!nearTo(ctx, e, q) && (job.miss = (job.miss ?? 0) + 1) > 3) return 'no'; } return 'going';
+  if (!walking(ctx, e) || ctx.tick >= (job.again ?? 0)) { job.again = ctx.tick + 25; if (!nearTo(ctx, e, q)) { if ((job.miss = (job.miss ?? 0) + 1) > 3) return 'no'; }
+    else if (!walking(ctx, e) && gap(at(ctx.w, e), q) <= d + 0.7) return 'there'; }   // ya está en la casilla de al lado, en diagonal: más cerca no va a llegar
+  return 'going';
 }
+// El pozo que empezó, ¿sigue libre?
+const canDig = (grid, [x, y]) => grid.passable(x, y, false) && !grid.built[y * grid.w + x] && !grid.blocked[y * grid.w + x];
 // Las flores del campo que tiene más cerca.
 function flowerBy(ctx, e, r = 14) {
   const { w, grid } = ctx, [X, Y] = tile(at(w, e)); let best = null, bd = r; if (!grid.flower) return null;
@@ -39,7 +43,8 @@ export const UNICORN_CURSE_JOBS = {
     start(ctx, e, job) { const { w } = ctx, Q = w.get(e, 'Brain').uniBody; job.dead = Q?.e; job.t = 0; job.ph = 'go'; job.ok = !!w.get(job.dead, 'Carcass') && nearTo(ctx, e, at(w, job.dead)); },
     step(ctx, e, job) {
       const { w, grid, tick, rng } = ctx, c = w.get(job.dead, 'Carcass'); if (!job.ok || !c || ++job.t > 2600) return 'FAIL'; const q = at(w, job.dead); c.rotAt = Math.max(c.rotAt, tick + TPD * 0.3); job.act = null;
-      if (job.ph === 'go') { const r = reach(ctx, e, job, q); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING'; look(w, e, q); job.label = 'Se arrodilla al lado del unicornio'; job.act = 'grieve'; if ((job.k = (job.k ?? 0) + 1) < 70) return 'RUNNING'; job.act = null; job.k = 0; job.site = tombSpot(grid, ...tile(q)); if (!job.site) return 'FAIL'; job.at = flowerBy(ctx, e); job.ph = job.at ? 'flowers' : 'dig'; if (job.at && !goTo(ctx, e, ...job.at, { maxNodes: 2500 })) job.ph = 'dig'; return 'RUNNING'; }
+      if (job.ph === 'go') { const r = reach(ctx, e, job, q); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING'; const L = w.get(e, 'Brain').uniBody.left; if (L && canDig(grid, L.site)) { Object.assign(job, { site: L.site, has: L.has, k: L.k, ph: 'dig' }); return 'RUNNING'; }   // vuelve a lo que dejó a medio cavar
+        look(w, e, q); job.label = 'Se arrodilla al lado del unicornio'; job.act = 'grieve'; if ((job.k = (job.k ?? 0) + 1) < 70) return 'RUNNING'; job.act = null; job.k = 0; job.site = tombSpot(grid, ...tile(q)); if (!job.site) return 'FAIL'; job.at = flowerBy(ctx, e); job.ph = job.at ? 'flowers' : 'dig'; if (job.at && !goTo(ctx, e, ...job.at, { maxNodes: 2500 })) job.ph = 'dig'; return 'RUNNING'; }
       if (job.ph === 'flowers') { job.label = 'Junta flores para el unicornio'; if (walking(ctx, e)) return 'RUNNING'; job.act = 'pat'; if (++job.k < 40) return 'RUNNING'; const i = job.at[1] * grid.w + job.at[0]; job.act = null; job.k = 0; if (grid.flower[i]) { grid.flower[i] = 0; if (grid.nectar) grid.nectar[i] = 0; grid.flowerCount = Math.max(0, (grid.flowerCount ?? 1) - 1); job.has = 1; } job.ph = 'dig'; return 'RUNNING'; }
       const s = { x: job.site[0] + 0.5, y: job.site[1] + 0.5 }; if (job.has) job.load = 'posy';
       if (!job.by) { const r = reach(ctx, e, job, s, 1.55); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING'; job.by = 1; }
@@ -47,7 +52,7 @@ export const UNICORN_CURSE_JOBS = {
       job.label = 'Lo tapa y le deja las flores'; job.act = 'pat'; if (job.k < 250) return 'RUNNING';
       uniTomb(w, grid, ctx.village, e, job.dead, job.site, job.has ? 1 : 0, tick); const b = w.get(e, 'Brain'), M = w.get(e, 'Mood'); b.uniBody.done = 1; if (M) M.stress = Math.max(0, M.stress - 0.1); feel(w, e, 'tristeza', 'enterró al unicornio', tick, 500); return 'DONE';
     },
-    end(ctx, e, job) { calm(ctx, e, job); const Q = ctx.w.get(e, 'Brain').uniBody; if (Q && !Q.done) { Q.next = ctx.tick + 300; if ((Q.miss = (Q.miss ?? 0) + 1) > 4) Q.done = 1; } },
+    end(ctx, e, job) { calm(ctx, e, job); const Q = ctx.w.get(e, 'Brain').uniBody; if (Q && !Q.done) { if (job.ph === 'dig' && job.site) Q.left = { site: job.site, has: job.has, k: Math.min(job.k, 189) }; Q.next = ctx.tick + 300; if ((Q.miss = (Q.miss ?? 0) + 1) > 4) Q.done = 1; } },
   },
   TakeHorn: {
     label: 'Va a sacarle el cuerno al unicornio muerto',

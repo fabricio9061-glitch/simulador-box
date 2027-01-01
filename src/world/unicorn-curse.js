@@ -227,7 +227,8 @@ export function curseScores(ctx, e, o) {
   if (K?.call && tick < K.call.until) { o.AskPardon = 3; return; }
   if (b.asleep) return; const n = w.get(e, 'Needs'), grown = lifeStage(w, e) !== 'young', Q = b.uniBody;
   for (const k of ['EatUni', 'BringUni']) if (cur === k) { o[k] = 2.2; return; }
-  if (cur === 'BuryUni' || cur === 'TakeHorn' || cur === 'UseHorn' || cur === 'AskPardon') { o[cur] = n.hunger < 0.1 || (n.thirst ?? 1) < 0.08 ? 0 : 1.5; return; } if (!grown) return;
+  if (cur === 'BuryUni') { o.BuryUni = n.hunger < 0.1 || (n.thirst ?? 1) < 0.08 ? 0 : 2.2; return; }   // ya empezó: no lo deja por un cortejo ni por una orden de quien manda
+  if (cur === 'TakeHorn' || cur === 'UseHorn' || cur === 'AskPardon') { o[cur] = n.hunger < 0.1 || (n.thirst ?? 1) < 0.08 ? 0 : 1.5; return; } if (!grown) return;
   // El que se está muriendo y tiene la carne, o sabe dónde quedó el cuerpo
   const meat = b.umeat?.n > 0, near = Q && w.get(Q.e, 'Carcass')?.meat > 3 && gap(w, e, Q.e) < 30, ail = ailing(w, e), need = ail || faded(b) && K.way === 'hunt'; if (need && !sustained(b) && (meat || near) && accepts(w, e, tick)) { o.EatUni = 2.1; return; }
   if (meat && tick >= (b.giveAt ?? 0) && !clock.isNight) { b.giveAt = tick + 60; const to = kinOf(w, e).concat(Object.keys(w.get(e, 'Bonds')?.of ?? {}).map(Number).filter(x => well(w, x) && w.has(x, 'Person') && opinion(w, e, x) > 0.5)).find(x => ailing(w, x) && gap(w, e, x) < 45 && !(w.get(x, 'Brain').fleshAt?.yes === false && tick < w.get(x, 'Brain').fleshAt.until) && !halfLife(w.get(x, 'Brain'))); b.giveTo = to; if (to != null) o.BringUni = 1.6; }
