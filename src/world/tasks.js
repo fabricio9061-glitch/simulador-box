@@ -61,12 +61,13 @@ function needs(w, grid, v, tick) {
   const own = [...w.query('Person', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === vid).length;
   v.bare = till + sow > 0 && sown < own * (own >= TOWN ? 3 : 1.5);   // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo. Un pueblo grande se quedaba clavado en casilla y media por persona (dejaban la azada por buscar fruta, que ahí ya no alcanza), y con eso no hay pan para todos
   v.penWork = grid.planList.some(i => grid.planOwner[i] === vid && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE));   // un corral a medio hacer: la cerca espera madera
+  let outside = 0; for (const e of w.query('Person', 'Home')) { const h = w.get(e, 'Home').hut; if (h == null || !w.has(h, 'Structure')) outside++; }
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
     farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 + 4 * Math.max(0, v.sowGap - 40) / (people * 4) : 0)) * (1 + urg * 0.3),
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
-    builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6),
+    builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6) + (homes ? 4 * outside / people : 0),   // con medio pueblo durmiendo afuera, más manos para las casas (v900)
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
     miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
     fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
@@ -120,7 +121,7 @@ export function tasksSystem(w, grid, v, tick) {
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
 export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
 const FED = 0.55;
-export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0) {
+export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0, roofless = false) {
   const t = TASKS[task];
   const herd = task === 'herder' || (task === 'crafter' && o.Craft >= 0.42) || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan
   const fed = hunger > FED && (task === 'builder' || task === 'logger');   // con la panza llena, el que tala o construye sigue con lo suyo: si salían todos a juntar comida, la madera quedaba en cero y no hacían una casa en días (v890)
@@ -131,6 +132,6 @@ export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0)
   if (!t || !t.jobs.some(k => o[k] > 0)) return;
   for (const k of Object.keys(TASKS).flatMap(x => TASKS[x].jobs)) {
     if (!o[k] || o[k] >= 0.9) continue;                         // urgencias (hambruna) no se tocan
-    o[k] = t.jobs.includes(k) ? o[k] * 1.6 + 0.08 : lowFood && FOOD_JOBS.has(k) ? o[k] : o[k] * 0.6;
+    o[k] = t.jobs.includes(k) ? o[k] * 1.6 + 0.08 : (lowFood && FOOD_JOBS.has(k)) || (roofless && k === 'Build') ? o[k] : o[k] * 0.6;   // el que duerme afuera no deja su casa para el constructor, tenga la tarea que tenga (v900)
   }
 }
