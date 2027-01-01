@@ -1,23 +1,23 @@
-import { voiceOf } from './polity.js?v=901';
+import { voiceOf } from './polity.js?v=902';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { isRaw } from '../data/meats.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { canHut, hutSite } from './housing.js';
-import { KEPT } from './kept.js?v=901';
+import { KEPT } from './kept.js?v=902';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=901';
+import { iceRecipe } from './ice-folk.js?v=902';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=901';
-import { wantedGear, wantedRod } from './bow.js?v=901';
+import { wantsBasket } from './basket.js?v=902';
+import { wantedGear, wantedRod } from './bow.js?v=902';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=901';
-import { wantsMarket, stallOf } from './stall.js?v=901';
-import { bridgePlan } from './bridge.js?v=901';
-import { wantsTower } from './lookout.js?v=901';
+import { wantsRack } from './drying.js?v=902';
+import { wantsMarket, stallOf } from './stall.js?v=902';
+import { bridgePlan } from './bridge.js?v=902';
+import { wantsTower } from './lookout.js?v=902';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -135,6 +135,8 @@ export function makeWorkshop(w, grid, village, x, y, buildKind) {
 const has = (w, e) => e != null && w.has(e, 'Structure');
 export const breadGoal = people => people * 3;                                // hasta cuánto pan guardan: unos tres días de comida; más, el trigo aguanta mejor en grano
 
+// ¿Ya hay alguien con el pan? Se hornea de a uno: entre tres se llevaban todo el trigo y quedaban encimados en la puerta del molino.
+const baking = (w, v) => [...w.query('Person', 'Brain', 'Home')].some(e => { const j = w.get(e, 'Brain').job; return j?.type === 'Craft' && j.recipe === 'bread' && j.paid && !j.done && (w.get(e, 'Home').village ?? 0) === (v.id ?? 0); });
 // Qué receta conviene hacer ahora (o null): pan si falta comida buena, herramientas hasta tener una cada dos adultos.
 export function wantedRecipe(w, village, store, adults) {
   if (!store) return null;
@@ -144,7 +146,7 @@ export function wantedRecipe(w, village, store, adults) {
   if (O && countOf(store, O.item) > 0) store = { ...store, items: { ...store.items, [O.item]: Math.max(0, countOf(store, O.item) - 8) } };
   const hoe = wantedHoe(w, village, store, adults, has(w, village.smithy));   // sin azada no se ara
   if (hoe) return hoe;
-  if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < breadGoal(adults)) return 'bread';
+  if (has(w, village.mill) && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < breadGoal(adults) && !baking(w, village)) return 'bread';
   if (has(w, village.press) && countOf(store, 'oil') < 6 + adults * 2) {   // siempre queda algo sin prensar, para plantar y sembrar
     if (countOf(store, 'olive') >= 7) return 'oil';
     if (countOf(store, 'sunseed') >= 9) return 'sunoil';
