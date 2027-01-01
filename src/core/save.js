@@ -30,9 +30,17 @@ function unpackArray({ $t, b64 }) {
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
 const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft', 'quarry', 'lava', 'lavaHeat', 'basalt', 'ash', 'fertile', 'quench', 'flower', 'nectar', 'burnt', 'snag', 'fruit', 'fallen', 'herb', 'crop', 'pollen', 'maker', 'planOwner'];
 const GRID_LISTS = ['laid', 'bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'apeNests', 'bigSteps', 'bigVisit', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'swept', 'craters', 'cracks', 'clayPits', 'rills', 'stubs', 'torn', 'deserted', 'lastTown', 'lore', 'ghosts', 'looseTermites', 'webs', 'weedHand', 'bareNests', 'looseSwarms', 'plague', 'zombies', 'tox', 'byHand', 'naveLog', 'wrecks', 'bridges', 'snares', 'wrapped', 'rootKnots', 'nutCaches', 'fairyRings', 'fairyGifts', 'fairyLuck', 'dragonGifts', 'hungFungi', 'pure'];
+const WEATHER = ['weather', 'hot', 'sun', 'dryDays', 'storm'];
+// Al reabrir el mundo vuelve a decidir, pero sigue en el mismo instante. A diferencia de
+// revivir o mutar, conserva el susto, la alarma, la bronca y lo que acababa de ver u oír.
+function saveBrain(b) {
+  const out = restBrain(b);
+  for (const k of ['shook', 'alarm', 'ire', 'aware', 'retreat', 'call']) if (b[k] != null) out[k] = b[k];
+  return out;
+}
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 // En el aire, solo sigue colgado el que lleva el dragón (world/dragon.js); los demás, al abrir, ya están en el suelo.
-const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' || m.aloft?.by === 'camazotz' ? { aloft: { ...m.aloft } } : null) }),
+const TRANSIENT = { Brain: saveBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' || m.aloft?.by === 'camazotz' ? { aloft: { ...m.aloft } } : null) }),
   Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
@@ -45,7 +53,8 @@ export function serialize({ params, map, grid, world, clock, stats, village }) {
   return {
     v: SAVE_FORMAT, savedAt: new Date().toISOString(), params, tick: clock.tick, yearDays: YEAR_DAYS,
     map: { W: map.W, H: map.H, seed: map.seed, elev: packArray(map.elev), moist: packArray(map.moist), volcanoes: grid.volcanoes ?? map.volcanoes ?? [], groves: map.groves ?? [], painted: map.painted && packArray(map.painted), rad: map.rad && packArray(map.rad), radDays: map.radDays && packArray(map.radDays), wild: map.wild && packArray(map.wild) },
-    grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...GRID_LISTS.map(k => [k, k === 'anthills' ? packMounds(grid) : k === 'looseTermites' ? packLoose(grid) : k === 'hives' ? packHives(grid) : k === 'looseSwarms' ? packSwarms(grid) : grid[k]])]),
+    grid: Object.fromEntries([...GRID_ARRAYS.filter(k => grid[k]).map(k => [k, packArray(grid[k])]), ...WEATHER.map(k => [k, grid[k]]),
+      ...GRID_LISTS.map(k => [k, k === 'anthills' ? packMounds(grid) : k === 'looseTermites' ? packLoose(grid) : k === 'hives' ? packHives(grid) : k === 'looseSwarms' ? packSwarms(grid) : grid[k]])]),
     world: { nextId: world.nextId, stores }, lakes: lakeLevels(grid), critters: packCritters(grid), bugs: packBugs(grid),   // patos, ranas, búhos... con sus parejas y crías
     stats, village: village && { ...village },   // chozas, centro, líder, aprobación y noticias
   };
@@ -59,14 +68,17 @@ const renameText = s => OLD_NAMES.reduce((t, [re, to]) => t.replace(re, m => (m[
 function renameOld(v) {
   if (typeof v === 'string') return v.length > 2000 ? v : renameText(v);   // los largos son arreglos numéricos en base64
   if (Array.isArray(v)) return v.map(renameOld);
-  if (v && typeof v === 'object' && !ArrayBuffer.isView(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [renameText(k), renameOld(x)]));
+  if (v && typeof v === 'object' && !ArrayBuffer.isView(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [renameText(k), k === 'name' || k === 'b64' ? x : renameOld(x)]));
   return v;
 }
 
 // Devuelve las piezas para que main.js arme el juego: map (sin clasificar), un aplicador para la cuadrícula y el mundo.
 export function deserialize(save, World) {
   if (!READS.has(save?.v)) throw new Error('Archivo de partida no válido o de otra versión');
-  save = changeYear(renameOld(save));
+  // Los nombres regionales son anteriores al formato 489 y al cambio de calendario.
+  // No reescribir nombres propios, textos ni datos binarios de mundos modernos.
+  if (save.v === 1 && save.yearDays == null) save = renameOld(save);
+  save = changeYear(save);
   const map = { W: save.map.W, H: save.map.H, seed: save.map.seed, elev: unpackArray(save.map.elev), moist: unpackArray(save.map.moist), volcanoes: save.map.volcanoes ?? [], groves: save.map.groves ?? [], painted: save.map.painted ? unpackArray(save.map.painted) : null, rad: save.map.rad ? unpackArray(save.map.rad) : null, radDays: save.map.radDays ? unpackArray(save.map.radDays) : null, wild: save.map.wild ? unpackArray(save.map.wild) : null,
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
@@ -77,6 +89,7 @@ export function deserialize(save, World) {
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
     for (const k of GRID_LISTS) if (save.grid[k]) grid[k] = save.grid[k];
+    for (const k of WEATHER) if (save.grid[k] !== undefined) grid[k] = save.grid[k];   // también false, 0 y una tormenta ya terminada
     grid.buildVersion = (grid.buildVersion ?? 0) + 1; grid.treeVersion = (grid.treeVersion ?? 0) + 1;
     restoreLevels(grid, save.lakes);
     if (save.critters) unpackCritters(grid, save.critters);            // partidas viejas: el mundo vuelve a arrancar con algunas
