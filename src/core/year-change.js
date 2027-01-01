@@ -4,7 +4,7 @@
 // ahora eso sean menos días. Sin esto, al abrir la partida casi todas tendrían de golpe el triple de su edad y morirían de viejas la misma noche.
 // Las personas, los animales grandes, los insectos, los embarazos y los huevos se miden en días: quedan como estaban.
 import { TICKS_PER_DAY } from './time.js';
-import { OLD_YEAR_DAYS, YEAR, YEAR_DAYS } from './calendar.js?v=887';
+import { OLD_YEAR_DAYS, YEAR, YEAR_DAYS } from './calendar.js?v=888';
 
 const IN_DAYS = new Set(['bee', 'ant', 'termite', 'fly', 'butterfly', 'hopper', 'cricket', 'caterpillar', 'maggot', 'beetle', 'spider', 'dragonfly', 'nymph', 'isoca', 'torito', 'worm', 'stranded', 'ring', 'fish']);
 const COUNTERS = ['bredYear', 'lastNest', 'nestYear', 'laidY', 'mateY', 'pickY', 'spawned'];   // «en qué año crió por última vez»: el número del año

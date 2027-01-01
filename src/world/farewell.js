@@ -7,12 +7,12 @@
 //   cada uno (riteOf): la enfermedad, la tierra helada, la leña que hay y lo que vio hacer antes. Todo queda en Carcass.fare.
 // · La despedida: van los que lo querían, y la del rey junta a todo el pueblo. Después duele un poco menos.
 // Mientras alguien lo tiene envuelto, no es comida para nadie: su carne se guarda en fare.meat y vuelve si lo abandonan.
-import { bereaved } from './life.js?v=887';
-import { fameWord } from './renown.js?v=887';
+import { bereaved } from './life.js?v=888';
+import { fameWord } from './renown.js?v=888';
 import { solidAt } from './drawn-room.js';
 import { coldFor } from './frost.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { dayParts } from '../core/calendar.js?v=887';
+import { dayParts } from '../core/calendar.js?v=888';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, remember } from '../ai/mind.js';
@@ -21,7 +21,7 @@ import { childrenOf, nameOf } from './family.js';
 import { FRIEND, FOE } from './social.js';
 import { canPile } from './stockpile.js';
 import { buildingsOf } from './townplan.js';
-import { rankLabel } from './realm.js?v=887';
+import { rankLabel } from './realm.js?v=888';
 import { buriedSoul } from './soul.js';
 
 const EYES = 6.5, GRIEF_DAYS = 3, FAR = 45, WOOD = 4;
@@ -38,6 +38,7 @@ const HOW = { 'nave nodriza': [0.9, 'se lo llevó la nave nodriza'], dragón: [0
   enfermedad: [0.4, 'se lo llevó una enfermedad', 1], gripe: [0.4, 'se lo llevó la gripe', 1], infección: [0.4, 'se lo llevó una infección', 1], infeccion: [0.4, 'se lo llevó una infección', 1], radiación: [0.6, 'lo mató la radiación', 1],
   mutágeno: [0.75, 'no aguantó el Mutágeno'], peste: [0.7, 'se lo llevó la peste', 1], zombie: [0.85, 'se convirtió en zombie', 1],
   hambre: [0.35, 'murió de hambre'], sed: [0.35, 'murió de sed'], frío: [0.35, 'murió de frío'], calor: [0.35, 'murió de calor'], corazón: [0.2, 'le falló el corazón'], pulmones: [0.2, 'le fallaron los pulmones'], panza: [0.2, 'le falló la panza'], riñones: [0.2, 'le fallaron los riñones'], vejez: [0.05, 'murió de viejo'], edad: [0.05, 'murió de viejo'], ahogado: [0.45, 'se ahogó'], ahogada: [0.45, 'se ahogó'],
+  sacrificio: [0.8, 'dio su vida en el altar'],
   ejecución: [0.75, 'lo mataron por orden de quien manda'], pelea: [0.5, 'murió después de una pelea'] };
 export const howText = (cause, fem) => { const t = HOW[cause]?.[1] ?? (/^una? .+ (que defendía a su cría|fuera de sí)$/.test(cause ?? '') ? `lo mató ${cause}` : 'murió'); return fem ? t.replace(/^lo /, 'la ').replace('se lo ', 'se la ').replace('viejo', 'vieja') : t; };
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']);

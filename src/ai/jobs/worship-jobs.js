@@ -5,16 +5,16 @@ import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take } from '../../entities/inventory.js';
-import { foodOn, tally } from '../../world/brawl.js?v=887';
-import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=887';
-import { askText } from '../../world/prayers.js?v=887';
-import { beastText, couldNot, gave, giftName, pickGift } from '../../world/offerings.js?v=887';
+import { foodOn, tally } from '../../world/brawl.js?v=888';
+import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=888';
+import { askText } from '../../world/prayers.js?v=888';
+import { beastText, couldNot, gave, giftName, pickGift } from '../../world/offerings.js?v=888';
 import { displayName } from '../../entities/spawn.js';
 import { SPECIES } from '../../data/species.js';
 import { partsOf } from '../../world/hunting.js';
 import { cutTree, uprootStump } from '../../world/trees.js';
-import { toolSpeed, wearTool } from '../../world/workshops.js?v=887';
-import { edible, altarFor, altarMess, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=887';
+import { toolSpeed, wearTool } from '../../world/workshops.js?v=888';
+import { edible, altarFor, altarMess, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=888';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(pos(ctx.w, e)), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 7000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -99,6 +99,20 @@ export const WORSHIP_JOBS = {
       const { w, grid, tick, village: v } = ctx, I = w.get(e, 'Inventory'); if (job.load && job.load !== 'flowers' && I) I.items[job.load] = (I.items[job.load] ?? 0) + 1; if (job.load === 'flowers' && feOf(w, e)?.give) feOf(w, e).give.held = true; job.load = null;   // las flores las guarda para después
       if (job.cow != null) { grid.cowReserved?.delete(job.cow); const l = w.has(job.cow, 'Livestock') ? w.get(job.cow, 'Livestock') : null; if (l?.led) { l.led = false; l.leader = null; } } if (!job.ok2) couldNot(w, e, v, tick, job.fail || !job.ok); done(ctx, e, job);
     },
+  },
+  // El sacrificio (world/sacrifice.js): van al altar, rezan. El elegido también, o se esconde.
+  Rite: {
+    label: 'Va al altar',
+    start(ctx, e, job) {
+      const { w, grid, village: v, rng } = ctx, R = v?.rite, a = R ? altarFor(w, v, 'you') : null; if (!live(w, a)) return; job.on = a; job.me = R.who === e; job.hid = job.me && R.mood === 'hide';
+      if (job.hid) { const [px, py] = tileOf(pos(w, a)); job.label = 'Se esconde'; for (let n = 0; n < 16; n++) { const t = rng() * 6.28, r = 12 + rng() * 8, x = Math.floor(px + Math.cos(t) * r), y = Math.floor(py + Math.sin(t) * r); if (grid.inside(x, y) && grid.passable(x, y) && goTo(ctx, e, x, y)) { job.seatAt = y * grid.w + x; job.ok = true; return; } } return; }
+      job.seatAt = stand(ctx, e, a); job.ok = job.seatAt != null; job.label = job.me ? 'Camina hacia el altar' : 'Va al altar, sin hablar';
+    },
+    step(ctx, e, job) {
+      const { w, village: v } = ctx, R = v?.rite; if (!job.ok || !live(w, job.on)) return 'FAIL'; if (!R || (job.hid && R.mood !== 'hide')) return 'DONE'; const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) return 'RUNNING';
+      if (job.hid) { job.act = null; job.label = 'Se queda sin hacer ruido'; return 'RUNNING'; } job.here = true; look(w, e, pos(w, job.on).x); job.act = job.me ? 'pray' : 'head'; job.label = job.me ? 'Reza en el altar' : 'Acompaña con la cabeza baja'; return 'RUNNING';
+    },
+    end: done,
   },
   RaiseAltar: {
     label: 'Junta piedras para un altar',

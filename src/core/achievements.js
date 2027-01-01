@@ -74,6 +74,8 @@ export const LIST = [
   { id: 'diostemido', group: 'power', tier: 3, name: 'Dios perverso', text: 'Que un pueblo de seis o más te tenga miedo por lo que le hiciste', test: f => f.did.diostemido > 0 },
   { id: 'ofrenda', group: 'power', tier: 1, name: 'Para vos', text: 'Pedí una ofrenda y que alguien la deje en tu altar', test: f => f.did.ofrenda > 0 },
   { id: 'porcarino', group: 'power', tier: 3, name: 'De corazón', text: 'Que cinco del mismo pueblo te lleven por cariño lo que pediste', test: f => f.did.porcarino > 0 },
+  { id: 'perdon', group: 'power', tier: 2, name: 'Perdón', text: 'Perdoná a alguien que habían elegido para un sacrificio', test: f => f.did.perdon > 0 },
+  { id: 'senegaron', group: 'power', tier: 2, name: 'Ni por vos', text: 'Pedí una vida y que el pueblo se plante', test: f => f.did.senegaron > 0 },
   { id: 'todosuna', group: 'power', tier: 3, name: 'Todos a una', text: 'Pedile algo a un pueblo de cinco o más y que todos digan que sí', test: f => f.did.pedidotodos > 0 },
   { id: 'firma', group: 'power', tier: 2, name: 'Bajen las armas', text: 'Firmá la paz con un reino que estaba en guerra con el tuyo', test: f => f.did.firma > 0 },
 

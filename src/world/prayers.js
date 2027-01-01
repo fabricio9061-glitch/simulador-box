@@ -18,14 +18,15 @@ import { aName, mindOf, perceives } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { tieWord } from './life.js?v=887';
-import { adultsOf } from './orders.js?v=887';
-import { tally } from './brawl.js?v=887';
+import { tieWord } from './life.js?v=888';
+import { adultsOf } from './orders.js?v=888';
+import { tally } from './brawl.js?v=888';
 import { FARM, fieldOwner } from './farm.js';
-import { BERRY_MAX } from './grid.js?v=887';
-import { whisper } from './whisper.js?v=887';
-import { offeringView } from './offerings.js?v=887';
-import { creed, fe, feOf, foldOf, godById, godsOf, nudge } from './faith.js?v=887';
+import { BERRY_MAX } from './grid.js?v=888';
+import { whisper } from './whisper.js?v=888';
+import { offeringView } from './offerings.js?v=888';
+import { riteView } from './sacrifice.js?v=888';
+import { creed, fe, feOf, foldOf, godById, godsOf, nudge } from './faith.js?v=888';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', vid = v => v?.id ?? 0, r3 = v => Math.round(v * 1000) / 1000, luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3;
 const first = (w, e) => nameOf(w, e).split(' ')[0], stress = (w, e) => w.get(e, 'Mood')?.stress ?? 0, live = (w, e) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0;
@@ -186,7 +187,7 @@ export function prayerTopic(w, grid, root, v, tick) {
   const was = G.filter(e => feOf(w, e)?.prayed?.k === 'you' && tick - feOf(w, e).prayed.at < 3 * TPD).sort((a, b) => feOf(w, b).prayed.at - feOf(w, a).prayed.at).slice(0, 4); for (const e of was) { const q = feOf(w, e).prayed; why.push([ASKS[q.for]?.icon ?? 'think', `${prayedText(w, e, q)}`, `${nameOf(w, e)} pidió ${askText(w, q)}:`]); }
   if (v.heard?.yes || v.heard?.no) why.push(['book', `${v.heard.yes} se ${v.heard.yes === 1 ? 'sintió escuchado' : 'sintieron escuchados'} y ${v.heard.no} no`, 'Desde el principio:']); if (!why.length) why.push(['think', 'Todavía no te vieron hacer nada', '']);
   next.push(['star', 'Bueno o malo no se elige: sale de lo que hacés. Cada uno lo ve a su manera y se lo cuenta a los demás', ''], ['think', 'También podés cumplir un pedido con los poderes de Divinidad, o no hacer nada', '']);
-  return { sum: FAME[A.k][1], asks, now, why, next, want: offeringView(w, v, tick) };
+  return { sum: FAME[A.k][1], asks, now, why, next, want: offeringView(w, v, tick), rite: riteView(w, v, tick) };
 }
 // Lo que piensa el que acaba de pedir, o de recibir.
 export function prayerThought(w, e, tick) {

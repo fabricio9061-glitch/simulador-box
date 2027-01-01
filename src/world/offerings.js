@@ -19,10 +19,10 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { adultsOf } from './orders.js?v=887';
-import { tally } from './brawl.js?v=887';
-import { creed, fe, feOf, nudge } from './faith.js?v=887';
-import { altarFor, edible, storeFood } from './worship.js?v=887';
+import { adultsOf } from './orders.js?v=888';
+import { tally } from './brawl.js?v=888';
+import { creed, fe, feOf, nudge } from './faith.js?v=888';
+import { altarFor, edible, storeFood } from './worship.js?v=888';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3, first = (w, e) => nameOf(w, e).split(' ')[0], cap = s => s[0].toUpperCase() + s.slice(1);
 const see = (w, e, x) => { const q = fe(w, e); q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; };
@@ -43,7 +43,7 @@ const wantsNow = (w, e, v) => { const g = feOf(w, e)?.give; return v?.want && g?
 
 // ---- pedir ----
 export function askOffering(w, grid, v, k, tick) {
-  if (!WANTS[k] || !v?.center) return { ok: false, text: '' }; if (v.want) return { ok: false, text: 'Todavía están con lo último que pediste' };
+  if (!WANTS[k] || !v?.center) return { ok: false, text: '' }; if (v.rite) return { ok: false, text: 'Todavía están con la vida que pediste' }; if (v.want) return { ok: false, text: 'Todavía están con lo último que pediste' };
   const L = adultsOf(w, v), know = L.filter(e => hears(w, e)).length; if (!know) return { ok: false, text: 'Acá nadie cree en vos ni te tiene miedo: no se enteran de que pedís algo' };
   v.want = { k, at: tick, until: tick + 2.5 * TPD }; v.wants = (v.wants ?? []).filter(t => tick - t < 8 * TPD); v.wants.push(tick); tally(grid, 'pedis:' + k);
   return { ok: true, text: know > 1 ? `${know} sienten que les pedís ${WANTS[k].of}` : `Una sola persona siente que le pedís ${WANTS[k].of}` };
