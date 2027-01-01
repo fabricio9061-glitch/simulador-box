@@ -3,14 +3,15 @@
 // · A pie va cada uno. Por mar va uno remando y los demás sentados en el mismo barco (T.lead: quién lo lleva).
 // · En la isla de hielo, sin bote no se va nadie: sigue viviendo ahí, peleado y todo. Si sabe hacerlo, se pone a armarlo (Brain.exit), y cuando está
 //   listo cruza. El bote queda del otro lado, y a la larga lo devuelve la corriente (umiak.js).
-import { custom } from './customs.js?v=902';
-import { welcomed } from './life.js?v=902';
+import { custom } from './customs.js?v=903';
+import { welcomed } from './life.js?v=903';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { childrenOf, nameOf } from './family.js';
-import { moveTo } from './realm.js?v=902';
-import { harbor, idleShip, log, waysTo } from './trade.js?v=902';
+import { moveTo } from './realm.js?v=903';
+import { wed } from './neander-ties.js?v=903';
+import { harbor, idleShip, log, waysTo } from './trade.js?v=903';
 
 const id = v => v.id ?? 0, NEAR = 70, OVERSEAS = 110, GIVE_UP = 8 * TPD;
 const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.has(e, 'Home') && (w.get(e, 'Home').village ?? 0) === id(v);
@@ -64,6 +65,7 @@ export function arrive(w, root, v, u, e, tick) {
     const b = w.get(o, 'Brain'); b.trade = null; b.exit = null; b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why: T.move }; b.nextThink = tick; welcomed(w, o, u, tick);
     moveTo(w, u, o);
   }
+  if (T.love != null) wed(w, u, e, T.love, tick);
   if (grown(w, e)) for (const t of new Set([v, u, root])) log(t, tick, `${factionOf(u).name} recibió a ${nameOf(w, e)}, de ${factionOf(v).name}`);
 }
 

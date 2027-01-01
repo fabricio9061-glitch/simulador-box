@@ -6,15 +6,15 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=902';
+import { underAttack } from '../world/invaders.js?v=903';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=902';
+import { bedHour, offHours } from '../world/watch.js?v=903';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
 // Lo que no espera a que duerma.
 const URGENT = new Set(['EatDead', 'DarkDeed', 'RunForHelp', 'Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Unbind', 'CarryHome', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead', 'MeetRisen', 'Dazed', 'ShipDazed', 'SeekKin']);
-const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
+const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'TieVisit', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
 const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
 
 export const homeOf = (w, e) => { const h = w.get(e, 'Home')?.hut; return h != null && w.has(h, 'Structure') && w.has(h, 'Position') ? h : null; };

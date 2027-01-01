@@ -10,10 +10,10 @@ import { mindOf } from '../ai/mind.js';
 import { bundle, VALUE } from './market.js';
 import { nameOf } from './family.js';
 import { bond, opinion } from './social.js';
-import { stockOf } from './stall.js?v=902';
-import { extras } from './shops.js?v=902';
-import { kindOf, usesCoins, wantsMetal } from './coinage.js?v=902';
-import { capOf, count, folkIn, formOf, give, live, log, mine, note, nudge, owned } from './economy.js?v=902';
+import { stockOf } from './stall.js?v=903';
+import { extras } from './shops.js?v=903';
+import { kindOf, usesCoins, wantsMetal } from './coinage.js?v=903';
+import { capOf, count, folkIn, formOf, give, live, log, mine, note, nudge, owned } from './economy.js?v=903';
 
 export const FEE = 0.25;                                                   // lo que se queda el que viaja, de lo ajeno
 const ALL = 0;

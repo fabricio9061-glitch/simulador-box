@@ -10,19 +10,20 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { wary } from './life.js?v=902';
-import { newsExile } from './tidings.js?v=902';
+import { wary } from './life.js?v=903';
+import { newsExile } from './tidings.js?v=903';
 import { opinion, bond } from './social.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { rankLabel } from './realm.js?v=902';
+import { rankLabel } from './realm.js?v=903';
 import { allVillages, factionOf } from './kingdoms.js';
-import { fit, gap, humOf, kin, tally } from './brawl.js?v=902';
-import { temperOf } from './society.js?v=902';
-import { freeWay } from './polity.js?v=902';
-import { banish } from './settlers.js?v=902';
-import { refugeSystem } from './refuge.js?v=902';
-import { aloneSystem } from './alone.js?v=902';
+import { fit, gap, humOf, kin, tally } from './brawl.js?v=903';
+import { temperOf } from './society.js?v=903';
+import { freeWay } from './polity.js?v=903';
+import { banish } from './settlers.js?v=903';
+import { refugeSystem } from './refuge.js?v=903';
+import { tiesSystem } from './neander-ties.js?v=903';
+import { aloneSystem } from './alone.js?v=903';
 
 const TPD = TICKS_PER_DAY, FORGET = 8 * TPD, MIN_KILL = 10, MIN_EXILE = 4;
 const first = (w, e) => nameOf(w, e).split(' ')[0], fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
@@ -160,7 +161,7 @@ export function settled(ctx, S, how, extra = []) {
 // Una vez cada tanto: el miedo y la bronca se pasan, las condenas viejas caducan y los echados se van (settlers.js).
 export function ordersSystem(w, grid, root, rng, tick) {
   if (tick % 20) return;
-  refugeSystem(w, grid, root, tick); aloneSystem(w, grid, root, tick);
+  refugeSystem(w, grid, root, tick); aloneSystem(w, grid, root, tick); tiesSystem(w, grid, root, tick);
   for (const v of allVillages(root)) {
     if (tick % 100 === 0) { v.fear = Math.max(0, (v.fear ?? 0) - 0.1 / 36); v.cruel = Math.max(0, (v.cruel ?? 0) - 0.12 / 36); }
     const S = v.sentence;

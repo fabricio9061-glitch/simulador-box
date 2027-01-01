@@ -1,15 +1,15 @@
 // Lo que antes se le imponía a la gente y ahora decide cada uno (31 dic: «Cada ser tiene su propia vida y mente. Nada forzado»):
 // ser soldado o dejar de serlo, ir a atacar, irse del pueblo cuando hay peligro, ser sanador, aceptar el mando y con quién hacer pareja.
 // Todo sale de su carácter (ai/mind.js), de lo que siente por los demás (social.js) y de cómo está. Nada se sortea: el mismo, en lo mismo, elige lo mismo.
-import { useOf } from './customs.js?v=902';
+import { useOf } from './customs.js?v=903';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { bond, opinion } from './social.js';
-import { heart } from './renown.js?v=902';
-import { aimV } from './aims.js?v=902';
-import { deciders } from './polity.js?v=902';
+import { heart } from './renown.js?v=903';
+import { aimV } from './aims.js?v=903';
+import { deciders } from './polity.js?v=903';
 
 const temper = (w, e) => w.get(e, 'Person')?.temper ?? 'justo';
 const parentOf = (w, a, b) => { const f = w.get(b, 'Family'); return f?.mother === a || f?.father === a; };
@@ -21,7 +21,7 @@ export function armsWill(w, e, ruler, alert, love = 0) {
   const m = mindOf(w, e), b = w.get(e, 'Brain'), hurt = b.struck != null || Object.keys(b.fears ?? {}).length > 3;
   return 0.6 * m.bold + 0.15 * (1 - m.nervous) + 0.12 * (ruler != null && ruler !== e ? opinion(w, e, ruler) : 0.4) + love + (alert ? 0.15 : 0) + (hurt ? 0.05 : 0) + 0.15 * useOf(w, e, 'arms');
 }
-export const fitForArms = (w, e) => { const h = w.get(e, 'Health'), b = w.get(e, 'Brain'); return h.hp > h.max * 0.6 && !w.has(e, 'Pregnancy') && !w.has(e, 'Sick') && !w.has(e, 'Grief') && !w.get(e, 'Mood')?.break && !b.mad && !b.asleep && !b.envoy && !b.trade && !b.march && b.canoe == null; };
+export const fitForArms = (w, e) => { const h = w.get(e, 'Health'), b = w.get(e, 'Brain'); return h.hp > h.max * 0.6 && !w.has(e, 'Pregnancy') && !w.has(e, 'Sick') && !w.has(e, 'Grief') && !w.get(e, 'Mood')?.break && !b.mad && !b.asleep && !b.envoy && !b.trade && !b.tie && !b.march && b.canoe == null; };
 export const whyArms = (w, e, war, alert) => { const M = mindOf(w, e); return war ? 'están en guerra y quiere cuidar a los suyos' : alert ? 'vio peligro cerca de los suyos' : M.social > 0.6 ? 'quiere cuidar a los suyos' : M.bold > 0.7 ? 'no le tiene miedo a nada' : M.curious > 0.6 ? 'quiere saber de qué es capaz' : 'alguien tiene que cuidar a los demás'; };
 // El que se cansó de ser soldado lo deja, haga falta o no: por miedo, porque no aguanta a quien manda o porque está de duelo.
 export function quitsArms(w, e, ruler, alert, love, tick) {

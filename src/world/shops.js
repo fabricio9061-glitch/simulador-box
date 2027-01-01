@@ -9,26 +9,26 @@
 // De la vida real: en Grecia el artesano vendía lo suyo al lado del taller, y otros compraban para revender (los kapeloi); el precio se regateaba y dependía de cuánto había
 //   (ancient-history-sites.com/greek/daily-life/markets-and-shopping). En los pueblos medievales se compraba fiado (brewminate.com, «Peasant economic agency»). Los números los decidimos nosotros.
 // st (Structure) = { kind: 'market', shop: 1, owner, by: quién la abrió, day, ask: { cosa: precio }, mood: { cosa: cuánto se corrió de lo normal }, sales, took: lo que cobró, lastSale, slow: cuánto atendió desde la última venta, swapAt: cuánto era cuando cambió la mercadería, at }
-import { hourOf, HOUR } from '../core/calendar.js?v=902';
+import { hourOf, HOUR } from '../core/calendar.js?v=903';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf, put, take, total } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { townDone } from '../data/race-town.js?v=902';
-import { clearing } from './alien-folk.js?v=902';
+import { townDone } from '../data/race-town.js?v=903';
+import { clearing } from './alien-folk.js?v=903';
 import { hutSite } from './housing.js';
 import { allVillages } from './kingdoms.js';
-import { frontOf, keeperIn, keeperOf, onCounter, slipIn, toBooth, walk } from './stall.js?v=902';
+import { frontOf, keeperIn, keeperOf, onCounter, slipIn, toBooth, walk } from './stall.js?v=903';
 import { FOOD, VALUE, bundle, count, townView, worth } from './market.js';
 import { practice, skill } from './skills.js';
 import { nameOf } from './family.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
 import { ITEM_NAMES } from './build.js';
-import { stockIn } from './shop-stock.js?v=902';
-import { acct, cash, coins, count as tick1, eco, foodOf, folkIn, formOf, give, eased, houseOf, live, log, longing, mine, note, pay, worthTo, DEBT, nudge } from './economy.js?v=902';
+import { stockIn } from './shop-stock.js?v=903';
+import { acct, cash, coins, count as tick1, eco, foodOf, folkIn, formOf, give, eased, houseOf, live, log, longing, mine, note, pay, worthTo, DEBT, nudge } from './economy.js?v=903';
 import { ate } from './stress.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 import { meatTable } from '../data/meats.js';
@@ -79,7 +79,7 @@ export const forgetShops = v => seenAt.delete(v);
 const bare = (w, v) => { const q = w.get(v.storage, 'Structure'); return !q || (q.kind === 'stash' && (v.huts?.length ?? 0) < 2 && !(q.capsule || q.gate || q.totem || q.heart || q.hearth)); };
 // raras: las que ya hay; una cada cuatro personas grandes, y las vacías se aprovechan primero.
 export function openScore(ctx, e, v, L, T) {
-  const { w, tick } = ctx, b = w.get(e, 'Brain'), W = how(v), E = eco(w, e); if (!W || b.trade || b.envoy || w.has(e, 'Soldier') || w.has(e, 'Sick') || tick < (E.noShop ?? 0) || !grown(w, e) || v.camp || bare(w, v) || !(v.huts?.length)) return 0;
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), W = how(v), E = eco(w, e); if (!W || b.trade || b.envoy || b.tie || w.has(e, 'Soldier') || w.has(e, 'Sick') || tick < (E.noShop ?? 0) || !grown(w, e) || v.camp || bare(w, v) || !(v.huts?.length)) return 0;
   const all = shopsIn(w, v), adults = L.filter(o => grown(w, o)).length, free = all.find(t => S(w, t).owner == null); if (all.some(t => S(w, t).owner === e) || (free == null && all.length >= Math.max(1, Math.floor(adults / 4)))) return 0;
   if (free == null && W.item && !E.half && mine(v, e, W.item) + Math.max(0, spareWood(w, v, W.item)) < W.n) return 0;
   for (const o of L) if (o !== e && w.get(o, 'Brain').job?.type === 'OpenShop') return 0;

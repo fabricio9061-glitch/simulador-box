@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=902';
-import { hueShadeHex } from './pixel-light.js?v=902';
-import { half } from './plants.js?v=902';
-import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=902';
+import { limb as taper } from './flesh.js?v=903';
+import { hueShadeHex } from './pixel-light.js?v=903';
+import { half } from './plants.js?v=903';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=903';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=902';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=902';
-import { rideKey, stroke, gripAt } from './rowing.js?v=902';
-import { raceArms } from './race-arms.js?v=902';
-import { heldBody } from './in-arms.js?v=902';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=903';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=903';
+import { rideKey, stroke, gripAt } from './rowing.js?v=903';
+import { raceArms } from './race-arms.js?v=903';
+import { heldBody } from './in-arms.js?v=903';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -154,13 +154,19 @@ function face(P, st, o, view, x, y, q = {}) {
   if (Z && view !== 'up' && !q.turn) deadFace(P, st, o, view, x, y, q, J, rows);
   if (st.cap && !o.helm && !o.crown && !q.turn) (st.cap === 1 ? hood : skullcap)(P, x, y, W, view, q.flip);
   if (st.elf) elfFace(P, st, o, view, x, y, q);
-  if (st.nea && !q.turn) neaFace(P, o, view, x, y, q);
+  if ((st.nea || o.look?.nea >= 0.2) && !q.turn) neaFace(P, o, view, x, y, q);
   if (st.orc) orcFace(P, st, o, view, x, y, C, q);
   if (!q.turn && o.helm) helm(x, y, W, view, q.flip); else if (!q.turn && o.crown) (o.crown === 2 ? circlet : crown)(x, y, view, q.flip);
 }
 // Los neandertales: la frente baja, la ceja que asoma como un alero sobre los ojos y la nariz grande.
 function neaFace(P, o, view, x, y, q) {
   if (view === 'up') return; const K = P.skin, kid = o.young, X = (a, w = 1) => x + (q.flip ? (kid ? 8 : 9) - a - w : a);
+  if ((o.look.nea ?? 1) < 0.8) {                                            // mitad y mitad: la ceja cortada y la nariz apenas más grande que la de la gente
+    const more = o.look.nea > 0.4; if (kid) { if (more) R(view === 'side' ? X(6) : x + 3, y + 5, view === 'side' ? 1 : 2, 1, K[4]); return; }
+    if (view === 'side') { if (more) R(X(6, 2), y + 3, 2, 1, P.hair[2]); R(X(8), y + 5, 1, 1, K[4]); if (more) R(X(8), y + 6, 1, 1, K[3]); }
+    else { if (more) { R(x + 1, y + 3, 2, 1, P.hair[2]); R(x + 5, y + 3, 2, 1, P.hair[2]); } R(x + 3, y + 5, 2, 1, K[4]); if (more) R(x + 3, y + 6, 2, 1, K[2]); }
+    return;
+  }
   if (view === 'side') { if (kid) { R(X(6, 2), y + 5, 2, 1, K[4]); return; } R(X(5, 4), y + 3, 4, 1, K[4]); R(X(6, 2), y + 3, 2, 1, P.hair[1]); R(X(8), y + 4, 1, 1, K[2]); R(X(8, 2), y + 5, 2, 1, K[5]); R(X(8, 2), y + 6, 2, 1, K[3]); }
   else { if (kid) { R(x + 3, y + 5, 2, 1, K[4]); return; } R(x + 1, y + 2, 6, 1, K[4]); R(x + 1, y + 3, 6, 1, P.hair[1]); R(x + 3, y + 3, 2, 1, K[3]); R(x + 3, y + 4, 2, 2, K[4]); R(x + 2, y + 6, 4, 1, K[2]); R(x + 3, y + 6, 2, 1, K[5]); }
 }
@@ -359,7 +365,7 @@ export function humanRig(key, o) {
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}, keep = true) {
-  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag ? 1 : 0].join('|');
+  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, look.nea ?? '', o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag ? 1 : 0].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
@@ -379,7 +385,7 @@ const near16 = hex => (hex?.length === 7 ? '#' + [1, 3, 5].map(i => Math.min(248
 export function humanCrowd(who, look, sex, o) {                            // who: un objeto propio de esa persona, para acordarse de lo suyo
   let m = LAST.get(who); if (!m) LAST.set(who, m = { color: null, near: '', q: Math.floor((o.seed ?? 0.37) * 8) / 8 + 0.03, now: null });
   if (m.color !== look.color) { m.color = look.color; m.near = near16(look.color); }
-  const key = `${m.near}|${look.hair}|${look.skin}|${sex}|${m.q}|${o.dir}|${o.pose}|${o.young ? 1 : 0}${o.old ? 1 : 0}${o.helm ? 1 : 0}${o.sword ? 1 : 0}${o.lance ? 1 : 0}${o.bow ? 1 : 0}|${+(o.shield ?? 0)}|${o.arms ?? ''}|${look.race ?? ''}|${look.lamp ?? ''}|${look.z ? 1 : 0}`;
+  const key = `${m.near}|${look.hair}|${look.skin}|${sex}|${m.q}|${o.dir}|${o.pose}|${o.young ? 1 : 0}${o.old ? 1 : 0}${o.helm ? 1 : 0}${o.sword ? 1 : 0}${o.lance ? 1 : 0}${o.bow ? 1 : 0}|${+(o.shield ?? 0)}|${o.arms ?? ''}|${look.race ?? ''}|${look.lamp ?? ''}|${look.nea ?? ''}|${look.z ? 1 : 0}`;
   let c = CROWD.get(key);
   if (!c) {
     if (room <= 0 && (m.now ?? spare)) return m.now ?? spare;
