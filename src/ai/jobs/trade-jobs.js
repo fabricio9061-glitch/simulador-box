@@ -313,8 +313,8 @@ export const TRADE_JOBS = {
       }
       const L = following(w, e, T); T.herd = L; if (!L.length) { if (T.phase === 'pen' || T.phase === 'stow') return this.next(ctx, e, job, 'back'); return null; }
       if (T.phase === 'pen' || T.phase === 'stow') {
-        for (const c of L) if (penOf(grid, w.get(c, 'Position')) >= 0) { const ls = w.get(c, 'Livestock'); ls.led = false; ls.leader = null; ls.penned = true; T.herd = T.herd.filter(o => o !== c); }
-        if (!T.herd.length) return this.next(ctx, e, job, 'back');
+        for (const c of L) if (!(T.phase === 'pen' && T.keep?.includes(c)) && penOf(grid, w.get(c, 'Position')) >= 0) { const ls = w.get(c, 'Livestock'); ls.led = false; ls.leader = null; ls.penned = true; T.herd = T.herd.filter(o => o !== c); }
+        if (!T.herd.some(c => T.phase === 'stow' || !T.keep?.includes(c))) return this.next(ctx, e, job, 'back');   // T.keep: los que no le compraron, vuelven con él
         if (--job.left < -600) { letGo(w, grid, T); return this.next(ctx, e, job, 'back'); }
         if (arrived(ctx, e) && tick % 30 === 0) { const ok = this.go(ctx, e, { ...job }); if (!ok) return this.stuck(ctx, e); }   // ellos entran atrás: da otra vuelta adentro
         return this.lag(ctx, e, job, L) ?? 'RUNNING';
@@ -332,9 +332,11 @@ export const TRADE_JOBS = {
     },
     // Lo que pagan por los animales. Sale del almacén de allá; los animales son de todos, así que lo que traen también.
     sell(ctx, e, h, v, u, T) {
-      const { w, grid, tick } = ctx, L = following(w, e, T), pen = roomIn(grid, u), S = storeOf(w, u); if (!L.length || !pen || pen.cap - pen.cows < L.length || !S) return false;
+      const { w, grid, tick } = ctx, F = following(w, e, T), pen = roomIn(grid, u), S = storeOf(w, u); if (!F.length || !pen || !S) return false;
       const A = { ...viewOf(w, v) }; for (const k in T.got) A.items[k] = (A.items[k] ?? 0) + T.got[k];
-      const all = lots(w, u, h, T.gift), pay = payFor(w, grid, A, { ...viewOf(w, u), sell: sums(all) }, u, L, w.get(e, 'Inventory').cap - count(T.got) - count(T.bag), T.gift); if (!pay) return false;
+      const all = lots(w, u, h, T.gift), B = { ...viewOf(w, u), sell: sums(all) }, room = w.get(e, 'Inventory').cap - count(T.got) - count(T.bag); let L = null, pay = null;
+      for (const X of [F, ...(F.length > 1 ? F.map(c => [c]) : [])]) if (!pay && pen.cap - pen.cows >= X.length && (pay = payFor(w, grid, A, B, v, u, X, room, T.gift))) L = X;   // todos, o si no les alcanza, uno
+      if (!pay) return false; T.keep = F.filter(c => !L.includes(c));
       for (const k in pay) { pay[k] = take(S, k, pay[k]); T.got[k] = (T.got[k] ?? 0) + pay[k]; }
       closeSide(w, u, h, all, { give: {}, get: pay }, tick); if (T.by) { T.put ??= {}; T.put[0] = (T.put[0] ?? 0) + Object.entries(pay).reduce((n, [k, q]) => n + q * VALUE[k], 0); }
       const names = herdText(w, L), text = `${nameOf(w, e)}, de ${factionOf(v).name}, dejó ${names} en ${factionOf(u).name}${count(pay) ? ` a cambio de ${bundle(pay)}` : ', de regalo'}`;

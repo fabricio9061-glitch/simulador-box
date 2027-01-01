@@ -33,7 +33,7 @@ const GRID_LISTS = ['laid', 'bushList', 'farmList', 'planList', 'oreList', 'lava
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
 // En el aire, solo sigue colgado el que lleva el dragón (world/dragon.js); los demás, al abrir, ya están en el suelo.
 const TRANSIENT = { Brain: restBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' || m.aloft?.by === 'camazotz' ? { aloft: { ...m.aloft } } : null) }),
-  Livestock: l => ({ ...l, led: false, leader: null }), Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
+  Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
 export function serialize({ params, map, grid, world, clock, stats, village }) {
   const stores = {}, critters = world.stores.get('Critter') ?? new Map();

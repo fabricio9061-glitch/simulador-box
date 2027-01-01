@@ -37,15 +37,17 @@ export const herdWorth = (w, grid, u, L) => { const T = penned(w, grid, u); retu
 // «una oveja», «un toro y una vaca»
 export const herdText = (w, L) => { const S = L.filter(c => w.has(c, 'Species')).map(c => `${w.get(c, 'Sex')?.sex === 'F' ? 'una' : 'un'} ${displayName(w, c).toLowerCase()}`); return S.length > 1 ? `${S.slice(0, -1).join(', ')} y ${S.at(-1)}` : S[0] ?? 'nada'; };
 
-// Lo que pagan: de lo que les sobra, lo que más le sirve al que los trajo. null si no llegan ni a dos tercios de lo que valen. gift: entre pueblos hermanos.
-export function payFor(w, grid, A, B, u, L, room, gift = false) {
+// Cuánto valen en su casa, donde sobran: por menos que eso, el que los trajo se los vuelve a llevar.
+const homeWorth = (w, grid, v, L) => { const T = penned(w, grid, v).filter(c => !L.includes(c)); return L.reduce((n, c) => n + beastWorth(w, T, c), 0); };
+// Lo que pagan: de lo que les sobra, lo que más le sirve al que los trajo, hasta lo que valen allá o lo que pueda cargar. null si no llega a lo que valen en casa: al que tiene hambre, el pan le vale más. gift: entre pueblos hermanos.
+export function payFor(w, grid, A, B, v, u, L, room, gift = false) {
   const due = herdWorth(w, grid, u, L), T = { ...A, items: { ...A.items } }, U = { ...B, items: { ...B.items } }, pay = {}; let got = 0;
   while (count(pay) < room && got < due) {
     let k = null, s = 0; for (const q of Object.keys(VALUE)) { if (spare(U, q) < 1 || (B.sell && (B.sell[q] ?? 0) - (pay[q] ?? 0) < 1)) continue; const g = worth(T, q); if (g > worth(U, q) * 0.9 && g > s) { s = g; k = q; } }
     if (!k) break;
     pay[k] = (pay[k] ?? 0) + 1; got += s; T.items[k] = (T.items[k] ?? 0) + 1; U.items[k]--;
   }
-  return gift || got >= due * 0.66 ? pay : null;
+  return gift || got >= Math.min(due, homeWorth(w, grid, v, L)) ? pay : null;
 }
 
 // ---- por el camino ----
