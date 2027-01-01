@@ -27,6 +27,7 @@ import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 import { packCarried } from './carried.js';
+import { restSquirrel } from './squirrels.js';
 
 export { YEAR };
 export const newCritterState = () => ({
