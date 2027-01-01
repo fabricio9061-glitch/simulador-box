@@ -6,13 +6,16 @@
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { lancer } from './armed.js';
 import { SPECIES } from '../data/species.js';
-import { isNeander } from '../data/races.js?v=878';
+import { isNeander } from '../data/races.js?v=880';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
+import { meatIn } from '../entities/meat.js';
+import { meatOf } from '../data/meats.js';
+import { taste } from '../ai/diet.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=878';
+import { canShoot } from './bow.js?v=880';
 import { foeDraw, spares } from '../ai/kith.js';
 import { coverECS, inView } from './view.js';
 
@@ -106,6 +109,7 @@ export function pickPrey(w, tick, from, center, armed, taken, maxDist = 42, bar 
     const sp = SPECIES[id], hp = w.get(c, 'Health');
     // vale más la presa grande, cercana, débil (vieja o herida) y el macho (así la manada sigue criando)
     const s = Math.log(1 + sp.meat) * 2 - (d + far) * 0.12 + (hp.hp < hp.max * 0.7 ? 1 : 0) + (lifeStage(w, c) === 'old' ? 0.8 : 0) + (sex === 'M' ? 0.6 : 0)
+      + (who != null ? (taste(w.get(who, 'Brain'), meatOf(id), 'human') - 1) * 0.7 : 0)   // entre dos parecidas, va por la que más le gusta comer
       + (who != null ? foeDraw(w.get(who, 'Brain'), c, tick, mind.bold) : 0)   // a ese ya lo conoce (ai/kith.js)
       + (join ? 1 + mind.social : who != null ? -(PERIL[id] ?? 0) * 3 * (1 - mind.bold) * (1 - 0.7 * gut) : 0);   // al miedoso solo no lo tienta un alce; con otros sí
     if (s > bs) { bs = s; best = c; }
@@ -133,7 +137,6 @@ export function huntersOut(w, vid) {
   for (const e of w.query('Person', 'Brain')) if (w.get(e, 'Brain').job?.type === 'HuntGame' && (w.get(e, 'Home')?.village ?? 0) === vid) n++;
   return n;
 }
-export const meatIn = inv => countOf(inv, 'meat');
 
 // La presa que venía persiguiendo (Brain.quarry): si tuvo que dejarla por un susto, por sed o porque se hizo de noche, después retoma el rastro.
 export function quarryOf(w, e, tick) {
@@ -181,7 +184,7 @@ export function huntScore(ctx, e, o) {
   if (!c['g' + k]) return 0;
   const go = armed && !famine ? joinWish(w, e) : 0; if (go > 0.35) return go;
   if (!famine && huntersOut(w, v?.id ?? 0) >= Math.max(1, Math.ceil(o.people / 5))) return 0;
-  const meat = countOf(o.store, 'meat'), low = v?.lowFood ?? 0;
+  const meat = meatIn(o.store), low = v?.lowFood ?? 0;
   return famine ? 1.15 : low >= 2 ? 0.5 : low >= 1 || o.lowStock ? 0.33 : meat === 0 ? 0.14 : meat < o.people ? 0.08 : 0.02;
 }
 

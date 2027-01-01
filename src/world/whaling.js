@@ -7,8 +7,9 @@
 //   arrastra el barco hasta cansarse y puede cortar la soga o golpear el barco. Al costado sacan la grasa y la derriten a bordo.
 // · Cuidan que no se acaben: cuentan las que vieron estos días. No tocan crías, madres con cría ni preñadas, y tienen que quedar dos parejas.
 // Lo que hace la ballena está en whales.js; los gestos de la gente, en ai/jobs/whale-jobs.js.
+import { meatIn } from '../entities/meat.js';
 import { onesOf } from './kinds.js';
-import { hourOf } from '../core/calendar.js?v=878';
+import { hourOf } from '../core/calendar.js?v=880';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { countOf, put } from '../entities/inventory.js';
@@ -21,7 +22,7 @@ import { openSpot, seaWetAt } from './sea.js';
 import { shipScare } from './whales.js';
 import { die } from './critter-mind.js';
 import { skill } from './skills.js';
-import { respect } from './claims.js?v=878';
+import { respect } from './claims.js?v=880';
 
 const BLUB = 45, BONES = 10, FRESH = 3 * TPD;                             // grasa y huesos de una ballena adulta; hasta cuándo sirve la carne para la gente
 const SEEN = 12 * TPD, EYES = 16, LOOKOUT = 21;                          // cuánto se acuerdan de una ballena; desde dónde la ven en tierra y desde el palo del barco
@@ -41,7 +42,7 @@ export function stock(o) {                                               // lo q
 export const freshMeat = o => (o.t0 ?? 12 * TPD) - o.t < FRESH;
 export const bodyById = (grid, bid) => (grid.critters ?? []).find(o => o.bid === bid && isWhaleBody(o)) ?? null;
 const meatGoal = people => people * 4;
-export const wantsMeat = (o, store, people) => freshMeat(o) && o.meat > 6 && countOf(store, 'meat') < meatGoal(people);
+export const wantsMeat = (o, store, people) => freshMeat(o) && o.meat > 6 && meatIn(store) < meatGoal(people);
 const useful = (o, store, people) => { stock(o); return o.blub > 0 || o.bon > 0 || wantsMeat(o, store, people); };
 
 // ---- quién las vio ----
@@ -247,7 +248,7 @@ function voyage(w, grid, v, ship, bt, rng, tick) {
     if (tick % 45) return;
     const room = H.cap - held(bt);
     if (o.blub > 0 && room > 0) { const k = Math.min(1, o.blub); o.blub -= k; put(H, 'oil', k); }
-    if (o.meat > 6 && countOf(H, 'meat') < 24 && room > 1) { o.meat -= 3; const car = w.get(o.ce, 'Carcass'); if (car?.whale === o.bid) car.meat = Math.min(car.meat, o.meat); put(H, 'meat', 1); }
+    if (o.meat > 6 && meatIn(H) < 24 && room > 1) { o.meat -= 3; const car = w.get(o.ce, 'Carcass'); if (car?.whale === o.bid) car.meat = Math.min(car.meat, o.meat); put(H, 'whaleMeat', 1); }
     if (o.bon > 0 && tick % 135 === 0 && room > 2) { o.bon--; put(H, 'bones', 1); }
     if (rng() < 0.3) burst(p.x - 0.3 * p.face, p.y - 1.1, 'smoke', rng);
     if (o.blub <= 0 || held(bt) >= H.cap) { o.tow = null; T.got = true; goHome(grid, bt, p); }   // lo que queda, para los tiburones
@@ -261,7 +262,7 @@ function voyage(w, grid, v, ship, bt, rng, tick) {
 function dock(w, grid, v, ship, bt, tick) {
   const p = w.get(ship, 'Position'), T = bt.trip, H = holdOf(bt);
   p.x = bt.home[0] + 0.5; p.y = bt.home[1] + 0.5; bt.path = [];
-  if (T && bt.hands?.length) say(v, tick, T.got || held(H) ? `Volvió el barco ballenero con ${countOf(H, 'oil')} de aceite, ${countOf(H, 'meat')} de carne y ${countOf(H, 'bones')} de huesos` : `Volvió el barco ballenero sin nada: ${T.why ?? 'no hubo suerte'}`);
+  if (T && bt.hands?.length) say(v, tick, T.got || held(H) ? `Volvió el barco ballenero con ${countOf(H, 'oil')} de aceite, ${meatIn(H)} de carne y ${countOf(H, 'bones')} de huesos` : `Volvió el barco ballenero sin nada: ${T.why ?? 'no hubo suerte'}`);
   bt.trip = null; bt.crew = null;                                        // los de a bordo bajan (ai/jobs/whale-jobs.js)
 }
 

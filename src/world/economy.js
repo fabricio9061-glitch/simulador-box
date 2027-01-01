@@ -19,18 +19,19 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=878';
+import { share as raceShare } from '../ai/own-way.js?v=880';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=878';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=880';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
+import { DRY_MEATS, isRaw } from '../data/meats.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=878';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=878';
-import { shopRows, shopOfOne } from './shops.js?v=878';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=878';
+import { deciders, headIn } from './polity.js?v=880';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=880';
+import { shopRows, shopOfOne } from './shops.js?v=880';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=880';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -91,7 +92,7 @@ export const keepsOwn = (v, e, k, n) => { if (n > 0 && owned(v) && VALUE[k] != n
 // Del animal grande, lo que pasa de unas porciones queda para todos: en la vida real es lo que más se reparte (en.wikipedia.org/wiki/Food_sharing).
 const PORTION = 6;
 export function deposit(w, v, e, all, tick) {
-  if (!owned(v)) return; const R = formOf(v) === 'tribute' ? headIn(v) : null; let hid = false, gave = 0; const items = (all.meat ?? 0) > PORTION ? { ...all, meat: PORTION } : all;
+  if (!owned(v)) return; const R = formOf(v) === 'tribute' ? headIn(v) : null; let hid = false, gave = 0; const items = Object.fromEntries(Object.entries(all).map(([k, n]) => [k, isRaw(k) ? Math.min(n, PORTION) : n]));
   for (const [k, n] of Object.entries(items)) {
     if (!(n > 0) || VALUE[k] == null) continue; let part = 0;
     if (R != null && R !== e && live(w, R)) {
@@ -237,7 +238,7 @@ function settleTown(w, v, store, tick) {
       const P = folkIn(w, v).filter(o => o !== +e && grown(w, o)), c = half((n * VALUE[k] - box) / Math.max(1, P.length)); if (c > 0) for (const o of P) pay(v, o, +e, c, true); }
     note(w, +e, tick, 'work', null, `${n} de ${nm(k)}`);
   }
-  for (const e in fixed) for (const k of ['bread', 'dmeat', 'dfish']) { const n = Math.min(fixed[e], freeIn(v, store, k)); if (n > 0 && live(w, +e)) { give(v, +e, k, n); fixed[e] -= n; } }   // el trigo molido vuelve como pan, y lo secado también es suyo
+  for (const e in fixed) for (const k of ['bread', ...DRY_MEATS, 'dfish']) { const n = Math.min(fixed[e], freeIn(v, store, k)); if (n > 0 && live(w, +e)) { give(v, +e, k, n); fixed[e] -= n; } }   // el trigo molido vuelve como pan, y lo secado también es suyo
 }
 // Lo del que murió o se fue queda para su casa; si no tiene a nadie, para todos. Lo que debía o le debían se reparte.
 function heirs(w, v, L, tick) {

@@ -1,16 +1,17 @@
 // Lo que hace la gente con las ballenas (world/whaling.js): sacarle la grasa a la varada, salir en el barco ballenero y descargarlo.
+import { DRY_MEATS, RAW_MEATS } from '../../data/meats.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { burst } from '../../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { practice, pace } from '../../world/skills.js';
-import { hasKnife, wearKnife } from '../../world/bow.js?v=878';
+import { hasKnife, wearKnife } from '../../world/bow.js?v=880';
 import { dropPoint } from '../../world/stockpile.js';
 import { rescueStranded } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
-import { goAbroad, tookAbroad } from '../../world/claims.js?v=878';
-import { bodyFor, bodyById, stock, wantsMeat, shipToUnload, tripText, held } from '../../world/whaling.js?v=878';
+import { goAbroad, tookAbroad } from '../../world/claims.js?v=880';
+import { bodyFor, bodyById, stock, wantsMeat, shipToUnload, tripText, held } from '../../world/whaling.js?v=880';
 import { FOODS } from './villager-jobs.js';
 
 const CUT = 120, EXTRA = 8;                                              // cuánto tarda en cortar una carga; cuánto más lleva al hombro
@@ -80,7 +81,7 @@ export const WHALE_JOBS = {
       const inv = shoulder(ctx, e, job), store = w.get(storeOf(ctx, e), 'Inventory'), room = () => Math.max(0, inv.cap - total(inv)); let n = 0;
       if (o.bon > 0) { const k = put(inv, 'bones', Math.min(2, o.bon)); o.bon -= k; n += k; }
       if (wantsMeat(o, store, ctx.villagers ?? 6)) {
-        const k = put(inv, 'meat', Math.min(Math.ceil(room() / 2), Math.floor(o.meat / 3))); o.meat -= k * 3; n += k;
+        const k = put(inv, 'whaleMeat', Math.min(Math.ceil(room() / 2), Math.floor(o.meat / 3))); o.meat -= k * 3; n += k;
         const car = o.ce != null ? w.get(o.ce, 'Carcass') : null; if (car?.whale === o.bid) car.meat = Math.min(car.meat, o.meat);
       }
       { const k = put(inv, 'blubber', Math.min(room(), o.blub)); o.blub -= k; n += k; }
@@ -109,7 +110,7 @@ export const WHALE_JOBS = {
         if (job.phase === 'food') {
           const store = w.get(storeOf(ctx, e), 'Inventory');
           for (const k of Object.keys(inv.items)) put(store, k, take(inv, k, countOf(inv, k)));
-          for (const k of ['dfish', 'dmeat', 'bread', 'fish', 'meat', 'wheat', 'berries', 'walnut', 'apple', 'oil']) { const room = 4 - total(inv); if (room > 0) put(inv, k, take(store, k, room)); }
+          for (const k of ['dfish', ...DRY_MEATS, 'bread', 'fish', ...RAW_MEATS, 'wheat', 'berries', 'walnut', 'apple', 'oil']) { const room = 4 - total(inv); if (room > 0) put(inv, k, take(store, k, room)); }
           job.phase = 'dock'; job.label = 'Yendo al barco ballenero';
           return goTo(ctx, e, ...tileOf(w.get(bt.dock, 'Position')), { maxNodes: 12000 }) ? 'RUNNING' : 'FAIL';
         }
@@ -159,7 +160,7 @@ export const WHALE_JOBS = {
       if (job.phase === 'go') { job.phase = 'lift'; job.left = 40; job.label = 'Bajando la carga del barco ballenero'; }
       if (--job.left > 0) return 'RUNNING';
       const inv = shoulder(ctx, e, job);
-      for (const k of ['meat', 'oil', 'bones']) put(inv, k, take(bt.hold, k, Math.min(countOf(bt.hold, k), Math.max(0, inv.cap - total(inv)))));
+      for (const k of ['whaleMeat', 'meat', 'oil', 'bones']) put(inv, k, take(bt.hold, k, Math.min(countOf(bt.hold, k), Math.max(0, inv.cap - total(inv)))));
       return carryHome(ctx, e, job, 'Llevando la carga del barco al almacén') ? 'RUNNING' : 'DONE';
     },
     end(ctx, e, job) { lighten(ctx, e, job); },

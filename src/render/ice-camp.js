@@ -1,7 +1,8 @@
 // Lo que levanta la gente en la isla de hielo (world/ice-folk.js): el iglú bloque por bloque, el depósito de nieve y los troncos que trae el mar.
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
-import { Art, M, framed, nz } from './build-kit.js?v=878';
+import { RAW_MEATS } from '../data/meats.js';
+import { Art, M, framed, nz } from './build-kit.js?v=880';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda
@@ -62,7 +63,7 @@ const iglooBare = (done, lit) => { const c = iglooArt(done, lit), o = document.c
 // Un corral bajo de bloques con lo que de verdad hay guardado: carne y pescado helados, cueros, huesos, madera, grasa.
 const stores = new Map();
 export function cacheArt(n) {
-  const lv = k => Math.min(3, Math.ceil((n(k) ?? 0) / 5)), food = Math.min(4, Math.ceil((n('meat') + n('fish')) / 4)), key = [food, lv('hide'), lv('bones'), lv('wood'), lv('blubber'), n('spear') > 0 ? 1 : 0].join('');
+  const lv = k => Math.min(3, Math.ceil((n(k) ?? 0) / 5)), food = Math.min(4, Math.ceil((RAW_MEATS.reduce((a, k) => a + (n(k) ?? 0), 0) + (n('fish') ?? 0)) / 4)), key = [food, lv('hide'), lv('bones'), lv('wood'), lv('blubber'), n('spear') > 0 ? 1 : 0].join('');
   if (stores.has(key)) return stores.get(key);
   const A = new Art(48, 38), S = M.snow, block = (x, y, w, h = 6) => { A.box(x, y, w, 2, S, 5); A.box(x, y + 2, w, h - 2, S, 3); A.box(x, y + h - 1, w, 1, S, 1.4); A.box(x + w - 1, y + 1, 1, h - 1, S, 2); };
   for (let i = 0; i < 4; i++) block(4 + i * 10, 10, 10); block(2, 15, 6, 7); block(40, 15, 6, 7); block(1, 22, 6, 7); block(41, 22, 6, 7);

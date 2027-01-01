@@ -6,19 +6,20 @@
 //
 // Lo pide el pueblo cuando le sobra pescado o carne. Nadie manda a nadie: el que ve que se va a echar a perder, y tiene ganas, busca lo fresco en el
 // almacén, lo cuelga y otro día alguien lo descuelga (Dry). Se deja sin colgar lo que van a comer enseguida (KEEP por persona).
-// Structure.hang: [{ k: 'fish' | 'meat', d: cuánto se secó (0 a 1), wet: cuánto se mojó, s: en qué lugar de la vara }].
+// Structure.hang: [{ k: 'fish' o la carne que sea, d: cuánto se secó (0 a 1), wet: cuánto se mojó, s: en qué lugar de la vara }].
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf, put, take, total } from '../entities/inventory.js';
+import { DRIED, DRY_MEATS, RAW_MEATS } from '../data/meats.js';
 import { lifeStage } from '../entities/spawn.js';
 import { floatText } from '../core/fx.js';
 import { findPath } from '../ai/pathfinding.js';
 import { tileOf } from '../ai/senses.js';
 import { mindOf } from '../ai/mind.js';
-import { offHours } from './watch.js?v=878';
+import { offHours } from './watch.js?v=880';
 
-export const RACK_ROOM = 12, DRY_OF = { fish: 'dfish', meat: 'dmeat' };
+export const RACK_ROOM = 12, DRY_OF = { fish: 'dfish', ...DRIED };
 const DAYS = 0.8, ROTS = 0.9, KEEP = 0.5, STEP = 100;                       // días de sol que tarda (de noche va más lento), y días de lluvia que aguanta
-const FRESH = ['fish', 'meat'], MANY = 3;                                  // MANY: con cuántas piezas vale la pena el viaje
+const FRESH = ['fish', ...RAW_MEATS], MANY = 3;                                  // MANY: con cuántas piezas vale la pena el viaje
 const tally = (grid, k, n = 1) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + n; };
 const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text }); if (v.log.length > 30) v.log.shift(); };
 
@@ -28,7 +29,7 @@ export const stageOf = p => (p.d >= 1 ? 2 : p.d > 0.4 ? 1 : 0);
 const readyOn = st => hungOn(st).filter(p => p.d >= 1).length;
 const fresh = inv => FRESH.reduce((n, k) => n + countOf(inv, k), 0);
 // Lo fresco que sobra: se guarda una comida cada dos personas, y si ya hay otra cosa para comer (que no hay que apurar) no hace falta guardar pescado para eso.
-const OTHER = ['bread', 'wheat', 'dfish', 'dmeat', 'berries', 'honey', 'egg', 'apple', 'orange', 'cherry', 'banana', 'date', 'coconut'];
+const OTHER = ['bread', 'wheat', 'dfish', ...DRY_MEATS, 'berries', 'honey', 'egg', 'apple', 'orange', 'cherry', 'banana', 'date', 'coconut'];
 const spare = (store, people) => fresh(store) - Math.max(0, Math.ceil(people * KEEP) - OTHER.reduce((n, k) => n + countOf(store, k), 0));
 // ¿Hace falta? Con un par de casas, madera, y más pescado o carne de lo que van a comer antes de que se arruine (o ya se les arruinó: spoiledRaw no cuenta las bayas).
 export const wantsRack = (w, v, store, people) => !v.ice && rackOf(w, v) == null && v.huts.length >= 2 && countOf(store, 'wood') >= 5 && (spare(store, people) >= 3 || (v.spoiledRaw ?? 0) >= 3);
@@ -104,7 +105,7 @@ export const DRY_JOBS = {
       // primero baja lo seco, que hace lugar, y después cuelga lo que trajo
       const mode = dry && total(inv) < (inv.cap ?? 8) ? 'take' : k && room > 0 && grid.weather !== 'rain' ? 'hang' : null;
       if (!mode) { if (job.n) floatText(p.x, p.y - 1, `+${job.n} ${job.n === 1 ? 'pieza seca' : 'piezas secas'}`, '#d8a05a'); return 'DONE'; }
-      job.item = mode === 'take' ? DRY_OF[dry.k] : k === 'fish' ? 'dfish' : 'dmeat';
+      job.item = mode === 'take' ? DRY_OF[dry.k] : DRY_OF[k];
       job.label = mode === 'take' ? 'Descolgando lo que ya se secó' : k === 'fish' ? 'Abriendo el pescado y colgándolo a secar' : 'Cortando la carne en tiras y colgándola a secar';
       if (tick < job.next) return 'RUNNING';
       job.next = tick + job.per;

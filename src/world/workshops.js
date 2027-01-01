@@ -1,20 +1,21 @@
-import { voiceOf } from './polity.js?v=878';
+import { voiceOf } from './polity.js?v=880';
 import { BUILD, placePlan } from './build.js';
+import { isRaw } from '../data/meats.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hutSite } from './housing.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=878';
+import { iceRecipe } from './ice-folk.js?v=880';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=878';
-import { wantedGear, wantedRod } from './bow.js?v=878';
+import { wantsBasket } from './basket.js?v=880';
+import { wantedGear, wantedRod } from './bow.js?v=880';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=878';
-import { wantsMarket, stallOf } from './stall.js?v=878';
-import { bridgePlan } from './bridge.js?v=878';
-import { wantsTower } from './lookout.js?v=878';
+import { wantsRack } from './drying.js?v=880';
+import { wantsMarket, stallOf } from './stall.js?v=880';
+import { bridgePlan } from './bridge.js?v=880';
+import { wantsTower } from './lookout.js?v=880';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -266,7 +267,7 @@ export function spoilSystem(w, village, tick) {
     const n = inv.items[item] ?? 0; if (!n) continue;
     acc[item] = (acc[item] ?? 0) + n * rate * keep;
     const k = Math.min(n, Math.floor(acc[item])); acc[item] -= k;
-    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; if (item === 'fish' || item === 'meat') village.spoiledRaw = (village.spoiledRaw ?? 0) + k; }
+    if (k > 0) { inv.items[item] = n - k; lost.push(`${k} de ${SPOIL_NAME[item]}`); village.spoiled = (village.spoiled ?? 0) + k; if (item === 'fish' || isRaw(item)) village.spoiledRaw = (village.spoiledRaw ?? 0) + k; }
   }
   breakPots(inv);
   const total = lost.reduce((a, t) => a + parseInt(t, 10), 0);

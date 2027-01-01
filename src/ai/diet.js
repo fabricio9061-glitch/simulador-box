@@ -4,6 +4,7 @@
 // animan a probar presas nuevas; si le va bien, la suma a su menú.
 import { GOOD_FOOD_LIST, GOOD_NAMES } from '../data/harvest.js';
 import { FOODWEB, PRODUCERS, FISH_ID } from '../data/foodweb.js';
+import { COMMON_MEATS, NAMED_MEATS, isMeat, rawOf } from '../data/meats.js';
 import { preyLabel } from '../data/prey-age.js';
 
 // Kilos de comida que da cada presa (más o menos, lo que se come de verdad) y lo que necesita comer cada cazador por día.
@@ -31,8 +32,19 @@ const HUMAN_FOODS = { fish: 'pescado', meat: 'carne', milk: 'leche', egg: 'huevo
 // Los gustos de este individuo (se arman la primera vez al azar entre lo que come su especie; la cría después copia los de la
 // madre: ai/social.js).
 function tastes(c, id = idOf(c)) {
-  if (c.taste) return c.taste;
-  const prey = id === 'human' ? Object.keys(HUMAN_FOODS) : dietOf(id).filter(b => FOODWEB[b] || b === 'carroña' || PRODUCERS[b]);
+  if (id === 'human') { const t = c.taste ?? born(c, id); if (t.ms == null) meatTaste(t); return t; }
+  return c.taste ?? born(c, id);
+}
+// A cada persona unas carnes le gustan más que otras. Lo que trae de nacimiento sale de su número (t.ms) y no se guarda; en t.like queda la que prefiere y las que fue
+// probando. Fresca o seca es la misma. Las partidas de antes de la v879, con «carne» a secas, eligen la suya la primera vez.
+const inborn = (t, k) => 0.75 + 0.45 * hash(t.ms, 31 + NAMED_MEATS.indexOf(k));
+function meatTaste(t) {
+  t.ms = Math.floor(Math.random() * 1e6); const k = COMMON_MEATS[Math.floor(hash(t.ms, 17) * COMMON_MEATS.length)], much = isMeat(t.fav); if (!(t.like[k] >= 1.3)) t.like[k] = much ? 1.6 : 1.3; if (much) t.fav = k;
+}
+// La carne que más le gusta, de las que conoce.
+export function favMeat(c) { const t = tastes(c, 'human'); return NAMED_MEATS.filter(k => t.like[k] != null).reduce((a, b) => (a == null || t.like[b] > t.like[a] ? b : a), null); }
+function born(c, id) {
+  const prey = id === 'human' ? Object.keys(HUMAN_FOODS).filter(k => !isMeat(k) || k === 'meat') : dietOf(id).filter(b => FOODWEB[b] || b === 'carroña' || PRODUCERS[b]);
   const seed = c.uid ?? c.e ?? Math.floor(Math.random() * 1e6);
   const main = prey.filter(b => b !== id && b !== 'carroña' && b !== 'sangre' && !((FOODWEB[b]?.level ?? 0) >= 3)).slice(0, 4);   // la favorita sale de lo que más come su especie (otro cazador, nunca)
   const fav = main[Math.floor(hash(seed, 3) * main.length)] ?? null;
@@ -43,18 +55,20 @@ function tastes(c, id = idOf(c)) {
 }
 // Cuánto le tienta esa presa (multiplica las ganas; 1 = normal). Lo que no está en su menú: solo si es curioso y valiente.
 export function taste(c, prey, id) {
-  const t = tastes(c, id), v = t.like[prey];
+  const t = tastes(c, id); if (id === 'human') prey = rawOf(prey);
+  const v = t.like[prey];
   if (v != null) return v;
+  if (id === 'human' && isMeat(prey)) return inborn(t, prey);
   const mi = c.mi ?? [], bold = mi[0] ?? 0.5, curious = mi[1] ?? 0.5;
   return bold > 0.55 && curious > 0.55 ? 0.35 + (bold + curious - 1.1) : 0;   // se anima a probar algo nuevo
 }
 // Comió (o lo intentó): los gustos cambian con la experiencia.
 export function ate(c, prey, ok = true, frac = 0.5, id = idOf(c)) {
   if (typeof prey !== 'string' || !(FOODWEB[prey] || PRODUCERS[prey] || KG[prey] || prey === 'carroña' || (id === 'human' && HUMAN_FOODS[prey]))) return;   // (bocados sueltos sin especie: no cuentan como gusto)
-  const t = tastes(c, id);
-  const v = t.like[prey] ?? (ok ? 0.6 : 0);
+  const t = tastes(c, id); if (id === 'human') prey = rawOf(prey);
+  const v = t.like[prey] ?? (id === 'human' && NAMED_MEATS.includes(prey) ? inborn(t, prey) : ok ? 0.6 : 0);
   t.like[prey] = Math.round(Math.max(0.3, Math.min(2, v + (ok ? 0.06 + frac * 0.12 : -0.05))) * 100) / 100;
-  if (ok && !dietOf(id).includes(prey)) t.tried[prey] = (t.tried[prey] ?? 0) + 1;   // algo nuevo que ahora sabe comer
+  if (ok && !dietOf(id).includes(prey) && !isMeat(prey)) t.tried[prey] = (t.tried[prey] ?? 0) + 1;   // algo nuevo que ahora sabe comer
   newFav(t);
   if (ok) globalThis.__sbMeal?.(c, id, prey);                                       // los de su especie que están cerca lo ven comer (ai/social.js)
 }

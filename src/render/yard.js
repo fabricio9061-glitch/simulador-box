@@ -1,7 +1,8 @@
 // Lo que la aldea pone al aire libre: campamento, fogones, carreta, pozo, plaza, muelles y barcos. Materiales y piezas, en
 // build-kit.js. Medidas que usan otros archivos y no cambian: campamento 64x48, carreta 40x32, plaza 80x80, fogón 32x32
 // (centro en 16, 24), pozo 20x26, y el punto de apoyo de muelles y barcos.
-import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=878';
+import { MEAT_GOODS } from '../data/meats.js';
+import { Art, M, dye, made, nz, rubble, crate, barrel, sack, boulder, timber, blaze, ring, roundLight, tiles } from './build-kit.js?v=880';
 import { vnoise } from './noise.js';
 
 const pit = (a, cx, cy, rx, ry, n, w, lit, f, W, H) => {
@@ -47,7 +48,7 @@ export const cartFrame = (snow = 0) => made(`CART|${snow}`, () => {
 });
 
 // ---- la manta del comerciante (ai/jobs/trade-jobs.js): una tela tejida en el suelo con lo que trajo, hasta tres clases de cosas ----
-const DISH = { hide: ['hide', '#9c6a44'], coat: ['hide', '#6e5a50'], wool: ['wool', '#e8e0d0'], cotton: ['wool', '#f4f0e8'], feather: ['wool', '#c8ccd4'], iron: ['rock', '#8a7c78'], gold: ['rock', '#e0b448'], stone: ['rock', '#9d9fa4'], obsidian: ['rock', '#3e3a58'], coal: ['rock', '#33313c'], brick: ['rock', '#b05c42'], pot: ['jar', '#b8683e'], honey: ['jar', '#d8983a'], oil: ['jar', '#c8a24a'], blubber: ['jar', '#ecd6bc'], milk: ['jar', '#eae6da'], fish: ['fish', '#8aa6b8'], meat: ['meat', '#b04a42'], fat: ['meat', '#ecd6bc'] };
+const DISH = { hide: ['hide', '#9c6a44'], coat: ['hide', '#6e5a50'], wool: ['wool', '#e8e0d0'], cotton: ['wool', '#f4f0e8'], feather: ['wool', '#c8ccd4'], iron: ['rock', '#8a7c78'], gold: ['rock', '#e0b448'], stone: ['rock', '#9d9fa4'], obsidian: ['rock', '#3e3a58'], coal: ['rock', '#33313c'], brick: ['rock', '#b05c42'], pot: ['jar', '#b8683e'], honey: ['jar', '#d8983a'], oil: ['jar', '#c8a24a'], blubber: ['jar', '#ecd6bc'], milk: ['jar', '#eae6da'], fish: ['fish', '#8aa6b8'], meat: ['meat', '#b04a42'], dmeat: ['meat', '#8c4a36'], ...Object.fromEntries(Object.entries(MEAT_GOODS).map(([k, g]) => [k, ['meat', g.color]])), fat: ['meat', '#ecd6bc'] };
 const LONG = new Set(['axe', 'pick', 'saxe', 'spick', 'hoe', 'ihoe', 'bhoe', 'whoe', 'spear', 'bow', 'arrow', 'rod', 'knife', 'bones', 'cord', 'net']);
 const shape = k => (k === 'wood' ? 'log' : LONG.has(k) ? 'tool' : DISH[k]?.[0] ?? 'food');
 const HEAP = {

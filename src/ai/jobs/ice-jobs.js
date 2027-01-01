@@ -1,6 +1,7 @@
 // Lo que hace la gente de la isla de hielo (world/ice-folk.js): levantar el iglú bloque por bloque, cazar focas arrastrándose o esperándolas en el
 // borde, juntar los troncos que trae el mar y cuidar la lámpara de grasa.
-import { deposit } from '../../world/economy.js?v=878';
+import { meatIn } from '../../entities/meat.js';
+import { deposit } from '../../world/economy.js?v=880';
 import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -10,17 +11,17 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
-import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=878';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=878';
+import { hasKnife, hasTackle, gearUp, wearKnife } from '../../world/bow.js?v=880';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=880';
 import { nameOf } from '../../world/family.js';
 import { die, mindOfC } from '../../world/critter-mind.js';
 import { isleAt, isleTile } from '../../world/ice-isle.js';
 import { dangerAt } from '../mind.js';
 import { seaAt, seaBy } from '../../world/cold-shore.js';
 import { sealScare, sealAshore } from '../../world/seals.js';
-import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=878';
+import { iceTown, knows, openIgloo, igloosOf, storeOf, layBlock, iglooDone, sealFor, edgeBy, logsAshore, sealsToSpare, LAMP_FULL } from '../../world/ice-folk.js?v=880';
 
-import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=878';
+import { ashoreScores, boatScores } from './ice-boat-jobs.js?v=880';
 
 const REACH = 4.2;                                         // el arpón va liviano, atado y con un palo que alarga el brazo: llega bastante más que la lanza de caza
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
@@ -43,10 +44,10 @@ export function iceScores(ctx, e, S) {
   for (const k of BARE) if (S[k]) S[k] = 0;                                // en el hielo no crece nada: ni leña, ni fruta, ni piedra que picar
   if (S.WarmUp > 0) S.WarmUp = igloosOf(w, v).some(h => w.get(h, 'Structure').lit) ? Math.min(S.WarmUp, 0.9) : 0;   // al lado de qué: sin una lámpara prendida no hay dónde calentarse
   // Sin techo es lo primero; el que ya tiene el suyo da una mano igual.
-  if (site != null && can('Iglu') && knows(w, e, 'iglu')) S.Iglu = hungry && countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries') > 0 ? 0.3 : home?.hut == null ? 0.95 : 0.42;
+  if (site != null && can('Iglu') && knows(w, e, 'iglu')) S.Iglu = hungry && countOf(store, 'fish') + meatIn(store) + countOf(store, 'berries') > 0 ? 0.3 : home?.hut == null ? 0.95 : 0.42;
   const h = home?.hut, st = h != null && w.has(h, 'Structure') ? w.get(h, 'Structure') : null;
   if (st?.igloo && can('TendLamp') && knows(w, e, 'lampara') && (job === 'TendLamp' || (!doingAt(w, h, e) && (st.fat ?? 0) < (st.lit ? 1 : 2) && countOf(store, 'blubber') > 0 && (st.qulliq || countOf(store, 'lamp') > 0)))) S.TendLamp = st.lit ? 0.4 : 0.7;
-  const food = countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries'), people = ctx.villagers ?? 4, need = food ? 0 : (1 - n.hunger) * 0.35;   // sin nada guardado, cuanta más hambre, más se apura
+  const food = countOf(store, 'fish') + meatIn(store) + countOf(store, 'berries'), people = ctx.villagers ?? 4, need = food ? 0 : (1 - n.hunger) * 0.35;   // sin nada guardado, cuanta más hambre, más se apura
   if (can('FishShore') && food < people * 4 && (job === 'FishShore' || ((hasTackle(w, e) || countOf(store, 'rod') > 0) && total(inv) + 2 <= (inv?.cap ?? 8)))) S.FishShore = Math.max(S.FishShore ?? 0, (food < people * 2 ? 0.52 : 0.4) + need);   // acá no hay otra cosa que comer: el que tiene caña, pesca
   const dead = can('SealHunt') && job !== 'SealHunt' ? deadSeal(w, grid, p, tick) : null;
   if (dead != null) S.SealHunt = 0.6;                                      // una foca que otro dejó por el camino: no se tira nada
@@ -183,11 +184,11 @@ export const ICE_JOBS = {
       }
       job.label = 'Carneando la foca: la carne, el cuero, la grasa y los huesos'; job.act = 'knife'; p.dir = 'side'; p.face = Math.sign(w.get(B, 'Position').x - p.x) || p.face; K.rotAt = Math.max(K.rotAt, tick + 400);
       if (--job.left > 0) return 'RUNNING';
-      job.act = null; const k = Math.max(0.4, Math.min(1, K.meat / 32)), got = { meat: Math.max(1, Math.round(9 * k)), blubber: Math.max(2, Math.round(8 * k)), hide: 2, bones: k > 0.6 ? 3 : 2 };
+      job.act = null; const k = Math.max(0.4, Math.min(1, K.meat / 32)), got = { sealMeat: Math.max(1, Math.round(9 * k)), blubber: Math.max(2, Math.round(8 * k)), hide: 2, bones: k > 0.6 ? 3 : 2 };
       for (const it in got) put(store, it, got[it]); deposit(w, ctx.village, e, got, tick);
       wearKnife(w, e); w.destroy(B); practice(ctx, e, 'hunt', 0.04);
-      const v = ctx.village, first = !v.seals; v.seals = (v.seals ?? 0) + 1; floatText(p.x, p.y - 1.2, `+${got.meat} carne · ${got.blubber} grasa`, '#f2c94c');
-      log(ctx, first ? `${nameOf(w, e)} cazó la primera foca: carne para todos, cuero para abrigos y grasa` : `${nameOf(w, e)} trajo una foca: ${got.meat} de carne y ${got.blubber} de grasa`);
+      const v = ctx.village, first = !v.seals; v.seals = (v.seals ?? 0) + 1; floatText(p.x, p.y - 1.2, `+${got.sealMeat} de carne de foca · ${got.blubber} grasa`, '#f2c94c');
+      log(ctx, first ? `${nameOf(w, e)} cazó la primera foca: carne para todos, cuero para abrigos y grasa` : `${nameOf(w, e)} trajo una foca: ${got.sealMeat} de carne y ${got.blubber} de grasa`);
       return 'DONE';
     },
     end(ctx, e, job) { const m = ctx.w.get(e, 'Mover'); m.sneak = m.crawl = false; m.haul = 0; job.act = null; job.toss = null; if (job.lance) pickUp(ctx.grid, e, job); if (job.body != null && ctx.w.has(job.body, 'Carcass')) ctx.w.get(job.body, 'Carcass').taken = null; },

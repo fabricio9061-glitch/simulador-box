@@ -1,5 +1,6 @@
 // El bote de cuero (world/umiak.js): armarlo pieza por pieza, y los viajes. El que va a bordo lleva Brain.canoe, que se guarda con la partida: así,
 // al abrirla en medio del mar, sigue remando a casa. El que bajó en la costa de enfrente lleva Brain.trip y ahí hace lo que haría cualquiera.
+import { meatIn } from '../../entities/meat.js';
 import { onesOf } from '../../world/kinds.js';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
@@ -9,19 +10,19 @@ import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { hasSpear } from '../../world/hunting.js';
-import { hasTackle, castNet } from '../../world/bow.js?v=878';
-import { toss, tossLands, pickUp } from '../../world/spear.js?v=878';
+import { hasTackle, castNet } from '../../world/bow.js?v=880';
+import { toss, tossLands, pickUp } from '../../world/spear.js?v=880';
 import { seaSpot, takeFish } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
 import { die } from '../../world/critter-mind.js';
 import { lakeAt } from '../../world/lakes.js';
-import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=878';
+import { REACH as LINE, willFish, catchPlan, noBite } from '../fisher-mind.js?v=880';
 import { isleAt } from '../../world/ice-isle.js';
 import { seaAt } from '../../world/cold-shore.js';
 import { sealScare, sealAshore, isPup } from '../../world/seals.js';
-import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=878';
-import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=878';
-import { riding, fallIn } from '../../world/shark-boat.js?v=878';
+import { iceTown, knows, storeOf, igloosOf, sealsToSpare } from '../../world/ice-folk.js?v=880';
+import { boatOf, seaworthy, settle, farShore, route, umiakDone, FRAME, PARTS } from '../../world/umiak.js?v=880';
+import { riding, fallIn } from '../../world/shark-boat.js?v=880';
 
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -39,7 +40,7 @@ function wetSeal(grid, p, r) {                                           // una 
 }
 // Para qué sale: lo que más falta hace, de lo que esa persona puede hacer.
 function goals(ctx, e, bt) {
-  const { w, grid, village: v, tick } = ctx, store = storeOf(w, v), people = ctx.villagers ?? 4, food = countOf(store, 'fish') + countOf(store, 'meat') + countOf(store, 'berries'), at = { x: bt.home[0], y: bt.home[1] }, G = {};
+  const { w, grid, village: v, tick } = ctx, store = storeOf(w, v), people = ctx.villagers ?? 4, food = countOf(store, 'fish') + meatIn(store) + countOf(store, 'berries'), at = { x: bt.home[0], y: bt.home[1] }, G = {};
   if (hasTackle(w, e) && food < people * 5 && total(w.get(e, 'Inventory')) < 3) G.fish = food < people * 2 ? 0.68 : 0.54;   // mar adentro se saca más que desde el borde: el que está libre a la mañana sale, y los otros pescan en la orilla
   if (hasSpear(w, e) && (countOf(store, 'blubber') < igloosOf(w, v).length * 4 || food < people * (sealsToSpare(grid)?.plenty ? 3 : 1.5)) && wetSeal(grid, at, 22)) G.seal = countOf(store, 'blubber') < 2 ? 0.6 : 0.5;
   if (ctx.clock.hour < 10 && tick >= (v.shoreAt ?? 0) && total(w.get(e, 'Inventory')) < 3) G.shore = countOf(store, 'wood') < 6 || !countOf(store, 'stone') || food < people * 2 ? 0.72 : 0.3;   // allá hay leña, piedra y bayas

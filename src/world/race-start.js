@@ -6,18 +6,18 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { nameOf } from './family.js';
-import { newCapsule, storeOf } from './alien-folk.js?v=878';
-import { gateOpen } from './dwarf-folk.js?v=878';
-import { heartUp, seedIn } from './elf-folk.js?v=878';
-import { totemUp } from './orc-folk.js?v=878';
-import { hearthUp } from './neander-folk.js?v=878';
+import { newCapsule, storeOf } from './alien-folk.js?v=880';
+import { gateOpen } from './dwarf-folk.js?v=880';
+import { heartUp, seedIn } from './elf-folk.js?v=880';
+import { totemUp } from './orc-folk.js?v=880';
+import { hearthUp } from './neander-folk.js?v=880';
 
 export const FIRST = {                                                      // parts: en cuántas veces se hace. need(k): qué lleva la parte k
   orc: { name: 'Tótem a medio tallar', parts: 6, need: () => 'wood' }, dwarf: { name: 'Túnel a medio cavar', parts: 9, need: k => (k >= 6 ? 'wood' : null) },
   elf: { name: 'Semilla del árbol madre', parts: 5, need: k => (k ? 'water' : 'seed') }, alien: { name: 'Cápsula a medio formar', parts: 10, need: () => null },
   neander: { name: 'Hogar a medio armar', parts: 5, need: k => (k >= 3 ? 'wood' : null) },
 };
-export const FOOD = { orc: ['dmeat', 3], dwarf: ['shroom', 3], elf: ['walnut', 3], alien: ['glow', 3], neander: ['dmeat', 2] };   // lo que traen en la mano
+export const FOOD = { orc: ['boarDry', 3], dwarf: ['shroom', 3], elf: ['walnut', 3], alien: ['glow', 3], neander: ['deerDry', 2] };   // lo que traen en la mano
 const isUp = st => !!(st.capsule || st.gate || st.totem || st.heart || st.hearth);
 export const starting = (w, v) => { const st = v?.race && w.has(v.storage, 'Structure') ? w.get(v.storage, 'Structure') : null; return st && !isUp(st) ? st : null; };
 export const doneOf = st => st.rise?.n ?? 0;

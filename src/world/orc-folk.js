@@ -9,11 +9,12 @@
 //   (depts.washington.edu/silkroad/texts/rubruck.html). Las torres y los tambores son nuestros.
 // · La palabra viene de antes de los juegos: en el poema Beowulf, «orcneas» son seres de la noche (en.wikipedia.org/wiki/Orc). Que no sean malos es decisión nuestra:
 //   son bruscos, orgullosos y muy leales. El tótem con los trofeos, el tambor y las rastras a pulso también son nuestros.
+import { amount, dryIn, meatIn, putAll, smoked } from '../entities/meat.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=878';
+import { isOrc } from '../data/races.js?v=880';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
@@ -21,13 +22,13 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond, opinion } from './social.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=878';
-import { force } from './claims.js?v=878';
+import { roomToBuild } from './build-room.js?v=880';
+import { force } from './claims.js?v=880';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=878';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=878';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=878';
-import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=878';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=880';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=880';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=880';
+import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=880';
 
 export const COST = {
   tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 }, smoker: { wood: 5, hide: 2 }, tent2: { wood: 2, hide: 3, bones: 3 }, bigtent: { wood: 6, hide: 6, bones: 3 },
@@ -59,7 +60,7 @@ export const smokerOf = (w, v) => oneOf(w, v, 'smoker');
 export const hordeOf = (w, v) => mineOf(w, v).find(e => w.get(e, 'Structure').horde) ?? null;
 export const workOf = (w, v) => (v?.workAt != null && w.has(v.workAt, 'Structure') && jobAt(w.get(v.workAt, 'Structure')) ? v.workAt : null);
 export const chiefOf = (w, v) => (v?.chief != null && w.has(v.chief, 'Person') && w.has(v.chief, 'Health') && !w.has(v.chief, 'Carcass') && (w.get(v.chief, 'Home')?.village ?? 0) === (v.id ?? 0) ? v.chief : null);
-export const foodOf = s => countOf(s, 'meat') + countOf(s, 'dmeat');
+export const foodOf = s => meatIn(s) + dryIn(s);
 
 // ---- lo que arman ----
 function nextWork(w, v, people) {
@@ -190,7 +191,7 @@ function decide(w, grid, v, tick) {
 export function campSpot(grid, x, y) { let best = null, bd = 1e9; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) { const d = Math.hypot(dx, dy); if (d < bd && canHut(grid, x + dx, y + dy)) { bd = d; best = [x + dx, y + dy]; } } return best; }
 // Se desarma: deja de ocupar lugar, y desde ahí va atrás del que lo arrastra.
 export function pack(w, grid, v, e) {
-  const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)] = 0; st.loose = true; st.cart = townKnows(v, 'wheel') || undefined; st.lit = false; if (st.kind === 'pit') st.meat = 0; if (st.kind === 'smoker') { put(storeOf(w, v), 'dmeat', st.ready ?? 0); put(storeOf(w, v), 'meat', st.hung ?? 0); st.hung = st.ready = 0; }
+  const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)] = 0; st.loose = true; st.cart = townKnows(v, 'wheel') || undefined; st.lit = false; if (st.kind === 'pit') { st.meat = 0; st.cuts = undefined; } if (st.kind === 'smoker') { const s = storeOf(w, v); putAll(s, smoked(st, st.ready ?? 0)); const raw = st.cuts ?? {}; putAll(s, raw); put(s, 'meat', Math.max(0, (st.hung ?? 0) - amount(raw))); st.hung = st.ready = 0; st.cuts = undefined; }
   civicPack(w, v, e);
   if (st.kind === 'hut') { for (const o of st.owners) if (w.has(o, 'Home')) w.get(o, 'Home').hut = null; st.owners = []; v.huts = v.huts.filter(h => h !== e); } grid.buildVersion++;
 }

@@ -5,26 +5,29 @@ import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
 import { hit } from '../stand.js';
 import { aliveX, at, byKey } from '../temper.js';
-import { holds } from '../own-way.js?v=878';
+import { holds } from '../own-way.js?v=880';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
+import { amount, meatIn, putAll, richness, roast, serve, smoked, takeBag, takeMeat } from '../../entities/meat.js';
+import { ITEM_NAMES } from '../../world/build.js';
+import { ate, taste } from '../diet.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isOrc } from '../../data/races.js?v=878';
+import { isOrc } from '../../data/races.js?v=880';
 import { feel } from '../../world/feelings.js';
 import { armedOf } from '../../world/armed.js';
-import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=878';
-import { SWING, blow, swing } from '../../world/brawl.js?v=878';
+import { NEAR, blowNow, engage, jolt, squareUp } from '../../world/melee.js?v=880';
+import { SWING, blow, swing } from '../../world/brawl.js?v=880';
 import { hasSpear, gameAround, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { canHut } from '../../world/housing.js';
 import { nameOf } from '../../world/family.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=878';
-import { clearing, storeOf } from '../../world/alien-folk.js?v=878';
-import { TOWN_LABEL } from '../../data/race-town.js?v=878';
-import { loreScores } from './lore-jobs.js?v=878';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=878';
-import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=878';
+import { SAME } from './alien-jobs.js?v=880';
+import { clearing, storeOf } from '../../world/alien-folk.js?v=880';
+import { TOWN_LABEL } from '../../data/race-town.js?v=880';
+import { loreScores } from './lore-jobs.js?v=880';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=880';
+import { boastOf, chiefOf, isWide, jobAt, smokerOf, SMOKE_ROOM, WIDE, COST, duelOver, foodOf, lacks, lookout, might, mineOf, orcTown, pack, pitOf, plant, ringOf, roomFor, artOf, tiePart, trophy, waiting, wantScout, workOf } from '../../world/orc-folk.js?v=880';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -71,7 +74,7 @@ export function orcScores(ctx, e, S) {
   if (W && !M && can('Pitch') && (mine || waiting(W) > 0 || job === 'Pitch' || lacks(W).some(([k]) => countOf(store, k) > 0))) S.Pitch = hungry ? 0.3 : job === 'Pitch' || mine || doing(w, 'Pitch', e) < 2 ? (w.get(e, 'Home')?.hut == null ? 0.8 : 0.52) : 0.12;
   loreScores(ctx, e, S); if (M) S.TeachLore = 0;
   const parts = !!W && lacks(W).some(([k]) => k !== 'wood' && !countOf(store, k)), smoker = smokerOf(w, v);   // a la obra le faltan cueros o huesos: hay que cazar
-  if (smoker != null && !M && can('SmokeMeat')) { const K = w.get(smoker, 'Structure'), raw = countOf(store, 'meat'); if (job === 'SmokeMeat' || (!doing(w, 'SmokeMeat', e) && hour > 6.5 && hour < 19 && ((K.ready ?? 0) > 0 || (!(K.hung > 0) && raw >= Math.max(3, people) && wood > short0(W))))) S.SmokeMeat = 0.46; }
+  if (smoker != null && !M && can('SmokeMeat')) { const K = w.get(smoker, 'Structure'), raw = meatIn(store); if (job === 'SmokeMeat' || (!doing(w, 'SmokeMeat', e) && hour > 6.5 && hour < 19 && ((K.ready ?? 0) > 0 || (!(K.hung > 0) && raw >= Math.max(3, people) && wood > short0(W))))) S.SmokeMeat = 0.46; }
   // cazar: con lanza, de día, hasta la mitad del campamento a la vez. Lo que se puede cazar sin terminar con la especie lo dice hunting.js.
   const armed = hasSpear(w, e) || sparesFor(w, e, store) > 0;
   if (job === 'HuntGame') S.HuntGame = 0.66;
@@ -83,7 +86,7 @@ export function orcScores(ctx, e, S) {
   }
   const spears = countOf(store, 'spear') + [...w.query('Person', 'Spear')].filter(o => (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0)).length;
   if (can('Whittle') && (job === 'Whittle' || (spears < Math.ceil(people * 0.8) && wood > (W && spears ? costNeed(W) : 0) && !doing(w, 'Whittle', e)))) S.Whittle = spears < 2 ? 0.7 : 0.4;
-  if (pit != null && can('Roast')) { const P = w.get(pit, 'Structure'); if (job === 'Roast' || (hour > 16 && hour < 21 && countOf(store, 'meat') > 0 && wood > 0 && (P.meat ?? 0) < people * 0.6 && !doing(w, 'Roast', e))) S.Roast = 0.7; }
+  if (pit != null && can('Roast')) { const P = w.get(pit, 'Structure'); if (job === 'Roast' || (hour > 16 && hour < 21 && meatIn(store) > 0 && wood > 0 && (P.meat ?? 0) < people * 0.6 && !doing(w, 'Roast', e))) S.Roast = 0.7; }
   const short = W ? costNeed(W) : 0; if (wood < 8 + short && can('Chop')) S.Chop = Math.max(chop, job === 'Chop' || doing(w, 'Chop', e) < 1 + Math.floor(people / 4) ? (wood < 2 + short ? 0.7 : 0.45) : 0.12);
 }
 
@@ -131,9 +134,9 @@ export const ORC_JOBS = {
     step(ctx, e, job) {
       const { w, rng, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || w.get(job.on, 'Structure').loose || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
       const inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), P = w.get(job.on, 'Structure'), s = storeOf(w, v);
-      if (job.phase === 'fetch') { if (!by(ctx, e, totem(ctx)) || !take(s, 'wood', 1)) return 'FAIL'; job.log = true; const a = take(s, 'meat', Math.min(room(inv), Math.max(2, ctx.villagers ?? 2))); if (!a) return 'FAIL'; put(inv, 'meat', a); job.n = a; job.phase = 'cook'; job.left = 240; job.label = 'Llevando carne al asador'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
+      if (job.phase === 'fetch') { if (!by(ctx, e, totem(ctx)) || !take(s, 'wood', 1)) return 'FAIL'; job.log = true; job.bag = takeMeat(s, Math.min(room(inv), Math.max(2, ctx.villagers ?? 2))); const a = amount(job.bag); if (!a) return 'FAIL'; putAll(inv, job.bag); job.n = a; job.phase = 'cook'; job.left = 240; job.label = 'Llevando carne al asador'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x); P.heat = 1; P.lit = true; job.log = false; job.act = 'stir'; job.label = 'Asando carne'; P.raw = job.n; if (job.left % 40 === 0) burst(q.x, q.y - 0.4, 'smoke', rng); if (--job.left > 0) return 'RUNNING';
-      P.meat = (P.meat ?? 0) + take(inv, 'meat', job.n); P.raw = 0; practice(ctx, e, 'gather', 0.01); tryLore(ctx, e, 'Roast'); return 'DONE';
+      roast(P, takeBag(inv, job.bag)); P.raw = 0; practice(ctx, e, 'gather', 0.01); tryLore(ctx, e, 'Roast'); return 'DONE';
     },
     end(ctx, e, job) { job.act = null; if (job.on != null && ctx.w.has(job.on, 'Structure')) ctx.w.get(job.on, 'Structure').raw = 0; if (job.log) { const s = storeOf(ctx.w, ctx.village); if (s) put(s, 'wood', 1); job.log = false; } },
   },
@@ -148,11 +151,11 @@ export const ORC_JOBS = {
     step(ctx, e, job) {
       const { w, rng, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || w.get(job.on, 'Structure').loose || ++job.t > 2500) return 'FAIL'; if (!arrived(ctx, e)) return 'RUNNING';
       const inv = w.get(e, 'Inventory'), p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), K = w.get(job.on, 'Structure'), s = storeOf(w, v);
-      if (job.phase === 'fetch') { if (!by(ctx, e, totem(ctx)) || !take(s, 'wood', 1)) return 'FAIL'; const a = take(s, 'meat', Math.min(room(inv), SMOKE_ROOM)); if (!a) { put(s, 'wood', 1); return 'FAIL'; } put(inv, 'meat', a); job.n = a; job.phase = 'hang'; job.left = 160; job.label = 'Llevando carne al ahumadero'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
-      if (job.phase === 'store') { if (!by(ctx, e, totem(ctx))) return 'FAIL'; put(s, 'dmeat', take(inv, 'dmeat', job.n)); return 'DONE'; }
+      if (job.phase === 'fetch') { if (!by(ctx, e, totem(ctx)) || !take(s, 'wood', 1)) return 'FAIL'; job.bag = takeMeat(s, Math.min(room(inv), SMOKE_ROOM)); const a = amount(job.bag); if (!a) { put(s, 'wood', 1); return 'FAIL'; } putAll(inv, job.bag); job.n = a; job.phase = 'hang'; job.left = 160; job.label = 'Llevando carne al ahumadero'; return to(ctx, e, job.on) ? 'RUNNING' : 'FAIL'; }
+      if (job.phase === 'store') { if (!by(ctx, e, totem(ctx))) return 'FAIL'; putAll(s, takeBag(inv, job.bag)); return 'DONE'; }
       if (gap(p, q) > 2.8) return 'FAIL'; facing(p, q.x); job.act = 'stir';
-      if (job.phase === 'hang') { job.label = 'Colgando carne en el humo'; if (job.left % 40 === 0) burst(q.x, q.y - 0.5, 'smoke', rng); if (--job.left > 0) return 'RUNNING'; K.hung = (K.hung ?? 0) + take(inv, 'meat', job.n); K.left = null; practice(ctx, e, 'gather', 0.01); tryLore(ctx, e, 'SmokeMeat'); return 'DONE'; }
-      job.left ??= 80; job.label = 'Bajando la carne ahumada'; if (--job.left > 0) return 'RUNNING'; job.n = Math.min(room(inv), K.ready ?? 0); if (!job.n) return 'FAIL'; K.ready -= job.n; put(inv, 'dmeat', job.n); job.phase = 'store'; job.act = null; job.label = 'Llevando la carne ahumada al tótem'; return to(ctx, e, totem(ctx)) ? 'RUNNING' : 'FAIL';
+      if (job.phase === 'hang') { job.label = 'Colgando carne en el humo'; if (job.left % 40 === 0) burst(q.x, q.y - 0.5, 'smoke', rng); if (--job.left > 0) return 'RUNNING'; const hang = takeBag(inv, job.bag), C = (K.cuts ??= {}); for (const k in hang) C[k] = (C[k] ?? 0) + hang[k]; K.hung = (K.hung ?? 0) + amount(hang); K.left = null; practice(ctx, e, 'gather', 0.01); tryLore(ctx, e, 'SmokeMeat'); return 'DONE'; }
+      job.left ??= 80; job.label = 'Bajando la carne ahumada'; if (--job.left > 0) return 'RUNNING'; job.n = Math.min(room(inv), K.ready ?? 0); if (!job.n) return 'FAIL'; K.ready -= job.n; job.bag = smoked(K, job.n); putAll(inv, job.bag); job.phase = 'store'; job.act = null; job.label = 'Llevando la carne ahumada al tótem'; return to(ctx, e, totem(ctx)) ? 'RUNNING' : 'FAIL';
     },
     end(ctx, e, job) { job.act = null; },
   },
@@ -169,8 +172,8 @@ export const ORC_JOBS = {
     step(ctx, e, job) {
       const { w, tick, clock, village: v } = ctx; if (!job.ok || !w.has(job.on, 'Structure') || w.get(job.on, 'Structure').loose) return 'FAIL'; if (!arrived(ctx, e)) return ++job.t > 2500 ? 'FAIL' : 'RUNNING'; const n = w.get(e, 'Needs'), P = w.get(job.on, 'Structure'); if ((clock.hour >= 22 || clock.hour < 18.5) && !(job.bite > 0) && !(n.hunger < 0.8 && (P.meat ?? 0) >= 1)) return 'DONE';
       const p = w.get(e, 'Position'), q = w.get(job.on, 'Position'), kid = lifeStage(w, e) === 'young'; facing(p, q.x); n.fun = Math.min(1, (n.fun ?? 1) + 0.0012); job.lead = false; if (P.lit && n.warm != null) n.warm = Math.min(1, n.warm + 0.002);
-      if (job.bite > 0) { job.act = null; job.label = 'Comiendo carne asada'; if (--job.bite === 0) n.hunger = Math.min(1, n.hunger + 0.5); return 'RUNNING'; }
-      if (n.hunger < 0.8 && (P.meat ?? 0) >= 1 && gap(p, q) < 4) { P.meat--; job.bite = 70; return 'RUNNING'; }
+      if (job.bite > 0) { job.act = null; job.label = `Comiendo ${ITEM_NAMES[job.cut] ?? 'carne'} asada`; if (--job.bite === 0) { ate(w.get(e, 'Brain'), job.cut ?? 'meat', true, 0.3, 'human'); n.hunger = Math.min(1, n.hunger + 0.5 * richness(job.cut)); } return 'RUNNING'; }
+      if (n.hunger < 0.8 && (P.meat ?? 0) >= 1 && gap(p, q) < 4) { job.cut = serve(P, k => taste(w.get(e, 'Brain'), k, 'human')); job.bite = 70; return 'RUNNING'; }
       const free = o => o == null || w.get(o, 'Brain')?.job?.type !== 'WarDrum'; if (!kid && free(P.drum)) P.drum = e;
       if (P.drum === e) { if (!P.lit) { const s = storeOf(w, v); if (countOf(s, 'wood') > 2 && take(s, 'wood', 1)) { P.heat = 1; P.lit = true; } } job.lead = true; job.act = 'pat'; job.label = 'Tocando el tambor'; if (tick % 700 === 0) P.drum = null; return 'RUNNING'; }
       const on = tick < (P.until ?? 0);
@@ -178,7 +181,7 @@ export const ORC_JOBS = {
       if (!on && !kid && (headOf(w, v) === e || tick > (P.until ?? 0) + 120) && tick - (w.get(e, 'Brain').sungAt ?? -1e9) > 500) { P.by = e; P.until = tick + 220; const ears = [...w.query('Person', 'Brain')].filter(o => o !== e && w.get(o, 'Brain').job?.type === 'WarDrum' && w.get(o, 'Brain').job.on === job.on), k = lessonAll(w, v, e, ears, tick); P.tale = k ? `lo que sabe de ${loreOf(v)[k].name}` : boastOf(w, v, e); tryLore(ctx, e, 'WarDrum'); w.get(e, 'Brain').sungAt = tick; const d = Math.floor(tick / TPD); if (v.sungDay !== d) { v.sungDay = d; (v.log ??= []).push({ day: d + 1, text: `De noche, junto al tambor, ${nameOf(w, e)} contó ${P.tale}` }); } return 'RUNNING'; }
       job.act = on ? null : (tick + e * 13) % 90 < 45 ? 'shake' : null; job.label = on ? `Escuchando a ${nameOf(w, P.by)}` : 'Marcando el ritmo con los suyos'; return 'RUNNING';
     },
-    end(ctx, e, job) { job.act = null; job.lead = false; const P = job.on != null && ctx.w.has(job.on, 'Structure') ? ctx.w.get(job.on, 'Structure') : null; if (P?.drum === e) P.drum = null; if (P && job.bite > 0) { P.meat = (P.meat ?? 0) + 1; job.bite = 0; } },
+    end(ctx, e, job) { job.act = null; job.lead = false; const P = job.on != null && ctx.w.has(job.on, 'Structure') ? ctx.w.get(job.on, 'Structure') : null; if (P?.drum === e) P.drum = null; if (P && job.bite > 0) { roast(P, { [job.cut ?? 'meat']: 1 }); job.bite = 0; } },
   },
 
   // Los dos van al círculo y se pelean a mano limpia hasta que uno afloja.

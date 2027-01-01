@@ -1,10 +1,11 @@
 // Lo que arman los orcos (world/orc-folk.js): el tótem con los trofeos y la comida al pie, el toldo de cueros, el asador con su tambor y el círculo de lucha.
 // A 32 puntos por casilla, con los materiales de las casas de la gente (build-kit.js). Nada tiene cimientos: son varas, cueros cosidos, hueso y soga. A medio
 // hacer se ven primero las varas y después los cueros; mudándose, todo va doblado sobre dos varas que se arrastran.
-import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=878';
-import { drawTow } from './ice-camp.js?v=878';
-import { costOf } from '../world/orc-folk.js?v=878';
-import { BONE, GX, GY, HIDE, LX, LY, PALE, RED, hordeArt, hordeLoad, pole, skull, smokerArt, wheel } from './orc-horde.js?v=878';
+import { dryIn, meatIn } from '../entities/meat.js';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=880';
+import { drawTow } from './ice-camp.js?v=880';
+import { costOf } from '../world/orc-folk.js?v=880';
+import { BONE, GX, GY, HIDE, LX, LY, PALE, RED, hordeArt, hordeLoad, pole, skull, smokerArt, wheel } from './orc-horde.js?v=880';
 
 const PI = Math.PI, W = 176, H = 128, CX = 87, CY = 88, RAW = dye('#b04a40'), DONE = dye('#8a4e2e'), SKIN = dye('#d8b88a');
 const keep = keeper(160);
@@ -91,7 +92,7 @@ export function orcArt(st, inv = null) {
   if (k === 'smoker') { const n = half ? 0 : Math.ceil(st.hung ?? 0), r = half ? 0 : st.ready ?? 0, lit = !half && n > 0; return keep(`s${d}.${n}.${r}`, () => smokerArt(done, n, r, lit)); }
   if (k === 'pit') { const n = half ? 0 : Math.min(3, Math.ceil(st.meat ?? 0)); return keep(`p${d}.${st.lit ? 1 : 0}.${n}`, () => pitArt(!half && st.lit, n, done)); }
   if (k === 'ring') return keep('r' + d, () => ringArt(done));
-  const L = st.hung ?? [], g = q => inv?.items?.[q] ?? 0, f = Math.min(5, Math.ceil((g('meat') + g('dmeat')) / 4)), c = Math.min(4, Math.ceil(g('hide') / 2)); return keep(`m${L.join()}.${f}.${c}`, () => totemArt(L, f, c));
+  const L = st.hung ?? [], g = q => inv?.items?.[q] ?? 0, f = Math.min(5, Math.ceil((meatIn(inv) + dryIn(inv)) / 4)), c = Math.min(4, Math.ceil(g('hide') / 2)); return keep(`m${L.join()}.${f}.${c}`, () => totemArt(L, f, c));
 }
 // La rastra: dos varas que se cruzan adelante y el bulto atado atrás. Con el tótem, el tronco tallado va acostado.
 function loadArt(k, cart = false) {

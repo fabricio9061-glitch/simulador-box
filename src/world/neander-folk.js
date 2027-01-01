@@ -8,15 +8,17 @@
 //   una cría les llevan comida y les atienden la herida (NeaCare).
 // · Vivían en grupos de pocas familias y se movían en un territorio chico: no fundan ciudades, no tienen guerreros ni le hacen la guerra a nadie.
 // · El refugio de ramas y cueros sostenido con piedras y huesos lo pensamos a partir de los pozos de fuego y los círculos de huesos que dejaron.
+import { dryIn, meatIn } from '../entities/meat.js';
+import { MEATS } from '../data/meats.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isNeander } from '../data/races.js?v=878';
+import { isNeander } from '../data/races.js?v=880';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { rehome } from './housing.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=878';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=878';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=880';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=880';
 
 export const COST = { shelter: { wood: 6, hide: 2 } };
 export const HALF = { shelter: 'Refugio a medio armar' };
@@ -28,17 +30,17 @@ const grown = (w, e) => lifeStage(w, e) !== 'young';
 export const mineOf = (w, v) => [...w.query('Structure', 'Position')].filter(e => { const s = w.get(e, 'Structure'); return s.folk === 'neander' && (s.village ?? 0) === (v.id ?? 0); });
 export const workOf = (w, v) => (v?.workAt != null && w.get(v.workAt, 'Structure')?.kind === 'work' ? v.workAt : null);
 export const hearthOf = (w, v) => { const s = v?.storage != null ? w.get(v.storage, 'Structure') : null; return s?.hearth ? s : null; };
-export const foodOf = s => countOf(s, 'meat') + countOf(s, 'dmeat');
+export const foodOf = s => meatIn(s) + dryIn(s);
 // Cuánta falta le hace la carne a este, ahora: pesan su panza, lo que viene comiendo (los de verdad vivían de animales grandes, y a pura fruta se le antoja) y lo que
 // queda para cada uno. Con el fuego lleno no le dan ganas de jugarse el cuerpo contra un alce; con hambre y el grupo sin nada, muchas.
 export function meatWant(w, e, food, people) {
   const n = w.get(e, 'Needs'), last = w.get(e, 'Mood')?.meals ?? [], crave = last.length ? last.filter(k => !MEATY.has(k)).length / last.length : 0.5;
   return 0.04 + (1 - Math.min(1, food / (people * 5))) * (0.42 + 0.22 * crave + 0.75 * (1 - n.hunger));
 }
-const MEATY = new Set(['meat', 'dmeat', 'fat', 'fish', 'dfish']);
+const MEATY = new Set([...MEATS, 'fat', 'fish', 'dfish']);
 export const lacks = st => Object.entries(COST[st.of] ?? {}).filter(([k, n]) => (st.got?.[k] ?? 0) < n);
 export const waiting = st => Object.values(st.got ?? {}).reduce((a, b) => a + b, 0) - st.parts;   // lo que ya trajeron y todavía no está puesto
-export function hearthUp(st, grid) { Object.assign(st, { hearth: true, folk: 'neander', name: 'Hogar', meat: 0, heat: 1, lit: true }); grid.buildVersion++; }
+export function hearthUp(st, grid) { Object.assign(st, { hearth: true, folk: 'neander', name: 'Hogar', meat: 0, cuts: undefined, heat: 1, lit: true }); grid.buildVersion++; }
 
 // ---- los refugios ---- Uno cuando falta techo, y otro si hay parejas y carne de sobra.
 function plan(w, grid, v, tick, people) {
