@@ -1,23 +1,23 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=879';
-import { humanFrame } from '../render/rig-human.js?v=879';
-import { portrait } from '../render/portrait.js?v=879';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=879';
-import { herbFrame } from '../render/herbs.js?v=879';
-import { boatArt } from '../render/yard.js?v=879';
+import { beastFrame } from '../render/beasts.js?v=880';
+import { humanFrame } from '../render/rig-human.js?v=880';
+import { portrait } from '../render/portrait.js?v=880';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=880';
+import { herbFrame } from '../render/herbs.js?v=880';
+import { boatArt } from '../render/yard.js?v=880';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=879';
+import { potsFrame } from '../render/pots.js?v=880';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=879';
-import { iconCanvas } from './icons.js?v=879';
-import { tombFrame } from '../render/tombs.js?v=879';
-import { mineCanvas } from '../render/mine.js?v=879';
-import { ruinFrame } from '../render/ruins.js?v=879';
-import { lifeCanvas } from './icons-life.js?v=879';
-import { landCanvas } from './icons-land.js?v=879';
-import { townCanvas } from './icons-town.js?v=879';
+import { shipPic, wreckPic } from '../render/mothership.js?v=880';
+import { iconCanvas } from './icons.js?v=880';
+import { tombFrame } from '../render/tombs.js?v=880';
+import { mineCanvas } from '../render/mine.js?v=880';
+import { ruinFrame } from '../render/ruins.js?v=880';
+import { lifeCanvas } from './icons-life.js?v=880';
+import { landCanvas } from './icons-land.js?v=880';
+import { townCanvas } from './icons-town.js?v=880';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -47,6 +47,7 @@ const COL = { camazotz: '#5d4c4a', socavon: '#8c8c96', encono: '#8a9a5e', raigon
 const beast = (id, sex = 'M', young = false, color = COL[id]) => beastFrame(id, { sex, color, young, q: 0.37, shrink: (young ? 0.65 : sex === 'F' ? SPECIES[id].fem ?? 1 : 1) * (SPECIES[id].scale ?? 1) });
 const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#5a3a22', skin: '#d9a47a' }, sex, o);
 const bowl = () => { const [c, g] = make(11, 7); for (const [x, y, w, h, q] of [[1, 2, 9, 3, '#8a5638'], [2, 5, 7, 1, '#6a3e2a'], [0, 1, 11, 1, '#b87a50'], [1, 0, 9, 1, '#f8f4ea'], [3, 0, 3, 1, '#ffffff'], [1, 3, 2, 1, '#b87a50']]) { g.fillStyle = q; g.fillRect(x, y, w, h); } return c; };   // el cuenco de leche de las hadas
+const steak = () => { const [c, g] = make(15, 9); for (const [x, y, w, h, q] of [[0, 7, 15, 2, '#4f7c3a'], [2, 6, 11, 1, '#6f9c4c'], [1, 2, 7, 5, '#8f2f2c'], [1, 2, 7, 1, '#c65a4e'], [7, 1, 7, 5, '#a03a34'], [7, 1, 7, 1, '#d06a5c'], [3, 4, 3, 1, '#e8b0a0'], [9, 3, 3, 1, '#e8b0a0'], [13, 2, 1, 3, '#f0e4cc']]) { g.fillStyle = q; g.fillRect(x, y, w, h); } return c; };   // la carne que le dejan al dragón
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
 // Qué se ve en cada una: [dibujo, x del centro, y del pie, espejo, entero aunque el aro lo corte]. El centro de la medalla es 24, y el suelo empieza en 32.
 const ART = {
@@ -103,6 +104,7 @@ const ART = {
   pradera: () => [[kelp(), 11, 36], [kelp(), 38, 35, 1], [portrait('seaotter'), 24, 22], [portrait('urchin'), 16, 42], [portrait('urchin'), 32, 41]], corriente: () => [[half(portrait('urchin')), 11, 18], [half(portrait('clam')), 23, 22], [half(portrait('urchin')), 33, 28], [portrait('urchin'), 24, 42]], hondo: () => [[portrait('seaotter'), 24, 22], [portrait('clam'), 24, 42]],
   ronda: () => [[herbFrame('shroom', 3, 0), 11, 36], [herbFrame('shroom', 2, 1), 37, 36], [portrait('fairy'), 24, 36], [herbFrame('shroom', 3, 2), 17, 44], [herbFrame('shroom', 3, 1), 31, 44]], cuenco: () => [[bowl(), 15, 42], [portrait('fairy'), 31, 40, 1]],
   unileyenda: () => [[beast('unicorn'), 24, 30], [who(RED, 'F'), 11, 43], [who(BLUE), 24, 44], [who(OCHRE), 37, 43]], guardauni: () => [[half(beast('unicorn')), 37, 40], [who(GREEN), 22, 41], [iconCanvas('sword'), 9, 30]],
+  plantado: () => [[half(portrait('dragon')), 33, 34], [who(RED), 13, 42]], tributo: () => [[half(portrait('dragon')), 27, 30], [steak(), 24, 43, 0, 1]], teniarazon: () => [[beast('bigfoot'), 24, 38], [who(BLUE), 10, 43], [who(OCHRE, 'F'), 38, 43, 1]], lasespera: () => [[who(GREEN, 'F'), 14, 42], [portrait('fairy'), 33, 30, 1]],
   agualimpia: () => [[beast('unicorn'), 21, 42], [half(landCanvas('water')), 38, 41]], falda: () => [[who(GREEN, 'F'), 11, 41], [beast('unicorn'), 31, 41, 1]],
   olvido: () => [[portrait('squirrel'), 16, 41], [saplingFrame('oak', 'green0', 1), 35, 41]], truco: () => [[portrait('squirrel'), 16, 41], [half(portrait('squirrel')), 37, 40, 1]],
   ajolote: () => [[portrait('axolotl'), 24, 38]], ajolotepata: () => [[kelp(), 8, 42], [portrait('axolotl'), 26, 38]], ajolotecria: () => [[half(portrait('axolotl')), 24, 30], [half(half(portrait('axolotl'))), 11, 43], [half(half(portrait('axolotl'))), 24, 45], [half(half(portrait('axolotl'))), 37, 43]],

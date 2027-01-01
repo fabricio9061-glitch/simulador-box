@@ -1,8 +1,8 @@
 // Los íconos de adentro de la ficha: secciones, renglones, recuerdos y cosas guardadas. 16x16 puntos (v744), la misma familia que las marcas
 // del mapa (render/mind-icons.js) y los estados (render/status-icons.js); los colores y las formas que se repiten, en render/icon-kit.js.
 // Uno nuevo: su función en ART. Si acá no está, se busca entre los de las marcas. En DYE, qué escala se cambia al teñirlo.
-import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=879';
-import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=879';
+import { mindIcon, tintedIcon, MIND_ICONS } from '../render/mind-icons.js?v=880';
+import { RED, GOLD, PAPER, BONE, LEAF, WOOD, WATER, PINK, NOSE, IRON, STRAW, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, ramp, bakeIcon } from '../render/icon-kit.js?v=880';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI, floor } = Math;
 const CLAY = ramp('#b86848'), BREW = ramp('#f4f2ea'), FLUFF = ramp('#dfe3e6'), SACK = ramp('#b98c58'), ORE = ramp('#8d99a8'), CRUST = ramp('#d0904a');
@@ -59,7 +59,7 @@ const ART = {
   cabbage: (x, y) => { const e = ell(x, y, 8, 7.4, 4.9, 5); if (e != null) return abs(x - 8) < 0.5 && y < 10 ? [PAPER, 4] : abs(hypot(x - 8, y - 12) - 5.4) < 0.5 ? [HEAD, 1.4] : [HEAD, e + 0.8]; const u = hypot((x - 8) / 7, (y - 9.6) / 5); return u < 1 ? [LEAF, u > 0.9 ? 1.4 : y < 8 ? 3.8 : 2.6] : null; },
   squash: (x, y) => { if (box(x, y, 7.2, 1.4, 9.2, 4.6)) return [LEAF, x < 8 ? 3.4 : 1.8]; const u = x - 8, e = hypot(u / 6.8, (y - 9.2) / 5); return e > 1 ? null : [SQUASH, abs(abs(u) - 2.2) < 0.5 || abs(abs(u) - 5) < 0.4 ? 1.4 : 3.8 - u * 0.2 - (y - 9) * 0.25]; },
   pod: (x, y) => { const r = hypot(x - 2, y - 1), c = abs(r - 9.6); if (x + y < 9 || x < 2 || y < 2.6 || c > 2.3) return null; for (const a of [0.36, 0.64, 0.92, 1.2]) if (hypot(x - 2 - cos(a) * 9.6, y - 1 - sin(a) * 9.6) < 1.25) return [PODS, 5]; return [PODS, r > 10.8 ? 1.4 : 3]; },
-  // las frutas, cada una con su forma: hasta la v878 eran la misma manzana teñida
+  // las frutas, cada una con su forma: hasta la v879 eran la misma manzana teñida
   cherry: (x, y) => { for (const [a, b] of [[4.6, 11], [11.4, 11.8]]) { const e = ell(x, y, a, b, 3); if (e != null) return hypot(x - a + 1, y - b + 1.1) < 0.8 ? [CHERRY, 5] : [CHERRY, e]; } for (const [a, b] of [[4.8, 8.4], [11.2, 9.2]]) if (seg(x, y, 9.4, 1.8, a, b)[0] < 0.6) return [LEAF, 2.4]; const u = (x - 12) * 0.9 + (y - 3) * 0.44, v = (y - 3) * 0.9 - (x - 12) * 0.44; return hypot(u / 2.8, v / 1.4) < 1 ? [LEAF, v < 0 ? 4 : 2.6] : null; },
   banana: (x, y) => { const r = hypot(x - 12.4, y - 2.2), t = atan2(y - 2.2, x - 12.4), k = (t - 1.25) / 1.85, w = 2.5 * sqrt(max(0, 1 - (2 * k - 1) ** 2 * 0.72)); if (k < 0 || k > 1 || abs(r - 9.2) > w) return null; if (k > 0.94 || k < 0.07) return [WOOD, 1.4]; return [BANANA, abs(r - 9.4) < 0.5 ? 2.2 : r < 9.4 ? 4.2 : 3]; },
   orange: (x, y) => { const u = (x - 10.6) * 0.9 - (y - 2.6) * 0.3; if (hypot(u / 2.7, (y - 2.8) / 1.3) < 1) return [LEAF, y < 2.8 ? 4 : 2.4]; if (box(x, y, 7.4, 2, 8.6, 4)) return [WOOD, 2]; const e = ell(x, y, 8, 9, 5.8, 5.5); if (e == null) return null; return hypot(x - 5.8, y - 6.8) < 1.1 ? [CITRUS, 5] : [CITRUS, e + 0.3 - (floor(x) % 3 === 1 && floor(y) % 3 === 0 ? 0.9 : 0)]; },
