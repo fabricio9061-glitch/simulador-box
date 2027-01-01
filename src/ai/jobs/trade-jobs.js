@@ -3,7 +3,7 @@
 //   load: arma el fardo en su almacén · dock: va al barco · sail: navega · visit: camina al almacén del otro pueblo · deal: habla con alguien de allá y
 //   cambian · return: vuelve al barco · sailback · back: camina a su almacén y guarda lo que trajo
 // A pie no hay dock, sail, return ni sailback. A bordo lleva Brain.canoe (el barco), igual que el del bote de cuero.
-import { believes, learnThere } from '../../world/tidings.js?v=902';
+import { believes, learnThere } from '../../world/tidings.js?v=903';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -14,27 +14,27 @@ import { lifeStage } from '../../entities/spawn.js';
 import { GOOD_FOODS } from '../../data/harvest.js';
 import { DRY_MEATS, RAW_MEATS, meatTable } from '../../data/meats.js';
 import { ate } from '../../world/stress.js';
-import { temperOf } from '../../world/society.js?v=902';
+import { temperOf } from '../../world/society.js?v=903';
 import { practice, skill } from '../../world/skills.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
 import { seaRoute } from '../../world/fishing.js';
-import { settle } from '../../world/umiak.js?v=902';
-import { mendLater } from '../../world/envoy-boat.js?v=902';
-import { riding, fallIn } from '../../world/shark-boat.js?v=902';
+import { settle } from '../../world/umiak.js?v=903';
+import { mendLater } from '../../world/envoy-boat.js?v=903';
+import { riding, fallIn } from '../../world/shark-boat.js?v=903';
 import { seaAt } from '../../world/cold-shore.js';
 import { ITEM_NAMES } from '../../world/build.js';
 import { bundle, count, VALUE } from '../../world/market.js';
-import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=902';
-import { following, herdText, letGo, payFor, pickHerd, roomIn, takeRope } from '../../world/drive.js?v=902';
-import { penOf } from '../../world/ranch.js?v=902';
+import { frontOf, inBooth, keeperOf, onCounter, slipIn, stallOf, toBooth } from '../../world/stall.js?v=903';
+import { following, herdText, letGo, payFor, pickHerd, roomIn, takeRope } from '../../world/drive.js?v=903';
+import { penOf } from '../../world/ranch.js?v=903';
 import { penSpot } from './villager-jobs.js';
-import { consign, closeSide, homecoming, lots, sums } from '../../world/ventures.js?v=902';
-import { keepsOwn } from '../../world/economy.js?v=902';
-import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf, viewOf } from '../../world/trade.js?v=902';
-import { arrive } from '../../world/refuge.js?v=902';
-import { asks } from '../../world/alone.js?v=902';
+import { consign, closeSide, homecoming, lots, sums } from '../../world/ventures.js?v=903';
+import { keepsOwn } from '../../world/economy.js?v=903';
+import { agree, atWarWith, closeDeal, HOLD, loadFor, log, poor, reberth, storeOf, viewOf } from '../../world/trade.js?v=903';
+import { arrive } from '../../world/refuge.js?v=903';
+import { asks } from '../../world/alone.js?v=903';
 
 export const MEALS = { fish: 0.35, bread: 0.4, wheat: 0.12, berries: 0.1, egg: 0.2, milk: 0.2, honey: 0.25, fat: 0.25, ...GOOD_FOODS, ...meatTable(0.45) };
 export const KEEPS = ['dfish', ...DRY_MEATS, 'walnut', 'glow', 'shroom', 'baobab', 'date', 'bread', 'coconut', 'apple', 'orange', 'fat', 'honey', ...RAW_MEATS, 'fish', 'berries', 'wheat'];   // para el camino, primero lo que más aguanta

@@ -25,19 +25,20 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=902';
+import { spite } from '../ai/own-way.js?v=903';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=902';
-import { rulerOf } from './peoples.js?v=902';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=903';
+import { rulerOf } from './peoples.js?v=903';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=902';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=902';
-import { WHY, kin, wrong } from './brawl.js?v=902';
-import { learnUse } from './customs.js?v=902';
-import { mourns } from './unicorn-folk.js?v=902';
+import { invaders } from './invaders.js?v=903';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=903';
+import { WHY, kin, wrong } from './brawl.js?v=903';
+import { learnUse } from './customs.js?v=903';
+import { mourns } from './unicorn-folk.js?v=903';
+import { toldSlain } from './unicorn-curse.js?v=903';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -141,7 +142,7 @@ function settle(w, e, N, tick, again = 0) {                               // aga
     else if (take === 'fear' && M) { M.stress = Math.min(0.9, M.stress + 0.1 * c); feel(w, e, 'miedo', `empezó la guerra con ${d.place}`, tick, 400); }
     else if (take === 'relief' && M) { M.stress = Math.max(0, M.stress - 0.15 * c); feel(w, e, 'alegria', `terminó la guerra con ${d.place}`, tick, 400); }
   } else if (N.k === 'beast') {
-    if (take === 'mad') { love(w, e, N, d.who, -0.25 * c); feel(w, e, 'tristeza', `${d.name} mató al unicornio`, tick, TPD / 4); } else if (take === 'awe') love(w, e, N, d.who, 0.09 * c); else if (take === 'mock') love(w, e, N, d.who, -0.05 * c); else if (take === 'fear' && M) M.stress = Math.min(0.9, M.stress + 0.05 * c);
+    if (take === 'mad') { love(w, e, N, d.who, -0.25 * c); feel(w, e, 'tristeza', `${d.name} mató al unicornio`, tick, TPD / 4); toldSlain(w, e, tick); } else if (take === 'awe') love(w, e, N, d.who, 0.09 * c); else if (take === 'mock') love(w, e, N, d.who, -0.05 * c); else if (take === 'fear' && M) M.stress = Math.min(0.9, M.stress + 0.05 * c);
   } else if (N.k === 'brawl') { if (take === 'mad') love(w, e, N, d.who, -0.1 * c); }
   else if (N.k === 'pair') {
     const x = d.who === w.get(e, 'Family')?.partner ? d.wth : d.who;

@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=902';
-import { hueShadeHex } from './pixel-light.js?v=902';
-import { half } from './plants.js?v=902';
-import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=902';
+import { limb as taper } from './flesh.js?v=903';
+import { hueShadeHex } from './pixel-light.js?v=903';
+import { half } from './plants.js?v=903';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=903';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=902';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=902';
-import { rideKey, stroke, gripAt } from './rowing.js?v=902';
-import { raceArms } from './race-arms.js?v=902';
-import { heldBody } from './in-arms.js?v=902';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=903';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=903';
+import { rideKey, stroke, gripAt } from './rowing.js?v=903';
+import { raceArms } from './race-arms.js?v=903';
+import { heldBody } from './in-arms.js?v=903';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -43,7 +43,7 @@ const pals = new Map();
 const DEADSKIN = { neander: ['#93906a', 0.66], alien: ['#868d94', 0.8], orc: ['#c9c7a8', 0.74], dwarf: ['#8d8668', 0.62], elf: ['#a5b387', 0.64], human: ['#8fa268', 0.66] };
 const deadSkin = l => hexMix(l.skin ?? '#e9b48a', ...(DEADSKIN[l.race] ?? DEADSKIN.human));
 function pal(look, o, dead) {
-  const st = styleOf(o), k = [look.color, look.skin, look.hair, st.pants, o.old ? 1 : 0, dead ? 1 : 0, look.z ? 'z' + (look.race ?? '') : ''].join('|');
+  const st = styleOf(o), k = [look.color, look.skin, look.hair, st.pants, o.old ? 1 : 0, dead ? 1 : 0, look.z ? 'z' + (look.race ?? '') : '', look.stain ? 's' : ''].join('|');
   let P = pals.get(k);
   if (P) return P;
   if (pals.size > 400) pals.clear();
@@ -52,6 +52,7 @@ function pal(look, o, dead) {
   else P = { skin: ramp(skin), hair: ramp(hair), shirt: ramp(look.color ?? '#4f8a3c'), pants: ramp(st.pants), boot: ramp(BOOT), belt: ramp(BELT), linen: ramp(LINEN), skinC: skin, shirtC: look.color ?? '#4f8a3c', pantsC: st.pants };
   const H = P.hair, K = P.skin, dark = !look.z && parseInt(hair.slice(1, 3), 16) < 60;   // el pelo casi negro necesita un brillo más claro para tener forma
   P.face = { H: dark ? hexMix(hair, '#8a7f96', 0.42) : H[5], h: dark ? hexMix(hair, '#6a5f78', 0.16) : H[3], g: H[2], G: H[1], S: K[4], s: K[3], d: K[2], D: K[1], n: K[3], e: '#2a2230', m: look.z ? '#4a1a1c' : hexMix(skin, '#8e2f34', 0.5), b: look.z ? K[2] : hexMix(skin, '#e0605a', 0.24), l: '#f7efe2' };
+  if (look.stain) P.stain = ramp(hexMix(skin, '#1d1626', 0.82));   // la mano que mató a un unicornio (world/unicorn-curse.js)
   pals.set(k, P);
   return P;
 }
@@ -144,6 +145,10 @@ function face(P, st, o, view, x, y, q = {}) {
   if (q.bl) { rows[eyes] = rows[eyes].replace(/e/g, 's'); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 'D'); }   // párpados bajos
   if (q.up && !q.bl) { const a = rows[eyes - 1], up = i => 'Ssd'.includes(a[i]); if (q.up > 0) { rows[eyes - 1] = [...a].map((c, i) => rows[eyes][i] === 'e' && up(i) ? 'e' : c).join(''); rows[eyes + 1] = rows[eyes + 1].replace(/e/g, 's'); } }   // mira hacia arriba
   map(rows, x, y, C, q.flip, q.turn);
+  if (o.look?.wan && !Z && view !== 'up' && !q.turn) {                      // con media vida: los ojos hundidos, con sombra abajo, y la mejilla chupada
+    const S = hexMix(P.skinC, '#3c3550', 0.55), s = hexMix(P.skinC, '#3c3550', 0.28);
+    for (let i = 0; i < W; i++) { const r = rows[eyes + 1][i]; if (rows[eyes][i] !== 'e' && r !== 'e') continue; const X = x + (q.flip ? W - 1 - i : i); R(X, y + eyes + 2, 1, 1, S); if (!kid && 'Ssd'.includes(rows[eyes + 3]?.[i])) R(X, y + eyes + 3, 1, 1, s); if ('Ssd'.includes(rows[eyes - 1][i])) R(X, y + eyes - 1, 1, 1, s); }
+  }
   if (o.bruise && view !== 'up' && !q.turn) {                              // un moretón: el ojo morado y la mejilla hinchada
     const X = view === 'side' ? (q.flip ? W - 1 - rows[4].indexOf('e') : (rows[4] + '').search(/[eE]/)) : 5, M = hexMix(P.skinC, '#54306e', 0.62), L = hexMix(P.skinC, '#a03c5a', 0.5), dir = q.flip ? 1 : -1;
     const ex = X < 0 ? 5 : X; R(x + ex + (view === 'side' ? dir : 1), y + 4, 1, 2, M); R(x + ex, y + 6, 1, 1, M); R(x + ex + (view === 'side' ? dir : 1), y + 6, 1, 1, L);
@@ -329,7 +334,7 @@ export function humanRig(key, o) {
   const flag = o.flag && !sat && !o.lie && !o.crawl && !o.zombie && !o.gesture && !o.held && !o.hold && !o.tied && (!o.act || FLAG_ACTS.has(o.act)) && (!o.load || o.load === 'pack' || o.load === 'game') ? (o.act ? 2 : 1) : 0; s.pole = null; s.flag = flag;
   if (flag) o = { ...o, arms: null, spear: false }; o = { ...o, flag };   // viene en paz: el arma, guardada
   const st = styleOf(o), P = pal(o.look, o, o.lie === 'dead'), B = build(o.young, o.old, o.sex === 'F' || o.look?.race === 'alien', o.look?.race), long = o.sex === 'F' && st.hair !== 'bun', ouch = o.hurt && !o.lie && !o.crawl && !sat ? folkHurt(folkBody(B), o.hurt, o.hurt.own, s.v > 0.12) : null, side = !!ride || o.dir === 'side' || !!o.act || !!o.zombie || !!o.gesture || !!ouch && s.v <= 0.12; if (o.gesture && !o.zombie) o = { ...o, act: null, lookAt: null, sneak: false }; if (o.zombie) o = { ...o, act: null, lookAt: null, sneak: false, ate: o.zombie.ate };
-  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
+  const who = [o.young ? 1 : 0, o.old ? 1 : 0, o.look.color, o.look.hair, o.look.skin, o.sex, st.id, o.look.z ? 1 : 0, o.look.wan ? 1 : 0, o.look.stain ? 1 : 0].join('|'), gear = [o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), o.feather ? 1 : 0, o.bones ? 1 : 0, o.bruise ? 1 : 0, o.reel ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag, +(o.shield ?? 0), o.shield && o.block ? 1 : 0, bagKey(o), o.pluck ? o.pluck.item + (o.pluck.got ? 1 : 0) + (o.pluck.ate ? 1 : 0) : ''].join('|');
   if (o.crawl && side) {                                              // cuerpo a tierra: se arrastra sobre los codos hacia la foca (ai/jobs/ice-jobs.js)
     const f = Math.floor(stepOn(s, 9, 1.4) * 4) % 4, up = o.crawl === 'peek' ? 0 : 1, bl = blinkOf(s, o.t, 2.5, 6);
     return bake(s, ['crawl', f, up, bl ? 1 : 0, o.spear ? 1 : 0, who].join('|'), 48, 32, () => { origin(8, 0); proneView(P, B, st, o, f, up, bl); });
@@ -365,7 +370,7 @@ export function humanRig(key, o) {
 // El mismo cuerpo, quieto: para los íconos, la ficha y el mapa de lejos (a la mitad, humanFar). pose: stand | stepA | stepB | lie | dead.
 const STILLS = new Map();
 export function humanFrame(look, sex, o = {}, keep = true) {
-  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, look.nea ?? '', o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag ? 1 : 0].join('|');
+  const key = [look.color, look.hair, look.skin, sex, look.race ? look.race + look.lamp : '', look.z ? 1 : 0, look.wan ? 1 : 0, look.stain ? 1 : 0, look.nea ?? '', o.dir ?? 'down', o.pose ?? 'stand', o.young ? 1 : 0, o.old ? 1 : 0, (o.seed ?? 0.37).toFixed(4), o.pick ? 1 : 0, o.helm ? 1 : 0, +(o.crown ?? 0), o.sword ? 1 : 0, +(o.shield ?? 0), (o.load ?? '') + (o.shroud ?? '') + (o.hold?.key ?? '') + (o.tied ? 't' : ''), bagKey(o), rideKey(o.ride), o.act ? o.act + (o.workAt ?? 0) : '', o.spear ? 1 : 0, o.bow ? 1 : 0, o.arms ?? '', o.flag ? 1 : 0].join('|');
   let c = STILLS.get(key);
   if (c) return c;
   if (STILLS.size > 900) STILLS.clear();
@@ -488,7 +493,7 @@ function armTo(P, B, x0, y0, x1, y1, dim = 0) {
   taper(x0, y0, mx, my, w, w - 0.4, P.shirtC, dim, !dim, y0 + 2);
   hand(P, x1, y1, dim);
 }
-const hand = (P, x, y, dim = 0) => { const K = P.skin; R(x - 1, y - 1, 2, 2, K[Math.max(0, 3 + dim)]); R(x - 1, y - 1, 2, 1, K[Math.max(0, 4 + dim)]); };
+const hand = (P, x, y, dim = 0) => { const K = P.stain && !dim ? P.stain : P.skin; R(x - 1, y - 1, 2, 2, K[Math.max(0, 3 + dim)]); R(x - 1, y - 1, 2, 1, K[Math.max(0, 4 + dim)]); };
 // La pierna: muslo, pantorrilla metida en la bota y la bota con caña, punta y suela.
 function legTo(P, B, x0, y0, ax, ay, dim = 0) {
   const [mx, my] = elbow(x0, y0, ax, ay, B.leg, 1), w = B.kid ? 2 : 3, T = P.boot;
@@ -1089,7 +1094,7 @@ function frontView(P, B, st, o, back, q) {
       continue;
     }
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
-    R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]);
+    R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]); if (P.stain && !i === !back) { R(x, y + aH - 1, aw, 1, P.stain[3]); R(x, y + aH, aw, 1, P.stain[4]); }   // la mano que mató al unicornio
   }
   if (o.tied && !back) { R(cx - 2, waist - 1, 4, 2, P.skin[3]); R(cx - 2, waist - 2, 4, 2, ROPE[1]); R(cx - 2, waist - 2, 4, 1, ROPE[0]); }
   if (carry && o.hold) HELD.front(o.hold, P, B, cx, top, false);

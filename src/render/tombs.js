@@ -1,7 +1,7 @@
 // Lo de despedir a los muertos (world/farewell.js): el cuerpo envuelto, la tumba abierta, la pira y las tumbas.
 // Cada tumba es distinta: la de tierra tiene una lápida o una estela de madera con su nombre y flores; la de la pira, un redondel de
 // piedras con las cenizas; la del rey, una losa alta con su corona, escalones y el paño de su reino.
-import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=902';
+import { Art, M, dye, made, nz, boulder, timber, rubble, ring, blaze } from './build-kit.js?v=903';
 import { vnoise } from './noise.js';
 
 const HIDE = dye('#8a6242'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0');
@@ -55,7 +55,7 @@ export const pyreFire = f => made(`PYREF|${f}`, () => { const a = new Art(38, 38
 const FLOWERS = [dye('#e06a94'), M.gold, M.white, dye('#8a7ae0'), dye('#e08a4a')];
 const bunch = (a, x, y, k) => { a.box(x, y, 3, 2, M.leaf, 2.4 + (k & 1)); a.put(x + (k & 1), y - 1, FLOWERS[k % 5], 4); a.put(x + 2, y, FLOWERS[(k + 2) % 5], 3.4); a.put(x + 1, y, FLOWERS[k % 5], 3); };
 // o: { rite, rank, color, seed (0..9), fresh (la tierra recién movida) }
-export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}${o.nea ? `|N${o.gifts ?? ''}` : ''}`, () => {
+export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'king' ? o.color : ''}|${o.seed}|${o.fresh ? 1 : 0}|${snow}|${o.beast ? 1 : 0}${o.flowers ? 1 : 0}${o.horn ? 1 : 0}${o.nea ? `|N${o.gifts ?? ''}` : ''}`, () => {
   const s = o.seed;
   if (o.rank === 'king') {                                                 // 40x40, apoyada en y=38
     const a = new Art(40, 40), C = dye(o.color ?? '#d23a4a');
@@ -90,6 +90,13 @@ export const tombFrame = (o, snow = 0) => made(`TOMB|${o.rite}|${o.rank === 'kin
     return a.done(snow, 2);
   }
   mound(a, 12, 19, 9, 3.4, 3.2); if (!o.fresh) for (let i = 0; i < 12; i++) a.put(4 + Math.floor(nz(i, s, 3) * 16), 17 + Math.floor(nz(i, s, 5) * 4), M.leaf, 2.6 + (i & 1));
+  if (o.beast) {                                                           // la de un unicornio: una piedra clara con la espiral del cuerno tallada, y el cuerno clavado si nadie se lo llevó
+    for (let y = 6; y < 19; y++) for (let x = 5; x < 19; x++) { const u = (x + 0.5 - 12) / 6, v = (y + 0.5 - 15) / 8.6; if (Math.abs(u) ** 2.4 + Math.abs(Math.min(0, v)) ** 2.2 > 1) continue; a.put(x, y, M.white, 4 - u * 1.3 - (y - 6) * 0.07 + (vnoise(x / 2.4, y / 2, 5) > 0.7 ? -0.6 : 0)); }
+    for (let k = 0; k < 4; k++) a.box(10 + (k & 1), 9 + k * 2, 3, 1, M.stone, 1.6); a.sky(8, 6, 8, 2);
+    if (o.horn) for (let k = 0; k < 15; k++) { const X = 18 + Math.round(k * 0.22), t = k & 1 ? M.gold : M.white; a.put(X, 19 - k, t, 4.6); if (k < 9) a.put(X + 1, 19 - k, t, 3); }
+    if (o.flowers !== 0) for (const [x, y, q] of [[1, 18, 0], [7, 20, 3], [14, 20, 1]]) bunch(a, x, y, q);
+    return a.done(snow, 2);
+  }
   if (s % 3 === 0) {                                                       // estela de madera, con techito
     a.box(10, 5, 4, 13, M.wood, 3.2); a.box(10, 5, 1, 13, M.wood, 4.2); a.box(13, 5, 1, 13, M.wood, 2); for (let k = 0; k < 5; k++) { a.box(7 + k, 5 - k, 2, 2, M.beam, 3.8); a.box(15 - k, 5 - k, 2, 2, M.beam, 2.2); } a.box(11, 8, 2, 1, M.beam, 1); a.box(11, 10, 2, 1, M.beam, 1); a.box(11, 12, 2, 1, M.beam, 1); a.sky(7, 1, 10, 6);
   } else {                                                                 // lápida redondeada o piedra parada, cada una con su forma

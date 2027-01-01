@@ -24,6 +24,7 @@
 // · Los cazadores lo notan: prefieren al que renguea, al enfermo, al viejo y a la cría, como los lobos de Yellowstone que
 //   cazan sobre todo terneros y ciervos viejos.
 // Vital { stress, chronic, why, injury: { leg, sev, at, by }, ill: { k, sev, at }, imm: { k: hasta }, hpSeen } (con la partida).
+import { faded, frail } from '../world/unicorn-curse.js?v=903';
 import { coldAt } from '../world/frost.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -37,9 +38,9 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
-import { COR, PUL, wearOf } from '../world/lifespan.js?v=902';
-import { rush } from './unicorn.js?v=902';
-import { toxThought } from '../world/mutagen-sick.js?v=902';
+import { COR, PUL, wearOf } from '../world/lifespan.js?v=903';
+import { rush } from './unicorn.js?v=903';
+import { toxThought } from '../world/mutagen-sick.js?v=903';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
@@ -112,6 +113,7 @@ export function speedMul(w, e, run) {
   if (run) k *= 1 - 0.25 * wearOf(w, e, COR);
   if (v?.injury) k *= 1 - (run ? 0.55 : 0.42) * v.injury.sev;
   if (v?.ill) k *= 1 - 0.35 * Math.max(0, v.ill.sev - 0.2);
+  k *= frail(w.get(e, 'Brain'));                                         // con media vida (world/unicorn-curse.js)
   if (w.get(e, 'Species')?.id === 'unicorn') { const m = w.get(e, 'Mover'); if (m) k *= rush(m, run); }   // arranca despacio y cada vez corre más (ai/unicorn.js)
   return k;
 }
@@ -146,7 +148,7 @@ export function hungerMul(w, e) {
 }
 // Los viejos se cansan antes (systems/needs.js) y se curan más despacio.
 export const tireMul = (w, e) => 1 + 0.5 * senescence(w, e) + 0.5 * wearOf(w, e, PUL);
-export const healMul = (w, e) => (1 - 0.5 * senescence(w, e)) * illHeal(w.get(e, 'Vital')) * times(luckOf(w, e), 1.7, 0.6);
+export const healMul = (w, e) => faded(w.get(e, 'Brain')) ? 0 : (1 - 0.5 * senescence(w, e)) * illHeal(w.get(e, 'Vital')) * times(luckOf(w, e), 1.7, 0.6);
 // Estrés de ahora (0..1): los nerviosos de por sí más; para la vigilancia y la huida.
 export const stressOf = (w, e) => w.get(e, 'Vital')?.stress ?? 0;
 
