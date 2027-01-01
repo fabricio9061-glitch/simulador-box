@@ -3,15 +3,15 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=879';
+import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=880';
 import { chooseSite } from './townplan.js';
 import { opinion } from './social.js';
 import { factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=879';
-import { raiseWorks } from './raise-works.js?v=879';
-import { agreed } from './plea.js?v=879';
+import { landSite, startGrab } from './encroach.js?v=880';
+import { raiseWorks } from './raise-works.js?v=880';
+import { agreed } from './plea.js?v=880';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -68,8 +68,8 @@ export function spacious(grid, x, y, row = false) {
 export const overRuin = (grid, x, y, r = 3) => (grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < r && Math.abs(q[1] - y) < r);   // ahí hay algo que se puede arreglar (ruins.js)
 export const hutSite = (grid, village, kind = 'hut') => chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y, HOUSE_ART, kind === 'hut') && spacious(grid, x, y, kind === 'hut') && !overRuin(grid, x, y) });
 
-// En una isla muy chica ya no queda otro lugar: antes que dormir afuera usan el que se guardaba para el castillo o corren un sendero (v878).
-// Hasta la v877 el pueblo se quedaba con dos casas, o con ninguna, y la madera amontonada, sin decir por qué.
+// En una isla muy chica ya no queda otro lugar: antes que dormir afuera usan el que se guardaba para el castillo o corren un sendero (v880).
+// Hasta la v879 el pueblo se quedaba con dos casas, o con ninguna, y la madera amontonada, sin decir por qué.
 function snugSite(w, grid, village) {
   const st = w.get(village.storage, 'Structure'); if (!st || st.kind !== 'camp' || st.hall) return null;
   const was = st.snug; st.snug = 1; grid.takenAt = null;
@@ -173,7 +173,7 @@ function planUpgrade(w, grid, village, tick) {
   let food = 0, adults = 0;
   for (const k of ['berries', 'wheat', 'milk', 'meat', ...GOOD_FOOD_LIST]) food += store?.items[k] ?? 0;
   for (const e of w.query('Home')) if (isAdult(w, e)) adults++;
-  const tight = !!village.cramped;                                    // no entra otra casa y hay gente durmiendo afuera: agrandan las que hay, sin esperar a que sobre comida (v878)
+  const tight = !!village.cramped;                                    // no entra otra casa y hay gente durmiendo afuera: agrandan las que hay, sin esperar a que sobre comida (v880)
   if ((!tight && food < adults * 6) || (!tight && (grid.nextUpgradeAt ?? 0) > tick)) return;
   let best = null, score = -1;
   for (const h of village.huts) {
@@ -193,7 +193,7 @@ function planUpgrade(w, grid, village, tick) {
 // ¿Ya se instalaron? Lo primero es techo para todos y un campo sembrado: recién después el corral, el muelle, el cuartel y los talleres,
 // que se comían la madera de las casas y de la azada. Donde no se puede sembrar, alcanza con llevar tres días bajo techo.
 function settleDown(grid, v, people, beds, tick) {
-  if (typeof v.rooted === 'number') { v.stumpsOut = v.rooted; delete v.rooted; }   // de la v851 a la v878, arrancar un tocón anotaba acá mismo: el pueblo se creía instalado sin una casa y marcaba corral y cuartel
+  if (typeof v.rooted === 'number') { v.stumpsOut = v.rooted; delete v.rooted; }   // de la v851 a la v879, arrancar un tocón anotaba acá mismo: el pueblo se creía instalado sin una casa y marcaba corral y cuartel
   if (v.rooted) return;
   if (v.homesAt == null && (beds >= people || v.huts.length >= 5)) v.homesAt = tick;
   if (v.homesAt == null) return;
