@@ -1,0 +1,56 @@
+// La ficha «Recursos» (botón en Civilizaciones): todo lo que tiene un reino, por grupos; al tocar una cosa dice en qué pueblo está, en qué lugar y quién la lleva.
+// Y la bolsa de cada persona: la fila de casilleros de su ficha y su hoja. Los datos los junta world/goods.js.
+import { chev, link, pair, res } from './card.js?v=872';
+import { cap, head, pix, row, thingIcon } from './card-bits.js?v=872';
+import { cardIcon } from './icons-card.js?v=872';
+import { ITEM_NAMES } from '../world/build.js';
+import { called, grouped } from '../world/goods.js?v=872';
+import { flags } from './town-card.js?v=872';
+
+const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`, big = n => (n >= 10000 ? `${Math.floor(n / 1000)} mil` : n);
+// Lo guardado, por grupos y en casilleros parejos: dibujo, cuántas y qué es. tap: cada uno abre su página.
+export function goodsGrid(items, tap = false) {
+  const cell = ([k, n]) => `<${tap ? `button data-tab="g-${k}"` : 'div'} class="gcell">${pix(thingIcon(k))}<span><b>${big(n)}</b><small>${called(k, n)}</small></span></${tap ? 'button' : 'div'}>`;
+  return grouped(items).map(g => `<section class="ggroup"><h4 class="bh">${g.name}${g.k === 'food' && g.list.length > 1 ? `<em>${big(g.n)} en total</em>` : ''}</h4><div class="ggrid">${g.list.map(cell).join('')}</div></section>`).join('');
+}
+// G: realmGoods; who(e): { face, name } de quien lleva algo;
+export function goodsCard(G, { img, who }) {
+  const have = k => G.items[k] ?? 0, L = G.lacks, several = G.towns.length > 1;
+  const lack = L[0], need = ([icon, text, , t]) => row(icon, several ? text : cap(text), several ? `${t.name}:` : ''), days = G.days >= 10 ? '+10 d' : G.days < 1 ? '<1 d' : `${Math.floor(G.days)} d`;
+  const inHand = Object.entries(G.held).filter(([k]) => !have(k));
+  return { civ: true, kind: 'goods', img: img ?? flag(G.color), title: 'Recursos', sub: `${G.name} · ${several ? `${G.towns.length} pueblos · ` : ''}${folk(G.n)}`, line: lack ? cap(lack[1]) : `Comida para ${days}`, top: flags(G.caps, G, 'goods'),
+    tiles: [res('food', 'Comida', G.days / 6, '#c69735', days, 'los días que aguantan con lo guardado, si nadie trae más.', 'Comida', G.days < 2), ...[['wood', 'wood', 'Madera', '#b07a45', 40, 'para casas, herramientas y leña.'], ['stone', 'stone', 'Piedra', '#9aa0a8', 30, 'para casas de piedra, caminos y murallas.'], ['rock', 'iron', 'Hierro', '#c08a6a', 20, 'para herramientas y armas mejores. Sale de las vetas.']].map(([ic, k, name, c, full, why]) => res(ic, name, have(k) / (full * G.towns.length), c, big(have(k)), why))],
+    front: (lack ? `<div class="cfeel">${head('Lo que les falta')}${L.slice(0, 4).map(need).join('')}</div>` : '') + (goodsGrid(G.items, true) || '<p class="cnone">Todavía no guardaron nada</p>')
+      + (inHand.length ? `<section class="ggroup"><h4 class="bh">Solo lo tiene alguien encima</h4><div class="ggrid">${inHand.map(([k, n]) => `<button data-tab="g-${k}" class="gcell">${pix(thingIcon(k))}<span><b>${n}</b><small>${called(k, n)}</small></span></button>`).join('')}</div></section>` : ''),
+    links: pair(link(`data-realm="${G.id}"`, 'realms', 'Reino'), G.towns.length === 1 ? link(`data-town="${G.towns[0].id}"`, 'home', 'Pueblo') : link('data-towns', 'home', 'Pueblos')),
+    pages: k => { const q = k.startsWith('g-') && k.slice(2); return q && ITEM_NAMES[q] ? itemPage(G, q, who, several) : null; } };   // si se gastó mientras la mirabas, la página queda y dice que no hay
+}
+function itemPage(G, k, who, several) {
+  const S = G.spots[k] ?? [], kept = S.filter(s => s.who == null), by = S.filter(s => s.who != null), C = G.common(k), need = G.lacks.filter(q => q[1].includes(` de ${ITEM_NAMES[k]} `));
+  const place = s => `<div class="gline">${pix(several ? flag(s.t.color) : 'chest')}<span><b>${s.place}</b>${several ? `<small>${s.t.name}</small>` : ''}</span><em>${big(s.n)}</em></div>`;
+  return { img: thingIcon(k), title: cap(ITEM_NAMES[k]), sub: G.name, head: '',
+    html: `<h3 class="ctask">Guardado: ${big(G.items[k] ?? 0)}${G.held[k] ? ` · La gente lleva ${big(G.held[k])}` : ''}</h3>`
+      + need.map(([icon, text, , t]) => row(icon, several ? text : cap(text), several ? `${t.name}:` : '')).join('')
+      + `<div class="cfeel">${head('Dónde está')}${kept.map(place).join('') || row('chest', 'No queda nada guardado')}</div>`
+      + (C ? `<div class="cfeel">${head('De quién es')}${row('pals', C.free ? `${big(C.free)}` : 'nada', 'De todos:')}${row('sack', big(C.all - C.free), 'Con dueño:')}</div>` : '')
+      + (by.length ? `<div class="cfolk">${by.slice(0, 8).map(s => { const q = who(s.who); return `<button class="crow" data-id="${s.who}"><img class="cface" src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small>${several ? s.t.name : 'Lo lleva encima'}</small></span><em>${big(s.n)}</em>${chev}</button>`; }).join('')}</div>${by.length > 8 ? `<p class="cnone">Y ${by.length - 8} más lo llevan encima</p>` : ''}` : '') };
+}
+
+// ---- la bolsa de una persona ----
+const ROOM = 7;                                                             // casilleros a la vista; lo que no entra se cuenta en el último
+// B: carriedBy; W: wornBy. Siempre el mismo alto y los mismos casilleros: al cambiar lo que lleva no se corre nada de la ficha.
+export function bagRow(B, W) {
+  const L = [...Object.entries(B.items).sort((a, b) => b[1] - a[1]).map(([k, n]) => [thingIcon(k), called(k, n), n]), ...W.map(([k, name]) => [wornIcon(k), name, ''])], over = L.length > ROOM ? L.length - ROOM + 1 : 0, shown = over ? L.slice(0, ROOM - 1) : L;
+  const slots = [...shown.map(([ic, name, n]) => `<i class="on" title="${n ? `${n} ${name}` : name}">${pix(ic)}${n ? `<b>${big(n)}</b>` : ''}</i>`), ...(over ? [`<i class="on more">+${over}</i>`] : []), ...Array(Math.max(0, ROOM - shown.length - (over ? 1 : 0))).fill('<i></i>')];
+  return `<button class="cbag" data-tab="bolsa" aria-label="Ver lo que lleva encima"><span>Lleva</span>${slots.join('')}${chev}</button>`;
+}
+const wornIcon = k => (k === 'shield' || k === 'sword' || k === 'water' ? cardIcon(k) : thingIcon(k));
+// Su hoja: la bolsa, lo que tiene puesto o en la mano, y lo suyo que está guardado (own: los renglones de ownRows que hablan de sus cosas).
+export function bagSheet(B, W, coins, own) {
+  const pack = Object.keys(B.pack).length, bag = Object.fromEntries(Object.entries(B.items).map(([k, n]) => [k, n - (B.pack[k] ?? 0)]).filter(q => q[1] > 0)), cells = o => `<div class="ggrid">${Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<div class="gcell">${pix(thingIcon(k))}<span><b>${big(n)}</b><small>${called(k, n)}</small></span></div>`).join('')}</div>`;
+  const room = B.cap && B.cap < 999 ? `<em>${B.n} de ${B.cap}</em>` : '';
+  return `<section class="ggroup"><h4 class="bh">En la bolsa${room}</h4>${room ? `<span class="meter"><i style="width:${Math.min(100, B.n / B.cap * 100)}%;background:#c69735"></i></span>` : ''}${Object.keys(bag).length ? cells(bag) : row('sack', 'No lleva nada')}</section>`
+    + (pack ? `<section class="ggroup"><h4 class="bh">En el fardo, para comerciar</h4>${cells(B.pack)}</section>` : '')
+    + `<section class="ggroup"><h4 class="bh">Puesto y en la mano</h4>${W.length ? `<div class="glist">${W.map(([k, name, left]) => `<div class="gline">${pix(wornIcon(k))}<span><b>${name}</b></span>${left ? `<small>${left}</small>` : ''}</div>`).join('')}</div>` : row('axe', 'Ninguna herramienta ni abrigo')}</section>`
+    + (coins || own?.length ? `<section class="ggroup"><h4 class="bh">Suyo, guardado en el almacén</h4>${coins ? row('coin', `${coins} ${coins === 1 ? 'moneda' : 'monedas'}`) : ''}${(own ?? []).map(([ic, t]) => row(ic, cap(t))).join('')}</section>` : '');
+}

@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=870';
-import { landIcon } from './icons-land.js?v=870';
-import { cardIcon } from './icons-card.js?v=870';
-import { points } from './card-bits.js?v=870';
-import { showScene } from './card-scene.js?v=870';
+import { iconURL } from './icons.js?v=872';
+import { landIcon } from './icons-land.js?v=872';
+import { cardIcon } from './icons-card.js?v=872';
+import { points } from './card-bits.js?v=872';
+import { showScene } from './card-scene.js?v=872';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -101,7 +101,7 @@ const starts = k => OPEN.has(k) || k.startsWith('of-');                // of-: l
 const isOpen = k => starts(k) ? !secsOpen.has('-' + k) : secsOpen.has(k);
 // El dibujo de cada sección: con él se la encuentra sin leer.
 const SEC_ICON = { animo: 'calm', piensa: 'think', familia: 'heart', grupo: 'pals', come: 'berry', como: 'self', sabe: 'book', soldado: 'sword', organos: 'heart', sentidos: 'watch', casa: 'home', vida: 'life', que: 'info', es: 'info',
-  viven: 'home', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack', manda: 'star', duelos: 'sword', trofeos: 'skull', cuentan: 'scroll', hacen: 'pals', agravios: 'danger', caidos: 'skull', obras: 'star', arbol: 'life', curo: 'heal', bosque: 'life' };
+  viven: 'home', bolsa: 'sack', historia: 'scroll', despensa: 'chest', quejas: 'alarm', lealtad: 'crown', comida: 'bread', guarda: 'chest', utiles: 'axe', caza: 'meat', comercio: 'sack', manda: 'star', duelos: 'sword', trofeos: 'skull', cuentan: 'scroll', hacen: 'pals', agravios: 'danger', caidos: 'skull', obras: 'star', arbol: 'life', curo: 'heal', bosque: 'life' };
 const secIcon = ([k, , , , icon]) => (icon?.startsWith('data:') ? icon : cardIcon(icon ?? SEC_ICON[k] ?? 'info')) ?? cardIcon('info');
 function section(s) {
   const [k, name, sum, html] = s;
@@ -116,7 +116,7 @@ export function setStage(s) { if (s && stage && s.who === stage.who) { s.seen = 
 // En qué hoja va cada sección de un ser vivo. Lo que no tiene hoja propia cae en «Vida»; lo de FRONT se lee entero en la portada.
 const SHEETS = [['mente', 'Qué piensa', 'Mente', ['piensa', 'animo', 'novedades', 'fe', 'luz', 'notas']], ['como', 'Cómo es', 'Carácter', ['como', 'caracter', 'sabe', 'losabe', 'fama', 'obras', 'arbol', 'curo', 'trofeos']], ['cuerpo', 'Qué tan fuerte es', 'Cuerpo', ['fuerza', 'organos', 'soldado', 'rad']],
   ['sentidos', 'Qué percibe', 'Sentidos', ['sentidos']], ['suyos', 'Los suyos', 'Los suyos', ['familia', 'grupo']], ['come', 'Qué come', 'Comida', ['come']], ['casa', 'Su lugar', 'Lugar', ['casa', 'suyo']], ['vida', 'Su vida', 'Vida', ['meta', 'vida', 'recuerda', 'suerte', 'volvio', 'antes']]];
-const FRONT = ['peste', 'zombie', 'mutageno'], KNOWN = new Set([...FRONT, ...SHEETS.flatMap(d => d[3])]);
+const FRONT = ['peste', 'zombie', 'mutageno'], KNOWN = new Set([...FRONT, 'bolsa', ...SHEETS.flatMap(d => d[3])]);
 const sheetsOf = S => SHEETS.map(([k, title, name, L]) => {
   const l = [...L.flatMap(q => S.filter(s => s[0] === q)), ...(k === 'vida' ? S.filter(s => !KNOWN.has(s[0])) : [])];
   return { k, name, title: l.length === 1 ? l[0][1] : title, l };
@@ -155,10 +155,10 @@ const pencil = pen => (pen ? `<button class="pen" data-rename aria-label="${pen}
 const miniCard = ({ img, title, line }) => `<div class="cmini"><button data-fold aria-label="Ampliar ficha" title="Ampliar ficha">${img ? `<img src="${img}" alt="">` : ''}<span><b>${title}</b><small>${line}</small></span>${svg('M5 12h14M12 5v14')}</button>${SHUT}</div>`;
 // Cuántos cuadritos por renglón: hasta cinco, uno solo; más, dos renglones.
 const perRow = n => (n <= 5 ? n : n <= 10 ? 5 : Math.ceil(n / 2));
-function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
+function sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag }) {
   const mind = being && T.some(t => t.k === 'calma');                    // el que piensa lleva siempre el lugar del globo y la hoja de los suyos
   if (mind) { const has = SHEETS.filter(([k, , , L]) => k === 'suyos' || stage.seen?.has(k) ? !S.some(s => L.includes(s[0])) : false); S = [...S, ...has.map(([k, t, , L]) => [L[L.length - 1], t, k === 'suyos' ? 'Ahora no anda con nadie de los suyos' : 'Por ahora, nada', ''])]; }
-  const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab), thing = being ? null : S.find(s => s[0] === tab);
+  const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab), thing = being && tab !== 'bolsa' ? null : S.find(s => s[0] === tab);   // la bolsa (ui/goods-card.js) no es un tema más: se abre desde su fila
   if (stage && !at) stage.seen = new Set(D.map(d => d.k));               // un botón que ya estaba no se va: correría a los demás
   const say = being && /<p class="say">(.*?)<\/p>/.exec(S.find(s => s[0] === 'piensa')?.[3] ?? '')?.[1].replace(/[«»]/g, '');
   const Q = [tags].flat().filter(Boolean).map(readTag).filter(q => being || !/^Tranquil[oa]$/.test(q.name));
@@ -175,7 +175,7 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being }) {
   const spot = being || act, about = what ? `<div class="cact about" aria-live="polite"><strong>${what}</strong>${means ? `<div>${means}</div>` : ''}<button data-tip="${tip}" aria-label="Volver a la actividad" title="Volver a la actividad">${svg('M6 6l12 12M18 6L6 18', 16)}</button></div>` : '';
   return head + `<div class="cin${being ? ' fixed' : ''}">${being ? '' : top ?? ''}${spot ? about || `<div class="act cact"><span>${act ?? ''}</span></div>` : ''}`   // lo que explica un cuadrito va en el lugar de la actividad
     + (T.length ? `<div class="jars${few ? ' few' : ''}" style="--n:${perRow(T.length)}">${T.map(t => jar(t, t === picked, few && (!being || t.word === t.label))).join('')}</div>` : '')
-    + (spot ? '' : about)
+    + (spot ? '' : about) + (bag ?? '')
     + (n ? `<div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
     + (being ? top ?? '' : '') + front   // lo que aparece y desaparece va al final: no corre nada
     + (!being && S.length ? things(S) : '') + '</div>';
@@ -222,7 +222,7 @@ function keep(el, who) {
 
 try { more = localStorage.getItem('simuladorbox.panelOpen') === '1'; } catch {}
 export const PEN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/></svg>';
-export function setPanel(el, { img, whole, being = false, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false, civ = false, front, links, pages, kind, line }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
+export function setPanel(el, { img, whole, being = false, title, pen, sub, top, tags, act, tiles, secs, body, dead = false, face = false, full = false, civ = false, front, links, pages, kind, line, bag }) {   // full: en el celular va siempre entera, sin «Más» (adentro está todo lo que se vino a ver)
   const T = (tiles ?? []).filter(Boolean), S = (secs ?? []).filter(Boolean);
   el.hidden = false; el.classList.toggle('civ', civ);
   const size = `${innerWidth}x${innerHeight}`; if (el._size !== size) { el._size = size; el._html = ''; el._keep = null; }   // giraron el celular o achicaron la ventana: las medidas guardadas ya no valen
@@ -248,7 +248,7 @@ export function setPanel(el, { img, whole, being = false, title, pen, sub, top, 
   el.hidden = false; el.classList.toggle('scened', !!stage);
   if (stage) {
     el.classList.add('open'); el.classList.remove('has-more');
-    const html = sceneCard({ title, pen, sub, top, tags, act, T, S, being });
+    const html = sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag });
     if (el._html !== html) { const who = stage.who; el._html = html; el.innerHTML = html; keep(el, who); if (el._tab !== tab || el._who !== who) { el._tab = tab; el._who = who; el.scrollTop = 0; } }
     showScene(el, { body: whole ?? img, look: stage.look, float: stage.float, dead, tight: !!el.querySelector('.says') });
     return;
