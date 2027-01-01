@@ -5,7 +5,7 @@ import { GOOD_NAMES } from '../data/harvest.js';
 import { cutTree, inOrchard, leaveGap } from './trees.js';
 import { ROAD } from './roads.js';
 import { onCave, onRock } from './ground.js';
-import { canQuarry } from './quarry.js?v=901';
+import { canQuarry } from './quarry.js?v=902';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.

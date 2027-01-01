@@ -10,7 +10,7 @@ import { allVillages, factionOf, vidOf } from './kingdoms.js';
 import { TASKS } from './tasks.js';
 import { nameOf } from './family.js';
 import { DISEASES } from './disease.js';
-import { pantryOf } from './pantry.js?v=901';
+import { pantryOf } from './pantry.js?v=902';
 
 const id = v => v.id ?? 0, many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 export const storeOfTown = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') ?? null : null);
@@ -50,12 +50,12 @@ const GROUPS = [['leader', 'crown', 'Quien manda'], ['trader', 'sack', 'De viaje
 export function jobOf(w, e) {
   const b = w.get(e, 'Brain');
   if (lifeStage(w, e) === 'young') return 'kid';
-  return w.has(e, 'Leader') ? 'leader' : b?.trade || b?.envoy ? 'trader' : w.has(e, 'Healer') ? 'healer' : w.has(e, 'Soldier') ? 'soldier' : TASKS[b?.task] ? b.task : 'none';
+  return w.has(e, 'Leader') ? 'leader' : b?.trade || b?.envoy || b?.tie ? 'trader' : w.has(e, 'Healer') ? 'healer' : w.has(e, 'Soldier') ? 'soldier' : TASKS[b?.task] ? b.task : 'none';
 }
 // El oficio de uno, dicho de él o de ella. Quien manda lleva su cargo (rankLabel, en realm.js).
 const ONE = { trader: ['Comerciante', 'Comerciante'], healer: ['Sanador', 'Sanadora'], soldier: ['Guerrero', 'Guerrera'], farmer: ['Granjero', 'Granjera'], herder: ['Pastor', 'Pastora'], builder: ['Constructor', 'Constructora'], logger: ['Leñador', 'Leñadora'], miner: ['Minero', 'Minera'],
   fisher: ['Pescador', 'Pescadora'], gatherer: ['Recolector', 'Recolectora'], hunter: ['Cazador', 'Cazadora'], crafter: ['Artesano', 'Artesana'], keeper: ['Tendero', 'Tendera'], none: ['Sin tarea por ahora', 'Sin tarea por ahora'], kid: ['Chico', 'Chica'], leader: ['Quien manda', 'Quien manda'] };
-export function tradeOf(w, e) { const k = jobOf(w, e), g = GROUPS.find(q => q[0] === k); return { k, icon: g[1], name: w.get(e, 'Brain')?.envoy ? (w.get(e, 'Sex')?.sex === 'F' ? 'Enviada' : 'Enviado') : ONE[k][w.get(e, 'Sex')?.sex === 'F' ? 1 : 0] }; }
+export function tradeOf(w, e) { const k = jobOf(w, e), g = GROUPS.find(q => q[0] === k); return { k, icon: g[1], name: w.get(e, 'Brain')?.envoy ? (w.get(e, 'Sex')?.sex === 'F' ? 'Enviada' : 'Enviado') : w.get(e, 'Brain')?.tie ? 'De visita' : ONE[k][w.get(e, 'Sex')?.sex === 'F' ? 1 : 0] }; }
 export function jobsOf(w, people) {
   const by = {}; for (const e of people) (by[jobOf(w, e)] ??= []).push(e);
   return GROUPS.filter(([k]) => by[k]).map(([k, icon, name]) => ({ k, icon, name, who: by[k] }));

@@ -651,6 +651,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - Lo que era queda en `Brain.was`: de la persona, sus componentes (con `leaveTown`, el mismo de los mutantes) y su pareja; del mono, su alma. El que nació neandertal no tiene `was` y el Reloj no le hace nada.
 - Sus entierros pasan por `world/farewell.js`, como los de todos: `riteOf` marca `fare.nea` y lo propio está en `world/neander-rites.js`. La tumba lleva `st.nea` y `st.gifts`.
 - El hogar es el depósito del pueblo (`st.hearth`): si agregás algo que rompe edificios, no lo rompas, igual que al tótem.
+- **El trato con la gente** (v902): `world/neander-ties.js` decide quién visita, quién recibe, quién se enamora y qué sale de los hijos; los pasos están en `ai/jobs/neander-ties-jobs.js`. La visita va en `Brain.tie` y el que recibe, en `Brain.tieHost`: **lo que elija gente para un viaje nuevo tiene que mirar también `b.tie`**, además de `b.trade` y `b.envoy`. El que se muda por amor usa `Brain.trade` con `move`, `ask` y `love`. La mezcla es `Person.nea` (0 a 1; sin el dato, 1 si la raza es neandertal), y la del padre se guarda en `Pregnancy.nea`.
+- Cómo vive cada uno lo decide el pueblo y no la raza (`neanderScores`): el neandertal que vive con la gente trabaja como ellos, y la persona que vive con neandertales hace vida de fuego y caza.
 - Cazan con `HuntGame`, como la gente, pero siempre de cerca. `neanderScores` sube las ganas cuando ya hay otro cazando. No tienen guerreros ni obras de ciudad: las tablas de esas cosas no los nombran.
 - Se prueba con `node herramientas/reloj.mjs [semilla] [días] [carpeta]`.
 

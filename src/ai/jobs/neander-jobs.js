@@ -11,19 +11,19 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=901';
+import { isNeander } from '../../data/races.js?v=902';
 import { feel } from '../../world/feelings.js';
 import { ate } from '../../world/stress.js';
-import { alongside } from '../../world/war-chief.js?v=901';
+import { alongside } from '../../world/war-chief.js?v=902';
 import { gameAround, hasSpear, hearsOf, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=901';
-import { loreScores } from './lore-jobs.js?v=901';
-import { storeOf } from '../../world/alien-folk.js?v=901';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=901';
-import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=901';
+import { SAME } from './alien-jobs.js?v=902';
+import { loreScores } from './lore-jobs.js?v=902';
+import { storeOf } from '../../world/alien-folk.js?v=902';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=902';
+import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=902';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -41,11 +41,11 @@ const EATS = [...DRY_MEATS, ...RAW_MEATS, 'berries', 'apple', 'walnut'];
 const weak = (w, e) => { const h = w.get(e, 'Health'); return lifeStage(w, e) !== 'adult' || h.hp < h.max * 0.6 || w.has(e, 'Pregnancy'); };
 
 export function neanderScores(ctx, e, S) {
-  const { w, tick, village: v } = ctx; if (!isNeander(w, e)) return;
+  const { w, tick, village: v } = ctx; if (!neanderTown(v) || (w.get(e, 'Person').race && !isNeander(w, e))) return;   // lo decide el lugar: el neandertal que vive con la gente trabaja como ellos, y la persona que vive con neandertales hace vida de fuego y caza
   const b = w.get(e, 'Brain'), job = b.job?.type, stand = S.Stand ?? 0, chop = S.Chop ?? 0, mine = S.Mine ?? 0;
   for (const k in S) if (S[k] && !SAME.has(k) && k !== 'GazeAlien') S[k] = 0;
   if (stand > 0) { S.Stand = stand; return; }
-  if (!neanderTown(v) || w.get(e, 'Mood')?.break) return; const H = hearthOf(w, v), store = storeOf(w, v); if (!H || !store) return;
+  if (w.get(e, 'Mood')?.break) return; const H = hearthOf(w, v), store = storeOf(w, v); if (!H || !store) return;
   const n = w.get(e, 'Needs'), hp = w.get(e, 'Health'), m = mindOf(w, e), kid = lifeStage(w, e) === 'young', hour = ctx.clock.hour, people = ctx.villagers ?? 2, cd = b.cooldown ?? {}, can = k => job === k || (tick >= (cd[k] ?? 0) && tick >= (cd['no' + k] ?? 0));
   const food = foodOf(store), wood = countOf(store, 'wood'), hungry = n.hunger < 0.35, safe = !(S.Flee > 0) && !(S.Hide > 0);
   if (food + (H.meat ?? 0) > 1) for (const k of ['Forage', 'PickFruit', 'EatStored']) if (S[k] > 0) S[k] *= (H.meat ?? 0) >= 1 ? 0.35 : k === 'EatStored' ? 1 : 0.55;   // comen sobre todo carne: la fruta queda para cuando no hay, o para el que pasa al lado
@@ -145,7 +145,7 @@ export const NEANDER_JOBS = {
       if (!night && !(job.bite > 0) && !(n.hunger < 0.8 && (H.meat ?? 0) >= 1)) return 'DONE';
       const q = w.get(hearth(ctx), 'Position'), kid = lifeStage(w, e) === 'young'; facing(w.get(e, 'Position'), q.x); n.fun = Math.min(1, (n.fun ?? 1) + 0.001); if (H.lit && n.warm != null) n.warm = Math.min(1, n.warm + 0.002);
       if (!H.lit && night && !kid) { const s = storeOf(w, v); if (take(s, 'wood', 1)) { H.heat = 1; H.lit = true; } }
-      const all = [...w.query('Person', 'Brain')].filter(o => w.get(o, 'Brain').job?.type === 'FireNight' && isNeander(w, o) && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0));
+      const all = [...w.query('Person', 'Brain')].filter(o => w.get(o, 'Brain').job?.type === 'FireNight' && (w.get(o, 'Home')?.village ?? 0) === (v.id ?? 0));
       if (job.bite > 0) { job.act = null; job.label = `Comiendo ${ITEM_NAMES[rawOf(job.cut ?? 'meat')]} asada`; if (--job.bite === 0) { ate(w, e, job.cut ?? 'meat'); n.hunger = Math.min(1, n.hunger + (townKnows(v, 'ember') ? 0.65 : 0.5) * richness(job.cut)); } return 'RUNNING'; }
       if (n.hunger < 0.8 && (H.meat ?? 0) >= 1) {
         const first = !weak(w, e) && n.hunger > 0.25 && all.find(o => o !== e && weak(w, o) && w.get(o, 'Needs').hunger < 0.7 && !(w.get(o, 'Brain').job.bite > 0) && !w.get(o, 'Mover').path.length);

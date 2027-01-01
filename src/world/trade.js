@@ -6,8 +6,8 @@
 //   ai/jobs/trade-jobs.js. village.caravan es solo el aviso de que hay uno afuera.
 // · Por mar va el barco de carga (o el bote de cuero de la isla de hielo). Si allá hay muelle, amarra; si no, arrima en la playa.
 // · Comerciar hace que dos reinos se quieran más. Con tres cambios son socios: discuten menos y al rey le cuesta ir a la guerra.
-import { custom } from './customs.js?v=901';
-import { newsDeal } from './tidings.js?v=901';
+import { custom } from './customs.js?v=902';
+import { newsDeal } from './tidings.js?v=902';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
@@ -15,17 +15,17 @@ import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, sameRealm } from './realm.js?v=901';
+import { capitalOf, sameRealm } from './realm.js?v=902';
 import { relation } from './diplomacy.js';
 import { nameOf } from './family.js';
 import { skill } from './skills.js';
 import { BOATS, berthAt, dockWater, seaMask, seaRoute } from './fishing.js';
-import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=901';
-import { canBuild, tendBoats } from './envoy-boat.js?v=901';
-import { stallOf, stockOf } from './stall.js?v=901';
-import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=901';
-import { starting } from './race-start.js?v=901';
-import { herdWorth, pickHerd } from './drive.js?v=901';
+import { berthFree, berthsTaken, boatOf, seaworthy, riderOf } from './umiak.js?v=902';
+import { canBuild, tendBoats } from './envoy-boat.js?v=902';
+import { stallOf, stockOf } from './stall.js?v=902';
+import { asGift, closeSide, lots, sold, sums } from './ventures.js?v=902';
+import { starting } from './race-start.js?v=902';
+import { herdWorth, pickHerd } from './drive.js?v=902';
 import { bargain, bundle, count, FOOD, pack, PARTNERS, refuses, spare, townView, VALUE } from './market.js';
 
 export const LOAD = 8, HOLD = 16;                                                    // lo que entra en el barco (lo que se lleva a pie es lo que carga cada uno: 8, o 16 con cesta)
@@ -138,7 +138,7 @@ export function volunteer(w, v, people, sea, rng, tick) {
   let who = null, bw = 0.5 - 0.12 * custom(v, 'trade');
   for (const e of people) {
     const b = w.get(e, 'Brain'), n = w.get(e, 'Needs');
-    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.march || b.captive || b.walk || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
+    if (lifeStage(w, e) !== 'adult' || ['Soldier', 'Leader', 'Sick', 'Pregnancy', 'Healer', 'Grief'].some(k => w.has(e, k)) || v.head === e || b.trade || b.envoy || b.tie || b.march || b.captive || b.walk || b.canoe != null || b.trip || b.leave?.go || w.get(e, 'Mood')?.break || w.get(e, 'Mover')?.swim || w.get(e, 'Mover')?.aloft
       || n.energy < 0.4 || n.hunger < 0.3 || (n.warm ?? 1) < 0.35 || w.get(e, 'Health').hp < w.get(e, 'Health').max * 0.7 || (v.trek?.members ?? []).includes(e) || (sea && v.ice && !b.ice?.bote)) continue;   // nadie sale de viaje cansado, herido ni de duelo
     const m = mindOf(w, e), s = 0.35 * m.curious + 0.25 * m.social + 0.2 * m.bold + 0.15 * m.active + 0.5 * skill(w, e, 'trade') + gainful(w, v, e) - (b.tradeAt && tick - b.tradeAt < 2 * TPD ? 0.2 : 0) + rng() * 0.25;   // el que acaba de volver prefiere quedarse
     if (s > bw) { bw = s; who = e; }

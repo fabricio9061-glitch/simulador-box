@@ -3,18 +3,18 @@
 // · Los elfos se fijan en cómo tratan al bosque. · Los aliens tienen curiosidad por todos, y desconfían de quien vive peleando.
 // · Entre la gente depende del carácter de quien manda. (Todo esto lo decidimos nosotros.)
 // Que un regalo abra la puerta y que comerciar seguido haga confiar pasa de verdad: el kula de las islas Trobriand (en.wikipedia.org/wiki/Kula_ring).
-import { custom } from './customs.js?v=901';
-import { sayLife, viewOf } from './life.js?v=901';
+import { custom } from './customs.js?v=902';
+import { sayLife, viewOf } from './life.js?v=902';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { armedOf } from './armed.js';
 import { nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
-import { headOf, headTitle } from './race-lore.js?v=901';
-import { rankLabel } from './realm.js?v=901';
-import { temperOf } from './society.js?v=901';
-import { stumpsNear } from './elf-folk.js?v=901';
+import { headOf, headTitle } from './race-lore.js?v=902';
+import { rankLabel } from './realm.js?v=902';
+import { temperOf } from './society.js?v=902';
+import { stumpsNear } from './elf-folk.js?v=902';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const mixed = (a, b) => !!(a?.race || b?.race);                     // entre pueblos de la gente siguen las reglas de siempre (diplomacy.js)
@@ -24,7 +24,7 @@ export const adultsOf = (w, v) => [...w.query('Person', 'Health', 'Home')].filte
 export const rulerOf = (w, v) => (v?.race ? headOf(w, v) : v?.leader != null && w.has(v.leader, 'Person') && w.has(v.leader, 'Health') && !w.has(v.leader, 'Carcass') ? v.leader : null);
 export function rulerText(w, v, e = rulerOf(w, v)) {
   if (e == null) return '';
-  const F = w.get(e, 'Sex')?.sex === 'F', t = v.race ? headTitle(w, v, e).toLowerCase() : rankLabel(w, e); return `${F || t === 'primera luz' ? 'la' : 'el'} ${t} ${nameOf(w, e)}`;
+  const F = w.get(e, 'Sex')?.sex === 'F', t = v.race ? headTitle(w, v, e).toLowerCase() : rankLabel(w, e); if (/^(el|la) /.test(t)) return nameOf(w, e); return `${F || t === 'primera luz' ? 'la' : 'el'} ${t} ${nameOf(w, e)}`;
 }
 // La fuerza de un pueblo a ojo: cuántos adultos, cómo están y con qué se defienden.
 export const mightOf = (w, v) => adultsOf(w, v).reduce((n, e) => { const h = w.get(e, 'Health'); return n + h.hp / h.max * (0.7 + armedOf(w, e) * 0.5); }, 0);
