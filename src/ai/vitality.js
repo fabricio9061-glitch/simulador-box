@@ -37,9 +37,9 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
-import { COR, PUL, wearOf } from '../world/lifespan.js?v=880';
-import { rush } from './unicorn.js?v=880';
-import { toxThought } from '../world/mutagen-sick.js?v=880';
+import { COR, PUL, wearOf } from '../world/lifespan.js?v=881';
+import { rush } from './unicorn.js?v=881';
+import { toxThought } from '../world/mutagen-sick.js?v=881';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días
