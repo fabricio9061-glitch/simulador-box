@@ -1,22 +1,22 @@
 // Las medallas de los logros: un aro de bronce, plata u oro con una escena adentro, hecha con los dibujos del juego (el mismo animal, la misma
 // casa). Si una especie o un edificio se redibuja, su medalla cambia sola. Sin ganar, la misma medalla en gris; las secretas, con un candado.
 import { readPixels } from '../render/read-pixels.js';
-import { beastFrame } from '../render/beasts.js?v=866';
-import { humanFrame } from '../render/rig-human.js?v=866';
-import { portrait } from '../render/portrait.js?v=866';
-import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=866';
-import { boatArt } from '../render/yard.js?v=866';
+import { beastFrame } from '../render/beasts.js?v=867';
+import { humanFrame } from '../render/rig-human.js?v=867';
+import { portrait } from '../render/portrait.js?v=867';
+import { berryBushFrame, half, saplingFrame, treeFrame } from '../render/plants.js?v=867';
+import { boatArt } from '../render/yard.js?v=867';
 import { SPECIES } from '../data/species.js';
-import { potsFrame } from '../render/pots.js?v=866';
+import { potsFrame } from '../render/pots.js?v=867';
 import { hash } from '../core/rng.js';
-import { shipPic, wreckPic } from '../render/mothership.js?v=866';
-import { iconCanvas } from './icons.js?v=866';
-import { tombFrame } from '../render/tombs.js?v=866';
-import { mineCanvas } from '../render/mine.js?v=866';
-import { ruinFrame } from '../render/ruins.js?v=866';
-import { lifeCanvas } from './icons-life.js?v=866';
-import { landCanvas } from './icons-land.js?v=866';
-import { townCanvas } from './icons-town.js?v=866';
+import { shipPic, wreckPic } from '../render/mothership.js?v=867';
+import { iconCanvas } from './icons.js?v=867';
+import { tombFrame } from '../render/tombs.js?v=867';
+import { mineCanvas } from '../render/mine.js?v=867';
+import { ruinFrame } from '../render/ruins.js?v=867';
+import { lifeCanvas } from './icons-life.js?v=867';
+import { landCanvas } from './icons-land.js?v=867';
+import { townCanvas } from './icons-town.js?v=867';
 
 export const SIZE = 48;
 const hx = s => s.split(' ').map(c => '#' + c), { hypot, max, min, round } = Math;
@@ -42,7 +42,7 @@ function trim(src) {                                                    // el di
   if (x1 < 0) return src;
   const [c, g] = make(x1 - x0 + 1, y1 - y0 + 1); g.drawImage(src, -x0, -y0); return c;
 }
-const COL = { camazotz: '#5d4c4a', socavon: '#8c8c96', encono: '#8a9a5e', raigon: '#6f7f4e', amasijo: '#8a7ac0', engendro: '#b08a72', lobizon: '#6b7078', aracne: '#6e4c34', sobek: '#66704a', atomo: '#8d6f4a', bigfoot: '#6e4a34', coloso: '#6e4a5a', gorilla: '#4a4446', lion: '#cfa05c', bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
+const COL = { camazotz: '#5d4c4a', socavon: '#8c8c96', encono: '#8a9a5e', raigon: '#6f7f4e', amasijo: '#8a7ac0', engendro: '#b08a72', lobizon: '#6b7078', aracne: '#6e4c34', sobek: '#66704a', atomo: '#8d6f4a', bigfoot: '#6e4a34', coloso: '#6e4a5a', gorilla: '#4a4446', lion: '#cfa05c', bear: '#6b4a2e', rabbit: '#b59a7a', wolf: '#8d9299', fox: '#d9772b', deer: '#a8703f', moose: '#5a4030', unicorn: '#eef0f4', cow: '#c98b5a', sheep: '#eeeae0', cerdoli: '#7a5d4c', goat: SPECIES.goat.colors[0], elephant: SPECIES.elephant.colors[0], meerkat: SPECIES.meerkat.colors[0], otter: SPECIES.otter.colors[0], dog: SPECIES.dog.colors[0], cat: SPECIES.cat.colors[0], snake: SPECIES.snake.colors[0], boa: SPECIES.boa.colors[0] };
 const beast = (id, sex = 'M', young = false, color = COL[id]) => beastFrame(id, { sex, color, young, q: 0.37, shrink: (young ? 0.65 : sex === 'F' ? SPECIES[id].fem ?? 1 : 1) * (SPECIES[id].scale ?? 1) });
 const who = (color, sex = 'M', o = {}) => humanFrame({ color, hair: o.hair ?? '#5a3a22', skin: '#d9a47a' }, sex, o);
 const RED = '#c0504d', BLUE = '#4a78a8', GREEN = '#5a8a4a', OCHRE = '#c8963c';
@@ -99,6 +99,7 @@ const ART = {
   enjambre: () => [[landCanvas('hive'), 24, 42]], rompehielos: () => [[lifeCanvas('iceberg'), 24, 41, 0, 1], [crack(), 24, 37]], cena: () => [[portrait('spider'), 19, 35], [half(portrait('spider')), 36, 41, 1], [iconCanvas('heart'), 34, 22]], espuma: () => [[portrait('hedgehog'), 22, 39], [foam(), 35, 38]],
   martillo: () => [[portrait('seaotter'), 27, 40, 0, 1], [pebble(), 22, 28]], cunamar: () => [[portrait('seaotter'), 24, 40, 0, 1], [half(portrait('seaotter')), 25, 29]], balsa: () => [[portrait('seaotter'), 21, 37], [portrait('seaotter'), 27, 43, 1], [kelp(), 9, 44], [kelp(), 40, 44, 1]],
   pradera: () => [[kelp(), 11, 36], [kelp(), 38, 35, 1], [portrait('seaotter'), 24, 22], [portrait('urchin'), 16, 42], [portrait('urchin'), 32, 41]], corriente: () => [[half(portrait('urchin')), 11, 18], [half(portrait('clam')), 23, 22], [half(portrait('urchin')), 33, 28], [portrait('urchin'), 24, 42]], hondo: () => [[portrait('seaotter'), 24, 22], [portrait('clam'), 24, 42]],
+  agualimpia: () => [[beast('unicorn'), 21, 42], [half(landCanvas('water')), 38, 41]], falda: () => [[who(GREEN, 'F'), 11, 41], [beast('unicorn'), 31, 41, 1]],
   olvido: () => [[portrait('squirrel'), 16, 41], [saplingFrame('oak', 'green0', 1), 35, 41]], truco: () => [[portrait('squirrel'), 16, 41], [half(portrait('squirrel')), 37, 40, 1]],
   ajolote: () => [[portrait('axolotl'), 24, 38]], ajolotepata: () => [[kelp(), 8, 42], [portrait('axolotl'), 26, 38]], ajolotecria: () => [[half(portrait('axolotl')), 24, 30], [half(half(portrait('axolotl'))), 11, 43], [half(half(portrait('axolotl'))), 24, 45], [half(half(portrait('axolotl'))), 37, 43]],
   pulpocangrejo: () => [[half(portrait('octopus')), 17, 28], [portrait('crab'), 31, 42]], puertapiedra: () => [[half(portrait('octopus')), 24, 32], [pebble(), 13, 42], [pebble(), 24, 44, 1], [pebble(), 35, 42]],

@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=866';
-import { NATURE } from '../data/nature-kinds.js?v=866';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=866';
+import { RACES } from '../data/races.js?v=867';
+import { NATURE } from '../data/nature-kinds.js?v=867';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=867';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -96,6 +96,7 @@ export const TOOLS = [
   { id: 'aardvark', label: 'Cerdo hormiguero', color: '#b39a84', cat: 'life', role: 'wild', spawn: 'aardvark' },
   { id: 'anteater', label: 'Oso hormiguero', color: '#7e6e5c', cat: 'life', role: 'wild', bug: 'anteater' },
   { id: 'gorilla', label: 'Gorila', color: '#4a4446', cat: 'life', role: 'wild', spawn: 'gorilla' },
+  { id: 'unicorn', label: 'Unicornio', color: '#eef0f4', cat: 'life', role: 'myth', spawn: 'unicorn' },
   { id: 'bigfoot', label: 'Pie Grande', color: '#6e4a34', cat: 'life', role: 'myth', spawn: 'bigfoot' },
   { id: 'elephant', label: 'Elefante', color: '#8b8683', cat: 'life', role: 'wild', spawn: 'elephant' },
   { id: 'wolf',  label: 'Lobo',     color: '#8d9299', cat: 'life', role: 'hunt', spawn: 'wolf' },
@@ -195,13 +196,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=866';
-import { iconURL } from './icons.js?v=866';
-import { townIcon } from './icons-town.js?v=866';
-import { landIcon } from './icons-land.js?v=866';
-import { iconHD } from './icons-hd.js?v=866';
-import { lifeIcon } from './icons-life.js?v=866';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=866';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=867';
+import { iconURL } from './icons.js?v=867';
+import { townIcon } from './icons-town.js?v=867';
+import { landIcon } from './icons-land.js?v=867';
+import { iconHD } from './icons-hd.js?v=867';
+import { lifeIcon } from './icons-life.js?v=867';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=867';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -259,6 +260,7 @@ const TIPS = {
   cobra: 'Cobra: vive en la sabana. Caza ratones y otras serpientes. Si alguien se le arrima, se para y abre el capuchón: es venenosa',
   boa: 'Boa: vive en la selva, casi siempre enroscada en un árbol. No tiene veneno: atrapa a la presa y la aprieta', bear: 'Osos: fuertes; cada uno elige una cueva o cava su osera, donde duerme y tiene la cría; a veces dos pelean por la misma cueva', human: 'Aldeano: se suma a la aldea',
   gorilla: 'Gorilas: viven en familia en la selva, con un macho de lomo plateado que los guía. Comen hojas y tallos, y cada noche se arman un nido nuevo. Para avisar, el macho se golpea el pecho',
+  unicorn: 'Unicornios: solo están si los ponés vos. Andan solos y son mansos con los demás animales. Con el cuerno limpian el agua antes de tomar, y el enfermo que toma ahí mejora. Su enemigo es el león: lo embisten con el cuerno. A veces uno apoya la cabeza en la falda de una muchacha tranquila y se duerme',
   bigfoot: 'Pie Grande: el que soltás desde acá se queda en la isla. Dicen que a veces anda otro, de paso, por lo más cerrado del bosque. Es tímido: de día se esconde en el monte y sale de noche. Golpea los troncos, tira piedras y deja huellas enormes. No todos los que lo ven reaccionan igual',
   lion: 'Leones: viven en manada en la sabana. Duermen casi todo el día a la sombra, cazan juntos cuando baja el sol y rugen para que se sepa dónde viven',
   moose: 'Alces: viven en la tierra nevada, cada uno por su lado. Comen ramitas y corteza; frente a los lobos muchas veces se plantan y patean',

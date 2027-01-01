@@ -5,10 +5,10 @@
 // saltan si alguien se acerca y las gallinas se los comen. Los osos asaltan panales y los aldeanos sacan miel.
 // Los insectos son livianos (no son entidades), pero nacen de huevos que ponen sus padres (ver insect-life.js) y se
 // guardan con la partida, igual que flores, panales y hormigueros.
-import { writheStep } from './mutagen-sick.js?v=866';
+import { writheStep } from './mutagen-sick.js?v=867';
 import { being, gnat } from './being.js';
 import { hatchTiny, tinyStep, tinyText } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=866';
+import { hourOf } from '../core/calendar.js?v=867';
 import { maggotStep, maggotLife, maggotText, inWaterBug, antTakes, looseGrub } from './maggots.js';
 import { beetleStep, beetleLife, beetleText, beetleScare, buriedBeetle, beetleAloft } from './beetles.js';
 import { webCatch, spiderStep, spiderSense, spiderLife, tearWebs, spiderInfo, inOpen } from './spiders.js';
@@ -29,8 +29,8 @@ import { along, stepDry, trailOf, waterAt } from './dry-steps.js';
 import { cropBite, nibbleCrop } from './farm.js';
 import { bugOut } from './anywhere.js';
 import { frenzyStep } from './frenzy.js';
-import { heedDoing, heedStep } from './heed-small.js?v=866';
-import { arrivedAt } from './whisper.js?v=866';
+import { heedDoing, heedStep } from './heed-small.js?v=867';
+import { arrivedAt } from './whisper.js?v=867';
 import { calmOf, madOf } from './mad.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { hash } from '../core/rng.js';
@@ -41,7 +41,7 @@ import { atRock } from './bare-rock.js';
 import { FARM } from './farm.js';
 import { floatText } from '../core/fx.js';
 import { bugLifeStep, newBugLife } from './insect-life.js';
-import { hushBugs } from './lifeless.js?v=866';
+import { hushBugs } from './lifeless.js?v=867';
 import { flyStep, flyLife } from './flies.js';
 import { mosquitoStep, wrigglerStep, wrigglerLife, mosquitoLife, mosquitoText } from './mosquitoes.js';
 import { tiredRest } from './tired.js';
@@ -49,7 +49,7 @@ import { bugChill, isNumb, coldTile, coldBug } from './bug-cold.js';
 import { bugExit } from './bug-exit.js';
 import { fallIn, floatStep, driftStep, soak, dries, inWater } from './fly-water.js';
 import { mindTick, release, die, notices, fleeScale, scared, mindOfC } from './critter-mind.js';
-import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=866';
+import { defender, forager, ownHours, scoutish, willDefend } from '../ai/own-hours.js?v=867';
 import { flowerClash, isTall } from './flower-room.js';
 import { plantTall, crowded } from './sunflowers.js';
 import { remember, bestMemory, dangerAt } from '../ai/mind.js';
@@ -521,7 +521,7 @@ function hop(grid, rng, b, from) {
   b.t = 60;
 }
 
-const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli']);
+const GRAZERS = new Set(['gorilla', 'cow', 'elephant', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'boar', 'pig', 'cerdoli']);
 // Cómo nace cada bicho (de un huevo, o la mariposa del capullo), con su sexo: las hembras después ponen huevos.
 const sexOf = rng => rng() < 0.5 ? 'M' : 'F';
 const MAKE = {

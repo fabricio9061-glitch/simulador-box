@@ -13,10 +13,10 @@ import { villageById } from './kingdoms.js';
 import { singe } from './sear.js';
 import { rose } from './risen.js';
 import { SPENT } from './luck.js';
-import { mendOrgans } from './lifespan.js?v=866';
+import { mendOrgans } from './lifespan.js?v=867';
 
 // Quién lo mató, para tenerle miedo a esa especie.
-const KILLER = { camazotz: 'camazotz', socavón: 'socavon', encono: 'encono', raigón: 'raigon', amasijo: 'amasijo', engendro: 'engendro', dragón: 'dragon', lobo: 'wolf', oso: 'bear', zorro: 'fox', jaguar: 'jaguar', cocodrilo: 'caiman', león: 'lion', 'oso polar': 'polar', tiburón: 'shark', orca: 'orca', serpiente: 'snake', cobra: 'cobra', boa: 'boa', jabalí: 'boar', alce: 'moose', elefante: 'elephant', gorila: 'gorilla', coloso: 'coloso', atomosaurio: 'atomo', sobek: 'sobek', aracne: 'aracne', lobizon: 'lobizon', 'pie grande': 'bigfoot', escorpión: 'scorpion', águila: 'eagle', búho: 'owl' };
+const KILLER = { camazotz: 'camazotz', socavón: 'socavon', encono: 'encono', raigón: 'raigon', amasijo: 'amasijo', engendro: 'engendro', dragón: 'dragon', lobo: 'wolf', oso: 'bear', zorro: 'fox', jaguar: 'jaguar', cocodrilo: 'caiman', león: 'lion', 'oso polar': 'polar', tiburón: 'shark', orca: 'orca', serpiente: 'snake', cobra: 'cobra', boa: 'boa', jabalí: 'boar', alce: 'moose', unicornio: 'unicorn', elefante: 'elephant', gorila: 'gorilla', coloso: 'coloso', atomosaurio: 'atomo', sobek: 'sobek', aracne: 'aracne', lobizon: 'lobizon', 'pie grande': 'bigfoot', escorpión: 'scorpion', águila: 'eagle', búho: 'owl' };
 const AGED = SPENT;
 const VIGOR = 0.38, MORE = 0.76;                                           // con cuánta salud vuelve, y (al que murió de viejo) en qué parte de su vida queda
 

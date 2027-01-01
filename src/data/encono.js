@@ -10,7 +10,7 @@ SPECIES.encono = {
   sight: 13, meat: 150, attack: 100, meal: 40, rush: 8, prey: [], hungryPrey: [],
   gestationDays: 6, restAfterBirth: 3, litter: [1, 1], twinChance: 0, wean: 0.6, colors: ['#8a9a5e', '#a08a68'], spot: '#c05a9c',
 };
-const GAME = ['cow', 'sheep', 'goat', 'pig', 'cerdoli', 'boar', 'deer', 'moose', 'elephant', 'lion', 'gorilla', 'bear', 'wolf', 'dog', 'fox', 'chicken', 'rabbit'];
+const GAME = ['cow', 'sheep', 'goat', 'pig', 'cerdoli', 'boar', 'deer', 'moose', 'unicorn', 'elephant', 'lion', 'gorilla', 'bear', 'wolf', 'dog', 'fox', 'chicken', 'rabbit'];
 FOODWEB.encono = { name: 'Encono', level: 5, eats: [...GAME, 'human', 'carroña'] };
 CAUSE.encono = 'encono';
 // Le escapan todos, también los que lo querían; los otros mutantes lo miran de frente.

@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=866';
-import { hueShadeHex } from './pixel-light.js?v=866';
-import { half } from './plants.js?v=866';
-import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=866';
+import { limb as taper } from './flesh.js?v=867';
+import { hueShadeHex } from './pixel-light.js?v=867';
+import { half } from './plants.js?v=867';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=867';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=866';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=866';
-import { rideKey, stroke, gripAt } from './rowing.js?v=866';
-import { raceArms } from './race-arms.js?v=866';
-import { heldBody } from './in-arms.js?v=866';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=867';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=867';
+import { rideKey, stroke, gripAt } from './rowing.js?v=867';
+import { raceArms } from './race-arms.js?v=867';
+import { heldBody } from './in-arms.js?v=867';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();
@@ -588,7 +588,7 @@ function sideView(P, B, st, o, q) {
   const hipX = 16 + (zp?.step ?? 0) + (q.fl?.step ?? 0), hipY = B.hip + bob + crouch;
   const shY = B.sh + bob + crouch + (q.tired > 0.66 ? 1 : 0), shX = hipX + lean;
   // cada pie donde quedó clavado (o en el aire, pisando adelante); en la cuesta, el pie de arriba apoya más alto
-  const legs = sat ? [[hipX + 4, hipY + 4], [hipX + 6, hipY + 4]] : zp ? Ph.feet.map(([fx, fy], i) => [16 + fx + zp.step * (zp.lift ? 1 : i ? 1.3 : 0.5), B.ank - fy - zp.lift - Math.round(fx * q.slope)]) : Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
+  const legs = sat?.lap ? [[hipX + 6, B.ank], [hipX + 8, B.ank]] : sat ? [[hipX + 4, hipY + 4], [hipX + 6, hipY + 4]] : zp ? Ph.feet.map(([fx, fy], i) => [16 + fx + zp.step * (zp.lift ? 1 : i ? 1.3 : 0.5), B.ank - fy - zp.lift - Math.round(fx * q.slope)]) : Ph.feet.map(([fx, fy]) => [hipX + fx, B.ank - fy - Math.round(fx * q.slope)]);
   const arm = (far) => {                                                    // brazos (péndulos) que se balancean al revés que las piernas
     const sw = (far ? -1 : 1) * Ph.sw;
     return [shX + 0.5 + sw + (run ? 1 : 0), shY + B.arm - (run ? 2 : 0) - Math.abs(sw) * 0.25];

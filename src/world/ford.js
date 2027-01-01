@@ -35,7 +35,7 @@ function mask(grid) {
 export const fordAt = (grid, i) => i >= 0 && !grid.built?.[i] && !!mask(grid)[i];
 export const fordXY = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && fordAt(grid, Y * grid.w + X); };
 
-const COST = { elephant: 2, moose: 2, bear: 2.3, bigfoot: 2.3, cow: 3, deer: 3, gorilla: 5, human: 3.5, cat: 12, sheep: 7, goat: 7, hen: 9, chicken: 9, meerkat: 10 }, NEVER = new Set(['otter']);
+const COST = { elephant: 2, moose: 2, bear: 2.3, bigfoot: 2.3, cow: 3, deer: 3, unicorn: 3, gorilla: 5, human: 3.5, cat: 12, sheep: 7, goat: 7, hen: 9, chicken: 9, meerkat: 10 }, NEVER = new Set(['otter']);
 // Lo que le cuesta una casilla de agua a esa especie (la tierra firme vale 1). 0: no entra caminando.
 export function wadeCost(id, sp) {
   if (!id || sp?.mutant || NEVER.has(id)) return 0;

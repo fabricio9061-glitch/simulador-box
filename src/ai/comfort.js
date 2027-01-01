@@ -9,8 +9,8 @@
 //   anda solo se hace un ovillo al reparo, y si hay sol se echa al sol.
 // · El oso polar se recalienta con solo andar mucho y se mete al mar. Las aves no transpiran: abren el pico y hacen temblar la garganta; con frío esponjan
 //   las plumas y esconden una pata (Stanford, «Temperature Regulation and Behavior»). El buitre se moja las patas.
-import { feltOf } from '../world/body-heat.js?v=866';
-import { canopy, sunUp } from '../world/cold-blood.js?v=866';
+import { feltOf } from '../world/body-heat.js?v=867';
+import { canopy, sunUp } from '../world/cold-blood.js?v=867';
 import { goTo } from './jobs/ethology-jobs.js';
 import { groupOf } from './herd.js';
 import { groundVia } from '../world/ground-path.js';
@@ -26,7 +26,7 @@ import { FIRST_LAND } from '../world/biomes.js';
 import { goingHome } from '../world/habitat.js';
 import { social } from '../world/animal-life.js';
 
-const WADES = new Set(['cow', 'deer', 'moose', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
+const WADES = new Set(['cow', 'deer', 'moose', 'unicorn', 'bear', 'wolf', 'elephant', 'otter', 'bigfoot', 'lobizon']);   // a estos les gusta meterse al agua (el jabalí y el chancho van al barro: Wallow)
 const MUTANT = new Set(['coloso', 'socavon', 'engendro', 'encono', 'raigon', 'amasijo', 'lobizon']);   // sienten el calor y el frío, pero su mente rota no para a cuidarse
 const count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };
 // Desde cuánto le molesta.

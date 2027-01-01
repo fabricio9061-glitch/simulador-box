@@ -4,7 +4,7 @@
 // Fuentes: lobos, en.wikipedia.org/wiki/Wolf_communication · osos, livescience.com (duelo de dos machos en Katmai) · elefantes, elephantvoices.org (dueling, tusking) ·
 // carneros y chivos, sheep101.info/sheepandgoats.html · alces, nps.gov (aps-v5-i1-c7) · ciervas que boxean, Scientific American · cerdos, msdvetmanual.com ·
 // jaguar, ielc.libguides.com/sdzg/factsheets/jaguar (mata de un mordisco en el cráneo o de un manotazo) · oso polar, polarbearsinternational.org (la cabeza gacha y las orejas para atrás; parados, a los empujones).
-import { forceOf } from '../world/mettle.js?v=866';
+import { forceOf } from '../world/mettle.js?v=867';
 import { SPECIES } from '../data/species.js';
 import { openWay } from '../world/height.js';
 import { halfLong, halfOf } from '../world/bodies-apart.js';
@@ -13,7 +13,7 @@ import { mindOf } from './mind.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { muzzleOf } from './reach.js';
 
-const FIGHTERS = new Set(['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'boar', 'pig', 'cerdoli']);
+const FIGHTERS = new Set(['wolf', 'bear', 'elephant', 'cow', 'sheep', 'goat', 'deer', 'moose', 'unicorn', 'boar', 'pig', 'cerdoli']);
 const CLAWS = new Set(['jaguar', 'polar']);                                // criaturas (world/critters.js) que pelean con golpes propios
 const idOf = (w, e) => typeof e === 'number' ? w.get(e, 'Species')?.id : e?.k, male = (w, e) => w.get(e, 'Sex')?.sex === 'M';
 export const fighter = (w, e) => typeof e === 'number' ? FIGHTERS.has(idOf(w, e)) : CLAWS.has(e?.k);
@@ -32,6 +32,7 @@ export function pickMove(ctx, e, foe) {
     case 'goat': return r < 0.6 ? 'crash' : 'hook';
     case 'deer': return !male(w, e) ? 'stomp' : r < 0.4 ? 'ram' : 'hook';
     case 'moose': return !male(w, e) || r < 0.6 ? 'stomp' : 'hook';
+    case 'unicorn': return r < 0.5 ? 'hook' : r < 0.8 && !tiny ? 'ram' : 'stomp';   // primero el cuerno; también patea y muerde (Ctesias)
     case 'pig': return r < (male(w, e) ? 0.5 : 0.2) ? 'slash' : 'nip';
     case 'boar': case 'cerdoli': return r < (male(w, e) ? 0.85 : 0.5) ? 'slash' : 'nip';
   }

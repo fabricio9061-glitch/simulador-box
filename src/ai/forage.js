@@ -29,6 +29,7 @@ export const PLANT_FOOD = {
   gorilla: { bush: true, fall: set(SOFT, 'coconut', FUNGI), high: set(LOW), left: 0.3, give: 0.05, extra: 0.12 },
   elephant: { bush: true, fall: set(SOFT, CACTUS, 'walnut', 'coconut', 'baobab'), high: set(SOFT, CACTUS, 'walnut', 'coconut', 'baobab'), left: 0, give: 0.04, extra: 0.1 },
   moose: { fungi: 3, bush: true, fall: set(LOW, FUNGI), high: set(LOW), left: 0.3, give: 0.05 },
+  unicorn: { bush: true, fall: set(SOFT), high: set(LOW), left: 0.4, give: 0.06, leaf: 'both' },
   cow: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.5, give: 0.05, leaf: 'both' },
   sheep: { bush: true, fall: set(SOFT), give: 0.07, leaf: 'bush' },
   goat: { bush: true, fall: set(SOFT, CACTUS), high: set(LOW, CACTUS), left: 0.35, give: 0.07, leaf: 'both' },
@@ -105,7 +106,7 @@ export function biteFruit(grid, id, i) {
 const EATERS = { tortoise: 'las tortugas de tierra', monkey: 'los monos', squirrel: 'las ardillas', cerdoli: 'los cerdolíes' };
 export const fungiText = () => `Las setas se comen: las juntan los aldeanos, los orcos, los elfos, los aliens y los neandertales, y los enanos además las cultivan. De los animales, las comen ${list(Object.keys(FOODWEB).filter(id => id !== 'human' && FOODWEB[id].eats.includes('hongos')).map(id => MANY[id] ?? EATERS[id] ?? FOODWEB[id].name.toLowerCase()))}.`;
 // Para la ficha del árbol: quiénes comen su fruta.
-const MANY = { socavon: 'los socavones', encono: 'los enconos', raigon: 'los raigones', amasijo: 'los amasijos', engendro: 'los engendros', lobizon: 'los lobizones', aracne: 'las arañas mutadas', sobek: 'los cocodrilos mutados', atomo: 'los atomosaurios', bigfoot: 'los pie grandes', coloso: 'los colosos', gorilla: 'los gorilas', elephant: 'los elefantes', moose: 'los alces', cow: 'las vacas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', boar: 'los jabalíes', pig: 'los cerdos', rabbit: 'los conejos', mouse: 'los ratones', chicken: 'las gallinas', bear: 'los osos', fox: 'los zorros' };
+const MANY = { socavon: 'los socavones', encono: 'los enconos', raigon: 'los raigones', amasijo: 'los amasijos', engendro: 'los engendros', lobizon: 'los lobizones', aracne: 'las arañas mutadas', sobek: 'los cocodrilos mutados', atomo: 'los atomosaurios', bigfoot: 'los pie grandes', coloso: 'los colosos', gorilla: 'los gorilas', elephant: 'los elefantes', moose: 'los alces', unicorn: 'los unicornios', cow: 'las vacas', sheep: 'las ovejas', goat: 'las cabras', deer: 'los ciervos', boar: 'los jabalíes', pig: 'los cerdos', rabbit: 'los conejos', mouse: 'los ratones', chicken: 'las gallinas', bear: 'los osos', fox: 'los zorros' };
 const list = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} y ${a.at(-1)}`;
 export function eatersText(p) {
   const who = k => Object.keys(MANY).filter(id => PLANT_FOOD[id][k]?.has(p.item)).map(id => MANY[id]), high = who('high'), low = who('fall');

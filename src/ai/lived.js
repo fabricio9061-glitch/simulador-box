@@ -21,7 +21,7 @@ export const way = (H, k, tick = tickNow()) => { const r = H?.ways?.[k]; return 
 export const wayE = (w, e, k) => way(w.get(e, 'Brain'), k);
 
 // Los que viven en grupo tienen a quién buscar. El solitario, casi no.
-const LONE = new Set(['bear', 'polar', 'jaguar', 'anteater', 'aardvark', 'ratel', 'moose', 'fox', 'cat', 'snake', 'viper', 'cobra', 'boa', 'owl', 'eagle', 'heron', 'caiman', 'bigfoot']);
+const LONE = new Set(['bear', 'polar', 'jaguar', 'anteater', 'aardvark', 'ratel', 'moose', 'unicorn', 'fox', 'cat', 'snake', 'viper', 'cobra', 'boa', 'owl', 'eagle', 'heron', 'caiman', 'bigfoot']);
 const flocks = (w, x) => { const id = isE(x) ? w.get(x, 'Species')?.id : x.k; return isE(x) && w.has(x, 'Person') ? 1 : LONE.has(id) ? 0.2 : SPECIES[id]?.herd ? 1.05 : 0.7; };
 
 // Las formas de tomárselo. m: su carácter; k: cuánto le importaba.
