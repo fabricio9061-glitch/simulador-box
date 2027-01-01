@@ -1,4 +1,5 @@
 // Las ofrendas (src/world/offerings.js): node herramientas/ofrendas.mjs [semilla] [días] [carpeta]
+// PARTE=casos QUE=animal: con altar, despensa y corral ya puestos, sigue a la gente paso a paso y dice por qué dejó de llevarlo.
 // PARTE=dias: a tres pueblos (uno te quiere, otro te teme, otro apenas cree) se les pide de a una cosa, y cuenta qué hizo cada uno. PARTE=ficha: capturas.
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), semilla = +(process.argv[2] ?? 2026), dias = +(process.argv[3] ?? 2), salida = process.argv[4] ?? '/tmp/ofrendas', PARTE = process.env.PARTE ?? 'dias', [ANCHO, ALTO] = (process.env.TAM ?? '1280x800').split('x').map(Number);
@@ -15,6 +16,15 @@ await pag.evaluate(async () => {
   [[undefined, 10], ['orc', 7], ['elf', 7]].forEach(([r, n], k) => { if (at[k]) for (let i = 0; i < n; i++) S.summon(at[k][0] + i % 3, at[k][1] + (i / 3 | 0), r); });
   S.simulate(151); const url = n => performance.getEntriesByType('resource').map(r => r.name).find(q => q.includes(n)), P = await import(url('/world/prayers.js')), X = await import(url('/world/faith.js')), O = await import(url('/world/offerings.js')), Y = await import(url('/world/worship.js')), towns = () => [S.village, ...(S.village?.rivals ?? [])].filter(v => v?.center), folk = v => [...w.query('Person', 'Health', 'Home', 'Needs')].filter(e => (w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && !w.has(e, 'Carcass'));
   window.Q = { towns, folk, w, P, X, O, Y, m };
+  // Deja un pueblo listo: altar hecho, despensa y un corral con ovejas.
+  const B = (await import(url('/world/build.js'))).BUILD, sp = await import(url('/entities/spawn.js')), rng = Object.assign(() => Math.random(), { gauss: (m = 0, s = 1) => m + s * (Math.random() - 0.5) });
+  Q.pen = (v, kind = 'sheep', n = 6) => {
+    const [cx, cy] = v.center; let best = null, bd = 99; const free = (x, y) => { for (let b = -3; b <= 5; b++) for (let a = -5; a <= 5; a++) { const i = (y + b) * m.w + x + a; if (!m.inside(x + a, y + b) || !m.passable(x + a, y + b) || m.tree[i] || m.built[i] || m.blocked[i]) return false; } return true; };
+    for (let dy = -28; dy <= 28; dy++) for (let dx = -28; dx <= 28; dx++) { const d = Math.hypot(dx, dy); if (d > 6 && d < bd && free(cx + dx, cy + dy)) { bd = d; best = [cx + dx, cy + dy]; } } if (!best) return false; const [x, y] = best;
+    for (let b = -2; b <= 3; b++) for (let a = -4; a <= 4; a++) if (Math.abs(a) === 4 || b === -2 || b === 3) m.built[(y + b) * m.w + x + a] = a === 0 && b === 3 ? B.GATE : B.FENCE; m.buildVersion++;
+    for (let k = 0; k < n; k++) { const c = sp.spawnAnimal(w, rng, kind, x - 2 + k % 5, y + (k / 5 | 0) + 0.5, { ageFrac: 0.4, sex: k < 2 ? 'M' : 'F' }); w.add(c, 'Livestock', { milk: 0, led: false, penned: true }); } return true;
+  };
+  Q.ready = v => { const e = folk(v).find(e => X.creed(w, e).k === 'you'), a = e != null && (Y.altarFor(w, v, 'you') ?? Y.startAltar(w, m, v, e, S.clock.tick)); if (a == null || a === false) return 'sin lugar para el altar'; w.get(a, 'Structure').lv = 1; Object.assign(w.get(v.storage, 'Inventory').items, { berries: 30, wheat: 10, bread: 10, hide: 2, gold: 2 }); return Q.pen(v) ? 'listo' : 'sin lugar para el corral'; };
   [[0.6, 0.6], [0.5, -0.6], [0.35, 0]].forEach(([c, view], k) => { const v = towns()[k]; if (v) for (const e of folk(v)) { const f = X.fe(w, e); if (e % 5) { f.d.you = c; f.view = view; } } });
 });
 const fin = async () => { console.log(malo.length ? `FALLA: ${[...new Set(malo)].slice(0, 6).join('\n')}` : 'todo bien'); await nav.close(); srv.close(); process.exit(malo.length ? 1 : 0); };
@@ -28,6 +38,14 @@ if (PARTE === 'dias') {
     }, [k, dias]); console.log(`== ${k} (${Math.round((Date.now() - t) / 1000)} s, día ${r[2]})\n${r[0].join('\n')}\n${JSON.stringify(r[1])}`);
   }
   await fin();
+}
+if (PARTE === 'casos') {
+  const r = await pag.evaluate(k => {
+    const { towns, folk, w, O, X, Y, m } = Q, S = __sb, out = [], why = {}, steps = {}; for (const v of towns()) out.push(Q.ready(v)); for (const v of towns()) out.push(O.askOffering(w, m, v, k, S.clock.tick).text); const was = new Map();
+    for (let i = 0; i < 2400; i++) { S.simulate(1); for (const v of towns()) for (const e of folk(v)) { const j = w.get(e, 'Brain').job, o = was.get(e); if (j?.type === 'Offer') { const t = `${j.label} (${j.ph})`; if (o !== t) { steps[t] = (steps[t] ?? 0) + 1; was.set(e, t); } } else if (o) { const g = X.feOf(w, e)?.give, t = `${o} => ${g?.done ? 'lo dejó' : `corta por ${j?.type}, intentos ${g?.tries ?? 0}`}`; why[t] = (why[t] ?? 0) + 1; was.delete(e); } } if (i > 300 && towns().every(v => !v.want)) break; }
+    for (const v of towns()) { const c = {}; for (const e of folk(v)) { const g = X.feOf(w, e)?.give; if (g) { const q = [g.how, g.why, g.done && `dejó ${O.giftText(g)}`, g.cant && 'no pudo'].filter(Boolean).join(' '); c[q] = (c[q] ?? 0) + 1; } } const a = Y.altarFor(w, v, 'you'); out.push(c, a != null ? w.get(a, 'Structure').gifts.map(g => g.k).join() : 'sin altar'); }
+    return [out, steps, why];
+  }, process.env.QUE ?? 'animal'); console.log(JSON.stringify(r, null, 1)); await fin();
 }
 const foto = n => pag.screenshot({ path: path.join(salida, `${n}-${ANCHO}.png`) }), cubre = async n => { const r = await pag.evaluate(() => { const p = document.getElementById('panel'); return [...p.querySelectorAll('*')].filter(e => e.scrollWidth > e.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(e).overflowX)).length; }); if (r) malo.push(`${n}: ${r} cosas cortadas`); };
 await pag.evaluate(() => { __sb.select(null, { k: 'topic', t: 'pray', id: 0 }); __sb.ficha(); }); await pag.waitForTimeout(700); await foto('pedir'); await cubre('pedir');

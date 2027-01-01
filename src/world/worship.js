@@ -20,6 +20,7 @@ import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { roomToBuild } from './build-room.js?v=878';
+import { dirty } from './clearing.js?v=878';
 import { onCastle } from './townplan.js';
 import { onCave, onRock } from './ground.js';
 import { solidAt } from './drawn-room.js';
@@ -53,20 +54,23 @@ export function nextStep(w, v, e, tick) {
 }
 export const loadsOf = lv => (lv === 1 ? LOADS : Object.values(LEVELS[lv].cost).reduce((a, b) => a + b, 0));
 // Dónde: cerca de las casas pero con lugar adelante para juntarse, y sin nada encima.
-export function altarSite(w, grid, v) {
-  const W = grid.w, [cx, cy] = v.center, bare = (x, y) => { const i = y * W + x; return grid.inside(x, y) && grid.passable(x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush?.[i] && !grid.herb?.[i] && !grid.road?.[i] && !grid.street?.[i] && !grid.farm[i] && !grid.plan[i] && !grid.built[i] && !solidAt(grid, i) && !onCave(grid, i) && !onRock(grid, x, y); };
+export function altarSite(w, grid, v) { return siteIn(w, grid, v, 0) ?? siteIn(w, grid, v, 7); }   // un claro; si no hay, donde alcance con sacar unas pocas matas, árboles o tocones
+function siteIn(w, grid, v, mess) {
+  const W = grid.w, [cx, cy] = v.center, messy = i => mess > 0 && dirty(grid, i) && (v.race !== 'elf' || !(grid.tree[i] || grid.treeCutUntil[i])), bare = (x, y) => { const i = y * W + x; return grid.inside(x, y) && (messy(i) ? grid.terrainPassable(x, y) : grid.passable(x, y) && !grid.tree[i] && !grid.treeCutUntil[i] && !grid.bush?.[i] && !solidAt(grid, i)) && !grid.herb?.[i] && !grid.road?.[i] && !grid.street?.[i] && !grid.farm[i] && !grid.plan[i] && !grid.built[i] && !onCave(grid, i) && !onRock(grid, x, y); };
   let best = null, bs = 1e9;
-  for (let dy = -20; dy <= 20; dy++) for (let dx = -20; dx <= 20; dx++) {
-    const d = Math.hypot(dx, dy), x = cx + dx, y = cy + dy; if (d < 5 || d > 20 || onCastle(dx, dy) || !grid.inside(x - 3, y - 3) || !grid.inside(x + 3, y + 4)) continue;
-    if ((grid.terr?.[y * W + x] ?? vid(v)) !== vid(v) || !bare(x, y)) continue;
-    let s = Math.abs(d - 10); if (s >= bs) continue; let ok = true;
-    for (let b = -2; b <= 1 && ok; b++) for (let a = -2; a <= 2; a++) if (!bare(x + a, y + b)) { ok = false; break; }
-    if (!ok || waterIn(grid, x, y, [-2, 2, -3, 2])) continue;
+  for (let dy = -26; dy <= 26; dy++) for (let dx = -26; dx <= 26; dx++) {                 // hasta 26 casillas: a la fiesta van hasta los 28
+    const d = Math.hypot(dx, dy), x = cx + dx, y = cy + dy; if (d < 5 || d > 26 || onCastle(dx, dy) || !grid.inside(x - 3, y - 3) || !grid.inside(x + 3, y + 4)) continue;
+    const own = grid.terr?.[y * W + x] ?? vid(v); if ((own >= 0 && own !== vid(v)) || !bare(x, y) || messy(y * W + x)) continue;   // en lo suyo o en tierra de nadie: un pueblo recién llegado casi no tiene tierra
+    let s = Math.abs(d - 10) + (own < 0 ? 2 : 0); if (s >= bs) continue; let n = 0;
+    for (let b = -2; b <= 1 && n <= mess; b++) for (let a = -2; a <= 2; a++) { if (!bare(x + a, y + b)) { n = 99; break; } if (messy((y + b) * W + x + a)) n++; }
+    if (n > mess || (s += n * 2) >= bs || waterIn(grid, x, y, [-2, 2, -3, 2])) continue;
     for (let b = 1; b <= 3; b++) for (let a = -2; a <= 2; a++) if (!bare(x + a, y + b)) s += 0.7;
     if (s < bs && roomToBuild(grid, x, y, [-2, 2, -3, 2], w)) { bs = s; best = [x, y]; }
   }
   return best;
 }
+// Lo que todavía tapa el lugar del altar: lo saca el mismo que lo está levantando (worship-jobs.js).
+export function altarMess(grid, x, y) { const L = []; for (let b = -2; b <= 1; b++) for (let a = -2; a <= 2; a++) { const i = (y + b) * grid.w + x + a; if (grid.inside(x + a, y + b) && dirty(grid, i)) L.push(i); } return L; }
 export function startAltar(w, grid, v, e, tick) {
   const c = creed(w, e), at = altarSite(w, grid, v); if (!at) { v.altarNo = tick + TPD; return null; }
   const N = {}; for (const o of flock(w, v, foldOf(c.k))) { const k = creed(w, o).k; N[k] = (N[k] ?? 0) + 1; }
@@ -151,6 +155,7 @@ const altarReady = (w, v, k) => { const a = k && altarFor(w, v, k); return a != 
 // ---- las ganas ---- (desde ai/human-mind.js, con las urgencias ya descartadas)
 export function worshipScores(ctx, e, o, job) {
   const { w, grid, tick, village: v } = ctx; if (!v?.center) return; const h = ctx.clock.hour, P = v.feast, kid = lifeStage(w, e) === 'young';
+  if (job === 'Offer' && !feOf(w, e)?.hide && w.get(e, 'Brain').job.ph !== 'get') { o.Offer = 1.2; return; }   // ya lo lleva en la mano, o al animal con él: primero lo deja
   if (P && w.has(P.shrine, 'Structure')) { if (job === 'Feast') { o.Feast = 1.15; return; } if (P.phase === 'gather' && goesTo(w, e, P, w.get(P.shrine, 'Structure'))) { o.Feast = 1.1; return; } }
   if (kid) return;
   if (job === 'Pray') { o.Pray = 0.95; return; } if (job === 'Topple') { o.Topple = 1; return; } if (job === 'RaiseAltar') { o.RaiseAltar = 0.9; }

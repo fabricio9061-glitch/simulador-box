@@ -74,8 +74,9 @@ export function pickGift(w, grid, v, e, g) {
   if (g.k === 'food') return from(good ? [...new Set([...BEST, ...edible()])] : [...new Set([...edible()].reverse())].filter(k => k !== 'bread' && k !== 'honey').concat('bread'));
   if (g.k === 'worth') return from(good ? WORTH : [...WORTH].reverse());
   if (g.k === 'flowers') {
+    if (g.held) return { from: 'mine', k: 'flowers' }; const used = new Set(); for (const o of w.query('Person', 'Brain')) { const j = w.get(o, 'Brain').job; if (o !== e && j?.type === 'Offer' && j.ph === 'get' && j.g?.i != null) used.add(j.g.i); }
     let best = null, bd = 28; const W = grid.w, X = Math.floor(p.x), Y = Math.floor(p.y); if (!grid.flower) return null;
-    for (let dy = -28; dy <= 28; dy++) for (let dx = -28; dx <= 28; dx++) { const d = Math.hypot(dx, dy), x = X + dx, y = Y + dy, i = y * W + x; if (d >= bd || !grid.inside(x, y) || !grid.flower[i] || !grid.passable(x, y) || g.no?.includes(i)) continue; bd = d; best = i; }
+    for (let dy = -28; dy <= 28; dy++) for (let dx = -28; dx <= 28; dx++) { const d = Math.hypot(dx, dy), x = X + dx, y = Y + dy, i = y * W + x; if (d >= bd || !grid.inside(x, y) || !grid.flower[i] || !grid.passable(x, y) || g.no?.includes(i) || used.has(i)) continue; bd = d; best = i; }
     return best == null ? null : { from: 'field', k: 'flowers', i: best };
   }
   const H = penned(w, v).filter(c => !grid.cowReserved?.has(c)), same = c => H.filter(o => w.get(o, 'Species').id === w.get(c, 'Species').id && w.get(o, 'Sex')?.sex === w.get(c, 'Sex')?.sex).length;   // nunca la última hembra ni el último macho
@@ -89,7 +90,8 @@ export function offerNow(w, v, e, tick) {
   const g = wantsNow(w, e, v); if (!g || g.how === 'no' || g.done || g.cant || tick < (g.next ?? 0) || tick > v.want.until) return null; if (g.k === 'animal' && (v.want.brought || !leads(w, v, e))) return null;
   const a = altarFor(w, v, 'you'); return a != null && w.get(a, 'Structure').lv > 0 ? 'go' : creed(w, e).k === 'you' ? 'altar' : null;
 }
-export function couldNot(w, e, v, tick) { const g = wantsNow(w, e, v); if (!g) return; g.tries = (g.tries ?? 0) + 1; g.next = tick + 250; if (g.tries > 3) { g.cant = true; g.why = 'poor'; } }
+// fail: no pudo de verdad (no llega, no encontró). Si lo dejó por otra cosa, sigue después.
+export function couldNot(w, e, v, tick, fail) { const g = wantsNow(w, e, v); if (!g) return; if (!fail) { g.next = tick + 40; return; } g.tries = (g.tries ?? 0) + 1; g.next = tick + 250; if (g.tries > 3) { g.cant = true; g.why = 'poor'; } }
 // La dejó en el altar. mates: los que estaban ahí.
 export function gave(w, grid, v, e, st, item, tick, what = null) {
   const g = wantsNow(w, e, v) ?? fe(w, e).give; if (!g || g.done) return; g.done = tick; g.what = what ?? item; (st.gifts ??= []).push({ k: item, at: tick, by: e }); if (g.k === 'animal' && v.want) v.want.brought = true;
@@ -104,6 +106,7 @@ export function offeringSystem(w, grid, root, tick) {
     const W = v.want, L = adultsOf(w, v); for (const e of L) if (e % 8 === turn && !wantsNow(w, e, v) && hears(w, e) && !w.get(e, 'Brain').asleep && !w.get(e, 'Brain').mad?.z) decideGive(w, grid, v, e, tick);
     const G = L.map(e => [e, wantsNow(w, e, v)]).filter(x => x[1]), did = G.filter(x => x[1].done), left = G.filter(x => x[1].how !== 'no' && !x[1].done && !x[1].cant), all = G.length && !L.some(e => hears(w, e) && !wantsNow(w, e, v));
     if (did.length && !W.told) { W.told = true; news.push({ v, e: did[0][0], first: true, text: `${nameOf(w, did[0][0])} dejó ${giftText(did[0][1])} en tu altar` }); }
+    const slow = left.length > 0 && !((w.get(altarFor(w, v, 'you') ?? -1, 'Structure')?.lv ?? 0) > 0); if (slow) W.until = Math.max(W.until, Math.min(W.at + 5 * TPD, tick + TPD));   // todavía no terminaron tu altar: les lleva más
     if (tick < W.until && !(all && tick - W.at > 0.5 * TPD && (!left.length || W.brought))) continue;
     const Z = v.wanted = { k: W.k, at: W.at, end: tick, heard: G.length, love: did.filter(x => x[1].how === 'love').length, fear: did.filter(x => x[1].how === 'fear').length, no: G.filter(x => x[1].how === 'no').length }; v.want = null;
     for (const [e, g] of G) if (g.how === 'no' && (feOf(w, e).view ?? 0) < -0.15) { feOf(w, e).view = Math.round(feOf(w, e).view * 850) / 1000; nudge(w, e, 'you', -0.05); }   // te dijo que no, y no pasó nada: te tiene menos miedo

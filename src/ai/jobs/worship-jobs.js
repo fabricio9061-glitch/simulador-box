@@ -11,7 +11,9 @@ import { beastText, couldNot, gave, giftName, pickGift } from '../../world/offer
 import { displayName } from '../../entities/spawn.js';
 import { SPECIES } from '../../data/species.js';
 import { partsOf } from '../../world/hunting.js';
-import { edible, altarFor, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=878';
+import { cutTree, uprootStump } from '../../world/trees.js';
+import { toolSpeed, wearTool } from '../../world/workshops.js?v=878';
+import { edible, altarFor, altarMess, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=878';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(pos(ctx.w, e)), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 7000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -68,7 +70,8 @@ export const WORSHIP_JOBS = {
       if (G.from === 'field') { job.label = 'Sale a buscar flores para tu altar'; job.ok = goTo(ctx, e, G.i % grid.w, (G.i / grid.w) | 0); if (!job.ok) (g.no ??= []).push(G.i); return; }
       (grid.cowReserved ??= new Set()).add(G.e); job.cow = G.e; job.label = `Va a buscar ${beastText(w, G.e)} para tu altar`; job.ok = goTo(ctx, e, ...tileOf(pos(w, G.e)), { adjacent: true });
     },
-    step(ctx, e, job) {
+    step(ctx, e, job) { const r = this.go(ctx, e, job); if (r === 'FAIL') job.fail = true; return r; },
+    go(ctx, e, job) {
       const { w, grid, tick, village: v } = ctx, G = job.g; if (!job.ok || !live(w, job.on) || ++job.t > 2600) return 'FAIL';
       if (job.ph === 'get') {
         if (walking(w, e)) return 'RUNNING';
@@ -80,9 +83,9 @@ export const WORSHIP_JOBS = {
         } else if (far(w, e, pos(w, v.storage).x, pos(w, v.storage).y) > 3.4 || !take(w.get(v.storage, 'Inventory'), G.k, 1)) return 'FAIL'; else job.load = G.k;
         job.ph = 'took';
       }
-      if (job.ph === 'took') { if (G.from === 'mine') { if (!take(w.get(e, 'Inventory'), G.k, 1)) return 'FAIL'; job.load = G.k; } job.seatAt = stand(ctx, e, job.on); if (job.seatAt == null) return 'FAIL'; if (job.load) job.label = `Lleva ${giftName(job.load)} a tu altar`; job.ph = 'go'; }
+      if (job.ph === 'took') { if (G.from === 'mine') { const g = feOf(w, e).give; if (G.k === 'flowers') { if (!g?.held) return 'FAIL'; g.held = undefined; } else if (!take(w.get(e, 'Inventory'), G.k, 1)) return 'FAIL'; job.load = G.k; } job.seatAt = stand(ctx, e, job.on); if (job.seatAt == null) return 'FAIL'; if (job.load) job.label = `Lleva ${giftName(job.load)} a tu altar`; job.ph = 'go'; }
       const pen = G.from === 'pen', q = pen && w.has(G.e, 'Health') ? pos(w, G.e) : null; if (pen && (!q || w.get(G.e, 'Health').hp <= 0)) return 'FAIL';
-      if (job.ph === 'go') { if (pen && far(w, e, q.x, q.y) > 3.5) { w.get(e, 'Mover').path = []; return 'RUNNING'; } const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) return 'RUNNING'; job.ph = 'put'; job.s = 0; }
+      if (job.ph === 'go') { if (pen && far(w, e, q.x, q.y) > 3.5) { w.get(e, 'Mover').path = []; job.tries = 0; return (job.lag = (job.lag ?? 0) + 1) < 500 ? 'RUNNING' : 'FAIL'; } if (pen && job.lag) job.lag = 0; const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) return 'RUNNING'; job.ph = 'put'; job.s = 0; }
       look(w, e, pos(w, job.on).x); job.here = true; job.act = pen ? 'pray' : 'pat'; if (pen) { w.get(G.e, 'Mover').path = []; job.label = 'Da las gracias antes de la ofrenda'; } if (++job.s < (pen ? 90 : 36)) return 'RUNNING';
       const st = w.get(job.on, 'Structure');
       if (pen) {                                                            // sin mostrarlo: el animal ya no está, y queda la carne para todos
@@ -92,18 +95,25 @@ export const WORSHIP_JOBS = {
       job.ok2 = true; return 'DONE';
     },
     end(ctx, e, job) {
-      const { w, grid, tick, village: v } = ctx, I = w.get(e, 'Inventory'); if (job.load && job.load !== 'flowers' && I) I.items[job.load] = (I.items[job.load] ?? 0) + 1; job.load = null;
-      if (job.cow != null) { grid.cowReserved?.delete(job.cow); const l = w.has(job.cow, 'Livestock') ? w.get(job.cow, 'Livestock') : null; if (l?.led) { l.led = false; l.leader = null; } } if (!job.ok2) couldNot(w, e, v, tick); done(ctx, e, job);
+      const { w, grid, tick, village: v } = ctx, I = w.get(e, 'Inventory'); if (job.load && job.load !== 'flowers' && I) I.items[job.load] = (I.items[job.load] ?? 0) + 1; if (job.load === 'flowers' && feOf(w, e)?.give) feOf(w, e).give.held = true; job.load = null;   // las flores las guarda para después
+      if (job.cow != null) { grid.cowReserved?.delete(job.cow); const l = w.has(job.cow, 'Livestock') ? w.get(job.cow, 'Livestock') : null; if (l?.led) { l.led = false; l.leader = null; } } if (!job.ok2) couldNot(w, e, v, tick, job.fail || !job.ok); done(ctx, e, job);
     },
   },
   RaiseAltar: {
     label: 'Junta piedras para un altar',
     start(ctx, e, job) {
-      const { w, grid, tick, village: v } = ctx, c = creed(w, e); if (!c.k || !v?.center) return; job.on = altarFor(w, v, c.k) ?? startAltar(w, grid, v, e, tick); job.trips = 0; job.ok = live(w, job.on) && aim(ctx, e, job); tally(grid, job.ok ? 'altarVa' : 'altarNoPuede'); if (!job.ok) fe(w, e).altarAt = tick + TPD / 3;
+      const { w, grid, tick, village: v } = ctx, c = creed(w, e); if (!c.k || !v?.center) return; job.on = altarFor(w, v, c.k) ?? startAltar(w, grid, v, e, tick); job.trips = job.cleared = 0; job.ok = live(w, job.on) && aim(ctx, e, job); tally(grid, job.ok ? 'altarVa' : 'altarNoPuede'); if (!job.ok) fe(w, e).altarAt = tick + TPD / 3;
     },
     step(ctx, e, job) {
       const { w, grid, tick, village: v, rng } = ctx; if (!job.ok || !live(w, job.on)) return job.trips ? 'DONE' : 'FAIL'; const st = w.get(job.on, 'Structure'), p = pos(w, job.on);
       if (walking(w, e)) { job.act = null; return 'RUNNING'; }
+      if (job.ph === 'clear') {                                            // saca lo que tapa el lugar: la madera y las bayas son suyas
+        const i = job.tile, tree = grid.tree[i], x = i % grid.w, y = (i / grid.w) | 0; if (far(w, e, x + 0.5, y + 0.5) > 2.2) return 'FAIL'; look(w, e, x + 0.5); job.act = tree ? 'chop' : 'pat'; if (job.t % 15 === 0) burst(x + 0.5, y + 0.3, grid.bush?.[i] ? 'leaf' : 'wood', rng);
+        if (++job.t < (tree ? 90 * toolSpeed(w, e, 'axe') : 40)) return 'RUNNING'; const I = w.get(e, 'Inventory');
+        if (grid.bush?.[i]) { const b = Math.floor(grid.berries[i] ?? 0); grid.bush[i] = 0; grid.berries[i] = 0; const k = grid.bushList.indexOf(i); if (k >= 0) grid.bushList.splice(k, 1); grid.treeVersion++; if (b > 0) put(I, 'berries', b); }
+        else { if (tree) { cutTree(grid, i, tick); wearTool(w, e, 'axe'); } uprootStump(grid, i); put(I, 'wood', tree ? 3 : 1); }
+        job.act = null; return ++job.cleared < 5 && aim(ctx, e, job) ? 'RUNNING' : 'DONE';
+      }
       if (job.ph === 'get') {
         if (job.item) { if (far(w, e, job.tx + 0.5, job.ty + 0.5) > 3.4 || !v.storage || !w.has(v.storage, 'Inventory') || !take(w.get(v.storage, 'Inventory'), job.item, 1)) return job.trips ? 'DONE' : 'FAIL'; }
         else { job.act = 'pat'; if (++job.t < 22) return 'RUNNING'; }      // busca una piedra que le guste y la levanta
@@ -154,7 +164,9 @@ export const WORSHIP_JOBS = {
 const mates = (w, a, type) => [...w.query('Person', 'Brain')].filter(o => { const j = w.get(o, 'Brain').job; return j?.type === type && j.on === a && j.here; });
 // La próxima carga: una piedra suelta de por ahí para el primer altar; para lo demás, del almacén.
 function aim(ctx, e, job) {
-  const { w, grid, tick, village: v, rng } = ctx, N = nextStep(w, v, job.on, tick); if (!N) return false; job.stage = N.lv; job.ph = 'get'; job.t = 0; job.item = N.item ?? null;
+  const { w, grid, tick, village: v, rng } = ctx, N = nextStep(w, v, job.on, tick); if (!N) return false; job.stage = N.lv;
+  if (N.lv === 1) { const at = tileOf(pos(w, e)), L = altarMess(grid, ...tileOf(pos(w, job.on))).map(i => [Math.hypot(i % grid.w - at[0], ((i / grid.w) | 0) - at[1]), i]).sort((a, b) => a[0] - b[0]); for (const [, i] of L.slice(0, 4)) if (goTo(ctx, e, i % grid.w, (i / grid.w) | 0, { adjacent: true, maxNodes: 2500 })) { job.ph = 'clear'; job.tile = i; job.t = 0; job.label = 'Despeja el lugar para el altar'; return true; } if (L.length) return false; }
+  job.ph = 'get'; job.t = 0; job.item = N.item ?? null;
   if (job.item) { [job.tx, job.ty] = tileOf(pos(w, v.storage)); job.label = `Busca ${job.item === 'wood' ? 'madera' : 'piedra'} para el altar`; return goTo(ctx, e, job.tx, job.ty, { adjacent: true }); }
   const [ax, ay] = tileOf(pos(w, job.on)); job.label = 'Busca piedras sueltas para el altar';
   for (let n = 0; n < 16; n++) { const a = rng() * 6.28, r = 4 + rng() * 6, x = Math.floor(ax + Math.cos(a) * r), y = Math.floor(ay + Math.sin(a) * r), i = y * grid.w + x; if (grid.inside(x, y) && grid.passable(x, y) && !grid.farm[i] && !grid.built[i] && !grid.blocked[i] && goTo(ctx, e, x, y, { maxNodes: 2500 })) return true; }
