@@ -1,12 +1,14 @@
 // Lo que hace la gente con las hadas. Quién siente qué: world/fairy-folk.js.
 // · WatchFairy: se queda mirando de lejos, o baja la vista y se va.
 // · GiftFairy: saca leche, miel, pan o bayas de lo que sobra y se lo deja al pie del árbol o junto a la ronda.
+// · LongFairy: el que las extraña vuelve al caer la tarde al lugar donde las vio y se queda esperando (v872).
 // · RingDance: se mete en la ronda y baila con ellas hasta que termina o no da más.
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { take, countOf } from '../../entities/inventory.js';
 import { goTo, walking } from '../meerkats.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
+import { driftE } from '../inner.js';
 import { clearSpot } from './plague-jobs.js';
 import { feel } from '../../world/feelings.js';
 import { fairies, openRing, dancersAt, tell } from '../../world/fairies.js?v=880';
@@ -45,6 +47,18 @@ export const FAIRY_JOBS = {
       (grid.fairyGifts ??= []).push({ x: q.x, y: q.y, k: job.load, n: 2, by: e, at: tick }); job.load = null; job.done = 1; K.gifts = (K.gifts ?? 0) + 1; feel(w, e, 'orgullo', 'les dejó algo a las hadas', tick, 200); tell(grid, 'hadaOfrenda'); return 'DONE';
     },
     end(ctx, e, job) { const { w, tick } = ctx, K = w.get(e, 'Brain').fairy, I = w.get(e, 'Inventory'); if (job.load && I) { I.items[job.load] = (I.items[job.load] ?? 0) + 1; job.load = null; } if (K) K.giftAt = tick + TPD * (job.done ? 1 + 1.2 * (1 - mindOf(w, e).social) : 0.3); job.act = null; },
+  },
+  LongFairy: {
+    label: 'Vuelve al lugar donde vio a las hadas',
+    start(ctx, e, job) { const K = ctx.w.get(e, 'Brain').fairy; job.t = 0; if (!K) return; job.n = K.n; K.longAt = ctx.tick + TPD * 0.8; K.longing = 1; job.ok = goTo(ctx, e, Math.floor(K.x), Math.floor(K.y), { adjacent: true, gates: true, maxNodes: 7000 }); },
+    step(ctx, e, job) {
+      const { w, grid, clock } = ctx, K = w.get(e, 'Brain').fairy; if (!job.ok || !K) return 'FAIL'; if (K.n > job.n) return 'DONE'; if (walking(ctx, e)) return ++job.t < 1200 ? 'RUNNING' : 'FAIL';
+      if (!job.here) { job.here = 1; tell(grid, 'hadaLasEspera'); } job.low = true; job.label = 'Espera a las hadas, sin moverse'; job.w = (job.w ?? 0) + 1; if (job.w % 140 === 70) { const p = at(w, e); p.face = -(p.face || 1); } return job.w < 420 && clock.hour >= 17.5 && clock.hour < 22 ? 'RUNNING' : 'DONE';
+    },
+    end(ctx, e, job) {                                                     // no vinieron: le da pena, y a la cuarta se va haciendo a la idea
+      const { w, tick } = ctx, K = w.get(e, 'Brain').fairy; if (!K) return; K.longing = 0; if (!job.here || K.n > job.n) return; K.miss = (K.miss ?? 0) + 1; feel(w, e, 'tristeza', 'esperó a las hadas y no vinieron', tick, 400);
+      if (K.miss > 3) { K.left = 'play'; driftE(w, e, 'curious', 0.02, 'dejó de esperar a las hadas', tick); }
+    },
   },
   RingDance: {
     label: 'Se acerca a la ronda de las hadas',

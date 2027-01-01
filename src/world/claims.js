@@ -20,6 +20,7 @@ import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
 import { lifeStage } from '../entities/spawn.js';
+import { fairyGlade } from './fairy-folk.js?v=880';
 import { countOf, take, put } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { floatText, burst } from '../core/fx.js';
@@ -68,10 +69,11 @@ const allowed = (v, tv, item, tick) => { const r = tv.relations?.[v.id ?? 0]; re
 // Cuánto más lejos le parece lo ajeno (Infinity: no lo toca). null si no hay otro reino: así no cuesta nada.
 export function respect(ctx, e, item) {
   const { grid, w, tick, village: v } = ctx;
-  if (!grid.claim || !v || !w.has(e, 'Person') || new Set(grid.terrRealm ?? []).size < 2) return null;
+  const glade = item === 'wood' ? fairyGlade(w, grid, e) : null;         // el que vio hadas ahí no hacha esos árboles si hay otros (fairy-folk.js)
+  if (!grid.claim || !v || !w.has(e, 'Person') || new Set(grid.terrRealm ?? []).size < 2) { if (glade) glade.kept = -1; return glade; }
   const memo = new Map(), bar = i => {
     const o = foreignAt(grid, v, i);
-    if (o < 0) return 0;
+    if (o < 0) return glade?.(i) ?? 0;
     if (!memo.has(o)) memo.set(o, price(ctx, e, item, ctx.byId?.[o]));
     const d = memo.get(o); if (d === Infinity) bar.kept = o;
     return d;

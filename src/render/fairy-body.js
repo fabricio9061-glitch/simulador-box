@@ -73,6 +73,16 @@ export function fairyLights(grid, ms, f = 1) {
   const L = []; for (const c of grid.critters ?? []) { if (c.k !== 'fairy' || c.gone || c.s === 'sleep') continue; const u = fairySeen(c, grid.tickNow ?? 0, ms), k = f * (c.s === 'dance' ? 1 : 0.85) * (u - 0.2) * (1 + Math.sin(ms / 260 + (c.ph ?? 0) * 5) * 0.12); if (k > 0.02) L.push([c.rx ?? c.x, (c.ry ?? c.y) - (c.rz ?? c.z ?? 0) - 0.25, 1.2, k, GLOW[clamp(c.tint ?? 0, 0, 4)]]); }
   return L;
 }
+// La carne que le dejan al dragón para que no baje (world/dragon-folk.js): un montón sobre hojas, que se achica a medida que come.
+export function drawDragonGifts(ctx, grid, cam, vw, vh) {
+  const t = TILE * cam.z, p = Math.max(1, t / 32);
+  for (const g of grid.dragonGifts ?? []) {
+    const x = Math.round(cam.x + g.x * t), y = Math.round(cam.y + g.y * t); if (x < -t || y < -t || x > vw + t || y > vh + t) continue;
+    const r = (a, b, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x + a * p), Math.round(y + b * p), Math.ceil(w * p), Math.ceil(h * p)); };
+    r(-8, 0, 17, 1, 'rgba(20,24,16,0.25)'); r(-8, -2, 16, 2, '#4f7c3a'); r(-6, -3, 12, 1, '#6f9c4c');
+    for (const [a, b] of [[-6, -6], [1, -6], [-3, -8], [-2, -5]].slice(0, g.n)) { r(a, b, 6, 4, '#8f2f2c'); r(a, b, 6, 1, '#c65a4e'); r(a + 1, b + 1, 2, 1, '#e8b0a0'); r(a + 5, b + 1, 1, 2, '#f0e4cc'); }
+  }
+}
 // Lo que les dejó la gente, en el pasto: un cuenco de leche, un pan, un tarro de miel o bayas en una hoja. Comido, queda el cuenco vacío o las migas.
 export function drawFairyGifts(ctx, grid, cam, vw, vh) {
   const t = TILE * cam.z, p = Math.max(1, t / 32);

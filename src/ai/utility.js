@@ -105,6 +105,7 @@ import { bigfootScores } from './bigfoot.js?v=880';
 import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=880';
 import { fairyPeopleScores } from '../world/fairy-folk.js?v=880';
 import { uniPeopleScores } from '../world/unicorn-folk.js?v=880';
+import { dragonPeopleScores } from '../world/dragon-folk.js?v=880';
 import { forestScores } from './jobs/forest-jobs.js?v=880';
 import { elfScores } from './jobs/elf-jobs.js?v=880';
 import { townScores } from './jobs/town-jobs.js?v=880';
@@ -223,6 +224,7 @@ function options(ctx, e) {
     shipScores(ctx, e, o);                                         // la nave nodriza: el curioso mira, el que volvió no entiende nada (world/mothership-mind.js)
     bigfootPeopleScores(ctx, e, o);                                // vio a Pie Grande, o sus huellas (world/bigfoot-sight.js)
     uniPeopleScores(ctx, e, o);                                    // vio al unicornio, se lo contaron, o quiere el cuerno (world/unicorn-folk.js)
+    dragonPeopleScores(ctx, e, o);                                 // vio un dragón, o le contaron (world/dragon-folk.js)
     fairyPeopleScores(ctx, e, o);                                  // vio un hada, o le contaron (world/fairy-folk.js)
     risenScores(ctx, e, o);                                        // ve a uno que había muerto (world/risen.js)
     { const h = w.get(e, 'Brain').hold; o.Hold = h && ctx.tick < h.until && !(o.Flee > 0 || o.FleeFire > 0 || o.Defend > 0) ? h.score : 0; }   // su pareja viene a estar con él o con ella: lo espera, si le tira más que lo que hacía. Faltaba, y de día nadie esperaba a nadie

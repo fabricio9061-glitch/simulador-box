@@ -170,8 +170,9 @@ import './data/amasijo.js?v=880';
 import { unicornSystem } from './ai/unicorn.js?v=880';
 import { bigfootSystem } from './ai/bigfoot.js?v=880';
 import { metBigfoot, visitOf, visitSystem } from './world/bigfoot-visit.js?v=880';
-import { bigfootMindThought } from './world/bigfoot-sight.js?v=880';
-import { fairyMindThought } from './world/fairy-folk.js?v=880';
+import { bigfootMindThought, bigfootLegend } from './world/bigfoot-sight.js?v=880';
+import { fairyMindThought, fairyLegend } from './world/fairy-folk.js?v=880';
+import { dragonMindThought, dragonLegend } from './world/dragon-folk.js?v=880';
 import { uniMindThought, uniLegend } from './world/unicorn-folk.js?v=880';
 import { fairyLights } from './render/fairy-body.js?v=880';
 import { revert, mutantNames } from './world/mutagen.js?v=880';
@@ -943,7 +944,7 @@ function* worldStep() {
   for (const q of folkSystem(world, grid, tick, rng, village) ?? []) note(`${q.name} volvió a ser ${q.what}`);   // la gente que mutó, de cualquier raza (ai/folk-kit.js)
   lobizonSystem(world, grid, tick, rng);                         // el lobo que mutó (ai/lobizon.js)
   for (const n of bigfootSystem(world, grid, tick, clock.isNight, grid.weather === 'rain')?.news ?? []) note(n);   // Pie Grande (ai/bigfoot.js)
-  unicornSystem(world, grid, tick, rng); uniLegend(world, grid, village, tick); for (const n of grid.uniNews?.splice(0) ?? []) note(n);   // el agua que limpió un unicornio (ai/unicorn.js)
+  unicornSystem(world, grid, tick, rng); uniLegend(world, grid, village, tick); dragonLegend(world, grid, village, tick); fairyLegend(world, grid, village, tick); bigfootLegend(world, grid, village, tick); for (const n of grid.uniNews?.splice(0) ?? []) note(n);   // el agua que limpió un unicornio (ai/unicorn.js)
   visitSystem(world, grid, tick, rng, { hour: clock.hour, rain: grid.weather === 'rain' }, LOOKS);   // y el que aparece solo (world/bigfoot-visit.js)
   if (blast?.land || rad?.land || volc?.land || giant?.land) terrainDirty = true;
   if (fire?.destroyed || volc?.destroyed || gust?.destroyed || blast?.destroyed || spill?.destroyed || shake?.destroyed || surf?.destroyed || giant?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
@@ -1723,7 +1724,7 @@ function personPanel(el, e) {
     ...stateTags(e, ga, { asleep: brain.asleep, felt })];
   const inv = world.get(e, 'Inventory'), hut = world.get(e, 'Home')?.hut, home = hut != null && world.has(hut, 'Structure') ? world.get(hut, 'Structure').name : village && world.get(village.storage, 'Structure')?.kind === 'stash' ? 'la intemperie' : 'el campamento';
   const stress = mood?.stress ?? 0, because = stressText(mood);
-  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || bigfootMindThought(world, e, tick, !male) || uniMindThought(world, e, tick) || fairyMindThought(world, e, tick) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
+  const say = voiceThought(world, { e }, tick) || waveThought(world, grid, e, tick, !male) || shipThought(world, grid, e, tick, !male) || risenThought(world, e, tick, !male) || dragonMindThought(world, e, tick) || bigfootMindThought(world, e, tick, !male) || uniMindThought(world, e, tick) || fairyMindThought(world, e, tick) || luckThought(world, e, tick, !male) || thoughtP(world, e, tick), plan = planText(brain, tick), wants = clan ? brainWants(brain).replace('entrenando en el cuartel', 'entrenando con su arma') : brainWants(brain), leave = [aloneText(world, e, village), refugeText(world, e, village), leaveText(world, e, tick)].filter(Boolean).join(' '), crown = kingView(e), learnt = lessonsText(brain, tick), mem = memorySummary(brain, tick), smell = smellText(brain, world.get(e, 'Position').x, world.get(e, 'Position').y, tick), sight = Math.round(sightOf(world, e));
   const beasts = kithText(world, e, tick), aim = aimRows(world, e, tick), pasts = lifeRowsOf(world, e, tick), bonds = bondsText(world, e, nameOf), skills = skillsText(world, e), known = [humanMindText(world, e, tick), petPersonText(world, e), iceKnowText(world, e)].filter(Boolean).join(' '), drift = [waysText(brain, !male, tick), driftText(brain, !male)].filter(Boolean).join('; '), dream = dreamText(world, e), days = t => Math.floor(t / TICKS_PER_DAY);
   const gov = ideaText(world, e), stuff = ownRows(world, e, tick), creed = creedRows(world, e, tick); creed.rows.push(...worshipPerson(world, e, tick));
   humanTasteText(brain);                                               // le arma los gustos la primera vez

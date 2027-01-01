@@ -18,7 +18,7 @@ import { tucked } from '../world/scorpions.js';
 import { drawTongue } from './chameleon-body.js?v=880';
 import { drawBeds } from './hedgehog-body.js?v=880';
 import { drawCaches, peeking } from './squirrel-body.js?v=880';
-import { drawFairyGifts, fairySeen } from './fairy-body.js?v=880';
+import { drawDragonGifts, drawFairyGifts, fairySeen } from './fairy-body.js?v=880';
 import { dreySpot } from '../world/squirrels.js';
 import { drawCracks, drawTails } from './lizard-body.js?v=880';
 import { tunnelled, drawHills, moleWater, SOAK } from './mole-body.js?v=880';
@@ -229,7 +229,7 @@ function drawOne(ctx, grid, cam, vw, vh, timeMs, dark, layer, pick, one) { up = 
 export const lizardDot = cam => TILE * cam.z / 16 * BODY * (cam.z < HD_Z * 0.8 ? FAR : 1) * SIZE.lizard;
 export function* critterParts(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'ground', pick = null) {
   const list = grid.critters;
-  if (layer === 'ground') { drawBeds(ctx, grid, cam, vw, vh); drawCaches(ctx, grid, cam, vw, vh); drawFairyGifts(ctx, grid, cam, vw, vh); drawHills(ctx, grid, cam, vw, vh); const lz = lizardDot(cam); drawCracks(ctx, grid, cam, vw, vh, lz); drawTails(ctx, grid, cam, vw, vh, lz, timeMs); }              // los montoncitos del topo, debajo de todos
+  if (layer === 'ground') { drawBeds(ctx, grid, cam, vw, vh); drawCaches(ctx, grid, cam, vw, vh); drawFairyGifts(ctx, grid, cam, vw, vh); drawDragonGifts(ctx, grid, cam, vw, vh); drawHills(ctx, grid, cam, vw, vh); const lz = lizardDot(cam); drawCracks(ctx, grid, cam, vw, vh, lz); drawTails(ctx, grid, cam, vw, vh, lz, timeMs); }              // los montoncitos del topo, debajo de todos
   const dt = Math.min(200, timeMs - last[layer]); last[layer] = timeMs;
   worldTime((grid.tickNow ?? 0) + (grid.tickAlpha ?? 0), grid.midStep);
   PICKED = RIG.pick = pick?.k === 'critter' ? pick.o : null;

@@ -210,6 +210,8 @@ Seis tonos por follaje, de la sombra a la luz. Los demás (abedul, arce, acacia,
 
 - **Íconos de la ficha y de los carteles** (v744): una sola familia de 16x16, hecha con `render/icon-kit.js` (escalas de seis tonos, formas que se repiten y el borde, que se pone solo: el color que toca, por 0,4). Los del mapa en `render/mind-icons.js`, los estados en `render/status-icons.js` y los de las hojas en `ui/icons-card.js`; cada uno es una función que dice qué color lleva cada punto. **Se muestran a 16 o a 32 puntos, nunca a un tamaño del medio** (se deforman los píxeles). Los estados van solo en la ficha, nunca sobre la cabeza (v342). Ánimo, una nube o el remolino; salud, un objeto; nada de caritas. Un estado nuevo va en `ART`, y la ficha lo muestra con `stateURL` desde `stateTags` (`main.js`). Los cuadritos de necesidades (`picture` en `ui/card.js`) son otra cosa: dibujo de línea, y al dueño le gustan así.
 
+- **Cosas que se guardan** (v880): cada una con su forma en `ui/icons-card.js`, y en `THINGS` (`ui/card-bits.js`) cuál le toca. Teñir un dibujo ajeno solo sirve cuando de verdad es la misma forma (hierro y piedra, leche y aceite): una seta con forma de manzana marrón no se entiende.
+
 - **Carteles del animal elegido** (`drawPins` en `render/mind-overlay.js`, v744): 22 px de alto, letra de 11, ícono a un punto por píxel y marco de 1 px. Los colores salen de `:root` (`--w1`, `--w5`, `--glass`, `--ink`): si cambia el material de la pantalla, cambian solos. Primero los palitos y después los carteles.
 
 ![Íconos de la ficha y de los carteles, v744](img/iconos-ficha.png)

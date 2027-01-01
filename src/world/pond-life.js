@@ -130,7 +130,7 @@ function riser(P, c, L) {
 // mueven: la que cuelga quieta pasa casi siempre de largo. Entre las plantas de la orilla los grandes no entran.
 // Cuando quedan pocas en la laguna los peces pierden la costumbre de buscarlas y solo notan las que tienen encima.
 export const isGrub = p => p.k === 'wriggler' || p.k === 'maggot' || p.k === 'nymph';
-const GRUB = new Set([0, PIRANHA, SOL, BAGRE]);
+const GRUB = { has: q => q === 0 || q === PIRANHA || q === SOL || q === BAGRE };   // sin armar la lista al cargar: fish-ways.js y este se importan en ronda, y a veces SOL todavía no existe
 export function wriggler(grid, P, c, L, r = 1.6) {
   if (!P?.grubs || L.sea || (c.vf ?? 1) >= 0.97 || (c.k === 'pfish' && len(c) >= 0.45 && !GRUB.has(c.sp ?? 0))) return null;
   let best = null, n = 0; const big = c.k === 'pfish' && len(c) >= 0.45;
