@@ -3,11 +3,11 @@
 import { readPixels } from '../render/read-pixels.js';
 import { vnoise } from '../render/noise.js';
 import { hash } from '../core/rng.js';
-import { half, treeFrame, termiteFrame } from '../render/plants.js?v=867';
-import { houseFrame } from '../render/houses.js?v=867';
-import { GOD_ART } from './icons-god.js?v=867';
-import { NATURE } from '../data/nature-kinds.js?v=867';
-import { NATURE_ART } from './icons-nature.js?v=867';
+import { half, treeFrame, termiteFrame } from '../render/plants.js?v=868';
+import { houseFrame } from '../render/houses.js?v=868';
+import { GOD_ART } from './icons-god.js?v=868';
+import { NATURE } from '../data/nature-kinds.js?v=868';
+import { NATURE_ART } from './icons-nature.js?v=868';
 
 const N = 40, hx = s => s.split(' ').map(c => '#' + c);
 const GRASS = hx('3c7a3a 4f963f 62a845 6fb04a 86c258 a3d46c'), SAND = hx('a8874e c4a765 d9bf7c e8d58a f2e4a4 faf1c4'), EARTH = hx('3e2a28 543a2e 6e4e38 8a6646 a68258 c09c6c');
@@ -202,10 +202,6 @@ const ART = {
       const u = x + 0.5 - 16, v = y + 0.5, a = Math.abs(u), d = Math.hypot(u / 11, (v - 19) / 11.5); if (Math.hypot(u / 7, (v - 7) / 5.5) < 1 && v < 10) return [RED, 3.6 - u * 0.2 - (v > 8 ? 1 : 0)];
       if (v > 17 && v < 20 && a < 11.6) return [GOLD, 3.8 - u * 0.12]; if (v < 19 ? d < 1 : a < 11 && v < 32 && !(a > 9 && v > 29)) { if (v > 21 && v < 25 && a > 2 && a < 8 || v >= 25 && a < 1.6) return [ROCK, 0]; return [IRON, 3.2 - u * 0.17 + (a < 1 ? 1 : 0)]; } return null;
     });
-  },
-  nameit(p) {                                                               // un cartel de madera y una pluma que le escribe el nombre
-    clod(p); p.each((x, y) => { const X = x - 4, Y = y - 9; if (x >= 15 && x < 19 && y >= 22 && y < 34) return [WOOD, x < 17 ? 3 : 1.4]; if (X < 0 || Y < 0 || X > 27 || Y > 13) return null; if ((Y === 5 && X > 3 && X < 21) || (Y === 9 && X > 3 && X < 14)) return [WOOD, 0]; return [WOOD, X === 0 || Y === 13 || X === 27 ? 1.2 : Y === 0 ? 4 : 3 - (Y === 7 ? 1 : 0)]; });
-    p.each((x, y) => { const k = ((x - 19) * 0.62 + (22 - y) * 0.78), q = (x - 19) * 0.78 - (22 - y) * 0.62; if (k < 0 || k > 23) return null; if (k < 5) return Math.abs(q) < 0.9 ? [GOLD, 3] : null; const wide = 4.2 * Math.sin(Math.min(1, (k - 5) / 18) * 2.7 + 0.25); return Math.abs(q) < 0.6 ? [PAPER, 1.6] : Math.abs(q) < wide ? [PAPER, q < 0 ? 4 : 2.8] : null; });
   },
   routes(p) {                                                               // un camino de puntitos con los colores de dos pueblos, y el saco del comerciante
     clod(p); const A = hx('5e1f2a 8a2c32 b03c38 c4473d dc6a54 f09a7c'), B = hx('1c2f5e 27488c 3262b4 3d7bd9 66a0ea 9cc8f6');

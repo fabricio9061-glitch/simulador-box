@@ -1,10 +1,9 @@
 // Las fichas que explican un pueblo (botones Gobierno, Economía, Creencias, Noticias y Jefe de Civilizaciones): qué pasa ahora, por qué y qué puede pasar.
-// Los datos los junta world/explain.js; acá solo se arma el HTML. Y la lista para cambiarle el nombre a un pueblo (botón Nombre).
-import { chev, link, pair } from './card.js?v=867';
-import { cap, head, pix, row } from './card-bits.js?v=867';
-import { cardIcon } from './icons-card.js?v=867';
-import { flags, flag, folk, up } from './town-card.js?v=867';
-import { TOPICS } from '../world/explain.js?v=867';
+// Los datos los junta world/explain.js; acá solo se arma el HTML.
+import { chev, link, pair } from './card.js?v=868';
+import { cap, head, pix, row } from './card-bits.js?v=868';
+import { flags, up } from './town-card.js?v=868';
+import { TOPICS } from '../world/explain.js?v=868';
 
 const lines = L => L.map(([ic, t, d]) => row(ic, d ? t : cap(t), d)).join('');
 const block = (name, L) => (L?.length ? `<div class="cfeel"><h4 class="bh">${name}</h4>${lines(L)}</div>` : '');
@@ -21,6 +20,3 @@ export function topicCard(t, all, topic, X, { img, face, O, offers }) {
   return { ...base, front: `<h3 class="ctask">${topic === 'news' && news ? 'De qué se habla' : X.sum}</h3>${mine}${news}${block('Qué pasa ahora', X.now)}${block('Por qué', X.why)}${gods}${block(topic === 'news' ? 'Cómo se enteran' : 'Qué puede pasar', X.next)}${topic === 'news' ? '' : ask(Q)}${block('Antes de ahora', X.past)}${block('Propuestas de antes', O.past)}`,
     pages: k => { const all = [...Q.list, ...(X.items ?? []).flatMap(n => offers(n.id).list)], o = all.find(o => key(o) === k); if (o) return send(o); const q = X.items?.find(q => `n-${q.id}` === k); return q ? { img, face, title: TOPICS[topic], sub: t.name, head: '', html: `<h3 class="ctask">${pix(q.icon)}${q.title}</h3><p class="cread">${q.sub}.</p>${block('Cómo corrió', q.rows)}${ask(offers(q.id))}${block('Qué le pareció a cada uno', q.think)}` } : null; } };
 }
-// Un pueblo por renglón: al tocarlo se abre su ficha con el nombre listo para escribir.
-export const namesCard = (all, img) => ({ civ: true, kind: 'topic', img, title: 'Nombre del pueblo', sub: 'Tocá uno para cambiarle el nombre',
-  top: `<div class="cfolk">${all.map(t => `<button class="crow" data-nametown="${t.id}"><img class="pix" src="${flag(t.color)}" alt=""><span><b>${t.name}</b><small>${folk(t.n)}</small></span><img class="pix" src="${cardIcon('scroll')}" alt=""></button>`).join('')}</div>` });
