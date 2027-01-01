@@ -13,12 +13,12 @@ import { orchardPlan } from './harvest.js';
 import { foodIn } from '../ai/jobs/villager-jobs.js';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=878';
-import { dutyOf } from './discipline.js?v=878';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=878';
-import { clutterIn } from './clearing.js?v=878';
-import { bothersIn } from './in-the-way.js?v=878';
-import { pensOf } from './ranch.js?v=878';
+import { vowOf } from './together.js?v=880';
+import { dutyOf } from './discipline.js?v=880';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=880';
+import { clutterIn } from './clearing.js?v=880';
+import { bothersIn } from './in-the-way.js?v=880';
+import { pensOf } from './ranch.js?v=880';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
