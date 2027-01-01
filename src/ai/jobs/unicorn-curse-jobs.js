@@ -10,13 +10,13 @@ import { goTo, walking } from '../meerkats.js';
 import { memoOf } from '../ethology.js';
 import { mindOf } from '../mind.js';
 import { waterFor } from '../utility.js';
-import { wash } from '../unicorn.js?v=897';
+import { wash } from '../unicorn.js?v=898';
 import { drinkableNear } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { partsOf } from '../../world/hunting.js';
-import { accepts, answerVoice, eatFlesh, hornOn, HORN_USES, pardonable, pardoned, tombSpot, uniTomb } from '../../world/unicorn-curse.js?v=897';
+import { accepts, answerVoice, eatFlesh, hornOn, HORN_USES, pardonable, pardoned, tombSpot, uniTomb } from '../../world/unicorn-curse.js?v=898';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), tile = p => [Math.floor(p.x), Math.floor(p.y)];
 const look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };

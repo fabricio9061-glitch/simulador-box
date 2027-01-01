@@ -12,23 +12,23 @@
 // brain.umeat: { n, at }: la carne que guardó para sí. Nunca va al almacén, así nadie la come sin saber.   brain.uniBody: el cuerpo que vio.   brain.cleansed: cuándo lo perdonaron.
 // Las tareas: ai/jobs/unicorn-curse-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=897';
+import { hourOf } from '../core/calendar.js?v=898';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=897';
-import { sentence } from './orders.js?v=897';
+import { spite } from '../ai/own-way.js?v=898';
+import { sentence } from './orders.js?v=898';
 import { allVillages } from './kingdoms.js';
 import { canPile } from './stockpile.js';
 import { childrenOf, nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
-import { creed } from './faith.js?v=897';
+import { creed } from './faith.js?v=898';
 import { feel } from './feelings.js';
-import { award } from './renown.js?v=897';
-import { wrong } from './brawl.js?v=897';
-import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=897';
+import { award } from './renown.js?v=898';
+import { wrong } from './brawl.js?v=898';
+import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=898';
 
 export const LASTS = 4 * TPD, HORN_USES = 8;
 const KEEPS = 4 * TPD, HARD = new Set(['mutageno', 'zombie']), EYES = 7.5;
@@ -264,7 +264,7 @@ export function curseRows(w, e, tick) {
     if (!(K.power > 0)) R.push(['think', { hunt: 'salir a buscar otro unicornio', hold: 'aguantar sin comer más', rest: 'no matar a otro, y que le llegue su hora' }[K.way] ?? 'todavía no sabe qué hacer', 'Eligió:']); R.push(['heart', slayer(w, e) ? 'nadie: un unicornio no perdona al que mató a otro' : `solo un unicornio vivo que ${f ? 'la' : 'lo'} perdone`, `${f ? 'La' : 'Lo'} puede curar:`]);
   }
   if (slayer(w, e)) R.push(['skull', 'la tiene manchada, y no se le va nunca', 'La mano con que mató:']);
-  if (K.heard) { R.push(['hear', `«${K.last2?.t ?? K.say?.t ?? '...'}»${K.last2 ? K.last2.yes ? ', y le hizo caso' : ', y no le hizo caso' : ''}`, 'Lo último que le dijo la voz:']); R.push(['self', `${K.held === 1 ? '1 vez' : `${K.held ?? 0} veces`}, y le hizo caso ${K.heeded ?? 0}`, 'La aguantó:']); if (well(w, K.calmBy)) R.push(['pals', nameOf(w, K.calmBy), 'Se calla cuando está cerca:']); }
+  if (K.last2 || K.say) { R.push(['hear', `«${K.last2?.t ?? K.say?.t ?? '...'}»${K.last2 ? K.last2.yes ? ', y le hizo caso' : ', y no le hizo caso' : ''}`, 'Lo último que le dijo la voz:']); R.push(['self', `${K.held === 1 ? '1 vez' : `${K.held ?? 0} veces`}, y le hizo caso ${K.heeded ?? 0}`, 'La aguantó:']); if (well(w, K.calmBy)) R.push(['pals', nameOf(w, K.calmBy), 'Se calla cuando está cerca:']); }
   const V = Object.entries(K.folk ?? {}).filter(([o]) => w.has(+o, 'Person')), q = k => V.filter(x => x[1] === k).map(([o]) => first(w, +o)), names = L => (L.length > 4 ? `${L.slice(0, 3).join(', ')} y ${L.length - 3} más` : L.join(', ')); if (q('cuida').length) R.push(['heart', names(q('cuida')), `${f ? 'La' : 'Lo'} cuidan:`]); if (q('miedo').length) R.push(['danger', names(q('miedo')), 'Le tienen miedo:']);
   return { sum: halfLife(b) ? (K.power > 0 ? 'Quedó con media vida' : 'La media vida se le apaga') : 'Mató a un unicornio, y oye una voz', icon: 'skull', rows: R };
 }

@@ -11,7 +11,7 @@
 //   coraje    el que pelea al lado de alguien a quien admira se anima más (heart)
 //   un costo  el envidioso lo desafía a las piñas (brawl.js, 'fama'), y el pueblo del rey muerto no lo perdona (grudgeOf)
 // Para sumar un título: su línea en TITLES, su nombre en NAMES y quién llama a award.
-import { believes } from './tidings.js?v=897';
+import { believes } from './tidings.js?v=898';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
@@ -20,14 +20,14 @@ import { mindOf, tickNow } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, rankLabel, realmId } from './realm.js?v=897';
+import { capitalOf, rankLabel, realmId } from './realm.js?v=898';
 import { relation } from './diplomacy.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
 import { hitters } from './felt.js';
 import { hooks } from './mad.js';
 import { hash } from '../core/rng.js';
-import { greedOf, mourns } from './unicorn-folk.js?v=897';
+import { greedOf, mourns } from './unicorn-folk.js?v=898';
 
 // shame: no es una hazaña, es una vergüenza y no se borra nunca (world/unicorn-curse.js)
 // w: cuánto pesa (0 a 1) · dread: si además da miedo · icon: su dibujo en la ficha
