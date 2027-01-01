@@ -1,19 +1,19 @@
-import { groupK, lowK } from './lived.js?v=872';
+import { groupK, lowK } from './lived.js?v=873';
 import { kithScores } from './kith.js';
 import { BED, FRESH, SPENT, sleeps } from './sleep.js';
-import { cheerScores } from '../world/renown.js?v=872';
+import { cheerScores } from '../world/renown.js?v=873';
 import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
-import { carryState, carryScores } from './jobs/carry-jobs.js?v=872';
-import { captiveScores, captiveState } from './jobs/captive-jobs.js?v=872';
-import { saveScores } from './jobs/save-kid-jobs.js?v=872';
-import { unbindScores } from './jobs/unbind-jobs.js?v=872';
-import { phaseOf } from '../core/calendar.js?v=872';
-import { fareScores } from './small-fare.js?v=872';
+import { carryState, carryScores } from './jobs/carry-jobs.js?v=873';
+import { captiveScores, captiveState } from './jobs/captive-jobs.js?v=873';
+import { saveScores } from './jobs/save-kid-jobs.js?v=873';
+import { unbindScores } from './jobs/unbind-jobs.js?v=873';
+import { phaseOf } from '../core/calendar.js?v=873';
+import { fareScores } from './small-fare.js?v=873';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=872';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=873';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -26,7 +26,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { shunScore } from '../world/plague.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
-import { heeding, heedScores } from '../world/whisper.js?v=872';
+import { heeding, heedScores } from '../world/whisper.js?v=873';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed, eggsOf, longing } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -37,19 +37,19 @@ import { foodIn, findFarmWork, gleanSpot, findPlan, wildCowNear, openEscort } fr
 import { huntScore } from '../world/hunting.js';
 import { hasTackle } from '../world/bow.js';
 import { demand } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=872';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=873';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=872';
-import { workFactor } from '../world/society.js?v=872';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=873';
+import { workFactor } from '../world/society.js?v=873';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=872';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=873';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=872';
+import { scaredOf } from '../world/shelter.js?v=873';
 import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -60,82 +60,83 @@ import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { sickScores } from '../world/sick-ways.js';
 import { hotNow } from '../world/climate.js';
-import { feltOf, pullHome } from '../world/body-heat.js?v=872';
-import { comfortScores } from './comfort.js?v=872';
+import { feltOf, pullHome } from '../world/body-heat.js?v=873';
+import { comfortScores } from './comfort.js?v=873';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { lapScores, pureScores, unicornScores } from './unicorn.js?v=872';
-import { petScores, isPet } from './pets.js?v=872';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=872';
+import { lapScores, pureScores, unicornScores } from './unicorn.js?v=873';
+import { petScores, isPet } from './pets.js?v=873';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=873';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=872';
-import { otterScores } from './otters.js?v=872';
-import { mooseScores } from './moose.js?v=872';
-import { lionScores } from './lions.js?v=872';
-import { gorillaScores } from './gorillas.js?v=872';
+import { iceExitScores } from '../world/ice-exit.js?v=873';
+import { otterScores } from './otters.js?v=873';
+import { mooseScores } from './moose.js?v=873';
+import { lionScores } from './lions.js?v=873';
+import { gorillaScores } from './gorillas.js?v=873';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=872';
+import { snakeScores } from './snakes.js?v=873';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
-import { useScores } from '../world/customs.js?v=872';
-import { aimScores } from '../world/aims.js?v=872';
+import { useScores } from '../world/customs.js?v=873';
+import { aimScores } from '../world/aims.js?v=873';
 import { bedtime, roused, sleepy } from './bedtime.js';
-import { alienScores } from './jobs/alien-jobs.js?v=872';
-import { startScores } from './jobs/start-jobs.js?v=872';
-import { orcScores } from './jobs/orc-jobs.js?v=872';
-import { neanderScores } from './jobs/neander-jobs.js?v=872';
-import { struckScores } from './struck.js?v=872';
-import { colosoScores } from './coloso.js?v=872';
-import { atomoScores } from './atomo.js?v=872';
-import { sobekScores } from './sobek.js?v=872';
-import { lobizonScores } from './lobizon.js?v=872';
-import { socavonScores } from './socavon.js?v=872';
-import { enconoScores } from './encono.js?v=872';
-import { raigonScores } from './raigon.js?v=872';
-import { amasijoScores } from './amasijo.js?v=872';
-import { engendroScores } from './engendro.js?v=872';
-import { aracneScores } from './aracne.js?v=872';
-import { bigfootScores } from './bigfoot.js?v=872';
-import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=872';
-import { fairyPeopleScores } from '../world/fairy-folk.js?v=872';
-import { uniPeopleScores } from '../world/unicorn-folk.js?v=872';
-import { forestScores } from './jobs/forest-jobs.js?v=872';
-import { elfScores } from './jobs/elf-jobs.js?v=872';
-import { townScores } from './jobs/town-jobs.js?v=872';
-import { dwarfScores } from './jobs/dwarf-jobs.js?v=872';
-import { iceScores } from './jobs/ice-jobs.js?v=872';
+import { alienScores } from './jobs/alien-jobs.js?v=873';
+import { startScores } from './jobs/start-jobs.js?v=873';
+import { orcScores } from './jobs/orc-jobs.js?v=873';
+import { neanderScores } from './jobs/neander-jobs.js?v=873';
+import { struckScores } from './struck.js?v=873';
+import { colosoScores } from './coloso.js?v=873';
+import { atomoScores } from './atomo.js?v=873';
+import { sobekScores } from './sobek.js?v=873';
+import { lobizonScores } from './lobizon.js?v=873';
+import { socavonScores } from './socavon.js?v=873';
+import { enconoScores } from './encono.js?v=873';
+import { raigonScores } from './raigon.js?v=873';
+import { amasijoScores } from './amasijo.js?v=873';
+import { engendroScores } from './engendro.js?v=873';
+import { aracneScores } from './aracne.js?v=873';
+import { bigfootScores } from './bigfoot.js?v=873';
+import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=873';
+import { fairyPeopleScores } from '../world/fairy-folk.js?v=873';
+import { uniPeopleScores } from '../world/unicorn-folk.js?v=873';
+import { forestScores } from './jobs/forest-jobs.js?v=873';
+import { elfScores } from './jobs/elf-jobs.js?v=873';
+import { townScores } from './jobs/town-jobs.js?v=873';
+import { dwarfScores } from './jobs/dwarf-jobs.js?v=873';
+import { iceScores } from './jobs/ice-jobs.js?v=873';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
 import { envoyScores } from './jobs/envoy-jobs.js';
-import { armyScores } from './jobs/army-jobs.js?v=872';
+import { armyScores } from './jobs/army-jobs.js?v=873';
 import { warScores } from './jobs/war-jobs.js';
-import { sparingScores } from '../world/envoy.js?v=872';
-import { dryScore } from '../world/drying.js?v=872';
-import { tendScore } from '../world/stall.js?v=872';
-import { lookoutScore, aloft, comeDown } from '../world/lookout.js?v=872';
-import { offHours, watchScore } from '../world/watch.js?v=872';
+import { sparingScores } from '../world/envoy.js?v=873';
+import { dryScore } from '../world/drying.js?v=873';
+import { tendScore } from '../world/stall.js?v=873';
+import { lookoutScore, aloft, comeDown } from '../world/lookout.js?v=873';
+import { offHours, watchScore } from '../world/watch.js?v=873';
 import { fillScore } from '../world/den-trouble.js';
-import { myBother } from '../world/in-the-way.js?v=872';
+import { myBother } from '../world/in-the-way.js?v=873';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
-import { cutOff } from '../world/safe-place.js?v=872';
-import { capOf, reach, short } from '../world/economy.js?v=872';
-import { shopScores } from '../world/shops.js?v=872';
-import { goldFever, metalOf, mintScore, wantsMetal } from '../world/coinage.js?v=872';
-import { joinsRaid, leavesTown } from '../world/own-call.js?v=872';
-import { dutyOf } from '../world/discipline.js?v=872';
+import { cutOff } from '../world/safe-place.js?v=873';
+import { capOf, reach, short } from '../world/economy.js?v=873';
+import { shopScores } from '../world/shops.js?v=873';
+import { goldFever, metalOf, mintScore, wantsMetal } from '../world/coinage.js?v=873';
+import { joinsRaid, leavesTown } from '../world/own-call.js?v=873';
+import { dutyOf } from '../world/discipline.js?v=873';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { earlier } from './craft-moves.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
-import { shipFlee, shipScores } from '../world/mothership-mind.js?v=872';
-import { pledged } from '../world/plea.js?v=872';
+import { clearScores } from './keep-clear.js?v=873';
+import { shipFlee, shipScores } from '../world/mothership-mind.js?v=873';
+import { pledged } from '../world/plea.js?v=873';
 
 const WORK = ['Honey', 'Uproot', 'Woodland', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -293,6 +294,7 @@ function options(ctx, e) {
   luckScores(ctx, e, o);                                          // uno de los suyos con mucha suerte, o con ninguna (world/bless.js)
   shipScores(ctx, e, o);                                          // la nave nodriza (world/mothership-mind.js)
   risenScores(ctx, e, o);                                         // uno de los suyos que había muerto (world/risen.js)
+  clearScores(ctx, e, o);                                         // algo peligroso demasiado cerca: se corre (ai/keep-clear.js)
   snakeScores(ctx, e, o);                                        // cada serpiente a su manera (ai/snakes.js)
   if (sp.roosts && !w.has(e, 'Livestock')) {
     if (o.Brood > 0) o.Sleep = n.sleep < 0.04 ? 3 : 0;         // la clueca duerme sobre sus huevos (ver Brood): ni en su salida se echa en otro lado
@@ -589,6 +591,9 @@ function common(ctx, e, sp) {
   // Escondido en la cueva después de un susto: se queda el rato que decidió antes de asomarse a mirar si el cazador sigue
   // ahí (ver Flee). Lo saca antes solo el hambre o la sed de verdad, el parto o las crías que lloran de hambre.
   const hid = w.get(e, 'Brain').job, nn = w.get(e, 'Needs');
+  // El que salió corriendo llega hasta donde decidió: no se frena a los dos pasos porque el otro miró para otro lado. Después se da vuelta a ver si lo siguen.
+  if (!person && hid?.type === 'Flee' && hid.ok && hid.burrow == null && w.get(e, 'Mover').path.length && dareOf(w, e) < 0.5) flee = Math.max(flee, 1.9);
+  if (!person && !flee && !tough && ctx.tick < (w.get(e, 'Brain').lookTo ?? 0)) alert = Math.max(alert, 1.25 * (1 - dareOf(w, e)));
   if (hid?.type === 'Flee' && hid.hideUntil != null && ctx.tick < hid.hideUntil && (w.has(e, 'Person') || dareOf(w, e) < 0.35)) flee = Math.max(flee, 1.1);
   return {
     Follow: follow,
@@ -729,7 +734,7 @@ function humanNeeds(ctx, e, n, job, adult) {
 }
 
 const VITAL = new Set(['Drink', 'EatBerries', 'Graze', 'Root', 'Grub', 'Fish', 'OpenMound', 'EatLarder', 'NabBug', 'OpenAnts', 'BearGraze', 'PawFish']);
-const HURRY = new Set(['Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'Unbind', 'CarryHome', 'Capture', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
+const HURRY = new Set(['StepAside', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Hunt', 'Defend', 'Succor', 'Stand', 'Protect', 'Threaten', 'Charge', 'Frenzy', 'LeadAway', 'Rescue', 'Unbind', 'CarryHome', 'Capture', 'Evacuate', 'Sleep', 'DrinkWater', 'Drink', 'DenHide', 'DenFood', 'DenStay', 'BearCub', 'BearNurse', 'BearDuel', 'Contest', 'Scraps', 'Oust']);
 // Las ganas de caminar: pocas, salvo que esté yendo a su bioma (world/habitat.js); de la nieve se va con apuro.
 const homePull = b => (b?.mv?.bio == null ? 0.08 : b.mv.cold ? 1 : pullHome(b));
 // En paz (world/whisper.js): no ataca ni se pelea con nadie. Si lo atacan se va, y el cazador sale a cazar solo cuando el hambre aprieta.
