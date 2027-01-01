@@ -193,7 +193,7 @@ function options(ctx, e) {
       const raid = ctx.village?.raid;
       o.Raid = raid && raid.until > ctx.tick && w.get(e, 'Brain').shyRaid !== raid.until && joinsRaid(w, ctx.village, e, raid, raidMates(ctx), ctx.tick) && hp.hp >= hp.max * 0.5 && !(o.Defend > 0) && !yielded(w, e, ctx.tick) ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
     }
-    applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood, ctx.village?.penWork);                      // reparto de tareas de la aldea
+    applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood, ctx.village?.penWork, w.get(e, 'Needs').hunger);                      // reparto de tareas de la aldea
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
     for (const k of WORK) if (o[k]) o[k] *= wf;
     if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar

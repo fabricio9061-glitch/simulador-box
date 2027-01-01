@@ -116,10 +116,12 @@ export function tasksSystem(w, grid, v, tick) {
 
 // En la IA: lo de su tarea pesa más, lo demás menos; si en su tarea no hay nada para hacer, ayuda en lo que haya.
 export const FOOD_JOBS = new Set(['Forage', 'PickFruit', 'HuntGame', 'FishShore', 'FishBoat', 'Farm', 'Honey']);
-export function applyTask(o, task, lowFood = false, penWork = false) {
+const FED = 0.65;
+export function applyTask(o, task, lowFood = false, penWork = false, hunger = 0) {
   const t = TASKS[task];
   const herd = task === 'herder' || (penWork && (task === 'builder' || task === 'logger'));   // los animales también son comida: con hambre, la cerca y el rebaño no se dejan
-  if (lowFood === 2 && !herd && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar
+  const fed = hunger > FED && (task === 'builder' || task === 'logger');   // con la panza llena, el que tala o construye sigue con lo suyo: si salían todos a juntar comida, la madera quedaba en cero y no hacían una casa en días (v890)
+  if (lowFood === 2 && !herd && !fed && !(t?.jobs ?? []).some(k => FOOD_JOBS.has(k))) {   // hambre: constructores, leñadores y demás dejan lo suyo y salen a juntar
     for (const k of FOOD_JOBS) if (o[k] && o[k] < 0.9) o[k] = o[k] * 1.3 + 0.06;
     return;
   }
