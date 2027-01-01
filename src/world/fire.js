@@ -17,7 +17,7 @@ import { RUBBLE, leaveRuin, stub } from './ruins.js?v=880';
 // y los aldeanos de la aldea más cercana van a apagarlo si está a menos de 22 casillas de su centro.
 export const FIRE_LIFE = 320;                 // ticks que arde un árbol
 const STEP = 10, SPREAD = 0.04;
-const WALL = 0.1;                             // de una casa a la de al lado: la pared y el pasillo lo frenan. Con las casas pegadas, sin esto siempre ardía la hilera entera; así pasa más o menos una de cada tres
+const WALL = 0.1;                             // de una casa a la de al lado: la pared y el pasillo lo frenan. Con las casas pegadas, sin esto siempre ardía la hilera entera; así pasa más o menos una de cada cinco
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const NEAR = [];
 for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= 3) NEAR.push([dx, dy]);
