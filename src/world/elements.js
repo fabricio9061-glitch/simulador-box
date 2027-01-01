@@ -15,10 +15,10 @@ import { LAVA_COOL, BASALT_DAYS, lavaAt } from './volcano.js';
 import { drink } from './lakes.js';
 import { tileAt, wetAt } from './anywhere.js';
 import { isleAt } from './ice-isle.js';
-import { meltBerg } from './ice-break.js?v=864';
+import { meltBerg } from './ice-break.js?v=865';
 import { scared, die } from './critter-mind.js';
 import { singe } from './sear.js';
-import { scour } from './bombs.js?v=864';
+import { scour } from './bombs.js?v=865';
 
 export const FALL = { fire: 16, lava: 14, water: 10 }, LAST = { fire: 1, lava: 54, water: 110 };   // cuánto tarda en llegar y cuánto dura
 export const WET_R = 2.7, DRY_OUT = 420;                                  // hasta dónde moja, y cuánto tarda en secarse el suelo
