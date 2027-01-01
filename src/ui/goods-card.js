@@ -1,11 +1,11 @@
 // La ficha «Recursos» (botón en Civilizaciones): todo lo que tiene un reino, por grupos; al tocar una cosa dice en qué pueblo está, en qué lugar y quién la lleva.
 // Y la bolsa de cada persona: la fila de casilleros de su ficha y su hoja. Los datos los junta world/goods.js.
-import { chev, link, pair, res } from './card.js?v=898';
-import { cap, head, pix, row, thingIcon } from './card-bits.js?v=898';
-import { cardIcon } from './icons-card.js?v=898';
+import { chev, link, pair, res } from './card.js?v=899';
+import { cap, head, pix, row, thingIcon } from './card-bits.js?v=899';
+import { cardIcon } from './icons-card.js?v=899';
 import { ITEM_NAMES } from '../world/build.js';
-import { called, grouped } from '../world/goods.js?v=898';
-import { flags } from './town-card.js?v=898';
+import { called, grouped } from '../world/goods.js?v=899';
+import { flags } from './town-card.js?v=899';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`, big = n => (n >= 10000 ? `${Math.floor(n / 1000)} mil` : n);
 // Lo guardado, por grupos y en casilleros parejos: dibujo, cuántas y qué es. tap: cada uno abre su página.
@@ -61,7 +61,7 @@ const cellsOf = o => `<div class="ggrid">${Object.entries(o).sort((a, b) => b[1]
 const any = o => Object.keys(o).length > 0, part = (name, html) => `<section class="ggroup"><h4 class="bh">${name}</h4>${html}</section>`;
 export function houseSheet(H, who) {
   const line = ({ e, B, W }) => { const q = who(e), t = [...Object.entries(B.items).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${called(k, n)}${n > 1 ? ` ×${big(n)}` : ''}`), ...W.map(w => w[1].toLowerCase())]; return `<button class="crow" data-id="${e}"><img class="cface" src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small>${t.length ? `${t.slice(0, 4).join(', ')}${t.length > 4 ? ` y ${t.length - 4} más` : ''}` : 'No lleva nada encima'}</small></span>${chev}</button>`; };
-  return '<div style="display:grid;gap:13px">' + part('En la casa', any(H.kept) ? cellsOf(H.kept) : row('home', 'Nada: lo que juntan va al almacén de todos'))
+  return '<div style="display:grid;gap:13px">' + part('En la casa', any(H.kept) ? cellsOf(H.kept) : row('home', H.folk.length ? 'Todavía no guardaron nada' : 'No quedó nada'))
     + (any(H.work) ? part('Traído para agrandarla', cellsOf(H.work)) : '')
     + (H.folk.length ? (H.shared ? '' : part('Suyo, en el almacén', (any(H.yours) ? cellsOf(H.yours) : row('chest', 'Nada guardado')) + (H.coins ? row('coin', `${big(H.coins)} ${H.coins === 1 ? 'moneda' : 'monedas'}`) : '')))
       + part('Lo que lleva cada uno', `<div class="cfolk">${H.folk.map(line).join('')}</div>`) : '') + '</div>';

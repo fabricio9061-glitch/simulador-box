@@ -14,7 +14,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=898';
+import { isOrc } from '../data/races.js?v=899';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
@@ -22,13 +22,13 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond, opinion } from './social.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=898';
-import { force } from './claims.js?v=898';
+import { roomToBuild } from './build-room.js?v=899';
+import { force } from './claims.js?v=899';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=898';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=898';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=898';
-import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=898';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=899';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=899';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=899';
+import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=899';
 
 export const COST = {
   tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 }, smoker: { wood: 5, hide: 2 }, tent2: { wood: 2, hide: 3, bones: 3 }, bigtent: { wood: 6, hide: 6, bones: 3 },
@@ -193,6 +193,7 @@ export function campSpot(grid, x, y) { let best = null, bd = 1e9; for (let dy = 
 export function pack(w, grid, v, e) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)] = 0; st.loose = true; st.cart = townKnows(v, 'wheel') || undefined; st.lit = false; if (st.kind === 'pit') { st.meat = 0; st.cuts = undefined; } if (st.kind === 'smoker') { const s = storeOf(w, v); putAll(s, smoked(st, st.ready ?? 0)); const raw = st.cuts ?? {}; putAll(s, raw); put(s, 'meat', Math.max(0, (st.hung ?? 0) - amount(raw))); st.hung = st.ready = 0; st.cuts = undefined; }
   civicPack(w, v, e);
+  if (st.kind === 'hut') { const I = w.get(e, 'Inventory'), s = storeOf(w, v); if (I && s) { putAll(s, I.items); I.items = {}; } }   // lo que guardaban en la casa va con lo de todos en la mudanza
   if (st.kind === 'hut') { for (const o of st.owners) if (w.has(o, 'Home')) w.get(o, 'Home').hut = null; st.owners = []; v.huts = v.huts.filter(h => h !== e); } grid.buildVersion++;
 }
 // ¿Entra acá sin tocar el dibujo de nada de lo que ya está armado?

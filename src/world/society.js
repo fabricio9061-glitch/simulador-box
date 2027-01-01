@@ -1,18 +1,18 @@
-import { wary } from './life.js?v=898';
-import { esteem } from './renown.js?v=898';
+import { wary } from './life.js?v=899';
+import { esteem } from './renown.js?v=899';
 import { opinion } from './social.js';
-import { doubtOf, doubtShare } from './whisper.js?v=898';
+import { doubtOf, doubtShare } from './whisper.js?v=899';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { childrenOf, nameOf } from './family.js';
-import { foodIn } from '../ai/jobs/villager-jobs.js';
+import { townFood } from './pantry.js?v=899';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
-import { wantsRule } from './own-call.js?v=898';
-import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=898';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=898';
+import { wantsRule } from './own-call.js?v=899';
+import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=899';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=899';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).
@@ -104,7 +104,7 @@ function targetApproval(w, village, tick) {
   const people = adults(w);
   if (!people.length) return 0.5;
   const store = village.storage != null ? w.get(village.storage, 'Inventory') : null;
-  const food = foodIn(store) / people.length;
+  const food = townFood(w, village, store) / people.length;
   let t = 0.55 + (food >= 6 ? 0.15 : food >= 2 ? 0.05 : -0.2);
   let hungry = 0, homeless = 0, grieving = 0;
   for (const e of people) {

@@ -4,13 +4,13 @@ import { GOODS } from '../data/harvest.js';
 import { countOf, total } from '../entities/inventory.js';
 import { FOODS } from '../ai/jobs/villager-jobs.js';
 import { ITEM_NAMES } from './build.js';
-import { allTowns } from './census.js?v=898';
-import { DRY_OF, hungOn } from './drying.js?v=898';
-import { cash, freeIn, owned } from './economy.js?v=898';
+import { allTowns } from './census.js?v=899';
+import { DRY_OF, hungOn } from './drying.js?v=899';
+import { cash, freeIn, owned } from './economy.js?v=899';
 import { HOES } from './hoe.js';
 import { factionOf } from './kingdoms.js';
 import { WEAPONS } from './military.js';
-import { capitalsOf, realmId, realmName } from './realm.js?v=898';
+import { capitalsOf, realmId, realmName } from './realm.js?v=899';
 
 const id = v => v.id ?? 0, add = (o, k, n) => { if (n > 0) o[k] = (o[k] ?? 0) + n; }, cap = t => t[0].toUpperCase() + t.slice(1);
 const some = items => Object.entries(items ?? {}).filter(([, n]) => n > 0);
@@ -75,7 +75,7 @@ export function realmGoods(w, grid, root, rid) {
   return { me, caps: caps.map(c => ({ id: id(c), name: factionOf(c).name, color: factionOf(c).color })), id: id(me), name: realmName(me), color: factionOf(me).color, towns, n, days: n ? towns.reduce((a, t) => a + t.days * t.n, 0) / n : 0, items, held, spots, lacks, common };
 }
 
-// Una casa: { kept, work, have, yours, coins, folk, all }. kept: lo guardado en la casa misma (hoy ninguna guarda; el día que tenga despensa, un `Inventory`, aparece solo);
+// Una casa: { kept, work, have, yours, coins, folk, all }. kept: lo guardado en la casa misma, su despensa (world/pantry.js);
 // work: lo que ya trajeron para agrandarla; have: lo que llevan encima los que viven ahí; yours: lo suyo del almacén, donde cada uno tiene lo suyo; folk: cada uno con lo que lleva.
 export function houseGoods(w, h, v) {
   const st = w.get(h, 'Structure'), kept = {}, work = {}, have = {}, yours = {}, folk = []; let coins = 0, tools = 0;
