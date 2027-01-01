@@ -44,7 +44,8 @@ import { spreadOut } from './spread.js';
 import { halfLong } from '../world/bodies-apart.js';
 import { drawCave } from './caves.js?v=870';
 import { drawMine } from './mine.js?v=870';
-import { drawOtter, otterCatch } from './otter-art.js?v=870';
+import { fareOf, farFare } from './mouthful.js?v=870';
+import { drawOtter } from './otter-art.js?v=870';
 import { drawBearDen } from './bear-den.js?v=870';
 import { fruitLevel } from '../world/harvest.js';
 import { settings } from '../core/settings.js?v=870';
@@ -65,7 +66,7 @@ import { kidSize } from '../data/kid-size.js';
 import { particles, burst, beams } from '../core/fx.js';
 import { animalFrame, hasAnimalHD, ANIMAL_W, ANIMAL_H } from './hd-animals.js';
 import { animalRig, walkPhase, rigSweep } from './rig.js?v=870';
-import { beastBody, beastFrame, bodyState as beastState, hasBody, hipOf, swimCut } from './beasts.js?v=870';
+import { beastBody, beastFrame, bodyState as beastState, hasBody, hipOf, mouthAt, swimCut } from './beasts.js?v=870';
 import { dart, ease, fadeRows, lift, ripples, strikeWash, wadeRows } from './wade.js?v=870';
 import { snakeShadow } from './snake-body.js?v=870';
 import { bodyState } from '../ai/vitality.js';
@@ -628,7 +629,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     if (sunk) ripples(ctx, cx, floor, dw * (species === 'human' ? 0.2 : isSnake(species) ? 0.42 : 0.34), scale, timeMs, e % 7, swims || !!mover?.path.length);
     if (sunk && blow != null && hd) { const k = species === 'human' ? 0.8 : Math.max(0.6, Math.min(1.8, dw / scale / 30)); strikeWash(ctx, cx + p.face * dw * (species === 'human' ? 0.24 : 0.4), floor, p.face, scale, blow, (e * 7 + (brain?.job?.next ?? 0)) % 97, k); }
     if (eg != null) openShell(ctx, nb.egg, eg, cx, by, eS, e * 0.618);
-    if ((species === 'otter' || species === 'bear') && !carcass) otterCatch(ctx, brain, cx, by, p.face, dw, scale);   // el pescado que está comiendo
+    if (!hd && (species === 'otter' || species === 'bear') && !carcass && !sunk) { const f = fareOf(brain); if (f) { const m = mouthAt(species, shrink); farFare(ctx, f, cx + p.face * (m[0] - 2.5) * scale / 2, by - m[1] * scale / 2, p.face, scale); } }   // de lejos, lo que pescó; de cerca lo pinta su cuerpo (mouthful.js)
     if (species === 'human' && !carcass && !air && !sunk && brain?.envoy && brain.canoe != null && !brain.asleep && !brain.inside) banner(ride ? cx - (p.face ?? 1) * 24 * scale * (hd ? 1 : 0.5) : cx, null, 31);   // en el barco, clavado en la popa
     if (species === 'human' && !carcass && !air && w.has(e, 'Soldier') && hasTorch(w, e, grid?.tickNow ?? 0)) drawTorch(ctx, e, { x: rx, y: ry, face: p.face, dir: mover?.path.length || hd ? p0.dir : 'down' }, cx, by, scale, hd ? 1 : 0.5, timeMs, brain?.job?.act === 'shake');
     if (lit) flamesFront(ctx, cx, by, fw, fh, scale, timeMs, e % 97);

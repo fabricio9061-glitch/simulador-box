@@ -121,7 +121,7 @@ const OWN = {
   StandGround: (sp, j) => j.kick > 14 ? 'butt' : 'snarl',
   RutPit: (sp, j) => j.lie ? 'lie' : j.t < 110 ? 'scrape' : j.t < 150 ? 'idle' : 'air',
   OpenMound: (sp, j, mv) => mv ? (j.hill ? null : 'sniff') : j.eat ? 'lap' : 'dig',   // el cerdo hormiguero (ai/aardvarks.js)
-  Fish: (sp, j, mv) => mv ? null : j.meal ? 'tear' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
+  Fish: (sp, j, mv) => mv ? null : j.meal ? j.phase === 'bank' && !j.call ? 'tear' : 'idle' : j.phase === 'look' ? 'alert' : null,   // la nutria (ai/otters.js)
   NabBug: (sp, j, mv) => j.got ? 'tear' : mv ? 'stalk' : 'sniff',           // la comida chica (ai/small-fare.js)
   OpenAnts: (sp, j, mv) => mv ? null : j.eat ? 'lap' : 'dig',
   BearGraze: (sp, j, mv) => mv ? null : 'graze',
