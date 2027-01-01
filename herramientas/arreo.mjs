@@ -1,5 +1,5 @@
 // Dos pueblos de gente cerca, con corral: al primero le sobran animales y tiene hambre; al segundo le sobra comida. Mira si alguien arrea los animales y qué pasa.
-//   node herramientas/arreo.mjs [semilla] [carpeta] [días]     CASO=muere: al que los lleva le pasa algo por el camino. Deja camino.json y corral.json, para abrirlas y mirar.
+//   node herramientas/arreo.mjs [semilla] [carpeta] [días]     CASO=muere: al que los lleva le pasa algo por el camino; CASO=carne: sin animales, al segundo le sobra carne de vaca, fresca y seca. Deja camino.json y corral.json, para abrirlas y mirar.
 import http from 'node:http'; import path from 'node:path'; import fs from 'node:fs'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = process.env.RAIZ ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [semilla = '777', sale = '/tmp/arreo', dias = '1.5'] = process.argv.slice(2), CASO = process.env.CASO ?? 'hambre';
 let pw; try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright'); }
@@ -28,13 +28,13 @@ const pre = await pag.evaluate(async () => {
   detectPens(g); return { tick: S.clock.tick, out };
 });
 console.log(JSON.stringify(pre)); if (typeof pre === 'string') process.exit(1);
-await pag.evaluate(async () => {
+await pag.evaluate(async CASO => {
   const { spawnAnimal } = await import('/src/entities/spawn.js'), { makeRng } = await import('/src/core/rng.js'), rng = makeRng(7);
   const S = __sb, w = S.world, [a, b] = __m.towns(), W = S.grid.w, put = (v, L) => L.forEach((s, k) => { const i = v.corral[(k * 3 + 1) % v.corral.length]; const c = spawnAnimal(w, rng, s, i % W, (i / W) | 0, { ageFrac: 0.3 + k * 0.01, sex: k % 2 ? 'M' : 'F' }); w.add(c, 'Livestock', { milk: 0, led: false, penned: true }); });
-  __m.a = a; __m.b = b; put(a, ['sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'cow', 'cow']); put(b, ['chicken']);
-  const inv = v => w.get(v.storage, 'Inventory'); Object.assign(inv(a).items, { wheat: 0, berries: 6, wood: 30, stone: 30, wool: 20, bread: 0, meat: 0 }); Object.assign(inv(b).items, { wheat: 90, bread: 50, carrot: 40, wool: 0 });
-  __m.stock = () => [a, b].map(v => Object.fromEntries(Object.entries(inv(v)?.items ?? {}).filter(([k, n]) => n > 0 && ['wheat', 'bread', 'carrot', 'wool', 'wood', 'stone', 'berries'].includes(k))));
-});
+  __m.a = a; __m.b = b; if (!CASO) { put(a, ['sheep', 'sheep', 'sheep', 'sheep', 'sheep', 'cow', 'cow']); put(b, ['chicken']); }
+  const inv = v => w.get(v.storage, 'Inventory'); Object.assign(inv(a).items, { wheat: 0, berries: 6, wood: 30, stone: 30, wool: 20, bread: 0, meat: 0 }); Object.assign(inv(b).items, { ...(CASO ? { wheat: 20, cowMeat: 40, cowDry: 30 } : { wheat: 90, bread: 50, carrot: 40 }), wool: 0 });
+  __m.stock = () => [a, b].map(v => Object.fromEntries(Object.entries(inv(v)?.items ?? {}).filter(([k, n]) => n > 0 && ['wheat', 'bread', 'carrot', 'wool', 'wood', 'stone', 'berries', 'cowMeat', 'cowDry'].includes(k))));
+}, CASO === 'carne');
 await pag.evaluate(async () => { const S = __sb; for (const v of [__m.a, __m.b]) { v.market ??= {}; } const o = __m.b, M = __m.a; M.market[o.id ?? 0] = { at: S.clock.tick, p: 12, items: { ...S.world.get(o.storage, 'Inventory').items } }; });
 await pag.evaluate(() => { const S = __sb, w = S.world, kill = () => { for (const e of [...w.query('Species', 'Health')]) if (['lion', 'bear', 'wolf', 'jaguar', 'fox', 'boar', 'viper', 'cobra', 'croc', 'crocodile', 'gorilla', 'elephant'].includes(w.get(e, 'Species').id) && !w.has(e, 'Carcass')) w.destroy(e); }; kill(); while (S.clock.tick % 900 < 880 || ![0, 1].includes(Math.floor(S.clock.tick % 3600 / 900))) S.simulate(10); });   // sin fieras: se mira el trato, no la suerte; hasta la media mañana, que es cuando deciden salir
 fs.writeFileSync(path.join(sale, 'escena.json'), await pag.evaluate(() => __sb.snapshot()));

@@ -6,7 +6,7 @@ import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
 import { shunned } from './shunned.js';
-import { dropLost } from './drive.js?v=891';
+import { dropLost } from './drive.js?v=892';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -75,6 +75,7 @@ export function ranchSystem(w, grid, tick, towns = []) {
   for (const e of [...w.query('Livestock', 'Health')]) {
     const ls = w.get(e, 'Livestock'), p = w.get(e, 'Position'), pen = penOf(grid, p);
     if (ls.led) continue;
+    if (pen < 0 && !ls.penned && ls.tameUntil > tick) continue;          // mansa, a medio camino del corral: esperan que alguien vuelva por ella
     if (pen < 0) { w.remove(e, 'Livestock'); continue; }               // quedó fuera: vuelve a ser salvaje
     ls.penned = true;                                                  // a salvo de los lobos
     grid.pens[pen].cows++;
