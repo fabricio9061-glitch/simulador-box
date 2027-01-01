@@ -248,6 +248,7 @@ import { drawArrows } from './render/arrows.js?v=886';
 import { bruiseSystem } from './world/brawl.js?v=886';
 import { altarTitle, flock, LEVELS as ALTAR_LEVELS, nextStep, worshipPerson, worshipRows, worshipSystem } from './world/worship.js?v=886';
 import { creedRows, deed, faithRows, faithSystem } from './world/faith.js?v=886';
+import { askLife, riteSystem, spareLife } from './world/sacrifice.js?v=886';
 import { askOffering, giftName, offeringSystem } from './world/offerings.js?v=886';
 import { answerPrayer, fameOf, pleading, prayerSystem } from './world/prayers.js?v=886';
 import { shopSystem } from './world/shops.js?v=886';
@@ -709,6 +710,8 @@ function hearPrayer(e, id) {
 }
 // Pedirles una ofrenda (world/offerings.js).
 function wantOf(id, k) { slices.finish(); const r = askOffering(world, grid, villageById(village, id), k, clock.tick); if (r.ok) godAt = clock.tick; if (r.text) toast(r.text + (r.ok && !clock.speed ? '. Sacá la pausa para ver qué hacen' : ''), 4500); openTown({ k: 'topic', t: 'pray', id }); }
+// Pedirles una vida, o perdonar al que eligieron (world/sacrifice.js).
+function lifeOfOne(id, spare) { slices.finish(); const v = villageById(village, id), r = spare ? spareLife(world, grid, v, clock.tick) : askLife(world, grid, v, clock.tick); if (r.ok) { godAt = clock.tick; if (r.named) { const p = world.get(r.e, 'Position'); burst(p.x, p.y - 0.3, 'divine'); feats.did('perdon'); } famed(); } if (r.text) toast(r.text + (r.ok && !spare && !clock.speed ? '. Sacá la pausa para ver qué hacen' : ''), 4500); openTown({ k: 'topic', t: 'pray', id }); }
 // Qué fama tenés después de hacer algo, para los logros.
 function famed() { for (const v of allVillages(village)) { const A = v.center && fameOf(world, v); if (A && A.all >= 6) { if (A.k === 'loved') feats.did('diosquerido'); if (A.k === 'cruel') feats.did('diostemido'); } } lookFeats(); }
 const prayerNews = a => { if (!a) return; (a.v.log ??= []).push({ day: clock.day, text: a.text }); if (a.v === village) seenLog = a.v.log.at(-1); toast(`${factionOf(a.v).name}: ${a.text}`, 4500); };
@@ -751,6 +754,7 @@ function orders(el) {                                           // órdenes de d
   const N = el?.closest('[data-kin]'); if (N) { kinTree.open(+N.dataset.kin); return; }
   const K = el?.closest('[data-asks]'), A = el?.closest('[data-ask]');
   const X = el?.closest('[data-offer]'); if (X) { offer(+X.dataset.of, X.dataset.offer.split(':')); return; }
+  const Li = el?.closest('[data-life],[data-spare]'); if (Li) { lifeOfOne(+Li.dataset.of, !!Li.dataset.spare); return; }
   const Wa = el?.closest('[data-want]'); if (Wa) { wantOf(+Wa.dataset.of, Wa.dataset.want); return; }
   const Z = el?.closest('[data-hear]'); if (Z) { hearPrayer(+Z.dataset.hear, +Z.dataset.of); return; }
   const E = el?.closest('[data-see]'); if (E) { const e = +E.dataset.see; if (!world.has(e, 'Position')) return; const p = world.get(e, 'Position'); selected = e; thing = null; forgetTip(); lookAt(Math.floor(p.x), Math.floor(p.y)); showPanel(); chosen(); return; }
@@ -1142,6 +1146,7 @@ function villageSystems(tick, towns) {
   shopSystem(world, grid, village, tick); econSystem(world, village, tick, grid);                                // de quién son las cosas y cómo se las cambian (world/economy.js)
   faithSystem(world, grid, village, tick);                         // en qué cree cada uno (world/faith.js)
   for (const a of prayerSystem(world, grid, village, tick)) prayerNews(a);
+  for (const a of riteSystem(world, grid, village, tick)) { toast(`${factionOf(a.v).name}: ${a.text}`, 5500); if (a.how === 'done') { beam(a.x, a.y, true); burst(a.x, a.y - 0.3, 'divine'); famed(); } if (a.how === 'refused' || a.how === 'stopped') feats.did('senegaron'); }   // la vida que pediste (world/sacrifice.js)
   for (const a of offeringSystem(world, grid, village, tick)) { prayerNews(a); if (a.first) feats.did('ofrenda'); if (a.end?.love >= 5) feats.did('porcarino'); }   // lo que les pediste (world/offerings.js); arriba, lo que te piden, y cómo toman tu respuesta (world/prayers.js)
   worshipSystem(world, grid, village, tick);                       // los altares, las fiestas y los herejes (world/worship.js)
   politySystem(world, village, tick);                              // cómo se gobierna cada pueblo, y si lo cambian (world/polity.js)

@@ -100,6 +100,20 @@ export const WORSHIP_JOBS = {
       if (job.cow != null) { grid.cowReserved?.delete(job.cow); const l = w.has(job.cow, 'Livestock') ? w.get(job.cow, 'Livestock') : null; if (l?.led) { l.led = false; l.leader = null; } } if (!job.ok2) couldNot(w, e, v, tick, job.fail || !job.ok); done(ctx, e, job);
     },
   },
+  // El sacrificio (world/sacrifice.js): van al altar, rezan. El elegido también, o se esconde.
+  Rite: {
+    label: 'Va al altar',
+    start(ctx, e, job) {
+      const { w, grid, village: v, rng } = ctx, R = v?.rite, a = R ? altarFor(w, v, 'you') : null; if (!live(w, a)) return; job.on = a; job.me = R.who === e; job.hid = job.me && R.mood === 'hide';
+      if (job.hid) { const [px, py] = tileOf(pos(w, a)); job.label = 'Se esconde'; for (let n = 0; n < 16; n++) { const t = rng() * 6.28, r = 12 + rng() * 8, x = Math.floor(px + Math.cos(t) * r), y = Math.floor(py + Math.sin(t) * r); if (grid.inside(x, y) && grid.passable(x, y) && goTo(ctx, e, x, y)) { job.seatAt = y * grid.w + x; job.ok = true; return; } } return; }
+      job.seatAt = stand(ctx, e, a); job.ok = job.seatAt != null; job.label = job.me ? 'Camina hacia el altar' : 'Va al altar, sin hablar';
+    },
+    step(ctx, e, job) {
+      const { w, village: v } = ctx, R = v?.rite; if (!job.ok || !live(w, job.on)) return 'FAIL'; if (!R || (job.hid && R.mood !== 'hide')) return 'DONE'; const r = reach(ctx, e, job); if (r === null) return 'FAIL'; if (!r) return 'RUNNING';
+      if (job.hid) { job.act = null; job.label = 'Se queda sin hacer ruido'; return 'RUNNING'; } job.here = true; look(w, e, pos(w, job.on).x); job.act = job.me ? 'pray' : 'head'; job.label = job.me ? 'Reza en el altar' : 'Acompaña con la cabeza baja'; return 'RUNNING';
+    },
+    end: done,
+  },
   RaiseAltar: {
     label: 'Junta piedras para un altar',
     start(ctx, e, job) {

@@ -38,6 +38,7 @@ const HOW = { 'nave nodriza': [0.9, 'se lo llevó la nave nodriza'], dragón: [0
   enfermedad: [0.4, 'se lo llevó una enfermedad', 1], gripe: [0.4, 'se lo llevó la gripe', 1], infección: [0.4, 'se lo llevó una infección', 1], infeccion: [0.4, 'se lo llevó una infección', 1], radiación: [0.6, 'lo mató la radiación', 1],
   mutágeno: [0.75, 'no aguantó el Mutágeno'], peste: [0.7, 'se lo llevó la peste', 1], zombie: [0.85, 'se convirtió en zombie', 1],
   hambre: [0.35, 'murió de hambre'], sed: [0.35, 'murió de sed'], frío: [0.35, 'murió de frío'], calor: [0.35, 'murió de calor'], corazón: [0.2, 'le falló el corazón'], pulmones: [0.2, 'le fallaron los pulmones'], panza: [0.2, 'le falló la panza'], riñones: [0.2, 'le fallaron los riñones'], vejez: [0.05, 'murió de viejo'], edad: [0.05, 'murió de viejo'], ahogado: [0.45, 'se ahogó'], ahogada: [0.45, 'se ahogó'],
+  sacrificio: [0.8, 'dio su vida en el altar'],
   ejecución: [0.75, 'lo mataron por orden de quien manda'], pelea: [0.5, 'murió después de una pelea'] };
 export const howText = (cause, fem) => { const t = HOW[cause]?.[1] ?? (/^una? .+ (que defendía a su cría|fuera de sí)$/.test(cause ?? '') ? `lo mató ${cause}` : 'murió'); return fem ? t.replace(/^lo /, 'la ').replace('se lo ', 'se la ').replace('viejo', 'vieja') : t; };
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']);

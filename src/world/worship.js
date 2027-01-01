@@ -31,6 +31,7 @@ import { FOOD, humOf, wrong, tally } from './brawl.js?v=886';
 import { adultsOf, sentence } from './orders.js?v=886';
 import { prayerThought } from './prayers.js?v=886';
 import { giftName, giveThought, offerNow } from './offerings.js?v=886';
+import { riteJob, riteThought, scarred } from './sacrifice.js?v=886';
 import { believesHeretic, creed, fe, feOf, foldOf, godById, godTitle, nudge, tale, tolerance } from './faith.js?v=886';
 
 export const ALTAR_BOX = [-1, 1, -2, 0], HOUR = TPD / 24;
@@ -157,6 +158,7 @@ const altarReady = (w, v, k) => { const a = k && altarFor(w, v, k); return a != 
 export function worshipScores(ctx, e, o, job) {
   const { w, grid, tick, village: v } = ctx; if (!v?.center) return; const h = ctx.clock.hour, P = v.feast, kid = lifeStage(w, e) === 'young';
   if (job === 'Offer' && !feOf(w, e)?.hide && w.get(e, 'Brain').job.ph !== 'get') { o.Offer = 1.2; return; }   // ya lo lleva en la mano, o al animal con él: primero lo deja
+  if (v.rite) { const g = riteJob(w, v, e, tick); if (g) { o.Rite = g === 'hide' || v.rite.who === e ? 1.9 : 1.25; return; } }   // (sacrifice.js)
   if (P && w.has(P.shrine, 'Structure')) { if (job === 'Feast') { o.Feast = 1.15; return; } if (P.phase === 'gather' && goesTo(w, e, P, w.get(P.shrine, 'Structure'))) { o.Feast = 1.1; return; } }
   if (kid) return;
   if (job === 'Pray') { o.Pray = 0.95; return; } if (job === 'Topple') { o.Topple = 1; return; } if (job === 'RaiseAltar') { o.RaiseAltar = 0.9; }
@@ -232,10 +234,11 @@ export function caught(w, grid, v, e, o, tick) {
   feel(w, e, 'miedo', `${z} ${F(w, e) ? 'la' : 'lo'} vio rezar a escondidas`, tick, 600); log(v, tick, `${z} descubrió a ${nameOf(w, e)} rezando a escondidas`);
 }
 // Al que lo tratan de hereje le dan ganas de irse (world/settlers.js).
-export const outcast = (w, e, tick) => { const q = feOf(w, e); return !q ? 0 : (q.called && tick - q.called.at < 3 * TPD ? 0.12 : 0) + (q.hide ? 0.08 : 0) + (q.trial && q.trial.how !== 'defended' && tick - q.trial.at < 5 * TPD ? 0.14 : 0); };
+export const outcast = (w, e, tick) => { const q = feOf(w, e); return !q ? 0 : scarred(w, e, tick) + (q.called && tick - q.called.at < 3 * TPD ? 0.12 : 0) + (q.hide ? 0.08 : 0) + (q.trial && q.trial.how !== 'defended' && tick - q.trial.at < 5 * TPD ? 0.14 : 0); };
 
+let ROOT = null;
 export function worshipSystem(w, grid, root, tick) {
-  if (!root || tick % 20 !== 5) return; const h = hourOf(tick), day = Math.floor(tick / TPD);
+  ROOT = root; if (!root || tick % 20 !== 5) return; const h = hourOf(tick), day = Math.floor(tick / TPD);
   for (const v of allVillages(root)) {
     if (!v.center) continue; if (grid.weather === 'rain') v.rainAt = tick; runFeast(w, grid, v, tick);
     if (!v.feast && h >= 15.6 && h < 17 && v.feastTry !== day) { v.feastTry = day; callFeast(w, grid, v, tick); }
@@ -256,7 +259,7 @@ export function worshipPerson(w, e, tick) {
   if (q.was && tick - q.was.at < 2 * TPD) out.push(['calm', q.was.hid ? 'a solas, donde nadie lo viera'.replace('lo', f ? 'la' : 'lo') : q.was.n > 1 ? `en el altar, con ${q.was.n - 1} más` : 'en el altar, a solas', 'Rezó:']); if (q.party && tick - q.party.at < 3 * TPD) out.push(['happy', `en la fiesta ${forGod(q.party.k)}`, 'Estuvo:']); return out;
 }
 export function worshipThought(w, e, tick) {
-  const pt = prayerThought(w, e, tick) ?? giveThought(w, e, tick); if (pt) return pt; const j = w.get(e, 'Brain').job, q = feOf(w, e); if (!j || !q) return null; const c = creed(w, e);
+  const pt = prayerThought(w, e, tick) ?? riteThought(w, allVillages(ROOT).find(v => vid(v) === (w.get(e, 'Home')?.village ?? 0)), e, tick) ?? giveThought(w, e, tick); if (pt) return pt; const j = w.get(e, 'Brain').job, q = feOf(w, e); if (!j || !q) return null; const c = creed(w, e);
   if (j.type === 'Pray') return j.hid ? 'Que no me vea nadie.' : q.pray ? `Ojalá me escuche: ${q.pray.for === 'food' ? 'falta comida.' : q.pray.for === 'sick' ? 'me quiero curar.' : q.pray.for === 'kin' ? `que se cure ${q.pray.name}.` : q.pray.for === 'rain' ? 'que llueva.' : q.pray.for === 'beast' ? 'que no vuelva esa fiera.' : 'no doy más.'}` : 'Acá se me aquieta la cabeza.';
   if (j.type === 'Feast') return c.k ? 'Qué lindo cuando estamos todos.' : 'Yo no creo mucho en esto, pero la comida está buena.';
   if (j.type === 'RaiseAltar') return 'Una piedra más. Va a quedar lindo.'; if (j.type === 'Topple') return 'Ese altar no tendría que estar acá.'; return null;

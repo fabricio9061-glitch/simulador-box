@@ -40,8 +40,8 @@ export function stageOf(car) {
 const BURNT = new Set(['lava', 'fuego', 'rayo', 'explosión', 'meteorito']), burntOf = car => BURNT.has(car.cause);
 const giant = o => !!SPECIES[o.species ?? o.k]?.mutant;                   // los del Mutágeno (world/mutagen.js) tienen su propio cuerpo tirado, y quemado también
 const rotOf = (car, tick) => { const d = (car.rotAt - tick) / TICKS_PER_DAY; return d < 0.6 ? 2 : d < 1.4 ? 1 : 0; };
-const CALM = new Set(['explosión', 'meteorito', 'terremoto', 'ola', 'radiación', 'peste', 'mutágeno', 'zombie', 'vejez', 'edad', 'corazón', 'pulmones', 'branquias', 'panza', 'riñones', 'hambre', 'sed', 'frío', 'calor', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'rayo', 'caída', 'fiebre', 'infección', 'sarna', 'tristeza']);
-export const bloody = car => !CALM.has(car.cause) || stageOf(car) > 0;
+const CALM = new Set(['sacrificio', 'explosión', 'meteorito', 'terremoto', 'ola', 'radiación', 'peste', 'mutágeno', 'zombie', 'vejez', 'edad', 'corazón', 'pulmones', 'branquias', 'panza', 'riñones', 'hambre', 'sed', 'frío', 'calor', 'enfermedad', 'ahogado', 'ahogada', 'fuego', 'hielo', 'sequía', 'sin agua', 'fuera del agua', 'agua dulce', 'huérfano', 'lava', 'parto', 'otra', 'rayo', 'caída', 'fiebre', 'infección', 'sarna', 'tristeza']);
+export const bloody = car => car.cause !== 'sacrificio' && (!CALM.has(car.cause) || stageOf(car) > 0);
 
 // El cuadro del muerto. o: { species o k, color, sex, young, shrink, seed, sp, sz, car, tick, pick }
 // Devuelve { img, ax, ay }: el punto de apoyo en el lienzo (como critter-rig.js).

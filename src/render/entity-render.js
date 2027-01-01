@@ -1061,7 +1061,7 @@ function workAct(w, e, job) {
   if (job.type === 'Lookout') return job.up >= 1 ? job.act ?? null : null;   // hace señas desde la torre
   if (job.type === 'Watch') return job.act ?? null;                       // le grita y le hace señas al animal que quiere entrar (world/watch.js)
   if (job.type === 'Mourn') return 'grieve';
-  if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Pray' || job.type === 'Offer' || job.type === 'Feast' || job.type === 'RaiseAltar' || job.type === 'Topple' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
+  if (job.type === 'Leisure' || job.type === 'Council' || job.type === 'MakeUp' || job.type === 'Pray' || job.type === 'Offer' || job.type === 'Rite' || job.type === 'Feast' || job.type === 'RaiseAltar' || job.type === 'Topple' || job.type === 'Command' || job.type === 'Punish') return job.act ?? null;
   if (job.type === 'LendHand' || job.type === 'Mend') return job.hit ? 'hammer' : null;
   if (job.type === 'SeeDead' || job.type === 'Bury' || job.type === 'Farewell') return job.act ?? null;
   if (FOUGHT.has(job.type)) { const RA = RACE_ARMS[w.get(e, 'Soldier')?.weapon]; if (RA) return job.act === 'bow' || job.act === 'crank' || job.act === 'beam' ? job.act : job.a === 0 ? 'guard' : job.act === true || job.act === 'fight' || (job.act && job.type !== 'March') ? (RA.beam ? 'guard' : RA.act) : job.act || null; }   // un guerrero de otra raza, con su arma

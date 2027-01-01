@@ -43,7 +43,7 @@ const wantsNow = (w, e, v) => { const g = feOf(w, e)?.give; return v?.want && g?
 
 // ---- pedir ----
 export function askOffering(w, grid, v, k, tick) {
-  if (!WANTS[k] || !v?.center) return { ok: false, text: '' }; if (v.want) return { ok: false, text: 'Todavía están con lo último que pediste' };
+  if (!WANTS[k] || !v?.center) return { ok: false, text: '' }; if (v.rite) return { ok: false, text: 'Todavía están con la vida que pediste' }; if (v.want) return { ok: false, text: 'Todavía están con lo último que pediste' };
   const L = adultsOf(w, v), know = L.filter(e => hears(w, e)).length; if (!know) return { ok: false, text: 'Acá nadie cree en vos ni te tiene miedo: no se enteran de que pedís algo' };
   v.want = { k, at: tick, until: tick + 2.5 * TPD }; v.wants = (v.wants ?? []).filter(t => tick - t < 8 * TPD); v.wants.push(tick); tally(grid, 'pedis:' + k);
   return { ok: true, text: know > 1 ? `${know} sienten que les pedís ${WANTS[k].of}` : `Una sola persona siente que le pedís ${WANTS[k].of}` };
