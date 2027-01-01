@@ -10,17 +10,17 @@
 // La pintura es la misma que la de los animales (flesh.js): seis tonos planos por tela, sombra fría y luz tibia de arriba.
 // La cabeza se diseña en píxeles finales (FACE). El peinado, la barba y la ropa salen de la semilla de cada uno (styleOf):
 // son siempre los mismos, de cerca, de lejos, dormido y en la ficha.
-import { limb as taper } from './flesh.js?v=903';
-import { hueShadeHex } from './pixel-light.js?v=903';
-import { half } from './plants.js?v=903';
-import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=903';
+import { limb as taper } from './flesh.js?v=904';
+import { hueShadeHex } from './pixel-light.js?v=904';
+import { half } from './plants.js?v=904';
+import { R, line, hugs, foreground, background, bake, motion, blink as blinkOf, stepOn, frac, clamp, PI, origin } from './rig-kit.js?v=904';
 import { hexMix } from './hd.js';
 import { GOOD_COLOR } from '../data/harvest.js';
-import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=903';
-import { folkBody, folkGesture, folkHurt } from './gestures.js?v=903';
-import { rideKey, stroke, gripAt } from './rowing.js?v=903';
-import { raceArms } from './race-arms.js?v=903';
-import { heldBody } from './in-arms.js?v=903';
+import { folkBite, folkGrope, RIP } from './zombie-acts.js?v=904';
+import { folkBody, folkGesture, folkHurt } from './gestures.js?v=904';
+import { rideKey, stroke, gripAt } from './rowing.js?v=904';
+import { raceArms } from './race-arms.js?v=904';
+import { heldBody } from './in-arms.js?v=904';
 
 // ---- telas y colores ----
 const STEPS = [0.46, 0.62, 0.81, 1, 1.15, 1.32], RAMP = new Map();

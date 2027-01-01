@@ -10,15 +10,15 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
-import { townFood } from './pantry.js?v=903';
+import { townFood } from './pantry.js?v=904';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=903';
-import { dutyOf } from './discipline.js?v=903';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=903';
-import { clutterIn } from './clearing.js?v=903';
-import { bothersIn } from './in-the-way.js?v=903';
-import { pensOf } from './ranch.js?v=903';
+import { vowOf } from './together.js?v=904';
+import { dutyOf } from './discipline.js?v=904';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=904';
+import { clutterIn } from './clearing.js?v=904';
+import { bothersIn } from './in-the-way.js?v=904';
+import { pensOf } from './ranch.js?v=904';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
@@ -58,7 +58,8 @@ function needs(w, grid, v, tick) {
   const mine = pensOf(grid, v), livestock = mine.reduce((a, p) => a + p.cows, 0), pens = mine.length, room = mine.some(p => p.cows < p.cap);   // los corrales de este pueblo
   const people = Math.max(1, [...w.query('Person')].length), food = townFood(w, v, store);
   v.sowGap = till + sow ? Math.max(0, people * 4 - sown) : 0;   // sin trigo para todos (unas cuatro casillas por persona: cada uno come una espiga y media por día, y una casilla da media), sembrar va antes que el resto
-  v.bare = till + sow > 0 && sown < people * 1.5;               // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo
+  const own = [...w.query('Person', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === vid).length;
+  v.bare = till + sow > 0 && sown < own * (own >= TOWN ? 3 : 1.5);   // casi nada sembrado: el granjero aguanta un poco de hambre y trabaja igual, o el pueblo no llega nunca a tener campo. Un pueblo grande se quedaba clavado en casilla y media por persona (dejaban la azada por buscar fruta, que ahí ya no alcanza), y con eso no hay pan para todos
   v.penWork = grid.planList.some(i => grid.planOwner[i] === vid && (grid.plan[i] === BUILD.FENCE || grid.plan[i] === BUILD.GATE));   // un corral a medio hacer: la cerca espera madera
   let outside = 0; for (const e of w.query('Person', 'Home')) { const h = w.get(e, 'Home').hut; if (h == null || !w.has(h, 'Structure')) outside++; }
   const plan = v.plan, urg = plan?.urgency ?? 0, firewood = plan?.woodGap ?? 0;   // leña para las casas de la tierra nevada
@@ -76,6 +77,7 @@ function needs(w, grid, v, tick) {
   };
 }
 
+const TOWN = 20;                                                       // desde cuántos es un pueblo grande (el mismo número que para guardar el lugar del molino)
 const hasShop = (w, v, e) => (v.shops ?? []).some(t => { const s = w.get(t, 'Structure'); return s?.shop && s.owner === e && !s.loose; });
 export function tasksSystem(w, grid, v, tick) {
   if (tick % 200 || !v.center) return;
