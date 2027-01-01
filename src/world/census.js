@@ -10,6 +10,7 @@ import { allVillages, factionOf, vidOf } from './kingdoms.js';
 import { TASKS } from './tasks.js';
 import { nameOf } from './family.js';
 import { DISEASES } from './disease.js';
+import { pantryOf } from './pantry.js?v=899';
 
 const id = v => v.id ?? 0, many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 export const storeOfTown = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') ?? null : null);
@@ -21,6 +22,7 @@ export function folkByTown(w) {
   return out;
 }
 // Para cuántos días alcanza lo guardado, según lo que llena cada comida y el hambre que da un día.
+const withHomes = (w, v, inv) => { const items = { ...inv?.items }; for (const h of v.huts ?? []) for (const [k, q] of Object.entries(pantryOf(w, h)?.items ?? {})) items[k] = (items[k] ?? 0) + q; return inv && { items }; };   // lo del almacén y lo de cada casa
 const daysLeft = (inv, n) => (inv && n ? Object.entries(FOODS).reduce((a, [k, fill]) => a + countOf(inv, k) * fill, 0) * SPECIES.human.hungerDays / n : 0);
 
 const cap = t => t[0].toUpperCase() + t.slice(1), list = L => (L.length > 6 ? [...L.slice(0, 5), `${L.length - 5} más`] : L).join(', ').replace(/, ([^,]*)$/, ' y $1'), names = (w, L) => list(L.map(e => nameOf(w, e)));
@@ -62,7 +64,7 @@ export function jobsOf(w, people) {
 export const idleJobs = jobs => GROUPS.filter(([k]) => TASKS[k] && k !== 'keeper' && !jobs.some(j => j.k === k)).map(g => g[2].toLowerCase());
 
 export function townLook(w, grid, v, people = folkByTown(w)[id(v)] ?? []) {
-  const inv = storeOfTown(w, v), n = people.length, f = factionOf(v), T = { v, id: id(v), name: f.name, color: f.color, people, n, inv, food: inv ? foodIn(inv) : 0, days: daysLeft(inv, n), beds: 0, homeless: 0, hungry: 0, sick: 0, kids: 0, who: { homeless: [], hungry: [], sick: [] } };
+  const inv = storeOfTown(w, v), n = people.length, f = factionOf(v), T = { v, id: id(v), name: f.name, color: f.color, people, n, inv, food: inv ? foodIn(withHomes(w, v, inv)) : 0, days: daysLeft(withHomes(w, v, inv), n), beds: 0, homeless: 0, hungry: 0, sick: 0, kids: 0, who: { homeless: [], hungry: [], sick: [] } };
   for (const h of v.huts ?? []) T.beds += w.get(h, 'Structure')?.beds ?? 0;
   for (const e of people) {
     const hut = w.get(e, 'Home').hut;

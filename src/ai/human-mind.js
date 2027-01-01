@@ -45,6 +45,7 @@ import { basketThought } from '../world/basket.js?v=899';
 import { expelScore } from '../world/claims.js?v=899';
 import { brawlScores, brawlThought, brawlText } from '../world/brawl.js?v=899';
 import { reach } from '../world/economy.js?v=899';
+import { homeFood, homeOfOne, pantryOf } from '../world/pantry.js?v=899';
 import { shelterScore, shelterThought } from '../world/shelter.js?v=899';
 import { mendWish, toMend } from '../world/ruins.js?v=899';
 import { orderScores, ordersThought, ordersText } from '../world/orders.js?v=899';
@@ -185,12 +186,12 @@ function hungryKid(ctx, e, H) {
     const h = w.get(o, 'Needs').hunger, O = w.get(o, 'Brain').hum; if (h >= bh || (O?.helper != null && O.helper !== e && tick < (O.helperUntil ?? 0))) continue; bh = h; best = o;
   }
   if (best == null) return null; const st = w.get(e, 'Home')?.storage, S = st != null ? w.get(st, 'Inventory') : null;
-  return H.kid = { e: best, h: bh, food: foodValue(w.get(e, 'Inventory')) >= 0.1 || (S != null && foodValue(S) >= 0.1 && reach(w, ctx.village, best, S, 9, tick) > 0) };
+  return H.kid = { e: best, h: bh, food: foodValue(w.get(e, 'Inventory')) >= 0.1 || homeFood(w, e) > 0 || (S != null && foodValue(S) >= 0.1 && reach(w, ctx.village, best, S, 9, tick) > 0) };
 }
 export const kidToFeed = (ctx, e) => { const K = humOf(ctx.w.get(e, 'Brain')).kid; return K?.food && ctx.w.has(K.e, 'Needs') && ctx.w.get(K.e, 'Needs').hunger < 0.6 ? K.e : null; };
 // ¿Quién necesita que le lleven comida? El que está en cama con hambre, o tan débil que no llega solo.
 export function whoNeedsFood(ctx, e) {
-  const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, stock = foodValue(inv) + (st != null ? foodValue(w.get(st, 'Inventory')) : 0);
+  const { w } = ctx, inv = w.get(e, 'Inventory'), st = w.get(e, 'Home')?.storage, stock = foodValue(inv) + foodValue(pantryOf(w, homeOfOne(w, e))) + (st != null ? foodValue(w.get(st, 'Inventory')) : 0);
   if (stock < 0.24) return null;
   let best = null, bs = 0.35;
   for (const o of w.query('Person', 'Health', 'Needs')) {
