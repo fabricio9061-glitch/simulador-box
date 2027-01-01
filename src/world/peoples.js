@@ -24,7 +24,7 @@ export const adultsOf = (w, v) => [...w.query('Person', 'Health', 'Home')].filte
 export const rulerOf = (w, v) => (v?.race ? headOf(w, v) : v?.leader != null && w.has(v.leader, 'Person') && w.has(v.leader, 'Health') && !w.has(v.leader, 'Carcass') ? v.leader : null);
 export function rulerText(w, v, e = rulerOf(w, v)) {
   if (e == null) return '';
-  const F = w.get(e, 'Sex')?.sex === 'F', t = v.race ? headTitle(w, v, e).toLowerCase() : rankLabel(w, e); return `${F || t === 'primera luz' ? 'la' : 'el'} ${t} ${nameOf(w, e)}`;
+  const F = w.get(e, 'Sex')?.sex === 'F', t = v.race ? headTitle(w, v, e).toLowerCase() : rankLabel(w, e); if (/^(el|la) /.test(t)) return nameOf(w, e); return `${F || t === 'primera luz' ? 'la' : 'el'} ${t} ${nameOf(w, e)}`;
 }
 // La fuerza de un pueblo a ojo: cuántos adultos, cómo están y con qué se defienden.
 export const mightOf = (w, v) => adultsOf(w, v).reduce((n, e) => { const h = w.get(e, 'Health'); return n + h.hp / h.max * (0.7 + armedOf(w, e) * 0.5); }, 0);

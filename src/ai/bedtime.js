@@ -14,7 +14,7 @@ const DRAIN = 0.006;                                                     // sueÃ
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya estÃ¡ en la puerta
 // Lo que no espera a que duerma.
 const URGENT = new Set(['Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Unbind', 'CarryHome', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead', 'MeetRisen', 'Dazed', 'ShipDazed', 'SeekKin']);
-const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
+const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'TieVisit', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
 const FEED = new Set(['EatStored', 'Forage', 'PickFruit', 'HuntGame', 'Farm', 'FishShore']);
 
 export const homeOf = (w, e) => { const h = w.get(e, 'Home')?.hut; return h != null && w.has(h, 'Structure') && w.has(h, 'Position') ? h : null; };

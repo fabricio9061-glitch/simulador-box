@@ -36,7 +36,7 @@ export const attacks = v => !PEACEFUL.has(v?.race);
 export const warring = v => Object.values(v?.relations ?? {}).some(r => r.state === 'war');
 const taken = r => Object.values(r.taken ?? {}).reduce((a, b) => a + b, 0);
 // ¿Puede salir de su casa a pelear?
-export const fit = (w, e, tick, k = 0.7) => { const h = w.get(e, 'Health'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'); return !!b && h.hp > h.max * k && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.energy > 0.3 && !w.has(e, 'Pregnancy') && (w.get(e, 'Sick')?.severity ?? 0) < 0.2 && !b.trade && !b.envoy && !b.guest && !b.host && b.canoe == null && !yielded(w, e, tick) && !w.get(e, 'Mood')?.break && !w.has(e, 'Carcass') && lifeStage(w, e) === 'adult'; };
+export const fit = (w, e, tick, k = 0.7) => { const h = w.get(e, 'Health'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'); return !!b && h.hp > h.max * k && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.energy > 0.3 && !w.has(e, 'Pregnancy') && (w.get(e, 'Sick')?.severity ?? 0) < 0.2 && !b.trade && !b.tie && !b.envoy && !b.guest && !b.host && b.canoe == null && !yielded(w, e, tick) && !w.get(e, 'Mood')?.break && !w.has(e, 'Carcass') && lifeStage(w, e) === 'adult'; };
 
 // Cuánto se cansó v de pelear contra u (arriba de 0.5, quien guía quiere la paz).
 export function weary(w, v, u, tick) {

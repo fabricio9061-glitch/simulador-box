@@ -79,7 +79,7 @@ export const forgetShops = v => seenAt.delete(v);
 const bare = (w, v) => { const q = w.get(v.storage, 'Structure'); return !q || (q.kind === 'stash' && (v.huts?.length ?? 0) < 2 && !(q.capsule || q.gate || q.totem || q.heart || q.hearth)); };
 // raras: las que ya hay; una cada cuatro personas grandes, y las vacías se aprovechan primero.
 export function openScore(ctx, e, v, L, T) {
-  const { w, tick } = ctx, b = w.get(e, 'Brain'), W = how(v), E = eco(w, e); if (!W || b.trade || b.envoy || w.has(e, 'Soldier') || w.has(e, 'Sick') || tick < (E.noShop ?? 0) || !grown(w, e) || v.camp || bare(w, v) || !(v.huts?.length)) return 0;
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), W = how(v), E = eco(w, e); if (!W || b.trade || b.envoy || b.tie || w.has(e, 'Soldier') || w.has(e, 'Sick') || tick < (E.noShop ?? 0) || !grown(w, e) || v.camp || bare(w, v) || !(v.huts?.length)) return 0;
   const all = shopsIn(w, v), adults = L.filter(o => grown(w, o)).length, free = all.find(t => S(w, t).owner == null); if (all.some(t => S(w, t).owner === e) || (free == null && all.length >= Math.max(1, Math.floor(adults / 4)))) return 0;
   if (free == null && W.item && !E.half && mine(v, e, W.item) + Math.max(0, spareWood(w, v, W.item)) < W.n) return 0;
   for (const o of L) if (o !== e && w.get(o, 'Brain').job?.type === 'OpenShop') return 0;

@@ -2,7 +2,7 @@
 // en vez de desandar el camino hasta su casa. Antes iba y venía sin llegar nunca a ningún lado.
 import { allVillages } from './kingdoms.js';
 
-const tripOf = (w, e) => w.get(e, 'Brain')?.trade ?? w.get(e, 'Brain')?.envoy ?? null;
+const tripOf = (w, e) => w.get(e, 'Brain')?.trade ?? w.get(e, 'Brain')?.envoy ?? w.get(e, 'Brain')?.tie ?? null;
 export const onRoad = (w, e) => { const T = tripOf(w, e); return !!T && T.phase !== 'load' && T.phase !== 'dock' && T.phase !== 'build'; };
 export function nearTown(ctx, e) {
   if (!onRoad(ctx.w, e)) return ctx.village;

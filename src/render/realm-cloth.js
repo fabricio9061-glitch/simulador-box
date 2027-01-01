@@ -22,6 +22,7 @@ function clothed(w, e, look0, grid) {
   if (M?.z || w.get(e, 'Carcass')?.zed) return { ...look0, z: 1, ...(who?.race ? { race: who.race, skin: RACES[who.race].skins[who.tone ?? 0] } : {}), ...(who?.race === 'alien' ? { lamp: w.has(e, 'Carcass') ? lampOf(w, e) : '#c4ea62' } : {}) };
   const T = w.get(e, 'Brain')?.turn, turned = T ? flips(w.get(e, 'Brain'), e, grid?.tickNow ?? T.at) !== !!T.back : who?.race === 'neander';   // el Reloj: mientras cambia se lo ve de una manera y de la otra
   if (turned) look0 = { ...look0, race: 'neander', skin: RACES.neander.skins[(who?.race ? who.tone : e % RACES.neander.skins.length) ?? 0], hair: NEA_HAIR[e % NEA_HAIR.length] };
+  if (who?.nea) look0 = { ...look0, nea: who.nea };                       // el hijo de neandertal y persona: la ceja y la nariz, a medio camino
   const look = who?.race === 'alien' ? { ...look0, race: 'alien', skin: RACES.alien.skins[who.tone ?? 0], lamp: lampOf(w, e) } : who?.race === 'elf' ? { ...look0, race: 'elf', skin: RACES.elf.skins[who.tone ?? 0] } : who?.race === 'orc' ? { ...look0, race: 'orc', skin: RACES.orc.skins[who.tone ?? 0] } : who?.race === 'dwarf' ? { ...look0, race: 'dwarf', skin: RACES.dwarf.skins[who.tone ?? 0] } : look0;
   const town = w.get(e, 'Home')?.village ?? w.get(e, 'Carcass')?.town, col = town == null ? null : grid?.terrColors?.[town];
   if (!col) return turned ? { ...look, color: '#a37c54' } : look;                                                  // sin pueblo: su ropa de siempre

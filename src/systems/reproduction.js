@@ -15,6 +15,7 @@ import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
 import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=899';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
+import { keepMix, mixOf, neanderPart } from '../world/neander-ties.js?v=899';
 import { isAlien } from '../data/races.js?v=899';
 import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=899';
 import { laborTick, birthOf } from '../world/birth.js';
@@ -173,7 +174,7 @@ export function conceive(w, mom, dad, tick) {
   const sp = SPECIES[w.get(mom, 'Species').id];
   // La osa: la cría tarda en empezar a crecer y nace en el último cuarto del año, en la osera.
   const due = sp.winterBirth ? yearOf(tick) * YEAR + (3 * PHASE_DAYS + sp.winterBirth * PHASE_DAYS / 6 + (mom % 5) * PHASE_DAYS / 30) * TICKS_PER_DAY : tick + sp.gestationDays * TICKS_PER_DAY;
-  w.add(mom, 'Pregnancy', { since: tick, dueAt: due, father: { ...w.get(dad, 'Genes') }, fatherId: dad, dadKind: w.get(dad, 'Species').id });
+  w.add(mom, 'Pregnancy', { since: tick, dueAt: due, father: { ...w.get(dad, 'Genes') }, fatherId: dad, dadKind: w.get(dad, 'Species').id, ...(neanderPart(w, dad) && { nea: neanderPart(w, dad) }), ...(w.has(dad, 'Person') && !neanderPart(w, dad) && neanderPart(w, mom) && { nea: 0 }) });
 }
 
 // Huevo: entidad quieta en el nido. Fecundado, eclosiona a los hatchDays; si no, solo sirve de comida.
@@ -271,7 +272,8 @@ function bornOne(ctx, stats, mom, preg) {
   const genes = bear(w, mom, preg, ksp, rng);
   if (kid.blood != null) genes.blood = kid.blood;
   if (kid.id !== id || kid.id !== dadKind) genes.color = ksp.colors[Math.floor(rng() * ksp.colors.length)];   // el pelaje de lo que es, no el de un solo padre
-  const baby = spawnAnimal(w, rng, kid.id, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes, mother: mom });
+  const mix = kid.id === 'human' ? mixOf(w, mom, preg) : null;             // hijos de neandertal y persona (world/neander-ties.js)
+  const baby = spawnAnimal(w, rng, kid.id, Math.floor(p.x), Math.floor(p.y), { ageFrac: 0, genes, mother: mom, ...(mix && { race: mix.race }) }); if (mix) keepMix(w, baby, mix);
   if (id !== 'human') teachYoung(w.get(mom, 'Brain'), w.get(baby, 'Brain'), tick);   // nace sabiendo lo que sabe la madre
   stressedMother(w, mom, baby);                                           // madre con estrés de días: cría más nerviosa
   w.get(baby, 'Family').father = preg.fatherId ?? null;

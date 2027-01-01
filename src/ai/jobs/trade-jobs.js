@@ -161,7 +161,7 @@ export const TRADE_JOBS = {
     },
     // Se quedó sin barco del otro lado y por tierra no se vuelve: se va a vivir al pueblo adonde iba a comerciar, si lo reciben y puede llegar a pie (world/refuge.js).
     castaway(ctx, e) {
-      const T = ctx.w.get(e, 'Brain').trade, v = townOf(ctx, T.from), u = townOf(ctx, T.to); if (!v || !u?.center || (u.race === 'neander') !== (ctx.w.get(e, 'Person').race === 'neander')) return 'FAIL';
+      const T = ctx.w.get(e, 'Brain').trade, v = townOf(ctx, T.from), u = townOf(ctx, T.to); if (!v || !u?.center) return 'FAIL';
       for (const bag of [T.bag, T.got]) for (const k in bag) T.food[k] = (T.food[k] ?? 0) + bag[k]; T.bag = {}; T.got = {}; T.by = null;
       if (v.caravan?.trader === e) v.caravan = null; T.move = 'Se quedó sin barco del otro lado del mar'; T.ask = 1; T.stuck = 1; T.phase = 'visit'; T.left = ctx.tick; return 'FAIL';
     },

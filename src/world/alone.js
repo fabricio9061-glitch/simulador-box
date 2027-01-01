@@ -4,7 +4,6 @@
 //   dos pueblos. La raza empuja un poco, distinto en cada uno (ai/own-way.js). La guerra pesa mucho, pero no decide sola.
 // · El viaje es el del que se muda (Brain.trade con move, world/refuge.js) y además `ask`: al llegar pregunta. Si le dicen que no, se vuelve a lo suyo.
 // · Brain.hum.solo = { at: desde cuándo está solo, next: cuándo lo vuelve a pensar, no: { pueblo: cuándo le dijeron que no }, stay: ya eligió quedarse }
-// · Los neandertales, por ahora, solo con neandertales: el trato con los demás el dueño lo quiere charlar antes.
 import { believes } from './tidings.js?v=899';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -25,12 +24,11 @@ const raceIn = (w, e) => w.get(e, 'Person')?.race ?? null, own = (e, k) => hash(
 const at = (w, e) => w.get(e, 'Position'), dist = (w, e, v) => Math.hypot(v.center[0] - at(w, e).x, v.center[1] - at(w, e).y);
 const folkOf = (w, v) => [...w.query('Person', 'Health', 'Home', 'Brain')].filter(e => !w.has(e, 'Carcass') && (w.get(e, 'Home').village ?? 0) === id(v));
 const grown = (w, e) => lifeStage(w, e) !== 'young';
-const apartKinds = (a, b) => (a === 'neander') !== (b === 'neander');
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 
 // ---- lo que piensa el que está solo ---- Más de 0: iría a pedir lugar ahí.
 export function wish(w, root, v, u, e, tick) {
-  const mine = raceIn(w, e), theirs = u.race ?? null; if (apartKinds(mine, theirs)) return -9;
+  const mine = raceIn(w, e), theirs = u.race ?? null;
   const m = mindOf(w, e), n = w.get(e, 'Needs'), days = Math.max(0, tick - (w.get(e, 'Brain').hum?.solo?.at ?? tick)) / TPD, war = believes(w, e, root, v, u, tick);
   let s = -0.36 + 0.85 * m.social - 0.4 * (m.bold - 0.5) + 0.3 * (m.nervous - 0.5) + 0.3 * own(e, 1) + Math.min(0.3, days * 0.06);   // el sociable extraña, el valiente se arregla; estar solo pesa cada día más
   if (n?.hunger < 0.4) s += 0.2;
@@ -68,6 +66,7 @@ export function hears(w, root, v, u, e, tick) {
 export function asks(w, root, v, u, e, tick) {
   const R = hears(w, root, v, u, e, tick), b = w.get(e, 'Brain'), H = (b.hum ??= { y: {} }), who = R.who != null ? nameOf(w, R.who) : null;
   if (R.ok) { feel(w, e, 'alegria', `lo recibieron en ${factionOf(u).name}`.replace('lo rec', fem(w, e) ? 'la rec' : 'lo rec'), tick, 500); H.solo = undefined; if (R.who != null) bond(w, e, R.who, 0.12, false); return true; }
+  if (b.trade?.love != null) { for (const x of [e, b.trade.love]) { const M = w.get(x, 'Brain')?.hum?.tie; if (M) M.love = undefined; } }   // no lo dejaron quedarse: cada uno sigue con lo suyo
   (((H.solo ??= { at: tick }).no ??= {}))[id(u)] = tick; H.solo.next = tick + TPD * 0.4;
   feel(w, e, 'tristeza', `en ${factionOf(u).name} le dijeron que no`, tick, 500); if (R.who != null) bond(w, e, R.who, -0.12, false);
   const text = `${factionOf(u).name} no quiso recibir a ${nameOf(w, e)}${who ? `: ${who} dijo que no, porque ${R.why}` : ''}`; for (const t of new Set([v, u])) if (t) log(t, tick, text);
@@ -84,7 +83,7 @@ export function aloneSystem(w, grid, root, tick) {
   for (const v of towns) {
     const L = by[id(v)]; if (!v.center || L?.length !== 1 || v.move || v.trek) { if (L) for (const e of L) { const H = w.get(e, 'Brain').hum; if (H?.solo && !w.get(e, 'Brain').trade) H.solo = undefined; } continue; }
     const e = L[0], b = w.get(e, 'Brain'), H = (b.hum ??= { y: {} }), S = (H.solo ??= { at: tick, next: tick + Math.round(TPD * (0.6 + 0.8 * hash(e, 5, 733))) });   // lo piensa un rato largo: quien juega puede estar por traerle compañía
-    if (tick < S.next || b.asleep || b.trade || b.envoy || b.exit || b.canoe != null || b.trip || b.over || b.mad || b.zv || b.mutant || w.has(e, 'Sick') || !grown(w, e)) continue;
+    if (tick < S.next || b.asleep || b.trade || b.envoy || b.tie || b.exit || b.canoe != null || b.trip || b.over || b.mad || b.zv || b.mutant || w.has(e, 'Sick') || !grown(w, e)) continue;
     S.next = tick + Math.round(TPD * 0.5);
     const T = towns.filter(u => u !== v && u.center && by[id(u)]?.length && !u.evac && !u.move && !!u.ice === !!v.ice && u.storage != null && w.has(u.storage, 'Position') && v.storage != null && w.has(v.storage, 'Position') && dist(w, e, u) < FAR && !(tick - (S.no?.[id(u)] ?? -1e9) < AGAIN))
       .map(u => ({ u, s: wish(w, root, v, u, e, tick) })).filter(q => q.s > 0).sort((a, b) => b.s - a.s), budget = { n: 3 };

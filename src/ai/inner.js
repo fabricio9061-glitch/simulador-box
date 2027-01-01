@@ -54,6 +54,7 @@ import { phaseOf } from '../core/calendar.js?v=899';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
+import { tieThought } from './jobs/neander-ties-jobs.js?v=899';
 import { envoyThought } from './jobs/envoy-jobs.js';
 import { marchThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
@@ -748,8 +749,9 @@ export function thoughtP(w, e, tick) {
     case 'Mourn': return 'Extraño a quien se fue...';
     case 'March': return marchThought(w, e);
     case 'Envoy': case 'Receive': return envoyThought(w, e);
+    case 'TieVisit': case 'TieHost': return tieThought(w, e);
     case 'Haggle': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';
-    case 'Caravan': if (b.trade?.move) return /^(back|return|sailback)$/.test(b.trade.phase) ? 'No pude llegar. Me vuelvo, qué remedio.' : b.canoe != null ? 'Atrás queda mi pueblo. No miro para atrás.' : 'Me voy a vivir a otro lado. Ojalá allá me reciban bien.'; return { load: 'Quiero ir a ver qué tienen en el otro pueblo. Llevo lo que acá nos sobra.', deal: 'A ver cuánto me dan por esto.', back: 'Ya casi llego a casa con todo.', return: 'Listo, me vuelvo.', sailback: 'De vuelta a casa.' }[b.trade?.phase] ?? 'Ojalá allá tengan lo que nos falta.';
+    case 'Caravan': if (b.trade?.love != null && !/back|return/.test(b.trade.phase)) return 'Dejo lo mío, pero allá está a quien quiero. Ojalá me dejen quedarme.'; if (b.trade?.move) return /^(back|return|sailback)$/.test(b.trade.phase) ? 'No pude llegar. Me vuelvo, qué remedio.' : b.canoe != null ? 'Atrás queda mi pueblo. No miro para atrás.' : 'Me voy a vivir a otro lado. Ojalá allá me reciban bien.'; return { load: 'Quiero ir a ver qué tienen en el otro pueblo. Llevo lo que acá nos sobra.', deal: 'A ver cuánto me dan por esto.', back: 'Ya casi llego a casa con todo.', return: 'Listo, me vuelvo.', sailback: 'De vuelta a casa.' }[b.trade?.phase] ?? 'Ojalá allá tengan lo que nos falta.';
   }
   const label = b.label ? lc(b.label) : '';
   return label ? `Me toca: ${label}.` : 'Pienso qué hacer.';

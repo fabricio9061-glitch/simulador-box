@@ -10,6 +10,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { childrenOf, nameOf } from './family.js';
 import { moveTo } from './realm.js?v=899';
+import { wed } from './neander-ties.js?v=899';
 import { harbor, idleShip, log, waysTo } from './trade.js?v=899';
 
 const id = v => v.id ?? 0, NEAR = 70, OVERSEAS = 110, GIVE_UP = 8 * TPD;
@@ -64,6 +65,7 @@ export function arrive(w, root, v, u, e, tick) {
     const b = w.get(o, 'Brain'); b.trade = null; b.exit = null; b.task = null; b.leave = null; b.moved = { from: factionOf(v).name, at: tick, why: T.move }; b.nextThink = tick; welcomed(w, o, u, tick);
     moveTo(w, u, o);
   }
+  if (T.love != null) wed(w, u, e, T.love, tick);
   if (grown(w, e)) for (const t of new Set([v, u, root])) log(t, tick, `${factionOf(u).name} recibió a ${nameOf(w, e)}, de ${factionOf(v).name}`);
 }
 
