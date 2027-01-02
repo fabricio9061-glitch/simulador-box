@@ -6,10 +6,14 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=929';
+import { underAttack } from '../world/invaders.js?v=931';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=929';
-import { mateHere } from '../world/make-room.js?v=929';
+import { bedHour, offHours } from '../world/watch.js?v=931';
+import { mateHere } from '../world/make-room.js?v=931';
+import { covered } from '../world/drawn-room.js';
+import { fireOf } from '../world/human-needs.js';
+import { leanOf } from '../world/lean-to.js?v=931';
+import { dryFor } from './dry-bed.js';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -46,7 +50,7 @@ export function bedtime(ctx, e, S) {
   const spent = n.sleep < (underAttack(ctx) ? 0.08 : asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros. Con el enemigo adentro del pueblo se levanta igual, salvo que no dé más
   for (const k of Object.keys(S)) {
     if ((URGENT.has(k) && !(k === 'Defend' && spent)) || S[k] < S.Rest || (AWAY.has(k) && k === job)) continue;
-    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || ((k === 'Mate' || (k === 'Hold' && b.hold?.love)) && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
+    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || ((k === 'Mate' || (k === 'Hold' && b.hold?.love)) && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'LeanTo' && k === job && !asleep && n.sleep > 0.08) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
     S[k] = S.Rest - 0.01;
   }
 }
@@ -75,6 +79,16 @@ export function toMate(ctx, e, dry) {
     const path = findPath(grid, x, y, tx, ty, { maxNodes: 3000 }); if (path?.length) { m.path = path; return true; }
   }
   return false;
+}
+// Sin casa: va a su refugio de ramas (job.lean) o, si no se hizo uno, se echa cerca del fuego del pueblo (job.byFire).
+export function toLean(ctx, e, job) {
+  const { w, grid } = ctx, m = w.get(e, 'Mover'); if (!m || homeOf(w, e) != null || onTrek(ctx, e)) return;
+  const [x, y] = tileOf(w.get(e, 'Position')), walk = (tx, ty) => { if (!grid.inside(tx, ty) || !grid.passable(tx, ty)) return false; if (x === tx && y === ty) { m.path = []; return true; } const path = findPath(grid, x, y, tx, ty, { maxNodes: 5000 }); if (path) m.path = path; return !!path; };
+  const h = leanOf(w, e);
+  if (h != null && gapTo(w, e, h) < 40) { const [hx, hy] = tileOf(w.get(h, 'Position')); for (const [a, b] of [[0, 1], [-1, 1], [1, 1], [0, 0], [-2, 0], [2, 0]]) if (walk(hx + a, hy + b)) { job.lean = h; job.label = 'Yendo a dormir a su refugio'; return; } }
+  const f = mateHere(w, e) == null && ctx.village ? fireOf(w, ctx.village) : null, dry = f && dryFor(w, e, grid); if (!f || w.get(e, 'Needs').sleep < 0.04 || Math.hypot(f[0] - x, f[1] - y) > 25 || Math.hypot(f[0] - x, f[1] - y) < 4) return;
+  const used = [...w.query('Person', 'Brain')].filter(o => o !== e && w.get(o, 'Brain').job?.type === 'Rest').map(o => w.get(o, 'Mover').path.at(-1) ?? tileOf(w.get(o, 'Position')));
+  for (const [a, b] of [[3, 1], [-3, 1], [0, 3], [3, -1], [-3, -1], [2, 3], [-2, 3], [4, 2], [-4, 2], [0, 4]]) { const tx = Math.floor(f[0]) + a, ty = Math.floor(f[1]) + b; if (used.some(q => Math.abs(q[0] - tx) < 2 && Math.abs(q[1] - ty) < 1) || !dry(tx, ty) || covered(grid, ty * grid.w + tx)) continue; if (walk(tx, ty)) { job.byFire = true; job.label = 'Yendo a dormir cerca del fuego'; return; } }
 }
 // Un paso del camino a casa: 'go' (sigue), 'in' (llegó) o 'drop' (no da más o no hay cómo pasar: se echa donde está).
 export function walkHome(ctx, e, job) {

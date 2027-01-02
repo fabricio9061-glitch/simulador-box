@@ -2,14 +2,14 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
-import { handMarks } from './by-hand.js?v=929';
-import { castleSystem } from './castle.js?v=929';
-import { wayOf } from './polity.js?v=929';
+import { handMarks } from './by-hand.js?v=931';
+import { castleSystem } from './castle.js?v=931';
+import { wayOf } from './polity.js?v=931';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { isCapital, sameRealm } from './realm.js?v=929';
+import { isCapital, sameRealm } from './realm.js?v=931';
 import { openWays } from './gates.js';
 
 // El pueblo crece: el campamento mejora como una casa más (housing.js), el castillo va aparte y solo si lo quieren (castle.js),
@@ -26,7 +26,7 @@ const covered = (w, grid, village) => {
   const [cx, cy] = village.center, out = [];
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), k = st.kind;
-    if (k === 'memorial' || k === 'shrine' || k === 'dock' || k === 'pile') continue;
+    if (k === 'leanto' || k === 'memorial' || k === 'shrine' || k === 'dock' || k === 'pile') continue;
     const [x, y] = posOf(w, e);
     if ((st.village ?? Math.max(0, grid.terr?.[y * grid.w + x] ?? 0)) !== (village.id ?? 0)) continue;   // solo lo de esta aldea
     if (Math.hypot(x - cx, y - cy) <= REACH) out.push(e);

@@ -5,7 +5,7 @@
 import { BUILD, bigKind } from './build.js';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { onDen } from './on-den.js';
-import { KEPT } from './kept.js?v=929';
+import { KEPT } from './kept.js?v=931';
 
 export const HOUSE_ART = drawnBox({ kind: 'hut' });
 export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut', hall: kind === BUILD.CASTLE });
@@ -37,7 +37,7 @@ function taken(grid, w) {
   for (const e of w.query('Structure')) n += e + 1;
   const C = grid.takenAt; if (C && C.w === w && C.sig === sig && C.n === n) return C.set;
   const set = new Set(), huts = new Set(), add = i => set.add(i);
-  for (const d of drawings(grid, w)) if (d.st.kind !== 'ruin') { eachTile(grid, { ...d, box: siteBox(d) }, add); if (!d.fire && rowHouse(d.st)) huts.add(d.y * grid.w + d.x); }   // sobre los restos se construye de nuevo
+  for (const d of drawings(grid, w)) if (d.st.kind !== 'ruin' && d.st.kind !== 'leanto') { eachTile(grid, { ...d, box: siteBox(d) }, add); if (!d.fire && rowHouse(d.st)) huts.add(d.y * grid.w + d.x); }   // sobre los restos se construye de nuevo, y un refugio de ramas se saca (lean-to.js)
   for (const i of grid.planList) {
     const k = grid.plan[i]; if (k === BUILD.HUT) huts.add(i); if (k === BUILD.DOCK || k === BUILD.ROAD || k === BUILD.BRIDGE) continue;
     if (bigKind(k)) eachTile(grid, { x: i % grid.w, y: (i / grid.w) | 0, box: plannedBox(k) }, add); else set.add(i);
