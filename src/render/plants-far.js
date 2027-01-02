@@ -10,10 +10,10 @@ import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { fruitLevel, fruitSum } from '../world/harvest.js';
 import { growStage, treeAt, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { readPixels } from './read-pixels.js';
-import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, youngFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=947';
+import { half, foliage, isBare, treeFrame, shadowFrame, stumpFrame, stumpSize, saplingFrame, youngFrame, termiteFrame, snagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, VARIANTS } from './plants.js?v=948';
 
 import { tornState } from '../world/torn.js';
-import { burntStage, stumpLook } from '../world/cactus-fire.js?v=947';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=948';
 const G = 8;                                                              // puntos por casilla
 let layer = null;
 // Rehacer la capa entera son miles de dibujos y copiar el mapa a la placa: trababa un cuadro cada vez que alguien talaba un árbol o maduraba una

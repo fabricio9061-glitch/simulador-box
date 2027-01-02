@@ -3,16 +3,16 @@
 // · CoverFor: va a buscarlo, lo lleva aparte y le dice que se meta en la casa. · HideHome: el otro entra a su casa y se queda ahí hasta que pase lo peor.
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { floatText } from '../../core/fx.js';
-import { beside, headHome, homeOf, walkHome } from '../bedtime.js?v=947';
+import { beside, headHome, homeOf, walkHome } from '../bedtime.js?v=948';
 import { mindOf } from '../mind.js';
-import { reach } from './order-jobs.js?v=947';
+import { reach } from './order-jobs.js?v=948';
 import { lifeStage } from '../../entities/spawn.js';
 import { nameOf } from '../../world/family.js';
 import { opinion } from '../../world/social.js';
-import { gap, kin, tally } from '../../world/brawl.js?v=947';
-import { rulerOf } from '../../world/peoples.js?v=947';
-import { hear, newsOf } from '../../world/tidings.js?v=947';
-import { relOf } from '../../world/blame.js?v=947';
+import { gap, kin, tally } from '../../world/brawl.js?v=948';
+import { rulerOf } from '../../world/peoples.js?v=948';
+import { hear, newsOf } from '../../world/tidings.js?v=948';
+import { relOf } from '../../world/blame.js?v=948';
 
 const at = (w, e) => w.get(e, 'Position'), alive = (w, e) => w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass');
 const look = (w, e, o) => { const p = at(w, e), q = at(w, o); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };

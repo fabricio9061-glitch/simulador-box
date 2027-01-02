@@ -1,22 +1,22 @@
 // Los guerreros de las razas: orcos, enanos, elfos y aliens forman los suyos en su pueblo, como la gente forma soldados (military.js). No se sueltan desde el menú.
 // Nadie los alista: cada adulto piensa si es para eso (will), y da el paso el que más ganas tiene, mientras haga falta otro. Usan la misma ficha que el soldado
 // (componente Soldier) con el arma de su raza (data/race-arms.js), que se hacen en su taller o en la fragua (ai/jobs/army-jobs.js).
-import { unfit } from './motherhood.js?v=947';
-import { knowsWar } from './tidings.js?v=947';
-import { guardK } from './customs.js?v=947';
+import { unfit } from './motherhood.js?v=948';
+import { knowsWar } from './tidings.js?v=948';
+import { guardK } from './customs.js?v=948';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
-import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=947';
+import { RACE_ARMS, armsOf } from '../data/race-arms.js?v=948';
 import { feel } from './feelings.js';
 import { nameOf } from './family.js';
 import { hostilesNear } from './military.js';
 import { enemiesOf } from './diplomacy.js';
-import { adultsOf, rulerOf } from './peoples.js?v=947';
-import { forgeOf } from './dwarf-folk.js?v=947';
-import { shopOf } from './race-town.js?v=947';
-import { armsWill, fitForArms as fit, quitsArms, whyArms } from './own-call.js?v=947';
-import { settled, storeOf } from './trade.js?v=947';
+import { adultsOf, rulerOf } from './peoples.js?v=948';
+import { forgeOf } from './dwarf-folk.js?v=948';
+import { shopOf } from './race-town.js?v=948';
+import { armsWill, fitForArms as fit, quitsArms, whyArms } from './own-call.js?v=948';
+import { settled, storeOf } from './trade.js?v=948';
 
 const SHARE = { orc: 3, dwarf: 4, elf: 5, alien: 6 }, LOVE = { orc: 0.12, dwarf: 0.05, elf: 0, alien: 0 };   // uno de cada cuántos adultos, en paz
 const WORD = { orc: ['guerrero', 'guerrera'], dwarf: ['guerrero', 'guerrera'], elf: ['centinela', 'centinela'], alien: ['centinela', 'centinela'] };

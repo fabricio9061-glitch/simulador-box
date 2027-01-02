@@ -10,7 +10,7 @@
 // village.rited = lo último: { at, end, how: 'refused' | 'nobody' | 'fled' | 'hidden' | 'stopped' | 'spared' | 'done' | 'off', name, kid, self, yes, no }     village.rites = [cuándo murió alguien]
 // fe.life = { at, how: 'faith' | 'fear' | 'no' }     fe.lost = { at, name, kid, k: cuánto le pesa }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=947';
+import { hourOf } from '../core/calendar.js?v=948';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -20,12 +20,12 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { tieWord } from './life.js?v=947';
-import { adultsOf } from './orders.js?v=947';
-import { tally } from './brawl.js?v=947';
-import { witnessed } from './prayers.js?v=947';
-import { blind, fe, feOf, nudge } from './faith.js?v=947';
-import { altarFor } from './worship.js?v=947';
+import { tieWord } from './life.js?v=948';
+import { adultsOf } from './orders.js?v=948';
+import { tally } from './brawl.js?v=948';
+import { witnessed } from './prayers.js?v=948';
+import { blind, fe, feOf, nudge } from './faith.js?v=948';
+import { altarFor } from './worship.js?v=948';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => nameOf(w, e).split(' ')[0], vid = v => v?.id ?? 0, luck = (e, t, k, x = 0.3) => (hash(e, t, k) - 0.5) * x;
 const KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']), kin = (w, e, o) => KIN.has(tieWord(w, e, o)), here = (w, e, v) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.get(e, 'Health').hp > 0 && (w.get(e, 'Home')?.village ?? 0) === vid(v);

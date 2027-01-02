@@ -6,19 +6,19 @@
 // · Marca su territorio: clava las garras en los troncos y orina al pie. El que pasa por ahí sabe de quién es.
 import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=947';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=948';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=947';
+import { morphTick } from '../world/mutagen.js?v=948';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare } from './coloso.js?v=947';
-import { foeHitting } from './struck.js?v=947';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=947';
-import { afloat, inWater } from './mutant-swim.js?v=947';
+import { scare } from './coloso.js?v=948';
+import { foeHitting } from './struck.js?v=948';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC, inLair } from './mutant-mind.js?v=948';
+import { afloat, inWater } from './mutant-swim.js?v=948';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
