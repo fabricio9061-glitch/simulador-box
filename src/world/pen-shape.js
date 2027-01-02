@@ -4,9 +4,9 @@
 import { BUILD } from './build.js';
 import { hash } from '../core/rng.js';
 import { canPasture, nearDen } from './ground.js';
-import { detectPens } from './ranch.js?v=933';
+import { detectPens } from './ranch.js?v=934';
 import { fellYard, yardOf } from './pen-yard.js';
-import { keptAt } from './kept.js?v=933';
+import { keptAt } from './kept.js?v=934';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], ROUND = [...SIDES, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const K = (x, y) => (y + 50) * 100 + x + 50, XY = k => [k % 100 - 50, ((k / 100) | 0) - 50];
