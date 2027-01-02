@@ -10,9 +10,9 @@ import { krillNear, biteOf, scatter } from './krill.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { ate, mealFrac, taste } from '../ai/diet.js';
 import { fed } from './vitals.js';
-import { die } from './critter-mind.js';
+import { die, mindOfC } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=912';
+import { bergAt, bergsOf, bergById, firm, spotOn, radius } from './icebergs.js?v=913';
 import { findPath } from '../ai/pathfinding.js';
 import { icyTile } from './ice-sea.js';
 import { isleTile } from './ice-isle.js';
@@ -100,8 +100,10 @@ export function sideOf(grid, x, y) {                                     // de c
   const p = seaWetAt(grid, x, y) ? [x, y] : seaBy(grid, x, y, 6), i = p ? at(grid, p[0], p[1]) : -1;
   return i < 0 ? (isleTile(grid.map, at(grid, x, y)) ? 'isle' : 'main') : way.isle[i] <= way.main[i] ? 'isle' : 'main';
 }
+// ¿Tiene demasiado sueño para seguir viaje? El valiente aguanta más.
+export const weary = o => (o.vs ?? 1) < 0.36 - mindOfC(o).bold * 0.16;
 export function setOut(grid, rng, o, tick, odds, to = null) {            // ¿se va de viaje? odds: cuánto le tira; to: ya sabe adónde
-  if (!to && (tick < (o.tripAt ?? 0) || (o.vf ?? 1) < 0.8 || rng() > odds)) return false;
+  if (!to && (tick < (o.tripAt ?? 0) || (o.vf ?? 1) < 0.8 || weary(o) || rng() > odds)) return false;   // con sueño no sale: son muchas horas de nado
   const here = sideOf(grid, o.x, o.y); if (!here) return false;
   if (to === here) return false;
   o.trip = to ?? (here === 'isle' ? 'main' : 'isle'); o.wx = o.wy = o.wt = null; return true;
@@ -113,15 +115,26 @@ export function voyage(grid, rng, o, tick, v, under) {
   const i = at(grid, o.x, o.y);
   const left = i < 0 ? 9999 : D[i]; if (!o._leg || left < o._leg[0]) o._leg = [left, tick]; else if (tick - o._leg[1] > TICKS_PER_DAY * 0.25) return stop();   // hace rato que no avanza (un hielo le cerró el paso): se le van las ganas
   if (i < 0 || D[i] === 9999) {                                          // arriba de un hielo o en la orilla: primero al agua
+    o.tripTo = null;                                                     // lo que había elegido era desde otro lado
     const p = seaWetAt(grid, o.x, o.y) ? null : seaBy(grid, o.x, o.y, 6); if (!p || goTo(grid, o, p[0], p[1], v * 0.45, v) === 'lost') return stop();
     return true;
   }
   if (D[i] <= 3) { const E = (grid.eth ??= {}); E.cruzaElMar = (E.cruzaElMar ?? 0) + 1; return stop(); }   // llegó a la otra costa
   if (!o.tripTo || Math.hypot(o.tripTo[0] - o.x, o.tripTo[1] - o.y) < 0.8 || tick > o.tripTo[2]) {
-    let j = i; for (let k = 0; k < 6; k++) { let b = j; for (const q of [j - 1, j + 1, j - grid.w, j + grid.w, j - grid.w - 1, j - grid.w + 1, j + grid.w - 1, j + grid.w + 1]) if (D[q] < D[b] || (D[q] === D[b] && b !== j && rng() < 0.4)) b = q; if (b === j) break; j = b; }
-    o.tripTo = [j % grid.w + 0.3 + rng() * 0.4, ((j / grid.w) | 0) + 0.3 + rng() * 0.4, tick + 500];
+    // Hasta seis casillas más adelante, pero solo hasta donde se llega derecho sin tocar tierra: si en el medio había una punta de playa, salía a ella, volvía
+    // al agua y daba vueltas en el mismo lugar hasta que se le iban las ganas (v913).
+    const w = grid.w, mid = j => [j % w + 0.5, ((j / w) | 0) + 0.5]; let j = i, to = null;
+    for (let k = 0; k < 6; k++) {
+      let b = j; for (const q of [j - 1, j + 1, j - w, j + w, j - w - 1, j - w + 1, j + w - 1, j + w + 1]) if (D[q] < D[b] || (D[q] === D[b] && b !== j && rng() < 0.4)) b = q;
+      if (b === j) break;
+      const p = [b % w + 0.3 + rng() * 0.4, ((b / w) | 0) + 0.3 + rng() * 0.4]; if (!diveLine(grid, o.x, o.y, p[0], p[1], 0.15)) break;
+      to = p; j = b;
+    }
+    if (!to) { const b = [i - 1, i + 1, i - w, i + w].find(q => D[q] < D[i]); to = mid(b ?? i); }   // un rincón angosto: a la casilla de al lado, que siempre se puede
+    o.tripTo = [...to, tick + 500];
   }
-  const r = under ? diveTo(grid, o, o.tripTo[0], o.tripTo[1], v) : amble(grid, o, o.tripTo[0], o.tripTo[1], v * 0.5, v);
+  const swims = under || seaAt(grid, o.x, o.y), r = under ? diveTo(grid, o, o.tripTo[0], o.tripTo[1], v)
+    : swims ? glideTo(o, o.tripTo[0], o.tripTo[1], v, 0.09, (x, y) => seaUnder(grid, x, y)) : amble(grid, o, o.tripTo[0], o.tripTo[1], v * 0.5, v);   // ya en el agua, la curva no lo saca a la playa
   if (r === true || r === 'wall') o.tripTo = null; o.dive = under; return true;
 }
 export const tripLabel = o => (o.trip ? (o.trip === 'isle' ? 'nadando mar adentro, hacia la isla de hielo' : 'nadando mar adentro, hacia la costa nevada') : null);
@@ -189,8 +202,8 @@ export function seaBy(grid, x, y, r = 3) {
 // Lo que hay para pescar desde donde está: el pez que más le tienta, o un enjambre de krill. { c, id, d } o null.
 // Bajo el hielo también hay mar: para pescar, focas y pingüinos bucean por debajo (o.under) y salen por el borde.
 const seaUnder = (grid, x, y) => seaWetAt(grid, x, y);
-function diveLine(grid, x0, y0, x1, y1) {
-  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.6);
+function diveLine(grid, x0, y0, x1, y1, step = 0.6) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step);
   for (let k = 1; k <= n; k++) if (!seaUnder(grid, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return false;
   return true;
 }

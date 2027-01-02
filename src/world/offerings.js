@@ -19,10 +19,10 @@ import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { opinion, bond } from './social.js';
-import { adultsOf } from './orders.js?v=912';
-import { tally } from './brawl.js?v=912';
-import { blind, creed, fe, feOf, nudge } from './faith.js?v=912';
-import { altarFor, edible, storeFood } from './worship.js?v=912';
+import { adultsOf } from './orders.js?v=913';
+import { tally } from './brawl.js?v=913';
+import { blind, creed, fe, feOf, nudge } from './faith.js?v=913';
+import { altarFor, edible, storeFood } from './worship.js?v=913';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', luck = (e, t, k) => (hash(e, t, k) - 0.5) * 0.3, first = (w, e) => nameOf(w, e).split(' ')[0], cap = s => s[0].toUpperCase() + s.slice(1);
 const see = (w, e, x) => { const q = fe(w, e); if (x < 0 && blind(w, e, 'you')) return; q.view = Math.round(clamp((q.view ?? 0) + x, -1, 1) * 1000) / 1000; };
