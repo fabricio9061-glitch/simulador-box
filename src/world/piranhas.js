@@ -7,7 +7,7 @@ import { fed } from './vitals.js';
 import { attacked, die } from './critter-mind.js';
 import { steer } from './steer.js';
 import { burst } from '../core/fx.js';
-import { nipped } from '../ai/struck.js?v=941';
+import { nipped } from '../ai/struck.js?v=942';
 
 export const PIRANHA = 5;
 const CATFISH = 11;                                                       // el bagre también limpia lo muerto (lo demás de él, en fish-ways.js)
