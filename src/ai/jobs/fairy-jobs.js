@@ -11,8 +11,8 @@ import { mindOf } from '../mind.js';
 import { driftE } from '../inner.js';
 import { clearSpot } from './plague-jobs.js';
 import { feel } from '../../world/feelings.js';
-import { fairies, openRing, dancersAt, tell } from '../../world/fairies.js?v=953';
-import { offerFrom } from '../../world/fairy-folk.js?v=953';
+import { fairies, openRing, dancersAt, tell } from '../../world/fairies.js?v=954';
+import { offerFrom } from '../../world/fairy-folk.js?v=954';
 
 const at = (w, e) => w.get(e, 'Position'), look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };
 const gone = (ctx, e, job) => { const K = ctx.w.get(e, 'Brain').fairy, m = ctx.w.get(e, 'Mover'); job.act = null; m.run = m.sneak = false; if (K) K.done = 1; };

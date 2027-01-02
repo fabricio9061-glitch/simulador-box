@@ -54,7 +54,7 @@ test('Cada construcción muestra lo que ocupa, y donde se ve verde entra', async
         console.log(id.padEnd(12), ok ? 'verde' : 'rojo ', '|', q.texto, '|', L.filter(s => s.startsWith(f.size || 'V') || s === f.note).join(' ; '));
         if (ok) await foto(`${id}-antes`); else if (fotos && solo) await foto(`${id}-no`);
         await pag.mouse.click(...p);
-      } else { await pag.evaluate(() => document.querySelector('[data-shut]')?.click()); const z = await ir(...at); await pag.touchscreen.tap(...z); await pag.waitForTimeout(160); }
+      } else { await pag.evaluate(() => document.querySelector('[data-shut]')?.click()); const z = await ir(...at); await pag.touchscreen.tap(...z); await pag.waitForTimeout(160); await pag.locator('#place').dispatchEvent('click'); }
       const despues = await pag.evaluate(() => `${H.cuantas()}|${__sb.grid.buildVersion}|${__sb.world.nextId}`);
       if (ok) { assert.notEqual(despues, antes, `${id}: en verde, queda puesta`); const L = await textos(); if (f.size && f.note == null) assert.ok(L.includes(f.size), `${id}: recién puesta, la marca sigue sin decir que estorba (${L})`); await foto(`${id}-puesta`); }
       else assert.equal(despues, antes, `${id}: en rojo, no se pone`);
