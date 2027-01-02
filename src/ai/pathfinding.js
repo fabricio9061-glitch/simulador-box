@@ -1,7 +1,7 @@
 import { MinHeap } from '../core/heap.js';
 import { solidCost } from '../world/solid.js';
 import { openWay, who } from '../world/height.js';
-import { shun } from './shook.js?v=913';
+import { shun } from './shook.js?v=914';
 
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
 // El relieve: lo que cuesta ir de la casilla i a su vecina número k. Un paredón no se cruza (salvo quien trepa, despacio); una

@@ -335,6 +335,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ### Aves, agua e insectos (v247)
 
+- **Foca leopardo** (v914, `leopardBody` en `cold-bodies.js`, `leopardAbove` en `from-above.js`): 58 puntos de largo por 13 de alto, contra 33 por 11 de la foca; en el juego va a 0,88. Cabeza larga y chata, de reptil, con la boca marcada; lomo gris azulado, panza clara y manchas oscuras sueltas. En el agua se la ve desde arriba, y acechando va a 0,62 de opacidad: se confunde con el fondo.
 ![Aves y animales de agua antes y ahora, v247](img/aves-y-agua-antes-y-ahora.jpg)
 
 - **Alas** (`render/feathers.js`): cobertoras claras arriba, remeras largas y oscuras abajo, la punta más oscura. Plegada (`wingFold`), abierta (`wingOpen`: las puntas se separan como dedos en águila y buitre), de piel con dedos (`wingSkin`, murciélago) y la cola en abanico (`tailFan`).

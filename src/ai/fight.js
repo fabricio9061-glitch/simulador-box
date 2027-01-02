@@ -11,15 +11,15 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=913';
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=913';
+import { vigor } from '../world/mutant-kid.js?v=914';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=914';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=913';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=914';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { trodSay } from './trodden.js';
@@ -64,7 +64,7 @@ export const DEFENSE = {
   parrot: { hit: 2, did: 'me mordió con el pico' },
   toucan: { hit: 1, did: 'me tiró picotazos' },
   seaotter: { hit: 4, did: 'me mordió' }, camazotz: { hit: 55, did: 'me clavó los colmillos' }, kraken: { hit: 60, did: 'me apretó con los brazos' }, axolotl: { hit: 0.3, did: 'me chupó un dedo' }, octopus: { hit: 2, did: 'me picó con el pico' },
-  seal: { hit: 7, did: 'me mordió' }, leopard: { hit: 24, did: 'me mordió' },
+  seal: { hit: 7, did: 'me mordió' }, leopard: { hit: 17, did: 'me mordió' },
   penguin: { hit: 1.2, did: 'me dio picotazos y aletazos', ally: 0.4 },
   polar: { hit: 30, did: 'me dio un zarpazo' }, dragon: { hit: 46, did: 'me mordió' },
   sloth: { hit: 5, did: 'me clavó las garras' },
