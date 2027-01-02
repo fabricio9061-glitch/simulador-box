@@ -191,7 +191,7 @@ export const WATCH_JOBS = {
   Watch: {
     label: 'De guardia',
     start(ctx, e, job) {
-      const { w, village, clock } = ctx, others = mates(w, e, village?.id ?? 0, tick).map(o => w.get(o, 'Brain').job).filter(j => j?.type === 'Watch');
+      const { w, village, clock, tick } = ctx, others = mates(w, e, village?.id ?? 0, tick).map(o => w.get(o, 'Brain').job).filter(j => j?.type === 'Watch');
       job.edge = !others.some(j => j.edge) || (others.some(j => !j.edge)); job.dark = clock.isNight; job.left = 0; job.legs = 0;
       job.ok = job.edge ? nextStep(ctx, e, job) || !(job.edge = false) && aroundHomes(ctx, e, job) : aroundHomes(ctx, e, job);
     },
