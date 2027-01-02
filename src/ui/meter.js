@@ -58,7 +58,7 @@ export function buildMeter(box, corner, game) {
     await wait(400);                                                      // que pase el tirón de la sonda anterior
     rec = []; cuts = { n: 0 }; prev = null; lastDraw = 0; beats = []; lastBeat = 0; const tick = game.tick(), t0 = performance.now();
     try { await wait(ms); } finally { var l = rec, parts = cuts; rec = cuts = null; }
-    const secs = (performance.now() - t0) / 1000, gaps = l.map(f => f.gap), hz = 1000 / (at(beats, 0.05) || 16.7), due = 1000 / Math.min(Math.max(hz, 60), game.cap() || Infinity);   // un aparato que no llega a 60 cuenta como tarde, no como pantalla lenta
+    const secs = (performance.now() - t0) / 1000, gaps = l.map(f => f.gap), hz = 1000 / (at(beats, 0.3) || 16.7), due = 1000 / Math.min(Math.max(hz, 60), game.cap() || Infinity);   // un aparato que no llega a 60 cuenta como tarde, no como pantalla lenta
     const late = l.filter(f => f.gap > due * 1.4), why = { mundo: 0, dibujo: 0, placa: 0 };
     for (const f of late) why[f.by && f.by.work > due * 0.8 ? (f.by.sim > f.by.draw ? 'mundo' : 'dibujo') : 'placa']++;   // un cuadro llega tarde por lo que tardó el anterior
     return { hz, parts, fps: gaps.length / (gaps.reduce((a, b) => a + b, 0) / 1000 || 1), low: 1000 / (at(gaps, 0.99) || 1000), worst: Math.max(0, ...gaps), late: late.length / (l.length || 1) * 100, why,

@@ -6,10 +6,10 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=929';
+import { underAttack } from '../world/invaders.js?v=931';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=929';
-import { mateHere } from '../world/make-room.js?v=929';
+import { bedHour, offHours } from '../world/watch.js?v=931';
+import { mateHere } from '../world/make-room.js?v=931';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta

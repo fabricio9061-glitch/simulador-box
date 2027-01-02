@@ -1,12 +1,12 @@
-import { isBeing, newBrain, newMover, whileSaving } from '../world/being.js';
+import { isBeing, newBrain, newHealth, newMover, newNeeds, whileSaving } from '../world/being.js';
 import { Store } from './ecs.js';
 import { restBrain } from '../world/soul.js';
 import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=929';
-import { changeYear } from './year-change.js?v=929';
+import { YEAR_DAYS } from './calendar.js?v=931';
+import { changeYear } from './year-change.js?v=931';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -46,6 +46,7 @@ function saveBrain(b) {
 const TRANSIENT = { Brain: saveBrain, Mover: m => ({ path: [], run: false, ...(m.aloft?.by === 'dragon' || m.aloft?.by === 'camazotz' ? { aloft: { ...m.aloft } } : null) }),
   Boat: b => ({ ...b, crew: null, hands: null, trip: null, path: [], moving: false }), Sick: s => ({ ...s, doctor: null }) };
 
+const SHAPES = { Brain: newBrain, Mover: newMover, Health: newHealth, Needs: newNeeds };
 export function serialize({ params, map, grid, world, clock, stats, village }) {
   const stores = {}, critters = world.stores.get('Critter') ?? new Map();
   for (const [name, store] of world.stores) {
@@ -86,7 +87,7 @@ export function deserialize(save, World) {
     bio: new Uint8Array(save.map.W * save.map.H), stats: null };
   const world = new World();
   world.nextId = save.world.nextId;
-  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Store(name === 'Brain' ? rows.map(([id, b]) => [id, newBrain(b)]) : name === 'Mover' ? rows.map(([id, m]) => [id, newMover(m)]) : rows));   // todos con la misma forma (being.js)
+  for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Store(SHAPES[name] ? rows.map(([id, d]) => [id, SHAPES[name](d)]) : rows));   // todos con la misma forma (being.js)
   for (const [id, p] of [...world.stores.get('Position') ?? []]) if (p.x == null || p.y == null) for (const s of world.stores.values()) s.delete(id);   // los restos de una golondrina que se perdió persiguiendo una mosca sin lugar (hasta la v816)
   for (const inv of world.stores.get('Inventory')?.values() ?? []) inv.cap ??= Infinity;   // JSON no guarda Infinity (queda null): sin esto el almacén no aceptaba nada más después de cargar
   for (const [e, b] of save.world.stores.Brain ?? []) if (b?.took) {
