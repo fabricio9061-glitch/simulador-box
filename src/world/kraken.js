@@ -38,7 +38,7 @@ const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // ha
 const GO = 0.034, RUSH = 0.066, WIND = 14, BEAT = 26, FLIGHT = 24;         // cómo nada; el envión del brazo y cada cuánto pega; lo que tarda la piedra en caer
 const DEED = 0.5;                                                         // cuánto lo descarga hundir un barco o romper una casa
 const HOLD = { raft: 46, umiak: 46, boat: 66, cargo: 120, whaler: 120 };   // lo que tarda en hundir cada barco
-const FOOD = { seal: 0.35, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
+const FOOD = { seal: 0.35, leopard: 0.5, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
 const KEEP = new Set(['storage', 'camp', 'plaza', 'ruin', 'bridge', 'stash']);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), isE = x => typeof x === 'number';
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };

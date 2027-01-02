@@ -49,7 +49,7 @@ export function wokenBy(ctx, e, walls = false) {
   return by;
 }
 // Una criatura chica dormida en tierra o en un árbol. Queda despejada en su lugar (c.wk) hasta que le vuelve el sueño (world/vitals.js).
-const LIGHT = new Set(['duck', 'owl', 'eagle', 'vulture', 'parrot', 'toucan', 'heron', 'sloth', 'anteater', 'monkey', 'jaguar', 'seal', 'penguin', 'polar', 'caiman', 'squirrel']);
+const LIGHT = new Set(['duck', 'owl', 'eagle', 'vulture', 'parrot', 'toucan', 'heron', 'sloth', 'anteater', 'monkey', 'jaguar', 'seal', 'leopard', 'penguin', 'polar', 'caiman', 'squirrel']);
 export function noiseWakes(w, grid, c, tick, rng) {
   if (!LIGHT.has(c.k) || c.young) return null;
   const k = (0.5 + 0.6 * (c.vs ?? 1)) * used(c, tick);

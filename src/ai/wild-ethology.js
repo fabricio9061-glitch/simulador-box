@@ -13,6 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { leopardThought } from '../world/leopards.js';
 import { crocThought } from './croc-mind.js';
 import { crabReady, likesHim } from './shore-mind.js';
 import { swallowThought, swallowLife } from './swallow-mind.js';
@@ -337,7 +338,9 @@ export function wildThought(c, tick) {
     case 'urchin': return c.s === 'hide' ? 'Algo hizo sombra. Púas para arriba y quieto.' : c.s === 'dry' ? 'Me seco... ¿dónde está el mar?' : '';
     case 'clam': return c.s === 'hide' ? 'La arena tembló: cierro y me hundo.' : c.s === 'dry' ? 'Aprieto fuerte, que no se me vaya el agua de adentro.' : '';
     case 'polar': return c.want === 'Court' ? 'Encontré su rastro en la nieve. La sigo, sin apurarla.' : c.sex === 'F' && Object.values(c.pals ?? {}).some(v => v > 0.1) ? 'Ese me viene siguiendo. Todavía no sé si me gusta.' : '';
+    case 'leopard': return leopardThought(c, tick);
     case 'seal': case 'penguin':
+      if (tick - (c.leoAt ?? -1e9) < 500) return 'Hay una foca leopardo ahí abajo. Todavía no me tiro.';
       if (c.s === 'flee' && c.safe) return '¡Al hielo, rápido! Ahí arriba no me alcanzan.';
       if (c.ice && tick - (c.peril ?? -1e9) < 240) return 'Siguen ahí abajo. Yo de acá no me muevo.';
       if (c.k === 'penguin' && c.want === 'Court') return 'Llamo con el pico para arriba, parado en mi nido. Miren qué piedras.';

@@ -18,7 +18,7 @@ const K = {
   monkey: { push: 150, out: 70, gap: 0, R: 0.16, r: 0.09, up: 0.02, fit: c => c.s === 'tree' && c.z > 0.3 },
   sloth: { push: 220, out: 100, gap: 0, R: 0.2, r: 0.1, up: -0.12, fit: c => c.s === 'hang' && c.z > 0.3 },
   anteater: { push: 170, out: 70, gap: 0, R: 0.4, r: 0.2, up: 0.06, fit: c => c.s === 'walk' || c.s === 'sleep', on: 'walk' },
-  seal: { push: 160, out: 45, gap: 0, R: 0.42, r: 0.22, fit: c => c.s === 'rest' || c.s === 'nurse' },
+  seal: { push: 160, out: 45, gap: 0, R: 0.42, r: 0.22, fit: c => c.s === 'rest' || c.s === 'nurse' }, leopard: { push: 180, out: 55, gap: 0, R: 0.6, r: 0.3, fit: c => c.s === 'rest' || c.s === 'nurse' },
   seaotter: { push: 140, out: 55, gap: 0, R: 0.36, r: 0.16, as: 'float', then: 'belly', fit: c => c.s === 'float' || c.s === 'sleep' || c.s === 'groom' },
   polar: { push: 0, out: 60, gap: 100, R: 0.46, r: 0.2, fit: c => c.s === 'rest' }, jaguar: { push: 0, out: 60, gap: 100, R: 0.42, r: 0.18, fit: c => c.s === 'rest' },
   squirrel: { push: 90, out: 34, gap: 45, R: 0.09, r: 0.05, fit: c => c.s === 'drey' }, hedgehog: { push: 100, out: 34, gap: 50, R: 0.13, r: 0.06, fit: c => c.s === 'den' }, mole: { push: 100, out: 34, gap: 45, R: 0.1, r: 0.05, fit: c => c.s === 'nest' },

@@ -25,7 +25,7 @@ const TPD = TICKS_PER_DAY;
 // El que no está acá no puede salir a atacar: vive pegado al fondo, enterrado, o es un enjambre entero (el krill).
 export const GO = {
   duck: { wet: ['swim', 0.045], dry: ['go', 0.04] }, frog: { wet: ['sit', 0.04], dry: ['hop', 0.05], hop: 0.35 }, turtle: { wet: ['swim', 0.02], dry: ['crawl', 0.007] },
-  seal: { wet: ['swim', 0.065], dry: ['crawl', 0.03] }, penguin: { wet: ['swim', 0.06], dry: ['walk', 0.035] }, caiman: { wet: ['float', 0.035], dry: ['trek', 0.045] }, polar: { wet: ['walk', 0.035], dry: ['walk', 0.075] },
+  seal: { wet: ['swim', 0.065], dry: ['crawl', 0.03] }, leopard: { wet: ['swim', 0.07], dry: ['crawl', 0.028] }, penguin: { wet: ['swim', 0.06], dry: ['walk', 0.035] }, caiman: { wet: ['float', 0.035], dry: ['trek', 0.045] }, polar: { wet: ['walk', 0.035], dry: ['walk', 0.075] },
   seaotter: { wet: ['swim', 0.05] }, kraken: { wet: ['swim', 0.045] }, axolotl: { wet: ['swim', 0.03], dry: ['land', 0.006] }, octopus: { wet: ['go', 0.032] }, pfish: { wet: ['swim', 0.045] }, tadpole: { wet: ['swim', 0.012] }, shark: { wet: ['swim', 0.06] }, whale: { wet: ['swim', 0.035] }, orca: { wet: ['swim', 0.07] },
   anteater: { dry: ['walk', 0.035] }, crab: { dry: ['walk', 0.045] }, scorpion: { dry: ['walk', 0.045] }, tortoise: { dry: ['walk', 0.014] }, squirrel: { dry: ['go', 0.06] }, hedgehog: { dry: ['walk', 0.036] }, chameleon: { dry: ['walk', 0.018] }, lizard: { dry: ['walk', 0.05] }, sloth: { dry: ['lost', 0.008] },
   monkey: { dry: ['walk', 0.055] }, jaguar: { dry: ['walk', 0.09] }, mole: { dry: ['walk', 0.03] },

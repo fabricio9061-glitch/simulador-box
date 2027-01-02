@@ -18,7 +18,7 @@ import { RACE_ARMS } from '../data/race-arms.js?v=915';
 export const STRIKE = 10;
 const LANDS = { thrust: 6, chop: 7, fists: 4, club: 7, sweep: 7 };
 const ARM = { fists: 0.5, chop: 0.42, thrust: 0.68, club: 0.52, sweep: 0.7 };                     // hasta dónde llega desde el medio del cuerpo, en casillas (medido en los dibujos)
-const SMALL = { camazotz: 0.6, dragon: 0.8, polar: 0.46, seal: 0.36, seaotter: 0.3, jaguar: 0.42, anteater: 0.4, caiman: 0.55, sloth: 0.2, turtle: 0.28 };
+const SMALL = { camazotz: 0.6, dragon: 0.8, polar: 0.46, seal: 0.36, leopard: 0.52, seaotter: 0.3, jaguar: 0.42, anteater: 0.4, caiman: 0.55, sloth: 0.2, turtle: 0.28 };
 const ROWS = [0, 0.48, -0.48];
 const isE = x => typeof x === 'number';
 const at = (w, x) => isE(x) ? w.get(x, 'Position') : x;

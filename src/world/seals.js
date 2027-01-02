@@ -20,7 +20,7 @@ import { decide } from '../ai/critter-brain.js';
 import { ready, letsGo, adultAt, kin, taste, snap } from '../ai/growing.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, canStep, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, canStep, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, tripLabel, spotLeopard, hidden, doubts, ENOUGH } from './cold-shore.js';
 import { startFew } from './start-count.js';
 
 const DAY = TICKS_PER_DAY;
@@ -77,6 +77,7 @@ export function sealStep(w, grid, rng, o, tick, env) {
     if (wet) { o.s = 'swim'; o.t = 0; return; }
     if (--o.t > 0) return;
     if (iceOf(grid, o) && lurking(w, grid, o, tick)) { o.t = 160; o.peril = tick; return; }     // las orcas siguen ahí abajo: ni loca se tira
+    if (doubts(o, tick) && (o.young || tick - o.leoAt < 250)) { o.t = 100 + Math.floor(rng() * 120); return; }   // vio a la foca leopardo: la joven espera; la grande, un ratito
     if (dozing(o) && (o.vf ?? 1) > 0.25) { o.t = 60; return; }              // dormida no se tira al agua hasta que se le pasa el sueño
     const kid = nursling(grid, o), want = decide(o, tick, rng, { can: ['Rest', 'Sleep', 'Eat', 'Explore'], night: env.night, food: 0.6, extra: kid && (o.vf ?? 1) > 0.25 ? { Rest: 1.4 } : {} });
     if (want === 'Rest' || want === 'Sleep') { o.t = 400 + Math.floor(rng() * 500); return; }
@@ -123,11 +124,13 @@ function haulOut(grid, rng, o, kid, tick) {
 // Mira si viene alguien. En tierra, al agua; en el agua, si es un tiburón, a la orilla.
 function alarm(w, grid, rng, o, tick, env, wet) {
   for (const m of menaces(w, grid, tick)) {
-    const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 7 || !!m.wet !== wet || m.k === 'fox') continue;
-    if (d > (m.k === 'human' ? 3.2 * (m.low ?? 1) : 4.6) * fleeScale(o, tick) * whoK(o, m, tick) || !notices(w, o, m, d, env.night)) continue;
+    const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 7 || !!m.wet !== wet || m.k === 'fox' || hidden(m, rng)) continue;
+    if (d > (m.k === 'human' ? 3.2 * (m.low ?? 1) : m.k === 'leopard' && !o.young ? 1.6 : 4.6) * fleeScale(o, tick) * whoK(o, m, tick) || !notices(w, o, m, d, env.night)) continue;
     if (o.s === 'pup') { scared(o, m.x, m.y, tick, m.k, 0.3); return false; }   // la blanca no sabe nadar: se queda quieta
+    if (m.k === 'leopard') o.leoAt = tick;
     sealScare(grid, rng, o, m, tick); return true;
   }
+  if (!wet && o.s === 'rest' && !dozing(o)) spotLeopard(w, grid, rng, o, tick, env.night);
   return false;
 }
 export function sealScare(grid, rng, o, from, tick) {
@@ -135,7 +138,7 @@ export function sealScare(grid, rng, o, from, tick) {
   if (o.s === 'pup') return;
   o.fish = null; o.nap = 0; o.out2 = false; o.safe = false;
   if (seaAt(grid, o.x, o.y)) {
-    const up = from.k === 'shark' || from.k === 'orca' || from.big ? refuge(grid, rng, o, from) : null;
+    const up = from.k === 'shark' || from.k === 'orca' || from.k === 'leopard' || from.big ? refuge(grid, rng, o, from) : null;
     if (up) { o.s = 'flee'; o.tx = up.x; o.ty = up.y; o.t = 420; o.safe = true; return; }      // a treparse a un iceberg, o a la orilla
     const p = swimSpot(grid, rng, o, 8, from.k === 'shark' ? 'home' : 'out'); if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 160; o.out2 = true; }
   } else { toSea(grid, o, 'flee'); o.t = 400; for (const c of onesOf(grid, 'seal')) if (c.k === 'seal' && c !== o && !c.gone && (c.s === 'rest' || c.s === 'nurse') && Math.hypot(c.x - o.x, c.y - o.y) < 3.5) c.t = Math.min(c.t, 5 + Math.floor(rng() * 30)); }   // las de al lado levantan la cabeza
@@ -202,7 +205,7 @@ export function sealDoing(c, tick) {
   if (tripLabel(c) && c.s === 'swim') return tripLabel(c);
   if ((c.nap ?? 0) > tick) return dozing(c) ? 'durmiendo a flote, con la nariz afuera' : 'flotando quieta, con la nariz afuera';
   const zz = dozing(c) ? 'durmiendo' : 'descansando';
-  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba del hielo: abajo andan las orcas y no se tira' : `${zz} arriba del hielo`) : `${zz} en la orilla`, nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
+  return { swim: 'nadando cerca de la costa', out: 'volviendo a la orilla', crawl: 'arrastrándose por la orilla', rest: tick - (c.leoAt ?? -1e9) < 250 ? 'dudando: vio a una foca leopardo en el agua' : c.ice ? (tick - (c.peril ?? -1e9) < 240 ? 'arriba del hielo: abajo andan las orcas y no se tira' : `${zz} arriba del hielo`) : `${zz} en la orilla`, nurse: 'dándole la teta a su cría', back: 'arrastrándose hacia el agua', flee: c.safe ? '¡escapando! Busca un hielo o la orilla donde treparse' : '¡escapando!',
     pup: dozing(c) ? 'durmiendo en la orilla' : c.mom ? 'en la orilla, esperando a su madre' : 'sola en la orilla: vive de la grasa que juntó hasta que le crezca el pelo gris' }[c.s] ?? 'en la costa';
 }
-export const sealInfo = (grid, c) => `<strong>${isPup(c, grid.tickNow ?? 0) ? 'Foquita blanca' : c.young ? 'Foca joven' : 'Foca'}</strong>${sealDoing(c, grid.tickNow ?? 0)} · Come peces y krill. En el agua es veloz y en tierra se arrastra, así que descansa pegada al mar y se tira ante cualquier peligro. Tiene una cría por año, que nace blanca. La cazan el oso polar, la orca y el tiburón. Para salvarse de los del agua se trepa a un iceberg`;
+export const sealInfo = (grid, c) => `<strong>${isPup(c, grid.tickNow ?? 0) ? 'Foquita blanca' : c.young ? 'Foca joven' : 'Foca'}</strong>${sealDoing(c, grid.tickNow ?? 0)} · Come peces y krill. En el agua es veloz y en tierra se arrastra, así que descansa pegada al mar y se tira ante cualquier peligro. Tiene una cría por año, que nace blanca. La cazan el oso polar, la orca y el tiburón; a la joven, también la foca leopardo. Para salvarse de los del agua se trepa a un iceberg`;

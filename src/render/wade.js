@@ -64,7 +64,7 @@ export function ripples(ctx, x, y, half, P, ms, seed, moving) {
 
 // ---- las criaturas chicas (critters.js) ----
 // Cuánto se hunde cada una cuando flota, en puntos de su dibujo.
-export const FLOAT = { anteater: 8, jaguar: 8, polar: 10, monkey: 9, tortoise: 5, fairy: 5, squirrel: 6, hedgehog: 6, chameleon: 9, lizard: 5, scorpion: 4, mole: 5, crab: 3, duck: 3, eagle: 5, vulture: 6, owl: 5, penguin: 8, seal: 5, seaotter: 5, kraken: 4, octopus: 4, axolotl: 3, parrot: 4, toucan: 4, heron: 0, caiman: 4, turtle: 4, sloth: 7 };
+export const FLOAT = { anteater: 8, jaguar: 8, polar: 10, monkey: 9, tortoise: 5, fairy: 5, squirrel: 6, hedgehog: 6, chameleon: 9, lizard: 5, scorpion: 4, mole: 5, crab: 3, duck: 3, eagle: 5, vulture: 6, owl: 5, penguin: 8, seal: 5, leopard: 6, seaotter: 5, kraken: 4, octopus: 4, axolotl: 3, parrot: 4, toucan: 4, heron: 0, caiman: 4, turtle: 4, sloth: 7 };
 const WALKS = new Set(['anteater', 'jaguar', 'monkey', 'tortoise', 'fairy', 'squirrel', 'hedgehog', 'chameleon', 'lizard', 'scorpion', 'mole', 'eagle', 'vulture', 'owl', 'parrot', 'toucan', 'sloth']);   // a los demás ya los hunde su propio dibujo en el lago
 // size: cuánto mide un punto suyo respecto de los de 32 por casilla. Devuelve puntos de su dibujo.
 export function critterSink(grid, c, size, ms) {

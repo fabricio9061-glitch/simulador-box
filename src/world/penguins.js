@@ -22,7 +22,7 @@ import { decide } from '../ai/critter-brain.js';
 import { ready, letsGo, adultAt, kin, taste, snap } from '../ai/growing.js';
 import { dangerAt } from '../ai/mind.js';
 import { bond } from '../ai/relations.js';
-import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, ENOUGH } from './cold-shore.js';
+import { coldShore, seaAt, amble, goTo, swimSpot, landingNear, seaBy, catchNear, chaseFish, searchSpot, diveTo, menaces, iceNear, iceOf, refuge, lurking, hopStep, surfacing, setOut, voyage, sideOf, tripLabel, spotLeopard, hidden, doubts, ENOUGH } from './cold-shore.js';
 import { startFew } from './start-count.js';
 import { spoil, cracks, leaveEgg } from './egg-fate.js';
 
@@ -80,14 +80,15 @@ export function penguinStep(w, grid, rng, o, tick, env) {
 }
 const walk = (o, x, y, go, t = 1600) => { o.s = 'walk'; o.tx = x; o.ty = y; o.go = go; o.t = t; };
 function toSea(grid, rng, o) {
-  const p = seaBy(grid, o.x, o.y, 5) ?? (() => { const l = landingNear(grid, rng, o, 99); return l && [l.x, l.y]; })();
+  const tick = grid.tickNow ?? 0, by = q => q && dangerAt(o, q[0], q[1], tick) < 0.2 ? q : null, alt = () => { const l = landingNear(grid, rng, o, 11, (i, x, y) => -dangerAt(o, x, y, tick) * 14); return l && seaBy(grid, l.x, l.y, 3); };   // por donde la vio no: entra por otro lado
+  const p = by(seaBy(grid, o.x, o.y, 5)) ?? alt() ?? seaBy(grid, o.x, o.y, 5) ?? (() => { const l = landingNear(grid, rng, o, 99); return l && [l.x, l.y]; })();
   if (!p) { o.s = 'stand'; o.t = 200; return; }
   walk(o, p[0], p[1], 'sea');
 }
 // Qué hace ahora, parado en la colonia.
 function think(grid, rng, o, N, tick, env, cs) {
   const berg = iceOf(grid, o);
-  if (berg && (lurking(null, grid, o, tick) || rng() < 0.45 && (o.vf ?? 1) > 0.3)) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // arriba del hielo: mira el agua antes de tirarse
+  if (berg && (lurking(null, grid, o, tick) || doubts(o, tick) || rng() < 0.45 && (o.vf ?? 1) > 0.3)) { o.s = 'stand'; o.t = 120 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // arriba del hielo: mira el agua antes de tirarse
   const C = colony(grid, cs), hunger = o.vf ?? 1, season = nesting(o, tick), calls = N && o.sex === 'M' && !o.mate && season && !env.night && gap(o, N) < 1.2;
   if (N && gap(o, N) < 1.2) {
     const kids = kidsOf(grid, N), small = kids.some(c => tick - (c.born ?? 0) < GUARD);
@@ -100,6 +101,7 @@ function think(grid, rng, o, N, tick, env, cs) {
   const stones = N && season && !N.eggs && N.st < STONES && hunger > 0.7;   // con hambre, primero a pescar
   const want = decide(o, tick, rng, { can: ['Eat', 'Rest', 'Sleep', 'Groom', 'Social', ...(stones ? ['Forage'] : []), ...(calls ? ['Court'] : [])], night: env.night, food: env.night ? 0 : 0.6, alone: 0.5,
     extra: { ...(env.night && hunger > 0.15 ? { Eat: 0 } : {}), ...(stones ? { Forage: env.night ? 0 : 0.55 } : {}), ...(calls ? { Court: 0.5 + mindOfC(o).bold * 0.15 } : {}) } });
+  if (want === 'Eat' && doubts(o, tick)) { o.s = 'stand'; o.t = 90 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // vio a la foca leopardo: mira y no se tira todavía
   if (want === 'Eat') { toSea(grid, rng, o); return; }
   if (want === 'Forage') { gather(grid, rng, o, N, cs, C); return; }
   if (want === 'Court') { o.squawk = tick + 80; o.s = 'stand'; o.t = 160 + Math.floor(rng() * 160); if (rng() < 0.4) o.face = -(o.face ?? 1); return; }   // llama, parado en su nido
@@ -187,11 +189,13 @@ function chickStep(grid, rng, o, N, tick, env, cs) {
 }
 function alarm(w, grid, rng, o, tick, env, wet) {
   for (const m of menaces(w, grid, tick)) {
-    const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 6 || !!m.wet !== wet) continue;
+    const d = Math.hypot(m.x - o.x, m.y - o.y); if (d > 6 || !!m.wet !== wet || hidden(m, rng)) continue;
     const far = (m.k === 'human' ? 1.5 : 3.4) * fleeScale(o, tick) * whoK(o, m, tick) * (o.s === 'sit' ? 0.5 : 1);           // casi no le temen a la gente; el que empolla aguanta hasta lo último
     if (d > far || !notices(w, o, m, d, env.night)) continue;
+    if (m.k === 'leopard') o.leoAt = tick;
     penguinScare(grid, rng, o, m, tick); return true;
   }
+  if (!wet && o.s !== 'sit' && !(o.young && !o.sea) && spotLeopard(w, grid, rng, o, tick, env.night) && o.s === 'walk' && o.go === 'sea' && doubts(o, tick)) { o.s = 'stand'; o.go = null; o.t = 120 + Math.floor(rng() * 160); return true; }   // iba al agua y la vio: se frena
   return false;
 }
 export function penguinScare(grid, rng, o, from, tick) {
@@ -199,7 +203,7 @@ export function penguinScare(grid, rng, o, from, tick) {
   const wet = seaAt(grid, o.x, o.y), a = Math.atan2(o.y - from.y, o.x - from.x);
   if (o.young && !o.sea && !wet) { o.s = 'walk'; o.tx = o.x + Math.cos(a) * 1.5; o.ty = o.y + Math.sin(a) * 1.5; if (!free(grid, o.tx, o.ty)) { o.tx = o.x; o.ty = o.y; } o.t = 120; return; }
   o.safe = false;
-  const up = wet && (from.k === 'shark' || from.k === 'orca' || from.big) ? refuge(grid, rng, o, from) : null;
+  const up = wet && (from.k === 'shark' || from.k === 'orca' || from.k === 'leopard' || from.big) ? refuge(grid, rng, o, from) : null;
   if (up) { o.s = 'flee'; o.tx = up.x; o.ty = up.y; o.t = 420; o.safe = true; return; }        // de un salto arriba de un iceberg, o a la orilla
   const p = wet ? swimSpot(grid, rng, o, 7, 'home') : seaBy(grid, o.x, o.y, 6) ?? [o.x + Math.cos(a) * 3, o.y + Math.sin(a) * 3];
   if (p) { o.s = 'flee'; [o.tx, o.ty] = p; o.t = 220; }
@@ -290,6 +294,6 @@ export function penguinDoing(c, tick) {
   if (tripLabel(c) && c.s === 'swim') return tripLabel(c);
   if (c.s === 'walk') return { sea: c.slide ? 'deslizándose de panza hacia el mar' : 'caminando hacia el mar, a pescar', home: 'volviendo a la colonia', pick: 'buscando una piedrita para el nido', put: 'llevando una piedrita al nido', steal: 'yendo a robarle una piedrita al vecino', feed: 'yendo a darle de comer a su pichón', ice: 'yendo a treparse al hielo' }[c.go] ?? 'caminando por la colonia';
   if ((c.gift ?? 0) > tick) return 'saludando a su pareja con una reverencia';
-  return { swim: 'pescando cerca de la costa', stand: c.ice ? 'arriba del hielo, mirando el agua antes de tirarse' : c.young && !c.sea ? 'en la guardería, con los otros pichones' : 'parado en la colonia', sit: 'echado en el nido, dándoles calor a los suyos', sleep: c.ice ? 'durmiendo arriba del hielo' : 'durmiendo', feed: 'dándole de comer a su pichón', nest: 'en el nido, abajo de su padre o su madre', flee: c.safe ? '¡escapando! Va a saltar arriba de un hielo o de la orilla' : '¡escapando!' }[c.s] ?? 'en la colonia';
+  return { swim: 'pescando cerca de la costa', stand: !c.young && tick - (c.leoAt ?? -1e9) < 400 ? 'dudando: vio a una foca leopardo en el agua' : c.ice ? 'arriba del hielo, mirando el agua antes de tirarse' : c.young && !c.sea ? 'en la guardería, con los otros pichones' : 'parado en la colonia', sit: 'echado en el nido, dándoles calor a los suyos', sleep: c.ice ? 'durmiendo arriba del hielo' : 'durmiendo', feed: 'dándole de comer a su pichón', nest: 'en el nido, abajo de su padre o su madre', flee: c.safe ? '¡escapando! Va a saltar arriba de un hielo o de la orilla' : '¡escapando!' }[c.s] ?? 'en la colonia';
 }
-export const penguinInfo = (grid, c) => `<strong>${c.young ? (c.sea ? 'Pingüino joven' : 'Pichón de pingüino') : 'Pingüino'}</strong>${penguinDoing(c, grid.tickNow ?? 0)} · Come peces chicos y krill. Hace el nido con piedritas, y la pareja empolla y pesca por turnos. Los pichones más grandes se juntan en una guardería. Lo cazan el oso polar, la orca y el tiburón. Para salvarse de los del agua salta arriba de un iceberg`;
+export const penguinInfo = (grid, c) => `<strong>${c.young ? (c.sea ? 'Pingüino joven' : 'Pichón de pingüino') : 'Pingüino'}</strong>${penguinDoing(c, grid.tickNow ?? 0)} · Come peces chicos y krill. Hace el nido con piedritas, y la pareja empolla y pesca por turnos. Los pichones más grandes se juntan en una guardería. Lo cazan el oso polar, la orca, el tiburón y la foca leopardo. Para salvarse de los del agua salta arriba de un iceberg`;

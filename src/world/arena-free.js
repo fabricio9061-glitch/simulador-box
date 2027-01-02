@@ -15,7 +15,7 @@ import { KIN, kinOf } from './arena-kin.js?v=915';
 // a: medio largo · run: casillas por paso a toda velocidad · turn: cuánto dobla por paso (radianes) · every: cada cuánto ataca
 const SWIM = {
   shark: { a: 0.7, run: 0.105, turn: 0.13, every: 28 }, orca: { a: 1.05, run: 0.115, turn: 0.11, every: 36 }, whale: { a: 2.1, run: 0.05, turn: 0.03, every: 45 },
-  seal: { a: 0.36, run: 0.1, turn: 0.22, every: 22 }, penguin: { a: 0.16, run: 0.11, turn: 0.28, every: 18 }, caiman: { a: 0.62, run: 0.075, turn: 0.13, every: 30 },
+  seal: { a: 0.36, run: 0.1, turn: 0.22, every: 22 }, leopard: { a: 0.55, run: 0.105, turn: 0.18, every: 24 }, penguin: { a: 0.16, run: 0.11, turn: 0.28, every: 18 }, caiman: { a: 0.62, run: 0.075, turn: 0.13, every: 30 },
   seaotter: { a: 0.24, run: 0.07, turn: 0.25, every: 20 }, axolotl: { a: 0.12, run: 0.04, turn: 0.25, every: 24 }, octopus: { a: 0.18, run: 0.06, turn: 0.3, every: 24 },
 };
 // high: a qué altura da vueltas · pace: lo que cansa cada bajada
