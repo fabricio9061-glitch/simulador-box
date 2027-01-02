@@ -9,9 +9,9 @@ import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
-import { wantsRule } from './own-call.js?v=928';
-import { castleOf } from './castle.js?v=928';
-import { WAYS } from './polity.js?v=928';
+import { wantsRule } from './own-call.js?v=929';
+import { castleOf } from './castle.js?v=929';
+import { WAYS } from './polity.js?v=929';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);

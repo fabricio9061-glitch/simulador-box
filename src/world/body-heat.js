@@ -17,7 +17,7 @@ import { burnFat, stores } from './reserves.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { icyTile } from './ice-sea.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=928';
+import { hourOf } from '../core/calendar.js?v=929';
 import { die } from './critter-mind.js';
 import { lifeStage } from '../entities/spawn.js';
 

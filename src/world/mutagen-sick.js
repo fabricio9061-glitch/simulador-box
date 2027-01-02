@@ -17,7 +17,7 @@ import { aName } from '../ai/mind.js';
 import { critterVital, hasBody, senescence } from '../ai/vitality.js';
 import { die, hasMind } from './critter-mind.js';
 import { at, GO, hidden, isBug, keyOf } from './frenzy.js';
-import { mutate } from './mutagen.js?v=928';
+import { mutate } from './mutagen.js?v=929';
 import { nameOf } from './family.js';
 import { luckOf, noCure } from './luck.js';
 import { wetAt } from './anywhere.js';

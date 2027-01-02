@@ -199,6 +199,13 @@ export function seaSpot(grid, boat, rng, bar = null) {
   return null;
 }
 
+// Otra casilla con peces al alcance de la línea, sin mover el bote (o null si alrededor ya no queda nada).
+export function nextCast(grid, [x, y], kinds, r = 2) {
+  let best = null, n = 0;
+  for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) { if (!isWater(grid, a, b, kinds)) continue; const f = fishAt(grid, b * grid.w + a) - Math.hypot(a - x, b - y) * 0.1; if (f > n) { n = f; best = [a, b]; } }
+  return n >= 0.7 ? best : null;
+}
+
 // La tripulación del ballenero, cada uno en su lugar de la cubierta: el arponero en la proa.
 const DECK = [[1.2, -0.62], [-1.25, -0.52], [0.55, -0.45], [-0.15, -0.45]];
 function seat(w, boat, p) {

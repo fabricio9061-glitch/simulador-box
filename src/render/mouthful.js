@@ -3,9 +3,9 @@
 // · Para comerlo la nutria se sienta, lo agarra con las manos y empieza por la cabeza: muerde, tironea para arriba y mastica con el
 //   hocico levantado. El pez se va acortando desde la cabeza, y en la punta comida se ve la carne.
 // Medidas en puntos del cuerpo (body.js). fare: { how: 'carry' | 'eat', k, sp, L (largo en casillas), left (1 a 0, lo que falta) }.
-import { FISHES } from './fish.js?v=928';
-import { flesh, limb } from './flesh.js?v=928';
-import { px, line, R } from './rig-kit.js?v=928';
+import { FISHES } from './fish.js?v=929';
+import { flesh, limb } from './flesh.js?v=929';
+import { px, line, R } from './rig-kit.js?v=929';
 import { tickNow } from '../ai/mind.js';
 
 const RAW = '#c8585a', BONE = '#f0e6d8';
