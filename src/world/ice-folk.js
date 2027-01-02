@@ -20,7 +20,7 @@ import { canHut, rehome } from './housing.js';
 import { drawnBox } from './drawn-room.js';
 import { coldShore, seaAt } from './cold-shore.js';
 import { isPup } from './seals.js';
-import { umiakSystem } from './umiak.js?v=935';
+import { berthFree, berthsTaken, umiakSystem } from './umiak.js?v=936';
 
 export const BLOCKS = 16, IGLOO_BEDS = 3, LAMP_FULL = 3;                 // bloques que lleva un iglú, camas de adulto, y cuántas cargas de grasa entran en la lámpara
 const DRIFT_MAX = 4, DRIFT_EVERY = Math.round(TPD * 0.55);               // troncos que puede haber a la vez, y cada cuánto llega uno
@@ -70,25 +70,44 @@ function ideas(w, grid, v, rng, tick, people) {
   }
 }
 
+// Quien juega puso o pidió algo que nadie de ahí sabe usar: el que está más cerca lo mira y lo entiende, y los demás aprenden de él. Devuelve quién.
+export function showHow(w, grid, v, k, x, y, tick) {
+  const near = folk(w, v).filter(e => grown(w, e) && isleAt(grid, w.get(e, 'Position').x, w.get(e, 'Position').y));
+  if (!near.length || near.some(e => knows(w, e, k))) return null;
+  const far = e => { const p = w.get(e, 'Position'); return Math.hypot(p.x - x, p.y - y); }, e = near.reduce((a, b) => (far(b) < far(a) ? b : a));
+  teach(w, e, k); if (!v.lore?.[k]) { (v.lore ??= {})[k] = { by: nameOf(w, e), at: tick }; say(v, tick, IDEA[k].text(nameOf(w, e).split(' ')[0])); }
+  return e;
+}
+
 // ---- los iglús ----
-// Dónde: cerca de lo guardado, lejos del agua y con aire alrededor.
+// Dónde entra uno: todo sobre el hielo, sin pisar nidos de pingüino, con aire alrededor de las otras casas y sin tapar un bote guardado.
 const IGLOO = drawnBox({ kind: 'igloo' });
-function iglooSite(w, grid, v) {
-  const [cx, cy] = v.center; let best = null, bs = Infinity;
+export function iglooRoom(w, grid) {
   const nests = grid.critterState?.penguinNests ?? [], near = (list, x, y, r) => list.some(o => Math.hypot(o.x - x, o.y - y) < r), S = [];
   for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'); S.push([Math.floor(p.x), Math.floor(p.y), w.get(e, 'Structure').kind === 'stash']); }
-  for (let y = cy - 14; y <= cy + 14; y++) for (let x = cx - 14; x <= cx + 14; x++) {
+  const boats = berthsTaken(w.real ?? w);
+  return (x, y) => {
     let ok = true;
     for (let dy = -3; dy <= 2 && ok; dy++) for (let dx = -2; dx <= 2 && ok; dx++) if (!grid.inside(x + dx, y + dy) || !isleTile(grid.map, (y + dy) * grid.w + x + dx) || !grid.passable(x + dx, y + dy)) ok = false;
-    if (!ok || !canHut(grid, x, y, IGLOO) || near(nests, x, y, 3) || S.some(([a, b, tiny]) => Math.abs(a - x) < (tiny ? 3 : 5) && Math.abs(b - y) < (tiny ? 3 : 4))) continue;
+    if (!ok || !canHut(grid, x, y, IGLOO) || near(nests, x, y, 3) || S.some(([a, b, tiny]) => Math.abs(a - x) < (tiny ? 3 : 5) && Math.abs(b - y) < (tiny ? 3 : 4))) return false;
+    return berthFree(boats, x, y);
+  };
+}
+// Dónde lo ponen ellos: cerca de lo guardado.
+function iglooSite(w, grid, v) {
+  const [cx, cy] = v.center, fits = iglooRoom(w, grid); let best = null, bs = Infinity;
+  for (let y = cy - 14; y <= cy + 14; y++) for (let x = cx - 14; x <= cx + 14; x++) {
+    if (!fits(x, y)) continue;
     const s = Math.hypot(x - cx, (y - cy) * 1.2) + ((x * 7 + y * 13) % 5) * 0.4; if (s < bs) { bs = s; best = [x, y]; }
   }
   return best;
 }
+export function iglooUp(w, v, e) {                                      // ya es una casa
+  Object.assign(w.get(e, 'Structure'), { kind: 'hut', name: 'Iglú', igloo: true, beds: IGLOO_BEDS, level: 1, owners: [] }); delete w.get(e, 'Structure').blocks;
+  v.huts.push(e); if (v.iglooAt === e) v.iglooAt = null; rehome(w, v);
+}
 export function iglooDone(w, grid, v, e, tick, by) {
-  const st = w.get(e, 'Structure'), first = !igloosOf(w, v).length;
-  Object.assign(st, { kind: 'hut', name: 'Iglú', igloo: true, beds: IGLOO_BEDS, level: 1, owners: [] }); delete st.blocks;
-  v.huts.push(e); v.iglooAt = null; rehome(w, v);
+  const first = !igloosOf(w, v).length; iglooUp(w, v, e);
   const who = [...new Set(by)].map(o => (w.has(o, 'Person') ? nameOf(w, o).split(' ')[0] : null)).filter(Boolean);
   if (first) say(v, tick, who.length > 1 ? `${who.slice(0, -1).join(', ')} y ${who.at(-1)} terminaron el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo` : `${who[0] ?? nameOf(w, by.at(-1))} terminó el primer iglú: bloques de nieve, uno arriba del otro, hasta cerrar el techo`, true);
   else say(v, tick, `Hay un iglú nuevo: ya son ${igloosOf(w, v).length}`);
@@ -101,14 +120,22 @@ function crowdedHomes(w, v, people, beds) {
   const store = storeOf(w, v); return countOf(store, 'fish') + meatIn(store) + countOf(store, 'berries') >= people.length * FED;
 }
 function planIgloo(w, grid, v, tick, people) {
-  if (!v.lore?.iglu || openIgloo(w, v) != null) return;
+  if (!v.lore?.iglu || openIgloo(w, v) != null || startAskedIgloo(w, grid, v)) return;
   let beds = 0; for (const h of v.huts) if (w.has(h, 'Structure')) beds += w.get(h, 'Structure').beds ?? 0;
   const roofless = people.filter(e => grown(w, e)).length > beds;
   if (!roofless && !crowdedHomes(w, v, people, beds)) return;
-  const at = iglooSite(w, grid, v); if (!at) return;
-  const e = w.create(); w.add(e, 'Position', { x: at[0] + 0.5, y: at[1] + 0.5, face: 1 });
+  const at = iglooSite(w, grid, v); if (at) v.iglooAt = markIgloo(w, grid, v, ...at);
+}
+// Los que pidió quien juega (world/ice-works.js) van primero, de a uno.
+export function startAskedIgloo(w, grid, v) {
+  const L = v.iglooAsks; if (!L?.length) return false; const [x, y] = L.shift(); if (!L.length) v.iglooAsks = undefined;
+  if (!iglooRoom(w, grid)(x, y)) return false;                           // mientras tanto, ahí se puso otra cosa
+  v.iglooAt = markIgloo(w, grid, v, x, y); return true;
+}
+export function markIgloo(w, grid, v, x, y) {
+  const e = w.create(); w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'igloo', name: 'Iglú a medio hacer', blocks: 0, by: [], owners: [], beds: 0, village: v.id ?? 0 });
-  grid.blocked[at[1] * grid.w + at[0]] = 1; grid.buildVersion++; v.iglooAt = e;
+  grid.blocked[y * grid.w + x] = 1; grid.buildVersion++; return e;
 }
 
 // ---- cada pueblo del hielo ----

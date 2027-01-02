@@ -10,7 +10,7 @@
 // brain.ease[quién] = [cuánto, cuándo, desde cuándo cuenta el próximo cruce]. Solo se mira cuando ya tiene a alguien a la vista: no le agrega trabajo a cada paso.
 import { FOODWEB } from '../data/foodweb.js';
 import { clamp } from '../core/math.js';
-import { TICKS_PER_DAY } from '../core/time.js';
+import { YEAR } from '../core/calendar.js?v=936';
 import { lifeStage } from '../entities/spawn.js';
 import { fearOf } from './learning.js';
 import { mindOf } from './mind.js';
@@ -18,7 +18,7 @@ import { huntingNow } from '../world/hunting.js';
 
 export const EASY = 0.5;                                                  // desde cuánto ya no lo ve como un peligro
 const TRUST_EATER = 0.4, TRUST_FOLK = 0.8, TRUST = 0.9;
-const CROSS = 90, PAUSE = 250, FADE = 24 * TICKS_PER_DAY, KEEP = 14;
+const CROSS = 90, PAUSE = 250, FADE = 3 * YEAR, KEEP = 14;
 const CALM = new Set(['quieto', 'pasa', 'ocupado', 'come']);
 
 export function easeOf(b, k, tick) { const r = b?.ease?.[k]; return r ? r[0] * Math.exp(-Math.max(0, tick - r[1]) / FADE) : 0; }
