@@ -47,7 +47,11 @@ export class Relay {
   }
   whole(ms) { this.full += (ms - this.full) * (this.full ? 0.1 : 1); }
   // Los ms de este cuadro para seguir armando el dibujo: lo que deja el mundo, sin tardar más de `most` cuadros ni apurarse a menos de LEAST.
-  share(period, behind) { const need = behind ? 1e9 : this.#sim * 1.15; return Math.max(1, this.full / this.most, Math.min(this.full / LEAST, this.#left(period) - need)); }
+  // spent: lo que ya gastó el mundo en este cuadro. Si fue un paso pesado, el dibujo cede y sigue en el próximo.
+  share(period, behind, spent = 0) {
+    const need = behind ? 1e9 : this.#sim * 1.15, much = Math.max(1, this.full / this.most, Math.min(this.full / LEAST, this.#left(period) - need));
+    return spent > this.#sim * 1.5 ? Math.max(1, Math.min(much, this.#left(period) - spent)) : much;
+  }
   // Y los que puede usar el mundo a x10.
   room(period, behind) { return Math.max(3, this.#left(period) - this.share(period, behind)); }
 }

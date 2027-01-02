@@ -53,9 +53,10 @@ export class Slices {
         this.#begin();
       }
       if (whole) { this.finish(); done++; if (stop()) { c.queue = 0; break; } if (performance.now() - t0 > cap) break; continue; }
+      // rest: lo que queda de este cuadro. Si recién terminó un paso, el que sigue usa solo eso, y no el cuadro entero de nuevo (v950).
       const at = c.frac + c.queue, left = Math.ceil((c.lag - at) / this.#beat), a = performance.now();
       if (!this.#ready) {
-        const est = this.#cost[this.#kind], some = left > 0 ? Math.min(cap, Math.max(0.6, Math.max(est - this.#spent, est * 0.15) / left * (left > 1 ? 1.1 : 1.4))) : cap - (a - t0);
+        const est = this.#cost[this.#kind], rest = cap - (a - t0), some = left > 0 ? Math.min(rest, Math.max(0.6, Math.max(est - this.#spent, est * 0.15) / left * (left > 1 ? 1.1 : 1.4))) : rest;
         let now = a; do { if (this.#it.next().value === LAST) { this.#ready = true; break; } now = performance.now(); } while (now - a < some);
         this.#spent += performance.now() - a;
         if (!this.#ready) break;
