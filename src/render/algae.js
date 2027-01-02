@@ -1,12 +1,12 @@
 // Algas en el agua: praderas en el fondo bajito de la orilla que se mecen con el agua. Crecen de a manchones, no una por
 // casilla. Cuantas más algas le quedan a ese lago (o al mar), más grandes y tupidos son los manchones: si los peces y las
 // tortugas se las comen, se achican. Cada mata entra entera en el agua que se ve, también cuando se mece: ver `placeIn`.
-import { TILE } from './terrain-render.js?v=930';
+import { TILE } from './terrain-render.js?v=931';
 import { algaeOf } from '../world/algae.js';
-import { fixed, coralR } from '../world/corals.js?v=930';
+import { fixed, coralR } from '../world/corals.js?v=931';
 import { weedMark, planted } from '../world/weeds.js';
 import { vnoise } from './noise.js';
-import { inWater, waterStamp } from './water.js?v=930';
+import { inWater, waterStamp } from './water.js?v=931';
 
 const h01 = (i, k) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
 // Tres plantas, de la sombra a la luz. Bajo el agua el color se apaga y se va al azul, más cuanto más hondo (la base).
