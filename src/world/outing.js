@@ -13,10 +13,10 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { fearFor } from '../ai/temper.js';
 import { opinion, FOE } from './social.js';
-import { captainOf } from './discipline.js?v=943';
-import { temperOf } from './society.js?v=943';
+import { captainOf } from './discipline.js?v=944';
+import { temperOf } from './society.js?v=944';
 import { hostilesNear } from './military.js';
-import { fit, nightWatch } from './watch.js?v=943';
+import { fit, nightWatch } from './watch.js?v=944';
 
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
