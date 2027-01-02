@@ -11,7 +11,7 @@
 import { kinds } from '../core/kinds.js';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=941';
+import { isSnake } from '../data/snake-kinds.js?v=942';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -22,7 +22,7 @@ import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
 import { catchLizard } from '../world/lizards.js';
 import { pounceOn } from '../world/bite.js';
-import { bugMenu } from '../data/bug-menu.js?v=941';
+import { bugMenu } from '../data/bug-menu.js?v=942';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { smellWorm, wormMeal } from '../world/worms.js';
 import { onwardSpot } from './moving.js';
@@ -31,7 +31,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=941';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=942';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
