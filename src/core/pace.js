@@ -23,7 +23,7 @@ export class Pace {
   // A x10 el mundo pide más de lo que muchos aparatos pueden. Usa lo que deja el dibujo: hasta completar un cuadro de 60 por segundo si dibujar le lleva
   // poco, o uno de 30 si no. Lo que no entra se atrasa (y al lado del reloj dice a cuánto va), pero la pantalla sigue pareja. (Antes hacía pasos enteros
   // y dibujaba cada tanto: en una PC común daba 4 cuadros por segundo.)
-  room() { const d = this.#cost + 2; return d < 9 ? 15.5 - d : Math.max(8, 32 - d); }
+  room(fit = 1) { const d = this.#cost + 2; return d < 9 ? Math.max(3, 15.5 * fit - d) : Math.max(8, 32 - d); }   // fit: cuánto del cuadro aguanta el aparato (relay.js)
   // ¿Le toca simular ahora, o está descansando?
   mayRun(now) { return now >= this.#rest; }
   ran(now, ms, ticks, plan) { this.#ticks += ticks; if (plan.duty < 1) this.#rest = now + ms / plan.duty; }
