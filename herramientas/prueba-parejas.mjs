@@ -1,0 +1,59 @@
+// Cómo se reparten las camas entre parejas: node --test herramientas/prueba-parejas.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import '../src/world/vitals.js';
+import { World } from '../src/core/ecs.js';
+import { TICKS_PER_DAY as DAY } from '../src/core/time.js';
+import { rehome } from '../src/world/housing.js';
+
+const CALM = { bold: 0.5, nervous: 0.5, social: 0.5, curious: 0.5 };
+function town(beds) {
+  const w = new World(), v = { id: 0, huts: [], log: [] };
+  for (const b of beds) { const h = w.create(); w.add(h, 'Structure', { kind: 'hut', owners: [], beds: b, level: 1, village: 0 }); v.huts.push(h); }
+  const who = (name, sex, hut, mind = {}, temper = 'justo') => {
+    const e = w.create(); w.add(e, 'Home', { village: 0, hut: hut == null ? null : v.huts[hut] }); w.add(e, 'Age', { ticks: 40 * DAY, max: 500000 }); w.add(e, 'Species', { id: 'human' }); w.add(e, 'Sex', { sex }); w.add(e, 'Person', { name, temper });
+    w.add(e, 'Family', { partner: null, mother: null, father: null }); w.add(e, 'Genes', { mind: { ...CALM, ...mind } }); w.add(e, 'Brain', {}); w.add(e, 'Health', { hp: 10, max: 10 }); w.add(e, 'Bonds', { of: {} }); w.add(e, 'Position', { x: 5, y: 5 });
+    if (hut != null) w.get(v.huts[hut], 'Structure').owners.push(e); return e;
+  };
+  const love = (a, b, k = 0.4) => { w.get(a, 'Family').partner = b; w.get(b, 'Family').partner = a; w.get(a, 'Bonds').of[b] = k; w.get(b, 'Bonds').of[a] = k; };
+  return { w, v, who, love, home: e => w.get(e, 'Home').hut, run: (n = 3) => { for (let k = 1; k <= n; k++) rehome(w, v, k * 300); } };
+}
+// La captura: Leonel, Eva y Dante en la casa de tres camas; Carmen, afuera.
+function musgoso(mind, temper) { const T = town([3]), L = T.who('Leonel', 'M', 0, mind, temper), E = T.who('Eva', 'F', 0, mind, temper), D = T.who('Dante', 'M', 0), C = T.who('Carmen', 'F'); T.love(L, E); T.love(D, C); return { ...T, L, E, D, C }; }
+
+test('Los dueños le hacen lugar a Carmen, y se cuenta una sola vez', () => {
+  const T = musgoso(); T.run(5); assert.equal(T.home(T.C), T.v.huts[0]); assert.equal(T.home(T.D), T.v.huts[0]); assert.equal(T.v.log.length, 1); console.log(T.v.log[0].text);
+});
+test('Si no los quieren, Dante se va con ella; los dueños quedan en su casa', () => {
+  const T = musgoso({ social: 0.1, nervous: 0.9 }, 'tirano'); T.run(5); assert.equal(T.home(T.C), null); assert.equal(T.home(T.D), null); assert.equal(T.home(T.L), T.v.huts[0]); assert.equal(T.v.log.length, 1); console.log(T.v.log[0].text);
+});
+test('Si ella espera un hijo y no entran los dos, él le deja la cama y queda así', () => {
+  const T = musgoso({ social: 0, nervous: 1 }, 'tirano'); T.w.add(T.C, 'Pregnancy', {}); T.run(5); assert.equal(T.home(T.C), T.v.huts[0]); assert.equal(T.home(T.D), null); assert.equal(T.v.log.length, 1); console.log(T.v.log[0].text);
+});
+test('El que no la quiere tanto se queda con su cama', () => {
+  const T = musgoso({ social: 0.1, nervous: 0.9 }, 'tirano'); T.w.get(T.D, 'Bonds').of[T.C] = 0; T.run(); assert.equal(T.home(T.D), T.v.huts[0]); assert.equal(T.home(T.C), null);
+});
+test('Cuando hay otra casa, la estrenan los dos que estaban apretados', () => {
+  const T = musgoso(); T.run(); const h = T.w.create(); T.w.add(h, 'Structure', { kind: 'hut', owners: [], beds: 2, village: 0 }); T.v.huts.push(h); rehome(T.w, T.v);
+  assert.equal(T.home(T.C), h); assert.equal(T.home(T.D), h); assert.equal(T.home(T.L), T.v.huts[0]); assert.equal(T.home(T.E), T.v.huts[0]);
+});
+test('Una casa nueva es de la pareja antes que de un soltero', () => {
+  const T = town([2]), S = T.who('Nico', 'M'), D = T.who('Dante', 'M'), C = T.who('Carmen', 'F'); T.love(D, C); rehome(T.w, T.v); assert.equal(T.home(D), T.v.huts[0]); assert.equal(T.home(C), T.v.huts[0]); assert.equal(T.home(S), null);
+});
+test('Dos parejas repartidas en dos casas se juntan, y los solteros siguen entrando', () => {
+  const T = town([2, 2, 3]), a = T.who('A', 'M', 0), b = T.who('B', 'F', 1), c = T.who('C', 'M', 0), d = T.who('D', 'F', 1); T.love(a, b); T.love(c, d); const S = [1, 2, 3].map(k => T.who(`S${k}`, 'M')); T.run();
+  assert.equal(T.home(a), T.home(b)); assert.equal(T.home(c), T.home(d)); for (const s of S) assert.notEqual(T.home(s), null);
+});
+test('Los que se llevan mal no cuentan como pareja al repartir', () => {
+  const T = musgoso(); T.w.get(T.D, 'Bonds').of[T.C] = -0.5; T.w.get(T.C, 'Bonds').of[T.D] = -0.3; T.run(); assert.equal(T.home(T.D), T.v.huts[0]); assert.equal(T.home(T.C), null);
+});
+test('Al azar: nadie pierde el lugar por nada, las listas cierran y no van y vienen', () => {
+  let x = 7; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
+  for (let n = 0; n < 300; n++) {
+    const T = town(Array.from({ length: 1 + Math.floor(r() * 4) }, () => 2 + Math.floor(r() * 3))), L = Array.from({ length: 2 + Math.floor(r() * 12) }, (_, k) => T.who(`P${k}`, k % 2 ? 'F' : 'M', null, { social: r(), nervous: r(), bold: r() }, ['justo', 'generoso', 'tirano'][Math.floor(r() * 3)]));
+    for (let k = 0; k + 1 < L.length; k += 2) if (r() < 0.7) T.love(L[k], L[k + 1], r() - 0.2);
+    T.run(6); const was = L.map(T.home), logs = T.v.log.length; T.run(4);
+    assert.deepEqual(L.map(T.home), was, `caso ${n}`); assert.equal(T.v.log.length, logs);
+    const all = T.v.huts.flatMap(h => T.w.get(h, 'Structure').owners); assert.equal(new Set(all).size, all.length); for (const h of T.v.huts) { const s = T.w.get(h, 'Structure'); assert.ok(s.owners.length <= s.beds + 1); for (const o of s.owners) assert.equal(T.home(o), h); }
+  }
+});

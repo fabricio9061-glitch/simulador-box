@@ -69,7 +69,7 @@ export function neanderTownSystem(w, world, grid, v, rng, tick) {
   plan(w, grid, v, tick, people); headSystem(w, v, tick, people, e => care(w, e) * 0.25 + mindOf(w, e).social * 0.5);
   loreSystem(w, v, tick, people, { homes: v.huts.length, pitch: townKnows(v, 'pitch') });
   if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El grupo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
-  if (tick % 300 === 0) rehome(w, v);
+  if (tick % 300 === 0) rehome(w, v, tick, grid);
 }
 
 // A quién hay que cuidar: el que está lastimado, enfermo o esperando una cría, y el viejo con hambre.

@@ -247,7 +247,7 @@ export function orcTownSystem(w, world, grid, v, rng, tick) {
   if (tick % 100 === 0) { plan(w, grid, v, tick, people); chiefs(w, v, rng, tick, people); lean(w, v, tick, people); decide(w, grid, v, tick); beasts(world, v, tick, people);
     followers(w, v, people); if (!v.move) loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El campamento'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; } }
   if (tick % 300 === 0 && !v.move) settleWide(w, grid, v, tick);
-  if (tick % 300 === 0 && !v.move) rehome(w, v);
+  if (tick % 300 === 0 && !v.move) rehome(w, v, tick, grid);
   const p = pitOf(w, v); if (p != null) { const P = w.get(p, 'Structure'); P.heat = Math.max(0, (P.heat ?? 0) - 20 / (TPD * 0.16)); P.lit = P.heat > 0; }
 }
 export function totemUp(st, grid) { Object.assign(st, { totem: true, folk: 'orc', name: 'Tótem' }); grid.buildVersion++; }

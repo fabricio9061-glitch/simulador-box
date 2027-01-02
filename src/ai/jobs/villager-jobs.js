@@ -46,7 +46,8 @@ import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, 
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { dropScrap } from '../pets.js?v=915';
-import { headHome, walkHome, beside, homeOf } from '../bedtime.js';
+import { headHome, walkHome, beside, homeOf, toMate } from '../bedtime.js';
+import { dryFor } from '../dry-bed.js';
 import { dangerAt } from '../../world/danger.js';
 import { practice, pace, skill } from '../../world/skills.js';
 import { bandOf, canJoin, lastSeen, leftOn, pickPrey, quarryOf, hasSpear, sparesFor, pierced, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
@@ -2190,10 +2191,11 @@ export const VILLAGER_JOBS = {
 
   Rest: {                                                          // cuándo y cuánto: ai/bedtime.js
     label: 'Yendo a dormir',
-    start(ctx, e, job) { job.going = headHome(ctx, e); },
+    start(ctx, e, job) { job.going = headHome(ctx, e); job.mate = !job.going && toMate(ctx, e, dryFor(ctx.w, e, ctx.grid)); if (job.mate) job.label = `Yendo a dormir al lado de ${nameOf(ctx.w, ctx.w.get(e, 'Family').partner)}`; },
     step(ctx, e, job) {
       const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!brain.asleep && job.up == null) {
+        if (job.mate) { const m = w.get(e, 'Mover'); if (m.path.length && n.sleep > 0.02) return 'RUNNING'; m.path = []; job.mate = false; }
         if (job.going) { const r = walkHome(ctx, e, job); if (r === 'go') return 'RUNNING'; job.going = r === 'in'; }
         brain.asleep = true; brain.inside = job.going; job.hut = job.going ? homeOf(w, e) : null; job.label = job.going ? 'Durmiendo en su casa' : 'Durmiendo al aire libre';   // en casa, entra y no se lo ve
         job.bedAt = tick; if (brain.inside) inBed(ctx, e);                 // recién acostados los dos, un rato para ellos

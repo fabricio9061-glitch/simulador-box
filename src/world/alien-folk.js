@@ -221,7 +221,7 @@ export function alienTownSystem(w, world, grid, v, rng, tick, stats) {
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => { const s = w.get(e, 'Brain').star ?? {}; return Math.min(0.9, (s.told ?? 0) * 0.12) + Math.min(0.9, (s.made ?? 0) * 0.03) + Math.min(0.7, (s.fed ?? 0) * 0.1) + Math.min(0.5, (w.get(e, 'Age')?.ticks ?? 0) / TPD / 60); });
   }
-  if (tick % 300 === 0) rehome(w, v);
+  if (tick % 300 === 0) rehome(w, v, tick, grid);
   if (tick % 100 === 0) { const T = spireOf(w, v); if (T != null) { const s = w.get(T, 'Structure'); s.lit = guestsOf(w, T).length; if (s.spire > 2 && s.name === 'Ciudad que flota') s.name = DONE.skycity.name; } }   // las de la v634 flotaban
   const ctx = { w, grid, rng, tick, stats };
   for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD, townKnows(v, 'spores'));

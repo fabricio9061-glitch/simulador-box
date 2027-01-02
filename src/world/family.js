@@ -50,7 +50,7 @@ export function moveIn(w, e, hut) {
   const partner = w.get(e, 'Family').partner;
   const adults = dst.owners.filter(o => w.has(o, 'Health') && lifeStage(w, o) !== 'young');
   if (adults.length >= dst.beds) {                                   // sin cama libre: intercambio con un adulto que no sea la pareja
-    const other = adults.find(o => o !== partner && w.get(o, 'Family').partner == null) ?? adults.find(o => o !== partner);
+    const other = adults.find(o => o !== partner && w.get(o, 'Family').partner == null) ?? adults.find(o => o !== partner && !adults.includes(w.get(o, 'Family').partner));   // nunca separando a otra pareja
     if (other == null || !src) return;
     dst.owners = dst.owners.filter(o => o !== other); src.owners.push(other); w.get(other, 'Home').hut = home.hut;
   }

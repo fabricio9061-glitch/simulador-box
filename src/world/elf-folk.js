@@ -196,7 +196,7 @@ export function elfTownSystem(w, world, grid, v, rng, tick) {
   if (tick % 100 === 0) {
     const people = folkOf(w, v); plan(w, grid, v, tick, people);
     if (tick % 200 === 0) { ownTrees(w, grid, v, tick, people); v.hurt = someoneHurt(world, v, tick); }
-    if (tick % 300 === 0) { mournCuts(w, grid, v, tick, people); v.sprouting = stumpsNear(grid, v, tick); rehome(w, v); }
+    if (tick % 300 === 0) { mournCuts(w, grid, v, tick, people); v.sprouting = stumpsNear(grid, v, tick); rehome(w, v, tick, grid); }
     if (tick % 600 === 0) v.orchardPlan = orchardPlan(grid, v, storeOf(w, v), people.length, tick);   // plantan frutales de lo que juntan: es su comida
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => { const b = w.get(e, 'Brain'), k = w.get(e, 'Skills'); return Math.min(1.2, (b.cured?.length ?? 0) * 0.15) + (b.myTree != null ? 0.25 : 0) + ((k?.farm ?? 0) + (k?.build ?? 0)) * 1.2 + Math.min(0.5, (w.get(e, 'Age')?.ticks ?? 0) / TPD / 60); });

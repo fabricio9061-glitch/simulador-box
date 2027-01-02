@@ -211,7 +211,7 @@ export function dwarfTownSystem(w, world, grid, v, rng, tick) {
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => (v.hoard ?? []).reduce((n, q) => n + (q.who === e ? 0.3 + q.fine * 0.2 : 0), 0) + ((w.get(e, 'Skills')?.build ?? 0) + (w.get(e, 'Skills')?.mine ?? 0)) * 1.2); v.slab = steleOf(w, v);
     const D = deepOf(w, v); if (D != null) { const s = w.get(D, 'Structure'); s.lit = guestsOf(w, D).length; v.well = s.deep >= 2 ? D : null; } plan(w, grid, v, tick, people); roll(w, world, v, tick, people); forgive(w, v, tick, people); for (const e of people) w.get(e, 'Brain').owed = openGrudges(v).filter(g => owedBy(w, e, g)).length || undefined; }
-  if (tick % 300 === 0) rehome(w, v);
+  if (tick % 300 === 0) rehome(w, v, tick, grid);
   for (const c of cellarsOf(w, v)) { const s = w.get(c, 'Structure'); s.wet = (v.well != null) || undefined; growCellar(s, 20 / TPD); }
   const f = forgeOf(w, v); if (f != null) { const F = w.get(f, 'Structure'); F.hot = Math.max(0, (F.hot ?? 0) - 20 / (TPD * 0.25)); F.shown = v.hoard?.length ?? 0; }
 }

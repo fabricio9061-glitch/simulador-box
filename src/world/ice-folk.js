@@ -116,7 +116,7 @@ export function iceTownSystem(w, grid, v, rng, tick) {
   const st = w.get(v.storage, 'Structure'); v.ice = true;
   if (st?.kind === 'stash') st.name = 'Depósito en la nieve';             // lo guardado, a la vista y helado: la carne dura mucho más
   if (tick % 20 === 0) ideas(w, grid, v, rng, tick, folk(w, v));
-  if (tick % 100 === 0) { planIgloo(w, grid, v, tick, folk(w, v)); umiakSystem(w, grid, v, tick); if (tick % 300 === 0) rehome(w, v); }
+  if (tick % 100 === 0) { planIgloo(w, grid, v, tick, folk(w, v)); umiakSystem(w, grid, v, tick); if (tick % 300 === 0) rehome(w, v, tick, grid); }
 }
 // Una vez por día: la lámpara de cada iglú se come una carga de grasa. Sin grasa se apaga.
 export const burnLamp = st => (st.lit = !!st.qulliq && (st.fat ?? 0) > 0 && (st.fat--, true));
