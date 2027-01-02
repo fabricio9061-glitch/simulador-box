@@ -2,9 +2,9 @@
 // veces, y en un renglón lo que aprendió de otros.
 import { FOODWEB } from '../data/foodweb.js';
 import { SPECIES } from '../data/species.js';
-import { head, row } from './card-bits.js?v=925';
-import { chipRows } from './chip-rows.js?v=925';
-import { trimIcon } from './trim-icon.js?v=925';
+import { head, row } from './card-bits.js?v=926';
+import { chipRows } from './chip-rows.js?v=926';
+import { trimIcon } from './trim-icon.js?v=926';
 
 // Lo que come solo de cría (world/croc-kids.js) y a quién ataca solo cuando el hambre le aprieta (ai/senses.js: una persona, otro cazador).
 const AS_KID = { caiman: new Set('tadpole cricket hopper caterpillar beetle dragonfly fly'.split(' ')) };

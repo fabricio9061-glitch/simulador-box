@@ -6,9 +6,9 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { reactTo, threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
-import { bigfootScare } from './bigfoot-sight.js?v=925';
-import { dragonHide } from './dragon-folk.js?v=925';
-import { invaderNear } from './invaders.js?v=925';
+import { bigfootScare } from './bigfoot-sight.js?v=926';
+import { dragonHide } from './dragon-folk.js?v=926';
+import { invaderNear } from './invaders.js?v=926';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.

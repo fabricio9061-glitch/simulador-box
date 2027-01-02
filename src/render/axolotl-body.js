@@ -5,17 +5,17 @@
 // · La parte que perdió se ve cortada, y le crece de a poco, más pálida hasta que termina.
 import { illLook } from '../world/mad.js';
 import { woundOf } from '../world/bite-wound.js';
-import { drawFry } from './tiny-art.js?v=925';
+import { drawFry } from './tiny-art.js?v=926';
 import { tinyStage } from '../world/tiny-birth.js';
-import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=925';
-import { tones } from './pixel-light.js?v=925';
-import { critterRig, putRig, sear } from './critter-rig.js?v=925';
-import { glide, wet } from './from-above.js?v=925';
-import { markOf } from './marks.js?v=925';
-import { biteOfC, smallBite } from './zombie-acts.js?v=925';
-import { axoUnder, dryness, coatOf, regrown, eggsOf, conesOf, axoEggAt, axoEggAge, GULP } from '../world/axolotls.js?v=925';
-import { TILE } from './terrain-render.js?v=925';
-import { owns } from './pointed.js?v=925';
+import { bake, put, origin, clamp, TAU } from './rig-kit.js?v=926';
+import { tones } from './pixel-light.js?v=926';
+import { critterRig, putRig, sear } from './critter-rig.js?v=926';
+import { glide, wet } from './from-above.js?v=926';
+import { markOf } from './marks.js?v=926';
+import { biteOfC, smallBite } from './zombie-acts.js?v=926';
+import { axoUnder, dryness, coatOf, regrown, eggsOf, conesOf, axoEggAt, axoEggAge, GULP } from '../world/axolotls.js?v=926';
+import { TILE } from './terrain-render.js?v=926';
+import { owns } from './pointed.js?v=926';
 import { deadEgg, PALE } from '../world/egg-fate.js';
 
 const SKIN = { w: '#6a6444', b: '#3e3a46', d: '#e6b752', r: '#f4c8c6' }, SPOT = { w: '#39351f', b: '#2a2732', d: '#f6d98a', r: '#fbe0dc' }, GILL = { w: '#a8525a', b: '#6a4258', d: '#ee7a62', r: '#e4506c' }, NEW = '#f2d6cc';

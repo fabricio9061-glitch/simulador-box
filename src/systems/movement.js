@@ -12,12 +12,15 @@ import { FEET, covers, crushes, nestOk, slide, solidCost, spotBeside } from '../
 import { fordAt } from '../world/ford.js';
 import { Cells } from '../core/cells.js';
 import { findPath } from '../ai/pathfinding.js';
+import { BUILD } from '../world/build.js';
+import { gateStep, gateWalk, restBy } from '../world/gate-swing.js?v=926';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
 // con un vaivén propio (nadie camina igual). Al llegar se detiene en su lugar dentro de la casilla, no todos en el centro.
 // Nunca pisa una casilla por donde no se pasa: si el atajo lo mete en una, vuelve a la línea del camino.
 // Junto a un paredón va justo por la línea del camino, que ya se sabe libre (world/height.js); en las cuestas cambia el paso.
+// Ante una puerta cerrada espera a que se abra (world/gate-swing.js).
 // Tampoco atraviesa los objetos: se desliza alrededor de la huella de cada uno (world/solid.js).
 const hashE = (e, k) => { const s = Math.sin(e * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 // Dónde se para cada uno dentro de la casilla (siempre el mismo lugar para el mismo ser); si ahí hay un tronco, una piedra o una mata, adelante.
@@ -59,12 +62,13 @@ function collide(w, grid, e, m, p, x0, y0, sp, gates, tick, fx = null, fy = 0) {
 const CELLS = new Cells();
 export function movementSystem(w, grid, tick = 0) {
   // quiénes andan en cada casilla (para abrirse de los vecinos)
-  let riders = null;
+  let riders = null; const onGate = [];
   const cells = CELLS, solid = solidCost(grid); cells.clear(grid.w * grid.h);
   for (const e of w.query('Mover', 'Position')) {
     const p = w.get(e, 'Position'), k = Math.floor(p.y) * grid.w + Math.floor(p.x);
-    cells.add(k, e);
+    cells.add(k, e); if (grid.built[k] === BUILD.GATE) onGate.push(e);
   }
+  gateStep(w, grid, tick, cells, onGate);
   for (const e of w.query('Mover', 'Position')) {
     const m = w.get(e, 'Mover'), p = w.get(e, 'Position');
     if (m.on) (riders ??= []).push([m, p]);                           // va prendido de su presa
@@ -99,7 +103,7 @@ export function movementSystem(w, grid, tick = 0) {
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;
     const mid = () => { if (tight) { tx = H.sx[ny * grid.w + nx]; ty = H.sy[ny * grid.w + nx] - FEET; } };
-    const rest = () => { if (m.path.spot) [tx, ty] = m.path.spot; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } if (tight && !who.climb && (onWall(grid, tx, ty + FEET) || !openWay(grid, H.sx[ny * grid.w + nx], H.sy[ny * grid.w + nx], tx, ty + FEET))) mid(); };   // del otro lado del filo no se para
+    const rest = () => { const by = m.path.spot ? null : restBy(grid, nx, ny, p); if (m.path.spot) [tx, ty] = m.path.spot; else if (by) [tx, ty] = by; else { const [ox, oy] = restSpot(e, grid, nx, ny); tx = nx + ox; ty = ny + oy; } if (tight && !who.climb && (onWall(grid, tx, ty + FEET) || !openWay(grid, H.sx[ny * grid.w + nx], H.sy[ny * grid.w + nx], tx, ty + FEET))) mid(); };   // del otro lado del filo no se para
     mid();
     if (last) rest();
     if (!last && Math.hypot(tx - p.x, ty - p.y) < (tight ? 0.1 : solid?.(ny * grid.w + nx) ? 1.05 : 0.5)) {
@@ -183,6 +187,7 @@ export function movementSystem(w, grid, tick = 0) {
         px = p.x + bx / bd * st; py = p.y + by / bd * st; m.vx = bx / bd * st; m.vy = by / bd * st;
       }
     }
+    if (gates) { const q = gateWalk(w, grid, e, m, p, px, py, speed, tick); if (q === 'stop') { m.vx = m.vy = 0; continue; } if (q) [px, py] = q; }
     if (!m.from || Math.hypot(p.x - m.from[0], p.y - m.from[1]) > 0.4) m.from = [p.x, p.y, tick];
     else if (tick - m.from[2] > 80) { m.freeTill = tick + 50; m.from = null; }   // camina y no avanza (metido entre dos cosas): por un rato nada lo frena
     const x0 = p.x, y0 = p.y;

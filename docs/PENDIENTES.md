@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v925. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v926. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Puertas que se abren, v926.** `node herramientas/portones.mjs` arma corral, empalizada y muralla y hace pasar a la gente de ida y de vuelta, corriendo, de a dos, con una vaca atrás y diez personas entrando y saliendo al azar (489 viajes): nadie quedó trabado ni a través de una hoja cerrada y ningún animal se escapó (islas 777 y 2026). Queda sin hacer: en la muralla que va de norte a sur, el tramo de piedra de adelante tapa casi toda la puerta (ya era así antes). Un pueblo suelto al lado de un corral casi no usó la puerta en el rato medido, así que falta verla en una partida larga, y también en una guerra.
 
 **Pinceles, v920.** Pasaron las 41 pruebas de `node --test herramientas/prueba-*.mjs`. Con el mouse se borró un solo poste en 1 × 1 y se comprobó que cada herramienta recuerda su tamaño por separado. En pantalla táctil simulada, el zoom con dos dedos conservó los siete postes y un toque de Derribar dejó seis. Con siete pinceles de terreno en 1 × 1 se comprobó que las casillas de alrededor siguen iguales. `revisar.mjs` completó medio día en la isla 2026 con 12 personas sin errores.
 

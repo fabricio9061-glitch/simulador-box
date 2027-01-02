@@ -1,7 +1,7 @@
 // Nenúfares: hojas redondas con su tajo, apoyadas en el agua, y flores blancas o rosadas que se abren de día. 32 puntos por casilla,
 // como el cuerpo de las ranas que se les paran encima. Van arriba de los peces y debajo de todo lo que nada en la superficie:
 // un pato o un cocodrilo que pasa las corre, y vuelven a su lugar. Cuáles hay y de qué tamaño: world/lilies.js.
-import { TILE } from './terrain-render.js?v=925';
+import { TILE } from './terrain-render.js?v=926';
 import { rimOf } from './pick-rim.js';
 import { lilyPads, padGrown, padFaded, padBloom } from '../world/lilies.js';
 
