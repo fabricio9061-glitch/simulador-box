@@ -5,7 +5,7 @@
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
 import { canMilk, milk } from './reserves.js';
 import { spares } from '../ai/kith.js';
-import { edge } from './mettle.js?v=920';
+import { edge } from './mettle.js?v=921';
 import { hooks } from './mad.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -23,7 +23,7 @@ import { ONLY_YOUNG } from '../data/prey-age.js';
 import { lifeStage } from '../entities/spawn.js';
 import { preyIn } from '../data/foodweb.js';
 import { taste, ate, mealFrac } from '../ai/diet.js';
-import { YEAR } from '../core/calendar.js?v=920';
+import { YEAR } from '../core/calendar.js?v=921';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';
@@ -48,7 +48,7 @@ import { blockedFrom } from '../ai/spoils.js';
 import { remember } from '../ai/mind.js';
 import { rivalOf, bond } from '../ai/relations.js';
 import { FEET } from './solid.js';
-import { startDuel, duelStep } from './jaguar-duel.js?v=920';
+import { startDuel, duelStep } from './jaguar-duel.js?v=921';
 import { scentTrail, nextScent, NOSE } from '../ai/smell.js';
 import { claim, myKill, biteC, cover, killText } from '../ai/larder.js';
 import { holdsC, newSeek, seekText, spot, whereNow } from '../ai/seek.js';
