@@ -28,7 +28,7 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   const sistema = !existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium');
   const nav = await chromium.launch(sistema ? { executablePath: '/usr/bin/chromium', args: ['--disable-gpu'] } : {});
   t.after(() => nav.close());
-  const pag = await nav.newPage({ viewport: { width: 1280, height: 800 } }), errores = [];
+  const pag = await nav.newPage({ locale: 'es-AR', viewport: { width: 1280, height: 800 } }), errores = [];
   pag.on('pageerror', e => errores.push(e.message));
   await pag.addInitScript(() => {
     window.claude = { hot: { data: { seed: 2026, size: 0, start: 'god' } } };
@@ -61,14 +61,15 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   }, [x, y]);
   // La captura del puntero debe ser real. Enviamos solo presión y suelta para simular un arrastre muy rápido.
   const sesion = await pag.context().newCDPSession(pag);
+  const apuntar = (desde, hasta = desde) => pag.evaluate(([a, b, tile]) => {
+    const el = document.getElementById('stage'), c = __sb.cam, r = el.getBoundingClientRect();
+    c.z = 5;
+    const lado = tile * c.z;
+    c.x = el.clientWidth / 2 - (a[0] + 0.5) * lado; c.y = el.clientHeight * 0.4 - (a[1] + 0.5) * lado;
+    return [a, b].map(([x, y]) => ({ x: r.left + c.x + (x + 0.5) * lado, y: r.top + c.y + (y + 0.5) * lado }));
+  }, [desde, hasta, TILE]);
   const trazo = async (desde, hasta = desde) => {
-    const puntos = await pag.evaluate(([a, b, tile]) => {
-      const el = document.getElementById('stage'), c = __sb.cam, r = el.getBoundingClientRect();
-      c.z = 5;
-      const lado = tile * c.z;
-      c.x = el.clientWidth / 2 - (a[0] + 0.5) * lado; c.y = el.clientHeight * 0.4 - (a[1] + 0.5) * lado;
-      return [a, b].map(([x, y]) => ({ x: r.left + c.x + (x + 0.5) * lado, y: r.top + c.y + (y + 0.5) * lado }));
-    }, [desde, hasta, TILE]);
+    const puntos = await apuntar(desde, hasta);
     for (const [i, type] of ['mousePressed', 'mouseReleased'].entries()) {
       await sesion.send('Input.dispatchMouseEvent', { type, ...puntos[i], button: 'left', buttons: 1 - i, clickCount: 1 });
     }
@@ -154,7 +155,9 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   assert.deepEqual(mal, [], 'ninguna cerca encimada');
   if (process.env.FOTO) await pag.screenshot({ path: process.env.FOTO });
   await elegir('erase');
-  assert.equal((await medida())[0][0], '1 × 1');
+  // Sobre la casa se muestra su nombre. Apuntar al poste que vamos a borrar para medir el pincel.
+  await apuntar([x + 2, y]);
+  assert.deepEqual((await medida()).map(([texto]) => texto), ['1 × 1']);
   await trazo([x + 2, y]);
   for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 2 ? 0 : cerca, 'por defecto se borra solo el poste señalado');
   await pag.locator('[data-brush]').click();
