@@ -1,6 +1,6 @@
 // El bebedero y el comedero del corral (world/troughs.js). Se dibujan en su casilla como las cercas (render/walls.js) y se ve cuánto les queda:
 // el agua baja por adentro de la batea y el pasto (o el trigo) asoma en montón por encima de los listones.
-import { Art, M, framed, made } from './build-kit.js?v=937';
+import { Art, M, framed, made } from './build-kit.js?v=938';
 import { vnoise } from './noise.js';
 import { CAP } from '../world/troughs.js';
 

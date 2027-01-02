@@ -44,6 +44,15 @@ export class World {
     return new Found(lists[0].keys(), lists[1], lists[2], lists[3], lists.length > 4 ? lists.slice(4) : null);
   }
 }
+// El mundo visto por un pueblo: query() solo devuelve a su gente; lo demás es lo mismo. (Colgarlo del mundo con Object.create hacía más lento a todo el juego: v938.)
+export class TownView extends World {
+  constructor(w, vid) { super(); this.stores = w.stores; this.real = w; this.vid = vid; }
+  create() { return this.real.create(); }
+  *query(...names) {
+    const H = this.stores.get('Home'), { vid } = this;
+    for (const e of this.real.query(...names)) { const h = H?.get(e); if (!h || (h.village ?? 0) === vid) yield e; }
+  }
+}
 const NONE = [];
 // Los que están en todas las listas, de a uno. (Era un generador: volver a entrar en él por cada ser costaba más que buscarlo.)
 class Found {

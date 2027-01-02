@@ -1,3 +1,4 @@
+import { TownView } from '../core/ecs.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { foundVillage } from './village.js';
 import { claimLand, buildingsOf } from './townplan.js';
@@ -21,16 +22,7 @@ export function scoped(w, vid) {
   let byId = views.get(w);
   if (!byId) views.set(w, byId = new Map());
   let s = byId.get(vid);
-  if (!s) {
-    s = Object.create(w);
-    s.create = () => w.create();
-    s.real = w;
-    s.query = function* (...names) {
-      const H = w.stores.get('Home');
-      for (const e of w.query(...names)) { const h = H?.get(e); if (!h || (h.village ?? 0) === vid) yield e; }
-    };
-    byId.set(vid, s);
-  }
+  if (!s) byId.set(vid, s = new TownView(w, vid));
   return s;
 }
 

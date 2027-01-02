@@ -5,12 +5,12 @@
 // · sentada, sostiene la comida con las dos manos y la hace girar; caminando, la lleva en la boca;
 // · los pinceles de las orejas se alargan y el pelo se agrisa con el frío. Cada una tiene su color: rojiza, castaña o casi negra.
 // Las poses no saltan de una a la otra: cada parte va hacia donde le toca (s.P). Todo mira a la derecha, en puntos propios.
-import { TILE } from './terrain-render.js?v=937';
+import { TILE } from './terrain-render.js?v=938';
 import { hash } from '../core/rng.js';
-import { hourOf } from '../core/calendar.js?v=937';
+import { hourOf } from '../core/calendar.js?v=938';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { flesh, limb, voval } from './flesh.js?v=937';
-import { bake, clamp, frac, line, px, R } from './rig-kit.js?v=937';
+import { flesh, limb, voval } from './flesh.js?v=938';
+import { bake, clamp, frac, line, px, R } from './rig-kit.js?v=938';
 
 const COATS = [
   { base: '#b4582c', back: '#8f3f20', tail: ['#7c3519', '#b85c2c', '#e0925a'] },

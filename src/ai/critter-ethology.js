@@ -7,13 +7,13 @@
 // · Abeja: la que encontró flores baila en el panal y las que la siguen salen derecho para allá.
 // · Hormigas: unas pocas exploran; la que encuentra comida deja rastro y cada una que vuelve cargada lo refuerza.
 // Lo que aprende cada una queda en ella (c.nut, c.pals, c.told...), con la partida.
-import { usedToWho } from './who-scares.js?v=937';
+import { usedToWho } from './who-scares.js?v=938';
 import { onesOf } from '../world/kinds.js';
 import { inEgg } from '../world/hatching.js';
 import { afraid, kidThought } from '../world/croc-kids.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { SNAKES } from '../data/snake-kinds.js?v=937';
-import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=937';
+import { SNAKES } from '../data/snake-kinds.js?v=938';
+import { freezing, heatSay, isCold } from '../world/cold-blood.js?v=938';
 import { floatText, burst } from '../core/fx.js';
 import { aName, remember } from './mind.js';
 import { fed } from '../world/vitals.js';

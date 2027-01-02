@@ -13,7 +13,7 @@ import { nameOf } from '../../world/family.js';
 import { mindOf } from '../mind.js';
 import { HOES, hoeOf, takeHoe } from '../../world/hoe.js';
 import { wantsHoe } from '../../world/den-trouble.js';
-import { GRAVE, gift, keepsake, theirWay } from '../../world/neander-rites.js?v=937';
+import { GRAVE, gift, keepsake, theirWay } from '../../world/neander-rites.js?v=938';
 import { heads, riteOf, graveSite, callAll, comforted, makeTomb, PYRE_WOOD } from '../../world/farewell.js';
 
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 8000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };

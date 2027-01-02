@@ -12,22 +12,22 @@ let copies = null;
 // Mientras se escribe una partida, de cada criatura sale siempre la misma copia: sin eso, una pareja que se apunta de ida y vuelta no se acababa nunca.
 export function whileSaving(fn) { copies = new Map(); try { return fn(); } finally { copies = null; } }
 class Being {
-  k; x; y; z; s; t; e; face; ph; sex; gone; away; aloft; washed; out; mad; nb; lab; egg; em; tend; via; round; wallFree; wallN; wallAsk; sol; climb; cp;
-  deep; stroke; carry; mom; young; nest; ire; wrath; spo; dk; pose; sk; flock; inside; pooled; luck; whisp; ease; sway; mv; lean; c; hide; peep; own;
-  fam; vh; vf; ve; vw; age; agemax; mi; ti; born; mem; hx; hy; oz; oy; ox; taste; _mt; _lx; _ly; _lz; tx; ty; sz; f; dies; want; planAt; hitBy; g; why;
-  L; learn; home; sv; plan; at; ate; stuck; wet; scareAt; rx; off; scareK; fx; fy; _ox; _oy; _oz; _tilt; look; ry; rz; ateAt; mt; sw; n; d; mm; gut; fs;
-  fc; gotAt; dl; molts; moltAt; gravid; rest; sp; to; laid; smelt; fAt; jp; jdx; jdy; eggAt; par; uid; prey; got; alg; weed; heat; sore; arm; tint; cl;
-  tol; chill; lit; dim; perch; seekAt; frzAt; eaten; eatenBy; lone; caught; rainAt; bank; cal; hab; tz; nextLay; leaf; mate; fedAt; drift; ways; seed; pal; p;
-  v; hz; dur; nib; rel; up; next; strayAt; hesAt; on; airAt; then; land; first; vb; foe; wx; wy; kid; set; ws; wsAt; dom; hitAt; bredYear; hop; nada;
-  _foot; site; stone; spawned; sown; fish; z0; _now; tight; sx; sy; survAt; broods; go; scent; bx; layAt; foeAt; wt; sid; fr; warm; safe; dive; brood;
-  coil; vs; wk; tired; cold; nid; slide; squawk; goal; coc; trip; calm; hv; extra; froze; wayTo; nabAt; shore; web; hatch; ufo; nap; cam; panic;
-  _blink; wooing; zv; zimm; zbit; tox; drying; toll;
+  k; gone; x; s; y; e; away; aloft; z; mi; age; out; mad; young; deep; vh; t; sp; agemax; em; cp; stroke; nest; lab; tox; whisp; climb; hx; vf; d; egg; mm;
+  hy; tx; ty; L; sway; sv; mom; wooing; sz; up; cal; n; sw; via; nb; panic; coil; ufo; washed; drying; tend; pose; prey; dies; face; gut; wk; ve; vw; wrath;
+  ph; cam; sol; want; oy; ox; to; mt; hatch; wet; sk; home; bx; stuck; hide; vs; perch; flock; tired; sex; cold; g; dk; learn; mem; fam; hab; at; round;
+  wallFree; ire; luck; ease; zbit; nid; rainAt; look; hitBy; born; taste; coc; goal; carry; f; land; on; hop; mate; warm; scareAt; ti; spo; alg; ways; sid;
+  hv; web; weed; slide; nap; lone; rest; wt; off; arm; chill; fr; fc; fs; heat; foe; mv; bank; gotAt; cl; pal; sore; lit; drift; calm; plan; jp; next; toll;
+  v; tz; p; own; planAt; why; smelt; uid; dim; sx; trip; peep; fx; fy; tol; hz; dur; sy; scent; wayTo; scareK; got; then; stone; z0; go; lean; oz; laid; dom;
+  fish; inside; ate; ateAt; jdx; jdy; eaten; nib; hitAt; sown; tight; layAt; foeAt; wallN; wallAsk; pooled; c; _mt; _lx; _ly; _lz; rx; _ox; _oy; _oz; _tilt;
+  ry; rz; dl; molts; moltAt; gravid; fAt; eggAt; par; tint; seekAt; frzAt; eatenBy; caught; nextLay; leaf; fedAt; seed; rel; strayAt; hesAt; airAt; first; vb;
+  wx; wy; kid; set; ws; wsAt; bredYear; nada; _foot; site; spawned; _now; survAt; broods; safe; dive; brood; squawk; extra; froze; nabAt; shore; _blink; zv;
+  zimm;
   toJSON() { let p = copies?.get(this); if (!p) { p = plain(this); copies?.set(this, p); } return p; }   // si queda adentro de algo que se guarda
   constructor() { for (const f of HIDDEN) Object.defineProperty(this, f, { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
 const HIDDEN = ['_H', '_x', 'vt', 'roePar', '_par'];                      // los que no salen al recorrerla (tampoco se guardan solos)
 const RARE = (
-  'leoAt postAt hush favor ringId ringAt healAt prankAt giftAt who lostBy cd ford hoard spied coat hug drey mode wait down pitch faked fake handy robbed act fast lp miss woo bredAt yellAt peek loot skip ' +
+  'of leoAt postAt hush favor ringId ringAt healAt prankAt giftAt who lostBy cd ford hoard spied coat hug drey mode wait down pitch faked fake handy robbed act fast lp miss woo bredAt yellAt peek loot skip ' +
   'lullU kr what dead fresh afloat meat cause bid soul t0 ce flood dmg seal ruin tr rise nests bent beat slip slips shun _wade roeIn roeAt cond zt adopted alone wings wing loomed bed scares ' +
   '_fish _kid _kidAt _pup _pupAt _ridge _sp _stiff _sunk a againAt air alt askT astray ateN away1 back bare bareAt baskDay beatAt beaten big bitAt ' +
   'blocked boatNo boo bq bred bride bs bt bug bury bush buzz by called calmAt calved cant carc cave cf charm chase chose clawAt claws climbSide close ' +
@@ -54,19 +54,18 @@ Object.defineProperty(Being.prototype, 'gen', { get() { return this.fam?.[2]; },
 
 // La mente (Brain) y el andar (Mover) de los animales grandes y la gente.
 class Brain {
-  feat; job; nextThink; asleep; label; why; emo; ti; mem; smelt; planAt; plan; inDen; den; burrow; inside; taste; curio; resting; hold; aware; alarm; call;
-  rutFoe; retreat; hibernating; litter; inTavern; protect; ire; stand; duel; playWith; chatWith; lodge; brawl; swing; air; home; eth; fed; lean; iced;
-  cal; hab; ins; soak; comfyAt; hes; hesAt; cooldown; whiff; fledAt; curioAt; planDone; drift; ways; water; loafAt; callAt; alarmAt; heat; warren; dom; unheard; scent; known;
-  seenBy; seenX; seenY; notHere; nb; lead; rallyAt; called; yieldFrom; learn; ws; wsAt; hoardLearn; nestFull; wasIn; kit; holeK; holeWhy; looked; astray; mv; folk; markAt;
-  marks; root; rootAt; playAt; packHunt; carry; packed; fight; kill; lostKill; moveOut; alertUntil; alertAt; playUntil; pickAt; pickHungry; pickWant;
-  pickEat; pickMuch; hum; life; place; task; moment; leave; shoutAt; rutUntil; settled; buried; perched; warm; fresh; raidLookAt; raidLook; raidSay; evacSay; armsNo; shyRaid; packedAt;
-  waitWhy; noFruit; noBug; hoardWhy; wallowAt; chatUntil; reel; noSun; likes; moveWhy; give; beatenUntil; hungryWinter; roveAt; full; lure; rutWonAt;
-  rutWins; digest; quit; convAt; denPlan; osera; denYear; heatX; sw; wetAt; antAt; heardOut; hole; passed; howlAt; howled; spotted; gaveUp; denSkip;
-  caveNo; settled2; evicted; clutch; nest; recessAt; recess; mudUntil; raidAt; trade; host; tie; tieHost; attend; caves; lastCave; turnedDown; rejected; digNest;
-  left; survAt; flinch; struck; ranFrom; tradeAt; mad; ease; bless; luck; sway; whisp; loss; doubt; fur; dare; grief; mate; over; wt; watch; risen;
-  shook; wokeAt; near; lookTo; reborn; washed; whims; peri; ufo; tried; noBush;
-  zv; zimm; zbit; sawZ; sawM; tox; stain;
-  expel; repel; noCarc; gored; toLay; fruitless; bother; ice; noWay; confused; notes; star; sawStar; sawRaces; works; owed; lastSong; sungAt; swat;
+  asleep; job; inside; inDen; eth; resting; burrow; mad; buried; hes; warren; warm; learn; ire; over; nextThink; ease; label; hum; alarm; perched; aware; kit;
+  air; plan; mem; ranFrom; cal; shook; cooldown; retreat; task; likes; tox; mv; trade; whisp; nb; hab; emo; ways; moment; hold; luck; den; place; fresh; why;
+  beatenUntil; call; ins; wasIn; kill; risen; reborn; ufo; planAt; packHunt; iced; lure; digNest; curioAt; lookTo; loafAt; folk; life; taste; full; lean;
+  fledAt; struck; smelt; brawl; scent; wokeAt; zbit; astray; moveOut; tie; ti; fed; sw; protect; hoardLearn; nestFull; carry; spotted; nest; mudUntil;
+  fruitless; curio; chatWith; soak; drift; heat; known; holeK; holeWhy; marks; rootAt; packed; alertUntil; pickMuch; packedAt; digest; osera; denSkip; clutch;
+  host; tieHost; turnedDown; expel; sawStar; rutFoe; pickAt; pickWant; pickEat; rutUntil; noFruit; loss; bother; inTavern; stand; playWith; lodge; home;
+  comfyAt; water; dom; rallyAt; markAt; root; playAt; fight; alertAt; pickHungry; raidLook; waitWhy; watch; toLay; feat; hibernating; litter; duel; swing;
+  hesAt; whiff; planDone; callAt; alarmAt; unheard; seenBy; seenX; seenY; notHere; lead; called; yieldFrom; ws; wsAt; looked; lostKill; playUntil; leave;
+  shoutAt; settled; raidLookAt; raidSay; evacSay; armsNo; shyRaid; noBug; hoardWhy; wallowAt; chatUntil; reel; noSun; moveWhy; give; hungryWinter; roveAt;
+  rutWonAt; rutWins; quit; convAt; denPlan; denYear; heatX; wetAt; antAt; heardOut; hole; passed; howlAt; howled; gaveUp; caveNo; settled2; evicted; recessAt;
+  recess; raidAt; attend; caves; lastCave; rejected; left; survAt; flinch; tradeAt; bless; sway; doubt; fur; dare; grief; mate; wt; near; washed; whims; peri;
+  tried; noBush; zv; zimm; sawZ; sawM; stain; repel; noCarc; gored; ice; noWay; confused; notes; star; sawRaces; works; owed; lastSong; sungAt; swat;
   constructor() { Object.defineProperty(this, '_x', { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
 // Y los de la mente que tienen pocos, o que solo usa la gente.
@@ -77,8 +76,8 @@ const ODD = (
   'shopEye envoy uni idea follows loaves gear morph luckSaid turn tip canoe succor omen').trim().split(' ');
 aside(Brain.prototype, ODD);
 class Mover {
-  ford; ashore; path; run; lx; ly; vx; vy; from; hd; tile; sol; stroke; swim; sneak; freeTill; dropped; aloft; washed; fire; out; gates;
-  on; clung; drag; offWay; offAt; back; blocked; haul; swimSaid; shore;
+  path; aloft; vx; run; swim; out; vy; from; sneak; ford; lx; ly; dropped; washed; fire; on; sol; freeTill; hd; gates; back; tile; clung; haul; stroke;
+  ashore; drag; offWay; offAt; blocked; swimSaid; shore;
 }
 // La salud y las ganas de los animales grandes y la gente. (Las de las criaturas chicas miran adentro de ellas: critter-mind.js.)
 class Health { hp; max; cause; seenHp; venom; venomBy; }

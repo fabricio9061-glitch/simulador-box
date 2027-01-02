@@ -3,9 +3,9 @@
 // trozos de sprite), el borde oscuro, los relojes al azar de cada criatura y el seguimiento de cuánto se movió.
 // Todo mira a la derecha; al dibujar se da vuelta si mira a la izquierda. Una casilla son 32 píxeles del dibujo.
 import { HDPAL } from './critter-art.js';
-import { rgba } from './rig.js?v=937';
-import { hurt } from './hurt-now.js?v=937';
-import { lightAndOutline } from './pixel-light.js?v=937';
+import { rgba } from './rig.js?v=938';
+import { hurt } from './hurt-now.js?v=938';
+import { lightAndOutline } from './pixel-light.js?v=938';
 
 export const C = HDPAL;
 export const TAU = Math.PI * 2, PI = Math.PI;

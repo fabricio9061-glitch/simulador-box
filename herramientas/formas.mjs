@@ -26,7 +26,7 @@ await Promise.all(semillas.map(async semilla => {
   await pag.goto(`http://127.0.0.1:${servidor.address().port}/?jugar&sprites=2d`);
   await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 60000 });
   const una = await pag.evaluate(n => {
-    window.requestAnimationFrame = () => 0; const A = {}, listas = new Map(), G = __sb.grid;
+    window.requestAnimationFrame = () => 0; const A = {}, listas = new Map(), G = __sb.grid, deG = new Set(Object.getOwnPropertyNames(G));
     __sb.simulate(300); for (let k = 0, v = 0; v < 10 && k < 4000; k++) { const x = 60 + Math.floor(Math.random() * 90), y = 30 + Math.floor(Math.random() * 60); if (G.passable(x, y, false)) try { __sb.summon(x, y); v++; } catch { /* ahí no entra */ } }
     const mira = (que, c) => {
       const C = c.constructor; if (C === Object) { const q = `${que}: sin being()`; A[q] = (A[q] ?? 0) + 1; return; }
@@ -36,6 +36,7 @@ await Promise.all(semillas.map(async semilla => {
     for (let i = 0; i < n; i += 60) {
       __sb.simulate(60); if (i % 120 === 0) __sb.draw();                  // el dibujo también les anota cosas
       for (const c of [...__sb.grid.critters, ...__sb.grid.bugs]) mira(c.k, c);
+      for (const f of Object.getOwnPropertyNames(G)) if (!deG.has(f)) { deG.add(f); A[`grid.${f}`] = 1; }   // (van en la lista de grid.js)
       for (const t of ['Brain', 'Mover']) for (const c of __sb.world.stores.get(t).values()) mira(t, c);
     }
     return A;

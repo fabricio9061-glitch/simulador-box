@@ -6,13 +6,13 @@
 // · Un quieto nunca sale de su casilla (sus trabajos cuentan con eso), y nadie empuja a nadie al agua ni contra un cerco.
 // · Es un empujón más corto que un paso: nadie queda trabado. Los dormidos no se mueven: los acomoda el dibujo (render/spread.js).
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=937';
+import { isSnake } from '../data/snake-kinds.js?v=938';
 import { lifeStage } from '../entities/spawn.js';
 import { Cells } from '../core/cells.js';
 import { refersTo } from './being.js';
 import { openWay } from './height.js';
 import { FEET, freeAt, walker } from './solid.js';
-import { shutBetween } from './gate-swing.js?v=937';
+import { shutBetween } from './gate-swing.js?v=938';
 
 // La mitad del largo del cuerpo, en casillas (medido en los dibujos).
 const LONG = { socavon: 0.7, encono: 0.68, raigon: 0.66, amasijo: 0.72, engendro: 0.62, lobizon: 0.4, aracne: 0.62, sobek: 2.4, atomo: 2, bigfoot: 0.38, coloso: 1.8, lion: 0.5, gorilla: 0.42, dog: 0.33, cat: 0.2, meerkat: 0.13, ratel: 0.22, otter: 0.21, aardvark: 0.32, elephant: 0.95, cow: 0.48, bear: 0.5, deer: 0.42, moose: 0.56, unicorn: 0.5, wolf: 0.4, boar: 0.36, pig: 0.36, cerdoli: 0.36, sheep: 0.32, goat: 0.3, fox: 0.28, snake: 0.19, viper: 0.15, cobra: 0.26, boa: 0.4, human: 0.25, chicken: 0.16, rabbit: 0.17, mouse: 0.08 };

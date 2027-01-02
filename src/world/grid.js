@@ -29,7 +29,7 @@ export const BERRY_MAX = 5;
 
 // Todos los campos que suele llegar a tener la grilla, anotados desde el principio. Con más de 128 agregados de a uno, V8 la guarda como una tabla y
 // leerle cualquier cosa (grid.tree, grid.w) sale mucho más caro, en lo que más se lee de todo el juego. Un campo que falte anda igual; si son
-// muchos, vuelve a ser tabla. Tampoco le cambies el modo a uno que ya está con defineProperty (los HIDDEN ya nacen escondidos).
+// muchos, vuelve a ser tabla; y cada campo que le aparece con el juego andando le hace rehacer al navegador cientos de funciones ya aceleradas (v938). Tampoco le cambies el modo a uno que ya está con defineProperty (los HIDDEN ya nacen escondidos).
 const HIDDEN = ['_cw', '_tied', '_loose', '_solid', '_ways', '_w', '_air', '_webAt', '_bergCells', '_rich', '_sands', '_back', 'height'];
 export class Grid {
   map; w; h; grass; berries; bushList; bush; blocked; farm; growth; crop; farmList; maker; farmReserved; built; plan; planHave; planList; planReserved;
@@ -47,6 +47,8 @@ export class Grid {
   ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nave; naveLog; noWay; nuts; oreVersion; plague;
   polarKills; pours; quakes; quarry; raised; bigSteps; bigVisit; bigNews; bigToldAt; tossed; floats; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews; troughs; troughsV; troughBy;
   tickAlpha; torn; tornados; bridges; volcVersion; wave; webSeq; wrecks;
+  _cmSaid; _krSaid; apart; apartVersion; astray; colosoNews; doors; dragonGifts; dragonToldAt; fairyGifts; fairyLuck; fairyRingN; fairyRings; fairyToldAt; flashes;
+  furrows; guts; hurls; kept; muckTaken; pollen; rays; rootKnots; rootRuns; silkShots; snares; takenAt; thuds; tox; uniNews; uniToldAt; wantTowns; whirls; wrapped; zombies;
   constructor(map) {
     for (const k of HIDDEN) Object.defineProperty(this, k, { value: undefined, writable: true, configurable: true, enumerable: false });
     this.map = map; this.w = map.W; this.h = map.H;

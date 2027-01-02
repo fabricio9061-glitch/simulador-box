@@ -8,7 +8,7 @@
 //   La araña chica suelta un hilo y se la lleva el viento (spiders.js).
 // Nadie los manda: cada uno se decide según su carácter y lo lejos que está la costa, y a oscuras o con lluvia no despega.
 import { gnat } from './being.js';
-import { hourOf } from '../core/calendar.js?v=937';
+import { hourOf } from '../core/calendar.js?v=938';
 import { mindOfC } from './critter-mind.js';
 import { isleTile } from './ice-isle.js';
 import { wayBack } from './ice-exit.js';
