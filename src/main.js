@@ -271,6 +271,8 @@ import { ALL_TOWNS, renameTown, townName } from './world/town-names.js?v=931';
 import { keepMill, workshopSystem, spoilSystem } from './world/workshops.js?v=931';
 import { canPile, makePile, removePileAt } from './world/stockpile.js';
 import { leftKeys } from './world/neander-rites.js?v=931';
+import { leanLeft, leanSystem, leanName } from './world/lean-to.js?v=931';
+import { leanPic } from './render/lean-to.js?v=931';
 import { farewellSystem, tombText, titleOf, howText, relText } from './world/farewell.js';
 import { diseaseSystem, healerSystem, sickLabel, DISEASES } from './world/disease.js';
 import { stressSystem, stressText, BREAKS } from './world/stress.js';
@@ -417,7 +419,7 @@ import { GpuPainter } from './render/gpu.js?v=931';
 import { Relay, Eye } from './render/relay.js?v=931';
 import { glided, worldTime } from './render/from-above.js?v=931';
 import { drawBrush } from './ui/brush-preview.js?v=931';
-import { TOOLS, art as toolArt, buildPanel, buildRadial, sized } from './ui/tools.js?v=931';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, art as toolArt, buildPanel, sized } from './ui/tools.js?v=931';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=931';
 import * as worlds from './core/worlds.js?v=931';
 import { NAME, renamePerson, ownNames } from './world/own-name.js?v=931';
@@ -1072,6 +1074,7 @@ function* worldStep() {
   offFire(world, grid, tick);                                    // ningún cuerpo ni criatura dormida encima de un fuego (world/off-fire.js)
   lifeStats(stats);                                              // nacimientos y muertes de las criaturas chicas, a las mismas estadísticas
   if (tick % 10 === 0 && playing && deedsTick(deedWorld())) lookFeats();   // lo que quien juega dejó encaminado con la mano (world/deeds.js)
+  leanSystem(world, grid, towns, tick, clock);                     // los refugios de ramas de los que no tienen casa (world/lean-to.js)
   farewellSystem(world, grid, towns, tick);                       // los muertos: quién se entera, qué siente y quién se ocupa (world/farewell.js)
   lineageSystem(stats, world, village, tick);                    // de quién es hijo cada uno, para el árbol genealógico (world/lineage.js)
   historySystem(stats, world, grid, village, tick);              // lo que pasó, con su fecha (world/history.js)
@@ -2372,6 +2375,13 @@ function showPanel() {
         secs: [groups.length ? sec('cuelga', 'Cuelga', few(kinds.map(k => [k, H.filter(p => p.k === k).length]).filter(g => g[1]).map(([k, n]) => `${n} de ${ITEM_NAMES[k]}`)), groups.map(([k, s, n]) => row(thingIcon(s === 2 ? DRY_OF[k] : k), `${n} de ${ITEM_NAMES[k]}`, how[s])).join(''), thingIcon('fish')) : null],
         body: `<p>El sol y el viento les sacan el agua, y secos no se echan a perder. Cuelgan lo que sobra: lo de comer hoy queda en el almacén. Si llueve no se seca, y si llueve mucho se pudre.</p>${st.why ? `<p>Lo pusieron acá: ${st.why}.</p>` : ''}` });
     }
+    else if (st.kind === 'leanto') {
+      const L = st.who.filter(o => world.has(o, 'Person')), left = leanLeft(st, clock.tick), up = st.done < 1, big = L.filter(o => lifeStage(world, o) !== 'young').length, days = Math.max(1, Math.round(left * 4));
+      setPanel(el, { img: leanPic(st, clock.tick), title: leanName(st), sub: up ? 'A medio armar' : !L.length ? 'No duerme nadie' : `${L.length === 1 ? 'Duerme 1' : `Duermen ${L.length}`} · entran 2 y sus hijos chicos`, act: up ? null : left < 0.25 ? 'Le faltan hojas: está por venirse abajo' : null,
+        tiles: up ? [res('build', 'Hecho', st.done, '#c9a06a', null, 'cuánto falta para terminarlo.')] : [res('bed', 'Lugar', big / 2, '#b48c55', big, 'cuántos grandes duermen acá. Entran dos, con sus hijos chicos.', big === 1 ? 'Ocupado' : 'Ocupados'), res('home', 'Aguanta', left, '#8fd45f', days, 'más o menos cuántos días le quedan. Con lluvia dura menos, y se le ponen hojas nuevas.', days === 1 ? 'Día' : 'Días')],
+        secs: [sec('viven', 'Duermen acá', L.map(o => nameOf(world, o)).join(', ') || 'Nadie', L.length ? `<div class="gen">${L.map(o => kin(o)).join('')}</div>` : row('home', 'Ya no lo usa nadie')), insideSec(selected, L)],
+        body: `<p>${st.make === 'dwarf' ? 'Piedras encajadas y un techo de ramas con musgo.' : st.make === 'elf' ? 'Ramas vivas dobladas y trenzadas: cuando se vayan, siguen creciendo.' : st.make === 'orc' ? 'Varas clavadas y cueros encima, para levantarlo y seguir.' : st.make === 'alien' ? 'Tierra derretida con luz. Adentro queda tibio un rato.' : 'Una vara larga, ramas apoyadas y hojas encima.'} Es para no dormir en el piso hasta tener casa: abriga menos y dura unos días.</p>` });
+    }
     else if (st.kind === 'shrine') {
       const v = villageById(village, st.village ?? 0), L = flock(world, v, st.fold), up = st.lv < 3 ? nextStep(world, v, selected, clock.tick) : null, G = st.gifts ?? [];
       setPanel(el, { img: altarPic(st), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : null,
@@ -2553,12 +2563,9 @@ function frame(now) {
 // ---- entrada ----
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');
 let dragging = false, lastPt = null, moved = 0, lastTile = null, missed = null;
-// Táctil: dos dedos acercan y mueven el mapa (pellizco); mantener apretado abre el menú rápido; tocar muestra la casilla.
+// Táctil: dos dedos acercan y mueven el mapa (pellizco); tocar muestra la casilla.
 const touchPts = new Map();
-let pinch = null, pressTimer = 0, tipTimer = 0, swallowClick = false;
-// Al soltar el dedo tras mantener apretado, el navegador manda un clic que caería sobre una opción del menú recién abierto.
-window.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
-window.addEventListener('pointerdown', () => { swallowClick = false; }, true);
+let pinch = null, tipTimer = 0;
 const pinchOf = () => { const [a, b] = [...touchPts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
 // Safari en iPhone: que el pellizco mueva el mapa del juego y no agrande la página entera.
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -2580,25 +2587,18 @@ stage.addEventListener('pointerover', e => { if (e.target !== cv && e.target !==
 window.addEventListener('blur', clearAim);
 stage.addEventListener('pointerdown', e => {
   clearAim();
-  if (e.button === 2) return;                                       // clic derecho: menú radial
+  if (e.button === 2) return;                                       // el clic derecho no hace nada
   if (e.pointerType !== 'mouse') {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (touchPts.size >= 2) {                                       // segundo dedo: deja de pintar y pasa a pellizco
-      clearTimeout(pressTimer); dropWaiting(); dragging = false; release();
+      dropWaiting(); dragging = false; release();
       if (touchPts.size === 2) { stage.setPointerCapture(e.pointerId); pinch = pinchOf(); }
       return;
     }
   }
-  radial.close();
   stage.setPointerCapture(e.pointerId);
   dragging = true; moved = 0; missed = null; lastPt = [e.offsetX, e.offsetY];
-  if (e.pointerType !== 'mouse') {
-    showInfo(e.offsetX, e.offsetY, true);
-    if (tool.id === 'move') {
-      const [sx, sy] = lastPt;
-      pressTimer = setTimeout(() => { if (dragging && moved < 10) { dragging = false; swallowClick = true; radial.open(sx, sy, entityAt(sx, sy, true)); } }, 550);
-    }
-  }
+  if (e.pointerType !== 'mouse') showInfo(e.offsetX, e.offsetY, true);
   if (e.button === 1) e.preventDefault();
   panOnly = e.button === 1 || closeSheets();                        // botón del medio: mueve el mapa con cualquier herramienta
   if (!panOnly && tool.god === 'hand') { reach(e); return; }        // la mano: agarra al que está debajo; en un lugar vacío, mueve el mapa
@@ -2845,7 +2845,7 @@ function infectAt(sx, sy, touch) {
 }
 stage.addEventListener('pointermove', e => {
   if (dragging && e.pointerType === 'mouse' && !e.buttons) dropDrag();      // ya no hay ningún botón apretado y nadie avisó que se soltó: si no, el mapa se iba pegado al mouse
-  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
+  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
   if (touchPts.has(e.pointerId)) {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (pinch && touchPts.size === 2) {
@@ -2902,7 +2902,6 @@ function showInfo(sx, sy, touch = false) {
   }
 }
 function endTouch(e) {
-  clearTimeout(pressTimer);
   if (!touchPts.delete(e.pointerId)) return false;
   if (pinch) { if (touchPts.size < 2) pinch = null; return true; }   // fin de un pellizco: no selecciona
   return false;
@@ -3315,12 +3314,7 @@ function epic(title, text) {
   const el = $('epic'); el.querySelector('h3').textContent = title; el.querySelector('p').textContent = text; el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(epic.t); epic.t = setTimeout(() => { el.hidden = true; }, 4600);
 }
-stage.addEventListener('contextmenu', e => {
-  e.preventDefault();
-  if (e.target !== cv) return;
-  const hit = entityAt(e.offsetX, e.offsetY, e.pointerType === 'touch');
-  radial.open(e.offsetX, e.offsetY, hit);
-});
+stage.addEventListener('contextmenu', e => e.preventDefault());         // sin el menú del navegador sobre el mapa
 // Un toque elige lo que se VE debajo del puntero (render/pointed.js), en este orden: el ser o edificio dibujado justo ahí; uno pegado
 // al puntero; la cosa del suelo que está ahí (madriguera, árbol, piedra…); el ser más cercano dentro del radio del dedo o del mouse;
 // la cosa más cercana, y al final lo que es puro suelo (empedrado, tierra que levanta un topo, hielo, campo, montaña).
@@ -3340,7 +3334,6 @@ function beingAt(sx, sy, touch, ok) {
   const see = aim(sx, sy);
   return see.exact && see.exact !== COVER && ok(see.exact) ? see.exact : see.near(slack(touch).r, ok);
 }
-const entityAt = (sx, sy, touch) => { const t = pickAt(sx, sy, touch); return t?.e != null && !t.k ? t.e : null; };
 // Tocó en el mapa al Pie Grande que anda suelto: es un logro. El que se pone desde el menú no cuenta.
 function met(e) { if (metBigfoot(world, e)) { feats.did('piegrande'); lookFeats(); } }
 function selectAt(sx, sy, touch) {
@@ -3923,8 +3916,6 @@ document.querySelectorAll('.glass, .toolbar, .side, .summon').forEach(el => el.a
 window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveGame(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if (radial.isOpen && e.key >= '1' && e.key <= '6') { radial.key(+e.key); return; }
-  if (e.key === 'Escape' && radial.isOpen) { radial.close(); return; }
   const pick = s => tools.setSpeed(s);
   if (e.code === 'Space') { e.preventDefault(); tools.togglePause(); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
@@ -4033,7 +4024,6 @@ const tools = buildPanel($('toolbar'), {
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon) ?? landIcon(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
-const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; met(e); showPanel(); chosen(); } });
 const annals = buildAnnals({                                    // el Historial y el resumen al salir de la velocidad rápida (ui/annals.js)
   annals: () => annalsOf(stats), tick: () => clock.tick, sample: () => popSample(clock.tick), species: SPECIES_NAMES.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && k !== 'krill' && k !== 'swallow' && !SMALL.has(k)), animals: animalsIn, icon: faunaIcon,
   speed: () => clock.speed, setSpeed: s => tools.setSpeed(s), go: lookAt, onOption: v => { setSetting('onBig', v); applySetting('onBig'); },
@@ -4198,7 +4188,7 @@ function play() {
 }
 function openPause() {
   if (!playing || menu.isOpen) return;
-  tools.pick('move'); tools.close(); closeSides(); annals.closeRecap(); radial.close(); $('toast').hidden = true; menu.pause();
+  tools.pick('move'); tools.close(); closeSides(); annals.closeRecap(); $('toast').hidden = true; menu.pause();
 }
 function openHome() {
   featQueue = []; $('feat').hidden = true; annals.reset(); arenaHud.hide(); document.body.classList.remove('duel'); feats.off.on = false;
@@ -4464,4 +4454,4 @@ window.__sb = { ficha: () => showPanel(), town: id => openTown({ k: 'town', id }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
-  $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
+  $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar';

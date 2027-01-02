@@ -71,6 +71,7 @@ export function stressSystem(w, grid, village, rng, tick) {
     if (brain?.asleep) {
       const inBed = (job?.type === 'Rest' || job?.type === 'SickBed') && job.going;
       if (inBed) rate -= 0.3;
+      else if (job?.lean != null) rate += coldFor(w, grid, e) ? 0.35 : 0;             // un refugio de ramas: ni descansa como en una cama ni la pasa mal
       else if (job?.type === 'Rest') { const cold = coldFor(w, grid, e); rate += cold ? 0.9 : 0.45; why.push(cold ? 'duerme a la intemperie en la nieve' : 'duerme en el suelo'); }
     }
     const grief = w.get(e, 'Grief');

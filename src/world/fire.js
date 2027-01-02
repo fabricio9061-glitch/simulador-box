@@ -35,9 +35,9 @@ const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, B
 const FIREPROOF = new Set(['shrine', 'memorial', 'stash', 'pile', 'well', 'plaza']);
 const STONE = new Set(['smithy', 'press']), STORE = new Set(['storage', 'camp']);
 const CHARS = new Set(['hut', 'mill', 'healer', 'granary', 'barracks', 'apiary', 'tavern', 'press', 'smithy', 'lookout', 'rack', 'market', 'storage', 'camp']);   // los que se ven tiznados mientras arden, y hasta que alguien los arregla
-const SMALL = new Set(['dock', 'pile', 'stash', 'shrine', 'memorial', 'well', 'plaza']);
+const SMALL = new Set(['leanto', 'dock', 'pile', 'stash', 'shrine', 'memorial', 'well', 'plaza']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET };
-const ART = { hut: 'la choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
+const ART = { hut: 'la choza', leanto: 'un refugio de ramas', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', dock: 'el muelle', apiary: 'el colmenar', tavern: 'la taberna', press: 'la prensa de aceite', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
 
 // Casilla → edificio (solo se arma mientras hay fuego). Los edificios grandes ocupan en el dibujo unas 3 casillas de ancho
 // y 3 de alto sobre su casilla: el fuego que llega a cualquiera de ellas los prende.

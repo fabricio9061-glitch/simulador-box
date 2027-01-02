@@ -15,6 +15,7 @@ import { canFlower } from './insects.js';
 import { antSpotNear } from './spacing.js';
 import { ORE } from './ores.js';
 import { holeHidden } from './trunk-hole.js';
+import { clearLeans } from './lean-to.js?v=931';
 import { dungClashes } from './dung-room.js';
 import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
@@ -149,6 +150,7 @@ export function noOverlap(grid, w, tick = 0, now = true) {
   grid.apartVersion = grid.buildVersion;
   if (grid.brook && grid.brookKey !== grid.brookSeen) { grid.brookSeen = grid.brookKey; moveOres(grid); }   // las piedras que habían quedado en el paso, en partidas de antes
   const dens = densSign(grid); if (dens !== grid.densSeen) { grid.densSeen = dens; fellOnDens(grid); moveOres(grid); spaceBushes(grid); }   // se cavó una casa nueva, o la partida es de antes
+  clearLeans(grid, w);                                                     // un refugio de ramas no le quita el lugar a una obra (lean-to.js)
   const list = drawings(grid, w); let sum = 7;
   for (const d of list) sum = (Math.imul(sum, 31) + d.x * 1021 + d.y * 7 + d.box[0] * 3 + d.box[2]) | 0;
   if (!now && sum === grid.apartSum && tick % (TICKS_PER_DAY / 4)) { if (tick % 10 === 0) { spaceHerbs(grid); spaceFlowers(grid, canFlower); moveNests(grid); } return; }
