@@ -9,19 +9,19 @@
 //   Cada ciudad ponía lo suyo: Egina, una tortuga; Atenas, un búho; Metaponto, una espiga. Y las cuentas de deudas son más viejas que las monedas.
 // v.coin (en la capital) = { by, who, of: gold o iron, mark, at, made, law: lo que puso quien gobierna (treasury.js) } · v.coinNo: cuándo lo hablaron y no quisieron
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=909';
+import { hourOf } from '../core/calendar.js?v=911';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
-import { goFront } from '../ai/doorway.js?v=909';
+import { goFront } from '../ai/doorway.js?v=911';
 import { mindOf } from '../ai/mind.js';
 import { skill, practice } from './skills.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { capOf, eased, formOf, freeIn, give, longing, mine } from './economy.js?v=909';
-import { brings, mintShare } from './treasury.js?v=909';
+import { capOf, eased, formOf, freeIn, give, longing, mine } from './economy.js?v=911';
+import { brings, mintShare } from './treasury.js?v=911';
 
 // De qué las hacen: de oro si hay cerca o ya tienen guardado; si no, de hierro (así pagaban en Esparta: en.wikipedia.org/wiki/Obol_(coin)).
 // per: cuántas salen de cada pedazo, lo mismo que vale el metal (market.js). ore: su número en grid.ore. job: la tarea de ir a picarlo.

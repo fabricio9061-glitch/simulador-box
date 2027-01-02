@@ -12,8 +12,8 @@ import { mindOfC } from './critter-mind.js';
 import { opinion } from './social.js';
 import { temperFelt } from '../ai/temper.js';
 import { calmOf, madOf } from './mad.js';
-import { dulled } from './unicorn-curse.js?v=909';
-import { toxFelt } from './mutagen-sick.js?v=909';
+import { dulled } from './unicorn-curse.js?v=911';
+import { toxFelt } from './mutagen-sick.js?v=911';
 
 const EVERY = 10, FIRST = 90;
 // Cómo se dice en la ficha: [él, ella, color de la etiqueta].
