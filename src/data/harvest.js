@@ -91,14 +91,14 @@ export const isFruit = kind => !!kind && FRUIT_SHAPES.has(kind[0]);
 // Qué se siembra en los campos (grid.crop). seed: lo que se gasta al sembrar · out: lo que da cada casilla · days: de semilla a cosecha (si no dice, GROW_DAYS, world/farm.js) ·
 // veg: verdura de la huerta · soil: días que deja la tierra mejor (las legumbres le devuelven nitrógeno) · bloom: de cuánto a cuánto de su crecimiento está en flor (las flores dan néctar) · bees: lo que da de más si la visitaron las abejas · top: cuánto levanta la planta madura, para el borde del campo elegido.
 export const CROPS = [
-  { id: 'wheat', name: 'trigo', seed: 'seeds', out: { wheat: 5, seeds: 2 } },
+  { id: 'wheat', name: 'trigo', seed: 'seeds', out: { wheat: 6, seeds: 2 } },
   { id: 'sunflower', name: 'girasoles', seed: 'sunseed', out: { sunseed: 5 }, bloom: [0.78, 1], bees: 1 },
   { id: 'cotton', name: 'algodón', seed: 'cotton', out: { cotton: 4 }, bloom: [0.55, 0.8], top: 3 },          // el capullo ya trae las semillas entre la fibra
-  { id: 'pea', name: 'arvejas', seed: 'vseeds', out: { pea: 5, vseeds: 2 }, days: 4, veg: true, bloom: [0.66, 0.95], soil: 8, top: 5, about: 'Son de lo primero que se puede cosechar. Las secas se guardan mucho tiempo, y la tierra queda mejor para lo que se siembre después.' },
-  { id: 'bean', name: 'habas', seed: 'vseeds', out: { bean: 5, vseeds: 2 }, days: 7, veg: true, bloom: [0.66, 1], bees: 1, soil: 8, top: 5, about: 'Llenan mucho y secas casi no se echan a perder. También dejan mejor la tierra.' },
-  { id: 'carrot', name: 'zanahorias', seed: 'vseeds', out: { carrot: 4, vseeds: 2 }, days: 4.5, veg: true, top: 3, about: 'Crecen rápido y, guardadas en un lugar fresco, aguantan mucho.' },
-  { id: 'cabbage', name: 'repollos', seed: 'vseeds', out: { cabbage: 3, vseeds: 2 }, days: 6, veg: true, top: 3, about: 'Cada repollo llena bastante, pero dura menos que las legumbres.' },
-  { id: 'squash', name: 'zapallos', seed: 'vseeds', out: { squash: 2, vseeds: 2 }, days: 7, veg: true, bloom: [0.66, 1], bees: 2, top: 3, about: 'La planta se arrastra por el suelo, con hojas grandes y flores amarillas. Es de lo que más llena.' },
+  { id: 'pea', name: 'arvejas', seed: 'vseeds', out: { pea: 6, vseeds: 2 }, days: 4, veg: true, bloom: [0.66, 0.95], soil: 8, top: 5, about: 'Son de lo primero que se puede cosechar. Las secas se guardan mucho tiempo, y la tierra queda mejor para lo que se siembre después.' },
+  { id: 'bean', name: 'habas', seed: 'vseeds', out: { bean: 6, vseeds: 2 }, days: 7, veg: true, bloom: [0.66, 1], bees: 1, soil: 8, top: 5, about: 'Llenan mucho y secas casi no se echan a perder. También dejan mejor la tierra.' },
+  { id: 'carrot', name: 'zanahorias', seed: 'vseeds', out: { carrot: 5, vseeds: 2 }, days: 4.5, veg: true, top: 3, about: 'Crecen rápido y, guardadas en un lugar fresco, aguantan mucho.' },
+  { id: 'cabbage', name: 'repollos', seed: 'vseeds', out: { cabbage: 4, vseeds: 2 }, days: 6, veg: true, top: 3, about: 'Cada repollo llena bastante, pero dura menos que las legumbres.' },
+  { id: 'squash', name: 'zapallos', seed: 'vseeds', out: { squash: 3, vseeds: 2 }, days: 7, veg: true, bloom: [0.66, 1], bees: 2, top: 3, about: 'La planta se arrastra por el suelo, con hojas grandes y flores amarillas. Es de lo que más llena.' },
 ];
 // Qué remedio sirve para cada enfermedad, del mejor al que ayuda menos.
 export const REMEDIES = { gripe: ['chamomile', 'mint'], infeccion: ['aloe', 'cotton'] };

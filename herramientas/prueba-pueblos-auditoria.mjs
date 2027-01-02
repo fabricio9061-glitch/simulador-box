@@ -113,23 +113,23 @@ test('Una extracción negativa o una bolsa sin lugar no aumenta el almacén', ()
   assert.equal(bag.items.wool, 12);
 });
 
-test('Con lugar para siete y ocho de cosecha, descarga primero y guarda todo', () => {
+test('Con lugar para ocho y nueve de cosecha, descarga primero y guarda todo', () => {
   const { bag, store, grid, harvest } = field(['bean']);
-  bag.items.cotton = 22;
+  bag.items.cotton = 24;
   assert.equal(harvest(), 'DONE');
-  assert.equal(store.items.cotton, 22);
-  assert.equal(bag.items.bean, 6);
+  assert.equal(store.items.cotton, 24);
+  assert.equal(bag.items.bean, 7);
   assert.equal(bag.items.vseeds, 2);
   assert.equal(grid.farm[grid.farmList[0]], FARM.TILLED);
 });
 
 test('Si no puede descargar, las habas quedan maduras en el campo', () => {
   const { bag, grid, harvest } = field(['bean'], 10);
-  bag.items.cotton = 22;
+  bag.items.cotton = 24;
   // El aldeano está en la casilla sembrada. La puerta del almacén queda del otro lado del agua.
   grid.cost = x => x === 7 ? Infinity : 1;
   assert.equal(harvest(), 'FAIL');
   assert.equal(grid.farm[grid.farmList[0]], FARM.RIPE);
-  assert.equal(bag.items.cotton, 22);
+  assert.equal(bag.items.cotton, 24);
   assert.equal(grid.farmReserved.size, 0);
 });

@@ -105,7 +105,7 @@ export const FOODS = { berries: 0.12, wheat: 0.16, milk: 0.14, meat: 0.22, egg: 
 const EAT_ORDER = ['glow', 'shroom', 'fish', 'meat', 'milk', 'egg', 'cherry', 'banana', 'bread', 'pitaya', 'tuna', 'berries', 'orange', 'cabbage', 'apple', 'squash', 'carrot', 'coconut', 'biznaga', 'baobab', 'walnut', 'date', 'pea', 'dfish', 'dmeat', 'bean', 'honey', 'oil', 'fat', 'wheat'];   // primero lo que se echa a perder; el trigo queda para las vacas   // cuánto quita el hambre cada unidad
 const EAT_TURN = EAT_ORDER.flatMap(f => (f === 'meat' ? RAW_MEATS : f === 'dmeat' ? DRY_MEATS : [f]).map(k => [k, f]));   // todas las carnes frescas tienen el mismo turno, y las secas también: entre ellas elige el gusto
 const WORK_TICKS = { till: 40, sow: 20, harvest: 30 };
-const SHEAF = 7;                                                                 // lo que da una casilla de trigo: 5 de grano y 2 semillas
+const SHEAF = 8;                                                                 // lo que da una casilla de trigo: 6 de grano y 2 semillas
 // Lo segado se ata en gavillas y se lleva abrazado: al que cosecha le entran tres casillas más que en la bolsa. Antes cada casilla era un viaje entero
 // al almacén, así que maduraban 17 por día, juntaban 5 y el resto se pudría con el almacén vacío.
 const BUNDLE = 3 * SHEAF, reach = inv => inv.cap + BUNDLE - total(inv);
