@@ -259,6 +259,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 
 ### Cómo se planea un pueblo
 
+- **Dónde queda el centro** (v950): `campNear` (`world/camp-spot.js`) busca lo más cerca caminando, con `landField`, igual que la frontera. Pide lugar para una casa. **Trampa:** no lo vuelvas a `ground.js`: `townplan.js` ya lo importa y el ciclo deja el juego sin abrir.
 - `world/townplan.js` decide todos los lugares. `landField` mide la distancia **caminando** desde el centro, sin cruzar agua ni roca; de ahí salen los puntajes de `chooseSite` (edificios), `chooseField` y `growField` (campos), los caminos (`streetSystem`) y el territorio (`claimLand`). Para cambiar dónde va algo se toca ese puntaje, no cada sistema.
 - `grid.street`: 2 es camino, 1 es el costado. No se guarda; se rehace con `village.streets`.
 - **Casas en hilera** (v885): `besides` e `inRow` (`world/build-room.js`) dicen si una casa queda pegada a otra, a 4 casillas justas de costado (`PITCH`, hasta `ROW`). Sus cajas comparten una columna a propósito: todo control nuevo de «encimado» entre edificios tiene que preguntar `inRow`. **Trampa:** `village.rooted` es solo «ya se instalaron»; la v851 lo usó de contador de tocones y rompió el orden de las obras (ahora es `stumpsOut`).
