@@ -5,15 +5,15 @@
 // De la vida real: el que siente algo como sagrado no lo cambia por nada, y actúa aunque le cueste caro (Atran, «The Devoted Actor», Current Anthropology 2016). Cuántos hay y qué los cambia lo decidimos nosotros.
 // fe.zeal = { k: en quién, at }   fe.woke = { k, at, why }   blind(w, e, k), en faith.js, lo consultan los demás archivos.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=910';
+import { hourOf } from '../core/calendar.js?v=911';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { tally } from './brawl.js?v=910';
-import { adultsOf } from './orders.js?v=910';
-import { creed, feOf, godById, nudge } from './faith.js?v=910';
+import { tally } from './brawl.js?v=911';
+import { adultsOf } from './orders.js?v=911';
+import { creed, feOf, godById, nudge } from './faith.js?v=911';
 
 const PRONE = 0.1, log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };
 const inWho = k => (k === 'you' ? 'en vos' : `en ${godById(k)?.name ?? 'un dios que ya nadie nombra'}`);
