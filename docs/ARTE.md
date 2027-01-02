@@ -542,7 +542,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![Construcciones](img/construcciones.jpg)
 
-Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El ayuntamiento es un castillo de piedra con torres de techo rojo y banderas del reino que flamean. 
+Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El campamento usa esas mismas tres casas después de la carpa, con su fogata al costado (v921). El castillo, que va aparte, es de piedra con torres de techo rojo y banderas del reino que flamean. 
 
 Cómo se dibujan (v252, `render/build-kit.js`):
 
@@ -618,6 +618,7 @@ Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibu
 - Están como variables en `:root` de `index.html`: usalas, no repitas el color.
 - **Letra:** Inter para todo lo que se lee. Tiny5 (pixel) solo para títulos y reloj; la anterior se cambió porque el 5 parecía un 8.
 - **Menú de abajo** (v551, `.toolbar` en `index.html`, `ui/tools.js`): una barra pegada al borde con seis pestañas redondeadas arriba, separadas de la barra (v747; Terreno, Construir, Vida, Civilizaciones, Divinidad, Ver). Cerrada, cada pestaña lleva dibujo y nombre; abierta, solo el dibujo, y la elegida en ámbar con su nombre. La pestaña de lo que tenés en la mano lleva el borde ámbar más grueso. Adentro, a la izquierda, cerrar (rojo ladrillo `#a5412f`) y ver los nombres; después las fichas. Arriba de las fichas, la manija: arrastrando la barra hacia abajo (`setDown`) se baja entera y queda solo la manija con una flecha. `--barh` es su alto real. En PC, reloj y velocidad arriba a la izquierda, censo y engranaje arriba a la derecha, ficha a la izquierda y cartel de lo que señalás abajo a la derecha.
+- **Vista previa sobre el mapa** (v917, `ui/brush-preview.js`). Contorno de 2 px sobre otro oscuro de 4 px y relleno translúcido. Rojo al derribar, quitar o encontrar un obstáculo, verde si se puede construir y dorado al pintar. La medida va debajo del puntero en Inter de 13 px y sube si choca con la barra. Derribar usa cuadrados de 1, 3, 9 o 17 casillas de lado. La granja y los cortes por casilla siguen filas escalonadas. Desde la v920 todos los pinceles empiezan con un cuadrado de 1 × 1. En los tamaños mayores, Terreno muestra el radio del pincel, que pierde fuerza hacia el borde. En pantalla táctil la marca dura 600 ms después de soltar.
 - **El costado** (v551, `.side`): en el borde izquierdo, afuera de la barra y apoyado encima. De arriba a abajo: el pincel (punto blanco), para qué pueblo es la obra y lo que tenés en la mano, con su nombre y una cruz para soltarlo. Con una ficha abierta en PC se corre a su lado. Los FPS (`#fps`, v562) no van sueltos sobre el mapa: son parte del segundo renglón del reloj.
 - **Fichas del menú** (v446 y v551): cuadradas, de `--th` (48 px en PC, 46 en el celular, 40 acostado), solo el dibujo, en dos filas por grupos (`.pack`) con una línea de 2 px en el medio. La elegida lleva borde ámbar, no relleno. El nombre sale en el cartel al señalarla, en el costado al elegirla, y en todas con el botón de los nombres (v555): la misma barra, con fichas de `--rw` por `--rh` (80 x 72 px en PC) y el nombre debajo, hasta dos renglones; en Vida suma arriba el buscador y los grupos. Los grupos están en `ROLES` y `PACKS` de `ui/tools.js`, y adentro de cada uno los parecidos van seguidos, porque se acomodan de a dos (arriba y abajo).
 
@@ -670,3 +671,5 @@ Los círculos en el pasto (v765, `laidTone` en `render/grass.js`): un disco de 1
 ## Aves con frío y con calor (v733)
 
 `birdWeather(c, s, t)` (`render/avian.js`) convierte lo que siente el cuerpo (`c.cal`) en tres grados de esponjado (`puff`) o de calor (`hot`) y en lo abierto del pico (`pant`), de a poco. Un ave nueva hecha con `perched` ya lo tiene; una dibujada aparte lo llama y suma los tres números a su llave de dibujo. `B.tuck` es la pata escondida, `B.droop` lo caída que va el ala. Fuentes: Stanford Birds, «Temperature Regulation and Behavior»; Tattersall y otros, Science 2009 (el pico del tucán); penguinworld.com, «Thermoregulation».
+
+**El bebedero y el comedero (v922).** Una casilla de 16 puntos de ancho, con el pie en la fila 13 (`GROUND` en `walls.js`). Lo de adentro se ve por niveles (cinco, `STEPS`): el agua, en tres filas, y el pasto o el trigo en un montón que asoma arriba de los listones. El agua quieta usa `M.water`, de `build-kit.js`.

@@ -38,14 +38,14 @@ export class Grid {
   oreList; caves; hives; anthills; burrows; bearDens; swallowNests; rubs; claws; apeNests; sunned; tidied; coalMines; coalLaid; bushRoom; rills; swept;
   looseTermites; weedHand; bareNests; nutCaches; hungFungi; nestV; webs; looseSwarms; lakes; lakeId; lakeRank; lakesFor; lakeWet; lakeFlooded; lakeVersion; critterState; bugLife; bugs; tamers; lifeless;
   pen; laid; pensVersion; terrPens; terrUp; terrKey; madeAt; terr; terrVersion; terrColors; terrRealm; rocky; hadDesert; plantV; plantK; plantList; plantAt;
-  sunRoofs; lore; densSeen; apartSum; roofs; drawnOver; drawnFront; tickNow; fire; fireList; wind; _cold; _monkeys; _beach; _cayoung; _menace;
+  sunRoofs; lore; densSeen; apartSum; roofs; drawnOver; drawnSolid; drawnFront; tickNow; fire; fireList; wind; _cold; _monkeys; _beach; _cayoung; _menace;
   streetsOf; street; moveNews; spoils; browse; eth; pickReserved; halfDone; stumpReserved; bushReserved; cowReserved; aloft; shipsOut; dead; dangers;
   soak; brookKey; brook; brookSeen; beetleNose; flowerAcc; flowerCursor; drift; escortReq; saveSpots; weather; hot; dryDays; obsidianCount; claimKey;
   mojones; claim; apiaries; flowerCapN; flowerCount; starved; blooming; bloomSample; grassyCount; grassSample; monkeyAte; caimanKills; scraps; newHuts;
   roofsAt; homesAt; inks; spraints; spraintSeq; arena; arrows; balance; blasts; bolt; boom; brawls; burrowSeq; byHand; clayPits; cracks; craterAt;
   craters; cropHurt; cropLost; deserted; dried; falling; fauna; fieldsLost; filled; fireKills; fireMax; fireSince; fireTaken; fireTop; floodedAt;
   ghosts; jagKills; landLost; lastTown; lavaCrops; lavaRock; lavaSunk; lavaWas; midStep; moult; nave; naveLog; noWay; nuts; oreVersion; plague;
-  polarKills; pours; quakes; quarry; raised; bigSteps; bigVisit; bigNews; bigToldAt; tossed; floats; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews;
+  polarKills; pours; quakes; quarry; raised; bigSteps; bigVisit; bigNews; bigToldAt; tossed; floats; seaMask; snag; sowNests; spears; speed; storm; stubs; sun; surge; swarmId; swarmNews; termiteNews; troughs; troughsV; troughBy;
   tickAlpha; torn; tornados; bridges; volcVersion; wave; webSeq; wrecks;
   constructor(map) {
     for (const k of HIDDEN) Object.defineProperty(this, k, { value: undefined, writable: true, configurable: true, enumerable: false });

@@ -3,24 +3,28 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=922';
+import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=923';
 import { chooseSite } from './townplan.js';
 import { opinion } from './social.js';
 import { factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=922';
-import { raiseWorks } from './raise-works.js?v=922';
-import { agreed } from './plea.js?v=922';
+import { landSite, startGrab } from './encroach.js?v=923';
+import { raiseWorks } from './raise-works.js?v=923';
+import { courtOf, isCastle, openBeds } from './castle.js?v=923';
+import { agreed } from './plea.js?v=923';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
 // Niveles de vivienda: cada mejora pide más material y da más camas.
 export const LEVELS = {
-  1: { name: 'Choza', beds: 2 },
+  1: { name: 'Choza', beds: 2, cost: { wood: 6 }, ticks: 240 },     // (esto lo paga el campamento: una familia la levanta de cero, build.js)
   2: { name: 'Casa de madera', beds: 3, cost: { wood: 8 }, ticks: 300 },
   3: { name: 'Casa de piedra', beds: 4, cost: { stone: 6, wood: 2 }, ticks: 450 },
 };
+// El campamento crece igual que una casa: carpa, choza, cabaña de madera y casa de piedra (lo pidió el dueño el 2 ene). Sin `level` es la carpa.
+const CAMP_NEWS = { 1: 'Cambiaron la carpa del campamento por una choza', 2: 'El campamento ya es una cabaña de madera', 3: 'El campamento ya es una casa de piedra' };
+const campReady = (v, lv, adults) => (lv === 0 ? v.huts.length >= 2 : lv === 1 ? v.huts.length >= 3 && adults >= 5 : v.huts.length >= 5 && adults >= 8);
 // Material que todavía falta para la mejora en curso.
 export function upgradeMissing(st) {
   const up = st.upgrade, out = {};
@@ -28,10 +32,12 @@ export function upgradeMissing(st) {
   for (const [k, n] of Object.entries(upgradeOf(st).cost)) if (n - (up.have[k] ?? 0) > 0) out[k] = n - (up.have[k] ?? 0);
   return out;
 }
-export function finishUpgrade(w, village, hut) {
-  const st = w.get(hut, 'Structure'), lv = upgradeOf(st);
+export function finishUpgrade(w, grid, village, hut, tick = grid.tickNow ?? 0) {
+  const st = w.get(hut, 'Structure'), lv = upgradeOf(st), camp = st.kind === 'camp';
+  if (camp) (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: CAMP_NEWS[st.upgrade.to] });
   if (st.upgrade.brick) st.brick = 1;
   st.level = st.upgrade.to; st.beds = lv.beds; st.name = lv.name;
+  if (st.kind === 'camp') { st.name = `${lv.name.replace(/^Casa de madera$/, 'Cabaña')} del campamento`; grid.buildVersion++; }   // sigue siendo el depósito de todos; la fogata pasa al costado (camp-fire.js)
   delete st.upgrade; village.upgrading = null; village.upgradeNeed = null; village.upgradeBy = null;
 }
 
@@ -106,7 +112,8 @@ function setHut(w, e, hut) {
 export function rehome(w, village) {
   const huts = village.huts.filter(h => w.has(h, 'Structure'));
   village.huts = huts;
-  const roomy = () => huts.find(h => { const s = w.get(h, 'Structure'); return adultsIn(w, s) < s.beds; });
+  const fort = huts.find(h => isCastle(w.get(h, 'Structure'))) ?? null, common = huts.filter(h => !isCastle(w.get(h, 'Structure')));   // las camas del castillo son de la familia de quien guía
+  const roomy = () => common.find(h => { const s = w.get(h, 'Structure'); return adultsIn(w, s) < s.beds; });
   const id = village.id ?? 0, ours = e => (w.get(e, 'Home').village ?? 0) === id;   // solo la gente de este pueblo: w puede ser el mundo entero
   for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home') && ours(o)); }
   const homeless = [];
@@ -120,6 +127,7 @@ export function rehome(w, village) {
     }
     if (home.hut == null || !w.has(home.hut, 'Structure') || !w.get(home.hut, 'Structure').owners.includes(e)) { home.hut = null; homeless.push(e); }   // o su casa era de otro pueblo (partidas de antes de la v534)
   }
+  if (fort != null) moveCourt(w, village, fort, common);
   for (const h of huts) {
     const s = w.get(h, 'Structure');
     let extra = adultsIn(w, s) - s.beds;
@@ -131,11 +139,22 @@ export function rehome(w, village) {
   const free = h => { const s = w.get(h, 'Structure'); return s.beds - adultsIn(w, s); };
   for (const e of homeless) {
     const p = w.get(e, 'Family')?.partner, ph = p != null && w.has(p, 'Home') ? w.get(p, 'Home').hut : null;
-    const h = huts.includes(ph) && ph !== w.get(e, 'Home').hut && free(ph) > 0 ? ph : (p != null ? huts.find(q => free(q) > 1) : null) ?? roomy();   // con su pareja; si no, donde entren los dos
+    if (fort != null && w.get(e, 'Home').hut === fort && !common.length) continue;
+    const h = common.includes(ph) && ph !== w.get(e, 'Home').hut && free(ph) > 0 ? ph : (p != null ? common.find(q => free(q) > 1) : null) ?? roomy();   // con su pareja; si no, donde entren los dos
     if (h == null) break;
     setHut(w, e, h);
   }
-  reunite(w, huts);
+  reunite(w, common);
+}
+// Quién duerme en el castillo (castle.js). El que ya no es de la familia de quien guía se va cuando hay una cama en otra casa: nadie queda en la calle.
+function moveCourt(w, village, fort, common) {
+  const s = w.get(fort, 'Structure'), court = courtOf(w, village), free = h => { const q = w.get(h, 'Structure'); return q.beds - adultsIn(w, q); };
+  for (const o of s.owners.filter(o => isAdult(w, o) && !court.includes(o))) { const h = common.find(q => free(q) > 0); if (h == null) break; setHut(w, o, h); }
+  for (const e of court) {
+    if (w.get(e, 'Home').hut === fort || !isAdult(w, e) || (e !== court[0] && free(fort) <= 0)) continue;   // los hijos chicos van con la madre
+    const mate = w.get(e, 'Family')?.partner; if (e !== court[0] && mate != null && mate !== court[0] && w.has(mate, 'Home') && !court.includes(mate)) continue;   // un hijo o una madre que ya armó su casa se queda en ella
+    setHut(w, e, fort);
+  }
 }
 // La pareja que quedó en casas distintas (las primeras casas se llenan de a uno, a medida que se levantan) se muda junta si se lleva bien:
 // a la que tenga una cama libre o cambiándose con alguien que tampoco vive ahí con su pareja. Sin esto, dos de cada tres parejas dormían separadas (v821).
@@ -165,7 +184,7 @@ function planUpgrade(w, grid, village, tick) {
     return;
   }
   village.huts = village.huts.filter(h => w.has(h, 'Structure'));    // una casa quemada ya no cuenta
-  village.upgrading = village.huts.find(h => w.get(h, 'Structure').upgrade) ?? null;   // tras cargar una partida
+  village.upgrading = [village.storage, ...village.huts].find(h => h != null && w.get(h, 'Structure')?.upgrade) ?? null;   // tras cargar una partida
   if (village.upgrading != null) { village.upgradeNeed = upgradeMissing(w.get(village.upgrading, 'Structure')); return; }
   village.upgradeNeed = null;
   if (grid.planList.some(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0))) return;               // primero, lugar para todos
@@ -178,13 +197,17 @@ function planUpgrade(w, grid, village, tick) {
   let best = null, score = -1;
   for (const h of village.huts) {
     const st = w.get(h, 'Structure'), lv = st.level ?? 1;
-    if (st.igloo || st.pod || st.folk || lv >= 3 || (!tight && (st.owners.length <= st.beds || (lv === 2 && adults < 8)))) continue;
+    if (st.igloo || st.pod || st.folk || st.hall || lv >= 3 || (!tight && (st.owners.length <= st.beds || (lv === 2 && adults < 8)))) continue;
     const s = (3 - lv) * 10 + st.owners.length;
     if (s > score) { score = s; best = h; }
   }
+  const camp = !tight && village.storage != null ? w.get(village.storage, 'Structure') : null;
+  if (camp?.kind === 'camp' && !camp.hall && !camp.folk && !camp.alien) {     // el del centro es una casa más en la cuenta: lo usan todos
+    const lv = camp.level ?? 0; if (lv < 3 && campReady(village, lv, adults) && (3 - lv) * 10 + 3 > score) best = village.storage;
+  }
   if (best == null) return;
   const st = w.get(best, 'Structure');
-  st.upgrade = { to: (st.level ?? 1) + 1, have: {}, work: 0 };
+  st.upgrade = { to: (st.level ?? (best === village.storage ? 0 : 1)) + 1, have: {}, work: 0 };
   if (st.upgrade.to === 3 && ((store?.items.brick ?? 0) >= BRICK_HOUSE.cost.brick || (village.clay?.near?.length && (store?.items.stone ?? 0) < LEVELS[3].cost.stone))) st.upgrade.brick = 1;   // con ladrillos, si ya los tienen o si les falta piedra
   village.nextUpgradeAt = tick + 2 * TICKS_PER_DAY;
   village.upgrading = best; village.upgradeNeed = upgradeMissing(st);
@@ -209,7 +232,7 @@ export function housingSystem(w, grid, village, tick) {
   rehome(w, village);
   let people = 0, beds = 0;
   for (const e of w.query('Home')) people += w.has(e, 'Pregnancy') ? 2 : 1;                         // todos, niños incluidos: cada uno tendrá su cama
-  for (const h of village.huts) beds += w.get(h, 'Structure').beds;
+  for (const h of village.huts) beds += openBeds(w.get(h, 'Structure'));
   const pending = grid.planList.filter(i => grid.plan[i] === BUILD.HUT && grid.planOwner[i] === (village.id ?? 0)).length;
   settleDown(grid, village, people, beds, tick);
   const camped = w.get(village.storage, 'Structure')?.kind !== 'stash';    // modo Dios: primero el campamento, después las chozas

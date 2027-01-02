@@ -2,7 +2,7 @@
 // ahumadero de los orcos. Es la ronda de piedras tal como se dibuja; world/solid.js toma de acá su huella. Si se corre el dibujo de uno, se corre acá.
 // Nadie queda echado encima: ni gente, ni animales, ni un cuerpo (1 ene). El que se echa pregunta con overFire; al que ya quedó lo saca world/off-fire.js o
 // ai/dry-bed.js. La pira de un entierro no está en la lista: ahí el cuerpo va a propósito.
-import { fireSpot } from './camp-fire.js';
+import { fireAside, fireSpot } from './camp-fire.js';
 
 const AT = {                                                              // [corrido en x, en y, medio ancho, medio alto], en casillas
   plaza: [0, 0, 0.85, 0.42], camp: [-1.25, 0.52, 0.7, 0.36], hall: [0, -0.28, 0.66, 0.32], hearth: [0, 0.57, 0.78, 0.36], pit: [0, 0.6, 0.78, 0.34], smoker: [0, 0.66, 0.75, 0.22],
@@ -10,9 +10,10 @@ const AT = {                                                              // [co
 // El fuego de un edificio, o null. p: su Position.
 export function ringOf(grid, st, p) {
   if (st.loose || st.cave != null || st.kind === 'work' || st.kind === 'ruin') return null;
-  const k = st.folk === 'neander' ? (st.hearth ? 'hearth' : null) : st.folk === 'orc' ? (st.kind === 'pit' || st.kind === 'smoker' ? st.kind : null) : st.folk || st.alien ? null : st.kind === 'plaza' ? 'plaza' : st.kind === 'camp' ? (st.hall ? 'hall' : 'camp') : null;
+  const k = st.folk === 'neander' ? (st.hearth ? 'hearth' : null) : st.folk === 'orc' ? (st.kind === 'pit' || st.kind === 'smoker' ? st.kind : null) : st.folk || st.alien ? null : st.kind === 'plaza' ? 'plaza' : st.kind === 'camp' ? (fireAside(st) ? 'hall' : 'camp') : null;
   if (!k) return null;
-  const [dx, dy, rx, ry] = AT[k], [x, y] = k === 'hall' ? fireSpot(grid, p) : [p.x, p.y];
+  const [dx, dy, rx, ry] = AT[k], [x, y] = k === 'hall' ? fireSpot(grid, p, st) : [p.x, p.y];
+  if (k === 'hall') st.fireAt = [x, y];
   return { k, x: x + dx, y: y + dy, rx, ry };
 }
 // Todos, y cuáles pueden tocar a quien esté en cada casilla. Se rearma cuando cambia una construcción, y cada tanto por las dudas.

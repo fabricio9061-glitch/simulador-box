@@ -6,7 +6,8 @@ import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
 import { shunned } from './shunned.js';
-import { dropLost } from './drive.js?v=922';
+import { dropLost } from './drive.js?v=923';
+import { penWater, rainIn } from './troughs.js';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -70,7 +71,8 @@ export function ranchSystem(w, grid, tick, towns = []) {
   if (grid.pensVersion !== grid.buildVersion) { detectPens(grid); grid.pensVersion = grid.buildVersion; fellYard(grid, penYard(grid)); }
   for (const pen of grid.pens) pen.cows = 0;
   dropLost(w);
-  const hungry = [], hay = [], milkable = [], shearable = [], byPen = new Map();
+  rainIn(grid);
+  const hungry = [], hay = [], dry = [], milkable = [], shearable = [], byPen = new Map();
   let chickens = 0;
   for (const e of [...w.query('Livestock', 'Health')]) {
     const ls = w.get(e, 'Livestock'), p = w.get(e, 'Position'), pen = penOf(grid, p);
@@ -81,7 +83,8 @@ export function ranchSystem(w, grid, tick, towns = []) {
     grid.pens[pen].cows++;
     (byPen.get(pen) ?? byPen.set(pen, []).get(pen)).push(e);
     const id = w.get(e, 'Species').id, adult = lifeStage(w, e) !== 'young', adultFemale = w.get(e, 'Sex').sex === 'F' && adult;
-    const fed = w.get(e, 'Needs').hunger > 0.4;
+    const fed = w.get(e, 'Needs').hunger > 0.4 && (w.get(e, 'Needs').thirst ?? 1) > 0.25;   // con sed tampoco da leche, ni lana, ni huevos
+    if ((w.get(e, 'Needs').thirst ?? 1) < 0.45 && !penWater(grid, pen)) dry.push(e);   // le tienen que traer agua (ai/jobs/pen-jobs.js)
     if (id === 'cow' || id === 'goat') {                               // leche (vacas y cabras)
       if (adultFemale && fed) ls.milk = Math.min(1.5, ls.milk + 50 / TICKS_PER_DAY);
       if (adultFemale && ls.milk >= 1) milkable.push(e);
@@ -113,7 +116,7 @@ export function ranchSystem(w, grid, tick, towns = []) {
     if (g.bad) continue;                                                 // podrido o roto: no sirve para comer
     if (!g.fertile || chickens >= KEEP_CHICKENS) eggs.push(egg);
   }
-  grid.ranch = { hungry, hay, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
+  grid.ranch = { hungry, hay, dry, milkable, shearable, eggs, chickens, cull, room: grid.pens.some(p => p.cows < p.cap), count: grid.pens.reduce((a, p) => a + p.cows, 0) };
 }
 
 // Los que sobran: de cada especie queda un macho y dos hembras, los más jóvenes. Primero los machos de sobra y después los de más edad; las preñadas, nunca.
