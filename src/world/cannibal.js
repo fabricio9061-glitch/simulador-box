@@ -28,6 +28,7 @@ import { adultsOf, sentence } from './orders.js?v=905';
 import { temperOf } from './society.js?v=905';
 import { rulerOf } from './peoples.js?v=905';
 import { allVillages } from './kingdoms.js';
+import { alibis, covered, framed, truth } from './blame.js?v=905';
 import { hear, newsExile, newsFlesh, newsOf } from './tidings.js?v=905';
 
 const FAR = 22, EYES = 9, BITE = 10, FEED = 0.45, KIN = new Set(['pareja', 'hijo', 'padre', 'hermano']);
@@ -119,7 +120,7 @@ export function ateFlesh(ctx, e, dead, W, kill) {
 export const takeFrom = (w, e, dead) => { const c = w.get(dead, 'Carcass'); c.meat = Math.max(1, c.meat - BITE); (c.flesh ??= { by: [], seen: {} }).seen[e] = 1; if (!c.flesh.by.includes(e)) c.flesh.by.push(e); };
 // Lo vieron, o salió todo bien: la noticia nace acá, y de ahí en más va de boca en boca. Devuelve cuántos lo vieron.
 export function known(ctx, e, W, x, see) {
-  const { w, tick } = ctx, K = state(w.get(e, 'Brain')); newsFlesh(w, ctx.root ?? ctx.village, e, W, x, see, tick);
+  const { w, tick } = ctx, K = state(w.get(e, 'Brain')); newsFlesh(w, ctx.root ?? ctx.village, e, W, x, see, tick); if (x.sold?.length) { K.sold = x.sold.map(o => nameOf(w, o)); tally(ctx.grid, 'canibalMiente'); }
   if (x.tried) { K.told = W.name; K.toldF = W.fem; } else if (see.length) K.caught = [...new Set([...(K.caught ?? []), ...see.map(o => nameOf(w, o))])].slice(-4);
   if (see.length) tally(ctx.grid, 'canibalLoVen'); return see.length;
 }
@@ -130,7 +131,7 @@ export function cannibalSystem(w, grid, root, tick) {
   // El que encuentra un cuerpo así se da cuenta, aunque no sepa quién fue.
   for (const dead of grid.dead ?? []) {
     const c = w.get(dead, 'Carcass'), T = c?.flesh; if (!T || c.wrap) continue;
-    for (const o of watchers(w, dead, null, 5)) {
+    for (const o of watchers(w, dead, null, 5)) { if (!T.by.includes(o) && !T.found) { T.found = tick; for (const k of T.by) if (well(w, k)) state(w.get(k, 'Brain')).found = tick; }
       if (T.seen[o]) continue; T.seen[o] = 1; if (newsOf(w, o).some(N => N.k === 'flesh' && N.d.vict === dead)) continue; const M = w.get(o, 'Mood'), rel = c.who.ties[o]?.[0], near = rel && rel !== 'rival';
       if (M) M.stress = Math.min(0.95, M.stress + (near ? 0.25 : 0.12)); feel(w, o, near ? 'enojo' : 'miedo', `alguien comió del cuerpo de ${c.who.name}`, tick, 600); w.get(o, 'Brain').horror = { name: c.who.name, at: tick }; tally(grid, 'canibalEncuentran');
       if (!T.log && lifeStage(w, o) !== 'young') { T.log = 1; log(allVillages(root).find(v => (v.id ?? 0) === townOf(w, o)), tick, `${nameOf(w, o)} encontró el cuerpo de ${c.who.name} y vio que alguien había comido de él`); }
@@ -138,24 +139,35 @@ export function cannibalSystem(w, grid, root, tick) {
   }
   if (tick % 60 === 5) for (const v of allVillages(root)) judge(w, grid, root, v, tick);
 }
-// Cuando lo sabe más de la mitad, el pueblo se junta y decide. Cada uno vota según lo que piensa. Por hambre a veces lo perdonan; por matar, casi nunca.
+// Cuando más de la mitad cree que fue la misma persona, el pueblo se junta y decide; o antes, si la entrega uno de los suyos. Juzgan a quien creen que fue, haya sido o no (blame.js).
+// Cada uno vota según lo que piensa. Por hambre a veces lo perdonan; por matar, casi nunca. T.judged: a quiénes ya juzgaron por esto.
 export function judge(w, grid, root, v, tick) {
   for (const T of v.talk ?? []) {
-    if (T.k !== 'flesh' || T.judged || tick - T.at > 8 * TPD || v.sentence || v.trek || v.evac) continue; const e = T.d.who, R = rulerOf(w, v); if (!well(w, e) || townOf(w, e) !== (v.id ?? 0)) continue;
-    const all = adultsOf(w, v).filter(o => o !== e && !w.has(o, 'Carcass')), K = all.map(o => [o, newsOf(w, o).find(N => N.id === T.id)]).filter(([, N]) => N && N.take !== 'doubt'); if (all.length < 3 || K.length < 3 || K.length * 2 <= all.length) continue;
-    if (R === e) continue;                                               // al que manda nadie lo juzga: lo que pierde es el cariño de los suyos, y con eso el mando
-    T.judged = tick; const grave = ([, N]) => (N.d.kill || N.d.tried ? 1 : 0), worst = K.filter(grave).length * 2 > K.length, out = K.filter(q => votes(w, q[0], e, q[1])), n = nameOf(w, e), f = F(w, e), x = one(T.d.victN), many = `${out.length} de ${K.length}`;
-    for (const o of all) if (!K.some(q => q[0] === o)) hear(w, root, o, T, { ...K[0][1].d }, { c: 0.85 }, tick);   // los que no sabían se enteran ahí
-    if (out.length * 2 <= K.length) { log(v, tick, `El pueblo se juntó por lo que hizo ${n} y votó que se quede${worst ? '' : `: tenía hambre, y ${T.d.victF ? 'ella ya estaba muerta' : 'él ya estaba muerto'}`}. ${many} querían echar${f ? 'la' : 'lo'}`); tally(grid, 'canibalPerdon'); feel(w, e, 'alegria', 'el pueblo le dio otra oportunidad', tick, 600); continue; }
-    const mad = K.filter(([, N]) => N.take === 'mad').length * 2 > K.length, kill = worst && T.d.kill && R != null && !v.race && all.length >= 6 && (temperOf(w, R) === 'tirano' || mad && mindOf(w, R).bold > 0.5) && !kin(w, R, e);
+    if (T.k !== 'flesh' || tick - T.at > 8 * TPD || v.sentence || v.trek || v.evac || v.banish?.length) continue; if (typeof T.judged === 'number') T.judged = [T.d.who]; const was = T.judged ?? [];
+    const town = adultsOf(w, v).filter(o => !w.has(o, 'Carcass')), all = town.map(o => [o, newsOf(w, o).find(N => N.id === T.id)]).filter(([, N]) => N && N.take !== 'doubt'), say = {};
+    for (const [o, N] of all) if (N.d.who !== o) say[N.d.who] = (say[N.d.who] ?? 0) + 1;
+    const e = Object.keys(say).map(Number).filter(x => !was.includes(x) && well(w, x) && townOf(w, x) === (v.id ?? 0)).sort((a, b) => (T.turned === b ? 99 : say[b]) - (T.turned === a ? 99 : say[a]))[0]; if (e == null || town.length < 4) continue;
+    const rest = town.filter(o => o !== e), told = T.turned === e; if (!told && (say[e] < 3 || say[e] * 2 <= rest.length)) continue;
+    if (rulerOf(w, v) === e) continue;                                   // al que manda nadie lo juzga: lo que pierde es el cariño de los suyos, y con eso el mando
+    const hid = told ? null : covered(w, e, T.id), n = nameOf(w, e), f = F(w, e); if (hid != null) { if (!T.lost) { T.lost = tick; log(v, tick, `Nadie encuentra a ${n}, y ${nameOf(w, hid)} dice que no ${f ? 'la' : 'lo'} vio`); tally(grid, 'noLoEncuentran'); } continue; }
+    const first = all.find(([o, N]) => o !== e && N.d.who === e)[1]; T.judged = [...was, e];
+    for (const o of rest) if (!all.some(q => q[0] === o)) hear(w, root, o, T, { ...first.d }, { c: 0.85 }, tick);   // los que no sabían se enteran ahí
+    const K = rest.map(o => [o, newsOf(w, o).find(N => N.id === T.id)]).filter(([, N]) => N && N.take !== 'doubt'), B = K.filter(([, N]) => N.d.who === e), R = rulerOf(w, v), cover = alibis(w, e, rest, T.id);
+    const grave = ([, N]) => (N.d.kill || N.d.tried ? 1 : 0), worst = B.filter(grave).length * 2 > B.length, x = one(T.d.victN);
+    const out = K.filter(([o, N]) => (N.d.who === e ? votes(w, o, e, N, cover.length, B.some(([, q]) => q.saw === 1)) : N.d.who === o)), many = `${out.length} de ${K.length}`;   // el que lo hizo de verdad vota para que pague el otro
+    if (cover.length) log(v, tick, `${nameOf(w, cover[0])} juró que ${n} no tuvo nada que ver`);
+    const real = e === T.d.who; if (real) truth(w, grid, v, T, B.map(q => q[0]), tick);
+    if (out.length * 2 <= K.length) { log(v, tick, `El pueblo se juntó por ${worst ? `la muerte de ${x}` : `lo que hizo ${n}`} y votó que ${n} se quede${worst ? '' : `: tenía hambre, y ${T.d.victF ? 'ella ya estaba muerta' : 'él ya estaba muerto'}`}. ${many} querían echar${f ? 'la' : 'lo'}`); tally(grid, 'canibalPerdon'); feel(w, e, 'alegria', 'el pueblo le dio otra oportunidad', tick, 600); continue; }
+    const mad = B.filter(([, N]) => N.take === 'mad').length * 2 > B.length, kill = worst && !B.every(([, N]) => N.d.tried) && R != null && !v.race && rest.length >= 6 && (temperOf(w, R) === 'tirano' || mad && mindOf(w, R).bold > 0.5) && !kin(w, R, e);
     log(v, tick, `El pueblo votó ${kill ? 'condenar a muerte' : 'echar'} a ${n} ${worst ? (T.d.tried ? `porque quiso matar a ${x}` : `por la muerte de ${x}`) : `porque comió del cuerpo de ${x}`}: ${many}`); tally(grid, kill ? 'canibalMuerte' : 'canibalEchado');
+    if (!real) framed(w, grid, v, T, e, kill ? 'kill' : 'exile', tick);
     if (R != null && !v.race) sentence({ w, grid, tick, village: v, root }, R, e, kill ? 'kill' : 'exile', true);
     else { newsExile(w, root, v, { who: e, by: R, doer: R, kind: 'exile', at: tick, voted: true, name: n }, 'gone', [], tick); (v.banish ??= []).push({ who: e, fled: false, by: R }); }
   }
 }
-const votes = (w, o, e, N) => {
-  if (kin(w, o, e)) return false; const op = opinion(w, o, e), m = mindOf(w, o), grave = N.d.kill || N.d.tried;
-  return ({ mad: 0.75, fear: 0.6, horror: 0.36, calm: 0.15, pity: 0 }[N.take] ?? 0.2) + (grave ? 0.3 : 0) - 0.35 * op - 0.2 * m.social + 0.1 * m.nervous + (hash(o, N.at, 6420) - 0.5) * 0.25 > 0.42;
+const votes = (w, o, e, N, cover, eye) => {
+  if (kin(w, o, e)) return N.way === 'turn'; const op = opinion(w, o, e), m = mindOf(w, o), grave = N.d.kill || N.d.tried, sure = N.saw === 1 ? 0 : (eye ? 0.05 : 0.25) + 0.3 * (1 - N.c) + 0.08 * Math.min(2, cover) * (1 - 0.5 * m.nervous);   // el que no lo vio puede dudar: mucho si no lo vio nadie, y más si los suyos juran por él
+  return ({ mad: 0.75, fear: 0.6, horror: 0.36, calm: 0.15, pity: 0 }[N.take] ?? 0.2) + (grave ? 0.3 : 0) - sure - 0.35 * op - 0.2 * m.social + 0.1 * m.nervous + (hash(o, N.at, 6420) - 0.5) * 0.25 > 0.42;
 };
 
 // ---- en palabras ----
@@ -173,7 +185,7 @@ export function cannibalThought(w, e, tick) {
 export function cannibalText(w, e, tick) {
   const K = w.get(e, 'Brain')?.flesh; if (!K) return ''; const f = F(w, e), L = [], seen = K.caught?.length ? ` ${K.caught.length > 1 ? 'Lo vieron' : 'Lo vio'} ${K.caught.map(one).join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : ' Nadie lo vio.';
   if (K.n) L.push(`Se moría de hambre y comió del cuerpo de ${K.name}${K.n > 1 ? `; ya lo hizo ${K.n} veces` : ''}. No se lo perdona.${seen}`);
-  if (K.kills) L.push(`Mató a ${K.kills > 1 ? `${K.kills} personas` : K.killN}, y no le pesa.${seen}`); if (K.tried) L.push(`Quiso matar a ${K.triedN} y no pudo.${K.told === K.triedN ? ` ${K.toldF ? 'Ella' : 'Él'} lo contó.` : ''}`);
+  if (K.kills) L.push(`Mató a ${K.kills > 1 ? `${K.kills} personas` : K.killN}, y no le pesa.${seen}${K.sold?.length ? ` Le dijo a ${K.sold.map(one).join(' y ')} que ya estaba muerto, y le creyó.`.replace('y le creyó', K.sold.length > 1 ? 'y le creyeron' : 'y le creyó') : ''}`); if (K.tried) L.push(`Quiso matar a ${K.triedN} y no pudo.${K.told === K.triedN ? ` ${K.toldF ? 'Ella' : 'Él'} lo contó.` : ''}`);
   if (K.no && tick - K.no.at < 5 * TPD) L.push(`Se moría de hambre y no quiso tocar el cuerpo de ${K.no.name}.`);
   if (K.escaped && tick - K.escaped.at < 12 * TPD) L.push(`${K.escaped.name} ${f ? 'la' : 'lo'} quiso matar y se escapó.`);
   return L.join(' ');

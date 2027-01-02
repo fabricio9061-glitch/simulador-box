@@ -173,6 +173,8 @@ function depart(w, grid, root, v, e, group, to, tick, errand = null) {   // erra
 export function banish(w, grid, root, v, e, rng, tick, fled) {
   const adults = [...w.query('Person', 'Health', 'Home')].filter(o => lives(w, o, v) && grown(w, o)), mate = w.get(e, 'Family')?.partner, group = [e];
   const follows = o => !w.has(o, 'Leader') && !w.has(o, 'Pregnancy') && opinion(w, o, e) + (o === mate ? 0.35 : 0) - (v.fear ?? 0) * 0.2 > 0.55;
+  const with_ = adults.filter(o => w.get(o, 'Brain')?.blame?.go === e);   // de la familia, y ya decidió irse con él (world/blame.js)
+  for (const o of with_) if (o !== e && !w.has(o, 'Leader') && !w.has(o, 'Pregnancy') && group.length < 3) group.push(o);
   for (const o of [mate, ...friendsOf(w, e)]) if (o != null && !group.includes(o) && lives(w, o, v) && grown(w, o) && group.length < 3 && follows(o)) group.push(o);
   for (const a of [...group]) for (const c of childrenOf(w, a)) { const mom = w.get(c, 'Family')?.mother; if (!group.includes(c) && lives(w, c, v) && !grown(w, c) && (group.includes(mom) || mom == null || !w.has(mom, 'Health'))) group.push(c); }
   if (w.has(e, 'Soldier')) w.remove(e, 'Soldier');

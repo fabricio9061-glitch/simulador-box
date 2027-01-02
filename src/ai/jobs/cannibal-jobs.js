@@ -14,8 +14,8 @@ import { blow, gap, swing, tally, wrong } from '../../world/brawl.js?v=905';
 import { force } from '../../world/claims.js?v=905';
 import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
-import { bond } from '../../world/social.js';
 import { lived } from '../../world/life.js?v=905';
+import { bond, opinion } from '../../world/social.js';
 import { ateFlesh, edible, known, takeFrom, watchers } from '../../world/cannibal.js?v=905';
 
 const at = (w, e) => w.get(e, 'Position'), stop = (w, e) => { const m = w.get(e, 'Mover'); m.path = []; m.run = m.sneak = false; };
@@ -35,7 +35,10 @@ function feed(ctx, e, job, kill) {
 // Comió, lo hayan interrumpido o no; y se entera el que lo estaba viendo.
 function done(ctx, e, job, kill) {
   if (job.out) return; job.out = 1; const { w } = ctx; if (job.got) ateFlesh(ctx, e, job.dead, job.W, kill); if (!job.got && !kill) return;
-  known(ctx, e, job.W, { vict: job.dead, kill: kill ? 1 : 0, poor: kill ? undefined : 1 }, job.saw.filter(o => w.has(o, 'Person')));
+  // El que llegó cuando ya estaba muerto no vio quién lo mató. Él se lo dice en la cara: «ya estaba muerto». Algunos le creen.
+  const see = job.saw.filter(o => w.has(o, 'Person')), sold = kill ? see.filter(o => !job.saw0?.includes(o) && 0.45 + 0.5 * opinion(w, o, e) + 0.2 * mindOf(w, o).social - 0.3 * mindOf(w, o).curious + 0.4 * (hash(o, e, 6442) - 0.5) > 0.5) : [];
+  if (kill && see.some(o => !job.saw0?.includes(o))) { const p = at(w, e); floatText(p.x, p.y - 1.2, '¡Ya estaba muerto!'.replace('muerto', job.W.fem ? 'muerta' : 'muerto'), '#ffd0a0', 'people'); }
+  known(ctx, e, job.W, { vict: job.dead, kill: kill ? 1 : 0, poor: kill ? undefined : 1, sold }, see);
 }
 const add = (job, o) => { if (!job.saw.includes(o)) job.saw.push(o); };
 const spot = (ctx, e, job) => { if (job.k % 10 === 0) for (const o of watchers(ctx.w, e, job.to)) add(job, o); };
@@ -66,7 +69,7 @@ export const CANNIBAL_JOBS = {
     step(ctx, e, job) {
       const { w, tick, rng } = ctx, o = job.to; if (!job.ok || ++job.t > 1500) return 'FAIL';
       if (job.phase === 'stalk' || job.phase === 'fight') {
-        if (w.has(o, 'Carcass')) { const c = w.get(o, 'Carcass'); if (!job.hits || !c.who) return 'FAIL'; Object.assign(job, { phase: 'kneel', dead: o, W: c.who, k: 0, act: null, killed: 1, to: null }); slew(ctx, e, job); stop(w, e); return 'RUNNING'; }
+        if (w.has(o, 'Carcass')) { const c = w.get(o, 'Carcass'); if (!job.hits || !c.who) return 'FAIL'; Object.assign(job, { phase: 'kneel', dead: o, W: c.who, k: 0, act: null, killed: 1, to: null, saw0: [...job.saw] }); slew(ctx, e, job); stop(w, e); return 'RUNNING'; }
         if (!w.has(o, 'Health')) return 'FAIL'; const ob = w.get(o, 'Brain'), h = w.get(o, 'Health');
         if (job.t % 8 === 0 && (watchers(w, e, o).length || watchers(w, o, e).length)) { for (const x of [...watchers(w, e, o), ...watchers(w, o, e)]) add(job, x); if (job.hits) away(ctx, e, job); return 'FAIL'; }   // viene alguien
         if (job.phase === 'stalk') {
