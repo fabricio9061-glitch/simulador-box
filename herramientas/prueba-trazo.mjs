@@ -93,7 +93,7 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
       return textos;
     });
   };
-  for (const lado of [3, 9, 17, 1]) {
+  for (const lado of [1, 3, 9, 17]) {
     const huella = await medida();
     assert.equal(huella.length, 1);
     assert.equal(huella[0][0], lado + ' × ' + lado);
@@ -154,17 +154,55 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   assert.deepEqual(mal, [], 'ninguna cerca encimada');
   if (process.env.FOTO) await pag.screenshot({ path: process.env.FOTO });
   await elegir('erase');
+  assert.equal((await medida())[0][0], '1 × 1');
+  await trazo([x + 2, y]);
+  for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 2 ? 0 : cerca, 'por defecto se borra solo el poste señalado');
+  await pag.locator('[data-brush]').click();
   await trazo([x + 2, y]);
   for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 0 || dx === 4 ? cerca : 0, 'la goma de 3 × 3 solo borra los tres postes centrales');
+  const minimo = async () => {
+    assert.equal((await medida())[0][0], '1 × 1');
+    assert.match(await pag.locator('[data-brush]').getAttribute('aria-label'), /1 de 4/);
+  };
   await elegir('farm');
+  await minimo();
+  await pag.locator('[data-brush]').click();
   assert.equal((await medida())[0][0], 'Ø 5');
   await pag.locator('.dock [data-c="terrain"]').click();
   await elegir('raise');
+  await minimo();
+  await pag.locator('[data-brush]').click();
   assert.equal((await medida())[0][0], 'Radio 3');
   await elegir('cut_tree');
+  await minimo();
+  await pag.locator('[data-brush]').click();
   assert.equal((await medida())[0][0], 'Ø 5');
+  await elegir('cut_hive');
+  await minimo();
+  await elegir('wet');
+  await minimo();
+  await elegir('raise');
+  assert.equal((await medida())[0][0], 'Radio 3', 'cada herramienta recuerda únicamente su propio tamaño');
   await pag.locator('[data-drop]').click();
   assert.deepEqual(await medida(), [], 'se va el pincel al soltar la herramienta');
   assert.equal(await pag.evaluate(() => __sb.clock.tick), tick, 'el juego siguió en pausa');
   assert.deepEqual(errores, []);
+});
+
+
+test('El pincel de terreno de 1 × 1 conserva las casillas vecinas', async () => {
+  await import('../src/world/vitals.js');
+  const { brush } = await import('../src/world/terrain.js'), { B } = await import('../src/world/biomes.js');
+  for (const kind of ['raise', 'lower', 'wet', 'dry', 'cherry', 'waste', 'iceisle']) {
+    const map = { W: 5, H: 5, bio: new Uint8Array(25).fill(kind === 'iceisle' ? B.ocean : B.meadow),
+      elev: new Float32Array(25).fill(kind === 'iceisle' ? 0.1 : 0.5), moist: new Float32Array(25).fill(0.5),
+      painted: new Uint8Array(25).fill(B.forest), rad: new Uint8Array(25).fill(kind === 'waste' ? 0 : 255) };
+    const estado = () => Array.from(map.bio, (_, i) => [map.elev[i], map.moist[i], map.painted[i], map.rad[i]]);
+    const antes = estado();
+    brush(map, 2, 2, 1, kind, 0.45);
+    const despues = estado();
+    assert.notDeepEqual(despues[12], antes[12], kind);
+    despues[12] = antes[12];
+    assert.deepEqual(despues, antes, kind);
+  }
 });
