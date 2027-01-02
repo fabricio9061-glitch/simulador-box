@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v949. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v950. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**El pueblo nace donde se pone a la gente, v950 (2 ene, con una captura: «Puse aldeanos en el centro y la frontera salió en otro lado»): hecho.** Lo medido con `node herramientas/centro-pueblo.mjs SEMILLA CARPETA`, 1.498 lugares de las islas 2026, 777, 11 y 5: el lugar tocado quedaba fuera de la frontera en 226 (15 %) y ahora en 31 (2 %); nueve de cada diez centros quedan a 6 casillas o menos (antes, hasta 18). En dos islas, seis personas siguieron dos días y medio, levantaron campamento y choza, y la partida se guardó y abrió con el centro en el mismo lugar. **Lo que queda:** ese 2 %, pegado a cuevas, sierra o agua, donde no entra una casa cerca: la gente camina hasta el centro. En las dos pruebas el pueblo terminó en otro lado, también en una con la versión de antes; no se miró por qué, y es probable que sea la mudanza por peligro (`safe-place.js`), que se lleva la frontera. **No se probó:** la isla de la captura ni otras razas una por una.
 
 **Cuánto ocupa cada construcción, v949 (2 ene; pedido): hecho.** `prueba-huella.mjs` pone cada una donde se ve verde y comprueba que en rojo no se ponga. **Lo que falta:** un celular de verdad. Con el dedo la obra se pone apenas se toca, así que ahí la medida se ve antes solo en el recuadro del costado; en el mapa, recién al tocar.
 

@@ -2,7 +2,8 @@ import { B } from './biomes.js';
 import { spawnAnimal } from '../entities/spawn.js';
 import { findPath } from '../ai/pathfinding.js';
 import { planStartingFarm } from './farm.js';
-import { nearDen, canSettle, campNear, rockIn } from './ground.js';
+import { nearDen, canSettle, rockIn } from './ground.js';
+import { campNear } from './camp-spot.js';
 import { waterIn, CASTLE_AIR } from './dry-land.js';
 
 // Funda una aldea: un almacén con bayas, tres chozas de dos camas y seis aldeanos adultos.
