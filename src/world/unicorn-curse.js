@@ -14,23 +14,23 @@
 //   El que la guardó decide si avisa. El que no sabe puede encontrarla buscando qué comer: unos la escupen y otros la comen (findFlesh, que llama EatStored en ai/jobs/villager-jobs.js).
 // Las tareas: ai/jobs/unicorn-curse-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=905';
+import { hourOf } from '../core/calendar.js?v=906';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=905';
-import { sentence } from './orders.js?v=905';
+import { spite } from '../ai/own-way.js?v=906';
+import { sentence } from './orders.js?v=906';
 import { allVillages } from './kingdoms.js';
 import { canPile } from './stockpile.js';
 import { childrenOf, nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
-import { creed } from './faith.js?v=905';
+import { creed } from './faith.js?v=906';
 import { feel } from './feelings.js';
-import { award } from './renown.js?v=905';
-import { wrong } from './brawl.js?v=905';
-import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=905';
+import { award } from './renown.js?v=906';
+import { wrong } from './brawl.js?v=906';
+import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=906';
 
 export const LASTS = 4 * TPD, HORN_USES = 8;
 const KEEPS = 4 * TPD, HOME_KEEPS = 10 * TPD, HARD = new Set(['mutageno', 'zombie']), EYES = 7.5;
@@ -104,7 +104,7 @@ export function stash(w, grid, e, h, tick) {
 export const luresHome = (w, e) => { const h = hutOf(w, e), F = h != null ? w.get(h, 'Structure').uflesh : null; return F?.n > 0 && !F.knows.includes(e) ? h : null; };
 export function findFlesh(w, grid, e, h, others, tick, rng = Math.random) {
   if (h == null || luresHome(w, e) !== h) return null; const st = w.get(h, 'Structure'), F = st.uflesh, kid = lifeStage(w, e) === 'young', m = mindOf(w, e), n = w.get(e, 'Needs'); if (rng() > (others > 3 ? 0.01 : others > 0 ? 0.08 : 0.6) * (kid ? 1.8 : 1) * (0.6 + 0.8 * m.curious)) return null;
-  const by = F.by; F.knows.push(e); if (0.3 + 0.4 * m.nervous - (kid ? 0.25 : 0) + 0.3 * n.hunger + 0.3 * hash(e, tick, 6422) > 0.68) { feel(w, e, 'miedo', 'encontró en su casa una carne amarga, y la escupió', tick, 400); tally(grid, 'unicornioEscupe'); return 'spit'; }
+  const by = F.by; F.knows.push(e); if (0.3 + 0.4 * m.nervous - (kid ? 0.25 : 0) + 0.3 * n.hunger + 0.3 * hash(e, tick, 6422) > 0.76) { feel(w, e, 'miedo', 'encontró en su casa una carne amarga, y la escupió', tick, 400); tally(grid, 'unicornioEscupe'); return 'spit'; }
   if (--F.n <= 0) st.uflesh = undefined; eatFlesh(w, grid, e, tick, { blind: by }); tally(grid, 'unicornioSinSaber');
   if (well(w, by) && by !== e) {                                           // y ahí se sabe de quién era
     bond(w, e, by, -0.35, false); feel(w, by, 'tristeza', `${first(w, e)} comió sin saber la carne que ${fem(w, by) ? 'ella' : 'él'} había guardado`, tick, TPD / 4); const M = w.get(by, 'Mood'); if (M) M.stress = Math.min(0.95, M.stress + 0.2);
