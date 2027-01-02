@@ -391,6 +391,7 @@ La simulación no toca el canvas. Solo dibujan `render/`, `ui/` y `main.js`.
 ### La foca leopardo (`world/leopards.js`, v915)
 - **Cómo caza:** `post` elige el puesto (donde oye pingüinos o donde ya le fue bien), `lurk` espera y `hunt` persigue. `offShore` la corre de la orilla para que la cabeza y la cola no queden dibujadas sobre el hielo.
 - **Quién la ve:** `menaces` la cuenta solo en el agua. `hidden` la esconde casi siempre mientras acecha; `spotLeopard` anota en `leoAt` cuándo la vio cada uno y avisa a los de al lado, y `doubts` dice si todavía no se anima. `lurking`, que es para las orcas, la ignora: si no, nadie más bajaba del hielo.
+- **Quieta tiene que entrar entera** (v923): `clear` mira cuatro puntos del cuerpo, `berth` busca lugar y rumbo donde quepa y `lieClear` la lleva de a poco. En `critters.js`, `afloat` manda a los que nadan a la tanda que se dibuja antes que el hielo.
 - **La cría** queda un poco más abajo que la madre (0,24 de casilla): al costado, la cabeza de una tapaba a la otra.
 - **Trampa:** hay dos `taste`: el de `ai/growing.js` es cuánto le gusta una pareja, y el de `ai/diet.js`, cuánto le gusta una comida.
 
