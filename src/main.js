@@ -1,4 +1,5 @@
 import { phaseOf, hourOf, YEAR, dateText, yearDay, hourText, dayText, ageText } from './core/calendar.js?v=911';
+import { fatOf, hasFatTile } from './world/reserves.js';
 import { COUNT as clinched, clinchTick, gripBy, gripOn } from './world/clinch.js?v=911';
 import { isKid } from './world/mutant-kid.js?v=911';
 import { livesYears } from './core/year-change.js?v=911';
@@ -3604,10 +3605,10 @@ function thingCard(t) {
       secs: [zombieSec(o, fem), c.body ? sec('es', 'Qué es', firstLine(c.body), points(c.body)) : null] };   // ya no tiene hambre, ni recuerdos, ni planes que mostrar
     if (o.wk && c.act) c.act = c.act.replace(/durmiendo/i, ga('despierto, descansando', 'despierta, descansando'));   // está en su lugar de dormir, pero sin sueño
     const asleep = dozing(o), felt = asleep ? null : critterFelt(o, fem, clock.tick);
-    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga), FIXED.has(o.k) ? null : LIFE.sleep(o.vs ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), o.k === 'whale' ? LIFE.fat(o.fat ?? 0, ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
+    c.tiles = livingTiles([LIFE.hp(o.vh ?? 1, ga), LIFE.food(o.vf ?? 1, ga), LIFE.nrg(o.ve ?? 1, ga), FIXED.has(o.k) ? null : LIFE.sleep(o.vs ?? 1, ga, asleep), AQUA_K.has(o.k) ? null : LIFE.water(o.vw ?? 1, ga), hasFatTile(o) ? LIFE.fat(fatOf(o), ga) : null, ...(o.k === 'coral' ? coralTiles(o) : []), coldBlooded(o.k) && !(o.k === 'turtle' && o.young) ? heatTile(o, ga) : feelsHeat(o.k) ? heatCell(grid, o.k, o, o, clock.hour, ga) : bugCell(grid, o, clock.hour, ga),
       o.age != null && o.agemax ? lifeTile(o.k, o.e, o.age, o.dies && o.born != null ? o.dies - o.born : o.agemax, ga, { x: o, years, young: !!o.young }) : null,
       hasBody(o) ? calmTile(vitalOf(world, o.e)?.stress ?? 0, ga, whyTense(vitalOf(world, o.e), fem)) : null],
-    { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' });
+    { ...MEANS, ...(o.k === 'coral' ? CORAL_MEANS : null), warm: HEAT_MEANS, fat: o.k === 'whale' ? 'la grasa que guardó: con eso aguanta los viajes largos sin comer y le da leche a su cría.' : o.k === 'turtle' && fem && !o.young ? 'la grasa que junta para poner huevos. Cuando tiene bastante, sale una noche a la playa; si pasa hambre, también vive de ella.' : MEANS.fat });
     const top = (Array.isArray(o.why) ? o.why[0]?.[0] : null) ?? feelings(o, tick, clock.isNight)[0]?.[0], say = voiceThought(world, { c: o }, tick) || risenThought(world, o, tick, fem) || luckThought(world, o, tick, fem) || (hasBody(o) && vitalThought(world, o.e, tick, fem)) || thoughtC(o, tick, top);
     const plan = planText(o, tick), wants = critterWants(o, tick, clock.isNight), rel = [o.k === 'coral' ? coralSelf(o, tick) : '', o.k ? troopText(grid, o, tick) || whaleText(grid, o, tick) || orcaText(grid, o) || shoalText(grid, o, tick) || duckText(grid, o, tick) : '', o.k ? relationsText(o, grid.critters, tick) : '', o.k ? critterEthText(o, tick, grid.critters) : '', o.k ? kithText(world, o, tick) : ''].filter(Boolean).join(' · ');
     const sight = Math.round(sightC(o, clock.isNight)), desc = c.body ? c.body.replace(/<[^>]+>/g, '') : '';

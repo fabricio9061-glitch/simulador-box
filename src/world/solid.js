@@ -139,6 +139,7 @@ function within(s, x, y, r) {
   if (s.box) return x > s.x0 - a && x < s.x1 + a && y > s.y0 - b && y < s.y1 + b && !mouth(s, x, y);
   return ((x - s.x) / (s.rx + a)) ** 2 + ((y - s.y) / (s.ry + b)) ** 2 < 1;
 }
+export const covers = within;
 // El punto del borde más cercano y hacia dónde es afuera.
 function edge(s, x, y, r) {
   const a = wide(s, r), b = Math.min(a * 0.6, 0.16);

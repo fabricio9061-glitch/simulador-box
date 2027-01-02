@@ -5,6 +5,7 @@
 //   que muda el pelo, se pone gris y aprende a pescar. Ese tiempo en la orilla es el más peligroso de su vida.
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
+import { canMilk, fatOf, milk } from './reserves.js';
 import { whoK } from '../ai/who-scares.js?v=911';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -44,8 +45,7 @@ function pupStep(grid, o, tick) {                                        // la c
   const m = o.mom, age = tick - (o.born ?? tick);
   if (m && (m.gone || age > NURSE * (0.75 + Math.min(1, m.vf ?? 1) * 0.35 + mindOfC(m).social * 0.25))) o.mom = null;   // la madre se va y ya no vuelve: la flaca, antes
   o.sz = Math.min(0.62, 0.36 + age / MOLT * 0.26);
-  if (m?.s === 'nurse' && !m.gone) fed(o, 0.004);
-  else if (!o.mom) o.vf = Math.max(o.vf ?? 0, 0.3);                      // vive de la grasa que juntó
+  if (m?.s === 'nurse' && !m.gone && canMilk(m, 0.2) && ((o.vf ?? 0) < 0.99 || fatOf(o) < 0.99)) { fed(o, 0.004); milk(m, 0.0006); }   // engorda con la leche, y con esa grasa aguanta sola hasta mudar el pelo
   if (age < MOLT * (0.85 + mindOfC(o).nervous * 0.3) || o.mom) return;
   toSea(grid, o); o.t = 0;                                               // mudó el pelo: al agua
 }

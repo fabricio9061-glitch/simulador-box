@@ -3,6 +3,7 @@
 // suelo, o dormidos en los árboles, porque trepa), ciervos, jabalíes, conejos y tortugas que salen a la playa. Lo que deja
 // lo aprovechan los buitres. Los monos lo ven y dan la alarma. La hembra tiene una o dos crías por año, si
 // comió bien y hay un macho en la isla; las crías la siguen casi un año.
+import { canMilk, milk } from './reserves.js';
 import { spares } from '../ai/kith.js';
 import { edge } from './mettle.js?v=911';
 import { hooks } from './mad.js';
@@ -219,7 +220,7 @@ function splashStart(grid, o, tick) {                                     // lle
 }
 function cubStep(grid, rng, o, m, tick) {
   const d = Math.hypot(m.x - o.x, m.y - o.y);
-  if (tick % 200 === 0 && tick - (o.born ?? tick) < YEAR * 0.5 && d < 2 && Math.abs(m.z - o.z) < 0.9 && (o.vf ?? 1) < 0.8 && (m.vf ?? 1) > 0.25) { fed(o, 0.05); m.vf -= 0.006; }   // mama hasta los cinco o seis meses, aunque ya coma carne
+  if (tick % 200 === 0 && tick - (o.born ?? tick) < YEAR * 0.5 && d < 2 && Math.abs(m.z - o.z) < 0.9 && (o.vf ?? 1) < 0.8 && canMilk(m, 0.25)) { fed(o, 0.05); milk(m, 0.006); }   // mama hasta los cinco o seis meses, aunque ya coma carne
   const side = o.side ?? (o.side = rng() < 0.5 ? 1 : -1);
   const go = (tx, ty, tz, v) => {
     const fx = o.x + Math.sign(tx - o.x) * 0.3, fy = o.y + Math.sign(ty - o.y) * 0.3;

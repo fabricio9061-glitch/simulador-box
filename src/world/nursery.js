@@ -1,3 +1,4 @@
+import { canMilk, milk } from './reserves.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { goTo, seaAt } from './cold-shore.js';
 import { lineDry } from './ground-path.js';
@@ -49,7 +50,7 @@ export function mothering(grid, rng, o, tick, v, swim, bear) {
   }
   if (o.litter == null) return false;
   if (tick - o.litter >= STAY[o.k] * TICKS_PER_DAY || (tick % 60 === 0 && !o.lab && !grid.critters.some(c => c.mom === o && !c.gone))) { o.litter = o.lair = null; o.out = false; return false; }
-  o.out = (o.vf ?? 1) < (o.out ? 0.8 : HUNGRY[o.k]) || (o.vw ?? 1) < (o.out ? 0.8 : THIRSTY);   // con hambre o con sed sale, y vuelve cuando comió y tomó (sin agua tampoco hay leche)
+  o.out = (o.vf ?? 1) < (o.out ? 0.8 : o.k === 'polar' && (o.fat ?? 0) > 0.25 ? 0.14 : HUNGRY[o.k]) || (o.vw ?? 1) < (o.out ? 0.8 : THIRSTY);   // con hambre o con sed sale (la osa gorda aguanta con su grasa), y vuelve cuando comió y tomó (sin agua tampoco hay leche)
   if (o.out || !o.lair) return false;
   if (gap(o, { x: o.lair[0], y: o.lair[1] }) > 0.3) { o.s = 'walk'; if (walkTo(grid, o, o.lair, v * 1.3, swim) === 'lost') o.t = 0; return true; }
   o.s = 'rest'; o.t = 60; return true;
@@ -59,7 +60,7 @@ export function pupStep(grid, o, m, tick) {
   if (!tiny(o, tick)) { o.lair = null; return false; }
   if (!ground(grid, o.x, o.y) || gap(o, { x: o.lair[0], y: o.lair[1] }) > 1.5) { o.lair = null; return false; }   // se inundó, se prendió fuego o la llevaron a otro lado: va con su madre
   o.s = 'rest'; o.goal = null; o.play = null;
-  if (tick % 100 === 0 && gap(o, m) < 1.4 && (o.vf ?? 1) < 0.9 && (m.vf ?? 1) > 0.15) { fed(o, 0.05); m.vf -= 0.004; }
+  if (tick % 100 === 0 && gap(o, m) < 1.4 && (o.vf ?? 1) < 0.9 && canMilk(m, 0.15)) { fed(o, 0.05); milk(m, 0.004); }
   return true;
 }
 // El lugar de cada una, contra la panza de la madre.
