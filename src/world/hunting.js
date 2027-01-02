@@ -6,7 +6,7 @@
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { lancer } from './armed.js';
 import { SPECIES } from '../data/species.js';
-import { isNeander } from '../data/races.js?v=907';
+import { isNeander } from '../data/races.js?v=908';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { meatIn } from '../entities/meat.js';
@@ -15,7 +15,7 @@ import { taste } from '../ai/diet.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=907';
+import { canShoot } from './bow.js?v=908';
 import { foeDraw, spares } from '../ai/kith.js';
 import { coverECS, inView } from './view.js';
 
