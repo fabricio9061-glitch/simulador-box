@@ -4,7 +4,7 @@
 import { vnoise } from '../render/noise.js';
 import { algaeOf } from './algae.js';
 import { seaBed } from './sea-bed.js';
-import { coralsNear } from './corals.js?v=928';
+import { coralsNear } from './corals.js?v=929';
 import { icy } from './ice-isle.js';
 
 const DEEP = 4, maps = new WeakMap(), NONE = new Map();

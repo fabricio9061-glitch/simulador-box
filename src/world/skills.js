@@ -1,4 +1,4 @@
-import { frail } from './unicorn-curse.js?v=928';
+import { frail } from './unicorn-curse.js?v=929';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 

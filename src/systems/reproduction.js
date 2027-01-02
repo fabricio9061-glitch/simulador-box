@@ -1,3 +1,4 @@
+import { kidRoom } from '../world/home-room.js?v=929';
 import { isSnake } from '../data/snake-kinds.js';
 import { PIP, OUT } from '../world/hatching.js';
 import { leads } from '../ai/meerkats.js';
@@ -8,16 +9,16 @@ import { opinion } from '../world/social.js';
 import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=928';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=929';
 import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=928';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=929';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { keepMix, mixOf, neanderPart } from '../world/neander-ties.js?v=928';
-import { isAlien } from '../data/races.js?v=928';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=928';
+import { keepMix, mixOf, neanderPart } from '../world/neander-ties.js?v=929';
+import { isAlien } from '../data/races.js?v=929';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=929';
 import { laborTick, birthOf } from '../world/birth.js';
 import { spoil, count } from '../world/egg-fate.js';
 import { coldTile } from '../world/bug-cold.js';
@@ -65,7 +66,7 @@ export function inBed({ w, tick, rng }, e) {
   rest(w, m, tick, 1); rest(w, f, tick, 0.5);
 }
 
-// Para tener un hijo hace falta una casa (no el campamento) con lugar: el bebé duerme con su madre, así que en cada una entra uno más que las camas que tiene.
+// Para tener un hijo hace falta una casa (no el campamento) con lugar: en la choza entran dos hijos, en la de madera cuatro y en la de piedra seis (world/home-room.js).
 // Antes pedía una cama de sobra en todo el pueblo, y los pueblos hacen las justas: en un año entero, con 24 parejas por isla, no nació nadie. Lo que frena es la comida.
 let bedCache = { tick: -1, w: null, free: [] };
 export function roomForBaby(w, e, tick) {
@@ -78,8 +79,8 @@ export function roomForBaby(w, e, tick) {
     bedCache = { tick, w, free };
   }
   if ((bedCache.free[home.village ?? 0] ?? 0) > 0) return true;
-  let n = 0; for (const p of w.query('Person', 'Home', 'Health')) if (w.get(p, 'Home').hut === hut) n += w.has(p, 'Pregnancy') ? 2 : 1;
-  return n <= (w.get(hut, 'Structure').beds ?? 0);
+  let kids = 0; for (const p of w.query('Person', 'Home', 'Health')) if (w.get(p, 'Home').hut === hut) kids += (lifeStage(w, p) === 'young' ? 1 : 0) + (w.has(p, 'Pregnancy') ? 1 : 0);
+  return kids < kidRoom(w.get(hut, 'Structure'));
 }
 
 

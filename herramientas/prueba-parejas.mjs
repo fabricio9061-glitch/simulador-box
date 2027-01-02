@@ -52,6 +52,27 @@ test('El castillo lleno recibe a la pareja de quien guía, y el hijo casado se v
   const R = T.who('Rey', 'M', 2), Q = T.who('Reina', 'F'), H = T.who('Hijo', 'M', 2), N = T.who('Nuera', 'F', 0); T.v.leader = R; T.love(R, Q); T.love(H, N); T.w.get(H, 'Family').father = R; T.run(5);
   assert.equal(T.home(R), f); assert.equal(T.home(Q), f); assert.equal(T.home(H), T.home(N)); assert.notEqual(T.home(N), f); const was = [R, Q, H, N].map(T.home); T.run(3); assert.deepEqual([R, Q, H, N].map(T.home), was);
 });
+// El hijo que creció (v928): R y Q, los padres, y su hijo H en una choza de dos camas.
+function nido(beds, mind = {}) { const T = town(beds), R = T.who('Papá', 'M', 0), Q = T.who('Mamá', 'F', 0), H = T.who('Hijo', 'M', 0, mind); T.love(R, Q); Object.assign(T.w.get(H, 'Family'), { mother: Q, father: R }); for (const p of [R, Q]) { T.w.get(H, 'Bonds').of[p] = 0.6; T.w.get(p, 'Bonds').of[H] = 0.6; } return { ...T, R, Q, H }; }
+const HOME = { bold: 0.2, curious: 0.2, social: 0.9 }, FREE = { bold: 0.95, curious: 0.95, social: 0.1 };
+test('El hijo apegado se queda con los suyos aunque estén apretados y haya otra casa vacía', () => {
+  const T = nido([2, 2], HOME); T.run(6); assert.equal(T.home(T.H), T.v.huts[0]); assert.equal(T.v.log.length, 0);
+});
+test('Con una cama libre en la casa de un vecino tampoco lo mudan', () => {
+  const T = nido([2, 2], FREE); T.who('Vecino', 'M', 1); T.run(6); assert.equal(T.home(T.H), T.v.huts[0]);
+});
+test('El que quiere irse se va solo a la casa vacía, una vez, y no vuelve', () => {
+  const T = nido([2, 2], FREE); T.run(6); assert.equal(T.home(T.H), T.v.huts[1]); assert.equal(T.home(T.R), T.v.huts[0]); assert.equal(T.v.log.length, 1); console.log(T.v.log[0].text);
+});
+test('Al formar pareja estrenan la casa vacía, y los padres se quedan en la suya', () => {
+  const T = nido([2, 2, 2], HOME), N = T.who('Nuera', 'F', 1); T.love(T.H, N); T.run(4); assert.equal(T.home(T.H), T.home(N)); assert.notEqual(T.home(N), T.v.huts[0]); assert.equal(T.home(T.R), T.v.huts[0]); assert.equal(T.home(T.Q), T.v.huts[0]);
+});
+test('Sin casa vacía, la pareja del hijo entra con la familia', () => {
+  const T = nido([2], HOME), N = T.who('Nuera', 'F'); T.love(T.H, N); T.run(4); for (const e of [T.R, T.Q, T.H, N]) assert.equal(T.home(e), T.v.huts[0]); console.log(T.v.log[0].text);
+});
+test('Primero la casa para el que duerme afuera, después para el que quiere irse', () => {
+  const T = nido([2, 2], FREE), A = T.who('A', 'M'), B = T.who('B', 'F'); T.love(A, B); T.run(4); assert.equal(T.home(A), T.v.huts[1]); assert.equal(T.home(B), T.v.huts[1]); assert.equal(T.home(T.H), T.v.huts[0]);
+});
 test('Al azar: nadie pierde el lugar por nada, las listas cierran y no van y vienen', () => {
   let x = 7; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
   for (let n = 0; n < 300; n++) {
