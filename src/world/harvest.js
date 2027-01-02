@@ -140,12 +140,12 @@ export function wantOf(store, item, people) {
   return Math.max(0, 1 - countOf(store, item) / goal);
 }
 // La mejor planta para ir a cosechar desde (x, y): cerca, cargada y de algo que falta. foodOnly: tiene hambre, solo lo que se come.
-export function findHarvest(grid, x, y, { store, people, foodOnly = false, self = null, tick = 0, max = 34 }) {
+export function findHarvest(grid, x, y, { store, people, foodOnly = false, self = null, tick = 0, max = 34, hot = null }) {
   let best = -1, top = 0;
   const wants = {};
   for (const i of grid.plantList ?? []) {
     const p = plantOf(grid, i); if (!p || grid.fruit[i] < 1) continue;
-    const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d > max) continue;
+    const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y); if (d > max || hot?.(i)) continue;
     if (foodOnly && !FOOD_GOAL[p.item]) continue;
     if (p.stalk && grid.fruit[i] < p.max * (foodOnly ? 0.1 : 0.6)) continue;                 // el cacho se corta cuando está hecho
     const who = grid.pickReserved?.get(i); if (who != null && who !== self) continue;
