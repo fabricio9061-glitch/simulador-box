@@ -26,6 +26,7 @@ import { tellBigfoot, bigfootMindText } from '../world/bigfoot-sight.js?v=909';
 import { tellFairy, fairyMindText } from '../world/fairy-folk.js?v=909';
 import { tellDragon, dragonMindText } from '../world/dragon-folk.js?v=909';
 import { tellUni, uniMindText } from '../world/unicorn-folk.js?v=909';
+import { blameText, blameThought } from '../world/blame.js?v=909';
 import { cannibalText, cannibalThought } from '../world/cannibal.js?v=909';
 import { passDoubt } from '../world/whisper.js?v=909';
 import { HOUR } from '../core/calendar.js?v=909';
@@ -307,7 +308,7 @@ export function humanThought(w, e, tick, fem) {
   const zt = zombieThought(w, e, tick) || sawMutant(w, e, tick); if (zt) return zt;                // lo mordieron, o vio a uno (world/zombie.js)
   const tx = toxThought(b, tick, true); if (tx) return tx;
   const pl = plagueThought(w, e, tick); if (pl) return pl;
-  const cn = cannibalThought(w, e, tick); if (cn) return cn;
+  const cn = cannibalThought(w, e, tick) || blameThought(w, e, tick); if (cn) return cn;
   const ow = ownWayThought(w, e, tick) || lifeThought(w, e, tick) || newsThought(w, e, tick) || aimThought(w, e, tick); if (ow) return ow;
   const ds = farewellThought(w, e, tick) || brawlThought(w, e, tick) || renownThought(w, e, tick) || bowThought(w, e) || basketThought(w, e); if (ds) return ds;
   const sw = swatThought(w, e, tick); if (sw) return sw;                 // una mosca o un mosquito (world/swat.js)
@@ -353,7 +354,7 @@ export function humanMindText(w, e, tick) {
   const dr = dragonMindText(w, e, tick); if (dr) out.push(dr);
   const fy = fairyMindText(w, e, tick); if (fy) out.push(fy);
   const un = uniMindText(w, e, tick); if (un) out.push(un);
-  const cn = cannibalText(w, e, tick); if (cn) out.push(cn);
+  const cn = cannibalText(w, e, tick); if (cn) out.push(cn); const bl = blameText(w, e, tick); if (bl) out.push(bl);
   if (H.watched) out.push(`Fue a mirar trabajar a los suyos ${H.watched === 1 ? 'una vez' : `${H.watched} veces`}.`);
   return out.join(' ');
 }

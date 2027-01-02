@@ -173,6 +173,7 @@ import { metBigfoot, visitOf, visitSystem } from './world/bigfoot-visit.js?v=909
 import { bigfootMindThought, bigfootLegend } from './world/bigfoot-sight.js?v=909';
 import { fairyMindThought, fairyLegend } from './world/fairy-folk.js?v=909';
 import { dragonMindThought, dragonLegend } from './world/dragon-folk.js?v=909';
+import { blameSystem } from './world/blame.js?v=909';
 import { cannibalSystem } from './world/cannibal.js?v=909';
 import { uniMindThought, uniLegend } from './world/unicorn-folk.js?v=909';
 import { curseRows, curseSystem, curseThought, halfLife } from './world/unicorn-curse.js?v=909';
@@ -960,7 +961,7 @@ function* worldStep() {
   for (const q of folkSystem(world, grid, tick, rng, village) ?? []) note(`${q.name} volvió a ser ${q.what}`);   // la gente que mutó, de cualquier raza (ai/folk-kit.js)
   lobizonSystem(world, grid, tick, rng);                         // el lobo que mutó (ai/lobizon.js)
   for (const n of bigfootSystem(world, grid, tick, clock.isNight, grid.weather === 'rain')?.news ?? []) note(n);   // Pie Grande (ai/bigfoot.js)
-  unicornSystem(world, grid, tick); curseSystem(world, grid, village, tick, rng); cannibalSystem(world, grid, village, tick); uniLegend(world, grid, village, tick); dragonLegend(world, grid, village, tick); fairyLegend(world, grid, village, tick); bigfootLegend(world, grid, village, tick); for (const n of grid.uniNews?.splice(0) ?? []) note(n);   // el unicornio y los que lo ven (ai/unicorn.js)
+  unicornSystem(world, grid, tick); curseSystem(world, grid, village, tick, rng); cannibalSystem(world, grid, village, tick); blameSystem(world, grid, village, tick); uniLegend(world, grid, village, tick); dragonLegend(world, grid, village, tick); fairyLegend(world, grid, village, tick); bigfootLegend(world, grid, village, tick); for (const n of grid.uniNews?.splice(0) ?? []) note(n);   // el unicornio y los que lo ven (ai/unicorn.js)
   visitSystem(world, grid, tick, rng, { hour: clock.hour, rain: grid.weather === 'rain' }, LOOKS);   // y el que aparece solo (world/bigfoot-visit.js)
   if (blast?.land || rad?.land || volc?.land || giant?.land) terrainDirty = true;
   if (fire?.destroyed || volc?.destroyed || gust?.destroyed || blast?.destroyed || spill?.destroyed || shake?.destroyed || surf?.destroyed || giant?.destroyed) for (const v of allVillages(village)) {            // casas quemadas: fuera de la lista y sus dueños sin techo
