@@ -7,12 +7,13 @@
 //   nadan juntas y rápido hacia el hielo. La ola que levantan lo sacude y lo barre. Hacen falta unas cuatro olas para que salga bien, y muchas
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
-import { writheStep } from './mutagen-sick.js?v=910';
+import { canMilk, milk } from './reserves.js';
+import { writheStep } from './mutagen-sick.js?v=911';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=910';
+import { YEAR } from '../core/calendar.js?v=911';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -30,14 +31,14 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=910';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=911';
 import { sealScare, isPup } from './seals.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
 import { frenzyStep } from './frenzy.js';
 import { awayStep } from './sea-giant.js';
-import { heedStep } from './heed-small.js?v=910';
-import { arrivedAt } from './whisper.js?v=910';
+import { heedStep } from './heed-small.js?v=911';
+import { arrivedAt } from './whisper.js?v=911';
 import { calmOf, FED } from './mad.js';
 
 const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
@@ -249,7 +250,7 @@ function calf(grid, rng, o, mom, tick) {
   if (mom.s === 'rest' || mom.s === 'swim') o.s = 'swim';
   const sd = (o.e ?? 1) % 2 ? 1 : -1, x = mom.x - mom.hx * 0.5 - mom.hy * sd * 0.75, y = mom.y - mom.hy * 0.5 + mom.hx * sd * 0.75, d = Math.hypot(x - o.x, y - o.y);
   if (d < 5) glide(grid, o, d < 0.5 ? x + mom.hx * 0.6 : x, d < 0.5 ? y + mom.hy * 0.6 : y, d < 0.5 ? (mom.sv ?? CRUISE) * (0.7 + d) : Math.min(0.085, (mom.sv ?? CRUISE) + d * 0.02), 0.5); else go(grid, o, mom.x, mom.y, 0.075, tick);
-  if (tick % 20 === 0 && d < 2 && (o.vf ?? 1) < 0.9 && (mom.vf ?? 1) > 0.2) { fed(o, 0.03); mom.vf -= 0.004; }   // mama
+  if (tick % 20 === 0 && d < 2 && (o.vf ?? 1) < 0.9 && canMilk(mom, 0.2)) { fed(o, 0.03); milk(mom, 0.004); }   // mama
   if (d < 1.5 && mom.s === 'swim' && rng() < 0.0005) { o.s = 'breach'; o.jp = 0; }
 }
 function breach(grid, o) {

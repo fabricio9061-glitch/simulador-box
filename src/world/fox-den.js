@@ -7,6 +7,7 @@
 //   panza llena devuelven comida. Todo sale de presas de verdad y de su propia panza.
 // · Los cachorros pasan los primeros días adentro. Después asoman, juegan junto a la boca, comen lo que les dejan y corren
 //   adentro si ven un lobo, un oso, un jaguar, un águila o una persona. De más grandes la dejan y salen con la madre.
+import { giveMilk } from './reserves.js';
 import { dozes } from '../ai/sleep.js';
 import { SPECIES } from '../data/species.js';
 import { coldAt } from './frost.js';
@@ -299,7 +300,7 @@ export const DEN_JOBS = {
         const cn = w.get(c, 'Needs'), milk = fem && suckling(w, c);
         if (cn.hunger >= 0.97 || (!milk && ageOf(w, c) < CUB_MEAT) || n.hunger < (milk ? 0.2 : 0.45)) continue;
         const g = Math.min(milk ? 0.01 : 0.004, 1 - cn.hunger);
-        cn.hunger += g; n.hunger -= milk ? g * 0.25 : g;                 // la leche rinde; lo que devuelve de la panza es lo que él pierde
+        cn.hunger += g; if (milk) giveMilk(n, g * 0.25); else n.hunger -= g;                 // la leche rinde; lo que devuelve de la panza es lo que él pierde
         cn.thirst = Math.min(1, (cn.thirst ?? 1) + g * (milk ? 1.5 : 0.5)); full = false;
       }
       if (!full) { b.asleep = false; job.label = fem ? 'Amamanta a sus cachorros en la madriguera' : 'Les devuelve comida a los cachorros en la madriguera'; return 'RUNNING'; }
