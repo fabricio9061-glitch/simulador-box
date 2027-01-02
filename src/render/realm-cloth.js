@@ -1,11 +1,11 @@
 // La ropa de cada aldeano es del color de su reino: la túnica o el vestido se tiñen con el mismo color del estandarte y la frontera.
 // Cada uno tiene su tintada, apenas más clara u oscura, para que un pueblo no parezca una fila de iguales. Si el pueblo cambia de
 // reino (una rebelión, una rendición), la ropa cambia con él. Al que murió se lo ve con lo que llevaba puesto (Carcass.town).
-import { RACES } from '../data/races.js?v=907';
-import { flips } from '../world/rewind.js?v=907';
-import { lampOf } from '../world/alien-folk.js?v=907';
-import { marksOf } from '../world/unicorn-curse.js?v=907';
-import { hueShadeHex } from './pixel-light.js?v=907';
+import { RACES } from '../data/races.js?v=908';
+import { flips } from '../world/rewind.js?v=908';
+import { lampOf } from '../world/alien-folk.js?v=908';
+import { marksOf } from '../world/unicorn-curse.js?v=908';
+import { hueShadeHex } from './pixel-light.js?v=908';
 
 // El Mutágeno en la gente (world/mutagen-sick.js): enfermo, la piel se le pone rosada; al que se salvó le quedan para siempre el pelo rosado y un tono en la piel.
 const PINK = [214, 72, 156], toxic = new Map();
