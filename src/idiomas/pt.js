@@ -142,7 +142,7 @@ export default {
   'Ambiente': 'Ambiente',
   'Mar, viento, lluvia, truenos, fuego y volcanes': 'Mar, vento, chuva, trovões, fogo e vulcões',
   'Animales y gente': 'Animais e pessoas',
-  'Cada uno con su propia voz. Se oyen los que tenés cerca': 'Cada um com sua própria voz. Você ouve os que estão perto',
+  'Cada uno con su propia voz. Se oyen los que se ven en la pantalla': 'Cada um com sua própria voz. Você ouve os que aparecem na tela',
   'Guardado automático': 'Salvamento automático',
   'También se guarda al salir': 'Também salva ao sair',
   'Nunca': 'Nunca',

@@ -7,7 +7,7 @@ import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles, penShapes } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
 import { shunned } from './shunned.js';
-import { dropLost } from './drive.js?v=951';
+import { dropLost } from './drive.js?v=952';
 import { pastureDays, penTrough, penWater, rainIn } from './troughs.js';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
