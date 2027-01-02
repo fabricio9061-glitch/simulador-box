@@ -13,7 +13,7 @@ import { hidesHome, treeAt, plantable, SAPLING_TICKS } from './trees.js';
 import { canHerb, herbFree } from './no-overlap.js';
 import { FLOWERS } from './insects.js';
 import { dangerAt } from './danger.js';
-import { plantBurn, charStep } from './cactus-fire.js?v=940';
+import { plantBurn, charStep } from './cactus-fire.js?v=941';
 import { wildCactus, settleDesert } from './desert.js';
 import { FARM, fieldOwner } from './farm.js';
 import { awaited } from './torn.js';
@@ -140,7 +140,7 @@ export function wantOf(store, item, people) {
   return Math.max(0, 1 - countOf(store, item) / goal);
 }
 // La mejor planta para ir a cosechar desde (x, y): cerca, cargada y de algo que falta. foodOnly: tiene hambre, solo lo que se come.
-export function findHarvest(grid, x, y, { store, people, foodOnly = false, self = null, tick = 0, max = 34 }) {
+export function findHarvest(grid, x, y, { store, people, foodOnly = false, self = null, tick = 0, max = 34, near = null }) {
   let best = -1, top = 0;
   const wants = {};
   for (const i of grid.plantList ?? []) {
@@ -150,7 +150,7 @@ export function findHarvest(grid, x, y, { store, people, foodOnly = false, self 
     if (p.stalk && grid.fruit[i] < p.max * (foodOnly ? 0.1 : 0.6)) continue;                 // el cacho se corta cuando está hecho
     const who = grid.pickReserved?.get(i); if (who != null && who !== self) continue;
     const want = foodOnly ? 1 : wants[p.item] ??= wantOf(store, p.item, people); if (want <= 0.05) continue;
-    const v = want * (0.5 + Math.min(1, grid.fruit[i] / 4)) / (6 + d + dangerAt(grid, i % grid.w, (i / grid.w) | 0, tick) * 1.5);
+    const v = want * (0.5 + Math.min(1, grid.fruit[i] / 4)) / Math.max(4, 6 + d + dangerAt(grid, i % grid.w, (i / grid.w) | 0, tick) * 1.5 - (near?.(i) ?? 0));   // near: le tira donde hay alguien de los suyos (outing.js)
     if (v > top && !grid.fire?.[i]) { top = v; best = i; }
   }
   return best < 0 ? null : { i: best, want: foodOnly ? 1 : wants[plantOf(grid, best).item] };

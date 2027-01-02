@@ -1,17 +1,17 @@
 // Shaders (WebGL2): el juego se dibuja igual que siempre en su lienzo 2D y la placa de video le pasa por encima
 // la luz del sol, el agua, las sombras de las nubes y la noche con luces. Si no hay WebGL2, el juego queda como estaba.
 // Todo se calcula por «píxel de arte» (16 por casilla de cerca, 6 de lejos), para que las luces sigan siendo pixel art.
-import { lampLit } from '../world/lamps.js?v=940';
-import { torchLights } from './torch.js?v=940';
-import { alienLights } from '../world/alien-folk.js?v=940';
-import { neanderLights } from '../world/neander-folk.js?v=940';
-import { orcLights } from '../world/orc-folk.js?v=940';
-import { elfLights } from '../world/elf-folk.js?v=940';
-import { fairyLights } from './fairy-body.js?v=940';
-import { dwarfLights } from '../world/dwarf-folk.js?v=940';
-import { shipLights } from './mothership.js?v=940';
-import { moonlight } from './weather.js?v=940';
-import { TILE } from './terrain-render.js?v=940';
+import { lampLit } from '../world/lamps.js?v=941';
+import { torchLights } from './torch.js?v=941';
+import { alienLights } from '../world/alien-folk.js?v=941';
+import { neanderLights } from '../world/neander-folk.js?v=941';
+import { orcLights } from '../world/orc-folk.js?v=941';
+import { elfLights } from '../world/elf-folk.js?v=941';
+import { fairyLights } from './fairy-body.js?v=941';
+import { dwarfLights } from '../world/dwarf-folk.js?v=941';
+import { shipLights } from './mothership.js?v=941';
+import { moonlight } from './weather.js?v=941';
+import { TILE } from './terrain-render.js?v=941';
 import { HD_Z } from './hd.js';
 import { FIRST_LAND } from '../world/biomes.js';
 import { hash } from '../core/rng.js';

@@ -1,14 +1,15 @@
 // Refugiarse en casa. El que ve un peligro (o el que oye el grito y se asusta) puede meterse en su casa y cerrar la puerta: adentro los animales no
 // lo alcanzan. No es una orden ni le conviene siempre: cada uno mira si la casa le queda cerca, si el peligro está en el camino, y pesa su carácter.
 // El miedoso se mete aunque solo haya oído el grito y tarda en salir; el valiente sigue afuera. También los hace entrar una tormenta eléctrica.
+import { nerve } from './outing.js?v=941';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { reactTo, threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
-import { bigfootScare } from './bigfoot-sight.js?v=940';
-import { dragonHide } from './dragon-folk.js?v=940';
-import { invaderNear } from './invaders.js?v=940';
+import { bigfootScare } from './bigfoot-sight.js?v=941';
+import { dragonHide } from './dragon-folk.js?v=941';
+import { invaderNear } from './invaders.js?v=941';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.
@@ -23,7 +24,11 @@ export function homeUnsafe(w, grid, h) {
 export function scaredOf(w, e, t, tick) {
   const starving = (w.get(e, 'Needs')?.hunger ?? 1) < 0.25;               // muerto de hambre se arrima al almacén igual, aunque ande un lobo cerca (los chicos también)
   if (!t || (lifeStage(w, e) === 'young' && !starving)) return !!t;
-  return reactTo(w, e, t, starving ? 4.5 : 7.5 + mindOf(w, e).nervous * 4, tick) === 'flee';
+  let k = nerve(w, e);                                                  // acompañado se aguanta mejor (world/outing.js)
+  if (t.intent === 'oído' && k < 1 && !w.get(e, 'Brain').asleep) {       // lo oyó y no lo ve: entre varios, primero miran qué es (corrían hasta de un león dormido, o de una vaca)
+    k *= 0.5; const p = at(w, e), q = at(w, t.e); if (!w.get(e, 'Mover').path.length && Math.abs(q.x - p.x) > 0.3) { p.dir = 'side'; p.face = q.x > p.x ? 1 : -1; }
+  }
+  return reactTo(w, e, t, (starving ? 4.5 : 7.5 + mindOf(w, e).nervous * 4) * k, tick) === 'flee';
 }
 // Qué lo hace entrar: { why, x, y } o null.
 function scare(ctx, e, b, m) {
