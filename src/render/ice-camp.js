@@ -2,7 +2,7 @@
 // A 32 puntos por casilla, como el hielo. El iglú se calcula como una media esfera de verdad mirada desde arriba y adelante: cada punto sabe a qué
 // bloque pertenece, así que a medio hacer se ven los que faltan, el piso y la pared de adentro.
 import { RAW_MEATS } from '../data/meats.js';
-import { Art, M, framed, nz } from './build-kit.js?v=935';
+import { Art, M, framed, nz } from './build-kit.js?v=936';
 
 const EL = 0.62, SE = Math.sin(EL), CE = Math.cos(EL), R = 42, W = 108, H = 90, CX = 50, CY = 50;   // inclinación de la mirada, radio y lugar del centro del piso
 const COURSES = 5, PER = [14, 13, 11, 8, 4], ALL = PER.reduce((a, b) => a + b, 0), L = [-0.52, -0.34, 0.78];   // hiladas y bloques de cada una; la luz viene de arriba a la izquierda
@@ -168,3 +168,12 @@ function shieldArt(color, hull) {
   shields.set(key, c); return c;
 }
 export const umiakPic = (built, hull) => umiakArt(built, 'land', hull);
+
+// La lámpara de grasa (qulliq): un cuenco de piedra chato, en media luna, con una hilera de llamitas en el borde. En el juego va adentro del iglú: esto es su ícono.
+export function lampArt() {
+  const A = new Art(18, 17);
+  for (let x = 1; x <= 16; x++) { const d = Math.round(6 * Math.sqrt(Math.max(0, 1 - ((x - 8.5) / 8) ** 2))); for (let y = 0; y <= d; y++) A.put(x, 9 + y, M.stone, 3.4 - y * 0.4 - (x > 11 ? 0.7 : 0)); }
+  A.box(1, 9, 16, 1, M.stone, 4.6); A.box(3, 9, 12, 1, M.cloth, 4.2);      // la grasa
+  for (const [x, h] of [[3, 4], [6, 6], [9, 7], [12, 5]]) for (let k = 0; k < h; k++) { A.put(x, 8 - k, M.fire, 5 - k * 0.55); if (k < h - 2) A.put(x + 1, 8 - k, M.fire, 4 - k * 0.5); }
+  return framed(A.done(0));
+}

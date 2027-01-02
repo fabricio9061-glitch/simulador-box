@@ -14,11 +14,11 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { dirty } from './clearing.js?v=935';
+import { dirty } from './clearing.js?v=936';
 import { dangerAt } from './danger.js';
 import { FIELD_R, chooseField, landField } from './townplan.js';
-import { grabAt } from './encroach.js?v=935';
-import { dreadAt } from './safe-place.js?v=935';
+import { grabAt } from './encroach.js?v=936';
+import { dreadAt } from './safe-place.js?v=936';
 
 const TPD = TICKS_PER_DAY, EVERY = 300, IDLE = 1.5 * TPD, FORGET = 12 * TPD, REST = TPD / 2, NO = 0.6;
 const PEN = new Set([BUILD.FENCE, BUILD.GATE]);
