@@ -3,19 +3,19 @@
 import { findPath } from '../pathfinding.js';
 import { tileOf, threatNear } from '../senses.js';
 import { mindOf } from '../mind.js';
-import { stands } from '../own-way.js?v=939';
+import { stands } from '../own-way.js?v=940';
 import { TICKS_PER_DAY } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isAlien } from '../../data/races.js?v=939';
+import { isAlien } from '../../data/races.js?v=940';
 import { nearestWater } from '../../world/lakes.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=939';
-import { TOWN_LABEL } from '../../data/race-town.js?v=939';
-import { loreScores } from './lore-jobs.js?v=939';
-import { TURN, alienTown, antennaOf, bedSpot, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, spireOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=939';
+import { headOf, heart, lessonAll, loreOf, townKnows, tryLore, uncarved } from '../../world/race-lore.js?v=940';
+import { TOWN_LABEL } from '../../data/race-town.js?v=940';
+import { loreScores } from './lore-jobs.js?v=940';
+import { TURN, alienTown, antennaOf, bedSpot, babyNeeds, canFlash, count, cradlesOf, domesOf, flash, freshNote, heavy, isWide, jobAt, scopeOf, spireOf, meltPart, podsOf, ripeIn, siteOf, storeOf, takeNote, tell, TRIP, WATER_MAX, YIELD } from '../../world/alien-folk.js?v=940';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 4000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });

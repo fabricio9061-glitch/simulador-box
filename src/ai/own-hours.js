@@ -6,7 +6,7 @@
 // · El crecimiento: el que come bien crece antes.
 import { mindOfC } from '../world/critter-mind.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=939';
+import { YEAR } from '../core/calendar.js?v=940';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
 import { taste } from './growing.js';
 
