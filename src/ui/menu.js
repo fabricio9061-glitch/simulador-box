@@ -1,17 +1,17 @@
 // Menús del juego: el principal (al abrir), el de pausa (engranaje o Esc), mundo nuevo, mis mundos y opciones.
 // Este módulo solo dibuja y avisa; lo que pasa con la partida lo hace main.js con lo que recibe en `ui`.
-import { iconURL } from './icons.js?v=950';
-import { cardIcon } from './icons-card.js?v=950';
-import { LANGS, langNow } from '../core/lang.js?v=950';
-import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=950';
-import { ON_BIG } from './annals.js?v=950';
-import { dayText } from '../core/calendar.js?v=950';
-import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=950';
-import { medal } from './medals.js?v=950';
-import { list, get, newest, nameFor } from '../core/worlds.js?v=950';
-import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=950';
-import { startPic, PIC_W, PIC_H } from './start-pics.js?v=950';
-import { arenaScreen } from './arena-menu.js?v=950';
+import { iconURL } from './icons.js?v=951';
+import { cardIcon } from './icons-card.js?v=951';
+import { LANGS, langNow } from '../core/lang.js?v=951';
+import { settings, setSetting, DEFAULTS } from '../core/settings.js?v=951';
+import { ON_BIG } from './annals.js?v=951';
+import { dayText } from '../core/calendar.js?v=951';
+import { GROUPS as FEAT_GROUPS, LIST as FEATS, state as feats, has, count, total, progress, old } from '../core/achievements.js?v=951';
+import { medal } from './medals.js?v=951';
+import { list, get, newest, nameFor } from '../core/worlds.js?v=951';
+import { makeIsland, floodIsland, drawIsland } from './island-map.js?v=951';
+import { startPic, PIC_W, PIC_H } from './start-pics.js?v=951';
+import { arenaScreen } from './arena-menu.js?v=951';
 
 const TOUCH = matchMedia('(pointer:coarse)');
 const FULL = matchMedia('(max-width:700px),(max-height:520px)');              // en el celular los menús ocupan la pantalla entera
@@ -122,7 +122,7 @@ export function buildMenu(el, ui) {
           + line('Prueba de calor', 'Para ver si con el tiempo se frena. Dejá la pantalla prendida', `<button class="mb" data-go="meter:long"${inGame ? '' : ' disabled'}>Medir (10 min)</button>`)
           + (ui.meter.saved ? line('Última medición', '', '<button class="mb" data-go="meter:last">Ver</button>') : ''),
         sound: () => line('Sonido', TOUCH.matches ? 'Si no se oye nada, fijate que el teléfono no esté en silencio' : 'También con la tecla M', sw('sound', !s.mute))
-          + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que tenés cerca']]
+          + [['volume', 'Volumen general', ''], ['volMusic', 'Música', 'Cambia con la hora, la estación y lo que pasa'], ['volNature', 'Ambiente', 'Mar, viento, lluvia, truenos, fuego y volcanes'], ['volLife', 'Animales y gente', 'Cada uno con su propia voz. Se oyen los que se ven en la pantalla']]
             .map(([k, t, note]) => line(`${t} <b class="mval" data-val-of="${k}">${s[k]}%</b>`, note, `<input type="range" data-opt="${k}" min="0" max="100" step="5" value="${s[k]}" aria-label="${t}">`, true)).join(''),
         game: () => line('Idioma', langNow() === 'es' ? '' : 'Language · 语言', `<div class="mseg" role="group" data-nolang>${LANGS.map(([v, l]) => `<button data-set="lang" data-val="${v}" lang="${v}" aria-pressed="${v === langNow()}">${l}</button>`).join('')}</div>`, true)
           + line('Guardado automático', 'También se guarda al salir', seg('autosave', s.autosave, [[1, '1 min'], [2, '2 min'], [5, '5 min'], [0, 'Nunca']]), true)

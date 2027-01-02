@@ -1211,6 +1211,7 @@ No hay archivos de audio: cada sonido se calcula una vez en un hilo aparte (`wor
 
 - **Una especie nueva** necesita su voz en `voices.js` y su renglón en `HABIT` de `life.js` (cada cuántos segundos habla y a cuántas celdas se oye). Un trabajo nuevo con herramienta va en `TOOL`.
 - Los carteles (`floatText`) y estallidos (`burst`) de `core/fx.js` dejan un aviso en `heard`; `life.js` lo lee y busca quién lo dijo. La simulación no sabe que hay sonido.
+- **Quién suena** (v951, `life.js`): `seen` deja afuera lo que no está en pantalla y `room` reparte los turnos (`AGAIN`, `GAP`, `TALK`, `NOISE`, `HANDS`). Todo lo que va por `speak` y por `foley` con `bus: 'life'` pasa por ahí; lo que tiene que oírse desde cualquier lado va con `bus: 'nature'`. `engine.busy` cuenta cuántos de cada grupo suenan ahora. Se mide con `node herramientas/sonidos.mjs [semilla] [segundos] [gente]`.
 - Para escuchar uno solo: `node herramientas/escuchar.mjs sheep:call human:laugh foley:chop musica:luna`.
 - **Trampas:** el navegador no deja sonar nada hasta el primer toque o tecla (`unlock`). `settings.js` tiene que importarse con el mismo `?v=` en `main.js`, `menu.js` y `life.js`, o habría dos copias de las opciones. En un nodo de audio, `stop()` antes de `start()` da error.
 

@@ -1,5 +1,6 @@
 // Qué suena y cuándo. Escucha el mundo desde donde está la cámara: lo que se ve grande se oye fuerte, lo que está a un
-// costado suena de ese lado, y de lejos solo llegan el viento, el mar y los aullidos.
+// costado suena de ese lado. Solo se oye a quien está en la pantalla: lo de afuera calla, salvo lo que sacude la isla entera
+// (truenos, explosiones, terremotos, volcanes, tornados y la gran ola). Y no hablan todos juntos: se turnan (room).
 //
 // Regla del juego: nada suena de mentira. Cada grito, canto o zumbido es de un individuo que existe y está ahí, haciendo
 // algo por lo que ese animal de verdad hace ruido. Si en una isla no quedan grillos, la noche queda callada.
@@ -10,14 +11,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=950';
+import { settings } from '../core/settings.js?v=951';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=950';
+import { phaseOf } from '../core/calendar.js?v=951';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 import { noises } from '../world/swat.js';
@@ -51,6 +52,9 @@ const SAID_BY = [
   [/^¡Eh, vos|^¡Basta/, 'shout'], [/^Perdón/, 'sad'],
   [/^¡Cuidado, |^¡Un (oso|zorro|jaguar)!|^¡Auxilio|^¡Cuidado!/, 'alarm'], [/^¡Ay|^¡Demasiadas/, 'hurt'], [/^¡Salud|^¡Te toqué/, 'laugh'], [/^♪/, 'sing'], [/^¡Pez|^¡Cazó|^¡Terminado|^¡A salvo|^¡Te acomp/, 'hello'], [/^Gracias|^Estoy acá|^Ya va a|^Contame|^¡Cuidado por/, 'call'],
 ];
+// Los turnos. URGENT: lo que no espera (un susto, una pelea, un aullido). Segundos hasta que la misma especie vuelve a hablar, y entre una voz y otra cualquiera:
+const URGENT = new Set(['alarm', 'angry', 'hurt', 'shout', 'howl', 'crow', 'blow']), AGAIN = { calm: 5, people: 3.5, urgent: 2 }, GAP = { calm: 1.1, urgent: 0.45 };
+const TALK = 3, NOISE = 6, HANDS = 3;                                      // voces a la vez (una más si es urgente); ruidos de trabajos, pasos y agua a la vez; a cuántos se les oye la herramienta
 const BURST = { wood: ['', 0], stone: ['', 0], soil: ['dig', 5], grass: ['cut', 5], leaf: ['rustle', 5], splash: ['splash', 6], foam: ['pour', 4], steam: ['sizzle', 6], feather: ['flap', 5], heal: ['', 0] };   // hachazos y martillazos van con el dibujo del brazo (work)
 const TOOL = { Chop: ['chop', 11], Mine: ['pick', 11], MineIron: ['pick', 11], MineGold: ['pick', 11], MineObsidian: ['pick', 11], MineCoal: ['pick', 8], Build: ['hammer', 11], Upgrade: ['hammer', 11], Mend: ['hammer', 11], LendHand: ['hammer', 11], Craft: ['hammer', 10], Mint: ['hammer', 22], OpenShop: ['hammer', 11] };
 const BUSY = { FillDen: ['dig', 1.2, 7], Woodland: ['dig', 1.4, 5], Milk: ['milk', 1.1, 3], Shear: ['cut', 1.3, 4], Forage: ['rustle', 2.6, 4], PickFruit: ['rustle', 2.6, 4], PlantOrchard: ['rustle', 3, 4], Farm: ['rustle', 3, 4], Manure: ['dig', 1.6, 5], EatStored: ['munch', 1.6, 3], DrinkWater: ['sip', 1.6, 3], Drink: ['sip', 1.8, 4], Graze: ['munch', 3.4, 3.4], EatBerries: ['munch', 2.4, 3.4], Browse: ['munch', 2.6, 3.4], EatBranch: ['rustle', 1.7, 7], Bathe: ['splash', 1.8, 5], Uproot: ['knock', 1.2, 7], Caravan: ['coin', 9, 4] };
@@ -61,10 +65,20 @@ const pickOf = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) =
 
 export function createSound(tilePx) {
   const eng = new Engine(), tune = new Player(eng);
-  let S = null, scanAt = 0, bedAt = 0, tuneAt = 0, greeted = null, thunderK = -1, bolt = null, waveAt = 0, lapAt = 0, boomAt = 0, creakAt = 0, brushAt = 0, budget = 0, danger = 0, failed = false, isle = null;
-  const last = new Map(), swing = new Map(), walkers = new Map(), gate = new Map(), blew = new WeakSet(), puffed = new WeakMap();   // last: cuándo habló cada uno; gate: que un mismo ruido no se amontone
+  let S = null, scanAt = 0, bedAt = 0, tuneAt = 0, greeted = null, thunderK = -1, bolt = null, waveAt = 0, lapAt = 0, boomAt = 0, creakAt = 0, brushAt = 0, budget = 0, spokeAt = 0, danger = 0, failed = false, isle = null;
+  const tired = new Map(), last = new Map(), swing = new Map(), walkers = new Map(), gate = new Map(), blew = new WeakSet(), puffed = new WeakMap();   // last: cuándo habló cada uno; gate: que un mismo ruido no se amontone
   const V = { x: 0, y: 0, half: 20, hw: 20, hh: 12, h: 10 };
   const sec = () => performance.now() / 1000;
+
+  const seen = (x, y) => Math.abs(x - V.x) < V.hw + 0.5 && Math.abs(y - V.y) < V.hh + 1;   // está en la pantalla
+  // ¿Le toca hablar? Cada especie espera desde la última vez que se la oyó, y cuanto más se repite, más espera (hasta el triple): un rebaño no es un coro sin fin.
+  function room(id, call) {
+    const t = sec(), hot = URGENT.has(call), k = id + (hot ? '!' : ''), q = tired.get(k);
+    if (t - spokeAt < (hot ? GAP.urgent : GAP.calm) || (eng.busy.voice ?? 0) >= TALK + (hot ? 1 : 0)) return false;
+    const n = q ? q.n * 0.5 ** ((t - q.t) / 25) : 0;
+    if (q && t - q.t < (hot ? AGAIN.urgent : id === 'human' ? AGAIN.people : AGAIN.calm) * Math.min(3, 1 + n * 0.4)) return false;
+    tired.set(k, { t, n: n + 1 }); spokeAt = t; return true;
+  }
 
   // Cómo se oye desde la cámara algo que está en (x, y) y se oye bien hasta `loud` casillas.
   function hear(x, y, loud) {
@@ -73,16 +87,18 @@ export function createSound(tilePx) {
   }
   const open = (k, wait) => { const t = sec(); if (t < (gate.get(k) ?? 0)) return false; gate.set(k, t + wait); if (gate.size > 400) gate.clear(); return true; };
   function foley(id, x, y, loud, { v, gain = 1, bus = 'life', wait = 0.07, rate } = {}) {
-    const h = hear(x, y, loud); if (!h || !open(id, wait)) return;
+    if (bus === 'life' && (!seen(x, y) || (eng.busy.foley ?? 0) >= NOISE)) return false;
+    const h = hear(x, y, loud); if (!h || !open(id, wait)) return false;
     if (bus === 'nature') h.echo = 0;                                    // (el eco va con el volumen de los animales y la gente)
-    eng.play({ t: 'foley', id, v: v ?? Math.floor(Math.random() * 4) }, { ...h, gain: h.gain * gain * 0.7, rate: rate ?? 0.94 + Math.random() * 0.12, bus, send: eng.bus.echoLife });
+    eng.play({ t: 'foley', id, v: v ?? Math.floor(Math.random() * 4) }, { ...h, gain: h.gain * gain * 0.7, rate: rate ?? 0.94 + Math.random() * 0.12, bus, kind: bus === 'life' ? 'foley' : null, send: eng.bus.echoLife });
+    return true;
   }
   function speak(id, call, who, x, y, { gain = 1, loud, force } = {}) {
-    const c = callOf(id, call); if (!c) return false;
+    const c = callOf(id, call); if (!c || (!force && !seen(x, y))) return false;
     const t = sec(), k = who.key ?? who.seed; if (!force && t < (last.get(k) ?? 0)) return false;
-    const base = HABIT[id]?.[1] ?? 9, m = LOUD[call] ?? 1, h = hear(x, y, loud ?? (m > 5 ? m : base * m)); if (!h) return false;
+    const base = HABIT[id]?.[1] ?? 9, m = LOUD[call] ?? 1, h = hear(x, y, loud ?? (m > 5 ? m : base * m)); if (!h || (!force && !room(id, call))) return false;
     last.set(k, t + 1.1); if (last.size > 900) last.clear();
-    eng.play({ t: 'voice', id, call: c, who: { seed: who.seed, sex: who.sex, young: !!who.young, old: !!who.old }, v: Math.floor(Math.random() * 3) }, { ...h, gain: h.gain * gain, rate: 0.98 + Math.random() * 0.04, send: eng.bus.echoLife, late: 0.9 });
+    eng.play({ t: 'voice', id, call: c, who: { seed: who.seed, sex: who.sex, young: !!who.young, old: !!who.old }, v: Math.floor(Math.random() * 3) }, { ...h, gain: h.gain * gain, rate: 0.98 + Math.random() * 0.04, kind: 'voice', send: eng.bus.echoLife, late: 0.9 });
     return true;
   }
   const whoE = e => { const st = lifeStage(S.world, e); return { seed: e, sex: S.world.get(e, 'Sex')?.sex ?? 'F', young: st === 'young', old: st === 'old' }; };
@@ -99,9 +115,8 @@ export function createSound(tilePx) {
   function events() {
     const list = heard.splice(0); if (S.quiet) return;
     for (const v of list.slice(-30)) {
-      if (/^¡Uoooo/.test(v.text ?? '')) { const n = nearest(['bigfoot'], v.x, v.y); if (n) speak(n.id, 'howl', n.who, v.x, v.y, { loud: Math.max(LOUD.howl, Math.hypot(v.x - V.x, v.y - V.y, V.h) * 0.3) }); continue; }   // el grito de Pie Grande llega, apagado, a toda la isla
-      if (Math.abs(v.x - V.x) > V.hw * 1.3 + 20 || Math.abs(v.y - V.y) > V.hh * 1.3 + 20) continue;
-      if (v.text == null) { const b = BURST[v.kind]; if (b?.[0]) foley(b[0], v.x, v.y, b[1], { wait: v.kind === 'soil' ? 0.45 : 0.18 }); continue; }
+      if (!seen(v.x, v.y)) continue;
+      if (v.text == null) { const b = BURST[v.kind]; if (b?.[0]) foley(b[0], v.x, v.y, b[1], { wait: v.kind === 'soil' ? 0.8 : 0.5 }); continue; }
       if (/^\+\d+ (madera|tronco)/.test(v.text)) { foley('treefall', v.x, v.y, 14, { wait: 0.5 }); continue; }
       if (/^¡Fsss/.test(v.text)) { foley('bowstring', v.x, v.y, 8); continue; }
       if (/^¡Al agua/.test(v.text)) { foley('bigsplash', v.x, v.y, 10); continue; }
@@ -180,23 +195,24 @@ export function createSound(tilePx) {
     return ['call', S.night && !['bat', 'crab', 'scorpion', 'jaguar', 'krill'].includes(c.k) ? every * 3 : every, loud];
   }
   function scan(dt) {
-    const w = S.world, R = 1.25, inView = (x, y) => Math.abs(x - V.x) < V.hw * R + 5 && Math.abs(y - V.y) < V.hh * R + 5, opts = []; let sum = 0;
+    const w = S.world, opts = [], tools = []; let sum = 0;
     const add = (m, run, x, y) => { if (!m) return; const h = hear(x, y, m[2]); if (!h) return; const r = Math.min(1, 0.35 + h.gain) / m[1]; sum += r; opts.push([r, run, m]); };
     const near = [];
     for (const e of w.query('Species', 'Position', 'Brain')) {
-      const p = w.get(e, 'Position'); if (!inView(p.x, p.y) || w.has(e, 'Carcass')) continue;
+      const p = w.get(e, 'Position'); if (!seen(p.x, p.y) || w.has(e, 'Carcass')) continue;
       const id = w.get(e, 'Species').id, b = w.get(e, 'Brain'), job = b.job?.type, still = !w.get(e, 'Mover')?.path.length;
       add(id === 'human' ? moodP(e, b) : moodE(e, id, b), m => speak(id, m[0], whoE(e), p.x, p.y, { loud: m[2] }), p.x, p.y);
       const k = !b.inside && !b.inDen && still && !b.asleep && BUSY[job]; if (k) add([k[0], k[1], k[2]], m => foley(m[0], p.x, p.y, m[2]), p.x, p.y);
       if (V.half < 13 && !b.inside && !still) { const d = Math.hypot(p.x - V.x, p.y - V.y); if (d < V.half) near.push([e === S.selected ? -1 : d, e, id]); }
-      if (id === 'human' && V.half < 34 && !b.inside && still && TOOL[job] && (!['LendHand', 'Mend'].includes(job) || b.job.hit)) { if (!swing.has(e)) swing.set(e, 1); } else swing.delete(e);
+      if (id === 'human' && V.half < 34 && !b.inside && still && TOOL[job] && (!['LendHand', 'Mend'].includes(job) || b.job.hit)) tools.push([e === S.selected ? -1 : Math.hypot(p.x - V.x, p.y - V.y), e]);
     }
-    const some = (list, cap) => { const l = [], n = list?.length ?? 0; if (!n) return; for (const c of list) if (!c.gone && inView(c.x, c.y)) l.push(c); const k = Math.min(cap, l.length), q = l.length / (k || 1); for (let i = 0; i < k; i++) { const c = l.length > cap ? pickOf(l) : l[i], m = moodC(c); if (m) add([m[0], m[1] / Math.min(q, 4), m[2]], mm => speak(c.k, mm[0], whoC(c), ...at(c), { loud: mm[2] }), ...at(c)); } };
+    const hands = new Set(tools.sort((a, b) => a[0] - b[0]).slice(0, HANDS).map(q => q[1])); for (const e of swing.keys()) if (!hands.has(e)) swing.delete(e); for (const e of hands) if (!swing.has(e)) swing.set(e, 1);   // los más cercanos al medio
+    const some = (list, cap) => { const l = [], n = list?.length ?? 0; if (!n) return; for (const c of list) if (!c.gone && seen(c.x, c.y)) l.push(c); const k = Math.min(cap, l.length), q = l.length / (k || 1); for (let i = 0; i < k; i++) { const c = l.length > cap ? pickOf(l) : l[i], m = moodC(c); if (m) add([m[0], m[1] / Math.min(q, 4), m[2]], mm => speak(c.k, mm[0], whoC(c), ...at(c), { loud: mm[2] }), ...at(c)); } };
     some(S.grid.critters, 90); some(S.grid.bugs, 60);
     near.sort((a, b) => a[0] - b[0]); const keep = new Set(near.slice(0, 4).map(q => q[1])); for (const e of walkers.keys()) if (!keep.has(e)) walkers.delete(e); for (const [, e, id] of near.slice(0, 4)) if (!walkers.has(e)) walkers.set(e, { id, d: 0, x: null });
-    // Un rebaño entero no habla todo junto: entre todos, a lo sumo unos dos sonidos por segundo.
-    const scale = Math.min(1, 1.9 / (sum || 1)); budget = Math.min(3, budget + dt * 2.2);
-    for (const [r, run, m] of opts.sort(() => Math.random() - 0.5)) if (budget >= 1 && Math.random() < 1 - Math.exp(-r * scale * dt)) { run(m); budget--; }
+    // Un rebaño entero no habla todo junto: entre todos, a lo sumo uno por segundo, y se turnan.
+    const scale = Math.min(1, 1.1 / (sum || 1)); budget = Math.min(2, budget + dt);
+    for (const [r, run, m] of opts.sort(() => Math.random() - 0.5)) if (budget >= 1 && Math.random() < 1 - Math.exp(-r * scale * dt)) if (run(m)) budget--;
   }
   // El golpe suena justo cuando baja la herramienta (misma cuenta que render/rig-human.js).
   function strikes(t) {
@@ -244,7 +260,7 @@ export function createSound(tilePx) {
     if (!S.quiet && t > lapAt && !frozen) { lapAt = t + 1.4 + Math.random() * 3; const s = pickOf(lake); if (s) foley('lap', s[0], s[1], 6, { bus: 'nature', wait: 0 }); }
     if (!S.quiet && t > creakAt) { creakAt = t + 9 + Math.random() * 20; if (wood > 0.25 && wd.s > 0.5) foley('creak', V.x + (Math.random() - 0.5) * V.hw, V.y, 7, { gain: 0.6, bus: 'nature' }); }
     // fuegos: cada uno con su distancia; el más fuerte dice de qué lado
-    const sumUp = (l, loud) => { let g = 0, pan = 0; for (const [x, y] of l) { const h = hear(x, y, loud); if (h) { g += h.gain ** 2; pan += h.pan * h.gain ** 2; } } return g ? [Math.min(1, Math.sqrt(g)), pan / g] : [0, 0]; };
+    const sumUp = (l, loud) => { let g = 0, pan = 0; for (const [x, y] of l) { const h = seen(x, y) && hear(x, y, loud); if (h) { g += h.gain ** 2; pan += h.pan * h.gain ** 2; } } return g ? [Math.min(1, Math.sqrt(g)), pan / g] : [0, 0]; };
     const xy = i => [i % W + 0.5, ((i / W) | 0) + 0.5], cut = (l, k) => (l?.length > k ? l.filter((_, i) => i % Math.ceil(l.length / k) === 0) : l ?? []);
     const hearth = [], tavern = [];
     for (const e of S.world.query('Structure', 'Position')) { const st = S.world.get(e, 'Structure'), p = S.world.get(e, 'Position'); if (st.kind === 'camp' || (st.kind === 'plaza' && st.lit)) hearth.push(st.fireAt ?? [p.x, p.y]); else if (st.kind === 'tavern') { for (const q of S.world.query('Person', 'Brain')) { const b = S.world.get(q, 'Brain'); if (b.inTavern && (b.job?.tav ?? e) === e) { tavern.push([p.x, p.y]); break; } } } }
@@ -310,7 +326,7 @@ export function createSound(tilePx) {
       }
       for (const f of s.grid.falling ?? []) if (!f.heard && !S.quiet && s.clock.tick >= f.born) { f.heard = true; if (f.k !== 'shard') foley(f.k === 'dynamite' ? 'fuse' : 'whistle', f.x, f.y, V.h * 1.5, { gain: 0.7 }); }
       for (const o of s.grid.pours ?? []) if (!o.heard && !S.quiet && s.clock.tick >= (o.k === 'fire' ? o.born : o.from)) { o.heard = true; if (o.k !== 'water') foley('sizzle', o.x, o.y, V.h * 1.5, { gain: 0.8, wait: 0 }); }
-      { const q = s.grid.wave, n = q ? surgeNow((s.grid.tickNow ?? 0) - q.born) : -1; if (n >= 0 && q.heard !== n && !S.quiet) { q.heard = n; foley('bigsplash', q.x, q.y, V.h * 3, { gain: n === 1 ? 1 : 0.7, wait: 0 }); foley('wave', q.x, q.y, V.h * 3, { gain: 1, rate: 0.6, wait: 0 }); } }   // cada entrada de la gran ola rompe
+      { const q = s.grid.wave, n = q ? surgeNow((s.grid.tickNow ?? 0) - q.born) : -1; if (n >= 0 && q.heard !== n && !S.quiet) { q.heard = n; foley('bigsplash', q.x, q.y, V.h * 3, { gain: n === 1 ? 1 : 0.7, bus: 'nature', wait: 0 }); foley('wave', q.x, q.y, V.h * 3, { gain: 1, rate: 0.6, bus: 'nature', wait: 0 }); } }   // cada entrada de la gran ola rompe
       for (const C of s.grid.nave?.crafts ?? []) if (C.s === 'lift' && C.heard !== C.who && !S.quiet) { C.heard = C.who; foley('beam', C.x, C.y, V.h * 1.6, { gain: 0.55, wait: 0 }); }
       for (const C of s.grid.nave?.crafts ?? []) if (C.s === 'fall' && !C.wail && C.t >= 0 && !S.quiet) { C.wail = true; foley('whistle', C.x, C.y, V.h * 1.8, { gain: C.kind === 'madre' ? 0.9 : 0.6, rate: C.kind === 'madre' ? 0.55 : 0.9, wait: 0 }); }   // se viene abajo
       for (const [i, D] of s.grid.doors ?? []) if (D.heard !== D.shut) { D.heard = D.shut; if (!S.quiet) foley(D.shut ? 'door' : 'creak', i % s.map.W + 0.5, ((i / s.map.W) | 0) + 0.5, 5, { gain: D.shut ? 0.5 : 0.35, wait: 0.1 }); }   // una puerta de cerca: cruje al abrirse y golpea al cerrarse

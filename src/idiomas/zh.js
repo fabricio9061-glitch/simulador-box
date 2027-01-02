@@ -142,7 +142,7 @@ export default {
   'Ambiente': '环境音',
   'Mar, viento, lluvia, truenos, fuego y volcanes': '海浪、风、雨、雷、火和火山',
   'Animales y gente': '动物和人',
-  'Cada uno con su propia voz. Se oyen los que tenés cerca': '各有各的声音，你会听到附近的',
+  'Cada uno con su propia voz. Se oyen los que se ven en la pantalla': '各有各的声音，你会听到屏幕上能看到的',
   'Guardado automático': '自动保存',
   'También se guarda al salir': '退出时也会保存',
   'Nunca': '从不',
