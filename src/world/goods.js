@@ -4,13 +4,13 @@ import { GOODS } from '../data/harvest.js';
 import { countOf, total } from '../entities/inventory.js';
 import { FOODS } from '../ai/jobs/villager-jobs.js';
 import { ITEM_NAMES } from './build.js';
-import { allTowns } from './census.js?v=915';
-import { DRY_OF, hungOn } from './drying.js?v=915';
-import { cash, freeIn, owned } from './economy.js?v=915';
+import { allTowns } from './census.js?v=922';
+import { DRY_OF, hungOn } from './drying.js?v=922';
+import { cash, freeIn, owned } from './economy.js?v=922';
 import { HOES } from './hoe.js';
 import { factionOf } from './kingdoms.js';
 import { WEAPONS } from './military.js';
-import { capitalsOf, realmId, realmName } from './realm.js?v=915';
+import { capitalsOf, realmId, realmName } from './realm.js?v=922';
 
 const id = v => v.id ?? 0, add = (o, k, n) => { if (n > 0) o[k] = (o[k] ?? 0) + n; }, cap = t => t[0].toUpperCase() + t.slice(1);
 const some = items => Object.entries(items ?? {}).filter(([, n]) => n > 0);

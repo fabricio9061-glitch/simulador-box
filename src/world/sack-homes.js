@@ -11,14 +11,14 @@ import { hash } from '../core/rng.js';
 import { floatText } from '../core/fx.js';
 import { countOf, put, take, total } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { goFront } from '../ai/doorway.js?v=915';
+import { goFront } from '../ai/doorway.js?v=922';
 import { mindOf } from '../ai/mind.js';
-import { live, note } from './economy.js?v=915';
+import { live, note } from './economy.js?v=922';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { factionOf } from './kingdoms.js';
 import { bundle, refuses } from './market.js';
-import { isHome, pantryOf } from './pantry.js?v=915';
+import { isHome, pantryOf } from './pantry.js?v=922';
 import { bond } from './social.js';
 import { moodOf } from './stress.js';
 
