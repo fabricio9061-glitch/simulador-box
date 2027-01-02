@@ -1019,7 +1019,11 @@ function* worldStep() {
   buildSystem(grid, tick);
   bridgeSystem(world, grid, village, tick);
   yield;
-  if (village) { villageSystems(tick, towns); if (grid.buildVersion !== grid.apartVersion) noOverlap(grid, world, tick, false); }   // si alguien empezó una obra, su lugar queda limpio antes de que se vea
+  if (village) {
+    // No mostrar una obra nueva hasta que noOverlap haya despejado lo que ocupa.
+    for (const _ of villageSystems(tick, towns)) if (grid.buildVersion === grid.apartVersion) yield;
+    if (grid.buildVersion !== grid.apartVersion) noOverlap(grid, world, tick, false);
+  }
   yield;
   ranchSystem(world, grid, tick, towns);
   roadSystem(grid, tick);
@@ -1158,10 +1162,11 @@ function raceTown(sw, v, towns, tick) {
   const gone = exodus(sw, world, grid, village, v, rng, tick); if (gone) { note(gone); territorySystem(grid, village, tick, true); }
 }
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
-function villageSystems(tick, towns) {
+function* villageSystems(tick, towns) {
   arrivals(tick);
   if (tick % 100 === 0) for (const v of allVillages(village)) campfire(tick, v);
-  territorySystem(grid, village, tick);
+  yield* territorySystem.parts(grid, village, tick);
+  if (tick % 10 === 0) yield;
   encroachSystem(world, grid, village, tick);                     // quién construye del otro lado de la frontera
   bruiseSystem(world, grid, tick); arrowSystem(world, grid, tick); raySystem(grid, tick);
   claimSystem(world, grid, village, rng, tick);                    // de quién es cada veta, y quién saca en lo ajeno
@@ -1195,12 +1200,13 @@ function villageSystems(tick, towns) {
       if (run) { (v.log ??= []).push({ day: clock.day, text: run.text }); if (v !== village) toast(run.text); if (run.moved) { st.rise = undefined; st.name = 'Lugar de reunión'; territorySystem(grid, village, tick, true); noOverlap(grid, world, tick); } }
       continue;
     }
-    const ice = iceTown(grid, v); if (ice) { iceTownSystem(sw, grid, v, rng, tick); raiseWorks(sw, grid, v); } else { v.ice = undefined; housingSystem(sw, grid, v, tick); }   // en la isla de hielo se vive de otra manera: iglús
+    const ice = iceTown(grid, v); if (ice) { iceTownSystem(sw, grid, v, rng, tick); raiseWorks(sw, grid, v); } else { v.ice = undefined; yield* housingSystem.parts(sw, grid, v, tick); }   // en la isla de hielo se vive de otra manera: iglús
     familySystem(sw, tick);
     societySystem(sw, v, tick, village, grid);
     militarySystem(sw, grid, v, tick);
     smokeSystem(world, grid, towns, v, tick);                     // el pueblo atacado pide ayuda con humo (succor.js)
-    if (tick % 50 === 0) keepMill(sw, grid, v, tick, popByVillage[v.id ?? 0] ?? 0);   // el lugar del molino, antes de que lo ocupen las casas
+    if (tick % 300 === 0) yield;
+    if (tick % 50 === 0) yield* keepMill.parts(sw, grid, v, tick, popByVillage[v.id ?? 0] ?? 0);   // el lugar del molino, antes de que lo ocupen las casas
     workshopSystem(sw, grid, v, tick);
     mineSystem(sw, grid, v, tick);                                // la mina de carbón
     dryingSystem(sw, grid, v, tick, clock.isNight);
@@ -1226,7 +1232,8 @@ function villageSystems(tick, towns) {
     if (quit) (v.log ??= []).push({ day: clock.day, text: quit });
     tasksSystem(sw, grid, v, tick);
     troubleSystem(sw, grid, v, tick);                              // qué madrigueras les traen problemas
-    const pen = !ice && planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
+    if (tick % 300 === 0) yield;
+    const pen = !ice && (yield* planPens.parts(sw, grid, v, tick, popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
     const tr = !ice && v.center && planTroughs(grid, v, pensOf(grid, v), tick);      // el bebedero y el comedero (world/troughs.js)
     if (tr) (v.log ??= []).push({ day: clock.day, text: tr });
@@ -1240,7 +1247,10 @@ function villageSystems(tick, towns) {
     if (v.ice || v.race) continue;                                           // sin calles, sin campos: es hielo
     townSystem(sw, grid, v, tick, village);
     streetSystem(sw, grid, v, tick);
-    if ((tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 || ((v.sowGap ?? 0) > 20 && tick % (TICKS_PER_DAY / 4) === 0)) && v.auto !== false && !startField(grid, v, tick)) expandFarms(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
+    if ((tick % TICKS_PER_DAY === TICKS_PER_DAY / 2 || ((v.sowGap ?? 0) > 20 && tick % (TICKS_PER_DAY / 4) === 0)) && v.auto !== false && !startField(grid, v, tick)) {
+      yield;
+      yield* expandFarms.parts(grid, v, popByVillage[v.id ?? 0] ?? 0);   // campos de trigo alrededor
+    }
   }
 }
 // Unos aldeanos llegaron adonde querían vivir: hay un pueblo nuevo en el mapa.

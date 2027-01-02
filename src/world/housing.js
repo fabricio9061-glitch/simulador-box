@@ -1,9 +1,10 @@
+import { finishSteps } from '../core/slices.js';
 import { upgradeOf, BRICK_HOUSE } from './pottery.js';
 import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=941';
+import { HOUSE_ART, PITCH, besides, roomToBuild, taken } from './build-room.js?v=941';
 import { chooseSite } from './townplan.js';
 import { bond, opinion } from './social.js';
 import { besideMate, frail, gives, mateHere, tellGave, tellLeft, tellRoom, welcomes } from './make-room.js?v=941';
@@ -46,7 +47,7 @@ export function finishUpgrade(w, grid, village, hut, tick = grid.tickNow ?? 0) {
 
 // Una choza necesita su casilla y las 8 vecinas libres, y no pegarse a otra obra de choza.
 // box: lo que tapa su dibujo, si no es una casa. row: es una casa de la gente, que puede ir pegada a otra (build-room.js).
-export function canHut(grid, x, y, box = HOUSE_ART, row = false) {
+export function canHut(grid, x, y, box = HOUSE_ART, row = false, space = null) {
   if (!canSettle(grid, x, y)) return false;                          // al lado de la cueva de un oso, sobre un hormiguero, en un lago seco... no
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const tx = x + dx, ty = y + dy;
@@ -57,14 +58,14 @@ export function canHut(grid, x, y, box = HOUSE_ART, row = false) {
   }
   for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++)
     if (grid.inside(x + dx, y + dy) && bigKind(grid.plan[(y + dy) * grid.w + x + dx])) return false;
-  return roomToBuild(grid, x, y, box, grid._cw, row);
+  return roomToBuild(grid, x, y, box, grid._cw, row, space);
 }
 
 // La aldea deja aire entre sus edificios: ningún otro edificio ni obra grande a menos de 4 casillas,
 // así queda lugar para caminos y el pueblo no se ve amontonado. Las casas sí van pegadas a las de su hilera (row).
 const SPREAD = 4;
-export function spacious(grid, x, y, row = false, r = SPREAD) {
-  const at = row ? besides(grid, x, y) : null;
+export function spacious(grid, x, y, row = false, r = SPREAD, space) {
+  const at = row ? besides(grid, x, y, grid._cw, space) : null;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     if (!grid.inside(x + dx, y + dy)) continue;
     const i = (y + dy) * grid.w + x + dx;
@@ -75,14 +76,23 @@ export function spacious(grid, x, y, row = false, r = SPREAD) {
 }
 // Dónde va un edificio nuevo: lo piensa townplan.js según para qué es. Devuelve [x, y] (con .why, el motivo) o null.
 export const overRuin = (grid, x, y, r = 3) => (grid.saveSpots ?? []).some(q => Math.abs(q[0] - x) < r && Math.abs(q[1] - y) < r);   // ahí hay algo que se puede arreglar (ruins.js)
-export const hutSite = (grid, village, kind = 'hut') => (kind === 'hut' ? [SPREAD] : [SPREAD, SPREAD - 1]).reduce((s, r) => s ?? chooseSite(grid, village, kind, { fits: (x, y) => canHut(grid, x, y, HOUSE_ART, kind === 'hut') && spacious(grid, x, y, kind === 'hut', r) && !overRuin(grid, x, y) }), null);   // un pueblo grande que ya no tiene claros arma más apretado, sin encimar: si no, se quedaba sin molino
+export function hutSite(...args) { return finishSteps(hutSite.parts(...args)); }
+hutSite.parts = function* (grid, village, kind = 'hut', terrain = {}, snug = false) {
+  const row = kind === 'hut', space = taken(grid);
+  // El segundo plano ya ve el primero. Solo las distancias por el terreno siguen valiendo.
+  const find = r => chooseSite.parts(grid, village, kind, { terrain, snug, fits: (x, y) =>
+    canHut(grid, x, y, HOUSE_ART, row, space) && spacious(grid, x, y, row, r, space) && !overRuin(grid, x, y) });
+  const first = yield* find(SPREAD);
+  if (first || row) return first;
+  return yield* find(SPREAD - 1);  // si no entra el molino, probar con menos separación
+}
 
 // En una isla muy chica ya no queda otro lugar: antes que dormir afuera usan el que se guardaba para el castillo o corren un sendero (v885).
 // Hasta la v884 el pueblo se quedaba con dos casas, o con ninguna, y la madera amontonada, sin decir por qué.
-function snugSite(w, grid, village) {
+function snugSite(w, grid, village, terrain) {
   const st = w.get(village.storage, 'Structure'); if (!st || st.kind !== 'camp' || st.hall) return null;
   const was = st.snug; st.snug = 1; grid.takenAt = null;
-  const at = chooseSite(grid, village, 'hut', { snug: true, fits: (x, y) => canHut(grid, x, y, HOUSE_ART, true) && spacious(grid, x, y, true) && !overRuin(grid, x, y) });
+  const at = hutSite(grid, village, 'hut', terrain, true);
   if (!at && !was) { delete st.snug; grid.takenAt = null; }
   return at;
 }
@@ -275,7 +285,8 @@ function settleDown(grid, v, people, beds, tick) {
   if (sown >= Math.min(12, people) || tick - v.homesAt > 3 * TICKS_PER_DAY) v.rooted = true;
 }
 
-export function housingSystem(w, grid, village, tick) {
+export function housingSystem(...args) { return finishSteps(housingSystem.parts(...args)); }
+housingSystem.parts = function* (w, grid, village, tick) {
   if (!village) return;
   raiseWorks(w, grid, village);                                      // chozas y talleres terminados: pasan a ser edificios de la aldea
   if (tick % 300) return;
@@ -291,8 +302,11 @@ export function housingSystem(w, grid, village, tick) {
   // Recién llegados y casi todos afuera: eligen de a dos lugares por vez (v900). Marcando una sola cada rato, la tercera casa se empezaba al otro día.
   const room = n => people + (agreed(village, 'casa') ? 4 : 2) > beds + n * BEDS_PER_HUT && n < 1 + Math.floor(people / 12) + (people - beds >= 3 ? 1 : 0) + (people - beds >= 8 ? 1 : 0);
   if (camped && village.auto !== false && room(pending)) {
+    const terrain = {};
     for (let n = pending; n < pending + (people - beds >= 6 ? 2 : 1) && room(n); n++) {
-      const over = landSite(grid, village, tick), site = over ?? hutSite(grid, village) ?? snugSite(w, grid, village);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
+      yield;
+      const over = landSite(grid, village, tick);
+      const site = over ?? (yield* hutSite.parts(grid, village, 'hut', terrain)) ?? snugSite(w, grid, village, terrain);   // si quien manda se anima, del otro lado de la frontera (encroach.js)
       if (site && placePlan(grid, site[0], site[1], BUILD.HUT, village.id ?? 0) && over) startGrab(grid, village, site[1] * grid.w + site[0], tick);
       village.cramped = !site && !n && people > beds;
       if (village.cramped) noRoom(village, tick);

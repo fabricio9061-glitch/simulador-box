@@ -15,11 +15,11 @@ const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || (d
 // (las paredes llegan a 1,62 del centro, solid.js) y la puerta, que da al sur, queda libre. Solo derechas y a 4 justas, y cada ROW casas se corta la hilera: por ahí pasa la gente y cuesta más que pase el fuego.
 export const PITCH = 4, ROW = 4;
 const rowHouse = st => st.kind === 'hut' && !st.hall && !st.folk && !st.alien && !st.igloo && !st.pod;
-const houseAt = (grid, w, x, y) => { if (!grid.inside(x, y)) return false; taken(grid, w); return grid.takenAt.huts.has(y * grid.w + x); };
+const houseAt = (grid, huts, x, y) => grid.inside(x, y) && huts.has(y * grid.w + x);
 // ¿Con qué casas quedaría pegada una puesta acá? null: con ninguna, o la hilera ya es larga.
-export function besides(grid, x, y, w = grid._cw) {
-  if (!w) return null;
-  const run = s => { let n = 0; while (n < ROW && houseAt(grid, w, x + s * PITCH * (n + 1), y)) n++; return n; }, l = run(-1), r = run(1);
+export function besides(grid, x, y, w = grid._cw, space = taken(grid, w)) {
+  if (!space) return null;
+  const run = s => { let n = 0; while (n < ROW && houseAt(grid, space.huts, x + s * PITCH * (n + 1), y)) n++; return n; }, l = run(-1), r = run(1);
   return (l || r) && l + r < ROW ? { l, r } : null;
 }
 // Dos casas de la misma hilera, a la distancia justa: se tocan a propósito, no están encimadas.
@@ -29,13 +29,15 @@ export const inRow = (d, x, y) => rowHouse(d.st) && d.y === y && Math.abs(d.x - 
 const staked = w => { const L = []; for (const e of w.query('Person', 'Brain')) { const j = w.get(e, 'Brain').job; if (j?.type === 'OpenShop' && j.ok && j.site && !j.up) L.push(j.site); } return L; };
 
 // Las casillas tomadas. Se guarda mientras no cambie nada: quien busca lugar pregunta por miles de casillas seguidas.
-function taken(grid, w) {
+// Solo se puede reutilizar la vista dentro de una búsqueda sin cambios de planos ni reservas.
+export function taken(grid, w = grid._cw) {
+  if (!w) return null;
   let sig = (grid.buildVersion ?? 0) * 31 + (grid.tickNow ?? 0), n = 0;
   for (const i of grid.planList) sig = (Math.imul(sig, 33) + i * 32 + grid.plan[i]) | 0;
   const stakes = staked(w); for (const [x, y] of stakes) sig = (Math.imul(sig, 33) + y * grid.w + x) | 0;
   for (const k of grid.kept ?? []) sig = (Math.imul(sig, 33) + k.y * grid.w + k.x) | 0;
   for (const e of w.query('Structure')) n += e + 1;
-  const C = grid.takenAt; if (C && C.w === w && C.sig === sig && C.n === n) return C.set;
+  const C = grid.takenAt; if (C && C.w === w && C.sig === sig && C.n === n) return C;
   const set = new Set(), huts = new Set(), add = i => set.add(i);
   for (const d of drawings(grid, w)) if (d.st.kind !== 'ruin' && d.st.kind !== 'leanto') { eachTile(grid, { ...d, box: siteBox(d) }, add); if (!d.fire && rowHouse(d.st)) huts.add(d.y * grid.w + d.x); }   // sobre los restos se construye de nuevo, y un refugio de ramas se saca (lean-to.js)
   for (const i of grid.planList) {
@@ -45,14 +47,15 @@ function taken(grid, w) {
   for (const [x, y] of stakes) eachTile(grid, { x, y, box: HOUSE_ART }, add);
   for (const { x, y } of grid.kept ?? []) eachTile(grid, { x, y, box: KEPT }, add);
   grid.takenAt = { w, sig, n, set, huts };
-  return set;
+  return grid.takenAt;
 }
 // row: es una casa de la gente, que puede ir pegada a otra.
 // box: las casillas que tapa el dibujo alrededor del pie (drawn-room.js). Si ahí mismo ya hay una obra marcada, es esa: entra.
-export function roomToBuild(grid, x, y, box = HOUSE_ART, w = grid._cw, row = false) {
+export function roomToBuild(grid, x, y, box = HOUSE_ART, w = grid._cw, row = false, space = null) {
   if (!w || (bigKind(grid.plan[y * grid.w + x]) && grid.plan[y * grid.w + x] !== BUILD.DOCK)) return true;
-  const set = taken(grid, w); let ok = true;
-  const at = row ? besides(grid, x, y, w) : null; if (at) box = [box[0] + (at.l ? 1 : 0), box[1] - (at.r ? 1 : 0), box[2], box[3]];
+  space ??= taken(grid, w);
+  const { set } = space; let ok = true;
+  const at = row ? besides(grid, x, y, w, space) : null; if (at) box = [box[0] + (at.l ? 1 : 0), box[1] - (at.r ? 1 : 0), box[2], box[3]];
   eachTile(grid, { x, y, box }, i => { if (ok && (set.has(i) || grid.farm[i] || (grid.built[i] && !bigKind(grid.built[i])) || onDen(grid, i))) ok = false; });
   return ok;
 }
