@@ -79,7 +79,7 @@ export const pay = (v, a, b, c, all) => { const q = usesCoins(capOf(v)) ? Math.m
 const owe = (v, a, b, c, all) => { if (all && acct(v, a).c - c < -DEBT) return; acct(v, a).c = half(acct(v, a).c - c); acct(v, b).c = half(acct(v, b).c + c); };
 export const foodOf = (v, e) => FOOD.reduce((n, k) => n + mine(v, e, k), 0);
 const heldIn = (v, k) => { let n = 0; for (const e in v.own ?? {}) n += v.own[e].g[k] ?? 0; return n; };
-export const freeIn = (v, store, k) => Math.max(0, countOf(store, k) - heldIn(v, k));   // lo que no es de nadie: es de todos
+export const freeIn = (v, store, k) => { const n = countOf(store, k); return n > 0 ? Math.max(0, n - heldIn(v, k)) : 0; };   // lo que no es de nadie: es de todos
 // Los de su casa: la pareja, los hijos chicos y, si es chico, sus padres. Entre ellos no se lleva la cuenta.
 export function houseOf(w, e, L) {
   const f = w.get(e, 'Family'), kid = !grown(w, e), out = [];

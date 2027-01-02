@@ -419,7 +419,7 @@ import { GpuPainter } from './render/gpu.js?v=932';
 import { Relay, Eye } from './render/relay.js?v=932';
 import { glided, worldTime } from './render/from-above.js?v=932';
 import { drawBrush } from './ui/brush-preview.js?v=932';
-import { TOOLS, art as toolArt, buildPanel, buildRadial, sized } from './ui/tools.js?v=932';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { TOOLS, art as toolArt, buildPanel, sized } from './ui/tools.js?v=932';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=932';
 import * as worlds from './core/worlds.js?v=932';
 import { NAME, renamePerson, ownNames } from './world/own-name.js?v=932';
@@ -2541,7 +2541,7 @@ function frame(now) {
   const plan = pace.plan(clock.speed), runs = clock.speed > 0 && !menu.isOpen; let done = 0;
   if (clock.speed < MAX_SPEED) {                                                // un pedazo del paso por cuadro: así ninguno tarda más que los otros
     if (!clock.speed || (menu.isOpen && !(menu.atHome && wild))) slices.finish();
-    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed <= 1 && !(relaying && relay.most > 4) ? 0 : relaying ? Math.max(relay.room(frameTime(now), behind()), slices.least(frameTime(now))) : clock.speed > 3 ? pace.room() : 0); pace.ran(t0, performance.now() - t0, done, plan); }
+    else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed <= 1 && !(relaying && relay.most > 4) ? 0 : relaying ? Math.max(relay.room(frameTime(now), behind()), slices.least(frameTime(now))) : clock.speed > 3 ? pace.room(relay.fit) : 0); pace.ran(t0, performance.now() - t0, done, plan); }
   } else if (slices.finish(), clock.lag = clock.queue = 0, plan.duty === 1 || pace.mayRun(t0)) { while (done < ticks) { clock.step(); simulate(); done++; if (heed() || performance.now() - t0 > plan.ms) break; } pace.ran(t0, performance.now() - t0, done, plan); }
   simming = false; const simMs = performance.now() - t0; let drawMs = 0;
   if (runs) pace.measure(t0);
@@ -2557,18 +2557,15 @@ function frame(now) {
   if (held) holdStep(step);
   if (!runs || pace.mayDraw(t0, plan, !!held || panKeys.size > 0 || now - usedAt < 400)) { const d0 = performance.now(); followStep(d0 - followAt); followAt = d0; relaying = relay.look(now, frameTime(now), simMs, runs && behind(), step, runs && clock.speed > 3 && behind()) && gpuOn && clock.speed < MAX_SPEED && !held && relayPref; draw(relaying); drawMs = performance.now() - d0; pace.drew(t0, drawMs); }
   sound.update({ world, grid, map, clock, village, cam, vw: viewW, vh: viewH, selected, thing, menu: menu.isOpen, home: menu.atHome });
-  const work = performance.now() - w0; if (runs) endFrame(work); meter.frame(now, simMs, drawMs, work);
+  const work = relay.worked = performance.now() - w0; if (runs) endFrame(work); meter.frame(now, simMs, drawMs, work);
 }
 
 // ---- entrada ----
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');
 let dragging = false, lastPt = null, moved = 0, lastTile = null, missed = null;
-// Táctil: dos dedos acercan y mueven el mapa (pellizco); mantener apretado abre el menú rápido; tocar muestra la casilla.
+// Táctil: dos dedos acercan y mueven el mapa (pellizco); tocar muestra la casilla.
 const touchPts = new Map();
-let pinch = null, pressTimer = 0, tipTimer = 0, swallowClick = false;
-// Al soltar el dedo tras mantener apretado, el navegador manda un clic que caería sobre una opción del menú recién abierto.
-window.addEventListener('click', e => { if (swallowClick) { swallowClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
-window.addEventListener('pointerdown', () => { swallowClick = false; }, true);
+let pinch = null, tipTimer = 0;
 const pinchOf = () => { const [a, b] = [...touchPts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
 // Safari en iPhone: que el pellizco mueva el mapa del juego y no agrande la página entera.
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
@@ -2590,25 +2587,18 @@ stage.addEventListener('pointerover', e => { if (e.target !== cv && e.target !==
 window.addEventListener('blur', clearAim);
 stage.addEventListener('pointerdown', e => {
   clearAim();
-  if (e.button === 2) return;                                       // clic derecho: menú radial
+  if (e.button === 2) return;                                       // el clic derecho no hace nada
   if (e.pointerType !== 'mouse') {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (touchPts.size >= 2) {                                       // segundo dedo: deja de pintar y pasa a pellizco
-      clearTimeout(pressTimer); dropWaiting(); dragging = false; release();
+      dropWaiting(); dragging = false; release();
       if (touchPts.size === 2) { stage.setPointerCapture(e.pointerId); pinch = pinchOf(); }
       return;
     }
   }
-  radial.close();
   stage.setPointerCapture(e.pointerId);
   dragging = true; moved = 0; missed = null; lastPt = [e.offsetX, e.offsetY];
-  if (e.pointerType !== 'mouse') {
-    showInfo(e.offsetX, e.offsetY, true);
-    if (tool.id === 'move') {
-      const [sx, sy] = lastPt;
-      pressTimer = setTimeout(() => { if (dragging && moved < 10) { dragging = false; swallowClick = true; radial.open(sx, sy, entityAt(sx, sy, true)); } }, 550);
-    }
-  }
+  if (e.pointerType !== 'mouse') showInfo(e.offsetX, e.offsetY, true);
   if (e.button === 1) e.preventDefault();
   panOnly = e.button === 1 || closeSheets();                        // botón del medio: mueve el mapa con cualquier herramienta
   if (!panOnly && tool.god === 'hand') { reach(e); return; }        // la mano: agarra al que está debajo; en un lugar vacío, mueve el mapa
@@ -2855,7 +2845,7 @@ function infectAt(sx, sy, touch) {
 }
 stage.addEventListener('pointermove', e => {
   if (dragging && e.pointerType === 'mouse' && !e.buttons) dropDrag();      // ya no hay ningún botón apretado y nadie avisó que se soltó: si no, el mapa se iba pegado al mouse
-  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side, .radial')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
+  if (e.target !== cv && e.target.closest?.('.glass, .toolbar, .side')) return;   // sobre los paneles y el dock no se lee el mapa (el cartel muestra la ficha)
   if (touchPts.has(e.pointerId)) {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
     if (pinch && touchPts.size === 2) {
@@ -2912,7 +2902,6 @@ function showInfo(sx, sy, touch = false) {
   }
 }
 function endTouch(e) {
-  clearTimeout(pressTimer);
   if (!touchPts.delete(e.pointerId)) return false;
   if (pinch) { if (touchPts.size < 2) pinch = null; return true; }   // fin de un pellizco: no selecciona
   return false;
@@ -3325,12 +3314,7 @@ function epic(title, text) {
   const el = $('epic'); el.querySelector('h3').textContent = title; el.querySelector('p').textContent = text; el.hidden = false; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   clearTimeout(epic.t); epic.t = setTimeout(() => { el.hidden = true; }, 4600);
 }
-stage.addEventListener('contextmenu', e => {
-  e.preventDefault();
-  if (e.target !== cv) return;
-  const hit = entityAt(e.offsetX, e.offsetY, e.pointerType === 'touch');
-  radial.open(e.offsetX, e.offsetY, hit);
-});
+stage.addEventListener('contextmenu', e => e.preventDefault());         // sin el menú del navegador sobre el mapa
 // Un toque elige lo que se VE debajo del puntero (render/pointed.js), en este orden: el ser o edificio dibujado justo ahí; uno pegado
 // al puntero; la cosa del suelo que está ahí (madriguera, árbol, piedra…); el ser más cercano dentro del radio del dedo o del mouse;
 // la cosa más cercana, y al final lo que es puro suelo (empedrado, tierra que levanta un topo, hielo, campo, montaña).
@@ -3350,7 +3334,6 @@ function beingAt(sx, sy, touch, ok) {
   const see = aim(sx, sy);
   return see.exact && see.exact !== COVER && ok(see.exact) ? see.exact : see.near(slack(touch).r, ok);
 }
-const entityAt = (sx, sy, touch) => { const t = pickAt(sx, sy, touch); return t?.e != null && !t.k ? t.e : null; };
 // Tocó en el mapa al Pie Grande que anda suelto: es un logro. El que se pone desde el menú no cuenta.
 function met(e) { if (metBigfoot(world, e)) { feats.did('piegrande'); lookFeats(); } }
 function selectAt(sx, sy, touch) {
@@ -3933,8 +3916,6 @@ document.querySelectorAll('.glass, .toolbar, .side, .summon').forEach(el => el.a
 window.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveGame(); return; }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if (radial.isOpen && e.key >= '1' && e.key <= '6') { radial.key(+e.key); return; }
-  if (e.key === 'Escape' && radial.isOpen) { radial.close(); return; }
   const pick = s => tools.setSpeed(s);
   if (e.code === 'Space') { e.preventDefault(); tools.togglePause(); }
   else if (e.key === '1') pick(1); else if (e.key === '2') pick(3); else if (e.key === '3') pick(10);
@@ -4043,7 +4024,6 @@ const tools = buildPanel($('toolbar'), {
 // Iconos pixel de los botones (en vez de emojis) y el candado de las fichas bloqueadas.
 document.querySelectorAll('img[data-icon]').forEach(img => { img.src = iconURL(img.dataset.icon) ?? landIcon(img.dataset.icon); });
 document.documentElement.style.setProperty('--lock', `url(${iconURL('lock')})`);
-const radial = buildRadial($('radial'), { icons, hidden: cat => tools?.isHidden(cat), onPick: id => tools.pick(id), onInspect: e => { selected = e; thing = null; met(e); showPanel(); chosen(); } });
 const annals = buildAnnals({                                    // el Historial y el resumen al salir de la velocidad rápida (ui/annals.js)
   annals: () => annalsOf(stats), tick: () => clock.tick, sample: () => popSample(clock.tick), species: SPECIES_NAMES.filter(([k]) => k !== 'human' && k !== 'hives' && k !== 'anthills' && k !== 'krill' && k !== 'swallow' && !SMALL.has(k)), animals: animalsIn, icon: faunaIcon,
   speed: () => clock.speed, setSpeed: s => tools.setSpeed(s), go: lookAt, onOption: v => { setSetting('onBig', v); applySetting('onBig'); },
@@ -4208,7 +4188,7 @@ function play() {
 }
 function openPause() {
   if (!playing || menu.isOpen) return;
-  tools.pick('move'); tools.close(); closeSides(); annals.closeRecap(); radial.close(); $('toast').hidden = true; menu.pause();
+  tools.pick('move'); tools.close(); closeSides(); annals.closeRecap(); $('toast').hidden = true; menu.pause();
 }
 function openHome() {
   featQueue = []; $('feat').hidden = true; annals.reset(); arenaHud.hide(); document.body.classList.remove('duel'); feats.off.on = false;
@@ -4474,4 +4454,4 @@ window.__sb = { ficha: () => showPanel(), town: id => openTown({ k: 'town', id }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 if (matchMedia('(pointer:coarse)').matches)                       // celulares y tabletas: la ayuda habla de toques, no de clics
-  $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar · mantené apretado para el menú rápido';
+  $('info').innerHTML = '<small>Señalás</small><strong>Explorá el mapa</strong>Dos dedos para mover y acercar';
