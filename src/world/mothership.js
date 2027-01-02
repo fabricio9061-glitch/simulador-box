@@ -15,11 +15,11 @@
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
-import { isAlien } from '../data/races.js?v=936';
-import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=936';
-import { shipMinds, taken } from './mothership-mind.js?v=936';
+import { isAlien } from '../data/races.js?v=937';
+import { alive, grabbable, holder, massOf, placeOf, rise } from './powers.js?v=937';
+import { shipMinds, taken } from './mothership-mind.js?v=937';
 import { burst } from '../core/fx.js';
-import { BOLT, HULL, catchBombs, falling, free, harm, left, mend, repaired } from './ship-harm.js?v=936';
+import { BOLT, HULL, catchBombs, falling, free, harm, left, mend, repaired } from './ship-harm.js?v=937';
 
 export const HIGH = 6.5, LOW = 3.2;                                     // a qué altura vuelan la madre y los platillos (casillas)
 const GONE = 'nave nodriza', STAY = 1700, STUDY = 230;                                         // cuánto se queda y cuánto estudia a cada uno, en ticks
