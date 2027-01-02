@@ -1,7 +1,7 @@
-import { RACES } from '../data/races.js?v=931';
-import { NATURE } from '../data/nature-kinds.js?v=931';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=931';
-import { ICE_WORKS } from '../data/ice-works.js?v=931';
+import { RACES } from '../data/races.js?v=932';
+import { NATURE } from '../data/nature-kinds.js?v=932';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=932';
+import { ICE_WORKS } from '../data/ice-works.js?v=932';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -200,16 +200,13 @@ export const CATS = [
   { id: 'god', label: 'Divinidad' },
   { id: 'view', label: 'Ver' },
 ];
-// Las 6 del menú radial (clic derecho).
-export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
-
-import { MAX_SPEED, paceName } from '../core/pace.js?v=931';
-import { iconURL } from './icons.js?v=931';
-import { townIcon } from './icons-town.js?v=931';
-import { landIcon } from './icons-land.js?v=931';
-import { iconHD } from './icons-hd.js?v=931';
-import { lifeIcon } from './icons-life.js?v=931';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=931';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=932';
+import { iconURL } from './icons.js?v=932';
+import { townIcon } from './icons-town.js?v=932';
+import { landIcon } from './icons-land.js?v=932';
+import { iconHD } from './icons-hd.js?v=932';
+import { lifeIcon } from './icons-life.js?v=932';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=932';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -576,34 +573,5 @@ export function buildPanel(el, ui) {
     if (ids.includes(tab)) openTab(null);
     if (tool.cat && ids.includes(tool.cat)) pick('move');
   };
-  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab && !down; }, hideCats, isHidden: cat => hidden.includes(cat), get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS.has(tab)) { const x = $('.tiles').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; } else syncSide(); } };
-}
-
-// Menú radial alrededor del cursor. Devuelve { open(x, y, target), close(), isOpen }.
-export function buildRadial(el, ui) {
-  let target = null;
-  const close = () => { el.hidden = true; el.innerHTML = ''; };
-  const open = (x, y, entityLabel) => {
-    target = entityLabel;
-    const R = 96, W = el.parentElement.clientWidth, H = el.parentElement.clientHeight, m = R + 40;   // que el menú entre en la pantalla
-    x = W > 2 * m ? Math.min(W - m, Math.max(m, x)) : W / 2; y = H > 2 * (R + 40) ? Math.min(H - R - 40, Math.max(R + 28, y)) : H / 2;
-    el.style.left = x + 'px'; el.style.top = y + 'px';
-    const list = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat));   // sin herramientas de pestañas ocultas
-    el.innerHTML = `<div class="hub glass">${entityLabel ? `<button class="btn" data-v="inspect" style="padding:2px;font-size:11px;min-height:0">Ver ficha</button>` : (matchMedia('(pointer:coarse)').matches ? 'Tocá afuera para cerrar' : 'Esc<br>cierra')}</div>`
-      + list.map((id, k) => {
-        const t = TOOLS.find(q => q.id === id), a = -Math.PI / 2 + k * 2 * Math.PI / list.length;
-        return `<button class="btn opt" data-t="${id}" style="left:${Math.cos(a) * R}px;top:${Math.sin(a) * R}px;animation-delay:${k * 18}ms"><img src="${art(t, ui.icons)}" alt="">${t.label}<kbd>${k + 1}</kbd></button>`;
-      }).join('');
-    el.hidden = false;
-  };
-  el.addEventListener('pointerdown', e => e.stopPropagation());
-  el.addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (b.dataset.t) ui.onPick(b.dataset.t);
-    else if (b.dataset.v === 'inspect') ui.onInspect(target);
-    close();
-  });
-  el.addEventListener('contextmenu', e => e.preventDefault());
-  return { open, close, get isOpen() { return !el.hidden; }, key(n) { const id = RADIAL.filter(id => !ui.hidden?.(TOOLS.find(q => q.id === id)?.cat))[n - 1]; if (id) { ui.onPick(id); close(); } } };
+  return { pick, setSpeed, close: () => openTab(null), get isOpen() { return !!tab && !down; }, hideCats, get speed() { return speed; }, togglePause() { setSpeed(speed ? 0 : lastSpeed); }, refresh() { if (tab && !BUTTONS.has(tab)) { const x = $('.tiles').scrollLeft; openTab(tab, true); $('.tiles').scrollLeft = x; } else syncSide(); } };
 }

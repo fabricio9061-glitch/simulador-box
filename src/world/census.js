@@ -10,7 +10,7 @@ import { allVillages, factionOf, vidOf } from './kingdoms.js';
 import { TASKS } from './tasks.js';
 import { nameOf } from './family.js';
 import { DISEASES } from './disease.js';
-import { pantryOf } from './pantry.js?v=931';
+import { pantryOf } from './pantry.js?v=932';
 
 const id = v => v.id ?? 0, many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 export const storeOfTown = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') ?? null : null);
@@ -33,7 +33,7 @@ function lacks(w, grid, v, T) {
   else if (!v.center || !inv) { add('home', 'todavía no armaron el campamento', 0.9); return out; }
   if (T.hungry) add('alarm', many(T.hungry, 'persona tiene mucha hambre', 'personas tienen mucha hambre'), 1, `${names(w, T.who.hungry)}.`);
   if (T.days < 1) add('bread', T.food ? 'casi no queda comida guardada' : 'no queda nada de comida guardada', 0.95); else if (T.days < 2) add('bread', 'queda poca comida guardada', 0.6, `Alcanza para menos de dos días.`);
-  if (T.homeless) add('home', many(T.homeless, 'persona no tiene casa', 'personas no tienen casa'), 0.4 + 0.4 * T.homeless / T.n, `${names(w, T.who.homeless)} ${T.homeless === 1 ? 'todavía duerme' : 'todavía duermen'} afuera.`);
+  if (T.homeless) add('home', many(T.homeless, 'persona no tiene casa', 'personas no tienen casa'), 0.4 + 0.4 * T.homeless / T.n, `${names(w, T.who.homeless)} ${T.homeless === 1 ? 'todavía duerme' : 'todavía duermen'} afuera o en un refugio.`);
   const cured = T.people.some(e => w.has(e, 'Healer'));
   if (T.sick) add('leaf', cured ? many(T.sick, 'persona enferma', 'personas enfermas') : `${many(T.sick, 'persona enferma', 'personas enfermas')} y nadie que cure`, cured ? 0.45 : 0.7, `${cap(list(T.who.sick.map(e => `${nameOf(w, e)}: ${DISEASES[w.get(e, 'Sick').kind]?.name ?? 'enfermedad'}`)))}.`);
   for (const [k, icon, name] of [['wood', 'log', 'madera'], ['stone', 'rock', 'piedra']]) { const n = Math.ceil(demand(grid, k, v) - at(k)); if (n > 0) add(icon, `faltan ${n} de ${name} para terminar las obras`, 0.35); }

@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=931';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=932';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -64,7 +64,7 @@ const paint = (grid, set, x, y, [x0, x1, y0, y1], air) => { for (let ty = y + y0
 export function buildingTiles(grid, air = 0, w = grid._cw) {
   const set = new Set();                                                     // w: el mundo, para saber dónde están los edificios
   if (w) for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.kind === 'ruin' && !grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) continue;   // sobre los escombros se puede volver a construir
+    const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.kind === 'leanto' || st.kind === 'ruin' && !grid.blocked[Math.floor(p.y) * grid.w + Math.floor(p.x)]) continue;   // sobre los escombros se puede volver a construir
     paint(grid, set, Math.floor(p.x), Math.floor(p.y), boxOf(st), CENTER.has(st.kind) || TINY.has(st.kind) ? 0 : air);
   }
   if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').berth && w.get(e, 'Boat').land) paint(grid, set, ...w.get(e, 'Boat').land, [-1, 1, -1, 0], 0);   // un bote guardado en la orilla

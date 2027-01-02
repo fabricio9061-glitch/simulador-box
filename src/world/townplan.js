@@ -10,8 +10,8 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=931';
-import { KEPT, keptAt } from './kept.js?v=931';
+import { dirty } from './clearing.js?v=932';
+import { KEPT, keptAt } from './kept.js?v=932';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -52,7 +52,7 @@ export function toBarrier(grid, max = 6) {
 
 // Los edificios y las obras grandes del pueblo: [x, y, tipo].
 const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout', [BUILD.RACK]: 'rack', [BUILD.MARKET]: 'market', [BUILD.CASTLE]: 'castle' };
-const LOOSE = new Set(['pile', 'shrine', 'memorial', 'dock']);
+const LOOSE = new Set(['leanto', 'pile', 'shrine', 'memorial', 'dock']);
 export function buildingsOf(grid, village) {
   const out = [], vid = village.id ?? 0, w = grid._cw;
   if (w) for (const e of w.query('Structure', 'Position')) {
@@ -354,7 +354,7 @@ export function claimLand(grid, villages, radius) {
     const x = i % W, y = (i / W) | 0;
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(x + dx, y + dy) && dx * dx + dy * dy <= r * r + 1 && solidLand(grid, x + dx, y + dy)) give(i + dy * W + dx, id, 0.1 + Math.hypot(dx, dy) * 0.01);
   };
-  if (w) for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.village != null && !['pile', 'ruin', 'shrine', 'memorial'].includes(st.kind)) make(Math.floor(p.y) * W + Math.floor(p.x), st.village, st.kind === 'dock' ? 3 : 4); }
+  if (w) for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); if (st.village != null && !['leanto', 'pile', 'ruin', 'shrine', 'memorial'].includes(st.kind)) make(Math.floor(p.y) * W + Math.floor(p.x), st.village, st.kind === 'dock' ? 3 : 4); }
   for (const m of grid.coalMines ?? []) if (m.prog >= 1 && !m.closed) make(m.y * W + m.x, m.v, 3);
   const doing = new Set(villages.flatMap(v => (v.grabs ?? []).flatMap(g => g.tiles ?? [])));   // un campo a medio arar en tierra ajena todavía no da nada
   for (const i of grid.farmList) if (grid.farm[i] > 1 && grid.maker?.[i] && !doing.has(i)) make(i, grid.maker[i] - 1, MADE_LAND);
