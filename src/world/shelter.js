@@ -1,15 +1,15 @@
 // Refugiarse en casa. El que ve un peligro (o el que oye el grito y se asusta) puede meterse en su casa y cerrar la puerta: adentro los animales no
 // lo alcanzan. No es una orden ni le conviene siempre: cada uno mira si la casa le queda cerca, si el peligro está en el camino, y pesa su carácter.
 // El miedoso se mete aunque solo haya oído el grito y tarda en salir; el valiente sigue afuera. También los hace entrar una tormenta eléctrica.
-import { nerve } from './outing.js?v=950';
+import { nerve } from './outing.js?v=951';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { reactTo, threatNear } from '../ai/senses.js';
 import { homeOf } from '../ai/bedtime.js';
-import { bigfootScare } from './bigfoot-sight.js?v=950';
-import { dragonHide } from './dragon-folk.js?v=950';
-import { invaderNear } from './invaders.js?v=950';
+import { bigfootScare } from './bigfoot-sight.js?v=951';
+import { dragonHide } from './dragon-folk.js?v=951';
+import { invaderNear } from './invaders.js?v=951';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 // ¿La casa se quema, o está por caerle algo encima? Ahí no se queda nadie.
