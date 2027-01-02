@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v918. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v919. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Mapa pegado al mouse, v919.** En un video del dueño, después del clic en una cierva el mapa se movía con el mouse sin apretar. Con el aviso de soltar perdido a propósito pasa lo mismo, y ya no (`node herramientas/seguir.mjs`). No se encontró qué hacía perder ese aviso en su computadora: 35 animales tocados dos veces cada uno no lo mostraron.
 
 **Cercas y pinceles, v917.** Al derribar una ruina o un acopio en pausa podía quedar el suelo ocupado hasta el próximo paso. Al soltar también podía faltar el último tramo. Ambos casos están corregidos. El lugar de la captura del dueño era la fila vacía detrás del techo de una casa: corregido en la v918. Falta medir lo mismo en las construcciones de las otras razas, donde las cercas siguen respetando todo el recuadro.
 
