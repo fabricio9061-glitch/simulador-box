@@ -26,6 +26,7 @@ import { MOLTS, coatColor } from '../world/winter-coat.js';
 import { B } from '../world/biomes.js';
 import { drawAlien } from './alien-camp.js?v=930';
 import { drawPack, drawRise } from './race-start.js?v=930';
+import { drawLean } from './lean-to.js?v=930';
 import { drawNeander } from './neander-camp.js?v=930';
 import { drawOrc } from './orc-camp.js?v=930';
 import { DESK, FLOOR, RAIL, STAND, drawTownArt } from './race-town.js?v=930';
@@ -372,6 +373,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     skin.on = null;
     if (st?.igloo || st?.kind === 'igloo') { drawIgloo(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, e === selected); continue; }
     if (st?.kind === 'stash' && iceSeen(grid.map, Math.floor(p.x), Math.floor(p.y))) { drawCache(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, w.get(e, 'Inventory'), e === selected); continue; }
+    if (st?.kind === 'leanto') { drawLean(ctx, cam.x + p.x * TILE * cam.z, cam.y + p.y * TILE * cam.z, TILE * cam.z, st, e === selected, snowy, grid?.tickNow ?? 0, st.who.filter(o => roofOver(w, o) === e).length, e); continue; }
     if (st?.kind === 'pile') { drawPile(ctx, cam, p, storeOf(w), e === selected); continue; }
     if (st?.kind === 'ruin') {                                                // abandonado, quemado o destruido (ruins.js)
       if (st.was === 'dock') continue;                                        // al ras del agua: ya se dibujó
@@ -1069,6 +1071,7 @@ function workAct(w, e, job) {
   if (job.type === 'Craft') return job.phase === 'fetch' ? null : job.recipe === 'whaleoil' || (AT.includes(RECIPES[job.recipe]?.at)) ? RECIPES[job.recipe].at === 'mill' ? 'sift' : 'stir' : /cord|net|coat/.test(job.recipe) ? 'twine' : CARVED.test(job.recipe) ? 'knife' : 'hammer';
   if (job.type === 'Train' || job.type === 'ArmUp' || job.type === 'TreatPatient' || job.type === 'Honey' || job.type === 'DrinkWater' || job.type === 'Bathe' || job.type === 'WaterHerd') return job.act ?? null;
   if (job.type === 'Mint' || job.type === 'OpenShop' || job.type === 'ShopKeep' || job.type === 'ShopVisit' || job.type === 'Flense' || job.type === 'WhaleHunt' || job.type === 'Meld' || job.type === 'Scan' || job.type === 'TendDome' || job.type === 'Ring' || job.type === 'CradleCare' || job.type === 'GazeAlien' || ORC_ACTS.has(job.type) || job.type === 'TeachLore' || job.type === 'Caravan' || job.type === 'Envoy' || job.type === 'Receive' || job.type === 'Mason' || job.type === 'Cellar' || job.type === 'Smith' || job.type === 'Forgesong' || job.type === 'Carve' || job.type === 'Iglu' || job.type === 'SealHunt' || job.type === 'Driftwood' || job.type === 'SkinBoat' || job.type === 'Umiak' || job.type === 'FishBoat') return job.act ?? null;
+  if (job.type === 'LeanTo') return job.act ?? null;
   if (job.type === 'Manure') return job.act ?? null;                       // se agacha a juntar la bosta y a desparramarla
   if (job.type === 'Farm') return job.work === 'till' && job.phase !== 'fetch' && w.has(e, 'Hoe') ? 'hoe-' + w.get(e, 'Hoe').kind : null;
   if (job.type === 'PetPat' || job.type === 'PetAdopt' || job.type === 'PetFeed') return job.pat || job.food ? 'pat' : null;   // con un perro o un gato (ai/jobs/pet-jobs.js)

@@ -21,7 +21,7 @@ const LASTS = { hut: 11, hall: 34, smithy: 20, press: 20, storage: 14, camp: 5, 
 const STUB = { [BUILD.WALL]: 24, [BUILD.PALISADE]: 9, [BUILD.FENCE]: 5, [BUILD.GATE]: 6 };
 const START = { old: 0, fire: 0.5, blast: 0.62, wind: 0.6, beast: 0.6 };             // cuánto falta de la construcción apenas pasó
 const lasts = st => (LASTS[st.was] ?? 13) * (st.was === 'hut' ? [1, 1, 1.25, 1.9][st.level ?? 1] : 1);
-const FLAT = new Set(['dock', 'plaza']), THINGS = new Set(['shrine', 'memorial', 'pile', 'stash']);                   // las tumbas quedan como están; lo apilado se pierde
+const FLAT = new Set(['dock', 'plaza']), THINGS = new Set(['leanto', 'shrine', 'memorial', 'pile', 'stash']);                   // las tumbas quedan como están; lo apilado se pierde
 
 const flat = st => FLAT.has(st.was) || (!!st.look && layFlat(st.look));
 const tileOf = (w, grid, e) => { const p = w.get(e, 'Position'); return Math.floor(p.y) * grid.w + Math.floor(p.x); };
