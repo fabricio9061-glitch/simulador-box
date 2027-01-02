@@ -10,7 +10,7 @@
 // brain.ease[quién] = [cuánto, cuándo, desde cuándo cuenta el próximo cruce]. Solo se mira cuando ya tiene a alguien a la vista: no le agrega trabajo a cada paso.
 import { FOODWEB } from '../data/foodweb.js';
 import { clamp } from '../core/math.js';
-import { YEAR } from '../core/calendar.js?v=949';
+import { YEAR } from '../core/calendar.js?v=951';
 import { lifeStage } from '../entities/spawn.js';
 import { fearOf } from './learning.js';
 import { mindOf } from './mind.js';

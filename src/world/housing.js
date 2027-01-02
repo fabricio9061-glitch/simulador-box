@@ -4,19 +4,19 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild, taken } from './build-room.js?v=949';
+import { HOUSE_ART, PITCH, besides, roomToBuild, taken } from './build-room.js?v=951';
 import { chooseSite } from './townplan.js';
 import { bond, opinion } from './social.js';
-import { besideMate, frail, gives, mateHere, tellGave, tellLeft, tellRoom, welcomes } from './make-room.js?v=949';
+import { besideMate, frail, gives, mateHere, tellGave, tellLeft, tellRoom, welcomes } from './make-room.js?v=951';
 import { nameOf, withKin } from './family.js';
-import { parentsIn, wantsOut } from './home-room.js?v=949';
+import { parentsIn, wantsOut } from './home-room.js?v=951';
 import { factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=949';
-import { raiseWorks } from './raise-works.js?v=949';
-import { courtOf, isCastle, openBeds } from './castle.js?v=949';
-import { agreed } from './plea.js?v=949';
+import { landSite, startGrab } from './encroach.js?v=951';
+import { raiseWorks } from './raise-works.js?v=951';
+import { courtOf, isCastle, openBeds } from './castle.js?v=951';
+import { agreed } from './plea.js?v=951';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;

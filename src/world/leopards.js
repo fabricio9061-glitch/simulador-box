@@ -6,11 +6,11 @@
 // · En verano el macho canta bajo el agua muchas horas por día, cabeza abajo. La cría nace sobre el hielo y mama cerca de un mes.
 // · Lo único que la caza es la orca.
 // Los pingüinos y las otras focas que la vieron le avisan a los de al lado y dudan antes de tirarse (spotLeopard y doubts, en cold-shore.js).
-import { whoK } from '../ai/who-scares.js?v=949';
+import { whoK } from '../ai/who-scares.js?v=951';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=949';
+import { YEAR } from '../core/calendar.js?v=951';
 import { burst } from '../core/fx.js';
 import { canMilk, fatOf, milk } from './reserves.js';
 import { fed } from './vitals.js';

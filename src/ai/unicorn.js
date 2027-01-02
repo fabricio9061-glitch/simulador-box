@@ -7,8 +7,8 @@
 //   muchacha sentada, le apoya la cabeza en la falda y se duerme. Su enemigo es el león, que se pone detrás de un árbol para que se le clave el cuerno.
 // Acá nada lo obliga: cada unicornio decide si se arrima, si se planta o si corre; la muchacha decide si se sienta o sigue con lo suyo.
 import { kinds } from '../core/kinds.js';
-import { armsLength, slide } from './fight-moves.js?v=949';
-import { phaseOf } from '../core/calendar.js?v=949';
+import { armsLength, slide } from './fight-moves.js?v=951';
+import { phaseOf } from '../core/calendar.js?v=951';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -21,9 +21,9 @@ import { tileOf, threatNear } from './senses.js';
 import { mindOf, remember } from './mind.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { uniSights, afterUni } from '../world/unicorn-folk.js?v=949';
-import { slayer } from '../world/unicorn-curse.js?v=949';
-import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=949';
+import { uniSights, afterUni } from '../world/unicorn-folk.js?v=951';
+import { slayer } from '../world/unicorn-curse.js?v=951';
+import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=951';
 
 const isU = (w, e) => w.get(e, 'Species')?.id === 'unicorn';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (w, e) => w.get(e, 'Position');
