@@ -1,7 +1,7 @@
 // Los gestos generales (gestures.js) en los cuerpos que no son de cuatro patas: el que anda parado (el Atomosaurio, el Lobizón, el Engendro, Pie Grande), el que se para para
 // pegar (el Coloso), el que tiene una cola con la que se puede pegar (Sobek, el Atomosaurio) y el de muchas patas (Aracne). Como allá, nadie le dice a cada especie cómo se hace:
 // sale de sus medidas (anatomyOf: upright, ape, lash, many), así que un mutante nuevo con su cuerpo en beasts.js ya los sabe hacer.
-import { clamp, ease, mix } from './gestures.js?v=913';
+import { clamp, ease, mix } from './gestures.js?v=914';
 
 export const isUpright = (P, A) => A.front === 'hand' && P.legs.length === 4 && P.shX - P.hipX < P.shH * 0.32;
 export const hasLash = P => (P.tail?.n ?? 0) >= 8 && P.tail.w[0] >= P.r[0] * 1.4;

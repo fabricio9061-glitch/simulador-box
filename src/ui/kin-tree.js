@@ -3,12 +3,12 @@
 //
 // buildKinTree(ui): ui = { data(), img(id, renglón), how(renglón), rank(renglón), was(id, renglón): mandó y ya no, go(id), job(id): su oficio de ahora, onOpen() }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { yearDay } from '../core/calendar.js?v=913';
-import { cap } from './card-bits.js?v=913';
-import { chev } from './card.js?v=913';
-import { cardIcon } from './icons-card.js?v=913';
-import { landIcon } from './icons-land.js?v=913';
-import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=913';
+import { yearDay } from '../core/calendar.js?v=914';
+import { cap } from './card-bits.js?v=914';
+import { chev } from './card.js?v=914';
+import { cardIcon } from './icons-card.js?v=914';
+import { landIcon } from './icons-land.js?v=914';
+import { familiesOf, kidsOf, matesOf } from '../world/lineage.js?v=914';
 
 const $ = id => document.getElementById(id), W = 98, H = 122, BOX = 80, HALF = 28, GAP = 26, AIR = 34, BIG = 1.16;   // ancho de cada uno, alto de una generación, alto de su cuadro, medio retrato, aire entre dos ramas que no son hermanas, margen del dibujo, lo más grande que se ve sola
 const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -62,7 +62,7 @@ export function buildKinTree(ui) {
   const flag = K => v => K.towns[v] ? `<img class="pix" src="${cardIcon('flag', K.towns[v][1])}" alt="${K.towns[v][0]}" title="${K.towns[v][0]}">` : '';
   function list(K) {
     const L = shown(K), at = strip.scrollTop;
-    strip.innerHTML = L.length ? L.map(q => `<button data-fam="${q.root}" aria-pressed="${q.root === fam}"><span class="two">${[q.root, ...q.mates.slice(0, 1)].map(e => face(K, e)).join('')}</span><span><b>${title(K, q)}</b><small>${q.rank === 'king' ? `<img class="pix" src="${cardIcon('crown')}" alt="Dio reyes" title="Dio reyes">` : ''}${count(q)}</small></span>${[...q.towns].slice(0, 1).map(flag(K)).join('')}</button>`).join('')
+    strip.innerHTML = L.length ? L.map(q => `<button data-fam="${q.root}" aria-pressed="${q.root === fam}"><span class="kduo">${[q.root, ...q.mates.slice(0, 1)].map(e => face(K, e)).join('')}</span><span><b>${title(K, q)}</b><small>${q.rank === 'king' ? `<img class="pix" src="${cardIcon('crown')}" alt="Dio reyes" title="Dio reyes">` : ''}${count(q)}</small></span>${[...q.towns].slice(0, 1).map(flag(K)).join('')}</button>`).join('')
       : '<div class="knone"><p>No encontramos esa familia.</p><button class="btn" data-all>Ver todas</button></div>';
     strip.scrollTop = at;
   }

@@ -6,7 +6,7 @@ import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { taste, kin, ageOf } from './growing.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=913';
+import { YEAR } from '../core/calendar.js?v=914';
 
 const own = (o, k) => hash(o.e ?? 0, 353, k);
 export const holds = (f, tick) => !!f.dad && tick - (f.wed ?? tick) < 3 * YEAR;   // todavía guarda lo de su última pareja

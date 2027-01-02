@@ -1251,6 +1251,8 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Una clase de estilo corta y suelta pisa a otra ventana** (v914). `.two>*`, del árbol genealógico, achicaba las banderas de Civilizaciones, que también llevan `two`, y solo se veía con dos pueblos justos. Una regla nueva en `index.html` va con el nombre de su ventana adelante (`.civ .flags.two`) o con un nombre que no use nadie. Probá las fichas de pueblos con uno, dos y más: `PUEBLOS=2 node herramientas/interfaces.mjs`.
+- **`relations[id].since` no quiere decir que algo cambió** (v914): también se estrena al fundarse un pueblo. Un cambio de verdad deja su renglón en `past`, con la misma fecha.
 - **Lo que se suma en cada cruce no tiene fondo** (v859). `socialSystem` corre cada 300 pasos: un −0,06 por cruce, sin límite, llegó a que 28 de 29 odiaran a uno en cuatro días, y en pruebas de 2 o 3 días con diez personas no se notaba. Lo cotidiano va con un tope (`floorOf`); para el odio (`FOE`) tiene que haber pasado algo. `clash` devuelve cuánto chocan, no sí o no.
 - **`humOf(b).defied` puede no existir** (v859), igual que el resto de `hum`: se crea al usarlo.
 - **Una tarea nueva que valga para toda la gente va también en `SAME`** (`src/ai/jobs/alien-jobs.js`; v842). Orcos, elfos, enanos, aliens y neandertales ponen en cero todo lo que no esté en esa lista: faltaba `Hold` y ninguna de esas parejas podía esperarse.
