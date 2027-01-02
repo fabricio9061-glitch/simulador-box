@@ -8,11 +8,11 @@
 // · Se hacen invisibles. Son orgullosas: se ofenden fácil y se acuerdan, para bien y para mal. Al que les deja leche, pan o miel lo ayudan; al otro, lo embrujan.
 // · Hacen travesuras: le enredan el pelo al que duerme. Le tienen miedo al hierro. Curan y salvan vidas, cuando quieren.
 // Cada una decide sola si baila, si cura, si perdona o si molesta. Come de verdad: néctar de las flores, fruta, bayas y lo que le dejan. La gente: fairy-folk.js.
-import { slayer } from './unicorn-curse.js?v=941';
+import { slayer } from './unicorn-curse.js?v=944';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=941';
+import { YEAR } from '../core/calendar.js?v=944';
 import { clamp } from '../core/math.js';
 import { hash } from '../core/rng.js';
 import { burst, floatText } from '../core/fx.js';
@@ -23,13 +23,13 @@ import { trunkAt } from './monkeys.js';
 import { treeAt } from './trees.js';
 import { setHerb } from './harvest.js';
 import { canHerb } from './no-overlap.js';
-import { bless } from './bless.js?v=941';
+import { bless } from './bless.js?v=944';
 import { mindOfC, notices, scared, fleeScale } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
 import { PLANTS, PLANT_OF } from '../data/harvest.js';
-import { ownHours } from '../ai/own-hours.js?v=941';
+import { ownHours } from '../ai/own-hours.js?v=944';
 import { decide } from '../ai/critter-brain.js';
 import { findFruit, pickings, biteFruit } from '../ai/forage.js';
 import { remember } from '../ai/mind.js';

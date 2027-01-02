@@ -13,7 +13,7 @@ import { canHut, overRuin, spacious } from './housing.js';
 import { CASTLE, CASTLE_AIR, waterIn } from './dry-land.js';
 import { rockIn } from './ground.js';
 import { chooseSite } from './townplan.js';
-import { deciders, headIn, voiceOf } from './polity.js?v=941';
+import { deciders, headIn, voiceOf } from './polity.js?v=944';
 import { childrenOf, nameOf } from './family.js';
 import { factionOf } from './kingdoms.js';
 
