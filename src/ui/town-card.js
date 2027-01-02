@@ -1,10 +1,10 @@
 // Las fichas «Pueblos» y «Oficios» (botones de Civilizaciones). Los datos los junta world/census.js; acá solo se arma el HTML, con las piezas de siempre.
 // Tres vistas: la lista de todos los pueblos con lo más urgente de cada uno (v855), un pueblo por dentro y quién hace qué en ese pueblo.
-import { chev, link, pair, res, sec } from './card.js?v=922';
-import { cap, pix, row } from './card-bits.js?v=922';
-import { cardIcon } from './icons-card.js?v=922';
-import { daysText, idleJobs } from '../world/census.js?v=922';
-import { ownWay } from '../world/plea.js?v=922';
+import { chev, link, pair, res, sec } from './card.js?v=923';
+import { cap, pix, row } from './card-bits.js?v=923';
+import { cardIcon } from './icons-card.js?v=923';
+import { daysText, idleJobs } from '../world/census.js?v=923';
+import { ownWay } from '../world/plea.js?v=923';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 // Las banderas para pasar de un pueblo a otro sin volver a la lista. what: 'town' o 'jobs'.
