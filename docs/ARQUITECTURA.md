@@ -954,6 +954,8 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 
 **Hasta dónde hace pie** (`world/wading.js`, v376): `waterDepth` da la distancia a la orilla que se ve, en casillas (`grid.lakeRank` va por casilla y no alcanza), `wadeClear` dice si se puede ir caminando derecho y `wadeSpot`, dónde pararse. El dibujo mide lo mismo con `depthAt` de `render/water.js`. Un ave de patas largas nueva usa estas.
 
+**Fuegos en el suelo.** `world/fire-ring.js` tiene la ronda de piedras de cada fuego tal como se dibuja (tabla `AT`). De ahí salen la colisión (`world/solid.js`) y quién está encima (`overFire`). Si agregás un fuego o movés su dibujo, cambiá su fila. `ai/dry-bed.js` levanta al que se echó encima y `dryFor` ya elige un lugar sin agua ni fuego. `world/off-fire.js`, después de `deathSystem`, corre los cuerpos y las criaturas chicas echadas; saltea los que alguien lleva, los entierros y la pira. Se prueba con `node herramientas/fuegos.mjs [semilla] [carpeta]` (`SOLO=plaza`, `QUIEN=human`, `FOTOS=1`).
+
 ### Colisiones
 
 `world/solid.js` da a cada objeto su **huella**: dónde se apoya su dibujo en el suelo (elipse o rectángulo). Se compara con los pies del que pasa (`Position.y + 0.35` en animales grandes y aldeanos; `c.y` en criaturas chicas).

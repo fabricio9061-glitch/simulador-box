@@ -2,10 +2,10 @@
 // mientras crece se lo ve pasar por todos los tamaños del medio. Lo propio, dibujado a su escala: la melena rojiza de los hombros y de los antebrazos,
 // las placas de hueso que le salieron en el lomo, la cresta de hueso de la frente, los dos colmillos de abajo, los puños y las manchas violetas del químico.
 // Los píxeles miden lo mismo que en todos los demás: un gigante tiene más, no más grandes.
-import { R, px } from './rig-kit.js?v=907';
-import { flesh, limb, voval } from './flesh.js?v=907';
-import { mix, shade, rot } from './body.js?v=907';
-import { hurt } from './hurt-now.js?v=907';
+import { R, px } from './rig-kit.js?v=908';
+import { flesh, limb, voval } from './flesh.js?v=908';
+import { mix, shade, rot } from './body.js?v=908';
+import { hurt } from './hurt-now.js?v=908';
 
 const FUR = { n: 0.34, e: 1.5, s: 5 }, TAIL = { rest: [2.4, 2.4] };
 const K = P => (P.k ?? 1) ** 2;                                           // cuántas veces más grande que el gorila (bodies.js guarda la raíz)

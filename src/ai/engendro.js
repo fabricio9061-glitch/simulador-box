@@ -6,7 +6,7 @@
 // · Le duelen las piernas y renguea: al que corre no lo alcanza. Por eso hace lo que solo hace la gente: usa herramientas. Le tira piedras, y arranca un árbol para pegar con él.
 // · Come sin parar, lo que haya: lo que mató, lo que encuentra muerto y los cultivos.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=907';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=908';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { hooks } from '../world/mad.js';
@@ -17,11 +17,11 @@ import { SPECIES } from '../data/species.js';
 import { canPush } from './elephants.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud } from './coloso.js?v=907';
-import { foeHitting } from './struck.js?v=907';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=907';
-import { inWater } from './mutant-swim.js?v=907';
-import { FOLK, feeding, meatNear, wasText } from './folk-kit.js?v=907';
+import { scare, thud } from './coloso.js?v=908';
+import { foeHitting } from './struck.js?v=908';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=908';
+import { inWater } from './mutant-swim.js?v=908';
+import { FOLK, feeding, meatNear, wasText } from './folk-kit.js?v=908';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 

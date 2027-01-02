@@ -6,7 +6,7 @@
 // T (Brain.trade).herd = [animales que lleva o va a buscar]; los que ya van atrás tienen Livestock.led con leader.
 import { displayName } from '../entities/spawn.js';
 import { count, spare, VALUE, worth } from './market.js';
-import { pensOf, penOf, spareHerd } from './ranch.js?v=907';
+import { pensOf, penOf, spareHerd } from './ranch.js?v=908';
 
 export const BEAST = { cow: 18, sheep: 9, goat: 9, pig: 9, chicken: 3 };      // en lo mismo que VALUE
 const DROVE = 2;                                                            // cuántos se animan a llevar de una vez

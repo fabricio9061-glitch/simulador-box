@@ -5,18 +5,19 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=907';
+import { civicOf, isCivic } from '../data/race-town.js?v=908';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
 import { PLANTS } from '../data/harvest.js';
 import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
-import { cartSpot, fireSpot } from './camp-fire.js';
+import { cartSpot } from './camp-fire.js';
+import { ringOf } from './fire-ring.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=907';
+import { burntStage } from './cactus-fire.js?v=908';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -72,6 +73,7 @@ function bigShapes(grid, w) {
       if (hit && !(free && tx === free[0] && ty === free[1])) { const v = s.soft ? 1.5 : s.box ? 14 : 4; cost.set(i, Math.max(cost.get(i) ?? 0, v)); if (!SOIL.has(s.k)) hard.set(i, Math.max(hard.get(i) ?? 0, v)); }
     }
   };
+  const fire = (st, p) => { const r = ringOf(grid, st, p); return ell('fire', r?.x ?? p.x, r?.y ?? p.y + 0.6, (r?.rx ?? 0.78) - 0.1, (r?.ry ?? 0.34) - 0.05); };   // donde se dibuja la ronda de piedras (fire-ring.js); sin r, un asador a medio hacer
   if (w) for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position');
     if (st.loose || st.cave != null) continue;                                                // va a la rastra (orc-folk.js)
@@ -79,8 +81,8 @@ function bigShapes(grid, w) {
     else if (st.hall) add(box('house', p.x - 2.8, p.y - 1.2, p.x + 2.8, p.y + 1.15, e));
     else if ((st.folk || st.alien) && isCivic(st)) { const k = civicOf(st); add(k === 'market' ? box('house', p.x - 1.3, p.y + 0.5, p.x + 1.3, p.y + 0.8, e) : k === 'lookout' ? box('house', p.x - 0.85, p.y - 0.3, p.x + 0.85, p.y + 0.6, e) : k === 'guard' ? ell('pile', p.x, p.y + 0.3, 1.15, 0.36) : box('house', p.x - 1.2, p.y - 0.4, p.x + 1.2, p.y + 0.55, e)); }   // torre, defensa, taller y mercado de cada raza; del mercado, solo el mostrador
     else if (st.folk === 'elf') { const k = st.kind === 'work' ? st.of : st.heart ? 'heart' : st.kind; if (k !== 'glade') add(k === 'heart' ? ell('pile', p.x, p.y + 0.35, 0.85, 0.36) : k === 'herbs' || k === 'spring' ? ell('pile', p.x, p.y + 0.3, 1.05, 0.4) : ell('igloo', p.x, p.y + 0.3, 1.15, 0.5)); if (st.grove > 1) for (const s of [-1, 1]) add(ell('pile', p.x + s * 2.45, p.y + 0.2, 0.5, 0.25)); }   // lo de los elfos: al claro se entra
-    else if (st.folk === 'neander') add(st.hearth ? ell('fire', p.x, p.y + 0.3, 0.72, 0.36) : box('house', p.x - 1.15, p.y - 0.35, p.x + 1.15, p.y + 0.6, e));   // el hogar y el refugio de los neandertales
-    else if (st.folk === 'orc') { const k = st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind; if (k !== 'ring') add(k === 'totem' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'pit' ? ell('fire', p.x, p.y + 0.3, 0.7, 0.35) : k === 'smoker' ? ell('pile', p.x, p.y + 0.35, 0.8, 0.3) : st.horde || k === 'horde1' || k === 'horde' ? box('house', p.x - (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y - 0.5, p.x + (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y + 0.72, e) : box('house', p.x - 1.05, p.y - 0.3, p.x + 1.05, p.y + 0.6, e)); }   // lo de los orcos: al círculo se entra
+    else if (st.folk === 'neander') add(st.hearth ? fire(st, p) : box('house', p.x - 1.15, p.y - 0.35, p.x + 1.15, p.y + 0.6, e));   // el hogar y el refugio de los neandertales
+    else if (st.folk === 'orc') { const k = st.kind === 'work' ? st.of : st.totem ? 'totem' : st.kind; if (k !== 'ring') add(k === 'totem' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'pit' ? fire(st, p) : k === 'smoker' ? ell('pile', p.x, p.y + 0.35, 0.8, 0.3) : st.horde || k === 'horde1' || k === 'horde' ? box('house', p.x - (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y - 0.5, p.x + (st.horde > 1 || k === 'horde' ? (st.horde > 2 || k === 'horde' ? 3.4 : 2.6) : 1.85), p.y + 0.72, e) : box('house', p.x - 1.05, p.y - 0.3, p.x + 1.05, p.y + 0.6, e)); }   // lo de los orcos: al círculo se entra
     else if (st.deep || st.of === 'deep1' || st.of === 'city') add(box('house', p.x - 3.05, p.y - 3.3, p.x + 3.05, p.y + 0.55, e));   // la ciudad de los enanos: se entra por adelante
     else if (st.folk) { const k = st.kind === 'work' ? (st.of === 'bigforge' ? 'forge' : st.of) : st.gate ? 'gate' : st.kind; add(k === 'stele' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'forge' ? box('house', p.x - 1.05, p.y - 0.5, p.x + 1.1, p.y + 0.5, e) : k === 'cellar' ? box('house', p.x - 1.35, p.y - 0.45, p.x + 1.35, p.y + 1.1, e) : box('house', p.x - 1.35, p.y - 0.55, p.x + 1.35, p.y + 0.72, e)); }   // lo de los enanos
     else if (st.alien) { const k = st.kind === 'melt' ? st.of : st.spire ? 'spire1' : st.pod ? 'pod' : st.kind; add(k === 'scope' ? ell('igloo', p.x, p.y + 0.35, 0.95, 0.56) : k === 'spire1' || k === 'skycity' ? ell('igloo', p.x, p.y + 0.35, 1.19, 0.69) : k === 'pod' || k === 'bigpod' ? ell('igloo', p.x, p.y + 0.35, 1.05, 0.62) : k === 'dome' ? ell('igloo', p.x, p.y + 0.35, 1.25, 0.74) : ell('pile', p.x, p.y + 0.35, 0.45, 0.3)); const L = Math.max(st.spire ?? 0, st.of === 'skycity' ? 3 : 0, st.up?.of === 'spire3' ? 3 : st.up?.of === 'spire2' ? 2 : 0); if (L > 1) for (const s of [-1, 1]) { add(ell('igloo', p.x + s * 2.6, p.y + 0.35, 1.03, 0.6)); if (L > 2) add(ell('igloo', p.x + s * 1.63, p.y - 0.78, 0.75, 0.44)); } }   // lo de los aliens: la torre, sus jardines y sus casas de vidrio (render/alien-city.js)
@@ -89,14 +91,14 @@ function bigShapes(grid, w) {
     else if (st.igloo || st.kind === 'igloo') add(ell('igloo', p.x, p.y + 0.3, 1.25, 0.72));
     else if (st.kind === 'shrine') add(st.lv > 2 ? box('house', p.x - 1.2, p.y - 0.5, p.x + 1.2, p.y + 0.45, e) : ell('memorial', p.x, p.y + 0.3, 0.75, 0.26));
     else if (st.kind === 'memorial') add(ell('memorial', p.x, p.y + 0.4, st.rank && st.rank !== 'gov' ? 0.45 : 0.25, 0.14));
-    else if (st.kind === 'plaza') add(ell('fire', p.x, p.y + 0.3, 0.7, 0.35));
+    else if (st.kind === 'plaza') add(fire(st, p));
     else if (st.kind === 'market') add(box('house', p.x - 1.35, p.y + 0.58, p.x + 1.35, p.y + 0.84, e));   // solo el mostrador: atrás se para el que atiende
     else if (st.kind !== 'dock') add(box('house', p.x - 1.62, p.y - 1.05, p.x + 1.62, p.y + 0.82, e));
     if (st.merchantUntil > now && (st.hall || st.kind === 'camp' || st.kind === 'storage' || st.kind === 'market')) {   // la carreta del mercader, al costado (render/entity-render.js)
       const [X, Y] = cartSpot(grid, st, p); add(box('cart', X + 0.3, Y - 0.5, X + 2.3, Y - 0.08, e));
     }
     if ((st.kind === 'camp' && !st.hall) || st.kind === 'storage') { const W = potsWide(w.get(e, 'Inventory')?.items); if (W) { const X = p.x + (st.kind === 'camp' ? 0.25 : -1.56); add(box('pots', X, p.y + 0.8, X + W, p.y + 1.1, e)); } }
-    if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); add(ell('fire', fx, fy - 0.2, 0.55, 0.25)); }
+    if (st.hall && st.kind === 'camp') add(fire(st, p));
   }
   if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').ashore) { const p = w.get(e, 'Position'); add(ell('igloo', p.x, p.y + 0.3, 0.9, 0.22)); }   // el bote de cuero, subido al hielo
   for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
