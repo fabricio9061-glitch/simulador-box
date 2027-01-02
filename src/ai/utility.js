@@ -821,7 +821,9 @@ export function think(ctx, e) {
   if (current && scores[current] > 0) scores[current] += INERTIA[current] ?? 0.15;
   // Con hambre y sed a la vez, primero termina una cosa. Las dos ganas pesan parecido y se turnaban a cada paso: no llegaba ni al agua ni a la comida.
   if (scores[current] > 0 && VITAL.has(current) && !ctx.w.has(e, 'Person')) { const n = ctx.w.get(e, 'Needs'); if (Math.min(n.hunger, n.thirst ?? 1) < 0.35) scores[current] += 0.3; }
-  if (current === 'Build' && brain.job.phase === 'go' && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
+  // También yendo al almacén a buscar la madera de una casa. Sin eso, el que salía a buscarla volvía a querer despejar a los pocos pasos, y enseguida otra vez la casa:
+  // iba y venía sin terminar ninguna de las dos, y casi todo lo que caminaban para despejar se perdía ahí.
+  if (current === 'Build' && (brain.job.phase === 'go' || (brain.job.phase === 'fetch' && brain.job.kind === 4)) && scores.Build > 0) for (const j of WORK) if (j !== 'Build' && scores[j] >= scores.Build) scores[j] = scores.Build - 0.01;   // con el material en la mano termina la obra antes de ponerse con otro trabajo
   // El que iba a despejar o a talar y ve una casa con el lugar limpio y la madera lista, levanta primero esa. Seguían limpiando el terreno de la próxima, y la que se podía terminar quedaba días esperando (v900).
   if (houseNow && current !== 'Build' && scores.Build > 0 && !(WOODWORK.includes(current) && (brain.job.phase === 'plant' || (brain.job.phase !== 'tool' && !ctx.w.get(e, 'Mover').path.length)))) for (const j of WOODWORK) if (scores[j] >= scores.Build) scores.Build = scores[j] + 0.01;
   if (current === 'HuntGame' && scores.HuntGame > 0 && ON_PREY.has(brain.job.phase)) {
