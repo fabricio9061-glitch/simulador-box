@@ -84,6 +84,7 @@ function foodLook(k) {
 function smellLook(mm) {
   if (mm.s === 'smoke' || mm.k === 'fuego') return 'Olor a humo';
   if (mm.s === 'carr' || mm.k === 'carroña') return 'Olor a carroña';
+  if (mm.s === 'keeper') return 'Olor de quien lo cuida';
   if (mm.s === 'kin') return `Olor de su ${mm.r ?? 'familia'}`;
   if (mm.s === 'rival') return `Marca de un rival`;
   if (mm.s === 'mate') return 'Olor de una hembra en celo';

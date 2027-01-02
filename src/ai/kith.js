@@ -18,6 +18,7 @@
 // (sciencedaily.com/releases/2021/06/210616191525.htm); entre las jorobadas, las hembras de edad parecida que no están criando vuelven a juntarse hasta seis años
 // (link.springer.com/article/10.1007/s00265-010-0970-8); los loros se arriman de a poco, y con los días terminan hombro con hombro (uc.edu/news/articles/2025/11/parakeets-test-waters-of-new-relationships.html).
 // Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
+import { keeperNear } from './ethology.js';
 import { goThrough } from './lived.js?v=929';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
@@ -131,6 +132,7 @@ export function bestPal(w, e, tick) {
   return best;
 }
 export function palPlace(w, e, tick) {
+  const K = keeperNear(w, e); if (K) return K;                            // el del corral, a quien le da de comer
   const P = bestPal(w, e, tick); if (!P) return null; const p = w.get(e, 'Position'), q = w.get(P.e, 'Position'), d = gap(p, q), hid = w.get(P.e, 'Brain')?.inDen;
   if (!hid && (d < 4 || perceives(w, e, P.e, d, q))) { P.r.x = Math.floor(q.x); P.r.y = Math.floor(q.y); P.r.seen = tick; return { ...P, x: q.x, y: q.y, now: true }; }
   return P.r.x == null || tick - (P.r.seen ?? 0) > 1.5 * DAY ? null : { ...P, x: P.r.x + 0.5, y: P.r.y + 0.5, now: false };
@@ -214,13 +216,14 @@ export function mourn(w, e, k, tick) {
 
 // ---- ir a buscarlo ----
 export function kithScores(ctx, e, o) {
-  const { w, tick } = ctx, b = w.get(e, 'Brain'); if (!b.eth?.kith || w.get(e, 'Livestock')?.penned || b.aware || b.inDen || young(w, e)) return;
+  const { w, tick } = ctx, b = w.get(e, 'Brain'); const penned = !!w.get(e, 'Livestock')?.penned; if (penned ? !b.eth?.faces : !b.eth?.kith) return; if (b.aware || b.inDen || young(w, e)) return;
   const n = w.get(e, 'Needs'); if (b.job?.type === 'SeekPal') { o.SeekPal = n.hunger > 0.35 && (n.thirst ?? 1) > 0.35 ? 0.5 : 0; return; }
   if (tick < (b.eth.seekAt ?? 0) || ctx.clock?.isNight && !SPECIES[w.get(e, 'Species').id].nocturnal || n.hunger < 0.5 || (n.thirst ?? 1) < 0.5 || n.energy < 0.3) return;
-  b.eth.seekAt = tick + 60; const P = palPlace(w, e, tick); if (!P) return; const p = w.get(e, 'Position'), d = Math.hypot(P.x - p.x, P.y - p.y);
+  b.eth.seekAt = tick + 60; const P = penned ? keeperNear(w, e) : palPlace(w, e, tick); if (!P) return; const p = w.get(e, 'Position'), d = Math.hypot(P.x - p.x, P.y - p.y);
+  if (penned) { if (d > 2.6) { o.SeekPal = 0.1 + 0.3 * P.v * (0.5 + mindOf(w, e).social); b.eth.seekAt = 0; } return; }   // en el corral: se le arrima al que lo cuida, si anda adentro
   if (d > 5 && d < 34) { o.SeekPal = 0.24 + 0.32 * P.v * (0.6 + 0.8 * mindOf(w, e).social); if (o.SeekPal > 0) b.eth.seekAt = 0; }
 }
-const word = (w, o) => { const f = w.get(o, 'Sex')?.sex === 'F'; return f ? 'su amiga' : 'su amigo'; };
+const word = (w, o) => { if (w.has(o, 'Person')) return 'quien le da de comer'; const f = w.get(o, 'Sex')?.sex === 'F'; return f ? 'su amiga' : 'su amigo'; };
 export const kithJobs = goTo => ({
   SeekPal: {
     label: 'Va a buscar a su amigo',

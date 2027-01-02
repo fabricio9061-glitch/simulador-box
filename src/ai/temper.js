@@ -47,7 +47,7 @@ import { findPath } from './pathfinding.js';
 import { defenseOf } from '../world/military.js';
 import { guardHit } from '../world/shield.js';
 import { engage, jolt } from '../world/melee.js?v=929';
-import { count } from './ethology.js';
+import { count, hurtFace } from './ethology.js';
 import { harmed, grudge as sore, liking, hasFoe } from './kith.js';
 import { dragonStruck, dragonYield } from '../world/dragon.js?v=929';
 import { madOf, calmOf, anyMad, hooks } from '../world/mad.js';
@@ -530,7 +530,7 @@ export function handled(w, grid, rng, x, person, frac, tick) {
   if (x?.k === 'dragon') return dragonStruck(w, grid, rng, x, person, frac, tick);
   const H = holder(w, x), p = at(w, person), kid = H.ire?.kid != null; hooks.struck?.(w, tick, x, person, frac);
   if (isE(x) && SPECIES[idOf(w, x)]?.mutant) return false;                 // un mutante no se va: se da vuelta
-  learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick);
+  learnFear(H, 'human', 0.1, tick); note(H, person, -1, 0.25, tick); if (isE(x)) hurtFace(w, x, person, tick);
   provoke(w, x, person, 0.25 + frac * 3, tick, 'dolor');                  // cada golpe lo enoja más: por eso el que aguanta termina embistiendo
   const I = H.ire; if (!I) { giveWay(w, grid, x, p, tick); return true; }   // el chico, o el que no sabe pelear, se escapa
   I.foe = person; I.hurt = (I.hurt ?? 0) + frac * 1.8;

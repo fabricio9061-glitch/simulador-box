@@ -61,20 +61,49 @@ export function hiddenKids(w, e) {
 }
 const dist = (w, a, b) => { const p = w.get(a, 'Position'), q = w.get(b, 'Position'); return Math.hypot(p.x - q.x, p.y - q.y); };
 
-// ---- caras (la oveja) ----
+// ---- caras (el ganado) ----
+// Cada animal del corral conoce a las personas una por una: f.v de -1 (le escapa) a 1 (confía). Sube cuando esa persona le da de comer o de tomar
+// y, más despacio y hasta ahí nomás, cuando la huele seguido y no pasa nada; baja si lo lastima o mata a otro delante de él. El nervioso tarda más.
+// (Las ovejas sueltas también reconocen al que caza. Para sumar otros animales libres alcanza con que `knowsFaces` los deje pasar.)
+export const KNOWN = 0.25, KEEPER = 0.3;                                 // desde cuánto ya no es un peligro, y desde cuánto es quien lo cuida
+const knowsFaces = (w, e) => w.has(e, 'Brain') && (w.has(e, 'Livestock') || w.get(e, 'Species')?.id === 'sheep');
+const learnK = (w, e) => (1.3 - 0.6 * (mindOf(w, e)?.nervous ?? 0.5)) * (w.get(e, 'Species').id === 'sheep' ? 0.8 : 0.6);   // la oveja es la que mejor recuerda caras
 // Le hicieron daño a una de las suyas (o a ella) delante de sus ojos: esa persona, no todas.
 export function sawHarm(w, person, prey, tick) {
-  if (w.get(prey, 'Species')?.id !== 'sheep') return;
-  for (const o of [prey, ...groupOf(w, prey, 9)]) {
+  if (!knowsFaces(w, prey)) return;
+  const q = w.get(prey, 'Position'), near = !w.has(prey, 'Livestock') ? groupOf(w, prey, 9)
+    : [...w.query('Livestock', 'Brain', 'Position')].filter(o => { const p = w.get(o, 'Position'); return o !== prey && Math.hypot(p.x - q.x, p.y - q.y) < 7; });   // en el corral, los que estaban cerca, sean de la especie que sean
+  for (const o of [prey, ...near]) {
     const b = w.get(o, 'Brain');
-    if (!b || !w.has(o, 'Health') || (b.asleep && o !== prey)) continue;
+    if (!b || !w.has(o, 'Health') || !knowsFaces(w, o) || (b.asleep && o !== prey)) continue;
     face(b, person, o === prey ? -0.9 : -0.6, tick);
   }
 }
-export function sawCare(w, person, e, tick, k = 0.12) { if (w.get(e, 'Species')?.id === 'sheep' && w.has(e, 'Brain')) face(w.get(e, 'Brain'), person, k, tick); }
+export function sawCare(w, person, e, tick, k = 0.12) { if (knowsFaces(w, e)) face(w.get(e, 'Brain'), person, k * learnK(w, e), tick); }
+// Le llenaron el bebedero o el comedero: lo ven los que están despiertos y cerca, en ese corral.
+export function penCare(w, grid, person, x, y, tick, k) {
+  const pen = grid.pen?.[Math.floor(y) * grid.w + Math.floor(x)]; if (!(pen >= 0)) return;
+  for (const o of w.query('Livestock', 'Brain', 'Position')) {
+    const p = w.get(o, 'Position'); if (Math.hypot(p.x - x, p.y - y) > 6 || w.get(o, 'Brain').asleep || grid.pen[Math.floor(p.y) * grid.w + Math.floor(p.x)] !== pen) continue;
+    sawCare(w, person, o, tick, k);
+  }
+}
+// La olió otra vez y no pasó nada: se acostumbra, pero de ahí a confiar falta que lo cuide.
+export function smeltAgain(w, e, person, tick) { const b = w.get(e, 'Brain'), v = faceOf(b, person); if (v < 0) face(b, person, 0.003 * learnK(w, e), tick);   // al que lo lastimó le afloja muy de a poco, en días
+  else if (v < KNOWN + 0.02) face(b, person, 0.014 * learnK(w, e), tick); }
+// Le pegó.
+export function hurtFace(w, e, person, tick) { if (knowsFaces(w, e)) face(w.get(e, 'Brain'), person, -0.5, tick); }
+// Al que lo cuida, si lo ve cerca, se le arrima: dónde está, o null (ai/kith.js lo usa como a un amigo).
+export function keeperNear(w, e) {
+  const b = w.get(e, 'Brain'), F = b?.eth?.faces; if (!F || !w.has(e, 'Livestock')) return null;
+  const p = w.get(e, 'Position'); let best = null;
+  for (const k in F) { const v = F[k].v; if (v < KEEPER || v <= (best?.v ?? 0) || !w.has(+k, 'Person')) continue; const q = w.get(+k, 'Position'); if (q && Math.hypot(q.x - p.x, q.y - p.y) < 7) best = { e: +k, v, x: q.x, y: q.y, now: true, keeper: true }; }
+  return best;
+}
 function face(b, person, v, tick) {
   const F = (memoOf(b).faces ??= {}), f = (F[person] ??= { v: 0 });
-  f.v = Math.max(-1, Math.min(1, Math.round((f.v + v) * 100) / 100)); f.at = tick;
+  f.v = Math.max(-1, Math.min(1, Math.round((f.v + v) * 1000) / 1000)); f.at = tick;
+  const ks = Object.keys(F); if (ks.length > 14) { let out = null; for (const k of ks) if (+k !== person && (out == null || Math.abs(F[k].v) < Math.abs(F[out].v))) out = k; delete F[out]; }   // de las que menos le importan se olvida
 }
 export const faceOf = (b, person) => b?.eth?.faces?.[person]?.v ?? 0;
 
@@ -318,7 +347,7 @@ export function ethologyText(w, e, tick) {
   if (!M) return out.join(' ');
   for (const [k, f] of Object.entries(M.faces ?? {})) {
     if (Math.abs(f.v) < 0.3 || !w.has(+k, 'Person') || !w.has(+k, 'Health')) continue;
-    out.push(f.v < 0 ? `Reconoce la cara de ${w.get(+k, 'Person').name}: vio que cazaba y le escapa.` : `Reconoce a ${w.get(+k, 'Person').name}, que la cuida: a su lado está tranquila.`);
+    out.push(f.v < 0 ? `Reconoce la cara de ${w.get(+k, 'Person').name}: ${w.has(e, 'Livestock') ? `le hizo daño, a ${a_(fem, 'él', 'ella')} o a otro,` : 'vio que cazaba'} y le escapa.` : `Reconoce a ${w.get(+k, 'Person').name}, que ${a_(fem, 'lo', 'la')} cuida: a su lado está ${a_(fem, 'tranquilo', 'tranquila')}.`);
   }
   if (M.fedN) out.push(`Les dio de comer a los cachorros ${M.fedN === 1 ? 'una vez' : `${M.fedN} veces`}.`);
   if (id === 'fox' && M.jumps) out.push(`Saltó sobre ${M.jumps === 1 ? 'un ratón' : `${M.jumps} ratones`} que oyó: ${M.hits ? `agarró ${M.hits}` : 'no agarró ninguno'}.`);
