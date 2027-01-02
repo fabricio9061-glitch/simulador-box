@@ -8,9 +8,10 @@ import { speedMul } from '../ai/vitality.js';
 import { lurch } from '../world/zombie.js';
 import { warmth } from '../ai/ethology.js';
 import { asWalker, asAnyone, grade, onWall, openWay, who } from '../world/height.js';
-import { FEET, crushes, nestOk, slide, solidCost, spotBeside } from '../world/solid.js';
+import { FEET, covers, crushes, nestOk, slide, solidCost, spotBeside } from '../world/solid.js';
 import { fordAt } from '../world/ford.js';
 import { Cells } from '../core/cells.js';
+import { findPath } from '../ai/pathfinding.js';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
@@ -28,19 +29,30 @@ export const restSpot = (e, grid = null, x = 0, y = 0) => {
 // El ancho del que pasa (media pisada, en casillas).
 const girth = (w, e, sp, id) => id === 'human' ? 0.15 : (0.08 + 0.2 * Math.min(2, sp.scale ?? 1)) * (lifeStage(w, e) === 'young' ? 0.65 : 1);
 // Corrige el paso de (x0, y0) a donde está p para que no atraviese nada. Devuelve la huella que tocó, o null.
-function collide(w, grid, e, m, p, x0, y0, sp, gates, tick) {
+// fx, fy: la casilla firme a la que tiene que llegar junto a un paredón, si hay.
+function collide(w, grid, e, m, p, x0, y0, sp, gates, tick, fx = null, fy = 0) {
   const br = w.get(e, 'Brain'), id = w.get(e, 'Species').id;
   if (br?.inDen || br?.inside || br?.job?.leap || br?.job?.pz) return null;                 // adentro de algo, o en el aire
   const still = x0 === p.x && y0 === p.y;
   const wild = !sp.opensGates && id !== 'dog' && id !== 'cat';             // a una casa no entra (los de la gente, sí)
   if (still && br?.asleep && !wild) return null;
   const end = m.path.spot ?? (m.path.length ? [m.path.at(-1)[0] + 0.5, m.path.at(-1)[1] + 0.5] : null);
-  const skip = s => crushes(s, sp.mutant) || (still && br?.asleep && s.k !== 'house') || nestOk(s, id, still, end?.[0], end && end[1] + FEET) || (s.box && !(wild && s.k === 'house') && ((id === 'bear' && still) || m.path.some(([tx, ty]) => tx + 0.5 > s.x0 && tx + 0.5 < s.x1 && ty + 0.5 + FEET > s.y0 && ty + 0.5 + FEET < s.y1)));   // va adentro a propósito
-  const q = slide(grid, w, m, x0, y0 + FEET, p.x, p.y + FEET, girth(w, e, sp, id), tick, skip);
+  const gi = girth(w, e, sp, id);
+  // Junto a un paredón el camino pasa por un solo punto: si una piedra, un árbol o una mata lo tapan, pasa por encima del borde. Si no, le daba vueltas sin llegar nunca (v910).
+  const skip = s => crushes(s, sp.mutant) || (fx != null && !s.box && s.rx < 0.7 && covers(s, fx, fy, gi)) || (still && br?.asleep && s.k !== 'house') || nestOk(s, id, still, end?.[0], end && end[1] + FEET) || (s.box && !(wild && s.k === 'house') && ((id === 'bear' && still) || m.path.some(([tx, ty]) => tx + 0.5 > s.x0 && tx + 0.5 < s.x1 && ty + 0.5 + FEET > s.y0 && ty + 0.5 + FEET < s.y1)));   // va adentro a propósito
+  const q = slide(grid, w, m, x0, y0 + FEET, p.x, p.y + FEET, gi, tick, skip);
   if (!q.hit) return null;
   if (wild && q.hit.k === 'house' && end && end[0] > q.hit.x0 && end[0] < q.hit.x1 && end[1] + FEET > q.hit.y0 && end[1] + FEET < q.hit.y1) m.path.length = 0;   // iba a un lugar que quedó debajo de una casa: hasta la pared
   const qy = q.y - FEET;
-  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity || (id !== 'goat' && !openWay(grid, x0, y0 + FEET, q.x, q.y))) { p.x = x0; p.y = y0; } else { p.x = q.x; p.y = qy; }
+  if (grid.cost(Math.floor(q.x), Math.floor(qy), gates) === Infinity || (id !== 'goat' && !openWay(grid, x0, y0 + FEET, q.x, q.y))) {
+    // Entre la huella y un paredón (o el agua): para ese lado no lo puede correr. Si ya estaba metido en la huella, sigue su camino por encima del borde;
+    // si recién la toca, espera apenas y pasa. Antes se quedaba corriendo en el lugar, a veces horas (v910).
+    const S = m.sol, touched = S?.at === tick;
+    if (touched) S.n += 4;
+    if (touched || still || grid.cost(Math.floor(p.x), Math.floor(p.y), gates) === Infinity) { p.x = x0; p.y = y0; return q.hit; }
+    return null;                                                          // (que el paso no cruce un paredón ya lo miró quien lo dio)
+  }
+  p.x = q.x; p.y = qy;
   return q.hit;
 }
 
@@ -140,13 +152,25 @@ export function movementSystem(w, grid, tick = 0) {
     m.vy = (m.vy ?? 0) + (dy * want - (m.vy ?? 0)) * acc;
     const v = Math.hypot(m.vx, m.vy);
     if (v > speed * 1.05) { m.vx *= speed * 1.05 / v; m.vy *= speed * 1.05 / v; }
-    let px = p.x + m.vx, py = p.y + m.vy;
+    let px = p.x + m.vx, py = p.y + m.vy, fx = tight ? tx : null, fy = ty + FEET;
     // el envión lo llevaba contra el paredón: sigue por la línea del camino. Si ni así pasa (lo soltaron ahí), lo baja como puede
-    if (tight && !who.climb && !openWay(grid, p.x, p.y + FEET, px, py + FEET)) {
+    // (al que vuelve al lugar firme lo deja llegar: si a cada paso probaba otra vez el atajo, iba y venía en el mismo lugar)
+    const back = tight && m.back && m.back[0] === here && tick < m.back[1]; if (!back) m.back = null;
+    if (tight && !who.climb && (back || !openWay(grid, p.x, p.y + FEET, px, py + FEET))) {
       let bx = tx - p.x, by = ty - p.y, bd = Math.hypot(bx, by) || 1, st = Math.min(speed, bd), ok = openWay(grid, p.x, p.y + FEET, p.x + bx / bd * st, p.y + by / bd * st + FEET);
-      if (!ok && !H.cliff[here]) {                                       // desde este rincón no se ve la línea: primero vuelve al lugar firme de su casilla
+      if ((back || !ok) && !H.cliff[here]) {                                       // desde este rincón no se ve la línea: primero vuelve al lugar firme de su casilla
         const cx = H.sx[here] - p.x, cy = H.sy[here] - FEET - p.y, cd = Math.hypot(cx, cy);
-        if (cd > 0.02 && openWay(grid, p.x, p.y + FEET, H.sx[here], H.sy[here])) { bx = cx; by = cy; bd = cd; st = Math.min(speed, bd); ok = true; }
+        if (cd > 0.02 && openWay(grid, p.x, p.y + FEET, H.sx[here], H.sy[here])) { bx = cx; by = cy; bd = cd; st = Math.min(speed, bd); ok = true; fx = H.sx[here]; fy = H.sy[here]; m.back ??= [here, tick + 60]; }
+        else if (back) {                                                 // ya está en lo firme
+          m.back = null;
+          const free = tick + 20 + Math.min(130, Math.ceil(1.5 / Math.max(speed, 0.01)));   // hasta la casilla que sigue, que una piedra al costado no lo vuelva a correr de la línea
+          if (!openWay(grid, H.sx[here], H.sy[here], tx, ty + FEET)) {     // el camino se buscó desde la casilla de al lado (los pies van 0,35 más abajo que el cuerpo) y desde acá no se llega derecho: lo empalma. Si no hay cómo, lo deja
+            const via = findPath(grid, here % grid.w, (here / grid.w) | 0, nx, ny, { gates, maxNodes: 600 });
+            if (via?.length > 1) m.path.unshift(...via.slice(0, -1)); else { m.path.length = 0; m.blocked = true; }
+            m.vx = m.vy = 0; m.freeTill = free; continue;
+          }
+          m.freeTill = free;
+        }
       }
       m.vx = bx / bd * st * (ok ? 1 : 0.35); m.vy = by / bd * st * (ok ? 1 : 0.35); px = p.x + m.vx; py = p.y + m.vy;
       if (!ok && !onWall(grid, p.x, p.y + FEET)) count(grid, 'paredonCruzado');
@@ -163,7 +187,7 @@ export function movementSystem(w, grid, tick = 0) {
     else if (tick - m.from[2] > 80) { m.freeTill = tick + 50; m.from = null; }   // camina y no avanza (metido entre dos cosas): por un rato nada lo frena
     const x0 = p.x, y0 = p.y;
     p.x = px; p.y = py;
-    if (collide(w, grid, e, m, p, x0, y0, sp, gates, tick)) {
+    if (collide(w, grid, e, m, p, x0, y0, sp, gates, tick, fx, fy)) {
       m.vx = p.x - x0; m.vy = p.y - y0;
       if (last && Math.hypot(tx - p.x, ty - p.y) < 0.6 && Math.hypot(m.vx, m.vy) < speed * 0.3) { m.path.shift(); m.vx = m.vy = 0; }   // el lugar justo quedó tapado: llegó igual
     }

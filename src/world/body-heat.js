@@ -13,6 +13,7 @@
 // Al que se queda sin reservas en un lugar que su cuerpo no aguanta, el frío lo hiela; al que además está seco, el calor lo voltea (harm).
 // Los que no hacen calor propio pero viven en el agua o en lo húmedo (WATERY: ranas, peces, pulpos, cangrejos...) tienen el cuerpo como el agua o el aire.
 // Los reptiles van aparte (cold-blood.js) y los insectos también (bug-cold.js).
+import { burnFat, stores } from './reserves.js';
 import { B, FIRST_LAND } from './biomes.js';
 import { icyTile } from './ice-sea.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -135,10 +136,10 @@ function feelStep(grid, id, o, x, y, hour, tau, den, big, tick, wet, body) {
     if (hot) { big.thirst = Math.max(0, (big.thirst ?? 1) - hot * 0.25); big.energy = Math.max(0, big.energy - hot * 0.25); }
   } else {
     if (hot && o.vw != null) o.vw = Math.max(0, o.vw - hot * 0.25);
-    if (o.cal < -0.1 && o.vf != null) o.vf = Math.max(0, o.vf + o.cal * EVERY / TICKS_PER_DAY * 0.3);   // tiritar gasta: le da más hambre
+    if (o.cal < -0.1 && o.vf != null) o.vf = Math.max(0, o.vf - burnFat(o, -o.cal * EVERY / TICKS_PER_DAY * 0.3));   // tiritar gasta: primero la grasa; sin grasa, le da más hambre
   }
   // Mientras tiene reservas, aguanta. Sin nada que quemar se hiela; seco, no puede ni jadear. En un día y medio, más o menos.
-  const spent = big ? (big.fat ?? 0) < 0.05 && big.hunger < 0.5 : (o.vf ?? 1) < 0.35, parched = (big ? big.thirst ?? 1 : o.vw ?? 1) < 0.25;
+  const spent = big ? (big.fat ?? 0) < 0.05 && big.hunger < 0.5 : (o.vf ?? 1) < 0.35 && !(stores(id) && (o.fat ?? 0) > 0.05), parched = (big ? big.thirst ?? 1 : o.vw ?? 1) < 0.25;
   return o.cal < -HARSH && spent ? -1 : o.cal > HARSH && parched ? 1 : 0;
 }
 const HARM = EVERY / (1.5 * TICKS_PER_DAY), count = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; };

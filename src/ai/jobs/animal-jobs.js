@@ -1,5 +1,6 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
+import { giveMilk } from '../../world/reserves.js';
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
 import { feat, forceOf } from '../../world/mettle.js?v=911';
@@ -1043,7 +1044,7 @@ export const JOBS = {
         const at = closeIn(ctx, e, belly, job);                          // el hocico en la panza de la madre
         if (at !== 'there') return at === 'no' ? 'FAIL' : 'RUNNING';
         job.label = 'Mamando';
-        n.hunger = Math.min(1, n.hunger + 0.012); mn.hunger = Math.max(0.05, mn.hunger - 0.003);   // la leche le cuesta a la madre
+        n.hunger = Math.min(1, n.hunger + 0.012); giveMilk(mn, 0.003, 0.05);   // la leche sale de la grasa de la madre, y si no tiene, de su panza
         if (n.thirst != null) { n.thirst = Math.min(1, n.thirst + 0.012); if (mn.thirst != null) mn.thirst = Math.max(0.05, mn.thirst - 0.003); }   // y es casi toda agua: a la cría le saca la sed
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
       }

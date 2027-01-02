@@ -67,7 +67,7 @@ class Brain {
 }
 class Mover {
   ford; ashore; path; run; lx; ly; vx; vy; from; hd; tile; sol; stroke; swim; sneak; freeTill; dropped; aloft; washed; fire; out; gates;
-  on; clung; drag; offWay; offAt;
+  on; clung; drag; offWay; offAt; back;
 }
 const fill = (c, o) => { for (const f in o) c[f] = o[f]; return c; };
 export const being = o => (o instanceof Being ? o : fill(new Being(), o));

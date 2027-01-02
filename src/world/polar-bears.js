@@ -4,6 +4,7 @@
 // · Nadan muy bien, y usan los icebergs como otra orilla: se suben a esperar o a descansar (los del sureste de Groenlandia viven así casi todo el año).
 //   También comen pájaros, huevos y animales muertos; una ballena en la playa los alimenta por mucho tiempo.
 // · La hembra tiene uno o dos cachorros, que la siguen dos años y aprenden mirándola. Los adultos se evitan.
+import { canMilk, milk } from './reserves.js';
 import { edge } from './mettle.js?v=911';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
@@ -165,7 +166,7 @@ function cubStep(w, grid, rng, o, m, tick) {
   if (m.s === 'eat' && m.meal != null && w.has(m.meal, 'Carcass')) {
     const car = w.get(m.meal, 'Carcass'), f = meatAt(w, m.meal); if (f && (o.vf ?? 1) < 0.98 && car.meat > 0.3) { if (mouthTo(o, { ...f, y: f.y + 0.14 * side }, 0.03)) { o.s = 'eat'; if (tick % 14 === 0) biteC(o, car, 0.05); } else o.s = 'walk'; return; }
   }
-  if ((m.vf ?? 1) > 0.25 && tick % 200 === 0 && (o.vf ?? 1) < 0.8 && d < 2) { fed(o, 0.05); m.vf -= 0.006; }          // mama
+  if (canMilk(m, 0.25) && tick % 200 === 0 && (o.vf ?? 1) < 0.8 && d < 2) { fed(o, 0.05); milk(m, 0.006); }          // mama
   if ((m.s === 'wait' || m.s === 'stalk' || m.s === 'pounce') && d < 5) { o.s = 'rest'; return; }                       // quieto, mirando cómo se hace
   if (m.s === 'rest' && d < 2.4) {
     if (o.play) { if (amble(grid, o, o.play[0], o.play[1], 0.03, SWIM) || --o.play[2] <= 0) o.play = null; o.s = 'walk'; return; }

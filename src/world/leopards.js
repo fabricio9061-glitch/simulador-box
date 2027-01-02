@@ -12,6 +12,7 @@ import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { YEAR } from '../core/calendar.js?v=911';
 import { burst } from '../core/fx.js';
+import { canMilk, fatOf, milk } from './reserves.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { scared, notices, fleeScale, mindOfC, dozing, die, attacked } from './critter-mind.js';
@@ -241,7 +242,7 @@ function pupStep(grid, o, tick) {
   const m = o.mom, age = tick - (o.born ?? tick);
   if (m && (m.gone || age > NURSE * (0.8 + Math.min(1, m.vf ?? 1) * 0.3 + mindOfC(m).social * 0.2))) { if (!m.gone) teach(o, m, tick); o.mom = null; }
   o.sz = Math.min(0.6, 0.4 + age / WEAN * 0.2);
-  if (m?.s === 'nurse' && !m.gone) fed(o, 0.004); else if (!o.mom) o.vf = Math.max(o.vf ?? 0, 0.3);
+  if (m?.s === 'nurse' && !m.gone && canMilk(m, 0.2) && ((o.vf ?? 0) < 0.99 || fatOf(o) < 0.99)) { fed(o, 0.004); milk(m, 0.0006); }   // como la foca: engorda con la leche, y de esa grasa vive hasta que se tira
   if (o.mom || age < WEAN * (0.85 + mindOfC(o).nervous * 0.3)) return;
   toSea(grid, o);
 }

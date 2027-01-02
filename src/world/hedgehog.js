@@ -10,6 +10,7 @@
 // · Las crías nacen con las púas tapadas por la piel. Maman unas cinco semanas; después salen detrás de la madre y al final se van.
 // · Con mucho frío o en la seca, si está gordo, se queda durmiendo varios días.
 // Decisiones del juego: un mes son dos días (el año tiene 24). Tienen cría una vez por año, en primavera o verano.
+import { canMilk, milk } from './reserves.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -185,7 +186,7 @@ onBirth('hedgehog', (grid, rng, f, tick, k, n) => {
 function pupStep(grid, rng, o, tick, env) {
   const m = o.mom, age = tick - (o.born ?? tick), gone = !m || m.gone;
   if (tick % 20 === 0) {
-    if (!gone && m.s === 'den' && Math.hypot(m.x - o.x, m.y - o.y) < 1.2 && (m.vf ?? 0) > 0.12 && (o.vf ?? 0) < 0.95) { o.vf = Math.min(1, (o.vf ?? 0) + 0.03); m.vf = Math.max(0, m.vf - 0.003); }
+    if (!gone && m.s === 'den' && Math.hypot(m.x - o.x, m.y - o.y) < 1.2 && canMilk(m, 0.12) && (o.vf ?? 0) < 0.95) { o.vf = Math.min(1, (o.vf ?? 0) + 0.03); milk(m, 0.003); }
     if ((o.vf ?? 0) > 0.25) o.sz = Math.min(0.8, (o.sz ?? 0.28) + 0.52 * 20 / LEAVE);
   }
   if (gone ? (o.sz ?? 0) > 0.42 : age > LEAVE + (o.ph % 1) * DAY * 0.5) {  // ya sabe buscar comida: se va a hacer su vida
