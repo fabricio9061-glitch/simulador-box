@@ -8,8 +8,8 @@ import { TICKS_PER_DAY } from '../../core/time.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { SKILLS, practice } from '../../world/skills.js';
-import { bite } from '../../world/economy.js?v=925';
-import { homeOfOne, pantryOf } from '../../world/pantry.js?v=925';
+import { bite } from '../../world/economy.js?v=926';
+import { homeOfOne, pantryOf } from '../../world/pantry.js?v=926';
 import { humOf, kidToFeed, whoNeedsFood, whoNeedsMe, parentAtWork, jobSkill, VALUE, tally, gap } from '../human-mind.js';
 
 const TPD = TICKS_PER_DAY;

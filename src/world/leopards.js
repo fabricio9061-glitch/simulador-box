@@ -6,11 +6,11 @@
 // · En verano el macho canta bajo el agua muchas horas por día, cabeza abajo. La cría nace sobre el hielo y mama cerca de un mes.
 // · Lo único que la caza es la orca.
 // Los pingüinos y las otras focas que la vieron le avisan a los de al lado y dudan antes de tirarse (spotLeopard y doubts, en cold-shore.js).
-import { whoK } from '../ai/who-scares.js?v=925';
+import { whoK } from '../ai/who-scares.js?v=926';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=925';
+import { YEAR } from '../core/calendar.js?v=926';
 import { burst } from '../core/fx.js';
 import { canMilk, fatOf, milk } from './reserves.js';
 import { fed } from './vitals.js';
@@ -98,7 +98,7 @@ function post(grid, rng, o, tick) {
   for (const k of ['penguin', 'seal']) for (const c of onesOf(grid, k)) if (c.k === k && !c.gone && (k === 'penguin' || c.young) && gap(c, o) < 15) ok.push(c);   // los que alcanza a oír
   const near = (x, y) => { let n = 0; for (const c of ok) if (Math.hypot(c.x - x, c.y - y) < 5 && ++n > 3) break; return n; };
   const look = (x, y) => {
-    const q = seaBy(grid, x, y, 2); if (!q) return; const a = Math.atan2(q[1] - y, q[0] - x), p = [1.5, 1, 0.5].map(k => [q[0] + Math.cos(a) * k, q[1] + Math.sin(a) * k]).find(p => seaAt(grid, p[0], p[1])) ?? q, d = Math.hypot(p[0] - o.x, p[1] - o.y); if (d > 24) return;
+    const q = seaBy(grid, x, y, 2); if (!q) return; const a = Math.atan2(q[1] - y, q[0] - x), p = [1.5, 1, 0.5].map(k => [q[0] + Math.cos(a) * k, q[1] + Math.sin(a) * k]).find(p => seaAt(grid, p[0], p[1])) ?? q, d = Math.hypot(p[0] - o.x, p[1] - o.y); if (d > 24 || !berth(grid, p[0], p[1], x - p[0], y - p[1])) return;   // donde no entra entera, no
     const s = near(x, y) * 2.5 + (o.wx != null && Math.hypot(o.wx - p[0], o.wy - p[1]) < 4 ? 3 : 0) - d * 0.3 - dangerAt(o, p[0], p[1], tick) * 4 + rng() * 2;
     if (s > bs) { bs = s; best = p; }
   };
@@ -138,7 +138,7 @@ export function leopardStep(w, grid, rng, o, tick, env) {
   if (!wet) { toSea(grid, o); return; }
   if (o.s === 'swim' && !o.under) offShore(grid, o);
   if (o.s === 'hunt') { hunt(w, grid, rng, o, tick, env); return; }
-  if (o.s === 'eat') { offShore(grid, o, 0.05); if (o.t % 42 === 0 && o.t > 40) burst(o.x + (o.hx ?? 1) * 0.6, o.y + (o.hy ?? 0) * 0.6, 'splash'); if (--o.t <= 0) quit(o); return; }   // lo sacude contra el agua
+  if (o.s === 'eat') { lieClear(grid, o, tick, 0.05); if (o.t % 42 === 0 && o.t > 40) burst(o.x + (o.hx ?? 1) * 0.6, o.y + (o.hy ?? 0) * 0.6, 'splash'); if (--o.t <= 0) quit(o); return; }   // lo sacude contra el agua
   if (o.s === 'lurk') { lurk(w, grid, rng, o, tick, env); return; }
   if (o.trip && !o.fish) { if (voyage(grid, rng, o, tick, CRUISE, true)) return; o.t = 0; }
   if (o.fish) { const r = chaseFish(grid, rng, o, FISHING, tick); if (!r) return; o.t = 0; }
@@ -157,16 +157,35 @@ export function leopardStep(w, grid, rng, o, tick, env) {
   }
   o.dive = false; think(w, grid, rng, o, tick, env);
 }
-// Es larga: que la cabeza no le quede arriba de la orilla.
-function offShore(grid, o, v = 0.02) {
+// Es larga: que ni la cabeza ni la cola le queden arriba de la orilla o de un iceberg.
+const BODY = [1.15, 0.6, -0.5, -0.95], BERTH = new WeakMap();
+const clear = (grid, x, y, hx, hy) => BODY.every(k => seaAt(grid, x + hx * k, y + hy * k));
+function offShore(grid, o, v = 0.02) {                                   // nadando: se corre un poco hacia el agua
   const hx = o.hx ?? 1, hy = o.hy ?? 0;
   for (const k of [1.15, -0.95]) if (!seaAt(grid, o.x + hx * k, o.y + hy * k)) { const x = o.x - hx * Math.sign(k) * v, y = o.y - hy * Math.sign(k) * v; if (seaAt(grid, x, y)) { o.x = x; o.y = y; } return; }
 }
+// Dónde y hacia qué lado entra entera, lo más parecido a como está: en un canal angosto se pone a lo largo. [x, y, hx, hy] o null.
+function berth(grid, x, y, hx = 1, hy = 0) {
+  const a0 = Math.atan2(hy, hx); let best = null, bs = 1e9;
+  for (let r = 0; r < 1.5; r += 0.35) for (let j = 0; j < (r ? 8 : 1); j++) {
+    const X = x + Math.cos(j * 0.785) * r, Y = y + Math.sin(j * 0.785) * r; if (r * 2 >= bs || !seaAt(grid, X, Y)) continue;
+    for (let k = 0; k < 16; k++) { const d = (k & 1 ? 1 : -1) * Math.ceil(k / 2) * 0.3927, q = r * 2 + Math.abs(d); if (q < bs && clear(grid, X, Y, Math.cos(a0 + d), Math.sin(a0 + d))) { bs = q; best = [X, Y, Math.cos(a0 + d), Math.sin(a0 + d)]; } }
+  }
+  return best;
+}
+// Quieta (acechando o comiendo): se acomoda de a poco. false: ahí no entra.
+function lieClear(grid, o, tick, v) {
+  const hx = o.hx ?? 1, hy = o.hy ?? 0; if (clear(grid, o.x, o.y, hx, hy)) { BERTH.delete(o); return true; }
+  let B = BERTH.get(o); if (!B || tick - B.t > 20) { const to = berth(grid, o.x, o.y, hx, hy); if (!to) { BERTH.delete(o); return false; } BERTH.set(o, B = { to, t: tick }); }
+  const [X, Y, HX, HY] = B.to, dx = X - o.x, dy = Y - o.y, d = Math.hypot(dx, dy), m = Math.min(1, v / (d || 1)), x = o.x + dx * m, y = o.y + dy * m; if (seaAt(grid, x, y)) { o.x = x; o.y = y; }
+  const turn = Math.atan2(hx * HY - hy * HX, hx * HX + hy * HY), a = Math.atan2(hy, hx) + Math.max(-0.05, Math.min(0.05, turn)); o.hx = Math.cos(a); o.hy = Math.sin(a); if (Math.abs(o.hx) > 0.2) o.face = o.hx > 0 ? 1 : -1;
+  return true;
+}
 // Casi toda hundida, quieta al lado del hielo. Cada tanto asoma los ojos.
 function lurk(w, grid, rng, o, tick, env) {
-  o.sv = 0; offShore(grid, o);
+  o.sv = 0; if (!lieClear(grid, o, tick, 0.02)) { o.postAt = tick + 500; quit(o); return; }   // el hielo se le vino encima: se va a otro lado
   if (tick % 10 === 0 && (o.vf ?? 1) < 0.92) { const c = prey(w, grid, o, 5, env, tick); if (c) { strike(o, c); return; } }
-  if (tick % 60 === 0) { const q = onesOf(grid, 'penguin').find(c => c.k === 'penguin' && !c.gone && gap(c, o) < 6); if (q && gap(q, o) > 0.3) { const d = gap(q, o); o.hx = (q.x - o.x) / d; o.hy = (q.y - o.y) / d; o.face = o.hx >= 0 ? 1 : -1; } }   // se acomoda de frente a ellos
+  if (tick % 60 === 0) { const q = onesOf(grid, 'penguin').find(c => c.k === 'penguin' && !c.gone && gap(c, o) < 6); if (q && gap(q, o) > 0.3) { const d = gap(q, o), hx = (q.x - o.x) / d, hy = (q.y - o.y) / d; if (clear(grid, o.x, o.y, hx, hy)) { o.hx = hx; o.hy = hy; o.face = hx >= 0 ? 1 : -1; } } }   // se acomoda de frente a ellos
   if (--o.t > 0) return;
   learnHunt(o, 'post', false); o.postAt = tick + 700 + Math.floor(rng() * 1400); quit(o);   // no vino nadie: prueba con otra cosa
 }
