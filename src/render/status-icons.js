@@ -3,7 +3,7 @@
 // Una sola familia para todos. El ánimo es siempre una nube (gris con rayo, azul con lluvia, roja que chispea) o el remolino del que
 // anda perdido; la salud es una cosa que se reconoce (termómetro, bicho verde, calavera, cruz, venda).
 // Redibujados en 16x16 en la v744 (icon-kit.js). Un estado nuevo: su función en ART y quién lo lleva, en statesOf o en stateTags (main.js).
-import { RED, GOLD, PAPER, LEAF, WATER, PINK, NOSE, SMELL, STRAW, MEAT, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, bakeIcon } from './icon-kit.js?v=925';
+import { RED, GOLD, PAPER, LEAF, WATER, PINK, NOSE, SMELL, STRAW, MEAT, ell, seg, box, cloud, bolt, heartAt, starAt, skullAt, bakeIcon } from './icon-kit.js?v=926';
 
 const { hypot, abs, max, min, sqrt, atan2, cos, sin, PI } = Math;
 const GREY = ['#4a5674', '#66749a', '#8c9abc', '#b4c0d8', '#d8e0ee', '#f4f8fc'], BLUE = ['#26365e', '#3c5488', '#587ab0', '#7e9ed0', '#aec6e8', '#dcecfa'], STORM = ['#561a2c', '#7e2636', '#ae3a3e', '#d85c4a', '#f49068', '#ffcaa0'];
@@ -56,6 +56,9 @@ const ART = {
     const d = hypot(x - 8, y - 5.4), a = atan2(y - 5.4, x - 8); if (d < 4.4 && d > 1.9 && !(a > 1 && a < PI) ) return [GOLD, 3.8 - (x - 8) * 0.25]; if (box(x, y, 6.8, 7.4, 9.2, 10.6) || (seg(x, y, 8, 8.6, 9.6, 7.4)[0] < 1.2)) return [GOLD, 3.2 - (x - 8) * 0.4]; return hypot(x - 8, y - 13.2) < 1.45 ? [GOLD, 3.8 - (x - 8) * 0.6] : null; },
   aburrido: (x, y) => {                                                   // un ojo que se cierra solo
     const u = x - 8, v = y - 8, w = 4.4 * (1 - (u / 7) ** 2), d = hypot(u, v - 0.6); if (abs(u) > 7 || abs(v) > w) return null; if (v < 0.2) return [SMELL, v > -0.9 ? 1 : 2.8 - u * 0.12]; return d < 1.5 ? [NOSE, 0] : d < 3 ? [BLUE, 2.6] : [PAPER, 4 - abs(u) * 0.14]; },
+  invisible: (x, y) => {                                                  // un ojo tachado: nadie lo ve
+    const [d] = seg(x, y, 2.4, 13.6, 13.6, 2.4); if (d < 0.9) return [RED, 4 - (x - 8) * 0.14]; if (d < 1.75) return null;
+    const u = x - 8, v = y - 8, w = 5.6 * (1 - (u / 7.8) ** 2), e = hypot(u, v); if (abs(u) > 7 || abs(v) > w) return null; return e < 3.5 ? [WATER, 2.4 - (u + v) * 0.35] : [PAPER, 4.4 - v * 0.3]; },
   calor: (x, y) => {                                                      // el termómetro lleno, al sol
     const b = hypot(x - 5.2, y - 12), in1 = b < 2 || (abs(x - 5.2) < 0.75 && y > 4 && y < 12); if (hypot(x - 4.5, y - 11.3) < 0.7) return [RED, 5]; if (in1) return [RED, 3]; if (b < 3 || (hypot(x - 5.2, max(0, 3 - y)) < 1.9 && y < 12)) return [PAPER, x < 4.6 ? 5 : 2.6];
     const u = x - 11.8, v = y - 5, d = hypot(u, v); if (d < 1.9) return [GOLD, 4 - u * 0.4]; return (d > 2.6 && d < 3.7) && (min(abs(u), abs(v)) < 0.6 || abs(abs(u) - abs(v)) < 0.75) ? [GOLD, 3.4] : null; },
