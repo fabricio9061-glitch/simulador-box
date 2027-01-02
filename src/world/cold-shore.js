@@ -122,7 +122,7 @@ export function voyage(grid, rng, o, tick, v, under) {
   if (D[i] <= 3) { const E = (grid.eth ??= {}); E.cruzaElMar = (E.cruzaElMar ?? 0) + 1; return stop(); }   // llegó a la otra costa
   if (!o.tripTo || Math.hypot(o.tripTo[0] - o.x, o.tripTo[1] - o.y) < 0.8 || tick > o.tripTo[2]) {
     // Hasta seis casillas más adelante, pero solo hasta donde se llega derecho sin tocar tierra: si en el medio había una punta de playa, salía a ella, volvía
-    // al agua y daba vueltas en el mismo lugar hasta que se le iban las ganas (v912).
+    // al agua y daba vueltas en el mismo lugar hasta que se le iban las ganas (v913).
     const w = grid.w, mid = j => [j % w + 0.5, ((j / w) | 0) + 0.5]; let j = i, to = null;
     for (let k = 0; k < 6; k++) {
       let b = j; for (const q of [j - 1, j + 1, j - w, j + w, j - w - 1, j - w + 1, j + w - 1, j + w + 1]) if (D[q] < D[b] || (D[q] === D[b] && b !== j && rng() < 0.4)) b = q;

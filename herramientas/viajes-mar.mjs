@@ -1,4 +1,4 @@
-// Los viajes a nado entre la costa nevada y la isla de hielo (v912). Pone osos polares, focas o pingüinos en playas de toda la isla, ya con ganas de viajar, y cuenta a los que
+// Los viajes a nado entre la costa nevada y la isla de hielo (v913). Pone osos polares, focas o pingüinos en playas de toda la isla, ya con ganas de viajar, y cuenta a los que
 // no se alejan de la orilla de donde salen: cuántos pasos dan vueltas en el mismo lugar y cuántas veces entran y salen del agua.
 //   node herramientas/viajes-mar.mjs [SEMILLA] [CUANTOS] [PASOS] [polar|seal|penguin] [main|isle]      RAIZ=otra/carpeta compara con otra versión; VER=1 muestra el recorrido del peor (PEOR=1: el que sigue); SUENO=0.05 los pone muertos de sueño
 import http from 'node:http'; import path from 'node:path'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
