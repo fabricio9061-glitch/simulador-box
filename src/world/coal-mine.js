@@ -8,13 +8,13 @@
 //   Cómo lo hacen: ai/jobs/coal-jobs.js.
 // · Para qué sirve: en la herrería, un fuego más fuerte saca dos herramientas del mismo hierro (coalForge); en la tierra nevada, uno calienta lo que
 //   dos leños (hearth.js).
-import { voiceOf } from './polity.js?v=931';
+import { voiceOf } from './polity.js?v=932';
 import { mapArea } from './area.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { ORE, ORE_HITS } from './ores.js';
 import { onCave, onRock, nearDen } from './ground.js';
-import { foreignAt } from './claims.js?v=931';
+import { foreignAt } from './claims.js?v=932';
 import { byHand, cutTree, uprootStump } from './trees.js';
 import { findPath } from '../ai/pathfinding.js';
 import { countOf, total } from '../entities/inventory.js';
