@@ -7,18 +7,18 @@ import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=929';
+import { underAttack } from '../world/invaders.js?v=930';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, nightWatch, offHours } from '../world/watch.js?v=929';
+import { bedHour, nightWatch, offHours } from '../world/watch.js?v=930';
 import { foodIn } from './jobs/villager-jobs.js';
-import { homeFood } from '../world/pantry.js?v=929';
+import { homeFood } from '../world/pantry.js?v=930';
 import { lifeStage } from '../entities/spawn.js';
-import { mateHere } from '../world/make-room.js?v=929';
+import { mateHere } from '../world/make-room.js?v=930';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
 // El que debe sueño o vive lejos no espera a la hora de todos: sale al caer el sol, con tiempo para llegar y dormir lo que le falta antes de que amanezca. Antes todos salían a las nueve y media,
-// el camino les llevaba hasta tres horas y terminaban durmiendo de día, sin comer (v930). Los pueblos sin luz eléctrica se duermen unas tres horas después del ocaso, se despiertan antes del alba
+// el camino les llevaba hasta tres horas y terminaban durmiendo de día, sin comer (v931). Los pueblos sin luz eléctrica se duermen unas tres horas después del ocaso, se despiertan antes del alba
 // y casi no duermen la siesta: pmc.ncbi.nlm.nih.gov/articles/PMC4720388. El que está descansado se queda con los demás alrededor del fuego.
 const DUSK = 18.5, LIE = 21.5, DAWN = 30, SLACK = 0.5, STEP_H = 21 * 24 / TICKS_PER_DAY;   // LIE: a qué hora quiere estar acostado; STEP_H: horas que lleva cada casilla, cansado y con las vueltas del camino
 export function goNow(w, e, clock, hut) {
