@@ -34,7 +34,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, total } from '../entities/inventory.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 import { findHarvest, plantOf, isFungus } from '../world/harvest.js';
-import { FAR_PICK, hotSpots, foodIn, seedsIn, findFarmWork, gleanSpot, manureSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
+import { foodIn, seedsIn, findFarmWork, gleanSpot, manureSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { hasTackle } from '../world/bow.js?v=934';
 import { skill } from '../world/skills.js';
@@ -765,14 +765,13 @@ function villagerOptions(ctx, e, sp, n, restTime) {
 function pickScore(ctx, e, { job, n, store, people, stored, carried, room, lowStock }) {
   const b = ctx.w.get(e, 'Brain'), starving = n.hunger < 0.35 && stored === 0 && carried === 0;
   const eager = b.pickMuch ? 1.24 : 1.18;                                  // un árbol cargado llena más que una mata: va antes
-  if (job === 'PickFruit') return starving ? eager : ctx.village?.lowFood === 2 && b.pickEat ? 0.44 : 0.3;
+  if (job === 'PickFruit') return starving ? eager : 0.3;
   if ((room < 3 || !store) && !starving) return 0;                        // el que se muere de hambre come del árbol aunque traiga la bolsa llena de leña
   if (!(b.pickAt > ctx.tick) || b.pickHungry !== starving) {
-    const p = ctx.w.get(e, 'Position'), f = findHarvest(ctx.grid, Math.floor(p.x), Math.floor(p.y), { store, people, foodOnly: starving, self: e, tick: ctx.tick, max: starving ? FAR_FOOD : ctx.village?.lowFood === 2 ? FAR_PICK : undefined, hot: hotSpots(ctx, e) });
+    const p = ctx.w.get(e, 'Position'), f = findHarvest(ctx.grid, Math.floor(p.x), Math.floor(p.y), { store, people, foodOnly: starving, self: e, tick: ctx.tick, max: starving ? FAR_FOOD : undefined });
     b.pickAt = ctx.tick + 60; b.pickHungry = starving; b.pickWant = f?.want ?? 0; b.pickFungi = !!f && isFungus(plantOf(ctx.grid, f.i)); b.pickEat = !!f && !!GOOD_FOODS[plantOf(ctx.grid, f.i).item]; b.pickMuch = !!f && ctx.grid.fruit[f.i] >= 2;
   }
-  return !b.pickWant ? 0 : starving ? (b.pickMuch ? 1.24 : 1.18) : ctx.village?.lowFood === 2 && b.pickEat && ctx.clock.hour > 6 && ctx.clock.hour < 16 ? 0.44 + 0.2 * mindOf(ctx.w, e).social : lowStock && b.pickEat ? 0.37 :   // con hambre en el pueblo sale temprano por fruta, aunque quede lejos: más el que piensa en los demás
-      0.08 + 0.22 * b.pickWant;
+  return !b.pickWant ? 0 : starving ? (b.pickMuch ? 1.24 : 1.18) : lowStock && b.pickEat ? 0.37 : 0.08 + 0.22 * b.pickWant;
 }
 
 // Sed, higiene, diversión y calor (ver world/human-needs.js).

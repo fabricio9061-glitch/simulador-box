@@ -184,18 +184,13 @@ const dist = (w, a, [x, y]) => { const p = w.get(a, 'Position'); return p ? Math
 const BERRY_FOOD = FOODS.berries;
 
 // Arbusto con bayas más cercano a (x, y) que nadie esté cosechando.
-// Los lugares de donde recién lo corrió una fiera: por ahora no vuelve a juntar comida ahí, va a otro lado o hace otra cosa. Volvían a la misma mata y salían corriendo otra vez, hasta ocho veces por día (v935).
-// El que no tiene nada que comer se arriesga. Devuelve una función (casilla) o null.
-export const hotSpots = (ctx, e) => {
-  const b = ctx.w.get(e, 'Brain'); if (!b?.mem?.danger?.length || starved(ctx, e)) return null; const M = mindOf(ctx.w, e), W = ctx.grid.w; return i => stillHot(b, M, i % W, (i / W) | 0, ctx.tick);
-};
 export function findBush(ctx, x, y, maxDist = 40, bar = null) {
   const { grid } = ctx, reserved = grid.bushReserved ??= new Map();
-  const hot = ctx.self != null && ctx.w.has(ctx.self, 'Person') ? hotSpots(ctx, ctx.self) : null; let best = -1, bd = Infinity;
+  let best = -1, bd = Infinity;
   for (const i of grid.bushList) {
     if (grid.berries[i] < 1 || (reserved.has(i) && reserved.get(i) !== ctx.self)) continue;
     const r = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y);
-    if (r >= maxDist || hot?.(i)) continue;
+    if (r >= maxDist) continue;
     const d = r + dangerAt(grid, i % grid.w, (i / grid.w) | 0, ctx.tick) + (bar ? bar(i) : 0);   // evitan las matas donde vieron lobos (si hay otras)
     if (d < bd) { bd = d; best = i; }
   }
@@ -203,7 +198,6 @@ export function findBush(ctx, x, y, maxDist = 40, bar = null) {
 }
 
 // Con hambre y sin nada encima ni en el almacén: camina más lejos por algo de comer.
-export const FAR_PICK = 50;                                              // hasta dónde va por fruta cuando al pueblo le falta comida
 const FAR_FOOD = 60;                                                    // hasta dónde camina por comida el que no tiene nada (lo normal son 34 a 40 casillas; también en utility.js)
 const starved = (ctx, e) => { const { w } = ctx, st = w.get(e, 'Home')?.storage; return w.get(e, 'Needs').hunger < 0.35 && !foodIn(w.get(e, 'Inventory')) && !homeFood(w, e) && !(st != null && foodAt(w, ctx.village, e, w.get(st, 'Inventory'), foodIn(w.get(st, 'Inventory')), ctx.tick)); };
 export const foodIn = inv => { let n = 0; if (inv) for (const k in inv.items) if (FOODS[k] != null) n += inv.items[k]; return n; };
@@ -213,9 +207,9 @@ export function findFarmWork(ctx, e, x, y, seedsAvailable) {
   const { grid, w } = ctx, st = w.get(e, 'Home')?.storage, tills = canTill(w, e, st != null ? w.get(st, 'Inventory') : null);   // sin azada (ni una en el almacén) no se ara
   let best = -1, bd = Infinity, bar;
   const starving = starved(ctx, e);                                // arar y sembrar no llenan la panza: el que no tiene nada solo mira lo maduro
-  const vid = ctx.village?.id ?? 0, hot = hotSpots(ctx, e);
+  const vid = ctx.village?.id ?? 0;
   for (const i of grid.farmList) {
-    if (fieldOwner(grid, i) !== vid || hot?.(i)) continue;        // solo los campos de su pueblo, y no donde recién lo corrieron
+    if (fieldOwner(grid, i) !== vid) continue;                    // solo los campos de su pueblo
     const grab = grabAt(ctx.village, i);
     if (grab && bar === undefined) bar = respect(ctx, e, 'land');
     if (grab && bar?.(i) === Infinity) continue;                  // está en tierra de otro reino y no se anima
@@ -1387,13 +1381,13 @@ export const VILLAGER_JOBS = {
     label: 'Juntando fruta',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, [x, y] = posOf(w, e), n = w.get(e, 'Needs'), st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
-      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !homeFood(w, e) && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : ctx.village?.lowFood === 2 ? FAR_PICK : undefined, hot: hotSpots(ctx, e) });
+      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !homeFood(w, e) && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined });
       job.tile = f?.i ?? -1;
       if (!f) { job.ok = false; return; }
       (grid.pickReserved ??= new Map()).set(f.i, e);
       const p = plantOf(grid, f.i); job.label = p.verb; job.item = p.item; job.next = 0; job.got = 0;
       askEscort(ctx, e, f.i);
-      job.ok = goTo(ctx, e, f.i % grid.w, (f.i / grid.w) | 0, { adjacent: true, maxNodes: starved(ctx, e) || ctx.village?.lowFood === 2 ? 12000 : 4000 });
+      job.ok = goTo(ctx, e, f.i % grid.w, (f.i / grid.w) | 0, { adjacent: true, maxNodes: starved(ctx, e) ? 12000 : 4000 });
     },
     step(ctx, e, job) {
       if (!job.ok) return 'FAIL';
@@ -1414,20 +1408,10 @@ export const VILLAGER_JOBS = {
         return c ? 'DONE' : 'FAIL';
       }
       if (GOOD_FOODS[p.item] && n.hunger < 0.35 && grid.fruit[i] >= 1) { take1(); ate(w, e, p.item); n.hunger = Math.min(1, n.hunger + GOOD_FOODS[p.item]); n.thirst = Math.min(1, (n.thirst ?? 1) + 0.04); job.got++; job.ate = true; return 'RUNNING'; }   // con hambre, se la come ahí mismo
-      if (total(inv) >= inv.cap || !take1()) { if (job.got) plus(mx, my - 1, job.got, p.item); return this.another(ctx, e, job) ? 'RUNNING' : job.got || job.trees ? 'DONE' : 'FAIL'; }
+      if (total(inv) >= inv.cap || !take1()) { if (job.got) plus(mx, my - 1, job.got, p.item); return job.got ? 'DONE' : 'FAIL'; }
       put(inv, p.item, 1); job.got++; job.ate = false;
       if (ctx.rng() < 0.3) practice(ctx, e, 'gather', 0.01);
       return 'RUNNING';
-    },
-    // Un árbol suelto da tres o cuatro frutas: ya que fue hasta ahí, sigue por los de al lado hasta llenar la bolsa.
-    another(ctx, e, job) {
-      const { w, grid, tick } = ctx, n = w.get(e, 'Needs'), inv = w.get(e, 'Inventory'), [x, y] = posOf(w, e), st = w.get(e, 'Home')?.storage;
-      if (!job.got || (job.trees = (job.trees ?? 0) + 1) > 6 || n.energy < 0.2 || (n.thirst ?? 1) < 0.25 || total(inv) >= inv.cap) return false;
-      const f = findHarvest(grid, x, y, { store: st != null ? w.get(st, 'Inventory') : null, people: ctx.villagers ?? 6, self: e, tick, max: 14, hot: hotSpots(ctx, e) });
-      if (!f || f.i === job.tile || plantOf(grid, f.i).stalk || !goTo(ctx, e, f.i % grid.w, (f.i / grid.w) | 0, { adjacent: true, maxNodes: 1500 })) return false;
-      if (grid.pickReserved?.get(job.tile) === e) grid.pickReserved.delete(job.tile);
-      (grid.pickReserved ??= new Map()).set(f.i, e); const p = plantOf(grid, f.i);
-      job.tile = f.i; job.item = p.item; job.label = p.verb; job.next = 0; job.got = 0; job.near = false; return true;
     },
     end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.pickReserved?.get(job.tile) === e) ctx.grid.pickReserved.delete(job.tile); ctx.grid.escortReq?.delete(e); },
   },
