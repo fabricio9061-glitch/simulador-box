@@ -1,6 +1,7 @@
 // node herramientas/prueba-huevos-auditoria.mjs
 // Casos deterministas en memoria. No se abre el navegador ni se escribe una partida.
 import assert from 'node:assert/strict';
+import '../src/world/vitals.js'; // inicializa el ciclo de módulos de las criaturas antes de cargar las tareas
 const { HATCH, axoEggsTick, axoEggAge, axolotlDay } = await import('../src/world/axolotls.js');
 const { VILLAGER_JOBS: { CollectEgg } } = await import('../src/ai/jobs/villager-jobs.js');
 const { hatchSystem } = await import('../src/systems/reproduction.js');

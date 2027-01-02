@@ -1,3 +1,4 @@
+import { finishSteps } from '../core/slices.js';
 import { TownView } from '../core/ecs.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { foundVillage } from './village.js';
@@ -46,15 +47,16 @@ const standing = (grid, v) => {                                        // lo que
 };
 // Un número que cambia si se levanta, se cae o se corre de lugar una construcción.
 const placed = grid => { let k = 0; for (const e of grid._cw.query('Structure', 'Position')) { const p = grid._cw.get(e, 'Position'); k = (k + 7919 * (Math.floor(p.y) * grid.w + Math.floor(p.x) + 1)) % 1e9; } return k; };
-export function territorySystem(grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
+export function territorySystem(...args) { return finishSteps(territorySystem.parts(...args)); }
+territorySystem.parts = function* (grid, village, tick, force = false, redo = false) {      // redo: aunque la clave sea la misma (una casa nueva del otro lado, encroach.js)
   let up = grid.terrUp ?? 0;
   if (tick % 10 === 0 && grid._cw) up = placed(grid);
   if (!force && tick % 600 && grid.terrPens === grid.pens && up === (grid.terrUp ?? up)) return;      // apenas se cierra (o se rompe) un corral o se termina un edificio, sin esperar (ranch.js arma otra lista)
   grid.terrPens = grid.pens; grid.terrUp = up;
   const towns = allVillages(village), key = towns.map(v => `${v.id ?? 0}:${v.center}:${territoryRadius(v)}:${v.wallMask?.length ?? 0}:${standing(grid, v)}:${v.realm ?? ''}:${factionOf(v).color}`).join('|') + `|${grid.map.version ?? 0}|${Math.floor(tick / TICKS_PER_DAY)}`;
   if (grid.terr && grid.terrKey === key && !redo) return;                      // no cambió nada: la cuenta es larga
+  const terr = yield* claimLand.parts(grid, towns, territoryRadius), old = grid.terr;
   grid.terrKey = key;
-  const terr = claimLand(grid, towns, territoryRadius), old = grid.terr;
   grid.terr = terr;
   if (old) for (const i of grid.farmList) {                             // campos sembrados que cambian de reino: el que los pierde se ofende (claims.js)
     const a = old[i], b = terr[i], R = grid.terrRealm ?? [];
