@@ -1,7 +1,7 @@
-import { slayer } from '../world/unicorn-curse.js?v=932';
+import { slayer } from '../world/unicorn-curse.js?v=933';
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=932';
-import { SNAKES } from '../data/snake-kinds.js?v=932';
+import { KIND } from './mutant-kinds.js?v=933';
+import { SNAKES } from '../data/snake-kinds.js?v=933';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -13,7 +13,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
-import { dareHard, isHard } from './big-game.js?v=932';
+import { dareHard, isHard } from './big-game.js?v=933';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
@@ -28,7 +28,7 @@ import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
 import { roll, rollOf } from '../core/roll.js';
-import { freshness, track } from './shook.js?v=932';
+import { freshness, track } from './shook.js?v=933';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
