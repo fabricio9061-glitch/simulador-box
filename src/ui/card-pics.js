@@ -1,18 +1,18 @@
 // El retrato de lo que crece o asoma del suelo, para su ficha: el mismo dibujo del mapa, encuadrado como los demás íconos.
-import { foliage, treeFrame, stumpFrame, saplingFrame, youngFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, half, VARIANTS } from '../render/plants.js?v=953';
-import { herbPic, lyingArt } from '../render/herbs.js?v=953';
-import { flowerPic } from '../render/flowers.js?v=953';
-import { drawCave } from '../render/caves.js?v=953';
-import { drawMark } from '../render/landmarks.js?v=953';
-import { TILE } from '../render/terrain-render.js?v=953';
+import { foliage, treeFrame, stumpFrame, saplingFrame, youngFrame, snagFrame, fallenSnagFrame, fallenCactusFrame, berryBushFrame, burntBushFrame, tornBushFrame, half, VARIANTS } from '../render/plants.js?v=954';
+import { herbPic, lyingArt } from '../render/herbs.js?v=954';
+import { flowerPic } from '../render/flowers.js?v=954';
+import { drawCave } from '../render/caves.js?v=954';
+import { drawMark } from '../render/landmarks.js?v=954';
+import { TILE } from '../render/terrain-render.js?v=954';
 import { treeAt, growStage, SAPLING_TICKS, ROT_TICKS } from '../world/trees.js';
 import { BUSH_CHAR, BUSH_SPROUT } from '../world/fire.js';
 import { tornState } from '../world/torn.js';
-import { burntStage, stumpLook } from '../world/cactus-fire.js?v=953';
+import { burntStage, stumpLook } from '../world/cactus-fire.js?v=954';
 import { fruitLevel } from '../world/harvest.js';
 import { lookOf, frostTile, coldAt } from '../world/frost.js';
 import { hash } from '../core/rng.js';
-import { fitIcon } from './icons-hd.js?v=953';
+import { fitIcon } from './icons-hd.js?v=954';
 
 const urls = new WeakMap();                                             // cada dibujo ya se guarda donde se pinta: alcanza con recordar su dirección
 const url = (c, big) => { if (!c) return null; if (!urls.has(c)) urls.set(c, fitIcon(Math.max(c.width, c.height) > 40 ? half(c) : c, big)); return urls.get(c); };
