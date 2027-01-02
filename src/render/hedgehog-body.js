@@ -4,9 +4,9 @@
 // · cerrado es una bola: púas para todos lados y, un rato antes de abrirse, asoma la nariz;
 // · con un sabor nuevo dobla la cabeza hacia el lomo y se deja la espuma en las púas.
 // El colchón de hojas donde duerme va aparte (drawBeds), debajo de todos.
-import { voval } from './flesh.js?v=941';
-import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=941';
-import { TILE } from './terrain-render.js?v=941';
+import { voval } from './flesh.js?v=942';
+import { bake, clamp, frac, line, px, R, stepOn } from './rig-kit.js?v=942';
+import { TILE } from './terrain-render.js?v=942';
 import { hash } from '../core/rng.js';
 import { hedgeBeds } from '../world/hedgehog.js';
 

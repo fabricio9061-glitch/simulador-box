@@ -1,3 +1,4 @@
+import { finishSteps } from '../core/slices.js';
 // El plan del pueblo: antes de clavar una estaca, los aldeanos miran el terreno. Todo sale de una sola cuenta, cuánto se camina
 // desde el centro sin cruzar agua ni roca (landField): lo que queda del otro lado del río está lejos, aunque a vuelo de pájaro
 // esté cerca. Con eso eligen dónde va cada edificio según para qué sirve, juntan los campos en un solo lugar, trazan los senderos
@@ -10,8 +11,8 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=941';
-import { KEPT, keptAt } from './kept.js?v=941';
+import { dirty } from './clearing.js?v=942';
+import { KEPT, keptAt } from './kept.js?v=942';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -20,7 +21,17 @@ export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(g
 export function landField(grid, [cx, cy], max = 60, vid = null) {      // vid: sin entrar en el territorio de otro pueblo
   const W = grid.w, n = W * grid.h, D = new Float32Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), q = new MinHeap();
   const foreign = i => vid != null && grid.terr != null && grid.terr[i] >= 0 && grid.terr[i] !== vid;
-  const ok = (x, y) => grid.terrainPassable(x, y) && !foreign(y * W + x) && (!onRock(grid, x, y) || Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5);   // un campamento viejo puede estar sobre roca
+  // Las diagonales preguntan por las mismas esquinas muchas veces. Solo vale para este origen y territorio.
+  const pass = new Uint8Array(n);
+  const ok = (x, y) => {
+    if (!grid.inside(x, y)) return false;
+    const i = y * W + x;
+    if (!pass[i]) {
+      const clear = grid.terrainPassable(x, y) && !foreign(i) && (!onRock(grid, x, y) || Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5);
+      pass[i] = clear ? 1 : 2;
+    }
+    return pass[i] === 1;
+  };
   D[cy * W + cx] = 0; q.push(cy * W + cx, 0);
   const done = new Uint8Array(n);
   while (q.size) {
@@ -40,12 +51,15 @@ export function landField(grid, [cx, cy], max = 60, vid = null) {      // vid: s
 
 // Cuántas casillas hay hasta el agua o la roca más cercana (0 = es agua o roca), hasta `max`.
 export function toBarrier(grid, max = 6) {
-  const W = grid.w, n = W * grid.h, out = new Uint8Array(n).fill(max + 1), q = [];
-  for (let i = 0; i < n; i++) if (!solidLand(grid, i % W, (i / W) | 0)) { out[i] = 0; q.push(i); }
-  for (let k = 0; k < q.length; k++) {
-    const i = q[k], x = i % W, y = (i / W) | 0, d = out[i] + 1;
-    if (d > max) break;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (grid.inside(x + dx, y + dy)) { const j = i + dy * W + dx; if (out[j] > d) { out[j] = d; q.push(j); } }
+  // Distancia en cuatro direcciones. La primera pasada trae la de arriba y la izquierda,
+  // la vuelta completa desde abajo y la derecha. Sin una cola con todas las casillas del mar.
+  const W = grid.w, n = W * grid.h, out = new Uint8Array(n), far = max + 1;
+  for (let i = 0; i < n; i++) {
+    const x = i % W;
+    if (solidLand(grid, x, (i / W) | 0)) out[i] = Math.min(far, x ? out[i - 1] + 1 : far, i >= W ? out[i - W] + 1 : far);
+  }
+  for (let i = n - 1; i >= 0; i--) {
+    if (out[i] > 1) out[i] = Math.min(out[i], (i + 1) % W ? out[i + 1] + 1 : far, i + W < n ? out[i + W] + 1 : far);
   }
   return out;
 }
@@ -106,21 +120,26 @@ const WHY = {
 // lugar (7 de ancho por 6 de alto, y la fogata al oeste) queda guardado desde el primer día.
 export const onCastle = (dx, dy) => { const hit = (a, b, c, d) => dx + 2 >= a && dx - 2 <= b && dy + 1 >= c && dy - 3 <= d; return hit(-3, 3, -4, 1) || hit(-6, -4, -1, 2); };
 const byCastle = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) < 5 || onCastle(dx, dy);
-export function chooseSite(grid, village, kind, { fits, extra = [], land = null, count = 1, snug = false }) {   // snug: isla muy chica, ya no queda otro lugar: usan también el que se guardaba para el castillo y corren un sendero (housing.js)
-  const [cx, cy] = village.center, W = grid.w, { D } = land ?? landField(grid, village.center, 46, village.id ?? 0), towns = [...buildingsOf(grid, village), ...extra];
-  const mask = wallMask(grid, village), wall = toBarrier(grid, 5), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
+export function chooseSite(...args) { return finishSteps(chooseSite.parts(...args)); }
+chooseSite.parts = function* (grid, village, kind, { fits, extra = [], land = null, count = 1, snug = false, terrain = {} }) {   // snug: isla muy chica, ya no queda otro lugar: usan también el que se guardaba para el castillo y corren un sendero (housing.js)
+  const [cx, cy] = village.center, W = grid.w, { D } = land ?? (terrain.land ??= landField(grid, village.center, 46, village.id ?? 0)), towns = [...buildingsOf(grid, village), ...extra];
+  yield;
+  const mask = wallMask(grid, village), wall = (terrain.wall ??= toBarrier(grid, 5)), tick = grid.tickNow ?? 0, fields = village.fields ?? [], vid = village.id ?? 0;
   const huts = towns.filter(b => b[2] === 'hut'), mills = towns.filter(b => b[2] === 'mill'), plaza = towns.filter(b => b[2] === 'plaza');
   const scare = kind === 'lookout' ? (grid.dangers ?? []).filter(o => Math.hypot(o.x - cx, o.y - cy) < 40).at(-1) : null, farms = grid.farmList.filter(i => fieldOwner(grid, i) === vid).map(i => [i % W, (i / W) | 0]);
   const guests = kind === 'market' ? Object.values(village.guests ?? {}) : [];
   const edge = huts.reduce((r, b) => Math.max(r, D[b[1] * W + b[0]] === Infinity ? 0 : D[b[1] * W + b[0]]), 8), out = [];
   const open = (x, y) => {
     const i = y * W + x;
-    if (!(D[i] < Infinity) || shunned(village, x, y, 6, tick) || (snug ? Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5 : byCastle(x - cx, y - cy)) || !grid.inside(x, y + 2) || !solidLand(grid, x, y + 1) || !solidLand(grid, x, y + 2)) return false;   // la puerta da al sur
+    if (!(D[i] < Infinity) || shunned(village, x, y, 6, tick) || (snug ? Math.max(Math.abs(x - cx), Math.abs(y - cy)) < 5 : byCastle(x - cx, y - cy)) || !grid.inside(x, y + 2) || !wall[i + W] || !wall[i + 2 * W]) return false;   // la puerta da al sur
     return !((!snug && [-1, 0, 1].some(a => [-1, 0, 1].some(b => grid.street?.[i + a * W + b] === 2))) || byWall(grid, x, y) || !fits(x, y));   // ni tapando un sendero
   };
+  // Los candidatos son locales. En cada pausa se conserva el orden de recorrido y desempate.
   const R = 34;
+  let scanned = 0;
   const rough = (village.huts?.length ?? 0) < 4;                          // recién llegados y durmiendo afuera: el lugar más limpio, aunque quede unos pasos más lejos (se pasaban medio día despejando antes de la primera casa, v894)
   for (let y = Math.max(0, cy - R); y <= Math.min(grid.h - 1, cy + R); y++) for (let x = Math.max(0, cx - R); x <= Math.min(W - 1, cx + R); x++) {
+    if (!(scanned++ % 256)) yield;
     if (!open(x, y)) continue;
     const i = y * W + x, d = D[i];
     let s = d + Math.max(0, d - Math.hypot(x - cx, y - cy) * 1.15 - 3) * 0.8, row = false, col = false, beside = false, front = false, close = Infinity;
@@ -158,6 +177,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     out.push([s, x, y, row, wall[i] <= 5, bio === B.hills, beside]);
   }
   if (!out.length) return count > 1 ? [] : null;
+  yield;
   out.sort((a, b) => a[0] - b[0]);
   if (kind === 'hut') {                                                    // miran que al costado entren otras: donde la hilera puede seguir
     for (const o of out.slice(0, 60)) for (const k of [-4, 4]) if (open(o[1] + k, o[2])) o[0] -= 4;
@@ -194,22 +214,31 @@ export function nearOthers(grid, i, id) {
   for (let dy = -FIELD_GAP; dy <= FIELD_GAP; dy++) for (let dx = -FIELD_GAP; dx <= FIELD_GAP; dx++) { const o = grid.inside(x + dx, ((i / W) | 0) + dy) ? T[i + dy * W + dx] : -1; if (o >= 0 && o !== id) return true; }
   return false;
 }
-export function chooseField(grid, village) {
+export function chooseField(...args) { return finishSteps(chooseField.parts(...args)); }
+chooseField.parts = function* (grid, village) {
   const [cx, cy] = village.center, W = grid.w, { D } = landField(grid, village.center, 40, village.id ?? 0), homes = buildingsOf(grid, village), old = village.fields ??= [], mask = wallMask(grid, village), tick = grid.tickNow ?? 0;
-  const vid = village.id ?? 0, shut = new Map(), taken = j => { let s = shut.get(j); if (s === undefined) shut.set(j, s = nearOthers(grid, j, vid)); return s; }, tight = grid.terr?.some(o => o >= 0 && o !== vid);
-  let best = null, bs = Infinity, scrap = null, ss = Infinity;
+  // Los campos candidatos se superponen. Cada casilla se comprueba una vez hasta elegir el centro.
+  const vid = village.id ?? 0, tight = grid.terr?.some(o => o >= 0 && o !== vid);
+  const checked = new Uint8Array(W * grid.h), CLOSED = 1, OWN = 2, FREE = 3;
+  const check = (x, y, i) => {
+    if (tight && nearOthers(grid, i, vid)) return CLOSED;
+    if (grid.farm[i]) return OWN;
+    return solidLand(grid, x, y) && D[i] !== Infinity && fieldFree(grid, x, y) ? FREE : CLOSED;
+  };
+  let best = null, bs = Infinity, scrap = null, ss = Infinity, scanned = 0;
   for (let y = cy - 30; y <= cy + 30; y += 2) for (let x = cx - 30; x <= cx + 30; x += 2) {
+    if (!(scanned++ % 64)) yield;
     if (!grid.inside(x, y) || !(D[y * W + x] >= 9) || D[y * W + x] === Infinity || shunned(village, x, y, FIELD_R * 1.7, tick) || old.some(f => Math.hypot(f[0] - x, f[1] - y) < FIELD_R * 1.7) || near(homes, x, y) < 7) continue;
     let room = 0, rich = 0, water = 0, own = 0, wild = 0;
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) {
-      const tx = x + dx, ty = y + dy, r = Math.hypot(dx, dy), j = ty * W + tx;
+      const tx = x + dx, ty = y + dy, r2 = dx * dx + dy * dy, j = ty * W + tx;
       if (!grid.inside(tx, ty)) continue;
-      if (r > FIELD_R) { if (lake(grid, j)) water = 1; continue; }
-      if (taken(j)) continue;
-      if (grid.farm[j]) { own++; continue; }
-      if (!solidLand(grid, tx, ty) || D[j] === Infinity || !fieldFree(grid, tx, ty)) continue;
+      if (r2 > FIELD_R * FIELD_R) { if (lake(grid, j)) water = 1; continue; }
+      const use = checked[j] ||= check(tx, ty, j);
+      if (use === CLOSED) continue;
+      if (use === OWN) { own++; continue; }
       room++; if (grid.map.bio[j] === B.meadow) rich++;
-      if (r < 4 && dirty(grid, j)) wild++;                                     // lo primero que van a arar: cuántos árboles y matas hay que sacar
+      if (r2 < 16 && dirty(grid, j)) wild++;                                     // lo primero que van a arar: cuántos árboles y matas hay que sacar
     }
     if (room + own < (tight ? 28 : 55)) {                                    // apretados contra un vecino, se arreglan con un campo más chico
       const t = D[y * W + x] - room; if (room >= 10 && t < ss) { ss = t; scrap = [x, y]; }
@@ -223,11 +252,12 @@ export function chooseField(grid, village) {
   return best;
 }
 // Las casillas para sembrar hoy: el campo crece desde su centro hacia afuera, todo junto.
-export function growField(grid, village, n) {
+export function growField(...args) { return finishSteps(growField.parts(...args)); }
+growField.parts = function* (grid, village, n) {
   const W = grid.w, vid = village.id ?? 0;
   if (village.fields && grid.terr) village.fields = village.fields.filter(f => { const o = grid.terr[f[1] * W + f[0]]; return o < 0 || o === vid; });   // la frontera se corrió: ese ya no es de ellos
   for (let k = 0; k < 6; k++) {
-    const f = village.fields?.[k] ?? chooseField(grid, village);
+    const f = village.fields?.[k] ?? (yield* chooseField.parts(grid, village));
     if (!f) return [];
     const out = [], R = Math.ceil(FIELD_R);
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
@@ -335,11 +365,13 @@ function dockFoot(grid, p) {                                          // la casi
 // llega hasta ahí, porque es un límite que se ve y se defiende solo. Donde dos pueblos se tocan, el lugar es del que lo tiene más cerca.
 // Todo lo que un pueblo hizo da tierra, también en suelo ajeno: casas, talleres, muelles, minas, huertas, campos arados, cercas, muros y
 // caminos (grid.maker). grid.madeAt: de quién es cada casilla con algo hecho, para saber después si se la sacó a otro (kingdoms.js).
-export function claimLand(grid, villages, radius) {
+export function claimLand(...args) { return finishSteps(claimLand.parts(...args)); }
+claimLand.parts = function* (grid, villages, radius) {
   const W = grid.w, n = W * grid.h, best = new Float32Array(n).fill(Infinity), terr = new Int8Array(n).fill(-1), homes = new Map(), wall = toBarrier(grid, 3), w = grid._cw;
   const give = (i, id, d) => { if (d < best[i]) { best[i] = d; terr[i] = id; } };
   for (const v of villages) {
     if (!v.center) continue;
+    yield;
     const R = radius(v), { D } = landField(grid, v.center, R + 6), id = v.id ?? 0, m = wallMask(grid, v);
     for (let i = 0; i < n; i++) if (D[i] <= R + (wall[i] <= 3 ? 6 : 0)) give(i, id, D[i] / R);
     const around = (i, r, near) => { const x = i % W, y = (i / W) | 0; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(x + dx, y + dy) && dx * dx + dy * dy <= r * r + 1 && solidLand(grid, x + dx, y + dy)) give(i + dy * W + dx, id, near + Math.hypot(dx, dy) * 0.01); };   // entre dos edificios, el más cercano
@@ -363,27 +395,39 @@ export function claimLand(grid, villages, radius) {
   let grove = villages.flatMap(v => (v.orchard ?? []).filter(i => grid.tree[i]).map(i => [i, v.id ?? 0]));
   const touches = ([i, id]) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(i % W + dx, ((i / W) | 0) + dy) && terr[i + dy * W + dx] === id) return true; return false; };
   for (let more = true; more;) { more = false; grove = grove.filter(t => { if (!touches(t)) return true; make(t[0], t[1], 1); more = true; return false; }); }
-  grid.madeAt = made;
   for (const p of grid.pens ?? []) {                                         // un corral cerrado es del pueblo que tiene más cerca: queda entero adentro, con el camino para llegar (v382)
     const x = p.gate % W, y = (p.gate / W) | 0, far = v => Math.hypot(v.center[0] - x, v.center[1] - y), v = ids.get((grid.maker?.[p.gate] ?? 0) - 1) ?? villages.filter(o => o.center && far(o) < 40).sort((a, b) => far(a) - far(b))[0];
     if (!v) continue;
     const id = v.id ?? 0, R = radius(v), around = (i, r, d) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const tx = i % W + dx, ty = ((i / W) | 0) + dy; if (dx * dx + dy * dy <= r * r + 1 && grid.inside(tx, ty) && solidLand(grid, tx, ty)) give(ty * W + tx, id, d + Math.hypot(dx, dy) * 0.01); } };
     for (const i of p.tiles) around(i, 4, 0.1);
     homes.set(p.gate, id);
+    yield;
     const { D, prev } = landField(grid, v.center, 60, id);
     let i = [1, -1, W, -W].map(d => p.gate + d).filter(j => grid.pen?.[j] !== p.id).sort((a, b) => D[a] - D[b])[0];
     for (let k = 0; k < 90 && i >= 0 && D[i] > R; k++) { around(i, 3, 0.2); i = prev[i]; }
   }
+  // Cada casilla cuenta como mucho nueve votos. Solo puede haber una mayoría de más del 60 %.
+  // Un contador por cada posible valor de terr (Int8), reutilizado en las tres pasadas.
+  const votes = new Uint8Array(256);
   for (let pass = 0; pass < 3; pass++) {                                     // sin dientes ni islitas: cada casilla sigue a la mayoría de sus vecinas de tierra
+    yield;
     const next = terr.slice();
     for (let y = 1; y < grid.h - 1; y++) for (let x = 1; x < W - 1; x++) {
       const i = y * W + x; if (!wall[i]) continue;
-      const count = new Map(); let land = 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + dy * W + dx; if (!wall[j]) continue; land++; count.set(terr[j], (count.get(terr[j]) ?? 0) + 1); }
-      for (const [o, c] of count) if (c > land * 0.6) next[i] = o;
+      votes.fill(0);
+      let land = 0, most = 0, owner = -1;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const j = i + dy * W + dx;
+        if (!wall[j]) continue;
+        land++;
+        const id = terr[j], count = ++votes[id + 128];
+        if (count > most) { most = count; owner = id; }
+      }
+      if (most > land * 0.6) next[i] = owner;
     }
     terr.set(next);
   }
+  yield;
   const seen = new Uint8Array(n);                                             // los retazos sueltos se los queda quien los rodea, salvo que haya una casa de su dueño
   for (let s = 0; s < n; s++) {
     if (seen[s] || !wall[s]) continue;
@@ -397,5 +441,6 @@ export function claimLand(grid, villages, radius) {
     let v = null, bd = 40; for (const o of villages) if (o.center) { const d = Math.hypot(o.center[0] - i % W, o.center[1] - ((i / W) | 0)); if (d < bd) { bd = d; v = o; } }
     if (v) terr[i] = v.id ?? 0;
   }
+  grid.madeAt = made;   // el territorio y sus obras quedan listos juntos
   return terr;
 }

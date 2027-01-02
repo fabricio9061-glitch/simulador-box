@@ -17,6 +17,14 @@ export class SliceClock extends GameClock {
   get now() { return this.tick - (this.mid ? 1 : 0) + this.alpha; }      // la hora de lo que se ve, en pasos con decimales
 }
 
+// Los mismos cálculos se pueden pedir fuera de worldStep, por ejemplo al fundar un pueblo.
+// Ahí hacen falta todos los tramos y el resultado en el momento.
+export function finishSteps(it) {
+  let step;
+  do step = it.next(); while (!step.done);
+  return step.value;
+}
+
 export class Slices {
   #clock; #make; #it = null; #ready = false; #spent = 0; #kind = 0; #cost = [6, 10, 14, 18]; #beat = 1 / 6; #all = 0; #mean = 0;
   constructor(clock, make) { this.#clock = clock; this.#make = make; }

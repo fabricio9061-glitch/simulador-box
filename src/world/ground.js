@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=941';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=942';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -17,11 +17,13 @@ export const nearDen = (grid, x, y, r = 6) => [grid.caves, grid.bearDens, grid.c
 // Roca: la montaña, la nieve de las cumbres y la lava enfriada, y también los peñascos que se dibujan alrededor de las cuevas y del
 // volcán aunque la casilla sea pradera: cuenta lo que se ve. Encima no se levanta nada (sí se camina y se pica piedra).
 const POINTS = [[0.2, 0.2], [0.8, 0.2], [0.5, 0.5], [0.2, 0.8], [0.8, 0.8]];
-let seen = null, seenMap = null, seenKey = '';
+let seen = null, seenMap = null, seenVersion, seenCaves, seenVolcanoes;
 function rockSeen(grid) {
-  const m = grid.map, key = `${m.version ?? 0}|${grid.caves?.length ?? 0}|${grid.volcanoes?.length ?? 0}`;
-  if (seenMap === m && seenKey === key) return seen;
-  seenMap = m; seenKey = key; seen = new Uint8Array(grid.w * grid.h);
+  // Al mirar el terreno del pueblo se pasa miles de veces por acá. Comparar los números sin armar texto.
+  const m = grid.map, version = m.version ?? 0, caves = grid.caves?.length ?? 0, volcanoes = grid.volcanoes?.length ?? 0;
+  if (seenMap === m && seenVersion === version && seenCaves === caves && seenVolcanoes === volcanoes) return seen;
+  seenMap = m; seenVersion = version; seenCaves = caves; seenVolcanoes = volcanoes;
+  seen = new Uint8Array(grid.w * grid.h);
   for (let y = 0; y < grid.h; y++) for (let x = 0; x < grid.w; x++) {
     const i = y * grid.w + x, b = m.bio[i];
     if (b === B.mountain || b === B.snow || (nearRock(m, x, y) && POINTS.some(([u, v]) => rockMass(m, x + u, y + v) > 0.5))) seen[i] = 1;

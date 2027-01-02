@@ -1,23 +1,24 @@
-import { voiceOf } from './polity.js?v=941';
+import { finishSteps } from '../core/slices.js';
+import { voiceOf } from './polity.js?v=942';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { isRaw } from '../data/meats.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { canHut, hutSite } from './housing.js';
-import { KEPT } from './kept.js?v=941';
+import { KEPT } from './kept.js?v=942';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=941';
+import { iceRecipe } from './ice-folk.js?v=942';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=941';
-import { wantedGear, wantedRod } from './bow.js?v=941';
+import { wantsBasket } from './basket.js?v=942';
+import { wantedGear, wantedRod } from './bow.js?v=942';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=941';
-import { wantsMarket, stallOf } from './stall.js?v=941';
-import { bridgePlan } from './bridge.js?v=941';
-import { wantsTower } from './lookout.js?v=941';
+import { wantsRack } from './drying.js?v=942';
+import { wantsMarket, stallOf } from './stall.js?v=942';
+import { bridgePlan } from './bridge.js?v=942';
+import { wantsTower } from './lookout.js?v=942';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.
@@ -261,11 +262,17 @@ export function workshopSystem(w, grid, village, tick) {
 
 // El lugar del molino, guardado desde que hay campo (kept.js). Se busca de nuevo si algo lo arruinó, y se suelta cuando la obra empieza o si el pueblo ya tiene uno.
 const MILL_TOWN = 20;
-export function keepMill(w, grid, village, tick, people) {
-  const id = village.id ?? 0, L = (grid.kept ?? []).filter(k => k.v !== id); let at = village.millAt ?? null; grid.kept = L;   // suelto el mío para poder mirar si todavía entra
+export function keepMill(...args) { return finishSteps(keepMill.parts(...args)); }
+keepMill.parts = function* (w, grid, village, tick, people) {
+  const id = village.id ?? 0, kept = grid.kept ?? [], L = kept.filter(k => k.v !== id); let at = village.millAt ?? null; grid.kept = L;   // suelto el mío para poder mirar si todavía entra
   if (has(w, village.mill) || grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) at = null;
   else if (at && tick % 600 === 0 && !unplowed(grid, id, at, () => canHut(grid, ...at))) at = null;
-  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) { const s = hutSite(grid, village, 'mill') ?? (tick % 900 === 0 ? unplowed(grid, id, null, () => hutSite(grid, village, 'mill')) : null); if (s) at = [s[0], s[1]]; }
+  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) {
+    // Si soltó una reserva o levantó el campo para probar, terminar antes de volver a dibujar.
+    const first = L.length === kept.length ? yield* hutSite.parts(grid, village, 'mill') : hutSite(grid, village, 'mill');
+    const s = first ?? (tick % 900 === 0 ? unplowed(grid, id, null, () => hutSite(grid, village, 'mill')) : null);
+    if (s) at = [s[0], s[1]];
+  }
   if (at) clearPlot(grid, id, at);
   village.millAt = at; if (at) grid.kept = [...L, { v: id, x: at[0], y: at[1] }];
 }

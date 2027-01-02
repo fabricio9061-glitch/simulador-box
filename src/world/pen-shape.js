@@ -1,12 +1,13 @@
+import { finishSteps } from '../core/slices.js';
 // La forma de los corrales: redondeada y despareja, cada uno distinto, como una cerca hecha a ojo siguiendo el terreno. Antes eran todos
 // el mismo rectángulo. La cerca se cierra por los lados (nunca solo en diagonal), así no se escapa nadie por una esquina; que se vea
 // curva y no en escalones es cosa del dibujo (render/walls.js).
 import { BUILD } from './build.js';
 import { hash } from '../core/rng.js';
 import { canPasture, nearDen } from './ground.js';
-import { detectPens } from './ranch.js?v=941';
+import { detectPens } from './ranch.js?v=942';
 import { fellYard, yardOf } from './pen-yard.js';
-import { keptAt } from './kept.js?v=941';
+import { keptAt } from './kept.js?v=942';
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], ROUND = [...SIDES, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const K = (x, y) => (y + 50) * 100 + x + 50, XY = k => [k % 100 - 50, ((k / 100) | 0) - 50];
@@ -28,16 +29,19 @@ function shapeOf(inside) {
   return { inside: [...inside].map(XY), ring: [...ring].map(XY), air: [...grown(new Set([...inside, ...ring]))].map(XY), gates };
 }
 const shapes = {};
-export function penShapes(small = false) {                                     // small: para cuando no hay un claro grande
+export function penShapes(small = false) { return shapes[small] ?? finishSteps(penShapes.parts(small)); }
+penShapes.parts = function* (small = false) {                                     // small: para cuando no hay un claro grande
   if (shapes[small]) return shapes[small];
-  const seen = new Set(), out = shapes[small] = [], [from, to] = small === 'tiny' ? [11, 14] : small ? [15, 20] : [21, 28];   // tiny: entre la playa, el campo y las casas casi nunca queda un claro grande, y el pueblo se quedaba sin animales
+  const seen = new Set(), out = [], [from, to] = small === 'tiny' ? [11, 14] : small ? [15, 20] : [21, 28];   // tiny: entre la playa, el campo y las casas casi nunca queda un claro grande, y el pueblo se quedaba sin animales
   if (small === true) out.push(shapeOf(new Set([-1, 0, 1, 2].flatMap(y => [-2, -1, 0, 1, 2].filter(x => Math.abs(x) < 2 || y === 0 || y === 1).map(x => K(x, y))))));   // la que siempre entra donde entraba el rectángulo de antes
   for (let s = 0; s < 600 && out.length < 40; s++) {
+    if (s % 4 === 0) yield;
     const r = k => hash(s, k, 377), a = 0.1 + r(1) * 0.14, b = 0.05 + r(2) * 0.12, fa = r(3) * 6.28, fb = r(4) * 6.28, R = (small === 'tiny' ? 1.7 : small ? 2.2 : 2.75) + r(5) * 0.4, ox = r(6) - 0.5, oy = r(7) - 0.5, set = new Set();
     for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const t = Math.atan2(y - oy, x - ox); if (Math.hypot((x - ox) / 1.08, y - oy) < R * (1 + a * Math.cos(2 * t + fa) + b * Math.cos(3 * t + fb))) set.add(K(x, y)); }
     const key = [...set].join(); if (set.size < from || set.size > to || seen.has(key)) continue;
     seen.add(key); const f = shapeOf(set); if (f) out.push(f);
   }
+  shapes[small] = out;    // no publicar la lista a medio armar
   return out;
 }
 // Tierra donde puede ir una parte de un corral nuevo.
