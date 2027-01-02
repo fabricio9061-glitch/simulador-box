@@ -3,13 +3,13 @@
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
 import { illLook } from '../world/mad.js';
 import { tickNow } from '../ai/mind.js';
-import { holdPose, posed } from './pose.js?v=919';
-import { put, bake, origin, clamp } from './rig-kit.js?v=919';
-import { tones } from './pixel-light.js?v=919';
-import { tuft } from './flesh.js?v=919';
-import { SEA_COL } from './sea-turtle.js?v=919';
-import { blight, pestOf } from './blight.js?v=919';
-import { swimPose, act } from './swim-gestures.js?v=919';
+import { holdPose, posed } from './pose.js?v=920';
+import { put, bake, origin, clamp } from './rig-kit.js?v=920';
+import { tones } from './pixel-light.js?v=920';
+import { tuft } from './flesh.js?v=920';
+import { SEA_COL } from './sea-turtle.js?v=920';
+import { blight, pestOf } from './blight.js?v=920';
+import { swimPose, act } from './swim-gestures.js?v=920';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;

@@ -13,13 +13,13 @@ import { MEATS } from '../data/meats.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isNeander } from '../data/races.js?v=919';
+import { isNeander } from '../data/races.js?v=920';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { rehome } from './housing.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=919';
-import { caveThought } from '../ai/jobs/cave-jobs.js?v=919';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=919';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=920';
+import { caveThought } from '../ai/jobs/cave-jobs.js?v=920';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=920';
 
 export const COST = { shelter: { wood: 6, hide: 2 } };
 export const HALF = { shelter: 'Refugio a medio armar' };

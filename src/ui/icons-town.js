@@ -1,23 +1,23 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=919';
-import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=919';
-import { godById } from '../world/faith.js?v=919';
-import { tombFrame } from '../render/tombs.js?v=919';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=919';
-import { packIcon, riseIcon } from '../render/race-start.js?v=919';
-import { townPic } from '../render/race-town.js?v=919';
-import { alienIcon } from '../render/alien-camp.js?v=919';
-import { elfIcon } from '../render/elf-grove.js?v=919';
-import { neanderIcon } from '../render/neander-camp.js?v=919';
-import { orcIcon } from '../render/orc-camp.js?v=919';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=919';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=919';
-import { bridgeFrame } from '../render/bridge.js?v=919';
-import { wallArt } from '../render/walls.js?v=919';
-import { framed } from '../render/build-kit.js?v=919';
-import { half } from '../render/plants.js?v=919';
-import { fitIcon } from './icons-hd.js?v=919';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=920';
+import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=920';
+import { godById } from '../world/faith.js?v=920';
+import { tombFrame } from '../render/tombs.js?v=920';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=920';
+import { packIcon, riseIcon } from '../render/race-start.js?v=920';
+import { townPic } from '../render/race-town.js?v=920';
+import { alienIcon } from '../render/alien-camp.js?v=920';
+import { elfIcon } from '../render/elf-grove.js?v=920';
+import { neanderIcon } from '../render/neander-camp.js?v=920';
+import { orcIcon } from '../render/orc-camp.js?v=920';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=920';
+import { iglooArt, cacheArt } from '../render/ice-camp.js?v=920';
+import { bridgeFrame } from '../render/bridge.js?v=920';
+import { wallArt } from '../render/walls.js?v=920';
+import { framed } from '../render/build-kit.js?v=920';
+import { half } from '../render/plants.js?v=920';
+import { fitIcon } from './icons-hd.js?v=920';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -44,7 +44,7 @@ const small = c => half(framed(c));
 const bridgePic = race => { const p = bridgeFrame(true, 2, race), W = p.c.width, H = p.c.height + 4; return stack(W, H, [brook(W, H), 0, 0], [p.u, 0, 0], [p.c, 0, 0]); };
 const ART = {
   hut: () => small(houseFrame(1)), hut2: () => small(houseFrame(2)), hut3: () => small(houseFrame(3)), hut3b: () => small(houseFrame('3b')),
-  hall: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), shrine: () => half(altarFrame({ lv: 2, parts: 0, god: 'harvest', race: 'human', gifts: ['bread'] })), temple: () => small(templeFrame({ lv: 3, god: 'harvest', race: 'human', gifts: [] })), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })), neaTomb: gifts => framed(tombFrame({ rite: 'bury', seed: 1, nea: 1, gifts })),
+  hall: color => small(hallFrame(color)), castle: color => small(hallFrame(color)), camp: () => small(campFrame(0)), well: () => small(wellFrame()), shrine: () => half(altarFrame({ lv: 2, parts: 0, god: 'harvest', race: 'human', gifts: ['bread'] })), temple: () => small(templeFrame({ lv: 3, god: 'harvest', race: 'human', gifts: [] })), memorial: () => framed(tombFrame({ rite: 'bury', seed: 1 })), neaTomb: gifts => framed(tombFrame({ rite: 'bury', seed: 1, nea: 1, gifts })),
   dwarfTower: () => townPic('dwarf', 'lookout'), dwarfGuard: () => townPic('dwarf', 'guard'), dwarfMarket: () => townPic('dwarf', 'market'), dwarfBridge: () => bridgePic('dwarf'),
   orcTower: () => townPic('orc', 'lookout'), orcGuard: () => townPic('orc', 'guard'), orcShop: () => townPic('orc', 'shop'), orcMarket: () => townPic('orc', 'market'), orcBridge: () => bridgePic('orc'),
   elfTower: () => townPic('elf', 'lookout'), elfGuard: () => townPic('elf', 'guard'), elfShop: () => townPic('elf', 'shop'), elfMarket: () => townPic('elf', 'market'), elfBridge: () => bridgePic('elf'),

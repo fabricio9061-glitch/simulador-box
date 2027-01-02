@@ -2,14 +2,14 @@
 // · La ballena varada. El que pasa y ve una ballena muerta en la playa avisa en el pueblo (village.whales). Va el que quiere, con cuchillo si
 //   tiene, y corta la grasa, los huesos y la carne mientras está fresca. Todo sale de ese cuerpo (o.blub, o.bon, o.meat) y se termina.
 //   La grasa se derrite en una olla en el almacén (receta whaleoil, workshops.js) y da aceite: para las lámparas (lamps.js) o para comer.
-// · El barco ballenero. Hace falta ayuntamiento, puerto, herrería, casas de piedra y mucha gente (advanced). El líder lo propone cuando
+// · El barco ballenero. Hace falta castillo (o un campamento que ya sea cabaña), puerto, herrería, casas de piedra y mucha gente (advanced). El líder lo propone cuando
 //   falta aceite; suben los que se animan (crewScore), entre 3 y 4. Buscan donde las vieron, el arponero clava el arpón, la ballena
 //   arrastra el barco hasta cansarse y puede cortar la soga o golpear el barco. Al costado sacan la grasa y la derriten a bordo.
 // · Cuidan que no se acaben: cuentan las que vieron estos días. No tocan crías, madres con cría ni preñadas, y tienen que quedar dos parejas.
 // Lo que hace la ballena está en whales.js; los gestos de la gente, en ai/jobs/whale-jobs.js.
 import { meatIn } from '../entities/meat.js';
 import { onesOf } from './kinds.js';
-import { hourOf } from '../core/calendar.js?v=919';
+import { hourOf } from '../core/calendar.js?v=920';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { countOf, put } from '../entities/inventory.js';
@@ -22,7 +22,8 @@ import { openSpot, seaWetAt } from './sea.js';
 import { shipScare } from './whales.js';
 import { die } from './critter-mind.js';
 import { skill } from './skills.js';
-import { respect } from './claims.js?v=919';
+import { respect } from './claims.js?v=920';
+import { castleOf } from './castle.js?v=920';
 
 const BLUB = 45, BONES = 10, FRESH = 3 * TPD;                             // grasa y huesos de una ballena adulta; hasta cuándo sirve la carne para la gente
 const SEEN = 12 * TPD, EYES = 16, LOOKOUT = 21;                          // cuánto se acuerdan de una ballena; desde dónde la ven en tierra y desde el palo del barco
@@ -90,7 +91,7 @@ const shipOf = (w, v) => { for (const b of w.query('Boat')) { const bt = w.get(b
 const adultsOf = (w, v) => { let n = 0; for (const e of w.query('Person', 'Home')) if ((w.get(e, 'Home').village ?? 0) === (v.id ?? 0) && lifeStage(w, e) !== 'young') n++; return n; };
 export function advanced(w, v) {
   const stone = (v.huts ?? []).filter(h => (w.get(h, 'Structure')?.level ?? 1) >= 3).length;
-  return !!w.get(v.storage, 'Structure')?.hall && has(w, v.port) && has(w, v.smithy) && stone >= 5 && adultsOf(w, v) >= 14;
+  return (castleOf(w, v) != null || (w.get(v.storage, 'Structure')?.level ?? 0) >= 2) && has(w, v.port) && has(w, v.smithy) && stone >= 5 && adultsOf(w, v) >= 14;
 }
 const oilGoal = v => 16 + (v.huts?.length ?? 0) * 4;
 // De las que vieron estos días: ¿pueden sacar una de ese sexo y que queden dos parejas?

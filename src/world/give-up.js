@@ -14,11 +14,11 @@ import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { dirty } from './clearing.js?v=919';
+import { dirty } from './clearing.js?v=920';
 import { dangerAt } from './danger.js';
 import { FIELD_R, chooseField, landField } from './townplan.js';
-import { grabAt } from './encroach.js?v=919';
-import { dreadAt } from './safe-place.js?v=919';
+import { grabAt } from './encroach.js?v=920';
+import { dreadAt } from './safe-place.js?v=920';
 
 const TPD = TICKS_PER_DAY, EVERY = 300, IDLE = 1.5 * TPD, FORGET = 12 * TPD, REST = TPD / 2, NO = 0.6;
 const PEN = new Set([BUILD.FENCE, BUILD.GATE]);
@@ -47,7 +47,7 @@ export function worksOf(grid, v) {
   for (const i of grid.planList) {
     const k = grid.plan[i], K = KINDS[k];
     if (grid.planOwner[i] !== id || seen.has(i) || grabAt(v, i)) continue;
-    if (bigKind(k)) { const have = grid.planHave[i]; let dirt = 0; for (let dy = -2; dy <= 1; dy++) for (let dx = -2; dx <= 2; dx++) if (grid.inside(i % W + dx, ((i / W) | 0) + dy) && dirty(grid, i + dy * W + dx)) dirt++; out.push({ key: `b${i}`, kind: k, name: `${K.art === 'una' ? 'la' : 'el'} ${K.name.toLowerCase()}`, tiles: [i], x: i % W, y: (i / W) | 0, done: have, part: have / K.need * 0.6, dirt }); }
+    if (bigKind(k)) { const have = grid.planHave[i]; let dirt = 0; const r = k === BUILD.CASTLE ? 3 : 2; for (let dy = -r; dy <= 1; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(i % W + dx, ((i / W) | 0) + dy) && dirty(grid, i + dy * W + dx)) dirt++; out.push({ key: `b${i}`, kind: k, name: `${K.art === 'una' ? 'la' : 'el'} ${K.name.toLowerCase()}`, tiles: [i], x: i % W, y: (i / W) | 0, done: have, part: have / K.need * 0.6, dirt }); }
     else if (PEN.has(k)) {                                                    // un corral: la cerca entera, con lo que ya clavaron
       const ring = [i]; seen.add(i);
       for (let q = 0; q < ring.length; q++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = ring[q] + dy * W + dx; if (!seen.has(j) && (PEN.has(grid.built[j]) || (PEN.has(grid.plan[j]) && grid.planOwner[j] === id))) { seen.add(j); ring.push(j); } }

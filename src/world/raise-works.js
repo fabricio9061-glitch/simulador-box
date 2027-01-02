@@ -4,18 +4,19 @@ import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeMarket } from './stall.js?v=919';
-import { makeWorkshop } from './workshops.js?v=919';
+import { makeCastle } from './castle.js?v=920';
+import { makeMarket } from './stall.js?v=920';
+import { makeWorkshop } from './workshops.js?v=920';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
 import { covered, drawings, drawnAt, eachTile } from './drawn-room.js';
-import { plannedBox, roomToBuild } from './build-room.js?v=919';
+import { plannedBox, roomToBuild } from './build-room.js?v=920';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=919';
+import { clearRuinAt } from './ruins.js?v=920';
 import { burst } from '../core/fx.js';
 
-const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket };
+const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket, [BUILD.CASTLE]: makeCastle };
 // w: el mundo visto por la gente de ese pueblo (scoped).
 export function raiseWorks(w, grid, village) {
   const id = village.id ?? 0;

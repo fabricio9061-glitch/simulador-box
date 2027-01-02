@@ -10,7 +10,7 @@ import { allVillages, factionOf, vidOf } from './kingdoms.js';
 import { TASKS } from './tasks.js';
 import { nameOf } from './family.js';
 import { DISEASES } from './disease.js';
-import { pantryOf } from './pantry.js?v=919';
+import { pantryOf } from './pantry.js?v=920';
 
 const id = v => v.id ?? 0, many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 export const storeOfTown = (w, v) => (v.storage != null ? w.get(v.storage, 'Inventory') ?? null : null);

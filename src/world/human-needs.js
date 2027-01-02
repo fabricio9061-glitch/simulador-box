@@ -6,12 +6,13 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=919';
+import { roomToBuild } from './build-room.js?v=920';
 const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
 import { bigKind } from './build.js';
 import { plazaFire } from './commons.js';
+import { fireAside } from './camp-fire.js';
 import { coldFor } from './frost.js';
 import { isleAt } from './ice-isle.js';
 
@@ -89,6 +90,7 @@ export function fireOf(w, v) {
   if (plaza) return plaza;
   if (v?.storage == null || !w.has(v.storage, 'Structure')) return null;
   const st = w.get(v.storage, 'Structure'), p = w.get(v.storage, 'Position');
+  if (fireAside(st) && st.fireAt) return st.fireAt;                    // con techo de verdad, la fogata está al costado (fire-ring.js anota dónde)
   if (st.kind === 'camp' || (st.kind === 'storage' && countOf(w.get(v.storage, 'Inventory'), 'wood') > 0)) return [p.x, p.y];
   return null;
 }

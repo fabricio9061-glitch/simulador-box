@@ -15,7 +15,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { frogGrown } from '../ai/frog-mind.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=919';
+import { YEAR } from '../core/calendar.js?v=920';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
@@ -27,7 +27,7 @@ import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 import { packCarried } from './carried.js';
-import { restFairy } from './fairies.js?v=919';
+import { restFairy } from './fairies.js?v=920';
 import { restSquirrel } from './squirrels.js';
 
 export { YEAR };
