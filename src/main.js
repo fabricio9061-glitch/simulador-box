@@ -1350,6 +1350,7 @@ function draw(share = false) {
 // ---- el dibujo por relevos (render/relay.js) ----
 const relay = new Relay(), eye = new Eye();
 tellOwner((kind, o) => gpuOn && gpu.mark(kind, typeof kind === 'string' ? o : null));
+let simSpent = 0;                                                       // ms que llevó el mundo en este cuadro
 let relaying = false, half = null, shownKey = '', shownCam = null, topKey = '';   // half: el dibujo que se está armando de a pedazos; shownKey y shownCam: el tamaño de la pantalla y la cámara del último; topKey: la de los carteles
 const viewKey = () => `${viewW}|${viewH}|${dpr}|${shadersOn}`, camKey = () => `${cam.x}|${cam.y}|${cam.z}`;
 // La cámara de un dibujo con margen: no se mueve mientras se arma. Cae en un punto justo de la pantalla: así, al cambiar un dibujo por otro, nada salta de a un punto.
@@ -1385,7 +1386,7 @@ function paintShare() {
     } else gpu.back();
     gpu.look(cam, shownCam, dpr); const old = gpu.covers(true);          // ¿el último todavía llena la pantalla? Si no, hay que terminar ya el que viene
     gpu.look(cam, half.from, dpr); if (!gpu.covers(false)) return false;
-    meter.part(); const most = old ? relay.share(frameTime(now), behind()) : 1e9;
+    meter.part(); const most = old ? relay.share(frameTime(now), behind(), simSpent) : 1e9;
     let done = false; do done = half.it.next().done; while (!done && (gpu.spilled || performance.now() - now < most));
     const a = performance.now(), whole = half.ms += a - now;
     if (done) { shownCam = half.from; half = null; } else gpu.look(cam, shownCam, dpr);
@@ -1395,7 +1396,9 @@ function paintShare() {
   } catch (err) { console.warn('El dibujo por relevos se cortó y va entero:', err); dropPaint(); return false; }   // algo que se estaba dibujando dejó de existir en el medio
   return true;
 }
-const frameTime = now => 1000 / Math.min(60, wantFps(now));                // lo que dura un cuadro, en ms (60 por segundo, o menos si así se eligió)
+// Lo que dura un cuadro, en ms: 60 por segundo, o menos si así se eligió. Si la pantalla es más rápida y se dibuja uno de cada tantos, puede ser menos: a 145 Hz
+// con tope de 60 va uno de cada dos, y cada uno tiene 13,8 ms. Con la cuenta de 16,7 se pasaba siempre y se perdía el siguiente (v950).
+const frameTime = now => { const most = 1000 / Math.min(60, wantFps(now)); return beatMs && beatMs < most * 0.94 ? beatMs : most; };
 const behind = () => clock.queue > 1 || (clock.speed > 3 && pace.real != null && pace.real < clock.speed * 0.93);
 // Solo los seres y lo que tiene bulto, en el mismo orden que paintWorld y a la misma hora que el último cuadro: así pointed.js sabe de
 // quién es cada punto. Un dibujo nuevo que se pueda tocar va en los dos lados.
@@ -2497,7 +2500,7 @@ const pace = new Pace();                                              // cuánto
 // Cuántos cuadros se dibujan. El dibujo es lo que más trabajo le da al aparato y lo que lo calienta: una pantalla de 120 Hz pide el doble
 // que una de 60 y casi no se nota. Se saltean cuadros enteros (uno de cada dos, de cada tres...), así el movimiento queda parejo. Con el
 // mundo en pausa y sin tocar nada van 30; con el menú abierto, 15 si el mundo espera atrás. Al tocar o mover, vuelve enseguida.
-const beats = new Float32Array(32); let beat = 0, beatAt = 0, skipped = 0, touchedAt = 0, usedAt = 0, paceAt = 0;
+const beats = new Float32Array(32); let beat = 0, beatAt = 0, beatMs = 0, skipped = 0, touchedAt = 0, usedAt = 0, paceAt = 0;
 for (const k of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove']) addEventListener(k, () => { touchedAt = performance.now(); if (k !== 'pointermove' || dragging) usedAt = touchedAt; }, { passive: true, capture: true });   // usedAt: tocó o arrastró, no solo pasó el mouse por encima
 function wantFps(now) {
   const top = settings.fps || Infinity;
@@ -2509,7 +2512,8 @@ function skipFrame(now) {
   beatAt = now;
   if (beat < beats.length) return false;
   const pulse = [...beats].sort((a, b) => a - b)[8], hz = 1000 / Math.max(1, pulse);   // el ritmo de la pantalla, sin contar los cuadros que se atrasaron
-  if (++skipped < Math.floor(hz / wantFps(now) + 0.1)) return true;
+  const every = Math.floor(hz / wantFps(now) + 0.1); beatMs = every > 1 ? pulse * every : 0;
+  if (++skipped < every) return true;
   skipped = 0; return false;
 }
 // Pasó algo grande: si en Opciones pidió frenar o pausar, el mundo se frena en ese mismo paso. Lo que provocó quien juega no lo frena (ya lo
@@ -2550,7 +2554,7 @@ function frame(now) {
     if (!clock.speed || (menu.isOpen && !(menu.atHome && wild))) slices.finish();
     else { done = slices.run(ticks, step, !!held || !!grid.tornados?.length, heed, clock.speed <= 1 && !(relaying && relay.most > 4) ? 0 : relaying ? Math.max(relay.room(frameTime(now), behind()), slices.least(frameTime(now))) : clock.speed > 3 ? pace.room(relay.fit) : 0); pace.ran(t0, performance.now() - t0, done, plan); }
   } else if (slices.finish(), clock.lag = clock.queue = 0, plan.duty === 1 || pace.mayRun(t0)) { while (done < ticks) { clock.step(); simulate(); done++; if (heed() || performance.now() - t0 > plan.ms) break; } pace.ran(t0, performance.now() - t0, done, plan); }
-  simming = false; const simMs = performance.now() - t0; let drawMs = 0;
+  simming = false; const simMs = simSpent = performance.now() - t0; let drawMs = 0;
   if (runs) pace.measure(t0);
   if (now - paceAt > 700 || !runs) { paceAt = now; setText('paceTxt', runs ? pace.text(clock.speed) : ''); }
   setText('dateTxt', yearDay(clock.tick)); setText('hourTxt', ` · ${hourText(clock.tick)}`); setText('hourLow', hourText(clock.tick));   // en el celular la hora va abajo
@@ -4263,7 +4267,7 @@ const QUALITY = { auto: 2, high: 2, mid: 1.5, low: 1 };
 function applySetting(k) {
   if (k === 'onBig') annals.option();
   if (k === 'showFps') meter.show(settings.showFps);
-  if (k === 'quality' || k === 'fps') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60 } : null; resize(); }
+  if (k === 'quality' || k === 'fps') { maxRes = QUALITY[settings.quality] ?? 2; steps = null; speedWatch = settings.quality === 'auto' ? { n: 0, sum: 0, skip: 60, bad: 0, good: 0, low: false, again: false, done: false } : null; resize(); }
   else if (k === 'ui') { document.documentElement.style.setProperty('--ui', settings.ui / 100); document.documentElement.dataset.ui = settings.ui; }   // data-ui: para las reglas que dependen de si entra (index.html)
   else if (k === 'mute' || k.startsWith('vol')) { sound.volumes(); if (k !== 'mute') sound.sample(k); }   // y suena algo, para escuchar cómo quedó
 }
@@ -4408,7 +4412,7 @@ function toggleShaders() {
 // y el juego quedaba sin la placa, a la mitad de velocidad (le pasó al dueño en su PC). Eso lo decide solo softwareGl().
 let steps = null;
 function qualitySteps(avg) {
-  const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; } }), out = [];
+  const real = window.devicePixelRatio || 1, res = v => ({ on: () => { const old = maxRes; maxRes = v; resize(); return () => { maxRes = old; resize(); }; }, sharp: true }), out = [];
   if (Math.min(real, maxRes) > 1.5) out.push(res(1.5));
   if (Math.min(real, maxRes) > 1) out.push(res(1));
   if (shadersOn && pref() !== '1') out.push({ shaders: true, on: () => { setShaders(false); return () => setShaders(true); } });
@@ -4438,14 +4442,23 @@ function watchSpeed(dt) {
   const avg = w.sum / w.n; w.sum = w.n = 0;
   if (w.undo) {                                                 // ¿sirvió lo último que se probó?
     if (avg > w.was * 0.88) w.undo();
+    else if (w.step.sharp) w.low = true;
     else if (w.step.shaders) { pref('0'); slowPref(true); toast('Apagué los shaders porque el juego iba lento. Se prenden en Opciones → Gráficos.', 5000); }
     w.undo = null; w.skip = 20; return;
   }
-  if (avg < (settings.fps === 30 ? 44 : 20)) return;
+  // Hace falta que vaya lento dos veces seguidas: los primeros segundos de un mundo (armar dibujos, acelerar el código) no dicen cómo va a andar. Y si bajó la
+  // nitidez y después anduvo bien un buen rato, prueba una sola vez volver a la de antes: en los aparatos del dueño quedaba en 1 y sobraba lugar (v950).
+  if (avg < (settings.fps === 30 ? 44 : 20)) {
+    w.bad = 0;
+    if (w.low && !w.again && ++w.good >= 30) { w.again = true; w.low = w.done = false; w.skip = 20; steps = null; maxRes = QUALITY[settings.quality] ?? 2; resize(); }
+    return;
+  }
+  w.good = 0; if (w.done || ++w.bad < 2) return;
+  w.bad = 0;
   if (!gpuOn) noBoard();                                       // va lento y no hay placa que ayude
   steps ??= qualitySteps(avg);
   w.step = steps.shift();
-  if (!w.step) { speedWatch = null; return; }
+  if (!w.step) { if (w.low && !w.again) w.done = true; else speedWatch = null; return; }
   if (w.step.shaders && (!shadersOn || pref() === '1')) return;   // ya están apagados, o los eligió la persona
   w.was = avg; w.undo = w.step.on(); w.skip = 20;
 }

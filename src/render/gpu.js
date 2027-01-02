@@ -69,7 +69,9 @@ void main(){
 }`;
 
 const SOLID = 0, ATLAS = 1, OWN = 2, ROUND = 3, LINE = 4, EDGE = 8, ADD = 16, OVAL = 32, TILED = 64, SOFT = 128;
-const N = 20, CAP = 8192, TOP = 65536, SIDE = 2048, LAYERS = 2, ROWS = 256, IDLE = 600;   // IDLE: cuadros sin usar hasta soltar una textura
+const N = 20, CAP = 8192, TOP = 65536, SIDE = 2048, LAYERS = 3, MOVES = 24, ROWS = 256, IDLE = 600;   // IDLE: cuadros sin usar hasta soltar una textura
+// LAYERS: hojas del atlas de sprites, que se llenan por turno. La que sigue es siempre la más vieja, y antes de que le toque, lo que todavía se usa de ella se va copiando
+// a la que se está llenando, de a MOVES por dibujo: cuando se vacía ya no le hace falta a nadie. Hasta la v949 se vaciaba todo junto y se copiaba de nuevo en un solo cuadro.
 // CAP: con cuántas piezas arranca cada lista; si no alcanza se agranda sola hasta TOP. Pasado eso se pinta por partes y no hay relevos (spilled).
 
 // ---- saber qué lienzo cambió ----
@@ -135,7 +137,7 @@ const DEFAULT = { m: [1, 0, 0, 1, 0, 0], fill: '#000000', stroke: '#000000', alp
 
 const NONE = [0, 0, 0, 0], STILL = { x: 0, y: 0, k: 1 };
 // Lo anotado de un dibujo. W, H: lo que mide, con su margen; X, Y: el margen de la izquierda y el de arriba. marks: de quién es cada tramo, y dónde estaba al dibujarlo.
-const newList = () => ({ data: new Float32Array(CAP * N), rampPx: new Float32Array(ROWS * 12 * 4), n: 0, rows: 0, segs: [], own: null, segClip: null, marks: [], key: '', W: 0, H: 0, X: 0, Y: 0, s: { ...DEFAULT }, stack: [], path: [], straight: true });
+const newList = () => ({ data: new Float32Array(CAP * N), rampPx: new Float32Array(ROWS * 12 * 4), n: 0, rows: 0, segs: [], own: null, segClip: null, marks: [], start: 0, key: '', W: 0, H: 0, X: 0, Y: 0, s: { ...DEFAULT }, stack: [], path: [], straight: true });
 
 export class GpuPainter {
   ok = false; canvas = { width: 0, height: 0, clientWidth: 0, clientHeight: 0 };
@@ -147,7 +149,7 @@ export class GpuPainter {
   view = { x: 0, y: 0, k: 1 };                                           // dónde cae en la pantalla el dibujo del mundo que se está mostrando, en píxeles del aparato (la pone main.js con look)
   #dpr = 1; #W = 0; #H = 0;                                                        // la pantalla
   spilled = false; ready = false;                                       // spilled: el que se arma no entró en una lista y ya se pintó una parte; ready: hay uno entero para volver a mostrar
-  #turn = 0; #gen = 0; #shelves = []; #tops = []; #texs = new Set(); #frame = 0; #target = null; #flip = 1; #fb = null; #tex = null; #texSize = '';
+  #turn = 0; #gen = 0; #shelves = []; #tops = []; #fill = 0; #wipes = [0, 0, 0]; #seen = [0, 0, 0]; #moves = 0; #texs = new Set(); #frame = 0; #target = null; #flip = 1; #fb = null; #tex = null; #texSize = '';
   #s = { ...DEFAULT }; #stack = []; #path = []; #straight = true; #forms = []; #formAdd = false; #pads = new Map(); #texts = new Map(); #pen;
 
   constructor(gl) {
@@ -190,7 +192,7 @@ export class GpuPainter {
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
       if (gl.getError()) throw new Error('la placa no tiene lugar');
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      this.#gen = ++GEN; this.ready = false; this.#trash.length = 0; this.#shelves = []; this.#tops = Array(LAYERS).fill(0); this.#texs.clear(); this.#fb = this.#tex = null; this.#texSize = '';
+      this.#gen = ++GEN; this.ready = false; this.#trash.length = 0; this.#empty(); this.#texs.clear(); this.#fb = this.#tex = null; this.#texSize = '';
       spy(); this.ok = true;
     } catch (err) { console.warn('Los sprites van sin placa de video:', err); this.ok = false; }
   }
@@ -212,6 +214,7 @@ export class GpuPainter {
     }
     this.#target = toTexture ? this.#fb : null; this.#flip = toTexture ? 1 : -1;   // en la textura la fila 0 es la de arriba, como en un lienzo
     this.#frame++; this.calls = this.quads = this.uploads = this.sent = 0; this.spilled = this.#drawn = false;
+    this.#moves = MOVES; this.#world.start = this.#frame;
     this.#use(this.#world); this.#fresh(); this.#world.key = key; this.#world.marks.length = 0;
     if (this.#frame % 120 === 0) for (const t of this.#texs) if (this.#frame - t.used > IDLE) { gl.deleteTexture(t.tex); t.gen = -1; this.#texs.delete(t); }
     return true;
@@ -321,19 +324,26 @@ export class GpuPainter {
     const H = (h + 7) & ~7;
     let s = this.#shelves.find(q => q.h === H && q.x + w <= SIDE);
     if (!s) {
-      const layer = this.#tops.findIndex(t => t + H <= SIDE);
-      if (layer < 0) return null;
-      this.#shelves.push(s = { h: H, x: 0, y: this.#tops[layer], layer }); this.#tops[layer] += H;
+      if (this.#tops[this.#fill] + H > SIDE) {                           // esta hoja se llenó: sigue la más vieja
+        const next = this.#next;
+        if (this.#tops[next] && this.#seen[next] >= Math.min(this.#shown.start, this.#world.start)) return null;   // algo de lo que se ve, o del que se está armando, todavía sale de ahí
+        this.#wipes[next]++; this.#tops[next] = 0; this.#fill = next; this.#shelves = [];
+      }
+      this.#shelves.push(s = { h: H, x: 0, y: this.#tops[this.#fill], layer: this.#fill }); this.#tops[this.#fill] += H;
     }
-    const at = { x: s.x, y: s.y, layer: s.layer }; s.x += w;
+    const at = { x: s.x, y: s.y, layer: s.layer, wipe: this.#wipes[s.layer] }; s.x += w;
     return at;
   }
+  get #next() { return (this.#fill + 1) % LAYERS; }
+  #empty() { this.#shelves = []; this.#tops = Array(LAYERS).fill(0); this.#seen = Array(LAYERS).fill(0); this.#fill = 0; }
   #entry(cv, big = false) {
     const gl = this.#gl, w = cv.width, h = cv.height, v = cv.gpuV | 0;
-    let e = cv.gpuAt, twin = null;
-    if (e && e.gen === this.#gen && e.w === w && e.h === h && (e.tex || !big)) {
-      if (e.v === v) { e.used = this.#frame; return e; }
-      if (e.used === this.#frame) {                                      // ya se usó en este cuadro con el dibujo anterior
+    let e = cv.gpuAt, twin = null, old = null;
+    if (e && e.gen === this.#gen && (e.tex || e.wipe === this.#wipes[e.layer]) && e.w === w && e.h === h && (e.tex || !big)) {
+      if (e.v === v) {
+        if (e.tex || e.layer !== this.#next || e.used === this.#frame || this.#moves <= 0) return this.#mark(e);
+        this.#moves--; old = e; e = null;                                // está en la hoja que se va a vaciar: se muda
+      } else if (e.used === this.#frame) {                                      // ya se usó en este cuadro con el dibujo anterior
         if (e.tex) this.#flush(); else e = null;                         // (en el atlas toma otro lugar)
       } else if (cv.gpuTwo && e.tex) { const o = e.twin; if (o?.gen === this.#gen) { o.twin = e; e = cv.gpuAt = o; } else { twin = e; e = null; } }   // la otra: esta puede estar en el dibujo que se ve
     } else e = null;
@@ -342,7 +352,8 @@ export class GpuPainter {
       const small = !big && w <= 200 && h <= 200 && w * h <= 20000;
       if (small) {
         let at = this.#place(w, h);
-        if (!at) { this.#flush(); this.ready = false; this.#gen = ++GEN; this.#shelves = []; this.#tops.fill(0); this.#regen(); at = this.#place(w, h); }   // lleno (casi todo, sprites que ya no se usan): se empieza de nuevo
+        if (!at && old) return this.#mark(old);
+        if (!at) { this.#flush(); this.ready = false; this.#gen = ++GEN; this.#empty(); this.#regen(); at = this.#place(w, h); }   // no alcanzó a mudarse lo que se usa (cambió toda la vista): se empieza de nuevo
         e = { ...at, w, h, tex: null };
       } else {
         const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -357,9 +368,10 @@ export class GpuPainter {
     if (e.tex) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, e.tex); this.#upload(gl.TEXTURE_2D, 0, 0, 0, w, h, cv, bits); }
     else { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.#atlas); this.#upload(gl.TEXTURE_2D_ARRAY, e.x, e.y, e.layer, w, h, cv); }
     this.sent += performance.now() - t0;                                  // ms de este cuadro copiando dibujos a la placa (para medir)
-    e.v = v; e.used = this.#frame; cv.gpuPx = cv.gpuBits = cv.gpuRaw = null;          // ya copiado: no retener esos píxeles
+    e.v = v; this.#mark(e); cv.gpuPx = cv.gpuBits = cv.gpuRaw = null;          // ya copiado: no retener esos píxeles
     return e;
   }
+  #mark(e) { e.used = this.#frame; if (!e.tex) this.#seen[e.layer] = this.#frame; return e; }
   #regen() { for (const t of this.#texs) t.gen = this.#gen; }            // las texturas propias siguen sirviendo
   // Achicado suave: hacen falta las copias más chicas de la textura.
   #mips(e) {
