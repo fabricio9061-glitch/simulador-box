@@ -13,7 +13,7 @@ import { fordAt } from '../world/ford.js';
 import { Cells } from '../core/cells.js';
 import { findPath } from '../ai/pathfinding.js';
 import { BUILD } from '../world/build.js';
-import { gateStep, gateWalk, restBy } from '../world/gate-swing.js?v=948';
+import { gateStep, gateWalk, restBy } from '../world/gate-swing.js?v=949';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina

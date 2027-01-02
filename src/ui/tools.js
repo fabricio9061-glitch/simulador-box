@@ -1,7 +1,7 @@
-import { RACES } from '../data/races.js?v=948';
-import { NATURE } from '../data/nature-kinds.js?v=948';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=948';
-import { ICE_WORKS } from '../data/ice-works.js?v=948';
+import { RACES } from '../data/races.js?v=949';
+import { NATURE } from '../data/nature-kinds.js?v=949';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=949';
+import { ICE_WORKS } from '../data/ice-works.js?v=949';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -200,13 +200,13 @@ export const CATS = [
   { id: 'god', label: 'Divinidad' },
   { id: 'view', label: 'Ver' },
 ];
-import { MAX_SPEED, paceName } from '../core/pace.js?v=948';
-import { iconURL } from './icons.js?v=948';
-import { townIcon } from './icons-town.js?v=948';
-import { landIcon } from './icons-land.js?v=948';
-import { iconHD } from './icons-hd.js?v=948';
-import { lifeIcon } from './icons-life.js?v=948';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=948';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=949';
+import { iconURL } from './icons.js?v=949';
+import { townIcon } from './icons-town.js?v=949';
+import { landIcon } from './icons-land.js?v=949';
+import { iconHD } from './icons-hd.js?v=949';
+import { lifeIcon } from './icons-life.js?v=949';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=949';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -405,7 +405,7 @@ export function buildPanel(el, ui) {
     const brush = (open === 'terrain' && !((tool.nature || tool.bug) && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
     if (key !== sideKey) {
       sideKey = key;
-      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${(tool.cat === 'life' && sceneOf(tool.id)) || art(tool, ui.icons)}" alt=""><b${tool.label.split(' ').some(p => p.length > 9) ? ' class="lg"' : ''}>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
+      side.innerHTML = `${brush ? '<button class="sbox bsz" data-brush><i></i></button>' : ''}${mine ? `<button class="sbox stown" data-nexttown${T.list.length < 2 ? ' disabled' : ' title="Cambiar de pueblo"'}><i style="background:${mine.color}"></i><small>Para</small><b>${mine.name}</b></button>` : ''}${on ? `<div class="sbox hand"><img src="${(tool.cat === 'life' && sceneOf(tool.id)) || art(tool, ui.icons)}" alt=""><b${tool.label.split(' ').some(p => p.length > 9) ? ' class="lg"' : ''}>${tool.label}</b>${now && tool.cat === 'build' && !tool.erase ? '<small>Al instante</small>' : ''}${tool.cat === 'build' && ui.sizeOf?.(tool) ? `<small>${ui.sizeOf(tool)}</small>` : ''}<button class="hx" data-drop aria-label="Dejar ${tool.label}" title="Dejar (Esc)"><img src="${iconURL('drop')}" alt=""></button></div>` : ''}`;
       syncBrush();
     }
     side.hidden = !side.firstChild;

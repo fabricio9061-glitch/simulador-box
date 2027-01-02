@@ -6,13 +6,13 @@ import { burst } from '../core/fx.js';
 import { drawings, eachTile } from './drawn-room.js';
 import { isleTile } from './ice-isle.js';
 import { noOverlap } from './no-overlap.js';
-import { stepAside } from './raise-works.js?v=948';
-import { iglooRoom, iglooUp, LAMP_FULL, markIgloo, openIgloo, showHow, startAskedIgloo } from './ice-folk.js?v=948';
-import { berth, boatOf, markBoat, PARTS, seaworthy } from './umiak.js?v=948';
+import { stepAside } from './raise-works.js?v=949';
+import { iglooRoom, iglooUp, LAMP_FULL, markIgloo, openIgloo, showHow, startAskedIgloo } from './ice-folk.js?v=949';
+import { berth, boatOf, markBoat, PARTS, seaworthy } from './umiak.js?v=949';
 
 const puff = (x, y) => { burst(x + 0.5, y + 0.6, 'dust'); burst(x + 0.5, y + 0.2, 'dust'); };
 // El iglú, hecho o a medio hacer, que se ve en esa casilla.
-function iglooAt(w, grid, x, y) {
+export function iglooAt(w, grid, x, y) {
   for (const d of drawings(grid, w)) if (d.st.igloo || d.st.kind === 'igloo') { let hit = false; eachTile(grid, d, i => { if (i === y * grid.w + x) hit = true; }); if (hit) return d; }
   return null;
 }
