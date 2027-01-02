@@ -3,9 +3,9 @@
 // · Cada una tiene su color de vestido (tint) y de pelo (coat). Los varones llevan gorro rojo y túnica, como los de los cuentos irlandeses.
 // · La que se hizo invisible se ve apenas (fairySeen), para que quien juega no la pierda.
 // Las poses no saltan de una a la otra: cada parte va hacia donde le toca (s.P). Todo mira a la derecha, en puntos propios.
-import { TILE } from './terrain-render.js?v=944';
-import { clamp, frac, line, px, R, bake } from './rig-kit.js?v=944';
-import { flesh, limb, voval } from './flesh.js?v=944';
+import { TILE } from './terrain-render.js?v=945';
+import { clamp, frac, line, px, R, bake } from './rig-kit.js?v=945';
+import { flesh, limb, voval } from './flesh.js?v=945';
 
 const DRESS = [['#5e9a48', '#3f7438', '#a8d070'], ['#cf6f9c', '#a04c7c', '#f2b0c8'], ['#6a8fd0', '#4a68a8', '#b0d0f0'], ['#d09a3c', '#a06e2c', '#f0d078'], ['#8a6cc0', '#644a98', '#c4acea']];
 const HAIR = [['#8a5230', '#b87a44'], ['#e0b050', '#f6dc8c'], ['#c0502c', '#e8804a'], ['#3e3038', '#66505c'], ['#d8d4e4', '#f8f6ff']], SKIN = ['#f0c8a4', '#dca880', '#c08a60'], CAP = ['#b83a34', '#e06a54'];
