@@ -2,23 +2,23 @@
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
 import { kinds } from '../core/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { morphTick } from '../world/mutagen.js?v=945';
+import { morphTick } from '../world/mutagen.js?v=946';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
-import { forceOf } from '../world/mettle.js?v=945';
-import { size, vigor } from '../world/mutant-kid.js?v=945';
-import { comeBack, townSees } from '../world/person-mutant.js?v=945';
+import { forceOf } from '../world/mettle.js?v=946';
+import { size, vigor } from '../world/mutant-kid.js?v=946';
+import { comeBack, townSees } from '../world/person-mutant.js?v=946';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
-import { foeHitting } from './struck.js?v=945';
-import { trample, guardLair, goWild, nightAt } from './mutant-mind.js?v=945';
-import { afloat } from './mutant-swim.js?v=945';
+import { foeHitting } from './struck.js?v=946';
+import { trample, guardLair, goWild, nightAt } from './mutant-mind.js?v=946';
+import { afloat } from './mutant-swim.js?v=946';
 import { aName, mindOf } from './mind.js';
-import { crave, EVERY } from './mutant-itch.js?v=945';
-import { KIND } from './mutant-kinds.js?v=945';
+import { crave, EVERY } from './mutant-itch.js?v=946';
+import { KIND } from './mutant-kinds.js?v=946';
 
 export const FOLK = {};
 export const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));

@@ -1,12 +1,12 @@
 // Camazotz (world/camazotz.js): el murciélago que mutó, siempre de frente. De los de verdad: las orejas enormes, la hoja de la nariz, el collar de pelo, los dedos larguísimos que
 // sostienen la piel del ala y el pulgar con uña, con el que camina en el suelo apoyado en las muñecas (como el vampiro). Todo sale de los mismos huesos:
 // · volando, en picada o con alguien en las patas · colgado cabeza abajo, envuelto en las alas · en el suelo, agazapado · chillando con las alas abiertas · muerto.
-import { bake, R, line, blink, clamp, stepOn, TAU } from './rig-kit.js?v=945';
-import { flesh, limb, voval } from './flesh.js?v=945';
-import { mix, shade } from './body.js?v=945';
-import { web } from './dragon-body.js?v=945';
-import { stature } from '../world/mutagen.js?v=945';
-import { bitePhase, fed } from './zombie-acts.js?v=945';
+import { bake, R, line, blink, clamp, stepOn, TAU } from './rig-kit.js?v=946';
+import { flesh, limb, voval } from './flesh.js?v=946';
+import { mix, shade } from './body.js?v=946';
+import { web } from './dragon-body.js?v=946';
+import { stature } from '../world/mutagen.js?v=946';
+import { bitePhase, fed } from './zombie-acts.js?v=946';
 
 const W = 200, H = 156, X = 100, G = 146;
 const HUES = [['#6b4a3e', '#4b3233', '#a87a5c', '#5a2f3c'], ['#5d4c4a', '#3f3338', '#9a857a', '#4e3044'], ['#7a4a34', '#553026', '#c0895a', '#672f36']];
