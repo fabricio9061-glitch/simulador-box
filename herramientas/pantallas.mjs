@@ -1,5 +1,5 @@
 // Todas las pantallas y paneles del juego, para mirar el estilo de la interfaz: menú principal, mundo nuevo, peleas, mis mundos, logros, opciones, pausa, Historial,
-// árbol genealógico, pueblos, oficios, pedidos, reinos, avisos, menú rápido y el cartel de una pelea. En computadora y en celular parado y acostado.
+// árbol genealógico, pueblos, oficios, pedidos, reinos, avisos y el cartel de una pelea. En computadora y en celular parado y acostado.
 //   node herramientas/pantallas.mjs [carpeta] [pc|parado|acostado]     avisa de errores y de lo que se sale a lo ancho. Alrededor de un minuto
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), sale = path.resolve(process.argv[2] ?? '/tmp/pantallas'), solo = process.argv[3], { chromium } = createRequire(import.meta.url)('playwright');
