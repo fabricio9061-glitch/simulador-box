@@ -2,11 +2,11 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { picky, seeks } from './aims.js?v=923';
-import { promised } from './neander-ties.js?v=923';
-import { fancies } from './own-call.js?v=923';
-import { share } from '../ai/own-way.js?v=923';
-import { RACES, raceName } from '../data/races.js?v=923';
+import { picky, seeks } from './aims.js?v=927';
+import { promised } from './neander-ties.js?v=927';
+import { fancies } from './own-call.js?v=927';
+import { share } from '../ai/own-way.js?v=927';
+import { RACES, raceName } from '../data/races.js?v=927';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
@@ -50,7 +50,7 @@ export function moveIn(w, e, hut) {
   const partner = w.get(e, 'Family').partner;
   const adults = dst.owners.filter(o => w.has(o, 'Health') && lifeStage(w, o) !== 'young');
   if (adults.length >= dst.beds) {                                   // sin cama libre: intercambio con un adulto que no sea la pareja
-    const other = adults.find(o => o !== partner && w.get(o, 'Family').partner == null) ?? adults.find(o => o !== partner);
+    const other = adults.find(o => o !== partner && w.get(o, 'Family').partner == null) ?? adults.find(o => o !== partner && !adults.includes(w.get(o, 'Family').partner));   // nunca separando a otra pareja
     if (other == null || !src) return;
     dst.owners = dst.owners.filter(o => o !== other); src.owners.push(other); w.get(other, 'Home').hut = home.hut;
   }
