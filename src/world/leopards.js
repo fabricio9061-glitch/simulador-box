@@ -123,7 +123,7 @@ export function leopardStep(w, grid, rng, o, tick, env) {
     if (!wet && o.s === 'out') { o.s = 'crawl'; burst(o.x, o.y, 'splash'); }
     const r = goTo(grid, o, o.tx, o.ty, CRAWL, CRUISE);
     if (r === 'lost' || --o.t <= 0) { o.s = wet ? 'swim' : 'rest'; o.t = 60; }
-    else if (r) { const kid = nursling(grid, o); o.s = kid && gap(kid, o) < 1.8 ? 'nurse' : 'rest'; if (o.s === 'nurse') o.face = kid.x >= o.x ? 1 : -1; o.t = 800 + Math.floor(rng() * 900); }
+    else if (r) { const kid = nursling(grid, o); o.s = kid && gap(kid, o) < 1.5 ? 'nurse' : 'rest'; if (o.s === 'nurse') { if (Math.abs(kid.x - o.x) > 0.6) o.face = kid.x >= o.x ? 1 : -1; kid.face = -(o.face ?? 1); } o.t = 800 + Math.floor(rng() * 900); }
     return;
   }
   if (o.s === 'rest' || o.s === 'nurse') {
@@ -197,8 +197,11 @@ function think(w, grid, rng, o, tick, env) {
 }
 // Sale a descansar lejos de las otras: primero un pedazo de hielo para ella sola.
 function haulOut(grid, rng, o, kid, tick) {
-  if (kid && gap(kid, o) < 16 && seaBy(grid, kid.x, kid.y, 4)) { Object.assign(o, { s: 'out', tx: kid.x + (rng() < 0.5 ? -1 : 1), ty: kid.y + 0.05, t: 1500, fedKid: tick }); if (!canStep(grid, o.tx, o.ty) || seaAt(grid, o.tx, o.ty)) { o.tx = kid.x; o.ty = kid.y + 0.25; } return true; }
-  const others = [...onesOf(grid, 'leopard'), ...onesOf(grid, 'seal'), ...onesOf(grid, 'polar')].filter(c => c !== o && !c.gone);
+  if (kid && gap(kid, o) < 16 && seaBy(grid, kid.x, kid.y, 4)) {         // se le acuesta al lado: la cría queda contra la panza, sin que una tape a la otra
+    const q = [[0, -0.24], [0.2, -0.24], [-0.2, -0.24], [1.25, 0], [-1.25, 0]].find(([x, y]) => canStep(grid, kid.x + x, kid.y + y) && !seaAt(grid, kid.x + x, kid.y + y)) ?? [0, 0.24];
+    Object.assign(o, { s: 'out', tx: kid.x + q[0], ty: kid.y + q[1], t: 1500, fedKid: tick }); return true;
+  }
+  const others = [...onesOf(grid, 'leopard'), ...onesOf(grid, 'seal'), ...onesOf(grid, 'polar'), ...onesOf(grid, 'penguin')].filter(c => c !== o && !c.gone);
   const like = (i, x, y) => { let s = -dangerAt(o, x, y, tick) * 5; for (const c of others) { const d = Math.hypot(c.x - x, c.y - y); if (d < 3) s -= (3 - d) * 3; } return s; };
   const ice = iceNear(grid, rng, o, 16, like), shore = landingNear(grid, rng, o, 13, like), l = ice && (!shore || gap(ice, o) - like(0, ice.x, ice.y) < gap(shore, o) - like(0, shore.x, shore.y) + 5) ? ice : shore;
   if (!l) return false;
@@ -247,10 +250,10 @@ function pupStep(grid, o, tick) {
   toSea(grid, o);
 }
 onBirth('leopard', (grid, rng, f, tick) => {
-  const side = [-0.9, 0.9, -0.55, 0.55, 0].find(q => canStep(grid, f.x + q * (f.face ?? 1), f.y + 0.06) && !seaAt(grid, f.x + q * (f.face ?? 1), f.y + 0.06)) ?? 0; if (side > 0) f.face = -(f.face ?? 1);
-  const c = newLeopard(rng() < 0.5 ? 'M' : 'F', f.x - Math.abs(side) * (f.face ?? 1), f.y + 0.06, rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.4, face: f.face, par: [snap(f), snap(f.mate?.mi ? f.mate : f)] });
+  const q = [[0.05, 0.24], [-0.15, 0.24], [0.15, 0.2], [1.25, 0], [-1.25, 0]].find(([x, y]) => canStep(grid, f.x + x, f.y + y) && !seaAt(grid, f.x + x, f.y + y)) ?? [0, 0.1];   // contra la panza
+  const c = newLeopard(rng() < 0.5 ? 'M' : 'F', f.x + q[0], f.y + q[1], rng, { s: 'pup', young: true, mom: f, born: tick, vf: 0.7, sz: 0.4, face: -(f.face ?? 1), par: [snap(f), snap(f.mate?.mi ? f.mate : f)] });
   grid.critters.push(c); return c;
-}, (grid, rng, f, tick, env) => { f.mate = null; f.s = 'nurse'; f.t = 900; f.face = -(f.face ?? 1); env.news?.('Nació una foca leopardo sobre el hielo: la madre la cuida sola'); });
+}, (grid, rng, f, tick, env) => { f.mate = null; f.s = 'nurse'; f.t = 900; env.news?.('Nació una foca leopardo sobre el hielo: la madre la cuida sola'); });
 // Una vez por día: si falta uno de los dos, llega de mar afuera.
 export function leopardDay(grid, rng, list, tick, env, cs) {
   const grown = list.filter(c => c.k === 'leopard' && !c.gone && !c.young), F = grown.some(c => c.sex === 'F'), M = grown.some(c => c.sex === 'M');
