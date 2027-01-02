@@ -16,6 +16,7 @@
 
 ## Pedidos del dueño sin hacer
 
+- **Hambre en la isla de los leones (777), pueblo de 50 (2 ene; pedido: «Agamos esto»): a medias, sin publicar, en la rama `claude/project-thread-b7rur0`.** Hay peces y fruta cerca y pasan hambre igual. Falta que los pescadores pesquen de verdad y que baje el hambre: el detalle está en este mismo archivo, en esa rama.
 - **Una persona acostada encima de una fogata de piedras prendida (1 ene, con una captura de la v905: «super posion»): sin arreglar.** Nadie, ni gente ni animales ni cuerpos, tiene que quedar echado sobre un fuego. **Solo se leyó el código: falta repetirlo en el juego y confirmar la causa.** No hay rama con cambios. Lo encontrado:
   - Por el tamaño del aro de piedras parece el fogón de la plaza (`firePitFrame`, `render/yard.js`). No se sabe si la persona dormía o estaba muerta.
   - Al dormido nadie lo corre: `collide` (`systems/movement.js`) no hace nada con la gente dormida y quieta, y a los animales dormidos solo los saca de las casas. `Rest` (`villager-jobs.js`) los duerme al aire libre donde estén parados, sin mirar si hay un fuego.
