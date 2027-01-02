@@ -30,7 +30,7 @@ const goesHome = k => FOODS[k] != null && !COMMON.has(k);
 const KEEP = { share: -0.12, gift: -0.05, barter: 0.08, market: 0.14, tribute: 0 }, SIZE = { share: 0.6, gift: 0.85, barter: 1, market: 1.15, tribute: 1 };
 
 // ---- qué hay ----
-const isHome = (w, h) => h != null && w.has(h, 'Structure') && !w.get(h, 'Structure').loose && !!w.get(h, 'Structure').owners;
+export const isHome = (w, h) => h != null && w.has(h, 'Structure') && !w.get(h, 'Structure').loose && !!w.get(h, 'Structure').owners;
 export const homeOfOne = (w, e) => { const h = w.get(e, 'Home')?.hut; return isHome(w, h) ? h : null; };
 export const pantryOf = (w, h) => (h != null && w.has(h, 'Structure') ? w.get(h, 'Inventory') ?? null : null);
 export const homeFood = (w, e) => foodIn(pantryOf(w, homeOfOne(w, e)));     // la comida que hay en su casa

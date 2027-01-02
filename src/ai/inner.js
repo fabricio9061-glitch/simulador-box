@@ -56,7 +56,7 @@ import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
 import { tieThought } from './jobs/neander-ties-jobs.js?v=905';
 import { envoyThought } from './jobs/envoy-jobs.js';
-import { marchThought } from './jobs/war-jobs.js';
+import { marchThought, raidThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
 import { repelThought } from '../world/invaders.js?v=905';
@@ -748,6 +748,7 @@ export function thoughtP(w, e, tick) {
     case 'Stand': return standThought(w, e) ?? '¡Acá no pasa!';
     case 'Mourn': return 'Extraño a quien se fue...';
     case 'March': return marchThought(w, e);
+    case 'Raid': { const t = raidThought(w, e); if (t) return t; break; }
     case 'Envoy': case 'Receive': return envoyThought(w, e);
     case 'TieVisit': case 'TieHost': return tieThought(w, e);
     case 'Haggle': return 'Vino alguien de otro pueblo a comerciar: a ver qué trajo.';

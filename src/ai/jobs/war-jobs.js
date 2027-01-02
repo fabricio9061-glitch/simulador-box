@@ -1,7 +1,7 @@
 // La marcha de una raza contra otro pueblo, o para ayudar a un aliado (quién la decide y quién va: world/race-war.js). Todo está en Brain.march: si lo interrumpe
 // el sueño o que se cierre la partida, sigue desde ahí.
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
-//   go: marcha · loot: entra y se lleva lo que puede · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
+//   go: marcha · loot: entra al almacén y se lleva lo que puede · homes: se mete en una casa (world/sack-homes.js) · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
 import { CRY } from '../../world/war-chief.js?v=905';
 import { award, hates, spooked } from '../../world/renown.js?v=905';
@@ -29,6 +29,8 @@ import { storeOf, viewOf } from '../../world/trade.js?v=905';
 import { canFlash } from '../../world/alien-folk.js?v=905';
 import { settle } from '../../world/umiak.js?v=905';
 import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=905';
+import { goFront, startVisit } from '../doorway.js?v=905';
+import { atHomeDoor, entersHomes, homeFirst, pickHome, roomIn, sackHome, whoseHome } from '../../world/sack-homes.js?v=905';
 import { HANDS, takeSeats } from '../../world/war-fleet.js?v=905';
 import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=905';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
@@ -102,10 +104,17 @@ export const WAR_JOBS = {
       if (M.phase === 'muster') { M.spot ??= musterSpot(ctx, e, v); job.label = 'Juntándose con los que van a pelear'; return goTo(ctx, e, M.spot, { adjacent: false }) || goTo(ctx, e, home); }
       if (M.phase === 'go') { job.label = M.what === 'help' ? `Corre a ayudar a ${U}` : `Marchando contra ${U}`; mv.run = M.what === 'help'; return goTo(ctx, e, to); }
       if (M.phase === 'loot') { job.label = `Llevándose lo que puede de ${U}`; mv.run = true; M.hand = lootSpot(ctx, e, u); return (M.hand && goTo(ctx, e, M.hand, { adjacent: false })) || goTo(ctx, e, to); }
+      if (M.phase === 'homes') { job.shown = 0; mv.run = true; if (M.house == null || !w.has(M.house, 'Structure')) return false; job.label = `Va a entrar en ${whoseHome(w, M.house)}`; return goFront(ctx, e, M.house); }
       if (M.phase === 'guard') { job.label = `Cuidando a la gente de ${U}`; return gap(w.get(e, 'Position'), w.get(u.storage, 'Position')) < 9 || goTo(ctx, e, to); }
       job.label = yielded(w, e, ctx.tick) ? 'Herido, vuelve a su casa' : count(M.got ?? {}) ? `Volviendo con ${bundle(M.got)}` : M.what === 'help' ? `Volviendo de ayudar a ${U}` : 'Volviendo de la pelea'; return goTo(ctx, e, home);
     },
-    to(ctx, e, job, phase) { const b = ctx.w.get(e, 'Brain'), M = b.march; M.phase = phase === 'back' ? homeward(M, b.canoe) : phase; M.foe = null; M.hand = null; if (M.phase === 'return') M.hold = 0; job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); },
+    to(ctx, e, job, phase) { const b = ctx.w.get(e, 'Brain'), M = b.march; M.phase = phase === 'back' ? homeward(M, b.canoe) : phase; M.foe = null; M.hand = null; if (M.phase !== 'homes') M.house = null; if (M.phase === 'return') M.hold = 0; job.ok = this.go(ctx, e, job); return job.ok ? 'RUNNING' : this.stuck(ctx, e); },
+    // Ya está adentro del pueblo: una casa, si se anima y le queda lugar; el almacén, si todavía no fue; o se vuelve.
+    onward(ctx, e, job, v, u, home) {
+      const { w, tick } = ctx, M = w.get(e, 'Brain').march, room = roomIn(w, e) > 0; M.house = room && (home ?? entersHomes(w, v, e, !!M.bare)) ? pickHome(ctx, e, u, M.done ??= []) : null;
+      if (M.house != null) return this.to(ctx, e, job, 'homes'); if (room && !M.store) return this.to(ctx, e, job, 'loot');
+      const r = relation(v, id(u)); if (!r.sated && count(M.got ?? {})) r.sated = tick; feel(w, e, 'orgullo', `entró en ${factionOf(u).name}`, tick, 300); return this.to(ctx, e, job, 'back');
+    },
     stuck(ctx, e) { const b = ctx.w.get(e, 'Brain'), M = b.march; if (!M) return 'FAIL'; M.fails = (M.fails ?? 0) + 1; if (b.canoe != null) return 'FAIL';
       if (M.over) { if (M.fails > 60) { warLog(townOf(ctx, M.from), ctx.tick, `${nameOf(ctx.w, e)} quedó del otro lado del mar, sin bote para volver`); b.march = null; } else if (M.fails > 2) M.phase = 'return'; return 'FAIL'; }
       if (M.wood && M.fails > 2) { put(ctx.w.get(e, 'Inventory'), 'wood', M.wood); M.wood = 0; } if (M.fails > 8 || (M.fails > 2 && ['arm', 'build', 'muster', 'dock'].includes(M.phase))) { b.march = null; if (b.called) b.called.go = false; } else if (M.fails > 2) M.phase = 'back'; return 'FAIL'; },
@@ -164,22 +173,30 @@ export const WAR_JOBS = {
       }
       if (M.phase === 'go' && lateBoats(w, v, M, tick)) { mv.path.length = 0; job.held = true; job.label = 'Esperando que bajen los de los otros botes'; return 'RUNNING'; } if (job.held) { job.held = false; job.ok = this.go(ctx, e, job); return 'RUNNING'; }
       if (!arrived(ctx, e)) return 'RUNNING';
-      if (M.phase === 'go') { if (M.what === 'raid' && firstIn(v, u, tick)) award(w, e, 'wall', { of: factionOf(u).name }); return this.to(ctx, e, job, 'loot'); }
+      if (M.phase === 'go') { if (M.what === 'raid' && firstIn(v, u, tick)) award(w, e, 'wall', { of: factionOf(u).name }); return this.onward(ctx, e, job, v, u, homeFirst(w, v, e, M.at)); }
+      if (M.phase === 'homes') {
+        const h = M.house; if (h == null || !w.has(h, 'Structure') || !atHomeDoor(w, e, h)) { if (h != null) (M.done ??= []).push(h); return this.onward(ctx, e, job, v, u); }
+        if (!job.shown) { job.shown = 1; job.label = `Saqueando ${whoseHome(w, h)}`; if (startVisit(ctx, e, h, true)) return 'RUNNING'; }
+        const got = sackHome(ctx, e, v, u, h, true); M.got ??= {}; for (const k in got) M.got[k] = (M.got[k] ?? 0) + got[k]; (M.done ??= []).push(h); return this.onward(ctx, e, job, v, u);
+      }
       if (gap(p, w.get(u.storage, 'Position')) > 4.5) { job.ok = this.go(ctx, e, job); return (M.tries = (M.tries ?? 0) + 1) < 5 && job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // mudaron el campamento
       job.left ??= 45; job.act = 'pat'; if (--job.left > 0) return 'RUNNING'; job.act = null;
-      const st = storeOf(w, u), inv = w.get(e, 'Inventory'), r = relation(v, id(u)), T = viewOf(w, v); M.got = {};
+      const st = storeOf(w, u), inv = w.get(e, 'Inventory'), r = relation(v, id(u)), T = viewOf(w, v), had = M.got ?? {}; M.got = {};
       for (const k of [...Object.keys(r.taken ?? {}), ...FOOD]) { if (refuses(T, k)) continue; const q = take(st, k, Math.min(room(inv), Math.ceil(countOf(st, k) / 2))); if (q > 0) { put(inv, k, q); M.got[k] = (M.got[k] ?? 0) + q; } }   // la mitad de lo que hay, como mucho: vienen a cobrarse, no a matarlos de hambre
       if (!r.sated) { r.sated = tick; u.sacked = (u.sacked ?? 0) + 1; u.sackedAt = tick; const t = `Gente de ${factionOf(v).name} entró en ${factionOf(u).name}${count(M.got) ? ` y se llevó ${bundle(M.got)}` : ', y no encontró nada que llevarse'}`; for (const a of [v, u]) warLog(a, tick, t, true); }
-      feel(w, e, 'orgullo', `entró en ${factionOf(u).name}`, tick, 300); return this.to(ctx, e, job, 'back');
+      M.store = 1; M.bare = !count(M.got); for (const k in had) M.got[k] = (M.got[k] ?? 0) + had[k]; return this.onward(ctx, e, job, v, u);
     },
     end(ctx, e, job) { const b = ctx.w.get(e, 'Brain'), bt = job.boat != null ? ctx.w.get(job.boat, 'Boat') : null; job.act = null; if (bt?.crew === e) { bt.crew = null; bt.path = []; bt.moving = false; } if (job.shove && b.canoe == null && bt) settle(ctx.w, job.boat, bt.at ?? bt.land); job.shove = null; if (ctx.w.get(e, 'Mover')?.aloft) b.canoe = null; b.swing = null; ctx.w.get(e, 'Mover').run = false; },
   },
 };
+// Lo que piensa el que se mete en una casa ajena.
+export const homeThought = (w, e) => { const m = mindOf(w, e); return m.social > 0.6 ? 'Acá vive gente… Agarro algo y salgo.' : m.bold > 0.6 ? 'A ver qué guardan acá adentro.' : 'Rápido, antes de que vuelvan.'; };
+export function raidThought(w, e) { const j = w.get(e, 'Brain').job; return j.phase === 'homes' ? homeThought(w, e) : null; }
 export function marchThought(w, e) {
   const b = w.get(e, 'Brain'), M = b.march, bold = mindOf(w, e).bold; if (!M) return 'Ya está. A casa.'; if (M.dazed) return '¡Mis ojos! ¡No veo nada!';
   if (M.foe != null) return bold > 0.6 ? '¡Vengan de a uno!' : '¡Que no me agarre, que no me agarre!';
   if (M.phase === 'build') return bold > 0.6 ? 'Con esto llegamos hasta su puerta.' : 'Que no entre agua, que no entre agua.'; if (M.phase === 'dock' || M.phase === 'sail') return bold > 0.6 ? '¡Remen, que ya se ve la costa!' : 'Si nos damos vuelta acá, no llega nadie.'; if (M.phase === 'salvage') return bold > 0.6 ? 'Nos rompieron el bote. Hacemos otro y listo.' : 'Sin bote, tan lejos de casa… Hay que armar uno, y rápido.'; if (M.phase === 'return') return '¡Al bote! No me quiero quedar acá.';
   if (homing(M)) return yielded(w, e, b.nextThink ?? 0) ? 'Me duele todo. Quiero llegar a casa.' : M.what === 'help' ? 'Ya están a salvo. Me vuelvo.' : count(M.got ?? {}) ? 'Nos lo cobramos.' : 'No salió como pensaba.';
   if (M.what === 'help') return '¡Son amigos! No los voy a dejar solos.';
-  return M.phase === 'muster' ? (bold > 0.6 ? '¿Qué esperamos? ¡Salgamos ya!' : 'Ojalá volvamos todos.') : M.phase === 'loot' ? 'Agarro lo que pueda y me voy.' : bold > 0.6 ? 'Van a ver con quién se metieron.' : 'No me quiero separar de los demás.';
+  return M.phase === 'muster' ? (bold > 0.6 ? '¿Qué esperamos? ¡Salgamos ya!' : 'Ojalá volvamos todos.') : M.phase === 'homes' ? homeThought(w, e) : M.phase === 'loot' ? 'Agarro lo que pueda y me voy.' : bold > 0.6 ? 'Van a ver con quién se metieron.' : 'No me quiero separar de los demás.';
 }

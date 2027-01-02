@@ -259,6 +259,7 @@ import { offersFor, offerSystem, offerView, propose } from './world/proposals.js
 import { topicCard } from './ui/topic-card.js?v=905';
 import { econRows, econSystem, ownRows } from './world/economy.js?v=905';
 import { pantrySystem, wanted } from './world/pantry.js?v=905';
+import { sackedSystem, sackedText } from './world/sack-homes.js?v=905';
 import { crownArt, ideaText, polityRows, politySystem } from './world/polity.js?v=905';
 import { societySystem, temperLabel } from './world/society.js?v=905';
 import { revoltSystem, incite, wantsOut, loyaltyWord } from './world/revolt.js?v=905';
@@ -1136,7 +1137,7 @@ function raceTown(sw, v, towns, tick) {
   if (v.raised) { v.raised = undefined; clearRoofs(grid, world); noOverlap(grid, world, tick); }   // terminaron su primera obra (world/race-start.js)
   familySystem(sw, tick);
   const note = text => { if (text) (v.log ??= []).push({ day: clock.day, text }); };
-  note(spoilSystem(sw, v, tick)); pantrySystem(sw, v, tick); note(evacSystem(sw, grid, v, tick)); hearthSystem(sw, grid, v, tick);
+  note(spoilSystem(sw, v, tick)); pantrySystem(sw, v, tick); sackedSystem(sw, v, tick); note(evacSystem(sw, grid, v, tick)); hearthSystem(sw, grid, v, tick);
   const gone = exodus(sw, world, grid, village, v, rng, tick); if (gone) { note(gone); territorySystem(grid, village, tick, true); }
 }
 // Lo que solo existe cuando ya hay gente: reinos, diplomacia, comercio, talleres, salud.
@@ -1187,6 +1188,7 @@ function villageSystems(tick, towns) {
     mineSystem(sw, grid, v, tick);                                // la mina de carbón
     dryingSystem(sw, grid, v, tick, clock.isNight);
     potterySystem(sw, grid, v, tick);                             // vasijas y ladrillos de barro (pottery.js)
+    sackedSystem(sw, v, tick);                                    // los que vuelven y encuentran su casa saqueada (world/sack-homes.js)
     pantrySystem(sw, v, tick);                                    // la despensa de cada casa (world/pantry.js)
     const spoil = spoilSystem(sw, v, tick);                       // la comida guardada se echa a perder de a poco
     if (spoil) (v.log ??= []).push({ day: clock.day, text: spoil });
@@ -1566,7 +1568,8 @@ function insideSec(h, skip = []) {
 function larderRes(h) { const st = world.get(h, 'Structure'), n = foodIn(world.get(h, 'Inventory')), want = Math.max(6, wanted(world, h, villageById(village, st.village ?? 0))); return res('food', 'Despensa', n / want, '#c69735', n, `la comida guardada en esta casa. Es de los que viven acá: comen de ella antes que del almacén. ${st.owners.length ? `Quieren tener unas ${want}.` : 'Ahora no vive nadie.'}`); }
 function houseSec(h) {
   const H = houseGoods(world, h, villageById(village, world.get(h, 'Structure').village ?? 0));
-  return sec('inventario', 'Inventario', houseLine(H), houseSheet(H, e => ({ face: portraitOf(e), name: nameOf(world, e) })), 'chest');
+  const sacked = sackedText(world, h, clock.tick);
+  return sec('inventario', 'Inventario', houseLine(H), (sacked ? row('sword', sacked) : '') + houseSheet(H, e => ({ face: portraitOf(e), name: nameOf(world, e) })), 'chest');
 }
 // Quiénes viven en un nido, una colmena, una cueva o una madriguera (world/dwellers.js): la misma sección para todos. what: cómo se llaman, uno y varios.
 // Primero cuántos hay adentro y cuántos afuera ahora, después quién es cada uno y, si se los puede elegir, un botón para ir a su ficha.

@@ -16,6 +16,7 @@ import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=
 import { lancer } from '../../world/armed.js';
 import { goFront, startVisit } from '../doorway.js?v=905';
 import { doorFor, homeFood, homeOfOne, keep, knock, loadUp, stopAt, supplyFor } from '../../world/pantry.js?v=905';
+import { atHomeDoor, entersHomes, homeFirst, pickHome, roomIn, sackHome, whoseHome } from '../../world/sack-homes.js?v=905';
 import { trophy } from '../../world/orc-folk.js?v=905';
 import { townKnows, tryLore } from '../../world/race-lore.js?v=905';
 import { riding } from '../../world/shark-boat.js?v=905';
@@ -2032,16 +2033,30 @@ export const VILLAGER_JOBS = {
     end(ctx, e) { ctx.w.get(e, 'Mover').run = false; if (ctx.grid.brawls) ctx.grid.brawls = ctx.grid.brawls.filter(f => !(f.mad && f.a === e)); },
   },
 
-  // Saqueo: los soldados marchan al almacén enemigo, pelean con quien les salga al paso y vuelven con comida.
+  // Saqueo: los soldados marchan al pueblo enemigo, pelean con quien les salga al paso y vuelven con comida, del almacén y de las casas (world/sack-homes.js).
   Raid: {
     label: 'Marchando a la guerra',
     start(ctx, e, job) {
       const { w, village } = ctx, tv = ctx.byId?.[village?.raid?.target];
       if (!tv || tv.storage == null || !w.has(tv.storage, 'Position')) { job.ok = false; return; }
-      job.tv = tv; job.phase = 'go'; job.next = 0; job.repath = 0;
+      job.tv = tv; job.phase = 'go'; job.next = 0; job.repath = 0; job.done = []; job.house = null;
       job.label = `Marchando a atacar ${factionOf(tv).name}`;
       job.ok = goTo(ctx, e, ...posOf(w, tv.storage), { adjacent: true, maxNodes: 12000 });
       w.get(e, 'Mover').run = false;
+    },
+    // El camino de la parte en la que está.
+    route(ctx, e, job) {
+      const { w } = ctx; job.shown = 0;
+      if (job.phase === 'homes') return goFront(ctx, e, job.house);
+      return goTo(ctx, e, ...posOf(w, job.phase === 'go' ? job.tv.storage : w.get(e, 'Home').storage), { adjacent: true, maxNodes: 12000 });
+    },
+    // Lo que sigue: otra casa, si se anima y le queda lugar; el almacén, si todavía no fue; o a su casa con lo que tenga.
+    onward(ctx, e, job, home) {
+      const { w, village } = ctx, room = roomIn(w, e) > 0; if (home == null) home = entersHomes(w, village, e, !!job.bare);
+      job.house = room && home ? pickHome(ctx, e, job.tv, job.done) : null;
+      if (job.house != null) { job.phase = 'homes'; job.shown = 0; job.label = `Va a entrar en ${whoseHome(w, job.house)}`; return 'RUNNING'; }
+      job.phase = room && !job.store ? 'go' : 'back'; job.label = job.phase === 'go' ? 'Va al almacén a llevarse lo que pueda' : total(w.get(e, 'Inventory')) ? 'Volviendo con el botín' : 'Volviendo con las manos vacías';
+      job.ok = this.route(ctx, e, job); return 'RUNNING';
     },
     step(ctx, e, job) {
       const { w, tick, village } = ctx, s = w.get(e, 'Soldier'), mover = w.get(e, 'Mover');
@@ -2057,12 +2072,12 @@ export const VILLAGER_JOBS = {
       if (foe !== job.foe) { job.foe = foe; job.lands = 0; job.chase = 0; }
       const me = w.get(e, 'Health'), turnBack = label => { w.get(e, 'Brain').shyRaid = village.raid.until; job.label = label; return 'DONE'; };
       if (job.fought && (giveUp(w, e, foe, tick) || me.hp < me.max * 0.3)) return turnBack('Herido, se vuelve a su casa');
-      if (job.fought && job.phase === 'go' && tick % 30 === 0 && village.raid.n) {   // vio caer a los suyos: cada uno decide si sigue (world/own-call.js)
-        let up = 0; for (const o of w.query('Soldier', 'Home', 'Brain')) if ((w.get(o, 'Home').village ?? 0) === (village.id ?? 0) && w.get(o, 'Brain').job?.type === 'Raid' && w.get(o, 'Brain').job.phase === 'go' && !yielded(w, o, tick)) up++;
+      if (job.fought && job.phase !== 'back' && tick % 30 === 0 && village.raid.n) {   // vio caer a los suyos: cada uno decide si sigue (world/own-call.js)
+        let up = 0; for (const o of w.query('Soldier', 'Home', 'Brain')) if ((w.get(o, 'Home').village ?? 0) === (village.id ?? 0) && w.get(o, 'Brain').job?.type === 'Raid' && w.get(o, 'Brain').job.phase !== 'back' && !yielded(w, o, tick)) up++;
         if (!holdsLine(w, e, up, village.raid.n)) { const R = w.get(e, 'Brain').raidSay; if (R) R.ran = true; return turnBack('Vio caer a los suyos y se vuelve'); }
       }
-      if (foe != null && job.phase === 'go' && spooked(w, e, foe, tick)) {   // sabe quién es, y no se anima (renown.js): se vuelve él solo, los demás siguen
-        w.get(e, 'Brain').shyRaid = village.raid.until; job.fought = false; job.act = false; job.foe = null; job.skip = { o: foe, until: tick + 900 }; job.phase = 'back'; job.label = `Reconoció a ${nameOf(w, foe)} y se vuelve a su casa`;
+      if (foe != null && job.phase !== 'back' && spooked(w, e, foe, tick)) {   // sabe quién es, y no se anima (renown.js): se vuelve él solo, los demás siguen
+        w.get(e, 'Brain').shyRaid = village.raid.until; job.fought = false; job.act = false; job.foe = null; job.skip = { o: foe, until: tick + 900 }; job.phase = 'back'; job.house = null; job.label = `Reconoció a ${nameOf(w, foe)} y se vuelve a su casa`;
         job.ok = goTo(ctx, e, ...posOf(w, w.get(e, 'Home').storage), { adjacent: true, maxNodes: 12000 }); mover.run = true; return 'RUNNING';
       }
       if (foe != null) {
@@ -2079,13 +2094,15 @@ export const VILLAGER_JOBS = {
         return 'RUNNING';
       }
       if (job.fought) {                                            // después de pelear retoma el camino: parado no se saquea nada
-        job.fought = false; job.ok = goTo(ctx, e, ...posOf(w, job.phase === 'go' ? job.tv.storage : w.get(e, 'Home').storage), { adjacent: true, maxNodes: 12000 });
+        job.fought = false; job.ok = this.route(ctx, e, job);
         return 'RUNNING';
       }
       if (job.phase === 'go') {
         mover.run = true;
+        const into = () => { if (!village.raid.breach) { village.raid.breach = true; award(w, e, 'wall', { of: factionOf(job.tv).name }); } };   // el primero en entrar (world/renown.js)
+        if (!job.picked && mover.path.length < 12) { job.picked = 1; if (homeFirst(w, village, e, village.raid.until)) { into(); return this.onward(ctx, e, job, true); } }   // ya en el pueblo: este va derecho a una casa
         if (!arrived(ctx, e)) return 'RUNNING';
-        if (!village.raid.breach) { village.raid.breach = true; award(w, e, 'wall', { of: factionOf(job.tv).name }); }   // el primero en entrar (world/renown.js)
+        into(); if (!job.shown) { job.shown = 1; if (startVisit(ctx, e, job.tv.storage, true)) return 'RUNNING'; }
         const inv = w.get(e, 'Inventory'), st = w.get(job.tv.storage, 'Inventory');      // saqueo
         let got = 0;
         const cause = village.relations?.[enemy]?.cause;
@@ -2097,9 +2114,14 @@ export const VILLAGER_JOBS = {
             for (const v of [village, job.tv]) (v.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text: `Soldados de ${factionOf(village).name} saquearon el almacén de ${factionOf(job.tv).name}${cause && countOf(inv, cause.item) ? ` y se llevaron ${ITEM_NAMES[cause.item]}` : ''}` });
           }
         }
-        job.phase = 'back'; job.label = 'Volviendo con el botín';
-        job.ok = goTo(ctx, e, ...posOf(w, w.get(e, 'Home').storage), { adjacent: true, maxNodes: 12000 });
-        return 'RUNNING';
+        job.store = 1; job.bare = !got; return this.onward(ctx, e, job);
+      }
+      if (job.phase === 'homes') {
+        mover.run = true; if (!w.has(job.house, 'Structure')) return this.onward(ctx, e, job);
+        if (!arrived(ctx, e)) return 'RUNNING';
+        if (!atHomeDoor(w, e, job.house)) { job.done.push(job.house); return this.onward(ctx, e, job); }   // no hubo cómo llegar
+        if (!job.shown) { job.shown = 1; job.label = `Saqueando ${whoseHome(w, job.house)}`; if (startVisit(ctx, e, job.house, true)) return 'RUNNING'; }   // se lo ve entrar y salir por la puerta
+        sackHome(ctx, e, village, job.tv, job.house); job.done.push(job.house); return this.onward(ctx, e, job);
       }
       return arrived(ctx, e) ? 'DONE' : 'RUNNING';
     },
