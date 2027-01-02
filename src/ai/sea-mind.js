@@ -7,7 +7,7 @@
 import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { hash } from '../core/rng.js';
-import { YEAR } from '../core/calendar.js?v=908';
+import { YEAR } from '../core/calendar.js?v=909';
 import { ageOf, kin, taste, ready } from './growing.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), own = (o, k) => hash(o.e ?? 0, 577, k);

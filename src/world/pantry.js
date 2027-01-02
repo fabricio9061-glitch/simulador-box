@@ -17,11 +17,11 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { foodIn, FOODS } from '../ai/jobs/villager-jobs.js';
 import { ITEM_NAMES } from './build.js';
-import { count, eco, formOf, freeIn, give, homeTax, live, log, longing, mine, note, owned } from './economy.js?v=908';
+import { count, eco, formOf, freeIn, give, homeTax, live, log, longing, mine, note, owned } from './economy.js?v=909';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { bond, opinion } from './social.js';
-import { SPOIL } from './workshops.js?v=908';
+import { SPOIL } from './workshops.js?v=909';
 
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const COMMON = new Set(['wheat', 'fat', 'oil']);                           // de todos: el trigo va al molino, a los corrales y a la siembra; la grasa y el aceite, a las lámparas
