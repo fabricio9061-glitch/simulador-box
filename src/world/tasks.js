@@ -10,18 +10,18 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
-import { townFood } from './pantry.js?v=933';
+import { townFood } from './pantry.js?v=935';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=933';
-import { dutyOf } from './discipline.js?v=933';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=933';
-import { clutterIn } from './clearing.js?v=933';
-import { bothersIn } from './in-the-way.js?v=933';
+import { vowOf } from './together.js?v=935';
+import { dutyOf } from './discipline.js?v=935';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=935';
+import { clutterIn } from './clearing.js?v=935';
+import { bothersIn } from './in-the-way.js?v=935';
 import { troughs } from './troughs.js';
-import { pensOf } from './ranch.js?v=933';
+import { pensOf } from './ranch.js?v=935';
 import { shoreSpot } from './fishing.js';
-import { hasTackle } from './bow.js?v=933';
+import { hasTackle } from './bow.js?v=935';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },

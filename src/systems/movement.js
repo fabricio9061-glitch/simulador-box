@@ -13,7 +13,7 @@ import { fordAt } from '../world/ford.js';
 import { Cells } from '../core/cells.js';
 import { findPath } from '../ai/pathfinding.js';
 import { BUILD } from '../world/build.js';
-import { gateStep, gateWalk, restBy } from '../world/gate-swing.js?v=933';
+import { gateStep, gateWalk, restBy } from '../world/gate-swing.js?v=935';
 
 // Locomoción. Cada ser tiene rumbo y velocidad propios (Mover.vx, vy): no salta de centro en centro de casilla, sino que
 // dobla de a poco, acelera y frena, corta las esquinas del camino cuando puede, se abre de los que tiene al lado y camina
@@ -98,7 +98,7 @@ export function movementSystem(w, grid, tick = 0) {
     const stage = lifeStage(w, e), ageMul = stage === 'young' ? 0.85 : stage === 'old' && !w.has(e, 'Vital') ? 0.85 : 1;   // las crías son más lentas (los viejos, según cuánto se gastaron: ai/vitality.js)
     const here = Math.floor(p.y + FEET) * grid.w + Math.floor(p.x), H = grid.height, tight = !!H && !!(H.near[here] || H.near[ny * grid.w + nx]);
     const climb = tight ? slopeStep(w, e, grid, here, nx + 0.5 - p.x, ny + 0.5 - p.y) : 1;
-    const speed = climb * (m.run ? pace(w.get(e, 'Needs'), sp) : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) * (br?.mad?.z ? 0.8 * lurch(e, tick) : 1) * (w.has(e, 'Vital') ? speedMul(w, e, m.run) : 1) * warmth(br, tick) * (m.sneak && !m.run ? 0.55 : 1) * (m.crawl ? 0.6 : 1) * (m.haul || 1) * (tick - (m.clung ?? -9) < 3 ? m.drag : 1) / Math.sqrt(cost);   // rengo, enfermo o viejo: más lento (ai/vitality.js)   // acechando: pasos cortos   // enfermo: a media marcha
+    const speed = climb * (m.run ? pace(w.get(e, 'Needs'), sp) : sp.walk) * (g?.speed ?? 1) * ageMul * (w.has(e, 'Sick') ? 0.5 : 1) * (br?.mad?.z ? 0.8 * lurch(e, tick) : 1) * (w.has(e, 'Vital') ? speedMul(w, e, m.run) : 1) * warmth(br, tick) * (m.sneak && !m.run ? 0.55 : 1) * (m.crawl ? 0.6 : 1) * (m.haul || 1) * (br?.job?.brisk && !m.run ? 1.35 : 1) * (tick - (m.clung ?? -9) < 3 ? m.drag : 1) / Math.sqrt(cost);   // rengo, enfermo o viejo: más lento (ai/vitality.js)   // acechando: pasos cortos   // enfermo: a media marcha
     // la casilla que sigue: si ya está cerca y hay otra después, la da por pasada (así redondea las esquinas)
     let last = m.path.length === 1;
     let tx = nx + 0.5, ty = ny + 0.5;

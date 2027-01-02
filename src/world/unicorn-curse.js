@@ -14,23 +14,23 @@
 //   El que la guardó decide si avisa. El que no sabe puede encontrarla buscando qué comer: unos la escupen y otros la comen (findFlesh, que llama EatStored en ai/jobs/villager-jobs.js).
 // Las tareas: ai/jobs/unicorn-curse-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=933';
+import { hourOf } from '../core/calendar.js?v=935';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=933';
-import { sentence } from './orders.js?v=933';
+import { spite } from '../ai/own-way.js?v=935';
+import { sentence } from './orders.js?v=935';
 import { allVillages } from './kingdoms.js';
 import { canPile } from './stockpile.js';
 import { childrenOf, nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
-import { creed } from './faith.js?v=933';
+import { creed } from './faith.js?v=935';
 import { feel } from './feelings.js';
-import { award } from './renown.js?v=933';
-import { wrong } from './brawl.js?v=933';
-import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=933';
+import { award } from './renown.js?v=935';
+import { wrong } from './brawl.js?v=935';
+import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=935';
 
 export const LASTS = 4 * TPD, HORN_USES = 8;
 const KEEPS = 4 * TPD, HOME_KEEPS = 10 * TPD, HARD = new Set(['mutageno', 'zombie']), EYES = 7.5;

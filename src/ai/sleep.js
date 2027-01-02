@@ -27,6 +27,8 @@ export function sleepStep(v, id, asleep, young, ticks = 1) {
   const h = hoursOf(id, young), k = SWING * 24 / TICKS_PER_DAY * ticks;
   return Math.max(0, Math.min(1, v + (asleep ? k / h : -k / (24 - h))));
 }
+// Cuántas horas le faltan dormir para quedar repuesto.
+export const oweHours = (v, id, young = false) => Math.max(0, RESTED - v) / SWING * hoursOf(id, young);
 // ¿Tiene que dormir ahora? asleep: ya está durmiendo. v: su sueño. own: es su hora.
 export const sleeps = (asleep, v, own, nap = NAP) => v < (asleep ? own ? RESTED : UP : own ? BED : nap);
 // Lo mismo, para una tarea que lo tiene quieto en su lugar (el nido, la madriguera): duerme si tiene sueño y si no, espera despierto.
