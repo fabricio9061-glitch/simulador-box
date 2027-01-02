@@ -11,7 +11,7 @@
 //   coraje    el que pelea al lado de alguien a quien admira se anima más (heart)
 //   un costo  el envidioso lo desafía a las piñas (brawl.js, 'fama'), y el pueblo del rey muerto no lo perdona (grudgeOf)
 // Para sumar un título: su línea en TITLES, su nombre en NAMES y quién llama a award.
-import { believes } from './tidings.js?v=904';
+import { believes } from './tidings.js?v=905';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText } from '../core/fx.js';
 import { SPECIES } from '../data/species.js';
@@ -20,26 +20,29 @@ import { mindOf, tickNow } from '../ai/mind.js';
 import { findPath } from '../ai/pathfinding.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, rankLabel, realmId } from './realm.js?v=904';
+import { capitalOf, rankLabel, realmId } from './realm.js?v=905';
 import { relation } from './diplomacy.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
 import { hitters } from './felt.js';
 import { hooks } from './mad.js';
+import { hash } from '../core/rng.js';
+import { greedOf, mourns } from './unicorn-folk.js?v=905';
 
+// shame: no es una hazaña, es una vergüenza y no se borra nunca (world/unicorn-curse.js)
 // w: cuánto pesa (0 a 1) · dread: si además da miedo · icon: su dibujo en la ficha
 export const TITLES = {
-  dragon: { w: 1, dread: 1, icon: 'drake' }, king: { w: 0.8, dread: 1, icon: 'crown' }, giant: { w: 0.8, dread: 1, icon: 'skull' }, unbeaten: { w: 0.55, dread: 1, icon: 'sword' },
+  dragon: { w: 1, dread: 1, icon: 'drake' }, king: { w: 0.8, dread: 1, icon: 'crown' }, giant: { w: 0.8, dread: 1, icon: 'skull' }, unicorn: { w: 0.6, shame: 1, icon: 'skull' }, unbeaten: { w: 0.55, dread: 1, icon: 'sword' },
   saver: { w: 0.5, icon: 'heart' }, wall: { w: 0.4, dread: 1, icon: 'axe' }, lion: { w: 0.35, dread: 1, icon: 'skull' }, bear: { w: 0.35, dread: 1, icon: 'skull' },
 };
 export const ORDER = Object.keys(TITLES);                                  // del más grande al más chico: el primero es el que se dice
 // Cada raza lo dice a su manera. Si son dos, el segundo es para una mujer.
 const NAMES = {
-  human: { dragon: ['Matadragones'], king: ['Matarreyes'], giant: ['Matagigantes'], unbeaten: ['El Invicto', 'La Invicta'], saver: ['El Salvador', 'La Salvadora'], wall: ['Rompemurallas'], lion: ['Mataleones'], bear: ['Mataosos'] },
-  orc: { dragon: ['Comedragones'], king: ['Tumbarreyes'], giant: ['Volteagigantes'], unbeaten: ['Nunca Cae'], saver: ['Lomo Ancho'], wall: ['Tumbapuertas'], lion: ['Comeleones'], bear: ['Comeosos'] },
-  dwarf: { dragon: ['Yunque de Dragones'], king: ['Quiebracoronas'], giant: ['Quiebragigantes'], unbeaten: ['El Inquebrantable', 'La Inquebrantable'], saver: ['Roca Firme'], wall: ['Quiebramuros'], lion: ['Puño de León'], bear: ['Puño de Oso'] },
-  elf: { dragon: ['Ocaso de Dragones'], king: ['Ocaso de Reyes'], giant: ['Ocaso de Gigantes'], unbeaten: ['El Intocable', 'La Intocable'], saver: ['Rama Amiga'], wall: ['Paso de Viento'], lion: ['Sombra del León'], bear: ['Sombra del Oso'] },
-  alien: { dragon: ['Apagadragones'], king: ['Apagarreyes'], giant: ['Apagagigantes'], unbeaten: ['Luz Entera'], saver: ['Luz Amiga'], wall: ['Luz Adelantada'], lion: ['Apagaleones'], bear: ['Apagaosos'] },
+  human: { dragon: ['Matadragones'], king: ['Matarreyes'], giant: ['Matagigantes'], unicorn: ['Mataunicornios'], unbeaten: ['El Invicto', 'La Invicta'], saver: ['El Salvador', 'La Salvadora'], wall: ['Rompemurallas'], lion: ['Mataleones'], bear: ['Mataosos'] },
+  orc: { dragon: ['Comedragones'], king: ['Tumbarreyes'], giant: ['Volteagigantes'], unicorn: ['Comeunicornios'], unbeaten: ['Nunca Cae'], saver: ['Lomo Ancho'], wall: ['Tumbapuertas'], lion: ['Comeleones'], bear: ['Comeosos'] },
+  dwarf: { dragon: ['Yunque de Dragones'], king: ['Quiebracoronas'], giant: ['Quiebragigantes'], unicorn: ['Quiebracuernos'], unbeaten: ['El Inquebrantable', 'La Inquebrantable'], saver: ['Roca Firme'], wall: ['Quiebramuros'], lion: ['Puño de León'], bear: ['Puño de Oso'] },
+  elf: { dragon: ['Ocaso de Dragones'], king: ['Ocaso de Reyes'], giant: ['Ocaso de Gigantes'], unicorn: ['Ocaso Blanco'], unbeaten: ['El Intocable', 'La Intocable'], saver: ['Rama Amiga'], wall: ['Paso de Viento'], lion: ['Sombra del León'], bear: ['Sombra del Oso'] },
+  alien: { dragon: ['Apagadragones'], king: ['Apagarreyes'], giant: ['Apagagigantes'], unicorn: ['Apagaunicornios'], unbeaten: ['Luz Entera'], saver: ['Luz Amiga'], wall: ['Luz Adelantada'], lion: ['Apagaleones'], bear: ['Apagaosos'] },
 };
 const WINS = 5, SAVES = 3, SOLO = 1200, FRESH = 260, EYES = 13;            // peleas seguidas para el invicto; rescates; hace cuánto no lo tocó otro para que cuente como solo; hasta cuándo el último golpe fue suyo; desde dónde se ve
 const HIT = new Set(['guerra', 'soldados', 'los aldeanos', 'cazado', 'pelea']);   // de qué se muere alguien a quien mató una persona
@@ -72,7 +75,7 @@ export const fame = (w, e, x) => weight(heard(w, e, x), false);
 // Cuánto le teme en una pelea: 0 si no sabe quién es.
 export function dread(w, e, x) { if (x == null || !knows(w, e, x)) return 0; return weight(heard(w, e, x), true); }
 // Cuánto lo respeta para seguirlo: el que lo admira, mucho; el envidioso, poco; el que lo odia, al revés.
-export function esteem(w, e, x) { const F = knows(w, e, x); return F ? fame(w, e, x) * ({ odio: -1, envidia: 0.2, admira: 1 }[F.m] ?? 0.5) : 0; }
+export function esteem(w, e, x) { const F = knows(w, e, x); return F ? fame(w, e, x) * ({ odio: -1, envidia: 0.2, admira: 1, asco: -0.6, miedo: -0.3, pena: 0 }[F.m] ?? 0.5) : 0; }
 export const hates = (w, e, x) => knows(w, e, x)?.m === 'odio';
 // Cuánto coraje le da tener cerca a alguien a quien admira.
 export function heart(w, e, pals) { if (!w.get(e, 'Brain')?.hum?.fame) return 0; let k = 0; for (const o of pals) if (o !== e) k = Math.max(k, knows(w, e, o)?.m === 'admira' ? fame(w, e, o) : 0); return k; }
@@ -90,6 +93,10 @@ export const slainBy = (r, tick) => (r?.slain ? Math.max(0, 1 - (tick - r.slain.
 function moodOf(w, o, x, k) {
   const T = w.get(x, 'Person').renown.t[k], mine = villageOf(townOf(w, o)), his = villageOf(townOf(w, x)), m = mindOf(w, o);
   if (k === 'king' && mine && T.realm === realmId(mine)) return 'odio';
+  if (TITLES[k].shame) {                                                  // cada uno decide qué le da: asco, pena, miedo, o admiración si él también quería el cuerno
+    const op = opinion(w, o, x), h = n => 0.2 * hash(o, x * 3 + n, 6420), S = { asco: 0.2 + 0.35 * m.social + 0.6 * mourns(w, o) - 0.4 * Math.max(0, op) - (T.why === 'save' ? 0.3 : 0) + h(1), pena: 0.12 + 0.3 * m.social + 0.5 * Math.max(0, op) + (T.why === 'save' ? 0.4 : 0) + h(2), miedo: 0.15 + 0.5 * m.nervous - 0.25 * Math.max(0, op) - (T.why === 'save' ? 0.1 : 0) + h(3), admira: greedOf(w, o, m) * 0.9 + h(4), nada: 0.35 };
+    return Object.keys(S).reduce((a, q) => (S[q] > S[a] ? q : a), 'nada');
+  }
   if (mine && his && realmId(mine) !== realmId(his) && relation(capitalOf(G.root, mine), realmId(his)).state === 'war') return 'nada';   // es del enemigo: le puede temer, pero no lo festeja
   if (lifeStage(w, o) === 'young') return 'admira';
   const f = w.get(o, 'Family'), g = w.get(x, 'Family'), kin = f?.partner === x || f?.mother === x || f?.father === x || g?.mother === o || g?.father === o || (f?.mother != null && f.mother === g?.mother);
@@ -108,6 +115,8 @@ export function learn(w, o, x, k, from = null) {
     bond(w, o, x, -0.7, false); feel(w, o, 'enojo', `${nameOf(w, x)} mató ${to(T.of)}`, t, 900);
     const mine = villageOf(townOf(w, o)), his = villageOf(townOf(w, x)), cap = mine && capitalOf(G.root, mine), r = cap && his && realmId(his) !== realmId(mine) ? relation(cap, realmId(his)) : null;
     if (r && r.slain?.by !== nameOf(w, x)) { r.slain = { of: T.of, by: nameOf(w, x), at: t }; r.opinion = Math.max(-1, r.opinion - 0.4); log(cap, `En ${factionOf(mine).name} ya saben quién mató ${to(T.of)}: fue ${withTitle(w, x, 'king')}`); }
+  } else if (TITLES[k].shame) {
+    bond(w, o, x, { asco: -0.25, miedo: -0.15, pena: T.why === 'save' ? 0.06 : 0, admira: 0.1 }[mood] ?? 0, false); if (mood !== 'nada') feel(w, o, { asco: 'asco', miedo: 'miedo', pena: 'tristeza', admira: 'curioso' }[mood], `${first(w, x)} mató a un unicornio${T.why === 'save' ? ', pero fue para salvar a los suyos' : ''}`, t, 400);
   } else if (mood === 'admira') { bond(w, o, x, 0.12 + 0.3 * TITLES[k].w * (0.5 + mindOf(w, o).social), false); F.cheer = t + Math.round(TPD * 0.6); feel(w, o, 'alegria', `${first(w, x)} es ${called(w, x, k)}`, t, 300); }
   else if (mood === 'envidia') { bond(w, o, x, -0.12, false); F.itch = t + 200 + Math.round(600 * (1 - mindOf(w, o).bold)); }
   return true;
@@ -116,7 +125,7 @@ export function learn(w, o, x, k, from = null) {
 // ---- ganarlo ----
 const to = of => `a ${of}`.replace(/^a el /, 'al ');               // «al rey», «al Coloso»
 const DEED = {
-  dragon: () => 'mató al dragón', king: T => `mató ${to(T.of)}`, giant: T => `venció ${to(T.of)}`, unbeaten: () => `ganó ${WINS} peleas seguidas`, saver: () => `ya salvó a ${SAVES} personas`,
+  unicorn: T => `mató a un unicornio${T.why === 'save' ? ', para salvar a alguien que quería' : ''}`, dragon: () => 'mató al dragón', king: T => `mató ${to(T.of)}`, giant: T => `venció ${to(T.of)}`, unbeaten: () => `ganó ${WINS} peleas seguidas`, saver: () => `ya salvó a ${SAVES} personas`,
   wall: T => `entró antes que nadie en ${T.of}`, lion: () => 'mató a un león sin ayuda de nadie', bear: () => 'mató a un oso sin ayuda de nadie',
 };
 // at: quién lo hizo; T: { of: a quién o adónde, realm }; helpers: los que también le pegaron.
@@ -126,9 +135,10 @@ export function award(w0, e, k, T = {}, helpers = []) {
   if (had) { if (k === 'king') R.t[k] = { ...T, at: t }; return false; }
   R.t[k] = { ...T, at: t }; tally(`título:${k}`);
   const did = DEED[k](T), v = villageOf(townOf(w, e)), help = helpers.length ? `, con la ayuda de ${helpers.length > 2 ? 'los suyos' : helpers.map(o => nameOf(w, o)).join(' y ')}` : '';
-  log(v, `Hazaña: ${nameOf(w, e)} ${did}${help}. Desde hoy es ${called(w, e, k)}`);
+  if (TITLES[k].shame) log(v, `${nameOf(w, e)} ${did}. Desde hoy es ${called(w, e, k)}: la mano le quedó manchada, y eso no se borra`);
+  else log(v, `Hazaña: ${nameOf(w, e)} ${did}${help}. Desde hoy es ${called(w, e, k)}`);
   if (G.root && (k === 'dragon' || k === 'king' || k === 'giant')) G.root.headline = { title: titleName(w, e, k), text: `${nameOf(w, e)}${v ? `, de ${factionOf(v).name},` : ''} ${did}${help}.` };
-  feel(w, e, 'orgullo', did, t, TPD / 2);
+  if (!TITLES[k].shame) feel(w, e, 'orgullo', did, t, TPD / 2);
   const p = w.get(e, 'Position'); if (p) floatText(p.x, p.y - 1.2, `¡${titleName(w, e, k)}!`, '#ffcf7a', 'human');
   for (const o of helpers) if (w.has(o, 'Brain')) feel(w, o, 'orgullo', `ayudó a ${first(w, e)}: ${did}`, t, TPD / 4);
   for (const o of w.query('Person', 'Brain', 'Position')) { const b = w.get(o, 'Brain'); if (o !== e && !b.asleep && !b.inside && gap(w, o, e) < EYES) learn(w, o, e, k); }   // los que lo vieron
@@ -184,7 +194,7 @@ export function renownSystem(w, grid, root, rng, tick) {
     for (const o of folk) {
       if (o === a) continue; const q = w.get(o, 'Position'); if (Math.abs(q.x - pa.x) > 3 || Math.abs(q.y - pa.y) > 3 || atWar(w, a, o)) continue;
       const m = mindOf(w, a); if (rng() > 0.12 + 0.45 * m.social) continue;
-      const x = heroes.find(h => h !== o && (h === a ? m.bold > 0.45 || opinion(w, a, o) > 0.3 : mine?.[h]) && titlesOf(w, h).some(k => (h === a || mine[h].k.includes(k)) && !knows(w, o, h)?.k.includes(k))); if (x == null) continue;
+      const x = heroes.find(h => h !== o && (h === a ? m.bold > 0.45 || opinion(w, a, o) > 0.3 || w.get(h, 'Person').renown.t.unicorn : mine?.[h]) && titlesOf(w, h).some(k => (h === a || mine[h].k.includes(k)) && !knows(w, o, h)?.k.includes(k))); if (x == null) continue;
       const k = titlesOf(w, x).find(k => (x === a || mine[x].k.includes(k)) && !knows(w, o, x)?.k.includes(k));
       if (learn(w, o, x, k, a)) { tally('cuentaHazaña'); floatText(pa.x, pa.y - 1.2, '¿Te enteraste?', '#f4e6c8', 'people'); break; }
     }
@@ -229,7 +239,7 @@ export const RENOWN_JOBS = {
     start(ctx, e, job) {
       const { w } = ctx, x = job.who = w.get(e, 'Brain').hum?.cheers ?? null; job.t = 0; job.lead = x === e; if (x == null || !w.has(x, 'Person')) return;
       if (job.lead) { w.get(e, 'Mover').path.length = 0; job.ok = true; job.label = 'Con los que vinieron a festejar su hazaña'; return; }
-      job.of = heard(w, e, x)[0] ?? null; job.spot = job.of && spotBy(ctx, e, x); job.ok = !!job.spot; if (job.ok) job.label = `Va a felicitar a ${withTitle(w, x, job.of)}`;
+      job.of = heard(w, e, x).find(k => !TITLES[k].shame) ?? null; job.spot = job.of && spotBy(ctx, e, x); job.ok = !!job.spot; if (job.ok) job.label = `Va a felicitar a ${withTitle(w, x, job.of)}`;
     },
     step(ctx, e, job) {
       const { w, tick } = ctx, x = job.who, b = w.get(e, 'Brain'), m = w.get(e, 'Mover'), p = w.get(e, 'Position'), n = w.get(e, 'Needs'); if (!job.ok || !w.has(x, 'Health') || ++job.t > 900) return 'FAIL';
@@ -254,18 +264,18 @@ export function renownThought(w, e, tick) {
   const b = w.get(e, 'Brain'), H = b.hum, j = b.job, who = x => first(w, x);
   if (j?.type === 'Cheer') return j.lead ? '¿Todo esto es por mí?' : w.has(j.who, 'Person') && j.of ? `¡${who(j.who)}! ¡${titleName(w, j.who, j.of)}!` : '';
   for (const [x, F] of Object.entries(H?.fame ?? {})) if (tick - F.at < TPD / 3 && w.has(+x, 'Person')) { const k = heard(w, e, +x)[0]; if (!k) continue;
-    if (F.m === 'odio') return `${who(+x)} mató a los nuestros. Eso no se lo perdono.`; if (F.m === 'envidia') return `Todos hablan de ${who(+x)}. Yo también podría.`; if (F.m === 'admira') return `${who(+x)} es ${called(w, +x, k)}. ¡Y lo conozco!`; }
+    if (TITLES[k].shame) return { asco: `No le puedo ni mirar la mano a ${who(+x)}.`, miedo: `El que mata a un unicornio trae desgracia. Que ${who(+x)} no se me acerque.`, pena: `Pobre ${who(+x)}. Con eso se carga toda la vida.`, admira: `${who(+x)} se animó. Yo no sé si hubiera podido.` }[F.m] ?? ''; if (F.m === 'odio') return `${who(+x)} mató a los nuestros. Eso no se lo perdono.`; if (F.m === 'envidia') return `Todos hablan de ${who(+x)}. Yo también podría.`; if (F.m === 'admira') return `${who(+x)} es ${called(w, +x, k)}. ¡Y lo conozco!`; }
   return '';
 }
-const FEEL = { admira: ['Lo admira', 'La admira'], envidia: ['Le tiene envidia', 'Le tiene envidia'], odio: ['No lo perdona', 'No la perdona'], nada: ['Sabe quién es', 'Sabe quién es'] };
+const FEEL = { asco: ['Le da asco', 'Le da asco'], miedo: ['Le tiene miedo', 'Le tiene miedo'], pena: ['Le da pena', 'Le da pena'], admira: ['Lo admira', 'La admira'], envidia: ['Le tiene envidia', 'Le tiene envidia'], odio: ['No lo perdona', 'No la perdona'], nada: ['Sabe quién es', 'Sabe quién es'] };
 // Las hazañas que conoce este: [[qué siente, de quién]].
 export const heardRows = (w, e) => Object.entries(w.get(e, 'Brain')?.hum?.fame ?? {}).filter(([x]) => w.has(+x, 'Person') && heard(w, e, +x).length).slice(-6).map(([x, F]) => [F.m, `${withTitle(w, +x, heard(w, e, +x)[0])}${F.from ? ` (se lo contó ${F.from})` : ''}`, `${FEEL[F.m][fem(w, +x) ? 1 : 0]}:`]);
 // Para su ficha: los títulos con lo que hizo, y cómo lo tomaron los demás.
 export function renownCard(w, e) {
   const R = w.get(e, 'Person')?.renown, L = titlesOf(w, e); if (!R || !(L.length || R.saves || R.win > 1)) return null;
-  const by = { admira: 0, envidia: 0, odio: 0, nada: 0 }; let fear = 0;
+  const by = { admira: 0, envidia: 0, odio: 0, nada: 0, asco: 0, miedo: 0, pena: 0 }; let fear = 0;
   if (L.length) for (const o of w.query('Person', 'Brain')) { const F = o !== e && heard(w, o, e).length ? knows(w, o, e) : null; if (F) { by[F.m]++; if (atWarSafe(w, o, e)) fear++; } }
-  return { titles: L.map(k => ({ k, name: titleName(w, e, k), icon: TITLES[k].icon, day: Math.floor(R.t[k].at / TPD) + 1, did: DEED[k](R.t[k]), n: R.n[k] })), by, fear, know: by.admira + by.envidia + by.odio + by.nada, win: R.win ?? 0, saves: R.saves ?? 0 };
+  return { titles: L.map(k => ({ k, name: titleName(w, e, k), icon: TITLES[k].icon, day: Math.floor(R.t[k].at / TPD) + 1, did: DEED[k](R.t[k]), n: R.n[k] })), by, fear, know: Object.values(by).reduce((a, n) => a + n, 0), win: R.win ?? 0, saves: R.saves ?? 0 };
 }
 const atWarSafe = (w, a, b) => here(w) && G.root != null && atWar(w, a, b);
 export const fameWord = (w, e) => { const L = titlesOf(w, e); return L.length ? L.slice(0, 2).map(k => titleName(w, e, k)).join(' y ') : null; };   // va con el muerto, a su tumba (farewell.js)

@@ -5,8 +5,8 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=904';
-import { changeYear } from './year-change.js?v=904';
+import { YEAR_DAYS } from './calendar.js?v=905';
+import { changeYear } from './year-change.js?v=905';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -38,6 +38,7 @@ function saveBrain(b) {
   // Al abrir vuelve a elegir su tarea. Conserva el objetivo, sin dar por hecho lo que estaba intentando.
   if (b.plan) out.plan = { ...b.plan, steps: [...b.plan.steps], on: false, base: undefined };
   for (const k of ['shook', 'alarm', 'ire', 'aware', 'retreat', 'call']) if (b[k] != null) out[k] = b[k];
+  if (b.job?.type === 'Craft' && b.job.paid && !b.job.done) out.took = { st: b.job.st, n: b.job.paid, whose: b.job.whose };   // lo que había sacado del almacén para el taller: al abrir vuelve a su lugar (se perdía)
   return out;
 }
 // Datos de cada entidad que dependen de la tarea en curso: se vacían y la IA vuelve a decidir.
@@ -88,6 +89,11 @@ export function deserialize(save, World) {
   for (const [name, rows] of Object.entries(save.world.stores)) world.stores.set(name, new Store(name === 'Brain' ? rows.map(([id, b]) => [id, newBrain(b)]) : name === 'Mover' ? rows.map(([id, m]) => [id, newMover(m)]) : rows));   // todos con la misma forma (being.js)
   for (const [id, p] of [...world.stores.get('Position') ?? []]) if (p.x == null || p.y == null) for (const s of world.stores.values()) s.delete(id);   // los restos de una golondrina que se perdió persiguiendo una mosca sin lugar (hasta la v816)
   for (const inv of world.stores.get('Inventory')?.values() ?? []) inv.cap ??= Infinity;   // JSON no guarda Infinity (queda null): sin esto el almacén no aceptaba nada más después de cargar
+  for (const [e, b] of save.world.stores.Brain ?? []) if (b?.took) {
+    const { st, n, whose } = b.took, inv = world.get(st, 'Inventory'), B = world.get(e, 'Brain'); delete B.took; if (!inv) continue;
+    for (const k in n) inv.items[k] = (inv.items[k] ?? 0) + n[k];
+    const v = whose && [save.village, ...(save.village?.rivals ?? []), ...(save.village?.colonies ?? [])].find(t => t?.storage === st); if (v?.own) for (const o in whose) if (v.own[o]) v.own[o].g.wheat = (v.own[o].g.wheat ?? 0) + whose[o];
+  }
   const applyGrid = grid => {
     for (const k of GRID_ARRAYS) if (save.grid[k]) grid[k] = unpackArray(save.grid[k]);   // partidas viejas: sin peces
     for (const k of GRID_LISTS) if (save.grid[k]) grid[k] = save.grid[k];

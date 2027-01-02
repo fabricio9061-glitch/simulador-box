@@ -19,20 +19,20 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=904';
+import { share as raceShare } from '../ai/own-way.js?v=905';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=904';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=905';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { DRY_MEATS, isRaw } from '../data/meats.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=904';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=904';
-import { shopRows, shopOfOne } from './shops.js?v=904';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=904';
-import { homeFood, ownShare, pantries } from './pantry.js?v=904';
+import { deciders, headIn } from './polity.js?v=905';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=905';
+import { shopRows, shopOfOne } from './shops.js?v=905';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=905';
+import { homeFood, ownShare, pantries } from './pantry.js?v=905';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -97,7 +97,7 @@ export function homeTax(w, v, e, n) { const R = formOf(v) === 'tribute' ? headIn
 export function deposit(w, v, e, all, tick) {
   if (!owned(v)) return; const R = formOf(v) === 'tribute' ? headIn(v) : null; let hid = false, gave = 0; const items = Object.fromEntries(Object.entries(all).map(([k, n]) => [k, isRaw(k) ? Math.min(n, PORTION) : n]));
   for (const [k, n] of Object.entries(items)) {
-    if (!(n > 0) || VALUE[k] == null) continue; let part = 0;
+    if (!(n > 0) || VALUE[k] == null) continue; let part = 0; if (k === 'bread') { const rest = handLoaves(w, v, e, n); give(v, e, k, rest); continue; }   // el trigo ya pagó lo suyo cuando lo guardaron
     if (R != null && R !== e && live(w, R)) {
       const A = acct(v, e), due = n * dueTo(w, R) + (A.tax ?? 0);
       if (evades(w, v, e, R)) hid = true; else { part = Math.min(n, Math.floor(due)); A.tax = r3(due - part); }
@@ -108,6 +108,29 @@ export function deposit(w, v, e, all, tick) {
   if (hid && hash(e, Math.floor(tick / 300), 821) < 0.12) {              // quien manda se da cuenta algunas veces
     note(w, e, tick, 'hid', R); bond(w, R, e, -0.08, false); log(v, tick, `${nameOf(w, R)} descubrió que ${nameOf(w, e)} no le daba su parte`);
   }
+}
+
+// ---- el pan ----
+// El que muele lleva trigo de varios: primero el suyo, después lo que no es de nadie y después el de los que más tienen. El pan vuelve a cada dueño, y el que lo hizo se queda con
+// una parte por el trabajo, como los molineros de verdad (la maquila: en.wikipedia.org/wiki/Multure). Antes el trigo se descontaba y el pan quedaba entero a nombre del que horneaba.
+const TOLL = 8;                                                          // de cada ocho panes de trigo ajeno, uno es para quien lo hizo
+export function grainOf(w, v, e, store, n, tick) {
+  if (!owned(v) || !store) return null; settleTown(w, v, store, tick); const out = {}, pull = (o, q) => { if (q > 0) { give(v, o, 'wheat', -q); out[o] = (out[o] ?? 0) + q; n -= q; } };
+  pull(e, Math.min(n, mine(v, e, 'wheat'))); const free = Math.min(n, freeIn(v, store, 'wheat')); if (free > 0) { out.all = free; n -= free; }
+  for (const o of Object.keys(v.own).sort((a, b) => mine(v, b, 'wheat') - mine(v, a, 'wheat'))) if (n > 0) pull(+o, Math.min(n, mine(v, o, 'wheat')));
+  return out;
+}
+export function grainBack(w, v, whose, part) { if (owned(v)) for (const o in whose) { const q = Math.round(whose[o] * part); if (o !== 'all' && q > 0 && live(w, +o)) give(v, +o, 'wheat', q); } }
+// Cuántos panes de los que trae son de cada uno. Se queda anotado en quien los lleva hasta que los guarda.
+export function owedLoaves(w, e, whose, n) {
+  if (!whose) return; const all = Object.values(whose).reduce((a, b) => a + b, 0), D = (w.get(e, 'Brain').loaves ??= {}); let others = 0;
+  for (const o in whose) if (+o !== e && all) { const q = Math.round(whose[o] / all * n); if (q) { D[o] = (D[o] ?? 0) + q; others += q; } }
+  for (let t = Math.floor(others / TOLL); t > 0; t--) { const o = Object.keys(D).reduce((a, b) => (D[b] > D[a] ? b : a)); D[o]--; }
+}
+function handLoaves(w, v, e, n) {                                          // los guarda a nombre de cada uno; devuelve los que son suyos
+  const B = w.get(e, 'Brain'), D = B.loaves; if (!D) return n; B.loaves = undefined;
+  for (const o of Object.keys(D)) { const q = Math.min(n, D[o]); if (q > 0) { if (o !== 'all' && live(w, +o)) give(v, +o, 'bread', q); n -= q; } }
+  return n;
 }
 
 // ---- comer ----

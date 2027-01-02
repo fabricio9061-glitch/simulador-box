@@ -13,7 +13,7 @@ import { ORE } from './ores.js';
 import { caveForm } from './caves.js';
 import { caveDen } from './bear-cave.js';
 import { insideDen } from './bear-den.js';
-import { childrenOf, nameOf } from './family.js';
+import { childrenOf, moveIn, nameOf } from './family.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { rehome } from './housing.js';
@@ -32,7 +32,7 @@ export function caveNear(w, grid, v, tick) {
 export function settleCave(w, grid, v, k, who, tick) {
   const c = grid.caves[k], e = w.create(); w.add(e, 'Position', { x: c.x + 0.5, y: c.y + 0.5, face: 1 });
   w.add(e, 'Structure', { kind: 'hut', folk: 'neander', cave: k, name: c.name, beds: BEDS[caveForm(grid, k).form], level: 1, by: [who], owners: [], village: v.id ?? 0 });
-  v.huts.push(e); rehome(w, v); say(v, tick, `${nameOf(w, who)} encontró vacía la ${lowName(c)}, y desde hoy es casa del grupo`, true); return e;
+  v.huts.push(e); moveIn(w, who, e); const p = w.get(who, 'Family')?.partner; if (p != null && w.has(p, 'Home') && (w.get(p, 'Home').village ?? 0) === (v.id ?? 0)) moveIn(w, p, e); rehome(w, v); say(v, tick, `${nameOf(w, who)} encontró vacía la ${lowName(c)}, y desde hoy es casa del grupo`, true); return e;
 }
 
 // ---- las marcas ----
@@ -50,7 +50,7 @@ export function reasonOf(w, e, tick) {
   return out.sort((a, c) => c.pull - a.pull)[0] ?? null;
 }
 // Dónde hay tierra roja: al lado de una veta de hierro, si hay una cerca de la cueva.
-export function redNear(grid, c) { let best = null, bd = REACH; for (const i of grid.oreList ?? []) if (grid.ore[i] === ORE.IRON) { const x = i % grid.w, y = (i / grid.w) | 0, d = Math.hypot(x - c.x, y - c.y); if (d < bd) { bd = d; best = [x, y]; } } return best; }
+export function redNear(grid, c) { let best = null, bd = 18; for (const i of grid.oreList ?? []) if (grid.ore[i] === ORE.IRON) { const x = i % grid.w, y = (i / grid.w) | 0, d = Math.hypot(x - c.x, y - c.y); if (d < bd) { bd = d; best = [x, y]; } } return best; }
 export const freeWall = c => (c.art?.length ?? 0) < ROOM;
 export function leaveMark(w, v, c, e, R, col, tick) {
   const M = memo(w, e); M.at = tick; M.done.push(R.id); if (M.done.length > 12) M.done.shift(); const first = !c.art?.length;

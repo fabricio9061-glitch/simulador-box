@@ -8,8 +8,8 @@ import { burst } from '../../core/fx.js';
 import { feel } from '../../world/feelings.js';
 import { practice } from '../../world/skills.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=904';
-import { bearIn, caveNear, caveOf, freeWall, leaveMark, lowName, memo, peopleIn, reasonOf, redNear, settleCave } from '../../world/cave-art.js?v=904';
+import { isNeander } from '../../data/races.js?v=905';
+import { bearIn, caveNear, caveOf, freeWall, leaveMark, lowName, memo, peopleIn, reasonOf, redNear, settleCave } from '../../world/cave-art.js?v=905';
 
 const goTo = (ctx, e, x, y, adjacent = false) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { adjacent, maxNodes: 9000 }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
@@ -23,10 +23,10 @@ export function caveScores(ctx, e, S) {
   if (!isNeander(w, e) || lifeStage(w, e) === 'young' || v.trek || n.hunger < 0.4 || (n.thirst ?? 1) < 0.35 || n.energy < 0.3) return;
   if (job === 'SeeCave') S.SeeCave = 0.72;
   else if (can('SeeCave') && hour > 6 && hour < 17 && caveOf(w, v) == null && !other(ctx, 'SeeCave', e) && caveNear(w, grid, v, tick) >= 0) S.SeeCave = (w.get(e, 'Home')?.hut == null ? 0.62 : 0.28) + 0.25 * m.curious;   // sin techo, es lo primero que se busca
-  if (job === 'PaintCave') { S.PaintCave = 0.7; return; }
+  if (job === 'PaintCave') { S.PaintCave = b.job.left < 240 ? 0.95 : 0.7; return; }   // con la mano ya en la pared, termina
   if (!can('PaintCave') || hour < 7.5 || hour > 16.5 || n.hunger < 0.5 || tick - memo(w, e).at < TPD * 0.8) return;
   const h = caveOf(w, v), c = h != null ? grid.caves?.[w.get(h, 'Structure').cave] : null; if (!c || !freeWall(c) || other(ctx, 'PaintCave', e)) return;
-  const R = reasonOf(w, e, tick); if (R) S.PaintCave = 0.36 + 0.28 * m.curious + R.pull;
+  const R = reasonOf(w, e, tick); if (R) S.PaintCave = 0.36 + 0.28 * m.curious + R.pull + (memo(w, e).has ? 0.15 : 0);
 }
 
 export const CAVE_JOBS = {

@@ -5,7 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=904';
+import { civicOf, isCivic } from '../data/race-town.js?v=905';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -16,7 +16,7 @@ import { cartSpot, fireSpot } from './camp-fire.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=904';
+import { burntStage } from './cactus-fire.js?v=905';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan

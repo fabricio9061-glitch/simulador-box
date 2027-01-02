@@ -12,18 +12,19 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf, sightOf, fovOf, heading } from '../ai/mind.js';
 import { driftE } from '../ai/inner.js';
-import { spite } from '../ai/own-way.js?v=904';
+import { spite } from '../ai/own-way.js?v=905';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coverECS, inView } from './view.js';
 import { feel } from './feelings.js';
 import { bond, opinion } from './social.js';
 import { nameOf } from './family.js';
-import { lived } from './life.js?v=904';
-import { creed, nudge, godById } from './faith.js?v=904';
+import { lived } from './life.js?v=905';
+import { creed, nudge, godById } from './faith.js?v=905';
 import { hasSpear, sparesFor, quarryOf } from './hunting.js';
-import { canShoot } from './bow.js?v=904';
+import { canShoot } from './bow.js?v=905';
 import { allVillages, factionOf } from './kingdoms.js';
+import { slew } from './unicorn-curse.js?v=905';
 
 const AGAIN = 0.15 * TPD, TALK = 8 * TPD, LEGEND = 3;
 const at = (w, e) => w.get(e, 'Position'), dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), F = (w, e) => w.get(e, 'Sex')?.sex === 'F', clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -102,11 +103,11 @@ function protect(w, grid, e, u, K, tick) {
     K.guard = { who: o, u, yes, until: tick + TPD / 3 }; if (yes) w.get(e, 'Brain').nextThink = tick; else feel(w, e, 'miedo', `${nameOf(w, o)} quiere matar al unicornio`, tick, 300); return;
   }
 }
-// Lo mataron. Al que lo había visto y lo quería le duele; el que lo mató se queda con el cuerno, y a veces con el peso de haberlo hecho.
+// Lo mataron. Al que lo había visto y lo quería le duele; el que lo mató se queda con el cuerno, a veces con el peso de haberlo hecho, y marcado de por vida (world/unicorn-curse.js).
 export function uniSlain(w, grid, e, tick) {
   const K = (w.get(e, 'Brain').uni ??= { st: 'near', at: tick, n: 1, believe: true }), m = mindOf(w, e), sad = 0.45 * m.social + 0.35 * m.nervous + 0.2 * hash(e, 13, 6323) > 0.5; K.greed = 0; K.slew = sad ? 'sorry' : 'proud'; K.at = tick;
-  feel(w, e, sad ? 'tristeza' : 'orgullo', sad ? 'mató al unicornio y no se siente bien' : 'consiguió el cuerno del unicornio', tick, TPD / 3); const M = w.get(e, 'Mood'); if (M && sad) M.stress = Math.min(0.9, M.stress + 0.15);
-  tally(grid, 'unicornioCuerno'); (grid.uniNews ??= []).push(`${nameOf(w, e)} mató al unicornio para quedarse con el cuerno`);
+  feel(w, e, sad ? 'tristeza' : 'orgullo', sad ? 'mató al unicornio y no se siente bien' : 'consiguió el cuerno del unicornio', tick, TPD / 3); slew(w, grid, e, tick, K.why); const M = w.get(e, 'Mood'); if (M && sad) M.stress = Math.min(0.9, M.stress + 0.15);
+  tally(grid, 'unicornioCuerno'); (grid.uniNews ??= []).push(K.why === 'save' ? `${nameOf(w, e)} mató al unicornio para salvar a ${w.has(K.for, 'Person') ? nameOf(w, K.for) : 'los suyos'}` : K.why ? `${nameOf(w, e)} mató al unicornio por su carne` : `${nameOf(w, e)} mató al unicornio para quedarse con el cuerno`);
 }
 // Cómo le cae a cada uno la noticia (world/tidings.js): cuánto le duele.
 export const mourns = (w, e) => { const b = w.get(e, 'Brain'), K = b?.uni; return b?.lapPal != null ? 0.6 : sawUni(K) && !K.greed ? (K.st === 'fear' ? 0.05 : 0.4) : K?.believe ? 0.15 : 0; };
@@ -164,9 +165,10 @@ export function uniMindThought(w, e, tick) {
   const b = w.get(e, 'Brain'), K = b?.uni, j = b?.job?.type, a = F(w, e) ? 'a' : 'o'; if (!K || !w.has(e, 'Person') || b.asleep) return '';
   if (j === 'WatchUni') return { awe: 'Que nadie haga ruido. Existe. Existe de verdad.', near: 'Despacito. Un paso más. No te vayas.', fear: 'Eso no tendría que existir.', doubt: 'No. No puede ser. Estoy cansad' + a + ', nada más.' }[K.st] ?? '';
   if (j === 'GuardUni') return `¡A él no! Va a tener que pasar por encima mío.`; if (j === 'SeekUni') return `${first1(w, K.from)} dijo que fue por acá. Si está, lo voy a ver.`;
-  if (j === 'HuntGame' && isUni(w, b.job.prey)) return b.job.phase === 'butcher' ? 'El cuerno es mío.' : 'Un cuerno así no lo tiene nadie. Vale más que todo lo que hay en el pueblo.';
+  if (j === 'HuntGame' && isUni(w, b.job.prey)) return b.job.phase === 'butcher' ? K.why ? 'Con esto alcanza. Tiene que alcanzar.' : 'El cuerno es mío.' : K.why === 'save' ? `Perdoname, pero ${first1(w, K.for)} se me muere.` : K.why ? 'Una vez más. No me queda otra.' : 'Un cuerno así no lo tiene nadie. Vale más que todo lo que hay en el pueblo.';
   const t = tick - K.at; if (t > 3 * TPD && !K.n || hash(e, Math.floor(tick / 500), 6340) > (t < TPD / 2 ? 0.5 : t < 6 * TPD ? 0.18 : 0.05)) return '';
   if (K.slew) return K.slew === 'sorry' ? 'Tengo el cuerno. Y no puedo dejar de ver cómo me miraba.' : 'Que hablen. El cuerno lo tengo yo.'; if (K.sorry) return 'Lo tuve ahí nomás y se me aflojaron las manos. Mejor así.';
+  if (K.greed && K.why) return K.why === 'save' ? `Dicen que la carne del unicornio salva. ${first1(w, K.for)} no puede esperar.` : 'Dicen que con su carne uno no se muere.';
   if (K.greed) return K.armed === 0 ? 'Ese cuerno vale una fortuna. Si tuviera con qué cazarlo...' : 'No puedo dejar de pensar en ese cuerno.';
   if (!K.n) return K.believe ? `${first1(w, K.from)} vio un unicornio. ¡Un unicornio!` : `¿Un unicornio? A ${first1(w, K.from)} le dio mucho el sol.`;
   if (K.st === 'doubt') return 'Me pareció ver... No, mejor no digo nada.'; if (K.mocked && hash(e, Math.floor(tick / 500), 6341) < 0.4) return 'Que se rían. Yo sé lo que vi.'; if (K.st === 'fear') return 'Ojalá no lo vuelva a cruzar.';
@@ -178,6 +180,6 @@ export function uniMindText(w, e, tick) {
   if (K.n) L.push(`Vio al unicornio ${K.n > 1 ? `${K.n} veces` : 'una vez'}${K.st === 'doubt' ? ', pero cree que se lo imaginó' : K.take === 'sign' ? `, y cree que fue una señal${god ? ` de ${god}` : ' del cielo'}` : K.take === 'luck' ? ', y cree que le trae suerte' : ''}.`);
   else if (tick - K.at < TALK || K.believe) L.push(`${first1(w, K.from)} le contó del unicornio y ${K.believe ? 'le cree' : 'se rio'}.`);
   if (K.close) L.push('Llegó a estar a unos pasos de él.'); if (K.mocked) L.push(`Lo contó y se le rieron ${K.mocked > 1 ? `${K.mocked} veces` : 'una vez'}.`); if (K.vain && !K.n) L.push('Salió a buscarlo y no lo encontró.'); if (K.saved) L.push('Se puso adelante para que no lo mataran.');
-  if (K.slew) L.push(`Lo mató para quedarse con el cuerno${K.slew === 'sorry' ? ', y le pesa' : ''}.`); else if (K.sorry) L.push('Iba a matarlo por el cuerno, pero no pudo.'); else if (K.shamed) L.push('Iba a matarlo por el cuerno y lo frenaron.'); else if (K.greed) L.push(`Quiere el cuerno: es ${g ? 'ambiciosa' : 'ambicioso'} y sabe lo que vale.`);
+  if (K.slew) L.push(`Lo mató ${K.why === 'save' ? 'para salvar a alguien que quería' : K.why ? 'por su carne' : 'para quedarse con el cuerno'}${K.slew === 'sorry' ? ', y le pesa' : ''}.`); else if (K.sorry) L.push('Iba a matarlo por el cuerno, pero no pudo.'); else if (K.shamed) L.push('Iba a matarlo por el cuerno y lo frenaron.'); else if (K.greed && K.why) L.push(K.why === 'save' ? `Quiere la carne del unicornio para salvar a ${first1(w, K.for)}.` : 'Quiere la carne del unicornio para no morirse.'); else if (K.greed) L.push(`Quiere el cuerno: es ${g ? 'ambiciosa' : 'ambicioso'} y sabe lo que vale.`);
   return L.join(' ');
 }
