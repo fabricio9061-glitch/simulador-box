@@ -8,9 +8,9 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { NEST, nests, GLOBO, BAGRE } from '../world/fish-ways.js';
-import { tuft } from './flesh.js?v=943';
-import { TILE } from './terrain-render.js?v=943';
-import { inWater } from './water.js?v=943';
+import { tuft } from './flesh.js?v=944';
+import { TILE } from './terrain-render.js?v=944';
+import { inWater } from './water.js?v=944';
 import { deadEgg, PALE } from '../world/egg-fate.js';
 
 const PELAGIC = new Set([2, 3, 4, 6, 8, 9]), TX = 16;
