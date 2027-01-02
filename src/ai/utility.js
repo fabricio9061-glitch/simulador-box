@@ -36,10 +36,11 @@ import { findHarvest, plantOf, isFungus } from '../world/harvest.js';
 import { foodIn, seedsIn, findFarmWork, gleanSpot, manureSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
 import { hasTackle } from '../world/bow.js';
+import { skill } from '../world/skills.js';
 import { demand, KINDS } from '../world/build.js';
 import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=923';
 import { mineScore } from '../world/coal-mine.js';
-import { fishes } from '../world/fishing.js';
+import { fishes, shoreSpot } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
 import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=923';
 import { workFactor } from '../world/society.js?v=923';
@@ -151,6 +152,23 @@ import { pledged } from '../world/plea.js?v=923';
 const WORK = ['Honey', 'Uproot', 'Woodland', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Manure', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'WaterHerd', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
+// ¿Tiene la caña en la mano y la orilla ahí nomás? Entonces pesca antes que cruzar media isla por una mata: los que llevaban caña pasaban hambre buscando bayas (v906).
+function waterBy(ctx, e, job) {
+  if (!hasTackle(ctx.w, e)) return false; if (job === 'FishShore') return true;
+  const b = ctx.w.get(e, 'Brain'); if (b.shoreAt > ctx.tick) return !!b.shoreBy;
+  const p = ctx.w.get(e, 'Position'); b.shoreAt = ctx.tick + 90; return b.shoreBy = !!shoreSpot(ctx.grid, Math.floor(p.x), Math.floor(p.y), 12);
+}
+// El pescador que ve la despensa vacía tiene más ganas de ir al agua, y más el que quiere a su gente o sabe pescar. Con las ganas de siempre (0,54) lo tapaba cualquier cosa: en un día
+// entero, con diez cañas y el agua al lado, no salía nadie. Si la bolsa llena de leña o semillas no le deja lugar para un pez, primero la vacía (v927).
+function fishersCare(ctx, e, o) {
+  const { w, village: v } = ctx, b = w.get(e, 'Brain'); if (b.task !== 'fisher' || !v?.lowFood || !hasTackle(w, e)) return;
+  const will = (0.12 + 0.28 * mindOf(w, e).social + 0.12 * skill(w, e, 'fish')) * (v.lowFood === 2 ? 1 : 0.4), inv = w.get(e, 'Inventory');
+  if (o.FishShore > 0 && o.FishShore < 0.9) o.FishShore += will;
+  if (o.FishBoat > 0 && o.FishBoat < 0.9) o.FishBoat += will * (o.FishShore > 0 ? mindOf(w, e).bold : 1);   // en bote se tarda mucho más: con apuro, solo el atrevido lo prefiere a la orilla
+  if (inv && inv.cap - total(inv) < 2 && o.Haul > 0 && o.Haul < 0.9) o.Haul += will;
+  const st = w.get(e, 'Home')?.storage, q = st != null && w.has(st, 'Inventory') ? w.get(st, 'Position') : null, p = w.get(e, 'Position');
+  if (inv && q && b.job?.type !== 'FishShore' && inv.cap - total(inv) < inv.cap * 0.6 && Math.hypot(p.x - q.x, p.y - q.y) < 8 && o.Haul < o.FishShore) o.Haul = o.FishShore + 0.04;   // pasa al lado del almacén: deja lo que lleva y va con la bolsa liviana
+}
 const anglerCount = (w, tick) => {
   if (anglersAt !== tick) { anglersAt = tick; anglers = 0; for (const e of w.query('Brain')) if (w.get(e, 'Brain').job?.type === 'FishShore') anglers++; }
   return anglers;
@@ -203,6 +221,7 @@ function options(ctx, e) {
       o.Raid = raid && raid.until > ctx.tick && w.get(e, 'Brain').shyRaid !== raid.until && joinsRaid(w, ctx.village, e, raid, raidMates(ctx), ctx.tick) && hp.hp >= hp.max * 0.5 && !(o.Defend > 0) && !yielded(w, e, ctx.tick) ? (job === 'Raid' ? 1.3 : 1.2) : 0;   // en guerra: a saquear
     }
     applyTask(o, w.get(e, 'Brain').task, ctx.village?.lowFood, ctx.village?.penWork, w.get(e, 'Needs').hunger, roofless(w, e));                      // reparto de tareas de la aldea
+    fishersCare(ctx, e, o);                                     // el pescador de un pueblo con hambre no lo deja para después
     const wf = workFactor(w, ctx.village);                      // ganas de trabajar: aprobación y carácter del líder
     for (const k of WORK) if (o[k]) o[k] *= wf;
     if (w.has(e, 'Grief')) {                                    // de duelo: trabaja menos y a ratos se aparta a llorar
@@ -703,7 +722,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Fodder: !adult ? 0 : job === 'Fodder' ? 0.6 : Math.max(r.hay?.length && free(r.hay) ? 0.4 : 0, herd ? fodderWish(w, ctx.grid, pens, e, r) : 0),   // cortar pasto afuera: para el comedero, o para los del corral pelado (así no se gasta el trigo)
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: !adult ? 0 : job === 'Craft' ? (w.get(e, 'Brain').job.recipe === 'bread' ? 0.42 : 0.3) : !(room >= 3 && ctx.village) ? 0 : craftWish(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6), vow),
-    FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? 1.16   // sin nada que comer y con caña: a la orilla
+    FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? (waterBy(ctx, e, job) ? 1.25 : 1.16)   // sin nada que comer y con caña: a la orilla
       : adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || !noneLeft(ctx.village, 'fish', ctx.tick)) && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,

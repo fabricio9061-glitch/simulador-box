@@ -44,7 +44,7 @@ import { toTrough } from './pen-jobs.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { potteryOut, upgradeOf } from '../../world/pottery.js';
-import { BOATS, fishes, shoreSpot, seaSpot, waterNav, makeBoat, rescueStranded, takeFish } from '../../world/fishing.js';
+import { BOATS, fishes, shoreSpot, seaSpot, nextCast, waterNav, makeBoat, rescueStranded, takeFish } from '../../world/fishing.js';
 import { floatText as fxText, burst } from '../../core/fx.js';
 const floatText = (x, y, text, color) => fxText(x, y, text, color, 'people');   // textos de la gente: se ven con cualquier zoom
 import { dropScrap } from '../pets.js?v=923';
@@ -1673,6 +1673,12 @@ export const VILLAGER_JOBS = {
       if (!k) noBite(w.get(e, 'Brain'), L);
       practice(ctx, e, 'fish', 0.02);
       if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.water[0] + 0.5, job.water[1] + 0.2, '¡Pez!', '#9fd7ff'); burst(job.water[0] + 0.5, job.water[1] + 0.5, 'splash', ctx.rng); tookAbroad(ctx, e, job); }
+      const I = w.get(e, 'Inventory'), next = k && !job.abroad && I.cap - total(I) >= 2 && hasTackle(w, e) ? nextCast(grid, job.water, BOATS.boat.water) : null;
+      if (next) {                                                         // pica y todavía le entra: se queda en la orilla y vuelve a tirar. Antes se iba con dos pescados, y en el camino se ponía con otra cosa (v927)
+        job.water = next; const M = lakeAt(grid, next[1] * grid.w + next[0]);
+        if (!willFish(ctx, e, M, p.x, p.y)) return 'DONE';
+        job.left = Math.round((120 + Math.floor(ctx.rng() * 100)) * pace(w, e, 'fish')); p.face = Math.sign(next[0] + 0.5 - p.x) || p.face; return 'RUNNING';
+      }
       return 'DONE';
     },
   },
@@ -1721,6 +1727,9 @@ export const VILLAGER_JOBS = {
           k = takeFish(grid, i, plan.n, plan.opt); if (!k) noBite(w.get(e, 'Brain'), L);
         }
         if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); tookAbroad(ctx, e, job); }
+        job.took = (job.took ?? 0) + k; job.casts = (job.casts ?? 0) + 1;
+        const I = w.get(e, 'Inventory'), next = k && !job.abroad && job.took < def.catch && job.casts < 4 && I.cap - total(I) >= 2 && hasTackle(w, e) ? nextCast(grid, job.spot, def.water) : null;
+        if (next) { job.spot = next; job.left = 110; return 'RUNNING'; }   // ya que está en el agua, tira al costado hasta juntar lo que carga: volvía de remar medio día con dos pescados, porque en una casilla no hay más (v927)
         job.abroad = null;
         bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
         job.phase = 'return'; job.label = 'Volviendo al muelle';

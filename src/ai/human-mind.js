@@ -39,6 +39,7 @@ import { opinion, bond, FRIEND } from '../world/social.js';
 import { zombieThought } from '../world/zombie.js';
 import { sawMutant } from '../world/person-mutant.js?v=923';
 import { SHY, dread, plagued, plagueThought } from '../world/plague.js';
+import { foodIn } from './jobs/villager-jobs.js';
 import { SKILLS, practice, skill } from '../world/skills.js';
 import { nameOf } from '../world/family.js';
 import { remember, mindOf } from './mind.js';
@@ -133,6 +134,7 @@ export function humanMindScores(ctx, e, o) {
   if (o.TakeCover > 0 || o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || o.Defend > 0 || o.Extinguish > 0 || o.Rescue > 0 || w.has(e, 'Sick') && w.get(e, 'Sick').severity > 0.3) return;
   if (stage !== 'young' && !(o.Expel > 0)) brawlScores(ctx, e, o, job);  // pelearse, separar a otros, robar comida (world/brawl.js)
   o.Settle = settleScore(ctx, e);                                        // se va con otros a fundar un pueblo (world/settlers.js)
+  if (o.Settle > 0 && o.EatStored > 0 && n.hunger < (w.get(e, 'Brain').job?.type === 'EatStored' ? 0.7 : 0.4) && foodIn(w.get(e, 'Inventory')) > 0) o.EatStored = Math.max(o.EatStored, o.Settle + 0.35);   // lleva comida encima: para un momento y come. Viajaban medio día con hambre y las provisiones en la bolsa (v927)
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.35 && n.energy > 0.2;
   if (stage === 'young') {                                               // con su madre o su padre al trabajo
     const a = w.get(e, 'Age');
