@@ -106,8 +106,8 @@ const cache = new WeakMap();
 // El carácter como objeto ({ bold, curious, ... }), igual que el de los animales grandes.
 export function mindOfC(c, born = false) {
   if (!c.mi) return { bold: 0.5, curious: 0.5, nervous: 0.5, social: 0.5, active: 0.5 };
-  let m = cache.get(c);
-  if (!m || m._src !== c.mi) { m = Object.fromEntries(TRAITS.map((k, i) => [k, c.mi[i] ?? 0.5])); m._src = c.mi; cache.set(c, m); }
+  const inside = isBeing(c); let m = inside ? c._mind : cache.get(c);       // se pregunta cientos de veces por paso: queda a mano en la criatura (no se guarda con la partida)
+  if (!m || m._src !== c.mi) { m = Object.fromEntries(TRAITS.map((k, i) => [k, c.mi[i] ?? 0.5])); m._src = c.mi; if (inside) c._mind = m; else cache.set(c, m); }
   if (c.sway && !born) return { ...m, bold: Math.max(0.03, Math.min(0.97, m.bold + c.sway[0])), nervous: Math.max(0.03, Math.min(0.97, m.nervous + c.sway[1])) };   // por un día le hace caso a un susurro (whisper.js)
   return m;
 }

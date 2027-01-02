@@ -20,14 +20,14 @@ class Being {
   v; tz; p; own; planAt; why; smelt; uid; dim; sx; trip; peep; fx; fy; tol; hz; dur; sy; scent; wayTo; scareK; got; then; stone; z0; go; lean; oz; laid; dom;
   fish; inside; ate; ateAt; jdx; jdy; eaten; nib; hitAt; sown; tight; layAt; foeAt; wallN; wallAsk; pooled; c; _mt; _lx; _ly; _lz; rx; _ox; _oy; _oz; _tilt;
   ry; rz; dl; molts; moltAt; gravid; fAt; eggAt; par; tint; seekAt; frzAt; eatenBy; caught; nextLay; leaf; fedAt; seed; rel; strayAt; hesAt; airAt; first; vb;
-  wx; wy; kid; set; ws; wsAt; bredYear; nada; _foot; site; spawned; _now; survAt; broods; safe; dive; shore; _blink; zv;
+  wx; wy; kid; set; ws; wsAt; bredYear; nada; _foot; site; spawned; _now; survAt; broods; safe; dive; zv;
   zimm;
   toJSON() { let p = copies?.get(this); if (!p) { p = plain(this); copies?.set(this, p); } return p; }   // si queda adentro de algo que se guarda
   constructor() { for (const f of HIDDEN) Object.defineProperty(this, f, { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
-const HIDDEN = ['_H', '_x', 'vt', 'roePar', '_par'];                      // los que no salen al recorrerla (tampoco se guardan solos)
+const HIDDEN = ['_H', '_x', 'vt', 'roePar', '_par', '_mind', '_was'];                      // los que no salen al recorrerla (tampoco se guardan solos)
 const RARE = (
-  'of squawk extra froze nabAt brood leoAt postAt hush favor ringId ringAt healAt prankAt giftAt who lostBy cd ford hoard spied coat hug drey mode wait down pitch faked fake handy robbed act fast lp miss woo bredAt yellAt peek loot skip ' +
+  'of badSw badUntil _blink shore squawk extra froze nabAt brood leoAt postAt hush favor ringId ringAt healAt prankAt giftAt who lostBy cd ford hoard spied coat hug drey mode wait down pitch faked fake handy robbed act fast lp miss woo bredAt yellAt peek loot skip ' +
   'lullU kr what dead fresh afloat meat cause bid soul t0 ce flood dmg seal ruin tr rise nests bent beat slip slips shun _wade roeIn roeAt cond zt adopted alone wings wing loomed bed scares ' +
   '_fish _kid _kidAt _pup _pupAt _ridge _sp _stiff _sunk a againAt air alt askT astray ateN away1 back bare bareAt baskDay beatAt beaten big bitAt ' +
   'blocked boatNo boo bq bred bride bs bt bug bury bush buzz by called calmAt calved cant carc cave cf charm chase chose clawAt claws climbSide close ' +
@@ -127,7 +127,7 @@ const own = (c, o) => {
     || c.bx === o || c.layAt === o || c.foeAt === o || c.wt === o || c.sid === o || c.fr === o || c.warm === o || c.safe === o || c.dive === o
     || c.coil === o  || c.tired === o || c.cold === o || c.nid === o || c.slide === o
     || c.goal === o || c.coc === o || c.trip === o || c.calm === o || c.hv === o || c.wayTo === o
-    || c.shore === o || c.web === o || c.hatch === o || c.ufo === o || c.nap === o || c.cam === o || c.panic === o || c._blink === o || c.wooing === o
+    || c.web === o || c.hatch === o || c.ufo === o || c.nap === o || c.cam === o || c.panic === o || c.wooing === o
     || c.zv === o || c.zimm === o || c.zbit === o || c.tox === o || c.drying === o || c.net === o || c.swim === o || c.cross === o || c.ku === o || c.lavaRun === o;
 };
 export function refersTo(c, o) {

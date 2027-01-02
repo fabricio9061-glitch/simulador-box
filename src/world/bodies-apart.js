@@ -92,7 +92,6 @@ export function keepApart(w, grid, tick) {
 // Los peces nadan como nadaban: apenas se corren un poquito a lo alto cuando uno pasaría por el medio del otro.
 const FLAT = { pfish: 0.17, shark: 0.6 }, HIDDEN = new Set(['hole', 'hib', 'den', 'under', 'deep', 'dig', 'brood']);
 const CLOSE = new Set(['belly', 'nurse', 'pup', 'court', 'mate', 'ride', 'chase', 'hunt', 'eat', 'pull', 'poke', 'nest', 'sit', 'jump', 'flop', 'ford', 'flee', 'fight', 'duel', 'spawn', 'birth', 'climb', 'tree', 'roost', 'dive', 'dry']);   // lo que se hace pegado a otro, o apurado
-const was = new WeakMap();
 // Si uno nombra al otro (su cría, su rival, su presa…), van juntos.
 const tied = (A, B) => A.c.mom === B.c ? !!A.c.nurse : refersTo(A.c, B.c);
 // Quién está en cada casilla: la primera de la fila en heads, y cada una sabe cuál le sigue (next). Se usa siempre la misma lista y se limpia al terminar.
@@ -112,15 +111,15 @@ function settle(grid, A) {
   const v = LAZY.has(c.s) ? 0.008 : 0.02, x = c.x + sx / l * v, y = c.y + sy / l * v, i = cy * W + cx, X = Math.floor(x), Y = Math.floor(y), j = Y * W + X;
   if (i !== j && (!grid.inside(X, Y) || grid.lakeWet?.[i] !== grid.lakeWet?.[j] || grid.lakeId?.[i] !== grid.lakeId?.[j] || grid.passable(X, Y, false) !== grid.passable(cx, cy, false) || !openWay(grid, c.x, c.y, x, y))) return;
   if (grid.lakeWet?.[i] !== 1 && walker(c) && !freeAt(grid, grid._w, x, y, 0.05) && freeAt(grid, grid._w, c.x, c.y, 0.05)) return;
-  c.x = x; c.y = y; const q = was.get(c); q[0] = x; q[1] = y;
+  c.x = x; c.y = y; const q = c._was; q[0] = x; q[1] = y;
 }
 export function smallApart(grid, list) {
   const all = [], W = grid.w, N = W * grid.h; if (heads.length !== N) { heads = new Array(N).fill(null); ends = new Array(N).fill(null); }
   for (const c of list) {
     const fish = c.k === 'pfish', a0 = FLAT[c.k] ?? SMALL[c.k];
     if (!a0 || c.gone || c.away || c.aloft || c.deep || (c.z ?? 0) > 0.12 || c.em || c.egg || HIDDEN.has(c.s) || c.cam || c.cp != null) continue;
-    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = was.get(c), b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0, at: -1, next: null };
-    if (l) { l[0] = c.x; l[1] = c.y; } else was.set(c, [c.x, c.y]);
+    const a = a0 * (fish ? c.sz ?? 1 : c.young ? 0.6 : 1), l = c._was, b = { c, a, b: fish ? a * 0.5 : deep(a), x: c.x, y: c.y, v: l ? Math.hypot(c.x - l[0], c.y - l[1]) : 0, at: -1, next: null };
+    if (l) { l[0] = c.x; l[1] = c.y; } else c._was = [c.x, c.y];
     all.push(b); const k = Math.floor(c.y) * W + Math.floor(c.x);
     if (k >= 0 && k < N) { b.at = k; if (heads[k]) ends[k].next = b; else heads[k] = b; ends[k] = b; }
   }
@@ -139,7 +138,7 @@ export function smallApart(grid, list) {
     const v = Math.min(1, l * 2.5) * A.v * 0.6, c = A.c, x = c.x + sx / l * v, y = c.y + sy / l * v, i = cy * W + cx, j = Math.floor(y) * W + Math.floor(x);
     if (i !== j && (!grid.inside(Math.floor(x), Math.floor(y)) || grid.lakeWet?.[i] !== grid.lakeWet?.[j] || grid.lakeId?.[i] !== grid.lakeId?.[j] || grid.passable(Math.floor(x), Math.floor(y), false) !== grid.passable(cx, cy, false))) continue;   // ni a la orilla ni al agua
     if (grid.lakeWet?.[i] !== 1 && walker(c) && !freeAt(grid, grid._w, x, y, 0.05)) continue;   // ni adentro de un tronco
-    c.x = x; c.y = y; const q = was.get(c); q[0] = x; q[1] = y;
+    c.x = x; c.y = y; const q = c._was; q[0] = x; q[1] = y;
   }
   for (const b of all) if (b.at >= 0) heads[b.at] = ends[b.at] = null;
 }
