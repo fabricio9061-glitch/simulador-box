@@ -1,8 +1,13 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v919. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v921. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
-@@PEND@@
+**Pinceles, v920.** Pasaron las 41 pruebas de `node --test herramientas/prueba-*.mjs`. Con el mouse se borró un solo poste en 1 × 1 y se comprobó que cada herramienta recuerda su tamaño por separado. En pantalla táctil simulada, el zoom con dos dedos conservó los siete postes y un toque de Derribar dejó seis. Con siete pinceles de terreno en 1 × 1 se comprobó que las casillas de alrededor siguen iguales. `revisar.mjs` completó medio día en la isla 2026 con 12 personas sin errores.
+
+**El campamento crece y el castillo va aparte, v921 (2 ene; hecho; falta probar a la larga).** Se repite con `node herramientas/campamento.mjs pasos 777` (las cuatro etapas, el castillo y un cambio de líder, con fotos) y `node herramientas/campamento.mjs solo SEMILLA CARPETA DÍAS` (`AVANCE=22`: con el castillo empezado).
+
+- **Lo medido,** con pueblos de 20 que arrancan con once casas y material, en las islas 2026, 11 y 777: la choza sale el día 1 y la cabaña entre el 3 y el 4. El castillo lo deciden el día 1 o más tarde, y a veces dicen que no; en 4 días juntaron entre 16 y 28 de las 30 piedras. Con 22 ya puestas lo terminaron solos en menos de 2 días, en la 2026 y en la 11. Nada encimado. Una partida de la v919 con castillo en el centro abre, lo conserva, no hace un segundo y se vuelve a guardar y abrir.
+- **No se probó:** un castillo entero hecho por ellos de punta a punta, la casa de piedra del campamento alcanzada sin ayuda (armada sí), partidas de muchos días, y el castillo con terremotos, mutantes o guerra. Si al dueño le parece lento, se baja `need` en `BUILD.CASTLE` (`build.js`).
 
 **Mapa pegado al mouse, v919.** En un video del dueño, después del clic en una cierva el mapa se movía con el mouse sin apretar. Con el aviso de soltar perdido a propósito pasa lo mismo, y ya no (`node herramientas/seguir.mjs`). No se encontró qué hacía perder ese aviso en su computadora: 35 animales tocados dos veces cada uno no lo mostraron.
 

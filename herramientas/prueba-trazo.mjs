@@ -28,7 +28,7 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   const sistema = !existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium');
   const nav = await chromium.launch(sistema ? { executablePath: '/usr/bin/chromium', args: ['--disable-gpu'] } : {});
   t.after(() => nav.close());
-  const pag = await nav.newPage({ viewport: { width: 1280, height: 800 } }), errores = [];
+  const pag = await nav.newPage({ locale: 'es-AR', viewport: { width: 1280, height: 800 } }), errores = [];
   pag.on('pageerror', e => errores.push(e.message));
   await pag.addInitScript(() => {
     window.claude = { hot: { data: { seed: 2026, size: 0, start: 'god' } } };
@@ -61,14 +61,15 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   }, [x, y]);
   // La captura del puntero debe ser real. Enviamos solo presión y suelta para simular un arrastre muy rápido.
   const sesion = await pag.context().newCDPSession(pag);
+  const apuntar = (desde, hasta = desde) => pag.evaluate(([a, b, tile]) => {
+    const el = document.getElementById('stage'), c = __sb.cam, r = el.getBoundingClientRect();
+    c.z = 5;
+    const lado = tile * c.z;
+    c.x = el.clientWidth / 2 - (a[0] + 0.5) * lado; c.y = el.clientHeight * 0.4 - (a[1] + 0.5) * lado;
+    return [a, b].map(([x, y]) => ({ x: r.left + c.x + (x + 0.5) * lado, y: r.top + c.y + (y + 0.5) * lado }));
+  }, [desde, hasta, TILE]);
   const trazo = async (desde, hasta = desde) => {
-    const puntos = await pag.evaluate(([a, b, tile]) => {
-      const el = document.getElementById('stage'), c = __sb.cam, r = el.getBoundingClientRect();
-      c.z = 5;
-      const lado = tile * c.z;
-      c.x = el.clientWidth / 2 - (a[0] + 0.5) * lado; c.y = el.clientHeight * 0.4 - (a[1] + 0.5) * lado;
-      return [a, b].map(([x, y]) => ({ x: r.left + c.x + (x + 0.5) * lado, y: r.top + c.y + (y + 0.5) * lado }));
-    }, [desde, hasta, TILE]);
+    const puntos = await apuntar(desde, hasta);
     for (const [i, type] of ['mousePressed', 'mouseReleased'].entries()) {
       await sesion.send('Input.dispatchMouseEvent', { type, ...puntos[i], button: 'left', buttons: 1 - i, clickCount: 1 });
     }
@@ -93,7 +94,7 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
       return textos;
     });
   };
-  for (const lado of [3, 9, 17, 1]) {
+  for (const lado of [1, 3, 9, 17]) {
     const huella = await medida();
     assert.equal(huella.length, 1);
     assert.equal(huella[0][0], lado + ' × ' + lado);
@@ -154,17 +155,57 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   assert.deepEqual(mal, [], 'ninguna cerca encimada');
   if (process.env.FOTO) await pag.screenshot({ path: process.env.FOTO });
   await elegir('erase');
+  // Sobre la casa se muestra su nombre. Apuntar al poste que vamos a borrar para medir el pincel.
+  await apuntar([x + 2, y]);
+  assert.deepEqual((await medida()).map(([texto]) => texto), ['1 × 1']);
+  await trazo([x + 2, y]);
+  for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 2 ? 0 : cerca, 'por defecto se borra solo el poste señalado');
+  await pag.locator('[data-brush]').click();
   await trazo([x + 2, y]);
   for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 0 || dx === 4 ? cerca : 0, 'la goma de 3 × 3 solo borra los tres postes centrales');
+  const minimo = async () => {
+    assert.equal((await medida())[0][0], '1 × 1');
+    assert.match(await pag.locator('[data-brush]').getAttribute('aria-label'), /1 de 4/);
+  };
   await elegir('farm');
+  await minimo();
+  await pag.locator('[data-brush]').click();
   assert.equal((await medida())[0][0], 'Ø 5');
   await pag.locator('.dock [data-c="terrain"]').click();
   await elegir('raise');
+  await minimo();
+  await pag.locator('[data-brush]').click();
   assert.equal((await medida())[0][0], 'Radio 3');
   await elegir('cut_tree');
+  await minimo();
+  await pag.locator('[data-brush]').click();
   assert.equal((await medida())[0][0], 'Ø 5');
+  await elegir('cut_hive');
+  await minimo();
+  await elegir('wet');
+  await minimo();
+  await elegir('raise');
+  assert.equal((await medida())[0][0], 'Radio 3', 'cada herramienta recuerda únicamente su propio tamaño');
   await pag.locator('[data-drop]').click();
   assert.deepEqual(await medida(), [], 'se va el pincel al soltar la herramienta');
   assert.equal(await pag.evaluate(() => __sb.clock.tick), tick, 'el juego siguió en pausa');
   assert.deepEqual(errores, []);
+});
+
+
+test('El pincel de terreno de 1 × 1 conserva las casillas vecinas', async () => {
+  await import('../src/world/vitals.js');
+  const { brush } = await import('../src/world/terrain.js'), { B } = await import('../src/world/biomes.js');
+  for (const kind of ['raise', 'lower', 'wet', 'dry', 'cherry', 'waste', 'iceisle']) {
+    const map = { W: 5, H: 5, bio: new Uint8Array(25).fill(kind === 'iceisle' ? B.ocean : B.meadow),
+      elev: new Float32Array(25).fill(kind === 'iceisle' ? 0.1 : 0.5), moist: new Float32Array(25).fill(0.5),
+      painted: new Uint8Array(25).fill(B.forest), rad: new Uint8Array(25).fill(kind === 'waste' ? 0 : 255) };
+    const estado = () => Array.from(map.bio, (_, i) => [map.elev[i], map.moist[i], map.painted[i], map.rad[i]]);
+    const antes = estado();
+    brush(map, 2, 2, 1, kind, 0.45);
+    const despues = estado();
+    assert.notDeepEqual(despues[12], antes[12], kind);
+    despues[12] = antes[12];
+    assert.deepEqual(despues, antes, kind);
+  }
 });

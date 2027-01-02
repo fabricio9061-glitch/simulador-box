@@ -444,7 +444,9 @@ let buildFor = {};                                                     // raza (
 let treesDrawn = -1, bushesDrawn = 0, treesAt = -1e9;
 let maxRes = 2;                                                         // píxeles de dibujo por píxel de la página, como mucho (baja sola si el juego anda lento)
 let heightsDue = false, heightsAt = -1e9;
-let tool = TOOLS[0], terrainDirty = false, dryAt = 0, dpr = 1, selected = null, thing = null, brushSize = 3;
+let tool = TOOLS[0], terrainDirty = false, dryAt = 0, dpr = 1, selected = null, thing = null, brushSize = 1;
+const brushSizes = new Map();    // tamaño elegido para cada herramienta en esta partida
+let nextBrush = null;           // el punto también se puede tocar antes de elegir en Terreno
 
 // ---- mundo ----
 function regenerate() {
@@ -3053,21 +3055,22 @@ function previewBrush(ctx, vw, vh) {
       Object.assign(area, { x: d.x + l, y: d.y + up, w: right - l + 1, h: down - up + 1, text: d.st.name || 'Edificio' });
     } else Object.assign(area, { x: tx - r, y: ty - r, w: width, h: width, grid: true, text: width + ' × ' + width });
   } else if (tool.brush) {
-    // El terreno se pinta con un radio continuo. La fuerza y el borde dependen del bioma.
-    Object.assign(area, { x: tx + 0.5 - n, y: ty + 0.5 - n, w: 2 * n, h: 2 * n, radius: n, text: 'Radio ' + n });
+    // Solo los tamaños mayores pintan con radio. El primero es la casilla señalada.
+    if (n > 1) Object.assign(area, { x: tx + 0.5 - n, y: ty + 0.5 - n, w: 2 * n, h: 2 * n, radius: n, text: 'Radio ' + n });
   } else {
     const cut = tool.nature === 'cut', small = cut && tool.what !== 'tree' && typeof tool.what === 'string';
     if (cut) area.color = red;
     const plant = small && smallTile(grid, tx, ty, tool.what);
-    if (small && !plant) {
-      const radius = smallRadius(n) || 0.5;
-      Object.assign(area, { x: wx - radius, y: wy - radius, w: 2 * radius, h: 2 * radius, radius, text: n === 1 ? '1 objetivo' : 'Ø ' + (2 * radius).toFixed(1).replace('.', ',') });
-    } else if (n === 1 && cut) {
-      [area.x, area.y] = plant || (!dragging || waiting ? natureAt(grid, wx, wy, tool.what) : [tx, ty]);
+    if (n === 1) {
+      if (plant) [area.x, area.y] = plant;
+      else if (cut && !small && (!dragging || waiting)) [area.x, area.y] = natureAt(grid, wx, wy, tool.what);
+    } else if (small && !plant) {
+      const radius = smallRadius(n);
+      Object.assign(area, { x: wx - radius, y: wy - radius, w: 2 * radius, h: 2 * radius, radius, text: 'Ø ' + (2 * radius).toFixed(1).replace('.', ',') });
     } else {
       const r = n - 1, width = 2 * r + 1;
       // Granja y los cortes por casilla alcanzan hasta n − 0,5.
-      Object.assign(area, { x: tx - r, y: ty - r, w: width, h: width, size: n, diskLimit: n * r, text: n === 1 ? '1 × 1' : 'Ø ' + width });
+      Object.assign(area, { x: tx - r, y: ty - r, w: width, h: width, size: n, diskLimit: n * r, text: 'Ø ' + width });
     }
   }
   drawBrush(ctx, cam, TILE * cam.z, grid, vw, vh - (parseFloat(document.body.style.getPropertyValue('--barh')) || 0), sx, sy, area);
@@ -3963,11 +3966,22 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), unicorn: icon('unicorn', 'M', { color: '#eef0f4' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), coloso: icon('coloso', 'M', { color: '#4a4446' }), atomo: icon('atomo', 'M', { color: '#8d6f4a' }), sobek: icon('sobek', 'M', { color: '#66704a' }), aracne: icon('aracne', 'F', { color: '#8a5232' }), lobizon: icon('lobizon', 'M', { color: '#6b7078' }), socavon: icon('socavon', 'M', { color: '#c98a68' }), encono: icon('encono', 'M', { color: '#8a9a5e' }), raigon: icon('raigon', 'M', { color: '#e2b48c' }), amasijo: icon('amasijo', 'M', { color: '#a797da' }), engendro: icon('engendro', 'M', { color: '#d9a47a' }), bigfoot: icon('bigfoot', 'M', { color: '#6e4a34' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
-  icons, onPick: t => { clearAim(); tool = t; release(); handCursor(); },
+  icons, onPick: t => {
+    clearAim(); tool = t;
+    if (t.cat === 'terrain' && sized(t) && nextBrush != null) brushSizes.set(t.id, nextBrush);
+    nextBrush = null;
+    brushSize = brushSizes.get(t.id) ?? 1;
+    release(); handCursor();
+  },
   lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; const mine = townToBuild(false, t.folk ?? null); return t.folk ? (mine ? null : FIRST_OF[t.folk]) : !mine ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(mine, id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
   towns: again => { const v = village && townToBuild(again); return { now: v ? v.id ?? 0 : null, list: buildTowns().map(t => ({ id: t.id ?? 0, name: factionOf(t).name, color: factionOf(t).color })) }; },
   onTown: id => { buildFor[tool.folk ?? ''] = { id, picked: true }; }, instant: () => instant(),
-  onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; topKey = ''; },
+  onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => nextBrush ?? brushSize,
+  onBrush: v => {
+    if (sized(tool)) { brushSizes.set(tool.id, v); brushSize = v; }
+    else nextBrush = v;
+    topKey = '';
+  },
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },
@@ -4152,6 +4166,7 @@ desk?.alCerrar(async () => !playing || !!grid.arena || await saveGame('auto')); 
 let worldReady = null;                                                 // id del mundo guardado que ya está abierto detrás del menú
 const later = f => { menu.wait(); setTimeout(f, 40); };                // deja dibujar «Preparando el mundo» antes del trabajo pesado
 function play() {
+  brushSizes.clear(); brushSize = 1; nextBrush = null;
   playing = true; wild = false; worldReady = grid.arena ? null : params.id; feats.off.on = !!grid.arena; document.body.classList.toggle('duel', !!grid.arena); savedAt = performance.now();
   annals.reset(); kinTree.reset(); takeAlert(); godAt = -1e9; for (const k in heeded) delete heeded[k];
   menu.close(); $('panel').hidden = true; tools.setSpeed(1); resize(); fitView();
