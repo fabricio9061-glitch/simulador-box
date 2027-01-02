@@ -1625,7 +1625,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   if ((sp.herd || sp.pack) && !hungry && !w.has(e, 'Livestock') && soloWish(w, e) < LONER) {
     const f = followSpot(w, e, ctx.tick, rng);
     if (f) { c = f; job.label = sp.pack ? 'Va detrás del que manda en la manada' : MATRIARCH_LABEL(w, e); }
-    else if (sp.herd) { const P = palPlace(w, e, ctx.tick); if (P?.now) { c = [P.x, P.y]; job.label = `Pasea al lado de su ${w.get(P.e, 'Sex')?.sex === 'F' ? 'amiga' : 'amigo'}`; } else { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; } }
+    else if (sp.herd) { const P = palPlace(w, e, ctx.tick); if (P?.now) { c = [P.x, P.y]; job.label = P.keeper ? 'Anda al lado de quien lo cuida' : `Pasea al lado de su ${w.get(P.e, 'Sex')?.sex === 'F' ? 'amiga' : 'amigo'}`; } else { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; } }
     else c = null;
   }
   const [bx, by] = c ? [Math.round(c[0]), Math.round(c[1])] : [x, y];

@@ -952,6 +952,7 @@ export const VILLAGER_JOBS = {
       const big = SPECIES[w.get(job.cow, 'Species').id].meat / 60;          // una gallina da mucho menos que una vaca
       put(inv, meatOf(w.get(job.cow, 'Species').id), Math.max(1, Math.round(4 * size * big)));
       for (const [k, n] of Object.entries(partsOf(w, job.cow))) put(inv, k, n);   // cuero, huesos, grasa, plumas, lana (world/hunting.js)
+      sawHarm(w, e, job.cow, ctx.tick);                                     // los del corral que lo vieron no se olvidan de su cara
       const h = w.get(job.cow, 'Health'); h.hp = 0; h.cause = 'carneada';
     },
   }),

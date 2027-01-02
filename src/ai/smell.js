@@ -23,7 +23,7 @@ import { attend } from '../world/critter-mind.js';
 import { smellAir } from './body.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { TERRITORY, NEST_ZONE, noteMark } from './territory.js';
-import { lyingLow } from './ethology.js';
+import { faceOf, KEEPER, KNOWN, lyingLow, smeltAgain } from './ethology.js';
 import { samePride } from './pride.js';
 
 // Hasta dónde huele (casillas, con un olor fuerte y sin viento). 0: no huele (o no le sirve).
@@ -142,7 +142,7 @@ function layCritter(grid, c, tick) {
 // ---- oler ----
 // Lo que le llegó (lo más fuerte de cada clase): { pred, prey, carr, smoke, kin, rival }.
 function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types, male = false) {
-  const best = {};
+  const best = {}, tame = w.has(myE, 'Livestock');
   smellAround(grid, x, y, reach, tick, wd, o => {
     if (o.id === myE) return;
     let cls = null, rel = null;
@@ -159,6 +159,7 @@ function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types, ma
       if (!r && learner && fearOf(learner, o.k, tick) > 0.15) r = 1;   // le aprendió a tener miedo
       if (!r) return;
       cls = T_NAME[r];
+      if (r === 1 && tame && o.k === 'human') { const v = faceOf(learner, o.id); if (v >= KNOWN) { if (v < KEEPER) return; cls = 'keeper'; } }   // el del corral conoce a esa persona: no es un peligro
     }
     const cur = best[cls];
     if (!cur || o.i > cur.i || (o.id === cur.id && o.at > cur.at && o.i > cur.i * 0.6))
@@ -186,7 +187,7 @@ function note(mind, cls, o, tick) {
   if (cls === 'pred' && o.i > 0.2) remember(mind, 'danger', o.x, o.y, tick, 0.15 + o.i * 0.2, o.k);
   if (cls === 'smoke' && o.i > 0.3) remember(mind, 'danger', o.x, o.y, tick, 0.2, 'fuego');
 }
-const SAVED = ['pred', 'prey', 'carr', 'smoke', 'kin', 'rival', 'mate'];
+const SAVED = ['pred', 'prey', 'carr', 'smoke', 'kin', 'rival', 'mate', 'keeper'];
 function keep(mind, best, tick) {
   const list = SAVED.filter(k => best[k]).map(k => ({ c: k, k: best[k].k, x: Math.round(best[k].x * 10) / 10, y: Math.round(best[k].y * 10) / 10, i: Math.round(best[k].i * 100) / 100, ...(best[k].rel ? { r: best[k].rel } : {}) }));
   if (list.length) mind.smelt = { at: tick, list };
@@ -211,6 +212,7 @@ function sniffECS(w, grid, e, tick, wd) {
   const fam = w.get(e, 'Family'), best = gather(grid, p.x, p.y, reach, id, e, fam, tick, wd, b, w, null, male);
   if (best.mate) b.heat = { x: Math.round(best.mate.x * 10) / 10, y: Math.round(best.mate.y * 10) / 10, id: best.mate.id, at: tick, dep: best.mate.at };   // le llegó el olor de una hembra en celo: sabe hacia dónde ir
   if (best.cross) b.heatX = { x: Math.round(best.cross.x * 10) / 10, y: Math.round(best.cross.y * 10) / 10, id: best.cross.id, at: tick, dep: best.cross.at };
+  if (best.pred?.k === 'human' && best.pred.i > 0.12 && !asleep && w.has(e, 'Livestock')) smeltAgain(w, e, best.pred.id, tick);
   for (const cls of SAVED) if (best[cls] && best[cls].i > 0.12) note(b, cls, best[cls], tick);
   if (best.rival && best.rival.i > 0.1 && (TERRITORY[id] || NEST_ZONE[id]) && !w.has(e, 'Livestock')) noteMark(b, best.rival.x, best.rival.y, tick, best.rival.id);   // dónde marcó un rival (ai/territory.js)
   keep(b, best, tick);
@@ -276,6 +278,7 @@ const SAY = {
   prey: (o, dir) => `${nameOf(o.k)} hacia ${dir}${o.i > 0.3 ? ', rastro fresco' : ''}`,
   carr: (o, dir) => `carroña hacia ${dir}`,
   smoke: (o, dir) => `humo hacia ${dir}`,
+  keeper: (o, dir) => `a quien le da de comer hacia ${dir}`,
   kin: (o, dir) => `a su ${o.r ?? 'familia'} hacia ${dir}`,
   rival: (o, dir) => `la marca de otro ${OTHER[o.k] ?? SPECIES[o.k]?.name.toLowerCase() ?? o.k} hacia ${dir}`,
 };
