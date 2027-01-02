@@ -1,5 +1,6 @@
 // Las fichas, Civilizaciones y el árbol genealógico en doce pantallas: que nada se encime, se corte ni se salga, con nombres largos, pensamientos largos, pueblos grandes y familias de muchas generaciones.
 //   node herramientas/interfaces.mjs [carpeta de capturas] [tamaños: 375x667,1280x720] [vistas: animal,pueblos]     Medio minuto por grupo; sin tamaños, los doce
+//   PUEBLOS=2 (o 1, 3...): con cuántos pueblos. Con dos las banderas van en otra fila: hay que mirarlo aparte
 import http from 'node:http'; import path from 'node:path'; import { readFile, mkdir } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [, , salida = '/tmp/interfaces', tam, vistas] = process.argv, { chromium } = createRequire(import.meta.url)('playwright');
 const TAM = (tam || '320x568,360x640,375x667,390x844,430x932,568x320,667x375,844x390,768x1024,1280x720,1440x900,1902x831').split(',').map(t => t.split('x').map(Number));
@@ -14,7 +15,7 @@ function mundo() {
   const ok = (x, y) => { for (let j = -4; j <= 4; j += 2) for (let i = -6; i <= 6; i += 2) if (!m.passable(x + i, y + j)) return false; return true; };
   for (let y = 9; y < H - 9; y += 3) for (let x = 9; x < W - 9; x += 3) if (ok(x, y)) all.push([Math.hypot(x - W / 2, y - H / 2), x, y]); all.sort((a, b) => a[0] - b[0]);
   for (const [, x, y] of all) if (!at.some(q => Math.hypot(q[0] - x, q[1] - y) < 46)) at.push([x, y]);
-  [[undefined, 40], [undefined, 9], ['orc', 6], ['elf', 6], ['dwarf', 6], ['alien', 6]].forEach(([r, n], k) => { if (at[k]) for (let i = 0; i < n; i++) S.summon(at[k][0] + i % 7 - 3, at[k][1] + (i / 7 | 0), r); });
+  [[undefined, 40], [undefined, 9], ['orc', 6], ['elf', 6], ['dwarf', 6], ['alien', 6]].slice(0, window.PUEBLOS).forEach(([r, n], k) => { if (at[k]) for (let i = 0; i < n; i++) S.summon(at[k][0] + i % 7 - 3, at[k][1] + (i / 7 | 0), r); });
   S.simulate(900);
   const V = [S.village, ...S.village.rivals], id = v => v.id ?? 0, folk = v => [...w.query('Person', 'Home')].filter(e => (w.get(e, 'Home').village ?? 0) === id(v));
   const set = (x, y, o) => { for (const [a, b] of [[x, y], [y, x]]) Object.assign(((a.relations ??= {})[id(b)] ??= { since: 0 }), { met: true, ...o }); };
@@ -46,6 +47,7 @@ const VISTAS = {
   arbolito: p => p.evaluate(() => { const S = __sb, e = [...S.world.query('Structure')].find(e => S.world.get(e, 'Structure').kind !== 'site'); S.select(e); S.ficha(); }),
   pueblos: async p => { await civ(p, 'home'); }, avisos: async p => { await civ(p, 'home'); await toca(p, '.calert[data-tab]'); }, pueblo: p => p.evaluate(() => __sb.town(__sb.village.id ?? 0)),
   oficios: async p => { await VISTAS.pueblo(p); await toca(p, '#panel [data-jobs]'); }, persona1: async p => { await VISTAS.oficios(p); await toca(p, '.cfolk .crow'); },
+  ...Object.fromEntries(['gov', 'econ', 'faith', 'news', 'chief', 'pray', 'goods', 'realms', 'jobs', 'asks'].map(k => [k, p => civ(p, k)])),
   pedidos: async p => { await VISTAS.pueblo(p); await toca(p, '#panel [data-asks]'); }, reino: async p => { await VISTAS.pueblo(p); await toca(p, '#panel [data-realm]'); }, vecino: async p => { await VISTAS.reino(p); await toca(p, '.ctie'); }, viaje: async p => { await VISTAS.reino(p); await toca(p, '.ctrips .crow'); },
   arbol: p => p.evaluate(() => __sb.kinTree.open()), rama: p => p.evaluate(() => __sb.kinTree.open(ULTIMO)), chica: async p => { await VISTAS.arbol(p); await p.evaluate(() => [...document.querySelectorAll('.kfams [data-fam]')].at(-1).click()); }, familias: async p => { await VISTAS.arbol(p); await p.evaluate(() => { const b = document.querySelector('[data-pickfam]'); if (b.offsetParent) b.click(); }); },
   arbolavisado: async p => { await VISTAS.rama(p); await avisos(p); },
@@ -64,6 +66,8 @@ function mirar() {                                                        // en 
   if (caja.scrollWidth > caja.clientWidth + 1) out.push(`más ancha que su lugar: ${caja.scrollWidth} de ${caja.clientWidth}`);
   pares([...caja.querySelectorAll('.bub, .st, .cbt button, .plate, .plate > *, .cact, .jar, .cdoors button, .cpair button, .flags button, .calert, .ctot button, .ctie, .crow, .crow > *, .cth > *, .cscale > *, .cpeace, .bh, .civh > *, .cback, .cmini > *, .khead > *, .kname > *, .kctl > *, .kfind, .ktowns, .kfams, .kbox, .kinfo, .kwho > *')].filter(e => vis(e) && !e.closest('.cfolk .crow:nth-child(n+14)') && (!e.closest('.leaf, .cpage') || !e.closest('.chead'))).filter(e => !(e.matches('.cback') )), 'ficha');
   const N = [...caja.querySelectorAll('.kn')].map(b => [parseFloat(b.style.left), parseFloat(b.style.top)]); for (let i = 0; i < N.length; i++) for (let j = 0; j < i; j++) if (N[i][1] === N[j][1] && Math.abs(N[i][0] - N[j][0]) < 97) out.push('dos encima en el árbol');
+  for (const b of caja.querySelectorAll('.flags button')) { const q = b.querySelector('span'), r = b.getBoundingClientRect(), s = q?.getBoundingClientRect(); if (!s) continue;   // las banderas: el nombre entero adentro y nunca una letra por renglón
+    if (s.left < r.left || s.right > r.right + 1 || s.top < r.top - 1 || s.bottom > r.bottom + 1 || r.width < 60 || s.height > 44) out.push(`bandera aplastada: ${di(b)} ${Math.round(r.width)}x${Math.round(r.height)}`); }
   for (const e of caja.querySelectorAll('*')) { if (!vis(e) || e.closest('.kview, .kkin, .flags, .ktowns, svg')) continue; const s = getComputedStyle(e); if (e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && s.display !== 'inline') out.push(`texto cortado: ${di(e)}`);
     if (e.matches('button, .bub, .calert') ) { const b = R(e), g = document.createRange(); g.selectNodeContents(e); for (const q of g.getClientRects()) if (q.width && (q.left < b.x - 1.5 || q.right > b.r + 1.5 || q.top < b.y - 3 || q.bottom > b.b + 3)) { out.push(`se sale de su botón: ${di(e)}`); break; } } }
   const S = P._scene, c = S?.c; if (caja === P && c?.isConnected && S.at && vis(c)) { const r = c.getBoundingClientRect(), z = r.width / c.offsetWidth || 1, a = S.at, b = { x: r.left + a.x * z, y: r.top + a.y * z, r: r.left + (a.x + a.w) * z, b: r.top + (a.y + a.h) * z }, box = R(P.querySelector('.cscene'));
@@ -74,7 +78,7 @@ async function grupo(L) {
   const p = await nav.newPage({ viewport: { width: L[0][0], height: L[0][1] }, locale: 'es' }); p.setDefaultTimeout(8000); p.on('pageerror', e => malo.push(`error: ${e.stack}`));
   await p.addInitScript(() => { localStorage.setItem('simuladorbox.shaders', '0'); window.claude = { hot: { data: { seed: 2026 } } }; const raf = window.requestAnimationFrame.bind(window); let antes = 0; window.requestAnimationFrame = f => raf(t => { if (window.QUIETO || (window.LARGO && t - antes < 90)) { window.requestAnimationFrame(f); return; } antes = t; f(t); });   /* lista la isla, dibuja 11 veces por segundo: alcanza y la prueba tarda la mitad */ });
   await p.goto(`http://127.0.0.1:${srv.address().port}/?jugar&sprites=2d`, { timeout: 60000 }); await p.waitForFunction(() => window.__sb?.playing, null, { timeout: 90000 });
-  await p.evaluate(mundo); await p.addStyleTag({ content: '*{animation:none!important;transition:none!important}' }); let fam = false;
+  await p.evaluate(n => { window.PUEBLOS = n; }, +(process.env.PUEBLOS ?? 6)); await p.evaluate(mundo); await p.addStyleTag({ content: '*{animation:none!important;transition:none!important}' }); let fam = false;
   for (const v of vistas ? vistas.split(',') : Object.keys(VISTAS)) {
     if (['arbol', 'rama', 'arbolavisado', 'chica', 'familias', 'buscar'].includes(v) && !fam) { fam = true; await p.evaluate(familia); }
     for (const [w, h] of L) {

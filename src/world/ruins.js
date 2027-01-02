@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=913';
+import { realmId, joinRealm } from './realm.js?v=914';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 import { anOf, female, isRace, layFlat, lookOf } from './race-remains.js';
@@ -96,7 +96,7 @@ function die(w, grid, root, v, tick) {
   if (v !== root) root.rivals = root.rivals.filter(t => t !== v);
   else if (others.length) {
     next = heir ?? others[0]; next.rivals = others.filter(t => t !== next);
-    for (const k of ['godStart', 'rivalsCame', 'strangersFree']) if (root[k] != null) next[k] = root[k];
+    for (const k of ['godStart', 'rivalsCame', 'strangersFree', 'brokeOk']) if (root[k] != null) next[k] = root[k];
   } else next = null;
   return { name, homes, heir, root: next };
 }

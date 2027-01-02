@@ -6,8 +6,8 @@
 // · El calor lo cansa enseguida: se echa a la sombra.
 // · En la brama el macho cava un pozo con las patas, lo orina y se revuelca; brama, y la hembra contesta con un gemido y va. Los machos miden las astas.
 // · Contra los lobos, muchas veces no corre: se planta y patea con las patas de adelante. De los que se plantaron, los lobos no mataron a ninguno.
-import { armsLength, slide } from './fight-moves.js?v=913';
-import { phaseOf } from '../core/calendar.js?v=913';
+import { armsLength, slide } from './fight-moves.js?v=914';
+import { phaseOf } from '../core/calendar.js?v=914';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -21,7 +21,7 @@ import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
-import { makeRoom } from './big-game.js?v=913';
+import { makeRoom } from './big-game.js?v=914';
 import { goTo, walking } from './meerkats.js';
 
 const TREE = 12, NEAR = 7, HEAR = 45;                                     // hasta dónde ve un árbol para comer; a cuánto ya decide si se planta; hasta dónde se oye la brama
