@@ -1,7 +1,7 @@
 import { hash } from '../core/rng.js';
 import { luckOf, times } from '../world/luck.js';
-import { sustained } from '../world/unicorn-curse.js?v=905';
-import { endCause } from '../world/lifespan.js?v=905';
+import { sustained } from '../world/unicorn-curse.js?v=909';
+import { endCause } from '../world/lifespan.js?v=909';
 
 // Suma edad. La vejez no llega de golpe: desde el 80% de los años que suele vivir su especie, cada día es un poco más
 // probable morirse (la curva de Gompertz de los animales de verdad: el riesgo se duplica cada pocos días de vejez). Así
