@@ -11,6 +11,21 @@ const KIND = { [BUILD.TROUGH]: 'water', [BUILD.MANGER]: 'food' };
 // Cuánta agua toma cada uno para pasar de muerto de sed a saciado: una vaca de verdad toma 50 litros por día; un chancho, 15; una oveja, 7; una gallina, un vaso.
 const GULP = { cow: 1, pig: 0.45, boar: 0.45, goat: 0.3, sheep: 0.3, chicken: 0.06 };
 export const gulpOf = id => GULP[id] ?? 0.3;
+// Y cuánto pasto gasta cada uno para llenarse, en el corral (la vaca, 1): de verdad come unos 12 kilos secos por día; un chancho, la mitad o menos; una oveja, 1,5 a 2, y acá un poco más; una gallina, un puñado.
+// Hasta la v938 una gallina vaciaba el comedero igual que una vaca.
+const MUNCH = { cow: 1, pig: 0.45, cerdoli: 0.45, boar: 0.45, goat: 0.3, sheep: 0.3, chicken: 0.06 };
+export const munchOf = id => MUNCH[id] ?? 1;
+// El pasto que queda en el piso del corral, por lo que comen todos los que viven ahí: con 1,5 o más alcanza para más de un día, y nadie sale a cortar (lo pidió el dueño, 2 ene).
+export function pastureDays(w, grid, pen) {
+  const P = grid.pens?.[pen]; if (!P) return 0; const now = grid.tickNow ?? 0;
+  if (P.pastAt != null && now >= P.pastAt && now - P.pastAt < 100) return P.past;
+  let grass = 0, eat = 0; for (const i of P.tiles) if (!grid.built[i]) grass += Math.max(0, grid.grass[i] - 0.1);
+  for (const e of w.query('Livestock', 'Position', 'Species')) { const p = w.get(e, 'Position'); if (grid.pen[Math.floor(p.y) * grid.w + Math.floor(p.x)] === pen) eat += munchOf(w.get(e, 'Species').id) * 1.5; }
+  P.pastAt = now; return P.past = eat ? grass / eat : 99;
+}
+// El balde o la brazada de pasto que alguien dejó de llevar porque lo interrumpió algo: sigue siendo suyo medio día, y la próxima vez arranca desde ahí.
+export function keepLoad(b, k, n, tick) { b.penLoad = n > 0.1 ? { k, n, at: tick } : null; }
+export const loadOf = (b, k, tick) => (b?.penLoad?.k === k && tick - b.penLoad.at < TICKS_PER_DAY / 2 ? b.penLoad.n : 0);
 
 // Los que están en pie. Si cambió alguna construcción, la lista se pone al día: los nuevos arrancan vacíos y lo de uno roto se pierde.
 export function troughs(grid) {
@@ -52,7 +67,7 @@ export function lowTrough(w, grid, pens, k, e) {
   let best = null, bq = k === 'water' ? 0.55 : 0.5;
   for (const t of troughs(grid)) {
     const q = t.v / CAP[k]; if (t.k !== k || q >= bq || busy(w, grid, t.i, e)) continue;
-    const P = grid.pens[grid.pen[t.i]]; if (!P?.cows || !pens.includes(P)) continue;
+    const P = grid.pens[grid.pen[t.i]]; if (!P?.cows || !pens.includes(P) || k === 'food' && pastureDays(w, grid, grid.pen[t.i]) >= 1.5) continue;
     best = t; bq = q;
   }
   return best;

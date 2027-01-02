@@ -9,7 +9,7 @@ import { penCare, sawCare } from '../ethology.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
 import { pensOf } from '../../world/ranch.js';
-import { BUCKET, CAP, claimTrough, freeTrough, gulpOf, lowTrough, penTrough, pourIn, troughAt, troughSpot } from '../../world/troughs.js';
+import { BUCKET, CAP, claimTrough, freeTrough, gulpOf, keepLoad, loadOf, lowTrough, penTrough, pourIn, troughAt, troughSpot } from '../../world/troughs.js';
 
 const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;
 // El que más sed tiene en un corral sin bebedero.
@@ -38,10 +38,16 @@ export const PEN_JOBS = {
       const { w, grid } = ctx, pens = pensOf(grid, ctx.village ?? {}), t = lowTrough(w, grid, pens, 'water', e);
       job.cow = t ? null : thirstyOne(w, grid, pens, e);
       if (!t && job.cow == null) { job.ok = false; return; }
+      const b = w.get(e, 'Brain'), had = loadOf(b, 'water', ctx.tick);      // el balde que no llegó a volcar
+      if (had) { b.penLoad = null; job.ok = true; job.tr = t ? t.i : 'c' + job.cow; claimTrough(grid, job.tr, e); this.carry(job, had); job.t = 0; job.trips = 1; return; }
       job.ok = goToWater(ctx, e, job, waterSource(ctx, e));
       if (!job.ok) { (w.get(e, 'Brain').cooldown ??= {}).WaterHerd = ctx.tick + 900; return; }
       job.tr = t ? t.i : 'c' + job.cow; claimTrough(grid, job.tr, e);
       job.phase = 'go'; job.t = 0; job.trips = 1;
+    },
+    carry(job, n) {
+      job.water = n; job.part = n / 20; job.phase = 'carry'; job.left = 20; job.near = null; job.repathAt = 0;
+      job.label = job.cow != null ? 'Llevándoles agua a los animales' : 'Llevando agua al bebedero';
     },
     step(ctx, e, job) {
       const { w, grid, tick } = ctx; job.act = null;
@@ -52,8 +58,7 @@ export const PEN_JOBS = {
         job.label = `Llenando el balde en ${where}`; atWell(ctx, e, job, null); if (job.src.kind === 'lake') job.act = 'stoop';
         if (job.up < (job.src.kind === 'well' ? 30 : 16)) { if (job.src.kind === 'well') job.act = 'draw'; return 'RUNNING'; }
         if (job.src.kind === 'lake') { const [x, y] = tileOf(w.get(e, 'Position')), L = drinkableNear(grid, x, y); if (L) drink(grid, L, BUCKET); }
-        job.act = null; job.water = BUCKET; job.phase = 'carry'; job.left = 20; job.near = null; job.repathAt = 0;
-        job.label = job.cow != null ? 'Llevándoles agua a los animales' : 'Llevando agua al bebedero';
+        job.act = null; this.carry(job, BUCKET);
       }
       if (job.cow != null) {                                               // sin bebedero: el balde, delante del hocico
         if (!w.has(job.cow, 'Health') || !w.has(job.cow, 'Livestock')) return 'FAIL';
@@ -66,12 +71,12 @@ export const PEN_JOBS = {
         sawCare(w, job.cow, e, tick, 0.3); job.act = null; freeTrough(grid, job.tr, e);
         const next = job.water > 0.05 ? thirstyOne(w, grid, pensOf(grid, ctx.village ?? {}), e) : null;   // con lo que queda, el que sigue
         if (next != null) { job.cow = next; job.tr = 'c' + next; claimTrough(grid, job.tr, e); job.repathAt = 0; return 'RUNNING'; }
-        practice(ctx, e, 'herd', 0.025); return 'DONE';
+        job.water = 0; practice(ctx, e, 'herd', 0.025); return 'DONE';
       }
       const t = troughAt(grid, job.tr); if (!t) return 'FAIL';
       if (!toTrough(ctx, e, job, t.i)) return job.ok ? 'RUNNING' : 'FAIL';
       job.label = 'Llenando el bebedero'; job.act = 'pour';
-      const k = BUCKET / 20; pourIn(t, k); job.water -= k;
+      pourIn(t, job.part); job.water -= job.part;
       if (--job.left > 0) return 'RUNNING';
       const f = troughSpot(grid, t.i); burst(f.x, f.y - 0.3, 'splash', ctx.rng);
       (grid.eth ??= {}).bebedero = (grid.eth.bebedero ?? 0) + 1;
@@ -83,6 +88,6 @@ export const PEN_JOBS = {
       }
       return 'DONE';
     },
-    end(ctx, e, job) { job.act = null; if (job.tr != null) freeTrough(ctx.grid, job.tr, e); },
+    end(ctx, e, job) { job.act = null; if (job.water > 0.1) keepLoad(ctx.w.get(e, 'Brain'), 'water', job.water, ctx.tick); if (job.tr != null) freeTrough(ctx.grid, job.tr, e); },
   },
 };

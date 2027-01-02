@@ -1,19 +1,19 @@
 // Tareas de los animales. Cada una es una pequeña máquina de estados:
 // start(ctx, e, job) prepara; step(ctx, e, job) devuelve 'RUNNING' | 'DONE' | 'FAIL'; end(ctx, e, job) limpia.
 import { penOf } from '../../world/ranch.js';
-import { gulpOf, penTrough, penWater, takeFrom, troughAt, troughSpot } from '../../world/troughs.js';
+import { gulpOf, munchOf, penTrough, penWater, takeFrom, troughAt, troughSpot } from '../../world/troughs.js';
 import { giveMilk } from '../../world/reserves.js';
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=938';
+import { feat, forceOf } from '../../world/mettle.js?v=939';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=938';
+import { isSnake } from '../../data/snake-kinds.js?v=939';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=938';
+import { unwelcome, notToSleep } from '../lodgers.js?v=939';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -24,22 +24,22 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { isHard, weighHard } from '../big-game.js?v=938';
+import { isHard, weighHard } from '../big-game.js?v=939';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=938';
-import { apeBed } from '../gorillas.js?v=938';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=938';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=938';
+import { squeeze } from '../snakes.js?v=939';
+import { apeBed } from '../gorillas.js?v=939';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=939';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=939';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=938';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=939';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=938';
+import { shake } from '../shook.js?v=939';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -76,7 +76,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=938';
+import { engage, jolt } from '../../world/melee.js?v=939';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -695,7 +695,7 @@ export const JOBS = {
       if (!job.ok) return 'FAIL';
       if (job.tr != null) {
         const { w } = ctx, at = besideTrough(ctx, e, job); if (at !== 'there') { if (at === 'FAIL') w.get(e, 'Brain').noTrough = ctx.tick + 120; return at; }
-        const t = troughAt(ctx.grid, job.tr), n = w.get(e, 'Needs'), k = SPECIES[w.get(e, 'Species').id].bite ?? 1, wheat = t?.v > 0 ? (t.w ?? 0) / t.v : 0, got = t ? takeFrom(t, 0.006 * k) : 0; if (!got) return 'DONE';
+        const t = troughAt(ctx.grid, job.tr), n = w.get(e, 'Needs'), k = munchOf(w.get(e, 'Species').id), wheat = t?.v > 0 ? (t.w ?? 0) / t.v : 0, got = t ? takeFrom(t, 0.006 * k) : 0; if (!got) return 'DONE';
         job.label = wheat > 0.5 ? 'Comiendo trigo del comedero' : 'Comiendo del comedero'; n.hunger = Math.min(1, n.hunger + got * 0.48 / k);   // en el comedero no lo pisa ni lo ensucia: le rinde más que en el suelo
         n.thirst = Math.min(1, (n.thirst ?? 1) + got * 0.48 / k * 0.3 * (1 - wheat));
         return n.hunger >= 0.97 ? 'DONE' : 'RUNNING';
@@ -743,7 +743,7 @@ export const JOBS = {
       }
       if (!job.noted && grid.grass[i] > 0.5) { job.noted = true; remember(b, 'food', x, y, ctx.tick, 0.4, 'pasto'); }   // buen pasto: se acuerda
       const dig = frostTile(grid, i) && !w.has(e, 'Livestock') ? SNOW_FARE[w.get(e, 'Species').id] : null;
-      const k = sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.006 * k);   // los chicos comen poco pasto y se llenan igual
+      const k = w.get(e, 'Livestock')?.penned ? munchOf(w.get(e, 'Species').id) : sp.bite ?? 1, bite = Math.min(grid.grass[i], 0.006 * k);   // los chicos comen poco pasto y se llenan igual
       const seedy = sp.seeds ? SEED_YIELD : 1;          // al ratón lo que le da de comer son las semillas
       grid.grass[i] -= bite; n.hunger = Math.min(1, n.hunger + bite * 0.4 / k * seedy * (dig ? 2.4 : 1));   // arranca, pisa y desperdicia más de lo que traga: el lugar queda al ras
       if (!sp.greenWater && w.get(e, 'Livestock')?.penned) n.thirst = Math.min(1, (n.thirst ?? 1) + bite * 0.4 / k * 0.3);   // el pasto tierno es casi todo agua: con el corral verde, el ganado toma bastante menos

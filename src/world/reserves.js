@@ -40,6 +40,8 @@ export function live(o, burn) {
 // La leche: sale de la grasa de la madre, y de su panza cuando ya no tiene. canMilk: si todavía tiene de dónde (floor: con cuánta panza deja de dar la que está flaca).
 export const canMilk = (m, floor) => (m.vf ?? 1) > floor || stores(m.k) && fatOf(m) > 0.08;
 export function milk(m, cost) { const left = (m.fat ?? 0) > 0.05 || m.fat == null ? burnFat(m, cost) : cost; if (left > 0) m.vf = Math.max(0, (m.vf ?? 1) - left); }
+// Cuánta carne y grasa deja un animal grande según lo que tenía guardado (v939): flaco, tres cuartos; normal, lo de siempre; bien gordo, casi la mitad más. Sirve también con el cuerpo: las reservas quedan en su alma (world/soul.js).
+export const plumpOf = (w, e) => { const n = w.get(e, 'Needs') ?? w.get(e, 'Carcass')?.soul?.has?.Needs; return n ? 0.72 + 0.7 * Math.max(0, Math.min(1, n.fat ?? 0.4)) : 1; };
 // Lo mismo en los animales grandes (n: sus Needs; las reservas llenas valen 0,8 de panza, como en animal-life.js). floor: con cuánta panza queda como poco.
 export function giveMilk(n, cost, floor = 0) {
   if ((n.fat ?? 0) > 0.05) n.fat = Math.max(0, n.fat - cost / 0.8); else n.hunger = Math.max(Math.min(n.hunger, floor), n.hunger - cost);
