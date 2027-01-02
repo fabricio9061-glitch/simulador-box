@@ -2,11 +2,11 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { picky, seeks } from './aims.js?v=927';
-import { promised } from './neander-ties.js?v=927';
-import { fancies } from './own-call.js?v=927';
-import { share } from '../ai/own-way.js?v=927';
-import { RACES, raceName } from '../data/races.js?v=927';
+import { picky, seeks } from './aims.js?v=928';
+import { promised } from './neander-ties.js?v=928';
+import { fancies } from './own-call.js?v=928';
+import { share } from '../ai/own-way.js?v=928';
+import { RACES, raceName } from '../data/races.js?v=928';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {
@@ -35,6 +35,9 @@ export function related(w, a, b) {
   return (fa.mother != null && fa.mother === fb.mother) || (fa.father != null && fa.father === fb.father);
 }
 
+// ¿Vive con otro adulto de su familia? Al que está con los suyos no lo muda nadie: si se va, es cosa de él (home-room.js).
+export const withKin = (w, e, hut) => w.has(e, 'Family') && (w.get(hut, 'Structure')?.owners ?? []).some(o => o !== e && w.has(o, 'Family') && lifeStage(w, o) !== 'young' && related(w, e, o));
+
 // Hijos vivos de un aldeano.
 export function childrenOf(w, e) {
   const out = [];
@@ -50,7 +53,7 @@ export function moveIn(w, e, hut) {
   const partner = w.get(e, 'Family').partner;
   const adults = dst.owners.filter(o => w.has(o, 'Health') && lifeStage(w, o) !== 'young');
   if (adults.length >= dst.beds) {                                   // sin cama libre: intercambio con un adulto que no sea la pareja
-    const other = adults.find(o => o !== partner && w.get(o, 'Family').partner == null) ?? adults.find(o => o !== partner && !adults.includes(w.get(o, 'Family').partner));   // nunca separando a otra pareja
+    const other = adults.find(o => o !== partner && w.get(o, 'Family').partner == null && !withKin(w, o, hut)) ?? adults.find(o => o !== partner && !withKin(w, o, hut) && !adults.includes(w.get(o, 'Family').partner));   // nunca separando a otra pareja
     if (other == null || !src) return;
     dst.owners = dst.owners.filter(o => o !== other); src.owners.push(other); w.get(other, 'Home').hut = home.hut;
   }
