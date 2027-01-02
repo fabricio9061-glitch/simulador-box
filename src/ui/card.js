@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=942';
-import { landIcon } from './icons-land.js?v=942';
-import { cardIcon } from './icons-card.js?v=942';
-import { points } from './card-bits.js?v=942';
-import { showScene } from './card-scene.js?v=942';
+import { iconURL } from './icons.js?v=943';
+import { landIcon } from './icons-land.js?v=943';
+import { cardIcon } from './icons-card.js?v=943';
+import { points } from './card-bits.js?v=943';
+import { showScene } from './card-scene.js?v=943';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -156,7 +156,7 @@ const pencil = pen => (pen ? `<button class="pen" data-rename aria-label="${pen}
 const miniCard = ({ img, title, line }) => `<div class="cmini"><button data-fold aria-label="Ampliar ficha" title="Ampliar ficha">${img ? `<img src="${img}" alt="">` : ''}<span><b>${title}</b><small>${line}</small></span>${svg('M5 12h14M12 5v14')}</button>${SHUT}</div>`;
 // Cuántos cuadritos por renglón: hasta cinco, uno solo; más, dos renglones.
 const perRow = n => (n <= 5 ? n : n <= 10 ? 5 : Math.ceil(n / 2));
-function sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag }) {
+function sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag, front: own }) {   // own: la portada propia de una cosa (las casas): sus secciones se abren desde ahí
   const mind = being && T.some(t => t.k === 'calma');                    // el que piensa lleva siempre el lugar del globo y la hoja de los suyos
   if (mind) { const has = SHEETS.filter(([k, , , L]) => k === 'suyos' || stage.seen?.has(k) ? !S.some(s => L.includes(s[0])) : false); S = [...S, ...has.map(([k, t, , L]) => [L[L.length - 1], t, k === 'suyos' ? 'Ahora no anda con nadie de los suyos' : 'Por ahora, nada', ''])]; }
   const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab), thing = being && tab !== 'bolsa' ? null : S.find(s => s[0] === tab);   // la bolsa (ui/goods-card.js) no es un tema más: se abre desde su fila
@@ -175,11 +175,11 @@ function sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag }) {
   const front = being ? S.filter(s => FRONT.includes(s[0])).map(s => `<div class="cfeel"><h4 class="bh">${s[1]}</h4>${s[3]}</div>`).join('') : '';
   const spot = being || act, about = what ? `<div class="cact about" aria-live="polite"><strong>${what}</strong>${means ? `<div>${means}</div>` : ''}<button data-tip="${tip}" aria-label="Volver a la actividad" title="Volver a la actividad">${svg('M6 6l12 12M18 6L6 18', 16)}</button></div>` : '';
   return head + `<div class="cin${being ? ' fixed' : ''}">${being ? '' : top ?? ''}${spot ? about || `<div class="act cact"><span>${act ?? ''}</span></div>` : ''}`   // lo que explica un cuadrito va en el lugar de la actividad
-    + (T.length ? `<div class="jars${few ? ' few' : ''}" style="--n:${perRow(T.length)}">${T.map(t => jar(t, t === picked, few && (!being || t.word === t.label))).join('')}</div>` : '')
+    + (T.length ? `<div class="jars${few ? ' few' : ''}" style="--n:${perRow(T.length)}">${T.map(t => jar(t, t === picked, being ? few && t.word === t.label : T.length < 6)).join('')}</div>` : '')
     + (spot ? '' : about) + (bag ?? '')
     + (n ? `<div class="cdoors">${D.map((d, i) => `<button data-tab="${d.k}" style="flex-basis:${n === 4 || n === 8 || (n === 7 && i < 4) ? 22 : 30}%"><img class="pix" src="${secIcon(d.l[0])}" alt="">${d.name}</button>`).join('')}</div>` : '')
     + (being ? top ?? '' : '') + front   // lo que aparece y desaparece va al final: no corre nada
-    + (!being && S.length ? things(S) : '') + '</div>';
+    + (own ?? (!being && S.length ? things(S) : '')) + '</div>';
 }
 // ---- las fichas de Civilizaciones (v830) ----
 // Un botón por tema, como en un ser vivo; el nombre corto de cada uno. Los de «of-» (oficios, quién contestó) quedan plegables ahí mismo.
@@ -249,7 +249,7 @@ export function setPanel(el, { img, whole, being = false, title, pen, sub, top, 
   el.hidden = false; el.classList.toggle('scened', !!stage);
   if (stage) {
     el.classList.add('open'); el.classList.remove('has-more');
-    const html = sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag });
+    const html = sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag, front });
     if (el._html !== html) { const who = stage.who; el._html = html; el.innerHTML = html; keep(el, who); if (el._tab !== tab || el._who !== who) { el._tab = tab; el._who = who; el.scrollTop = 0; } }
     showScene(el, { body: whole ?? img, look: stage.look, float: stage.float, dead, tight: !!el.querySelector('.says') });
     return;
