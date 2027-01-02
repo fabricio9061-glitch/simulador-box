@@ -5,25 +5,25 @@
 // · El aliento atómico no es fuego común: un rayo fino y derecho que derrite lo que toca y deja el suelo apenas radiactivo. Antes de largarlo se le encienden las
 //   esquirlas, de la cola a la nuca. Lo usa contra el que está lejos y contra las casas. De vez en cuando lo larga para arriba.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=916';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=917';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=916';
-import { topple } from '../world/bombs.js?v=916';
-import { morphTick } from '../world/mutagen.js?v=916';
+import { irradiate, radAt } from '../world/radiation.js?v=917';
+import { topple } from '../world/bombs.js?v=917';
+import { morphTick } from '../world/mutagen.js?v=917';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=916';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=917';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=916';
-import { foeHitting } from './struck.js?v=916';
+import { thud, scare, prey } from './coloso.js?v=917';
+import { foeHitting } from './struck.js?v=917';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=916';
-import { afloat, inWater } from './mutant-swim.js?v=916';
-import { spend } from './mutant-itch.js?v=916';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=917';
+import { afloat, inWater } from './mutant-swim.js?v=917';
+import { spend } from './mutant-itch.js?v=917';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=916';
+import { hourOf } from '../core/calendar.js?v=917';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
