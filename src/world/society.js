@@ -1,18 +1,18 @@
-import { wary } from './life.js?v=948';
-import { esteem } from './renown.js?v=948';
+import { wary } from './life.js?v=949';
+import { esteem } from './renown.js?v=949';
 import { opinion } from './social.js';
-import { doubtOf, doubtShare } from './whisper.js?v=948';
+import { doubtOf, doubtShare } from './whisper.js?v=949';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
 import { childrenOf, nameOf } from './family.js';
-import { townFood } from './pantry.js?v=948';
+import { townFood } from './pantry.js?v=949';
 import { factionOf } from './kingdoms.js';
 import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
-import { wantsRule } from './own-call.js?v=948';
-import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=948';
-import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=948';
+import { wantsRule } from './own-call.js?v=949';
+import { due, freeWay, picks, seated, strongest, turnOf, wayOf } from './polity.js?v=949';
+import { rankIn, rankLabel, heirOf, appoint, moveTo, capitalOf, isCapital, kinWord } from './realm.js?v=949';
 
 // Orden social: quien manda (votado, heredero o nombrado por el rey, ver realm.js), su carácter y la aprobación del pueblo.
 // carácter: justo (+aprobación), generoso (mucha aprobación, se trabaja un poco menos), tirano (-aprobación, se trabaja más).

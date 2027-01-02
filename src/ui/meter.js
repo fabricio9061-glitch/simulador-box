@@ -14,6 +14,27 @@ const SHORT = [['near', 1], ['mid', 1], ['far', 1], ['mid', 3], ['mid', 10]];
 const SETTLE = 1500, STAGE = 6000, MINUTES = 10;
 class Stop extends Error {}
 
+// En qué estaba la página durante un salto. El navegador anota sus cuadros largos («long-animation-frame», en Chrome, Brave y Edge; Safari no): si no hay
+// ninguno, la página estaba libre y el salto vino de afuera (el navegador, la placa u otro programa). Si lo hay, dice qué función corría y cuánto fue sin código.
+let busyList = [], watcher = null;
+const canSee = () => globalThis.PerformanceObserver?.supportedEntryTypes?.includes('long-animation-frame');
+function spy(on) {
+  if (!on) { watcher?.disconnect(); watcher = null; return; }
+  busyList = []; if (!canSee()) return;
+  watcher = new PerformanceObserver(l => busyList.push(...l.getEntries())); watcher.observe({ type: 'long-animation-frame' });
+}
+export function blame([gap, , , work, from], list, can = true) {         // from: cuándo empezó el salto
+  const out = `trabajo del juego ${num(work)} ms`;
+  if (work > gap * 0.6) return `${out}, que explica el salto`;
+  if (!can) return `${out}; este navegador no dice más`;
+  const over = e => Math.max(0, Math.min(from + gap, e.startTime + e.duration) - Math.max(from, e.startTime)), e = [...list].sort((a, b) => over(b) - over(a))[0];
+  if (!e || over(e) < gap * 0.4) return `${out}; la página estaba libre: lo demoró el navegador, la placa u otro programa`;
+  const run = e.scripts.reduce((a, q) => a + q.duration, 0), top = [...e.scripts].sort((a, b) => b.duration - a.duration)[0];
+  return `${out}; la página estuvo ocupada ${num(e.duration)} ms: código ${num(run)}${top ? ` (${top.sourceFunctionName || top.invoker || 'sin nombre'} ${num(top.duration)})` : ''}, lo demás ${num(Math.max(0, e.duration - run))} (memoria, página o placa)`;
+}
+// Por qué llegó tarde un cuadro: por el trabajo del anterior, si alcanza para explicarlo; si sobra más de un cuadro, no fue el juego.
+export const lateBy = (f, due) => (f.by && f.by.work > due * 0.8 && f.gap - f.by.work < due * 1.5 ? (f.by.sim > f.by.draw ? 'mundo' : 'dibujo') : 'placa');
+
 export function buildMeter(box, corner, game) {
   let shown = false, busy = false, stop = null, rec = null, ring = [], beats = [], lastBeat = 0, lastDraw = 0, prev = null, writeAt = 0, cuts = null, cutAt = 0;
 
@@ -22,7 +43,7 @@ export function buildMeter(box, corner, game) {
   function frame(now, sim, draw, work) {                                  // draw 0: este cuadro no se dibujó
     if (!shown && !rec) { lastDraw = 0; return; }
     if (!draw) { if (prev) { prev.sim += sim; prev.work += work; } return; }
-    const f = { gap: lastDraw ? now - lastDraw : 0, sim, draw, work, by: prev }; lastDraw = now; prev = { sim, draw, work };
+    const f = { at: now, gap: lastDraw ? now - lastDraw : 0, sim, draw, work, by: prev }; lastDraw = now; prev = { sim, draw, work };
     if (!f.gap) return;
     rec?.push(f);
     if (!shown) return;
@@ -60,10 +81,10 @@ export function buildMeter(box, corner, game) {
     try { await wait(ms); } finally { var l = rec, parts = cuts; rec = cuts = null; }
     const secs = (performance.now() - t0) / 1000, gaps = l.map(f => f.gap), hz = 1000 / (at(beats, 0.3) || 16.7), due = 1000 / Math.min(Math.max(hz, 60), game.cap() || Infinity);   // un aparato que no llega a 60 cuenta como tarde, no como pantalla lenta
     const late = l.filter(f => f.gap > due * 1.4), why = { mundo: 0, dibujo: 0, placa: 0 };
-    for (const f of late) why[f.by && f.by.work > due * 0.8 ? (f.by.sim > f.by.draw ? 'mundo' : 'dibujo') : 'placa']++;   // un cuadro llega tarde por lo que tardó el anterior
+    for (const f of late) why[lateBy(f, due)]++;
     return { hz, parts, fps: gaps.length / (gaps.reduce((a, b) => a + b, 0) / 1000 || 1), low: 1000 / (at(gaps, 0.99) || 1000), worst: Math.max(0, ...gaps), late: late.length / (l.length || 1) * 100, why,
       sim: mean(l.map(f => f.sim)), draw: mean(l.map(f => f.draw)), work: mean(l.map(f => f.work)), top: at(l.map(f => f.work), 0.99), speed: (game.tick() - tick) / secs / 10,
-      jams: l.filter(f => f.gap > 60).map(f => [f.gap, f.by?.sim ?? 0, f.by?.draw ?? 0]) };
+      jams: l.filter(f => f.gap > 60).map(f => [f.gap, f.by?.sim ?? 0, f.by?.draw ?? 0, f.by?.work ?? 0, f.at - f.gap, f.at - t0]) };
   }
   // Siempre la misma cuenta, ajena al juego: si tarda más, lo que cambió es el aparato y no la isla.
   let rest = 0;
@@ -75,7 +96,7 @@ export function buildMeter(box, corner, game) {
   const say = (text, part) => { box.querySelector('p').textContent = text; box.querySelector('i').style.width = `${Math.round(part * 100)}%`; };
 
   async function short(out) {
-    const jams = []; let hz = 0;
+    const jams = []; let hz = 0; spy(true);
     for (const [i, [view, speed]] of SHORT.entries()) {
       say(SAY[view](speed), i / (SHORT.length + 1));
       game.view(view); game.speed(speed); await wait(SETTLE);
@@ -86,7 +107,7 @@ export function buildMeter(box, corner, game) {
     game.view('mid'); game.speed(1); out.push('', 'Por calidad (a media distancia):');
     for (const [name, on] of game.qualities()) { on(); await wait(500); out.push(`${name}: ${full(probe(6))}`); }
     out.push('', `Ritmo de la pantalla: ${Math.round(hz)} por segundo${hz < 50 ? ' (el aparato no llega a más)' : ''}`);
-    if (jams.length) out.push(`Saltos de más de 60 ms: ${jams.length}`, ...jams.sort((a, b) => b[0] - a[0]).slice(0, 5).map(j => `  ${num(j[0])} ms (mundo ${num(j[1])}, dibujo ${num(j[2])}), ${j[3]}`));
+    if (jams.length) out.push(`Saltos de más de 60 ms: ${jams.length}`, ...jams.sort((a, b) => b[0] - a[0]).slice(0, 5).flatMap(j => [`  ${num(j[0])} ms (mundo ${num(j[1])}, dibujo ${num(j[2])}), ${j.at(-1)}, a los ${num(j[5] / 1000)} s`, `    ${blame(j, busyList, canSee())}`]));
   }
   async function long(out) {
     const rows = []; let slow = 0;
@@ -111,7 +132,7 @@ export function buildMeter(box, corner, game) {
     document.addEventListener('visibilitychange', hide);
     try { lock = await navigator.wakeLock?.request('screen'); } catch {}
     try { await (kind === 'long' ? long : short)(out); } catch (e) { cut ||= e instanceof Stop ? 'la terminó quien juega' : 'error: ' + e.message; }
-    document.removeEventListener('visibilitychange', hide); lock?.release?.(); about.push(game.crowd()); back(); busy = false; stop = null;
+    document.removeEventListener('visibilitychange', hide); lock?.release?.(); spy(false); about.push(game.crowd()); back(); busy = false; stop = null;
     const n = navigator, mem = performance.memory;
     const text = [`Wildmote v${game.version} · ${kind === 'long' ? `prueba de calor, ${MINUTES} min` : 'prueba corta'}${cut ? ` · CORTADA: ${cut}` : ''}`, ...about,
       `Aparato: ${n.hardwareConcurrency ?? '?'} núcleos · ${n.deviceMemory ? `${n.deviceMemory} GB o más` : 'memoria sin dato'}${mem ? ` · el juego usa ${Math.round(mem.usedJSHeapSize / 1048576)} MB` : ''} · ${matchMedia('(pointer:coarse)').matches ? 'táctil' : 'con mouse'}`,
