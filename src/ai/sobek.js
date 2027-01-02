@@ -6,6 +6,7 @@
 // · En tierra corre poco y a los tirones, pero sale de noche a buscar presas y casas. Al que tiene atrás o a los costados lo barre de un coletazo, y lo manda por el aire.
 // · Es de sangre fría (world/cold-blood.js): a la mañana sale a la orilla y se queda al sol con la boca abierta.
 // · Brama con el cuerpo medio hundido, y el agua le salta alrededor.
+import { kinds } from '../core/kinds.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=944';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -30,7 +31,7 @@ export const isSobek = (w, e) => w.get(e, 'Species')?.id === 'sobek';
 const REACH = [1.2, 3.6], TALL = 1.25, MOUTH = 2.9, ROLL = 46, HIT = 120;   // a qué distancia de costado muerde; dónde tiene la boca; cuánto dura el giro; lo que saca un mordisco
 const LURK = 6.5, LEAP = 5, TAIL = 4.2;                                  // desde qué distancia salta al que se arrima; cuánto sale del agua en el salto; hasta dónde llega la cola
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const sobeks = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isSobek(w, e) && !w.has(e, 'Carcass'));
+const sobeks = w => kinds(w, 'sobek', k => k === 'sobek', 'Brain', 'Health').filter(e => !w.has(e, 'Carcass'));
 const keyOf = x => (x == null || typeof x === 'number' ? x : x.e), kindOf = (w, x) => w.get(x, 'Species')?.id ?? w.get(x, 'Critter')?.k;
 const idx = (grid, p) => { const x = Math.floor(p.x), y = Math.floor(p.y); return grid.inside(x, y) ? y * grid.w + x : -1; };
 const wetTile = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && water(grid, Y * grid.w + X); };

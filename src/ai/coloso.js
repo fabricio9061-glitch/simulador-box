@@ -4,6 +4,7 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
+import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=944';
 import { forceOf } from '../world/mettle.js?v=944';
@@ -36,7 +37,7 @@ export const isColoso = (w, e) => w.get(e, 'Species')?.id === 'coloso';
 const FURY = 0.34, ROAR = 24, REACH = 60;                  // con cuánta furia va a romper; a cuánto se asusta el que lo oye; hasta dónde va a buscar al pueblo
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const giants = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isColoso(w, e) && !w.has(e, 'Carcass'));
+const giants = w => kinds(w, 'coloso', k => k === 'coloso', 'Brain', 'Health').filter(e => !w.has(e, 'Carcass'));
 export const thud = (grid, x, y, r) => { (grid.thuds ??= []).push({ x, y, r }); if (grid.thuds.length > 12) grid.thuds.shift(); };
 
 // Los árboles que se lleva por delante: al crecer, los que tenía encima; al andar, alguno de los que roza. En la selva vuelven a crecer enseguida.

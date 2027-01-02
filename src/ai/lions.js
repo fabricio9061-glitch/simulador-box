@@ -6,6 +6,7 @@
 // · La leona se aparta para parir y esconde a las crías. Después las junta con las demás, y maman de cualquiera que tenga leche.
 // · Los machos se van al hacerse grandes. Andan solos o con un compañero hasta que se animan a pelearle la manada a otros.
 // · El que gana una manada muchas veces mata a las crías del anterior, y las madres se le van encima.
+import { kinds } from '../core/kinds.js';
 import { giveMilk } from '../world/reserves.js';
 import { hooks } from '../world/mad.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -34,7 +35,7 @@ const grown = (w, e) => lifeStage(w, e) !== 'young';
 const male = (w, e) => w.get(e, 'Sex')?.sex === 'M';
 const memo = (w, e) => memoOf(w.get(e, 'Brain'));
 const days = (w, e) => (w.get(e, 'Age')?.ticks ?? 1e9) / TPD;
-function* lions(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (isLion(w, e) && !w.has(e, 'Carcass')) yield e; }
+function* lions(w) { for (const e of kinds(w, 'lion', k => k === 'lion', 'Health', 'Brain')) if (!w.has(e, 'Carcass')) yield e; }
 const mates = (w, e, r = 1e9) => { const p = at(w, e), out = []; for (const o of lions(w)) if (o !== e && samePride(w, e, o) && dist(at(w, o), p) < r) out.push(o); return out; };
 const nearestOf = (w, e, list) => { const p = at(w, e); let best = null, bd = 1e9; for (const o of list) { const d = dist(at(w, o), p); if (d < bd) { bd = d; best = o; } } return best; };
 const milkKid = (w, e) => days(w, e) < SPECIES.lion.adultDays * SPECIES.lion.wean;

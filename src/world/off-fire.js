@@ -33,8 +33,9 @@ export function offFire(w, grid, tick) {
     const big = w.has(e, 'Species'), up = big ? FEET : 0, half = (big ? lyingHalf(w, e) : car.crit ? halfOf(w, car.crit) : 0.2) * (car.small > 0 && big && !w.has(e, 'Age') ? car.small : 1), q = stepOff(grid, w, p.x, p.y + up, half, 2);
     if (q) { car.pull = { x: p.x, y: p.y, at: tick }; p.x = q[0]; p.y = q[1] - up; }
   }
+  const { near } = fireRings(grid, w);                                   // casi todas están lejos de cualquier fuego: a esas no hay nada que mirarles
   for (const c of grid.critters ?? []) {
-    if (c.gone || c.aloft || c.out || !walker(c) || !laid(c)) continue;
+    if (!near.has(Math.floor(c.y) * grid.w + Math.floor(c.x)) || c.gone || c.aloft || c.out || !walker(c) || !laid(c)) continue;
     const q = stepOff(grid, w, c.x, c.y, halfOf(w, c), 0.12); if (q) { c.x = q[0]; c.y = q[1]; if (c.tx != null) { c.tx = c.x; c.ty = c.y; } }
   }
 }

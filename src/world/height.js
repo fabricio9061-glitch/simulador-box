@@ -21,9 +21,11 @@ export const RAMP_R = 4.2;                                 // medio ancho de una
 
 // Quién está buscando camino ahora: si trepa y cuánto le pesa una cuesta (el cansado, el viejo y el rengo prefieren rodear).
 export const who = { climb: false, steep: 1, heavy: false, crush: false, canWade: 0, wade: 0 };                 // heavy: no pisa un puente de tablas (el elefante de verdad prueba el piso con la pata y no sube a lo que cede)
+const GAIT = new Map();
 export function asWalker(w, e) {
-  who.climb = CLIMBERS.has(w.get(e, 'Species')?.id); who.heavy = w.get(e, 'Species')?.id === 'elephant'; who.crush = !!SPECIES[w.get(e, 'Species')?.id]?.mutant;   // el mutante no rodea un hormiguero ni una madriguera: los pisa (trampled.js)
-  who.canWade = wadeCost(w.get(e, 'Species')?.id, SPECIES[w.get(e, 'Species')?.id]); who.wade = 0;   // canWade: lo que le cuesta el agua bajita; wade: lo que vale ahora (solo mientras busca camino y camina)
+  const id = w.get(e, 'Species')?.id; let g = GAIT.get(id); if (!g) GAIT.set(id, g = { climb: CLIMBERS.has(id), heavy: id === 'elephant', crush: !!SPECIES[id]?.mutant, canWade: wadeCost(id, SPECIES[id]) });   // lo de su especie, sacado una vez
+  who.climb = g.climb; who.heavy = g.heavy; who.crush = g.crush;   // el mutante no rodea un hormiguero ni una madriguera: los pisa (trampled.js)
+  who.canWade = g.canWade; who.wade = 0;   // canWade: lo que le cuesta el agua bajita; wade: lo que vale ahora (solo mientras busca camino y camina)
   const n = w.get(e, 'Needs'), v = w.get(e, 'Vital');
   who.steep = who.climb ? 0.2 : 1 + (1 - (n?.energy ?? 1)) * 2 + (v?.injury?.sev ?? 0) * 3;
 }
