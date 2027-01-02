@@ -9,7 +9,7 @@
 // · Comunicación: la alarma depende de quién viene (ave de presa, cazador de a pie, algo en el agua) y cada uno reacciona
 //   distinto según el aviso, aunque lo dé otra especie. Los de manada se llaman para juntarse.
 // · Una frase en primera persona con lo que piensa ahora, para la ficha.
-import { goThrough, waysThought } from './lived.js?v=928';
+import { goThrough, waysThought } from './lived.js?v=929';
 import { wayThought } from './craft.js';
 import { kithThought } from './kith.js';
 import { gnat } from '../world/being.js';
@@ -33,8 +33,8 @@ import { clamp } from '../core/math.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dareOf, dareSay } from './dare.js';
-import { critterShipThought } from '../world/mothership-mind.js?v=928';
-import { clearThought } from './keep-clear.js?v=928';
+import { critterShipThought } from '../world/mothership-mind.js?v=929';
+import { clearThought } from './keep-clear.js?v=929';
 import { strength, dangerAt, bestMemory, alarmFresh, mindOf, aName, alertAnimals } from './mind.js';
 // (un búho que vio u oyó por su cuenta: al.saw, ver sensedRaptor en ai/mind.js)
 const SAW_FLEE = { loom: k => `¡Una sombra se me viene encima: ${aName(k)}! ¡A la cueva!`, land: k => `Vi ${aName(k)} posarse cerca. Me voy a la cueva.`, pass: k => `Vi ${aName(k)} pasar volando bajo. Me voy a la cueva.`, hoot: k => `Oí ulular ${aName(k)}. Me voy a la cueva.` };
@@ -50,22 +50,22 @@ import { denThought } from '../world/fox-den.js';
 import { bearDenThought } from '../world/bear-den.js';
 import { gridNow } from '../world/warren.js';
 import { inHeat, wellFed, broody, crowded } from '../systems/reproduction.js';
-import { phaseOf } from '../core/calendar.js?v=928';
+import { phaseOf } from '../core/calendar.js?v=929';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, looking, firstBreeder, youngCrowded, underVixen } from './territory.js';
 import { hideWhy } from './senses.js';
 import { fightThought } from './fight.js';
-import { tieThought } from './jobs/neander-ties-jobs.js?v=928';
+import { tieThought } from './jobs/neander-ties-jobs.js?v=929';
 import { envoyThought } from './jobs/envoy-jobs.js';
 import { marchThought, raidThought } from './jobs/war-jobs.js';
 import { spoilsThought } from './spoils.js';
 import { standThought } from './stand.js';
-import { repelThought } from '../world/invaders.js?v=928';
-import { dryThought } from '../world/drying.js?v=928';
-import { tendThought } from '../world/stall.js?v=928';
-import { shopThought } from '../world/shops.js?v=928';
-import { mintThought } from '../world/coinage.js?v=928';
-import { lookoutThought } from '../world/lookout.js?v=928';
-import { watchThought } from '../world/watch.js?v=928';
+import { repelThought } from '../world/invaders.js?v=929';
+import { dryThought } from '../world/drying.js?v=929';
+import { tendThought } from '../world/stall.js?v=929';
+import { shopThought } from '../world/shops.js?v=929';
+import { mintThought } from '../world/coinage.js?v=929';
+import { lookoutThought } from '../world/lookout.js?v=929';
+import { watchThought } from '../world/watch.js?v=929';
 import { temperThought, soloWish, LONER } from './temper.js';
 import { vitalThought } from './vitality.js';
 import { dayPlan, foodPlan, FOOD_JOBS, foodValue, humanThought } from './human-mind.js';
@@ -74,35 +74,35 @@ import { birthThought } from './jobs/birth-jobs.js';
 import { laborThought } from '../world/critter-birth.js';
 import { elephantThought } from './elephants.js';
 import { meerkatThought } from './meerkats.js';
-import { lodgerThought } from './lodgers.js?v=928';
+import { lodgerThought } from './lodgers.js?v=929';
 import { ratelThought } from './ratel.js';
 import { aardvarkThought } from './aardvarks.js';
-import { petThought } from './pets.js?v=928';
-import { iceExitThought } from '../world/ice-exit.js?v=928';
-import { fareThought } from './small-fare.js?v=928';
-import { otterThought } from './otters.js?v=928';
-import { bigThought } from './big-game.js?v=928';
-import { lapThought, unicornThought } from './unicorn.js?v=928';
-import { mooseThought } from './moose.js?v=928';
-import { lionThought } from './lions.js?v=928';
-import { colosoThought } from './coloso.js?v=928';
-import { atomoThought } from './atomo.js?v=928';
-import { sobekThought } from './sobek.js?v=928';
-import { lobizonThought } from './lobizon.js?v=928';
-import { socavonThought } from './socavon.js?v=928';
-import { enconoThought } from './encono.js?v=928';
-import { raigonThought } from './raigon.js?v=928';
-import { amasijoThought } from './amasijo.js?v=928';
-import { engendroThought } from './engendro.js?v=928';
-import { aracneThought } from './aracne.js?v=928';
-import { bigfootThought } from './bigfoot.js?v=928';
-import { gorillaThought } from './gorillas.js?v=928';
-import { snakeThought } from './snakes.js?v=928';
+import { petThought } from './pets.js?v=929';
+import { iceExitThought } from '../world/ice-exit.js?v=929';
+import { fareThought } from './small-fare.js?v=929';
+import { otterThought } from './otters.js?v=929';
+import { bigThought } from './big-game.js?v=929';
+import { lapThought, unicornThought } from './unicorn.js?v=929';
+import { mooseThought } from './moose.js?v=929';
+import { lionThought } from './lions.js?v=929';
+import { colosoThought } from './coloso.js?v=929';
+import { atomoThought } from './atomo.js?v=929';
+import { sobekThought } from './sobek.js?v=929';
+import { lobizonThought } from './lobizon.js?v=929';
+import { socavonThought } from './socavon.js?v=929';
+import { enconoThought } from './encono.js?v=929';
+import { raigonThought } from './raigon.js?v=929';
+import { amasijoThought } from './amasijo.js?v=929';
+import { engendroThought } from './engendro.js?v=929';
+import { aracneThought } from './aracne.js?v=929';
+import { bigfootThought } from './bigfoot.js?v=929';
+import { gorillaThought } from './gorillas.js?v=929';
+import { snakeThought } from './snakes.js?v=929';
 import { critterEthThought } from './critter-ethology.js';
 import { moveThought } from './moving.js';
 import { rateAt } from '../world/habitat.js';
-import { awayThought } from '../world/body-heat.js?v=928';
-import { comfortThought, cozyThought } from './comfort.js?v=928';
+import { awayThought } from '../world/body-heat.js?v=929';
+import { comfortThought, cozyThought } from './comfort.js?v=929';
 import { kindred } from '../data/cerdoli.js';
 
 // Lo que piensa de su manada y del clima: la caza en equipo, la hembra que lo rechazó, el barro con calor, dormir apiñado.
@@ -224,7 +224,7 @@ const STEP = {
   Drink: 'tomar agua', DrinkWater: 'tomar agua', Graze: 'comer', EatBerries: 'comer fruta', Root: 'hozar algo', Grub: 'escarbar para comer', EatStored: 'comer algo',
   GoHome: 'volver a la querencia', Rest: 'descansar', Sleep: 'dormir', Regroup: 'juntarse con los suyos', SeekPal: 'ir con su amigo', Alert: 'quedarse atento',
   Hunt: 'salir a cazar', Eat: 'comer', Forage: 'buscar comida', Social: 'volver con los suyos', Explore: 'explorar',
-  FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén', StockHome: 'llevar comida a casa',
+  FishShore: 'pescar', FishBoat: 'salir a pescar en barco', HuntGame: 'cazar', Farm: 'trabajar el campo', Honey: 'buscar miel', Haul: 'llevarlo al almacén', StockHome: 'llevar comida a casa', LeanTo: 'armarse un refugio',
 };
 const EAT = ['Graze', 'EatBerries', 'Root', 'Grub'];
 function makePlan(ctx, e, S) {
@@ -721,6 +721,7 @@ export function thoughtP(w, e, tick) {
   if (ht) return ht;
   switch (cur) {
     case 'DrinkWater': return `${thirstSay(n.thirst ?? 1)}: voy a buscar agua.`;
+    case 'LeanTo': return b.job?.k === 'undo' ? 'Ya tengo casa: estas ramas todavía sirven.' : b.job?.of !== e ? 'No puede solo: le armo algo para que no duerma en el piso.' : b.job?.k === 'fix' ? 'Le faltan hojas: si llueve, me mojo.' : 'No tengo casa todavía. Al menos me armo un techito.';
     case 'StockHome': return 'En casa casi no queda comida: voy a buscar.';
     case 'EatStored': return `${hungerSay(n.hunger ?? 1)}: voy a comer algo de lo que guardamos.`;
     case 'Rest': return `${sleepySay(n.sleep ?? 1, fem)}: me voy a dormir.`;

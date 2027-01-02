@@ -5,7 +5,7 @@
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
 import { anOf, isRace } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=928';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=929';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
@@ -18,8 +18,8 @@ const PULL = 3.4;                                                         // cu�
 export const CORE = 1.15;                                               // hasta dónde levanta (casillas)
 const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, BUILD.MANGER]);
 // Qué tan fácil cae cada edificio en cada sacudida. Lo que no está acá aguanta: piedra, castillo, depósito, pozo y muelle.
-const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09, guard: 0.07, shop: 0.05, pit: 0.07, smoker: 0.09, herbs: 0.05, spring: 0.04, dome: 0.05, scope: 0.04 };   // de guard en adelante, lo de otras razas
-const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
+const FRAIL = { leanto: 0.2, hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09, guard: 0.07, shop: 0.05, pit: 0.07, smoker: 0.09, herbs: 0.05, spring: 0.04, dome: 0.05, scope: 0.04 };   // de guard en adelante, lo de otras razas
+const NAME = { hut: 'una choza', leanto: 'un refugio de ramas', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET };
 
 // Con cuánta fuerza sopla ahora (0 a 1): crece al formarse y se deshace al final.
@@ -88,7 +88,7 @@ function topple(w, grid, s, res) {
   leaveRuin(w, grid, s.e, 'wind', grid.tickNow ?? 0); w.destroy(s.e); grid.blocked[i] = 0; grid.buildVersion++; res.destroyed = true;
   if (kind === 'ruin') return;
   if (isRace(s.st)) { res.news.push(`El tornado volteó ${anOf(s.st)}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`); return; }
-  if (!s.st.shop) placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);   // la tienda es de uno: si quiere, abre otra
+  if (!s.st.shop && REBUILD[kind] != null) placePlan(grid, s.ax, s.ay, REBUILD[kind], s.st.village ?? owner);   // la tienda es de uno: si quiere, abre otra
   res.news.push(`El tornado volteó ${NAME[kind]}${who ? ` (${who === 1 ? 'una persona quedó' : `${who} personas quedaron`} sin techo)` : ''}`);
 }
 

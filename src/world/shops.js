@@ -9,26 +9,26 @@
 // De la vida real: en Grecia el artesano vendía lo suyo al lado del taller, y otros compraban para revender (los kapeloi); el precio se regateaba y dependía de cuánto había
 //   (ancient-history-sites.com/greek/daily-life/markets-and-shopping). En los pueblos medievales se compraba fiado (brewminate.com, «Peasant economic agency»). Los números los decidimos nosotros.
 // st (Structure) = { kind: 'market', shop: 1, owner, by: quién la abrió, day, ask: { cosa: precio }, mood: { cosa: cuánto se corrió de lo normal }, sales, took: lo que cobró, lastSale, slow: cuánto atendió desde la última venta, swapAt: cuánto era cuando cambió la mercadería, at }
-import { hourOf, HOUR } from '../core/calendar.js?v=928';
+import { hourOf, HOUR } from '../core/calendar.js?v=929';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf, put, take, total } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { townDone } from '../data/race-town.js?v=928';
-import { clearing } from './alien-folk.js?v=928';
+import { townDone } from '../data/race-town.js?v=929';
+import { clearing } from './alien-folk.js?v=929';
 import { hutSite } from './housing.js';
 import { allVillages } from './kingdoms.js';
-import { frontOf, keeperIn, keeperOf, onCounter, slipIn, toBooth, walk } from './stall.js?v=928';
+import { frontOf, keeperIn, keeperOf, onCounter, slipIn, toBooth, walk } from './stall.js?v=929';
 import { FOOD, VALUE, bundle, count, townView, worth } from './market.js';
 import { practice, skill } from './skills.js';
 import { nameOf } from './family.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
 import { ITEM_NAMES } from './build.js';
-import { stockIn } from './shop-stock.js?v=928';
-import { acct, cash, coins, count as tick1, eco, foodOf, folkIn, formOf, give, eased, houseOf, live, log, longing, mine, note, pay, worthTo, DEBT, nudge } from './economy.js?v=928';
+import { stockIn } from './shop-stock.js?v=929';
+import { acct, cash, coins, count as tick1, eco, foodOf, folkIn, formOf, give, eased, houseOf, live, log, longing, mine, note, pay, worthTo, DEBT, nudge } from './economy.js?v=929';
 import { ate } from './stress.js';
 import { GOOD_FOODS } from '../data/harvest.js';
 import { meatTable } from '../data/meats.js';

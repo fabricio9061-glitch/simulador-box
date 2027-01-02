@@ -1,10 +1,11 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { townFood } from './pantry.js?v=928';
+import { townFood } from './pantry.js?v=929';
 import { FARM } from './farm.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coldFor } from './frost.js';
-import { iceTown, burnLamp } from './ice-folk.js?v=928';
+import { leanOf } from './lean-to.js?v=929';
+import { iceTown, burnLamp } from './ice-folk.js?v=929';
 
 // Lo que se guarda y el fuego de las casas. El líder hace la cuenta todos los días: comida para tres días (unas 2 comidas por persona) y,
 // si hay casas en la tierra nevada, leña para seis. Ahí cada casa habitada quema 1 de leña por día: sin leña, la familia pasa frío (salud
@@ -58,7 +59,7 @@ export function hearthSystem(w, grid, v, tick) {
   for (const e of w.query('Person', 'Home', 'Health')) {           // sin casa: a la intemperie
     const home = w.get(e, 'Home'); if ((home.village ?? 0) !== (v.id ?? 0) || home.hut != null && w.has(home.hut, 'Structure') || !coldFor(w, grid, e)) continue;
     const fire = !iceTown(grid, v) && burn(v, store);     // duermen junto al fuego del almacén: menos frío
-    const hp = w.get(e, 'Health'); hp.hp -= hp.max * (fire ? 0.025 : 0.06); if (hp.hp <= 0) hp.cause = 'frío'; roofless++;
+    const hp = w.get(e, 'Health'); hp.hp -= hp.max * (fire ? 0.025 : 0.06) * (leanOf(w, e) != null ? 0.55 : 1); if (hp.hp <= 0) hp.cause = 'frío'; roofless++;
   }
   v.cold = cold + roofless;
   const parts = [];
