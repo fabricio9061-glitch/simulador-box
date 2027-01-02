@@ -2,14 +2,14 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
-import { handMarks } from './by-hand.js?v=920';
-import { castleSystem } from './castle.js?v=920';
-import { wayOf } from './polity.js?v=920';
+import { handMarks } from './by-hand.js?v=921';
+import { castleSystem } from './castle.js?v=921';
+import { wayOf } from './polity.js?v=921';
 import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { isCapital, sameRealm } from './realm.js?v=920';
+import { isCapital, sameRealm } from './realm.js?v=921';
 import { openWays } from './gates.js';
 
 // El pueblo crece: el campamento mejora como una casa más (housing.js), el castillo va aparte y solo si lo quieren (castle.js),
