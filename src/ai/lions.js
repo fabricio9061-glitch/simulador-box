@@ -6,6 +6,7 @@
 // · La leona se aparta para parir y esconde a las crías. Después las junta con las demás, y maman de cualquiera que tenga leche.
 // · Los machos se van al hacerse grandes. Andan solos o con un compañero hasta que se animan a pelearle la manada a otros.
 // · El que gana una manada muchas veces mata a las crías del anterior, y las madres se le van encima.
+import { giveMilk } from '../world/reserves.js';
 import { hooks } from '../world/mad.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -13,8 +14,8 @@ import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
 import { shelterAt } from '../world/animal-life.js';
 import { dislike } from '../world/habitat.js';
-import { engage, jolt, facing } from '../world/melee.js?v=910';
-import { pickMove, gapFor, PREPARE } from './lion-moves.js?v=910';
+import { engage, jolt, facing } from '../world/melee.js?v=911';
+import { pickMove, gapFor, PREPARE } from './lion-moves.js?v=911';
 import { tileOf, carcassNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, hidingYoung } from './ethology.js';
@@ -294,7 +295,7 @@ export const LION_JOBS = {
         w.get(a, 'Brain').hold = { until: tick + 15, label: 'Le da de mamar a una cría de la manada', score: 1, face: e };
         const r = closeIn(ctx, e, belly, job); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING';
         if (!job.fed) { job.fed = true; count(ctx.grid, 'leonaAmamantaAjeno'); } job.label = 'Mama de otra leona de la manada';
-        n.hunger = Math.min(1, n.hunger + 0.012); an.hunger = Math.max(0.05, an.hunger - 0.003);
+        n.hunger = Math.min(1, n.hunger + 0.012); giveMilk(an, 0.003, 0.05);
         return n.hunger >= 0.97 || an.hunger < 0.15 ? 'DONE' : 'RUNNING';
       }
       if (tick >= job.at) { const [x, y] = tileOf(q); if (!goTo(ctx, e, x, y, { adjacent: true, maxNodes: 700 })) return 'FAIL'; job.at = tick + 20; }

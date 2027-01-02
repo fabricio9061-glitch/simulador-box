@@ -1,14 +1,15 @@
 import { BED, RESTED, sleepStep } from '../ai/sleep.js';
 import { toxHeal } from './mad.js';
 import { woundOf } from './bite-wound.js';
-import { hourOf } from '../core/calendar.js?v=910';
+import { hourOf } from '../core/calendar.js?v=911';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { inBed } from './critter-mind.js';
 import { FARM } from './farm.js';
 import { hungerMulC } from '../ai/vitality.js';
 import { illHeal } from './sick-ways.js';
 import { changing } from './tadpoles.js';
-import { thrift } from './cold-blood.js?v=910';
+import { live, saveFat } from './reserves.js';
+import { thrift } from './cold-blood.js?v=911';
 const cropAt = (g, i) => g.farm[i] === FARM.SOWN || g.farm[i] === FARM.RIPE;
 // Salud, hambre y energía de las criaturas chicas (patos, ranas, búhos, murciélagos y bichos), para que su ficha
 // muestre barras como la de los animales grandes. Se llevan con lo que cada una está haciendo: come cuando picotea,
@@ -114,7 +115,7 @@ function step(o, tick, grid) {
   if (o.away) { o.vf = Math.max(o.vf ?? 1, 0.8); o.vw = 1; return; }   // migró: come y toma en el sur
   if (o.s === 'hib') return;                       // hibernando (la rana en el barro) casi no gasta
   const [eat, rest0] = mode(o, grid), rest = rest0 || !!o.tired, burn = (BURN[o.k] ?? 0.005) * (SLOW[o.k]?.(o) ?? 1) * hungerMulC(o);
-  o.vf = Math.max(0, Math.min(1, o.vf + (eat ? (o.k === 'bat' ? 0.012 : 0.03) : -burn)));
+  o.vf = Math.max(0, Math.min(1, eat ? o.vf + (o.k === 'bat' ? 0.012 : 0.03) : live(o, burn)));
   o.ve = Math.max(0, Math.min(1, o.ve + (rest ? 0.012 : -0.004)));
   const bed = inBed(o), v = o.vs ?? 1;                                   // el sueño: solo vuelve durmiendo (ai/sleep.js)
   if (bed) o.wk = o.wk ? !(v < BED) : v >= RESTED || o.wk == null && v >= BED; else if (o.wk != null) o.wk = undefined;
@@ -152,7 +153,7 @@ export function vitalsSystem(grid, tick) {
 // Con hambre sale a cazar (lo usan la rana y otras para decidir).
 export const hungry = o => (o.vf ?? 1) < 0.4;
 // La rana come cuando atrapa un bicho con la lengua.
-export const fed = (o, n = 0.25) => { o.vf = Math.min(1, (o.vf ?? 0.6) + n); };
+export const fed = (o, n = 0.25) => { const v = (o.vf ?? 0.6) + n; o.vf = Math.min(1, v); saveFat(o, v - 1); };   // lo que no le entra, a las reservas
 // Barras para la ficha: [nombre, valor, color]. Vida: cuánto le queda (si tiene fecha de muerte).
 export function vitalsOf(o, tick) {
   if (!MODES[o.k]) return null;
