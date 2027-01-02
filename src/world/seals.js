@@ -6,11 +6,11 @@
 // · Las cazan los osos polares, cuando salen a respirar o a descansar, y, en el agua, las orcas y los tiburones: ahí se
 //   salvan trepándose a un iceberg o a la orilla, y no se tiran mientras las orcas sigan dando vueltas.
 import { canMilk, fatOf, milk } from './reserves.js';
-import { whoK } from '../ai/who-scares.js?v=940';
+import { whoK } from '../ai/who-scares.js?v=941';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=940';
+import { YEAR } from '../core/calendar.js?v=941';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';

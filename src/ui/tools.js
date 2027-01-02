@@ -1,7 +1,7 @@
-import { RACES } from '../data/races.js?v=940';
-import { NATURE } from '../data/nature-kinds.js?v=940';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=940';
-import { ICE_WORKS } from '../data/ice-works.js?v=940';
+import { RACES } from '../data/races.js?v=941';
+import { NATURE } from '../data/nature-kinds.js?v=941';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=941';
+import { ICE_WORKS } from '../data/ice-works.js?v=941';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -200,13 +200,13 @@ export const CATS = [
   { id: 'god', label: 'Divinidad' },
   { id: 'view', label: 'Ver' },
 ];
-import { MAX_SPEED, paceName } from '../core/pace.js?v=940';
-import { iconURL } from './icons.js?v=940';
-import { townIcon } from './icons-town.js?v=940';
-import { landIcon } from './icons-land.js?v=940';
-import { iconHD } from './icons-hd.js?v=940';
-import { lifeIcon } from './icons-life.js?v=940';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=940';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=941';
+import { iconURL } from './icons.js?v=941';
+import { townIcon } from './icons-town.js?v=941';
+import { landIcon } from './icons-land.js?v=941';
+import { iconHD } from './icons-hd.js?v=941';
+import { lifeIcon } from './icons-life.js?v=941';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=941';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
