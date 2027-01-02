@@ -6,7 +6,7 @@
 // Si a una especie se la comen toda (o el pasto y las flores no alcanzan), desaparece de la isla.
 import { being, plain } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf } from '../core/calendar.js?v=914';
+import { hourOf } from '../core/calendar.js?v=915';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { packFlyHome } from './flies.js';
 import { packDragon } from './dragonflies.js';
@@ -18,7 +18,7 @@ import { packBeetle, packBeetleEggs } from './beetles.js';
 import { packSpider, unpackSpider } from './spiders.js';
 import { coldTile } from './bug-cold.js';
 import { packCarried } from './carried.js';
-import { farFor } from '../ai/own-hours.js?v=914';
+import { farFor } from '../ai/own-hours.js?v=915';
 import { hatchable } from './egg-fate.js';
 
 const DAY = TICKS_PER_DAY;
@@ -81,8 +81,8 @@ export function bugLifeStep(grid, rng, tick, h) {
       b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'hopper', x: b.x, y: b.y, n: 10 + Math.floor(rng() * 8), at: tick + Math.floor((1.5 + rng()) * DAY), par: parents(b, bugs) });
     } else if (b.k === 'cricket' && !b.young && rng() < 0.05) {
       b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'cricket', x: b.x, y: b.y, n: 9 + Math.floor(rng() * 6), at: tick + Math.floor((2 + rng()) * DAY), par: parents(b, bugs) });
-    } else if (b.k === 'butterfly' && b.s === 'sit' && b.f >= 0 && hour > 9 && hour < 17 && rng() < 0.06) {
-      b.laid = (b.laid ?? 0) + 1; b.layAt = tick + DAY; bl.eggs.push({ k: 'butterfly', x: b.x, y: b.y, n: 6 + Math.floor(rng() * 5), c: b.c, at: tick + DAY, par: parents(b, bugs) });
+    } else if (b.k === 'butterfly' && b.s === 'sit' && b.f >= 0 && hour > 9 && hour < 17 && rng() < 0.14) {
+      b.laid = (b.laid ?? 0) + 1; b.layAt = tick + 0.6 * DAY; bl.eggs.push({ k: 'butterfly', x: b.x, y: b.y, n: 6 + Math.floor(rng() * 5), c: b.c, at: tick + DAY, par: parents(b, bugs) });
     }
   }
   // nacen las crías de los huevos que ya están (si no hay lugar, la mayoría no sobrevive)
@@ -134,7 +134,7 @@ export function packBugs(grid) {
 }
 // Hasta la v912 casi todos los insectos vivían varias veces lo que viven los de verdad. En una partida de entonces (sin life.spans), al que le tocaba de más
 // se le achica lo que le queda en la misma proporción: nadie se muere al abrir, y cada uno conserva la parte de su vida que ya vivió.
-const LONGEST = { mosquito: 3.4, fly: 3.4, butterfly: 3, hopper: 7.5, cricket: 9, beetle: 24, dragonfly: 7, spider: 12 };   // días
+const LONGEST = { mosquito: 3.8, fly: 4, butterfly: 3, hopper: 7.5, cricket: 9, beetle: 24, dragonfly: 7, spider: 12 };   // días
 function trueSpan(b) {
   const top = LONGEST[b.k] * DAY, age = b.age ?? 0, span = b.dies != null && b.born != null ? b.dies - b.born : b.agemax;
   if (!(span > top)) return b;

@@ -17,6 +17,7 @@ await p.evaluate(() => {
 const cuenta = () => p.evaluate(() => {
   const g = __sb.grid, n = {}, mas = k => { n[k] = (n[k] ?? 0) + 1; };
   for (const b of g.bugs) if (!b.gone && b.k !== 'bee' && b.k !== 'ant' && b.k !== 'termite') mas(b.k);
+  n.huevosMariposa = (g.bugLife?.eggs ?? []).filter(e => e.k === 'butterfly').reduce((t, e) => t + e.n, 0); n.huevosLibelula = (g.bugLife?.dfEggs ?? []).reduce((t, e) => t + e.n, 0);
   n.abejas = g.hives.reduce((t, h) => t + h.bees, 0); n.panales = g.hives.length; n.hormigas = (g.anthills ?? []).reduce((t, a) => t + a.ants, 0);
   const caza = {}; for (const c of g.critters) if (!c.gone && ['frog', 'bat', 'swallow', 'hedgehog', 'mole', 'chameleon', 'lizard', 'duck'].includes(c.k)) caza[c.k] = (caza[c.k] ?? 0) + 1;
   for (const e of __sb.world.query('Species', 'Health')) { const k = __sb.world.get(e, 'Species').id; if (!__sb.world.has(e, 'Carcass') && /meerkat|chicken|mouse/.test(k)) caza[k] = (caza[k] ?? 0) + 1; }

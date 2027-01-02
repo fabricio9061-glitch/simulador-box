@@ -24,7 +24,7 @@
 // · Los cazadores lo notan: prefieren al que renguea, al enfermo, al viejo y a la cría, como los lobos de Yellowstone que
 //   cazan sobre todo terneros y ciervos viejos.
 // Vital { stress, chronic, why, injury: { leg, sev, at, by }, ill: { k, sev, at }, imm: { k: hasta }, hpSeen } (con la partida).
-import { faded, frail } from '../world/unicorn-curse.js?v=914';
+import { faded, frail } from '../world/unicorn-curse.js?v=915';
 import { coldAt } from '../world/frost.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -38,9 +38,9 @@ import { rollOf } from '../core/roll.js';
 import { mindOfC, dozing } from '../world/critter-mind.js';
 import { kindred } from '../data/cerdoli.js';
 import { sickScoresC, restThought, illHeal } from '../world/sick-ways.js';
-import { COR, PUL, wearOf } from '../world/lifespan.js?v=914';
-import { rush } from './unicorn.js?v=914';
-import { toxThought } from '../world/mutagen-sick.js?v=914';
+import { COR, PUL, wearOf } from '../world/lifespan.js?v=915';
+import { rush } from './unicorn.js?v=915';
+import { toxThought } from '../world/mutagen-sick.js?v=915';
 
 export const STEP = 20;                                   // cada cuánto se actualiza (ticks)
 const DT = STEP / TICKS_PER_DAY;                          // en días

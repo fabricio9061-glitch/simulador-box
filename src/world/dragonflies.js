@@ -10,7 +10,7 @@
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
 import { being, gnat } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf, HOUR } from '../core/calendar.js?v=914';
+import { hourOf, HOUR } from '../core/calendar.js?v=915';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -342,7 +342,7 @@ export function dragonLife(grid, rng, tick) {
     for (const L of ponds) {
       const n = ringOf(grid, L).tiles.length, big = Math.min(4, 1 + Math.floor(n / 20)), kids = Math.min(6, 2 + Math.floor(n / 14));
       for (let k = 0; k < kids; k++) { const h = land(L), p = h && spot(grid, L, rng, h[0], h[1], 1.4, true); if (p) bugs.push(newNymph(p[0], p[1], L.id, tick, rng, { g: rng() * 0.85, born: tick - Math.floor(rng() * 3 * DAY) })); }
-      for (let k = 0; k < big; k++) { const p = land(L); if (p) bugs.push(newDragonfly(p[0], p[1], tick, rng, { sex: k % 2 ? 'F' : 'M', dies: tick + (1.2 + rng() * 4) * DAY })); }
+      for (let k = 0; k < big; k++) { const p = land(L); if (p) bugs.push(newDragonfly(p[0], p[1], tick, rng, { sex: k % 2 ? 'F' : 'M', dies: tick + (2 + rng() * 5) * DAY })); }
     }
   }
   if (bl.skins?.length) bl.skins = bl.skins.filter(q => q.until > tick);
