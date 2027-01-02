@@ -2,17 +2,32 @@
 // · El cansado deja las tareas que pueden esperar y sale para su casa con tiempo para llegar (cuenta lo que le falta de camino).
 // · El que se durmió no se levanta por cualquier cosa: duerme hasta reponerse. Lo despiertan el fuego, un ataque, el hambre o la sed de verdad.
 // · Con casa, se duerme en casa: al que lo venció el sueño en el camino se echa, junta fuerzas y termina de llegar.
-import { BED, RESTED, UP } from './sleep.js';
+import { BED, RESTED, UP, oweHours } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
+import { TICKS_PER_DAY } from '../core/time.js';
 import { coldFor } from '../world/frost.js';
 import { underAttack } from '../world/invaders.js?v=929';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=929';
+import { bedHour, nightWatch, offHours } from '../world/watch.js?v=929';
+import { foodIn } from './jobs/villager-jobs.js';
+import { homeFood } from '../world/pantry.js?v=929';
+import { lifeStage } from '../entities/spawn.js';
 import { mateHere } from '../world/make-room.js?v=929';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
+// El que debe sueño o vive lejos no espera a la hora de todos: sale al caer el sol, con tiempo para llegar y dormir lo que le falta antes de que amanezca. Antes todos salían a las nueve y media,
+// el camino les llevaba hasta tres horas y terminaban durmiendo de día, sin comer (v930). Los pueblos sin luz eléctrica se duermen unas tres horas después del ocaso, se despiertan antes del alba
+// y casi no duermen la siesta: pmc.ncbi.nlm.nih.gov/articles/PMC4720388. El que está descansado se queda con los demás alrededor del fuego.
+const DUSK = 18.5, LIE = 21.5, DAWN = 30, SLACK = 0.5, STEP_H = 21 * 24 / TICKS_PER_DAY;   // LIE: a qué hora quiere estar acostado; STEP_H: horas que lleva cada casilla, cansado y con las vueltas del camino
+export function goNow(w, e, clock, hut) {
+  if (clock.hour < DUSK || nightWatch(w, e)) return false;
+  const s = w.get(e, 'Needs').sleep ?? 1, there = clock.hour + (hut != null ? gapTo(w, e, hut) * STEP_H : 0);   // a qué hora llegaría
+  return s < BED && (there >= LIE || there + SLACK + oweHours(s, 'human', lifeStage(w, e) === 'young') >= DAWN);
+}
+// La cena que no lo desvía: la que lleva encima, o la del almacén si está al lado. Por ir a cenar a treinta casillas se acostaban de madrugada.
+const supperBy = (w, e) => { const s = w.get(e, 'Home')?.storage; return foodIn(w.get(e, 'Inventory')) > 0 || (s != null && w.has(s, 'Position') && gapTo(w, e, s) < 8) || atHome(w, e) && homeFood(w, e) > 0; };
 // Lo que no espera a que duerma.
 const URGENT = new Set(['EatDead', 'DarkDeed', 'RunForHelp', 'HideHome', 'TurnIn', 'CoverFor', 'Rest', 'Flee', 'FleeFire', 'Retreat', 'Hide', 'Defend', 'Succor', 'Repel', 'Stand', 'Protect', 'Rescue', 'Unbind', 'CarryHome', 'Extinguish', 'Evacuate', 'SickBed', 'Breakdown', 'Expel', 'Bury', 'Farewell', 'SeeDead', 'MeetRisen', 'Dazed', 'ShipDazed', 'SeekKin']);
 const AWAY = new Set(['FishBoat', 'Caravan', 'Envoy', 'TieVisit', 'March', 'Raid', 'WhaleHunt', 'Umiak']);                   // en alta mar o en la guerra no se vuelve a mitad de camino
@@ -36,17 +51,18 @@ export function roused(ctx, e, S) { if (justHit(ctx.w.get(e, 'Brain'), ctx.tick)
 // Desde think(), con todas las ganas ya puestas: si le toca dormir, lo que puede esperar queda por debajo de Rest.
 export function bedtime(ctx, e, S) {
   if (!(S.Rest > 0)) return;
+  let early = false;
   const { w, clock } = ctx, b = w.get(e, 'Brain'), n = w.get(e, 'Needs'), job = b.job?.type, asleep = job === 'Rest' && (b.asleep || b.job.up != null), thirst = n.thirst ?? 1;
   if (asleep) { if (b.inside && atHome(w, e)) S.Flee = 0; if (!sleepy(n, offHours(w, e, clock))) return; }   // con la puerta cerrada, el lobo queda afuera
   else {
-    const hut = homeOf(w, e), h = hut != null && onRoad(w, e) && gapTo(w, e, hut) > 15 ? null : hut, late = bedHour(w, e, clock);                 // el que vela de noche duerme de mañana (world/watch.js)
+    const hut = homeOf(w, e), h = hut != null && onRoad(w, e) && gapTo(w, e, hut) > 15 ? null : hut, late = bedHour(w, e, clock) || (early = job === 'Rest' && clock.hour >= DUSK && n.sleep < BED && !nightWatch(w, e) || goNow(w, e, clock, h));                 // el que vela de noche duerme de mañana (world/watch.js)
     if (n.sleep >= (late ? BED : 0.15 + (h != null ? Math.min(0.2, gapTo(w, e, h) * DRAIN * 1.5) : 0))) return;
   }
   const hungry = n.hunger < (asleep ? 0.12 : 0.3), dry = thirst < (asleep ? 0.12 : 0.3), cold = !b.inside && (n.warm ?? 1) < 0.15;
   const spent = n.sleep < (underAttack(ctx) ? 0.08 : asleep ? 0.5 : 0.15);                        // el soldado rendido no sirve para pelear: que vayan los otros. Con el enemigo adentro del pueblo se levanta igual, salvo que no dé más
   for (const k of Object.keys(S)) {
     if ((URGENT.has(k) && !(k === 'Defend' && spent)) || S[k] < S.Rest || (AWAY.has(k) && k === job)) continue;
-    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (k === 'WarmUp' && cold) || ((k === 'Mate' || (k === 'Hold' && b.hold?.love)) && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
+    if ((k === 'DrinkWater' && dry) || (hungry && FEED.has(k)) || (early && k === 'EatStored' && n.hunger < (k === job ? 0.9 : 0.5) && supperBy(w, e)) || (k === 'WarmUp' && cold) || ((k === 'Mate' || (k === 'Hold' && b.hold?.love)) && !asleep && n.sleep > 0.3) || (k === 'Scan' && k === job && w.get(e, 'Brain').job.map && n.sleep > 0.12) || (k === 'HuntGame' && k === job && !asleep && n.sleep > 0.15 && ['chase', 'butcher', 'home'].includes(b.job.phase)) || (k === 'TreatPatient' && !asleep && n.sleep > 0.12)) continue;
     S[k] = S.Rest - 0.01;
   }
 }

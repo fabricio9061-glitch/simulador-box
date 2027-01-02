@@ -1527,7 +1527,7 @@ export const VILLAGER_JOBS = {
     label: 'Comiendo',
     start(ctx, e, job) {
       const { w } = ctx, inv = w.get(e, 'Inventory');
-      job.next = 0;
+      job.next = 0; job.brisk = w.get(e, 'Needs').hunger < 0.4;             // el que tiene hambre de verdad apura el paso
       if (foodIn(inv) > 0) { job.from = inv; job.ok = true; w.get(e, 'Mover').path.length = 0; return; }
       const st = w.get(e, 'Home')?.storage, here = w.get(e, 'Position'), far = q => { const p = w.get(q, 'Position'); return Math.hypot(p.x - here.x, p.y - here.y); };
       const H = homeOfOne(w, e), atHome = homeFood(w, e), S = st != null && w.has(st, 'Inventory') ? w.get(st, 'Inventory') : null, common = S ? foodAt(w, ctx.village, e, S, foodIn(S), ctx.tick) : 0;
@@ -1729,7 +1729,7 @@ export const VILLAGER_JOBS = {
         }
         if (k) { put(w.get(e, 'Inventory'), 'fish', k); floatText(job.spot[0] + 0.5, job.spot[1], `+${k} pescado`, '#9fd7ff'); burst(job.spot[0] + 0.5, job.spot[1] + 0.5, 'splash', rng); tookAbroad(ctx, e, job); }
         job.took = (job.took ?? 0) + k; job.casts = (job.casts ?? 0) + 1;
-        const I = w.get(e, 'Inventory'), next = k && !job.abroad && job.took < def.catch * 2 && job.casts < 4 && I.cap - total(I) >= 2 && hasTackle(w, e) ? nextCast(grid, job.spot, def.water) : null;
+        const I = w.get(e, 'Inventory'), next = k && !job.abroad && ctx.clock.hour < 18.5 && job.took < def.catch * 2 && job.casts < 4 && I.cap - total(I) >= 2 && hasTackle(w, e) ? nextCast(grid, job.spot, def.water) : null;
         if (next) { job.spot = next; job.left = 110; return 'RUNNING'; }   // ya que está en el agua, tira al costado hasta juntar lo que carga: volvía de remar medio día con dos pescados, porque en una casilla no hay más (v929)
         job.abroad = null;
         bt.path = findPath(waterNav(grid, def.water), job.spot[0], job.spot[1], bt.home[0], bt.home[1], { maxNodes: 6000 }) ?? [];
@@ -2229,7 +2229,7 @@ export const VILLAGER_JOBS = {
 
   Rest: {                                                          // cuándo y cuánto: ai/bedtime.js
     label: 'Yendo a dormir',
-    start(ctx, e, job) { job.going = headHome(ctx, e); job.mate = !job.going && toMate(ctx, e, dryFor(ctx.w, e, ctx.grid)); if (job.mate) job.label = `Yendo a dormir al lado de ${nameOf(ctx.w, ctx.w.get(e, 'Family').partner)}`; },
+    start(ctx, e, job) { job.brisk = true; job.going = headHome(ctx, e); job.mate = !job.going && toMate(ctx, e, dryFor(ctx.w, e, ctx.grid)); if (job.mate) job.label = `Yendo a dormir al lado de ${nameOf(ctx.w, ctx.w.get(e, 'Family').partner)}`; },
     step(ctx, e, job) {
       const { w, clock, tick } = ctx, brain = w.get(e, 'Brain'), n = w.get(e, 'Needs');
       if (!brain.asleep && job.up == null) {
