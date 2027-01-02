@@ -3,8 +3,8 @@ import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { put } from '../../entities/inventory.js';
 import { burst } from '../../core/fx.js';
-import { raceOf } from '../../data/races.js?v=930';
-import { LASTS, beginLean, dropLean, leanSpot, leanTask, moveInLean, tellLean } from '../../world/lean-to.js?v=930';
+import { raceOf } from '../../data/races.js?v=932';
+import { LASTS, beginLean, dropLean, leanSpot, leanTask, moveInLean, tellLean } from '../../world/lean-to.js?v=932';
 import { nameOf } from '../../world/family.js';
 
 const GATHER = 45, BUILD = 160, FIX = 110, UNDO = 90;

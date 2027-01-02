@@ -6,12 +6,12 @@ import { burst } from '../../core/fx.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { practice, pace } from '../../world/skills.js';
-import { hasKnife, wearKnife } from '../../world/bow.js?v=930';
+import { hasKnife, wearKnife } from '../../world/bow.js?v=932';
 import { dropPoint } from '../../world/stockpile.js';
 import { rescueStranded } from '../../world/fishing.js';
 import { nameOf } from '../../world/family.js';
-import { goAbroad, tookAbroad } from '../../world/claims.js?v=930';
-import { bodyFor, bodyById, stock, wantsMeat, shipToUnload, tripText, held } from '../../world/whaling.js?v=930';
+import { goAbroad, tookAbroad } from '../../world/claims.js?v=932';
+import { bodyFor, bodyById, stock, wantsMeat, shipToUnload, tripText, held } from '../../world/whaling.js?v=932';
 import { FOODS } from './villager-jobs.js';
 
 const CUT = 120, EXTRA = 8;                                              // cuánto tarda en cortar una carga; cuánto más lleva al hombro
