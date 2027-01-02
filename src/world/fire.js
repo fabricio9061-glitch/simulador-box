@@ -8,9 +8,9 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=920';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=921';
 import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=920';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=921';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -23,7 +23,7 @@ const NEAR = [];
 for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && Math.abs(dx) + Math.abs(dy) <= 3) NEAR.push([dx, dy]);
 
 // Qué arde y cuánto dura: árboles, arbustos de bayas, tocones frescos, cultivos con plantas, cercas y empalizadas de
-// madera, y edificios de madera. Las casas de piedra, el ayuntamiento, la herrería y el muro de piedra no se queman.
+// madera, y edificios de madera. Las casas de piedra, el castillo, la herrería y el muro de piedra no se queman.
 export const FUEL = { tree: FIRE_LIFE, bush: 150, stump: 140, crop: 90, wood: 240, house: 640, stone: 420, grass: 60, cactus: 300, pads: 170, cotton: 130, aloe: 145, herb: 75 };
 const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.55, stone: 0.18, grass: 0.08, cactus: 0.8, pads: 0.8, cotton: 0.6, aloe: 0.3, herb: 0.1 };    // qué tan fácil se prende
 // Arbusto quemado: queda en ramitas negras (sin bayas) mientras el suelo sigue muy quemado; rebrota en una semana.
@@ -47,7 +47,7 @@ export function structures(w, grid) {
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'); if (st.cave != null) continue;   // una cueva habitada: es roca
     const p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
-    const fireproof = isRace(st) ? !raceBurns(st) || (st.kind === 'hut' && !!(st.horde > 1 || st.grove > 1)) : FIREPROOF.has(st.kind) || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || (st.look && !raceBurns(st.look)) || FIREPROOF.has(st.was) || st.was === 'hall')), stone = st.folk === 'dwarf' || st.look?.folk === 'dwarf' || STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
+    const fireproof = isRace(st) ? !raceBurns(st) || (st.kind === 'hut' && !!(st.horde > 1 || st.grove > 1)) : FIREPROOF.has(st.kind) || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || (st.look && !raceBurns(st.look)) || FIREPROOF.has(st.was) || st.was === 'hall')), stone = st.folk === 'dwarf' || st.look?.folk === 'dwarf' || STONE.has(st.was ?? st.kind) || (['hut', 'camp'].includes(st.was ?? st.kind) && (st.level ?? 1) >= 3);
     const s = { e, st, fireproof, stone, store: STORE.has(st.kind) || raceStore(st), ax, ay };
     const r = SMALL.has(st.kind) && !isRace(st) ? 0 : 1;
     for (let dy = -2 * r; dy <= 0; dy++) for (let dx = -r; dx <= r; dx++) if (grid.inside(ax + dx, ay + dy)) { const j = (ay + dy) * grid.w + ax + dx; if (!m.has(j) || (!dx && !dy)) m.set(j, s); }

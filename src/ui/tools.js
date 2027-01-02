@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=920';
-import { NATURE } from '../data/nature-kinds.js?v=920';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=920';
+import { RACES } from '../data/races.js?v=921';
+import { NATURE } from '../data/nature-kinds.js?v=921';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=921';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -65,6 +65,7 @@ export const TOOLS = [
   { id: 'lookout', label: 'Torre de vigía', color: '#9a6e46', cat: 'build', build: 17 },
   { id: 'rack', label: 'Secadero', color: '#b98c58', cat: 'build', build: 20 },
   { id: 'market', label: 'Puesto de mercado', color: '#c8893c', cat: 'build', build: 19 },
+  { id: 'castle', label: 'Castillo', color: '#b9b2a4', cat: 'build', build: 21 },
   ...RACE_WORKS.map(q => ({ id: q.id, label: q.label, color: q.color, cat: 'build', folk: q.race, work: q })),   // las de cada raza (data/race-works.js)
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
@@ -182,7 +183,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
-  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
+  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut castle barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith pray news chief'], ['Reinos', 'realms goods'], ['Familias', 'kin'], ['En el mapa', 'borders routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
@@ -198,13 +199,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=920';
-import { iconURL } from './icons.js?v=920';
-import { townIcon } from './icons-town.js?v=920';
-import { landIcon } from './icons-land.js?v=920';
-import { iconHD } from './icons-hd.js?v=920';
-import { lifeIcon } from './icons-life.js?v=920';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=920';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=921';
+import { iconURL } from './icons.js?v=921';
+import { townIcon } from './icons-town.js?v=921';
+import { landIcon } from './icons-land.js?v=921';
+import { iconHD } from './icons-hd.js?v=921';
+import { lifeIcon } from './icons-life.js?v=921';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=921';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -251,6 +252,7 @@ const TIPS = {
   apiary: 'Colmenar (6 de madera): colmenas de paja con abejas que hacen miel con las flores de alrededor',
   press: 'Prensa de aceite (10 de piedra): 4 aceitunas o 5 semillas de girasol dan 2 de aceite, que llena mucho y no se echa a perder',
   rack: 'Secadero (5 de madera): cuelgan pescado y carne al sol, y secos no se echan a perder',
+  castle: 'Castillo (30 de piedra): la casa de quien guía el pueblo y su familia, aparte del campamento. Uno por pueblo',
   market: 'Puesto de mercado (8 de madera): los que vienen de otros pueblos van ahí a cambiar cosas, y alguien los atiende',
   lookout: 'Torre de vigía (10 de madera): alguien sube a mirar y avisa si se acercan leones, lobos, osos o enemigos',
   tavern: 'Taberna (14 de madera): de noche se toma hidromiel y cerveza, con música; adentro hace calor', pile: 'Zona de acopio: dejan ahí la carga si les queda más cerca', erase: 'Borra obras, campos y zonas de acopio. En Modo Dios, con un toque también saca una casa o un taller',

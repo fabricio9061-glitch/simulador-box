@@ -2,11 +2,11 @@
 // acaban de devolver le cuesta un rato entender dónde está. El que se anima, busca su arco y le tira (ShootShip): el daño es de world/ship-harm.js.
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
-import { nearShip } from '../../world/mothership-mind.js?v=920';
-import { harm, out } from '../../world/ship-harm.js?v=920';
-import { RANGE, aim, arrowDamage, bowOdds, bowReady, gearUp, shotLands } from '../../world/bow.js?v=920';
+import { nearShip } from '../../world/mothership-mind.js?v=921';
+import { harm, out } from '../../world/ship-harm.js?v=921';
+import { RANGE, aim, arrowDamage, bowOdds, bowReady, gearUp, shotLands } from '../../world/bow.js?v=921';
 import { practice, skill } from '../../world/skills.js';
-import { tally } from '../../world/brawl.js?v=920';
+import { tally } from '../../world/brawl.js?v=921';
 import { feel } from '../../world/feelings.js';
 import { driftE } from '../inner.js';
 

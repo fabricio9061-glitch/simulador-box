@@ -9,8 +9,9 @@ import { childrenOf, nameOf } from './family.js';
 import { findPath } from '../ai/pathfinding.js';
 import { AFOOT } from './ford.js';
 import { mindOf } from '../ai/mind.js';
-import { wantsRule } from './own-call.js?v=920';
-import { WAYS } from './polity.js?v=920';
+import { wantsRule } from './own-call.js?v=921';
+import { castleOf } from './castle.js?v=921';
+import { WAYS } from './polity.js?v=921';
 
 export const realmId = v => v?.realm ?? v?.id ?? 0;
 export const sameRealm = (a, b) => realmId(a) === realmId(b);
@@ -22,11 +23,11 @@ export const capitalsOf = root => allVillages(root).filter(isCapital);
 const REALM = { orc: 'Clan', dwarf: 'Salón', elf: 'Bosque', alien: 'Pueblo', neander: 'Grupo' };
 export const realmName = cap => `${REALM[cap.race] ?? WAYS[cap.polity?.k]?.realm ?? (cap.crowned && cap.polity !== undefined ? 'Pueblo' : 'Reino')} de ${factionOf(cap).name}`;
 
-// Qué es quien manda en un pueblo: 'king' en la capital cuando ya hay ayuntamiento u otro pueblo en el mapa; 'gov' en los demás; antes, 'leader'.
+// Qué es quien manda en un pueblo: 'king' en la capital cuando ya hay castillo u otro pueblo en el mapa; 'gov' en los demás; antes, 'leader'.
 export function rankIn(w, root, v) {
   if (!root) return 'leader';
   if (!isCapital(v)) return 'gov';
-  return v.crowned || v.polity?.k === 'crown' || allVillages(root).length > 1 || w.get(v.storage, 'Structure')?.hall ? 'king' : 'leader';
+  return v.crowned || v.polity?.k === 'crown' || allVillages(root).length > 1 || castleOf(w, v) != null ? 'king' : 'leader';
 }
 export const RANK = { king: ['rey', 'reina'], gov: ['gobernador', 'gobernadora'], leader: ['líder', 'líder'] };
 // Con qué nombre se lo llama: depende de cómo se gobiernan (polity.js). Mientras no lo decidieron, es quien los guía y nada más.

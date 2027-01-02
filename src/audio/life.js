@@ -10,14 +10,14 @@ import { Engine } from './engine.js';
 import { Player } from './player.js';
 import { callOf } from './voices.js';
 import * as fx from '../core/fx.js';                                    // entero: si el navegador todavía guarda el fx.js viejo, sin heard, el juego abre igual
-import { settings } from '../core/settings.js?v=920';
+import { settings } from '../core/settings.js?v=921';
 import { B, FIRST_LAND, isWood } from '../world/biomes.js';
 import { SPECIES } from '../data/species.js';
 import { roar, surgeNow } from '../world/wave.js';
 import { icyTile } from '../world/ice-sea.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dozing } from '../world/critter-mind.js';
-import { phaseOf } from '../core/calendar.js?v=920';
+import { phaseOf } from '../core/calendar.js?v=921';
 import { windAt } from '../world/scent.js';
 import { hash } from '../core/rng.js';
 import { noises } from '../world/swat.js';
@@ -247,7 +247,7 @@ export function createSound(tilePx) {
     const sumUp = (l, loud) => { let g = 0, pan = 0; for (const [x, y] of l) { const h = hear(x, y, loud); if (h) { g += h.gain ** 2; pan += h.pan * h.gain ** 2; } } return g ? [Math.min(1, Math.sqrt(g)), pan / g] : [0, 0]; };
     const xy = i => [i % W + 0.5, ((i / W) | 0) + 0.5], cut = (l, k) => (l?.length > k ? l.filter((_, i) => i % Math.ceil(l.length / k) === 0) : l ?? []);
     const hearth = [], tavern = [];
-    for (const e of S.world.query('Structure', 'Position')) { const st = S.world.get(e, 'Structure'), p = S.world.get(e, 'Position'); if (st.kind === 'camp' || (st.kind === 'plaza' && st.lit)) hearth.push([p.x, p.y]); else if (st.kind === 'tavern') { for (const q of S.world.query('Person', 'Brain')) { const b = S.world.get(q, 'Brain'); if (b.inTavern && (b.job?.tav ?? e) === e) { tavern.push([p.x, p.y]); break; } } } }
+    for (const e of S.world.query('Structure', 'Position')) { const st = S.world.get(e, 'Structure'), p = S.world.get(e, 'Position'); if (st.kind === 'camp' || (st.kind === 'plaza' && st.lit)) hearth.push(st.fireAt ?? [p.x, p.y]); else if (st.kind === 'tavern') { for (const q of S.world.query('Person', 'Brain')) { const b = S.world.get(q, 'Brain'); if (b.inTavern && (b.job?.tav ?? e) === e) { tavern.push([p.x, p.y]); break; } } } }
     const fires = cut(grid.fireList, 60).filter(i => grid.fire?.[i]).map(xy), [cg, cp] = sumUp(hearth, 5), [bg, bp] = sumUp(fires, 9), [lg, lp] = sumUp(cut(grid.lavaList, 60).map(xy), 8), [tg, tp] = sumUp(tavern, 6);
     eng.loop('fire', low * cg * 0.55, cp); eng.loop('blaze', low * bg * 0.95, bp); eng.loop('lava', low * lg * 0.8, lp); eng.loop('chatter', S.quiet ? 0 : tg * 0.4, tp);
     let rum = 0, rp = 0; danger = fires.length > 10 && bg > 0.12 ? 1 : 0;

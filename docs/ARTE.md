@@ -542,7 +542,7 @@ Se dibuja en `herramientas/icono/dibujo.js` con el aldeano, el lobo, los pinos y
 
 ![Construcciones](img/construcciones.jpg)
 
-Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El ayuntamiento es un castillo de piedra con torres de techo rojo y banderas del reino que flamean. 
+Choza de paja, casa de madera y casa de piedra con techo rojo. Cada taller tiene techo y detalle propios que dicen qué es. El campamento usa esas mismas tres casas después de la carpa, con su fogata al costado (v921). El castillo, que va aparte, es de piedra con torres de techo rojo y banderas del reino que flamean. 
 
 Cómo se dibujan (v252, `render/build-kit.js`):
 

@@ -8,7 +8,7 @@
 // quake: true si casi no ve y siente los pasos: al que está quieto, lejos, no lo nota.
 // owl: true si anda de noche: es a esa hora que sale a romper un pueblo (los que eran animales lo dicen en su propio archivo).
 // near: true si le gusta tener árboles cerca de su lugar.
-import { snareSpot } from '../world/snares.js?v=920';
+import { snareSpot } from '../world/snares.js?v=921';
 export const KIND = {
   coloso: { cause: 'coloso', reach: [0, 2.6], tall: 1.3, wind: 12, rest: 26, hit: 90, does: 'Le pega a', wreck: 'Rampage', news: 'Un coloso furioso rompe', cries: ['¡Uogh!', '¡GRUOOOGH!', '¡GRUOOOGH!'], near: true,
     act: (t, dir) => (dir < 0 ? (t % 50 < 34 ? 'cower' : 'hoot') : t < 40 ? 'cower' : t < 78 ? 'hoot' : t < 104 ? 'cower' : t < 146 ? 'pound' : 'hoot') },

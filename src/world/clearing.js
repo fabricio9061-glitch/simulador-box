@@ -11,7 +11,7 @@ export const dirty = (grid, i) => !!(grid.tree[i] || grid.bush?.[i] || (grid.tre
 // Lo que tapa el dibujo de cada cosa (en casillas alrededor de su pie): [x0, x1, y0, y1].
 const BOX = { big: [-2, 2, -2, 1], hall: [-3, 3, -3, 1], plaza: [-2, 2, -2, 2], one: [0, 0, 0, 0] };
 const SMALL = new Set(['pile', 'shrine', 'memorial', 'stash', 'well', 'dock']);                    // el campamento no: su carpa y su hoguera ocupan lo de una casa
-export const planBox = kind => kind === BUILD.PLAZA ? BOX.plaza : bigKind(kind) ? BOX.big : BOX.one;
+export const planBox = kind => kind === BUILD.PLAZA ? BOX.plaza : kind === BUILD.CASTLE ? BOX.hall : bigKind(kind) ? BOX.big : BOX.one;
 const WALLS = new Set([BUILD.PALISADE, BUILD.WALL, BUILD.GATE]);
 const SOON = 5;                                                             // casillas de campo que se despejan por vez
 export const structBox = st => st.hall ? BOX.hall : st.kind === 'plaza' ? BOX.plaza : SMALL.has(st.kind) ? BOX.one : BOX.big;
