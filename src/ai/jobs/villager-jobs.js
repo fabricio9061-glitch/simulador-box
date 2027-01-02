@@ -286,7 +286,7 @@ const gather = item => ({
   label: RESOURCES[item].label,
   start(ctx, e, job) {
     const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
-    const bar = respect(ctx, e, item), B = w.get(e, 'Brain'), M = mindOf(w, e), cost = i => (bar?.(i) ?? 0) + (stillHot(B, M, i % grid.w, (i / grid.w) | 0, tick, [x, y]) ? 60 : 0);   // donde recién lo corrió una fiera, si no hay otro
+    const bar = respect(ctx, e, item), B = w.get(e, 'Brain'), M = mindOf(w, e), cost = i => (bar?.(i) ?? 0) + (stillHot(B, M, i % grid.w, (i / grid.w) | 0, tick) ? 60 : 0);   // donde recién lo corrió una fiera, si no hay otro
     job.tile = findResource(grid, item, x, y, tick, 45, cost);
     if (job.tile < 0 && bar?.kept >= 0) { job.ok = false; coveted(ctx, item, bar.kept); return; }   // hay, pero es de otro reino y no se anima
     if (job.tile < 0) { job.ok = false; foundNone(ctx.village, item, tick, Math.floor(tick / TICKS_PER_DAY) + 1, TICKS_PER_DAY / 4); return; }
@@ -970,7 +970,7 @@ export const VILLAGER_JOBS = {
         if (k >= nb && way.has(i) && !(mine?.go && mine.i === i)) continue;       // no frena nada: solo si a él le molesta
         const shared = res.has(i);                                                // ya lo está sacando otro: un árbol donde va una casa se puede sacar entre varios, si quiere (v895)
         if (shared && !(k < nw && grid.tree[i] && (half(grid).get(i)?.part ?? 1) > 0.35)) continue;
-        if (!dirty(grid, i) || stillHot(B, M, i % grid.w, (i / grid.w) | 0, ctx.tick, [x, y]) || (!shared && grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
+        if (!dirty(grid, i) || stillHot(B, M, i % grid.w, (i / grid.w) | 0, ctx.tick) || (!shared && grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nw ? 0.07 : k < nb ? 0.5 : 1) + (shared ? 0.6 : 0);   // lo que frena una obra, primero, aunque quede en la otra punta (con 0,2 siempre había un tocón más a mano y un secadero esperó dos días por un árbol); después, lo que frena un campo
         if (d >= bd) continue;
         const o = shared ? digWith(ctx, e, i) : null; if (shared && o == null) continue;
@@ -983,24 +983,6 @@ export const VILLAGER_JOBS = {
       job.what = grid.tree[best] ? 'tree' : grid.bush?.[best] ? 'bush' : 'stump';
       if (job.what === 'tree' && goForTool(ctx, e, job, 'axe', best)) return;   // el árbol queda a su nombre mientras va por el hacha
       this.toWork(ctx, e, job);
-    },
-    // Lo que sigue en el mismo lugar, a pocos pasos: una vez ahí, termina de limpiarlo en vez de volver a empezar desde la otra punta del pueblo. Si le da hambre, sueño o miedo, lo deja como siempre.
-    nextHere(ctx, e, job, from) {
-      const { w, grid, village, tick } = ctx, W = grid.w, res = (grid.stumpReserved ??= new Set()), B = w.get(e, 'Brain'), M = mindOf(w, e), fx = from % W, fy = (from / W) | 0;
-      let best = -1, bd = 5.5;
-      for (const i of (village?.stumps ?? []).slice(0, village?.clutterWorks ?? 0)) {
-        const d = Math.hypot(i % W - fx, ((i / W) | 0) - fy);
-        if (d >= bd || res.has(i) || !dirty(grid, i) || (grid.tree[i] && grid.usedUntil[i] > tick) || (grid.noWay?.get(i) ?? 0) > tick || stillHot(B, M, i % W, (i / W) | 0, tick)) continue;
-        bd = d; best = i;
-      }
-      if (best < 0) return false;
-      const was = { what: job.what, way: job.way, to: job.to, label: job.label };
-      res.add(best); job.tile = best; job.to = null; job.way = null; job.over = false; job.k = 0; job.chain = (job.chain ?? 0) + 1;
-      job.what = grid.tree[best] ? 'tree' : grid.bush?.[best] ? 'bush' : 'stump';
-      this.toWork(ctx, e, job);
-      if (!job.ok) { res.delete(best); Object.assign(job, was, { tile: -1, ok: true }); return false; }
-      const E = (grid.eth ??= {}); E.despejaSeguido = (E.despejaSeguido ?? 0) + 1;
-      return true;
     },
     toWork(ctx, e, job) {
       const { w, grid } = ctx, best = job.tile;
@@ -1050,7 +1032,7 @@ export const VILLAGER_JOBS = {
           if (b > 0) { put(inv, 'berries', b); plus(mx, my - 0.5, b, 'berries'); }
           done();
           const to = job.way && ctx.village?.center ? bushSpot(ctx.w, grid, ctx.village, i, ctx.tick) : -1;   // la saca con raíz: la planta donde no moleste
-          if (to < 0) return this.nextHere(ctx, e, job, i) ? 'RUNNING' : 'DONE';
+          if (to < 0) return 'DONE';
           job.phase = 'plant'; job.tile = to; job.left = 25; job.label = 'Plantando la mata en otro lado';
           job.ok = goTo(ctx, e, to % grid.w, (to / grid.w) | 0, { adjacent: true, maxNodes: 4000 });
           return job.ok ? 'RUNNING' : 'DONE';
@@ -1062,7 +1044,6 @@ export const VILLAGER_JOBS = {
         for (const o of [e, ...mates]) { const j = ctx.w.get(o, 'Brain').job, to = o === e ? job.to : j.to; if (to != null && to !== o && (to === e || mates.includes(to))) gaveHand(ctx.w, o, to); }
         if (mates.length) { const E = (grid.eth ??= {}); E.despejanJuntos = (E.despejanJuntos ?? 0) + 1; }
         put(inv, 'wood', wood - mates.length); plus(mx, my - 0.5, wood, 'wood');
-        if (this.nextHere(ctx, e, job, i)) return 'RUNNING';
         const spot = ctx.village?.center ? plantSpot(grid, ctx.village, ctx.rng) : -1;
         if (spot < 0 || (!(job.way && job.what === 'tree') && (ctx.village.clutterBlock > 1 || ctx.rng() < 0.5))) return 'DONE';   // a veces lo replanta afuera, si no hay una obra esperando el lugar
         job.phase = 'plant'; job.tile = spot; job.left = 25; job.label = 'Plantando un árbol fuera del pueblo';
@@ -1102,7 +1083,7 @@ export const VILLAGER_JOBS = {
       const has = countOf(inv, k.item), sx = job.tile % grid.w, sy = (job.tile / grid.w) | 0, q = store ? posOf(w, job.st) : null, near = q && Math.hypot(sx - x, sy - y) < Math.hypot(q[0] - x, q[1] - y);
       job.phase = missing > has && store && !(has > 0 && (near || countOf(store, k.item) < missing - has)) ? 'fetch' : 'go';
       const B = w.get(e, 'Brain'), M = mindOf(w, e);
-      if (stillHot(B, M, ...(job.phase === 'fetch' ? q : [sx, sy]), ctx.tick, [x, y])) { job.ok = false; return; }   // recién lo corrieron de ahí: más tarde
+      if (stillHot(B, M, ...(job.phase === 'fetch' ? q : [sx, sy]), ctx.tick)) { job.ok = false; return; }   // recién lo corrieron de ahí: más tarde
       job.ok = job.phase === 'fetch' ? goTo(ctx, e, ...posOf(w, job.st), { adjacent: true, maxNodes: 4000 }) : this.toSite(ctx, e, job);
       job.full = Math.round(k.ticks * pace(w, e, 'build')); job.left = resume(grid, job.tile, job.kind, job.full);
       if (job.ok && grabAt(ctx.village, job.tile)) goAbroad(ctx, job, job.tile, 'land');
