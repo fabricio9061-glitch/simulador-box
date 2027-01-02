@@ -9,12 +9,12 @@
 // · Crecen por etapas (race-lore.js), hasta una ciudad de estrellas, toda apoyada en la tierra (el dueño, 29 dic: "mejor deja todas las construcciones en la tierra").
 //   Construir mirando el cielo es de verdad: las trece torres de Chankillo, en Perú, marcan por dónde sale el sol (en.wikipedia.org/wiki/Chanquillo).
 //   La tierra para lo grande la traen derretida, en una bola que flota, de unos pasos más allá.
-import { viewOf } from './life.js?v=923';
+import { viewOf } from './life.js?v=924';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage, spawnAnimal, displayName } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { isAlien } from '../data/races.js?v=923';
+import { isAlien } from '../data/races.js?v=924';
 import { mindOf } from '../ai/mind.js';
 import { inherit } from '../systems/genetics.js';
 import { burst } from '../core/fx.js';
@@ -24,10 +24,10 @@ import { canHut, rehome } from './housing.js';
 import { guestsOf } from './indoors.js';
 import { assignHome } from './village.js';
 import { scared } from './critter-mind.js';
-import { stranded } from './ship-crew.js?v=923';
-import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=923';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=923';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=923';
+import { stranded } from './ship-crew.js?v=924';
+import { headOf, headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=924';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=924';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=924';
 
 export const PARTS = { pod: 10, dome: 8, antenna: 9, cradle: 6, scope: 10, pod2: 8, spire1: 16, spire2: 16, spire3: 20, bigpod: 18, skycity: 52, ...TOWN_COST.alien };   // en cuántas veces se levanta cada cosa. Las dos últimas son las ya agrandadas, puestas de una desde Construir
 export const DONE = {
@@ -221,7 +221,7 @@ export function alienTownSystem(w, world, grid, v, rng, tick, stats) {
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => { const s = w.get(e, 'Brain').star ?? {}; return Math.min(0.9, (s.told ?? 0) * 0.12) + Math.min(0.9, (s.made ?? 0) * 0.03) + Math.min(0.7, (s.fed ?? 0) * 0.1) + Math.min(0.5, (w.get(e, 'Age')?.ticks ?? 0) / TPD / 60); });
   }
-  if (tick % 300 === 0) rehome(w, v);
+  if (tick % 300 === 0) rehome(w, v, tick, grid);
   if (tick % 100 === 0) { const T = spireOf(w, v); if (T != null) { const s = w.get(T, 'Structure'); s.lit = guestsOf(w, T).length; if (s.spire > 2 && s.name === 'Ciudad que flota') s.name = DONE.skycity.name; } }   // las de la v634 flotaban
   const ctx = { w, grid, rng, tick, stats };
   for (const d of domesOf(w, v)) growDome(w.get(d, 'Structure'), 20 / TPD, townKnows(v, 'spores'));

@@ -1,10 +1,10 @@
 import { TICKS_PER_DAY } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
-import { townFood } from './pantry.js?v=923';
+import { townFood } from './pantry.js?v=924';
 import { FARM } from './farm.js';
 import { lifeStage } from '../entities/spawn.js';
 import { coldFor } from './frost.js';
-import { iceTown, burnLamp } from './ice-folk.js?v=923';
+import { iceTown, burnLamp } from './ice-folk.js?v=924';
 
 // Lo que se guarda y el fuego de las casas. El líder hace la cuenta todos los días: comida para tres días (unas 2 comidas por persona) y,
 // si hay casas en la tierra nevada, leña para seis. Ahí cada casa habitada quema 1 de leña por día: sin leña, la familia pasa frío (salud

@@ -6,9 +6,10 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=923';
+import { underAttack } from '../world/invaders.js?v=924';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=923';
+import { bedHour, offHours } from '../world/watch.js?v=924';
+import { mateHere } from '../world/make-room.js?v=924';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
 const NEAR = 3;                                                          // a esta distancia del medio de la casa ya está en la puerta
@@ -62,6 +63,18 @@ export function headHome(ctx, e, spare = 0.12) {
   if (path && !freezing(ctx, e) && path.length * DRAIN > w.get(e, 'Needs').sleep + spare) return false;   // está demasiado lejos: primero duerme acá
   m.path = path ?? [];
   return true;
+}
+// Sin casa los dos: el que se acuesta último busca a su pareja, que ya duerme, y se echa a su lado. Devuelve true si va en camino.
+export function toMate(ctx, e, dry) {
+  const { w, grid } = ctx, m = w.get(e, 'Mover'), p = homeOf(w, e) == null ? mateHere(w, e) : null, b = p != null ? w.get(p, 'Brain') : null;
+  if (!m || !b?.asleep || b.inside || homeOf(w, p) != null || onTrek(ctx, e)) return false;
+  const d = gapTo(w, e, p); if (d < 1.6 || d > 25) return false;
+  const [x, y] = tileOf(w.get(e, 'Position')), [px, py] = tileOf(w.get(p, 'Position'));
+  for (const [tx, ty] of [[px, py + 1], [px, py - 1]]) {
+    if (!grid.inside(tx, ty) || !grid.passable(tx, ty, false) || !dry(tx, ty)) continue;
+    const path = findPath(grid, x, y, tx, ty, { maxNodes: 3000 }); if (path?.length) { m.path = path; return true; }
+  }
+  return false;
 }
 // Un paso del camino a casa: 'go' (sigue), 'in' (llegó) o 'drop' (no da más o no hay cómo pasar: se echa donde está).
 export function walkHome(ctx, e, job) {

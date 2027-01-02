@@ -3,16 +3,17 @@ import { GOOD_FOOD_LIST } from '../data/harvest.js';
 import { BUILD, placePlan, bigKind } from './build.js';
 import { FARM, fieldOwner } from './farm.js';
 import { canSettle } from './ground.js';
-import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=923';
+import { HOUSE_ART, PITCH, besides, roomToBuild } from './build-room.js?v=924';
 import { chooseSite } from './townplan.js';
-import { opinion } from './social.js';
+import { bond, opinion } from './social.js';
+import { besideMate, frail, gives, mateHere, tellGave, tellLeft, tellRoom, welcomes } from './make-room.js?v=924';
 import { factionOf } from './kingdoms.js';
 import { lifeStage } from '../entities/spawn.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { landSite, startGrab } from './encroach.js?v=923';
-import { raiseWorks } from './raise-works.js?v=923';
-import { courtOf, isCastle, openBeds } from './castle.js?v=923';
-import { agreed } from './plea.js?v=923';
+import { landSite, startGrab } from './encroach.js?v=924';
+import { raiseWorks } from './raise-works.js?v=924';
+import { courtOf, isCastle, openBeds } from './castle.js?v=924';
+import { agreed } from './plea.js?v=924';
 
 // Viviendas: cuando faltan camas, la aldea traza el plano de una choza nueva y los aldeanos la levantan.
 export const BEDS_PER_HUT = 2;
@@ -100,7 +101,8 @@ export function makeHut(w, grid, village, x, y) {
 }
 
 // Reparte camas. Las camas son para adultos: los niños duermen con su madre.
-// Quien sobra en una choza llena (primero los solteros, nunca separando una pareja) pasa a una con lugar.
+// Primero, las parejas donde entren los dos; después los solteros, en las camas sueltas. Quien sobra en una choza llena (el último que llegó, y la pareja junta) pasa a una con lugar.
+// Con tick (la vuelta de cada 300 pasos) además deciden ellos: si les hacen lugar apretados, si uno deja su cama o si prefieren dormir afuera juntos (make-room.js).
 const isAdult = (w, e) => lifeStage(w, e) !== 'young';
 const adultsIn = (w, s) => s.owners.filter(o => isAdult(w, o)).length;
 function setHut(w, e, hut) {
@@ -109,11 +111,10 @@ function setHut(w, e, hut) {
   home.hut = hut;
   if (hut != null) w.get(hut, 'Structure').owners.push(e);
 }
-export function rehome(w, village) {
+export function rehome(w, village, tick = null, grid = null) {
   const huts = village.huts.filter(h => w.has(h, 'Structure'));
   village.huts = huts;
   const fort = huts.find(h => isCastle(w.get(h, 'Structure'))) ?? null, common = huts.filter(h => !isCastle(w.get(h, 'Structure')));   // las camas del castillo son de la familia de quien guía
-  const roomy = () => common.find(h => { const s = w.get(h, 'Structure'); return adultsIn(w, s) < s.beds; });
   const id = village.id ?? 0, ours = e => (w.get(e, 'Home').village ?? 0) === id;   // solo la gente de este pueblo: w puede ser el mundo entero
   for (const h of huts) { const s = w.get(h, 'Structure'); s.owners = s.owners.filter(o => w.has(o, 'Home') && ours(o)); }
   const homeless = [];
@@ -128,23 +129,47 @@ export function rehome(w, village) {
     if (home.hut == null || !w.has(home.hut, 'Structure') || !w.get(home.hut, 'Structure').owners.includes(e)) { home.hut = null; homeless.push(e); }   // o su casa era de otro pueblo (partidas de antes de la v534)
   }
   if (fort != null) moveCourt(w, village, fort, common);
-  for (const h of huts) {
-    const s = w.get(h, 'Structure');
-    let extra = adultsIn(w, s) - s.beds;
-    if (extra <= 0) continue;
-    const partnered = o => { const p = w.get(o, 'Family')?.partner; return p != null && s.owners.includes(p); };
-    const movable = s.owners.filter(o => isAdult(w, o)).sort((a, b) => partnered(a) - partnered(b));
-    for (const o of movable) { if (extra-- <= 0) break; homeless.push(o); }
+  const free = h => { const s = w.get(h, 'Structure'); return s.beds - adultsIn(w, s); }, hutOf = e => w.get(e, 'Home').hut;
+  const snug = () => common.reduce((a, h) => (free(h) > 0 && (a == null || free(h) < free(a)) ? h : a), null);   // la casa donde queda menos lugar: las de dos camas libres son para una pareja
+  const goTo = (pair, h) => { if (h == null) return false; for (const e of pair) if (hutOf(e) !== h) setHut(w, e, h); return true; };
+  if (fort != null) {                                                 // la pareja de quien guía duerme con él en el castillo aunque esté lleno; el hijo que armó su vida se va con la suya si hay lugar
+    const court = courtOf(w, village), king = court[0];
+    for (const o of w.get(fort, 'Structure').owners.filter(o => isAdult(w, o))) { const p = mateHere(w, o), h = p != null ? hutOf(p) : null; if (p == null || h === fort) continue; if (o === king) setHut(w, p, fort); else if (common.includes(h) && !court.includes(p)) { if (free(h) > 0) setHut(w, o, h); else if (tick != null) squeeze(w, village, common, o, p, tick); } }
+    while (free(fort) < 0) { const o = w.get(fort, 'Structure').owners.filter(o => isAdult(w, o) && o !== king && o !== w.get(king, 'Family')?.partner).reverse().find(o => mateHere(w, o) == null), h = o != null ? snug() : null; if (h == null) break; setHut(w, o, h); }
   }
-  const free = h => { const s = w.get(h, 'Structure'); return s.beds - adultsIn(w, s); };
-  for (const e of homeless) {
-    const p = w.get(e, 'Family')?.partner, ph = p != null && w.has(p, 'Home') ? w.get(p, 'Home').hut : null;
-    if (fort != null && w.get(e, 'Home').hut === fort && !common.length) continue;
-    const h = common.includes(ph) && ph !== w.get(e, 'Home').hut && free(ph) > 0 ? ph : (p != null ? common.find(q => free(q) > 1) : null) ?? roomy();   // con su pareja; si no, donde entren los dos
-    if (h == null) break;
-    setHut(w, e, h);
+  const pairs = [], alone = [], seen = new Set();
+  for (const e of homeless) { if (seen.has(e) || hutOf(e) != null) continue; const p = mateHere(w, e); if (p == null) alone.push(e); else { seen.add(p); pairs.push([e, p]); } }
+  const apart = pairs.filter(([e, p]) => !(common.includes(hutOf(p)) && free(hutOf(p)) > 0 ? goTo([e], hutOf(p)) : goTo([e, p], common.find(h => free(h) > 1))));
+  for (const h of common) for (let n = 0; n < 9 && free(h) < 0; n++) {
+    const in_ = w.get(h, 'Structure').owners.filter(o => isAdult(w, o)).reverse(), mateIn = o => { const p = mateHere(w, o); return p != null && in_.includes(p) ? p : null; }, p = mateIn(in_[0]);
+    if (p != null && goTo([in_[0], p], common.find(q => free(q) > 1))) continue;
+    const one = in_.find(o => mateIn(o) == null), to = one != null ? snug() : null;
+    if (to == null) break;                                            // no hay otro lugar: siguen apretados
+    setHut(w, one, to);
   }
-  reunite(w, common);
+  for (const e of alone) { const h = snug(); if (h == null) break; setHut(w, e, h); }
+  if (tick != null) for (const [e, p] of apart) {                     // no hay una casa para los dos: lo deciden ellos
+    if (squeeze(w, village, common, e, p, tick)) continue;
+    const h = hutOf(p), bed = snug();
+    if (h == null) { const in1 = frail(w, p) && !frail(w, e) ? p : e, o = in1 === e ? p : e; if (bed != null && (frail(w, in1) || besideMate(w, in1, o, null, grid) < 0.4)) setHut(w, in1, bed); }
+    else if (h !== fort && gives(w, p, e)) { setHut(w, p, null); setHut(w, e, h); tellGave(w, village, p, e, tick); }
+    else if (besideMate(w, p, e, h, grid) > 0.5) { setHut(w, p, null); tellLeft(w, village, p, e, tick); }
+    else if (bed != null) setHut(w, e, bed);                          // cada uno con su cama, aunque sea en dos casas
+  }
+  reunite(w, common, village, tick);
+}
+// Una cama para los dos en la casa de otros, si los de ahí quieren: primero la del que ya tiene casa.
+function squeeze(w, village, huts, e, p, tick) {
+  const at = [w.get(p, 'Home').hut, w.get(e, 'Home').hut];
+  for (const h of [...new Set([...at.filter(h => huts.includes(h)), ...huts])]) {
+    const s = w.get(h, 'Structure'), came = [e, p].filter(o => !s.owners.includes(o));
+    if (adultsIn(w, s) + came.length > s.beds + 1 || !welcomes(w, h, [e, p])) continue;
+    const hosts = s.owners.filter(o => o !== e && o !== p && isAdult(w, o));
+    for (const o of came) { setHut(w, o, h); for (const q of hosts) bond(w, o, q, 0.05, false); }
+    if (hosts.length) tellRoom(w, village, hosts, came, came[0] === e ? p : e, tick);
+    return true;
+  }
+  return false;
 }
 // Quién duerme en el castillo (castle.js). El que ya no es de la familia de quien guía se va cuando hay una cama en otra casa: nadie queda en la calle.
 function moveCourt(w, village, fort, common) {
@@ -158,7 +183,7 @@ function moveCourt(w, village, fort, common) {
 }
 // La pareja que quedó en casas distintas (las primeras casas se llenan de a uno, a medida que se levantan) se muda junta si se lleva bien:
 // a la que tenga una cama libre o cambiándose con alguien que tampoco vive ahí con su pareja. Sin esto, dos de cada tres parejas dormían separadas (v821).
-function reunite(w, huts) {
+function reunite(w, huts, village, tick) {
   const hutOf = e => { const h = w.has(e, 'Home') ? w.get(e, 'Home').hut : null; return huts.includes(h) ? h : null; };
   for (const h of huts) for (const m of [...w.get(h, 'Structure').owners]) {
     const f = w.get(m, 'Family')?.partner;
@@ -167,10 +192,12 @@ function reunite(w, huts) {
     if (a == null || b == null || a === b || opinion(w, m, f) + opinion(w, f, m) < -0.2) continue;
     const s = [[f, a, b], [m, b, a]], go = s.find(([, to]) => { const S = w.get(to, 'Structure'); return adultsIn(w, S) < S.beds; });
     if (go) { setHut(w, go[0], go[1]); continue; }
+    let met = false;
     for (const [who, to, from] of s) {
       const o = w.get(to, 'Structure').owners.find(x => x !== m && x !== f && isAdult(w, x) && hutOf(w.get(x, 'Family')?.partner) !== to);
-      if (o != null) { setHut(w, o, from); setHut(w, who, to); break; }
+      if (o != null) { setHut(w, o, from); setHut(w, who, to); met = true; break; }
     }
+    if (!met && tick != null) squeeze(w, village, huts, f, m, tick);
   }
 }
 
@@ -229,7 +256,7 @@ export function housingSystem(w, grid, village, tick) {
   raiseWorks(w, grid, village);                                      // chozas y talleres terminados: pasan a ser edificios de la aldea
   if (tick % 300) return;
   planUpgrade(w, grid, village, tick);
-  rehome(w, village);
+  rehome(w, village, tick, grid);
   let people = 0, beds = 0;
   for (const e of w.query('Home')) people += w.has(e, 'Pregnancy') ? 2 : 1;                         // todos, niños incluidos: cada uno tendrá su cama
   for (const h of village.huts) beds += openBeds(w.get(h, 'Structure'));

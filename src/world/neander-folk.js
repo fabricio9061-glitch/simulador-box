@@ -13,13 +13,13 @@ import { MEATS } from '../data/meats.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isNeander } from '../data/races.js?v=923';
+import { isNeander } from '../data/races.js?v=924';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 import { rehome } from './housing.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=923';
-import { caveThought } from '../ai/jobs/cave-jobs.js?v=923';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=923';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=924';
+import { caveThought } from '../ai/jobs/cave-jobs.js?v=924';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=924';
 
 export const COST = { shelter: { wood: 6, hide: 2 } };
 export const HALF = { shelter: 'Refugio a medio armar' };
@@ -69,7 +69,7 @@ export function neanderTownSystem(w, world, grid, v, rng, tick) {
   plan(w, grid, v, tick, people); headSystem(w, v, tick, people, e => care(w, e) * 0.25 + mindOf(w, e).social * 0.5);
   loreSystem(w, v, tick, people, { homes: v.huts.length, pitch: townKnows(v, 'pitch') });
   if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El grupo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
-  if (tick % 300 === 0) rehome(w, v);
+  if (tick % 300 === 0) rehome(w, v, tick, grid);
 }
 
 // A quién hay que cuidar: el que está lastimado, enfermo o esperando una cría, y el viejo con hambre.
