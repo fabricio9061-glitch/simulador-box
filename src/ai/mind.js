@@ -10,10 +10,10 @@
 // · Memoria: recuerda dónde vio un peligro o lo atacaron, dónde comió bien y dónde tomó agua. Con los días se le borra.
 //   Las crías aprenden de la madre (nacen sabiendo lo que ella sabe, un poco más borroso).
 // · Caprichos: unas ganas propias que cambian de a poco (hoy pasea más, mañana se echa a rumiar).
-import { scareK } from './lived.js?v=934';
+import { scareK } from './lived.js?v=935';
 import { teachWays } from './craft.js';
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=934';
+import { SNAKES } from '../data/snake-kinds.js?v=935';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -24,7 +24,7 @@ import { alarmClass, callFor } from './inner.js';
 import { senseMul, stressOf } from './vitality.js';
 import { kindred } from '../data/cerdoli.js';
 import { coverECS, inView } from '../world/view.js';
-import { shookAt } from './shook.js?v=934';
+import { shookAt } from './shook.js?v=935';
 
 // El tick y si es de noche, para los sentidos (los pone la IA al empezar cada tick).
 let now = 0, night = false;
