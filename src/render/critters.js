@@ -256,8 +256,9 @@ export function* critterParts(ctx, grid, cam, vw, vh, timeMs, dark, layer = 'gro
   pace.k = k; pace.hold = layer === 'ground' && cam.z >= HD_Z; pace.dark = dark;
   if (ice) {           // primero los que nadan por abajo, después el hielo, los nidos de pingüino (antes el hielo los tapaba), y arriba los que están parados en él o nadan con el lomo afuera
     const top = [], low = []; for (const c of shown) (!c.gone && ((STANDS.has(c.k) && !c.aloft && !c.under && !afloat(c)) || c.s === 'spy' || c.s === 'breach') ? top : low).push(c);
-    top.sort((a, b) => a.y - b.y); drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low, k, true);
-    drawIsles(ctx, grid, cam, vw, vh); drawLavaOnIce(ctx, grid, cam); drawLogs(ctx, grid, cam, TILE, vw, vh, timeMs); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (!far) drawPebbles(ctx, grid, cam, t, S, vw, vh); if (top.length) drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top, k, true);
+    top.sort((a, b) => a.y - b.y); for (let i = 0; i < low.length; i += 6) { yield; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, low.slice(i, i + 6), k, true); }   // de a seis, como sin hielo: todos juntos eran hasta 60 ms de una
+    yield;
+    drawIsles(ctx, grid, cam, vw, vh); drawLavaOnIce(ctx, grid, cam); drawLogs(ctx, grid, cam, TILE, vw, vh, timeMs); drawBergs(ctx, grid, cam, vw, vh, timeMs, pick?.k === 'berg' ? pick.o : null); if (!far) drawPebbles(ctx, grid, cam, t, S, vw, vh); for (let i = 0; i < top.length; i += 6) { yield; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, top.slice(i, i + 6), k, true); }
   } else for (let i = (far || drawPebbles(ctx, grid, cam, t, S, vw, vh), 0), all = shown; i < all.length; i += 6) { yield; drawEach(ctx, grid, cam, vw, vh, timeMs, dark, layer, all.slice(i, i + 6), k, true); }
   drawAfter(ctx, grid, cam, vw, vh, timeMs, layer, list, far, SB);
 }
