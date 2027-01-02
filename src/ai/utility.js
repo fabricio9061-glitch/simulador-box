@@ -126,6 +126,7 @@ import { sparingScores } from '../world/envoy.js?v=939';
 import { dryScore } from '../world/drying.js?v=939';
 import { tendScore } from '../world/stall.js?v=939';
 import { lookoutScore, aloft, comeDown } from '../world/lookout.js?v=939';
+import { holds } from '../world/outing.js?v=939';
 import { offHours, watchScore } from '../world/watch.js?v=939';
 import { fillScore } from '../world/den-trouble.js';
 import { myBother } from '../world/in-the-way.js?v=939';
@@ -212,6 +213,7 @@ function options(ctx, e) {
       o.Defend = threat ? guardScore(ctx, e, true) : 0;
       if (o.Defend > 0 && hp.hp >= hp.max * 0.3) o.Flee = 0;     // al que se anima a salir no lo corre el miedo; el que ve que solo no puede se aparta como cualquiera
       // lobos, osos o gente de otro reino que vino a atacar (world/invaders.js)
+      if (o.Flee > 0 && o.Flee < 3 && (job === 'Watch' || job === 'Escort')) { const t = threatNear(w, e); if (t && holds(w, e, t.e, ctx.tick)) o.Flee = 0; }   // de ronda o acompañando, primero la mide: salía corriendo antes de llegar a espantarla (world/outing.js)
       o.Succor = o.Defend > 0 ? 0 : succorScore(ctx, e);         // humo en un pueblo hermano (world/succor.js)
       if (!dutyOf(w.get(e, 'Brain'), ctx.tick)) for (const k of WORK) if (o[k]) o[k] *= (ctx.village?.lowFood === 2 && FOOD_JOBS.has(k)) || (k === 'Farm' && ctx.village?.toReap >= 4) ? 1 : k === 'Build' && ctx.village?.fortify ? 0.8 : 0.3;   // con el almacén vacío también salen a juntar (eran los primeros en morir de hambre) y en la cosecha hacen falta todos los brazos; y la muralla la levanta la guarnición
       o.ArmUp = job === 'ArmUp' || nextArm(w, e, ctx.village) ? 0.4 : 0;
@@ -720,7 +722,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     // ¡fuego cerca de la aldea! Van los necesarios (más cuanto más grande el incendio), no todo el pueblo; los demás siguen o se alejan.
     Extinguish: adult && w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.5 && (job === 'Extinguish' || (ctx.grid.fireList?.length && ctx.village?.center && nearestFire(ctx.grid, ...ctx.village.center, 26) >= 0
       && firefighters(ctx) < Math.min(10, 3 + Math.ceil(ctx.grid.fireList.length / 3)))) ? 0.9 : 0,
-    Escort: adult && (job === 'Escort' || ((ctx.villagers ?? 0) >= 6 && ctx.grid.escortReq?.size && openEscort(ctx, e) != null)) ? (w.has(e, 'Soldier') ? 0.6 : 0.4) : 0,   // acompañar a quien va a zona de lobos   // a buscar a los hijos que quedaron cerca del fuego
+    Escort: adult && (job === 'Escort' || ((ctx.villagers ?? 0) >= 6 && ctx.grid.escortReq?.size && openEscort(ctx, e) != null)) ? (w.has(e, 'Soldier') ? (job === 'Escort' && w.get(e, 'Brain').job.foe != null ? 1.75 : 0.6) : 0.4) : 0,   // acompañar a quien va a zona de lobos   // a buscar a los hijos que quedaron cerca del fuego
     Tame: tame ? (!herd ? 0.5 : half ? 0.42 : 0.3) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     WaterHerd: !adult || !pens.length ? 0 : job === 'WaterHerd' ? 0.6 : calm(waterWish(w, ctx.grid, pens, e, r)),   // llenarles el bebedero

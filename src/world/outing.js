@@ -1,0 +1,83 @@
+// Salir en compañía a buscar comida, leña o piedra, donde andan las fieras.
+//
+// Nadie arma los grupos ni manda a nadie. Son cuatro cosas que decide cada uno:
+// · Con quién salir (pull): al elegir la mata, el frutal o el surco, le tira el lugar donde ya trabaja alguien de los suyos que le cae bien. Al que le
+//   gusta la gente y al nervioso, más; al valiente que anda mejor solo, casi nada. Nunca lo lleva mucho más lejos.
+// · Cuánto se asusta (nerve): acompañado se aguanta mejor. Si el león pasa de largo o descansa, vigilan y siguen; si viene, corren igual.
+// · Si el guerrero acompaña (mayEscort): va si él quiere (por cómo es y por lo que quiere al otro) o, si duda, cuando su jefe se lo permite. Nunca deja
+//   el pueblo sin cuidar: se tienen que quedar por lo menos tantos guardias de día como los que salieron, y ni con el enemigo ni con una fiera adentro
+//   sale nadie. Los de la guardia de noche no van: de día duermen. (Pedido del dueño, 2 ene.)
+// · Si le hace frente (holds): el que está de ronda o acompañando mide a la fiera antes de correr. Contra una sola se planta y la espanta
+//   (confront, en watch.js); contra la manada entera se va como cualquiera.
+import { lifeStage } from '../entities/spawn.js';
+import { mindOf } from '../ai/mind.js';
+import { fearFor } from '../ai/temper.js';
+import { opinion, FOE } from './social.js';
+import { captainOf } from './discipline.js?v=939';
+import { temperOf } from './society.js?v=939';
+import { hostilesNear } from './military.js';
+import { fit, nightWatch } from './watch.js?v=939';
+
+const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
+const clip = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const OUT = new Set(['Forage', 'PickFruit', 'Farm', 'Chop', 'Mine']);
+
+// ---- ir donde hay otro de los suyos ----
+const NEAR = 7;
+// Devuelve cuántas casillas de más caminaría por trabajar al lado de un conocido: una función de la casilla, o null si no hay nadie.
+export function pull(ctx, e) {
+  const { w, grid } = ctx, m = mindOf(w, e), L = [], want = 2 + 7 * m.social + 4 * m.nervous - 5 * m.bold;
+  if (want <= 0) return null;
+  for (const o of w.query('Person', 'Brain', 'Home')) {
+    const j = w.get(o, 'Brain').job, i = j?.bush ?? j?.tile; if (o === e || !OUT.has(j?.type) || !(i >= 0) || townOf(w, o) !== townOf(w, e) || lifeStage(w, o) === 'young') continue;
+    const like = opinion(w, e, o); if (like > FOE) L.push({ x: i % grid.w, y: (i / grid.w) | 0, k: Math.min(12, want + 6 * Math.max(0, like)) });
+  }
+  return L.length ? i => { const x = i % grid.w, y = (i / grid.w) | 0; let k = 0; for (const o of L) { const d = Math.hypot(o.x - x, o.y - y); if (d < NEAR) k = Math.max(k, o.k * (1 - 0.5 * d / NEAR)); } return k; } : null;
+}
+
+// ---- acompañado se asusta menos ----
+// Por cuánto se multiplica la distancia a la que corre: 1 si está solo.
+export function nerve(w, e) {
+  const p = at(w, e); let n = 0, arm = 0;
+  for (const o of w.query('Person', 'Brain', 'Position')) {
+    if (o === e || far(at(w, o), p) > 5) continue;
+    const b = w.get(o, 'Brain'); if (b.asleep || b.inside || b.job?.type === 'Flee' || w.has(o, 'Carcass') || lifeStage(w, o) === 'young') continue;
+    n++; if (w.has(o, 'Soldier')) arm = 1;
+  }
+  return 1 - Math.min(0.4, 0.1 * Math.min(3, n) + 0.15 * arm);
+}
+
+// ---- el guerrero que acompaña ----
+const mood = (e, o, k) => { const x = Math.sin(e * 12.9898 + o * 78.233 + k * 37.719) * 43758.5453; return x - Math.floor(x); };   // el ánimo de ese rato: no cambia de idea a cada paso
+// ¿Alcanza con los que se quedan? Cuenta a los guardias de día sanos que están en el pueblo.
+export function covered(ctx, e) {
+  const { w, village, tick, grid } = ctx, c = village?.center; if (!c) return false;
+  if ((w.get(e, 'Brain').alertUntil ?? 0) > tick || hostilesNear(w, village, tick, grid).length) return false;
+  let stay = 0, out = 0;
+  for (const o of w.query('Soldier', 'Health', 'Brain', 'Position')) {
+    if (o === e || townOf(w, o) !== (village.id ?? 0) || nightWatch(w, o) || !fit(w, o)) continue;
+    if (w.get(o, 'Brain').job?.type === 'Escort') out++; else if (Math.hypot(at(w, o).x - c[0], at(w, o).y - c[1]) < 30) stay++;
+  }
+  return stay > out;
+}
+// Lo que contesta el jefe de los soldados, o quien guía si no hay: null si no hay nadie que mande (o si es él mismo).
+function allowedBy(ctx, e, who) {
+  const { w, village: v, tick } = ctx, B = captainOf(w, v) ?? v.leader; if (B == null || B === e || !w.has(B, 'Health')) return null;
+  const t = temperOf(w, B), yes = { generoso: 0.85, justo: 0.6, tirano: 0.25 }[t] + 0.5 * opinion(w, B, who) + 0.2 * opinion(w, B, e);
+  return mood(B, e, Math.floor(tick / 450)) < yes ? B : null;
+}
+// ¿Va? { how: 'quiere' } | { how: 'permiso', by } | null.
+export function mayEscort(ctx, e, who) {
+  const { w, tick, clock } = ctx; if (clock.isNight || nightWatch(w, e) || !fit(w, e) || !covered(ctx, e)) return null;
+  const m = mindOf(w, e), will = 0.3 * m.bold + 0.35 * m.social + 0.9 * opinion(w, e, who) + 0.4 * mood(e, who, Math.floor(tick / 450));
+  if (will > 0.55) return { how: 'quiere' };
+  if (will < 0.25) return null;                                          // no tiene nada de ganas: ni lo pregunta
+  const by = allowedBy(ctx, e, who); return by == null ? null : { how: 'permiso', by };
+}
+
+// ---- hacerle frente ----
+export function holds(w, e, X, tick) {
+  const h = w.get(e, 'Health'), j = w.get(e, 'Brain').job; if (h.hp < h.max * 0.5) return false;
+  return fearFor(w, e, X, tick, 0) < 0.45 + 0.6 * mindOf(w, e).bold + (w.get(e, 'Soldier')?.xp ?? 0) / 400 + (j?.foe != null ? 0.15 : 0);
+}

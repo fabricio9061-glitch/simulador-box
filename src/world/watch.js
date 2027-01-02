@@ -27,7 +27,7 @@ const log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TI
 const hidden = (o, k, value) => Object.defineProperty(o, k, { value, writable: true, enumerable: false, configurable: true });   // no se guarda
 
 // ---- los turnos ----
-const fit = (w, e) => { const h = w.get(e, 'Health'); return h.hp > h.max * 0.4 && (w.get(e, 'Sick')?.severity ?? 0) < 0.3 && !w.get(e, 'Mood')?.break; };
+export const fit = (w, e) => { const h = w.get(e, 'Health'); return h.hp > h.max * 0.4 && (w.get(e, 'Sick')?.severity ?? 0) < 0.3 && !w.get(e, 'Mood')?.break; };
 const mates = (w, e, vid) => [...w.query('Soldier', 'Health', 'Brain', 'Position')].filter(o => o !== e && townOf(w, o) === vid && fit(w, o));
 export function turnOf(ctx, e) {
   const { w, tick, village } = ctx, b = w.get(e, 'Brain'), W = b.watch;
@@ -130,6 +130,17 @@ function look(ctx, e) {
   }
   return best;
 }
+// La fiera despierta que se le acerca a quien él acompaña. A la que está echada no la va a molestar.
+const IDLE = /Rest|Bed|Nap|Sleep|Bask/;
+export function nearWard(ctx, e, who, r = 8) {
+  const { w, tick } = ctx, b = w.get(e, 'Brain'), c = at(w, who), p = at(w, e); let best = null, bd = r;
+  for (const o of w.query('Species', 'Brain', 'Health', 'Position')) {
+    if (!BEASTS.has(idOf(w, o))) continue;
+    const q = at(w, o), d = far(c, q), B = w.get(o, 'Brain'); if (d >= bd || B.asleep || B.inside || IDLE.test(B.job?.type ?? '') || (B.retreat && tick < B.retreat.until) || !aliveX(w, o) || lifeStage(w, o) === 'young' || (b.let?.x === o && tick < b.let.until)) continue;
+    if (perceives(w, e, o, far(p, q), q)) { bd = d; best = o; }
+  }
+  return best;
+}
 // Lo que siente el animal cuando le salen al paso: el miedo a la persona, más lo que suma cada grito (y el fuego, mucho), contra sus ganas de entrar.
 function shy(ctx, e, X, job, fire) {
   const { w, tick } = ctx, big = typeof X === 'number', H = big ? w.get(X, 'Brain') : X, m = big ? mindOf(w, X) : null;
@@ -139,9 +150,9 @@ function shy(ctx, e, X, job, fire) {
   return fearFor(w, X, e, tick, 0) + job.push > nerve;
 }
 // Se va para el lado de afuera, aunque el guardia le haya salido desde afuera.
-function sendAway(ctx, X, from) {
+function sendAway(ctx, X, from, out) {
   const { w, grid, tick, village } = ctx, q = typeof X === 'number' ? at(w, X) : X, [cx, cy] = village.center;
-  const a = Math.atan2(cy - q.y, cx - q.x), b = Math.atan2(from.y - q.y, from.x - q.x), ox = Math.cos(a) + 0.5 * Math.cos(b), oy = Math.sin(a) + 0.5 * Math.sin(b);
+  const a = Math.atan2(cy - q.y, cx - q.x), b = Math.atan2(from.y - q.y, from.x - q.x), ka = out ? 0.3 : 1, kb = out ? 1 : 0.5, ox = ka * Math.cos(a) + kb * Math.cos(b), oy = ka * Math.sin(a) + kb * Math.sin(b);   // out: lejos del pueblo importa más que se aparte de ellos
   if (typeof X === 'number') {
     const b = w.get(X, 'Brain'); b.retreat = { x: q.x + ox * 3, y: q.y + oy * 3, until: tick + 240 }; (b.cooldown ??= {}).Hunt = tick + 600; b.nextThink = tick;
     remember(b, 'danger', q.x, q.y, tick, 0.7, 'human'); return;         // se acuerda del lugar: por un tiempo no vuelve por ahí
@@ -150,6 +161,30 @@ function sendAway(ctx, X, from) {
   for (const k of [0, 0.7, -0.7, 1.4, -1.4]) { const x = X.x + Math.cos(c + k) * 9, y = X.y + Math.sin(c + k) * 9; if (grid.inside(Math.floor(x), Math.floor(y)) && grid.terrainPassable(Math.floor(x), Math.floor(y))) { X.tx = x; X.ty = y; break; } }
 }
 const turnTo = (p, q) => { p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.1) p.face = q.x > p.x ? 1 : -1; };
+
+// Le sale al paso, le grita y espera a ver qué hace. Lo usan la ronda y el que acompaña a otro afuera (Escort, en villager-jobs.js).
+// ok(q): hasta dónde lo sigue. Cuando termina deja job.foe en null.
+export function confront(ctx, e, job, ok, verb, tail) {
+  const { w, grid, tick, rng, village } = ctx, mv = w.get(e, 'Mover'), p = at(w, e), b = w.get(e, 'Brain');
+  const X = byKey(w, job.foe), kind = aliveX(w, X) ? aName(idOf(w, X)) : null, q = kind && (typeof X === 'number' ? at(w, X) : X), away = kind && typeof X === 'number' && w.get(X, 'Brain').retreat;
+  if (!kind || away || tick - job.at > 500 || !ok(q)) { if (kind) b.let = { x: job.foe, until: tick + 250 }; job.foe = null; job.act = null; mv.run = false; job.left = 20; mv.path.length = 0; return 'RUNNING'; }
+  const d = far(p, q); job.label = `${verb} ${kind}${tail}`;
+  if (d > 4.5) {
+    job.act = null;
+    if (tick >= job.pathAt) { if (!goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), 2500)) { b.let = { x: job.foe, until: tick + 400 }; job.foe = null; return 'RUNNING'; } job.pathAt = tick + 12; }
+    mv.run = d > 6; return 'RUNNING';
+  }
+  mv.path.length = 0; mv.run = false; turnTo(p, q); job.act = 'shake';
+  if (typeof X === 'number' && !(w.get(X, 'Brain').job?.type === 'Hunt') && job.cries) turnTo(q, p);   // lo mira
+  if (tick < job.next) return 'RUNNING';
+  job.next = tick + 18 + Math.floor(rng() * 8); job.cries++; floatText(p.x, p.y - 1, '¡Fuera de acá!', '#ffe0a0', 'human');
+  if (shy(ctx, e, X, job, torchOf(w, e, ctx.clock.hour))) {
+    sendAway(ctx, X, p, job.type === 'Escort'); tally(grid, `guardiaEspanta:${idOf(w, X)}`); const s = w.get(e, 'Soldier'); if (s) s.xp += 2;
+    if (tick - (village._shooAt ?? -1e9) > TICKS_PER_DAY / 2) log(village, tick, `${nameOf(w, e)} espantó a ${kind} ${job.type === 'Escort' ? `que se le acercó a ${nameOf(w, job.who)}` : 'en la frontera'}`); hidden(village, '_shooAt', tick);
+    b.let = { x: job.foe, until: tick + 250 }; job.foe = null; job.act = null; job.left = 40;   // se queda mirando cómo se va
+  } else if (job.cries >= 6) { if (typeof X === 'number' && inTown(grid, village, q, REACH)) report(ctx, e, X, `${kind} no se quiere ir`); b.let = { x: job.foe, until: tick + 300 }; job.foe = null; job.act = null; b.nextThink = tick; tally(grid, `guardiaNoPuede:${idOf(w, X)}`); }
+  return 'RUNNING';
+}
 
 export const WATCH_JOBS = {
   Watch: {
@@ -168,26 +203,7 @@ export const WATCH_JOBS = {
         if (X != null && typeof X === 'number' && w.has(X, 'Person')) { report(ctx, e, X, 'viene gente armada del reino enemigo'); b.nextThink = tick; }
         else if (X != null) { job.foe = keyOf(X); job.push = 0; job.cries = 0; job.next = 0; job.at = tick; job.pathAt = 0; tally(grid, `guardiaVe:${idOf(w, X)}`); }
       }
-      if (job.foe != null) {
-        const X = byKey(w, job.foe), kind = aliveX(w, X) ? aName(idOf(w, X)) : null, q = kind && (typeof X === 'number' ? at(w, X) : X), away = kind && typeof X === 'number' && w.get(X, 'Brain').retreat;
-        if (!kind || away || tick - job.at > 500 || !inTown(grid, village, q, REACH + 2)) { if (kind) b.let = { x: job.foe, until: tick + 250 }; job.foe = null; job.act = null; mv.run = false; job.left = 20; mv.path.length = 0; return 'RUNNING'; }
-        const d = far(p, q); job.label = `Le sale al paso a ${kind} para que no entre`;
-        if (d > 4.5) {
-          job.act = null;
-          if (tick >= job.pathAt) { if (!goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), 2500)) { b.let = { x: job.foe, until: tick + 400 }; job.foe = null; return 'RUNNING'; } job.pathAt = tick + 12; }
-          mv.run = d > 6; return 'RUNNING';
-        }
-        mv.path.length = 0; mv.run = false; turnTo(p, q); job.act = 'shake';
-        if (typeof X === 'number' && !(w.get(X, 'Brain').job?.type === 'Hunt') && job.cries) turnTo(q, p);   // lo mira
-        if (tick < job.next) return 'RUNNING';
-        job.next = tick + 18 + Math.floor(rng() * 8); job.cries++; floatText(p.x, p.y - 1, '¡Fuera de acá!', '#ffe0a0', 'human');
-        if (shy(ctx, e, X, job, torchOf(w, e, ctx.clock.hour))) {
-          sendAway(ctx, X, p); tally(grid, `guardiaEspanta:${idOf(w, X)}`); const s = w.get(e, 'Soldier'); if (s) s.xp += 2;
-          if (tick - (village._shooAt ?? -1e9) > TICKS_PER_DAY / 2) log(village, tick, `${nameOf(w, e)} espantó a ${kind} en la frontera`); hidden(village, '_shooAt', tick);
-          b.let = { x: job.foe, until: tick + 250 }; job.foe = null; job.act = null; job.left = 40;   // se queda mirando cómo se va
-        } else if (job.cries >= 6) { if (typeof X === 'number') report(ctx, e, X, `${kind} no se quiere ir`); b.let = { x: job.foe, until: tick + 300 }; job.foe = null; job.act = null; b.nextThink = tick; tally(grid, `guardiaNoPuede:${idOf(w, X)}`); }
-        return 'RUNNING';
-      }
+      if (job.foe != null) return confront(ctx, e, job, q => inTown(grid, village, q, REACH + 2), 'Le sale al paso a', ' para que no entre');
       job.label = job.edge ? `${night ? 'De guardia: recorre' : 'Recorriendo'} la frontera${night ? ' con la antorcha' : ''}` : `${night ? 'De guardia entre las casas' : 'Cuidando el pueblo'}`;
       if (mv.path.length) return 'RUNNING';
       if (job.left-- > 0) { if (job.left % 25 === 0) { p.dir = 'side'; p.face = -(p.face ?? 1); } return 'RUNNING'; }   // se para y mira para los dos lados

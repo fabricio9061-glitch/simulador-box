@@ -52,6 +52,8 @@ import { headHome, walkHome, beside, homeOf, toLean, toMate } from '../bedtime.j
 import { leanOf } from '../../world/lean-to.js?v=939';
 import { dryFor } from '../dry-bed.js';
 import { dangerAt } from '../../world/danger.js';
+import { covered, mayEscort, pull } from '../../world/outing.js?v=939';
+import { confront, nearWard } from '../../world/watch.js?v=939';
 import { practice, pace, skill } from '../../world/skills.js';
 import { plumpOf } from '../../world/reserves.js';
 import { bandOf, canJoin, lastSeen, leftOn, pickPrey, quarryOf, hasSpear, sparesFor, pierced, hitChance, spearDamage, SPEAR_USES, THROW, SMALL_GAME, partsOf, PART_ORDER } from '../../world/hunting.js';
@@ -187,12 +189,13 @@ const BERRY_FOOD = FOODS.berries;
 // Arbusto con bayas más cercano a (x, y) que nadie esté cosechando.
 export function findBush(ctx, x, y, maxDist = 40, bar = null) {
   const { grid } = ctx, reserved = grid.bushReserved ??= new Map();
+  const near = ctx.self != null ? pull(ctx, ctx.self) : null;          // le tira donde ya junta alguien que le cae bien (world/outing.js)
   let best = -1, bd = Infinity;
   for (const i of grid.bushList) {
     if (grid.berries[i] < 1 || (reserved.has(i) && reserved.get(i) !== ctx.self)) continue;
     const r = Math.hypot((i % grid.w) - x, ((i / grid.w) | 0) - y);
     if (r >= maxDist) continue;
-    const d = r + dangerAt(grid, i % grid.w, (i / grid.w) | 0, ctx.tick) + (bar ? bar(i) : 0);   // evitan las matas donde vieron lobos (si hay otras)
+    const d = r + dangerAt(grid, i % grid.w, (i / grid.w) | 0, ctx.tick) + (bar ? bar(i) : 0) - (near?.(i) ?? 0);   // evitan las matas donde vieron lobos (si hay otras)
     if (d < bd) { bd = d; best = i; }
   }
   return best;
@@ -357,10 +360,10 @@ const gather = item => ({
 
 // Trabajar en grupo: quien va a un lugar donde hubo lobos pide compañía; otro adulto (o un soldado) lo acompaña
 // y se queda al lado mientras trabaja. Con alguien al lado, las fieras no se animan a atacar.
-function askEscort(ctx, e, tile) {
+function askEscort(ctx, e, tile, arms = false) {   // arms: en el campo solo sirve un guerrero; el vecino ayuda más trabajando
   const { grid, tick } = ctx;
   if (!ctx.w.has(e, 'Person') || dangerAt(grid, tile % grid.w, (tile / grid.w) | 0, tick) <= 0) return;
-  (grid.escortReq ??= new Map()).set(e, { tile, until: tick + 700, by: grid.escortReq.get(e)?.by ?? null });
+  (grid.escortReq ??= new Map()).set(e, { tile, until: tick + 700, by: grid.escortReq.get(e)?.by ?? null, arms });
 }
 export function openEscort(ctx, e) {
   const req = ctx.grid.escortReq;
@@ -368,10 +371,10 @@ export function openEscort(ctx, e) {
   const p = ctx.w.get(e, 'Position');
   let best = null, bd = 28;
   for (const [who, r] of req) {
-    if (who === e || r.by != null || r.until <= ctx.tick || !ctx.w.has(who, 'Position')) continue;
+    if (who === e || r.by != null || (r.arms && !ctx.w.has(e, 'Soldier')) || r.until <= ctx.tick || !ctx.w.has(who, 'Position')) continue;
     const q = ctx.w.get(who, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y) - opinion(ctx.w, e, who) * 15;   // primero a los amigos
     if (opinion(ctx.w, e, who) <= FOE) continue;                       // a quien le cae mal, no lo acompaña
-    if (d < bd) { bd = d; best = who; }
+    if (d < bd && (!ctx.w.has(e, 'Soldier') || mayEscort(ctx, e, who))) { bd = d; best = who; }   // el guerrero: si quiere o lo dejan, y sin descuidar el pueblo (world/outing.js)
   }
   return best;
 }
@@ -1218,6 +1221,7 @@ export const VILLAGER_JOBS = {
         const to = dropPoint(w, ctx.village, st, ...posF(w, e));
         if (goTo(ctx, e, ...posOf(w, to), { adjacent: true, maxNodes: 4000 })) { job.phase = 'drop'; job.ok = true; job.label = 'Dejando lo que lleva en el almacén para poder cosechar'; return; }
       }
+      askEscort(ctx, e, job.tile, true);
       job.ok = goTo(ctx, e, job.tile % grid.w, (job.tile / grid.w) | 0, { maxNodes: 4000 });
       if (job.ok && job.work === 'harvest') goAbroad(ctx, job, job.tile, 'wheat');
       else if (job.ok) this.across(ctx, job);
@@ -1302,7 +1306,7 @@ export const VILLAGER_JOBS = {
       job.left = Math.round(WORK_TICKS[work] * pace(w, e, 'farm') * (work === 'till' ? HOES[hoeOf(w, e)?.kind]?.slow ?? 1 : 1));
       return true;
     },
-    end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.farmReserved.get(job.tile) === e) ctx.grid.farmReserved.delete(job.tile); },
+    end(ctx, e, job) { if (job.tile >= 0 && ctx.grid.farmReserved.get(job.tile) === e) ctx.grid.farmReserved.delete(job.tile); ctx.grid.escortReq?.delete(e); },
   },
 
   // Abonar: junta una bosta y la desparrama en el campo. La tierra queda mejor unos días y lo sembrado crece más rápido (ashMul, world/volcano.js).
@@ -1389,7 +1393,7 @@ export const VILLAGER_JOBS = {
     label: 'Juntando fruta',
     start(ctx, e, job) {
       const { w, grid, tick } = ctx, [x, y] = posOf(w, e), n = w.get(e, 'Needs'), st = w.get(e, 'Home')?.storage, store = st != null ? w.get(st, 'Inventory') : null;
-      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !homeFood(w, e) && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined });
+      const f = findHarvest(grid, x, y, { store, people: ctx.villagers ?? 6, foodOnly: n.hunger < 0.35 && !homeFood(w, e) && !foodAt(w, ctx.village, e, store, foodIn(store), tick), self: e, tick, max: starved(ctx, e) ? FAR_FOOD : undefined, near: pull(ctx, e) });
       job.tile = f?.i ?? -1;
       if (!f) { job.ok = false; return; }
       (grid.pickReserved ??= new Map()).set(f.i, e);
@@ -1623,14 +1627,22 @@ export const VILLAGER_JOBS = {
       job.who = openEscort(ctx, e);
       if (job.who == null) { job.ok = false; return; }
       grid.escortReq.get(job.who).by = e;
-      job.label = `Acompañando a ${w.get(job.who, 'Person')?.name ?? 'un vecino'} (hubo lobos)`;
-      const p = w.get(e, 'Position'); floatText(p.x, p.y - 1, '¡Te acompaño!', '#9fd7ff');
+      const go = w.has(e, 'Soldier') ? mayEscort(ctx, e, job.who) : null;
+      job.say = `Acompañando a ${w.get(job.who, 'Person')?.name ?? 'un vecino'}${go?.how === 'permiso' ? `, con permiso de ${w.get(go.by, 'Person')?.name ?? 'su jefe'}` : ''}`; job.label = job.say;
+      const p = w.get(e, 'Position'); floatText(p.x, p.y - 1, '¡Te acompaño!', '#9fd7ff'); count(grid, `acompaña:${go?.how ?? 'vecino'}`);
       job.ok = goTo(ctx, e, ...posOf(w, job.who), { adjacent: true, maxNodes: 3000 }); job.next = ctx.tick + 30; job.since = ctx.tick;
     },
     step(ctx, e, job) {
       const { w, grid, tick } = ctx, r = grid.escortReq?.get(job.who);
       if (!job.ok || !r || r.by !== e || r.until <= tick || !w.has(job.who, 'Position')) return 'DONE';
       const p = w.get(e, 'Position'), q = w.get(job.who, 'Position');
+      if (w.has(e, 'Soldier')) {                                         // le sale al paso a la fiera que se le arrima al otro
+        if (job.foe == null && (tick + e) % 8 === 0) {
+          if ((tick + e) % 64 === 0 && !covered(ctx, e)) return 'DONE';  // hace falta en el pueblo: vuelve
+          const X = nearWard(ctx, e, job.who); if (X != null) { job.foe = X; job.push = 0; job.cries = 0; job.next = 0; job.at = tick; job.pathAt = 0; count(grid, `escoltaVe:${w.get(X, 'Species').id}`); }
+        }
+        if (job.foe != null) { confront(ctx, e, job, o => Math.hypot(o.x - q.x, o.y - q.y) < 11, 'Espanta a', ` para cuidar a ${w.get(job.who, 'Person')?.name ?? 'su vecino'}`); if (job.foe == null) { job.next = tick; job.label = job.say; } return 'RUNNING'; }
+      }
       if (tick >= job.next && Math.hypot(p.x - q.x, p.y - q.y) > 2.2) { job.next = tick + 30; goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 1500 }); }
       if (arrived(ctx, e)) p.face = Math.sign(q.x - p.x) || p.face;   // se queda mirando, de guardia
       return 'RUNNING';
