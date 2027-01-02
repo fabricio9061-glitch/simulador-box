@@ -2,11 +2,11 @@ import { opinion } from './social.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { picky, seeks } from './aims.js?v=934';
-import { promised } from './neander-ties.js?v=934';
-import { fancies } from './own-call.js?v=934';
-import { share } from '../ai/own-way.js?v=934';
-import { RACES, raceName } from '../data/races.js?v=934';
+import { picky, seeks } from './aims.js?v=935';
+import { promised } from './neander-ties.js?v=935';
+import { fancies } from './own-call.js?v=935';
+import { share } from '../ai/own-way.js?v=935';
+import { RACES, raceName } from '../data/races.js?v=935';
 
 // Familias de la aldea: nombres, parejas, padres e hijos, duelo.
 export const NAMES = {

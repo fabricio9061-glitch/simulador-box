@@ -9,12 +9,12 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { goTo, walking } from '../meerkats.js';
 import { memoOf } from '../ethology.js';
 import { mindOf } from '../mind.js';
-import { goFront, startVisit } from '../doorway.js?v=934';
+import { goFront, startVisit } from '../doorway.js?v=935';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { partsOf } from '../../world/hunting.js';
-import { accepts, answerVoice, eatFlesh, homeFlesh, hornOn, HORN_USES, pardonable, pardoned, stash, takeFlesh, tombSpot, uniTomb } from '../../world/unicorn-curse.js?v=934';
+import { accepts, answerVoice, eatFlesh, homeFlesh, hornOn, HORN_USES, pardonable, pardoned, stash, takeFlesh, tombSpot, uniTomb } from '../../world/unicorn-curse.js?v=935';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), tile = p => [Math.floor(p.x), Math.floor(p.y)];
 const look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };

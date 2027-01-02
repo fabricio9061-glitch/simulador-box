@@ -574,6 +574,14 @@ No hay topes ni fórmulas de cantidad: cada freno es algo que le pasa a un anima
 - `askRace` (los demás modos) deja el pedido en `v.asks`, y `startAsked` lo empieza antes de que el pueblo elija lo suyo.
 - `townToBuild` elige solo entre los pueblos de la raza de la herramienta (`tool.folk`); `buildFor` recuerda uno por raza.
 
+### Lo de la isla de hielo en Construir (`data/ice-works.js`, `world/ice-works.js`, v935)
+
+- Herramientas con `folk: 'ice'`: `buildTowns` da solo los pueblos que viven en el hielo (`iceTown`). `putIgloo`, `putBoat` y `putLamp` sirven para los dos modos (`now`) y devuelven qué pasó; los avisos están en `iceWorkAt` (`main.js`).
+- Los iglús pedidos esperan en `v.iglooAsks` y `planIgloo` los empieza antes que los que elige el pueblo. `iglooRoom` dice dónde entra uno, para ellos y para quien juega.
+- `showHow` le enseña a uno lo que nadie sabe: sin eso, un bote o una lámpara puestos a mano no los usaba nadie.
+- **Trampa:** `clear-dens.js` muda al abrir la partida las casas que están donde iría un castillo. Lo del hielo queda afuera (`v.ice`, `st.igloo`): hasta la v934 los iglús cambiaban de lugar en cada apertura.
+- Se prueba con `node herramientas/hielo-construir.mjs [semilla] [carpeta]` (`PARTE=dios|pedir`, `CELULAR=1`). En celular, con el cajón abierto el primer toque en el mapa solo lo cierra.
+
 ### Lo de las razas quemado, roto y arreglado (`world/race-remains.js`, `render/race-ruins.js`, v735)
 
 - La ruina de una construcción de raza es `kind: 'ruin'`, `was: 'race'` y `look`: lo justo para volver a dibujarla rota (`lookOf`). No lleva `folk` ni `alien`, así nada la toma por una en uso. **Trampa:** un dato nuevo del que dependa el dibujo de una construcción va también en `KEYS`, o la ruina sale con otra forma.
