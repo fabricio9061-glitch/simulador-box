@@ -9,7 +9,7 @@
 // Un animal nuevo con su cuerpo en beasts.js, o una raza nueva con sus medidas en BUILDS, ya los sabe hacer. Los que tienen golpes propios
 // (león, gorila, los de fight-acts.js) siguen con los suyos y usan estos para lo que no tienen.
 // El reloj, en ticks: negativo toma envión, 0 llega, después lo sostiene y vuelve. Es solo dibujo: no cambia a quién alcanza ni cuánto daño hace.
-import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=934';
+import { hasLash, isUpright, pickTall, tallGesture } from './tall-gestures.js?v=936';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, k) => a + (b - a) * clamp(k, 0, 1), ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 export const PRE = 9;
 export const SPAN = { bite: 6, shove: 7, grab: 9, kick: 6, tail: 6, clinch: 5 };                       // cuánto dura después de llegar

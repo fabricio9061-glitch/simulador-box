@@ -1,6 +1,7 @@
-import { RACES } from '../data/races.js?v=934';
-import { NATURE } from '../data/nature-kinds.js?v=934';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=934';
+import { RACES } from '../data/races.js?v=936';
+import { NATURE } from '../data/nature-kinds.js?v=936';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=936';
+import { ICE_WORKS } from '../data/ice-works.js?v=936';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -68,6 +69,7 @@ export const TOOLS = [
   { id: 'rack', label: 'Secadero', color: '#b98c58', cat: 'build', build: 20 },
   { id: 'market', label: 'Puesto de mercado', color: '#c8893c', cat: 'build', build: 19 },
   { id: 'castle', label: 'Castillo', color: '#b9b2a4', cat: 'build', build: 21 },
+  ...ICE_WORKS.map(q => ({ id: q.id, label: q.label, color: q.color, cat: 'build', folk: 'ice', ice: q.id })),   // lo de la gente de la isla de hielo (data/ice-works.js)
   ...RACE_WORKS.map(q => ({ id: q.id, label: q.label, color: q.color, cat: 'build', folk: q.race, work: q })),   // las de cada raza (data/race-works.js)
   { id: 'pile', label: 'Acopio', color: '#a0703c', cat: 'build', zone: 'pile' },
   { id: 'erase', label: 'Derribar', color: '#ff6b6b', cat: 'build', erase: true },
@@ -185,7 +187,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
-  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros y corrales', 'fence palisade wall gate trough manger'], ['Casas', 'hut castle barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
+  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros y corrales', 'fence palisade wall gate trough manger'], ['Casas', 'hut castle barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ['Isla de hielo', ICE_WORKS.map(q => q.id).join(' ')], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith pray news chief'], ['Reinos', 'realms goods'], ['Familias', 'kin'], ['En el mapa', 'borders routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
@@ -198,13 +200,13 @@ export const CATS = [
   { id: 'god', label: 'Divinidad' },
   { id: 'view', label: 'Ver' },
 ];
-import { MAX_SPEED, paceName } from '../core/pace.js?v=934';
-import { iconURL } from './icons.js?v=934';
-import { townIcon } from './icons-town.js?v=934';
-import { landIcon } from './icons-land.js?v=934';
-import { iconHD } from './icons-hd.js?v=934';
-import { lifeIcon } from './icons-life.js?v=934';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=934';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=936';
+import { iconURL } from './icons.js?v=936';
+import { townIcon } from './icons-town.js?v=936';
+import { landIcon } from './icons-land.js?v=936';
+import { iconHD } from './icons-hd.js?v=936';
+import { lifeIcon } from './icons-life.js?v=936';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=936';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -338,7 +340,7 @@ const TIPS = {
   termite: 'Termitas: una pareja que recién perdió las alas. Se buscan, cavan juntas y fundan un termitero, donde van a ser la reina y el rey',
   mound: 'Termitero: una torre de barro con su reina, su rey, obreras y soldados. Cortan pasto seco de noche, arreglan la torre y la defienden',
 };
-for (const q of RACE_WORKS) TIPS[q.id] = q.tip;
+for (const q of [...RACE_WORKS, ...ICE_WORKS]) TIPS[q.id] = q.tip;
 for (const n of NATURE) TIPS[n.id] = n.tip;
 // Con el dedo, cómo se usan los que no son «tocá el mapa».
 const HOW = { hand: 'Agarrá una criatura y arrastrala', whisper: 'Tocá a alguien para hablarle' };

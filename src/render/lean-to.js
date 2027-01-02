@@ -1,7 +1,7 @@
 // El refugio provisional (world/lean-to.js): bajo, para uno o dos, con la boca al sur y el que duerme asomando la manta. Cada raza lo hace con lo suyo. A 32 puntos por casilla, con los materiales
 // de build-kit.js. A medio hacer se ven las varas; al final de sus días, las hojas secas y los huecos.
-import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=934';
-import { leanLeft } from '../world/lean-to.js?v=934';
+import { Art, M, dye, framed, nz, keeper } from './build-kit.js?v=936';
+import { leanLeft } from '../world/lean-to.js?v=936';
 
 const W = 108, H = 68, CX = 53, FOOT = 58, PI = Math.PI;
 const HIDE = dye('#8a6242'), DARK = dye('#5f4634'), PALE = dye('#b8946a'), BONE = dye('#e6dcc0'), DRY = dye('#a3793f'), RUST = dye('#8a5a34'), LILA = dye('#8d78b4'), GLOW = dye('#63e0d4'), WOOL = [dye('#b5564a'), dye('#4f7aa8'), dye('#c9a24e')], HAIR = [dye('#4a3020'), dye('#8a5a30'), dye('#2c2430')];

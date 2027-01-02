@@ -26,17 +26,22 @@ export const berthFree = (L, x, y) => !L.some(q => Math.abs(q[0] - x) < 5 && Mat
 export const seaworthy = bt => (bt.built ?? 0) >= PARTS;
 export const riderOf = (w, b) => { for (const e of w.query('Person', 'Brain')) if (w.get(e, 'Brain').canoe === b || w.get(e, 'Brain').trip?.boat === b || w.get(e, 'Brain').trade?.sea?.ship === b || w.get(e, 'Brain').envoy?.sea?.ship === b || w.get(e, 'Brain').march?.ship === b) return e; return null; };
 
-// Un lugar del borde del hielo con agua abierta al lado, cerca de lo guardado, donde el bote entra entero.
-function berth(w, grid, v) {
-  const sea = seaMask(grid), [cx, cy] = v.center, W = grid.w; let best = null, bs = Infinity;
-  const near = [...w.query('Structure', 'Position')].map(e => w.get(e, 'Position'));
+// Un lugar del borde del hielo con agua abierta al lado, cerca de lo guardado (o de at, a no más de reach casillas), donde el bote entra entero.
+export function berth(w, grid, v, at = v.center, reach = Infinity) {
+  const sea = seaMask(grid), [cx, cy] = v.center, W = grid.w, full = reach < Infinity ? berthsTaken(w.real ?? w) : []; let best = null, bs = reach;
+  const near = [...(w.real ?? w).query('Structure', 'Position')].map(e => w.get(e, 'Position'));
   for (const i of coldShore(grid).isle) {
     const x = i % W, y = (i / W) | 0; if (!grid.passable(x, y) || grid.blocked[i] || near.some(p => Math.abs(p.x - x - 0.5) < 3 && Math.abs(p.y - y - 0.5) < 2.5)) continue;
-    const s = Math.hypot(x - cx, y - cy); if (s >= bs) continue;
+    const s = Math.hypot(x - at[0], y - at[1]); if (s >= bs || !berthFree(full, x, y)) continue;
     const side = SIDES.find(([dx, dy]) => [1, 2, 3].every(k => { const j = (y + dy * k) * W + x + dx * k; return grid.inside(x + dx * k, y + dy * k) && sea[j] && !isleTile(grid.map, j); }));
     if (side && findPath(grid, cx, cy, x, y, { adjacent: true, maxNodes: 3000 })) { bs = s; best = { land: [x, y], home: [x + side[0], y + side[1]] }; }
   }
   return best;
+}
+// La marca en la nieve donde se lo va a armar (built: cuántas piezas ya tiene).
+export function markBoat(w, v, at, built = 0) {
+  const e = w.create(); w.add(e, 'Position', { x: at.land[0] + 0.5, y: at.land[1] + 0.5, face: at.home[0] < at.land[0] ? -1 : 1 });
+  w.add(e, 'Boat', { kind: 'umiak', dock: null, berth: true, crew: null, path: [], village: vidOf(v), built, by: [], ashore: true, ...at }); return e;
 }
 // Empieza uno cuando alguien ya tuvo la idea y hay con qué. También cuida al que hay: si se derrite el borde lo corren, y si quedó solo en el mar, la
 // corriente lo devuelve al hielo.
@@ -46,9 +51,7 @@ export function umiakSystem(w, grid, v, tick) {
   if (b == null) {
     if (!v.lore?.bote) return;
     const inv = w.get(v.storage, 'Inventory'); if (countOf(inv, 'wood') + countOf(inv, 'bones') < 2 || countOf(inv, 'hide') < 1) return;
-    const at = berth(w, grid, v); if (!at) return;
-    const e = w.create(); w.add(e, 'Position', { x: at.land[0] + 0.5, y: at.land[1] + 0.5, face: at.home[0] < at.land[0] ? -1 : 1 });
-    w.add(e, 'Boat', { kind: 'umiak', dock: null, berth: true, crew: null, path: [], village: vidOf(v), built: 0, by: [], ashore: true, ...at }); return;
+    const at = berth(w, grid, v); if (at) markBoat(w, v, at); return;
   }
   const bt = w.get(b, 'Boat'), p = w.get(b, 'Position'), who = riderOf(w, b);
   if (bt.crew != null && (!w.has(bt.crew, 'Brain') || w.get(bt.crew, 'Brain').job?.boat !== b)) bt.crew = null;

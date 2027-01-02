@@ -7,7 +7,7 @@
 // · Si les dejaban cosas también se discute. Acá lo decide cada uno: el que lo quería puede dejarle algo de lo que guardan, y muchos no dejan nada.
 import { hash } from '../core/rng.js';
 import { countOf } from '../entities/inventory.js';
-import { isNeander } from '../data/races.js?v=934';
+import { isNeander } from '../data/races.js?v=936';
 import { mindOf } from '../ai/mind.js';
 import { nameOf } from './family.js';
 
