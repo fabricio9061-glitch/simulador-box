@@ -108,6 +108,7 @@ import { fairyPeopleScores } from '../world/fairy-folk.js?v=913';
 import { curseScores } from '../world/unicorn-curse.js?v=913';
 import { uniPeopleScores } from '../world/unicorn-folk.js?v=913';
 import { cannibalScores } from '../world/cannibal.js?v=913';
+import { blameScores } from '../world/blame.js?v=913';
 import { dragonPeopleScores } from '../world/dragon-folk.js?v=913';
 import { forestScores } from './jobs/forest-jobs.js?v=913';
 import { elfScores } from './jobs/elf-jobs.js?v=913';
@@ -229,6 +230,7 @@ function options(ctx, e) {
     waveScores(ctx, e, o);                                         // el mar se retiró: baja a mirar (world/wave-mind.js)
     shipScores(ctx, e, o);                                         // la nave nodriza: el curioso mira, el que volvió no entiende nada (world/mothership-mind.js)
     bigfootPeopleScores(ctx, e, o);                                // vio a Pie Grande, o sus huellas (world/bigfoot-sight.js)
+    blameScores(ctx, e, o);                                         // uno de los suyos hizo algo grave: lo entrega o lo esconde (world/blame.js)
     cannibalScores(ctx, e, o);                                      // no le queda nada que comer, o es malo de verdad (world/cannibal.js)
     uniPeopleScores(ctx, e, o);                                    // vio al unicornio, se lo contaron, o quiere el cuerno (world/unicorn-folk.js)
     curseScores(ctx, e, o);                                        // el unicornio muerto, la media vida y la voz (world/unicorn-curse.js)
