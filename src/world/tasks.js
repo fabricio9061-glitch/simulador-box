@@ -17,6 +17,8 @@ import { vowOf } from './together.js?v=905';
 import { dutyOf } from './discipline.js?v=905';
 import { stoneStock, ironStock, noneLeft } from './quarry.js?v=905';
 import { clutterIn } from './clearing.js?v=905';
+import { shoreSpot } from './fishing.js';
+import { hasTackle } from './bow.js';
 import { bothersIn } from './in-the-way.js?v=905';
 import { pensOf } from './ranch.js?v=905';
 
@@ -69,8 +71,8 @@ function needs(w, grid, v, tick) {
     herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6) + (homes ? 4 * outside / people : 0),   // con medio pueblo durmiendo afuera, más manos para las casas (v900)
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
-    miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
-    fisher: grid.fish ? (food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,
+    miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8) * (food < people * 2 ? 0.3 : 1),   // con hambre, la piedra espera
+    fisher: grid.fish ? (food < people * 2 && shoreSpot(grid, Math.floor(cx), Math.floor(cy), 25) ? 3.5 : food < people * 8 ? 1.2 : 0.4) + urg * 0.6 : 0,   // con hambre y agua a mano, el pescado no espera a que madure nada: un pueblo de cuarenta tenía dos pescadores, la despensa vacía y mil casillas con peces al lado (v906)
     gatherer: (food < people * 4 ? 2 : food < people * 8 ? 1 : 0.3) + urg * 0.8,
     hunter: (v.game?.g1 || v.game?.g0) ? (food < people * 4 ? 1.2 : food < people * 8 ? 0.6 : 0.2) + urg * 0.4 : 0,   // solo si hay presas que se puedan cazar
     crafter: v.smithy != null || v.mill != null || v.press != null ? v.mill != null && countOf(store, 'wheat') >= 6 && countOf(store, 'bread') < people ? 2.5 : 0.5 : 0,   // con trigo guardado y sin pan, hacen falta manos en el molino
@@ -106,8 +108,10 @@ export function tasksSystem(w, grid, v, tick) {
     const V = vowOf(w.get(e, 'Brain'), tick), asked = V?.voice && (V.what === 'lena' || V.what === 'piedra' || V.what === 'comida'), t = V && (asked || need[V.task] > 0.2 ? V.task : V.or);   // a lo que le prometió a la voz (world/plea.js) va aunque el almacén no esté vacío
     if (t && (asked || need[t] > 0)) { w.get(e, 'Brain').task = t; count[t] = (count[t] ?? 0) + 1; } else rest.push(e);
   }
+  rest.sort((a, b) => hasTackle(w, b) - hasTackle(w, a));   // pesca el que ya anda con la caña encima, no el vecino que tiene que ir a hacerse una
   for (const e of rest) {                                     // quien ya tiene una tarea que sigue haciendo falta, la conserva
     const t = w.get(e, 'Brain').task;
+    if (hasTackle(w, e) && v.lowFood === 2 && (count.fisher ?? 0) + 0.5 < quota.fisher) { w.get(e, 'Brain').task = 'fisher'; count.fisher = (count.fisher ?? 0) + 1; continue; }
     if (t && quota[t] > 0 && (count[t] ?? 0) + 0.5 < quota[t] + 0.5) count[t] = (count[t] ?? 0) + 1;
     else free.push(e);
   }

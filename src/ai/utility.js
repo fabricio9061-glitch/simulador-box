@@ -39,7 +39,7 @@ import { hasTackle } from '../world/bow.js';
 import { demand, KINDS } from '../world/build.js';
 import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=905';
 import { mineScore } from '../world/coal-mine.js';
-import { fishes } from '../world/fishing.js';
+import { fishes, shoreSpot } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
 import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=905';
 import { workFactor } from '../world/society.js?v=905';
@@ -147,6 +147,12 @@ import { pledged } from '../world/plea.js?v=905';
 const WORK = ['Honey', 'Uproot', 'Woodland', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Manure', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
 let anglersAt = -1, anglers = 0;
+// ¿Tiene la caña en la mano y la orilla ahí nomás? Entonces pesca antes que cruzar media isla por una mata: los que llevaban caña pasaban hambre buscando bayas (v906).
+function waterBy(ctx, e, job) {
+  if (!hasTackle(ctx.w, e)) return false; if (job === 'FishShore') return true;
+  const b = ctx.w.get(e, 'Brain'); if (b.shoreAt > ctx.tick) return !!b.shoreBy;
+  const p = ctx.w.get(e, 'Position'); b.shoreAt = ctx.tick + 90; return b.shoreBy = !!shoreSpot(ctx.grid, Math.floor(p.x), Math.floor(p.y), 12);
+}
 const anglerCount = (w, tick) => {
   if (anglersAt !== tick) { anglersAt = tick; anglers = 0; for (const e of w.query('Brain')) if (w.get(e, 'Brain').job?.type === 'FishShore') anglers++; }
   return anglers;
@@ -681,7 +687,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Fodder: adult && (job === 'Fodder' || (r.hay?.length && free(r.hay))) ? 0.4 : 0,   // cortar pasto afuera para los del corral pelado (así no se gasta el trigo)
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: !adult ? 0 : job === 'Craft' ? (w.get(e, 'Brain').job.recipe === 'bread' ? 0.42 : 0.3) : !(room >= 3 && ctx.village) ? 0 : craftWish(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6), vow),
-    FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? 1.16   // sin nada que comer y con caña: a la orilla
+    FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? (waterBy(ctx, e, job) ? 1.25 : 1.16)   // sin nada que comer y con caña: a la orilla
       : adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || !noneLeft(ctx.village, 'fish', ctx.tick)) && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
     Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
