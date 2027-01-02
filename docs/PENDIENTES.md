@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v942. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v944. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Inicio de la guardia, v944.** En la v943, al empezar una ronda, `Watch.start` pasaba a `mates` una variable `tick` sin definir. Se reprodujo en la isla 2026 con 45 aldeanos y en `node --test herramientas/prueba-guardia.mjs`. La prueba cubre el primer guardia, el relevo con otro ya en la frontera, el bebé en brazos, el fin de ese aviso y el embarazo avanzado. Siguen pendientes los casos de la v943 anotados más abajo.
 
 **Planificación de los pueblos, v942.** Comparación con la v941 en Chromium 156 en la nube, sin dibujo. Isla 2026 de 214 × 120, pueblo nuevo junto a (82, 80). Una pasada por versión y población. Se analizaron los últimos 1.800 de 2.500 pasos para separar el arranque.
 
