@@ -10,18 +10,32 @@
 // Si la cámara se mueve (arrastrar, acercar, seguir a uno), el último dibujo se corre o se agranda con ella. Para que no falte un borde, Eye mira hacia
 // dónde va la cámara y el dibujo se arma con un margen de ese lado. Si igual no alcanza, ese cuadro se dibuja entero.
 const MOST = 4, LEAST = 2;                                                // en cuántos cuadros se reparte cada dibujo
+const TIGHT = 0.64;                                                        // lo mínimo del cuadro que se llena
 const WEAK = 8, FAST = 6, HUGE = 20;                                                 // y hasta cuántos si ni así llega a 60 (un celular flojo), o si el mundo va atrasado a x10
 
 export class Relay {
   on = false; full = 0; light = 1; cuts = 0; most = MOST; #sim = 0; #since = 0; #pace = 0; #at = 0;                   // full: lo que cuesta un dibujo entero; light: mostrarlo de nuevo con lo de encima; cuts: cuántos cuadros hubo que dibujar enteros igual
   // Cuánto queda en el cuadro (ms) para el dibujo y para el mundo.
-  #left(period) { return period * 0.9 - this.light - 0.8; }
+  #left(period) { return period * 0.9 * this.fit - this.light - 0.8; }
+  // Por relevos, el dibujo usa lo que sobre del cuadro; y a x10 y sin llegar, el mundo también. Pero no todos los aparatos muestran a tiempo un cuadro trabajado hasta el final: un iPhone con 15 ms de
+  // trabajo en cada uno daba 42 por segundo (v929). fit: qué parte del cuadro se puede llenar en este. Si llegan tarde cuadros cuyo trabajo entraba en el tiempo, baja enseguida, y si llegan bien
+  // sube de a poquito, sin pasar de donde falló la última vez. Si ni con lo mínimo mejora, la demora viene de otro lado y se vuelve a usar entero.
+  fit = 1; worked = 0; #top = 1; #topAt = 0; #low = 0; #off = 0; #n = 0; #late = 0;   // worked: los ms de trabajo del cuadro anterior (lo anota main.js)
+  #suit(now, period, fast) {
+    const late = this.#n > 8 ? this.#late / this.#n : 0; this.#n = this.#late = 0;
+    if (!this.on && !fast || now < this.#off) return;
+    if (now - this.#topAt > 30000) this.#top = 1;                          // cada tanto prueba de nuevo: pudo haber sido otra cosa
+    if (late < 0.12) { this.#low = 0; this.fit = Math.min(1, Math.max(this.fit, this.#top), this.fit + 0.01); return; }
+    if (this.fit > TIGHT) { this.#top = this.fit - 0.04; this.#topAt = now; this.fit = Math.max(TIGHT, this.fit - 0.06); this.#low = 0; }
+    else if (++this.#low > 12) { this.fit = this.#top = 1; this.#low = 0; this.#off = now + 30000; }
+  }
   // Una vez por cuadro. sim: ms que llevó el mundo; behind: el mundo viene atrasado y usaría todo lo que le den. Contesta si conviene repartir.
   // took: lo que tardó el cuadro anterior; fast: a x10 y sin llegar.
   look(now, period, sim, behind, took = period, fast = false) {
     this.#sim += (sim - this.#sim) * 0.05; this.#pace += (Math.min(100, took) - this.#pace) * 0.08;
+    this.#n++; if (took > period * 1.4 && this.worked < period) this.#late++;
     if (now - this.#at > 500) {                                            // de a un cuadro más o menos, dos veces por segundo
-      this.#at = now; const slow = this.on && this.#pace > period * 1.12, roomy = this.full / (this.most - 1) + this.#sim < this.#left(period) * 0.8;
+      this.#at = now; this.#suit(now, period, fast); const slow = this.on && this.#pace > period * 1.12, roomy = this.full / (this.most - 1) + this.#sim < this.#left(period) * 0.8;
       const weak = Math.max(WEAK, Math.min(HUGE, Math.ceil(this.full / 12)));   // con miles a la vista, un dibujo entero lleva todavía más cuadros
       if (slow && this.most < weak || fast && this.on && this.most < FAST) this.most++;
       else if (this.most > MOST && !slow && (!this.on || !fast && roomy || fast && this.most > FAST)) this.most--;

@@ -18,7 +18,7 @@
 // (sciencedaily.com/releases/2021/06/210616191525.htm); entre las jorobadas, las hembras de edad parecida que no están criando vuelven a juntarse hasta seis años
 // (link.springer.com/article/10.1007/s00265-010-0970-8); los loros se arriman de a poco, y con los días terminan hombro con hombro (uc.edu/news/articles/2025/11/parakeets-test-waters-of-new-relationships.html).
 // Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
-import { goThrough } from './lived.js?v=932';
+import { goThrough } from './lived.js?v=933';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FOODWEB } from '../data/foodweb.js';
