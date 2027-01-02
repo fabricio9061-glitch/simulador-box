@@ -1,7 +1,7 @@
-import { slayer } from '../world/unicorn-curse.js?v=946';
+import { slayer } from '../world/unicorn-curse.js?v=947';
 import { SPECIES } from '../data/species.js';
-import { KIND } from './mutant-kinds.js?v=946';
-import { SNAKES } from '../data/snake-kinds.js?v=946';
+import { KIND } from './mutant-kinds.js?v=947';
+import { SNAKES } from '../data/snake-kinds.js?v=947';
 import { canBreed } from '../systems/reproduction.js';
 import { GAME, huntingNow } from '../world/hunting.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -13,7 +13,7 @@ import { wariness, huntSkill, fearOf } from './learning.js';
 import { DEFENSE, learnedThreat, shunned, fearCost, passedBy, risky, RISKY_HUNGER } from './fight.js';
 import { taste } from './diet.js';
 import { frailty } from './vitality.js';
-import { dareHard, isHard } from './big-game.js?v=946';
+import { dareHard, isHard } from './big-game.js?v=947';
 import { kin } from './herd.js';
 import { foreign } from './pride.js';
 import { smellMul, KEEP } from './larder.js';
@@ -29,7 +29,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
 import { EASY, easeK, easeOf } from './at-ease.js';
 import { roll, rollOf } from '../core/roll.js';
-import { freshness, track } from './shook.js?v=946';
+import { freshness, track } from './shook.js?v=947';
 
 // Entidad más cercana dentro del radio que cumpla el filtro. Devuelve { e, d } o null.
 export function nearest(w, from, radius, filter, like = null) {
@@ -161,9 +161,17 @@ function animalThreat(w, e) {
     const o = all[i], q = all[i + 1], dx = q.x - p.x, dy = q.y - p.y;
     if (dx > R || dx < -R || dy > R || dy < -R || o === e) continue;
     const d = Math.hypot(dx, dy);
-    if (d > R || d >= bs * 4 || !alive(w, o) || w.get(o, 'Brain')?.asleep || (b.asleep && !perceives(w, e, o, d, q)) || !fears(w, e, o)) continue;   // el dormido casi no oye a nadie: primero si lo oye, y recién ahí si le teme
-    const how = perceives(w, e, o, d, q);
-    if (!how) continue;
+    if (d > R || d >= bs * 4 || !alive(w, o) || w.get(o, 'Brain')?.asleep) continue;
+    // Dormido solo oye. Si ya lo oyó, usar ese resultado sin repetir la percepción.
+    let how;
+    if (b.asleep) {
+      how = perceives(w, e, o, d, q);
+      if (!how || !fears(w, e, o)) continue;
+    } else {
+      if (!fears(w, e, o)) continue;
+      how = perceives(w, e, o, d, q);
+      if (!how) continue;
+    }
     const intent = intentOf(w, e, o, how), sc = d / MENACE[intent];
     if (sc < bs) { bs = sc; best = o; bd = d; bi = intent; }
   }

@@ -5,15 +5,15 @@ import { gulpOf, munchOf, penTrough, penWater, takeFrom, troughAt, troughSpot } 
 import { giveMilk } from '../../world/reserves.js';
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=946';
+import { feat, forceOf } from '../../world/mettle.js?v=947';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=946';
+import { isSnake } from '../../data/snake-kinds.js?v=947';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=946';
+import { unwelcome, notToSleep } from '../lodgers.js?v=947';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -24,22 +24,22 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { isHard, weighHard } from '../big-game.js?v=946';
+import { isHard, weighHard } from '../big-game.js?v=947';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=946';
-import { apeBed } from '../gorillas.js?v=946';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=946';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=946';
+import { squeeze } from '../snakes.js?v=947';
+import { apeBed } from '../gorillas.js?v=947';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=947';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=947';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=946';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=947';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=946';
+import { shake } from '../shook.js?v=947';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -74,9 +74,10 @@ import { palPlace, palPull } from '../kith.js';
 import { wokenBy } from '../noise-wake.js';
 import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, bestMemory, aName, RUMINANT, vigilance, sawText, strength } from '../mind.js';
 import { HASTY, thirstDare } from '../dare.js';
+import { kinds } from '../../core/kinds.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=946';
+import { engage, jolt } from '../../world/melee.js?v=947';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -91,12 +92,13 @@ function ownPeople(ctx, e, p) {
 // acecho (el zorro, el jaguar, la víbora) vive de la sorpresa: descubierto de lejos, casi siempre desiste y busca otra
 // (así hace el zorro con la liebre que se para, y el guepardo con la gacela que lo vio). El que caza a la carrera (el lobo,
 // el oso) prueba igual más seguido. Con mucha hambre se arriesga. Lo anota: esa presa, así, le sale mal.
+const herdCandidates = (w, id) => kinds(w, 'kin:' + id, k => kindred(k, id), 'Position', 'Health');
 // El medio de los suyos que tiene a la vista (a menos de 8 casillas), o null si está solo.
 function herdMid(w, e, p) {
   const id = w.get(e, 'Species').id;
   let sx = 0, sy = 0, n = 0;
-  for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
+  for (const o of herdCandidates(w, id)) {
+    if (o === e || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) > 8 || Math.abs(q.y - p.y) > 8 || Math.hypot(q.x - p.x, q.y - p.y) > 8) continue;
     sx += q.x; sy += q.y; n++;
@@ -107,8 +109,8 @@ function herdMid(w, e, p) {
 function packed(w, t, r) {
   const id = w.get(t, 'Species').id, q = w.get(t, 'Position');
   let n = 0;
-  for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === t || !kindred(w.get(o, 'Species').id, id)) continue;
+  for (const o of herdCandidates(w, id)) {
+    if (o === t) continue;
     const z = w.get(o, 'Position');
     if (Math.abs(z.x - q.x) <= r && Math.abs(z.y - q.y) <= r && Math.hypot(z.x - q.x, z.y - q.y) <= r) n++;
   }
@@ -122,8 +124,8 @@ function bunched(ctx, e, t, job) {
   if (!SPECIES[w.get(t, 'Species').id]?.herd || packed(w, t, 1.8) < 2 || rng01(ctx) > 0.35) return null;
   const b = w.get(e, 'Brain'), k = w.get(t, 'Species').id, p = w.get(e, 'Position');
   let best = null, bd = 7;
-  for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === t || !kindred(w.get(o, 'Species').id, k) || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen) continue;
+  for (const o of herdCandidates(w, k)) {
+    if (o === t || w.get(o, 'Livestock')?.penned || w.get(o, 'Brain')?.inDen) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < bd && packed(w, o, 2.5) === 0) { bd = d; best = o; }
   }

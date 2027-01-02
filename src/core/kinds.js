@@ -10,8 +10,7 @@ function mark(S) {
   S.clear = function () { M.n++; return clear.call(this); };
   return M;
 }
-// Al que le cambian la especie sin sacarlo de la lista (world/mutagen.js) hay que avisarlo.
-export const kindChanged = w => { const S = w.stores.get('Species'); if (S) mark(S).n++; };
+// Para cambiar de especie, reemplazar Species con w.add (world/mutagen.js). Así también se actualiza rollOf.
 // key: el nombre de la pregunta (dos preguntas distintas llevan claves distintas); want(especie): si interesa. more: qué más tienen que tener.
 export function kinds(w, key, want, ...more) {
   const S = w.stores.get('Species'), out = []; if (!S) return out;

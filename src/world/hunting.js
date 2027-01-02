@@ -7,7 +7,7 @@
 import { lancer } from './armed.js';
 import { plumpOf } from './reserves.js';
 import { SPECIES } from '../data/species.js';
-import { isNeander } from '../data/races.js?v=946';
+import { isNeander } from '../data/races.js?v=947';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { meatIn } from '../entities/meat.js';
@@ -16,7 +16,7 @@ import { taste } from '../ai/diet.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=946';
+import { canShoot } from './bow.js?v=947';
 import { foeDraw, spares } from '../ai/kith.js';
 import { coverECS, inView } from './view.js';
 

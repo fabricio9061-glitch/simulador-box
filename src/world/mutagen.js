@@ -5,22 +5,21 @@
 // · Para que otra criatura mute: su especie nueva en src/data (con mutant: la de antes), una línea en MUTATIONS, su cuerpo en render y su mente en ai.
 // · El del mar y el que vuela son distintos: siguen siendo una criatura chica (Critter). Es el final de este archivo (swell y ebb).
 // No tiene que ver con las secuelas de la tierra radiactiva (mutants.js).
-import { kindChanged } from '../core/kinds.js';
-import { genesMettle, gritOf, ofMi } from './mettle.js?v=946';
+import { genesMettle, gritOf, ofMi } from './mettle.js?v=947';
 import { SPECIES } from '../data/species.js';
 import { kidSize } from '../data/kid-size.js';
 import { burst, floatText } from '../core/fx.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { RACES } from '../data/races.js';
-import { traitsOf } from '../data/atomo.js?v=946';
+import { traitsOf } from '../data/atomo.js?v=947';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { being, newBrain, newMover } from './being.js';
 import { critSoul } from './soul.js';
 import { newKind } from './kinds.js';
 import { adopt, hasMind } from './critter-mind.js';
 import { bindCritters } from './critter-view.js';
-import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=946';
-import { afloatNow, leaveTown } from './person-mutant.js?v=946';
+import { kidBig, kidSmall, vigor, youth } from './mutant-kid.js?v=947';
+import { afloatNow, leaveTown } from './person-mutant.js?v=947';
 
 export const MUTATIONS = { gorilla: 'coloso', lizard: 'atomo', octopus: 'kraken', caiman: 'sobek', spider: 'aracne', wolf: 'lobizon', bat: 'camazotz', human: 'engendro' };
 // La gente de las otras razas (Person.race): cada una muta en lo suyo. La que todavía no está acá se enferma, como cualquiera que no puede mutar (mutagen-sick.js).
@@ -55,7 +54,8 @@ export function mutate(w, grid, o, tick) {
   const p = w.get(e, 'Position'), kid = kidBig(w, e, tick); if (b.job?.type === 'InArms' && w.has(b.job.mom, 'Position')) { const q = w.get(b.job.mom, 'Position'); p.x = q.x; p.y = q.y; } b.nb = null;   // el que iba en brazos se cae
   const H = w.get(e, 'Health'), was = S.id, A = SPECIES[was], Z = SPECIES[to], fem = w.get(e, 'Sex')?.sex === 'F', k = Z.maxHp / A.maxHp * (fem ? (Z.femHp ?? 1) / (A.femHp ?? 1) : 1);
   b.mutant = { ...(was === 'human' && leaveTown(w, e, tick)), from: was, at: tick, max: H.max, ...(kid && { kid: { ...kid, k0: kidSize(was, w.get(e, 'Age').ticks) } }) }; H.max *= k; if (kid) { b.mutant.kid.full = H.max; H.max = Math.round(H.max * vigor(b, tick)); H.hp = Math.min(H.hp, H.max / k); } H.hp = Math.max(H.hp * k, H.max * 0.6); seen(w, e, H.hp);
-  S.id = to; kindChanged(w); b.morph = { at: tick, dir: 1, k0: small(w, e, b) };
+  // Reemplazar el componente avisa tanto a las listas de especie como a las de percepción.
+  w.add(e, 'Species', { ...S, id: to }); b.morph = { at: tick, dir: 1, k0: small(w, e, b) };
   wake(w, e, b, tick);
   for (let n = 0; n < 7; n++) burst(p.x + (n % 3 - 1) * 0.35, p.y - 0.2 - n * 0.12, 'mutagen');
   return 'ok';
@@ -98,7 +98,9 @@ export function morphTick(w, e, tick, rng) {
   { const m = w.get(e, 'Mover'); if (M.dir < 0 && m?.stroke) { m.stroke = false; if (m.swim) m.swim = 2; } }   // volvió a ser el de antes en el agua: nada a la orilla como cualquiera (flood.js)
   if (M.dir > 0) return { grown: true };
   if (b.mutant.soul) return { back: true, crit: shrinkCrit(w, e, b, tick) };
-  const S = w.get(e, 'Species'), H = w.get(e, 'Health'), frac = H.hp / H.max, X = b.eth ?? {}; S.id = b.mutant.from; kindChanged(w); H.max = b.mutant.max; H.hp = H.max * Math.max(0.3, frac); seen(w, e, H.hp); b.mutant = null; b.ire = null;
+  const S = w.get(e, 'Species'), H = w.get(e, 'Health'), frac = H.hp / H.max, X = b.eth ?? {};
+  w.add(e, 'Species', { ...S, id: b.mutant.from });
+  H.max = b.mutant.max; H.hp = H.max * Math.max(0.3, frac); seen(w, e, H.hp); b.mutant = null; b.ire = null;
   for (const q of ['rage', 'town', 'hp', 'goal', 'wild', 'lair', 'raidAt', 'itch', 'why', 'foe', 'house', 'skip', 'roar']) delete X[q];
   wake(w, e, b, tick); floatText(p.x, p.y - 1.2, 'Mmmh...'); return { back: true };
 }

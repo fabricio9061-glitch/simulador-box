@@ -25,7 +25,7 @@ function eachIn(grid, i, box, f) {
 export function planClear(grid, i) {
   const box = planBox(grid.plan[i]), x = i % grid.w, y = (i / grid.w) | 0;
   for (let dy = box[2]; dy <= box[3]; dy++) for (let dx = box[0]; dx <= box[1]; dx++)
-    if (grid.inside(x + dx, y + dy) && grid.terrainPassable(x + dx, y + dy) && dirty(grid, (y + dy) * grid.w + x + dx)) return false;   // con lo primero que tapa alcanza
+    if (grid.inside(x + dx, y + dy) && dirty(grid, (y + dy) * grid.w + x + dx) && grid.terrainPassable(x + dx, y + dy)) return false;   // con lo primero que tapa alcanza
   return true;
 }
 

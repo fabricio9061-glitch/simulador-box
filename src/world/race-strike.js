@@ -1,12 +1,12 @@
 // Cómo pelean los guerreros de las razas en el mundo con sus armas (data/race-arms.js). Lo de cerca es de todos (melee.js); acá está lo que tienen de propio: la ballesta y el
 // rayo pegan de lejos, el martillo pasa a través del escudo y la guja alcanza a los que están al lado.
 import { burst, floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=946';
+import { RACE_ARMS } from '../data/race-arms.js?v=947';
 import { mindOf } from '../ai/mind.js';
-import { aim, bowOdds, shotLands } from './bow.js?v=946';
+import { aim, bowOdds, shotLands } from './bow.js?v=947';
 import { guardHit } from './shield.js';
 import { hooks } from './mad.js';
-import { jolt } from './melee.js?v=946';
+import { jolt } from './melee.js?v=947';
 
 export const raceArmOf = (w, e) => RACE_ARMS[w.get(e, 'Soldier')?.weapon] ?? null;
 // ¿Hay algo en el medio (un tronco, una casa, una muralla)? Las casillas de los dos no cuentan.
