@@ -3,7 +3,8 @@
 // otro lugar del pueblo, y el pozo y la plaza se vuelven a hacer donde corresponde. El castillo o el campamento que tenía los
 // pies en el agua (hasta la v267) se corre al claro libre más cercano.
 import { BUILD, demolish } from './build.js';
-import { onCave, onRock, rockIn, buildingTiles, campNear } from './ground.js';
+import { onCave, onRock, rockIn, buildingTiles } from './ground.js';
+import { campNear } from './camp-spot.js';
 import { waterIn, CASTLE, HOUSE } from './dry-land.js';
 import { planWalls } from './town.js';
 import { hutSite } from './housing.js';

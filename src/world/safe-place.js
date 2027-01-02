@@ -15,7 +15,7 @@ import { chooseSite } from './settlers.js?v=950';
 import { goers } from './own-call.js?v=950';
 import { settleAt } from './radiation.js?v=950';
 import { allVillages, territoryRadius } from './kingdoms.js';
-import { campNear } from './ground.js';
+import { campNear } from './camp-spot.js';
 import { lavaNear } from './volcano.js';
 
 const TPD = TICKS_PER_DAY, LOOK = 20, SEE = 14, REACH = 22, FADE = 1.5 * TPD, KEEP = 14;
