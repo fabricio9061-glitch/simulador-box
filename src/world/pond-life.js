@@ -16,7 +16,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fishCap } from './lakes.js';
 import { coldShore, ENOUGH } from './cold-shore.js';
-import { YEAR } from '../core/calendar.js?v=937';
+import { YEAR } from '../core/calendar.js?v=938';
 import { floatText } from '../core/fx.js';
 import { hash } from '../core/rng.js';
 import { frogEggs } from './frog-eggs.js';
@@ -27,14 +27,14 @@ import { decide } from '../ai/critter-brain.js';
 import { lakeRipe, seaRipe, mateFor, inSeason } from '../ai/fish-mind.js';
 import { eats, FISH_ID } from '../data/foodweb.js';
 import { alarmCue } from '../ai/wild-ethology.js';
-import { reefBite, reefHides } from './corals.js?v=937';
+import { reefBite, reefHides } from './corals.js?v=938';
 import { algaeOf, eatAlgae, algaeDay } from './algae.js';
 import { planktonAt, eatPlankton } from './plankton.js';
 import { fishEatsKrill } from './krill.js';
 import { steer, coast } from './steer.js';
 import { afloat, inWater, SOAKS } from './fly-water.js';
 import { squirm } from './mosquitoes.js';
-import { axoHidden, axoSlips } from './axolotls.js?v=937';
+import { axoHidden, axoSlips } from './axolotls.js?v=938';
 import { tadStep, tadInfo } from './tadpoles.js';
 import { leaves, fordStep, fordText, cameText } from './fish-cross.js';
 import { piranhaStep, PIRANHA } from './piranhas.js';
@@ -104,10 +104,10 @@ export { swim as swimTo, drift as coastOn };
 export function pondTick(grid, list, cs) {
   const by = new Map();
   for (const c of list) {
-    if (c.gone) continue;
-    if (c.k === 'pfish' || c.k === 'tadpole' || (c.k === 'duck' && !c.flock) || c.k === 'frog' || c.k === 'shark' || c.k === 'orca' || c.k === 'octopus' || c.k === 'axolotl') {
+    if (c.gone) continue; const k = c.k;
+    if (k === 'pfish' || k === 'tadpole' || (k === 'duck' && !c.flock) || k === 'frog' || k === 'shark' || k === 'orca' || k === 'octopus' || k === 'axolotl') {
       let p = by.get(c.L); if (!p) by.set(c.L, p = { fish: [], tad: [], ducks: [], sharks: [], frogs: 0 });
-      if (c.k === 'octopus') { if (c.s !== 'den' && c.s !== 'brood' && !c.cam && c.s !== 'land' && c.s !== 'leap') (p.octo ??= []).push(c); } else if (c.k === 'axolotl') { if (!axoHidden(c)) (p.axo ??= []).push(c); } else if (c.k === 'frog') p.frogs++; else (c.k === 'shark' || c.k === 'orca' ? p.sharks : c.k === 'pfish' ? p.fish : c.k === 'tadpole' ? p.tad : p.ducks).push(c);
+      if (k === 'octopus') { if (c.s !== 'den' && c.s !== 'brood' && !c.cam && c.s !== 'land' && c.s !== 'leap') (p.octo ??= []).push(c); } else if (k === 'axolotl') { if (!axoHidden(c)) (p.axo ??= []).push(c); } else if (k === 'frog') p.frogs++; else (k === 'shark' || k === 'orca' ? p.sharks : k === 'pfish' ? p.fish : k === 'tadpole' ? p.tad : p.ducks).push(c);
     }
   }
   for (const p of by.values()) { p.hunted = new Map(); for (const o of p.fish) if (o.prey && !p.hunted.has(o.prey)) p.hunted.set(o.prey, o); }   // a quién persigue cada cazador (para que la presa lo note sin mirar a todos)

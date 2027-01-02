@@ -4,32 +4,29 @@
 // respirar (elephantvoices.org), y dos leones cruzaron de noche un canal de un kilómetro y medio (Ecology and Evolution, 2024). El gorila no: los grandes
 // monos se hunden, y por eso los zoológicos los rodean con un foso. Ése llega hasta la orilla.
 import { findPath } from '../ai/pathfinding.js';
-import { SWIM, V } from './ice-exit.js?v=937';
-import { clearWater, wetAt } from './otter-swim.js?v=937';
+import { SWIM, V } from './ice-exit.js?v=938';
+import { clearWater, wetAt } from './otter-swim.js?v=938';
 import { glideTo } from './steer.js';
 
 const SINKS = new Set(['gorilla']);
 export const canSwim = id => !SINKS.has(id);
 export const swimSpeed = id => SWIM[id] ?? V;
 
-// La misma isla, con el agua abierta para el que nada. Una sola por mundo: price es lo que cuesta cada casilla de agua en esta búsqueda.
-const seas = new WeakMap();
-function seaOf(grid, price) {
-  let s = seas.get(grid);
-  if (!s) {
-    const S = { price };
-    const view = Object.create(grid, { cost: { value: (x, y, gates = true) => { const c = grid.cost(x, y, gates); return c === Infinity && wetAt(grid, x, y) && !(grid.lava?.[y * grid.w + x] > 0.02) ? S.price : c; } } });
-    seas.set(grid, s = { S, view });
-  }
-  s.S.price = price; return s.view;
+// La misma isla vista por el que nada: cost es lo que cuesta cada casilla en esta búsqueda y todo lo demás sale de la isla (real). Es un objeto aparte a propósito:
+// colgarla de la isla (Object.create) hacía que el navegador tirara cada tanto lo que ya había acelerado de todo el juego (v938).
+class Sea {
+  constructor(grid, cost) { this.real = grid; this.w = grid.w; this.h = grid.h; this.height = grid.height; this.cost = cost; }
+  inside(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h; }
+  passable(x, y, gates = true) { return this.cost(x, y, gates) !== Infinity; }
 }
+const seaOf = (grid, price) => new Sea(grid, (x, y, gates = true) => { const c = grid.cost(x, y, gates); return c === Infinity && wetAt(grid, x, y) && !(grid.lava?.[y * grid.w + x] > 0.02) ? price : c; });
 // Para los que viven en el agua: 'agua' (solo por el agua), 'hondo' (sin arrimarse a la costa: ahí se varan) y 'dulce' (tierra y agua, menos el mar).
 function onlyWet(grid, mode, ratio) {
   const wet = (x, y) => wetAt(grid, x, y), sea = (x, y) => !!grid.lakes?.[grid.lakeId[y * grid.w + x]]?.sea, price = Math.max(0.5, Math.min(8, ratio));
   const cost = mode === 'dulce' ? (x, y, gates = true) => (wet(x, y) ? sea(x, y) ? Infinity : price : grid.cost(x, y, gates))
     : mode === 'hondo' ? (x, y) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (!wet(x + a, y + b)) return wet(x, y) ? 6 : Infinity; return 1; }   // de la costa puede salir, pero no elige ir pegado a ella
       : (x, y) => (wet(x, y) ? 1 : Infinity);
-  return Object.create(grid, { cost: { value: cost } });
+  return new Sea(grid, cost);
 }
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];   // en el mismo orden que height.js
 // De todo lo que puede alcanzar desde (fx, fy), la casilla que queda más cerca de (tx, ty).

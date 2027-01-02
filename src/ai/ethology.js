@@ -16,9 +16,9 @@
 // · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
 import { easeText } from './at-ease.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=937';
+import { isSnake } from '../data/snake-kinds.js?v=938';
 import { goingHome, dislike } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=937';
+import { isCold, warmOf } from '../world/cold-blood.js?v=938';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, dangerAt } from './mind.js';
