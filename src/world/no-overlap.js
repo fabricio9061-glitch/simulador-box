@@ -1,9 +1,9 @@
 // La regla «nada encimado»: dos cosas del mapa no ocupan el mismo lugar, contando el dibujo entero y no solo el pie. Acá se acomoda lo
 // que ya quedó mal: al crear el mundo, al abrir una partida, al cambiar el terreno y apenas aparece una construcción nueva.
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
-import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, nestCovered } from './drawn-room.js';
+import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, drawnAt, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { inRow, plannedBox } from './build-room.js?v=917';
+import { inRow, plannedBox } from './build-room.js?v=918';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -170,7 +170,7 @@ export function overlaps(grid, w) {
   for (const i of grid.drawnFront ?? []) if (grid.tree[i]) add('árbol tapando un edificio', i);
   for (let i = 0; i < grid.tree.length; i++) {
     const o = over.get(i), h = grid.herb?.[i], f = grid.flower?.[i];
-    if (o) for (const [name, is] of [['árbol', grid.tree[i] && !o.back && o.me !== 'stash'], ['mata', grid.bush[i]], ['piedra', grid.ore?.[i]], ['planta', h], ['flor', f], ['campo', grid.farm[i]], ['cerca', grid.built[i] && grid.built[i] !== 14]]) if (is) add(`${name} y ${o.me}`, i);
+    if (o) for (const [name, is] of [['árbol', grid.tree[i] && !o.back && o.me !== 'stash'], ['mata', grid.bush[i]], ['piedra', grid.ore?.[i]], ['planta', h], ['flor', f], ['campo', grid.farm[i]], ['cerca', grid.built[i] && grid.built[i] !== 14 && drawnAt(grid, i)]]) if (is) add(`${name} y ${o.me}`, i);
     if (h && !o && herbClash(grid, i, h)) add('planta encimada', i);
     if (f && !o && flowerClash(grid, i, f)) add('flor encimada', i);
     if (grid.bush[i] && !o && bushClash(grid, i, true)) add('mata encimada', i);

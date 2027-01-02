@@ -3,7 +3,7 @@
 // (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
 import { fireSpot } from './camp-fire.js';
 import { penYard } from './pen-yard.js';
-import { civicOf, isCivic } from '../data/race-town.js?v=917';
+import { civicOf, isCivic } from '../data/race-town.js?v=918';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
@@ -32,14 +32,21 @@ export function drawings(grid, w) {
 export const eachTile = (grid, d, f) => { for (let y = d.y + d.box[2]; y <= d.y + d.box[3]; y++) for (let x = d.x + d.box[0]; x <= d.x + d.box[1]; x++) if (grid.inside(x, y)) f(y * grid.w + x, y - d.y - d.box[2]); };
 // Las dos filas de adelante: un árbol ahí le echa la copa encima al edificio.
 export const inFront = d => ({ ...d, box: [d.box[0], d.box[1], d.box[3] + 1, d.box[3] + 2] });
+// Las casillas del borde donde ese dibujo no llega: ahí se ve el suelo y entra una cerca. Medido sobre los dibujos (v918): las casas y los talleres de la gente
+// miden 3,4 casillas de ancho y el techo no llega a la fila de más atrás (apenas la punta de alguna chimenea); la torre de vigía sí llega, pero es angosta.
+const bare = (d, dx, dy) => (d.fire || d.st.folk || d.st.alien || d.st.look ? false : d.box === HOUSE ? ((d.st.was ?? d.st.kind) === 'lookout' ? Math.abs(dx) === 2 : dy === -3) : !!d.st.hall && Math.abs(dx) === 3 && dy < -2);
 export function refreshCovered(grid, list) {
-  const set = new Set(), front = new Set();
+  const set = new Set(), front = new Set(), solid = new Map();
+  for (const d of list) for (let dy = d.box[2]; dy <= d.box[3]; dy++) for (let dx = d.box[0]; dx <= d.box[1]; dx++) if (grid.inside(d.x + dx, d.y + dy) && !bare(d, dx, dy)) solid.set((d.y + dy) * grid.w + d.x + dx, d.st);
+  grid.drawnSolid = solid;
   for (const d of list) { eachTile(grid, d, i => set.add(i)); if (d.st.kind !== 'stash' || d.st.capsule || d.st.gate || d.st.totem || d.st.heart || d.st.hearth) eachTile(grid, inFront(d), i => front.add(i)); }
   grid.roofs = list.filter(d => !d.fire && !(d.st.hall && d.st.kind === 'camp')).map(d => [d.x + d.box[0], d.x + d.box[1], d.y + d.box[2], d.y + d.box[3]]);   // para la fogata del castillo (camp-fire.js)
   grid.drawnOver = set; grid.drawnFront = front;
 }
 // ¿El dibujo de una construcción tapa esta casilla?
 export const covered = (grid, i) => !!grid.drawnOver?.has(i);
+// Lo que se ve dibujado en esta casilla (su Structure), o null si ahí el dibujo no llega. Es la cuenta de las cercas y los muros: lo demás deja libre todo el recuadro (covered).
+export const drawnAt = (grid, i) => grid.drawnSolid?.get(i) ?? null;
 // ¿Un nido con el centro en (x, y) quedaría metido debajo de una carpa, una casa o un fuego? Mide poco más de una casilla.
 export const nestCovered = (grid, x, y) => [-0.6, 0, 0.6].some(a => [-0.6, 0, 0.3].some(b => covered(grid, Math.floor(y + b) * grid.w + Math.floor(x + a))));
 // ¿Un árbol acá taparía una construcción o la cerca de un corral, por estar debajo o justo adelante?
