@@ -6,13 +6,13 @@ import { BED, RESTED, UP } from './sleep.js';
 import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=932';
+import { underAttack } from '../world/invaders.js?v=933';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, offHours } from '../world/watch.js?v=932';
-import { mateHere } from '../world/make-room.js?v=932';
+import { bedHour, offHours } from '../world/watch.js?v=933';
+import { mateHere } from '../world/make-room.js?v=933';
 import { covered } from '../world/drawn-room.js';
 import { fireOf } from '../world/human-needs.js';
-import { leanOf } from '../world/lean-to.js?v=932';
+import { leanOf } from '../world/lean-to.js?v=933';
 import { dryFor } from './dry-bed.js';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla

@@ -5,17 +5,17 @@
 //
 // De quién es cada uno: si la copa de otro árbol de más adelante lo taparía casi entero, se lo dibuja entre las hojas de ese. Así
 // siempre se ve y siempre está metido en la copa que uno tiene a la vista.
-import { TILE } from './terrain-render.js?v=932';
-import { owns, COVER } from './pointed.js?v=932';
+import { TILE } from './terrain-render.js?v=933';
+import { owns, COVER } from './pointed.js?v=933';
 import { hash } from '../core/rng.js';
 import { branchy } from '../world/boughs.js';
 import { perchAt } from '../world/chameleons.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=932';
-import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=932';
-import { drawHung } from './squirrel-body.js?v=932';
-import { nestsNow, drawNest, nestKey, KIND, HOLE } from './bird-nests.js?v=932';
-import * as CRITTERS from './critters.js?v=932';
+import { hueShade } from './pixel-light.js?v=933';
+import { pixelsOf, treeFrame, barkTones, isBare, VARIANTS } from './plants.js?v=933';
+import { drawHung } from './squirrel-body.js?v=933';
+import { nestsNow, drawNest, nestKey, KIND, HOLE } from './bird-nests.js?v=933';
+import * as CRITTERS from './critters.js?v=933';
 
 const shade = (c, k) => { const [r, g, b] = hueShade(c & 255, (c >>> 8) & 255, (c >>> 16) & 255, k, 0.7); return (0xff000000 | (b << 16) | (g << 8) | r) >>> 0; };
 const canvasOf = (px, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), 0, 0); return c; };

@@ -8,8 +8,8 @@ import { burst } from '../../core/fx.js';
 import { feel } from '../../world/feelings.js';
 import { practice } from '../../world/skills.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=932';
-import { bearIn, caveNear, caveOf, freeWall, leaveMark, lowName, memo, peopleIn, reasonOf, redNear, settleCave } from '../../world/cave-art.js?v=932';
+import { isNeander } from '../../data/races.js?v=933';
+import { bearIn, caveNear, caveOf, freeWall, leaveMark, lowName, memo, peopleIn, reasonOf, redNear, settleCave } from '../../world/cave-art.js?v=933';
 
 const goTo = (ctx, e, x, y, adjacent = false) => { const [a, b] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, a, b, x, y, { adjacent, maxNodes: 9000 }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length;

@@ -19,20 +19,20 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { taste } from '../ai/diet.js';
-import { share as raceShare } from '../ai/own-way.js?v=932';
+import { share as raceShare } from '../ai/own-way.js?v=933';
 import { allVillages } from './kingdoms.js';
-import { capitalOf, isCapital, townsOf } from './realm.js?v=932';
+import { capitalOf, isCapital, townsOf } from './realm.js?v=933';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
 import { FOOD, VALUE, townView, wish } from './market.js';
 import { DRY_MEATS, isRaw } from '../data/meats.js';
 import { ITEM_NAMES } from './build.js';
-import { deciders, headIn } from './polity.js?v=932';
-import { coinIdea, metalOf, usesCoins } from './coinage.js?v=932';
-import { shopRows, shopOfOne } from './shops.js?v=932';
-import { evades, levy, mintLaw, taxRows } from './treasury.js?v=932';
-import { homeFood, ownShare, pantries } from './pantry.js?v=932';
+import { deciders, headIn } from './polity.js?v=933';
+import { coinIdea, metalOf, usesCoins } from './coinage.js?v=933';
+import { shopRows, shopOfOne } from './shops.js?v=933';
+import { evades, levy, mintLaw, taxRows } from './treasury.js?v=933';
+import { homeFood, ownShare, pantries } from './pantry.js?v=933';
 
 export const FORMS = {
   share: { name: 'Todo compartido', icon: 'heart', how: 'Lo que junta cada uno es de todos, y cada uno saca lo que necesita', want: 'que todo sea de todos', tell: 'Lo que hay es de todos...' },
@@ -79,7 +79,7 @@ export const pay = (v, a, b, c, all) => { const q = usesCoins(capOf(v)) ? Math.m
 const owe = (v, a, b, c, all) => { if (all && acct(v, a).c - c < -DEBT) return; acct(v, a).c = half(acct(v, a).c - c); acct(v, b).c = half(acct(v, b).c + c); };
 export const foodOf = (v, e) => FOOD.reduce((n, k) => n + mine(v, e, k), 0);
 const heldIn = (v, k) => { let n = 0; for (const e in v.own ?? {}) n += v.own[e].g[k] ?? 0; return n; };
-export const freeIn = (v, store, k) => Math.max(0, countOf(store, k) - heldIn(v, k));   // lo que no es de nadie: es de todos
+export const freeIn = (v, store, k) => { const n = countOf(store, k); return n > 0 ? Math.max(0, n - heldIn(v, k)) : 0; };   // lo que no es de nadie: es de todos
 // Los de su casa: la pareja, los hijos chicos y, si es chico, sus padres. Entre ellos no se lleva la cuenta.
 export function houseOf(w, e, L) {
   const f = w.get(e, 'Family'), kid = !grown(w, e), out = [];
