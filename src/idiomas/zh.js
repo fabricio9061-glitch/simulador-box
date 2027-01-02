@@ -1802,7 +1802,7 @@ export default {
   'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite': '农民留下向日葵种子再播种。每格产5颗籽，5颗能榨2份油',
   'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador': '每格产4份棉花，里面带有种子。用来织外套和做治疗师的绷带',
   '{0} Se siembra solo cuando el pan está asegurado. Crece en unos {1} días. Maduro y sin cosechar, se pierde a los {2} días': '{0}只有面包充足时才会播种。约{1}天长成。成熟未收，{2}天后损失',
-  'Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 5 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos {0} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los {1} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla': '农民耕地、播种并收割：每格产5份小麦（供磨坊和牲畜）和2颗种子。约{0}天长成，下雨或在草地更快。成熟未收，{1}天后损失。老鼠、兔子、散养母鸡、蚱蜢和毛虫会吃嫩芽和麦穗：整格被吃光就得重新播种',
+  'Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 6 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos {0} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los {1} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla': '农民耕地、播种并收割：每格产6份小麦（供磨坊和牲畜）和2颗种子。约{0}天长成，下雨或在草地更快。成熟未收，{1}天后损失。老鼠、兔子、散养母鸡、蚱蜢和毛虫会吃嫩芽和麦穗：整格被吃光就得重新播种',
   'algas del fondo y renacuajos': '水底藻类和蝌蚪',
   'carpas, alevines, renacuajos y ranas': '鲤鱼、鱼苗、蝌蚪和青蛙',
   'algas del fondo de la costa': '近岸海底的藻类',

@@ -12,16 +12,16 @@
 // · El macho la toca con un brazo estirado, sin arrimarse. Ella cuelga los huevos del techo de su cueva, los limpia y les tira agua limpia, no
 //   come más y se muere poco después de que nacen. Las crías viajan con la corriente y casi todas se pierden.
 // · Aguanta un rato fuera del agua: camina con los brazos hasta el mar. Vive uno o dos años.
-import { whoK } from '../ai/who-scares.js?v=939';
+import { whoK } from '../ai/who-scares.js?v=940';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { hatchTiny, cloud } from './tiny-birth.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=939';
+import { YEAR } from '../core/calendar.js?v=940';
 import { burst } from '../core/fx.js';
 import { fed } from './vitals.js';
 import { scared, attacked, notices, fleeScale, mindOfC, die, dozing } from './critter-mind.js';
-import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=939';
+import { accepts, farFor, grew, ownHours } from '../ai/own-hours.js?v=940';
 import { decide } from '../ai/critter-brain.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { bond, contest } from '../ai/relations.js';
