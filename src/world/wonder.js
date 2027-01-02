@@ -6,7 +6,7 @@ import { driftE } from '../ai/inner.js';
 import { feel } from './feelings.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
-import { lived } from './life.js?v=909';
+import { lived } from './life.js?v=910';
 import { allVillages, factionOf } from './kingdoms.js';
 
 export const pick = S => Object.keys(S).reduce((a, k) => (S[k] > S[a] ? k : a));       // lo que más pesa

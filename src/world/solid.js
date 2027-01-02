@@ -5,7 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=909';
+import { civicOf, isCivic } from '../data/race-town.js?v=910';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -17,7 +17,7 @@ import { ringOf } from './fire-ring.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=909';
+import { burntStage } from './cactus-fire.js?v=910';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -139,6 +139,7 @@ function within(s, x, y, r) {
   if (s.box) return x > s.x0 - a && x < s.x1 + a && y > s.y0 - b && y < s.y1 + b && !mouth(s, x, y);
   return ((x - s.x) / (s.rx + a)) ** 2 + ((y - s.y) / (s.ry + b)) ** 2 < 1;
 }
+export const covers = within;
 // El punto del borde más cercano y hacia dónde es afuera.
 function edge(s, x, y, r) {
   const a = wide(s, r), b = Math.min(a * 0.6, 0.16);
