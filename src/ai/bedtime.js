@@ -7,16 +7,16 @@ import { findPath } from './pathfinding.js';
 import { tileOf } from './senses.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { coldFor } from '../world/frost.js';
-import { underAttack } from '../world/invaders.js?v=933';
+import { underAttack } from '../world/invaders.js?v=934';
 import { onRoad } from '../world/on-road.js';
-import { bedHour, nightWatch, offHours } from '../world/watch.js?v=933';
+import { bedHour, nightWatch, offHours } from '../world/watch.js?v=934';
 import { foodIn } from './jobs/villager-jobs.js';
-import { homeFood } from '../world/pantry.js?v=933';
+import { homeFood } from '../world/pantry.js?v=934';
 import { lifeStage } from '../entities/spawn.js';
-import { mateHere } from '../world/make-room.js?v=933';
+import { mateHere } from '../world/make-room.js?v=934';
 import { covered } from '../world/drawn-room.js';
 import { fireOf } from '../world/human-needs.js';
-import { leanOf } from '../world/lean-to.js?v=933';
+import { leanOf } from '../world/lean-to.js?v=934';
 import { dryFor } from './dry-bed.js';
 
 const DRAIN = 0.006;                                                     // sueño que junta mientras camina una casilla
