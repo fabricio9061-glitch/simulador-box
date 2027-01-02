@@ -9,9 +9,9 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { way } from '../ai/lived.js?v=947';
-import { share } from '../ai/own-way.js?v=947';
-import { raceOf } from '../data/races.js?v=947';
+import { way } from '../ai/lived.js?v=948';
+import { share } from '../ai/own-way.js?v=948';
+import { raceOf } from '../data/races.js?v=948';
 import { childrenOf, nameOf } from './family.js';
 import { friendsOf, opinion } from './social.js';
 import { skill } from './skills.js';
