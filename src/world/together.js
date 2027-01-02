@@ -278,14 +278,15 @@ export function togetherScores(ctx, e, o, job) {
   if (job === 'Council') { if (ctx.village?.council) o.Council = 0.95; return; }
   if (ctx.village?.council && wantsToGo(ctx, e)) { o.Council = 1.12; return; }
   if (job === 'MakeUp') { o.MakeUp = 1; return; }
-  if (job === 'LendHand') { o.LendHand = 1; return; }
+  const first = b.task === 'herder' && Math.max(o.WaterHerd ?? 0, o.Fodder ?? 0) >= 0.8;   // el pastor con los animales muertos de hambre o de sed: primero ellos, la obra espera
+  if (job === 'LendHand') { if (!first) o.LendHand = 1; return; }
   const h = ctx.clock.hour, day = Math.floor(tick / TPD);                 // al caer la noche, el fuego llama: al sociable todas las noches; al solitario, casi nunca
   if (h >= 18 && h < 21 && ctx.grid.weather !== 'rain' && H.fireDay !== day && fireOf(w, ctx.village) && mindOf(w, e).social > 0.32) o.Leisure = Math.max(o.Leisure ?? 0, 0.5 + mindOf(w, e).social);
   if (h >= 18.5 && ctx.village?.lowFood !== 2) for (const k of DAYWORK) if (o[k] && !(k === 'Build' && w.get(e, 'Home')?.hut == null)) o[k] *= 0.5 + 0.45 * mindOf(w, e).active;   // con el sol abajo se larga el trabajo; el inquieto sigue un rato más, y el que no tiene techo no para
   if (tick < (H.togAt ?? 0)) return;
   H.togAt = tick + 30 + e % 11;
   if (sorryFor(ctx, e) != null) o.MakeUp = 1.05;
-  else if (!w.has(e, 'Soldier') && lendTo(ctx, e) != null) o.LendHand = 1.1;
+  else if (!first && !w.has(e, 'Soldier') && lendTo(ctx, e) != null) o.LendHand = 1.1;
 }
 
 // ---- en palabras ----

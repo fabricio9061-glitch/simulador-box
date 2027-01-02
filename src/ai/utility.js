@@ -377,6 +377,11 @@ function waterWish(w, grid, pens, e, r) {
   const dry = (r.dry ?? []).some(x => w.has(x, 'Livestock') && (w.get(x, 'Needs')?.thirst ?? 1) < 0.3 && pens.includes(grid.pens[penOf(grid, w.get(x, 'Position'))]));
   return dry && (c != null || t.v < 0.8) ? 0.9 : c != null || t.v < 0.8 ? 0.5 : 0.36;
 }
+// Lo mismo con el comedero: vacío y con alguno de verdad con hambre, no espera a mañana.
+function fodderWish(w, grid, pens, e, r) {
+  const t = lowTrough(w, grid, pens, 'food', e); if (!t) return 0;
+  return t.v >= 0.8 ? 0.36 : (r.hay ?? []).some(x => w.has(x, 'Livestock') && (w.get(x, 'Needs')?.hunger ?? 1) < 0.4 && pens.includes(grid.pens[penOf(grid, w.get(x, 'Position'))])) ? 0.85 : 0.42;
+}
 // En el corral toma del bebedero, si tiene agua (world/troughs.js). Si está vacío, espera a que alguien lo llene.
 function penDrink(ctx, e, t) {
   const on = ctx.w.get(e, 'Brain').job?.type === 'Drink'; if (t >= (on ? 0.98 : 0.6)) return 0;
@@ -695,7 +700,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Tame: tame ? (!herd ? 0.5 : half ? 0.42 : 0.3) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
     WaterHerd: !adult || !pens.length ? 0 : job === 'WaterHerd' ? 0.6 : waterWish(w, ctx.grid, pens, e, r),   // llenarles el bebedero
-    Fodder: !adult ? 0 : job === 'Fodder' ? 0.45 : r.hay?.length && free(r.hay) ? 0.4 : herd && lowTrough(w, ctx.grid, pens, 'food', e) ? (lowTrough(w, ctx.grid, pens, 'food', e).v < 0.8 ? 0.42 : 0.36) : 0,   // cortar pasto afuera: para el comedero, o para los del corral pelado (así no se gasta el trigo)
+    Fodder: !adult ? 0 : job === 'Fodder' ? 0.6 : Math.max(r.hay?.length && free(r.hay) ? 0.4 : 0, herd ? fodderWish(w, ctx.grid, pens, e, r) : 0),   // cortar pasto afuera: para el comedero, o para los del corral pelado (así no se gasta el trigo)
     Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
     Craft: !adult ? 0 : job === 'Craft' ? (w.get(e, 'Brain').job.recipe === 'bread' ? 0.42 : 0.3) : !(room >= 3 && ctx.village) ? 0 : craftWish(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6), vow),
     FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? 1.16   // sin nada que comer y con caña: a la orilla
