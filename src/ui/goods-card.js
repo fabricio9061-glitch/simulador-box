@@ -1,11 +1,11 @@
 // La ficha «Recursos» (botón en Civilizaciones): todo lo que tiene un reino, por grupos; al tocar una cosa dice en qué pueblo está, en qué lugar y quién la lleva.
 // Y la bolsa de cada persona: la fila de casilleros de su ficha y su hoja. Los datos los junta world/goods.js.
-import { chev, link, pair, res } from './card.js?v=944';
-import { cap, head, pix, row, thingIcon } from './card-bits.js?v=944';
-import { cardIcon } from './icons-card.js?v=944';
+import { chev, link, pair, res } from './card.js?v=945';
+import { cap, head, pix, row, thingIcon } from './card-bits.js?v=945';
+import { cardIcon } from './icons-card.js?v=945';
 import { ITEM_NAMES } from '../world/build.js';
-import { called, grouped } from '../world/goods.js?v=944';
-import { flags } from './town-card.js?v=944';
+import { called, grouped } from '../world/goods.js?v=945';
+import { flags } from './town-card.js?v=945';
 
 const flag = c => cardIcon('flag', c), folk = n => `${n} ${n === 1 ? 'persona' : 'personas'}`, big = n => (n >= 10000 ? `${Math.floor(n / 1000)} mil` : n);
 // Lo guardado, por grupos y en casilleros parejos: dibujo, cuántas y qué es. tap: cada uno abre su página.
@@ -37,12 +37,15 @@ function itemPage(G, k, who, several) {
 }
 
 // ---- la bolsa de una persona ----
-const ROOM = 7;                                                             // casilleros a la vista; lo que no entra se cuenta en el último
+// ROOM: casilleros a la vista; lo que no entra se cuenta en el último.
 // B: carriedBy; W: wornBy. Siempre el mismo alto y los mismos casilleros: al cambiar lo que lleva no se corre nada de la ficha.
-export function bagRow(B, W) {
-  const L = [...Object.entries(B.items).sort((a, b) => b[1] - a[1]).map(([k, n]) => [thingIcon(k), called(k, n), n]), ...W.map(([k, name]) => [wornIcon(k), name, ''])], over = L.length > ROOM ? L.length - ROOM + 1 : 0, shown = over ? L.slice(0, ROOM - 1) : L;
+export const bagRow = (B, W) => slotRow([...Object.entries(B.items).sort((a, b) => b[1] - a[1]).map(([k, n]) => [thingIcon(k), called(k, n), n]), ...W.map(([k, name]) => [wornIcon(k), name, ''])], 'Lleva', 'bolsa', 'Ver lo que lleva encima');
+// Lo mismo para lo guardado en una casa: un casillero menos, porque su nombre es más largo.
+export const houseRow = H => slotRow(Object.entries(H.kept).sort((a, b) => b[1] - a[1]).map(([k, n]) => [thingIcon(k), called(k, n), n]), 'Inventario', 'inventario', 'Ver el inventario de la casa', 6);
+function slotRow(L, name, tab, hint, ROOM = 7) {
+  const over = L.length > ROOM ? L.length - ROOM + 1 : 0, shown = over ? L.slice(0, ROOM - 1) : L;
   const slots = [...shown.map(([ic, name, n]) => `<i class="on" title="${n ? `${n} ${name}` : name}">${pix(ic)}${n ? `<b>${big(n)}</b>` : ''}</i>`), ...(over ? [`<i class="on more">+${over}</i>`] : []), ...Array(Math.max(0, ROOM - shown.length - (over ? 1 : 0))).fill('<i></i>')];
-  return `<button class="cbag" data-tab="bolsa" aria-label="Ver lo que lleva encima"><span>Lleva</span>${slots.join('')}${chev}</button>`;
+  return `<button class="cbag" style="--slots:${ROOM}" data-tab="${tab}" aria-label="${hint}" title="${hint}"><span>${name}</span>${slots.join('')}${chev}</button>`;
 }
 const wornIcon = k => (k === 'shield' || k === 'sword' || k === 'water' ? cardIcon(k) : thingIcon(k));
 // Su hoja: la bolsa, lo que tiene puesto o en la mano, y lo suyo que está guardado (own: los renglones de ownRows que hablan de sus cosas).
@@ -62,12 +65,11 @@ const any = o => Object.keys(o).length > 0, part = (name, html) => `<section cla
 export function houseSheet(H, who) {
   const line = ({ e, B, W }) => { const q = who(e), t = [...Object.entries(B.items).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${called(k, n)}${n > 1 ? ` ×${big(n)}` : ''}`), ...W.map(w => w[1].toLowerCase())]; return `<button class="crow" data-id="${e}"><img class="cface" src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small>${t.length ? `${t.slice(0, 4).join(', ')}${t.length > 4 ? ` y ${t.length - 4} más` : ''}` : 'No lleva nada encima'}</small></span>${chev}</button>`; };
   return '<div style="display:grid;gap:13px">' + part('En la casa', any(H.kept) ? cellsOf(H.kept) : row('home', H.folk.length ? 'Todavía no guardaron nada' : 'No quedó nada'))
-    + (any(H.work) ? part('Traído para agrandarla', cellsOf(H.work)) : '')
-    + (H.folk.length ? (H.shared ? '' : part('Suyo, en el almacén', (any(H.yours) ? cellsOf(H.yours) : row('chest', 'Nada guardado')) + (H.coins ? row('coin', `${big(H.coins)} ${H.coins === 1 ? 'moneda' : 'monedas'}`) : '')))
-      + part('Lo que lleva cada uno', `<div class="cfolk">${H.folk.map(line).join('')}</div>`) : '') + '</div>';
+    + part('Suyo, en el almacén', H.shared ? row('pals', 'En este pueblo lo del almacén es de todos') : (any(H.yours) ? cellsOf(H.yours) : row('chest', 'Nada guardado')) + (H.coins ? row('coin', `${big(H.coins)} ${H.coins === 1 ? 'moneda' : 'monedas'}`) : ''))
+    + part('Lo que lleva cada uno', H.folk.length ? `<div class="cfolk">${H.folk.map(line).join('')}</div>` : row('home', 'No vive nadie'))
+    + (any(H.work) ? part('Traído para agrandarla', cellsOf(H.work)) : '') + '</div>';
 }
-// Lo primero que se lee, sin abrirla.
-export function houseLine(H) {
-  const t = {}; for (const o of [H.kept, H.work, H.have, H.yours]) for (const k in o) t[k] = (t[k] ?? 0) + o[k];
-  const L = Object.entries(t).sort((a, b) => b[1] - a[1]); return L.length ? L.slice(0, 2).map(([k, n]) => `${called(k, n)}${n > 1 ? ` ×${big(n)}` : ''}`).join(', ') : H.all ? 'Solo sus herramientas' : 'Nada';
-}
+// Quiénes viven en una casa: L: [{ e, face, name, at }], con dónde está cada uno. El último botón lleva a cómo es la casa.
+const SEEN = 12;
+export const houseMates = L => `<div class="cfeel"><h4 class="bh">Viven</h4>${L.length ? `<div class="hmates">${L.slice(0, SEEN).map(q => `<button data-id="${q.e}"><img src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small class="${q.at === 'Afuera' ? '' : 'in'}">${q.at}</small></span></button>`).join('')}</div>${L.length > SEEN ? row('pals', `Y ${L.length - SEEN} más`) : ''}` : row('home', 'Todavía no vive nadie')}</div>`
+  + `<div class="cdoors wide"><button data-tab="lacasa"><img class="pix" src="${cardIcon('home')}" alt=""><span>Cómo es la casa</span></button></div>`;
