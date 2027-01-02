@@ -16,6 +16,7 @@ import { FOODWEB, FISH_ID } from '../data/foodweb.js';
 import { remember, strength, aName, OTHER, alarmFresh, mindOf } from './mind.js';
 import { fearOf } from './learning.js';
 import { lifeStage } from '../entities/spawn.js';
+import { EASY, easeOf } from './at-ease.js';
 import { deposit, smellAround, windAt, dirWord, initScent, scentReady, scentWeather, BODY, MARK, CARRION, SMOKE, NEST, HEAT } from '../world/scent.js';
 import { inHeat } from '../systems/reproduction.js';
 import { crossable } from '../data/cerdoli.js';
@@ -158,6 +159,7 @@ function gather(grid, x, y, reach, me, myE, fam, tick, wd, learner, w, types, ma
       let r = relOf(me, o.k, o.t);
       if (!r && learner && fearOf(learner, o.k, tick) > 0.15) r = 1;   // le aprendió a tener miedo
       if (!r) return;
+      if (r === 1 && !tame && learner?.ease && easeOf(learner, o.id, tick) >= EASY) return;   // el libre, lo mismo con quien ya se acostumbró
       cls = T_NAME[r];
       if (r === 1 && tame && o.k === 'human') { const v = faceOf(learner, o.id); if (v >= KNOWN) { if (v < KEEPER) return; cls = 'keeper'; } }   // el del corral conoce a esa persona: no es un peligro
     }

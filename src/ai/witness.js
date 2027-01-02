@@ -10,6 +10,7 @@
 // madWatch() es para antes del golpe: el que ve venir a uno fuera de sí. Los grandes ya se cuidan solos de otro grande (ai/senses.js); esto suma a
 // los chicos, y a los grandes frente a un chico fuera de sí (un jaguar, un cocodrilo).
 // bolt() y runStep(): la corrida de los que no tenían ninguna forma de escapar (el oso polar, el jaguar, el oso hormiguero, el cocodrilo en tierra, la garza).
+import { spoilEase } from './at-ease.js';
 import { anyMad, calmOf, hooks, madOf } from '../world/mad.js';
 import { GO, move, within } from '../world/frenzy.js';
 import { hasMind, dozing, fleeScale, notices } from '../world/critter-mind.js';
@@ -64,7 +65,7 @@ export function saw(w, grid, tick, x, v, dead) {
     if (o === x || o === v || isE(o) && w.has(o, 'Person') || Math.abs(at(w, o).x - q.x) > FAR || Math.abs(at(w, o).y - q.y) > FAR || !aliveX(w, o)) return;   // (la gente: ai/stand.js)
     const H = holder(w, o); if (!H || madOf(H, tick) || H.away || H.inside || !seesIt(w, o, x, v)) return;
     const m = isE(o) ? mindOf(w, o) : mindOfC(o), [tie, kid, debt] = tieOf(w, o, v), same = kindred(k, idOf(w, o));
-    remember(H, 'danger', Math.floor(q.x), Math.floor(q.y), tick, dead ? 0.8 : 0.4, k);
+    remember(H, 'danger', Math.floor(q.x), Math.floor(q.y), tick, dead ? 0.8 : 0.4, k); if (H.ease) spoilEase(H, keyOf(x), tick, same ? 0.1 : 0.4);   // atacó a uno: la confianza se le va casi toda
     if (!same && fearOf(H, k, tick) < 0.6) learnFear(H, k, (dead ? 0.12 : 0.05) * (1 + tie), tick, true);   // lo aprende mirando
     resents(w, o, x, tie, dead, tick); if (dead && isE(o)) mourn(w, o, keyOf(v), tick);
     const S = isE(o) ? w.get(o, 'Vital') : null; if (S) S.stress = Math.min(1, (S.stress ?? 0) + (dead ? 0.16 : 0.07) * (0.4 + tie + m.nervous));

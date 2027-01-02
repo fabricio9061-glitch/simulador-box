@@ -18,6 +18,7 @@
 // (sciencedaily.com/releases/2021/06/210616191525.htm); entre las jorobadas, las hembras de edad parecida que no están criando vuelven a juntarse hasta seis años
 // (link.springer.com/article/10.1007/s00265-010-0970-8); los loros se arriman de a poco, y con los días terminan hombro con hombro (uc.edu/news/articles/2025/11/parakeets-test-waters-of-new-relationships.html).
 // Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
+import { spoilEase } from './at-ease.js';
 import { keeperNear } from './ethology.js';
 import { goThrough } from './lived.js?v=933';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -87,6 +88,7 @@ export function harmed(w, tick, x, by, frac) {
   if (HITS.size > 400) for (const [k, h] of HITS) if (tick - h.at > 300 || h.at > tick) HITS.delete(k);
   HITS.set(kb, { v: kx, at: tick });
   const id = idOf(w, x), bid = idOf(w, by), same = kindred(id, bid);
+  if (isE(x)) spoilEase(w.get(x, 'Brain'), kb, tick, 0);                   // lo lastimó: de la costumbre no queda nada (ai/at-ease.js)
   const j = isP(w, x) ? w.get(x, 'Brain').job : null, asked = j && (j.type === 'HuntGame' && j.prey === kb || w.get(x, 'Brain').quarry?.e === kb) ? 0.4 : 1;   // lo estaba cazando él: el otro se defendió
   if (alive(w, x) && !isP(w, by) && !same) { if (touch(w, x, by, { g: asked * Math.min(0.6, 0.25 + frac * 1.5), p: -0.4, f: -0.5 }, tick, 'golpe')) tally(G, `rencor:${id}<${bid}`); }
   else if (same && !isP(w, x) && bag(holder(w, x))?.[kb]) touch(w, x, by, { p: -0.12 }, tick);

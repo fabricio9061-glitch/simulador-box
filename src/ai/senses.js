@@ -27,6 +27,7 @@ import { tucked } from './craft-moves.js';
 import { showsUp } from '../world/winter-coat.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from './mind.js';
+import { EASY, easeK, easeOf } from './at-ease.js';
 import { roll, rollOf } from '../core/roll.js';
 import { freshness, track } from './shook.js?v=933';
 
@@ -136,6 +137,7 @@ function noteThreat(w, e, o, q, d, intent, now) {
   if (same && b.aware.identified) return true;
   if (intent === 'oído' && perceives(w, e, o, d, q, true)) intent = intentOf(w, e, o);
   const visible = intent !== 'oído';
+  if (MENACE[intent] < 2 && easeOf(b, o, now) >= EASY) return visible;      // lo conoce y no hace nada raro: no es un lugar peligroso
   if (!same || visible) remember(b, 'danger', q.x, q.y, now, MENACE[intent] >= 2 ? 0.5 : 0.25, w.get(o, 'Species').id, visible ? o : null);
   return visible;
 }
@@ -187,6 +189,7 @@ const REACT = { carga: [99, 99], viene: [1, 99], acecha: [0.85, 99], oído: [0.7
 export function reactTo(w, e, t, fd, tick) {
   const [f, a] = REACT[t.intent ?? 'viene'], m = w.get(e, 'Brain'), kind = w.get(t.e, 'Species')?.id;
   const jumpy = 1 + (m ? 0.8 * fearOf(m, kind, tick) + 0.7 * grudge(m, t.e, tick) + (m.shook?.e === t.e ? 0.5 * freshness(m, tick) : 0) : 0);   // y más si es justo el que lo atacó
+  fd *= easeK(w, e, t, tick);                                             // a ese ya lo cruzó muchas veces y nunca le hizo nada (ai/at-ease.js)
   return t.d <= fd * f * jumpy ? 'flee' : t.d <= fd * a * jumpy ? 'alert' : 'watch';
 }
 // Un cadáver a la vista o al olfato. El tapado o enterrado (ai/larder.js) solo se encuentra de cerca, salvo el propio: el
