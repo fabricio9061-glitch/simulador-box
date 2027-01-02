@@ -12,7 +12,7 @@ let copies = null;
 // Mientras se escribe una partida, de cada criatura sale siempre la misma copia: sin eso, una pareja que se apunta de ida y vuelta no se acababa nunca.
 export function whileSaving(fn) { copies = new Map(); try { return fn(); } finally { copies = null; } }
 class Being {
-  k; gone; x; s; y; e; away; aloft; z; mi; age; out; mad; young; deep; vh; t; sp; agemax; em; cp; stroke; nest; lab; tox; whisp; climb; hx; vf; d; egg; mm;
+  k; gone; net; swim; cross; ku; lavaRun; x; s; y; e; away; aloft; z; mi; age; out; mad; young; deep; vh; t; sp; agemax; em; cp; stroke; nest; lab; tox; whisp; climb; hx; vf; d; egg; mm;
   hy; tx; ty; L; sway; sv; mom; wooing; sz; up; cal; n; sw; via; nb; panic; coil; ufo; washed; drying; tend; pose; prey; dies; face; gut; wk; ve; vw; wrath;
   ph; cam; sol; want; oy; ox; to; mt; hatch; wet; sk; home; bx; stuck; hide; vs; perch; flock; tired; sex; cold; g; dk; learn; mem; fam; hab; at; round;
   wallFree; ire; luck; ease; zbit; nid; rainAt; look; hitBy; born; taste; coc; goal; carry; f; land; on; hop; mate; warm; scareAt; ti; spo; alg; ways; sid;
@@ -20,14 +20,14 @@ class Being {
   v; tz; p; own; planAt; why; smelt; uid; dim; sx; trip; peep; fx; fy; tol; hz; dur; sy; scent; wayTo; scareK; got; then; stone; z0; go; lean; oz; laid; dom;
   fish; inside; ate; ateAt; jdx; jdy; eaten; nib; hitAt; sown; tight; layAt; foeAt; wallN; wallAsk; pooled; c; _mt; _lx; _ly; _lz; rx; _ox; _oy; _oz; _tilt;
   ry; rz; dl; molts; moltAt; gravid; fAt; eggAt; par; tint; seekAt; frzAt; eatenBy; caught; nextLay; leaf; fedAt; seed; rel; strayAt; hesAt; airAt; first; vb;
-  wx; wy; kid; set; ws; wsAt; bredYear; nada; _foot; site; spawned; _now; survAt; broods; safe; dive; brood; squawk; extra; froze; nabAt; shore; _blink; zv;
+  wx; wy; kid; set; ws; wsAt; bredYear; nada; _foot; site; spawned; _now; survAt; broods; safe; dive; shore; _blink; zv;
   zimm;
   toJSON() { let p = copies?.get(this); if (!p) { p = plain(this); copies?.set(this, p); } return p; }   // si queda adentro de algo que se guarda
   constructor() { for (const f of HIDDEN) Object.defineProperty(this, f, { value: undefined, writable: true, configurable: true, enumerable: false }); }
 }
 const HIDDEN = ['_H', '_x', 'vt', 'roePar', '_par'];                      // los que no salen al recorrerla (tampoco se guardan solos)
 const RARE = (
-  'of leoAt postAt hush favor ringId ringAt healAt prankAt giftAt who lostBy cd ford hoard spied coat hug drey mode wait down pitch faked fake handy robbed act fast lp miss woo bredAt yellAt peek loot skip ' +
+  'of squawk extra froze nabAt brood leoAt postAt hush favor ringId ringAt healAt prankAt giftAt who lostBy cd ford hoard spied coat hug drey mode wait down pitch faked fake handy robbed act fast lp miss woo bredAt yellAt peek loot skip ' +
   'lullU kr what dead fresh afloat meat cause bid soul t0 ce flood dmg seal ruin tr rise nests bent beat slip slips shun _wade roeIn roeAt cond zt adopted alone wings wing loomed bed scares ' +
   '_fish _kid _kidAt _pup _pupAt _ridge _sp _stiff _sunk a againAt air alt askT astray ateN away1 back bare bareAt baskDay beatAt beaten big bitAt ' +
   'blocked boatNo boo bq bred bride bs bt bug bury bush buzz by called calmAt calved cant carc cave cf charm chase chose clawAt claws climbSide close ' +
@@ -35,26 +35,26 @@ const RARE = (
   'dispDry dispFrom dispFull dispTry dispU dkBad dn dozing dp dragged drill dry dry1 dryAt dt due duelAt duels dug dugX dugY dust eggs end ex ey eyes far ' +
   'fat fearAt feast fed fedKid feedAt ferry fight fightAt flee floor foiled folk forage found frGo fright from fromL frozen fruit fruitName full gd gift ' +
   'kith grip groom groomAt ground grub guard gulp gz halt haul hd heard heards hill hills hm homx homy hootAt host huff hunt hurry ice idle inNest ink inked ' +
-  'inland jet keep kgDay kgYest kidMeal kids kidsHungry kill kills knock knows ku kx ky labor lag laidAt laidY lair lakeAt last lastNest lavaRun lavaWay ' +
+  'inland jet keep kgDay kgYest kidMeal kids kidsHungry kill kills knock knows  kx ky labor lag laidAt laidY lair lakeAt last lastNest  lavaWay ' +
   'lay layWhy lead leadAt leanAt leave left legs lick lie life likes litter load lost lostAt lostWay lp lured lx ly markAt mate2 mateY mated meal mealSz ' +
   'meat0 menace met miss mob mobAt mobN mobX mobY mobbing mobs moho mouth moved mud near nestL nestYear netAt no noAt noDen noFly noGlobo noT noWay ' +
   'nose notes ns nut nutBy nutSeen nx ny offAt on0 open orcaAt out2 pad pals passed path pel pellet peril picked pid pile planDone play plug pod pooAt ' +
   'rub poolAt post preg pregBy preyE ptx pty puff px pz quarry quiet raid rd restUntil ri ripe rk roam role saidFeed sand sawWave sc scare scram settled2 ' +
   'shifts shut shy side since blood foeHit _at cozy cozyAt ins sing sipped sire sireMi sireSnap sit skip slack slim slow smellFear snap snfAt sniff  soak sparAt spin spots spout spun srch ' +
-  'st stingT stung suitAt suitors sun swim swimSaid t2 tag toBear toKill toMeal toPad toSong toWave toWet told tone tone0 toneAt tool top tree trek ' +
+  'st stingT stung suitAt suitors sun  swimSaid t2 tag toBear toKill toMeal toPad toSong toWave toWet told tone tone0 toneAt tool top tree trek ' +
   'trick trickAt tries tripAt tripTo trips trk troop under until up2 upAt used usedAt usedU ut ux uy visits voice vx vy wantAt wantDp wary was waveAt ' +
   'limb feat con moms easyK easyU dirx dirz hold grudge flameAt flameNext flops roarAt aim mark irked pain goal ' +
   'waters when spots rate looks follow pellets sib rich sat begs callAt outAt ateNo sangAt metAt waitAt dull lure lostEggs layNo nestAt2 toSee itch roved newAt wasTroop roam sun owl sting stayE stayTo yields rivE  twig twigs calls exE shunE shunAt shooE sitAt ' +
   'shoreAt viaAt viaX viaY waves way wed wetAt wins with won wooAt wooed wpAt wpT wpx wpy wrap x0 y0 zig z ' +
   // sumados el 2 ene 2027 (v932)
-  'by0 out1 cc askAt  force bolt _leg prone noGo tail _night _bark nestBy inMouth wetOnce late mx my chaseAt quit toNest dkNo mended tip flipAt flipBy rights calledAt redo wasCave waited dadU digging wash  core net cross bz stain cut cutAt').trim().split(' ');
+  'by0 out1 cc askAt  force bolt _leg prone noGo tail _night _bark nestBy inMouth wetOnce late mx my chaseAt quit toNest dkNo mended tip flipAt flipBy rights calledAt redo wasCave waited dadU digging wash  core   bz stain cut cutAt').trim().split(/ +/);
 const aside = (proto, names) => { for (const f of names) Object.defineProperty(proto, f, { get() { return this._x?.[f]; }, set(v) { if (this._x) this._x[f] = v; else if (v !== undefined) this._x = { [f]: v }; }, configurable: true }); };
 aside(Being.prototype, RARE);
 Object.defineProperty(Being.prototype, 'gen', { get() { return this.fam?.[2]; }, set() {}, configurable: true });   // la generación sale de su familia (critter-mind.js)
 
 // La mente (Brain) y el andar (Mover) de los animales grandes y la gente.
 class Brain {
-  asleep; job; inside; inDen; eth; resting; burrow; mad; buried; hes; warren; warm; learn; ire; over; nextThink; ease; label; hum; alarm; perched; aware; kit;
+  asleep; job; visit; silk; yielded; turn; canoe; inside; inDen; eth; resting; burrow; mad; buried; hes; warren; warm; learn; ire; over; nextThink; ease; label; hum; alarm; perched; aware; kit;
   air; plan; mem; ranFrom; cal; shook; cooldown; retreat; task; likes; tox; mv; trade; whisp; nb; hab; emo; ways; moment; hold; luck; den; place; fresh; why;
   beatenUntil; call; ins; wasIn; kill; risen; reborn; ufo; planAt; packHunt; iced; lure; digNest; curioAt; lookTo; loafAt; folk; life; taste; full; lean;
   fledAt; struck; smelt; brawl; scent; wokeAt; zbit; astray; moveOut; tie; ti; fed; sw; protect; hoardLearn; nestFull; carry; spotted; nest; mudUntil;
@@ -71,9 +71,9 @@ class Brain {
 // Y los de la mente que tienen pocos, o que solo usa la gente.
 const ODD = (
   'dryNo borne foeHit pickFungi stockAt stockGo hornAt halfDug scare metAt tends strike dead saw hornTo met sill bury told lifts down downNext mend ' +
-  'visitAt woodAt felled yielded march exit moved spared visit freed captive babe let wetHit speared bigfoot farewell quarry rites loaded flesh crest ' +
-  'marooned elder collar lapPal lapBy saver silkOff loosed shunAt tendedAt walk luckBusy stashAt teacher noTrough taught guest faith silk sailFear horror ' +
-  'shopEye envoy uni idea follows loaves gear penLoad morph luckSaid turn tip canoe succor omen').trim().split(' ');
+  'visitAt woodAt felled  march exit moved spared  freed captive babe let wetHit speared bigfoot farewell quarry rites loaded flesh crest ' +
+  'marooned elder collar lapPal lapBy saver silkOff loosed shunAt tendedAt walk luckBusy stashAt teacher noTrough taught guest faith  sailFear horror ' +
+  'shopEye envoy uni idea follows loaves gear penLoad morph luckSaid  tip  succor omen').trim().split(/ +/);
 aside(Brain.prototype, ODD);
 class Mover {
   path; aloft; vx; run; swim; out; vy; from; sneak; ford; lx; ly; dropped; washed; fire; on; sol; freeTill; hd; gates; back; tile; clung; haul; stroke;
@@ -125,10 +125,10 @@ const own = (c, o) => {
     || c.bredYear === o || c.hop === o || c.nada === o || c._foot === o || c.site === o || c.stone === o || c.spawned === o || c.sown === o || c.fish === o
     || c.z0 === o || c._now === o || c.tight === o || c.sx === o || c.sy === o || c.survAt === o || c.broods === o || c.go === o || c.scent === o
     || c.bx === o || c.layAt === o || c.foeAt === o || c.wt === o || c.sid === o || c.fr === o || c.warm === o || c.safe === o || c.dive === o
-    || c.brood === o || c.coil === o  || c.tired === o || c.cold === o || c.nid === o || c.slide === o || c.squawk === o
-    || c.goal === o || c.coc === o || c.trip === o || c.calm === o || c.hv === o || c.extra === o || c.froze === o || c.wayTo === o || c.nabAt === o
+    || c.coil === o  || c.tired === o || c.cold === o || c.nid === o || c.slide === o
+    || c.goal === o || c.coc === o || c.trip === o || c.calm === o || c.hv === o || c.wayTo === o
     || c.shore === o || c.web === o || c.hatch === o || c.ufo === o || c.nap === o || c.cam === o || c.panic === o || c._blink === o || c.wooing === o
-    || c.zv === o || c.zimm === o || c.zbit === o || c.tox === o || c.drying === o;
+    || c.zv === o || c.zimm === o || c.zbit === o || c.tox === o || c.drying === o || c.net === o || c.swim === o || c.cross === o || c.ku === o || c.lavaRun === o;
 };
 export function refersTo(c, o) {
   if (own(c, o)) return true;
