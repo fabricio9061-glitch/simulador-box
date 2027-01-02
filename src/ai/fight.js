@@ -11,15 +11,16 @@
 //
 // Sirve igual para los animales grandes (entidades) y para las criaturas (grid.critters): la vida de todos se mide con la
 // misma vara (un lobo tiene 80).
-import { vigor } from '../world/mutant-kid.js?v=945';
-import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=945';
+import { kinds } from '../core/kinds.js';
+import { vigor } from '../world/mutant-kid.js?v=946';
+import { feat, forceOf, gritOf, keen, skillOf } from '../world/mettle.js?v=946';
 import { SPECIES } from '../data/species.js';
 import { FOODWEB } from '../data/foodweb.js';
 import { floatText } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, remember, aName, perceives } from './mind.js';
 import { mindOfC, die, dozing } from '../world/critter-mind.js';
-import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=945';
+import { isSnake, VENOMOUS, biterName } from '../data/snake-kinds.js?v=946';
 import { fearOf, learnHurt, kindsName } from './learning.js';
 import { driftE, driftC } from './inner.js';
 import { trodSay } from './trodden.js';
@@ -245,8 +246,8 @@ export const GROUND = new Set(['seal', 'leopard', 'seaotter', 'penguin', 'polar'
 export function snakeGuard(w, rng, tick) {
   if (tick % 10) return;
   let snakes = null;
-  for (const e of w.query('Species', 'Position', 'Brain')) {
-    if (!VENOMOUS.has(w.get(e, 'Species').id) || w.has(e, 'Carcass')) continue;
+  for (const e of kinds(w, 'VENOMOUS', k => VENOMOUS.has(k), 'Position', 'Brain')) {
+    if (w.has(e, 'Carcass')) continue;
     const b = w.get(e, 'Brain');
     if (b.asleep || b.inDen || b.buried) continue;                       // la enterrada confía en que no la ven: solo reacciona si la pisan (ai/trodden.js)
     (snakes ??= []).push(e);
@@ -257,8 +258,8 @@ export function snakeGuard(w, rng, tick) {
   for (const s of snakes) {
     const p = w.get(s, 'Position'), sm = mindOf(w, s), sid = w.get(s, 'Species').id, prey = SPECIES[sid].prey ?? [];
     // Siente temblar el suelo: a algo tan enorme no lo muerde, se corre antes de que le pase por encima.
-    const huge = w.query('Species', 'Position', 'Mover', 'Health'); let big = null, bd = 2.6;
-    for (const o of huge) { if (!HUGE.has(w.get(o, 'Species').id) || w.has(o, 'Carcass') || !w.get(o, 'Mover').path?.length) continue; const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; big = q; } }
+    const huge = kinds(w, 'HUGE', k => HUGE.has(k), 'Position', 'Mover', 'Health'); let big = null, bd = 2.6;
+    for (const o of huge) { if (w.has(o, 'Carcass') || !w.get(o, 'Mover').path?.length) continue; const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; big = q; } }
     if (big) { const b = w.get(s, 'Brain'); if (!b.retreat && rng() < 0.6) { b.retreat = { x: big.x, y: big.y, until: tick + 70 }; b.nextThink = tick; } if (rng() < 0.85) continue; }
     for (const o of w.query('Species', 'Position', 'Mover', 'Health')) {
       if (o === s) continue;

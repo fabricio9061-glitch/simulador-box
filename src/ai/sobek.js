@@ -6,23 +6,24 @@
 // · En tierra corre poco y a los tirones, pero sale de noche a buscar presas y casas. Al que tiene atrás o a los costados lo barre de un coletazo, y lo manda por el aire.
 // · Es de sangre fría (world/cold-blood.js): a la mañana sale a la orilla y se queda al sol con la boca abierta.
 // · Brama con el cuerpo medio hundido, y el agua le salta alrededor.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=945';
+import { kinds } from '../core/kinds.js';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=946';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=945';
-import { isCold, sunUp } from '../world/cold-blood.js?v=945';
+import { morphTick } from '../world/mutagen.js?v=946';
+import { isCold, sunUp } from '../world/cold-blood.js?v=946';
 import { backToLake } from '../world/caimans.js';
 import { hooks } from '../world/mad.js';
-import { rise } from '../world/powers.js?v=945';
+import { rise } from '../world/powers.js?v=946';
 import { die } from '../world/critter-mind.js';
-import { hourOf } from '../core/calendar.js?v=945';
+import { hourOf } from '../core/calendar.js?v=946';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, flatten } from './coloso.js?v=945';
-import { foeHitting } from './struck.js?v=945';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC } from './mutant-mind.js?v=945';
-import { raids } from './mutant-itch.js?v=945';
-import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=945';
+import { thud, scare, flatten } from './coloso.js?v=946';
+import { foeHitting } from './struck.js?v=946';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC } from './mutant-mind.js?v=946';
+import { raids } from './mutant-itch.js?v=946';
+import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=946';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 
@@ -30,7 +31,7 @@ export const isSobek = (w, e) => w.get(e, 'Species')?.id === 'sobek';
 const REACH = [1.2, 3.6], TALL = 1.25, MOUTH = 2.9, ROLL = 46, HIT = 120;   // a qué distancia de costado muerde; dónde tiene la boca; cuánto dura el giro; lo que saca un mordisco
 const LURK = 6.5, LEAP = 5, TAIL = 4.2;                                  // desde qué distancia salta al que se arrima; cuánto sale del agua en el salto; hasta dónde llega la cola
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const sobeks = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isSobek(w, e) && !w.has(e, 'Carcass'));
+const sobeks = w => kinds(w, 'sobek', k => k === 'sobek', 'Brain', 'Health').filter(e => !w.has(e, 'Carcass'));
 const keyOf = x => (x == null || typeof x === 'number' ? x : x.e), kindOf = (w, x) => w.get(x, 'Species')?.id ?? w.get(x, 'Critter')?.k;
 const idx = (grid, p) => { const x = Math.floor(p.x), y = Math.floor(p.y); return grid.inside(x, y) ? y * grid.w + x : -1; };
 const wetTile = (grid, x, y) => { const X = Math.floor(x), Y = Math.floor(y); return grid.inside(X, Y) && water(grid, Y * grid.w + X); };

@@ -6,8 +6,9 @@
 // · El calor lo cansa enseguida: se echa a la sombra.
 // · En la brama el macho cava un pozo con las patas, lo orina y se revuelca; brama, y la hembra contesta con un gemido y va. Los machos miden las astas.
 // · Contra los lobos, muchas veces no corre: se planta y patea con las patas de adelante. De los que se plantaron, los lobos no mataron a ninguno.
-import { armsLength, slide } from './fight-moves.js?v=945';
-import { phaseOf } from '../core/calendar.js?v=945';
+import { kinds } from '../core/kinds.js';
+import { armsLength, slide } from './fight-moves.js?v=946';
+import { phaseOf } from '../core/calendar.js?v=946';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -21,7 +22,7 @@ import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember } from './mind.js';
 import { memoOf, count, treeBy, leavesLeft, takeLeaves } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
-import { makeRoom } from './big-game.js?v=945';
+import { makeRoom } from './big-game.js?v=946';
 import { goTo, walking } from './meerkats.js';
 
 const TREE = 12, NEAR = 7, HEAR = 45;                                     // hasta dónde ve un árbol para comer; a cuánto ya decide si se planta; hasta dónde se oye la brama
@@ -29,7 +30,7 @@ export const isMoose = (w, e) => w.get(e, 'Species')?.id === 'moose';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
-function* moose(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (isMoose(w, e) && !w.has(e, 'Carcass')) yield e; }
+function* moose(w) { for (const e of kinds(w, 'moose', k => k === 'moose', 'Health', 'Brain')) if (!w.has(e, 'Carcass')) yield e; }
 const calfOf = (w, e, r = 9) => { for (const o of moose(w)) if (w.get(o, 'Family')?.mother === e && !grown(w, o) && dist(w.get(o, 'Position'), w.get(e, 'Position')) < r) return o; return null; };
 const kin = (w, a, b) => w.get(a, 'Family')?.mother === b || w.get(b, 'Family')?.mother === a;
 

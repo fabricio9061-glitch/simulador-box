@@ -6,8 +6,9 @@
 // · El Fisiólogo y los bestiarios de la Edad Media: (también limpiaba el agua con el cuerno: el dueño lo sacó el 1 ene). Se acerca a una
 //   muchacha sentada, le apoya la cabeza en la falda y se duerme. Su enemigo es el león, que se pone detrás de un árbol para que se le clave el cuerno.
 // Acá nada lo obliga: cada unicornio decide si se arrima, si se planta o si corre; la muchacha decide si se sienta o sigue con lo suyo.
-import { armsLength, slide } from './fight-moves.js?v=945';
-import { phaseOf } from '../core/calendar.js?v=945';
+import { kinds } from '../core/kinds.js';
+import { armsLength, slide } from './fight-moves.js?v=946';
+import { phaseOf } from '../core/calendar.js?v=946';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -20,16 +21,16 @@ import { tileOf, threatNear } from './senses.js';
 import { mindOf, remember } from './mind.js';
 import { memoOf, count, treeBy } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { uniSights, afterUni } from '../world/unicorn-folk.js?v=945';
-import { slayer } from '../world/unicorn-curse.js?v=945';
-import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=945';
+import { uniSights, afterUni } from '../world/unicorn-folk.js?v=946';
+import { slayer } from '../world/unicorn-curse.js?v=946';
+import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=946';
 
 const isU = (w, e) => w.get(e, 'Species')?.id === 'unicorn';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (w, e) => w.get(e, 'Position');
 const grown = (w, e) => lifeStage(w, e) !== 'young', fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const alive = (w, e) => e != null && w.has(e, 'Health') && !w.has(e, 'Carcass');
 const kin = (w, a, b) => w.get(a, 'Family')?.mother === b || w.get(b, 'Family')?.mother === a;
-function* herd(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (isU(w, e) && !w.has(e, 'Carcass')) yield e; }
+function* herd(w) { for (const e of kinds(w, 'unicorn', k => k === 'unicorn', 'Health', 'Brain')) if (!w.has(e, 'Carcass')) yield e; }
 const foalOf = (w, e) => { for (const o of herd(w)) if (w.get(o, 'Family')?.mother === e && !grown(w, o) && dist(at(w, o), at(w, e)) < 10) return o; return null; };
 const season = tick => SPECIES.unicorn.mateSeasons.includes(phaseOf(tick));
 

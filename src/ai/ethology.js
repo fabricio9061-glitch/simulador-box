@@ -14,11 +14,12 @@
 // · Gallo: canta antes de que amanezca, primero el que manda (srep11683), y llama a las gallinas cuando encuentra comida.
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
 // · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
+import { kinds } from '../core/kinds.js';
 import { easeText } from './at-ease.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=945';
+import { isSnake } from '../data/snake-kinds.js?v=946';
 import { goingHome, dislike } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=945';
+import { isCold, warmOf } from '../world/cold-blood.js?v=946';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, dangerAt } from './mind.js';
@@ -45,13 +46,18 @@ export const hidingYoung = (w, e) => {
 // suya, cuando ya la sacaron del escondite).
 const WALKERS = new Set(['gorilla', 'elephant', 'cow', 'moose', 'unicorn', 'sheep', 'goat', 'deer', 'boar', 'pig', 'cerdoli']), CLOSE_DAYS = 2.5;
 export function straggler(w, e, r = 0) {
-  let best = null, bd = r;
-  for (const o of w.query('Family', 'Species', 'Health', 'Age')) {
-    if (w.get(o, 'Family').mother !== e || w.get(o, 'Age').ticks > CLOSE_DAYS * TPD || hidingYoung(w, o)) continue;
-    const d = dist(w, e, o);
-    if (d > bd) { bd = d; best = o; }
-  }
-  return best;
+  // Entre los grandes, no entre todos los que tienen madre (los bichos también). Con dos a la misma distancia importa el orden, y ahí se recorren como siempre.
+  const F = w.stores.get('Family'), look = L => {
+    let best = null, bd = r;
+    for (const o of L) {
+      if (F.get(o)?.mother !== e || w.get(o, 'Age').ticks > CLOSE_DAYS * TPD || hidingYoung(w, o)) continue;
+      const d = dist(w, e, o);
+      if (d > bd) { bd = d; best = o; } else if (d === bd && best != null) same = true;
+    }
+    return best;
+  };
+  if (!F) return null; let same = false;
+  const best = look(kinds(w, 'todos', () => true, 'Family', 'Health', 'Age')); return same ? look(w.query('Family', 'Species', 'Health', 'Age')) : best;
 }
 // Echada y quieta en su escondite: no se la ve ni se la huele casi (ai/senses.js, ai/smell.js).
 export const lyingLow = (w, e) => w.get(e, 'Brain')?.job?.type === 'LieLow' && !!w.get(e, 'Brain').job.down;

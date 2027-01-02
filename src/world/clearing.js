@@ -23,9 +23,10 @@ function eachIn(grid, i, box, f) {
 }
 // ¿Está limpio el lugar de una obra? (si no, todavía no se puede construir)
 export function planClear(grid, i) {
-  let ok = true;
-  eachIn(grid, i, planBox(grid.plan[i]), j => { if (ok && dirty(grid, j)) ok = false; });
-  return ok;
+  const box = planBox(grid.plan[i]), x = i % grid.w, y = (i / grid.w) | 0;
+  for (let dy = box[2]; dy <= box[3]; dy++) for (let dx = box[0]; dx <= box[1]; dx++)
+    if (grid.inside(x + dx, y + dy) && grid.terrainPassable(x + dx, y + dy) && dirty(grid, (y + dy) * grid.w + x + dx)) return false;   // con lo primero que tapa alcanza
+  return true;
 }
 
 // Lo que hay que despejar en una aldea: primero lo que frena obras y campos (block), después lo que crece

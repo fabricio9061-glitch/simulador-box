@@ -4,30 +4,31 @@
 // · Con ese tamaño las ramas no le alcanzan: arranca un árbol entero, se sienta y se lo come.
 // · Se golpea el pecho y se oye en toda la isla. Todos los demás le escapan.
 // · Si lo lastiman, se acuerda de qué pueblo fue (eth.rage y eth.town) y lo busca, aunque esté lejos.
+import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=945';
-import { forceOf } from '../world/mettle.js?v=945';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=946';
+import { forceOf } from '../world/mettle.js?v=946';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { BUILD, placePlan } from '../world/build.js';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=945';
-import { stub } from '../world/ruins.js?v=945';
+import { topple } from '../world/bombs.js?v=946';
+import { stub } from '../world/ruins.js?v=946';
 import { allVillages, factionOf } from '../world/kingdoms.js';
 import { cutTree, treeAt } from '../world/trees.js';
-import { morphTick } from '../world/mutagen.js?v=945';
+import { morphTick } from '../world/mutagen.js?v=946';
 import { SPECIES } from '../data/species.js';
 import { memoOf, count, treeBy, leavesLeft } from './ethology.js';
 import { closeIn, treeFood } from './reach.js';
 import { goTo, walking } from './meerkats.js';
 import { canPush } from './elephants.js';
 import { spook } from './temper.js';
-import { afloat } from './mutant-swim.js?v=945';
-import { foeHitting } from './struck.js?v=945';
+import { afloat } from './mutant-swim.js?v=946';
+import { foeHitting } from './struck.js?v=946';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=945';
-import { KIND } from './mutant-kinds.js?v=945';
-import { spend } from './mutant-itch.js?v=945';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged } from './mutant-mind.js?v=946';
+import { KIND } from './mutant-kinds.js?v=946';
+import { spend } from './mutant-itch.js?v=946';
 import { scared } from '../world/critter-mind.js';
 import { remember } from './mind.js';
 import { tileOf } from './senses.js';
@@ -36,7 +37,7 @@ export const isColoso = (w, e) => w.get(e, 'Species')?.id === 'coloso';
 const FURY = 0.34, ROAR = 24, REACH = 60;                  // con cuánta furia va a romper; a cuánto se asusta el que lo oye; hasta dónde va a buscar al pueblo
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const giants = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isColoso(w, e) && !w.has(e, 'Carcass'));
+const giants = w => kinds(w, 'coloso', k => k === 'coloso', 'Brain', 'Health').filter(e => !w.has(e, 'Carcass'));
 export const thud = (grid, x, y, r) => { (grid.thuds ??= []).push({ x, y, r }); if (grid.thuds.length > 12) grid.thuds.shift(); };
 
 // Los árboles que se lleva por delante: al crecer, los que tenía encima; al andar, alguno de los que roza. En la selva vuelven a crecer enseguida.

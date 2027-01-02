@@ -8,9 +8,10 @@
 //   les da lo que encuentra: a las más chicas el escorpión muerto, después vivo y sin aguijón, y a las grandes entero. Así aprenden.
 // · A la serpiente no le escapan: la rodean con la cola parada y le bufan hasta que se va.
 // · A la mañana salen a la puerta y se paran a tomar sol de frente, con la panza oscura al calor.
+import { kinds } from '../core/kinds.js';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { isSnake } from '../data/snake-kinds.js?v=945';
+import { isSnake } from '../data/snake-kinds.js?v=946';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { hash } from '../core/rng.js';
@@ -21,7 +22,7 @@ import { burrowById, residents, hideable } from '../world/warren.js';
 import { bugToPeck } from '../world/insects.js';
 import { catchLizard } from '../world/lizards.js';
 import { pounceOn } from '../world/bite.js';
-import { bugMenu } from '../data/bug-menu.js?v=945';
+import { bugMenu } from '../data/bug-menu.js?v=946';
 import { smellIsoca, isocaMeal } from '../world/toritos.js';
 import { smellWorm, wormMeal } from '../world/worms.js';
 import { onwardSpot } from './moving.js';
@@ -30,7 +31,7 @@ import { findPath } from './pathfinding.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, dangerAt, remember, bestMemory } from './mind.js';
 import { memoOf, count } from './ethology.js';
-import { lodgerScores, lodgingIn } from './lodgers.js?v=945';
+import { lodgerScores, lodgingIn } from './lodgers.js?v=946';
 
 export const isMeerkat = (w, e) => w.get(e, 'Species')?.id === 'meerkat';
 const grown = (w, e) => lifeStage(w, e) !== 'young';
@@ -47,8 +48,8 @@ const calmDown = (n, k) => { if (n.social != null) n.social = Math.min(1, n.soci
 // Con quiénes vive: los de su misma madriguera (o, si no tienen, los que andan juntos).
 export function gang(w, e, r = 16) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), out = [];
-  for (const o of w.query('Species', 'Brain', 'Position', 'Health')) {
-    if (o === e || !isMeerkat(w, o)) continue;
+  for (const o of kinds(w, 'meerkat', k => k === 'meerkat', 'Brain', 'Position', 'Health')) {
+    if (o === e) continue;
     const ob = w.get(o, 'Brain');
     if (b.warren != null ? ob.warren === b.warren : dist(p, w.get(o, 'Position')) < r) out.push(o);
   }
@@ -234,7 +235,7 @@ function lookout(ctx, e, pals) {
 }
 const snakeBy = (w, e, r) => {
   const p = w.get(e, 'Position'); let best = null, bd = r;
-  for (const o of w.query('Species', 'Position', 'Health')) { if (!isSnake(w.get(o, 'Species').id) || w.get(o, 'Brain')?.asleep || w.get(o, 'Brain')?.buried) continue; const d = dist(p, w.get(o, 'Position')); if (d < bd) { bd = d; best = o; } }
+  for (const o of kinds(w, 'snake', isSnake, 'Position', 'Health')) { if (w.get(o, 'Brain')?.asleep || w.get(o, 'Brain')?.buried) continue; const d = dist(p, w.get(o, 'Position')); if (d < bd) { bd = d; best = o; } }
   return best;
 };
 
