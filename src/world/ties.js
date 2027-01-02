@@ -1,17 +1,17 @@
 // Cómo se lleva cada reino con los demás, para la ficha «Reinos» (ui/realm-card.js). Solo lee: junta en un lugar lo que ya decidieron
 // la diplomacia (diplomacy.js), los reclamos (claims.js), los reyes (royal-needs.js), las rebeliones (revolt.js) y las caravanas (trade.js).
 // La relación se guarda de los dos lados. En a.relations[b], «taken» es lo que la gente de b sacó en la tierra de a, y «rights», lo que a le deja sacar a b.
-import { dayText } from '../core/calendar.js?v=914';
+import { dayText } from '../core/calendar.js?v=915';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=914';
-import { temperOf } from './society.js?v=914';
+import { capitalsOf, realmId, realmName, townsOf, rankLabel } from './realm.js?v=915';
+import { temperOf } from './society.js?v=915';
 import { nameOf } from './family.js';
-import { SOME, THE, grudgeText } from './claims.js?v=914';
+import { SOME, THE, grudgeText } from './claims.js?v=915';
 import { ITEM_NAMES } from './build.js';
 import { bundle, count, PARTNERS } from './market.js';
-import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=914';
-import { ERRANDS } from './envoy.js?v=914';
+import { mixed, regard, rulerOf, rulerText } from './peoples.js?v=915';
+import { ERRANDS } from './envoy.js?v=915';
 
 const TRUCE = 6 * TPD, id = v => v.id ?? 0, name = v => factionOf(v).name, thing = k => ITEM_NAMES[k] ?? SOME[k] ?? k;
 export const ago = (tick, at) => { const n = Math.floor(tick / TPD) - Math.floor(at / TPD); return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`; };
@@ -105,7 +105,7 @@ function tie(w, grid, root, a, b, tick) {
   if (!war && (r.trades ?? 0) >= PARTNERS) add('chest', 'son socios: van y vienen a comerciar, y a ninguno le conviene pelearse');
 
   const past = (r.past ?? []).slice(-5).reverse().map(p => [p.state === 'war' ? 'sword' : p.state === 'ally' ? 'pals' : p.prev === 'war' ? 'leaf' : 'tense', p.state === 'war' ? 'empezó una guerra' : p.state === 'ally' ? 'se hicieron aliados' : p.prev === 'war' ? 'firmaron la paz' : 'rompieron la alianza', `${dayText(p.at / TPD + 1)}:`]);
-  const met = mixed(a, b) ? r.met || q.met || r.state !== 'neutral' : r.seeded || r.opinion || r.state !== 'neutral' || why.length || deals.length;
+  const met = mixed(a, b) ? r.met || q.met || r.state !== 'neutral' : r.seeded || r.opinion || r.state !== 'neutral' || past.length || why.length || deals.length;
   return { c: b, id: id(b), name: realmName(b), color: factionOf(b).color, state: r.state, opinion: r.opinion ?? 0, met: !!met, mood: met ? moodWord(r.opinion ?? 0) : 'Todavía no se conocen',
     since: r.state === 'neutral' ? '' : since(tick, r.since ?? 0), cause: broke ? `por la rebelión de ${broke[0]}` : cause, why, deals, past };
 }

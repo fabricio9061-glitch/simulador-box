@@ -25,20 +25,20 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=914';
+import { spite } from '../ai/own-way.js?v=915';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=914';
-import { rulerOf } from './peoples.js?v=914';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=915';
+import { rulerOf } from './peoples.js?v=915';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=914';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=914';
-import { WHY, kin, wrong } from './brawl.js?v=914';
-import { learnUse } from './customs.js?v=914';
-import { mourns } from './unicorn-folk.js?v=914';
-import { toldSlain } from './unicorn-curse.js?v=914';
+import { invaders } from './invaders.js?v=915';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=915';
+import { WHY, kin, wrong } from './brawl.js?v=915';
+import { learnUse } from './customs.js?v=915';
+import { mourns } from './unicorn-folk.js?v=915';
+import { toldSlain } from './unicorn-curse.js?v=915';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -548,12 +548,21 @@ function watch(w, grid, root, v, folk, tick) {
   }
 }
 
+// Hasta la v911, cuando un pueblo se fundaba o se hacía reino, a todos les llegaba que «se rompió la alianza» con él, aunque nunca hubo una. Se olvida una sola vez, al abrir la partida.
+function forgetFalse(w, root) {
+  if (root.brokeOk) return; root.brokeOk = true;
+  const lie = F => F.k === 'war' && F.d?.st === 'broke' && !byId(root, F.t)?.relations?.[F.d.foe]?.past?.some(p => p.at === F.at);
+  for (const v of allVillages(root)) if (v.talk?.some(lie)) v.talk = v.talk.filter(F => !lie(F));
+  for (const e of w.query('Person', 'Brain')) { const H = w.get(e, 'Brain').hum; if (H?.news?.some(lie)) H.news = H.news.filter(F => !lie(F)); }
+}
+
 // ---- cada paso ---- (main.js)
 export function tidingsSystem(w, grid, root, rng, tick) {
-  if (!root || tick % 20) return; HERE = { w, root, grid };
+  if (!root || tick % 20) return; HERE = { w, root, grid }; forgetFalse(w, root);
   const towns = allVillages(root), folk = [...w.query('Person', 'Health', 'Brain', 'Position', 'Home')].filter(e => !w.has(e, 'Carcass'));
   for (const v of towns) if (v.center && (v.brew || tick - (v.raidedAt ?? -1e9) < 300)) watch(w, grid, root, v, folk.filter(e => townOf(w, e) === id(v)), tick);
-  for (const a of capitalsOf(root)) for (const [k, r] of Object.entries(a.relations ?? {})) if (r.since && r.told !== r.since && tick - r.since <= 60) { const b = byId(root, +k); if (b) { r.told = r.since; newsWar(w, root, a, b, r, tick); } }
+  for (const a of capitalsOf(root)) for (const [k, r] of Object.entries(a.relations ?? {})) if (r.since && r.told !== r.since && tick - r.since <= 60 && r.past?.at(-1)?.at === r.since) {   // un pueblo recién fundado también estrena fecha, pero ahí no cambió nada: no es noticia
+    const b = byId(root, +k); if (b) { r.told = r.since; newsWar(w, root, a, b, r, tick); } }
   meetsBeast(w, root, folk, tick); if (tick % EVERY) return; couples(w, root, folk, tick);
   const realm = {}; for (const v of towns) realm[id(v)] = v;
   const enemy = (a, b) => { const p = realm[townOf(w, a)], q = realm[townOf(w, b)]; return !!p && !!q && p !== q && believes(w, a, root, p, q, tick) === 'war'; };
