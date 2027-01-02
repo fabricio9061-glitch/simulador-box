@@ -3,11 +3,11 @@
 // Salvo en una isla que es casi toda del mismo reino: ahí la línea sigue la costa. Si no, un pueblo solo en una isla chica no tenía borde por ningún lado.
 // De cerca se pinta por trozos a 16 píxeles por casilla, con el mismo píxel que el terreno; de lejos, un solo lienzo de todo el
 // mapa que además tiñe el territorio. Los dos se rehacen solo cuando la frontera cambia.
-import { TILE } from './terrain-render.js?v=932';
+import { TILE } from './terrain-render.js?v=933';
 import { HD_Z } from './hd.js';
 import { onRock } from '../world/ground.js';
-import { late } from '../core/budget.js?v=932';
-import { settings } from '../core/settings.js?v=932';
+import { late } from '../core/budget.js?v=933';
+import { settings } from '../core/settings.js?v=933';
 
 const CH = 12, T = 16, FT = 8, MAX = 60;
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));

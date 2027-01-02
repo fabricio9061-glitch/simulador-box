@@ -5,15 +5,15 @@ import { gulpOf, penTrough, penWater, takeFrom, troughAt, troughSpot } from '../
 import { giveMilk } from '../../world/reserves.js';
 import { holds, newSeek, seekText, spot, whereNow } from '../seek.js';
 import { dozes, FRESH, sleeps, SPENT } from '../sleep.js';
-import { feat, forceOf } from '../../world/mettle.js?v=932';
+import { feat, forceOf } from '../../world/mettle.js?v=933';
 import { hooks } from '../../world/mad.js';
 import { good, luckOf } from '../../world/luck.js';
 import { GOOD_NAMES } from '../../data/harvest.js';
-import { isSnake } from '../../data/snake-kinds.js?v=932';
+import { isSnake } from '../../data/snake-kinds.js?v=933';
 import { fruitFor, pickings, biteFruit, fruitName, plantFood, juicy } from '../forage.js';
 import { openWay } from '../../world/height.js';
 import { nearestBurrow } from '../../world/burrows.js';
-import { unwelcome, notToSleep } from '../lodgers.js?v=932';
+import { unwelcome, notToSleep } from '../lodgers.js?v=933';
 import { WARREN_JOBS, burrowById, hideable, isBurrower, safeInside, snack, refuge } from '../../world/warren.js';
 // Las tareas de la madriguera viven en world/warren.js; acá se enganchan (se buscan al usarlas, no al cargar).
 const WJ = (k, label) => ({ label, start: (...a) => WARREN_JOBS[k].start?.(...a), step: (...a) => WARREN_JOBS[k].step(...a), end: (...a) => WARREN_JOBS[k].end?.(...a) });
@@ -24,22 +24,22 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { isHard, weighHard } from '../big-game.js?v=932';
+import { isHard, weighHard } from '../big-game.js?v=933';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
-import { squeeze } from '../snakes.js?v=932';
-import { apeBed } from '../gorillas.js?v=932';
-import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=932';
-import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=932';
+import { squeeze } from '../snakes.js?v=933';
+import { apeBed } from '../gorillas.js?v=933';
+import { grab, shaken, throttle, letGo, isLion, holder } from '../lion-moves.js?v=933';
+import { fighter, pickMove, spareFor, spar, squared } from '../fight-moves.js?v=933';
 import { canBreed, conceive, longing, rest, rutting, layEgg, eggsOf } from '../../systems/reproduction.js';
 import { lifeStage } from '../../entities/spawn.js';
 import { B, isWood } from '../../world/biomes.js';
 import { drinkableNear, drink } from '../../world/lakes.js';
 import { waveFlee, waveWay } from '../../world/wave-mind.js';
-import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=932';
+import { shipFlee, shipWay } from '../../world/mothership-mind.js?v=933';
 import { hazardNear as fireNear } from '../../world/volcano.js';   // fuego, lava o erupción
 import { gale } from '../../world/tornado.js';
 import { noteDanger } from '../../world/danger.js';
-import { shake } from '../shook.js?v=932';
+import { shake } from '../shook.js?v=933';
 import { floatText, burst } from '../../core/fx.js';
 import { BEAR_JOBS, bearSleepsIn, enterBearDen, fits } from '../../world/bear-den.js';
 import { CAVE_JOBS } from '../../world/bear-cave.js';
@@ -76,7 +76,7 @@ import { mindOf, raiseAlarm, alarmFresh, alarmNow, remember, forget, dangerAt, b
 import { HASTY, thirstDare } from '../dare.js';
 import { crossable, kindred } from '../../data/cerdoli.js';
 import { alonePlace, soloWish, LONER } from '../temper.js';
-import { engage, jolt } from '../../world/melee.js?v=932';
+import { engage, jolt } from '../../world/melee.js?v=933';
 import { felt } from '../../world/felt.js';
 // Lo que comen los del norte donde casi no hay pasto: el reno escarba con la mano para llegar al liquen, la liebre roe ramitas.
 const SNOW_FARE = { moose: 'Escarba la nieve y come ramitas tapadas', rabbit: 'Roe ramitas y brotes entre la nieve' };
@@ -1625,7 +1625,7 @@ function wanderSpot(ctx, e, job, x, y, nd, hungry) {
   if ((sp.herd || sp.pack) && !hungry && !w.has(e, 'Livestock') && soloWish(w, e) < LONER) {
     const f = followSpot(w, e, ctx.tick, rng);
     if (f) { c = f; job.label = sp.pack ? 'Va detrás del que manda en la manada' : MATRIARCH_LABEL(w, e); }
-    else if (sp.herd) { const P = palPlace(w, e, ctx.tick); if (P?.now) { c = [P.x, P.y]; job.label = `Pasea al lado de su ${w.get(P.e, 'Sex')?.sex === 'F' ? 'amiga' : 'amigo'}`; } else { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; } }
+    else if (sp.herd) { const P = palPlace(w, e, ctx.tick); if (P?.now) { c = [P.x, P.y]; job.label = P.keeper ? 'Anda al lado de quien lo cuida' : `Pasea al lado de su ${w.get(P.e, 'Sex')?.sex === 'F' ? 'amiga' : 'amigo'}`; } else { c = herdCenter(w, e, 12); if (c) job.label = 'Paseando con la manada'; } }
     else c = null;
   }
   const [bx, by] = c ? [Math.round(c[0]), Math.round(c[1])] : [x, y];

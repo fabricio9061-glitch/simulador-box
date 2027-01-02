@@ -5,7 +5,7 @@ import { atWater, atWell, goToWater, waterSource } from './human-jobs.js';
 import { drink, drinkableNear } from '../../world/lakes.js';
 import { tileOf } from '../senses.js';
 import { besideLive, closeIn, closeTo } from '../reach.js';
-import { sawCare } from '../ethology.js';
+import { penCare, sawCare } from '../ethology.js';
 import { practice } from '../../world/skills.js';
 import { burst } from '../../core/fx.js';
 import { pensOf } from '../../world/ranch.js';
@@ -75,7 +75,7 @@ export const PEN_JOBS = {
       if (--job.left > 0) return 'RUNNING';
       const f = troughSpot(grid, t.i); burst(f.x, f.y - 0.3, 'splash', ctx.rng);
       (grid.eth ??= {}).bebedero = (grid.eth.bebedero ?? 0) + 1;
-      practice(ctx, e, 'herd', 0.02);
+      practice(ctx, e, 'herd', 0.02); penCare(w, grid, e, f.x, f.y, tick, 0.1);
       job.act = null; job.water = 0;
       if (t.v < CAP.water * 0.8 && job.trips < 3) {                         // todavía le falta: otro viaje
         job.trips++; job.up = 0; job.near = null; job.t = 0; job.phase = 'go'; job.label = 'Volviendo a buscar agua para los animales';
