@@ -20,7 +20,7 @@
 // Un perro y un gato de la misma casa, o los animales de un mismo corral, también se encariñan.
 import { spoilEase } from './at-ease.js';
 import { keeperNear } from './ethology.js';
-import { goThrough } from './lived.js?v=951';
+import { goThrough } from './lived.js?v=952';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { FOODWEB } from '../data/foodweb.js';

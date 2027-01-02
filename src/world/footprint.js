@@ -1,19 +1,19 @@
 // Cuánto ocupa una construcción y dónde caería, para mostrarlo antes de ponerla (previewBrush, main.js). No cambia nada del mundo: solo mira.
 // Las medidas son las mismas con las que el juego decide si entra (plannedBox, drawnBox), y workFits es la cuenta que usa también el toque.
 import { BUILD, bigKind, planObstacle } from './build.js';
-import { plannedBox } from './build-room.js?v=951';
-import { LONGEST, bridgeAt, spanThrough } from './bridge.js?v=951';
-import { castleFits, castleOf } from './castle.js?v=951';
+import { plannedBox } from './build-room.js?v=952';
+import { LONGEST, bridgeAt, spanThrough } from './bridge.js?v=952';
+import { castleFits, castleOf } from './castle.js?v=952';
 import { canPlaza } from './commons.js';
 import { drawings, drawnAt, drawnBox } from './drawn-room.js';
 import { canDock, pierOf } from './fishing.js';
 import { canHut } from './housing.js';
-import { iglooAt } from './ice-works.js?v=951';
-import { iglooRoom } from './ice-folk.js?v=951';
+import { iglooAt } from './ice-works.js?v=952';
+import { iglooRoom } from './ice-folk.js?v=952';
 import { isleTile } from './ice-isle.js';
-import { growsOn, hasOne, raceFits, sameSite, workBox } from './race-works.js?v=951';
-import { crowded, lineFits } from './raise-works.js?v=951';
-import { berth, boatOf } from './umiak.js?v=951';
+import { growsOn, hasOne, raceFits, sameSite, workBox } from './race-works.js?v=952';
+import { crowded, lineFits } from './raise-works.js?v=952';
+import { berth, boatOf } from './umiak.js?v=952';
 
 const HOUSE = plannedBox(BUILD.HUT), IGLOO = drawnBox({ kind: 'igloo' });
 const at = (x, y, [l, r, up, down]) => ({ x: x + l, y: y + up, w: r - l + 1, h: down - up + 1 });
