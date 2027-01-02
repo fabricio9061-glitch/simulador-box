@@ -1,6 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v947. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v948. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+
+**Cuánto ocupa cada construcción, v948 (2 ene; pedido): hecho.** `prueba-huella.mjs` pone cada una donde se ve verde y comprueba que en rojo no se ponga. **Lo que falta:** un celular de verdad. Con el dedo la obra se pone apenas se toca, así que ahí la medida se ve antes solo en el recuadro del costado; en el mapa, recién al tocar.
 
 **Mentes y listas por especie, v947.** La revisión parte de los tres cambios de Claude hasta `75a5a60c1b` y conserva la planificación de la v942, las reglas de bebés de la v943 y la corrección de la ronda de la v944.
 

@@ -1,19 +1,19 @@
 // Las construcciones de las razas puestas por quien juega (Construir). En Modo Dios aparecen terminadas; en los demás modos quedan pedidas y las
 // levanta su gente, con sus manos y sus materiales, como las que deciden ellos.
 // Terminar una obra lo hace siempre la función de su raza (layStone, tiePart, knot, meltPart): acá solo se le deja puesta la última parte.
-import { RACE_WORKS } from '../data/race-works.js?v=947';
+import { RACE_WORKS } from '../data/race-works.js?v=948';
 import { countOf } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { canHut } from './housing.js';
-import { clearRuinAt } from './ruins.js?v=947';
+import { clearRuinAt } from './ruins.js?v=948';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { noOverlap } from './no-overlap.js';
-import { stepAside, strip } from './raise-works.js?v=947';
-import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, storeOf } from './alien-folk.js?v=947';
-import { COST as STONES, HALF as STONE_HALF, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=947';
-import { COST as NEEDS, HALF as NEA_HALF, costOf as neaCost, tiePart as neaPart, workOf as neaWork } from './neander-folk.js?v=947';
-import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, tiePart, workOf as tieWork } from './orc-folk.js?v=947';
-import { YOUNG, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=947';
+import { stepAside, strip } from './raise-works.js?v=948';
+import { HALF as POD_HALF, PARTS, growSpire, meltPart, siteOf, spireOf, storeOf } from './alien-folk.js?v=948';
+import { COST as STONES, HALF as STONE_HALF, deepOf, forgeOf, growWork, layStone, workOf as stoneWork } from './dwarf-folk.js?v=948';
+import { COST as NEEDS, HALF as NEA_HALF, costOf as neaCost, tiePart as neaPart, workOf as neaWork } from './neander-folk.js?v=948';
+import { COST as TIES, HALF as TIE_HALF, costOf, growHorde, hordeOf, tiePart, workOf as tieWork } from './orc-folk.js?v=948';
+import { YOUNG, groveOf, growGrove, knot, knotsOf, seedIn, sproutOf } from './elf-folk.js?v=948';
 
 // at: dónde guarda el pueblo la obra en curso; open: la obra en curso; site: cómo empieza una; last: la deja a un paso de terminar; part: ese paso;
 // ready: si ya tienen con qué empezarla (si no, primero siguen con lo suyo).
@@ -26,8 +26,10 @@ const FOLK = {
 };
 const siteStruct = (work, v) => ({ ...FOLK[work.race].site(work.of), by: [], owners: [], beds: 0, village: v?.id ?? 0 });
 
+// Las casillas que tapa, alrededor de la que se toca.
+export const workBox = work => drawnBox(siteStruct(work));
 // ¿Entra en esa casilla? Cuenta el dibujo entero, como con las de la gente.
-export const raceFits = (w, grid, work, x, y) => canHut(grid, x, y, drawnBox(siteStruct(work)));
+export const raceFits = (w, grid, work, x, y) => canHut(grid, x, y, workBox(work));
 // De las que cada pueblo usa una sola, ¿ya la tiene, la está levantando o se la pidieron?
 export function hasOne(w, v, work) {
   if (!work.one) return false; if (v.asks?.some(a => a.of === work.of)) return true;
@@ -42,6 +44,12 @@ export function sameSite(w, grid, v, work, x, y) {
 }
 // La versión grande de algo que ya tienen se hace ahí mismo, sobre lo que hay.
 export const growRace = (w, grid, v, work, now) => (work.race === 'dwarf' ? growWork(w, grid, v, work.of, now) : work.race === 'alien' ? growSpire(w, grid, v, work.of, now) : work.race === 'orc' ? growHorde(w, grid, v, work.of, now) : work.race === 'elf' && growGrove(w, grid, v, work.of, now));
+// Sobre cuál se haría (la casa, la fragua, la torre que ya tienen), sin empezar nada: las mismas condiciones que growRace.
+const GROWS = { city: [deepOf, s => s.deep < 4], bigforge: [forgeOf, s => (s.level ?? 1) <= 1], skycity: [spireOf, s => s.spire < 3], horde: [hordeOf, s => s.horde < 3 && !s.loose], sacred: [groveOf, s => s.grove < 3] };
+export function growsOn(w, v, work) {
+  const [find, can] = GROWS[work.of] ?? [], e = find?.(w, v);
+  return e != null && can(w.get(e, 'Structure')) ? e : null;
+}
 function begin(w, grid, v, work, x, y) {
   const e = w.create(); w.add(e, 'Position', { x: x + 0.5, y: y + 0.5, face: 1 }); w.add(e, 'Structure', siteStruct(work, v));
   grid.blocked[y * grid.w + x] = 1; grid.buildVersion++; return e;
