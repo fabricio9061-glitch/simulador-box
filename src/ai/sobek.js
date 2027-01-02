@@ -6,23 +6,23 @@
 // · En tierra corre poco y a los tirones, pero sale de noche a buscar presas y casas. Al que tiene atrás o a los costados lo barre de un coletazo, y lo manda por el aire.
 // · Es de sangre fría (world/cold-blood.js): a la mañana sale a la orilla y se queda al sol con la boca abierta.
 // · Brama con el cuerpo medio hundido, y el agua le salta alrededor.
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=921';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=922';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
-import { morphTick } from '../world/mutagen.js?v=921';
-import { isCold, sunUp } from '../world/cold-blood.js?v=921';
+import { morphTick } from '../world/mutagen.js?v=922';
+import { isCold, sunUp } from '../world/cold-blood.js?v=922';
 import { backToLake } from '../world/caimans.js';
 import { hooks } from '../world/mad.js';
-import { rise } from '../world/powers.js?v=921';
+import { rise } from '../world/powers.js?v=922';
 import { die } from '../world/critter-mind.js';
-import { hourOf } from '../core/calendar.js?v=921';
+import { hourOf } from '../core/calendar.js?v=922';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, flatten } from './coloso.js?v=921';
-import { foeHitting } from './struck.js?v=921';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC } from './mutant-mind.js?v=921';
-import { raids } from './mutant-itch.js?v=921';
-import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=921';
+import { thud, scare, flatten } from './coloso.js?v=922';
+import { foeHitting } from './struck.js?v=922';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, quarry, bigC } from './mutant-mind.js?v=922';
+import { raids } from './mutant-itch.js?v=922';
+import { afloat, inWater, water, waters, track, spot, clear } from './mutant-swim.js?v=922';
 import { tileOf } from './senses.js';
 import { aName } from './mind.js';
 

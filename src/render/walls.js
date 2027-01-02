@@ -3,15 +3,15 @@
 // De cerca se ordenan con los aldeanos y animales: la vaca adentro del corral queda detrás de la cerca de abajo y delante de
 // la de arriba. Los materiales están en build-kit.js. Lo que cruza de una casilla a otra (travesaños, hiladas, sogas) cae
 // siempre en las mismas filas, así no se notan las casillas.
-import { settings } from '../core/settings.js?v=921';
-import { Art, M, framed, made, nz } from './build-kit.js?v=921';
+import { settings } from '../core/settings.js?v=922';
+import { Art, M, framed, made, nz } from './build-kit.js?v=922';
 import { vnoise } from './noise.js';
 import { stepOf, troughArt } from './troughs.js';
-import { half } from './plants.js?v=921';
+import { half } from './plants.js?v=922';
 
 export const UP = 30, PAD = 3, WW = 16 + 2 * PAD;            // lo que sobresale por arriba de la casilla y el margen a los costados
 // Altura del piso de la pieza dentro de la casilla (de ahí se ordena con los demás).
-export const GROUND = { 1: 10, 3: 10, 11: 12, 2: 13, 21: 13, 22: 13 };   // 21 y 22: el bebedero y el comedero (troughs.js)
+export const GROUND = { 1: 10, 3: 10, 11: 12, 2: 13, 22: 13, 23: 13 };   // 22 y 23: el bebedero y el comedero (troughs.js)
 const SHADOW = 'rgba(16,24,8,0.24)';
 
 // Dibuja la pieza y, debajo, su sombra en el pasto. El borde solo va donde la pieza termina, no entre casillas.
@@ -167,7 +167,7 @@ function crossing(grid, tx, ty, d) {                                          //
 }
 // El dibujo de la pieza en la casilla i (o null si no es una cerca, puerta, empalizada o muro).
 export function wallArt(grid, i, kind, snow = 0) {
-  if (kind === 21 || kind === 22) { const t = grid.troughs?.find(q => q.i === i); return troughArt(kind, stepOf(t), !!t && t.v > 0 && t.w / t.v > 0.5, snow, WW, UP + 16, PAD, UP); }
+  if (kind === 22 || kind === 23) { const t = grid.troughs?.find(q => q.i === i); return troughArt(kind, stepOf(t), !!t && t.v > 0 && t.w / t.v > 0.5, snow, WW, UP + 16, PAD, UP); }
   const tx = i % grid.w, ty = (i / grid.w) | 0;
   const at = (dx, dy) => { const j = i + dy * grid.w + dx; return grid.inside(tx + dx, ty + dy) && (WALLISH(grid.built[j]) || WALLISH(planAt(grid, j))); };
   const mask = (at(0, -1) ? 1 : 0) | (at(1, 0) ? 2 : 0) | (at(0, 1) ? 4 : 0) | (at(-1, 0) ? 8 : 0);

@@ -2,18 +2,20 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan, demolish } from './build.js';
 import { canHut, spacious } from './housing.js';
-import { handMarks } from './by-hand.js?v=921';
-import { landField, chooseSite, onCastle, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
+import { handMarks } from './by-hand.js?v=922';
+import { castleSystem } from './castle.js?v=922';
+import { wayOf } from './polity.js?v=922';
+import { landField, chooseSite, wallMask, packMask, solidLand, buildingsOf } from './townplan.js';
 import { onRock, onCave } from './ground.js';
 import { allVillages, villageById } from './kingdoms.js';
 import { enemiesOf } from './diplomacy.js';
-import { sameRealm } from './realm.js?v=921';
+import { isCapital, sameRealm } from './realm.js?v=922';
 import { openWays } from './gates.js';
 
-// El pueblo crece: con 4 viviendas y 8 habitantes el almacén pasa a ser el ayuntamiento (un castillo en el centro),
+// El pueblo crece: el campamento mejora como una casa más (housing.js), el castillo va aparte y solo si lo quieren (castle.js),
 // y con 14 habitantes (10 adultos) y techo para casi todos la aldea traza una empalizada de madera, con pocos portones,
 // donde la cruzan los caminos. Con 16 habitantes y piedra guardada, la cambia por muralla de piedra.
-const HALL_PEOPLE = 8, WALL_PEOPLE = 14, STONE_PEOPLE = 16, WALL_ADULTS = 10;
+const WALL_PEOPLE = 14, STONE_PEOPLE = 16, WALL_ADULTS = 10;
 
 function log(village, tick, text) { (village.log ??= []).push({ day: Math.floor(tick / TICKS_PER_DAY) + 1, text }); }
 const posOf = (w, e) => { const p = w.get(e, 'Position'); return [Math.floor(p.x), Math.floor(p.y)]; };
@@ -333,10 +335,7 @@ export function townSystem(w, grid, village, tick, root = village) {
   const huts = village.huts.length;
   let people = 0, adults = 0;
   for (const e of w.query('Person', 'Health')) { people++; if (lifeStage(w, e) !== 'young') adults++; }
-  if (st && !st.hall && huts >= 4 && people >= HALL_PEOPLE && !(st.snug && buildingsOf(grid, village).some(b => b[3] !== village.storage && onCastle(b[0] - village.center[0], b[1] - village.center[1])))) {   // en una isla muy chica puede haber una casa donde iría el castillo (housing.js)
-    st.hall = true; st.name = 'Ayuntamiento'; grid.buildVersion++;   // crece el dibujo: que se limpie su lugar en este mismo paso
-    log(village, tick, 'La aldea levantó su ayuntamiento en el centro');
-  }
+  castleSystem(w, grid, village, tick, { k: wayOf(root, village), gov: !isCapital(village) });   // el castillo va aparte, y solo si lo quieren (castle.js)
   if (village.auto === false) return;
   const vid = village.id ?? 0, wallsPending = grid.planList.some(i => grid.planOwner[i] === vid && WALL_KINDS.has(grid.plan[i]) && !(grid.plan[i] === BUILD.GATE && !village.gates?.includes(i)));
   // La muralla: si falta levantarla, cuánto apura (después de un ataque o en guerra, más), y si ya toca juntar piedra para ella.

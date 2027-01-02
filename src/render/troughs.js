@@ -1,6 +1,6 @@
 // El bebedero y el comedero del corral (world/troughs.js). Se dibujan en su casilla como las cercas (render/walls.js) y se ve cuánto les queda:
 // el agua baja por adentro de la batea y el pasto (o el trigo) asoma en montón por encima de los listones.
-import { Art, M, framed, made } from './build-kit.js?v=921';
+import { Art, M, framed, made } from './build-kit.js?v=922';
 import { vnoise } from './noise.js';
 import { CAP } from '../world/troughs.js';
 
@@ -37,12 +37,12 @@ function food(a, n, grain) {
   if (n && !grain) { a.put(5, 9, M.leaf, 4.4); a.put(10, 9, M.leaf, 4); }
   if (n && grain) { a.put(7, 12, M.straw, 4); a.put(9, 13, M.straw, 3); }
 }
-// kind: 21 el bebedero, 22 el comedero. Mide como las piezas de cerca: pad a los costados y up por arriba de la casilla.
+// kind: 22 el bebedero, 23 el comedero. Mide como las piezas de cerca: pad a los costados y up por arriba de la casilla.
 export function troughArt(kind, step, grain, snow, W, H, pad, up) {
   return made(`TROUGH|${kind}|${step}|${grain ? 1 : 0}|${snow}`, () => {
     const a = new Art(W, H); a.ox = pad; a.oy = up;
-    kind === 21 ? water(a, step) : food(a, step, grain);
-    a.sky(0, kind === 21 ? 4 : 7, 16, 1);
+    kind === 22 ? water(a, step) : food(a, step, grain);
+    a.sky(0, kind === 22 ? 4 : 7, 16, 1);
     const rim = framed(a.done(snow ? 0.7 : 0, kind)), c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'); x.fillStyle = 'rgba(16,24,8,0.24)'; x.fillRect(pad, up + 13, 16, 1); x.fillRect(pad + 1, up + 14, 15, 1);
     x.drawImage(rim, -1, -1); return c;

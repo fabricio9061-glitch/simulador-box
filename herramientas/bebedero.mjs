@@ -33,7 +33,7 @@ await pag.evaluate(async ([SECO, SIN]) => {
   if (SIN) for (const e of [...w.query('Person', 'Health')]) w.destroy(e);
   if (SECO) { while (S.clock.hour < 7 || S.clock.hour > 8) S.clock.tick += 20; for (const e of w.query('Person', 'Needs')) Object.assign(w.get(e, 'Needs'), { sleep: 1, hunger: 1 }); for (const t of g.troughs ?? []) t.v = 0;
     const fam = f => performance.getEntriesByType('resource').map(r => r.name).find(n => n.includes('/src/' + f)) ?? '/src/' + f, { finishPlan } = await import(fam('world/build.js'));
-    for (const i of P.tiles) { g.grass[i] = 0; if (g.plan[i] >= 21) finishPlan(g, i); } for (const e of all) { const n = w.get(e, 'Needs'); n.thirst = 0.28; n.hunger = 0.5; } }
+    for (const i of P.tiles) { g.grass[i] = 0; if (g.plan[i] >= 22) finishPlan(g, i); } for (const e of all) { const n = w.get(e, 'Needs'); n.thirst = 0.28; n.hunger = 0.5; } }
 }, [!!process.env.SECO, SIN]);
 if (process.env.DBG) { console.log(JSON.stringify(await pag.evaluate(async () => { const S = __sb, g = S.grid, w = S.world, fam = f => performance.getEntriesByType('resource').map(r => r.name).find(n => n.includes('/src/' + f)) ?? '/src/' + f;
   const T = await import(fam('world/troughs.js')), R = await import(fam('world/ranch.js')), v = S.village, pens = R.pensOf(g, v); const jobs = {}, cds = []; window.__dbg = [];
