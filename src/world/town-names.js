@@ -2,9 +2,9 @@
 // En la vida real un lugar se llama por lo que tiene alrededor (Puerto..., Sierra..., Arenal...): la gente mira dónde se instala y a veces lo nombra por eso.
 // Sale de Math.random y no del azar de la isla: el nombre no cambia nada de lo que pasa, y así la misma isla no repite nombres.
 import { B, BIOMES } from './biomes.js';
-import { RACES } from '../data/races.js?v=912';
+import { RACES } from '../data/races.js?v=923';
 import { allVillages, factionOf } from './kingdoms.js';
-import { tidyName } from './own-name.js?v=912';
+import { tidyName } from './own-name.js?v=923';
 
 const list = s => s.split(',').map(q => q.trim());
 const ANY = list(`Valdoro, Pinoalto, Rocanegra, Brisaclara, Sauceda, Altamira, Robledal, Fuentesol, Lomaverde, Villacorza, Peñaroja, Valleluz, Arroyuelo, Montenegro, Riosanto, Campoalegre, Piedralba, Vallehondo, Aguamansa,

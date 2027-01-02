@@ -13,6 +13,7 @@
 // · Peces: cuando uno se asusta, los de su especie que están cerca lo notan: unos se quedan duros, otros salen disparados, y se juntan.
 // · Ballena: la madre descansa panza arriba para que la cría no mame un rato; y cada tanto asoma la cabeza, parada, a mirar.
 // Lo que aprende cada uno queda en él, con la partida.
+import { leopardThought } from '../world/leopards.js';
 import { crocThought } from './croc-mind.js';
 import { crabReady, likesHim } from './shore-mind.js';
 import { swallowThought, swallowLife } from './swallow-mind.js';
@@ -23,26 +24,26 @@ import { eagleThought, owlThought, vultureThought, raptorLife } from './raptor-m
 import { sharkThought, sharkLife } from './shark-mind.js';
 import { anteaterThought, anteaterLife } from './anteater-mind.js';
 import { heronThought, heronLife } from './heron-mind.js';
-import { forceOf } from '../world/mettle.js?v=912';
+import { forceOf } from '../world/mettle.js?v=923';
 import { onesOf } from '../world/kinds.js';
-import { coralThought } from '../world/corals.js?v=912';
-import { YEAR } from '../core/calendar.js?v=912';
+import { coralThought } from '../world/corals.js?v=923';
+import { YEAR } from '../core/calendar.js?v=923';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { remember } from './mind.js';
 import { seaOtterThought } from '../world/sea-otters.js';
-import { axolotlThought } from '../world/axolotls.js?v=912';
-import { octopusThought } from '../world/octopus.js?v=912';
-import { camazotzThought } from '../world/camazotz.js?v=912';
-import { krakenThought } from '../world/kraken.js?v=912';
+import { axolotlThought } from '../world/axolotls.js?v=923';
+import { octopusThought } from '../world/octopus.js?v=923';
+import { camazotzThought } from '../world/camazotz.js?v=923';
+import { krakenThought } from '../world/kraken.js?v=923';
 import { tortoiseThought, tortoiseText } from '../world/tortoises.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { frogRipe, accepts, goodWater, kidsHere } from './frog-mind.js';
 import { chameleonThought } from '../world/chameleons.js';
 import { lizardThought } from '../world/lizards.js';
-import { freezing } from '../world/cold-blood.js?v=912';
+import { freezing } from '../world/cold-blood.js?v=923';
 import { squirrelThought } from '../world/squirrels.js';
-import { fairyThought } from '../world/fairies.js?v=912';
+import { fairyThought } from '../world/fairies.js?v=923';
 import { hedgehogThought } from '../world/hedgehog.js';
 import { moleThought } from '../world/star-mole.js';
 import { scorpionThought } from '../world/scorpions.js';
@@ -337,7 +338,9 @@ export function wildThought(c, tick) {
     case 'urchin': return c.s === 'hide' ? 'Algo hizo sombra. Púas para arriba y quieto.' : c.s === 'dry' ? 'Me seco... ¿dónde está el mar?' : '';
     case 'clam': return c.s === 'hide' ? 'La arena tembló: cierro y me hundo.' : c.s === 'dry' ? 'Aprieto fuerte, que no se me vaya el agua de adentro.' : '';
     case 'polar': return c.want === 'Court' ? 'Encontré su rastro en la nieve. La sigo, sin apurarla.' : c.sex === 'F' && Object.values(c.pals ?? {}).some(v => v > 0.1) ? 'Ese me viene siguiendo. Todavía no sé si me gusta.' : '';
+    case 'leopard': return leopardThought(c, tick);
     case 'seal': case 'penguin':
+      if (tick - (c.leoAt ?? -1e9) < 500) return 'Hay una foca leopardo ahí abajo. Todavía no me tiro.';
       if (c.s === 'flee' && c.safe) return '¡Al hielo, rápido! Ahí arriba no me alcanzan.';
       if (c.ice && tick - (c.peril ?? -1e9) < 240) return 'Siguen ahí abajo. Yo de acá no me muevo.';
       if (c.k === 'penguin' && c.want === 'Court') return 'Llamo con el pico para arriba, parado en mi nido. Miren qué piedras.';

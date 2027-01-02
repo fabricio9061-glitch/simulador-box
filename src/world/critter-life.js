@@ -15,7 +15,7 @@ import { breedBlockC } from '../ai/vitality.js';
 import { frogGrown } from '../ai/frog-mind.js';
 import { packDrink } from './drinking.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=912';
+import { YEAR } from '../core/calendar.js?v=923';
 import { hash } from '../core/rng.js';
 import { fed } from './vitals.js';
 import { onBirth } from './critter-birth.js';
@@ -27,7 +27,7 @@ import { cliffHome, cliffPerch } from './vultures.js';
 import { settlePair } from './swallows.js';
 import { die } from './critter-mind.js';
 import { packCarried } from './carried.js';
-import { restFairy } from './fairies.js?v=912';
+import { restFairy } from './fairies.js?v=923';
 import { restSquirrel } from './squirrels.js';
 
 export { YEAR };
@@ -415,7 +415,7 @@ export function packCritters(grid) {
     packDrink(c, o);
     return o;
   });
-  const keepCs = ['badEggs', 'lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'crabFalls', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'moleInit', 'hedgeInit', 'hedgeIn', 'squirrelInit', 'squirrelIn', 'chamInit', 'chamIn', 'chamNests', 'lizInit', 'lizIn', 'lizNests', 'lizTails', 'moleIn', 'coldInit', 'marinaInit', 'marinaIn', 'coralInit', 'coralIn', 'coralBones', 'marinaNews', 'larvae', 'octoInit', 'octoDens', 'octoDenId', 'octoLarvae', 'octoIn', 'octoNews', 'axoEggs', 'axoEggId', 'axoCones', 'axoNews', 'drift', 'driftAt', 'sealIn', 'penguinIn', 'polarIn', 'bergs', 'bergId', 'bergNew', 'thaw', 'orcaInit', 'orcaPod', 'orcaIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
+  const keepCs = ['badEggs', 'lily', 'lilyId', 'year', 'seaFish', 'tad', 'arrived', 'departed', 'bred', 'told', 'lostSouth', 'trees', 'swInit', 'shoreInit', 'crabLarvae', 'crabFalls', 'turtleNests', 'turtleYouth', 'spawn', 'troops', 'troopNext', 'jaguarInit', 'food', 'roe', 'pondInit', 'lakeMore', 'relSea', 'relLake', 'caimanInit', 'seaInit', 'seaAlgae', 'sharkIn', 'batInit', 'batSupply', 'arrived2', 'heronInit', 'heronIn', 'jungleInit', 'parrotIn', 'toucanIn', 'slothIn', 'scorpionInit', 'scorpionIn', 'moleInit', 'hedgeInit', 'hedgeIn', 'squirrelInit', 'squirrelIn', 'chamInit', 'chamIn', 'chamNests', 'lizInit', 'lizIn', 'lizNests', 'lizTails', 'moleIn', 'coldInit', 'marinaInit', 'marinaIn', 'coralInit', 'coralIn', 'coralBones', 'marinaNews', 'larvae', 'octoInit', 'octoDens', 'octoDenId', 'octoLarvae', 'octoIn', 'octoNews', 'axoEggs', 'axoEggId', 'axoCones', 'axoNews', 'drift', 'driftAt', 'sealIn', 'leopardIn', 'penguinIn', 'polarIn', 'bergs', 'bergId', 'bergNew', 'thaw', 'orcaInit', 'orcaPod', 'orcaIn', 'penguinHome', 'penguinNests', 'penguinId', 'piranhaInit', 'tortoiseInit', 'tortNests', 'tortIn', 'whaleInit', 'whaleIn', 'krill', 'plank', 'toldKrill'];
   return { v: 1, list, cs: { ...Object.fromEntries(keepCs.map(k => [k, cs[k]])), south, swSouth } };
 }
 export function unpackCritters(grid, data) {

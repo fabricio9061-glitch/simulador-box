@@ -8,12 +8,12 @@
 //   veces la foca se vuelve a trepar y la dejan.
 // La ola: cs.wash = { bg (iceberg), c (la foca), who (las que están), st, at, n (olas), dx, dy, wave }. No se guarda: al cargar, la piensan de nuevo.
 import { canMilk, milk } from './reserves.js';
-import { writheStep } from './mutagen-sick.js?v=912';
+import { writheStep } from './mutagen-sick.js?v=923';
 import { swimBlow, swimAim } from './swim-blows.js';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=912';
+import { YEAR } from '../core/calendar.js?v=923';
 import { burst } from '../core/fx.js';
 import { FISH_ID } from '../data/foodweb.js';
 import { fed } from './vitals.js';
@@ -31,19 +31,20 @@ import { seaOf, farAt } from './plankton.js';
 import { seaWetAt, openSpot, edgeOf, tileI } from './sea.js';
 import { seaWay } from './whales.js';
 import { coldShore, seaAt } from './cold-shore.js';
-import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=912';
+import { bergAt, bergById, radius, rim, hitBerg, depthIn, ICE_KINDS } from './icebergs.js?v=923';
 import { sealScare, isPup } from './seals.js';
+import { leopardScare } from './leopards.js';
 import { seaOtterScare } from './sea-otters.js';
 import { penguinScare } from './penguins.js';
 import { frenzyStep } from './frenzy.js';
 import { awayStep } from './sea-giant.js';
-import { heedStep } from './heed-small.js?v=912';
-import { arrivedAt } from './whisper.js?v=912';
+import { heedStep } from './heed-small.js?v=923';
+import { arrivedAt } from './whisper.js?v=923';
 import { calmOf, FED } from './mad.js';
 
 const DAY = TICKS_PER_DAY, CARRY = 1.4 * YEAR, GROWN = 5 * YEAR;
 const CRUISE = 0.03, CHASE = 0.07, RUSH = 0.085;
-const ODDS = { seal: 0.34, seaotter: 0.24, penguin: 0.3, shark: 0.3, fish: 0.75 }, FILL = 70;   // cuántos kilos llenan a una
+const ODDS = { seal: 0.34, leopard: 0.16, seaotter: 0.24, penguin: 0.3, shark: 0.3, fish: 0.75 }, FILL = 70;   // cuántos kilos llenan a una
 const FISH = new Set(['sardina', 'caballa', 'lisa', 'mero', 'pezloro', 'lenguado']);
 export const newOrca = (sex, x, y, rng, extra = {}) => (being({ k: 'orca', x, y, z: 0, dp: 0.3, air: 0.6 + rng() * 0.4, s: 'swim', t: 0, sex, face: rng() < 0.5 ? -1 : 1, hx: 1, hy: 0, tx: x, ty: y, ph: rng() * 6, sz: 1, slim: true, ...extra }));
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -193,7 +194,7 @@ const plenty = (grid, k, n) => { let m = 0; for (const c of onesOf(grid, k)) if 
 // La presa que más conviene. ice: también la foca de un iceberg (para la ola hace falta la familia).
 function target(grid, o, r, env, ice) {
   if (calmOf(o, env.tick) && (o.vf ?? 1) >= FED) return null;            // en paz: solo por hambre
-  const cs = env.cs, tick = env.tick, many = { seal: plenty(grid, 'seal', 4), seaotter: plenty(grid, 'seaotter', 5), penguin: plenty(grid, 'penguin', 5), shark: plenty(grid, 'shark', 3) };
+  const cs = env.cs, tick = env.tick, many = { seal: plenty(grid, 'seal', 4), leopard: plenty(grid, 'leopard', 3), seaotter: plenty(grid, 'seaotter', 5), penguin: plenty(grid, 'penguin', 5), shark: plenty(grid, 'shark', 3) };
   let best = null, bd = r;
   for (const c of grid.critters) {
     if (c.gone || c.aloft || c.s === 'belly' || Math.abs(c.x - o.x) > r || Math.abs(c.y - o.y) > r) continue;
@@ -201,7 +202,7 @@ function target(grid, o, r, env, ice) {
     if (fish ? !FISH.has(id) || (c.sz ?? 1) < 0.4 : !many[id]) continue;     // si quedan pocas, no las encuentra: se van a pescar
     if (!fish && !c.under && !seaAt(grid, c.x, c.y)) { berg = ice && c.k === 'seal' && !isPup(c, tick) && !cs.wash && tick > (cs.washNo ?? 0) ? bergAt(grid, c.x, c.y) : null; if (!berg) continue; }
     else if (!seaWetAt(grid, c.x, c.y)) continue;
-    const meal = fish ? 0.7 : c.k === 'shark' ? 0.55 : c.k === 'seal' ? 2.6 : c.k === 'seaotter' ? 0.8 : 1.5, d = gap(c, o) / Math.max(0.1, taste(o, id) * meal * (0.6 + huntSkill(o, fish ? 'fish' : id, ODDS[fish ? 'fish' : id]))) * (berg ? 0.45 : 1);
+    const meal = fish ? 0.7 : c.k === 'shark' ? 0.55 : c.k === 'seal' ? 2.6 : c.k === 'leopard' ? 1.1 : c.k === 'seaotter' ? 0.8 : 1.5, d = gap(c, o) / Math.max(0.1, taste(o, id) * meal * (0.6 + huntSkill(o, fish ? 'fish' : id, ODDS[fish ? 'fish' : id]))) * (berg ? 0.45 : 1);
     if (d < bd) { bd = d; best = { c, id, berg }; }
   }
   return best;
@@ -227,7 +228,7 @@ function hunt(w, grid, rng, o, lead, pod, tick, env) {
   o.cool = tick + 32; env.splash?.(c.x, c.y, true); burst(c.x, c.y, 'splash');
   if (rng() < odds) { feast(grid, o, c, id, pod, tick); return; }
   attacked(c, o.x, o.y, tick, 'orca');
-  if (c.k === 'seal') sealScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'seaotter') seaOtterScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'penguin') penguinScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick);
+  if (c.k === 'seal') sealScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'leopard') leopardScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'seaotter') seaOtterScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick); else if (c.k === 'penguin') penguinScare(grid, rng, c, { x: o.x, y: o.y, k: 'orca' }, tick);
 }
 // Al cardumen: un coletazo, y se come a los que quedan mareados.
 function shoal(grid, rng, o, f, tick) {

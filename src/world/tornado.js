@@ -5,7 +5,7 @@
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
 import { anOf, isRace } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=912';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=923';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
@@ -16,7 +16,7 @@ import { tear } from './torn.js';
 const GROW = 25, FADE = 45, MAX = 3;                                      // en ticks: lo que tarda en formarse y en deshacerse
 const PULL = 3.4;                                                         // cuánto tira de lo bajo, en la medida de torn.js
 export const CORE = 1.15;                                               // hasta dónde levanta (casillas)
-const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
+const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, BUILD.MANGER]);
 // Qué tan fácil cae cada edificio en cada sacudida. Lo que no está acá aguanta: piedra, castillo, depósito, pozo y muelle.
 const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09, guard: 0.07, shop: 0.05, pit: 0.07, smoker: 0.09, herbs: 0.05, spring: 0.04, dome: 0.05, scope: 0.04 };   // de guard en adelante, lo de otras razas
 const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };
@@ -107,7 +107,7 @@ export function gale(grid, x, y, r) {
   }
   return best && { x: best.x, y: best.y, d: bd, bolt: !fall && best === b && !b.k, k: fall ? 'cae' : best === b ? b.k : null };
 }
-const SPD = { camazotz: 0.12, dragon: 0.12, polar: 0.1, seal: 0.025, seaotter: 0.035, kraken: 0.05, axolotl: 0.008, octopus: 0.05, urchin: 0.005, clam: 0.003, penguin: 0.03, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.11, toucan: 0.1, anteater: 0.07, frog: 0.08, scorpion: 0.045, chameleon: 0.03, lizard: 0.07, fairy: 0.1, squirrel: 0.085, hedgehog: 0.055, mole: 0.045, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.09, eagle: 0.12, owl: 0.11, vulture: 0.11, swallow: 0.15, bat: 0.12 };
+const SPD = { camazotz: 0.12, dragon: 0.12, polar: 0.1, seal: 0.025, leopard: 0.025, seaotter: 0.035, kraken: 0.05, axolotl: 0.008, octopus: 0.05, urchin: 0.005, clam: 0.003, penguin: 0.03, jaguar: 0.13, monkey: 0.11, sloth: 0.02, parrot: 0.11, toucan: 0.1, anteater: 0.07, frog: 0.08, scorpion: 0.045, chameleon: 0.03, lizard: 0.07, fairy: 0.1, squirrel: 0.085, hedgehog: 0.055, mole: 0.045, crab: 0.05, turtle: 0.03, tortoise: 0.022, caiman: 0.06, duck: 0.08, heron: 0.09, eagle: 0.12, owl: 0.11, vulture: 0.11, swallow: 0.15, bat: 0.12 };
 const SWIMS = new Set(['kraken', 'duck', 'frog', 'caiman', 'turtle', 'heron', 'crab', 'seaotter', 'octopus', 'axolotl']);   // también escapan por el agua
 const DIRS = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 12 * Math.PI * 2), Math.sin(k / 12 * Math.PI * 2)]);
 // Devuelve true si la criatura usó este paso en alejarse.

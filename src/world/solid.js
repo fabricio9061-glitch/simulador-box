@@ -5,19 +5,20 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=912';
+import { civicOf, isCivic } from '../data/race-town.js?v=923';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
 import { PLANTS } from '../data/harvest.js';
 import { grade, onWall, openWay } from './height.js';
 import { groundVia } from './ground-path.js';
-import { cartSpot } from './camp-fire.js';
+import { cartSpot, fireAside } from './camp-fire.js';
 import { ringOf } from './fire-ring.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=912';
+import { BUILD } from './build.js';
+import { burntStage } from './cactus-fire.js?v=923';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -52,6 +53,7 @@ export function tileShape(grid, x, y) {
     const sag = treeAt(grid, i)?.[0] === 'saguaro', v = Math.floor(hash(x, y, 61) * 5); if (!sag && v > 2) return null;   // ya es ceniza
     return ell('log', x + 0.5 + treeJit(x, y), y + 0.62 + hash(x, y, 63) * 0.3 + 0.03, sag || !v ? 0.72 : v === 1 ? 0.48 : 0.24, 0.12);
   }
+  if (grid.built?.[i] === BUILD.TROUGH || grid.built?.[i] === BUILD.MANGER) return ell('trough', x + 0.5, y + 0.7, 0.42, 0.13);   // el bebedero y el comedero
   if (grid.farm?.[i] >= FARM.SOWN && scarecrowAt(grid, x, y)) return ell('pole', x + 0.5, y + 0.7, 0.12, 0.07);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
@@ -97,8 +99,8 @@ function bigShapes(grid, w) {
     if (st.merchantUntil > now && (st.hall || st.kind === 'camp' || st.kind === 'storage' || st.kind === 'market')) {   // la carreta del mercader, al costado (render/entity-render.js)
       const [X, Y] = cartSpot(grid, st, p); add(box('cart', X + 0.3, Y - 0.5, X + 2.3, Y - 0.08, e));
     }
-    if ((st.kind === 'camp' && !st.hall) || st.kind === 'storage') { const W = potsWide(w.get(e, 'Inventory')?.items); if (W) { const X = p.x + (st.kind === 'camp' ? 0.25 : -1.56); add(box('pots', X, p.y + 0.8, X + W, p.y + 1.1, e)); } }
-    if (st.hall && st.kind === 'camp') add(fire(st, p));
+    if ((st.kind === 'camp' && !st.hall) || st.kind === 'storage') { const W = potsWide(w.get(e, 'Inventory')?.items); if (W) { const X = p.x + (st.kind === 'camp' && !st.level ? 0.25 : -1.56); add(box('pots', X, p.y + 0.8, X + W, p.y + 1.1, e)); } }
+    if (fireAside(st)) add(fire(st, p));
   }
   if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').ashore) { const p = w.get(e, 'Position'); add(ell('igloo', p.x, p.y + 0.3, 0.9, 0.22)); }   // el bote de cuero, subido al hielo
   for (const c of grid.caves ?? []) add(box('cave', c.x - 1.8, c.y - 1.5, c.x + 2.8, c.y + 0.9), [c.x, c.y]);
@@ -211,7 +213,7 @@ export function spotBeside(grid, x, y, ox, oy) {
 }
 
 // ---- las criaturas chicas (patos, ranas, monos, jaguares...): cada una camina con su propio código; esto corrige su paso ----
-const R = { camazotz: 0.5, polar: 0.28, seal: 0.2, seaotter: 0.15, kraken: 1, axolotl: 0.06, octopus: 0.08, urchin: 0.05, clam: 0.04, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, chameleon: 0.07, lizard: 0.05, fairy: 0.05, squirrel: 0.06, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
+const R = { camazotz: 0.5, polar: 0.28, seal: 0.2, leopard: 0.26, seaotter: 0.15, kraken: 1, axolotl: 0.06, octopus: 0.08, urchin: 0.05, clam: 0.04, penguin: 0.09, parrot: 0.08, toucan: 0.08, sloth: 0.14, duck: 0.12, frog: 0.05, heron: 0.12, tortoise: 0.14, turtle: 0.16, anteater: 0.25, scorpion: 0.06, chameleon: 0.07, lizard: 0.05, fairy: 0.05, squirrel: 0.06, hedgehog: 0.1, mole: 0.07, crab: 0.08, monkey: 0.12, jaguar: 0.28, caiman: 0.3, owl: 0.08, eagle: 0.12, vulture: 0.15, swallow: 0.05 };
 const CLIMBS = new Set(['monkey', 'fairy', 'squirrel', 'sloth', 'parrot', 'toucan', 'jaguar', 'owl', 'swallow']);
 // En un nido del suelo entra el dueño, y también el que va justo ahí. Al que está quieto no se lo corre.
 export const nestOk = (s, id, still, gx, gy) => !!s.soft && (still || s.soft.includes(id) || (gx != null && Math.hypot(gx - s.x, (gy - s.y) * 1.5) < 0.8));

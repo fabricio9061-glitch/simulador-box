@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=912';
+import { realmId, joinRealm } from './realm.js?v=923';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 import { anOf, female, isRace, layFlat, lookOf } from './race-remains.js';
@@ -28,7 +28,7 @@ const tileOf = (w, grid, e) => { const p = w.get(e, 'Position'); return Math.flo
 // Lo que queda de un edificio. Es otra entidad, en el mismo lugar: quien guardaba el edificio (v.smithy, Home.hut) ve que ya no está. El que llama
 // destruye el edificio. Uno abandonado sigue ocupando su casilla hasta que se viene abajo; el quemado o volteado no estorba: se levanta otro encima.
 export function leaveRuin(w, grid, e, how, tick, town = null) {
-  const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), again = st.kind === 'ruin', i = tileOf(w, grid, e), was = again ? st.was : st.hall ? 'hall' : st.kind;
+  const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), again = st.kind === 'ruin', i = tileOf(w, grid, e), was = again ? st.was : st.hall ? 'hall' : st.kind === 'camp' && st.level ? 'hut' : st.kind;   // el campamento que creció deja los restos de una casa
   if (st.cave != null) return null;                                       // la cueva queda como estaba
   if (isRace(st) && !st.loose) return raceRemains(w, grid, e, how, tick, town);
   if (THINGS.has(st.kind)) return null;
@@ -36,7 +36,7 @@ export function leaveRuin(w, grid, e, how, tick, town = null) {
   for (const o of [...w.query('Structure', 'Position')]) if (o !== e && w.get(o, 'Structure').kind === 'ruin' && tileOf(w, grid, o) === i) w.destroy(o);
   const wear = Math.min(0.95, Math.max(START[how], again ? st.wear + 0.3 : (st.char ?? 0) * 0.3)), r = w.create();
   w.add(r, 'Position', { x: p.x, y: p.y, face: 1 });
-  w.add(r, 'Structure', { kind: 'ruin', name: st.name ?? 'Edificio', was, level: st.level ?? 1, ...(st.brick && { brick: 1 }), color: st.color ?? grid.terrColors?.[st.village ?? 0] ?? null, how, wear, since: tick, village: -1, town: town ?? st.town ?? null, seed: i % 97 });
+  w.add(r, 'Structure', { kind: 'ruin', name: st.name ?? 'Edificio', was, level: st.level ?? 1, ...(st.brick && { brick: 1 }), ...(st.kind === 'camp' && { center: 1 }), color: st.color ?? grid.terrColors?.[st.village ?? 0] ?? null, how, wear, since: tick, village: -1, town: town ?? st.town ?? null, seed: i % 97 });
   grid.blocked[i] = how === 'old' && !FLAT.has(was) ? 1 : 0; grid.buildVersion++;
   return r;
 }
@@ -96,7 +96,7 @@ function die(w, grid, root, v, tick) {
   if (v !== root) root.rivals = root.rivals.filter(t => t !== v);
   else if (others.length) {
     next = heir ?? others[0]; next.rivals = others.filter(t => t !== next);
-    for (const k of ['godStart', 'rivalsCame', 'strangersFree']) if (root[k] != null) next[k] = root[k];
+    for (const k of ['godStart', 'rivalsCame', 'strangersFree', 'brokeOk']) if (root[k] != null) next[k] = root[k];
   } else next = null;
   return { name, homes, heir, root: next };
 }
@@ -144,8 +144,17 @@ function builtOver(w, grid, e, real) {
   return real.some(o => { const q = w.get(o, 'Position'); return Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3 && !THINGS.has(w.get(o, 'Structure').kind); });
 }
 export function clearRuinAt(w, grid, x, y) {                              // la goma de quien juega
-  for (const e of [...w.query('Structure', 'Position')]) { const p = w.get(e, 'Position'), st = w.get(e, 'Structure'); if (st.kind === 'ruin' && Math.abs(p.x - x - 0.5) < 1.6 && p.y - y - 0.5 > -1 && p.y - y - 0.5 < 2.6) clear(w, grid, e, tileOf(w, grid, e), st.how === 'old' && !flat(st) && st.wear < RUBBLE); }
+  if (!grid.inside(x, y)) return false;
+  let changed = false;
+  for (const e of [...w.query('Structure', 'Position')]) {
+    const p = w.get(e, 'Position'), st = w.get(e, 'Structure');
+    if (st.kind === 'ruin' && Math.abs(p.x - x - 0.5) < 1.6 && p.y - y - 0.5 > -1 && p.y - y - 0.5 < 2.6) {
+      clear(w, grid, e, tileOf(w, grid, e), st.how === 'old' && !flat(st) && st.wear < RUBBLE);
+      changed = true;
+    }
+  }
   if (grid.stubs) grid.stubs = grid.stubs.filter(s => s.i !== y * grid.w + x);
+  return changed;
 }
 function clear(w, grid, e, i, free) {
   const p = w.get(e, 'Position'); burst(p.x, p.y, 'dust');
@@ -239,7 +248,7 @@ export function reviveGhost(w, grid, root, at) {
   const g = grid.ghosts?.find(q => Math.hypot(q.x - at[0], q.y - at[1]) < 14); if (!g) return null;
   grid.ghosts = grid.ghosts.filter(q => q !== g);
   for (const o of [...w.query('Structure', 'Position')]) {                 // lo que quedaba del campamento o del almacén lo usan para armar el suyo
-    const st = w.get(o, 'Structure'), p = w.get(o, 'Position'); if (st.kind === 'ruin' && ['camp', 'storage'].includes(st.was) && Math.hypot(p.x - g.x, p.y - g.y) < 6) clear(w, grid, o, tileOf(w, grid, o), st.how === 'old' && st.wear < RUBBLE);
+    const st = w.get(o, 'Structure'), p = w.get(o, 'Position'); if (st.kind === 'ruin' && (['camp', 'storage'].includes(st.was) || st.center) && Math.hypot(p.x - g.x, p.y - g.y) < 6) clear(w, grid, o, tileOf(w, grid, o), st.how === 'old' && st.wear < RUBBLE);
   }
   return allVillages(root).some(t => factionOf(t).name === g.name) ? null : g.name;
 }

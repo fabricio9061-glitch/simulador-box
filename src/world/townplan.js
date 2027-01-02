@@ -10,8 +10,8 @@ import { shunned } from './shunned.js';
 import { onDig } from './on-den.js';
 import { dangerAt } from './danger.js';
 import { canPlow, onCave, onRock } from './ground.js';
-import { dirty } from './clearing.js?v=912';
-import { KEPT, keptAt } from './kept.js?v=912';
+import { dirty } from './clearing.js?v=923';
+import { KEPT, keptAt } from './kept.js?v=923';
 
 const EFFORT = { [B.beach]: 1.2, [B.savanna]: 1, [B.meadow]: 1, [B.forest]: 1.2, [B.hills]: 1.25, [B.cherry]: 1.1, [B.jungle]: 1.6, [B.frost]: 1.5, [B.desert]: 1.5, [B.waste]: 6 };   // lo que cuesta andar y vivir ahí
 export const solidLand = (grid, x, y) => grid.terrainPassable(x, y) && !onRock(grid, x, y);
@@ -51,14 +51,14 @@ export function toBarrier(grid, max = 6) {
 }
 
 // Los edificios y las obras grandes del pueblo: [x, y, tipo].
-const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout', [BUILD.RACK]: 'rack', [BUILD.MARKET]: 'market' };
+const KIND_OF = { [BUILD.HUT]: 'hut', [BUILD.BARRACKS]: 'barracks', [BUILD.MILL]: 'mill', [BUILD.SMITHY]: 'smithy', [BUILD.HEALER]: 'healer', [BUILD.GRANARY]: 'granary', [BUILD.APIARY]: 'apiary', [BUILD.PLAZA]: 'plaza', [BUILD.TAVERN]: 'tavern', [BUILD.PRESS]: 'press', [BUILD.LOOKOUT]: 'lookout', [BUILD.RACK]: 'rack', [BUILD.MARKET]: 'market', [BUILD.CASTLE]: 'castle' };
 const LOOSE = new Set(['pile', 'shrine', 'memorial', 'dock']);
 export function buildingsOf(grid, village) {
   const out = [], vid = village.id ?? 0, w = grid._cw;
   if (w) for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure');
     if ((st.village ?? 0) !== vid || LOOSE.has(st.kind)) continue;
-    const p = w.get(e, 'Position'); out.push([Math.floor(p.x), Math.floor(p.y), st.kind, e]);
+    const p = w.get(e, 'Position'); out.push([Math.floor(p.x), Math.floor(p.y), st.hall && st.kind === 'hut' ? 'castle' : st.kind, e]);
   }
   for (const i of grid.planList) if (KIND_OF[grid.plan[i]] && grid.planOwner[i] === vid) out.push([i % grid.w, (i / grid.w) | 0, KIND_OF[grid.plan[i]]]);
   return out;
@@ -97,11 +97,12 @@ const near = (list, x, y) => list.reduce((d, b) => Math.min(d, Math.hypot(b[0] -
 const WHY = {
   hut: v => (v.beside ? 'al lado de otra casa, pared con pared' : v.row ? 'en fila con las otras casas' : 'cerca del centro'), mill: () => 'al lado del campo, para no cargar el trigo de lejos', smithy: () => 'apartada de los techos de paja, por las chispas de la fragua',
   rack: () => 'en un claro cerca del almacén, al sol y al viento',
+  castle: v => (v.high ? 'en un alto, aparte de las casas' : 'aparte de las casas, con lugar alrededor'),
   lookout: v => (v.high ? 'en un alto, desde donde se ve venir a cualquiera' : 'en el borde del pueblo, del lado por donde vino el peligro'),
   market: v => (v.far ? (v.guests ? 'en el claro libre más cerca del almacén, del lado por donde llegan los comerciantes' : 'en el claro libre más cerca del almacén') : v.guests ? 'a un paso del almacén, del lado por donde llegan los comerciantes' : 'a un paso del almacén'),
   barracks: () => 'en el borde del pueblo, para salir rápido', healer: v => (v.wet ? 'en un lugar tranquilo cerca del agua' : 'en un lugar tranquilo'), granary: () => 'entre el campo y el almacén', tavern: () => 'frente a la plaza', press: v => (v.grove ? 'cerca de los olivos, para no cargar tanto' : 'cerca del almacén'),
 };
-// ¿Una casa puesta ahí taparía el castillo? El campamento del centro va a ser castillo, que es más grande y saca la fogata al costado: su
+// ¿Una casa puesta ahí taparía el centro? El campamento crece hasta ser una casa de piedra y saca la fogata al costado, y en las partidas de antes de la v920 es el castillo: su
 // lugar (7 de ancho por 6 de alto, y la fogata al oeste) queda guardado desde el primer día.
 export const onCastle = (dx, dy) => { const hit = (a, b, c, d) => dx + 2 >= a && dx - 2 <= b && dy + 1 >= c && dy - 3 <= d; return hit(-3, 3, -4, 1) || hit(-6, -4, -1, 2); };
 const byCastle = (dx, dy) => Math.max(Math.abs(dx), Math.abs(dy)) < 5 || onCastle(dx, dy);
@@ -146,6 +147,7 @@ export function chooseSite(grid, village, kind, { fits, extra = [], land = null,
     else { if (crop < 4) s += (4 - crop) * 4; if (plot < 8) s += (8 - plot) * 4; }
     if (kind === 'smithy') s += Math.max(0, 8 - near(huts, x, y)) * 2.5;
     if (kind === 'barracks') s = s * 0.5 + Math.abs(d - edge) * 0.8;
+    if (kind === 'castle') s = s * 0.5 + Math.abs(Math.hypot(x - cx, y - cy) - 13) * 1.4 + Math.max(0, 7 - near(huts, x, y)) * 2 - (bio === B.hills ? 7 : 0);   // aparte, pero del pueblo
     if (kind === 'rack') s = s * 0.6 + trees * 8;                           // un claro de verdad: a la sombra no se seca nada, y despejar llevaba más días que hacerlo
     if (kind === 'lookout') s = s * 0.5 + Math.abs(d - edge) * 0.8 - (bio === B.hills ? 5 : 0) + (scare ? Math.min(14, Math.hypot(scare.x - x, scare.y - y) * 0.35) : 0);   // hacia donde lastimaron a alguien, y mejor en una loma
     if (kind === 'market') s = s * 0.5 + Math.abs(Math.hypot(x - cx, y - cy) - 6) * 2 + (bio === B.frost ? 8 : 0) + (guests.length ? Math.min(8, (near(guests, x, y) - near(guests, cx, cy) + 7) * 0.5) : 0);   // cerca del almacén, que de ahí se trae todo
@@ -299,7 +301,7 @@ export function streetSystem(w, grid, village, tick) {
   const homes = buildingsOf(grid, village), houses = new Set(), doors = new Set();
   for (const [x, y, kind] of homes) if (kind !== 'well' && kind !== 'plaza') for (let dy = -3; dy <= 0; dy++) for (let dx = -2; dx <= 2; dx++) houses.add((y + dy) * W + x + dx);
   // Delante de las casas el sendero va por la vereda, una casilla más afuera, y no por donde entraría otra casa al costado: así la hilera puede seguir.
-  for (const [x, y, kind] of homes) if (kind === 'hut') { doors.add((y + 1) * W + x); for (let dy = -3; dy <= 1; dy++) for (let dx = -6; dx <= 6; dx++) if (dx || dy < 1) houses.add((y + dy) * W + x + dx); }
+  for (const [x, y, kind] of homes) if (kind === 'castle') { for (let dy = -4; dy <= 1; dy++) for (let dx = -3; dx <= 3; dx++) if (dx || dy < 1) houses.add((y + dy) * W + x + dx); } else if (kind === 'hut') { doors.add((y + 1) * W + x); for (let dy = -3; dy <= 1; dy++) for (let dx = -6; dx <= 6; dx++) if (dx || dy < 1) houses.add((y + dy) * W + x + dx); }
   for (const i of doors) houses.delete(i);
   for (const k of grid.kept ?? []) for (let dy = KEPT[2]; dy <= KEPT[3]; dy++) for (let dx = KEPT[0]; dx <= KEPT[1]; dx++) houses.add((k.y + dy) * W + k.x + dx);   // ni por donde va a ir el molino
   const goals = [];

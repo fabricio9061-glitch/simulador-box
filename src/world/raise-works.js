@@ -1,21 +1,23 @@
 // Las obras que pasan a ser edificios. raiseWorks lo hace con las que terminó la gente del pueblo (housing.js, en cada paso); buildNow,
 // con las que pone quien juega en Modo Dios: aparecen hechas en el momento, también en pausa, con el lugar ya limpio y sin gastar material.
+import { fillNow } from './troughs.js';
 import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeMarket } from './stall.js?v=912';
-import { makeWorkshop } from './workshops.js?v=912';
+import { makeCastle } from './castle.js?v=923';
+import { makeMarket } from './stall.js?v=923';
+import { makeWorkshop } from './workshops.js?v=923';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
-import { covered, drawings, eachTile } from './drawn-room.js';
-import { plannedBox, roomToBuild } from './build-room.js?v=912';
+import { covered, drawings, drawnAt, eachTile } from './drawn-room.js';
+import { plannedBox, roomToBuild } from './build-room.js?v=923';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=912';
+import { clearRuinAt } from './ruins.js?v=923';
 import { burst } from '../core/fx.js';
 
-const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket };
+const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket, [BUILD.CASTLE]: makeCastle };
 // w: el mundo visto por la gente de ese pueblo (scoped).
 export function raiseWorks(w, grid, village) {
   const id = village.id ?? 0;
@@ -38,8 +40,9 @@ const cross = (ax, ay, a, bx, by, b) => ax + a[0] <= bx + b[1] && bx + b[0] <= a
 // ¿El dibujo de un edificio nuevo quedaría encimado con otro, con una obra marcada o con una cerca? El muelle va sobre el agua: no cuenta.
 export const crowded = (w, grid, x, y, kind) => kind !== BUILD.DOCK && crowdedBox(w, grid, x, y, plannedBox(kind), kind === BUILD.HUT);
 export const crowdedBox = (w, grid, x, y, box, row = false) => !roomToBuild(grid, x, y, box, w.real ?? w, row);   // box: las casillas que tapa el dibujo (drawn-room.js)
-// Una cerca o un muro no va debajo del dibujo de una casa ni arriba de una piedra. El camino sí llega hasta la puerta.
-export const lineFits = (grid, i, kind) => !grid.ore?.[i] && (kind === BUILD.ROAD || !covered(grid, i));
+// Una cerca o un muro no va debajo del dibujo de una casa ni arriba de una piedra, pero sí justo detrás del techo, donde se ve el pasto. El camino llega hasta la puerta.
+const LINE = new Set([BUILD.FENCE, BUILD.WALL, BUILD.GATE, BUILD.PALISADE]);
+export const lineFits = (grid, i, kind) => !grid.ore?.[i] && (kind === BUILD.ROAD || !(LINE.has(kind) ? drawnAt(grid, i) : covered(grid, i)));
 
 // ---- al instante ----
 // Saca de una casilla lo que crece ahí, con raíz y todo.
@@ -68,6 +71,7 @@ export function buildNow(w, grid, village, i, tick) {
   grid.planHave[i] = KINDS[kind].need;
   finishPlan(grid, i);
   if (!village && grid.maker) grid.maker[i] = 0;
+  if (kind === BUILD.TROUGH || kind === BUILD.MANGER) fillNow(grid, i);          // el que pone quien juega ya viene lleno
   if (big) raiseWorks(w, grid, village);
   if (kind !== BUILD.ROAD && kind !== BUILD.GATE && kind !== BUILD.BRIDGE) stepAside(w.real ?? w, grid, i);
   if (big) { noOverlap(grid, w.real ?? w, tick); burst(x + 0.5, y + 0.6, 'dust'); burst(x + 0.5, y + 0.2, 'dust'); }

@@ -3,13 +3,13 @@
 // Fuera del agua (saltando, varados, muertos, en los íconos) los mismos animales se ven de costado: fish.js y rig-water.js.
 import { illLook } from '../world/mad.js';
 import { tickNow } from '../ai/mind.js';
-import { holdPose, posed } from './pose.js?v=912';
-import { put, bake, origin, clamp } from './rig-kit.js?v=912';
-import { tones } from './pixel-light.js?v=912';
-import { tuft } from './flesh.js?v=912';
-import { SEA_COL } from './sea-turtle.js?v=912';
-import { blight, pestOf } from './blight.js?v=912';
-import { swimPose, act } from './swim-gestures.js?v=912';
+import { holdPose, posed } from './pose.js?v=923';
+import { put, bake, origin, clamp } from './rig-kit.js?v=923';
+import { tones } from './pixel-light.js?v=923';
+import { tuft } from './flesh.js?v=923';
+import { SEA_COL } from './sea-turtle.js?v=923';
+import { blight, pestOf } from './blight.js?v=923';
+import { swimPose, act } from './swim-gestures.js?v=923';
 
 const ST = new WeakMap(), GL = new WeakMap(), TAU = Math.PI * 2;
 const turnTo = d => d - Math.round(d / TAU) * TAU;
@@ -275,6 +275,27 @@ export function sealAbove(c, x, y, ms, { U, pick, fps = 30 }) {
     origin(0, 0);
   });
   return posed(ST.get(c), { img: ailing(c, s, P, EW, mid, img), ax: mid - G.dx, ay: mid - G.dy, s, head: moved(at(P, 0.06), G) });
+}
+// La foca leopardo: mucho más larga que la foca y más flaca, con la cabeza ancha de reptil, el cuello marcado y las aletas de adelante largas, con las que rema.
+const LEO = { back: '#5d6b78', side: '#97a4ae', fin: '#4b5863', dark: '#36414c', head: '#566471' }, LL = 56, LD = 91;
+const LW = u => (u < 0.12 ? 1.9 + 2.9 * Math.sin(u / 0.12 * Math.PI / 2) ** 0.7 : u < 0.2 ? 4.8 - (u - 0.12) * 11 : u < 0.42 ? 3.9 + 2.9 * Math.sin((u - 0.2) / 0.22 * Math.PI / 2) : Math.max(1.5, 6.8 * Math.cos((u - 0.42) / 0.58 * Math.PI / 2) ** 0.85));
+const LEO_DOTS = [0.24, 0.2, 0.29, -0.4, 0.33, 0.45, 0.38, -0.1, 0.43, 0.3, 0.46, -0.5, 0.52, 0.05, 0.55, 0.5, 0.6, -0.3, 0.66, 0.25, 0.7, -0.45, 0.77, 0, 0.84, 0.3];
+export function leopardAbove(c, x, y, ms, { U, pick, fps = 30 }) {
+  const was = ST.get(c); if (was && holdPose(was, ms / 1000, fps, `${pick}${c.s === 'lurk'}${!!act()}`)) return was.held;
+  const fast = !!c.fish || c.s === 'flee' || c.s === 'hunt', still = c.s === 'lurk', s = spine(c, x, y, ms, U, LL, 13, fast, { turn: fast ? 5 : 2, wave: still ? 0.2 : 0.75, trail: 2.2, base: still ? 0.05 : 0.2 }), P = s.P, G = swimPose(s, P, 'leopard', U), mid = LD / 2, C = LEO, now = ms / 1000;
+  s.beat = (s.beat ?? (c.ph ?? 0)) + (fast ? 7 : still ? 0.8 : 2.6) * Math.min(0.1, now - (s.bt2 ?? now)); s.bt2 = now; const f = Math.round(Math.sin(s.beat) * 3) / 3;
+  s.soft = 'deep'; s.pick = pick; s.t = now; s.fps = fps;
+  const img = bake(s, P.map(p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`).join() + fast + G.g + f + still, LD, LD, () => {
+    origin(mid, mid);
+    const k = still ? 0.16 : 0, back = wet(C.back, 0.28 + k, 0.92), side = wet(C.side, 0.34 + k, 0.76), T = wet(C.fin, 0.34 + k, 0.8), dark = wet(C.dark, 0.26 + k, 0.92), head = wet(C.head, 0.22, 0.95);
+    tail(P, 7, 3, T, s.flick);
+    for (const sd of [-1, 1]) fin(P, 0.3, 0.4, LW(0.34) * 0.85, sd, (fast ? 4 : 7) + f * 1.2, (fast ? 8 : 4) - f * 2, T);
+    maw(P, LL, LW, G.g, head);
+    hull(P, LL, LW, (u, v) => { const V = Math.abs(v); if (u < 0.15) return V > 0.8 ? side : head; if (V > 0.76) return side; return onSpot(LEO_DOTS, u, v, 0.014, 0.13) ? dark : back; }, G.g);
+    const n = at(P, snoutAt(0.012, G.g)), e = at(P, snoutAt(0.08, G.g)), ink = wet('#101216', 0.1)[3]; for (const sd of [-1, 1]) { put(n[0] - n[3] * sd * 0.7, n[1] + n[2] * sd * 0.7, ink); put(e[0] - e[3] * sd * 3.3, e[1] + e[2] * sd * 3.3, ink); }
+    origin(0, 0);
+  });
+  return posed(ST.get(c), { img: ailing(c, s, P, LW, mid, img), ax: mid - G.dx, ay: mid - G.dy, s, head: moved(at(P, 0.06), G) });
 }
 // La nutria: larga y finita, con la cabeza chata y ancha, las patas con membranas y una cola gruesa que se afina y la empuja. Mojada se ve
 // casi negra. o.under: va por abajo, estirada y con las patas pegadas; si no, asoma la cabeza y el lomo, y rema con las patas.

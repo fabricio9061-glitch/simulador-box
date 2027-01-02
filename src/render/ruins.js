@@ -3,15 +3,15 @@
 // Abandonado: 1) agujeros en el techo, musgo y yuyos; 2) el techo hundido, con las varas a la vista; 3) sin techo y con las paredes mordidas;
 // 4) escombros cada vez más bajos. Quemado: paredes tiznadas y sin techo, y después escombros negros. Volteado: escombros desde el principio.
 import { BUILD } from '../world/build.js';
-import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=912';
-import { buildingArt, hallArt, houseArt } from './houses.js?v=912';
-import { campArt, plazaFrame, wellArt } from './yard.js?v=912';
+import { Art, M, boulder, framed, made, nz } from './build-kit.js?v=923';
+import { buildingArt, hallArt, houseArt } from './houses.js?v=923';
+import { campArt, plazaFrame, wellArt } from './yard.js?v=923';
 import { vnoise } from './noise.js';
 import { houseLook } from '../world/pottery.js';
-import { climb } from '../world/burn-up.js?v=912';
+import { climb } from '../world/burn-up.js?v=923';
 import { lookOf } from '../world/race-remains.js';
 import { readPixels } from './read-pixels.js';
-import { flatLook, raceShape } from './race-ruins.js?v=912';
+import { flatLook, raceShape } from './race-ruins.js?v=923';
 
 const RUBBLE = 0.72, STONY = new Set([M.stone, M.brick, M.sand, M.cobble]), SOFT = new Set([M.straw, M.cloth, M.leaf, M.glass, M.fire]);
 const SIZE = { hall: [96, 96, 88], camp: [64, 48, 42], well: [20, 26, 24] };
@@ -127,7 +127,7 @@ export function ruinFrame(st, snow = 0) {
 // ---- mientras se quema, y si lo apagaron a tiempo (v508) ----
 // El fuego sube: lo negro va del pie para arriba (o del techo para abajo, si le pegó un rayo), con el borde ondulado y brasas si todavía arde.
 // reach: por qué fila va el fuego en la columna x. La usan el tizne y las llamas (fire.js), así salen justo de ahí.
-const lit = st => ({ ...st, was: st.was ?? st.kind });
+const lit = st => ({ ...st, was: st.was ?? (st.kind === 'camp' && st.level ? 'hut' : st.kind) });   // el campamento que ya creció se ve como una casa
 export const reach = (F, x, w) => F * 1.3 - 0.15 + (vnoise(x / (w / 7), 3, 57) - 0.5) * 0.3;
 const extent = a => { let y0 = a.h, y1 = 0; for (let i = 0; i < a.r.length; i++) if (a.r[i]) { const y = (i / a.w) | 0; if (y < y0) y0 = y; if (y > y1) y1 = y; } return [y0, y1]; };
 // Tizna los puntos de a: q, hasta dónde subió (0 a 1); late, cuánto lleva arriba; live, si todavía arde; top, si empezó por el techo.

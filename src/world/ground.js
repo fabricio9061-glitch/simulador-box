@@ -2,7 +2,7 @@
 // construir, los aldeanos miran qué hay: nadie ara encima de la cueva de un oso ni levanta la casa al lado de su puerta.
 import { B } from './biomes.js';
 import { CASTLE, CASTLE_AIR, HOUSE, waterIn } from './dry-land.js';
-import { nearRock, rockMass } from '../render/mountain.js?v=912';   // la forma de la sierra (cuentas, no dibujo)
+import { nearRock, rockMass } from '../render/mountain.js?v=923';   // la forma de la sierra (cuentas, no dibujo)
 import { findPath } from '../ai/pathfinding.js';
 
 // El dibujo de la cueva ocupa 5 casillas de ancho y 3 de alto (de c.y - 2 a c.y), con la boca hacia abajo.
@@ -68,9 +68,9 @@ export function buildingTiles(grid, air = 0, w = grid._cw) {
     paint(grid, set, Math.floor(p.x), Math.floor(p.y), boxOf(st), CENTER.has(st.kind) || TINY.has(st.kind) ? 0 : air);
   }
   if (w) for (const e of w.query('Boat', 'Position')) if (w.get(e, 'Boat').berth && w.get(e, 'Boat').land) paint(grid, set, ...w.get(e, 'Boat').land, [-1, 1, -1, 0], 0);   // un bote guardado en la orilla
-  for (const i of grid.planList ?? []) {                                     // y las obras grandes trazadas (3: puerta, 10 y 11: camino y empalizada)
+  for (const i of grid.planList ?? []) {                                     // y las obras grandes trazadas (3: puerta, 10 y 11: camino y empalizada, 22 y 23: bebedero y comedero)
     const k = grid.plan[i];
-    if (k > 3 && k !== 10 && k !== 11 && k !== 8) paint(grid, set, i % grid.w, (i / grid.w) | 0, boxOf({ kind: k === 14 ? 'plaza' : 'hut' }), air);
+    if (k > 3 && k !== 10 && k !== 11 && k !== 8 && k < 22) paint(grid, set, i % grid.w, (i / grid.w) | 0, boxOf({ kind: k === 14 ? 'plaza' : 'hut', hall: k === 21 }), air);
   }
   return set;
 }

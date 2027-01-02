@@ -8,7 +8,7 @@
 // Afuera a propósito: la nutria marina no tiene capa de grasa y vive de comer todo el día (snexplores.org, «How sea otters stay warm without blubber»);
 // la ardilla roja vive de lo que entierra; el perezoso, el oso hormiguero, el mono, el loro y el tucán, que comen fruta de a poco todo el día, andan siempre flacos; los bichos, cangrejos, pulpos y corales no juntan grasa así.
 // Una especie nueva que engorde va acá y nada más: el cuadrito de la ficha sale solo.
-const STORE = { polar: 0.6, seal: 0.45, penguin: 0.5, orca: 0.3, shark: 0.5, turtle: 0.5, caiman: 0.5, tortoise: 0.5, frog: 0.4, axolotl: 0.3, lizard: 0.35, chameleon: 0.25,
+const STORE = { polar: 0.6, seal: 0.45, leopard: 0.45, penguin: 0.5, orca: 0.3, shark: 0.5, turtle: 0.5, caiman: 0.5, tortoise: 0.5, frog: 0.4, axolotl: 0.3, lizard: 0.35, chameleon: 0.25,
   hedgehog: 0.8, mole: 0.3, bat: 0.5, duck: 0.6, eagle: 0.3, vulture: 0.35, owl: 0.3, heron: 0.25, swallow: 0.2, jaguar: 0.25, pfish: 0.35, dragon: 0.5 };
 const LOW = 0.45, FULL = 0.85, EMPTY = 0.12, GAIN = 0.0022, WEIGH = 0.0003, KEEP = 0.85, SPARE = 0.35;   // desde qué hambre la usa; desde cuándo guarda; con cuánta panza queda; cuánto guarda por paso; lo que queda de lo que guarda la panza llena, y de un atracón (lo demás no lo aprovecha); cuánto cuesta cargarla
 export const stores = k => STORE[k] > 0;

@@ -10,7 +10,7 @@
 // Se las comen: de crías, los peces y los patos; de adultas, las ranas, las golondrinas y las gallinas (posadas).
 import { being, gnat } from './being.js';
 import { hatchTiny } from './tiny-birth.js';
-import { hourOf, HOUR } from '../core/calendar.js?v=912';
+import { hourOf, HOUR } from '../core/calendar.js?v=923';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { fed } from './vitals.js';
 import { die, mindOfC, scared } from './critter-mind.js';
@@ -38,7 +38,7 @@ const good = L => !!L && !L.sea && L.level > 8;
 export const newNymph = (x, y, L, tick, rng, extra = {}) => (being({ k: 'nymph', x, y, z: 0, s: 'lurk', wet: true, L, g: 0, young: true, sex: sexOf(rng), sz: 0.85 + rng() * 0.3,
   born: tick, dies: tick + 20 * DAY, t: Math.floor(rng() * 80), ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
 export const newDragonfly = (x, y, tick, rng, extra = {}) => (being({ k: 'dragonfly', x, y, z: 0.5, s: 'fly', t: 0, sex: sexOf(rng), sz: 0.85 + rng() * 0.3, ripe: tick,
-  born: tick, dies: tick + (7 + rng() * 5) * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
+  born: tick, dies: tick + (4.5 + rng() * 2.5) * DAY, ph: rng() * 6, face: rng() < 0.5 ? -1 : 1, ...extra }));
 
 // ---- la cría ----
 const inLake = (grid, b, x, y) => { const i = tileAt(grid, x, y); return i >= 0 && !!grid.lakeWet?.[i] && grid.lakeId[i] === b.L; };
@@ -139,7 +139,7 @@ function climbOut(grid, rng, b, tick) {
   return true;
 }
 function emerge(grid, rng, b, tick) {
-  Object.assign(b, { k: 'dragonfly', s: 'dry', young: false, wet: false, to: null, prey: null, ate: null, up: null, dryAt: tick + Math.floor((0.08 + rng() * 0.05) * DAY), ripe: tick + (0.8 + rng() * 0.5) * DAY, dies: tick + (7 + rng() * 5) * DAY });
+  Object.assign(b, { k: 'dragonfly', s: 'dry', young: false, wet: false, to: null, prey: null, ate: null, up: null, dryAt: tick + Math.floor((0.08 + rng() * 0.05) * DAY), ripe: tick + (0.8 + rng() * 0.5) * DAY, dies: tick + (4.5 + rng() * 2.5) * DAY });
   if (b.agemax != null) b.agemax = b.dies - b.born + 30;
   tallyMove(grid, 'libelulaSale');
 }
@@ -342,7 +342,7 @@ export function dragonLife(grid, rng, tick) {
     for (const L of ponds) {
       const n = ringOf(grid, L).tiles.length, big = Math.min(4, 1 + Math.floor(n / 20)), kids = Math.min(6, 2 + Math.floor(n / 14));
       for (let k = 0; k < kids; k++) { const h = land(L), p = h && spot(grid, L, rng, h[0], h[1], 1.4, true); if (p) bugs.push(newNymph(p[0], p[1], L.id, tick, rng, { g: rng() * 0.85, born: tick - Math.floor(rng() * 3 * DAY) })); }
-      for (let k = 0; k < big; k++) { const p = land(L); if (p) bugs.push(newDragonfly(p[0], p[1], tick, rng, { sex: k % 2 ? 'F' : 'M', dies: tick + (2 + rng() * 8) * DAY })); }
+      for (let k = 0; k < big; k++) { const p = land(L); if (p) bugs.push(newDragonfly(p[0], p[1], tick, rng, { sex: k % 2 ? 'F' : 'M', dies: tick + (2 + rng() * 5) * DAY })); }
     }
   }
   if (bl.skins?.length) bl.skins = bl.skins.filter(q => q.until > tick);

@@ -7,38 +7,38 @@
 // Cómo piensa: sale furioso (kr.wild) y va contra lo que tenga más cerca: barcos, animales, gente de la orilla, casas y muelles. Cuando se le pasa busca el pedazo de mar más
 // tranquilo (kr.lair), se hunde ahí y no deja entrar a nadie. De vez en cuando sale a buscar barcos y casas. Muy lastimado, larga tinta y se va al fondo a curarse.
 // Todo lo suyo está en c.kr y se guarda con la partida (critter-life.js): qué era, si está cambiando (morph), qué hace ahora (act) y adónde estira los brazos.
-import { isKid, kidText, vigor } from './mutant-kid.js?v=912';
+import { isKid, kidText, vigor } from './mutant-kid.js?v=923';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst, floatText } from '../core/fx.js';
 import { structures } from './fire.js';
-import { topple } from './bombs.js?v=912';
+import { topple } from './bombs.js?v=923';
 import { seaAt } from './cold-shore.js';
 import { farAt, seaOf } from './plankton.js';
 import { seaWay } from './whales.js';
 import { glideTo } from './steer.js';
-import { krakenIce } from './ice-meet.js?v=912';
+import { krakenIce } from './ice-meet.js?v=923';
 import { onesOf, newKind } from './kinds.js';
 import { die, scared, attacked } from './critter-mind.js';
 import { hurtF, BODY, DEFENSE } from '../ai/fight.js';
 import { fed } from './vitals.js';
-import { foeHitting } from '../ai/struck.js?v=912';
+import { foeHitting } from '../ai/struck.js?v=923';
 import { armedOf } from './armed.js';
 import { hooks } from './mad.js';
 import { crushHomes } from './trampled.js';
-import { manned, hadEnough } from './ship-defense.js?v=912';
+import { manned, hadEnough } from './ship-defense.js?v=923';
 import { mindOfC } from './critter-mind.js';
-import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=912';
+import { crave, raids, spend, seekSpot, NEVER, URGE, EVERY } from '../ai/mutant-itch.js?v=923';
 import { remember } from '../ai/mind.js';
 import { spook, provoke } from '../ai/temper.js';
-import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=912';
-import { GROW, SHRINK } from './mutagen.js?v=912';
+import { thud, flatten, breakWall, WALLS } from '../ai/coloso.js?v=923';
+import { GROW, SHRINK } from './mutagen.js?v=923';
 
 export const ARM = 3.7;                                                   // hasta dónde llega con los brazos, en casillas
 const HURL = 8.5, DEEP = 2, LAIR = 10, WILD = 0.7 * TPD, INK = 90;         // hasta dónde tira una piedra; a cuánto de la costa entra su cuerpo; lo que mide su lugar; lo que dura la furia
 const GO = 0.034, RUSH = 0.066, WIND = 14, BEAT = 26, FLIGHT = 24;         // cómo nada; el envión del brazo y cada cuánto pega; lo que tarda la piedra en caer
 const DEED = 0.5;                                                         // cuánto lo descarga hundir un barco o romper una casa
 const HOLD = { raft: 46, umiak: 46, boat: 66, cargo: 120, whaler: 120 };   // lo que tarda en hundir cada barco
-const FOOD = { seal: 0.35, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
+const FOOD = { seal: 0.35, leopard: 0.5, shark: 0.5, orca: 0.8, whale: 1, penguin: 0.06, seaotter: 0.1, turtle: 0.2, octopus: 0.03, polar: 0.5, dragon: 1, camazotz: 0.8, caiman: 0.3 };
 const KEEP = new Set(['storage', 'camp', 'plaza', 'ruin', 'bridge', 'stash']);
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), isE = x => typeof x === 'number';
 const count = (grid, k) => { (grid.eth ??= {})[k] = (grid.eth[k] ?? 0) + 1; };

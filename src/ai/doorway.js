@@ -35,7 +35,7 @@ export function doorOf(w, h) {
   if (st.cave != null) return R(0, 6, 12, 18);                            // la boca de la cueva
   if (st.folk === 'neander') return st.kind === 'hut' ? R(0, 12, 16, 18) : null;
   if (st.folk) return null;
-  return st.kind === 'hut' ? HUT[houseLook(st)] ?? HUT[1] : TOWN[st.kind] ?? null;
+  return st.kind === 'hut' || (st.kind === 'camp' && st.level) ? HUT[houseLook(st)] ?? HUT[1] : TOWN[st.kind] ?? null;
 }
 export const doorTile = (w, h) => { const d = doorOf(w, h); if (!d) return null; const p = w.get(h, 'Position'); return [Math.floor(p.x + d.x), Math.floor(p.y) + 1]; };
 const doorX = (w, h) => w.get(h, 'Position').x + doorOf(w, h).x;           // el medio de la puerta dibujada

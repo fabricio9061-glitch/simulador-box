@@ -19,7 +19,7 @@ import { coldShore, ENOUGH } from './cold-shore.js';
 import { icyAt, seaFrozen } from './ice-sea.js';
 
 const DAY = TICKS_PER_DAY, LIFE = 13 * DAY, FIRM = 0.75;                 // cuánto dura en agua helada; desde qué radio aguanta a alguien encima
-export const ICE_KINDS = new Set(['seal', 'penguin', 'polar']);
+export const ICE_KINDS = new Set(['seal', 'leopard', 'penguin', 'polar']);
 export const radius = b => b.r * Math.sqrt(b.m);
 export const firm = b => radius(b) >= FIRM;
 export const bergsOf = grid => grid.critterState?.bergs ?? NONE;
@@ -186,6 +186,6 @@ export function bergDay(grid, rng, tick, cs) {
 // ---- la ficha ----
 export function bergInfo(grid, b) {
   const now = grid.tickNow ?? 0, on = {}; for (const c of grid.critters ?? []) if (ICE_KINDS.has(c.k) && !c.gone && !c.under && depthIn(b, c.x, c.y) <= 1) on[c.k] = (on[c.k] ?? 0) + 1;
-  const NAME = { seal: ['foca', 'focas'], penguin: ['pingüino', 'pingüinos'], polar: ['oso polar', 'osos polares'] }, up = Object.entries(on).map(([k, n]) => `${n} ${NAME[k][n > 1 ? 1 : 0]}`).join(', ');
+  const NAME = { seal: ['foca', 'focas'], leopard: ['foca leopardo', 'focas leopardo'], penguin: ['pingüino', 'pingüinos'], polar: ['oso polar', 'osos polares'] }, up = Object.entries(on).map(([k, n]) => `${n} ${NAME[k][n > 1 ? 1 : 0]}`).join(', ');
   return { left: Math.round(b.m * 100), days: Math.floor((now - b.born) / DAY), up, stuck: (b.stuck ?? 0) > 60, big: firm(b), flat: !!b.flat, split: b.crk > 0 };
 }
