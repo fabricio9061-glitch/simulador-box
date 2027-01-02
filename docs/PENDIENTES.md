@@ -12,6 +12,8 @@
 
 **Arreglos de simulación de la v886.** [Resultados y alcance](REVISION-SIMULACION.md). Los pueblos ya deciden por separado cuándo ampliar sus viviendas.
 
+**A medias: más casas en los pueblos chicos, rama `claude/project-thread-iy9qk5`.** Menos idas y vueltas al despejar; falta comparar cuántas casas hacen contra `main`, revisar y publicar (el detalle, en el `docs/PENDIENTES.md` de esa rama).
+
 ## Pedidos del dueño sin hacer
 
 - **Una persona acostada encima de una fogata de piedras prendida (1 ene, con una captura de la v905: «super posion»): sin arreglar.** Nadie, ni gente ni animales ni cuerpos, tiene que quedar echado sobre un fuego. **Solo se leyó el código: falta repetirlo en el juego y confirmar la causa.** No hay rama con cambios. Lo encontrado:
