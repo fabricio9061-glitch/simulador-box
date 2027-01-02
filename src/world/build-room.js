@@ -5,7 +5,7 @@
 import { BUILD, bigKind } from './build.js';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { onDen } from './on-den.js';
-import { KEPT } from './kept.js?v=929';
+import { KEPT } from './kept.js?v=930';
 
 export const HOUSE_ART = drawnBox({ kind: 'hut' });
 export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut', hall: kind === BUILD.CASTLE });

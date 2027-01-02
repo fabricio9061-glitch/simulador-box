@@ -1269,6 +1269,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Que alguien tenga la tarea no quiere decir que la haga (v929):** la tarea del pueblo (`world/tasks.js`) solo multiplica ganas; si la de base es baja, charlar, sembrar o llevar algo le ganan siempre. Un pueblo tenía pescadores y en un día no salió ninguno. Antes de sumar gente a una tarea, mirá `Brain.why` de los que ya la tienen y cuánto lugar les queda en la bolsa (`herramientas/pesca.mjs`).
 - **Una clase de estilo corta y suelta pisa a otra ventana** (v914). `.two>*`, del árbol genealógico, achicaba las banderas de Civilizaciones, que también llevan `two`, y solo se veía con dos pueblos justos. Una regla nueva en `index.html` va con el nombre de su ventana adelante (`.civ .flags.two`) o con un nombre que no use nadie. Probá las fichas de pueblos con uno, dos y más: `PUEBLOS=2 node herramientas/interfaces.mjs`.
 - **`relations[id].since` no quiere decir que algo cambió** (v914): también se estrena al fundarse un pueblo. Un cambio de verdad deja su renglón en `past`, con la misma fecha.
 - **Lo que se suma en cada cruce no tiene fondo** (v859). `socialSystem` corre cada 300 pasos: un −0,06 por cruce, sin límite, llegó a que 28 de 29 odiaran a uno en cuatro días, y en pruebas de 2 o 3 días con diez personas no se notaba. Lo cotidiano va con un tope (`floorOf`); para el odio (`FOE`) tiene que haber pasado algo. `clash` devuelve cuánto chocan, no sí o no.
