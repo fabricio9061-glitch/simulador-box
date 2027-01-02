@@ -12,6 +12,8 @@
 
 **Arreglos de simulación de la v886.** [Resultados y alcance](REVISION-SIMULACION.md). Los pueblos ya deciden por separado cuándo ampliar sus viviendas.
 
+**A medias, sin publicar: más casas en los pueblos chicos, rama `claude/project-thread-iy9qk5` (sobre la v905, sin numerar).** Lo pidió el dueño el 1 ene. **Qué se encontró:** el que salía a buscar la madera de una casa volvía a querer despejar a los pocos pasos, y enseguida otra vez la casa; dos tercios de las idas a despejar no sacaban nada. Cada casilla que se camina lleva unos 25 pasos de reloj, y sacar un árbol unos 88: lo caro es la distancia. **Qué tiene la rama:** (1) el que va a buscar la madera de una casa la termina (`src/ai/utility.js`; visto en las islas 2026, 11 y 5, 2 días y sin errores: el ir y venir casi desaparece, pero dio 3, 2 y 2 casas contra 3, 3 y 2); (2) al sacar un árbol sigue con lo que queda en ese mismo lugar (`nextHere`, en `villager-jobs.js`); (3) los recién llegados marcan casas más cerca aunque haya algún árbol (`townplan.js`, 2 por árbol en vez de 6); (4) `casas-frenos.mjs` ahora cuenta cada viaje (`VIAJES`). **Falta:** comparar 2 y 3 contra la v905 (`node herramientas/casas-frenos.mjs SEMILLA 2.5 carpeta 12 grande`, islas 2026, 11, 5 y 1, y lo mismo con `RAIZ=` una copia de `main`), correr `revisar.mjs`, mirar las capturas, numerar, poner la línea del README y publicar. Si no hay más casas, publicar solo el punto 1, que arregla un error claro.
+
 ## Pedidos del dueño sin hacer
 
 - **La vida de los neandertales (1 ene; pedida):** «Neandertales que tratan con aldeanos, pintan cuevas y entierran a sus muertos. sigue con esto».
