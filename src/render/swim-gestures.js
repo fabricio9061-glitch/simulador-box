@@ -3,14 +3,14 @@
 //   L: largo sin la cola · teeth: tiene dientes · fluke: la cola va acostada y pega fuerte · flex y whip: cuánto dobla de adelante y de atrás · roll: agarra y gira · ram: qué tanto embiste
 // De verdad: el tiburón levanta el hocico, saca la mandíbula y sacude la cabeza de lado a lado; la orca embiste y da coletazos; la ballena franca no tiene
 // dientes y se defiende con la cola; el cocodrilo no mastica: prende y gira sobre sí mismo hasta arrancar; la foca muerde con el cuello, que dobla muchísimo.
-import { clamp, mix, ease, PRE } from './gestures.js?v=914';
+import { clamp, mix, ease, PRE } from './gestures.js?v=915';
 import { swimBlowOf } from '../world/swim-blows.js';
 import { feltOf } from '../world/felt.js';
 import { halfX } from '../world/frenzy.js';
 
 export const SWIMMERS = {
   shark: { L: 45, teeth: 1, flex: 0.95, whip: 0.8, ram: 0.12 }, orca: { L: 60, teeth: 1, fluke: 1, flex: 0.7, whip: 1, ram: 0.35 }, whale: { L: 96, fluke: 1, flex: 0.5, whip: 0.95, ram: 1 },
-  seal: { L: 40, teeth: 1, flex: 1.35, whip: 0.8, ram: 0.2 }, caiman: { L: 78, teeth: 1, flex: 0.85, whip: 0.9, roll: 1, ram: 0 },
+  seal: { L: 40, teeth: 1, flex: 1.35, whip: 0.8, ram: 0.2 }, leopard: { L: 56, teeth: 1, flex: 1.25, whip: 0.8, ram: 0.1 }, caiman: { L: 78, teeth: 1, flex: 0.85, whip: 0.9, roll: 1, ram: 0 },
 };
 export const LASTS = { bite: 6, shove: 7, grab: 9, tail: 8, hurt: 9 };
 const TAU = Math.PI * 2, turn = d => d - Math.round(d / TAU) * TAU, hash = n => (Math.imul(Math.floor(n) ^ 0x5bd1, 2654435761) >>> 0) / 4294967296;

@@ -4,7 +4,7 @@
 import { findPath } from './pathfinding.js';
 import { SPECIES } from '../data/species.js';
 import { lifeStage } from '../entities/spawn.js';
-import { size } from '../world/mutant-kid.js?v=914';
+import { size } from '../world/mutant-kid.js?v=915';
 import { onWall, openWay, who } from '../world/height.js';
 
 // Del medio del cuerpo a la punta de la boca con la cabeza gacha, en casillas (medido en los dibujos: render/beasts.js).
@@ -14,7 +14,7 @@ export const muzzleOf = (w, e) => (MUZZLE[w.get(e, 'Species')?.id] ?? 0.4) * (w.
 // Los animales grandes se dibujan con los pies un poco más abajo que su posición; las criaturas chicas, justo en ella.
 export const FEET = 0.35;
 // La comida: { x, y } es dónde se la ve apoyada en el suelo; r, cuánto ocupa a cada lado.
-const HALF = { camazotz: 0.6, socavon: 0.7, encono: 0.68, raigon: 0.66, amasijo: 0.72, engendro: 0.62, lobizon: 0.42, aracne: 0.6, sobek: 1.9, atomo: 1.9, bigfoot: 0.45, coloso: 1.7, dragon: 1.05, lion: 0.5, gorilla: 0.4, dog: 0.32, cat: 0.2, meerkat: 0.18, otter: 0.3, aardvark: 0.38, ratel: 0.3, cow: 0.5, bear: 0.5, deer: 0.45, moose: 0.6, unicorn: 0.52, wolf: 0.42, boar: 0.34, pig: 0.34, cerdoli: 0.34, human: 0.4, sheep: 0.32, goat: 0.3, jaguar: 0.45, polar: 0.55, seal: 0.5, seaotter: 0.35, kraken: 1.7, axolotl: 0.2, octopus: 0.3, caiman: 0.6, anteater: 0.4, whale: 2.6, orca: 1.2, elephant: 0.95, turtle: 0.35, fox: 0.28, snake: 0.25, viper: 0.2, cobra: 0.32, boa: 0.42 };
+const HALF = { camazotz: 0.6, socavon: 0.7, encono: 0.68, raigon: 0.66, amasijo: 0.72, engendro: 0.62, lobizon: 0.42, aracne: 0.6, sobek: 1.9, atomo: 1.9, bigfoot: 0.45, coloso: 1.7, dragon: 1.05, lion: 0.5, gorilla: 0.4, dog: 0.32, cat: 0.2, meerkat: 0.18, otter: 0.3, aardvark: 0.38, ratel: 0.3, cow: 0.5, bear: 0.5, deer: 0.45, moose: 0.6, unicorn: 0.52, wolf: 0.42, boar: 0.34, pig: 0.34, cerdoli: 0.34, human: 0.4, sheep: 0.32, goat: 0.3, jaguar: 0.45, polar: 0.55, seal: 0.5, leopard: 0.75, seaotter: 0.35, kraken: 1.7, axolotl: 0.2, octopus: 0.3, caiman: 0.6, anteater: 0.4, whale: 2.6, orca: 1.2, elephant: 0.95, turtle: 0.35, fox: 0.28, snake: 0.25, viper: 0.2, cobra: 0.32, boa: 0.42 };
 export function bodyFood(w, t) {
   const q = w.get(t, 'Position'), car = w.get(t, 'Carcass'), id = w.get(t, 'Species')?.id ?? car?.crit?.k ?? car?.id;
   return { x: q.x, y: q.y + (car?.crit ? 0 : FEET), r: (HALF[id] ?? 0.12) * 0.45 * (SPECIES[id]?.mutant && car?.small ? car.small : 1) };   // la boca entra hasta la panza, no se queda en el borde

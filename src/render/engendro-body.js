@@ -2,10 +2,10 @@
 // del tamaño de una roca, y el otro flaco y encogido; la joroba más alta que la cabeza; las piernas cortas y torcidas. Los huesos siguieron creciendo por su cuenta, como en el
 // gigantismo de verdad: el arco de las cejas salido, la mandíbula que le sobra, las manos y los pies de más. Lo que queda de la persona: el color de la piel, unos mechones de pelo
 // y la ropa hecha tiras. Del Mutágeno: los bultos violetas, las venas y el ojo encendido. Medidas en puntos del dibujo; una persona mide 21.
-import { R, px } from './rig-kit.js?v=914';
-import { flesh, limb, voval } from './flesh.js?v=914';
-import { mix, shade, rot } from './body.js?v=914';
-import { hurt } from './hurt-now.js?v=914';
+import { R, px } from './rig-kit.js?v=915';
+import { flesh, limb, voval } from './flesh.js?v=915';
+import { mix, shade, rot } from './body.js?v=915';
+import { hurt } from './hurt-now.js?v=915';
 
 const SKIN = { n: 0.2, e: 0.35, s: 3.4 }, TORN = { n: 0.3, e: 1.3, s: 2 }, TAIL = [2.2, 2.2];
 const lerp = (a, b, k) => a + (b - a) * k;

@@ -1,16 +1,16 @@
 // Los de la costa helada (world/seals.js, penguins.js y polar-bears.js), fuera del agua. Nadando, la foca y el pingüino se ven desde arriba
 // (from-above.js) y el oso asoma el lomo y la cabeza.
-import { birdWeather } from './avian.js?v=914';
-import { newBody, stepBody, paintBody, bodyKey, mix as blend } from './body.js?v=914';
-import { babyScaled } from './young.js?v=914';
-import { deadDef } from './beasts.js?v=914';
-import { lookOf } from './bodies.js?v=914';
+import { birdWeather } from './avian.js?v=915';
+import { newBody, stepBody, paintBody, bodyKey, mix as blend } from './body.js?v=915';
+import { babyScaled } from './young.js?v=915';
+import { deadDef } from './beasts.js?v=915';
+import { lookOf } from './bodies.js?v=915';
 import { isPup } from '../world/seals.js';
-import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=914';
-import { foePoints, nowTick } from './jaguar-acts.js?v=914';
-import { flesh, limb, voval } from './flesh.js?v=914';
-import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=914';
-import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=914';
+import { fightMotion, boutAt, STANDS_UP } from './fight-acts.js?v=915';
+import { foePoints, nowTick } from './jaguar-acts.js?v=915';
+import { flesh, limb, voval } from './flesh.js?v=915';
+import { embraced, fitBlow, joltPose, takeBlow, clamp, mix, ease, PRE } from './gestures.js?v=915';
+import { hugs, bake, now, blink, px, R, line } from './rig-kit.js?v=915';
 import { dozing } from '../world/critter-mind.js';
 
 // ---------------------------------------------------------------- oso polar
@@ -104,6 +104,36 @@ export function sealBody(c, s, t, o) {
     const fx = 24.5, fy = G - 3.2; limb(fx + cx * 0.6, fy - cu * 0.4, fx + cx * 0.8 - 2.5 + (moving ? h * 2 : 0) + (scratch ? 1 : 0), scratch ? fy - 2.6 + scratch : G - 0.7, 3, 2, col.flip);
   }, col.rim);
   return { img, ax: 21, ay: G };
+}
+
+// ---------------------------------------------------------------- foca leopardo
+// Larga y flaca, con cuello, la cabeza grande y chata como de reptil, la boca que llega hasta atrás del ojo y el cuerpo salpicado de manchas. La cría es igual.
+const L_COL = { base: '#8a97a3', back: '#56636f', belly: '#dfe3e1', head: '#5f6c78', jaw: '#cfd6d8', spot: '#3c4752', pale: '#aab4bc', flip: '#4b5762', far: '#38424c', nose: '#14171c', rim: '#222a33' };
+const L_SPOTS = [[11, -5, 0], [15, -7, 0], [18, -4, 0], [21, -9, 1], [24, -5, 0], [27, -8, 0], [29, -4, 0], [32, -9, 1], [34, -6, 0], [37, -4, 0], [39, -8, 0], [42, -6, 0], [16, -3, 0], [26, -3, 0]];
+export function leopardBody(c, s, t, o) {
+  const moving = s.v > 0.02, call = (c.s === 'pup' || c.s === 'rest') && now(s, 'call', t, 9, 26, 2.2) >= 0, up = moving || s.att || s.mood === 'freeze' || c.s === 'flee' || call || now(s, 'up', t, 8, 20, 4) >= 0, sleep = !up && dozing(c), col = L_COL;
+  s.nk = (s.nk ?? 0) + ((up ? 1 : 0) - (s.nk ?? 0)) * Math.min(1, s.dt * 4);
+  const p = s.dist * 32 / 9, w = moving ? Math.sin(p * Math.PI * 2) : 0, br = Math.round(Math.sin(t * 1.3 + s.q * 6)) * 0.3, shut = sleep || blink(s, t, 2, 6), yawn = !moving && !sleep && now(s, 'yawn', t, 14, 32, 1.6) >= 0;
+  const K = 18, f = o?.foe, Z0 = sealBlow(s, f ? { ...o, foe: { ...f, d: f.d - 9 } } : o, 35) ?? sealHurt(o?.hurt, 35), Z = Z0 && { ...Z0, hx: Z0.hx + K }; if (Z) s.bigU = t + 0.6; const big = (s.bigU ?? 0) > t;
+  const n = Math.round(Math.max(s.nk, Z ? 1 : 0) * 6) / 6, h = Math.round(w * 3) / 3, W = big ? 82 : 66, H = big ? 40 : 28, G = H - 3, open = Z ? Z.g : yawn ? 1 : call ? 0.5 : 0;
+  const img = bake(s, [n, h, br, shut ? 1 : 0, Math.round(open * 4), big ? 1 : 0, ...(Z ? [Z.hx, Z.hy, Z.chest, Z.up].map(v => Math.round(v * 2)) : [])].join(), W, H, () => {
+    const G0 = G, hu = Math.max(0, h) * 2, cx = Z?.chest ?? 0, cu = Z?.up ?? 0, tx = 6 + Math.max(0, h) * 1.6, ty = G0 - 2;
+    for (const d of [1, 0]) limb(tx + 1, ty - d * 0.6, tx - 4, ty - 0.6 - d * 1.6, 2, 3, d ? col.far : col.flip);
+    limb(39 + cx * 0.6, G - 4 - cu * 0.5, 43 + h + cx, G - 0.6, 3, 3, col.far);
+    const hx = Z ? Z.hx : 53.5 - n * 2.6, hy = Z ? Z.hy - 35 + G : G - 3.4 - n * 7.6;
+    const S = [[tx, ty, 1.6], [13, G - 3.4 - hu * 0.6, 3], [22, G - 4.9 - hu - br, 4.5], [31, G - 5.4 - hu * 0.6 - br, 5.1], [39 + cx * 0.6, G - 5.3 - n * 0.6 - cu * 0.45, 4.8], [45.5 - n * 0.6 + cx, Z ? mix(G - 7.5 - cu, hy, 0.3) : G - 4.6 - n * 3, 3.7], [hx - 3, hy + 0.5, 3]];
+    flesh(S, { base: col.base, back: col.back, belly: col.belly, bellyAt: 0.34 }, { fur: { n: 0.12, e: 0.05, s: 2.4 } });
+    for (const [x, y, two] of L_SPOTS) { const k = x < 30 ? hu : hu * 0.5 + (x > 36 ? n * 0.6 + cu * 0.4 : 0); R(x + (x > 34 ? Math.round(cx * 0.6) : 0), Math.round(G + y - k), two ? 2 : 1, 1, y > -5 ? col.flip : col.spot); }
+    const X = Math.round(hx), Y = Math.round(hy), gp = Math.round(open * 2.4);
+    if (gp) { voval(hx + 3, hy + 1.6 + gp, 3.6, 1.3, col.jaw); R(X + 1, Y + 1, 5, gp + 1, '#8c2f3a'); R(X + 5, Y + 1, 1, 1, '#fbf6ec'); R(X + 4, Y + 1 + gp, 1, 1, '#fbf6ec'); }   // la boca, enorme
+    voval(hx, hy, 3.9, 2.9, { base: col.head, back: col.back }, { seam: true });
+    voval(hx + 3.6, hy + 0.5, 3, 1.8, { base: col.pale, back: col.head });
+    if (!gp) { R(X - 1, Y + 2, 6, 1, '#39434d'); px(X - 2, Y + 1, '#39434d'); R(X, Y + 3, 4, 1, col.jaw); }   // la comisura, que sube hasta atrás del ojo: parece que sonríe
+    R(X + 6, Y, 1, 1, col.nose); px(X - 2, Y - 2, col.spot); px(X - 3, Y, col.spot);
+    if (shut) R(X + 1, Y - 1, 2, 1, '#22282f'); else { R(X + 1, Y - 1, 2, 1, '#0c0e12'); px(X + 1, Y - 1, '#e9f0f2'); }
+    limb(38 + cx * 0.6, G - 3.4 - cu * 0.4, 33.5 + cx * 0.8 + (moving ? h * 2.4 : 0), G - 0.7, 4, 2, col.flip);   // la aleta de adelante, larga
+  }, col.rim);
+  return { img, ax: 30, ay: G };
 }
 
 // ---------------------------------------------------------------- pingüino

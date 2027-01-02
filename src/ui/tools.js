@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=914';
-import { NATURE } from '../data/nature-kinds.js?v=914';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=914';
+import { RACES } from '../data/races.js?v=915';
+import { NATURE } from '../data/nature-kinds.js?v=915';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=915';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -125,6 +125,7 @@ export const TOOLS = [
   { id: 'orca', label: 'Orca', color: '#1c2229', cat: 'life', role: 'water', bug: 'orca' },
   { id: 'whale', label: 'Ballena', color: '#2e3842', cat: 'life', role: 'water', bug: 'whale' },
   { id: 'seal', label: 'Focas', color: '#a8b0b8', cat: 'life', role: 'water', bug: 'seal' },
+  { id: 'leopard', label: 'Foca leopardo', color: '#5d6a76', cat: 'life', role: 'water', bug: 'leopard' },
   { id: 'otter', label: 'Nutria', color: '#6b4a34', cat: 'life', role: 'water', spawn: 'otter' },
   { id: 'octopus', label: 'Pulpo', color: '#b4694c', cat: 'life', role: 'water', bug: 'octopus' },
   { id: 'seaotter', label: 'Nutria marina', color: '#5a4032', cat: 'life', role: 'water', bug: 'seaotter' },
@@ -197,13 +198,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=914';
-import { iconURL } from './icons.js?v=914';
-import { townIcon } from './icons-town.js?v=914';
-import { landIcon } from './icons-land.js?v=914';
-import { iconHD } from './icons-hd.js?v=914';
-import { lifeIcon } from './icons-life.js?v=914';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=914';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=915';
+import { iconURL } from './icons.js?v=915';
+import { townIcon } from './icons-town.js?v=915';
+import { landIcon } from './icons-land.js?v=915';
+import { iconHD } from './icons-hd.js?v=915';
+import { lifeIcon } from './icons-life.js?v=915';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=915';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -318,7 +319,7 @@ const TIPS = {
   seaotter: 'Nutria marina: vive en el mar sin madriguera. Flota panza arriba, abre almejas y erizos (muchas con una piedra), duerme envuelta en algas y lleva a su cría sobre la panza',
   urchin: 'Erizos de mar: caminan despacito por el fondo de la costa comiendo algas. Si son demasiados, lo dejan pelado',
   clam: 'Almejas: viven enterradas en la arena, cerca de la playa, y cuelan el plancton del agua',
-  seal: 'Focas: pescan en el mar frío y salen a descansar a la isla de hielo o a la orilla con nieve; la cría nace blanca y toma la teta en la costa',
+  seal: 'Focas: pescan en el mar frío y salen a descansar a la isla de hielo o a la orilla con nieve; la cría nace blanca y toma la teta en la costa', leopard: 'Foca leopardo: grande y solitaria. Come kril y peces, y espera en el borde del hielo a los pingüinos y a las focas jóvenes que se tiran al agua',
   penguin: 'Pingüinos: hacen la colonia en la costa nevada, con nidos de piedritas; la pareja empolla y pesca por turnos',
   dragon: 'Dragón: vive en la roca de la montaña y duerme casi todo el día. Al atardecer baja en picada sobre las ovejas y las vacas, se las lleva en las garras y las come en su guarida. Larga fuego si lo molestan, y se acuerda de quién lo lastimó',
   fairy: 'Hadas: como en las leyendas, chiquitas, orgullosas y difíciles de ver. Solo aparecen si las ponés vos. Viven en un árbol y duermen de día; de noche, si son varias, bailan en ronda y ahí sale un círculo de hongos. Curan, hacen travesuras y se ofenden. Al que les deja comida le traen suerte',

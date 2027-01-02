@@ -8,12 +8,12 @@ import { BUILD, placePlan } from './build.js';
 import { cutTree, isCactus } from './trees.js';
 import { tear, treeFalls } from './torn.js';
 import { structures } from './fire.js';
-import { stub } from './ruins.js?v=914';
-import { topple } from './bombs.js?v=914';
+import { stub } from './ruins.js?v=915';
+import { topple } from './bombs.js?v=915';
 import { drownAnthills } from './flood.js';
 import { die, scared } from './critter-mind.js';
 import { burst } from '../core/fx.js';
-import { HOUR } from '../core/calendar.js?v=914';
+import { HOUR } from '../core/calendar.js?v=915';
 import { remember } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
@@ -23,7 +23,7 @@ import { lose as loseHole } from './crab-hole.js';
 
 const PEAK = [8, REACH, 5], WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'shrine', 'memorial', 'pile', 'dock', 'ruin']), S = { the: 'La gran ola', r: 1, hole: 0 };
-const SEAFOLK = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'seal', 'turtle', 'seaotter', 'axolotl', 'octopus', 'penguin', 'crab', 'polar', 'caiman', 'duck', 'frog']);   // saben estar en el agua: los lleva, pero no los lastima
+const SEAFOLK = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'seal', 'leopard', 'turtle', 'seaotter', 'axolotl', 'octopus', 'penguin', 'crab', 'polar', 'caiman', 'duck', 'frog']);   // saben estar en el agua: los lleva, pero no los lastima
 const FIXED = new Set(['coral', 'urchin', 'clam', 'whale', 'orca', 'krill', 'ring', 'fish', 'stranded']), UNDER = new Set(['hib', 'hole', 'under']);
 const GROUND = new Set(['ant', 'termite', 'caterpillar', 'beetle', 'spider', 'cricket', 'hopper', 'maggot', 'torito']);   // los insectos que andan por el suelo
 const sailor = b => b?.canoe != null || b?.over != null || b?.sw || /Boat|WhaleHunt|Umiak|SkinBoat/.test(b?.job?.type ?? '');
