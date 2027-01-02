@@ -727,6 +727,11 @@ button.sbox{cursor:pointer}button.sbox:hover{border-color:var(--gold-lit);backgr
   .sbox:is(.bsz){height:44px}.hand>img{width:32px;height:32px}.hx{height:32px}
 }
 @media (max-height:520px){body:has(.summary:not([hidden])) .feat{right:auto;left:var(--sl)}body:has(.summary:not([hidden])) .toast{left:var(--sl);right:auto;margin:0;transform:none;max-width:calc(100% - var(--sl) - var(--sr) - min(330px,44%) - 10px)}}
+/* «Poner»: con el dedo, la obra se acomoda en el mapa y se confirma acá, al alcance del pulgar (main.js, ghost) */
+.place{position:absolute;right:16px;bottom:calc(var(--barh,58px)/var(--ui,1) + 12px);z-index:3;min-width:128px;height:52px;padding:0 20px;border:1.5px solid var(--acc);border-radius:var(--r);background:var(--acc);box-shadow:var(--frame);color:var(--acc-ink);font:700 16px Inter,sans-serif;cursor:pointer;touch-action:manipulation}
+.place[hidden],.minimal .place{display:none}.place:active{transform:scale(.97)}.place[aria-disabled=true]{background:var(--glass);border-color:var(--split);color:var(--mute)}
+body.placing .tip{bottom:calc(var(--barh,58px)/var(--ui,1) + 74px)!important}
+@media (max-width:700px),(max-height:520px){.place{right:var(--sr);bottom:calc(var(--barh,58px) + 8px)}body.placing .tip{bottom:calc(var(--barh,58px) + 68px)!important}body:has(.drawer:not([hidden])) .place{display:none}}
 /* El Historial y el resumen al salir de la velocidad rápida (ui/annals.js) */
 .abig{display:grid;gap:5px}.abig>span{font-size:12px;color:var(--mute)}
 .abig .seg{grid-template-columns:repeat(3,1fr)}
@@ -970,6 +975,7 @@ button.crow em{flex:0 1 38%;color:var(--soft-ink);font:510 13px/1.3 Inter,sans-s
   <button class="feat glass" id="feat" hidden aria-live="polite" title="Ver los logros"></button>
   <div class="tooltip" id="tooltip" hidden></div>
   <div class="side" id="side" role="group" aria-label="Lo que tenés en la mano" hidden></div>
+  <button class="place" id="place" hidden>Poner</button>
   <nav class="toolbar" id="toolbar" aria-label="Herramientas"></nav>
 </main>
 <div id="meter" hidden></div>
@@ -992,11 +998,11 @@ const MODULOS = {
   'world/': 'aims algae alien-folk alone animal-life anteaters anywhere area arena-free arena-god arena-kin arena armed arrival-kit axolotls balance bare-rock basket bear-cave bear-den beds beetles being bigfoot-sight bigfoot-visit biomes bird-haul bird-homes birth bite-wound bite blame bless bodies-apart body-heat bombs boughs bow brawl bridge brood brook bug-cold bug-exit build-room build burn-up burrows by-hand cactus-fire caimans camazotz camp-fire camp-spot cannibal captive carried carry castaways castle cat-climb cave-art caves census chameleons claims clan-move clear-dens clearing climate clinch coal-mine coinage cold-blood cold-shore colony-members commons corals crab-hole crevice critter-birth critter-life critter-mind critter-store critter-view critters croc-haul croc-kids customs danger deeds den-trouble desert devotion diplomacy discipline disease dragon-folk dragon dragonflies drawn-room dreams drinking drive dry-land dry-steps drying duck-food duck-nest dung-room dwarf-folk dwellers economy egg-fate elements elf-folk encroach envoy-boat envoy explain fairies fairy-folk faith family farewell farm feats feelings felt fire-life fire-ring fire fish-cross fish-ways fishing flies flood flower-room fly-water footprint ford fox-den fox-move frenzy frog-eggs frog-pool frost gate-swing gates give-up goals goods grid ground-path ground habitat harmless harvest hatching hearth hedgehog heed-small height herons history hoe home-room housing human-needs hunting ice-break ice-exit ice-folk ice-isle ice-meet ice-sea ice-works icebergs in-the-way indoors insect-life insects invaders jaguar-duel jaguars jungle-birds jungle kept kinds kingdoms kraken krill lakes lamps lava-life lean-to leopards life lifeless lifespan lilies lineage lizards lookout luck mad maggots make-room market melee memorial merchant mettle military mine-fall monkeys mosquitoes motherhood mothership-mind mothership mutagen-sick mutagen mutant-kid mutants nature-small nature-tools neander-folk neander-rites neander-ties no-overlap noise nursery octopus off-fire offerings on-den on-road open-spot orc-folk orcas orders ores otter-swim outing own-call own-name pantry pen-shape pen-yard penguins peoples person-mutant piranhas plague plankton plant-room plea polar-bears polity pond-life pottery powers prayers proposals puddle quake quarry race-army race-lore race-remains race-start race-strike race-town race-war race-works radiation raise-works ranch raptors realm refuge release-more remains renown reserves revive revolt rewind risen roads roots rot routes royal-needs ruins sack-homes sacrifice safe-place savanna scent scorpions sea-bed sea-giant sea-otters sea-swim sea seals sear settlers shapes shark-boat shellfish shelter shield ship-crew ship-defense ship-harm shop-stock shops shore-life shunned sick-ways skills sloths snares social society solid soul spacing spear spiders squirrels stall star-mole start-count steer stockpile stress succor sun sunflowers swallows swarms swat swim-blows tadpoles take-down tasks tech termite-tower termites terrain tidings ties tiny-birth tired together toritos torn tornado tortoises town-names town townplan trade trampled treasury trees troughs trunk-hole turtle-hand umiak unicorn-curse unicorn-folk ventures view village vitals volcano voyage vultures wading war-chief war-fleet warren waste-grass waste-life watch waterline wave-hits wave-mind wave weeds whales whaling whisper winter-coat wonder workshops worms worship zealot zombie',
 };
 {
-  const V = '?v=951', imports = {};
+  const V = '?v=952', imports = {};
   for (const d in MODULOS) for (const m of MODULOS[d].split(' ')) if (m) imports[new URL(`src/${d}${m}.js`, document.baseURI).href] = new URL(`src/${d}${m}.js${V}`, document.baseURI).href;
   const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports }); document.head.append(s);
 }
 </script>
-<script type="module" src="src/main.js?v=951" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
+<script type="module" src="src/main.js?v=952" onerror="document.getElementById('mload').innerHTML='<span>No se pudo cargar el juego. Fijate si tenés internet.</span><button onclick=&quot;location.reload()&quot;>Probar de nuevo</button>'"></script>
 </body>
 </html>

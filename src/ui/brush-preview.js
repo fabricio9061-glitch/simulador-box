@@ -11,7 +11,7 @@ function disk(ctx, cx, cy, t, n, limit) {
   ctx.closePath();
 }
 
-export function drawBrush(ctx, cam, t, grid, vw, bottom, sx, sy, area) {
+export function drawBrush(ctx, cam, t, grid, vw, bottom, sx, sy, area, above = false) {   // above: con el dedo, la medida va arriba, donde la mano no la tapa
   const { x, y, w, h, size, diskLimit, radius, text, color } = area;
   const left = cam.x + x * t, top = cam.y + y * t;
   const cx = left + w * t / 2, cy = top + h * t / 2;
@@ -41,7 +41,7 @@ export function drawBrush(ctx, cam, t, grid, vw, bottom, sx, sy, area) {
   const dx = Math.round(Math.max(4, Math.min(vw - width - 4, sx - width / 2)));
   const edge = top + h * t - sy;
   const gap = edge > 96 ? 28 : Math.max(19, edge + 7);
-  const dy = Math.round(sy + gap + height < bottom ? sy + gap : Math.max(4, Math.min(sy - 20, top - 7) - height));
+  const dy = Math.round(above && Math.min(sy - 20, top - 7) - height > 4 ? Math.min(sy - 20, top - 7) - height : sy + gap + height < bottom ? sy + gap : Math.max(4, Math.min(sy - 20, top - 7) - height));
   ctx.fillStyle = 'rgba(20,22,31,.96)'; ctx.strokeStyle = color; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(dx, dy, width, height, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f4efe2'; ctx.fillText(text, dx + width / 2, dy + height / 2);
