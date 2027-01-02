@@ -8,16 +8,16 @@ import { opinion } from '../world/social.js';
 import { good, luckOf } from '../world/luck.js';
 import { inherit } from './genetics.js';
 import { breedBlock, stressedMother } from '../ai/vitality.js';
-import { radGenes, lost, sterile } from '../world/mutants.js?v=922';
+import { radGenes, lost, sterile } from '../world/mutants.js?v=923';
 import { teachYoung, mindOf } from '../ai/mind.js';
 import { assignHome } from '../world/village.js';
 import { KIND as WARREN, residents, burrowOf } from '../world/warren.js';
-import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=922';
+import { YEAR, PHASE_DAYS, yearOf, phaseOf } from '../core/calendar.js?v=923';
 import { TERRITORY, NEST_ZONE, zoneTaken, nestTaken, firstBreeder, underVixen } from '../ai/territory.js';
 import { offspring } from '../data/cerdoli.js';
-import { keepMix, mixOf, neanderPart } from '../world/neander-ties.js?v=922';
-import { isAlien } from '../data/races.js?v=922';
-import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=922';
+import { keepMix, mixOf, neanderPart } from '../world/neander-ties.js?v=923';
+import { isAlien } from '../data/races.js?v=923';
+import { cradleConceive, freeCradle } from '../world/alien-folk.js?v=923';
 import { laborTick, birthOf } from '../world/birth.js';
 import { spoil, count } from '../world/egg-fate.js';
 import { coldTile } from '../world/bug-cold.js';
@@ -73,7 +73,7 @@ export function roomForBaby(w, e, tick) {
   if (hut == null || !w.has(hut, 'Structure')) return false;
   if (bedCache.tick !== tick || bedCache.w !== w) {                // camas libres de cada aldea
     const free = [];
-    for (const h of w.query('Structure')) { const s = w.get(h, 'Structure'); if (s.kind === 'hut') free[s.village ?? 0] = (free[s.village ?? 0] ?? 0) + (s.beds ?? 0); }
+    for (const h of w.query('Structure')) { const s = w.get(h, 'Structure'); if (s.kind === 'hut') free[s.village ?? 0] = (free[s.village ?? 0] ?? 0) + (s.hall ? Math.min(s.beds ?? 0, s.owners?.length ?? 0) : s.beds ?? 0); }
     for (const p of w.query('Person', 'Health')) { const k = w.get(p, 'Home')?.village ?? 0; free[k] = (free[k] ?? 0) - (w.has(p, 'Pregnancy') ? 2 : 1); }
     bedCache = { tick, w, free };
   }

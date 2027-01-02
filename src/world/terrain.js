@@ -107,7 +107,9 @@ export function brush(map, tx, ty, radius, kind, sea = 0) {
   const amt = { raise: 0.035, lower: -0.035 }[kind], sick = kind === 'waste', paint = sick ? 0 : B[kind];
   if (sick) { map.rad ??= new Uint8Array(map.W * map.H); map.radDays ??= new Uint8Array(map.W * map.H); }
   else if (!amt && (paint || map.painted || map.groves?.length)) map.painted ??= new Uint8Array(map.W * map.H);
-  for (let y = ty - radius; y <= ty + radius; y++) for (let x = tx - radius; x <= tx + radius; x++) {
+  // En 1 × 1 ni siquiera se limpia la pintura o la radiación de las vecinas de peso cero.
+  const reach = radius === 1 ? 0 : radius;
+  for (let y = ty - reach; y <= ty + reach; y++) for (let x = tx - reach; x <= tx + reach; x++) {
     if (x < 0 || y < 0 || x >= map.W || y >= map.H) continue;
     const d = Math.hypot(x - tx, y - ty) / radius;
     if (d > 1) continue;

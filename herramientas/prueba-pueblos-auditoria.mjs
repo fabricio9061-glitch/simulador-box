@@ -36,7 +36,7 @@ test('Cada pueblo tiene sus dos días de espera entre mejoras', () => {
   run(900);
   for (const v of towns) {
     assert.equal(v.upgrading, v.huts[0]);
-    finishUpgrade(w, v, v.upgrading);
+    finishUpgrade(w, grid, v, v.upgrading);
   }
   run(900 + 2 * DAY - 300);
   for (const v of towns) assert.equal(v.upgrading, null);

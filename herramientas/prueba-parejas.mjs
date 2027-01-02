@@ -47,6 +47,11 @@ test('Dos parejas repartidas en dos casas se juntan, y los solteros siguen entra
 test('Los que se llevan mal no cuentan como pareja al repartir', () => {
   const T = musgoso(); T.w.get(T.D, 'Bonds').of[T.C] = -0.5; T.w.get(T.C, 'Bonds').of[T.D] = -0.3; T.run(); assert.equal(T.home(T.D), T.v.huts[0]); assert.equal(T.home(T.C), null);
 });
+test('El castillo lleno recibe a la pareja de quien guía, y el hijo casado se va con la suya', () => {
+  const T = town([2, 2]), f = T.w.create(); T.w.add(f, 'Structure', { kind: 'hut', hall: true, owners: [], beds: 2, village: 0 }); T.v.huts.push(f); T.v.castle = f;
+  const R = T.who('Rey', 'M', 2), Q = T.who('Reina', 'F'), H = T.who('Hijo', 'M', 2), N = T.who('Nuera', 'F', 0); T.v.leader = R; T.love(R, Q); T.love(H, N); T.w.get(H, 'Family').father = R; T.run(5);
+  assert.equal(T.home(R), f); assert.equal(T.home(Q), f); assert.equal(T.home(H), T.home(N)); assert.notEqual(T.home(N), f); const was = [R, Q, H, N].map(T.home); T.run(3); assert.deepEqual([R, Q, H, N].map(T.home), was);
+});
 test('Al azar: nadie pierde el lugar por nada, las listas cierran y no van y vienen', () => {
   let x = 7; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;
   for (let n = 0; n < 300; n++) {

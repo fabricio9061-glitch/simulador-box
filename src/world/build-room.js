@@ -5,16 +5,16 @@
 import { BUILD, bigKind } from './build.js';
 import { drawings, drawnBox, eachTile } from './drawn-room.js';
 import { onDen } from './on-den.js';
-import { KEPT } from './kept.js?v=922';
+import { KEPT } from './kept.js?v=923';
 
 export const HOUSE_ART = drawnBox({ kind: 'hut' });
-export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut' });
-const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || (d.st.kind === 'camp' && !d.st.snug) ? drawnBox({ hall: true }) : d.box);   // el campamento crece: se le deja el lugar del castillo, salvo donde ya no entra otra casa (snug, housing.js)
+export const plannedBox = kind => drawnBox({ kind: kind === BUILD.PLAZA ? 'plaza' : 'hut', hall: kind === BUILD.CASTLE });
+const siteBox = d => ((d.st.kind === 'stash' && !d.st.folk && !d.st.alien) || (d.st.kind === 'camp' && !d.st.snug) ? drawnBox({ hall: true }) : d.box);   // el campamento crece y la fogata se corre al costado: se le deja lugar de sobra (hasta la v919 ahí iba el castillo), salvo donde ya no entra otra casa (snug, housing.js)
 
 // Las casas de la gente van una al lado de la otra, en hilera: de costado comparten la casilla del medio, que de ancho la casa dibuja 3,4 y no 5. Queda un pasillo por donde se pasa
 // (las paredes llegan a 1,62 del centro, solid.js) y la puerta, que da al sur, queda libre. Solo derechas y a 4 justas, y cada ROW casas se corta la hilera: por ahí pasa la gente y cuesta más que pase el fuego.
 export const PITCH = 4, ROW = 4;
-const rowHouse = st => st.kind === 'hut' && !st.folk && !st.alien && !st.igloo && !st.pod;
+const rowHouse = st => st.kind === 'hut' && !st.hall && !st.folk && !st.alien && !st.igloo && !st.pod;
 const houseAt = (grid, w, x, y) => { if (!grid.inside(x, y)) return false; taken(grid, w); return grid.takenAt.huts.has(y * grid.w + x); };
 // ¿Con qué casas quedaría pegada una puesta acá? null: con ninguna, o la hilera ya es larga.
 export function besides(grid, x, y, w = grid._cw) {

@@ -13,8 +13,8 @@ import { driftE } from '../inner.js';
 import { clearSpot } from './plague-jobs.js';
 import { feel } from '../../world/feelings.js';
 import { nameOf } from '../../world/family.js';
-import { flaming, dragonScare } from '../../world/dragon.js?v=922';
-import { dragons, atHome, GIFT } from '../../world/dragon-folk.js?v=922';
+import { flaming, dragonScare } from '../../world/dragon.js?v=923';
+import { dragons, atHome, GIFT } from '../../world/dragon-folk.js?v=923';
 
 const at = (w, e) => w.get(e, 'Position'), look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; }, gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; }, calm = (ctx, e, job) => { const m = ctx.w.get(e, 'Mover'); job.act = null; m.run = m.sneak = false; };

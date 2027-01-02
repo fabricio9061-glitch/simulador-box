@@ -6,6 +6,7 @@
 //
 // --razas: en vez de aldeanos, pone de las cuatro razas.
 // --obra: además pone aliens con esa obra ya hecha (una de RACE_WORKS; la versión vieja la tiene que tener), y saca su captura en cada versión.
+// --castillo: el campamento del centro ya es castillo, como hasta la v919: tiene que seguir en su lugar y contar como el del pueblo.
 // --rota: otra carpeta en la que la partida NO tiene que abrir (para ver el error y que el intento no estropea lo guardado).
 import http from 'node:http';
 import os from 'node:os';
@@ -77,6 +78,8 @@ if (obra) await p.evaluate(async of => {
   for (let y = 12; y < g.h - 12; y++) for (let x = 12; x < g.w - 12; x++) { const d = Math.hypot(x - v.center[0], y - v.center[1]); if (d > 5 && d < bd && raceFits(w, g, work, x, y)) { bd = d; b = [x, y]; } }
   raiseRace(w, g, v, work, b[0], b[1], S.clock.tick);
 }, obra);
+const castillo = process.argv.includes('--castillo');
+if (castillo) await p.evaluate(() => { __sb.simulate(200); const S = __sb, w = S.world, v = S.village, st = w.get(v.storage, 'Structure'); Object.assign(st, { kind: 'camp', hall: true, name: 'Ayuntamiento' }); S.grid.blocked[v.center[1] * S.grid.w + v.center[0]] = 1; S.grid.buildVersion++; });
 await pasar(p, dias); if (obra) await retrato('vieja'); await guardar(p);
 const viejo = await mirar(p);
 const { id, v } = await p.evaluate(() => { const s = JSON.parse(__sb.snapshot()); return { id: s.params.id, v: s.v }; });
@@ -95,6 +98,10 @@ p = await abrir(ACA, ''); await entrar(p, id); await jugando(p);
 const nuevo = await mirar(p); iguales(viejo, nuevo, 'Al abrirla');
 await p.waitForTimeout(2500); await p.screenshot({ path: path.join(salida, `${path.basename(VIEJA)}-${semilla}.png`) });
 const enc = await p.evaluate(() => { __sb.simulate(120); return Object.keys(__sb.overlaps()); }); if (enc.length) console.log('Encimado:', enc.join(', '));
+if (castillo) {
+  const r = await p.evaluate(() => { const S = __sb, w = S.world, v = S.village, st = w.get(v.storage, 'Structure'), c = S.cam, s = document.querySelector('.stage'); c.z = 6; c.x = s.clientWidth / 2 - v.center[0] * 36; c.y = s.clientHeight / 2 - v.center[1] * 36; S.select(v.storage); return { centro: st.hall === true && st.kind === 'camp', nombre: st.name, otros: [...w.query('Structure')].filter(e => e !== v.storage && w.get(e, 'Structure').hall).length, planos: S.grid.planList.filter(i => S.grid.plan[i] === 21).length }; });
+  console.log('Castillo del centro:', JSON.stringify(r)); if (!r.centro || r.otros) errores.push('el castillo viejo no quedó en su lugar'); await p.waitForTimeout(900); await p.screenshot({ path: path.join(salida, `castillo-viejo-${semilla}.png`) });
+}
 if (obra) await retrato('nueva'); await pasar(p, 0.5); await guardar(p); const luego = await mirar(p);
 console.log(`Medio día después: ${luego.gente.length} personas, obras ${JSON.stringify(luego.obras)}`);
 errores.push(...p.fallas); await p.close();
