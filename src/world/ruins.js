@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=916';
+import { realmId, joinRealm } from './realm.js?v=917';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 import { anOf, female, isRace, layFlat, lookOf } from './race-remains.js';
@@ -144,8 +144,17 @@ function builtOver(w, grid, e, real) {
   return real.some(o => { const q = w.get(o, 'Position'); return Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3 && !THINGS.has(w.get(o, 'Structure').kind); });
 }
 export function clearRuinAt(w, grid, x, y) {                              // la goma de quien juega
-  for (const e of [...w.query('Structure', 'Position')]) { const p = w.get(e, 'Position'), st = w.get(e, 'Structure'); if (st.kind === 'ruin' && Math.abs(p.x - x - 0.5) < 1.6 && p.y - y - 0.5 > -1 && p.y - y - 0.5 < 2.6) clear(w, grid, e, tileOf(w, grid, e), st.how === 'old' && !flat(st) && st.wear < RUBBLE); }
+  if (!grid.inside(x, y)) return false;
+  let changed = false;
+  for (const e of [...w.query('Structure', 'Position')]) {
+    const p = w.get(e, 'Position'), st = w.get(e, 'Structure');
+    if (st.kind === 'ruin' && Math.abs(p.x - x - 0.5) < 1.6 && p.y - y - 0.5 > -1 && p.y - y - 0.5 < 2.6) {
+      clear(w, grid, e, tileOf(w, grid, e), st.how === 'old' && !flat(st) && st.wear < RUBBLE);
+      changed = true;
+    }
+  }
   if (grid.stubs) grid.stubs = grid.stubs.filter(s => s.i !== y * grid.w + x);
+  return changed;
 }
 function clear(w, grid, e, i, free) {
   const p = w.get(e, 'Position'); burst(p.x, p.y, 'dust');

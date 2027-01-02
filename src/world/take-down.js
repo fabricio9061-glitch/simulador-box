@@ -5,7 +5,7 @@ import { put } from '../entities/inventory.js';
 import { burst } from '../core/fx.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { BUILD, demolish } from './build.js';
-import { drawings, eachTile } from './drawn-room.js';
+import { drawings } from './drawn-room.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
 import { guestsOf } from './indoors.js';
@@ -14,8 +14,13 @@ import { factionOf, scoped, villageById } from './kingdoms.js';
 const KEEP = new Set(['ruin', 'pile', 'memorial', 'mina']);             // los restos y los acopios ya los borra la goma; una tumba se respeta
 // Qué edificio se ve en la casilla (x, y), o null. Si dos se tocan, el que está más adelante.
 export function buildingAt(w, grid, x, y) {
-  let best = null; const i = y * grid.w + x;
-  for (const d of drawings(grid, w)) if (!d.fire && !KEEP.has(d.st.kind)) eachTile(grid, d, j => { if (j === i && (!best || d.y > best.y)) best = d; });
+  if (!grid.inside(x, y)) return null;
+  let best = null;
+  for (const d of drawings(grid, w)) {
+    if (d.fire || KEEP.has(d.st.kind) || (best && best.y >= d.y)) continue;
+    const [left, right, up, down] = d.box;
+    if (x >= d.x + left && x <= d.x + right && y >= d.y + up && y <= d.y + down) best = d;
+  }
   for (const e of w.query('Structure', 'Position')) { const p = w.get(e, 'Position'), st = w.get(e, 'Structure'); if (st.kind === 'dock' && Math.floor(p.x) === x && Math.floor(p.y) === y) best = { e, st, x, y }; }   // el muelle no está en drawings: va sobre el agua
   return best;
 }

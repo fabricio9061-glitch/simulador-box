@@ -1,6 +1,6 @@
-import { RACES } from '../data/races.js?v=916';
-import { NATURE } from '../data/nature-kinds.js?v=916';
-import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=916';
+import { RACES } from '../data/races.js?v=917';
+import { NATURE } from '../data/nature-kinds.js?v=917';
+import { RACE_ORDER, RACE_WORKS } from '../data/race-works.js?v=917';
 // Herramientas, agrupadas por categoría. brush = pincel de terreno, zone = granja, build = obra, spawn = criatura.
 export const TOOLS = [
   { id: 'move',  label: 'Mover',    color: '#9aa6c7', cat: null },
@@ -198,13 +198,13 @@ export const CATS = [
 // Las 6 del menú radial (clic derecho).
 export const RADIAL = ['move', 'raise', 'lower', 'fence', 'cow', 'human'];
 
-import { MAX_SPEED, paceName } from '../core/pace.js?v=916';
-import { iconURL } from './icons.js?v=916';
-import { townIcon } from './icons-town.js?v=916';
-import { landIcon } from './icons-land.js?v=916';
-import { iconHD } from './icons-hd.js?v=916';
-import { lifeIcon } from './icons-life.js?v=916';
-import { makeScenes, sceneOf } from './menu-scenes.js?v=916';
+import { MAX_SPEED, paceName } from '../core/pace.js?v=917';
+import { iconURL } from './icons.js?v=917';
+import { townIcon } from './icons-town.js?v=917';
+import { landIcon } from './icons-land.js?v=917';
+import { iconHD } from './icons-hd.js?v=917';
+import { lifeIcon } from './icons-life.js?v=917';
+import { makeScenes, sceneOf } from './menu-scenes.js?v=917';
 
 // Íconos del mismo estilo que la vaca o el zorro: los de hd-animals (icons) y los dibujados en icons-life.js.
 export const art = (t, icons) => icons?.[t.race ?? t.spawn] ?? landIcon(t.id) ?? townIcon(t.id) ?? lifeIcon(t.id) ?? iconHD(t.id) ?? iconURL(t.id);
@@ -346,6 +346,7 @@ const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, isl
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, cómo se gobiernan, su economía, en qué creen, las noticias, quién manda a los soldados, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
+export const sized = t => !!(t.brush || t.erase || t.nature === 'cut' || (t.zone && t.zone !== 'pile'));
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -395,7 +396,6 @@ export function buildPanel(el, ui) {
   const TOUCH = matchMedia('(pointer:coarse)');
   // El costado: de arriba a abajo, el pincel (si lo que usás tiene tamaño), para qué pueblo es la obra (cada toque pasa al siguiente) y lo que tenés en la mano.
   const side = ui.sideEl; let sideKey = '';
-  const sized = t => !!(t.brush || t.erase || t.nature === 'cut' || (t.zone && t.zone !== 'pile'));
   const syncSide = () => {
     const on = tool.id !== 'move', open = down ? null : tab, build = open === 'build' || (on && tool.cat === 'build' && !tool.erase), T = build ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now);
     const brush = (open === 'terrain' && !((tool.nature || tool.bug) && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;
