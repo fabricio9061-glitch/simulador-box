@@ -3,9 +3,9 @@
 //   arm: busca un arma y algo de comer en su almacén · muster: se junta con los demás alrededor del tótem o de la boca del túnel, hasta que quien guía dice que salen
 //   go: marcha · loot: entra al almacén y se lleva lo que puede · homes: se mete en una casa (world/sack-homes.js) · guard: (si vino a ayudar) pelea con los atacantes y se queda un rato · back: vuelve a su casa
 // A quien no pelea no se le pega. El que se rinde o ve que son muchos menos se vuelve solo.
-import { CRY } from '../../world/war-chief.js?v=908';
-import { award, hates, spooked } from '../../world/renown.js?v=908';
-import { forceOf } from '../../world/mettle.js?v=908';
+import { CRY } from '../../world/war-chief.js?v=909';
+import { award, hates, spooked } from '../../world/renown.js?v=909';
+import { forceOf } from '../../world/mettle.js?v=909';
 import { findPath } from '../pathfinding.js';
 import { tileOf } from '../senses.js';
 import { mindOf } from '../mind.js';
@@ -17,22 +17,22 @@ import { nameOf } from '../../world/family.js';
 import { feel } from '../../world/feelings.js';
 import { armedOf, lancer } from '../../world/armed.js';
 import { allVillages, factionOf } from '../../world/kingdoms.js';
-import { blowNow, engage, jolt } from '../../world/melee.js?v=908';
+import { blowNow, engage, jolt } from '../../world/melee.js?v=909';
 import { attackOf, defenseOf, giveUp, yielded } from '../../world/military.js';
-import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=908';
-import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=908';
+import { raceArmOf, smashed, sweep, volley } from '../../world/race-strike.js?v=909';
+import { homing, invaders, invaderNear, struckBy } from '../../world/invaders.js?v=909';
 import { guardHit } from '../../world/shield.js';
 import { hasSpear, SPEAR_USES } from '../../world/hunting.js';
 import { bundle, count, FOOD, refuses } from '../../world/market.js';
 import { relation } from '../../world/diplomacy.js';
-import { storeOf, viewOf } from '../../world/trade.js?v=908';
-import { canFlash } from '../../world/alien-folk.js?v=908';
-import { settle } from '../../world/umiak.js?v=908';
-import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=908';
-import { goFront, startVisit } from '../doorway.js?v=908';
-import { atHomeDoor, entersHomes, homeFirst, pickHome, roomIn, sackHome, whoseHome } from '../../world/sack-homes.js?v=908';
-import { HANDS, takeSeats } from '../../world/war-fleet.js?v=908';
-import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=908';
+import { storeOf, viewOf } from '../../world/trade.js?v=909';
+import { canFlash } from '../../world/alien-folk.js?v=909';
+import { settle } from '../../world/umiak.js?v=909';
+import { goes, helps, marchers, stoodBy, warLog } from '../../world/race-war.js?v=909';
+import { doorOf as sillOf, goFront, startVisit } from '../doorway.js?v=909';
+import { atHomeDoor, entersHomes, homeFirst, pickHome, roomIn, sackHome, whoseHome } from '../../world/sack-homes.js?v=909';
+import { HANDS, takeSeats } from '../../world/war-fleet.js?v=909';
+import { fleetGo, fleetStep, homeward, lateBoats } from './fleet-steps.js?v=909';
 import { KEEPS, MEALS, ROAD } from './trade-jobs.js';
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), arrived = (ctx, e) => !ctx.w.get(e, 'Mover').path.length, id = v => v?.id ?? 0, room = inv => Math.max(0, (inv.cap ?? 8) - total(inv));
@@ -103,7 +103,7 @@ export const WAR_JOBS = {
       if (M.phase === 'arm') { job.label = M.what === 'help' ? `Agarrando un arma para ir a ayudar a ${U}` : v.band?.sea ? 'Agarrando un arma y tablas para los botes' : `Agarrando un arma: van a marchar contra ${U}`; mv.run = M.what === 'help'; return goTo(ctx, e, home); }
       if (M.phase === 'muster') { M.spot ??= musterSpot(ctx, e, v); job.label = 'Juntándose con los que van a pelear'; return goTo(ctx, e, M.spot, { adjacent: false }) || goTo(ctx, e, home); }
       if (M.phase === 'go') { job.label = M.what === 'help' ? `Corre a ayudar a ${U}` : `Marchando contra ${U}`; mv.run = M.what === 'help'; return goTo(ctx, e, to); }
-      if (M.phase === 'loot') { job.label = `Llevándose lo que puede de ${U}`; mv.run = true; M.hand = lootSpot(ctx, e, u); return (M.hand && goTo(ctx, e, M.hand, { adjacent: false })) || goTo(ctx, e, to); }
+      if (M.phase === 'loot') { job.label = `Llevándose lo que puede de ${U}`; mv.run = true; job.shown = 0; if (sillOf(w, u.storage)) { M.hand = null; return goFront(ctx, e, u.storage) || goTo(ctx, e, to); } M.hand = lootSpot(ctx, e, u); return (M.hand && goTo(ctx, e, M.hand, { adjacent: false })) || goTo(ctx, e, to); }
       if (M.phase === 'homes') { job.shown = 0; mv.run = true; if (M.house == null || !w.has(M.house, 'Structure')) return false; job.label = `Va a entrar en ${whoseHome(w, M.house)}`; return goFront(ctx, e, M.house); }
       if (M.phase === 'guard') { job.label = `Cuidando a la gente de ${U}`; return gap(w.get(e, 'Position'), w.get(u.storage, 'Position')) < 9 || goTo(ctx, e, to); }
       job.label = yielded(w, e, ctx.tick) ? 'Herido, vuelve a su casa' : count(M.got ?? {}) ? `Volviendo con ${bundle(M.got)}` : M.what === 'help' ? `Volviendo de ayudar a ${U}` : 'Volviendo de la pelea'; return goTo(ctx, e, home);
@@ -180,6 +180,7 @@ export const WAR_JOBS = {
         const got = sackHome(ctx, e, v, u, h, true); M.got ??= {}; for (const k in got) M.got[k] = (M.got[k] ?? 0) + got[k]; (M.done ??= []).push(h); return this.onward(ctx, e, job, v, u);
       }
       if (gap(p, w.get(u.storage, 'Position')) > 4.5) { job.ok = this.go(ctx, e, job); return (M.tries = (M.tries ?? 0) + 1) < 5 && job.ok ? 'RUNNING' : this.stuck(ctx, e); }   // mudaron el campamento
+      if (!job.shown && sillOf(w, u.storage)) { job.shown = 1; if (startVisit(ctx, e, u.storage, true)) { job.left = 1; return 'RUNNING'; } }   // por la puerta, como en las casas: nadie mete la mano a través de la pared
       job.left ??= 45; job.act = 'pat'; if (--job.left > 0) return 'RUNNING'; job.act = null;
       const st = storeOf(w, u), inv = w.get(e, 'Inventory'), r = relation(v, id(u)), T = viewOf(w, v), had = M.got ?? {}; M.got = {};
       for (const k of [...Object.keys(r.taken ?? {}), ...FOOD]) { if (refuses(T, k)) continue; const q = take(st, k, Math.min(room(inv), Math.ceil(countOf(st, k) / 2))); if (q > 0) { put(inv, k, q); M.got[k] = (M.got[k] ?? 0) + q; } }   // la mitad de lo que hay, como mucho: vienen a cobrarse, no a matarlos de hambre
