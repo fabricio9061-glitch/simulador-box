@@ -6,7 +6,7 @@ import { AFOOT } from './ford.js';
 import { BOATS, seaRoute } from './fishing.js';
 import { asAnyone } from './height.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { atWarWith, harbor } from './trade.js?v=906';
+import { atWarWith, harbor } from './trade.js?v=907';
 
 const id = v => v.id ?? 0, OLD = 20 * TICKS_PER_DAY;                       // si hace más que esto que nadie va, la ruta se ve apagada
 const spot = (w, e) => { const p = e != null && w.get(e, 'Position'); return p ? [Math.floor(p.x), Math.floor(p.y)] : null; };

@@ -17,11 +17,11 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { foodIn, FOODS } from '../ai/jobs/villager-jobs.js';
 import { ITEM_NAMES } from './build.js';
-import { count, eco, formOf, freeIn, give, homeTax, live, log, longing, mine, note, owned } from './economy.js?v=906';
+import { count, eco, formOf, freeIn, give, homeTax, live, log, longing, mine, note, owned } from './economy.js?v=907';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { bond, opinion } from './social.js';
-import { SPOIL } from './workshops.js?v=906';
+import { SPOIL } from './workshops.js?v=907';
 
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const COMMON = new Set(['wheat', 'fat', 'oil']);                           // de todos: el trigo va al molino, a los corrales y a la siembra; la grasa y el aceite, a las lámparas
@@ -30,7 +30,7 @@ const goesHome = k => FOODS[k] != null && !COMMON.has(k);
 const KEEP = { share: -0.12, gift: -0.05, barter: 0.08, market: 0.14, tribute: 0 }, SIZE = { share: 0.6, gift: 0.85, barter: 1, market: 1.15, tribute: 1 };
 
 // ---- qué hay ----
-const isHome = (w, h) => h != null && w.has(h, 'Structure') && !w.get(h, 'Structure').loose && !!w.get(h, 'Structure').owners;
+export const isHome = (w, h) => h != null && w.has(h, 'Structure') && !w.get(h, 'Structure').loose && !!w.get(h, 'Structure').owners;
 export const homeOfOne = (w, e) => { const h = w.get(e, 'Home')?.hut; return isHome(w, h) ? h : null; };
 export const pantryOf = (w, h) => (h != null && w.has(h, 'Structure') ? w.get(h, 'Inventory') ?? null : null);
 export const homeFood = (w, e) => foodIn(pantryOf(w, homeOfOne(w, e)));     // la comida que hay en su casa
