@@ -1,3 +1,4 @@
+import { finishSteps } from '../core/slices.js';
 import { voiceOf } from './polity.js?v=942';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, placePlan } from './build.js';
@@ -261,11 +262,17 @@ export function workshopSystem(w, grid, village, tick) {
 
 // El lugar del molino, guardado desde que hay campo (kept.js). Se busca de nuevo si algo lo arruinó, y se suelta cuando la obra empieza o si el pueblo ya tiene uno.
 const MILL_TOWN = 20;
-export function keepMill(w, grid, village, tick, people) {
-  const id = village.id ?? 0, L = (grid.kept ?? []).filter(k => k.v !== id); let at = village.millAt ?? null; grid.kept = L;   // suelto el mío para poder mirar si todavía entra
+export function keepMill(...args) { return finishSteps(keepMill.parts(...args)); }
+keepMill.parts = function* (w, grid, village, tick, people) {
+  const id = village.id ?? 0, kept = grid.kept ?? [], L = kept.filter(k => k.v !== id); let at = village.millAt ?? null; grid.kept = L;   // suelto el mío para poder mirar si todavía entra
   if (has(w, village.mill) || grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) at = null;
   else if (at && tick % 600 === 0 && !unplowed(grid, id, at, () => canHut(grid, ...at))) at = null;
-  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) { const s = hutSite(grid, village, 'mill') ?? (tick % 900 === 0 ? unplowed(grid, id, null, () => hutSite(grid, village, 'mill')) : null); if (s) at = [s[0], s[1]]; }
+  if (!at && !has(w, village.mill) && people >= MILL_TOWN && village.fields?.length && tick % 300 === 0 && !grid.planList.some(i => grid.plan[i] === BUILD.MILL && grid.planOwner[i] === id)) {
+    // Si soltó una reserva o levantó el campo para probar, terminar antes de volver a dibujar.
+    const first = L.length === kept.length ? yield* hutSite.parts(grid, village, 'mill') : hutSite(grid, village, 'mill');
+    const s = first ?? (tick % 900 === 0 ? unplowed(grid, id, null, () => hutSite(grid, village, 'mill')) : null);
+    if (s) at = [s[0], s[1]];
+  }
   if (at) clearPlot(grid, id, at);
   village.millAt = at; if (at) grid.kept = [...L, { v: id, x: at[0], y: at[1] }];
 }
