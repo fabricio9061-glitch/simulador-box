@@ -2,13 +2,13 @@
 // animal (su tarea, su estado, lo que le llamó la atención) en lo que el cuerpo intenta hacer.
 // Sin borde negro: el contorno es un tono oscuro del propio pelaje; sin rayas: el jaguar lleva rosetas sueltas, al azar,
 // distintas en cada uno.
-import { eyeInk } from './hurt-now.js?v=924';
-import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=924';
-import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=924';
-import { babyScaled } from './young.js?v=924';
-import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=924';
+import { eyeInk } from './hurt-now.js?v=925';
+import { jaguarAct, jaguarMotion, jaguarPoses, foePoints, nowTick } from './jaguar-acts.js?v=925';
+import { newBody, stepBody, paintBody, bodyKey, snout, rot, mix, shade, px, R, line, oval, voval, flesh, limb } from './body.js?v=925';
+import { babyScaled } from './young.js?v=925';
+import { hugs, motion, bake, now, blink, clamp } from './rig-kit.js?v=925';
 import { dozing } from '../world/critter-mind.js';
-import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=924';
+import { embraced, hangs, teeth, critterGesture, fitBlow, joltPose, takeBlow } from './gestures.js?v=925';
 
 const DOWN = Math.PI / 2;
 // ---------------------------------------------------------------- lobo

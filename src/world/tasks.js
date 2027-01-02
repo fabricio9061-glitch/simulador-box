@@ -10,16 +10,16 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
-import { townFood } from './pantry.js?v=924';
+import { townFood } from './pantry.js?v=925';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=924';
-import { dutyOf } from './discipline.js?v=924';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=924';
-import { clutterIn } from './clearing.js?v=924';
-import { bothersIn } from './in-the-way.js?v=924';
+import { vowOf } from './together.js?v=925';
+import { dutyOf } from './discipline.js?v=925';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=925';
+import { clutterIn } from './clearing.js?v=925';
+import { bothersIn } from './in-the-way.js?v=925';
 import { troughs } from './troughs.js';
-import { pensOf } from './ranch.js?v=924';
+import { pensOf } from './ranch.js?v=925';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },

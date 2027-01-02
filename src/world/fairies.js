@@ -8,11 +8,11 @@
 // · Se hacen invisibles. Son orgullosas: se ofenden fácil y se acuerdan, para bien y para mal. Al que les deja leche, pan o miel lo ayudan; al otro, lo embrujan.
 // · Hacen travesuras: le enredan el pelo al que duerme. Le tienen miedo al hierro. Curan y salvan vidas, cuando quieren.
 // Cada una decide sola si baila, si cura, si perdona o si molesta. Come de verdad: néctar de las flores, fruta, bayas y lo que le dejan. La gente: fairy-folk.js.
-import { slayer } from './unicorn-curse.js?v=924';
+import { slayer } from './unicorn-curse.js?v=925';
 import { onesOf } from './kinds.js';
 import { being } from './being.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=924';
+import { YEAR } from '../core/calendar.js?v=925';
 import { clamp } from '../core/math.js';
 import { hash } from '../core/rng.js';
 import { burst, floatText } from '../core/fx.js';
@@ -23,13 +23,13 @@ import { trunkAt } from './monkeys.js';
 import { treeAt } from './trees.js';
 import { setHerb } from './harvest.js';
 import { canHerb } from './no-overlap.js';
-import { bless } from './bless.js?v=924';
+import { bless } from './bless.js?v=925';
 import { mindOfC, notices, scared, fleeScale } from './critter-mind.js';
 import { nameOf } from './family.js';
 import { countOf } from '../entities/inventory.js';
 import { SPECIES } from '../data/species.js';
 import { PLANTS, PLANT_OF } from '../data/harvest.js';
-import { ownHours } from '../ai/own-hours.js?v=924';
+import { ownHours } from '../ai/own-hours.js?v=925';
 import { decide } from '../ai/critter-brain.js';
 import { findFruit, pickings, biteFruit } from '../ai/forage.js';
 import { remember } from '../ai/mind.js';
@@ -256,14 +256,14 @@ export function releaseFairy(grid, x, y, rng, tick, swam = '') {
 export function restFairy(c, o) { for (const k of ['who', 'next', 'site', 'giftAt', 'cd']) delete o[k]; if (!['sleep', 'sit', 'stand'].includes(c.s)) { o.s = 'hover'; o.t = 20; } }
 
 // ---- la ficha ----
-export function fairyDoing(o, tick = 0) {
+export function fairyDoing(o) {
   const f = o.sex === 'F', a = f ? 'a' : 'o', P = { mend: 'yendo a ayudar a alguien que está herido', tangle: 'yendo a hacerle una travesura a uno que duerme', dance: 'yendo a la ronda', gift: 'yendo a ver qué le dejaron', sip: 'volando hacia una flor', bite: 'yendo a buscar fruta', sleep: 'volviendo a su árbol a dormir', sit: 'volviendo a su árbol' };
   const s = o.s === 'fly' ? (o.v > WING ? '¡escapando!' : P[o.next] ?? 'volando de acá para allá') : { sleep: `dormid${a} en su árbol`, sit: `sentad${a} en una rama, mirando`, stand: 'parada en el pasto', hover: 'en el aire, mirando alrededor', dance: 'bailando en ronda', sip: 'tomando el néctar de una flor', bite: 'comiendo fruta', gift: 'comiendo lo que le dejaron', mend: 'curando a un herido', tangle: 'enredándole el pelo a uno que duerme' }[o.s] ?? 'pensando';
-  return `${f ? s : s.replace('parada', 'parado')}${veiled(o, tick) ? ', invisible' : ''}`;
+  return f ? s : s.replace('parada', 'parado');   // que esté invisible es un estado, no lo que hace: va arriba, con su dibujo (stateTags, main.js)
 }
 export function fairyInfo(grid, o) {
   const w = grid._w, L = o.favor ?? [], who = ok => { const N = []; for (let k = 0; k < L.length; k += 2) if (ok(L[k + 1]) && w?.has(L[k], 'Person')) N.push(nameOf(w, L[k])); return N.slice(0, 2).join(' y '); }, good = who(v => v > 0.3), bad = who(v => v < CROSS);
-  return `<strong>Hada</strong>${fairyDoing(o, grid.tickNow ?? 0)}${o.home >= 0 ? '' : ' · Sin árbol donde vivir'}${good ? ` · Quiere a ${good}` : ''}${bad ? ` · Está ofendida con ${bad}` : ''} · Vive en un árbol y duerme de día. De noche baila con las otras, y donde bailan sale un círculo de hongos. Se hace invisible si alguien se acerca. Al que le deja leche, pan o miel le trae suerte; al que le corta el árbol, lo contrario. Las alas son de luz: solo se le ven cuando vuela`.replace('ofendida', o.sex === 'F' ? 'ofendida' : 'ofendido');
+  return `<strong>Hada</strong>${fairyDoing(o)}${o.home >= 0 ? '' : ' · Sin árbol donde vivir'}${good ? ` · Quiere a ${good}` : ''}${bad ? ` · Está ofendida con ${bad}` : ''} · Vive en un árbol y duerme de día. De noche baila con las otras, y donde bailan sale un círculo de hongos. Se hace invisible si alguien se acerca. Al que le deja leche, pan o miel le trae suerte; al que le corta el árbol, lo contrario. Las alas son de luz: solo se le ven cuando vuela`.replace('ofendida', o.sex === 'F' ? 'ofendida' : 'ofendido');
 }
 export function fairyThought(o, tick = 0) {
   if (o.s === 'fly' && o.v > WING) return '¡Hierro! ¡Lejos, lejos!'.replace('¡Hierro! ', o.scareK ? '¡Hierro! ' : '¡Me vio! ');

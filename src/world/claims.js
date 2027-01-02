@@ -10,17 +10,17 @@
 //   mueve, así que se mira a cada paso dónde está (trackAbroad); si la presa cruza la frontera, el cazador decide si la sigue.
 // Lo que un reino hace cuando le falta algo (comerciar, fundar, pelear) está en royal-needs.js.
 import { mainMeat, meatIn } from '../entities/meat.js';
-import { believes } from './tidings.js?v=924';
-import { forceOf } from './mettle.js?v=924';
+import { believes } from './tidings.js?v=925';
+import { forceOf } from './mettle.js?v=925';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, capitalOf } from './realm.js?v=924';
-import { temperOf } from './society.js?v=924';
+import { realmId, capitalOf } from './realm.js?v=925';
+import { temperOf } from './society.js?v=925';
 import { relation } from './diplomacy.js';
 import { bond } from './social.js';
 import { nameOf } from './family.js';
 import { lifeStage } from '../entities/spawn.js';
-import { fairyGlade } from './fairy-folk.js?v=924';
+import { fairyGlade } from './fairy-folk.js?v=925';
 import { countOf, take, put } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { floatText, burst } from '../core/fx.js';
