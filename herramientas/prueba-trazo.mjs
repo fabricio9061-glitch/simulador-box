@@ -124,6 +124,35 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   await trazo([x + 5, y + 3], [x + 6, y + 4]);
   assert.equal((await leer(x + 6, y + 3))[0], 0);
   assert.equal((await leer(x + 5, y + 4))[0], cerca);
+  // Detrás del techo se ve pasto: la cerca entra en toda esa fila. Donde está dibujada la casa, no, y el cartel dice qué es.
+  const casa = await pag.evaluate(async () => {
+    const s = __sb, g = s.grid, W = g.w, B = await import('/src/world/build.js'), H = await import('/src/world/housing.js');
+    const V = /main\.js\?v=(\d+)/.exec(await (await fetch('/index.html')).text())[1], R = await import(`/src/world/raise-works.js?v=${V}`), N = await import('/src/world/no-overlap.js');
+    const [cx, cy] = s.village.center; let at = null, bd = 1e9;
+    for (let y = 8; y < g.h - 8; y++) for (let x = 8; x < W - 8; x++) {
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < bd && H.canHut(g, x, y) && !R.crowded(s.world, g, x, y, B.BUILD.HUT) && [-2, -1, 0, 1, 2].every(a => !B.planObstacle(g, x + a, y - 3, B.BUILD.FENCE) && !g.ore?.[(y - 3) * W + x + a] && !g.built[(y - 3) * W + x + a])) { bd = d; at = [x, y]; }
+    }
+    const [hx, hy] = at, i = hy * W + hx;
+    B.placePlan(g, hx, hy, B.BUILD.HUT, s.village.id ?? 0); R.buildNow(s.world, g, s.village, i, s.clock.tick);
+    return { at, nombre: [...s.world.query('Structure', 'Position')].map(e => [s.world.get(e, 'Structure'), s.world.get(e, 'Position')]).find(([, p]) => Math.floor(p.x) === hx && Math.floor(p.y) === hy)[0].name };
+  });
+  const [hx, hy] = casa.at;
+  await trazo([hx - 2, hy - 3], [hx + 2, hy - 3]);
+  for (let a = -2; a <= 2; a++) assert.equal((await leer(hx + a, hy - 3))[0], cerca, `cerca detrás del techo, columna ${a}`);
+  await trazo([hx, hy - 1]);
+  assert.equal((await leer(hx, hy - 1))[0], 0, 'no hay cerca encima de la casa');
+  await pag.mouse.move(640, 321); await pag.mouse.move(640, 320);
+  const cartel = await pag.evaluate(() => {
+    const C = CanvasRenderingContext2D.prototype, dibujar = C.fillText, textos = [];
+    C.fillText = function (s, ...r) { textos.push(s); return dibujar.call(this, s, ...r); };
+    try { __sb.draw(); } finally { C.fillText = dibujar; }
+    return textos;
+  });
+  assert.ok(casa.nombre && cartel.includes(casa.nombre), `el cartel dice ${casa.nombre}: ${cartel}`);
+  const mal = await pag.evaluate(async () => Object.keys((await import('/src/world/no-overlap.js')).overlaps(__sb.grid, __sb.world)).filter(k => k.startsWith('cerca')));
+  assert.deepEqual(mal, [], 'ninguna cerca encimada');
+  if (process.env.FOTO) await pag.screenshot({ path: process.env.FOTO });
   await elegir('erase');
   await trazo([x + 2, y]);
   for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 0 || dx === 4 ? cerca : 0, 'la goma de 3 × 3 solo borra los tres postes centrales');

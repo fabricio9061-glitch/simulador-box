@@ -1,8 +1,8 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v917. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v918. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
-**Cercas y pinceles, v917.** Al derribar una ruina o un acopio en pausa podía quedar el suelo ocupado hasta el próximo paso. Al soltar también podía faltar el último tramo. Ambos casos están corregidos. Falta comprobar el punto exacto de la captura del dueño si aparece esa partida.
+**Cercas y pinceles, v917.** Al derribar una ruina o un acopio en pausa podía quedar el suelo ocupado hasta el próximo paso. Al soltar también podía faltar el último tramo. Ambos casos están corregidos. El lugar de la captura del dueño era la fila vacía detrás del techo de una casa: corregido en la v918. Falta medir lo mismo en las construcciones de las otras razas, donde las cercas siguen respetando todo el recuadro.
 
 - Pasaron las 40 pruebas de `node --test herramientas/prueba-*.mjs`. La de `prueba-trazo.mjs` usa Playwright y Chromium. Comprueba el acopio en pausa, la suelta sin evento de movimiento, la diagonal al lado de un campo, agua profunda, medidas y borrado. Con un corral de prueba de 9 por 5 se cerraron las 24 casillas del contorno.
 - En pantalla táctil simulada se agrandó el mapa con dos dedos sin borrar ninguno de los siete postes. Con un dedo y Derribar de 3 por 3 se fueron los tres del centro. `revisar.mjs` completó dos días en la isla 2026 con 12 personas sin errores.
