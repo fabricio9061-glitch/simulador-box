@@ -3,15 +3,15 @@
 // · A pie va cada uno. Por mar va uno remando y los demás sentados en el mismo barco (T.lead: quién lo lleva).
 // · En la isla de hielo, sin bote no se va nadie: sigue viviendo ahí, peleado y todo. Si sabe hacerlo, se pone a armarlo (Brain.exit), y cuando está
 //   listo cruza. El bote queda del otro lado, y a la larga lo devuelve la corriente (umiak.js).
-import { custom } from './customs.js?v=930';
-import { welcomed } from './life.js?v=930';
+import { custom } from './customs.js?v=931';
+import { welcomed } from './life.js?v=931';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
 import { childrenOf, nameOf } from './family.js';
-import { moveTo } from './realm.js?v=930';
-import { wed } from './neander-ties.js?v=930';
-import { harbor, idleShip, log, waysTo } from './trade.js?v=930';
+import { moveTo } from './realm.js?v=931';
+import { wed } from './neander-ties.js?v=931';
+import { harbor, idleShip, log, waysTo } from './trade.js?v=931';
 
 const id = v => v.id ?? 0, NEAR = 70, OVERSEAS = 110, GIVE_UP = 8 * TPD;
 const lives = (w, e, v) => w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass') && w.has(e, 'Home') && (w.get(e, 'Home').village ?? 0) === id(v);
