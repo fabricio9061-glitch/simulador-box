@@ -9,15 +9,15 @@
 //   sale nadie. Los de la guardia de noche no van: de día duermen. (Pedido del dueño, 2 ene.)
 // · Si le hace frente (holds): el que está de ronda o acompañando mide a la fiera antes de correr. Contra una sola se planta y la espanta
 //   (confront, en watch.js); contra la manada entera se va como cualquiera.
-import { offDuty } from './motherhood.js?v=942';
+import { offDuty } from './motherhood.js?v=943';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { fearFor } from '../ai/temper.js';
 import { opinion, FOE } from './social.js';
-import { captainOf } from './discipline.js?v=942';
-import { temperOf } from './society.js?v=942';
+import { captainOf } from './discipline.js?v=943';
+import { temperOf } from './society.js?v=943';
 import { hostilesNear } from './military.js';
-import { fit, nightWatch } from './watch.js?v=942';
+import { fit, nightWatch } from './watch.js?v=943';
 
 const at = (w, e) => w.get(e, 'Position'), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 const townOf = (w, e) => w.get(e, 'Home')?.village ?? 0;
