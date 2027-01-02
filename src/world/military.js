@@ -1,19 +1,20 @@
-import { voiceOf } from './polity.js?v=942';
-import { custom, guardK } from './customs.js?v=942';
-import { knowsWar } from './tidings.js?v=942';
-import { dread, lost } from './renown.js?v=942';
+import { unfit } from './motherhood.js?v=943';
+import { voiceOf } from './polity.js?v=943';
+import { custom, guardK } from './customs.js?v=943';
+import { knowsWar } from './tidings.js?v=943';
+import { dread, lost } from './renown.js?v=943';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { BUILD, placePlan } from './build.js';
 import { hutSite } from './housing.js';
 import { nameOf } from './family.js';
 import { enemiesOf } from './diplomacy.js';
-import { invaders, inTown } from './invaders.js?v=942';
-import { spotted } from './watch.js?v=942';
+import { invaders, inTown } from './invaders.js?v=943';
+import { spotted } from './watch.js?v=943';
 import { mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
-import { RACE_ARMS } from '../data/race-arms.js?v=942';
-import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=942';
+import { RACE_ARMS } from '../data/race-arms.js?v=943';
+import { armsWill, fitForArms, quitsArms, whyArms } from './own-call.js?v=943';
 
 // Ejército de la aldea: cuando hay lobos cerca o la aldea crece hacen falta soldados, y se ofrece el que tiene ganas (own-call.js). Nadie va obligado: el líder
 // manda levantar un cuartel, y los soldados entrenan, se arman, patrullan y defienden.
@@ -89,7 +90,7 @@ export function militarySystem(w, grid, village, tick) {
   if (soldiers.length < want) {                                          // hace falta otro: se ofrece el que más ganas tiene. Si nadie quiere, no hay
     const sees = e => (village.threatUntil ?? 0) > tick || (foes.length > 0 && knowsWar(w, e, tick));   // el que no se enteró de la guerra no se ofrece por ella (tidings.js)
     let pick = null, best = war ? 0.5 : 0.46;
-    for (const e of adults) { if (w.has(e, 'Soldier') || w.has(e, 'Leader') || !fitForArms(w, e) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = armsWill(w, e, L, sees(e)); if (k > best) { best = k; pick = e; } }
+    for (const e of adults) { if (w.has(e, 'Soldier') || w.has(e, 'Leader') || !fitForArms(w, e) || unfit(w, e, tick) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = armsWill(w, e, L, sees(e)); if (k > best) { best = k; pick = e; } }
     if (pick != null) {
       const why = whyArms(w, pick, war && knowsWar(w, pick, tick), sees(pick)); w.add(pick, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick });
       log(village, tick, `${nameOf(w, pick)} se ofreció como ${word(pick)}: ${why}`);

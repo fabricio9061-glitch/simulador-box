@@ -58,9 +58,9 @@ function wrap(skin, hair, cloth, pick) {
   M.forEach((r, j) => [...r].forEach((k, i) => { if (k === ' ') return; x.fillStyle = k === 'd' ? cloth : C[k]; x.fillRect(i, j, 1, 1); if (k === 'd') { x.fillStyle = 'rgba(60,30,30,0.28)'; x.fillRect(i, j, 1, 1); } }));
   WRAPS.set(key, c); return c;
 }
-export function drawSwaddled(ctx, x, by, s, { skin, hair, face, back, lying, seed, picked, ms }) {
+export function drawSwaddled(ctx, x, by, s, { skin, hair, face, back, lying, seed, picked, ms, swim }) {
   const img = wrap(skin, hair, CLOTH[seed % CLOTH.length], picked), rock = Math.round(Math.sin(ms / 700 + seed) * 0.6);
-  if (back && !lying) return;                                              // de espaldas la tapa el cuerpo de la madre
-  ctx.save(); ctx.translate(Math.round(x + (lying ? -6 : 2.5) * face * s), Math.round(by - (lying ? 7 : 18 + rock) * s)); if (face < 0) ctx.scale(-1, 1);
+  if (back && !lying && !swim) return;                                              // de espaldas la tapa el cuerpo de la madre
+  ctx.save(); ctx.translate(Math.round(x + (lying ? -6 : swim ? -5 : 2.5) * face * s), Math.round(by - (lying ? 7 : (swim ? 21 : 18) + rock) * s)); if (face < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, Math.round(-4.5 * s), 0, 9 * s, 8 * s); ctx.restore();
 }
