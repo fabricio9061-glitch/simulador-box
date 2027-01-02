@@ -7,7 +7,7 @@ import { onesOf } from '../world/kinds.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=912';
+import { YEAR } from '../core/calendar.js?v=914';
 import { ready, taste, kin } from './growing.js';
 
 export const FLEDGE = 0.27;                                              // más o menos a qué edad se va el patito (años)
