@@ -9,19 +9,20 @@
 //   buscar su propio lugar, y ahí, caminando por arriba, es cuando más las cazan búhos, zorros y gatos.
 // Decisiones del juego: un mes son dos días. La que viene mal comida no entra en celo, y la que comió justo tiene menos crías: así no nacen
 // más topos que los que la tierra puede llenar.
+import { canMilk, milk } from './reserves.js';
 import { sleeps } from '../ai/sleep.js';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { clamp } from '../core/math.js';
 import { burst } from '../core/fx.js';
-import { YEAR } from '../core/calendar.js?v=911';
+import { YEAR } from '../core/calendar.js?v=912';
 import { fed } from './vitals.js';
 import { onBirth, labor } from './critter-birth.js';
 import { groundVia } from './ground-path.js';
 import { bornAt, goingHome, homeward, rateAt } from './habitat.js';
 import { die, mindOfC, scared } from './critter-mind.js';
-import { accepts, farFor, inMood } from '../ai/own-hours.js?v=911';
+import { accepts, farFor, inMood } from '../ai/own-hours.js?v=912';
 import { smellIsoca, isocaMeal } from './toritos.js';
 import { smellWorm, wormMeal } from './worms.js';
 import { steer } from './steer.js';
@@ -207,7 +208,7 @@ onBirth('mole', (grid, rng, f, tick, k, n) => {
 function pupStep(grid, rng, o, tick) {
   const m = o.mom, age = tick - (o.born ?? tick);
   if (tick % 20 === 0) {
-    if (m && !m.gone && m.s === 'nest' && (m.vf ?? 0) > 0.15 && (o.vf ?? 0) < 0.95) { o.vf = Math.min(1, (o.vf ?? 0) + 0.03); m.vf = Math.max(0, m.vf - 0.0025); }   // mama cuando la madre vuelve al nido
+    if (m && !m.gone && m.s === 'nest' && canMilk(m, 0.15) && (o.vf ?? 0) < 0.95) { o.vf = Math.min(1, (o.vf ?? 0) + 0.03); milk(m, 0.0025); }   // mama cuando la madre vuelve al nido
     if ((o.vf ?? 0) > 0.25) o.sz = Math.min(0.85, (o.sz ?? 0.3) + 0.55 * 20 / NURSE);
   }
   if ((m && !m.gone && age < NURSE + (o.ph % 1) * DAY * 0.4) || (o.sz ?? 0) < 0.6) return;
