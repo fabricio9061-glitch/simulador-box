@@ -7,13 +7,13 @@ import { hash } from '../../core/rng.js';
 import { floatText } from '../../core/fx.js';
 import { goTo, walking } from '../meerkats.js';
 import { mindOf } from '../mind.js';
-import { spite } from '../own-way.js?v=950';
+import { spite } from '../own-way.js?v=951';
 import { clearSpot } from './plague-jobs.js';
 import { feel } from '../../world/feelings.js';
 import { bond, opinion } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
-import { wrong, fit } from '../../world/brawl.js?v=950';
-import { afterUni, isUni, quit } from '../../world/unicorn-folk.js?v=950';
+import { wrong, fit } from '../../world/brawl.js?v=951';
+import { afterUni, isUni, quit } from '../../world/unicorn-folk.js?v=951';
 
 const at = (w, e) => w.get(e, 'Position'), look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; }, gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);

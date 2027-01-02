@@ -11,15 +11,15 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
-import { atHome, homeOf } from '../ai/bedtime.js?v=950';
+import { atHome, homeOf } from '../ai/bedtime.js?v=951';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { kin, tally } from './brawl.js?v=950';
-import { rulerOf } from './peoples.js?v=950';
-import { newsExile, newsOf } from './tidings.js?v=950';
+import { kin, tally } from './brawl.js?v=951';
+import { rulerOf } from './peoples.js?v=951';
+import { newsExile, newsOf } from './tidings.js?v=951';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', townOf = (w, e) => w.get(e, 'Home')?.village ?? 0, one = s => (s ?? 'alguien').split(' ')[0];
 const alive = (w, e) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass'), flesh = (w, e) => (w.get(e, 'Brain').flesh ??= {});
