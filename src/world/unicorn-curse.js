@@ -1,5 +1,5 @@
 // El unicornio muerto y la maldición. Lo pidió el dueño (1 ene); lo que se charló está en docs/REGLAS.md.
-// · De verdad se contaba que el cuerno sacaba el veneno y limpiaba el agua (en.wikipedia.org/wiki/Unicorn_horn), y que la carne era tan amarga que nadie la comía
+// · De verdad se contaba que el cuerno sacaba el veneno, y lo vendían raspado (en.wikipedia.org/wiki/Unicorn_horn), y que la carne era tan amarga que nadie la comía
 //   (Ctesias y Eliano, theoi.com/Thaumasios/HippoiMonokerata.html). La maldición no está en esas leyendas: es del juego.
 // · El que lo mata queda marcado de por vida: el título (world/renown.js, 'unicorn') y una mancha oscura en la mano. Los unicornios y las hadas le escapan siempre.
 // · El que come su carne se salva de morirse, pero queda con media vida: pálido, sin fuerza, y casi nada lo alegra. A los días se le apaga y quiere más.
@@ -10,28 +10,30 @@
 // brain.curse: { at, last, n, why, dying, power (1 a 0: la fuerza que le queda), way ('hunt'|'hold'|'rest'), wayAt, voice (0 a 1), next, hush, say, heard, held, heeded, folk: { quién: 'miedo'|'cuida'|'nada' }, askAt }
 //   (at: cuándo comió. El que solo mató no lo tiene, pero oye la voz igual)
 // brain.umeat: { n, at }: la carne que guardó para sí. Nunca va al almacén, así nadie la come sin saber.   brain.uniBody: el cuerpo que vio.   brain.cleansed: cuándo lo perdonaron.
+// st.uflesh, en la casa (Structure): { n, at, by, knows: [quiénes saben] }: la que alguien dejó en su casa. No está en el Inventory a propósito: así nadie la reparte, la lleva al almacén ni la convida.
+//   El que la guardó decide si avisa. El que no sabe puede encontrarla buscando qué comer: unos la escupen y otros la comen (findFlesh, que llama EatStored en ai/jobs/villager-jobs.js).
 // Las tareas: ai/jobs/unicorn-curse-jobs.js.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=905';
+import { hourOf } from '../core/calendar.js?v=906';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
 import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
-import { spite } from '../ai/own-way.js?v=905';
-import { sentence } from './orders.js?v=905';
+import { spite } from '../ai/own-way.js?v=906';
+import { sentence } from './orders.js?v=906';
 import { allVillages } from './kingdoms.js';
 import { canPile } from './stockpile.js';
 import { childrenOf, nameOf } from './family.js';
 import { bond, foesOf, opinion } from './social.js';
-import { creed } from './faith.js?v=905';
+import { creed } from './faith.js?v=906';
 import { feel } from './feelings.js';
-import { award } from './renown.js?v=905';
-import { wrong } from './brawl.js?v=905';
-import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=905';
+import { award } from './renown.js?v=906';
+import { wrong } from './brawl.js?v=906';
+import { afterUni, isUni, mourns, greedOf } from './unicorn-folk.js?v=906';
 
 export const LASTS = 4 * TPD, HORN_USES = 8;
-const KEEPS = 4 * TPD, HARD = new Set(['mutageno', 'zombie']), EYES = 7.5;
+const KEEPS = 4 * TPD, HOME_KEEPS = 10 * TPD, HARD = new Set(['mutageno', 'zombie']), EYES = 7.5;
 const at = (w, e) => w.get(e, 'Position'), gap = (w, a, b) => { const p = at(w, a), q = at(w, b); return p && q ? Math.hypot(p.x - q.x, p.y - q.y) : 1e9; };
 const tally = (grid, k) => { const E = (grid.eth ??= {}); E[k] = (E[k] ?? 0) + 1; }, news = (grid, t) => (grid.uniNews ??= []).push(t);
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F', first = (w, e) => (w.has(e, 'Person') ? nameOf(w, e).split(' ')[0] : 'alguien');
@@ -72,15 +74,43 @@ export function keepFlesh(w, e, c, tick) {
 }
 
 // ---- el que la come ----
-export function eatFlesh(w, grid, e, tick, { by = null, bag = false } = {}) {
+export function eatFlesh(w, grid, e, tick, { by = null, bag = false, blind = null } = {}) {
   const b = w.get(e, 'Brain'), K0 = b?.curse; if (!b || b.mad?.z || !w.has(e, 'Person')) return false;
   const ail = ailing(w, e), h = w.get(e, 'Health'), s = w.get(e, 'Sick'), v = w.get(e, 'Vital'), n = w.get(e, 'Needs'), again = K0?.at != null; if (bag && b.umeat) { if (--b.umeat.n <= 0) b.umeat = undefined; }
-  b.curse = { ...K0, at: K0?.at ?? tick, last: tick, n: (K0?.n ?? 0) + 1, why: K0?.why ?? ail ?? 'probar', dying: K0?.dying || ail != null && ail !== 'hambre', power: 1, way: undefined, wayAt: undefined, voice: Math.min(1, Math.max(0.25, K0?.voice ?? 0) + (again ? 0.15 : 0.05)), next: K0?.next ?? tick + TPD * 0.25, folk: K0?.folk ?? {} };
+  b.curse = { ...K0, at: K0?.at ?? tick, last: tick, n: (K0?.n ?? 0) + 1, why: K0?.why ?? (blind ? 'sinsaber' : ail ?? 'probar'), dying: K0?.dying || ail != null && ail !== 'hambre', power: 1, way: undefined, wayAt: undefined, voice: Math.min(1, Math.max(0.25, K0?.voice ?? 0) + (again ? 0.15 : 0.05)), next: K0?.next ?? tick + TPD * 0.25, folk: K0?.folk ?? {} };
   h.hp = Math.max(h.hp, h.max * 0.85); h.venom = 0; if (s && !HARD.has(s.kind)) w.remove(e, 'Sick'); if (v) { v.injury = null; if (v.ill && !HARD.has(v.ill.k)) v.ill = null; } b.zbit = undefined; b.speared = undefined; if (n) n.hunger = Math.min(1, n.hunger + 0.35);
   const K = b.uni; if (K) { K.greed = 0; K.why = undefined; } const p = at(w, e), f = fem(w, e);
   burst(p.x, p.y - 0.5, 'dust'); feel(w, e, 'tristeza', again ? 'volvió a comer la carne del unicornio' : 'comió la carne del unicornio, y algo se le apagó adentro', tick, TPD / 4); tally(grid, again ? 'unicornioVuelveAComer' : 'unicornioCarne');
-  news(grid, again ? `${nameOf(w, e)} volvió a comer carne de unicornio` : `${nameOf(w, e)} ${ail ? `${AIL[ail][f ? 1 : 0]}${by != null ? `. ${nameOf(w, by)} le dio carne de unicornio` : ', y comió carne de unicornio'}: se salvó, pero quedó con media vida` : 'probó la carne del unicornio: quedó con media vida'}`);
+  news(grid, blind ? `${nameOf(w, e)} encontró en su casa una carne rara y la comió sin saber que era de unicornio: quedó con media vida` : again ? `${nameOf(w, e)} volvió a comer carne de unicornio` : `${nameOf(w, e)} ${ail ? `${AIL[ail][f ? 1 : 0]}${by != null ? `. ${nameOf(w, by)} le dio carne de unicornio` : ', y comió carne de unicornio'}: se salvó, pero quedó con media vida` : 'probó la carne del unicornio: quedó con media vida'}`);
   return true;
+}
+// ---- la que guardan en casa ----
+const hutOf = (w, e) => { const h = w.get(e, 'Home')?.hut, st = h != null ? w.get(h, 'Structure') : null; return st?.owners && !st.loose ? h : null; };
+// La casa donde la tiene guardada, si vive ahí y sabe que está. O null.
+export const homeFlesh = (w, e) => { const h = hutOf(w, e), F = h != null ? w.get(h, 'Structure').uflesh : null; return F?.n > 0 && F.knows.includes(e) ? h : null; };
+export function takeFlesh(w, e, h, tick) { const st = w.get(h, 'Structure'), b = w.get(e, 'Brain'); b.umeat = { n: (b.umeat?.n ?? 0) + 1, at: tick }; if (--st.uflesh.n <= 0) st.uflesh = undefined; }
+// ¿La lleva a su casa? Lo piensa una vez. El previsor, sí; al que tiene chicos y los quiere le da miedo dejarla cerca.
+function wouldStash(w, e, b) {
+  if (b.umeat.home != null) return b.umeat.home; const h = hutOf(w, e); if (h == null) return false;
+  const m = mindOf(w, e), kids = w.get(h, 'Structure').owners.some(o => w.has(o, 'Brain') && lifeStage(w, o) === 'young'); return (b.umeat.home = 0.45 + 0.3 * m.nervous + 0.2 * (1 - m.social) - (kids ? 0.35 * m.social : 0) + 0.3 * hash(e, h, 6420) > 0.55);
+}
+// La deja, y decide si se lo cuenta a los de la casa.
+export function stash(w, grid, e, h, tick) {
+  const b = w.get(e, 'Brain'), st = w.get(h, 'Structure'), m = mindOf(w, e), F = (st.uflesh ??= { n: 0, at: tick, by: e, knows: [] }), rest = st.owners.filter(o => o !== e && w.has(o, 'Person')); F.n += b.umeat.n; F.at = tick; F.by = e; b.umeat = undefined;
+  const tells = 0.55 * m.social + 0.25 * m.nervous + 0.35 * hash(e, tick, 6421) > 0.5; F.knows = [...new Set([...F.knows, e, ...(tells ? rest.filter(o => opinion(w, e, o) > -0.2) : [])])]; const left = rest.filter(o => !F.knows.includes(o)).length; tally(grid, left ? 'unicornioEsconde' : 'unicornioGuarda');
+  news(grid, !rest.length ? `${nameOf(w, e)} guardó en su casa carne de unicornio` : left ? `${nameOf(w, e)} escondió en su casa carne de unicornio, y no les dijo a todos` : `${nameOf(w, e)} guardó en su casa carne de unicornio, y les avisó que no la toquen`);
+}
+// El que no sabe y anda buscando qué comer la puede encontrar: poco si hay otra cosa, mucho si no queda nada. others: cuánta comida común hay en la casa. null, 'spit' o 'ate'.
+export const luresHome = (w, e) => { const h = hutOf(w, e), F = h != null ? w.get(h, 'Structure').uflesh : null; return F?.n > 0 && !F.knows.includes(e) ? h : null; };
+export function findFlesh(w, grid, e, h, others, tick, rng = Math.random) {
+  if (h == null || luresHome(w, e) !== h) return null; const st = w.get(h, 'Structure'), F = st.uflesh, kid = lifeStage(w, e) === 'young', m = mindOf(w, e), n = w.get(e, 'Needs'); if (rng() > (others > 3 ? 0.01 : others > 0 ? 0.08 : 0.6) * (kid ? 1.8 : 1) * (0.6 + 0.8 * m.curious)) return null;
+  const by = F.by; F.knows.push(e); if (0.3 + 0.4 * m.nervous - (kid ? 0.25 : 0) + 0.3 * n.hunger + 0.3 * hash(e, tick, 6422) > 0.76) { feel(w, e, 'miedo', 'encontró en su casa una carne amarga, y la escupió', tick, 400); tally(grid, 'unicornioEscupe'); return 'spit'; }
+  if (--F.n <= 0) st.uflesh = undefined; eatFlesh(w, grid, e, tick, { blind: by }); tally(grid, 'unicornioSinSaber');
+  if (well(w, by) && by !== e) {                                           // y ahí se sabe de quién era
+    bond(w, e, by, -0.35, false); feel(w, by, 'tristeza', `${first(w, e)} comió sin saber la carne que ${fem(w, by) ? 'ella' : 'él'} había guardado`, tick, TPD / 4); const M = w.get(by, 'Mood'); if (M) M.stress = Math.min(0.95, M.stress + 0.2);
+    if (st.uflesh && mindOf(w, by).social > 0.4) { st.uflesh = undefined; tally(grid, 'unicornioLaTira'); news(grid, `${nameOf(w, by)} tiró lo que quedaba de la carne del unicornio`); }
+  }
+  for (const o of st.owners) if (st.uflesh && w.has(o, 'Person') && !F.knows.includes(o)) F.knows.push(o); return 'ate';
 }
 // ¿La come? Lo piensa una vez cada tanto: cuánto miedo le tiene a morirse contra lo que le pesa. El que ya la comió y salió a buscar más, no lo duda.
 export function accepts(w, e, tick) {
@@ -97,6 +127,7 @@ export function curseSystem(w, grid, root, tick, rng = Math.random) {
   if (bodies.length) for (const e of w.query('Person', 'Brain', 'Position', 'Health')) { const b = w.get(e, 'Brain'); if (b.asleep || b.inside || b.mad?.z) continue; for (const c of bodies) if (b.uniBody?.e !== c && gap(w, e, c) < EYES && !afterUni(w, e) && b.job?.prey !== c) { sawBody(w, grid, e, c, tick); break; } }
   if (tick % 20 !== 7) return;
   for (const e of w.query('Person', 'Brain', 'Position', 'Health')) { const b = w.get(e, 'Brain'); if (b.umeat && tick - b.umeat.at > KEEPS) b.umeat = undefined; if (!b.curse || b.mad?.z || w.has(e, 'Carcass')) continue; live(w, grid, e, b, tick, rng); noticed(w, grid, e, b, tick, rng); }
+  if (tick % 600 === 7) for (const h of w.query('Structure')) { const st = w.get(h, 'Structure'); if (st.uflesh && tick - st.uflesh.at > HOME_KEEPS) st.uflesh = undefined; }   // se echó a perder
   if (tick % 600 === 7) for (const i of w.query('Inventory')) { const I = w.get(i, 'Inventory').items; if (I?.unicornMeat) delete I.unicornMeat; }   // la de las partidas viejas, que iba al almacén y la comía cualquiera
   if (tick % 600 === 307 && root) for (const v of allVillages(root)) council(w, grid, root, v, tick);
 }
@@ -211,12 +242,12 @@ export function uniTomb(w, grid, v, e, dead, site, flowers, tick) {
 export const uniTombText = st => `Acá está enterrado un unicornio${st.cause === 'cazado' ? ', al que mataron' : ''}. ${st.by} ${st.fem ? 'la' : 'lo'} enterró el día ${st.day}${st.flowers ? ' y le dejó flores' : ''}. ${st.horn ? 'Quedó con el cuerno: nadie se lo sacó.' : 'El cuerno se lo habían llevado.'}`;
 export function tombSpot(grid, x, y) { const ok = (a, b) => canPile(grid, a, b) && grid.passable(a, b, false) && !grid.tree[b * grid.w + a] && !grid.bush?.[b * grid.w + a] && !grid.road?.[b * grid.w + a] && !grid.street?.[b * grid.w + a] && !grid.rocky?.[b * grid.w + a]; for (let r = 0; r < 6; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && ok(x + i, y + j) && ok(x + i, y + j + 1) && ok(x + i, y + j - 1)) return [x + i, y + j]; return null; }
 
-// ---- el cuerno ---- Con él se limpia el agua: cura lo mismo que cuando la limpia el unicornio. Se gasta: a las ocho veces se parte.
-const needsHorn = (w, e) => { const h = w.get(e, 'Health'), s = w.get(e, 'Sick'), v = w.get(e, 'Vital'), no = k => HARD.has(k) || k === 'peste'; return h?.venom > 0.5 ? 2 : s && !no(s.kind) && s.severity > 0.25 || v?.ill && !no(v.ill.k) && v.ill.sev > 0.25 ? 1 : 0; };
+// ---- el cuerno ---- Raspado y tomado saca el veneno, y nada más (el dueño sacó lo de limpiar el agua, 1 ene). Se gasta: a las ocho veces se termina.
+const needsHorn = (w, e) => w.get(e, 'Health')?.venom > 0.5;
 function hornFor(ctx, e) {
   const { w, village: v } = ctx; if (!v || !(countOf(w.get(v.storage, 'Inventory'), 'uhorn') > 0) || v.hornBy != null && v.hornBy !== e && w.get(v.hornBy, 'Brain')?.job?.type === 'UseHorn') return null;
-  const me = needsHorn(w, e), walk = w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.25; if (me) return walk && (w.get(e, 'Sick')?.severity ?? 0) < 0.75 ? { to: e, s: me > 1 ? 1.35 : 1 } : null; const heals = w.has(e, 'Healer'); let best = null, bs = 0;
-  for (const o of w.query('Person', 'Health', 'Home')) { if (o === e || townOf(w, o) !== (v.id ?? 0) || !well(w, o) || gap(w, e, o) > 40) continue; const k = needsHorn(w, o); if (!k) continue; const s = (kinOf(w, e).includes(o) ? 1 : heals ? 0.85 : opinion(w, e, o) > 0.45 ? 0.75 : 0) + (k > 1 ? 0.3 : 0); if (s > bs && s >= 0.75) { bs = s; best = o; } } return best == null ? null : { to: best, s: Math.min(1.25, bs) };
+  const me = needsHorn(w, e), walk = w.get(e, 'Health').hp > w.get(e, 'Health').max * 0.25; if (me) return walk && (w.get(e, 'Sick')?.severity ?? 0) < 0.75 ? { to: e, s: 1.35 } : null; const heals = w.has(e, 'Healer'); let best = null, bs = 0;
+  for (const o of w.query('Person', 'Health', 'Home')) { if (o === e || townOf(w, o) !== (v.id ?? 0) || !well(w, o) || gap(w, e, o) > 40) continue; const k = needsHorn(w, o); if (!k) continue; const s = (kinOf(w, e).includes(o) ? 1 : heals ? 0.85 : opinion(w, e, o) > 0.45 ? 0.75 : 0) + 0.3; if (s > bs && s >= 1) { bs = s; best = o; } } return best == null ? null : { to: best, s: Math.min(1.25, bs) };
 }
 
 // ---- las ganas ---- (ai/utility.js)
@@ -226,20 +257,21 @@ export function curseScores(ctx, e, o) {
   if (cur === 'DarkVoice') { o.DarkVoice = 3.2; return; } if (K?.say) { if (tick - K.say.at < 120) { o.DarkVoice = 3.2; return; } K.say = undefined; }
   if (K?.call && tick < K.call.until) { o.AskPardon = 3; return; }
   if (b.asleep) return; const n = w.get(e, 'Needs'), grown = lifeStage(w, e) !== 'young', Q = b.uniBody;
-  for (const k of ['EatUni', 'BringUni']) if (cur === k) { o[k] = 2.2; return; }
+  for (const k of ['EatUni', 'BringUni', 'StashUni']) if (cur === k) { o[k] = 2.2; return; }
   if (cur === 'BuryUni') { o.BuryUni = n.hunger < 0.1 || (n.thirst ?? 1) < 0.08 ? 0 : 2.2; return; }   // ya empezó: no lo deja por un cortejo ni por una orden de quien manda
   if (cur === 'TakeHorn' || cur === 'UseHorn' || cur === 'AskPardon') { o[cur] = n.hunger < 0.1 || (n.thirst ?? 1) < 0.08 ? 0 : 1.5; return; } if (!grown) return;
   // El que se está muriendo y tiene la carne, o sabe dónde quedó el cuerpo
-  const meat = b.umeat?.n > 0, near = Q && w.get(Q.e, 'Carcass')?.meat > 3 && gap(w, e, Q.e) < 30, ail = ailing(w, e), need = ail || faded(b) && K.way === 'hunt'; if (need && !sustained(b) && (meat || near) && accepts(w, e, tick)) { o.EatUni = 2.1; return; }
-  if (meat && tick >= (b.giveAt ?? 0) && !clock.isNight) { b.giveAt = tick + 60; const to = kinOf(w, e).concat(Object.keys(w.get(e, 'Bonds')?.of ?? {}).map(Number).filter(x => well(w, x) && w.has(x, 'Person') && opinion(w, e, x) > 0.5)).find(x => ailing(w, x) && gap(w, e, x) < 45 && !(w.get(x, 'Brain').fleshAt?.yes === false && tick < w.get(x, 'Brain').fleshAt.until) && !halfLife(w.get(x, 'Brain'))); b.giveTo = to; if (to != null) o.BringUni = 1.6; }
+  const meat = b.umeat?.n > 0, kept = homeFlesh(w, e) != null, near = Q && w.get(Q.e, 'Carcass')?.meat > 3 && gap(w, e, Q.e) < 30, ail = ailing(w, e), need = ail || faded(b) && K.way === 'hunt'; if (need && !sustained(b) && (meat || kept || near) && accepts(w, e, tick)) { o.EatUni = 2.1; return; }
+  if ((meat || kept) && tick >= (b.giveAt ?? 0) && !clock.isNight) { b.giveAt = tick + 60; const to = kinOf(w, e).concat(Object.keys(w.get(e, 'Bonds')?.of ?? {}).map(Number).filter(x => well(w, x) && w.has(x, 'Person') && opinion(w, e, x) > 0.5)).find(x => ailing(w, x) && gap(w, e, x) < 45 && !(w.get(x, 'Brain').fleshAt?.yes === false && tick < w.get(x, 'Brain').fleshAt.until) && !halfLife(w.get(x, 'Brain'))); b.giveTo = to; if (to != null) { o.BringUni = 1.6; return; } }
   if (n.hunger < 0.35 || (n.thirst ?? 1) < 0.3 || n.energy < 0.25) return;
+  if (meat && !need && !clock.isNight && tick >= (b.stashAt ?? 0) && !ctx.village?.evac && !ctx.village?.move) { if (wouldStash(w, e, b)) o.StashUni = 0.9; else b.stashAt = tick + 300; }
   if (tick >= (b.hornAt ?? 0)) { b.hornAt = tick + 90; const H = hornFor(ctx, e); b.hornTo = H?.to; if (H) o.UseHorn = H.s; } const day = clock.hour > 6 && clock.hour < 18;
   if (Q && !Q.done && day && (!w.has(Q.e, 'Carcass') || tick - Q.at > 3 * TPD)) Q.done = 1;
   if (Q && !Q.done && day && !w.has(e, 'Pregnancy') && !w.has(e, 'Sick') && tick >= (Q.next ?? 0)) { Q.next = tick + 40; const pena = Q.k === 'pena' && lifeStage(w, e) !== 'young', horn = Q.k === 'codicia' && hornOn(w.get(Q.e, 'Carcass')); if ((pena || horn) && !busyAt(w, Q.e, e, 'BuryUni') && !busyAt(w, Q.e, e, 'TakeHorn')) { if (horn) o.TakeHorn = 1; else o.BuryUni = Math.min(1.3, 0.75 + 0.6 * Q.love + 0.25 * mindOf(w, e).social); } }
   if (day && halfLife(b) && pardonable(w, e) && tick >= (K.askAt ?? 0)) { K.askAt = tick + 150; const u = nearestUni(w, e, 26); if (u != null && (K.askU = u) != null) o.AskPardon = 1.05; }
   // ¿Y si la carne lo salva? A él, o al que quiere. Hay que creer en el unicornio, y no cualquiera se anima a pensarlo.
   const U = b.uni; if (U?.greed && (U.why === 'save' || U.why === 'live') && !(U.why === 'live' ? ail : ailing(w, U.for) && well(w, U.for))) { U.greed = 0; U.why = undefined; if (isUni(w, b.quarry?.e)) b.quarry = null; }
-  if (!U?.believe || U.greed || U.sorry || U.shamed || meat || halfLife(b) || tick < (b.lifeAt ?? 0) || w.has(e, 'Pregnancy')) return; b.lifeAt = tick + 300;
+  if (!U?.believe || U.greed || U.sorry || U.shamed || meat || kept || halfLife(b) || tick < (b.lifeAt ?? 0) || w.has(e, 'Pregnancy')) return; b.lifeAt = tick + 300;
   const who = ail && ail !== 'hambre' ? e : kinOf(w, e).find(x => { const a = ailing(w, x); return a && a !== 'hambre' && a !== 'viejo' && opinion(w, e, x) > 0.1 && !halfLife(w.get(x, 'Brain')); }); if (who == null) return; const m = mindOf(w, e), sad = Math.max(mourns(w, e), 0), h = 0.25 * hash(e, who + Math.floor(tick / TPD), 6407);
   if ((who === e ? 0.22 + 0.35 * m.nervous + 0.25 * m.bold - 0.4 * sad + h : 0.3 + 0.3 * m.bold + 0.25 * m.social + (lifeStage(w, who) === 'young' ? 0.2 : 0) - 0.4 * sad + h) > 0.52) { want(w, e, tick, who === e ? 'live' : 'save', who); tally(grid, `unicornioPor_${who === e ? 'vivir' : 'salvar'}`); news(grid, who === e ? `${nameOf(w, e)} se está muriendo, y dicen que la carne del unicornio salva` : `${nameOf(w, e)} quiere salvar a ${nameOf(w, who)}, y dicen que la carne del unicornio salva`); }
 }
@@ -248,8 +280,8 @@ export function curseScores(ctx, e, o) {
 export function curseThought(w, e, tick) {
   const b = w.get(e, 'Brain'), K = b?.curse, j = b?.job, a = fem(w, e) ? 'a' : 'o'; if (!w.has(e, 'Person') || b.asleep) return '';
   switch (j?.type) {
-    case 'DarkVoice': return `«${j.say?.t ?? '...'}» ${j.yes == null ? 'Callate. Callate.' : j.yes ? 'Capaz que tiene razón.' : 'No. Eso no soy yo.'}`; case 'EatUni': return K?.at ? 'Otra vez. Una más, y basta.' : 'Es amarga. Pero no me quiero morir.'; case 'BringUni': return `Que la coma. Después vemos. Después vemos.`;
-    case 'BuryUni': return j.ph === 'flowers' ? 'Algo lindo para taparlo.' : 'No se merecía quedar tirado.'; case 'TakeHorn': return `Él ya no lo necesita. Yo sí.`; case 'UseHorn': return j.to === e ? 'Dicen que donde toca el cuerno, el agua cura.' : `Aguantá, ${first(w, j.to)}. Ya te llevo el agua.`; case 'AskPardon': return 'Perdón. Perdón. No te voy a hacer nada.';
+    case 'DarkVoice': return `«${j.say?.t ?? '...'}» ${j.yes == null ? 'Callate. Callate.' : j.yes ? 'Capaz que tiene razón.' : 'No. Eso no soy yo.'}`; case 'EatUni': return K?.at ? 'Otra vez. Una más, y basta.' : 'Es amarga. Pero no me quiero morir.'; case 'BringUni': return `Que la coma. Después vemos. Después vemos.`; case 'StashUni': return 'En casa va a estar más segura. Espero.';
+    case 'BuryUni': return j.ph === 'flowers' ? 'Algo lindo para taparlo.' : 'No se merecía quedar tirado.'; case 'TakeHorn': return `Él ya no lo necesita. Yo sí.`; case 'UseHorn': return j.to === e ? 'Dicen que el cuerno saca el veneno.' : `Aguantá, ${first(w, j.to)}. Ya te llevo el cuerno.`; case 'AskPardon': return 'Perdón. Perdón. No te voy a hacer nada.';
   }
   if (!K) return b.cleansed && tick - b.cleansed.at < 2 * TPD && hash(e, Math.floor(tick / 400), 6410) < 0.5 ? 'Me miró y me perdonó. Me había olvidado de lo que era el silencio.' : b.uniBody && tick - b.uniBody.at < 600 ? { pena: 'Quién puede hacerle eso a un animal así.', miedo: 'Un unicornio muerto. Esto no va a terminar bien.', codicia: 'Tiene el cuerno todavía.' }[b.uniBody.k] ?? '' : '';
   const L = K.last2; if (L && tick - L.at < 300) return L.yes ? `«${L.t}» Capaz que tiene razón.` : `La voz se calló. Por ahora.`; if (hash(e, Math.floor(tick / 500), 6411) > 0.45) return '';
@@ -261,7 +293,7 @@ export function curseRows(w, e, tick) {
   const b = w.get(e, 'Brain'), K = b?.curse, f = fem(w, e), R = []; if (!w.has(e, 'Person')) return null;
   if (!K) return b?.cleansed ? { sum: `Un unicornio ${f ? 'la' : 'lo'} perdonó`, icon: 'heart', rows: [['heart', `el día ${day(b.cleansed.at)}. Le volvió el color, la fuerza y la alegría`, `${f ? 'La' : 'Lo'} perdonaron:`]] } : null;
   if (halfLife(b)) {
-    const d = Math.round(K.power * LASTS / TPD); R.push(['food', `el día ${day(K.at)}${K.why && AIL[K.why] ? `, cuando ${AIL[K.why][f ? 1 : 0]}` : ''}${K.n > 1 ? ` (ya van ${K.n} veces)` : ''}`, 'Comió carne de unicornio:']); R.push(['life', K.power > 0 ? `le alcanza para ${d < 1 ? 'menos de un día' : d === 1 ? 'un día' : `${d} días`}` : 'se le terminó', 'La fuerza que le dio:']);
+    const d = Math.round(K.power * LASTS / TPD); R.push(['food', `el día ${day(K.at)}${K.why === 'sinsaber' ? ', sin saber qué era' : K.why && AIL[K.why] ? `, cuando ${AIL[K.why][f ? 1 : 0]}` : ''}${K.n > 1 ? ` (ya van ${K.n} veces)` : ''}`, 'Comió carne de unicornio:']); R.push(['life', K.power > 0 ? `le alcanza para ${d < 1 ? 'menos de un día' : d === 1 ? 'un día' : `${d} días`}` : 'se le terminó', 'La fuerza que le dio:']);
     if (!(K.power > 0)) R.push(['think', { hunt: 'salir a buscar otro unicornio', hold: 'aguantar sin comer más', rest: 'no matar a otro, y que le llegue su hora' }[K.way] ?? 'todavía no sabe qué hacer', 'Eligió:']); R.push(['heart', slayer(w, e) ? 'nadie: un unicornio no perdona al que mató a otro' : `solo un unicornio vivo que ${f ? 'la' : 'lo'} perdone`, `${f ? 'La' : 'Lo'} puede curar:`]);
   }
   if (slayer(w, e)) R.push(['skull', 'la tiene manchada, y no se le va nunca', 'La mano con que mató:']);

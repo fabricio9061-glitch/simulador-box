@@ -3,16 +3,15 @@
 //   lo alcanza. Pelea con el cuerno, a patadas y a mordiscos. No abandona a la cría. El que toma de su cuerno queda a salvo del veneno.
 // · Eliano: la voz más fuerte y destemplada de todas. Manso con los demás animales, arisco con los suyos; anda solo por los campos, y solo
 //   en su época se junta con una hembra y pastan lado a lado. A uno grande nunca lo agarró nadie.
-// · El Fisiólogo y los bestiarios de la Edad Media: los animales esperan en la orilla hasta que mete el cuerno y limpia el agua. Se acerca a una
+// · El Fisiólogo y los bestiarios de la Edad Media: (también limpiaba el agua con el cuerno: el dueño lo sacó el 1 ene). Se acerca a una
 //   muchacha sentada, le apoya la cabeza en la falda y se duerme. Su enemigo es el león, que se pone detrás de un árbol para que se le clave el cuerno.
 // Acá nada lo obliga: cada unicornio decide si se arrima, si se planta o si corre; la muchacha decide si se sienta o sigue con lo suyo.
-import { armsLength, slide } from './fight-moves.js?v=905';
-import { phaseOf } from '../core/calendar.js?v=905';
+import { armsLength, slide } from './fight-moves.js?v=906';
+import { phaseOf } from '../core/calendar.js?v=906';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { lifeStage } from '../entities/spawn.js';
 import { SPECIES } from '../data/species.js';
-import { drinkableNear } from '../world/lakes.js';
 import { feel } from '../world/feelings.js';
 import { nameOf } from '../world/family.js';
 import { dislike } from '../world/habitat.js';
@@ -20,11 +19,10 @@ import { fightBack } from './fight.js';
 import { tileOf, threatNear } from './senses.js';
 import { mindOf, remember } from './mind.js';
 import { memoOf, count, treeBy } from './ethology.js';
-import { waterFor } from './utility.js';
 import { goTo, walking } from './meerkats.js';
-import { uniSights, afterUni } from '../world/unicorn-folk.js?v=905';
-import { slayer } from '../world/unicorn-curse.js?v=905';
-import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=905';
+import { uniSights, afterUni } from '../world/unicorn-folk.js?v=906';
+import { slayer } from '../world/unicorn-curse.js?v=906';
+import { pardonScore } from './jobs/unicorn-curse-jobs.js?v=906';
 
 const isU = (w, e) => w.get(e, 'Species')?.id === 'unicorn';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), at = (w, e) => w.get(e, 'Position');
@@ -35,41 +33,8 @@ function* herd(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (i
 const foalOf = (w, e) => { for (const o of herd(w)) if (w.get(o, 'Family')?.mother === e && !grown(w, o) && dist(at(w, o), at(w, e)) < 10) return o; return null; };
 const season = tick => SPECIES.unicorn.mateSeasons.includes(phaseOf(tick));
 
-// ---- el agua limpia ----
-const WIDE = 6, LASTS = 0.8 * TPD, HARD = new Set(['peste', 'mutageno', 'zombie']);   // hasta dónde queda limpia y cuánto dura. La peste, el Mutágeno y el virus zombie no se van así: para eso está el Antídoto
-export const pureAt = (grid, x, y, tick) => (grid.pure ?? []).find(q => tick < q.until && Math.hypot(q.x - x, q.y - y) < WIDE) ?? null;
-// Lo que el agua limpia le saca a ese: el veneno entero, y la mitad de la enfermedad por vez. Devuelve si tenía algo.
-export function wash(w, e, tick) {
-  const h = w.get(e, 'Health'), v = w.get(e, 'Vital'), s = w.get(e, 'Sick'); let did = null;
-  if (h?.venom > 0.5) { h.venom = 0; did = 'veneno'; }
-  if (v?.ill && !HARD.has(v.ill.k)) { did ??= 'mal'; v.ill.sev -= 0.5; if (v.ill.sev <= 0) { (v.imm ??= {})[v.ill.k] = tick + 10 * TPD; v.ill = null; } }
-  if (s && !HARD.has(s.kind)) { did ??= 'mal'; s.severity = Math.max(0.01, s.severity - 0.5); }
-  return did;
-}
-const ails = (w, e) => w.get(e, 'Health')?.venom > 0.5 || (w.get(e, 'Vital')?.ill?.sev > 0.12 && !HARD.has(w.get(e, 'Vital').ill.k)) || (w.get(e, 'Sick')?.severity > 0.12 && !HARD.has(w.get(e, 'Sick').kind));
-// Tomó en una orilla limpia (lo llaman los trabajos de tomar agua).
-export function drankAt(ctx, e) {
-  const { w, grid, tick, rng } = ctx; if (!grid.pure?.length) return;
-  const p = at(w, e), q = pureAt(grid, p.x, p.y, tick); if (!q || isU(w, e)) return;
-  q.n = (q.n ?? 0) + 1; const did = wash(w, e, tick); if (!did) return;
-  count(grid, 'unicornioCura'); burst(p.x, p.y - 0.5, 'heal', rng); feel(w, e, 'alegria', did === 'veneno' ? 'el agua limpia le sacó el veneno' : 'el agua limpia le hizo bien', tick, 300);
-}
-// El enfermo o el envenenado que tiene cerca un agua limpia puede ir a tomar: la huele distinta. Va o no según cómo esté y su curiosidad.
-export function pureScores(ctx, e, o) {
-  const { w, grid, tick } = ctx; if (!grid.pure?.length || o.Flee > 0 || o.FleeFire > 0 || o.Hide > 0 || !ails(w, e)) return;
-  const b = w.get(e, 'Brain'), p = at(w, e), on = b.job?.type === 'PureDrink'; if (isU(w, e) || b.asleep || b.inside || b.inDen || w.get(e, 'Livestock')?.penned || (!on && tick < (b.pureAt ?? 0))) return;
-  const q = grid.pure.find(q => tick < q.until && Math.hypot(q.x - p.x, q.y - p.y) < 16); if (!q) return;
-  o.PureDrink = on ? 1.2 : 0.55 + 0.35 * mindOf(w, e).curious + (w.get(e, 'Health')?.venom > 0.5 ? 0.6 : 0);
-}
-// Cada tanto: el agua que se vuelve a ensuciar, y lo que mejora a las criaturas chicas que andan por esa orilla.
-export function unicornSystem(w, grid, tick, rng = Math.random) {
+export function unicornSystem(w, grid, tick) {
   if (tick % 10 === 3) uniSights(w, grid, tick);                          // la gente que lo ve (world/unicorn-folk.js)
-  if (!grid.pure?.length || tick % 20) return;
-  grid.pure = grid.pure.filter(q => tick < q.until);
-  for (const q of grid.pure) {
-    if (rng() < 0.25) burst(q.wx + 0.5 + (rng() - 0.5) * 2, q.wy + 0.4 + (rng() - 0.5), 'grace', rng);
-    for (const c of grid.critters ?? []) { const ill = c.vt?.ill; if (!ill || c.gone || HARD.has(ill.k) || Math.abs(c.x - q.x) > 3 || Math.abs(c.y - q.y) > 3) continue; ill.sev -= 0.03; if (ill.sev <= 0) { c.vt.ill = null; count(grid, 'unicornioCura'); burst(c.x, c.y - 0.3, 'heal', rng); } }
-  }
 }
 
 // ---- con quién se arrima ----
@@ -115,8 +80,6 @@ export function unicornScores(ctx, e, o) {
   const t = o.Flee > 0 || job === 'HornCharge' ? threatNear(w, e) : null, who = t && w.get(t.e, 'Species')?.id;
   if (adult && (job === 'HornCharge' && b.job.stuck > 0 || t && (!w.has(t.e, 'Person') || afterUni(w, t.e, e) && w.get(e, 'Health').hp < w.get(e, 'Health').max) && (t.d < 7 || job === 'HornCharge') && stands(ctx, e, M, who))) { for (const k in o) o[k] = 0; o.HornCharge = 4; return; }
   if (o.Flee > 0 || o.Protect > 0 || o.Threaten > 0.9 || o.Charge > 0.9) return;
-  // Antes de tomar limpia el agua con el cuerno. Si esa orilla ya está limpia, toma y listo.
-  if (adult && o.Drink > 0) { const q = waterFor(ctx, e); if (q && !pureAt(grid, q[0], q[1], tick)) { o.DipHorn = o.Drink + 0.05; o.Drink = 0; } } else if (job === 'DipHorn') o.DipHorn = 0.9;
   const fine = n.hunger > 0.4 && (n.thirst ?? 1) > 0.3 && n.energy > 0.2 && !b.aware && !clock.isNight; if (!adult) return;
   if (fine && pardonScore(ctx, e, o, M)) return;                         // le están pidiendo perdón (world/unicorn-curse.js)
   if (job === 'LapRest') { o.LapRest = Math.min(n.hunger, n.thirst ?? 1) < 0.15 ? 0 : 1.6; o.Sleep = 0; return; }
@@ -128,40 +91,7 @@ export function unicornScores(ctx, e, o) {
 }
 
 const facing = (p, x) => { if (Math.abs(x - p.x) > 0.05) p.face = x > p.x ? 1 : -1; };
-// Una orilla con el agua al costado, para que se lo vea meter el cuerno: la más cercana a la que ya conoce.
-function bank(grid, q) {
-  if (!q) return null; const wet = (x, y) => grid.inside(x, y) && grid.lakeWet?.[y * grid.w + x]; let best = q, bd = 7;
-  for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) { const x = q[0] + a, y = q[1] + b, d = Math.hypot(a, b); if (d < bd && grid.inside(x, y) && grid.passable(x, y, false) && !wet(x, y) && !grid.tree[y * grid.w + x] && (wet(x + 1, y) && wet(x + 2, y) || wet(x - 1, y) && wet(x - 2, y))) { bd = d; best = [x, y]; } }
-  return best;
-}
 export const UNICORN_JOBS = {
-  DipHorn: {
-    label: 'Va a limpiar el agua con el cuerno',
-    start(ctx, e, job) { const q0 = waterFor(ctx, e), q = bank(ctx.grid, q0); job.t = 0; job.ok = !!q && (goTo(ctx, e, q[0], q[1], { maxNodes: 6000 }) || goTo(ctx, e, q0[0], q0[1], { maxNodes: 6000 })); if (!job.ok) ctx.w.get(e, 'Brain').water = null; },
-    step(ctx, e, job) {
-      if (!job.ok) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
-      const { w, grid, tick, rng } = ctx, p = at(w, e), [x, y] = tileOf(p);
-      if (!job.t) {                                                      // dónde queda el agua desde la orilla
-        if (!drinkableNear(grid, x, y)) { w.get(e, 'Brain').water = null; return 'FAIL'; }
-        const wet = (a, b) => grid.inside(x + a, y + b) && grid.lakeWet?.[(y + b) * grid.w + x + a], s = [[1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 1], [0, -1]].find(([a, b]) => wet(a, b)) ?? [0, 0]; job.wx = x + s[0]; job.wy = y + s[1]; if (s[0]) p.face = s[0]; job.side = s[1] ? 0 : s[0];
-      }
-      if (job.side) slide(ctx, e, x + 0.5 + job.side * 0.32, p.y, 0.02);      // hasta el borde mismo
-      job.label = 'Mete el cuerno en el agua y la limpia'; job.t++;
-      if (job.t % 24 === 10) { burst(job.wx + 0.5, job.wy + 0.4, 'splash', rng); burst(job.wx + 0.5, job.wy + 0.2, 'grace', rng); }
-      if (job.t < 110) return 'RUNNING';
-      (grid.pure ??= []).push({ x: p.x, y: p.y, wx: job.wx, wy: job.wy, until: tick + LASTS, by: e, n: 0 }); count(grid, 'unicornioLimpia'); remember(w.get(e, 'Brain'), 'water', x, y, tick, 1); w.get(e, 'Brain').nextThink = tick; return 'DONE';
-    },
-  },
-  PureDrink: {                                                             // (lo hace cualquiera que esté enfermo o envenenado)
-    label: 'Va a tomar del agua que limpió el unicornio',
-    start(ctx, e, job) { const { w, grid, tick } = ctx, p = at(w, e), q = (grid.pure ?? []).filter(q => tick < q.until).sort((a, b) => dist(a, p) - dist(b, p))[0]; job.t = 0; job.ok = !!q && (Math.hypot(q.x - p.x, q.y - p.y) < 1.2 || goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { maxNodes: 2500 }) || goTo(ctx, e, Math.floor(q.x), Math.floor(q.y), { adjacent: true, maxNodes: 2500 })); if (q) job.wx = q.wx; },
-    step(ctx, e, job) {
-      if (!job.ok) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
-      const n = ctx.w.get(e, 'Needs'); if (!job.t) facing(at(ctx.w, e), job.wx + 0.5); job.label = 'Toma del agua que limpió el unicornio'; if (n) n.thirst = Math.min(1, (n.thirst ?? 1) + 0.012);
-      if (++job.t < 50) return 'RUNNING'; drankAt(ctx, e); return 'DONE';
-    },
-    end(ctx, e) { ctx.w.get(e, 'Brain').pureAt = ctx.tick + 500; },
-  },
   // Se acerca despacio, se queda a unos pasos y mira. Si ella se sienta, va.
   SeekLap: {
     label: 'Mira de lejos a una muchacha tranquila',
@@ -267,7 +197,6 @@ export function rush(m, run) { m.rush = run ? Math.min(1, (m.rush ?? 0) + 0.008)
 export function unicornThought(w, e) {
   if (!isU(w, e)) return ''; const j = w.get(e, 'Brain').job;
   switch (j?.type) {
-    case 'DipHorn': return 'Esta agua no está limpia. Ya la arreglo.';
     case 'SeekLap': return 'Ella no hace ruido. ¿Me dejará acercarme?';
     case 'LapRest': return j.zz ? 'Mmm...' : 'Acá no me va a pasar nada.';
     case 'SideBySide': return 'Por unos días, no me molesta la compañía.';
@@ -276,8 +205,8 @@ export function unicornThought(w, e) {
   }
   return '';
 }
-export function lapThought(w, e) { const j = w.get(e, 'Brain')?.job; return j?.type === 'PureDrink' ? 'Donde metió el cuerno, el agua cura. Eso dicen.' : j?.type !== 'SitLap' ? '' : j.lap ? 'No me muevo. Nadie me lo va a creer.' : 'Un unicornio... Si me siento despacio, capaz que viene.'; }
+export function lapThought(w, e) { const j = w.get(e, 'Brain')?.job; return j?.type !== 'SitLap' ? '' : j.lap ? 'No me muevo. Nadie me lo va a creer.' : 'Un unicornio... Si me siento despacio, capaz que viene.'; }
 export function unicornText(w, e) {
   if (!isU(w, e)) return null; const M = memoOf(w.get(e, 'Brain')), g = alive(w, M.girl) ? w.get(M.girl, 'Person')?.name : null;
-  return `Anda a solas y es manso con los demás animales. Limpia el agua con el cuerno antes de tomar.${g ? ` Se durmió en la falda de ${g}, y se acuerda.` : ''}`;
+  return `Anda a solas y es manso con los demás animales. Dicen que su cuerno cura el veneno.${g ? ` Se durmió en la falda de ${g}, y se acuerda.` : ''}`;
 }

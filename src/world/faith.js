@@ -15,17 +15,17 @@ import { hourOf } from '../core/calendar.js';
 import { hash } from '../core/rng.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, tickNow } from '../ai/mind.js';
-import { share } from '../ai/own-way.js?v=905';
+import { share } from '../ai/own-way.js?v=906';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { opinion, bond } from './social.js';
 import { feel } from './feelings.js';
-import { lifeOf, tieWord } from './life.js?v=905';
-import { askText, prayedText, witnessed } from './prayers.js?v=905';
-import { giveRow } from './offerings.js?v=905';
-import { zealRow } from './zealot.js?v=905';
-import { dreadRow } from './devotion.js?v=905';
-import { lifeRow } from './sacrifice.js?v=905';
+import { lifeOf, tieWord } from './life.js?v=906';
+import { askText, prayedText, witnessed } from './prayers.js?v=906';
+import { giveRow } from './offerings.js?v=906';
+import { zealRow } from './zealot.js?v=906';
+import { dreadRow } from './devotion.js?v=906';
+import { lifeRow } from './sacrifice.js?v=906';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r3 = v => Math.round(v * 1000) / 1000, F = (w, e) => w.get(e, 'Sex')?.sex === 'F';
 const HARSH = 0.2, SURE = 0.32;                                                        // desde acá se puede decir que cree
