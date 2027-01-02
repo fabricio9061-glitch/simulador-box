@@ -10,21 +10,21 @@
 // · Come piedra y metal. El sol le molesta: de día duerme enterrado y de noche sale.
 // · Le queda el canto de la mina: cuando extraña mucho (eth.miss) vuelve de noche a donde vivía y golpea el suelo con el ritmo de antes. Nadie le contesta.
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=905';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=906';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { FIRST_LAND } from '../world/biomes.js';
-import { rise } from '../world/powers.js?v=905';
+import { rise } from '../world/powers.js?v=906';
 import { structures } from '../world/fire.js';
-import { topple } from '../world/bombs.js?v=905';
+import { topple } from '../world/bombs.js?v=906';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { scare, thud, prey, flatten } from './coloso.js?v=905';
-import { foeHitting } from './struck.js?v=905';
-import { mutantScores, enraged, inLair } from './mutant-mind.js?v=905';
-import { spend } from './mutant-itch.js?v=905';
-import { inWater } from './mutant-swim.js?v=905';
-import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=905';
+import { scare, thud, prey, flatten } from './coloso.js?v=906';
+import { foeHitting } from './struck.js?v=906';
+import { mutantScores, enraged, inLair } from './mutant-mind.js?v=906';
+import { spend } from './mutant-itch.js?v=906';
+import { inWater } from './mutant-swim.js?v=906';
+import { FOLK, around, at, dist, face, harm, memo, nameOf, near, wasText } from './folk-kit.js?v=906';
 
 export const isSocavon = (w, e) => w.get(e, 'Species')?.id === 'socavon';
 const DOWN = 16, UP = 12, UNDER = 0.105, FAR = 20, SLAM = 3.1, KNOCK = [0, 14, 28, 35, 42], BEAT = 62, SONG = BEAT * 5;   // cuánto tarda en meterse y en salir; qué tan rápido va por abajo; hasta dónde va a buscar; cuánto agarra el temblor; el ritmo de la mina
