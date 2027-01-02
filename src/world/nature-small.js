@@ -65,6 +65,16 @@ const THING = {
   den: grid => (grid.bearDens ?? []).filter(o => o.cave == null && !o.gone).map(o => ({ o, at: [[o.x + 0.5, o.y + 0.35]], r: 1.6 })),   // una cueva de piedra es de la montaña
   lily: grid => { const by = new Map((grid.critterState?.lily ?? []).map(o => [o, []])); for (const p of lilyPads(grid)) by.get(p.c)?.push([p.x, p.y]); return [...by].map(([o, at]) => ({ o, at: at.length ? at : [[o.x, o.y]], r: 0.55 })); },
 };
+// La planta alta también se puede señalar por la copa. Los nidos y las cuevas
+// se buscan a partir del punto exacto del toque, no del centro de una casilla.
+export function smallTile(grid, tx, ty, what) {
+  const T = TILE[what];
+  if (!T) return null;
+  const i = ty * grid.w + tx, j = i + grid.w;
+  return !(grid.inside(tx, ty) && T.has(grid, i)) && grid.inside(tx, ty + 1) && T.has(grid, j) && T.tall(grid, j) ? [tx, ty + 1] : [tx, ty];
+}
+export const smallRadius = r => r > 1 ? r - 0.2 : 0;
+
 // (wx, wy): el punto tocado, en casillas. r: el pincel; con 1 saca solo lo que está bajo el dedo. Devuelve { n, say }: cuántos sacó y qué pasó con los de adentro.
 export function clearSmall(w, grid, wx, wy, r, what, tick) {
   const out = { n: 0, say: '' }, T = TILE[what], tx = Math.floor(wx), ty = Math.floor(wy);
@@ -73,11 +83,11 @@ export function clearSmall(w, grid, wx, wy, r, what, tick) {
       const back = i >= 0 && what !== 'weed' && reborn(grid, i, what); if (i < 0 || !T.has(grid, i)) return void (back && out.n++);
       T.drop(grid, i, tick); if (out.n++ < 12) burst(i % grid.w + 0.5, ((i / grid.w) | 0) + 0.6, 'leaf');
     };
-    if (r === 1) { const i = at(tx, ty), j = at(tx, ty + 1); pull(!(i >= 0 && T.has(grid, i)) && j >= 0 && T.has(grid, j) && T.tall(grid, j) ? j : i); }
+    if (r === 1) pull(at(...smallTile(grid, tx, ty, what)));
     else for (let y = ty - r + 1; y < ty + r; y++) for (let x = tx - r + 1; x < tx + r; x++) if (Math.hypot(x - tx, y - ty) <= r - 0.5) pull(at(x, y));
     return out;
   }
-  let hit = THING[what](grid).map(t => ({ ...t, d: Math.min(...t.at.map(([x, y]) => Math.hypot(x - wx, y - wy))) })).filter(t => t.d < Math.max(t.r, r > 1 ? r - 0.2 : 0)).sort((a, b) => a.d - b.d);
+  let hit = THING[what](grid).map(t => ({ ...t, d: Math.min(...t.at.map(([x, y]) => Math.hypot(x - wx, y - wy))) })).filter(t => t.d < Math.max(t.r, smallRadius(r))).sort((a, b) => a.d - b.d);
   if (r === 1) hit = hit.slice(0, 1);
   for (const { o } of hit) {
     if (what === 'nest') { const q = takeNest(grid, w, rnd, o); out.say = q.say || out.say; if (q.ok) out.n++; continue; }

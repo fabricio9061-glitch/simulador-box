@@ -103,7 +103,7 @@ import { clearRuinAt, nextTownId, reviveGhost, ruinSystem, ruinText } from './wo
 import { clearCone, clearConeOfBeings, volcanoSystem, ashSystem, evacSystem, addVolcano, nearestVolcano, triggerEruption, lavaAt, CONE_R } from './world/volcano.js';
 import { drawVolcanoes, drawCraters, coneAt } from './render/volcano.js?v=916';
 import { drawLava } from './render/lava.js?v=916';
-import { budding, clearSmall, putSmall, whyNotSmall } from './world/nature-small.js?v=916';
+import { budding, clearSmall, putSmall, smallTile, smallRadius, whyNotSmall } from './world/nature-small.js?v=916';
 import { clearNature, coalStranded, natureAt, putOre, putTree, whyNot } from './world/nature-tools.js?v=916';
 import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=916';
@@ -411,7 +411,8 @@ import { Shaders } from './render/shaders.js?v=916';
 import { GpuPainter } from './render/gpu.js?v=916';
 import { Relay, Eye } from './render/relay.js?v=916';
 import { glided, worldTime } from './render/from-above.js?v=916';
-import { TOOLS, art as toolArt, buildPanel, buildRadial } from './ui/tools.js?v=916';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
+import { drawBrush } from './ui/brush-preview.js?v=916';
+import { TOOLS, art as toolArt, buildPanel, buildRadial, sized } from './ui/tools.js?v=916';   // con versión: GitHub Pages guarda los módulos 10 min y mezclaba el tools.js viejo con la página nueva
 import { serialize, deserialize, toText } from './core/save.js?v=916';
 import * as worlds from './core/worlds.js?v=916';
 import { NAME, renamePerson, ownNames } from './world/own-name.js?v=916';
@@ -1502,6 +1503,7 @@ function paintOver(ctx, vw, vh, now, fx, done) {
   drawTownLabels(top, vw, vh);
   if (named.length) drawNames(top, named, f => (f.c ? thing?.o === f.c : selected === f.e));   // los nombres que puso quien juega
   drawBalance(top, grid, cam, TILE, vw, vh, now, clock.alpha, landCanvas, k => TOOLS.find(t => (t.spawn ?? t.bug) === (k === 'pfish' ? 'fish' : k))?.color);   // la balanza: la onda de luz y los que se deshacen
+  if (brushPoint && playing && !menu.isOpen) previewBrush(top, vw, vh);
   if (topCtx === top) restTop();
   meter.part('carteles'); meter.part('(de eso, poses nuevas)', poseLoad().spent); if (gpuOn) meter.part('(y copiar dibujos a la placa)', gpu.sent);
 }
@@ -2537,7 +2539,22 @@ const pinchOf = () => { const [a, b] = [...touchPts.values()]; return { d: Math.
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 stage.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 function flashInfo() { $('info').classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(() => $('info').classList.remove('on'), 3500); }
+// El texto de la casilla se actualiza con demora y queda al salir. El pincel sigue el puntero en el momento.
+let brushPoint = null, aimTimer = 0;
+function clearAim() {
+  if (brushPoint) { brushPoint = null; topKey = ''; }
+  clearTimeout(aimTimer);
+}
+function aimAt(e) {
+  if (!hasPreview(tool)) return;
+  clearTimeout(aimTimer);
+  brushPoint = [e.offsetX, e.offsetY]; topKey = '';
+}
+stage.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') clearAim(); });
+stage.addEventListener('pointerover', e => { if (e.target !== cv && e.target !== stage) clearAim(); });
+window.addEventListener('blur', clearAim);
 stage.addEventListener('pointerdown', e => {
+  clearAim();
   if (e.button === 2) return;                                       // clic derecho: menú radial
   if (e.pointerType !== 'mouse') {
     touchPts.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -2561,6 +2578,7 @@ stage.addEventListener('pointerdown', e => {
   panOnly = e.button === 1 || closeSheets();                        // botón del medio: mueve el mapa con cualquier herramienta
   if (!panOnly && tool.god === 'hand') { reach(e); return; }        // la mano: agarra al que está debajo; en un lugar vacío, mueve el mapa
   if (panOnly || tool.id === 'move' || isDrop(tool)) return;        // los animales y volcanes se sueltan al levantar (si arrastrás, movés el mapa)
+  aimAt(e);
   if (e.pointerType === 'mouse') { strokeAt(e.offsetX, e.offsetY, true); return; }
   const at = [e.offsetX, e.offsetY];                                // dedo: espera un instante por si viene un segundo dedo a mover el mapa
   waiting = { at, timer: setTimeout(startStroke, 110) };
@@ -2615,7 +2633,7 @@ function release() {
   }
   return true;
 }
-const handCursor = () => { stage.style.cursor = tool.id !== 'hand' ? tool.spawn || tool.bug || tool.god ? 'crosshair' : '' : held?.up ? 'none' : `url(${landIcon('handOpen')}) 18 30, grab`; };
+const handCursor = () => { stage.style.cursor = tool.id !== 'hand' ? hasPreview(tool) || tool.spawn || tool.bug || tool.god ? 'crosshair' : '' : held?.up ? 'none' : `url(${landIcon('handOpen')}) 18 30, grab`; };
 // Celular: tocar el mapa cierra el cajón o el Historial que esté abierto, sin hacer nada más.
 function closeSheets() {
   if (!PHONE.matches) return false;
@@ -2810,6 +2828,7 @@ stage.addEventListener('pointermove', e => {
       pinch = p; return;
     }
   }
+  if (!pinch && !(dragging && panOnly) && (dragging || e.pointerType === 'mouse') && (e.target === cv || e.target === stage)) aimAt(e);
   if (e.pointerType === 'mouse' || dragging) hoverSoon(e.offsetX, e.offsetY, e.pointerType !== 'mouse');
   if (!dragging) return;
   moved += Math.abs(e.offsetX - lastPt[0]) + Math.abs(e.offsetY - lastPt[1]);
@@ -2876,9 +2895,13 @@ stage.addEventListener('pointerup', e => {
     if (lastPt && (e.offsetX !== lastPt[0] || e.offsetY !== lastPt[1])) buildAt(e.offsetX, e.offsetY);
     if (missed) toast(`${tool.label} · ${missed}`, 2600);
   }
+  if (brushPoint && !wasPinch && dragging && !panOnly) {
+    aimAt(e);
+    if (e.pointerType !== 'mouse') aimTimer = setTimeout(clearAim, 600);
+  }
   dragging = false;
 });
-stage.addEventListener('pointercancel', e => { endTouch(e); release(); dropWaiting(); dragging = false; });
+stage.addEventListener('pointercancel', e => { clearAim(); endTouch(e); release(); dropWaiting(); dragging = false; });
 stage.addEventListener('wheel', e => { if (e.target.closest('.summary, .toolbar, .side, .panel')) return; e.preventDefault(); cam.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
 const landTiles = () => { let n = 0; for (const b of map.bio) if (b >= FIRST_LAND) n++; return n; };
 // Para el logro de pintar cada tierra: cuenta las casillas de ese bioma, solo mientras falte.
@@ -2977,14 +3000,19 @@ function raceWorkAt(sx, sy) {
   toast(`${work.label}: la obra queda en manos de ${name}${Math.hypot(town.center[0] - x, town.center[1] - y) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
 }
 const lineTool = t => t.build && !bigKind(t.build) && t.build !== BUILD.BRIDGE;
+const hasPreview = t => sized(t) || lineTool(t) || t.zone === 'pile';
 const STOP = {
   water: 'Hay agua', terrain: 'Terreno intransitable', bridge: 'Hay un puente', cave: 'Entrada de una cueva u osera',
   rock: 'Roca de montaña', farm: 'Hay un campo', building: 'Lugar ocupado', ore: 'Hay una piedra o mineral',
-  planned: 'Ya hay un plano', placed: 'Ya está construido',
+  planned: 'Ya hay un plano',
 };
 function lineStop(x, y) {
   if (!grid.inside(x, y)) return 'outside';
   const i = y * grid.w + x;
+  if (tool.zone === 'pile') {
+    if (canPile(grid, x, y) && lineFits(grid, i, 0)) return null;
+    return !grid.terrainPassable(x, y) && grid.map.bio[i] < B.beach ? 'water' : grid.ore?.[i] ? 'ore' : grid.farm[i] ? 'farm' : 'building';
+  }
   if (instant() && grid.plan[i] === tool.build) return null;
   if (!lineFits(grid, i, tool.build)) return grid.ore?.[i] ? 'ore' : 'building';
   return planObstacle(grid, x, y, tool.build);
@@ -2994,6 +3022,43 @@ function eraseBuilding(x, y) {
   if (!instant() || !grid.inside(x, y)) return null;
   const i = y * grid.w + x;
   return grid.farm[i] || grid.plan[i] || grid.road[i] === 3 || (grid.built[i] && grid.built[i] !== BUILD.PLAZA) ? null : buildingAt(world, grid, x, y);
+}
+function previewBrush(ctx, vw, vh) {
+  const [sx, sy] = brushPoint, [wx, wy] = worldAt(sx, sy), tx = Math.floor(wx), ty = Math.floor(wy);
+  if (!grid.inside(tx, ty)) return;
+  const n = brushSize, red = '#ff7777', gold = '#fbe3ac';
+  const area = { x: tx, y: ty, w: 1, h: 1, text: '1 × 1', color: gold };
+  if (lineTool(tool) || tool.zone === 'pile') {
+    const reason = lineStop(tx, ty);
+    const same = reason === 'placed' || reason === 'planned';
+    area.color = same ? gold : reason ? red : '#5fd38d';
+    area.text = same && dragging ? '' : STOP[reason] ?? '';
+  } else if (tool.erase) {
+    const d = (!dragging || waiting) && eraseBuilding(tx, ty), r = eraseRadius(), width = 2 * r + 1;
+    area.color = red;
+    if (d) {
+      const [l, right, up, down] = d.box ?? [0, 0, 0, 0];
+      Object.assign(area, { x: d.x + l, y: d.y + up, w: right - l + 1, h: down - up + 1, text: d.st.name || 'Edificio' });
+    } else Object.assign(area, { x: tx - r, y: ty - r, w: width, h: width, grid: true, text: width + ' × ' + width });
+  } else if (tool.brush) {
+    // El terreno se pinta con un radio continuo. La fuerza y el borde dependen del bioma.
+    Object.assign(area, { x: tx + 0.5 - n, y: ty + 0.5 - n, w: 2 * n, h: 2 * n, radius: n, text: 'Radio ' + n });
+  } else {
+    const cut = tool.nature === 'cut', small = cut && tool.what !== 'tree' && typeof tool.what === 'string';
+    if (cut) area.color = red;
+    const plant = small && smallTile(grid, tx, ty, tool.what);
+    if (small && !plant) {
+      const radius = smallRadius(n) || 0.5;
+      Object.assign(area, { x: wx - radius, y: wy - radius, w: 2 * radius, h: 2 * radius, radius, text: n === 1 ? '1 objetivo' : 'Ø ' + (2 * radius).toFixed(1).replace('.', ',') });
+    } else if (n === 1 && cut) {
+      [area.x, area.y] = plant || (!dragging || waiting ? natureAt(grid, wx, wy, tool.what) : [tx, ty]);
+    } else {
+      const r = n - 1, width = 2 * r + 1;
+      // Granja y los cortes por casilla alcanzan hasta n − 0,5.
+      Object.assign(area, { x: tx - r, y: ty - r, w: width, h: width, size: n, diskLimit: n * r, text: n === 1 ? '1 × 1' : 'Ø ' + width });
+    }
+  }
+  drawBrush(ctx, cam, TILE * cam.z, grid, vw, vh - (parseFloat(document.body.style.getPropertyValue('--barh')) || 0), sx, sy, area);
 }
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
@@ -3021,7 +3086,13 @@ function buildAt(sx, sy) {
   const towns = tool.erase ? allVillages(village) : null;
   for (let s = lastTile ? 1 : 0; s <= n; s++) {
     const x = Math.round(fx + (tx - fx) * (n ? s / n : 0)), y = Math.round(fy + (ty - fy) * (n ? s / n : 0));
-    if (x !== px && y !== py) apply(x, py);                         // sin diagonales: la cerca queda cerrada
+    if (x !== px && y !== py) {
+      // Una diagonal se cierra por un costado. Si lo tapa el agua u otra obra, probar por el libre.
+      const stop = !tool.erase && lineStop(x, py);
+      const other = y * grid.w + px;
+      if (stop && stop !== 'placed' && stop !== 'planned' && !grid.built[other] && !grid.plan[other] && !lineStop(px, y)) apply(px, y);
+      else apply(x, py);
+    }
     apply(x, y); px = x; py = y;
   }
   lastTile = [tx, ty];
@@ -3879,11 +3950,11 @@ const icons = { cow: icon('cow', 'F', { color: '#c98b5a' }), wolf: icon('wolf', 
   deer: icon('deer', 'M', { color: '#a8703f' }), moose: icon('moose', 'M', { color: '#5a4030' }), unicorn: icon('unicorn', 'M', { color: '#eef0f4' }), lion: icon('lion', 'M', { color: '#cfa05c' }), gorilla: icon('gorilla', 'M', { color: '#4a4446' }), coloso: icon('coloso', 'M', { color: '#4a4446' }), atomo: icon('atomo', 'M', { color: '#8d6f4a' }), sobek: icon('sobek', 'M', { color: '#66704a' }), aracne: icon('aracne', 'F', { color: '#8a5232' }), lobizon: icon('lobizon', 'M', { color: '#6b7078' }), socavon: icon('socavon', 'M', { color: '#c98a68' }), encono: icon('encono', 'M', { color: '#8a9a5e' }), raigon: icon('raigon', 'M', { color: '#e2b48c' }), amasijo: icon('amasijo', 'M', { color: '#a797da' }), engendro: icon('engendro', 'M', { color: '#d9a47a' }), bigfoot: icon('bigfoot', 'M', { color: '#6e4a34' }), goat: icon('goat', 'F', { color: '#e8e2d6' }), boar: icon('boar', 'M', { color: '#5a4434' }), pig: icon('pig', 'F', { color: '#f0b4a4' }), cerdoli: icon('cerdoli', 'M', { color: '#7a5d4c' }), elephant: icon('elephant', 'M', { color: '#8b8683' }), meerkat: icon('meerkat', 'F', { color: '#b89a6e' }), dog: icon('dog', 'M', { color: '#c08a52' }), cat: icon('cat', 'F', { color: '#d98f45' }), ratel: icon('ratel', 'M', { color: '#2a2422' }), otter: icon('otter', 'F', { color: '#6b4a34' }), aardvark: icon('aardvark', 'F', { color: '#b39a84' }),
   mouse: icon('mouse', 'M', { color: '#8a7460' }), snake: icon('snake', 'F', { color: '#6f7a45' }), viper: icon('viper', 'F', { color: '#c9a468' }), cobra: icon('cobra', 'F', { color: '#8a6a34' }), boa: icon('boa', 'F', { color: '#b08a5c' }) };
 const tools = buildPanel($('toolbar'), {
-  icons, onPick: t => { tool = t; release(); handCursor(); },
+  icons, onPick: t => { clearAim(); tool = t; release(); handCursor(); },
   lockOf: id => { const t = TOOLS.find(q => q.id === id); if (t?.cat !== 'build') return null; const mine = townToBuild(false, t.folk ?? null); return t.folk ? (mine ? null : FIRST_OF[t.folk]) : !mine ? (instant() && (t.erase || (t.build && !bigKind(t.build))) ? null : 'tu primer aldeano') : isUnlocked(mine, id) ? null : TECH[id].need; },   // sin pueblo, en Modo Dios, solo lo que no es de nadie: cercas, muros y caminos
   towns: again => { const v = village && townToBuild(again); return { now: v ? v.id ?? 0 : null, list: buildTowns().map(t => ({ id: t.id ?? 0, name: factionOf(t).name, color: factionOf(t).color })) }; },
   onTown: id => { buildFor[tool.folk ?? ''] = { id, picked: true }; }, instant: () => instant(),
-  onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; },
+  onLocked: (t, need) => toast(`${t.label}: se desbloquea con ${need}`), brushValue: () => brushSize, onBrush: v => { brushSize = v; topKey = ''; },
   speeds: PACES, speed: clock.speed, onSpeed: s => { const was = clock.speed; clock.speed = s; pace.reset(); if (playing) annals.speed(was, s, stopFor); }, speedEl: $('speed'), infoEl: $('info'), sideEl: $('side'), onAbout: html => { $('info').innerHTML = html; flashInfo(); }, onOpen: () => { if (PHONE.matches) closeSides(); },
   // Los de cat 'civ' salen en Civilizaciones; los demás, en Ver.
   viewButtons: [{ id: 'fit', label: 'Ver todo', icon: 'fit', tip: 'Aleja la cámara hasta ver el mundo entero (F)', onClick: () => fitView() },

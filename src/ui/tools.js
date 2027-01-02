@@ -346,6 +346,7 @@ const TAB_TIP = { terrain: 'Levantar, hundir, bosque, cerezos, selva, nieve, isl
   build: 'Granjas, chozas, cercas, muros, lo que levanta cada raza y para qué pueblo es', life: 'Todas las especies, ordenadas por grupos: elegí un grupo o buscá por nombre', civ: 'Los pueblos, los oficios de su gente, los pedidos que les hacés, cómo se gobiernan, su economía, en qué creen, las noticias, quién manda a los soldados, los reinos y los planos de lo que construyen',
   view: 'Cámara, seguir, historial, olores, carteles, nombres, shaders e interfaz mínima' };
 const BUTTONS = new Set(['civ', 'view']);                           // pestañas de botones (ui.viewButtons, según su cat) y no de herramientas
+export const sized = t => !!(t.brush || t.erase || t.nature === 'cut' || (t.zone && t.zone !== 'pile'));
 const BRUSHES = [1, 3, 6, 10];
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');   // celular (vertical u horizontal)
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -395,7 +396,6 @@ export function buildPanel(el, ui) {
   const TOUCH = matchMedia('(pointer:coarse)');
   // El costado: de arriba a abajo, el pincel (si lo que usás tiene tamaño), para qué pueblo es la obra (cada toque pasa al siguiente) y lo que tenés en la mano.
   const side = ui.sideEl; let sideKey = '';
-  const sized = t => !!(t.brush || t.erase || t.nature === 'cut' || (t.zone && t.zone !== 'pile'));
   const syncSide = () => {
     const on = tool.id !== 'move', open = down ? null : tab, build = open === 'build' || (on && tool.cat === 'build' && !tool.erase), T = build ? ui.towns?.() : null, mine = T?.list.find(t => t.id === T.now);
     const brush = (open === 'terrain' && !((tool.nature || tool.bug) && !sized(tool))) || (on && sized(tool)), now = build && ui.instant?.(), key = `${tool.id}|${brush}|${mine ? `${mine.id}${mine.name}${mine.color}${T.list.length}` : ''}|${now}`;

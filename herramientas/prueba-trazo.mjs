@@ -1,5 +1,5 @@
 // node herramientas/prueba-trazo.mjs   (Playwright con Chromium, como revisar.mjs)
-// Usa las herramientas del juego y comprueba las casillas del mapa, con independencia del dibujo del pincel.
+// Usa las herramientas del juego y comprueba las casillas del mapa, además de lo que muestra el pincel antes de apoyar.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import path from 'node:path';
@@ -77,8 +77,30 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
   await elegir('pile');
   await trazo(acopio);
   assert.equal((await leer(...acopio))[2], 1, 'se colocó el acopio');
+  assert.equal(await pag.evaluate(([x, y]) => __sb.grid.drawnOver.has(y * __sb.grid.w + x), acopio), true);
   const tick = await pag.evaluate(() => { __sb.simulate(1); return __sb.clock.tick; });
   await elegir('erase');
+  // Leer solo las medidas dibujadas por el juego. El puntero todavía no toca el terreno.
+  const medida = async () => {
+    await pag.mouse.move(640, 320);
+    return pag.evaluate(() => {
+      const C = CanvasRenderingContext2D.prototype, dibujar = C.fillText, textos = [];
+      C.fillText = function (s, x, y, ...rest) {
+        if (this.canvas.isConnected && /^(\d+ × \d+|Ø \d+|Radio \d+)$/.test(s)) textos.push([s, y]);
+        return dibujar.call(this, s, x, y, ...rest);
+      };
+      try { __sb.draw(); } finally { C.fillText = dibujar; }
+      return textos;
+    });
+  };
+  for (const lado of [3, 9, 17, 1]) {
+    const huella = await medida();
+    assert.equal(huella.length, 1);
+    assert.equal(huella[0][0], lado + ' × ' + lado);
+    assert.ok(huella[0][1] > 320, 'la medida queda debajo del puntero');
+    await pag.locator('[data-brush]').click();
+  }
+  assert.equal((await leer(...acopio))[2], 1, 'pasar el pincel y cambiar el tamaño no derriba');
   await trazo(acopio);
   assert.deepEqual(await leer(...acopio), [0, 0, 0], 'quedó libre el acopio');
   await elegir('fence');
@@ -94,6 +116,26 @@ test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', 
     assert.equal((await leer(a, b))[0], cerca, `cerca diagonal en el paso ${i}`);
     if (i) assert.ok((await leer(a - 1, b))[0] === cerca || (await leer(a, b - 1))[0] === cerca, `diagonal sin hueco en el paso ${i}`);
   }
+  // Si justo en la esquina hay un campo, puede unir los dos postes por el costado libre.
+  await pag.evaluate(([x, y]) => {
+    const g = __sb.grid, i = (y + 3) * g.w + x + 6;
+    g.farm[i] = 1; g.farmList.push(i);
+  }, origen);
+  await trazo([x + 5, y + 3], [x + 6, y + 4]);
+  assert.equal((await leer(x + 6, y + 3))[0], 0);
+  assert.equal((await leer(x + 5, y + 4))[0], cerca);
+  await elegir('erase');
+  await trazo([x + 2, y]);
+  for (let dx = 0; dx <= 4; dx++) assert.equal((await leer(x + dx, y))[0], dx === 0 || dx === 4 ? cerca : 0, 'la goma de 3 × 3 solo borra los tres postes centrales');
+  await elegir('farm');
+  assert.equal((await medida())[0][0], 'Ø 5');
+  await pag.locator('.dock [data-c="terrain"]').click();
+  await elegir('raise');
+  assert.equal((await medida())[0][0], 'Radio 3');
+  await elegir('cut_tree');
+  assert.equal((await medida())[0][0], 'Ø 5');
+  await pag.locator('[data-drop]').click();
+  assert.deepEqual(await medida(), [], 'se va el pincel al soltar la herramienta');
   assert.equal(await pag.evaluate(() => __sb.clock.tick), tick, 'el juego siguió en pausa');
   assert.deepEqual(errores, []);
 });
