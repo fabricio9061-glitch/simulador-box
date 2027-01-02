@@ -9,6 +9,7 @@
 // · Si dos de los suyos se pelean, el lomo plateado va y los separa.
 // · El macho que se hace grande se va y anda solo hasta que una hembra lo elige. La hembra joven se va con un macho de otra familia.
 // · A la gente la evita. Si se arriman demasiado, avisa y amaga una embestida que frena a un metro (ai/temper.js).
+import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
 import { hooks } from '../world/mad.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -39,7 +40,7 @@ const male = (w, e) => w.get(e, 'Sex')?.sex === 'M';
 const memo = (w, e) => memoOf(w.get(e, 'Brain'));
 const days = (w, e) => (w.get(e, 'Age')?.ticks ?? 1e9) / TPD;
 const silver = (w, e) => male(w, e) && days(w, e) > SPECIES.gorilla.adultDays * SILVER;
-function* apes(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (isGorilla(w, e) && !w.has(e, 'Carcass')) yield e; }
+function* apes(w) { for (const e of kinds(w, 'gorilla', k => k === 'gorilla', 'Health', 'Brain')) if (!w.has(e, 'Carcass')) yield e; }
 const mates = (w, e, r = 1e9) => { const p = at(w, e), out = []; for (const o of apes(w)) if (o !== e && samePride(w, e, o) && dist(at(w, o), p) < r) out.push(o); return out; };
 const nearestOf = (w, e, list) => { const p = at(w, e); let best = null, bd = 1e9; for (const o of list) { const d = dist(at(w, o), p); if (d < bd) { bd = d; best = o; } } return best; };
 const away = (w, e, tick) => tick < (w.get(e, 'Brain').retreat?.until ?? 0);

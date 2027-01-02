@@ -161,7 +161,7 @@ function animalThreat(w, e) {
     const o = all[i], q = all[i + 1], dx = q.x - p.x, dy = q.y - p.y;
     if (dx > R || dx < -R || dy > R || dy < -R || o === e) continue;
     const d = Math.hypot(dx, dy);
-    if (d > R || d >= bs * 4 || !alive(w, o) || w.get(o, 'Brain')?.asleep || !fears(w, e, o)) continue;
+    if (d > R || d >= bs * 4 || !alive(w, o) || w.get(o, 'Brain')?.asleep || (b.asleep && !perceives(w, e, o, d, q)) || !fears(w, e, o)) continue;   // el dormido casi no oye a nadie: primero si lo oye, y recién ahí si le teme
     const how = perceives(w, e, o, d, q);
     if (!how) continue;
     const intent = intentOf(w, e, o, how), sc = d / MENACE[intent];

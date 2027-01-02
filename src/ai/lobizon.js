@@ -4,6 +4,7 @@
 // · Caza solo. Sigue el rastro con la nariz desde lejos, se acerca agachado y recién al final se larga a correr, en cuatro patas. Le salta encima y lo voltea.
 // · Al que se le planta y es más grande no le pelea a muerte: lo lastima, se aparta, lo deja desangrarse y vuelve cuando está flojo.
 // · Marca su territorio: clava las garras en los troncos y orina al pie. El que pasa por ahí sabe de quién es.
+import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
 import { kidText, size, vigor } from '../world/mutant-kid.js?v=941';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -24,7 +25,7 @@ import { aName } from './mind.js';
 export const isLobizon = (w, e) => w.get(e, 'Species')?.id === 'lobizon';
 const REACH = [0.35, 1.5], TALL = 0.95, HEAR = 30, FAR = 9, LEAP = [2, 4.4], HOWL = 72;   // a qué distancia de costado pega; a cuánto se lo oye aullar; desde dónde se acerca agachado; desde dónde salta; cuánto dura el aullido
 const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const wolves = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isLobizon(w, e) && !w.has(e, 'Carcass'));
+const wolves = w => kinds(w, 'lobizon', k => k === 'lobizon', 'Brain', 'Health').filter(e => !w.has(e, 'Carcass'));
 const keyOf = x => (x == null || typeof x === 'number' ? x : x.e), kindOf = (w, x) => w.get(x, 'Species')?.id ?? w.get(x, 'Critter')?.k;
 const nameOf = (w, o) => (w.has(o, 'Person') ? 'una persona' : aName(kindOf(w, o)));
 const lifeOf = (w, o) => w.get(o, 'Health') ?? w.get(o, 'Critter')?._H ?? { hp: 1, max: 1 };

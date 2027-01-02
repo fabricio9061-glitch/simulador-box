@@ -6,6 +6,7 @@
 // · Grita de noche. Si hay otro en la isla, le contesta.
 // · Deja huellas enormes en la tierra (grid.bigSteps): la lluvia las borra, y con los días se pierden.
 // Qué hace la gente: world/bigfoot-sight.js. Lo que él sabe está en Brain.eth: lair (su lugar), seen (quién lo mira), bother (cuánto lo están siguiendo).
+import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
@@ -29,7 +30,7 @@ import { tileOf } from './senses.js';
 
 export const isBigfoot = (w, e) => w.get(e, 'Species')?.id === 'bigfoot';
 const at = (w, e) => w.get(e, 'Position'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));
-const all = w => [...w.query('Species', 'Brain', 'Health')].filter(e => isBigfoot(w, e) && !w.has(e, 'Carcass'));
+const all = w => kinds(w, 'bigfoot', k => k === 'bigfoot', 'Brain', 'Health').filter(e => !w.has(e, 'Carcass'));
 const face = (w, e, x) => { const p = at(w, e); if (Math.abs(x - p.x) > 0.1) p.face = x > p.x ? 1 : -1; };
 const stop = (w, e) => { const m = w.get(e, 'Mover'); m.path = []; m.run = false; };
 const need = v => (1 - v) ** 2, SHY = 110, PRUDENT = 15;                   // cuánto se queda escondido después de que lo miran; a cuántas casillas de una casa ya anda con cuidado

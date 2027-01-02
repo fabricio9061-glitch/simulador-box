@@ -1,5 +1,6 @@
 // Lo que comparten los mutantes que antes eran gente, de cualquier raza (world/person-mutant.js): el Engendro, el Socavón y los que sigan. Cada uno se anota en FOLK con lo suyo:
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
+import { kinds } from '../core/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { morphTick } from '../world/mutagen.js?v=941';
 import { hooks } from '../world/mad.js';
@@ -80,7 +81,7 @@ function stir(w, e, b, M, tick) {
 // Cada tick (main.js). Devuelve los que volvieron a ser quienes eran: [{ e, name, what }].
 export function folkSystem(w, grid, tick, rng, root) {
   let out = null; const ctx = { w, grid, tick, rng };
-  for (const e of [...w.query('Species', 'Brain', 'Health')]) {
+  for (const e of kinds(w, 'FOLK', k => !!FOLK[k], 'Brain', 'Health')) {
     const K = FOLK[w.get(e, 'Species').id]; if (!K) continue; const b = w.get(e, 'Brain'), M = memoOf(b), H = w.get(e, 'Health'); K.always?.(ctx, e, M, b); if (w.has(e, 'Carcass')) continue;
     afloat(w, grid, e, tick); if (tick % 20 === e % 20 && !b.inDen) townSees(w, e, tick);
     if (b.morph) {

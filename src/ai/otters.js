@@ -9,6 +9,7 @@
 // · Si la asustan, se tira al agua y sale lejos.
 // · Pesca también en el mar, pero la sal se le queda en el pelo, que así abriga menos. Las de la costa van a lagunas y charcos dulces a enjuagarse
 //   (MarLIN; «Factors influencing use of freshwater pools by otters», Universidad de Aberdeen). memoOf(b).salt: cuánta lleva, de 0 a 1.
+import { kinds } from '../core/kinds.js';
 import { axoHidden } from '../world/axolotls.js?v=941';
 import { onesOf } from '../world/kinds.js';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -35,7 +36,7 @@ const WATER_JOBS = new Set(['LeaveIce', 'Rinse', 'Fish', 'WaterPlay', 'DiveAway'
 const EATS = new Set(['carpa', 'trucha', 'pezsol', 'bagre', 'lisa', 'sardina', 'caballa', 'lenguado', 'pezloro']);
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const swimsWell = (w, e) => grown(w, e) || !!memoOf(w.get(e, 'Brain')).swims;
-export function* otters(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (isOtter(w, e) && !w.has(e, 'Carcass')) yield e; }
+export function* otters(w) { for (const e of kinds(w, 'otter', k => k === 'otter', 'Health', 'Brain')) if (!w.has(e, 'Carcass')) yield e; }
 const ready = (w, k) => !w.get(k, 'Brain').kit && !memoOf(w.get(k, 'Brain')).swims && w.get(k, 'Age').ticks > 2.5 * TPD;   // ya caminan bien y todavía no saben nadar
 const kidsOf = (w, e) => [...otters(w)].filter(o => w.get(o, 'Family')?.mother === e && !grown(w, o));
 

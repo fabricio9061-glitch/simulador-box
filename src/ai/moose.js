@@ -6,6 +6,7 @@
 // · El calor lo cansa enseguida: se echa a la sombra.
 // · En la brama el macho cava un pozo con las patas, lo orina y se revuelca; brama, y la hembra contesta con un gemido y va. Los machos miden las astas.
 // · Contra los lobos, muchas veces no corre: se planta y patea con las patas de adelante. De los que se plantaron, los lobos no mataron a ninguno.
+import { kinds } from '../core/kinds.js';
 import { armsLength, slide } from './fight-moves.js?v=941';
 import { phaseOf } from '../core/calendar.js?v=941';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -29,7 +30,7 @@ export const isMoose = (w, e) => w.get(e, 'Species')?.id === 'moose';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const grown = (w, e) => lifeStage(w, e) !== 'young';
 const fem = (w, e) => w.get(e, 'Sex')?.sex === 'F';
-function* moose(w) { for (const e of w.query('Species', 'Health', 'Brain')) if (isMoose(w, e) && !w.has(e, 'Carcass')) yield e; }
+function* moose(w) { for (const e of kinds(w, 'moose', k => k === 'moose', 'Health', 'Brain')) if (!w.has(e, 'Carcass')) yield e; }
 const calfOf = (w, e, r = 9) => { for (const o of moose(w)) if (w.get(o, 'Family')?.mother === e && !grown(w, o) && dist(w.get(o, 'Position'), w.get(e, 'Position')) < r) return o; return null; };
 const kin = (w, a, b) => w.get(a, 'Family')?.mother === b || w.get(b, 'Family')?.mother === a;
 

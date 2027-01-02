@@ -1,6 +1,7 @@
 // Vida de los animales más allá de comer y dormir: compañía de la manada, reservas de grasa para los días malos,
 // refugio de la lluvia, la nieve y el calor, crías que maman y juegan, peleas de machos en celo,
 // aullidos de los lobos y madres que defienden a sus crías.
+import { kinds } from '../core/kinds.js';
 import { blazing } from './desert.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
@@ -112,8 +113,8 @@ function howls(w, wolves, rng, tick) {
 export function herdCenter(w, e, r) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
   let sx = 0, sy = 0, k = 0;
-  for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned) continue;
+  for (const o of kinds(w, 'kin:' + id, k => kindred(k, id), 'Position', 'Health')) {
+    if (o === e || w.get(o, 'Livestock')?.penned) continue;
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) > r || Math.abs(q.y - p.y) > r) continue;
     sx += q.x; sy += q.y; k++;
@@ -127,8 +128,8 @@ export function herdCenter(w, e, r) {
 export const CONTACT = { socavon: 70, encono: 70, raigon: 70, amasijo: 70, engendro: 70, lobizon: 50, aracne: 60, sobek: 70, atomo: 60, bigfoot: 80, coloso: 70, lion: 60, gorilla: 40, unicorn: 60, meerkat: 20, elephant: 70, wolf: 45, deer: 20, cow: 22, goat: 18, sheep: 18, pig: 16, cerdoli: 16, boar: 16, chicken: 16 };
 export function nearestGroup(w, e) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position'), mates = [], R = CONTACT[id] ?? 18;
-  for (const o of w.query('Species', 'Position', 'Health')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;
+  for (const o of kinds(w, 'kin:' + id, k => kindred(k, id), 'Position', 'Health')) {
+    if (o === e || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
     if (d < R) mates.push([q.x, q.y, d, liking(w.get(e, 'Brain'), o, tickNow())]);
   }
@@ -179,8 +180,8 @@ export function shelterReason(grid, hour, p = null) {
 export function rivalNear(w, e, tick) {
   const id = w.get(e, 'Species').id, p = w.get(e, 'Position');
   let best = null, bd = 10;
-  for (const o of w.query('Species', 'Position', 'Health', 'Sex')) {
-    if (o === e || !kindred(w.get(o, 'Species').id, id) || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Livestock')) continue;
+  for (const o of kinds(w, 'kin:' + id, k => kindred(k, id), 'Position', 'Health', 'Sex')) {
+    if (o === e || w.get(o, 'Sex').sex !== 'M' || w.has(o, 'Livestock')) continue;
     const ob = w.get(o, 'Brain'), h = w.get(o, 'Health');
     if (!ob || ob.asleep || lifeStage(w, o) !== 'adult' || h.hp < h.max * 0.6 || tick < (ob.rutUntil ?? 0) || ob.job?.type === 'Rut') continue;
     const q = w.get(o, 'Position'), d = Math.hypot(q.x - p.x, q.y - p.y);
