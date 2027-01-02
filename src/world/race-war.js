@@ -6,26 +6,26 @@
 // · El que está lastimado o ve caer a los suyos se vuelve por su cuenta.
 // · Al atacado le hacen señas los suyos con humo, y cada vecino de un pueblo aliado piensa si va a ayudar (helps).
 // · Cuando quien guía se cansa de la guerra manda a alguien a pedir la paz (recado «truce», envoy.js), y el otro puede decir que no.
-import { asked, chiefSystem, vowed } from './war-chief.js?v=943';
-import { angerK, useOf } from './customs.js?v=943';
-import { heart, slainBy } from './renown.js?v=943';
+import { asked, chiefSystem, vowed } from './war-chief.js?v=944';
+import { angerK, useOf } from './customs.js?v=944';
+import { heart, slainBy } from './renown.js?v=944';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { burst } from '../core/fx.js';
 import { mindOf } from '../ai/mind.js';
 import { lifeStage } from '../entities/spawn.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalsOf, isCapital, tieRealms } from './realm.js?v=943';
+import { capitalsOf, isCapital, tieRealms } from './realm.js?v=944';
 import { relation, setState } from './diplomacy.js';
-import { invaders } from './invaders.js?v=943';
+import { invaders } from './invaders.js?v=944';
 import { yielded } from './military.js';
 import { nameOf } from './family.js';
 import { opinion } from './social.js';
 import { fireOf } from './human-needs.js';
-import { temperOf } from './society.js?v=943';
+import { temperOf } from './society.js?v=944';
 import { foodOf } from './market.js';
-import { folk, settled, viewOf, waysTo } from './trade.js?v=943';
-import { HANDS, muster } from './war-fleet.js?v=943';
-import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=943';
+import { folk, settled, viewOf, waysTo } from './trade.js?v=944';
+import { HANDS, muster } from './war-fleet.js?v=944';
+import { adultsOf, mightOf, mixed, regard, rulerOf, rulerText } from './peoples.js?v=944';
 
 const id = v => v.id ?? 0, name = v => factionOf(v).name, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), cap = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
 const MORNING = TPD * 0.42, FAR = 150, SEEN = 95;                          // a qué hora lo piensa (poco después de las 10); hasta cuántas casillas marchan; desde dónde se ve el humo
@@ -36,7 +36,7 @@ export const attacks = v => !PEACEFUL.has(v?.race);
 export const warring = v => Object.values(v?.relations ?? {}).some(r => r.state === 'war');
 const taken = r => Object.values(r.taken ?? {}).reduce((a, b) => a + b, 0);
 // ¿Puede salir de su casa a pelear?
-export const fit = (w, e, tick, k = 0.7) => { const h = w.get(e, 'Health'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'); return !!b && h.hp > h.max * k && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.energy > 0.3 && !w.has(e, 'Pregnancy') && (w.get(e, 'Sick')?.severity ?? 0) < 0.2 && !b.trade && !b.tie && !b.envoy && !b.guest && !b.host && b.canoe == null && !yielded(w, e, tick) && !w.get(e, 'Mood')?.break && !w.has(e, 'Carcass') && lifeStage(w, e) === 'adult'; };
+export const fit = (w, e, tick, k = 0.7) => { const h = w.get(e, 'Health'), n = w.get(e, 'Needs'), b = w.get(e, 'Brain'); return !!b && h.hp > h.max * k && n.hunger > 0.3 && (n.thirst ?? 1) > 0.25 && n.energy > 0.3 && tick - (b.babe ?? -99) > 40 && !w.has(e, 'Pregnancy') && (w.get(e, 'Sick')?.severity ?? 0) < 0.2 && !b.trade && !b.tie && !b.envoy && !b.guest && !b.host && b.canoe == null && !yielded(w, e, tick) && !w.get(e, 'Mood')?.break && !w.has(e, 'Carcass') && lifeStage(w, e) === 'adult'; };
 
 // Cuánto se cansó v de pelear contra u (arriba de 0.5, quien guía quiere la paz).
 export function weary(w, v, u, tick) {
