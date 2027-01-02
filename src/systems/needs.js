@@ -6,10 +6,10 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { hotNow } from '../world/climate.js';
 import { dryAir } from '../world/desert.js';
 import { hungerMul, tireMul, healMul } from '../ai/vitality.js';
-import { hourOf } from '../core/calendar.js?v=915';
+import { hourOf } from '../core/calendar.js?v=916';
 import { lifeStage } from '../entities/spawn.js';
 import { dueSleep, sleepStep, windStep } from '../ai/sleep.js';
-import { thrift } from '../world/cold-blood.js?v=915';
+import { thrift } from '../world/cold-blood.js?v=916';
 
 // El hambre, la sed, el cansancio, el sueño y el aliento. Qué es cada uno: ai/sleep.js. Vacíos, el hambre, la sed y (en la gente) el sueño dañan la salud.
 const PATIENT = new Set(['aracne', 'sobek']);                          // no se echan a dormir: descansan la cabeza mientras esperan quietos
