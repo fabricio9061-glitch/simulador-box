@@ -11,15 +11,15 @@
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
-import { atHome, homeOf } from '../ai/bedtime.js?v=911';
+import { atHome, homeOf } from '../ai/bedtime.js?v=912';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages } from './kingdoms.js';
 import { bond, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { kin, tally } from './brawl.js?v=911';
-import { rulerOf } from './peoples.js?v=911';
-import { newsExile, newsOf } from './tidings.js?v=911';
+import { kin, tally } from './brawl.js?v=912';
+import { rulerOf } from './peoples.js?v=912';
+import { newsExile, newsOf } from './tidings.js?v=912';
 
 const F = (w, e) => w.get(e, 'Sex')?.sex === 'F', townOf = (w, e) => w.get(e, 'Home')?.village ?? 0, one = s => (s ?? 'alguien').split(' ')[0];
 const alive = (w, e) => e != null && w.has(e, 'Person') && w.has(e, 'Health') && !w.has(e, 'Carcass'), flesh = (w, e) => (w.get(e, 'Brain').flesh ??= {});
@@ -106,7 +106,7 @@ export function truth(w, grid, v, T, L, tick) {
 const mine = (w, e) => newsOf(w, e).filter(N => N.k === 'flesh' && N.way && w.has(N.d.who, 'Person') && N.d.who !== e).at(-1);
 export function blameThought(w, e, tick) {
   const b = w.get(e, 'Brain'), j = b.job, K = b.flesh, slot = (d, k) => hash(e, Math.floor(tick / 400), k) < d;
-  if (j?.type === 'HideHome') return K?.kills || K?.tried || K?.n ? 'Acá adentro no me busca nadie. Todavía.' : 'Yo no hice nada. ¿Por qué me tengo que esconder?';
+  if (j?.type === 'HideHome') return !b.inside ? 'Que nadie me vea entrar.' : K?.kills || K?.tried || K?.n ? 'Acá adentro no me busca nadie. Todavía.' : 'Yo no hice nada. ¿Por qué me tengo que esconder?';
   if (j?.type === 'TurnIn') return `No me lo puedo callar. Aunque sea ${relOf(w, e, j.about).replace('su', 'mi')}.`; if (j?.type === 'CoverFor') return `Es ${relOf(w, e, j.about).replace('su', 'mi')}. ¿Qué voy a hacer, entregar${F(w, j.about) ? 'la' : 'lo'}?`;
   if (K?.framed && tick - K.framed.at < 10 * TPD && slot(0.35, 6511)) return K.framed.clear ? 'Ahora me piden perdón.' : 'Yo no fui. Lo dije mil veces, y nadie me creyó.';
   const N = mine(w, e); if (N && tick - N.got < 6 * TPD && slot(0.2, 6512)) { const r = relOf(w, e, N.d.who).replace('su', 'mi'); return N.way === 'turn' ? `Lo conté. Era lo que tenía que hacer. ¿No?` : N.guilt ? 'Pagó otro, y yo sabía la verdad.' : `Yo sé lo que hizo ${r}. Y no se lo voy a decir a nadie.`; }
