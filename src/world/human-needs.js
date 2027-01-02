@@ -6,7 +6,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { countOf, take } from '../entities/inventory.js';
 import { canPile } from './stockpile.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=929';
+import { roomToBuild } from './build-room.js?v=930';
 const WELL_ART = drawnBox({ kind: 'well' });
 import { rockIn } from './ground.js';
 import { drinkableNear } from './lakes.js';
@@ -78,6 +78,7 @@ export function heatAt(w, e, v) {
   const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), hut = w.get(e, 'Home')?.hut;
   const st = hut != null && w.has(hut, 'Structure') ? w.get(hut, 'Structure') : null;
   if (b?.inTavern) return 1;                                              // en la taberna arde la chimenea
+  if (b?.inside && b.job?.lean != null) return 0.12;                      // el refugio de ramas corta el viento y poco más
   if (b?.inside) return st?.igloo ? (st.lit ? 1.2 : 0.7) : st?.lit ? 1 : 0.3;                                // adentro de casa, aunque esté fría, no hay viento
   if (st?.lit) { const q = w.get(hut, 'Position'); if (Math.hypot(q.x - p.x, q.y - p.y) < 2) return 0.7; }
   const f = v && fireOf(w, v);
@@ -132,7 +133,7 @@ export function wellSystem(w, grid, villages, tick) {
   }
 }
 // Edificios grandes (casas, almacén, talleres): su dibujo ocupa unas 4 casillas de ancho y 4 de alto.
-const SMALL = new Set(['pile', 'shrine', 'memorial', 'stash', 'well', 'dock']);
+const SMALL = new Set(['leanto', 'pile', 'shrine', 'memorial', 'stash', 'well', 'dock']);
 function bigStructures(w) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) { const st = w.get(e, 'Structure'), p = w.get(e, 'Position'); out.push([p.x - 0.5, p.y - 0.5, !SMALL.has(st.kind) || st.hall]); }

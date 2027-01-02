@@ -7,15 +7,15 @@
 // Si alguno deja dos bandos en pie después del final, la pelea sigue (reopen, en arena.js).
 import { SPECIES } from '../data/species.js';
 import { burst } from '../core/fx.js';
-import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=929';
-import { revert, morphTick } from './mutagen.js?v=929';
-import { comeBack } from './person-mutant.js?v=929';
-import { change as krakenChange } from './kraken.js?v=929';
-import { change as batChange } from './camazotz.js?v=929';
-import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=929';
-import { cureIll, sicken, plagued } from './plague.js?v=929';
-import { deadAt, revive } from './revive.js?v=929';
-import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=929';
+import { zombify, infectZ, turn, cureZ, immunize } from './zombie.js?v=930';
+import { revert, morphTick } from './mutagen.js?v=930';
+import { comeBack } from './person-mutant.js?v=930';
+import { change as krakenChange } from './kraken.js?v=930';
+import { change as batChange } from './camazotz.js?v=930';
+import { cureTox, dropTox, lethalNow, mutagen } from './mutagen-sick.js?v=930';
+import { cureIll, sicken, plagued } from './plague.js?v=930';
+import { deadAt, revive } from './revive.js?v=930';
+import { COLOSO_JOBS, thud } from '../ai/coloso.js?v=930';
 
 export const ZOMBIES = 6;                                                  // su lugar en BANDS (arena.js)
 export const ORDERS = { go: 'Andá a un lugar', hit: 'Atacá a ese', brave: '¡Con todo, sin miedo!', hold: 'Quedate donde estás', run: 'Escapate', free: 'Hacé lo que quieras' };

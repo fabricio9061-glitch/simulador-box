@@ -5,7 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=929';
+import { civicOf, isCivic } from '../data/race-town.js?v=930';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -18,7 +18,7 @@ import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
 import { BUILD } from './build.js';
-import { burntStage } from './cactus-fire.js?v=929';
+import { burntStage } from './cactus-fire.js?v=930';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -89,6 +89,7 @@ function bigShapes(grid, w) {
     else if (st.folk) { const k = st.kind === 'work' ? (st.of === 'bigforge' ? 'forge' : st.of) : st.gate ? 'gate' : st.kind; add(k === 'stele' ? ell('pile', p.x, p.y + 0.4, 0.4, 0.2) : k === 'forge' ? box('house', p.x - 1.05, p.y - 0.5, p.x + 1.1, p.y + 0.5, e) : k === 'cellar' ? box('house', p.x - 1.35, p.y - 0.45, p.x + 1.35, p.y + 1.1, e) : box('house', p.x - 1.35, p.y - 0.55, p.x + 1.35, p.y + 0.72, e)); }   // lo de los enanos
     else if (st.alien) { const k = st.kind === 'melt' ? st.of : st.spire ? 'spire1' : st.pod ? 'pod' : st.kind; add(k === 'scope' ? ell('igloo', p.x, p.y + 0.35, 0.95, 0.56) : k === 'spire1' || k === 'skycity' ? ell('igloo', p.x, p.y + 0.35, 1.19, 0.69) : k === 'pod' || k === 'bigpod' ? ell('igloo', p.x, p.y + 0.35, 1.05, 0.62) : k === 'dome' ? ell('igloo', p.x, p.y + 0.35, 1.25, 0.74) : ell('pile', p.x, p.y + 0.35, 0.45, 0.3)); const L = Math.max(st.spire ?? 0, st.of === 'skycity' ? 3 : 0, st.up?.of === 'spire3' ? 3 : st.up?.of === 'spire2' ? 2 : 0); if (L > 1) for (const s of [-1, 1]) { add(ell('igloo', p.x + s * 2.6, p.y + 0.35, 1.03, 0.6)); if (L > 2) add(ell('igloo', p.x + s * 1.63, p.y - 0.78, 0.75, 0.44)); } }   // lo de los aliens: la torre, sus jardines y sus casas de vidrio (render/alien-city.js)
     else if (st.kind === 'pile' || st.kind === 'stash') add(ell('pile', p.x, p.y + 0.1, 0.42, 0.34));
+    else if (st.kind === 'leanto') add(ell('pile', p.x, p.y + 0.14, 1.15, 0.28));
     else if (st.kind === 'well') add(ell('well', p.x, p.y + 0.05, 0.55, 0.42));
     else if (st.igloo || st.kind === 'igloo') add(ell('igloo', p.x, p.y + 0.3, 1.25, 0.72));
     else if (st.kind === 'shrine') add(st.lv > 2 ? box('house', p.x - 1.2, p.y - 0.5, p.x + 1.2, p.y + 0.45, e) : ell('memorial', p.x, p.y + 0.3, 0.75, 0.26));
