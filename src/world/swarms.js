@@ -19,6 +19,8 @@ import { flowersAround, hiveTree, hiveMouth, newHive, newAnthill, bindHive, bind
 const DAY = TICKS_PER_DAY, rnd = Math.random;
 const HONEY_DAYS = 3, QUORUM = 3, DIG = 260;
 const REACH = { ant: 12, bee: 34 }, V = { ant: 0.026, bee: 0.1 };
+// La reina de las abejas vive uno o dos años (PMC2527632); la de las hormigas, muchos más.
+const reign = k => Math.round((k === 'bee' ? 9 + rnd() * 8 : 60 + rnd() * 40) * DAY);
 const isQueen = b => b.role === 'queen';
 const crewOf = (grid, S) => grid.bugs.filter(b => b.sw === S && !b.gone);
 const queenOf = crew => crew.find(isQueen);
@@ -27,7 +29,7 @@ const queenOf = crew => crew.find(isQueen);
 export function crown(home) {
   const m = home._m; if (!m?.length || m.some(b => isQueen(b) && !(b._H?.hp <= 0))) return;
   const b = m.filter(o => o.inside).sort((p, q) => (q.born ?? 0) - (p.born ?? 0))[0]; if (!b) return;
-  b.role = 'queen'; b.core = 1; b.agemax = Math.round((60 + rnd() * 40) * DAY);
+  b.role = 'queen'; b.core = 1; b.agemax = (b.age ?? 0) + reign(b.k);
 }
 
 // ---- soltarlas ----
@@ -39,7 +41,7 @@ export function releaseSwarm(grid, k, x, y, tick) {
   if (k === 'bee') perchOn(grid, S);
   for (let n = 0; n < 11; n++) {
     const q = n === 0, b = { k, sex: 'F', s: 'huddle', sw: S, x: x + 0.5 + (rnd() - 0.5) * 0.8, y: y + 0.6 + (rnd() - 0.5) * 0.5, z: k === 'bee' ? 0.8 : 0, ph: rnd() * 6, t: Math.floor(rnd() * 60), dir: 1, p: 1, born: tick, extra: false };
-    if (q) Object.assign(b, { role: 'queen', core: 1, agemax: Math.round((60 + rnd() * 40) * DAY) });
+    if (q) Object.assign(b, { role: 'queen', core: 1, agemax: reign(k) });
     (grid.bugs ??= []).push(b);
   }
   return k === 'bee' ? 'Un enjambre: la reina y sus obreras. Se cuelgan de una rama y las exploradoras salen a buscar un árbol para el panal'

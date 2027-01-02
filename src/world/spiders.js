@@ -51,7 +51,7 @@ export const webOf = (grid, b) => (b.web == null ? null : (grid.webs ?? []).find
 export const ownerOf = (grid, q) => (q.own == null ? null : (grid.bugs ?? []).find(b => b.sid === q.own && !b.gone) ?? null);
 const nextId = grid => { grid.webSeq ??= 1 + Math.max(0, ...(grid.webs ?? []).map(q => q.id), ...(grid.bugs ?? []).map(b => b.sid ?? 0)); return grid.webSeq++; };
 export const makeSpider = (grid, x, y, tick, rng, o = {}) => (being({ k: 'spider', sid: nextId(grid), x, y, z: 0, s: 'rest', t: Math.floor(rng() * 60), face: rng() < 0.5 ? -1 : 1, ph: rng() * 6, sex: rng() < 0.5 ? 'M' : 'F', c: Math.floor(rng() * 4),
-  g: 0, sz: 0.85 + rng() * 0.3, web: null, young: true, born: tick, agemax: Math.round((20 + rng() * 6) * DAY), ...o }));
+  g: 0, sz: 0.85 + rng() * 0.3, web: null, young: true, born: tick, agemax: Math.round((9 + rng() * 3) * DAY), ...o }));
 
 // ---- dónde se puede tejer ----
 const soft = (grid, i) => !grid.tree[i] && !(grid.treeCutUntil?.[i] > 0) && !grid.bush[i] && !grid.farm?.[i] && !grid.built?.[i] && !grid.plan?.[i] && !grid.road?.[i] && !grid.blocked?.[i] && !grid.ore?.[i] && !grid.herb?.[i] && !grid.fire?.[i];
@@ -165,7 +165,7 @@ function pack(grid, q, b, p, tick) {
   if (q.prey.length > 6) q.prey.shift();
   q.caught++; b.kills = (b.kills ?? 0) + 1; remember(b, 'food', q.x, q.y, tick, 0.6, p.k); tally(grid, 'aranaCaza');
 }
-export function eat(b, n) { const k = 0.45 + 0.55 * bulk(b); fed(b, n / k); if ((b.g ?? 1) < 1) b.g = Math.min(1, b.g + n / k * 1.5); }   // lo que come la hace crecer
+export function eat(b, n) { const k = 0.45 + 0.55 * bulk(b); fed(b, n / k); if ((b.g ?? 1) < 1) b.g = Math.min(1, b.g + n / k * 3); }   // lo que come la hace crecer: la vida entera le dura poco más de un año, y se hace grande antes de la mitad
 
 // ---- pensar ----
 const mine = (grid, b) => { const q = webOf(grid, b); return q && q.own === b.sid ? q : null; };
@@ -505,7 +505,7 @@ function seed(grid, rng, tick) {
   for (const [, q] of pool) {
     if (n >= want) break;
     if (grid.webs.some(o => Math.hypot(o.x - q.x, o.y - q.y) < NEAR)) continue;
-    const kid = n % 3 === 2, age = kid ? 2 + rng() * 2 : 7 + rng() * 5, b = makeSpider(grid, q.x, q.y, tick, rng, { sex: 'F', g: kid ? 0.35 + rng() * 0.5 : 1, born: Math.round(tick - age * DAY), z: q.z, s: 'hub', px: q.x, pz: q.z, vf: 0.55 + rng() * 0.35 });
+    const kid = n % 3 === 2, age = kid ? 1 + rng() * 1.5 : 3 + rng() * 3, b = makeSpider(grid, q.x, q.y, tick, rng, { sex: 'F', g: kid ? 0.35 + rng() * 0.5 : 1, born: Math.round(tick - age * DAY), z: q.z, s: 'hub', px: q.x, pz: q.z, vf: 0.55 + rng() * 0.35 });
     if (kid && rng() < 0.5) b.sex = 'M';
     newWeb(grid, q, b, tick, 1); grid.bugs.push(b); n++;
     if (!kid && n % 4 !== 1) grid.bugs.push(makeSpider(grid, q.x + (rng() < 0.5 ? -1 : 1) * 0.3, q.y + 0.2, tick, rng, { sex: 'M', g: 1, born: Math.round(tick - age * DAY), vf: 0.8 }));   // y un macho que anda buscando cerca
@@ -513,7 +513,7 @@ function seed(grid, rng, tick) {
 }
 // Quien juega las suelta: una hembra, un macho y dos jóvenes, en el suelo. Buscan solas dónde tejer.
 export function releaseSpiders(grid, x, y, tick, rng = Math.random) {
-  for (const [sex, g] of [['F', 1], ['M', 1], ['F', 0.5], ['M', 0.4]]) (grid.bugs ??= []).push(makeSpider(grid, x + 0.5 + (rng() - 0.5) * 1.2, y + 0.5 + (rng() - 0.5) * 0.8, tick, rng, { sex, g, out: 1, born: Math.round(tick - (2 + g * 5) * DAY), vf: 0.6 + rng() * 0.3 }));
+  for (const [sex, g] of [['F', 1], ['M', 1], ['F', 0.5], ['M', 0.4]]) (grid.bugs ??= []).push(makeSpider(grid, x + 0.5 + (rng() - 0.5) * 1.2, y + 0.5 + (rng() - 0.5) * 0.8, tick, rng, { sex, g, out: 1, born: Math.round(tick - (1 + g * 2.5) * DAY), vf: 0.6 + rng() * 0.3 }));
   return 'Soltaste arañas: cada una busca entre qué plantas tejer. Se corren de su tela, y el macho grande sale a buscar hembra';
 }
 export function spiderDown(b) { b.web = null; b.go = null; b.guard = undefined; b.net = undefined; b.s = 'rest'; b.z = 0; b.t = 20; b.out = 1; }   // la soltaron de la mano o de un tornado
