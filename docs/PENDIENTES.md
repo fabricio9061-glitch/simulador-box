@@ -1,6 +1,6 @@
 # Qué se está haciendo y qué falta
 
-Última revisión: 2027-01-02, con la v915. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
+Última revisión: 2027-01-02, con la v916. **Nada de esta lista se probó en un celular de verdad**, solo con pantallas de celular simuladas: vale para todo, y por eso no se repite en cada punto. Se actualiza con cada versión (ver [AGENTS.md](../AGENTS.md)). Si algo de acá ya aparece en el README, está hecho: borralo.
 
 **Reacción al peligro, v897.** En la prueba de dos lagunas, con el susto reciente el ciervo eligió la otra orilla. Tras 315 pasos de espera, en la v896 volvió a la orilla cercana tanto con un lobo como con dos. Ahora vuelve si vio a uno y elige la otra si distinguió a dos. Volver a mirar al primero no suma un tercero, incluso al guardar y cargar. Sigue pendiente observar a largo plazo cómo influye en distintas especies que comparten una aguada.
 

@@ -13,13 +13,13 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { DRY_MEATS, RAW_MEATS } from '../data/meats.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { believes } from './tidings.js?v=915';
-import { fancies } from './own-call.js?v=915';
+import { believes } from './tidings.js?v=916';
+import { fancies } from './own-call.js?v=916';
 import { childrenOf, moveIn, nameOf, related } from './family.js';
-import { viewOf } from './life.js?v=915';
+import { viewOf } from './life.js?v=916';
 import { feel } from './feelings.js';
 import { FRIEND, friendsOf, opinion } from './social.js';
-import { log, settled, storeOf, waysTo } from './trade.js?v=915';
+import { log, settled, storeOf, waysTo } from './trade.js?v=916';
 
 const id = v => v.id ?? 0, at = (w, e) => w.get(e, 'Position'), gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const REACH = 60, PACE = 0.045;                                     // hasta dónde va a visitar a alguien, en casillas, y cuánto camina en un paso de tiempo

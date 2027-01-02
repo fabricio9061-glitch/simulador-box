@@ -1,12 +1,12 @@
 // El retrato de las criaturas chicas para el menú, la ficha y los contadores: es su mismo cuerpo del mapa, quieto.
 // Así un ícono nunca queda distinto del animal que se ve en la isla. (Los animales grandes: beastFrame de beasts.js.)
-import { critterRig } from './critter-rig.js?v=915';
-import { drawWhale } from './whale.js?v=915';
-import { half } from './plants.js?v=915';
-import { BUGS, bugPortrait } from './bug-portraits.js?v=915';
-import { marked, markOf } from './marks.js?v=915';
+import { critterRig } from './critter-rig.js?v=916';
+import { drawWhale } from './whale.js?v=916';
+import { half } from './plants.js?v=916';
+import { BUGS, bugPortrait } from './bug-portraits.js?v=916';
+import { marked, markOf } from './marks.js?v=916';
 import { illLook } from '../world/mad.js';
-import { nestLayers } from './bird-nests.js?v=915';
+import { nestLayers } from './bird-nests.js?v=916';
 import { FISH_ID } from '../data/foodweb.js';
 import { dozing } from '../world/critter-mind.js';
 
