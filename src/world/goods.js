@@ -67,6 +67,7 @@ export function realmGoods(w, grid, root, rid) {
   for (const e of w.query('Structure')) {
     const st = w.get(e, 'Structure'), t = at.get(st.village ?? 0); if (!t) continue;
     for (const [k, q] of some(w.get(e, 'Inventory')?.items)) put(k, q, t, st.name);
+    if (st.uflesh?.n > 0) put('unicornMeat', st.uflesh.n, t, st.name);
     if (st.kind === 'rack') for (const p of hungOn(st)) put(p.d >= 1 ? DRY_OF[p.k] : p.k, 1, t, st.name);
   }
   for (const t of towns) for (const e of t.people) for (const [k, q] of some(carriedBy(w, e).items)) put(k, q, t, '', e);
@@ -81,6 +82,7 @@ export function realmGoods(w, grid, root, rid) {
 export function houseGoods(w, h, v) {
   const st = w.get(h, 'Structure'), kept = {}, work = {}, have = {}, yours = {}, folk = []; let coins = 0, tools = 0;
   for (const [k, n] of some(w.get(h, 'Inventory')?.items)) add(kept, k, n);
+  if (st.uflesh?.n > 0) add(kept, 'unicornMeat', st.uflesh.n);               // la guardó aparte alguno de la casa (unicorn-curse.js)
   for (const [k, n] of some(st.upgrade?.have)) if (ITEM_NAMES[k]) add(work, k, n);
   for (const e of st.owners ?? []) {
     if (!w.has(e, 'Person') || !w.has(e, 'Health')) continue;

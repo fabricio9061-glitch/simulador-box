@@ -310,7 +310,7 @@ B.unicorn = { W: 62, H: 46, hipX: -7.4, shX: 7, hipH: 13, shH: 13.2, r: [4.1, 3.
   gaits: { walk: WALK(6, 1.6), run: GALLOP(13, 3, 1.2) },
   tail: { root: [-3.6, -2.4], n: 7, len: 1.7, w: [1, 1, 1, 1, 1, 2, 3], rest: UN_TAIL.rest, k: 7, grav: 18, col: (i, n, c) => (i >= n - 1 ? c.mane : null) },
   pose: { ...poses(UN_TAIL, { head: [2.2, -3.2], walkHead: [3, -2.2], alertHead: [1.2, -4.8], sn: 0.62, gy: 16, df: 0.74, lieHead: [1.4, -2.6] }), graze: { h: 0.98, f: 0.84, fx: [0, 2.5], head: [3.6, 16], snout: 1.2, ground: true }, reach: { h: 1, f: 1.05, head: [3.2, -5], snout: -0.2 },
-    dip: { h: 0.96, f: 0.76, fx: [0, 3], head: [4.4, 13], snout: 1.5, ground: true }, inlap: { h: 0.3, f: 0.34, legs: 'fold', fx: [2, 4], head: [5.4, 2.2], snout: 0.5, tail: UN_TAIL.lie } },
+    inlap: { h: 0.3, f: 0.34, legs: 'fold', fx: [2, 4], head: [5.4, 2.2], snout: 0.5, tail: UN_TAIL.lie } },
   head: head({ sk: [2.3, 2.2], sn: [1.2, 0.6, 4.9, 2.9, 2.2], tip: 0.26, nose: '#8a7f8c', ear: ['high', 2.8, 2], earAt: [-1.3, -1.1], eye: [0.9, -0.4], tall: true, glint: '#ffffff',
     extra: (B, P, x, y, a) => {
       const c = P.col, sw = Math.round(Math.sin((B.ph ?? 0) * 6.283));
@@ -665,7 +665,7 @@ function patches(q, n, a, b) { const r = rng(q), S = []; for (let i = 0; i < n; 
 function streaks(q) { const r = rng(q), S = []; for (let j = 0; j < 2; j++) for (let i = 0; i < 5; i++) S.push([2 + i * 4.4 + j * 2 + r(), -0.5 + j * 0.62, 1.5, null]); return S; }   // el jabalí bebé: pintas claras en hileras
 function dots(q, n) { const r = rng(q), S = []; for (let i = 0; i < n; i++) S.push([3 + r() * 13, -0.55 + r() * 0.5, 0.5, null]); return S; }
 
-const MODE = { ...WOLF_MODE, dip: 'dip', inlap: 'inlap', strain: 'lie', rise: 'stand', wobble: 'stand', tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse', sink: 'sink', ...LION_MODE, ...GORILLA_MODE, ...FIGHT_MODE, ...ATOMO_MODE, ...BIGFOOT_MODE };
+const MODE = { ...WOLF_MODE, inlap: 'inlap', strain: 'lie', rise: 'stand', wobble: 'stand', tall: 'tall', mob: 'mob', held: 'held', snarl: 'bite', graze: 'graze', root: 'root', eat: 'browse', butt: 'butt', peck: 'peck', flat: 'flat', low: 'low', listen: 'listen', leap: 'leap', rear: 'rear', rub: 'rub', scrape: 'stand', lick: 'lick', reach: 'reach', crow: 'crow', proud: 'proud', wash: 'wash', sit: 'sit', glad: 'glad', bark: 'bark', arch: 'arch', dust: 'lie', feed: 'eat', lap: 'browse', sink: 'sink', ...LION_MODE, ...GORILLA_MODE, ...FIGHT_MODE, ...ATOMO_MODE, ...BIGFOOT_MODE };
 // El pelaje de invierno (world/winter-coat.js): '#rrggbb~n', de 1 a 8. Empieza por las patas, sigue por la cara y los flancos, y el
 // lomo es lo último: a medio mudar tiene manchas blancas.
 const WHITE = '#f4f5f4', SNOW_AT = { paw: 0, farPaw: 0, sock: 0, farSock: 0, limb2: 0.05, muzzle: 0.05, cheek: 0.15, belly: 0.1, limb: 0.2, near: 0.25, ear: 0.3, earFar: 0.3, inEar: 0.3, far: 0.3, crown: 0.35, head: 0.35, base: 0.4, back: 0.55 };
@@ -740,7 +740,7 @@ export function beastBody(e, o) {
   if (sp !== 'dog' && sp !== 'cat' && sp !== 'wolf' && sp !== 'fox' && sp !== 'bear' && sp !== 'lion' && sp !== 'ratel' && sp !== 'aardvark' && sp !== 'otter' && sp !== 'gorilla' && sp !== 'coloso' && sp !== 'atomo' && sp !== 'sobek' && sp !== 'aracne' && sp !== 'lobizon' && sp !== 'engendro' && sp !== 'raigon' && sp !== 'amasijo' && sp !== 'encono' && sp !== 'socavon' && sp !== 'bigfoot' && mode === 'eat') mode = 'browse';
   const hits = !!o.wet && WET_HIT(act);                                  // nadando también pega: saca el pecho del agua y se le tira encima; el anca queda abajo (wade.js: lift)
   const rises = !!o.wet && (sp === 'atomo' && ATOMO_RISES.has(act) || sp === 'sobek' && SOBEK_RISES.has(act) || sp === 'aracne' && ARACNE_RISES.has(act) || sp === 'socavon' && SOCAVON_RISES.has(act) || sp === 'encono' && ENCONO_RISES.has(act) || sp === 'raigon' && RAIGON_RISES.has(act) || sp === 'amasijo' && AMASIJO_RISES.has(act) || sp === 'engendro' && ENGENDRO_RISES.has(act) || sp === 'lobizon' && LOBIZON_RISES.has(act));         // el atomosaurio se endereza en el agua para rugir y largar el aliento
-  if (o.wet && act !== 'drink' && act !== 'dip' && !hits && !rises) mode = 'swim';
+  if (o.wet && act !== 'drink' && !hits && !rises) mode = 'swim';
   const face = o.face ?? 1;
   if (s.face !== face) { s.face = face; Bd.legs.forEach((L, i) => { L.plant = Bd.trk + P.legs[i].x; L.air = false; }); }   // se dio vuelta: pisa de nuevo
   if (sp === 'elephant') { if (act === 'strain') mode = 'stand'; if (mode === 'sleep' && !baby) mode = 'doze'; else if (act === 'touch' || act === 'spray' || act === 'dust') mode = 'stand'; }   // el grande duerme parado; la cría, echada

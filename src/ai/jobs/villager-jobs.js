@@ -78,6 +78,7 @@ const ONE = { uhorn: 'cuerno de unicornio', axe: 'hacha', pick: 'pico', saxe: 'h
 const nItem = (n, k) => `${n} ${isMeat(k) ? 'de ' : ''}${(n === 1 && ONE[k]) || ITEM_NAMES[k] || k}`;
 const plus = (x, y, n, item) => floatText(x, y, `+${n} ${(n === 1 && ONE[item]) || ITEM_NAMES[item] || item}`, ITEM_COLOR[item]);
 import { grabAt } from '../../world/encroach.js?v=905';
+import { findFlesh, keepFlesh, luresHome } from '../../world/unicorn-curse.js?v=905';
 import { uniSlain } from '../../world/unicorn-folk.js?v=905';
 import { respect, coveted, goAbroad, tookAbroad, trackAbroad, abroadText, foreignAt, toMark, mark } from '../../world/claims.js?v=905';
 import { goForTool, toolStep } from './tool-trip.js?v=905';
@@ -1500,6 +1501,7 @@ export const VILLAGER_JOBS = {
       const st = w.get(e, 'Home')?.storage, here = w.get(e, 'Position'), far = q => { const p = w.get(q, 'Position'); return Math.hypot(p.x - here.x, p.y - here.y); };
       const H = homeOfOne(w, e), atHome = homeFood(w, e), S = st != null && w.has(st, 'Inventory') ? w.get(st, 'Inventory') : null, common = S ? foodAt(w, ctx.village, e, S, foodIn(S), ctx.tick) : 0;
       if (atHome && !ctx.village?.evac && (!common || far(H) < far(st) + 16) && goFront(ctx, e, H)) { job.from = w.get(H, 'Inventory'); job.at = H; job.label = 'Yendo a comer a su casa'; job.ok = true; return; }   // lo de su casa va primero
+      if (!common) { const U = luresHome(w, e); if (U != null && !ctx.village?.evac && ctx.rng() < 0.5 && goFront(ctx, e, U)) { job.at = U; job.seek = 1; job.label = 'Busca en su casa si queda algo de comer'; job.ok = true; return; } }   // no queda nada, pero alguien guardó carne de unicornio y no le avisó
       if (!common) { const D = doorFor(ctx, e); if (D != null && goFront(ctx, e, D)) { job.door = job.at = D; job.label = 'Va a pedir comida a la casa de un vecino'; job.ok = true; return; } }
       if (!S) { job.ok = false; return; }
       job.from = S; job.at = st;
@@ -1514,6 +1516,7 @@ export const VILLAGER_JOBS = {
       const st = ctx.w.get(e, 'Home')?.storage;
       if (job.door != null) { const r = knock(ctx, e, job.door); job.door = null; if (r === 'no') return 'FAIL'; job.shown = 1; job.label = r === 'got' ? 'Comiendo lo que le convidaron' : 'Comiendo a escondidas'; job.from = ctx.w.get(e, 'Inventory'); }
       if (!job.shown) { job.shown = 1; if ((job.at !== st && job.at != null && ctx.w.has(job.at, 'Structure') || st != null && job.from === ctx.w.get(st, 'Inventory')) && startVisit(ctx, e, job.at ?? st, true)) return 'RUNNING'; job.label = undefined; }   // entra a buscar la comida y la come afuera
+      if (!job.uni) { job.uni = 1; if (findFlesh(ctx.w, ctx.grid, e, job.at, homeFood(ctx.w, e), ctx.tick, ctx.rng) || job.seek) return 'DONE'; }   // la carne de unicornio que escondió otro (world/unicorn-curse.js)
       if (ctx.tick < job.next) return 'RUNNING';
       job.next = ctx.tick + 15;
       if (job.from === ctx.w.get(ctx.w.get(e, 'Home')?.storage, 'Inventory')) grabBasket(ctx.w, e, job.from, ctx.grid);   // ya que está en el almacén

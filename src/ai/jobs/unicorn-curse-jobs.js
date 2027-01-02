@@ -1,7 +1,7 @@
 // El unicornio muerto y la maldición: lo que hace cada uno. Qué siente y quién decide qué: world/unicorn-curse.js.
 // · BuryUni: junta flores, cava al lado y lo entierra.   · TakeHorn: le saca el cuerno al que encontró muerto (él no lo mató: no le queda ninguna marca).
 // · EatUni: come la carne, la que guardó o la del cuerpo.   · BringUni: se la lleva al que quiere, que puede decir que no.
-// · UseHorn: busca el cuerno en el almacén, lo mete en la orilla y toma, o le lleva el agua al enfermo; después lo devuelve.
+// · UseHorn: busca el cuerno en el almacén, lo raspa y se lo toma, o se lo lleva al envenenado; después lo devuelve.   · StashUni: deja en su casa la carne que guardó.
 // · DarkVoice: la voz. Se tapa los oídos o habla solo, y ahí decide si le hace caso.   · AskPardon: se arrodilla cerca de un unicornio vivo.   · Forgive: el unicornio se acerca y lo toca con el cuerno.
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
@@ -9,14 +9,12 @@ import { countOf, put, take } from '../../entities/inventory.js';
 import { goTo, walking } from '../meerkats.js';
 import { memoOf } from '../ethology.js';
 import { mindOf } from '../mind.js';
-import { waterFor } from '../utility.js';
-import { wash } from '../unicorn.js?v=905';
-import { drinkableNear } from '../../world/lakes.js';
+import { goFront, startVisit } from '../doorway.js?v=905';
 import { feel } from '../../world/feelings.js';
 import { bond } from '../../world/social.js';
 import { nameOf } from '../../world/family.js';
 import { partsOf } from '../../world/hunting.js';
-import { accepts, answerVoice, eatFlesh, hornOn, HORN_USES, pardonable, pardoned, tombSpot, uniTomb } from '../../world/unicorn-curse.js?v=905';
+import { accepts, answerVoice, eatFlesh, homeFlesh, hornOn, HORN_USES, pardonable, pardoned, stash, takeFlesh, tombSpot, uniTomb } from '../../world/unicorn-curse.js?v=905';
 
 const at = (w, e) => w.get(e, 'Position'), gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), tile = p => [Math.floor(p.x), Math.floor(p.y)];
 const look = (w, e, q) => { const p = at(w, e); p.dir = 'side'; if (Math.abs(q.x - p.x) > 0.05) p.face = q.x > p.x ? 1 : -1; };
@@ -66,9 +64,13 @@ export const UNICORN_CURSE_JOBS = {
   },
   EatUni: {
     label: 'Va a comer la carne del unicornio',
-    start(ctx, e, job) { const { w } = ctx, b = w.get(e, 'Brain'); job.t = job.k = 0; job.bag = b.umeat?.n > 0; job.dead = job.bag ? null : b.uniBody?.e; job.ok = job.bag || !!w.get(job.dead, 'Carcass') && nearTo(ctx, e, at(w, job.dead)); w.get(e, 'Mover').path = job.bag ? [] : w.get(e, 'Mover').path; },
+    start(ctx, e, job) {
+      const { w } = ctx, b = w.get(e, 'Brain'), H = b.umeat?.n > 0 ? null : homeFlesh(w, e); job.t = job.k = 0; job.bag = b.umeat?.n > 0;
+      if (job.bag) { job.ok = true; w.get(e, 'Mover').path = []; } else if (H != null) { job.home = H; job.ok = goFront(ctx, e, H); job.label = 'Va a su casa a buscar la carne del unicornio'; } else { job.dead = b.uniBody?.e; job.ok = !!w.get(job.dead, 'Carcass') && nearTo(ctx, e, at(w, job.dead)); }
+    },
     step(ctx, e, job) {
-      const { w, grid, tick } = ctx, c = job.bag ? null : w.get(job.dead, 'Carcass'); if (!job.ok || ++job.t > 900 || !job.bag && !(c?.meat > 2)) return 'FAIL';
+      const { w, grid, tick } = ctx; if (job.ok && job.home != null) { const r = fetchHome(ctx, e, job); if (r) return r; }
+      const c = job.bag ? null : w.get(job.dead, 'Carcass'); if (!job.ok || ++job.t > 900 || !job.bag && !(c?.meat > 2)) return 'FAIL';
       if (!job.bag) { const q = at(w, job.dead), r = reach(ctx, e, job, q); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING'; look(w, e, q); }
       job.label = 'Come la carne del unicornio. Es amarga'; job.act = 'sip'; if (++job.k < 70) return 'RUNNING'; if (c) c.meat -= 3; eatFlesh(w, grid, e, tick, { bag: job.bag }); return 'DONE';
     },
@@ -76,28 +78,37 @@ export const UNICORN_CURSE_JOBS = {
   },
   BringUni: {
     label: 'Lleva la carne del unicornio',
-    start(ctx, e, job) { const { w } = ctx, o = w.get(e, 'Brain').giveTo; job.to = o; job.t = job.k = 0; job.ok = o != null && w.has(o, 'Health'); if (job.ok) job.label = `Le lleva la carne del unicornio a ${nameOf(w, o)}`; },
+    start(ctx, e, job) { const { w } = ctx, b = w.get(e, 'Brain'), o = b.giveTo, H = b.umeat?.n > 0 ? null : homeFlesh(w, e); job.to = o; job.t = job.k = 0; job.ok = o != null && w.has(o, 'Health'); if (job.ok) job.label = `Le lleva la carne del unicornio a ${nameOf(w, o)}`; if (job.ok && H != null) { job.home = H; job.ok = goFront(ctx, e, H); job.label = 'Va a su casa a buscar la carne del unicornio'; } },
     step(ctx, e, job) {
-      const { w, grid, tick } = ctx, o = job.to, b = w.get(e, 'Brain'); if (!job.ok || !w.has(o, 'Health') || w.has(o, 'Carcass') || !b.umeat || ++job.t > 1500) return 'FAIL'; const q = at(w, o), B = w.get(o, 'Brain'), r = reach(ctx, e, job, q, B.inside ? 2.4 : 1.6); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING';
+      const { w, grid, tick } = ctx; if (job.ok && job.home != null) { const r = fetchHome(ctx, e, job); if (r) return r; }
+      const o = job.to, b = w.get(e, 'Brain'); if (!job.ok || !w.has(o, 'Health') || w.has(o, 'Carcass') || !b.umeat || ++job.t > 1500) return 'FAIL'; const q = at(w, o), B = w.get(o, 'Brain'), r = reach(ctx, e, job, q, B.inside ? 2.4 : 1.6); if (r !== 'there') return r === 'no' ? 'FAIL' : 'RUNNING';
       look(w, e, q); job.label = `Le ofrece la carne del unicornio a ${nameOf(w, o)}`; job.act = 'shake'; if (++job.k < 50) return 'RUNNING';
       if (!accepts(w, o, tick)) { tally(grid, 'unicornioNoQuiso'); (grid.uniNews ??= []).push(`${nameOf(w, o)} no quiso salvarse con la carne del unicornio`); b.giveAt = tick + TPD / 2; return 'DONE'; }
       if (--b.umeat.n <= 0) b.umeat = undefined; eatFlesh(w, grid, o, tick, { by: e }); bond(w, o, e, 0.1, false); tally(grid, 'unicornioSalvaOtro'); return 'DONE';
     },
     end: calm,
   },
+  StashUni: {
+    label: 'Lleva a su casa la carne del unicornio',
+    start(ctx, e, job) { const H = ctx.w.get(e, 'Home')?.hut; job.home = H; job.t = 0; job.ok = H != null && goFront(ctx, e, H); },
+    step(ctx, e, job) {
+      const { w, grid, tick } = ctx; if (!job.ok || !w.has(job.home, 'Structure') || !w.get(e, 'Brain').umeat || ++job.t > 1500) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
+      if (!job.shown) { job.shown = 1; job.label = 'Guarda en su casa la carne del unicornio'; if (startVisit(ctx, e, job.home, true)) return 'RUNNING'; } stash(w, grid, e, job.home, tick); return 'DONE';
+    },
+    end(ctx, e, job) { calm(ctx, e, job); ctx.w.get(e, 'Brain').stashAt = ctx.tick + 200; },
+  },
   UseHorn: {
     label: 'Va a buscar el cuerno del unicornio',
     start(ctx, e, job) { const { w, village: v } = ctx, st = v?.storage, o = w.get(e, 'Brain').hornTo; job.to = o; job.t = job.k = 0; job.ph = 'get'; job.ok = st != null && o != null && countOf(w.get(st, 'Inventory'), 'uhorn') > 0 && nearTo(ctx, e, at(w, st)); if (job.ok) v.hornBy = e; },
     step(ctx, e, job) {
-      const { w, grid, tick, rng, village: v } = ctx, o = job.to, p = at(w, e); if (!job.ok || !v || ++job.t > 2600) return 'FAIL'; job.act = null;
-      if (job.ph === 'get') { if (walking(ctx, e)) return 'RUNNING'; if (!take(w.get(v.storage, 'Inventory'), 'uhorn', 1)) return 'FAIL'; job.has = 1; const q = waterFor(ctx, e); if (!q || !goTo(ctx, e, q[0], q[1], { gates: true, maxNodes: 7000 })) return 'FAIL'; job.ph = 'dip'; job.label = 'Lleva el cuerno a la orilla'; return 'RUNNING'; }
-      if (job.ph === 'dip') {
-        if (walking(ctx, e)) return 'RUNNING'; const [x, y] = tile(p); if (!job.k) { if (!drinkableNear(grid, x, y)) return 'FAIL'; const s = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].find(([a, b]) => grid.inside(x + a, y + b) && grid.lakeWet?.[(y + b) * grid.w + x + a]) ?? [0, 1]; job.w = [x + s[0], y + s[1]]; }
-        look(w, e, { x: job.w[0] + 0.5 }); job.label = 'Mete el cuerno del unicornio en el agua'; job.act = 'wash'; if (++job.k % 24 === 10) { burst(job.w[0] + 0.5, job.w[1] + 0.4, 'splash', rng); burst(job.w[0] + 0.5, job.w[1] + 0.2, 'grace', rng); } if (job.k < 90) return 'RUNNING';
-        (grid.pure ??= []).push({ x: p.x, y: p.y, wx: job.w[0], wy: job.w[1], until: tick + 0.25 * TPD, by: e, n: 0, horn: 1 }); tally(grid, 'unicornioCuernoLimpia'); v.hornUses = (v.hornUses ?? 0) + 1; if (v.hornUses >= HORN_USES) { v.hornUses = 0; job.has = 0; (grid.uniNews ??= []).push('De tanto usarlo, el cuerno del unicornio se partió'); } job.k = 0; job.ph = o === e ? 'sip' : 'bring'; if (o !== e) job.label = `Le lleva agua limpia a ${nameOf(w, o)}`; return 'RUNNING';
+      const { w, grid, rng, village: v } = ctx, o = job.to, p = at(w, e); if (!job.ok || !v || ++job.t > 2600) return 'FAIL'; job.act = null;
+      if (job.ph === 'get') { if (walking(ctx, e)) return 'RUNNING'; if (!take(w.get(v.storage, 'Inventory'), 'uhorn', 1)) return 'FAIL'; job.has = 1; job.ph = 'scrape'; }
+      if (job.ph === 'scrape') {
+        job.label = 'Raspa un poco del cuerno del unicornio'; job.act = 'knife'; if (++job.k % 24 === 10) burst(p.x, p.y - 0.5, 'grace', rng); if (job.k < 90) return 'RUNNING'; tally(grid, 'unicornioCuernoRaspa');
+        v.hornUses = (v.hornUses ?? 0) + 1; if (v.hornUses >= HORN_USES) { v.hornUses = 0; job.has = 0; (grid.uniNews ??= []).push('De tanto rasparlo, se terminó el cuerno del unicornio'); } job.k = 0; job.act = null; job.ph = o === e ? 'sip' : 'bring'; if (o !== e) job.label = `Le lleva polvo del cuerno a ${nameOf(w, o)}`; return 'RUNNING';
       }
-      if (job.ph === 'sip') { job.label = 'Toma el agua que limpió con el cuerno'; job.act = 'sip'; if (++job.k < 45) return 'RUNNING'; heal(ctx, e, e); job.ph = 'back'; return back(ctx, e, job); }
-      if (job.ph === 'bring') { if (!w.has(o, 'Health') || w.has(o, 'Carcass')) { job.ph = 'back'; return back(ctx, e, job); } const q = at(w, o), r = reach(ctx, e, job, q, w.get(o, 'Brain').inside ? 2.4 : 1.6); if (r === 'no') { job.ph = 'back'; return back(ctx, e, job); } if (r !== 'there') return 'RUNNING'; look(w, e, q); job.label = `Le da de tomar a ${nameOf(w, o)}`; job.act = 'pat'; if (++job.k < 50) return 'RUNNING'; heal(ctx, o, e); job.ph = 'back'; return back(ctx, e, job); }
+      if (job.ph === 'sip') { job.label = 'Toma el polvo del cuerno'; job.act = 'sip'; if (++job.k < 45) return 'RUNNING'; heal(ctx, e, e); job.ph = 'back'; return back(ctx, e, job); }
+      if (job.ph === 'bring') { if (!w.has(o, 'Health') || w.has(o, 'Carcass')) { job.ph = 'back'; return back(ctx, e, job); } const q = at(w, o), r = reach(ctx, e, job, q, w.get(o, 'Brain').inside ? 2.4 : 1.6); if (r === 'no') { job.ph = 'back'; return back(ctx, e, job); } if (r !== 'there') return 'RUNNING'; look(w, e, q); job.label = `Le da el polvo del cuerno a ${nameOf(w, o)}`; job.act = 'pat'; if (++job.k < 50) return 'RUNNING'; heal(ctx, o, e); job.ph = 'back'; return back(ctx, e, job); }
       if (walking(ctx, e)) return 'RUNNING'; if (job.has && gap(p, at(w, v.storage)) < 4) { put(w.get(v.storage, 'Inventory'), 'uhorn', 1); job.has = 0; } return 'DONE';
     },
     end(ctx, e, job) { calm(ctx, e, job); const { w, village: v, tick } = ctx; if (job.has) { const I = w.get(e, 'Inventory'); I.items.uhorn = (I.items.uhorn ?? 0) + 1; } if (v?.hornBy === e) v.hornBy = null; w.get(e, 'Brain').hornAt = tick + 400; },   // si lo cortaron a la mitad, lo lleva encima y lo deja con lo demás
@@ -133,7 +144,12 @@ export const UNICORN_CURSE_JOBS = {
   },
 };
 function back(ctx, e, job) { const { w, village: v } = ctx; job.act = null; job.k = 0; if (!job.has) return 'DONE'; job.label = 'Vuelve a guardar el cuerno'; return nearTo(ctx, e, at(w, v.storage)) ? 'RUNNING' : 'DONE'; }
-function heal(ctx, o, e) { const { w, grid, tick, rng } = ctx, p = at(w, o), did = wash(w, o, tick); if (!did) return; burst(p.x, p.y - 0.5, 'heal', rng); feel(w, o, 'alegria', did === 'veneno' ? 'el cuerno del unicornio le sacó el veneno' : 'el agua del cuerno le hizo bien', tick, 400); if (o !== e) bond(w, o, e, 0.12, false); tally(grid, 'unicornioCuernoCura'); (grid.uniNews ??= []).push(o === e ? `${nameOf(w, e)} se curó con el agua que limpió con el cuerno del unicornio` : `${nameOf(w, e)} curó a ${nameOf(w, o)} con el cuerno del unicornio`); }
+function heal(ctx, o, e) { const { w, grid, tick, rng } = ctx, p = at(w, o), h = w.get(o, 'Health'); if (!(h?.venom > 0)) return; h.venom = 0; burst(p.x, p.y - 0.5, 'heal', rng); feel(w, o, 'alegria', 'el cuerno del unicornio le sacó el veneno', tick, 400); if (o !== e) bond(w, o, e, 0.12, false); tally(grid, 'unicornioCuernoCura'); (grid.uniNews ??= []).push(o === e ? `${nameOf(w, e)} se sacó el veneno con el cuerno del unicornio` : `${nameOf(w, e)} le sacó el veneno a ${nameOf(w, o)} con el cuerno del unicornio`); }
+// Entra a su casa y agarra un pedazo de la carne que está guardada. null: ya la tiene.
+function fetchHome(ctx, e, job) {
+  const { w, tick } = ctx; if (++job.t > 900 || homeFlesh(w, e) !== job.home) return 'FAIL'; if (walking(ctx, e)) return 'RUNNING';
+  if (!job.shown) { job.shown = 1; if (startVisit(ctx, e, job.home, true)) return 'RUNNING'; } takeFlesh(w, e, job.home, tick); job.home = null; job.bag = true; job.t = 0; return null;
+}
 // ¿Lo perdona? (unicornScores, en ai/unicorn.js). Lo mira a él: si aguantó, si se arrodilló; y cada unicornio tiene su carácter.
 export function pardonScore(ctx, e, o, M) {
   const { w, tick } = ctx; if (ctx.w.get(e, 'Brain').job?.type === 'Forgive') { o.Forgive = 1.9; return true; } if (tick < (M.pardonAt ?? 0)) return false; M.pardonAt = tick + 40;

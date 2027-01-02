@@ -21,7 +21,6 @@ import { guardHit } from '../../world/shield.js';
 import { ateCrop, attacked } from '../../world/den-trouble.js';
 import { die } from '../../world/critter-mind.js';
 import { SPECIES } from '../../data/species.js';
-import { drankAt } from '../unicorn.js?v=905';
 import { isHard, weighHard } from '../big-game.js?v=905';
 import { threatNear, carcassNear, preyNear, tileOf, mateNear, eggNear, wary, sitting, isPredatorOf } from '../senses.js';
 import { squeeze } from '../snakes.js?v=905';
@@ -347,7 +346,6 @@ export const JOBS = {
       const sip = job.hasty ? 0.02 : 0.012;
       n.thirst = Math.min(1, (n.thirst ?? 1) + sip); drink(grid, L, sip);
       if (n.thirst < (job.hasty ? HASTY : 0.99)) return 'RUNNING';
-      drankAt(ctx, e);                                                     // ¿en agua que limpió un unicornio?
       if (job.brave) (grid.eth ??= {}).tomaConMiedo = (grid.eth.tomaConMiedo ?? 0) + 1;
       return 'DONE';
     },
