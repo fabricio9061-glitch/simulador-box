@@ -7,7 +7,7 @@ import { mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
-import { frail } from './make-room.js?v=933';
+import { frail } from './make-room.js?v=934';
 import { opinion } from './social.js';
 
 export const kidRoom = st => Math.max(2, 2 * ((st?.beds ?? 0) - 1));
