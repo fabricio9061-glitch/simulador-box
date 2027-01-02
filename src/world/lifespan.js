@@ -14,7 +14,7 @@
 // Se guarda en una lista de números, para que viaje sola con la partida: Toll (los grandes y la gente) o c.toll (las criaturas).
 //   [corazón, pulmones, panza, riñones (gastado, de 0 a 1), y los días ganados o perdidos por: enfermedad, heridas, hambre, sed, nervios, cansancio, órganos, buena vida]
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR_DAYS } from '../core/calendar.js?v=911';
+import { YEAR_DAYS } from '../core/calendar.js?v=912';
 import { hash } from '../core/rng.js';
 import { SPECIES } from '../data/species.js';
 import { LIFE } from './critter-mind.js';

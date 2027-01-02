@@ -6,7 +6,7 @@
 //     k: 'raid' (los atacaron), 'deal' (un trato), 'aid' (les trajeron comida), 'exile' (quien manda castigó a alguien) · t: en qué pueblo pasó
 //     at: cuándo pasó · got: cuándo se enteró · saw: 1 si estuvo, 2 si solo oyó el grito · c: cuánto lo cree, de 0 a 1 · d: lo que sabe del asunto · take: cómo lo tomó
 //     did: lo que le dejó, para deshacerlo si cambia de idea · arg: con quiénes ya discutió que no fue así · was: qué creía antes y quién le hizo cambiar de idea
-//     mum: por qué se lo calla · lied: { why, who } si miente, y a quién le echa la culpa · hush: quién se lo contó en secreto
+//     way, guilt: lo que hace con uno de los suyos que mató (world/blame.js) · mum: por qué se lo calla · lied: { why, who } si miente, y a quién le echa la culpa · hush: quién se lo contó en secreto
 //   'war' (guerra, paz o alianza con otro reino; d.st: 'war', 'peace', 'ally' o 'broke'). El que no se enteró sigue creyendo lo de antes: ver believes.
 //   'theft' (alguien le sacó comida a otro) y 'liar' (descubrieron a uno que mintió) son noticias de personas: d.who es de quién se habla.
 // · hum.liars = { quién: { at, k } }: a quién ya no le cree tanto.
@@ -25,20 +25,20 @@ import { floatText } from '../core/fx.js';
 import { aName, mindOf } from '../ai/mind.js';
 import { SPECIES } from '../data/species.js';
 import { byKey, idOf } from '../ai/temper.js';
-import { spite } from '../ai/own-way.js?v=911';
+import { spite } from '../ai/own-way.js?v=912';
 import { lifeStage } from '../entities/spawn.js';
 import { nameOf } from './family.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=911';
-import { rulerOf } from './peoples.js?v=911';
+import { capitalOf, capitalsOf, realmId, sameRealm, townsOf } from './realm.js?v=912';
+import { rulerOf } from './peoples.js?v=912';
 import { bond, foesOf, friendsOf, opinion } from './social.js';
 import { feel } from './feelings.js';
-import { invaders } from './invaders.js?v=911';
-import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=911';
-import { WHY, kin, wrong } from './brawl.js?v=911';
-import { learnUse } from './customs.js?v=911';
-import { mourns } from './unicorn-folk.js?v=911';
-import { toldSlain } from './unicorn-curse.js?v=911';
+import { invaders } from './invaders.js?v=912';
+import { exiledOne, lived, tieWord, viewOf, wary, lifeOf } from './life.js?v=912';
+import { WHY, kin, wrong } from './brawl.js?v=912';
+import { learnUse } from './customs.js?v=912';
+import { mourns } from './unicorn-folk.js?v=912';
+import { toldSlain } from './unicorn-curse.js?v=912';
 
 const EYES = 13, MAX = 14, KEEP = 12 * TPD, BELIEVE = 0.3, EVERY = 60;
 const FRESH = 3 * TPD;                                                     // a los tres días de empezada una guerra ya la da por sabida cualquiera
@@ -181,7 +181,7 @@ export function differs(p, q) {
 }
 // Cambia de idea. Lo que ya había sentido se le va, pero no del todo: en la gente de verdad lo primero que se creyó sigue pesando aunque después se aclare.
 function undo(w, e, N) {
-  const X = w.get(e, 'Brain').hum?.wrong; if (N.k === 'theft' && N.d.vict === e && X?.why === 'robo' && X.who === N.d.who) w.get(e, 'Brain').hum.wrong = undefined;
+  const X = w.get(e, 'Brain').hum?.wrong; if (N.k === 'flesh' && X?.who === N.d.who && (X.why === 'muerte' || X.why === 'cuerpo')) w.get(e, 'Brain').hum.wrong = undefined; if (N.k === 'theft' && N.d.vict === e && X?.why === 'robo' && X.who === N.d.who) w.get(e, 'Brain').hum.wrong = undefined;
   if (N.did && w.has(N.did[0], 'Person')) bond(w, e, N.did[0], -0.6 * N.did[1], false); N.did = undefined;
   if (N.k === 'raid' && N.take === 'foe') for (const q of lifeOf(w, e)) if (q.k === 'raid' && q.town === N.d.foe) q.w = r2(q.w * 0.4);
 }
@@ -191,6 +191,7 @@ function change(w, root, e, N, d, from, c, tick) {
   N.d = { ...old, ...d }; if (N.d.pals && N.d.solo) { if (d.solo) delete N.d.pals; else delete N.d.solo; } if (N.d.runs?.includes(N.d.hero)) { if (d.runs?.includes(N.d.hero)) { delete N.d.hero; delete N.d.heroN; delete N.d.heroF; } else N.d.runs = N.d.runs.filter(x => x !== d.hero); }   // o peleó o corrió: se queda con lo último
   N.c = c; if (from != null) { N.from = from; N.fromN = nameOf(w, from); } N.got = tick;
   N.take = takeOf(w, e, N, root); if (N.take !== take || had || was.includes('foe') || was.includes('who')) settle(w, e, N, tick, 0.7);
+  if (N.k === 'flesh' && N.d.who !== old.who) { N.way = N.guilt = undefined; for (const q of lifeOf(w, e)) if (q.k === 'killed' && q.by === old.who && q.who === old.victN) { q.by = N.d.who; q.name = N.d.name; } }   // creía que había sido otro
   if (d.how === 'dead' && old.how !== 'dead') for (const q of lifeOf(w, e)) if (q.k === 'exiled' && q.who === d.name) q.dead = true;
   if (lie) expose(w, root, e, liar, lie, N, tick);
 }
@@ -217,6 +218,7 @@ function caught(w, e, mine, said, from) {
   const T = tall(mine, said, from); if (T) return T;
   if (mine.why && (mine.who === from || mine.vict === from)) return mine.who === from && said.who !== from ? 'brawl' : mine.won != null && said.won === from && mine.won !== from ? 'won' : null;
   if (said.hero === from && mine.runs?.includes(from)) return 'ran';
+  if (mine.near) return mine.who !== from ? null : said.who !== from ? 'flesh' : mine.kill && !said.kill ? 'body' : null;
   if (mine.vict != null && mine.who === from && said.who !== from) return 'theft';
   if (mine.how && said.how && mine.how !== said.how) return mine.by === from ? 'boss' : mine.how === 'dead' && tieWord(w, e, mine.who) && tieWord(w, e, from) ? 'care' : null;
   return null;
@@ -300,6 +302,17 @@ function mouth(w, root, a, o, N, tick) {
     return { hush: 'miedo a que lo descubran' };
   }
   if (N.k === 'flesh') {                                                  // el que lo hizo por hambre, a alguien muy querido se lo puede confiar; el que mató, a nadie
+    const me = w.get(a, 'Brain').flesh, seen = find(w, o, N.id)?.saw === 1, pin = (x, lie) => ({ d: { ...plain(w, a, N), who: x, name: nameOf(w, x), F: fem(w, x), poor: undefined, tried: undefined, kill: 1 }, lie, who: x });
+    if (d.who === a && (d.kill || d.tried) && (me?.found || me?.caught || me?.told)) {   // ya se habla del asunto: callarse no alcanza (world/blame.js)
+      if (seen) return { hush: 'miedo a que lo descubran' };
+      if (d.kill && 0.3 * m.bold + 0.35 * (1 - m.social) + 0.6 * h(61) > 0.55) { const x = goatOf(w, a, N.t, d, me); if (x != null && x !== o && !kin(w, o, x)) return pin(x, 'para que no le echen la culpa'); return { hush: 'miedo a que lo descubran' }; }
+      if (d.kill && me.caught) return { d: { ...plain(w, a, N), kill: 0, poor: 1 }, lie: 'para que no lo condenen' };   // «ya estaba muerto, yo me moría de hambre»
+    }
+    if (d.who !== a && N.way) {                                          // es uno de los suyos
+      if (N.way === 'turn') return null; const K = w.get(d.who, 'Brain')?.flesh, x = K?.goat;
+      if (d.kill && x != null && x !== o && x !== a && alive(w, x) && !seen && !kin(w, o, x) && !kin(w, a, x) && 0.4 * h(62) + 0.5 * op(d.who) - 0.4 * op(x) > 0.25) return pin(x, `para cuidar a ${d.name?.split(' ')[0]}`);
+      return { hush: `cuida a ${d.name?.split(' ')[0]}` };
+    }
     if (d.who === a) return !d.kill && !d.tried && dear > 0.5 && tick - N.at > TPD / 3 && !d.near?.[o] && 0.5 * m.social + h(45) > 0.75 ? { secret: 1, d: plain(w, a, N) } : { hush: d.kill || d.tried ? 'miedo a que lo descubran' : 'vergüenza' };
     if (d.vict === a || d.near?.[a]) return null; if (op(d.who) + (tieWord(w, a, d.who) ? 0.4 : 0) > 0.4 + 0.3 * h(47) + (d.kill ? 0.25 : 0)) return { hush: `cuida a ${d.name?.split(' ')[0]}` };
     return N.take === 'fear' && m.nervous - m.bold + 0.5 * h(48) > 0.5 ? { hush: `le tiene miedo a ${d.name?.split(' ')[0]}` } : null;
@@ -338,6 +351,12 @@ function mouth(w, root, a, o, N, tick) {
   if ((N.take === 'fear' || N.take === 'unfair') && (o === d.by || (d.by != null && w.has(d.by, 'Person') && tieWord(w, d.by, o))) && m.bold - 0.4 * h(51) < 0.45) return { hush: `le tiene miedo a ${d.byN?.split(' ')[0]}` };
   return null;
 }
+// A quién le carga una muerte: al que menos quieren todos en el pueblo, que es a quien más fácil le van a creer. Lo elige una vez y lo sostiene.
+function goatOf(w, a, t, d, K) {
+  if (K.goat != null) return alive(w, K.goat) && townOf(w, K.goat) === t ? K.goat : null; const L = [...w.query('Person', 'Home', 'Brain')].filter(x => townOf(w, x) === t && alive(w, x) && lifeStage(w, x) !== 'young'); let x = null, low = 0.3;
+  for (const q of L) { if (q === a || q === d.vict || kin(w, a, q) || (d.near?.[q] && d.near[q] !== 'amigo')) continue; let s = 0; for (const o of L) if (o !== q) s += opinion(w, o, q); s = 0.6 * s / Math.max(1, L.length - 1) + 0.4 * opinion(w, a, q); if (s < low) { low = s; x = q; } }
+  if (x != null) { K.goat = x; K.goatN = nameOf(w, x); } return x;
+}
 // A quién le echa la culpa: al que peor le cae de los suyos. Si se lleva bien con todos, no acusa a nadie.
 function foeIn(w, a, t, not) {
   let x = null, low = -0.04; for (const [k, v] of Object.entries(w.get(a, 'Bonds')?.of ?? {})) if (v < low && !not.includes(+k) && alive(w, +k) && townOf(w, +k) === t && lifeStage(w, +k) !== 'young') { low = v; x = +k; }
@@ -374,9 +393,10 @@ export function tellNews(w, root, a, o, tick) {
   const K = find(w, o, N.id), c = N.c * faithIn(w, o, a, tick) * clamp(0.62 + 0.6 * opinion(w, o, a) - 0.12 * mindOf(w, o).nervous + (tieWord(w, o, a) ? 0.15 : 0), 0.1, 0.95);
   if (K && K.take !== 'doubt') N.arg = [...(N.arg ?? []), o].slice(-6);
   const sour = GRUDGE.has(N.k) && w.has(N.d.who, 'Person') && N.d.who !== a ? Math.max(0, -opinion(w, a, N.d.who)) * (0.4 + 0.5 * mindOf(w, o).curious) : 0;   // «ese no lo puede ni ver»: a quien habla de alguien que no soporta se le cree menos
+  const loved = N.k === 'flesh' ? 1 - 0.5 * clamp(opinion(w, o, (says?.d ?? N.d).who ?? a), 0, 1) : 1;   // de alguien querido cuesta creer algo así
   if (says?.lie) { tally(HERE?.grid, `miente:${N.k}`); N.lied = { why: says.lie, n: (N.lied?.n ?? 0) + 1, ...(N.lied?.made && { made: 1 }), ...(says.who != null && { who: says.who, name: nameOf(w, says.who) }) }; }
   const d = says?.d ?? (K && K.take !== 'doubt' ? plain(w, a, N) : retell(w, root, a, o, N, tick));
-  return hear(w, root, o, N, d, { from: a, c: c * (1 - sour), ...(says?.secret && { hush: a }) }, tick) ? { k: N.k, t: N.t, at: N.at, d } : null;
+  return hear(w, root, o, N, d, { from: a, c: c * (1 - sour) * loved, ...(says?.secret && { hush: a }) }, tick) ? { k: N.k, t: N.t, at: N.at, d } : null;
 }
 // Discutiendo, cada uno dice lo que sabe tal cual.
 const plain = (w, a, N) => { const { me, ran, ...d } = N.d; if (me && d.hero == null) Object.assign(d, { hero: a, heroN: nameOf(w, a), heroF: fem(w, a) }); return d; };
@@ -414,7 +434,7 @@ export function newsTheft(w, root, e, o, noticed, tick) {
 export function newsFlesh(w, root, e, W, x, see, tick) {
   const v = byId(root, townOf(w, e)); if (!v) return;
   const F = { id: `a${e}-${tick}`, k: 'flesh', t: id(v), at: tick }, near = Object.fromEntries(Object.entries(W.ties ?? {}).filter(([, q]) => q[0] !== 'rival').map(([o, q]) => [o, q[0]])), d = { tp: factionOf(v).name, who: e, name: nameOf(w, e), F: fem(w, e), vict: x.vict, victN: W.name, victF: W.fem, kill: x.kill ? 1 : 0, ...(x.tried && { tried: 1 }), ...(x.poor && { poor: 1 }), near };
-  note(v, F, d); for (const o of new Set([e, ...see])) if (alive(w, o)) hear(w, root, o, F, d, { saw: 1 }, tick);
+  note(v, F, d); for (const o of new Set([e, ...see])) if (alive(w, o)) { if (x.sold?.includes(o)) hear(w, root, o, F, { ...d, kill: 0, poor: 1 }, { from: e, c: 0.7 }, tick); else hear(w, root, o, F, d, { saw: 1 }, tick); }   // sold: los que le creyeron que ya estaba muerto
 }
 // Dos se agarraron a golpes (jobs/brawl-jobs.js). a: el que fue a buscarlo; loser: quien aflojó, o null si los separaron. Lo saben ellos, el que los separó y los que miraban.
 export function newsBrawl(w, root, a, b, why, loser, by, tick) {
@@ -576,7 +596,7 @@ export function sayNews(N, mine = true) {
   if (N.k === 'pair') return `${d.name} y ${d.wthN} ${d.sure ? 'formaron pareja' : 'andan siempre juntos, y algo hay'}`;
   if (N.k === 'flesh') return d.tried ? `${d.name} quiso matar a ${d.victN}` : d.kill ? `${d.name} mató a ${d.victN}` : `${d.name}, muriéndose de hambre, comió del cuerpo de ${d.victN}`;
   if (N.k === 'theft') return `${d.name} le sacó comida a ${d.victN}`;
-  if (N.k === 'liar') return `${d.name} mintió: ${{ ran: 'decía que había peleado, y salió corriendo', theft: 'le echó a otro la culpa de un robo suyo', brag: 'decía que le había hecho frente a la fiera, y salió corriendo', solo: 'decía que había cazado solo, y lo ayudaron', brawl: 'la pelea la empezó él y le echó la culpa al otro', won: 'decía que había ganado la pelea, y la perdió', made: 'inventó que le habían robado' }[d.what] ?? 'no contó lo que hizo de verdad'}`;
+  if (N.k === 'liar') return `${d.name} mintió: ${{ ran: 'decía que había peleado, y salió corriendo', theft: 'le echó a otro la culpa de un robo suyo', brag: 'decía que le había hecho frente a la fiera, y salió corriendo', solo: 'decía que había cazado solo, y lo ayudaron', brawl: 'la pelea la empezó él y le echó la culpa al otro', won: 'decía que había ganado la pelea, y la perdió', made: 'inventó que le habían robado', flesh: 'le echó a otro la culpa de una muerte', body: 'decía que ya estaba muerto cuando llegó' }[d.what] ?? 'no contó lo que hizo de verdad'}`;
   return { dead: `${d.byN} mandó matar a ${d.name}`, gone: `${d.voted ? 'El pueblo votó echar' : `${d.byN} echó`} a ${d.name}`, fled: `${d.name} se escapó antes de que ${him} agarraran`, spared: `${d.byN} perdonó a ${d.name}`, stopped: `Los vecinos no dejaron que ${d.byN} tocara a ${d.name}`, beaten: `${d.name} no se dejó ${d.kind === 'kill' ? 'matar' : 'echar'} por ${d.byN}` }[d.how] ?? `${d.byN} castigó a ${d.name}`;
 }
 const ICON = { flesh: 'skull', beast: 'skull', brawl: 'tense', pair: 'pals', war: 'sword', raid: 'sword', deal: 'chest', aid: 'berry', exile: 'tense', theft: 'berry', liar: 'tense' };
@@ -590,7 +610,7 @@ const TRUTH = { kill: t => (t.kill ? 'lo mató' : 'ya había muerto'), n: t => (
 const truly = (N, T) => { const L = errors(N, T).filter(k => TRUTH[k]).map(k => TRUTH[k](T.d, N.d)); return L.length ? ` (En realidad ${L.join(' y ')}.)` : ''; };
 const WAS = { kill: q => (q.kill ? 'que lo había matado' : 'que ya había muerto'), n: q => (q.n === 1 ? 'que era uno solo' : `que eran ${q.n}`), foe: q => `que fue gente de ${q.place}`, hero: q => `que había peleado ${q.heroN?.split(' ')[0]}`, who: q => `que había sido ${q.name}`, end: q => (q.end === 'ran' ? 'que había salido corriendo' : 'que le había hecho frente'), won: q => `que había ganado ${q.wonN?.split(' ')[0]}`, beast: q => `que era ${aName(q.beast)}`, boss: q => (q.boss === 'hid' ? 'que quien manda se había escondido' : 'que quien manda había peleado'), how: q => (q.how === 'dead' ? 'que había muerto' : 'que había terminado de otra manera') };
 // Lo que calla o en qué miente, también solo para quien juega.
-const CLAIM = N => (N.lied.made ? `inventó lo de ${N.lied.name?.split(' ')[0]}` : N.k === 'beast' ? (N.d.end === 'ran' ? 'dice que le hizo frente' : N.d.pals ? 'dice que nadie lo ayudó' : 'cuenta más de lo que fue') : N.k === 'brawl' ? (N.lied.why === 'por orgullo' ? 'dice que ganó la pelea' : 'dice que empezó el otro') : N.k === 'raid' ? 'dice que salió a pelear' : N.k === 'theft' ? `dice que fue ${N.lied.name}` : N.lied.why === 'porque le conviene' ? 'no cuenta lo que hizo' : 'no dice que murió');
+const CLAIM = N => (N.k === 'flesh' ? (N.lied.who != null ? `dice que fue ${N.lied.name}` : 'dice que ya estaba muerto') : N.lied.made ? `inventó lo de ${N.lied.name?.split(' ')[0]}` : N.k === 'beast' ? (N.d.end === 'ran' ? 'dice que le hizo frente' : N.d.pals ? 'dice que nadie lo ayudó' : 'cuenta más de lo que fue') : N.k === 'brawl' ? (N.lied.why === 'por orgullo' ? 'dice que ganó la pelea' : 'dice que empezó el otro') : N.k === 'raid' ? 'dice que salió a pelear' : N.k === 'theft' ? `dice que fue ${N.lied.name}` : N.lied.why === 'porque le conviene' ? 'no cuenta lo que hizo' : 'no dice que murió');
 const hides = N => (N.lied ? ` Miente ${N.lied.why}: ${CLAIM(N)}.` : N.d.ran ? ` Salió corriendo${N.mum ? ', y se lo calla por vergüenza' : ''}.` : N.mum ? ` A algunos no se lo cuenta: ${N.mum === 'miedo a que lo descubran' ? 'tiene miedo de que lo descubran' : N.mum}.` : '');
 const wasText = N => (N.was && WAS[N.was.k] ? ` Antes creía ${WAS[N.was.k](N.was.d)}.` : '');
 // [[dibujo, qué sabe y cómo lo tomó, cómo se enteró]] de lo más nuevo a lo más viejo.
@@ -599,6 +619,7 @@ export const newsRows = (w, e, root) => newsOf(w, e).slice().sort((a, b) => b.at
 });
 export function newsThought(w, e, tick) {
   const N = newsOf(w, e).filter(q => tick - q.got < TPD / 3).sort((a, b) => b.got - a.got)[0]; if (!N || (Math.floor(tick / 300) + e) % 2) return '';
+  if (N.lied && N.k === 'flesh') return N.lied.who == null ? 'Dije que ya estaba muerto. Alguno me creyó.' : N.d.who === e ? `Dije que fue ${N.lied.name?.split(' ')[0]}. Nadie ${fem(w, N.lied.who) ? 'la' : 'lo'} quiere: me van a creer.` : `Dije que fue ${N.lied.name?.split(' ')[0]}. Lo hice por los míos.`;
   if (N.lied) return N.lied.made ? `Que todos sepan qué clase de persona es ${N.lied.name?.split(' ')[0]}... aunque lo haya inventado.` : N.k === 'beast' ? 'Bueno, un poco agrandé la historia. ¿Quién se va a enterar?' : N.k === 'brawl' ? 'Conté la pelea a mi manera.' : N.k === 'raid' ? 'Dije que salí a pelear... Ojalá nadie me haya visto correr.' : N.k === 'theft' ? `Dije que fue ${N.lied.name?.split(' ')[0]}. Ya está dicho.` : N.lied.why === 'porque le conviene' ? 'No hace falta que sepan todo lo que hice.' : 'No tuve corazón para contarle la verdad.';
   if (N.k === 'beast' && N.d.who === e) return N.d.end === 'ran' ? `¡Qué susto! Todavía me tiemblan las piernas.` : '';
   if (N.k === 'brawl' && (N.d.who === e || N.d.vict === e)) return '';
