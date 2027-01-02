@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=952';
-import { landIcon } from './icons-land.js?v=952';
-import { cardIcon } from './icons-card.js?v=952';
-import { points } from './card-bits.js?v=952';
-import { showScene } from './card-scene.js?v=952';
+import { iconURL } from './icons.js?v=953';
+import { landIcon } from './icons-land.js?v=953';
+import { cardIcon } from './icons-card.js?v=953';
+import { points } from './card-bits.js?v=953';
+import { showScene } from './card-scene.js?v=953';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -126,13 +126,15 @@ const said = (t, html) => { const h = plain(html).toLowerCase(); return h.includ
 const sheet = d => d.l.map((s, i) => { const t = plain(s[2]); return `<div class="nsec open"><div class="nb">${d.l.length > 1 && (i || s[1] !== d.title) ? `<h4 class="bh">${s[1]}</h4>` : ''}${t && !said(t, s[3]) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div></div>`; }).join('');
 const back = (icon, name) => `<button class="cback" data-tab=""><small>${CHEV.back}Volver</small><span></span>${icon ? `<img class="pix" src="${icon}" alt="">` : ''}<b>${name}</b></button>`;
 const sheetOf = (s, name) => `${back(secIcon(s), name)}<div class="csheet">${sheet({ l: [s], title: s[1] })}</div>`;
+// Un botón por tema, de a dos por fila: dibujo, nombre y, si es corto, su dato.
+const door = s => { const t = plain(s[2]); return `<button data-tab="${s[0]}"><img class="pix" src="${secIcon(s)}" alt=""><span>${s[1]}${t && t.length < 45 ? `<small>${t[0].toUpperCase() + t.slice(1)}</small>` : ''}</span></button>`; };
+export const doorsOf = D => (D.length ? `<div class="cdoors wide">${D.map(door).join('')}</div>` : '');
 // Lo de una cosa (v834): lo que entra en un par de renglones se lee ahí mismo; lo largo es un botón con su dato, que abre su hoja. Lo que ya fue botón lo sigue siendo mientras la ficha esté abierta.
 function things(S) {
   const was = (stage ?? {}).doors ??= new Set(), long = S.filter(s => !OPEN.has(s[0]) && s[3] && (was.has(s[0]) || plain(s[3]).length > 110));
   const D = long.length > 1 || (long.length && S.length > 2) ? long : [], flats = S.filter(s => !D.includes(s)); D.forEach(s => was.add(s[0]));
   const flat = s => { const t = plain(s[2]); return `<div class="cfeel"><h4 class="bh">${s[1]}</h4>${t && !said(t, s[3]) ? `<p class="lead">${t[0].toUpperCase() + t.slice(1)}</p>` : ''}${s[3]}</div>`; };
-  const door = s => { const t = plain(s[2]); return `<button data-tab="${s[0]}"><img class="pix" src="${secIcon(s)}" alt=""><span>${s[1]}${t && t.length < 45 ? `<small>${t[0].toUpperCase() + t.slice(1)}</small>` : ''}</span></button>`; };
-  return (D.length ? `<div class="cdoors wide">${D.map(door).join('')}</div>` : '') + flats.map(flat).join('');
+  return doorsOf(D) + flats.map(flat).join('');
 }
 // Un estado: solo su dibujo. Al tocarlo dice cuál es y por qué: el renglón que ya lo cuenta en alguna sección o, si no, el resumen de la suya.
 const ABOUT = [[/^Bendecid|^Maldit/, 'suerte'], [/^Volvió de/, 'volvio'], [/radiación/, 'rad'], [/^Zombie|^Infectad|^Inmune a la infección/, 'zombie'], [/Mutágeno/, 'mutageno'], [/peste/i, 'peste']];
@@ -156,7 +158,7 @@ const pencil = pen => (pen ? `<button class="pen" data-rename aria-label="${pen}
 const miniCard = ({ img, title, line }) => `<div class="cmini"><button data-fold aria-label="Ampliar ficha" title="Ampliar ficha">${img ? `<img src="${img}" alt="">` : ''}<span><b>${title}</b><small>${line}</small></span>${svg('M5 12h14M12 5v14')}</button>${SHUT}</div>`;
 // Cuántos cuadritos por renglón: hasta cinco, uno solo; más, dos renglones.
 const perRow = n => (n <= 5 ? n : n <= 10 ? 5 : Math.ceil(n / 2));
-function sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag, front: own }) {   // own: la portada propia de una cosa (las casas): sus secciones se abren desde ahí
+function sceneCard({ title, pen, sub, top, tags, act, T, S, being, bag, front: own }) {   // own: la portada propia de una cosa (casas y demás construcciones): sus secciones se abren desde ahí
   const mind = being && T.some(t => t.k === 'calma');                    // el que piensa lleva siempre el lugar del globo y la hoja de los suyos
   if (mind) { const has = SHEETS.filter(([k, , , L]) => k === 'suyos' || stage.seen?.has(k) ? !S.some(s => L.includes(s[0])) : false); S = [...S, ...has.map(([k, t, , L]) => [L[L.length - 1], t, k === 'suyos' ? 'Ahora no anda con nadie de los suyos' : 'Por ahora, nada', ''])]; }
   const D = being ? sheetsOf(S) : [], at = D.find(d => d.k === tab), thing = being && tab !== 'bolsa' ? null : S.find(s => s[0] === tab);   // la bolsa (ui/goods-card.js) no es un tema más: se abre desde su fila
