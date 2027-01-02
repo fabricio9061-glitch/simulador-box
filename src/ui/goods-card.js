@@ -1,6 +1,6 @@
 // La ficha «Recursos» (botón en Civilizaciones): todo lo que tiene un reino, por grupos; al tocar una cosa dice en qué pueblo está, en qué lugar y quién la lleva.
 // Y la bolsa de cada persona: la fila de casilleros de su ficha y su hoja. Los datos los junta world/goods.js.
-import { chev, link, pair, res } from './card.js?v=952';
+import { chev, doorsOf, link, pair, res } from './card.js?v=952';
 import { cap, head, pix, row, thingIcon } from './card-bits.js?v=952';
 import { cardIcon } from './icons-card.js?v=952';
 import { ITEM_NAMES } from '../world/build.js';
@@ -71,5 +71,12 @@ export function houseSheet(H, who) {
 }
 // Quiénes viven en una casa: L: [{ e, face, name, at }], con dónde está cada uno. El último botón lleva a cómo es la casa.
 const SEEN = 12;
-export const houseMates = L => `<div class="cfeel"><h4 class="bh">Viven</h4>${L.length ? `<div class="hmates">${L.slice(0, SEEN).map(q => `<button data-id="${q.e}"><img src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small class="${q.at === 'Afuera' ? '' : 'in'}">${q.at}</small></span></button>`).join('')}</div>${L.length > SEEN ? row('pals', `Y ${L.length - SEEN} más`) : ''}` : row('home', 'Todavía no vive nadie')}</div>`
+const mates = (name, L, none, most) => `<div class="cfeel"><h4 class="bh">${name}</h4>${L.length ? `<div class="hmates">${L.slice(0, most).map(q => `<button data-id="${q.e}"><img src="${q.face}" alt=""><span><b data-nolang>${q.name}</b><small class="${q.now ?? q.at !== 'Afuera' ? 'in' : ''}">${q.at}</small></span></button>`).join('')}</div>${L.length > most ? row('pals', `Y ${L.length - most} más`) : ''}` : row('home', none)}</div>`;
+export const houseMates = L => mates('Viven', L, 'Todavía no vive nadie', SEEN)
   + `<div class="cdoors wide"><button data-tab="lacasa"><img class="pix" src="${cardIcon('home')}" alt=""><span>Cómo es la casa</span></button></div>`;
+
+// ---- las demás construcciones (placeOf, en main.js) ----
+// Lo que guarda o vende, en la misma fila de casilleros que una casa. name: «Guarda», «Vende», «Bodega».
+export const storeRow = (name, items) => slotRow(Object.entries(items).filter(q => q[1] >= 1 && ITEM_NAMES[q[0]]).sort((a, b) => b[1] - a[1]).map(([k, n]) => [thingIcon(k), called(k, Math.floor(n)), Math.floor(n)]), name, 'guarda', `Ver todo: ${name.toLowerCase()}`, 6);
+// L: quiénes están y qué hace cada uno (null: ahí no va gente); D: sus temas, cada uno un botón.
+export const placeFront = (L, D) => (L ? mates('Su gente', L, 'Ahora no hay nadie', 6) : '') + doorsOf(D);

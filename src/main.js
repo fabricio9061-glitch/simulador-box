@@ -109,7 +109,7 @@ import { initOres, ORE, ORE_NAME, ORE_ITEM, ORE_HITS } from './world/ores.js';
 import { isSierra as canDig, quarryLeft, QUARRY_LOADS } from './world/quarry.js?v=952';
 import { onRock, onCave } from './world/ground.js';
 import { initCaves, caveAt } from './world/caves.js';
-import { layCoal, mineSystem, mineUpkeep, mineCard } from './world/coal-mine.js';
+import { layCoal, mineSystem, mineUpkeep, mineCard, minersOf } from './world/coal-mine.js';
 import { minePic } from './render/mine.js?v=952';
 import { indoors, guestsOf } from './world/indoors.js';
 import { tidyGround } from './world/spacing.js';
@@ -315,7 +315,7 @@ import { dryingSystem, hungOn, stageOf, RACK_ROOM, DRY_OF } from './world/drying
 import { BRIDGE, CIVIC, LOADS, raceOf } from './data/race-town.js?v=952';
 import { bridgeAt, bridgeSystem, doneOf, layBridge, spanThrough, spansOf } from './world/bridge.js?v=952';
 import { watchName } from './world/watch.js?v=952';
-import { bagRow, bagSheet, goodsCard, goodsGrid, houseMates, houseRow, houseSheet } from './ui/goods-card.js?v=952';
+import { bagRow, bagSheet, goodsCard, goodsGrid, placeFront, storeRow, houseMates, houseRow, houseSheet } from './ui/goods-card.js?v=952';
 import { carriedBy, houseGoods, purse, realmGoods, wornBy } from './world/goods.js?v=952';
 import { realmCard } from './ui/realm-card.js?v=952';
 import { asksCard, jobsCard, townCard, townsCard } from './ui/town-card.js?v=952';
@@ -342,7 +342,7 @@ import { dietText, dietOf, idOf } from './ai/diet.js';
 import { socialTick, humanTasteText } from './ai/social.js';
 import { favMeat } from './ai/diet.js';
 import { RAW_MEATS } from './data/meats.js';
-import { meatIn, mainMeat } from './entities/meat.js';
+import { mainMeat } from './entities/meat.js';
 import { refuses } from './world/market.js';
 import { overboard } from './world/shark-boat.js?v=952';
 import { fordStep } from './world/ford.js';
@@ -818,19 +818,6 @@ function checkNews() {                                     // aviso cuando pasa 
   if (last && last !== seenLog && seenLog !== undefined) toast(last.text);
   seenLog = last;
 }
-const boatsText = () => {
-  const n = { raft: 0, boat: 0, cargo: 0, whaler: 0 }, out = [];
-  for (const b of world.query('Boat')) { const bt = world.get(b, 'Boat'); if ((bt.village ?? 0) === (village?.id ?? 0)) n[bt.kind]++; }   // solo los de tu aldea
-  if (n.raft) out.push(`${n.raft} ${n.raft > 1 ? 'balsas' : 'balsa'}`);
-  if (n.boat) out.push(`${n.boat} ${n.boat > 1 ? 'botes' : 'bote'}`);
-  if (n.cargo) out.push(`${n.cargo} ${n.cargo > 1 ? 'barcos de carga' : 'barco de carga'}`);
-  if (n.whaler) out.push(`${n.whaler} ${n.whaler > 1 ? 'barcos balleneros' : 'barco ballenero'}`);
-  return out.length ? `Barcos: ${out.join(', ')}.` : 'Todavía no hay barcos.';
-};
-const healthText = () => {
-  let sick = 0, healers = 0; for (const e of world.query('Sick', 'Health')) sick++; for (const e of world.query('Healer')) healers++;
-  return `${sick ? `${sick} ${sick > 1 ? 'enfermos' : 'enfermo'}` : 'Nadie enfermo'} · ${healers ? `${healers} ${healers > 1 ? 'sanadores' : 'sanador'}` : 'sin sanador'}`;
-};
 // Su mapa mental: los lugares que recuerda y qué pasó ahí (se borran si no vuelve).
 function mapList(b, p, self) {
   const list = p ? mapText(b, p.x, p.y, clock.tick, self) : [];
@@ -1590,11 +1577,6 @@ function kin(o, cls = '') {
   const alive = world.has(o, 'Health');
   return `<button class="kin ${cls}${alive ? '' : ' gone'}" ${alive ? `data-id="${o}"` : 'disabled'}><img src="${portraitOf(o)}" alt=""><span data-nolang>${nameOf(world, o)}${alive ? '' : ' †'}</span></button>`;
 }
-// Quiénes están adentro de un edificio ahora (world/indoors.js): se los toca desde acá, porque en el mapa no se los ve. skip: los que la ficha ya nombra.
-function insideSec(h, skip = []) {
-  const l = guestsOf(world, h).filter(o => !skip.includes(o));
-  return sec('adentro', 'Adentro ahora', l.map(o => displayName(world, o)).join(', '), l.length ? `<div class="gen">${l.map(o => kin(o) || `<button class="kin" data-id="${o}"><img src="${animalPic(o)}" alt="">${displayName(world, o)}</button>`).join('')}</div>` : '', 'home');
-}
 // Lo que hay en una casa, de cualquier raza (world/goods.js).
 // Cuánta comida hay en la casa, contra la que quieren tener los que viven ahí (world/pantry.js).
 function larderRes(h) { const st = world.get(h, 'Structure'), n = foodIn(world.get(h, 'Inventory')), want = Math.max(6, wanted(world, h, villageById(village, st.village ?? 0))); return res('food', 'Despensa', n / want, '#c69735', n, `la comida guardada en esta casa. Es de los que viven acá: comen de ella antes que del almacén. ${st.owners.length ? `Quieren tener unas ${want}.` : 'Ahora no vive nadie.'}`); }
@@ -1613,6 +1595,41 @@ function homeCard(el, e, st, { img, act, level, more, by, parts = [], note }) {
     secs: [sec('inventario', 'Inventario', '', (sacked ? row('sword', sacked) : '') + houseSheet(H, face), 'chest'),
       sec('lacasa', 'Cómo es la casa', '', `${note}${row('pals', `${fits(st)}.`, 'Entran:')}${parts.map(([t, x]) => row('home', x, `${t}:`)).join('')}${st.why ? row('home', `${st.why}.`, 'La pusieron acá:') : ''}${crew.length ? `${head(by[0])}<div class="gen">${crew.map(o => kin(o)).join('')}</div>` : ''}`, 'home')] });
 }
+// La ficha de toda construcción que no es vivienda, la misma para todas: qué pasa ahora, cuadritos, lo que guarda, quiénes están, un botón por tema y «Para qué sirve», siempre en ese orden.
+// act: qué pasa ahora (siempre va); store: [nombre, cosas], si guarda algo; folk: [[qué hace, quiénes, si es ahora]], y los de adentro se suman solos (null: ahí no va gente);
+// secs: los temas propios; made: [título, quiénes] la hicieron; body: para qué sirve (what: otro nombre para ese botón); why: por qué está en ese lugar.
+function placeOf(e, { store, folk = [], secs = [], made, body, what = 'Para qué sirve', why: spot, ...c }) {
+  const seen = new Set(), mates = [], add = (at, o, now = true) => { if (o == null || seen.has(o) || !world.has(o, 'Species')) return; seen.add(o); const P = world.has(o, 'Person'); mates.push({ e: o, face: P ? portraitOf(o) : animalPic(o), name: P ? nameOf(world, o) : displayName(world, o), at: world.has(o, 'Health') ? at : 'Murió', now }); };
+  if (folk) { for (const [at, L, now] of folk) for (const o of L) add(at, o, now); if (e != null) for (const o of guestsOf(world, e)) add('Adentro', o); }
+  const by = (made?.[1] ?? []).filter(o => world.has(o, 'Person')), D = [...secs.filter(Boolean), sec('sirve', what, '', `${points(body ?? '')}${spot ? row('home', `${spot}.`, 'Por qué está acá:') : ''}${by.length ? `${head(made[0])}<div class="gen">${by.map(o => kin(o)).join('')}</div>` : ''}`, 'info')].filter(Boolean);
+  return { ...c, body: null, bag: store ? storeRow(...store) : null, front: placeFront(folk && mates, D), secs: [store ? sec('guarda', store[0], '', goodsGrid(store[1]) || row('chest', 'Todavía no hay nada'), 'chest') : null, ...D] };
+}
+const placeCard = (el, e, c) => setPanel(el, placeOf(e, c));
+// Los que están cerca de una construcción sin paredes (el pozo, la plaza, un fuego).
+function near(e, r = 3) { const q = world.get(e, 'Position'), out = []; for (const o of world.query('Person', 'Position', 'Health')) { const p = world.get(o, 'Position'); if (Math.abs(p.x - q.x) < r && Math.abs(p.y - q.y) < r) out.push(o); } return out; }
+// Lo que cambia entre un edificio de trabajo y otro: qué pasa ahora y sus cuadritos. Lo que gastan y lo que hacen sale del almacén del pueblo.
+function workplace(e, st) {
+  const v = villageById(village, st.village ?? 0), inv = v?.storage != null ? world.get(v.storage, 'Inventory') : null, have = k => (inv ? countOf(inv, k) : 0), n = guestsOf(world, e).length;
+  const of = (icon, name, n, full, color, means) => res(icon, name, n / full, color, n, means), all = (...L) => L.reduce((a, k) => a + have(k), 0), act = n ? `Hay ${n} ${n === 1 ? 'adentro' : 'adentro ahora'}` : 'Ahora no hay nadie', own = c => [...world.query(c, 'Home')].filter(o => (world.get(o, 'Home').village ?? 0) === (st.village ?? 0) && world.has(o, 'Health'));
+  if (st.kind === 'lookout') { const up = lookoutAt(world, e); return { act: up != null ? `Vigila ${nameOf(world, up)}` : 'No hay nadie arriba', folk: [['Arriba', up != null ? [up] : []]], tiles: [res('human', 'Arriba', up != null ? 1 : 0, '#8fd45f', up != null ? 'Sí' : 'No', 'si hay alguien mirando desde la torre ahora.'), res('danger', 'Avisos', (st.cries ?? 0) / 10, '#f2a65a', st.cries ?? 0, 'cuántas veces dieron la voz desde acá.')] }; }
+  if (st.kind === 'barracks') { const S = own('Soldier').length; return { act, tiles: [of('sword', 'Soldados', S, 10, '#d8743a', 'los que eligieron cuidar este pueblo.'), of('shield', 'Lanzas', have('spear'), 10, '#9aa2ae', 'las que hay guardadas en el almacén.'), insideRes(e)] }; }
+  if (st.kind === 'mill') return { act: n ? act : have('wheat') < 3 ? 'Falta trigo para moler' : act, tiles: [of('plant', 'Trigo', have('wheat'), 30, '#e0b84a', 'el que hay en el almacén. Cada vez se muelen 3.'), of('food', 'Pan', have('bread'), 20, '#c69735', 'el que hay hecho en el almacén.'), insideRes(e)] };
+  if (st.kind === 'smithy') return { act: n ? act : have('iron') < 1 ? 'Falta hierro para forjar' : act, tiles: [of('rock', 'Hierro', have('iron'), 20, '#c08a6a', 'el que hay en el almacén para forjar.'), of('fire', 'Carbón', have('coal'), 20, '#8a8a9a', 'con carbón, del mismo hierro salen dos herramientas.'), of('dig', 'Útiles', all('axe', 'pick', 'ihoe'), 12, '#9aa2ae', 'las hachas, los picos y las azadas de hierro que hay guardados.')] };
+  if (st.kind === 'granary') { const f = inv ? foodIn(inv) : 0, people = popByVillage[st.village ?? 0] ?? villagers; return { act: larderLine(f, people), tiles: [foodRes(f, people), of('plant', 'Trigo', have('wheat'), 30, '#e0b84a', 'el que hay para moler y para el ganado.'), insideRes(e)] }; }
+  if (st.kind === 'press') return { act: n ? act : have('olive') < 4 && have('sunseed') < 5 ? 'Faltan aceitunas o girasol para prensar' : act, tiles: [of('fruit', 'Aceitunas', have('olive'), 20, '#8a9a44', 'las que hay en el almacén. Cada vez se prensan 4.'), of('flower', 'Girasol', have('sunseed'), 20, '#e0b452', 'las semillas que hay en el almacén. Cada vez se prensan 5.'), of('drop', 'Aceite', have('oil'), 12, '#e8c44a', 'el que hay hecho en el almacén.')] };
+  if (st.kind === 'healer') { const ill = own('Sick').length; return { act: n ? act : ill ? 'Hay enfermos, pero no vinieron' : 'Nadie enfermo', tiles: [of('heal', 'Enfermos', ill, 6, '#e05d5d', 'los del pueblo que están enfermos ahora.'), of('human', 'Sanadores', own('Healer').length, 3, '#8fd45f', 'los que saben curar en este pueblo.'), insideRes(e)] }; }
+  if (st.kind === 'well') { const L = near(e, 2); return { act: L.length ? `Hay ${L.length} al lado` : 'Ahora no hay nadie', folk: [['Al lado', L]], tiles: [res('pals', 'Al lado', L.length / 6, '#8fd45f', L.length, 'cuántas personas hay junto al pozo ahora.')] }; }
+  if (st.kind === 'dock') { const c = k => [...world.query('Boat')].filter(b => { const bt = world.get(b, 'Boat'); return k.includes(bt.kind) && (bt.village ?? 0) === (st.village ?? 0); }).length, r = c(['raft']), b = c(['boat']), s = c(['cargo', 'whaler']); return { act: r + b + s ? `${r + b + s} ${r + b + s === 1 ? 'barco' : 'barcos'} en el pueblo` : 'Todavía no hay barcos', folk: [['Al lado', near(e, 2)]], tiles: [of('wood', 'Balsas', r, 4, '#b07a45', 'las de troncos, para pescar cerca de la orilla.'), of('fish', 'Botes', b, 4, '#7fb2e8', 'los de vela, que pescan más lejos.'), of('sack', 'Barcos', s, 4, '#d8c23c', 'los de carga y los balleneros.')] }; }
+  if (st.kind === 'pile') return { act: 'Lo de acá es del almacén', store: ['Guarda', inv?.items ?? {}], folk: [['Al lado', near(e, 2)]], tiles: [of('wood', 'Madera', have('wood'), 40, '#b07a45', 'la que tiene el pueblo en total.'), of('stone', 'Piedra', have('stone'), 30, '#9aa0a8', 'la que tiene el pueblo en total.')] };
+  if (st.kind === 'memorial') return { act: 'En su memoria', folk: null, what: 'Su historia' };
+  return { act };
+}
+const aroundRes = e => { const n = near(e).length; return res('pals', 'Alrededor', n / 8, '#8fd45f', n, 'cuántas personas hay cerca ahora.'); };
+const insideRes = (e, name = 'Adentro', means = 'cuántos hay adentro ahora.') => { const n = guestsOf(world, e).length; return res('home', name, n / 6, '#7fb2e8', n, means); };
+// La comida de un pueblo, contra lo que come en varios días.
+const mealsOf = people => Math.max(8, (people || 1) * 8);
+const foodRes = (food, people) => res('food', 'Comida', food / mealsOf(people), '#f2c94c', Math.round(food), 'lo que hay para comer. Se llena cuando alcanza para varios días de todo el pueblo.', 'Comida', food < mealsOf(people) * 0.25);
+const larderLine = (food, people) => { const f = food / mealsOf(people); return f >= 1 ? 'Hay comida para varios días' : f >= 0.25 ? 'Hay comida guardada' : food >= 1 ? 'Queda poca comida' : 'No queda comida'; };
 // Cuánto va de una obra, para el renglón de arriba.
 const workLine = (text, n, all) => `${text} · ${Math.min(all, Math.floor(n))} de ${all} partes`;
 const HOUSE_NOTE = { 1: '<p>Paredes de ramas y techo de paja. Se levanta rápido y con poco, para empezar.</p>', 2: '<p>Troncos y tablas: más grande y más firme que la choza.</p>', 3: '<p>Paredes de piedra y techo de tejas. Es la que más gente recibe y la que más aguanta.</p>', '3b': '<p>Ladrillos de barro cocidos en el horno, con techo de tejuelas. Recibe a tantos como la de piedra.</p>' };
@@ -1858,28 +1875,28 @@ const TOWN_NOTE = {
 };
 const FILL_WITH = { dwarf: 'con piedra', orc: 'con madera', elf: 'guiándole las ramas', alien: 'con su luz' };
 function raceTownCard(el, e, st) {
-  const r = raceOf(st), v = villageById(village, st.village ?? 0), img = townIcon(r + { lookout: 'Tower', guard: 'Guard', shop: 'Shop', market: 'Market' }[st.kind]), faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`, by = (st.by ?? []).filter(o => world.has(o, 'Person')), hands = by.length ? sec('hacen', r === 'elf' ? 'Lo hicieron crecer' : 'Lo hicieron', by.map(o => nameOf(world, o)).join(', '), faces(by)) : null, note = `<p>${TOWN_NOTE[st.kind][r]}</p>`;
-  if (st.kind === 'lookout') { const up = lookoutAt(world, e), top = up != null && world.get(up, 'Brain').job.up >= 1; setPanel(el, { img, title: st.name, act: up == null ? 'No hay nadie arriba' : top ? `Mira desde arriba ${nameOf(world, up)}` : `Está subiendo o bajando ${nameOf(world, up)}`, tiles: [res('human', 'Arriba', top ? 1 : 0, '#8fd45f', top ? 'Sí' : 'No', 'si hay alguien mirando desde la torre ahora.'), res('danger', 'Avisos', (st.cries ?? 0) / 10, '#f2a65a', st.cries ?? 0, 'cuántas veces dieron la voz desde acá.')], secs: [up != null ? sec('mira', 'Quién mira', nameOf(world, up), faces([up])) : null, hands], body: `${note}<p>Sube el que quiere, por turnos. Desde arriba se ve el doble de lejos: si se acerca una fiera o un zombie, avisa, y cada uno decide qué hace.</p>` }); }
-  else if (st.kind === 'guard') { const n = Math.floor(st.n ?? 0), who = [...world.query('Person', 'Brain')].filter(o => { const j = world.get(o, 'Brain').job; return j?.type === 'Ward' && j.on === e; }); setPanel(el, { img, title: st.name, act: who.length ? `La está arreglando ${nameOf(world, who[0])}` : n >= LOADS ? 'Lista' : n ? 'Le falta una mano' : 'Gastada: así no frena a nadie', tiles: [res('shield', 'Cargas', n / LOADS, '#8fd45f', `${n} de ${LOADS}`, `cuántas veces puede espantar a una fiera antes de que haya que arreglarla ${FILL_WITH[r]}.`), res('danger', 'Frenó', (st.stops ?? 0) / 10, '#f2a65a', st.stops ?? 0, 'a cuántas fieras y zombies paró desde que está.')], secs: [who.length ? sec('arregla', 'La arregla', nameOf(world, who[0]), faces(who)) : null, hands], body: `${note}<p>No mata a nadie. A un zombie no lo espanta, pero lo deja parado un rato.</p>` }); }
-  else if (st.kind === 'shop') { const who = [...world.query('Person', 'Brain')].filter(o => { const j = world.get(o, 'Brain').job; return j?.type === 'Workbench' && j.on === e && j.act; }); setPanel(el, { img, title: st.name, act: who.length ? `Trabaja ${nameOf(world, who[0])}` : 'No hay nadie trabajando', tiles: [res('star', 'Hechos', (st.made ?? 0) / 10, '#f2c94c', st.made ?? 0, 'cuántas cosas salieron de este taller.'), r === 'elf' ? res('life', 'Hebras', (st.n ?? 0) / 4, '#8fd45f', Math.floor(st.n ?? 0), 'las que ya crecieron. Cada cesta gasta una.') : null].filter(Boolean), secs: [who.length ? sec('trabaja', 'Trabaja', nameOf(world, who[0]), faces(who)) : null, hands], body: note }); }
-  else { const items = onCounter(world, e), L = Object.keys(items).filter(k => items[k] > 0).sort((a, b) => items[b] - items[a]), n = L.reduce((a, k) => a + items[k], 0), who = keeperIn(world, e); setPanel(el, { img, title: st.name, act: who != null ? `Atiende ${nameOf(world, who)}` : 'No hay nadie atendiendo', tiles: [res('human', 'Atiende', who != null ? 1 : 0, '#8fd45f', who != null ? 'Sí' : 'No', 'si hay alguien detrás del mostrador ahora.'), res('sack', 'Ofrece', n / 12, '#e0b452', n, 'cuántas cosas hay sobre el mostrador. Son de verdad: salen de la despensa y vuelven ahí al cerrar.'), res('star', 'Se llevaron', (st.deals ?? 0) / 10, '#f2a65a', st.deals ?? 0, 'cuántas veces alguien se llevó algo de acá.')], secs: [who != null ? sec('atiende', 'Atiende', nameOf(world, who), faces([who])) : null, L.length ? sec('mostrador', 'Sobre el mostrador', few(L.map(k => `${items[k]} ${ITEM_NAMES[k]}`)), thingChips(L, k => items[k])) : null, hands], body: `${note}<p>De día uno trae lo que sobra y lo ofrece. Los demás pasan a charlar, y si hay algo rico se lo comen ahí mismo.</p>` }); }
+  const r = raceOf(st), v = villageById(village, st.village ?? 0), img = townIcon(r + { lookout: 'Tower', guard: 'Guard', shop: 'Shop', market: 'Market' }[st.kind]), by = (st.by ?? []).filter(o => world.has(o, 'Person')), made = [r === 'elf' ? 'Lo hicieron crecer' : 'Lo hicieron', by], note = `<p>${TOWN_NOTE[st.kind][r]}</p>`;
+  if (st.kind === 'lookout') { const up = lookoutAt(world, e), top = up != null && world.get(up, 'Brain').job.up >= 1; placeCard(el, e, { img, title: st.name, act: up == null ? 'No hay nadie arriba' : top ? `Mira desde arriba ${nameOf(world, up)}` : `Está subiendo o bajando ${nameOf(world, up)}`, tiles: [res('human', 'Arriba', top ? 1 : 0, '#8fd45f', top ? 'Sí' : 'No', 'si hay alguien mirando desde la torre ahora.'), res('danger', 'Avisos', (st.cries ?? 0) / 10, '#f2a65a', st.cries ?? 0, 'cuántas veces dieron la voz desde acá.')], folk: [[top ? 'Mira desde arriba' : 'En la escalera', up != null ? [up] : []]], made, body: `${note}<p>Sube el que quiere, por turnos. Desde arriba se ve el doble de lejos: si se acerca una fiera o un zombie, avisa, y cada uno decide qué hace.</p>` }); }
+  else if (st.kind === 'guard') { const n = Math.floor(st.n ?? 0), who = [...world.query('Person', 'Brain')].filter(o => { const j = world.get(o, 'Brain').job; return j?.type === 'Ward' && j.on === e; }); placeCard(el, e, { img, title: st.name, act: who.length ? `La está arreglando ${nameOf(world, who[0])}` : n >= LOADS ? 'Lista' : n ? 'Le falta una mano' : 'Gastada: así no frena a nadie', tiles: [res('shield', 'Cargas', n / LOADS, '#8fd45f', `${n} de ${LOADS}`, `cuántas veces puede espantar a una fiera antes de que haya que arreglarla ${FILL_WITH[r]}.`), res('danger', 'Frenó', (st.stops ?? 0) / 10, '#f2a65a', st.stops ?? 0, 'a cuántas fieras y zombies paró desde que está.')], folk: [['La arregla', who]], made, body: `${note}<p>No mata a nadie. A un zombie no lo espanta, pero lo deja parado un rato.</p>` }); }
+  else if (st.kind === 'shop') { const who = [...world.query('Person', 'Brain')].filter(o => { const j = world.get(o, 'Brain').job; return j?.type === 'Workbench' && j.on === e && j.act; }); placeCard(el, e, { img, title: st.name, act: who.length ? `Trabaja ${nameOf(world, who[0])}` : 'No hay nadie trabajando', tiles: [res('star', 'Hechos', (st.made ?? 0) / 10, '#f2c94c', st.made ?? 0, 'cuántas cosas salieron de este taller.'), r === 'elf' ? res('life', 'Hebras', (st.n ?? 0) / 4, '#8fd45f', Math.floor(st.n ?? 0), 'las que ya crecieron. Cada cesta gasta una.') : null].filter(Boolean), folk: [['Trabaja', who]], made, body: note }); }
+  else { const items = onCounter(world, e), L = Object.keys(items).filter(k => items[k] > 0).sort((a, b) => items[b] - items[a]), n = L.reduce((a, k) => a + items[k], 0), who = keeperIn(world, e); placeCard(el, e, { img, title: st.name, act: who != null ? `Atiende ${nameOf(world, who)}` : 'No hay nadie atendiendo', tiles: [res('human', 'Atiende', who != null ? 1 : 0, '#8fd45f', who != null ? 'Sí' : 'No', 'si hay alguien detrás del mostrador ahora.'), res('sack', 'Ofrece', n / 12, '#e0b452', n, 'cuántas cosas hay sobre el mostrador. Son de verdad: salen de la despensa y vuelven ahí al cerrar.'), res('star', 'Se llevaron', (st.deals ?? 0) / 10, '#f2a65a', st.deals ?? 0, 'cuántas veces alguien se llevó algo de acá.')], store: ['Ofrece', items], folk: [['Atiende', who != null ? [who] : []]], made, body: `${note}<p>De día uno trae lo que sobra y lo ofrece. Los demás pasan a charlar, y si hay algo rico se lo comen ahí mismo.</p>` }); }
 }
 function elfCard(el, e, st) {
-  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, U = st.up, old = v ? headOf(world, v) : null, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`, who = (st.by ?? []).filter(o => world.has(o, 'Person'));
-  const hands = who.length ? sec('hacen', 'Lo cuidaron', who.map(o => nameOf(world, o)).join(', '), faces(who)) : null, wet = x => res('drop', 'Agua', Math.min(1, (x ?? 0) / 0.42), '#5fb4e8', null, 'la que le queda a la tierra. Sin agua no crece.');
+  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, U = st.up, old = v ? headOf(world, v) : null, who = (st.by ?? []).filter(o => world.has(o, 'Person'));
+  const made = ['Lo cuidaron', who], wet = x => res('drop', 'Agua', Math.min(1, (x ?? 0) / 0.42), '#5fb4e8', null, 'la que le queda a la tierra. Sin agua no crece.');
   const grew = U ? (wantsHands(st) ? 'Espera que alguien le guíe las ramas' : U.wet > 0 ? SPROUTS[U.of].label : 'Tiene sed') : '';
-  if (st.kind === 'work') setPanel(el, { img: townIcon('elfHalf'), title: st.name, act: !st.seed ? 'Falta plantar la semilla' : wantsHands(st) ? 'Espera que alguien le guíe las ramas' : st.wet > 0 ? 'Creciendo' : 'Tiene sed', tiles: [res('life', 'Creció', st.g, '#8fd45f', null, 'cuánto le falta para estar lista.'), wet(st.wet)], secs: [hands], body: '<p>Nadie la construye: crece sola mientras tenga agua. Cada tanto hay que cruzarle las ramas a mano para que tome su forma.</p>' });
+  if (st.kind === 'work') placeCard(el, e, { img: townIcon('elfHalf'), title: st.name, act: !st.seed ? 'Falta plantar la semilla' : wantsHands(st) ? 'Espera que alguien le guíe las ramas' : st.wet > 0 ? 'Creciendo' : 'Tiene sed', tiles: [res('life', 'Creció', st.g, '#8fd45f', null, 'cuánto le falta para estar lista.'), wet(st.wet)], folk: [['La cuida', who]], what: 'Cómo se hace', body: '<p>Nadie la construye: crece sola mientras tenga agua. Cada tanto hay que cruzarle las ramas a mano para que tome su forma.</p>' });
   else if (st.kind === 'hut') {
     homeCard(el, e, st, { img: townIcon(st.grove > 2 ? 'elfSacred' : st.grove ? 'elfCanopy' : (st.level ?? 1) > 1 ? 'elfHigh' : 'elfHome'), act: U ? `${grew} · ${Math.round(Math.min(1, U.g) * 100)}%` : '', level: [st.grove ? 2 + st.grove : st.level ?? 1, 5], by: ['Lo cuidaron', who], parts: CANOPY.slice(0, st.grove ?? 0),
       note: st.grove ? '<p>Un árbol enorme con casas en la copa. En Meghalaya, en la India, la gente guía raíces vivas de una orilla a la otra hasta que se vuelven un puente.</p>' : '<p>Es un árbol de verdad, con las ramas trenzadas alrededor de un hueco. Sigue vivo, y el techo son sus propias hojas.</p>' });
-  } else if (st.kind === 'herbs') setPanel(el, { img: townIcon('elfHerbs'), title: st.name, tiles: [res('heal', 'Hierbas', (st.n ?? 0) / HERBS, '#8fd45f', Math.floor(st.n ?? 0), 'las que ya se pueden cortar. Cada cura gasta una.'), wet(st.wet)], secs: [sec('curo', 'A cuántos curaron', String(v?.cures ?? 0), (v?.deeds ?? []).filter(q => q.k === 'heal').slice(-8).reverse().map(q => row('heal', `${q.who} curó a ${q.what}`, `Día ${q.day}`)).join('') || row('calm', 'Todavía a nadie')), hands], body: '<p>Con estas hierbas curan al que encuentren lastimado: de los suyos, de otro pueblo o del monte. El animal que curaron no los caza.</p>' });
-  else if (st.kind === 'spring') setPanel(el, { img: townIcon('elfSpring'), title: st.name, act: st.n >= 1 ? 'Tiene agua' : 'Juntando rocío', tiles: [res('drop', 'Agua', (st.n ?? 0) / SPRING, '#5fb4e8', Math.floor(st.n ?? 0), 'los viajes de agua que se pueden sacar. Se llena con la niebla y la lluvia.')], secs: [hands], body: '<p>Las ramas finas atrapan las gotas de la niebla, como una telaraña, y el agua baja sola hasta el hueco. Las secuoyas también toman agua así.</p>' });
-  else if (st.kind === 'glade') setPanel(el, { img: townIcon('elfGlade'), title: st.name, act: st.lead != null && world.has(st.lead, 'Person') ? `Canta ${nameOf(world, st.lead)}` : 'De noche bailan acá', secs: [st.song ? sec('cuentan', 'Lo último que cantaron', cap(st.song), row('book', cap(st.song))) : null, hands], body: '<p>Un círculo de hongos y pasto corto. De noche uno canta lo que pasó en el bosque o enseña algo, y los demás giran alrededor. Ahí eligen a quién seguir.</p>' });
+  } else if (st.kind === 'herbs') placeCard(el, e, { img: townIcon('elfHerbs'), title: st.name, act: (st.n ?? 0) >= 1 ? 'Hay hierbas para cortar' : st.wet > 0 ? 'Creciendo' : 'Tiene sed', tiles: [res('heal', 'Hierbas', (st.n ?? 0) / HERBS, '#8fd45f', Math.floor(st.n ?? 0), 'las que ya se pueden cortar. Cada cura gasta una.'), wet(st.wet)], secs: [sec('curo', 'A cuántos curaron', String(v?.cures ?? 0), (v?.deeds ?? []).filter(q => q.k === 'heal').slice(-8).reverse().map(q => row('heal', `${q.who} curó a ${q.what}`, `Día ${q.day}`)).join('') || row('calm', 'Todavía a nadie'))], folk: [['Al lado', near(e, 1.8)]], made, body: '<p>Con estas hierbas curan al que encuentren lastimado: de los suyos, de otro pueblo o del monte. El animal que curaron no los caza.</p>' });
+  else if (st.kind === 'spring') placeCard(el, e, { img: townIcon('elfSpring'), title: st.name, act: st.n >= 1 ? 'Tiene agua' : 'Juntando rocío', tiles: [res('drop', 'Agua', (st.n ?? 0) / SPRING, '#5fb4e8', Math.floor(st.n ?? 0), 'los viajes de agua que se pueden sacar. Se llena con la niebla y la lluvia.')], folk: [['Al lado', near(e, 1.8)]], made, body: '<p>Las ramas finas atrapan las gotas de la niebla, como una telaraña, y el agua baja sola hasta el hueco. Las secuoyas también toman agua así.</p>' });
+  else if (st.kind === 'glade') placeCard(el, e, { img: townIcon('elfGlade'), title: st.name, act: st.lead != null && world.has(st.lead, 'Person') ? `Canta ${nameOf(world, st.lead)}` : 'De noche bailan acá', tiles: [aroundRes(e)], folk: [['Canta', st.lead != null ? [st.lead] : []], ['Alrededor', near(e)]], made, secs: [st.song ? sec('cuentan', 'Lo último que cantaron', cap(st.song), row('book', cap(st.song))) : null], body: '<p>Un círculo de hongos y pasto corto. De noche uno canta lo que pasó en el bosque o enseña algo, y los demás giran alrededor. Ahí eligen a quién seguir.</p>' });
   else {
-    const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), g = st.g ?? 1;
-    setPanel(el, { img: townIcon('elfHeart'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: g >= 1 ? 'En flor' : 'Todavía está creciendo',
-      tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('life', 'Creció', g, '#8fd45f', null, 'tarda unos días en llegar a su altura.')],
-      secs: [old != null ? sec('manda', 'Quién los guía', nameOf(world, old), faces([old])) : null, sec('bosque', 'Lo que hicieron por el bosque', `${v?.planted ?? 0} árboles plantados`, row('life', `Árboles propios que plantaron: ${v?.planted ?? 0}`) + row('life', `Tocones que hicieron brotar: ${v?.sprouted ?? 0}`) + row('heal', `Lastimados que curaron: ${v?.cures ?? 0}`)), all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+    const inv = world.get(e, 'Inventory'), food = foodIn(inv), g = st.g ?? 1;
+    placeCard(el, e, { img: townIcon('elfHeart'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: g >= 1 ? 'En flor' : 'Todavía está creciendo',
+      tiles: [foodRes(food, people), res('life', 'Creció', g, '#8fd45f', null, 'tarda unos días en llegar a su altura.')],
+      store: ['Guarda', inv.items], folk: [['Los guía', old != null ? [old] : [], false], ['Al lado', near(e, 2)]], secs: [sec('bosque', 'Lo que hicieron por el bosque', `${v?.planted ?? 0} árboles plantados`, row('life', `Árboles propios que plantaron: ${v?.planted ?? 0}`) + row('life', `Tocones que hicieron brotar: ${v?.sprouted ?? 0}`) + row('heal', `Lastimados que curaron: ${v?.cures ?? 0}`)), null],
       body: '<p>Lo trajeron de semilla. En el hueco del tronco guardan lo que juntan, y alrededor crece todo lo demás.</p>' });
   }
 }
@@ -1891,23 +1908,23 @@ const FIRST_NOTE = {
   elf: 'Llegaron con una semilla y un poco de agua. La plantan y la riegan hasta que prenda: de ahí sale el árbol madre.', alien: 'Llegaron con hongos de luz y una esfera de agua. Derriten la tierra con luz y le dan forma de a poco, hasta cerrar la cápsula.',
 };
 function startCard(el, e, st, v) {
-  const r = v.race ?? 'human', n = v.race ? firstDone(st) : Math.min(8, countOf(world.get(e, 'Inventory'), 'wood')), all = v.race ? FIRST_WORK[r].parts : 8, who = (st.rise?.by ?? []).filter(o => world.has(o, 'Person')), inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), items = Object.keys(inv.items).filter(have);
-  setPanel(el, { img: townIcon(st.rise ? 'start_' + r : 'pack_' + r), title: st.name, act: v.kit ? 'La carga todavía viene en camino' : !v.race ? `${n} de ${all} de madera para el campamento` : st.rise ? `${n} de ${all} partes hechas` : 'Todavía no empezaron', tiles: [res('build', 'Obra', n / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
-    secs: [who.length ? sec('hacen', 'La hacen', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null, items.length ? sec('guarda', 'Guarda', few(items.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(items, have)) : null], body: `<p>${FIRST_NOTE[r]}</p>` });
+  const r = v.race ?? 'human', n = v.race ? firstDone(st) : Math.min(8, countOf(world.get(e, 'Inventory'), 'wood')), all = v.race ? FIRST_WORK[r].parts : 8, who = (st.rise?.by ?? []).filter(o => world.has(o, 'Person')), inv = world.get(e, 'Inventory');
+  placeCard(el, e, { img: townIcon(st.rise ? 'start_' + r : 'pack_' + r), title: st.name, act: v.kit ? 'La carga todavía viene en camino' : !v.race ? `${n} de ${all} de madera para el campamento` : st.rise ? `${n} de ${all} partes hechas` : 'Todavía no empezaron', tiles: [res('build', 'Obra', n / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
+    store: ['Guarda', inv.items], folk: [['Trabaja', who]], body: `<p>${FIRST_NOTE[r]}</p>` });
 }
 // Lo que arman los neandertales (world/neander-folk.js).
 function neaCard(el, e, st) {
-  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? 0, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`, tell = st.by?.filter(o => world.has(o, 'Person')) ?? [];
+  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? 0, tell = st.by?.filter(o => world.has(o, 'Person')) ?? [];
   if (st.kind === 'work') {
-    const all = neaParts(st.of); setPanel(el, { img: townIcon('neaHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarlo.')],
-      secs: [tell.length ? sec('hacen', 'Lo arman', tell.map(o => nameOf(world, o)).join(', '), faces(tell)) : null], body: '<p>Las ramas salen de los árboles y los cueros de lo que cazan. Abajo va piedra, para que no lo levante el viento.</p>' });
+    const all = neaParts(st.of); placeCard(el, e, { img: townIcon('neaHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarlo.')],
+      folk: [['Trabaja', tell]], what: 'Cómo se hace', body: '<p>Las ramas salen de los árboles y los cueros de lo que cazan. Abajo va piedra, para que no lo levante el viento.</p>' });
   } else if (st.kind === 'hut') {
     homeCard(el, e, st, { img: townIcon('neaShelter'), note: '<p>Ramas dobladas y cueros, sujetos con piedras y huesos. Duermen todos juntos, que da calor.</p>' });
   } else {
-    const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), by = st.until > clock.tick && world.has(st.teller, 'Person') ? st.teller : null, n = Math.floor(st.meat ?? 0);
-    setPanel(el, { img: townIcon('neaHearth'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'neandertal' : 'neandertales'}`, act: by != null ? `${nameOf(world, by)} cuenta ${st.tale}` : st.lit ? 'Prendido' : 'Apagado',
-      tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el grupo.'), res('fire', 'Asada', n / 6, '#d8743a', n, 'la carne lista. Primero comen los chicos, los viejos y los lastimados.')],
-      secs: [cutsSec(st), st.tale ? sec('cuentan', 'Lo último que contaron', st.tale, row('book', st.tale)) : null, all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null], body: '<p>Todo pasa alrededor de este fuego: asan, tallan sus lanzas, cuidan a los suyos y cuentan lo que vieron.</p>' });
+    const inv = world.get(e, 'Inventory'), food = foodIn(inv), by = st.until > clock.tick && world.has(st.teller, 'Person') ? st.teller : null, n = Math.floor(st.meat ?? 0);
+    placeCard(el, e, { img: townIcon('neaHearth'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'neandertal' : 'neandertales'}`, act: by != null ? `${nameOf(world, by)} cuenta ${st.tale}` : st.lit ? 'Prendido' : 'Apagado',
+      tiles: [foodRes(food, people), res('fire', 'Asada', n / 6, '#d8743a', n, 'la carne lista. Primero comen los chicos, los viejos y los lastimados.')],
+      store: ['Guarda', inv.items], folk: [['Cuenta', by != null ? [by] : []], ['Alrededor', near(e)]], secs: [cutsSec(st), st.tale ? sec('cuentan', 'Lo último que contaron', st.tale, row('book', st.tale)) : null], body: '<p>Todo pasa alrededor de este fuego: asan, tallan sus lanzas, cuidan a los suyos y cuentan lo que vieron.</p>' });
   }
 }
 // De qué animal es lo que se asa o se ahúma (entities/meat.js).
@@ -1917,32 +1934,32 @@ const orcCamp = e => villageById(village, world.get(e, 'Home')?.village ?? 0), o
 const CART = [['El gran toldo', 'cueros sobre costillas enormes, con el fuego adentro'], ['Las ruedas', 'tablones y hueso: el toldo ya no se desarma para dormir en otro lado'], ['Las torres y los tambores', 'de arriba se ve la caza, y el tambor avisa']];
 function orcCard(el, e, st) {
   const U = st.up, hands = (U?.by ?? []).filter(o => world.has(o, 'Person'));
-  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, boss = v ? chiefOf(world, v) : null, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`;
+  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, boss = v ? chiefOf(world, v) : null;
   const T = [...(v?.trophies ?? [])].reverse(), D = [...(v?.duels ?? [])].reverse();
-  if (st.loose) setPanel(el, { img: townIcon('orcLoad'), title: st.name, act: st.drag != null && world.has(st.drag, 'Person') ? `A la rastra: lo lleva ${nameOf(world, st.drag)}` : 'Desarmado, esperando que alguien lo lleve', body: st.cart ? '<p>Va cargado en un carro. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' : '<p>Va doblado sobre dos varas que se arrastran. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' });
+  if (st.loose) placeCard(el, e, { img: townIcon('orcLoad'), title: st.name, act: st.drag != null && world.has(st.drag, 'Person') ? `A la rastra: lo lleva ${nameOf(world, st.drag)}` : 'Desarmado, esperando que alguien lo lleve', folk: [['Lo lleva', st.drag != null ? [st.drag] : []]], body: st.cart ? '<p>Va cargado en un carro. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' : '<p>Va doblado sobre dos varas que se arrastran. Cuando clavan el tótem en el lugar nuevo, cada cosa se vuelve a armar al lado.</p>' });
   else if (st.kind === 'work') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person')), all = orcParts(st.of);
-    setPanel(el, { img: townIcon(st.of === 'horde' ? 'orcCity' : st.of === 'horde1' ? 'orcHall' : 'orcHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
-      secs: [who.length ? sec('hacen', 'Lo arman', who.map(o => nameOf(world, o)).join(', '), faces(who)) : null], body: '<p>Los palos salen de los árboles y los cueros de lo que cazan. Se ata, no se clava: así se puede desarmar.</p>' });
+    placeCard(el, e, { img: townIcon(st.of === 'horde' ? 'orcCity' : st.of === 'horde1' ? 'orcHall' : 'orcHalf'), title: st.name, act: `${st.parts} de ${all} partes puestas`, tiles: [res('build', 'Obra', st.parts / all, '#c9a06a', null, 'cuánto falta para terminarla.')],
+      folk: [['Trabaja', who]], what: 'Cómo se hace', body: '<p>Los palos salen de los árboles y los cueros de lo que cazan. Se ata, no se clava: así se puede desarmar.</p>' });
   } else if (st.kind === 'hut') {
     homeCard(el, e, st, { img: townIcon(st.horde > 2 ? 'orcCity' : st.horde > 1 ? 'orcWheels' : st.horde ? 'orcHall' : (st.level ?? 1) > 1 ? 'orcBig' : 'orcTent'), act: U ? workLine(ORC_GROW[U.of].label, U.parts, orcParts(U.of)) : '', level: [st.horde ? 2 + st.horde : st.level ?? 1, 5], by: ['La agrandan', hands], parts: CART.slice(0, st.horde ?? 0),
       note: st.horde > 1 ? '<p>Una casa que viaja. En 1253 un viajero vio a los mongoles llevar sus casas armadas arriba de carros, con 22 bueyes tirando de una sola.</p>' : st.horde || (st.level ?? 1) > 1 ? '<p>Los cueros se apoyan en costillas. Hace 18.000 años, en Ucrania, hubo gente que hizo sus casas con huesos de mamut.</p>' : '<p>Varas y cueros cosidos. Se desarma en un rato y se va con ellos cuando la caza se termina.</p>' });
   } else if (st.kind === 'pit') {
     const beat = st.drum != null && world.has(st.drum, 'Person') ? st.drum : null, n = Math.floor(st.meat ?? 0);
-    setPanel(el, { img: townIcon('orcPit'), title: st.name, act: beat != null ? `${nameOf(world, beat)} toca el tambor` : st.lit ? 'Prendido' : 'Apagado', tiles: [res('food', 'Asándose', n / 6, '#d8743a', n, 'la carne que hay en la vara. Se la comen esta noche.')],
-      secs: [cutsSec(st), st.tale ? sec('cuentan', 'Lo último que contaron', st.tale, row('book', st.tale)) : null], body: '<p>De noche se juntan acá: uno toca el tambor, los demás comen, y cada uno cuenta su mejor caza.</p>' });
+    placeCard(el, e, { img: townIcon('orcPit'), title: st.name, act: beat != null ? `${nameOf(world, beat)} toca el tambor` : st.lit ? 'Prendido' : 'Apagado', tiles: [res('food', 'Asándose', n / 6, '#d8743a', n, 'la carne que hay en la vara. Se la comen esta noche.')],
+      folk: [['Toca el tambor', beat != null ? [beat] : []], ['Alrededor', near(e)]], secs: [cutsSec(st), st.tale ? sec('cuentan', 'Lo último que contaron', st.tale, row('book', st.tale)) : null], body: '<p>De noche se juntan acá: uno toca el tambor, los demás comen, y cada uno cuenta su mejor caza.</p>' });
   } else if (st.kind === 'smoker') {
-    const n = st.hung ?? 0, r = st.ready ?? 0; setPanel(el, { img: townIcon('orcSmoker'), title: st.name, act: n ? 'Echando humo' : r ? 'Hay carne lista' : 'Vacío', tiles: [res('food', 'En el humo', n / SMOKE_ROOM, '#d8743a', n, 'la carne que se está ahumando. Tarda menos de medio día.'), res('star', 'Lista', r / SMOKE_ROOM, '#8c4a36', r, 'la que ya se puede bajar y guardar.')], secs: [cutsSec(st, 'En el humo')],
+    const n = st.hung ?? 0, r = st.ready ?? 0; placeCard(el, e, { img: townIcon('orcSmoker'), title: st.name, act: n ? 'Echando humo' : r ? 'Hay carne lista' : 'Vacío', tiles: [res('food', 'En el humo', n / SMOKE_ROOM, '#d8743a', n, 'la carne que se está ahumando. Tarda menos de medio día.'), res('star', 'Lista', r / SMOKE_ROOM, '#8c4a36', r, 'la que ya se puede bajar y guardar.')], folk: [['Al lado', near(e, 1.8)]], secs: [cutsSec(st, 'En el humo')],
       body: '<p>El humo lento seca la carne y la cuida. Así se guarda para cuando no hay caza, y no se echa a perder.</p>' });
   } else if (st.kind === 'ring') {
-    const d = v?.duel; setPanel(el, { img: townIcon('orcRing'), title: st.name, act: d ? `${nameOf(world, d.a)} contra ${nameOf(world, d.b)}` : boss != null ? `Manda ${nameOf(world, boss)}` : 'Nadie manda todavía',
-      secs: [boss != null ? sec('manda', 'Quién manda', nameOf(world, boss), faces([boss])) : null, sec('duelos', 'Peleas', D.length ? `Ganó ${D[0].win}` : 'Ninguna', D.slice(0, 10).map(q => row('sword', `ganó ${q.win} contra ${q.lose}`, `Día ${q.day}`)).join('') || row('calm', 'Nadie desafió a nadie'))],
+    const d = v?.duel; placeCard(el, e, { img: townIcon('orcRing'), title: st.name, act: d ? `${nameOf(world, d.a)} contra ${nameOf(world, d.b)}` : boss != null ? `Manda ${nameOf(world, boss)}` : 'Nadie manda todavía',
+      tiles: [aroundRes(e), res('sword', 'Peleas', D.length / 10, '#d8743a', D.length, 'las últimas que se pelearon acá.')], folk: [['Pelea', d ? [d.a, d.b] : []], ['Manda', boss != null ? [boss] : [], false], ['Alrededor', near(e)]], secs: [sec('duelos', 'Peleas', D.length ? `Ganó ${D[0].win}` : 'Ninguna', D.slice(0, 10).map(q => row('sword', `ganó ${q.win} contra ${q.lose}`, `Día ${q.day}`)).join('') || row('calm', 'Nadie desafió a nadie'))],
       body: '<p>Se pelea a mano limpia y hasta que uno afloja. El que gana manda; el que pierde vuelve a comer con los demás.</p>' });
   } else {
-    const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv);
-    setPanel(el, { img: townIcon('orcTotem'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: v?.move ? 'El campamento se está mudando' : v?.leanAt != null ? 'Hay poca caza cerca: van a salir a mirar lejos' : boss != null ? `Manda ${nameOf(world, boss)}` : 'Nadie manda todavía',
-      tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.')],
-      secs: [boss != null ? sec('manda', 'Quién manda', nameOf(world, boss), faces([boss])) : null, sec('trofeos', 'Trofeos', few(T.slice(0, 3).map(t => t.beast)) || 'Ninguno', T.slice(0, 10).map(t => row('skull', `lo venció ${t.by}, día ${t.day}`, `${cap(t.beast)}:`)).join('') || row('calm', 'Todavía no colgaron ninguno')), all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+    const inv = world.get(e, 'Inventory'), food = foodIn(inv);
+    placeCard(el, e, { img: townIcon('orcTotem'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: v?.move ? 'El campamento se está mudando' : v?.leanAt != null ? 'Hay poca caza cerca: van a salir a mirar lejos' : boss != null ? `Manda ${nameOf(world, boss)}` : 'Nadie manda todavía',
+      tiles: [foodRes(food, people)],
+      store: ['Guarda', inv.items], folk: [['Manda', boss != null ? [boss] : [], false], ['Al lado', near(e, 2)]], secs: [sec('trofeos', 'Trofeos', few(T.slice(0, 3).map(t => t.beast)) || 'Ninguno', T.slice(0, 10).map(t => row('skull', `lo venció ${t.by}, día ${t.day}`, `${cap(t.beast)}:`)).join('') || row('calm', 'Todavía no colgaron ninguno')), null],
       body: '<p>Donde está el tótem, está el campamento. Al pie guardan la comida y los cueros, y arriba cuelgan lo que vencieron.</p>' });
   }
 }
@@ -1950,12 +1967,11 @@ function orcCard(el, e, st) {
 const hoardOf = id => villageById(village, id ?? 0)?.hoard ?? [], dwarfWorks = e => hoardOf(world.get(e, 'Home')?.village).filter(q => q.who === e);
 const DEEP = [['El patio', 'casas en las paredes y chimeneas que dejan entrar el aire'], ['El canal', 'el agua llega hasta abajo, y las setas dan más'], ['La gran bóveda', 'un salón donde entran todos'], ['Las runas', 'oro adentro de la piedra: abajo hay luz de noche']];
 function dwarfCard(el, e, st) {
-  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, U = st.up, faces = L => `<div class="gen">${L.map(o => kin(o)).join('')}</div>`;
-  const hands = U?.by.filter(o => world.has(o, 'Person')) ?? [], doing = hands.length ? sec('hacen', 'La agrandan', hands.map(o => nameOf(world, o)).join(', '), faces(hands)) : null;
+  const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers, U = st.up, hands = U?.by.filter(o => world.has(o, 'Person')) ?? [];
   if (st.kind === 'work') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
-    setPanel(el, { img: townIcon(st.of === 'city' ? 'dwarfCity' : st.of === 'deep1' ? 'dwarfDeep' : 'dwarfHalf'), title: st.name, act: `${st.parts} de ${STONES[st.of]} piedras puestas`, tiles: [res('build', 'Obra', st.parts / STONES[st.of], '#c9b28a', null, 'cuánto falta para terminarla.')],
-      secs: [who.length ? sec('hacen', 'La levantan', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null],
+    placeCard(el, e, { img: townIcon(st.of === 'city' ? 'dwarfCity' : st.of === 'deep1' ? 'dwarfDeep' : 'dwarfHalf'), title: st.name, act: `${st.parts} de ${STONES[st.of]} piedras puestas`, tiles: [res('build', 'Obra', st.parts / STONES[st.of], '#c9b28a', null, 'cuánto falta para terminarla.')],
+      folk: [['Trabaja', who]], what: 'Cómo se hace',
       body: '<p>Cada piedra salió de la galería y la trajeron en brazos. No la pegan con nada: la eligen para que calce.</p>' });
   } else if (st.kind === 'hut') {
     const D = st.deep ?? 0;
@@ -1963,26 +1979,26 @@ function dwarfCard(el, e, st) {
       note: D ? '<p>Un patio cavado en la tierra, con las casas en las paredes. Abajo no hace ni frío ni calor. En Túnez y en Turquía hubo gente que vivió así de verdad.</p>' : (st.level ?? 1) > 1 ? '<p>Dos pisos sostenidos por arcos: las piedras se aprietan unas contra otras y no necesitan nada que las pegue.</p>' : '<p>Paredes de piedra gorda y techo de losas: guarda el calor y no se quema.</p>' });
   } else if (st.kind === 'cellar') {
     const ripe = ripeCaps(st);
-    setPanel(el, { img: townIcon('cellar'), title: st.name, act: st.logs > 0 ? `${ripe} de ${LOGS} setas listas` : 'Sin troncos: las setas dejaron de crecer',
+    placeCard(el, e, { img: townIcon('cellar'), title: st.name, act: st.logs > 0 ? `${ripe} de ${LOGS} setas listas` : 'Sin troncos: las setas dejaron de crecer',
       tiles: [res('food', 'Listas', ripe / LOGS, '#d8b48a', ripe, 'setas que ya se pueden cortar.'), res('build', 'Troncos', st.logs / LOG_MAX, '#a8764a', null, 'la madera que les queda para comer. Sin madera no crecen.')],
       body: '<p>Las setas crecen a oscuras, comiéndose la madera de los troncos. Por eso los enanos también hachan árboles.</p>' });
   } else if (st.kind === 'forge') {
     const L = hoardOf(st.village), busy = st.by != null && clock.tick < (st.until ?? 0);
-    setPanel(el, { img: townIcon((st.level ?? 1) > 1 ? 'dwarfForge2' : 'forge'), title: st.name, act: busy ? `${nameOf(world, st.by)} está cantando` : (st.hot ?? 0) > 0.3 ? 'Prendida' : 'En brasas', tiles: more,
-      secs: [doing, sec('obras', 'Obras con nombre', few(L.slice(-4).reverse().map(q => `«${q.name}»`)) || 'Todavía ninguna', L.slice(-10).reverse().map(q => row('star', `${FINE[q.fine]} · ${q.by}`, `${PIECES[q.what]} «${q.name}»:`)).join('') || row('star', 'Con hierro de sobra van a forjar la primera'))],
+    placeCard(el, e, { img: townIcon((st.level ?? 1) > 1 ? 'dwarfForge2' : 'forge'), title: st.name, act: busy ? `${nameOf(world, st.by)} está cantando` : (st.hot ?? 0) > 0.3 ? 'Prendida' : 'En brasas', tiles: [res('star', 'Nivel', (st.level ?? 1) / 2, '#f2c94c', st.level ?? 1, 'qué tan buena es la fragua. Llega hasta 2.'), res('fire', 'Fuego', st.hot ?? 0, '#f2803a', null, 'qué tan viva está la fragua.'), U ? res('build', 'Agrandando', U.parts / STONES[U.of], '#c9b28a', null, `cuánto falta. Van ${U.parts} de ${STONES[U.of]} piedras.`) : res('book', 'Obras', L.length / 10, '#c9b28a', L.length, 'las que tienen nombre propio y salieron de este pueblo.')],
+      folk: [['Canta', busy ? [st.by] : []], ['La agranda', hands], ['Alrededor', near(e)]], secs: [sec('obras', 'Obras con nombre', few(L.slice(-4).reverse().map(q => `«${q.name}»`)) || 'Todavía ninguna', L.slice(-10).reverse().map(q => row('star', `${FINE[q.fine]} · ${q.by}`, `${PIECES[q.what]} «${q.name}»:`)).join('') || row('star', 'Con hierro de sobra van a forjar la primera'))],
       body: '<p>Es el centro del pueblo: de acá salen los picos, las hachas y las obras con nombre propio. De noche se juntan alrededor a cantar, y ahí eligen a quién seguir.</p>' });
   } else if (st.kind === 'stele') {
     const G = [...(v?.grudges ?? [])].reverse(), F = [...(v?.fallen ?? [])].reverse(), open = v ? openGrudges(v).length : 0, T = loreOf(v), wise = Object.entries(v?.lore ?? {}).filter(([, L]) => L.carved);
-    setPanel(el, { img: townIcon('stele'), title: st.name, act: open ? `${open} sin saldar` : 'Todo saldado',
+    placeCard(el, e, { img: townIcon('stele'), title: st.name, act: open ? `${open} sin saldar` : 'Todo saldado', tiles: [res('danger', 'Agravios', G.length / 10, '#e0705d', G.length, 'los daños que tallaron, saldados o no.'), res('book', 'Saberes', wise.length / 8, '#7fb2e8', wise.length, 'los que dejaron tallados para que no se pierdan.'), res('pals', 'Recordados', F.length / 12, '#b49ad8', F.length, 'los que murieron y están nombrados acá.')], folk: [['Al lado', near(e, 1.8)]],
       secs: [wise.length ? sec('tallado', 'Saberes tallados', few(wise.map(([k]) => T[k].name)), wise.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo lea`, `${cap(T[k].name)}:`)).join('')) : null, sec('agravios', 'Agravios', G.length ? few(G.slice(0, 3).map(g => g.beast)) : 'Ninguno', G.slice(0, 8).map(g => row('danger', g.paid ? `atacó a ${g.hurt.join(', ')}. ${g.let ? 'Lo perdonaron' : 'Saldado'}` : `atacó a ${g.hurt.join(', ')}. Sin saldar`, `${cap(g.beast)}:`)).join('') || row('calm', 'Nadie les debe nada')),
         F.length ? sec('caidos', 'Los que ya no están', few(F.slice(0, 3).map(q => q.name)), F.slice(0, 12).map(q => row('skull', `día ${q.day}`, `${q.name}:`)).join('')) : null],
       body: '<p>Acá tallan quién les hizo daño, a quién perdieron y lo que descubrieron, para que no se olvide. Un agravio se salda cuando ese animal muere, o cuando ya nadie le guarda rencor.</p>' });
   } else {
-    const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), left = leftIn(st), size = 63 + 14 * (st.depth ?? 1);
+    const inv = world.get(e, 'Inventory'), food = foodIn(inv), left = leftIn(st), size = 63 + 14 * (st.depth ?? 1);
     const down = [...world.query('Person', 'Brain')].filter(o => { const b = world.get(o, 'Brain'); return b.inside && b.job?.type === 'Delve' && (world.get(o, 'Home')?.village ?? 0) === (st.village ?? 0); });
-    setPanel(el, { img: townIcon('dwarfGate'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: left > 0 ? `Trabajan en la galería ${st.depth ?? 1}` : 'La galería se agotó: hace falta madera para abrir otra',
-      tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('stone', 'Queda en la roca', left / size, '#9aa2ae', left, 'la piedra, el hierro, el carbón y el oro que todavía no sacaron de esta galería.')],
-      secs: [...raceSecs(v, peopleOf(st.village)), down.length ? sec('abajo', 'Están abajo', down.map(o => nameOf(world, o)).join(', '), `<div class="gen">${down.map(o => kin(o)).join('')}</div>`) : null, all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+    placeCard(el, e, { img: townIcon('dwarfGate'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: left > 0 ? `Trabajan en la galería ${st.depth ?? 1}` : 'La galería se agotó: hace falta madera para abrir otra',
+      tiles: [foodRes(food, people), res('stone', 'Queda en la roca', left / size, '#9aa2ae', left, 'la piedra, el hierro, el carbón y el oro que todavía no sacaron de esta galería.')],
+      store: ['Guarda', inv.items], folk: [['Abajo', down], ['Al lado', near(e, 2)]], secs: raceSecs(v, peopleOf(st.village)),
       body: '<p>La cavaron con sus manos. Es la entrada de la mina y también la despensa: ahí adentro está fresco todo el año.</p>' });
   }
 }
@@ -1991,8 +2007,8 @@ const ALOFT = [['La torre', 'una casa redonda con la puerta al ras del suelo, y 
 function alienCard(el, e, st) {
   if (st.kind === 'melt') {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
-    setPanel(el, { img: townIcon({ scope: 'scope', bigpod: 'podBig', spire1: 'alienSpire', skycity: 'alienCity' }[st.of] ?? 'podHalf'), title: st.name, act: `${st.parts} de ${MELTS[st.of]} partes levantadas`, tiles: [res('build', 'Obra', st.parts / MELTS[st.of], '#66e0c0', null, 'cuánto falta para terminarla.')],
-      secs: [who.length ? sec('hacen', 'Le dan forma', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null],
+    placeCard(el, e, { img: townIcon({ scope: 'scope', bigpod: 'podBig', spire1: 'alienSpire', skycity: 'alienCity' }[st.of] ?? 'podHalf'), title: st.name, act: `${st.parts} de ${MELTS[st.of]} partes levantadas`, tiles: [res('build', 'Obra', st.parts / MELTS[st.of], '#66e0c0', null, 'cuánto falta para terminarla.')],
+      folk: [['Trabaja', who]], what: 'Cómo se hace',
       body: '<p>Derriten la tierra con luz y la van subiendo de a poco. No talan ni pican piedra: todo sale del mismo suelo.</p>' });
     return;
   }
@@ -2005,45 +2021,45 @@ function alienCard(el, e, st) {
   }
   if (st.kind === 'dome') {
     const ripe = ripeIn(st);
-    setPanel(el, { img: townIcon('dome'), title: st.name, act: (st.water ?? 0) > 0 ? `${ripe} de ${DOME_PLANTS} hongos listos` : 'Seca: los hongos dejaron de crecer',
+    placeCard(el, e, { img: townIcon('dome'), title: st.name, act: (st.water ?? 0) > 0 ? `${ripe} de ${DOME_PLANTS} hongos listos` : 'Seca: los hongos dejaron de crecer',
       tiles: [res('food', 'Listos', ripe / DOME_PLANTS, '#66e0c0', ripe, 'hongos que ya se pueden cosechar.'), res('water', 'Agua', (st.water ?? 0) / WATER_MAX, '#5fb4e8', null, 'el agua que queda en la tierra. Sin agua no crecen.')],
       body: '<p>Los hongos de luz crecen encerrados, con humedad. El agua la traen del lago en una esfera, y la cosecha va a la cápsula.</p>' });
     return;
   }
   if (st.kind === 'scope') {
-    setPanel(el, { img: townIcon('scope'), title: st.name, act: clock.tick - (st.eye ?? -1e9) < 60 ? 'Alguien está mirando' : 'Nadie mira ahora',
+    placeCard(el, e, { img: townIcon('scope'), title: st.name, act: clock.tick - (st.eye ?? -1e9) < 60 ? 'Alguien está mirando' : 'Nadie mira ahora', tiles: [aroundRes(e)], folk: [['Al lado', near(e, 2)]],
       body: '<p>Un ojo de vidrio enorme. De día siguen de lejos a los animales y a la gente, sin que se enteren, y lo anotan. De noche buscan en el cielo el lugar de donde vinieron.</p>' });
     return;
   }
   if (st.kind === 'antenna') {
     const saved = Object.entries(villageById(village, st.village ?? 0)?.lore ?? {}).filter(([, L]) => L.carved), T = loreOf(villageById(village, st.village ?? 0));
     const seen = Object.entries(villageById(village, st.village ?? 0)?.seen ?? {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k === 'human' ? 'Gente' : SPECIES[k]?.name ?? k, n]);
-    setPanel(el, { img: townIcon('antenna'), title: st.name, act: st.speaker != null && clock.tick < (st.until ?? 0) ? `${nameOf(world, st.speaker)} está contando ${st.about ?? 'lo que vio'}` : 'De noche se juntan alrededor',
-      secs: [sec('saben', 'Lo que ya contaron', few(seen.map(q => q[0])) || 'Todavía nada', seen.map(([k, n]) => row('book', n === 1 ? 'una vez' : `${n} veces`, `${k}:`)).join('') || row('book', 'Todavía no contaron nada')),
+    placeCard(el, e, { img: townIcon('antenna'), title: st.name, act: st.speaker != null && clock.tick < (st.until ?? 0) ? `${nameOf(world, st.speaker)} está contando ${st.about ?? 'lo que vio'}` : 'De noche se juntan alrededor',
+      tiles: [aroundRes(e), res('book', 'Conocen', seen.length / 30, '#7fb2e8', seen.length, 'de cuántas clases de seres ya contaron algo.')], folk: [['Cuenta', st.speaker != null && clock.tick < (st.until ?? 0) ? [st.speaker] : []], ['Alrededor', near(e)]], secs: [sec('saben', 'Lo que ya contaron', few(seen.map(q => q[0])) || 'Todavía nada', seen.map(([k, n]) => row('book', n === 1 ? 'una vez' : `${n} veces`, `${k}:`)).join('') || row('book', 'Todavía no contaron nada')),
         saved.length ? sec('guardado', 'Saberes que guarda', few(saved.map(([k]) => T[k].name)), saved.map(([k, L]) => row('book', L.n ? `lo descubrió ${L.by}` : `lo descubrió ${L.by}. Hoy nadie lo sabe: espera a quien lo escuche`, `${cap(T[k].name)}:`)).join('')) : null],
       body: '<p>Es el centro del pueblo. Cada noche hacen una ronda: uno cuenta con luces lo que vio o enseña algo, y ahí eligen a quién seguir.</p>' });
     return;
   }
   if (st.kind === 'cradle') {
-    const B = st.baby, folks = B ? [B.mother, B.father].filter(o => world.has(o, 'Person')) : [];
-    setPanel(el, { img: townIcon('cradle'), title: st.name, act: !B ? 'Vacía' : B.glow > 0 ? 'La cría crece' : 'La cría espera que alguien le dé luz',
+    const B = st.baby;
+    placeCard(el, e, { img: townIcon('cradle'), title: st.name, act: !B ? 'Vacía' : B.glow > 0 ? 'La cría crece' : 'La cría espera que alguien le dé luz',
       tiles: B ? [res('pals', 'Creció', B.dev, '#8fd45f', null, 'cuánto le falta para salir caminando.'), res('fire', 'Luz recibida', B.glow, '#c8ff7a', null, 'la luz que le dieron. Sin luz deja de crecer.')] : [],
-      secs: [folks.length ? sec('padres', 'Sus padres', folks.map(o => nameOf(world, o)).join(', '), `<div class="gen">${folks.map(o => kin(o)).join('')}</div>`) : null],
+      folk: B ? [['Madre', [B.mother], false], ['Padre', [B.father], false]] : [],
       body: '<p>Las crías no crecen en la panza: crecen acá, a la vista de todos, con la luz que les dan los suyos.</p>' });
     return;
   }
-  const inv = world.get(e, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
-  setPanel(el, { img: townIcon('capsule'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
-    tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.')],
-    secs: [...raceSecs(villageById(village, st.village ?? 0), peopleOf(st.village)), all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null],
+  const inv = world.get(e, 'Inventory'), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
+  placeCard(el, e, { img: townIcon('capsule'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
+    act: larderLine(food, people), tiles: [foodRes(food, people)],
+    store: ['Guarda', inv.items], folk: [['Al lado', near(e, 2)]], secs: raceSecs(villageById(village, st.village ?? 0), peopleOf(st.village)),
     body: '<p>La hicieron con tierra derretida y luz, igual a las de su mundo. Acá guardan la comida.</p>' });
 }
 // El iglú, a medio hacer o terminado (world/ice-folk.js).
 function iglooCard(el, e, st) {
   if (!st.igloo) {
     const who = (st.by ?? []).filter(o => world.has(o, 'Person'));
-    setPanel(el, { img: townIcon('iglooHalf'), title: st.name, act: `${st.blocks} de ${BLOCKS} partes levantadas`, tiles: [res('build', 'Obra', st.blocks / BLOCKS, '#cfe0f2', null, 'cuánto falta para cerrar el techo.')],
-      secs: [who.length ? sec('hacen', 'Lo levantan', who.map(o => nameOf(world, o)).join(', '), `<div class="gen">${who.map(o => kin(o)).join('')}</div>`) : null],
+    placeCard(el, e, { img: townIcon('iglooHalf'), title: st.name, act: `${st.blocks} de ${BLOCKS} partes levantadas`, tiles: [res('build', 'Obra', st.blocks / BLOCKS, '#cfe0f2', null, 'cuánto falta para cerrar el techo.')],
+      folk: [['Trabaja', who]], what: 'Cómo se hace',
       body: '<p>Cortan bloques de nieve dura y los acomodan en espiral, cada vez más inclinados hacia adentro, hasta que el techo se cierra solo.</p>' });
     return;
   }
@@ -2052,27 +2068,23 @@ function iglooCard(el, e, st) {
 }
 // Colmenar: sus colmenas, la miel y las abejas. Plaza: el fogón y quién está alrededor. Taberna: lo que hay para tomar y quién está adentro.
 function apiaryCard(e, st, img) {
-  const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === e);
-  const honey = Math.floor(cols.reduce((a, h) => a + h.honey, 0)), bees = cols.reduce((a, h) => a + h.bees, 0);
-  return { img, title: st.name, sub: cols.length ? `${cols.length} de 3 canastos con abejas` : 'Canastos vacíos: espera un enjambre',
-    act: cols.length ? `${honey} de miel en las colmenas · ${many(bees, 'abeja', 'abejas')}` : 'Sin abejas por ahora',
-    body: `<p>Las abejas juntan néctar de las flores de alrededor y lo hacen miel. El apicultor ahúma los canastos (así pican poco) y saca solo lo que sobra. Si una colmena se pone fuerte, enjambra y el apicultor guarda el enjambre en un canasto vacío. Los osos vienen por la miel.</p>` };
+  const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === e), honey = cols.reduce((a, h) => a + h.honey, 0), bees = cols.reduce((a, h) => a + h.bees, 0);
+  return { img, title: st.name, act: cols.length ? `${cols.length} de 3 canastos con abejas` : 'Canastos vacíos: espera un enjambre', why: st.why, folk: [['Al lado', near(e, 2)]],
+    tiles: [res('home', 'Colmenas', cols.length / 3, '#e0b452', cols.length, 'los canastos con abejas adentro. Entran 3.'), res('honey', 'Miel', honey / (KEPT_MAX * 3), '#e8a33a', Math.floor(honey), 'la miel que hay en las colmenas ahora.'), res('bug', 'Abejas', bees / (BEES_MAX * 3), '#f2c94c', bees, 'cuántas viven en las colmenas, las de adentro y las que salieron. Con el frío quedan menos.')],
+    secs: cols.map(h => { const s = livesSec(hiveFolk(h, clock.tick), ['abeja', 'abejas']); if (s) { s[0] = 'viven' + h.slot; s[1] = h.name; s[4] = 'home'; } return s; }),
+    body: '<p>Las abejas juntan néctar de las flores de alrededor y lo hacen miel. El apicultor ahúma los canastos (así pican poco) y saca solo lo que sobra. Si una colmena se pone fuerte, enjambra y el apicultor guarda el enjambre en un canasto vacío. Los osos vienen por la miel.</p>' };
 }
 function plazaCard(e, st, img) {
-  const q = world.get(e, 'Position'), v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0;
-  let around = 0;
-  for (const o of world.query('Person', 'Position')) { const p = world.get(o, 'Position'); if (Math.abs(p.x - q.x) < 3 && Math.abs(p.y - q.y) < 3) around++; }
-  return { img, title: st.name, sub: 'Empedrada, con el fogón en el medio',
-    act: st.lit ? `Fogón prendido · ${around ? `${around} ${around === 1 ? 'persona' : 'personas'} alrededor` : 'todavía no llegó nadie'}` : grid.weather === 'rain' ? 'Fogón apagado por la lluvia' : 'Fogón apagado · lo prenden al atardecer',
-    body: `<p>Al atardecer prenden el fogón con leña del almacén (un leño cada tres horas; quedan ${wood}) y la gente se junta a charlar, contar historias, cantar y bailar en ronda. En la tierra nevada también lo prenden de día para calentarse. La lluvia lo apaga: entonces van a la taberna, si hay.</p>` };
+  const v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0;
+  return { img, title: st.name, act: st.lit ? 'Fogón prendido' : grid.weather === 'rain' ? 'Fogón apagado por la lluvia' : 'Fogón apagado · lo prenden al atardecer', why: st.why, folk: [['Alrededor', near(e)]],
+    tiles: [res('fire', 'Fogón', st.lit ? 1 : 0, '#f2803a', st.lit ? 'Sí' : 'No', 'si el fogón está prendido ahora.', st.lit ? 'Prendido' : 'Apagado'), res('wood', 'Leña', wood / 20, '#b07a45', wood, 'la madera del almacén, de donde sale la leña del fogón.'), aroundRes(e)],
+    body: '<p>Al atardecer prenden el fogón con leña del almacén, un leño cada tres horas. La gente se junta a charlar, contar historias, cantar y bailar en ronda. En la tierra nevada también lo prenden de día para calentarse. La lluvia lo apaga: entonces van a la taberna, si hay.</p>' };
 }
 function tavernCard(e, st, img) {
-  const inv = world.get(e, 'Inventory');
-  let inside = 0;
-  for (const o of world.query('Person', 'Brain')) { const b = world.get(o, 'Brain'); if (b.inTavern && b.job?.tav === e) inside++; }
-  return { img, title: st.name, secs: [insideSec(e)], sub: inside ? `${inside} ${inside === 1 ? 'persona adentro' : 'personas adentro'}` : 'Vacía por ahora',
-    act: `${countOf(inv, 'mead')} de hidromiel · ${countOf(inv, 'beer')} de cerveza`,
-    body: `<p>De noche los aldeanos vienen a tomar algo, charlar y cantar: es donde más se divierten y se hacen amigos. En la taberna hacen hidromiel con 3 de miel (salen 4) y cerveza con 6 de trigo (salen 4). Adentro arde la chimenea: en la tierra nevada es un buen lugar para calentarse, y cuando llueve vienen todos acá.</p>` };
+  const inv = world.get(e, 'Inventory'), n = guestsOf(world, e).length, mead = countOf(inv, 'mead'), beer = countOf(inv, 'beer');
+  return { img, title: st.name, act: n ? `${n} ${n === 1 ? 'persona adentro' : 'personas adentro'}` : mead + beer ? 'Vacía por ahora' : 'Vacía, y sin nada para tomar', why: st.why,
+    tiles: [insideRes(e), res('honey', 'Hidromiel', mead / 16, '#f2b632', mead, 'se hace con miel del colmenar.'), res('cup', 'Cerveza', beer / 16, '#e8c070', beer, 'se hace con trigo del almacén.')],
+    body: '<p>De noche los aldeanos vienen a tomar algo, charlar y cantar: es donde más se divierten y se hacen amigos. En la taberna hacen hidromiel con 3 de miel (salen 4) y cerveza con 6 de trigo (salen 4). Adentro arde la chimenea: en la tierra nevada es un buen lugar para calentarse, y cuando llueve vienen todos acá.</p>' };
 }
 // Un cuerpo: de qué murió, cuánta carne le queda y cuánto falta para que se pudra.
 function deadCard(c, name, img) {
@@ -2113,16 +2125,16 @@ function boatCard(e) {
   const bt = world.get(e, 'Boat'), v = villageById(village, bt.village ?? 0), T = bt.trip, on = (bt.hands?.length ? bt.hands : bt.crew != null ? [bt.crew] : []).filter(o => world.has(o, 'Person')), load = bt.out != null && world.has(bt.out, 'Brain') && world.get(bt.out, 'Brain').trade, hold = Object.entries(load && load.sea && load.left ? { ...load.bag, ...load.got } : bt.hold?.items ?? {}).filter(([, n]) => n > 0), big = bt.kind === 'whaler';
   if (bt.kind === 'umiak') {
     const ok = seaworthy(bt), made = [...new Set(bt.by ?? [])].filter(o => world.has(o, 'Person')), r = riderOf(world, e);
-    return { img: umiakPic(bt.built ?? 0, bt.hull).toDataURL(), title: `${bt.war ? 'Bote de guerra' : hullName(bt)}${ok ? '' : ' a medio hacer'}`, sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? (bt.war ? 'Lo están haciendo entre los que van a pelear' : bt.hull ? 'Lo está haciendo un enviado' : partsText(bt)) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? (bt.hull ? 'Guardado en la orilla' : 'Guardado sobre el hielo') : 'En el mar',
+    return placeOf(null, { img: umiakPic(bt.built ?? 0, bt.hull).toDataURL(), title: `${bt.war ? 'Bote de guerra' : hullName(bt)}${ok ? '' : ' a medio hacer'}`, sub: v ? `De ${factionOf(v).name}` : null, act: !ok ? (bt.war ? 'Lo están haciendo entre los que van a pelear' : bt.hull ? 'Lo está haciendo un enviado' : partsText(bt)) : bt.at ? 'Esperando en la costa de enfrente' : bt.ashore ? (bt.hull ? 'Guardado en la orilla' : 'Guardado sobre el hielo') : 'En el mar',
       tiles: ok ? null : [res('build', 'Armado', (bt.built ?? 0) / PARTS, '#f2c94c', `${Math.round((bt.built ?? 0) / PARTS * 100)}%`, 'cuántas piezas ya tiene puestas.')],
-      secs: [r != null ? sec('viven', 'Quién lo lleva', nameOf(world, r), `<div class="gen">${kin(r)}</div>`) : null, made.length ? sec('viven', 'Lo hicieron', made.map(o => nameOf(world, o)).join(', '), `<div class="gen">${made.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'Lleva', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
-      body: `<p>${bt.war ? 'Lo hicieron entre los que iban a pelear, para cruzar el mar. Entran tres y reman los tres. En la borda van los escudos, con el color de su pueblo. Queda en la orilla para la próxima vez.' : HULLS[bt.hull]?.use ?? BOAT_USE.umiak}</p>` };
+      store: ['Lleva', Object.fromEntries(hold)], folk: [['Lo lleva', r != null ? [r] : []]], made: ['Lo hicieron', made],
+      body: `<p>${bt.war ? 'Lo hicieron entre los que iban a pelear, para cruzar el mar. Entran tres y reman los tres. En la borda van los escudos, con el color de su pueblo. Queda en la orilla para la próxima vez.' : HULLS[bt.hull]?.use ?? BOAT_USE.umiak}</p>` });
   }
   const act = big ? (T ? tripText(T) : v?.whaleCall?.ship === e ? 'Esperando que suba la gente' : heldIn(bt) > 0 ? 'En el puerto, con la bodega cargada' : 'En el puerto') : bt.moving ? 'Navegando' : load && ['visit', 'deal', 'return'].includes(load.phase) ? 'Esperando al comerciante' : on.length ? 'Con gente a bordo' : 'Amarrado';
-  return { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,
-    tiles: big ? [res('build', 'Casco', bt.hull ?? 1, (bt.hull ?? 1) < 0.5 ? '#e05d5d' : '#8fd45f', `${Math.round((bt.hull ?? 1) * 100)}%`, 'cómo está el barco. Los coletazos lo rompen y en el puerto lo arreglan.'), res('home', 'Bodega', heldIn(bt) / BOATS.whaler.hold, '#d8c23c', heldIn(bt), `lo que trae guardado. Entran ${BOATS.whaler.hold} cosas.`)] : null,
-    secs: [on.length ? sec('viven', 'A bordo', on.map(o => nameOf(world, o)).join(', '), `<div class="gen">${on.map(o => kin(o)).join('')}</div>`) : null, hold.length ? sec('guarda', 'En la bodega', few(hold.map(([k, n]) => `${n} ${ITEM_NAMES[k]}`)), thingChips(hold.map(q => q[0]), k => hold.find(q => q[0] === k)?.[1] ?? 0)) : null],
-    body: `<p>${BOAT_USE[bt.kind]}</p>` };
+  return placeOf(null, { img: boatPic(bt.kind, grid.terrColors?.[bt.village ?? 0] ?? '#d23a4a'), title: BOATS[bt.kind].name, sub: v ? `De ${factionOf(v).name}` : null, act,
+    tiles: !big ? [res('pals', 'A bordo', on.length / 2, '#8fd45f', on.length, 'cuántas personas lleva ahora.'), res('sack', 'Carga', hold.reduce((a, q) => a + q[1], 0) / 16, '#d8c23c', hold.reduce((a, q) => a + q[1], 0), 'cuántas cosas lleva guardadas.')] : [res('build', 'Casco', bt.hull ?? 1, (bt.hull ?? 1) < 0.5 ? '#e05d5d' : '#8fd45f', `${Math.round((bt.hull ?? 1) * 100)}%`, 'cómo está el barco. Los coletazos lo rompen y en el puerto lo arreglan.'), res('home', 'Bodega', heldIn(bt) / BOATS.whaler.hold, '#d8c23c', heldIn(bt), `lo que trae guardado. Entran ${BOATS.whaler.hold} cosas.`)],
+    store: ['Bodega', Object.fromEntries(hold)], folk: [['A bordo', on]],
+    body: `<p>${BOAT_USE[bt.kind]}</p>` });
 }
 // ---- seguir con la cámara (render/follow.js) ----
 // A quién se puede seguir de lo que está elegido: todo lo que anda por su cuenta. Los corales no se mueven.
@@ -2339,7 +2351,7 @@ function showPanel() {
   const st = world.get(selected, 'Structure');
   if (st?.kind === 'ruin') {                                       // lo que queda de un edificio abandonado, quemado o destruido
     const r = ruinText(st, clock.tick), left = 1 - st.wear;
-    setPanel(el, { img: ruinPic(st), title: r.title, act: r.act, tiles: [res('home', 'En pie', left, left > 0.5 ? '#8fd45f' : left > 0.28 ? '#f2c94c' : '#e05d5d', `${Math.round(left * 100)}%`, 'cuánto queda del edificio. Cuando llega a cero, desaparece.')], body: r.body });
+    placeCard(el, selected, { folk: null, what: 'Qué pasó', img: ruinPic(st), title: r.title, act: r.act, tiles: [res('home', 'En pie', left, left > 0.5 ? '#8fd45f' : left > 0.28 ? '#f2c94c' : '#e05d5d', `${Math.round(left * 100)}%`, 'cuánto queda del edificio. Cuando llega a cero, desaparece.')], body: r.body });
     return;
   }
   if (st) {
@@ -2353,66 +2365,62 @@ function showPanel() {
     if (st.alien) { alienCard(el, selected, st); return; }
     if (st.igloo || st.kind === 'igloo') { iglooCard(el, selected, st); return; }
     if (st.kind === 'stash' && iceTown(grid, villageById(village, st.village ?? 0))) {
-      const inv = world.get(selected, 'Inventory'), have = k => countOf(inv, k), all = Object.keys(inv.items).filter(have), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
-      setPanel(el, { img: townIcon('cache'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`,
-        tiles: [res('food', 'Comida', food / Math.max(8, (people || 1) * 8), '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.'), res('fire', 'Grasa', have('blubber') / 12, '#f0d9c4', have('blubber'), 'lo que queman las lámparas de los iglús.'), res('wood', 'Madera', have('wood') / 10, '#b07a45', have('wood'), 'los troncos que trae el mar: para lanzas y cañas.')],
-        secs: [all.length ? sec('guarda', 'Guarda', few(all.map(k => `${have(k)} ${ITEM_NAMES[k]}`)), thingChips(all, have)) : null, tradeSec(villageById(village, st.village ?? 0))],
+      const inv = world.get(selected, 'Inventory'), have = k => countOf(inv, k), food = foodIn(inv), people = popByVillage[st.village ?? 0] ?? villagers;
+      placeCard(el, selected, { img: townIcon('cache'), title: st.name, sub: `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}`, act: larderLine(food, people),
+        tiles: [foodRes(food, people), res('fire', 'Grasa', have('blubber') / 12, '#f0d9c4', have('blubber'), 'lo que queman las lámparas de los iglús.'), res('wood', 'Madera', have('wood') / 10, '#b07a45', have('wood'), 'los troncos que trae el mar: para lanzas y cañas.')],
+        store: ['Guarda', inv.items], folk: [['Al lado', near(selected, 2)]], secs: [tradeSec(villageById(village, st.village ?? 0))],
         body: '<p>Un corral de bloques de nieve donde guardan todo. Con este frío la carne queda helada y dura mucho más. Acá también hacen las lanzas, las cañas y las lámparas.</p>' });
       return;
     }
     if (st.kind === 'storage' || st.kind === 'camp') {
       const inv = world.get(selected, 'Inventory');
       const v = villageById(village, st.village ?? 0), people = popByVillage[st.village ?? 0] ?? villagers;
-      const have = k => countOf(inv, k), held = ks => ks.filter(have).sort((a, b) => have(b) - have(a)), list = ks => thingChips(held(ks), have), sum = ks => few(held(ks).map(k => `${have(k)} ${ITEM_NAMES[k]}`)), food = foodIn(inv), meals = Math.max(8, (people || 1) * 8), hunt = village?.huntStats;
-      const eat = ['berries', 'bread', 'wheat', 'meat', 'fish', 'milk', 'egg', 'honey', 'fat', ...GOOD_FOOD_LIST], tools2 = ['axe', 'pick', 'saxe', 'spick', 'ihoe', 'hoe', 'bhoe', 'whoe', 'knife', 'spear', 'bow', 'arrow', 'net', 'rod', 'basket', 'pot', 'cord', 'coat'], stuff = ['wood', 'stone', 'iron', 'coal', 'gold', 'obsidian', 'clay', 'rawpot', 'rawbrick', 'brick', 'hide', 'bones', 'feather', 'wool', 'uhorn', 'seeds', ...Object.keys(GOODS).filter(k => !GOOD_FOOD_LIST.includes(k))];
-      setPanel(el, { img, title: st.name, sub: people ? `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}` : null, act: st.upgrade ? `En obra: va a ser ${upgradeOf(st).name.toLowerCase()} · ${Object.entries(upgradeOf(st).cost).map(([k, n]) => `${st.upgrade.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')}` : `${have('berries')} bayas · ${have('wheat')} trigo · ${have('milk')} leche · ${meatIn(inv)} carne`,
-        tiles: [res('food', 'Comida', food / meals, '#f2c94c', Math.round(food), 'lo que hay para comer. La barra se llena cuando alcanza para varios días de todo el pueblo.', 'Comida', food < meals * 0.25), res('wood', 'Madera', have('wood') / 40, '#b07a45', have('wood'), 'para casas, herramientas y leña.'), res('stone', 'Piedra', have('stone') / 30, '#9aa0a8', have('stone'), 'para casas de piedra, caminos y murallas.')],
+      const have = k => countOf(inv, k), food = foodIn(inv), hunt = village?.huntStats;
+      placeCard(el, selected, { img, title: st.name, sub: people ? `Comen de acá ${people} ${people === 1 ? 'persona' : 'personas'}` : null, act: st.upgrade ? `En obra: va a ser ${upgradeOf(st).name.toLowerCase()} · ${Object.entries(upgradeOf(st).cost).map(([k, n]) => `${st.upgrade.have[k] ?? 0}/${n} ${ITEM_NAMES[k]}`).join(', ')}` : larderLine(food, people), why: st.why, store: ['Guarda', inv.items], folk: [['Al lado', near(selected, 2)]],
+        tiles: [foodRes(food, people), res('wood', 'Madera', have('wood') / 40, '#b07a45', have('wood'), 'para casas, herramientas y leña.'), res('stone', 'Piedra', have('stone') / 30, '#9aa0a8', have('stone'), 'para casas de piedra, caminos y murallas.')],
         secs: [
           isCapital(v) ? null : sec('lealtad', 'Lealtad', `${loyaltyWord(v)} a la corona`, loyaltyRow(v)),
-          sec('comida', 'Comida', sum(eat) || 'Nada guardado', list(eat) + (eat.some(have) ? '' : row('danger', 'No queda nada para comer'))),
-          stuff.some(have) ? sec('guarda', 'Guarda', sum(stuff), list(stuff)) : null,
-          tools2.some(have) ? sec('utiles', 'Útiles', sum(tools2), list(tools2)) : null,
           tradeSec(v),
           hunt?.kills ? sec('caza', 'Caza', `${hunt.kills} ${hunt.kills === 1 ? 'presa' : 'presas'}`, facts([['meat', hunt.kills, hunt.kills === 1 ? 'presa' : 'presas'], [thingIcon('meat'), hunt.meat, 'de carne']]) + (hunt.meats ? chips(Object.entries(hunt.meats).sort((a, b) => b[1] - a[1]).map(([k, n]) => [thingIcon(k), `<b>${n}</b> ${ITEM_NAMES[k]}`])) : '') + chips(Object.entries(hunt.parts).map(([k, n]) => [thingIcon(Object.keys(ITEM_NAMES).find(q => ITEM_NAMES[q] === k) ?? k), `<b>${n}</b> ${k}`])) + row('meat', 'se come primero, porque se echa a perder', 'La carne') + row('tuft', 'se cosen en abrigos con agujas de hueso', 'El cuero, las plumas y la lana') + row('bone', 'también hacen puntas de lanza', 'Los huesos') + row('sack', 'se guarda como comida', 'La grasa')) : null],
         body: '<p>Los aldeanos traen aquí lo que recolectan, cosechan, talan, pican, ordeñan y carnean, y vienen a comer cuando tienen hambre.</p>' });
     }
-    else if (st.kind === 'apiary') { const cols = (grid.hives ?? []).filter(h => h.kept && !h.dead && h.apiary === selected); const honey = cols.reduce((a, h) => a + h.honey, 0), bees = cols.reduce((a, h) => a + h.bees, 0); setPanel(el, withTiles(apiaryCard(selected, st, img), [res('home', 'Colmenas', cols.length / 3, '#e0b452', cols.length, 'los canastos con abejas adentro. Entran 3.'), res('honey', 'Miel', honey / (KEPT_MAX * 3), '#e8a33a', Math.floor(honey), 'la miel que hay en las colmenas ahora.'), res('bug', 'Abejas', bees / (BEES_MAX * 3), '#f2c94c', bees, 'cuántas viven en las colmenas, las de adentro y las que salieron. Con el frío quedan menos.')], cols.map(h => { const s = livesSec(hiveFolk(h, clock.tick), ['abeja', 'abejas']); if (s) { s[0] = 'viven' + h.slot; s[1] = h.name; s[4] = 'home'; } return s; }))); }
-    else if (st.kind === 'plaza') { const v = villageById(village, st.village ?? 0), wood = v?.storage != null ? countOf(world.get(v.storage, 'Inventory'), 'wood') : 0; setPanel(el, withTiles(plazaCard(selected, st, img), [res('fire', 'Fogón', st.lit ? 1 : 0, '#f2803a', st.lit ? 'Sí' : 'No', 'si el fogón está prendido ahora.', st.lit ? 'Prendido' : 'Apagado'), res('wood', 'Leña', wood / 20, '#b07a45', wood, 'la madera del almacén, de donde sale la leña del fogón.')])); }
-    else if (st.kind === 'tavern') { const inv = world.get(selected, 'Inventory'); setPanel(el, withTiles(tavernCard(selected, st, img), [res('honey', 'Hidromiel', countOf(inv, 'mead') / 16, '#f2b632', countOf(inv, 'mead'), 'se hace con miel del colmenar.'), res('cup', 'Cerveza', countOf(inv, 'beer') / 16, '#e8c070', countOf(inv, 'beer'), 'se hace con trigo del almacén.')])); }
+    else if (st.kind === 'apiary') placeCard(el, selected, apiaryCard(selected, st, img));
+    else if (st.kind === 'plaza') placeCard(el, selected, plazaCard(selected, st, img));
+    else if (st.kind === 'tavern') placeCard(el, selected, tavernCard(selected, st, img));
     else if (st.kind === 'rack') {
       const H = hungOn(st), ready = H.filter(p => p.d >= 1).length, wet = grid.weather === 'rain', kinds = ['fish', ...RAW_MEATS], how = ['fresco', 'a medio secar', 'seco'];
       const groups = kinds.flatMap(k => [0, 1, 2].map(s => [k, s, H.filter(p => p.k === k && stageOf(p) === s).length])).filter(g => g[2]);
-      setPanel(el, { img, title: st.name, act: wet && H.length ? 'Con la lluvia no se seca nada' : H.length ? `${H.length} de ${RACK_ROOM} lugares ocupados` : 'Las varas están vacías',
+      placeCard(el, selected, { img, title: st.name, act: wet && H.length ? 'Con la lluvia no se seca nada' : H.length ? `${H.length} de ${RACK_ROOM} lugares ocupados` : 'Las varas están vacías',
         tiles: [res('water', 'Secándose', (H.length - ready) / RACK_ROOM, '#f2c94c', H.length - ready, 'las piezas que todavía tienen agua. Tardan un día o un poco más.'), res('star', 'Listas', ready / RACK_ROOM, '#c88a48', ready, 'las que ya están secas y alguien va a descolgar.'), res('food', 'Salvadas', (st.made ?? 0) / 60, '#8fd45f', st.made ?? 0, 'cuántas piezas secaron acá desde que lo hicieron.')],
         secs: [groups.length ? sec('cuelga', 'Cuelga', few(kinds.map(k => [k, H.filter(p => p.k === k).length]).filter(g => g[1]).map(([k, n]) => `${n} de ${ITEM_NAMES[k]}`)), groups.map(([k, s, n]) => row(thingIcon(s === 2 ? DRY_OF[k] : k), `${n} de ${ITEM_NAMES[k]}`, how[s])).join(''), thingIcon('fish')) : null],
-        body: `<p>El sol y el viento les sacan el agua, y secos no se echan a perder. Cuelgan lo que sobra: lo de comer hoy queda en el almacén. Si llueve no se seca, y si llueve mucho se pudre.</p>${st.why ? `<p>Lo pusieron acá: ${st.why}.</p>` : ''}` });
+        body: `<p>El sol y el viento les sacan el agua, y secos no se echan a perder. Cuelgan lo que sobra: lo de comer hoy queda en el almacén. Si llueve no se seca, y si llueve mucho se pudre.</p>`, why: st.why, folk: [['Al lado', near(selected, 1.8)]] });
     }
     else if (st.kind === 'leanto') {
       const L = st.who.filter(o => world.has(o, 'Person')), left = leanLeft(st, clock.tick), up = st.done < 1, big = L.filter(o => lifeStage(world, o) !== 'young').length, days = Math.max(1, Math.round(left * 4));
-      setPanel(el, { img: leanPic(st, clock.tick), title: leanName(st), sub: up ? 'A medio armar' : !L.length ? 'No duerme nadie' : `${L.length === 1 ? 'Duerme 1' : `Duermen ${L.length}`} · entran 2 y sus hijos chicos`, act: up ? null : left < 0.25 ? 'Le faltan hojas: está por venirse abajo' : null,
+      placeCard(el, selected, { img: leanPic(st, clock.tick), title: leanName(st), sub: up ? 'A medio armar' : !L.length ? 'No duerme nadie' : `${L.length === 1 ? 'Duerme 1' : `Duermen ${L.length}`} · entran 2 y sus hijos chicos`, act: up ? 'Lo están armando' : left < 0.25 ? 'Le faltan hojas: está por venirse abajo' : 'En buen estado',
         tiles: up ? [res('build', 'Hecho', st.done, '#c9a06a', null, 'cuánto falta para terminarlo.')] : [res('bed', 'Lugar', big / 2, '#b48c55', big, 'cuántos grandes duermen acá. Entran dos, con sus hijos chicos.', big === 1 ? 'Ocupado' : 'Ocupados'), res('home', 'Aguanta', left, '#8fd45f', days, 'más o menos cuántos días le quedan. Con lluvia dura menos, y se le ponen hojas nuevas.', days === 1 ? 'Día' : 'Días')],
-        secs: [sec('viven', 'Duermen acá', L.map(o => nameOf(world, o)).join(', ') || 'Nadie', L.length ? `<div class="gen">${L.map(o => kin(o)).join('')}</div>` : row('home', 'Ya no lo usa nadie')), insideSec(selected, L)],
+        folk: [['Duerme acá', L]], what: 'Cómo es',
         body: `<p>${st.make === 'dwarf' ? 'Piedras encajadas y un techo de ramas con musgo.' : st.make === 'elf' ? 'Ramas vivas dobladas y trenzadas: cuando se vayan, siguen creciendo.' : st.make === 'orc' ? 'Varas clavadas y cueros encima, para levantarlo y seguir.' : st.make === 'alien' ? 'Tierra derretida con luz. Adentro queda tibio un rato.' : 'Una vara larga, ramas apoyadas y hojas encima.'} Es para no dormir en el piso hasta tener casa: abriga menos y dura unos días.</p>` });
     }
     else if (st.kind === 'shrine') {
       const v = villageById(village, st.village ?? 0), L = flock(world, v, st.fold), up = st.lv < 3 ? nextStep(world, v, selected, clock.tick) : null, G = st.gifts ?? [];
-      setPanel(el, { img: altarPic(st), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : null,
+      placeCard(el, selected, { img: altarPic(st), title: st.lv ? ALTAR_LEVELS[st.lv].name : 'Altar a medio hacer', sub: altarTitle(st), act: v?.feast?.shrine === selected ? `Hoy hay fiesta, para ${v.feast.why}` : st.broke ? 'Alguien lo volteó' : st.parts ? `En obra: ${Math.round(st.parts * 100)}%` : near(selected, 2).length ? 'Hay gente al lado' : 'Ahora no hay nadie', folk: [['Al lado', near(selected, 2)]],
         tiles: [res('pals', 'Creen', L.length / Math.max(1, popByVillage[st.village ?? 0] ?? L.length), '#8fd45f', L.length, 'cuántos del pueblo creen en lo que se reza acá.'), res('food', 'Ofrendas', G.length / 12, '#f2c94c', G.length, 'lo que dejaron. Es de verdad: sale de lo que lleva cada uno, del almacén o del campo. La comida se come en la fiesta.'), res('happy', 'Fiestas', (st.feasts ?? 0) / 6, '#e0a0d0', st.feasts ?? 0, 'cuántas veces festejaron acá.')],
         secs: [sec('historia', 'Su historia', `Lo empezó ${st.by}, el día ${st.day}`, row('pals', `${st.by}, el día ${st.day}`, 'Lo empezó:') + (st.last ? row('bread', `${st.last.n} personas, para ${st.last.why}`, 'La última fiesta:') : '') + (st.broke ? row('tense', st.broke.by ?? 'nadie sabe quién fue', 'Lo volteó:') : '') + (st.kept ? row('sack', Object.entries(st.kept).map(([k, n]) => (n > 1 ? `${n} de ${ITEM_NAMES[k]}` : giftName(k))).join(', '), 'Enterrado al pie:') : '') + (up ? row('build', up.lv === 1 ? 'traen piedras sueltas' : up.lv === 2 ? 'le hacen una figura' : 'le hacen un templo', 'Lo que sigue:') : ''))],
         body: '<p>Acá se juntan a rezar los que quieren, cada uno cuando le nace. Lo hacen ellos, piedra por piedra. Si son varios y tienen con qué, lo agrandan.</p>' });
     }
     else if (st.kind === 'market' && st.shop) {                      // la tienda de alguien (world/shops.js)
       const items = onCounter(world, selected), L = Object.keys(items).filter(k => items[k] > 0).sort((a, b) => (st.ask?.[b] ?? 0) - (st.ask?.[a] ?? 0)), n = L.reduce((a, k) => a + items[k], 0), who = keeperIn(world, selected), o = st.owner != null && world.has(st.owner, 'Person') ? st.owner : null;
-      setPanel(el, { img, title: st.name, act: o == null ? 'Nadie la atiende: otro puede abrir acá' : who != null ? 'Abierta' : 'Cerrada por ahora',
+      placeCard(el, selected, { img, title: st.name, act: o == null ? 'Nadie la atiende: otro puede abrir acá' : who != null ? 'Abierta' : 'Cerrada por ahora',
         tiles: [res('sack', 'Vende', n / 12, '#e0b452', n, 'cuántas cosas hay sobre el mostrador. Son de verdad, y son de quien atiende.'), res('star', 'Ventas', (st.sales ?? 0) / 10, '#f2a65a', st.sales ?? 0, 'cuántas veces le compraron.'), res('coin', 'Cobró', (st.took ?? 0) / 40, '#f2c94c', String(st.took ?? 0).replace('.', ','), 'cuántas monedas cobró en total, contando lo que le quedaron debiendo.')],
-        secs: [o != null ? sec('atiende', 'Es de', nameOf(world, o), `<div class="gen">${kin(o)}</div>`) : null, L.length ? sec('mostrador', 'Precios de hoy', n === 1 ? 'Queda una sola cosa' : `Tiene ${n} cosas para vender`, L.map(k => row('coin', `${String(st.ask?.[k] ?? '?').replace('.', ',')} cada una; ${items[k] === 1 ? 'queda 1' : `quedan ${items[k]}`}`, `${ITEM_NAMES[k][0].toUpperCase()}${ITEM_NAMES[k].slice(1)}:`)).join('')) : null, sec('historia', 'Su historia', `La abrió ${st.by}, el día ${st.day}`)],
+        store: ['Vende', items], folk: [['Atiende', who != null ? [who] : []], ['Es suya', o != null ? [o] : [], false]], secs: [L.length ? sec('mostrador', 'Precios de hoy', n === 1 ? 'Queda una sola cosa' : `Tiene ${n} cosas para vender`, L.map(k => row('coin', `${String(st.ask?.[k] ?? '?').replace('.', ',')} cada una; ${items[k] === 1 ? 'queda 1' : `quedan ${items[k]}`}`, `${ITEM_NAMES[k][0].toUpperCase()}${ITEM_NAMES[k].slice(1)}:`)).join('')) : null, sec('historia', 'Su historia', `La abrió ${st.by}, el día ${st.day}`)],
         body: '<p>La abrió porque quiso, para vender lo que le sobra. Cada cosa vale más cuando falta en el pueblo. Si se le termina, después pide más; si le sobra, baja el precio. Si nadie le compra, cierra.</p>' });
     }
     else if (st.kind === 'market') {
       const items = onCounter(world, selected), L = Object.keys(items).filter(k => items[k] > 0).sort((a, b) => items[b] - items[a]), n = L.reduce((a, k) => a + items[k], 0), who = keeperIn(world, selected), v = villageById(village, st.village ?? 0);
-      setPanel(el, { img, title: st.name, act: st.why ? `Lo pusieron acá: ${st.why}` : null,
+      placeCard(el, selected, { img, title: st.name, act: who != null ? `Atiende ${nameOf(world, who)}` : n ? 'No hay nadie atendiendo' : 'Cerrado por ahora', why: st.why,
         tiles: [res('human', 'Atiende', who != null ? 1 : 0, '#8fd45f', who != null ? 'Sí' : 'No', 'si hay alguien detrás del mostrador ahora.'), res('sack', 'Ofrece', n / 12, '#e0b452', n, 'cuántas cosas hay sobre el mostrador. Son de verdad: salen del almacén y vuelven ahí al cerrar.'), res('star', 'Tratos', (st.deals ?? 0) / 10, '#f2a65a', st.deals ?? 0, 'cuántos cambios se hicieron en este puesto.')],
-        secs: [who != null ? sec('atiende', 'Atiende', nameOf(world, who), `<div class="gen">${kin(who)}</div>`) : null, L.length ? sec('mostrador', 'Sobre el mostrador', few(L.map(k => `${items[k]} ${ITEM_NAMES[k]}`)), thingChips(L, k => items[k])) : null, v ? tradeSec(v) : null],
+        store: ['Ofrece', items], folk: [['Atiende', who != null ? [who] : []]], secs: [v ? tradeSec(v) : null],
         body: '<p>Acá vienen a cambiar cosas los de otros pueblos. Atiende el que tiene ganas, de día: trae del almacén lo que sobra, lo ofrece unas horas y después guarda lo que quedó. Si falta comida, no se abre.</p>' });
     }
     else if (st.kind !== 'hut') {                                 // cuartel, molino, herrería
@@ -2421,12 +2429,12 @@ function showPanel() {
         smithy: 'Forja hachas y picos (talar y picar casi el doble de rápido), azadas de hierro para arar más rápido y las espadas de los soldados. Con carbón de una mina, del mismo hierro salen dos herramientas.',
         granary: 'Con un granero, la comida del pueblo tarda mucho más en echarse a perder. Los que lo tienen más cerca que el almacén dejan y buscan acá la comida.',
         press: 'Prensa 4 aceitunas o 5 semillas de girasol y saca 2 de aceite. Llena tanto como el pan y no se echa a perder: sirve para cuando falta comida, y de noche para las lámparas de las casas.',
-        healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. Con el remedio justo curan mejor: manzanilla o menta para la gripe, aloe o vendas de algodón para las heridas.${village?.cured ? ` Ya curaron así ${village.cured} ${village.cured === 1 ? 'vez' : 'veces'}.` : ''} ${healthText()}`,
+        healer: `Los sanadores tratan aquí a los enfermos de gripe y a los mordidos con infección; los enfermos vienen a guardar cama. Con el remedio justo curan mejor: manzanilla o menta para la gripe, aloe o vendas de algodón para las heridas.${village?.cured ? ` Ya curaron así ${village.cured} ${village.cured === 1 ? 'vez' : 'veces'}.` : ''} `,
         memorial: tombText(st),
         pile: 'Los aldeanos dejan aquí lo que juntan si les queda más cerca que el almacén. Cuenta como parte del almacén. Se quita con Borrar.',
         well: 'El pozo de la aldea: aquí vienen a tomar agua y a lavarse. Si hay un lago cerca, prefieren bañarse ahí.',
-        dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana). ${boatsText()}` }[st.kind] ?? '';
-      setPanel(el, { img, title: st.name, act: !st.why ? null : st.kind === 'lookout' ? `La pusieron acá: ${st.why}` : `Lo pusieron acá: ${st.why}`, tiles: st.kind === 'lookout' ? [res('human', 'Arriba', lookoutAt(world, selected) != null ? 1 : 0, '#8fd45f', lookoutAt(world, selected) != null ? 'Sí' : 'No', 'si hay alguien mirando desde la torre ahora.'), res('danger', 'Avisos', (st.cries ?? 0) / 10, '#f2a65a', st.cries ?? 0, 'cuántas veces dieron la voz desde acá.')] : undefined, secs: [insideSec(selected)], body: `<p>${what}</p>` });
+        dock: `Aquí se arman balsas (6 de madera) y botes de pesca (12 de madera y 2 de lana).` }[st.kind] ?? '';
+      placeCard(el, selected, { img, title: st.name, why: st.why, body: `<p>${what}</p>`, ...workplace(selected, st) });
     }
     else if (isCastle(st)) {                                      // la casa de quien guía (world/castle.js)
       const v = villageById(village, st.village ?? 0);
@@ -3740,8 +3748,8 @@ function farmCard(i) {
   const whose = !village || !grid.terr ? '' : `<p>Es de <b>${named(mine)}</b>${ground >= 0 && ground !== mine ? `, en suelo de ${named(ground)}. Si lo terminan de arar, ese pedazo pasa a ser de ${named(mine)}` : ''}.${st < FARM.SOWN && village ? ` ${worksText(grid, villageById(village, mine), i)}` : ''}</p>`;
   const eaten = hurt / Math.max(1, n), seen3 = Math.min(1, (grid.pollen?.[i] ?? 0) / VISITS), bloom = inBloom(grid, i);
   const bees = !crop.bloom || st < FARM.SOWN ? '' : `<p>${!crop.bees ? (bloom ? 'Está en flor y las abejas vienen a tomar néctar, aunque esta planta no las necesita para dar.' : '') : `Las abejas que visitan sus flores hacen que dé más: hasta ${Object.values(crop.out)[0] + crop.bees} por casilla en vez de ${Object.values(crop.out)[0]}. ${st === FARM.RIPE ? (seen3 >= 1 ? 'A esta la polinizaron bien.' : seen3 ? 'A esta la visitaron poco.' : 'A esta no llegó ninguna.') : bloom ? (seen3 ? 'Está en flor y ya pasaron abejas.' : 'Está en flor, pero todavía no pasó ninguna abeja.') : ''}`}</p>`.replace('<p></p>', '');
-  return { img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
-    body: whose + bees + (crop.veg && other ? `<p>${crop.about} Cada casilla da ${Object.values(yieldOf(grid, i))[0]} y ${crop.out.vseeds} semillas para volver a sembrar. Tarda unos ${String(crop.days).replace(".", ",")} días en crecer. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 6 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) };
+  return placeOf(null, { folk: null, what: 'Cómo es el campo', img: landIcon('farm'), tiles: [res('plant', st === FARM.RIPE ? 'Maduro' : 'Crecido', st === FARM.RIPE ? 1 : st === FARM.SOWN ? g : 0, '#8fd45f', null, 'cuánto creció la casilla que tocaste.'), res('home', 'Casillas', null, '#c89a5a', n, 'el tamaño de todo el campo.'), eaten > 0.02 ? res('bug', 'Plagas', eaten, '#e07a5a', null, 'cuánto del campo se comieron los bichos y los animales.', 'Comido', eaten > 0.2) : null], title: other ? `Campo de ${crop.name}` : 'Campo de trigo', act: act + pests,
+    body: whose + bees + (crop.veg && other ? `<p>${crop.about} Cada casilla da ${Object.values(yieldOf(grid, i))[0]} y ${crop.out.vseeds} semillas para volver a sembrar. Tarda unos ${String(crop.days).replace(".", ",")} días en crecer. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : other ? `<p>${crop.id === 'sunflower' ? 'Los granjeros guardan semillas de los girasoles y las vuelven a sembrar. Cada casilla da 5 semillas, y con 5 la prensa hace 2 de aceite.' : 'Cada casilla da 4 de algodón, que ya trae las semillas adentro. Sirve para tejer abrigos y para las vendas del sanador.'} Se siembra solo cuando el pan está asegurado. Crece en unos ${GROW_DAYS} días. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días.</p>` : `<p>Los granjeros lo aran, lo siembran y lo cosechan: cada casilla da 6 de trigo (para el molino y el ganado) y 2 semillas. Crece en unos ${GROW_DAYS} días, más rápido con lluvia y en la pradera. Maduro y sin cosechar, se pierde a los ${ROT_DAYS} días. Ratones, conejos, gallinas sueltas, saltamontes y orugas se comen los brotes y las espigas: si se comen toda una casilla, hay que volver a sembrarla.</p>`) });
 }
 // Ficha de un pez que nada bajo el agua. Cada pez es parte de la población de su lago (o del mar): la ficha dice cuántos
 // quedan, de qué viven y quién se los come.
@@ -3900,9 +3908,9 @@ function thingCard(t) {
   if (t.k === 'puente') {
     if (!grid.bridges?.includes(o)) return null;
     const v = villageById(village, o.v), n = spansOf(o).filter(([x, y]) => grid.built[y * grid.w + x] === BUILD.BRIDGE).length, whole = n >= o.n;
-    return withTiles({ img: townIcon(o.race ? `${o.race}Bridge` : 'bridge'), title: o.race ? BRIDGE[o.race].name : 'Puente', act: whole ? (v ? `Lo hizo la gente de ${factionOf(v).name}` : 'Se puede cruzar') : o.done != null ? 'Se rompió un tramo: falta arreglarlo' : 'En obra: lo hacen de a un tramo',
-      body: `${o.race ? `<p>${BRIDGE_NOTE[o.race]}</p>` : ''}${!o.why ? '' : o.why === 'far' ? '<p>Lo pusieron acá porque del otro lado hay tierra a la que no llegaban.</p>' : '<p>Lo pusieron acá para no dar toda la vuelta al agua.</p>'}<p>Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>` },
-    [res('build', 'Tramos', n / o.n, '#f2c94c', `${n} de ${o.n}`, !o.race ? 'los que ya están clavados. Cada uno lleva 2 de madera.' : BRIDGE[o.race].item ? `los que ya están puestos. Cada uno lleva ${BRIDGE[o.race].n} de ${ITEM_NAMES[BRIDGE[o.race].item]}.` : 'los que ya están hechos.'), res('human', 'Cruces', null, '#8fd45f', o.folk ?? 0, 'cuántas veces lo cruzó la gente.'), res('pals', 'Animales', null, '#c89a5a', o.wild ?? 0, 'cuántas veces lo cruzó un animal.')]);
+    return placeOf(null, { folk: null, img: townIcon(o.race ? `${o.race}Bridge` : 'bridge'), title: o.race ? BRIDGE[o.race].name : 'Puente', act: whole ? (v ? `Lo hizo la gente de ${factionOf(v).name}` : 'Se puede cruzar') : o.done != null ? 'Se rompió un tramo: falta arreglarlo' : 'En obra: lo hacen de a un tramo',
+      body: `${o.race ? `<p>${BRIDGE_NOTE[o.race]}</p>` : ''}${!o.why ? '' : o.why === 'far' ? '<p>Lo pusieron acá porque del otro lado hay tierra a la que no llegaban.</p>' : '<p>Lo pusieron acá para no dar toda la vuelta al agua.</p>'}<p>Se cruza caminando, sin nadar. También lo usan los animales. Los peces pasan por abajo; los barcos no.</p>`,
+    tiles: [res('build', 'Tramos', n / o.n, '#f2c94c', `${n} de ${o.n}`, !o.race ? 'los que ya están clavados. Cada uno lleva 2 de madera.' : BRIDGE[o.race].item ? `los que ya están puestos. Cada uno lleva ${BRIDGE[o.race].n} de ${ITEM_NAMES[BRIDGE[o.race].item]}.` : 'los que ya están hechos.'), res('human', 'Cruces', null, '#8fd45f', o.folk ?? 0, 'cuántas veces lo cruzó la gente.'), res('pals', 'Animales', null, '#c89a5a', o.wild ?? 0, 'cuántas veces lo cruzó un animal.')] });
   }
   if (t.k === 'wreck') {
     if (!grid.wrecks?.includes(o)) return null;
@@ -3914,16 +3922,16 @@ function thingCard(t) {
     const q = troughAt(grid, o.i); if (!q) return null;
     const wet = q.k === 'water', f = q.v / TROUGH_CAP[q.k], grain = q.v > 0 && q.w / q.v > 0.5, P = grid.pens?.[grid.pen?.[q.i] ?? -1], v = villageById(village, (grid.maker?.[q.i] || 1) - 1), own = grid.maker?.[q.i] && v;
     const at = e => world.get(e, 'Brain')?.job?.tr === q.i, folk = [...world.query('Person', 'Brain')].filter(at), eats = [...world.query('Livestock', 'Brain')].filter(at).length;
-    return { img: troughPic(wet ? 22 : 23, stepOf(q), grain).toDataURL(), title: wet ? 'Bebedero' : 'Comedero',
+    return placeOf(null, { img: troughPic(wet ? 22 : 23, stepOf(q), grain).toDataURL(), title: wet ? 'Bebedero' : 'Comedero',
       act: folk.length ? `${nameOf(world, folk[0])} lo está llenando` : f < 0.03 ? (P?.cows ? 'Vacío: hay que llenarlo' : 'Vacío') : eats ? `${wet ? 'Toman' : 'Comen'} ${eats} ${eats === 1 ? 'animal' : 'animales'}`.replace(/^(Tom|Com)[ae]n 1 /, (_, a) => `${a}${wet ? 'a' : 'e'} 1 `) : own ? `De la gente de ${factionOf(v).name}` : 'No es de nadie',
-      tiles: [res(wet ? 'drop' : 'food', wet ? 'Agua' : grain ? 'Trigo' : 'Pasto', f, wet ? '#5fb4e8' : grain ? '#e0b84a' : '#7ab84a', null, wet ? 'la que le queda. La gente la trae a baldes y la lluvia también suma.' : 'lo que le queda. La gente corta pasto afuera y lo trae; si sobra trigo, también.'), P ? res('pals', 'Animales', null, '#c89a5a', P.cows, 'los que viven en este corral.') : null],
-      body: !P ? '<p>Está fuera de un corral: nadie lo va a llenar. Ponelo adentro de una cerca con puerta.</p>' : '' };
+      tiles: [res(wet ? 'drop' : 'food', wet ? 'Agua' : grain ? 'Trigo' : 'Pasto', f, wet ? '#5fb4e8' : grain ? '#e0b84a' : '#7ab84a', null, wet ? 'la que le queda. La gente la trae a baldes y la lluvia también suma.' : 'lo que le queda. La gente corta pasto afuera y lo trae; si sobra trigo, también.'), P ? res('pals', 'Animales', null, '#c89a5a', P.cows, 'los que viven en este corral.') : null].filter(Boolean), folk: [['Lo llena', folk]],
+      body: !P ? '<p>Está fuera de un corral: nadie lo va a llenar. Ponelo adentro de una cerca con puerta.</p>' : wet ? '<p>De acá toman los animales del corral. La gente trae el agua a baldes.</p>' : '<p>De acá comen los animales del corral. La gente trae el pasto o el trigo.</p>' });
   }
   if (t.k === 'mina') {
     if (!grid.coalMines?.includes(o)) return null;
     const v = villageById(village, o.v), c = mineCard(world, grid, o, v ? factionOf(v).name : '', e => nameOf(world, e));
     const log = (o.log ?? []).map(l => `${dayText(l.t / TICKS_PER_DAY + 1)}: ${l.txt}`);
-    return { img: minePic(o), title: c.title, act: c.act, tiles: c.bars.map(([l, q, color, num]) => l === 'Obra' ? res('build', l, q, color, null, 'cuánto llevan abierto de la entrada.') : res('stone', l, q, color, num, 'el que queda en la veta. Lo que se saca no vuelve.')), secs: [sec('historia', 'Historia', log[0], log.map(t => row('scroll', t)).join(''))], body: c.body };
+    return placeOf(null, { folk: [['Adentro', minersOf(world, o).filter(e => world.get(e, 'Brain').inside)], ['Trabaja acá', minersOf(world, o), false]], img: minePic(o), title: c.title, act: c.act, tiles: c.bars.map(([l, q, color, num]) => l === 'Obra' ? res('build', l, q, color, null, 'cuánto llevan abierto de la entrada.') : res('stone', l, q, color, num, 'el que queda en la veta. Lo que se saca no vuelve.')), secs: [sec('historia', 'Historia', log[0], log.map(t => row('scroll', t)).join(''))], body: c.body });
   }
   if (t.k === 'cave') {
     const bear = caveBears(world, grid, t.i, clock.tick), F = caveFolk(world, grid, t.i), bats = caveBats(grid, t.i), hut = peopleIn(world, t.i), home = hut != null ? world.get(hut, 'Structure') : null, art = o.art ?? [], many = `${bats} ${bats === 1 ? 'murciélago' : 'murciélagos'}`;
