@@ -11,7 +11,7 @@ import { houseLook } from '../world/pottery.js';
 
 export const PASS = 12;                                                    // lo que tarda en cruzar, en tics
 const STAY = 9;                                                            // lo que se queda adentro en una visita
-export const ENTERS = new Set(['Rest', 'SickBed', 'Leisure', 'WarmUp', 'TakeCover', 'PetBed', 'CarryHome', 'Rescue', 'HurtBed']);
+export const ENTERS = new Set(['Rest', 'SickBed', 'Leisure', 'WarmUp', 'TakeCover', 'PetBed', 'HideHome', 'CarryHome', 'Rescue', 'HurtBed']);
 const FOOT = 0.35;                                                         // de la Position a los pies
 // Puertas de los dibujos de 16 puntos por casilla (render/houses.js): columna, de qué fila a qué fila, ancho, hojas.
 const V = (x, top, base, w, leaf = 1, arch = 0) => ({ x: (x + w / 2 - 32) / 16, y: 0.9 + (base - 61) / 16, w: w / 16, h: (base - top) / 16, leaf, arch, px: 16 });
