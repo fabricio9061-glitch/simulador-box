@@ -45,6 +45,7 @@ import { unicornText } from './unicorn.js?v=944';
 import { bigfootText } from './bigfoot.js?v=944';
 import { foreign, prideOf } from './pride.js';
 import { encounter, view, standing, metRecently, winsText } from './rank.js';
+import { kinds } from '../core/kinds.js';
 import { kindred } from '../data/cerdoli.js';
 import { soloWish, LONER, temperText } from './temper.js';
 
@@ -72,9 +73,9 @@ const ME = (w, e) => ({ h: w.get(e, 'Brain'), key: e, rhp: rankOf(w, e), bold: m
 const isParent = (w, kid, p) => { const f = w.get(kid, 'Family'); return !!f && (f.mother === p || f.father === p); };
 // Los suyos a menos de r casillas (adultos y crías), sin los del corral.
 export function groupOf(w, e, r = 10) {
-  const p = w.get(e, 'Position'), out = [];
-  for (const o of w.query('Species', 'Position', 'Brain')) {
-    if (o === e || !sameKind(w, e, o) || w.has(o, 'Person') || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;   // el león de otra manada no es de los suyos
+  const p = w.get(e, 'Position'), id = w.get(e, 'Species').id, out = [];
+  for (const o of kinds(w, 'kin:' + id, k => kindred(k, id), 'Position', 'Brain')) {
+    if (o === e || w.has(o, 'Person') || w.get(o, 'Livestock')?.penned || foreign(w, e, o)) continue;   // el león de otra manada no es de los suyos
     const q = w.get(o, 'Position');
     if (Math.abs(q.x - p.x) <= r && Math.abs(q.y - p.y) <= r) out.push(o);
   }

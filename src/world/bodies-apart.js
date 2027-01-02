@@ -128,8 +128,10 @@ export function smallApart(grid, list) {
     if (A.v < 1e-4 || A.v > 0.3 || CLOSE.has(A.c.s)) continue;
     const cx = Math.floor(A.x), cy = Math.floor(A.y); let sx = 0, sy = 0;
     for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { for (let B = heads[(cy + oy) * W + cx + ox]; B; B = B.next) {
-      if (B === A || (B.v > 1e-4 && CLOSE.has(B.c.s))) continue;
-      const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y, d = Math.hypot(dx / rx, dy / ry);
+      if (B === A) continue;
+      const rx = A.a + B.a, ry = A.b + B.b, dx = A.x - B.x, dy = A.y - B.y;
+      if (Math.abs(dx) > rx || Math.abs(dy) > ry || (B.v > 1e-4 && CLOSE.has(B.c.s))) continue;
+      const d = Math.hypot(dx / rx, dy / ry);
       if (d >= 1 || tied(A, B) || tied(B, A)) continue;
       const up = Math.abs(dy) > 0.01 ? Math.sign(dy) : (A.c.ph ?? 0) > (B.c.ph ?? 0) ? 1 : -1;
       sx += Math.sign(dx) * (1 - d) * 0.3; sy += up * (1 - d);

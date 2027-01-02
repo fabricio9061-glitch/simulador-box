@@ -120,17 +120,24 @@ export function smellAround(grid, x, y, reach, tick, wd, visit, min = 0.05, type
   const cx = x - ux * reach * 0.8 * ws, cy = y - uy * reach * 0.8 * ws, half = far - reach * 0.8 * ws + 1;
   const c0 = Math.max(0, ((cx - half) / CELL) | 0), c1 = Math.min(CW - 1, ((cx + half) / CELL) | 0);
   const r0 = Math.max(0, ((cy - half) / CELL) | 0), r1 = Math.min(CH - 1, ((cy + half) / CELL) | 0);
+  // Son seis tipos fijos. Se decide una sola vez qué rastros busca esta nariz.
+  let mask = -1;
+  if (types) {
+    mask = 0;
+    for (const type of types) mask |= 1 << type;
+  }
   const far2 = far * far;
   let n = 0;
   for (const ring of [trails, marks]) {
-    if (!ring.used || (types && ring === trails && !types.includes(BODY))) continue;
+    if (!ring.used || (ring === trails && !(mask & (1 << BODY)))) continue;
     ring.index(CW, CH, tick);
     const st = ring.start, ord = ring.order, X = ring.X, Y = ring.Y, AT = ring.AT, R = ring.R, S = ring.S, T = ring.T, Wt = ring.W;
-    for (let ry = r0; ry <= r1; ry++) for (let rx = c0; rx <= c1; rx++) {
-      const cell = ry * CW + rx;
-      for (let j = st[cell], je = st[cell + 1]; j < je; j++) {
+    // Las celdas de una fila están contiguas en order, incluso cuando algunas están vacías.
+    for (let ry = r0; ry <= r1; ry++) {
+      const row = ry * CW;
+      for (let j = st[row + c0], je = st[row + c1 + 1]; j < je; j++) {
         const i = ord[j], t = T[i];
-        if (types && !types.includes(t)) continue;
+        if (!(mask & (1 << t))) continue;
         const k = Math.min(1, (tick - AT[i]) / 700), dx = x - X[i] - wx * k, dy = y - Y[i] - wy * k, d2 = dx * dx + dy * dy;
         if (d2 > far2) continue;
         const age = tick - AT[i] + (rainT - R[i]), life = LIFE[t] * (Wt[i] && t !== CARRION ? 0.06 : 1);
