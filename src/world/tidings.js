@@ -548,12 +548,21 @@ function watch(w, grid, root, v, folk, tick) {
   }
 }
 
+// Hasta la v911, cuando un pueblo se fundaba o se hacía reino, a todos les llegaba que «se rompió la alianza» con él, aunque nunca hubo una. Se olvida una sola vez, al abrir la partida.
+function forgetFalse(w, root) {
+  if (root.brokeOk) return; root.brokeOk = true;
+  const lie = F => F.k === 'war' && F.d?.st === 'broke' && !byId(root, F.t)?.relations?.[F.d.foe]?.past?.some(p => p.at === F.at);
+  for (const v of allVillages(root)) if (v.talk?.some(lie)) v.talk = v.talk.filter(F => !lie(F));
+  for (const e of w.query('Person', 'Brain')) { const H = w.get(e, 'Brain').hum; if (H?.news?.some(lie)) H.news = H.news.filter(F => !lie(F)); }
+}
+
 // ---- cada paso ---- (main.js)
 export function tidingsSystem(w, grid, root, rng, tick) {
-  if (!root || tick % 20) return; HERE = { w, root, grid };
+  if (!root || tick % 20) return; HERE = { w, root, grid }; forgetFalse(w, root);
   const towns = allVillages(root), folk = [...w.query('Person', 'Health', 'Brain', 'Position', 'Home')].filter(e => !w.has(e, 'Carcass'));
   for (const v of towns) if (v.center && (v.brew || tick - (v.raidedAt ?? -1e9) < 300)) watch(w, grid, root, v, folk.filter(e => townOf(w, e) === id(v)), tick);
-  for (const a of capitalsOf(root)) for (const [k, r] of Object.entries(a.relations ?? {})) if (r.since && r.told !== r.since && tick - r.since <= 60) { const b = byId(root, +k); if (b) { r.told = r.since; newsWar(w, root, a, b, r, tick); } }
+  for (const a of capitalsOf(root)) for (const [k, r] of Object.entries(a.relations ?? {})) if (r.since && r.told !== r.since && tick - r.since <= 60 && r.past?.at(-1)?.at === r.since) {   // un pueblo recién fundado también estrena fecha, pero ahí no cambió nada: no es noticia
+    const b = byId(root, +k); if (b) { r.told = r.since; newsWar(w, root, a, b, r, tick); } }
   meetsBeast(w, root, folk, tick); if (tick % EVERY) return; couples(w, root, folk, tick);
   const realm = {}; for (const v of towns) realm[id(v)] = v;
   const enemy = (a, b) => { const p = realm[townOf(w, a)], q = realm[townOf(w, b)]; return !!p && !!q && p !== q && believes(w, a, root, p, q, tick) === 'war'; };

@@ -105,7 +105,7 @@ function tie(w, grid, root, a, b, tick) {
   if (!war && (r.trades ?? 0) >= PARTNERS) add('chest', 'son socios: van y vienen a comerciar, y a ninguno le conviene pelearse');
 
   const past = (r.past ?? []).slice(-5).reverse().map(p => [p.state === 'war' ? 'sword' : p.state === 'ally' ? 'pals' : p.prev === 'war' ? 'leaf' : 'tense', p.state === 'war' ? 'empezó una guerra' : p.state === 'ally' ? 'se hicieron aliados' : p.prev === 'war' ? 'firmaron la paz' : 'rompieron la alianza', `${dayText(p.at / TPD + 1)}:`]);
-  const met = mixed(a, b) ? r.met || q.met || r.state !== 'neutral' : r.seeded || r.opinion || r.state !== 'neutral' || why.length || deals.length;
+  const met = mixed(a, b) ? r.met || q.met || r.state !== 'neutral' : r.seeded || r.opinion || r.state !== 'neutral' || past.length || why.length || deals.length;
   return { c: b, id: id(b), name: realmName(b), color: factionOf(b).color, state: r.state, opinion: r.opinion ?? 0, met: !!met, mood: met ? moodWord(r.opinion ?? 0) : 'Todavía no se conocen',
     since: r.state === 'neutral' ? '' : since(tick, r.since ?? 0), cause: broke ? `por la rebelión de ${broke[0]}` : cause, why, deals, past };
 }

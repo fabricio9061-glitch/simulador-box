@@ -96,7 +96,7 @@ function die(w, grid, root, v, tick) {
   if (v !== root) root.rivals = root.rivals.filter(t => t !== v);
   else if (others.length) {
     next = heir ?? others[0]; next.rivals = others.filter(t => t !== next);
-    for (const k of ['godStart', 'rivalsCame', 'strangersFree']) if (root[k] != null) next[k] = root[k];
+    for (const k of ['godStart', 'rivalsCame', 'strangersFree', 'brokeOk']) if (root[k] != null) next[k] = root[k];
   } else next = null;
   return { name, homes, heir, root: next };
 }

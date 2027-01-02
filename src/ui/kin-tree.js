@@ -62,7 +62,7 @@ export function buildKinTree(ui) {
   const flag = K => v => K.towns[v] ? `<img class="pix" src="${cardIcon('flag', K.towns[v][1])}" alt="${K.towns[v][0]}" title="${K.towns[v][0]}">` : '';
   function list(K) {
     const L = shown(K), at = strip.scrollTop;
-    strip.innerHTML = L.length ? L.map(q => `<button data-fam="${q.root}" aria-pressed="${q.root === fam}"><span class="two">${[q.root, ...q.mates.slice(0, 1)].map(e => face(K, e)).join('')}</span><span><b>${title(K, q)}</b><small>${q.rank === 'king' ? `<img class="pix" src="${cardIcon('crown')}" alt="Dio reyes" title="Dio reyes">` : ''}${count(q)}</small></span>${[...q.towns].slice(0, 1).map(flag(K)).join('')}</button>`).join('')
+    strip.innerHTML = L.length ? L.map(q => `<button data-fam="${q.root}" aria-pressed="${q.root === fam}"><span class="kduo">${[q.root, ...q.mates.slice(0, 1)].map(e => face(K, e)).join('')}</span><span><b>${title(K, q)}</b><small>${q.rank === 'king' ? `<img class="pix" src="${cardIcon('crown')}" alt="Dio reyes" title="Dio reyes">` : ''}${count(q)}</small></span>${[...q.towns].slice(0, 1).map(flag(K)).join('')}</button>`).join('')
       : '<div class="knone"><p>No encontramos esa familia.</p><button class="btn" data-all>Ver todas</button></div>';
     strip.scrollTop = at;
   }
