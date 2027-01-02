@@ -14,7 +14,7 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, put } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isOrc } from '../data/races.js?v=923';
+import { isOrc } from '../data/races.js?v=926';
 import { aName, mindOf } from '../ai/mind.js';
 import { floatText } from '../core/fx.js';
 import { nameOf } from './family.js';
@@ -22,13 +22,13 @@ import { feel } from './feelings.js';
 import { canHut, rehome } from './housing.js';
 import { bond, opinion } from './social.js';
 import { drawnBox } from './drawn-room.js';
-import { roomToBuild } from './build-room.js?v=923';
-import { force } from './claims.js?v=923';
+import { roomToBuild } from './build-room.js?v=926';
+import { force } from './claims.js?v=926';
 import { GAME, gameAround } from './hunting.js';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=923';
-import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=923';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=923';
-import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=923';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=926';
+import { headSystem, loreSystem, loreThought, stageOf, townKnows } from './race-lore.js?v=926';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=926';
+import { civicDone, civicPack, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=926';
 
 export const COST = {
   tent: { wood: 4, hide: 3 }, pit: { wood: 5 }, ring: { wood: 7 }, smoker: { wood: 5, hide: 2 }, tent2: { wood: 2, hide: 3, bones: 3 }, bigtent: { wood: 6, hide: 6, bones: 3 },
@@ -247,7 +247,7 @@ export function orcTownSystem(w, world, grid, v, rng, tick) {
   if (tick % 100 === 0) { plan(w, grid, v, tick, people); chiefs(w, v, rng, tick, people); lean(w, v, tick, people); decide(w, grid, v, tick); beasts(world, v, tick, people);
     followers(w, v, people); if (!v.move) loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El campamento'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; } }
   if (tick % 300 === 0 && !v.move) settleWide(w, grid, v, tick);
-  if (tick % 300 === 0 && !v.move) rehome(w, v);
+  if (tick % 300 === 0 && !v.move) rehome(w, v, tick, grid);
   const p = pitOf(w, v); if (p != null) { const P = w.get(p, 'Structure'); P.heat = Math.max(0, (P.heat ?? 0) - 20 / (TPD * 0.16)); P.lit = P.heat > 0; }
 }
 export function totemUp(st, grid) { Object.assign(st, { totem: true, folk: 'orc', name: 'Tótem' }); grid.buildVersion++; }

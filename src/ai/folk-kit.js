@@ -1,23 +1,23 @@
 // Lo que comparten los mutantes que antes eran gente, de cualquier raza (world/person-mutant.js): el Engendro, el Socavón y los que sigan. Cada uno se anota en FOLK con lo suyo:
 // first(M, b): recién terminó de mutar · forget: qué recuerdos suyos se borran al volver · hurt(ctx, e, M, cuánto): le acaban de pegar · step(ctx, e, M, b): cada tick · always: ídem, también mudando y muerto.
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { morphTick } from '../world/mutagen.js?v=923';
+import { morphTick } from '../world/mutagen.js?v=926';
 import { hooks } from '../world/mad.js';
 import { die } from '../world/critter-mind.js';
-import { forceOf } from '../world/mettle.js?v=923';
-import { size, vigor } from '../world/mutant-kid.js?v=923';
-import { comeBack, townSees } from '../world/person-mutant.js?v=923';
+import { forceOf } from '../world/mettle.js?v=926';
+import { size, vigor } from '../world/mutant-kid.js?v=926';
+import { comeBack, townSees } from '../world/person-mutant.js?v=926';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
 import { tileOf } from './senses.js';
 import { burst } from '../core/fx.js';
 import { FARM } from '../world/farm.js';
-import { foeHitting } from './struck.js?v=923';
-import { trample, guardLair, goWild, nightAt } from './mutant-mind.js?v=923';
-import { afloat } from './mutant-swim.js?v=923';
+import { foeHitting } from './struck.js?v=926';
+import { trample, guardLair, goWild, nightAt } from './mutant-mind.js?v=926';
+import { afloat } from './mutant-swim.js?v=926';
 import { aName, mindOf } from './mind.js';
-import { crave, EVERY } from './mutant-itch.js?v=923';
-import { KIND } from './mutant-kinds.js?v=923';
+import { crave, EVERY } from './mutant-itch.js?v=926';
+import { KIND } from './mutant-kinds.js?v=926';
 
 export const FOLK = {};
 export const at = (w, e) => w.get(e, 'Position') ?? w.get(e, 'Critter'), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), memo = (w, e) => memoOf(w.get(e, 'Brain'));

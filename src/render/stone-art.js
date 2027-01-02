@@ -1,8 +1,8 @@
 // Las piedras del Socavón (socavon-body.js) y lo que deja al cavar. Cada piedra es de caras planas, como una roca recién partida: la cara que mira al cielo recibe la luz y la que
 // mira al suelo queda en sombra, con los mismos seis tonos de todo lo demás (pixel-light.js).
-import { put, lens, fine, R } from './rig-kit.js?v=923';
-import { tones } from './pixel-light.js?v=923';
-import { flesh } from './flesh.js?v=923';
+import { put, lens, fine, R } from './rig-kit.js?v=926';
+import { tones } from './pixel-light.js?v=926';
+import { flesh } from './flesh.js?v=926';
 
 // pts: el contorno, en el sentido de las agujas del reloj · c: el color · o.top: cuánto ocupa la cara de adelante (0 a 0,8) · o.dim: más oscura
 export function slab(pts, c, o = {}) {

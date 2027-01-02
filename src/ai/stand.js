@@ -7,10 +7,10 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
-import { careK } from './lived.js?v=923';
+import { careK } from './lived.js?v=926';
 import { SPECIES } from '../data/species.js';
-import { heart } from '../world/renown.js?v=923';
-import { feat, forceOf } from '../world/mettle.js?v=923';
+import { heart } from '../world/renown.js?v=926';
+import { feat, forceOf } from '../world/mettle.js?v=926';
 import { lifeStage } from '../entities/spawn.js';
 import { armedOf } from '../world/armed.js';
 import { attackOf } from '../world/military.js';
@@ -18,7 +18,7 @@ import { opinion } from '../world/social.js';
 import { nameOf } from '../world/family.js';
 import { burst, floatText } from '../core/fx.js';
 import { mindOf, aName, perceives } from './mind.js';
-import { blowNow, engage, jolt } from '../world/melee.js?v=923';
+import { blowNow, engage, jolt } from '../world/melee.js?v=926';
 import { hurtF, bodyOf } from './fight.js';
 import { fearFor, handled, idOf, at, aliveX, keyOf, byKey } from './temper.js';
 import { driftE } from './inner.js';
@@ -26,7 +26,7 @@ import { count } from './ethology.js';
 import { madOf } from '../world/mad.js';
 import { GAME, hasSpear, pierced, spearDamage } from '../world/hunting.js';
 import { grudge, liking, owedByFolk, paid, stake } from './kith.js';
-import { staying } from '../world/safe-place.js?v=923';
+import { staying } from '../world/safe-place.js?v=926';
 
 const HELP = 11, FIRM = 0.35;                                                         // hasta dónde llega a ayudar
 const spot = (w, e) => w.get(e, 'Position'), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

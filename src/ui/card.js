@@ -6,11 +6,11 @@
 // Las fichas que se abren desde Civilizaciones (pueblos, reinos, oficios, pedidos) no son algo del mapa: van sin escena (setStage(null)), con el retrato
 // en una banda arriba y lo demás igual (v830, civCard): { civ: true, front, links }   (front: lo que se lee sin tocar nada; links: renglones que abren una hoja u otra ficha)
 //     (body: texto suelto, que pasa a ser la sección «Qué es»)
-import { iconURL } from './icons.js?v=923';
-import { landIcon } from './icons-land.js?v=923';
-import { cardIcon } from './icons-card.js?v=923';
-import { points } from './card-bits.js?v=923';
-import { showScene } from './card-scene.js?v=923';
+import { iconURL } from './icons.js?v=926';
+import { landIcon } from './icons-land.js?v=926';
+import { cardIcon } from './icons-card.js?v=926';
+import { points } from './card-bits.js?v=926';
+import { showScene } from './card-scene.js?v=926';
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const pct = v => `${Math.round(v * 100)}%`, unit = v => Math.max(0, Math.min(1, v || 0));
@@ -137,10 +137,11 @@ function things(S) {
 // Un estado: solo su dibujo. Al tocarlo dice cuál es y por qué: el renglón que ya lo cuenta en alguna sección o, si no, el resumen de la suya.
 const ABOUT = [[/^Bendecid|^Maldit/, 'suerte'], [/^Volvió de/, 'volvio'], [/radiación/, 'rad'], [/^Zombie|^Infectad|^Inmune a la infección/, 'zombie'], [/Mutágeno/, 'mutageno'], [/peste/i, 'peste']];
 const readTag = t => ({ k: 'tag' + plain(t), name: plain(t), color: /class="tag (\w*)/.exec(t)?.[1] ?? '', style: /class="tag[^"]*" style="([^"]*)"/.exec(t)?.[1] ?? '', img: /src="([^"]+)"/.exec(t)?.[1] });
+const SAYS = { Invisible: 'La gente y los animales miran y no ven a nadie. Se le pasa en un rato.' };   // los estados que no cuenta ninguna sección
 function aboutTag(q, S, T) {                                              // [qué es, por qué]
   for (const s of S) for (const r of s[3].split(/(?=<div class="brow">)/)) if (plain(r).startsWith(q.name + ':')) return [q.name, (/^<div class="brow">.*?<\/span><\/div>/s.exec(r)?.[0] ?? r).replace(/<b>[^<]*:<\/b>\s*/, '')];
   const s = S.find(s => s[0] === ABOUT.find(a => a[0].test(q.name))?.[1]), t = T.find(t => t.word === q.name) ?? T.find(t => t.k === 'warm' && /calor|frío|hela/.test(q.name));
-  return [q.name, (s ? plain(s[2]) : t?.means) ?? ''];
+  return [q.name, (s ? plain(s[2]) : t?.means) ?? SAYS[q.name] ?? ''];
 }
 const jar = (t, on, word) => `<button class="jar${t.warn ? ' warn' : ''}${on ? ' on' : ''}" data-tip="${t.k}" title="${t.label}: ${t.word}"><i>${t.v == null ? '' : `<u style="height:${pct(t.v)};background:${t.color}"></u>`}${picture(t.icon, t.v == null ? t.color : '#fff8e8', 23)}</i><b>${number(t)}</b>${word ? `<small>${t.word}</small>` : ''}</button>`;
 // Los botones de arriba a la derecha: seguir, plegar y cerrar.

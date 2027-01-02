@@ -14,21 +14,21 @@ import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hourOf } from '../core/calendar.js';
 import { countOf, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
-import { isDwarf, RACES } from '../data/races.js?v=923';
+import { isDwarf, RACES } from '../data/races.js?v=926';
 import { aName, mindOf } from '../ai/mind.js';
 import { attackers } from '../ai/stand.js';
-import { letGoOf, owedBy } from '../ai/own-way.js?v=923';
+import { letGoOf, owedBy } from '../ai/own-way.js?v=926';
 import { aliveX, byKey, idOf } from '../ai/temper.js';
 import { burst } from '../core/fx.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
 import { rehome } from './housing.js';
-import { toolsIn } from './workshops.js?v=923';
-import { clearing, folkOf, storeOf } from './alien-folk.js?v=923';
-import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=923';
+import { toolsIn } from './workshops.js?v=926';
+import { clearing, folkOf, storeOf } from './alien-folk.js?v=926';
+import { headOf, headSystem, headTitle, LORE, loreSystem, loreThought, lessonAll, stageOf, townKnows, uncarved } from './race-lore.js?v=926';
 import { guestsOf } from './indoors.js';
-import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=923';
-import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=923';
+import { TOWN_COST, TOWN_FIRST, TOWN_ORDER, TOWN_WHY, isCivic, townDone, townHalf } from '../data/race-town.js?v=926';
+import { civicDone, civicSite, civicSystem, guardSystem, civicWish } from './race-town.js?v=926';
 
 export const COST = { home: 10, cellar: 8, forge: 12, stele: 5, deep1: 16, home2: 8, forge2: 10, deep2: 14, deep3: 18, deep4: 20, bighome: 18, bigforge: 22, city: 68, ...TOWN_COST.dwarf };   // cuántas piedras lleva cada cosa: una por parte. Las tres últimas son las ya agrandadas, puestas de una desde Construir
 // Lo que se agranda sin levantarlo de nuevo: qué queda, y qué hay que saber (race-lore.js). La obra va en Structure.up; las demás, en una construcción «work».
@@ -211,7 +211,7 @@ export function dwarfTownSystem(w, world, grid, v, rng, tick) {
     loreSystem(w, v, tick, people, standing(w, v)); if (v.stageNews) { say(v, tick, `${v.faction?.name ?? 'El pueblo'} ${stageOf(v)?.said ?? ''}`, true); v.stageNews = 0; }
     headSystem(w, v, tick, people, e => (v.hoard ?? []).reduce((n, q) => n + (q.who === e ? 0.3 + q.fine * 0.2 : 0), 0) + ((w.get(e, 'Skills')?.build ?? 0) + (w.get(e, 'Skills')?.mine ?? 0)) * 1.2); v.slab = steleOf(w, v);
     const D = deepOf(w, v); if (D != null) { const s = w.get(D, 'Structure'); s.lit = guestsOf(w, D).length; v.well = s.deep >= 2 ? D : null; } plan(w, grid, v, tick, people); roll(w, world, v, tick, people); forgive(w, v, tick, people); for (const e of people) w.get(e, 'Brain').owed = openGrudges(v).filter(g => owedBy(w, e, g)).length || undefined; }
-  if (tick % 300 === 0) rehome(w, v);
+  if (tick % 300 === 0) rehome(w, v, tick, grid);
   for (const c of cellarsOf(w, v)) { const s = w.get(c, 'Structure'); s.wet = (v.well != null) || undefined; growCellar(s, 20 / TPD); }
   const f = forgeOf(w, v); if (f != null) { const F = w.get(f, 'Structure'); F.hot = Math.max(0, (F.hot ?? 0) - 20 / (TPD * 0.25)); F.shown = v.hoard?.length ?? 0; }
 }
