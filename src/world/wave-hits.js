@@ -21,7 +21,7 @@ import { good, bad, times, luckOf } from './luck.js';
 import { REACH, OUT, FRONT, depthOf, shoreOf, inland, pushAt, flowWave, endWave, surgeNow, levelAt } from './wave.js';
 import { lose as loseHole } from './crab-hole.js';
 
-const PEAK = [8, REACH, 5], WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
+const PEAK = [8, REACH, 5], WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, BUILD.MANGER]);
 const KEEP = new Set(['storage', 'stash', 'camp', 'well', 'plaza', 'shrine', 'memorial', 'pile', 'dock', 'ruin']), S = { the: 'La gran ola', r: 1, hole: 0 };
 const SEAFOLK = new Set(['kraken', 'pfish', 'tadpole', 'shark', 'seal', 'leopard', 'turtle', 'seaotter', 'axolotl', 'octopus', 'penguin', 'crab', 'polar', 'caiman', 'duck', 'frog']);   // saben estar en el agua: los lleva, pero no los lastima
 const FIXED = new Set(['coral', 'urchin', 'clam', 'whale', 'orca', 'krill', 'ring', 'fish', 'stranded']), UNDER = new Set(['hib', 'hole', 'under']);

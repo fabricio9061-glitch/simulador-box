@@ -205,6 +205,7 @@ export function activity(species, brain, mover, sex) {
     return job.phase === 'dig' ? 'dig' : job.alert ? 'alert' : 'lie';
   }
   if (moving) return mover.run ? 'run' : 'walk';
+  if (ty === 'Graze' && job.tr != null) return species === 'chicken' ? 'peck' : 'graze';   // del comedero: no hoza
   if (ty === 'Graze') return species === 'chicken' ? 'peck' : species === 'boar' || species === 'pig' || species === 'cerdoli' ? 'root' : 'graze';
   if (ty === 'Drink') return 'drink';
   if (ty === 'EatBerries' || ty === 'RaidHive' || ty === 'Root') return ty === 'Root' && job.near ? 'tear' : 'eat';

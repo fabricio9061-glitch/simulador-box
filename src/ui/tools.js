@@ -50,6 +50,8 @@ export const TOOLS = [
   { id: 'palisade', label: 'Empalizada', color: '#8a5a2b', cat: 'build', build: 11 },
   { id: 'wall',  label: 'Muro',     color: '#8f939c', cat: 'build', build: 2 },
   { id: 'gate',  label: 'Puerta',   color: '#c58b4a', cat: 'build', build: 3 },
+  { id: 'trough', label: 'Bebedero', color: '#5fa6d0', cat: 'build', build: 21 },
+  { id: 'manger', label: 'Comedero', color: '#63a644', cat: 'build', build: 22 },
   { id: 'road',  label: 'Camino',   color: '#9a8f80', cat: 'build', build: 10 },
   { id: 'hut',   label: 'Choza',    color: '#d9a441', cat: 'build', build: 4 },
   { id: 'barracks', label: 'Cuartel', color: '#8f939c', cat: 'build', build: 5 },
@@ -182,7 +184,7 @@ export const ROLES = [
 // Grupos de las otras pestañas. Una herramienta nueva que no esté acá cae en el último.
 const PACKS = {
   terrain: [['Relieve', 'raise lower'], ['Verdes', 'wet cherry jungle savanna'], ['Secos', 'dry desert waste'], ['Hielo', 'frost iceisle'], ...[['Quitar', 'cut'], ['Poner flores', 'flower', 'flowers '], ['Poner plantas y hongos', 'plant'], ['Poner algas y corales', 'sea'], ['Poner nidos, telas y madrigueras', 'home', 'anthill mound hive '], ['Poner árboles', 'tree'], ['Poner piedras y minerales', 'ore']].map(([name, k, first = '']) => [name, first + NATURE.filter(n => n.nature === k).map(n => n.id).join(' ')])],
-  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros', 'fence palisade wall gate'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
+  build: [['Campos y caminos', 'farm pile road bridge erase'], ['Muros y corrales', 'fence palisade wall gate trough manger'], ['Casas', 'hut barracks lookout healer tavern plaza dock'], ['Talleres', 'mill smithy apiary press rack market'], ...RACE_ORDER.map(r => [RACES[r].plural[0].toUpperCase() + RACES[r].plural.slice(1), RACE_WORKS.filter(q => q.race === r).map(q => q.id).join(' ')])],
   civ: [['Pueblos', 'home jobs asks'], ['Qué pasa en cada uno', 'gov econ faith pray news chief'], ['Reinos', 'realms goods'], ['Familias', 'kin'], ['En el mapa', 'borders routes plans']],
   view: [['Cámara', 'fit follow'], ['El mundo', 'sum annals'], ['En el mapa', 'smell heat signs names shaders through'], ['Pantalla', 'min']],
   god: [['Criaturas', 'hand whisper bless curse revive plague zombie mutagen antidote immune rewind balance'], ['Cielo', 'rain sun bolt tornado ship'], ['Elementos', 'water wave fire lava volcano erupt quake'], ['Explosiones', 'dynamite bomb nuke meteor shower']],
@@ -240,6 +242,7 @@ const TIPS = {
   waste: 'Pone tierra radiactiva: el bosque se seca, el que se queda se enferma y con los días crecen cosas raras. No sana sola: con Bosque se limpia',
   volcano: 'Levanta un volcán dormido donde hagas clic. Despierta solo, cada tantos días', erupt: 'Hace entrar en erupción al volcán más cercano al clic: la lava baja por la ladera',
   farm: 'Marca campos: los aldeanos aran, siembran y cosechan trigo', fence: 'Cerca de madera: encierra al ganado',
+  trough: 'Bebedero para un corral: los aldeanos lo llenan a baldes', manger: 'Comedero para un corral: los aldeanos lo llenan de pasto cortado o trigo',
   wall: 'Muro de piedra: frena a los lobos', gate: 'Puerta: los aldeanos pasan y los animales no', hut: 'Choza con 2 camas. Sin camas libres no nacen hijos',
   barracks: 'Cuartel: entrena soldados contra lobos y osos, y ahí hacen sus lanzas y escudos', mill: 'Molino: hace pan con trigo', smithy: 'Herrería: hachas, picos y espadas',
   palisade: 'Empalizada: troncos con punta (1 de madera). Frena a los lobos antes de tener piedra',

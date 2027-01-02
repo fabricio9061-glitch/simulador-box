@@ -17,6 +17,7 @@ import { ringOf } from './fire-ring.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
+import { BUILD } from './build.js';
 import { burntStage } from './cactus-fire.js?v=919';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
@@ -52,6 +53,7 @@ export function tileShape(grid, x, y) {
     const sag = treeAt(grid, i)?.[0] === 'saguaro', v = Math.floor(hash(x, y, 61) * 5); if (!sag && v > 2) return null;   // ya es ceniza
     return ell('log', x + 0.5 + treeJit(x, y), y + 0.62 + hash(x, y, 63) * 0.3 + 0.03, sag || !v ? 0.72 : v === 1 ? 0.48 : 0.24, 0.12);
   }
+  if (grid.built?.[i] === BUILD.TROUGH || grid.built?.[i] === BUILD.MANGER) return ell('trough', x + 0.5, y + 0.7, 0.42, 0.13);   // el bebedero y el comedero
   if (grid.farm?.[i] >= FARM.SOWN && scarecrowAt(grid, x, y)) return ell('pole', x + 0.5, y + 0.7, 0.12, 0.07);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;

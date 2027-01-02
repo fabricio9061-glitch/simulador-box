@@ -35,7 +35,7 @@ export function needsSystem(w, rainNow = false, grid = null, night = false) {
       n.hunger -= hungerRate * (running ? 1.6 : 1) * (w.has(e, 'Pregnancy') ? 1.3 : 1) * save;
       n.energy -= energyRate * (running ? 2.5 : moving ? 0.6 : folk ? 0.45 : 0.1) * (vit ? tireMul(w, e) : 1);
     }
-    if (sp.thirstDays && !w.get(e, 'Livestock')?.penned) {               // sed (el ganado del corral toma del bebedero)
+    if (sp.thirstDays) {                                                // sed (el ganado del corral también: toma del bebedero, world/troughs.js)
       n.thirst = Math.max(0, (n.thirst ?? 1) - 1 / (sp.thirstDays * TICKS_PER_DAY) * (brain.asleep ? 0.4 : running ? 1.6 : 1) * (grid && !brain.inside && w.has(e, 'Position') ? dryAir(grid, w.get(e, 'Position').x, w.get(e, 'Position').y, night) : 1));
       if (rainNow && n.thirst < 1) n.thirst = Math.min(1, n.thirst + 0.4 / TICKS_PER_DAY);   // con lluvia lamen charcos y pasto mojado
     } else if (n.thirst != null) n.thirst = 1;

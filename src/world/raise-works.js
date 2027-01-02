@@ -1,5 +1,6 @@
 // Las obras que pasan a ser edificios. raiseWorks lo hace con las que terminó la gente del pueblo (housing.js, en cada paso); buildNow,
 // con las que pone quien juega en Modo Dios: aparecen hechas en el momento, también en pausa, con el lugar ya limpio y sin gastar material.
+import { fillNow } from './troughs.js';
 import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
@@ -69,6 +70,7 @@ export function buildNow(w, grid, village, i, tick) {
   grid.planHave[i] = KINDS[kind].need;
   finishPlan(grid, i);
   if (!village && grid.maker) grid.maker[i] = 0;
+  if (kind === BUILD.TROUGH || kind === BUILD.MANGER) fillNow(grid, i);          // el que pone quien juega ya viene lleno
   if (big) raiseWorks(w, grid, village);
   if (kind !== BUILD.ROAD && kind !== BUILD.GATE && kind !== BUILD.BRIDGE) stepAside(w.real ?? w, grid, i);
   if (big) { noOverlap(grid, w.real ?? w, tick); burst(x + 0.5, y + 0.6, 'dust'); burst(x + 0.5, y + 0.2, 'dust'); }

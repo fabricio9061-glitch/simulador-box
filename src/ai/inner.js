@@ -641,8 +641,8 @@ export function thoughtE(w, e, tick) {
   if (chk && WATCHING.has(cur)) return `Oí una alarma${chk.by ? ` de ${aName(chk.by)}` : ''}, miré bien y no vi a nadie: sigo con lo mío, pero ${g(fem, 'atento', 'atenta')}.`;
   if (b.recess && (cur === 'Graze' || cur === 'Drink')) return 'Salí un rato del nido a comer y tomar agua, apurada: enseguida vuelvo con mis huevos.';
   switch (cur) {
-    case 'Drink': return `${thirstSay(n.thirst ?? 1)}: voy a la ${b.water?.mem ? 'aguada que conozco' : 'orilla más cercana'}.`;
-    case 'Graze': { if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
+    case 'Drink': if (b.job?.tr != null) return `${thirstSay(n.thirst ?? 1)}: voy al bebedero.`; return `${thirstSay(n.thirst ?? 1)}: voy a la ${b.water?.mem ? 'aguada que conozco' : 'orilla más cercana'}.`;
+    case 'Graze': { if (b.job?.tr != null) return n.hunger < 0.5 ? `${hungerSay(n.hunger)}: a ver qué hay en el comedero.` : 'Del comedero sale más rico.'; if (b.job?.cover) { const k = b.alarm && tick - b.alarm.at < 600 ? b.alarm.k : null; return `${k ? `Anda ${aName(k)} por acá` : 'Siento peligro cerca'}: como pegado a las matas, para meterme entre las ramas si viene.`; }
       const m = bestMemory(b, 'food', w.get(e, 'Position').x, w.get(e, 'Position').y, 40, tick); const id = w.get(e, 'Species').id, what = id === 'mouse' ? 'como semillas' : id === 'chicken' ? 'picoteo semillas y brotes' : 'como pasto', there = m?.k === 'pasto' ? ' donde recuerdo que hay bastante' : '';
       return n.hunger < 0.5 ? `${hungerSay(n.hunger)}: ${what}${there}.` : `${up(what)} ${g(fem, 'tranquilo', 'tranquila')}.`; }
     case 'EatBerries': { const j = b.job; return j?.high ? `Allá arriba hay ${fruitName(j.fruit)}: ${w.get(e, 'Species').id === 'elephant' ? 'las alcanzo con la trompa' : 'estiro el cuello y llego'}.` : j?.fruit ? `¡${up(fruitName(j.fruit))}! Me encantan.` : n.hunger < 0.4 ? `${hungerSay(n.hunger)}: en esa mata hay bayas.` : '¡Bayas maduras! Me las como.'; }
@@ -731,6 +731,8 @@ export function thoughtP(w, e, tick) {
     case 'Bathe': return 'Me voy a lavar.';
     case 'Forage': return n.hunger < 0.4 ? 'No hay comida guardada: salgo a juntar algo.' : 'Junto bayas para el almacén.';
     case 'Farm': if (n.hunger < 0.55 && ['till', 'sow', 'glean'].includes(b.job.work)) return 'Tengo hambre, pero si hoy no trabajo la tierra, mañana va a faltar más.'; break;
+    case 'WaterHerd': return b.job.cow != null ? 'Tienen sed y no hay bebedero: les llevo un balde.' : 'El bebedero está quedando vacío: les llevo agua a los animales.';
+    case 'Fodder': return b.job.tr != null ? (b.job.grain || b.job.phase === 'grain' ? 'Este año sobra trigo: un poco para los animales.' : 'El comedero está quedando vacío: corto pasto y se lo llevo.') : 'En el corral ya no queda pasto: les corto de afuera.';
     case 'Manure': return 'Huele feo, pero la tierra abonada da antes.';
     case 'PlantOrchard': return 'Planto uno nuevo: en unos días va a dar para todos.';
     case 'HuntGame': return 'Salgo a cazar para la aldea.';

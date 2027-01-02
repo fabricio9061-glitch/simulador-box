@@ -38,7 +38,9 @@ import { cutTree, plantSpot, plantTree, uprootStump } from '../../world/trees.js
 import { dirty, planClear } from '../../world/clearing.js?v=919';
 import { bushSpot, plantBush } from '../../world/in-the-way.js?v=919';
 import { dungOf } from '../../world/rot.js';
-import { penWithRoom, penOf } from '../../world/ranch.js?v=919';
+import { penWithRoom, penOf, pensOf } from '../../world/ranch.js?v=919';
+import { claimTrough, freeTrough, lowTrough, pourIn, troughAt, troughSpot } from '../../world/troughs.js';
+import { toTrough } from './pen-jobs.js';
 import { lifeStage, displayName } from '../../entities/spawn.js';
 import { upgradeMissing, finishUpgrade } from '../../world/housing.js';
 import { potteryOut, upgradeOf } from '../../world/pottery.js';
@@ -276,7 +278,7 @@ export function findPlan(ctx, e, x, y, carry, store) {
   }
   return best;
 }
-const isPen = k => k === BUILD.FENCE || k === BUILD.GATE;            // lo último del corral (la puerta, un par de tablas) no espera a las casas: un cerco sin puerta no guarda a nadie
+const isPen = k => k === BUILD.FENCE || k === BUILD.GATE || k === BUILD.TROUGH || k === BUILD.MANGER;            // lo último del corral (la puerta, un par de tablas) no espera a las casas: un cerco sin puerta no guarda a nadie
 
 // Talar o picar: va junto a un árbol o una roca, trabaja y se lleva el material.
 const gather = item => ({
@@ -817,9 +819,9 @@ export const VILLAGER_JOBS = {
   Fodder: {
     label: 'Yendo a cortar pasto para el corral',
     start(ctx, e, job) {
-      const { w, grid } = ctx, cow = pickCow(ctx, grid.ranch.hay ?? []);
-      if (cow == null) { job.ok = false; return; }
-      const [cx, cy] = posOf(w, cow), [mx, my] = posOf(w, e);
+      const { w, grid } = ctx, pens = pensOf(grid, ctx.village ?? {}), low = lowTrough(w, grid, pens, 'food', e), cow = low ? null : pickCow(ctx, grid.ranch.hay ?? []);
+      if (!low && cow == null) { job.ok = false; return; }
+      const [cx, cy] = low ? [low.i % grid.w, (low.i / grid.w) | 0] : posOf(w, cow), [mx, my] = posOf(w, e);
       let best = null, bs = -Infinity;
       for (let dy = -13; dy <= 13; dy++) for (let dx = -13; dx <= 13; dx++) {
         const x = cx + dx, y = cy + dy;
@@ -830,13 +832,24 @@ export const VILLAGER_JOBS = {
         if (s > bs) { bs = s; best = [x, y]; }
       }
       job.ok = !!best && goTo(ctx, e, best[0], best[1], { maxNodes: 4000 });
-      if (!job.ok) return;
-      reserved(grid).add(cow); job.cow = cow; job.at = best; job.tile = best[1] * grid.w + best[0]; job.phase = 'go'; job.load = 0;
+      const st = w.get(e, 'Home')?.storage, grain = st != null ? countOf(w.get(st, 'Inventory'), 'wheat') : 0;
+      if (low && grain >= (ctx.villagers ?? 6) * 3 && (!job.ok || ctx.rng() < 0.3)) {   // con el granero lleno, también les llevan trigo; o si afuera no queda pasto
+        job.ok = goTo(ctx, e, ...posOf(w, st), { adjacent: true, maxNodes: 4000 }); if (!job.ok) return;
+        job.phase = 'grain'; job.store = st; job.label = 'Buscando trigo para el comedero'; job.load = 0; job.tr = low.i; claimTrough(grid, low.i, e); return;
+      }
+      if (!job.ok) { if (low) (w.get(e, 'Brain').cooldown ??= {}).Fodder = ctx.tick + 600; return; }
+      if (low) { job.tr = low.i; claimTrough(grid, low.i, e); } else { reserved(grid).add(cow); job.cow = cow; }
+      job.at = best; job.tile = best[1] * grid.w + best[0]; job.phase = 'go'; job.load = 0;
       job.left = Math.round(70 * pace(w, e, 'herd'));
     },
     step(ctx, e, job) {
       const { w, grid, rng } = ctx;
       if (!job.ok) return 'FAIL';
+      if (job.phase === 'grain') {
+        if (!arrived(ctx, e)) return 'RUNNING';
+        job.grain = job.load = w.has(job.store, 'Inventory') ? take(w.get(job.store, 'Inventory'), 'wheat', 4) : 0; if (!job.load) return 'FAIL';
+        job.phase = 'carry'; job.label = 'Llevando trigo al comedero';
+      }
       if (job.phase === 'go') { if (!arrived(ctx, e)) return 'RUNNING'; job.phase = 'cut'; job.label = 'Cortando pasto para los animales del corral'; }
       if (job.phase === 'cut') {
         if (job.left % 14 === 0) burst(job.at[0] + 0.5, job.at[1] + 0.6, 'grass', rng);
@@ -847,7 +860,18 @@ export const VILLAGER_JOBS = {
           const k = Math.max(0, Math.min(HAY_LOAD - job.load, grid.grass[i] - 0.1)); grid.grass[i] -= k; job.load += k;   // lo que cortó es lo que carga
         }
         if (job.load < 0.2) return 'FAIL';
-        job.phase = 'carry'; job.label = 'Llevando pasto al corral'; job.tile = -1;
+        job.phase = 'carry'; job.label = job.tr != null ? 'Llevando pasto al comedero' : 'Llevando pasto al corral'; job.tile = -1;
+      }
+      if (job.tr != null) {                                                // hay comedero (world/troughs.js): va todo adentro, y cada animal come de ahí cuando quiere
+        const t = troughAt(grid, job.tr); if (!t) return 'FAIL';
+        if (!toTrough(ctx, e, job, t.i)) return job.ok ? 'RUNNING' : 'FAIL';
+        if (job.fill == null) { job.fill = 22; job.label = 'Llenando el comedero'; job.part = job.load / 22; job.gw = job.grain ? job.part : 0; }
+        job.act = 'fill'; pourIn(t, job.part, job.gw); job.load -= job.part;
+        if (--job.fill > 0) return 'RUNNING';
+        const f = troughSpot(grid, t.i), P = grid.pen[t.i]; burst(f.x, f.y - 0.3, 'grass', rng);
+        for (const o of w.query('Livestock', 'Brain')) { const p = w.get(o, 'Position'); if (Math.hypot(p.x - f.x, p.y - f.y) < 5 && penOf(grid, p) === P) sawCare(w, o, e, ctx.tick, 0.15); }   // aprenden la cara de quien les trae de comer
+        (grid.eth ??= {}).comedero = (grid.eth.comedero ?? 0) + 1;
+        practice(ctx, e, 'herd', 0.025); return 'DONE';
       }
       if (!alive(w, job.cow) || !w.has(job.cow, 'Livestock')) return 'FAIL';
       if (!approach(ctx, e, job, job.cow)) return job.ok ? 'RUNNING' : 'FAIL';
@@ -867,7 +891,10 @@ export const VILLAGER_JOBS = {
       practice(ctx, e, 'herd', 0.025);
       return 'DONE';
     },
-    end(ctx, e, job) { if (job.cow != null) reserved(ctx.grid).delete(job.cow); },
+    end(ctx, e, job) {
+      job.act = null; if (job.cow != null) reserved(ctx.grid).delete(job.cow); if (job.tr != null) freeTrough(ctx.grid, job.tr, e);
+      if (job.grain && job.fill == null) { const inv = ctx.w.get(e, 'Inventory'); if (inv) put(inv, 'wheat', job.grain); }   // algo lo interrumpió por el camino: el trigo sigue con él
+    },
   },
   Feed: cowWork({
     label: 'Dando de comer a una vaca', list: 'hungry', ticks: 20,

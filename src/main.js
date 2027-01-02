@@ -62,7 +62,7 @@ import { tornState, tornBy, lyingAt, isDry, idOf as tornId, tornSystem } from '.
 import { treePic, tornPic, bushPic, plantPic, cavePic, markPic } from './ui/card-pics.js?v=919';
 import { iconURL, iconCanvas } from './ui/icons.js?v=919';
 import { landIcon, landCanvas } from './ui/icons-land.js?v=919';
-import { altarPic, townIcon } from './ui/icons-town.js?v=919';
+import { altarPic, townIcon, troughPic } from './ui/icons-town.js?v=919';
 import { ruinPic } from './render/ruins.js?v=919';
 import { HULLS, hullName } from './world/envoy-boat.js?v=919';
 import { umiakPic } from './render/ice-camp.js?v=919';
@@ -321,7 +321,9 @@ import { diplomacySystem, playerOrder } from './world/diplomacy.js';
 import { chiefLine, chiefRows, chiefTitle } from './world/war-chief.js?v=919';
 import { armyLine, captainOf, armyRows, disciplineSystem } from './world/discipline.js?v=919';
 import { foundRivals, allVillages, scoped, territorySystem, territoryRadius, paintFactions, FACTIONS, factionOf, villageById } from './world/kingdoms.js';
-import { ranchSystem, penOf } from './world/ranch.js?v=919';
+import { ranchSystem, penOf, pensOf } from './world/ranch.js?v=919';
+import { CAP as TROUGH_CAP, planTroughs, troughAt } from './world/troughs.js?v=919';
+import { stepOf } from './render/troughs.js?v=919';
 import { countOf, put } from './entities/inventory.js';
 import { aiSystem } from './systems/ai.js';
 import { fightGrid } from './ai/fight.js';
@@ -1217,6 +1219,8 @@ function villageSystems(tick, towns) {
     troubleSystem(sw, grid, v, tick);                              // qué madrigueras les traen problemas
     const pen = !ice && planPens(sw, grid, v, tick, (popByVillage[v.id ?? 0] ?? 0));
     if (pen) (v.log ??= []).push({ day: clock.day, text: pen });
+    const tr = !ice && v.center && planTroughs(grid, v, pensOf(grid, v), tick);      // el bebedero y el comedero (world/troughs.js)
+    if (tr) (v.log ??= []).push({ day: clock.day, text: tr });
   }
   for (const id of techSystem(world, grid, village, tick)) { const t = TOOLS.find(q => q.id === id); (village.log ??= []).push({ day: clock.day, text: `Desbloqueado: ${t?.label ?? id}` }); tools.refresh(); }
   for (const v of towns) {
@@ -2852,7 +2856,7 @@ function showInfo(sx, sy, touch = false) {
     const i = ty * map.W + tx, h = Math.round((map.elev[i] - params.sea) / (1 - params.sea) * 3200);
     const grass = map.bio[i] === B.waste ? `${map.rad[i] === RAD_PAINTED ? ' · envenenada: no sana sola' : ` · envenenada: ${map.rad[i]} ${map.rad[i] === 1 ? 'día' : 'días'} para sanar`}${WILD_NAME[map.wild?.[i]] ? ` · ${WILD_NAME[map.wild[i]]}` : ''}` : map.bio[i] === B.desert ? ' · casi sin pasto' : grid.grassMax(i) > 0 ? ` · pasto ${Math.round(grid.grass[i] / grid.grassMax(i) * 100)}%` : '';
     const f = grid.farm[i], farm = f ? ` · ${FARM_TEXT[f]}${f === FARM.SOWN ? ' ' + Math.round(grid.growth[i] * 100) + '%' : ''}` : '';
-    const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} vacas)` : '';
+    const pn = grid.pen?.[i] ?? -1, pen = pn >= 0 ? ` · corral (${grid.pens[pn].cows} de ${grid.pens[pn].cap} animales)` : '';
     const pl = grid.plan[i], k = KINDS[pl || grid.built[i]];
     const build = pl ? ` · plano de ${k.name.toLowerCase()} (${ITEM_NAMES[k.item]} ${grid.planHave[i]}/${k.need}) · lo hace la gente de ${factionOf(villageById(village, grid.planOwner[i])).name}` : k ? ` · ${k.name.toLowerCase()}` : '';
     const ore = grid.ore?.[i] ? ` · ${ORE_NAME[grid.ore[i]].toLowerCase()} (quedan ${oreHas(i)} de ${ITEM_NAMES[ORE_ITEM[grid.ore[i]]]})` : '';
@@ -3481,6 +3485,7 @@ function thingAt(sx, sy, px) {
   { const od = bearDenAt(grid, wx, wy, Math.max(1.1, r)); if (od) return { k: 'osera', o: od }; }
   { const tr = treeHit(wx, wy); if (tr) return tr; }                  // árboles, cactus, tocones, brotes, quemados y matas: se dibujan delante de la montaña, así que van antes que la mina y la cueva
   { const wk = wreckAt(grid, wx, wy); if (wk) return { k: 'wreck', o: wk }; }   // los restos de la nave nodriza
+  { const i = Math.floor(wy) * grid.w + Math.floor(wx), t = grid.inside(Math.floor(wx), Math.floor(wy)) && (grid.built[i] === BUILD.TROUGH || grid.built[i] === BUILD.MANGER) && troughAt(grid, i); if (t) return { k: 'batea', o: t }; }   // el bebedero o el comedero
   const mn = (grid.coalMines ?? []).find(m => near(m.x + 0.5, m.y + 0.5, 1)); if (mn) return { k: 'mina', o: mn };
   const ck = (grid.caves ?? []).findIndex(c => near(c.x + 0.5, c.y + 0.2, 1.4)); if (ck >= 0) return { k: 'cave', o: grid.caves[ck], i: ck };
   const l = lilyAt(grid, wx, wy, Math.min(0.5, r)); return l ? { k: 'lily', o: l.c } : null;
@@ -3807,6 +3812,15 @@ function thingCard(t) {
     const big = o.k === 'madre', d = Math.floor((clock.tick - o.at) / TICKS_PER_DAY), left = Math.max(1, Math.ceil(WRECK_DAYS[o.k] * (1 - wreckAge(o, clock.tick))));
     return { img: wreckImg(o), title: big ? 'Restos de la nave nodriza' : 'Restos de un platillo', act: d < 1 ? 'Cayó hoy' : d === 1 ? 'Cayó hace un día' : `Cayó hace ${d} días`,
       body: `<p>${big ? 'El casco se partió al chocar y quedó clavado en la tierra.' : 'Quedó clavado de punta en la tierra.'} Es un metal que nadie conoce.</p><p>${left === 1 ? 'Se está deshaciendo: mañana ya no queda nada.' : `Se va hundiendo y oxidando: en ${left} días no queda nada.`}</p>` };
+  }
+  if (t.k === 'batea') {
+    const q = troughAt(grid, o.i); if (!q) return null;
+    const wet = q.k === 'water', f = q.v / TROUGH_CAP[q.k], grain = q.v > 0 && q.w / q.v > 0.5, P = grid.pens?.[grid.pen?.[q.i] ?? -1], v = villageById(village, (grid.maker?.[q.i] || 1) - 1), own = grid.maker?.[q.i] && v;
+    const at = e => world.get(e, 'Brain')?.job?.tr === q.i, folk = [...world.query('Person', 'Brain')].filter(at), eats = [...world.query('Livestock', 'Brain')].filter(at).length;
+    return { img: troughPic(wet ? 21 : 22, stepOf(q), grain).toDataURL(), title: wet ? 'Bebedero' : 'Comedero',
+      act: folk.length ? `${nameOf(world, folk[0])} lo está llenando` : f < 0.03 ? (P?.cows ? 'Vacío: hay que llenarlo' : 'Vacío') : eats ? `${wet ? 'Toman' : 'Comen'} ${eats} ${eats === 1 ? 'animal' : 'animales'}`.replace(/^(Tom|Com)[ae]n 1 /, (_, a) => `${a}${wet ? 'a' : 'e'} 1 `) : own ? `De la gente de ${factionOf(v).name}` : 'No es de nadie',
+      tiles: [res(wet ? 'drop' : 'food', wet ? 'Agua' : grain ? 'Trigo' : 'Pasto', f, wet ? '#5fb4e8' : grain ? '#e0b84a' : '#7ab84a', null, wet ? 'la que le queda. La gente la trae a baldes y la lluvia también suma.' : 'lo que le queda. La gente corta pasto afuera y lo trae; si sobra trigo, también.'), P ? res('pals', 'Animales', null, '#c89a5a', P.cows, 'los que viven en este corral.') : null],
+      body: !P ? '<p>Está fuera de un corral: nadie lo va a llenar. Ponelo adentro de una cerca con puerta.</p>' : '' };
   }
   if (t.k === 'mina') {
     if (!grid.coalMines?.includes(o)) return null;

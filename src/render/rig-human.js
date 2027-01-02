@@ -660,7 +660,7 @@ function sideView(P, B, st, o, q) {
   else if (act === 'mold' || act === 'moldbrick') molding(P, B, shX, shY, work, o.woven ?? 0.5, act === 'moldbrick');
   else if (act === 'kiln') kiln(P, B, shX, shY, work);
   else if (act === 'stir') stir(P, B, shX, shY, work);
-  else if (act === 'sip' || act === 'wash' || act === 'draw' || act === 'sift') atDoor(P, B, shX, shY, hx, hy, work, act);
+  else if (act === 'sip' || act === 'wash' || act === 'draw' || act === 'sift' || act === 'pour' || act === 'fill') atDoor(P, B, shX, shY, hx, hy, work, act);
   else if (act === 'twine') twine(P, B, shX, shY, work);
   else if (act) tool(P, B, shX, shY, work, act);
   else if (o.hold) HELD.side(o.hold, P, B, shX, shY);
@@ -672,6 +672,7 @@ function sideView(P, B, st, o, q) {
   else if (o.load === 'sheaf') { sheaf(shX + 4, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 4); }
   else if (o.load === 'posy') { posy(shX + 5, shY + 4); armTo(P, B, shX, shY + 1, shX + 5, shY + 6); }
   else if (o.load?.startsWith('alms')) { alms(shX + 7, shY + 4, o.load.slice(5)); armTo(P, B, shX, shY + 1, shX + 5, shY + 6); }
+  else if (o.load === 'bucket') { armTo(P, B, shX, shY + 1, shX + 3, shY + B.arm); bucket(shX + 3, shY + B.arm); }
   else if (o.load === 'grass') { grass(shX + 4, shY + 5); armTo(P, B, shX, shY + 1, shX + 5, shY + 5); }
   else if (o.arms) ARMS.hold(o.arms, P, B, shX, shY, Ph.sw);
   else if (q.spear) { const [ax, ay] = arm(false), sx = sneak ? ax + 1 : ax, sy = sneak ? shY + 3 : ay; if (sneak) { spearAt(sx, sy, 0.12, 11, 7); armTo(P, B, shX, shY + 1, sx, sy); } else { spearAt(shX + 4, shY + 4, -PI / 2 + 0.1, 15, 9); armTo(P, B, shX, shY + 1, shX + 4, shY + 4); } }
@@ -709,7 +710,7 @@ function bun(P, x, y) { const C = P.face; R(x - 1, y, 2, 3, C.h); R(x, y - 1, 1,
 const bunTop = (P, cx, y) => { R(cx - 2, y - 2, 4, 2, P.face.h); R(cx - 1, y - 2, 2, 1, P.face.H); };   // el rodete, visto de frente
 // Sin herramienta: arrodillado con la cara entre las manos (tiembla al llorar), parado con las manos juntas, o tapándose la nariz.
 const HARVEST = new Set(['reach', 'pluck', 'stoop', 'pole', 'hack', 'smoke']), KNEEL = new Set(['repose', 'pat', 'knife', 'grieve', 'stoop', 'weave', 'mold', 'moldbrick', 'pray']), LOOKUP = new Set(['reach', 'pole', 'smoke']);
-const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'pray', 'dance', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', 'slap', 'clap', 'shoo', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover', 'pray']);
+const STILL = new Set(['sip', 'wash', 'draw', 'sift', 'pour', 'fill', 'beam', 'flute', 'repose', 'pat', 'grieve', 'head', 'cover', 'guard', 'shake', 'pray', 'dance', 'speak', 'bow', 'weave', 'mold', 'moldbrick', 'kiln', 'slap', 'clap', 'shoo', ...HARVEST].filter(a => a !== 'hack')), SORROW = new Set(['grieve', 'head', 'cover', 'pray']);
 function sorrow(P, B, shX, shY, hx, hy, act, work, back) {
   const sob = act === 'grieve' && work > 0.5 ? 1 : 0, face = act === 'grieve' ? [hx + 7, hy + 6 + sob] : [hx + 8, hy + 6];
   if (act === 'pray') armTo(P, B, shX, shY + 1, shX + 6, shY + 2 + Math.round(Math.sin(work * 2 * PI) * 0.6), back ? -1 : 0);   // las manos juntas delante del pecho
@@ -742,6 +743,11 @@ function sheaf(x, y) {                                                    // la 
 function grass(x, y, w = 9) {                                              // un brazado de pasto recién cortado, atado con paja
   for (let i = 0; i < w; i++) { const k = i - (w - 1) / 2, up = 5 - Math.round(Math.abs(k) * 0.6) + (i * 5 % 3), a = Math.round(x + k), c = HAY[[3, 4, 2, 5, 3][i * 3 % 5]]; line(x + k * 0.6, y, a + Math.sign(k) * 0.5, y - up, c); line(x + k * 0.6, y, a, y + 3, HAY[2]); }
   R(x - 3, y, 6, 1, '#d8b45a');
+}
+function bucket(x, y) {                                                   // el balde lleno, colgado de la mano: duelas, un zuncho y el agua al ras
+  x = Math.round(x); y = Math.round(y); R(x - 2, y, 1, 2, '#6a6f7a'); R(x + 2, y, 1, 2, '#6a6f7a'); R(x - 1, y - 1, 3, 1, '#9aa0aa');
+  R(x - 3, y + 2, 7, 1, '#8cc7e4'); R(x - 2, y + 2, 2, 1, '#d4f0fa'); R(x - 3, y + 2, 1, 1, '#c49a62'); R(x + 3, y + 2, 1, 1, '#7a5230');
+  for (let j = 3; j < 8; j++) { const k = j > 6 ? 1 : 0; for (let i = -3 + k; i <= 3 - k; i++) R(x + i, y + j, 1, 1, j === 5 ? (i < 0 ? '#9aa0aa' : '#6a6f7a') : i < -1 ? '#c49a62' : i < 2 ? '#a87a48' : '#7a5230'); }
 }
 function posy(x, y) {                                                     // un ramo de flores del campo
   for (let i = 0; i < 5; i++) line(x, y + 4, x - 4 + i * 2, y - (i & 1 ? 3 : 1), '#4f8a3c'); R(x - 1, y + 2, 3, 2, '#d8b45a');
@@ -984,6 +990,16 @@ function atDoor(P, B, shX, shY, hx, hy, work, act) {
   if (act === 'draw') { const a = shY + 3 + s * 4, b = shY + 3 - s * 4, x = shX + 6; line(x, shY - 6, x, shY + B.arm + 5, '#c9a66b', 1); armTo(P, B, shX, shY + 1, x, a, -1); armTo(P, B, shX, shY + 1, x, b); return; }
   if (act === 'sip') { const up = Math.max(0, s), x = shX + 6 - up * 2, y = shY + 5 - up * 7; armTo(P, B, shX, shY + 1, shX + 1, shY + B.arm, -1); armTo(P, B, shX, shY + 1, x, y); R(x, y - 2, 3, 3, '#a8643c', 1); R(x, y - 2, 3, 1, '#8fd0ee', 1); return; }
   if (act === 'wash') { const up = Math.max(0, s), y = shY + 5 - up * 7, x = shX + 5 - up; armTo(P, B, shX, shY + 1, x, y + 1, -1); armTo(P, B, shX, shY + 1, x, y); if (s > -0.2) for (let i = 0; i < 3; i++) R(x + i - 1, y + 2 + ((work * 24 + i * 3) % 7), 1, 1, '#a9def5', 1); return; }
+  if (act === 'pour') {                                                     // vuelca el balde: inclinado, con el chorro cayendo adelante
+    const x = shX + 4, y = shY + 3 + Math.round(s * 0.6); armTo(P, B, shX, shY + 1, x + 1, y + 4, -1);
+    for (let i = 0; i < 5; i++) { R(x + i, y + 1 - (i >> 1), 1, 5, i === 0 ? '#c49a62' : i === 4 ? '#7a5230' : '#a87a48', 1); R(x + i, y + 3 - (i >> 1), 1, 1, '#8a8f98', 1); }
+    R(x + 5, y, 2, 1, '#8fd0ee', 1); for (let i = 0; i < 7; i++) R(x + 6 + (i > 1 ? 1 : 0), y + 1 + i, i % 3 === Math.floor(work * 9) % 3 ? 1 : 2, 1, i % 3 === Math.floor(work * 9) % 3 ? '#d4f0fa' : '#8cc7e4', 1);
+    armTo(P, B, shX, shY + 1, x + 1, y); return;
+  }
+  if (act === 'fill') {                                                     // deja caer el pasto (o el trigo) de a brazadas
+    const d = Math.max(0, s) * 3, x = shX + 5, y = shY + 4 - d; armTo(P, B, shX, shY + 1, x, y + 1, -1); grass(x + 1, y, 7); armTo(P, B, shX, shY + 1, x, y + 1);
+    for (let i = 0; i < 4; i++) R(x + i * 2 - 1, y + 4 + ((work * 20 + i * 5) % 7), 1, 2, HAY[2 + i % 3], 1); return;
+  }
   const k = Math.round(s * 1.6), y = shY + 5; armTo(P, B, shX, shY + 1, shX + 4 + k, y, -1); R(shX + 3 + k, y - 1, 9, 2, '#b98a52', 1); R(shX + 4 + k, y - 2, 7, 1, '#f3ead2', 1); armTo(P, B, shX, shY + 1, shX + 5 + k, y);
   for (let i = 0; i < 4; i++) R(shX + 5 + k + i * 1.6, y + 2 + ((work * 20 + i * 5) % 9), 1, 1, '#f6efdc', 1);
 }
@@ -1096,6 +1112,7 @@ function frontView(P, B, st, o, back, q) {
     R(x, y, aw, sl + 1, S[3]); R(x, y, aw, 1, S[4]); R(i ? x + aw - 1 : x, y + 1, 1, sl, S[2]);
     R(x, y + sl + 1, aw, aH - sl, P.skin[3]); R(i ? x + aw - 1 : x, y + sl + 1, 1, aH - sl, P.skin[2]); R(x, y + aH, aw, 1, P.skin[4]); if (P.stain && !i === !back) { R(x, y + aH - 1, aw, 1, P.stain[3]); R(x, y + aH, aw, 1, P.stain[4]); }   // la mano que mató al unicornio
   }
+  if (o.load === 'bucket') bucket(back ? cx - Math.ceil(tw / 2) - 1 : cx + Math.ceil(tw / 2) + 1, top + aH);
   if (o.tied && !back) { R(cx - 2, waist - 1, 4, 2, P.skin[3]); R(cx - 2, waist - 2, 4, 2, ROPE[1]); R(cx - 2, waist - 2, 4, 1, ROPE[0]); }
   if (carry && o.hold) HELD.front(o.hold, P, B, cx, top, false);
   else if (carry) { o.load === 'dead' ? fallen(cx - (o.shroud?.[1] ? 8 : 13), top + 5, o.shroud?.[1] ? 16 : 26, o.shroud) : o.load === 'slab' ? slab(cx, top + 5) : o.load === 'melt' ? molten(cx, top + 3) : o.load === 'orb' ? (o.look?.race === 'elf' ? dew : orb)(cx, top + 4) : o.load === 'snow' ? snowBlock(cx, top + 2) : o.load === 'posy' ? posy(cx, top + 5) : o.load?.startsWith('alms') ? alms(cx, top + 5, o.load.slice(5)) : o.load === 'sheaf' ? sheaf(cx, top + 6) : grass(cx, top + 6, 10); R(cx - 4, top + 6, 3, 2, P.skin[3]); R(cx + 1, top + 6, 3, 2, P.skin[3]); }
