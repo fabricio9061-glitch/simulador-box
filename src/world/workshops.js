@@ -1,23 +1,23 @@
-import { voiceOf } from './polity.js?v=938';
+import { voiceOf } from './polity.js?v=939';
 import { FARM, fieldOwner } from './farm.js';
 import { BUILD, placePlan } from './build.js';
 import { isRaw } from '../data/meats.js';
 import { GOOD_SPOIL, GOOD_NAMES, WHALER_COST } from '../data/harvest.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { canHut, hutSite } from './housing.js';
-import { KEPT } from './kept.js?v=938';
+import { KEPT } from './kept.js?v=939';
 import { countOf, put, take } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { dockSite, fishes } from './fishing.js';
-import { iceRecipe } from './ice-folk.js?v=938';
+import { iceRecipe } from './ice-folk.js?v=939';
 import { wantedHoe } from './hoe.js';
-import { wantsBasket } from './basket.js?v=938';
-import { wantedGear, wantedRod } from './bow.js?v=938';
+import { wantsBasket } from './basket.js?v=939';
+import { wantedGear, wantedRod } from './bow.js?v=939';
 import { wantedPottery, potsKeep, breakPots } from './pottery.js';
-import { wantsRack } from './drying.js?v=938';
-import { wantsMarket, stallOf } from './stall.js?v=938';
-import { bridgePlan } from './bridge.js?v=938';
-import { wantsTower } from './lookout.js?v=938';
+import { wantsRack } from './drying.js?v=939';
+import { wantsMarket, stallOf } from './stall.js?v=939';
+import { bridgePlan } from './bridge.js?v=939';
+import { wantsTower } from './lookout.js?v=939';
 import { commonsWant, tavernOf, drinksIn } from './commons.js';
 
 // Talleres: el molino hace pan con trigo; la prensa, aceite con aceitunas o semillas de girasol; la herrería hace hachas, picos y espadas.

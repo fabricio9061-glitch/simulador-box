@@ -73,7 +73,7 @@ const ODD = (
   'dryNo borne foeHit pickFungi stockAt stockGo hornAt halfDug scare metAt tends strike dead saw hornTo met sill bury told lifts down downNext mend ' +
   'visitAt woodAt felled yielded march exit moved spared visit freed captive babe let wetHit speared bigfoot farewell quarry rites loaded flesh crest ' +
   'marooned elder collar lapPal lapBy saver silkOff loosed shunAt tendedAt walk luckBusy stashAt teacher noTrough taught guest faith silk sailFear horror ' +
-  'shopEye envoy uni idea follows loaves gear morph luckSaid turn tip canoe succor omen').trim().split(' ');
+  'shopEye envoy uni idea follows loaves gear penLoad morph luckSaid turn tip canoe succor omen').trim().split(' ');
 aside(Brain.prototype, ODD);
 class Mover {
   path; aloft; vx; run; swim; out; vy; from; sneak; ford; lx; ly; dropped; washed; fire; on; sol; freeTill; hd; gates; back; tile; clung; haul; stroke;

@@ -1,20 +1,20 @@
-import { groupK, lowK } from './lived.js?v=938';
-import { leanScores } from '../world/lean-to.js?v=938';
+import { groupK, lowK } from './lived.js?v=939';
+import { leanScores } from '../world/lean-to.js?v=939';
 import { kithScores } from './kith.js';
 import { BED, FRESH, SPENT, sleeps } from './sleep.js';
-import { cheerScores } from '../world/renown.js?v=938';
+import { cheerScores } from '../world/renown.js?v=939';
 import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
-import { carryState, carryScores } from './jobs/carry-jobs.js?v=938';
-import { captiveScores, captiveState } from './jobs/captive-jobs.js?v=938';
-import { saveScores } from './jobs/save-kid-jobs.js?v=938';
-import { unbindScores } from './jobs/unbind-jobs.js?v=938';
-import { phaseOf } from '../core/calendar.js?v=938';
-import { fareScores } from './small-fare.js?v=938';
+import { carryState, carryScores } from './jobs/carry-jobs.js?v=939';
+import { captiveScores, captiveState } from './jobs/captive-jobs.js?v=939';
+import { saveScores } from './jobs/save-kid-jobs.js?v=939';
+import { unbindScores } from './jobs/unbind-jobs.js?v=939';
+import { phaseOf } from '../core/calendar.js?v=939';
+import { fareScores } from './small-fare.js?v=939';
 import { dislike, goingHome } from '../world/habitat.js';
 import { standScore } from './stand.js';
 import { dareOf, thirstDare } from './dare.js';
-import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=938';
+import { guardScore, repelScore, underAttack } from '../world/invaders.js?v=939';
 import { temperScores, nightClock, soloWish } from './temper.js';
 import { digNestScore } from './jobs/dig-nest.js';
 import { FARM } from '../world/farm.js';
@@ -27,7 +27,7 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { patientFor } from '../world/disease.js';
 import { shunScore } from '../world/plague.js';
 import { threatNear, carcassNear, preyNear, mateNear, nearest, eggNear, isPredatorOf, sitting, reactTo } from './senses.js';
-import { heeding, heedScores } from '../world/whisper.js?v=938';
+import { heeding, heedScores } from '../world/whisper.js?v=939';
 import { mindOf, fleeDistance, charging, alarmFresh, alarmNow, applyWhims, tidyMemory, hunter, RUMINANT, bestMemory, forget, dangerAt } from './mind.js';
 import { canBreed, eggsOf, longing } from '../systems/reproduction.js';
 import { lifeStage } from '../entities/spawn.js';
@@ -36,23 +36,23 @@ import { GOOD_FOODS } from '../data/harvest.js';
 import { findHarvest, plantOf, isFungus } from '../world/harvest.js';
 import { foodIn, seedsIn, findFarmWork, gleanSpot, manureSpot, findPlan, wildCowNear, openEscort } from './jobs/villager-jobs.js';
 import { huntScore } from '../world/hunting.js';
-import { hasTackle } from '../world/bow.js?v=938';
+import { hasTackle } from '../world/bow.js?v=939';
 import { skill } from '../world/skills.js';
 import { demand, KINDS } from '../world/build.js';
-import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=938';
+import { noneLeft, stoneStock, ironStock } from '../world/quarry.js?v=939';
 import { mineScore } from '../world/coal-mine.js';
 import { fishes, shoreSpot } from '../world/fishing.js';
 import { WHALER_COST } from '../data/harvest.js';
-import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=938';
-import { workFactor } from '../world/society.js?v=938';
+import { flenseScore, crewScore, unloadScore } from '../world/whaling.js?v=939';
+import { workFactor } from '../world/society.js?v=939';
 import { hostilesNear, yielded } from '../world/military.js';
 import { succorScore } from '../world/succor.js';
 import { clayScore } from '../world/pottery.js';
 import { nextArm } from '../world/shield.js';
-import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=938';
+import { wantedRecipe, hasTool, toolsIn, TOOL_FOR } from '../world/workshops.js?v=939';
 import { nearestWater, drinkableNear } from '../world/lakes.js';
-import { scaredOf } from '../world/shelter.js?v=938';
-import { pensOf } from '../world/ranch.js?v=938';
+import { scaredOf } from '../world/shelter.js?v=939';
+import { pensOf } from '../world/ranch.js?v=939';
 import { applyTask, FOOD_JOBS } from '../world/tasks.js';
 import { goalTask } from '../world/goals.js';
 import { hiveNear, hiveForHarvest } from '../world/insects.js';
@@ -63,92 +63,92 @@ import { scentTrail } from './smell.js';
 import { vitalScores, elderWater } from './vitality.js';
 import { sickScores } from '../world/sick-ways.js';
 import { hotNow } from '../world/climate.js';
-import { feltOf, pullHome } from '../world/body-heat.js?v=938';
-import { comfortScores } from './comfort.js?v=938';
+import { feltOf, pullHome } from '../world/body-heat.js?v=939';
+import { comfortScores } from './comfort.js?v=939';
 import { KEEP, myKill } from './larder.js';
 import { contesting, waiting } from './spoils.js';
 import { ethologyScores } from './ethology.js';
 import { elephantScores } from './elephants.js';
 import { meerkatScores } from './meerkats.js';
 import { ratelScores } from './ratel.js';
-import { lapScores, unicornScores } from './unicorn.js?v=938';
-import { petScores, isPet } from './pets.js?v=938';
-import { petPeopleScores } from './jobs/pet-jobs.js?v=938';
+import { lapScores, unicornScores } from './unicorn.js?v=939';
+import { petScores, isPet } from './pets.js?v=939';
+import { petPeopleScores } from './jobs/pet-jobs.js?v=939';
 import { aardvarkScores } from './aardvarks.js';
-import { iceExitScores } from '../world/ice-exit.js?v=938';
-import { otterScores } from './otters.js?v=938';
-import { mooseScores } from './moose.js?v=938';
-import { lionScores } from './lions.js?v=938';
-import { gorillaScores } from './gorillas.js?v=938';
+import { iceExitScores } from '../world/ice-exit.js?v=939';
+import { otterScores } from './otters.js?v=939';
+import { mooseScores } from './moose.js?v=939';
+import { lionScores } from './lions.js?v=939';
+import { gorillaScores } from './gorillas.js?v=939';
 import { PLANT_FOOD, fruitFor } from './forage.js';
 import { smellWorm } from '../world/worms.js';
-import { snakeScores } from './snakes.js?v=938';
+import { snakeScores } from './snakes.js?v=939';
 import { denScores } from '../world/fox-den.js';
 import { bearScores } from '../world/bear-den.js';
 import { humanMindScores } from './human-mind.js';
-import { useScores } from '../world/customs.js?v=938';
-import { aimScores } from '../world/aims.js?v=938';
+import { useScores } from '../world/customs.js?v=939';
+import { aimScores } from '../world/aims.js?v=939';
 import { bedtime, roused, sleepy } from './bedtime.js';
-import { alienScores } from './jobs/alien-jobs.js?v=938';
-import { startScores } from './jobs/start-jobs.js?v=938';
-import { orcScores } from './jobs/orc-jobs.js?v=938';
-import { neanderScores } from './jobs/neander-jobs.js?v=938';
-import { struckScores } from './struck.js?v=938';
-import { colosoScores } from './coloso.js?v=938';
-import { atomoScores } from './atomo.js?v=938';
-import { sobekScores } from './sobek.js?v=938';
-import { lobizonScores } from './lobizon.js?v=938';
-import { socavonScores } from './socavon.js?v=938';
-import { enconoScores } from './encono.js?v=938';
-import { raigonScores } from './raigon.js?v=938';
-import { amasijoScores } from './amasijo.js?v=938';
-import { engendroScores } from './engendro.js?v=938';
-import { aracneScores } from './aracne.js?v=938';
-import { bigfootScores } from './bigfoot.js?v=938';
-import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=938';
-import { fairyPeopleScores } from '../world/fairy-folk.js?v=938';
-import { curseScores } from '../world/unicorn-curse.js?v=938';
-import { uniPeopleScores } from '../world/unicorn-folk.js?v=938';
-import { cannibalScores } from '../world/cannibal.js?v=938';
-import { blameScores } from '../world/blame.js?v=938';
-import { dragonPeopleScores } from '../world/dragon-folk.js?v=938';
-import { forestScores } from './jobs/forest-jobs.js?v=938';
-import { elfScores } from './jobs/elf-jobs.js?v=938';
-import { townScores } from './jobs/town-jobs.js?v=938';
-import { dwarfScores } from './jobs/dwarf-jobs.js?v=938';
-import { iceScores } from './jobs/ice-jobs.js?v=938';
+import { alienScores } from './jobs/alien-jobs.js?v=939';
+import { startScores } from './jobs/start-jobs.js?v=939';
+import { orcScores } from './jobs/orc-jobs.js?v=939';
+import { neanderScores } from './jobs/neander-jobs.js?v=939';
+import { struckScores } from './struck.js?v=939';
+import { colosoScores } from './coloso.js?v=939';
+import { atomoScores } from './atomo.js?v=939';
+import { sobekScores } from './sobek.js?v=939';
+import { lobizonScores } from './lobizon.js?v=939';
+import { socavonScores } from './socavon.js?v=939';
+import { enconoScores } from './encono.js?v=939';
+import { raigonScores } from './raigon.js?v=939';
+import { amasijoScores } from './amasijo.js?v=939';
+import { engendroScores } from './engendro.js?v=939';
+import { aracneScores } from './aracne.js?v=939';
+import { bigfootScores } from './bigfoot.js?v=939';
+import { bigfootPeopleScores } from '../world/bigfoot-sight.js?v=939';
+import { fairyPeopleScores } from '../world/fairy-folk.js?v=939';
+import { curseScores } from '../world/unicorn-curse.js?v=939';
+import { uniPeopleScores } from '../world/unicorn-folk.js?v=939';
+import { cannibalScores } from '../world/cannibal.js?v=939';
+import { blameScores } from '../world/blame.js?v=939';
+import { dragonPeopleScores } from '../world/dragon-folk.js?v=939';
+import { forestScores } from './jobs/forest-jobs.js?v=939';
+import { elfScores } from './jobs/elf-jobs.js?v=939';
+import { townScores } from './jobs/town-jobs.js?v=939';
+import { dwarfScores } from './jobs/dwarf-jobs.js?v=939';
+import { iceScores } from './jobs/ice-jobs.js?v=939';
 import { aboard, tradeScores } from './jobs/trade-jobs.js';
-import { tieScores } from './jobs/neander-ties-jobs.js?v=938';
+import { tieScores } from './jobs/neander-ties-jobs.js?v=939';
 import { envoyScores } from './jobs/envoy-jobs.js';
-import { armyScores } from './jobs/army-jobs.js?v=938';
+import { armyScores } from './jobs/army-jobs.js?v=939';
 import { warScores } from './jobs/war-jobs.js';
-import { sparingScores } from '../world/envoy.js?v=938';
-import { dryScore } from '../world/drying.js?v=938';
-import { tendScore } from '../world/stall.js?v=938';
-import { lookoutScore, aloft, comeDown } from '../world/lookout.js?v=938';
-import { offHours, watchScore } from '../world/watch.js?v=938';
+import { sparingScores } from '../world/envoy.js?v=939';
+import { dryScore } from '../world/drying.js?v=939';
+import { tendScore } from '../world/stall.js?v=939';
+import { lookoutScore, aloft, comeDown } from '../world/lookout.js?v=939';
+import { offHours, watchScore } from '../world/watch.js?v=939';
 import { fillScore } from '../world/den-trouble.js';
-import { myBother } from '../world/in-the-way.js?v=938';
+import { myBother } from '../world/in-the-way.js?v=939';
 import { buryScore, farewellScore } from '../world/farewell.js';
 import { kindred } from '../data/cerdoli.js';
-import { cutOff } from '../world/safe-place.js?v=938';
-import { capOf, reach, short } from '../world/economy.js?v=938';
-import { doorFor, homeFood, pantries, stockScore } from '../world/pantry.js?v=938';
-import { shopScores } from '../world/shops.js?v=938';
-import { goldFever, metalOf, mintScore, wantsMetal } from '../world/coinage.js?v=938';
-import { joinsRaid, leavesTown } from '../world/own-call.js?v=938';
-import { dutyOf } from '../world/discipline.js?v=938';
+import { cutOff } from '../world/safe-place.js?v=939';
+import { capOf, reach, short } from '../world/economy.js?v=939';
+import { doorFor, homeFood, pantries, stockScore } from '../world/pantry.js?v=939';
+import { shopScores } from '../world/shops.js?v=939';
+import { goldFever, metalOf, mintScore, wantsMetal } from '../world/coinage.js?v=939';
+import { joinsRaid, leavesTown } from '../world/own-call.js?v=939';
+import { dutyOf } from '../world/discipline.js?v=939';
 import { anyMad, calmOf, FED, madOf } from '../world/mad.js';
 import { luckScores } from '../world/bless.js';
 import { risenScores } from '../world/risen.js';
 import { earlier } from './craft-moves.js';
 import { waveFlee, waveScores } from '../world/wave-mind.js';
-import { clearScores } from './keep-clear.js?v=938';
-import { shipFlee, shipScores } from '../world/mothership-mind.js?v=938';
+import { clearScores } from './keep-clear.js?v=939';
+import { shipFlee, shipScores } from '../world/mothership-mind.js?v=939';
 import { penOf } from '../world/ranch.js';
 import { lowTrough, penWater } from '../world/troughs.js';
 import { thirstyOne } from './jobs/pen-jobs.js';
-import { pledged } from '../world/plea.js?v=938';
+import { pledged } from '../world/plea.js?v=939';
 
 const WORK = ['Honey', 'Uproot', 'Woodland', 'FishShore', 'FishBoat', 'Craft', 'Shear', 'CollectEgg', 'Upgrade', 'Forage', 'PickFruit', 'PlantOrchard', 'Farm', 'Manure', 'Build', 'Chop', 'Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal', 'DigClay', 'Tame', 'Feed', 'Fodder', 'WaterHerd', 'Milk', 'Butcher', 'Haul', 'Flense', 'UnloadShip', 'Iglu', 'SkinBoat', 'SealHunt', 'Driftwood', 'TendLamp'];
 // Cuántos pescan desde la orilla ahora (se cuenta una vez por tick): no más de 1 de cada 4 aldeanos.
@@ -709,8 +709,12 @@ function villagerOptions(ctx, e, sp, n, restTime) {
   houseNow = planAt >= 0 && ctx.grid.plan[planAt] === 4 && countOf(store, 'wood') + countOf(inv, 'wood') - (ctx.village?.hoeWood ?? 0) >= KINDS[4].need - ctx.grid.planHave[planAt];
   // Ganadería: domar si hay lugar en un corral, dar de comer, ordeñar y carnear.
   const pens = ctx.village?.center ? pensOf(ctx.grid, ctx.village) : [], herd = pens.reduce((s, q) => s + q.cows, 0), half = herd < pens.reduce((s, q) => s + q.cap, 0) / 2;   // un corral a medio llenar apura
+  const mineToo = l => (l ?? []).filter(x => w.has(x, 'Position') && pens.includes(ctx.grid.pens[penOf(ctx.grid, w.get(x, 'Position'))]));
   const r = ctx.grid.ranch, free = list => list.some(c => !ctx.grid.cowReserved?.has(c));
   const tamers = ctx.grid.tamers ?? 0;
+  // Lo que ya está para ordeñar, esquilar o juntar. Mientras nadie pase hambre ni sed, eso va antes que volver a llenar (v939): el pastor se pasaba el día con el balde y la leche quedaba sin sacar.
+  const crop = adult && herd ? mineToo(r.milkable).length + mineToo(r.shearable).length + Math.min(3, mineToo(r.eggs).length) : 0, due = crop ? Math.min(0.2, 0.08 + crop * 0.03) : 0;
+  const penGoods = crop ? countOf(inv, 'milk') + countOf(inv, 'egg') + countOf(inv, 'wool') : 0, calm = s => (s < 0.8 && crop && room >= 3 ? Math.min(s, 0.3) : s);
   const tame = job === 'Tame' || (adult && r.room && tamers < Math.max(2, Math.round(people / 10)) && home?.storage != null && wildCowNear(ctx, home.storage, e) != null);
   return {
     // ¡fuego cerca de la aldea! Van los necesarios (más cuanto más grande el incendio), no todo el pueblo; los demás siguen o se alejan.
@@ -719,15 +723,15 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Escort: adult && (job === 'Escort' || ((ctx.villagers ?? 0) >= 6 && ctx.grid.escortReq?.size && openEscort(ctx, e) != null)) ? (w.has(e, 'Soldier') ? 0.6 : 0.4) : 0,   // acompañar a quien va a zona de lobos   // a buscar a los hijos que quedaron cerca del fuego
     Tame: tame ? (!herd ? 0.5 : half ? 0.42 : 0.3) : 0,             // el primer animal del corral es prioridad
     Feed: adult && (job === 'Feed' || (free(r.hungry) && countOf(store, 'wheat') >= 2 && room >= 2)) ? 0.37 : 0,
-    WaterHerd: !adult || !pens.length ? 0 : job === 'WaterHerd' ? 0.6 : waterWish(w, ctx.grid, pens, e, r),   // llenarles el bebedero
-    Fodder: !adult ? 0 : job === 'Fodder' ? 0.6 : Math.max(r.hay?.length && free(r.hay) ? 0.4 : 0, herd ? fodderWish(w, ctx.grid, pens, e, r) : 0),   // cortar pasto afuera: para el comedero, o para los del corral pelado (así no se gasta el trigo)
-    Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 : 0,
+    WaterHerd: !adult || !pens.length ? 0 : job === 'WaterHerd' ? 0.6 : calm(waterWish(w, ctx.grid, pens, e, r)),   // llenarles el bebedero
+    Fodder: !adult ? 0 : job === 'Fodder' ? 0.6 : Math.max(r.hay?.length && free(r.hay) ? 0.4 : 0, herd ? calm(fodderWish(w, ctx.grid, pens, e, r)) : 0),   // cortar pasto afuera: para el comedero, o para los del corral pelado (así no se gasta el trigo)
+    Milk: adult && (job === 'Milk' || (free(r.milkable) && room >= 3)) ? 0.32 + due : 0,
     Craft: !adult ? 0 : job === 'Craft' ? (w.get(e, 'Brain').job.recipe === 'bread' ? 0.42 : 0.3) : !(room >= 3 && ctx.village) ? 0 : craftWish(wantedRecipe(w, ctx.village, store, ctx.villagers ?? 6), vow),
     FishShore: adult && room >= 1 && ctx.grid.fish && hungry && n.hunger < 0.35 && stored === 0 && carried === 0 && (job === 'FishShore' || hasTackle(w, e) || countOf(store, 'rod') + countOf(store, 'net') > 0) ? (waterBy(ctx, e, job) ? 1.25 : 1.16)   // sin nada que comer y con caña: a la orilla
       : adult && room >= 2 && ctx.grid.fish && (job === 'FishShore' || !noneLeft(ctx.village, 'fish', ctx.tick)) && (job === 'FishShore' || anglerCount(w, ctx.tick) < Math.max(1, people / 4)) ? (lowStock ? 0.29 : 0.12) : 0,
     FishBoat: adult && room >= 4 && (job === 'FishBoat' || freeBoat(w, ctx.village?.id ?? 0)) ? (lowStock ? 0.33 : 0.2) : 0,
-    Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 : 0,
-    CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 : 0,   // también los niños juntan huevos
+    Shear: adult && (job === 'Shear' || (free(r.shearable ?? []) && room >= 2)) ? 0.31 + due : 0,
+    CollectEgg: job === 'CollectEgg' || (free(r.eggs ?? []) && room >= 1) ? 0.3 + due : 0,   // también los niños juntan huevos
     Butcher: adult && (job === 'Butcher' || (free(r.cull) && room >= 7)) ? (ctx.village?.lowFood === 2 ? 0.55 : 0.3) : 0,
     Manure: adult && inv && (job === 'Manure' || ((stock > people || w.get(e, 'Brain').task === 'farmer') && !hungry && manureSpot(ctx, e, p.x, p.y))) ? (w.get(e, 'Brain').task === 'farmer' ? 0.36 : 0.3) : 0,   // juntar bosta y abonar el campo
     Chop: gatherScore('wood', 'Chop'),
@@ -751,7 +755,7 @@ function villagerOptions(ctx, e, sp, n, restTime) {
     Farm: !farmJob ? 0 : hungry && stored === 0 && carried === 0 && (job === 'Farm' ? w.get(e, 'Brain').job.work === 'harvest' : tile >= 0 && ctx.grid.farm[tile] === FARM.RIPE) ? 1.3 : ctx.village?.bare && w.get(e, 'Brain').task === 'farmer' && n.hunger > (job === 'Farm' ? 0.35 : 0.42) && n.hunger < 0.9 ? 1.25 : n.hunger < 0.35 && stored === 0 && carried === 0 ? 0.2 : ripe && lowStock ? 0.6 : (ctx.village?.sowGap ?? 0) > 0 ? 0.5 : 0.34,   // cosechar lo maduro antes que pasar hambre                             // la granja va antes que recolectar si no falta comida
     // Miel de un panal silvestre: se ahúma y se saca lo que sobra.
     Honey: adult && room >= 3 && (job === 'Honey' || (ctx.grid.hives?.length && hiveForHarvest(ctx.grid, p.x, p.y, 30, ctx.tick, e))) ? (lowStock ? 0.3 : 0.17) : 0,
-    Haul: carriedAll >= (inv?.cap ?? 8) ? (lowStock && countOf(inv, 'wheat') >= 8 ? 0.8 : 0.6) : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'WaterHerd', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame', 'Flense', 'WhaleHunt', 'UnloadShip', 'Dry', 'Driftwood', 'Iglu', 'SkinBoat', 'SealHunt', 'TendLamp'].includes(job) && !busy ? 0.25 : 0,
+    Haul: penGoods >= 6 || penGoods && room < 3 ? 0.55 : carriedAll >= (inv?.cap ?? 8) ? (lowStock && countOf(inv, 'wheat') >= 8 ? 0.8 : 0.6) : carriedAll > 0 && job !== 'Forage' && job !== 'Farm' && !['PickFruit', 'PlantOrchard', 'Honey', 'Build', 'Upgrade', 'Craft', 'FishShore', 'FishBoat', 'Tame', 'Feed', 'Fodder', 'WaterHerd', 'Milk', 'Shear', 'CollectEgg', 'Butcher', 'HuntGame', 'Flense', 'WhaleHunt', 'UnloadShip', 'Dry', 'Driftwood', 'Iglu', 'SkinBoat', 'SealHunt', 'TendLamp'].includes(job) && !busy ? 0.25 : 0,
     StockHome: inv ? stockScore(ctx, e, { job, room, hungry }) : 0,   // buscar comida para su casa (world/pantry.js)
     HuntGame: huntScore(ctx, e, { energy: n.energy, adult, busy, job, stored, carried, hunger: n.hunger, lowStock, people, store, room }),   // cazar: más cuanto menos comida hay (world/hunting.js)
     Rest: n.hunger < 0.15 && (carried > 0 || stored > 0) && w.get(e, 'Brain').job?.type === 'EatStored' ? 0.9 : famished(ctx, e, n) && n.sleep < 0.35 && (FOOD_HUNT.includes(job) || job === 'Rest') ? (job !== 'Rest' ? (n.sleep < 0.03 ? 2.5 : 0.5) : 2)   // salió a buscar comida: sigue hasta no dar más; si cae rendido, junta fuerzas de verdad (despertarse a cada rato lo dejaba dando dos pasos y volviendo a caer)

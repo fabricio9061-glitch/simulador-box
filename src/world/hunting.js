@@ -5,8 +5,9 @@
 // la carne y el cuero al almacén y lo que queda es carroña (o lo vuelve a buscar otro). Cuidan la caza con lo que ven:
 // no cazan crías, preñadas ni madres con cría, y de una especie de la que vieron pocos estos días no cazan.
 import { lancer } from './armed.js';
+import { plumpOf } from './reserves.js';
 import { SPECIES } from '../data/species.js';
-import { isNeander } from '../data/races.js?v=938';
+import { isNeander } from '../data/races.js?v=939';
 import { lifeStage } from '../entities/spawn.js';
 import { countOf } from '../entities/inventory.js';
 import { meatIn } from '../entities/meat.js';
@@ -15,7 +16,7 @@ import { taste } from '../ai/diet.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
-import { canShoot } from './bow.js?v=938';
+import { canShoot } from './bow.js?v=939';
 import { foeDraw, spares } from '../ai/kith.js';
 import { coverECS, inView } from './view.js';
 
@@ -212,7 +213,7 @@ export function partsOf(w, c) {
   const kid = w.get(c, 'Carcass')?.small, male = !kid && w.get(c, 'Sex')?.sex === 'M', out = {};   // (la cría no tiene cuernos)
   for (const [k, n] of Object.entries(y)) {
     if (k === 'horn') { if (male) out.bones = (out.bones ?? 0) + n; continue; }
-    out[k] = (out[k] ?? 0) + (kid ? Math.ceil(n * kid * kid) : n);
+    out[k] = (out[k] ?? 0) + (kid ? Math.ceil(n * kid * kid) : k === 'fat' ? Math.max(1, Math.round(n * plumpOf(w, c))) : n);   // (el gordo deja más grasa)
   }
   return out;
 }

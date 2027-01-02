@@ -6,8 +6,8 @@ import { layEgg } from '../systems/reproduction.js';
 import { fitPen, penGate, penTiles } from './pen-shape.js';
 import { fellYard, penYard } from './pen-yard.js';
 import { shunned } from './shunned.js';
-import { dropLost } from './drive.js?v=938';
-import { penWater, rainIn } from './troughs.js';
+import { dropLost } from './drive.js?v=939';
+import { pastureDays, penTrough, penWater, rainIn } from './troughs.js';
 import { landField, wallMask, buildingsOf, behindDen } from './townplan.js';
 
 export const KEEP_CHICKENS = 8;   // con menos gallinas que esto, los huevos fecundados se dejan empollar
@@ -95,7 +95,7 @@ export function ranchSystem(w, grid, tick, towns = []) {
       chickens++;
       if (adultFemale && fed) { ls.lay = (ls.lay ?? 0) + 50 / TICKS_PER_DAY; if (ls.lay >= 1) { ls.lay = 0; layEgg(w, e, tick, false); } }
     }
-    if (w.get(e, 'Needs').hunger < 0.45) hungry.push(e);
+    if (w.get(e, 'Needs').hunger < 0.45 && !(penTrough(grid, pen, 'food')?.v > 0.5) && pastureDays(w, grid, pen) < 0.5 && (w.get(e, 'Needs').hunger < 0.2 || tick - (grid.pens[pen].bareAt ?? -1e9) < TICKS_PER_DAY / 2)) hungry.push(e);   // trigo en la mano: solo si no hay otra cosa
     if (id !== 'chicken' && w.get(e, 'Needs').hunger < 0.55 && !pasture(grid, p)) hay.push(e);   // el corral quedó pelado: hay que traerle pasto de afuera
   }
   // Carnear: los viejos; si el corral se llena, primero los machos de sobra y después los de más edad; y si el pueblo pasa hambre, también lo que sobra.

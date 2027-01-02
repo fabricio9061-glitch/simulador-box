@@ -2,11 +2,12 @@ import { noteEcsDeath } from '../ai/social.js';
 import { SPECIES } from '../data/species.js';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { whoWas } from '../world/farewell.js';
-import { lineageDeath } from '../world/lineage.js?v=938';
+import { lineageDeath } from '../world/lineage.js?v=939';
 import { soulOf, LOSES } from '../world/soul.js';
+import { plumpOf } from '../world/reserves.js';
 import { burntBody } from '../world/sear.js';
 import { lifeStage } from '../entities/spawn.js';
-import { size as sizeNow } from '../world/mutant-kid.js?v=938';
+import { size as sizeNow } from '../world/mutant-kid.js?v=939';
 import { kidSize, kidMeat } from '../data/kid-size.js';
 import { hooks } from '../world/mad.js';
 import { marked } from '../ai/larder.js';
@@ -32,9 +33,10 @@ export function deathSystem(w, tick, stats) {
     if (h.cause === 'carneada' || h.cause === 'balanza' || h.cause === 'nave nodriza') { w.destroy(e); continue; }   // la carne ya la llevó el aldeano; o se hizo luz (world/balance.js); o se lo llevaron (world/mothership.js)
     const size0 = sizeNow(w, e, tick), id = w.get(e, 'Species').id, kid = w.has(e, 'Age') && lifeStage(w, e) === 'young' ? kidSize(id, w.get(e, 'Age').ticks) : size0 < 1 ? size0 : 0;   // la cría deja un cuerpo de cría
     const human = w.has(e, 'Person') || !!Z?.human;                                   // el cuerpo de una persona también es carne: lo que la mató
+    const plump = human ? 1 : plumpOf(w, e);                            // el que venía comiendo bien deja más carne
     const soul = soulOf(w, e, tick);                                    // quién era: queda con el cuerpo, por si quien juega lo revive (world/revive.js)
     for (const c of ['Mover', ...LOSES]) w.remove(e, c);                // (o un carroñero) se lo puede comer
-    w.add(e, 'Carcass', marked({ meat: (human ? HUMAN_MEAT : sp.meat) * size * (kid ? kidMeat(id, kid) : sp.fem && w.get(e, 'Sex')?.sex === 'F' ? sp.fem ** 2 : 1), ...(kid ? { small: kid } : {}), rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human, soul, ...(who ? { who } : {}), ...(Z ? { zed: 1 } : {}), ...(human && home ? { town: home.village ?? 0 } : {}), ...burntBody(h.cause, tick) }, human ? 'human' : w.get(e, 'Species').id));   // (qué era: lo usan los que lo comen, ai/larder.js)
+    w.add(e, 'Carcass', marked({ meat: (human ? HUMAN_MEAT : sp.meat) * size * plump * (kid ? kidMeat(id, kid) : sp.fem && w.get(e, 'Sex')?.sex === 'F' ? sp.fem ** 2 : 1), ...(kid ? { small: kid } : {}), rotAt: tick + 3 * TICKS_PER_DAY, cause: h.cause ?? 'otra', human, soul, ...(who ? { who } : {}), ...(Z ? { zed: 1 } : {}), ...(human && home ? { town: home.village ?? 0 } : {}), ...burntBody(h.cause, tick) }, human ? 'human' : w.get(e, 'Species').id));   // (qué era: lo usan los que lo comen, ai/larder.js)
   }
   for (const e of [...w.query('Carcass')]) {
     const c = w.get(e, 'Carcass');

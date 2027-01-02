@@ -5,16 +5,17 @@ import { tileOf } from '../senses.js';
 import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst, floatText } from '../../core/fx.js';
 import { countOf, put, take } from '../../entities/inventory.js';
-import { foodOn, tally } from '../../world/brawl.js?v=938';
-import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=938';
-import { askText } from '../../world/prayers.js?v=938';
-import { beastText, couldNot, gave, giftName, pickGift } from '../../world/offerings.js?v=938';
+import { foodOn, tally } from '../../world/brawl.js?v=939';
+import { believesHeretic, creed, fe, feOf, foldOf } from '../../world/faith.js?v=939';
+import { askText } from '../../world/prayers.js?v=939';
+import { beastText, couldNot, gave, giftName, pickGift } from '../../world/offerings.js?v=939';
 import { displayName } from '../../entities/spawn.js';
 import { SPECIES } from '../../data/species.js';
 import { partsOf } from '../../world/hunting.js';
+import { plumpOf } from '../../world/reserves.js';
 import { cutTree, uprootStump } from '../../world/trees.js';
-import { toolSpeed, wearTool } from '../../world/workshops.js?v=938';
-import { edible, altarFor, altarMess, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=938';
+import { toolSpeed, wearTool } from '../../world/workshops.js?v=939';
+import { edible, altarFor, altarMess, altars, caught, eatGift, lay, nextStep, ofGod, prayed, startAltar, toGod, toppled, voiceAt } from '../../world/worship.js?v=939';
 
 const pos = (w, e) => w.get(e, 'Position'), far = (w, e, x, y) => Math.hypot(pos(w, e).x - x, pos(w, e).y - y), walking = (w, e) => w.get(e, 'Mover').path.length > 0;
 const goTo = (ctx, e, x, y, opts) => { const [a, b] = tileOf(pos(ctx.w, e)), path = findPath(ctx.grid, a, b, x, y, { gates: true, maxNodes: 7000, ...opts }); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
@@ -90,7 +91,7 @@ export const WORSHIP_JOBS = {
       look(w, e, pos(w, job.on).x); job.here = true; job.act = pen ? 'pray' : 'pat'; if (pen) { w.get(G.e, 'Mover').path = []; job.label = 'Da las gracias antes de la ofrenda'; } if (++job.s < (pen ? 90 : 36)) return 'RUNNING';
       const st = w.get(job.on, 'Structure');
       if (pen) {                                                            // sin mostrarlo: el animal ya no está, y queda la carne para todos
-        const name = beastText(w, G.e), I = w.get(e, 'Inventory'), n = Math.max(1, Math.round(4 * (w.get(G.e, 'Genes')?.size ?? 1) * SPECIES[w.get(G.e, 'Species').id].meat / 60)), h = w.get(G.e, 'Health'); const cut = meatOf(w.get(G.e, 'Species').id); for (const [k, x] of Object.entries(partsOf(w, G.e))) put(I, k, x);
+        const name = beastText(w, G.e), I = w.get(e, 'Inventory'), n = Math.max(1, Math.round(4 * (w.get(G.e, 'Genes')?.size ?? 1) * SPECIES[w.get(G.e, 'Species').id].meat / 60 * plumpOf(w, G.e))), h = w.get(G.e, 'Health'); const cut = meatOf(w.get(G.e, 'Species').id); for (const [k, x] of Object.entries(partsOf(w, G.e))) put(I, k, x);
         h.hp = 0; h.cause = 'carneada'; gave(w, grid, v, e, st, cut, tick, name); for (let k = 1; k < n && st.gifts.length < 16; k++) st.gifts.push({ k: cut, at: tick, by: e }); grid.cowReserved?.delete(G.e); job.cow = null;
       } else { const k = job.load; job.load = null; gave(w, grid, v, e, st, k, tick); }
       job.ok2 = true; return 'DONE';
