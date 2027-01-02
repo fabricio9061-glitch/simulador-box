@@ -8,9 +8,9 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=904';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=905';
 import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=904';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=905';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -45,7 +45,8 @@ export function structures(w, grid) {
   const m = new Map();
   if (!w) return m;
   for (const e of w.query('Structure', 'Position')) {
-    const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
+    const st = w.get(e, 'Structure'); if (st.cave != null) continue;   // una cueva habitada: es roca
+    const p = w.get(e, 'Position'), ax = Math.floor(p.x), ay = Math.floor(p.y);
     const fireproof = isRace(st) ? !raceBurns(st) || (st.kind === 'hut' && !!(st.horde > 1 || st.grove > 1)) : FIREPROOF.has(st.kind) || st.igloo || st.kind === 'igloo' || !!st.hall || (st.kind === 'ruin' && (st.how !== 'old' || st.wear > RUBBLE || (st.look && !raceBurns(st.look)) || FIREPROOF.has(st.was) || st.was === 'hall')), stone = st.folk === 'dwarf' || st.look?.folk === 'dwarf' || STONE.has(st.was ?? st.kind) || ((st.was ?? st.kind) === 'hut' && (st.level ?? 1) >= 3);
     const s = { e, st, fireproof, stone, store: STORE.has(st.kind) || raceStore(st), ax, ay };
     const r = SMALL.has(st.kind) && !isRace(st) ? 0 : 1;

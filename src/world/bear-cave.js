@@ -11,8 +11,8 @@
 //   va, se va herido, y si ninguno larga la cueva, uno muere. La madre con oseznos adentro no afloja.
 //   (Los osos grandes a veces matan a otro en su osera: está registrado en osos polares, Amstrup y otros, 2006.)
 // Una cueva usada por osos es una osera más de grid.bearDens, con `cave`: el número de la cueva en grid.caves.
-import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=904';
-import { forceOf } from './mettle.js?v=904';
+import { pickBoth, landed, armsLength, hugging, HUG } from '../ai/fight-moves.js?v=905';
+import { forceOf } from './mettle.js?v=905';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { clamp } from '../core/math.js';
@@ -23,7 +23,7 @@ import { mindOf, dangerAt } from '../ai/mind.js';
 import { view, remember1v1 } from '../ai/rank.js';
 import { senescence } from '../ai/vitality.js';
 import { count } from '../ai/ethology.js';
-import { YEAR } from '../core/calendar.js?v=904';
+import { YEAR } from '../core/calendar.js?v=905';
 import { caveForm } from './caves.js';
 import { denById, insideDen } from './bear-den.js';
 
@@ -53,6 +53,7 @@ export function caveWorth(ctx, e, k) {
   if (d > REACH) return null;
   const no = b.caveNo?.[k];
   if (no && (no.why === 'angosta' || tick - no.at < YEAR * 0.7)) return null;
+  for (const f of w.query('Structure')) if (w.get(f, 'Structure').cave === k) return null;   // ahí vive gente (cave-art.js)
   const known = b.caves?.includes(k), m = mindOf(w, e);
   let s = 0.7 + 1.4 * (known ? caveForm(grid, k).warm : 0.7) - d * 0.035 + (hash(e, 23, 11) - 0.5) * 1.1;
   s += b.born === 'cueva' ? 0.5 : b.born === 'cavada' ? -0.3 : 0;

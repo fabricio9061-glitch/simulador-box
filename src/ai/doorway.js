@@ -32,6 +32,7 @@ export function doorOf(w, h) {
   if (st.folk === 'orc') return st.kind !== 'hut' ? null : st.horde > 1 ? { ...R(-2, -17, 24, 26), pass: 26, late: 1, from: R(-2, 10, 24, 0).y } : st.horde ? R(-2, 10, 24, 26) : R(0, 12, 14, 22);
   // El bosque: sube por la escalera que da vueltas al tronco; cuando pasa por atrás no se lo ve.
   if (st.folk === 'elf') return st.kind !== 'hut' ? null : st.grove ? { ...R(0, 4, 8, 20), pass: 64, late: 1, way: u => { const a = u * Math.PI * 4.6; return [Math.sin(a) * (13 - u * 3) / 32, (4 - u * STAIR) / 32, Math.cos(a) < -0.15 ? 0 : 1]; } } : R(0, 12, 16, 27);
+  if (st.cave != null) return R(0, 6, 12, 18);                            // la boca de la cueva
   if (st.folk === 'neander') return st.kind === 'hut' ? R(0, 12, 16, 18) : null;
   if (st.folk) return null;
   return st.kind === 'hut' ? HUT[houseLook(st)] ?? HUT[1] : TOWN[st.kind] ?? null;

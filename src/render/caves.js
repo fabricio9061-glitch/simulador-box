@@ -2,15 +2,16 @@
 // montaña: el paredón es parte de la sierra y lo pinta el terreno (caveWalls en ground.js). Acá va solo el hueco que se hunde en
 // él, con sus piedras, el pasto que cuelga y la tierra pisada de la entrada, con los mismos tonos y el mismo grano que la roca.
 // Cada cueva tiene su forma: un arco, una grieta alta o una boca baja y ancha.
-import { TILE } from './terrain-render.js?v=904';
+import { TILE } from './terrain-render.js?v=905';
 import { vnoise } from './noise.js';
 import { outlined } from './sprites.js';
 import { hash } from '../core/rng.js';
 import { RGB } from '../world/biomes.js';
-import { footBiome } from './mountain.js?v=904';
+import { footBiome } from './mountain.js?v=905';
 import { coldAt } from '../world/frost.js';
 import { caveSeed } from '../world/caves.js';
-import { drawSleepers } from './bear-den.js?v=904';
+import { drawArt } from './cave-art.js?v=905';
+import { drawSleepers } from './bear-den.js?v=905';
 
 const ROCK = [[43, 41, 53], [58, 56, 68], [78, 76, 87], [102, 100, 108], [129, 126, 130], [157, 152, 150]], DEEP = [[17, 15, 21], [25, 22, 30], [36, 33, 42], [50, 47, 58]];
 const DIRT = [[150, 124, 86], [128, 103, 70], [106, 84, 58]], SNOW = [[244, 247, 252], [222, 230, 244]], STRAW = [[206, 178, 104], [176, 144, 78], [150, 108, 56]];
@@ -18,8 +19,8 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const W = 104, H = 54, CX = 52, FOOT = 45, memo = new Map();
 const MOUTHS = [{ w: 6, h: 9, p: 2.2 }, { w: 4.2, h: 12, p: 1.7 }, { w: 8.5, h: 7, p: 2.6 }];   // arco, grieta, boca baja (en puntos del terreno: 8 por casilla)
 
-function caveSprite(c, grid, snow, bed = false) {
-  const key = `${c.x}|${c.y}|${grid.map.seed}|${snow}|${bed}`;
+function caveSprite(c, grid, snow, bed = false, wall = false) {
+  const key = `${c.x}|${c.y}|${grid.map.seed}|${snow}|${bed}|${wall}|${(c.art ?? []).map(a => a.k[0] + a.c[0] + (a.n ?? '')).join('')}`;
   if (memo.has(key)) return memo.get(key);
   if (memo.size > 60) memo.clear();
   const sd = caveSeed(grid, c), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -66,6 +67,13 @@ function caveSprite(c, grid, snow, bed = false) {
     const L = 1 + Math.floor(hash(a, 5, sd) * 3);
     if (t > 2) for (let k = 0; k <= L; k++) put(a, t - k, turf.map(v => v * (k === 0 ? 0.95 : k === L ? 0.55 : 0.75)));
   }
+  if (wall) for (let Y = 2; Y < FOOT; Y += 2) for (let X = 0; X < W; X += 2) {   // en la ficha no está la sierra detrás: se le pone un pedazo de paredón, para que las marcas tengan dónde ir
+    const o = (Y * W + X) * 4, u = Math.abs(X + 1 - CX) / CX, t = 1 - Y / FOOT; if (d[o + 3] || t + u ** 4 * 0.8 + (n(X / 9, 1, 15) - 0.5) * 0.3 > 0.96) continue;
+    const col = ROCK[1 + Math.floor(n(X / 7, Y / 11, 16) * 2.4)]; for (let q = 0; q < 4; q++) { const k = ((Y + (q >> 1)) * W + X + (q & 1)) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; }
+  }
+  if (c.art?.length) drawArt((X, Y, col, k) => {                          // las marcas de los neandertales. La pared es del terreno: acá van con transparencia, para que se vea la piedra
+    if (X < 0 || Y < 0 || X >= W || Y >= H) return; const o = (Y * W + X) * 4; if (d[o + 3] === 255) for (let q = 0; q < 3; q++) d[o + q] += (col[q] - d[o + q]) * k; else { d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = Math.round(k * 255); }
+  }, c.art, CX, Math.ceil(M.w) * 2 + 5, FOOT, sd);
   x.putImageData(img, 0, 0);
   memo.set(key, cv);
   return cv;
@@ -74,7 +82,7 @@ function caveSprite(c, grid, snow, bed = false) {
 // who: { zz: cuántos osos duermen adentro }.
 export function drawCave(ctx, cam, grid, it, sel = false, who = null, timeMs = 0) {
   const c = grid.caves[it.cave], S = TILE * cam.z / 16;
-  const x = cam.x + (c.x + 0.5) * TILE * cam.z - CX * S, y = cam.y + (c.y + 1) * TILE * cam.z - (FOOT + 1) * S, bed = (grid.bearDens ?? []).some(o => o.cave === it.cave && o.bed > 0.4), sp = caveSprite(c, grid, coldAt(grid, c.x, c.y + 1), bed);
+  const x = cam.x + (c.x + 0.5) * TILE * cam.z - CX * S, y = cam.y + (c.y + 1) * TILE * cam.z - (FOOT + 1) * S, bed = (grid.bearDens ?? []).some(o => o.cave === it.cave && o.bed > 0.4), sp = caveSprite(c, grid, coldAt(grid, c.x, c.y + 1), bed, !!it.card && c.art?.length > 0);
   if (sel) ctx.drawImage(outlined(sp, '#f2c94c'), x - S, y - S, (W + 2) * S, (H + 2) * S);   // elegida: borde amarillo
   else ctx.drawImage(sp, x, y, W * S, H * S);
   if (who?.zz) drawSleepers(ctx, cam, grid, cam.x + (c.x + 0.5) * TILE * cam.z, y + (FOOT + 1) * S, S, timeMs);

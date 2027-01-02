@@ -11,19 +11,20 @@ import { TICKS_PER_DAY as TPD } from '../../core/time.js';
 import { burst } from '../../core/fx.js';
 import { countOf, put, take, total } from '../../entities/inventory.js';
 import { lifeStage } from '../../entities/spawn.js';
-import { isNeander } from '../../data/races.js?v=904';
+import { isNeander } from '../../data/races.js?v=905';
 import { feel } from '../../world/feelings.js';
 import { ate } from '../../world/stress.js';
-import { alongside } from '../../world/war-chief.js?v=904';
+import { alongside } from '../../world/war-chief.js?v=905';
 import { gameAround, hasSpear, hearsOf, leftOn, quarryOf, sparesFor, hurtPrey, felled } from '../../world/hunting.js';
 import { nameOf } from '../../world/family.js';
 import { bond } from '../../world/social.js';
 import { pace, practice } from '../../world/skills.js';
-import { SAME } from './alien-jobs.js?v=904';
-import { loreScores } from './lore-jobs.js?v=904';
-import { storeOf } from '../../world/alien-folk.js?v=904';
-import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=904';
-import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=904';
+import { SAME } from './alien-jobs.js?v=905';
+import { caveScores } from './cave-jobs.js?v=905';
+import { loreScores } from './lore-jobs.js?v=905';
+import { storeOf } from '../../world/alien-folk.js?v=905';
+import { headOf, lessonAll, loreOf, townKnows, tryLore } from '../../world/race-lore.js?v=905';
+import { COST, foodOf, meatWant, hearthOf, lacks, neanderTown, needy, carers, tiePart, waiting, workOf } from '../../world/neander-folk.js?v=905';
 
 const goTo = (ctx, e, tx, ty, opts) => { const [x, y] = tileOf(ctx.w.get(e, 'Position')), path = findPath(ctx.grid, x, y, tx, ty, opts); ctx.w.get(e, 'Mover').path = path ?? []; return path != null; };
 const to = (ctx, e, o, n = 6000) => goTo(ctx, e, ...tileOf(ctx.w.get(o, 'Position')), { adjacent: true, maxNodes: n });
@@ -59,7 +60,7 @@ export function neanderScores(ctx, e, S) {
   const site = workOf(w, v), W = site != null ? w.get(site, 'Structure') : null, inv = w.get(e, 'Inventory'), has = W && lacks(W).some(([k]) => countOf(inv, k) > 0);
   if (has && can('BuildShelter')) S.Haul = 0;
   if (W && can('BuildShelter') && (has || waiting(W) > 0 || job === 'BuildShelter' || lacks(W).some(([k]) => countOf(store, k) > 0) && doing(w, 'BuildShelter', e, v) < 2)) S.BuildShelter = hungry ? 0.3 : w.get(e, 'Home')?.hut == null ? 0.75 : 0.5;
-  loreScores(ctx, e, S);
+  loreScores(ctx, e, S); if (safe) caveScores(ctx, e, S);
   const short = W ? Math.max(0, COST[W.of].wood - (W.got?.wood ?? 0)) : 0, noHide = countOf(store, 'hide') < COST.shelter.hide;
   // cazar: uno se decide, y a los que lo ven salir les dan ganas de ir (de cerca y entre varios es como se animan a lo grande)
   const armed = hasSpear(w, e) || sparesFor(w, e, store) > 0, out = doing(w, 'HuntGame', e, v);

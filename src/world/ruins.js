@@ -10,7 +10,7 @@ import { BUILD, KINDS, bigKind, demolish } from './build.js';
 import { countOf } from '../entities/inventory.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages, factionOf } from './kingdoms.js';
-import { realmId, joinRealm } from './realm.js?v=904';
+import { realmId, joinRealm } from './realm.js?v=905';
 import { LEVELS } from './housing.js';
 import { burst } from '../core/fx.js';
 import { anOf, female, isRace, layFlat, lookOf } from './race-remains.js';
@@ -29,6 +29,7 @@ const tileOf = (w, grid, e) => { const p = w.get(e, 'Position'); return Math.flo
 // destruye el edificio. Uno abandonado sigue ocupando su casilla hasta que se viene abajo; el quemado o volteado no estorba: se levanta otro encima.
 export function leaveRuin(w, grid, e, how, tick, town = null) {
   const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), again = st.kind === 'ruin', i = tileOf(w, grid, e), was = again ? st.was : st.hall ? 'hall' : st.kind;
+  if (st.cave != null) return null;                                       // la cueva queda como estaba
   if (isRace(st) && !st.loose) return raceRemains(w, grid, e, how, tick, town);
   if (THINGS.has(st.kind)) return null;
   if (st.loose || st.igloo || st.kind === 'igloo') { grid.blocked[i] = 0; grid.buildVersion++; return null; }   // la nieve se desarma y no deja nada

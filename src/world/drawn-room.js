@@ -3,7 +3,7 @@
 // (No importa casi nada a propósito: lo usan trees.js, plant-room.js, flower-room.js y spacing.js, y así no hay ciclos.)
 import { fireSpot } from './camp-fire.js';
 import { penYard } from './pen-yard.js';
-import { civicOf, isCivic } from '../data/race-town.js?v=904';
+import { civicOf, isCivic } from '../data/race-town.js?v=905';
 
 // [x0, x1, y0, y1] en casillas alrededor del pie. Son las medidas del dibujo de verdad (entity-render.js), sin aire de más.
 const HOUSE = [-2, 2, -3, 1], TINY = [0, 0, -1, 0], MINE = [-2, 2, -1, 1];
@@ -22,7 +22,7 @@ export function drawings(grid, w) {
   const out = [];
   for (const e of w.query('Structure', 'Position')) {
     const st = w.get(e, 'Structure'), p = w.get(e, 'Position'), x = Math.floor(p.x), y = Math.floor(p.y);
-    if (st.loose || st.kind === 'dock' || (st.kind === 'ruin' && (st.was === 'dock' || st.wear > 0.72))) continue;                                        // va sobre el agua
+    if (st.loose || st.cave != null || st.kind === 'dock' || (st.kind === 'ruin' && (st.was === 'dock' || st.wear > 0.72))) continue;                                        // va sobre el agua
     out.push({ e, st, x, y, box: drawnBox(st) });
     if (st.hall && st.kind === 'camp') { const [fx, fy] = fireSpot(grid, p); out.push({ e, st, fire: true, x: Math.floor(fx), y: Math.floor(fy), box: [Math.floor(fx - 0.9) - Math.floor(fx), Math.floor(fx + 0.9) - Math.floor(fx), -1, 0] }); }
   }
