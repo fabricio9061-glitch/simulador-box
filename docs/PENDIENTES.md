@@ -12,8 +12,11 @@
 
 **Arreglos de simulación de la v886.** [Resultados y alcance](REVISION-SIMULACION.md). Los pueblos ya deciden por separado cuándo ampliar sus viviendas.
 
+**A medias: más casas en los pueblos chicos, rama `claude/project-thread-iy9qk5`.** Menos idas y vueltas al despejar; falta comparar cuántas casas hacen contra `main`, revisar y publicar (el detalle, en el `docs/PENDIENTES.md` de esa rama).
+
 ## Pedidos del dueño sin hacer
 
+- **Hambre en la isla de los leones (777), pueblo de 50 (2 ene; pedido: «Agamos esto»): a medias, sin publicar, en la rama `claude/project-thread-b7rur0`.** Hay peces y fruta cerca y pasan hambre igual. Falta que los pescadores pesquen de verdad y que baje el hambre: el detalle está en este mismo archivo, en esa rama.
 - **Una persona acostada encima de una fogata de piedras prendida (1 ene, con una captura de la v905: «super posion»): sin arreglar.** Nadie, ni gente ni animales ni cuerpos, tiene que quedar echado sobre un fuego. **Solo se leyó el código: falta repetirlo en el juego y confirmar la causa.** No hay rama con cambios. Lo encontrado:
   - Por el tamaño del aro de piedras parece el fogón de la plaza (`firePitFrame`, `render/yard.js`). No se sabe si la persona dormía o estaba muerta.
   - Al dormido nadie lo corre: `collide` (`systems/movement.js`) no hace nada con la gente dormida y quieta, y a los animales dormidos solo los saca de las casas. `Rest` (`villager-jobs.js`) los duerme al aire libre donde estén parados, sin mirar si hay un fuego.
@@ -73,8 +76,7 @@
 - **Canibalismo (1 ene): hecho** (v901). Cómo funciona: `docs/ARQUITECTURA.md`.
   - **Lo medido** (`PARTE=cuentas|hambre|maldad|juicio|condena|guardar|dias node herramientas/canibalismo.mjs SEMILLA DÍAS CARPETA`): con 149 adultos, por un vecino se animaría el 1 % con 70 % de salud, el 39 % con 30 % y el 64 % con 10 %; por un amigo, el 7 % recién al 10 %; por un hijo, nadie. En 60 votaciones por hambre, 17 echados y 43 perdonados; por matar, 60 echados. Son malos entre 1 y 4 de cada 80 a 150 adultos. Armando el caso se vio entero: el hambre (aldeanos, orcos y enanos), el ataque que mata, el que se escapa y lo cuenta, el destierro y la condena a muerte con un tirano. Guardar y abrir en medio de todo, sin errores. Días comunes: 2 en la isla 2026 y 3 en la 11, con 14 personas: nadie lo hizo.
   - **Sin probar:** una hambruna que llegue sola, neandertales de cerca, varios pueblos a la vez (que el echado llegue a otro y lo alcance el rumor), una partida larga y un celular de verdad.
-  - **No está hecho:** que el asesino invente algo («ya estaba muerto»), que acusen a otro y pague un inocente, y que la familia lo esconda o se vaya con él.
-  - **Propuesto y sin respuesta:** una enfermedad real, el kuru (temblores y risas sin motivo mucho después).
+  - **Que el asesino mienta, que pague un inocente y que la familia lo esconda (2 ene; pedido): a medias, SIN publicar, en la rama `claude/project-thread-oko7gj`.** Falta ver a la familia esconderlo, repetir las pruebas de antes y publicar: el detalle está en el PENDIENTES de esa rama.
 - **Que lo mitológico les cause algo a los que lo ven (1 ene; pedido): el unicornio, hecho** (v871). **El dragón, las hadas y Pie Grande, también** (v879).
   - **El dragón, las hadas y Pie Grande, lo medido** (`PARTE=otros QUE=dragon|fairy|bigfoot DIAS=3`, `PARTE=guarida|vuelta|guardar|medallas`, misma herramienta): 2 o 3 días con 18 personas en las islas 2026, 7 y 11, sin errores. Al dragón, con 30 personas, se lo tomaron de las cuatro maneras; en la 11 uno se le plantó solo, en la 7 otro fue y salió corriendo. Que le dejen carne y se la coma, que las hadas vuelvan a aparecer ante el que las esperaba y que uno le dé la razón al otro por Pie Grande se vio armando el caso. Repetido al unirla con la v878: dos días con cada uno (dragón en la 11; hadas y Pie Grande en la 2026), guardar y abrir, y una partida de la v878, sin errores. **No se probó:** un año entero, varios pueblos, las otras razas de cerca, un celular de verdad, ni si la carne que le dejan alcanza para que baje menos en una partida larga.
   - **Lo decidimos nosotros:** los cuatro logros, que cada pedazo de carne le saque un 8 % del hambre, que dejen 4 y solo si hay 10 o más, que al que no aguantó dos veces no le den más ganas de ir, y que el que espera a las hadas se canse a la cuarta tarde.
@@ -521,6 +523,7 @@ Lo que sigue son ideas ya habladas, sin empezar:
 
 ## Ya decidido, no volver a preguntar
 
+- Sin kuru, la enfermedad de los temblores y las risas, en el canibalismo; y sin pozo con hielo para guardar la carne (2 ene: a las dos, «no»).
 - El águila joven queda toda marrón hasta ser grande (31 dic: "Si me gusta").
 - Sin camellos en el desierto (31 dic: "camellos no aporta nada en el juego").
 - Sin estaciones (v368). Con eso se fue también el límite por estación al soltar ranas, insectos y golondrinas.
