@@ -1278,6 +1278,7 @@ La pantalla de carga está escrita en `index.html` (no espera a ningún módulo)
 
 ## Trampas conocidas
 
+- **Trampa: lo que sube unas ganas tiene que seguir valiendo después de elegirlas (v936).** `houseNow` (`ai/utility.js`) ponía construir por encima de despejar, pero solo se calcula si todavía no está construyendo: apenas la elegía dejaba de valer, ganaba despejar, y volvía a empezar cada 10 a 20 pasos. Si algo gana por una razón especial, al que ya lo está haciendo hay que sostenérselo. `herramientas/oficios.mjs` cuenta qué trabajo corta a cuál.
 - **Que alguien tenga la tarea no quiere decir que la haga (v929):** la tarea del pueblo (`world/tasks.js`) solo multiplica ganas; si la de base es baja, charlar, sembrar o llevar algo le ganan siempre. Un pueblo tenía pescadores y en un día no salió ninguno. Antes de sumar gente a una tarea, mirá `Brain.why` de los que ya la tienen y cuánto lugar les queda en la bolsa (`herramientas/pesca.mjs`).
 - **Una clase de estilo corta y suelta pisa a otra ventana** (v914). `.two>*`, del árbol genealógico, achicaba las banderas de Civilizaciones, que también llevan `two`, y solo se veía con dos pueblos justos. Una regla nueva en `index.html` va con el nombre de su ventana adelante (`.civ .flags.two`) o con un nombre que no use nadie. Probá las fichas de pueblos con uno, dos y más: `PUEBLOS=2 node herramientas/interfaces.mjs`.
 - **`relations[id].since` no quiere decir que algo cambió** (v914): también se estrena al fundarse un pueblo. Un cambio de verdad deja su renglón en `past`, con la misma fecha.

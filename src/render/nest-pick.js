@@ -1,8 +1,8 @@
 // Tocar y marcar un nido de ave o de pingüino (v457): dónde se ve cada uno y su borde amarillo.
 // Lo tocado queda como { k: 'nest', s, x, y }; s es lo que pide nestFolk (world/dwellers.js) para decir quiénes viven ahí.
-import { TILE } from './terrain-render.js?v=935';
-import { nestsNow, nestPic } from './bird-nests.js?v=935';
-import { nestMid } from './critters.js?v=935';
+import { TILE } from './terrain-render.js?v=936';
+import { nestsNow, nestPic } from './bird-nests.js?v=936';
+import { nestMid } from './critters.js?v=936';
 import { rimOf } from './pick-rim.js';
 
 const keyOf = (grid, n) => (n[0] === 'swallow' ? { kind: 'swallow', j: n[7] } : { kind: n[0], home: n[6] });
