@@ -7,7 +7,7 @@
 import { mindOfC } from '../world/critter-mind.js';
 import { breedBlockC } from './vitality.js';
 import { TICKS_PER_DAY as DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=927';
+import { YEAR } from '../core/calendar.js?v=928';
 import { hash } from '../core/rng.js';
 import { favourite, fond } from './kith.js';
 

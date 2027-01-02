@@ -8,7 +8,7 @@ import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { opinion } from './social.js';
 import { temperOf } from './society.js';
-import { warWith } from './invaders.js?v=927';
+import { warWith } from './invaders.js?v=928';
 import { rulerOf } from './peoples.js';
 
 const LEAN = { orc: 0.2, dwarf: 0.04, elf: -0.35, alien: -0.12 };          // los orcos muestran a quien vencieron; los elfos no encierran a nadie, salvo alguno muy enojado
