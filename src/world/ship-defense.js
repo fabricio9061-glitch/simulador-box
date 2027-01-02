@@ -15,12 +15,12 @@ import { nameOf } from './family.js';
 import { skill, practice } from './skills.js';
 import { allVillages } from './kingdoms.js';
 import { armedOf } from './armed.js';
-import { aim, arrowDamage, bowOdds, bowReady, shotLands, RANGE } from './bow.js?v=926';
-import { raceArmOf, volley } from './race-strike.js?v=926';
+import { aim, arrowDamage, bowOdds, bowReady, shotLands, RANGE } from './bow.js?v=927';
+import { raceArmOf, volley } from './race-strike.js?v=927';
 import { hooks } from './mad.js';
 import { seaTouch } from './sea-giant.js';
-import { aboard, krakens } from './kraken.js?v=926';
-import { breakOff } from './whaling.js?v=926';
+import { aboard, krakens } from './kraken.js?v=927';
+import { breakOff } from './whaling.js?v=927';
 
 export const BIG = new Set(['cargo', 'whaler']);
 export const manned = bt => !!bt && (BIG.has(bt.kind) || !!bt.war);          // los que se defienden: los grandes y el bote de guerra, que lleva tres armados

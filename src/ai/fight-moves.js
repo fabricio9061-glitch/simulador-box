@@ -4,11 +4,12 @@
 // Fuentes: lobos, en.wikipedia.org/wiki/Wolf_communication · osos, livescience.com (duelo de dos machos en Katmai) · elefantes, elephantvoices.org (dueling, tusking) ·
 // carneros y chivos, sheep101.info/sheepandgoats.html · alces, nps.gov (aps-v5-i1-c7) · ciervas que boxean, Scientific American · cerdos, msdvetmanual.com ·
 // jaguar, ielc.libguides.com/sdzg/factsheets/jaguar (mata de un mordisco en el cráneo o de un manotazo) · oso polar, polarbearsinternational.org (la cabeza gacha y las orejas para atrás; parados, a los empujones).
-import { forceOf } from '../world/mettle.js?v=926';
+import { forceOf } from '../world/mettle.js?v=927';
 import { SPECIES } from '../data/species.js';
 import { openWay } from '../world/height.js';
 import { halfLong, halfOf } from '../world/bodies-apart.js';
 import { FEET, freeAt } from '../world/solid.js';
+import { shutBetween } from '../world/gate-swing.js?v=927';
 import { mindOf } from './mind.js';
 import { mindOfC } from '../world/critter-mind.js';
 import { muzzleOf } from './reach.js';
@@ -65,7 +66,7 @@ export const spareFor = (w, foe) => (typeof foe === 'number' && w.has(foe, 'Spec
 export function slide(ctx, e, x, y, v) {                                   // un pasito derecho, si se puede pisar ahí
   const { w, grid } = ctx, p = w.get(e, 'Position'), dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < 0.01) return;
   const k = Math.min(v, d) / d, nx = p.x + dx * k, ny = p.y + dy * k, X = Math.floor(nx), Y = Math.floor(ny);
-  if (grid.inside(X, Y) && grid.passable(X, Y, !!SPECIES[idOf(w, e)].opensGates) && openWay(grid, p.x, p.y + FEET, nx, ny + FEET) && (freeAt(grid, w, nx, ny + FEET, 0.05) || !freeAt(grid, w, p.x, p.y + FEET, 0.05))) { p.x = nx; p.y = ny; }   // tampoco contra un tronco o una pared
+  if (grid.inside(X, Y) && grid.passable(X, Y, !!SPECIES[idOf(w, e)].opensGates) && !shutBetween(grid, p.x, p.y, nx, ny) && openWay(grid, p.x, p.y + FEET, nx, ny + FEET) && (freeAt(grid, w, nx, ny + FEET, 0.05) || !freeAt(grid, w, p.x, p.y + FEET, 0.05))) { p.x = nx; p.y = ny; }   // tampoco contra un tronco o una pared
 }
 // Los dos en la misma línea, de costado, a la distancia que toca. push: hacia dónde se corren los dos, uno empujando al otro.
 function lineUp(ctx, a, b, want, v, push = 0) {

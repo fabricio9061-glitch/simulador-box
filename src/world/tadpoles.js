@@ -10,7 +10,7 @@
 // pmc.ncbi.nlm.nih.gov/articles/PMC7062013 (cómo respiran). No todas las especies cazan larvas; las de esta isla, sí.
 import { newKind } from './kinds.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=926';
+import { YEAR } from '../core/calendar.js?v=927';
 import { hash } from '../core/rng.js';
 import { decide } from '../ai/critter-brain.js';
 import { fed } from './vitals.js';

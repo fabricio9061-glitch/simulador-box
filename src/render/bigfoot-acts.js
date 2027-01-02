@@ -1,6 +1,6 @@
 // Lo que hace Pie Grande con el cuerpo según su tarea (ai/bigfoot.js): qué postura toma y adónde van las manos. Las posturas y el dibujo: bigfoot-body.js.
 // Va aparte, y no importa nada que dibuje, porque rig.js lo necesita antes de que el dibujo esté listo.
-import { KNOCK_EVERY as KNOCK } from '../data/bigfoot.js?v=926';
+import { KNOCK_EVERY as KNOCK } from '../data/bigfoot.js?v=927';
 import { tickNow } from '../ai/mind.js';
 
 const PI = Math.PI;

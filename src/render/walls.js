@@ -3,11 +3,12 @@
 // De cerca se ordenan con los aldeanos y animales: la vaca adentro del corral queda detrás de la cerca de abajo y delante de
 // la de arriba. Los materiales están en build-kit.js. Lo que cruza de una casilla a otra (travesaños, hiladas, sogas) cae
 // siempre en las mismas filas, así no se notan las casillas.
-import { settings } from '../core/settings.js?v=926';
-import { Art, M, framed, made, nz } from './build-kit.js?v=926';
+import { settings } from '../core/settings.js?v=927';
+import { Art, M, framed, made, nz } from './build-kit.js?v=927';
 import { vnoise } from './noise.js';
 import { stepOf, troughArt } from './troughs.js';
-import { half } from './plants.js?v=926';
+import { half } from './plants.js?v=927';
+import { upright } from '../world/gate-swing.js?v=927';
 
 export const UP = 30, PAD = 3, WW = 16 + 2 * PAD;            // lo que sobresale por arriba de la casilla y el margen a los costados
 // Altura del piso de la pieza dentro de la casilla (de ahí se ordena con los demás).
@@ -65,6 +66,28 @@ function gate(vertical, snow) {
     for (let x = 0; x < 16; x++) { const n = x >> 2, t = nz(n, 2, 5) < 0.4 ? 1 : 0; for (let y = -t; y < 9; y++) a.put(x, y, M.wood, 3.4 + (nz(n, 4, 5) - 0.5) * 1.2 - (x % 4 === 3 ? 1.5 : 0) + (y === -t ? 1 : 0) - (y > 7 ? 0.8 : 0)); }
     a.box(0, 1, 16, 1, M.beam, 4.4); a.box(0, 2, 16, 1, M.beam, 2); a.box(0, 6, 16, 1, M.beam, 4.4); a.box(0, 7, 16, 1, M.beam, 2); a.line(2, 6, 13, 2, M.beam, 3.4);
     a.box(12, 3, 2, 2, M.iron, 4.4); a.put(13, 4, M.iron, 1.6); a.box(0, 2, 3, 1, M.iron, 3); a.box(0, 6, 3, 1, M.iron, 3);
+    jambs(a);
+  });
+}
+const jambs = a => { for (const x of [0, 14]) { pole(a, x, -2, 11, 2); a.box(x, -2, 2, 1, M.log, 4.8); a.sky(x, -2, 2); } };   // los dos postes del hueco
+// La misma puerta mientras gira (v927): la hoja es un tablero de 9 de alto que da vueltas sobre su bisagra. step: 1 a STEPS (abierta del todo); dir: para qué lado va
+// (-1 norte u oeste, 1 sur o este). Cada columna de tablas se apoya en su punto del suelo, y las de atrás van primero. Entra en un cuadro más grande porque la hoja se sale de su casilla.
+const STEPS_G = 4, OX = 18, GW = 16 + 2 * OX, GH = UP + 16 + OX;
+function swing(vertical, dir, step, snow) {
+  return made(`GS|${vertical ? 1 : 0}|${dir}|${step}|${snow}`, () => {
+    const a = new Art(GW, GH), c = document.createElement('canvas'); a.ox = OX; a.oy = UP; c.width = GW; c.height = GH;
+    const x = c.getContext('2d'), th = step / STEPS_G * Math.PI / 2, cos = Math.cos(th), sin = Math.sin(th) * dir, [hx, hy, len] = vertical ? [7.5, 1, 14] : [2, 10, 13], cols = [];
+    for (let s = 0; s <= len; s += 0.5) cols.push([Math.round(hx + (vertical ? sin : cos) * s), Math.round(hy + (vertical ? cos : sin) * s), s]);
+    cols.sort((m, n) => m[1] - n[1]);
+    const edge = Math.abs(vertical ? sin : cos) < 0.45;                       // casi de canto: se ve el grosor de las tablas
+    x.fillStyle = SHADOW; for (const [X, Y] of cols) x.fillRect(X + OX + (edge ? 2 : 0), Y + UP, 1, 1);
+    for (const [X, Y, s] of cols) for (let j = 1; j <= 9; j++) {
+      const bar = j === 8 || j === 3 ? 4.4 : j === 7 || j === 2 ? 2 : 0, n = Math.floor(s / 4), k = bar || 3.4 + (nz(n, 4, 5) - 0.5) * 1.2 - (Math.floor(s) % 4 === 3 ? 1.5 : 0) + (j === 9 ? 1 : 0) - (j === 1 ? 0.8 : 0);
+      a.put(X, Y - j, bar ? M.beam : M.wood, k); if (edge) a.put(X + 1, Y - j, bar ? M.beam : M.wood, k - 1); if (j === 9) a.sky(X, Y - j, edge ? 2 : 1);
+    }
+    { const [X, Y] = cols.find(q => q[2] === len - 1); a.box(X, Y - 7, edge ? 1 : 2, 2, M.iron, 4.2); }
+    if (!vertical) jambs(a);
+    x.drawImage(framed(a.done(snow, 7)), -1, -1); return c;
   });
 }
 
@@ -129,15 +152,17 @@ function wall(mask, v, tower, snow) {
     }
   }, (mask & 1) && !(mask & 10) && !tower ? -18 : 0);
 }
-function wallGate(snow) {
-  return art('WG', 0, snow, (a, S) => {
+// shut: cuánto tapa cada hoja del portón, de 6 (cerrado) a 0.
+function wallGate(snow, shut = 6) {
+  return art(`WG${shut}`, 0, snow, (a, S) => {
     const g = 13; S(1, g, 15, 2); walk(a, 0, -11, 16, -8); merlons(a, 0, 16, -11); blocks(a, 0, -8, 16, g, 5, 3.7); a.add(0, -8, 16, 1, -1);
     for (let y = -5; y < g; y++) for (let x = 1; x < 15; x++) {   // el arco con la puerta de tablones
       const d = y < 2 ? Math.hypot(x + 0.5 - 8, 2 - y - 0.5) : Math.abs(x + 0.5 - 8); if (d > 6.6) continue;
       if (d > 5) { const q = y < 2 ? Math.floor(Math.atan2(2 - y, x + 0.5 - 8) * 2.6) : (y >> 2) + 9; a.put(x, y, M.stone, q & 1 ? 4.6 : 3.6); continue; }
+      const q = x < 8 ? x - 3 : 12 - x; if (q >= shut) { a.cut(x, y); continue; }              // por acá se pasa: se ve lo que hay detrás
       const iron = y === 3 || y === 9; a.put(x, y, iron ? M.iron : M.wood, iron ? (x % 3 === 1 ? 4 : 1.6) : 3 - (x % 3 === 0 ? 1.2 : 0) - (y < 0 ? 1 : 0) - (y > 10 ? 0.7 : 0));
     }
-    a.box(8, -3, 1, 16, M.dark, 0.6); a.put(7, 6, M.gold, 4); a.put(9, 6, M.gold, 4);
+    if (shut >= 6) { a.box(8, -3, 1, 16, M.dark, 0.6); a.put(7, 6, M.gold, 4); a.put(9, 6, M.gold, 4); }
   });
 }
 
@@ -180,9 +205,10 @@ export function wallArt(grid, i, kind, snow = 0) {
   if (kind === 11) return palisade(mask, v, n <= 1 || (tx * 7 + ty * 13) % 9 === 0, snow);
   if (kind === 2) return wall(mask, v, n <= 1 || (tx * 7 + ty * 13) % 7 === 0, snow);
   if (kind === 3) {
-    const vertical = (mask & 5) !== 0;
+    const vertical = upright(grid, i);
     const walled = [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => grid.inside(tx + dx, ty + dy) && (grid.built[i + dy * grid.w + dx] === 2 || planAt(grid, i + dy * grid.w + dx) === 2));
-    return walled && !vertical ? wallGate(snow) : gate(vertical, snow);
+    const D = grid.doors?.get(i), step = D ? Math.ceil(D.k * STEPS_G - 0.01) : 0;  // cuánto está abierta (world/gate-swing.js)
+    return walled && !vertical ? wallGate(snow, [6, 5, 3, 1, 0][step]) : step ? swing(vertical, D.dir, step, snow) : gate(vertical, snow);
   }
   return null;
 }
@@ -192,5 +218,6 @@ export function drawWallPiece(ctx, grid, i, kind, x, y, t, snow = 0) {
   let a = wallArt(grid, i, kind, snow);
   if (!a) return;
   const S = t / 16; if (S < 0.9) a = half(a);
-  ctx.drawImage(a, x - PAD * S, y - UP * S, WW * S, (UP + 16) * S);
+  const big = a.width > WW / (S < 0.9 ? 2 : 1), pad = big ? OX : PAD;          // la hoja abierta se sale de su casilla
+  ctx.drawImage(a, x - pad * S, y - UP * S, (16 + 2 * pad) * S, (big ? GH : UP + 16) * S);
 }
