@@ -5,19 +5,19 @@
 // sube a los árboles; a las crías y a los que están en el suelo los caza el águila. Cada hembra bien comida tiene una cría
 // por año, que viaja colgada del lomo de la madre hasta que se anima. Si hay poca comida,
 // los flacos pasan hambre. El que se harta de su tropa se va a otra, o arma la suya.
-import { whoK } from '../ai/who-scares.js?v=942';
+import { whoK } from '../ai/who-scares.js?v=943';
 import { bedC } from '../ai/sleep.js';
-import { forceOf } from './mettle.js?v=942';
+import { forceOf } from './mettle.js?v=943';
 import { onesOf } from './kinds.js';
 import { being, plain } from './being.js';
 import { rateAt, outOfPlace, goalOf, goingHome } from './habitat.js';
-import { SNAKES } from '../data/snake-kinds.js?v=942';
+import { SNAKES } from '../data/snake-kinds.js?v=943';
 import { restless, setOff, settle, tallyMove } from '../ai/moving.js';
 import { plantOf, eatFallen, fallenNear, fungiAt, eatFungi } from './harvest.js';
 import { GOOD_FOODS, GOOD_NAMES } from '../data/harvest.js';
 import { weaned, canBreed, suitor, itches, joins, newGroup, adult } from '../ai/monkey-mind.js';
 import { TICKS_PER_DAY } from '../core/time.js';
-import { YEAR } from '../core/calendar.js?v=942';
+import { YEAR } from '../core/calendar.js?v=943';
 import { hash } from '../core/rng.js';
 import { floatText, burst } from '../core/fx.js';
 import { fed } from './vitals.js';

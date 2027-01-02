@@ -10,11 +10,11 @@
 import { alike, readPixels } from './read-pixels.js';
 import { cv, nz } from './hd.js';
 import { vnoise } from './noise.js';
-import { hueShade } from './pixel-light.js?v=942';
+import { hueShade } from './pixel-light.js?v=943';
 import { outlined } from './sprites.js';
 import { HIVE_AT } from '../world/insects.js';
 import { termiteHoles } from '../world/termite-tower.js';
-import { stumpArt } from './stumps.js?v=942';
+import { stumpArt } from './stumps.js?v=943';
 
 const PICK = '#f2c94c';
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });   // 'rrggbb' a píxel de 32 bits

@@ -6,25 +6,25 @@
 //   esquirlas, de la cola a la nuca. Lo usa contra el que está lejos y contra las casas. De vez en cuando lo larga para arriba.
 import { kinds } from '../core/kinds.js';
 import { dozes } from './sleep.js';
-import { kidText, size, vigor } from '../world/mutant-kid.js?v=942';
+import { kidText, size, vigor } from '../world/mutant-kid.js?v=943';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
 import { floatText, burst } from '../core/fx.js';
 import { structures, ignite, fuelAt } from '../world/fire.js';
-import { irradiate, radAt } from '../world/radiation.js?v=942';
-import { topple } from '../world/bombs.js?v=942';
-import { morphTick } from '../world/mutagen.js?v=942';
+import { irradiate, radAt } from '../world/radiation.js?v=943';
+import { topple } from '../world/bombs.js?v=943';
+import { morphTick } from '../world/mutagen.js?v=943';
 import { die } from '../world/critter-mind.js';
-import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=942';
+import { canopy, isCold, sunUp } from '../world/cold-blood.js?v=943';
 import { memoOf, count } from './ethology.js';
 import { goTo, walking } from './meerkats.js';
-import { thud, scare, prey } from './coloso.js?v=942';
-import { foeHitting } from './struck.js?v=942';
+import { thud, scare, prey } from './coloso.js?v=943';
+import { foeHitting } from './struck.js?v=943';
 import { hooks } from '../world/mad.js';
-import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=942';
-import { afloat, inWater } from './mutant-swim.js?v=942';
-import { spend } from './mutant-itch.js?v=942';
+import { mutantScores, trample, guardLair, goWild, stirBeast, nightAt, enraged, inLair, quarry } from './mutant-mind.js?v=943';
+import { afloat, inWater } from './mutant-swim.js?v=943';
+import { spend } from './mutant-itch.js?v=943';
 import { tileOf } from './senses.js';
-import { hourOf } from '../core/calendar.js?v=942';
+import { hourOf } from '../core/calendar.js?v=943';
 
 export const isAtomo = (w, e) => w.get(e, 'Species')?.id === 'atomo';
 const FURY = 0.34, FAR = 12, NEAR = 4, MOUTH = 2.3, HIGH = 3.1, ROAR = 22;   // con cuánta furia va al pueblo; entre qué distancias tira; dónde tiene la boca (casillas para adelante y para arriba); a cuánto se lo oye
