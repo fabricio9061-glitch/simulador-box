@@ -19,6 +19,7 @@ import { biteOf, fed } from './zombie-acts.js?v=944';
 import { behind, flush, hanging, overlay, start } from './embrace.js?v=944';
 import { PIP } from '../world/hatching.js';
 import { sinkIn, openShell, drawHatch } from './hatch-art.js?v=944';
+import { laden } from '../world/motherhood.js?v=944';
 import { emerging, wetCoat, wetness, wetGround, drawSwaddled } from './birth-art.js?v=944';
 import { hourOf } from '../core/calendar.js?v=944';
 import { SHIELD } from '../world/shield.js';
@@ -493,7 +494,8 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     const bo = born.get(e);
     if (bo?.arms) {
       const mb = w.get(bo.mom, 'Brain'), mp = w.get(bo.mom, 'Position'), L = dressed(w, e, g ?? { color: '#999999' }, grid);
-      if (!mb?.canoe) drawSwaddled(ctx, cx, by, scale * (hd ? 1 : 2) * 0.9, { skin: L.skin ?? '#d9a27a', hair: L.hair ?? '#4a3020', face: mp.face ?? 1, back: mp.dir === 'up' && w.get(bo.mom, 'Mover')?.path.length > 0, lying: !!mb?.asleep, seed: e, picked: e === selected, ms: timeMs });
+      const sink = mb?.asleep ? 0 : WADE.get(bo.mom)?.sink ?? 0, swim = sink > 10;   // baja con ella en el agua; si ya no hace pie, lo lleva en la espalda, arriba del agua
+      if (!mb?.canoe) drawSwaddled(ctx, cx, by + sink * scale * (hd ? 1 : 0.5), scale * (hd ? 1 : 2) * 0.9, { skin: L.skin ?? '#d9a27a', hair: L.hair ?? '#4a3020', face: mp.face ?? 1, back: mp.dir === 'up' && w.get(bo.mom, 'Mover')?.path.length > 0, lying: !!mb?.asleep, seed: e, picked: e === selected, ms: timeMs, swim });
       continue;
     }
     if (ride && brain.canoe != null && w.get(brain.canoe, 'Boat')?.kind === 'umiak') by += umiakRock(w.get(brain.canoe, 'Boat'), timeMs) * TILE * cam.z / 32;   // se mece con el bote
@@ -543,7 +545,7 @@ export function* entityParts(ctx, w, cam, selected, timeMs, grid, alpha = 1) {
     }
     let sc = scale, drop = 0, shade = null;                                   // sc: lo que mide un punto del lienzo (las serpientes se pintan con el punto más fino); drop: cuántos sobresalen por debajo de los pies
     let img, dw, dh, iw, ih;                                                  // dw, dh: medida del animal; iw, ih: del lienzo que se dibuja
-    const wear = species === 'human' ? outfit(w, e, brain, grid) : null;           // lo que lleva puesto o cargado: casco, corona, fardo, pasto, la caza
+    const wear = species === 'human' ? unburden(outfit(w, e, brain, grid), w, e, brain, grid) : null;           // lo que lleva puesto o cargado: casco, corona, fardo, pasto, la caza
     if (hd && species === 'human' && (pose === 'lie' || pose === 'dead')) {   // aldeano acostado (dormido o muerto): el mismo cuerpo nuevo, acostado
       img = humanRig(p0, { x: rx, y: ry, t: timeMs / 1000, look, sex, young, old: lifeStage(w, e) === 'old', lie: pose === 'dead' ? 'dead' : fit ? 'writhe' : 'sleep', pick: e === selected, seed: (e * 0.6180339) % 1, fps: 30 });
       dw = 32 * scale; dh = 16 * scale; iw = (img.width - 2) * scale; ih = (img.height - 2) * scale;
@@ -875,6 +877,12 @@ function drawTree(ctx, cam, it, timeMs, grid, vw = 1e9, vh = 1e9) {
 }
 // Aldeano de cerca: lo que necesita su cuerpo procedural (hacia dónde va, qué hace, cómo está, qué mira, el terreno).
 // Lo que lleva puesto o cargado, dibujado con su cuerpo (rig-human.js).
+// Con un bebé en brazos no lleva armas ni la cesta grande: una bolsita al costado, y solo si tiene algo adentro (world/motherhood.js).
+function unburden(o, w, e, brain, grid) {
+  if (!laden(w, e, grid?.tickNow ?? 0)) return o;
+  const g = o.bag ? bagOf({}, w.get(e, 'Inventory')?.items, false) : null;
+  return { ...o, arms: null, sword: false, lance: false, shield: 0, helm: false, bag: g ? { ...g, n: 1 } : null };
+}
 function outfit(w, e, brain, grid) {
   const sol = w.get(e, 'Soldier'), job = brain?.job, inv = w.get(e, 'Inventory')?.items;
   const lain = job?.type === 'Bury' && job.arms ? w.get(job.dead, 'Carcass') : null, who = job?.arms ? heldBy(w, e) : null, hold = who != null ? heldLook(w, who, dressed(w, who, w.get(who, 'Genes') ?? { color: '#999999' }, grid), (who * 0.6180339) % 1) : null, load = hold ? 'person' : job?.type === 'Offer' && job.load ? (job.load === 'flowers' ? 'posy' : 'alms:' + job.load) : lain ? 'dead' : brain?.loaded ? 'pack' : job?.slab || (inv?.stone > 0 && !brain?.inside && ['Mine', 'Haul', 'Mason'].includes(job?.type) && w.get(e, 'Person')?.race === 'dwarf' && w.get(e, 'Mover')?.path.length) ? 'slab' : job?.orb ? 'orb' : job?.clay > 0 ? 'melt' : (job?.type === 'Caravan' && job.phase !== 'load' && !job.spread) || (job?.type === 'Envoy' && brain.envoy && Object.keys(brain.envoy.gift).length) ? 'pack' : job?.water > 0 && job.type === 'WaterHerd' ? 'bucket' : job?.type === 'Fodder' && job.phase === 'carry' ? (job.grain ? 'sheaf' : 'grass') : job?.type === 'Craft' && job.recipe === 'bread' && w.get(e, 'Mover')?.path.length && (job.phase === 'bring' || (job.phase === 'grind' && job.lots > 2)) ? (job.phase === 'bring' ? 'alms:bread' : 'sheaf') : (job?.type === 'Haul' || (job?.type === 'Farm' && w.get(e, 'Mover')?.path.length)) && inv?.wheat >= 10 ? 'sheaf' : job?.type === 'Iglu' && (job.phase === 'carry' || job.phase === 'lay') ? 'snow' : (job?.type === 'HuntGame' || job?.type === 'Flense' || job?.type === 'UnloadShip') && job.phase === 'home' ? 'game' : null;
@@ -957,7 +965,7 @@ function drawTown(ctx, w, t, st, grid, cam, p, ms, selected) {
 }
 // Alguien parado atrás de algo que lo tapa de la cintura para abajo: una baranda, un mostrador. X, foot: dónde apoya los pies; rail: hasta dónde se lo ve (null: entero).
 function drawBehind(ctx, w, e, grid, cam, X, foot, rail, rx, ry, S, ms, selected) {
-  const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sex = w.get(e, 'Sex')?.sex ?? 'F', look = dressed(w, e, w.get(e, 'Genes') ?? { color: '#999999' }, grid), wear = outfit(w, e, b, grid), near = cam.z >= HD_Z;
+  const b = w.get(e, 'Brain'), p = w.get(e, 'Position'), sex = w.get(e, 'Sex')?.sex ?? 'F', look = dressed(w, e, w.get(e, 'Genes') ?? { color: '#999999' }, grid), wear = unburden(outfit(w, e, b, grid), w, e, b, grid), near = cam.z >= HD_Z;
   const img = near ? villagerRig(w, e, p, rx, ry, look, sex, false, w.get(e, 'Mover'), b, ms, grid, e === selected, wear) : humanFar(look, sex, { seed: (e * 0.6180339) % 1, pose: 'stand', dir: p.dir ?? 'down', ...wear });
   const s = near ? S * BODY : S * BODY * 2, hh = img.height * s;
   const top = foot - hh + (near ? 2 : 1) * s, cut = rail != null ? Math.min(img.height, Math.floor((rail - top) / s)) : img.height;

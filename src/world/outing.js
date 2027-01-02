@@ -9,6 +9,7 @@
 //   sale nadie. Los de la guardia de noche no van: de día duermen. (Pedido del dueño, 2 ene.)
 // · Si le hace frente (holds): el que está de ronda o acompañando mide a la fiera antes de correr. Contra una sola se planta y la espanta
 //   (confront, en watch.js); contra la manada entera se va como cualquiera.
+import { offDuty } from './motherhood.js?v=944';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf } from '../ai/mind.js';
 import { fearFor } from '../ai/temper.js';
@@ -56,7 +57,7 @@ export function covered(ctx, e) {
   if ((w.get(e, 'Brain').alertUntil ?? 0) > tick || hostilesNear(w, village, tick, grid).length) return false;
   let stay = 0, out = 0;
   for (const o of w.query('Soldier', 'Health', 'Brain', 'Position')) {
-    if (o === e || townOf(w, o) !== (village.id ?? 0) || nightWatch(w, o) || !fit(w, o)) continue;
+    if (o === e || townOf(w, o) !== (village.id ?? 0) || nightWatch(w, o) || !fit(w, o) || offDuty(w, o, tick)) continue;
     if (w.get(o, 'Brain').job?.type === 'Escort') out++; else if (Math.hypot(at(w, o).x - c[0], at(w, o).y - c[1]) < 30) stay++;
   }
   return stay > out;
@@ -69,7 +70,7 @@ function allowedBy(ctx, e, who) {
 }
 // ¿Va? { how: 'quiere' } | { how: 'permiso', by } | null.
 export function mayEscort(ctx, e, who) {
-  const { w, tick, clock } = ctx; if (clock.isNight || nightWatch(w, e) || !fit(w, e) || !covered(ctx, e)) return null;
+  const { w, tick, clock } = ctx; if (clock.isNight || nightWatch(w, e) || !fit(w, e) || offDuty(w, e, tick) || !covered(ctx, e)) return null;
   const m = mindOf(w, e), will = 0.3 * m.bold + 0.35 * m.social + 0.9 * opinion(w, e, who) + 0.4 * mood(e, who, Math.floor(tick / 450));
   if (will > 0.55) return { how: 'quiere' };
   if (will < 0.25) return null;                                          // no tiene nada de ganas: ni lo pregunta

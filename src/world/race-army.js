@@ -1,6 +1,7 @@
 // Los guerreros de las razas: orcos, enanos, elfos y aliens forman los suyos en su pueblo, como la gente forma soldados (military.js). No se sueltan desde el menú.
 // Nadie los alista: cada adulto piensa si es para eso (will), y da el paso el que más ganas tiene, mientras haga falta otro. Usan la misma ficha que el soldado
 // (componente Soldier) con el arma de su raza (data/race-arms.js), que se hacen en su taller o en la fragua (ai/jobs/army-jobs.js).
+import { unfit } from './motherhood.js?v=944';
 import { knowsWar } from './tidings.js?v=944';
 import { guardK } from './customs.js?v=944';
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
@@ -36,7 +37,7 @@ export function armySystem(w, grid, v, tick) {
   for (const s of S) { const why = quitsArms(w, s, rulerOf(w, v), alert, LOVE[v.race], tick); if (why) { w.remove(s, 'Soldier'); w.get(s, 'Brain').armsNo = tick + 6 * TPD; log(v, tick, `${nameOf(w, s)} dejó de ser ${warriorWord(w, s, v)}: ${why}`); return; } }
   if (S.length < want && tick >= (v.nextWarrior ?? 0)) {
     const sees = e => (v.threatUntil ?? 0) > tick || (war && knowsWar(w, e, tick));   // el que no se enteró de la guerra no se alista por ella
-    let who = null, best = war ? 0.36 : 0.44; for (const e of L) { if (w.has(e, 'Soldier') || !fit(w, e) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = will(w, v, e, sees(e)); if (k > best) { best = k; who = e; } }
+    let who = null, best = war ? 0.36 : 0.44; for (const e of L) { if (w.has(e, 'Soldier') || !fit(w, e) || unfit(w, e, tick) || tick < (w.get(e, 'Brain').armsNo ?? 0)) continue; const k = will(w, v, e, sees(e)); if (k > best) { best = k; who = e; } }
     if (who == null) return;
     const why = whyArms(w, who, war && knowsWar(w, who, tick), sees(who));
     w.add(who, 'Soldier', { xp: 0, weapon: null, kills: 0, why, since: tick }); v.nextWarrior = tick + (war ? 300 : TPD / 2);

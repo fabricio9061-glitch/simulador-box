@@ -5,6 +5,7 @@ import { BED, FRESH, SPENT, sleeps } from './sleep.js';
 import { cheerScores } from '../world/renown.js?v=944';
 import { onesOf } from '../world/kinds.js';
 import { birthJob } from './jobs/birth-jobs.js';
+import { dutyScores } from '../world/motherhood.js?v=944';
 import { carryState, carryScores } from './jobs/carry-jobs.js?v=944';
 import { captiveScores, captiveState } from './jobs/captive-jobs.js?v=944';
 import { saveScores } from './jobs/save-kid-jobs.js?v=944';
@@ -863,6 +864,7 @@ export function think(ctx, e) {
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break && !ctx.village?.evac) carryScores(ctx, e, scores);   // hay un herido tirado: ¿va a ayudarlo?
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) captiveScores(ctx, e, scores);   // uno se le rindió, o hay un preso que atender
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) leanScores(ctx, e, scores);   // no tiene casa: un refugio de ramas (world/lean-to.js)
+  if (ctx.w.has(e, 'Person')) dutyScores(ctx, e, scores);          // con un bebé en brazos, o por parir, nadie hace guardia (world/motherhood.js)
   if (ctx.w.has(e, 'Person')) saveScores(ctx, e, scores);          // hay un chico en peligro: ¿se anima a ir?
   unbindScores(ctx, e, scores);                                   // uno de los suyos quedó pegado en una telaraña o en las raíces
   if (ctx.w.has(e, 'Person') && !ctx.w.get(e, 'Mood')?.break) cheerScores(ctx, e, scores);   // festejar una hazaña (world/renown.js)

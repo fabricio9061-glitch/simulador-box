@@ -7,6 +7,7 @@
 // Si le ganan las ganas, se planta o va a ayudar; si no, escapa como siempre. Por eso uno solo y sin nada suele correr, y
 // tres vecinos con hacha lo corren entre todos. El guardia, además, siente que cuidar al pueblo le toca a él: acude desde lejos
 // y contra cualquiera que ataque. El animal también siente: con cada golpe le crece el miedo, y se va.
+import { unfit } from '../world/motherhood.js?v=944';
 import { careK } from './lived.js?v=944';
 import { SPECIES } from '../data/species.js';
 import { heart } from '../world/renown.js?v=944';
@@ -68,12 +69,13 @@ export function standScore(ctx, e, o) {
   if (b.asleep && !guard || b.inside && !guard || lifeStage(w, e) === 'young' || o.FleeFire > 0 || (w.get(e, 'Sick')?.severity ?? 0) > 0.3 || hp.hp < hp.max * 0.35) return 0;
   const p = spot(w, e), m = mindOf(w, e), now = b.job?.type === 'Stand', bare = armedOf(w, e) <= 0, c = village?.center, firm = staying(village, tick) ? FIRM * (0.4 + m.bold) : 0;   // decidieron quedarse y defenderse (world/safe-place.js)
   const near = pals(w, e, p), alone = !near.some(o => far(p, spot(w, o)) < 5), brave = 0.25 * heart(w, e, near.filter(o => far(p, spot(w, o)) < 9));   // «nos quedamos y nos defendemos» vale entre varios: uno solo no se planta por eso
-  let best = 0, pick = null;
+  let best = 0, pick = null; const tender = w.has(e, 'Person') && unfit(w, e, tick);
   for (const { x, v } of foes) {
     const X = byKey(w, x); if (!aliveX(w, X) || (b.unreach?.x === x && tick < b.unreach.until)) continue;
     const q = at(w, X), d = far(p, q), mine = now && b.job.foe === x;
     if (guard && c ? d > POST || (Math.hypot(q.x - c[0], q.y - c[1]) > POST && d > HELP) : d > HELP) continue;   // el guardia acude desde la otra punta del pueblo
     if (v !== e && !mine && !guard && far(p, q) > 5 && !(typeof X === 'number' && perceives(w, e, X, d, q)) && tick >= (b.alertUntil ?? 0)) continue;   // ni lo vio ni oyó el grito
+    if (tender && !mine && (d > 2.2 || (v !== e && w.get(v, 'Family')?.mother !== e))) continue;   // con el bebé en brazos no va a pelear por otros, y si todavía puede escapar con él, escapa
     const dread = fearFor(w, e, X, tick, 0), old = 0.7 * grudge(b, x, tick) * (m.bold - 0.35);   // el rencor anima solo contra el que puede: a un oso que ya lo lastimó no se le planta por eso
     const want = careFor(w, e, v) * (0.75 + 0.9 * m.bold) + (guard && v !== e ? DUTY : 0) + (alone ? 0 : firm) + brave - 1.1 * dread - (bare ? 0.35 : 0) + (mine ? 0.2 : 0) + old * (old > 0 ? Math.max(0, 1 - 2 * dread) : 1) - 0.6 * liking(b, x, tick) - d * 0.01;
     // (a ese ya lo conoce: el valiente que se la tiene jurada se le planta con más ganas, al miedoso le tiemblan las piernas)

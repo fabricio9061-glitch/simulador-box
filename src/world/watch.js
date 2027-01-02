@@ -17,6 +17,7 @@ import { mindOf, aName, perceives, remember } from '../ai/mind.js';
 import { fearFor, idOf, aliveX, keyOf, byKey } from '../ai/temper.js';
 import { inTown, warWith } from './invaders.js?v=944';
 import { nameOf } from './family.js';
+import { offDuty } from './motherhood.js?v=944';
 
 const REACH = 5, SIGHT = 11, STEPS = 28;     // REACH: hasta cuántas casillas afuera de la frontera le importa lo que se acerca; STEPS: en cuántos tramos se parte la vuelta
 const BEASTS = new Set(['lion', 'wolf', 'bear']), PROWL = new Set(['jaguar', 'polar']);
@@ -28,11 +29,11 @@ const hidden = (o, k, value) => Object.defineProperty(o, k, { value, writable: t
 
 // ---- los turnos ----
 export const fit = (w, e) => { const h = w.get(e, 'Health'); return h.hp > h.max * 0.4 && (w.get(e, 'Sick')?.severity ?? 0) < 0.3 && !w.get(e, 'Mood')?.break; };
-const mates = (w, e, vid) => [...w.query('Soldier', 'Health', 'Brain', 'Position')].filter(o => o !== e && townOf(w, o) === vid && fit(w, o));
+const mates = (w, e, vid, tick) => [...w.query('Soldier', 'Health', 'Brain', 'Position')].filter(o => o !== e && townOf(w, o) === vid && fit(w, o) && !offDuty(w, o, tick));   // la que lleva un bebé no cubre ningún turno: otro lo nota y lo toma si quiere
 export function turnOf(ctx, e) {
   const { w, tick, village } = ctx, b = w.get(e, 'Brain'), W = b.watch;
   if (W && tick < W.until && tick % 40 >= 20) return W.turn;             // lo piensa de a ratos
-  const others = mates(w, e, village?.id ?? 0), night = others.filter(o => w.get(o, 'Brain').watch?.turn === 'night').length;
+  const others = mates(w, e, village?.id ?? 0, tick), night = others.filter(o => w.get(o, 'Brain').watch?.turn === 'night').length;
   const gap = !night ? 'night' : night === others.length ? 'day' : null;   // nadie de noche, o todos: se nota
   if (W && tick < W.until && (!gap || gap === W.turn)) return W.turn;
   const m = mindOf(w, e), like = 0.5 + 0.4 * (m.nervous - 0.5) - 0.4 * (m.social - 0.5) + (((e * 0.6180339) % 1) - 0.5) * 0.3 + (W?.turn === 'night' ? 0.08 : 0);
@@ -190,7 +191,7 @@ export const WATCH_JOBS = {
   Watch: {
     label: 'De guardia',
     start(ctx, e, job) {
-      const { w, village, clock } = ctx, others = mates(w, e, village?.id ?? 0).map(o => w.get(o, 'Brain').job).filter(j => j?.type === 'Watch');
+      const { w, village, clock, tick } = ctx, others = mates(w, e, village?.id ?? 0, tick).map(o => w.get(o, 'Brain').job).filter(j => j?.type === 'Watch');
       job.edge = !others.some(j => j.edge) || (others.some(j => !j.edge)); job.dark = clock.isNight; job.left = 0; job.legs = 0;
       job.ok = job.edge ? nextStep(ctx, e, job) || !(job.edge = false) && aroundHomes(ctx, e, job) : aroundHomes(ctx, e, job);
     },
