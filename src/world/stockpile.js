@@ -23,7 +23,7 @@ export function removePileAt(w, grid, village, x, y) {
   for (const e of list) {
     const p = w.get(e, 'Position');
     if (!p || Math.floor(p.x) !== x || Math.floor(p.y) !== y) continue;
-    w.destroy(e); grid.blocked[y * grid.w + x] = 0;
+    w.destroy(e); grid.blocked[y * grid.w + x] = 0; grid.buildVersion++;
     village.piles = list.filter(o => o !== e);
     return true;
   }

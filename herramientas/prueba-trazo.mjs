@@ -1,0 +1,99 @@
+// node herramientas/prueba-trazo.mjs   (Playwright con Chromium, como revisar.mjs)
+// Usa las herramientas del juego y comprueba las casillas del mapa, con independencia del dibujo del pincel.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import { TILE } from '../src/render/terrain-render.js';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const raiz = fileURLToPath(new URL('../', import.meta.url));
+const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2', '.png': 'image/png' };
+
+test('Cercas sin huecos al soltar, agua protegida y acopio derribado en pausa', async t => {
+  const servidor = http.createServer(async (req, res) => {
+    try {
+      const f = path.join(raiz, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
+      if (!f.startsWith(raiz)) throw new Error();
+      const datos = await readFile(f);
+      res.writeHead(200, { 'content-type': tipos[path.extname(f)] ?? 'application/octet-stream' }).end(datos);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(ok => servidor.listen(0, '127.0.0.1', ok));
+  t.after(() => servidor.close());
+  const sistema = !existsSync(chromium.executablePath()) && existsSync('/usr/bin/chromium');
+  const nav = await chromium.launch(sistema ? { executablePath: '/usr/bin/chromium', args: ['--disable-gpu'] } : {});
+  t.after(() => nav.close());
+  const pag = await nav.newPage({ viewport: { width: 1280, height: 800 } }), errores = [];
+  pag.on('pageerror', e => errores.push(e.message));
+  await pag.addInitScript(() => {
+    window.claude = { hot: { data: { seed: 2026, size: 0, start: 'god' } } };
+  });
+  await pag.goto(`http://127.0.0.1:${servidor.address().port}/?jugar&sprites=2d`);
+  await pag.waitForFunction(() => window.__sb?.playing, null, { timeout: 120000 });
+  const { origen, agua, cerca } = await pag.evaluate(async () => {
+    const s = __sb, g = s.grid;
+    s.clock.speed = 0;
+    s.summon(g.w >> 1, g.h >> 1);   // el acopio necesita un pueblo
+    if (!s.village?.center) throw new Error('No se formó el pueblo');
+    const { canPile } = await import('/src/world/stockpile.js'), { BUILD } = await import('/src/world/build.js');
+    const { B } = await import('/src/world/biomes.js');
+    const mar = g.map.bio.findIndex(b => b === B.deep);
+    const libre = (x, y) => canPile(g, x, y) && !g.drawnOver?.has(y * g.w + x);
+    for (let y = 2; y < g.h - 6; y++) for (let x = 2; x < g.w - 10; x++) {
+      if (!libre(x, y)) continue;
+      if (Array.from({ length: 40 }, (_, i) => libre(x + i % 8, y + Math.floor(i / 8))).every(Boolean)) {
+        return { origen: [x, y], agua: [mar % g.w, Math.floor(mar / g.w)], cerca: BUILD.FENCE };
+      }
+    }
+    throw new Error('Falta un claro de prueba');
+  });
+  assert.ok(agua[0] >= 0, 'hay agua profunda en la isla');
+  const [x, y] = origen, acopio = [x + 7, y + 2];
+  const elegir = id => pag.locator(`.tiles [data-t="${id}"]`).click();
+  const leer = (x, y) => pag.evaluate(([x, y]) => {
+    const g = __sb.grid, i = y * g.w + x;
+    return [g.built[i], g.plan[i], g.blocked[i]];
+  }, [x, y]);
+  // La captura del puntero debe ser real. Enviamos solo presión y suelta para simular un arrastre muy rápido.
+  const sesion = await pag.context().newCDPSession(pag);
+  const trazo = async (desde, hasta = desde) => {
+    const puntos = await pag.evaluate(([a, b, tile]) => {
+      const el = document.getElementById('stage'), c = __sb.cam, r = el.getBoundingClientRect();
+      c.z = 5;
+      const lado = tile * c.z;
+      c.x = el.clientWidth / 2 - (a[0] + 0.5) * lado; c.y = el.clientHeight * 0.4 - (a[1] + 0.5) * lado;
+      return [a, b].map(([x, y]) => ({ x: r.left + c.x + (x + 0.5) * lado, y: r.top + c.y + (y + 0.5) * lado }));
+    }, [desde, hasta, TILE]);
+    for (const [i, type] of ['mousePressed', 'mouseReleased'].entries()) {
+      await sesion.send('Input.dispatchMouseEvent', { type, ...puntos[i], button: 'left', buttons: 1 - i, clickCount: 1 });
+    }
+  };
+  await pag.locator('.dock [data-c="build"]').click();
+  await elegir('pile');
+  await trazo(acopio);
+  assert.equal((await leer(...acopio))[2], 1, 'se colocó el acopio');
+  const tick = await pag.evaluate(() => { __sb.simulate(1); return __sb.clock.tick; });
+  await elegir('erase');
+  await trazo(acopio);
+  assert.deepEqual(await leer(...acopio), [0, 0, 0], 'quedó libre el acopio');
+  await elegir('fence');
+  await trazo(acopio);
+  assert.equal((await leer(...acopio))[0], cerca, 'en pausa se puede poner una cerca donde estaba el acopio');
+  await trazo(agua);
+  assert.deepEqual((await leer(...agua)).slice(0, 2), [0, 0], 'no se construye en el agua');
+  await trazo(origen, [x + 4, y]);
+  for (let i = 0; i <= 4; i++) assert.equal((await leer(x + i, y))[0], cerca, `cerca horizontal en el paso ${i}`);
+  await trazo([x, y + 1], [x + 3, y + 4]);
+  for (let i = 0; i <= 3; i++) {
+    const a = x + i, b = y + i + 1;
+    assert.equal((await leer(a, b))[0], cerca, `cerca diagonal en el paso ${i}`);
+    if (i) assert.ok((await leer(a - 1, b))[0] === cerca || (await leer(a, b - 1))[0] === cerca, `diagonal sin hueco en el paso ${i}`);
+  }
+  assert.equal(await pag.evaluate(() => __sb.clock.tick), tick, 'el juego siguió en pausa');
+  assert.deepEqual(errores, []);
+});

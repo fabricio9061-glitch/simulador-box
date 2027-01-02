@@ -279,7 +279,8 @@ import { shieldLeft } from './world/shield.js';
 import { potterySystem, silt, upgradeOf, houseLook } from './world/pottery.js';
 import { smokeSystem } from './world/succor.js';
 import { militarySystem, rankOf, attackOf, WEAPONS } from './world/military.js';
-import { buildSystem, placePlan, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind, BUILD } from './world/build.js';
+import { drawings, refreshCovered } from './world/drawn-room.js';
+import { buildSystem, placePlan, planObstacle, demolish, KINDS, ITEM_NAMES, RESOURCES, bigKind, BUILD } from './world/build.js';
 import { roadSystem, roadCounts } from './world/roads.js';
 import { townSystem } from './world/town.js';
 import { streetSystem } from './world/townplan.js';
@@ -2524,7 +2525,7 @@ function frame(now) {
 
 // ---- entrada ----
 const PHONE = matchMedia('(max-width:700px),(max-height:520px)');
-let dragging = false, lastPt = null, moved = 0, lastTile = null;
+let dragging = false, lastPt = null, moved = 0, lastTile = null, missed = null;
 // Táctil: dos dedos acercan y mueven el mapa (pellizco); mantener apretado abre el menú rápido; tocar muestra la casilla.
 const touchPts = new Map();
 let pinch = null, pressTimer = 0, tipTimer = 0, swallowClick = false;
@@ -2548,7 +2549,7 @@ stage.addEventListener('pointerdown', e => {
   }
   radial.close();
   stage.setPointerCapture(e.pointerId);
-  dragging = true; moved = 0; lastPt = [e.offsetX, e.offsetY];
+  dragging = true; moved = 0; missed = null; lastPt = [e.offsetX, e.offsetY];
   if (e.pointerType !== 'mouse') {
     showInfo(e.offsetX, e.offsetY, true);
     if (tool.id === 'move') {
@@ -2870,6 +2871,11 @@ stage.addEventListener('pointerup', e => {
     else if (isDrop(tool)) { const ids = world.nextId; if (tool.spawn) spawnAt(x, y); else bugTool(x, y, true); if (world.nextId > ids && !NOT_FREED.has(tool.id)) { feats.freed(tool.id); lookFeats(); } }
   }
   if (!wasPinch) startStroke();                                     // un toque corto también pinta
+  // Puede faltar el último pointermove, sobre todo al levantar el dedo tras un trazo corto.
+  if (!wasPinch && dragging && !panOnly && (lineTool(tool) || tool.erase)) {
+    if (lastPt && (e.offsetX !== lastPt[0] || e.offsetY !== lastPt[1])) buildAt(e.offsetX, e.offsetY);
+    if (missed) toast(`${tool.label} · ${missed}`, 2600);
+  }
   dragging = false;
 });
 stage.addEventListener('pointercancel', e => { endTouch(e); release(); dropWaiting(); dragging = false; });
@@ -2921,7 +2927,7 @@ function zoneAt(sx, sy) {
   const [tx, ty] = tileAt(sx, sy), r = Math.max(0, brushSize - 1);
   const town = townToBuild(); if (!town) return;
   if (tool.zone === 'pile') {                                      // zona de acopio: casilla por casilla
-    if (canPile(grid, tx, ty) && lineFits(grid, ty * grid.w + tx, 0)) { makePile(world, grid, town, tx, ty); if (town.piles.length === 1) toast('Zona de acopio: los aldeanos dejarán aquí lo que junten si les queda más cerca que el almacén'); }
+    if (canPile(grid, tx, ty) && lineFits(grid, ty * grid.w + tx, 0)) { makePile(world, grid, town, tx, ty); refreshCovered(grid, drawings(grid, world)); if (town.piles.length === 1) toast('Zona de acopio: los aldeanos dejarán aquí lo que junten si les queda más cerca que el almacén'); }
     return;
   }
   for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r && zoneFarm(grid, tx + x, ty + y, town.id ?? 0)) { const i = (ty + y) * grid.w + tx + x; markHand(grid, i); if (instant()) plowNow(grid, i, clock.tick); }
@@ -2970,6 +2976,25 @@ function raceWorkAt(sx, sy) {
   askRace(sw, grid, town, work, x, y);
   toast(`${work.label}: la obra queda en manos de ${name}${Math.hypot(town.center[0] - x, town.center[1] - y) > FAR_WORK ? '. Les queda lejos: puede que nadie quiera ir' : ''}`, 3000);
 }
+const lineTool = t => t.build && !bigKind(t.build) && t.build !== BUILD.BRIDGE;
+const STOP = {
+  water: 'Hay agua', terrain: 'Terreno intransitable', bridge: 'Hay un puente', cave: 'Entrada de una cueva u osera',
+  rock: 'Roca de montaña', farm: 'Hay un campo', building: 'Lugar ocupado', ore: 'Hay una piedra o mineral',
+  planned: 'Ya hay un plano', placed: 'Ya está construido',
+};
+function lineStop(x, y) {
+  if (!grid.inside(x, y)) return 'outside';
+  const i = y * grid.w + x;
+  if (instant() && grid.plan[i] === tool.build) return null;
+  if (!lineFits(grid, i, tool.build)) return grid.ore?.[i] ? 'ore' : 'building';
+  return planObstacle(grid, x, y, tool.build);
+}
+const eraseRadius = () => Math.max(0, brushSize - 2);
+function eraseBuilding(x, y) {
+  if (!instant() || !grid.inside(x, y)) return null;
+  const i = y * grid.w + x;
+  return grid.farm[i] || grid.plan[i] || grid.road[i] === 3 || (grid.built[i] && grid.built[i] !== BUILD.PLAZA) ? null : buildingAt(world, grid, x, y);
+}
 // Cercas, muros y puertas se trazan en línea casilla por casilla (sin saltos al arrastrar rápido).
 function buildAt(sx, sy) {
   if (bigKind(tool.build)) {                                        // choza o cuartel: uno por clic, en un lugar con espacio
@@ -2987,21 +3012,37 @@ function buildAt(sx, sy) {
   }
   if (tool.build === BUILD.BRIDGE) { if (!lastTile) bridgeTap(...(lastTile = tileAt(sx, sy)), null); return; }   // uno por toque
   const [tx, ty] = tileAt(sx, sy), [fx, fy] = lastTile ?? [tx, ty];
-  if (tool.erase && !lastTile && instant() && grid.inside(tx, ty)) {   // en Modo Dios, un toque sobre un edificio lo saca. Solo al apoyar: arrastrando se borran cercas y caminos sin llevarse la casa de al lado
-    const i = ty * grid.w + tx, d = grid.farm[i] || grid.plan[i] || grid.road[i] === 3 || (grid.built[i] && grid.built[i] !== BUILD.PLAZA) ? null : buildingAt(world, grid, tx, ty);
+  if (tool.erase && !lastTile) {   // Solo al apoyar. Al arrastrar se borran cercas sin llevarse la casa de al lado.
+    const d = eraseBuilding(tx, ty);
     if (d) { const no = takeDown(world, grid, village, d, clock.tick); if (no) toast(no, 3500); else { territorySystem(grid, village, clock.tick, true); noOverlap(grid, world, clock.tick); showPanel(); } lastTile = [tx, ty]; return; }
   }
   const n = Math.max(Math.abs(tx - fx), Math.abs(ty - fy));
-  let px = fx, py = fy;
-  for (let s = 0; s <= n; s++) {
+  let px = fx, py = fy, changed = false;
+  const towns = tool.erase ? allVillages(village) : null;
+  for (let s = lastTile ? 1 : 0; s <= n; s++) {
     const x = Math.round(fx + (tx - fx) * (n ? s / n : 0)), y = Math.round(fy + (ty - fy) * (n ? s / n : 0));
     if (x !== px && y !== py) apply(x, py);                         // sin diagonales: la cerca queda cerrada
     apply(x, y); px = x; py = y;
   }
   lastTile = [tx, ty];
+  // Si está en pausa, no habrá un paso de la simulación para liberar el lugar del acopio o las ruinas.
+  if (changed) refreshCovered(grid, drawings(grid, world));
   function apply(x, y) {
-    if (tool.erase) { const r = Math.max(0, brushSize - 2); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { demolish(grid, x + dx, y + dy); clearRuinAt(world, grid, x + dx, y + dy); for (const v of allVillages(village)) removePileAt(world, grid, v, x + dx, y + dy); } }
-    else placeWork(x, y);
+    if (!tool.erase) {
+      if (!placeWork(x, y) && !missed) {
+        const why = lineStop(x, y);
+        if (why !== 'placed' && why !== 'planned') missed = STOP[why];
+      }
+      return;
+    }
+    const r = eraseRadius();
+    for (let ty = Math.max(0, y - r); ty <= Math.min(grid.h - 1, y + r); ty++) {
+      for (let tx = Math.max(0, x - r); tx <= Math.min(grid.w - 1, x + r); tx++) {
+        demolish(grid, tx, ty);
+        if (clearRuinAt(world, grid, tx, ty)) changed = true;
+        for (const v of towns) if (removePileAt(world, grid, v, tx, ty)) changed = true;
+      }
+    }
   }
 }
 // Terreno → Flores, Panal, Hormiguero y Termitero. Vida → Mariposas, Saltamontes, Patos, Ranas, Búho, Águila, Golondrinas y Tiburón.

@@ -66,11 +66,28 @@ export const blocks = (grid, i, gates) => {
   return b === BUILD.FENCE || b === BUILD.WALL || b === BUILD.PALISADE || (b === BUILD.GATE && !gates);
 };
 
-export function placePlan(grid, x, y, kind, owner = 0) {
-  if (kind === BUILD.BRIDGE ? !waterTile(grid, x, y) : !grid.terrainPassable(x, y) || grid.built[y * grid.w + x] === BUILD.BRIDGE || onCave(grid, x, y) || (kind !== BUILD.ROAD && onRock(grid, x, y))) return false;   // encima de una cueva o de la montaña no se levanta nada
+// La vista previa consulta las mismas condiciones que el plano, sin reservar ni reemplazar nada.
+export function planObstacle(grid, x, y, kind) {
+  if (!grid.inside(x, y)) return 'outside';
   const i = y * grid.w + x;
-  if (grid.blocked[i] || grid.farm[i] !== FARM.NONE || grid.built[i] === kind || grid.plan[i] === kind) return false;
-  if (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE) return false;
+  if (kind === BUILD.BRIDGE) {
+    if (!waterTile(grid, x, y)) return 'land';
+  } else {
+    if (!grid.terrainPassable(x, y)) return grid.map.bio[i] < B.beach ? 'water' : 'terrain';
+    if (grid.built[i] === BUILD.BRIDGE) return 'bridge';
+    if (onCave(grid, x, y)) return 'cave';
+    if (kind !== BUILD.ROAD && onRock(grid, x, y)) return 'rock';
+  }
+  if (grid.blocked[i]) return 'building';
+  if (grid.farm[i] !== FARM.NONE) return 'farm';
+  if (grid.built[i] === kind || (kind === BUILD.ROAD && grid.road[i] === ROAD.STONE)) return 'placed';
+  if (grid.plan[i] === kind) return 'planned';
+  return null;
+}
+
+export function placePlan(grid, x, y, kind, owner = 0) {
+  if (planObstacle(grid, x, y, kind)) return false;
+  const i = y * grid.w + x;
   const upgrade = grid.built[i] === BUILD.PALISADE && kind === BUILD.WALL;    // la empalizada sigue en pie hasta que esté el muro
   if (grid.built[i] && !upgrade) { grid.built[i] = BUILD.NONE; grid.buildVersion++; }   // reemplazar: se derriba lo anterior
   if (!grid.plan[i]) grid.planList.push(i);
