@@ -1,24 +1,24 @@
 // Íconos de lo que se construye: el mismo dibujo que se ve en el mapa, a la mitad, para la ficha de cada edificio y para la pestaña
 // Construir. Si un edificio se redibuja, su ícono cambia solo.
-import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=929';
-import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=929';
-import { godById } from '../world/faith.js?v=929';
-import { tombFrame } from '../render/tombs.js?v=929';
-import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=929';
-import { packIcon, riseIcon } from '../render/race-start.js?v=929';
-import { townPic } from '../render/race-town.js?v=929';
-import { alienIcon } from '../render/alien-camp.js?v=929';
-import { elfIcon } from '../render/elf-grove.js?v=929';
-import { neanderIcon } from '../render/neander-camp.js?v=929';
-import { orcIcon } from '../render/orc-camp.js?v=929';
-import { dwarfIcon } from '../render/dwarf-camp.js?v=929';
-import { iglooArt, cacheArt } from '../render/ice-camp.js?v=929';
-import { bridgeFrame } from '../render/bridge.js?v=929';
-import { wallArt } from '../render/walls.js?v=929';
+import { buildingFrame, hallFrame, houseFrame } from '../render/houses.js?v=930';
+import { altarFrame, shrineView, templeFrame } from '../render/shrine.js?v=930';
+import { godById } from '../world/faith.js?v=930';
+import { tombFrame } from '../render/tombs.js?v=930';
+import { campFrame, pierFrame, pileFrame, plazaFrame, firePitFrame, wellFrame } from '../render/yard.js?v=930';
+import { packIcon, riseIcon } from '../render/race-start.js?v=930';
+import { townPic } from '../render/race-town.js?v=930';
+import { alienIcon } from '../render/alien-camp.js?v=930';
+import { elfIcon } from '../render/elf-grove.js?v=930';
+import { neanderIcon } from '../render/neander-camp.js?v=930';
+import { orcIcon } from '../render/orc-camp.js?v=930';
+import { dwarfIcon } from '../render/dwarf-camp.js?v=930';
+import { iglooArt, cacheArt, lampArt, umiakPic } from '../render/ice-camp.js?v=930';
+import { bridgeFrame } from '../render/bridge.js?v=930';
+import { wallArt } from '../render/walls.js?v=930';
 import { STEPS, troughArt } from '../render/troughs.js';
-import { framed } from '../render/build-kit.js?v=929';
-import { half } from '../render/plants.js?v=929';
-import { fitIcon } from './icons-hd.js?v=929';
+import { framed } from '../render/build-kit.js?v=930';
+import { half } from '../render/plants.js?v=930';
+import { fitIcon } from './icons-hd.js?v=930';
 
 function stack(w, h, ...parts) {                                            // varios dibujos en un mismo lienzo
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -60,6 +60,7 @@ const ART = {
   orcTent: () => orcIcon('tent'), orcHalf: () => orcIcon('half'), orcTotem: () => orcIcon('totem'), orcPit: () => orcIcon('pit'), orcRing: () => orcIcon('ring'), orcLoad: () => orcIcon('load'),
   dwarfHome: () => dwarfIcon('home'), dwarfDeep: () => dwarfIcon('yard'), dwarfCity: () => dwarfIcon('city'), dwarfCarved: () => dwarfIcon('bighome'), dwarfForge2: () => dwarfIcon('bigforge'), dwarfHalf: () => dwarfIcon('half'), dwarfGate: () => dwarfIcon('gate'), cellar: () => dwarfIcon('cellar'), forge: () => dwarfIcon('forge'), stele: () => dwarfIcon('stele'),
   pod: () => alienIcon('pod'), podHalf: () => alienIcon('half'), dome: () => alienIcon('dome'), antenna: () => alienIcon('antenna'), cradle: () => alienIcon('cradle'), podBig: () => alienIcon('bigpod'), scope: () => alienIcon('scope'), alienSpire: () => alienIcon('spire1'), alienCity: () => alienIcon('skycity'), capsule: () => alienIcon('capsule'),
+  skinBoat: () => half(framed(umiakPic(7))), fatLamp: () => lampArt(),
   igloo: () => iglooArt(1, false), iglooHalf: () => iglooArt(0.5, false), cache: () => framed(cacheArt(() => 8)), pile: () => framed(pileFrame(2, 2, 1)), stash: () => ART.pile(),
   plaza: () => half(stack(80, 80, [plazaFrame(), 0, 0], [firePitFrame(true, 0), 24, 18])),
   dock: () => { const p = pierFrame('E', 1); return stack(p.c.width, p.c.height, [p.u, 0, 0], [p.c, 0, 0]); },

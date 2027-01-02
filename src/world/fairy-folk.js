@@ -16,9 +16,9 @@ import { lifeStage } from '../entities/spawn.js';
 import { cover, inView, tallC, tallOf } from './view.js';
 import { feel } from './feelings.js';
 import { opinion } from './social.js';
-import { pick, marked, laughedAt, legendOf } from './wonder.js?v=929';
+import { pick, marked, laughedAt, legendOf } from './wonder.js?v=930';
 import { nameOf } from './family.js';
-import { fairies, favorOf, veiled, openRing, dancersAt, lentBy, tell, GIFT_KEEPS } from './fairies.js?v=929';
+import { fairies, favorOf, veiled, openRing, dancersAt, lentBy, tell, GIFT_KEEPS } from './fairies.js?v=930';
 
 const AGAIN = 0.2 * TPD, LAST = 8 * TPD;
 export const OFFER = ['milk', 'honey', 'bread', 'berries'];                // lo que se les dejaba, de lo que más les gusta a lo que menos

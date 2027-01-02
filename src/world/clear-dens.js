@@ -57,8 +57,8 @@ function castleAshore(w, grid, v) {
 export function clearDens(w, grid, villages) {
   const W = grid.w, fence = [];
   let n = 0;
-  for (const v of villages) if (!v.race && castleAshore(w, grid, v)) n++;   // las razas no hacen castillo: sus casas pueden ir cerca del centro
-  for (const v of villages) if (v.center && !v.race) for (const e of [...w.query('Structure', 'Position')]) {   // antes de la v346, una casa podía quedar encimada con el castillo
+  for (const v of villages) if (!v.race && !v.ice && castleAshore(w, grid, v)) n++;   // las razas y los de la isla de hielo no hacen castillo: sus casas pueden ir cerca del centro (hasta la v929 los iglús cambiaban de lugar al abrir la partida)
+  for (const v of villages) if (v.center && !v.race && !v.ice) for (const e of [...w.query('Structure', 'Position')]) {   // antes de la v346, una casa podía quedar encimada con el castillo
     const st = w.get(e, 'Structure'), q = w.get(e, 'Position'), x = Math.floor(q.x), y = Math.floor(q.y);
     if (e !== v.storage && MOVABLE.has(st.kind) && (st.village ?? 0) === (v.id ?? 0) && onCastle(x - v.center[0], y - v.center[1]) && moveHome(grid, w, v, e, x, y)) n++;
   }
@@ -99,7 +99,7 @@ export function clearDens(w, grid, villages) {
       grid.blocked[y * W + x] = 0; w.destroy(e); v[st.kind] = null; grid.buildVersion++; n++;
       continue;
     }
-    if (!MOVABLE.has(st.kind) || st.cave != null || !(rock || (grid.caves ?? []).some(c => covers(c, x, y)))) continue;
+    if (!MOVABLE.has(st.kind) || st.cave != null || st.igloo || !(rock || (grid.caves ?? []).some(c => covers(c, x, y)))) continue;
     if (moveHome(grid, w, v, e, x, y)) n++;
   }
   if (walls) for (const v of villages) if (v.walled && v.center) planWalls(w, grid, v, villages[0]);   // la muralla se cierra por el borde de la montaña
