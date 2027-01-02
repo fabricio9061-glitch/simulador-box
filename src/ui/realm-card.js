@@ -1,10 +1,10 @@
 // La ficha «Reinos» (botón en Civilizaciones, tecla R): se elige un reino y muestra con quién está en guerra, quién es su aliado y qué tratos tiene.
 // Es la misma ficha de siempre (ui/card.js), con un renglón por cada uno de los otros reinos, que abre su hoja. Los datos los junta world/ties.js.
-import { chev, link, pair, res, sec } from './card.js?v=927';
-import { head, pole, row, cap } from './card-bits.js?v=927';
-import { cardIcon } from './icons-card.js?v=927';
+import { chev, link, pair, res, sec } from './card.js?v=928';
+import { head, pole, row, cap } from './card-bits.js?v=928';
+import { cardIcon } from './icons-card.js?v=928';
 import { factionOf } from '../world/kingdoms.js';
-import { realmName } from '../world/realm.js?v=927';
+import { realmName } from '../world/realm.js?v=928';
 
 const flag = c => cardIcon('flag', c), STATE = { war: 'en guerra', ally: 'aliado', neutral: 'neutral' };
 const list = L => L.join(', ').replace(/, ([^,]*)$/, ' y $1'), rows = L => L.map(([icon, text, title]) => row(icon, title ? text : cap(text), title)).join('');
