@@ -3,7 +3,7 @@
 // llegarle por donde no mira. Escapar (Flee): 'early' corre antes, 'dodge' quiebra cuando lo tienen encima (el que lo corre
 // sigue de largo) y 'cover' se mete entre las matas y se queda quieto.
 import { SPECIES } from '../data/species.js';
-import { SNAKES } from '../data/snake-kinds.js?v=936';
+import { SNAKES } from '../data/snake-kinds.js?v=937';
 import { mindOf, heading } from './mind.js';
 import { wayOf, learnWay } from './craft.js';
 import { shelterAt, coverAt } from '../world/animal-life.js';

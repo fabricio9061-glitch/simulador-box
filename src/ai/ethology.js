@@ -14,10 +14,11 @@
 // · Gallo: canta antes de que amanezca, primero el que manda (srep11683), y llama a las gallinas cuando encuentra comida.
 // · Gallina: se baña en tierra. · Conejo: pega saltos de contento. · Conejo y ratón: se lavan la cara y las orejas.
 // · Serpiente: de mañana, o si tiene frío, se estira al sol; caliente es más rápida y digiere mejor (world/cold-blood.js).
+import { easeText } from './at-ease.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=936';
+import { isSnake } from '../data/snake-kinds.js?v=937';
 import { goingHome, dislike } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=936';
+import { isCold, warmOf } from '../world/cold-blood.js?v=937';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, dangerAt } from './mind.js';
@@ -344,6 +345,7 @@ export function ethologyThought(w, e, tick, fem) {
 export function ethologyText(w, e, tick) {
   const b = w.get(e, 'Brain'), M = b?.eth, id = w.get(e, 'Species').id, fem = w.get(e, 'Sex')?.sex === 'F', out = [];
   if (hidingYoung(w, e)) out.push('Es de recién nacid' + (fem ? 'a' : 'o') + ' que se esconde: la madre anda aparte y vuelve a darle de mamar.');
+  if (b?.ease) { const t = easeText(w, e, tick); if (t) out.push(t); }
   if (!M) return out.join(' ');
   for (const [k, f] of Object.entries(M.faces ?? {})) {
     if (Math.abs(f.v) < 0.3 || !w.has(+k, 'Person') || !w.has(+k, 'Health')) continue;
