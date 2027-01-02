@@ -17,9 +17,9 @@ import { onesOf } from './kinds.js';
 import { feel } from './feelings.js';
 import { opinion } from './social.js';
 import { nameOf } from './family.js';
-import { creed, nudge, godById } from './faith.js?v=926';
-import { flaming } from './dragon.js?v=926';
-import { pick, marked, laughedAt, legendOf } from './wonder.js?v=926';
+import { creed, nudge, godById } from './faith.js?v=927';
+import { flaming } from './dragon.js?v=927';
+import { pick, marked, laughedAt, legendOf } from './wonder.js?v=927';
 
 const AGAIN = 0.2 * TPD, TALK = 8 * TPD;
 export const GIFT = 4, SPARE = 10, GIFT_KEEPS = 1.5 * TPD;                 // cuánta carne le dejan, cuánta tiene que sobrar en el almacén, y cuánto dura en el pasto

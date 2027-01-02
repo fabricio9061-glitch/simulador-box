@@ -1,4 +1,4 @@
-// Las puertas de cercas, empalizadas y murallas se abren y se cierran (v926). Nadie las atraviesa: el que llega se para, la empuja, pasa y la cierra detrás suyo.
+// Las puertas de cercas, empalizadas y murallas se abren y se cierran (v927). Nadie las atraviesa: el que llega se para, la empuja, pasa y la cierra detrás suyo.
 // La casilla de la puerta sigue costando lo mismo que antes (build.js, `blocks`): quien no sabe abrirlas no pasa nunca, tampoco mientras está abierta, así que
 // por una puerta abierta no se escapa ningún animal. Acá solo se decide cuándo se abre, quién espera y quién la cierra.
 //   grid.doors: Map casilla → { k: cuánto está abierta (0 a 1), dir: para qué lado va la hoja (-1 norte u oeste, 1 sur o este), by: quién tiene la mano puesta,

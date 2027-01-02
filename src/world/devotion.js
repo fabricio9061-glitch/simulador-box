@@ -6,15 +6,15 @@
 //   Cuánto pesa cada cosa lo decidimos nosotros.
 // fe.dread = { at, k: bow | other | away | quit | bear, to: qué dios }
 import { TICKS_PER_DAY as TPD } from '../core/time.js';
-import { hourOf } from '../core/calendar.js?v=926';
+import { hourOf } from '../core/calendar.js?v=927';
 import { hash } from '../core/rng.js';
 import { mindOf } from '../ai/mind.js';
 import { allVillages } from './kingdoms.js';
 import { nameOf } from './family.js';
 import { feel } from './feelings.js';
-import { tally } from './brawl.js?v=926';
-import { adultsOf } from './orders.js?v=926';
-import { creed, fe, feOf, godById, godsOf, nudge } from './faith.js?v=926';
+import { tally } from './brawl.js?v=927';
+import { adultsOf } from './orders.js?v=927';
+import { creed, fe, feOf, godById, godsOf, nudge } from './faith.js?v=927';
 
 const FEAR = -0.25, LOVE = 0.25, AWAY = 4 * TPD;
 const viewOf = (w, e) => feOf(w, e)?.view ?? 0, log = (v, tick, text) => { (v.log ??= []).push({ day: Math.floor(tick / TPD) + 1, text, w: 1 }); if (v.log.length > 30) v.log.shift(); };

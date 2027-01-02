@@ -3,12 +3,12 @@
 // De cerca se ordenan con los aldeanos y animales: la vaca adentro del corral queda detrás de la cerca de abajo y delante de
 // la de arriba. Los materiales están en build-kit.js. Lo que cruza de una casilla a otra (travesaños, hiladas, sogas) cae
 // siempre en las mismas filas, así no se notan las casillas.
-import { settings } from '../core/settings.js?v=926';
-import { Art, M, framed, made, nz } from './build-kit.js?v=926';
+import { settings } from '../core/settings.js?v=927';
+import { Art, M, framed, made, nz } from './build-kit.js?v=927';
 import { vnoise } from './noise.js';
 import { stepOf, troughArt } from './troughs.js';
-import { half } from './plants.js?v=926';
-import { upright } from '../world/gate-swing.js?v=926';
+import { half } from './plants.js?v=927';
+import { upright } from '../world/gate-swing.js?v=927';
 
 export const UP = 30, PAD = 3, WW = 16 + 2 * PAD;            // lo que sobresale por arriba de la casilla y el margen a los costados
 // Altura del piso de la pieza dentro de la casilla (de ahí se ordena con los demás).
@@ -70,7 +70,7 @@ function gate(vertical, snow) {
   });
 }
 const jambs = a => { for (const x of [0, 14]) { pole(a, x, -2, 11, 2); a.box(x, -2, 2, 1, M.log, 4.8); a.sky(x, -2, 2); } };   // los dos postes del hueco
-// La misma puerta mientras gira (v926): la hoja es un tablero de 9 de alto que da vueltas sobre su bisagra. step: 1 a STEPS (abierta del todo); dir: para qué lado va
+// La misma puerta mientras gira (v927): la hoja es un tablero de 9 de alto que da vueltas sobre su bisagra. step: 1 a STEPS (abierta del todo); dir: para qué lado va
 // (-1 norte u oeste, 1 sur o este). Cada columna de tablas se apoya en su punto del suelo, y las de atrás van primero. Entra en un cuadro más grande porque la hoja se sale de su casilla.
 const STEPS_G = 4, OX = 18, GW = 16 + 2 * OX, GH = UP + 16 + OX;
 function swing(vertical, dir, step, snow) {

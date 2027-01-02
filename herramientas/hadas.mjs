@@ -34,7 +34,7 @@ for (const parte of partes) {
     const quiero = (E.VER ?? 'fly,stand,hover,sit,sleep,sip,bite,dance,gift,mend,tangle,hush,RingDance,GiftFairy,WatchFairy').split(','), vistos = {};
     for (let k = 0; k < +(E.PASOS ?? 2400) && quiero.some(q => !vistos[q]); k++) {
       const q = await ev(([quiero, vistos]) => { for (let n = 0; n < 12; n++) { __sb.simulate(3); for (const e of gente()) { const j = W.get(e, 'Brain').job, t = j?.type; if (quiero.includes(t) && !vistos[t] && (t !== 'RingDance' || j.in && j.t > 30) && (t !== 'GiftFairy' || j.stay > 20)) { const p = W.get(e, 'Position'); window.O = { x: p.x, y: p.y }; return [t, j.label, ((__sb.clock.tick % 3600) / 150).toFixed(1)]; } }
-        for (const c of hadas()) { const s = H.veiled(c, __sb.clock.tick) && !vistos.hush ? 'hush' : c.s; if (quiero.includes(s) && !vistos[s] && (s !== 'dance' || g.fairyRings?.some(r => H.dancersAt(g, r).length > 2 && r.d > 60))) { window.O = c; return [s, H.fairyDoing(c, __sb.clock.tick), H.fairyThought(c, __sb.clock.tick), ((__sb.clock.tick % 3600) / 150).toFixed(1)]; } } } return null; }, [quiero, vistos]);
+        for (const c of hadas()) { const s = H.veiled(c, __sb.clock.tick) && !vistos.hush ? 'hush' : c.s; if (quiero.includes(s) && !vistos[s] && (s !== 'dance' || g.fairyRings?.some(r => H.dancersAt(g, r).length > 2 && r.d > 60))) { window.O = c; return [s, H.fairyDoing(c), H.fairyThought(c, __sb.clock.tick), ((__sb.clock.tick % 3600) / 150).toFixed(1)]; } } } return null; }, [quiero, vistos]);
       if (q) { vistos[q[0]] = 1; di(...q); await foto(q[0], +(E.ZOOM ?? 20)); }
     }
     di('no se vio', quiero.filter(q => !vistos[q]).join()); di('hizo', await ev(() => JSON.stringify(hizo())));
@@ -59,7 +59,17 @@ for (const parte of partes) {
   } else if (parte === 'guardar') {
     di(await ev(async () => { soltar(4, true); for (let k = 0; k < 40; k++) __sb.simulate(50); (g.fairyGifts ??= []).push({ x: 5, y: 5, k: 'milk', n: 2, by: 1, at: __sb.clock.tick }); hadas()[0].favor = [3, 0.5]; const ver = () => JSON.stringify(hadas().map(c => [c.sex, c.tint, c.coat, c.home, c.s, c.favor ?? 0, Math.round((c.vf ?? 1) * 100)])) + JSON.stringify([__sb.grid.fairyGifts, __sb.grid.fairyRings]); const a = ver(); __sb.load(__sb.snapshot()); window.g = __sb.grid; const b = ver(); __sb.simulate(300); return (a.replace(/"(fly|hover|dance|sip|bite|gift|mend|tangle)"/g, '"*"') === b.replace(/"hover"/g, '"*"') ? 'igual' : `CAMBIÓ\n${a}\n${b}`) + ' y después quedan ' + hadas().length; }));
   } else if (parte === 'ficha') {
-    await ev(() => soltar(3, true)); for (let k = 0; k < 3; k++) await ev(() => __sb.simulate(50)); await ev(() => { window.O = hadas()[0]; }); await foto('mundo', 20); const q = pag.viewportSize(); await pag.mouse.click(q.width / 2, q.height / 2); await pag.waitForTimeout(500); await ev(() => { for (let i = 0; i < 10; i++) __sb.draw(); }); await pag.screenshot({ path: `${dir}/ficha${E.CEL ? '-cel' : ''}.png` });
+    await ev(() => soltar(3, !!gente().length)); for (let k = 0; k < 3; k++) await ev(() => __sb.simulate(50)); const q = pag.viewportSize();
+    await ev(() => { window.O = hadas()[0]; }); await foto('mundo', 20);
+    const [X, Y] = await ev(([x, y, touch]) => { for (let r = 0; r < 90; r += 6) for (let a = 0; a < 6.28; a += 0.5) { const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r, t = __sb.pick(X, Y, touch); if (t && Object.values(t).includes(O)) return [X, Y]; } return [x, y]; }, [q.width / 2, q.height / 2, !!E.CEL]);   // dónde tocar para darle a ella y no a la mata de al lado
+    await pag.mouse.click(X, Y); await pag.waitForTimeout(500);
+    await ev(() => { for (let i = 0; i < 10; i++) __sb.draw(); }); await pag.screenshot({ path: `${dir}/ficha${E.CEL ? '-cel' : ''}.png` });
+    // «Invisible» va arriba, con los estados: el renglón dice solo lo que hace, y nada de la ficha se corre (v925)
+    const mira = () => pag.evaluate(() => { const C = document.querySelector('.cscene').closest('.chead').parentElement, r = e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }; return { estados: [...C.querySelectorAll('.states .st')].map(e => e.title), texto: C.querySelector('.cact')?.innerText, lugares: [...C.querySelectorAll('.cdoors button, .jar, [data-close], h2, h3')].map(r).join(' ') }; });
+    const pinta = () => ev(() => { for (let i = 0; i < 10; i++) __sb.draw(); }); await ev(() => { O.hush = 0; }); await pag.waitForTimeout(700); await pinta(); const a = await mira();
+    await ev(() => { O.hush = __sb.clock.tick + 900; O.s = 'fly'; O.v = 99; }); await pag.waitForTimeout(700); await pinta(); const b = await mira(); await pag.screenshot({ path: `${dir}/invisible${E.CEL ? '-cel' : ''}.png` });
+    di('a la vista', JSON.stringify(a)); di('invisible', JSON.stringify(b)); di(a.lugares === b.lugares ? 'nada se corrió' : 'SE CORRIÓ ALGO'); if (/invisible/i.test(b.texto)) malo.push('«invisible» sigue en el renglón');
+    const t = pag.locator('.states .st[title="Invisible"]'); if (await t.count()) { await t.click(); await pag.waitForTimeout(400); await pinta(); await pag.screenshot({ path: `${dir}/invisible-tocado${E.CEL ? '-cel' : ''}.png` }); } else malo.push('falta el estado «Invisible»');
   }
   await pag.close();
 }

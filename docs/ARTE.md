@@ -584,7 +584,7 @@ Tablas atravesadas sobre pilotes, con postes y una soga floja de cada lado, dibu
 - La cerca ocupa casillas en escalera, pero se dibuja como una línea: en cada esquina va de un lado de la casilla al otro por una curva, y en los tramos inclinados el cruce entre casillas se corre (`crossing`) para que quede derecha. Contra una puerta o una muralla cruza por el medio.
 - Un poste por casilla y dos travesaños, con los mismos tonos que la cerca derecha.
 
-### Puertas que giran (v926, `swing` en `src/render/walls.js`)
+### Puertas que giran (v927, `swing` en `src/render/walls.js`)
 
 La hoja es un tablero de 9 píxeles de alto que da vueltas sobre su bisagra en cuatro pasos. Cada columna de tablas se apoya en su punto del suelo y las de atrás se pintan primero; casi de canto se le ve el grosor. Usa los mismos colores que la cerrada (`M.wood`, `M.beam`, `M.iron`) y un lienzo más grande, porque se sale de su casilla. En la cerca que va de costado, el hueco lleva dos postes, también con la puerta cerrada. El portón de piedra no gira: sus dos hojas se achican hacia los lados y se ve lo que hay detrás.
 
