@@ -17,9 +17,9 @@
 import { kinds } from '../core/kinds.js';
 import { easeText } from './at-ease.js';
 import { SPECIES } from '../data/species.js';
-import { isSnake } from '../data/snake-kinds.js?v=946';
+import { isSnake } from '../data/snake-kinds.js?v=947';
 import { goingHome, dislike } from '../world/habitat.js';
-import { isCold, warmOf } from '../world/cold-blood.js?v=946';
+import { isCold, warmOf } from '../world/cold-blood.js?v=947';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mindOf, dangerAt } from './mind.js';

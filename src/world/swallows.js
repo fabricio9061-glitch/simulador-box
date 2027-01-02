@@ -8,7 +8,7 @@
 import { onesOf } from './kinds.js';
 import { being, gnat } from './being.js';
 import { hatch } from './hatching.js';
-import { PD, YEAR } from '../core/calendar.js?v=946';
+import { PD, YEAR } from '../core/calendar.js?v=947';
 import { mapArea } from './area.js';
 import { breedBlockC } from '../ai/vitality.js';
 import { TICKS_PER_DAY } from '../core/time.js';

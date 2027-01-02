@@ -3,7 +3,7 @@
 // Lo que nace o se planta después ya pregunta antes (herbClash, bushClash, flowerClash, antSoil y covered, en drawn-room.js).
 import { drawings, treeBehind, eachTile, inFront, refreshCovered, covered, drawnAt, nestCovered } from './drawn-room.js';
 import { BUILD, KINDS, bigKind, demolish } from './build.js';
-import { inRow, plannedBox } from './build-room.js?v=946';
+import { inRow, plannedBox } from './build-room.js?v=947';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { onCave, onRock } from './ground.js';
@@ -15,7 +15,7 @@ import { canFlower } from './insects.js';
 import { antSpotNear } from './spacing.js';
 import { ORE } from './ores.js';
 import { holeHidden } from './trunk-hole.js';
-import { clearLeans } from './lean-to.js?v=946';
+import { clearLeans } from './lean-to.js?v=947';
 import { dungClashes } from './dung-room.js';
 import { densSign, onDen, onDig, oreOnDen, treeOnDen, bushOnDen } from './on-den.js';
 
