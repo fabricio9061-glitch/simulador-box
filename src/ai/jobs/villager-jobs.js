@@ -283,7 +283,7 @@ const gather = item => ({
   label: RESOURCES[item].label,
   start(ctx, e, job) {
     const { w, grid, tick } = ctx, [x, y] = posOf(w, e);
-    const bar = respect(ctx, e, item), B = w.get(e, 'Brain'), M = mindOf(w, e), cost = i => (bar?.(i) ?? 0) + (stillHot(B, M, i % grid.w, (i / grid.w) | 0, tick) ? 60 : 0);   // donde recién lo corrió una fiera, si no hay otro
+    const bar = respect(ctx, e, item), B = w.get(e, 'Brain'), M = mindOf(w, e), cost = i => (bar?.(i) ?? 0) + (stillHot(B, M, i % grid.w, (i / grid.w) | 0, tick, [x, y]) ? 60 : 0);   // donde recién lo corrió una fiera, si no hay otro
     job.tile = findResource(grid, item, x, y, tick, 45, cost);
     if (job.tile < 0 && bar?.kept >= 0) { job.ok = false; coveted(ctx, item, bar.kept); return; }   // hay, pero es de otro reino y no se anima
     if (job.tile < 0) { job.ok = false; foundNone(ctx.village, item, tick, Math.floor(tick / TICKS_PER_DAY) + 1, TICKS_PER_DAY / 4); return; }
@@ -942,7 +942,7 @@ export const VILLAGER_JOBS = {
         if (k >= nb && way.has(i) && !(mine?.go && mine.i === i)) continue;       // no frena nada: solo si a él le molesta
         const shared = res.has(i);                                                // ya lo está sacando otro: un árbol donde va una casa se puede sacar entre varios, si quiere (v895)
         if (shared && !(k < nw && grid.tree[i] && (half(grid).get(i)?.part ?? 1) > 0.35)) continue;
-        if (!dirty(grid, i) || stillHot(B, M, i % grid.w, (i / grid.w) | 0, ctx.tick) || (!shared && grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
+        if (!dirty(grid, i) || stillHot(B, M, i % grid.w, (i / grid.w) | 0, ctx.tick, [x, y]) || (!shared && grid.tree[i] && grid.usedUntil[i] > ctx.tick) || (grid.noWay?.get(i) ?? 0) > ctx.tick) continue;
         const d = Math.hypot(i % grid.w - x, ((i / grid.w) | 0) - y) * (k < nw ? 0.07 : k < nb ? 0.5 : 1) + (shared ? 0.6 : 0);   // lo que frena una obra, primero, aunque quede en la otra punta (con 0,2 siempre había un tocón más a mano y un secadero esperó dos días por un árbol); después, lo que frena un campo
         if (d >= bd) continue;
         const o = shared ? digWith(ctx, e, i) : null; if (shared && o == null) continue;
@@ -1074,7 +1074,7 @@ export const VILLAGER_JOBS = {
       const has = countOf(inv, k.item), sx = job.tile % grid.w, sy = (job.tile / grid.w) | 0, q = store ? posOf(w, job.st) : null, near = q && Math.hypot(sx - x, sy - y) < Math.hypot(q[0] - x, q[1] - y);
       job.phase = missing > has && store && !(has > 0 && (near || countOf(store, k.item) < missing - has)) ? 'fetch' : 'go';
       const B = w.get(e, 'Brain'), M = mindOf(w, e);
-      if (stillHot(B, M, ...(job.phase === 'fetch' ? q : [sx, sy]), ctx.tick)) { job.ok = false; return; }   // recién lo corrieron de ahí: más tarde
+      if (stillHot(B, M, ...(job.phase === 'fetch' ? q : [sx, sy]), ctx.tick, [x, y])) { job.ok = false; return; }   // recién lo corrieron de ahí: más tarde
       job.ok = job.phase === 'fetch' ? goTo(ctx, e, ...posOf(w, job.st), { adjacent: true, maxNodes: 4000 }) : this.toSite(ctx, e, job);
       job.full = Math.round(k.ticks * pace(w, e, 'build')); job.left = resume(grid, job.tile, job.kind, job.full);
       if (job.ok && grabAt(ctx.village, job.tile)) goAbroad(ctx, job, job.tile, 'land');

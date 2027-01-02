@@ -255,9 +255,17 @@ export function dangerAt(b, x, y, t = now) {
 }
 // ¿Recién hubo ahí algo que lo asustó? El que se escapó no vuelve enseguida a trabajar al lado: espera un rato o hace otra cosa. El valiente se arrima más y antes.
 // (Volvían derecho al mismo tronco y salían corriendo de nuevo: en la isla 777, 26 de 29 veces; v894.)
-export function stillHot(b, mind, x, y, t = now) {
+// Con `from`, mira también el camino: si la fiera quedó en el medio, pasar por al lado es volver a correr (con un oso echado entre uno y su árbol, salían nueve veces seguidas).
+// Si quedó a sus espaldas no cuenta: yendo para allá se aleja.
+export function stillHot(b, mind, x, y, t = now, from = null) {
   const r = 9 - 5 * mind.bold, wait = 300 - 200 * mind.bold;
-  return (b.mem?.danger ?? []).some(m => t - m.at < wait && Math.hypot(m.x - x, m.y - y) < r);
+  return (b.mem?.danger ?? []).some(m => {
+    if (t - m.at >= wait) return false;
+    if (Math.hypot(m.x - x, m.y - y) < r) return true;
+    if (!from) return false;
+    const dx = x - from[0], dy = y - from[1], k = ((m.x - from[0]) * dx + (m.y - from[1]) * dy) / (dx * dx + dy * dy || 1);
+    return k > 0 && k < 1 && Math.hypot(from[0] + dx * k - m.x, from[1] + dy * k - m.y) < r;
+  });
 }
 // El lugar de ese tipo que mejor recuerda (más fresco y más cerca), a menos de maxD casillas.
 export function bestMemory(b, kind, x, y, maxD = 40, t = now) {
