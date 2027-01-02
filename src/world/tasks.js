@@ -10,19 +10,20 @@ import { countOf } from '../entities/inventory.js';
 import { lifeStage } from '../entities/spawn.js';
 import { mineOf, coalGoal } from './coal-mine.js';
 import { orchardPlan } from './harvest.js';
-import { townFood } from './pantry.js?v=921';
+import { townFood } from './pantry.js?v=922';
 import { coreRadius } from './trees.js';
 import { hoesIn } from './hoe.js';
-import { vowOf } from './together.js?v=921';
-import { dutyOf } from './discipline.js?v=921';
-import { stoneStock, ironStock, noneLeft } from './quarry.js?v=921';
-import { clutterIn } from './clearing.js?v=921';
-import { bothersIn } from './in-the-way.js?v=921';
-import { pensOf } from './ranch.js?v=921';
+import { vowOf } from './together.js?v=922';
+import { dutyOf } from './discipline.js?v=922';
+import { stoneStock, ironStock, noneLeft } from './quarry.js?v=922';
+import { clutterIn } from './clearing.js?v=922';
+import { bothersIn } from './in-the-way.js?v=922';
+import { troughs } from './troughs.js';
+import { pensOf } from './ranch.js?v=922';
 
 export const TASKS = {
   farmer: { name: 'Granjero', nameF: 'Granjera', jobs: ['Farm', 'Manure', 'Craft', 'PlantOrchard'] },
-  herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
+  herder: { name: 'Pastor', nameF: 'Pastora', jobs: ['Tame', 'Feed', 'Fodder', 'WaterHerd', 'Milk', 'Shear', 'CollectEgg', 'Butcher'] },
   builder: { name: 'Constructor', nameF: 'Constructora', jobs: ['Build', 'Upgrade', 'Uproot', 'Chop'] },
   logger: { name: 'Leñador', nameF: 'Leñadora', jobs: ['Chop', 'Uproot', 'Woodland'] },
   miner: { name: 'Minero', nameF: 'Minera', jobs: ['Mine', 'MineIron', 'MineGold', 'MineObsidian', 'MineCoal'] },
@@ -66,7 +67,7 @@ function needs(w, grid, v, tick) {
   const dig = mineOf(grid, v);                                 // la mina de carbón
   return {
     farmer: (Math.min(4, fields / 5) + Math.min(3, ripe / 6) + (v.sowGap > 0 ? 1.5 + 4 * Math.max(0, v.sowGap - 40) / (people * 4) : 0)) * (1 + urg * 0.3),
-    herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5) : 0,   // corral con lugar: hay que llenarlo
+    herder: pens ? Math.min(3, (room ? 1.2 : 0.4) + livestock / 5 + (livestock && troughs(grid).some(t => t.v < 1.5 && mine.includes(grid.pens[grid.pen[t.i]])) ? 1 : 0)) : 0,   // corral con lugar: hay que llenarlo
     builder: Math.min(4, plans / 3 + homes * 1.2 + (v.clutterBlock ?? 0) / 6) + (homes ? 4 * outside / people : 0),   // con medio pueblo durmiendo afuera, más manos para las casas (v900)
     logger: Math.min(3.5, 0.3 + want('wood', 10 + firewood) / 8),
     miner: Math.min(2, (dig ? (dig.prog < 1 ? 0.8 : countOf(store, 'coal') < coalGoal(w, v) ? 0.6 : 0) : 0) + want('stone', stoneStock(v)) / 8 + (grid.oreList?.length && !noneLeft(v, 'iron', tick) ? want('iron', ironStock(v)) / 8 : 0) + [v.order, v.urge].filter(q => q && q.until > tick && ['stone', 'iron', 'gold', 'obsidian'].includes(q.item)).length * 0.8),
@@ -111,6 +112,9 @@ export function tasksSystem(w, grid, v, tick) {
     if (t && quota[t] > 0 && (count[t] ?? 0) + 0.5 < quota[t] + 0.5) count[t] = (count[t] ?? 0) + 1;
     else free.push(e);
   }
+  // Una tarea que pide una persona entera y no tiene a nadie: la toma alguien de donde más sobra. Como cada uno conservaba la suya aunque casi no hiciera falta, un pueblo con el corral lleno podía no tener pastor nunca.
+  const none = free.length ? null : Object.keys(quota).find(k => quota[k] >= 1 && !count[k]);
+  if (none) { const over = e => { const t = w.get(e, 'Brain').task; return (count[t] ?? 0) - (quota[t] ?? 0); }, e = rest.length ? rest.reduce((a, b) => over(b) > over(a) ? b : a) : null; if (e != null && over(e) > 0) { count[w.get(e, 'Brain').task]--; free.push(e); } }
   for (const e of free) {                                       // el resto va a donde más falta, y si hay empate, a lo que mejor sabe hacer
     let best = 'gatherer', gap = -Infinity;
     for (const [k, q] of Object.entries(quota)) { const d = q - (count[k] ?? 0) + (TASK_SKILL[k] ? skill(w, e, TASK_SKILL[k]) * 0.9 : 0) + (likedTask(w, e) === k ? 0.5 : 0); if (q > 0 && d > gap) { gap = d; best = k; } }

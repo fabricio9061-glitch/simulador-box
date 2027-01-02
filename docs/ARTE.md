@@ -671,3 +671,5 @@ Los círculos en el pasto (v765, `laidTone` en `render/grass.js`): un disco de 1
 ## Aves con frío y con calor (v733)
 
 `birdWeather(c, s, t)` (`render/avian.js`) convierte lo que siente el cuerpo (`c.cal`) en tres grados de esponjado (`puff`) o de calor (`hot`) y en lo abierto del pico (`pant`), de a poco. Un ave nueva hecha con `perched` ya lo tiene; una dibujada aparte lo llama y suma los tres números a su llave de dibujo. `B.tuck` es la pata escondida, `B.droop` lo caída que va el ala. Fuentes: Stanford Birds, «Temperature Regulation and Behavior»; Tattersall y otros, Science 2009 (el pico del tucán); penguinworld.com, «Thermoregulation».
+
+**El bebedero y el comedero (v922).** Una casilla de 16 puntos de ancho, con el pie en la fila 13 (`GROUND` en `walls.js`). Lo de adentro se ve por niveles (cinco, `STEPS`): el agua, en tres filas, y el pasto o el trigo en un montón que asoma arriba de los listones. El agua quieta usa `M.water`, de `build-kit.js`.

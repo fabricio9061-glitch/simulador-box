@@ -5,7 +5,7 @@
 // gale: el tornado (o el lugar donde acaba de caer un rayo) más cercano; galeRun: las criaturas chicas se alejan de él. Los
 // animales grandes y la gente usan su tarea de siempre para huir del fuego (hazardNear, en volcano.js).
 import { anOf, isRace } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=921';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=922';
 import { BUILD, placePlan } from './build.js';
 import { FARM } from './farm.js';
 import { cutTree, isCactus } from './trees.js';
@@ -16,7 +16,7 @@ import { tear } from './torn.js';
 const GROW = 25, FADE = 45, MAX = 3;                                      // en ticks: lo que tarda en formarse y en deshacerse
 const PULL = 3.4;                                                         // cuánto tira de lo bajo, en la medida de torn.js
 export const CORE = 1.15;                                               // hasta dónde levanta (casillas)
-const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
+const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, BUILD.MANGER]);
 // Qué tan fácil cae cada edificio en cada sacudida. Lo que no está acá aguanta: piedra, castillo, depósito, pozo y muelle.
 const FRAIL = { hut: 0.06, mill: 0.05, healer: 0.05, granary: 0.05, barracks: 0.04, apiary: 0.09, tavern: 0.04, lookout: 0.07, rack: 0.1, market: 0.09, guard: 0.07, shop: 0.05, pit: 0.07, smoker: 0.09, herbs: 0.05, spring: 0.04, dome: 0.05, scope: 0.04 };   // de guard en adelante, lo de otras razas
 const NAME = { hut: 'una choza', mill: 'el molino', healer: 'la casa de sanación', granary: 'el granero', barracks: 'el cuartel', apiary: 'el colmenar', tavern: 'la taberna', lookout: 'la torre de vigía', rack: 'el secadero', market: 'el puesto de mercado' };

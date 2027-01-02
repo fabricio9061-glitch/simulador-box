@@ -1,19 +1,20 @@
 // Las obras que pasan a ser edificios. raiseWorks lo hace con las que terminó la gente del pueblo (housing.js, en cada paso); buildNow,
 // con las que pone quien juega en Modo Dios: aparecen hechas en el momento, también en pausa, con el lugar ya limpio y sin gastar material.
+import { fillNow } from './troughs.js';
 import { BUILD, KINDS, bigKind, finishPlan } from './build.js';
 import { FARM } from './farm.js';
 import { makeHut, rehome } from './housing.js';
 import { makeBarracks } from './military.js';
-import { makeCastle } from './castle.js?v=921';
-import { makeMarket } from './stall.js?v=921';
-import { makeWorkshop } from './workshops.js?v=921';
+import { makeCastle } from './castle.js?v=922';
+import { makeMarket } from './stall.js?v=922';
+import { makeWorkshop } from './workshops.js?v=922';
 import { makeDock } from './fishing.js';
 import { makeApiary, makePlaza, makeTavern } from './commons.js';
 import { cutTree, uprootStump } from './trees.js';
 import { covered, drawings, drawnAt, eachTile } from './drawn-room.js';
-import { plannedBox, roomToBuild } from './build-room.js?v=921';
+import { plannedBox, roomToBuild } from './build-room.js?v=922';
 import { noOverlap } from './no-overlap.js';
-import { clearRuinAt } from './ruins.js?v=921';
+import { clearRuinAt } from './ruins.js?v=922';
 import { burst } from '../core/fx.js';
 
 const MAKE = { [BUILD.HUT]: makeHut, [BUILD.BARRACKS]: makeBarracks, [BUILD.DOCK]: makeDock, [BUILD.APIARY]: makeApiary, [BUILD.PLAZA]: makePlaza, [BUILD.TAVERN]: makeTavern, [BUILD.MARKET]: makeMarket, [BUILD.CASTLE]: makeCastle };
@@ -70,6 +71,7 @@ export function buildNow(w, grid, village, i, tick) {
   grid.planHave[i] = KINDS[kind].need;
   finishPlan(grid, i);
   if (!village && grid.maker) grid.maker[i] = 0;
+  if (kind === BUILD.TROUGH || kind === BUILD.MANGER) fillNow(grid, i);          // el que pone quien juega ya viene lleno
   if (big) raiseWorks(w, grid, village);
   if (kind !== BUILD.ROAD && kind !== BUILD.GATE && kind !== BUILD.BRIDGE) stepAside(w.real ?? w, grid, i);
   if (big) { noOverlap(grid, w.real ?? w, tick); burst(x + 0.5, y + 0.6, 'dust'); burst(x + 0.5, y + 0.2, 'dust'); }

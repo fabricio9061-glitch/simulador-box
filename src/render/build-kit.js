@@ -4,7 +4,7 @@
 // (tejas, tablas, piedras de distinto tamaño) y el detalle se marca donde hace falta, no en toda la pared como una grilla.
 import { readPixels } from './read-pixels.js';
 import { vnoise } from './noise.js';
-import { hueShade, tones } from './pixel-light.js?v=921';
+import { hueShade, tones } from './pixel-light.js?v=922';
 import { outlined } from './sprites.js';
 
 const P = s => s.split(' ').map(h => { const n = parseInt(h, 16); return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >> 16)) >>> 0; });
@@ -25,6 +25,7 @@ export const M = {
   brick: P('3c2030 5a2c34 7c3e38 9c5642 b87456 d09a78'), coal: P('18161e 22202a 302e38 444450 60626e 868a94'),
   snow: P('7886ac 98a8c8 b8c6de d6e0ee eaf0f6 ffffff'), cobble: P('5e5660 7a7070 988c80 b2a690 c6bca2 d8d0b8'),
   fire: P('7a2030 b83232 e05a34 f2923c fac85c fff0b0'), bark: P('33242c 50352f 745038 987048 bc9462 d4b080'),
+  water: P('24405e 2f5f88 3d86b8 5fa6d0 8cc7e4 d4f0fa'),
   wet: P('261f2c 33282e 443530 54443a 66543f 7a664c'),
 };
 // Las construcciones de las razas se dibujan cada una en su módulo y guardan lo pintado (keeper). raw: que devuelvan los puntos con su material, sin pintar.

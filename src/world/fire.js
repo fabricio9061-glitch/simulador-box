@@ -8,9 +8,9 @@ import { burnCritters } from './fire-life.js';
 import { B } from './biomes.js';
 import { DAMP } from './jungle.js';
 import { DAMP as SNOW_DAMP, frostTile } from './frost.js';
-import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=921';
+import { lowPlant, plantBurn, herbFuel } from './cactus-fire.js?v=922';
 import { anOf, isRace, raceBurns, raceStore } from './race-remains.js';
-import { RUBBLE, leaveRuin, stub } from './ruins.js?v=921';
+import { RUBBLE, leaveRuin, stub } from './ruins.js?v=922';
 
 // Incendios: durante una tormenta eléctrica y con el bosque seco, puede caer un rayo sobre un árbol (o saltar una chispa del fogón a una choza). El fuego dura un rato en cada árbol,
 // salta a los árboles vecinos y, al apagarse, deja un tocón y el suelo quemado. La lluvia y la nieve lo apagan
@@ -29,7 +29,7 @@ const CATCH = { tree: 1, bush: 1.2, stump: 0.7, crop: 1.6, wood: 0.8, house: 0.5
 // Arbusto quemado: queda en ramitas negras (sin bayas) mientras el suelo sigue muy quemado; rebrota en una semana.
 export const BUSH_CHAR = 30, BUSH_SPROUT = 40;
 export const charredBush = (grid, i) => (grid.burnt?.[i] ?? 0) > BUSH_CHAR;
-const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]);
+const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, BUILD.MANGER]);
 // No arden: el pozo, las tumbas, los montones y el castillo. La herrería y las casas de piedra arden poco (el techo y las vigas).
 // El almacén y el campamento se queman pero no se pierden: arde parte de lo guardado.
 const FIREPROOF = new Set(['shrine', 'memorial', 'stash', 'pile', 'well', 'plaza']);

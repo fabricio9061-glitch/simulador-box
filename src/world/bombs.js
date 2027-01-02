@@ -10,11 +10,11 @@
 // La nave nodriza y los platillos que se caen también chocan acá ('madre' y 'plato', ship-harm.js), y dejan sus restos.
 // El dibujo está en render/blasts.js (lo que cae y la explosión) y render/diggings.js (el cráter). grid.blasts es solo para eso y el sonido.
 import { mineFall } from './mine-fall.js';
-import { blastIce, breakIsle } from './ice-break.js?v=921';
+import { blastIce, breakIsle } from './ice-break.js?v=922';
 import { isleAt } from './ice-isle.js';
 import { leaveNest } from './fish-ways.js';
 import { isRace } from './race-remains.js';
-import { leaveRuin, stub } from './ruins.js?v=921';
+import { leaveRuin, stub } from './ruins.js?v=922';
 import { TICKS_PER_DAY } from '../core/time.js';
 import { hash } from '../core/rng.js';
 import { burst } from '../core/fx.js';
@@ -29,10 +29,10 @@ import { remember } from '../ai/mind.js';
 import { GOOD_NAMES } from '../data/harvest.js';
 import { onRock, onCave } from './ground.js';
 import { tileAt, wetAt } from './anywhere.js';
-import { fling } from './powers.js?v=921';
-import { irradiate, giveDose } from './radiation.js?v=921';
-import { leaveWreck } from './ship-harm.js?v=921';
-import { wreckOctoDens } from './octopus.js?v=921';
+import { fling } from './powers.js?v=922';
+import { irradiate, giveDose } from './radiation.js?v=922';
+import { leaveWreck } from './ship-harm.js?v=922';
+import { wreckOctoDens } from './octopus.js?v=922';
 
 // r: hasta dónde llega el golpe; hole: radio del cráter; fall: ticks que tarda en llegar; fire: cuánto prende en el borde.
 export const BOMBS = {
@@ -44,7 +44,7 @@ export const BOMBS = {
   plato: { r: 2.6, hole: 1.25, fall: 1, fire: 0.3, cause: 'explosión', the: 'El platillo', hear: 11, wreck: true },
   madre: { r: 5.8, hole: 3.1, fall: 1, fire: 0.4, cause: 'explosión', the: 'La nave nodriza', hear: 22, wreck: true },
 };
-const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE]), KEEP = new Set(['storage', 'stash', 'camp']);
+const WOODEN = new Set([BUILD.FENCE, BUILD.GATE, BUILD.PALISADE, BUILD.TROUGH, BUILD.MANGER]), KEEP = new Set(['storage', 'stash', 'camp']);
 const REBUILD = { hut: BUILD.HUT, mill: BUILD.MILL, healer: BUILD.HEALER, granary: BUILD.GRANARY, barracks: BUILD.BARRACKS, apiary: BUILD.APIARY, tavern: BUILD.TAVERN, press: BUILD.PRESS, lookout: BUILD.LOOKOUT, rack: BUILD.RACK, market: BUILD.MARKET, smithy: BUILD.SMITHY };
 const MAX_CRATERS = 60;
 const craterLife = c => (5 + c.r * 7) * TICKS_PER_DAY;

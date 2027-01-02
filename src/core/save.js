@@ -5,8 +5,8 @@ import { lakeLevels, restoreLevels } from '../world/lakes.js';
 import { packCritters, unpackCritters } from '../world/critter-life.js';
 import { packMounds, packHives, packLoose } from '../world/termites.js';
 import { packSwarms } from '../world/swarms.js';
-import { YEAR_DAYS } from './calendar.js?v=921';
-import { changeYear } from './year-change.js?v=921';
+import { YEAR_DAYS } from './calendar.js?v=922';
+import { changeYear } from './year-change.js?v=922';
 import { packBugs, unpackBugs } from '../world/insect-life.js';
 // Guardar y cargar partida: todo el estado en un objeto JSON (los arreglos numéricos van en base64).
 // SAVE_FORMAT es el formato del archivo, NO la versión del juego: no se toca al numerar una versión. Si se cambia, dejan de abrir todas las partidas
@@ -29,7 +29,7 @@ function unpackArray({ $t, b64 }) {
 
 // Lo que se guarda de la cuadrícula; lo demás (reservas, corrales) se recalcula al cargar.
 const GRID_ARRAYS = ['grass', 'berries', 'bush', 'blocked', 'farm', 'growth', 'built', 'plan', 'planHave', 'usedUntil', 'tree', 'treeCutUntil', 'cleared', 'planted', 'fish', 'wear', 'road', 'ore', 'oreLeft', 'quarry', 'lava', 'lavaHeat', 'basalt', 'ash', 'fertile', 'quench', 'flower', 'nectar', 'burnt', 'snag', 'fruit', 'fallen', 'herb', 'crop', 'pollen', 'maker', 'planOwner'];
-const GRID_LISTS = ['laid', 'bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'apeNests', 'bigSteps', 'bigVisit', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'swept', 'craters', 'cracks', 'clayPits', 'rills', 'stubs', 'torn', 'deserted', 'lastTown', 'lore', 'ghosts', 'looseTermites', 'webs', 'weedHand', 'bareNests', 'looseSwarms', 'plague', 'zombies', 'tox', 'byHand', 'naveLog', 'wrecks', 'bridges', 'snares', 'wrapped', 'rootKnots', 'nutCaches', 'fairyRings', 'fairyGifts', 'fairyLuck', 'dragonGifts', 'hungFungi'];
+const GRID_LISTS = ['laid', 'bushList', 'farmList', 'planList', 'oreList', 'lavaList', 'volcanoes', 'caves', 'hives', 'anthills', 'burrows', 'bearDens', 'swallowNests', 'rubs', 'claws', 'sowNests', 'apeNests', 'bigSteps', 'bigVisit', 'filled', 'sunned', 'tidied', 'coalMines', 'coalLaid', 'bushRoom', 'swept', 'craters', 'cracks', 'clayPits', 'rills', 'stubs', 'torn', 'deserted', 'lastTown', 'lore', 'ghosts', 'looseTermites', 'webs', 'weedHand', 'bareNests', 'looseSwarms', 'plague', 'zombies', 'tox', 'byHand', 'naveLog', 'wrecks', 'bridges', 'snares', 'wrapped', 'rootKnots', 'nutCaches', 'fairyRings', 'fairyGifts', 'fairyLuck', 'dragonGifts', 'hungFungi', 'troughs'];
 const WEATHER = ['weather', 'hot', 'sun', 'dryDays', 'storm'];
 // Al reabrir el mundo vuelve a decidir, pero sigue en el mismo instante. A diferencia de
 // revivir o mutar, conserva el susto, la alarma, la bronca y lo que acababa de ver u oír.

@@ -5,11 +5,11 @@ import { GOOD_NAMES } from '../data/harvest.js';
 import { cutTree, inOrchard, leaveGap } from './trees.js';
 import { ROAD } from './roads.js';
 import { onCave, onRock } from './ground.js';
-import { canQuarry } from './quarry.js?v=921';
+import { canQuarry } from './quarry.js?v=922';
 
 // Construcciones de una casilla: cercas, muros y puertas.
 // Un plano (plan) espera materiales; cuando los tiene, un aldeano lo construye.
-export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11, GRANARY: 12, APIARY: 13, PLAZA: 14, TAVERN: 15, PRESS: 16, LOOKOUT: 17, BRIDGE: 18, RACK: 20, MARKET: 19, CASTLE: 21 };
+export const BUILD = { NONE: 0, FENCE: 1, WALL: 2, GATE: 3, HUT: 4, BARRACKS: 5, MILL: 6, SMITHY: 7, DOCK: 8, HEALER: 9, ROAD: 10, PALISADE: 11, GRANARY: 12, APIARY: 13, PLAZA: 14, TAVERN: 15, PRESS: 16, LOOKOUT: 17, BRIDGE: 18, RACK: 20, MARKET: 19, CASTLE: 21, TROUGH: 22, MANGER: 23 };   // (22 y 23: el bebedero y el comedero del corral, world/troughs.js)
 // Obras grandes (3x3, la plaza o el muelle) que pasan a ser edificios; el camino de piedra no.
 // Las casillas empedradas de una plaza terminada quedan marcadas con PLAZA en built (se camina por encima).
 export const bigKind = k => (k >= BUILD.HUT && k <= BUILD.HEALER) || (k >= BUILD.GRANARY && k <= BUILD.LOOKOUT) || k === BUILD.RACK || k === BUILD.MARKET || k === BUILD.CASTLE;
@@ -33,6 +33,8 @@ export const KINDS = {
   [BUILD.LOOKOUT]: { name: 'Torre de vigía', art: 'una', item: 'wood', need: 10, ticks: 380 },
   [BUILD.RACK]: { name: 'Secadero', art: 'un', item: 'wood', need: 5, ticks: 200 },
   [BUILD.MARKET]: { name: 'Puesto de mercado', art: 'un', item: 'wood', need: 8, ticks: 300 },
+  [BUILD.TROUGH]: { name: 'Bebedero', art: 'un', item: 'wood', need: 3, ticks: 90 },
+  [BUILD.MANGER]: { name: 'Comedero', art: 'un', item: 'wood', need: 3, ticks: 90 },
   [BUILD.CASTLE]: { name: 'Castillo', art: 'un', item: 'stone', need: 30, ticks: 900 },   // la casa de quien guía (castle.js)
   [BUILD.BRIDGE]: { name: 'Puente', art: 'un', item: 'wood', need: 2, ticks: 90 },   // por casilla de agua (bridge.js)
 };

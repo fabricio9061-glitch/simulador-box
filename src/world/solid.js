@@ -5,7 +5,7 @@
 // · Al andar, el cuerpo se desliza por el borde de la huella hacia el lado que le conviene (slide).
 // · grid.passable no cambia: ninguna huella encierra a nadie ni deja a un animal sin camino. Si alguien queda trabado un rato
 //   contra algo, lo cruza (st.ghost), y el que aparece adentro (lo soltaron ahí, creció un árbol) sale caminando.
-import { civicOf, isCivic } from '../data/race-town.js?v=921';
+import { civicOf, isCivic } from '../data/race-town.js?v=922';
 import { onesOf } from './kinds.js';
 import { isTermite } from './savanna.js';
 import { hash } from '../core/rng.js';
@@ -17,7 +17,8 @@ import { ringOf } from './fire-ring.js';
 import { ROT_TICKS, treeAt } from './trees.js';
 import { bedsOf } from './beds.js';
 import { FARM } from './farm.js';
-import { burntStage } from './cactus-fire.js?v=921';
+import { BUILD } from './build.js';
+import { burntStage } from './cactus-fire.js?v=922';
 
 export const FEET = 0.35;                                                       // los pies de los animales grandes se dibujan un poco más abajo que su Position
 export const CACTUS = new Set(PLANTS.map(p => (p?.id === 'nopal' || p?.id === 'barrel' ? p.herb : 0)).filter(Boolean));   // las espinas no se atraviesan
@@ -52,6 +53,7 @@ export function tileShape(grid, x, y) {
     const sag = treeAt(grid, i)?.[0] === 'saguaro', v = Math.floor(hash(x, y, 61) * 5); if (!sag && v > 2) return null;   // ya es ceniza
     return ell('log', x + 0.5 + treeJit(x, y), y + 0.62 + hash(x, y, 63) * 0.3 + 0.03, sag || !v ? 0.72 : v === 1 ? 0.48 : 0.24, 0.12);
   }
+  if (grid.built?.[i] === BUILD.TROUGH || grid.built?.[i] === BUILD.MANGER) return ell('trough', x + 0.5, y + 0.7, 0.42, 0.13);   // el bebedero y el comedero
   if (grid.farm?.[i] >= FARM.SOWN && scarecrowAt(grid, x, y)) return ell('pole', x + 0.5, y + 0.7, 0.12, 0.07);
   if (grid.treeCutUntil?.[i] && !grid.farm[i] && !grid.blocked[i] && grid.treeCutUntil[i] - (grid.tickNow ?? 0) > ROT_TICKS && !(grid.snag?.[i] && burntStage(grid, i, grid.treeCutUntil[i] - (grid.tickNow ?? 0)) !== 'up')) return ell('stump', x + 0.5 + treeJit(x, y), y + 0.88, 0.17, 0.12);
   return null;
